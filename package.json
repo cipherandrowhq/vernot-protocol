@@ -37,8 +37,8 @@
     "fast-check": "3.23.2",
     "tinybench": "2.9.0",
     "tsup": "9.0.0",
-    "tsx": "4.19.2",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vitest": "3.2.4"
+    "vitest": "5.1.2"
   }
 }
