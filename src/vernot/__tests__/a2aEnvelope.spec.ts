@@ -164,7 +164,10 @@ describe("A2A message over BQE suite 0x03", () => {
     const w = await encodeVernotBQE(await a2aMessageToVernot(m), p.client.secretKey, p.client.publicKey, p.kem.publicKey);
     const sent = attachA2AMessage(m, w);
     expect(sent.parts).toEqual(BQE_PLACEHOLDER_PARTS);
-    expect(JSON.stringify(sent)).not.toContain("9am");
+    // The wire is random-looking base64 that can contain "9am" by chance; check everything else.
+    const outside = JSON.stringify(sent, (k, val) => (k === "wire" ? undefined : val));
+    expect(outside).not.toContain("9am");
+    expect(outside).not.toContain("Book the");
     const { v, bind } = await agentReceives(p, sent);
     expect(v.verified).toBe(true);
     expect(bind).toEqual({ ok: true, type: "task_request", parts: m.parts });
