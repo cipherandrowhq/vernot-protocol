@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry i VERNOT: ślady pokazujące, które wiadomości zostały zweryfikowane",
+ "seoTitle": "OpenTelemetry dla agentów AI: zapisuj wyniki sprawdzania podpisanych wiadomości na spanach",
+ "description": "Ślady OpenTelemetry pokazują, co zrobili Twoi agenci. VERNOT pokazuje, kto wysłał każdą wiadomość i że jest niezmieniona. Zapisz wynik sprawdzenia w spanie, który ją obsługuje.",
+ "summary": "Ślady mówią, co się stało wewnątrz Twojego systemu. Podpis dowodzi, co wysłał inny agent. Umieść wynik sprawdzenia w spanie.",
+ "tldr": "<p>Ślady OpenTelemetry zapisują, co zrobili Twoi agenci: który agent został wywołany, które narzędzia działały, ile to trwało. Jego konwencje spanów agentów GenAI (nadal oznaczone jako Development) nazywają spany takie jak <code>invoke_agent</code>. Ślad jest jednak Twoim własnym zapisem i nie dowiedzie, co wysłał Ci inny agent. Weryfikuj każdą przychodzącą wiadomość VERNOT w spanie, który ją obsługuje, i zapisz wynik: zweryfikowana lub nie, identyfikator klucza nadawcy, identyfikator wiadomości i ewentualny powód odrzucenia. Wtedy ślad pokazuje, jaka praca poszła na wiadomości, którą możesz udowodnić, a jaka nie.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">Konwencje spanów agentów GenAI w OpenTelemetry</a> opisują spany do tworzenia i wywoływania agentów, uruchamiania narzędzi i planowania. Nadal są oznaczone jako Development. VERNOT mieści się w nich.</p>\n\n<h2>Co mówi każde z nich?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Ślad OpenTelemetry</th><th>Podpis VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Odpowiada na</td><td>Co działało, w jakiej kolejności, jak długo</td><td>Kto wysłał tę wiadomość i czy jest niezmieniona</td></tr>\n<tr><td>Pisany przez</td><td>Twoje własne usługi</td><td>Klucz agenta nadawcy</td></tr>\n<tr><td>Dowód dla innych</td><td>Nie: to Twój zapis</td><td>Tak: każdy z kluczem publicznym może sprawdzić</td></tr>\n</tbody></table></div>\n\n<h2>Krok 1: weryfikuj w spanie, który obsługuje wiadomość</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Wypisuje <code>A true replay</code>: pierwsze dostarczenie się weryfikuje, a ta sama wiadomość ponownie jest odrzucana jako powtórzenie. Oba wyniki trafiają na swoje spany.</p>\n\n<h2>Co powinno trafić na span?</h2>\n<ul>\n<li>Czy się zweryfikowała, a jeśli nie, powód odrzucenia.</li>\n<li>Identyfikator klucza nadawcy i identyfikator wiadomości, żeby ślad wskazywał na podpisaną wiadomość.</li>\n<li>Nie podpis ani treść wiadomości. Podpisany przekaz (wire) trzymaj w magazynie wiadomości.</li>\n</ul>\n<p>Nazwy <code>vernot.*</code> to nasza propozycja, nie konwencje OpenTelemetry. VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy VERNOT zastępuje tracing?",
+   "Nie. Tracing pokazuje czasy i przepływ wewnątrz Twojego systemu. VERNOT dowodzi, kto wysłał wiadomość i że się nie zmieniła. Odpowiadają na różne pytania."
+  ],
+  [
+   "Czy atrybuty vernot.* są częścią OpenTelemetry?",
+   "Nie. To niestandardowe atrybuty, które proponujemy. Konwencje GenAI w OpenTelemetry nie definiują podpisów wiadomości."
+  ],
+  [
+   "Czy powinienem umieszczać podpis w śladzie?",
+   "Nie. Zapisuj wynik, identyfikator klucza i identyfikator wiadomości. Sam podpisany przekaz trzymaj w magazynie wiadomości, gdzie można go sprawdzić ponownie później."
+  ]
+ ]
+}

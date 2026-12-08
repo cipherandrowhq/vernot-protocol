@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema und VERNOT: richtige Form, richtiger Absender",
+ "seoTitle": "JSON Schema und Pydantic für Agent-Nachrichten: Form validieren, Absender verifizieren",
+ "description": "Ein Schema prüft, ob eine Nachricht wohlgeformt ist. Eine Signatur prüft, wer sie gesendet hat. Jedes übersieht, was das andere fängt; erst die Signatur prüfen, dann das Schema.",
+ "summary": "Eine gefälschte Nachricht kann perfekt geformt sein, und ein vertrauenswürdiger Agent kann eine fehlerhafte senden. Sie brauchen beide Prüfungen.",
+ "tldr": "<p>JSON Schema, Pydantic und Structured Outputs stellen sicher, dass die Nachricht eines Agenten die richtige Form hat. Wer sie gesendet hat, können sie nicht sagen. In unserer Demo bestand eine gefälschte Erstattung über $420 das Schema und fiel bei der Absenderprüfung durch, während eine echte Nachricht eines fehlerhaften Agenten mit negativem Betrag die Signatur bestand und am Schema scheiterte. Prüfen Sie zuerst die Signatur, validieren Sie dann den Inhalt und handeln Sie erst danach.</p>",
+ "body": "\n<h2>Die Demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Gibt drei Zeilen aus. Die gefälschte Nachricht: Schema <code>true</code>, Signer <code>false</code>. Die fehlerhafte, aber echte Nachricht: Schema <code>false</code>, Signer <code>true</code>. Die gute Nachricht: beide <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Nachricht</th><th>Nur Schema</th><th>Nur VERNOT</th><th>Beides</th></tr></thead><tbody>\n<tr><td>Wohlgeformte Fälschung</td><td>Akzeptiert</td><td>Abgelehnt</td><td>Abgelehnt</td></tr>\n<tr><td>Vertrauenswürdiger Agent sendet einen negativen Betrag</td><td>Abgelehnt</td><td>Akzeptiert</td><td>Abgelehnt</td></tr>\n</tbody></table></div>\n<p>VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Die Demo läuft auf dem Release Candidate; das vollständige Skript ist <code>content/code/crossovers2.mts</code>. Mehr: <a href=\"/how-to-use.html\">So verwenden Sie VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "In welcher Reihenfolge?",
+   "Zuerst die Signatur. Sie ist günstig, und es hat keinen Sinn, Text zu validieren, den Sie ohnehin ablehnen."
+  ],
+  [
+   "Pydantic?",
+   "Gleiche Idee: mit VERNOT verifizieren, dann den Inhalt mit Ihrem Pydantic-Modell parsen. Die Demo nutzt ajv, einen JSON-Schema-Validator für JavaScript."
+  ]
+ ]
+}

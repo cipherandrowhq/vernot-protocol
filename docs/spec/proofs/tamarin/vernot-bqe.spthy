@@ -1,0 +1,198 @@
+theory VernotBQE
+begin
+
+/*
+  VERNOT-BQE suites 0x03 (current) and 0x02 (policy only), plus a suite 0x01
+  legacy acceptor. Symbolic model of docs/spec/VERNOT-SPEC.md 9.5, 11.2 and
+  15.6b, checked with tamarin-prover 1.10. Companion to the ProVerif model in
+  ../ : Tamarin can state the atomic seen-set that ProVerif cannot, so the
+  replay property is proved here.
+
+  Abstractions: ML-DSA-44 is an ideal signature, its context string is a
+  tagged pair. X-Wing is two ideal KEMs (ML-KEM-768 and X25519) joined by a
+  hash. HKDF and SHA-256 are hashes. AES-GCM is an ideal AEAD. Time windows
+  are not modelled: the seen-set never expires, which is the strongest store.
+*/
+
+builtins: signing, hashing
+
+functions: kpk/1, kemenc/2, kemdec/2, aead/4, adec/4
+equations: adec(k, n, a, aead(k, n, a, m)) = m, kemdec(kemenc(kpk(sk), s), sk) = s
+
+// ---------- Keys ----------
+
+rule SigKey:
+  [ Fr(~sk) ] --[ SigKey($A) ]-> [ !SigLtk($A, ~sk), !SigPk($A, pk(~sk)), Out(pk(~sk)) ]
+
+// A recipient's X-Wing key with a registry record listing suite 3.
+rule KemKey3:
+  [ Fr(~dm), Fr(~dx) ] --[ KemKey($R), Record($R, '3') ]->
+  [ !KemLtk($R, ~dm, ~dx), !KemPk($R, kpk(~dm), kpk(~dx)), !Suites($R, '3'), Out(<kpk(~dm), kpk(~dx)>) ]
+
+// A recipient still on suite 2: its record lists suites without 3.
+rule KemKey2:
+  [ Fr(~dm), Fr(~dx) ] --[ KemKey($R), Record($R, '2') ]->
+  [ !KemLtk($R, ~dm, ~dx), !KemPk($R, kpk(~dm), kpk(~dx)), !Suites($R, '2'), Out(<kpk(~dm), kpk(~dx)>) ]
+
+// Receiver policy that allows suite 2 from a named peer (migration).
+rule AllowSuite2:
+  [ ] --[ AllowSuite2($R, $S) ]-> [ !Allow2($R, $S) ]
+
+// ---------- Compromise ----------
+
+rule RevealSig:  [ !SigLtk($A, sk) ] --[ RevSig($A) ]-> [ Out(sk) ]
+rule RevealMl:   [ !KemLtk($R, dm, dx) ] --[ RevMl($R) ]-> [ Out(dm) ]
+rule RevealX:    [ !KemLtk($R, dm, dx) ] --[ RevX($R) ]-> [ Out(dx) ]
+
+// ---------- Senders ----------
+
+rule Send3:
+  let skid = h(pkS)
+      rkid = h(<pm, px>)
+      ctM  = kemenc(pm, ~ssM)
+      ctX  = kemenc(px, ~ssX)
+      ss   = h(<'xwing', ~ssM, ~ssX, ctM, ctX>)
+      k    = h(<'vernot-bqe-v3', '3', skid, rkid, ~nonce, ss>)
+      kc   = h(<'vernot-bqe-v3-commit', k>)
+      A    = <'3', skid, rkid, ~nonce, $sentAt, kc, ctM, ctX>
+      U    = <A, ~an, aead(k, ~an, A, ~m)>
+  in
+  [ !SigLtk($S, sk), !SigPk($S, pkS), !KemPk($R, pm, px), !Suites($R, '3'),
+    Fr(~nonce), Fr(~ssM), Fr(~ssX), Fr(~an), Fr(~m) ]
+  --[ Sent($S, $R, '3', ~nonce, ~m), Secret($R, ~m) ]->
+  [ Out(<U, sign(<'vernot-bqe-v3', U>, sk)>) ]
+
+// Section 15.6b: a sender uses suite 2 only when the record lacks suite 3.
+rule Send2:
+  let skid = h(pkS)
+      ctM  = kemenc(pm, ~ssM)
+      ctX  = kemenc(px, ~ssX)
+      k    = h(<'vernot-bqe-v2', h(<'xwing', ~ssM, ~ssX, ctM, ctX>)>)
+      A    = <'2', skid, ~nonce, $sentAt, ctM, ctX>
+      U    = <A, ~an, aead(k, ~an, A, ~m)>
+  in
+  [ !SigLtk($S, sk), !SigPk($S, pkS), !KemPk($R, pm, px), !Suites($R, '2'),
+    Fr(~nonce), Fr(~ssM), Fr(~ssX), Fr(~an), Fr(~m) ]
+  --[ Sent($S, $R, '2', ~nonce, ~m), Secret($R, ~m) ]->
+  [ Out(<U, sign(<'vernot-bqe-v2', U>, sk)>) ]
+
+// ---------- Receivers (one shared, atomic seen-set) ----------
+
+rule Recv3:
+  let skid = h(pkS)
+      rkid = h(<kpk(dm), kpk(dx)>)
+      ctM  = kemenc(kpk(dm), ssM)
+      ctX  = kemenc(kpk(dx), ssX)
+      k    = h(<'vernot-bqe-v3', '3', skid, rkid, nonce, h(<'xwing', ssM, ssX, ctM, ctX>)>)
+      A    = <'3', skid, rkid, nonce, sentAt, h(<'vernot-bqe-v3-commit', k>), ctM, ctX>
+      U    = <A, an, aead(k, an, A, m)>
+  in
+  [ !KemLtk($R, dm, dx), !SigPk($S, pkS), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'vernot-bqe-v3', U>, pkS), true),
+      Seen($R, skid, nonce),
+      Recv($R, $S, '3', nonce, m) ]->
+  [ ]
+
+rule Recv2:
+  let skid = h(pkS)
+      ctM  = kemenc(kpk(dm), ssM)
+      ctX  = kemenc(kpk(dx), ssX)
+      k    = h(<'vernot-bqe-v2', h(<'xwing', ssM, ssX, ctM, ctX>)>)
+      A    = <'2', skid, nonce, sentAt, ctM, ctX>
+      U    = <A, an, aead(k, an, A, m)>
+  in
+  [ !KemLtk($R, dm, dx), !SigPk($S, pkS), !Allow2($R, $S), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'vernot-bqe-v2', U>, pkS), true),
+      Seen($R, skid, nonce),
+      Recv($R, $S, '2', nonce, m) ]->
+  [ ]
+
+// Suite 0x01 decoder: signature over U with no context string.
+rule RecvLegacy:
+  let U = <<'1', h(pkS), rest>, body> in
+  [ !SigPk($S, pkS), In(<U, sg>) ]
+  --[ Eq(verify(sg, U, pkS), true), AcceptLegacy($S, U) ]->
+  [ ]
+
+// ---------- Receivers on several machines, each with its own seen-set ----------
+// Section 11.2 forbids this. Kept to show the replay it allows.
+
+rule Machine:
+  [ Fr(~mid) ] --> [ !Machine($R, ~mid) ]
+
+rule Recv3Unshared:
+  let skid = h(pkS)
+      rkid = h(<kpk(dm), kpk(dx)>)
+      ctM  = kemenc(kpk(dm), ssM)
+      ctX  = kemenc(kpk(dx), ssX)
+      k    = h(<'vernot-bqe-v3', '3', skid, rkid, nonce, h(<'xwing', ssM, ssX, ctM, ctX>)>)
+      A    = <'3', skid, rkid, nonce, sentAt, h(<'vernot-bqe-v3-commit', k>), ctM, ctX>
+      U    = <A, an, aead(k, an, A, m)>
+  in
+  [ !KemLtk($R, dm, dx), !SigPk($S, pkS), !Machine($R, mid), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'vernot-bqe-v3', U>, pkS), true),
+      SeenOn(mid, $R, skid, nonce),
+      RecvUnshared($R, mid, $S, nonce, m) ]->
+  [ ]
+
+// ---------- Restrictions ----------
+
+restriction Equality: "All x y #i. Eq(x, y) @ i ==> x = y"
+
+// Atomic insert-if-absent (Section 11.2 steps 4 and 5).
+restriction SeenOnce: "All R s n #i #j. Seen(R, s, n) @ i & Seen(R, s, n) @ j ==> #i = #j"
+restriction SeenOncePerMachine:
+  "All m R s n #i #j. SeenOn(m, R, s, n) @ i & SeenOn(m, R, s, n) @ j ==> #i = #j"
+
+// One registry record per recipient.
+restriction OneRecord: "All R #i #j. KemKey(R) @ i & KemKey(R) @ j ==> #i = #j"
+restriction OneSigKey: "All A #i #j. SigKey(A) @ i & SigKey(A) @ j ==> #i = #j"
+
+// ---------- Lemmas ----------
+
+lemma executable_suite3:
+  exists-trace "Ex R S n m #i. Recv(R, S, '3', n, m) @ i & not (Ex #r. RevSig(S) @ r)"
+
+lemma executable_suite2:
+  exists-trace "Ex R S n m #i. Recv(R, S, '2', n, m) @ i & not (Ex #r. RevSig(S) @ r)"
+
+// Authenticity and recipient binding: an accepted message was sent by S, to
+// this R, under this suite, with this nonce, unless S's key leaked.
+lemma authentic:
+  "All R S su n m #i. Recv(R, S, su, n, m) @ i ==>
+     (Ex #j. Sent(S, R, su, n, m) @ j & #j < #i) | (Ex #r. RevSig(S) @ r & #r < #i)"
+
+// Replay: each sent message is accepted at most once (injective agreement).
+lemma no_replay:
+  "All R S su n m #i. Recv(R, S, su, n, m) @ i ==>
+     (Ex #j. Sent(S, R, su, n, m) @ j & #j < #i
+        & not (Ex R2 su2 m2 #i2. Recv(R2, S, su2, n, m2) @ i2 & R2 = R & not (#i2 = #i)))
+     | (Ex #r. RevSig(S) @ r & #r < #i)"
+
+// Downgrade: a suite 2 acceptance needs an honest suite 2 send, which needs a
+// recipient record without suite 3. A suite 3 message is never accepted as 2.
+lemma no_downgrade_to_suite2:
+  "All R S n m #i. Recv(R, S, '2', n, m) @ i ==>
+     (Ex #k. Record(R, '2') @ k) | (Ex #r. RevSig(S) @ r & #r < #i)"
+
+lemma no_relabel_3_as_2:
+  "All R S n m #i #j. Sent(S, R, '3', n, m) @ j & Recv(R, S, '2', n, m) @ i ==>
+     (Ex #r. RevSig(S) @ r & #r < #i)"
+
+// Downgrade to the legacy decoder: an honest key never yields a suite 1 accept.
+lemma no_legacy_accept:
+  "All S U #i. AcceptLegacy(S, U) @ i ==> (Ex #r. RevSig(S) @ r & #r < #i)"
+
+// Hybrid confidentiality: the attacker needs BOTH X-Wing halves of R's key.
+lemma secrecy_needs_both_halves:
+  "All R m #i #j. Secret(R, m) @ i & K(m) @ j ==>
+     (Ex #a. RevMl(R) @ a) & (Ex #b. RevX(R) @ b)"
+
+// Expected to FIND A TRACE: without a shared seen-set the same message is
+// accepted once per machine. This is why Section 11.2 requires a shared store.
+lemma replay_without_shared_store:
+  exists-trace
+  "Ex R S n m m1 m2 #i #j. RecvUnshared(R, m1, S, n, m) @ i & RecvUnshared(R, m2, S, n, m) @ j
+     & not (#i = #j) & not (Ex #r. RevSig(S) @ r)"
+
+end

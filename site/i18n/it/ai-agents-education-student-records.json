@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Istruzione: voti e modifiche ai registri firmati dagli agenti IA",
+ "seoTitle": "Agenti IA nell'istruzione: voti firmati e modifiche ai registri degli studenti",
+ "description": "Scuole e università stanno provando gli agenti per il supporto alla valutazione, l'orientamento e i registri. Come firmare ogni voto o modifica di registro mostra quale agente l'ha inviato e che nulla è cambiato prima di arrivare al registro.",
+ "summary": "Modifiche di voti e registri che il sistema degli studenti può controllare prima di salvarle.",
+ "tldr": "<p>Quando un agente suggerisce un voto, aggiorna il registro di uno studente o invia una richiesta di trascrizione, il sistema ricevente dovrebbe sapere quale agente l'ha inviata e che è invariata. Firmare ogni modifica con la chiave dell'agente dà al ricevente questo controllo, e una conferma firmata dà alla scuola un registro di ciò che è stato applicato. Non decide i voti, e le norme sulla privacy degli studenti come il FERPA continuano ad applicarsi a ciò che inviate.</p>",
+ "body": "\n<h2>Dove gli agenti toccano i registri</h2>\n<ul>\n<li>Un assistente alla valutazione invia a un docente i voti suggeriti.</li>\n<li>Un agente di orientamento aggiorna nel sistema dei registri il piano di uno studente.</li>\n<li>Un agente di segreteria invia i dati di una trascrizione a un altro istituto.</li>\n</ul>\n\n<h2>Che cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente firma la modifica, indirizzata al sistema dei registri.</li>\n<li>Il sistema controlla firma, destinatario, freschezza e replay prima di salvare.</li>\n<li>L'approvazione del docente è un messaggio firmato separato che indica il suggerimento esatto.</li>\n</ol>\n\n<h2>Che cosa non fa</h2>\n<ul>\n<li>Non rende un voto equo o corretto.</li>\n<li>La firma non cifra per impostazione predefinita; firmate e cifrate i dati degli studenti inviati tra sistemi.</li>\n<li>Prova quale chiave ha firmato. Legate la chiave di ogni persona al suo sistema di accesso.</li>\n</ul>\n<p class=\"small\">VERNOT prova quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con una marca, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e di per sé non vi rende conformi a nessuna regola. Non è ancora alla 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "La firma aiuta con il FERPA?",
+   "Non direttamente. Il FERPA regola chi può vedere e modificare i registri scolastici degli studenti. La firma mostra quale agente ha inviato una modifica e che non è stata alterata, il che aiuta a mantenere un registro accurato delle modifiche. Controllo degli accessi e consenso restano compiti vostri."
+  ],
+  [
+   "Il voto di un agente dovrebbe essere definitivo?",
+   "È una scelta di policy della scuola. Un suggerimento firmato e un'approvazione firmata separata dall'account del docente mantengono distinti i due passaggi nel registro."
+  ]
+ ]
+}

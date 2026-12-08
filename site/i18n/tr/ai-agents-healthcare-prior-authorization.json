@@ -1,0 +1,9 @@
+{
+ "src": "d452aaeb193d",
+ "title": "Sağlık: ajanlar arasında özel, imzalı ön provizyon talepleri",
+ "seoTitle": "Sağlık yapay zeka ajanları arasında imzalı ve şifreli ön provizyon",
+ "description": "Bir sağlık hizmeti sağlayıcısının ajanı, ödeyicinin ajanına şifreli ve imzalı bir ön provizyon talebi gönderir; yanıt imzalı ve talebe bağlı olarak geri gelir. Test edilmiş kod, uyumluluk iddiası yok.",
+ "summary": "Talep ödeyiciye şifreli, yanıt imzalı ve ona bağlı.",
+ "tldr": "<p>Talebi ödeyicinin ajanına şifreleyin ve yanıtı, içinde talep kimliğiyle imzalayın. Çalıştırmamızda işlem kodu iletimde okunamıyordu ve sağlayıcı yanıtı kimin verdiğini doğruladı.</p>",
+ "body": "\n<p>Ön provizyon, bir sağlayıcı ile bir ödeyici arasında gidip gelen ve giderek ajanlarca yürütülen bir süreçtir. Her talep hasta ayrıntıları taşır; her yanıt bakıma karar verir.</p>\n\n<h2>Akış nasıl çalışır?</h2>\n<p>Sağlayıcının ajanı talebi ödeyicinin X-Wing anahtarına şifreler ve imzalar. Ödeyicinin ajanı onu çözer ve doğrular, sonra kararını <code>in_reply_to</code> içinde talep kimliğiyle imzalar.</p>\n<pre><code>__CODE:use-cases:138-144__</code></pre>\n<p>Çalıştırdığımızda işlem kodu iletim biçiminde okunamıyordu, ödeyici talebi doğruladı ve sağlayıcı yanıtın ödeyiciden geldiğini ve kendi talebini yanıtladığını doğruladı.</p>\n<p>VERNOT mesajı kapsar. Hasta verisini kimin ve ne kadar süreyle görebileceği hâlâ sizin politikanız ve yükümlülüğünüzdür.</p>\n<p class=\"small\">VERNOT, bir mesajı kimin imzaladığını, değiştirilmediğini, kimin için olduğunu ve bir üçüncü tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve kendi başına sizi herhangi bir düzenlemeye uyumlu kılmaz. Henüz 1.0'da değil, yalnızca dahili incelemeden geçti, henüz dış denetim yok ve bu sektörde henüz müşterisi yok. Örnek adlar ve sayılar uydurmadır.</p>"
+}

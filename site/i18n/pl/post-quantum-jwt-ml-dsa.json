@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "Postkwantowe JWT: podpisywanie JWS za pomocą ML-DSA (RFC 9964) i kiedy potrzeba więcej",
+ "seoTitle": "Postkwantowe JWT i JWS z ML-DSA (RFC 9964): działający przykład",
+ "description": "RFC 9964 dodaje ML-DSA do JOSE i COSE: alg ML-DSA-44, -65 i -87, typ klucza AKP i 32-bajtowe ziarno jako klucz prywatny. Przetestowany przykład w JavaScripcie, koszt rozmiaru i kiedy JWT nie wystarcza dla wiadomości agentów.",
+ "summary": "JOSE ma teraz podpisy postkwantowe. Działający JWS z ML-DSA w około 25 liniach, ile kosztuje w rozmiarze i czego wiadomości agentów potrzebują ponad to.",
+ "tldr": "<p>Od maja 2026 <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> pozwala podpisać JWS lub JWT za pomocą ML-DSA: <code>alg</code> to <code>ML-DSA-44</code>, <code>ML-DSA-65</code> lub <code>ML-DSA-87</code>, klucze używają nowego typu <code>AKP</code>, a klucz prywatny to 32-bajtowe ziarno. Kosztem jest rozmiar: JWT z ML-DSA-44 ma ponad 3000 znaków. Dla tokenów używaj go. Dla wiadomości agentów, które do czegoś zobowiązują, potrzebujesz też powiązania z adresatem, kontroli powtórzeń i niezależnego znacznika czasu, które JWT zostawia Tobie.</p>",
+ "body": "\n<h2>Co definiuje RFC 9964</h2>\n<ul>\n<li><b>Algorytmy.</b> Wartości <code>alg</code> w JOSE: <code>ML-DSA-44</code>, <code>ML-DSA-65</code> i <code>ML-DSA-87</code>; algorytmy COSE -48, -49 i -50.</li>\n<li><b>Klucze.</b> Nowy typ klucza <code>AKP</code> (Algorithm Key Pair), z <code>pub</code> dla klucza publicznego i <code>priv</code> dla klucza prywatnego. Dla ML-DSA <code>priv</code> to 32-bajtowe ziarno. <code>alg</code> jest wymagane w kluczu.</li>\n<li><b>Kontekst.</b> Zawsze pusty. ML-DSA może powiązać podpis z celem za pomocą ciągu kontekstu, ale JOSE zostawia to nagłówkowi i claimom.</li>\n<li><b>Bez pre-hash.</b> Zarejestrowano tylko czysty ML-DSA.</li>\n</ul>\n\n<h2>Działający JWT z ML-DSA w JavaScripcie</h2>\n<p>Biblioteki JOSE dodają ML-DSA, w miarę jak środowiska uruchomieniowe zyskują je w WebCrypto. Dopóki Twoje go nie ma, format jest na tyle prosty, że da się go zrobić ręcznie z <code>@noble/post-quantum</code>. To działa tak, jak jest napisane:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Wypisuje długość tokenu, <code>true</code> dla prawdziwego tokenu i <code>false</code> dla tokenu z podmienionym ładunkiem. Zwróć uwagę na sprawdzenie <code>alg</code>: jak przy każdym JWT, nigdy nie pozwalaj, by token sam wybierał swój algorytm.</p>\n\n<h2>Ile to kosztuje</h2>\n<p>Rozmiar. Podpis ML-DSA-44 ma 2420 bajtów, więc powyższy token ma 3379 znaków. Token podpisany ES256 lub EdDSA ma zwykle kilkaset. Niektóre proxy ograniczają nagłówki do 8 KB, a ciasteczka do około 4 KB, więc postkwantowy JWT może zepsuć to, co wcześniej działało. ML-DSA-65 i ML-DSA-87 są jeszcze większe; zobacz <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 czy 87?</a>.</p>\n\n<h2>Kiedy JWT nie wystarcza dla wiadomości agentów</h2>\n<p>JWT to dobry token okaziciela: mówi, kto go wystawił i do kiedy. Wiadomości agentów są inne. Zwrot, zamówienie czy wywołanie narzędzia to oświadczenie, które ktoś może później zakwestionować, a JWT zostawia Tobie elementy, które mają tu znaczenie:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Potrzeba</th><th>JWS / JWT</th><th>Wiadomość VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Potrzeba\">Podpis postkwantowy</td><td data-l=\"JWS / JWT\">Tak, z RFC 9964</td><td data-l=\"VERNOT\">Tak, ML-DSA-44</td></tr>\n<tr><td data-l=\"Potrzeba\">Powiązanie z jednym adresatem</td><td data-l=\"JWS / JWT\">Jeśli ustawisz i sprawdzisz <code>aud</code></td><td data-l=\"VERNOT\">Zawsze podpisane i sprawdzane</td></tr>\n<tr><td data-l=\"Potrzeba\">Odrzucanie powtórzeń</td><td data-l=\"JWS / JWT\">Jeśli sam śledzisz <code>jti</code></td><td data-l=\"VERNOT\">Identyfikator wiadomości sprawdzany względem okna</td></tr>\n<tr><td data-l=\"Potrzeba\">Rozdzielenie celów</td><td data-l=\"JWS / JWT\">Nagłówek i claimy (kontekst jest pusty)</td><td data-l=\"VERNOT\">Ciąg kontekstu ML-DSA plus typowana wiadomość</td></tr>\n<tr><td data-l=\"Potrzeba\">Mieści się w wiadomościach MCP i A2A</td><td data-l=\"JWS / JWT\">Sam projektujesz, gdzie trafia</td><td data-l=\"VERNOT\">Zdefiniowane: <code>_meta</code> w MCP, <code>metadata</code> w A2A</td></tr>\n<tr><td data-l=\"Potrzeba\">Niezależny znacznik czasu i rejestr potwierdzeń</td><td data-l=\"JWS / JWT\">Nie jest częścią JOSE</td><td data-l=\"VERNOT\">Opcjonalne stemple z VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Używaj JWS tam, gdzie potrzebny jest token. Dla wiadomości agentów zacznij od <a href=\"/quickstart.html\">szybkiego startu VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Czy istnieje standard postkwantowego JWT?",
+   "Tak. RFC 9964 (maj 2026, Proposed Standard) rejestruje ML-DSA-44, ML-DSA-65 i ML-DSA-87 jako wartości alg w JOSE oraz algorytmy COSE -48, -49 i -50, z nowym typem klucza AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Jak wygląda JWK z ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Prywatny JWK dodaje \"priv\", które według RFC 9964 musi być 32-bajtowym ziarnem, a nie rozszerzonym kluczem tajnym."
+  ],
+  [
+   "Czy mogę użyć ciągu kontekstu ML-DSA w JWS?",
+   "Nie. RFC 9964 ustala kontekst jako pusty ciąg. Rozdzielenie celu lub odbiorcy umieść zamiast tego w nagłówku lub claimach, na przykład typ i aud."
+  ],
+  [
+   "Jak duży jest postkwantowy JWT?",
+   "Sam podpis ML-DSA-44 ma 2420 bajtów, około 3227 znaków w base64url. Nasz przykładowy token ma 3379 znaków, wobec kilkuset dla tokenu ES256 lub EdDSA. Przed przejściem sprawdź limity rozmiaru nagłówków i ciasteczek."
+  ],
+  [
+   "Czy HashML-DSA (pre-hash) jest dozwolony w JOSE?",
+   "Nie w RFC 9964. Definiuje on tylko czysty ML-DSA; wariant z pre-hash wymagałby nowych rejestracji algorytmów."
+  ]
+ ]
+}

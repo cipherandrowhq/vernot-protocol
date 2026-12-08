@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE 与 VERNOT:同时校验调用方和作者",
+ "seoTitle": "SPIFFE 工作负载身份与签名智能体消息:发现被盗密钥和混淆代理",
+ "description": "基于 SPIFFE 的 mTLS 证明哪个工作负载在调用,VERNOT 证明哪个智能体写了消息。要求两者一致,即可拦截各自漏掉的两类攻击。含完整链路耗时。",
+ "summary": "mTLS 证明调用方,签名证明作者。两者结合,可以发现在网格之外使用的被盗密钥,以及有效工作负载发出的被改动文本。",
+ "tldr": "<p>SPIFFE 为每个工作负载提供一个身份,由 mTLS 校验:它证明是谁在调用,而不是谁写了消息。VERNOT 签名证明是谁写的,而不是现在是谁在发送。把每个工作负载的 SPIFFE ID 绑定到它的 VERNOT 密钥,只有当调用方与签名者一致时才接受消息。SDK 现在只需一次调用即可完成。在我们的演示中,它拦截了来自错误工作负载的已签名消息,以及来自有效工作负载的被改动消息。完整链路(签名、调用方、DID、schema、OpenTelemetry span)每条消息耗时约 1.5 到 2 ms。</p>",
+ "body": "\n<p><a href=\"https://spiffe.io/\">SPIFFE</a> ID(例如 <code>spiffe://acme.example/ns/prod/sa/refunds</code>)用于命名工作负载。请在信任包旁边的配置中,把每个 ID 绑定到它签名所用的 VERNOT 密钥。</p>\n<h2>规则</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>依次输出 <code>accept</code>、<code>refuse: signer is not the caller</code>、<code>refuse: bad_signature</code>。</p>\n<p>SDK 现在把它做成了一次调用:<code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>。其结果为 <code>signer_not_caller</code>、<code>no_binding</code>、<code>untrusted_domain</code>、<code>bad_spiffe_id</code> 或 <code>not_verified</code>(草案,1.0 之前)。</p>\n<div class=\"scroll\"><table><thead><tr><th>攻击</th><th>仅用 SPIFFE</th><th>仅用 VERNOT</th><th>两者结合</th></tr></thead><tbody>\n<tr><td>签名密钥被盗,并从另一个工作负载使用</td><td>仅当该工作负载无权调用时才会被拒绝</td><td>被接受:签名有效</td><td>被拒绝:签名者不是调用方</td></tr>\n<tr><td>有效工作负载发送被改动或伪造的文本</td><td>被接受:调用方有效</td><td>被拒绝</td><td>被拒绝</td></tr>\n</tbody></table></div>\n<h2>完整链路的耗时</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>在一个云容器上处理 200 多条消息:签名校验、调用方与 DID 检查、schema 以及 OpenTelemetry span 合计,中位数约 1.5 到 2 ms,p95 约 2.3 ms。每条已签名消息为 2,554 字节。这只是一次运行的结果,不是基准测试。</p>\n<p>VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。演示运行在候选发布版本上;完整脚本为 <code>content/code/crossovers2.mts</code>。更多内容:<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "这是真实的 SPIFFE 部署吗?",
+   "不是。演示把对端的 SPIFFE ID 当作字符串传入,就像您的 mTLS 层在检查证书之后所做的那样。重要的是匹配规则。"
+  ],
+  [
+   "合法的中继怎么办?",
+   "请明确允许具名的中继工作负载。除此之外,调用方必须就是签名者本身。"
+  ]
+ ]
+}

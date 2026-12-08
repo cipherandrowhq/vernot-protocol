@@ -1,0 +1,2 @@
+mutant no-seen-set:   no_replay (all-traces): falsified - found trace (19 steps)
+mutant x25519-only:   secrecy_needs_both_halves (all-traces): falsified - found trace (18 steps)

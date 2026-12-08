@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: ajan odaklı ödeme sayfası ve devredilmiş ödemeler için kanıt",
+ "seoTitle": "VERNOT ile ACP (Agentic Commerce Protocol) imzalı istek kanıtı",
+ "description": "ACP istekleri imzalar ve ödeme token'larının kapsamını belirler, ama kalıcı bir kayıt tutmaz. VERNOT Signature başlığını doğrular ve devredilmiş token'ı ödediği ödeme sayfasına bağlar.",
+ "summary": "ACP her isteği geldiği anda kontrol eder. VERNOT, ne istendiğinin ve hangi token'ın bunu ödediğinin kontrol edilebilir bir kaydını tutar.",
+ "tldr": "<p>OpenAI ve Stripe tarafından geliştirilen ACP, ChatGPT içindeki ödeme sayfası (checkout) için kullanılır. Ajanlar istekleri ayrık (detached) bir <code>Signature</code> başlığı ve bir <code>Timestamp</code> ile imzalar. Devredilmiş ödeme token'larının kapsamı, tek bir ödeme oturumuna bağlı bir izinle belirlenir. Bir istek işlendikten sonra, üçüncü bir tarafın kontrol edebileceği kalıcı hiçbir şey kalmaz. VERNOT başlığı satıcının izin verdiği algoritmayla (bugün Ed25519 veya ES256) doğrular, bir kanıt kaydı yazar ve devredilmiş ödemeyi, token'ı ve tamamlanmış ödeme sayfasını, kimliklerin kendisini saklamadan tek bir ize bağlar. ACP kanonik JSON biçimini adlandırmaz; biz JCS (RFC 8785) kullanıyoruz ve bunu söylüyoruz.</p>",
+ "body": "\n<h2>ACP satın alma anında neyi kanıtlar?</h2>\n<p>İsteğin satıcının güvendiği bir anahtardan, yakın zamanda geldiğini ve ödeme token'ının yalnızca bu ödeme sayfası için, bu tutara kadar kullanılabileceğini. Bu, doğru anda yapılan doğru kontroldür. Bir kayıt değildir.</p>\n\n<h2>VERNOT ne ekler?</h2>\n<p>Kanıt kaydı küçük bir JSON ifadesidir: hangi protokol, hangi artifact, artifact'ın alındığı haliyle SHA-256 değeri, kontrol edilen her imza (algoritma, anahtar parmak izi, sonuç) ve onu diğer artifact'lara bağlayan hash'ler. Ürün, fiyat, isim, adres veya kart verisi içermez. Doğrulayan taraf onu VERNOT anahtarıyla (ML-DSA-44) imzalar ve makbuz logu, imzalı bir kontrol noktasıyla (checkpoint) yalnızca eklemeli bir Merkle loguna (RFC 9162) ekler; böylece o kontrol noktası yayımlandıktan sonra kayıt fark edilmeden kaldırılamaz ya da geriye tarihlenemez.</p>\n<p>ACP için saklamaya değer üç kayıt var: devredilmiş ödeme isteği (izni ödeme oturumunu adlandırır), sağlayıcının döndürdüğü token ve tamamlanmış ödeme sayfası (token'ı taşır). Oturum ve token kimlikleri kayda girmeden önce satıcının adıyla hash'lenir; böylece üçü logda, log kimlikleri tutmadan birleşir. Testlerimizde tek bir iz olarak geri geliyorlar ve başka bir müşterinin ödeme sayfası ayrı kalıyor.</p>\n\n<h2>Neyi varsaymak zorunda kaldık?</h2>\n<p>ACP, imzanın \"canonical JSON\" üzerinden atıldığını söyler ama bir şema adlandırmaz. İki uygulama aynı gövde için farklı baytlar imzalayabilir. Biz IETF kanonik biçimi JCS üzerinden doğruluyoruz, çağıranların başka birini takmasına izin veriyoruz ve taslak SEP'imiz ACP'den bir tane adlandırmasını istiyor. Ed25519 ve ES256 imzalarını, değiştirilmiş bir tutarı, bayat bir zaman damgasını ve satıcının politikası dışında bir algoritmayı test ettik.</p>\n\n<h2>Kullanılabilir mi?</h2>\n<p>Testleriyle birlikte referans kodumuzda bir taslak olarak ve ACP'nin şablonunda bir taslak SEP olarak. ACP'ye hiçbir şey sunulmadı. <a href=\"/blog/vernot-for-agent-payments.html\">Protokoller genelindeki genel bakışı</a> okuyun.</p>\n<p class=\"small\">VERNOT neyin, kim tarafından ve ne zaman doğrulandığını kaydeder. Bir satın almaya izin verilip verilmeyeceğine karar vermez; bunu hâlâ her protokolün kendi kuralları belirler. Bu bağlamalar referans kodumuzda testleri olan bir taslaktır, yalnızca iç incelemeden geçmiştir, henüz dış denetim yoktur ve AP2, UCP veya ACP projelerine hiçbir şey önerilmemiştir. Örnek isimler ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "ACP bugün neyi imzalar?",
+   "İstekleri; kanonik JSON üzerinde ayrık bir imza artı bir zaman damgasıyla, sunucunun bant dışı duyurduğu bir algoritma kullanarak. Webhook'lar HMAC kullanır."
+  ],
+  [
+   "ACP'de devredilmiş ödeme token'ı nedir?",
+   "Ödeme sağlayıcının tek bir ödeme oturumu için verdiği, azami tutarı, para birimi ve son kullanma tarihi olan bir token. İzin, hangi ödeme oturumu için olduğunu adlandırır."
+  ],
+  [
+   "Bu nasıl ACP'nin parçası olur?",
+   "ACP'nin uzantı çerçevesi ve katkı lisans sözleşmesi gerektiren SEP süreci aracılığıyla. Bir taslak SEP'imiz var; hiçbir şey sunulmadı."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekom: signerade ändringsförfrågningar för agenter i nätdrift",
+ "seoTitle": "AI-agenter i telekomoperatörers nätdrift: signerade ändringsförfrågningar",
+ "description": "Operatörer rör sig mot autonoma nät där agenter föreslår och genomför ändringar. Så stoppar signerade, adresserade ändringsförfrågningar en förfalskad eller återuppspelad ändring, och varför post-kvant spelar roll för långlivade telekomposter.",
+ "summary": "Vilken agent som bad om en nätändring, och bevis för att den inte ändrats på vägen.",
+ "tldr": "<p>När operatörer låter agenter föreslå och genomföra nätändringar bör systemet som genomför en ändring kontrollera vem som bad om den och att det är exakt den ändring som godkänts. En signerad ändringsförfrågan, adresserad till en utförare och kontrollerad för aktualitet och återuppspelning, ger det. Ett signerat resultat tillbaka gör ändringsposten tvåsidig. VERNOT signerar med ML-DSA-44, en postkvantstandard från NIST.</p>",
+ "body": "\n<h2>Där agenter agerar</h2>\n<ul>\n<li>En assuranceagent upptäcker överbelastning och ber en planeringsagent om en åtgärd.</li>\n<li>Planeringsagenten skickar en ändringsförfrågan till agenten som tillämpar konfigurationen.</li>\n<li>En ärendeagent registrerar utfallet åt driftteamet.</li>\n</ul>\n\n<h2>Vad signering tillför</h2>\n<ol>\n<li>Planeringsagenten signerar ändringsförfrågan och namnger utföraren som mottagare.</li>\n<li>Utföraren kontrollerar signatur, mottagare, aktualitet och återuppspelning, och avvisar allt som misslyckas.</li>\n<li>Den signerar resultatet och anger förfrågans id, så att ärendet innehåller båda halvorna.</li>\n</ol>\n<p>Vid långvariga utredningar lägger en <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a> till en oberoende tidsstämpel, så att händelseförloppet inte vilar på ett enda systems klocka.</p>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det bedömer inte om en ändring är en bra idé. Det gör er godkännandepolicy.</li>\n<li>Det ersätter inte transportsäkerhet mellan sajter.</li>\n<li>En giltig signatur visar vilken nyckel som signerade. Håll agentnycklar under egen kontroll och rotera dem.</li>\n</ul>\n<p class=\"small\">VERNOT visar vilken nyckel som signerade ett meddelande, att det inte ändrats, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att ni uppfyller någon regel. Det är ännu inte version 1.0, har bara granskats internt, har ingen extern granskning och har ännu inga kunder inom den här branschen. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Varför behöver telekomagenter signerade meddelanden om nätet är privat?",
+   "Ett privat nät stoppar utomstående, inte en komprometterad intern tjänst eller en felaktig route. En signatur låter utföraren kontrollera att förfrågan kom från planeringsagentens nyckel och inte ändrades, oavsett vilken väg den tog."
+  ],
+  [
+   "Går telekombranschen över till post-kvantkryptografi?",
+   "Ja. GSMA har drivit en arbetsgrupp för post-kvantnät inom telekom sedan 2022 och publicerat vägledning för operatörer. Att signera agentmeddelanden med ML-DSA håller ny automation i takt med den utvecklingen."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "RR. HH. y nóminas: las solicitudes de cambio firmadas frenan las falsificaciones de datos bancarios",
+ "seoTitle": "Agentes de IA en RR. HH. y nóminas: cambios firmados de datos bancarios y de salario",
+ "description": "Una solicitud falsificada para cambiar los datos bancarios de un empleado es un fraude habitual en nóminas. Cuando los agentes de RR. HH. y de nóminas se pasan cambios, firmar cada solicitud muestra quién la hizo y que nada cambió por el camino.",
+ "summary": "Cambios de salario y de datos bancarios que el agente de nóminas puede comprobar antes de aplicarlos.",
+ "tldr": "<p>El desvío de nóminas, en el que alguien pide que el sueldo de un empleado se pague en otra cuenta, es un fraude muy conocido. A medida que los asistentes de RR. HH. y los agentes de nóminas empiezan a pasarse estos cambios, el lado de nóminas debería comprobar que la solicitud vino del agente correcto, que no ha cambiado y que no es una antigua repetida. Firmar cada solicitud de cambio le da esa comprobación, y una confirmación firmada da a RR. HH. un registro de lo que se aplicó. No prueba que el empleado lo pidiera; eso lo hacen su inicio de sesión y su paso de confirmación.</p>",
+ "body": "\n<h2>Dónde se pasan cambios los agentes</h2>\n<ul>\n<li>Un asistente de RR. HH. recibe de un empleado un cambio de datos bancarios y lo envía a nóminas.</li>\n<li>Un agente de compensación envía un aumento aprobado al sistema de nóminas.</li>\n<li>Un agente de selección envía una lista corta al asistente de un reclutador.</li>\n</ul>\n\n<h2>Qué añade firmar</h2>\n<ol>\n<li>El agente de RR. HH. firma el cambio con su clave, dirigido al agente de nóminas.</li>\n<li>El agente de nóminas comprueba la firma, el destinatario, la frescura y la repetición. Un número de cuenta cambiado falla con <code>bad_signature</code>.</li>\n<li>Nóminas firma una confirmación de lo que aplicó, citando el id de la solicitud.</li>\n</ol>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No prueba que una persona lo pidiera. Una firma prueba qué clave firmó.</li>\n<li>No comprueba que un cambio salarial esté permitido. Eso lo hacen sus reglas de aprobación.</li>\n<li>Las normas de datos personales se siguen aplicando a todo lo que envíe. Firmar no cifra por defecto; firme y cifre si el mensaje lleva datos personales entre sistemas.</li>\n</ul>\n<p class=\"small\">VERNOT prueba qué clave firmó un mensaje, que no se modificó, para quién era y, con un sello, cuándo lo vio una parte independiente. No hace que la decisión de un agente sea correcta y por sí solo no le hace cumplir ninguna norma. Aún no está en la versión 1.0, solo ha tenido revisiones internas y ninguna auditoría externa, y aún no tiene clientes en este sector. Firma con ML-DSA-44. Los nombres y las cifras de ejemplo son inventados.</p>",
+ "faq": [
+  [
+   "¿Pueden los mensajes firmados frenar el fraude de desvío de nóminas?",
+   "Frenan una parte: una solicitud de cambio falsificada o alterada entre sus propios sistemas. No frenan a un atacante que se apodera de la cuenta del empleado y pide el cambio por el canal normal. Mantenga una segunda confirmación, como un aviso a la dirección anterior, para los cambios bancarios."
+  ],
+  [
+   "¿Ayuda esto con las normas sobre IA en la contratación?",
+   "Solo como registro. Normas como la Local Law 144 de la ciudad de Nueva York sobre herramientas automatizadas de decisión de empleo piden auditorías de sesgo y avisos. Un registro firmado de lo que recomendó un agente de selección y de cuándo puede ayudar a mostrar lo ocurrido. No es una auditoría de sesgo."
+  ]
+ ]
+}

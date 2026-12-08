@@ -1,0 +1,19 @@
+{
+  "src": "651223a365a5",
+  "title": "DID và VERNOT: những khóa nào đại diện cho một tổ chức",
+  "seoTitle": "Decentralized identifier cho AI agent: gắn khóa VERNOT với DID của tổ chức",
+  "description": "Chữ ký chứng minh khóa nào đã ký. Chủ sở hữu khóa đã xác minh chứng minh tổ chức nào đứng sau khóa đó: tổ chức liệt kê khóa agent trên tên miền hoặc trong tài liệu DID của mình, và VERNOT kiểm tra.",
+  "summary": "Một nhãn trong bản ghi khóa không phải bằng chứng về quyền sở hữu. Danh sách khóa do tổ chức công bố thì có, và VERNOT kiểm tra giúp bạn.",
+  "tldr": "<p>Chữ ký VERNOT chứng minh khóa nào đã ký. Tổ chức nào đứng sau khóa đó là một câu hỏi riêng. Một bản ghi khóa có thể mang nhãn bất kỳ, và một tài khoản trong registry không phải là tên công ty. Vì vậy VERNOT cho phép tổ chức tự nói khóa nào đại diện cho mình, trong danh sách khóa trên tên miền của tổ chức hoặc trong tài liệu <code>did:web</code> của nó. Trong bản demo của chúng tôi, khóa của một bên ngoài được gắn nhãn \"acme\" đã ký một thông điệp hợp lệ; bước kiểm tra chủ sở hữu đã từ chối nó vì danh sách của acme không nêu tên khóa đó.</p>",
+  "body": "\n<p>Một tài liệu <a href=\"https://www.w3.org/TR/did-core/\">DID</a> cho phép tổ chức công bố những khóa được phép hành động thay mặt mình. Khóa VERNOT khớp với danh sách <code>assertionMethod</code> của nó.</p>\n<h2>Bản demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>In ra <code>5 true acme true</code> cho agent thật của acme và <code>5 true acme false</code> cho bên ngoài. Cả hai chữ ký đều được xác minh và cả hai bản ghi đều ghi acme; chỉ có DID phân biệt được chúng.</p>\n<h2>Vì sao điều này quan trọng</h2>\n<p>Một registry có thể chứng minh tài khoản nào đã đăng ký một khóa. Nó không thể chứng minh tài khoản đó là công ty mà bạn nghĩ. Vì vậy hãy xác minh chữ ký, rồi đối chiếu khóa với một danh sách do chính tổ chức kiểm soát.</p>\n<h2>Chủ sở hữu khóa đã xác minh</h2>\n<p>Một tổ chức liệt kê các khóa agent của mình tại <code>https://its-domain/.well-known/vernot-keys.json</code>. Hãy nêu tên miền khi bạn xác minh bằng API được lưu trữ, và kết quả chỉ ghi <code>owner_verified: true</code> nếu tệp đó liệt kê khóa. Mọi kết quả từ dịch vụ lưu trữ đều có <code>owner_verified</code>, nên việc thiếu bước kiểm tra sẽ nhìn thấy được. Trong các SDK, <code>OwnerDomainChecker</code> thực hiện cùng bước kiểm tra này. Khóa của bên ngoài trong bản demo này nhận <code>key_not_listed</code>. Bước kiểm tra này đóng khi lỗi (fail closed): một tệp bị thiếu, bị chuyển hướng hoặc sai định dạng sẽ không bao giờ được xác minh. Nó có trong bản release candidate dưới dạng bản nháp và có thể thay đổi trước 1.0.</p>\n<p>VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Bản demo chạy trên bản release candidate; toàn bộ script là <code>content/code/crossovers2.mts</code>. Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "Registry VERNOT được lưu trữ có xác minh chủ sở hữu không?",
+      "Chủ sở hữu là tài khoản đã đăng ký khóa. Để kiểm tra tổ chức, hãy nêu tên miền của nó khi xác minh: VERNOT lấy danh sách khóa của tên miền và báo cáo owner_verified. Nếu khóa không có trong danh sách, thông điệp không được phép hành động theo."
+    ],
+    [
+      "Dùng phương thức DID nào?",
+      "Bản demo dùng một tài liệu kiểu did:web được giữ trong bộ nhớ. Trong môi trường production, did:web được lấy qua HTTPS từ chính tên miền của tổ chức."
+    ]
+  ]
+}

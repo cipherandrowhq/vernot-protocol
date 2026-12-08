@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Loggning enligt EU:s AI-förordning: vad den kräver och var kvitton hjälper",
+ "seoTitle": "EU:s AI-förordning, artiklarna 12 och 19: journalföring för AI-agenter, loggar, lagring och signerade kvitton",
+ "description": "EU:s AI-förordning kräver att AI-system med hög risk loggar händelser automatiskt och sparar loggarna. Den säger inte hur de ska göras svåra att ändra. Signerade meddelanden och kvitton är ett sätt.",
+ "summary": "Artikel 12 kräver automatiska loggar, artikel 19 lagring i minst sex månader. Signerade poster gör loggarna till bevis, inte bara filer.",
+ "tldr": "<p>EU:s AI-förordning kräver att AI-system med hög risk automatiskt registrerar händelser under hela sin livstid (artikel 12) och att leverantörer sparar dessa loggar i minst sex månader, eller längre där ändamålet eller annan lag kräver det (artikel 19). Användare har en liknande skyldighet för loggar de kontrollerar (artikel 26). Förordningen anger inget format och kräver inte skydd mot manipulation. Men en logg som vem som helst i det tysta kan redigera är ett svagt bevis. Genom att signera varje agentmeddelande och spara kvitton i en logg där man bara kan lägga till skapas en post som en tillsynsmyndighet kan kontrollera enbart med publika nycklar. Detta är inte juridisk rådgivning, och att använda VERNOT gör inte ett system förenligt med förordningen.</p>",
+ "body": "\n<h2>Vad förordningen kräver</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Artikel 12</a>: system med hög risk måste kunna registrera händelser automatiskt, under hela sin livstid, så att risker kan spåras och systemet övervakas.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Artikel 19</a>: leverantörer sparar dessa loggar, i den mån de kontrollerar dem, under en period som passar ändamålet, minst sex månader om inte annan lag säger något annat.</li><li>Artikel 26: användare sparar också de loggar som de kontrollerar.</li></ul>\n<h2>Vad den lämnar öppet</h2>\n<p>Förordningen säger inte hur en logg ska se ut eller hur man hindrar att den ändras. För AI-agenter som agerar på egen hand är det som räknas vad varje agent skickade och tog emot. En vanlig loggfil kan redigeras av den som driftar den.</p>\n<h2>Där signerade meddelanden och kvitton hjälper</h2>\n<ul><li>Varje agent signerar det den skickar, så loggen visar vem som sa vad, och en ändrad rad verifieras inte.</li><li>Ett kvitto lägger ett fingeravtryck av meddelandet i en logg där man bara kan lägga till, så att det senare kan visas att posten fanns vid den tidpunkten och inte har ändrats sedan dess.</li><li>Vem som helst kan kontrollera, med enbart publika nycklar: en revisor behöver inte lita på operatörens databas.</li><li>ML-DSA-44 är en postkvantsignatur från NIST, så posterna går att kontrollera så länge ni sparar dem.</li></ul>\n<p>Inte juridisk rådgivning. VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Mer: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">så fungerar kvitton</a>.</p>\n",
+ "faq": [
+  [
+   "När gäller dessa skyldigheter?",
+   "Digital Omnibus on AI (förordning (EU) 2026/1744, i kraft sedan 27 juli 2026) har flyttat dem. Kraven för hög risk, artikel 12 inräknad, gäller från 2 december 2027 för system som anges i bilaga III och från 2 augusti 2028 för system i produkter som omfattas av bilaga I. Kontrollera den aktuella texten hos Europeiska kommissionens AI Act Service Desk."
+  ],
+  [
+   "Gör VERNOT mitt system förenligt med förordningen?",
+   "Nej. Loggning är en skyldighet bland många, och efterlevnaden beror på hela ert system. VERNOT kan göra de poster ni sparar svårare att ifrågasätta."
+  ],
+  [
+   "Lagrar kvitton mina data?",
+   "Nej. Bara ett fingeravtryck av varje meddelande går till kvittologgen. Meddelandet stannar hos er."
+  ]
+ ]
+}

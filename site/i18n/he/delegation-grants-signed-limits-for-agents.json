@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "מענקי האצלה: מגבלות חתומות על מה שסוכן רשאי לעשות",
+ "seoTitle": "מענקי האצלה לסוכני בינה מלאכותית: רישום חתום של מה שסוכן הורשה לעשות",
+ "description": "מענק האצלה הוא הצהרה חתומה במפתח מנפיק: הסוכן הזה רשאי לעשות את הדברים האלה, במגבלות האלה, עד הזמן הזה. הודעות הסוכן נושאות את המענקים והמאמתים בודקים כל חוליה.",
+ "summary": "חתימה מוכיחה איזה סוכן פעל. מענק האצלה מוכיח איזה מפתח התיר זאת, ובאילו מגבלות.",
+ "tldr": "<p>כשסוכן קורא לכלי או מאשר משימה, השאלה הבאה היא מי הרשה לו. מענק האצלה הוא הצהרה חתומה במפתח מנפיק: הסוכן הזה רשאי לעשות את הדברים האלה, במגבלות האלה (caveats), עד הזמן הזה. הודעות הסוכן נושאות את המענקים ב-<code>vernot.delegation_chain</code>, והצד המקבל בודק כל אחד מהם מול מפתחות שהוא כבר סומך עליהם. זה מוכיח שמפתח המנפיק חתם על המענק, לא שאדם אישר את הפעולה.</p>",
+ "body": "\n<h2>הפער שחתימה משאירה</h2>\n<p>הודעה חתומה מוכיחה איזה סוכן שלח אותה. היא לא אומרת דבר על כך שמישהו התיר לסוכן לשלוח אותה. כיום ההרשאה הזו חיה בדרך כלל בקובץ הגדרות או במסך ניהול, שמוחזקים בידי הצד שיואשם אם משהו ישתבש.</p>\n\n<h2>איך מענק עובד</h2>\n<ul>\n<li>מפתח מנפיק חותם על מענק שמציין את מפתח הנושא, <code>scope</code> של פעולות כמו <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> או <code>a2a:task_request</code>, רשימת <code>caveats</code> ותוקף של עד 7 ימים.</li>\n<li>ה-caveats מגבילים ערכים בהודעה: <code>max</code>, <code>min</code>, <code>eq</code> ו-<code>in</code> בודקים שדה בארגומנטים החתומים, ו-<code>to</code> מגביל לאילו מפתחות הסוכן רשאי לפנות. סוג caveat לא מוכר נכשל בבדיקה, כך שמאמת לעולם לא מתעלם ממגבלה שהוא לא מבין.</li>\n<li>מענק יכול להצביע על מענק אב, כך שסוכן יכול להעביר חלק ממה שיש לו לסוכן אחר.</li>\n<li>ההודעה נושאת את המענקים כ-<code>vernot.delegation_chain</code>. המקבל בודק אותם מול מפתחות שורש שהוא סומך עליהם.</li>\n</ul>\n\n<h2>בקוד</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>ל-Python יש אותן קריאות: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> ו-<code>check_message_delegation</code>.</p>\n\n<h2>מה זה מוכיח, ומה לא</h2>\n<p>זה מוכיח שמפתח המנפיק חתם על המענק ושההודעה נשארה בתוכו. זה לא מוכיח שאדם אישר את הפעולה, שהאדם התכוון לכך, או שהמפתח שלו לא נגנב. קישור מפתח לאדם והגנה על המפתח הזה קורים מחוץ ל-VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">שרשראות העברה חתומות</a></p>",
+ "faq": [
+  [
+   "מהו מענק האצלה?",
+   "הצהרה חתומה במפתח מנפיק שמאפשרת למפתח אחר לפעול, עם scope (לדוגמה <code>mcp:tool:search</code> או <code>a2a:task_request</code>), caveats ותאריך תפוגה."
+  ],
+  [
+   "מה מאמת בודק?",
+   "שכל מענק חתום בידי המפתח שמעליו, מוביל חזרה למפתח שורש שבחרתם לסמוך עליו, לא פג תוקפו, ושההודעה נשארת בתוך ה-scope שלו ובכל caveat."
+  ],
+  [
+   "האם זה מוכיח שאדם אישר את הפעולה?",
+   "לא. זה מוכיח שמפתח המנפיק חתם על המענק. אם המפתח הזה שייך לאדם, והאם הוא התכוון לכך, הוא דבר שאתם קובעים מחוץ ל-VERNOT."
+  ]
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT poscuánticos: firmar JWS con ML-DSA (RFC 9964), y cuándo hace falta algo más",
+ "seoTitle": "JWT y JWS poscuánticos con ML-DSA (RFC 9964): un ejemplo que funciona",
+ "description": "RFC 9964 añade ML-DSA a JOSE y COSE: alg ML-DSA-44, -65 y -87, un tipo de clave AKP y una semilla de 32 bytes como clave privada. Un ejemplo probado en JavaScript, el coste en tamaño y cuándo un JWT no basta para los mensajes de agentes.",
+ "summary": "JOSE ya tiene firmas poscuánticas. Un JWS con ML-DSA que funciona en unas 25 líneas, lo que cuesta en tamaño y lo que los mensajes de agentes necesitan además.",
+ "tldr": "<p>Desde mayo de 2026, <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> permite firmar un JWS o un JWT con ML-DSA: <code>alg</code> es <code>ML-DSA-44</code>, <code>ML-DSA-65</code> o <code>ML-DSA-87</code>, las claves usan el nuevo tipo de clave <code>AKP</code> y la clave privada es una semilla de 32 bytes. El coste es el tamaño: un JWT con ML-DSA-44 supera los 3,000 caracteres. Para tokens, úselo. Para mensajes de agentes que comprometen a alguien a algo, también querrá vinculación al destinatario, comprobaciones de repetición y una marca de tiempo independiente, que un JWT deja en sus manos.</p>",
+ "body": "\n<h2>Qué define RFC 9964</h2>\n<ul>\n<li><b>Algoritmos.</b> Los valores <code>alg</code> de JOSE <code>ML-DSA-44</code>, <code>ML-DSA-65</code> y <code>ML-DSA-87</code>; los algoritmos COSE -48, -49 y -50.</li>\n<li><b>Claves.</b> Un nuevo tipo de clave, <code>AKP</code> (Algorithm Key Pair), con <code>pub</code> para la clave pública y <code>priv</code> para la privada. Para ML-DSA, <code>priv</code> es la semilla de 32 bytes. <code>alg</code> es obligatorio en la clave.</li>\n<li><b>Contexto.</b> Siempre vacío. ML-DSA puede vincular una firma a un propósito con una cadena de contexto, pero JOSE lo deja en manos de la cabecera y los claims.</li>\n<li><b>Sin pre-hash.</b> Solo se registra ML-DSA puro.</li>\n</ul>\n\n<h2>Un JWT con ML-DSA que funciona en JavaScript</h2>\n<p>Las bibliotecas JOSE están añadiendo ML-DSA a medida que los entornos de ejecución lo incorporan a WebCrypto. Hasta que la suya lo tenga, el formato es lo bastante sencillo como para hacerlo a mano con <code>@noble/post-quantum</code>. Esto se ejecuta tal cual:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Imprime la longitud del token, <code>true</code> para el token auténtico y <code>false</code> para uno con la carga útil cambiada. Observe la comprobación de <code>alg</code>: como con cualquier JWT, no deje nunca que el token elija su propio algoritmo.</p>\n\n<h2>Lo que cuesta</h2>\n<p>Tamaño. Una firma ML-DSA-44 ocupa 2,420 bytes, así que el token de arriba tiene 3,379 caracteres. Un token firmado con ES256 o EdDSA suele tener unos cientos. Algunos proxies limitan las cabeceras a 8 KB, y las cookies a unos 4 KB, así que un JWT poscuántico puede romper cosas que antes funcionaban. ML-DSA-65 y ML-DSA-87 son todavía más grandes; consulte <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">¿ML-DSA-44, 65 u 87?</a>.</p>\n\n<h2>Cuándo un JWT no basta para los mensajes de agentes</h2>\n<p>Un JWT es un buen token de portador (bearer): dice quién lo emitió y hasta cuándo. Los mensajes de agentes son distintos. Un reembolso, un pedido o una llamada a una herramienta son declaraciones que alguien puede disputar más tarde, y un JWT deja en sus manos las partes que importan para eso:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Necesidad</th><th>JWS / JWT</th><th>Mensaje VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Necesidad\">Firma poscuántica</td><td data-l=\"JWS / JWT\">Sí, con RFC 9964</td><td data-l=\"VERNOT\">Sí, ML-DSA-44</td></tr>\n<tr><td data-l=\"Necesidad\">Vinculado a un único destinatario</td><td data-l=\"JWS / JWT\">Si usted define y comprueba <code>aud</code></td><td data-l=\"VERNOT\">Siempre firmado y comprobado</td></tr>\n<tr><td data-l=\"Necesidad\">Repetición rechazada</td><td data-l=\"JWS / JWT\">Si usted lleva el control de <code>jti</code></td><td data-l=\"VERNOT\">Identificador del mensaje comprobado frente a una ventana</td></tr>\n<tr><td data-l=\"Necesidad\">Separación de propósitos</td><td data-l=\"JWS / JWT\">Cabecera y claims (el contexto está vacío)</td><td data-l=\"VERNOT\">Cadena de contexto de ML-DSA más un mensaje tipado</td></tr>\n<tr><td data-l=\"Necesidad\">Encaja dentro de los mensajes de MCP y A2A</td><td data-l=\"JWS / JWT\">Usted diseña dónde va</td><td data-l=\"VERNOT\">Definido: <code>_meta</code> en MCP, <code>metadata</code> en A2A</td></tr>\n<tr><td data-l=\"Necesidad\">Marca de tiempo independiente y registro de recibos</td><td data-l=\"JWS / JWT\">No forma parte de JOSE</td><td data-l=\"VERNOT\">Sellos opcionales de VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Use JWS donde lo que necesite sea un token. Para mensajes de agentes, empiece por la <a href=\"/quickstart.html\">guía de inicio rápido de VERNOT</a>.</p>",
+ "faq": [
+  [
+   "¿Existe un estándar de JWT poscuántico?",
+   "Sí. RFC 9964 (mayo de 2026, Proposed Standard) registra ML-DSA-44, ML-DSA-65 y ML-DSA-87 como valores alg de JOSE y como algoritmos COSE -48, -49 y -50, con un nuevo tipo de clave AKP (Algorithm Key Pair)."
+  ],
+  [
+   "¿Qué aspecto tiene un JWK de ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Un JWK privado añade \"priv\", que según RFC 9964 debe ser la semilla de 32 bytes, no la clave secreta expandida."
+  ],
+  [
+   "¿Puedo usar una cadena de contexto de ML-DSA en un JWS?",
+   "No. RFC 9964 fija el contexto en la cadena vacía. Ponga cualquier separación de propósito o de audiencia en la cabecera o en los claims, por ejemplo typ y aud."
+  ],
+  [
+   "¿Cuánto ocupa un JWT poscuántico?",
+   "Solo la firma ML-DSA-44 ocupa 2,420 bytes, unos 3,227 caracteres en base64url. Nuestro token de ejemplo tiene 3,379 caracteres, frente a unos cientos de un token ES256 o EdDSA. Compruebe los límites de tamaño de cabeceras y cookies antes de cambiar."
+  ],
+  [
+   "¿Se permite HashML-DSA (pre-hash) en JOSE?",
+   "No en RFC 9964. Define solo ML-DSA puro; una variante con pre-hash necesitaría nuevos registros de algoritmos."
+  ]
+ ]
+}

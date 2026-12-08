@@ -1,0 +1,11 @@
+{
+  "format": "binary",
+  "peers": [
+    { "key_id": "<partner gateway key_id, 64 hex>", "public_key": "<partner public key, base64url>", "owner": "partner.example" }
+  ],
+  "routes": [
+    { "name": "quote", "kind": "json", "direction": "out", "url": "https://gateway.partner.example/in/quote", "peer": "<partner gateway key_id>" },
+    { "name": "tools", "kind": "mcp", "direction": "in", "url": "http://mcp-server.internal:3000/mcp", "allow": ["<partner gateway key_id>"] },
+    { "name": "agent", "kind": "a2a", "direction": "in", "url": "http://agent.internal:4000/a2a" }
+  ]
+}

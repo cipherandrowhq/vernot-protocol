@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Runcit dan e-dagang: pesanan, perubahan harga dan bayaran balik bertandatangan antara ejen",
+ "seoTitle": "Ejen AI dalam runcit dan e-dagang: pesanan, harga dan bayaran balik bertandatangan",
+ "description": "Peruncit menambah ejen untuk pembelian, harga dan pemulangan. Menandatangani setiap pesanan, harga dan bayaran balik menghalang yang diubah atau dimainkan semula.",
+ "summary": "Pesanan belian, perubahan harga dan bayaran balik yang boleh disemak dan disimpan oleh kedua-dua pihak.",
+ "tldr": "<p>Dalam sebuah peruncit, ejen kini memesan semula stok daripada pembekal, menukar harga dan meluluskan bayaran balik. Setiap satu ialah mesej yang boleh diubah atau dimainkan semula oleh seseorang. Menandatangani setiap satu dengan kunci ejen penghantar, dialamatkan kepada satu penerima, membolehkan penerima menolak harga, kuantiti atau jumlah bayaran balik yang diubah, dan balasan bertandatangan memberi kedua-dua pihak rekod yang sama. Untuk checkout dan pembayaran ejen, lihat <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT untuk pembayaran ejen</a>.</p>",
+ "body": "\n<h2>Di mana ejen menggerakkan wang dan stok</h2>\n<ul>\n<li>Ejen pembelian menghantar pesanan belian kepada ejen pesanan pembekal.</li>\n<li>Ejen penetapan harga menolak perubahan harga ke kedai dan penyenaraian pasar.</li>\n<li>Ejen pemulangan meluluskan bayaran balik kepada sistem pembayaran.</li>\n</ul>\n\n<h2>Apa yang ditambah oleh penandatanganan</h2>\n<ol>\n<li>Ejen penghantar menandatangani pesanan, perubahan harga atau bayaran balik, dialamatkan kepada satu penerima.</li>\n<li>Penerima menyemak tandatangan, penerima, kesegaran dan replay. Kuantiti yang diubah gagal dengan <code>bad_signature</code>; bayaran balik yang dihantar dua kali gagal dengan <code>replay</code>.</li>\n<li>Ia menandatangani pengesahan yang dikaitkan dengan id permintaan.</li>\n</ol>\n<p>Apabila pembekal mempertikaikan pesanan, <a href=\"https://cipherandrow.com/how-it-works.html\">cop</a> memberi kedua-dua pihak cap masa bebas bagi bila ia dihantar.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak memutuskan sama ada harga atau bayaran balik munasabah. Peraturan anda yang memutuskan.</li>\n<li>Ia tidak memproses pembayaran.</li>\n<li>Ia membuktikan kunci mana menandatangani, bukan bahawa seseorang meluluskan.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana menandatangani mesej, bahawa ia tidak diubah, untuk siapa ia ditujukan dan, dengan cop, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan belum ada audit luar, dan belum mempunyai pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apa bezanya dengan AP2 atau protokol pembayaran ejen lain?",
+   "Itu merangkumi ejen pembeli yang membayar peniaga. Catatan ini merangkumi ejen yang menjalankan perniagaan itu sendiri: membeli daripada pembekal, menetapkan harga dan mengendalikan pemulangan. VERNOT boleh menandatangani kedua-duanya; lihat catatan pembayaran ejen untuk checkout."
+  ],
+  [
+   "Adakah pembekal juga perlu menggunakan VERNOT?",
+   "Untuk menyemak tandatangan anda, ya, tetapi penyemakan adalah terbuka dan percuma dengan kit terbuka. Jika mereka menandatangani pengesahan mereka kembali, kedua-dua pihak mendapat rekod penuh."
+  ]
+ ]
+}

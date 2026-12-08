@@ -1,0 +1,79 @@
+{
+  "format": "VERNOT-B",
+  "wire_version": "0x02 (no attachments)",
+  "integrity_hash": "SHA-256 over UTF-8 of `${id}|${type}|${content}|${timestamp}` (hex; embedded as the trailing 32 wire bytes)",
+  "note": "Authentication is Ed25519 at the transport layer (key registry); this embedded hash is integrity-only.",
+  "generated_by": "test-vectors/generate-vectors.ts",
+  "vectors": [
+    {
+      "description": "deal_proposal (vec-0001)",
+      "message": {
+        "id": "vec-0001",
+        "type": "deal_proposal",
+        "content": "Load CHI->DAL, 42000 lbs dry van, pickup 2026-06-15. Offer $2.45/mi all-in.",
+        "confidence": 0.94,
+        "timestamp": "2026-06-11T00:00:00.000Z",
+        "metadata": {
+          "lane": "CHI-DAL",
+          "rate_per_mile": 2.45,
+          "equipment": "dry_van"
+        },
+        "signature": "d4a295057db7d0f0df9b68bf8a3eb7d7b45fd883f7263bc086cc56eae30abcac"
+      },
+      "integrity_hash_sha256_hex": "d4a295057db7d0f0df9b68bf8a3eb7d7b45fd883f7263bc086cc56eae30abcac",
+      "wire_base64": "AgEkuAAAAAh2ZWMtMDAwMQAAAEtMb2FkIENISS0+REFMLCA0MjAwMCBsYnMgZHJ5IHZhbiwgcGlja3VwIDIwMjYtMDYtMTUuIE9mZmVyICQyLjQ1L21pIGFsbC1pbi4AAAA9eyJsYW5lIjoiQ0hJLURBTCIsInJhdGVfcGVyX21pbGUiOjIuNDUsImVxdWlwbWVudCI6ImRyeV92YW4ifQAAABgyMDI2LTA2LTExVDAwOjAwOjAwLjAwMFrUopUFfbfQ8N+baL+KPrfXtF/Yg/cmO8CGzFbq4wq8rA==",
+      "wire_bytes": 220
+    },
+    {
+      "description": "deal_counter (vec-0002)",
+      "message": {
+        "id": "vec-0002",
+        "type": "deal_counter",
+        "content": "Counter at $2.60/mi, fuel surcharge included.",
+        "confidence": 0.88,
+        "timestamp": "2026-06-11T00:05:00.000Z",
+        "metadata": {
+          "rate_per_mile": 2.6,
+          "fuel_surcharge": "included",
+          "round": 2
+        },
+        "signature": "ec575fbe992de7f7904b4fe1265e3e8cc23389c2823b6518c7fb40562abe1da0"
+      },
+      "integrity_hash_sha256_hex": "ec575fbe992de7f7904b4fe1265e3e8cc23389c2823b6518c7fb40562abe1da0",
+      "wire_base64": "AgIiYAAAAAh2ZWMtMDAwMgAAAC1Db3VudGVyIGF0ICQyLjYwL21pLCBmdWVsIHN1cmNoYXJnZSBpbmNsdWRlZC4AAAA7eyJyYXRlX3Blcl9taWxlIjoyLjYsImZ1ZWxfc3VyY2hhcmdlIjoiaW5jbHVkZWQiLCJyb3VuZCI6Mn0AAAAYMjAyNi0wNi0xMVQwMDowNTowMC4wMDBa7Fdfvpkt5/eQS0/hJl4+jMIzicKCO2UYx/tAViq+HaA=",
+      "wire_bytes": 188
+    },
+    {
+      "description": "deal_accept (vec-0003)",
+      "message": {
+        "id": "vec-0003",
+        "type": "deal_accept",
+        "content": "Accepted. Rate con to follow.",
+        "confidence": 1,
+        "timestamp": "2026-06-11T00:07:30.000Z",
+        "metadata": {},
+        "signature": "61877fdab992f1add1689b6ca91d02e3d56c1847da637559b35908e0cbe091c6"
+      },
+      "integrity_hash_sha256_hex": "61877fdab992f1add1689b6ca91d02e3d56c1847da637559b35908e0cbe091c6",
+      "wire_base64": "AgMnEAAAAAh2ZWMtMDAwMwAAAB1BY2NlcHRlZC4gUmF0ZSBjb24gdG8gZm9sbG93LgAAAAJ7fQAAABgyMDI2LTA2LTExVDAwOjA3OjMwLjAwMFphh3/auZLxrdFom2ypHQLj1WwYR9pjdVmzWQjgy+CRxg==",
+      "wire_bytes": 115
+    },
+    {
+      "description": "support_query (vec-0004)",
+      "message": {
+        "id": "vec-0004",
+        "type": "support_query",
+        "content": "Réception confirmée — où est le POD?",
+        "confidence": 0.5,
+        "timestamp": "2026-06-11T01:00:00.000Z",
+        "metadata": {
+          "locale": "fr-CA"
+        },
+        "signature": "c749042c06b7b16ad46f6e52a483108899bc0469a9587fe11c6ad3da25e41c18"
+      },
+      "integrity_hash_sha256_hex": "c749042c06b7b16ad46f6e52a483108899bc0469a9587fe11c6ad3da25e41c18",
+      "wire_base64": "AgUTiAAAAAh2ZWMtMDAwNAAAAClSw6ljZXB0aW9uIGNvbmZpcm3DqWUg4oCUIG/DuSBlc3QgbGUgUE9EPwAAABJ7ImxvY2FsZSI6ImZyLUNBIn0AAAAYMjAyNi0wNi0xMVQwMTowMDowMC4wMDBax0kELAa3sWrUb25SpIMQiJm8BGmpWH/hHGrT2iXkHBg=",
+      "wire_bytes": 143
+    }
+  ]
+}

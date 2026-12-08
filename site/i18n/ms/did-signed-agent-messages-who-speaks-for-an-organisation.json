@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID dan VERNOT: kunci mana yang bercakap bagi pihak organisasi",
+ "seoTitle": "Decentralized identifier untuk ejen AI: ikat kunci VERNOT kepada DID organisasi",
+ "description": "Tandatangan membuktikan kunci mana yang menandatangani. Organisasi menyenaraikan kunci ejennya pada domainnya sendiri, dan VERNOT menyemaknya.",
+ "summary": "Label dalam rekod kunci bukan bukti pemilikan. Senarai kunci yang diterbitkan organisasi ialah bukti, dan VERNOT menyemaknya untuk anda.",
+ "tldr": "<p>Tandatangan VERNOT membuktikan kunci mana yang menandatangani. Organisasi mana yang berdiri di belakang kunci itu ialah soalan yang berasingan. Rekod kunci boleh membawa apa-apa label, dan akaun daftar bukan nama syarikat. Jadi VERNOT membenarkan organisasi menyatakan kunci mana yang bercakap bagi pihaknya, dalam senarai kunci pada domainnya sendiri atau dalam dokumen <code>did:web</code>nya. Dalam demo kami, kunci orang luar berlabel \"acme\" menandatangani mesej yang sah; semakan pemilik menolaknya kerana senarai acme tidak menamakan kunci itu.</p>",
+ "body": "\n<p>Dokumen <a href=\"https://www.w3.org/TR/did-core/\">DID</a> membolehkan organisasi menerbitkan kunci yang boleh bertindak bagi pihaknya. Kunci VERNOT sesuai dalam senarai <code>assertionMethod</code>nya.</p>\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Mencetak <code>5 true acme true</code> untuk ejen sebenar acme dan <code>5 true acme false</code> untuk orang luar. Kedua-dua tandatangan disahkan dan kedua-dua rekod menyatakan acme; hanya DID yang membezakannya.</p>\n<h2>Mengapa ini penting</h2>\n<p>Daftar boleh membuktikan akaun mana yang mendaftarkan kunci. Ia tidak boleh membuktikan akaun itu ialah syarikat yang anda sangka. Jadi sahkan tandatangan, kemudian semak kunci terhadap senarai yang dikawal organisasi.</p>\n<h2>Pemilik kunci yang disahkan</h2>\n<p>Organisasi menyenaraikan kunci ejennya di <code>https://its-domain/.well-known/vernot-keys.json</code>. Namakan domain apabila anda mengesahkan dengan API yang dihoskan, dan hasilnya menyatakan <code>owner_verified: true</code> hanya jika fail itu menyenaraikan kunci. Setiap hasil yang dihoskan membawa <code>owner_verified</code>, jadi semakan yang tiada kelihatan. Dalam SDK, <code>OwnerDomainChecker</code> menjalankan semakan yang sama. Kunci orang luar daripada demo ini mendapat <code>key_not_listed</code>. Semakan ini gagal tertutup (fails closed): fail yang tiada, dialihkan atau cacat tidak pernah disahkan. Ia ada dalam calon keluaran sebagai draf dan mungkin berubah sebelum 1.0.</p>\n<p>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Demo berjalan pada calon keluaran; skrip penuh ialah <code>content/code/crossovers2.mts</code>. Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Adakah daftar VERNOT yang dihoskan mengesahkan pemilik?",
+   "Pemilik ialah akaun yang mendaftarkan kunci. Untuk menyemak organisasi, namakan domainnya apabila anda mengesahkan: VERNOT mengambil senarai kunci domain itu dan melaporkan owner_verified. Jika kunci tidak disenaraikan, mesej itu tidak boleh ditindak."
+  ],
+  [
+   "Kaedah DID yang mana?",
+   "Demo menggunakan dokumen gaya did:web yang disimpan dalam memori. Dalam pengeluaran, did:web diambil melalui HTTPS daripada domain organisasi sendiri."
+  ]
+ ]
+}

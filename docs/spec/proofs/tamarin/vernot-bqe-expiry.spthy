@@ -1,0 +1,280 @@
+theory VernotBQEExpiry
+begin
+
+/*
+ * VERNOT-BQE suites 0x01, 0x02 and 0x03 (spec draft-00 Sections 9, 11, 15.6b).
+ * Symbolic (Dolev-Yao) model for Tamarin. Complements the ProVerif model in
+ * docs/spec/proofs, and covers what ProVerif could not: the atomic seen-set,
+ * its expiry after the freshness window, and downgrade between all three suites.
+ *
+ * Primitives are ideal:
+ *   ML-DSA-44 with a context string: sign(<ctx, U>, sk). FIPS 204 prefixes the
+ *     context (0 || len || ctx), so the empty context of suite 0x01 is its own tag.
+ *   ML-KEM-768 and X25519: ideal KEMs kenc/kdec. X-Wing hashes both secrets,
+ *     both ciphertexts and the X25519 public key.
+ *   AES-256-GCM: ideal AEAD with associated data.
+ * Time: a timestamp becomes stale when the attacker decides (rule Clock).
+ *
+ * Variants (tamarin-prover -D=...):
+ *   none        the protocol as specified: every lemma should verify.
+ *   NONATOMIC   seen-set check and insert are separate steps (spec 11.2 forbids
+ *               this). replay_at_most_once should be FALSIFIED.
+ *   NOSTALE     no freshness check, only an expiring seen-set. replay_at_most_once
+ *               should be FALSIFIED.
+ */
+
+builtins: hashing, signing
+
+functions: kpk/1, kenc/2, kdec/2, aenc/4, adec/4
+equations:
+  kdec(sk, kenc(kpk(sk), ss)) = ss,
+  adec(k, n, a, aenc(k, n, a, m)) = m
+
+/* ---------- Keys ---------- */
+
+rule Signer_Key:
+  [ Fr(~ltk) ]
+  --[ SignerKey($S) ]->
+  [ !SigLtk($S, ~ltk), !SigPk($S, pk(~ltk)), Out(pk(~ltk)) ]
+
+rule Recipient_Key:
+  [ Fr(~skm), Fr(~skx) ]
+  --[ RecipientKey($R) ]->
+  [ !RcpLtk($R, ~skm, ~skx), !RcpPk($R, kpk(~skm), kpk(~skx)), Out(<kpk(~skm), kpk(~skx)>) ]
+
+/* The recipient's key record from a trusted resolver (spec 12.2): suites it takes. */
+rule Record_Suite3:
+  [ !RcpPk(R, pkm, pkx) ] --[ Record(R) ]-> [ !Suites(R, '3') ]
+
+rule Record_Suite2_Only:
+  [ !RcpPk(R, pkm, pkx) ] --[ Record(R), LegacyPeer(R) ]-> [ !Suites(R, '2') ]
+
+/* Receiver policy that still accepts suite 0x02 from named peers (spec 15.6b). */
+rule Allow_Suite2:
+  [ !RcpLtk(R, skm, skx) ] --[ AllowSuite2(R) ]-> [ !Allow2(R) ]
+
+rule Reveal_Signer:
+  [ !SigLtk(S, ltk) ] --[ RevealSig(S) ]-> [ Out(ltk) ]
+
+rule Reveal_MLKEM:
+  [ !RcpLtk(R, skm, skx) ] --[ RevealM(R) ]-> [ Out(skm) ]
+
+rule Reveal_X25519:
+  [ !RcpLtk(R, skm, skx) ] --[ RevealX(R) ]-> [ Out(skx) ]
+
+/* ---------- Time and the seen-set ---------- */
+
+rule Clock:
+  [ In(ts) ] --[ StaleAt(ts) ]-> [ ]
+
+/* The store may drop an entry once its timestamp is stale (spec 11.2 step 5). */
+rule Seen_Expire:
+  [ In(<R, kid, n, ts>) ] --[ Expire(R, kid, n, ts) ]-> [ ]
+
+restriction expire_only_when_stale:
+  "All R kid n ts #e. Expire(R, kid, n, ts) @ #e ==> Ex #s. StaleAt(ts) @ #s & #s < #e"
+
+#ifdef NOSTALE
+#else
+restriction accept_only_fresh:
+  "All R kid n ts #i #s. Fresh(R, kid, n, ts) @ #i & StaleAt(ts) @ #s ==> #i < #s"
+#endif
+
+#ifdef NONATOMIC
+/* Check, then insert later: another receiver run can check in between. */
+restriction check_sees_no_live_entry:
+  "All R kid n ts ts2 #c #ins. Check(R, kid, n, ts) @ #c & Insert(R, kid, n, ts2) @ #ins & #ins < #c
+     ==> Ex #e. Expire(R, kid, n, ts2) @ #e & #ins < #e & #e < #c"
+#else
+/* Atomic insert-if-absent: a second insert needs the first entry to have expired. */
+restriction seen_set_atomic:
+  "All R kid n ts ts2 #i #j. Insert(R, kid, n, ts) @ #i & Insert(R, kid, n, ts2) @ #j & #i < #j
+     ==> Ex #e. Expire(R, kid, n, ts) @ #e & #i < #e & #e < #j"
+#endif
+
+restriction one_key_record:
+  "All R #i #j. Record(R) @ #i & Record(R) @ #j ==> #i = #j"
+
+restriction one_signer_key:
+  "All S #i #j. SignerKey(S) @ #i & SignerKey(S) @ #j ==> #i = #j"
+
+restriction one_recipient_key:
+  "All R #i #j. RecipientKey(R) @ #i & RecipientKey(R) @ #j ==> #i = #j"
+
+/* ---------- Suite 0x03 (current) ---------- */
+
+rule Send_Suite3:
+  let pkS  = pk(ltk)
+      kidS = h(pkS)
+      kidR = h(<pkm, pkx>)
+      ctm  = kenc(pkm, ~ssm)
+      ctx  = kenc(pkx, ~ssx)
+      ss   = h(<~ssm, ~ssx, ctm, ctx, pkx>)
+      k    = h(<'hkdf-v3', ss, kidS, kidR, ~n>)
+      kc   = h(<'commit', k>)
+      A    = <'s3', kidS, kidR, ~n, ~ts, kc, ctm, ctx>
+      U    = <A, ~an, aenc(k, ~an, A, ~m)>
+  in
+  [ !SigLtk(S, ltk), !RcpPk(R, pkm, pkx), !Suites(R, '3'),
+    Fr(~n), Fr(~ts), Fr(~ssm), Fr(~ssx), Fr(~an), Fr(~m) ]
+  --[ Sent(S, R, ~n, ~ts, ~m), Sent3(S, R, ~n, ~ts, ~m), Secret(R, ~m) ]->
+  [ Out(<U, sign(<'ctx-v3', U>, ltk)>) ]
+
+#ifdef NONATOMIC
+rule Recv_Suite3_Check:
+  let kidS = h(pkS)
+      kidR = h(<kpk(skm), kpk(skx)>)
+      A    = <'s3', kidS, kidR, n, ts, kc, ctm, ctx>
+      U    = <A, an, C>
+  in
+  [ !RcpLtk(R, skm, skx), !SigPk(S, pkS), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'ctx-v3', U>, pkS), true), Check(R, kidS, n, ts), Fresh(R, kidS, n, ts) ]->
+  [ Pending3(R, S, skm, skx, U) ]
+
+rule Recv_Suite3_Commit:
+  let kidS = h(pkS)
+      kidR = h(<kpk(skm), kpk(skx)>)
+      ss   = h(<kdec(skm, ctm), kdec(skx, ctx), ctm, ctx, kpk(skx)>)
+      k    = h(<'hkdf-v3', ss, kidS, kidR, n>)
+      A    = <'s3', kidS, kidR, n, ts, h(<'commit', k>), ctm, ctx>
+  in
+  [ Pending3(R, S, skm, skx, <A, an, aenc(k, an, A, m)>), !SigPk(S, pkS) ]
+  --[ Insert(R, kidS, n, ts), Accept(R, S, n, ts, m), Accept3(R, S, n, ts, m) ]->
+  [ ]
+#else
+rule Recv_Suite3:
+  let kidS = h(pkS)
+      kidR = h(<kpk(skm), kpk(skx)>)
+      ss   = h(<kdec(skm, ctm), kdec(skx, ctx), ctm, ctx, kpk(skx)>)
+      k    = h(<'hkdf-v3', ss, kidS, kidR, n>)
+      A    = <'s3', kidS, kidR, n, ts, h(<'commit', k>), ctm, ctx>
+      U    = <A, an, aenc(k, an, A, m)>
+  in
+  [ !RcpLtk(R, skm, skx), !SigPk(S, pkS), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'ctx-v3', U>, pkS), true), Fresh(R, kidS, n, ts),
+      Insert(R, kidS, n, ts), Accept(R, S, n, ts, m), Accept3(R, S, n, ts, m) ]->
+  [ ]
+#endif
+
+/* ---------- Suite 0x02 (accepted only by policy) ---------- */
+
+rule Send_Suite2:
+  let pkS  = pk(ltk)
+      kidS = h(pkS)
+      ctm  = kenc(pkm, ~ssm)
+      ctx  = kenc(pkx, ~ssx)
+      ss   = h(<~ssm, ~ssx, ctm, ctx, pkx>)
+      k    = h(<ss, 'vernot-bqe-v2-aes-key'>)
+      A    = <'s2', kidS, ~n, ~ts, ctm, ctx>
+      U    = <A, ~an, aenc(k, ~an, A, ~m)>
+  in
+  [ !SigLtk(S, ltk), !RcpPk(R, pkm, pkx), !Suites(R, '2'),
+    Fr(~n), Fr(~ts), Fr(~ssm), Fr(~ssx), Fr(~an), Fr(~m) ]
+  --[ Sent(S, R, ~n, ~ts, ~m), Sent2(S, R, ~n, ~ts, ~m), Secret(R, ~m) ]->
+  [ Out(<U, sign(<'ctx-v2', U>, ltk)>) ]
+
+rule Recv_Suite2:
+  let kidS = h(pkS)
+      ss   = h(<kdec(skm, ctm), kdec(skx, ctx), ctm, ctx, kpk(skx)>)
+      k    = h(<ss, 'vernot-bqe-v2-aes-key'>)
+      A    = <'s2', kidS, n, ts, ctm, ctx>
+      U    = <A, an, aenc(k, an, A, m)>
+  in
+  [ !RcpLtk(R, skm, skx), !Allow2(R), !SigPk(S, pkS), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'ctx-v2', U>, pkS), true), Fresh(R, kidS, n, ts),
+      Insert(R, kidS, n, ts), Accept(R, S, n, ts, m), Accept2(R, S, n, ts, m) ]->
+  [ ]
+
+/* ---------- Suite 0x01 (legacy: archive decode only) ---------- */
+
+/* Messages an old implementation produced before suite 0x01 was retired. */
+rule Old_Send_Suite1:
+  let pkS  = pk(ltk)
+      ctm  = kenc(pkm, ~ss)
+      k    = h(<~ss, 'vernot-bqe-aes-key'>)
+      A    = <'s1', h(pkS), ctm>
+      U    = <A, ~an, aenc(k, ~an, 'no-aad', ~m)>
+  in
+  [ !SigLtk(S, ltk), !RcpPk(R, pkm, pkx), Fr(~ss), Fr(~an), Fr(~m) ]
+  --[ SentLegacy(S, R, ~m), Secret(R, ~m) ]->
+  [ Out(<U, sign(<'ctx-none', U>, ltk)>) ]
+
+rule Archive_Recv_Suite1:
+  let k   = h(<kdec(skm, ctm), 'vernot-bqe-aes-key'>)
+      A   = <'s1', h(pkS), ctm>
+      U   = <A, an, aenc(k, an, 'no-aad', m)>
+  in
+  [ !RcpLtk(R, skm, skx), !SigPk(S, pkS), In(<U, sg>) ]
+  --[ Eq(verify(sg, <'ctx-none', U>, pkS), true), AcceptLegacy(R, S, m) ]->
+  [ ]
+
+restriction equality:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+/* ---------- Sanity: the honest runs can happen ---------- */
+
+lemma exec_suite3: exists-trace
+  "Ex R S n ts m #i. Accept3(R, S, n, ts, m) @ #i & not (Ex X #r. RevealSig(X) @ #r)"
+
+lemma exec_suite2: exists-trace
+  "Ex R S n ts m #i. Accept2(R, S, n, ts, m) @ #i & not (Ex X #r. RevealSig(X) @ #r)"
+
+lemma exec_expire_then_new_message: exists-trace
+  "Ex R kid S n ts n2 ts2 m m2 #i #e #j. Accept(R, S, n, ts, m) @ #i & Expire(R, kid, n, ts) @ #e
+     & Accept(R, S, n2, ts2, m2) @ #j & #i < #e & #e < #j & not (Ex X #r. RevealSig(X) @ #r)"
+
+/* ---------- Security properties ---------- */
+
+/* A message is accepted at most once, across all receivers and all suites, as long
+   as the sender's signing key is not compromised. Needs the atomic seen-set AND the
+   freshness check: the seen-set entry may expire only after the timestamp is stale. */
+lemma replay_at_most_once:
+  "All R R2 S n ts ts2 m m2 #i #j.
+     Accept(R, S, n, ts, m) @ #i & Accept(R2, S, n, ts2, m2) @ #j
+     ==> #i = #j | (Ex #r. RevealSig(S) @ #r)"
+
+/* Agreement for suite 0x03, including the recipient: if S's key was not compromised
+   before R accepted, S really sent exactly this message to R (not to someone else). */
+lemma suite3_agreement:
+  "All R S n ts m #i. Accept3(R, S, n, ts, m) @ #i
+     ==> (Ex #j. Sent3(S, R, n, ts, m) @ #j & #j < #i)
+       | (Ex #r. RevealSig(S) @ #r & #r < #i)"
+
+/* Injective: each suite 0x03 message is accepted once, by its recipient only. A sender
+   key leaked even after the first acceptance lets the attacker re-sign a copy
+   (Tamarin finds that trace), so this holds for keys that never leak. */
+lemma suite3_injective_agreement:
+  "All R S n ts m #i. Accept3(R, S, n, ts, m) @ #i
+     ==> (Ex #j. Sent3(S, R, n, ts, m) @ #j & #j < #i
+           & not (Ex R2 #i2. Accept3(R2, S, n, ts, m) @ #i2 & not (#i2 = #i)))
+       | (Ex #r. RevealSig(S) @ #r)"
+
+/* No downgrade 0x03 -> 0x02: anything accepted as suite 0x02 was sent as suite 0x02,
+   and an honest sender only sends 0x02 to a peer whose trusted record says so. */
+lemma no_downgrade_3_to_2:
+  "All R S n ts m #i. Accept2(R, S, n, ts, m) @ #i
+     ==> ((Ex #j. Sent2(S, R, n, ts, m) @ #j & #j < #i) & (Ex #l. LegacyPeer(R) @ #l))
+       | (Ex #r. RevealSig(S) @ #r & #r < #i)"
+
+/* No downgrade to 0x01: a suite 0x02 or 0x03 message is never accepted as 0x01
+   (the context string and suite byte are both signed). Only true legacy messages are. */
+lemma no_downgrade_to_legacy:
+  "All R S m #i. AcceptLegacy(R, S, m) @ #i
+     ==> (Ex #j. SentLegacy(S, R, m) @ #j)
+       | (Ex #r. RevealSig(S) @ #r)
+       | (Ex #r. RevealM(R) @ #r)"
+
+/* Confidentiality is hybrid: suites 0x02 and 0x03 stay secret unless BOTH halves of
+   the recipient's X-Wing key leak. (Suite 0x01 falls to the ML-KEM key alone.) */
+lemma hybrid_secrecy:
+  "All R m #i #k. Secret(R, m) @ #i & K(m) @ #k
+     ==> (Ex #a. RevealM(R) @ #a) & ((Ex #b. RevealX(R) @ #b) | (Ex S #c. SentLegacy(S, R, m) @ #c))"
+
+/* Spec 9.4: suite 0x01 lets an attacker strip the signature, re-sign under their own
+   key and have the recipient attribute an honest sender's message to them. This
+   trace SHOULD be found; it is why 0x01 is archive-only and never produced. */
+lemma legacy_misattribution_attack: exists-trace
+  "Ex R S E m #i #j. SentLegacy(S, R, m) @ #i & AcceptLegacy(R, E, m) @ #j & not (S = E)
+     & not (Ex #r. RevealSig(S) @ #r) & not (Ex #r. RevealM(R) @ #r) & not (Ex #r. RevealX(R) @ #r)"
+
+end

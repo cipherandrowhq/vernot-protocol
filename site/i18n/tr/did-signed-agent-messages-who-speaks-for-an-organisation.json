@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID'ler ve VERNOT: hangi anahtarlar bir kuruluş adına konuşur",
+ "seoTitle": "Yapay zekâ ajanları için merkeziyetsiz kimlikler: VERNOT anahtarlarını bir kuruluşun DID'ine bağlayın",
+ "description": "Bir imza hangi anahtarın imzaladığını kanıtlar. Doğrulanmış anahtar sahipleri, arkasında hangi kuruluşun durduğunu kanıtlar: kuruluş ajan anahtarlarını kendi alan adında ya da DID belgesinde listeler ve VERNOT kontrol eder.",
+ "summary": "Bir anahtar kaydındaki etiket sahiplik kanıtı değildir. Kuruluşun yayımladığı bir anahtar listesi kanıttır ve VERNOT bunu sizin için kontrol eder.",
+ "tldr": "<p>Bir VERNOT imzası hangi anahtarın imzaladığını kanıtlar. O anahtarın arkasında hangi kuruluşun durduğu ayrı bir sorudur. Bir anahtar kaydı herhangi bir etiketi taşıyabilir ve bir kayıt defteri hesabı bir şirket adı değildir. Bu yüzden VERNOT, kuruluşun hangi anahtarların onun adına konuştuğunu kendi alan adındaki bir anahtar listesinde ya da <code>did:web</code> belgesinde söylemesine izin verir. Demomuzda \"acme\" etiketli bir yabancının anahtarı geçerli bir mesaj imzaladı; sahip kontrolü bunu reddetti, çünkü acme'nin listesi o anahtarı adlandırmıyor.</p>",
+ "body": "\n<p>Bir <a href=\"https://www.w3.org/TR/did-core/\">DID</a> belgesi, bir kuruluşun onun adına hareket edebilecek anahtarları yayımlamasına izin verir. VERNOT anahtarları onun <code>assertionMethod</code> listesine uyar.</p>\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Acme'nin gerçek ajanı için <code>5 true acme true</code>, yabancı için <code>5 true acme false</code> yazdırır. İki imza da doğrulanır ve iki kayıt da acme der; ikisini yalnızca DID birbirinden ayırır.</p>\n<h2>Bu neden önemli</h2>\n<p>Bir kayıt defteri bir anahtarı hangi hesabın kaydettiğini kanıtlayabilir. Hesabın sandığınız şirket olduğunu kanıtlayamaz. Bu yüzden imzayı doğrulayın, sonra anahtarı kuruluşun kontrol ettiği bir listeye karşı kontrol edin.</p>\n<h2>Doğrulanmış anahtar sahipleri</h2>\n<p>Bir kuruluş ajan anahtarlarını <code>https://its-domain/.well-known/vernot-keys.json</code> adresinde listeler. Barındırılan API ile doğrularken alan adını belirtin; sonuç yalnızca o dosya anahtarı listeliyorsa <code>owner_verified: true</code> der. Barındırılan her sonuç <code>owner_verified</code> taşır; böylece eksik bir kontrol görünür. SDK'larda <code>OwnerDomainChecker</code> aynı kontrolü çalıştırır. Bu demodaki yabancının anahtarı <code>key_not_listed</code> alır. Kontrol güvenli tarafta başarısız olur (fails closed): eksik, yönlendirilmiş ya da bozuk bir dosya asla doğrulanmaz. Sürüm adayında taslak olarak bulunur ve 1.0'dan önce değişebilir.</p>\n<p>VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. Demo sürüm adayında çalışır; tam betik <code>content/code/crossovers2.mts</code> dosyasındadır. Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "Barındırılan VERNOT kayıt defteri sahipleri doğrular mı?",
+   "Sahip, anahtarı kaydeden hesaptır. Kuruluşu kontrol etmek için doğrularken alan adını belirtin: VERNOT alan adının anahtar listesini alır ve owner_verified bildirir. Anahtar listelenmemişse mesaj harekete geçirilebilir (actionable) değildir."
+  ],
+  [
+   "Hangi DID yöntemi?",
+   "Demo, bellekte tutulan did:web tarzı bir belge kullanır. Üretimde did:web, kuruluşun kendi alan adından HTTPS üzerinden alınır."
+  ]
+ ]
+}

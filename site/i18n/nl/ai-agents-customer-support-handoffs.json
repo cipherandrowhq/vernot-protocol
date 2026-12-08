@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Klantenservice: overdrachten die in het juiste gesprek blijven",
+ "seoTitle": "Ondertekende A2A-overdrachten voor AI-agents in de klantenservice",
+ "description": "Een supportbot draagt een zaak via A2A over aan een agent van de facturatieafdeling. De ondertekende samenvatting is aan de chat gebonden en kan niet in het gesprek van een andere klant worden herhaald. Geteste code.",
+ "summary": "Een ondertekende overdracht wordt geweigerd zodra ze naar de chat van een andere klant wordt verplaatst.",
+ "tldr": "<p>Onderteken de overdracht via A2A; de context-id van de chat zit in de handtekening. In onze run kon dezelfde overdracht in een andere chat niet worden gekoppeld.</p>",
+ "body": "\n<p>Een overdrachtssamenvatting als \"klant geverifieerd, terugbetaling goedgekeurd\" heeft veel gewicht. Komt ze in de verkeerde chat terecht, dan keurt ze de verkeerde terugbetaling goed.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Bij onze run kon de overdracht die naar <code>chat-99999</code> was verplaatst niet worden gekoppeld, terwijl de echte overdracht wel werd gekoppeld. De context-id's van A2A zitten in de handtekening.</p>\n<p class=\"small\">VERNOT bewijst wie een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en wanneer een derde partij het zag. Het maakt de beslissing van een agent niet juist, en het maakt u niet uit zichzelf conform enige regelgeving. Het is nog niet bij 1.0, is alleen intern getoetst, nog niet extern geaudit en heeft in deze sector nog geen klanten. Voorbeeldnamen en getallen zijn verzonnen.</p>"
+}

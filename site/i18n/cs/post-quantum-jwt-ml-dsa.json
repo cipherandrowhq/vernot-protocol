@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "Post-kvantové JWT: podepisování JWS algoritmem ML-DSA (RFC 9964) a kdy potřebujete víc",
+ "seoTitle": "Post-kvantové JWT a JWS s ML-DSA (RFC 9964): funkční příklad",
+ "description": "RFC 9964 přidává ML-DSA do JOSE a COSE: alg ML-DSA-44, -65 a -87, typ klíče AKP a 32bajtový seed jako soukromý klíč. Otestovaný příklad v JavaScriptu, cena ve velikosti a kdy JWT pro zprávy agentů nestačí.",
+ "summary": "JOSE má nyní post-kvantové podpisy. Funkční JWS s ML-DSA zhruba ve 25 řádcích, co stojí na velikosti a co zprávy agentů potřebují navíc.",
+ "tldr": "<p>Od května 2026 umožňuje <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> podepsat JWS nebo JWT algoritmem ML-DSA: <code>alg</code> je <code>ML-DSA-44</code>, <code>ML-DSA-65</code> nebo <code>ML-DSA-87</code>, klíče používají nový typ klíče <code>AKP</code> a soukromým klíčem je 32bajtový seed. Cenou je velikost: JWT s ML-DSA-44 má přes 3,000 znaků. Pro tokeny to použijte. U zpráv agentů, které někoho k něčemu zavazují, chcete také vazbu na příjemce, kontroly přehrání a nezávislé časové razítko, což JWT nechává na vás.</p>",
+ "body": "\n<h2>Co RFC 9964 definuje</h2>\n<ul>\n<li><b>Algoritmy.</b> Hodnoty JOSE <code>alg</code> <code>ML-DSA-44</code>, <code>ML-DSA-65</code> a <code>ML-DSA-87</code>; algoritmy COSE -48, -49 a -50.</li>\n<li><b>Klíče.</b> Nový typ klíče <code>AKP</code> (Algorithm Key Pair) s <code>pub</code> pro veřejný klíč a <code>priv</code> pro soukromý klíč. U ML-DSA je <code>priv</code> 32bajtový seed. <code>alg</code> je u klíče povinné.</li>\n<li><b>Kontext.</b> Vždy prázdný. ML-DSA umí svázat podpis s účelem kontextovým řetězcem, ale JOSE to nechává na hlavičce a claimech.</li>\n<li><b>Žádný pre-hash.</b> Je registrován jen čistý ML-DSA.</li>\n</ul>\n\n<h2>Funkční JWT s ML-DSA v JavaScriptu</h2>\n<p>Knihovny JOSE přidávají ML-DSA, jak ho runtimy získávají ve WebCrypto. Dokud ho ta vaše nemá, je formát dost jednoduchý na to, abyste ho zvládli ručně pomocí <code>@noble/post-quantum</code>. Toto běží tak, jak je napsáno:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Vypíše délku tokenu, <code>true</code> pro skutečný token a <code>false</code> pro token s vyměněným payloadem. Všimněte si kontroly <code>alg</code>: jako u každého JWT nikdy nenechte token, aby si sám vybral algoritmus.</p>\n\n<h2>Co to stojí</h2>\n<p>Velikost. Podpis ML-DSA-44 má 2,420 bajtů, takže token výše má 3,379 znaků. Token podepsaný algoritmem ES256 nebo EdDSA má obvykle pár set. Některé proxy omezují hlavičky na 8 KB a cookies zhruba na 4 KB, takže post-kvantové JWT může rozbít věci, které dřív fungovaly. ML-DSA-65 a ML-DSA-87 jsou ještě větší; viz <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 nebo 87?</a>.</p>\n\n<h2>Kdy JWT pro zprávy agentů nestačí</h2>\n<p>JWT je dobrý bearer token: říká, kdo ho vydal a do kdy platí. Zprávy agentů jsou jiné. Vrácení peněz, objednávka nebo volání nástroje je výrok, který může někdo později zpochybnit, a JWT nechává části, na kterých tu záleží, na vás:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Potřeba</th><th>JWS / JWT</th><th>Zpráva VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Potřeba\">Post-kvantový podpis</td><td data-l=\"JWS / JWT\">Ano, s RFC 9964</td><td data-l=\"VERNOT\">Ano, ML-DSA-44</td></tr>\n<tr><td data-l=\"Potřeba\">Svázáno s jedním příjemcem</td><td data-l=\"JWS / JWT\">Pokud nastavíte a zkontrolujete <code>aud</code></td><td data-l=\"VERNOT\">Vždy podepsáno a zkontrolováno</td></tr>\n<tr><td data-l=\"Potřeba\">Přehrání odmítnuto</td><td data-l=\"JWS / JWT\">Pokud sami sledujete <code>jti</code></td><td data-l=\"VERNOT\">Identifikátor zprávy kontrolovaný proti oknu</td></tr>\n<tr><td data-l=\"Potřeba\">Oddělení účelů</td><td data-l=\"JWS / JWT\">Hlavička a claimy (kontext je prázdný)</td><td data-l=\"VERNOT\">Kontextový řetězec ML-DSA plus typovaná zpráva</td></tr>\n<tr><td data-l=\"Potřeba\">Vejde se do zpráv MCP a A2A</td><td data-l=\"JWS / JWT\">Kam patří, navrhujete vy</td><td data-l=\"VERNOT\">Definováno: <code>_meta</code> v MCP, <code>metadata</code> v A2A</td></tr>\n<tr><td data-l=\"Potřeba\">Nezávislé časové razítko a log dokladů</td><td data-l=\"JWS / JWT\">Není součástí JOSE</td><td data-l=\"VERNOT\">Volitelná razítka z VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Používejte JWS tam, kde potřebujete token. U zpráv agentů začněte <a href=\"/quickstart.html\">rychlým startem VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Existuje post-kvantový standard pro JWT?",
+   "Ano. RFC 9964 (květen 2026, Proposed Standard) registruje ML-DSA-44, ML-DSA-65 a ML-DSA-87 jako hodnoty JOSE alg a algoritmy COSE -48, -49 a -50, s novým typem klíče AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Jak vypadá JWK s ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Soukromý JWK přidává \"priv\", které podle RFC 9964 musí být 32bajtový seed, ne rozšířený tajný klíč."
+  ],
+  [
+   "Mohu v JWS použít kontextový řetězec ML-DSA?",
+   "Ne. RFC 9964 pevně stanoví kontext jako prázdný řetězec. Oddělení účelu nebo publika dejte místo toho do hlavičky nebo claimů, například typ a aud."
+  ],
+  [
+   "Jak velké je post-kvantové JWT?",
+   "Samotný podpis ML-DSA-44 má 2,420 bajtů, zhruba 3,227 znaků v base64url. Náš ukázkový token má 3,379 znaků, oproti několika stovkám u tokenu ES256 nebo EdDSA. Před přechodem zkontrolujte limity velikosti hlaviček a cookies."
+  ],
+  [
+   "Je v JOSE povolen HashML-DSA (pre-hash)?",
+   "Ne v RFC 9964. Definuje jen čistý ML-DSA; varianta s pre-hash by vyžadovala nové registrace algoritmů."
+  ]
+ ]
+}

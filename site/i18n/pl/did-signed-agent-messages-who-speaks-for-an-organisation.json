@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID i VERNOT: które klucze mówią w imieniu organizacji",
+ "seoTitle": "Zdecentralizowane identyfikatory dla agentów AI: powiąż klucze VERNOT z DID organizacji",
+ "description": "Podpis dowodzi, który klucz podpisał. Zweryfikowani właściciele kluczy dowodzą, jaka organizacja za nim stoi: organizacja wymienia klucze swoich agentów na własnej domenie lub w dokumencie DID, a VERNOT to sprawdza.",
+ "summary": "Etykieta w rekordzie klucza nie jest dowodem własności. Lista kluczy publikowana przez organizację jest, a VERNOT sprawdza ją za Ciebie.",
+ "tldr": "<p>Podpis VERNOT dowodzi, który klucz podpisał. To, jaka organizacja stoi za tym kluczem, to osobne pytanie. Rekord klucza może nieść dowolną etykietę, a konto w rejestrze nie jest nazwą firmy. Dlatego VERNOT pozwala organizacji powiedzieć, które klucze mówią w jej imieniu, na liście kluczy na jej własnej domenie lub w jej dokumencie <code>did:web</code>. W naszym demo klucz obcej osoby z etykietą \"acme\" podpisał ważną wiadomość; sprawdzenie właściciela go odrzuciło, bo lista acme nie wymienia tego klucza.</p>",
+ "body": "\n<p><a href=\"https://www.w3.org/TR/did-core/\">Dokument DID</a> pozwala organizacji opublikować klucze, które mogą działać w jej imieniu. Klucze VERNOT mieszczą się na jego liście <code>assertionMethod</code>.</p>\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Wypisuje <code>5 true acme true</code> dla prawdziwego agenta acme i <code>5 true acme false</code> dla obcej osoby. Oba podpisy się weryfikują i oba rekordy mówią acme; odróżnia je tylko DID.</p>\n<h2>Dlaczego to ważne</h2>\n<p>Rejestr może udowodnić, które konto zarejestrowało klucz. Nie może udowodnić, że to konto jest firmą, o której myślisz. Dlatego zweryfikuj podpis, a potem sprawdź klucz względem listy kontrolowanej przez organizację.</p>\n<h2>Zweryfikowani właściciele kluczy</h2>\n<p>Organizacja wymienia klucze swoich agentów pod adresem <code>https://its-domain/.well-known/vernot-keys.json</code>. Podaj domenę przy weryfikacji przez hostowane API, a wynik powie <code>owner_verified: true</code> tylko wtedy, gdy ten plik wymienia klucz. Każdy wynik hostowany niesie <code>owner_verified</code>, więc brakujące sprawdzenie jest widoczne. W SDK to samo sprawdzenie wykonuje <code>OwnerDomainChecker</code>. Klucz obcej osoby z tego demo dostaje <code>key_not_listed</code>. Sprawdzenie zawodzi na bezpieczną stronę: brakujący, przekierowany lub źle sformowany plik nigdy się nie weryfikuje. Jest w wersji kandydującej do wydania jako szkic i może się zmienić przed 1.0.</p>\n<p>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Demo działa na wersji kandydującej do wydania; pełny skrypt to <code>content/code/crossovers2.mts</code>. Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy hostowany rejestr VERNOT weryfikuje właścicieli?",
+   "Właścicielem jest konto, które zarejestrowało klucz. Aby sprawdzić organizację, podaj jej domenę przy weryfikacji: VERNOT pobiera listę kluczy domeny i raportuje owner_verified. Jeśli klucza nie ma na liście, wiadomość nie nadaje się do wykonania."
+  ],
+  [
+   "Która metoda DID?",
+   "Demo używa dokumentu w stylu did:web przechowywanego w pamięci. W produkcji did:web jest pobierany przez HTTPS z własnej domeny organizacji."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Assinando o tráfego MCP e A2A, com ou sem alterar o seu código",
+ "seoTitle": "Assine chamadas de ferramenta MCP e mensagens A2A: wrappers de SDK ou um gateway auto-hospedado",
+ "description": "Duas formas de assinar chamadas de ferramenta MCP e mensagens A2A com ML-DSA: wrappers de SDK de uma linha quando o código é seu, um gateway auto-hospedado quando não é.",
+ "summary": "Uma linha no seu código ou um gateway na frente dele. De qualquer jeito, cada chamada de ferramenta e mensagem de agente é assinada e conferida.",
+ "tldr": "<p>O MCP não assina mensagens, e o A2A assina Agent Cards, mas não mensagens. O VERNOT acrescenta assinaturas ML-DSA aos dois. Se você é dono do código do cliente e do servidor, envolva-os com <code>withVernot</code> (MCP) ou <code>vernotFetch</code> e <code>withVernotA2A</code> (A2A). Se você não pode alterar as ferramentas, execute o gateway auto-hospedado gratuito na frente delas: elas continuam falando MCP ou A2A simples, e o tráfego entre dois gateways é assinado.</p>",
+ "body": "\n<h2>Opção 1: envolva o seu código</h2>\n<p>Quando você é dono das duas pontas, uma linha resolve. Em TypeScript, <code>withVernot</code> envolve um cliente ou servidor MCP; <code>vernotFetch</code> e <code>withVernotA2A</code> fazem o mesmo para o A2A, assinando streams evento a evento. O Python tem <code>with_vernot</code>, <code>VernotA2ATransport</code> e <code>VernotA2AMiddleware</code>. Um argumento alterado é recusado; uma chamada repetida é recusada como replay. Veja <a href=\"/sdks.html\">SDKs</a>.</p>\n\n<h2>Opção 2: um gateway na frente</h2>\n<p>Quando você não pode alterar a ferramenta, coloque o <a href=\"/gateway.html\">gateway auto-hospedado</a> ao lado dela. O seu cliente MCP aponta para o gateway; o gateway do parceiro verifica cada <code>tools/call</code> assinado, encaminha JSON-RPC simples ao servidor dele e assina o resultado. O <code>message/send</code> e o <code>message/stream</code> do A2A funcionam do mesmo jeito. As chaves podem ficar no AWS KMS.</p>\n\n<h2>O que você obtém nos dois casos</h2>\n<ul>\n<li>Cada chamada e resultado assinados com ML-DSA-44, para um destinatário.</li>\n<li>Verificações de replay e de destinatário errado antes de qualquer coisa executar.</li>\n<li>Carimbos opcionais do VERNOT Cloud, completos ou cegos, em um log de recibos com evidência de adulteração.</li>\n</ul>\n<p class=\"small\">Limites do gateway hoje: apenas requisição e resposta do MCP (sem requisições do servidor para o cliente por SSE) e ainda sem rotas criptografadas.</p>",
+ "faq": [
+  [
+   "O MCP assina chamadas de ferramenta?",
+   "Não. O MCP protege o acesso com OAuth, mas as suas mensagens não são assinadas. O VERNOT assina as requisições e os resultados de tools/call."
+  ],
+  [
+   "O A2A assina mensagens?",
+   "O A2A define Agent Cards assinados. Mensagens, tarefas e artefatos não são assinados. O VERNOT assina message/send e message/stream."
+  ],
+  [
+   "E se eu não puder alterar o servidor MCP?",
+   "Execute o gateway auto-hospedado de cada lado. As suas ferramentas continuam falando MCP simples; os gateways assinam e verificam entre si."
+  ]
+ ]
+}

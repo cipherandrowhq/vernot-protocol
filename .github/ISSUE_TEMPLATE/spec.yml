@@ -1,0 +1,22 @@
+name: Spec or wire format
+description: A question, gap or proposed change in the spec, the vectors or a binding.
+labels: [spec]
+body:
+  - type: input
+    id: section
+    attributes:
+      label: Spec section
+      description: For example "Section 7.4" or a vector file name.
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What is unclear, wrong or missing
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: For a new binding, say what it signs, where the envelope goes, and how a verifier refuses a moved or replayed message. Vectors help a lot.

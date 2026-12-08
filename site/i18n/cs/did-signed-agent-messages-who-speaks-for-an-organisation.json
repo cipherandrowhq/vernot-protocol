@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID a VERNOT: které klíče mluví za organizaci",
+ "seoTitle": "Decentralizované identifikátory pro AI agenty: svažte klíče VERNOT s DID organizace",
+ "description": "Podpis dokazuje, který klíč podepsal. Ověření vlastníci klíčů dokazují, která organizace za ním stojí: organizace uvede klíče svých agentů na vlastní doméně nebo v dokumentu DID a VERNOT to zkontroluje.",
+ "summary": "Štítek v záznamu klíče není důkaz vlastnictví. Seznam klíčů zveřejněný organizací jím je a VERNOT ho za vás zkontroluje.",
+ "tldr": "<p>Podpis VERNOT prokazuje, který klíč podepsal. Která organizace za tímto klíčem stojí, je samostatná otázka. Záznam klíče může nést jakýkoli štítek a účet v registru není název firmy. Proto VERNOT umožňuje organizaci říct, které klíče za ni mluví, v seznamu klíčů na její vlastní doméně nebo v jejím dokumentu <code>did:web</code>. V naší ukázce klíč outsidera označený „acme“ podepsal platnou zprávu; kontrola vlastníka ho odmítla, protože seznam acme tento klíč nejmenuje.</p>",
+ "body": "\n<p>Dokument <a href=\"https://www.w3.org/TR/did-core/\">DID</a> umožňuje organizaci zveřejnit klíče, které smějí jednat jejím jménem. Klíče VERNOT se vejdou do jeho seznamu <code>assertionMethod</code>.</p>\n<h2>Ukázka</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Pro skutečného agenta acme vypíše <code>5 true acme true</code> a pro outsidera <code>5 true acme false</code>. Oba podpisy se ověří a oba záznamy říkají acme; od sebe je odliší jen DID.</p>\n<h2>Proč na tom záleží</h2>\n<p>Registr dokáže prokázat, který účet klíč zaregistroval. Nedokáže prokázat, že tento účet je firma, o které si myslíte, že je. Proto ověřte podpis a pak zkontrolujte klíč proti seznamu, který organizace ovládá.</p>\n<h2>Ověření vlastníci klíčů</h2>\n<p>Organizace uvádí klíče svých agentů na adrese <code>https://its-domain/.well-known/vernot-keys.json</code>. Při ověřování přes hostované API uveďte doménu a výsledek obsahuje <code>owner_verified: true</code> jen tehdy, pokud tento soubor klíč uvádí. Každý hostovaný výsledek nese <code>owner_verified</code>, takže chybějící kontrola je vidět. V SDK provádí stejnou kontrolu <code>OwnerDomainChecker</code>. Klíč outsidera z této ukázky dostane <code>key_not_listed</code>. Kontrola selhává bezpečně: chybějící, přesměrovaný nebo poškozený soubor se nikdy neověří. Je v release kandidátovi jako koncept a může se před verzí 1.0 změnit.</p>\n<p>VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Ukázka běží na release kandidátovi; celý skript je <code>content/code/crossovers2.mts</code>. Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Ověřuje hostovaný registr VERNOT vlastníky?",
+   "Vlastníkem je účet, který klíč zaregistroval. Chcete-li zkontrolovat organizaci, při ověřování uveďte její doménu: VERNOT stáhne seznam klíčů domény a vrátí owner_verified. Pokud klíč v seznamu není, na zprávu se nedá spolehnout."
+  ],
+  [
+   "Jaká metoda DID?",
+   "Ukázka používá dokument ve stylu did:web držený v paměti. V produkci se did:web stahuje přes HTTPS z vlastní domény organizace."
+  ]
+ ]
+}

@@ -1,0 +1,28 @@
+// Languages the VERNOT blog is translated into, besides English. Each has i18n/<code>.mjs.
+// code: URL prefix and hreflang; og: Open Graph locale; dir: "rtl" for right-to-left scripts.
+export const LANGS = [
+  { code: "de", name: "Deutsch", og: "de_DE" },
+  { code: "fr", name: "Français", og: "fr_FR" },
+  { code: "es", name: "Español", og: "es_ES" },
+  { code: "pt", name: "Português", og: "pt_BR" },
+  { code: "it", name: "Italiano", og: "it_IT" },
+  { code: "nl", name: "Nederlands", og: "nl_NL" },
+  { code: "sv", name: "Svenska", og: "sv_SE" },
+  { code: "pl", name: "Polski", og: "pl_PL" },
+  { code: "cs", name: "Čeština", og: "cs_CZ" },
+  { code: "ro", name: "Română", og: "ro_RO" },
+  { code: "uk", name: "Українська", og: "uk_UA" },
+  { code: "ru", name: "Русский", og: "ru_RU" },
+  { code: "tr", name: "Türkçe", og: "tr_TR" },
+  { code: "ar", name: "العربية", og: "ar_AR", dir: "rtl" },
+  { code: "he", name: "עברית", og: "he_IL", dir: "rtl" },
+  { code: "hi", name: "हिन्दी", og: "hi_IN" },
+  { code: "id", name: "Bahasa Indonesia", og: "id_ID" },
+  { code: "ms", name: "Bahasa Melayu", og: "ms_MY" },
+  { code: "vi", name: "Tiếng Việt", og: "vi_VN" },
+  { code: "th", name: "ไทย", og: "th_TH" },
+  { code: "ja", name: "日本語", og: "ja_JP" },
+  { code: "ko", name: "한국어", og: "ko_KR" },
+  { code: "zh-Hans", name: "简体中文", og: "zh_CN" },
+  { code: "zh-Hant", name: "繁體中文", og: "zh_TW" },
+];

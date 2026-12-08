@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Onderwijs: ondertekende cijfers en dossierwijzigingen van AI-agents",
+ "seoTitle": "AI-agents in het onderwijs: ondertekende cijfers en wijzigingen in studentdossiers",
+ "description": "Scholen en universiteiten testen agents voor beoordelingshulp, studiebegeleiding en administratie. Zo laat het ondertekenen van elk cijfer of elke dossierwijziging zien welke agent het stuurde en dat er onderweg niets is veranderd.",
+ "summary": "Cijfer- en dossierwijzigingen die het studentsysteem kan controleren voordat het ze opslaat.",
+ "tldr": "<p>Als een agent een cijfer voorstelt, een studentdossier bijwerkt of een transcriptaanvraag verstuurt, moet het ontvangende systeem weten welke agent het stuurde en dat het ongewijzigd is. Elke wijziging ondertekenen met de sleutel van de agent geeft de ontvanger die controle, en een ondertekende bevestiging geeft de school een vastlegging van wat is doorgevoerd. Het bepaalt geen cijfers, en privacyregels voor studenten zoals FERPA blijven gelden voor wat u verstuurt.</p>",
+ "body": "\n<h2>Waar agents dossiers raken</h2>\n<ul>\n<li>Een beoordelingsassistent stuurt voorgestelde cijfers naar een docent.</li>\n<li>Een begeleidingsagent werkt het plan van een student bij in het dossiersysteem.</li>\n<li>Een agent van de studentenadministratie stuurt transcriptgegevens naar een andere instelling.</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De agent ondertekent de wijziging, geadresseerd aan het dossiersysteem.</li>\n<li>Het systeem controleert handtekening, ontvanger, actualiteit en replay voordat het opslaat.</li>\n<li>De goedkeuring van de docent is een apart ondertekend bericht dat het exacte voorstel noemt.</li>\n</ol>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het maakt een cijfer niet eerlijk of juist.</li>\n<li>Ondertekenen versleutelt standaard niet; onderteken en versleutel studentgegevens die tussen systemen worden verstuurd.</li>\n<li>Het bewijst welke sleutel heeft ondertekend. Koppel de sleutel van elke persoon aan zijn of haar eigen aanmelding.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stempel, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u op zichzelf niet compliant met een regel. Het zit nog niet op 1.0, is alleen intern beoordeeld en heeft geen externe audit gehad, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Helpt ondertekenen bij FERPA?",
+   "Niet direct. FERPA regelt wie studentdossiers mag inzien en wijzigen. Ondertekenen laat zien welke agent een wijziging stuurde en dat die niet is aangepast, wat helpt om een juiste vastlegging van wijzigingen bij te houden. Toegangsbeheer en toestemming blijven uw zaak."
+  ],
+  [
+   "Moet het cijfer van een agent definitief zijn?",
+   "Dat is een beleidskeuze van de school. Een ondertekend voorstel en een aparte ondertekende goedkeuring vanuit het account van de docent houden de twee stappen in de vastlegging gescheiden."
+  ]
+ ]
+}

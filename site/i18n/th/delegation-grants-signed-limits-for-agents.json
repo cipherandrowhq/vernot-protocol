@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegation grant: ขีดจำกัดที่ลงลายเซ็นว่า agent ทำอะไรได้บ้าง",
+ "seoTitle": "Delegation grant สำหรับ AI agent: บันทึกที่ลงลายเซ็นว่า agent ได้รับอนุญาตให้ทำอะไร",
+ "description": "Delegation grant คือคำแถลงที่ลงลายเซ็นโดยกุญแจผู้ออก: agent นี้ทำสิ่งเหล่านี้ได้ ภายในขีดจำกัดเหล่านี้ จนถึงเวลานี้ ข้อความของ agent พก grant ไปด้วย และผู้ตรวจสอบเช็กทุกข้อต่อ",
+ "summary": "ลายเซ็นพิสูจน์ว่า agent ตัวใดลงมือทำ delegation grant พิสูจน์ว่ากุญแจใดอนุญาต และภายในขีดจำกัดใด",
+ "tldr": "<p>เมื่อ agent เรียกใช้เครื่องมือหรืออนุมัติงาน คำถามต่อไปคือใครให้มันทำ delegation grant คือคำแถลงที่ลงลายเซ็นโดยกุญแจผู้ออก: agent นี้ทำสิ่งเหล่านี้ได้ ภายในขีดจำกัดเหล่านี้ (caveat) จนถึงเวลานี้ ข้อความของ agent พก grant ไว้ใน <code>vernot.delegation_chain</code> และฝั่งผู้รับตรวจแต่ละรายการเทียบกับกุญแจที่ตนเชื่อถืออยู่แล้ว สิ่งนี้พิสูจน์ว่ากุญแจผู้ออกลงลายเซ็น grant ไม่ได้พิสูจน์ว่ามีคนอนุมัติการกระทำนั้น</p>",
+ "body": "\n<h2>ช่องว่างที่ลายเซ็นทิ้งไว้</h2>\n<p>ข้อความที่ลงลายเซ็นพิสูจน์ว่า agent ตัวใดส่ง แต่ไม่ได้บอกอะไรเลยว่ามีใครอนุญาตให้ agent ส่งหรือไม่ ปัจจุบันการอนุญาตนั้นมักอยู่ในไฟล์ตั้งค่าหรือหน้าจอผู้ดูแล ซึ่งเก็บโดยฝ่ายเดียวกับที่จะถูกตำหนิหากเกิดปัญหา</p>\n\n<h2>grant ทำงานอย่างไร</h2>\n<ul>\n<li>กุญแจผู้ออกลงลายเซ็น grant ที่ระบุกุญแจผู้รับมอบ (subject) <code>scope</code> ของการกระทำ เช่น <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> หรือ <code>a2a:task_request</code> รายการ <code>caveats</code> และอายุสูงสุด 7 วัน</li>\n<li>caveat จำกัดค่าในข้อความ <code>max</code>, <code>min</code>, <code>eq</code> และ <code>in</code> ตรวจฟิลด์ของอาร์กิวเมนต์ที่ลงลายเซ็น และ <code>to</code> จำกัดว่า agent ส่งถึงกุญแจใดได้ caveat ประเภทที่ไม่รู้จักทำให้การตรวจล้มเหลว ตัวตรวจสอบจึงไม่เคยมองข้ามขีดจำกัดที่ตนไม่เข้าใจ</li>\n<li>grant ชี้ไปยัง grant แม่ได้ agent จึงส่งต่อส่วนหนึ่งของสิ่งที่ตนถือให้ agent อื่นได้</li>\n<li>ข้อความพก grant ไว้ใน <code>vernot.delegation_chain</code> ผู้รับตรวจเทียบกับกุญแจรากที่ตนเชื่อถือ</li>\n</ul>\n\n<h2>ในโค้ด</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python มีการเรียกเดียวกัน: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> และ <code>check_message_delegation</code></p>\n\n<h2>พิสูจน์อะไรได้ และพิสูจน์อะไรไม่ได้</h2>\n<p>พิสูจน์ว่ากุญแจผู้ออกลงลายเซ็น grant และข้อความอยู่ภายในขอบเขตของ grant ไม่ได้พิสูจน์ว่ามีคนอนุมัติการกระทำนั้น ว่าคนนั้นตั้งใจ หรือว่ากุญแจของเขาไม่ได้ถูกขโมย การผูกกุญแจเข้ากับตัวบุคคล และการปกป้องกุญแจนั้น เกิดขึ้นนอก VERNOT</p>\n<p><a href=\"/handoff-chains.html\">สายส่งต่องานที่ลงลายเซ็น</a></p>",
+ "faq": [
+  [
+   "delegation grant คืออะไร",
+   "คำแถลงที่ลงลายเซ็นโดยกุญแจผู้ออก ซึ่งให้กุญแจอื่นลงมือทำได้ พร้อม scope (เช่น <code>mcp:tool:search</code> หรือ <code>a2a:task_request</code>) caveat และเวลาหมดอายุ"
+  ],
+  [
+   "ตัวตรวจสอบเช็กอะไรบ้าง",
+   "ว่า grant แต่ละรายการลงลายเซ็นโดยกุญแจที่อยู่เหนือมัน ย้อนกลับไปถึงกุญแจรากที่คุณเลือกเชื่อถือ ยังไม่หมดอายุ และข้อความอยู่ภายใน scope และ caveat ทุกข้อ"
+  ],
+  [
+   "พิสูจน์ได้หรือไม่ว่ามีคนอนุมัติการกระทำนั้น",
+   "ไม่ พิสูจน์เพียงว่ากุญแจผู้ออกลงลายเซ็น grant ส่วนกุญแจนั้นเป็นของคนหรือไม่ และเขาตั้งใจหรือไม่ เป็นสิ่งที่คุณต้องยืนยันนอก VERNOT"
+  ]
+ ]
+}

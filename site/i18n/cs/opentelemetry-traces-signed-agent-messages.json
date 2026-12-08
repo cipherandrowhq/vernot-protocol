@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry a VERNOT: trasování, které ukáže, které zprávy byly ověřeny",
+ "seoTitle": "OpenTelemetry pro AI agenty: zaznamenejte kontroly podepsaných zpráv do spanů",
+ "description": "Trasování OpenTelemetry ukazuje, co vaši agenti dělali. VERNOT ukazuje, kdo každou zprávu poslal a že se nezměnila. Zaznamenejte kontrolu do spanu, který ji zpracovává.",
+ "summary": "Trasování říká, co se stalo uvnitř vašeho systému. Podpis dokazuje, co poslal jiný agent. Výsledek kontroly zapište do spanu.",
+ "tldr": "<p>Trasování OpenTelemetry zaznamenává, co vaši agenti dělali: který agent byl vyvolán, které nástroje běžely, jak dlouho to trvalo. Jeho konvence spanů GenAI agentů (stále označené jako Development) pojmenovávají spany jako <code>invoke_agent</code>. Trasování je ale váš vlastní záznam a nemůže dokázat, co vám poslal jiný agent. Každou příchozí zprávu VERNOT ověřte ve spanu, který ji zpracovává, a zaznamenejte výsledek: ověřeno či ne, identifikátor klíče odesílatele, id zprávy a případný důvod odmítnutí. Pak trasování ukáže, která práce proběhla nad zprávou, kterou můžete dokázat, a která ne.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">Konvence spanů GenAI agentů v OpenTelemetry</a> popisují spany pro vytváření a vyvolávání agentů, spouštění nástrojů a plánování. Jsou stále označené jako Development. VERNOT se do nich vejde.</p>\n\n<h2>Co vám každé z nich říká?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Trasování OpenTelemetry</th><th>Podpis VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Odpovídá na</td><td>Co běželo, v jakém pořadí, jak dlouho</td><td>Kdo tuto zprávu poslal a zda se nezměnila</td></tr>\n<tr><td>Zapisují</td><td>Vaše vlastní služby</td><td>Klíč odesílajícího agenta</td></tr>\n<tr><td>Důkaz pro ostatní</td><td>Ne: je to váš záznam</td><td>Ano: ověří ho každý s veřejným klíčem</td></tr>\n</tbody></table></div>\n\n<h2>Krok 1: ověřte ve spanu, který zprávu zpracovává</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Vypíše <code>A true replay</code>: první doručení se ověří a stejná zpráva podruhé je odmítnuta jako opakování (replay). Oba výsledky skončí na svých spanech.</p>\n\n<h2>Co dát do spanu?</h2>\n<ul>\n<li>Zda se ověřil, a případně důvod odmítnutí.</li>\n<li>Identifikátor klíče odesílatele a id zprávy, aby trasování odkazovalo na podepsanou zprávu.</li>\n<li>Ne podpis ani obsah zprávy. Podepsaná data na lince uchovávejte ve svém úložišti zpráv.</li>\n</ul>\n<p>Názvy <code>vernot.*</code> jsou náš návrh, nikoli konvence OpenTelemetry. VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Nahrazuje VERNOT trasování?",
+   "Ne. Trasování ukazuje časování a tok uvnitř vašeho systému. VERNOT dokazuje, kdo zprávu poslal a že se nezměnila. Odpovídají na různé otázky."
+  ],
+  [
+   "Jsou atributy vernot.* součástí OpenTelemetry?",
+   "Ne. Jsou to vlastní atributy, které navrhujeme. Konvence GenAI v OpenTelemetry podpisy zpráv nedefinují."
+  ],
+  [
+   "Mám podpis dát do trasování?",
+   "Ne. Zaznamenejte výsledek, identifikátor klíče a id zprávy. Samotná podepsaná data na lince uchovávejte ve svém úložišti zpráv, kde je lze později znovu zkontrolovat."
+  ]
+ ]
+}

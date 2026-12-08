@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Industria farmaceutică și științele vieții: înregistrări de agenți semnate pentru echipele GxP",
+ "seoTitle": "Agenți AI în farmaceutică și științele vieții: înregistrări semnate și 21 CFR Part 11",
+ "description": "Echipele din științele vieții care folosesc agenți AI în laboratoare, studii clinice și calitate au nevoie de înregistrări în care pot avea încredere. Ce adaugă mesajele semnate ale agenților unei înregistrări GxP și de ce nu sunt semnături electronice Part 11.",
+ "summary": "Care agent a produs un rezultat sau o recomandare, nemodificată de atunci, cu o oră independentă.",
+ "tldr": "<p>În laboratoare reglementate, studii clinice și sisteme de calitate, înregistrările trebuie să poată fi atribuite și să fie nemodificate. Când un agent produce un rezumat de rezultate sau o recomandare privind o abatere, semnarea cu cheia agentului leagă înregistrarea de acel agent și arată orice modificare. Un marcaj de timp independent susține ora. Acestea sunt semnături de mașină. Nu sunt semnături electronice 21 CFR Part 11, care leagă o înregistrare de o persoană numită.</p>",
+ "body": "\n<h2>Unde produc agenții înregistrări</h2>\n<ul>\n<li>Un agent de laborator rezumă rezultatele instrumentelor pentru un recenzor.</li>\n<li>Un agent de monitorizare a studiului semnalează abateri de la protocol unei echipe de studiu.</li>\n<li>Un agent de calitate redactează o recomandare CAPA.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul își semnează rezultatul, inclusiv hash-urile intrărilor pe care le-a folosit.</li>\n<li>Sistemul recenzorului verifică semnătura și păstrează mesajul semnat împreună cu înregistrarea.</li>\n<li>O <a href=\"https://cipherandrow.com/how-it-works.html\">ștampilă</a> adaugă un marcaj de timp independent și o intrare în jurnal, astfel încât ora să nu depindă de sistemul care deține înregistrarea.</li>\n</ol>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu este validare a sistemelor computerizate. Sistemul dumneavoastră validat trebuie în continuare validat.</li>\n<li>Nu face corect rezultatul unui agent.</li>\n<li>Nu înlocuiește semnătura Part 11 a unei persoane pentru revizuire sau aprobare.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin el însuși, conform cu vreo regulă. Nu este încă la versiunea 1.0, a avut doar revizuiri interne și nu are audit extern, și nu are încă clienți în acest sector. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Sunt semnăturile VERNOT semnături electronice 21 CFR Part 11?",
+   "Nu. Semnăturile electronice Part 11 sunt semnătura unei persoane, cu verificări de identitate și o semnificație declarată, cum ar fi revizuirea sau aprobarea. VERNOT semnează cu cheia unui agent. Poate face parte din înregistrarea unui sistem validat, dar semnătura Part 11 a persoanei se face în continuare prin acel sistem."
+  ],
+  [
+   "Cum se raportează mesajele semnate ale agenților la ALCOA+?",
+   "Ajută la două dintre principiile sale, atribuibil și original, pentru ceea ce produc agenții: fiecare mesaj numește cheia care a semnat, iar orice modificare strică semnătura. Restul, cum ar fi înregistrarea contemporană și disponibilitatea, depind de sistemul dumneavoastră."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "95b7099a01a3",
+  "title": "Ký lưu lượng MCP và A2A, có hoặc không cần sửa mã của bạn",
+  "seoTitle": "Ký lệnh gọi công cụ MCP và thông điệp A2A: SDK wrapper hoặc gateway tự lưu trữ",
+  "description": "Hai cách ký lệnh gọi công cụ MCP và thông điệp A2A bằng ML-DSA: SDK wrapper một dòng khi bạn sở hữu mã, gateway tự lưu trữ khi bạn không sở hữu.",
+  "summary": "Một dòng trong mã của bạn, hoặc một gateway đặt phía trước. Dù cách nào, mọi lệnh gọi công cụ và thông điệp agent đều được ký và kiểm tra.",
+  "tldr": "<p>MCP không ký thông điệp, và A2A ký Agent Card nhưng không ký thông điệp. VERNOT thêm chữ ký ML-DSA cho cả hai. Nếu bạn sở hữu mã client và server, hãy bọc chúng bằng <code>withVernot</code> (MCP) hoặc <code>vernotFetch</code> và <code>withVernotA2A</code> (A2A). Nếu bạn không sửa được các công cụ, hãy chạy gateway tự lưu trữ miễn phí đặt phía trước chúng: chúng vẫn nói MCP hoặc A2A thuần, và lưu lượng giữa hai gateway được ký.</p>",
+  "body": "\n<h2>Cách 1: bọc mã của bạn</h2>\n<p>Khi bạn sở hữu cả hai đầu, một dòng là đủ. Trong TypeScript, <code>withVernot</code> bọc một MCP client hoặc server; <code>vernotFetch</code> và <code>withVernotA2A</code> làm tương tự cho A2A, ký các luồng stream theo từng sự kiện. Python có <code>with_vernot</code>, <code>VernotA2ATransport</code> và <code>VernotA2AMiddleware</code>. Tham số bị thay đổi sẽ bị từ chối; lệnh gọi lặp lại bị từ chối vì là replay. Xem <a href=\"/sdks.html\">SDK</a>.</p>\n\n<h2>Cách 2: một gateway đặt phía trước</h2>\n<p>Khi bạn không sửa được công cụ, hãy đặt <a href=\"/gateway.html\">gateway tự lưu trữ</a> cạnh nó. MCP client của bạn trỏ tới gateway; gateway của đối tác xác minh từng <code>tools/call</code> đã ký, chuyển JSON-RPC thuần tới server của họ và ký kết quả. A2A <code>message/send</code> và <code>message/stream</code> hoạt động theo cách tương tự. Khóa có thể được giữ trong AWS KMS.</p>\n\n<h2>Bạn nhận được gì dù chọn cách nào</h2>\n<ul>\n<li>Mỗi lệnh gọi và kết quả được ký bằng ML-DSA-44, cho một người nhận.</li>\n<li>Kiểm tra replay và sai người nhận trước khi bất cứ thứ gì chạy.</li>\n<li>Tùy chọn có stamp từ VERNOT Cloud, đầy đủ hoặc blind, vào một nhật ký biên nhận có khả năng phát hiện can thiệp (tamper-evident).</li>\n</ul>\n<p class=\"small\">Giới hạn của gateway hiện nay: chỉ MCP request và response (không có yêu cầu từ server tới client qua SSE), và chưa có các tuyến mã hóa.</p>",
+  "faq": [
+    [
+      "MCP có ký lệnh gọi công cụ không?",
+      "Không. MCP bảo vệ quyền truy cập bằng OAuth, nhưng thông điệp của nó không được ký. VERNOT ký các yêu cầu và kết quả tools/call."
+    ],
+    [
+      "A2A có ký thông điệp không?",
+      "A2A định nghĩa Agent Card có chữ ký. Thông điệp, task và artifact không được ký. VERNOT ký message/send và message/stream."
+    ],
+    [
+      "Nếu tôi không sửa được MCP server thì sao?",
+      "Hãy chạy gateway tự lưu trữ ở mỗi phía. Các công cụ của bạn vẫn nói MCP thuần; các gateway ký và xác minh giữa chúng."
+    ]
+  ]
+}

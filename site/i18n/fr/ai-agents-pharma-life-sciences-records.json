@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Pharma et sciences de la vie : des enregistrements d'agents signés pour les équipes GxP",
+ "seoTitle": "Agents d'IA dans la pharma et les sciences de la vie : enregistrements signés et 21 CFR Part 11",
+ "description": "Des agents d'IA en laboratoire, essais et qualité : ce qu'apportent des messages signés à un enregistrement GxP, et pourquoi ce ne sont pas des signatures électroniques 21 CFR Part 11.",
+ "summary": "Quel agent a produit un résultat ou une recommandation, inchangé depuis, avec une heure indépendante.",
+ "tldr": "<p>Dans les laboratoires, essais et systèmes qualité réglementés, les enregistrements doivent être attribuables et inchangés. Quand un agent produit un résumé de résultats ou une recommandation sur une déviation, le signer avec la clé de l'agent relie l'enregistrement à cet agent et rend visible toute modification. Un horodatage indépendant étaye l'heure. Ce sont des signatures de machine. Ce ne sont pas des signatures électroniques 21 CFR Part 11, qui relient un enregistrement à une personne nommée.</p>",
+ "body": "\n<h2>Où les agents produisent des enregistrements</h2>\n<ul>\n<li>Un agent de laboratoire résume les résultats d'instruments pour un relecteur.</li>\n<li>Un agent de suivi d'essai signale des déviations au protocole à une équipe d'étude.</li>\n<li>Un agent qualité rédige une recommandation CAPA.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent signe sa sortie, y compris les empreintes des données d'entrée qu'il a utilisées.</li>\n<li>Le système du relecteur vérifie la signature et conserve le message signé avec l'enregistrement.</li>\n<li>Un <a href=\"https://cipherandrow.com/how-it-works.html\">cachet</a> ajoute un horodatage indépendant et une entrée de journal, si bien que l'heure ne repose pas sur le système qui détient l'enregistrement.</li>\n</ol>\n\n<h2>Ce qu'il ne fait pas</h2>\n<ul>\n<li>Ce n'est pas de la validation de système informatisé. Votre système validé doit toujours être validé.</li>\n<li>Il ne rend pas correct le résultat d'un agent.</li>\n<li>Il ne remplace pas la signature Part 11 d'une personne pour la relecture ou l'approbation.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un cachet, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme, à lui seul, à une quelconque règle. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et pas d'audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres d'exemple sont inventés.</p>",
+ "faq": [
+  [
+   "Les signatures VERNOT sont-elles des signatures électroniques 21 CFR Part 11 ?",
+   "Non. Les signatures électroniques Part 11 sont la signature d'une personne, avec contrôle d'identité et une signification indiquée, comme la relecture ou l'approbation. VERNOT signe avec la clé d'un agent. Il peut s'intégrer dans un système validé en tant que partie de son enregistrement, mais la signature Part 11 de la personne continue de se faire par ce système."
+  ],
+  [
+   "Comment les messages d'agents signés se rapportent-ils à ALCOA+ ?",
+   "Ils aident pour deux de ses principes, attribuable et original, pour ce que produisent les agents : chaque message nomme la clé signataire et toute modification casse la signature. Le reste, comme la saisie contemporaine et la disponibilité, dépend de votre système."
+  ]
+ ]
+}

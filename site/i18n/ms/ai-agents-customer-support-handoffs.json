@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Sokongan pelanggan: serah terima yang kekal dalam perbualan yang betul",
+ "seoTitle": "Serah terima A2A bertandatangan untuk ejen AI sokongan pelanggan",
+ "description": "Bot sokongan menyerahkan kes kepada ejen pengebilan melalui A2A. Ringkasan bertandatangan terikat pada sembangnya dan tidak boleh dimainkan semula. Kod diuji.",
+ "summary": "Serah terima bertandatangan ditolak apabila dipindahkan ke sembang pelanggan lain.",
+ "tldr": "<p>Tandatangani serah terima melalui A2A; id konteks sembang berada di dalam tandatangan. Dalam larian kami serah terima yang sama yang dipindahkan ke sembang lain gagal diikat.</p>",
+ "body": "\n<p>Ringkasan serah terima seperti \"pelanggan disahkan, bayaran balik diluluskan\" amat berkuasa. Dipindahkan ke sembang yang salah, ia meluluskan bayaran balik yang salah.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Apabila kami menjalankannya, serah terima yang dipindahkan ke <code>chat-99999</code> gagal diikat, dan yang tulen terikat. Id konteks A2A berada di dalam tandatangan.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani mesej, bahawa ia tidak diubah, untuk siapa ia ditujukan dan bila pihak ketiga melihatnya. Ia tidak menjadikan keputusan ejen betul, dan dengan sendirinya ia tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman, belum ada audit luar, dan belum mempunyai pelanggan dalam sektor ini. Nama dan nombor contoh adalah rekaan.</p>"
+}

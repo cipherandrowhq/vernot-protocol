@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE und VERNOT: Aufrufer und Autor, gemeinsam geprüft",
+ "seoTitle": "SPIFFE-Workload-Identität und signierte Agentennachrichten: gestohlene Schlüssel und Confused Deputies erkennen",
+ "description": "mTLS mit SPIFFE belegt, welcher Workload aufruft. VERNOT belegt, welcher Agent die Nachricht geschrieben hat. Verlangen Sie, dass beide übereinstimmen, und zwei Angriffe, die je eines übersieht, fallen auf. Gesamte Kette mit Zeitmessung.",
+ "summary": "mTLS belegt den Aufrufer, eine Signatur den Autor. Gemeinsam geprüft, erkennen sie einen gestohlenen Schlüssel, der außerhalb des Mesh genutzt wird, und einen gültigen Workload, der veränderten Text sendet.",
+ "tldr": "<p>SPIFFE gibt jedem Workload eine Identität, per mTLS geprüft: Sie belegt, wer aufruft, nicht, wer die Nachricht geschrieben hat. Eine VERNOT-Signatur belegt, wer sie geschrieben hat, nicht, wer sie gerade sendet. Binden Sie die SPIFFE-ID jedes Workloads an seine VERNOT-Schlüssel und akzeptieren Sie eine Nachricht nur, wenn Aufrufer und Signierender übereinstimmen. Das SDK erledigt das jetzt in einem Aufruf. In unserer Demo fiel damit eine signierte Nachricht auf, die vom falschen Workload eintraf, und eine veränderte Nachricht eines gültigen Workloads. Die gesamte Kette (Signatur, Aufrufer, DID, Schema, OpenTelemetry-Span) dauerte etwa 1.5 bis 2 ms pro Nachricht.</p>",
+ "body": "\n<p><a href=\"https://spiffe.io/\">SPIFFE</a>-IDs wie <code>spiffe://acme.example/ns/prod/sa/refunds</code> benennen Workloads. Binden Sie jede an die VERNOT-Schlüssel, mit denen sie signiert, in der Konfiguration neben Ihrem Trust Bundle.</p>\n<h2>Die Regel</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Gibt <code>accept</code> aus, dann <code>refuse: signer is not the caller</code>, dann <code>refuse: bad_signature</code>.</p>\n<p>Das SDK bietet das jetzt als einen Aufruf, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Sein Ergebnis ist <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> oder <code>not_verified</code> (Entwurf, vor 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Angriff</th><th>SPIFFE allein</th><th>VERNOT allein</th><th>Beide</th></tr></thead><tbody>\n<tr><td>Signaturschlüssel gestohlen und von einem anderen Workload genutzt</td><td>Nur abgelehnt, wenn dieser Workload nicht aufrufen darf</td><td>Akzeptiert: Die Signatur ist gültig</td><td>Abgelehnt: Signierender ist nicht der Aufrufer</td></tr>\n<tr><td>Gültiger Workload sendet veränderten oder gefälschten Text</td><td>Akzeptiert: Der Aufrufer ist gültig</td><td>Abgelehnt</td><td>Abgelehnt</td></tr>\n</tbody></table></div>\n<h2>Die ganze Kette, mit Zeitmessung</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Über 200 Nachrichten auf einem Cloud-Container: Median etwa 1.5 bis 2 ms, p95 etwa 2.3 ms, für Signaturprüfung, Aufrufer- und DID-Prüfung, Schema und einen OpenTelemetry-Span zusammen. Jede signierte Nachricht hatte 2,554 Bytes. Das ist ein Lauf, kein Benchmark.</p>\n<p>VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Die Demo läuft auf dem Release Candidate; das vollständige Skript ist <code>content/code/crossovers2.mts</code>. Mehr: <a href=\"/how-to-use.html\">So nutzen Sie VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Ist das ein echtes SPIFFE-Deployment?",
+   "Nein. Die Demo übergibt die SPIFFE-ID des Peers als String, wie es Ihre mTLS-Schicht nach der Zertifikatsprüfung täte. Die Abgleichsregel ist der Teil, auf den es ankommt."
+  ],
+  [
+   "Was ist mit legitimen Relays?",
+   "Erlauben Sie benannte Relay-Workloads ausdrücklich. Alles andere muss der Signierende selbst sein."
+  ]
+ ]
+}

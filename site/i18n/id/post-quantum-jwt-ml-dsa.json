@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT post-quantum: menandatangani JWS dengan ML-DSA (RFC 9964), dan kapan Anda butuh lebih",
+ "seoTitle": "JWT dan JWS post-quantum dengan ML-DSA (RFC 9964): contoh yang berfungsi",
+ "description": "RFC 9964 menambahkan ML-DSA ke JOSE dan COSE: alg ML-DSA-44, -65, dan -87, tipe kunci AKP, dan seed 32 byte sebagai kunci privat. Contoh JavaScript teruji, biaya ukuran, dan kapan JWT tidak cukup untuk pesan agent.",
+ "summary": "JOSE kini memiliki tanda tangan post-quantum. JWS ML-DSA yang berfungsi dalam sekitar 25 baris, biaya ukurannya, dan apa yang dibutuhkan pesan agent di atasnya.",
+ "tldr": "<p>Sejak Mei 2026, <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> memungkinkan JWS atau JWT ditandatangani dengan ML-DSA: <code>alg</code> adalah <code>ML-DSA-44</code>, <code>ML-DSA-65</code>, atau <code>ML-DSA-87</code>, kunci memakai tipe kunci baru <code>AKP</code>, dan kunci privat adalah seed 32 byte. Biayanya adalah ukuran: JWT ML-DSA-44 lebih dari 3,000 karakter. Untuk token, pakailah. Untuk pesan agent yang mengikat seseorang pada sesuatu, Anda juga menginginkan pengikatan penerima, pemeriksaan replay, dan cap waktu independen, yang diserahkan JWT kepada Anda.</p>",
+ "body": "\n<h2>Apa yang didefinisikan RFC 9964</h2>\n<ul>\n<li><b>Algoritma.</b> Nilai <code>alg</code> JOSE <code>ML-DSA-44</code>, <code>ML-DSA-65</code>, dan <code>ML-DSA-87</code>; algoritma COSE -48, -49, dan -50.</li>\n<li><b>Kunci.</b> Tipe kunci baru, <code>AKP</code> (Algorithm Key Pair), dengan <code>pub</code> untuk kunci publik dan <code>priv</code> untuk kunci privat. Untuk ML-DSA, <code>priv</code> adalah seed 32 byte. <code>alg</code> wajib ada pada kunci.</li>\n<li><b>Konteks.</b> Selalu kosong. ML-DSA dapat mengikat tanda tangan ke sebuah tujuan dengan context string, tetapi JOSE menyerahkannya kepada header dan claim.</li>\n<li><b>Tanpa pre-hash.</b> Hanya ML-DSA murni yang didaftarkan.</li>\n</ul>\n\n<h2>JWT ML-DSA yang berfungsi di JavaScript</h2>\n<p>Pustaka JOSE sedang menambahkan ML-DSA seiring runtime memperolehnya di WebCrypto. Sampai milik Anda memilikinya, formatnya cukup sederhana untuk dikerjakan manual dengan <code>@noble/post-quantum</code>. Ini berjalan apa adanya:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Mencetak panjang token, <code>true</code> untuk token asli, dan <code>false</code> untuk token dengan payload yang ditukar. Perhatikan pemeriksaan pada <code>alg</code>: seperti JWT mana pun, jangan pernah biarkan token memilih algoritmanya sendiri.</p>\n\n<h2>Biayanya</h2>\n<p>Ukuran. Tanda tangan ML-DSA-44 berukuran 2,420 byte, sehingga token di atas berukuran 3,379 karakter. Token yang ditandatangani dengan ES256 atau EdDSA biasanya beberapa ratus. Beberapa proxy membatasi header pada 8 KB, dan cookie sekitar 4 KB, sehingga JWT post-quantum dapat merusak hal yang sebelumnya berfungsi. ML-DSA-65 dan ML-DSA-87 lebih besar lagi; lihat <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65, atau 87?</a>.</p>\n\n<h2>Kapan JWT tidak cukup untuk pesan agent</h2>\n<p>JWT adalah bearer token yang baik: ia menyatakan siapa yang menerbitkannya dan sampai kapan. Pesan agent berbeda. Refund, order, atau tool call adalah pernyataan yang mungkin disengketakan seseorang nanti, dan JWT menyerahkan bagian yang penting untuk itu kepada Anda:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Kebutuhan</th><th>JWS / JWT</th><th>Pesan VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Kebutuhan\">Tanda tangan post-quantum</td><td data-l=\"JWS / JWT\">Ya, dengan RFC 9964</td><td data-l=\"VERNOT\">Ya, ML-DSA-44</td></tr>\n<tr><td data-l=\"Kebutuhan\">Terikat ke satu penerima</td><td data-l=\"JWS / JWT\">Jika Anda menetapkan dan memeriksa <code>aud</code></td><td data-l=\"VERNOT\">Selalu ditandatangani dan diperiksa</td></tr>\n<tr><td data-l=\"Kebutuhan\">Replay ditolak</td><td data-l=\"JWS / JWT\">Jika Anda melacak <code>jti</code> sendiri</td><td data-l=\"VERNOT\">Id pesan diperiksa terhadap sebuah jendela</td></tr>\n<tr><td data-l=\"Kebutuhan\">Pemisahan tujuan</td><td data-l=\"JWS / JWT\">Header dan claim (konteks kosong)</td><td data-l=\"VERNOT\">Context string ML-DSA plus pesan bertipe</td></tr>\n<tr><td data-l=\"Kebutuhan\">Muat di dalam pesan MCP dan A2A</td><td data-l=\"JWS / JWT\">Anda yang merancang tempatnya</td><td data-l=\"VERNOT\">Terdefinisi: <code>_meta</code> di MCP, <code>metadata</code> di A2A</td></tr>\n<tr><td data-l=\"Kebutuhan\">Cap waktu independen dan log receipt</td><td data-l=\"JWS / JWT\">Bukan bagian dari JOSE</td><td data-l=\"VERNOT\">Stamp opsional dari VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Gunakan JWS di tempat yang Anda butuhkan adalah token. Untuk pesan agent, mulailah dengan <a href=\"/quickstart.html\">quickstart VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Apakah ada standar JWT post-quantum?",
+   "Ya. RFC 9964 (Mei 2026, Proposed Standard) mendaftarkan ML-DSA-44, ML-DSA-65, dan ML-DSA-87 sebagai nilai alg JOSE dan algoritma COSE -48, -49, dan -50, dengan tipe kunci baru AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Seperti apa JWK ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. JWK privat menambahkan \"priv\", yang menurut RFC 9964 harus berupa seed 32 byte, bukan kunci rahasia yang diperluas."
+  ],
+  [
+   "Dapatkah saya memakai context string ML-DSA dalam JWS?",
+   "Tidak. RFC 9964 menetapkan konteks sebagai string kosong. Letakkan pemisahan tujuan atau audiens di header atau claim, misalnya typ dan aud."
+  ],
+  [
+   "Seberapa besar JWT post-quantum?",
+   "Tanda tangan ML-DSA-44 saja berukuran 2,420 byte, sekitar 3,227 karakter dalam base64url. Token contoh kami berukuran 3,379 karakter, dibanding beberapa ratus untuk token ES256 atau EdDSA. Periksa batas ukuran header dan cookie sebelum beralih."
+  ],
+  [
+   "Apakah HashML-DSA (pre-hash) diizinkan di JOSE?",
+   "Tidak di RFC 9964. RFC itu hanya mendefinisikan ML-DSA murni; varian pre-hash membutuhkan pendaftaran algoritma baru."
+  ]
+ ]
+}

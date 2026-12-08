@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Manufaktur: work order dan perubahan setpoint bertanda tangan dari agen AI",
+ "seoTitle": "Agen AI di manufaktur: work order dan perubahan setpoint bertanda tangan",
+ "description": "Pabrik mulai menambahkan agent yang menjadwalkan pekerjaan, mengubah resep, dan membuat work order perawatan. Bagaimana menandatangani setiap instruksi membuat lini menolak instruksi yang diubah atau diputar ulang, dan kaitannya dengan IEC 62443.",
+ "summary": "Work order dan perubahan resep yang dapat diperiksa lini sebelum dijalankan.",
+ "tldr": "<p>Ketika agent perencanaan atau perawatan mengirim work order, resep, atau perubahan setpoint ke lini, sistem penerima perlu memeriksa siapa pengirimnya, bahwa isinya tidak berubah, dan bahwa itu bukan replay. Menandatangani setiap instruksi dengan kunci ML-DSA-44 milik agent memberikan pemeriksaan tersebut dan meninggalkan catatan tentang apa yang diminta. Ini bekerja berdampingan dengan zone dan conduit IEC 62443, bukan menggantikannya.</p>",
+ "body": "\n<h2>Di mana agent memberi perintah</h2>\n<ul>\n<li>Agent penjadwalan melepas pekerjaan ke sel produksi.</li>\n<li>Agent proses mengusulkan perubahan resep atau setpoint.</li>\n<li>Agent perawatan membuat work order dan mengunci sebuah mesin (lockout).</li>\n</ul>\n\n<h2>Apa yang ditambahkan tanda tangan</h2>\n<ol>\n<li>Agent menandatangani instruksi, ditujukan ke edge gateway untuk sel tersebut.</li>\n<li>Gateway memeriksa tanda tangan, penerima, kesegaran, dan replay, lalu hanya meneruskan yang terverifikasi.</li>\n<li>Gateway menandatangani balik apa yang diterapkannya, sehingga kedua pihak memegang catatan yang sama.</li>\n</ol>\n<p>Ini adalah pola yang sama dengan <a href=\"/robots.html\">demo robot</a> dan <a href=\"/blog/receipts-for-robot-decisions.html\">Receipt untuk keputusan robot</a>.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Tidak memeriksa apakah sebuah setpoint aman. Sistem keselamatan dan batas tetap yang memutuskan.</li>\n<li>Tidak mengamankan jaringan pabrik.</li>\n<li>Penandatanganan menambah beberapa milidetik dan tanda tangan 2,420 byte per pesan, sehingga cocok untuk perintah dan perubahan, bukan data sensor berfrekuensi tinggi.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani sebuah pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan stamp, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan sebuah agent menjadi benar dan dengan sendirinya tidak membuat Anda patuh terhadap aturan apa pun. VERNOT belum mencapai 1.0, baru melalui tinjauan internal dan belum diaudit pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apakah VERNOT membuat pabrik patuh terhadap IEC 62443?",
+   "Tidak. IEC 62443 mencakup seluruh program keamanan untuk sistem industri. Pesan bertanda tangan adalah satu kontrol yang dapat mendukung integritas pesan dan autentikasi antara agent dan sistem yang mereka perintah."
+  ],
+  [
+   "Apakah PLC dapat memeriksa tanda tangan ML-DSA?",
+   "Biasanya tidak secara langsung. Periksa tanda tangan di gateway atau layanan edge di depan controller, lalu teruskan hanya instruksi yang terverifikasi."
+  ]
+ ]
+}

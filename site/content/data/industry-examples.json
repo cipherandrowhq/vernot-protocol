@@ -1,0 +1,218 @@
+{
+ "generated_at": "2026-12-06T07:00:24.951Z",
+ "examples": [
+  {
+   "key": "finance",
+   "message": {
+    "id": "msg_4c1e8a07d2b9",
+    "type": "approval_granted",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.97,
+    "content": "Approved: pay invoice INV-2291 to Acme Supply, $48,200.00, to the account on file ending 4417.",
+    "metadata": {
+     "invoice": "INV-2291",
+     "amount_usd": 48200,
+     "payee": "Acme Supply",
+     "account_last4": "4417",
+     "policy": "ap-approvals-v3"
+    }
+   },
+   "json_bytes": 340,
+   "n_bytes": 276,
+   "nq_bytes": 2728,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "freight",
+   "message": {
+    "id": "msg_7f2d9b31c0aa",
+    "type": "deal_proposal",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.9,
+    "content": "Offer for CHI to DAL, dry van, pickup Tuesday: $2.41 per mile plus fuel, NET-30.",
+    "metadata": {
+     "lane": "CHI-DAL",
+     "equipment_type": "dry_van",
+     "rate_per_mile": 2.41,
+     "fuel_surcharge": 0.58,
+     "payment_terms": "NET-30"
+    }
+   },
+   "json_bytes": 322,
+   "n_bytes": 184,
+   "nq_bytes": 2636,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "healthcare",
+   "message": {
+    "id": "msg_2a90c4e1f5d3",
+    "type": "task_result",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.88,
+    "content": "Prior authorization packet for request PA-55120 is complete: 4 documents attached by reference, ready for clinician review.",
+    "metadata": {
+     "request": "PA-55120",
+     "documents": 4,
+     "status": "ready_for_review",
+     "reviewer_role": "clinician"
+    }
+   },
+   "json_bytes": 343,
+   "n_bytes": 288,
+   "nq_bytes": 2740,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "defense",
+   "message": {
+    "id": "msg_b81f03d6e7c2",
+    "type": "contract_response",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": null,
+    "content": "Response to solicitation W912-26-R-0041, CLIN 0001: unit price $1,240.00, delivery 90 days after award.",
+    "metadata": {
+     "contract_number": "W912-26-R-0041",
+     "clin_number": "0001",
+     "naics_code": "334511",
+     "period_of_performance": "90 days"
+    }
+   },
+   "json_bytes": 350,
+   "n_bytes": 282,
+   "nq_bytes": 2734,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "crypto",
+   "message": {
+    "id": "msg_9d4b6e2a71c8",
+    "type": "approval_granted",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.95,
+    "content": "Approved: move 250,000 USDC from the treasury wallet to the settlement wallet ending 9f3a on Base, before 16:00 UTC.",
+    "metadata": {
+     "asset": "USDC",
+     "amount": 250000,
+     "network": "base",
+     "to_address_last4": "9f3a",
+     "policy": "treasury-transfers-v2"
+    }
+   },
+   "json_bytes": 357,
+   "n_bytes": 292,
+   "nq_bytes": 2744,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "insurance",
+   "message": {
+    "id": "msg_3e7a5c90d1b6",
+    "type": "approval_request",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.91,
+    "content": "Claim CLM-30418, cargo water damage: 6 documents checked, recommend settling for $18,750.00 under policy CG-2207. Needs adjuster approval.",
+    "metadata": {
+     "claim": "CLM-30418",
+     "policy": "CG-2207",
+     "loss_type": "cargo_water_damage",
+     "amount_usd": 18750,
+     "documents": 6
+    }
+   },
+   "json_bytes": 377,
+   "n_bytes": 320,
+   "nq_bytes": 2772,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "legal",
+   "message": {
+    "id": "msg_6b2f8d41a9e3",
+    "type": "approval_granted",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": null,
+    "content": "Redline accepted for MSA-0912 section 7.2: liability cap set to 12 months of fees. Counterparty: Northwind Ltd.",
+    "metadata": {
+     "contract": "MSA-0912",
+     "clause": "7.2",
+     "change": "liability_cap_12_months_fees",
+     "counterparty": "Northwind Ltd"
+    }
+   },
+   "json_bytes": 353,
+   "n_bytes": 286,
+   "nq_bytes": 2738,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "supply-chain",
+   "message": {
+    "id": "msg_0c9e4a7b2f15",
+    "type": "task_request",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.93,
+    "content": "Release PO-77310 to Delta Components: 4,000 units of part 88-1042 at $3.15 each, deliver to plant 2 by 19 December.",
+    "metadata": {
+     "po": "PO-77310",
+     "supplier": "Delta Components",
+     "part": "88-1042",
+     "quantity": 4000,
+     "unit_price_usd": 3.15,
+     "deliver_by": "2026-12-19"
+    }
+   },
+   "json_bytes": 372,
+   "n_bytes": 317,
+   "nq_bytes": 2769,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  },
+  {
+   "key": "robotics",
+   "message": {
+    "id": "msg_e5c7a2190b4f",
+    "type": "task_request",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": null,
+    "content": "Move to dock 3 at 0.4 m/s, then hold position.",
+    "metadata": {
+     "robot": "amr-12",
+     "target": "dock-3",
+     "max_speed_mps": 0.4,
+     "then": "hold"
+    }
+   },
+   "json_bytes": 245,
+   "n_bytes": 187,
+   "nq_bytes": 2639,
+   "n_round_trip": true,
+   "verified": true,
+   "tampered": "bad_signature",
+   "wrong_recipient": "recipient_mismatch"
+  }
+ ]
+}

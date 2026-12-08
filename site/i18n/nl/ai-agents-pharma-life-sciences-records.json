@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farma en life sciences: ondertekende agentdossiers voor GxP-teams",
+ "seoTitle": "AI-agents in farma en life sciences: ondertekende dossiers en 21 CFR Part 11",
+ "description": "Life-sciencesteams die AI-agents inzetten in laboratoria, trials en kwaliteit hebben dossiers nodig die ze kunnen vertrouwen. Wat ondertekende agentberichten toevoegen aan een GxP-dossier, en waarom het geen elektronische handtekeningen volgens Part 11 zijn.",
+ "summary": "Welke agent een resultaat of aanbeveling heeft geproduceerd, sindsdien ongewijzigd, met een onafhankelijke tijd.",
+ "tldr": "<p>In gereguleerde laboratoria, trials en kwaliteitssystemen moeten dossiers toewijsbaar en ongewijzigd zijn. Produceert een agent een samenvatting van een resultaat of een aanbeveling bij een afwijking, dan koppelt ondertekening met de sleutel van de agent het dossierstuk aan die agent en maakt ze elke wijziging zichtbaar. Een onafhankelijke tijdstempel onderbouwt de tijd. Dit zijn machinehandtekeningen. Het zijn geen elektronische handtekeningen volgens 21 CFR Part 11, die een dossierstuk aan een met naam genoemde persoon koppelen.</p>",
+ "body": "\n<h2>Waar agents dossiers produceren</h2>\n<ul>\n<li>Een labagent vat instrumentresultaten samen voor een beoordelaar.</li>\n<li>Een trialmonitoringagent meldt protocolafwijkingen aan een studieteam.</li>\n<li>Een kwaliteitsagent schrijft een concept van een CAPA-aanbeveling.</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De agent ondertekent zijn uitvoer, inclusief de hashes van de invoer die hij heeft gebruikt.</li>\n<li>Het systeem van de beoordelaar controleert de handtekening en bewaart het ondertekende bericht bij het dossierstuk.</li>\n<li>Een <a href=\"https://cipherandrow.com/how-it-works.html\">stempel</a> voegt een onafhankelijke tijdstempel en een logvermelding toe, zodat de tijd niet berust op het systeem dat het dossierstuk bewaart.</li>\n</ol>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het is geen computersysteemvalidatie. Uw gevalideerde systeem moet nog steeds worden gevalideerd.</li>\n<li>Het maakt het resultaat van een agent niet juist.</li>\n<li>Het vervangt niet de Part 11-handtekening van een persoon voor beoordeling of goedkeuring.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stempel, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u niet uit zichzelf conform enige regel. Het is nog niet bij 1.0, is alleen intern getoetst en nog niet extern geaudit, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Zijn VERNOT-handtekeningen elektronische handtekeningen volgens 21 CFR Part 11?",
+   "Nee. Elektronische handtekeningen volgens Part 11 zijn de handtekening van een persoon, met identiteitscontroles en een vastgelegde betekenis zoals beoordeling of goedkeuring. VERNOT ondertekent met de sleutel van een agent. Het kan deel uitmaken van het dossier binnen een gevalideerd systeem, maar de Part 11-handtekening van de persoon wordt nog steeds via dat systeem gezet."
+  ],
+  [
+   "Hoe verhouden ondertekende agentberichten zich tot ALCOA+?",
+   "Ze helpen bij twee van de principes, toewijsbaar en origineel, voor wat agents produceren: elk bericht noemt de ondertekenende sleutel en elke wijziging breekt de handtekening. De rest, zoals gelijktijdige vastlegging en beschikbaarheid, hangt af van uw systeem."
+  ]
+ ]
+}

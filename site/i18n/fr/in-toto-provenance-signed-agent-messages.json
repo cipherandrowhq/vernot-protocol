@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto et VERNOT : remonter d'un message jusqu'au build",
+ "seoTitle": "Provenance in-toto et SLSA pour agents d'IA : relier les messages signés à un build attesté",
+ "description": "in-toto atteste comment un agent a été construit. VERNOT signe ce qu'il dit. Reliez les deux et un destinataire peut refuser un message venant d'une clé qu'aucun build attesté n'a jamais eue.",
+ "summary": "Les attestations de chaîne d'approvisionnement couvrent le code. Les messages signés couvrent ce que dit le code. Les relier permet de repérer les clés déployées hors du pipeline.",
+ "tldr": "<p>in-toto et SLSA décrivent comment un logiciel a été construit : quelle source, quel builder, quel condensat de sortie. Ils ne disent rien de ce que l'agent en cours d'exécution envoie ensuite. VERNOT signe chaque message, mais seul il accepte n'importe quelle clé enregistrée. Mettez l'identifiant de clé de l'agent dans l'attestation du build et le destinataire peut relier un message à un build. Dans notre démo, un message d'une clé enregistrée hors du pipeline était valide en tant que signature mais échouait à la vérification de provenance.</p>",
+ "body": "\n<p>Les déclarations <a href=\"https://in-toto.io/\">in-toto</a> indiquent quel artefact un build a produit. Ajoutez les identifiants de clé VERNOT de l'agent à cette déclaration et un message peut être relié à son build.</p>\n<h2>La démo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Elle affiche <code>4 true true</code> pour l'agent issu du build attesté et <code>4 true false</code> pour une clé enregistrée hors de celui-ci. Les deux signatures sont valides ; une seule clé figure dans une attestation.</p>\n<div class=\"scroll\"><table><thead><tr><th>Attaque</th><th>in-toto seul</th><th>VERNOT seul</th><th>Les deux</th></tr></thead><tbody>\n<tr><td>Déploiement frauduleux avec sa propre clé enregistrée</td><td>Non détecté : il ne signe aucun build</td><td>Accepté : la clé est enregistrée</td><td>Refusé : aucune attestation ne nomme la clé</td></tr>\n<tr><td>Message modifié après l'envoi</td><td>Non détecté</td><td>Refusé</td><td>Refusé</td></tr>\n</tbody></table></div>\n<p>Limites : la démo modélise la structure in-toto sans Sigstore, et une clé copiée depuis un déploiement attesté passe toujours. Conservez les clés dans du matériel dédié ou un coffre de secrets.</p>\n<p>VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. La démo tourne sur la version candidate ; le script complet est <code>content/code/crossovers2.mts</code>. Pour en savoir plus : <a href=\"/how-to-use.html\">Comment utiliser VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Est-ce Sigstore ?",
+   "Non. La démo utilise la structure in-toto Statement v1, signée avec une clé de builder ML-DSA-44 via VERNOT. Elle n'utilise ni Fulcio ni Rekor de Sigstore."
+  ],
+  [
+   "Que prouve-t-elle ?",
+   "Que la clé qui a signé le message était nommée dans une attestation de build émise par un builder de confiance. Elle ne prouve pas que le code en cours d'exécution n'a pas été modifié après le déploiement.\n"
+  ]
+ ]
+}

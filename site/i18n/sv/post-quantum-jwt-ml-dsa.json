@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "Post-kvant-JWT: signera JWS med ML-DSA (RFC 9964), och när du behöver mer",
+ "seoTitle": "Post-kvant-JWT och JWS med ML-DSA (RFC 9964): ett fungerande exempel",
+ "description": "RFC 9964 lägger till ML-DSA i JOSE och COSE: alg ML-DSA-44, -65 och -87, nyckeltypen AKP och ett 32 byte långt frö som privat nyckel. Ett testat JavaScript-exempel, storlekskostnaden och när en JWT inte räcker för agentmeddelanden.",
+ "summary": "JOSE har post-kvantsignaturer nu. En fungerande ML-DSA-JWS på ungefär 25 rader, vad den kostar i storlek och vad agentmeddelanden behöver utöver den.",
+ "tldr": "<p>Sedan maj 2026 låter <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> en JWS eller JWT signeras med ML-DSA: <code>alg</code> är <code>ML-DSA-44</code>, <code>ML-DSA-65</code> eller <code>ML-DSA-87</code>, nycklar använder den nya nyckeltypen <code>AKP</code> och den privata nyckeln är ett 32 byte långt frö. Kostnaden är storlek: en ML-DSA-44-JWT är över 3 000 tecken. För token, använd den. För agentmeddelanden som förbinder någon till något vill du dessutom ha mottagarbindning, kontroll av återuppspelning och en oberoende tidsstämpel, vilket en JWT överlåter åt dig.</p>",
+ "body": "\n<h2>Vad RFC 9964 definierar</h2>\n<ul>\n<li><b>Algoritmer.</b> JOSE-<code>alg</code>-värdena <code>ML-DSA-44</code>, <code>ML-DSA-65</code> och <code>ML-DSA-87</code>; COSE-algoritmerna -48, -49 och -50.</li>\n<li><b>Nycklar.</b> En ny nyckeltyp, <code>AKP</code> (Algorithm Key Pair), med <code>pub</code> för den publika nyckeln och <code>priv</code> för den privata nyckeln. För ML-DSA är <code>priv</code> det 32 byte långa fröet. <code>alg</code> krävs på nyckeln.</li>\n<li><b>Kontext.</b> Alltid tom. ML-DSA kan binda en signatur till ett syfte med en kontextsträng, men JOSE överlåter det åt rubriken och anspråken.</li>\n<li><b>Ingen pre-hash.</b> Bara ren ML-DSA är registrerad.</li>\n</ul>\n\n<h2>En fungerande ML-DSA-JWT i JavaScript</h2>\n<p>JOSE-bibliotek lägger till ML-DSA i takt med att körmiljöerna får det i WebCrypto. Tills ditt har det är formatet enkelt nog att göra för hand med <code>@noble/post-quantum</code>. Det här körs som det står:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Det skriver ut tokenets längd, <code>true</code> för det riktiga tokenet och <code>false</code> för ett med utbytt nyttolast. Notera kontrollen av <code>alg</code>: som med alla JWT, låt aldrig tokenet välja sin egen algoritm.</p>\n\n<h2>Vad det kostar</h2>\n<p>Storlek. En ML-DSA-44-signatur är 2 420 byte, så tokenet ovan är 3 379 tecken. Ett token som signerats med ES256 eller EdDSA är vanligen några hundra. Vissa proxyservrar begränsar rubriker till 8 KB, och cookies till omkring 4 KB, så en post-kvant-JWT kan förstöra sådant som fungerade förut. ML-DSA-65 och ML-DSA-87 är större än så; se <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 eller 87?</a>.</p>\n\n<h2>När en JWT inte räcker för agentmeddelanden</h2>\n<p>En JWT är ett bra bärartoken: den säger vem som utfärdade den och till när. Agentmeddelanden är annorlunda. En återbetalning, en beställning eller ett verktygsanrop är ett påstående som någon kan bestrida senare, och en JWT överlåter de delar som spelar roll för det åt dig:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Behov</th><th>JWS / JWT</th><th>VERNOT-meddelande</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Behov\">Post-kvantsignatur</td><td data-l=\"JWS / JWT\">Ja, med RFC 9964</td><td data-l=\"VERNOT\">Ja, ML-DSA-44</td></tr>\n<tr><td data-l=\"Behov\">Bunden till en mottagare</td><td data-l=\"JWS / JWT\">Om du sätter och kontrollerar <code>aud</code></td><td data-l=\"VERNOT\">Alltid signerad och kontrollerad</td></tr>\n<tr><td data-l=\"Behov\">Återuppspelning avvisas</td><td data-l=\"JWS / JWT\">Om du själv håller reda på <code>jti</code></td><td data-l=\"VERNOT\">Meddelande-id kontrolleras mot ett fönster</td></tr>\n<tr><td data-l=\"Behov\">Åtskillnad av syfte</td><td data-l=\"JWS / JWT\">Rubrik och anspråk (kontexten är tom)</td><td data-l=\"VERNOT\">ML-DSA-kontextsträng plus ett typat meddelande</td></tr>\n<tr><td data-l=\"Behov\">Ryms inuti MCP- och A2A-meddelanden</td><td data-l=\"JWS / JWT\">Du utformar var den hamnar</td><td data-l=\"VERNOT\">Definierat: <code>_meta</code> i MCP, <code>metadata</code> i A2A</td></tr>\n<tr><td data-l=\"Behov\">Oberoende tidsstämpel och kvittologg</td><td data-l=\"JWS / JWT\">Ingår inte i JOSE</td><td data-l=\"VERNOT\">Valfria stämplar från VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Använd JWS där ett token är vad du behöver. För agentmeddelanden, börja med <a href=\"/quickstart.html\">VERNOT-snabbstarten</a>.</p>",
+ "faq": [
+  [
+   "Finns det en standard för post-kvant-JWT?",
+   "Ja. RFC 9964 (maj 2026, Proposed Standard) registrerar ML-DSA-44, ML-DSA-65 och ML-DSA-87 som JOSE-alg-värden och COSE-algoritmerna -48, -49 och -50, med en ny nyckeltyp, AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Hur ser en ML-DSA-JWK ut?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. En privat JWK lägger till \"priv\", som enligt RFC 9964 måste vara det 32 byte långa fröet, inte den expanderade hemliga nyckeln."
+  ],
+  [
+   "Kan jag använda en ML-DSA-kontextsträng i en JWS?",
+   "Nej. RFC 9964 fastställer kontexten till den tomma strängen. Lägg i stället all åtskillnad av syfte eller målgrupp i rubriken eller anspråken, till exempel typ och aud."
+  ],
+  [
+   "Hur stor är en post-kvant-JWT?",
+   "Enbart ML-DSA-44-signaturen är 2 420 byte, ungefär 3 227 tecken i base64url. Vårt exempeltoken är 3 379 tecken, mot några hundra för ett ES256- eller EdDSA-token. Kontrollera storleksgränserna för rubriker och cookies innan du byter."
+  ],
+  [
+   "Är HashML-DSA (pre-hash) tillåtet i JOSE?",
+   "Inte i RFC 9964. Den definierar bara ren ML-DSA; en pre-hash-variant skulle kräva nya algoritmregistreringar."
+  ]
+ ]
+}

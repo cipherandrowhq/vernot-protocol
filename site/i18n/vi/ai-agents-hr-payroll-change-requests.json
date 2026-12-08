@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "Nhân sự và bảng lương: yêu cầu thay đổi có chữ ký chặn việc giả mạo cập nhật tài khoản ngân hàng",
+ "seoTitle": "AI agent nhân sự và bảng lương: thay đổi tài khoản ngân hàng và lương có chữ ký",
+ "description": "Yêu cầu giả mạo để đổi tài khoản ngân hàng của nhân viên là một hình thức gian lận lương phổ biến. Khi agent nhân sự và agent bảng lương chuyển thay đổi cho nhau, việc ký từng yêu cầu cho thấy ai đã yêu cầu và không có gì bị đổi trên đường đi.",
+ "summary": "Các thay đổi về lương và tài khoản ngân hàng mà agent bảng lương có thể kiểm tra trước khi áp dụng.",
+ "tldr": "<p>Chuyển hướng lương (payroll diversion), tức là có người yêu cầu chuyển lương của một nhân viên sang tài khoản mới, là một hình thức gian lận đã được biết rõ. Khi trợ lý nhân sự và agent bảng lương bắt đầu chuyển các thay đổi này cho nhau, phía bảng lương nên kiểm tra yêu cầu đến từ đúng agent, không bị đổi và không phải một yêu cầu cũ bị phát lại. Ký từng yêu cầu thay đổi cho phép kiểm tra đó, và một xác nhận có chữ ký cho bộ phận nhân sự một bản ghi về những gì đã được áp dụng. Nó không chứng minh nhân viên đã yêu cầu; bước đăng nhập và xác nhận của bạn làm việc đó.</p>",
+ "body": "\n<h2>Nơi agent chuyển các thay đổi</h2>\n<ul>\n<li>Trợ lý nhân sự nhận thay đổi tài khoản ngân hàng từ một nhân viên và gửi sang bảng lương.</li>\n<li>Agent lương thưởng gửi một đợt tăng lương đã duyệt đến hệ thống bảng lương.</li>\n<li>Agent sàng lọc gửi danh sách rút gọn đến trợ lý của nhà tuyển dụng.</li>\n</ul>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent nhân sự ký thay đổi bằng khóa của mình, gửi đến agent bảng lương.</li>\n<li>Agent bảng lương kiểm tra chữ ký, người nhận, độ mới và việc phát lại. Một số tài khoản bị đổi sẽ lỗi với <code>bad_signature</code>.</li>\n<li>Bảng lương ký một xác nhận về những gì đã áp dụng, trích dẫn id của yêu cầu.</li>\n</ol>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không chứng minh một người đã yêu cầu. Chữ ký chỉ chứng minh khóa nào đã ký.</li>\n<li>Nó không kiểm tra một thay đổi lương có được phép hay không. Các quy tắc phê duyệt của bạn làm việc đó.</li>\n<li>Các quy định về dữ liệu cá nhân vẫn áp dụng cho mọi thứ bạn gửi. Việc ký mặc định không mã hóa; hãy ký và mã hóa nếu thông điệp mang dữ liệu cá nhân qua các hệ thống.</li>\n</ul>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "Thông điệp có chữ ký có chặn được gian lận chuyển hướng lương không?",
+   "Chúng chặn một phần: yêu cầu thay đổi bị giả mạo hoặc bị sửa giữa các hệ thống của chính bạn. Chúng không chặn được kẻ tấn công chiếm tài khoản của nhân viên và yêu cầu qua kênh thông thường. Hãy giữ một bước xác nhận thứ hai, chẳng hạn gửi thông báo đến địa chỉ cũ, cho các thay đổi tài khoản ngân hàng."
+  ],
+  [
+   "Điều này có giúp ích cho các quy định về AI trong tuyển dụng không?",
+   "Chỉ như một bản ghi. Các quy định như Local Law 144 của Thành phố New York về công cụ quyết định tuyển dụng tự động yêu cầu kiểm toán thiên lệch và thông báo. Một bản ghi có chữ ký về những gì agent sàng lọc đã đề xuất, và vào lúc nào, có thể giúp cho thấy điều gì đã xảy ra. Nó không phải là kiểm toán thiên lệch."
+  ]
+ ]
+}

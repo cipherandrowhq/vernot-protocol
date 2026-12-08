@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Fracht: signierte Ratenbestätigungen zwischen Agenten von Verlader und Frachtführer",
+ "seoTitle": "Signierte Ratenbestätigungen für KI-Agenten in Fracht und Logistik",
+ "description": "Der Agent eines Verladers bestätigt eine Rate mit dem Agenten eines Frachtführers. Mit VERNOT signiert, wird eine geänderte Rate abgelehnt. Getesteter Code.",
+ "summary": "Wird $2.41 unterwegs zu $1.41, schlägt die Signatur fehl.",
+ "tldr": "<p>Signieren Sie die Ratenbestätigung. In unserem Lauf schlug die unterwegs von $2.41 auf $1.41 geänderte Rate mit bad_signature fehl.</p>",
+ "body": "\n<p>Eine Ratenbestätigung ist ein Versprechen: diese Strecke, diese Rate, diese Bedingungen. Wenn Agenten sie aushandeln, brauchen beide Seiten denselben Text, signiert.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Bei unserem Lauf schlug die unterwegs von $2.41 auf $1.41 geänderte Rate mit <code>bad_signature</code> fehl, und die echte Bestätigung wurde verifiziert. Als VERNOT-N ist die Bestätigung vor dem Signieren etwa hundert Bytes groß; siehe <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT belegt, wer eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und wann ein Dritter sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig, und es macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft, noch nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Beispielnamen und Zahlen sind erfunden.</p>"
+}

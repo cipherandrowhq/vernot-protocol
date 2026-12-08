@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT แบบหลังควอนตัม: ลงลายเซ็น JWS ด้วย ML-DSA (RFC 9964) และเมื่อใดที่ต้องการมากกว่านั้น",
+ "seoTitle": "JWT และ JWS แบบหลังควอนตัมด้วย ML-DSA (RFC 9964): ตัวอย่างที่ใช้งานได้จริง",
+ "description": "RFC 9964 เพิ่ม ML-DSA ให้ JOSE และ COSE: alg ML-DSA-44, -65 และ -87 ชนิดคีย์ AKP และ seed 32 ไบต์เป็นคีย์ส่วนตัว ตัวอย่าง JavaScript ที่ทดสอบแล้ว ต้นทุนด้านขนาด และเมื่อ JWT ไม่พอสำหรับข้อความ agent",
+ "summary": "JOSE มีลายเซ็นหลังควอนตัมแล้ว ML-DSA JWS ที่ใช้งานได้ในราว 25 บรรทัด ต้นทุนด้านขนาด และสิ่งที่ข้อความ agent ต้องการเพิ่ม",
+ "tldr": "<p>ตั้งแต่เดือนพฤษภาคม 2026 <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> ให้ลงลายเซ็น JWS หรือ JWT ด้วย ML-DSA ได้: <code>alg</code> คือ <code>ML-DSA-44</code>, <code>ML-DSA-65</code> หรือ <code>ML-DSA-87</code> คีย์ใช้ชนิดคีย์ใหม่ <code>AKP</code> และคีย์ส่วนตัวคือ seed 32 ไบต์ ต้นทุนคือขนาด: JWT แบบ ML-DSA-44 ยาวกว่า 3,000 ตัวอักษร สำหรับโทเค็น ใช้ได้เลย สำหรับข้อความ agent ที่ผูกมัดใครบางคนกับบางสิ่ง คุณยังต้องการการผูกกับผู้รับ การตรวจการส่งซ้ำ และการประทับเวลาอิสระ ซึ่ง JWT ปล่อยให้คุณจัดการเอง</p>",
+ "body": "\n<h2>RFC 9964 กำหนดอะไร</h2>\n<ul>\n<li><b>อัลกอริทึม</b> ค่า JOSE <code>alg</code> คือ <code>ML-DSA-44</code>, <code>ML-DSA-65</code> และ <code>ML-DSA-87</code> และอัลกอริทึม COSE คือ -48, -49 และ -50</li>\n<li><b>คีย์</b> ชนิดคีย์ใหม่ <code>AKP</code> (Algorithm Key Pair) โดย <code>pub</code> เป็นคีย์สาธารณะและ <code>priv</code> เป็นคีย์ส่วนตัว สำหรับ ML-DSA <code>priv</code> คือ seed 32 ไบต์ ต้องมี <code>alg</code> บนคีย์</li>\n<li><b>Context</b> ว่างเสมอ ML-DSA ผูกลายเซ็นกับวัตถุประสงค์ด้วย context string ได้ แต่ JOSE ปล่อยเรื่องนั้นให้ header และ claim</li>\n<li><b>ไม่มี pre-hash</b> ลงทะเบียนเฉพาะ ML-DSA แบบบริสุทธิ์</li>\n</ul>\n\n<h2>ML-DSA JWT ที่ใช้งานได้ใน JavaScript</h2>\n<p>ไลบรารี JOSE กำลังเพิ่ม ML-DSA เมื่อ runtime รองรับใน WebCrypto จนกว่าไลบรารีของคุณจะมี รูปแบบนี้ง่ายพอที่จะทำเองด้วย <code>@noble/post-quantum</code> โค้ดนี้รันได้ตามที่เขียน</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>โค้ดพิมพ์ความยาวของโทเค็น <code>true</code> สำหรับโทเค็นจริง และ <code>false</code> สำหรับโทเค็นที่สลับ payload สังเกตการตรวจ <code>alg</code>: เหมือน JWT ทุกชนิด อย่าปล่อยให้โทเค็นเลือกอัลกอริทึมเอง</p>\n\n<h2>ต้นทุน</h2>\n<p>ขนาด ลายเซ็น ML-DSA-44 ยาว 2,420 ไบต์ ดังนั้นโทเค็นข้างต้นยาว 3,379 ตัวอักษร โทเค็นที่ลงลายเซ็นด้วย ES256 หรือ EdDSA มักยาวไม่กี่ร้อยตัวอักษร proxy บางตัวจำกัด header ที่ 8 KB และคุกกี้ที่ประมาณ 4 KB ดังนั้น JWT แบบหลังควอนตัมอาจทำให้สิ่งที่เคยใช้ได้พัง ML-DSA-65 และ ML-DSA-87 ใหญ่กว่านี้อีก ดู <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 หรือ 87?</a></p>\n\n<h2>เมื่อ JWT ไม่พอสำหรับข้อความ agent</h2>\n<p>JWT เป็น bearer token ที่ดี: บอกว่าใครออกและถึงเมื่อใด แต่ข้อความ agent ต่างออกไป การคืนเงิน คำสั่งซื้อ หรือการเรียกใช้เครื่องมือเป็นคำกล่าวที่ใครอาจโต้แย้งภายหลัง และ JWT ปล่อยส่วนสำคัญของเรื่องนั้นให้คุณจัดการ</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>ความต้องการ</th><th>JWS / JWT</th><th>ข้อความ VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"ความต้องการ\">ลายเซ็นหลังควอนตัม</td><td data-l=\"JWS / JWT\">มี ด้วย RFC 9964</td><td data-l=\"VERNOT\">มี ML-DSA-44</td></tr>\n<tr><td data-l=\"ความต้องการ\">ผูกกับผู้รับรายเดียว</td><td data-l=\"JWS / JWT\">หากคุณตั้งและตรวจ <code>aud</code></td><td data-l=\"VERNOT\">ลงลายเซ็นและตรวจเสมอ</td></tr>\n<tr><td data-l=\"ความต้องการ\">ปฏิเสธการส่งซ้ำ</td><td data-l=\"JWS / JWT\">หากคุณติดตาม <code>jti</code> เอง</td><td data-l=\"VERNOT\">ตรวจ message id กับหน้าต่างเวลา</td></tr>\n<tr><td data-l=\"ความต้องการ\">แยกตามวัตถุประสงค์</td><td data-l=\"JWS / JWT\">Header และ claim (context ว่าง)</td><td data-l=\"VERNOT\">ML-DSA context string พร้อมข้อความที่กำหนดชนิด</td></tr>\n<tr><td data-l=\"ความต้องการ\">ใส่ในข้อความ MCP และ A2A ได้</td><td data-l=\"JWS / JWT\">คุณออกแบบเองว่าจะวางไว้ที่ใด</td><td data-l=\"VERNOT\">กำหนดไว้แล้ว: <code>_meta</code> ใน MCP, <code>metadata</code> ใน A2A</td></tr>\n<tr><td data-l=\"ความต้องการ\">การประทับเวลาอิสระและบันทึกใบรับ</td><td data-l=\"JWS / JWT\">ไม่ใช่ส่วนหนึ่งของ JOSE</td><td data-l=\"VERNOT\">stamp ที่เลือกใช้ได้จาก VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>ใช้ JWS เมื่อสิ่งที่คุณต้องการคือโทเค็น สำหรับข้อความ agent ให้เริ่มที่ <a href=\"/quickstart.html\">เริ่มต้นใช้งาน VERNOT</a></p>",
+ "faq": [
+  [
+   "มีมาตรฐาน JWT แบบหลังควอนตัมหรือไม่",
+   "มี RFC 9964 (พฤษภาคม 2026, Proposed Standard) ลงทะเบียน ML-DSA-44, ML-DSA-65 และ ML-DSA-87 เป็นค่า JOSE alg และอัลกอริทึม COSE -48, -49 และ -50 พร้อมชนิดคีย์ใหม่ AKP (Algorithm Key Pair)"
+  ],
+  [
+   "ML-DSA JWK หน้าตาเป็นอย่างไร",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"} JWK ส่วนตัวเพิ่ม \"priv\" ซึ่ง RFC 9964 ระบุว่าต้องเป็น seed 32 ไบต์ ไม่ใช่คีย์ลับที่ขยายแล้ว"
+  ],
+  [
+   "ใช้ ML-DSA context string ใน JWS ได้หรือไม่",
+   "ไม่ได้ RFC 9964 กำหนด context เป็นสตริงว่าง ให้ใส่การแยกตามวัตถุประสงค์หรือผู้รับใน header หรือ claim แทน เช่น typ และ aud"
+  ],
+  [
+   "JWT แบบหลังควอนตัมใหญ่แค่ไหน",
+   "ลายเซ็น ML-DSA-44 เพียงอย่างเดียวยาว 2,420 ไบต์ หรือประมาณ 3,227 ตัวอักษรใน base64url โทเค็นตัวอย่างของเรายาว 3,379 ตัวอักษร เทียบกับไม่กี่ร้อยตัวอักษรสำหรับโทเค็น ES256 หรือ EdDSA ควรตรวจขีดจำกัดขนาด header และคุกกี้ก่อนเปลี่ยน"
+  ],
+  [
+   "JOSE อนุญาต HashML-DSA (pre-hash) หรือไม่",
+   "ไม่ใน RFC 9964 ซึ่งกำหนดเฉพาะ ML-DSA แบบบริสุทธิ์ ตัวแปร pre-hash จะต้องมีการลงทะเบียนอัลกอริทึมใหม่"
+  ]
+ ]
+}

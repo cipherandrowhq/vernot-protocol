@@ -1,0 +1,44 @@
+{
+  "name": "vernot",
+  "version": "0.1.0",
+  "description": "Signed and encrypted messages for AI agents (reference implementation of draft-cipherandrow-vernot)",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "quickstart": "tsx examples/quickstart.ts",
+    "example:encrypt": "tsx examples/encrypt.ts",
+    "harness": "vitest run -c vitest.harness.config.mts",
+    "harness:fuzz": "vitest run -c vitest.harness.config.mts harness/fuzz",
+    "harness:bench": "tsx harness/bench/bench.ts",
+    "harness:vectors": "node harness/vectors/fetch.mjs",
+    "harness:acvp": "tsx harness/acvp-client/client.ts",
+    "proofs:tamarin": "docs/spec/proofs/tamarin/run.sh",
+    "proofs:proverif": "docs/spec/proofs/run.sh",
+    "build:npm": "node npm/build.mjs",
+    "smoke:npm": "node npm/smoke.mjs",
+    "test:mcp": "cd kit/vernot-mcp && npm test",
+    "build:mcp": "cd kit/vernot-mcp && npm ci && npm run build",
+    "smoke:mcp": "cd kit/vernot-mcp && npm run smoke",
+    "smoke:gateway": "node kit/vernot-gateway/smoke.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.7.1",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "fast-check": "3.23.2",
+    "tinybench": "2.9.0",
+    "tsup": "9.0.0",
+    "tsx": "4.19.2",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

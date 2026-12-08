@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Délégations : des limites signées sur ce qu'un agent peut faire",
+ "seoTitle": "Délégations pour agents d'IA : un enregistrement signé de ce qu'un agent était autorisé à faire",
+ "description": "Une délégation est une déclaration signée par une clé émettrice : cet agent peut faire ces choses, dans ces limites, jusqu'à cette date. Les messages de l'agent portent les délégations et les vérificateurs contrôlent chaque maillon.",
+ "summary": "Une signature prouve quel agent a agi. Une délégation prouve quelle clé l'a autorisé, et dans quelles limites.",
+ "tldr": "<p>Quand un agent appelle un outil ou approuve une tâche, la question suivante est : qui l'y a autorisé ? Une délégation est une déclaration signée par une clé émettrice : cet agent peut faire ces choses, dans ces limites (caveats), jusqu'à cette date. Les messages de l'agent portent les délégations dans <code>vernot.delegation_chain</code>, et le côté récepteur contrôle chacune d'elles avec des clés auxquelles il fait déjà confiance. Cela prouve que la clé émettrice a signé la délégation, pas qu'une personne a approuvé l'action.</p>",
+ "body": "\n<h2>Ce que laisse ouvert une signature</h2>\n<p>Un message signé prouve quel agent l'a envoyé. Il ne dit rien sur le fait que quelqu'un ait autorisé l'agent à l'envoyer. Aujourd'hui, cette autorisation vit généralement dans un fichier de configuration ou un écran d'administration, tenu par la partie même qu'on blâmerait en cas de problème.</p>\n\n<h2>Comment fonctionne une délégation</h2>\n<ul>\n<li>Une clé émettrice signe une délégation qui nomme la clé du sujet, un <code>scope</code> d'actions comme <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> ou <code>a2a:task_request</code>, une liste de <code>caveats</code> et une durée de vie de 7 jours au plus.</li>\n<li>Les caveats limitent les valeurs du message : <code>max</code>, <code>min</code>, <code>eq</code> et <code>in</code> contrôlent un champ des arguments signés, et <code>to</code> limite les clés auxquelles l'agent peut s'adresser. Un type de caveat inconnu fait échouer la vérification, de sorte qu'un vérificateur n'ignore jamais une limite qu'il ne comprend pas.</li>\n<li>Une délégation peut renvoyer à une délégation parente, afin qu'un agent puisse transmettre une partie de ce qu'il détient à un autre agent.</li>\n<li>Le message porte les délégations dans <code>vernot.delegation_chain</code>. Le destinataire les contrôle avec des clés racines auxquelles il fait confiance.</li>\n</ul>\n\n<h2>En code</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python propose les mêmes appels : <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> et <code>check_message_delegation</code>.</p>\n\n<h2>Ce qu'elle prouve, et ce qu'elle ne prouve pas</h2>\n<p>Elle prouve que la clé émettrice a signé la délégation et que le message est resté dans ses limites. Elle ne prouve pas qu'une personne a approuvé l'action, qu'elle l'a voulue, ni que sa clé n'a pas été volée. Relier une clé à une personne, et protéger cette clé, se fait en dehors de VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Chaînes de transmission signées</a></p>",
+ "faq": [
+  [
+   "Qu'est-ce qu'une délégation ?",
+   "Une déclaration signée par une clé émettrice qui permet à une autre clé d'agir, avec un scope (par exemple <code>mcp:tool:search</code> ou <code>a2a:task_request</code>), des caveats et une expiration."
+  ],
+  [
+   "Que vérifie un vérificateur ?",
+   "Que chaque délégation est signée par la clé qui la précède, remonte à une clé racine à laquelle vous avez choisi de faire confiance, n'a pas expiré, et que le message reste dans son scope et dans chaque caveat."
+  ],
+  [
+   "Prouve-t-elle qu'une personne a approuvé l'action ?",
+   "Non. Elle prouve que la clé émettrice a signé la délégation. Établir si cette clé appartient à une personne, et si elle l'a voulu, se fait en dehors de VERNOT.\n"
+  ]
+ ]
+}

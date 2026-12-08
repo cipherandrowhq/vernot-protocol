@@ -1,0 +1,23 @@
+{
+ "src": "5d3ec82c9f30",
+ "title": "國防承包商的 AI 代理：後量子簽署，以及 VERNOT 的界線",
+ "seoTitle": "國防承包商的 AI 代理：後量子簽章、DoD PQC 備忘錄與 CNSA 2.0 的限制",
+ "description": "DoD 2025 年的後量子備忘錄與 OMB M-26-15 訂定了遷移期限。以 AI 代理處理招標與物流的承包商，需要後量子簽署的紀錄。VERNOT 適合哪些情況，以及為何它不適用於國家安全系統。",
+ "summary": "承包商的代理回應招標並追蹤零件。後量子簽章有幫助；CNSA 2.0 與經驗證的模組，是 VERNOT 目前的界線。",
+ "tldr": "<p>美國政府的指引正在推動所有人轉向後量子密碼學：2025 年 11 月 DoD CIO 發布了遷移準備備忘錄，以及 OMB 備忘錄 M-26-15（2026 年 6 月），後者為高價值民用系統的後量子數位簽章訂下 2031 年。以 AI 代理處理招標回覆、物流與供應商訊息的國防承包商，現在就能以 ML-DSA 簽署這些紀錄。VERNOT 以 ML-DSA-44 簽署，沒有通過 FIPS 140-3 驗證的模組，也不符合要求 ML-DSA-87 的 CNSA 2.0。它不適用於國家安全系統或機密工作。</p>",
+ "body": "\n<h2>指引內容</h2>\n<ul>\n<li><b>DoD CIO，2025 年 11 月：</b><a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>。包括對整個部門的密碼學盤點、各組成單位的遷移負責人，以及在 2030 與 2031 年替換某些過渡做法的期限。</li>\n<li><b>OMB M-26-15，2026 年 6 月：</b><a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>，適用於民用機關，遷移計畫須於 2026 年 10 月提交，高價值系統須於 2031 年底前採用後量子數位簽章。</li>\n<li><b>NSA，2026 年 12 月：</b>一份呼籲國家安全系統擁有者與供應商加快腳步的建議。請見<a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">我們對此的文章</a>。</li>\n</ul>\n\n<h2>承包商在哪裡使用代理</h2>\n<p>起草招標回覆、依 CLIN 檢查定價、追蹤零件與交貨，以及轉送內部核准。每一項都會產生訊息，這些訊息可能在數年後的稽核、異議或爭議中被檢視，而那正是今天的傳統簽章可能不再可信的時間範圍。</p>\n\n<h2>VERNOT 在這方面提供什麼</h2>\n<ul>\n<li>每則代理訊息以 ML-DSA-44 簽署，涵蓋每個欄位，綁定到它的收件者，並拒絕重放。</li>\n<li>選用的<a href=\"https://cipherandrow.com/how-it-works.html\">戳記</a>，附有獨立的時間，以及至少保存 7 年的收據日誌。</li>\n<li>開放規格與 Apache-2.0 SDK，可以完全在你自己的基礎設施上執行。</li>\n</ul>\n\n<h2>界線在哪裡</h2>\n<ul>\n<li>不符合 CNSA 2.0：那需要 ML-DSA-87。ML-DSA-65 與 ML-DSA-87 的選項已在規劃中，但尚未建置。</li>\n<li>沒有通過 FIPS 140-3 驗證的模組，也沒有 FedRAMP 或其他政府授權。</li>\n<li>不適用於國家安全系統、機密資訊或受控未分類資訊，除非你自己的資安團隊已核准用於該用途。</li>\n</ul>\n<p class=\"small\">VERNOT 尚未達到 1.0，只經過內部審查，尚無外部稽核。它以 ML-DSA-44 簽署。此處沒有任何內容構成法律建議。</p>",
+ "faq": [
+  [
+   "DoD 的後量子備忘錄說了什麼？",
+   "DoD CIO 2025 年 11 月的備忘錄 Preparing for Migration to Post Quantum Cryptography，啟動了全部門的密碼學盤點、指定遷移負責人，並訂下 2030 與 2031 年的期限，以逐步淘汰某些過渡做法。適用於你的細節，請閱讀備忘錄本身。"
+  ],
+  [
+   "VERNOT 符合 CNSA 2.0 嗎？",
+   "不符合。CNSA 2.0 要求國家安全系統的簽章使用 ML-DSA-87。VERNOT 以 ML-DSA-44 簽署，且其實作未通過 FIPS 140-3 驗證。"
+  ],
+  [
+   "那它適合國防工作的哪個部分？",
+   "承包商的未機密商業工作流程：由代理起草的公開招標回覆、供應商與物流訊息，以及內部核准，在這些情況下後量子簽署的紀錄有其用處，且 CNSA 2.0 並不適用。"
+  ]
+ ]
+}

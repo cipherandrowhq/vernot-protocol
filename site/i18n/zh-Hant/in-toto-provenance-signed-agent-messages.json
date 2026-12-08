@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto 與 VERNOT：從一則訊息追溯到建置",
+ "seoTitle": "AI 代理的 in-toto 與 SLSA 來源證明：把簽章訊息連結到已證明的建置",
+ "description": "in-toto 證明代理是如何建置的，VERNOT 簽署它說的話。把兩者連起來，接收方就能拒絕來自任何已證明建置都不曾擁有之金鑰的訊息。",
+ "summary": "供應鏈證明涵蓋程式碼，簽章訊息涵蓋程式碼所說的話。把兩者連起來，就能抓出在流程之外部署的金鑰。",
+ "tldr": "<p>in-toto 與 SLSA 描述軟體是如何建置的：哪份原始碼、哪個建置者、哪個輸出摘要。它們不會說明執行中的代理之後送出什麼。VERNOT 會為每則訊息簽章，但單靠它會接受任何已註冊的金鑰。把代理的金鑰 ID 放進建置證明，接收方就能把訊息追溯到某次建置。在我們的示範中，來自流程之外註冊之金鑰的訊息，簽章驗證通過，但來源檢查失敗。</p>",
+ "body": "\n<p><a href=\"https://in-toto.io/\">in-toto</a> 陳述會說明一次建置產出了哪個構件。把代理的 VERNOT 金鑰 ID 加進該陳述，訊息就能追溯回它的建置。</p>\n<h2>示範</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>來自已證明建置的代理會印出 <code>4 true true</code>，在建置之外註冊的金鑰則印出 <code>4 true false</code>。兩者的簽章都有效；但只有其中一把金鑰出現在證明裡。</p>\n<div class=\"scroll\"><table><thead><tr><th>攻擊</th><th>僅用 in-toto</th><th>僅用 VERNOT</th><th>兩者並用</th></tr></thead><tbody>\n<tr><td>流氓部署，使用自己註冊的金鑰</td><td>看不出來：它沒有簽署任何建置</td><td>接受：該金鑰已註冊</td><td>拒絕：沒有任何證明列出這把金鑰</td></tr>\n<tr><td>訊息送出後被修改</td><td>看不出來</td><td>拒絕</td><td>拒絕</td></tr>\n</tbody></table></div>\n<p>限制：這個示範是在不使用 Sigstore 的情況下模擬 in-toto 的版面配置，而且從已證明的部署中複製出來的金鑰仍然能通過。請把金鑰存放在硬體或密鑰儲存區中。</p>\n<p>VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。這個示範在候選版本上執行；完整腳本為 <code>content/code/crossovers2.mts</code>。更多內容：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "這是 Sigstore 嗎？",
+   "不是。這個示範使用 in-toto Statement v1 的版面配置，並透過 VERNOT 以 ML-DSA-44 建置者金鑰簽章。它沒有使用 Sigstore 的 Fulcio 或 Rekor。"
+  ],
+  [
+   "它能證明什麼？",
+   "證明簽署該訊息的金鑰，曾出現在您信任的建置者所出具的建置證明中。它不能證明執行中的程式碼在部署後沒有被更動。"
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Registrazione secondo l'AI Act dell'UE: che cosa chiede e dove aiutano le ricevute",
+ "seoTitle": "AI Act dell'UE, articoli 12 e 19: conservazione dei registri per gli agenti IA, log, retention e ricevute firmate",
+ "description": "L'AI Act dell'UE chiede ai sistemi di IA ad alto rischio di registrare automaticamente gli eventi e di conservare i log. Non dice come renderli difficili da alterare. I messaggi firmati e le ricevute sono un modo.",
+ "summary": "L'articolo 12 chiede log automatici, l'articolo 19 almeno sei mesi di conservazione. I registri firmati trasformano quei log in prove, non solo in file.",
+ "tldr": "<p>L'AI Act dell'UE chiede ai sistemi di IA ad alto rischio di registrare automaticamente gli eventi per tutta la loro vita (articolo 12) e ai fornitori di conservare quei log per almeno sei mesi, o più a lungo se lo scopo o altre norme lo richiedono (articolo 19). Gli operatori (deployer) hanno un obbligo analogo per i log che controllano (articolo 26). L'AI Act non indica un formato e non richiede la resistenza alle manomissioni. Ma un log che chiunque può modificare di nascosto è una prova debole. Firmare ogni messaggio dell'agente e conservare le ricevute in un log append only crea un registro che un'autorità può controllare con le sole chiavi pubbliche. Questa non è una consulenza legale, e usare VERNOT non rende conforme un sistema.</p>",
+ "body": "\n<h2>Che cosa chiede l'AI Act</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Articolo 12</a>: i sistemi ad alto rischio devono poter registrare automaticamente gli eventi, per tutta la loro vita, in modo che i rischi possano essere tracciati e il sistema monitorato.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Articolo 19</a>: i fornitori conservano quei log, nella misura in cui li controllano, per un periodo adeguato allo scopo, di almeno sei mesi salvo diversa disposizione di altre norme.</li><li>Articolo 26: anche gli operatori (deployer) conservano i log sotto il loro controllo.</li></ul>\n<h2>Che cosa lascia aperto</h2>\n<p>L'AI Act non dice che aspetto debba avere un log né come impedirne la modifica. Per gli agenti IA che agiscono da soli, il registro che conta è ciò che ogni agente ha inviato e ricevuto. Un semplice file di log può essere modificato da chi lo gestisce.</p>\n<h2>Dove aiutano i messaggi firmati e le ricevute</h2>\n<ul><li>Ogni agente firma ciò che invia, così il log mostra chi ha detto che cosa, e una riga modificata non risulta verificata.</li><li>Una ricevuta inserisce l'impronta del messaggio in un log append only, così si può dimostrare in seguito che il registro esisteva in quel momento e non è cambiato da allora.</li><li>Chiunque può controllare, con le sole chiavi pubbliche: un revisore non deve fidarsi del database dell'operatore.</li><li>ML-DSA-44 è una firma post-quantistica del NIST, quindi i registri restano verificabili per tutto il tempo in cui li conservate.</li></ul>\n<p>Non è una consulenza legale. VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Per saperne di più: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">come funzionano le ricevute</a>.</p>\n",
+ "faq": [
+  [
+   "Quando si applicano questi obblighi?",
+   "Il Digital Omnibus on AI (Regolamento (UE) 2026/1744, in vigore dal 27 July 2026) li ha spostati. I requisiti per l'alto rischio, articolo 12 compreso, si applicano dal 2 December 2027 per i sistemi elencati nell'allegato III e dal 2 August 2028 per quelli in prodotti coperti dall'allegato I. Controllate il testo aggiornato con l'AI Act Service Desk della Commissione europea."
+  ],
+  [
+   "VERNOT rende conforme il mio sistema?",
+   "No. La registrazione è un obbligo fra tanti, e la conformità dipende dall'intero sistema. VERNOT può rendere più difficili da contestare i registri che conservate."
+  ],
+  [
+   "Le ricevute conservano i miei dati?",
+   "No. Al log delle ricevute va solo un'impronta di ciascun messaggio. Il messaggio resta presso di voi."
+  ]
+ ]
+}

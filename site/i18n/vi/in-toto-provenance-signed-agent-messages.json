@@ -1,0 +1,19 @@
+{
+  "src": "9081515e9c4a",
+  "title": "in-toto và VERNOT: từ thông điệp truy ngược về bản build",
+  "seoTitle": "in-toto và SLSA provenance cho AI agent: liên kết thông điệp có chữ ký với bản build đã được chứng thực",
+  "description": "in-toto chứng thực agent được build ra sao. VERNOT ký những gì nó nói. Liên kết hai thứ này và bên nhận có thể từ chối thông điệp từ một khóa chưa từng thuộc bản build nào được chứng thực.",
+  "summary": "Chứng thực chuỗi cung ứng bao quát mã nguồn. Thông điệp có chữ ký bao quát những gì mã nguồn nói. Liên kết chúng giúp phát hiện khóa được triển khai ngoài pipeline.",
+  "tldr": "<p>in-toto và SLSA mô tả phần mềm được build như thế nào: từ mã nguồn nào, bởi builder nào, ra digest đầu ra nào. Chúng không nói gì về những gì agent đang chạy gửi đi sau đó. VERNOT ký từng thông điệp, nhưng riêng nó thì chấp nhận bất kỳ khóa đã đăng ký nào. Hãy đưa key id của agent vào bản chứng thực build và bên nhận có thể truy một thông điệp về một bản build. Trong bản demo của chúng tôi, một thông điệp từ khóa được đăng ký ngoài pipeline vẫn xác minh được chữ ký nhưng không qua bước kiểm tra provenance.</p>",
+  "body": "\n<p>Các statement của <a href=\"https://in-toto.io/\">in-toto</a> cho biết một bản build đã tạo ra artifact nào. Thêm key id VERNOT của agent vào statement đó và một thông điệp có thể được truy ngược về bản build của nó.</p>\n<h2>Bản demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>In ra <code>4 true true</code> cho agent từ bản build được chứng thực và <code>4 true false</code> cho khóa được đăng ký bên ngoài bản build đó. Cả hai chữ ký đều hợp lệ; chỉ có một khóa xuất hiện trong bản chứng thực.</p>\n<div class=\"scroll\"><table><thead><tr><th>Tấn công</th><th>Chỉ in-toto</th><th>Chỉ VERNOT</th><th>Cả hai</th></tr></thead><tbody>\n<tr><td>Bản triển khai trái phép với khóa đã đăng ký của riêng nó</td><td>Không phát hiện: nó không ký bản build nào</td><td>Chấp nhận: khóa đã được đăng ký</td><td>Từ chối: không bản chứng thực nào nêu tên khóa</td></tr>\n<tr><td>Thông điệp bị sửa sau khi gửi</td><td>Không phát hiện</td><td>Từ chối</td><td>Từ chối</td></tr>\n</tbody></table></div>\n<p>Giới hạn: bản demo mô phỏng cấu trúc in-toto mà không dùng Sigstore, và một khóa bị sao chép ra khỏi một bản triển khai đã được chứng thực vẫn qua được kiểm tra. Hãy giữ khóa trong phần cứng hoặc kho bí mật.</p>\n<p>VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Bản demo chạy trên bản release candidate; toàn bộ script là <code>content/code/crossovers2.mts</code>. Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "Đây có phải là Sigstore không?",
+      "Không. Bản demo dùng cấu trúc in-toto Statement v1, được ký bằng khóa builder ML-DSA-44 thông qua VERNOT. Nó không dùng Fulcio hay Rekor của Sigstore."
+    ],
+    [
+      "Nó chứng minh điều gì?",
+      "Rằng khóa đã ký thông điệp được nêu tên trong một bản chứng thực build từ một builder mà bạn tin cậy. Nó không chứng minh mã đang chạy không bị thay đổi sau khi triển khai."
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "e82a32e97f63",
+ "title": "Doklady pro rozhodnutí robotů",
+ "seoTitle": "Podepsané příkazy robotům a černá skříňka s odhalitelnou manipulací: kvantově bezpečné doklady pro roboty",
+ "description": "Roboti jednají ve fyzickém světě, takže záleží, kdo co nařídil. VERNOT podepisuje příkazy operátora, vede záznam typu černá skříňka, který může kdokoli zkontrolovat, a podepisuje předání mezi roboty pomocí ML-DSA-44.",
+ "summary": "Tři místa, kam se podepsané zprávy u robotů hodí: příkazy operátora, záznam o incidentu a předání mezi roboty a AI agenty. Jedno, kam ne: regulační smyčky motorů.",
+ "tldr": "<p>Když robot udělá něco, co neměl, první otázka zní, kdo mu to nařídil. VERNOT dává každému příkazu, události a předání podpis ML-DSA-44 a, pokud chcete, doklad ve veřejném logu. Hodí se na tři místa: příkazy od operátora flotily, takže padělané příkazy jsou odmítnuty; záznam typu černá skříňka, který pojišťovny, regulátoři a soudy mohou zkontrolovat, aniž by důvěřovaly operátorovi; a předání mezi roboty a AI agenty, kde kvůli dlouhé životnosti záleží na kvantové bezpečnosti. Není určen pro regulační smyčky motorů. Tuto vrstvu zabezpečuje SROS2.</p>",
+ "body": "\n<p>Roboti přijímají příkazy od softwaru flotily, od lidí a čím dál častěji od AI agentů. Když se ve skladu, na ulici nebo v nemocnici něco pokazí, všichni se zeptají na totéž: co robotu bylo řečeno, kým a kdy?</p>\n<h2>1. Podepsané příkazy od operátora</h2>\n<p>Operátor flotily podepisuje každý příkaz vlastním klíčem. Robot příkaz provede, jen pokud se podpis ověří, klíč je na daném tématu povolen a příkaz je čerstvý a dosud neviděný. Padělaný nebo opakovaný příkaz je zahozen a zalogován. Laboratoř pro manipulaci najdete na <a href=\"/robots.html\">stránce o robotech</a>.</p>\n<h2>2. Černá skříňka, kterou může zkontrolovat kdokoli</h2>\n<p>Po incidentu jsou vlastní logy operátora důkazem, kterému musí jeho pojišťovna, regulátor nebo soud věřit. Podepsané příkazy a události s doklady v logu určeném jen k přidávání může kterýkoli z nich zkontrolovat samotnými veřejnými klíči a změněný záznam nesouhlasí. Do logu dokladů jde jen otisk, nikdy data. Nařízení EU o strojních zařízeních, které se uplatní od 20. ledna 2027, žádá, aby stroje uchovávaly důkazy o zásazích do svého softwaru. Podepsané záznamy jsou jedním ze způsobů, jak tento důkaz ztížit zpochybnit; nejde o tvrzení o souladu.</p>\n<h2>3. Předání mezi roboty a AI agenty</h2>\n<p>Plánovací agent předá úlohu robotovi, který její část předá jinému robotovi. Každé předání je podepsaná zpráva vázaná na svého příjemce, takže ji nelze cestou přesměrovat ani upravit. Roboti často zůstávají v provozu mnoho let a záznamy o nich musí platit ještě déle. ML-DSA-44 je postkvantový podpis NIST, takže důkaz zůstane platný, i když půjde klasické podpisy padělat.</p>\n<h2>Kam se nehodí</h2>\n<ul><li><strong>Regulační smyčky motorů.</strong> Příliš rychlé a časté na podpis každé zprávy. Přenos pokrývá SROS2.</li><li><strong>Surové proudy ze senzorů.</strong> Počkejte na dávkové a proudové podepisování.</li><li><strong>Úložiště klíčů.</strong> Vlastník robota určí, kde klíče žijí, například v TPM nebo secure elementu. Rozhraní podepisovatele pro klíče držené v hardwaru je na našem seznamu na později.</li></ul>\n<p>VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Začněte stránkou <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Nahrazuje to SROS2?",
+   "Ne. SROS2 (DDS Security) autentizuje účastníky, řídí přístup a šifruje provoz v grafu ROS 2. Jeho zprávy jsou chráněny klíči relace, takže uloženou zprávu už cizí strana později ověřit nemůže. VERNOT přidává podpis, který putuje se zprávou a ověří se i po letech."
+  ],
+  [
+   "Je to dost rychlé pro regulační smyčky?",
+   "Ne, a není to tak míněno. Podpis má asi 2.4 KB a ověření trvá řádově jednu až dvě milisekundy. Používejte ho pro příkazy, změny mise, události a předání, ne pro každou aktualizaci kloubu."
+  ],
+  [
+   "A co logy ze senzorů?",
+   "Podepisovat každý vzorek je příliš. Použijte dávkové nebo proudové podepisování, kde jeden podpis pokrývá úsek vzorků. Oba jsou volitelné režimy v SDK (spec 8.6 a 8.7, stále v revizi); příkazy a jiné akce stále dostávají vlastní podpis."
+  ]
+ ]
+}

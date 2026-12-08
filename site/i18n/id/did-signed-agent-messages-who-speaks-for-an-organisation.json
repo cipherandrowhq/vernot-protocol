@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID dan VERNOT: key mana yang mewakili suatu organisasi",
+ "seoTitle": "Decentralized identifier untuk agen AI: kaitkan key VERNOT dengan DID organisasi",
+ "description": "Tanda tangan membuktikan key mana yang menandatangani. Pemilik key terverifikasi membuktikan organisasi mana di baliknya: organisasi mencantumkan key agennya di domainnya sendiri atau di dokumen DID-nya, dan VERNOT memeriksanya.",
+ "summary": "Label dalam catatan key bukan bukti kepemilikan. Daftar key yang dipublikasikan organisasi adalah buktinya, dan VERNOT memeriksanya untuk Anda.",
+ "tldr": "<p>Tanda tangan VERNOT membuktikan key mana yang menandatangani. Organisasi mana yang berdiri di balik key itu adalah pertanyaan terpisah. Catatan key bisa memuat label apa pun, dan akun registri bukanlah nama perusahaan. Karena itu VERNOT memungkinkan organisasi menyatakan key mana yang mewakilinya, dalam daftar key di domainnya sendiri atau di dokumen <code>did:web</code> miliknya. Dalam demo kami, key milik pihak luar berlabel \"acme\" menandatangani pesan yang valid; pemeriksaan pemilik menolaknya karena daftar acme tidak menyebut key itu.</p>",
+ "body": "\n<p>Dokumen <a href=\"https://www.w3.org/TR/did-core/\">DID</a> memungkinkan organisasi mempublikasikan key yang boleh bertindak atas namanya. Key VERNOT cocok ditempatkan dalam daftar <code>assertionMethod</code>-nya.</p>\n<h2>Demonya</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Hasilnya <code>5 true acme true</code> untuk agen asli acme dan <code>5 true acme false</code> untuk pihak luar. Kedua tanda tangan terverifikasi dan kedua catatan menyebut acme; hanya DID yang membedakan keduanya.</p>\n<h2>Mengapa ini penting</h2>\n<p>Registri dapat membuktikan akun mana yang mendaftarkan suatu key. Registri tidak dapat membuktikan bahwa akun itu adalah perusahaan yang Anda kira. Jadi verifikasi tanda tangannya, lalu periksa key terhadap daftar yang dikendalikan organisasi.</p>\n<h2>Pemilik key terverifikasi</h2>\n<p>Organisasi mencantumkan key agennya di <code>https://its-domain/.well-known/vernot-keys.json</code>. Sebutkan domainnya saat Anda memverifikasi dengan API hosting, dan hasilnya menyatakan <code>owner_verified: true</code> hanya jika berkas itu mencantumkan key tersebut. Setiap hasil dari layanan hosting memuat <code>owner_verified</code>, sehingga pemeriksaan yang tidak dilakukan terlihat. Di SDK, <code>OwnerDomainChecker</code> menjalankan pemeriksaan yang sama. Key pihak luar dari demo ini mendapat <code>key_not_listed</code>. Pemeriksaan ini gagal tertutup: berkas yang hilang, dialihkan, atau cacat tidak pernah terverifikasi. Fitur ini ada di release candidate sebagai draf dan dapat berubah sebelum 1.0.</p>\n<p>VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. Demo berjalan pada release candidate; skrip lengkapnya adalah <code>content/code/crossovers2.mts</code>. Selengkapnya: <a href=\"/how-to-use.html\">Cara memakai VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Apakah registri VERNOT hosting memverifikasi pemilik?",
+   "Pemilik adalah akun yang mendaftarkan key. Untuk memeriksa organisasinya, sebutkan domainnya saat Anda memverifikasi: VERNOT mengambil daftar key dari domain itu dan melaporkan owner_verified. Jika key tidak tercantum, pesan itu tidak boleh ditindaklanjuti."
+  ],
+  [
+   "Metode DID yang mana?",
+   "Demo memakai dokumen bergaya did:web yang disimpan di memori. Pada produksi, did:web diambil melalui HTTPS dari domain milik organisasi itu sendiri."
+  ]
+ ]
+}

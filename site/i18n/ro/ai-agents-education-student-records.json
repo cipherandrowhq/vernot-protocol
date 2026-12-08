@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Educație: note și modificări ale dosarelor semnate de agenți AI",
+ "seoTitle": "Agenți AI în educație: note și modificări ale dosarelor studenților, semnate",
+ "description": "Școlile și universitățile încearcă agenți pentru sprijin la notare, consiliere și evidențe. Cum arată semnarea fiecărei note sau modificări ce agent a trimis-o și că nimic nu s-a schimbat până la dosar.",
+ "summary": "Note și modificări de dosar pe care sistemul studenților le poate verifica înainte de a le salva.",
+ "tldr": "<p>Când un agent sugerează o notă, actualizează un dosar de student sau trimite o cerere de foaie matricolă, sistemul receptor ar trebui să știe ce agent a trimis-o și că nu a fost modificată. Semnarea fiecărei modificări cu cheia agentului oferă receptorului această verificare, iar o confirmare semnată oferă școlii o evidență a ceea ce a fost aplicat. Nu decide notele, iar regulile de confidențialitate a datelor studenților, cum este FERPA, se aplică în continuare datelor pe care le trimiteți.</p>",
+ "body": "\n<h2>Unde ating agenții dosarele</h2>\n<ul>\n<li>Un asistent de notare trimite note sugerate unui cadru didactic.</li>\n<li>Un agent de consiliere actualizează planul unui student în sistemul de evidență.</li>\n<li>Un agent al secretariatului trimite date din foaia matricolă către o altă instituție.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul semnează modificarea, adresată sistemului de evidență.</li>\n<li>Sistemul verifică semnătura, destinatarul, prospețimea și reluarea înainte de a salva.</li>\n<li>Aprobarea cadrului didactic este un mesaj semnat separat, care numește exact sugestia.</li>\n</ol>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu face o notă corectă sau justă.</li>\n<li>Semnarea nu criptează implicit; semnați și criptați datele studenților trimise între sisteme.</li>\n<li>Dovedește ce cheie a semnat. Legați cheia fiecărei persoane de propria autentificare.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că acesta nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin sine, conform cu vreo regulă. Nu a ajuns încă la versiunea 1.0, a trecut doar prin revizuiri interne și nu are audit extern, iar în acest sector nu are încă clienți. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Ajută semnarea cu FERPA?",
+   "Nu direct. FERPA reglementează cine poate vedea și modifica dosarele educaționale ale studenților. Semnarea arată ce agent a trimis o modificare și că aceasta nu a fost alterată, ceea ce vă ajută să păstrați o evidență exactă a modificărilor. Controlul accesului și consimțământul rămân în sarcina dumneavoastră."
+  ],
+  [
+   "Ar trebui ca nota unui agent să fie definitivă?",
+   "Aceasta este o decizie de politică a școlii. O sugestie semnată și o aprobare semnată separat, din contul cadrului didactic, păstrează cei doi pași distincți în evidență."
+  ]
+ ]
+}

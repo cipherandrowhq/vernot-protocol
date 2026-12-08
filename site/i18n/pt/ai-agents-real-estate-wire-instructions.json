@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Imóveis: instruções de transferência assinadas entre agentes de fechamento",
+ "seoTitle": "Agentes de IA em fechamentos imobiliários: instruções de transferência bancária assinadas",
+ "description": "A fraude de transferência em fechamentos imobiliários geralmente começa com instruções de pagamento alteradas. Quando os agentes de título, escrow e financiadora as trocam, assinar cada mensagem permite que quem recebe recuse uma alterada ou falsificada.",
+ "summary": "Instruções de transferência que o agente que recebe pode conferir antes que o dinheiro se mova.",
+ "tldr": "<p>A fraude de transferência em fechamentos geralmente funciona enviando instruções de pagamento alteradas que parecem vir da empresa de título ou de escrow. Quando os agentes repassam essas instruções, quem recebe pode conferir a assinatura contra a chave publicada de quem envia: um número de conta alterado falha, e uma mensagem de uma chave em que não confia é recusada. Isso cobre o salto entre agentes. Não substitui ligar para um número conhecido para confirmar antes de enviar os fundos.</p>",
+ "body": "\n<h2>Onde os agentes repassam dados de dinheiro</h2>\n<ul>\n<li>O agente de uma empresa de título envia instruções de transferência ao assistente de uma financiadora ou do comprador.</li>\n<li>Um agente de escrow confirma ao outro lado o recebimento dos fundos.</li>\n<li>Um agente coordenador da transação envia pacotes de documentos para assinatura.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente de título assina as instruções com a sua chave, endereçadas ao assistente do comprador.</li>\n<li>O assistente confere a chave contra as chaves publicadas da empresa de título e depois confere a assinatura, o destinatário e a atualidade.</li>\n<li>Qualquer alteração na conta ou no valor falha com <code>bad_signature</code>, e o assistente para e sinaliza.</li>\n</ol>\n<p>Um <a href=\"https://cipherandrow.com/how-it-works.html\">carimbo</a> acrescenta um carimbo de tempo independente, útil se uma disputa depender de quais instruções foram enviadas primeiro.</p>\n\n<h2>O que ele não faz</h2>\n<ul>\n<li>Não impede uma pessoa de agir com base em um e-mail sem assinatura. Treine para isso e confirme por telefone.</li>\n<li>Prova qual chave assinou, não que a equipe da empresa aprovou. Proteja as chaves.</li>\n<li>Não movimenta nem guarda dinheiro.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não está na versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "A assinatura pode impedir a fraude de transferência em imóveis?",
+   "Impede instruções alteradas ou falsificadas entre agentes que conferem assinaturas. Não ajuda se uma pessoa for convencida a usar novos dados enviados por e-mail fora desse fluxo, então mantenha a etapa de confirmação por telefone."
+  ],
+  [
+   "O que deve conter uma instrução de transferência assinada?",
+   "O número do fechamento ou do processo, os dados da conta de destino, o valor, o id da chave do destinatário e uma hora. Assinando tudo isso, alterar qualquer campo quebra a assinatura."
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Tedarik: ücretli bir ajan isteğinin neyi teslim ettiğinin kanıtı",
+ "seoTitle": "Tedarik yapay zekâ ajanları için imzalı x402 istekleri ve makbuzları",
+ "description": "Bir satın alma ajanı, bir tedarikçi teklifi için x402 ile öder. Taslak request-receipt uzantısıyla hem istek hem de teslim edilen teklif imzalanır ve ödemeye bağlanır. Test edilmiş kod.",
+ "summary": "Teslim edilen teklifi değiştirin ve sunucunun imzası artık eşleşmez.",
+ "tldr": "<p>Taslak x402 request-receipt uzantısıyla ajan ücretli isteği imzalar ve sunucu teslim ettiğinin hash'ini imzalar. Çalıştırmamızda değiştirilmiş bir teklif artık sunucunun imzasıyla eşleşmedi.</p>",
+ "body": "\n<p>x402 ile bir ajan istek başına öder. Anlaşmazlıklar iki soruya iner: ajan ne istedi ve sunucu bu paraya karşılık ne teslim etti?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Çalıştırdığımızda imzalı istek ödemeye bağlandı, sunucunun imzalı yanıtı gönderdiği teklifle eşleşti ve değiştirilmiş bir teklif ($12.50 yerine $15.00) eşleşmedi. <code>request-receipt</code> uzantısı özel bir taslaktır, x402 Foundation'a sunulmamıştır. Daha fazlası: <a href=\"/blog/x402-signed-agent-requests.html\">x402 imzalı ajan istekleri</a>.</p>\n<p class=\"small\">VERNOT, bir mesajı kimin imzaladığını, değişmediğini, kimin için olduğunu ve bir üçüncü tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir düzenlemeye uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir, henüz dış denetim yoktur ve bu sektörde henüz müşterisi yoktur. Örnek isimler ve sayılar uydurmadır.</p>"
+}

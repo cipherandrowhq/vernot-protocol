@@ -1,0 +1,9 @@
+{
+ "src": "85642da2a466",
+ "title": "Hukuk ve uyum: ajanların yeniden yazamayacağı bir denetim izi",
+ "seoTitle": "Hukuk ve uyum yapay zekâ ajanları için kurcalamaya karşı belirti veren denetim izleri",
+ "description": "Bir sözleşme inceleme ajanının bulgusu imzalanır ve bir makbuzla loglanır; böylece ne söylediği ve ne zaman söylediği sonradan değiştirilirse bu belli olur. Test edilmiş kod.",
+ "summary": "İmzalı bir bulgu artı bir makbuz: ajanın ne söylediği ve ne zaman söylediği, bağımsız bir saatten.",
+ "tldr": "<p>Ajanın bulgusunu imzalayın ve bir makbuz alın: bağımsız bir tarafın, hash'ini yalnızca eklemeli bir logda imzalı kaydı; böylece ne söylendiği ve ne zaman söylendiği sonradan değiştirilirse bu belli olur.</p>",
+ "body": "\n<p>Bir ajan bir sözleşmeyi ya da bir dosyalamayı incelediğinde, sonradan sorulan soru çoğu zaman \"ne söyledi ve ne zaman?\" olur. Loglar düzenlenebilir. Makbuzlu imzalı bir mesaj ise düzenlenirse bu belli olur.</p>\n<pre><code>__CODE:use-cases:146-149__</code></pre>\n<p>Çalıştırdığımızda makbuz doğrulandı ve logun ilk kontrol noktasından güvenilir bir zaman taşıdı.</p>\n<p>Makbuz, üçüncü bir tarafın mesajın hash'ini ve geçtiği kontrolleri belirten ML-DSA ile imzalı ifadesidir ve yalnızca eklemeli bir Merkle loguna (RFC 9162) eklenir. Log hash'leri tutar, metninizi asla tutmaz ve bir kontrol noktası yayımlandıktan sonra içindeki bir makbuz, belli olmadan kaldırılamaz ya da geriye tarihlenemez. Cipher &amp; Row isteğe bağlı barındırılan logu işletir; kendinizinkini de işletebilirsiniz.</p>\n<p class=\"small\">VERNOT, bir mesajı kimin imzaladığını, değişmediğini, kimin için olduğunu ve bir üçüncü tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir düzenlemeye uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir, henüz dış denetim yoktur ve bu sektörde henüz müşterisi yoktur. Örnek isimler ve sayılar uydurmadır.</p>"
+}

@@ -1,0 +1,19 @@
+{
+  "src": "48a7830abd29",
+  "title": "Bàn giao có chữ ký cho các framework agent",
+  "seoTitle": "Bàn giao giữa agent trong framework (LangGraph, CrewAI, OpenAI Agents SDK): ký bằng ML-DSA",
+  "description": "Các framework agent truyền bàn giao dưới dạng trạng thái dùng chung mà node nào cũng sửa được. Biến mỗi bàn giao thành thông điệp VERNOT có chữ ký gắn với agent kế tiếp, số tiền bị sửa sẽ bị từ chối.",
+  "summary": "Trong hầu hết framework, bàn giao chỉ là trạng thái dùng chung. Khi được ký, nó chứng minh ai đã bàn giao gì, và trường bị sửa sẽ bị từ chối.",
+  "tldr": "<p>Các framework như LangGraph, CrewAI và OpenAI Agents SDK chuyển công việc giữa các agent dưới dạng trạng thái dùng chung hoặc một lệnh gọi bàn giao trong cùng một tiến trình. Node nào, hoặc đầu ra công cụ nào chạm tới trạng thái đó, cũng có thể thay đổi nó. Hãy biến bàn giao thành một thông điệp VERNOT có chữ ký từ agent này sang agent kế tiếp. Trong bản demo của chúng tôi, số tiền bị sửa từ 42 thành 92 đã bị từ chối với <code>bad_signature</code>. Một bài học: chữ ký hợp lệ chỉ cho biết có một khóa đã đăng ký đã ký, nên agent nhận cũng phải kiểm tra ai là người ký.</p>",
+  "body": "\n<p>Các framework rất giỏi định tuyến công việc. Chúng không được xây dựng để chứng minh ai đã bàn giao gì: bàn giao thường là một đối tượng Python hoặc JavaScript mà bước nào cũng có thể thay đổi.</p>\n<h2>Bản demo làm gì?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>In ra <code>3 true planner bad_signature true outsider</code>. Bàn giao thật được xác minh và nêu tên planner. Bản sao có số tiền bị đổi từ 42 thành 92 bị từ chối. Bàn giao giả mạo cũng được xác minh, vì khóa của outsider đã được đăng ký, và kết quả nêu tên nó: <code>outsider</code>.</p>\n<h2>Chúng tôi học được gì?</h2>\n<ul><li>Việc ký ngăn các chỉnh sửa đối với bàn giao giữa các agent.</li><li>Chỉ xác minh là chưa đủ: bên nhận phải kiểm tra người ký đúng là agent mà nó mong đợi. Bản nháp đầu tiên của chúng tôi đã quên điều này.</li><li>Đừng để mô hình tham gia vào bước kiểm tra. Mã thực hiện xác minh, rồi mới chuyển trạng thái đi tiếp.</li><li>Để kiểm tra tổ chức nào đứng sau một khóa, hãy hỏi tên miền của nó: xem <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">những khóa nào đại diện cho một tổ chức</a>.</li></ul>\n<p>VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Bản demo chạy trên bản release candidate; toàn bộ script là <code>content/code/crossovers2.mts</code>. Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "Tôi có cần một framework cụ thể không?",
+      "Không. Bản demo không phụ thuộc framework: ký khi một agent bàn giao và xác minh khi agent kế tiếp bắt đầu. Cách này phù hợp với một node LangGraph, một task CrewAI hoặc một bàn giao của Agents SDK theo cùng một cách."
+    ],
+    [
+      "Nó có làm chậm đồ thị không?",
+      "Việc xác minh mất khoảng 1.5 đến 2 ms cho mỗi thông điệp trong lần chạy của chúng tôi, cùng với các bước kiểm tra khác trong chuỗi, xem bài viết. Con số đó nhỏ so với một lệnh gọi mô hình."
+    ]
+  ]
+}

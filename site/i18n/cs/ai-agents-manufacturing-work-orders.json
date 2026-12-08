@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Výroba: podepsané pracovní příkazy a změny nastavených hodnot od AI agentů",
+ "seoTitle": "AI agenti ve výrobě: podepsané pracovní příkazy a změny nastavených hodnot",
+ "description": "Továrny přidávají agenty, kteří plánují zakázky, mění receptury a zadávají příkazy k údržbě. Jak podpis každé instrukce umožní lince odmítnout změněnou nebo přehranou a jak to funguje vedle IEC 62443.",
+ "summary": "Pracovní příkazy a změny receptur, které linka ověří dřív, než je provede.",
+ "tldr": "<p>Když plánovací nebo údržbový agent pošle směrem k lince pracovní příkaz, recepturu nebo změnu nastavené hodnoty, měl by přijímající systém zkontrolovat, kdo ji poslal, že je nezměněná a že nejde o přehrání. Podpis každé instrukce klíčem agenta ML-DSA-44 dává těmto kontrolám oporu a zanechává záznam o tom, co bylo požadováno. Funguje vedle zón a kanálů (zones and conduits) podle IEC 62443, ne místo nich.</p>",
+ "body": "\n<h2>Kde agenti zadávají příkazy</h2>\n<ul>\n<li>Plánovací agent uvolňuje zakázky do výrobní buňky.</li>\n<li>Procesní agent navrhuje změnu receptury nebo nastavené hodnoty.</li>\n<li>Agent údržby zadává pracovní příkaz a uzamyká stroj.</li>\n</ul>\n\n<h2>Co podepisování přidává</h2>\n<ol>\n<li>Agent podepíše instrukci adresovanou hraniční bráně (edge gateway) dané buňky.</li>\n<li>Brána zkontroluje podpis, příjemce, aktuálnost a přehrání a předá dál jen to, co se ověřilo.</li>\n<li>Podepíše zpět, co použila, takže obě strany mají stejný záznam.</li>\n</ol>\n<p>Je to stejný vzor jako v <a href=\"/robots.html\">ukázce s roboty</a> a v článku <a href=\"/blog/receipts-for-robot-decisions.html\">Receipts for robot decisions</a>.</p>\n\n<h2>Co to nedělá</h2>\n<ul>\n<li>Nekontroluje, zda je nastavená hodnota bezpečná. Rozhodují dál bezpečnostní systémy a limity.</li>\n<li>Nezabezpečuje síť závodu.</li>\n<li>Podepisování přidá několik milisekund a podpis o velikosti 2,420 bajtů na zprávu, takže se hodí pro příkazy a změny, ne pro data ze senzorů s vysokou frekvencí.</li>\n</ul>\n<p class=\"small\">VERNOT dokazuje, který klíč zprávu podepsal, že se nezměnila, pro koho byla určena a s razítkem také kdy ji viděla nezávislá strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádným pravidlem. Zatím není ve verzi 1.0, prošel jen interními revizemi a bez externího auditu a v tomto odvětví zatím nemá zákazníky. Podepisuje algoritmem ML-DSA-44. Ukázková jména a čísla jsou smyšlená.</p>",
+ "faq": [
+  [
+   "Učiní VERNOT závod souladným s IEC 62443?",
+   "Ne. IEC 62443 pokrývá celý bezpečnostní program pro průmyslové systémy. Podepsané zprávy jsou jednou z kontrol, která může podpořit integritu zpráv a autentizaci mezi agenty a systémy, které řídí."
+  ],
+  [
+   "Umí PLC ověřovat podpisy ML-DSA?",
+   "Obvykle ne přímo. Podpisy ověřujte v bráně nebo hraniční službě před řadičem a dál předávejte jen instrukce, které se ověřily."
+  ]
+ ]
+}

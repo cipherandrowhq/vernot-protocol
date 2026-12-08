@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Nákup: důkaz, co zaplacený požadavek agenta doručil",
+ "seoTitle": "Podepsané požadavky a doklady x402 pro nákupní AI agenty",
+ "description": "Nákupní agent platí za nabídku dodavatele přes x402. S konceptem rozšíření request-receipt jsou požadavek i doručená nabídka podepsány a svázány s platbou. Otestovaný kód.",
+ "summary": "Vyměňte doručenou nabídku a podpis serveru už nesouhlasí.",
+ "tldr": "<p>S konceptem rozšíření request-receipt pro x402 agent podepíše zaplacený požadavek a server podepíše hash toho, co doručil. V našem běhu vyměněná nabídka už s podpisem serveru nesouhlasila.</p>",
+ "body": "\n<p>S x402 agent platí za každý požadavek. Spory se scházejí u dvou otázek: oč agent požádal a co server za ty peníze doručil?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Při našem běhu se podepsaný požadavek svázal s platbou, podepsaná odpověď serveru odpovídala nabídce, kterou odeslal, a vyměněná nabídka ($15.00 místo $12.50) neodpovídala. Rozšíření <code>request-receipt</code> je soukromý koncept, nepodaný x402 Foundation. Více: <a href=\"/blog/x402-signed-agent-requests.html\">podepsané požadavky agentů x402</a>.</p>\n<p class=\"small\">VERNOT prokazuje, kdo zprávu podepsal, že nebyla změněna, pro koho byla určena a kdy ji viděla třetí strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádnou regulací. Zatím nemá verzi 1.0, prošel pouze interní kontrolou, dosud nemá externí audit a v tomto odvětví zatím nemá žádné zákazníky. Ukázková jména a čísla jsou vymyšlená.</p>"
+}

@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Maloobchod a e-commerce: podepsané objednávky, změny cen a vrácení peněz mezi agenty",
+ "seoTitle": "AI agenti v maloobchodu a e-commerce: podepsané objednávky, ceny a vrácení peněz",
+ "description": "Obchodníci přidávají agenty pro nákup, ceny a vrácení zboží. Jak podpis každé objednávky, změny ceny a schválení vrácení peněz zastaví změněnou nebo přehranou zprávu a dá oběma stranám stejný záznam.",
+ "summary": "Objednávky, změny cen a vrácení peněz, které obě strany ověří a uchovají.",
+ "tldr": "<p>Uvnitř obchodníka agenti nyní doobjednávají zásoby od dodavatelů, mění ceny a schvalují vrácení peněz. Každé je zprávou, kterou by někdo mohl změnit nebo přehrát. Podpis každé z nich klíčem odesílajícího agenta, adresované jednomu příjemci, umožní příjemci odmítnout změněnou cenu, množství nebo částku vrácení peněz a podepsaná odpověď dá oběma stranám stejný záznam. K placení a pokladně agentů viz <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT for agent payments</a>.</p>",
+ "body": "\n<h2>Kde agenti pohybují penězi a zbožím</h2>\n<ul>\n<li>Nákupní agent posílá objednávky agentovi objednávek dodavatele.</li>\n<li>Cenový agent posílá změny cen do obchodu a do nabídek na tržištích.</li>\n<li>Agent vratek schvaluje vrácení peněz platebnímu systému.</li>\n</ul>\n\n<h2>Co podepisování přidává</h2>\n<ol>\n<li>Odesílající agent podepíše objednávku, změnu ceny nebo vrácení peněz, adresované jednomu příjemci.</li>\n<li>Příjemce zkontroluje podpis, příjemce, aktuálnost a přehrání. Změněné množství selže s <code>bad_signature</code>; vrácení peněz odeslané dvakrát selže s <code>replay</code>.</li>\n<li>Podepíše potvrzení svázané s identifikátorem požadavku.</li>\n</ol>\n<p>Když dodavatel objednávku zpochybní, <a href=\"https://cipherandrow.com/how-it-works.html\">razítko</a> (stamp) dá oběma stranám nezávislé časové razítko odeslání.</p>\n\n<h2>Co to nedělá</h2>\n<ul>\n<li>Nerozhoduje, zda je cena nebo vrácení peněz rozumné. To určují vaše pravidla.</li>\n<li>Nezpracovává platby.</li>\n<li>Dokazuje, který klíč podepsal, ne že to schválil člověk.</li>\n</ul>\n<p class=\"small\">VERNOT dokazuje, který klíč zprávu podepsal, že se nezměnila, pro koho byla určena a s razítkem také kdy ji viděla nezávislá strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádným pravidlem. Zatím není ve verzi 1.0, prošel jen interními revizemi a bez externího auditu a v tomto odvětví zatím nemá zákazníky. Podepisuje algoritmem ML-DSA-44. Ukázková jména a čísla jsou smyšlená.</p>",
+ "faq": [
+  [
+   "Čím se to liší od AP2 nebo jiných protokolů pro platby agentů?",
+   "Ty pokrývají agenta nakupujícího, který platí obchodníkovi. Tento článek pokrývá agenty, kteří řídí samotný podnik: nakupují od dodavatelů, nastavují ceny a vyřizují vratky. VERNOT dokáže podepsat obojí; k platbě v pokladně viz článek o platbách agentů."
+  ],
+  [
+   "Bude muset dodavatel také používat VERNOT?",
+   "Aby ověřil vaše podpisy, ano, ale ověřování je otevřené a zdarma s otevřenou sadou nástrojů. Pokud podepíše zpět svá potvrzení, získají obě strany úplný záznam."
+  ]
+ ]
+}

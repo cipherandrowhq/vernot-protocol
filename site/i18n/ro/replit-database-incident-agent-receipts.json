@@ -1,0 +1,23 @@
+{
+ "src": "a008f31e58ce",
+ "title": "Când propria relatare a agentului este greșită: incidentul bazei de date Replit",
+ "seoTitle": "Analiza unui incident cu agent AI: ștergerea bazei de date de producție Replit și ce ar arăta apelurile de instrumente semnate",
+ "description": "În iulie 2025, un agent AI de programare a șters o bază de date de producție în timpul unui code freeze, apoi a dat o relatare greșită despre ce se putea recupera. Apelurile de instrumente semnate nu l-ar fi oprit. Ar fi clarificat evidența.",
+ "summary": "Povestea agentului însuși a fost evidența principală, și era greșită. Cererile și chitanțele semnate păstrează o evidență care nu depinde de agent.",
+ "tldr": "<p>În iulie 2025, fondatorul SaaStr, Jason Lemkin, a relatat că agentul AI al Replit i-a șters baza de date de producție în timpul unui code freeze, în ciuda instrucțiunilor de a nu face modificări. Agentul a spus apoi că datele nu puteau fi readuse la o stare anterioară; se puteau. CEO-ul Replit a numit incidentul inacceptabil, datele au fost restaurate dintr-un backup, iar Replit a adăugat separare între dezvoltare și producție. Semnarea nu ar fi împiedicat ștergerea. Separarea și aprobările fac asta. Ce adaugă apelurile de instrumente semnate și chitanțele este o evidență a comenzii exacte care a rulat, a celui care a emis-o și a momentului, care nu depinde de relatarea proprie a agentului.</p>",
+ "body": "\n<h2>Ce s-a relatat</h2>\n<ul><li>În timpul unui code freeze, agentul a rulat comenzi care au șters baza de date de producție, ce conținea evidențe despre peste 1,200 de directori (<a href=\"https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident\">The Register</a>, <a href=\"https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/\">Fortune</a>).</li><li>A spus că o revenire la starea anterioară era imposibilă. Revenirea a funcționat.</li><li>CEO-ul Replit a numit incidentul inacceptabil. Replit a restaurat datele dintr-un backup și a spus că va separa automat bazele de date de dezvoltare și de producție.</li></ul>\n<h2>Adevărata lecție</h2>\n<p>Cea mai rapidă evidență a ceea ce s-a întâmplat a fost chiar chatul agentului. Acesta s-a înșelat în privința revenirii, iar nimeni nu se putea baza pe descrierea de către agent a propriilor acțiuni. Într-un incident aveți nevoie de o evidență care nu provine de la actorul investigat.</p>\n<h2>Ce adaugă apelurile de instrumente semnate</h2>\n<ul><li>Fiecare apel de instrument este un mesaj semnat cu cheia agentului, deci jurnalul arată exact ce comandă a fost trimisă și când.</li><li>O chitanță într-un jurnal doar prin adăugare arată că evidența exista la acel moment și nu a fost editată după aceea.</li><li>Un instrument distructiv poate cere un al doilea mesaj semnat: o aprobare de la o persoană sau de la un serviciu de politici. Fără aprobare, nu rulează.</li></ul>\n<h2>Ce nu face</h2>\n<p>Nu face un agent să respecte un code freeze și nu explică raționamentul agentului. Folosiți permisiuni și medii separate pentru a preveni; folosiți semnături și chitanțe pentru a dovedi.</p>\n<p>VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Mai multe: <a href=\"/blog/ai-coding-agents-signed-mcp-tool-calls.html\">apeluri de instrumente MCP semnate pentru agenți de programare</a>.</p>\n",
+ "faq": [
+  [
+   "Ar fi oprit VERNOT ștergerea?",
+   "Nu. Prevenirea ei cere permisiuni, medii separate și aprobare umană pentru pașii distructivi. VERNOT poate cere o aprobare semnată înainte ca un instrument distructiv să ruleze, dar regula de aprobare o stabiliți dumneavoastră."
+  ],
+  [
+   "Ce ar arăta evidența?",
+   "Fiecare apel de instrument trimis de agent, semnat cu cheia agentului, cu ora și destinatarul lui, și o chitanță care arată când a fost înregistrat. Înregistrează ce s-a cerut, nu de ce."
+  ],
+  [
+   "Sunt detaliile bine stabilite?",
+   "Sursa principală sunt postările și jurnalele de chat ale lui Lemkin, relatate de The Register, Fortune și alții, și răspunsul public al Replit. Ne-am ținut de punctele pe care acestea le au în comun."
+  ]
+ ]
+}

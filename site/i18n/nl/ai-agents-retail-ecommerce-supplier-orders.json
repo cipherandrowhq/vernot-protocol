@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Retail en e-commerce: ondertekende orders, prijswijzigingen en terugbetalingen tussen agents",
+ "seoTitle": "AI-agents in retail en e-commerce: ondertekende orders, prijzen en terugbetalingen",
+ "description": "Retailers zetten agents in voor inkoop, prijsstelling en retouren. Hoe het ondertekenen van elke order, prijswijziging en goedkeuring van een terugbetaling een gewijzigde of herhaalde voorkomt en beide partijen hetzelfde verslag geeft.",
+ "summary": "Inkooporders, prijswijzigingen en terugbetalingen die beide partijen kunnen controleren en bewaren.",
+ "tldr": "<p>Binnen een retailer bestellen agents nu voorraad bij leveranciers, wijzigen ze prijzen en keuren ze terugbetalingen goed. Elk daarvan is een bericht dat iemand kan wijzigen of herhalen. Elk bericht ondertekenen met de sleutel van de verzendende agent, gericht aan één ontvanger, laat de ontvanger een gewijzigde prijs, hoeveelheid of terugbetaling weigeren, en een ondertekend antwoord geeft beide partijen hetzelfde verslag. Voor agentafrekening en betalingen, zie <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT voor agentbetalingen</a>.</p>",
+ "body": "\n<h2>Waar agents geld en voorraad verplaatsen</h2>\n<ul>\n<li>Een inkoopagent stuurt inkooporders naar de orderagent van een leverancier.</li>\n<li>Een prijsagent pusht prijswijzigingen naar de winkel en naar vermeldingen op marktplaatsen.</li>\n<li>Een retouragent keurt terugbetalingen goed richting het betalingssysteem.</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De verzendende agent ondertekent de order, prijswijziging of terugbetaling, gericht aan één ontvanger.</li>\n<li>De ontvanger controleert handtekening, ontvanger, actualiteit en replay. Een gewijzigde hoeveelheid faalt met <code>bad_signature</code>; een terugbetaling die twee keer wordt verstuurd faalt met <code>replay</code>.</li>\n<li>Hij ondertekent een bevestiging die aan de verzoek-id is gekoppeld.</li>\n</ol>\n<p>Als een leverancier een order betwist, geeft een <a href=\"https://cipherandrow.com/how-it-works.html\">stempel</a> beide partijen een onafhankelijke tijdstempel van het moment van verzending.</p>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het beslist niet of een prijs of terugbetaling verstandig is. Uw regels doen dat.</li>\n<li>Het verwerkt geen betalingen.</li>\n<li>Het bewijst welke sleutel heeft ondertekend, niet dat een persoon het heeft goedgekeurd.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stempel, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u niet uit zichzelf conform enige regel. Het is nog niet bij 1.0, is alleen intern getoetst en nog niet extern geaudit, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Hoe verschilt dit van AP2 of andere betaalprotocollen voor agents?",
+   "Die dekken de agent van een shopper die een webwinkel betaalt. Deze post gaat over de agents die het bedrijf zelf draaien: inkopen bij leveranciers, prijzen vaststellen en retouren afhandelen. VERNOT kan beide ondertekenen; zie de post over agentbetalingen voor de afrekening."
+  ],
+  [
+   "Moet een leverancier ook VERNOT gebruiken?",
+   "Om uw handtekeningen te controleren wel, maar controleren is open en gratis met de open kit. Ondertekent de leverancier zijn bevestigingen terug, dan hebben beide partijen het volledige verslag."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Handel und E-Commerce: signierte Bestellungen, Preisänderungen und Erstattungen zwischen Agenten",
+ "seoTitle": "KI-Agenten im Handel und E-Commerce: signierte Bestellungen, Preise und Erstattungen",
+ "description": "Händler setzen Agenten für Einkauf, Preisgestaltung und Retouren ein. Wie das Signieren jeder Bestellung, Preisänderung und Erstattungsfreigabe eine geänderte oder wiedereingespielte verhindert und beiden Seiten dieselbe Aufzeichnung gibt.",
+ "summary": "Bestellungen, Preisänderungen und Erstattungen, die beide Seiten prüfen und aufbewahren können.",
+ "tldr": "<p>Innerhalb eines Händlers bestellen Agenten inzwischen Ware bei Lieferanten nach, ändern Preise und genehmigen Erstattungen. Jedes davon ist eine Nachricht, die jemand ändern oder wiedereinspielen könnte. Wird jede mit dem Schlüssel des sendenden Agenten signiert und an einen Empfänger adressiert, kann der Empfänger einen geänderten Preis, eine geänderte Menge oder einen geänderten Erstattungsbetrag ablehnen, und eine signierte Antwort gibt beiden Seiten dieselbe Aufzeichnung. Zu Agent-Checkout und Zahlungen siehe <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT for agent payments</a>.</p>",
+ "body": "\n<h2>Wo Agenten Geld und Ware bewegen</h2>\n<ul>\n<li>Ein Einkaufs-Agent sendet Bestellungen an den Order-Agenten eines Lieferanten.</li>\n<li>Ein Preis-Agent überträgt Preisänderungen an Shop und Marktplatz-Listings.</li>\n<li>Ein Retouren-Agent genehmigt Erstattungen gegenüber dem Zahlungssystem.</li>\n</ul>\n\n<h2>Was das Signieren ergänzt</h2>\n<ol>\n<li>Der sendende Agent signiert die Bestellung, Preisänderung oder Erstattung, adressiert an einen Empfänger.</li>\n<li>Der Empfänger prüft Signatur, Empfänger, Aktualität und Replay. Eine geänderte Menge scheitert mit <code>bad_signature</code>; eine doppelt gesendete Erstattung scheitert mit <code>replay</code>.</li>\n<li>Er signiert eine Bestätigung, die an die Anfrage-ID gebunden ist.</li>\n</ol>\n<p>Bestreitet ein Lieferant eine Bestellung, gibt ein <a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a> beiden Seiten einen unabhängigen Zeitstempel dafür, wann sie gesendet wurde.</p>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es entscheidet nicht, ob ein Preis oder eine Erstattung sinnvoll ist. Das tun Ihre Regeln.</li>\n<li>Es wickelt keine Zahlungen ab.</li>\n<li>Es belegt, welcher Schlüssel signiert hat, nicht, dass eine Person zugestimmt hat.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Wie unterscheidet sich das von AP2 oder anderen Agent-Zahlungsprotokollen?",
+   "Jene decken den Agenten eines Käufers ab, der einen Händler bezahlt. Dieser Beitrag behandelt die Agenten, die das Geschäft selbst betreiben: bei Lieferanten einkaufen, Preise setzen und Retouren bearbeiten. VERNOT kann beides signieren; zum Checkout siehe den Beitrag zu Agent-Zahlungen."
+  ],
+  [
+   "Muss ein Lieferant ebenfalls VERNOT nutzen?",
+   "Um Ihre Signaturen zu prüfen, ja, aber das Prüfen ist mit dem offenen Kit offen und kostenlos. Wenn er seine Bestätigungen zurücksigniert, haben beide Seiten die vollständige Aufzeichnung."
+  ]
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "Post-kwantum-JWT's: JWS ondertekenen met ML-DSA (RFC 9964), en wanneer u meer nodig hebt",
+ "seoTitle": "Post-kwantum-JWT en JWS met ML-DSA (RFC 9964): een werkend voorbeeld",
+ "description": "RFC 9964 voegt ML-DSA toe aan JOSE en COSE: alg ML-DSA-44, -65 en -87, een AKP-sleuteltype en een seed van 32 bytes als privésleutel. Een getest JavaScript-voorbeeld, de kosten in grootte en wanneer een JWT niet genoeg is voor agentberichten.",
+ "summary": "JOSE heeft nu post-kwantumhandtekeningen. Een werkende ML-DSA-JWS in ongeveer 25 regels, wat het aan grootte kost en wat agentberichten daarbovenop nodig hebben.",
+ "tldr": "<p>Sinds mei 2026 laat <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> toe dat een JWS of JWT met ML-DSA wordt ondertekend: <code>alg</code> is <code>ML-DSA-44</code>, <code>ML-DSA-65</code> of <code>ML-DSA-87</code>, sleutels gebruiken het nieuwe sleuteltype <code>AKP</code> en de privésleutel is een seed van 32 bytes. De prijs is grootte: een ML-DSA-44-JWT is meer dan 3.000 tekens lang. Gebruik het voor tokens. Voor agentberichten die iemand ergens aan verbinden wilt u ook ontvangerbinding, replaycontroles en een onafhankelijke tijdstempel, die een JWT aan u overlaat.</p>",
+ "body": "\n<h2>Wat RFC 9964 definieert</h2>\n<ul>\n<li><b>Algoritmen.</b> JOSE-<code>alg</code>-waarden <code>ML-DSA-44</code>, <code>ML-DSA-65</code> en <code>ML-DSA-87</code>; COSE-algoritmen -48, -49 en -50.</li>\n<li><b>Sleutels.</b> Een nieuw sleuteltype, <code>AKP</code> (Algorithm Key Pair), met <code>pub</code> voor de publieke sleutel en <code>priv</code> voor de privésleutel. Voor ML-DSA is <code>priv</code> de seed van 32 bytes. <code>alg</code> is verplicht op de sleutel.</li>\n<li><b>Context.</b> Altijd leeg. ML-DSA kan een handtekening met een contextstring aan een doel binden, maar JOSE laat dat over aan de header en de claims.</li>\n<li><b>Geen pre-hash.</b> Alleen zuivere ML-DSA is geregistreerd.</li>\n</ul>\n\n<h2>Een werkende ML-DSA-JWT in JavaScript</h2>\n<p>JOSE-bibliotheken voegen ML-DSA toe naarmate runtimes het in WebCrypto krijgen. Zolang de uwe het nog niet heeft, is het formaat eenvoudig genoeg om met <code>@noble/post-quantum</code> met de hand te doen. Dit draait zoals het er staat:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Het toont de lengte van het token, <code>true</code> voor het echte token en <code>false</code> voor een token met een verwisselde payload. Let op de controle op <code>alg</code>: laat, zoals bij elke JWT, het token nooit zijn eigen algoritme kiezen.</p>\n\n<h2>Wat het kost</h2>\n<p>Grootte. Een ML-DSA-44-handtekening is 2.420 bytes, dus het token hierboven is 3.379 tekens lang. Een token dat met ES256 of EdDSA is ondertekend, is meestal enkele honderden tekens. Sommige proxy's beperken headers tot 8 KB, en cookies zijn beperkt tot ongeveer 4 KB, dus een post-kwantum-JWT kan dingen breken die eerder werkten. ML-DSA-65 en ML-DSA-87 zijn nog groter; zie <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 of 87?</a>.</p>\n\n<h2>Wanneer een JWT niet genoeg is voor agentberichten</h2>\n<p>Een JWT is een goed bearer-token: het zegt wie het heeft uitgegeven en tot wanneer. Agentberichten zijn anders. Een terugbetaling, een order of een toolaanroep is een verklaring die iemand later kan betwisten, en een JWT laat de onderdelen die daarvoor tellen aan u over:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Behoefte</th><th>JWS / JWT</th><th>VERNOT-bericht</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Behoefte\">Post-kwantumhandtekening</td><td data-l=\"JWS / JWT\">Ja, met RFC 9964</td><td data-l=\"VERNOT\">Ja, ML-DSA-44</td></tr>\n<tr><td data-l=\"Behoefte\">Gebonden aan één ontvanger</td><td data-l=\"JWS / JWT\">Als u <code>aud</code> zet en controleert</td><td data-l=\"VERNOT\">Altijd ondertekend en gecontroleerd</td></tr>\n<tr><td data-l=\"Behoefte\">Replay geweigerd</td><td data-l=\"JWS / JWT\">Als u <code>jti</code> zelf bijhoudt</td><td data-l=\"VERNOT\">Bericht-id gecontroleerd tegen een venster</td></tr>\n<tr><td data-l=\"Behoefte\">Scheiding van doelen</td><td data-l=\"JWS / JWT\">Header en claims (context is leeg)</td><td data-l=\"VERNOT\">ML-DSA-contextstring plus een getypeerd bericht</td></tr>\n<tr><td data-l=\"Behoefte\">Past binnen MCP- en A2A-berichten</td><td data-l=\"JWS / JWT\">U ontwerpt zelf waar het naartoe gaat</td><td data-l=\"VERNOT\">Gedefinieerd: <code>_meta</code> in MCP, <code>metadata</code> in A2A</td></tr>\n<tr><td data-l=\"Behoefte\">Onafhankelijke tijdstempel en ontvangstlog</td><td data-l=\"JWS / JWT\">Geen onderdeel van JOSE</td><td data-l=\"VERNOT\">Optionele stempels van VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Gebruik JWS waar een token is wat u nodig hebt. Begin voor agentberichten met de <a href=\"/quickstart.html\">VERNOT-snelstart</a>.</p>",
+ "faq": [
+  [
+   "Bestaat er een post-kwantum-JWT-standaard?",
+   "Ja. RFC 9964 (mei 2026, Proposed Standard) registreert ML-DSA-44, ML-DSA-65 en ML-DSA-87 als JOSE-alg-waarden en COSE-algoritmen -48, -49 en -50, met een nieuw sleuteltype AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Hoe ziet een ML-DSA-JWK eruit?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Een privé-JWK voegt \"priv\" toe, dat volgens RFC 9964 de seed van 32 bytes moet zijn, niet de uitgebreide geheime sleutel."
+  ],
+  [
+   "Kan ik een ML-DSA-contextstring gebruiken in een JWS?",
+   "Nee. RFC 9964 stelt de context vast op de lege string. Zet doel- of doelgroepscheiding in plaats daarvan in de header of de claims, bijvoorbeeld typ en aud."
+  ],
+  [
+   "Hoe groot is een post-kwantum-JWT?",
+   "De ML-DSA-44-handtekening alleen is 2.420 bytes, ongeveer 3.227 tekens in base64url. Ons voorbeeldtoken is 3.379 tekens, tegenover enkele honderden voor een ES256- of EdDSA-token. Controleer de limieten voor headers en cookies voordat u overstapt."
+  ],
+  [
+   "Is HashML-DSA (pre-hash) toegestaan in JOSE?",
+   "Niet in RFC 9964. Het definieert alleen zuivere ML-DSA; een pre-hashvariant zou nieuwe algoritmeregistraties nodig hebben."
+  ]
+ ]
+}

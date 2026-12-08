@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "AB Yapay Zekâ Yasası kayıt tutma: ne istiyor ve makbuzlar nerede yardımcı olur",
+ "seoTitle": "Yapay zekâ ajanları için AB Yapay Zekâ Yasası Madde 12 ve 19 kayıt tutma: loglar, saklama ve imzalı makbuzlar",
+ "description": "AB Yapay Zekâ Yasası, yüksek riskli yapay zekâ sistemlerinden olayları otomatik loglamalarını ve logları saklamalarını ister. Bunların nasıl değiştirilmesi zor hale getirileceğini söylemez. İmzalı mesajlar ve makbuzlar bir yoldur.",
+ "summary": "Madde 12 otomatik log, Madde 19 en az altı ay saklama ister. İmzalı kayıtlar bu logları yalnızca dosya olmaktan çıkarıp kanıt yapar.",
+ "tldr": "<p>AB Yapay Zekâ Yasası, yüksek riskli yapay zekâ sistemlerinden ömürleri boyunca olayları otomatik kaydetmelerini (Madde 12) ve sağlayıcılardan bu logları en az altı ay, amaç ya da başka bir yasa daha uzununu gerektiriyorsa daha uzun süre saklamalarını (Madde 19) ister. Kullanıcı kuruluşların (deployer) kontrol ettikleri loglar için benzer bir yükümlülüğü vardır (Madde 26). Yasa bir format belirtmez ve kurcalamaya direnç zorunlu kılmaz. Ama herkesin fark ettirmeden düzenleyebileceği bir log zayıf bir kanıttır. Her ajan mesajını imzalamak ve makbuzları yalnızca eklemeli bir logda tutmak, bir düzenleyicinin yalnızca açık anahtarlarla kontrol edebileceği bir kayıt oluşturur. Bu hukuki tavsiye değildir ve VERNOT kullanmak bir sistemi uyumlu yapmaz.</p>",
+ "body": "\n<h2>Yasa ne istiyor</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Madde 12</a>: yüksek riskli sistemler, riskler izlenebilsin ve sistem gözetlenebilsin diye ömürleri boyunca olayları otomatik kaydedebilmelidir.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Madde 19</a>: sağlayıcılar, kontrol ettikleri ölçüde bu logları amaca uygun bir süre, başka yasa aksini söylemedikçe en az altı ay saklar.</li><li>Madde 26: kullanıcı kuruluşlar da kontrolleri altındaki logları saklar.</li></ul>\n<h2>Neyi açık bırakıyor</h2>\n<p>Yasa, bir logun neye benzemesi gerektiğini ya da değiştirilmesinin nasıl önleneceğini söylemez. Kendi başına hareket eden yapay zekâ ajanları için önemli olan kayıt, her ajanın ne gönderdiği ve ne aldığıdır. Düz bir log dosyasını onu işleten herkes düzenleyebilir.</p>\n<h2>İmzalı mesajlar ve makbuzlar nerede yardımcı olur</h2>\n<ul><li>Her ajan gönderdiğini imzalar; böylece log kimin ne söylediğini gösterir ve değiştirilmiş bir satır doğrulanmaz.</li><li>Bir makbuz, mesajın parmak izini yalnızca eklemeli bir loga koyar; böylece kaydın o zaman var olduğu ve o zamandan beri değişmediği sonradan gösterilebilir.</li><li>Herkes yalnızca açık anahtarlarla kontrol edebilir: bir denetçinin operatörün veritabanına güvenmesi gerekmez.</li><li>ML-DSA-44, NIST'in kuantum sonrası bir imzasıdır; böylece kayıtlar, sakladığınız sürece kontrol edilebilir kalır.</li></ul>\n<p>Hukuki tavsiye değildir. VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. Daha fazlası: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">makbuzlar nasıl çalışır</a>.</p>\n",
+ "faq": [
+  [
+   "Bu yükümlülükler ne zaman geçerli olur?",
+   "Yapay Zekâ Dijital Omnibus'u (Regulation (EU) 2026/1744, 27 Temmuz 2026'dan beri yürürlükte) bunları kaydırdı. Madde 12 dahil yüksek riskli gereklilikler, Ek III'te listelenen sistemler için 2 Aralık 2027'den, Ek I kapsamındaki ürünlerdeki sistemler için 2 Ağustos 2028'den itibaren geçerlidir. Güncel metni Avrupa Komisyonu'nun AI Act Service Desk'inden kontrol edin."
+  ],
+  [
+   "VERNOT sistemimi uyumlu yapar mı?",
+   "Hayır. Loglama birçok yükümlülükten biridir ve uyum tüm sisteminize bağlıdır. VERNOT, tuttuğunuz kayıtları tartışılması daha zor hale getirebilir."
+  ],
+  [
+   "Makbuzlar verilerimi saklar mı?",
+   "Hayır. Makbuz loguna yalnızca her mesajın bir parmak izi gider. Mesaj sizde kalır."
+  ]
+ ]
+}

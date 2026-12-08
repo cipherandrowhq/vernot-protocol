@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Transport towarowy: podpisane potwierdzenia stawek między agentami nadawcy i przewoźnika",
+ "seoTitle": "Podpisane potwierdzenia stawek dla agentów AI w transporcie i logistyce",
+ "description": "Agent nadawcy potwierdza stawkę z agentem przewoźnika. Podpisana przez VERNOT zmieniona stawka zostaje odrzucona. Przetestowany kod.",
+ "summary": "Zmień $2.41 na $1.41 w tranzycie, a podpis się nie zgodzi.",
+ "tldr": "<p>Podpisz potwierdzenie stawki. W naszym przebiegu zmiana $2.41 na $1.41 w tranzycie zakończyła się bad_signature.</p>",
+ "body": "\n<p>Potwierdzenie stawki to obietnica: ta trasa, ta stawka, te warunki. Gdy negocjują ją agenci, obie strony potrzebują tego samego tekstu, podpisanego.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Gdy to uruchomiliśmy, stawka zmieniona z $2.41 na $1.41 w tranzycie zakończyła się <code>bad_signature</code>, a prawdziwe potwierdzenie się zweryfikowało. Jako VERNOT-N potwierdzenie ma przed podpisaniem około stu bajtów; zobacz <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT dowodzi, kto podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i kiedy zobaczyła ją strona trzecia. Nie czyni decyzji agenta poprawną i sam z siebie nie czyni Cię zgodnym z żadnym przepisem. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzny przegląd, jeszcze bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Przykładowe nazwy i liczby są zmyślone.</p>"
+}

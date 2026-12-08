@@ -1,0 +1,23 @@
+{
+ "src": "5d3ec82c9f30",
+ "title": "AI agenti u dodavatelů pro obranu: post-kvantové podepisování a kde VERNOT končí",
+ "seoTitle": "AI agenti pro dodavatele pro obranu: post-kvantové podpisy, memo DoD o PQC a limity CNSA 2.0",
+ "description": "Memo DoD z roku 2025 o post-kvantové kryptografii a OMB M-26-15 stanovují termíny migrace. Dodavatelé, kteří používají AI agenty pro výzvy a logistiku, chtějí post-kvantově podepsané záznamy. Kam VERNOT zapadá a proč není pro systémy národní bezpečnosti.",
+ "summary": "Agenti dodavatelů odpovídají na výzvy a sledují díly. Post-kvantové podpisy pomáhají; CNSA 2.0 a validované moduly jsou místem, kde VERNOT dnes končí.",
+ "tldr": "<p>Pokyny vlády USA posouvají všechny k post-kvantové kryptografii: memo DoD CIO z listopadu 2025 o přípravě na migraci a memo OMB M-26-15 (červen 2026), které stanoví rok 2031 pro post-kvantové digitální podpisy v civilních systémech s vysokou hodnotou. Dodavatelé pro obranu, kteří používají AI agenty pro odpovědi na výzvy, logistiku a zprávy dodavatelům, mohou tyto záznamy podepisovat algoritmem ML-DSA už dnes. VERNOT podepisuje algoritmem ML-DSA-44, nemá modul validovaný podle FIPS 140-3 a nesplňuje CNSA 2.0, které vyžaduje ML-DSA-87. Není pro systémy národní bezpečnosti ani utajované práce.</p>",
+ "body": "\n<h2>Pokyny</h2>\n<ul>\n<li><b>DoD CIO, listopad 2025:</b> <a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>. Soupis kryptografie v celém ministerstvu, vedoucí migrace v každé složce a termíny v letech 2030 a 2031 pro nahrazení některých přechodných postupů.</li>\n<li><b>OMB M-26-15, červen 2026:</b> <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>, pro civilní agentury, s plány migrace do října 2026 a post-kvantovými digitálními podpisy v systémech s vysokou hodnotou do konce roku 2031.</li>\n<li><b>NSA, prosinec 2026:</b> doporučení, které vyzývá vlastníky a dodavatele systémů národní bezpečnosti, aby zrychlili. Viz <a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">náš článek o něm</a>.</li>\n</ul>\n\n<h2>Kde dodavatelé používají agenty</h2>\n<p>Při psaní odpovědí na výzvy, kontrole cen podle CLIN, sledování dílů a dodávek a směrování interních schválení. Každý z nich vytváří zprávy, které mohou být za léta zkoumány při auditu, protestu nebo sporu, což je přesně okno, ve kterém mohou dnešní klasické podpisy přestat být důvěryhodné.</p>\n\n<h2>Co tam VERNOT dává</h2>\n<ul>\n<li>Každou zprávu agenta podepsanou algoritmem ML-DSA-44, s podpisem pokrývajícím všechna pole, svázanou s příjemcem a s odmítáním přehrání.</li>\n<li>Volitelná <a href=\"https://cipherandrow.com/how-it-works.html\">razítka</a> (stamps) s nezávislým časem a logem dokladů uchovávaným nejméně 7 let.</li>\n<li>Otevřenou specifikaci a SDK pod licencí Apache-2.0, které můžete provozovat zcela na vlastní infrastruktuře.</li>\n</ul>\n\n<h2>Kde to končí</h2>\n<ul>\n<li>Není to CNSA 2.0: to vyžaduje ML-DSA-87. Možnosti pro ML-DSA-65 a ML-DSA-87 jsou plánované, ale nejsou postavené.</li>\n<li>Žádný modul validovaný podle FIPS 140-3 a žádné povolení FedRAMP ani jiné vládní povolení.</li>\n<li>Není pro systémy národní bezpečnosti, utajované informace ani kontrolované neutajované informace, pokud to pro takové použití neschválil váš vlastní bezpečnostní tým.</li>\n</ul>\n<p class=\"small\">VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu. Podepisuje algoritmem ML-DSA-44. Nic z toho není právní poradenství.</p>\n",
+ "faq": [
+  [
+   "Co říkalo memo DoD o post-kvantové kryptografii?",
+   "Memo DoD CIO z listopadu 2025, Preparing for Migration to Post Quantum Cryptography, zahajuje soupis kryptografie v celém ministerstvu, jmenuje vedoucí migrace a stanoví termíny 2030 a 2031 pro vyřazení některých přechodných postupů. Podrobnosti, které se týkají vás, najdete v samotném memu."
+  ],
+  [
+   "Splňuje VERNOT CNSA 2.0?",
+   "Ne. CNSA 2.0 vyžaduje ML-DSA-87 pro podpisy v systémech národní bezpečnosti. VERNOT podepisuje algoritmem ML-DSA-44 a jeho implementace není validována podle FIPS 140-3."
+  ],
+  [
+   "Kam tedy v obraně zapadá?",
+   "Do neutajovaných komerčních procesů u dodavatelů: odpovědi připravené agenty na veřejné výzvy, zprávy dodavatelům a logistice a interní schválení, kde je post-kvantově podepsaný záznam užitečný a CNSA 2.0 se neuplatňuje."
+  ]
+ ]
+}

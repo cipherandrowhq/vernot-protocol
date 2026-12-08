@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "ลงนามทราฟฟิก MCP และ A2A ทั้งแบบแก้โค้ดและไม่แก้โค้ด",
+ "seoTitle": "ลงนามการเรียกเครื่องมือ MCP และข้อความ A2A: SDK wrapper หรือ gateway ที่โฮสต์เอง",
+ "description": "สองวิธีลงนามการเรียกเครื่องมือ MCP และข้อความ A2A ด้วย ML-DSA: SDK wrapper บรรทัดเดียวเมื่อคุณเป็นเจ้าของโค้ด หรือ gateway ที่โฮสต์เองเมื่อไม่ใช่",
+ "summary": "โค้ดบรรทัดเดียว หรือ gateway ไว้ข้างหน้า ไม่ว่าแบบใด ทุกการเรียกเครื่องมือและข้อความของเอเจนต์ก็ถูกลงนามและตรวจสอบ",
+ "tldr": "<p>MCP ไม่ลงนามข้อความ และ A2A ลงนาม Agent Card แต่ไม่ลงนามข้อความ VERNOT เพิ่มลายเซ็น ML-DSA ให้ทั้งสองอย่าง หากคุณเป็นเจ้าของโค้ดทั้งฝั่ง client และ server ให้ห่อด้วย <code>withVernot</code> (MCP) หรือ <code>vernotFetch</code> และ <code>withVernotA2A</code> (A2A) หากแก้เครื่องมือไม่ได้ ให้รัน gateway ที่โฮสต์เองและฟรีไว้ข้างหน้า เครื่องมือยังคงสื่อสารด้วย MCP หรือ A2A ธรรมดา และทราฟฟิกระหว่าง gateway สองตัวถูกลงนาม</p>",
+ "body": "\n<h2>ตัวเลือกที่ 1: ห่อโค้ดของคุณ</h2>\n<p>เมื่อคุณเป็นเจ้าของทั้งสองฝั่ง โค้ดบรรทัดเดียวก็พอ ใน TypeScript <code>withVernot</code> ห่อ MCP client หรือ server <code>vernotFetch</code> และ <code>withVernotA2A</code> ทำแบบเดียวกันกับ A2A โดยลงนาม stream ทีละ event Python มี <code>with_vernot</code>, <code>VernotA2ATransport</code> และ <code>VernotA2AMiddleware</code> อาร์กิวเมนต์ที่ถูกแก้จะถูกปฏิเสธ การเรียกซ้ำจะถูกปฏิเสธว่าเป็น replay ดู <a href=\"/sdks.html\">SDKs</a></p>\n\n<h2>ตัวเลือกที่ 2: gateway ไว้ข้างหน้า</h2>\n<p>เมื่อแก้เครื่องมือไม่ได้ ให้วาง<a href=\"/gateway.html\">gateway ที่โฮสต์เอง</a>ไว้ข้างๆ MCP client ของคุณชี้ไปที่ gateway ส่วน gateway ของคู่ค้าตรวจสอบ <code>tools/call</code> ที่ลงนามแต่ละรายการ ส่งต่อ JSON-RPC ธรรมดาไปยังเซิร์ฟเวอร์ของเขา และลงนามผลลัพธ์ A2A <code>message/send</code> และ <code>message/stream</code> ทำงานแบบเดียวกัน คีย์เก็บใน AWS KMS ได้</p>\n\n<h2>สิ่งที่ได้ไม่ว่าแบบใด</h2>\n<ul>\n<li>การเรียกและผลลัพธ์แต่ละรายการลงนามด้วย ML-DSA-44 สำหรับผู้รับรายเดียว</li>\n<li>ตรวจการส่งซ้ำและผู้รับที่ผิดก่อนที่จะรันอะไร</li>\n<li>stamp จาก VERNOT Cloud เป็นทางเลือก แบบเต็มหรือ blind ลงใน log ของ receipt ที่ตรวจพบการแก้ไขได้ (tamper-evident)</li>\n</ul>\n<p class=\"small\">ขีดจำกัดของ gateway ในวันนี้: MCP แบบ request และ response เท่านั้น (ไม่มีคำขอจากเซิร์ฟเวอร์ไปยัง client ผ่าน SSE) และยังไม่มีเส้นทางที่เข้ารหัส</p>",
+ "faq": [
+  [
+   "MCP ลงนามการเรียกเครื่องมือหรือไม่",
+   "ไม่ MCP ปกป้องการเข้าถึงด้วย OAuth แต่ข้อความไม่ได้ถูกลงนาม VERNOT ลงนามคำขอและผลลัพธ์ของ tools/call"
+  ],
+  [
+   "A2A ลงนามข้อความหรือไม่",
+   "A2A กำหนด Agent Card ที่ลงนาม ส่วนข้อความ งาน และ artifact ไม่ถูกลงนาม VERNOT ลงนาม message/send และ message/stream"
+  ],
+  [
+   "ถ้าแก้ MCP server ไม่ได้ต้องทำอย่างไร",
+   "รัน gateway ที่โฮสต์เองทั้งสองฝั่ง เครื่องมือของคุณยังคงสื่อสารด้วย MCP ธรรมดา gateway ลงนามและตรวจสอบระหว่างกัน"
+  ]
+ ]
+}

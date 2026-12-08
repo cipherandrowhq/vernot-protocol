@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: una cofirma a prova di computer quantistico per ogni checkout",
+ "seoTitle": "UCP (Universal Commerce Protocol): firme del checkout a prova di computer quantistico con VERNOT",
+ "description": "Una capability di fornitore UCP che aggiunge una cofirma ML-DSA accanto alla firma ES256 del commerciante, blocca la sessione perché non possa essere rimossa e collega il checkout ai suoi mandati AP2.",
+ "summary": "I commercianti UCP firmano i checkout con ES256. Una capability di fornitore aggiunge una cofirma ML-DSA senza rompere nessuno.",
+ "tldr": "<p>In UCP con i mandati AP2, il commerciante firma ogni checkout con ES256 in modo che l'agente non possa cambiare il prezzo né gli articoli. Quella firma è il fondamento del mandato del cliente ed è del tipo che un computer quantistico può falsificare. VERNOT aggiunge una capability di fornitore, <code>dev.vernot.commerce.evidence</code>, secondo le regole di UCP per gli spazi dei nomi dei fornitori. Il commerciante aggiunge una cofirma ML-DSA (o ML-DSA più Ed25519) accanto a quella ES256, la firma ES256 la copre e, una volta negoziata, un checkout senza di essa viene rifiutato. Le piattaforme che non usano la capability non vedono alcun cambiamento.</p>",
+ "body": "\n<h2>Cosa fa la firma del commerciante in UCP?</h2>\n<p>Quando l'estensione Mandates AP2 di UCP è attiva, il commerciante firma ogni risposta di checkout: gli articoli, i totali, tutto tranne il campo <code>ap2</code>, in JSON canonico. La piattaforma la verifica prima di mostrare il checkout al cliente e il mandato del cliente è costruito su di essa. Se quella firma può essere falsificata, può esserlo anche il carrello che il cliente ha approvato.</p>\n\n<h2>Cosa aggiunge la capability?</h2>\n<ol>\n<li>Il commerciante cofirma il checkout (senza <code>ap2</code> e <code>vernot</code>) con la propria chiave VERNOT, come JSON firmato leggibile.</li>\n<li>La cofirma va in un nuovo campo <code>vernot</code>.</li>\n<li>Poi il commerciante firma <code>merchant_authorization</code> in ES256 esattamente come dice UCP. Poiché è escluso solo <code>ap2</code>, quella firma copre anche la cofirma.</li>\n</ol>\n<p>Così la firma ES256 impedisce che la cofirma venga sostituita, e la cofirma protegge il checkout da una futura falsificazione di ES256. Nei nostri test, cambiare il prezzo rompe entrambe, e spostare una cofirma da un altro checkout rompe entrambe.</p>\n\n<h2>Come si collega ad AP2 e ai pagamenti?</h2>\n<p>AP2 calcola l'hash del checkout del commerciante per legarvi i mandati. Il nostro record di evidenza per il checkout UCP porta lo stesso hash, così il checkout, entrambi i mandati e il pagamento si uniscono in un'unica traccia. UCP non spiega come la sua firma staccata del commerciante diventi il token di checkout di AP2. La leggiamo come la stessa firma con il payload rimesso al suo posto, che si verifica con la stessa chiave. La bozza lo dice.</p>\n\n<h2>Qual è lo stato, onestamente?</h2>\n<p>La capability è descritta nel formato di UCP e implementata nel nostro codice di riferimento con dei test. UCP non pubblica alcun checkout firmato reale, quindi i test usano le nostre chiavi seguendo i passaggi di UCP. Per ora non è pubblicato nulla su UCP né sul nostro dominio. Leggete la <a href=\"/blog/vernot-for-agent-payments.html\">panoramica tra i protocolli</a>.</p>\n<p class=\"small\">VERNOT registra cosa è stato verificato, da chi e quando. Non decide se un acquisto sia consentito; lo decidono ancora le regole di ciascun protocollo. Questi collegamenti sono una bozza nel nostro codice di riferimento con dei test, hanno avuto solo una revisione interna e nessun audit esterno finora, e non è stato proposto nulla ai progetti AP2, UCP o ACP. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "Serve il permesso di UCP per usarlo?",
+   "No. UCP permette ai fornitori di pubblicare capability sotto il proprio nome di dominio inverso senza approvazione. Solo i nomi sotto dev.ucp richiedono l'ente UCP."
+  ],
+  [
+   "Rompe le piattaforme che conoscono solo ES256?",
+   "No. Verificano la firma ES256 del commerciante esattamente come prima. Nei nostri test un verificatore che segue i passaggi di UCP accetta il checkout cofirmato."
+  ],
+  [
+   "Perché bloccare la sessione?",
+   "UCP accetta una richiesta quando una qualsiasi delle sue firme si verifica. Senza un blocco, togliere la firma a prova di computer quantistico lascerebbe la sola ES256. Una volta negoziata questa capability, una cofirma mancante o errata è un rifiuto."
+  ]
+ ]
+}

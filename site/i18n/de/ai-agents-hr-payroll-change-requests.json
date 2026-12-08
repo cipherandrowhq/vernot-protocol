@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "Personal und Lohnabrechnung: signierte Änderungsanfragen stoppen gefälschte Bankdaten-Updates",
+ "seoTitle": "KI-Agenten in Personal und Lohnabrechnung: signierte Änderungen von Bankdaten und Gehalt",
+ "description": "Eine gefälschte Anfrage zur Änderung der Bankdaten eines Mitarbeiters ist ein verbreiteter Lohnbetrug. Reichen HR- und Payroll-Agenten Änderungen untereinander weiter, zeigt das Signieren jeder Anfrage, wer gefragt hat und dass nichts unterwegs geändert wurde.",
+ "summary": "Gehalts- und Bankdatenänderungen, die der Payroll-Agent prüfen kann, bevor er sie anwendet.",
+ "tldr": "<p>Payroll Diversion, bei der jemand verlangt, das Gehalt eines Mitarbeiters auf ein neues Konto zu überweisen, ist ein bekannter Betrug. Wenn HR-Assistenten und Payroll-Agenten beginnen, solche Änderungen untereinander weiterzugeben, sollte die Payroll-Seite prüfen, dass die Anfrage vom richtigen Agenten stammt, unverändert ist und keine wiedereingespielte alte ist. Das Signieren jeder Änderungsanfrage gibt ihr diese Prüfung, und eine signierte Bestätigung gibt HR einen Nachweis, was angewendet wurde. Es belegt nicht, dass der Mitarbeiter gefragt hat; das leisten Ihre Anmeldung und Ihr Bestätigungsschritt.</p>",
+ "body": "\n<h2>Wo Agenten Änderungen weitergeben</h2>\n<ul>\n<li>Ein HR-Assistent nimmt von einem Mitarbeiter eine Bankdatenänderung entgegen und sendet sie an die Payroll.</li>\n<li>Ein Vergütungsagent sendet eine genehmigte Gehaltserhöhung an das Payroll-System.</li>\n<li>Ein Screening-Agent sendet eine Shortlist an den Assistenten eines Recruiters.</li>\n</ul>\n\n<h2>Was Signieren ergänzt</h2>\n<ol>\n<li>Der HR-Agent signiert die Änderung mit seinem Schlüssel, adressiert an den Payroll-Agenten.</li>\n<li>Der Payroll-Agent prüft Signatur, Empfänger, Frische und Replay. Eine geänderte Kontonummer scheitert mit <code>bad_signature</code>.</li>\n<li>Die Payroll signiert eine Bestätigung dessen, was sie angewendet hat, mit Zitat der Anfrage-ID.</li>\n</ol>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es belegt nicht, dass eine Person gefragt hat. Eine Signatur belegt, welcher Schlüssel signiert hat.</li>\n<li>Es prüft nicht, ob eine Gehaltsänderung zulässig ist. Das tun Ihre Freigaberegeln.</li>\n<li>Datenschutzregeln gelten weiterhin für alles, was Sie senden. Signieren verschlüsselt standardmäßig nicht; signieren und verschlüsseln Sie, wenn die Nachricht personenbezogene Daten über Systeme hinweg trägt.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und noch nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Können signierte Nachrichten Payroll-Diversion-Betrug stoppen?",
+   "Sie stoppen einen Teil davon: eine zwischen Ihren eigenen Systemen gefälschte oder veränderte Änderungsanfrage. Sie stoppen keinen Angreifer, der das Konto des Mitarbeiters übernimmt und über den normalen Kanal fragt. Behalten Sie bei Bankänderungen eine zweite Bestätigung bei, etwa eine Benachrichtigung an die alte Adresse."
+  ],
+  [
+   "Hilft das bei Regeln zu KI im Recruiting?",
+   "Nur als Nachweis. Regeln wie das Local Law 144 von New York City zu automatisierten Einstellungsentscheidungs-Tools verlangen Bias-Audits und Hinweise. Ein signierter Nachweis, was ein Screening-Agent wann empfohlen hat, kann helfen zu zeigen, was geschah. Er ist kein Bias-Audit."
+  ]
+ ]
+}

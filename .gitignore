@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env*
+.DS_Store
+dist-artifact/
+__pycache__/
+*.egg-info/
+.venv/
+npm/LICENSE
+npm/NOTICE
+npm/PATENTS.md
+*.tgz

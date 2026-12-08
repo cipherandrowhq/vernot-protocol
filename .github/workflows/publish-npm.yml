@@ -1,0 +1,92 @@
+name: Publish to npm
+
+# Stages both npm packages for release: the SDK in npm/ (@vernotprotocol/sdk) and the
+# MCP server in kit/vernot-mcp/ (@vernotprotocol/mcp), with the same version. Nothing goes live until a maintainer approves
+# the staged version on npmjs.com (or `npm stage approve <id>`) with 2FA.
+# Auth is npm trusted publishing (OIDC): no npm token is stored in this repo.
+# Setup and the first release are in npm/PUBLISHING.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build, test and pack only; stage nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Trusted publishing needs a GitHub-hosted runner; provenance needs a public repo.
+    runs-on: ubuntu-latest
+    environment: npm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      # npm stage publish needs npm 11.15 or newer.
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run harness
+      - run: npm run build:npm
+      - run: npm run smoke:npm
+      - run: npm run build:mcp
+      - run: npm run test:mcp
+      - run: npm run smoke:mcp
+
+      - name: Release tag matches both package versions
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          for dir in npm kit/vernot-mcp; do
+            version="$(node -p "require('./$dir/package.json').version")"
+            if [ "$TAG" != "v$version" ]; then
+              echo "::error::release tag $TAG does not match $dir/package.json version $version (expected v$version)"
+              exit 1
+            fi
+          done
+
+      # Trusted publishing checks that repository.url matches the repo running this workflow.
+      - name: Point the packages at this repo
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          (cd npm && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" "bugs.url=https://github.com/$REPO/issues")
+          (cd kit/vernot-mcp && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" \
+            repository.directory=kit/vernot-mcp "bugs.url=https://github.com/$REPO/issues")
+
+      - name: Dry run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: |
+          (cd npm && npm publish --dry-run)
+          (cd kit/vernot-mcp && npm publish --dry-run)
+
+      - name: Stage on npm (live only after a maintainer approves)
+        if: github.event_name == 'release' || !inputs.dry_run
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$PRIVATE" = "true" ]; then
+            echo "::error::this repo is private; npm provenance needs a public repo. Make it public first."
+            exit 1
+          fi
+          (cd npm && npm stage publish)
+          (cd kit/vernot-mcp && npm stage publish)

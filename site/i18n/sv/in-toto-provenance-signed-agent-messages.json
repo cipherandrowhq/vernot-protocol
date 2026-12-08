@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto och VERNOT: från ett meddelande tillbaka till bygget",
+ "seoTitle": "in-toto och SLSA-proveniens för AI-agenter: koppla signerade meddelanden till ett attesterat bygge",
+ "description": "in-toto attesterar hur en agent byggdes. VERNOT signerar vad den säger. Koppla ihop dem så kan en mottagare avvisa ett meddelande från en nyckel som inget attesterat bygge någonsin haft.",
+ "summary": "Attesteringar i leveranskedjan täcker koden. Signerade meddelanden täcker vad koden säger. Kopplas de ihop fångas nycklar som driftsatts utanför pipelinen.",
+ "tldr": "<p>in-toto och SLSA beskriver hur programvara byggdes: vilken källa, vilken byggare, vilken utdatadigest. De säger ingenting om vad den körande agenten senare skickar. VERNOT signerar varje meddelande, men accepterar på egen hand vilken registrerad nyckel som helst. Lägg agentens nyckel-id i byggattesteringen så kan mottagaren spåra ett meddelande till ett bygge. I vår demo verifierades ett meddelande från en nyckel som registrerats utanför pipelinen som signatur men föll på provenienskontrollen.</p>",
+ "body": "\n<p><a href=\"https://in-toto.io/\">in-toto</a>-uttalanden säger vilken artefakt ett bygge producerade. Lägg till agentens VERNOT-nyckel-id i uttalandet så kan ett meddelande spåras tillbaka till sitt bygge.</p>\n<h2>Demon</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Skriver ut <code>4 true true</code> för agenten från det attesterade bygget och <code>4 true false</code> för en nyckel som registrerats utanför det. Båda signaturerna är giltiga; bara en nyckel förekommer i en attestering.</p>\n<div class=\"scroll\"><table><thead><tr><th>Attack</th><th>Enbart in-toto</th><th>Enbart VERNOT</th><th>Båda</th></tr></thead><tbody>\n<tr><td>Oseriös driftsättning med egen registrerad nyckel</td><td>Syns inte: den signerar inget bygge</td><td>Accepteras: nyckeln är registrerad</td><td>Avvisas: ingen attestering nämner nyckeln</td></tr>\n<tr><td>Meddelande ändrat efter att det skickats</td><td>Syns inte</td><td>Avvisas</td><td>Avvisas</td></tr>\n</tbody></table></div>\n<p>Begränsningar: demon modellerar in-toto-layouten utan Sigstore, och en nyckel som kopierats ut från en attesterad driftsättning passerar fortfarande. Förvara nycklar i hårdvara eller ett hemlighetslager.</p>\n<p>VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Demon körs på release candidate; hela skriptet är <code>content/code/crossovers2.mts</code>. Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Är det här Sigstore?",
+   "Nej. Demon använder layouten för in-toto Statement v1, signerad med en ML-DSA-44-byggarnyckel via VERNOT. Den använder inte Sigstores Fulcio eller Rekor."
+  ],
+  [
+   "Vad visar det?",
+   "Att nyckeln som signerade meddelandet namngavs i en byggattestering från en byggare ni litar på. Det visar inte att den körande koden inte ändrades efter driftsättningen."
+  ]
+ ]
+}

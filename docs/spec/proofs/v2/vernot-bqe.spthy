@@ -1,0 +1,248 @@
+theory VernotBQE
+begin
+
+/*
+ * VERNOT proofs v2: BQE suites 0x02, 0x03 and 0x04 against a key registry
+ * (model 2 of 5). Spec draft-02 Sections 9, 12, 15.6b; code src/vernot/bqeSuite3.ts,
+ * encoderBQE.ts, hashMlDsa.ts, xwingKeys.ts, registry.ts, verifier.ts.
+ *
+ * Registry, attacker and primitives: see common.splib and vernot-nq.spthy. In short:
+ * the attacker claims any agent_id no honest owner holds, registers its own keys under
+ * it (and, in the NO_XWING_CHALLENGE mutant, copies of honest agents' published X-Wing
+ * keys), compromises any key half,
+ * makes owners rotate and revoke, and chooses type, confidence and flags.
+ *
+ * X-Wing is a KEM: two ideal KEMs, ss = SHA3-256(ssM || ssX || ctX || pkX || label),
+ * recipient key ID = SHA-256(pkM || pkX). Suites 0x03/0x04: k = HKDF(ss, info) with
+ * info = label || suite || sender kid || recipient kid || nonce; kc = H(label || k);
+ * AES-GCM with AAD = header. Suite 0x02: k = H(ss || label), no recipient kid, no kc.
+ * Receivers decapsulate and decrypt by pattern matching: a ciphertext that is not an
+ * encapsulation to the receiver's key, or an AEAD ciphertext under another key or
+ * header, is refused (X-Wing implicit rejection gives an unrelated key, and AES-GCM then
+ * fails). Padding, the length prefix and the inner timestamp rule are not modelled.
+ *
+ * The same ML-DSA-44 key also signs NQ: rule Sign_NQ_Oracle signs any NQ-shaped message
+ * the attacker chooses, in v1, v2 and v3 modes.
+ *
+ * X-Wing registration needs a signed claim and the answer to the registry's
+ * decapsulation challenge (common.splib, registry.ts issueXWingChallenge).
+ *
+ * Mutants (tamarin-prover -D=NAME), each must break the lemma named:
+ *   OLD_SENDSUITE       sendSuite before round 3: 3 if listed, else 2
+ *                       -> no_downgrade_to_suite2 falsified (PRF-05)
+ *   NO_XWING_CHALLENGE  X-Wing registration by signature only (before R3R-01)
+ *                       -> recipient_agent_bqe falsified, recipient_agent_bqe_uks_attack
+ *                          finds the unknown-key-share trace
+ *
+ * Confidentiality is proved in vernot-secrecy.spthy, which leaves out the registry so
+ * that the secrecy proof finishes (in this theory it did not within 30 minutes).
+ */
+
+#include "common.splib"
+
+/* ================= The same key signs NQ ================= */
+
+rule Sign_NQ_Oracle:
+  let kidS = h(pk(sk))
+  in
+  [ !SigSk(S, sk), In(<ty, cf, id, ts, body, to>) ]
+  --[ NQOracle(kidS) ]->
+  [ Out(<sign(<'pure', 'empty', <'0x0F', ty, cf, id, ts, body>>, sk),
+         sign(<'pure', 'vernot-nq-v2', <'0x11', ty, cf, id, ts, body, to, kidS>>, sk),
+         sign(<'ph', 'vernot-nq-v3', 'oid-sha256', h(<'0x12', ty, cf, id, ts, body, to, kidS>)>, sk)>) ]
+
+/* ================= Senders ================= */
+
+/* Suite 0x02: only when the recipient's record makes 2 the pick. */
+rule Send_BQE2:
+  let kidS = h(pk(sk))
+      pkR = <kpk(dm), kpk(dx)>
+      kidR = h(pkR)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      ss = xwing(~ssM, ~ssX, ctX, kpk(dx))
+      k = h(<ss, 'vernot-bqe-v2-aes-key'>)
+      A2 = <'0x08', $ty, $cf, '02', $fl, kidS, ~n, ~ts, <ctM, ctX>>
+      T = <~id, ~body>
+      U = <A2, ~an, aenc(k, ~an, A2, T)>
+  in
+  [ !SigSk(S, sk), !Rec(kidR, B, pkR, 'X-Wing', L), !Pick(L, '02'),
+    Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ Sent(S, kidS, 'BQE2', B, kidR, $ty, $cf, $fl, ~n, ~ts, T), SecretFor(kidR, T), StatusActive(kidR) ]->
+  [ Out(<U, sign(<'pure', 'vernot-bqe-v2', U>, sk)>) ]
+
+rule Send_BQE3:
+  let kidS = h(pk(sk))
+      pkR = <kpk(dm), kpk(dx)>
+      kidR = h(pkR)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      ss = xwing(~ssM, ~ssX, ctX, kpk(dx))
+      k = hkdf(ss, <'vernot-bqe-v3', '03', kidS, kidR, ~n>)
+      A3 = <'0x08', $ty, $cf, '03', $fl, kidS, kidR, ~n, ~ts, h(<'vernot-bqe-v3-commit', k>), <ctM, ctX>>
+      T = <~id, ~body>
+      U = <A3, ~an, aenc(k, ~an, A3, T)>
+  in
+  [ !SigSk(S, sk), !Rec(kidR, B, pkR, 'X-Wing', L), !Pick(L, '03'),
+    Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ Sent(S, kidS, 'BQE3', B, kidR, $ty, $cf, $fl, ~n, ~ts, T), SecretFor(kidR, T), StatusActive(kidR) ]->
+  [ Out(<U, sign(<'pure', 'vernot-bqe-v3', U>, sk)>) ]
+
+/* Suite 0x04: the signer's record must list BQE4 (fm = 'pure+ph'). */
+rule Send_BQE4:
+  let kidS = h(pk(sk))
+      pkR = <kpk(dm), kpk(dx)>
+      kidR = h(pkR)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      ss = xwing(~ssM, ~ssX, ctX, kpk(dx))
+      k = hkdf(ss, <'vernot-bqe-v4', '04', kidS, kidR, ~n>)
+      A4 = <'0x08', $ty, $cf, '04', $fl, kidS, kidR, ~n, ~ts, h(<'vernot-bqe-v4-commit', k>), <ctM, ctX>>
+      T = <~id, ~body>
+      U = <A4, ~an, aenc(k, ~an, A4, T)>
+  in
+  [ !SigSk(S, sk), !Rec(kidS, S, pk(sk), 'ML-DSA-44', 'pure+ph'), !Rec(kidR, B, pkR, 'X-Wing', L), !Pick(L, '04'),
+    Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ Sent(S, kidS, 'BQE4', B, kidR, $ty, $cf, $fl, ~n, ~ts, T), SecretFor(kidR, T), StatusActive(kidR) ]->
+  [ Out(<U, sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', h(U)>, sk)>) ]
+
+/* ================= Receivers ================= */
+
+/* Suite 0x02, accepted only by a receiver whose policy allows it. It tries its keys:
+   the one that decapsulates is the recipient key. */
+rule Recv_BQE2:
+  let kidS = h(pk(x))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ssM)
+      ctX = kenc(kpk(dx), ssX)
+      k = h(<xwing(ssM, ssX, ctX, kpk(dx)), 'vernot-bqe-v2-aes-key'>)
+      A2 = <'0x08', ty, cf, '02', fl, kidS, n, ts, <ctM, ctX>>
+      U = <A2, an, aenc(k, an, A2, T)>
+  in
+  [ In(<U, sign(<'pure', 'vernot-bqe-v2', U>, x)>), !Rec(kidS, S, pk(x), 'ML-DSA-44', fm), !XSk(B, dm, dx) ]
+  --[ StatusActive(kidS), Accept(B, S, kidS, 'BQE2', kidR, ty, cf, fl, n, ts, T) ]->
+  [ ]
+
+/* Suite 0x03: the header's recipient key ID must be one of the receiver's own keys. */
+rule Recv_BQE3:
+  let kidS = h(pk(x))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ssM)
+      ctX = kenc(kpk(dx), ssX)
+      k = hkdf(xwing(ssM, ssX, ctX, kpk(dx)), <'vernot-bqe-v3', '03', kidS, kidR, n>)
+      A3 = <'0x08', ty, cf, '03', fl, kidS, kidR, n, ts, h(<'vernot-bqe-v3-commit', k>), <ctM, ctX>>
+      U = <A3, an, aenc(k, an, A3, T)>
+  in
+  [ In(<U, sign(<'pure', 'vernot-bqe-v3', U>, x)>), !Rec(kidS, S, pk(x), 'ML-DSA-44', fm), !XSk(B, dm, dx) ]
+  --[ StatusActive(kidS), Accept(B, S, kidS, 'BQE3', kidR, ty, cf, fl, n, ts, T) ]->
+  [ ]
+
+/* Suite 0x04: verified in HashML-DSA mode only, for a signer whose record lists BQE4. */
+rule Recv_BQE4:
+  let kidS = h(pk(x))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ssM)
+      ctX = kenc(kpk(dx), ssX)
+      k = hkdf(xwing(ssM, ssX, ctX, kpk(dx)), <'vernot-bqe-v4', '04', kidS, kidR, n>)
+      A4 = <'0x08', ty, cf, '04', fl, kidS, kidR, n, ts, h(<'vernot-bqe-v4-commit', k>), <ctM, ctX>>
+      U = <A4, an, aenc(k, an, A4, T)>
+  in
+  [ In(<U, sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', h(U)>, x)>), !Rec(kidS, S, pk(x), 'ML-DSA-44', 'pure+ph'),
+    !XSk(B, dm, dx) ]
+  --[ StatusActive(kidS), Accept(B, S, kidS, 'BQE4', kidR, ty, cf, fl, n, ts, T) ]->
+  [ ]
+
+/* ================= Sanity ================= */
+
+lemma exec_bqe2: exists-trace
+  "Ex B A kid kidR ty cf fl n ts m #i #j. Accept(B, A, kid, 'BQE2', kidR, ty, cf, fl, n, ts, m) @ #i
+     & Sent(A, kid, 'BQE2', B, kidR, ty, cf, fl, n, ts, m) @ #j & not (Ex x #r. RevealSig(x) @ #r) & not (Ex x #r. RevealM(x) @ #r) & not (Ex x #r. RevealX(x) @ #r)"
+lemma exec_bqe3: exists-trace
+  "Ex B A kid kidR ty cf fl n ts m #i #j. Accept(B, A, kid, 'BQE3', kidR, ty, cf, fl, n, ts, m) @ #i
+     & Sent(A, kid, 'BQE3', B, kidR, ty, cf, fl, n, ts, m) @ #j & not (Ex x #r. RevealSig(x) @ #r) & not (Ex x #r. RevealM(x) @ #r) & not (Ex x #r. RevealX(x) @ #r)"
+lemma exec_bqe4: exists-trace
+  "Ex B A kid kidR ty cf fl n ts m #i #j. Accept(B, A, kid, 'BQE4', kidR, ty, cf, fl, n, ts, m) @ #i
+     & Sent(A, kid, 'BQE4', B, kidR, ty, cf, fl, n, ts, m) @ #j & not (Ex x #r. RevealSig(x) @ #r) & not (Ex x #r. RevealM(x) @ #r) & not (Ex x #r. RevealX(x) @ #r)"
+/* Suite 0x02 is sent to a record that lists 2 alone. */
+lemma exec_suite2_to_L2: exists-trace
+  "Ex B A kid kidR ty cf fl n ts m #i #j #g. Accept(B, A, kid, 'BQE2', kidR, ty, cf, fl, n, ts, m) @ #i
+     & Sent(A, kid, 'BQE2', B, kidR, ty, cf, fl, n, ts, m) @ #j & XRecord(kidR, 'L2') @ #g & not (Ex x #r. RevealSig(x) @ #r)"
+
+/* ================= Authenticity ================= */
+
+/* Every accepted BQE message under an honestly generated key was sent by the agent the
+   record names, in this suite, to this recipient key, with this type, confidence, flags,
+   nonce, sent_at and plaintext, unless the key was compromised BEFORE acceptance. */
+lemma authentic_bqe:
+  "All B A kid f kidR ty cf fl n ts m A0 #i #k.
+     Accept(B, A, kid, f, kidR, ty, cf, fl, n, ts, m) @ #i & HonestSigKey(A0, kid) @ #k
+     ==> (Ex R #j. Sent(A, kid, f, R, kidR, ty, cf, fl, n, ts, m) @ #j & #j < #i)
+       | (Ex #r. RevealSig(kid) @ #r & #r < #i)"
+
+/* KCI: the same holds when the receiver's own X-Wing key is fully compromised. (It is
+   authentic_bqe with no condition on Reveal_MLKEM/Reveal_X25519; stated for the record.) */
+
+/* ================= Recipient binding ================= */
+
+/* Registration with the challenge runs, for an honest holder and for the attacker
+   with a key it generated. */
+#ifdef NO_XWING_CHALLENGE
+#else
+lemma exec_xwing_register_honest: exists-trace
+  "Ex A kidR #i #k. XWingPoP(kidR, A) @ #i & HonestXKey(A, kidR) @ #k
+     & not (Ex x #r. RevealM(x) @ #r) & not (Ex x #r. RevealX(x) @ #r)"
+lemma exec_xwing_register_adv: exists-trace
+  "Ex A kidR #i. XWingPoP(kidR, A) @ #i & AdvXKey(kidR) @ #i"
+#endif
+
+/* Recipient binding at agent level: an honest agent B accepts a BQE message under an
+   honestly generated sender key only if the sender encrypted it to B's own record,
+   unless the sender key was revealed before acceptance or both halves of B's X-Wing
+   key were revealed (then the attacker can answer the registration challenge for it). */
+lemma recipient_agent_bqe:
+  "All B A kid f kidR ty cf fl n ts m A0 #i #k.
+     Accept(B, A, kid, f, kidR, ty, cf, fl, n, ts, m) @ #i & HonestSigKey(A0, kid) @ #k
+     ==> (Ex #j. Sent(A, kid, f, B, kidR, ty, cf, fl, n, ts, m) @ #j)
+       | (Ex #r. RevealSig(kid) @ #r & #r < #i)
+       | (Ex #r1 #r2. RevealM(kidR) @ #r1 & RevealX(kidR) @ #r2)"
+
+/* The attack without the challenge: an honest sender encrypts to the record of
+   attacker agent E, and honest agent B accepts the message as addressed to B. No key is
+   compromised. The attacker registers B's published X-Wing key under E before B does
+   (unknown key share). Only in the NO_XWING_CHALLENGE mutant. */
+#ifdef NO_XWING_CHALLENGE
+lemma recipient_agent_bqe_uks_attack: exists-trace
+  "Ex B E A kid f kidR ty cf fl n ts m #i #j #c.
+     Accept(B, A, kid, f, kidR, ty, cf, fl, n, ts, m) @ #i & Sent(A, kid, f, E, kidR, ty, cf, fl, n, ts, m) @ #j
+     & CopiedXKey(kidR, B, E) @ #c & not (B = E)
+     & not (Ex x #r. RevealSig(x) @ #r) & not (Ex x #r. RevealM(x) @ #r) & not (Ex x #r. RevealX(x) @ #r)"
+#endif
+
+/* The same, once the holder has registered its X-Wing key itself (key_id is unique, so
+   no one else can register it afterwards). */
+lemma recipient_agent_bqe_registered_by_holder:
+  "All B A kid f kidR ty cf fl n ts m A0 #i #k #g.
+     Accept(B, A, kid, f, kidR, ty, cf, fl, n, ts, m) @ #i & HonestSigKey(A0, kid) @ #k
+     & Registered(kidR, B, 'X-Wing') @ #g
+     ==> (Ex #j. Sent(A, kid, f, B, kidR, ty, cf, fl, n, ts, m) @ #j)
+       | (Ex #r. RevealSig(kid) @ #r & #r < #i)"
+
+/* ================= Downgrade ================= */
+
+/* No downgrade to suite 0x02 when the recipient's record lists 3 or 4, for any list. */
+lemma no_downgrade_to_suite2:
+  "All B A kid kidR ty cf fl n ts m L A0 #i #k #g.
+     Accept(B, A, kid, 'BQE2', kidR, ty, cf, fl, n, ts, m) @ #i & HonestSigKey(A0, kid) @ #k
+     & XRecord(kidR, L) @ #g & not (L = 'L2')
+     ==> (Ex #r. RevealSig(kid) @ #r & #r < #i)"
+
+/* The sender rule itself: an honest sender picks 3 whenever 3 is listed, else 4. */
+lemma sender_picks_best_suite:
+  "All S kid f B kidR ty cf fl n ts m L #j #g.
+     Sent(S, kid, f, B, kidR, ty, cf, fl, n, ts, m) @ #j & XRecord(kidR, L) @ #g
+     ==> ((L = 'L3' | L = 'L23' | L = 'L34' | L = 'L234') & f = 'BQE3')
+       | ((L = 'L4' | L = 'L24') & f = 'BQE4')
+       | (L = 'L2' & f = 'BQE2')
+       | (f = 'NQ1' | f = 'NQ2' | f = 'NQ3')"
+
+end

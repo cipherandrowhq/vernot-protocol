@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmacja i nauki przyrodnicze: podpisane zapisy agentów dla zespołów GxP",
+ "seoTitle": "Agenci AI w farmacji i naukach przyrodniczych: podpisane zapisy i 21 CFR Part 11",
+ "description": "Zespoły nauk przyrodniczych używające agentów AI w laboratoriach, badaniach klinicznych i jakości potrzebują zapisów, którym mogą ufać. Co podpisane wiadomości agentów dodają do zapisu GxP i dlaczego nie są podpisami elektronicznymi według Part 11.",
+ "summary": "Który agent wytworzył wynik lub rekomendację, niezmienione od tamtej pory, z niezależnym czasem.",
+ "tldr": "<p>W regulowanych laboratoriach, badaniach klinicznych i systemach jakości zapisy muszą być przypisywalne i niezmienione. Gdy agent tworzy podsumowanie wyniku lub rekomendację dotyczącą odchylenia, podpisanie jej kluczem agenta wiąże zapis z tym agentem i pokazuje każdą zmianę. Niezależny znacznik czasu potwierdza czas. To podpisy maszynowe. Nie są to podpisy elektroniczne według 21 CFR Part 11, które łączą zapis z konkretną osobą.</p>",
+ "body": "\n<h2>Gdzie agenci tworzą zapisy</h2>\n<ul>\n<li>Agent laboratoryjny podsumowuje wyniki z aparatury dla recenzenta.</li>\n<li>Agent monitorujący badanie zgłasza odchylenia od protokołu zespołowi badania.</li>\n<li>Agent jakości przygotowuje projekt rekomendacji CAPA.</li>\n</ul>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent podpisuje swoje wyjście, wraz ze skrótami danych wejściowych, których użył.</li>\n<li>System recenzenta sprawdza podpis i przechowuje podpisaną wiadomość razem z zapisem.</li>\n<li><a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a> dodaje niezależny znacznik czasu i wpis w rejestrze, więc czas nie opiera się na systemie, który przechowuje zapis.</li>\n</ol>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie jest walidacją systemu komputerowego. Twój zwalidowany system nadal musi być zwalidowany.</li>\n<li>Nie sprawia, że wynik agenta jest poprawny.</li>\n<li>Nie zastępuje podpisu osoby według Part 11 dla przeglądu lub zatwierdzenia.</li>\n</ul>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze stemplem, kiedy zobaczyła ją niezależna strona. Nie sprawia, że decyzja agenta jest poprawna i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czy podpisy VERNOT to podpisy elektroniczne według 21 CFR Part 11?",
+   "Nie. Podpisy elektroniczne według Part 11 to podpis osoby, ze sprawdzeniem tożsamości i określonym znaczeniem, takim jak przegląd lub zatwierdzenie. VERNOT podpisuje kluczem agenta. Może znajdować się wewnątrz zwalidowanego systemu jako część jego zapisu, ale podpis osoby według Part 11 nadal składa się przez ten system."
+  ],
+  [
+   "Jak podpisane wiadomości agentów odnoszą się do ALCOA+?",
+   "Pomagają w dwóch jej zasadach, przypisywalności i oryginalności, dla tego, co wytwarzają agenci: każda wiadomość wskazuje klucz podpisujący, a każda zmiana psuje podpis. Reszta, taka jak bieżące wprowadzanie i dostępność, zależy od Twojego systemu."
+  ]
+ ]
+}

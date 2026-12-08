@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmacêutica e ciências da vida: registros assinados de agentes para equipes de GxP",
+ "seoTitle": "Agentes de IA em farmacêutica e ciências da vida: registros assinados e 21 CFR Part 11",
+ "description": "As equipes de ciências da vida que usam agentes de IA em laboratórios, ensaios e qualidade precisam de registros em que possam confiar. O que as mensagens de agentes assinadas acrescentam a um registro GxP e por que não são assinaturas eletrônicas da Part 11.",
+ "summary": "Qual agente produziu um resultado ou uma recomendação, inalterado desde então, com uma hora independente.",
+ "tldr": "<p>Em laboratórios, ensaios e sistemas de qualidade regulados, os registros precisam ser atribuíveis e inalterados. Quando um agente produz um resumo de resultados ou uma recomendação de desvio, assiná-lo com a chave do agente vincula o registro a esse agente e mostra qualquer alteração. Um carimbo de tempo independente respalda a hora. São assinaturas de máquina. Não são assinaturas eletrônicas da 21 CFR Part 11, que vinculam um registro a uma pessoa identificada.</p>",
+ "body": "\n<h2>Onde os agentes produzem registros</h2>\n<ul>\n<li>Um agente de laboratório resume os resultados de instrumentos para um revisor.</li>\n<li>Um agente de monitoramento de ensaio sinaliza desvios de protocolo para a equipe do estudo.</li>\n<li>Um agente de qualidade redige uma recomendação de CAPA.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente assina a sua saída, incluindo os hashes das entradas que usou.</li>\n<li>O sistema do revisor confere a assinatura e guarda a mensagem assinada com o registro.</li>\n<li>Um <a href=\"https://cipherandrow.com/how-it-works.html\">carimbo</a> acrescenta um carimbo de tempo independente e uma entrada de log, de modo que a hora não dependa do sistema que guarda o registro.</li>\n</ol>\n\n<h2>O que ele não faz</h2>\n<ul>\n<li>Não é validação de sistema computadorizado. O seu sistema validado ainda precisa ser validado.</li>\n<li>Não torna correto o resultado de um agente.</li>\n<li>Não substitui a assinatura da Part 11 de uma pessoa para revisão ou aprovação.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não está na versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "As assinaturas do VERNOT são assinaturas eletrônicas da 21 CFR Part 11?",
+   "Não. As assinaturas eletrônicas da Part 11 são a assinatura de uma pessoa, com verificações de identidade e um significado declarado, como revisão ou aprovação. O VERNOT assina como a chave de um agente. Ele pode ficar dentro de um sistema validado como parte do seu registro, mas a assinatura da Part 11 da pessoa continua sendo feita por esse sistema."
+  ],
+  [
+   "Como as mensagens de agentes assinadas se relacionam com o ALCOA+?",
+   "Ajudam com dois dos seus princípios, atribuível e original, para aquilo que os agentes produzem: cada mensagem nomeia a chave que assinou e qualquer alteração quebra a assinatura. O restante, como registro contemporâneo e disponibilidade, depende do seu sistema."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Handel detaliczny i e-commerce: podpisane zamówienia, zmiany cen i zwroty między agentami",
+ "seoTitle": "Agenci AI w handlu detalicznym i e-commerce: podpisane zamówienia, ceny i zwroty",
+ "description": "Sprzedawcy detaliczni dodają agentów do zakupów, cen i zwrotów. Jak podpisanie każdego zamówienia, zmiany ceny i zatwierdzenia zwrotu powstrzymuje zmienione lub odtworzone, i daje obu stronom ten sam zapis.",
+ "summary": "Zamówienia zakupu, zmiany cen i zwroty, które obie strony mogą sprawdzić i zachować.",
+ "tldr": "<p>Wewnątrz sprzedawcy detalicznego agenci uzupełniają dziś zapasy u dostawców, zmieniają ceny i zatwierdzają zwroty. Każde z nich to wiadomość, którą ktoś mógłby zmienić lub odtworzyć. Podpisanie każdej kluczem agenta wysyłającego, zaadresowane do jednego odbiorcy, pozwala odbiorcy odrzucić zmienioną cenę, ilość lub kwotę zwrotu, a podpisana odpowiedź daje obu stronom ten sam zapis. O kasie agentowej i płatnościach zobacz <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT dla płatności agentów</a>.</p>",
+ "body": "\n<h2>Gdzie agenci przenoszą pieniądze i towar</h2>\n<ul>\n<li>Agent zakupowy wysyła zamówienia zakupu do agenta zamówień dostawcy.</li>\n<li>Agent cenowy wprowadza zmiany cen do sklepu i ofert na marketplace.</li>\n<li>Agent zwrotów zatwierdza zwroty w systemie płatności.</li>\n</ul>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent wysyłający podpisuje zamówienie, zmianę ceny lub zwrot, zaadresowane do jednego odbiorcy.</li>\n<li>Odbiorca sprawdza podpis, adresata, świeżość i powtórzenia. Zmieniona ilość kończy się <code>bad_signature</code>; zwrot wysłany dwa razy kończy się <code>replay</code>.</li>\n<li>Podpisuje potwierdzenie powiązane z identyfikatorem żądania.</li>\n</ol>\n<p>Gdy dostawca kwestionuje zamówienie, <a href=\"https://cipherandrow.com/how-it-works.html\">stempel</a> daje obu stronom niezależny znacznik czasu wysłania.</p>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie decyduje, czy cena lub zwrot są sensowne. Robią to Twoje reguły.</li>\n<li>Nie przetwarza płatności.</li>\n<li>Dowodzi, który klucz podpisał, a nie że osoba zatwierdziła.</li>\n</ul>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze stemplem, kiedy zobaczyła ją niezależna strona. Nie sprawia, że decyzja agenta jest poprawna i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czym to się różni od AP2 i innych protokołów płatności agentów?",
+   "Tamte obejmują agenta kupującego, który płaci sprzedawcy. Ten wpis dotyczy agentów prowadzących samo przedsiębiorstwo: zakupy od dostawców, ustalanie cen i obsługę zwrotów. VERNOT może podpisywać jedno i drugie; kasę opisuje wpis o płatnościach agentów."
+  ],
+  [
+   "Czy dostawca też będzie musiał używać VERNOT?",
+   "Aby sprawdzać Twoje podpisy, tak, ale sprawdzanie jest otwarte i bezpłatne z otwartym zestawem. Jeśli odpowiada podpisanymi potwierdzeniami, obie strony mają pełny zapis."
+  ]
+ ]
+}

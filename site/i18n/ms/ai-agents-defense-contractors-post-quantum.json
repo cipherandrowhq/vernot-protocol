@@ -1,0 +1,23 @@
+{
+ "src": "5d3ec82c9f30",
+ "title": "Ejen AI di kontraktor pertahanan: tandatangan pasca-kuantum, dan di mana VERNOT berhenti",
+ "seoTitle": "Ejen AI untuk kontraktor pertahanan: tandatangan pasca-kuantum, memo PQC DoD dan had CNSA 2.0",
+ "description": "Memo pasca-kuantum DoD 2025 dan OMB M-26-15 menetapkan tarikh akhir migrasi. Apa yang sesuai untuk VERNOT, dan mengapa ia bukan untuk sistem keselamatan negara.",
+ "summary": "Ejen kontraktor menjawab solicitation dan menjejak alat ganti. Tandatangan pasca-kuantum membantu; CNSA 2.0 dan modul tersahkan ialah tempat VERNOT berhenti hari ini.",
+ "tldr": "<p>Panduan kerajaan AS menggerakkan semua orang ke kriptografi pasca-kuantum: memo CIO DoD November 2025 tentang persediaan migrasi, dan memo OMB M-26-15 (Jun 2026), yang menetapkan 2031 untuk tandatangan digital pasca-kuantum pada sistem awam bernilai tinggi. Kontraktor pertahanan yang menggunakan ejen AI untuk respons solicitation, logistik dan mesej pembekal boleh menandatangani rekod itu dengan ML-DSA hari ini. VERNOT menandatangani dengan ML-DSA-44, tidak mempunyai modul yang disahkan FIPS 140-3 dan tidak memenuhi CNSA 2.0, yang memerlukan ML-DSA-87. Ia bukan untuk sistem keselamatan negara atau kerja terperingkat.</p>",
+ "body": "\n<h2>Panduan</h2>\n<ul>\n<li><b>CIO DoD, November 2025:</b> <a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>. Inventori kriptografi merentas jabatan, ketua migrasi dalam setiap komponen, dan tarikh akhir pada 2030 dan 2031 untuk menggantikan pendekatan interim tertentu.</li>\n<li><b>OMB M-26-15, Jun 2026:</b> <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>, untuk agensi awam, dengan pelan migrasi dijadualkan Oktober 2026 dan tandatangan digital pasca-kuantum pada sistem bernilai tinggi menjelang akhir 2031.</li>\n<li><b>NSA, Disember 2026:</b> nasihat yang menggesa pemilik dan vendor sistem keselamatan negara mempercepat. Lihat <a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">catatan kami mengenainya</a>.</li>\n</ul>\n\n<h2>Di mana kontraktor menggunakan ejen</h2>\n<p>Menyediakan draf respons kepada solicitation, menyemak harga bagi setiap CLIN, menjejak alat ganti dan penghantaran, dan menghalakan kelulusan dalaman. Setiap satu menghasilkan mesej yang mungkin diperiksa bertahun-tahun kemudian dalam audit, bantahan atau pertikaian, iaitu tepat tempoh apabila tandatangan klasik hari ini mungkin tidak lagi boleh dipercayai.</p>\n\n<h2>Apa yang VERNOT berikan di situ</h2>\n<ul>\n<li>Setiap mesej ejen ditandatangani dengan ML-DSA-44, merangkumi setiap medan, terikat pada penerimanya, dengan replay ditolak.</li>\n<li><a href=\"https://cipherandrow.com/how-it-works.html\">Cop</a> pilihan dengan masa bebas dan log resit yang disimpan sekurang-kurangnya 7 tahun.</li>\n<li>Spesifikasi terbuka dan SDK Apache-2.0 yang boleh dijalankan sepenuhnya pada infrastruktur anda sendiri.</li>\n</ul>\n\n<h2>Di mana ia berhenti</h2>\n<ul>\n<li>Bukan CNSA 2.0: itu memerlukan ML-DSA-87. Pilihan ML-DSA-65 dan ML-DSA-87 dirancang tetapi belum dibina.</li>\n<li>Tiada modul tersahkan FIPS 140-3, dan tiada FedRAMP atau kebenaran kerajaan lain.</li>\n<li>Bukan untuk sistem keselamatan negara, maklumat terperingkat atau controlled unclassified information melainkan pasukan keselamatan anda sendiri telah meluluskannya untuk kegunaan itu.</li>\n</ul>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar. Ia menandatangani dengan ML-DSA-44. Tiada apa di sini ialah nasihat undang-undang.</p>",
+ "faq": [
+  [
+   "Apa yang dinyatakan memo pasca-kuantum DoD?",
+   "Memo CIO DoD November 2025, Preparing for Migration to Post Quantum Cryptography, memulakan inventori kriptografi seluruh jabatan, menamakan ketua migrasi, dan menetapkan tarikh akhir 2030 dan 2031 untuk menghentikan beberapa pendekatan interim. Baca memo itu sendiri untuk butiran yang terpakai kepada anda."
+  ],
+  [
+   "Adakah VERNOT memenuhi CNSA 2.0?",
+   "Tidak. CNSA 2.0 memerlukan ML-DSA-87 untuk tandatangan dalam sistem keselamatan negara. VERNOT menandatangani dengan ML-DSA-44, dan pelaksanaannya tidak disahkan FIPS 140-3."
+  ],
+  [
+   "Jadi di mana ia sesuai untuk kerja pertahanan?",
+   "Aliran kerja komersial tidak terperingkat di kontraktor: respons draf ejen kepada solicitation awam, mesej pembekal dan logistik, dan kelulusan dalaman, di mana rekod bertandatangan pasca-kuantum berguna dan CNSA 2.0 tidak terpakai."
+  ]
+ ]
+}

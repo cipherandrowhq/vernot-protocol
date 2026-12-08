@@ -1,0 +1,83 @@
+import { readFileSync } from "node:fs";
+// Site-wide settings. Contact is sales@cipherandrow.com; users with problems write to support@vernot.dev.
+export const SITE = {
+  name: "VERNOT",
+  longName: "VERNOT (Verified Notation)",
+  byline: "by Cipher & Row",
+  url: process.env.SITE_URL || "https://vernot.dev",
+  contact: process.env.CONTACT_EMAIL || "sales@cipherandrow.com",
+  security: "security@cipherandrow.com",
+  // Public status page (Better Stack). Unset until it exists; status links are hidden while unset.
+  status: (process.env.STATUS_URL || "").replace(/\/$/, ""),
+  // VERNOT Cloud, the paid service, lives on the Cipher & Row site (site/cipherandrow).
+  cloud: (process.env.CLOUD_URL || "https://cipherandrow.com").replace(/\/$/, ""),
+  // Press goes to the sales inbox.
+  press: process.env.PRESS_EMAIL || "sales@cipherandrow.com",
+  launch: process.env.LAUNCH === "1",
+  // Launch features (blind stamping, self-hosted gateway, delegation grants) and their posts. Off by default,
+  // so branch previews on pages.dev do not show them until they are switched on for launch.
+  features: process.env.LAUNCH_FEATURES === "1",
+  // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
+  // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
+  apiLive: process.env.CLOUD_API_LIVE === "1",
+  // VERNOT Cloud open for self sign up (see site/cipherandrow). Off = waitlist.
+  cloudOpen: process.env.CLOUD_OPEN === "1",
+  // Target window for VERNOT Cloud while it is on a waitlist (Jack, 6 Dec 2026). Same env as site/cipherandrow.
+  cloudOpens: process.env.CLOUD_OPENS || "Q1 2027",
+  // "Patent pending": the US provisional is on file (Jack, 5 Dec 2026). PATENT_PENDING=0 turns the wording off.
+  patentPending: process.env.PATENT_PENDING !== "0",
+  // Posts carry the draft date in preview and the launch date in the launch build.
+  postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "2026-12-15") : "2026-12-03",
+  updated: "2026-12-03",
+  author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
+  tagline: "Quantum safe, built for AI agents.",
+  subline: "Signed. Verified. Quantum safe.",
+  worksWith: "Works with A2A, MCP and x402",
+  description:
+    "VERNOT is an AI native open protocol for quantum safe trust between AI agents: every message signed with NIST standard ML-DSA, verified on arrival, with receipts and built in support for MCP, A2A and x402. Optional hosted stamps from Cipher & Row.",
+};
+
+export const PRICE = {
+  free: 2_500,      // stamps a month, free
+  base: 1.0,         // $ per 1,000 after the free tier
+  tier: 1_000_000,   // monthly volume where the bulk rate starts
+  bulk: 0.5,         // $ per 1,000 from tier to tier2
+  tier2: 10_000_000, // monthly volume where the top rate starts
+  bulk2: 0.2,        // $ per 1,000 above tier2
+  score: 0.5,        // $ per 1,000 for message scoring
+  review: 4900,      // VERNOT integration review, once (list price)
+  pilot: 1500,       // pilot price for the first `pilots` integration reviews
+  pilots: 3,
+  badge: 49,         // registry badge, a month; free for 12 months with an integration review
+  enterprise: 1500,  // Enterprise from $1,500 a month, contact us (John, 4 Dec 2026)
+  reviewAgents: 5,   // integration review scope: up to 5 agents
+  retestDays: 60,    // one retest within 60 days
+  founding: 10,      // first N paying customers
+};
+
+// The protocol site sells nothing itself: the main button goes to VERNOT Cloud on the Cipher & Row site.
+// While VERNOT Cloud is waitlist only (CLOUD_OPEN off), the button says so rather than offering to sell.
+export const CTA = { href: SITE.cloud + (SITE.cloudOpen ? "/" : "/early-access.html"), label: SITE.cloudOpen ? "Get VERNOT Cloud" : "VERNOT Cloud waitlist" };
+
+export const NAV = [
+  ["/quickstart.html", "Quickstart"],
+  ["/spec.html", "Specification"],
+  ["/checker.html", "Checker"],
+  ["/blog/index.html", "Blog"],
+  ["/extensions.html", "Extensions"],
+];
+
+// Station drawings for the signing rail, reused on Home and How it works.
+export const ICON = {
+  check: `<svg viewBox="0 0 160 96" aria-hidden="true"><rect x="44" y="6" width="72" height="86" rx="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><rect x="64" y="2" width="32" height="10" rx="3" fill="var(--ink)"/><g stroke="var(--rule)" stroke-width="5" stroke-linecap="round"><line x1="76" y1="30" x2="104" y2="30"/><line x1="76" y1="50" x2="104" y2="50"/><line x1="76" y1="70" x2="98" y2="70"/></g><g fill="none" stroke="var(--ok)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M56 30l4 4 7-8"/><path d="M56 50l4 4 7-8"/></g><g stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"><line x1="57" y1="65" x2="66" y2="74"/><line x1="66" y1="65" x2="57" y2="74"/></g></svg>`,
+  sign: `<svg viewBox="0 0 160 96" aria-hidden="true"><rect x="22" y="20" width="76" height="60" rx="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><g stroke="var(--rule)" stroke-width="5" stroke-linecap="round"><line x1="34" y1="36" x2="84" y2="36"/><line x1="34" y1="50" x2="76" y2="50"/></g><circle cx="108" cy="62" r="26" fill="var(--accent)"/><circle cx="108" cy="62" r="19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><text x="108" y="67" text-anchor="middle" font-family="Geist Mono,monospace" font-size="13" font-weight="700" fill="#fff">PQ</text></svg>`,
+  record: `<svg viewBox="0 0 160 96" aria-hidden="true"><g fill="var(--bg)" stroke="var(--ink)" stroke-width="2"><rect x="36" y="58" width="88" height="22" rx="4"/><rect x="36" y="34" width="88" height="22" rx="4"/><rect x="36" y="10" width="88" height="22" rx="4" fill="var(--panel)"/></g><g font-family="Geist Mono,monospace" font-size="10" fill="var(--soft)"><text x="46" y="25">#4f2a…91</text><text x="46" y="49">#c07e…3b</text><text x="46" y="73">#18d9…e0</text></g><circle cx="112" cy="21" r="5" fill="var(--accent)"/><circle cx="112" cy="45" r="5" fill="var(--ink)"/><circle cx="112" cy="69" r="5" fill="var(--ink)"/></svg>`,
+  verify: `<svg viewBox="0 0 160 96" aria-hidden="true"><path d="M80 6l34 12v24c0 24-15 40-34 48-19-8-34-24-34-48V18z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><path d="M64 48l11 11 22-24" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+
+export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// The clip is inlined so it plays where only the page itself is served (a single-file preview).
+const SAY_CLIP = "data:audio/mpeg;base64," + readFileSync(new URL("../assets/say-vernot.mp3", import.meta.url)).toString("base64");
+export const SAY_BTN = `<button type="button" class="say-btn" data-audio="${SAY_CLIP}" data-say="ver no" aria-label="Hear how to say VERNOT" title="Hear it"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>`;
+// data-audio is the clip; replace assets/say-vernot.mp3 with a human recording when there is one. data-say is the fallback.

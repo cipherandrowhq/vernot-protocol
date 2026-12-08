@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Giáo dục: điểm số và thay đổi hồ sơ có chữ ký từ AI agent",
+ "seoTitle": "AI agent trong giáo dục: điểm số và thay đổi hồ sơ sinh viên có chữ ký",
+ "description": "Các trường học và đại học đang thử agent cho hỗ trợ chấm điểm, tư vấn và hồ sơ. Việc ký từng điểm số hay thay đổi hồ sơ cho thấy agent nào đã gửi và không có gì bị đổi trước khi nó vào hồ sơ.",
+ "summary": "Thay đổi điểm số và hồ sơ mà hệ thống sinh viên có thể kiểm tra trước khi lưu.",
+ "tldr": "<p>Khi một agent đề xuất điểm số, cập nhật hồ sơ sinh viên hoặc gửi yêu cầu bảng điểm, hệ thống nhận cần biết agent nào đã gửi và nó không bị thay đổi. Ký từng thay đổi bằng khóa của agent cho bên nhận kiểm tra đó, và một xác nhận có chữ ký cho nhà trường một bản ghi về những gì đã được áp dụng. Nó không quyết định điểm số, và các quy định về quyền riêng tư của sinh viên như FERPA vẫn áp dụng cho những gì bạn gửi.</p>",
+ "body": "\n<h2>Nơi agent chạm vào hồ sơ</h2>\n<ul>\n<li>Trợ lý chấm điểm gửi điểm đề xuất cho giảng viên.</li>\n<li>Agent tư vấn cập nhật kế hoạch học tập của sinh viên trong hệ thống hồ sơ.</li>\n<li>Agent phòng đào tạo gửi dữ liệu bảng điểm đến một cơ sở khác.</li>\n</ul>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent ký thay đổi, gửi đến hệ thống hồ sơ.</li>\n<li>Hệ thống kiểm tra chữ ký, người nhận, độ mới và việc phát lại trước khi lưu.</li>\n<li>Sự phê duyệt của giảng viên là một thông điệp có chữ ký riêng, nêu đúng đề xuất đó.</li>\n</ol>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không làm cho một điểm số công bằng hay đúng.</li>\n<li>Việc ký mặc định không mã hóa; hãy ký và mã hóa dữ liệu sinh viên gửi giữa các hệ thống.</li>\n<li>Nó chứng minh khóa nào đã ký. Hãy gắn khóa của mỗi người với đăng nhập của chính họ.</li>\n</ul>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "Việc ký có giúp ích cho FERPA không?",
+   "Không trực tiếp. FERPA quy định ai được xem và thay đổi hồ sơ giáo dục của sinh viên. Việc ký cho thấy agent nào đã gửi một thay đổi và nó không bị sửa, giúp bạn giữ bản ghi chính xác về các thay đổi. Kiểm soát truy cập và sự đồng ý vẫn là việc của bạn."
+  ],
+  [
+   "Điểm số do agent đưa ra có nên là cuối cùng không?",
+   "Đó là lựa chọn chính sách của nhà trường. Một đề xuất có chữ ký và một phê duyệt có chữ ký riêng từ tài khoản của giảng viên giữ hai bước tách biệt trong bản ghi."
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "256fe0c6bfcb",
+ "title": "Státní správa: rozhodnutí, která zůstanou prokazatelná i po vyřazení klíčů",
+ "seoTitle": "Dlouhodobé, kvantově bezpečné záznamy pro AI agenty ve státní správě",
+ "description": "Rozhodnutí agenta úředníka je podepsáno a zaprotokolováno. Po letech, kdy je jeho klíč vyřazen, doklad stále prokazuje, že rozhodnutí vzniklo dříve. Otestovaný kód.",
+ "summary": "Po vyřazení klíče doklad zachová rozhodnutí prokazatelné.",
+ "tldr": "<p>Podepisujte rozhodnutí a získávejte doklady (receipts). V našem běhu, kdy byl klíč po vydání dokladu vyřazen, se rozhodnutí stále ověřilo jako záznam; bez dokladu je nebylo možné dokázat.</p>",
+ "body": "\n<p>Veřejné záznamy přežijí systémy, které je vytvořily. Klíče se střídají a vyřazují a rozhodnutí musí zůstat prokazatelné ještě dlouho potom.</p>\n<pre><code>__CODE:use-cases:174-180__</code></pre>\n<p>Při našem běhu, kdy byl klíč po vydání dokladu vyřazen, se rozhodnutí ověřilo jako záznam (nikoli jako akce k provedení). Bez dokladu a s dříve vyřazeným klíčem se neověřilo: nic neprokázalo, že rozhodnutí vzniklo dříve. To je mezera, kterou doklad uzavírá.</p>\n<p>Doklad (receipt) je výrok třetí strany podepsaný algoritmem ML-DSA o hashi zprávy a kontrolách, kterými prošla, přidaný do Merkleova logu určeného jen k připisování (RFC 9162). Log uchovává hashe, nikdy váš text, a jakmile je zveřejněn kontrolní bod, nelze doklad v něm odstranit ani zpětně datovat, aniž by to bylo vidět. Cipher &amp; Row provozuje volitelný hostovaný log; můžete si provozovat vlastní.</p>\n<p class=\"small\">VERNOT dokazuje, kdo zprávu podepsal, že se nezměnila, pro koho byla určena a kdy ji viděla třetí strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádnou regulací. Zatím není ve verzi 1.0, prošel jen interní revizí, dosud nemá externí audit a v tomto odvětví zatím nemá zákazníky. Ukázková jména a čísla jsou smyšlená.</p>"
+}

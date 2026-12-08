@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Signerade minnen: sluta låta agenter komma ihåg det ingen skrev",
+ "seoTitle": "Förgiftning av agentminne (OWASP ASI06): signera minnesskrivningar, verifiera vid återkallning",
+ "description": "OWASP listar förgiftning av minne och kontext som en agentisk risk. Lagra varje minne som ett signerat VERNOT-meddelande och verifiera det vid återkallning, så att en redigerad rad kastas.",
+ "summary": "Minnesarkiv sparar det agenter lärt sig. Signera varje skrivning, verifiera varje återkallning, så når en rad som någon redigerat aldrig modellen.",
+ "tldr": "<p>OWASP Top 10 for Agentic Applications listar förgiftning av minne och kontext (ASI06): felaktiga poster som planteras i en agents minne och återanvänds senare, ibland av andra agenter. Lagra varje minne som ett signerat VERNOT-meddelande och verifiera det varje gång det återkallas. Ett minne som någon redigerat i arkivet, eller skrivit utan en betrodd nyckel, misslyckas med kontrollen och kastas innan modellen ser det. Det hindrar inte en betrodd agent från att spara något falskt; det bevisar vem som skrev varje minne och att ingen ändrat det sedan dess.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> gäller förgiftning av minne och kontext: poster som planteras i en agents minne och senare styr den, eller styr andra agenter som delar arkivet.</p>\n\n<h2>Hur hjälper signering?</h2>\n<p>Spara varje minne som ett signerat VERNOT-meddelande, från den agent som lärde sig det till minnesarkivets nyckel. Verifiera det vid återkallning. Arkivet blir en uppsättning signerade utsagor: var och en säger vem som skrev den, och varje ändring bryter den.</p>\n\n<h2>Steg 1: signera vid skrivning, verifiera vid återkallning</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Skriver ut <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Det riktiga minnet kommer tillbaka med sin författare; raden som redigerats till NET-90 kastas innan någon modell ser den.</p>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det bedömer inte sanning. En betrodd agent som luras att spara ett falskt faktum signerar det ändå. Behåll OWASP:s övriga råd: separata namnrymder, utgång för overifierade poster och ett sätt att rulla tillbaka.</li>\n<li>Det lägger till 2 484 byte per minne. Det är bra för fakta och beslut; för stora dokument, signera en hash och lagra filen som referens.</li>\n<li>VERNOT är ännu inte på 1.0 och har bara genomgått interna granskningar, ingen extern granskning.</li>\n</ul>\n<p>Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Stoppar det här all förgiftning av minne?",
+   "Nej. Det stoppar redigerade rader och skrivningar från nycklar du inte litar på. En betrodd agent som luras att spara något falskt signerar det ändå. Behåll OWASP:s övriga råd: namnrymder, utgång och granskning av det som sparas."
+  ],
+  [
+   "Fungerar det med vektorarkiv?",
+   "Ja. Behåll inbäddningen för sökning och lagra det signerade meddelandet bredvid den. Verifiera meddelandet, inte inbäddningen, innan du använder texten."
+  ],
+  [
+   "I vilket läge verifierar jag?",
+   "Arkivläge: det kontrollerar signaturen och nyckeln, utan fönstret på 5 minuter, eftersom minnen med flit är gamla."
+  ]
+ ]
+}

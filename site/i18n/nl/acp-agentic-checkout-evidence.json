@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: bewijs voor agentische checkout en gedelegeerde betalingen",
+ "seoTitle": "ACP (Agentic Commerce Protocol): ondertekend verzoekbewijs met VERNOT",
+ "description": "ACP ondertekent verzoeken en begrenst betaaltokens, maar bewaart geen duurzame vastlegging. VERNOT verifieert de Signature-header en koppelt het gedelegeerde token aan de checkout die het betaalde.",
+ "summary": "ACP controleert elk verzoek zodra het binnenkomt. VERNOT bewaart een controleerbare vastlegging van wat is gevraagd en welk token ervoor betaalde.",
+ "tldr": "<p>ACP, gebouwd door OpenAI en Stripe, wordt gebruikt voor checkout binnen ChatGPT. Agents ondertekenen verzoeken met een losse <code>Signature</code>-header en een <code>Timestamp</code>. Gedelegeerde betaaltokens worden begrensd door een toegestaan bedrag dat aan één checkoutsessie is gekoppeld. Zodra een verzoek is verwerkt, blijft er niets duurzaams over dat een derde partij kan controleren. VERNOT verifieert de header met het algoritme dat de merchant toestaat (vandaag Ed25519 of ES256), schrijft een bewijsrecord en koppelt de gedelegeerde betaling, het token en de voltooide checkout tot één spoor, zonder de id's zelf op te slaan. ACP noemt zijn canonieke JSON-vorm niet, dus gebruiken we JCS (RFC 8785) en zeggen dat erbij.</p>",
+ "body": "\n<h2>Wat bewijst ACP op het moment van aankoop?</h2>\n<p>Dat het verzoek kwam van een sleutel die de merchant vertrouwt, recent, en dat het betaaltoken alleen voor deze checkout kan worden gebruikt tot dit bedrag. Dat is de juiste controle op het juiste moment. Het is geen vastlegging.</p>\n\n<h2>Wat voegt VERNOT toe?</h2>\n<p>Een bewijsrecord is een kleine JSON-verklaring: welk protocol, welk artefact, de SHA-256 van het artefact precies zoals ontvangen, elke handtekening die is gecontroleerd (algoritme, sleutelvingerafdruk, resultaat) en de hashes die het aan andere artefacten koppelen. Het bevat geen artikelen, prijzen, namen, adressen of kaartgegevens. De verifiërende partij ondertekent het met haar VERNOT-sleutel (ML-DSA-44), en het receipt-log voegt het toe aan een append-only Merkle-log (RFC 9162) met een ondertekend checkpoint, zodat het record na publicatie van dat checkpoint niet ongemerkt kan worden verwijderd of geantedateerd.</p>\n<p>Bij ACP zijn er drie records die het bewaren waard zijn: het verzoek voor de gedelegeerde betaling (het toegestane bedrag noemt de checkoutsessie), het token dat de provider teruggaf en de voltooide checkout (die het token bevat). Sessie- en token-id's worden met de naam van de merchant gehasht voordat ze in het record komen, zodat de drie in het log samenkomen zonder dat het log de id's bevat. In onze tests komen ze terug als één spoor, en blijft de checkout van een andere klant gescheiden.</p>\n\n<h2>Wat moesten we aannemen?</h2>\n<p>ACP zegt dat de handtekening \"canonical JSON\" dekt, maar noemt geen schema. Twee implementaties kunnen voor dezelfde body verschillende bytes ondertekenen. Wij verifiëren over JCS, de canonieke vorm van de IETF, laten aanroepers een andere inpluggen, en onze concept-SEP vraagt ACP er één te noemen. We testten Ed25519- en ES256-handtekeningen, een gewijzigd bedrag, een verouderde timestamp en een algoritme buiten het beleid van de merchant.</p>\n\n<h2>Is het beschikbaar?</h2>\n<p>Als concept in onze referentiecode met tests, en als concept-SEP in het sjabloon van ACP. Er is niets ingediend bij ACP. Lees het <a href=\"/blog/vernot-for-agent-payments.html\">overzicht over de protocollen heen</a>.</p>\n<p class=\"small\">VERNOT legt vast wat is geverifieerd, door wie en wanneer. Het bepaalt niet of een aankoop is toegestaan; de eigen regels van elk protocol doen dat nog steeds. Deze bindingen zijn een concept in onze referentiecode met tests, zijn alleen intern beoordeeld en hebben nog geen externe audit gehad, en er is niets voorgesteld aan de projecten AP2, UCP of ACP. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Wat ondertekent ACP vandaag?",
+   "Verzoeken, met een losse handtekening over canonical JSON plus een timestamp, met een algoritme dat de server buiten het kanaal kenbaar maakt. Webhooks gebruiken HMAC."
+  ],
+  [
+   "Wat is een gedelegeerd betaaltoken in ACP?",
+   "Een token dat de betalingsprovider uitgeeft voor één checkoutsessie, met een maximumbedrag, valuta en vervaldatum. Het toegestane bedrag noemt de checkoutsessie waarvoor het is."
+  ],
+  [
+   "Hoe zou dit onderdeel van ACP worden?",
+   "Via het extensieframework van ACP en zijn SEP-proces, waarvoor een contributor licence agreement nodig is. We hebben een concept-SEP; er is niets ingediend."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekomunikacja: podpisane prośby o zmianę dla agentów operacji sieciowych",
+ "seoTitle": "Agenci AI w operacjach sieci telekomunikacyjnych: podpisane prośby o zmianę",
+ "description": "Operatorzy zmierzają ku sieciom autonomicznym, w których agenci proponują i wprowadzają zmiany. Jak podpisane, zaadresowane prośby o zmianę zatrzymują sfałszowaną lub powtórzoną zmianę i czemu kryptografia postkwantowa ma znaczenie dla długo przechowywanych zapisów telekomunikacyjnych.",
+ "summary": "Który agent poprosił o zmianę w sieci, i dowód, że nie została zmieniona po drodze.",
+ "tldr": "<p>Gdy operatorzy pozwalają agentom proponować i wprowadzać zmiany w sieci, system, który zmianę stosuje, powinien sprawdzić, kto o nią poprosił i że to dokładnie zatwierdzona zmiana. Podpisana prośba o zmianę, zaadresowana do jednego wykonawcy i sprawdzona pod kątem świeżości i powtórzenia, daje to sprawdzenie. Podpisany wynik wracający sprawia, że zapis zmiany jest dwustronny. VERNOT podpisuje algorytmem ML-DSA-44, postkwantowym standardem NIST.</p>",
+ "body": "\n<h2>Gdzie działają agenci</h2>\n<ul>\n<li>Agent assurance zauważa zatłoczenie i prosi agenta planującego o rozwiązanie.</li>\n<li>Agent planujący wysyła prośbę o zmianę do agenta, który stosuje konfigurację.</li>\n<li>Agent ticketingu zapisuje wynik dla zespołu operacyjnego.</li>\n</ul>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent planujący podpisuje prośbę o zmianę, wskazując wykonawcę jako adresata.</li>\n<li>Wykonawca sprawdza podpis, adresata, świeżość i powtórzenie oraz odrzuca wszystko, co tego nie przejdzie.</li>\n<li>Podpisuje wynik, cytując identyfikator żądania, więc zgłoszenie zawiera obie połowy.</li>\n</ol>\n<p>Przy długotrwałych dochodzeniach <a href=\"https://cipherandrow.com/how-it-works.html\">znacznik</a> dodaje niezależny znacznik czasu, więc kolejność zdarzeń nie opiera się na zegarze jednego systemu.</p>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie ocenia, czy zmiana jest dobrym pomysłem. Robi to Twoja polityka zatwierdzania.</li>\n<li>Nie zastępuje zabezpieczenia transportu między lokalizacjami.</li>\n<li>Ważny podpis dowodzi, który klucz podpisał. Trzymaj klucze agentów pod własną kontrolą i je rotuj.</li>\n</ul>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze znacznikiem, kiedy zobaczyła ją niezależna strona. Nie czyni decyzji agenta poprawną i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko przeglądy wewnętrzne i nie ma zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje algorytmem ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Po co agentom telekomunikacyjnym podpisane wiadomości, skoro sieć jest prywatna?",
+   "Sieć prywatna zatrzymuje obcych, ale nie przejętą usługę wewnętrzną ani błędną trasę. Podpis pozwala wykonawcy sprawdzić, że prośba przyszła od klucza agenta planującego i nie została zmieniona, którędy by nie wędrowała."
+  ],
+  [
+   "Czy branża telekomunikacyjna przechodzi na kryptografię postkwantową?",
+   "Tak. GSMA prowadzi od 2022 grupę zadaniową o postkwantowej sieci telekomunikacyjnej i opublikowała wytyczne dla operatorów. Podpisywanie wiadomości agentów kluczami ML-DSA utrzymuje nową automatyzację w zgodzie z tym kierunkiem."
+  ]
+ ]
+}

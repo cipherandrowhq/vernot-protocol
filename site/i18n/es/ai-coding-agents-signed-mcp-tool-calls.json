@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Agentes de programación y DevOps: despliegue solo de lo que se firmó",
+ "seoTitle": "Llamadas a herramientas MCP firmadas para agentes de IA de programación y DevOps",
+ "description": "Un agente de programación pide a CI que despliegue mediante MCP. VERNOT hace que CI despliegue solo los argumentos firmados y permite al agente rechazar un resultado firmado por cualquiera que no sea CI. Código probado.",
+ "summary": "Staging no puede convertirse en producción en tránsito, y se detecta un resultado falsificado.",
+ "tldr": "<p>Firme la llamada de despliegue para que CI ejecute solo los argumentos firmados, y compruebe que quien firma el resultado es CI. En nuestra ejecución, el cambio de staging a producción no consiguió vincularse, y un resultado firmado por otro agente fue detectado por su id de clave.</p>",
+ "body": "\n<p>Los agentes de programación llaman a herramientas que cambian sistemas reales: desplegar, migrar, rotar claves. Importan dos comprobaciones: que la herramienta ejecute solo lo que pidió el agente, y que el agente crea solo la respuesta de la herramienta real.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Cuando lo ejecutamos, cambiar <code>staging</code> por <code>production</code> no consiguió vincularse. Un resultado firmado por otro agente registrado se verificó como firma, pero su id de clave no era el de CI, así que el agente lo rechaza. Por eso importa comprobar quién firmó una respuesta: consulte <a href=\"/how-to-use.html\">Cómo usar VERNOT</a>.</p>\n<p class=\"small\">VERNOT prueba quién firmó un mensaje, que no se modificó, para quién era y cuándo lo vio un tercero. No hace que la decisión de un agente sea correcta, y por sí solo no le hace cumplir ninguna normativa. Aún no está en la versión 1.0, solo ha tenido revisión interna, todavía sin auditoría externa, y aún no tiene clientes en este sector. Los nombres y las cifras de ejemplo son inventados.</p>"
+}

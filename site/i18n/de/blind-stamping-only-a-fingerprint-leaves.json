@@ -1,0 +1,27 @@
+{
+ "src": "464763ccb516",
+ "title": "Blind Stamping: ein unabhängiger Zeitstempel, ohne Ihre Nachricht zu senden",
+ "seoTitle": "Blind Stamping für Nachrichten von KI-Agenten: nur ein Fingerabdruck verlässt Ihr Netz",
+ "description": "Beim Blind Stamping verlassen nur eine Schlüssel-ID, ein 64-Byte-ML-DSA-Digest und die Signatur Ihr Netz. Was der Stempel weiterhin belegt und was er nicht prüfen kann.",
+ "summary": "Regulierte Teams wollen eine neutrale Aufzeichnung, ohne jemandem Nachrichteninhalte zu übergeben. Blind Stamping sendet einen Fingerabdruck, nicht die Nachricht.",
+ "tldr": "<p>Ein Stempel von VERNOT Cloud gibt einer signierten Nachricht einen unabhängigen Zeitstempel und einen Platz in einem manipulationsevidenten Quittungslog. Im Blind-Modus sendet Ihre Seite nur die Schlüssel-ID des Agenten, einen 64-Byte-ML-DSA-Digest der signierten Nachricht und die Signatur. Wir verifizieren die Signatur, prüfen, ob der Schlüssel gültig war, und zeichnen mit unserer Zeit. Wir sehen den Inhalt nie und können daher keine Inhaltsregeln oder Bewertungen darauf anwenden. Blind Stamping kommt mit dem Start von Cloud.</p>",
+ "body": "\n<h2>Warum blind</h2>\n<p>Banken, Versicherer und Teams im Gesundheitswesen wollen eine Aufzeichnung, die keine einzelne Partei kontrolliert. Viele von ihnen dürfen Nachrichteninhalte nicht an einen externen Dienst senden, auch nicht an einen, der danach nur einen Fingerabdruck behält. Blind Stamping bedeutet, dass der Inhalt gar nicht erst das Haus verlässt.</p>\n\n<h2>Was gesendet wird</h2>\n<p>Eine ML-DSA-Signatur wird über einen 64-Byte-Digest der Nachricht berechnet. Der Blind-Modus sendet diesen Digest, die Signatur und die Schlüssel-ID des Agenten. Das genügt uns, um die Signatur gegen den Schlüssel im Registry zu verifizieren, ohne die Nachricht selbst.</p>\n<ul>\n<li>Wir prüfen die Signatur und dass der Schlüssel in diesem Moment gültig und nicht widerrufen war.</li>\n<li>Wir zeichnen mit unserem ML-DSA-Schlüssel und unserer Zeit und fügen den Stempel dem Quittungslog hinzu.</li>\n<li>Die Quittung hält fest, dass der Stempel blind war.</li>\n</ul>\n\n<h2>Was es nicht leisten kann</h2>\n<p>Wir sehen den Inhalt nie, daher können Inhaltsregeln („dieser Agent darf nichts über $10,000 genehmigen“) und Nachrichtenbewertung nicht laufen. Wenn wir diese prüfen sollen, nutzen Sie einen vollständigen Stempel. Viele Teams werden mischen: standardmäßig blind, vollständig für die Nachrichten, die ihre Regeln abdecken.</p>\n\n<h2>Wahl pro Stempel und pro Konto</h2>\n<ul>\n<li>Jeder Stempel kann vollständig oder blind sein. Die SDKs und das Gateway nehmen einen Standard, den Sie bei jedem Aufruf überschreiben können.</li>\n<li>Jedes Konto legt eine Richtlinie fest: beides erlauben, nur blind oder nur vollständig. Nur blind für eine ganze Organisation gibt es im Enterprise-Tarif.</li>\n<li>Beide Modi zählen gleich auf Ihr Kontingent.</li>\n</ul>\n<p>Blind Stamping kommt mit dem Start von Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Geplante Preise</a> · <a href=\"/handoff-chains.html\">Signierte Übergabeketten</a></p>",
+ "faq": [
+  [
+   "Was verlässt mein Netz beim Blind Stamping?",
+   "Die Schlüssel-ID des Agenten, ein 64-Byte-ML-DSA-Digest der signierten Nachricht und die Signatur. Kein Nachrichteninhalt."
+  ],
+  [
+   "Was belegt ein blinder Stempel weiterhin?",
+   "Welcher Schlüssel die Nachricht signiert hat, dass der Schlüssel in diesem Moment gültig war und wann eine unabhängige Partei sie zuerst gesehen hat. Jeder kann den Stempel später gegen die vollständige Nachricht prüfen, die Sie aufbewahrt haben."
+  ],
+  [
+   "Was kann ein blinder Stempel nicht?",
+   "Wir sehen den Inhalt nie und können daher keine Inhaltsregeln oder Nachrichtenbewertung anwenden. Dafür braucht es einen vollständigen Stempel."
+  ],
+  [
+   "Kostet Blind Stamping mehr?",
+   "Nein. Blinde und vollständige Stempel zählen gleich auf Ihr Stempelkontingent. Eine Nur-blind-Richtlinie für eine ganze Organisation ist ein Enterprise-Feature."
+  ]
+ ]
+}

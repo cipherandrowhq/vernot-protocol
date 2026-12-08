@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Školství: podepsané známky a změny záznamů od AI agentů",
+ "seoTitle": "AI agenti ve školství: podepsané známky a změny studentských záznamů",
+ "description": "Školy a univerzity zkoušejí agenty pro pomoc s hodnocením, poradenství a evidenci. Jak podpis každé známky či změny záznamu ukáže, který agent ji poslal a že se nezměnila.",
+ "summary": "Změny známek a záznamů, které studentský systém může zkontrolovat dříve, než je uloží.",
+ "tldr": "<p>Když agent navrhne známku, aktualizuje studentský záznam nebo pošle žádost o výpis, přijímající systém by měl vědět, který agent to poslal a že se to nezměnilo. Podepsání každé změny klíčem agenta dává příjemci tuto kontrolu a podepsané potvrzení dává škole záznam o tom, co bylo provedeno. Neurčuje známky a pravidla ochrany soukromí studentů, například FERPA, se na odesílaná data nadále vztahují.</p>",
+ "body": "\n<h2>Kde se agenti dotýkají záznamů</h2>\n<ul>\n<li>Asistent hodnocení posílá vyučujícímu navržené body.</li>\n<li>Poradenský agent aktualizuje studijní plán studenta v evidenčním systému.</li>\n<li>Agent studijního oddělení posílá data výpisu jiné instituci.</li>\n</ul>\n\n<h2>Co podpis přidává</h2>\n<ol>\n<li>Agent změnu podepíše a adresuje ji evidenčnímu systému.</li>\n<li>Systém před uložením zkontroluje podpis, příjemce, aktuálnost a opakování.</li>\n<li>Schválení vyučujícím je samostatná podepsaná zpráva, která jmenuje přesný návrh.</li>\n</ol>\n\n<h2>Co nedělá</h2>\n<ul>\n<li>Nečiní známku spravedlivou ani správnou.</li>\n<li>Podpis ve výchozím stavu nešifruje; studentská data posílaná mezi systémy podepisujte i šifrujte.</li>\n<li>Prokazuje, který klíč podepsal. Klíč každé osoby svažte s jejím vlastním přihlášením.</li>\n</ul>\n<p class=\"small\">VERNOT prokazuje, který klíč zprávu podepsal, že nebyla změněna, pro koho byla určena a s razítkem i to, kdy ji viděla nezávislá strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádným pravidlem. Zatím nemá verzi 1.0, prošel pouze interními kontrolami a bez externího auditu a v tomto odvětví zatím nemá žádné zákazníky. Podepisuje pomocí ML-DSA-44. Ukázková jména a čísla jsou vymyšlená.</p>",
+ "faq": [
+  [
+   "Pomáhá podepisování s FERPA?",
+   "Přímo ne. FERPA upravuje, kdo smí studentské vzdělávací záznamy vidět a měnit. Podpis ukáže, který agent změnu poslal a že nebyla pozměněna, což pomáhá vést přesný záznam změn. Řízení přístupu a souhlasy zůstávají na vás."
+  ],
+  [
+   "Má být známka od agenta konečná?",
+   "To je rozhodnutí školy. Podepsaný návrh a samostatné podepsané schválení z účtu vyučujícího udrží oba kroky v záznamu oddělené."
+  ]
+ ]
+}

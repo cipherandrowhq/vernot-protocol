@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Immobilien: signierte Überweisungsanweisungen zwischen Abwicklungs-Agenten",
+ "seoTitle": "KI-Agenten bei Immobilienabschlüssen: signierte Überweisungsanweisungen",
+ "description": "Überweisungsbetrug bei Immobilienabschlüssen beginnt meist mit geänderten Überweisungsanweisungen. Wenn Title-, Escrow- und Kreditgeber-Agenten sie austauschen, kann der Empfänger durch Signieren jeder Nachricht eine geänderte oder gefälschte ablehnen.",
+ "summary": "Überweisungsanweisungen, die der empfangende Agent prüfen kann, bevor Geld fließt.",
+ "tldr": "<p>Überweisungsbetrug beim Abschluss funktioniert meist so, dass geänderte Überweisungsanweisungen gesendet werden, die aussehen, als kämen sie vom Title- oder Escrow-Unternehmen. Wenn Agenten diese Anweisungen weitergeben, kann der Empfänger die Signatur gegen den veröffentlichten Schlüssel des Absenders prüfen: Eine geänderte Kontonummer scheitert, und eine Nachricht von einem Schlüssel, dem er nicht traut, wird abgelehnt. Das deckt den Hop von Agent zu Agent ab. Es ersetzt nicht den Anruf unter einer bekannten Nummer zur Bestätigung, bevor Geld gesendet wird.</p>",
+ "body": "\n<h2>Wo Agenten Geldangaben weitergeben</h2>\n<ul>\n<li>Der Agent eines Title-Unternehmens sendet Überweisungsanweisungen an den Assistenten eines Kreditgebers oder Käufers.</li>\n<li>Ein Escrow-Agent bestätigt der Gegenseite den Geldeingang.</li>\n<li>Ein Transaktionskoordinator-Agent sendet Dokumentenpakete zur Unterschrift.</li>\n</ul>\n\n<h2>Was das Signieren ergänzt</h2>\n<ol>\n<li>Der Title-Agent signiert die Anweisungen mit seinem Schlüssel, adressiert an den Assistenten des Käufers.</li>\n<li>Der Assistent gleicht den Schlüssel mit den veröffentlichten Schlüsseln des Title-Unternehmens ab und prüft dann Signatur, Empfänger und Aktualität.</li>\n<li>Jede Änderung an Konto oder Betrag scheitert mit <code>bad_signature</code>, und der Assistent hält an und meldet es.</li>\n</ol>\n<p>Ein <a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a> ergänzt einen unabhängigen Zeitstempel, nützlich, wenn ein Streit davon abhängt, welche Anweisungen zuerst gesendet wurden.</p>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es hindert keine Person daran, auf eine unsignierte E-Mail hin zu handeln. Schulen Sie dafür und bestätigen Sie telefonisch.</li>\n<li>Es belegt, welcher Schlüssel signiert hat, nicht, dass die Mitarbeitenden des Unternehmens zugestimmt haben. Schützen Sie die Schlüssel.</li>\n<li>Es bewegt oder verwahrt kein Geld.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Kann Signieren Überweisungsbetrug bei Immobilien verhindern?",
+   "Es verhindert geänderte oder gefälschte Anweisungen zwischen Agenten, die Signaturen prüfen. Es hilft nicht, wenn eine Person überredet wird, neue Angaben zu verwenden, die per E-Mail außerhalb dieses Ablaufs kommen; behalten Sie daher die telefonische Bestätigung bei."
+  ],
+  [
+   "Was sollte eine signierte Überweisungsanweisung enthalten?",
+   "Die Abschluss- oder Aktennummer, die Kontodaten des Empfängers, den Betrag, die Schlüssel-ID des Empfängers und eine Zeit. Wird alles signiert, bricht die Änderung eines einzigen Felds die Signatur."
+  ]
+ ]
+}

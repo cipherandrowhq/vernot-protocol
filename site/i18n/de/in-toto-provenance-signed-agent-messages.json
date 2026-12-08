@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto und VERNOT: von einer Nachricht zurück zum Build",
+ "seoTitle": "in-toto- und SLSA-Provenienz für KI-Agenten: signierte Nachrichten mit einem attestierten Build verknüpfen",
+ "description": "in-toto attestiert, wie ein Agent gebaut wurde. VERNOT signiert, was er sagt. Verknüpfen Sie beides, und ein Empfänger kann eine Nachricht von einem Schlüssel ablehnen, den kein attestierter Build je hatte.",
+ "summary": "Supply-Chain-Attestierungen decken den Code ab. Signierte Nachrichten decken ab, was der Code sagt. Ihre Verknüpfung erkennt Schlüssel, die außerhalb der Pipeline ausgerollt wurden.",
+ "tldr": "<p>in-toto und SLSA beschreiben, wie Software gebaut wurde: welche Quelle, welcher Builder, welcher Digest der Ausgabe. Sie sagen nichts darüber, was der laufende Agent später sendet. VERNOT signiert jede Nachricht, akzeptiert für sich genommen aber jeden registrierten Schlüssel. Tragen Sie die Schlüssel-ID des Agenten in die Build-Attestierung ein, und der Empfänger kann eine Nachricht zu einem Build zurückverfolgen. In unserer Demo verifizierte eine Nachricht von einem außerhalb der Pipeline registrierten Schlüssel als Signatur, bestand aber die Provenienzprüfung nicht.</p>",
+ "body": "\n<p><a href=\"https://in-toto.io/\">in-toto</a>-Statements sagen, welches Artefakt ein Build erzeugt hat. Fügen Sie die VERNOT-Schlüssel-IDs des Agenten diesem Statement hinzu, und eine Nachricht lässt sich zu ihrem Build zurückverfolgen.</p>\n<h2>Die Demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Gibt <code>4 true true</code> für den Agenten aus dem attestierten Build aus und <code>4 true false</code> für einen außerhalb registrierten Schlüssel. Beide Signaturen sind gültig; nur ein Schlüssel erscheint in einer Attestierung.</p>\n<div class=\"scroll\"><table><thead><tr><th>Angriff</th><th>in-toto allein</th><th>VERNOT allein</th><th>Beide</th></tr></thead><tbody>\n<tr><td>Rogue-Deployment mit eigenem registrierten Schlüssel</td><td>Nicht bemerkt: Es signiert keinen Build</td><td>Akzeptiert: Der Schlüssel ist registriert</td><td>Abgelehnt: Keine Attestierung nennt den Schlüssel</td></tr>\n<tr><td>Nachricht nach dem Senden bearbeitet</td><td>Nicht bemerkt</td><td>Abgelehnt</td><td>Abgelehnt</td></tr>\n</tbody></table></div>\n<p>Grenzen: Die Demo bildet das in-toto-Layout ohne Sigstore nach, und ein aus einem attestierten Deployment kopierter Schlüssel besteht weiterhin. Halten Sie Schlüssel in Hardware oder einem Secret-Store.</p>\n<p>VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Die Demo läuft auf dem Release Candidate; das vollständige Skript ist <code>content/code/crossovers2.mts</code>. Mehr: <a href=\"/how-to-use.html\">So nutzen Sie VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Ist das Sigstore?",
+   "Nein. Die Demo nutzt das in-toto-Statement-v1-Layout, signiert mit einem ML-DSA-44-Builder-Schlüssel über VERNOT. Sie nutzt weder Fulcio noch Rekor von Sigstore."
+  ],
+  [
+   "Was belegt es?",
+   "Dass der Schlüssel, der die Nachricht signiert hat, in einer Build-Attestierung eines Builders genannt wurde, dem Sie vertrauen. Es belegt nicht, dass der laufende Code nach dem Deployment nicht verändert wurde."
+  ]
+ ]
+}

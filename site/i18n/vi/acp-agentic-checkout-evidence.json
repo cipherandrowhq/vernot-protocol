@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: bằng chứng cho thanh toán agentic checkout và thanh toán được ủy quyền",
+ "seoTitle": "Bằng chứng yêu cầu có chữ ký của ACP (Agentic Commerce Protocol) với VERNOT",
+ "description": "ACP ký các yêu cầu và giới hạn phạm vi của token thanh toán, nhưng không giữ bản ghi lâu dài. VERNOT xác minh header Signature và liên kết token được ủy quyền với checkout mà nó đã thanh toán.",
+ "summary": "ACP kiểm tra từng yêu cầu khi nó đến. VERNOT giữ một bản ghi kiểm tra được về những gì đã được yêu cầu và token nào đã thanh toán cho nó.",
+ "tldr": "<p>ACP, do OpenAI và Stripe xây dựng, được dùng cho checkout bên trong ChatGPT. Các agent ký yêu cầu bằng một header <code>Signature</code> tách rời và một <code>Timestamp</code>. Các token thanh toán được ủy quyền bị giới hạn bởi một hạn mức gắn với một phiên checkout. Khi một yêu cầu đã được xử lý, không còn gì lâu dài để một bên thứ ba kiểm tra. VERNOT xác minh header bằng thuật toán mà người bán cho phép (hiện là Ed25519 hoặc ES256), ghi một bản ghi bằng chứng, và liên kết khoản thanh toán được ủy quyền, token và checkout đã hoàn tất thành một chuỗi mà không lưu chính các id. ACP không gọi tên dạng JSON chuẩn tắc của nó, nên chúng tôi dùng JCS (RFC 8785) và nói rõ điều đó.</p>",
+ "body": "\n<h2>ACP chứng minh được gì vào lúc mua?</h2>\n<p>Rằng yêu cầu đến từ một khóa mà người bán tin cậy, vừa mới đây, và token thanh toán chỉ có thể dùng cho checkout này đến mức số tiền này. Đó là phép kiểm tra đúng vào đúng thời điểm. Nó không phải là một bản ghi.</p>\n\n<h2>VERNOT bổ sung điều gì?</h2>\n<p>Một bản ghi bằng chứng là một tuyên bố JSON nhỏ: giao thức nào, hiện vật nào, SHA-256 của hiện vật đúng như đã nhận, từng chữ ký đã được kiểm tra (thuật toán, dấu vân tay khóa, kết quả) và các mã băm liên kết nó với các hiện vật khác. Nó không chứa mặt hàng, giá, tên, địa chỉ hay dữ liệu thẻ. Bên xác minh ký nó bằng khóa VERNOT của mình (ML-DSA-44), và nhật ký biên nhận thêm nó vào một nhật ký Merkle chỉ ghi thêm (RFC 9162) với một điểm kiểm tra có chữ ký, nên bản ghi không thể bị gỡ bỏ lặng lẽ hay lùi ngày một khi điểm kiểm tra đó đã được công bố.</p>\n<p>Với ACP, có ba bản ghi đáng giữ: yêu cầu thanh toán được ủy quyền (hạn mức của nó nêu tên phiên checkout), token mà nhà cung cấp trả về, và checkout đã hoàn tất (mang theo token). Id phiên và id token được băm cùng tên người bán trước khi đưa vào bản ghi, nên ba bản ghi nối với nhau trong nhật ký mà nhật ký không giữ các id. Trong các bài kiểm thử của chúng tôi, chúng được trả về thành một chuỗi, và checkout của một khách hàng khác vẫn tách biệt.</p>\n\n<h2>Chúng tôi đã phải giả định điều gì?</h2>\n<p>ACP nói chữ ký bao quát \"canonical JSON\" nhưng không gọi tên một lược đồ. Hai bản triển khai có thể ký các byte khác nhau cho cùng một nội dung. Chúng tôi xác minh trên JCS, dạng chuẩn tắc của IETF, cho phép người gọi cắm một dạng khác, và bản SEP nháp của chúng tôi đề nghị ACP chọn một dạng. Chúng tôi đã kiểm thử các chữ ký Ed25519 và ES256, một số tiền bị đổi, một dấu thời gian đã cũ và một thuật toán nằm ngoài chính sách của người bán.</p>\n\n<h2>Nó đã có sẵn chưa?</h2>\n<p>Dưới dạng bản nháp trong mã tham chiếu của chúng tôi kèm kiểm thử, và một bản SEP nháp trong mẫu của ACP. Chưa có gì được nộp cho ACP. Đọc <a href=\"/blog/vernot-for-agent-payments.html\">tổng quan xuyên suốt các giao thức</a>.</p>\n<p class=\"small\">VERNOT ghi lại những gì đã được xác minh, bởi ai và khi nào. Nó không quyết định một giao dịch mua có được phép hay không; các quy tắc riêng của từng giao thức vẫn làm việc đó. Các ràng buộc này là một bản nháp trong mã tham chiếu của chúng tôi kèm kiểm thử, mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập từ bên ngoài, và chưa có gì được đề xuất cho các dự án AP2, UCP hay ACP. Tên và số liệu mẫu là bịa ra.</p>",
+ "faq": [
+  [
+   "Hiện nay ACP ký những gì?",
+   "Các yêu cầu, bằng một chữ ký tách rời trên JSON chuẩn tắc cộng một dấu thời gian, dùng một thuật toán mà máy chủ công bố ngoài kênh. Các webhook dùng HMAC."
+  ],
+  [
+   "Token thanh toán được ủy quyền trong ACP là gì?",
+   "Một token mà nhà cung cấp thanh toán phát hành cho một phiên checkout, với số tiền tối đa, đơn vị tiền tệ và thời hạn. Hạn mức nêu tên phiên checkout mà nó dành cho."
+  ],
+  [
+   "Điều này sẽ trở thành một phần của ACP bằng cách nào?",
+   "Thông qua khung mở rộng của ACP và quy trình SEP của nó, vốn cần một thỏa thuận cấp phép cho người đóng góp. Chúng tôi có một bản SEP nháp; chưa có gì được nộp."
+  ]
+ ]
+}

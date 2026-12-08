@@ -1,0 +1,9 @@
+{
+ "src": "85642da2a466",
+ "title": "Juridik och regelefterlevnad: en revisionslogg som agenter inte kan skriva om",
+ "seoTitle": "Revisionsloggar som visar manipulation, för AI-agenter inom juridik och regelefterlevnad",
+ "description": "En avtalsgranskande agents fynd, signerat och loggat med ett kvitto, så att det den sa och när inte kan ändras i efterhand. Testad kod.",
+ "summary": "Ett signerat fynd plus ett kvitto: vad agenten sa, och när, enligt en oberoende klocka.",
+ "tldr": "<p>Signera agentens fynd och få ett kvitto: en tredje parts signerade post av dess hash i en logg där man bara kan lägga till, så att det som sades och när inte kan ändras i efterhand.</p>",
+ "body": "\n<p>När en agent granskar ett avtal eller en inlaga är frågan senare ofta \"vad sa den, och när?\" Loggar kan redigeras. Ett signerat meddelande med ett kvitto kan inte ändras utan att det syns.</p>\n<pre><code>__CODE:use-cases:146-149__</code></pre>\n<p>När vi körde det verifierades kvittot och bar en betrodd tid från loggens första kontrollpunkt.</p>\n<p>Ett kvitto är en tredje parts ML-DSA-signerade uttalande om meddelandets hash och de kontroller det klarade, tillagt i en Merkle-logg där man bara kan lägga till (RFC 9162). Loggen sparar hashar, aldrig er text, och när en kontrollpunkt väl publicerats kan ett kvitto i den inte tas bort eller backdateras utan att det syns. Cipher &amp; Row driftar den valfria hostade loggen; ni kan köra er egen.</p>\n<p class=\"small\">VERNOT visar vem som signerade ett meddelande, att det inte ändrats, vem det var till för och när en tredje part såg det. Det gör inte en agents beslut korrekt, och det gör inte i sig att ni uppfyller någon förordning. Det är ännu inte version 1.0, har bara granskats internt, har ännu ingen extern granskning och har ännu inga kunder inom den här branschen. Exempelnamn och siffror är påhittade.</p>"
+}

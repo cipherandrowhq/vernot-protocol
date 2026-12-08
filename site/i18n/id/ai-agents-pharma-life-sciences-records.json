@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmasi dan ilmu hayati: catatan agent bertanda tangan untuk tim GxP",
+ "seoTitle": "Agen AI di farmasi dan ilmu hayati: catatan bertanda tangan dan 21 CFR Part 11",
+ "description": "Tim ilmu hayati yang memakai agen AI di laboratorium, uji klinis, dan mutu membutuhkan catatan yang dapat dipercaya. Apa yang ditambahkan pesan agent bertanda tangan pada catatan GxP, dan mengapa itu bukan tanda tangan elektronik Part 11.",
+ "summary": "Agent mana yang menghasilkan sebuah hasil atau rekomendasi, tidak berubah sejak itu, dengan waktu independen.",
+ "tldr": "<p>Di laboratorium, uji klinis, dan sistem mutu yang diatur regulasi, catatan harus dapat diatribusikan dan tidak berubah. Ketika agent menghasilkan ringkasan hasil atau rekomendasi deviasi, menandatanganinya dengan kunci agent mengikat catatan itu ke agent tersebut dan menampakkan setiap perubahan. Cap waktu independen menopang waktunya. Ini adalah tanda tangan mesin. Ini bukan tanda tangan elektronik 21 CFR Part 11, yang menghubungkan catatan dengan seseorang yang bernama.</p>",
+ "body": "\n<h2>Di mana agent menghasilkan catatan</h2>\n<ul>\n<li>Agent laboratorium merangkum hasil instrumen untuk seorang reviewer.</li>\n<li>Agent pemantau uji klinis menandai deviasi protokol kepada tim studi.</li>\n<li>Agent mutu menyusun draf rekomendasi CAPA.</li>\n</ul>\n\n<h2>Apa yang ditambahkan tanda tangan</h2>\n<ol>\n<li>Agent menandatangani outputnya, termasuk hash dari input yang dipakainya.</li>\n<li>Sistem reviewer memeriksa tanda tangan dan menyimpan pesan bertanda tangan bersama catatan.</li>\n<li><a href=\"https://cipherandrow.com/how-it-works.html\">Stamp</a> menambahkan cap waktu independen dan entri log, sehingga waktu tidak bergantung pada sistem yang menyimpan catatan.</li>\n</ol>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ini bukan validasi sistem komputer. Sistem tervalidasi Anda tetap harus divalidasi.</li>\n<li>Tidak membuat hasil agent menjadi benar.</li>\n<li>Tidak menggantikan tanda tangan Part 11 seseorang untuk peninjauan atau persetujuan.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani sebuah pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan stamp, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan sebuah agent menjadi benar dan dengan sendirinya tidak membuat Anda patuh terhadap aturan apa pun. VERNOT belum mencapai 1.0, baru melalui tinjauan internal dan belum diaudit pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apakah tanda tangan VERNOT adalah tanda tangan elektronik 21 CFR Part 11?",
+   "Bukan. Tanda tangan elektronik Part 11 adalah tanda tangan seseorang, dengan pemeriksaan identitas dan makna yang dinyatakan seperti peninjauan atau persetujuan. VERNOT menandatangani sebagai kunci sebuah agent. VERNOT dapat berada di dalam sistem tervalidasi sebagai bagian dari catatannya, tetapi tanda tangan Part 11 seseorang tetap dibuat melalui sistem tersebut."
+  ],
+  [
+   "Bagaimana hubungan pesan agent bertanda tangan dengan ALCOA+?",
+   "Pesan itu membantu dua prinsipnya, attributable dan original, untuk apa yang dihasilkan agent: setiap pesan menyebut kunci penanda tangan dan setiap perubahan merusak tanda tangan. Sisanya, seperti pencatatan seketika dan ketersediaan, bergantung pada sistem Anda."
+  ]
+ ]
+}

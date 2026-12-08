@@ -1,0 +1,245 @@
+theory VernotNQ
+begin
+
+/*
+ * VERNOT proofs v2, the NQ formats against a key registry (model 1 of 5).
+ * Spec draft-02 Sections 8 (NQ v1, v2, v3) and 12 (registry, proof of possession,
+ * rotation, revocation). Code: src/vernot/encoderNQ.ts, hashMlDsa.ts, registry.ts,
+ * verifier.ts. The registry and primitives are in common.splib, shared with
+ * vernot-bqe.spthy.
+ *
+ * What the attacker can do: everything Dolev-Yao, plus
+ *   - claim any agent_id no honest owner holds, and register keys under it
+ *     (its own keys, or an honest agent's PUBLIC key if it can pass the proof
+ *     of possession for it);
+ *   - compromise any signing key or either half of any X-Wing key (Reveal_*);
+ *   - make honest owners rotate (several keys per agent) and revoke keys;
+ *   - choose type, confidence and flags of honest messages ($ty, $cf, $fl).
+ *
+ * Primitives are ideal:
+ *   ML-DSA-44 pure:      sign(<'pure', ctx, M>, sk)
+ *   HashML-DSA-44:       sign(<'ph', ctx, 'oid-sha256', h(M)>, sk)
+ *     FIPS 204 prefixes 0x00 or 0x01 and the context, so the two modes and the
+ *     contexts are disjoint tags. This is assumed, not proved.
+ *   X-Wing as a KEM: both halves are ideal KEMs (kenc/kdec), and the combiner is
+ *     ss = SHA3-256(ssM || ssX || ctX || pkX || label), as in [XWING] 5.3.
+ *     The recipient key ID is SHA-256(pkM || pkX).
+ *   HKDF-SHA256 as a function hkdf(ss, info) with the spec's info string.
+ *   AES-256-GCM as an ideal AEAD with associated data. Symbolic AEAD is key
+ *     committing, so the BQE key commitment kc is not what makes disclosure sound
+ *     in these models (see README).
+ *   SHA-256 and SHA3-256 as one hash h.
+ * Message bodies are fresh names; ids, times and nonces are fresh names.
+ * Freshness windows and the seen-set are in vernot-replay.spthy.
+ *
+ * The resolver returns the record and its live status: a key is never used by a
+ * verifier after its revocation (restriction status_live in common.splib). A cache of
+ * up to 5 minutes (spec 12.4) is not modelled; see README. Registration proofs carry
+ * no issued_at here, and registry answers are not signed (the resolver is trusted).
+ *
+ * The same ML-DSA-44 key also signs BQE: rule Sign_BQE_Oracle signs any BQE-shaped
+ * message the attacker chooses under the honest key, in all three BQE modes. That is
+ * more than an honest BQE sender gives away, so NQ results hold with real BQE senders.
+ *
+ * Mutants (tamarin-prover -D=NAME), each must break the lemma named:
+ *   NOPOP          registration takes a key with no proof of possession
+ *                  -> authentic_nq falsified (misattribution, CRY-03)
+ *   NQ_TO_UNSIGNED NQ v2/v3 `to` is outside the signature
+ *                  -> recipient_agent_nq falsified
+ *   NO_CTX         NQ v2 and v3 share one context and mode (pure), and the version
+ *                  byte is outside the signature -> authentic_nq falsified (relabel)
+ * Control (expected to still verify):
+ *   CTX_ONLY       NQ v2 and v3 share one context and mode, version byte still signed
+ *                  -> authentic_nq verified: the signed version byte alone separates
+ *                  them symbolically; the contexts are a second, independent layer.
+ */
+
+#include "common.splib"
+
+/* ================= NQ ================= */
+
+/* NQ wire: P || to || key_id || sig, with P = version byte, type, confidence, id, time,
+   body (the VERNOT-N fields). The signed bytes and signature mode per version are macros,
+   so each mutant changes one line. */
+#ifdef NO_CTX
+macros: nqSigned(v, ty, cf, id, ts, body, to, kid) = <ty, cf, id, ts, body, to, kid>,
+        nq2Sig(M) = <'pure', 'nq', M>,
+        nq3Sig(M) = <'pure', 'nq', M>
+#endif
+#ifdef CTX_ONLY
+macros: nqSigned(v, ty, cf, id, ts, body, to, kid) = <v, ty, cf, id, ts, body, to, kid>,
+        nq2Sig(M) = <'pure', 'nq', M>,
+        nq3Sig(M) = <'pure', 'nq', M>
+#endif
+#ifdef NQ_TO_UNSIGNED & not NO_CTX
+macros: nqSigned(v, ty, cf, id, ts, body, to, kid) = <v, ty, cf, id, ts, body, kid>,
+        nq2Sig(M) = <'pure', 'vernot-nq-v2', M>,
+        nq3Sig(M) = <'ph', 'vernot-nq-v3', 'oid-sha256', h(M)>
+#endif
+#ifdef not NQ_TO_UNSIGNED & not NO_CTX & not CTX_ONLY
+macros: nqSigned(v, ty, cf, id, ts, body, to, kid) = <v, ty, cf, id, ts, body, to, kid>,
+        nq2Sig(M) = <'pure', 'vernot-nq-v2', M>,
+        nq3Sig(M) = <'ph', 'vernot-nq-v3', 'oid-sha256', h(M)>
+#endif
+
+/* NQ version 1: no recipient, empty context. Still produced by old signers with the same key. */
+rule Send_NQ1:
+  let kidS = h(pk(sk))
+      P = <'0x0F', $ty, $cf, ~id, ~ts, ~body>
+  in
+  [ !SigSk(A, sk), Fr(~id), Fr(~ts), Fr(~body) ]
+  --[ Sent(A, kidS, 'NQ1', 'anyone', 'none', $ty, $cf, 'none', ~id, ~ts, ~body) ]->
+  [ Out(<P, kidS, sign(<'pure', 'empty', P>, sk)>) ]
+
+/* A verifier whose policy allows NQ v1 (allowLegacyNQ). */
+rule Recv_NQ1:
+  let P = <'0x0F', ty, cf, id, ts, body>
+  in
+  [ In(<P, kidS, sg>), !Rec(kidS, A, pkS, 'ML-DSA-44', fm), !Honest(B) ]
+  --[ Eq(kidS, h(pkS)), Eq(verify(sg, <'pure', 'empty', P>, pkS), true), StatusActive(kidS),
+      Accept(B, A, kidS, 'NQ1', 'none', ty, cf, 'none', id, ts, body) ]->
+  [ ]
+
+/* NQ version 2: sig = ML-DSA-44(P || to || key_id, ctx "vernot-nq-v2"); `to` is the
+   recipient agent's signing key ID, resolved from the registry. */
+rule Send_NQ2:
+  let kidS = h(pk(sk))
+      to = h(pk(skB))
+      M = nqSigned('0x11', $ty, $cf, ~id, ~ts, ~body, to, kidS)
+  in
+  [ !SigSk(A, sk), !Rec(to, B, pk(skB), 'ML-DSA-44', fmB), Fr(~id), Fr(~ts), Fr(~body) ]
+  --[ Sent(A, kidS, 'NQ2', B, to, $ty, $cf, 'none', ~id, ~ts, ~body), StatusActive(to) ]->
+  [ Out(<'0x11', $ty, $cf, ~id, ~ts, ~body, to, kidS, sign(nq2Sig(M), sk)>) ]
+
+/* NQ version 3: HashML-DSA-44 with SHA-256, ctx "vernot-nq-v3". The signer's record
+   must list NQ3 (fm = 'pure+ph'). */
+rule Send_NQ3:
+  let kidS = h(pk(sk))
+      to = h(pk(skB))
+      M = nqSigned('0x12', $ty, $cf, ~id, ~ts, ~body, to, kidS)
+  in
+  [ !SigSk(A, sk), !Rec(kidS, A, pk(sk), 'ML-DSA-44', 'pure+ph'), !Rec(to, B, pk(skB), 'ML-DSA-44', fmB),
+    Fr(~id), Fr(~ts), Fr(~body) ]
+  --[ Sent(A, kidS, 'NQ3', B, to, $ty, $cf, 'none', ~id, ~ts, ~body), StatusActive(to) ]->
+  [ Out(<'0x12', $ty, $cf, ~id, ~ts, ~body, to, kidS, sign(nq3Sig(M), sk)>) ]
+
+/* Broadcast NQ v2 (to = all zero). */
+rule Send_NQ2_Broadcast:
+  let kidS = h(pk(sk))
+      M = nqSigned('0x11', $ty, $cf, ~id, ~ts, ~body, 'zero', kidS)
+  in
+  [ !SigSk(A, sk), Fr(~id), Fr(~ts), Fr(~body) ]
+  --[ Sent(A, kidS, 'NQ2', 'anyone', 'zero', $ty, $cf, 'none', ~id, ~ts, ~body) ]->
+  [ Out(<'0x11', $ty, $cf, ~id, ~ts, ~body, 'zero', kidS, sign(nq2Sig(M), sk)>) ]
+
+/* NQ v2 receiver: `to` must be one of the receiver's own signing key IDs. */
+rule Recv_NQ2:
+  let to = h(pk(skB))
+      M = nqSigned('0x11', ty, cf, id, ts, body, to, kidS)
+  in
+  [ In(<'0x11', ty, cf, id, ts, body, to, kidS, sg>), !Rec(kidS, A, pkS, 'ML-DSA-44', fm), !SigSk(B, skB) ]
+  --[ Eq(kidS, h(pkS)), Eq(verify(sg, nq2Sig(M), pkS), true), StatusActive(kidS),
+      Accept(B, A, kidS, 'NQ2', to, ty, cf, 'none', id, ts, body) ]->
+  [ ]
+
+/* A verifier with acceptBroadcast takes NQ v2 addressed to everyone. */
+rule Recv_NQ2_Broadcast:
+  let M = nqSigned('0x11', ty, cf, id, ts, body, 'zero', kidS)
+  in
+  [ In(<'0x11', ty, cf, id, ts, body, 'zero', kidS, sg>), !Rec(kidS, A, pkS, 'ML-DSA-44', fm), !Honest(B) ]
+  --[ Eq(kidS, h(pkS)), Eq(verify(sg, nq2Sig(M), pkS), true), StatusActive(kidS),
+      Accept(B, A, kidS, 'NQ2', 'zero', ty, cf, 'none', id, ts, body) ]->
+  [ ]
+
+/* NQ v3 receiver: verifies in the mode its version byte names, never the other, and
+   only for a signer whose record lists NQ3. */
+rule Recv_NQ3:
+  let to = h(pk(skB))
+      M = nqSigned('0x12', ty, cf, id, ts, body, to, kidS)
+  in
+  [ In(<'0x12', ty, cf, id, ts, body, to, kidS, sg>), !Rec(kidS, A, pkS, 'ML-DSA-44', 'pure+ph'), !SigSk(B, skB) ]
+  --[ Eq(kidS, h(pkS)), Eq(verify(sg, nq3Sig(M), pkS), true), StatusActive(kidS),
+      Accept(B, A, kidS, 'NQ3', to, ty, cf, 'none', id, ts, body) ]->
+  [ ]
+
+
+/* ================= The same key signs BQE ================= */
+
+rule Sign_BQE_Oracle:
+  let kidS = h(pk(sk))
+      A = <'0x08', ty, cf, suite, fl, kidS, rest>
+      U = <A, an, C>
+  in
+  [ !SigSk(S, sk), In(<ty, cf, suite, fl, rest, an, C>) ]
+  --[ BQEOracle(kidS) ]->
+  [ Out(<sign(<'pure', 'vernot-bqe-v2', U>, sk), sign(<'pure', 'vernot-bqe-v3', U>, sk),
+         sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', h(U)>, sk)>) ]
+
+/* ================= Sanity: every path is reachable without compromise ================= */
+
+lemma exec_nq1: exists-trace
+  "Ex B A kid to ty cf fl id ts m #i. Accept(B, A, kid, 'NQ1', to, ty, cf, fl, id, ts, m) @ #i
+     & not (Ex x #r. RevealSig(x) @ #r)"
+lemma exec_nq2: exists-trace
+  "Ex B A kid to ty cf fl id ts m #i. Accept(B, A, kid, 'NQ2', to, ty, cf, fl, id, ts, m) @ #i & not (to = 'zero')
+     & not (Ex x #r. RevealSig(x) @ #r)"
+lemma exec_nq2_broadcast: exists-trace
+  "Ex B A kid ty cf fl id ts m #i. Accept(B, A, kid, 'NQ2', 'zero', ty, cf, fl, id, ts, m) @ #i
+     & not (Ex x #r. RevealSig(x) @ #r)"
+lemma exec_nq3: exists-trace
+  "Ex B A kid to ty cf fl id ts m #i. Accept(B, A, kid, 'NQ3', to, ty, cf, fl, id, ts, m) @ #i
+     & not (Ex x #r. RevealSig(x) @ #r)"
+/* The attacker can register its own key under its own agent id. */
+lemma exec_adv_registers: exists-trace
+  "Ex kid A #i #j. AdvRec(kid) @ #i & Registered(kid, A, 'ML-DSA-44') @ #j"
+/* A message is accepted, then the key is revoked (rotation completes). */
+lemma exec_accept_then_revoke: exists-trace
+  "Ex B A kid f to ty cf fl id ts m #i #r. Accept(B, A, kid, f, to, ty, cf, fl, id, ts, m) @ #i & Revoke(kid) @ #r
+     & #i < #r & not (Ex x #r2. RevealSig(x) @ #r2)"
+/* An accepted message whose key is later compromised. */
+lemma exec_accept_then_compromise: exists-trace
+  "Ex B A kid f to ty cf fl id ts m #i #r. Accept(B, A, kid, f, to, ty, cf, fl, id, ts, m) @ #i & RevealSig(kid) @ #r
+     & #i < #r"
+
+/* ================= Authenticity and compromise ================= */
+
+/* Every accepted NQ message under an honestly generated key was sent by the agent the
+   registry record names, in this version, to this `to`, with this type, confidence, id,
+   timestamp and body, unless that key was compromised BEFORE acceptance. Covers
+   relabelling between NQ1/NQ2/NQ3 and from BQE, with one key for every format, and
+   misattribution to another agent_id (proof of possession). */
+lemma authentic_nq:
+  "All B A kid f to ty cf fl id ts m A0 #i #k.
+     Accept(B, A, kid, f, to, ty, cf, fl, id, ts, m) @ #i & HonestSigKey(A0, kid) @ #k
+     ==> (Ex R #j. Sent(A, kid, f, R, to, ty, cf, fl, id, ts, m) @ #j & #j < #i)
+       | (Ex #r. RevealSig(kid) @ #r & #r < #i)"
+
+/* Nothing is claimed after compromise: with the key revealed, a message the agent never
+   sent is accepted (until the key is revoked). */
+lemma forgery_after_compromise: exists-trace
+  "Ex B A kid f to ty cf fl id ts m A0 #i #k #r.
+     Accept(B, A, kid, f, to, ty, cf, fl, id, ts, m) @ #i & HonestSigKey(A0, kid) @ #k & RevealSig(kid) @ #r
+     & not (Ex R #j. Sent(A, kid, f, R, to, ty, cf, fl, id, ts, m) @ #j)"
+
+/* After revocation no verifier accepts the key, compromised or not. This restates the
+   restriction status_live (resolver with no cache) and checks the model uses it; it is
+   not a security result. */
+lemma revoked_key_not_accepted:
+  "All B A kid f to ty cf fl id ts m #i #r.
+     Accept(B, A, kid, f, to, ty, cf, fl, id, ts, m) @ #i & Revoke(kid) @ #r ==> #i < #r"
+
+/* ================= Recipient binding ================= */
+
+/* NQ v2/v3 addressed to a key (not broadcast): the receiver is the agent the sender
+   resolved `to` to. A malicious recipient cannot forward it to someone else. Needs the
+   sender key uncompromised before acceptance and the recipient's signing key never
+   compromised (with it, the attacker can register that key under its own agent_id). */
+lemma recipient_agent_nq:
+  "All B A kid f to ty cf fl id ts m A0 #i #k.
+     Accept(B, A, kid, f, to, ty, cf, fl, id, ts, m) @ #i & HonestSigKey(A0, kid) @ #k
+     & (f = 'NQ2' | f = 'NQ3') & not (to = 'zero')
+     ==> (Ex #j. Sent(A, kid, f, B, to, ty, cf, fl, id, ts, m) @ #j)
+       | (Ex #r. RevealSig(kid) @ #r & #r < #i)
+       | (Ex #r. RevealSig(to) @ #r)"
+
+end

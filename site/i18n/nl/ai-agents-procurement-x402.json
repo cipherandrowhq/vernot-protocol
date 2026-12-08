@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Inkoop: bewijs van wat een betaald agentverzoek heeft opgeleverd",
+ "seoTitle": "Ondertekende x402-verzoeken en receipts voor AI-agents in inkoop",
+ "description": "Een inkoopagent betaalt met x402 voor een leveranciersofferte. Met de conceptextensie request-receipt zijn het verzoek en de geleverde offerte beide ondertekend en aan de betaling gebonden. Geteste code.",
+ "summary": "Verwissel de geleverde offerte en de handtekening van de server komt niet meer overeen.",
+ "tldr": "<p>Met de concept-extensie request-receipt van x402 ondertekent de agent het betaalde verzoek en ondertekent de server een hash van wat hij heeft geleverd. In onze run kwam een verwisselde offerte niet meer overeen met de handtekening van de server.</p>",
+ "body": "\n<p>Met x402 betaalt een agent per verzoek. Geschillen draaien om twee vragen: wat vroeg de agent, en wat leverde de server voor het geld?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Toen we het draaiden, was het ondertekende verzoek aan de betaling gebonden, kwam het ondertekende antwoord van de server overeen met de offerte die hij had verstuurd, en kwam een verwisselde offerte ($15.00 in plaats van $12.50) niet overeen. De extensie <code>request-receipt</code> is een privéconcept en is niet ingediend bij de x402 Foundation. Meer: <a href=\"/blog/x402-signed-agent-requests.html\">ondertekende x402-agentverzoeken</a>.</p>\n<p class=\"small\">VERNOT bewijst wie een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en wanneer een derde partij het zag. Het maakt de beslissing van een agent niet juist en maakt u op zichzelf niet compliant met een regelgeving. Het zit nog niet op 1.0, is alleen intern beoordeeld, heeft nog geen externe audit gehad en heeft in deze sector nog geen klanten. Voorbeeldnamen en getallen zijn verzonnen.</p>"
+}

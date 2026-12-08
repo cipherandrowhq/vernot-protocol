@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Amintiri semnate: opriți agenții să-și amintească ce nu a scris nimeni",
+ "seoTitle": "Otrăvirea memoriei agenților (OWASP ASI06): semnați scrierile în memorie, verificați la reamintire",
+ "description": "OWASP include otrăvirea memoriei și a contextului printre riscurile agentice. Stocați fiecare amintire ca mesaj VERNOT semnat și verificați-o la reamintire, astfel încât un rând editat este respins.",
+ "summary": "Depozitele de memorie păstrează ce au învățat agenții. Semnați fiecare scriere, verificați fiecare reamintire, iar un rând editat de cineva nu ajunge niciodată la model.",
+ "tldr": "<p>OWASP Top 10 for Agentic Applications include otrăvirea memoriei și a contextului (ASI06): intrări rele plantate în memoria unui agent și refolosite mai târziu, uneori de alți agenți. Stocați fiecare amintire ca mesaj VERNOT semnat și verificați-o de fiecare dată când este reamintită. O amintire editată de cineva în depozit sau scrisă fără o cheie de încredere pică la verificare și este respinsă înainte ca modelul s-o vadă. Nu oprește un agent de încredere să salveze ceva fals; dovedește cine a scris fiecare amintire și că nimeni nu a schimbat-o de atunci.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> acoperă otrăvirea memoriei și a contextului: intrări plantate în memoria unui agent care îl îndrumă ulterior pe el sau pe alți agenți care folosesc același depozit.</p>\n\n<h2>Cum ajută semnarea?</h2>\n<p>Salvați fiecare amintire ca mesaj VERNOT semnat, de la agentul care a aflat-o către cheia depozitului de memorie. La reamintire, verificați-o. Depozitul devine un set de declarații semnate: fiecare spune cine a scris-o, iar orice modificare o strică.</p>\n\n<h2>Pasul 1: semnați la scriere, verificați la reamintire</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Afișează <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Amintirea reală revine cu autorul ei; rândul editat în NET-90 este respins înainte ca vreun model să-l vadă.</p>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu judecă adevărul. Un agent de încredere păcălit să salveze un fapt fals îl semnează oricum. Păstrați celelalte sfaturi OWASP: spații de nume separate, expirare pentru intrările neverificate și o cale de revenire la o stare anterioară.</li>\n<li>Adaugă 2,484 de octeți per amintire. Este în regulă pentru fapte și decizii; pentru documente voluminoase, semnați un hash și stocați fișierul prin referință.</li>\n<li>VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern.</li>\n</ul>\n<p>Mai multe: <a href=\"/how-to-use.html\">Cum se folosește VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Oprește aceasta toată otrăvirea memoriei?",
+   "Nu. Oprește rândurile editate și scrierile de la chei în care nu aveți încredere. Un agent de încredere păcălit să salveze ceva fals îl semnează oricum. Păstrați celelalte sfaturi OWASP: spații de nume, expirare și revizuirea a ceea ce se salvează."
+  ],
+  [
+   "Funcționează cu depozite vectoriale?",
+   "Da. Păstrați embedding-ul pentru căutare și stocați lângă el mesajul semnat. Verificați mesajul, nu embedding-ul, înainte de a folosi textul."
+  ],
+  [
+   "În ce mod verific?",
+   "În modul arhivă: verifică semnătura și cheia, fără fereastra de 5 minute, deoarece amintirile sunt vechi prin definiție."
+  ]
+ ]
+}

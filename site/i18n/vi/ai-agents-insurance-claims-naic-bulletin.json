@@ -1,0 +1,23 @@
+{
+  "src": "2647960561ac",
+  "title": "AI agent trong bồi thường bảo hiểm: dấu vết kiểm toán cho bản bulletin AI của NAIC",
+  "seoTitle": "AI agent cho bồi thường và thẩm định bảo hiểm: hồ sơ cho NAIC AI model bulletin",
+  "description": "Model bulletin của NAIC về việc công ty bảo hiểm dùng AI yêu cầu một chương trình AI bằng văn bản và tài liệu mà cơ quan quản lý có thể kiểm tra. Khuyến nghị bồi thường và phê duyệt của giám định viên có chữ ký giúp quy trình bồi thường và thẩm định bằng agent có bản ghi như thế nào.",
+  "summary": "Khi một agent đề xuất mức chi trả và giám định viên phê duyệt, cơ quan quản lý hoặc tòa án có thể sau này hỏi ai đã quyết định điều gì. Thông điệp có chữ ký trả lời câu hỏi đó.",
+  "tldr": "<p>NAIC Model Bulletin on the Use of Artificial Intelligence Systems by Insurers, được thông qua vào tháng 12 năm 2023 và được khoảng một nửa số bang áp dụng, kỳ vọng một chương trình AI bằng văn bản với cơ chế quản trị, kiểm soát rủi ro và tài liệu mà cơ quan quản lý có thể yêu cầu trong một đợt kiểm tra. Khi một AI agent tổng hợp hồ sơ bồi thường và đề xuất mức chi trả, và một giám định viên phê duyệt, bản ghi hữu ích là khuyến nghị, sự phê duyệt, và bằng chứng rằng cả hai đều không thay đổi. VERNOT ký cả hai, và một stamp bổ sung thời gian độc lập.</p>",
+  "body": "\n<h2>Bulletin kỳ vọng điều gì</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">NAIC model bulletin</a> yêu cầu các công ty bảo hiểm dùng hệ thống AI phải áp dụng một chương trình bằng văn bản: quản trị, quản lý rủi ro và kiểm soát nội bộ, giám sát các nhà cung cấp AI bên thứ ba, và các hồ sơ mà họ có thể xuất trình nếu cơ quan quản lý yêu cầu. Colorado, California, New York và Texas cũng có quy tắc hoặc hướng dẫn riêng dành cho bảo hiểm; hãy kiểm tra các bang của bạn.</p>\n\n<h2>Quyết định bị kiểm tra</h2>\n<p>Một quy trình bồi thường bằng agent điển hình: một agent đọc các tài liệu của một hồ sơ bồi thường hàng hóa, đối chiếu với hợp đồng bảo hiểm, và gửi yêu cầu phê duyệt: \"Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.\" Một giám định viên phê duyệt, chỉnh sửa hoặc từ chối. Nhiều tháng sau, một đợt kiểm tra, một khiếu nại hoặc một vụ kiện hỏi: hệ thống đã đề xuất gì, con người đã quyết định gì, và khi nào?</p>\n\n<h2>Chữ ký giúp ích như thế nào</h2>\n<ul>\n<li><b>Agent ký khuyến nghị của mình</b> bằng khóa riêng, bao gồm số hồ sơ, số tiền, hợp đồng và các tài liệu nó đã dựa vào, theo hash.</li>\n<li><b>Sự phê duyệt của giám định viên được ký</b> và nêu tên khuyến nghị mà nó trả lời, nên một sự phê duyệt $18,750 không thể bị hiểu là phê duyệt một con số khác.</li>\n<li><b>Một <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> bổ sung thời gian độc lập</b> và một biên nhận trong nhật ký có khả năng phát hiện can thiệp (tamper-evident), được lưu giữ ít nhất 7 năm.</li>\n</ul>\n<p>Kết quả là một chuỗi ngắn, kiểm tra được cho mỗi quyết định, tách biệt với cơ sở dữ liệu riêng của hệ thống bồi thường. Nó cho thấy ai đã đề xuất và ai đã phê duyệt, không cho thấy quyết định có công bằng hay không; điều đó vẫn cần việc kiểm thử và rà soát mô hình của bạn.</p>\n\n<h2>Cả thẩm định bảo hiểm nữa</h2>\n<p>Cùng mô hình này phù hợp với các agent thẩm định: agent ký bản tóm tắt rủi ro và giới thiệu của mình, thẩm định viên ký quyết định. Khi một quy định yêu cầu bạn giải thích một quyết định bất lợi, bạn có thể cho thấy chính xác agent đã nói gì vào thời điểm đó.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Nó ký bằng ML-DSA-44. Không nội dung nào ở đây là tư vấn pháp lý.</p>",
+  "faq": [
+    [
+      "NAIC AI model bulletin là gì?",
+      "Một model bulletin được National Association of Insurance Commissioners thông qua vào tháng 12 năm 2023. Nó đặt ra kỳ vọng cho các công ty bảo hiểm dùng hệ thống AI: một chương trình AI bằng văn bản bao gồm quản trị, quản lý rủi ro và kiểm soát nội bộ, các nhà cung cấp bên thứ ba, và tài liệu mà công ty bảo hiểm có thể xuất trình trong một cuộc điều tra hoặc đợt kiểm tra hành vi thị trường. Nó áp dụng ở các bang thông qua nó; NAIC giữ một bản đồ các bang đã áp dụng."
+    ],
+    [
+      "Bulletin có yêu cầu hồ sơ có chữ ký không?",
+      "Không. Nó yêu cầu quản trị và tài liệu, không chỉ định một công nghệ. Hồ sơ có chữ ký là một cách để làm cho tài liệu về từng quyết định khó bị tranh cãi."
+    ],
+    [
+      "Hiện nay AI agent xuất hiện ở đâu trong bồi thường?",
+      "Tiếp nhận và phân loại, kiểm tra tài liệu, cảnh báo gian lận, gợi ý dự phòng và đề xuất mức chi trả, thường có giám định viên phê duyệt bất cứ khoản nào chi tiền."
+    ]
+  ]
+}

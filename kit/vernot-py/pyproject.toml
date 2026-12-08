@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vernot"
+version = "0.1.0"
+description = "VERNOT: post-quantum signed messages for AI agents (ML-DSA-44, hybrid ML-DSA-44 + Ed25519)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Cipher & Row" }]
+keywords = ["ai-agents", "signatures", "post-quantum", "ml-dsa", "mcp", "a2a"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+dependencies = ["cryptography>=50"]
+
+[project.urls]
+Homepage = "https://vernot.dev"
+Documentation = "https://vernot.dev/quickstart.html"
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3", "anyio>=4"]
+a2a = ["httpx>=0.27"]
+langchain = ["langchain-core>=1.0"]
+openai-agents = ["openai-agents>=0.26"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "mcp>=2.3", "a2a-sdk[http-server]>=1.4", "httpx>=0.27", "uvicorn", "langchain-core>=1.0", "langgraph>=1.0", "openai-agents>=0.26"]
+
+[tool.setuptools]
+packages = ["vernot"]
+
+[tool.setuptools.package-data]
+vernot = ["codebook.json", "py.typed"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

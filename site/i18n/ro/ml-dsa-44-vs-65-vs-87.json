@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44, 65 sau 87? Dimensiuni, viteză și pe care să-l alegeți pentru mesajele agenților",
+ "seoTitle": "ML-DSA-44 vs ML-DSA-65 vs ML-DSA-87: dimensiunile cheilor, dimensiunile semnăturilor și viteza",
+ "description": "Semnăturile ML-DSA-44 au 2,420 de octeți, ML-DSA-65 3,309 și ML-DSA-87 4,627. Timpi măsurați de semnare și verificare în JavaScript, comparația cu Ed25519 și ce nivel se potrivește mesajelor agenților AI.",
+ "summary": "Cele trei niveluri FIPS 204 alăturate, cu timpii pe care i-am măsurat, și de ce VERNOT semnează astăzi cu ML-DSA-44.",
+ "tldr": "<p>ML-DSA (FIPS 204) există în trei niveluri. ML-DSA-44 are o cheie publică de 1,312 octeți și o semnătură de 2,420 de octeți; ML-DSA-65 1,952 și 3,309; ML-DSA-87 2,592 și 4,627. În testul nostru JavaScript, semnarea a durat 3.8, 7.0 și 7.2 ms. Pentru mesaje de agenți cu volum mare, ML-DSA-44 este varianta implicită practică și este cu ce semnează VERNOT astăzi. Alegeți ML-DSA-87 când o regulă îl numește, cum este CNSA 2.0 pentru sistemele de securitate națională ale SUA.</p>",
+ "body": "\n<h2>Alăturate</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Nivel</th><th>Categoria NIST</th><th>Cheie publică</th><th>Cheie secretă</th><th>Semnătură</th><th>Semnare</th><th>Verificare</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Nivel\">ML-DSA-44</td><td data-l=\"Categoria NIST\">2</td><td data-l=\"Cheie publică\">1,312 B</td><td data-l=\"Cheie secretă\">2,560 B</td><td data-l=\"Semnătură\">2,420 B</td><td data-l=\"Semnare\">3.8 ms</td><td data-l=\"Verificare\">1.0 ms</td></tr>\n<tr><td data-l=\"Nivel\">ML-DSA-65</td><td data-l=\"Categoria NIST\">3</td><td data-l=\"Cheie publică\">1,952 B</td><td data-l=\"Cheie secretă\">4,032 B</td><td data-l=\"Semnătură\">3,309 B</td><td data-l=\"Semnare\">7.0 ms</td><td data-l=\"Verificare\">2.5 ms</td></tr>\n<tr><td data-l=\"Nivel\">ML-DSA-87</td><td data-l=\"Categoria NIST\">5</td><td data-l=\"Cheie publică\">2,592 B</td><td data-l=\"Cheie secretă\">4,896 B</td><td data-l=\"Semnătură\">4,627 B</td><td data-l=\"Semnare\">7.2 ms</td><td data-l=\"Verificare\">3.1 ms</td></tr>\n<tr><td data-l=\"Nivel\">Ed25519 (nu este post-cuantic)</td><td data-l=\"Categoria NIST\">n/a</td><td data-l=\"Cheie publică\">32 B</td><td data-l=\"Cheie secretă\">32 B</td><td data-l=\"Semnătură\">64 B</td><td data-l=\"Semnare\">n/a</td><td data-l=\"Verificare\">n/a</td></tr>\n</tbody></table></div>\n<p class=\"small\">Dimensiunile sunt fixate de FIPS 204. Timpii sunt mediane pe care le-am măsurat la 2026-12-06: Node.js 22, @noble/post-quantum 0.6.1, un nucleu al unei mașini virtuale cloud Intel Xeon de 2.1 GHz; mediana a 200 de semnări/verificări, 50 de generări de chei; timpul de semnare variază de la o rulare la alta. Cifrele dumneavoastră vor diferi; rapoartele se păstrează mai bine decât valorile absolute.</p>\n\n<h2>Cum am măsurat</h2>\n<p>Acesta este întregul script. Rulați-l singur:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>Care pentru mesajele agenților?</h2>\n<ul>\n<li><b>ML-DSA-44</b> când semnați multe mesaje: apeluri de instrumente, mesaje de la agent la agent, chitanțe. Este cel mai mic și cel mai rapid și se află în categoria de securitate NIST 2: aproximativ la fel de greu de spart ca găsirea unei coliziuni SHA-256.</li>\n<li><b>ML-DSA-65</b> când vreți mai multă marjă și câteva sute de octeți în plus per mesaj nu contează. Este nivelul pe care ghidul WebCrypto al Chrome îl sugerează ca valoare implicită generală.</li>\n<li><b>ML-DSA-87</b> când o regulă îl numește, cum este CNSA 2.0 pentru sistemele de securitate națională ale SUA, sau pentru chei care semnează rar și trebuie să reziste decenii.</li>\n</ul>\n<p>Dimensiunea contează mai mult decât pare în cazul agenților. O semnătură de 2,420 de octeți pe un mesaj de 200 de octeți face din ML-DSA cea mai mare parte din ce trimiteți. De aceea am creat și <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>, o codificare compactă pentru mesajul din jurul ei.</p>\n\n<h2>Ce face VERNOT</h2>\n<p>VERNOT semnează astăzi cu ML-DSA-44, cu un șir de context, astfel încât o semnătură făcută pentru un scop nu poate fi refolosită pentru altul. Opțiuni ML-DSA-65 și ML-DSA-87 sunt planificate. Dacă aveți nevoie de una dintre ele acum, spuneți-ne pe <a href=\"/community.html\">pagina comunității</a>. Pentru un exemplu funcțional în JavaScript, vedeți <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">ML-DSA în JavaScript</a>.</p>",
+ "faq": [
+  [
+   "Care este diferența dintre ML-DSA-44, ML-DSA-65 și ML-DSA-87?",
+   "Nivelul de securitate și dimensiunea. Vizează categoriile de securitate NIST 2, 3 și 5. Nivelurile mai înalte au chei și semnături mai mari și sunt mai lente; toate trei sunt standardizate în FIPS 204."
+  ],
+  [
+   "Cât de mare este o semnătură ML-DSA?",
+   "2,420 de octeți pentru ML-DSA-44, 3,309 pentru ML-DSA-65 și 4,627 pentru ML-DSA-87. O semnătură Ed25519 are 64 de octeți."
+  ],
+  [
+   "ML-DSA sau Ed25519: pe care să-l folosesc?",
+   "Ed25519 este mult mai mic și potrivit pentru orice trebuie să reziste doar până când există computere cuantice mari. Pentru înregistrări care trebuie să rămână demonstrabile ani de zile, cum sunt aprobările agenților, plățile și pistele de audit, o semnătură post-cuantică precum ML-DSA continuă să funcționeze și după aceea. Unele echipe semnează cu ambele în timpul tranziției."
+  ],
+  [
+   "Ce nivel ML-DSA folosește VERNOT?",
+   "ML-DSA-44 astăzi. Opțiuni pentru ML-DSA-65 și ML-DSA-87 sunt planificate, dar încă nu sunt construite."
+  ],
+  [
+   "Cere CNSA 2.0 ML-DSA-87?",
+   "Da, pentru sistemele de securitate națională ale SUA, CNSA 2.0 îl numește pe ML-DSA-87. VERNOT semnează cu ML-DSA-44, deci astăzi nu respectă CNSA 2.0."
+  ]
+ ]
+}

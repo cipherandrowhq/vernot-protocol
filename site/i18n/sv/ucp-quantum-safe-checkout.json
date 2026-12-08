@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: en kvantsäker medsignatur på varje kassa",
+ "seoTitle": "UCP (Universal Commerce Protocol): kvantsäkra kassasignaturer med VERNOT",
+ "description": "En UCP-leverantörsfunktion som lägger till en ML-DSA-medsignatur bredvid handlarens ES256-signatur, låser sessionen så att den inte kan tas bort och länkar kassan till dess AP2-mandat.",
+ "summary": "UCP-handlare signerar kassor med ES256. En leverantörsfunktion lägger till en ML-DSA-medsignatur utan att förstöra något för någon.",
+ "tldr": "<p>I UCP med AP2-mandat signerar handlaren varje kassa med ES256 så att agenten inte kan ändra priset eller varorna. Den signaturen är grunden för kundens mandat, och den är av den sort som en kvantdator kan förfalska. VERNOT lägger till en leverantörsfunktion, <code>dev.vernot.commerce.evidence</code>, enligt UCP:s egna regler för leverantörsnamnrymder. Handlaren lägger till en ML-DSA-medsignatur (eller ML-DSA plus Ed25519) bredvid ES256-signaturen, ES256-signaturen täcker den, och när funktionen väl förhandlats fram avvisas en kassa utan den. Plattformar som inte använder funktionen märker ingen skillnad.</p>",
+ "body": "\n<h2>Vad gör handlarens signatur i UCP?</h2>\n<p>När UCP:s tillägg AP2 Mandates är aktivt signerar handlaren varje kassasvar: varorna, totalsummorna, allt utom fältet <code>ap2</code>, i kanonisk JSON. Plattformen kontrollerar den innan kassan visas för kunden, och kundens mandat byggs över den. Om den signaturen kan förfalskas kan också varukorgen som kunden godkände det.</p>\n\n<h2>Vad lägger funktionen till?</h2>\n<ol>\n<li>Handlaren medsignerar kassan (utan <code>ap2</code> och <code>vernot</code>) med sin VERNOT-nyckel, som läsbar signerad JSON.</li>\n<li>Medsignaturen läggs i ett nytt fält, <code>vernot</code>.</li>\n<li>Handlaren signerar därefter ES256-<code>merchant_authorization</code> precis som UCP anger. Eftersom bara <code>ap2</code> utesluts täcker den signaturen också medsignaturen.</li>\n</ol>\n<p>ES256-signaturen skyddar alltså medsignaturen från att bytas ut, och medsignaturen skyddar kassan mot en framtida ES256-förfalskning. I våra tester bryter en ändring av priset båda, och att flytta en medsignatur från en annan kassa bryter båda.</p>\n\n<h2>Hur länkas den till AP2 och betalningar?</h2>\n<p>AP2 hashar handlarens kassa för att binda mandaten till den. Vår bevispost för UCP-kassan bär samma hash, så kassan, båda mandaten och betalningen förenas i ett spår. UCP anger inte hur dess fristående handlarsignatur blir AP2:s kassatoken. Vi tolkar det som samma signatur med nyttolasten återinsatt, vilken verifieras med samma nyckel. Utkastet säger det.</p>\n\n<h2>Hur ärlig är statusen?</h2>\n<p>Funktionen är beskriven i UCP:s format och implementerad i vår referenskod med tester. UCP publicerar ingen riktig signerad kassa, så testerna använder våra egna nycklar enligt UCP:s steg. Ingenting är publicerat på UCP eller på vår domän ännu. Läs <a href=\"/blog/vernot-for-agent-payments.html\">översikten över alla protokoll</a>.</p>\n<p class=\"small\">VERNOT registrerar vad som verifierades, av vem och när. Det avgör inte om ett köp är tillåtet; varje protokolls egna regler gör fortfarande det. De här bindningarna är ett utkast i vår referenskod med tester, har bara genomgått intern granskning och ingen extern granskning ännu, och ingenting har föreslagits till projekten AP2, UCP eller ACP. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Behöver vi tillstånd från UCP för att använda det här?",
+   "Nej. UCP låter leverantörer publicera funktioner under sitt eget omvända domännamn utan godkännande. Bara namn under dev.ucp kräver UCP-organet."
+  ],
+  [
+   "Förstör det för plattformar som bara känner till ES256?",
+   "Nej. De verifierar handlarens ES256-signatur precis som förut. I våra tester godtar en verifierare som följer UCP:s egna steg den medsignerade kassan."
+  ],
+  [
+   "Varför låsa sessionen?",
+   "UCP godtar en förfrågan när någon av dess signaturer verifieras. Utan lås skulle ES256 stå kvar ensamt om den kvantsäkra signaturen togs bort. När den här funktionen väl förhandlats fram är en saknad eller felaktig medsignatur ett avslag."
+  ]
+ ]
+}

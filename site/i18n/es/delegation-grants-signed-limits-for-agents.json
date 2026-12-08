@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Concesiones de delegación: límites firmados sobre lo que un agente puede hacer",
+ "seoTitle": "Concesiones de delegación para agentes de IA: un registro firmado de lo que se permitió hacer a un agente",
+ "description": "Una concesión de delegación es una declaración firmada por una clave emisora: este agente puede hacer estas cosas, dentro de estos límites, hasta este momento. Los mensajes del agente llevan las concesiones y los verificadores comprueban cada eslabón.",
+ "summary": "Una firma prueba qué agente actuó. Una concesión de delegación prueba qué clave lo permitió y dentro de qué límites.",
+ "tldr": "<p>Cuando un agente llama a una herramienta o aprueba una tarea, la siguiente pregunta es quién se lo permitió. Una concesión de delegación (delegation grant) es una declaración firmada por una clave emisora: este agente puede hacer estas cosas, dentro de estos límites (caveats), hasta este momento. Los mensajes del agente llevan las concesiones en <code>vernot.delegation_chain</code>, y la parte receptora comprueba cada una con las claves en las que ya confía. Prueba que la clave emisora firmó la concesión, no que una persona aprobara la acción.</p>",
+ "body": "\n<h2>La brecha que deja una firma</h2>\n<p>Un mensaje firmado prueba qué agente lo envió. No dice nada sobre si alguien permitió al agente enviarlo. Hoy ese permiso suele vivir en un archivo de configuración o en una pantalla de administración, mantenidos por la misma parte a la que se culparía si algo saliera mal.</p>\n\n<h2>Cómo funciona una concesión</h2>\n<ul>\n<li>Una clave emisora firma una concesión que nombra la clave del sujeto, un <code>scope</code> de acciones como <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> o <code>a2a:task_request</code>, una lista de <code>caveats</code> y una vigencia de hasta 7 días.</li>\n<li>Los caveats limitan valores del mensaje: <code>max</code>, <code>min</code>, <code>eq</code> e <code>in</code> comprueban un campo de los argumentos firmados, y <code>to</code> limita a qué claves puede dirigirse el agente. Un tipo de caveat desconocido hace fallar la comprobación, de modo que un verificador nunca ignora un límite que no entiende.</li>\n<li>Una concesión puede apuntar a una concesión padre, de modo que un agente puede pasar parte de lo que tiene a otro agente.</li>\n<li>El mensaje lleva las concesiones como <code>vernot.delegation_chain</code>. El receptor las comprueba con las claves raíz en las que confía.</li>\n</ul>\n\n<h2>En código</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python tiene las mismas llamadas: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> y <code>check_message_delegation</code>.</p>\n\n<h2>Qué prueba y qué no</h2>\n<p>Prueba que la clave emisora firmó la concesión y que el mensaje se mantuvo dentro de ella. No prueba que una persona aprobara la acción, que la persona lo quisiera, ni que su clave no hubiera sido robada. Vincular una clave con una persona y proteger esa clave ocurre fuera de VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Cadenas de traspasos firmadas</a></p>",
+ "faq": [
+  [
+   "¿Qué es una concesión de delegación?",
+   "Una declaración firmada por una clave emisora que permite actuar a otra clave, con un alcance (scope; por ejemplo <code>mcp:tool:search</code> o <code>a2a:task_request</code>), caveats y una caducidad."
+  ],
+  [
+   "¿Qué comprueba un verificador?",
+   "Que cada concesión está firmada por la clave que tiene encima, lleva de vuelta a una clave raíz en la que usted decidió confiar, no ha caducado, y que el mensaje se mantiene dentro de su alcance y de cada caveat."
+  ],
+  [
+   "¿Prueba que una persona aprobó la acción?",
+   "No. Prueba que la clave emisora firmó la concesión. Si esa clave pertenece a una persona, y si esa persona lo quería, es algo que se establece fuera de VERNOT."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema와 VERNOT: 올바른 형식, 올바른 발신자",
+ "seoTitle": "에이전트 메시지용 JSON Schema와 Pydantic: 형식은 검증하고 발신자는 확인하기",
+ "description": "스키마는 메시지의 형식이 올바른지 확인하고, 서명은 누가 보냈는지 확인합니다. 각각 상대가 잡는 것을 놓칩니다. 서명 검사를 먼저, 스키마를 그다음에 실행하세요.",
+ "summary": "위조된 메시지도 형식은 완벽할 수 있고, 신뢰하는 에이전트도 잘못된 메시지를 보낼 수 있습니다. 두 검사가 모두 필요합니다.",
+ "tldr": "<p>JSON Schema, Pydantic, 구조화된 출력은 에이전트 메시지가 올바른 형식인지 확인해 줍니다. 누가 보냈는지는 알려 주지 못합니다. 저희 데모에서 $420의 위조된 환불은 스키마를 통과하고 발신자 검사에서 실패했으며, 버그가 있는 에이전트가 보낸 금액이 음수인 진짜 메시지는 서명을 통과하고 스키마에서 실패했습니다. 서명을 먼저 검증하고, 내용을 검증한 다음, 실행하세요.</p>",
+ "body": "\n<h2>데모</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>세 줄이 출력됩니다. 위조된 메시지는 스키마 <code>true</code>, 서명자 <code>false</code>입니다. 버그가 있지만 진짜인 메시지는 스키마 <code>false</code>, 서명자 <code>true</code>입니다. 정상 메시지는 둘 다 <code>true</code>입니다.</p>\n<div class=\"scroll\"><table><thead><tr><th>메시지</th><th>스키마만 사용</th><th>VERNOT만 사용</th><th>둘 다 사용</th></tr></thead><tbody>\n<tr><td>형식이 올바른 위조</td><td>수락됨</td><td>거부됨</td><td>거부됨</td></tr>\n<tr><td>신뢰하는 에이전트가 음수 금액을 전송</td><td>거부됨</td><td>수락됨</td><td>거부됨</td></tr>\n</tbody></table></div>\n<p>VERNOT은 아직 1.0이 아니며 내부 검토만 거쳤고 외부 감사는 받지 않았습니다. 데모는 릴리스 후보 버전에서 실행되며, 전체 스크립트는 <code>content/code/crossovers2.mts</code>입니다. 더 알아보기: <a href=\"/how-to-use.html\">VERNOT 사용 방법</a>.</p>\n",
+ "faq": [
+  [
+   "어떤 순서로 하나요?",
+   "서명이 먼저입니다. 비용이 적게 들고, 어차피 거부할 텍스트를 검증할 이유가 없습니다."
+  ],
+  [
+   "Pydantic은요?",
+   "같은 방식입니다. VERNOT으로 검증한 다음 내용을 Pydantic 모델로 파싱하세요. 데모는 JavaScript용 JSON Schema 검증기인 ajv를 사용합니다."
+  ]
+ ]
+}

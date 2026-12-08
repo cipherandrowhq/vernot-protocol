@@ -1,0 +1,27 @@
+{
+ "src": "040f56261a27",
+ "title": "JavaScript 中的 ML-DSA：在 Node.js 中签名和验证 AI 智能体消息",
+ "seoTitle": "JavaScript 和 TypeScript 中的 ML-DSA：签名与验证（Node.js 示例）",
+ "description": "一个经过测试的 JavaScript 和 TypeScript 示例：用 @noble/post-quantum 以 ML-DSA-44（FIPS 204）为 AI 智能体消息签名、验证并拒绝重放。适用于 Node.js 和浏览器。",
+ "summary": "约 70 行的可运行示例：检查消息，用 ML-DSA-44 签名，验证，并拒绝重放消息和发错对象的消息。",
+ "tldr": "<p>安装 <code>@noble/post-quantum@0.6.1</code>，为每个智能体配一对 ML-DSA-44 密钥。签名前先检查每条消息，然后对消息的固定编码加上上下文字符串进行签名。接收方验证签名，并拒绝过期或重复的消息 ID。把下面的代码保存为 <code>sign.mjs</code> 并在 Node 22 上运行，会依次打印签名长度，然后是 <code>ok</code>、<code>replay</code>、<code>bad_signature</code>、<code>wrong_recipient</code>、<code>malformed</code> 和一次拒绝。</p>",
+ "body": "\n<p>本文只用一个开源库，带你走一遍 VERNOT 的核心做法，让你看到其中没有任何魔法。下面的五个步骤按顺序组成同一个文件，发布前我们运行过这个文件本身。</p>\n\n<h2>你需要什么</h2>\n<ul>\n<li>Node.js 20.19 或更高版本（该库的最低要求）。我们在 Node 22 上测试过。</li>\n<li><code>npm install @noble/post-quantum@0.6.1</code>。<a href=\"https://github.com/paulmillr/noble-post-quantum\">它</a>是 Paul Miller 编写的、被广泛使用且依赖很少的 NIST ML-DSA 和 ML-KEM 实现。请固定版本：不同版本之间 <code>sign</code> 和 <code>verify</code> 的参数顺序发生过变化。用于生产环境之前，请查看其 <a href=\"https://github.com/paulmillr/noble-post-quantum#security\">README 的安全部分</a>：在撰写本文时，这个包还没有经过独立审计，对于高价值密钥请权衡这一点。</li>\n<li>一个名为 <code>sign.mjs</code> 的文件（<code>.mjs</code> 后缀让 Node 能读懂 <code>import</code> 语句）。</li>\n</ul>\n\n<h2>第 1 步：给每个智能体一对自己的密钥</h2>\n<pre><code>__CODE:sign-agent-message:1-7__</code></pre>\n<p>每个智能体一把密钥，而不是每家公司一把。如果某个智能体行为异常或泄露了密钥，你希望只停用这个智能体，而不是全部。请把 2,560 字节的私钥存放在你的密钥管理系统中；1,312 字节的公钥可以放在任何地方。密钥 ID 是公钥的 SHA-256 哈希。它不带签名随消息传递，所以只是一个查找提示：接收方必须从自己信任的来源（例如注册表）获取公钥，绝不能接受随消息一起发来的密钥。</p>\n\n<h2>第 2 步：签名前先检查消息</h2>\n<pre><code>__CODE:sign-agent-message:9-17__</code></pre>\n<p>签名表示“这个智能体发送了这条消息”。先检查，就能让它同时表示“而且它有权这样做”。这三条规则只是示例，而且比较粗糙：<code>/guaranteed/i</code> 连“not guaranteed”也会拒绝。在真实的智能体中，你应该依据自己的策略、定价上限和已知的提示词注入短语来检查。重点在于顺序：先检查，再签名。</p>\n\n<h2>第 3 步：对规范编码签名</h2>\n<pre><code>__CODE:sign-agent-message:19-30__</code></pre>\n<p>这里有三个细节很重要：</p>\n<ul>\n<li><strong>固定的字节。</strong>对按固定顺序排列的字段的固定编码进行签名。直接对 <code>JSON.stringify(msg)</code> 签名很脆弱，因为键的顺序和多余的字段在发送方和接收方之间可能不同。双方都运行 JavaScript 时，用 JSON 数组没有问题；跨语言时，数字格式和 Unicode 可能不一致，所以真正的协议会规定确切的字节。</li>\n<li><strong>接收方。</strong><code>to</code> 字段在签名之内。没有它，为某个智能体签名的消息可能被重放给另一个信任同一发送方的智能体。</li>\n<li><strong>上下文字符串。</strong>FIPS 204 允许把签名绑定到一个上下文。有了 <code>agent-msg-v1</code>，为智能体消息生成的签名就不能被重放到恰好字节相同的其他用途上。前提是这把密钥的其他每种用途都有自己的上下文。更好的做法是这把密钥不做别的用途。</li>\n</ul>\n\n<h2>第 4 步：验证，然后拒绝过期和重复的消息</h2>\n<pre><code>__CODE:sign-agent-message:32-51__</code></pre>\n<p>任何无法解析的内容都会以 <code>malformed</code> 失败关闭，发给其他智能体的消息会被拒绝。仅有有效签名是不够的。没有重放检查，任何见过昨天那条“退款已批准”的人都可以再发一遍。ID 和时间戳在签名之内，所以无法被改动，接收方会拒绝任何早于五分钟、晚于当前时间 30 秒以上、或者已经见过的消息。</p>\n<p>已见集合以发送方和消息 ID 共同作为键，超出时间窗口的条目会被丢弃。在生产环境中，请把它放在共享存储里（Redis、Durable Object、数据库），这样每台服务器看到的是同一个集合，重启也不会忘记最近的 ID。每个条目至少保留时间窗口加上允许的时钟偏差（这里是 5 分 30 秒）。请使用自带过期功能的存储，而不是每收到一条消息就扫描整个集合，消息洪泛会把后者变成 CPU 开销。</p>\n<p>示例中的 <code>check()</code> 只检查内容和置信度。真实的实现还应该在签名前拒绝缺失或格式错误的 ID、接收方、时间戳或置信度。算法本身请参见 <a href=\"https://csrc.nist.gov/pubs/fips/204/final\">FIPS 204</a>。</p>\n\n<h2>第 5 步：运行</h2>\n<pre><code>__CODE:sign-agent-message:53-69__</code></pre>\n<p>运行 <code>node sign.mjs</code>。输出：</p>\n<pre><code>3228 base64 chars\nok\nreplay\nbad_signature\nwrong_recipient\nmalformed\nrefused: banned:guaranteed</code></pre>\n\n\n<h2>这个示例没有包含什么</h2>\n<p>这个示例是核心思路，不是一个产品。在真实部署中，你还需要：</p>\n<ul>\n<li>让接收方找到某个智能体正确公钥、并得知某把密钥何时被停用的办法。</li>\n<li>一份已签名内容的记录，这样即使你自己的日志丢失，日后仍能证明。</li>\n<li>为必须保密的消息提供加密，最好是混合加密：X25519 加 ML-KEM-768。</li>\n<li>一种其他团队无需阅读你的代码就能实现的传输格式。</li>\n</ul>\n<p>这些正是 VERNOT 增加的部分：带有签名吊销源的密钥注册表、记录在回执日志中的托管检查和后量子戳记、X-Wing 加密、规范以及测试套件。<a href=\"/quickstart.html\">查看文档</a>。</p>",
+ "faq": [
+  [
+   "如何在 JavaScript 中用 ML-DSA 为消息签名？",
+   "安装 @noble/post-quantum，用 ml_dsa44.keygen() 创建密钥对，然后调用 ml_dsa44.sign(messageBytes, secretKey, { context })。用相同的上下文字节，通过 ml_dsa44.verify(signature, messageBytes, publicKey, { context }) 验证，它返回 true 或 false。"
+  ],
+  [
+   "ML-DSA-44 的签名有多大？",
+   "ML-DSA-44 的签名为 2,420 字节（base64 下为 3,228 个字符）。公钥为 1,312 字节，私钥为 2,560 字节。"
+  ],
+  [
+   "它能在 TypeScript 和浏览器中使用吗？",
+   "可以。@noble/post-quantum 是带有 TypeScript 类型的纯 JavaScript 实现，所以同样的调用可以在 Node.js、Deno、Bun 和浏览器中运行。WebCrypto（crypto.subtle）中的原生 ML-DSA 仍在推进中：Node.js 将其列为正在开发，Chrome 的指南建议先做特性检测再回退，Cloudflare Workers 则需要通过兼容性标志启用。在它普及之前，纯 JavaScript 库是可移植的选择。"
+  ],
+  [
+   "应该用 ML-DSA-44、ML-DSA-65 还是 ML-DSA-87？",
+   "ML-DSA-44 最小最快，适合大量的智能体消息。ML-DSA-65 和 ML-DSA-87 提供更高的安全裕度，但体积更大；CNSA 2.0 下的美国国家安全系统需要 ML-DSA-87。"
+  ]
+ ]
+}

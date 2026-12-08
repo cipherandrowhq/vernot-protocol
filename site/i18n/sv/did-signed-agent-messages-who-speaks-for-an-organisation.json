@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID och VERNOT: vilka nycklar som talar för en organisation",
+ "seoTitle": "Decentralized identifiers för AI-agenter: knyt VERNOT-nycklar till en organisations DID",
+ "description": "En signatur visar vilken nyckel som signerade. Verifierade nyckelägare visar vilken organisation som står bakom den: organisationen listar sina agentnycklar på sin egen domän eller i sitt DID-dokument, och VERNOT kontrollerar.",
+ "summary": "En etikett i en nyckelpost är inget bevis på ägande. En nyckellista som organisationen publicerar är det, och VERNOT kontrollerar den åt dig.",
+ "tldr": "<p>En VERNOT-signatur visar vilken nyckel som signerade. Vilken organisation som står bakom nyckeln är en separat fråga. En nyckelpost kan bära vilken etikett som helst, och ett registerkonto är inte ett företagsnamn. Därför låter VERNOT organisationen säga vilka nycklar som talar för den, i en nyckellista på sin egen domän eller i sitt <code>did:web</code>-dokument. I vår demo signerade en utomståendes nyckel märkt \"acme\" ett giltigt meddelande; ägarkontrollen avvisade det eftersom acmes lista inte nämner den nyckeln.</p>",
+ "body": "\n<p>Ett <a href=\"https://www.w3.org/TR/did-core/\">DID</a>-dokument låter en organisation publicera de nycklar som får agera för den. VERNOT-nycklar passar i dess <code>assertionMethod</code>-lista.</p>\n<h2>Demon</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Skriver ut <code>5 true acme true</code> för acmes riktiga agent och <code>5 true acme false</code> för den utomstående. Båda signaturerna verifieras och båda posterna säger acme; bara DID:n skiljer dem åt.</p>\n<h2>Varför det spelar roll</h2>\n<p>Ett register kan visa vilket konto som registrerade en nyckel. Det kan inte visa att kontot är det företag ni tror. Verifiera därför signaturen och kontrollera sedan nyckeln mot en lista som organisationen själv kontrollerar.</p>\n<h2>Verifierade nyckelägare</h2>\n<p>En organisation listar sina agentnycklar på <code>https://its-domain/.well-known/vernot-keys.json</code>. Ange domänen när ni verifierar med det hostade API:t, så säger resultatet <code>owner_verified: true</code> bara om den filen listar nyckeln. Varje hostat resultat bär <code>owner_verified</code>, så en saknad kontroll syns. I SDK:erna kör <code>OwnerDomainChecker</code> samma kontroll. Den utomståendes nyckel från den här demon får <code>key_not_listed</code>. Kontrollen stänger vid fel: en saknad, omdirigerad eller felformad fil verifieras aldrig. Den finns i release candidate som ett utkast och kan ändras före 1.0.</p>\n<p>VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Demon körs på release candidate; hela skriptet är <code>content/code/crossovers2.mts</code>. Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Verifierar det hostade VERNOT-registret ägare?",
+   "Ägaren är det konto som registrerade nyckeln. För att kontrollera organisationen anger ni dess domän när ni verifierar: VERNOT hämtar domänens nyckellista och rapporterar owner_verified. Om nyckeln inte är listad är meddelandet inte något att agera på."
+  ],
+  [
+   "Vilken DID-metod?",
+   "Demon använder ett dokument i did:web-stil som hålls i minnet. I produktion hämtas did:web över HTTPS från organisationens egen domän."
+  ]
+ ]
+}

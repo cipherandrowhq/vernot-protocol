@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Souvenirs signés : empêcher les agents de se rappeler ce que personne n'a écrit",
+ "seoTitle": "Empoisonnement de la mémoire des agents (OWASP ASI06) : signer les écritures, vérifier au rappel",
+ "description": "L'OWASP classe l'empoisonnement de la mémoire des agents parmi les risques. Stockez chaque souvenir comme un message VERNOT signé et vérifiez-le au rappel : une ligne modifiée est écartée.",
+ "summary": "Les mémoires conservent ce que les agents ont appris. Signez chaque écriture, vérifiez chaque rappel, et une ligne que quelqu'un a modifiée n'atteint jamais le modèle.",
+ "tldr": "<p>L'OWASP Top 10 for Agentic Applications répertorie l'empoisonnement de la mémoire et du contexte (ASI06) : des entrées malveillantes plantées dans la mémoire d'un agent et réutilisées plus tard, parfois par d'autres agents. Stockez chaque souvenir comme un message VERNOT signé, et vérifiez-le à chaque rappel. Un souvenir que quelqu'un a modifié dans le stockage, ou écrit sans clé de confiance, échoue au contrôle et est écarté avant que le modèle ne le voie. Cela n'empêche pas un agent de confiance d'enregistrer quelque chose de faux ; cela prouve qui a écrit chaque souvenir et que personne ne l'a modifié depuis.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> couvre l'empoisonnement de la mémoire et du contexte : des entrées plantées dans la mémoire d'un agent qui l'orientent ensuite, ou orientent d'autres agents qui partagent le stockage.</p>\n\n<h2>En quoi la signature aide-t-elle ?</h2>\n<p>Enregistrez chaque souvenir comme un message VERNOT signé, de l'agent qui l'a appris vers la clé du stockage de mémoire. Au rappel, vérifiez-le. Le stockage devient un ensemble de déclarations signées : chacune dit qui l'a écrite, et toute modification la casse.</p>\n\n<h2>Étape 1 : signer à l'écriture, vérifier au rappel</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Affiche <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Le vrai souvenir revient avec son auteur ; la ligne modifiée en NET-90 est écartée avant qu'aucun modèle ne la voie.</p>\n\n<h2>Ce qu'il ne fait pas</h2>\n<ul>\n<li>Il ne juge pas de la vérité. Un agent de confiance qu'on a trompé pour qu'il enregistre un fait faux le signe quand même. Gardez les autres conseils de l'OWASP : espaces de noms séparés, expiration des entrées non vérifiées, et un moyen de revenir en arrière.</li>\n<li>Il ajoute 2 484 octets par souvenir. Cela convient pour des faits et des décisions ; pour des documents volumineux, signez une empreinte et stockez le fichier par référence.</li>\n<li>VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, pas d'audit externe.</li>\n</ul>\n<p>Pour aller plus loin : <a href=\"/how-to-use.html\">Comment utiliser VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Cela arrête-t-il tout empoisonnement de la mémoire ?",
+   "Non. Cela arrête les lignes modifiées et les écritures issues de clés auxquelles vous ne faites pas confiance. Un agent de confiance qu'on a trompé pour qu'il enregistre quelque chose de faux le signe quand même. Gardez les autres conseils de l'OWASP : espaces de noms, expiration et relecture de ce qui est enregistré."
+  ],
+  [
+   "Cela fonctionne-t-il avec les bases vectorielles ?",
+   "Oui. Gardez le vecteur d'embedding pour la recherche et stockez le message signé à côté. Vérifiez le message, et non l'embedding, avant d'utiliser le texte."
+  ],
+  [
+   "Dans quel mode dois-je vérifier ?",
+   "En mode archive : il contrôle la signature et la clé, sans la fenêtre de 5 minutes, puisque les souvenirs sont anciens par nature."
+  ]
+ ]
+}

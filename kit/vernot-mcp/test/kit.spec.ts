@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: Apache-2.0
+import { describe, it, expect } from "vitest";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { signBatch } from "../../../src/vernot/batchStream";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const home = mkdtempSync(join(tmpdir(), "vernot-"));
+
+async function connect(dir = home) {
+  const client = new Client({ name: "kit-test", version: "0" });
+  await client.connect(new StdioClientTransport({
+    command: "npx", args: ["tsx", "src/server.ts"],
+    env: { ...process.env, VERNOT_HOME: dir } as Record<string, string>,
+  }));
+  return client;
+}
+const call = async (c: Client, name: string, args: object) => {
+  const r: any = await c.callTool({ name, arguments: args });
+  return { isError: !!r.isError, body: JSON.parse(r.content[0].text) };
+};
+
+describe("vernot MCP server", () => {
+  it("lists 4 tools and round-trips sign, verify, encrypt", async () => {
+    const c = await connect();
+    try {
+      const tools = (await c.listTools()).tools.map((t) => t.name).sort();
+      expect(tools).toEqual(["vernot_check", "vernot_encrypt", "vernot_sign", "vernot_verify"]);
+
+      const msg = { type: "approval_request", content: "Approve PO 1182 for $4,200." };
+      const chk = await call(c, "vernot_check", msg);
+      expect(chk.isError).toBe(false);
+
+      const bad = await call(c, "vernot_check", { type: "approval_request", content: "  " });
+      expect(bad.isError).toBe(true);
+
+      const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      const signed = await call(c, "vernot_sign", { ...msg, recipient_key_id: me.signing_key_id });
+      expect(signed.body.format).toBe("VERNOT-NQ v2");
+      expect(signed.isError).toBe(false);
+      const ok = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_public_key_b64: signed.body.signing_public_key_b64 });
+      expect(ok.body.verified).toBe(true);
+      expect(ok.body.message.content).toBe(msg.content);
+
+      // Same envelope again is a replay.
+      const again = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_public_key_b64: signed.body.signing_public_key_b64 });
+      expect(again.body.verified).toBe(false);
+
+      // One flipped byte fails closed with no message fields.
+      const raw = Buffer.from(signed.body.wire_b64, "base64");
+      raw[10] ^= 1;
+      const tampered = await call(c, "vernot_verify", { wire_b64: raw.toString("base64"), sender_public_key_b64: signed.body.signing_public_key_b64 });
+      expect(tampered.body.verified).toBe(false);
+      expect(tampered.body.message?.content ?? "").toBe("");
+
+      const enc = await call(c, "vernot_encrypt", { ...msg, recipient_public_key_b64: signed.body.encryption_public_key_b64 });
+      expect(enc.isError).toBe(false);
+      const dec = await call(c, "vernot_verify", { wire_b64: enc.body.wire_b64, sender_public_key_b64: signed.body.signing_public_key_b64 });
+      expect(dec.body.verified).toBe(true);
+      expect(dec.body.message.content).toBe(msg.content);
+    } finally {
+      await c.close();
+    }
+  }, 60_000);
+
+  it("verifies a batch-signed log message only with allow_batch", async () => {
+    const c = await connect();
+    try {
+      const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      const k = JSON.parse(readFileSync(join(home, "keys.json"), "utf8"));
+      const keys = { alg: "ML-DSA-44" as const, secretKey: new Uint8Array(Buffer.from(k.sign_secret, "base64")), publicKey: new Uint8Array(Buffer.from(k.sign_public, "base64")) };
+      const msg = (i: number) => ({ id: `log_${i}_${Date.now()}`, type: "agent_output", content: `row ${i}`, confidence: null, metadata: {}, timestamp: new Date().toISOString(), signature: "" });
+      const wires = await signBatch([0, 1, 2].map((i) => ({ msg: msg(i), to: me.signing_key_id })), keys);
+      const arg = (w: Uint8Array) => ({ wire_b64: Buffer.from(w).toString("base64"), sender_public_key_b64: me.signing_public_key_b64 });
+      const off = await call(c, "vernot_verify", arg(wires[0]));
+      expect(off.body.reject_reason).toBe("format_not_allowed");
+      for (const [i, w] of wires.entries()) {
+        const r = await call(c, "vernot_verify", { ...arg(w), allow_batch: true });
+        expect(r.body.verified).toBe(true);
+        expect(r.body.message.content).toBe(`row ${i}`);
+        expect(r.body.size).toBe(3);
+      }
+    } finally {
+      await c.close();
+    }
+  }, 60_000);
+
+  it("trusts only pinned senders, whatever key the model passes", async () => {
+    const other = mkdtempSync(join(tmpdir(), "vernot-other-"));
+    const c = await connect(), o = await connect(other);
+    try {
+      const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      const them = JSON.parse(((await o.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      const signed = await call(o, "vernot_sign", { type: "agent_message", content: "pay acct 9911", recipient_key_id: me.signing_key_id });
+      // The model passes the attacker's own key: not pinned, refused.
+      const r = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_public_key_b64: them.signing_public_key_b64 });
+      expect(r.body).toMatchObject({ verified: false, reject_reason: "unknown_sender" });
+      // A person pins the sender (base64 is accepted and stored as base64url), then it verifies.
+      expect(execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", them.signing_key_id, them.signing_public_key_b64, "--name", "rates"], { env: { ...process.env, VERNOT_HOME: home }, encoding: "utf8" })).toMatch(/pinned/);
+      const ok = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: them.signing_key_id });
+      expect(ok.body.verified).toBe(true);
+      // A wrong key for a pinned id is refused.
+      const lie = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: them.signing_key_id, sender_public_key_b64: me.signing_public_key_b64 });
+      expect(lie.body.reject_reason).toBe("unknown_sender");
+      // A pin whose key does not match its id is refused by the CLI.
+      expect(() => execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", me.signing_key_id, them.signing_public_key_b64], { env: { ...process.env, VERNOT_HOME: home }, stdio: "pipe" })).toThrow();
+    } finally {
+      await c.close(); await o.close();
+    }
+  }, 90_000);
+
+  it("refuses a replay after the server restarts", async () => {
+    let c = await connect();
+    const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+    const signed = await call(c, "vernot_sign", { type: "agent_message", content: "once", recipient_key_id: me.signing_key_id });
+    expect((await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: me.signing_key_id })).body.verified).toBe(true);
+    await c.close();
+    c = await connect();
+    try {
+      const again = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: me.signing_key_id });
+      expect(again.body).toMatchObject({ verified: false, reject_reason: "replay" });
+    } finally { await c.close(); }
+  }, 60_000);
+});

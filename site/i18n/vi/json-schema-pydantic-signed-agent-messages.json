@@ -1,0 +1,19 @@
+{
+  "src": "1f42a03e3da5",
+  "title": "JSON Schema và VERNOT: đúng cấu trúc, đúng người gửi",
+  "seoTitle": "JSON Schema và Pydantic cho thông điệp agent: kiểm tra cấu trúc, xác minh người gửi",
+  "description": "Schema kiểm tra thông điệp có đúng định dạng. Chữ ký kiểm tra ai đã gửi. Mỗi bên bỏ sót điều bên kia bắt được; hãy chạy kiểm tra chữ ký trước, rồi đến schema.",
+  "summary": "Một thông điệp giả mạo có thể đúng cấu trúc hoàn hảo, và một agent đáng tin cậy vẫn có thể gửi thông điệp lỗi. Bạn cần cả hai bước kiểm tra.",
+  "tldr": "<p>JSON Schema, Pydantic và structured output đảm bảo thông điệp của agent có đúng cấu trúc. Chúng không thể cho biết ai đã gửi nó. Trong bản demo của chúng tôi, một khoản hoàn tiền giả mạo $420 qua được schema và thất bại ở bước kiểm tra người gửi, trong khi một thông điệp thật từ một agent bị lỗi với số tiền âm qua được chữ ký và thất bại ở schema. Hãy xác minh chữ ký trước, rồi kiểm tra nội dung, rồi mới hành động.</p>",
+  "body": "\n<h2>Bản demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>In ra ba dòng. Thông điệp giả mạo: schema <code>true</code>, signer <code>false</code>. Thông điệp thật nhưng bị lỗi: schema <code>false</code>, signer <code>true</code>. Thông điệp tốt: cả hai đều <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Thông điệp</th><th>Chỉ schema</th><th>Chỉ VERNOT</th><th>Cả hai</th></tr></thead><tbody>\n<tr><td>Hàng giả đúng định dạng</td><td>Chấp nhận</td><td>Từ chối</td><td>Từ chối</td></tr>\n<tr><td>Agent đáng tin cậy gửi số tiền âm</td><td>Từ chối</td><td>Chấp nhận</td><td>Từ chối</td></tr>\n</tbody></table></div>\n<p>VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Bản demo chạy trên bản release candidate; toàn bộ script là <code>content/code/crossovers2.mts</code>. Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "Thứ tự nào?",
+      "Chữ ký trước. Nó rẻ, và không có lý do gì để kiểm tra văn bản mà dù sao bạn cũng sẽ từ chối."
+    ],
+    [
+      "Còn Pydantic?",
+      "Cùng ý tưởng: xác minh bằng VERNOT, rồi phân tích nội dung bằng model Pydantic của bạn. Bản demo dùng ajv, một trình kiểm tra JSON Schema cho JavaScript."
+    ]
+  ]
+}

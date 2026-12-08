@@ -1,0 +1,34 @@
+{
+ "measured": "2026-12-06",
+ "runtime": "Node.js 22, @noble/post-quantum 0.6.1, one core of a 2.1 GHz Intel Xeon cloud VM",
+ "note": "median of 200 signs/verifies, 50 keygens; signing time varies run to run",
+ "rows": [
+  {
+   "name": "ML-DSA-44",
+   "publicKey": 1312,
+   "secretKey": 2560,
+   "signature": 2420,
+   "keygenMs": 1.06,
+   "signMs": 3.8,
+   "verifyMs": 1.04
+  },
+  {
+   "name": "ML-DSA-65",
+   "publicKey": 1952,
+   "secretKey": 4032,
+   "signature": 3309,
+   "keygenMs": 1.82,
+   "signMs": 7.02,
+   "verifyMs": 2.51
+  },
+  {
+   "name": "ML-DSA-87",
+   "publicKey": 2592,
+   "secretKey": 4896,
+   "signature": 4627,
+   "keygenMs": 2.93,
+   "signMs": 7.21,
+   "verifyMs": 3.11
+  }
+ ]
+}

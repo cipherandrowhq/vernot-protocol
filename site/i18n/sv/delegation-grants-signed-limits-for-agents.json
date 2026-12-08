@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegeringsbevis: signerade gränser för vad en agent får göra",
+ "seoTitle": "Delegeringsbevis för AI-agenter: ett signerat underlag för vad en agent fick göra",
+ "description": "Ett delegeringsbevis är ett uttalande signerat av en utfärdarnyckel: den här agenten får göra de här sakerna, inom de här gränserna, fram till den här tidpunkten. Agentens meddelanden bär bevisen och verifierare kontrollerar varje länk.",
+ "summary": "En signatur visar vilken agent som agerade. Ett delegeringsbevis visar vilken nyckel som tillät det, och inom vilka gränser.",
+ "tldr": "<p>När en agent anropar ett verktyg eller godkänner en uppgift är nästa fråga vem som lät den göra det. Ett delegeringsbevis är ett uttalande signerat av en utfärdarnyckel: den här agenten får göra de här sakerna, inom de här gränserna (caveats), fram till den här tidpunkten. Agentens meddelanden bär bevisen i <code>vernot.delegation_chain</code>, och den mottagande sidan kontrollerar vart och ett mot nycklar den redan litar på. Det visar att utfärdarnyckeln signerade beviset, inte att en person godkände åtgärden.</p>",
+ "body": "\n<h2>Luckan en signatur lämnar</h2>\n<p>Ett signerat meddelande visar vilken agent som skickade det. Det säger ingenting om huruvida någon tillät agenten att skicka det. I dag finns den behörigheten oftast i en konfigurationsfil eller en adminvy, som förvaltas av samma part som skulle få skulden om det gick fel.</p>\n\n<h2>Så fungerar ett bevis</h2>\n<ul>\n<li>En utfärdarnyckel signerar ett bevis som namnger subjektets nyckel, ett <code>scope</code> av åtgärder som <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> eller <code>a2a:task_request</code>, en lista med <code>caveats</code> och en livslängd på upp till 7 dagar.</li>\n<li>Caveats begränsar värden i meddelandet: <code>max</code>, <code>min</code>, <code>eq</code> och <code>in</code> kontrollerar ett fält i de signerade argumenten, och <code>to</code> begränsar vilka nycklar agenten får adressera. En okänd caveat-typ misslyckas i kontrollen, så en verifierare ignorerar aldrig en gräns den inte förstår.</li>\n<li>Ett bevis kan peka på ett överordnat bevis, så att en agent kan lämna vidare en del av det den innehar till en annan agent.</li>\n<li>Meddelandet bär bevisen som <code>vernot.delegation_chain</code>. Mottagaren kontrollerar dem mot rotnycklar den litar på.</li>\n</ul>\n\n<h2>I kod</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python har samma anrop: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> och <code>check_message_delegation</code>.</p>\n\n<h2>Vad det visar, och vad det inte visar</h2>\n<p>Det visar att utfärdarnyckeln signerade beviset och att meddelandet höll sig inom det. Det visar inte att en person godkände åtgärden, att personen menade det eller att personens nyckel inte stals. Att knyta en nyckel till en person, och att skydda nyckeln, sker utanför VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Signerade överlämningskedjor</a></p>",
+ "faq": [
+  [
+   "Vad är ett delegeringsbevis?",
+   "Ett uttalande signerat av en utfärdarnyckel som låter en annan nyckel agera, med ett scope (till exempel <code>mcp:tool:search</code> eller <code>a2a:task_request</code>), caveats och ett utgångsdatum."
+  ],
+  [
+   "Vad kontrollerar en verifierare?",
+   "Att varje bevis är signerat av nyckeln ovanför det, leder tillbaka till en rotnyckel ni valt att lita på, inte har gått ut, och att meddelandet håller sig inom sitt scope och varje caveat."
+  ],
+  [
+   "Visar det att en person godkände åtgärden?",
+   "Nej. Det visar att utfärdarnyckeln signerade beviset. Om nyckeln tillhör en person, och om personen menade det, fastställer ni utanför VERNOT."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Manufatura: ordens de serviço e mudanças de setpoint assinadas de agentes de IA",
+ "seoTitle": "Agentes de IA na manufatura: ordens de serviço e mudanças de setpoint assinadas",
+ "description": "As fábricas estão adicionando agentes que agendam trabalhos, mudam receitas e abrem ordens de manutenção. Como assinar cada instrução permite que a linha recuse uma alterada ou repetida e como isso se encaixa ao lado da IEC 62443.",
+ "summary": "Ordens de serviço e mudanças de receita que a linha pode conferir antes de executá-las.",
+ "tldr": "<p>Quando um agente de planejamento ou de manutenção envia uma ordem de serviço, uma receita ou uma mudança de setpoint em direção à linha, o sistema que recebe deve conferir quem a enviou, que ela está inalterada e que não é um replay. Assinar cada instrução com a chave ML-DSA-44 do agente dá a ela essas verificações e deixa um registro do que foi pedido. Funciona ao lado das zonas e conduítes da IEC 62443, não no lugar deles.</p>",
+ "body": "\n<h2>Onde os agentes dão ordens</h2>\n<ul>\n<li>Um agente de programação libera trabalhos para uma célula de produção.</li>\n<li>Um agente de processo propõe uma mudança de receita ou de setpoint.</li>\n<li>Um agente de manutenção abre uma ordem de serviço e bloqueia uma máquina.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente assina a instrução, endereçada ao gateway de borda daquela célula.</li>\n<li>O gateway confere a assinatura, o destinatário, a atualidade e o replay e repassa apenas o que foi verificado.</li>\n<li>Ele assina de volta o que aplicou, de modo que os dois lados guardam o mesmo registro.</li>\n</ol>\n<p>É o mesmo padrão da <a href=\"/robots.html\">demonstração com robôs</a> e de <a href=\"/blog/receipts-for-robot-decisions.html\">Recibos para decisões de robôs</a>.</p>\n\n<h2>O que ele não faz</h2>\n<ul>\n<li>Não verifica se um setpoint é seguro. Os sistemas de segurança e os limites continuam decidindo.</li>\n<li>Não protege a rede da planta.</li>\n<li>Assinar acrescenta vários milissegundos e uma assinatura de 2.420 bytes por mensagem, então serve para ordens e mudanças, não para dados de sensores de alta taxa.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não está na versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "O VERNOT deixa uma planta em conformidade com a IEC 62443?",
+   "Não. A IEC 62443 cobre todo o programa de segurança de sistemas industriais. Mensagens assinadas são um controle que pode apoiar a integridade e a autenticação de mensagens entre os agentes e os sistemas que eles instruem."
+  ],
+  [
+   "Os CLPs conseguem verificar assinaturas ML-DSA?",
+   "Em geral, não diretamente. Verifique as assinaturas no gateway ou no serviço de borda na frente do controlador e repasse apenas as instruções que foram verificadas."
+  ]
+ ]
+}

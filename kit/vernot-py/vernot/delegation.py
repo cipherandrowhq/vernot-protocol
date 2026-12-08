@@ -1,0 +1,361 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Delegation grants (spec 12.8). Mirrors src/vernot/delegation.ts.
+
+A person's key signs what an agent key may do, for how long and within which limits. Grants
+chain (person -> agent -> sub-agent); each link can only narrow the one before it. The chain
+travels in a signed message's metadata under "vernot.delegation_chain", so the agent's signature covers it.
+
+    grant = issue_grant(jane, subject=bot.key_id, scope=["mcp:tool:transfer_funds"],
+                        caveats=[{"type": "max", "field": "/amount", "value": 1000}])
+    v = Vernot(bot, peers, delegation=[grant])            # every message carries the chain
+    check_message_delegation(msg, key_id, {"action": "mcp:tool:transfer_funds", "args": args},
+                             resolver, trusted_roots=[jane.key_id])
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import time
+from typing import Any, Callable, Iterable, Optional, Union
+
+from . import composite, mldsa44
+from .mldsa_levels import LEVELS
+from .jcs import jcs
+from .message import iso_ms, parse_ts
+from .verify import COMPOSITE, ML_DSA_44, UNAVAILABLE, KeyRecord, KeyResolver, b64url, from_b64url, resolve_key
+
+__all__ = [
+    "GRANT_CONTEXT", "DELEGATION_META_KEY", "MAX_CHAIN", "issue_grant", "verify_delegation", "check_message_delegation",
+    "encode_chain", "parse_chain", "grant_hash", "scope_allows",
+]
+
+GRANT_CONTEXT = b"vernot-grant-v1"
+DELEGATION_META_KEY = "vernot.delegation_chain"
+MAX_CHAIN = 8
+MAX_SCOPE = 64
+MAX_CAVEATS = 32
+MAX_GRANT_LIFETIME_MS = 7 * 24 * 3600 * 1000
+GRANT_SKEW_MS = 30_000
+
+_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s:*]+)*$")
+_SCOPE_RE = re.compile(r"^(\*|[a-z0-9_-]+(:[^\s:*]+)*(:\*)?)$")
+_FIELDS = {"vernot_grant", "id", "issuer", "subject", "principal", "scope", "caveats", "not_before", "expires_at", "parent", "sig"}
+
+Grant = dict  # the JSON object of spec 12.8
+Roots = Union[Iterable[str], Callable[[KeyRecord], bool]]
+
+
+def _signing_bytes(g: Grant) -> bytes:
+    return jcs({k: v for k, v in g.items() if k != "sig"}).encode("utf-8")
+
+
+def grant_hash(g: Grant) -> str:
+    """SHA-256 (hex) of a grant's JCS text, signature included: what a child grant puts in `parent`."""
+    return hashlib.sha256(jcs(g).encode("utf-8")).hexdigest()
+
+
+def encode_chain(chain: list[Grant]) -> str:
+    """The metadata value to put under "vernot.delegation_chain"."""
+    return jcs(chain)
+
+
+def _ts_ms(s: Any) -> Optional[int]:
+    if not isinstance(s, str) or not _TS_RE.match(s):
+        return None
+    try:
+        return parse_ts(s)
+    except Exception:
+        return None
+
+
+def _is_str(v: Any) -> bool:
+    return isinstance(v, str)
+
+
+def _shape_problem(g: Any) -> Optional[str]:
+    if not isinstance(g, dict):
+        return "grant is not an object"
+    for k in g:
+        if k not in _FIELDS:
+            return f"unknown field {k}"
+    if g.get("vernot_grant") != 1 or isinstance(g.get("vernot_grant"), bool):
+        return "vernot_grant must be 1"
+    if not _is_str(g.get("id")) or not 1 <= len(g["id"]) <= 128:
+        return "bad id"
+    if not _is_str(g.get("issuer")) or not _HEX64.match(g["issuer"]):
+        return "bad issuer"
+    if not _is_str(g.get("subject")) or not _HEX64.match(g["subject"]):
+        return "bad subject"
+    if "principal" in g and (not _is_str(g["principal"]) or len(g["principal"]) > 512):
+        return "bad principal"
+    sc = g.get("scope")
+    if not isinstance(sc, list) or not 1 <= len(sc) <= MAX_SCOPE:
+        return "bad scope"
+    for s in sc:
+        if not _is_str(s) or len(s) > 256 or not _SCOPE_RE.match(s):
+            return f"bad scope entry {s}"
+    cv = g.get("caveats")
+    if not isinstance(cv, list) or len(cv) > MAX_CAVEATS:
+        return "bad caveats"
+    for c in cv:
+        if not isinstance(c, dict) or not _is_str(c.get("type")):
+            return "bad caveat"
+    nb, exp = _ts_ms(g.get("not_before")), _ts_ms(g.get("expires_at"))
+    if nb is None:
+        return "bad not_before"
+    if exp is None:
+        return "bad expires_at"
+    if not 0 < exp - nb <= MAX_GRANT_LIFETIME_MS:
+        return "lifetime must be above 0 and at most 7 days"
+    if "parent" in g and (not _is_str(g["parent"]) or not _HEX64.match(g["parent"])):
+        return "bad parent"
+    if not _is_str(g.get("sig")):
+        return "bad sig"
+    return None
+
+
+def issue_grant(issuer, subject: str, scope: list[str], caveats: Optional[list[dict]] = None, ttl_ms: int = 3_600_000,
+                not_before: Optional[int] = None, principal: Optional[str] = None, parent: Optional[Grant] = None,
+                now: Optional[Callable[[], int]] = None) -> Grant:
+    """Signs a grant from `issuer` (an Identity) to `subject` (a key_id). Pass `parent` to extend a chain."""
+    t = now() if now else int(time.time() * 1000)
+    nb = t if not_before is None else not_before
+    if parent is not None and parent.get("subject") != issuer.key_id:
+        raise ValueError("issue_grant: the parent grant was not issued to this key")
+    body: Grant = {"vernot_grant": 1, "id": f"grt_{os.urandom(16).hex()}", "issuer": issuer.key_id, "subject": subject}
+    if principal is not None:
+        body["principal"] = principal
+    body.update({"scope": list(scope), "caveats": list(caveats or []), "not_before": iso_ms(nb), "expires_at": iso_ms(nb + ttl_ms)})
+    if parent is not None:
+        body["parent"] = grant_hash(parent)
+    problem = _shape_problem({**body, "sig": ""})
+    if problem:
+        raise ValueError(f"issue_grant: {problem}")
+    data = _signing_bytes(body)
+    if issuer.alg == COMPOSITE:
+        sig = composite.sign(data, issuer.secret_key, GRANT_CONTEXT)
+    elif issuer.alg in LEVELS:
+        sig = LEVELS[issuer.alg].sign(data, issuer.secret_key, GRANT_CONTEXT)
+    else:
+        sig = mldsa44.sign(data, issuer.secret_key, GRANT_CONTEXT)
+    return {**body, "sig": b64url(sig)}
+
+
+def parse_chain(v: Any) -> Optional[list[Grant]]:
+    """Parses the "vernot.delegation_chain" metadata value. None when it is not a well-formed chain."""
+    if not isinstance(v, str):
+        return None
+    try:
+        arr = json.loads(v)
+    except ValueError:
+        return None
+    if not isinstance(arr, list) or not 1 <= len(arr) <= MAX_CHAIN:
+        return None
+    return arr if all(_shape_problem(g) is None for g in arr) else None
+
+
+def scope_allows(scope: list[str], action: str) -> bool:
+    return any(s == "*" or s == action or (s.endswith(":*") and action.startswith(s[:-1])) for s in scope)
+
+
+def _scope_within(child: str, parent: list[str]) -> bool:
+    if "*" in parent:
+        return True
+    if child == "*":
+        return False
+    if child.endswith(":*"):
+        pre = child[:-1]
+        return any(p == child or (p.endswith(":*") and pre.startswith(p[:-1])) for p in parent)
+    return scope_allows(parent, child)
+
+
+_MISSING = object()
+
+
+def _pointer(doc: Any, path: str) -> Any:
+    if path == "":
+        return doc
+    if not path.startswith("/"):
+        return _MISSING
+    cur = doc
+    for raw in path[1:].split("/"):
+        key = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(cur, list):
+            if not re.fullmatch(r"0|[1-9]\d*", key) or int(key) >= len(cur):
+                return _MISSING
+            cur = cur[int(key)]
+        elif isinstance(cur, dict):
+            if key not in cur:
+                return _MISSING
+            cur = cur[key]
+        else:
+            return _MISSING
+    return cur
+
+
+def _scalar(v: Any) -> bool:
+    return v is None or isinstance(v, (str, bool, int, float))
+
+
+def _num(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _same(a: Any, b: Any) -> bool:
+    """Equality as in JavaScript ===: true is not 1, and 1 equals 1.0."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b
+    if _num(a) and _num(b):
+        return a == b
+    return type(a) is type(b) and a == b
+
+
+def check_caveat(c: dict, action: dict) -> str:
+    """"ok", "fail" or "unknown" (a type this verifier does not implement, or malformed)."""
+    t, f, args = c.get("type"), c.get("field"), action.get("args")
+    if t in ("max", "min"):
+        lim = c.get("value")
+        if not _is_str(f) or not _num(lim):
+            return "unknown"
+        v = _pointer(args, f)
+        if not _num(v):
+            return "fail"
+        return "ok" if (v <= lim if t == "max" else v >= lim) else "fail"
+    if t == "eq":
+        want = c.get("value", _MISSING)
+        if not _is_str(f) or want is _MISSING or not _scalar(want):
+            return "unknown"
+        v = _pointer(args, f)
+        return "ok" if v is not _MISSING and _scalar(v) and _same(v, want) else "fail"
+    if t == "in":
+        vals = c.get("values")
+        if not _is_str(f) or not isinstance(vals, list) or not all(_scalar(x) for x in vals):
+            return "unknown"
+        v = _pointer(args, f)
+        ok = v is not _MISSING and _scalar(v) and any(_same(v, x) for x in vals)
+        return "ok" if ok else "fail"
+    if t == "to":
+        ids = c.get("key_ids")
+        if not isinstance(ids, list) or not all(_is_str(x) for x in ids):
+            return "unknown"
+        return "ok" if action.get("recipient") in ids else "fail"
+    return "unknown"
+
+
+def _trusted_at(rec: KeyRecord, at: int) -> bool:
+    cuts = [parse_ts(x) if _ts_ms(x) is not None else _rfc3339(x) for x in (rec.revoked_at, rec.compromised_since) if x]
+    if cuts and not at < min(cuts):
+        return False
+    if rec.expires_at is not None:
+        exp = _ts_ms(rec.expires_at)
+        exp = exp if exp is not None else _rfc3339(rec.expires_at)
+        if not at < exp:
+            return False
+    return True
+
+
+def _rfc3339(s: str) -> float:
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp() * 1000
+    except Exception:
+        return -math.inf
+
+
+def _sig_ok(rec: KeyRecord, g: Grant) -> bool:
+    try:
+        sig = from_b64url(g["sig"])
+    except Exception:
+        return False
+    data = _signing_bytes(g)
+    try:
+        if rec.algorithm == COMPOSITE:
+            return composite.verify(sig, data, rec.public_key, GRANT_CONTEXT)
+        if rec.algorithm == ML_DSA_44:
+            return mldsa44.verify(sig, data, rec.public_key, GRANT_CONTEXT)
+        if rec.algorithm in LEVELS:
+            return LEVELS[rec.algorithm].verify(sig, data, rec.public_key, GRANT_CONTEXT)
+    except Exception:
+        return False
+    return False
+
+
+def _fail(reason: str, detail: str = "") -> dict:
+    return {"ok": False, "reason": reason, **({"detail": detail} if detail else {})}
+
+
+def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, resolver: KeyResolver, trusted_roots: Roots,
+                      at: Optional[int] = None) -> dict:
+    """Spec 12.8: whether `chain` lets `signer_key_id` take `action` ({"action", "args", "recipient"})."""
+    at = int(time.time() * 1000) if at is None else at
+    if not 1 <= len(chain) <= MAX_CHAIN:
+        return _fail("delegation_invalid", "chain length")
+    if not _is_str(action.get("action")) or not _ACTION_RE.match(action["action"]):
+        return _fail("delegation_scope", "bad action name")
+    roots = None if callable(trusted_roots) else set(trusted_roots)
+    # Shape and links first, for the whole chain, before any key lookup or signature check.
+    for i, g in enumerate(chain):
+        problem = _shape_problem(g)
+        if problem:
+            return _fail("delegation_invalid", f"grant {i}: {problem}")
+        if i == 0 and "parent" in g:
+            return _fail("delegation_invalid", "first grant has a parent")
+        if i > 0:
+            p = chain[i - 1]
+            if g.get("parent") != grant_hash(p):
+                return _fail("delegation_invalid", f"grant {i}: parent hash")
+            if g["issuer"] != p["subject"]:
+                return _fail("delegation_invalid", f"grant {i}: issuer is not the parent's subject")
+            if parse_ts(g["not_before"]) < parse_ts(p["not_before"]) or parse_ts(g["expires_at"]) > parse_ts(p["expires_at"]):
+                return _fail("delegation_invalid", f"grant {i}: outlives its parent")
+            if not all(_scope_within(s, p["scope"]) for s in g["scope"]):
+                return _fail("delegation_invalid", f"grant {i}: widens scope")
+    if chain[-1]["subject"] != signer_key_id:
+        return _fail("delegation_invalid", "last grant is not for the signer")
+    expires = math.inf
+    for i, g in enumerate(chain):
+        rec = resolve_key(resolver, g["issuer"])
+        if rec is UNAVAILABLE:
+            return _fail("unavailable")
+        if rec is None:
+            return _fail("delegation_untrusted", f"grant {i}: issuer key unknown")
+        if rec.key_id != g["issuer"] or hashlib.sha256(rec.public_key).hexdigest() != g["issuer"]:
+            return _fail("delegation_untrusted", f"grant {i}: issuer record does not match")
+        if i == 0 and not (trusted_roots(rec) if roots is None else rec.key_id in roots):
+            return _fail("delegation_untrusted", "root issuer is not trusted")
+        if not _trusted_at(rec, at):
+            return _fail("delegation_untrusted", f"grant {i}: issuer key not active")
+        if not _sig_ok(rec, g):
+            return _fail("delegation_signature", f"grant {i}")
+        if at + GRANT_SKEW_MS < parse_ts(g["not_before"]) or at >= parse_ts(g["expires_at"]):
+            return _fail("delegation_expired", f"grant {i}")
+        expires = min(expires, parse_ts(g["expires_at"]))
+        if not scope_allows(g["scope"], action["action"]):
+            return _fail("delegation_scope", f"grant {i}")
+        for c in g["caveats"]:
+            r = check_caveat(c, action)
+            if r == "unknown":
+                return _fail("delegation_caveat_unknown", f"grant {i}: {c.get('type')}")
+            if r == "fail":
+                return _fail("delegation_caveat", f"grant {i}: {c.get('type')}")
+    out = {"ok": True, "root_key_id": chain[0]["issuer"], "grant_ids": [g["id"] for g in chain], "expires_at": iso_ms(int(expires))}
+    if "principal" in chain[0]:
+        out["principal"] = chain[0]["principal"]
+    return out
+
+
+def check_message_delegation(msg: dict, signer_key_id: str, action: dict, resolver: KeyResolver, trusted_roots: Roots,
+                             required: bool = False, at: Optional[int] = None) -> dict:
+    """Checks the chain a verified message carries. With required=True a message without one fails."""
+    raw = (msg.get("metadata") or {}).get(DELEGATION_META_KEY)
+    if raw is None:
+        return _fail("delegation_required") if required else {"ok": True, "none": True}
+    chain = parse_chain(raw)
+    if chain is None:
+        return _fail("delegation_invalid", "metadata is not a grant chain")
+    return verify_delegation(chain, signer_key_id, action, resolver, trusted_roots, at)

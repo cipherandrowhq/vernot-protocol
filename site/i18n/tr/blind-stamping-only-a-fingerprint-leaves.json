@@ -1,0 +1,27 @@
+{
+ "src": "464763ccb516",
+ "title": "Kör damgalama: mesajınızı göndermeden bağımsız bir zaman damgası",
+ "seoTitle": "Yapay zeka ajanı mesajları için kör damgalama: ağınızdan yalnızca bir parmak izi çıkar",
+ "description": "Kör damgalamada ağınızdan yalnızca bir anahtar kimliği, 64 baytlık bir ML-DSA özeti ve imza çıkar. Damganın yine de neyi kanıtladığı ve neyi denetleyemediği.",
+ "summary": "Düzenlemeye tabi ekipler, mesaj içeriğini kimseye vermeden tarafsız bir kayıt ister. Kör damgalama mesajı değil, bir parmak izi gönderir.",
+ "tldr": "<p>VERNOT Cloud damgası, imzalı bir mesaja bağımsız bir zaman damgası ve kurcalanmayı belli eden bir makbuz günlüğünde bir yer verir. Kör kipte sizin tarafınız yalnızca ajanın anahtar kimliğini, imzalı mesajın 64 baytlık bir ML-DSA özetini ve imzayı gönderir. İmzayı doğrularız, anahtarın geçerli olduğunu denetleriz ve kendi zamanımızla karşı imzalarız. İçeriği asla görmeyiz; bu yüzden onun üzerinde içerik kuralları veya puanlama çalıştıramayız. Kör damgalama Cloud lansmanında geliyor.</p>",
+ "body": "\n<h2>Neden kör</h2>\n<p>Bankalar, sigortacılar ve sağlık ekipleri hiçbir tek tarafın denetlemediği bir kayıt ister. Çoğu, sonradan yalnızca bir parmak izi saklasa bile, mesaj içeriğini dış bir hizmete gönderemez. Kör damgalama, içeriğin en başta hiç çıkmaması demektir.</p>\n\n<h2>Ne gönderilir</h2>\n<p>Bir ML-DSA imzası, mesajın 64 baytlık bir özeti üzerinden hesaplanır. Kör kip bu özeti, imzayı ve ajanın anahtar kimliğini gönderir. Bu, mesajın kendisi olmadan imzayı kayıt defterindeki anahtara karşı doğrulamamıza yeter.</p>\n<ul>\n<li>İmzayı ve anahtarın o anda geçerli olduğunu, iptal edilmediğini denetleriz.</li>\n<li>ML-DSA anahtarımızla ve zamanımızla karşı imzalarız ve damgayı makbuz günlüğüne ekleriz.</li>\n<li>Makbuz, damganın kör olduğunu kaydeder.</li>\n</ul>\n\n<h2>Neyi yapamaz</h2>\n<p>İçeriği asla görmeyiz; bu yüzden içerik kuralları (\"bu ajan $10,000 üzerinde onay veremez\") ve mesaj puanlaması çalışamaz. Bunların bizim tarafımızdan denetlenmesini istiyorsanız tam damga kullanın. Birçok ekip ikisini karıştıracak: varsayılan olarak kör, kurallarının kapsadığı mesajlar için tam.</p>\n\n<h2>Damga başına ve hesap başına seçim</h2>\n<ul>\n<li>Her damga tam veya kör olabilir. SDK'lar ve ağ geçidi bir varsayılan alır ve bunu her çağrıda geçersiz kılabilirsiniz.</li>\n<li>Her hesap bir politika belirler: ikisine de izin ver, yalnızca kör veya yalnızca tam. Tüm bir kuruluş için yalnızca kör, Enterprise planındadır.</li>\n<li>İki kip de kotanıza aynı şekilde sayılır.</li>\n</ul>\n<p>Kör damgalama Cloud lansmanında geliyor. <a href=\"https://cipherandrow.com/pricing.html\">Planlanan fiyatlandırma</a> · <a href=\"/handoff-chains.html\">İmzalı devir zincirleri</a></p>",
+ "faq": [
+  [
+   "Kör damgalamayla ağımdan ne çıkar?",
+   "Ajanın anahtar kimliği, imzalı mesajın 64 baytlık bir ML-DSA özeti ve imza. Mesaj içeriği yok."
+  ],
+  [
+   "Kör bir damga yine de neyi kanıtlar?",
+   "Mesajı hangi anahtarın imzaladığını, anahtarın o anda geçerli olduğunu ve bağımsız bir tarafın onu ilk ne zaman gördüğünü. Herkes damgayı daha sonra, sakladığınız tam mesaja karşı denetleyebilir."
+  ],
+  [
+   "Kör bir damga neyi yapamaz?",
+   "İçeriği asla görmeyiz; bu yüzden içerik kurallarını veya mesaj puanlamasını uygulayamayız. Bunlar tam damga ister."
+  ],
+  [
+   "Kör damgalama daha pahalı mı?",
+   "Hayır. Kör ve tam damgalar damga kotanıza aynı şekilde sayılır. Tüm bir kuruluş için yalnızca kör politikası bir Enterprise özelliğidir."
+  ]
+ ]
+}

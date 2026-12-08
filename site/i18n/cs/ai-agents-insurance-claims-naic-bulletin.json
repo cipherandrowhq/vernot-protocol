@@ -1,0 +1,23 @@
+{
+ "src": "2647960561ac",
+ "title": "AI agenti při likvidaci pojistných událostí: auditní stopa pro bulletin NAIC o AI",
+ "seoTitle": "AI agenti pro pojistné události a upisování: záznamy pro vzorový bulletin NAIC o AI",
+ "description": "Vzorový bulletin NAIC o využívání AI pojišťovnami žádá písemný program AI a dokumentaci, kterou mohou regulátoři zkoumat. Jak podepsaná doporučení a schválení likvidátorem dávají agentní likvidaci a upisování záznam.",
+ "summary": "Když agent doporučí vyrovnání a likvidátor ho schválí, regulátor nebo soud se může později ptát, kdo co rozhodl. Podepsané zprávy odpoví.",
+ "tldr": "<p>Vzorový bulletin NAIC o používání systémů umělé inteligence pojišťovnami (NAIC Model Bulletin on the Use of Artificial Intelligence Systems by Insurers), přijatý v prosinci 2023 a převzatý asi polovinou států, očekává písemný program AI se správou, kontrolami rizik a dokumentací, kterou si regulátoři mohou při prověrce vyžádat. Když AI agent sestaví spis pojistné události a doporučí vyrovnání a likvidátor ho schválí, užitečným záznamem je doporučení, schválení a důkaz, že se ani jedno nezměnilo. VERNOT podepisuje obojí a razítko přidává nezávislý čas.</p>",
+ "body": "\n<h2>Co bulletin očekává</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">Vzorový bulletin NAIC</a> žádá pojišťovny používající systémy AI, aby přijaly písemný program: správu, řízení rizik a vnitřní kontroly, dohled nad externími dodavateli AI a záznamy, které mohou předložit, pokud o ně regulátor požádá. Colorado, Kalifornie, New York a Texas mají také vlastní pravidla či pokyny specifické pro pojišťovnictví; ověřte si své státy.</p>\n\n<h2>Rozhodnutí, které se zkoumá</h2>\n<p>Typický agentní tok likvidace: agent přečte dokumenty k nákladní pojistné události, zkontroluje je proti pojistce a pošle žádost o schválení: „Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.“ Likvidátor ji schválí, upraví nebo zamítne. O měsíce později se prověrka, stížnost nebo soudní spor ptá: co systém doporučil, co osoba rozhodla a kdy?</p>\n\n<h2>Jak podepisování pomáhá</h2>\n<ul>\n<li><b>Agent podepíše své doporučení</b> vlastním klíčem, přičemž pokrývá číslo události, částku, pojistku a dokumenty, o které se opíral, pomocí hashe.</li>\n<li><b>Schválení likvidátora je podepsané</b> a jmenuje doporučení, na které odpovídá, takže schválení $18,750 nelze číst jako schválení jiné částky.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Razítko</a> přidává nezávislý čas</b> a doklad v logu, na kterém je manipulace vidět, uchovávaném nejméně 7 let.</li>\n</ul>\n<p>Výsledkem je krátký, ověřitelný řetězec pro každé rozhodnutí, oddělený od vlastní databáze systému likvidace. Ukazuje, kdo doporučil a kdo schválil, ne zda bylo rozhodnutí spravedlivé; to stále vyžaduje testování a přezkum vašich modelů.</p>\n\n<h2>I upisování</h2>\n<p>Stejný vzorec platí pro upisovací agenty: agent podepíše své shrnutí rizika a postoupení, upisovatel podepíše rozhodnutí. Když pravidlo vyžaduje vysvětlit nepříznivé rozhodnutí, můžete přesně ukázat, co agent v danou dobu řekl.</p>\n<p class=\"small\">VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Podepisuje pomocí ML-DSA-44. Nic z toho není právní poradenství.</p>",
+ "faq": [
+  [
+   "Co je vzorový bulletin NAIC o AI?",
+   "Vzorový bulletin přijatý Národní asociací pojišťovacích komisařů (NAIC) v prosinci 2023. Stanoví očekávání pro pojišťovny používající systémy AI: písemný program AI zahrnující správu, řízení rizik a vnitřní kontroly, externí dodavatele a dokumentaci, kterou pojišťovna může předložit při šetření nebo prověrce tržního chování. Platí ve státech, které ho přijmou; NAIC vede mapu přijetí."
+  ],
+  [
+   "Vyžaduje bulletin podepsané záznamy?",
+   "Ne. Žádá správu a dokumentaci, ne technologii. Podepsané záznamy jsou jedním ze způsobů, jak dokumentaci jednotlivých rozhodnutí ztížit zpochybnit."
+  ],
+  [
+   "Kde se AI agenti dnes v likvidaci objevují?",
+   "Příjem a třídění, kontroly dokumentů, signály podvodu, návrhy rezerv a doporučení vyrovnání, obvykle s likvidátorem, který schvaluje vše, co vede k výplatě peněz."
+  ]
+ ]
+}

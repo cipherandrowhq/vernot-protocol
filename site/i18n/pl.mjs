@@ -1,0 +1,30 @@
+// Polish. Drafted by Claude from the English launch build; no native speaker has read it yet.
+// Posts are in i18n/pl/<slug>.json; each `src` is the English post's fingerprint (see i18n/source.mjs).
+export default {
+  ui: {
+    skip: "Przejdź do treści", search: "Szukaj", searchDocs: "Szukaj w dokumentacji", menu: "Menu",
+    preview: "Prywatny podgląd, jeszcze nie opublikowano.", home: "Strona główna", blog: "Blog",
+    quickstart: "Szybki start", spec: "Specyfikacja", checker: "Weryfikator", extensions: "Rozszerzenia",
+    cta: "Lista oczekujących na VERNOT Cloud", ctaOpen: "Zdobądź VERNOT Cloud",
+    footAbout: "Verified Notation, czyt. wer·NOH, jak Merlot przez V: otwarty protokół bezpiecznej kwantowo komunikacji między agentami AI.",
+    footStewarded: "Napisane i prowadzone przez",
+    footRights: "© 2026 Cipher & Row. Cipher & Row jest zarejestrowanym znakiem towarowym; VERNOT i VERNOT Cloud są znakami towarowymi Cipher & Row.",
+    footPatent: "VERNOT ma zgłoszenie patentowe w toku; specyfikację można wdrażać bez opłat licencyjnych.",
+    protocol: "Protokół", learn: "Nauka", ecosystem: "Ekosystem", contact: "Kontakt",
+    howToUse: "Jak używać", howToUseVernot: "Jak używać VERNOT", howItWorks: "Jak to działa", testVectors: "Wektory testowe", formats: "Porównanie formatów",
+    sdks: "SDK i MCP", highVolume: "Duży wolumen", robots: "Roboty", security: "Bezpieczeństwo",
+    industries: "Przykłady według branż", useCases: "Przypadki użycia", webhooks: "Podpisane webhooki", faq: "FAQ",
+    community: "Społeczność", playground: "Playground", press: "Dla prasy", cloud: "VERNOT Cloud (hostowany, od Cipher & Row)",
+    email: "Napisz do nas", legal: "Prywatność i regulamin", vuln: "Zgłoś podatność", status: "Status systemu",
+    by: "Autor:", draft: "(wersja robocza)", shortAnswer: "Krótka odpowiedź", questions: "Pytania",
+    moreFrom: "Więcej z", blogName: "bloga VERNOT",
+    tagline: "Odporne na ataki kwantowe, stworzone dla agentów AI.", subline: "Podpisane. Zweryfikowane. Bezpieczne kwantowo.", worksWith: "Działa z A2A, MCP i x402",
+    closing: "VERNOT to protokół natywny dla AI: pola wiadomości agentów, podpisane wywołania narzędzi MCP, wiadomości A2A i żądania x402, kontrole odpowiedzi i potwierdzenia, a wszędzie podpisy ML-DSA-44.",
+    onThisPage: "Na tej stronie", readIn: "Czytaj po",
+    englishNote: "",
+    indexTitle: "Blog VERNOT: bezpieczeństwo postkwantowe dla agentów AI",
+    indexDesc: "Bezpieczeństwo postkwantowe dla twórców agentów AI: po co podpisywać wiadomości agentów, potwierdzenia, A2A i x402, zalecenie NSA, podpisy ML-DSA i lista kontrolna gotowości.",
+    indexLede: "Bezpieczeństwo postkwantowe dla tych, którzy budują agentów AI.",
+    authorTitle: "Współzałożyciel i CEO, Cipher & Row",
+  },
+};

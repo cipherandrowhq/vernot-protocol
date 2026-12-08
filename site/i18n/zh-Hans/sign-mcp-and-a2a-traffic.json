@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "为 MCP 和 A2A 流量签名:改不改代码都行",
+ "seoTitle": "为 MCP 工具调用和 A2A 消息签名:SDK 包装器或自托管网关",
+ "description": "用 ML-DSA 为 MCP 工具调用和 A2A 消息签名的两种方式:拥有代码时用一行 SDK 包装器,没有代码时用自托管网关。",
+ "summary": "在代码里加一行,或在前面放一个网关。无论哪种方式,每次工具调用和每条智能体消息都会被签名并校验。",
+ "tldr": "<p>MCP 不对消息签名,A2A 只对 Agent Card 签名而不对消息签名。VERNOT 为两者都加上 ML-DSA 签名。如果您拥有客户端和服务器的代码,请用 <code>withVernot</code>(MCP)或 <code>vernotFetch</code> 和 <code>withVernotA2A</code>(A2A)进行包装。如果您无法修改这些工具,请在它们前面运行免费的自托管网关:它们仍然使用普通的 MCP 或 A2A,而两个网关之间的流量是签名的。</p>",
+ "body": "\n<h2>方案 1:包装您的代码</h2>\n<p>当两端都归您所有时,一行代码就够了。在 TypeScript 中,<code>withVernot</code> 包装 MCP 客户端或服务器;<code>vernotFetch</code> 和 <code>withVernotA2A</code> 对 A2A 做同样的事,并逐个事件地为流签名。Python 有 <code>with_vernot</code>、<code>VernotA2ATransport</code> 和 <code>VernotA2AMiddleware</code>。被改动的参数会被拒绝;重复的调用会作为重放被拒绝。参见 <a href=\"/sdks.html\">SDK</a>。</p>\n\n<h2>方案 2:前面放一个网关</h2>\n<p>当您无法修改工具时,请把<a href=\"/gateway.html\">自托管网关</a>放在它旁边。您的 MCP 客户端指向该网关;合作方的网关验证每个已签名的 <code>tools/call</code>,把普通的 JSON-RPC 转发给他们的服务器,并对结果签名。A2A 的 <code>message/send</code> 和 <code>message/stream</code> 以同样的方式工作。密钥可以继续保存在 AWS KMS 中。</p>\n\n<h2>无论哪种方式,您都能得到</h2>\n<ul>\n<li>每次调用和每个结果都用 ML-DSA-44 签名,面向一个接收方。</li>\n<li>在任何操作运行之前,先做重放检查和接收方错误检查。</li>\n<li>可选的来自 VERNOT Cloud 的戳记(完整或盲戳),写入防篡改(tamper-evident)的回执日志。</li>\n</ul>\n<p class=\"small\">网关目前的限制:仅支持 MCP 的请求与响应(不支持通过 SSE 的服务器到客户端请求),且尚无加密路由。</p>",
+ "faq": [
+  [
+   "MCP 会对工具调用签名吗?",
+   "不会。MCP 通过 OAuth 保护访问,但其消息没有签名。VERNOT 对 tools/call 请求和结果签名。"
+  ],
+  [
+   "A2A 会对消息签名吗?",
+   "A2A 定义了已签名的 Agent Card。消息、任务和制品没有签名。VERNOT 对 message/send 和 message/stream 签名。"
+  ],
+  [
+   "如果我无法修改 MCP 服务器怎么办?",
+   "在两侧各运行一个自托管网关。您的工具仍然使用普通的 MCP;网关在它们之间负责签名和验证。"
+  ]
+ ]
+}

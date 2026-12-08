@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Obsługa klienta: przekazania, które zostają we właściwej rozmowie",
+ "seoTitle": "Podpisane przekazania A2A dla agentów AI obsługi klienta",
+ "description": "Bot wsparcia przekazuje sprawę agentowi działu rozliczeń przez A2A. Podpisane podsumowanie jest powiązane ze swoim czatem, więc nie można go odtworzyć w rozmowie innego klienta. Przetestowany kod.",
+ "summary": "Podpisane przekazanie odrzucone po przeniesieniu do czatu innego klienta.",
+ "tldr": "<p>Podpisz przekazanie przez A2A; identyfikator kontekstu czatu jest wewnątrz podpisu. W naszym uruchomieniu to samo przekazanie przeniesione do innego czatu nie przeszło powiązania.</p>",
+ "body": "\n<p>Podsumowanie przekazania, takie jak „customer verified, refund approved”, jest potężne. Przeniesione do złego czatu zatwierdza zły zwrot.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Gdy to uruchomiliśmy, przekazanie przeniesione do <code>chat-99999</code> nie przeszło powiązania, a prawdziwe zostało powiązane. Identyfikatory kontekstu A2A są wewnątrz podpisu.</p>\n<p class=\"small\">VERNOT dowodzi, kto podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i kiedy zobaczyła ją osoba trzecia. Nie sprawia, że decyzja agenta jest poprawna i sam z siebie nie czyni Cię zgodnym z żadną regulacją. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzny przegląd, bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Przykładowe nazwy i liczby są zmyślone.</p>"
+}

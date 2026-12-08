@@ -1,0 +1,62 @@
+name: Publish to the MCP Registry
+
+# Lists @vernotprotocol/mcp on registry.modelcontextprotocol.io from kit/vernot-mcp/server.json.
+# Run by hand only after that version is live on npm: the registry checks the npm package's
+# mcpName. Auth is DNS: the vernot.dev TXT record holds the public key, and the Ed25519
+# private key is the MCP_REGISTRY_KEY secret in the mcp-registry environment.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: mcp-registry
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.23
+    defaults:
+      run:
+        working-directory: kit/vernot-mcp
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: server.json matches the live npm package
+        run: |
+          set -euo pipefail
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          mcp="$(node -p "require('./package.json').mcpName")"
+          [ "$(node -p "require('./server.json').name")" = "$mcp" ]
+          [ "$(node -p "require('./server.json').version")" = "$version" ]
+          live="$(npm view "$name@$version" mcpName)"
+          if [ "$live" != "$mcp" ]; then
+            echo "::error::$name@$version is not live on npm with mcpName $mcp. Approve the npm release first."
+            exit 1
+          fi
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Log in with the vernot.dev DNS key
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_KEY }}
+        run: ./mcp-publisher login dns --domain vernot.dev --private-key "$MCP_PRIVATE_KEY"
+      - run: ./mcp-publisher publish
+      - run: rm -f mcp-publisher

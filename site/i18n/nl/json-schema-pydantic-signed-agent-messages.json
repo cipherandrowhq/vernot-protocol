@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema en VERNOT: de juiste vorm, de juiste afzender",
+ "seoTitle": "JSON Schema en Pydantic voor agentberichten: valideer de vorm, verifieer de afzender",
+ "description": "Een schema controleert of een bericht goed gevormd is. Een handtekening controleert wie het heeft verstuurd. Elk mist wat de ander vangt; draai eerst de handtekeningcontrole en daarna het schema.",
+ "summary": "Een vervalst bericht kan perfect van vorm zijn, en een vertrouwde agent kan een kapot bericht sturen. U hebt beide controles nodig.",
+ "tldr": "<p>JSON Schema, Pydantic en gestructureerde uitvoer zorgen dat het bericht van een agent de juiste vorm heeft. Ze kunnen niet zeggen wie het heeft verstuurd. In onze demo slaagde een vervalste terugbetaling van $420 voor het schema en faalde ze bij de afzendercontrole, terwijl een echt bericht van een agent met een bug, met een negatief bedrag, slaagde voor de handtekening en faalde voor het schema. Verifieer eerst de handtekening, valideer dan de inhoud en handel pas daarna.</p>",
+ "body": "\n<h2>De demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Toont drie regels. Het vervalste bericht: schema <code>true</code>, ondertekenaar <code>false</code>. Het bericht dat echt is maar een bug bevat: schema <code>false</code>, ondertekenaar <code>true</code>. Het goede bericht: beide <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Bericht</th><th>Alleen schema</th><th>Alleen VERNOT</th><th>Beide</th></tr></thead><tbody>\n<tr><td>Goed gevormde vervalsing</td><td>Geaccepteerd</td><td>Geweigerd</td><td>Geweigerd</td></tr>\n<tr><td>Vertrouwde agent stuurt een negatief bedrag</td><td>Geweigerd</td><td>Geaccepteerd</td><td>Geweigerd</td></tr>\n</tbody></table></div>\n<p>VERNOT is nog niet bij 1.0 en is alleen intern getoetst, nog niet extern geaudit. De demo draait op de release candidate; het volledige script is <code>content/code/crossovers2.mts</code>. Meer: <a href=\"/how-to-use.html\">VERNOT gebruiken</a>.</p>",
+ "faq": [
+  [
+   "In welke volgorde?",
+   "Eerst de handtekening. Die is goedkoop, en het heeft geen zin tekst te valideren die u toch gaat weigeren."
+  ],
+  [
+   "Pydantic?",
+   "Hetzelfde idee: verifieer met VERNOT en parseer de inhoud daarna met uw Pydantic-model. De demo gebruikt ajv, een JSON Schema-validator voor JavaScript."
+  ]
+ ]
+}

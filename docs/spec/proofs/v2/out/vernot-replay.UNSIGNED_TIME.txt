@@ -1,0 +1,340 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory VernotReplay] Theory loaded
+[Theory VernotReplay] Theory translated
+[Theory VernotReplay] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+theory VernotReplay
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, h/1, pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+macros: signed( ns, kid, id, ts, body ) =  <'msg', ns, kid, id, body>
+
+restriction equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+rule (modulo E) Signer_Key:
+   [ Fr( ~sk ) ]
+  --[ SignerKey( h(pk(~sk)) ) ]->
+   [
+   !SigSk( h(pk(~sk)), ~sk ), !SigPk( h(pk(~sk)), pk(~sk) ), Out( pk(~sk) )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_Sig:
+   [ !SigSk( kid, sk ) ] --[ RevealSig( kid ) ]-> [ Out( sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Send:
+   [ !SigSk( h(pk(sk)), sk ), Fr( ~id ), Fr( ~ts ), Fr( ~body ) ]
+  --[ Sent( h(pk(sk)), $ns, ~id, ~ts, ~body ) ]->
+   [
+   Out( <<'msg', $ns, h(pk(sk)), ~id, ~ts, ~body>, 
+         sign(signed($ns, h(pk(sk)), ~id, ~ts, ~body), sk)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send:
+     [ !SigSk( h(pk(sk)), sk ), Fr( ~id ), Fr( ~ts ), Fr( ~body ) ]
+    --[ Sent( h(pk(sk)), $ns, ~id, ~ts, ~body ) ]->
+     [
+     Out( <<'msg', $ns, h(pk(sk)), ~id, ~ts, ~body>, 
+           sign(<'msg', $ns, h(pk(sk)), ~id, ~body>, sk)>
+     )
+     ]
+  */
+
+restriction skew_bound:
+  "∀ V V2 ts #p #f.
+    ((ClockPast( V, ts ) @ #p) ∧ (FreshRead( V2, ts ) @ #f)) ⇒ (#f < #p)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ V V2 ts #p #f.
+    ((ClockPast( V, ts ) @ #p) ∧ (FreshRead( V2, ts ) @ #f)) ⇒ (#f < #p)"
+  */
+
+restriction own_clock_stale:
+  "∀ V ts #s #f.
+    ((ClockStale( V, ts ) @ #s) ∧ (FreshRead( V, ts ) @ #f)) ⇒ (#f < #s)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ V ts #s #f.
+    ((ClockStale( V, ts ) @ #s) ∧ (FreshRead( V, ts ) @ #f)) ⇒ (#f < #s)"
+  */
+
+rule (modulo E) Slot_Init:
+   [ In( <ns, kid, id> ) ]
+  --[ SlotInit( ns, kid, id ) ]->
+   [ Slot( ns, kid, id, 'empty' ) ]
+
+  /* has exactly the trivial AC variant */
+
+restriction slot_init_once:
+  "∀ ns kid id #i #j.
+    ((SlotInit( ns, kid, id ) @ #i) ∧ (SlotInit( ns, kid, id ) @ #j)) ⇒
+    (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ ns kid id #i #j.
+    ((SlotInit( ns, kid, id ) @ #i) ∧ (SlotInit( ns, kid, id ) @ #j)) ⇒
+    (#i = #j)"
+  */
+
+rule (modulo E) Verify_Accept:
+   [
+   In( <<'msg', ns, kid, id, ts, body>, sg> ), !SigPk( kid, pkS ),
+   Slot( ns, kid, id, 'empty' )
+   ]
+  --[
+  Eq( verify(sg, signed(ns, kid, id, ts, body), pkS), true ),
+  FreshRead( $V, ts ), Accept( $V, ns, kid, id, ts, body )
+  ]->
+   [ Slot( ns, kid, id, <'full', ts> ) ]
+
+  /*
+  rule (modulo AC) Verify_Accept:
+     [
+     In( <<'msg', ns, kid, id, ts, body>, sg> ), !SigPk( kid, pkS ),
+     Slot( ns, kid, id, 'empty' )
+     ]
+    --[
+    Eq( z, true ), FreshRead( $V, ts ), Accept( $V, ns, kid, id, ts, body )
+    ]->
+     [ Slot( ns, kid, id, <'full', ts> ) ]
+    variants (modulo AC)
+    1. body  = body.19
+       id    = id.20
+       kid   = kid.21
+       ns    = ns.22
+       pkS   = pkS.23
+       sg    = sg.24
+       z     = verify(sg.24, <'msg', ns.22, kid.21, id.20, body.19>, pkS.23)
+    
+    2. body  = body.40
+       id    = id.41
+       kid   = kid.42
+       ns    = ns.43
+       pkS   = pk(x.77)
+       sg    = sign(<'msg', ns.43, kid.42, id.41, body.40>, x.77)
+       z     = true
+  */
+
+rule (modulo E) Store_Expire:
+   [ Slot( ns, kid, id, <'full', ts> ) ]
+  --[ ClockPast( $V, ts ), Expire( $V, ns, kid, id, ts ) ]->
+   [ Slot( ns, kid, id, 'empty' ) ]
+
+  // loop breaker: [0]
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Clock_Stale_Reading:
+   [ In( ts ) ] --[ ClockStale( $V, ts ) ]-> [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma exec_accept:
+  exists-trace
+  "∃ V ns kid id ts m #i #s.
+    ((Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+     (Sent( kid, ns, id, ts, m ) @ #s)) ∧
+    (¬(∃ k #r. RevealSig( k ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ V ns kid id ts m #i #s.
+  (Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+  (Sent( kid, ns, id, ts, m ) @ #s)
+ ∧
+  ∀ k #r. (RevealSig( k ) @ #r) ⇒ ⊥"
+*/
+by sorry
+
+lemma exec_two_verifiers:
+  exists-trace
+  "∃ V V2 ns kid id id2 ts ts2 m m2 #i #j.
+    ((((Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+       (Accept( V2, ns, kid, id2, ts2, m2 ) @ #j)) ∧
+      (¬(V = V2))) ∧
+     (¬(id = id2))) ∧
+    (¬(∃ k #r. RevealSig( k ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ V V2 ns kid id id2 ts ts2 m m2 #i #j.
+  (Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+  (Accept( V2, ns, kid, id2, ts2, m2 ) @ #j)
+ ∧
+  (¬(V = V2)) ∧ (¬(id = id2)) ∧ (∀ k #r. (RevealSig( k ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_expire_then_accept:
+  exists-trace
+  "∃ V V2 V3 ns kid id ts m id2 ts2 m2 #i #e #j.
+    (((((Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+        (Expire( V2, ns, kid, id, ts ) @ #e)) ∧
+       (Accept( V3, ns, kid, id2, ts2, m2 ) @ #j)) ∧
+      (#i < #e)) ∧
+     (#e < #j)) ∧
+    (¬(∃ k #r. RevealSig( k ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ V V2 V3 ns kid id ts m id2 ts2 m2 #i #e #j.
+  (Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+  (Expire( V2, ns, kid, id, ts ) @ #e) ∧
+  (Accept( V3, ns, kid, id2, ts2, m2 ) @ #j)
+ ∧
+  (#i < #e) ∧ (#e < #j) ∧ (∀ k #r. (RevealSig( k ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_stale_after_accept:
+  exists-trace
+  "∃ V V2 ns kid id ts m #i #s.
+    ((((Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+       (ClockStale( V2, ts ) @ #s)) ∧
+      (#i < #s)) ∧
+     (¬(V = V2))) ∧
+    (¬(∃ k #r. RevealSig( k ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ V V2 ns kid id ts m #i #s.
+  (Accept( V, ns, kid, id, ts, m ) @ #i) ∧ (ClockStale( V2, ts ) @ #s)
+ ∧
+  (#i < #s) ∧ (¬(V = V2)) ∧ (∀ k #r. (RevealSig( k ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma replay_at_most_once:
+  all-traces
+  "∀ V V2 ns kid id ts ts2 m m2 #i #j.
+    ((Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+     (Accept( V2, ns, kid, id, ts2, m2 ) @ #j)) ⇒
+    ((#i = #j) ∨ (∃ #r. RevealSig( kid ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ V V2 ns kid id ts ts2 m m2 #i #j.
+  (Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+  (Accept( V2, ns, kid, id, ts2, m2 ) @ #j)
+ ∧
+  (¬(#i = #j)) ∧ (∀ #r. (RevealSig( kid ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( !SigPk( kid, pk(x) ) ▶₁ #i )
+    case Signer_Key
+    solve( Slot( ns, h(pk(~sk)), id, 'empty' ) ▶₂ #i )
+      case Slot_Init
+      solve( !SigPk( h(pk(~sk)), pk(x) ) ▶₁ #j )
+        case Signer_Key
+        solve( Slot( ns, h(pk(~sk)), id, 'empty' ) ▶₂ #j )
+          case Store_Expire
+          solve( !KU( sign(<'msg', ns, h(pk(~sk)), id, m>, ~sk) ) @ #vk.19 )
+            case Send
+            solve( !KU( sign(<'msg', $ns, h(pk(~sk)), ~id, m2>, ~sk) ) @ #vk.23 )
+              case Send
+              solve( Slot( $ns, h(pk(~sk)), ~id, <'full', ts.2> ) ▶₀ #vr.2 )
+                case Verify_Accept_case_1
+                solve( !KU( ~id ) @ #vk.15 )
+                  case Send
+                  solve( !KU( ~body ) @ #vk.19 )
+                    case Send
+                    solve( !KU( h(pk(~sk)) ) @ #vk.16 )
+                      case Send
+                      SOLVED // trace found
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma replay_at_most_once_per_verifier:
+  all-traces
+  "∀ V ns kid id ts ts2 m m2 #i #j.
+    ((Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+     (Accept( V, ns, kid, id, ts2, m2 ) @ #j)) ⇒
+    ((#i = #j) ∨ (∃ #r. RevealSig( kid ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ V ns kid id ts ts2 m m2 #i #j.
+  (Accept( V, ns, kid, id, ts, m ) @ #i) ∧
+  (Accept( V, ns, kid, id, ts2, m2 ) @ #j)
+ ∧
+  (¬(#i = #j)) ∧ (∀ #r. (RevealSig( kid ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma accepted_was_sent:
+  all-traces
+  "∀ V ns kid id ts m #i.
+    (Accept( V, ns, kid, id, ts, m ) @ #i) ⇒
+    ((∃ #j. (Sent( kid, ns, id, ts, m ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevealSig( kid ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ V ns kid id ts m #i.
+  (Accept( V, ns, kid, id, ts, m ) @ #i)
+ ∧
+  (∀ #j. (Sent( kid, ns, id, ts, m ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealSig( kid ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-11-20 19:51:47.56213631 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: vernot-replay.spthy
+
+  processing time: 0.90s
+  
+  exec_accept (exists-trace): analysis incomplete (1 steps)
+  exec_two_verifiers (exists-trace): analysis incomplete (1 steps)
+  exec_expire_then_accept (exists-trace): analysis incomplete (1 steps)
+  exec_stale_after_accept (exists-trace): analysis incomplete (1 steps)
+  replay_at_most_once (all-traces): falsified - found trace (13 steps)
+  replay_at_most_once_per_verifier (all-traces): analysis incomplete (1 steps)
+  accepted_was_sent (all-traces): analysis incomplete (1 steps)
+
+==============================================================================

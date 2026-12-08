@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "RH e folha de pagamento: pedidos de alteração assinados barram atualizações forjadas de dados bancários",
+ "seoTitle": "Agentes de IA em RH e folha de pagamento: alterações assinadas de dados bancários e de remuneração",
+ "description": "Um pedido forjado para trocar os dados bancários de um funcionário é uma fraude comum na folha de pagamento. Quando agentes de RH e de folha repassam alterações entre si, assinar cada pedido mostra quem pediu e que nada mudou no caminho.",
+ "summary": "Alterações de remuneração e de dados bancários que o agente de folha consegue conferir antes de aplicá-las.",
+ "tldr": "<p>O desvio de folha, em que alguém pede que o pagamento de um funcionário vá para uma conta nova, é uma fraude bem conhecida. À medida que assistentes de RH e agentes de folha de pagamento começam a repassar essas alterações entre si, o lado da folha deve conferir se o pedido veio do agente certo, está inalterado e não é um pedido antigo repetido (replay). Assinar cada pedido de alteração dá a ele essa verificação, e uma confirmação assinada dá ao RH um registro do que foi aplicado. Isso não prova que o funcionário fez o pedido; quem faz isso é o seu login e a sua etapa de confirmação.</p>",
+ "body": "\n<h2>Onde os agentes repassam alterações</h2>\n<ul>\n<li>Um assistente de RH recebe de um funcionário uma alteração de dados bancários e a envia para a folha.</li>\n<li>Um agente de remuneração envia um aumento aprovado para o sistema de folha.</li>\n<li>Um agente de triagem envia uma lista de candidatos pré-selecionados para o assistente de um recrutador.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente de RH assina a alteração com a sua chave, endereçada ao agente de folha.</li>\n<li>O agente de folha confere a assinatura, o destinatário, a atualidade e o replay. Um número de conta alterado falha com <code>bad_signature</code>.</li>\n<li>A folha assina uma confirmação do que aplicou, citando o id da requisição.</li>\n</ol>\n\n<h2>O que isso não faz</h2>\n<ul>\n<li>Não prova que uma pessoa fez o pedido. Uma assinatura prova qual chave assinou.</li>\n<li>Não verifica se uma alteração de remuneração é permitida. Quem faz isso são as suas regras de aprovação.</li>\n<li>As regras de proteção de dados pessoais continuam valendo para tudo o que você envia. A assinatura não criptografa por padrão; assine e criptografe se a mensagem carregar dados pessoais entre sistemas.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era destinada e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não chegou à versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Ele assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "Mensagens assinadas conseguem impedir a fraude de desvio de folha?",
+   "Elas impedem uma parte dela: um pedido de alteração forjado ou modificado entre os seus próprios sistemas. Não impedem um atacante que assume a conta do funcionário e pede pelo canal normal. Mantenha uma segunda confirmação, como um aviso ao endereço antigo, para alterações bancárias."
+  ],
+  [
+   "Isso ajuda com as regras sobre IA na contratação?",
+   "Apenas como registro. Regras como a Local Law 144 da cidade de Nova York sobre ferramentas automatizadas de decisão de emprego pedem auditorias de viés e avisos. Um registro assinado do que um agente de triagem recomendou, e quando, pode ajudar a mostrar o que aconteceu. Não é uma auditoria de viés."
+  ]
+ ]
+}

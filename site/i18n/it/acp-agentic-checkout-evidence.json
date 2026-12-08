@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: prove per il checkout agentico e i pagamenti delegati",
+ "seoTitle": "Prove delle richieste firmate ACP (Agentic Commerce Protocol) con VERNOT",
+ "description": "ACP firma le richieste e limita l'ambito dei token di pagamento, ma non conserva alcun registro duraturo. VERNOT verifica l'header Signature e collega il token delegato al checkout che ha pagato.",
+ "summary": "ACP controlla ogni richiesta quando arriva. VERNOT conserva un registro verificabile di che cosa è stato chiesto e di quale token l'ha pagato.",
+ "tldr": "<p>ACP, realizzato da OpenAI e Stripe, è usato per il checkout dentro ChatGPT. Gli agenti firmano le richieste con un header <code>Signature</code> detached e un <code>Timestamp</code>. I token di pagamento delegati sono limitati da un'autorizzazione di spesa (allowance) legata a una sola sessione di checkout. Una volta elaborata una richiesta, non resta nulla di duraturo che una terza parte possa controllare. VERNOT verifica l'header con l'algoritmo che l'esercente consente (oggi Ed25519 o ES256), scrive un record di prova e collega il pagamento delegato, il token e il checkout completato in un'unica traccia senza conservare gli id stessi. ACP non indica quale sia la sua forma JSON canonica, quindi usiamo JCS (RFC 8785) e lo dichiariamo.</p>",
+ "body": "\n<h2>Che cosa prova ACP al momento dell'acquisto?</h2>\n<p>Che la richiesta proviene da una chiave di cui l'esercente si fida, di recente, e che il token di pagamento può essere usato solo per questo checkout fino a questo importo. È il controllo giusto al momento giusto. Non è un registro.</p>\n\n<h2>Che cosa aggiunge VERNOT?</h2>\n<p>Un record di prova è una breve dichiarazione JSON: quale protocollo, quale artefatto, lo SHA-256 dell'artefatto esattamente come ricevuto, ogni firma controllata (algoritmo, thumbprint della chiave, esito) e gli hash che lo collegano ad altri artefatti. Non contiene articoli, prezzi, nomi, indirizzi né dati di carta. La parte che verifica lo firma con la propria chiave VERNOT (ML-DSA-44), e il log delle ricevute lo aggiunge a un log Merkle append only (RFC 9162) con un checkpoint firmato, così che il record non possa essere rimosso o retrodatato di nascosto una volta pubblicato quel checkpoint.</p>\n<p>Per ACP ci sono tre record da conservare: la richiesta di pagamento delegato (la sua allowance indica la sessione di checkout), il token restituito dal provider e il checkout completato (che porta il token). Gli id di sessione e di token vengono sottoposti a hash con il nome dell'esercente prima di entrare nel record, così i tre si uniscono nel log senza che il log contenga gli id. Nei nostri test tornano come un'unica traccia, mentre il checkout di un altro cliente resta separato.</p>\n\n<h2>Che cosa abbiamo dovuto supporre?</h2>\n<p>ACP dice che la firma copre il «canonical JSON» ma non indica uno schema. Due implementazioni potrebbero firmare byte diversi per lo stesso corpo. Noi verifichiamo su JCS, la forma canonica dell'IETF, lasciamo ai chiamanti la possibilità di inserirne un'altra e la nostra bozza di SEP chiede ad ACP di indicarne una. Abbiamo testato firme Ed25519 ed ES256, un importo modificato, un timestamp scaduto e un algoritmo fuori dalla policy dell'esercente.</p>\n\n<h2>È disponibile?</h2>\n<p>Come bozza nel nostro codice di riferimento con test, e come bozza di SEP nel template di ACP. Nulla è stato depositato presso ACP. Leggete la <a href=\"/blog/vernot-for-agent-payments.html\">panoramica tra i vari protocolli</a>.</p>\n<p class=\"small\">VERNOT registra che cosa è stato verificato, da chi e quando. Non decide se un acquisto sia consentito; questo continuano a stabilirlo le regole di ciascun protocollo. Questi binding sono una bozza nel nostro codice di riferimento con test, hanno avuto solo una revisione interna e finora nessun audit esterno, e nulla è stato proposto ai progetti AP2, UCP o ACP. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "Che cosa firma oggi ACP?",
+   "Le richieste, con una firma detached su JSON canonico più un timestamp, usando un algoritmo che il server comunica fuori banda. I webhook usano HMAC."
+  ],
+  [
+   "Che cos'è un token di pagamento delegato in ACP?",
+   "Un token che il provider di pagamento emette per una sola sessione di checkout, con un importo massimo, una valuta e una scadenza. L'allowance indica la sessione di checkout a cui è destinato."
+  ],
+  [
+   "Come potrebbe diventare parte di ACP?",
+   "Attraverso il framework di estensioni di ACP e il suo processo SEP, che richiede un contributor licence agreement. Abbiamo una bozza di SEP; nulla è stato depositato."
+  ]
+ ]
+}

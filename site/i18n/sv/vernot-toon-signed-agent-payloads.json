@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT och TOON: små nyttolaster du kan lita på",
+ "seoTitle": "TOON och VERNOT: signera tokeneffektiva agentnyttolaster med ML-DSA",
+ "description": "TOON gör agentnyttolaster små för modeller; VERNOT gör dem pålitliga. Signera en TOON-tabell som den är med ML-DSA-44 och verifiera den innan något tolkar den.",
+ "summary": "TOON minskar de token en modell läser. VERNOT signerar samma text, oförändrad, så att mottagaren vet vem som skickade den innan den tolkar en enda rad.",
+ "tldr": "<p>TOON (Token-Oriented Object Notation) är ett öppet format med MIT-licens som skriver JSON-data med färre token för modeller; dess eget riktmärke redovisar 42,6 % färre token än JSON med liknande träffsäkerhet. VERNOT konkurrerar inte med det: VERNOT signerar meddelandet, inte layouten. Lägg TOON-texten i ett VERNOT-meddelande som den är, signera den med ML-DSA-44, och den mottagande agenten verifierar vem som skickade den, att den var avsedd för den och att ingen rad ändrats, innan den tolkar något. Modellen läser fortfarande vanlig TOON.</p>",
+ "body": "\n<p><a href=\"https://github.com/toon-format/toon\">TOON</a> och VERNOT löser olika problem för agenter, och de passar ihop.</p>\n\n<h2>Vad gör var och en?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Uppgift</td><td>Skriva data med färre token för en modell</td><td>Bevisa vem som skickade ett meddelande och att det är oförändrat</td></tr>\n<tr><td>Arbetar med</td><td>Nyttolastens layout</td><td>Hela meddelandet: innehåll, avsändare, mottagare, tid</td></tr>\n<tr><td>Läses av</td><td>Modellen</td><td>Kod, före modellen</td></tr>\n<tr><td>Bäst på</td><td>Arrayer av enhetliga objekt, som tabeller</td><td>Varje meddelande som går över till en annan agent</td></tr>\n</tbody></table></div>\n<p>TOON:s projekt säger att dess styrka är enhetlig data, och att kompakt JSON kan vara mindre för djupt nästlad eller oenhetlig data. Dess eget riktmärke (244 frågor, 4 modeller) redovisar 42,6 % färre token än JSON med 72,2 % träffsäkerhet mot JSON:s 71,4 %. Det är TOON:s siffror, inte våra.</p>\n\n<h2>Steg 1: skriv nyttolasten som TOON</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>Det här skriver ut en tabell med tre rader, 132 byte mot 237 för samma JSON:</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>Steg 2: signera den som den är</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>TOON-texten är meddelandets innehåll, orörd. Det signerade meddelandet är 2 666 byte: signaturen, mottagaren och nyckel-id:t är det mesta av det.</p>\n\n<h2>Steg 3: verifiera, tolka sedan</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p>Skriver ut <code>orders-bot true 200</code>: avsändaren, en exakt överensstämmelse med den text som signerades och den tolkade kvantiteten. Först nu går TOON till modellen.</p>\n\n<h2>Vad händer om en rad ändras på vägen?</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>Att ändra 200 till 900 ger <code>bad_signature</code>, och ingenting tolkar tabellen. En kopia som skickas till en annan agent, eller skickas två gånger, avvisas också.</p>\n\n<h2>Vad du bör se upp med</h2>\n<ul>\n<li>Verifiera innan du tolkar eller promptar. En modell kan inte kontrollera en signatur.</li>\n<li>Behåll TOON för det det är bra på. För djupt nästlad data, följ TOON:s eget råd och mät.</li>\n<li>Meddelanden är begränsade till 64 KB innehåll. Skicka större data som referens, bunden med hash.</li>\n<li>VERNOT är ännu inte på 1.0 och har bara genomgått interna granskningar, ingen extern granskning. Det här exemplet körs på releasekandidaten.</li>\n</ul>\n<p>Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a> och <a href=\"/format-comparison.html\">formatjämförelsen</a>.</p>\n",
+ "faq": [
+  [
+   "Ersätter VERNOT TOON?",
+   "Nej. TOON avgör hur data skrivs för en modell. VERNOT bevisar vem som skickade ett meddelande och att det inte ändrats. Använd båda: TOON på insidan, VERNOT runt omkring."
+  ],
+  [
+   "Ändrar VERNOT TOON-texten?",
+   "Nej. TOON-strängen är meddelandets innehåll, signerad byte för byte. Efter verifieringen får mottagaren tillbaka exakt samma text."
+  ],
+  [
+   "Kostar signeringen token?",
+   "Inte om du gör det rätt. Signaturen kontrolleras av kod innan modellen ser något; modellen läser bara TOON-innehållet. Signeringen lägger till 2 484 byte på ledningen."
+  ]
+ ]
+}

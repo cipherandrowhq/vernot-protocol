@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Bán lẻ và thương mại điện tử: đơn hàng, thay đổi giá và hoàn tiền có chữ ký giữa các agent",
+ "seoTitle": "AI agent trong bán lẻ và thương mại điện tử: đơn hàng, giá và hoàn tiền có chữ ký",
+ "description": "Các nhà bán lẻ đang thêm agent cho việc mua hàng, định giá và trả hàng. Việc ký từng đơn hàng, thay đổi giá và phê duyệt hoàn tiền chặn thay đổi hoặc phát lại, và cho cả hai bên cùng một bản ghi.",
+ "summary": "Đơn đặt hàng, thay đổi giá và hoàn tiền mà cả hai bên có thể kiểm tra và lưu giữ.",
+ "tldr": "<p>Bên trong một nhà bán lẻ, các agent giờ đặt lại hàng từ nhà cung cấp, đổi giá và duyệt hoàn tiền. Mỗi thứ là một thông điệp mà ai đó có thể sửa hoặc phát lại. Ký từng thông điệp bằng khóa của agent gửi, gửi đến một bên nhận, cho phép bên nhận từ chối giá, số lượng hoặc số tiền hoàn bị đổi, và một phản hồi có chữ ký cho cả hai bên cùng một bản ghi. Với thanh toán và checkout của agent, xem <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT cho thanh toán của agent</a>.</p>",
+ "body": "\n<h2>Nơi agent di chuyển tiền và hàng</h2>\n<ul>\n<li>Agent mua hàng gửi đơn đặt hàng đến agent xử lý đơn của nhà cung cấp.</li>\n<li>Agent định giá đẩy các thay đổi giá lên cửa hàng và các listing trên sàn.</li>\n<li>Agent trả hàng duyệt hoàn tiền cho hệ thống thanh toán.</li>\n</ul>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent gửi ký đơn hàng, thay đổi giá hoặc khoản hoàn tiền, gửi đến một bên nhận.</li>\n<li>Bên nhận kiểm tra chữ ký, người nhận, độ mới và việc phát lại. Số lượng bị đổi sẽ lỗi với <code>bad_signature</code>; khoản hoàn tiền gửi hai lần sẽ lỗi với <code>replay</code>.</li>\n<li>Nó ký một xác nhận gắn với id của yêu cầu.</li>\n</ol>\n<p>Khi nhà cung cấp tranh chấp một đơn hàng, một <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> cho cả hai bên một dấu thời gian độc lập về thời điểm nó được gửi.</p>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không quyết định một mức giá hay khoản hoàn tiền có hợp lý hay không. Các quy tắc của bạn làm việc đó.</li>\n<li>Nó không xử lý thanh toán.</li>\n<li>Nó chứng minh khóa nào đã ký, chứ không phải một người đã phê duyệt.</li>\n</ul>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "Điều này khác gì với AP2 hay các giao thức thanh toán agent khác?",
+   "Các giao thức đó bao phủ agent của người mua trả tiền cho người bán. Bài này bao phủ các agent vận hành chính doanh nghiệp: mua từ nhà cung cấp, đặt giá và xử lý trả hàng. VERNOT có thể ký cả hai; xem bài về thanh toán của agent cho phần checkout."
+  ],
+  [
+   "Nhà cung cấp có cần dùng VERNOT không?",
+   "Để kiểm tra chữ ký của bạn thì có, nhưng việc kiểm tra là mở và miễn phí với bộ công cụ mở. Nếu họ ký lại các xác nhận của mình, cả hai bên có được bản ghi đầy đủ."
+  ]
+ ]
+}

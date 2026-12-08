@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Retail ed e-commerce: ordini, variazioni di prezzo e rimborsi firmati tra agenti",
+ "seoTitle": "Agenti IA nel retail e nell'e-commerce: ordini, prezzi e rimborsi firmati",
+ "description": "I rivenditori aggiungono agenti per acquisti, prezzi e resi. Come firmare ogni ordine, variazione di prezzo e approvazione di rimborso impedisce che uno modificato o ripetuto passi e dà a entrambe le parti la stessa registrazione.",
+ "summary": "Ordini d'acquisto, variazioni di prezzo e rimborsi che entrambe le parti possono verificare e conservare.",
+ "tldr": "<p>All'interno di un rivenditore, gli agenti ormai riordinano la merce dai fornitori, cambiano i prezzi e approvano i rimborsi. Ognuno è un messaggio che qualcuno potrebbe alterare o ripetere. Firmare ciascuno con la chiave dell'agente mittente, indirizzato a un solo destinatario, permette al destinatario di rifiutare un prezzo, una quantità o un importo di rimborso modificati, e una risposta firmata dà a entrambe le parti la stessa registrazione. Per il checkout e i pagamenti degli agenti, vedete <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT per i pagamenti degli agenti</a>.</p>",
+ "body": "\n<h2>Dove gli agenti muovono denaro e merce</h2>\n<ul>\n<li>Un agente di acquisto invia ordini d'acquisto all'agente ordini di un fornitore.</li>\n<li>Un agente di pricing invia le variazioni di prezzo al negozio e alle inserzioni sui marketplace.</li>\n<li>Un agente per i resi approva i rimborsi verso il sistema dei pagamenti.</li>\n</ul>\n\n<h2>Cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente mittente firma l'ordine, la variazione di prezzo o il rimborso, indirizzato a un solo destinatario.</li>\n<li>Il destinatario controlla firma, destinatario, freschezza e replay. Una quantità modificata fallisce con <code>bad_signature</code>; un rimborso inviato due volte fallisce con <code>replay</code>.</li>\n<li>Firma una conferma legata all'id della richiesta.</li>\n</ol>\n<p>Quando un fornitore contesta un ordine, un <a href=\"https://cipherandrow.com/how-it-works.html\">timbro</a> dà a entrambe le parti un timestamp indipendente di quando è stato inviato.</p>\n\n<h2>Cosa non fa</h2>\n<ul>\n<li>Non decide se un prezzo o un rimborso abbia senso. Lo decidono le vostre regole.</li>\n<li>Non elabora pagamenti.</li>\n<li>Dimostra quale chiave ha firmato, non che una persona abbia approvato.</li>\n</ul>\n<p class=\"small\">VERNOT dimostra quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con un timbro, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e, da solo, non vi rende conformi a nessuna regola. Non è ancora alla versione 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "In cosa si distingue da AP2 o da altri protocolli di pagamento per agenti?",
+   "Quelli coprono l'agente di un acquirente che paga un commerciante. Questo articolo riguarda gli agenti che gestiscono l'attività stessa: acquistare dai fornitori, fissare i prezzi e gestire i resi. VERNOT può firmare entrambi; per il checkout vedete l'articolo sui pagamenti degli agenti."
+  ],
+  [
+   "Anche il fornitore dovrà usare VERNOT?",
+   "Per verificare le vostre firme sì, ma la verifica è aperta e gratuita con il kit aperto. Se firma a sua volta le proprie conferme, entrambe le parti ottengono la registrazione completa."
+  ]
+ ]
+}

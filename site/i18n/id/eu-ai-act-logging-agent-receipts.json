@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Pencatatan log EU AI Act: apa yang diminta, dan di mana tanda terima membantu",
+ "seoTitle": "Pencatatan menurut Pasal 12 dan 19 EU AI Act untuk agen AI: log, retensi, dan tanda terima bertanda tangan",
+ "description": "EU AI Act meminta sistem AI berisiko tinggi mencatat peristiwa secara otomatis dan menyimpan lognya. Aturan itu tidak menjelaskan cara membuatnya sulit diubah. Pesan dan tanda terima bertanda tangan adalah salah satu caranya.",
+ "summary": "Pasal 12 meminta log otomatis, Pasal 19 meminta retensi minimal enam bulan. Catatan bertanda tangan menjadikan log itu bukti, bukan sekadar berkas.",
+ "tldr": "<p>EU AI Act meminta sistem AI berisiko tinggi mencatat peristiwa secara otomatis sepanjang masa pakainya (Pasal 12) dan meminta penyedia menyimpan log tersebut minimal enam bulan, atau lebih lama jika tujuan atau hukum lain mensyaratkan (Pasal 19). Deployer memiliki kewajiban serupa untuk log yang mereka kendalikan (Pasal 26). Aturan ini tidak menyebut format dan tidak mewajibkan ketahanan terhadap perubahan. Namun log yang bisa diedit diam-diam oleh siapa saja adalah bukti yang lemah. Menandatangani setiap pesan agen dan menyimpan tanda terima dalam log append only menghasilkan catatan yang dapat diperiksa regulator hanya dengan public key. Ini bukan nasihat hukum, dan memakai VERNOT tidak membuat sebuah sistem patuh.</p>",
+ "body": "\n<h2>Apa yang diminta aturan itu</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Pasal 12</a>: sistem berisiko tinggi harus mampu mencatat peristiwa secara otomatis, sepanjang masa pakainya, agar risiko dapat dilacak dan sistem dapat dipantau.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Pasal 19</a>: penyedia menyimpan log tersebut, sejauh berada di bawah kendali mereka, untuk jangka waktu yang sesuai dengan tujuannya, minimal enam bulan kecuali hukum lain menentukan sebaliknya.</li><li>Pasal 26: deployer juga menyimpan log yang berada di bawah kendali mereka.</li></ul>\n<h2>Apa yang dibiarkan terbuka</h2>\n<p>Aturan ini tidak menyebut seperti apa log itu harus terlihat atau bagaimana mencegahnya diubah. Untuk agen AI yang bertindak sendiri, catatan yang penting adalah apa yang dikirim dan diterima setiap agen. Berkas log biasa dapat diedit oleh siapa pun yang menjalankannya.</p>\n<h2>Di mana pesan dan tanda terima bertanda tangan membantu</h2>\n<ul><li>Setiap agen menandatangani apa yang dikirimnya, sehingga log menunjukkan siapa mengatakan apa, dan baris yang diubah tidak lolos verifikasi.</li><li>Tanda terima menaruh sidik jari pesan dalam log append only, sehingga kemudian dapat ditunjukkan bahwa catatan itu ada pada waktu tersebut dan tidak berubah sejak itu.</li><li>Siapa pun dapat memeriksa, hanya dengan public key: auditor tidak perlu memercayai database operator.</li><li>ML-DSA-44 adalah tanda tangan pasca-kuantum NIST, sehingga catatan tetap dapat diperiksa selama Anda menyimpannya.</li></ul>\n<p>Bukan nasihat hukum. VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. Selengkapnya: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">cara kerja tanda terima</a>.</p>\n",
+ "faq": [
+  [
+   "Kapan kewajiban ini berlaku?",
+   "Digital Omnibus on AI (Regulation (EU) 2026/1744, berlaku sejak 27 Juli 2026) menggeser jadwalnya. Persyaratan berisiko tinggi, termasuk Pasal 12, berlaku mulai 2 Desember 2027 untuk sistem yang tercantum dalam Annex III dan mulai 2 Agustus 2028 untuk sistem dalam produk yang tercakup Annex I. Periksa teks terbaru melalui AI Act Service Desk Komisi Eropa."
+  ],
+  [
+   "Apakah VERNOT membuat sistem saya patuh?",
+   "Tidak. Pencatatan log hanyalah satu kewajiban di antara banyak lainnya, dan kepatuhan bergantung pada seluruh sistem Anda. VERNOT dapat membuat catatan yang Anda simpan lebih sulit dibantah."
+  ],
+  [
+   "Apakah tanda terima menyimpan data saya?",
+   "Tidak. Hanya sidik jari setiap pesan yang masuk ke log tanda terima. Pesan tetap ada pada Anda."
+  ]
+ ]
+}

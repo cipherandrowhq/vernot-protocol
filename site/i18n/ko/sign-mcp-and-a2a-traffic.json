@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "MCP와 A2A 트래픽 서명: 코드를 바꾸든 바꾸지 않든",
+ "seoTitle": "MCP 도구 호출과 A2A 메시지 서명: SDK 래퍼 또는 자체 호스팅 게이트웨이",
+ "description": "ML-DSA로 MCP 도구 호출과 A2A 메시지를 서명하는 두 가지 방법: 코드를 소유했다면 한 줄짜리 SDK 래퍼, 그렇지 않다면 자체 호스팅 게이트웨이.",
+ "summary": "코드에 한 줄을 넣거나, 앞단에 게이트웨이를 두세요. 어느 쪽이든 모든 도구 호출과 에이전트 메시지가 서명되고 검증됩니다.",
+ "tldr": "<p>MCP는 메시지를 서명하지 않으며, A2A는 Agent Card는 서명하지만 메시지는 서명하지 않습니다. VERNOT은 둘 모두에 ML-DSA 서명을 추가합니다. 클라이언트와 서버 코드를 직접 소유한다면 <code>withVernot</code>(MCP)이나 <code>vernotFetch</code>, <code>withVernotA2A</code>(A2A)로 감싸세요. 도구를 바꿀 수 없다면 그 앞에 무료 자체 호스팅 게이트웨이를 두세요. 도구는 계속 일반 MCP나 A2A로 통신하고, 두 게이트웨이 사이의 트래픽이 서명됩니다.</p>",
+ "body": "\n<h2>옵션 1: 코드를 감싸기</h2>\n<p>양쪽 끝을 모두 소유하고 있다면 한 줄이면 됩니다. TypeScript에서는 <code>withVernot</code>이 MCP 클라이언트나 서버를 감싸고, <code>vernotFetch</code>와 <code>withVernotA2A</code>는 A2A에 같은 일을 하며 스트림을 이벤트 단위로 서명합니다. Python에는 <code>with_vernot</code>, <code>VernotA2ATransport</code>, <code>VernotA2AMiddleware</code>가 있습니다. 바뀐 인자는 거부되고, 반복된 호출은 재전송으로 거부됩니다. <a href=\"/sdks.html\">SDK</a>를 참고하세요.</p>\n\n<h2>옵션 2: 앞단의 게이트웨이</h2>\n<p>도구를 바꿀 수 없다면 그 옆에 <a href=\"/gateway.html\">자체 호스팅 게이트웨이</a>를 두세요. MCP 클라이언트는 게이트웨이를 가리키고, 상대방의 게이트웨이는 서명된 각 <code>tools/call</code>을 검증한 뒤 일반 JSON-RPC를 그쪽 서버로 전달하고 결과를 서명합니다. A2A <code>message/send</code>와 <code>message/stream</code>도 같은 방식으로 작동합니다. 키는 AWS KMS에 둘 수 있습니다.</p>\n\n<h2>어느 쪽이든 얻는 것</h2>\n<ul>\n<li>각 호출과 결과가 한 명의 수신자를 대상으로 ML-DSA-44로 서명됩니다.</li>\n<li>무엇이든 실행되기 전에 재전송 검사와 수신자 오류 검사가 이뤄집니다.</li>\n<li>VERNOT Cloud의 선택적 스탬프(전체 또는 블라인드)가 변조가 드러나는 영수증 로그에 기록됩니다.</li>\n</ul>\n<p class=\"small\">현재 게이트웨이의 제한: MCP는 요청과 응답만 지원하고(SSE를 통한 서버에서 클라이언트로의 요청은 없음), 암호화된 경로는 아직 없습니다.</p>",
+ "faq": [
+  [
+   "MCP는 도구 호출을 서명하나요?",
+   "아니요. MCP는 OAuth로 접근을 보호하지만 메시지는 서명되지 않습니다. VERNOT은 tools/call 요청과 결과를 서명합니다."
+  ],
+  [
+   "A2A는 메시지를 서명하나요?",
+   "A2A는 서명된 Agent Card를 정의합니다. 메시지, 태스크, 아티팩트는 서명되지 않습니다. VERNOT은 message/send와 message/stream을 서명합니다."
+  ],
+  [
+   "MCP 서버를 바꿀 수 없다면요?",
+   "양쪽에 자체 호스팅 게이트웨이를 실행하세요. 도구는 계속 일반 MCP로 통신하고, 게이트웨이들이 그 사이에서 서명하고 검증합니다."
+  ]
+ ]
+}

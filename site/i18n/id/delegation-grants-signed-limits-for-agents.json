@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegation grant: batas bertanda tangan atas apa yang boleh dilakukan agen",
+ "seoTitle": "Delegation grant untuk agen AI: catatan bertanda tangan tentang apa yang boleh dilakukan agen",
+ "description": "Delegation grant adalah pernyataan yang ditandatangani key penerbit: agen ini boleh melakukan hal-hal ini, dalam batas-batas ini, sampai waktu ini. Pesan agen membawa grant tersebut dan verifier memeriksa setiap mata rantainya.",
+ "summary": "Tanda tangan membuktikan agen mana yang bertindak. Delegation grant membuktikan key mana yang mengizinkannya, dan dalam batas apa.",
+ "tldr": "<p>Ketika agen memanggil tool atau menyetujui tugas, pertanyaan berikutnya adalah siapa yang mengizinkannya. Delegation grant adalah pernyataan yang ditandatangani key penerbit: agen ini boleh melakukan hal-hal ini, dalam batas-batas ini (caveat), sampai waktu ini. Pesan agen membawa grant dalam <code>vernot.delegation_chain</code>, dan pihak penerima memeriksa tiap grant terhadap key yang sudah dipercayainya. Ini membuktikan bahwa key penerbit menandatangani grant, bukan bahwa seseorang menyetujui tindakan itu.</p>",
+ "body": "\n<h2>Celah yang ditinggalkan tanda tangan</h2>\n<p>Pesan bertanda tangan membuktikan agen mana yang mengirimnya. Ia tidak mengatakan apa pun tentang apakah ada yang mengizinkan agen itu mengirimnya. Saat ini izin tersebut biasanya berada di berkas konfigurasi atau layar admin, dipegang oleh pihak yang sama yang akan disalahkan jika ada masalah.</p>\n\n<h2>Cara kerja grant</h2>\n<ul>\n<li>Key penerbit menandatangani grant yang menyebut key subjek, sebuah <code>scope</code> berisi tindakan seperti <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code>, atau <code>a2a:task_request</code>, daftar <code>caveats</code>, dan masa berlaku hingga 7 hari.</li>\n<li>Caveat membatasi nilai dalam pesan: <code>max</code>, <code>min</code>, <code>eq</code>, dan <code>in</code> memeriksa sebuah kolom pada argumen bertanda tangan, dan <code>to</code> membatasi key mana yang boleh dituju agen. Tipe caveat yang tidak dikenal gagal dalam pemeriksaan, sehingga verifier tidak pernah mengabaikan batas yang tidak dipahaminya.</li>\n<li>Sebuah grant dapat menunjuk ke grant induk, sehingga agen dapat meneruskan sebagian dari yang dipegangnya kepada agen lain.</li>\n<li>Pesan membawa grant sebagai <code>vernot.delegation_chain</code>. Penerima memeriksanya terhadap root key yang dipercayainya.</li>\n</ul>\n\n<h2>Dalam kode</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python memiliki pemanggilan yang sama: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code>, dan <code>check_message_delegation</code>.</p>\n\n<h2>Apa yang dibuktikannya, dan apa yang tidak</h2>\n<p>Ini membuktikan bahwa key penerbit menandatangani grant dan bahwa pesan tetap berada di dalamnya. Ini tidak membuktikan bahwa seseorang menyetujui tindakan itu, bahwa orang itu bermaksud demikian, atau bahwa key-nya tidak dicuri. Mengaitkan key dengan seseorang, dan melindungi key itu, terjadi di luar VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Rantai serah terima bertanda tangan</a></p>",
+ "faq": [
+  [
+   "Apa itu delegation grant?",
+   "Pernyataan yang ditandatangani key penerbit yang mengizinkan key lain bertindak, dengan scope (misalnya <code>mcp:tool:search</code> atau <code>a2a:task_request</code>), caveat, dan masa kedaluwarsa."
+  ],
+  [
+   "Apa yang diperiksa verifier?",
+   "Bahwa setiap grant ditandatangani oleh key di atasnya, menuju kembali ke root key yang Anda pilih untuk dipercayai, belum kedaluwarsa, dan bahwa pesan tetap berada dalam scope dan setiap caveat-nya."
+  ],
+  [
+   "Apakah ini membuktikan seseorang menyetujui tindakan itu?",
+   "Tidak. Ini membuktikan bahwa key penerbit menandatangani grant. Apakah key itu milik seseorang, dan apakah orang itu bermaksud demikian, adalah hal yang Anda tetapkan di luar VERNOT."
+  ]
+ ]
+}

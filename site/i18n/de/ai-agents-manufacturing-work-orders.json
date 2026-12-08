@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Fertigung: signierte Arbeitsaufträge und Sollwertänderungen von KI-Agenten",
+ "seoTitle": "KI-Agenten in der Fertigung: signierte Arbeitsaufträge und Sollwertänderungen",
+ "description": "Fabriken setzen Agenten ein, die Aufträge einplanen, Rezepturen ändern und Wartungsaufträge anlegen. Wie das Signieren jeder Anweisung der Linie erlaubt, eine geänderte oder wiedereingespielte abzulehnen, und wie es neben IEC 62443 passt.",
+ "summary": "Arbeitsaufträge und Rezepturänderungen, die die Linie prüfen kann, bevor sie sie ausführt.",
+ "tldr": "<p>Wenn ein Planungs- oder Wartungs-Agent einen Arbeitsauftrag, eine Rezeptur oder eine Sollwertänderung in Richtung Linie sendet, sollte das empfangende System prüfen, wer ihn gesendet hat, dass er unverändert ist und dass er kein Replay ist. Das Signieren jeder Anweisung mit dem ML-DSA-44-Schlüssel des Agenten liefert diese Prüfungen und hinterlässt eine Aufzeichnung dessen, was angefordert wurde. Es wirkt neben den Zonen und Conduits nach IEC 62443, nicht an ihrer Stelle.</p>",
+ "body": "\n<h2>Wo Agenten Aufträge erteilen</h2>\n<ul>\n<li>Ein Planungs-Agent gibt Aufträge an eine Produktionszelle frei.</li>\n<li>Ein Prozess-Agent schlägt eine Rezeptur- oder Sollwertänderung vor.</li>\n<li>Ein Wartungs-Agent legt einen Arbeitsauftrag an und sperrt eine Maschine.</li>\n</ul>\n\n<h2>Was das Signieren ergänzt</h2>\n<ol>\n<li>Der Agent signiert die Anweisung, adressiert an das Edge-Gateway der jeweiligen Zelle.</li>\n<li>Das Gateway prüft Signatur, Empfänger, Aktualität und Replay und gibt nur weiter, was verifiziert wurde.</li>\n<li>Es signiert zurück, was es angewendet hat, sodass beide Seiten dieselbe Aufzeichnung halten.</li>\n</ol>\n<p>Das ist dasselbe Muster wie in <a href=\"/robots.html\">der Roboter-Demo</a> und in <a href=\"/blog/receipts-for-robot-decisions.html\">Receipts for robot decisions</a>.</p>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es prüft nicht, ob ein Sollwert sicher ist. Sicherheitssysteme und Grenzwerte entscheiden weiterhin.</li>\n<li>Es sichert nicht das Anlagennetz.</li>\n<li>Das Signieren kostet mehrere Millisekunden und eine Signatur von 2,420 Bytes pro Nachricht; es eignet sich daher für Aufträge und Änderungen, nicht für Sensordaten mit hoher Rate.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Macht VERNOT eine Anlage konform mit IEC 62443?",
+   "Nein. IEC 62443 umfasst das gesamte Sicherheitsprogramm für Industriesysteme. Signierte Nachrichten sind eine Maßnahme, die Nachrichtenintegrität und Authentifizierung zwischen Agenten und den von ihnen angewiesenen Systemen unterstützen kann."
+  ],
+  [
+   "Können SPS ML-DSA-Signaturen prüfen?",
+   "In der Regel nicht direkt. Prüfen Sie Signaturen im Gateway oder Edge-Dienst vor der Steuerung und geben Sie nur Anweisungen weiter, die verifiziert wurden."
+  ]
+ ]
+}

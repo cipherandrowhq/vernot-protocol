@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Transport de marfă: confirmări de tarif semnate între agenții expeditorului și ai transportatorului",
+ "seoTitle": "Confirmări de tarif semnate pentru agenți AI în transport și logistică",
+ "description": "Agentul unui expeditor confirmă un tarif cu agentul unui transportator. Semnat cu VERNOT, un tarif modificat este respins. Cod testat.",
+ "summary": "Dacă $2.41 devine $1.41 pe drum, semnătura nu trece verificarea.",
+ "tldr": "<p>Semnați confirmarea de tarif. În rularea noastră, schimbarea lui $2.41 în $1.41 pe drum a eșuat cu bad_signature.</p>",
+ "body": "\n<p>O confirmare de tarif este o promisiune: această rută, acest tarif, aceste condiții. Când agenții o negociază, ambele părți au nevoie de același text, semnat.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>La rularea noastră, tariful schimbat din $2.41 în $1.41 pe drum a eșuat cu <code>bad_signature</code>, iar confirmarea autentică a fost verificată. Ca VERNOT-N, confirmarea are aproximativ o sută de octeți înainte de semnare; vedeți <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT dovedește cine a semnat un mesaj, că acesta nu a fost modificat, cui i-a fost destinat și când l-a văzut o terță parte. Nu face corectă decizia unui agent și nu vă face, prin sine, conform cu vreo reglementare. Nu a ajuns încă la versiunea 1.0, a trecut doar printr-o revizuire internă, nu are încă un audit extern și nu are încă clienți în acest sector. Numele și cifrele din exemple sunt inventate.</p>"
+}

@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekom: ağ operasyonları ajanları için imzalı değişiklik istekleri",
+ "seoTitle": "Telekom ağ operasyonlarında yapay zekâ ajanları: imzalı değişiklik istekleri",
+ "description": "Operatörler, ajanların değişiklik önerip uyguladığı otonom ağlara doğru ilerliyor. İmzalı, adreslenmiş değişiklik istekleri sahte ya da tekrar oynatılmış bir değişikliği nasıl durdurur ve uzun ömürlü telekom kayıtları için kuantum sonrası neden önemli.",
+ "summary": "Hangi ajanın bir ağ değişikliği istediği ve yolda değiştirilmediğinin kanıtı.",
+ "tldr": "<p>Operatörler ajanların ağ değişiklikleri önermesine ve uygulamasına izin verdikçe, değişikliği uygulayan sistem kimin istediğini ve bunun onaylanan tam değişiklik olduğunu kontrol etmelidir. Tek bir uygulayıcıya yöneltilmiş, tazelik ve tekrar oynatma açısından kontrol edilen imzalı bir değişiklik isteği ona bunu verir. Geri gelen imzalı bir sonuç, değişiklik kaydını iki taraflı yapar. VERNOT, NIST'in kuantum sonrası standardı ML-DSA-44 ile imzalar.</p>",
+ "body": "\n<h2>Ajanların hareket ettiği yerler</h2>\n<ul>\n<li>Bir güvence (assurance) ajanı tıkanıklığı fark eder ve bir planlama ajanından çözüm ister.</li>\n<li>Planlama ajanı, yapılandırmayı uygulayan ajana bir değişiklik isteği gönderir.</li>\n<li>Bir bilet (ticketing) ajanı sonucu operasyon ekibi için kaydeder.</li>\n</ul>\n\n<h2>İmzalama ne ekler</h2>\n<ol>\n<li>Planlama ajanı, uygulayıcıyı alıcı olarak adlandırarak değişiklik isteğini imzalar.</li>\n<li>Uygulayıcı imzayı, alıcıyı, tazeliği ve tekrar oynatmayı kontrol eder ve başarısız olan her şeyi reddeder.</li>\n<li>İstek kimliğini alıntılayarak sonucu imzalar; böylece bilet iki yarıyı da tutar.</li>\n</ol>\n<p>Uzun süren incelemeler için bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a> bağımsız bir zaman damgası ekler; böylece olayların sırası tek bir sistemin saatine dayanmaz.</p>\n\n<h2>Ne yapmaz</h2>\n<ul>\n<li>Bir değişikliğin iyi bir fikir olup olmadığını yargılamaz. Onay politikanız bunu yapar.</li>\n<li>Siteler arasındaki taşıma güvenliğinin yerini almaz.</li>\n<li>Geçerli bir imza hangi anahtarın imzaladığını kanıtlar. Ajan anahtarlarını kendi kontrolünüz altında tutun ve döndürün.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değişmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir ve dış denetim yoktur, bu sektörde henüz müşterisi yoktur. ML-DSA-44 ile imzalar. Örnek isimler ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "Ağ özelse telekom ajanlarının neden imzalı mesajlara ihtiyacı var?",
+   "Özel bir ağ yabancıları durdurur; ele geçirilmiş bir iç servisi ya da yanlış bir rotayı durdurmaz. Bir imza, uygulayıcının isteğin planlama ajanının anahtarından geldiğini ve nereden geçerse geçsin değişmediğini kontrol etmesini sağlar."
+  ],
+  [
+   "Telekom sektörü kuantum sonrası kriptografiye geçiyor mu?",
+   "Evet. GSMA 2022'den beri bir kuantum sonrası telekom ağı görev grubu yürütüyor ve operatörler için rehber yayımladı. Ajan mesajlarını ML-DSA ile imzalamak, yeni otomasyonu bu geçişle uyumlu tutar."
+  ]
+ ]
+}

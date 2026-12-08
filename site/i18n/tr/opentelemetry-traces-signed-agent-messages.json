@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry ve VERNOT: hangi mesajların doğrulandığını gösteren izler",
+ "seoTitle": "Yapay zekâ ajanları için OpenTelemetry: imzalı mesaj kontrollerini span'lara kaydedin",
+ "description": "OpenTelemetry izleri ajanlarınızın ne yaptığını gösterir. VERNOT her mesajı kimin gönderdiğini ve değişmediğini gösterir. Kontrolü, mesajı işleyen span'a kaydedin.",
+ "summary": "İzler sisteminizin içinde ne olduğunu söyler. Bir imza, başka bir ajanın ne gönderdiğini kanıtlar. Kontrol sonucunu span'a koyun.",
+ "tldr": "<p>OpenTelemetry izleri ajanlarınızın ne yaptığını kaydeder: hangi ajan çağrıldı, hangi araçlar çalıştı, ne kadar sürdü. GenAI ajan span kuralları (hâlâ Development olarak işaretli) <code>invoke_agent</code> gibi span'ları adlandırır. Ancak bir iz sizin kendi kaydınızdır ve başka bir ajanın size ne gönderdiğini kanıtlayamaz. Gelen her VERNOT mesajını onu işleyen span içinde doğrulayın ve sonucu kaydedin: doğrulandı mı, göndericinin anahtar kimliği, mesaj kimliği ve varsa ret nedeni. Böylece bir iz, hangi işin kanıtlayabildiğiniz bir mesaj üzerinde çalıştığını ve hangisinin çalışmadığını gösterir.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">OpenTelemetry'nin GenAI ajan span kuralları</a>, ajan oluşturma ve çağırma, araç çalıştırma ve planlama için span'ları tarif eder. Hâlâ Development olarak işaretlidirler. VERNOT bunların içine oturur.</p>\n\n<h2>Her biri size ne söyler?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>OpenTelemetry izi</th><th>VERNOT imzası</th></tr></thead>\n<tbody>\n<tr><td>Yanıtladığı</td><td>Ne çalıştı, hangi sırayla, ne kadar sürdü</td><td>Bu mesajı kim gönderdi ve değişmedi mi</td></tr>\n<tr><td>Yazan</td><td>Sizin kendi servisleriniz</td><td>Gönderen ajanın anahtarı</td></tr>\n<tr><td>Başkalarına kanıt</td><td>Hayır: sizin kaydınız</td><td>Evet: açık anahtarı olan herkes kontrol edebilir</td></tr>\n</tbody></table></div>\n\n<h2>Adım 1: mesajı işleyen span içinde doğrulayın</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p><code>A true replay</code> yazdırır: ilk teslimat doğrulanır ve aynı mesaj tekrar geldiğinde tekrar oynatma olarak reddedilir. İki sonuç da kendi span'larına düşer.</p>\n\n<h2>Span'a ne konmalı?</h2>\n<ul>\n<li>Doğrulanıp doğrulanmadığı ve doğrulanmadıysa ret nedeni.</li>\n<li>Göndericinin anahtar kimliği ve mesaj kimliği; böylece bir iz imzalı mesaja bağlanır.</li>\n<li>İmza ya da mesaj içeriği değil. İmzalı iletimi (wire) mesaj deponuzda tutun.</li>\n</ul>\n<p><code>vernot.*</code> adları bizim önerimizdir, OpenTelemetry kuralları değildir. VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "VERNOT izlemenin (tracing) yerini alır mı?",
+   "Hayır. İzleme sisteminizin içindeki zamanlamayı ve akışı gösterir. VERNOT bir mesajı kimin gönderdiğini ve değişmediğini kanıtlar. Farklı soruları yanıtlarlar."
+  ],
+  [
+   "vernot.* nitelikleri OpenTelemetry'nin parçası mı?",
+   "Hayır. Bunlar önerdiğimiz özel niteliklerdir. OpenTelemetry'nin GenAI kuralları mesaj imzalarını tanımlamaz."
+  ],
+  [
+   "İmzayı ize koymalı mıyım?",
+   "Hayır. Sonucu, anahtar kimliğini ve mesaj kimliğini kaydedin. İmzalı iletimin kendisini, daha sonra yeniden kontrol edilebileceği mesaj deponuzda tutun."
+  ]
+ ]
+}

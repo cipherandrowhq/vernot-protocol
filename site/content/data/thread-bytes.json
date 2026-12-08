@@ -1,0 +1,63 @@
+{
+  "node": "v22.23.5",
+  "message_j_bytes": 313,
+  "frame_ms": 4,
+  "rows": [
+    {
+      "messages": 1,
+      "json": 313,
+      "n": 177,
+      "signed": 2629,
+      "batch": 2663,
+      "stream": 7815
+    },
+    {
+      "messages": 4,
+      "json": 1252,
+      "n": 708,
+      "signed": 10516,
+      "batch": 10908,
+      "stream": 8328
+    },
+    {
+      "messages": 16,
+      "json": 5008,
+      "n": 2832,
+      "signed": 42064,
+      "batch": 44656,
+      "stream": 10380
+    },
+    {
+      "messages": 64,
+      "json": 20032,
+      "n": 11328,
+      "signed": 168256,
+      "batch": 182720,
+      "stream": 18588
+    },
+    {
+      "messages": 256,
+      "json": 80128,
+      "n": 45312,
+      "signed": 673024,
+      "batch": 747264,
+      "stream": 53968
+    },
+    {
+      "messages": 1024,
+      "json": 320512,
+      "n": 181248,
+      "signed": 2692096,
+      "batch": 3054592,
+      "stream": 192940
+    },
+    {
+      "messages": 4096,
+      "json": 1282048,
+      "n": 724992,
+      "signed": 10768384,
+      "batch": 12480512,
+      "stream": 748828
+    }
+  ]
+}

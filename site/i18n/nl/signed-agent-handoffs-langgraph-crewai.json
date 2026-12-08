@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Ondertekende overdrachten voor agentframeworks",
+ "seoTitle": "Overdrachten in agentframeworks (LangGraph, CrewAI, OpenAI Agents SDK): onderteken ze met ML-DSA",
+ "description": "Agentframeworks geven overdrachten door als gedeelde status die elke node kan herschrijven. Maak van elke overdracht een ondertekend VERNOT-bericht voor de volgende agent, en een gewijzigd bedrag wordt geweigerd.",
+ "summary": "In de meeste frameworks is een overdracht gedeelde status. Ondertekend bewijst ze wie wat heeft overgedragen, en een gewijzigd veld wordt geweigerd.",
+ "tldr": "<p>Frameworks als LangGraph, CrewAI en de OpenAI Agents SDK geven werk tussen agents door als gedeelde status of als overdrachtsaanroep binnen één proces. Elke node, of elke tooluitvoer die in die status terechtkomt, kan die wijzigen. Maak van de overdracht een ondertekend VERNOT-bericht van de ene agent naar de volgende. In onze demo werd een bedrag dat van 42 naar 92 was herschreven geweigerd met <code>bad_signature</code>. Eén les: een geldige handtekening zegt alleen dat een geregistreerde sleutel heeft ondertekend, dus de ontvangende agent moet ook controleren wie er heeft ondertekend.</p>",
+ "body": "\n<p>Frameworks zijn uitstekend in het routeren van werk. Ze zijn er niet voor gemaakt om te bewijzen wie wat heeft overgedragen: de overdracht is meestal een Python- of JavaScript-object dat elke stap kan wijzigen.</p>\n<h2>Wat doet de demo?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Toont <code>3 true planner bad_signature true outsider</code>. De echte overdracht verifieert en noemt de planner. De kopie waarvan het bedrag van 42 naar 92 is gewijzigd, wordt geweigerd. De vervalste overdracht verifieert ook, omdat de sleutel van de buitenstaander is geregistreerd, en het resultaat noemt die: <code>outsider</code>.</p>\n<h2>Wat hebben we geleerd?</h2>\n<ul><li>Ondertekenen voorkomt wijzigingen aan de overdracht tussen agents.</li><li>Verifiëren alleen is niet genoeg: de ontvanger moet controleren of de ondertekenaar de agent is die hij verwacht. Ons eerste concept vergat dit.</li><li>Houd het model buiten de controle. Code verifieert en geeft daarna de status door.</li><li>Wilt u controleren welke organisatie achter een sleutel staat, vraag dan naar het domein: zie <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">welke sleutels namens een organisatie spreken</a>.</li></ul>\n<p>VERNOT is nog niet bij 1.0 en is alleen intern getoetst, nog niet extern geaudit. De demo draait op de release candidate; het volledige script is <code>content/code/crossovers2.mts</code>. Meer: <a href=\"/how-to-use.html\">VERNOT gebruiken</a>.</p>\n",
+ "faq": [
+  [
+   "Heb ik een specifiek framework nodig?",
+   "Nee. De demo is frameworkneutraal: onderteken wanneer de ene agent overdraagt en verifieer wanneer de volgende start. Het past op dezelfde manier op een LangGraph-node, een CrewAI-taak of een overdracht in de Agents SDK."
+  ],
+  [
+   "Maakt het de graaf trager?",
+   "Verifiëren kostte in onze run ongeveer 1,5 tot 2 ms per bericht, met de andere controles uit de keten-post. Dat is weinig naast een modelaanroep."
+  ]
+ ]
+}

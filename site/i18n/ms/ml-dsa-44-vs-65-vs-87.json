@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44, 65 atau 87? Saiz, kelajuan, dan yang mana dipilih untuk mesej ejen",
+ "seoTitle": "ML-DSA-44 lwn ML-DSA-65 lwn ML-DSA-87: saiz kunci, saiz tandatangan dan kelajuan",
+ "description": "Tandatangan ML-DSA-44 ialah 2,420 bait, ML-DSA-65 3,309 dan ML-DSA-87 4,627. Masa diukur dalam JavaScript, perbandingan dengan Ed25519, dan tahap untuk mesej ejen AI.",
+ "summary": "Tiga tahap FIPS 204 bersebelahan, dengan masa yang kami ukur, dan mengapa VERNOT menandatangani dengan ML-DSA-44 hari ini.",
+ "tldr": "<p>ML-DSA (FIPS 204) terdapat dalam tiga tahap. ML-DSA-44 mempunyai kunci awam 1,312 bait dan tandatangan 2,420 bait; ML-DSA-65 1,952 dan 3,309; ML-DSA-87 2,592 dan 4,627. Dalam ujian JavaScript kami, penandatanganan mengambil 3.8, 7.0 dan 7.2 ms. Untuk mesej ejen berjumlah tinggi, ML-DSA-44 ialah lalai yang praktikal, dan itulah yang VERNOT gunakan untuk menandatangani hari ini. Pilih ML-DSA-87 apabila sesuatu peraturan menamakannya, seperti CNSA 2.0 untuk sistem keselamatan negara AS.</p>",
+ "body": "\n<h2>Bersebelahan</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Tahap</th><th>Kategori NIST</th><th>Kunci awam</th><th>Kunci rahsia</th><th>Tandatangan</th><th>Tandatangan (masa)</th><th>Pengesahan</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Tahap\">ML-DSA-44</td><td data-l=\"Kategori NIST\">2</td><td data-l=\"Kunci awam\">1,312 B</td><td data-l=\"Kunci rahsia\">2,560 B</td><td data-l=\"Tandatangan\">2,420 B</td><td data-l=\"Tandatangan (masa)\">3.8 ms</td><td data-l=\"Pengesahan\">1.0 ms</td></tr>\n<tr><td data-l=\"Tahap\">ML-DSA-65</td><td data-l=\"Kategori NIST\">3</td><td data-l=\"Kunci awam\">1,952 B</td><td data-l=\"Kunci rahsia\">4,032 B</td><td data-l=\"Tandatangan\">3,309 B</td><td data-l=\"Tandatangan (masa)\">7.0 ms</td><td data-l=\"Pengesahan\">2.5 ms</td></tr>\n<tr><td data-l=\"Tahap\">ML-DSA-87</td><td data-l=\"Kategori NIST\">5</td><td data-l=\"Kunci awam\">2,592 B</td><td data-l=\"Kunci rahsia\">4,896 B</td><td data-l=\"Tandatangan\">4,627 B</td><td data-l=\"Tandatangan (masa)\">7.2 ms</td><td data-l=\"Pengesahan\">3.1 ms</td></tr>\n<tr><td data-l=\"Tahap\">Ed25519 (bukan pasca-kuantum)</td><td data-l=\"Kategori NIST\">n/a</td><td data-l=\"Kunci awam\">32 B</td><td data-l=\"Kunci rahsia\">32 B</td><td data-l=\"Tandatangan\">64 B</td><td data-l=\"Tandatangan (masa)\">n/a</td><td data-l=\"Pengesahan\">n/a</td></tr>\n</tbody></table></div>\n<p class=\"small\">Saiz ditetapkan oleh FIPS 204. Masa ialah median yang kami ukur pada 2026-12-06: Node.js 22, @noble/post-quantum 0.6.1, satu teras VM awan Intel Xeon 2.1 GHz; median 200 tandatangan/pengesahan, 50 penjanaan kunci; masa menandatangani berbeza antara larian. Nombor anda akan berbeza; nisbahnya lebih tahan berbanding nilai mutlak.</p>\n\n<h2>Bagaimana kami mengukur</h2>\n<p>Ini ialah keseluruhan skrip. Jalankan sendiri:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>Yang mana untuk mesej ejen?</h2>\n<ul>\n<li><b>ML-DSA-44</b> apabila anda menandatangani banyak mesej: panggilan alat, mesej ejen ke ejen, resit. Ia paling kecil dan paling pantas, dan berada dalam kategori keselamatan NIST 2: kira-kira sesukar mencari perlanggaran SHA-256.</li>\n<li><b>ML-DSA-65</b> apabila anda mahukan lebih margin dan beberapa ratus bait tambahan setiap mesej tidak mengapa. Ia tahap yang dicadangkan panduan WebCrypto Chrome sebagai lalai am.</li>\n<li><b>ML-DSA-87</b> apabila sesuatu peraturan menamakannya, seperti CNSA 2.0 untuk sistem keselamatan negara AS, atau untuk kunci yang jarang menandatangani dan mesti bertahan beberapa dekad.</li>\n</ul>\n<p>Saiz lebih penting daripada yang disangka untuk ejen. Tandatangan 2,420 bait pada mesej 200 bait menjadikan ML-DSA bahagian terbesar apa yang anda hantar. Itulah sebabnya kami juga membuat <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>, pengekodan padat untuk mesej di sekelilingnya.</p>\n\n<h2>Apa yang VERNOT lakukan</h2>\n<p>VERNOT menandatangani dengan ML-DSA-44 hari ini, dengan rentetan konteks supaya tandatangan yang dibuat untuk satu tujuan tidak boleh digunakan semula untuk tujuan lain. Pilihan ML-DSA-65 dan ML-DSA-87 dirancang. Jika anda memerlukan salah satu daripadanya sekarang, beritahu kami di <a href=\"/community.html\">halaman komuniti</a>. Untuk contoh berfungsi dalam JavaScript, lihat <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">ML-DSA dalam JavaScript</a>.</p>",
+ "faq": [
+  [
+   "Apakah beza antara ML-DSA-44, ML-DSA-65 dan ML-DSA-87?",
+   "Tahap keselamatan dan saiz. Ia menyasarkan kategori keselamatan NIST 2, 3 dan 5. Tahap lebih tinggi mempunyai kunci dan tandatangan lebih besar dan lebih perlahan; ketiga-tiganya dipiawaikan dalam FIPS 204."
+  ],
+  [
+   "Sebesar mana tandatangan ML-DSA?",
+   "2,420 bait untuk ML-DSA-44, 3,309 untuk ML-DSA-65 dan 4,627 untuk ML-DSA-87. Tandatangan Ed25519 ialah 64 bait."
+  ],
+  [
+   "ML-DSA lwn Ed25519: yang mana patut saya guna?",
+   "Ed25519 jauh lebih kecil dan memadai untuk apa-apa yang hanya perlu bertahan sehingga komputer kuantum besar wujud. Untuk rekod yang mesti kekal boleh dibuktikan bertahun-tahun, seperti kelulusan ejen, pembayaran dan jejak audit, tandatangan pasca-kuantum seperti ML-DSA terus berfungsi selepas itu. Sesetengah pasukan menandatangani dengan kedua-duanya semasa peralihan."
+  ],
+  [
+   "Tahap ML-DSA mana yang digunakan VERNOT?",
+   "ML-DSA-44 hari ini. Pilihan untuk ML-DSA-65 dan ML-DSA-87 dirancang tetapi belum dibina."
+  ],
+  [
+   "Adakah CNSA 2.0 memerlukan ML-DSA-87?",
+   "Ya, untuk sistem keselamatan negara AS CNSA 2.0 menamakan ML-DSA-87. VERNOT menandatangani dengan ML-DSA-44, jadi ia tidak memenuhi CNSA 2.0 hari ini."
+  ]
+ ]
+}

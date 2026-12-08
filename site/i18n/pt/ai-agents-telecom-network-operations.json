@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telecomunicações: pedidos de mudança assinados para agentes de operação de rede",
+ "seoTitle": "Agentes de IA na operação de redes de telecomunicações: pedidos de mudança assinados",
+ "description": "As operadoras caminham para redes autônomas, com agentes que propõem e aplicam mudanças. Como pedidos de mudança assinados e endereçados barram uma mudança forjada ou repetida, e por que o pós-quântico importa para registros de telecom de longa duração.",
+ "summary": "Qual agente pediu uma mudança na rede, e a prova de que ela não foi alterada no caminho.",
+ "tldr": "<p>À medida que as operadoras deixam agentes propor e aplicar mudanças na rede, o sistema que aplica uma mudança deve conferir quem a pediu e se é exatamente a mudança aprovada. Um pedido de mudança assinado, endereçado a um único executor e verificado quanto à atualidade e ao replay, dá a ele essa garantia. Um resultado assinado na volta torna o registro da mudança bilateral. O VERNOT assina com ML-DSA-44, um padrão pós-quântico do NIST.</p>",
+ "body": "\n<h2>Onde os agentes atuam</h2>\n<ul>\n<li>Um agente de garantia de serviço detecta congestionamento e pede uma correção a um agente de planejamento.</li>\n<li>O agente de planejamento envia um pedido de mudança ao agente que aplica a configuração.</li>\n<li>Um agente de tíquetes registra o resultado para a equipe de operações.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente de planejamento assina o pedido de mudança, nomeando o executor como destinatário.</li>\n<li>O executor confere assinatura, destinatário, atualidade e replay, e recusa tudo o que falhar.</li>\n<li>Ele assina o resultado, citando o id da requisição, de modo que o tíquete guarde as duas metades.</li>\n</ol>\n<p>Em investigações longas, um <a href=\"https://cipherandrow.com/how-it-works.html\">carimbo</a> acrescenta um horário independente, para que a ordem dos eventos não dependa do relógio de um único sistema.</p>\n\n<h2>O que isso não faz</h2>\n<ul>\n<li>Não julga se uma mudança é uma boa ideia. Quem faz isso é a sua política de aprovação.</li>\n<li>Não substitui a segurança de transporte entre sites.</li>\n<li>Uma assinatura válida prova qual chave assinou. Mantenha as chaves dos agentes sob o seu controle e rotacione-as.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era destinada e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não chegou à versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Ele assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "Por que agentes de telecom precisam de mensagens assinadas se a rede é privada?",
+   "Uma rede privada barra pessoas de fora, não um serviço interno comprometido ou uma rota errada. Uma assinatura permite que o executor confira que o pedido veio da chave do agente de planejamento e não foi alterado, por onde quer que tenha viajado."
+  ],
+  [
+   "O setor de telecomunicações está migrando para a criptografia pós-quântica?",
+   "Sim. A GSMA mantém desde 2022 uma força-tarefa sobre redes de telecom pós-quânticas e publicou orientações para as operadoras. Assinar mensagens de agentes com ML-DSA mantém a nova automação alinhada a essa migração."
+  ]
+ ]
+}

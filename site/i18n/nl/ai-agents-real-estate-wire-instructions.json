@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Vastgoed: ondertekende overschrijvingsinstructies tussen agents bij de afwikkeling",
+ "seoTitle": "AI-agents bij vastgoedtransacties: ondertekende overschrijvingsinstructies",
+ "description": "Overschrijvingsfraude bij vastgoedtransacties begint meestal met gewijzigde betaalinstructies. Wisselen title-, escrow- en kredietverstrekkersagents ze uit, dan laat het ondertekenen van elk bericht de ontvanger een gewijzigd of vervalst bericht weigeren.",
+ "summary": "Betaalinstructies die de ontvangende agent kan controleren voordat er geld beweegt.",
+ "tldr": "<p>Overschrijvingsfraude bij een afwikkeling werkt meestal door gewijzigde betaalinstructies te sturen die lijken te komen van het title- of escrowbedrijf. Geven agents die instructies door, dan kan de ontvanger de handtekening controleren tegen de gepubliceerde sleutel van de afzender: een gewijzigd rekeningnummer faalt, en een bericht van een sleutel die hij niet vertrouwt wordt geweigerd. Dat dekt de schakel tussen agents. Het vervangt niet het bellen naar een bekend nummer om te bevestigen voordat u geld verstuurt.</p>",
+ "body": "\n<h2>Waar agents geldgegevens doorgeven</h2>\n<ul>\n<li>De agent van een titlebedrijf stuurt overschrijvingsinstructies naar de assistent van een kredietverstrekker of koper.</li>\n<li>Een escrowagent bevestigt de ontvangst van geld aan de andere partij.</li>\n<li>Een agent van de transactiecoördinator stuurt documentpakketten om te laten ondertekenen.</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De title-agent ondertekent de instructies met zijn sleutel, gericht aan de assistent van de koper.</li>\n<li>De assistent controleert de sleutel tegen de gepubliceerde sleutels van het titlebedrijf en controleert daarna handtekening, ontvanger en actualiteit.</li>\n<li>Elke wijziging aan de rekening of het bedrag faalt met <code>bad_signature</code>, en de assistent stopt en meldt het.</li>\n</ol>\n<p>Een <a href=\"https://cipherandrow.com/how-it-works.html\">stempel</a> voegt een onafhankelijke tijdstempel toe, nuttig als een geschil draait om welke instructies het eerst zijn verstuurd.</p>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het weerhoudt een persoon er niet van te handelen op een niet-ondertekende e-mail. Train hierop en bevestig telefonisch.</li>\n<li>Het bewijst welke sleutel heeft ondertekend, niet dat het personeel van het bedrijf het heeft goedgekeurd. Bescherm de sleutels.</li>\n<li>Het verplaatst of bewaart geen geld.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stempel, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u niet uit zichzelf conform enige regel. Het is nog niet bij 1.0, is alleen intern getoetst en nog niet extern geaudit, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Kan ondertekenen overschrijvingsfraude bij vastgoed stoppen?",
+   "Het stopt gewijzigde of vervalste instructies tussen agents die handtekeningen controleren. Het helpt niet als iemand wordt overgehaald nieuwe gegevens te gebruiken die buiten die stroom per e-mail zijn verstuurd, dus houd de telefonische bevestigingsstap aan."
+  ],
+  [
+   "Wat moet een ondertekende betaalinstructie bevatten?",
+   "Het dossier- of afwikkelingsnummer, de gegevens van de ontvangende rekening, het bedrag, de sleutel-id van de ontvanger en een tijd. Wordt alles ondertekend, dan breekt het wijzigen van één veld de handtekening."
+  ]
+ ]
+}

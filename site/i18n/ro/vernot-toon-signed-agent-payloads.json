@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT și TOON: payload-uri mici în care puteți avea încredere",
+ "seoTitle": "TOON și VERNOT: semnați payload-uri de agenți eficiente în tokeni cu ML-DSA",
+ "description": "TOON face payload-urile agenților mici pentru modele; VERNOT le face demne de încredere. Semnați un tabel TOON așa cum este, cu ML-DSA-44, și verificați-l înainte ca ceva să-l parseze.",
+ "summary": "TOON reduce tokenii pe care îi citește un model. VERNOT semnează același text, nemodificat, astfel încât receptorul știe cine l-a trimis înainte să parseze un rând.",
+ "tldr": "<p>TOON (Token-Oriented Object Notation) este un format deschis, cu licență MIT, care scrie datele JSON în mai puțini tokeni pentru modele; propriul benchmark raportează cu 42.6% mai puțini tokeni decât JSON la o acuratețe similară. VERNOT nu concurează cu el: VERNOT semnează mesajul, nu aspectul. Puneți textul TOON într-un mesaj VERNOT așa cum este, semnați-l cu ML-DSA-44, iar agentul receptor verifică cine l-a trimis, că i-a fost destinat și că niciun rând nu s-a schimbat, înainte să parseze ceva. Modelul citește în continuare TOON simplu.</p>",
+ "body": "\n<p><a href=\"https://github.com/toon-format/toon\">TOON</a> și VERNOT rezolvă probleme diferite pentru agenți și se potrivesc împreună.</p>\n\n<h2>Ce face fiecare?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Rol</td><td>Scrie datele în mai puțini tokeni pentru un model</td><td>Dovedește cine a trimis un mesaj și că este nemodificat</td></tr>\n<tr><td>Acționează asupra</td><td>Aspectului payload-ului</td><td>Întregului mesaj: conținut, expeditor, destinatar, oră</td></tr>\n<tr><td>Citit de</td><td>Model</td><td>Cod, înaintea modelului</td></tr>\n<tr><td>Cel mai bun la</td><td>Matrice de obiecte uniforme, precum tabelele</td><td>Orice mesaj care trece la alt agent</td></tr>\n</tbody></table></div>\n<p>Proiectul TOON spune că punctul său forte sunt datele uniforme și că, pentru date profund imbricate sau neuniforme, JSON compact poate fi mai mic. Propriul benchmark (244 de întrebări, 4 modele) raportează cu 42.6% mai puțini tokeni decât JSON la o acuratețe de 72.2%, față de 71.4% pentru JSON. Acestea sunt cifrele TOON, nu ale noastre.</p>\n\n<h2>Pasul 1: scrieți payload-ul ca TOON</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>Aceasta afișează un tabel cu trei rânduri, 132 de octeți față de 237 pentru același JSON:</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>Pasul 2: semnați-l așa cum este</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>Textul TOON este conținutul mesajului, neatins. Mesajul semnat are 2,666 de octeți: semnătura, destinatarul și id-ul cheii reprezintă cea mai mare parte.</p>\n\n<h2>Pasul 3: verificați, apoi parsați</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p>Afișează <code>orders-bot true 200</code>: expeditorul, o potrivire exactă cu textul care a fost semnat și cantitatea parsată. Abia acum TOON ajunge la model.</p>\n\n<h2>Ce se întâmplă dacă un rând este schimbat pe drum?</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>Schimbarea lui 200 în 900 dă <code>bad_signature</code>, iar nimic nu parsează tabelul. O copie trimisă altui agent sau trimisă de două ori este refuzată și ea.</p>\n\n<h2>La ce să fiți atenți</h2>\n<ul>\n<li>Verificați înainte să parsați sau să trimiteți prompt. Un model nu poate verifica o semnătură.</li>\n<li>Păstrați TOON pentru ce face bine. Pentru date profund imbricate, urmați sfatul propriu al TOON și măsurați.</li>\n<li>Mesajele sunt plafonate la 64 KB de conținut. Trimiteți datele mai mari prin referință, legate prin hash.</li>\n<li>VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern. Acest exemplu rulează pe versiunea candidată.</li>\n</ul>\n<p>Mai multe: <a href=\"/how-to-use.html\">Cum se folosește VERNOT</a> și <a href=\"/format-comparison.html\">comparația formatelor</a>.</p>\n",
+ "faq": [
+  [
+   "Înlocuiește VERNOT pe TOON?",
+   "Nu. TOON decide cum sunt scrise datele pentru un model. VERNOT dovedește cine a trimis un mesaj și că nu s-a schimbat. Folosiți-le pe ambele: TOON în interior, VERNOT în jurul lui."
+  ],
+  [
+   "Schimbă VERNOT textul TOON?",
+   "Nu. Șirul TOON este conținutul mesajului, semnat octet cu octet. După verificare, receptorul primește înapoi exact același text."
+  ],
+  [
+   "Costă semnarea tokeni?",
+   "Nu, dacă o faceți corect. Semnătura este verificată de cod înainte ca modelul să vadă ceva; modelul citește doar conținutul TOON. Semnarea adaugă 2,484 de octeți în transmisie."
+  ]
+ ]
+}

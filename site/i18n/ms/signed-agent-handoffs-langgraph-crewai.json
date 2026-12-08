@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Serah terima bertandatangan untuk rangka kerja ejen",
+ "seoTitle": "Serah terima rangka kerja ejen (LangGraph, CrewAI, OpenAI Agents SDK): tandatangani dengan ML-DSA",
+ "description": "Rangka kerja ejen menyampaikan serah terima sebagai keadaan kongsi yang boleh ditulis semula. Jadikan ia mesej VERNOT bertandatangan, dan jumlah yang disunting ditolak.",
+ "summary": "Dalam kebanyakan rangka kerja serah terima ialah keadaan kongsi. Setelah ditandatangani, ia membuktikan siapa menyerahkan apa, dan medan yang disunting ditolak.",
+ "tldr": "<p>Rangka kerja seperti LangGraph, CrewAI dan OpenAI Agents SDK menyampaikan kerja antara ejen sebagai keadaan kongsi atau panggilan serah terima dalam satu proses. Mana-mana nod, atau mana-mana output alat yang sampai ke keadaan itu, boleh mengubahnya. Jadikan serah terima mesej VERNOT bertandatangan daripada satu ejen kepada yang seterusnya. Dalam demo kami jumlah yang ditulis semula daripada 42 kepada 92 ditolak dengan <code>bad_signature</code>. Satu pengajaran: tandatangan yang sah hanya menyatakan ada kunci berdaftar yang menandatangani, jadi ejen penerima juga mesti menyemak siapa yang menandatangani.</p>",
+ "body": "\n<p>Rangka kerja pandai menghalakan kerja. Ia tidak dibina untuk membuktikan siapa menyerahkan apa: serah terima biasanya objek Python atau JavaScript yang boleh diubah oleh mana-mana langkah.</p>\n<h2>Apa yang dilakukan demo?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Mencetak <code>3 true planner bad_signature true outsider</code>. Serah terima sebenar disahkan dan menamakan planner. Salinan yang jumlahnya diubah daripada 42 kepada 92 ditolak. Serah terima palsu juga disahkan, kerana kunci outsider berdaftar, dan hasilnya menamakannya: <code>outsider</code>.</p>\n<h2>Apa yang kami pelajari?</h2>\n<ul><li>Penandatanganan menghalang suntingan pada serah terima antara ejen.</li><li>Mengesahkan sahaja tidak mencukupi: penerima mesti menyemak bahawa penandatangan ialah ejen yang dijangkakannya. Draf pertama kami terlupa perkara ini.</li><li>Jauhkan model daripada semakan. Kod mengesahkan, kemudian meneruskan keadaan.</li><li>Untuk menyemak organisasi mana yang berdiri di belakang sesuatu kunci, tanya domainnya: lihat <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">kunci mana bercakap bagi sesebuah organisasi</a>.</li></ul>\n<p>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar. Demo berjalan pada calon keluaran; skrip penuh ialah <code>content/code/crossovers2.mts</code>. Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Adakah saya memerlukan rangka kerja tertentu?",
+   "Tidak. Demo ini neutral terhadap rangka kerja: tandatangani apabila satu ejen menyerahkan dan sahkan apabila yang seterusnya bermula. Ia sesuai dengan nod LangGraph, tugas CrewAI atau serah terima Agents SDK dengan cara yang sama."
+  ],
+  [
+   "Adakah ia memperlahankan graf?",
+   "Pengesahan mengambil kira-kira 1.5 hingga 2 ms bagi setiap mesej dalam larian kami, bersama semakan lain dalam catatan rantaian. Itu kecil berbanding panggilan model."
+  ]
+ ]
+}

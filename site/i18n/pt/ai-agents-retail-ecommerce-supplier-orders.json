@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Varejo e e-commerce: pedidos, mudanças de preço e reembolsos assinados entre agentes",
+ "seoTitle": "Agentes de IA no varejo e no e-commerce: pedidos, preços e reembolsos assinados",
+ "description": "Os varejistas estão adicionando agentes para compras, precificação e devoluções. Como assinar cada pedido, mudança de preço e aprovação de reembolso impede um alterado ou repetido e dá aos dois lados o mesmo registro.",
+ "summary": "Pedidos de compra, mudanças de preço e reembolsos que os dois lados podem conferir e guardar.",
+ "tldr": "<p>Dentro de um varejista, os agentes agora repõem estoque com fornecedores, mudam preços e aprovam reembolsos. Cada um é uma mensagem que alguém poderia alterar ou repetir. Assinar cada uma com a chave do agente que envia, endereçada a um destinatário, permite que quem recebe recuse um preço, uma quantidade ou um valor de reembolso alterado, e uma resposta assinada dá aos dois lados o mesmo registro. Para checkout e pagamentos de agentes, veja <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT para pagamentos de agentes</a>.</p>",
+ "body": "\n<h2>Onde os agentes movimentam dinheiro e estoque</h2>\n<ul>\n<li>Um agente de compras envia pedidos de compra ao agente de pedidos de um fornecedor.</li>\n<li>Um agente de precificação envia mudanças de preço para a loja e para os anúncios em marketplaces.</li>\n<li>Um agente de devoluções aprova reembolsos para o sistema de pagamentos.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente que envia assina o pedido, a mudança de preço ou o reembolso, endereçado a um destinatário.</li>\n<li>Quem recebe confere a assinatura, o destinatário, a atualidade e o replay. Uma quantidade alterada falha com <code>bad_signature</code>; um reembolso enviado duas vezes falha com <code>replay</code>.</li>\n<li>Ele assina uma confirmação vinculada ao id da requisição.</li>\n</ol>\n<p>Quando um fornecedor contesta um pedido, um <a href=\"https://cipherandrow.com/how-it-works.html\">carimbo</a> dá aos dois lados um carimbo de tempo independente de quando ele foi enviado.</p>\n\n<h2>O que ele não faz</h2>\n<ul>\n<li>Não decide se um preço ou reembolso faz sentido. As suas regras decidem.</li>\n<li>Não processa pagamentos.</li>\n<li>Prova qual chave assinou, não que uma pessoa aprovou.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não está na versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "Em que isto difere do AP2 ou de outros protocolos de pagamento de agentes?",
+   "Esses cobrem o agente de um comprador pagando um comerciante. Este post trata dos agentes que operam o próprio negócio: comprar de fornecedores, definir preços e tratar devoluções. O VERNOT pode assinar os dois; veja o post sobre pagamentos de agentes para o checkout."
+  ],
+  [
+   "Um fornecedor também precisará usar o VERNOT?",
+   "Para conferir as suas assinaturas, sim, mas conferir é aberto e gratuito com o kit aberto. Se ele assinar as confirmações de volta, os dois lados ficam com o registro completo."
+  ]
+ ]
+}

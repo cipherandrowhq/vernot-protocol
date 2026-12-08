@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Nakliyat: gönderici ve taşıyıcı ajanları arasında imzalı ücret onayları",
+ "seoTitle": "Nakliyat ve lojistik yapay zekâ ajanları için imzalı ücret onayları",
+ "description": "Bir göndericinin ajanı bir ücreti bir taşıyıcının ajanıyla onaylar. VERNOT ile imzalandığında değiştirilmiş bir ücret reddedilir. Test edilmiş kod.",
+ "summary": "Yolda $2.41'i $1.41'e çevirin; imza başarısız olur.",
+ "tldr": "<p>Ücret onayını imzalayın. Çalıştırmamızda yolda $2.41'in $1.41'e çevrilmesi bad_signature ile başarısız oldu.</p>",
+ "body": "\n<p>Bir ücret onayı (rate confirmation) bir sözdür: bu güzergâh, bu ücret, bu koşullar. Ajanlar bunu pazarlık ettiğinde iki tarafın da aynı, imzalı metne ihtiyacı vardır.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Çalıştırdığımızda yolda $2.41'den $1.41'e değiştirilen ücret <code>bad_signature</code> ile başarısız oldu ve gerçek onay doğrulandı. VERNOT-N olarak onay, imzalamadan önce yaklaşık yüz bayttır; bkz. <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT, bir mesajı kimin imzaladığını, değişmediğini, kimin için olduğunu ve bir üçüncü tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir düzenlemeye uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir, henüz dış denetim yoktur ve bu sektörde henüz müşterisi yoktur. Örnek isimler ve sayılar uydurmadır.</p>"
+}

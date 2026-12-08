@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT hậu lượng tử: ký JWS bằng ML-DSA (RFC 9964), và khi nào cần nhiều hơn",
+ "seoTitle": "JWT và JWS hậu lượng tử với ML-DSA (RFC 9964): một ví dụ chạy được",
+ "description": "RFC 9964 thêm ML-DSA vào JOSE và COSE: alg ML-DSA-44, -65 và -87, kiểu khóa AKP và seed 32 byte làm khóa riêng. Ví dụ JavaScript đã kiểm thử, chi phí kích thước, và khi nào JWT chưa đủ cho thông điệp agent.",
+ "summary": "JOSE nay đã có chữ ký hậu lượng tử. Một JWS ML-DSA chạy được trong khoảng 25 dòng, chi phí về kích thước, và những gì thông điệp agent cần thêm.",
+ "tldr": "<p>Từ tháng 5 năm 2026, <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> cho phép ký JWS hoặc JWT bằng ML-DSA: <code>alg</code> là <code>ML-DSA-44</code>, <code>ML-DSA-65</code> hoặc <code>ML-DSA-87</code>, khóa dùng kiểu khóa mới <code>AKP</code>, và khóa riêng là một seed 32 byte. Cái giá là kích thước: một JWT ML-DSA-44 dài hơn 3,000 ký tự. Với token, hãy dùng nó. Với các thông điệp agent ràng buộc ai đó vào một cam kết, bạn còn cần ràng buộc người nhận, kiểm tra phát lại và một dấu thời gian độc lập, những thứ mà JWT để cho bạn tự lo.</p>",
+ "body": "\n<h2>RFC 9964 định nghĩa gì</h2>\n<ul>\n<li><b>Thuật toán.</b> Các giá trị <code>alg</code> của JOSE là <code>ML-DSA-44</code>, <code>ML-DSA-65</code> và <code>ML-DSA-87</code>; các thuật toán COSE -48, -49 và -50.</li>\n<li><b>Khóa.</b> Một kiểu khóa mới, <code>AKP</code> (Algorithm Key Pair), với <code>pub</code> cho khóa công khai và <code>priv</code> cho khóa riêng. Với ML-DSA, <code>priv</code> là seed 32 byte. <code>alg</code> là bắt buộc trên khóa.</li>\n<li><b>Ngữ cảnh.</b> Luôn để trống. ML-DSA có thể gắn một chữ ký với một mục đích bằng chuỗi ngữ cảnh, nhưng JOSE để việc đó cho header và claims.</li>\n<li><b>Không tiền băm.</b> Chỉ ML-DSA thuần được đăng ký.</li>\n</ul>\n\n<h2>Một JWT ML-DSA chạy được trong JavaScript</h2>\n<p>Các thư viện JOSE đang bổ sung ML-DSA khi các môi trường chạy có nó trong WebCrypto. Cho đến khi môi trường của bạn có, định dạng này đủ đơn giản để làm thủ công bằng <code>@noble/post-quantum</code>. Đoạn này chạy đúng như được viết:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Nó in ra độ dài token, <code>true</code> cho token thật, và <code>false</code> cho token bị tráo payload. Hãy lưu ý bước kiểm tra <code>alg</code>: như với mọi JWT, đừng bao giờ để token tự chọn thuật toán của nó.</p>\n\n<h2>Cái giá phải trả</h2>\n<p>Kích thước. Một chữ ký ML-DSA-44 dài 2,420 byte, nên token ở trên dài 3,379 ký tự. Một token ký bằng ES256 hoặc EdDSA thường chỉ vài trăm. Một số proxy giới hạn header ở 8 KB, và cookie ở khoảng 4 KB, nên một JWT hậu lượng tử có thể làm hỏng những thứ trước đây chạy tốt. ML-DSA-65 và ML-DSA-87 còn lớn hơn nữa; xem <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 hay 87?</a>.</p>\n\n<h2>Khi nào JWT chưa đủ cho thông điệp agent</h2>\n<p>JWT là một bearer token tốt: nó cho biết ai đã cấp và đến khi nào. Thông điệp agent thì khác. Một khoản hoàn tiền, một đơn hàng hay một lệnh gọi công cụ là một tuyên bố mà ai đó có thể tranh cãi sau này, và JWT để lại cho bạn những phần quan trọng của việc đó:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Nhu cầu</th><th>JWS / JWT</th><th>Thông điệp VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Nhu cầu\">Chữ ký hậu lượng tử</td><td data-l=\"JWS / JWT\">Có, với RFC 9964</td><td data-l=\"VERNOT\">Có, ML-DSA-44</td></tr>\n<tr><td data-l=\"Nhu cầu\">Gắn với một người nhận</td><td data-l=\"JWS / JWT\">Nếu bạn đặt và kiểm tra <code>aud</code></td><td data-l=\"VERNOT\">Luôn được ký và kiểm tra</td></tr>\n<tr><td data-l=\"Nhu cầu\">Từ chối phát lại</td><td data-l=\"JWS / JWT\">Nếu bạn tự theo dõi <code>jti</code></td><td data-l=\"VERNOT\">Id thông điệp được kiểm tra với một khoảng thời gian</td></tr>\n<tr><td data-l=\"Nhu cầu\">Tách biệt mục đích</td><td data-l=\"JWS / JWT\">Header và claims (ngữ cảnh để trống)</td><td data-l=\"VERNOT\">Chuỗi ngữ cảnh ML-DSA cộng một thông điệp có kiểu</td></tr>\n<tr><td data-l=\"Nhu cầu\">Nằm gọn trong thông điệp MCP và A2A</td><td data-l=\"JWS / JWT\">Bạn tự thiết kế nơi đặt</td><td data-l=\"VERNOT\">Đã định nghĩa: <code>_meta</code> trong MCP, <code>metadata</code> trong A2A</td></tr>\n<tr><td data-l=\"Nhu cầu\">Dấu thời gian độc lập và nhật ký biên nhận</td><td data-l=\"JWS / JWT\">Không thuộc JOSE</td><td data-l=\"VERNOT\">Dấu xác nhận tùy chọn từ VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Hãy dùng JWS ở nơi bạn cần một token. Với thông điệp agent, hãy bắt đầu với <a href=\"/quickstart.html\">quickstart của VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Có chuẩn JWT hậu lượng tử không?",
+   "Có. RFC 9964 (tháng 5 năm 2026, Proposed Standard) đăng ký ML-DSA-44, ML-DSA-65 và ML-DSA-87 làm các giá trị alg của JOSE và các thuật toán COSE -48, -49 và -50, với kiểu khóa mới AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Một JWK ML-DSA trông như thế nào?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Một JWK riêng thêm \"priv\", mà RFC 9964 quy định phải là seed 32 byte, không phải khóa bí mật đã mở rộng."
+  ],
+  [
+   "Tôi có thể dùng chuỗi ngữ cảnh ML-DSA trong JWS không?",
+   "Không. RFC 9964 cố định ngữ cảnh là chuỗi rỗng. Hãy đặt mọi sự tách biệt về mục đích hoặc đối tượng nhận vào header hoặc claims, chẳng hạn typ và aud."
+  ],
+  [
+   "JWT hậu lượng tử lớn cỡ nào?",
+   "Riêng chữ ký ML-DSA-44 đã là 2,420 byte, khoảng 3,227 ký tự trong base64url. Token ví dụ của chúng tôi dài 3,379 ký tự, so với vài trăm cho một token ES256 hoặc EdDSA. Hãy kiểm tra giới hạn kích thước header và cookie trước khi chuyển."
+  ],
+  [
+   "HashML-DSA (tiền băm) có được phép trong JOSE không?",
+   "Không trong RFC 9964. Nó chỉ định nghĩa ML-DSA thuần; một biến thể tiền băm sẽ cần các đăng ký thuật toán mới."
+  ]
+ ]
+}

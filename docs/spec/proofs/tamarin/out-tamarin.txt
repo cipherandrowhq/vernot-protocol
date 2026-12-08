@@ -1,0 +1,1720 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory VernotBQE] Theory loaded
+[Theory VernotBQE] Theory translated
+[Theory VernotBQE] Theory closed
+[Open Chains] Too many chain constraints, stopping precomputation. Open Chains limits (can be changed with -c=): 10
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 2 (Max 5)
+[Saturating Sources] Done
+theory VernotBQE
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: adec/4, aead/4, fst/1, h/1, kemdec/2, kemenc/2, kpk/1, pair/2,
+           pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    adec(k, n, a, aead(k, n, a, m)) = m,
+    fst(<x.1, x.2>) = x.1,
+    kemdec(kemenc(kpk(sk), s), sk) = s,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+rule (modulo E) SigKey:
+   [ Fr( ~sk ) ]
+  --[ SigKey( $A ) ]->
+   [ !SigLtk( $A, ~sk ), !SigPk( $A, pk(~sk) ), Out( pk(~sk) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) KemKey3:
+   [ Fr( ~dm ), Fr( ~dx ) ]
+  --[ KemKey( $R ), Record( $R, '3' ) ]->
+   [
+   !KemLtk( $R, ~dm, ~dx ), !KemPk( $R, kpk(~dm), kpk(~dx) ),
+   !Suites( $R, '3' ), Out( <kpk(~dm), kpk(~dx)> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) KemKey2:
+   [ Fr( ~dm ), Fr( ~dx ) ]
+  --[ KemKey( $R ), Record( $R, '2' ) ]->
+   [
+   !KemLtk( $R, ~dm, ~dx ), !KemPk( $R, kpk(~dm), kpk(~dx) ),
+   !Suites( $R, '2' ), Out( <kpk(~dm), kpk(~dx)> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) AllowSuite2:
+   [ ] --[ AllowSuite2( $R, $S ) ]-> [ !Allow2( $R, $S ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealSig:
+   [ !SigLtk( $A, sk ) ] --[ RevSig( $A ) ]-> [ Out( sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealMl:
+   [ !KemLtk( $R, dm, dx ) ] --[ RevMl( $R ) ]-> [ Out( dm ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealX:
+   [ !KemLtk( $R, dm, dx ) ] --[ RevX( $R ) ]-> [ Out( dx ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Send3:
+   [
+   !SigLtk( $S, sk ), !SigPk( $S, pkS ), !KemPk( $R, pm, px ),
+   !Suites( $R, '3' ), Fr( ~nonce ), Fr( ~ssM ), Fr( ~ssX ), Fr( ~an ),
+   Fr( ~m )
+   ]
+  --[ Sent( $S, $R, '3', ~nonce, ~m ), Secret( $R, ~m ) ]->
+   [
+   Out( <
+         <
+          <'3', h(pkS), h(<pm, px>), ~nonce, $sentAt, 
+           h(<'vernot-bqe-v3-commit', 
+              h(<'vernot-bqe-v3', '3', h(pkS), h(<pm, px>), ~nonce, 
+                 h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>)
+             >), 
+           kemenc(pm, ~ssM), kemenc(px, ~ssX)>, 
+          ~an, 
+          aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<pm, px>), ~nonce, 
+                  h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>),
+               ~an,
+               <'3', h(pkS), h(<pm, px>), ~nonce, $sentAt, 
+                h(<'vernot-bqe-v3-commit', 
+                   h(<'vernot-bqe-v3', '3', h(pkS), h(<pm, px>), ~nonce, 
+                      h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>)
+                  >), 
+                kemenc(pm, ~ssM), kemenc(px, ~ssX)>,
+               ~m)
+         >, 
+         sign(<'vernot-bqe-v3', 
+               <'3', h(pkS), h(<pm, px>), ~nonce, $sentAt, 
+                h(<'vernot-bqe-v3-commit', 
+                   h(<'vernot-bqe-v3', '3', h(pkS), h(<pm, px>), ~nonce, 
+                      h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>)
+                  >), 
+                kemenc(pm, ~ssM), kemenc(px, ~ssX)>, 
+               ~an, 
+               aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<pm, px>), ~nonce, 
+                       h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>),
+                    ~an,
+                    <'3', h(pkS), h(<pm, px>), ~nonce, $sentAt, 
+                     h(<'vernot-bqe-v3-commit', 
+                        h(<'vernot-bqe-v3', '3', h(pkS), h(<pm, px>), ~nonce, 
+                           h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>)
+                       >), 
+                     kemenc(pm, ~ssM), kemenc(px, ~ssX)>,
+                    ~m)
+              >,
+              sk)
+        >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Send2:
+   [
+   !SigLtk( $S, sk ), !SigPk( $S, pkS ), !KemPk( $R, pm, px ),
+   !Suites( $R, '2' ), Fr( ~nonce ), Fr( ~ssM ), Fr( ~ssX ), Fr( ~an ),
+   Fr( ~m )
+   ]
+  --[ Sent( $S, $R, '2', ~nonce, ~m ), Secret( $R, ~m ) ]->
+   [
+   Out( <
+         <<'2', h(pkS), ~nonce, $sentAt, kemenc(pm, ~ssM), kemenc(px, ~ssX)>, 
+          ~an, 
+          aead(h(<'vernot-bqe-v2', 
+                  h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>),
+               ~an, <'2', h(pkS), ~nonce, $sentAt, kemenc(pm, ~ssM), kemenc(px, ~ssX)>,
+               ~m)
+         >, 
+         sign(<'vernot-bqe-v2', 
+               <'2', h(pkS), ~nonce, $sentAt, kemenc(pm, ~ssM), kemenc(px, ~ssX)>, ~an, 
+               aead(h(<'vernot-bqe-v2', 
+                       h(<'xwing', ~ssM, ~ssX, kemenc(pm, ~ssM), kemenc(px, ~ssX)>)>),
+                    ~an, <'2', h(pkS), ~nonce, $sentAt, kemenc(pm, ~ssM), kemenc(px, ~ssX)>,
+                    ~m)
+              >,
+              sk)
+        >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Recv3:
+   [
+   !KemLtk( $R, dm, dx ), !SigPk( $S, pkS ),
+   In( <
+        <
+         <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+          h(<'vernot-bqe-v3-commit', 
+             h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+            >), 
+          kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>, 
+         an, 
+         aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                 h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+              an,
+              <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+               h(<'vernot-bqe-v3-commit', 
+                  h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                     h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                 >), 
+               kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+              m)
+        >, 
+        sg>
+   )
+   ]
+  --[
+  Eq( verify(sg,
+             <'vernot-bqe-v3', 
+              <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+               h(<'vernot-bqe-v3-commit', 
+                  h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                     h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                 >), 
+               kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>, 
+              an, 
+              aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                      h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+                   an,
+                   <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+                    h(<'vernot-bqe-v3-commit', 
+                       h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                          h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                      >), 
+                    kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+                   m)
+             >,
+             pkS),
+      true
+  ),
+  Seen( $R, h(pkS), nonce ), Recv( $R, $S, '3', nonce, m )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv3:
+     [
+     !KemLtk( $R, dm, dx ), !SigPk( $S, pkS ),
+     In( <
+          <
+           <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+            h(<'vernot-bqe-v3-commit', 
+               h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                  h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+              >), 
+            kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>, 
+           an, 
+           aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                   h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+                an,
+                <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+                 h(<'vernot-bqe-v3-commit', 
+                    h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                       h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                   >), 
+                 kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+                m)
+          >, 
+          sg>
+     )
+     ]
+    --[
+    Eq( z, true ), Seen( $R, h(pkS), nonce ), Recv( $R, $S, '3', nonce, m )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. an    = an.28
+       dm    = dm.29
+       dx    = dx.30
+       m     = m.31
+       nonce = nonce.32
+       pkS   = pkS.33
+       sentAt
+             = sentAt.34
+       sg    = sg.35
+       ssM   = ssM.36
+       ssX   = ssX.37
+       z     = verify(sg.35,
+                      <'vernot-bqe-v3', 
+                       <'3', h(pkS.33), h(<kpk(dm.29), kpk(dx.30)>), nonce.32, sentAt.34, 
+                        h(<'vernot-bqe-v3-commit', 
+                           h(<'vernot-bqe-v3', '3', h(pkS.33), h(<kpk(dm.29), kpk(dx.30)>), 
+                              nonce.32, 
+                              h(<'xwing', ssM.36, ssX.37, kemenc(kpk(dm.29), ssM.36), 
+                                 kemenc(kpk(dx.30), ssX.37)>)
+                             >)
+                          >), 
+                        kemenc(kpk(dm.29), ssM.36), kemenc(kpk(dx.30), ssX.37)>, 
+                       an.28, 
+                       aead(h(<'vernot-bqe-v3', '3', h(pkS.33), h(<kpk(dm.29), kpk(dx.30)>), 
+                               nonce.32, 
+                               h(<'xwing', ssM.36, ssX.37, kemenc(kpk(dm.29), ssM.36), 
+                                  kemenc(kpk(dx.30), ssX.37)>)
+                              >),
+                            an.28,
+                            <'3', h(pkS.33), h(<kpk(dm.29), kpk(dx.30)>), nonce.32, sentAt.34, 
+                             h(<'vernot-bqe-v3-commit', 
+                                h(<'vernot-bqe-v3', '3', h(pkS.33), h(<kpk(dm.29), kpk(dx.30)>), 
+                                   nonce.32, 
+                                   h(<'xwing', ssM.36, ssX.37, kemenc(kpk(dm.29), ssM.36), 
+                                      kemenc(kpk(dx.30), ssX.37)>)
+                                  >)
+                               >), 
+                             kemenc(kpk(dm.29), ssM.36), kemenc(kpk(dx.30), ssX.37)>,
+                            m.31)
+                      >,
+                      pkS.33)
+    
+    2. an    = an.69
+       dm    = dm.70
+       dx    = dx.71
+       m     = m.72
+       nonce = nonce.73
+       pkS   = pk(x.134)
+       sentAt
+             = sentAt.75
+       sg    = sign(<'vernot-bqe-v3', 
+                     <'3', h(pk(x.134)), h(<kpk(dm.70), kpk(dx.71)>), nonce.73, sentAt.75, 
+                      h(<'vernot-bqe-v3-commit', 
+                         h(<'vernot-bqe-v3', '3', h(pk(x.134)), h(<kpk(dm.70), kpk(dx.71)>), 
+                            nonce.73, 
+                            h(<'xwing', ssM.77, ssX.78, kemenc(kpk(dm.70), ssM.77), 
+                               kemenc(kpk(dx.71), ssX.78)>)
+                           >)
+                        >), 
+                      kemenc(kpk(dm.70), ssM.77), kemenc(kpk(dx.71), ssX.78)>, 
+                     an.69, 
+                     aead(h(<'vernot-bqe-v3', '3', h(pk(x.134)), h(<kpk(dm.70), kpk(dx.71)>), 
+                             nonce.73, 
+                             h(<'xwing', ssM.77, ssX.78, kemenc(kpk(dm.70), ssM.77), 
+                                kemenc(kpk(dx.71), ssX.78)>)
+                            >),
+                          an.69,
+                          <'3', h(pk(x.134)), h(<kpk(dm.70), kpk(dx.71)>), nonce.73, sentAt.75, 
+                           h(<'vernot-bqe-v3-commit', 
+                              h(<'vernot-bqe-v3', '3', h(pk(x.134)), h(<kpk(dm.70), kpk(dx.71)>), 
+                                 nonce.73, 
+                                 h(<'xwing', ssM.77, ssX.78, kemenc(kpk(dm.70), ssM.77), 
+                                    kemenc(kpk(dx.71), ssX.78)>)
+                                >)
+                             >), 
+                           kemenc(kpk(dm.70), ssM.77), kemenc(kpk(dx.71), ssX.78)>,
+                          m.72)
+                    >,
+                    x.134)
+       ssM   = ssM.77
+       ssX   = ssX.78
+       z     = true
+  */
+
+rule (modulo E) Recv2:
+   [
+   !KemLtk( $R, dm, dx ), !SigPk( $S, pkS ), !Allow2( $R, $S ),
+   In( <
+        <
+         <'2', h(pkS), nonce, sentAt, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)
+         >, 
+         an, 
+         aead(h(<'vernot-bqe-v2', 
+                 h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+              an,
+              <'2', h(pkS), nonce, sentAt, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+              m)
+        >, 
+        sg>
+   )
+   ]
+  --[
+  Eq( verify(sg,
+             <'vernot-bqe-v2', 
+              <'2', h(pkS), nonce, sentAt, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)
+              >, 
+              an, 
+              aead(h(<'vernot-bqe-v2', 
+                      h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+                   an,
+                   <'2', h(pkS), nonce, sentAt, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+                   m)
+             >,
+             pkS),
+      true
+  ),
+  Seen( $R, h(pkS), nonce ), Recv( $R, $S, '2', nonce, m )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv2:
+     [
+     !KemLtk( $R, dm, dx ), !SigPk( $S, pkS ), !Allow2( $R, $S ),
+     In( <
+          <
+           <'2', h(pkS), nonce, sentAt, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)
+           >, 
+           an, 
+           aead(h(<'vernot-bqe-v2', 
+                   h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+                an,
+                <'2', h(pkS), nonce, sentAt, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+                m)
+          >, 
+          sg>
+     )
+     ]
+    --[
+    Eq( z, true ), Seen( $R, h(pkS), nonce ), Recv( $R, $S, '2', nonce, m )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. an    = an.27
+       dm    = dm.28
+       dx    = dx.29
+       m     = m.30
+       nonce = nonce.31
+       pkS   = pkS.32
+       sentAt
+             = sentAt.33
+       sg    = sg.34
+       ssM   = ssM.35
+       ssX   = ssX.36
+       z     = verify(sg.34,
+                      <'vernot-bqe-v2', 
+                       <'2', h(pkS.32), nonce.31, sentAt.33, kemenc(kpk(dm.28), ssM.35), 
+                        kemenc(kpk(dx.29), ssX.36)>, 
+                       an.27, 
+                       aead(h(<'vernot-bqe-v2', 
+                               h(<'xwing', ssM.35, ssX.36, kemenc(kpk(dm.28), ssM.35), 
+                                  kemenc(kpk(dx.29), ssX.36)>)
+                              >),
+                            an.27,
+                            <'2', h(pkS.32), nonce.31, sentAt.33, kemenc(kpk(dm.28), ssM.35), 
+                             kemenc(kpk(dx.29), ssX.36)>,
+                            m.30)
+                      >,
+                      pkS.32)
+    
+    2. an    = an.51
+       dm    = dm.52
+       dx    = dx.53
+       m     = m.54
+       nonce = nonce.55
+       pkS   = pk(x.98)
+       sentAt
+             = sentAt.57
+       sg    = sign(<'vernot-bqe-v2', 
+                     <'2', h(pk(x.98)), nonce.55, sentAt.57, kemenc(kpk(dm.52), ssM.59), 
+                      kemenc(kpk(dx.53), ssX.60)>, 
+                     an.51, 
+                     aead(h(<'vernot-bqe-v2', 
+                             h(<'xwing', ssM.59, ssX.60, kemenc(kpk(dm.52), ssM.59), 
+                                kemenc(kpk(dx.53), ssX.60)>)
+                            >),
+                          an.51,
+                          <'2', h(pk(x.98)), nonce.55, sentAt.57, kemenc(kpk(dm.52), ssM.59), 
+                           kemenc(kpk(dx.53), ssX.60)>,
+                          m.54)
+                    >,
+                    x.98)
+       ssM   = ssM.59
+       ssX   = ssX.60
+       z     = true
+  */
+
+rule (modulo E) RecvLegacy:
+   [ !SigPk( $S, pkS ), In( <<<'1', h(pkS), rest>, body>, sg> ) ]
+  --[
+  Eq( verify(sg, <<'1', h(pkS), rest>, body>, pkS), true ),
+  AcceptLegacy( $S, <<'1', h(pkS), rest>, body> )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) RecvLegacy:
+     [ !SigPk( $S, pkS ), In( <<<'1', h(pkS), rest>, body>, sg> ) ]
+    --[ Eq( z, true ), AcceptLegacy( $S, <<'1', h(pkS), rest>, body> ) ]->
+     [ ]
+    variants (modulo AC)
+    1. body  = body.9
+       pkS   = pkS.10
+       rest  = rest.11
+       sg    = sg.12
+       z     = verify(sg.12, <<'1', h(pkS.10), rest.11>, body.9>, pkS.10)
+    
+    2. body  = body.11
+       pkS   = pk(x.18)
+       rest  = rest.13
+       sg    = sign(<<'1', h(pk(x.18)), rest.13>, body.11>, x.18)
+       z     = true
+  */
+
+rule (modulo E) Machine:
+   [ Fr( ~mid ) ] --> [ !Machine( $R, ~mid ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Recv3Unshared:
+   [
+   !KemLtk( $R, dm, dx ), !SigPk( $S, pkS ), !Machine( $R, mid ),
+   In( <
+        <
+         <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+          h(<'vernot-bqe-v3-commit', 
+             h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+            >), 
+          kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>, 
+         an, 
+         aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                 h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+              an,
+              <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+               h(<'vernot-bqe-v3-commit', 
+                  h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                     h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                 >), 
+               kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+              m)
+        >, 
+        sg>
+   )
+   ]
+  --[
+  Eq( verify(sg,
+             <'vernot-bqe-v3', 
+              <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+               h(<'vernot-bqe-v3-commit', 
+                  h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                     h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                 >), 
+               kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>, 
+              an, 
+              aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                      h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+                   an,
+                   <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+                    h(<'vernot-bqe-v3-commit', 
+                       h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                          h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                      >), 
+                    kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+                   m)
+             >,
+             pkS),
+      true
+  ),
+  SeenOn( mid, $R, h(pkS), nonce ), RecvUnshared( $R, mid, $S, nonce, m )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv3Unshared:
+     [
+     !KemLtk( $R, dm, dx ), !SigPk( $S, pkS ), !Machine( $R, mid ),
+     In( <
+          <
+           <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+            h(<'vernot-bqe-v3-commit', 
+               h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                  h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+              >), 
+            kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>, 
+           an, 
+           aead(h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                   h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>),
+                an,
+                <'3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, sentAt, 
+                 h(<'vernot-bqe-v3-commit', 
+                    h(<'vernot-bqe-v3', '3', h(pkS), h(<kpk(dm), kpk(dx)>), nonce, 
+                       h(<'xwing', ssM, ssX, kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>)>)
+                   >), 
+                 kemenc(kpk(dm), ssM), kemenc(kpk(dx), ssX)>,
+                m)
+          >, 
+          sg>
+     )
+     ]
+    --[
+    Eq( z, true ), SeenOn( mid, $R, h(pkS), nonce ),
+    RecvUnshared( $R, mid, $S, nonce, m )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. an    = an.30
+       dm    = dm.31
+       dx    = dx.32
+       m     = m.33
+       nonce = nonce.35
+       pkS   = pkS.36
+       sentAt
+             = sentAt.37
+       sg    = sg.38
+       ssM   = ssM.39
+       ssX   = ssX.40
+       z     = verify(sg.38,
+                      <'vernot-bqe-v3', 
+                       <'3', h(pkS.36), h(<kpk(dm.31), kpk(dx.32)>), nonce.35, sentAt.37, 
+                        h(<'vernot-bqe-v3-commit', 
+                           h(<'vernot-bqe-v3', '3', h(pkS.36), h(<kpk(dm.31), kpk(dx.32)>), 
+                              nonce.35, 
+                              h(<'xwing', ssM.39, ssX.40, kemenc(kpk(dm.31), ssM.39), 
+                                 kemenc(kpk(dx.32), ssX.40)>)
+                             >)
+                          >), 
+                        kemenc(kpk(dm.31), ssM.39), kemenc(kpk(dx.32), ssX.40)>, 
+                       an.30, 
+                       aead(h(<'vernot-bqe-v3', '3', h(pkS.36), h(<kpk(dm.31), kpk(dx.32)>), 
+                               nonce.35, 
+                               h(<'xwing', ssM.39, ssX.40, kemenc(kpk(dm.31), ssM.39), 
+                                  kemenc(kpk(dx.32), ssX.40)>)
+                              >),
+                            an.30,
+                            <'3', h(pkS.36), h(<kpk(dm.31), kpk(dx.32)>), nonce.35, sentAt.37, 
+                             h(<'vernot-bqe-v3-commit', 
+                                h(<'vernot-bqe-v3', '3', h(pkS.36), h(<kpk(dm.31), kpk(dx.32)>), 
+                                   nonce.35, 
+                                   h(<'xwing', ssM.39, ssX.40, kemenc(kpk(dm.31), ssM.39), 
+                                      kemenc(kpk(dx.32), ssX.40)>)
+                                  >)
+                               >), 
+                             kemenc(kpk(dm.31), ssM.39), kemenc(kpk(dx.32), ssX.40)>,
+                            m.33)
+                      >,
+                      pkS.36)
+    
+    2. an    = an.74
+       dm    = dm.75
+       dx    = dx.76
+       m     = m.77
+       nonce = nonce.79
+       pkS   = pk(x.144)
+       sentAt
+             = sentAt.81
+       sg    = sign(<'vernot-bqe-v3', 
+                     <'3', h(pk(x.144)), h(<kpk(dm.75), kpk(dx.76)>), nonce.79, sentAt.81, 
+                      h(<'vernot-bqe-v3-commit', 
+                         h(<'vernot-bqe-v3', '3', h(pk(x.144)), h(<kpk(dm.75), kpk(dx.76)>), 
+                            nonce.79, 
+                            h(<'xwing', ssM.83, ssX.84, kemenc(kpk(dm.75), ssM.83), 
+                               kemenc(kpk(dx.76), ssX.84)>)
+                           >)
+                        >), 
+                      kemenc(kpk(dm.75), ssM.83), kemenc(kpk(dx.76), ssX.84)>, 
+                     an.74, 
+                     aead(h(<'vernot-bqe-v3', '3', h(pk(x.144)), h(<kpk(dm.75), kpk(dx.76)>), 
+                             nonce.79, 
+                             h(<'xwing', ssM.83, ssX.84, kemenc(kpk(dm.75), ssM.83), 
+                                kemenc(kpk(dx.76), ssX.84)>)
+                            >),
+                          an.74,
+                          <'3', h(pk(x.144)), h(<kpk(dm.75), kpk(dx.76)>), nonce.79, sentAt.81, 
+                           h(<'vernot-bqe-v3-commit', 
+                              h(<'vernot-bqe-v3', '3', h(pk(x.144)), h(<kpk(dm.75), kpk(dx.76)>), 
+                                 nonce.79, 
+                                 h(<'xwing', ssM.83, ssX.84, kemenc(kpk(dm.75), ssM.83), 
+                                    kemenc(kpk(dx.76), ssX.84)>)
+                                >)
+                             >), 
+                           kemenc(kpk(dm.75), ssM.83), kemenc(kpk(dx.76), ssX.84)>,
+                          m.77)
+                    >,
+                    x.144)
+       ssM   = ssM.83
+       ssX   = ssX.84
+       z     = true
+  */
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction SeenOnce:
+  "∀ R s n #i #j.
+    ((Seen( R, s, n ) @ #i) ∧ (Seen( R, s, n ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ R s n #i #j.
+    ((Seen( R, s, n ) @ #i) ∧ (Seen( R, s, n ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction SeenOncePerMachine:
+  "∀ m R s n #i #j.
+    ((SeenOn( m, R, s, n ) @ #i) ∧ (SeenOn( m, R, s, n ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ m R s n #i #j.
+    ((SeenOn( m, R, s, n ) @ #i) ∧ (SeenOn( m, R, s, n ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction OneRecord:
+  "∀ R #i #j. ((KemKey( R ) @ #i) ∧ (KemKey( R ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ R #i #j. ((KemKey( R ) @ #i) ∧ (KemKey( R ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction OneSigKey:
+  "∀ A #i #j. ((SigKey( A ) @ #i) ∧ (SigKey( A ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ A #i #j. ((SigKey( A ) @ #i) ∧ (SigKey( A ) @ #j)) ⇒ (#i = #j)"
+  */
+
+lemma executable_suite3:
+  exists-trace
+  "∃ R S n m #i.
+    (Recv( R, S, '3', n, m ) @ #i) ∧ (¬(∃ #r. RevSig( S ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R S n m #i.
+  (Recv( R, S, '3', n, m ) @ #i) ∧ ∀ #r. (RevSig( S ) @ #r) ⇒ ⊥"
+*/
+simplify
+solve( Recv( R, S, '3', n, m ) @ #i )
+  case Recv3
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !KU( sign(<'vernot-bqe-v3', 
+                        <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                         h(<'vernot-bqe-v3-commit', 
+                            h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                               h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                           >), 
+                         kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>, 
+                        an, 
+                        aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                             an,
+                             <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                              h(<'vernot-bqe-v3-commit', 
+                                 h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                    h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                                >), 
+                              kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>,
+                             m)
+                       >,
+                       ~sk)
+             ) @ #vk.20 )
+        case Send3
+        solve( !KU( ~nonce ) @ #vk.10 )
+          case Send3
+          solve( !KU( ~an ) @ #vk.19 )
+            case Send3
+            solve( !KU( h(pk(~sk)) ) @ #vk.9 )
+              case Send2
+              solve( !KU( h(<kpk(~dm), kpk(~dx)>) ) @ #vk.12 )
+                case Send3
+                solve( !KU( h(<'vernot-bqe-v3-commit', 
+                               h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                                  h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>)
+                                 >)
+                              >)
+                       ) @ #vk.16 )
+                  case Send3
+                  solve( !KU( kemenc(kpk(~dm), ~ssM) ) @ #vk.18 )
+                    case Send3
+                    solve( !KU( kemenc(kpk(~dx), ~ssX) ) @ #vk.19 )
+                      case Send3
+                      solve( !KU( aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), 
+                                          h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                                          h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                                             kemenc(kpk(~dx), ~ssX)>)
+                                         >),
+                                       ~an,
+                                       <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), ~nonce, $sentAt, 
+                                        h(<'vernot-bqe-v3-commit', 
+                                           h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), 
+                                              ~nonce, 
+                                              h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                                                 kemenc(kpk(~dx), ~ssX)>)
+                                             >)
+                                          >), 
+                                        kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>,
+                                       ~m)
+                             ) @ #vk.20 )
+                        case Send3
+                        SOLVED // trace found
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma executable_suite2:
+  exists-trace
+  "∃ R S n m #i.
+    (Recv( R, S, '2', n, m ) @ #i) ∧ (¬(∃ #r. RevSig( S ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R S n m #i.
+  (Recv( R, S, '2', n, m ) @ #i) ∧ ∀ #r. (RevSig( S ) @ #r) ⇒ ⊥"
+*/
+simplify
+solve( Recv( R, S, '2', n, m ) @ #i )
+  case Recv2
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey2
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Allow2( $R, $S ) ▶₂ #i )
+        case AllowSuite2
+        solve( !KU( sign(<'vernot-bqe-v2', 
+                          <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                          >, 
+                          an, 
+                          aead(h(<'vernot-bqe-v2', 
+                                  h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                               an,
+                               <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                               >,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.16 )
+          case Send2
+          solve( !KU( ~nonce ) @ #vk.8 )
+            case Send2
+            solve( !KU( ~an ) @ #vk.15 )
+              case Send2
+              solve( !KU( h(pk(~sk)) ) @ #vk.9 )
+                case Send2
+                solve( !KU( kemenc(kpk(~dm), ~ssM) ) @ #vk.14 )
+                  case Send2
+                  solve( !KU( kemenc(kpk(~dx), ~ssX) ) @ #vk.15 )
+                    case Send2
+                    solve( !KU( aead(h(<'vernot-bqe-v2', 
+                                        h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)
+                                          >)
+                                       >),
+                                     ~an,
+                                     <'2', h(pk(~sk)), ~nonce, $sentAt, kemenc(kpk(~dm), ~ssM), 
+                                      kemenc(kpk(~dx), ~ssX)>,
+                                     ~m)
+                           ) @ #vk.16 )
+                      case Send2
+                      SOLVED // trace found
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma authentic:
+  all-traces
+  "∀ R S su n m #i.
+    (Recv( R, S, su, n, m ) @ #i) ⇒
+    ((∃ #j. (Sent( S, R, su, n, m ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. (RevSig( S ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R S su n m #i.
+  (Recv( R, S, su, n, m ) @ #i)
+ ∧
+  (∀ #j. (Sent( S, R, su, n, m ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevSig( S ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( Recv( R, S, su, n, m ) @ #i )
+  case Recv2
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey2
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Allow2( $R, $S ) ▶₂ #i )
+        case AllowSuite2
+        solve( !KU( sign(<'vernot-bqe-v2', 
+                          <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                          >, 
+                          an, 
+                          aead(h(<'vernot-bqe-v2', 
+                                  h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                               an,
+                               <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                               >,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.16 )
+          case Send2
+          by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.18 )
+            case RevealSig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  next
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Allow2( $R, $S ) ▶₂ #i )
+        case AllowSuite2
+        solve( !KU( sign(<'vernot-bqe-v2', 
+                          <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                          >, 
+                          an, 
+                          aead(h(<'vernot-bqe-v2', 
+                                  h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                               an,
+                               <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                               >,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.16 )
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.18 )
+            case RevealSig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case Recv3
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey2
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !KU( sign(<'vernot-bqe-v3', 
+                        <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                         h(<'vernot-bqe-v3-commit', 
+                            h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                               h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                           >), 
+                         kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>, 
+                        an, 
+                        aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                             an,
+                             <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                              h(<'vernot-bqe-v3-commit', 
+                                 h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                    h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                                >), 
+                              kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>,
+                             m)
+                       >,
+                       ~sk)
+             ) @ #vk.20 )
+        case c_sign
+        solve( !KU( ~sk ) @ #vk.22 )
+          case RevealSig
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  next
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !KU( sign(<'vernot-bqe-v3', 
+                        <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                         h(<'vernot-bqe-v3-commit', 
+                            h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                               h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                           >), 
+                         kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>, 
+                        an, 
+                        aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                             an,
+                             <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                              h(<'vernot-bqe-v3-commit', 
+                                 h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                    h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                                >), 
+                              kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>,
+                             m)
+                       >,
+                       ~sk)
+             ) @ #vk.20 )
+        case Send3
+        by contradiction /* from formulas */
+      next
+        case c_sign
+        solve( !KU( ~sk ) @ #vk.22 )
+          case RevealSig
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_replay:
+  all-traces
+  "∀ R S su n m #i.
+    (Recv( R, S, su, n, m ) @ #i) ⇒
+    ((∃ #j.
+       ((Sent( S, R, su, n, m ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ R2 su2 m2 #i2.
+           ((Recv( R2, S, su2, n, m2 ) @ #i2) ∧ (R2 = R)) ∧ (¬(#i2 = #i))))) ∨
+     (∃ #r. (RevSig( S ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R S su n m #i.
+  (Recv( R, S, su, n, m ) @ #i)
+ ∧
+  (∀ #j.
+    (Sent( S, R, su, n, m ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ R2 su2 m2 #i2.
+       (Recv( R2, S, su2, n, m2 ) @ #i2) ∧ (R2 = R) ∧ ¬(#i2 = #i)))) ∧
+  (∀ #r. (RevSig( S ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( Recv( R, S, su, n, m ) @ #i )
+  case Recv2
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey2
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Allow2( $R, $S ) ▶₂ #i )
+        case AllowSuite2
+        solve( !KU( sign(<'vernot-bqe-v2', 
+                          <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                          >, 
+                          an, 
+                          aead(h(<'vernot-bqe-v2', 
+                                  h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                               an,
+                               <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                               >,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.16 )
+          case Send2
+          solve( (#i2 < #i)  ∥ (#i < #i2) )
+            case case_1
+            solve( Recv( $R, $S, su2, ~nonce, m2 ) @ #i2 )
+              case Recv2
+              solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+                case KemKey2
+                solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+                  case SigKey
+                  by contradiction /* cyclic */
+                qed
+              qed
+            next
+              case Recv3
+              solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+                case KemKey2
+                by solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+              qed
+            qed
+          next
+            case case_2
+            solve( Recv( $R, $S, su2, ~nonce, m2 ) @ #i2 )
+              case Recv2
+              solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+                case KemKey2
+                solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+                  case SigKey
+                  by contradiction /* cyclic */
+                qed
+              qed
+            next
+              case Recv3
+              solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+                case KemKey2
+                by solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+              qed
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.18 )
+            case RevealSig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  next
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Allow2( $R, $S ) ▶₂ #i )
+        case AllowSuite2
+        solve( !KU( sign(<'vernot-bqe-v2', 
+                          <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                          >, 
+                          an, 
+                          aead(h(<'vernot-bqe-v2', 
+                                  h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                               an,
+                               <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                               >,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.16 )
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.18 )
+            case RevealSig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case Recv3
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey2
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !KU( sign(<'vernot-bqe-v3', 
+                        <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                         h(<'vernot-bqe-v3-commit', 
+                            h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                               h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                           >), 
+                         kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>, 
+                        an, 
+                        aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                             an,
+                             <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                              h(<'vernot-bqe-v3-commit', 
+                                 h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                    h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                                >), 
+                              kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>,
+                             m)
+                       >,
+                       ~sk)
+             ) @ #vk.20 )
+        case c_sign
+        solve( !KU( ~sk ) @ #vk.22 )
+          case RevealSig
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  next
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !KU( sign(<'vernot-bqe-v3', 
+                        <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                         h(<'vernot-bqe-v3-commit', 
+                            h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                               h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                           >), 
+                         kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>, 
+                        an, 
+                        aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                             an,
+                             <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                              h(<'vernot-bqe-v3-commit', 
+                                 h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                    h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                                >), 
+                              kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>,
+                             m)
+                       >,
+                       ~sk)
+             ) @ #vk.20 )
+        case Send3
+        solve( (#i2 < #i)  ∥ (#i < #i2) )
+          case case_1
+          solve( Recv( $R, $S, su2, ~nonce, m2 ) @ #i2 )
+            case Recv2
+            solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+              case KemKey3
+              by solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+            qed
+          next
+            case Recv3
+            solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+              case KemKey3
+              solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+                case SigKey
+                by contradiction /* cyclic */
+              qed
+            qed
+          qed
+        next
+          case case_2
+          solve( Recv( $R, $S, su2, ~nonce, m2 ) @ #i2 )
+            case Recv2
+            solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+              case KemKey3
+              by solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+            qed
+          next
+            case Recv3
+            solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #i2 )
+              case KemKey3
+              solve( !SigPk( $S, pk(x) ) ▶₁ #i2 )
+                case SigKey
+                by contradiction /* cyclic */
+              qed
+            qed
+          qed
+        qed
+      next
+        case c_sign
+        solve( !KU( ~sk ) @ #vk.22 )
+          case RevealSig
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_downgrade_to_suite2:
+  all-traces
+  "∀ R S n m #i.
+    (Recv( R, S, '2', n, m ) @ #i) ⇒
+    ((∃ #k. Record( R, '2' ) @ #k) ∨ (∃ #r. (RevSig( S ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R S n m #i.
+  (Recv( R, S, '2', n, m ) @ #i)
+ ∧
+  (∀ #k. (Record( R, '2' ) @ #k) ⇒ ⊥) ∧
+  (∀ #r. (RevSig( S ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( Recv( R, S, '2', n, m ) @ #i )
+  case Recv2
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey2
+    by contradiction /* from formulas */
+  next
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Allow2( $R, $S ) ▶₂ #i )
+        case AllowSuite2
+        solve( !KU( sign(<'vernot-bqe-v2', 
+                          <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                          >, 
+                          an, 
+                          aead(h(<'vernot-bqe-v2', 
+                                  h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>),
+                               an,
+                               <'2', h(pk(~sk)), n, sentAt, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                               >,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.16 )
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.18 )
+            case RevealSig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_relabel_3_as_2:
+  all-traces
+  "∀ R S n m #i #j.
+    ((Sent( S, R, '3', n, m ) @ #j) ∧ (Recv( R, S, '2', n, m ) @ #i)) ⇒
+    (∃ #r. (RevSig( S ) @ #r) ∧ (#r < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R S n m #i #j.
+  (Sent( S, R, '3', n, m ) @ #j) ∧ (Recv( R, S, '2', n, m ) @ #i)
+ ∧
+  ∀ #r. (RevSig( S ) @ #r) ⇒ ¬(#r < #i)"
+*/
+simplify
+solve( Sent( S, R, '3', n, m ) @ #j )
+  case Send3
+  solve( !SigLtk( $S, sk ) ▶₀ #j )
+    case SigKey
+    solve( !SigPk( $S, pkS ) ▶₁ #j )
+      case SigKey
+      solve( !KemPk( $R, pm, px ) ▶₂ #j )
+        case KemKey2
+        by solve( !Suites( $R, '3' ) ▶₃ #j )
+      next
+        case KemKey3
+        solve( !Suites( $R, '3' ) ▶₃ #j )
+          case KemKey3
+          solve( Recv( $R, $S, '2', ~nonce, ~m ) @ #i )
+            case Recv2
+            solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+              case KemKey3
+              solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+                case SigKey
+                solve( !Allow2( $R, $S ) ▶₂ #i )
+                  case AllowSuite2
+                  solve( !KU( sign(<'vernot-bqe-v2', 
+                                    <'2', h(pk(~sk)), ~nonce, sentAt, kemenc(kpk(~dm), ssM), 
+                                     kemenc(kpk(~dx), ssX)>, 
+                                    an, 
+                                    aead(h(<'vernot-bqe-v2', 
+                                            h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                                              >)
+                                           >),
+                                         an,
+                                         <'2', h(pk(~sk)), ~nonce, sentAt, kemenc(kpk(~dm), ssM), 
+                                          kemenc(kpk(~dx), ssX)>,
+                                         ~m)
+                                   >,
+                                   ~sk)
+                         ) @ #vk.16 )
+                    case c_sign
+                    solve( !KU( ~sk ) @ #vk.18 )
+                      case RevealSig
+                      by contradiction /* from formulas */
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma no_legacy_accept:
+  all-traces
+  "∀ S U #i.
+    (AcceptLegacy( S, U ) @ #i) ⇒ (∃ #r. (RevSig( S ) @ #r) ∧ (#r < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ S U #i.
+  (AcceptLegacy( S, U ) @ #i) ∧ ∀ #r. (RevSig( S ) @ #r) ⇒ ¬(#r < #i)"
+*/
+simplify
+solve( !SigPk( $S, pk(x) ) ▶₀ #i )
+  case SigKey
+  solve( !KU( sign(<<'1', h(pk(~sk)), rest>, body>, ~sk) ) @ #vk.8 )
+    case c_sign
+    solve( !KU( ~sk ) @ #vk.9 )
+      case RevealSig
+      by contradiction /* from formulas */
+    qed
+  qed
+qed
+
+lemma secrecy_needs_both_halves:
+  all-traces
+  "∀ R m #i #j.
+    ((Secret( R, m ) @ #i) ∧ (K( m ) @ #j)) ⇒
+    ((∃ #a. RevMl( R ) @ #a) ∧ (∃ #b. RevX( R ) @ #b))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R m #i #j.
+  (Secret( R, m ) @ #i) ∧ (K( m ) @ #j)
+ ∧
+  ((∀ #a. (RevMl( R ) @ #a) ⇒ ⊥) ∨ (∀ #b. (RevX( R ) @ #b) ⇒ ⊥))"
+*/
+simplify
+solve( (∀ #a. (RevMl( R ) @ #a) ⇒ ⊥)  ∥ (∀ #b. (RevX( R ) @ #b) ⇒ ⊥) )
+  case case_1
+  solve( Secret( R, m ) @ #i )
+    case Send2
+    solve( !SigLtk( $S, sk ) ▶₀ #i )
+      case SigKey
+      solve( !SigPk( $S, pkS ) ▶₁ #i )
+        case SigKey
+        solve( !KemPk( $R, pm, px ) ▶₂ #i )
+          case KemKey2
+          solve( !Suites( $R, '2' ) ▶₃ #i )
+            case KemKey2
+            solve( !KU( ~m ) @ #vk )
+              case Send2
+              solve( !KU( h(<'vernot-bqe-v2', 
+                             h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>)
+                            >)
+                     ) @ #vk.1 )
+                case c_h
+                solve( !KU( h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                               kemenc(kpk(~dx), ~ssX)>)
+                       ) @ #vk.16 )
+                  case c_h
+                  solve( !KU( ~ssM ) @ #vk.21 )
+                    case Send2
+                    solve( !KU( ~ssX ) @ #vk.22 )
+                      case Send2
+                      solve( !KU( ~dm ) @ #vk.23 )
+                        case RevealMl
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case KemKey3
+          by solve( !Suites( $R, '2' ) ▶₃ #i )
+        qed
+      qed
+    qed
+  next
+    case Send3
+    solve( !SigLtk( $S, sk ) ▶₀ #i )
+      case SigKey
+      solve( !SigPk( $S, pkS ) ▶₁ #i )
+        case SigKey
+        solve( !KemPk( $R, pm, px ) ▶₂ #i )
+          case KemKey2
+          by solve( !Suites( $R, '3' ) ▶₃ #i )
+        next
+          case KemKey3
+          solve( !Suites( $R, '3' ) ▶₃ #i )
+            case KemKey3
+            solve( !KU( ~m ) @ #vk )
+              case Send3
+              solve( !KU( h(<'vernot-bqe-v3', '3', h(pk(~sk)), 
+                             h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                             h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>)
+                            >)
+                     ) @ #vk.1 )
+                case c_h
+                solve( !KU( h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                               kemenc(kpk(~dx), ~ssX)>)
+                       ) @ #vk.24 )
+                  case c_h
+                  solve( !KU( ~ssM ) @ #vk.29 )
+                    case Send3
+                    solve( !KU( ~ssX ) @ #vk.30 )
+                      case Send3
+                      solve( !KU( ~dm ) @ #vk.31 )
+                        case RevealMl
+                        by contradiction /* from formulas */
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( Secret( R, m ) @ #i )
+    case Send2
+    solve( !SigLtk( $S, sk ) ▶₀ #i )
+      case SigKey
+      solve( !SigPk( $S, pkS ) ▶₁ #i )
+        case SigKey
+        solve( !KemPk( $R, pm, px ) ▶₂ #i )
+          case KemKey2
+          solve( !Suites( $R, '2' ) ▶₃ #i )
+            case KemKey2
+            solve( !KU( ~m ) @ #vk )
+              case Send2
+              solve( !KU( h(<'vernot-bqe-v2', 
+                             h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>)
+                            >)
+                     ) @ #vk.1 )
+                case c_h
+                solve( !KU( h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                               kemenc(kpk(~dx), ~ssX)>)
+                       ) @ #vk.16 )
+                  case c_h
+                  solve( !KU( ~ssM ) @ #vk.21 )
+                    case Send2
+                    solve( !KU( ~ssX ) @ #vk.22 )
+                      case Send2
+                      solve( !KU( ~dm ) @ #vk.23 )
+                        case RevealMl
+                        solve( !KU( ~dx ) @ #vk.24 )
+                          case RevealX
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case KemKey3
+          by solve( !Suites( $R, '2' ) ▶₃ #i )
+        qed
+      qed
+    qed
+  next
+    case Send3
+    solve( !SigLtk( $S, sk ) ▶₀ #i )
+      case SigKey
+      solve( !SigPk( $S, pkS ) ▶₁ #i )
+        case SigKey
+        solve( !KemPk( $R, pm, px ) ▶₂ #i )
+          case KemKey2
+          by solve( !Suites( $R, '3' ) ▶₃ #i )
+        next
+          case KemKey3
+          solve( !Suites( $R, '3' ) ▶₃ #i )
+            case KemKey3
+            solve( !KU( ~m ) @ #vk )
+              case Send3
+              solve( !KU( h(<'vernot-bqe-v3', '3', h(pk(~sk)), 
+                             h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                             h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>)
+                            >)
+                     ) @ #vk.1 )
+                case c_h
+                solve( !KU( h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                               kemenc(kpk(~dx), ~ssX)>)
+                       ) @ #vk.24 )
+                  case c_h
+                  solve( !KU( ~ssM ) @ #vk.29 )
+                    case Send3
+                    solve( !KU( ~ssX ) @ #vk.30 )
+                      case Send3
+                      solve( !KU( ~dm ) @ #vk.31 )
+                        case RevealMl
+                        solve( !KU( ~dx ) @ #vk.32 )
+                          case RevealX
+                          by contradiction /* from formulas */
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma replay_without_shared_store:
+  exists-trace
+  "∃ R S n m m1 m2 #i #j.
+    (((RecvUnshared( R, m1, S, n, m ) @ #i) ∧
+      (RecvUnshared( R, m2, S, n, m ) @ #j)) ∧
+     (¬(#i = #j))) ∧
+    (¬(∃ #r. RevSig( S ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R S n m m1 m2 #i #j.
+  (RecvUnshared( R, m1, S, n, m ) @ #i) ∧
+  (RecvUnshared( R, m2, S, n, m ) @ #j)
+ ∧
+  (¬(#i = #j)) ∧ (∀ #r. (RevSig( S ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( !KemLtk( $R, dm, dx ) ▶₀ #i )
+    case KemKey3
+    solve( !SigPk( $S, pk(x) ) ▶₁ #i )
+      case SigKey
+      solve( !Machine( $R, m1 ) ▶₂ #i )
+        case Machine
+        solve( !KemLtk( $R, dm.1, dx.1 ) ▶₀ #j )
+          case KemKey3
+          solve( !SigPk( $S, pk(x) ) ▶₁ #j )
+            case SigKey
+            solve( !Machine( $R, m2 ) ▶₂ #j )
+              case Machine
+              solve( !KU( sign(<'vernot-bqe-v3', 
+                                <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                                 h(<'vernot-bqe-v3-commit', 
+                                    h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                       h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)>)
+                                   >), 
+                                 kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>, 
+                                an, 
+                                aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                        h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>)
+                                       >),
+                                     an,
+                                     <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, sentAt, 
+                                      h(<'vernot-bqe-v3-commit', 
+                                         h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), n, 
+                                            h(<'xwing', ssM, ssX, kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)
+                                              >)
+                                           >)
+                                        >), 
+                                      kemenc(kpk(~dm), ssM), kemenc(kpk(~dx), ssX)>,
+                                     m)
+                               >,
+                               ~sk)
+                     ) @ #vk.26 )
+                case Send3
+                solve( !KU( sign(<'vernot-bqe-v3', 
+                                  <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), ~nonce, sentAt.1, 
+                                   h(<'vernot-bqe-v3-commit', 
+                                      h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                                         h(<'xwing', ssM.1, ssX.1, kemenc(kpk(~dm), ssM.1), 
+                                            kemenc(kpk(~dx), ssX.1)>)
+                                        >)
+                                     >), 
+                                   kemenc(kpk(~dm), ssM.1), kemenc(kpk(~dx), ssX.1)>, 
+                                  an.1, 
+                                  aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), 
+                                          ~nonce, 
+                                          h(<'xwing', ssM.1, ssX.1, kemenc(kpk(~dm), ssM.1), 
+                                             kemenc(kpk(~dx), ssX.1)>)
+                                         >),
+                                       an.1,
+                                       <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), ~nonce, sentAt.1, 
+                                        h(<'vernot-bqe-v3-commit', 
+                                           h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), 
+                                              ~nonce, 
+                                              h(<'xwing', ssM.1, ssX.1, kemenc(kpk(~dm), ssM.1), 
+                                                 kemenc(kpk(~dx), ssX.1)>)
+                                             >)
+                                          >), 
+                                        kemenc(kpk(~dm), ssM.1), kemenc(kpk(~dx), ssX.1)>,
+                                       ~m)
+                                 >,
+                                 ~sk)
+                       ) @ #vk.37 )
+                  case Send3
+                  solve( !KU( ~nonce ) @ #vk.10 )
+                    case Send3
+                    solve( !KU( ~an ) @ #vk.19 )
+                      case Send3
+                      solve( !KU( h(pk(~sk)) ) @ #vk.9 )
+                        case Send2
+                        solve( !KU( h(<kpk(~dm), kpk(~dx)>) ) @ #vk.12 )
+                          case Send3
+                          solve( !KU( h(<'vernot-bqe-v3-commit', 
+                                         h(<'vernot-bqe-v3', '3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), 
+                                            ~nonce, 
+                                            h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                                               kemenc(kpk(~dx), ~ssX)>)
+                                           >)
+                                        >)
+                                 ) @ #vk.16 )
+                            case Send3
+                            solve( !KU( kemenc(kpk(~dm), ~ssM) ) @ #vk.18 )
+                              case Send3
+                              solve( !KU( kemenc(kpk(~dx), ~ssX) ) @ #vk.19 )
+                                case Send3
+                                solve( !KU( aead(h(<'vernot-bqe-v3', '3', h(pk(~sk)), 
+                                                    h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                                                    h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                                                       kemenc(kpk(~dx), ~ssX)>)
+                                                   >),
+                                                 ~an,
+                                                 <'3', h(pk(~sk)), h(<kpk(~dm), kpk(~dx)>), ~nonce, $sentAt, 
+                                                  h(<'vernot-bqe-v3-commit', 
+                                                     h(<'vernot-bqe-v3', '3', h(pk(~sk)), 
+                                                        h(<kpk(~dm), kpk(~dx)>), ~nonce, 
+                                                        h(<'xwing', ~ssM, ~ssX, kemenc(kpk(~dm), ~ssM), 
+                                                           kemenc(kpk(~dx), ~ssX)>)
+                                                       >)
+                                                    >), 
+                                                  kemenc(kpk(~dm), ~ssM), kemenc(kpk(~dx), ~ssX)>,
+                                                 ~m)
+                                       ) @ #vk.20 )
+                                  case Send3
+                                  SOLVED // trace found
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-11-20 19:51:47.56213631 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: vernot-bqe.spthy
+
+  processing time: 56.92s
+  
+  executable_suite3 (exists-trace): verified (14 steps)
+  executable_suite2 (exists-trace): verified (13 steps)
+  authentic (all-traces): verified (24 steps)
+  no_replay (all-traces): verified (48 steps)
+  no_downgrade_to_suite2 (all-traces): verified (9 steps)
+  no_relabel_3_as_2 (all-traces): verified (14 steps)
+  no_legacy_accept (all-traces): verified (5 steps)
+  secrecy_needs_both_halves (all-traces): verified (54 steps)
+  replay_without_shared_store (exists-trace): verified (19 steps)
+
+==============================================================================

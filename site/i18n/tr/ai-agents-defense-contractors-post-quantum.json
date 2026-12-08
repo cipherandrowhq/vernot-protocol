@@ -1,0 +1,23 @@
+{
+ "src": "5d3ec82c9f30",
+ "title": "Savunma yüklenicilerinde yapay zeka ajanları: post-kuantum imzalama ve VERNOT'un durduğu yer",
+ "seoTitle": "Savunma yüklenicileri için yapay zeka ajanları: post-kuantum imzalar, DoD PQC bildirisi ve CNSA 2.0 sınırları",
+ "description": "DoD'nin 2025 post-kuantum bildirisi ve OMB M-26-15 geçiş son tarihlerini belirliyor. İhale ve lojistik için yapay zeka ajanı kullanan yükleniciler post-kuantum imzalı kayıt istiyor. VERNOT'un nereye uyduğu ve neden ulusal güvenlik sistemleri için olmadığı.",
+ "summary": "Yüklenicilerin ajanları ihalelere yanıt verir ve parçaları izler. Post-kuantum imzalar yardımcı olur; CNSA 2.0 ve doğrulanmış modüller VERNOT'un bugün durduğu yerdir.",
+ "tldr": "<p>ABD hükümetinin rehberi herkesi post-kuantum kriptografiye taşıyor: geçişe hazırlanma hakkında Kasım 2025 tarihli bir DoD CIO bildirisi ve yüksek değerli sivil sistemlerde post-kuantum dijital imzalar için 2031'i belirleyen OMB M-26-15 bildirisi (Haziran 2026). İhale yanıtları, lojistik ve tedarikçi mesajları için yapay zeka ajanı kullanan savunma yükleniciler, bu kayıtları bugün ML-DSA ile imzalayabilir. VERNOT ML-DSA-44 ile imzalar, FIPS 140-3 doğrulamalı bir modülü yoktur ve ML-DSA-87 gerektiren CNSA 2.0'ı karşılamaz. Ulusal güvenlik sistemleri veya gizli işler için değildir.</p>",
+ "body": "\n<h2>Rehber</h2>\n<ul>\n<li><b>DoD CIO, Kasım 2025:</b> <a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>. Bakanlık genelinde kriptografi envanteri, her bileşende geçişten sorumlu isimler ve bazı geçici yaklaşımların değiştirilmesi için 2030 ve 2031'de son tarihler.</li>\n<li><b>OMB M-26-15, Haziran 2026:</b> <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>; sivil kurumlar için, geçiş planları Ekim 2026'da ve yüksek değerli sistemlerde post-kuantum dijital imzalar 2031 sonuna kadar.</li>\n<li><b>NSA, Aralık 2026:</b> ulusal güvenlik sistemi sahiplerini ve tedarikçilerini hızlanmaya çağıran bir duyuru. <a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">Bu konudaki yazımıza</a> bakın.</li>\n</ul>\n\n<h2>Yüklenicilerin ajanları kullandığı yerler</h2>\n<p>İhalelere yanıt taslakları hazırlamak, CLIN başına fiyatları denetlemek, parçaları ve teslimatları izlemek, dahili onayları yönlendirmek. Her biri, yıllar sonra bir denetimde, bir itirazda veya bir uyuşmazlıkta incelenebilecek mesajlar üretir; bugünün klasik imzalarının güvenilirliğini yitirebileceği pencere tam olarak budur.</p>\n\n<h2>VERNOT orada size ne verir</h2>\n<ul>\n<li>Her ajan mesajı ML-DSA-44 ile imzalanır, her alanı kapsar, alıcısına bağlıdır ve tekrar oynatmalar reddedilir.</li>\n<li>Bağımsız bir zaman içeren ve en az 7 yıl saklanan bir makbuz günlüğü olan isteğe bağlı <a href=\"https://cipherandrow.com/how-it-works.html\">damgalar</a>.</li>\n<li>Tamamen kendi altyapınızda çalıştırabileceğiniz açık bir şartname ve Apache-2.0 SDK.</li>\n</ul>\n\n<h2>Nerede durur</h2>\n<ul>\n<li>CNSA 2.0 değildir: bunun için ML-DSA-87 gerekir. ML-DSA-65 ve ML-DSA-87 seçenekleri planlanıyor ama yapılmadı.</li>\n<li>FIPS 140-3 doğrulamalı bir modülü yoktur ve FedRAMP veya başka bir devlet yetkilendirmesi yoktur.</li>\n<li>Kendi güvenlik ekibiniz o kullanım için onaylamadıkça ulusal güvenlik sistemleri, gizli bilgi veya kontrollü gizli olmayan bilgi için değildir.</li>\n</ul>\n<p class=\"small\">VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok. ML-DSA-44 ile imzalar. Buradaki hiçbir şey hukuki tavsiye değildir.</p>",
+ "faq": [
+  [
+   "DoD'nin post-kuantum bildirisi ne dedi?",
+   "DoD CIO'nun Kasım 2025 tarihli Preparing for Migration to Post Quantum Cryptography bildirisi, bakanlık genelinde bir kriptografi envanteri başlatıyor, geçişten sorumlu isimleri belirliyor ve bazı geçici yaklaşımları aşamalı olarak kaldırmak için 2030 ve 2031 son tarihlerini koyuyor. Sizi ilgilendiren ayrıntılar için bildirinin kendisini okuyun."
+  ],
+  [
+   "VERNOT CNSA 2.0'ı karşılar mı?",
+   "Hayır. CNSA 2.0, ulusal güvenlik sistemlerinde imzalar için ML-DSA-87 gerektirir. VERNOT ML-DSA-44 ile imzalar ve gerçeklemesi FIPS 140-3 doğrulamalı değildir."
+  ],
+  [
+   "O hâlde savunma işlerinde nereye uyar?",
+   "Yüklenicilerdeki gizli olmayan ticari iş akışları: kamuya açık ihalelere ajanla hazırlanan yanıtlar, tedarikçi ve lojistik mesajları ve post-kuantum imzalı bir kaydın yararlı olduğu, CNSA 2.0'ın geçerli olmadığı dahili onaylar."
+  ]
+ ]
+}

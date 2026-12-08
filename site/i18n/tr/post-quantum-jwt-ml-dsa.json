@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "Post-kuantum JWT'ler: ML-DSA ile JWS imzalama (RFC 9964) ve daha fazlası gerektiğinde",
+ "seoTitle": "ML-DSA (RFC 9964) ile post-kuantum JWT ve JWS: çalışan bir örnek",
+ "description": "RFC 9964, JOSE ve COSE'a ML-DSA ekler: alg ML-DSA-44, -65 ve -87, bir AKP anahtar türü ve özel anahtar olarak 32 baytlık tohum. Test edilmiş bir JavaScript örneği, boyut maliyeti ve ajan mesajları için JWT'nin yetmediği durumlar.",
+ "summary": "JOSE'un artık post-kuantum imzaları var. Yaklaşık 25 satırda çalışan bir ML-DSA JWS, boyut maliyeti ve ajan mesajlarının bunun üstüne ihtiyaç duyduğu şeyler.",
+ "tldr": "<p>Mayıs 2026'dan beri <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a>, bir JWS veya JWT'nin ML-DSA ile imzalanmasına izin veriyor: <code>alg</code> değeri <code>ML-DSA-44</code>, <code>ML-DSA-65</code> veya <code>ML-DSA-87</code>, anahtarlar yeni <code>AKP</code> anahtar türünü kullanıyor ve özel anahtar 32 baytlık bir tohum. Maliyet boyuttur: bir ML-DSA-44 JWT'si 3,000 karakterden uzundur. Belirteçler için kullanın. Birini bir şeye bağlayan ajan mesajları içinse alıcıya bağlama, tekrar oynatma denetimleri ve bağımsız bir zaman damgası da istersiniz; JWT bunları size bırakır.</p>",
+ "body": "\n<h2>RFC 9964'ün tanımladıkları</h2>\n<ul>\n<li><b>Algoritmalar.</b> JOSE <code>alg</code> değerleri <code>ML-DSA-44</code>, <code>ML-DSA-65</code> ve <code>ML-DSA-87</code>; COSE algoritmaları -48, -49 ve -50.</li>\n<li><b>Anahtarlar.</b> Yeni bir anahtar türü, <code>AKP</code> (Algorithm Key Pair); açık anahtar için <code>pub</code>, özel anahtar için <code>priv</code>. ML-DSA için <code>priv</code>, 32 baytlık tohumdur. Anahtarda <code>alg</code> zorunludur.</li>\n<li><b>Bağlam.</b> Her zaman boştur. ML-DSA bir imzayı bağlam dizesiyle bir amaca bağlayabilir, ama JOSE bunu başlığa ve taleplere bırakır.</li>\n<li><b>Ön özetleme yok.</b> Yalnızca saf ML-DSA kayıtlıdır.</li>\n</ul>\n\n<h2>JavaScript'te çalışan bir ML-DSA JWT'si</h2>\n<p>JOSE kütüphaneleri, çalışma zamanları WebCrypto'da desteği kazandıkça ML-DSA ekliyor. Sizinkinde olana kadar biçim, <code>@noble/post-quantum</code> ile elle yapılabilecek kadar basit. Bu, yazıldığı gibi çalışır:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Belirteç uzunluğunu, gerçek belirteç için <code>true</code>, yükü değiştirilmiş bir belirteç için <code>false</code> yazdırır. <code>alg</code> denetimine dikkat edin: her JWT'de olduğu gibi, belirtecin kendi algoritmasını seçmesine asla izin vermeyin.</p>\n\n<h2>Maliyeti</h2>\n<p>Boyut. Bir ML-DSA-44 imzası 2,420 bayttır; dolayısıyla yukarıdaki belirteç 3,379 karakterdir. ES256 veya EdDSA ile imzalanmış bir belirteç genellikle birkaç yüz karakterdir. Bazı vekil sunucular başlıkları 8 KB'ta, çerezleri yaklaşık 4 KB'ta sınırlar; bu yüzden bir post-kuantum JWT daha önce çalışan şeyleri bozabilir. ML-DSA-65 ve ML-DSA-87 daha da büyüktür; bkz. <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 mi 87 mi?</a>.</p>\n\n<h2>Ajan mesajları için JWT'nin yetmediği durumlar</h2>\n<p>JWT iyi bir taşıyıcı belirteçtir: kimin ve ne zamana kadar düzenlediğini söyler. Ajan mesajları farklıdır. Bir iade, bir sipariş veya bir araç çağrısı, birinin sonradan itiraz edebileceği bir beyandır ve JWT bunun için önemli olan kısımları size bırakır:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>İhtiyaç</th><th>JWS / JWT</th><th>VERNOT mesajı</th></tr></thead>\n<tbody>\n<tr><td data-l=\"İhtiyaç\">Post-kuantum imza</td><td data-l=\"JWS / JWT\">Evet, RFC 9964 ile</td><td data-l=\"VERNOT\">Evet, ML-DSA-44</td></tr>\n<tr><td data-l=\"İhtiyaç\">Tek bir alıcıya bağlı</td><td data-l=\"JWS / JWT\"><code>aud</code> değerini siz ayarlayıp denetlerseniz</td><td data-l=\"VERNOT\">Her zaman imzalı ve denetlenir</td></tr>\n<tr><td data-l=\"İhtiyaç\">Tekrar oynatma reddedilir</td><td data-l=\"JWS / JWT\"><code>jti</code> değerini kendiniz izlerseniz</td><td data-l=\"VERNOT\">Mesaj kimliği bir pencereye karşı denetlenir</td></tr>\n<tr><td data-l=\"İhtiyaç\">Amaç ayrımı</td><td data-l=\"JWS / JWT\">Başlık ve talepler (bağlam boştur)</td><td data-l=\"VERNOT\">ML-DSA bağlam dizesi artı türlenmiş bir mesaj</td></tr>\n<tr><td data-l=\"İhtiyaç\">MCP ve A2A mesajlarının içine sığar</td><td data-l=\"JWS / JWT\">Nereye gideceğini siz tasarlarsınız</td><td data-l=\"VERNOT\">Tanımlı: MCP'de <code>_meta</code>, A2A'da <code>metadata</code></td></tr>\n<tr><td data-l=\"İhtiyaç\">Bağımsız zaman damgası ve makbuz günlüğü</td><td data-l=\"JWS / JWT\">JOSE'un parçası değil</td><td data-l=\"VERNOT\">VERNOT Cloud'dan isteğe bağlı damgalar</td></tr>\n</tbody></table></div>\n<p>İhtiyacınız bir belirteçse JWS kullanın. Ajan mesajları için <a href=\"/quickstart.html\">VERNOT hızlı başlangıcı</a> ile başlayın.</p>",
+ "faq": [
+  [
+   "Post-kuantum bir JWT standardı var mı?",
+   "Evet. RFC 9964 (Mayıs 2026, Önerilen Standart), ML-DSA-44, ML-DSA-65 ve ML-DSA-87'yi JOSE alg değerleri ve COSE algoritmaları -48, -49 ve -50 olarak, yeni bir AKP (Algorithm Key Pair) anahtar türüyle kaydeder."
+  ],
+  [
+   "Bir ML-DSA JWK'sı neye benzer?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Özel bir JWK \"priv\" ekler; RFC 9964'e göre bu, genişletilmiş gizli anahtar değil, 32 baytlık tohum olmalıdır."
+  ],
+  [
+   "Bir JWS'de ML-DSA bağlam dizesi kullanabilir miyim?",
+   "Hayır. RFC 9964 bağlamı boş dizeye sabitler. Amaç veya hedef kitle ayrımını bunun yerine başlığa veya taleplere koyun, örneğin typ ve aud."
+  ],
+  [
+   "Post-kuantum bir JWT ne kadar büyüktür?",
+   "Yalnızca ML-DSA-44 imzası 2,420 bayttır, base64url'de yaklaşık 3,227 karakter. Örnek belirtecimiz 3,379 karakterdir; bir ES256 veya EdDSA belirteci birkaç yüzdür. Geçmeden önce başlık ve çerez boyut sınırlarını denetleyin."
+  ],
+  [
+   "JOSE'da HashML-DSA (ön özetleme) kullanılabilir mi?",
+   "RFC 9964'te hayır. Yalnızca saf ML-DSA'yı tanımlar; bir ön özetleme türü yeni algoritma kayıtları gerektirir."
+  ]
+ ]
+}

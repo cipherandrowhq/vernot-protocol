@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Pendidikan: nilai dan perubahan data mahasiswa dari agen AI yang bertanda tangan",
+ "seoTitle": "Agen AI di bidang pendidikan: nilai dan perubahan data siswa yang bertanda tangan",
+ "description": "Sekolah dan universitas mulai mencoba agen untuk bantuan penilaian, bimbingan akademik, dan administrasi data. Bagaimana penandatanganan tiap nilai atau perubahan data menunjukkan agen pengirimnya dan bahwa tidak ada yang berubah sebelum masuk ke catatan.",
+ "summary": "Perubahan nilai dan data yang dapat diperiksa sistem siswa sebelum disimpan.",
+ "tldr": "<p>Ketika agen menyarankan nilai, memperbarui data siswa, atau mengirim permintaan transkrip, sistem penerima perlu tahu agen mana yang mengirimnya dan bahwa isinya tidak berubah. Menandatangani setiap perubahan dengan key milik agen memberi penerima pemeriksaan itu, dan konfirmasi bertanda tangan memberi sekolah catatan tentang apa yang diterapkan. Ini tidak menentukan nilai, dan aturan privasi siswa seperti FERPA tetap berlaku untuk apa yang Anda kirim.</p>",
+ "body": "\n<h2>Di mana agen menyentuh data</h2>\n<ul>\n<li>Asisten penilaian mengirim usulan nilai kepada pengajar.</li>\n<li>Agen bimbingan akademik memperbarui rencana studi siswa di sistem data.</li>\n<li>Agen bagian registrasi mengirim data transkrip ke institusi lain.</li>\n</ul>\n\n<h2>Yang ditambahkan penandatanganan</h2>\n<ol>\n<li>Agen menandatangani perubahan, dengan sistem data sebagai penerimanya.</li>\n<li>Sistem memeriksa tanda tangan, penerima, kebaruan, dan replay sebelum menyimpan.</li>\n<li>Persetujuan pengajar adalah pesan bertanda tangan terpisah yang menyebut usulan tersebut secara persis.</li>\n</ol>\n\n<h2>Yang tidak dilakukannya</h2>\n<ul>\n<li>Ini tidak membuat nilai menjadi adil atau benar.</li>\n<li>Penandatanganan tidak mengenkripsi secara default; tandatangani dan enkripsi data siswa yang dikirim antar sistem.</li>\n<li>Ini membuktikan key mana yang menandatangani. Kaitkan key setiap orang dengan login mereka sendiri.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan key mana yang menandatangani suatu pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan cap waktu, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan agen menjadi benar dan tidak dengan sendirinya membuat Anda patuh pada aturan apa pun. VERNOT belum mencapai versi 1.0, baru melalui tinjauan internal dan belum ada audit dari pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka dalam contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apakah penandatanganan membantu terkait FERPA?",
+   "Tidak secara langsung. FERPA mengatur siapa yang boleh melihat dan mengubah catatan pendidikan siswa. Penandatanganan menunjukkan agen mana yang mengirim perubahan dan bahwa isinya tidak diubah, yang membantu Anda menjaga catatan perubahan tetap akurat. Kontrol akses dan persetujuan tetap menjadi tanggung jawab Anda."
+  ],
+  [
+   "Haruskah nilai dari agen bersifat final?",
+   "Itu keputusan kebijakan sekolah. Usulan bertanda tangan dan persetujuan bertanda tangan terpisah dari akun pengajar menjaga kedua langkah itu tetap terpisah dalam catatan."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "5d3ec82c9f30",
+ "title": "AI-agenter hos försvarsleverantörer: post-kvantsignering, och var VERNOT slutar",
+ "seoTitle": "AI-agenter för försvarsleverantörer: post-kvantsignaturer, DoD:s PQC-memo och CNSA 2.0-gränser",
+ "description": "DoD:s post-kvantmemo från 2025 och OMB M-26-15 sätter tidsgränser för migreringen. Leverantörer som använder AI-agenter för upphandlingar och logistik vill ha post-kvantsignerade journaler. Vad VERNOT passar för, och varför det inte är till för nationella säkerhetssystem.",
+ "summary": "Leverantörers agenter besvarar upphandlingar och följer reservdelar. Post-kvantsignaturer hjälper; CNSA 2.0 och validerade moduler är där VERNOT slutar idag.",
+ "tldr": "<p>Den amerikanska regeringens vägledning flyttar alla mot post-kvantkryptografi: ett memo från DoD:s CIO i november 2025 om förberedelser för migreringen, och OMB-memot M-26-15 (juni 2026), som sätter 2031 för post-kvantdigitala signaturer på civila system med högt värde. Försvarsleverantörer som använder AI-agenter för anbudssvar, logistik och leverantörsmeddelanden kan signera de journalerna med ML-DSA redan idag. VERNOT signerar med ML-DSA-44, har ingen FIPS 140-3-validerad modul och uppfyller inte CNSA 2.0, som kräver ML-DSA-87. Det är inte till för nationella säkerhetssystem eller sekretessbelagt arbete.</p>",
+ "body": "\n<h2>Vägledningen</h2>\n<ul>\n<li><b>DoD:s CIO, november 2025:</b> <a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>. En inventering av kryptografi i hela departementet, migreringsansvariga i varje komponent, och tidsgränser 2030 och 2031 för att ersätta vissa interimslösningar.</li>\n<li><b>OMB M-26-15, juni 2026:</b> <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>, för civila myndigheter, med migreringsplaner som ska vara klara i oktober 2026 och post-kvantdigitala signaturer på system med högt värde före slutet av 2031.</li>\n<li><b>NSA, december 2026:</b> en rådgivning som uppmanar ägare och leverantörer av nationella säkerhetssystem att skynda på. Se <a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">vårt inlägg om den</a>.</li>\n</ul>\n\n<h2>Där leverantörer använder agenter</h2>\n<p>Att utarbeta svar på upphandlingar, kontrollera prissättning per CLIN, följa reservdelar och leveranser och dirigera interna godkännanden. Var och en ger meddelanden som kan granskas flera år senare i en revision, en överprövning eller en tvist, vilket är just det fönster då dagens klassiska signaturer kan sluta vara pålitliga.</p>\n\n<h2>Vad VERNOT ger dig där</h2>\n<ul>\n<li>Varje agentmeddelande signerat med ML-DSA-44, med alla fält täckta, bundet till sin mottagare, med återuppspelningar avvisade.</li>\n<li>Valfria <a href=\"https://cipherandrow.com/how-it-works.html\">stämplar</a> med en oberoende tid och en kvittologg som sparas i minst 7 år.</li>\n<li>En öppen specifikation och ett SDK under Apache-2.0 som du kan köra helt på din egen infrastruktur.</li>\n</ul>\n\n<h2>Där det slutar</h2>\n<ul>\n<li>Inte CNSA 2.0: det kräver ML-DSA-87. Alternativ för ML-DSA-65 och ML-DSA-87 är planerade men inte byggda.</li>\n<li>Ingen FIPS 140-3-validerad modul, och ingen FedRAMP eller annat statligt godkännande.</li>\n<li>Inte för nationella säkerhetssystem, sekretessbelagd information eller kontrollerad icke-sekretessbelagd information, om inte ditt eget säkerhetsteam har godkänt det för den användningen.</li>\n</ul>\n<p class=\"small\">VERNOT är ännu inte på 1.0 och har bara genomgått interna granskningar, ingen extern granskning. Det signerar med ML-DSA-44. Inget här är juridisk rådgivning.</p>",
+ "faq": [
+  [
+   "Vad sa DoD:s post-kvantmemo?",
+   "DoD:s CIO:s memo från november 2025, Preparing for Migration to Post Quantum Cryptography, inleder en inventering av kryptografi i hela departementet, utser migreringsansvariga och sätter tidsgränser 2030 och 2031 för att fasa ut vissa interimslösningar. Läs själva memot för de detaljer som gäller dig."
+  ],
+  [
+   "Uppfyller VERNOT CNSA 2.0?",
+   "Nej. CNSA 2.0 kräver ML-DSA-87 för signaturer i nationella säkerhetssystem. VERNOT signerar med ML-DSA-44, och dess implementation är inte FIPS 140-3-validerad."
+  ],
+  [
+   "Var passar det då in i försvarsarbete?",
+   "Icke-sekretessbelagda kommersiella arbetsflöden hos leverantörer: agentutarbetade svar på offentliga upphandlingar, leverantörs- och logistikmeddelanden och interna godkännanden, där en post-kvantsignerad journal är användbar och CNSA 2.0 inte gäller."
+  ]
+ ]
+}

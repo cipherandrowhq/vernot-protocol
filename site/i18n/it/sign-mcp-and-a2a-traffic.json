@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Firmare il traffico MCP e A2A, con o senza modificare il vostro codice",
+ "seoTitle": "Firmare le chiamate di strumenti MCP e i messaggi A2A: wrapper SDK o gateway self-hosted",
+ "description": "Due modi per firmare con ML-DSA le chiamate di strumenti MCP e i messaggi A2A: wrapper SDK di una riga quando il codice è vostro, un gateway self-hosted quando non lo è.",
+ "summary": "Una riga nel vostro codice, oppure un gateway davanti. In entrambi i casi ogni chiamata di strumento e ogni messaggio dell'agente è firmato e verificato.",
+ "tldr": "<p>MCP non firma i messaggi e A2A firma gli Agent Card ma non i messaggi. VERNOT aggiunge firme ML-DSA a entrambi. Se il codice del client e del server è vostro, avvolgeteli con <code>withVernot</code> (MCP) oppure <code>vernotFetch</code> e <code>withVernotA2A</code> (A2A). Se non potete modificare gli strumenti, eseguite davanti a loro il gateway self-hosted gratuito: continuano a parlare MCP o A2A semplice e il traffico tra due gateway è firmato.</p>",
+ "body": "\n<h2>Opzione 1: avvolgere il vostro codice</h2>\n<p>Quando possedete entrambe le estremità, basta una riga. In TypeScript, <code>withVernot</code> avvolge un client o un server MCP; <code>vernotFetch</code> e <code>withVernotA2A</code> fanno lo stesso per A2A, firmando gli stream evento per evento. Python ha <code>with_vernot</code>, <code>VernotA2ATransport</code> e <code>VernotA2AMiddleware</code>. Un argomento modificato viene rifiutato; una chiamata ripetuta viene rifiutata come replay. Vedete gli <a href=\"/sdks.html\">SDK</a>.</p>\n\n<h2>Opzione 2: un gateway davanti</h2>\n<p>Quando non potete modificare lo strumento, mettetegli accanto il <a href=\"/gateway.html\">gateway self-hosted</a>. Il vostro client MCP punta al gateway; il gateway del partner verifica ogni <code>tools/call</code> firmato, inoltra JSON-RPC semplice al suo server e firma il risultato. A2A <code>message/send</code> e <code>message/stream</code> funzionano allo stesso modo. Le chiavi possono restare in AWS KMS.</p>\n\n<h2>Cosa ottenete in entrambi i casi</h2>\n<ul>\n<li>Ogni chiamata e risultato firmati con ML-DSA-44, per un solo destinatario.</li>\n<li>Controlli su replay e destinatario errato prima che qualcosa venga eseguito.</li>\n<li>Timbri facoltativi da VERNOT Cloud, completi o ciechi, in un registro di ricevute a prova di manomissione (tamper-evident).</li>\n</ul>\n<p class=\"small\">Limiti del gateway oggi: solo MCP richiesta e risposta (nessuna richiesta da server a client su SSE) e per ora nessun instradamento cifrato.</p>",
+ "faq": [
+  [
+   "MCP firma le chiamate degli strumenti?",
+   "No. MCP protegge l'accesso con OAuth, ma i suoi messaggi non sono firmati. VERNOT firma le richieste tools/call e i risultati."
+  ],
+  [
+   "A2A firma i messaggi?",
+   "A2A definisce Agent Card firmati. Messaggi, task e artefatti non sono firmati. VERNOT firma message/send e message/stream."
+  ],
+  [
+   "E se non posso modificare il server MCP?",
+   "Eseguite il gateway self-hosted su ciascun lato. I vostri strumenti continuano a parlare MCP semplice; i gateway firmano e verificano tra loro."
+  ]
+ ]
+}

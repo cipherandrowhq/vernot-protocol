@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: kvantově bezpečný spolupodpis pro každou pokladnu",
+ "seoTitle": "UCP (Universal Commerce Protocol): kvantově bezpečné podpisy pokladny s VERNOT",
+ "description": "Vendor capability UCP, která přidá spolupodpis ML-DSA vedle podpisu obchodníka ES256, uzamkne relaci, aby ho nešlo odstranit, a propojí pokladnu s jejími mandáty AP2.",
+ "summary": "Obchodníci v UCP podepisují pokladny algoritmem ES256. Jedna vendor capability přidá spolupodpis ML-DSA, aniž by někomu cokoli rozbila.",
+ "tldr": "<p>V UCP s mandáty AP2 obchodník podepisuje každou pokladnu algoritmem ES256, aby agent nemohl změnit cenu ani položky. Tento podpis je základem mandátu zákazníka a je druhem podpisu, který kvantový počítač dokáže zfalšovat. VERNOT přidává vendor capability <code>dev.vernot.commerce.evidence</code> podle vlastních pravidel UCP pro jmenné prostory dodavatelů. Obchodník přidá spolupodpis ML-DSA (nebo ML-DSA plus Ed25519) vedle podpisu ES256, podpis ES256 ho pokrývá a po dohodnutí se pokladna bez něj odmítne. Platformy, které capability nepoužívají, nevidí žádnou změnu.</p>",
+ "body": "\n<h2>Co dělá podpis obchodníka v UCP?</h2>\n<p>Když je aktivní rozšíření AP2 Mandates v UCP, obchodník podepisuje každou odpověď pokladny: položky, součty, vše kromě pole <code>ap2</code>, v kanonickém JSON. Platforma ho zkontroluje dřív, než zákazníkovi pokladnu ukáže, a mandát zákazníka je nad ním postaven. Pokud lze tento podpis zfalšovat, lze zfalšovat i košík, který zákazník schválil.</p>\n\n<h2>Co capability přidává?</h2>\n<ol>\n<li>Obchodník spolupodepíše pokladnu (bez <code>ap2</code> a <code>vernot</code>) svým klíčem VERNOT, jako čitelný podepsaný JSON.</li>\n<li>Spolupodpis jde do nového pole <code>vernot</code>.</li>\n<li>Obchodník poté podepíše ES256 <code>merchant_authorization</code> přesně podle UCP. Protože je vyloučeno jen <code>ap2</code>, tento podpis pokrývá i spolupodpis.</li>\n</ol>\n<p>Podpis ES256 tedy chrání spolupodpis před výměnou a spolupodpis chrání pokladnu před budoucím falšováním ES256. V našich testech změna ceny rozbije oba a přesunutí spolupodpisu z jiné pokladny rozbije oba.</p>\n\n<h2>Jak se propojuje s AP2 a platbami?</h2>\n<p>AP2 hashuje pokladnu obchodníka, aby s ní svázalo mandáty. Náš záznam důkazu (evidence) pro pokladnu UCP nese stejný hash, takže se pokladna, oba mandáty a platba spojí v jedné stopě. UCP nespecifikuje, jak se jeho oddělený podpis obchodníka stává tokenem pokladny AP2. Chápeme to jako stejný podpis s vráceným obsahem (payload), který se ověří stejným klíčem. Návrh to říká.</p>\n\n<h2>Jaký je poctivý stav?</h2>\n<p>Capability je popsána ve formátu UCP a implementována v našem referenčním kódu s testy. UCP nezveřejňuje žádnou skutečnou podepsanou pokladnu, takže testy používají naše vlastní klíče podle kroků UCP. Zatím není nic zveřejněno v UCP ani na naší doméně. Přečtěte si <a href=\"/blog/vernot-for-agent-payments.html\">přehled napříč protokoly</a>.</p>\n<p class=\"small\">VERNOT zaznamenává, co bylo ověřeno, kým a kdy. Nerozhoduje, zda je nákup povolen; to dál určují vlastní pravidla každého protokolu. Tyto vazby jsou návrhem v našem referenčním kódu s testy, prošly jen interní revizí a dosud bez externího auditu a nic nebylo navrženo projektům AP2, UCP ani ACP. Ukázková jména a čísla jsou smyšlená.</p>\n",
+ "faq": [
+  [
+   "Potřebujeme k tomu svolení UCP?",
+   "Ne. UCP dovoluje dodavatelům zveřejňovat capabilities pod vlastním obráceným doménovým jménem bez schválení. Jen názvy pod dev.ucp vyžadují orgán UCP."
+  ],
+  [
+   "Rozbije to platformy, které znají jen ES256?",
+   "Ne. Ověří podpis ES256 obchodníka přesně jako dřív. V našich testech ověřovatel postupující podle vlastních kroků UCP spolupodepsanou pokladnu přijme."
+  ],
+  [
+   "Proč uzamykat relaci?",
+   "UCP přijme požadavek, když se ověří kterýkoli jeden z jeho podpisů. Bez zámku by odstranění kvantově bezpečného podpisu nechalo samotný ES256. Jakmile je tato capability dohodnuta, chybějící nebo špatný spolupodpis je důvod k odmítnutí."
+  ]
+ ]
+}

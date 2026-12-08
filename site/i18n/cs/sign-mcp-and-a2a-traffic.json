@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Podepisování provozu MCP a A2A, s úpravou kódu i bez ní",
+ "seoTitle": "Podepisování volání nástrojů MCP a zpráv A2A: obálky SDK nebo vlastní hostovaná brána",
+ "description": "Dva způsoby, jak podepisovat volání nástrojů MCP a zprávy A2A algoritmem ML-DSA: jednořádkové obálky SDK, když kód vlastníte, a vlastní hostovaná brána, když ne.",
+ "summary": "Jeden řádek ve vašem kódu, nebo brána před ním. Tak či tak je každé volání nástroje a každá zpráva agenta podepsána a zkontrolována.",
+ "tldr": "<p>MCP zprávy nepodepisuje a A2A podepisuje Agent Cards, ale ne zprávy. VERNOT přidává podpisy ML-DSA k oběma. Pokud vlastníte kód klienta i serveru, obalte je pomocí <code>withVernot</code> (MCP) nebo <code>vernotFetch</code> a <code>withVernotA2A</code> (A2A). Pokud nástroje změnit nemůžete, provozujte před nimi bezplatnou vlastní hostovanou bránu: nástroje dál mluví obyčejným MCP nebo A2A a provoz mezi dvěma branami je podepsaný.</p>",
+ "body": "\n<h2>Možnost 1: obalte svůj kód</h2>\n<p>Když vlastníte oba konce, stačí jeden řádek. V TypeScriptu <code>withVernot</code> obalí klienta nebo server MCP; <code>vernotFetch</code> a <code>withVernotA2A</code> dělají totéž pro A2A a podepisují streamy událost po události. Python má <code>with_vernot</code>, <code>VernotA2ATransport</code> a <code>VernotA2AMiddleware</code>. Změněný argument se odmítne; opakované volání se odmítne jako přehrání (replay). Viz <a href=\"/sdks.html\">SDK</a>.</p>\n\n<h2>Možnost 2: brána před nástrojem</h2>\n<p>Když nástroj změnit nemůžete, postavte vedle něj <a href=\"/gateway.html\">vlastní hostovanou bránu</a>. Váš klient MCP míří na bránu; brána partnera ověří každé podepsané <code>tools/call</code>, předá obyčejný JSON-RPC jejich serveru a podepíše výsledek. A2A <code>message/send</code> a <code>message/stream</code> fungují stejně. Klíče mohou zůstat v AWS KMS.</p>\n\n<h2>Co získáte tak či tak</h2>\n<ul>\n<li>Každé volání a výsledek podepsané algoritmem ML-DSA-44 pro jednoho příjemce.</li>\n<li>Kontroly přehrání a nesprávného příjemce dřív, než se cokoli spustí.</li>\n<li>Volitelná razítka z VERNOT Cloud, úplná nebo slepá, do logu dokladů odolného proti manipulaci (tamper-evident).</li>\n</ul>\n<p class=\"small\">Dnešní omezení brány: pouze požadavek a odpověď MCP (žádné požadavky ze serveru ke klientovi přes SSE) a zatím žádné šifrované trasy.</p>\n",
+ "faq": [
+  [
+   "Podepisuje MCP volání nástrojů?",
+   "Ne. MCP zabezpečuje přístup pomocí OAuth, ale jeho zprávy nejsou podepsané. VERNOT podepisuje požadavky a výsledky tools/call."
+  ],
+  [
+   "Podepisuje A2A zprávy?",
+   "A2A definuje podepsané Agent Cards. Zprávy, úlohy a artefakty podepsané nejsou. VERNOT podepisuje message/send a message/stream."
+  ],
+  [
+   "Co když nemohu změnit server MCP?",
+   "Provozujte vlastní hostovanou bránu na každé straně. Vaše nástroje dál mluví obyčejným MCP; brány mezi sebou podepisují a ověřují."
+  ]
+ ]
+}

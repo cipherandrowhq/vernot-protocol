@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Educación: calificaciones y cambios de expediente firmados por agentes de IA",
+ "seoTitle": "Agentes de IA en educación: calificaciones y cambios de expediente estudiantil firmados",
+ "description": "Escuelas y universidades prueban agentes para apoyar la calificación, la orientación y los expedientes. Cómo firmar cada calificación o cambio de expediente muestra qué agente lo envió y que nada cambió antes de llegar al registro.",
+ "summary": "Cambios de calificaciones y de expedientes que el sistema estudiantil puede comprobar antes de guardarlos.",
+ "tldr": "<p>Cuando un agente sugiere una calificación, actualiza un expediente estudiantil o envía una solicitud de certificado de notas, el sistema receptor debería saber qué agente lo envió y que no ha cambiado. Firmar cada cambio con la clave del agente da al receptor esa comprobación, y una confirmación firmada da al centro un registro de lo que se aplicó. No decide calificaciones, y las normas de privacidad estudiantil, como FERPA, se siguen aplicando a lo que usted envíe.</p>",
+ "body": "\n<h2>Dónde tocan los agentes los expedientes</h2>\n<ul>\n<li>Un asistente de calificación envía notas sugeridas a un profesor.</li>\n<li>Un agente de orientación actualiza el plan de un estudiante en el sistema de expedientes.</li>\n<li>Un agente de secretaría envía datos del certificado de notas a otra institución.</li>\n</ul>\n\n<h2>Qué añade firmar</h2>\n<ol>\n<li>El agente firma el cambio, dirigido al sistema de expedientes.</li>\n<li>El sistema comprueba la firma, el destinatario, la frescura y la repetición antes de guardar.</li>\n<li>La aprobación del profesor es un mensaje firmado aparte que nombra la sugerencia exacta.</li>\n</ol>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No hace que una calificación sea justa ni correcta.</li>\n<li>Firmar no cifra por defecto; firme y cifre los datos de estudiantes que se envíen entre sistemas.</li>\n<li>Prueba qué clave firmó. Vincule la clave de cada persona con su propio inicio de sesión.</li>\n</ul>\n<p class=\"small\">VERNOT prueba qué clave firmó un mensaje, que no se modificó, para quién era y, con un sello, cuándo lo vio una parte independiente. No hace que la decisión de un agente sea correcta y por sí solo no le hace cumplir ninguna norma. Aún no está en la versión 1.0, solo ha tenido revisiones internas y ninguna auditoría externa, y aún no tiene clientes en este sector. Firma con ML-DSA-44. Los nombres y las cifras de ejemplo son inventados.</p>",
+ "faq": [
+  [
+   "¿Ayuda firmar con FERPA?",
+   "No directamente. FERPA regula quién puede ver y modificar los expedientes educativos de los estudiantes. Firmar muestra qué agente envió un cambio y que no se alteró, lo que le ayuda a llevar un registro exacto de los cambios. El control de acceso y el consentimiento siguen siendo cosa suya."
+  ],
+  [
+   "¿Debería ser definitiva la calificación de un agente?",
+   "Es una decisión de política del centro. Una sugerencia firmada y una aprobación firmada aparte desde la cuenta del profesor mantienen los dos pasos diferenciados en el registro."
+  ]
+ ]
+}

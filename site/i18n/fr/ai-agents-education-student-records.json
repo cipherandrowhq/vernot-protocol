@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Éducation : notes et modifications de dossiers étudiants signées par des agents d'IA",
+ "seoTitle": "Agents d'IA dans l'éducation : notes et modifications de dossiers signées",
+ "description": "Écoles et universités testent des agents pour l'aide à la notation, le conseil et les dossiers. Signer chaque note ou modification montre quel agent l'a envoyée et que rien n'a changé avant son arrivée au dossier.",
+ "summary": "Des notes et modifications de dossier que le système étudiant peut vérifier avant de les enregistrer.",
+ "tldr": "<p>Quand un agent propose une note, met à jour un dossier étudiant ou envoie une demande de relevé de notes, le système destinataire doit savoir quel agent l'a envoyée et qu'elle est intacte. Signer chaque modification avec la clé de l'agent donne cette vérification au destinataire, et une confirmation signée donne à l'établissement une trace de ce qui a été appliqué. Cela ne décide pas des notes, et les règles de confidentialité des étudiants comme la FERPA s'appliquent toujours à ce que vous envoyez.</p>",
+ "body": "\n<h2>Où les agents touchent aux dossiers</h2>\n<ul>\n<li>Un assistant de notation envoie des notes proposées à un enseignant.</li>\n<li>Un agent de conseil met à jour le parcours d'un étudiant dans le système de gestion des dossiers.</li>\n<li>Un agent de scolarité envoie des données de relevé de notes à un autre établissement.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent signe la modification, adressée au système de dossiers.</li>\n<li>Le système vérifie la signature, le destinataire, la fraîcheur et le rejeu avant d'enregistrer.</li>\n<li>L'approbation de l'enseignant est un message signé distinct qui désigne précisément la proposition.</li>\n</ol>\n\n<h2>Ce qu'elle ne fait pas</h2>\n<ul>\n<li>Elle ne rend pas une note juste ou correcte.</li>\n<li>Signer ne chiffre pas par défaut ; signez et chiffrez les données d'étudiants envoyées entre systèmes.</li>\n<li>Elle prouve quelle clé a signé. Reliez la clé de chaque personne à sa propre connexion.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un horodatage, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme à une règle à lui seul. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et d'aucun audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres des exemples sont inventés.</p>",
+ "faq": [
+  [
+   "La signature aide-t-elle pour la FERPA ?",
+   "Pas directement. La FERPA encadre qui peut consulter et modifier les dossiers scolaires des étudiants. La signature montre quel agent a envoyé une modification et qu'elle n'a pas été altérée, ce qui vous aide à tenir un historique exact des changements. Le contrôle d'accès et le consentement restent de votre ressort."
+  ],
+  [
+   "La note d'un agent doit-elle être définitive ?",
+   "C'est un choix de politique propre à l'établissement. Une proposition signée et une approbation signée distincte, depuis le compte de l'enseignant, gardent les deux étapes séparées dans le dossier."
+  ]
+ ]
+}

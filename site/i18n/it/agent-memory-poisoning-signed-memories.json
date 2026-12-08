@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Memorie firmate: impedire agli agenti di ricordare ciò che nessuno ha scritto",
+ "seoTitle": "Memory poisoning degli agenti (OWASP ASI06): firmare le scritture in memoria, verificare al richiamo",
+ "description": "OWASP elenca il poisoning di memoria e contesto tra i rischi agentici. Conservate ogni memoria come messaggio VERNOT firmato e verificatela al richiamo, così una riga modificata viene scartata.",
+ "summary": "Gli archivi di memoria conservano ciò che gli agenti hanno imparato. Firmate ogni scrittura, verificate ogni richiamo e una riga modificata da qualcuno non raggiunge mai il modello.",
+ "tldr": "<p>L'OWASP Top 10 for Agentic Applications elenca il poisoning di memoria e contesto (ASI06): voci errate piantate nella memoria di un agente e riutilizzate in seguito, a volte da altri agenti. Conservate ogni memoria come messaggio VERNOT firmato e verificatela ogni volta che viene richiamata. Una memoria modificata da qualcuno nell'archivio, o scritta senza una chiave attendibile, non supera il controllo e viene scartata prima che il modello la veda. Non impedisce a un agente attendibile di salvare qualcosa di falso; dimostra chi ha scritto ogni memoria e che nessuno l'ha modificata da allora.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> riguarda il poisoning di memoria e contesto: voci piantate nella memoria di un agente che in seguito lo orientano, o orientano altri agenti che condividono l'archivio.</p>\n\n<h2>Come aiuta la firma?</h2>\n<p>Salvate ogni memoria come messaggio VERNOT firmato, dall'agente che l'ha appresa alla chiave dell'archivio di memoria. Al richiamo, verificatela. L'archivio diventa un insieme di dichiarazioni firmate: ognuna dice chi l'ha scritta e qualsiasi modifica la rompe.</p>\n\n<h2>Passo 1: firmare alla scrittura, verificare al richiamo</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Stampa <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. La memoria autentica torna con il suo autore; la riga modificata in NET-90 viene scartata prima che qualsiasi modello la veda.</p>\n\n<h2>Cosa non fa</h2>\n<ul>\n<li>Non giudica la verità. Un agente attendibile indotto a salvare un fatto falso lo firma comunque. Mantenete gli altri consigli di OWASP: namespace separati, scadenza per le voci non verificate e un modo per tornare indietro.</li>\n<li>Aggiunge 2.484 byte per memoria. Va bene per fatti e decisioni; per documenti voluminosi, firmate un hash e conservate il file per riferimento.</li>\n<li>VERNOT non è ancora alla versione 1.0 e ha avuto solo revisioni interne, nessun audit esterno.</li>\n</ul>\n<p>Altro: <a href=\"/how-to-use.html\">Come usare VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Questo ferma ogni memory poisoning?",
+   "No. Ferma le righe modificate e le scritture da chiavi di cui non vi fidate. Un agente attendibile indotto a salvare qualcosa di falso lo firma comunque. Mantenete gli altri consigli di OWASP: namespace, scadenza e revisione di ciò che viene salvato."
+  ],
+  [
+   "Funziona con i vector store?",
+   "Sì. Tenete l'embedding per la ricerca e conservate il messaggio firmato accanto. Verificate il messaggio, non l'embedding, prima di usare il testo."
+  ],
+  [
+   "In quale modalità verifico?",
+   "In modalità archivio: controlla la firma e la chiave, senza la finestra di 5 minuti, perché le memorie sono vecchie per natura."
+  ]
+ ]
+}

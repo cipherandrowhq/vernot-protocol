@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Fabricación: órdenes de trabajo y cambios de consigna firmados por agentes de IA",
+ "seoTitle": "Agentes de IA en fabricación: órdenes de trabajo y cambios de consigna firmados",
+ "description": "Las fábricas incorporan agentes que programan trabajos, cambian recetas y generan órdenes de mantenimiento. Cómo firmar cada instrucción permite a la línea rechazar una modificada o repetida, y cómo encaja con IEC 62443.",
+ "summary": "Órdenes de trabajo y cambios de receta que la línea puede comprobar antes de ejecutarlos.",
+ "tldr": "<p>Cuando un agente de planificación o de mantenimiento envía hacia la línea una orden de trabajo, una receta o un cambio de consigna, el sistema receptor debería comprobar quién la envió, que no ha cambiado y que no es una repetición. Firmar cada instrucción con la clave ML-DSA-44 del agente aporta esas comprobaciones y deja constancia de lo que se pidió. Funciona junto a las zonas y los conductos de IEC 62443, no en su lugar.</p>",
+ "body": "\n<h2>Dónde dan órdenes los agentes</h2>\n<ul>\n<li>Un agente de programación libera trabajos a una celda de producción.</li>\n<li>Un agente de proceso propone un cambio de receta o de consigna.</li>\n<li>Un agente de mantenimiento genera una orden de trabajo y bloquea una máquina.</li>\n</ul>\n\n<h2>Qué añade la firma</h2>\n<ol>\n<li>El agente firma la instrucción, dirigida al gateway de borde de esa celda.</li>\n<li>El gateway comprueba firma, destinatario, vigencia y repetición, y deja pasar solo lo que se verificó.</li>\n<li>Devuelve firmado lo que aplicó, de modo que ambas partes conservan el mismo registro.</li>\n</ol>\n<p>Es el mismo patrón que <a href=\"/robots.html\">la demostración de robots</a> y <a href=\"/blog/receipts-for-robot-decisions.html\">Recibos para las decisiones de los robots</a>.</p>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No comprueba que una consigna sea segura. Los sistemas de seguridad y los límites siguen decidiendo.</li>\n<li>No protege la red de la planta.</li>\n<li>Firmar añade varios milisegundos y una firma de 2,420 bytes por mensaje, así que es adecuado para órdenes y cambios, no para datos de sensores de alta frecuencia.</li>\n</ul>\n<p class=\"small\">VERNOT demuestra qué clave firmó un mensaje, que no fue modificado, para quién era y, con un sello, cuándo lo vio una parte independiente. No hace que la decisión de un agente sea correcta y, por sí solo, no le hace cumplir ninguna norma. Todavía no está en la versión 1.0, solo ha tenido revisiones internas y ninguna auditoría externa, y todavía no tiene clientes en este sector. Firma con ML-DSA-44. Los nombres y las cifras de ejemplo son inventados.</p>",
+ "faq": [
+  [
+   "¿VERNOT hace que una planta cumpla IEC 62443?",
+   "No. IEC 62443 cubre todo el programa de seguridad de los sistemas industriales. Los mensajes firmados son un control que puede apoyar la integridad y la autenticación de los mensajes entre los agentes y los sistemas a los que dan instrucciones."
+  ],
+  [
+   "¿Pueden los PLC comprobar firmas ML-DSA?",
+   "Normalmente no directamente. Compruebe las firmas en el gateway o en el servicio de borde que está delante del controlador y deje pasar solo las instrucciones que se verificaron."
+  ]
+ ]
+}

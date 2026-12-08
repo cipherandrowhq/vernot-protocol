@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Signera MCP- och A2A-trafik, med eller utan ändringar i din kod",
+ "seoTitle": "Signera MCP-verktygsanrop och A2A-meddelanden: SDK-omslag eller en egenhostad gateway",
+ "description": "Två sätt att signera MCP-verktygsanrop och A2A-meddelanden med ML-DSA: SDK-omslag på en rad när du äger koden, en egenhostad gateway när du inte gör det.",
+ "summary": "En rad i din kod, eller en gateway framför den. Oavsett vilket signeras och kontrolleras varje verktygsanrop och agentmeddelande.",
+ "tldr": "<p>MCP signerar inte meddelanden, och A2A signerar Agent Cards men inte meddelanden. VERNOT lägger till ML-DSA-signaturer för båda. Om du äger klient- och serverkoden, omslut dem med <code>withVernot</code> (MCP) eller <code>vernotFetch</code> och <code>withVernotA2A</code> (A2A). Om du inte kan ändra verktygen, kör den kostnadsfria egenhostade gatewayn framför dem: de fortsätter tala vanlig MCP eller A2A, och trafiken mellan två gatewayer är signerad.</p>",
+ "body": "\n<h2>Alternativ 1: omslut din kod</h2>\n<p>När du äger båda ändar räcker en rad. I TypeScript omsluter <code>withVernot</code> en MCP-klient eller -server; <code>vernotFetch</code> och <code>withVernotA2A</code> gör detsamma för A2A och signerar strömmar händelse för händelse. Python har <code>with_vernot</code>, <code>VernotA2ATransport</code> och <code>VernotA2AMiddleware</code>. Ett ändrat argument avvisas; ett upprepat anrop avvisas som en återuppspelning. Se <a href=\"/sdks.html\">SDK:er</a>.</p>\n\n<h2>Alternativ 2: en gateway framför</h2>\n<p>När du inte kan ändra verktyget, ställ den <a href=\"/gateway.html\">egenhostade gatewayn</a> bredvid det. Din MCP-klient pekar på gatewayn; partnerns gateway verifierar varje signerat <code>tools/call</code>, vidarebefordrar vanlig JSON-RPC till deras server och signerar resultatet. A2A <code>message/send</code> och <code>message/stream</code> fungerar på samma sätt. Nycklar kan ligga kvar i AWS KMS.</p>\n\n<h2>Vad du får oavsett vilket</h2>\n<ul>\n<li>Varje anrop och resultat signerat med ML-DSA-44, för en mottagare.</li>\n<li>Kontroller av återuppspelning och fel mottagare innan något körs.</li>\n<li>Valfria stämplar från VERNOT Cloud, fulla eller blinda, i en kvittologg som avslöjar manipulation.</li>\n</ul>\n<p class=\"small\">Gatewayns begränsningar idag: bara MCP-förfrågan och -svar (inga förfrågningar från server till klient över SSE), och ännu inga krypterade rutter.</p>",
+ "faq": [
+  [
+   "Signerar MCP verktygsanrop?",
+   "Nej. MCP skyddar åtkomsten med OAuth, men dess meddelanden är inte signerade. VERNOT signerar tools/call-förfrågningar och -resultat."
+  ],
+  [
+   "Signerar A2A meddelanden?",
+   "A2A definierar signerade Agent Cards. Meddelanden, uppgifter och artefakter är inte signerade. VERNOT signerar message/send och message/stream."
+  ],
+  [
+   "Vad gör jag om jag inte kan ändra MCP-servern?",
+   "Kör den egenhostade gatewayn på båda sidor. Dina verktyg fortsätter tala vanlig MCP; gatewayerna signerar och verifierar mellan sig."
+  ]
+ ]
+}

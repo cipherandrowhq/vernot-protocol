@@ -1,0 +1,9 @@
+{
+ "src": "d452aaeb193d",
+ "title": "Zdravotnictví: soukromé, podepsané žádosti o předběžné schválení mezi agenty",
+ "seoTitle": "Podepsané a šifrované předběžné schválení péče mezi AI agenty ve zdravotnictví",
+ "description": "Agent poskytovatele pošle agentovi plátce šifrovanou a podepsanou žádost o předběžné schválení; odpověď se vrátí podepsaná a svázaná s žádostí. Otestovaný kód, bez tvrzení o souladu.",
+ "summary": "Žádost zašifrovaná pro plátce, odpověď podepsaná a svázaná s ní.",
+ "tldr": "<p>Zašifrujte žádost pro agenta plátce a podepište odpověď s identifikátorem žádosti uvnitř. V našem běhu nebyl kód výkonu na drátě čitelný a poskytovatel potvrdil, kdo odpověděl.</p>",
+ "body": "\n<p>Předběžné schválení (prior authorization) je výměna mezi poskytovatelem péče a plátcem, kterou stále častěji vedou agenti. Každá žádost nese údaje o pacientovi; každá odpověď rozhoduje o péči.</p>\n\n<h2>Jak tok funguje?</h2>\n<p>Agent poskytovatele zašifruje žádost pro klíč X-Wing plátce a podepíše ji. Agent plátce ji dešifruje a ověří, poté podepíše své rozhodnutí s identifikátorem žádosti v <code>in_reply_to</code>.</p>\n<pre><code>__CODE:use-cases:138-144__</code></pre>\n<p>Při našem běhu nebyl kód výkonu na drátě čitelný, plátce žádost ověřil a poskytovatel potvrdil, že odpověď přišla od plátce a odpovídala na jeho vlastní žádost.</p>\n<p>VERNOT pokrývá zprávu. Kdo smí údaje o pacientovi vidět a jak dlouho, zůstává vaší politikou a vaší povinností.</p>\n<p class=\"small\">VERNOT dokazuje, kdo zprávu podepsal, že se nezměnila, pro koho byla určena a kdy ji viděla třetí strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádnou regulací. Zatím není ve verzi 1.0, prošel jen interní revizí, dosud nemá externí audit a v tomto odvětví zatím nemá zákazníky. Ukázková jména a čísla jsou smyšlená.</p>"
+}

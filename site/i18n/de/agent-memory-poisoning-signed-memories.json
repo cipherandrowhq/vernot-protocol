@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Signierte Erinnerungen: Agenten erinnern sich nicht an das, was niemand geschrieben hat",
+ "seoTitle": "Memory Poisoning bei Agenten (OWASP ASI06): Schreibzugriffe signieren, beim Abruf verifizieren",
+ "description": "OWASP führt Memory- und Context-Poisoning als agentisches Risiko. Speichern Sie jede Erinnerung als signierte VERNOT-Nachricht und verifizieren Sie sie beim Abruf, damit eine geänderte Zeile verworfen wird.",
+ "summary": "Speicher halten fest, was Agenten gelernt haben. Signieren Sie jeden Schreibvorgang, verifizieren Sie jeden Abruf, und eine von jemandem geänderte Zeile erreicht nie das Modell.",
+ "tldr": "<p>Die OWASP Top 10 for Agentic Applications führen Memory- und Context-Poisoning (ASI06): schlechte Einträge, die im Speicher eines Agenten platziert und später wiederverwendet werden, manchmal von anderen Agenten. Speichern Sie jede Erinnerung als signierte VERNOT-Nachricht und verifizieren Sie sie bei jedem Abruf. Eine Erinnerung, die jemand im Speicher geändert oder ohne vertrauenswürdigen Schlüssel geschrieben hat, besteht die Prüfung nicht und wird verworfen, bevor das Modell sie sieht. Es hindert einen vertrauenswürdigen Agenten nicht daran, etwas Falsches zu speichern; es belegt, wer jede Erinnerung geschrieben hat und dass sie seither niemand geändert hat.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> behandelt Memory- und Context-Poisoning: Einträge, die im Speicher eines Agenten platziert werden und ihn später lenken oder andere Agenten lenken, die den Speicher teilen.</p>\n\n<h2>Wie hilft das Signieren?</h2>\n<p>Speichern Sie jede Erinnerung als signierte VERNOT-Nachricht, vom Agenten, der sie gelernt hat, an den Schlüssel des Speichers. Verifizieren Sie sie beim Abruf. Der Speicher wird so zu einer Menge signierter Aussagen: Jede nennt, wer sie geschrieben hat, und jede Änderung bricht sie.</p>\n\n<h2>Schritt 1: beim Schreiben signieren, beim Abruf verifizieren</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Gibt <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code> aus. Die echte Erinnerung kommt mit ihrem Autor zurück; die auf NET-90 geänderte Zeile wird verworfen, bevor ein Modell sie sieht.</p>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es beurteilt keine Wahrheit. Ein vertrauenswürdiger Agent, der dazu gebracht wird, einen falschen Fakt zu speichern, signiert ihn trotzdem. Behalten Sie die weiteren Empfehlungen von OWASP bei: getrennte Namensräume, Ablauf für nicht verifizierte Einträge und eine Möglichkeit zum Zurückrollen.</li>\n<li>Es fügt pro Erinnerung 2,484 Bytes hinzu. Das ist in Ordnung für Fakten und Entscheidungen; signieren Sie bei großen Dokumenten einen Hash und speichern Sie die Datei als Referenz.</li>\n<li>VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert.</li>\n</ul>\n<p>Mehr: <a href=\"/how-to-use.html\">So verwenden Sie VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Stoppt das jedes Memory Poisoning?",
+   "Nein. Es stoppt geänderte Zeilen und Schreibvorgänge von Schlüsseln, denen Sie nicht vertrauen. Ein vertrauenswürdiger Agent, der dazu gebracht wird, etwas Falsches zu speichern, signiert es trotzdem. Behalten Sie die weiteren Empfehlungen von OWASP bei: Namensräume, Ablauf und Prüfung dessen, was gespeichert wird."
+  ],
+  [
+   "Funktioniert es mit Vektorspeichern?",
+   "Ja. Behalten Sie das Embedding für die Suche und speichern Sie die signierte Nachricht daneben. Verifizieren Sie die Nachricht, nicht das Embedding, bevor Sie den Text verwenden."
+  ],
+  [
+   "In welchem Modus verifiziere ich?",
+   "Im Archivmodus: Er prüft Signatur und Schlüssel ohne das 5-Minuten-Fenster, da Erinnerungen von Natur aus alt sind."
+  ]
+ ]
+}

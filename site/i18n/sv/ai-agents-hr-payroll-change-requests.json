@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "HR och löner: signerade ändringsförfrågningar stoppar förfalskade ändringar av bankuppgifter",
+ "seoTitle": "AI-agenter inom HR och lön: signerade ändringar av bankuppgifter och lön",
+ "description": "En förfalskad begäran om att ändra en anställds bankuppgifter är ett vanligt lönebedrägeri. När HR- och lönagenter skickar ändringar sinsemellan visar en signatur vem som bad om dem och att inget ändrats på vägen.",
+ "summary": "Ändringar av lön och bankuppgifter som löneagenten kan kontrollera innan den tillämpar dem.",
+ "tldr": "<p>Lönekapning, där någon ber om att en anställds lön ska betalas till ett nytt konto, är ett välkänt bedrägeri. När HR-assistenter och löneagenter börjar skicka sådana ändringar till varandra bör lönesidan kontrollera att begäran kom från rätt agent, är oförändrad och inte är en gammal begäran som spelats upp igen. Genom att signera varje ändringsförfrågan får den den kontrollen, och en signerad bekräftelse ger HR ett underlag för vad som tillämpades. Det visar inte att den anställde bad om det; det gör er inloggning och ert bekräftelsesteg.</p>",
+ "body": "\n<h2>Där agenter skickar ändringar</h2>\n<ul>\n<li>En HR-assistent tar emot en ändring av bankuppgifter från en anställd och skickar den till lönesystemet.</li>\n<li>En ersättningsagent skickar en godkänd löneökning till lönesystemet.</li>\n<li>En urvalsagent skickar en kortlista till en rekryterares assistent.</li>\n</ul>\n\n<h2>Vad signering tillför</h2>\n<ol>\n<li>HR-agenten signerar ändringen med sin nyckel, adresserad till löneagenten.</li>\n<li>Löneagenten kontrollerar signatur, mottagare, aktualitet och återuppspelning. Ett ändrat kontonummer misslyckas med <code>bad_signature</code>.</li>\n<li>Lönesystemet signerar en bekräftelse på vad det tillämpade, med begärans id som referens.</li>\n</ol>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det visar inte att en person bad om det. En signatur visar vilken nyckel som signerade.</li>\n<li>Det kontrollerar inte att en lönändring är tillåten. Det gör era godkännanderegler.</li>\n<li>Reglerna om personuppgifter gäller fortfarande för allt ni skickar. Signering krypterar inte som standard; signera och kryptera om meddelandet för personuppgifter mellan system.</li>\n</ul>\n<p class=\"small\">VERNOT visar vilken nyckel som signerade ett meddelande, att det inte ändrats, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att ni uppfyller någon regel. Det är ännu inte version 1.0, har bara granskats internt, har ingen extern granskning och har ännu inga kunder inom den här branschen. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Kan signerade meddelanden stoppa lönekapningsbedrägerier?",
+   "De stoppar en del av det: en ändringsförfrågan som förfalskats eller ändrats mellan era egna system. De stoppar inte en angripare som tar över den anställdes konto och ber om ändringen via den vanliga kanalen. Behåll en andra bekräftelse för ändringar av bankuppgifter, till exempel ett meddelande till den gamla adressen."
+  ],
+  [
+   "Hjälper det här med reglerna om AI vid rekrytering?",
+   "Bara som underlag. Regler som New York Citys Local Law 144 om automatiserade anställningsbeslutsverktyg kräver granskningar av partiskhet och meddelanden. Ett signerat underlag över vad en urvalsagent rekommenderade, och när, kan hjälpa till att visa vad som hände. Det är ingen granskning av partiskhet."
+  ]
+ ]
+}

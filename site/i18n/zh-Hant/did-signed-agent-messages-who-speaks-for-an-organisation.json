@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID 與 VERNOT：哪些金鑰能代表一個組織",
+ "seoTitle": "AI 代理的去中心化識別碼：把 VERNOT 金鑰綁定到組織的 DID",
+ "description": "簽章證明是哪把金鑰簽的。已驗證的金鑰擁有者則證明背後是哪個組織：組織在自己的網域或 DID 文件中列出代理金鑰，由 VERNOT 來檢查。",
+ "summary": "金鑰紀錄中的標籤不能證明擁有權，組織自己發布的金鑰清單才可以，而 VERNOT 會替您檢查。",
+ "tldr": "<p>VERNOT 簽章證明是哪把金鑰簽的。至於這把金鑰背後是哪個組織，則是另一個問題。金鑰紀錄可以掛上任何標籤，註冊帳號也不等於公司名稱。因此，VERNOT 讓組織自己說明哪些金鑰能代表它，方式是在自己的網域上放一份金鑰清單，或寫在它的 <code>did:web</code> 文件中。在我們的示範中，外部人士的金鑰標示為「acme」，簽出了一則有效的訊息；擁有者檢查卻拒絕了它，因為 acme 的清單並未列出這把金鑰。</p>",
+ "body": "\n<p><a href=\"https://www.w3.org/TR/did-core/\">DID</a> 文件讓組織能發布可代表它行事的金鑰。VERNOT 金鑰可以放進其 <code>assertionMethod</code> 清單。</p>\n<h2>示範</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>acme 真正的代理會印出 <code>5 true acme true</code>，外部人士則印出 <code>5 true acme false</code>。兩者的簽章都能驗證，兩筆紀錄也都寫 acme；只有 DID 能把它們區分開來。</p>\n<h2>為什麼這很重要</h2>\n<p>註冊中心能證明是哪個帳號註冊了某把金鑰，卻無法證明該帳號就是您以為的那家公司。所以，請先驗證簽章，再用組織自己掌控的清單來核對這把金鑰。</p>\n<h2>已驗證的金鑰擁有者</h2>\n<p>組織把它的代理金鑰列在 <code>https://its-domain/.well-known/vernot-keys.json</code>。使用託管 API 驗證時指定該網域，只有當該檔案列出這把金鑰時，結果才會顯示 <code>owner_verified: true</code>。每個託管結果都帶有 <code>owner_verified</code>，所以沒做這項檢查是看得出來的。在各 SDK 中，<code>OwnerDomainChecker</code> 執行相同的檢查。這個示範中外部人士的金鑰會得到 <code>key_not_listed</code>。這項檢查採失敗即拒絕的原則：檔案遺失、被重新導向或格式錯誤，都不會通過驗證。它目前是候選版本中的草稿，在 1.0 之前可能會變動。</p>\n<p>VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。這個示範在候選版本上執行；完整腳本為 <code>content/code/crossovers2.mts</code>。更多內容：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "託管的 VERNOT 註冊中心會驗證擁有者嗎？",
+   "擁有者是註冊該金鑰的帳號。若要檢查組織，請在驗證時指定它的網域：VERNOT 會取得該網域的金鑰清單並回報 owner_verified。如果金鑰不在清單上，這則訊息就不能據以採取行動。"
+  ],
+  [
+   "使用哪種 DID 方法？",
+   "這個示範使用保存在記憶體中的 did:web 風格文件。在正式環境中，did:web 是透過 HTTPS 從組織自己的網域取得。"
+  ]
+ ]
+}

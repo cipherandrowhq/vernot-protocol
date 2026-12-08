@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Memórias assinadas: impeça que os agentes lembrem o que ninguém escreveu",
+ "seoTitle": "Envenenamento de memória de agentes (OWASP ASI06): assine as gravações de memória e verifique ao recuperar",
+ "description": "A OWASP lista o envenenamento de memória e de contexto como um risco agêntico. Guarde cada memória como uma mensagem VERNOT assinada e verifique ao recuperá-la, de modo que uma linha editada seja descartada.",
+ "summary": "Os armazenamentos de memória guardam o que os agentes aprenderam. Assine cada gravação, verifique cada recuperação e uma linha que alguém editou nunca chega ao modelo.",
+ "tldr": "<p>O OWASP Top 10 for Agentic Applications lista o envenenamento de memória e de contexto (ASI06): entradas ruins plantadas na memória de um agente e reutilizadas depois, às vezes por outros agentes. Guarde cada memória como uma mensagem VERNOT assinada e verifique-a toda vez que for recuperada. Uma memória que alguém editou no armazenamento, ou gravou sem uma chave confiável, falha na verificação e é descartada antes que o modelo a veja. Isso não impede que um agente confiável salve algo falso; prova quem gravou cada memória e que ninguém a mudou desde então.</p>",
+ "body": "\n<p>A <a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> trata do envenenamento de memória e de contexto: entradas plantadas na memória de um agente que depois o conduzem, ou conduzem outros agentes que compartilham o armazenamento.</p>\n\n<h2>Como a assinatura ajuda?</h2>\n<p>Salve cada memória como uma mensagem VERNOT assinada, do agente que a aprendeu para a chave do armazenamento de memória. Ao recuperar, verifique. O armazenamento passa a ser um conjunto de declarações assinadas: cada uma diz quem a escreveu, e qualquer alteração a quebra.</p>\n\n<h2>Passo 1: assine ao gravar, verifique ao recuperar</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Imprime <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. A memória verdadeira volta com o seu autor; a linha editada para NET-90 é descartada antes que qualquer modelo a veja.</p>\n\n<h2>O que ele não faz</h2>\n<ul>\n<li>Não julga a verdade. Um agente confiável enganado para salvar um fato falso o assina do mesmo jeito. Mantenha os outros conselhos da OWASP: namespaces separados, expiração para entradas não verificadas e uma forma de reverter.</li>\n<li>Acrescenta 2.484 bytes por memória. Serve para fatos e decisões; para documentos grandes, assine um hash e guarde o arquivo por referência.</li>\n<li>O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa.</li>\n</ul>\n<p>Mais: <a href=\"/how-to-use.html\">Como usar o VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Isso impede todo envenenamento de memória?",
+   "Não. Impede linhas editadas e gravações de chaves em que você não confia. Um agente confiável enganado para salvar algo falso ainda o assina. Mantenha os outros conselhos da OWASP: namespaces, expiração e revisão do que é salvo."
+  ],
+  [
+   "Funciona com bancos vetoriais?",
+   "Sim. Mantenha o embedding para a busca e guarde a mensagem assinada ao lado dele. Verifique a mensagem, não o embedding, antes de usar o texto."
+  ],
+  [
+   "Em qual modo eu verifico?",
+   "No modo arquivo: ele confere a assinatura e a chave, sem a janela de 5 minutos, já que as memórias são antigas por definição."
+  ]
+ ]
+}

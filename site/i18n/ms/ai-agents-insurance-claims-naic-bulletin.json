@@ -1,0 +1,23 @@
+{
+ "src": "2647960561ac",
+ "title": "Ejen AI dalam tuntutan insurans: jejak audit untuk buletin AI NAIC",
+ "seoTitle": "Ejen AI untuk tuntutan dan pengunderaitan insurans: rekod untuk buletin model AI NAIC",
+ "description": "Buletin model NAIC tentang AI oleh penanggung insurans meminta program AI bertulis. Cara cadangan tuntutan dan kelulusan pelaras bertandatangan memberi rekod.",
+ "summary": "Apabila ejen mencadangkan penyelesaian tuntutan dan pelaras meluluskannya, pengawal selia atau mahkamah mungkin bertanya kemudian siapa memutuskan apa. Mesej bertandatangan menjawabnya.",
+ "tldr": "<p>NAIC Model Bulletin on the Use of Artificial Intelligence Systems by Insurers, diterima pakai pada Disember 2023 dan diambil oleh kira-kira separuh negeri, menjangka program AI bertulis dengan tadbir urus, kawalan risiko dan dokumentasi yang boleh diminta pengawal selia dalam peperiksaan. Apabila ejen AI menyusun fail tuntutan dan mencadangkan penyelesaian, dan pelaras meluluskannya, rekod yang berguna ialah cadangan itu, kelulusan itu, dan bukti bahawa kedua-duanya tidak berubah. VERNOT menandatangani kedua-duanya, dan cap menambah masa bebas.</p>",
+ "body": "\n<h2>Apa yang dijangka oleh buletin</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">Buletin model NAIC</a> meminta penanggung insurans yang menggunakan sistem AI menerima pakai program bertulis: tadbir urus, pengurusan risiko dan kawalan dalaman, pengawasan vendor AI pihak ketiga, dan rekod yang boleh dikemukakan jika pengawal selia meminta. Colorado, California, New York dan Texas juga mempunyai peraturan atau panduan khusus insurans sendiri; semak negeri anda.</p>\n\n<h2>Keputusan yang diperiksa</h2>\n<p>Aliran tuntutan beragen yang tipikal: ejen membaca dokumen untuk tuntutan kargo, menyemaknya terhadap polisi, dan menghantar permintaan kelulusan: \"Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.\" Pelaras meluluskan, mengedit atau menolaknya. Berbulan kemudian, peperiksaan, aduan atau litigasi bertanya: apa yang dicadangkan sistem, apa yang diputuskan oleh orang itu, dan bila?</p>\n\n<h2>Bagaimana menandatangani membantu</h2>\n<ul>\n<li><b>Ejen menandatangani cadangannya</b> dengan kuncinya sendiri, meliputi nombor tuntutan, jumlah, polisi dan dokumen yang dirujuknya, melalui hash.</li>\n<li><b>Kelulusan pelaras ditandatangani</b> dan menamakan cadangan yang dijawabnya, jadi kelulusan $18,750 tidak boleh dibaca sebagai meluluskan angka lain.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Cap</a> menambah masa bebas</b> dan resit dalam log yang jelas apabila diusik (tamper-evident), disimpan sekurang-kurangnya 7 tahun.</li>\n</ul>\n<p>Hasilnya ialah rantaian pendek yang boleh disemak bagi setiap keputusan, berasingan daripada pangkalan data sistem tuntutan sendiri. Ia menunjukkan siapa yang mencadangkan dan siapa yang meluluskan, bukan sama ada keputusan itu adil; itu masih memerlukan ujian dan semakan model anda.</p>\n\n<h2>Pengunderaitan juga</h2>\n<p>Corak yang sama sesuai untuk ejen pengunderaitan: ejen menandatangani ringkasan risiko dan rujukannya, pengunderaiter menandatangani keputusan. Apabila peraturan meminta anda menjelaskan keputusan yang merugikan, anda boleh menunjukkan dengan tepat apa yang dikatakan ejen pada masa itu.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Ia menandatangani dengan ML-DSA-44. Tiada apa-apa di sini merupakan nasihat undang-undang.</p>",
+ "faq": [
+  [
+   "Apakah buletin model AI NAIC?",
+   "Buletin model yang diterima pakai oleh National Association of Insurance Commissioners pada Disember 2023. Ia menetapkan jangkaan untuk penanggung insurans yang menggunakan sistem AI: program AI bertulis yang meliputi tadbir urus, pengurusan risiko dan kawalan dalaman, vendor pihak ketiga, dan dokumentasi yang boleh dikemukakan penanggung insurans dalam siasatan atau peperiksaan kelakuan pasaran. Ia terpakai di negeri yang menerima pakainya; NAIC menyimpan peta penerimaan."
+  ],
+  [
+   "Adakah buletin itu mewajibkan rekod bertandatangan?",
+   "Tidak. Ia meminta tadbir urus dan dokumentasi, bukan teknologi. Rekod bertandatangan ialah satu cara untuk menjadikan dokumentasi keputusan individu sukar dipertikaikan."
+  ],
+  [
+   "Di mana ejen AI muncul dalam tuntutan hari ini?",
+   "Pengambilan dan triaj, semakan dokumen, bendera penipuan, cadangan rizab dan cadangan penyelesaian, biasanya dengan pelaras meluluskan apa-apa yang membayar wang."
+  ]
+ ]
+}

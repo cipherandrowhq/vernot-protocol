@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "HR i płace: podpisane prośby o zmianę blokują sfałszowane aktualizacje danych bankowych",
+ "seoTitle": "Agenci AI w HR i płacach: podpisane zmiany danych bankowych i wynagrodzenia",
+ "description": "Sfałszowana prośba o zmianę danych bankowych pracownika to częste oszustwo płacowe. Gdy agenci HR i płac przekazują sobie zmiany, podpisanie każdej prośby pokazuje, kto o nią poprosił i że nic się po drodze nie zmieniło.",
+ "summary": "Zmiany wynagrodzenia i danych bankowych, które agent płac może sprawdzić, zanim je zastosuje.",
+ "tldr": "<p>Przekierowanie wypłat, gdy ktoś prosi o skierowanie wynagrodzenia pracownika na nowe konto, to dobrze znane oszustwo. Gdy asystenci HR i agenci płac zaczynają przekazywać sobie takie zmiany, strona płac powinna sprawdzić, że prośba przyszła od właściwego agenta, jest niezmieniona i nie jest starą, powtórzoną. Podpisanie każdej prośby o zmianę daje to sprawdzenie, a podpisane potwierdzenie daje HR zapis tego, co zastosowano. Nie dowodzi, że poprosił pracownik; to robi Twoje logowanie i krok potwierdzenia.</p>",
+ "body": "\n<h2>Gdzie agenci przekazują zmiany</h2>\n<ul>\n<li>Asystent HR przyjmuje od pracownika zmianę danych bankowych i wysyła ją do płac.</li>\n<li>Agent wynagrodzeń wysyła zatwierdzoną podwyżkę do systemu płac.</li>\n<li>Agent selekcji wysyła krótką listę do asystenta rekrutera.</li>\n</ul>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent HR podpisuje zmianę swoim kluczem, adresując ją do agenta płac.</li>\n<li>Agent płac sprawdza podpis, adresata, świeżość i powtórzenie. Zmieniony numer konta kończy się <code>bad_signature</code>.</li>\n<li>Płace podpisują potwierdzenie tego, co zastosowano, cytując identyfikator żądania.</li>\n</ol>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie dowodzi, że poprosiła osoba. Podpis dowodzi, który klucz podpisał.</li>\n<li>Nie sprawdza, czy zmiana wynagrodzenia jest dozwolona. Robią to Twoje reguły zatwierdzania.</li>\n<li>Przepisy o danych osobowych nadal obowiązują wszystko, co wysyłasz. Podpisywanie domyślnie nie szyfruje; podpisuj i szyfruj, jeśli wiadomość niesie dane osobowe między systemami.</li>\n</ul>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze znacznikiem, kiedy zobaczyła ją niezależna strona. Nie czyni decyzji agenta poprawną i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko przeglądy wewnętrzne i nie ma zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje algorytmem ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czy podpisane wiadomości mogą powstrzymać oszustwo z przekierowaniem wypłat?",
+   "Powstrzymują jedną jego część: prośbę o zmianę sfałszowaną lub zmienioną między Twoimi własnymi systemami. Nie powstrzymają atakującego, który przejmie konto pracownika i poprosi zwykłym kanałem. Przy zmianach danych bankowych zachowaj drugie potwierdzenie, na przykład powiadomienie na stary adres."
+  ],
+  [
+   "Czy to pomaga w przepisach o AI w rekrutacji?",
+   "Tylko jako zapis. Przepisy takie jak Local Law 144 miasta Nowy Jork o zautomatyzowanych narzędziach decyzji zatrudnieniowych wymagają audytów stronniczości i powiadomień. Podpisany zapis tego, co zarekomendował agent selekcji i kiedy, może pomóc pokazać, co się stało. To nie jest audyt stronniczości."
+  ]
+ ]
+}

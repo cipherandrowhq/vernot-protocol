@@ -1,0 +1,27 @@
+{
+ "src": "61f1af681a5d",
+ "title": "A2A 安全性：簽署每一則 Agent2Agent 訊息，而不只是 Agent Card",
+ "seoTitle": "A2A 協定安全性：以後量子簽章簽署每一則 Agent2Agent 訊息",
+ "description": "A2A 1.0 透過 HTTPS 運作，也能簽署 Agent Card，但不能簽署代理傳送的訊息。VERNOT 如何以 ML-DSA 簽署每一則 A2A 訊息與產出物，以及接收端檢查什麼。",
+ "summary": "A2A 定義了代理如何對話。VERNOT 讓每一則 A2A 訊息與產出物，證明是誰針對哪個任務、送給誰。",
+ "tldr": "<p>VERNOT 以 ML-DSA-44 簽署 A2A 1.0 的訊息與產出物，並把結果放在訊息 <code>metadata[\"vernot/envelope\"]</code> 中的小型信封內，同時列出擴充 <code>urn:vernot:ext:sign:v1</code>。簽章除了涵蓋各個 part，也涵蓋訊息識別碼、角色、context、task、被參照的任務，以及它所回覆的訊息，因此已簽署的一組 part 無法被移到另一個任務中。代理在 Agent Card 的 <code>urn:vernot:ext:keys:v1</code> 之下公布金鑰，作為提示，接收端須從自己信任的來源加以確認。轉接器已在參考程式碼中建好並測試，也隨 SDK 一同提供。</p>",
+ "body": "\n<h2>A2A 會簽署訊息嗎？</h2>\n<p>它本身不會。A2A（Agent2Agent）1.0 是一套讓代理彼此傳送訊息、執行任務、回傳產出物的共通方式，透過 HTTPS 運作。它本身沒有做到的，是讓訊息在離開連線之後，仍能證明是誰送出的。被轉發、排入佇列或重放的 A2A 訊息，看起來與原本的訊息一模一樣。</p>\n<p>VERNOT 以 A2A 擴充的形式補上這一點。不支援它的代理會忽略這些中繼資料；支援的代理則可以要求必須具備。</p>\n\n<h2>如何傳送已簽署的 A2A 訊息？</h2>\n<p>使用參考程式碼，代理把它的 A2A 訊息轉成 VERNOT 訊息，針對單一收件者簽署，並附上信封：</p>\n<pre><code>const vm = await a2aMessageToVernot(msg);           // id = msg.messageId\nconst wire = await encodeVernotNQ2(vm, key.secretKey, key.publicKey, peerKeyId);\nconst signed = attachA2AMessage(msg, wire);         // metadata[\"vernot/envelope\"], extensions</code></pre>\n<p>VERNOT 的識別碼就是 A2A 的 <code>messageId</code>，因此它也是重放識別碼：絕不要重複使用。較大的 part 可以改為簽署其摘要。對於私密的 part，請改用 BQE 簽署並加密；明文的 part 會被換成單一個佔位 part，因為 A2A 至少需要一個。</p>\n\n<h2>簽章涵蓋什麼？</h2>\n<p>只簽署各個 part 會留下漏洞：一則有效的已簽署「approve」可能被移到另一個任務中。所以除了各個 part 之外，簽章還涵蓋：</p>\n<ul>\n<li><code>messageId</code>（重放識別碼）與 <code>role</code>；</li>\n<li><code>contextId</code>、<code>taskId</code> 與 <code>referenceTaskIds</code>；</li>\n<li>回覆時，它所回應的那則訊息的識別碼。</li>\n</ul>\n<p>產出物也比照處理，綁定到其產出物識別碼與任務識別碼。在我們的測試中，簽署後更改其中任何一個欄位，都會以 <code>binding_mismatch</code> 被拒絕。</p>\n\n<h2>接收的代理如何驗證？</h2>\n<pre><code>const wire = a2aEnvelopeWire(received);             // null if unsigned\nconst v = await verifyVernot(wire, { resolver, mode: \"live\", replayGuard, recipientKeyIds: [myKeyId] });\nconst bound = v.verified ? await bindA2AMessage(received, v.msg, v.format) : null;\nif (bound?.ok) act(bound.parts);                    // act on these parts, never the plain ones</code></pre>\n<p>驗證者會檢查金鑰的狀態、簽章、你是否為收件者、新鮮度（預設五分鐘）與重放。接著綁定步驟會檢查，已簽署的訊息確實就是這則 A2A 訊息。請依據它所回傳的 part 採取行動。</p>\n\n<h2>代理如何找到彼此的金鑰？</h2>\n<p>代理可以在它的 Agent Card 中，於 <code>urn:vernot:ext:keys:v1</code> 之下公布它的簽章與加密金鑰。讀取方會檢查每個金鑰識別碼是否為其公開金鑰的 SHA-256，並在解析器確認之前，把這些金鑰標記為不受信任。這條規則很重要：與它所擔保的東西一起送來的金鑰，什麼也證明不了。請從登錄庫、固定的清單，或你已信任的已簽署 Agent Card 來確認金鑰。</p>\n\n<h2>A2A 轉接器可以使用了嗎？</h2>\n<p>可以：它隨 SDK 提供。它以 A2A 1.0 為對象，屬於規格 draft-00 的第 6.5 節。它已在參考程式碼中建好並測試：簽署、每一個綁定欄位被竄改、重放、錯誤的收件者、回覆、產出物、Agent Card 金鑰、以摘要簽署的大型 part，以及加密的 part。VERNOT 尚未達到 1.0，只經過內部審查，尚無外部稽核。</p>\n<p>同一個信封也能用於 MCP，放在 <code>params._meta[\"vernot/envelope\"]</code>，也能用於一般 HTTP。請見<a href=\"/how-it-works.html\">運作方式</a>。</p>",
+ "faq": [
+  [
+   "A2A 協定安全嗎？",
+   "A2A 1.0 仰賴 HTTPS 來保護連線，並仰賴代理在其 Agent Card 中宣告的驗證機制，而 Agent Card 可以被簽署。一旦訊息離開連線，其中沒有任何東西能證明是誰送出的：被轉發、排入佇列或重放的訊息，看起來與原本的相同。訊息簽署則留給擴充來處理。"
+  ],
+  [
+   "A2A 會簽署訊息嗎？",
+   "A2A 1.0 定義了訊息、part、任務與 Agent Card，並把訊息簽署留給擴充。VERNOT 就是這樣的一個擴充。"
+  ],
+  [
+   "簽章放在 A2A 訊息的哪裡？",
+   "放在 metadata[\"vernot/envelope\"] 中，是一個 JSON 信封，內含格式、簽署者金鑰識別碼，以及以 base64url 表示的已簽署位元組。訊息會在其 extensions 中列出 urn:vernot:ext:sign:v1。"
+  ],
+  [
+   "我可以信任 Agent Card 中的金鑰嗎？",
+   "不能單憑它本身。從 Agent Card 讀到的金鑰只是查找的提示。依賴它之前，請先從你信任的登錄庫、固定的金鑰，或你已信任的已簽署 Agent Card 加以確認。"
+  ]
+ ]
+}

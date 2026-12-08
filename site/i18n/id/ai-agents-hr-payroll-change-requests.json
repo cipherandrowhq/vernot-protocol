@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "SDM dan penggajian: permintaan perubahan bertanda tangan menghentikan pemalsuan perubahan rekening bank",
+ "seoTitle": "Agen AI di bidang SDM dan penggajian: perubahan data bank dan gaji yang bertanda tangan",
+ "description": "Permintaan palsu untuk mengubah rekening bank karyawan adalah penipuan penggajian yang umum. Ketika agen SDM dan penggajian saling meneruskan perubahan, menandatangani setiap permintaan menunjukkan siapa yang meminta dan bahwa tidak ada yang berubah di perjalanan.",
+ "summary": "Perubahan gaji dan data bank yang dapat diperiksa agen penggajian sebelum menerapkannya.",
+ "tldr": "<p>Pengalihan gaji, ketika seseorang meminta gaji karyawan dikirim ke rekening baru, adalah penipuan yang sudah dikenal luas. Ketika asisten SDM dan agen penggajian mulai saling meneruskan perubahan seperti ini, pihak penggajian perlu memeriksa bahwa permintaan datang dari agen yang tepat, tidak berubah, dan bukan permintaan lama yang di-replay. Menandatangani setiap permintaan perubahan memberi pemeriksaan itu, dan konfirmasi bertanda tangan memberi SDM catatan tentang apa yang diterapkan. Ini tidak membuktikan bahwa karyawan yang meminta; login dan langkah konfirmasi Anda yang membuktikannya.</p>",
+ "body": "\n<h2>Di mana agen meneruskan perubahan</h2>\n<ul>\n<li>Asisten SDM menerima perubahan data bank dari karyawan dan mengirimkannya ke penggajian.</li>\n<li>Agen kompensasi mengirim kenaikan gaji yang disetujui ke sistem penggajian.</li>\n<li>Agen penyaringan mengirim daftar kandidat ke asisten perekrut.</li>\n</ul>\n\n<h2>Yang ditambahkan penandatanganan</h2>\n<ol>\n<li>Agen SDM menandatangani perubahan dengan key-nya, dialamatkan ke agen penggajian.</li>\n<li>Agen penggajian memeriksa tanda tangan, penerima, kebaruan, dan replay. Nomor rekening yang diubah gagal dengan <code>bad_signature</code>.</li>\n<li>Penggajian menandatangani konfirmasi tentang apa yang diterapkannya, dengan mengutip id permintaan.</li>\n</ol>\n\n<h2>Yang tidak dilakukannya</h2>\n<ul>\n<li>Ini tidak membuktikan bahwa seseorang yang meminta. Tanda tangan membuktikan key mana yang menandatangani.</li>\n<li>Ini tidak memeriksa apakah perubahan gaji diizinkan. Aturan persetujuan Anda yang memeriksanya.</li>\n<li>Aturan data pribadi tetap berlaku untuk apa pun yang Anda kirim. Penandatanganan tidak mengenkripsi secara default; tandatangani dan enkripsi jika pesan membawa data pribadi antar sistem.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan key mana yang menandatangani suatu pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan cap waktu, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan agen menjadi benar dan tidak dengan sendirinya membuat Anda patuh pada aturan apa pun. VERNOT belum mencapai versi 1.0, baru melalui tinjauan internal dan belum ada audit dari pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka dalam contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Dapatkah pesan bertanda tangan menghentikan penipuan pengalihan gaji?",
+   "Pesan bertanda tangan menghentikan satu bagiannya: permintaan perubahan yang dipalsukan atau diubah di antara sistem Anda sendiri. Pesan itu tidak menghentikan penyerang yang mengambil alih akun karyawan dan meminta lewat saluran normal. Pertahankan konfirmasi kedua, seperti pemberitahuan ke alamat lama, untuk perubahan data bank."
+  ],
+  [
+   "Apakah ini membantu terkait aturan tentang AI dalam perekrutan?",
+   "Hanya sebagai catatan. Aturan seperti Local Law 144 Kota New York tentang alat keputusan ketenagakerjaan otomatis meminta audit bias dan pemberitahuan. Catatan bertanda tangan tentang apa yang direkomendasikan agen penyaringan, dan kapan, dapat membantu menunjukkan apa yang terjadi. Ini bukan audit bias."
+  ]
+ ]
+}

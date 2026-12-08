@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "HR en salarisadministratie: ondertekende wijzigingsverzoeken stoppen vervalste wijzigingen van bankgegevens",
+ "seoTitle": "AI-agents in HR en salarisadministratie: ondertekende wijzigingen van bankgegevens en salaris",
+ "description": "Een vervalst verzoek om de bankgegevens van een medewerker te wijzigen is een veelvoorkomende salarisfraude. Als HR- en salarisagents wijzigingen aan elkaar doorgeven, laat het ondertekenen van elk verzoek zien wie erom vroeg en dat er onderweg niets is veranderd.",
+ "summary": "Salaris- en bankgegevenswijzigingen die de salarisagent kan controleren voordat hij ze doorvoert.",
+ "tldr": "<p>Salarisomleiding, waarbij iemand vraagt het loon van een medewerker naar een nieuwe rekening te sturen, is een bekende fraude. Nu HR-assistenten en salarisagents deze wijzigingen aan elkaar gaan doorgeven, moet de salariskant controleren dat het verzoek van de juiste agent kwam, ongewijzigd is en geen oud verzoek is dat opnieuw wordt afgespeeld. Elk wijzigingsverzoek ondertekenen geeft die controle, en een ondertekende bevestiging geeft HR een vastlegging van wat is doorgevoerd. Het bewijst niet dat de medewerker erom vroeg; uw aanmelding en bevestigingsstap doen dat.</p>",
+ "body": "\n<h2>Waar agents wijzigingen doorgeven</h2>\n<ul>\n<li>Een HR-assistent neemt een wijziging van bankgegevens van een medewerker aan en stuurt die naar de salarisadministratie.</li>\n<li>Een beloningsagent stuurt een goedgekeurde loonsverhoging naar het salarissysteem.</li>\n<li>Een screeningsagent stuurt een shortlist naar de assistent van een recruiter.</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De HR-agent ondertekent de wijziging met zijn sleutel, geadresseerd aan de salarisagent.</li>\n<li>De salarisagent controleert handtekening, ontvanger, actualiteit en replay. Een gewijzigd rekeningnummer faalt met <code>bad_signature</code>.</li>\n<li>De salarisadministratie ondertekent een bevestiging van wat is doorgevoerd, met verwijzing naar de id van het verzoek.</li>\n</ol>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het bewijst niet dat een persoon erom vroeg. Een handtekening bewijst welke sleutel heeft ondertekend.</li>\n<li>Het controleert niet of een salariswijziging is toegestaan. Uw goedkeuringsregels doen dat.</li>\n<li>Regels voor persoonsgegevens blijven gelden voor alles wat u verstuurt. Ondertekenen versleutelt standaard niet; onderteken en versleutel als het bericht persoonsgegevens over systemen heen vervoert.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stamp, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u op zichzelf niet compliant met een regel. Het zit nog niet op 1.0, is alleen intern beoordeeld en heeft geen externe audit gehad, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Kunnen ondertekende berichten fraude met salarisomleiding stoppen?",
+   "Ze stoppen een deel ervan: een wijzigingsverzoek dat tussen uw eigen systemen is vervalst of aangepast. Ze stoppen geen aanvaller die het account van de medewerker overneemt en via het normale kanaal vraagt. Houd bij bankwijzigingen een tweede bevestiging aan, zoals een bericht naar het oude adres."
+  ],
+  [
+   "Helpt dit bij regels over AI bij werving en selectie?",
+   "Alleen als vastlegging. Regels zoals Local Law 144 van New York City over geautomatiseerde tools voor arbeidsbeslissingen vragen om bias-audits en meldingen. Een ondertekende vastlegging van wat een screeningsagent aanbeval, en wanneer, kan helpen laten zien wat er gebeurde. Het is geen bias-audit."
+  ]
+ ]
+}

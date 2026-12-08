@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE i VERNOT: wywołujący i autor, sprawdzani razem",
+ "seoTitle": "Tożsamość workloadu SPIFFE i podpisane wiadomości agentów: wychwyć skradzione klucze i confused deputy",
+ "description": "mTLS ze SPIFFE dowodzi, który workload wywołuje. VERNOT dowodzi, który agent napisał wiadomość. Wymagaj, by oba się zgadzały, a wychwycisz dwa ataki, które każde z nich pomija. Cały łańcuch zmierzony czasowo.",
+ "summary": "mTLS dowodzi wywołującego, podpis dowodzi autora. Sprawdzane razem wychwytują skradziony klucz użyty spoza siatki i ważny workload wysyłający zmieniony tekst.",
+ "tldr": "<p>SPIFFE nadaje każdemu workloadowi tożsamość, sprawdzaną przez mTLS: dowodzi, kto wywołuje, nie kto napisał wiadomość. Podpis VERNOT dowodzi, kto ją napisał, nie kto wysyła ją teraz. Powiąż SPIFFE ID każdego workloadu z jego kluczami VERNOT i akceptuj wiadomość tylko wtedy, gdy wywołujący i podpisujący się zgadzają. SDK robi to teraz jednym wywołaniem. W naszym demo wychwyciło to podpisaną wiadomość nadchodzącą z niewłaściwego workloadu i zmienioną wiadomość od ważnego workloadu. Cały łańcuch (podpis, wywołujący, DID, schemat, span OpenTelemetry) zajął około 1.5 do 2 ms na wiadomość.</p>",
+ "body": "\n<p>Identyfikatory <a href=\"https://spiffe.io/\">SPIFFE</a>, takie jak <code>spiffe://acme.example/ns/prod/sa/refunds</code>, nazywają workloady. Powiąż każdy z kluczami VERNOT, którymi podpisuje, w konfiguracji obok swojego trust bundle.</p>\n<h2>Reguła</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Wypisuje <code>accept</code>, potem <code>refuse: signer is not the caller</code>, potem <code>refuse: bad_signature</code>.</p>\n<p>SDK ma to teraz jako jedno wywołanie, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Jego wynik to <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> lub <code>not_verified</code> (szkic, przed 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Atak</th><th>Sam SPIFFE</th><th>Sam VERNOT</th><th>Oba</th></tr></thead><tbody>\n<tr><td>Klucz podpisujący skradziony i użyty z innego workloadu</td><td>Odrzucone tylko wtedy, gdy ten workload nie ma prawa wywoływać</td><td>Zaakceptowane: podpis jest ważny</td><td>Odrzucone: signer is not the caller</td></tr>\n<tr><td>Ważny workload wysyła zmieniony lub sfałszowany tekst</td><td>Zaakceptowane: wywołujący jest ważny</td><td>Odrzucone</td><td>Odrzucone</td></tr>\n</tbody></table></div>\n<h2>Cały łańcuch, zmierzony czasowo</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Dla 200 wiadomości na jednym kontenerze w chmurze: mediana około 1.5 do 2 ms, p95 około 2.3 ms, dla sprawdzenia podpisu, wywołującego i DID, schematu oraz spanu OpenTelemetry łącznie. Każda podpisana wiadomość miała 2,554 bajtów. To jeden przebieg, nie benchmark.</p>\n<p>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Demo działa na wersji kandydującej do wydania; pełny skrypt to <code>content/code/crossovers2.mts</code>. Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy to prawdziwe wdrożenie SPIFFE?",
+   "Nie. Demo przekazuje SPIFFE ID peera jako ciąg znaków, tak jak zrobiłaby to Twoja warstwa mTLS po sprawdzeniu certyfikatu. Liczy się reguła dopasowania."
+  ],
+  [
+   "A prawowite przekaźniki?",
+   "Zezwól jawnie na nazwane workloady przekaźnikowe. Wszystko inne musi być samym podpisującym."
+  ]
+ ]
+}

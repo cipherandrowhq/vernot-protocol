@@ -1,0 +1,52 @@
+{
+  "message": {
+    "id": "msg_10000000a0b1",
+    "type": "task_update",
+    "timestamp": "2026-12-04T15:30:00.000Z",
+    "confidence": 0.99,
+    "content": "Pallet 1000 scanned at dock 4, temperature 3.8 C, seal intact.",
+    "metadata": {
+      "dock": "4",
+      "reading_c": 3.8,
+      "seal": "intact"
+    },
+    "signature": "50c2fe13e6e1b50b77489cd5b5053e3499668c03a19be0c01c3f9badb4354286"
+  },
+  "j_bytes": 313,
+  "n_bytes": 177,
+  "single": {
+    "bytes_per_msg": 2629,
+    "sign_ms_per_msg": 6.09
+  },
+  "batch": [
+    {
+      "size": 256,
+      "bytes_per_msg": 2919,
+      "sign_ms_per_msg": 0.1059,
+      "signatures": 1
+    },
+    {
+      "size": 4096,
+      "bytes_per_msg": 3047,
+      "sign_ms_per_msg": 0.0731,
+      "signatures": 1
+    }
+  ],
+  "stream": [
+    {
+      "frames": 256,
+      "bytes_per_msg": 211,
+      "sign_ms_per_msg": 0.1564,
+      "signatures": 4,
+      "frame_ms": 4
+    },
+    {
+      "frames": 4096,
+      "bytes_per_msg": 183,
+      "sign_ms_per_msg": 0.0969,
+      "signatures": 19,
+      "frame_ms": 4
+    }
+  ],
+  "node": "v22.23.5"
+}

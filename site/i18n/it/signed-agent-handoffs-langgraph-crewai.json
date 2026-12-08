@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Passaggi di consegne firmati per i framework di agenti",
+ "seoTitle": "Passaggi di consegne nei framework di agenti (LangGraph, CrewAI, OpenAI Agents SDK): firmarli con ML-DSA",
+ "description": "I framework per agenti passano le consegne come stato condiviso che qualsiasi nodo può riscrivere. Rendete ogni consegna un messaggio VERNOT firmato e legato all'agente successivo, e un importo modificato viene rifiutato.",
+ "summary": "Nella maggior parte dei framework una consegna è stato condiviso. Se firmata, dimostra chi ha consegnato cosa, e un campo modificato viene rifiutato.",
+ "tldr": "<p>Framework come LangGraph, CrewAI e l'OpenAI Agents SDK passano il lavoro tra agenti come stato condiviso o come chiamata di handoff all'interno di un unico processo. Qualsiasi nodo, o qualsiasi output di strumento che raggiunga quello stato, può modificarlo. Rendete la consegna un messaggio VERNOT firmato da un agente al successivo. Nella nostra demo un importo riscritto da 42 a 92 è stato rifiutato con <code>bad_signature</code>. Una lezione: una firma valida dice solo che ha firmato una chiave registrata, quindi l'agente ricevente deve controllare anche chi ha firmato.</p>",
+ "body": "\n<p>I framework sono ottimi nell'instradare il lavoro. Non sono fatti per dimostrare chi ha consegnato cosa: la consegna di solito è un oggetto Python o JavaScript che qualsiasi passaggio può modificare.</p>\n<h2>Cosa fa la demo?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Stampa <code>3 true planner bad_signature true outsider</code>. La consegna autentica si verifica e indica il planner. La copia il cui importo è stato cambiato da 42 a 92 viene rifiutata. Anche la consegna contraffatta si verifica, perché la chiave dell'estraneo è registrata, e il risultato lo indica: <code>outsider</code>.</p>\n<h2>Cosa abbiamo imparato?</h2>\n<ul><li>La firma impedisce le modifiche alla consegna tra agenti.</li><li>Verificare da solo non basta: il destinatario deve controllare che il firmatario sia l'agente che si aspetta. La nostra prima bozza lo dimenticava.</li><li>Tenete il modello fuori dal controllo. Il codice verifica, poi passa lo stato.</li><li>Per controllare quale organizzazione sta dietro una chiave, chiedetelo al suo dominio: vedete <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">quali chiavi parlano per un'organizzazione</a>.</li></ul>\n<p>VERNOT non è ancora alla versione 1.0 e ha avuto solo revisioni interne, nessun audit esterno. La demo gira sulla release candidate; lo script completo è <code>content/code/crossovers2.mts</code>. Altro: <a href=\"/how-to-use.html\">Come usare VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Mi serve un framework specifico?",
+   "No. La demo è neutrale rispetto al framework: firmate quando un agente consegna e verificate quando parte il successivo. Si adatta allo stesso modo a un nodo LangGraph, a un task CrewAI o a un handoff dell'Agents SDK."
+  ],
+  [
+   "Rallenta il grafo?",
+   "Nella nostra prova la verifica ha richiesto circa 1,5-2 ms per messaggio, insieme agli altri controlli della catena. È poco rispetto a una chiamata a un modello."
+  ]
+ ]
+}

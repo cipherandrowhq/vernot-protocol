@@ -1,0 +1,1159 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory VernotNQ] Theory loaded
+[Theory VernotNQ] Theory translated
+[Theory VernotNQ] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+theory VernotNQ
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: adec/4, aenc/4, fst/1, h/1, hkdf/2, kdec/2, kenc/2, kpk/1,
+           pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    adec(k, n, a, aenc(k, n, a, m)) = m,
+    fst(<x.1, x.2>) = x.1,
+    kdec(sk, kenc(kpk(sk), ss)) = ss,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+macros: xwing( ssM, ssX, ctX, pkX ) =  h(<'xwing', ssM, ssX, ctX, pkX>)
+
+restriction equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+rule (modulo E) Honest_Agent:
+   [ ] --[ ClaimAgent( $A, 'honest' ) ]-> [ !Honest( $A ) ]
+
+  /* has exactly the trivial AC variant */
+
+restriction agent_owner_unique:
+  "∀ A #i #j.
+    ((ClaimAgent( A, 'honest' ) @ #i) ∧ (ClaimAgent( A, 'adv' ) @ #j)) ⇒ (⊥)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ A #i #j.
+    ((ClaimAgent( A, 'honest' ) @ #i) ∧ (ClaimAgent( A, 'adv' ) @ #j)) ⇒ (⊥)"
+  */
+
+restriction key_id_unique:
+  "∀ kid #i #j. ((RegKid( kid ) @ #i) ∧ (RegKid( kid ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ kid #i #j. ((RegKid( kid ) @ #i) ∧ (RegKid( kid ) @ #j)) ⇒ (#i = #j)"
+  */
+
+rule (modulo E) Honest_SigKey:
+   [ !Honest( A ), Fr( ~sk ) ]
+  --[ HonestSigKey( A, h(pk(~sk)) ) ]->
+   [ !SigSk( A, ~sk ), Out( pk(~sk) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Honest_XWingKey:
+   [ !Honest( A ), Fr( ~dm ), Fr( ~dx ) ]
+  --[
+  HonestXKey( A, h(<kpk(~dm), kpk(~dx)>) ),
+  XKeyOf( h(<kpk(~dm), kpk(~dx)>), ~dm, ~dx )
+  ]->
+   [ !XSk( A, ~dm, ~dx ), Out( <kpk(~dm), kpk(~dx)> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Honest_Register_Sig:
+   [ !SigSk( A, sk ) ]
+  --[
+  RegKid( h(pk(sk)) ), Registered( h(pk(sk)), A, 'ML-DSA-44' ),
+  RegFormats( h(pk(sk)), $fm )
+  ]->
+   [
+   !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44', $fm ),
+   Out( sign(<'pure', 'vernot-register-v1', 'claim', A, h(pk(sk)), 
+              'ML-DSA-44'>,
+             sk)
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Adv_Register_Sig:
+   [ In( <A, pkX, fm, pop> ) ]
+  --[
+  ClaimAgent( A, 'adv' ), RegKid( h(pkX) ),
+  Registered( h(pkX), A, 'ML-DSA-44' ), AdvRec( h(pkX) ),
+  Eq( verify(pop,
+             <'pure', 'vernot-register-v1', 'claim', A, h(pkX), 'ML-DSA-44'>, pkX),
+      true
+  )
+  ]->
+   [ !Rec( h(pkX), A, pkX, 'ML-DSA-44', fm ) ]
+
+  /*
+  rule (modulo AC) Adv_Register_Sig:
+     [ In( <A, pkX, fm, pop> ) ]
+    --[
+    ClaimAgent( A, 'adv' ), RegKid( h(pkX) ),
+    Registered( h(pkX), A, 'ML-DSA-44' ), AdvRec( h(pkX) ), Eq( z, true )
+    ]->
+     [ !Rec( h(pkX), A, pkX, 'ML-DSA-44', fm ) ]
+    variants (modulo AC)
+    1. A     = A.12
+       pkX   = pkX.14
+       pop   = pop.15
+       z     = verify(pop.15,
+                      <'pure', 'vernot-register-v1', 'claim', A.12, h(pkX.14), 'ML-DSA-44'>,
+                      pkX.14)
+    
+    2. A     = A.18
+       pkX   = pk(x.34)
+       pop   = sign(<'pure', 'vernot-register-v1', 'claim', A.18, h(pk(x.34)), 
+                     'ML-DSA-44'>,
+                    x.34)
+       z     = true
+  */
+
+rule (modulo E) Honest_Register_XWing:
+   [
+   !XSk( A, dm, dx ), !SigSk( A, sk ),
+   !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44', fm ), !SuiteList( $L ),
+   Fr( ~cid ), Fr( ~ssM ), Fr( ~ssX )
+   ]
+  --[
+  RegKid( h(<kpk(dm), kpk(dx)>) ),
+  Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+  XRecord( h(<kpk(dm), kpk(dx)>), $L ), StatusActive( h(pk(sk)) ),
+  XWingPoP( h(<kpk(dm), kpk(dx)>), A )
+  ]->
+   [
+   !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing', $L ),
+   Out( sign(<'pure', 'vernot-register-v1', 'claim', A, 
+              h(<kpk(dm), kpk(dx)>), 'X-Wing', h(pk(sk))>,
+             sk)
+   ),
+   Out( <~cid, kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX), 
+         h(<'hmac', h(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx))), 
+            'vernot-xwing-pop-v1', A, h(<kpk(dm), kpk(dx)>), 'X-Wing', ~cid>)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Honest_Register_XWing:
+     [
+     !XSk( A, dm, dx ), !SigSk( A, sk ),
+     !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44', fm ), !SuiteList( $L ),
+     Fr( ~cid ), Fr( ~ssM ), Fr( ~ssX )
+     ]
+    --[
+    RegKid( h(<kpk(dm), kpk(dx)>) ),
+    Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+    XRecord( h(<kpk(dm), kpk(dx)>), $L ), StatusActive( h(pk(sk)) ),
+    XWingPoP( h(<kpk(dm), kpk(dx)>), A )
+    ]->
+     [
+     !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing', $L ),
+     Out( sign(<'pure', 'vernot-register-v1', 'claim', A, 
+                h(<kpk(dm), kpk(dx)>), 'X-Wing', h(pk(sk))>,
+               sk)
+     ),
+     Out( <~cid, kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX), 
+           h(<'hmac', h(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>)), 
+              'vernot-xwing-pop-v1', A, h(<kpk(dm), kpk(dx)>), 'X-Wing', ~cid>)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Adv_Register_XWing:
+   [
+   In( <A, dm, dx, L, pop> ), !Rec( kidA, A, pkA, 'ML-DSA-44', fm ),
+   !SuiteList( L )
+   ]
+  --[
+  ClaimAgent( A, 'adv' ), RegKid( h(<kpk(dm), kpk(dx)>) ),
+  Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+  XRecord( h(<kpk(dm), kpk(dx)>), L ), AdvRec( h(<kpk(dm), kpk(dx)>) ),
+  AdvXKey( h(<kpk(dm), kpk(dx)>) ), StatusActive( kidA ),
+  XWingPoP( h(<kpk(dm), kpk(dx)>), A ),
+  Eq( verify(pop,
+             <'pure', 'vernot-register-v1', 'claim', A, h(<kpk(dm), kpk(dx)>), 
+              'X-Wing', kidA>,
+             pkA),
+      true
+  )
+  ]->
+   [ !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing', L ) ]
+
+  /*
+  rule (modulo AC) Adv_Register_XWing:
+     [
+     In( <A, dm, dx, L, pop> ), !Rec( kidA, A, pkA, 'ML-DSA-44', fm ),
+     !SuiteList( L )
+     ]
+    --[
+    ClaimAgent( A, 'adv' ), RegKid( h(<kpk(dm), kpk(dx)>) ),
+    Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+    XRecord( h(<kpk(dm), kpk(dx)>), L ), AdvRec( h(<kpk(dm), kpk(dx)>) ),
+    AdvXKey( h(<kpk(dm), kpk(dx)>) ), StatusActive( kidA ),
+    XWingPoP( h(<kpk(dm), kpk(dx)>), A ), Eq( z, true )
+    ]->
+     [ !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing', L ) ]
+    variants (modulo AC)
+    1. A     = A.21
+       dm    = dm.23
+       dx    = dx.24
+       kidA  = kidA.26
+       pkA   = pkA.27
+       pop   = pop.28
+       z     = verify(pop.28,
+                      <'pure', 'vernot-register-v1', 'claim', A.21, 
+                       h(<kpk(dm.23), kpk(dx.24)>), 'X-Wing', kidA.26>,
+                      pkA.27)
+    
+    2. A     = A.44
+       dm    = dm.46
+       dx    = dx.47
+       kidA  = kidA.49
+       pkA   = pk(x.86)
+       pop   = sign(<'pure', 'vernot-register-v1', 'claim', A.44, 
+                     h(<kpk(dm.46), kpk(dx.47)>), 'X-Wing', kidA.49>,
+                    x.86)
+       z     = true
+  */
+
+rule (modulo E) Registry_XWing_Challenge_Copy:
+   [ !XSk( B, dm, dx ), In( A ), Fr( ~cid ), Fr( ~ssM ), Fr( ~ssX ) ]
+  -->
+   [
+   XChallenge( ~cid, A, B, <kpk(dm), kpk(dx)>,
+               xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx))
+   ),
+   Out( <~cid, kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)> )
+   ]
+
+  /*
+  rule (modulo AC) Registry_XWing_Challenge_Copy:
+     [ !XSk( B, dm, dx ), In( A ), Fr( ~cid ), Fr( ~ssM ), Fr( ~ssX ) ]
+    -->
+     [
+     XChallenge( ~cid, A, B, <kpk(dm), kpk(dx)>,
+                 h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>)
+     ),
+     Out( <~cid, kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)> )
+     ]
+  */
+
+rule (modulo E) Adv_Register_XWing_Copy:
+   [
+   XChallenge( cid, A, B, pkR, ss ),
+   In( <L, pop, 
+        h(<'hmac', h(ss), 'vernot-xwing-pop-v1', A, h(pkR), 'X-Wing', cid>)>
+   ),
+   !Rec( kidA, A, pkA, 'ML-DSA-44', fm ), !SuiteList( L )
+   ]
+  --[
+  ClaimAgent( A, 'adv' ), RegKid( h(pkR) ),
+  Registered( h(pkR), A, 'X-Wing' ), XRecord( h(pkR), L ),
+  AdvRec( h(pkR) ), CopiedXKey( h(pkR), B, A ), StatusActive( kidA ),
+  XWingPoP( h(pkR), A ),
+  Eq( verify(pop,
+             <'pure', 'vernot-register-v1', 'claim', A, h(pkR), 'X-Wing', kidA>, pkA),
+      true
+  )
+  ]->
+   [ !Rec( h(pkR), A, pkR, 'X-Wing', L ) ]
+
+  /*
+  rule (modulo AC) Adv_Register_XWing_Copy:
+     [
+     XChallenge( cid, A, B, pkR, ss ),
+     In( <L, pop, 
+          h(<'hmac', h(ss), 'vernot-xwing-pop-v1', A, h(pkR), 'X-Wing', cid>)>
+     ),
+     !Rec( kidA, A, pkA, 'ML-DSA-44', fm ), !SuiteList( L )
+     ]
+    --[
+    ClaimAgent( A, 'adv' ), RegKid( h(pkR) ),
+    Registered( h(pkR), A, 'X-Wing' ), XRecord( h(pkR), L ),
+    AdvRec( h(pkR) ), CopiedXKey( h(pkR), B, A ), StatusActive( kidA ),
+    XWingPoP( h(pkR), A ), Eq( z, true )
+    ]->
+     [ !Rec( h(pkR), A, pkR, 'X-Wing', L ) ]
+    variants (modulo AC)
+    1. A     = A.26
+       kidA  = kidA.31
+       pkA   = pkA.32
+       pkR   = pkR.33
+       pop   = pop.34
+       z     = verify(pop.34,
+                      <'pure', 'vernot-register-v1', 'claim', A.26, h(pkR.33), 'X-Wing', 
+                       kidA.31>,
+                      pkA.32)
+    
+    2. A     = A.88
+       kidA  = kidA.93
+       pkA   = pk(x.174)
+       pkR   = pkR.95
+       pop   = sign(<'pure', 'vernot-register-v1', 'claim', A.88, h(pkR.95), 
+                     'X-Wing', kidA.93>,
+                    x.174)
+       z     = true
+  */
+
+rule (modulo E) Honest_Revoke:
+   [ !Rec( kid, A, pkX, alg, attr ), !Honest( A ) ]
+  --[ Revoke( kid ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+restriction status_live:
+  "∀ kid #a #r.
+    ((StatusActive( kid ) @ #a) ∧ (Revoke( kid ) @ #r)) ⇒ (#a < #r)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ kid #a #r.
+    ((StatusActive( kid ) @ #a) ∧ (Revoke( kid ) @ #r)) ⇒ (#a < #r)"
+  */
+
+rule (modulo E) Reveal_Sig:
+   [ !SigSk( A, sk ) ] --[ RevealSig( h(pk(sk)) ) ]-> [ Out( sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_MLKEM:
+   [ !XSk( A, dm, dx ) ]
+  --[ RevealM( h(<kpk(dm), kpk(dx)>) ) ]->
+   [ Out( dm ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_X25519:
+   [ !XSk( A, dm, dx ) ]
+  --[ RevealX( h(<kpk(dm), kpk(dx)>) ) ]->
+   [ Out( dx ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Suite_Table:
+   [ ]
+  --[ SuiteTable( ) ]->
+   [
+   !SuiteList( 'L2' ), !SuiteList( 'L3' ), !SuiteList( 'L4' ),
+   !SuiteList( 'L23' ), !SuiteList( 'L24' ), !SuiteList( 'L34' ),
+   !SuiteList( 'L234' ), !Pick( 'L3', '03' ), !Pick( 'L23', '03' ),
+   !Pick( 'L34', '03' ), !Pick( 'L234', '03' ), !Pick( 'L4', '04' ),
+   !Pick( 'L24', '04' ), !Pick( 'L2', '02' )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+restriction suite_table_once:
+  "∀ #i #j. ((SuiteTable( ) @ #i) ∧ (SuiteTable( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((SuiteTable( ) @ #i) ∧ (SuiteTable( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+macros: nqSigned( v, ty, cf, id, ts, body, to, kid ) =  <v, ty, cf, id, 
+                                                         ts, body, to, kid>,
+        nq2Sig( M ) =  <'pure', 'nq', M>,
+        nq3Sig( M ) =  <'pure', 'nq', M>
+
+rule (modulo E) Send_NQ1:
+   [ !SigSk( A, sk ), Fr( ~id ), Fr( ~ts ), Fr( ~body ) ]
+  --[
+  Sent( A, h(pk(sk)), 'NQ1', 'anyone', 'none', $ty, $cf, 'none', ~id, ~ts,
+        ~body
+  )
+  ]->
+   [
+   Out( <<'0x0F', $ty, $cf, ~id, ~ts, ~body>, h(pk(sk)), 
+         sign(<'pure', 'empty', '0x0F', $ty, $cf, ~id, ~ts, ~body>, sk)>
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Recv_NQ1:
+   [
+   In( <<'0x0F', ty, cf, id, ts, body>, kidS, sg> ),
+   !Rec( kidS, A, pkS, 'ML-DSA-44', fm ), !Honest( B )
+   ]
+  --[
+  Eq( kidS, h(pkS) ),
+  Eq( verify(sg, <'pure', 'empty', '0x0F', ty, cf, id, ts, body>, pkS),
+      true
+  ),
+  StatusActive( kidS ),
+  Accept( B, A, kidS, 'NQ1', 'none', ty, cf, 'none', id, ts, body )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_NQ1:
+     [
+     In( <<'0x0F', ty, cf, id, ts, body>, kidS, sg> ),
+     !Rec( kidS, A, pkS, 'ML-DSA-44', fm ), !Honest( B )
+     ]
+    --[
+    Eq( kidS, h(pkS) ), Eq( z, true ), StatusActive( kidS ),
+    Accept( B, A, kidS, 'NQ1', 'none', ty, cf, 'none', id, ts, body )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. body  = body.24
+       cf    = cf.25
+       id    = id.27
+       pkS   = pkS.29
+       sg    = sg.30
+       ts    = ts.31
+       ty    = ty.32
+       z     = verify(sg.30,
+                      <'pure', 'empty', '0x0F', ty.32, cf.25, id.27, ts.31, body.24>, pkS.29)
+    
+    2. body  = body.63
+       cf    = cf.64
+       id    = id.66
+       pkS   = pk(x.122)
+       sg    = sign(<'pure', 'empty', '0x0F', ty.71, cf.64, id.66, ts.70, 
+                     body.63>,
+                    x.122)
+       ts    = ts.70
+       ty    = ty.71
+       z     = true
+  */
+
+rule (modulo E) Send_NQ2:
+   [
+   !SigSk( A, sk ), !Rec( h(pk(skB)), B, pk(skB), 'ML-DSA-44', fmB ),
+   Fr( ~id ), Fr( ~ts ), Fr( ~body )
+   ]
+  --[
+  Sent( A, h(pk(sk)), 'NQ2', B, h(pk(skB)), $ty, $cf, 'none', ~id, ~ts,
+        ~body
+  ),
+  StatusActive( h(pk(skB)) )
+  ]->
+   [
+   Out( <'0x11', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)), h(pk(sk)), 
+         sign(nq2Sig(nqSigned('0x11', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)),
+                              h(pk(sk)))),
+              sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send_NQ2:
+     [
+     !SigSk( A, sk ), !Rec( h(pk(skB)), B, pk(skB), 'ML-DSA-44', fmB ),
+     Fr( ~id ), Fr( ~ts ), Fr( ~body )
+     ]
+    --[
+    Sent( A, h(pk(sk)), 'NQ2', B, h(pk(skB)), $ty, $cf, 'none', ~id, ~ts,
+          ~body
+    ),
+    StatusActive( h(pk(skB)) )
+    ]->
+     [
+     Out( <'0x11', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)), h(pk(sk)), 
+           sign(<'pure', 'nq', '0x11', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)), 
+                 h(pk(sk))>,
+                sk)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Send_NQ3:
+   [
+   !SigSk( A, sk ), !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44', 'pure+ph' ),
+   !Rec( h(pk(skB)), B, pk(skB), 'ML-DSA-44', fmB ), Fr( ~id ), Fr( ~ts ),
+   Fr( ~body )
+   ]
+  --[
+  Sent( A, h(pk(sk)), 'NQ3', B, h(pk(skB)), $ty, $cf, 'none', ~id, ~ts,
+        ~body
+  ),
+  StatusActive( h(pk(skB)) )
+  ]->
+   [
+   Out( <'0x12', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)), h(pk(sk)), 
+         sign(nq3Sig(nqSigned('0x12', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)),
+                              h(pk(sk)))),
+              sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send_NQ3:
+     [
+     !SigSk( A, sk ), !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44', 'pure+ph' ),
+     !Rec( h(pk(skB)), B, pk(skB), 'ML-DSA-44', fmB ), Fr( ~id ), Fr( ~ts ),
+     Fr( ~body )
+     ]
+    --[
+    Sent( A, h(pk(sk)), 'NQ3', B, h(pk(skB)), $ty, $cf, 'none', ~id, ~ts,
+          ~body
+    ),
+    StatusActive( h(pk(skB)) )
+    ]->
+     [
+     Out( <'0x12', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)), h(pk(sk)), 
+           sign(<'pure', 'nq', '0x12', $ty, $cf, ~id, ~ts, ~body, h(pk(skB)), 
+                 h(pk(sk))>,
+                sk)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Send_NQ2_Broadcast:
+   [ !SigSk( A, sk ), Fr( ~id ), Fr( ~ts ), Fr( ~body ) ]
+  --[
+  Sent( A, h(pk(sk)), 'NQ2', 'anyone', 'zero', $ty, $cf, 'none', ~id, ~ts,
+        ~body
+  )
+  ]->
+   [
+   Out( <'0x11', $ty, $cf, ~id, ~ts, ~body, 'zero', h(pk(sk)), 
+         sign(nq2Sig(nqSigned('0x11', $ty, $cf, ~id, ~ts, ~body, 'zero',
+                              h(pk(sk)))),
+              sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send_NQ2_Broadcast:
+     [ !SigSk( A, sk ), Fr( ~id ), Fr( ~ts ), Fr( ~body ) ]
+    --[
+    Sent( A, h(pk(sk)), 'NQ2', 'anyone', 'zero', $ty, $cf, 'none', ~id, ~ts,
+          ~body
+    )
+    ]->
+     [
+     Out( <'0x11', $ty, $cf, ~id, ~ts, ~body, 'zero', h(pk(sk)), 
+           sign(<'pure', 'nq', '0x11', $ty, $cf, ~id, ~ts, ~body, 'zero', h(pk(sk))
+                >,
+                sk)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Recv_NQ2:
+   [
+   In( <'0x11', ty, cf, id, ts, body, h(pk(skB)), kidS, sg> ),
+   !Rec( kidS, A, pkS, 'ML-DSA-44', fm ), !SigSk( B, skB )
+   ]
+  --[
+  Eq( kidS, h(pkS) ),
+  Eq( verify(sg,
+             nq2Sig(nqSigned('0x11', ty, cf, id, ts, body, h(pk(skB)), kidS)), pkS),
+      true
+  ),
+  StatusActive( kidS ),
+  Accept( B, A, kidS, 'NQ2', h(pk(skB)), ty, cf, 'none', id, ts, body )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_NQ2:
+     [
+     In( <'0x11', ty, cf, id, ts, body, h(pk(skB)), kidS, sg> ),
+     !Rec( kidS, A, pkS, 'ML-DSA-44', fm ), !SigSk( B, skB )
+     ]
+    --[
+    Eq( kidS, h(pkS) ), Eq( z, true ), StatusActive( kidS ),
+    Accept( B, A, kidS, 'NQ2', h(pk(skB)), ty, cf, 'none', id, ts, body )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. body  = body.26
+       cf    = cf.27
+       id    = id.29
+       kidS  = kidS.30
+       pkS   = pkS.31
+       sg    = sg.32
+       skB   = skB.33
+       ts    = ts.34
+       ty    = ty.35
+       z     = verify(sg.32,
+                      <'pure', 'nq', '0x11', ty.35, cf.27, id.29, ts.34, body.26, 
+                       h(pk(skB.33)), kidS.30>,
+                      pkS.31)
+    
+    2. body  = body.67
+       cf    = cf.68
+       id    = id.70
+       kidS  = kidS.71
+       pkS   = pk(x.130)
+       sg    = sign(<'pure', 'nq', '0x11', ty.76, cf.68, id.70, ts.75, body.67, 
+                     h(pk(skB.74)), kidS.71>,
+                    x.130)
+       skB   = skB.74
+       ts    = ts.75
+       ty    = ty.76
+       z     = true
+  */
+
+rule (modulo E) Recv_NQ2_Broadcast:
+   [
+   In( <'0x11', ty, cf, id, ts, body, 'zero', kidS, sg> ),
+   !Rec( kidS, A, pkS, 'ML-DSA-44', fm ), !Honest( B )
+   ]
+  --[
+  Eq( kidS, h(pkS) ),
+  Eq( verify(sg,
+             nq2Sig(nqSigned('0x11', ty, cf, id, ts, body, 'zero', kidS)), pkS),
+      true
+  ),
+  StatusActive( kidS ),
+  Accept( B, A, kidS, 'NQ2', 'zero', ty, cf, 'none', id, ts, body )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_NQ2_Broadcast:
+     [
+     In( <'0x11', ty, cf, id, ts, body, 'zero', kidS, sg> ),
+     !Rec( kidS, A, pkS, 'ML-DSA-44', fm ), !Honest( B )
+     ]
+    --[
+    Eq( kidS, h(pkS) ), Eq( z, true ), StatusActive( kidS ),
+    Accept( B, A, kidS, 'NQ2', 'zero', ty, cf, 'none', id, ts, body )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. body  = body.25
+       cf    = cf.26
+       id    = id.28
+       kidS  = kidS.29
+       pkS   = pkS.30
+       sg    = sg.31
+       ts    = ts.32
+       ty    = ty.33
+       z     = verify(sg.31,
+                      <'pure', 'nq', '0x11', ty.33, cf.26, id.28, ts.32, body.25, 'zero', 
+                       kidS.29>,
+                      pkS.30)
+    
+    2. body  = body.82
+       cf    = cf.83
+       id    = id.85
+       kidS  = kidS.86
+       pkS   = pk(x.160)
+       sg    = sign(<'pure', 'nq', '0x11', ty.90, cf.83, id.85, ts.89, body.82, 
+                     'zero', kidS.86>,
+                    x.160)
+       ts    = ts.89
+       ty    = ty.90
+       z     = true
+  */
+
+rule (modulo E) Recv_NQ3:
+   [
+   In( <'0x12', ty, cf, id, ts, body, h(pk(skB)), kidS, sg> ),
+   !Rec( kidS, A, pkS, 'ML-DSA-44', 'pure+ph' ), !SigSk( B, skB )
+   ]
+  --[
+  Eq( kidS, h(pkS) ),
+  Eq( verify(sg,
+             nq3Sig(nqSigned('0x12', ty, cf, id, ts, body, h(pk(skB)), kidS)), pkS),
+      true
+  ),
+  StatusActive( kidS ),
+  Accept( B, A, kidS, 'NQ3', h(pk(skB)), ty, cf, 'none', id, ts, body )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_NQ3:
+     [
+     In( <'0x12', ty, cf, id, ts, body, h(pk(skB)), kidS, sg> ),
+     !Rec( kidS, A, pkS, 'ML-DSA-44', 'pure+ph' ), !SigSk( B, skB )
+     ]
+    --[
+    Eq( kidS, h(pkS) ), Eq( z, true ), StatusActive( kidS ),
+    Accept( B, A, kidS, 'NQ3', h(pk(skB)), ty, cf, 'none', id, ts, body )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. body  = body.25
+       cf    = cf.26
+       id    = id.27
+       kidS  = kidS.28
+       pkS   = pkS.29
+       sg    = sg.30
+       skB   = skB.31
+       ts    = ts.32
+       ty    = ty.33
+       z     = verify(sg.30,
+                      <'pure', 'nq', '0x12', ty.33, cf.26, id.27, ts.32, body.25, 
+                       h(pk(skB.31)), kidS.28>,
+                      pkS.29)
+    
+    2. body  = body.81
+       cf    = cf.82
+       id    = id.83
+       kidS  = kidS.84
+       pkS   = pk(x.158)
+       sg    = sign(<'pure', 'nq', '0x12', ty.89, cf.82, id.83, ts.88, body.81, 
+                     h(pk(skB.87)), kidS.84>,
+                    x.158)
+       skB   = skB.87
+       ts    = ts.88
+       ty    = ty.89
+       z     = true
+  */
+
+rule (modulo E) Sign_BQE_Oracle:
+   [ !SigSk( S, sk ), In( <ty, cf, suite, fl, rest, an, C> ) ]
+  --[ BQEOracle( h(pk(sk)) ) ]->
+   [
+   Out( <
+         sign(<'pure', 'vernot-bqe-v2', 
+               <'0x08', ty, cf, suite, fl, h(pk(sk)), rest>, an, C>,
+              sk), 
+         sign(<'pure', 'vernot-bqe-v3', 
+               <'0x08', ty, cf, suite, fl, h(pk(sk)), rest>, an, C>,
+              sk), 
+         sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', 
+               h(<<'0x08', ty, cf, suite, fl, h(pk(sk)), rest>, an, C>)>,
+              sk)
+        >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+lemma exec_nq1:
+  exists-trace
+  "∃ B A kid to ty cf fl id ts m #i.
+    (Accept( B, A, kid, 'NQ1', to, ty, cf, fl, id, ts, m ) @ #i) ∧
+    (¬(∃ x #r. RevealSig( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid to ty cf fl id ts m #i.
+  (Accept( B, A, kid, 'NQ1', to, ty, cf, fl, id, ts, m ) @ #i)
+ ∧
+  ∀ x #r. (RevealSig( x ) @ #r) ⇒ ⊥"
+*/
+by sorry
+
+lemma exec_nq2:
+  exists-trace
+  "∃ B A kid to ty cf fl id ts m #i.
+    ((Accept( B, A, kid, 'NQ2', to, ty, cf, fl, id, ts, m ) @ #i) ∧
+     (¬(to = 'zero'))) ∧
+    (¬(∃ x #r. RevealSig( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid to ty cf fl id ts m #i.
+  (Accept( B, A, kid, 'NQ2', to, ty, cf, fl, id, ts, m ) @ #i)
+ ∧
+  (¬(to = 'zero')) ∧ (∀ x #r. (RevealSig( x ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_nq2_broadcast:
+  exists-trace
+  "∃ B A kid ty cf fl id ts m #i.
+    (Accept( B, A, kid, 'NQ2', 'zero', ty, cf, fl, id, ts, m ) @ #i) ∧
+    (¬(∃ x #r. RevealSig( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid ty cf fl id ts m #i.
+  (Accept( B, A, kid, 'NQ2', 'zero', ty, cf, fl, id, ts, m ) @ #i)
+ ∧
+  ∀ x #r. (RevealSig( x ) @ #r) ⇒ ⊥"
+*/
+by sorry
+
+lemma exec_nq3:
+  exists-trace
+  "∃ B A kid to ty cf fl id ts m #i.
+    (Accept( B, A, kid, 'NQ3', to, ty, cf, fl, id, ts, m ) @ #i) ∧
+    (¬(∃ x #r. RevealSig( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid to ty cf fl id ts m #i.
+  (Accept( B, A, kid, 'NQ3', to, ty, cf, fl, id, ts, m ) @ #i)
+ ∧
+  ∀ x #r. (RevealSig( x ) @ #r) ⇒ ⊥"
+*/
+by sorry
+
+lemma exec_adv_registers:
+  exists-trace
+  "∃ kid A #i #j.
+    (AdvRec( kid ) @ #i) ∧ (Registered( kid, A, 'ML-DSA-44' ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ kid A #i #j.
+  (AdvRec( kid ) @ #i) ∧ (Registered( kid, A, 'ML-DSA-44' ) @ #j)"
+*/
+by sorry
+
+lemma exec_accept_then_revoke:
+  exists-trace
+  "∃ B A kid f to ty cf fl id ts m #i #r.
+    (((Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+      (Revoke( kid ) @ #r)) ∧
+     (#i < #r)) ∧
+    (¬(∃ x #r2. RevealSig( x ) @ #r2))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid f to ty cf fl id ts m #i #r.
+  (Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+  (Revoke( kid ) @ #r)
+ ∧
+  (#i < #r) ∧ (∀ x #r2. (RevealSig( x ) @ #r2) ⇒ ⊥)"
+*/
+by sorry
+
+lemma exec_accept_then_compromise:
+  exists-trace
+  "∃ B A kid f to ty cf fl id ts m #i #r.
+    ((Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+     (RevealSig( kid ) @ #r)) ∧
+    (#i < #r)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid f to ty cf fl id ts m #i #r.
+  (Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+  (RevealSig( kid ) @ #r)
+ ∧
+  #i < #r"
+*/
+by sorry
+
+lemma authentic_nq:
+  all-traces
+  "∀ B A kid f to ty cf fl id ts m A0 #i #k.
+    ((Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+     (HonestSigKey( A0, kid ) @ #k)) ⇒
+    ((∃ R #j.
+       (Sent( A, kid, f, R, to, ty, cf, fl, id, ts, m ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. (RevealSig( kid ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ B A kid f to ty cf fl id ts m A0 #i #k.
+  (Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+  (HonestSigKey( A0, kid ) @ #k)
+ ∧
+  (∀ R #j.
+    (Sent( A, kid, f, R, to, ty, cf, fl, id, ts, m ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevealSig( kid ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( !Honest( A0 ) ▶₀ #k )
+  case Honest_Agent
+  solve( Accept( B, A.1, h(pk(~sk)), f, to, ty, cf, fl, id, ts, m ) @ #i )
+    case Recv_NQ1
+    solve( !Rec( h(pk(~sk)), A, pk(~sk), 'ML-DSA-44', fm ) ▶₁ #i )
+      case Adv_Register_Sig
+      solve( !Honest( B ) ▶₂ #i )
+        case Honest_Agent
+        solve( !KU( sign(<'pure', 'empty', '0x0F', ty, cf, id, ts, m>, ~sk)
+               ) @ #vk.14 )
+          case Send_NQ1
+          solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', A, h(pk(~sk)), 
+                            'ML-DSA-44'>,
+                           ~sk)
+                 ) @ #vk.21 )
+            case c_sign
+            solve( !KU( ~sk ) @ #vk.25 )
+              case Reveal_Sig
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.24 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case Honest_Register_Sig
+      solve( !Honest( B ) ▶₂ #i )
+        case Honest_Agent
+        solve( !KU( sign(<'pure', 'empty', '0x0F', ty, cf, id, ts, m>, ~sk)
+               ) @ #vk.14 )
+          case Send_NQ1
+          by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.17 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  next
+    case Recv_NQ2
+    solve( !Rec( h(pk(~sk)), A, pk(~sk), 'ML-DSA-44', fm ) ▶₁ #i )
+      case Adv_Register_Sig
+      solve( !SigSk( B, skB ) ▶₂ #i )
+        case Honest_SigKey
+        solve( !KU( sign(<'pure', 'nq', '0x11', ty, cf, id, ts, m, h(pk(~sk)), 
+                          h(pk(~sk.1))>,
+                         ~sk.1)
+               ) @ #vk.16 )
+          case Send_NQ2_case_1
+          solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', A, 
+                            h(pk(~sk.1)), 'ML-DSA-44'>,
+                           ~sk.1)
+                 ) @ #vk.23 )
+            case c_sign
+            solve( !KU( ~sk.1 ) @ #vk.27 )
+              case Reveal_Sig
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case Send_NQ2_case_2
+          solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', A, 
+                            h(pk(~sk.1)), 'ML-DSA-44'>,
+                           ~sk.1)
+                 ) @ #vk.23 )
+            case c_sign
+            solve( !KU( ~sk.1 ) @ #vk.34 )
+              case Reveal_Sig
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~sk.1 ) @ #vk.32 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case Honest_Register_Sig
+      solve( !SigSk( B, skB ) ▶₂ #i )
+        case Honest_SigKey
+        solve( !KU( sign(<'pure', 'nq', '0x11', ty, cf, id, ts, m, h(pk(~sk)), 
+                          h(pk(~sk.1))>,
+                         ~sk.1)
+               ) @ #vk.16 )
+          case Send_NQ2_case_1
+          by contradiction /* from formulas */
+        next
+          case Send_NQ2_case_2
+          by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~sk.1 ) @ #vk.25 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  next
+    case Recv_NQ2_Broadcast
+    solve( !Rec( h(pk(~sk)), A, pk(~sk), 'ML-DSA-44', fm ) ▶₁ #i )
+      case Adv_Register_Sig
+      solve( !Honest( B ) ▶₂ #i )
+        case Honest_Agent
+        solve( !KU( sign(<'pure', 'nq', '0x11', ty, cf, id, ts, m, 'zero', 
+                          h(pk(~sk))>,
+                         ~sk)
+               ) @ #vk.16 )
+          case Send_NQ2_Broadcast
+          solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', A, h(pk(~sk)), 
+                            'ML-DSA-44'>,
+                           ~sk)
+                 ) @ #vk.23 )
+            case c_sign
+            solve( !KU( ~sk ) @ #vk.27 )
+              case Reveal_Sig
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.32 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case Honest_Register_Sig
+      solve( !Honest( B ) ▶₂ #i )
+        case Honest_Agent
+        solve( !KU( sign(<'pure', 'nq', '0x11', ty, cf, id, ts, m, 'zero', 
+                          h(pk(~sk))>,
+                         ~sk)
+               ) @ #vk.16 )
+          case Send_NQ2_Broadcast
+          by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~sk ) @ #vk.25 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  next
+    case Recv_NQ3
+    solve( !Rec( h(pk(~sk)), A, pk(~sk), 'ML-DSA-44', 'pure+ph' ) ▶₁ #i )
+      case Adv_Register_Sig
+      solve( !SigSk( B, skB ) ▶₂ #i )
+        case Honest_SigKey
+        solve( !KU( sign(<'pure', 'nq', '0x12', ty, cf, id, ts, m, h(pk(~sk)), 
+                          h(pk(~sk.1))>,
+                         ~sk.1)
+               ) @ #vk.16 )
+          case c_sign
+          solve( !KU( ~sk.1 ) @ #vk.32 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    next
+      case Honest_Register_Sig
+      solve( !SigSk( B, skB ) ▶₂ #i )
+        case Honest_SigKey
+        solve( !KU( sign(<'pure', 'nq', '0x12', ty, cf, id, ts, m, h(pk(~sk)), 
+                          h(pk(~sk.1))>,
+                         ~sk.1)
+               ) @ #vk.16 )
+          case Send_NQ3_case_1
+          by contradiction /* from formulas */
+        next
+          case Send_NQ3_case_2
+          by contradiction /* from formulas */
+        next
+          case c_sign
+          solve( !KU( ~sk.1 ) @ #vk.25 )
+            case Reveal_Sig
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma forgery_after_compromise:
+  exists-trace
+  "∃ B A kid f to ty cf fl id ts m A0 #i #k #r.
+    (((Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+      (HonestSigKey( A0, kid ) @ #k)) ∧
+     (RevealSig( kid ) @ #r)) ∧
+    (¬(∃ R #j. Sent( A, kid, f, R, to, ty, cf, fl, id, ts, m ) @ #j))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B A kid f to ty cf fl id ts m A0 #i #k #r.
+  (Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+  (HonestSigKey( A0, kid ) @ #k) ∧
+  (RevealSig( kid ) @ #r)
+ ∧
+  ∀ R #j. (Sent( A, kid, f, R, to, ty, cf, fl, id, ts, m ) @ #j) ⇒ ⊥"
+*/
+by sorry
+
+lemma revoked_key_not_accepted:
+  all-traces
+  "∀ B A kid f to ty cf fl id ts m #i #r.
+    ((Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+     (Revoke( kid ) @ #r)) ⇒
+    (#i < #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ B A kid f to ty cf fl id ts m #i #r.
+  (Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+  (Revoke( kid ) @ #r)
+ ∧
+  ¬(#i < #r)"
+*/
+by sorry
+
+lemma recipient_agent_nq:
+  all-traces
+  "∀ B A kid f to ty cf fl id ts m A0 #i #k.
+    ((((Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+       (HonestSigKey( A0, kid ) @ #k)) ∧
+      ((f = 'NQ2') ∨ (f = 'NQ3'))) ∧
+     (¬(to = 'zero'))) ⇒
+    (((∃ #j. Sent( A, kid, f, B, to, ty, cf, fl, id, ts, m ) @ #j) ∨
+      (∃ #r. (RevealSig( kid ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. RevealSig( to ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ B A kid f to ty cf fl id ts m A0 #i #k.
+  (Accept( B, A, kid, f, to, ty, cf, fl, id, ts, m ) @ #i) ∧
+  (HonestSigKey( A0, kid ) @ #k)
+ ∧
+  (((f = 'NQ2') ∨ (f = 'NQ3'))) ∧
+  (¬(to = 'zero')) ∧
+  (∀ #j. (Sent( A, kid, f, B, to, ty, cf, fl, id, ts, m ) @ #j) ⇒ ⊥) ∧
+  (∀ #r. (RevealSig( kid ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (RevealSig( to ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-11-20 19:51:47.56213631 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: vernot-nq.spthy
+
+  processing time: 7.09s
+  
+  exec_nq1 (exists-trace): analysis incomplete (1 steps)
+  exec_nq2 (exists-trace): analysis incomplete (1 steps)
+  exec_nq2_broadcast (exists-trace): analysis incomplete (1 steps)
+  exec_nq3 (exists-trace): analysis incomplete (1 steps)
+  exec_adv_registers (exists-trace): analysis incomplete (1 steps)
+  exec_accept_then_revoke (exists-trace): analysis incomplete (1 steps)
+  exec_accept_then_compromise (exists-trace): analysis incomplete (1 steps)
+  authentic_nq (all-traces): verified (57 steps)
+  forgery_after_compromise (exists-trace): analysis incomplete (1 steps)
+  revoked_key_not_accepted (all-traces): analysis incomplete (1 steps)
+  recipient_agent_nq (all-traces): analysis incomplete (1 steps)
+
+==============================================================================

@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Läkemedel och life science: signerade agentjournaler för GxP-team",
+ "seoTitle": "AI-agenter inom läkemedel och life science: signerade journaler och 21 CFR Part 11",
+ "description": "Life science-team som använder AI-agenter i labb, studier och kvalitet behöver journaler de kan lita på. Vad signerade agentmeddelanden tillför en GxP-journal, och varför de inte är elektroniska signaturer enligt Part 11.",
+ "summary": "Vilken agent som tog fram ett resultat eller en rekommendation, oförändrad sedan dess, med en oberoende tid.",
+ "tldr": "<p>I reglerade labb, studier och kvalitetssystem måste journaler kunna tillskrivas någon och vara oförändrade. När en agent tar fram en resultatsammanfattning eller en avvikelserekommendation knyter en signatur med agentens nyckel journalen till den agenten och visar varje ändring. En oberoende tidsstämpel styrker tiden. Det här är maskinsignaturer. De är inte elektroniska signaturer enligt 21 CFR Part 11, som knyter en journal till en namngiven person.</p>",
+ "body": "\n<h2>Där agenter tar fram journaler</h2>\n<ul>\n<li>En labbagent sammanfattar instrumentresultat åt en granskare.</li>\n<li>En studieövervakningsagent flaggar protokollavvikelser till ett studieteam.</li>\n<li>En kvalitetsagent utarbetar en CAPA-rekommendation.</li>\n</ul>\n\n<h2>Vad signeringen tillför</h2>\n<ol>\n<li>Agenten signerar sin utdata, inklusive hasharna av de indata den använde.</li>\n<li>Granskarens system kontrollerar signaturen och behåller det signerade meddelandet tillsammans med journalen.</li>\n<li>En <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a> lägger till en oberoende tidsstämpel och en loggpost, så att tiden inte vilar på det system som håller journalen.</li>\n</ol>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det är inte validering av datorsystem. Ditt validerade system måste fortfarande valideras.</li>\n<li>Det gör inte en agents resultat korrekt.</li>\n<li>Det ersätter inte en persons Part 11-signatur för granskning eller godkännande.</li>\n</ul>\n<p class=\"small\">VERNOT bevisar vilken nyckel som signerade ett meddelande, att det inte ändrades, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att du följer någon regel. Det är ännu inte på 1.0, har bara genomgått interna granskningar och ingen extern granskning, och har inga kunder inom den här sektorn ännu. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Är VERNOT-signaturer elektroniska signaturer enligt 21 CFR Part 11?",
+   "Nej. Elektroniska signaturer enligt Part 11 är en persons signatur, med identitetskontroller och en angiven innebörd som granskning eller godkännande. VERNOT signerar som en agents nyckel. Det kan ligga inuti ett validerat system som en del av dess journal, men personens Part 11-signatur görs fortfarande genom det systemet."
+  ],
+  [
+   "Hur förhåller sig signerade agentmeddelanden till ALCOA+?",
+   "De hjälper med två av principerna, tillskrivbar (attributable) och original, för det agenter tar fram: varje meddelande anger den signerande nyckeln och varje ändring bryter signaturen. Resten, till exempel registrering i samma stund och tillgänglighet, beror på ditt system."
+  ]
+ ]
+}

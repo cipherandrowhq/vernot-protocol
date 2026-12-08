@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Bildung: signierte Noten und Aktenänderungen von KI-Agenten",
+ "seoTitle": "KI-Agenten in der Bildung: signierte Noten und Änderungen von Studierendenakten",
+ "description": "Schulen und Hochschulen testen Agenten für Bewertungshilfe, Beratung und Akten. Wie das Signieren jeder Note oder Aktenänderung zeigt, welcher Agent sie gesendet hat und dass sich vor dem Eintrag nichts geändert hat.",
+ "summary": "Noten- und Aktenänderungen, die das Studierendensystem prüfen kann, bevor es sie speichert.",
+ "tldr": "<p>Schlägt ein Agent eine Note vor, aktualisiert eine Studierendenakte oder sendet eine Zeugnisanfrage, sollte das empfangende System wissen, welcher Agent sie gesendet hat und dass sie unverändert ist. Jede Änderung mit dem Schlüssel des Agenten zu signieren gibt dem Empfänger diese Prüfung, und eine signierte Bestätigung gibt der Schule einen Nachweis, was angewendet wurde. Es entscheidet nicht über Noten, und Datenschutzregeln für Studierende wie FERPA gelten weiterhin für das, was Sie senden.</p>",
+ "body": "\n<h2>Wo Agenten Akten berühren</h2>\n<ul>\n<li>Ein Bewertungsassistent sendet Notenvorschläge an eine Lehrkraft.</li>\n<li>Ein Beratungsagent aktualisiert den Studienplan eines Studierenden im Aktensystem.</li>\n<li>Ein Registrar-Agent sendet Zeugnisdaten an eine andere Einrichtung.</li>\n</ul>\n\n<h2>Was Signieren ergänzt</h2>\n<ol>\n<li>Der Agent signiert die Änderung, adressiert an das Aktensystem.</li>\n<li>Das System prüft vor dem Speichern Signatur, Empfänger, Frische und Replay.</li>\n<li>Die Freigabe der Lehrkraft ist eine eigene signierte Nachricht, die den genauen Vorschlag nennt.</li>\n</ol>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es macht eine Note nicht fair oder korrekt.</li>\n<li>Signieren verschlüsselt standardmäßig nicht; signieren und verschlüsseln Sie Studierendendaten, die zwischen Systemen gesendet werden.</li>\n<li>Es belegt, welcher Schlüssel signiert hat. Binden Sie den Schlüssel jeder Person an ihre eigene Anmeldung.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und noch nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Hilft Signieren bei FERPA?",
+   "Nicht direkt. FERPA regelt, wer Bildungsakten von Studierenden sehen und ändern darf. Signieren zeigt, welcher Agent eine Änderung gesendet hat und dass sie nicht verändert wurde, was Ihnen hilft, einen genauen Nachweis über Änderungen zu führen. Zugriffskontrolle und Einwilligung bleiben Ihre Sache."
+  ],
+  [
+   "Sollte die Note eines Agenten endgültig sein?",
+   "Das ist eine Entscheidung der Schule. Ein signierter Vorschlag und eine separate signierte Freigabe vom Konto der Lehrkraft halten die beiden Schritte im Nachweis getrennt."
+  ]
+ ]
+}

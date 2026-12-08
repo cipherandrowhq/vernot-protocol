@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegatiegrants: ondertekende limieten voor wat een agent mag doen",
+ "seoTitle": "Delegatiegrants voor AI-agents: een ondertekende vastlegging van wat een agent mocht doen",
+ "description": "Een delegatiegrant is een verklaring, ondertekend door een issuer-sleutel: deze agent mag deze dingen doen, binnen deze limieten, tot dit tijdstip. De berichten van de agent dragen de grants en verifiërende partijen controleren elke schakel.",
+ "summary": "Een handtekening bewijst welke agent handelde. Een delegatiegrant bewijst welke sleutel het toestond, en binnen welke limieten.",
+ "tldr": "<p>Als een agent een tool aanroept of een taak goedkeurt, is de volgende vraag wie het hem toestond. Een delegatiegrant is een verklaring, ondertekend door een issuer-sleutel: deze agent mag deze dingen doen, binnen deze limieten (caveats), tot dit tijdstip. De berichten van de agent dragen de grants in <code>vernot.delegation_chain</code>, en de ontvangende kant controleert elk ervan tegen sleutels die zij al vertrouwt. Het bewijst dat de issuer-sleutel de grant heeft ondertekend, niet dat een persoon de actie heeft goedgekeurd.</p>",
+ "body": "\n<h2>De leemte die een handtekening laat</h2>\n<p>Een ondertekend bericht bewijst welke agent het stuurde. Het zegt niets over de vraag of iemand de agent toestond het te sturen. Die toestemming staat nu meestal in een configuratiebestand of op een beheerscherm, bijgehouden door dezelfde partij die de schuld zou krijgen als het misging.</p>\n\n<h2>Hoe een grant werkt</h2>\n<ul>\n<li>Een issuer-sleutel ondertekent een grant met de sleutel van het subject, een <code>scope</code> van acties zoals <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> of <code>a2a:task_request</code>, een lijst <code>caveats</code> en een looptijd van maximaal 7 dagen.</li>\n<li>Caveats begrenzen waarden in het bericht: <code>max</code>, <code>min</code>, <code>eq</code> en <code>in</code> controleren een veld van de ondertekende argumenten, en <code>to</code> begrenst naar welke sleutels de agent mag adresseren. Een onbekend caveattype laat de controle falen, zodat een verifiërende partij nooit een limiet negeert die ze niet begrijpt.</li>\n<li>Een grant kan naar een bovenliggende grant verwijzen, zodat een agent een deel van wat hij heeft aan een andere agent kan doorgeven.</li>\n<li>Het bericht draagt de grants als <code>vernot.delegation_chain</code>. De ontvanger controleert ze tegen rootsleutels die hij vertrouwt.</li>\n</ul>\n\n<h2>In code</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python heeft dezelfde aanroepen: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> en <code>check_message_delegation</code>.</p>\n\n<h2>Wat het bewijst, en wat niet</h2>\n<p>Het bewijst dat de issuer-sleutel de grant heeft ondertekend en dat het bericht binnen de grant bleef. Het bewijst niet dat een persoon de actie heeft goedgekeurd, dat de persoon het zo bedoelde of dat zijn sleutel niet is gestolen. Een sleutel aan een persoon koppelen en die sleutel beschermen gebeurt buiten VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Ondertekende overdrachtsketens</a></p>",
+ "faq": [
+  [
+   "Wat is een delegatiegrant?",
+   "Een verklaring, ondertekend door een issuer-sleutel, waarmee een andere sleutel mag handelen, met een scope (bijvoorbeeld <code>mcp:tool:search</code> of <code>a2a:task_request</code>), caveats en een vervaldatum."
+  ],
+  [
+   "Wat controleert een verifiërende partij?",
+   "Dat elke grant is ondertekend door de sleutel erboven, terugleidt naar een rootsleutel die u vertrouwt, niet is verlopen, en dat het bericht binnen zijn scope en elke caveat blijft."
+  ],
+  [
+   "Bewijst het dat een persoon de actie heeft goedgekeurd?",
+   "Nee. Het bewijst dat de issuer-sleutel de grant heeft ondertekend. Of die sleutel van een persoon is, en of die het zo bedoelde, stelt u buiten VERNOT vast."
+  ]
+ ]
+}

@@ -1,0 +1,1143 @@
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory VernotRecipient] Theory loaded
+[Theory VernotRecipient] Theory translated
+[Theory VernotRecipient] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Open Chains] Too many chain constraints, stopping precomputation. Open Chains limits (can be changed with -c=): 10
+[Saturating Sources] Step 2 (Max 5)
+[Saturating Sources] Step 3 (Max 5)
+[Saturating Sources] Done
+theory VernotRecipient
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: adec/4, aenc/4, fst/1, h/1, hkdf/2, kdec/2, kenc/2, kpk/1,
+           pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    adec(k, n, a, aenc(k, n, a, m)) = m,
+    fst(<x.1, x.2>) = x.1,
+    kdec(sk, kenc(kpk(sk), ss)) = ss,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+macros: xwing( ssM, ssX, ctX, pkX ) =  h(<'xwing', ssM, ssX, ctX, pkX>)
+
+restriction equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+rule (modulo E) Honest_Agent:
+   [ ] --[ ClaimAgent( $A, 'honest' ) ]-> [ !Honest( $A ) ]
+
+  /* has exactly the trivial AC variant */
+
+restriction agent_owner_unique:
+  "∀ A #i #j.
+    ((ClaimAgent( A, 'honest' ) @ #i) ∧ (ClaimAgent( A, 'adv' ) @ #j)) ⇒ (⊥)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ A #i #j.
+    ((ClaimAgent( A, 'honest' ) @ #i) ∧ (ClaimAgent( A, 'adv' ) @ #j)) ⇒ (⊥)"
+  */
+
+restriction key_id_unique:
+  "∀ kid #i #j. ((RegKid( kid ) @ #i) ∧ (RegKid( kid ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ kid #i #j. ((RegKid( kid ) @ #i) ∧ (RegKid( kid ) @ #j)) ⇒ (#i = #j)"
+  */
+
+rule (modulo E) Honest_SigKey:
+   [ !Honest( A ), Fr( ~sk ) ]
+  --[ HonestSigKey( A, h(pk(~sk)) ) ]->
+   [ !SigSk( A, ~sk ), Out( pk(~sk) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Honest_XWingKey:
+   [ !Honest( A ), Fr( ~dm ), Fr( ~dx ) ]
+  --[ HonestXKey( A, h(<kpk(~dm), kpk(~dx)>) ) ]->
+   [ !XSk( A, ~dm, ~dx ), Out( <kpk(~dm), kpk(~dx)> ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Honest_Register_Sig:
+   [ !SigSk( A, sk ) ]
+  --[ RegKid( h(pk(sk)) ), Registered( h(pk(sk)), A, 'ML-DSA-44' ) ]->
+   [
+   !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44' ),
+   Out( sign(<'pure', 'vernot-register-v1', 'claim', A, h(pk(sk)), 
+              'ML-DSA-44'>,
+             sk)
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Adv_Register_Sig:
+   [ In( <A, pkX, pop> ) ]
+  --[
+  ClaimAgent( A, 'adv' ), RegKid( h(pkX) ),
+  Registered( h(pkX), A, 'ML-DSA-44' ),
+  Eq( verify(pop,
+             <'pure', 'vernot-register-v1', 'claim', A, h(pkX), 'ML-DSA-44'>, pkX),
+      true
+  )
+  ]->
+   [ !Rec( h(pkX), A, pkX, 'ML-DSA-44' ) ]
+
+  /*
+  rule (modulo AC) Adv_Register_Sig:
+     [ In( <A, pkX, pop> ) ]
+    --[
+    ClaimAgent( A, 'adv' ), RegKid( h(pkX) ),
+    Registered( h(pkX), A, 'ML-DSA-44' ), Eq( z, true )
+    ]->
+     [ !Rec( h(pkX), A, pkX, 'ML-DSA-44' ) ]
+    variants (modulo AC)
+    1. A     = A.10
+       pkX   = pkX.11
+       pop   = pop.12
+       z     = verify(pop.12,
+                      <'pure', 'vernot-register-v1', 'claim', A.10, h(pkX.11), 'ML-DSA-44'>,
+                      pkX.11)
+    
+    2. A     = A.15
+       pkX   = pk(x.28)
+       pop   = sign(<'pure', 'vernot-register-v1', 'claim', A.15, h(pk(x.28)), 
+                     'ML-DSA-44'>,
+                    x.28)
+       z     = true
+  */
+
+rule (modulo E) Honest_Register_XWing:
+   [
+   !XSk( A, dm, dx ), !SigSk( A, sk ),
+   !Rec( h(pk(sk)), A, pk(sk), 'ML-DSA-44' )
+   ]
+  --[
+  RegKid( h(<kpk(dm), kpk(dx)>) ),
+  Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' )
+  ]->
+   [
+   !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+   Out( sign(<'pure', 'vernot-register-v1', 'claim', A, 
+              h(<kpk(dm), kpk(dx)>), 'X-Wing', h(pk(sk))>,
+             sk)
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Adv_Register_XWing:
+   [ In( <A, dm, dx, pop> ), !Rec( kidA, A, pkA, 'ML-DSA-44' ) ]
+  --[
+  ClaimAgent( A, 'adv' ), RegKid( h(<kpk(dm), kpk(dx)>) ),
+  Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+  Eq( verify(pop,
+             <'pure', 'vernot-register-v1', 'claim', A, h(<kpk(dm), kpk(dx)>), 
+              'X-Wing', kidA>,
+             pkA),
+      true
+  )
+  ]->
+   [ !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing' ) ]
+
+  /*
+  rule (modulo AC) Adv_Register_XWing:
+     [ In( <A, dm, dx, pop> ), !Rec( kidA, A, pkA, 'ML-DSA-44' ) ]
+    --[
+    ClaimAgent( A, 'adv' ), RegKid( h(<kpk(dm), kpk(dx)>) ),
+    Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ), Eq( z, true )
+    ]->
+     [ !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing' ) ]
+    variants (modulo AC)
+    1. A     = A.17
+       dm    = dm.18
+       dx    = dx.19
+       kidA  = kidA.20
+       pkA   = pkA.21
+       pop   = pop.22
+       z     = verify(pop.22,
+                      <'pure', 'vernot-register-v1', 'claim', A.17, 
+                       h(<kpk(dm.18), kpk(dx.19)>), 'X-Wing', kidA.20>,
+                      pkA.21)
+    
+    2. A     = A.36
+       dm    = dm.37
+       dx    = dx.38
+       kidA  = kidA.39
+       pkA   = pk(x.70)
+       pop   = sign(<'pure', 'vernot-register-v1', 'claim', A.36, 
+                     h(<kpk(dm.37), kpk(dx.38)>), 'X-Wing', kidA.39>,
+                    x.70)
+       z     = true
+  */
+
+rule (modulo E) Adv_Register_XWing_Copy:
+   [ !XSk( B, dm, dx ), In( <A, pop> ), !Rec( kidA, A, pkA, 'ML-DSA-44' ) ]
+  --[
+  ClaimAgent( A, 'adv' ), RegKid( h(<kpk(dm), kpk(dx)>) ),
+  Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+  CopiedXKey( h(<kpk(dm), kpk(dx)>), B, A ),
+  Eq( verify(pop,
+             <'pure', 'vernot-register-v1', 'claim', A, h(<kpk(dm), kpk(dx)>), 
+              'X-Wing', kidA>,
+             pkA),
+      true
+  )
+  ]->
+   [ !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing' ) ]
+
+  /*
+  rule (modulo AC) Adv_Register_XWing_Copy:
+     [ !XSk( B, dm, dx ), In( <A, pop> ), !Rec( kidA, A, pkA, 'ML-DSA-44' ) ]
+    --[
+    ClaimAgent( A, 'adv' ), RegKid( h(<kpk(dm), kpk(dx)>) ),
+    Registered( h(<kpk(dm), kpk(dx)>), A, 'X-Wing' ),
+    CopiedXKey( h(<kpk(dm), kpk(dx)>), B, A ), Eq( z, true )
+    ]->
+     [ !Rec( h(<kpk(dm), kpk(dx)>), A, <kpk(dm), kpk(dx)>, 'X-Wing' ) ]
+    variants (modulo AC)
+    1. A     = A.19
+       dm    = dm.21
+       dx    = dx.22
+       kidA  = kidA.23
+       pkA   = pkA.24
+       pop   = pop.25
+       z     = verify(pop.25,
+                      <'pure', 'vernot-register-v1', 'claim', A.19, 
+                       h(<kpk(dm.21), kpk(dx.22)>), 'X-Wing', kidA.23>,
+                      pkA.24)
+    
+    2. A     = A.40
+       dm    = dm.42
+       dx    = dx.43
+       kidA  = kidA.44
+       pkA   = pk(x.78)
+       pop   = sign(<'pure', 'vernot-register-v1', 'claim', A.40, 
+                     h(<kpk(dm.42), kpk(dx.43)>), 'X-Wing', kidA.44>,
+                    x.78)
+       z     = true
+  */
+
+rule (modulo E) Reveal_Sig:
+   [ !SigSk( A, sk ) ] --[ RevealSig( h(pk(sk)) ) ]-> [ Out( sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_MLKEM:
+   [ !XSk( A, dm, dx ) ]
+  --[ RevealM( h(<kpk(dm), kpk(dx)>) ) ]->
+   [ Out( dm ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Reveal_X25519:
+   [ !XSk( A, dm, dx ) ]
+  --[ RevealX( h(<kpk(dm), kpk(dx)>) ) ]->
+   [ Out( dx ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Sign_NQ_Oracle:
+   [ !SigSk( S, sk ), In( <ty, cf, id, ts, body, to> ) ]
+  -->
+   [
+   Out( <sign(<'pure', 'empty', '0x0F', ty, cf, id, ts, body>, sk), 
+         sign(<'pure', 'vernot-nq-v2', '0x11', ty, cf, id, ts, body, to, h(pk(sk))
+              >,
+              sk), 
+         sign(<'ph', 'vernot-nq-v3', 'oid-sha256', 
+               h(<'0x12', ty, cf, id, ts, body, to, h(pk(sk))>)>,
+              sk)
+        >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Send_BQE2:
+   [
+   !SigSk( S, sk ),
+   !Rec( h(<kpk(dm), kpk(dx)>), B, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+   Fr( ~ssM ), Fr( ~ssX ), Fr( ~n ), Fr( ~ts ), Fr( ~an ), Fr( ~id ),
+   Fr( ~body )
+   ]
+  --[
+  Sent( S, h(pk(sk)), 'BQE2', B, h(<kpk(dm), kpk(dx)>), $ty, $cf, $fl, ~n,
+        ~ts, <~id, ~body>
+  )
+  ]->
+   [
+   Out( <
+         <
+          <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+           kenc(kpk(dx), ~ssX)>, 
+          ~an, 
+          aenc(h(<xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)), 
+                  'vernot-bqe-v2-aes-key'>),
+               ~an,
+               <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+                kenc(kpk(dx), ~ssX)>,
+               <~id, ~body>)
+         >, 
+         sign(<'pure', 'vernot-bqe-v2', 
+               <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+                kenc(kpk(dx), ~ssX)>, 
+               ~an, 
+               aenc(h(<xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)), 
+                       'vernot-bqe-v2-aes-key'>),
+                    ~an,
+                    <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+                     kenc(kpk(dx), ~ssX)>,
+                    <~id, ~body>)
+              >,
+              sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send_BQE2:
+     [
+     !SigSk( S, sk ),
+     !Rec( h(<kpk(dm), kpk(dx)>), B, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+     Fr( ~ssM ), Fr( ~ssX ), Fr( ~n ), Fr( ~ts ), Fr( ~an ), Fr( ~id ),
+     Fr( ~body )
+     ]
+    --[
+    Sent( S, h(pk(sk)), 'BQE2', B, h(<kpk(dm), kpk(dx)>), $ty, $cf, $fl, ~n,
+          ~ts, <~id, ~body>
+    )
+    ]->
+     [
+     Out( <
+           <
+            <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+             kenc(kpk(dx), ~ssX)>, 
+            ~an, 
+            aenc(h(<h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>), 
+                    'vernot-bqe-v2-aes-key'>),
+                 ~an,
+                 <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+                  kenc(kpk(dx), ~ssX)>,
+                 <~id, ~body>)
+           >, 
+           sign(<'pure', 'vernot-bqe-v2', 
+                 <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+                  kenc(kpk(dx), ~ssX)>, 
+                 ~an, 
+                 aenc(h(<h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>), 
+                         'vernot-bqe-v2-aes-key'>),
+                      ~an,
+                      <'0x08', $ty, $cf, '02', $fl, h(pk(sk)), ~n, ~ts, kenc(kpk(dm), ~ssM), 
+                       kenc(kpk(dx), ~ssX)>,
+                      <~id, ~body>)
+                >,
+                sk)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Send_BQE3:
+   [
+   !SigSk( S, sk ),
+   !Rec( h(<kpk(dm), kpk(dx)>), B, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+   Fr( ~ssM ), Fr( ~ssX ), Fr( ~n ), Fr( ~ts ), Fr( ~an ), Fr( ~id ),
+   Fr( ~body )
+   ]
+  --[
+  Sent( S, h(pk(sk)), 'BQE3', B, h(<kpk(dm), kpk(dx)>), $ty, $cf, $fl, ~n,
+        ~ts, <~id, ~body>
+  )
+  ]->
+   [
+   Out( <
+         <
+          <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+           h(<'vernot-bqe-v3-commit', 
+              hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                   <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+             >), 
+           kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+          ~an, 
+          aenc(hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                    <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+               ~an,
+               <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                h(<'vernot-bqe-v3-commit', 
+                   hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                        <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                  >), 
+                kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+               <~id, ~body>)
+         >, 
+         sign(<'pure', 'vernot-bqe-v3', 
+               <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                h(<'vernot-bqe-v3-commit', 
+                   hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                        <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                  >), 
+                kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+               ~an, 
+               aenc(hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                         <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+                    ~an,
+                    <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                     h(<'vernot-bqe-v3-commit', 
+                        hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                             <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                       >), 
+                     kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+                    <~id, ~body>)
+              >,
+              sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send_BQE3:
+     [
+     !SigSk( S, sk ),
+     !Rec( h(<kpk(dm), kpk(dx)>), B, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+     Fr( ~ssM ), Fr( ~ssX ), Fr( ~n ), Fr( ~ts ), Fr( ~an ), Fr( ~id ),
+     Fr( ~body )
+     ]
+    --[
+    Sent( S, h(pk(sk)), 'BQE3', B, h(<kpk(dm), kpk(dx)>), $ty, $cf, $fl, ~n,
+          ~ts, <~id, ~body>
+    )
+    ]->
+     [
+     Out( <
+           <
+            <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+             h(<'vernot-bqe-v3-commit', 
+                hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                     <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+               >), 
+             kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+            ~an, 
+            aenc(hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                      <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+                 ~an,
+                 <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                  h(<'vernot-bqe-v3-commit', 
+                     hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                          <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                    >), 
+                  kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+                 <~id, ~body>)
+           >, 
+           sign(<'pure', 'vernot-bqe-v3', 
+                 <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                  h(<'vernot-bqe-v3-commit', 
+                     hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                          <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                    >), 
+                  kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+                 ~an, 
+                 aenc(hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                           <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+                      ~an,
+                      <'0x08', $ty, $cf, '03', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                       h(<'vernot-bqe-v3-commit', 
+                          hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                               <'vernot-bqe-v3', '03', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                         >), 
+                       kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+                      <~id, ~body>)
+                >,
+                sk)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Send_BQE4:
+   [
+   !SigSk( S, sk ),
+   !Rec( h(<kpk(dm), kpk(dx)>), B, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+   Fr( ~ssM ), Fr( ~ssX ), Fr( ~n ), Fr( ~ts ), Fr( ~an ), Fr( ~id ),
+   Fr( ~body )
+   ]
+  --[
+  Sent( S, h(pk(sk)), 'BQE4', B, h(<kpk(dm), kpk(dx)>), $ty, $cf, $fl, ~n,
+        ~ts, <~id, ~body>
+  )
+  ]->
+   [
+   Out( <
+         <
+          <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+           h(<'vernot-bqe-v4-commit', 
+              hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                   <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+             >), 
+           kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+          ~an, 
+          aenc(hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                    <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+               ~an,
+               <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                h(<'vernot-bqe-v4-commit', 
+                   hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                        <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                  >), 
+                kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+               <~id, ~body>)
+         >, 
+         sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', 
+               h(<
+                  <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                   h(<'vernot-bqe-v4-commit', 
+                      hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                           <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                     >), 
+                   kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+                  ~an, 
+                  aenc(hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                            <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+                       ~an,
+                       <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                        h(<'vernot-bqe-v4-commit', 
+                           hkdf(xwing(~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)),
+                                <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                          >), 
+                        kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+                       <~id, ~body>)
+                 >)
+              >,
+              sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) Send_BQE4:
+     [
+     !SigSk( S, sk ),
+     !Rec( h(<kpk(dm), kpk(dx)>), B, <kpk(dm), kpk(dx)>, 'X-Wing' ),
+     Fr( ~ssM ), Fr( ~ssX ), Fr( ~n ), Fr( ~ts ), Fr( ~an ), Fr( ~id ),
+     Fr( ~body )
+     ]
+    --[
+    Sent( S, h(pk(sk)), 'BQE4', B, h(<kpk(dm), kpk(dx)>), $ty, $cf, $fl, ~n,
+          ~ts, <~id, ~body>
+    )
+    ]->
+     [
+     Out( <
+           <
+            <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+             h(<'vernot-bqe-v4-commit', 
+                hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                     <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+               >), 
+             kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+            ~an, 
+            aenc(hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                      <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+                 ~an,
+                 <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                  h(<'vernot-bqe-v4-commit', 
+                     hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                          <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                    >), 
+                  kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+                 <~id, ~body>)
+           >, 
+           sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', 
+                 h(<
+                    <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                     h(<'vernot-bqe-v4-commit', 
+                        hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                             <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                       >), 
+                     kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>, 
+                    ~an, 
+                    aenc(hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                              <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>),
+                         ~an,
+                         <'0x08', $ty, $cf, '04', $fl, h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n, ~ts, 
+                          h(<'vernot-bqe-v4-commit', 
+                             hkdf(h(<'xwing', ~ssM, ~ssX, kenc(kpk(dx), ~ssX), kpk(dx)>),
+                                  <'vernot-bqe-v4', '04', h(pk(sk)), h(<kpk(dm), kpk(dx)>), ~n>)
+                            >), 
+                          kenc(kpk(dm), ~ssM), kenc(kpk(dx), ~ssX)>,
+                         <~id, ~body>)
+                   >)
+                >,
+                sk)
+          >
+     )
+     ]
+  */
+
+rule (modulo E) Recv_BQE2:
+   [
+   In( <
+        <
+         <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+          kenc(kpk(dx), ssX)>, 
+         an, 
+         aenc(h(<xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)), 
+                 'vernot-bqe-v2-aes-key'>),
+              an,
+              <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+               kenc(kpk(dx), ssX)>,
+              T)
+        >, 
+        sign(<'pure', 'vernot-bqe-v2', 
+              <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+               kenc(kpk(dx), ssX)>, 
+              an, 
+              aenc(h(<xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)), 
+                      'vernot-bqe-v2-aes-key'>),
+                   an,
+                   <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+                    kenc(kpk(dx), ssX)>,
+                   T)
+             >,
+             x)
+       >
+   ),
+   !Rec( h(pk(x)), S, pk(x), 'ML-DSA-44' ), !XSk( B, dm, dx )
+   ]
+  --[
+  Accept( B, S, h(pk(x)), 'BQE2', h(<kpk(dm), kpk(dx)>), ty, cf, fl, n, ts,
+          T
+  )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_BQE2:
+     [
+     In( <
+          <
+           <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+            kenc(kpk(dx), ssX)>, 
+           an, 
+           aenc(h(<h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>), 
+                   'vernot-bqe-v2-aes-key'>),
+                an,
+                <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+                 kenc(kpk(dx), ssX)>,
+                T)
+          >, 
+          sign(<'pure', 'vernot-bqe-v2', 
+                <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+                 kenc(kpk(dx), ssX)>, 
+                an, 
+                aenc(h(<h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>), 
+                        'vernot-bqe-v2-aes-key'>),
+                     an,
+                     <'0x08', ty, cf, '02', fl, h(pk(x)), n, ts, kenc(kpk(dm), ssM), 
+                      kenc(kpk(dx), ssX)>,
+                     T)
+               >,
+               x)
+         >
+     ),
+     !Rec( h(pk(x)), S, pk(x), 'ML-DSA-44' ), !XSk( B, dm, dx )
+     ]
+    --[
+    Accept( B, S, h(pk(x)), 'BQE2', h(<kpk(dm), kpk(dx)>), ty, cf, fl, n, ts,
+            T
+    )
+    ]->
+     [ ]
+  */
+
+rule (modulo E) Recv_BQE3:
+   [
+   In( <
+        <
+         <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+          h(<'vernot-bqe-v3-commit', 
+             hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                  <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+            >), 
+          kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+         an, 
+         aenc(hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                   <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+              an,
+              <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+               h(<'vernot-bqe-v3-commit', 
+                  hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                       <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                 >), 
+               kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+              T)
+        >, 
+        sign(<'pure', 'vernot-bqe-v3', 
+              <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+               h(<'vernot-bqe-v3-commit', 
+                  hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                       <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                 >), 
+               kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+              an, 
+              aenc(hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                        <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+                   an,
+                   <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                    h(<'vernot-bqe-v3-commit', 
+                       hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                            <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                      >), 
+                    kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+                   T)
+             >,
+             x)
+       >
+   ),
+   !Rec( h(pk(x)), S, pk(x), 'ML-DSA-44' ), !XSk( B, dm, dx )
+   ]
+  --[
+  Accept( B, S, h(pk(x)), 'BQE3', h(<kpk(dm), kpk(dx)>), ty, cf, fl, n, ts,
+          T
+  )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_BQE3:
+     [
+     In( <
+          <
+           <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+            h(<'vernot-bqe-v3-commit', 
+               hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                    <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+              >), 
+            kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+           an, 
+           aenc(hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                     <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+                an,
+                <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                 h(<'vernot-bqe-v3-commit', 
+                    hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                         <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                   >), 
+                 kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+                T)
+          >, 
+          sign(<'pure', 'vernot-bqe-v3', 
+                <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                 h(<'vernot-bqe-v3-commit', 
+                    hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                         <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                   >), 
+                 kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+                an, 
+                aenc(hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                          <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+                     an,
+                     <'0x08', ty, cf, '03', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                      h(<'vernot-bqe-v3-commit', 
+                         hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                              <'vernot-bqe-v3', '03', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                        >), 
+                      kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+                     T)
+               >,
+               x)
+         >
+     ),
+     !Rec( h(pk(x)), S, pk(x), 'ML-DSA-44' ), !XSk( B, dm, dx )
+     ]
+    --[
+    Accept( B, S, h(pk(x)), 'BQE3', h(<kpk(dm), kpk(dx)>), ty, cf, fl, n, ts,
+            T
+    )
+    ]->
+     [ ]
+  */
+
+rule (modulo E) Recv_BQE4:
+   [
+   In( <
+        <
+         <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+          h(<'vernot-bqe-v4-commit', 
+             hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                  <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+            >), 
+          kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+         an, 
+         aenc(hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                   <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+              an,
+              <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+               h(<'vernot-bqe-v4-commit', 
+                  hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                       <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                 >), 
+               kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+              T)
+        >, 
+        sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', 
+              h(<
+                 <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                  h(<'vernot-bqe-v4-commit', 
+                     hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                          <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                    >), 
+                  kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+                 an, 
+                 aenc(hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                           <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+                      an,
+                      <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                       h(<'vernot-bqe-v4-commit', 
+                          hkdf(xwing(ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)),
+                               <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                         >), 
+                       kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+                      T)
+                >)
+             >,
+             x)
+       >
+   ),
+   !Rec( h(pk(x)), S, pk(x), 'ML-DSA-44' ), !XSk( B, dm, dx )
+   ]
+  --[
+  Accept( B, S, h(pk(x)), 'BQE4', h(<kpk(dm), kpk(dx)>), ty, cf, fl, n, ts,
+          T
+  )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) Recv_BQE4:
+     [
+     In( <
+          <
+           <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+            h(<'vernot-bqe-v4-commit', 
+               hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                    <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+              >), 
+            kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+           an, 
+           aenc(hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                     <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+                an,
+                <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                 h(<'vernot-bqe-v4-commit', 
+                    hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                         <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                   >), 
+                 kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+                T)
+          >, 
+          sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', 
+                h(<
+                   <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                    h(<'vernot-bqe-v4-commit', 
+                       hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                            <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                      >), 
+                    kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>, 
+                   an, 
+                   aenc(hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                             <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>),
+                        an,
+                        <'0x08', ty, cf, '04', fl, h(pk(x)), h(<kpk(dm), kpk(dx)>), n, ts, 
+                         h(<'vernot-bqe-v4-commit', 
+                            hkdf(h(<'xwing', ssM, ssX, kenc(kpk(dx), ssX), kpk(dx)>),
+                                 <'vernot-bqe-v4', '04', h(pk(x)), h(<kpk(dm), kpk(dx)>), n>)
+                           >), 
+                         kenc(kpk(dm), ssM), kenc(kpk(dx), ssX)>,
+                        T)
+                  >)
+               >,
+               x)
+         >
+     ),
+     !Rec( h(pk(x)), S, pk(x), 'ML-DSA-44' ), !XSk( B, dm, dx )
+     ]
+    --[
+    Accept( B, S, h(pk(x)), 'BQE4', h(<kpk(dm), kpk(dx)>), ty, cf, fl, n, ts,
+            T
+    )
+    ]->
+     [ ]
+  */
+
+lemma recipient_agent_bqe_uks_attack:
+  exists-trace
+  "∃ B E A kid f kidR ty cf fl n ts m #i #j #c.
+    ((((((Accept( B, A, kid, f, kidR, ty, cf, fl, n, ts, m ) @ #i) ∧
+         (Sent( A, kid, f, E, kidR, ty, cf, fl, n, ts, m ) @ #j)) ∧
+        (CopiedXKey( kidR, B, E ) @ #c)) ∧
+       (¬(B = E))) ∧
+      (¬(∃ x #r. RevealSig( x ) @ #r))) ∧
+     (¬(∃ x #r. RevealM( x ) @ #r))) ∧
+    (¬(∃ x #r. RevealX( x ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ B E A kid f kidR ty cf fl n ts m #i #j #c.
+  (Accept( B, A, kid, f, kidR, ty, cf, fl, n, ts, m ) @ #i) ∧
+  (Sent( A, kid, f, E, kidR, ty, cf, fl, n, ts, m ) @ #j) ∧
+  (CopiedXKey( kidR, B, E ) @ #c)
+ ∧
+  (¬(B = E)) ∧
+  (∀ x #r. (RevealSig( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealM( x ) @ #r) ⇒ ⊥) ∧
+  (∀ x #r. (RevealX( x ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( !XSk( B, dm, dx ) ▶₀ #c )
+  case Honest_XWingKey
+  solve( !Rec( kidA, E, pk(x), 'ML-DSA-44' ) ▶₂ #c )
+    case Adv_Register_Sig
+    solve( Accept( $A, A.1, kid, f, h(<kpk(~dm), kpk(~dx)>), ty, cf, fl, n,
+                   ts, m
+           ) @ #i )
+      case Recv_BQE2
+      solve( !Rec( h(pk(x.1)), A.1, pk(x.1), 'ML-DSA-44' ) ▶₁ #i )
+        case Honest_Register_Sig
+        solve( !XSk( $A, ~dm, ~dx ) ▶₂ #i )
+          case Honest_XWingKey
+          solve( Sent( $A.1, h(pk(~sk)), 'BQE2', E, h(<kpk(~dm), kpk(~dx)>), ty,
+                       cf, fl, n, ts, m
+                 ) @ #j )
+            case Send_BQE2
+            solve( !SigSk( $A.1, ~sk ) ▶₀ #j )
+              case Honest_SigKey
+              solve( !Rec( h(<kpk(~dm), kpk(~dx)>), E, <kpk(~dm), kpk(~dx)>, 'X-Wing'
+                     ) ▶₁ #j )
+                case Adv_Register_XWing_Copy
+                solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', E, 
+                                  h(<kpk(~dm), kpk(~dx)>), 'X-Wing', h(pk(x))>,
+                                 x)
+                       ) @ #vk.3 )
+                  case c_sign
+                  solve( !KU( sign(<'pure', 'vernot-bqe-v2', 
+                                    <'0x08', $ty, $cf, '02', $fl, h(pk(~sk)), ~n, ~ts, kenc(kpk(~dm), ssM), 
+                                     kenc(kpk(~dx), ssX)>, 
+                                    an, 
+                                    aenc(h(<h(<'xwing', ssM, ssX, kenc(kpk(~dx), ssX), kpk(~dx)>), 
+                                            'vernot-bqe-v2-aes-key'>),
+                                         an,
+                                         <'0x08', $ty, $cf, '02', $fl, h(pk(~sk)), ~n, ~ts, 
+                                          kenc(kpk(~dm), ssM), kenc(kpk(~dx), ssX)>,
+                                         <~id, ~body>)
+                                   >,
+                                   ~sk)
+                         ) @ #vk.32 )
+                    case Send_BQE2
+                    solve( !KU( h(<kpk(~dm), kpk(~dx)>) ) @ #vk.41 )
+                      case c_h
+                      solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', E, h(pk(x)), 
+                                        'ML-DSA-44'>,
+                                       x)
+                             ) @ #vk.12 )
+                        case c_sign
+                        solve( !KU( pk(x) ) @ #vk.15 )
+                          case c_pk
+                          solve( !KU( h(pk(x)) ) @ #vk.48 )
+                            case c_h
+                            solve( !KU( ~n ) @ #vk.33 )
+                              case Send_BQE2
+                              solve( !KU( ~ts ) @ #vk.38 )
+                                case Send_BQE2
+                                solve( !KU( ~an ) @ #vk.43 )
+                                  case Send_BQE2
+                                  solve( !KU( h(pk(~sk)) ) @ #vk.39 )
+                                    case Send_BQE2_case_1
+                                    solve( !KU( kenc(kpk(~dm), ~ssM) ) @ #vk.42 )
+                                      case Send_BQE2
+                                      solve( !KU( kenc(kpk(~dx), ~ssX) ) @ #vk.43 )
+                                        case Send_BQE2
+                                        solve( !KU( aenc(h(<
+                                                            h(<'xwing', ~ssM, ~ssX, kenc(kpk(~dx), ~ssX), 
+                                                               kpk(~dx)>), 
+                                                            'vernot-bqe-v2-aes-key'>),
+                                                         ~an,
+                                                         <'0x08', $ty, $cf, '02', $fl, h(pk(~sk)), ~n, ~ts, 
+                                                          kenc(kpk(~dm), ~ssM), kenc(kpk(~dx), ~ssX)>,
+                                                         <~id, ~body>)
+                                               ) @ #vk.44 )
+                                          case Send_BQE2
+                                          solve( !KU( kpk(~dm) ) @ #vk.51 )
+                                            case Honest_XWingKey
+                                            solve( !KU( kpk(~dx) ) @ #vk.52 )
+                                              case Honest_XWingKey
+                                              SOLVED // trace found
+                                            qed
+                                          qed
+                                        qed
+                                      qed
+                                    qed
+                                  qed
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma recipient_agent_bqe:
+  all-traces
+  "∀ B A kid f kidR ty cf fl n ts m A0 #i #k.
+    ((Accept( B, A, kid, f, kidR, ty, cf, fl, n, ts, m ) @ #i) ∧
+     (HonestSigKey( A0, kid ) @ #k)) ⇒
+    (((∃ #j. Sent( A, kid, f, B, kidR, ty, cf, fl, n, ts, m ) @ #j) ∨
+      (∃ #r. (RevealSig( kid ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r1 #r2. (RevealM( kidR ) @ #r1) ∧ (RevealX( kidR ) @ #r2)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ B A kid f kidR ty cf fl n ts m A0 #i #k.
+  (Accept( B, A, kid, f, kidR, ty, cf, fl, n, ts, m ) @ #i) ∧
+  (HonestSigKey( A0, kid ) @ #k)
+ ∧
+  (∀ #j. (Sent( A, kid, f, B, kidR, ty, cf, fl, n, ts, m ) @ #j) ⇒ ⊥) ∧
+  (∀ #r. (RevealSig( kid ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r1 #r2. (RevealM( kidR ) @ #r1) ∧ (RevealX( kidR ) @ #r2) ⇒ ⊥)"
+*/
+simplify
+solve( !Honest( A0 ) ▶₀ #k )
+  case Honest_Agent
+  solve( Accept( B, A.1, h(pk(~sk)), f, kidR, ty, cf, fl, n, ts, m ) @ #i )
+    case Recv_BQE2
+    solve( !Rec( h(pk(~sk)), A, pk(~sk), 'ML-DSA-44' ) ▶₁ #i )
+      case Honest_Register_Sig
+      solve( !XSk( B, dm, dx ) ▶₂ #i )
+        case Honest_XWingKey
+        solve( !KU( sign(<'pure', 'vernot-bqe-v2', 
+                          <'0x08', ty, cf, '02', fl, h(pk(~sk)), n, ts, kenc(kpk(~dm), ssM), 
+                           kenc(kpk(~dx), ssX)>, 
+                          an, 
+                          aenc(h(<h(<'xwing', ssM, ssX, kenc(kpk(~dx), ssX), kpk(~dx)>), 
+                                  'vernot-bqe-v2-aes-key'>),
+                               an,
+                               <'0x08', ty, cf, '02', fl, h(pk(~sk)), n, ts, kenc(kpk(~dm), ssM), 
+                                kenc(kpk(~dx), ssX)>,
+                               m)
+                         >,
+                         ~sk)
+               ) @ #vk.24 )
+          case Send_BQE2_case_3
+          solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', B, 
+                            h(<kpk(~dm), kpk(~dx)>), 'X-Wing', h(pk(x))>,
+                           x)
+                 ) @ #vk.28 )
+            case c_sign
+            solve( !KU( h(<kpk(~dm), kpk(~dx)>) ) @ #vk.41 )
+              case c_h
+              solve( !KU( sign(<'pure', 'vernot-register-v1', 'claim', B, h(pk(x)), 
+                                'ML-DSA-44'>,
+                               x)
+                     ) @ #vk.34 )
+                case c_sign
+                solve( !KU( pk(x) ) @ #vk.37 )
+                  case Honest_SigKey
+                  solve( !KU( ~sk.1 ) @ #vk.40 )
+                    case Reveal_Sig
+                    solve( !KU( h(pk(~sk.1)) ) @ #vk.48 )
+                      case Send_BQE2_case_1
+                      solve( !KU( ~n ) @ #vk.29 )
+                        case Send_BQE2
+                        solve( !KU( ~ts ) @ #vk.34 )
+                          case Send_BQE2
+                          solve( !KU( ~an ) @ #vk.40 )
+                            case Send_BQE2
+                            solve( !KU( h(pk(~sk)) ) @ #vk.37 )
+                              case Send_BQE2_case_1
+                              solve( !KU( kenc(kpk(~dm), ~ssM) ) @ #vk.41 )
+                                case Send_BQE2
+                                solve( !KU( kenc(kpk(~dx), ~ssX) ) @ #vk.43 )
+                                  case Send_BQE2
+                                  solve( !KU( aenc(h(<
+                                                      h(<'xwing', ~ssM, ~ssX, kenc(kpk(~dx), ~ssX), kpk(~dx)
+                                                        >), 
+                                                      'vernot-bqe-v2-aes-key'>),
+                                                   ~an,
+                                                   <'0x08', $ty, $cf, '02', $fl, h(pk(~sk)), ~n, ~ts, 
+                                                    kenc(kpk(~dm), ~ssM), kenc(kpk(~dx), ~ssX)>,
+                                                   <~id, ~body>)
+                                         ) @ #vk.44 )
+                                    case Send_BQE2
+                                    solve( !KU( kpk(~dm) ) @ #vk.51 )
+                                      case Honest_XWingKey
+                                      solve( !KU( kpk(~dx) ) @ #vk.52 )
+                                        case Honest_XWingKey
+                                        SOLVED // trace found
+                                      qed
+                                    qed
+                                  qed
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-11-20 19:51:47.56213631 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: vernot-recipient.spthy
+
+  processing time: 2286.04s
+  
+  recipient_agent_bqe_uks_attack (exists-trace): verified (25 steps)
+  recipient_agent_bqe (all-traces): falsified - found trace (22 steps)
+
+==============================================================================

@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Memorias firmadas: evite que los agentes recuerden lo que nadie escribió",
+ "seoTitle": "Envenenamiento de la memoria de agentes (OWASP ASI06): firme las escrituras en memoria y verifique al recuperarlas",
+ "description": "OWASP incluye el envenenamiento de la memoria y del contexto entre los riesgos agénticos. Guarde cada recuerdo como un mensaje VERNOT firmado y verifíquelo al recuperarlo, y una fila editada se descarta.",
+ "summary": "Los almacenes de memoria guardan lo que aprendieron los agentes. Firme cada escritura, verifique cada recuperación y una fila editada por alguien nunca llega al modelo.",
+ "tldr": "<p>El OWASP Top 10 for Agentic Applications incluye el envenenamiento de la memoria y del contexto (ASI06): entradas malas plantadas en la memoria de un agente y reutilizadas más tarde, a veces por otros agentes. Guarde cada recuerdo como un mensaje VERNOT firmado y verifíquelo cada vez que se recupere. Un recuerdo que alguien editó en el almacén, o que se escribió sin una clave de confianza, no supera la comprobación y se descarta antes de que el modelo lo vea. No impide que un agente de confianza guarde algo falso; demuestra quién escribió cada recuerdo y que nadie lo ha cambiado desde entonces.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> trata del envenenamiento de la memoria y del contexto: entradas plantadas en la memoria de un agente que después lo dirigen a él, o a otros agentes que comparten el almacén.</p>\n\n<h2>¿Cómo ayuda la firma?</h2>\n<p>Guarde cada recuerdo como un mensaje VERNOT firmado, del agente que lo aprendió a la clave del almacén de memoria. Al recuperarlo, verifíquelo. El almacén pasa a ser un conjunto de declaraciones firmadas: cada una dice quién la escribió, y cualquier cambio la rompe.</p>\n\n<h2>Paso 1: firmar al escribir, verificar al recuperar</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Imprime <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. El recuerdo real vuelve con su autor; la fila editada a NET-90 se descarta antes de que ningún modelo la vea.</p>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No juzga la verdad. Un agente de confianza engañado para guardar un dato falso lo firma igualmente. Siga el resto de los consejos de OWASP: espacios de nombres separados, caducidad para las entradas sin verificar y una forma de revertir.</li>\n<li>Añade 2,484 bytes por recuerdo. Es aceptable para hechos y decisiones; para documentos voluminosos, firme un hash y guarde el archivo por referencia.</li>\n<li>VERNOT todavía no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa.</li>\n</ul>\n<p>Más información: <a href=\"/how-to-use.html\">Cómo usar VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "¿Esto detiene todo el envenenamiento de la memoria?",
+   "No. Detiene las filas editadas y las escrituras de claves en las que no confía. Un agente de confianza engañado para guardar algo falso lo firma igualmente. Siga el resto de los consejos de OWASP: espacios de nombres, caducidad y revisión de lo que se guarda."
+  ],
+  [
+   "¿Funciona con almacenes vectoriales?",
+   "Sí. Conserve el embedding para la búsqueda y guarde el mensaje firmado a su lado. Verifique el mensaje, no el embedding, antes de usar el texto."
+  ],
+  [
+   "¿En qué modo verifico?",
+   "En modo de archivo: comprueba la firma y la clave, sin la ventana de 5 minutos, ya que los recuerdos son antiguos por naturaleza."
+  ]
+ ]
+}

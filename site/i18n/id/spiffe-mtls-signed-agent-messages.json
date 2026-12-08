@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE dan VERNOT: pemanggil dan penulis, diperiksa bersamaan",
+ "seoTitle": "Identitas workload SPIFFE dan pesan agen bertanda tangan: tangkap key curian dan confused deputy",
+ "description": "mTLS dengan SPIFFE membuktikan workload mana yang memanggil. VERNOT membuktikan agen mana yang menulis pesan. Wajibkan keduanya cocok, dan dua serangan yang masing-masing terlewat akan tertangkap. Seluruh rantai sudah diukur waktunya.",
+ "summary": "mTLS membuktikan pemanggil, tanda tangan membuktikan penulis. Diperiksa bersamaan, keduanya menangkap key curian yang dipakai di luar mesh dan workload valid yang mengirim teks yang diubah.",
+ "tldr": "<p>SPIFFE memberi setiap workload sebuah identitas, diperiksa oleh mTLS: ini membuktikan siapa yang memanggil, bukan siapa yang menulis pesan. Tanda tangan VERNOT membuktikan siapa yang menulisnya, bukan siapa yang mengirimnya sekarang. Ikat SPIFFE ID setiap workload ke key VERNOT miliknya dan terima pesan hanya jika pemanggil dan penandatangan cocok. SDK kini melakukannya dalam satu pemanggilan. Dalam demo kami, ini menangkap pesan bertanda tangan yang datang dari workload yang salah dan pesan yang diubah dari workload yang valid. Seluruh rantai (tanda tangan, pemanggil, DID, skema, span OpenTelemetry) memakan waktu sekitar 1.5 sampai 2 ms per pesan.</p>",
+ "body": "\n<p>ID <a href=\"https://spiffe.io/\">SPIFFE</a> seperti <code>spiffe://acme.example/ns/prod/sa/refunds</code> menamai workload. Ikat masing-masing ke key VERNOT yang dipakainya untuk menandatangani, dalam konfigurasi di samping trust bundle Anda.</p>\n<h2>Aturannya</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Hasilnya <code>accept</code>, lalu <code>refuse: signer is not the caller</code>, lalu <code>refuse: bad_signature</code>.</p>\n<p>SDK kini menyediakan ini sebagai satu pemanggilan, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Hasilnya berupa <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code>, atau <code>not_verified</code> (draf, sebelum 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Serangan</th><th>SPIFFE saja</th><th>VERNOT saja</th><th>Keduanya</th></tr></thead><tbody>\n<tr><td>Key penandatangan dicuri dan dipakai dari workload lain</td><td>Ditolak hanya jika workload itu tidak diizinkan memanggil</td><td>Diterima: tanda tangannya valid</td><td>Ditolak: penandatangan bukan pemanggil</td></tr>\n<tr><td>Workload valid mengirim teks yang diubah atau dipalsukan</td><td>Diterima: pemanggilnya valid</td><td>Ditolak</td><td>Ditolak</td></tr>\n</tbody></table></div>\n<h2>Seluruh rantai, diukur waktunya</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Pada 200 pesan di satu container cloud: median sekitar 1.5 sampai 2 ms, p95 sekitar 2.3 ms, untuk pemeriksaan tanda tangan, pemeriksaan pemanggil dan DID, skema, serta span OpenTelemetry sekaligus. Setiap pesan bertanda tangan berukuran 2,554 byte. Ini satu kali pengujian, bukan benchmark.</p>\n<p>VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. Demo berjalan pada release candidate; skrip lengkapnya adalah <code>content/code/crossovers2.mts</code>. Selengkapnya: <a href=\"/how-to-use.html\">Cara memakai VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Apakah ini deployment SPIFFE yang sebenarnya?",
+   "Bukan. Demo meneruskan SPIFFE ID peer sebagai string, seperti yang akan dilakukan lapisan mTLS Anda setelah memeriksa sertifikat. Aturan pencocokannyalah yang penting."
+  ],
+  [
+   "Bagaimana dengan relay yang sah?",
+   "Izinkan workload relay yang disebutkan namanya secara eksplisit. Selain itu, pengirim harus penandatangan itu sendiri."
+  ]
+ ]
+}

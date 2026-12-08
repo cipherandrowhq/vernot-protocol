@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE a VERNOT: volající a autor, ověřeni společně",
+ "seoTitle": "Identita workloadu SPIFFE a podepsané zprávy agentů: zachyťte ukradené klíče a zmatené zástupce",
+ "description": "mTLS se SPIFFE dokazuje, který workload volá. VERNOT dokazuje, který agent zprávu napsal. Vyžadujte shodu obojího a odhalíte dva útoky, které každý z nich minul. Celý řetězec změřen.",
+ "summary": "mTLS prokazuje volajícího, podpis autora. Společně odhalí ukradený klíč použitý mimo mesh i platný workload posílající změněný text.",
+ "tldr": "<p>SPIFFE dává každému workloadu identitu, kterou ověřuje mTLS: prokazuje, kdo volá, ne kdo zprávu napsal. Podpis VERNOT prokazuje, kdo ji napsal, ne kdo ji posílá právě teď. Svažte SPIFFE ID každého workloadu s jeho klíči VERNOT a přijměte zprávu, jen když se volající a podepisující shodují. SDK to nyní umí jedním voláním. V naší ukázce to zachytilo podepsanou zprávu přicházející z nesprávného workloadu i změněnou zprávu od platného workloadu. Celý řetězec (podpis, volající, DID, schéma, span OpenTelemetry) trval asi 1.5 až 2 ms na zprávu.</p>",
+ "body": "\n<p>ID <a href=\"https://spiffe.io/\">SPIFFE</a>, například <code>spiffe://acme.example/ns/prod/sa/refunds</code>, pojmenovávají workloady. Svažte každé s klíči VERNOT, kterými podepisuje, v konfiguraci vedle svého trust bundle.</p>\n<h2>Pravidlo</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Vypíše <code>accept</code>, potom <code>refuse: signer is not the caller</code> a nakonec <code>refuse: bad_signature</code>.</p>\n<p>SDK to nyní obsahuje jako jedno volání, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Jeho výsledek je <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> nebo <code>not_verified</code> (koncept, před verzí 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Útok</th><th>Samotné SPIFFE</th><th>Samotný VERNOT</th><th>Obojí</th></tr></thead><tbody>\n<tr><td>Podepisovací klíč ukraden a použit z jiného workloadu</td><td>Odmítnuto jen tehdy, pokud tento workload nesmí volat</td><td>Přijato: podpis je platný</td><td>Odmítnuto: podepisující není volající</td></tr>\n<tr><td>Platný workload pošle změněný nebo padělaný text</td><td>Přijato: volající je platný</td><td>Odmítnuto</td><td>Odmítnuto</td></tr>\n</tbody></table></div>\n<h2>Celý řetězec, změřeno</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>U 200 zpráv v jednom cloudovém kontejneru: medián asi 1.5 až 2 ms, p95 asi 2.3 ms, za kontrolu podpisu, kontroly volajícího a DID, schéma a span OpenTelemetry dohromady. Každá podepsaná zpráva měla 2,554 bajtů. Jde o jeden běh, ne o benchmark.</p>\n<p>VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Ukázka běží na release kandidátovi; celý skript je <code>content/code/crossovers2.mts</code>. Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Je to skutečné nasazení SPIFFE?",
+   "Ne. Ukázka předává SPIFFE ID protistrany jako řetězec, tak jak by to udělala vaše vrstva mTLS po ověření certifikátu. Podstatné je pravidlo shody."
+  ],
+  [
+   "Co legitimní relay?",
+   "Pojmenované relay workloady povolte výslovně. Cokoli jiného musí být přímo podepisující."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: her ödeme adımı için kuantuma dayanıklı bir karşı imza",
+ "seoTitle": "UCP (Universal Commerce Protocol) kuantuma dayanıklı ödeme imzaları, VERNOT ile",
+ "description": "Satıcının ES256 imzasının yanına bir ML-DSA karşı imzası ekleyen, oturumu kilitleyerek bunun sökülememesini sağlayan ve ödeme adımını AP2 yetkilerine bağlayan bir UCP satıcı yeteneği.",
+ "summary": "UCP satıcıları ödeme adımlarını ES256 ile imzalar. Tek bir satıcı yeteneği, kimseyi bozmadan bir ML-DSA karşı imzası ekler.",
+ "tldr": "<p>AP2 yetkileriyle UCP'de satıcı, ajanın fiyatı veya kalemleri değiştirememesi için her ödeme adımını ES256 ile imzalar. Bu imza müşterinin yetkisinin temelidir ve bir kuantum bilgisayarın taklit edebileceği türdendir. VERNOT, UCP'nin satıcı ad alanları için kendi kuralları altında bir satıcı yeteneği ekler: <code>dev.vernot.commerce.evidence</code>. Satıcı, ES256 imzasının yanına bir ML-DSA karşı imzası (veya ML-DSA artı Ed25519) ekler, ES256 imzası onu kapsar ve yetenek bir kez müzakere edildiğinde, onsuz bir ödeme adımı reddedilir. Yeteneği kullanmayan platformlar hiçbir değişiklik görmez.</p>",
+ "body": "\n<h2>UCP'deki satıcı imzası ne yapar?</h2>\n<p>UCP'nin AP2 Mandates uzantısı etkin olduğunda satıcı her ödeme yanıtını imzalar: kalemleri, toplamları, <code>ap2</code> alanı dışındaki her şeyi, kanonik JSON olarak. Platform, ödeme adımını müşteriye göstermeden önce bunu denetler ve müşterinin yetkisi onun üzerine kurulur. Bu imza taklit edilebilirse, müşterinin onayladığı sepet de taklit edilebilir.</p>\n\n<h2>Yetenek ne ekler?</h2>\n<ol>\n<li>Satıcı, ödeme adımını (<code>ap2</code> ve <code>vernot</code> olmadan) kendi VERNOT anahtarıyla, okunabilir imzalı JSON olarak karşı imzalar.</li>\n<li>Karşı imza yeni bir <code>vernot</code> alanına girer.</li>\n<li>Satıcı ardından ES256 <code>merchant_authorization</code> değerini tam olarak UCP'nin dediği gibi imzalar. Yalnızca <code>ap2</code> dışarıda bırakıldığı için bu imza karşı imzayı da kapsar.</li>\n</ol>\n<p>Yani ES256 imzası karşı imzanın değiştirilmesini önler, karşı imza ise ödeme adımını gelecekteki bir ES256 taklidine karşı korur. Testlerimizde fiyatı değiştirmek ikisini de bozuyor, başka bir ödeme adımından alınan karşı imzayı taşımak da ikisini bozuyor.</p>\n\n<h2>AP2 ve ödemelerle nasıl bağlanır?</h2>\n<p>AP2, yetkileri satıcının ödeme adımına bağlamak için onu özetler. UCP ödeme adımı için kanıt kaydımız aynı özeti taşır; böylece ödeme adımı, iki yetki ve ödeme tek bir izde birleşir. UCP, ayrık satıcı imzasının AP2'nin ödeme belirtecine nasıl dönüştüğünü ayrıntılı yazmaz. Biz bunu yükün yerine konduğu aynı imza olarak okuyoruz; aynı anahtarla doğrulanır. Taslak bunu söyler.</p>\n\n<h2>Dürüst durum nedir?</h2>\n<p>Yetenek UCP'nin biçiminde yazıldı ve referans kodumuzda testlerle gerçeklendi. UCP gerçek bir imzalı ödeme adımı yayımlamıyor; bu yüzden testler UCP'nin adımlarını izleyen kendi anahtarlarımızı kullanır. UCP'de veya kendi alan adımızda henüz hiçbir şey yayımlanmadı. <a href=\"/blog/vernot-for-agent-payments.html\">Protokoller genelindeki genel bakışı</a> okuyun.</p>\n<p class=\"small\">VERNOT neyin, kim tarafından ve ne zaman doğrulandığını kaydeder. Bir satın almaya izin verilip verilmediğine karar vermez; bunu hâlâ her protokolün kendi kuralları yapar. Bu bağlamalar, referans kodumuzda testlerle birlikte bir taslaktır, yalnızca dahili incelemeden geçti ve henüz dış denetim yok; AP2, UCP veya ACP projelerine hiçbir şey önerilmedi. Örnek adlar ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "Bunu kullanmak için UCP'den izin almamız gerekir mi?",
+   "Hayır. UCP, satıcıların onay almadan kendi ters alan adları altında yetenek yayımlamasına izin verir. Yalnızca dev.ucp altındaki adlar için UCP kuruluna ihtiyaç vardır."
+  ],
+  [
+   "Yalnızca ES256 bilen platformları bozar mı?",
+   "Hayır. Satıcının ES256 imzasını tam olarak eskisi gibi doğrularlar. Testlerimizde UCP'nin kendi adımlarını izleyen bir doğrulayıcı, karşı imzalı ödeme adımını kabul ediyor."
+  ],
+  [
+   "Oturumu neden kilitliyoruz?",
+   "UCP, imzalarından herhangi biri doğrulandığında bir isteği kabul eder. Kilit olmazsa, kuantuma dayanıklı imzayı sökmek ES256'yı tek başına bırakırdı. Bu yetenek müzakere edildikten sonra, eksik veya hatalı bir karşı imza bir reddedilme sebebidir."
+  ]
+ ]
+}

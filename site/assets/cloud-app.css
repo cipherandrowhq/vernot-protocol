@@ -1,0 +1,99 @@
+/* VOICE work: the paid side of Cipher & Row, a calm enterprise app
+   IDEA the same company as cipherandrow.com: Cipher & Row lockup, emerald accent, white cards on a quiet gray desk
+   COLOUR gray desk #f4f6f5, white cards, ink #0d0d0c, emerald #087f5b; slate at night
+   TYPE Hanken Grotesk, JetBrains Mono for keys and hashes
+   LAYOUT laptop: top bar, left menu, cards; phone: top bar, menu as a scrolling row, cards stack
+   Loaded after style.css and portal.css (and admin.css) by the account portal and the staff console. */
+:root{--bg:light-dark(#ffffff,#141917);--desk:light-dark(#f4f6f5,#0e1210);--panel:light-dark(#f4f6f5,#1b211f);
+  --ink:light-dark(#0d0d0c,#ecefed);--soft:light-dark(#4f5552,#a3aba7);--rule:light-dark(#e1e5e3,#29312e);
+  --accent:light-dark(#087f5b,#34d399);--accent-ink:light-dark(#066a4b,#5fe3ad);--on-accent:light-dark(#ffffff,#04241b);
+  --ok:light-dark(#11713a,#56d38a);--fill:light-dark(#0d0d0c,#ecefed);
+  --code:light-dark(#f6f8fa,#161b22);--code-ink:light-dark(#1f2328,#e6edf3);
+  --card-shadow:0 1px 2px rgb(15 20 25/.05),0 8px 24px -16px rgb(15 20 25/.18)}
+body{background:var(--desk);font-family:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px}
+code,.mono,kbd,samp{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+a{text-decoration-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* top bar */
+.app-bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:0 max(3vw,16px);padding-top:env(safe-area-inset-top,0px)}
+.app-bar .wrap{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:14px;min-height:60px}
+.app-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.app-brand img{width:24px;height:auto}
+.app-brand b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.app-brand sup{font-size:.5em;line-height:0;vertical-align:.9em;margin-left:1px;font-weight:500}
+.app-brand span{font-size:14px;color:var(--soft);padding-left:11px;border-left:1px solid var(--rule)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .app-brand img{filter:invert(1)}}
+:root[data-theme=dark] .app-brand img{filter:invert(1)}
+.app-bar nav{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px}
+.app-bar nav a{color:var(--soft);text-decoration:none}
+.app-bar nav a:hover{color:var(--ink)}
+.app-env{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent-ink)}
+@media(max-width:600px){.app-brand span,.app-bar nav a{display:none}}
+
+/* page */
+main.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(3vw,16px)}
+.pt,.ad{max-width:1320px}
+.pt h1,.ad h1{font-size:clamp(26px,3vw,34px);font-weight:600}
+.pt-top,.ad-top{align-items:center;margin-bottom:20px}
+.demo{background:var(--bg);border:1px dashed var(--rule);border-radius:10px;padding:8px 12px;font-size:13.5px}
+
+/* buttons */
+.btn{border-radius:10px;font-weight:600;transition:background-color .18s,border-color .18s,color .18s,transform .12s,box-shadow .18s}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:var(--bg)}
+.btn.ghost:hover{background:var(--bg);border-color:var(--ink);color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.btn.danger:hover{background:var(--stop-bg);color:var(--stop);border-color:var(--stop)}
+
+/* cards */
+.meter-band,.panel,.tile,.state,.actions form,.banner{background:var(--bg);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--card-shadow)}
+.banner.warning{background:var(--warn-bg)}.banner.grace,.banner.stopped{background:var(--stop-bg)}
+.state.ok{background:color-mix(in srgb,var(--ok) 7%,var(--bg))}.state.warn{background:var(--warn-bg)}.state.down{background:var(--stop-bg)}
+.tile{padding:16px 18px}
+.tile b{font-size:30px}
+.scale{border-radius:10px;background:var(--panel)}
+.bars .row.now .bar i,.scale .line{border-color:var(--accent)}
+.bars .row.now .bar i{background:var(--accent)}
+.panel .scroll,.panel table{background:transparent}
+table th{font-size:13px;text-transform:none}
+tr.click:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.once{border:1px solid var(--rule)}
+input[type=email],input[type=text],input[type=password],input[type=number],select,.actions select,.actions input{border-radius:10px;transition:border-color .18s,box-shadow .18s}
+input:focus-visible,select:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.choice{background:var(--bg);transition:border-color .18s,background .18s}
+.choice:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+.tag.on{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.toast{border-radius:12px;box-shadow:0 12px 32px -12px rgb(0 0 0/.35);animation:toast-in .22s cubic-bezier(.2,.7,.2,1)}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}}
+
+/* sign in: a centred card */
+.signin{background:var(--bg);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--card-shadow);padding:clamp(22px,4vw,36px)}
+.signin::before{content:"";display:block;width:34px;height:43px;margin-bottom:18px;background:url("/assets/cr-mark.svg") no-repeat center/contain}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .signin::before{filter:invert(1)}}
+:root[data-theme=dark] .signin::before{filter:invert(1)}
+
+/* the menu: a left rail on a laptop, a scrolling row on a phone */
+.tabs{gap:2px;border:0}
+.tabs button{border-radius:10px;border-bottom:0;transition:background .18s,color .18s}
+.tabs button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:var(--card-shadow)}
+@media(min-width:960px){
+.pt,.ad{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:28px;align-items:start}
+.pt>*,.ad>*{grid-column:2}
+.pt>.tabs,.ad>.tabs{grid-column:1;grid-row:1/span 9;position:sticky;top:84px;flex-direction:column;overflow:visible;margin:0}
+.tabs button{text-align:left;width:100%}
+}
+@media(max-width:959px){.tabs{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:4px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button[aria-selected=true]{background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:none}}
+
+/* views fade in instead of jumping */
+@media(prefers-reduced-motion:no-preference){
+.pt>section,#view,.signin{animation:view-in .22s cubic-bezier(.2,.7,.2,1)}
+@keyframes view-in{from{opacity:0;transform:translateY(6px)}}
+}
+.app-foot{max-width:1320px;margin:0 auto;padding:8px max(3vw,16px) 32px;font-size:13px;color:var(--soft)}
+.signin h1{font-size:clamp(28px,3.4vw,36px);max-width:none}
+.panel h2,.hist h2,.ad h2,.pt h2{max-width:none;letter-spacing:-.01em}
+.tabs{flex-wrap:nowrap}
+.scale .used{background:var(--accent)}
+.bars .bar i{background:color-mix(in srgb,var(--ink) 78%,transparent)}

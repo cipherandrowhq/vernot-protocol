@@ -1,0 +1,27 @@
+{
+ "src": "464763ccb516",
+ "title": "Blind stamping: cap waktu independen tanpa mengirim pesan Anda",
+ "seoTitle": "Blind stamping untuk pesan agen AI: hanya sidik jari yang keluar dari jaringan Anda",
+ "description": "Dengan blind stamping, hanya id kunci, digest ML-DSA 64 byte, dan tanda tangan yang keluar dari jaringan Anda. Apa yang tetap dibuktikan stamp, dan apa yang tidak dapat diperiksanya.",
+ "summary": "Tim yang diatur regulasi menginginkan catatan netral tanpa menyerahkan isi pesan kepada siapa pun. Blind stamping mengirim sidik jari, bukan pesannya.",
+ "tldr": "<p>Stamp dari VERNOT Cloud memberi pesan bertanda tangan cap waktu independen dan tempat dalam log receipt yang tamper-evident. Dalam mode blind, pihak Anda hanya mengirim id kunci agent, digest ML-DSA 64 byte dari pesan bertanda tangan, dan tanda tangannya. Kami memverifikasi tanda tangan, memeriksa bahwa kunci valid, dan menandatangani balik dengan waktu kami. Kami tidak pernah melihat isinya, sehingga kami tidak dapat menjalankan aturan isi atau penilaian atasnya. Blind stamping hadir saat peluncuran Cloud.</p>",
+ "body": "\n<h2>Mengapa blind</h2>\n<p>Bank, perusahaan asuransi, dan tim layanan kesehatan menginginkan catatan yang tidak dikuasai satu pihak pun. Banyak dari mereka tidak dapat mengirim isi pesan ke layanan luar, bahkan yang hanya menyimpan sidik jari sesudahnya. Blind stamping berarti isinya tidak pernah keluar sejak awal.</p>\n\n<h2>Apa yang dikirim</h2>\n<p>Tanda tangan ML-DSA dihitung atas digest 64 byte dari pesan. Mode blind mengirim digest itu, tanda tangannya, dan id kunci agent. Itu cukup bagi kami untuk memverifikasi tanda tangan terhadap kunci di registry, tanpa pesannya sendiri.</p>\n<ul>\n<li>Kami memeriksa tanda tangan dan bahwa kunci valid, tidak dicabut, pada saat itu.</li>\n<li>Kami menandatangani balik dengan kunci ML-DSA dan waktu kami, lalu menambahkan stamp ke log receipt.</li>\n<li>Receipt mencatat bahwa stamp itu blind.</li>\n</ul>\n\n<h2>Apa yang tidak dapat dilakukannya</h2>\n<p>Kami tidak pernah melihat isinya, sehingga aturan isi (\"agent ini tidak boleh menyetujui di atas $10,000\") dan penilaian pesan tidak dapat berjalan. Jika Anda membutuhkan itu diperiksa oleh kami, gunakan stamp penuh. Banyak tim akan mencampur: blind sebagai default, penuh untuk pesan yang tercakup aturan mereka.</p>\n\n<h2>Memilih per stamp, dan per akun</h2>\n<ul>\n<li>Setiap stamp dapat penuh atau blind. SDK dan gateway menerima default, dan Anda dapat menimpanya pada setiap panggilan.</li>\n<li>Setiap akun menetapkan kebijakan: izinkan keduanya, hanya blind, atau hanya penuh. Hanya-blind untuk seluruh organisasi tersedia di paket Enterprise.</li>\n<li>Kedua mode dihitung sama terhadap kuota Anda.</li>\n</ul>\n<p>Blind stamping hadir saat peluncuran Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Harga yang direncanakan</a> · <a href=\"/handoff-chains.html\">Rantai handoff bertanda tangan</a></p>",
+ "faq": [
+  [
+   "Apa yang keluar dari jaringan saya dengan blind stamping?",
+   "Id kunci agent, digest ML-DSA 64 byte dari pesan bertanda tangan, dan tanda tangannya. Tidak ada isi pesan."
+  ],
+  [
+   "Apa yang tetap dibuktikan stamp blind?",
+   "Kunci mana yang menandatangani pesan, bahwa kunci valid pada saat itu, dan kapan pihak independen pertama kali melihatnya. Siapa pun kemudian dapat memeriksa stamp terhadap pesan lengkap yang Anda simpan."
+  ],
+  [
+   "Apa yang tidak dapat dilakukan stamp blind?",
+   "Kami tidak pernah melihat isinya, sehingga kami tidak dapat menerapkan aturan isi atau penilaian pesan. Itu membutuhkan stamp penuh."
+  ],
+  [
+   "Apakah blind stamping lebih mahal?",
+   "Tidak. Stamp blind dan penuh dihitung sama terhadap kuota stamp Anda. Kebijakan hanya-blind untuk seluruh organisasi adalah fitur Enterprise."
+  ]
+ ]
+}

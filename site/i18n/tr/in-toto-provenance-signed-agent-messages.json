@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto ve VERNOT: bir mesajdan build'e geri dönüş",
+ "seoTitle": "Yapay zekâ ajanları için in-toto ve SLSA provenance: imzalı mesajları doğrulanmış bir build'e bağlayın",
+ "description": "in-toto bir ajanın nasıl derlendiğini doğrular. VERNOT ne söylediğini imzalar. İkisini bağlayın; alıcı, hiçbir doğrulanmış build'in sahip olmadığı bir anahtardan gelen mesajı reddedebilir.",
+ "summary": "Tedarik zinciri doğrulamaları kodu kapsar. İmzalı mesajlar kodun ne söylediğini kapsar. Bağlamak, pipeline dışında dağıtılmış anahtarları yakalar.",
+ "tldr": "<p>in-toto ve SLSA, yazılımın nasıl derlendiğini tarif eder: hangi kaynak, hangi derleyici (builder), hangi çıktı özeti. Çalışan ajanın sonradan ne gönderdiği hakkında hiçbir şey söylemezler. VERNOT her mesajı imzalar, ama tek başına kayıtlı herhangi bir anahtarı kabul eder. Ajanın anahtar kimliğini build attestation'ına koyun; alıcı bir mesajı bir build'e kadar izleyebilir. Demomuzda pipeline dışında kaydedilmiş bir anahtardan gelen mesaj imza olarak doğrulandı ama provenance kontrolünde başarısız oldu.</p>",
+ "body": "\n<p><a href=\"https://in-toto.io/\">in-toto</a> ifadeleri, bir build'in hangi artifact'ı ürettiğini söyler. O ifadeye ajanın VERNOT anahtar kimliklerini ekleyin; bir mesaj build'ine kadar izlenebilir.</p>\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Doğrulanmış build'den gelen ajan için <code>4 true true</code>, onun dışında kaydedilmiş bir anahtar için <code>4 true false</code> yazdırır. İki imza da geçerlidir; yalnızca bir anahtar bir attestation'da yer alır.</p>\n<div class=\"scroll\"><table><thead><tr><th>Saldırı</th><th>Yalnızca in-toto</th><th>Yalnızca VERNOT</th><th>İkisi birlikte</th></tr></thead><tbody>\n<tr><td>Kendi kayıtlı anahtarıyla yetkisiz dağıtım</td><td>Görülmez: hiçbir build imzalamaz</td><td>Kabul edilir: anahtar kayıtlı</td><td>Reddedilir: hiçbir attestation anahtarı adlandırmıyor</td></tr>\n<tr><td>Gönderildikten sonra düzenlenen mesaj</td><td>Görülmez</td><td>Reddedilir</td><td>Reddedilir</td></tr>\n</tbody></table></div>\n<p>Sınırlar: demo, in-toto yerleşimini Sigstore olmadan modeller ve doğrulanmış bir dağıtımdan kopyalanan bir anahtar yine de geçer. Anahtarları donanımda ya da bir gizli bilgi deposunda tutun.</p>\n<p>VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. Demo sürüm adayında çalışır; tam betik <code>content/code/crossovers2.mts</code> dosyasındadır. Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "Bu Sigstore mu?",
+   "Hayır. Demo, VERNOT üzerinden bir ML-DSA-44 builder anahtarıyla imzalanmış in-toto Statement v1 yerleşimini kullanır. Sigstore'un Fulcio veya Rekor bileşenlerini kullanmaz."
+  ],
+  [
+   "Neyi kanıtlar?",
+   "Mesajı imzalayan anahtarın, güvendiğiniz bir builder'dan gelen bir build attestation'ında adlandırıldığını. Çalışan kodun dağıtımdan sonra değiştirilmediğini kanıtlamaz."
+  ]
+ ]
+}

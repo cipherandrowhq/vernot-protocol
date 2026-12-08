@@ -1,0 +1,23 @@
+{
+ "src": "e82a32e97f63",
+ "title": "Robot kararları için makbuzlar",
+ "seoTitle": "İmzalı robot komutları ve kurcalanamaz bir kara kutu: robotlar için kuantum güvenli makbuzlar",
+ "description": "Robotlar fiziksel dünyada hareket eder, bu yüzden kimin neyi emrettiği önemlidir. VERNOT operatör komutlarını imzalar, herkesin kontrol edebileceği bir kara kutu kaydı tutar ve robottan robota devirleri ML-DSA-44 ile imzalar.",
+ "summary": "İmzalı mesajların robotlara uyduğu üç yer: operatör komutları, olay kaydı ve robotlar ile yapay zekâ ajanları arasındaki devirler. Uymadığı bir yer: motor kontrol döngüleri.",
+ "tldr": "<p>Bir robot yapmaması gereken bir şey yaptığında ilk soru, ona kimin söylediğidir. VERNOT her komuta, olaya ve devire bir ML-DSA-44 imzası ve isterseniz herkese açık bir logda bir makbuz verir. Üç yere uyar: filo operatörünün komutları, böylece taklit komutlar reddedilir; sigortacıların, düzenleyicilerin ve mahkemelerin operatöre güvenmeden kontrol edebileceği bir kara kutu kaydı; ve uzun hizmet ömürlerinin kuantum güvenliğini önemli kıldığı, robotlar ile yapay zekâ ajanları arasındaki devirler. Motor kontrol döngüleri için değildir. O katmanı SROS2 güvence altına alır.</p>",
+ "body": "\n<p>Robotlar emirleri filo yazılımından, insanlardan ve giderek daha fazla yapay zekâ ajanlarından alır. Bir depoda, sokakta ya da hastanede bir şey ters gittiğinde herkes aynı şeyi soracaktır: robota ne söylendi, kim söyledi ve ne zaman?</p>\n<h2>1. Operatörden imzalı komutlar</h2>\n<p>Filo operatörü her komutu kendi anahtarıyla imzalar. Robot bir komutu yalnızca imza doğrulanırsa, anahtarın o konuda (topic) izni varsa ve komut taze ve daha önce görülmemişse çalıştırır. Taklit edilmiş ya da tekrar oynatılmış bir komut düşürülür ve loglanır. Bir kurcalama laboratuvarı için <a href=\"/robots.html\">robotlar sayfasına</a> bakın.</p>\n<h2>2. Herkesin kontrol edebileceği bir kara kutu</h2>\n<p>Bir olaydan sonra operatörün kendi logları, sigortacısının, düzenleyicinin ya da bir mahkemenin güvenmek zorunda olduğu kanıttır. Yalnızca eklemeli bir logda makbuzları olan imzalı komutlar ve olaylar, bunların herhangi biri tarafından yalnızca açık anahtarlarla kontrol edilebilir ve değiştirilmiş bir kayıt eşleşmez. Makbuz loguna yalnızca bir parmak izi gider, veri asla gitmez. 20 Ocak 2027'den itibaren uygulanan AB Makine Yönetmeliği, makinelerden yazılımlarındaki müdahalelerin kanıtını tutmalarını ister. İmzalı kayıtlar bu kanıtı tartışılması zor kılmanın bir yoludur; bir uyumluluk iddiası değildir.</p>\n<h2>3. Robotlar ve yapay zekâ ajanları arasındaki devirler</h2>\n<p>Bir planlama ajanı bir görevi bir robota devreder, o da bir kısmını başka bir robota devreder. Her devir, alıcısına bağlı imzalı bir mesajdır; bu yüzden yolda yönlendirilemez ya da düzenlenemez. Robotlar çoğu zaman uzun yıllar hizmette kalır ve onlarla ilgili kayıtların daha da uzun süre geçerli kalması gerekir. ML-DSA-44, NIST'in kuantum sonrası bir imzasıdır; bu yüzden klasik imzalar taklit edilebilir hale geldikten sonra bile kanıt geçerli kalır.</p>\n<h2>Uymadığı yerler</h2>\n<ul><li><strong>Motor kontrol döngüleri.</strong> Mesaj başına bir imza için çok hızlı ve çok sık. Taşımayı SROS2 kapsar.</li><li><strong>Ham sensör akışları.</strong> Toplu ve akış imzalamayı bekleyin.</li><li><strong>Anahtar depolama.</strong> Anahtarların nerede duracağını, örneğin bir TPM ya da güvenli eleman, robotun sahibi belirler. Donanımda tutulan anahtarlar için bir imzalayıcı arayüzü sonraki listemizde.</li></ul>\n<p>VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a> ile başlayın.</p>\n",
+ "faq": [
+  [
+   "Bu, SROS2'nin yerini alır mı?",
+   "Hayır. SROS2 (DDS Security), ROS 2 grafiğinde katılımcıları doğrular, erişimi denetler ve trafiği şifreler. Mesajları oturum anahtarlarıyla korunur; bu yüzden kaydedilmiş bir mesaj dışarıdan biri tarafından sonradan kontrol edilemez. VERNOT, mesajla birlikte giden ve yıllar sonra bile doğrulanan bir imza ekler."
+  ],
+  [
+   "Kontrol döngüleri için yeterince hızlı mı?",
+   "Hayır ve öyle olması amaçlanmıyor. Bir imza yaklaşık 2.4 KB'dır ve doğrulama bir ila iki milisaniye mertebesinde sürer. Komutlar, görev değişiklikleri, olaylar ve devirler için kullanın; her eklem güncellemesi için değil."
+  ],
+  [
+   "Sensör logları ne olacak?",
+   "Her örneği imzalamak çok fazla. Tek bir imzanın bir örnek öbeğini kapsadığı toplu veya akış imzalamayı kullanın. İkisi de SDK'da isteğe bağlı modlardır (spesifikasyon 8.6 ve 8.7, hâlâ incelemede); komutlar ve diğer eylemler yine kendi imzalarını alır."
+  ]
+ ]
+}

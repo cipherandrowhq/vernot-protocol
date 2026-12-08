@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>VERNOT</title>
+<meta name="description" content="VERNOT is a small, open format for signed messages between AI agents, built on NIST post-quantum signatures.">
+<style>
+/* One page, plain text, a grammar box on the side. Draft for vernot.dev, not for launch. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--soft:light-dark(#555,#aaa);--box:light-dark(#f3f3f3,#1d1d1d);--rule:light-dark(#ddd,#333);--link:light-dark(#0645ad,#8ab4f8);--track:light-dark(#333,#ccc);--node:light-dark(#fffbe6,#2a2616)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Verdana,Geneva,system-ui,sans-serif}
+a{color:var(--link)}
+.page{max-width:1120px;margin:0 auto;padding:24px 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:40px}
+header{grid-column:1/-1;border-bottom:1px solid var(--rule);padding-bottom:14px}
+header h1{font-size:44px;margin:0;letter-spacing:.02em}
+header h1 sup,footer sup{font-size:.4em;font-weight:400}
+header p{margin:2px 0 10px;color:var(--soft)}
+nav{font-size:15px}
+nav a{margin-right:14px;white-space:nowrap}
+main h2{font-size:22px;margin:34px 0 8px}
+main p,main li{max-width:64ch}
+main ol,main ul{padding-left:24px}
+main li{margin-bottom:4px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em}
+table{border-collapse:collapse;margin:8px 0 4px;font-size:15px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--soft);font-weight:400}
+.rr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 0;margin:16px 0 8px;padding:0}
+.rr>span{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 9px}
+.rr>span::before{content:"";position:absolute;left:0;right:0;top:16px;border-top:2px solid var(--track);z-index:0}
+.rr b{position:relative;z-index:1;display:block;background:var(--node);border:2px solid var(--track);padding:4px 12px;font:600 14px/20px ui-monospace,Menlo,Consolas,monospace}
+.rr b.end{border-radius:16px;padding:4px 10px}
+.rr small{font-size:12px;color:var(--soft);margin-top:4px}
+.note{font-size:14px;color:var(--soft)}
+aside{background:var(--box);padding:16px 18px;align-self:start;position:sticky;top:16px;font-size:14px}
+aside h3{margin:0 0 8px;font-size:15px}
+aside pre{margin:0 0 14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+aside pre b{font-weight:700}
+footer{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:14px;font-size:14px;color:var(--soft)}
+@media(max-width:860px){.page{grid-template-columns:minmax(0,1fr);gap:24px}aside{position:static}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>VERNOT<sup>™</sup></h1>
+  <p>Verified Notation, by Cipher &amp; Row<sup>™</sup></p>
+  <nav><a href="/spec.html">Specification</a><a href="/test-vectors.html">Test vectors</a><a href="/checker.html">Checker</a><a href="/sdks.html">SDKs</a><a href="/blog/index.html">Blog</a><a href="https://cipherandrow.com/">VERNOT Cloud</a></nav>
+</header>
+
+<main>
+<h2 style="margin-top:8px">Introducing VERNOT</h2>
+<p>VERNOT (Verified Notation) is a small, open format for messages between AI agents. The agent that sends a message signs it. The agent that gets it checks the signature before it acts.</p>
+<p>The signatures use ML-DSA, the post-quantum standard NIST published in 2024 (FIPS 204). They are built to hold up against quantum computers, not only today's attacks.</p>
+<p>VERNOT rests on two rules:</p>
+<ol>
+  <li>Sign every message, and address it to one recipient.</li>
+  <li>Check every message before you act on it.</li>
+</ol>
+<p>It works alongside MCP, A2A and x402. It does not replace them.</p>
+
+<h2>A message</h2>
+<p>A message is a JSON object with seven fields. All are required.</p>
+<div class="rr" role="img" aria-label="A message: id, type, content, confidence, metadata, timestamp, signature, in that order, inside braces."><span><b class="end">{</b></span><span><b>id</b></span><span><b>type</b></span><span><b>content</b></span><span><b>confidence</b></span><span><b>metadata</b></span><span><b>timestamp</b></span><span><b>signature</b></span><span><b class="end">}</b></span></div>
+<table>
+  <tr><th>Field</th><th>What it holds</th></tr>
+  <tr><td><code>id</code></td><td>A unique ID, such as <code>resp_3f9a0c12be44</code></td></tr>
+  <tr><td><code>type</code></td><td>A name from the type registry, such as a request or a tool call</td></tr>
+  <tr><td><code>content</code></td><td>The text of the message</td></tr>
+  <tr><td><code>confidence</code></td><td>A number from 0 to 1, or <code>null</code></td></tr>
+  <tr><td><code>metadata</code></td><td>An object of extra fields. No arrays.</td></tr>
+  <tr><td><code>timestamp</code></td><td>When it was made, in UTC, like <code>2026-12-04T09:30:00.000Z</code></td></tr>
+  <tr><td><code>signature</code></td><td>In plain JSON, a SHA-256 digest. The real signature travels outside the message.</td></tr>
+</table>
+<p class="note">Full rules: <a href="/spec.html">specification</a>, Section 4.</p>
+
+<h2>Four forms</h2>
+<p>The same message can travel in four forms. Models always read the JSON form.</p>
+<table>
+  <tr><th>Form</th><th>What it is</th><th>Signed</th><th>Encrypted</th></tr>
+  <tr><td>VERNOT-J</td><td>Plain JSON</td><td>No</td><td>No</td></tr>
+  <tr><td>VERNOT-N</td><td>Compact binary</td><td>No</td><td>No</td></tr>
+  <tr><td>VERNOT-NQ</td><td>Signed binary</td><td>ML-DSA-44</td><td>No</td></tr>
+  <tr><td>VERNOT-BQE</td><td>Signed and encrypted binary</td><td>ML-DSA-44</td><td>X-Wing and AES-256-GCM</td></tr>
+</table>
+<p>Between two parties, send NQ, or BQE if the content is private. J and N have no signature, so they only catch accidents.</p>
+
+<h2>A signed message</h2>
+<p>A signed message is four parts in a row. The signature covers the first three, so none of them can be changed or moved to another message.</p>
+<div class="rr" role="img" aria-label="A signed message: body, then recipient key ID, then signer key ID, then signature."><span><b>body</b><small>the message</small></span><span><b>to</b><small>32 bytes</small></span><span><b>key_id</b><small>32 bytes</small></span><span><b>sig</b><small>2,420 bytes</small></span></div>
+<p><code>to</code> names the agent the message is for. <code>key_id</code> names the agent that signed it: it is the SHA-256 of that agent's public key.</p>
+
+<h2>Checking a message</h2>
+<p>A receiver takes these steps in order and stops at the first one that fails.</p>
+<ol>
+  <li>Is it a signed form? Refuse unsigned messages from other parties.</li>
+  <li>Is the signer's key known, and not revoked or expired?</li>
+  <li>Does the signature check out?</li>
+  <li>Is the message addressed to me?</li>
+  <li>Is it fresh, and not one I have already seen?</li>
+  <li>Only now, read the content.</li>
+</ol>
+<p>The answer is one word: <code>verified</code>, or the error code of the step that failed, such as <code>bad_signature</code> or <code>replay</code>. A failed message is never acted on.</p>
+
+<h2>Implementations</h2>
+<ul>
+  <li>TypeScript: the reference SDK, <code>vernot</code> 0.1.0. Tested on Node and Cloudflare Workers.</li>
+  <li>Python: <code>vernot</code> 0.1.0.</li>
+</ul>
+<p>You do not need our code. Write your own from the <a href="/spec.html">specification</a>, pass the <a href="/test-vectors.html">test vectors</a>, and say "implements VERNOT draft-00".</p>
+
+<h2>Free and open</h2>
+<p>The specification, SDKs, test vectors and checker are free. Signing and verifying are free, with no cap. Cipher &amp; Row's patent rights that cover the spec are royalty free for every implementer.</p>
+<p>If you want a neutral third party to stamp, timestamp and keep a record of your messages, Cipher &amp; Row runs <a href="https://cipherandrow.com/">VERNOT Cloud</a>. It is optional.</p>
+</main>
+
+<aside aria-label="Grammar">
+<h3>Message</h3>
+<pre><b>message</b>
+  { "id": string,
+    "type": string,
+    "content": string,
+    "confidence": number | null,
+    "metadata": object,
+    "timestamp": time,
+    "signature": digest }
+
+<b>time</b>
+  YYYY-MM-DDTHH:MM:SS.sssZ
+
+<b>digest</b>
+  64 lowercase hex characters</pre>
+<h3>Signed wire (NQ version 2)</h3>
+<pre><b>wire</b>
+  body to key_id sig
+
+<b>body</b>
+  0x11 VERNOT-N message
+
+<b>to</b>, <b>key_id</b>
+  32 bytes each
+
+<b>sig</b>
+  ML-DSA-44 over body to key_id
+  2,420 bytes</pre>
+<h3>Results</h3>
+<pre>verified
+unverified
+<i>error code</i></pre>
+</aside>
+
+<footer>
+  Specification draft-00. Internet-Draft <code>draft-cipherandrow-vernot-00</code>, not yet submitted, not an IETF standard.
+  Pre-1.0: internal review only, no outside audit yet.
+  Contact <a href="mailto:sales@cipherandrow.com">sales@cipherandrow.com</a>.
+  VERNOT<sup>™</sup> and Cipher &amp; Row<sup>™</sup>.
+</footer>
+
+</div>
+</body>
+</html>

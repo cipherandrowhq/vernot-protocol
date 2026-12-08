@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Fastigheter: signerade betalningsinstruktioner mellan tillträdesagenter",
+ "seoTitle": "AI-agenter vid fastighetsaffärer: signerade betalningsinstruktioner",
+ "description": "Bedrägerier med banköverföringar vid fastighetsaffärer börjar oftast med ändrade betalningsinstruktioner. När agenter hos titel-, deposition- och långivarsidan utbyter dem låter signering av varje meddelande mottagaren avvisa ett ändrat eller förfalskat.",
+ "summary": "Betalningsinstruktioner som den mottagande agenten kan kontrollera innan pengar flyttas.",
+ "tldr": "<p>Överföringsbedrägerier vid tillträden fungerar oftast genom att ändrade betalningsinstruktioner skickas så att de ser ut att komma från titel- eller depositionsbolaget. När agenter förmedlar de instruktionerna kan mottagaren kontrollera signaturen mot avsändarens publicerade nyckel: ett ändrat kontonummer misslyckas, och ett meddelande från en nyckel den inte litar på avvisas. Det täcker hoppet mellan agenter. Det ersätter inte att ringa ett känt nummer för att bekräfta innan medel skickas.</p>",
+ "body": "\n<h2>Där agenter förmedlar uppgifter om pengar</h2>\n<ul>\n<li>Ett titelbolags agent skickar betalningsinstruktioner till en långivares eller köpares assistent.</li>\n<li>En depositionsagent bekräftar mottagna medel till andra sidan.</li>\n<li>En agent för transaktionskoordinering skickar dokumentpaket för signering.</li>\n</ul>\n\n<h2>Vad signeringen tillför</h2>\n<ol>\n<li>Titelagenten signerar instruktionerna med sin nyckel, adresserade till köparens assistent.</li>\n<li>Assistenten kontrollerar nyckeln mot titelbolagets publicerade nycklar och kontrollerar sedan signatur, mottagare och aktualitet.</li>\n<li>Varje ändring av kontot eller beloppet misslyckas med <code>bad_signature</code>, och assistenten stannar och flaggar det.</li>\n</ol>\n<p>En <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a> lägger till en oberoende tidsstämpel, användbar om en tvist hänger på vilka instruktioner som skickades först.</p>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det hindrar inte en person från att agera på ett osignerat e-postmeddelande. Utbilda för det och bekräfta per telefon.</li>\n<li>Det bevisar vilken nyckel som signerade, inte att företagets personal godkände. Skydda nycklarna.</li>\n<li>Det flyttar eller håller inte pengar.</li>\n</ul>\n<p class=\"small\">VERNOT bevisar vilken nyckel som signerade ett meddelande, att det inte ändrades, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att du följer någon regel. Det är ännu inte på 1.0, har bara genomgått interna granskningar och ingen extern granskning, och har inga kunder inom den här sektorn ännu. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Kan signering stoppa bedrägerier med banköverföringar vid fastighetsaffärer?",
+   "Det stoppar ändrade eller förfalskade instruktioner mellan agenter som kontrollerar signaturer. Det hjälper inte om en person övertalas att använda nya uppgifter som skickats per e-post utanför det flödet, så behåll bekräftelsesteget per telefon."
+  ],
+  [
+   "Vad ska en signerad betalningsinstruktion innehålla?",
+   "Tillträdes- eller ärendenumret, mottagarkontots uppgifter, beloppet, mottagarens nyckel-id och en tid. Om allt signeras bryter en ändring av något enskilt fält signaturen."
+  ]
+ ]
+}

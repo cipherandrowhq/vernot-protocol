@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT פוסט-קוונטי: חתימה על JWS עם ML-DSA (RFC 9964), ומתי צריך יותר",
+ "seoTitle": "JWT ו-JWS פוסט-קוונטיים עם ML-DSA (RFC 9964): דוגמה עובדת",
+ "description": "RFC 9964 מוסיף ML-DSA ל-JOSE ול-COSE: alg בערכים ML-DSA-44, -65 ו-87, סוג מפתח AKP וזרע של 32 בתים כמפתח הפרטי. דוגמת JavaScript שנבדקה, מחיר הגודל, ומתי JWT אינו מספיק להודעות סוכנים.",
+ "summary": "ל-JOSE יש כעת חתימות פוסט-קוונטיות. JWS עם ML-DSA שעובד בכ-25 שורות, מה זה עולה בגודל, ומה הודעות סוכנים צריכות בנוסף.",
+ "tldr": "<p>מאז מאי 2026, <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> מאפשר לחתום על JWS או JWT עם ML-DSA: ה-<code>alg</code> הוא <code>ML-DSA-44</code>, <code>ML-DSA-65</code> או <code>ML-DSA-87</code>, המפתחות משתמשים בסוג המפתח החדש <code>AKP</code>, והמפתח הפרטי הוא זרע של 32 בתים. המחיר הוא גודל: JWT עם ML-DSA-44 הוא מעל 3,000 תווים. לטוקנים, השתמשו בו. להודעות סוכנים שמחייבות מישהו במשהו, תרצו גם קישור לנמען, בדיקות שחזור וחותמת זמן עצמאית, ש-JWT משאיר לכם.</p>",
+ "body": "\n<h2>מה RFC 9964 מגדיר</h2>\n<ul>\n<li><b>אלגוריתמים.</b> ערכי <code>alg</code> של JOSE: <code>ML-DSA-44</code>, <code>ML-DSA-65</code> ו-<code>ML-DSA-87</code>; אלגוריתמי COSE -48, -49, -50.</li>\n<li><b>מפתחות.</b> סוג מפתח חדש, <code>AKP</code> (Algorithm Key Pair), עם <code>pub</code> למפתח הציבורי ו-<code>priv</code> למפתח הפרטי. עבור ML-DSA, <code>priv</code> הוא הזרע של 32 בתים. <code>alg</code> נדרש במפתח.</li>\n<li><b>הקשר.</b> תמיד ריק. ML-DSA יכול לקשור חתימה למטרה עם מחרוזת הקשר, אבל JOSE משאיר זאת לכותרת ולטענות.</li>\n<li><b>בלי pre-hash.</b> רק ML-DSA טהור רשום.</li>\n</ul>\n\n<h2>JWT עם ML-DSA שעובד ב-JavaScript</h2>\n<p>ספריות JOSE מוסיפות ML-DSA ככל שסביבות הריצה מקבלות אותו ב-WebCrypto. עד שלשלכם יהיה, הפורמט פשוט מספיק כדי לעשות אותו ביד עם <code>@noble/post-quantum</code>. זה רץ כפי שהוא כתוב:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>הוא מדפיס את אורך הטוקן, <code>true</code> לטוקן האמיתי, ו-<code>false</code> לטוקן עם מטען שהוחלף. שימו לב לבדיקה של <code>alg</code>: כמו בכל JWT, לעולם אל תיתנו לטוקן לבחור את האלגוריתם שלו.</p>\n\n<h2>מה זה עולה</h2>\n<p>גודל. חתימת ML-DSA-44 היא 2,420 בתים, ולכן הטוקן שלמעלה הוא 3,379 תווים. טוקן שנחתם עם ES256 או EdDSA הוא בדרך כלל כמה מאות. חלק מה-proxies מגבילים כותרות ל-8 KB, ו-cookies לכ-4 KB, ולכן JWT פוסט-קוונטי יכול לשבור דברים שעבדו קודם. ML-DSA-65 ו-ML-DSA-87 גדולים עוד יותר; ראו <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 או 87?</a>.</p>\n\n<h2>מתי JWT אינו מספיק להודעות סוכנים</h2>\n<p>JWT הוא טוקן נושא טוב: הוא אומר מי הנפיק אותו ועד מתי. הודעות סוכנים שונות. החזר, הזמנה או קריאת כלי הם הצהרה שמישהו עשוי לחלוק עליה אחר כך, ו-JWT משאיר לכם את החלקים שחשובים לכך:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>צורך</th><th>JWS / JWT</th><th>הודעת VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"צורך\">חתימה פוסט-קוונטית</td><td data-l=\"JWS / JWT\">כן, עם RFC 9964</td><td data-l=\"VERNOT\">כן, ML-DSA-44</td></tr>\n<tr><td data-l=\"צורך\">קשורה לנמען אחד</td><td data-l=\"JWS / JWT\">אם אתם קובעים ובודקים <code>aud</code></td><td data-l=\"VERNOT\">תמיד חתומה ונבדקת</td></tr>\n<tr><td data-l=\"צורך\">שחזור נדחה</td><td data-l=\"JWS / JWT\">אם אתם עוקבים אחרי <code>jti</code> בעצמכם</td><td data-l=\"VERNOT\">מזהה ההודעה נבדק מול חלון</td></tr>\n<tr><td data-l=\"צורך\">הפרדת מטרות</td><td data-l=\"JWS / JWT\">כותרת וטענות (ההקשר ריק)</td><td data-l=\"VERNOT\">מחרוזת הקשר של ML-DSA בתוספת הודעה מוגדרת סוג</td></tr>\n<tr><td data-l=\"צורך\">משתלב בתוך הודעות MCP ו-A2A</td><td data-l=\"JWS / JWT\">אתם מתכננים לאן זה הולך</td><td data-l=\"VERNOT\">מוגדר: <code>_meta</code> ב-MCP, <code>metadata</code> ב-A2A</td></tr>\n<tr><td data-l=\"צורך\">חותמת זמן עצמאית ויומן קבלות</td><td data-l=\"JWS / JWT\">לא חלק מ-JOSE</td><td data-l=\"VERNOT\">חותמות אופציונליות מ-VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>השתמשו ב-JWS במקום שבו טוקן הוא מה שצריך. להודעות סוכנים, התחילו עם ה-<a href=\"/quickstart.html\">VERNOT quickstart</a>.</p>",
+ "faq": [
+  [
+   "האם יש תקן JWT פוסט-קוונטי?",
+   "כן. RFC 9964 (מאי 2026, Proposed Standard) רושם את ML-DSA-44, ML-DSA-65 ו-ML-DSA-87 כערכי alg של JOSE ואלגוריתמי COSE -48, -49, -50, עם סוג מפתח חדש AKP (Algorithm Key Pair)."
+  ],
+  [
+   "איך נראה JWK של ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. JWK פרטי מוסיף \"priv\", ש-RFC 9964 קובע שחייב להיות הזרע של 32 הבתים, לא המפתח הסודי המורחב."
+  ],
+  [
+   "האם אפשר להשתמש במחרוזת הקשר של ML-DSA ב-JWS?",
+   "לא. RFC 9964 קובע את ההקשר כמחרוזת ריקה. שימו כל הפרדת מטרה או קהל בכותרת או בטענות במקום זאת, למשל typ ו-aud."
+  ],
+  [
+   "מה גודלו של JWT פוסט-קוונטי?",
+   "חתימת ML-DSA-44 לבדה היא 2,420 בתים, כ-3,227 תווים ב-base64url. טוקן הדוגמה שלנו הוא 3,379 תווים, לעומת כמה מאות בטוקן ES256 או EdDSA. בדקו מגבלות גודל של כותרות ו-cookies לפני המעבר."
+  ],
+  [
+   "האם HashML-DSA (pre-hash) מותר ב-JOSE?",
+   "לא ב-RFC 9964. הוא מגדיר ML-DSA טהור בלבד; גרסת pre-hash תצטרך רישומי אלגוריתמים חדשים."
+  ]
+ ]
+}

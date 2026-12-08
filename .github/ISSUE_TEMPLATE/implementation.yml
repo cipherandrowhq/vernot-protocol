@@ -1,0 +1,23 @@
+name: List my implementation
+description: You wrote VERNOT in another language and it passes the test vectors.
+labels: [implementation]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Link
+    validations:
+      required: true
+  - type: input
+    id: lang
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    id: vectors
+    attributes:
+      label: Which vector files pass
+      description: Paste the summary of your vector run.
+    validations:
+      required: true

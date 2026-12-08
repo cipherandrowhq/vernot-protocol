@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: uma cossignatura à prova de computação quântica para cada checkout",
+ "seoTitle": "Assinaturas de checkout à prova de computação quântica no UCP (Universal Commerce Protocol) com VERNOT",
+ "description": "Uma capacidade de fornecedor do UCP que acrescenta uma cossignatura ML-DSA ao lado da assinatura ES256 do comerciante, trava a sessão para que não possa ser removida e vincula o checkout aos seus mandatos AP2.",
+ "summary": "Os comerciantes do UCP assinam checkouts com ES256. Uma capacidade de fornecedor acrescenta uma cossignatura ML-DSA sem quebrar ninguém.",
+ "tldr": "<p>No UCP com mandatos AP2, o comerciante assina cada checkout com ES256 para que o agente não possa mudar o preço nem os itens. Essa assinatura é a base do mandato do cliente e é do tipo que um computador quântico pode forjar. O VERNOT acrescenta uma capacidade de fornecedor, <code>dev.vernot.commerce.evidence</code>, sob as próprias regras do UCP para namespaces de fornecedor. O comerciante adiciona uma cossignatura ML-DSA (ou ML-DSA mais Ed25519) ao lado da ES256, a assinatura ES256 a cobre e, uma vez negociada, um checkout sem ela é recusado. As plataformas que não usam a capacidade não veem nenhuma mudança.</p>",
+ "body": "\n<h2>O que faz a assinatura do comerciante no UCP?</h2>\n<p>Quando a extensão AP2 Mandates do UCP está ativa, o comerciante assina toda resposta de checkout: os itens, os totais, tudo exceto o campo <code>ap2</code>, em JSON canônico. A plataforma a confere antes de mostrar o checkout ao cliente, e o mandato do cliente é construído sobre ela. Se essa assinatura puder ser forjada, a cesta que o cliente aprovou também pode.</p>\n\n<h2>O que a capacidade acrescenta?</h2>\n<ol>\n<li>O comerciante cossigna o checkout (sem <code>ap2</code> e <code>vernot</code>) com a sua chave VERNOT, como JSON assinado legível.</li>\n<li>A cossignatura vai em um novo campo <code>vernot</code>.</li>\n<li>Em seguida, o comerciante assina o <code>merchant_authorization</code> ES256 exatamente como o UCP determina. Como apenas o <code>ap2</code> é excluído, essa assinatura também cobre a cossignatura.</li>\n</ol>\n<p>Assim, a assinatura ES256 protege a cossignatura contra troca, e a cossignatura protege o checkout contra uma futura falsificação de ES256. Nos nossos testes, alterar o preço quebra as duas, e mover uma cossignatura de outro checkout quebra as duas.</p>\n\n<h2>Como se vincula ao AP2 e aos pagamentos?</h2>\n<p>O AP2 calcula o hash do checkout do comerciante para vincular os mandatos a ele. O nosso registro de evidência do checkout UCP carrega o mesmo hash, então o checkout, os dois mandatos e o pagamento se juntam em uma única trilha. O UCP não detalha como a sua assinatura destacada do comerciante se torna o token de checkout do AP2. Nós a lemos como a mesma assinatura com o payload recolocado, que é verificada com a mesma chave. O rascunho diz isso.</p>\n\n<h2>Qual é o status, com honestidade?</h2>\n<p>A capacidade está descrita no formato do UCP e implementada no nosso código de referência com testes. O UCP não publica nenhum checkout assinado real, então os testes usam as nossas próprias chaves seguindo os passos do UCP. Nada está publicado no UCP nem no nosso domínio ainda. Leia a <a href=\"/blog/vernot-for-agent-payments.html\">visão geral entre protocolos</a>.</p>\n<p class=\"small\">O VERNOT registra o que foi verificado, por quem e quando. Ele não decide se uma compra é permitida; as regras de cada protocolo continuam decidindo isso. Estes vínculos são um rascunho no nosso código de referência com testes, passaram apenas por revisão interna e ainda sem auditoria externa, e nada foi proposto aos projetos AP2, UCP ou ACP. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "Precisamos de permissão do UCP para usar isto?",
+   "Não. O UCP permite que os fornecedores publiquem capacidades sob o seu próprio nome de domínio invertido sem aprovação. Só os nomes sob dev.ucp precisam do órgão do UCP."
+  ],
+  [
+   "Isso quebra plataformas que só conhecem ES256?",
+   "Não. Elas verificam a assinatura ES256 do comerciante exatamente como antes. Nos nossos testes, um verificador que segue os próprios passos do UCP aceita o checkout cossignado."
+  ],
+  [
+   "Por que travar a sessão?",
+   "O UCP aceita uma requisição quando qualquer uma das suas assinaturas é verificada. Sem uma trava, remover a assinatura à prova de computação quântica deixaria só a ES256. Uma vez negociada esta capacidade, uma cossignatura ausente ou inválida é uma recusa."
+  ]
+ ]
+}

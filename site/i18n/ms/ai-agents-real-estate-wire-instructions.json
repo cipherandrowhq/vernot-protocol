@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Hartanah: arahan pindahan wang bertandatangan antara ejen penutupan",
+ "seoTitle": "Ejen AI dalam penutupan hartanah: arahan pindahan wang bertandatangan",
+ "description": "Penipuan pindahan wang dalam penutupan hartanah bermula dengan arahan yang diubah. Menandatangani setiap mesej membolehkan ejen penerima menolak arahan yang diubah atau dipalsukan.",
+ "summary": "Arahan pindahan wang yang boleh disemak ejen penerima sebelum wang berpindah.",
+ "tldr": "<p>Penipuan pindahan wang semasa penutupan biasanya berjaya dengan menghantar arahan pindahan yang diubah yang kelihatan datang daripada syarikat title atau escrow. Apabila ejen menyampaikan arahan itu, penerima boleh menyemak tandatangan terhadap kunci terbitan penghantar: nombor akaun yang diubah gagal, dan mesej daripada kunci yang tidak dipercayainya ditolak. Itu merangkumi lompatan ejen ke ejen. Ia tidak menggantikan menelefon nombor yang dikenali untuk mengesahkan sebelum menghantar dana.</p>",
+ "body": "\n<h2>Di mana ejen menyampaikan butiran wang</h2>\n<ul>\n<li>Ejen syarikat title menghantar arahan pindahan wang kepada pembantu pemberi pinjaman atau pembeli.</li>\n<li>Ejen escrow mengesahkan dana yang diterima kepada pihak sebelah lagi.</li>\n<li>Ejen penyelaras transaksi menghantar pakej dokumen untuk ditandatangani.</li>\n</ul>\n\n<h2>Apa yang ditambah oleh penandatanganan</h2>\n<ol>\n<li>Ejen title menandatangani arahan dengan kuncinya, dialamatkan kepada pembantu pembeli.</li>\n<li>Pembantu menyemak kunci terhadap kunci terbitan syarikat title, kemudian menyemak tandatangan, penerima dan kesegaran.</li>\n<li>Sebarang perubahan pada akaun atau jumlah gagal dengan <code>bad_signature</code>, dan pembantu berhenti serta menandakannya.</li>\n</ol>\n<p><a href=\"https://cipherandrow.com/how-it-works.html\">Cop</a> menambah cap masa bebas, berguna jika pertikaian bergantung pada arahan mana dihantar dahulu.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak menghalang seseorang bertindak atas e-mel tanpa tandatangan. Latih untuknya dan sahkan melalui telefon.</li>\n<li>Ia membuktikan kunci mana menandatangani, bukan bahawa kakitangan syarikat meluluskan. Jaga kunci itu.</li>\n<li>Ia tidak memindahkan atau memegang wang.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana menandatangani mesej, bahawa ia tidak diubah, untuk siapa ia ditujukan dan, dengan cop, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan belum ada audit luar, dan belum mempunyai pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Bolehkah penandatanganan menghentikan penipuan pindahan wang hartanah?",
+   "Ia menghentikan arahan yang diubah atau dipalsukan antara ejen yang menyemak tandatangan. Ia tidak membantu jika seseorang dipujuk menggunakan butiran baharu yang dihantar melalui e-mel di luar aliran itu, jadi kekalkan langkah pengesahan melalui telefon."
+  ],
+  [
+   "Apa yang patut terkandung dalam arahan pindahan wang bertandatangan?",
+   "Nombor penutupan atau fail, butiran akaun penerima, jumlah, id kunci penerima dan masa. Menandatangani semuanya bermakna mengubah mana-mana satu medan merosakkan tandatangan."
+  ]
+ ]
+}

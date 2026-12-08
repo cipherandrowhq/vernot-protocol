@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: dowody dla kasy agentowej i płatności delegowanych",
+ "seoTitle": "ACP (Agentic Commerce Protocol): podpisane dowody żądań z VERNOT",
+ "description": "ACP podpisuje żądania i ogranicza zakres tokenów płatniczych, ale nie prowadzi trwałego zapisu. VERNOT weryfikuje nagłówek Signature i wiąże delegowany token z kasą, którą opłacił.",
+ "summary": "ACP sprawdza każde żądanie w chwili jego nadejścia. VERNOT prowadzi sprawdzalny zapis tego, o co poproszono i który token za to zapłacił.",
+ "tldr": "<p>ACP, stworzony przez OpenAI i Stripe, jest używany do kasy wewnątrz ChatGPT. Agenci podpisują żądania odłączonym nagłówkiem <code>Signature</code> i nagłówkiem <code>Timestamp</code>. Delegowane tokeny płatnicze mają zakres określony limitem powiązanym z jedną sesją kasy. Gdy żądanie zostanie przetworzone, nie zostaje nic trwałego, co mogłaby sprawdzić osoba trzecia. VERNOT weryfikuje nagłówek algorytmem dozwolonym przez sprzedawcę (dziś Ed25519 lub ES256), zapisuje rekord dowodowy i łączy delegowaną płatność, token i zrealizowaną kasę w jeden ślad, nie przechowując samych identyfikatorów. ACP nie nazywa swojej kanonicznej postaci JSON, więc używamy JCS (RFC 8785) i mówimy to wprost.</p>",
+ "body": "\n<h2>Co ACP dowodzi w chwili zakupu?</h2>\n<p>Że żądanie przyszło od klucza, któremu sprzedawca ufa, niedawno, i że token płatniczy może być użyty tylko do tej kasy do tej kwoty. To właściwe sprawdzenie we właściwym czasie. To nie jest zapis.</p>\n\n<h2>Co dodaje VERNOT?</h2>\n<p>Rekord dowodowy to krótkie oświadczenie w JSON: który protokół, który artefakt, SHA-256 artefaktu dokładnie w takiej postaci, w jakiej go otrzymano, każdy sprawdzony podpis (algorytm, odcisk klucza, wynik) oraz skróty łączące go z innymi artefaktami. Nie zawiera pozycji, cen, nazwisk, adresów ani danych karty. Strona weryfikująca podpisuje go swoim kluczem VERNOT (ML-DSA-44), a log potwierdzeń dodaje go do logu Merkle typu append only (RFC 9162) z podpisanym punktem kontrolnym, dzięki czemu po opublikowaniu tego punktu rekordu nie da się po cichu usunąć ani zdatować wstecz.</p>\n<p>Dla ACP warto zachować trzy rekordy: żądanie płatności delegowanej (jego limit wskazuje sesję kasy), token zwrócony przez dostawcę i zrealizowaną kasę (która niesie token). Identyfikatory sesji i tokenu są haszowane z nazwą sprzedawcy, zanim trafią do rekordu, więc te trzy łączą się w logu, a log nie przechowuje identyfikatorów. W naszych testach wracają jako jeden ślad, a kasa innego klienta pozostaje oddzielna.</p>\n\n<h2>Co musieliśmy przyjąć?</h2>\n<p>ACP mówi, że podpis obejmuje „canonical JSON”, ale nie nazywa schematu. Dwie implementacje mogłyby podpisać różne bajty dla tej samej treści. Weryfikujemy po JCS, kanonicznej postaci IETF, pozwalamy wywołującym podłączyć inną, a nasz szkic SEP prosi ACP o wskazanie jednej. Przetestowaliśmy podpisy Ed25519 i ES256, zmienioną kwotę, nieaktualny znacznik czasu i algorytm spoza polityki sprzedawcy.</p>\n\n<h2>Czy jest dostępne?</h2>\n<p>Jako szkic w naszym kodzie referencyjnym z testami oraz szkic SEP w szablonie ACP. Nic nie złożono do ACP. Przeczytaj <a href=\"/blog/vernot-for-agent-payments.html\">przegląd w różnych protokołach</a>.</p>\n<p class=\"small\">VERNOT zapisuje, co zweryfikowano, kto to zrobił i kiedy. Nie decyduje, czy zakup jest dozwolony; nadal robią to reguły każdego protokołu. Te powiązania to szkic w naszym kodzie referencyjnym z testami, przeszły tylko wewnętrzny przegląd, jeszcze bez zewnętrznego audytu, a niczego nie zaproponowano projektom AP2, UCP ani ACP. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Co ACP podpisuje dzisiaj?",
+   "Żądania, odłączonym podpisem nad kanonicznym JSON plus znacznik czasu, algorytmem, który serwer ogłasza poza pasmem. Webhooki używają HMAC."
+  ],
+  [
+   "Czym jest delegowany token płatniczy w ACP?",
+   "Tokenem wystawianym przez dostawcę płatności dla jednej sesji kasy, z maksymalną kwotą, walutą i terminem ważności. Limit wskazuje sesję kasy, której dotyczy."
+  ],
+  [
+   "Jak to mogłoby stać się częścią ACP?",
+   "Przez framework rozszerzeń ACP i jego proces SEP, który wymaga umowy licencyjnej współtwórcy. Mamy szkic SEP; nic nie złożono."
+  ]
+ ]
+}

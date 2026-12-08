@@ -1,0 +1,27 @@
+{
+ "src": "464763ccb516",
+ "title": "Blind stamping: en oberoende tidsstämpel utan att skicka ditt meddelande",
+ "seoTitle": "Blind stamping för AI-agentmeddelanden: bara ett fingeravtryck lämnar ditt nätverk",
+ "description": "Med blind stamping lämnar bara ett nyckel-id, en ML-DSA-sammanfattning på 64 byte och signaturen ditt nätverk. Vad stämpeln fortfarande bevisar, och vad den inte kan kontrollera.",
+ "summary": "Reglerade team vill ha en neutral journal utan att lämna ut meddelandeinnehåll till någon. Blind stamping skickar ett fingeravtryck, inte meddelandet.",
+ "tldr": "<p>En stämpel från VERNOT Cloud ger ett signerat meddelande en oberoende tidsstämpel och en plats i en kvittologg som avslöjar manipulation. I blindläge skickar din sida bara agentens nyckel-id, en ML-DSA-sammanfattning på 64 byte av det signerade meddelandet och signaturen. Vi verifierar signaturen, kontrollerar att nyckeln var giltig och motsignerar med vår tid. Vi ser aldrig innehållet, så vi kan inte köra innehållsregler eller poängsättning på det. Blind stamping kommer vid lanseringen av Cloud.</p>",
+ "body": "\n<h2>Varför blind</h2>\n<p>Banker, försäkringsbolag och vårdteam vill ha en journal som ingen enskild part kontrollerar. Många av dem kan inte skicka meddelandeinnehåll till en extern tjänst, inte ens en som efteråt bara sparar ett fingeravtryck. Blind stamping innebär att innehållet aldrig lämnar er från första början.</p>\n\n<h2>Vad som skickas</h2>\n<p>En ML-DSA-signatur beräknas över en sammanfattning på 64 byte av meddelandet. Blindläget skickar den sammanfattningen, signaturen och agentens nyckel-id. Det räcker för att vi ska kunna verifiera signaturen mot nyckeln i registret, utan själva meddelandet.</p>\n<ul>\n<li>Vi kontrollerar signaturen och att nyckeln var giltig, inte återkallad, vid den tidpunkten.</li>\n<li>Vi motsignerar med vår ML-DSA-nyckel och vår tid, och lägger till stämpeln i kvittologgen.</li>\n<li>Kvittot registrerar att stämpeln var blind.</li>\n</ul>\n\n<h2>Vad det inte kan göra</h2>\n<p>Vi ser aldrig innehållet, så innehållsregler (\"den här agenten får inte godkänna över $10,000\") och poängsättning av meddelanden kan inte köras. Om du behöver att vi kontrollerar dem, använd en full stämpel. Många team kommer att blanda: blind som standard, full för de meddelanden som deras regler täcker.</p>\n\n<h2>Val per stämpel och per konto</h2>\n<ul>\n<li>Varje stämpel kan vara full eller blind. SDK:erna och gatewayn tar ett standardvärde, och du kan åsidosätta det i varje anrop.</li>\n<li>Varje konto anger en policy: tillåt båda, enbart blind eller enbart full. Enbart blind för en hel organisation ingår i Enterprise-planen.</li>\n<li>Båda lägena räknas lika mot din kvot.</li>\n</ul>\n<p>Blind stamping kommer vid lanseringen av Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Planerade priser</a> · <a href=\"/handoff-chains.html\">Signerade överlämningskedjor</a></p>",
+ "faq": [
+  [
+   "Vad lämnar mitt nätverk vid blind stamping?",
+   "Agentens nyckel-id, en ML-DSA-sammanfattning på 64 byte av det signerade meddelandet och signaturen. Inget meddelandeinnehåll."
+  ],
+  [
+   "Vad bevisar en blind stämpel fortfarande?",
+   "Vilken nyckel som signerade meddelandet, att nyckeln var giltig vid den tidpunkten och när en oberoende part först såg det. Vem som helst kan senare kontrollera stämpeln mot det fullständiga meddelandet som du sparade."
+  ],
+  [
+   "Vad kan en blind stämpel inte göra?",
+   "Vi ser aldrig innehållet, så vi kan inte tillämpa innehållsregler eller poängsättning av meddelanden. De kräver en full stämpel."
+  ],
+  [
+   "Kostar blind stamping mer?",
+   "Nej. Blinda och fulla stämplar räknas lika mot din stämpelkvot. En enbart-blind-policy för en hel organisation är en Enterprise-funktion."
+  ]
+ ]
+}

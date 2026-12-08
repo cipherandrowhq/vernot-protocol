@@ -1,0 +1,23 @@
+{
+  "src": "92a8cfe6e9ea",
+  "title": "Bộ nhớ có chữ ký: đừng để agent nhớ lại những gì không ai viết",
+  "seoTitle": "Đầu độc bộ nhớ agent (OWASP ASI06): ký khi ghi bộ nhớ, xác minh khi gọi lại",
+  "description": "OWASP xếp việc đầu độc bộ nhớ và ngữ cảnh vào nhóm rủi ro của agent. Lưu mỗi bộ nhớ thành thông điệp VERNOT có chữ ký và xác minh khi gọi lại, dòng bị sửa sẽ bị loại bỏ.",
+  "summary": "Kho bộ nhớ lưu những gì agent đã học. Ký mỗi lần ghi, xác minh mỗi lần gọi lại, và dòng bị ai đó sửa sẽ không bao giờ đến được mô hình.",
+  "tldr": "<p>OWASP Top 10 for Agentic Applications liệt kê việc đầu độc bộ nhớ và ngữ cảnh (ASI06): các mục xấu được cài vào bộ nhớ của agent rồi bị dùng lại sau đó, đôi khi bởi các agent khác. Hãy lưu mỗi bộ nhớ thành một thông điệp VERNOT có chữ ký, và xác minh nó mỗi lần được gọi lại. Một bộ nhớ bị ai đó sửa trong kho, hoặc được ghi mà không có khóa đáng tin cậy, sẽ không qua được bước kiểm tra và bị loại bỏ trước khi mô hình nhìn thấy. Cách này không ngăn một agent đáng tin cậy lưu nội dung sai; nó chứng minh ai đã ghi từng bộ nhớ và rằng không ai thay đổi nó kể từ đó.</p>",
+  "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> nói về việc đầu độc bộ nhớ và ngữ cảnh: các mục được cài vào bộ nhớ của agent, về sau điều khiển chính agent đó hoặc các agent khác dùng chung kho.</p>\n\n<h2>Chữ ký giúp ích như thế nào?</h2>\n<p>Lưu mỗi bộ nhớ thành một thông điệp VERNOT có chữ ký, gửi từ agent đã học điều đó tới khóa của kho bộ nhớ. Khi gọi lại, hãy xác minh nó. Kho trở thành một tập các tuyên bố có chữ ký: mỗi tuyên bố cho biết ai đã viết nó, và bất kỳ thay đổi nào cũng làm nó hỏng.</p>\n\n<h2>Bước 1: ký khi ghi, xác minh khi gọi lại</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>In ra <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Bộ nhớ thật được trả về cùng tác giả của nó; dòng bị sửa thành NET-90 bị loại bỏ trước khi bất kỳ mô hình nào nhìn thấy.</p>\n\n<h2>Những gì cách này không làm</h2>\n<ul>\n<li>Nó không đánh giá đúng sai. Một agent đáng tin cậy bị lừa lưu một sự việc sai vẫn sẽ ký nó. Hãy giữ các khuyến nghị khác của OWASP: tách không gian tên, đặt thời hạn cho các mục chưa xác minh, và có cách để khôi phục về trước.</li>\n<li>Nó thêm 2,484 byte cho mỗi bộ nhớ. Phù hợp với sự việc và quyết định; với tài liệu dung lượng lớn, hãy ký một giá trị băm và lưu tệp theo tham chiếu.</li>\n<li>VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập.</li>\n</ul>\n<p>Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "Cách này có ngăn được mọi hình thức đầu độc bộ nhớ không?",
+      "Không. Nó chặn các dòng bị sửa và các lần ghi từ khóa mà bạn không tin cậy. Một agent đáng tin cậy bị lừa lưu nội dung sai vẫn sẽ ký nó. Hãy giữ các khuyến nghị khác của OWASP: không gian tên, thời hạn và việc xem xét những gì được lưu."
+    ],
+    [
+      "Có dùng được với vector store không?",
+      "Có. Giữ embedding để tìm kiếm và lưu thông điệp đã ký bên cạnh nó. Hãy xác minh thông điệp, không phải embedding, trước khi dùng văn bản."
+    ],
+    [
+      "Tôi nên xác minh ở chế độ nào?",
+      "Chế độ archive: nó kiểm tra chữ ký và khóa, không áp dụng cửa sổ 5 phút, vì bộ nhớ vốn đã cũ theo thiết kế."
+    ]
+  ]
+}

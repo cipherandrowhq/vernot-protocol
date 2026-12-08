@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto dan VERNOT: daripada mesej kembali kepada binaan",
+ "seoTitle": "Provenans in-toto dan SLSA untuk ejen AI: pautkan mesej bertandatangan kepada binaan yang diperakui",
+ "description": "in-toto mengesahkan bagaimana ejen dibina. VERNOT menandatangani apa yang dikatakannya. Pautkan keduanya dan kunci tanpa binaan diperakui ditolak.",
+ "summary": "Perakuan rantaian bekalan meliputi kod. Mesej bertandatangan meliputi apa yang dikatakan kod. Memautkannya mengesan kunci yang dikerahkan di luar saluran paip.",
+ "tldr": "<p>in-toto dan SLSA menerangkan bagaimana perisian dibina: sumber mana, pembina mana, digest output mana. Ia tidak mengatakan apa-apa tentang apa yang kemudian dihantar oleh ejen yang sedang berjalan. VERNOT menandatangani setiap mesej, tetapi dengan sendirinya ia menerima mana-mana kunci berdaftar. Letakkan id kunci ejen dalam perakuan binaan dan penerima boleh mengesan mesej kepada binaan. Dalam demo kami, mesej daripada kunci yang didaftarkan di luar saluran paip disahkan sebagai tandatangan tetapi gagal dalam semakan provenans.</p>",
+ "body": "\n<p>Penyata <a href=\"https://in-toto.io/\">in-toto</a> menyatakan artifak mana yang dihasilkan binaan. Tambah id kunci VERNOT ejen pada penyata itu dan mesej boleh dikesan kembali kepada binaannya.</p>\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Mencetak <code>4 true true</code> untuk ejen daripada binaan yang diperakui dan <code>4 true false</code> untuk kunci yang didaftarkan di luarnya. Kedua-dua tandatangan sah; hanya satu kunci muncul dalam perakuan.</p>\n<div class=\"scroll\"><table><thead><tr><th>Serangan</th><th>in-toto sahaja</th><th>VERNOT sahaja</th><th>Kedua-duanya</th></tr></thead><tbody>\n<tr><td>Pengerahan jahat dengan kunci berdaftarnya sendiri</td><td>Tidak dilihat: ia tidak menandatangani sebarang binaan</td><td>Diterima: kunci itu berdaftar</td><td>Ditolak: tiada perakuan menamakan kunci itu</td></tr>\n<tr><td>Mesej diedit selepas dihantar</td><td>Tidak dilihat</td><td>Ditolak</td><td>Ditolak</td></tr>\n</tbody></table></div>\n<p>Had: demo memodelkan susun atur in-toto tanpa Sigstore, dan kunci yang disalin keluar daripada pengerahan yang diperakui masih lulus. Simpan kunci dalam perkakasan atau stor rahsia.</p>\n<p>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Demo berjalan pada calon keluaran; skrip penuh ialah <code>content/code/crossovers2.mts</code>. Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Adakah ini Sigstore?",
+   "Tidak. Demo menggunakan susun atur in-toto Statement v1, ditandatangani dengan kunci pembina ML-DSA-44 melalui VERNOT. Ia tidak menggunakan Fulcio atau Rekor Sigstore."
+  ],
+  [
+   "Apa yang dibuktikannya?",
+   "Bahawa kunci yang menandatangani mesej dinamakan dalam perakuan binaan daripada pembina yang anda percayai. Ia tidak membuktikan kod yang berjalan tidak diubah selepas pengerahan."
+  ]
+ ]
+}

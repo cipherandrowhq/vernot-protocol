@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Immobilier : des instructions de virement signées entre les agents de clôture",
+ "seoTitle": "Agents d'IA dans les clôtures immobilières : des instructions de virement signées",
+ "description": "La fraude au virement en clôture immobilière commence souvent par des instructions modifiées. Quand des agents les échangent, la signature permet de refuser une instruction modifiée ou usurpée.",
+ "summary": "Des instructions de virement que l'agent destinataire peut vérifier avant que l'argent ne bouge.",
+ "tldr": "<p>La fraude au virement de clôture fonctionne généralement en envoyant des instructions de virement modifiées qui semblent venir de la société de titre ou de séquestre. Quand des agents se transmettent ces instructions, le destinataire peut vérifier la signature par rapport à la clé publiée de l'émetteur : un numéro de compte modifié échoue, et un message provenant d'une clé à laquelle il ne fait pas confiance est refusé. Cela couvre le saut d'agent à agent. Cela ne remplace pas un appel à un numéro connu pour confirmer avant d'envoyer des fonds.</p>",
+ "body": "\n<h2>Où les agents transmettent des coordonnées de paiement</h2>\n<ul>\n<li>L'agent d'une société de titre envoie des instructions de virement à l'assistant d'un prêteur ou d'un acheteur.</li>\n<li>Un agent de séquestre confirme à l'autre partie la réception des fonds.</li>\n<li>Un agent coordinateur de transaction envoie des dossiers de documents à signer.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent du titre signe les instructions avec sa clé, adressées à l'assistant de l'acheteur.</li>\n<li>L'assistant vérifie la clé par rapport aux clés publiées de la société de titre, puis contrôle la signature, le destinataire et la fraîcheur.</li>\n<li>Toute modification du compte ou du montant échoue avec <code>bad_signature</code>, et l'assistant s'arrête et le signale.</li>\n</ol>\n<p>Un <a href=\"https://cipherandrow.com/how-it-works.html\">cachet</a> ajoute un horodatage indépendant, utile si un litige porte sur les instructions envoyées en premier.</p>\n\n<h2>Ce qu'il ne fait pas</h2>\n<ul>\n<li>Il n'empêche pas une personne d'agir sur un courriel non signé. Formez-la et confirmez par téléphone.</li>\n<li>Il prouve quelle clé a signé, pas que le personnel de l'entreprise l'a approuvé. Protégez les clés.</li>\n<li>Il ne déplace ni ne détient d'argent.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un cachet, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme, à lui seul, à une quelconque règle. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et pas d'audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres d'exemple sont inventés.</p>",
+ "faq": [
+  [
+   "La signature peut-elle arrêter la fraude au virement immobilier ?",
+   "Elle arrête les instructions modifiées ou usurpées entre des agents qui contrôlent les signatures. Elle n'aide pas si une personne se laisse convaincre d'utiliser de nouvelles coordonnées envoyées par courriel en dehors de ce flux : gardez donc l'étape de confirmation par téléphone."
+  ],
+  [
+   "Que doit contenir une instruction de virement signée ?",
+   "Le numéro de clôture ou de dossier, les coordonnées du compte destinataire, le montant, l'identifiant de clé du destinataire et une heure. En signant le tout, la modification d'un seul champ casse la signature."
+  ]
+ ]
+}

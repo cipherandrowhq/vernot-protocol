@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID와 VERNOT: 어떤 키가 조직을 대표하는가",
+ "seoTitle": "AI 에이전트를 위한 분산 식별자(DID): VERNOT 키를 조직의 DID에 연결하기",
+ "description": "서명은 어떤 키가 서명했는지 증명합니다. 검증된 키 소유자는 그 키 뒤에 어떤 조직이 있는지 증명합니다. 조직이 자체 도메인이나 DID 문서에 에이전트 키를 게시하면 VERNOT이 확인합니다.",
+ "summary": "키 레코드에 적힌 라벨은 소유권의 증거가 아닙니다. 조직이 게시한 키 목록은 증거이며, VERNOT이 대신 확인합니다.",
+ "tldr": "<p>VERNOT 서명은 어떤 키가 서명했는지 증명합니다. 그 키 뒤에 어떤 조직이 있는지는 별개의 문제입니다. 키 레코드에는 어떤 라벨이든 붙일 수 있고, 레지스트리 계정이 곧 회사 이름은 아닙니다. 그래서 VERNOT은 조직이 자체 도메인의 키 목록이나 <code>did:web</code> 문서에서 어떤 키가 자신을 대표하는지 밝히도록 합니다. 저희 데모에서 \"acme\"라는 라벨을 단 외부인의 키는 유효한 메시지에 서명했지만, acme의 목록에 그 키가 없으므로 소유자 검사에서 거부되었습니다.</p>",
+ "body": "\n<p><a href=\"https://www.w3.org/TR/did-core/\">DID</a> 문서를 사용하면 조직이 자신을 대신해 행동할 수 있는 키를 게시할 수 있습니다. VERNOT 키는 그 문서의 <code>assertionMethod</code> 목록에 넣을 수 있습니다.</p>\n<h2>데모</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>acme의 진짜 에이전트에는 <code>5 true acme true</code>가, 외부인에는 <code>5 true acme false</code>가 출력됩니다. 두 서명 모두 검증되고 두 레코드 모두 acme라고 적혀 있습니다. 둘을 구별하는 것은 DID뿐입니다.</p>\n<h2>왜 중요한가요?</h2>\n<p>레지스트리는 어떤 계정이 키를 등록했는지는 증명할 수 있지만, 그 계정이 여러분이 생각하는 그 회사인지는 증명할 수 없습니다. 그러므로 서명을 검증한 다음, 조직이 직접 관리하는 목록과 키를 대조하세요.</p>\n<h2>검증된 키 소유자</h2>\n<p>조직은 <code>https://its-domain/.well-known/vernot-keys.json</code>에 에이전트 키를 나열합니다. 호스팅 API로 검증할 때 도메인을 지정하면, 그 파일에 키가 있을 때만 결과에 <code>owner_verified: true</code>가 표시됩니다. 호스팅 결과에는 항상 <code>owner_verified</code>가 포함되므로 검사가 빠졌다면 눈에 보입니다. SDK에서는 <code>OwnerDomainChecker</code>가 같은 검사를 수행합니다. 이 데모의 외부인 키는 <code>key_not_listed</code>를 받습니다. 이 검사는 실패 시 거부(fail closed)로 동작합니다. 파일이 없거나, 리다이렉트되거나, 형식이 잘못되었다면 절대 검증되지 않습니다. 릴리스 후보 버전에 초안으로 들어 있으며 1.0 전에 바뀔 수 있습니다.</p>\n<p>VERNOT은 아직 1.0이 아니며 내부 검토만 거쳤고 외부 감사는 받지 않았습니다. 데모는 릴리스 후보 버전에서 실행되며, 전체 스크립트는 <code>content/code/crossovers2.mts</code>입니다. 더 알아보기: <a href=\"/how-to-use.html\">VERNOT 사용 방법</a>.</p>\n",
+ "faq": [
+  [
+   "호스팅 VERNOT 레지스트리가 소유자를 검증하나요?",
+   "소유자는 키를 등록한 계정입니다. 조직을 확인하려면 검증할 때 그 도메인을 지정하세요. VERNOT이 해당 도메인의 키 목록을 가져와 owner_verified를 알려 줍니다. 키가 목록에 없으면 그 메시지로 조치해서는 안 됩니다."
+  ],
+  [
+   "어떤 DID 메서드인가요?",
+   "데모는 메모리에 둔 did:web 방식의 문서를 사용합니다. 운영 환경에서는 did:web을 조직 자체 도메인에서 HTTPS로 가져옵니다."
+  ]
+ ]
+}

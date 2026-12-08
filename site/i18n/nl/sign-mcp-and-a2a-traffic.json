@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "MCP- en A2A-verkeer ondertekenen, met of zonder uw code te wijzigen",
+ "seoTitle": "MCP-toolaanroepen en A2A-berichten ondertekenen: SDK-wrappers of een zelfgehoste gateway",
+ "description": "Twee manieren om MCP-toolaanroepen en A2A-berichten met ML-DSA te ondertekenen: SDK-wrappers van één regel als u de code beheert, een zelfgehoste gateway als dat niet zo is.",
+ "summary": "Eén regel in uw code, of een gateway ervoor. In beide gevallen wordt elke toolaanroep en elk agentbericht ondertekend en gecontroleerd.",
+ "tldr": "<p>MCP ondertekent geen berichten, en A2A ondertekent Agent Cards maar geen berichten. VERNOT voegt ML-DSA-handtekeningen toe aan beide. Beheert u de code van client en server, omhul die dan met <code>withVernot</code> (MCP) of <code>vernotFetch</code> en <code>withVernotA2A</code> (A2A). Kunt u de tools niet aanpassen, draai dan de gratis zelfgehoste gateway ervoor: zij blijven gewoon MCP of A2A spreken, en het verkeer tussen twee gateways is ondertekend.</p>",
+ "body": "\n<h2>Optie 1: uw code omhullen</h2>\n<p>Beheert u beide kanten, dan regelt één regel het. In TypeScript omhult <code>withVernot</code> een MCP-client of -server; <code>vernotFetch</code> en <code>withVernotA2A</code> doen hetzelfde voor A2A en ondertekenen streams gebeurtenis voor gebeurtenis. Python heeft <code>with_vernot</code>, <code>VernotA2ATransport</code> en <code>VernotA2AMiddleware</code>. Een gewijzigd argument wordt geweigerd; een herhaalde aanroep wordt als replay geweigerd. Zie <a href=\"/sdks.html\">SDK's</a>.</p>\n\n<h2>Optie 2: een gateway ervoor</h2>\n<p>Kunt u de tool niet aanpassen, zet dan de <a href=\"/gateway.html\">zelfgehoste gateway</a> ernaast. Uw MCP-client wijst naar de gateway; de gateway van de partner verifieert elke ondertekende <code>tools/call</code>, stuurt gewone JSON-RPC door naar hun server en ondertekent het resultaat. A2A <code>message/send</code> en <code>message/stream</code> werken op dezelfde manier. Sleutels kunnen in AWS KMS blijven.</p>\n\n<h2>Wat u in beide gevallen krijgt</h2>\n<ul>\n<li>Elke aanroep en elk resultaat ondertekend met ML-DSA-44, voor één ontvanger.</li>\n<li>Controles op replay en verkeerde ontvanger voordat er iets wordt uitgevoerd.</li>\n<li>Optionele stempels van VERNOT Cloud, volledig of blind, in een tamper-evident ontvangstlog.</li>\n</ul>\n<p class=\"small\">Beperkingen van de gateway vandaag: alleen MCP-verzoek en -antwoord (geen server-naar-client-verzoeken via SSE), en nog geen versleutelde routes.</p>",
+ "faq": [
+  [
+   "Ondertekent MCP toolaanroepen?",
+   "Nee. MCP beveiligt de toegang met OAuth, maar de berichten zijn niet ondertekend. VERNOT ondertekent tools/call-verzoeken en -resultaten."
+  ],
+  [
+   "Ondertekent A2A berichten?",
+   "A2A definieert ondertekende Agent Cards. Berichten, taken en artefacten zijn niet ondertekend. VERNOT ondertekent message/send en message/stream."
+  ],
+  [
+   "Wat als ik de MCP-server niet kan wijzigen?",
+   "Draai de zelfgehoste gateway aan beide kanten. Uw tools blijven gewoon MCP spreken; de gateways ondertekenen en verifiëren ertussen."
+  ]
+ ]
+}

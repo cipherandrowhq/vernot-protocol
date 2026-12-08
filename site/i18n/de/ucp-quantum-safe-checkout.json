@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: eine quantensichere Kosignatur für jeden Checkout",
+ "seoTitle": "UCP (Universal Commerce Protocol): quantensichere Checkout-Signaturen mit VERNOT",
+ "description": "Eine UCP-Vendor-Capability, die neben der ES256-Signatur des Händlers eine ML-DSA-Kosignatur ergänzt, die Sitzung sperrt, damit sie sich nicht entfernen lässt, und den Checkout mit seinen AP2-Mandaten verknüpft.",
+ "summary": "UCP-Händler signieren Checkouts mit ES256. Eine Vendor-Capability ergänzt eine ML-DSA-Kosignatur, ohne jemanden zu stören.",
+ "tldr": "<p>In UCP mit AP2-Mandaten signiert der Händler jeden Checkout mit ES256, damit der Agent Preis oder Artikel nicht ändern kann. Diese Signatur ist die Grundlage des Mandats des Kunden, und sie ist von der Art, die ein Quantencomputer fälschen kann. VERNOT ergänzt eine Vendor-Capability, <code>dev.vernot.commerce.evidence</code>, nach den eigenen Regeln von UCP für Vendor-Namensräume. Der Händler fügt neben der ES256-Signatur eine ML-DSA-Kosignatur (oder ML-DSA plus Ed25519) hinzu, die ES256-Signatur deckt sie ab, und sobald sie ausgehandelt ist, wird ein Checkout ohne sie abgelehnt. Plattformen, die die Capability nicht nutzen, sehen keine Änderung.</p>",
+ "body": "\n<h2>Was leistet die Händlersignatur in UCP?</h2>\n<p>Ist die AP2-Mandates-Erweiterung von UCP aktiv, signiert der Händler jede Checkout-Antwort: die Artikel, die Summen, alles außer dem Feld <code>ap2</code>, in kanonischem JSON. Die Plattform prüft sie, bevor sie dem Kunden den Checkout zeigt, und das Mandat des Kunden wird darüber aufgebaut. Lässt sich diese Signatur fälschen, lässt sich auch der Warenkorb fälschen, den der Kunde genehmigt hat.</p>\n\n<h2>Was ergänzt die Capability?</h2>\n<ol>\n<li>Der Händler kosigniert den Checkout (ohne <code>ap2</code> und <code>vernot</code>) mit seinem VERNOT-Schlüssel, als lesbares signiertes JSON.</li>\n<li>Die Kosignatur kommt in ein neues Feld <code>vernot</code>.</li>\n<li>Der Händler signiert dann die ES256-<code>merchant_authorization</code> genau so, wie UCP es vorgibt. Da nur <code>ap2</code> ausgenommen ist, deckt diese Signatur auch die Kosignatur ab.</li>\n</ol>\n<p>Die ES256-Signatur schützt also die Kosignatur davor, ausgetauscht zu werden, und die Kosignatur schützt den Checkout vor einer künftigen ES256-Fälschung. In unseren Tests bricht eine Preisänderung beide, und eine Kosignatur, die von einem anderen Checkout verschoben wird, bricht ebenfalls beide.</p>\n\n<h2>Wie verknüpft es sich mit AP2 und Zahlungen?</h2>\n<p>AP2 hasht den Checkout des Händlers, um die Mandate daran zu binden. Unser Nachweisdatensatz für den UCP-Checkout trägt denselben Hash, sodass Checkout, beide Mandate und die Zahlung in einer Spur zusammenlaufen. UCP legt nicht fest, wie aus seiner abgetrennten Händlersignatur das Checkout-Token von AP2 wird. Wir lesen es als dieselbe Signatur mit wieder eingesetzter Payload, die mit demselben Schlüssel verifiziert. Der Entwurf sagt das.</p>\n\n<h2>Wie ist der ehrliche Stand?</h2>\n<p>Die Capability ist im Format von UCP beschrieben und in unserem Referenzcode mit Tests umgesetzt. UCP veröffentlicht keinen echten signierten Checkout, daher nutzen die Tests unsere eigenen Schlüssel nach den Schritten von UCP. Noch nichts ist bei UCP oder auf unserer Domain veröffentlicht. Lesen Sie die <a href=\"/blog/vernot-for-agent-payments.html\">Übersicht über alle Protokolle</a>.</p>\n<p class=\"small\">VERNOT hält fest, was von wem und wann verifiziert wurde. Es entscheidet nicht, ob ein Kauf erlaubt ist; das tun weiterhin die eigenen Regeln jedes Protokolls. Diese Bindungen sind ein Entwurf in unserem Referenzcode mit Tests, wurden nur intern geprüft und noch nicht extern auditiert, und den Projekten AP2, UCP oder ACP wurde noch nichts vorgeschlagen. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Brauchen wir die Erlaubnis von UCP, um das zu nutzen?",
+   "Nein. UCP erlaubt Anbietern, Capabilities unter ihrem eigenen umgekehrten Domainnamen ohne Genehmigung zu veröffentlichen. Nur Namen unter dev.ucp brauchen das UCP-Gremium."
+  ],
+  [
+   "Bricht es Plattformen, die nur ES256 kennen?",
+   "Nein. Sie verifizieren die ES256-Signatur des Händlers genau wie zuvor. In unseren Tests akzeptiert ein Verifizierer, der den eigenen Schritten von UCP folgt, den kosignierten Checkout."
+  ],
+  [
+   "Warum die Sitzung sperren?",
+   "UCP akzeptiert eine Anfrage, wenn irgendeine ihrer Signaturen verifiziert. Ohne Sperre bliebe nach dem Entfernen der quantensicheren Signatur nur ES256 übrig. Sobald diese Capability ausgehandelt ist, wird eine fehlende oder fehlerhafte Kosignatur abgelehnt."
+  ]
+ ]
+}

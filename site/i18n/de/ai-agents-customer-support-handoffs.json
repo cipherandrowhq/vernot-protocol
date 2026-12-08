@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Kundensupport: Übergaben, die im richtigen Gespräch bleiben",
+ "seoTitle": "Signierte A2A-Übergaben für KI-Agenten im Kundensupport",
+ "description": "Ein Support-Bot übergibt einen Fall per A2A an einen Billing-Agenten. Die signierte Zusammenfassung ist an ihren Chat gebunden und lässt sich nicht in ein fremdes Kundengespräch einspielen. Getesteter Code.",
+ "summary": "Eine signierte Übergabe wird abgelehnt, wenn sie in den Chat eines anderen Kunden verschoben wird.",
+ "tldr": "<p>Signieren Sie die Übergabe über A2A; die Context-ID des Chats steckt in der Signatur. In unserem Lauf ließ sich dieselbe Übergabe, in einen anderen Chat verschoben, nicht binden.</p>",
+ "body": "\n<p>Eine Übergabe-Zusammenfassung wie „Kunde verifiziert, Erstattung genehmigt“ hat Gewicht. Landet sie im falschen Chat, genehmigt sie die falsche Erstattung.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Bei unserem Lauf ließ sich die in <code>chat-99999</code> verschobene Übergabe nicht binden, die echte wurde gebunden. A2A-Context-IDs sind Teil der Signatur.</p>\n<p class=\"small\">VERNOT belegt, wer eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und wann ein Dritter sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig, und es macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft, noch nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Beispielnamen und Zahlen sind erfunden.</p>"
+}

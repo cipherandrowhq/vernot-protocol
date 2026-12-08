@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telecom: ondertekende wijzigingsverzoeken voor agents in netwerkbeheer",
+ "seoTitle": "AI-agents in telecomnetwerkbeheer: ondertekende wijzigingsverzoeken",
+ "description": "Operators bewegen naar autonome netwerken, waarin agents wijzigingen voorstellen en doorvoeren. Hoe ondertekende, geadresseerde wijzigingsverzoeken een vervalste of herhaalde wijziging tegenhouden, en waarom post-kwantum telt voor telecomdossiers die lang meegaan.",
+ "summary": "Welke agent een netwerkwijziging vroeg, en bewijs dat die onderweg niet is aangepast.",
+ "tldr": "<p>Nu operators agents netwerkwijzigingen laten voorstellen en doorvoeren, moet het systeem dat een wijziging toepast controleren wie erom vroeg en dat het precies de goedgekeurde wijziging is. Een ondertekend wijzigingsverzoek, geadresseerd aan één uitvoerder en gecontroleerd op actualiteit en replay, geeft dat. Een ondertekend resultaat dat terugkomt maakt het wijzigingsdossier tweezijdig. VERNOT ondertekent met ML-DSA-44, een post-kwantumstandaard van NIST.</p>",
+ "body": "\n<h2>Waar agents handelen</h2>\n<ul>\n<li>Een assurance-agent signaleert congestie en vraagt een planningsagent om een oplossing.</li>\n<li>De planningsagent stuurt een wijzigingsverzoek naar de agent die configuratie doorvoert.</li>\n<li>Een ticketingagent legt de uitkomst vast voor het operationsteam.</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De planningsagent ondertekent het wijzigingsverzoek en noemt de uitvoerder als ontvanger.</li>\n<li>De uitvoerder controleert handtekening, ontvanger, actualiteit en replay, en weigert alles wat faalt.</li>\n<li>Hij ondertekent het resultaat met verwijzing naar de id van het verzoek, zodat het ticket beide helften bevat.</li>\n</ol>\n<p>Bij langlopende onderzoeken voegt een <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> een onafhankelijk tijdstempel toe, zodat de volgorde van gebeurtenissen niet op de klok van één systeem rust.</p>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het beoordeelt niet of een wijziging een goed idee is. Uw goedkeuringsbeleid doet dat.</li>\n<li>Het vervangt de transportbeveiliging tussen locaties niet.</li>\n<li>Een geldige handtekening bewijst welke sleutel heeft ondertekend. Houd agentsleutels onder eigen beheer en roteer ze.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stamp, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u op zichzelf niet compliant met een regel. Het zit nog niet op 1.0, is alleen intern beoordeeld en heeft geen externe audit gehad, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Waarom hebben telecomagents ondertekende berichten nodig als het netwerk privé is?",
+   "Een privénetwerk houdt buitenstaanders tegen, geen gecompromitteerde interne service of een verkeerde route. Met een handtekening kan de uitvoerder controleren dat het verzoek van de sleutel van de planningsagent kwam en niet is gewijzigd, waar het ook langs reisde."
+  ],
+  [
+   "Gaat de telecomsector over op post-kwantumcryptografie?",
+   "Ja. De GSMA heeft sinds 2022 een taskforce voor post-kwantum-telconetwerken en heeft richtlijnen voor operators gepubliceerd. Agentberichten ondertekenen met ML-DSA houdt nieuwe automatisering in de pas met die beweging."
+  ]
+ ]
+}

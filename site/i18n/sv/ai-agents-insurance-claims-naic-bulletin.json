@@ -1,0 +1,23 @@
+{
+ "src": "2647960561ac",
+ "title": "AI-agenter vid skadereglering: en revisionslogg för NAIC:s AI-bulletin",
+ "seoTitle": "AI-agenter för skadereglering och teckning: underlag för NAIC:s modellbulletin om AI",
+ "description": "NAIC:s modellbulletin om försäkringsbolags användning av AI kräver ett skriftligt AI-program och dokumentation som tillsynsmyndigheter kan granska. Så ger signerade skaderekommendationer och handläggargodkännanden agentbaserad skadereglering och teckning ett underlag.",
+ "summary": "När en agent rekommenderar en skadeuppgörelse och en handläggare godkänner den kan en tillsynsmyndighet eller en domstol senare fråga vem som beslutade vad. Signerade meddelanden svarar på det.",
+ "tldr": "<p>NAIC:s modellbulletin om försäkringsbolags användning av AI-system (Model Bulletin on the Use of Artificial Intelligence Systems by Insurers), antagen i december 2023 och införd i ungefär hälften av delstaterna, förväntar sig ett skriftligt AI-program med styrning, riskkontroller och dokumentation som tillsynsmyndigheter kan begära vid en granskning. När en AI-agent sammanställer ett skadeärende och rekommenderar en uppgörelse, och en handläggare godkänner den, är det användbara underlaget rekommendationen, godkännandet och bevis för att ingen av dem ändrats. VERNOT signerar båda, och en stämpel lägger till en oberoende tid.</p>",
+ "body": "\n<h2>Vad bulletinen förväntar sig</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">NAIC:s modellbulletin</a> ber försäkringsbolag som använder AI-system att anta ett skriftligt program: styrning, riskhantering och intern kontroll, tillsyn över externa AI-leverantörer och underlag de kan lämna ut om en tillsynsmyndighet ber om det. Colorado, Kalifornien, New York och Texas har dessutom egna försäkringsspecifika regler eller riktlinjer; kontrollera era delstater.</p>\n\n<h2>Beslutet som granskas</h2>\n<p>Ett typiskt agentbaserat skadeflöde: en agent läser handlingarna i ett godsskadeärende, kontrollerar dem mot försäkringsvillkoren och skickar en godkännandebegäran: \"Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.\" En handläggare godkänner, ändrar eller avslår den. Månader senare frågar en granskning, ett klagomål eller en rättstvist: vad rekommenderade systemet, vad beslutade personen, och när?</p>\n\n<h2>Så hjälper signering</h2>\n<ul>\n<li><b>Agenten signerar sin rekommendation</b> med sin egen nyckel, så att den täcker ärendenumret, beloppet, försäkringen och de handlingar den stödde sig på, via hash.</li>\n<li><b>Handläggarens godkännande är signerat</b> och namnger den rekommendation det svarar på, så att ett godkännande av $18,750 inte kan läsas som ett godkännande av en annan siffra.</li>\n<li><b>En <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a> lägger till en oberoende tid</b> och ett kvitto i en logg som visar manipulation, sparad i minst 7 år.</li>\n</ul>\n<p>Resultatet är en kort, kontrollerbar kedja för varje beslut, skild från skadesystemets egen databas. Den visar vem som rekommenderade och vem som godkände, inte om beslutet var rättvist; det kräver fortfarande er modelltestning och granskning.</p>\n\n<h2>Teckning också</h2>\n<p>Samma mönster passar teckningsagenter: agenten signerar sin risksammanfattning och sin remittering, tecknaren signerar beslutet. Där en regel kräver att ni förklarar ett negativt beslut kan ni visa exakt vad agenten sa vid den tidpunkten.</p>\n<p class=\"small\">VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Det signerar med ML-DSA-44. Inget här är juridisk rådgivning.</p>",
+ "faq": [
+  [
+   "Vad är NAIC:s modellbulletin om AI?",
+   "En modellbulletin som National Association of Insurance Commissioners antog i december 2023. Den ställer förväntningar på försäkringsbolag som använder AI-system: ett skriftligt AI-program som omfattar styrning, riskhantering och intern kontroll, externa leverantörer och dokumentation som bolaget kan lämna ut vid en utredning eller marknadsuppförandegranskning. Den gäller i delstater som antar den; NAIC för en karta över vilka som gjort det."
+  ],
+  [
+   "Kräver bulletinen signerade poster?",
+   "Nej. Den kräver styrning och dokumentation, inte en teknik. Signerade poster är ett sätt att göra dokumentationen av enskilda beslut svår att ifrågasätta."
+  ],
+  [
+   "Var förekommer AI-agenter i skadereglering i dag?",
+   "Vid mottagning och sortering, handlingskontroller, bedrägerimarkeringar, förslag på reserveringar och rekommendationer om uppgörelser, oftast med en handläggare som godkänner allt som betalar ut pengar."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: dovezi pentru checkout agentic și plăți delegate",
+ "seoTitle": "Dovezi pentru cereri semnate ACP (Agentic Commerce Protocol) cu VERNOT",
+ "description": "ACP semnează cererile și limitează token-urile de plată, dar nu păstrează o evidență durabilă. VERNOT verifică antetul Signature și leagă token-ul delegat de checkout-ul pe care l-a plătit.",
+ "summary": "ACP verifică fiecare cerere pe măsură ce sosește. VERNOT păstrează o evidență verificabilă a ceea ce s-a cerut și ce token a plătit pentru asta.",
+ "tldr": "<p>ACP, construit de OpenAI și Stripe, este folosit pentru checkout în ChatGPT. Agenții semnează cererile cu un antet <code>Signature</code> detașat și un <code>Timestamp</code>. Token-urile de plată delegate sunt limitate de o alocație legată de o singură sesiune de checkout. După ce o cerere este procesată, nu rămâne nimic durabil pe care o terță parte să-l poată verifica. VERNOT verifică antetul cu algoritmul pe care îl permite comerciantul (Ed25519 sau ES256, astăzi), scrie o înregistrare de dovadă și leagă plata delegată, token-ul și checkout-ul finalizat într-un singur traseu, fără a stoca id-urile în sine. ACP nu numește forma sa canonică de JSON, așa că folosim JCS (RFC 8785) și spunem acest lucru.</p>",
+ "body": "\n<h2>Ce dovedește ACP în momentul cumpărării?</h2>\n<p>Că cererea a venit de la o cheie în care comerciantul are încredere, recent, și că token-ul de plată poate fi folosit doar pentru acest checkout, până la această sumă. Este verificarea potrivită, la momentul potrivit. Nu este o evidență.</p>\n\n<h2>Ce adaugă VERNOT?</h2>\n<p>O înregistrare de dovadă este o mică declarație JSON: ce protocol, ce artefact, SHA-256 al artefactului exact așa cum a fost primit, fiecare semnătură verificată (algoritm, amprenta cheii, rezultat) și hash-urile care o leagă de alte artefacte. Nu conține articole, prețuri, nume, adrese sau date de card. Partea care verifică o semnează cu cheia sa VERNOT (ML-DSA-44), iar jurnalul de chitanțe o adaugă într-un jurnal Merkle doar prin adăugare (RFC 9162), cu un punct de control semnat, astfel încât evidența să nu poată fi eliminată sau antedatată pe tăcute după publicarea acelui punct de control.</p>\n<p>Pentru ACP merită păstrate trei înregistrări: cererea de plată delegată (alocația ei numește sesiunea de checkout), token-ul returnat de furnizor și checkout-ul finalizat (care poartă token-ul). Id-urile de sesiune și de token sunt trecute printr-un hash împreună cu numele comerciantului înainte să intre în înregistrare, astfel încât cele trei se leagă în jurnal fără ca jurnalul să rețină id-urile. În testele noastre ele revin ca un singur traseu, iar checkout-ul altui client rămâne separat.</p>\n\n<h2>Ce a trebuit să presupunem?</h2>\n<p>ACP spune că semnătura acoperă „canonical JSON”, dar nu numește o schemă. Două implementări ar putea semna octeți diferiți pentru același corp. Noi verificăm peste JCS, forma canonică IETF, lăsăm apelanții să conecteze alta, iar SEP-ul nostru ciornă cere ACP să numească una. Am testat semnături Ed25519 și ES256, o sumă schimbată, o marcă de timp expirată și un algoritm în afara politicii comerciantului.</p>\n\n<h2>Este disponibil?</h2>\n<p>Ca ciornă în codul nostru de referință, cu teste, și ca SEP ciornă în șablonul ACP. Nimic nu a fost depus la ACP. Citiți <a href=\"/blog/vernot-for-agent-payments.html\">prezentarea generală a protocoalelor</a>.</p>\n<p class=\"small\">VERNOT înregistrează ce a fost verificat, de cine și când. Nu decide dacă o achiziție este permisă; regulile proprii ale fiecărui protocol o fac în continuare. Aceste legături sunt o ciornă în codul nostru de referință, cu teste, au trecut doar printr-o revizuire internă și nu au încă un audit extern, iar nimic nu a fost propus proiectelor AP2, UCP sau ACP. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Ce semnează ACP astăzi?",
+   "Cereri, cu o semnătură detașată peste canonical JSON plus o marcă de timp, folosind un algoritm pe care serverul îl anunță în afara canalului. Webhook-urile folosesc HMAC."
+  ],
+  [
+   "Ce este un token de plată delegat în ACP?",
+   "Un token pe care furnizorul de plăți îl emite pentru o singură sesiune de checkout, cu o sumă maximă, o monedă și o expirare. Alocația numește sesiunea de checkout pentru care este."
+  ],
+  [
+   "Cum ar deveni aceasta parte din ACP?",
+   "Prin cadrul de extensii al ACP și procesul său SEP, care cere un acord de licență pentru contribuitori. Avem un SEP ciornă; nimic nu a fost depus."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "2647960561ac",
+ "title": "Agenți AI în despăgubiri de asigurări: o evidență de audit pentru buletinul NAIC privind AI",
+ "seoTitle": "Agenți AI pentru despăgubiri și subscriere în asigurări: evidențe pentru buletinul-model NAIC privind AI",
+ "description": "Buletinul-model NAIC privind folosirea AI de către asiguratori cere un program AI scris și documentație pe care autoritățile o pot examina. Cum oferă recomandările de despăgubire semnate și aprobările experților evidență despăgubirilor și subscrierii agentice.",
+ "summary": "Când un agent recomandă o despăgubire și un expert o aprobă, o autoritate sau o instanță poate întreba mai târziu cine a decis ce. Mesajele semnate răspund.",
+ "tldr": "<p>Buletinul-model NAIC privind folosirea sistemelor de inteligență artificială de către asiguratori, adoptat în decembrie 2023 și preluat de aproximativ jumătate dintre state, așteaptă un program AI scris, cu guvernanță, controale de risc și documentație pe care autoritățile o pot cere într-un control. Când un agent AI întocmește un dosar de despăgubire și recomandă o decontare, iar un expert o aprobă, evidența utilă este recomandarea, aprobarea și dovada că niciuna nu s-a schimbat. VERNOT le semnează pe ambele, iar o ștampilă adaugă o oră independentă.</p>",
+ "body": "\n<h2>Ce așteaptă buletinul</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">Buletinul-model NAIC</a> cere asiguratorilor care folosesc sisteme AI să adopte un program scris: guvernanță, managementul riscului și controale interne, supravegherea furnizorilor terți de AI și evidențe pe care le pot prezenta dacă o autoritate le cere. Colorado, California, New York și Texas au și ele reguli sau îndrumări proprii specifice asigurărilor; verificați statele dumneavoastră.</p>\n\n<h2>Decizia care este examinată</h2>\n<p>Un flux agentic tipic de despăgubiri: un agent citește documentele pentru o despăgubire de marfă, le verifică față de poliță și trimite o cerere de aprobare: „Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.” Un expert o aprobă, o editează sau o respinge. Luni mai târziu, un control, o reclamație sau un litigiu întreabă: ce a recomandat sistemul, ce a decis persoana și când?</p>\n\n<h2>Cum ajută semnarea</h2>\n<ul>\n<li><b>Agentul își semnează recomandarea</b> cu propria cheie, acoperind numărul dosarului, suma, polița și documentele pe care s-a bazat, prin hash.</li>\n<li><b>Aprobarea expertului este semnată</b> și numește recomandarea la care răspunde, astfel încât o aprobare de $18,750 să nu poată fi citită ca aprobare a unei alte sume.</li>\n<li><b>O <a href=\"https://cipherandrow.com/how-it-works.html\">ștampilă</a> adaugă o oră independentă</b> și o chitanță într-un jurnal care arată orice modificare (tamper-evident), păstrat cel puțin 7 ani.</li>\n</ul>\n<p>Rezultatul este un lanț scurt, verificabil, pentru fiecare decizie, separat de baza de date proprie a sistemului de despăgubiri. Arată cine a recomandat și cine a aprobat, nu dacă decizia a fost corectă; aceasta cere în continuare testarea și revizuirea modelului dumneavoastră.</p>\n\n<h2>Și în subscriere</h2>\n<p>Același tipar se potrivește agenților de subscriere: agentul își semnează rezumatul de risc și trimiterea, subscriitorul semnează decizia. Acolo unde o regulă cere să explicați o decizie nefavorabilă, puteți arăta exact ce a spus agentul la acel moment.</p>\n<p class=\"small\">VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Semnează cu ML-DSA-44. Nimic din acest text nu este consultanță juridică.</p>",
+ "faq": [
+  [
+   "Ce este buletinul-model NAIC privind AI?",
+   "Un buletin-model adoptat de National Association of Insurance Commissioners în decembrie 2023. Stabilește așteptări pentru asiguratorii care folosesc sisteme AI: un program AI scris, care acoperă guvernanța, managementul riscului și controalele interne, furnizorii terți și documentația pe care asiguratorul o poate prezenta într-o anchetă sau un control al conduitei pe piață. Se aplică în statele care îl adoptă; NAIC ține o hartă a adoptărilor."
+  ],
+  [
+   "Cere buletinul evidențe semnate?",
+   "Nu. Cere guvernanță și documentație, nu o tehnologie. Evidențele semnate sunt o cale de a face documentația deciziilor individuale greu de contestat."
+  ],
+  [
+   "Unde apar astăzi agenții AI în despăgubiri?",
+   "Preluare și triaj, verificări de documente, semnalări de fraudă, sugestii de rezerve și recomandări de decontare, de obicei cu un expert care aprobă orice presupune plata de bani."
+  ]
+ ]
+}

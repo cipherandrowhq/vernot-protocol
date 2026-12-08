@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Tillverkning: signerade arbetsorder och börvärdesändringar från AI-agenter",
+ "seoTitle": "AI-agenter inom tillverkning: signerade arbetsorder och börvärdesändringar",
+ "description": "Fabriker lägger till agenter som schemalägger jobb, ändrar recept och skapar underhållsorder. Hur signering av varje instruktion låter linjen avvisa en ändrad eller återuppspelad, och hur det passar bredvid IEC 62443.",
+ "summary": "Arbetsorder och receptändringar som linjen kan kontrollera innan den kör dem.",
+ "tldr": "<p>När en planerings- eller underhållsagent skickar en arbetsorder, ett recept eller en börvärdesändring mot linjen bör det mottagande systemet kontrollera vem som skickade den, att den är oförändrad och att den inte är en återuppspelning. Att signera varje instruktion med agentens ML-DSA-44-nyckel ger den de kontrollerna och lämnar en journal över vad som begärdes. Det fungerar vid sidan av zoner och kanaler enligt IEC 62443, inte i stället för dem.</p>",
+ "body": "\n<h2>Där agenter ger order</h2>\n<ul>\n<li>En schemaläggningsagent släpper jobb till en produktionscell.</li>\n<li>En processagent föreslår en recept- eller börvärdesändring.</li>\n<li>En underhållsagent skapar en arbetsorder och spärrar en maskin.</li>\n</ul>\n\n<h2>Vad signeringen tillför</h2>\n<ol>\n<li>Agenten signerar instruktionen, adresserad till edge-gatewayn för den cellen.</li>\n<li>Gatewayn kontrollerar signatur, mottagare, aktualitet och återuppspelning, och släpper bara vidare det som verifierats.</li>\n<li>Den signerar tillbaka vad den tillämpade, så att båda sidor har samma journal.</li>\n</ol>\n<p>Det är samma mönster som i <a href=\"/robots.html\">robotdemon</a> och <a href=\"/blog/receipts-for-robot-decisions.html\">Kvitton för robotars beslut</a>.</p>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det kontrollerar inte att ett börvärde är säkert. Säkerhetssystem och gränsvärden avgör fortfarande.</li>\n<li>Det skyddar inte anläggningens nätverk.</li>\n<li>Signeringen lägger till flera millisekunder och en signatur på 2 420 byte per meddelande, så den passar för order och ändringar, inte för sensordata med hög frekvens.</li>\n</ul>\n<p class=\"small\">VERNOT bevisar vilken nyckel som signerade ett meddelande, att det inte ändrades, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att du följer någon regel. Det är ännu inte på 1.0, har bara genomgått interna granskningar och ingen extern granskning, och har inga kunder inom den här sektorn ännu. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Gör VERNOT en anläggning kompatibel med IEC 62443?",
+   "Nej. IEC 62443 täcker hela säkerhetsprogrammet för industriella system. Signerade meddelanden är en kontroll som kan stödja meddelandeintegritet och autentisering mellan agenter och de system de instruerar."
+  ],
+  [
+   "Kan PLC:er kontrollera ML-DSA-signaturer?",
+   "Oftast inte direkt. Kontrollera signaturer i gatewayn eller edge-tjänsten framför styrenheten, och släpp sedan bara vidare instruktioner som verifierats."
+  ]
+ ]
+}

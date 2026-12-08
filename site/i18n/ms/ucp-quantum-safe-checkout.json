@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: tandatangan bersama selamat kuantum untuk setiap checkout",
+ "seoTitle": "Tandatangan checkout selamat kuantum UCP (Universal Commerce Protocol) dengan VERNOT",
+ "description": "Keupayaan vendor UCP yang menambah tandatangan bersama ML-DSA di sebelah tandatangan ES256 peniaga, mengunci sesi supaya tidak boleh dibuang, dan memaut checkout kepada mandat AP2nya.",
+ "summary": "Peniaga UCP menandatangani checkout dengan ES256. Satu keupayaan vendor menambah tandatangan bersama ML-DSA tanpa merosakkan sesiapa.",
+ "tldr": "<p>Dalam UCP dengan mandat AP2, peniaga menandatangani setiap checkout dengan ES256 supaya ejen tidak boleh mengubah harga atau item. Tandatangan itu ialah asas mandat pelanggan, dan ia jenis yang boleh dipalsukan oleh komputer kuantum. VERNOT menambah keupayaan vendor, <code>dev.vernot.commerce.evidence</code>, di bawah peraturan UCP sendiri untuk ruang nama vendor. Peniaga menambah tandatangan bersama ML-DSA (atau ML-DSA ditambah Ed25519) di sebelah tandatangan ES256, tandatangan ES256 merangkumi tandatangan bersama itu, dan setelah dirundingkan, checkout tanpanya ditolak. Platform yang tidak menggunakan keupayaan ini tidak nampak sebarang perubahan.</p>",
+ "body": "\n<h2>Apa yang dilakukan tandatangan peniaga dalam UCP?</h2>\n<p>Apabila lanjutan Mandat AP2 UCP aktif, peniaga menandatangani setiap respons checkout: item, jumlah, semuanya kecuali medan <code>ap2</code>, dalam JSON kanonik. Platform menyemaknya sebelum menunjukkan checkout kepada pelanggan, dan mandat pelanggan dibina di atasnya. Jika tandatangan itu boleh dipalsukan, bakul yang diluluskan pelanggan juga boleh.</p>\n\n<h2>Apa yang ditambah keupayaan ini?</h2>\n<ol>\n<li>Peniaga menandatangani bersama checkout (tanpa <code>ap2</code> dan <code>vernot</code>) dengan kunci VERNOT-nya, sebagai JSON bertandatangan yang boleh dibaca.</li>\n<li>Tandatangan bersama itu masuk ke medan baharu <code>vernot</code>.</li>\n<li>Peniaga kemudian menandatangani <code>merchant_authorization</code> ES256 tepat seperti kata UCP. Oleh kerana hanya <code>ap2</code> dikecualikan, tandatangan itu juga merangkumi tandatangan bersama.</li>\n</ol>\n<p>Jadi tandatangan ES256 melindungi tandatangan bersama daripada ditukar, dan tandatangan bersama melindungi checkout daripada pemalsuan ES256 pada masa hadapan. Dalam ujian kami, mengubah harga merosakkan kedua-duanya, dan memindahkan tandatangan bersama daripada checkout lain merosakkan kedua-duanya.</p>\n\n<h2>Bagaimana ia dipaut kepada AP2 dan pembayaran?</h2>\n<p>AP2 mencincang checkout peniaga untuk mengikat mandat kepadanya. Rekod bukti kami untuk checkout UCP membawa cincang yang sama, jadi checkout, kedua-dua mandat dan pembayaran bersatu dalam satu jejak. UCP tidak menjelaskan bagaimana tandatangan peniaga terpisahnya menjadi token checkout AP2. Kami membacanya sebagai tandatangan yang sama dengan muatan dikembalikan, yang disahkan dengan kunci yang sama. Draf itu menyatakannya.</p>\n\n<h2>Apakah status sebenarnya?</h2>\n<p>Keupayaan itu ditulis dalam format UCP dan dilaksanakan dalam kod rujukan kami dengan ujian. UCP tidak menerbitkan checkout bertandatangan sebenar, jadi ujian menggunakan kunci kami sendiri mengikut langkah UCP. Belum ada apa yang diterbitkan pada UCP atau pada domain kami. Baca <a href=\"/blog/vernot-for-agent-payments.html\">gambaran keseluruhan merentas protokol</a>.</p>\n<p class=\"small\">VERNOT merekodkan apa yang disahkan, oleh siapa dan bila. Ia tidak memutuskan sama ada sesuatu pembelian dibenarkan; peraturan setiap protokol sendiri yang masih memutuskannya. Pengikatan ini ialah draf dalam kod rujukan kami dengan ujian, hanya melalui semakan dalaman dan belum ada audit luar, dan belum ada apa yang dicadangkan kepada projek AP2, UCP atau ACP. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Adakah kami memerlukan kebenaran daripada UCP untuk menggunakan ini?",
+   "Tidak. UCP membenarkan vendor menerbitkan keupayaan di bawah nama domain terbalik mereka sendiri tanpa kelulusan. Hanya nama di bawah dev.ucp memerlukan badan UCP."
+  ],
+  [
+   "Adakah ia merosakkan platform yang hanya mengenali ES256?",
+   "Tidak. Mereka mengesahkan tandatangan ES256 peniaga tepat seperti sebelum ini. Dalam ujian kami, pengesah yang mengikut langkah UCP sendiri menerima checkout yang ditandatangani bersama."
+  ],
+  [
+   "Mengapa mengunci sesi?",
+   "UCP menerima permintaan apabila mana-mana satu tandatangannya disahkan. Tanpa kunci, membuang tandatangan selamat kuantum akan meninggalkan ES256 sahaja. Setelah keupayaan ini dirundingkan, tandatangan bersama yang tiada atau buruk ialah penolakan."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "43890a09bf9a",
+ "title": "AI-agenter i leveranskedjan: bevisa vem som släppte inköpsordern",
+ "seoTitle": "AI-agenter i leveranskedjan: signerade inköpsordrar och leverantörsmeddelanden du kan bevisa",
+ "description": "Inköps- och planeringsagenter släpper nu inköpsordrar och bekräftar leveranser. När en leverantör bestrider ett pris eller en kvantitet visar signerade agentmeddelanden exakt vad som skickades, av vilken agent och när.",
+ "summary": "Planerings- och inköpsagenter skickar ordrar till leverantörernas agenter. Ett signerat meddelande avgör frågan \"det där är inte vad ni beställde\".",
+ "tldr": "<p>Planerings- och inköpsagenter i leveranskedjan utarbetar och släpper nu inköpsordrar, tar emot leverantörsbekräftelser och lägger om leveranser. När något går fel gäller tvisten vad som faktiskt skickades: kvantiteten, priset, datumet, och om agenten fick skicka det. VERNOT signerar varje order och bekräftelse med den sändande agentens nyckel, binder den till mottagaren och avvisar återuppspelningar, så att en släppt inköpsorder inte kan ändras eller skickas två gånger. En stämpel lägger till en oberoende tid som båda sidor kan kontrollera.</p>",
+ "body": "\n<h2>Vad som går fel</h2>\n<p>En planeringsagent släpper \"PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December\". Leverantörens system visar 400 enheter, eller $3.51, eller så kommer ordern två gånger. Båda sidor har loggar. Ingendera sidans loggar bevisar något för den andra.</p>\n<p>Agenter tillför två nya frågor: fick den här agenten släppa en order av den här storleken, och kom meddelandet som leverantören agerade på överhuvudtaget från vår agent?</p>\n\n<h2>Signerade ordrar och bekräftelser</h2>\n<ul>\n<li><b>Varje order signeras</b> av den släppande agentens ML-DSA-nyckel, med alla fält täckta. En ändrad kvantitet eller ett ändrat pris misslyckas vid verifieringen.</li>\n<li><b>Varje order adresseras</b> till en leverantörs nyckel. En order som spelas upp igen mot en annan leverantör, eller skickas två gånger, avvisas.</li>\n<li><b>Leverantörens bekräftelse signeras</b> och anger vilken order den bekräftar.</li>\n<li><b>En <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a></b> ger båda sidor samma oberoende tid och ett kvitto som var och en kan verifiera, utan att lita på den andras system.</li>\n</ul>\n\n<h2>Gränser för vad en agent får göra</h2>\n<p>Team sätter vanligen ett tak för vad en inköpsagent får släppa på egen hand. Idag ligger den kontrollen i dina egna system; registrera policyversionen i det signerade meddelandet så att du kan visa vilken gräns som gällde. Stämplar kan också köra dina egna regler på betalda planer, till exempel vilka agenter som får skicka vilka meddelandetyper till vem.</p>\n\n<h2>Var du börjar</h2>\n<p>Börja med de meddelanden som kostar pengar när de går fel: inköpsorderutsläpp över en tröskel, prisändringar och ändringar av leveransdatum. <a href=\"/quickstart.html\">Snabbstarten</a> signerar ett första meddelande på några minuter.</p>\n<p class=\"small\">VERNOT är ännu inte på 1.0 och har bara genomgått interna granskningar, ingen extern granskning. Det signerar med ML-DSA-44. Inget här är juridisk rådgivning.</p>",
+ "faq": [
+  [
+   "Vad gör AI-agenter i leveranskedjor?",
+   "Efterfråge- och utbudsplanering, inköpsrekvisitioner och inköpsordrar, leverantörskommunikation, orderstatus och omläggning av leveranser. Stora ERP-leverantörer levererar nu agenter för de här uppgifterna."
+  ],
+  [
+   "Signerar inte EDI redan ordrar?",
+   "EDI över AS2 kan signera och kryptera meddelanden mellan handelspartner, och det består. Meddelanden mellan agenter, chatt med leverantörsagenter och API-anrop mellan agenter ligger oftast utanför AS2. VERNOT täcker dem, och lägger till mottagarbindning, kontroller av återuppspelning och oberoende tidsstämplar."
+  ],
+  [
+   "Handlar det här om säkerhet i programvarans leveranskedja?",
+   "Nej. Det här inlägget handlar om fysiska varor: ordrar, leverantörer och leveranser. För programvarubyggen, se vårt inlägg om in-toto."
+  ]
+ ]
+}

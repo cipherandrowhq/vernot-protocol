@@ -1,0 +1,19 @@
+{
+ "src": "37cc75fcfbe1",
+ "title": "Energetyka i media: podpisane instrukcje między agentami sieci i elektrowni",
+ "seoTitle": "Agenci AI w energetyce i usługach komunalnych: podpisane, sprawdzalne instrukcje",
+ "description": "Przedsiębiorstwa energetyczne dodają agentów AI do harmonogramowania, reagowania na awarie i pracy w terenie. Jak podpisanie każdej instrukcji za pomocą ML-DSA pozwala odbiorcy odrzucić zmienione, źle skierowane lub odtworzone polecenie i co zostaje kontrolom NERC CIP.",
+ "summary": "Zmieniona wartość zadana, źle skierowane zlecenie pracy lub odtworzona instrukcja, odrzucone, zanim ktokolwiek na nich zadziała.",
+ "tldr": "<p>Gdy agent planujący mówi agentowi elektrowni lub agentowi terenowemu, co ma zrobić, odbiorca powinien wiedzieć, kto wysłał instrukcję, że nie została zmieniona, że była przeznaczona dla niego i że nie jest starą, wysłaną ponownie. Podpisanie każdej instrukcji kluczem ML-DSA-44 nadawcy daje odbiorcy wszystkie cztery kontrole. Działa obok kontroli NERC CIP i segmentacji sieci, a nie zamiast nich.</p>",
+ "body": "\n<h2>Gdzie agenci wysyłają polecenia</h2>\n<ul>\n<li>Agent prognozujący wysyła harmonogram dyspozycji do agenta sterującego elektrowni.</li>\n<li>Agent awarii tworzy zlecenia pracy dla ekip terenowych i ich asystentów.</li>\n<li>Agent reakcji popytu mówi agentom budynków lub akumulatorów, by ograniczyli obciążenie.</li>\n</ul>\n<p>Każdy przeskok to miejsce, w którym wiadomość może zostać zmieniona, wysłana do złego obiektu lub wysłana dwa razy.</p>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent wysyłający podpisuje instrukcję własnym kluczem i adresuje ją do identyfikatora klucza jednego odbiorcy.</li>\n<li>Odbiorca sprawdza podpis, adresata, świeżość i powtórzenia, zanim zadziała. Zmieniona wartość kończy się <code>bad_signature</code>, źle skierowana <code>recipient_mismatch</code>, a ponowne wysłanie <code>replay</code>.</li>\n<li>Podpisuje swoje potwierdzenie z powrotem, powiązane z instrukcją, więc obie strony mają ten sam zapis.</li>\n</ol>\n<p>Dodaj <a href=\"https://cipherandrow.com/how-it-works.html\">stempel</a>, a para dostaje też niezależny znacznik czasu, przydatny, gdy przegląd zdarzenia pyta, kto co wiedział i kiedy.</p>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie sprawdza, czy instrukcja jest bezpieczna. Zabezpieczenia blokujące i reguły operatorów nadal o tym decydują.</li>\n<li>Nie zabezpiecza sieci sterowania. Segmentacja i kontrola dostępu nadal należą do Ciebie.</li>\n<li>Obejmuje wiadomości, które podpisujesz. Wszystko wysłane bez podpisu to zwykły ruch.</li>\n</ul>\n<p>Wzorzec jest ten sam, którego używają roboty: zobacz <a href=\"/robots.html\">demo robotów</a>.</p>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze stemplem, kiedy zobaczyła ją niezależna strona. Nie sprawia, że decyzja agenta jest poprawna i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czy podpisywanie wiadomości agentów pomaga w NERC CIP?",
+   "Może to wspierać, ale nie spełnia. Standardy NERC CIP obejmują dostęp, zarządzanie zmianami, logowanie i inne dla aktywów cybernetycznych systemu elektroenergetycznego. Podpisana instrukcja daje zapis, który klucz wysłał które polecenie, co pomaga w dochodzeniach i zapisach zmian. Jak to się wpisuje, decyduje Twój program zgodności."
+  ],
+  [
+   "Dlaczego postkwantowo dla systemów energetycznych?",
+   "Sprzęt sieciowy i jego zapisy pozostają w użyciu przez dekady. Podpis złożony dziś kluczem klasycznym będzie można podrobić, gdy powstanie duży komputer kwantowy, więc instrukcje, które muszą pozostać możliwe do udowodnienia przez lata, lepiej podpisywać algorytmem postkwantowym, takim jak ML-DSA."
+  ]
+ ]
+}

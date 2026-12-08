@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Compras: prueba de lo que entregó una solicitud de agente pagada",
+ "seoTitle": "Solicitudes y recibos x402 firmados para agentes de IA de compras",
+ "description": "Un agente comprador paga con x402 la cotización de un proveedor. Con la extensión borrador request-receipt, la solicitud y la cotización entregada van firmadas y vinculadas al pago. Código probado.",
+ "summary": "Si se cambia la cotización entregada, la firma del servidor deja de coincidir.",
+ "tldr": "<p>Con la extensión borrador request-receipt de x402, el agente firma la solicitud pagada y el servidor firma un hash de lo que entregó. En nuestra ejecución, una cotización cambiada ya no coincidía con la firma del servidor.</p>",
+ "body": "\n<p>Con x402, un agente paga por solicitud. Las disputas se reducen a dos preguntas: ¿qué pidió el agente y qué entregó el servidor a cambio del dinero?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Cuando lo ejecutamos, la solicitud firmada quedó vinculada al pago, la respuesta firmada del servidor coincidía con la cotización que envió, y una cotización cambiada ($15.00 en lugar de $12.50) no coincidía. La extensión <code>request-receipt</code> es un borrador privado, no presentado a la x402 Foundation. Más información: <a href=\"/blog/x402-signed-agent-requests.html\">solicitudes firmadas de agentes con x402</a>.</p>\n<p class=\"small\">VERNOT prueba quién firmó un mensaje, que no se modificó, para quién era y cuándo lo vio un tercero. No hace que la decisión de un agente sea correcta, y por sí solo no le hace cumplir ninguna normativa. Aún no está en la versión 1.0, solo ha tenido revisión interna, todavía sin auditoría externa, y aún no tiene clientes en este sector. Los nombres y las cifras de ejemplo son inventados.</p>"
+}

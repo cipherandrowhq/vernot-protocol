@@ -1,0 +1,34 @@
+name: Bug
+description: Something in the SDK, the Python kit or the test kit does the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "If a forged, altered or replayed message verifies, that is a security problem: see SECURITY.md and don't post it here."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest code, wire bytes or vector that shows it.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options: [TypeScript SDK (src/vernot), Python kit (kit/vernot-py), Test vectors or harness, Examples, Other]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Versions
+      description: Node or Python version, OS, and the commit or package version.

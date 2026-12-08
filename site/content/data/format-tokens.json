@@ -1,0 +1,105 @@
+{
+ "generated_at": "2026-12-04T06:18:59.866Z",
+ "mix": "40% A2A messages, 30% MCP tool calls, 30% MCP tool results",
+ "tokenizers": [
+  "o200k",
+  "cl100k"
+ ],
+ "sizes": [
+  {
+   "messages": 10,
+   "tokens": {
+    "o200k": {
+     "MCP / A2A JSON-RPC": 766,
+     "VERNOT-J": 1032,
+     "MCP / A2A JSON-RPC, pretty": 1124,
+     "VERNOT-J, pretty": 1249
+    },
+    "cl100k": {
+     "MCP / A2A JSON-RPC": 753,
+     "VERNOT-J": 1029,
+     "MCP / A2A JSON-RPC, pretty": 1124,
+     "VERNOT-J, pretty": 1253
+    }
+   },
+   "chars": {
+    "MCP / A2A JSON-RPC": 2412,
+    "VERNOT-J": 3079,
+    "MCP / A2A JSON-RPC, pretty": 3316,
+    "VERNOT-J, pretty": 3440
+   }
+  },
+  {
+   "messages": 100,
+   "tokens": {
+    "o200k": {
+     "MCP / A2A JSON-RPC": 7604,
+     "VERNOT-J": 10233,
+     "MCP / A2A JSON-RPC, pretty": 11116,
+     "VERNOT-J, pretty": 12403
+    },
+    "cl100k": {
+     "MCP / A2A JSON-RPC": 7458,
+     "VERNOT-J": 10186,
+     "MCP / A2A JSON-RPC, pretty": 11102,
+     "VERNOT-J, pretty": 12426
+    }
+   },
+   "chars": {
+    "MCP / A2A JSON-RPC": 23984,
+    "VERNOT-J": 30485,
+    "MCP / A2A JSON-RPC, pretty": 32864,
+    "VERNOT-J, pretty": 34095
+   }
+  },
+  {
+   "messages": 1000,
+   "tokens": {
+    "o200k": {
+     "MCP / A2A JSON-RPC": 76810,
+     "VERNOT-J": 103185,
+     "MCP / A2A JSON-RPC, pretty": 112276,
+     "VERNOT-J, pretty": 124885
+    },
+    "cl100k": {
+     "MCP / A2A JSON-RPC": 75379,
+     "VERNOT-J": 102755,
+     "MCP / A2A JSON-RPC, pretty": 112168,
+     "VERNOT-J, pretty": 125155
+    }
+   },
+   "chars": {
+    "MCP / A2A JSON-RPC": 241245,
+    "VERNOT-J": 305768,
+    "MCP / A2A JSON-RPC, pretty": 330957,
+    "VERNOT-J, pretty": 341868
+   }
+  }
+ ],
+ "per_kind": {
+  "note": {
+   "MCP / A2A JSON-RPC": 117.4,
+   "VERNOT-J": 122.4,
+   "MCP / A2A JSON-RPC, pretty": 163.4,
+   "VERNOT-J, pretty": 150.4,
+   "example_jsonrpc": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"message/send\",\"params\":{\"message\":{\"kind\":\"message\",\"messageId\":\"3b3e95cd-a3a5-4156-a4ef-03dc1a353c81\",\"role\":\"agent\",\"contextId\":\"ctx-4de70d\",\"taskId\":\"task-f7e1b9\",\"parts\":[{\"kind\":\"text\",\"text\":\"Done. I booked carrier MC 279401 at the quoted rate and sent the rate confirmation. Tracking link goes out at pickup.\"}]}}}",
+   "example_vernot": "{\"id\":\"3b3e95cd-a3a5-4156-a4ef-03dc1a353c81\",\"type\":\"agent_message\",\"content\":\"Done. I booked carrier MC 279401 at the quoted rate and sent the rate confirmation. Tracking link goes out at pickup.\",\"confidence\":null,\"metadata\":{\"a2a_role\":\"ROLE_AGENT\",\"a2a_context_id\":\"ctx-4de70d\",\"a2a_task_id\":\"task-f7e1b9\"},\"timestamp\":\"2026-12-04T06:00:18.853Z\"}"
+  },
+  "call": {
+   "MCP / A2A JSON-RPC": 46.2,
+   "VERNOT-J": 75.7,
+   "MCP / A2A JSON-RPC, pretty": 77,
+   "VERNOT-J, pretty": 89.7,
+   "example_jsonrpc": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"search_invoices\",\"arguments\":{\"quarter\":\"Q1\",\"status\":\"paid\",\"customer_id\":\"cus_6e00\",\"limit\":50}}}",
+   "example_vernot": "{\"id\":\"req_95ed6f0a00bd\",\"type\":\"tool_call\",\"content\":\"{\\\"arguments\\\":{\\\"customer_id\\\":\\\"cus_6e00\\\",\\\"limit\\\":50,\\\"quarter\\\":\\\"Q1\\\",\\\"status\\\":\\\"paid\\\"},\\\"name\\\":\\\"search_invoices\\\"}\",\"confidence\":null,\"metadata\":{},\"timestamp\":\"2026-12-04T06:02:29.660Z\"}"
+  },
+  "result": {
+   "MCP / A2A JSON-RPC": 53.3,
+   "VERNOT-J": 105.1,
+   "MCP / A2A JSON-RPC, pretty": 79.3,
+   "VERNOT-J, pretty": 126.1,
+   "example_jsonrpc": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Carrier is active, insured to $1,000,000 cargo and $750,000 auto liability. No open safety alerts.\"}],\"isError\":false}}",
+   "example_vernot": "{\"id\":\"resp_e1ae57d86f43\",\"type\":\"tool_result\",\"content\":\"{\\\"content\\\":[{\\\"text\\\":\\\"Carrier is active, insured to $1,000,000 cargo and $750,000 auto liability. No open safety alerts.\\\",\\\"type\\\":\\\"text\\\"}],\\\"isError\\\":false}\",\"confidence\":0.9,\"metadata\":{\"in_reply_to\":\"req_0d103cf60e85\"},\"timestamp\":\"2026-12-04T06:04:31.586Z\"}"
+  }
+ }
+}

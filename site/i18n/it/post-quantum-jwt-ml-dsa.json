@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT post-quantistici: firmare JWS con ML-DSA (RFC 9964) e quando serve di più",
+ "seoTitle": "JWT e JWS post-quantistici con ML-DSA (RFC 9964): un esempio funzionante",
+ "description": "L'RFC 9964 aggiunge ML-DSA a JOSE e COSE: alg ML-DSA-44, -65 e -87, un tipo di chiave AKP e un seed di 32 byte come chiave privata. Un esempio JavaScript testato, il costo in dimensioni e quando un JWT non basta per i messaggi degli agenti.",
+ "summary": "JOSE ora ha le firme post-quantistiche. Un JWS ML-DSA funzionante in circa 25 righe, quanto costa in dimensioni e cosa serve in più ai messaggi degli agenti.",
+ "tldr": "<p>Da maggio 2026 l'<a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> permette di firmare un JWS o un JWT con ML-DSA: <code>alg</code> è <code>ML-DSA-44</code>, <code>ML-DSA-65</code> o <code>ML-DSA-87</code>, le chiavi usano il nuovo tipo di chiave <code>AKP</code> e la chiave privata è un seed di 32 byte. Il costo è la dimensione: un JWT ML-DSA-44 supera i 3.000 caratteri. Per i token, usatelo. Per i messaggi degli agenti che impegnano qualcuno, volete anche l'associazione al destinatario, i controlli sui replay e un timestamp indipendente, che un JWT lascia a voi.</p>",
+ "body": "\n<h2>Cosa definisce l'RFC 9964</h2>\n<ul>\n<li><b>Algoritmi.</b> I valori <code>alg</code> di JOSE <code>ML-DSA-44</code>, <code>ML-DSA-65</code> e <code>ML-DSA-87</code>; gli algoritmi COSE -48, -49 e -50.</li>\n<li><b>Chiavi.</b> Un nuovo tipo di chiave, <code>AKP</code> (Algorithm Key Pair), con <code>pub</code> per la chiave pubblica e <code>priv</code> per la chiave privata. Per ML-DSA, <code>priv</code> è il seed di 32 byte. <code>alg</code> è obbligatorio sulla chiave.</li>\n<li><b>Contesto.</b> Sempre vuoto. ML-DSA può legare una firma a uno scopo con una stringa di contesto, ma JOSE lascia questo compito all'header e ai claim.</li>\n<li><b>Nessun pre-hash.</b> È registrato solo ML-DSA puro.</li>\n</ul>\n\n<h2>Un JWT ML-DSA funzionante in JavaScript</h2>\n<p>Le librerie JOSE stanno aggiungendo ML-DSA man mano che i runtime lo ottengono in WebCrypto. Finché la vostra non lo ha, il formato è abbastanza semplice da farlo a mano con <code>@noble/post-quantum</code>. Questo codice funziona così com'è:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Stampa la lunghezza del token, <code>true</code> per il token vero e <code>false</code> per uno con il payload sostituito. Notate il controllo su <code>alg</code>: come con qualsiasi JWT, non lasciate mai che sia il token a scegliere il proprio algoritmo.</p>\n\n<h2>Quanto costa</h2>\n<p>Dimensioni. Una firma ML-DSA-44 è di 2.420 byte, quindi il token qui sopra è di 3.379 caratteri. Un token firmato con ES256 o EdDSA è di solito di poche centinaia. Alcuni proxy limitano gli header a 8 KB e i cookie a circa 4 KB, quindi un JWT post-quantistico può rompere cose che prima funzionavano. ML-DSA-65 e ML-DSA-87 sono ancora più grandi; vedete <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 o 87?</a>.</p>\n\n<h2>Quando un JWT non basta per i messaggi degli agenti</h2>\n<p>Un JWT è un buon token al portatore: dice chi lo ha emesso e fino a quando. I messaggi degli agenti sono diversi. Un rimborso, un ordine o una chiamata di uno strumento sono dichiarazioni che qualcuno può contestare in seguito, e un JWT lascia a voi le parti che contano per questo:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Esigenza</th><th>JWS / JWT</th><th>Messaggio VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Esigenza\">Firma post-quantistica</td><td data-l=\"JWS / JWT\">Sì, con l'RFC 9964</td><td data-l=\"VERNOT\">Sì, ML-DSA-44</td></tr>\n<tr><td data-l=\"Esigenza\">Legata a un solo destinatario</td><td data-l=\"JWS / JWT\">Se impostate e controllate <code>aud</code></td><td data-l=\"VERNOT\">Sempre firmata e controllata</td></tr>\n<tr><td data-l=\"Esigenza\">Replay rifiutati</td><td data-l=\"JWS / JWT\">Se tracciate voi <code>jti</code></td><td data-l=\"VERNOT\">Id del messaggio controllato rispetto a una finestra</td></tr>\n<tr><td data-l=\"Esigenza\">Separazione degli scopi</td><td data-l=\"JWS / JWT\">Header e claim (il contesto è vuoto)</td><td data-l=\"VERNOT\">Stringa di contesto ML-DSA più un messaggio tipizzato</td></tr>\n<tr><td data-l=\"Esigenza\">Si inserisce nei messaggi MCP e A2A</td><td data-l=\"JWS / JWT\">Decidete voi dove va</td><td data-l=\"VERNOT\">Definito: <code>_meta</code> in MCP, <code>metadata</code> in A2A</td></tr>\n<tr><td data-l=\"Esigenza\">Timestamp indipendente e registro di ricevute</td><td data-l=\"JWS / JWT\">Non fa parte di JOSE</td><td data-l=\"VERNOT\">Timbri facoltativi da VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Usate JWS dove vi serve un token. Per i messaggi degli agenti, iniziate dal <a href=\"/quickstart.html\">quickstart di VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Esiste uno standard per i JWT post-quantistici?",
+   "Sì. L'RFC 9964 (maggio 2026, Proposed Standard) registra ML-DSA-44, ML-DSA-65 e ML-DSA-87 come valori alg di JOSE e come algoritmi COSE -48, -49 e -50, con un nuovo tipo di chiave AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Che aspetto ha un JWK ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<chiave pubblica in base64url>\"}. Un JWK privato aggiunge \"priv\", che secondo l'RFC 9964 deve essere il seed di 32 byte, non la chiave segreta espansa."
+  ],
+  [
+   "Posso usare una stringa di contesto ML-DSA in un JWS?",
+   "No. L'RFC 9964 fissa il contesto alla stringa vuota. Mettete invece nell'header o nei claim qualsiasi separazione di scopo o di destinatario, per esempio typ e aud."
+  ],
+  [
+   "Quanto è grande un JWT post-quantistico?",
+   "La sola firma ML-DSA-44 è di 2.420 byte, circa 3.227 caratteri in base64url. Il nostro token di esempio è di 3.379 caratteri, contro poche centinaia di un token ES256 o EdDSA. Controllate i limiti di dimensione di header e cookie prima di passare."
+  ],
+  [
+   "HashML-DSA (pre-hash) è ammesso in JOSE?",
+   "Non nell'RFC 9964. Definisce solo ML-DSA puro; una variante pre-hash richiederebbe nuove registrazioni di algoritmi."
+  ]
+ ]
+}

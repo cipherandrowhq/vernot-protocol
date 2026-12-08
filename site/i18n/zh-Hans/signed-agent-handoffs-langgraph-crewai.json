@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "智能体框架的签名交接",
+ "seoTitle": "智能体框架交接(LangGraph、CrewAI、OpenAI Agents SDK):用 ML-DSA 签名",
+ "description": "智能体框架把交接当作任何节点都能改写的共享状态。把每次交接做成绑定下一个智能体的已签名 VERNOT 消息,被改动的金额就会被拒绝。",
+ "summary": "在多数框架中,交接只是共享状态。签名后,它能证明是谁交接了什么,被改动的字段会被拒绝。",
+ "tldr": "<p>LangGraph、CrewAI 和 OpenAI Agents SDK 等框架,在同一进程内通过共享状态或交接调用在智能体之间传递工作。任何节点,或任何进入该状态的工具输出,都可以改动它。请把交接做成一个智能体发给下一个智能体的已签名 VERNOT 消息。在我们的演示中,金额从 42 被改写为 92 后,以 <code>bad_signature</code> 被拒绝。有一点经验:有效签名只说明某个已注册的密钥签了名,因此接收方智能体还必须检查是谁签的名。</p>",
+ "body": "\n<p>框架擅长路由工作,但并不是为证明“谁交接了什么”而设计的:交接通常只是一个 Python 或 JavaScript 对象,任何一步都可以改动它。</p>\n<h2>演示做了什么?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>输出 <code>3 true planner bad_signature true outsider</code>。真实的交接通过验证,并指明是 planner。金额从 42 改成 92 的副本被拒绝。伪造的交接同样能通过验证,因为 outsider 的密钥已经注册,而结果会指明它:<code>outsider</code>。</p>\n<h2>我们学到了什么?</h2>\n<ul><li>签名可以阻止智能体之间的交接被改动。</li><li>仅有验证还不够:接收方必须检查签名者是否是它所期望的智能体。我们的第一版就忘了这一点。</li><li>不要让模型参与校验。由代码验证,再传递状态。</li><li>要检查某个密钥背后是哪个组织,请查询其域名:参见<a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">哪些密钥可以代表一个组织</a>。</li></ul>\n<p>VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。演示运行在候选发布版本上;完整脚本为 <code>content/code/crossovers2.mts</code>。更多内容:<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "我需要特定的框架吗?",
+   "不需要。演示与框架无关:一个智能体交接时签名,下一个智能体启动时验证。它同样适用于 LangGraph 节点、CrewAI 任务或 Agents SDK 的交接。"
+  ],
+  [
+   "它会拖慢图的执行吗?",
+   "在我们的运行中,每条消息的验证耗时约 1.5 到 2 ms,链路中的其他检查另计。与一次模型调用相比,这很小。"
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Achats : la preuve de ce qu'une requête d'agent payante a livré",
+ "seoTitle": "Requêtes et reçus x402 signés pour agents d'IA dans les achats",
+ "description": "Un agent acheteur paie le devis d'un fournisseur avec x402. Avec l'extension de reçu de requête (brouillon), la requête et le devis livré sont signés et liés au paiement. Code testé.",
+ "summary": "Remplacez le devis livré et la signature du serveur ne correspond plus.",
+ "tldr": "<p>Avec l'extension de reçu de requête x402 (brouillon), l'agent signe la requête payante et le serveur signe un hash de ce qu'il a livré. Lors de notre test, un devis remplacé ne correspondait plus à la signature du serveur.</p>",
+ "body": "\n<p>Avec x402, un agent paie à la requête. Les litiges se résument à deux questions : qu'a demandé l'agent, et qu'a livré le serveur en échange du paiement ?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Lors de notre test, la requête signée était liée au paiement, la réponse signée du serveur correspondait au devis envoyé, et un devis remplacé ($15.00 au lieu de $12.50) ne correspondait pas. L'extension <code>request-receipt</code> est un brouillon privé, non soumis à la x402 Foundation. Pour en savoir plus : <a href=\"/blog/x402-signed-agent-requests.html\">requêtes d'agent signées avec x402</a>.</p>\n<p class=\"small\">VERNOT prouve qui a signé un message, qu'il n'a pas été modifié, à qui il était destiné et quand un tiers l'a vu. Il ne rend pas correcte la décision d'un agent, et il ne vous rend pas conforme à une réglementation à lui seul. Il n'est pas encore en version 1.0, n'a fait l'objet que d'une revue interne, pas encore d'audit externe, et n'a pas encore de clients dans ce secteur. Les noms et les chiffres des exemples sont inventés.</p>\n"
+}

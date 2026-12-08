@@ -1,0 +1,23 @@
+{
+ "src": "43890a09bf9a",
+ "title": "Agentes de IA en la cadena de suministro: demuestre quién emitió la orden de compra",
+ "seoTitle": "Agentes de IA en la cadena de suministro: órdenes de compra y mensajes a proveedores firmados y demostrables",
+ "description": "Los agentes de compras y planificación ya emiten órdenes de compra y confirman entregas. Cuando un proveedor discute un precio o una cantidad, los mensajes de agentes firmados muestran exactamente qué se envió, qué agente lo envió y cuándo.",
+ "summary": "Los agentes de planificación y compras envían pedidos a los agentes de los proveedores. Un mensaje firmado zanja el «eso no es lo que pidieron».",
+ "tldr": "<p>Los agentes de planificación y compras de la cadena de suministro ya redactan y emiten órdenes de compra, aceptan confirmaciones de proveedores y reprograman entregas. Cuando algo sale mal, la disputa es sobre lo que realmente se envió: la cantidad, el precio, la fecha y si el agente tenía permiso para enviarlo. VERNOT firma cada pedido y cada confirmación con la clave del agente emisor, lo vincula al destinatario y rechaza las repeticiones, de modo que una orden de compra emitida no puede alterarse ni enviarse dos veces. Un sello añade una hora independiente que ambas partes pueden comprobar.</p>",
+ "body": "\n<h2>Qué falla</h2>\n<p>Un agente de planificación emite «PO-77310: 4,000 unidades de la pieza 88-1042 a $3.15, entrega en la planta 2 antes del 19 de diciembre». El sistema del proveedor muestra 400 unidades, o $3.51, o el pedido llega dos veces. Cada parte tiene registros. Los registros de ninguna de las dos demuestran nada a la otra.</p>\n<p>Los agentes añaden dos preguntas nuevas: ¿tenía este agente permiso para emitir un pedido de este tamaño?, y ¿el mensaje con el que actuó el proveedor venía siquiera de nuestro agente?</p>\n\n<h2>Pedidos y confirmaciones firmados</h2>\n<ul>\n<li><b>Cada pedido va firmado</b> con la clave ML-DSA del agente que lo emite, y la firma cubre todos los campos. Una cantidad o un precio modificados no superan la verificación.</li>\n<li><b>Cada pedido va dirigido</b> a la clave de un único proveedor. Un pedido reproducido hacia otro proveedor, o enviado dos veces, se rechaza.</li>\n<li><b>La confirmación del proveedor va firmada</b> y nombra el pedido que confirma.</li>\n<li><b>Un <a href=\"https://cipherandrow.com/how-it-works.html\">sello</a></b> da a ambas partes la misma hora independiente y un recibo que cada una puede verificar, sin tener que confiar en los sistemas de la otra.</li>\n</ul>\n\n<h2>Límites a lo que un agente puede hacer</h2>\n<p>Los equipos suelen limitar lo que un agente de compras puede emitir por sí solo. Hoy esa comprobación reside en sus propios sistemas; registre la versión de la política en el mensaje firmado para poder mostrar qué límite se aplicó. Los sellos también pueden ejecutar sus propias reglas en los planes de pago, por ejemplo qué agentes pueden enviar qué tipos de mensaje y a quién.</p>\n\n<h2>Por dónde empezar</h2>\n<p>Empiece por los mensajes que cuestan dinero cuando salen mal: emisiones de órdenes de compra por encima de un umbral, cambios de precio y cambios de fecha de entrega. La <a href=\"/quickstart.html\">guía de inicio rápido</a> firma un primer mensaje en pocos minutos.</p>\n<p class=\"small\">VERNOT todavía no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44. Nada de lo aquí expuesto es asesoramiento jurídico.</p>",
+ "faq": [
+  [
+   "¿Qué hacen los agentes de IA en las cadenas de suministro?",
+   "Planificación de la demanda y del suministro, solicitudes y órdenes de compra, comunicación con proveedores, estado de los pedidos y reprogramación de entregas. Los principales proveedores de ERP ya ofrecen agentes para estas tareas."
+  ],
+  [
+   "¿EDI no firma ya los pedidos?",
+   "EDI sobre AS2 puede firmar y cifrar mensajes entre socios comerciales, y eso se mantiene. Los mensajes de agente a agente, el chat con agentes de proveedores y las llamadas de API entre agentes suelen quedar fuera de AS2. VERNOT los cubre y añade vinculación al destinatario, comprobaciones de repetición y marcas de tiempo independientes."
+  ],
+  [
+   "¿Trata esto de la seguridad de la cadena de suministro de software?",
+   "No. Este artículo trata de mercancías físicas: pedidos, proveedores y entregas. Para las compilaciones de software, consulte nuestro artículo sobre in-toto."
+  ]
+ ]
+}

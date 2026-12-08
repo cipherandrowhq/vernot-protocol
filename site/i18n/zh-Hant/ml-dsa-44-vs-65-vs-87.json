@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44、65 還是 87？大小、速度，以及代理訊息該選哪一個",
+ "seoTitle": "ML-DSA-44、ML-DSA-65 與 ML-DSA-87 比較：金鑰大小、簽章大小與速度",
+ "description": "ML-DSA-44 簽章為 2,420 位元組，ML-DSA-65 為 3,309，ML-DSA-87 為 4,627。附 JavaScript 實測的簽署與驗證時間、與 Ed25519 的比較，以及哪個等級適合 AI 代理訊息。",
+ "summary": "並列比較 FIPS 204 的三個等級與我們實測的時間，以及 VERNOT 目前為什麼以 ML-DSA-44 簽署。",
+ "tldr": "<p>ML-DSA（FIPS 204）分為三個等級。ML-DSA-44 的公開金鑰為 1,312 位元組，簽章為 2,420 位元組；ML-DSA-65 為 1,952 與 3,309；ML-DSA-87 為 2,592 與 4,627。在我們的 JavaScript 測試中，簽署分別花了 3.8、7.0 與 7.2 毫秒。對於大量的代理訊息，ML-DSA-44 是務實的預設選擇，也是 VERNOT 目前所使用的。當規範指名要用 ML-DSA-87 時，例如美國國家安全系統的 CNSA 2.0，再選它。</p>",
+ "body": "\n<h2>並列比較</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>等級</th><th>NIST 類別</th><th>公開金鑰</th><th>私密金鑰</th><th>簽章</th><th>簽署</th><th>驗證</th></tr></thead>\n<tbody>\n<tr><td data-l=\"等級\">ML-DSA-44</td><td data-l=\"NIST 類別\">2</td><td data-l=\"公開金鑰\">1,312 B</td><td data-l=\"私密金鑰\">2,560 B</td><td data-l=\"簽章\">2,420 B</td><td data-l=\"簽署\">3.8 ms</td><td data-l=\"驗證\">1.0 ms</td></tr>\n<tr><td data-l=\"等級\">ML-DSA-65</td><td data-l=\"NIST 類別\">3</td><td data-l=\"公開金鑰\">1,952 B</td><td data-l=\"私密金鑰\">4,032 B</td><td data-l=\"簽章\">3,309 B</td><td data-l=\"簽署\">7.0 ms</td><td data-l=\"驗證\">2.5 ms</td></tr>\n<tr><td data-l=\"等級\">ML-DSA-87</td><td data-l=\"NIST 類別\">5</td><td data-l=\"公開金鑰\">2,592 B</td><td data-l=\"私密金鑰\">4,896 B</td><td data-l=\"簽章\">4,627 B</td><td data-l=\"簽署\">7.2 ms</td><td data-l=\"驗證\">3.1 ms</td></tr>\n<tr><td data-l=\"等級\">Ed25519（非後量子）</td><td data-l=\"NIST 類別\">不適用</td><td data-l=\"公開金鑰\">32 B</td><td data-l=\"私密金鑰\">32 B</td><td data-l=\"簽章\">64 B</td><td data-l=\"簽署\">不適用</td><td data-l=\"驗證\">不適用</td></tr>\n</tbody></table></div>\n<p class=\"small\">大小由 FIPS 204 固定。時間是我們在 2026-12-06 實測的中位數：Node.js 22、@noble/post-quantum 0.6.1、2.1 GHz Intel Xeon 雲端虛擬機器的單一核心；取 200 次簽署／驗證與 50 次金鑰產生的中位數；簽署時間每次執行都會有些差異。你的數字會不同；比例比絕對數值更可靠。</p>\n\n<h2>我們如何測量</h2>\n<p>這就是完整的腳本。你可以自己執行：</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>代理訊息該選哪一個？</h2>\n<ul>\n<li><b>ML-DSA-44</b>：當你要簽署大量訊息時，例如工具呼叫、代理對代理的訊息、收據。它最小也最快，屬於 NIST 安全類別 2：大約相當於找出一組 SHA-256 碰撞的難度。</li>\n<li><b>ML-DSA-65</b>：當你想要更多安全餘裕，而且每則訊息多幾百位元組也無妨時。這是 Chrome 的 WebCrypto 指南建議作為一般預設的等級。</li>\n<li><b>ML-DSA-87</b>：當規範指名要用它時，例如美國國家安全系統的 CNSA 2.0，或是用於很少簽署、但必須有效數十年的金鑰。</li>\n</ul>\n<p>對代理而言，大小比看起來更重要。在 200 位元組的訊息上附加 2,420 位元組的簽章，會讓 ML-DSA 成為你所送出內容中最大的部分。這正是我們另外做出 <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>，也就是環繞在簽章周圍的訊息精簡編碼的原因。</p>\n\n<h2>VERNOT 怎麼做</h2>\n<p>VERNOT 目前以 ML-DSA-44 簽署，並搭配上下文字串，讓為某個用途所產生的簽章不能被用在另一個用途。ML-DSA-65 與 ML-DSA-87 的選項已在規劃中。如果你現在就需要其中一個，請到<a href=\"/community.html\">社群頁面</a>告訴我們。想看 JavaScript 的可運作範例，請見 <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">JavaScript 中的 ML-DSA</a>。</p>",
+ "faq": [
+  [
+   "ML-DSA-44、ML-DSA-65 與 ML-DSA-87 有什麼差別？",
+   "安全等級與大小。它們分別對應 NIST 安全類別 2、3 與 5。等級越高，金鑰與簽章越大，速度也越慢；三者都在 FIPS 204 中標準化。"
+  ],
+  [
+   "ML-DSA 簽章有多大？",
+   "ML-DSA-44 為 2,420 位元組，ML-DSA-65 為 3,309，ML-DSA-87 為 4,627。Ed25519 簽章則是 64 位元組。"
+  ],
+  [
+   "ML-DSA 與 Ed25519 比較：我該用哪一個？",
+   "Ed25519 小得多，對於只需撐到大型量子電腦出現為止的用途來說沒有問題。對於必須在數年內保持可證明的紀錄，例如代理核准、付款與稽核軌跡，像 ML-DSA 這樣的後量子簽章在那之後仍能運作。有些團隊在遷移期間會同時以兩者簽署。"
+  ],
+  [
+   "VERNOT 使用哪個 ML-DSA 等級？",
+   "目前是 ML-DSA-44。ML-DSA-65 與 ML-DSA-87 的選項已在規劃中，但尚未建置。"
+  ],
+  [
+   "CNSA 2.0 要求 ML-DSA-87 嗎？",
+   "是的，對於美國國家安全系統，CNSA 2.0 指名使用 ML-DSA-87。VERNOT 以 ML-DSA-44 簽署，因此目前並不符合 CNSA 2.0。"
+  ]
+ ]
+}

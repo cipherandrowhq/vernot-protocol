@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Chăm sóc khách hàng: bàn giao ca luôn ở đúng cuộc hội thoại",
+ "seoTitle": "Bàn giao A2A có chữ ký cho AI agent chăm sóc khách hàng",
+ "description": "Bot hỗ trợ bàn giao một ca cho agent bộ phận thanh toán qua A2A. Bản tóm tắt có chữ ký được ràng buộc với cuộc chat của nó, nên không thể phát lại vào cuộc hội thoại của khách hàng khác. Mã đã kiểm thử.",
+ "summary": "Bản bàn giao có chữ ký bị từ chối khi chuyển sang cuộc chat của khách hàng khác.",
+ "tldr": "<p>Hãy ký bản bàn giao qua A2A; id ngữ cảnh (context id) của cuộc chat nằm bên trong chữ ký. Trong lần chạy của chúng tôi, cùng bản bàn giao đó khi chuyển sang cuộc chat khác không thể ràng buộc (bind).</p>",
+ "body": "\n<p>Một bản tóm tắt bàn giao như \"đã xác minh khách hàng, đã duyệt hoàn tiền\" có sức nặng lớn. Nếu bị chuyển nhầm vào cuộc chat khác, nó sẽ duyệt nhầm khoản hoàn tiền.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Khi chúng tôi chạy thử, bản bàn giao bị chuyển sang <code>chat-99999</code> không thể ràng buộc (bind), còn bản thật thì ràng buộc được. Các context id của A2A nằm bên trong chữ ký.</p>\n<p class=\"small\">VERNOT chứng minh ai đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và bên thứ ba đã thấy nó khi nào. VERNOT không làm cho quyết định của agent trở nên đúng, và tự nó không giúp bạn tuân thủ bất kỳ quy định nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập bên ngoài và chưa có khách hàng nào trong lĩnh vực này. Tên và số liệu trong ví dụ là bịa ra.</p>"
+}

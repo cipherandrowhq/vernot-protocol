@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Podpisywanie ruchu MCP i A2A, ze zmianą kodu lub bez",
+ "seoTitle": "Podpisuj wywołania narzędzi MCP i wiadomości A2A: wrappery SDK lub własna brama",
+ "description": "Dwa sposoby podpisywania wywołań narzędzi MCP i wiadomości A2A za pomocą ML-DSA: jednolinijkowe wrappery SDK, gdy masz kod, albo własna brama, gdy go nie masz.",
+ "summary": "Jedna linia w Twoim kodzie albo brama przed nim. W obu przypadkach każde wywołanie narzędzia i wiadomość agenta jest podpisane i sprawdzane.",
+ "tldr": "<p>MCP nie podpisuje wiadomości, a A2A podpisuje Agent Card, ale nie wiadomości. VERNOT dodaje podpisy ML-DSA do obu. Jeśli masz kod klienta i serwera, opakuj je za pomocą <code>withVernot</code> (MCP) lub <code>vernotFetch</code> i <code>withVernotA2A</code> (A2A). Jeśli nie możesz zmienić narzędzi, uruchom przed nimi darmową własną bramę: nadal mówią zwykłym MCP lub A2A, a ruch między dwiema bramami jest podpisany.</p>",
+ "body": "\n<h2>Opcja 1: opakuj swój kod</h2>\n<p>Gdy masz oba końce, robi to jedna linia. W TypeScripcie <code>withVernot</code> opakowuje klienta lub serwer MCP; <code>vernotFetch</code> i <code>withVernotA2A</code> robią to samo dla A2A, podpisując strumienie zdarzenie po zdarzeniu. Python ma <code>with_vernot</code>, <code>VernotA2ATransport</code> i <code>VernotA2AMiddleware</code>. Zmieniony argument jest odrzucany; powtórzone wywołanie jest odrzucane jako replay. Zobacz <a href=\"/sdks.html\">SDK</a>.</p>\n\n<h2>Opcja 2: brama przed spodem</h2>\n<p>Gdy nie możesz zmienić narzędzia, postaw obok niego <a href=\"/gateway.html\">własną bramę</a>. Twój klient MCP wskazuje na bramę; brama partnera weryfikuje każde podpisane <code>tools/call</code>, przekazuje zwykły JSON-RPC do ich serwera i podpisuje wynik. A2A <code>message/send</code> i <code>message/stream</code> działają tak samo. Klucze mogą pozostać w AWS KMS.</p>\n\n<h2>Co dostajesz w obu przypadkach</h2>\n<ul>\n<li>Każde wywołanie i wynik podpisane ML-DSA-44, dla jednego adresata.</li>\n<li>Kontrole powtórzeń i złego adresata, zanim cokolwiek się uruchomi.</li>\n<li>Opcjonalne stemple z VERNOT Cloud, pełne lub ślepe, do rejestru potwierdzeń z wykrywaniem manipulacji (tamper-evident).</li>\n</ul>\n<p class=\"small\">Dzisiejsze ograniczenia bramy: tylko żądanie i odpowiedź MCP (bez żądań serwer-klient przez SSE) oraz jeszcze brak szyfrowanych tras.</p>",
+ "faq": [
+  [
+   "Czy MCP podpisuje wywołania narzędzi?",
+   "Nie. MCP zabezpiecza dostęp przez OAuth, ale jego wiadomości nie są podpisane. VERNOT podpisuje żądania i wyniki tools/call."
+  ],
+  [
+   "Czy A2A podpisuje wiadomości?",
+   "A2A definiuje podpisane Agent Card. Wiadomości, zadania i artefakty nie są podpisane. VERNOT podpisuje message/send i message/stream."
+  ],
+  [
+   "Co jeśli nie mogę zmienić serwera MCP?",
+   "Uruchom własną bramę po każdej stronie. Twoje narzędzia nadal mówią zwykłym MCP; bramy podpisują i weryfikują między sobą."
+  ]
+ ]
+}

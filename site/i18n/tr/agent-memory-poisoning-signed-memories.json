@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "İmzalı anılar: ajanların kimsenin yazmadığı şeyi hatırlamasını durdurun",
+ "seoTitle": "Ajan belleği zehirlenmesi (OWASP ASI06): bellek yazımlarını imzalayın, hatırlarken doğrulayın",
+ "description": "OWASP, bellek ve bağlam zehirlenmesini ajan tabanlı bir risk olarak listeler. Her anıyı imzalı bir VERNOT mesajı olarak saklayın ve geri çağırırken doğrulayın; böylece düzenlenmiş bir satır atılır.",
+ "summary": "Bellek depoları ajanların öğrendiklerini saklar. Her yazımı imzalayın, her geri çağırmayı doğrulayın; birinin düzenlediği satır modele hiç ulaşmaz.",
+ "tldr": "<p>Ajan Tabanlı Uygulamalar için OWASP Top 10, bellek ve bağlam zehirlenmesini (ASI06) listeler: bir ajanın belleğine yerleştirilen ve sonra, bazen başka ajanlarca yeniden kullanılan kötü girdiler. Her anıyı imzalı bir VERNOT mesajı olarak saklayın ve her geri çağrıldığında doğrulayın. Depoda birinin düzenlediği veya güvenilir bir anahtar olmadan yazılan bir anı, denetimden geçemez ve model onu görmeden atılır. Güvenilir bir ajanın yanlış bir şey kaydetmesini durdurmaz; her anıyı kimin yazdığını ve o zamandan beri kimsenin değiştirmediğini kanıtlar.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a>, bellek ve bağlam zehirlenmesini kapsar: bir ajanın belleğine yerleştirilip sonra onu ya da depoyu paylaşan diğer ajanları yönlendiren girdiler.</p>\n\n<h2>İmzalamak nasıl yardımcı olur?</h2>\n<p>Her anıyı, onu öğrenen ajandan bellek deposunun anahtarına imzalı bir VERNOT mesajı olarak kaydedin. Geri çağırırken doğrulayın. Depo, imzalı beyanlar kümesine dönüşür: her biri kimin yazdığını söyler ve herhangi bir değişiklik onu bozar.</p>\n\n<h2>1. adım: yazarken imzalayın, geri çağırırken doğrulayın</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p><code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code> yazdırır. Gerçek anı yazarıyla birlikte geri gelir; NET-90 olarak düzenlenmiş satır, hiçbir model görmeden atılır.</p>\n\n<h2>Neyi yapmaz</h2>\n<ul>\n<li>Doğruluğu yargılamaz. Yanlış bir olguyu kaydetmesi için kandırılmış güvenilir bir ajan onu yine imzalar. OWASP'ın diğer önerilerini koruyun: ayrı ad alanları, doğrulanmamış girdiler için son kullanma süresi ve geri alma yolu.</li>\n<li>Anı başına 2,484 bayt ekler. Olgular ve kararlar için uygun; toplu belgeler için bir özet imzalayın ve dosyayı başvuruyla saklayın.</li>\n<li>VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok.</li>\n</ul>\n<p>Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "Bu, tüm bellek zehirlenmesini durdurur mu?",
+   "Hayır. Düzenlenmiş satırları ve güvenmediğiniz anahtarlardan gelen yazımları durdurur. Yanlış bir şey kaydetmesi için kandırılmış güvenilir bir ajan onu yine imzalar. OWASP'ın diğer önerilerini koruyun: ad alanları, son kullanma süresi ve nelerin kaydedildiğinin incelenmesi."
+  ],
+  [
+   "Vektör depolarıyla çalışır mı?",
+   "Evet. Arama için gömmeyi tutun ve imzalı mesajı yanında saklayın. Metni kullanmadan önce gömmeyi değil, mesajı doğrulayın."
+  ],
+  [
+   "Hangi kipte doğrularım?",
+   "Arşiv kipinde: anılar tasarım gereği eski olduğundan 5 dakikalık pencere olmadan imzayı ve anahtarı denetler."
+  ]
+ ]
+}

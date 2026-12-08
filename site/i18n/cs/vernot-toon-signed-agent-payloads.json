@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT a TOON: malé payloady, kterým můžete věřit",
+ "seoTitle": "TOON a VERNOT: podepisujte payloady agentů úsporné na tokeny algoritmem ML-DSA",
+ "description": "TOON zmenšuje payloady agentů pro modely; VERNOT je činí důvěryhodnými. Podepište tabulku TOON tak, jak je, algoritmem ML-DSA-44 a ověřte ji dřív, než ji cokoli zpracuje.",
+ "summary": "TOON snižuje počet tokenů, které model čte. VERNOT podepíše tentýž text beze změny, takže příjemce ví, kdo ho poslal, dřív než zpracuje řádek.",
+ "tldr": "<p>TOON (Token-Oriented Object Notation) je otevřený formát s licencí MIT, který zapisuje data JSON do méně tokenů pro modely; jeho vlastní benchmark uvádí o 42.6 % méně tokenů než JSON při podobné přesnosti. VERNOT s ním nesoutěží: VERNOT podepisuje zprávu, ne rozvržení. Vložte text TOON do zprávy VERNOT tak, jak je, podepište ho algoritmem ML-DSA-44 a přijímající agent ověří, kdo ho poslal, že byl určen jemu a že se žádný řádek nezměnil, dřív než cokoli zpracuje. Model dál čte obyčejný TOON.</p>",
+ "body": "\n<p><a href=\"https://github.com/toon-format/toon\">TOON</a> a VERNOT řeší pro agenty různé problémy a hodí se k sobě.</p>\n\n<h2>Co dělá každý z nich?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Úkol</td><td>Zapsat data do méně tokenů pro model</td><td>Prokázat, kdo zprávu poslal a že je nezměněná</td></tr>\n<tr><td>Působí na</td><td>Rozvržení payloadu</td><td>Celou zprávu: obsah, odesílatele, příjemce, čas</td></tr>\n<tr><td>Čte ho</td><td>Model</td><td>Kód, před modelem</td></tr>\n<tr><td>Nejlepší v</td><td>Polích jednotných objektů, jako jsou tabulky</td><td>Jakékoli zprávě, která přechází k jinému agentovi</td></tr>\n</tbody></table></div>\n<p>Projekt TOON uvádí, že jeho silnou stránkou jsou jednotná data a že u hluboce vnořených nebo nejednotných dat může být kompaktní JSON menší. Jeho vlastní benchmark (244 otázek, 4 modely) uvádí o 42.6 % méně tokenů než JSON při přesnosti 72.2 % oproti 71.4 % u JSON. To jsou čísla TOON, ne naše.</p>\n\n<h2>Krok 1: zapište payload jako TOON</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>Vypíše třířádkovou tabulku, 132 bajtů proti 237 u téhož JSON:</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>Krok 2: podepište ho tak, jak je</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>Text TOON je obsahem zprávy, nedotčený. Podepsaná zpráva má 2,666 bajtů: většinu tvoří podpis, příjemce a identifikátor klíče.</p>\n\n<h2>Krok 3: ověřte, potom zpracujte</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p>Vypíše <code>orders-bot true 200</code>: odesílatele, přesnou shodu s podepsaným textem a zpracované množství. Teprve teď jde TOON k modelu.</p>\n\n<h2>Co když se řádek cestou změní?</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>Změna 200 na 900 dá <code>bad_signature</code> a tabulku nic nezpracuje. Kopie poslaná jinému agentovi nebo poslaná dvakrát se odmítne také.</p>\n\n<h2>Na co dát pozor</h2>\n<ul>\n<li>Ověřujte dřív, než zpracujete nebo předáte promptu. Model podpis zkontrolovat neumí.</li>\n<li>Používejte TOON na to, v čem je dobrý. U hluboce vnořených dat se řiďte radou samotného TOON a měřte.</li>\n<li>Zprávy mají strop 64 KB obsahu. Větší data posílejte odkazem, svázaným hashem.</li>\n<li>VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu. Tento příklad běží na release candidate.</li>\n</ul>\n<p>Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a> a <a href=\"/format-comparison.html\">porovnání formátů</a>.</p>\n",
+ "faq": [
+  [
+   "Nahrazuje VERNOT TOON?",
+   "Ne. TOON určuje, jak se data zapisují pro model. VERNOT prokazuje, kdo zprávu poslal a že se nezměnila. Používejte obojí: TOON uvnitř, VERNOT kolem."
+  ],
+  [
+   "Mění VERNOT text TOON?",
+   "Ne. Řetězec TOON je obsahem zprávy, podepsaným bajt po bajtu. Po ověření příjemce dostane zpět přesně tentýž text."
+  ],
+  [
+   "Stojí podepisování tokeny?",
+   "Ne, pokud to děláte správně. Podpis kontroluje kód dřív, než model cokoli uvidí; model čte jen obsah TOON. Podepisování přidá na drátě 2,484 bajtů."
+  ]
+ ]
+}

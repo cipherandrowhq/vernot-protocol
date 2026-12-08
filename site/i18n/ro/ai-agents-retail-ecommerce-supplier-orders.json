@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Retail și comerț electronic: comenzi, modificări de preț și rambursări semnate între agenți",
+ "seoTitle": "Agenți AI în retail și comerț electronic: comenzi, prețuri și rambursări semnate",
+ "description": "Comercianții adaugă agenți pentru achiziții, prețuri și returnări. Cum împiedică semnarea fiecărei comenzi, modificări de preț și aprobări de rambursare una modificată sau reluată și cum oferă ambelor părți aceeași înregistrare.",
+ "summary": "Comenzi de achiziție, modificări de preț și rambursări pe care ambele părți le pot verifica și păstra.",
+ "tldr": "<p>În interiorul unui comerciant, agenții reaprovizionează acum stocuri de la furnizori, schimbă prețuri și aprobă rambursări. Fiecare este un mesaj pe care cineva l-ar putea modifica sau relua. Semnarea fiecăruia cu cheia agentului expeditor, adresat unui singur receptor, permite receptorului să refuze un preț, o cantitate sau o sumă de rambursare modificate, iar un răspuns semnat oferă ambelor părți aceeași înregistrare. Pentru checkout și plăți ale agenților, vedeți <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT pentru plăți ale agenților</a>.</p>",
+ "body": "\n<h2>Unde mută agenții bani și stocuri</h2>\n<ul>\n<li>Un agent de achiziții trimite comenzi către agentul de comenzi al unui furnizor.</li>\n<li>Un agent de prețuri transmite modificări de preț către magazin și către ofertele din marketplace.</li>\n<li>Un agent de returnări aprobă rambursări către sistemul de plăți.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul expeditor semnează comanda, modificarea de preț sau rambursarea, adresată unui singur receptor.</li>\n<li>Receptorul verifică semnătura, destinatarul, prospețimea și reluarea. O cantitate modificată pică cu <code>bad_signature</code>; o rambursare trimisă de două ori pică cu <code>replay</code>.</li>\n<li>Semnează o confirmare legată de id-ul cererii.</li>\n</ol>\n<p>Când un furnizor contestă o comandă, o <a href=\"https://cipherandrow.com/how-it-works.html\">ștampilă</a> oferă ambelor părți un marcaj de timp independent pentru momentul în care a fost trimisă.</p>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu decide dacă un preț sau o rambursare are sens. Regulile dumneavoastră decid.</li>\n<li>Nu procesează plăți.</li>\n<li>Dovedește ce cheie a semnat, nu că o persoană a aprobat.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin el însuși, conform cu vreo regulă. Nu este încă la versiunea 1.0, a avut doar revizuiri interne și nu are audit extern, și nu are încă clienți în acest sector. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Prin ce diferă de AP2 sau de alte protocoale de plată pentru agenți?",
+   "Acelea acoperă agentul unui cumpărător care plătește un comerciant. Această postare acoperă agenții care conduc afacerea însăși: cumpără de la furnizori, stabilesc prețuri și gestionează returnările. VERNOT le poate semna pe ambele; pentru checkout, vedeți postarea despre plățile agenților."
+  ],
+  [
+   "Va trebui și un furnizor să folosească VERNOT?",
+   "Pentru a verifica semnăturile dumneavoastră, da, dar verificarea este deschisă și gratuită cu kitul deschis. Dacă își semnează confirmările la întoarcere, ambele părți obțin înregistrarea completă."
+  ]
+ ]
+}

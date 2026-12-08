@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmaseutikal dan sains hayat: rekod ejen bertandatangan untuk pasukan GxP",
+ "seoTitle": "Ejen AI dalam farmaseutikal dan sains hayat: rekod bertandatangan dan 21 CFR Part 11",
+ "description": "Pasukan sains hayat dengan ejen AI memerlukan rekod yang boleh dipercayai. Apa yang ditambah mesej ejen bertandatangan kepada rekod GxP, dan mengapa ia bukan tandatangan Part 11.",
+ "summary": "Ejen mana menghasilkan keputusan atau cadangan, tidak berubah sejak itu, dengan masa bebas.",
+ "tldr": "<p>Dalam makmal, ujian klinikal dan sistem kualiti yang terkawal, rekod mesti boleh dikaitkan dan tidak berubah. Apabila ejen menghasilkan ringkasan keputusan atau cadangan penyimpangan, menandatanganinya dengan kunci ejen mengaitkan rekod dengan ejen itu dan menunjukkan sebarang perubahan. Cap masa bebas menyokong masanya. Ini ialah tandatangan mesin. Ia bukan tandatangan elektronik 21 CFR Part 11, yang memaut rekod kepada seseorang yang dinamakan.</p>",
+ "body": "\n<h2>Di mana ejen menghasilkan rekod</h2>\n<ul>\n<li>Ejen makmal meringkaskan keputusan instrumen untuk penyemak.</li>\n<li>Ejen pemantauan ujian klinikal menandakan penyimpangan protokol kepada pasukan kajian.</li>\n<li>Ejen kualiti menyediakan draf cadangan CAPA.</li>\n</ul>\n\n<h2>Apa yang ditambah oleh penandatanganan</h2>\n<ol>\n<li>Ejen menandatangani outputnya, termasuk cincang input yang digunakannya.</li>\n<li>Sistem penyemak menyemak tandatangan dan menyimpan mesej bertandatangan bersama rekod.</li>\n<li><a href=\"https://cipherandrow.com/how-it-works.html\">Cop</a> menambah cap masa bebas dan entri log, supaya masa tidak bergantung pada sistem yang memegang rekod.</li>\n</ol>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia bukan pengesahan sistem komputer. Sistem anda yang tersahkan masih perlu disahkan.</li>\n<li>Ia tidak menjadikan keputusan ejen betul.</li>\n<li>Ia tidak menggantikan tandatangan Part 11 seseorang untuk semakan atau kelulusan.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana menandatangani mesej, bahawa ia tidak diubah, untuk siapa ia ditujukan dan, dengan cop, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan belum ada audit luar, dan belum mempunyai pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Adakah tandatangan VERNOT ialah tandatangan elektronik 21 CFR Part 11?",
+   "Tidak. Tandatangan elektronik Part 11 ialah tandatangan seseorang, dengan semakan identiti dan makna yang dinyatakan seperti semakan atau kelulusan. VERNOT menandatangani sebagai kunci ejen. Ia boleh berada dalam sistem tersahkan sebagai sebahagian daripada rekodnya, tetapi tandatangan Part 11 seseorang masih dibuat melalui sistem itu."
+  ],
+  [
+   "Bagaimana mesej ejen bertandatangan berkaitan dengan ALCOA+?",
+   "Ia membantu dengan dua prinsipnya, boleh dikaitkan (attributable) dan asal (original), untuk apa yang dihasilkan ejen: setiap mesej menamakan kunci penandatangan dan sebarang perubahan merosakkan tandatangan. Yang selebihnya, seperti kemasukan serentak dan ketersediaan, bergantung pada sistem anda."
+  ]
+ ]
+}

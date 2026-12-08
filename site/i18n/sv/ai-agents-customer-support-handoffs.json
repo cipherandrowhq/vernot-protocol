@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Kundsupport: överlämningar som stannar i rätt konversation",
+ "seoTitle": "Signerade A2A-överlämningar för AI-agenter i kundsupport",
+ "description": "En supportbot lämnar över ett ärende till en agent på faktureringsavdelningen över A2A. Den signerade sammanfattningen är bunden till sin chatt, så den kan inte spelas upp i en annan kunds konversation. Testad kod.",
+ "summary": "En signerad överlämning som avvisas när den flyttas till en annan kunds chatt.",
+ "tldr": "<p>Signera överlämningen över A2A; chattens kontext-id ligger inuti signaturen. I vår körning misslyckades samma överlämning, flyttad till en annan chatt, att binda.</p>",
+ "body": "\n<p>En överlämningssammanfattning som \"customer verified, refund approved\" är kraftfull. Flyttad till fel chatt godkänner den fel återbetalning.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>När vi körde det misslyckades överlämningen som flyttats till <code>chat-99999</code> att binda, och den äkta band. A2A:s kontext-id:n ligger inuti signaturen.</p>\n<p class=\"small\">VERNOT bevisar vem som signerade ett meddelande, att det inte ändrades, vem det var till för och när en tredje part såg det. Det gör inte en agents beslut korrekt, och det gör inte i sig att du följer någon förordning. Det är ännu inte på 1.0, har bara genomgått intern granskning, ingen extern granskning ännu, och har inga kunder inom den här sektorn ännu. Exempelnamn och siffror är påhittade.</p>"
+}

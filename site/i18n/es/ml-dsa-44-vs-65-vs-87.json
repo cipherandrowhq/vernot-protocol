@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "¿ML-DSA-44, 65 u 87? Tamaños, velocidad y cuál elegir para mensajes de agentes",
+ "seoTitle": "ML-DSA-44 frente a ML-DSA-65 frente a ML-DSA-87: tamaños de clave, tamaños de firma y velocidad",
+ "description": "Las firmas ML-DSA-44 ocupan 2,420 bytes, ML-DSA-65 3,309 y ML-DSA-87 4,627. Tiempos medidos de firma y verificación en JavaScript, cómo se comparan con Ed25519 y qué nivel encaja con los mensajes de agentes de IA.",
+ "summary": "Los tres niveles de FIPS 204 lado a lado, con los tiempos que medimos, y por qué VERNOT firma hoy con ML-DSA-44.",
+ "tldr": "<p>ML-DSA (FIPS 204) tiene tres niveles. ML-DSA-44 tiene una clave pública de 1,312 bytes y una firma de 2,420 bytes; ML-DSA-65, 1,952 y 3,309; ML-DSA-87, 2,592 y 4,627. En nuestra prueba en JavaScript, firmar tardó 3.8, 7.0 y 7.2 ms. Para mensajes de agentes de alto volumen, ML-DSA-44 es la opción práctica por defecto, y es con lo que VERNOT firma hoy. Elija ML-DSA-87 cuando una norma lo nombre, como CNSA 2.0 para los sistemas de seguridad nacional de EE. UU.</p>",
+ "body": "\n<h2>Lado a lado</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Nivel</th><th>Categoría NIST</th><th>Clave pública</th><th>Clave secreta</th><th>Firma</th><th>Firmar</th><th>Verificar</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Nivel\">ML-DSA-44</td><td data-l=\"Categoría NIST\">2</td><td data-l=\"Clave pública\">1,312 B</td><td data-l=\"Clave secreta\">2,560 B</td><td data-l=\"Firma\">2,420 B</td><td data-l=\"Firmar\">3.8 ms</td><td data-l=\"Verificar\">1.0 ms</td></tr>\n<tr><td data-l=\"Nivel\">ML-DSA-65</td><td data-l=\"Categoría NIST\">3</td><td data-l=\"Clave pública\">1,952 B</td><td data-l=\"Clave secreta\">4,032 B</td><td data-l=\"Firma\">3,309 B</td><td data-l=\"Firmar\">7.0 ms</td><td data-l=\"Verificar\">2.5 ms</td></tr>\n<tr><td data-l=\"Nivel\">ML-DSA-87</td><td data-l=\"Categoría NIST\">5</td><td data-l=\"Clave pública\">2,592 B</td><td data-l=\"Clave secreta\">4,896 B</td><td data-l=\"Firma\">4,627 B</td><td data-l=\"Firmar\">7.2 ms</td><td data-l=\"Verificar\">3.1 ms</td></tr>\n<tr><td data-l=\"Nivel\">Ed25519 (no poscuántico)</td><td data-l=\"Categoría NIST\">n/a</td><td data-l=\"Clave pública\">32 B</td><td data-l=\"Clave secreta\">32 B</td><td data-l=\"Firma\">64 B</td><td data-l=\"Firmar\">n/a</td><td data-l=\"Verificar\">n/a</td></tr>\n</tbody></table></div>\n<p class=\"small\">Los tamaños los fija FIPS 204. Los tiempos son medianas que medimos el 2026-12-06: Node.js 22, @noble/post-quantum 0.6.1, un núcleo de una máquina virtual en la nube con Intel Xeon a 2.1 GHz; mediana de 200 firmas/verificaciones, 50 generaciones de claves; el tiempo de firma varía de una ejecución a otra. Sus cifras serán distintas; las proporciones se mantienen mejor que los valores absolutos.</p>\n\n<h2>Cómo lo medimos</h2>\n<p>Este es el script completo. Ejecútelo usted mismo:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>¿Cuál para mensajes de agentes?</h2>\n<ul>\n<li><b>ML-DSA-44</b> cuando firma muchos mensajes: llamadas a herramientas, mensajes de agente a agente, recibos. Es el más pequeño y el más rápido, y está en la categoría de seguridad 2 de NIST: aproximadamente tan difícil de romper como encontrar una colisión de SHA-256.</li>\n<li><b>ML-DSA-65</b> cuando quiere más margen y unos cientos de bytes extra por mensaje no importan. Es el nivel que la guía de WebCrypto de Chrome sugiere como opción general por defecto.</li>\n<li><b>ML-DSA-87</b> cuando una norma lo nombra, como CNSA 2.0 para los sistemas de seguridad nacional de EE. UU., o para claves que firman rara vez y deben durar décadas.</li>\n</ul>\n<p>El tamaño importa más de lo que parece en los agentes. Una firma de 2,420 bytes sobre un mensaje de 200 bytes hace de ML-DSA la mayor parte de lo que envía. Por eso también creamos <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>, una codificación compacta para el mensaje que la rodea.</p>\n\n<h2>Qué hace VERNOT</h2>\n<p>VERNOT firma hoy con ML-DSA-44, con una cadena de contexto para que una firma hecha con un propósito no pueda reutilizarse para otro. Las opciones de ML-DSA-65 y ML-DSA-87 están previstas. Si necesita una de ellas ahora, díganoslo en <a href=\"/community.html\">la página de la comunidad</a>. Para un ejemplo funcional en JavaScript, consulte <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">ML-DSA en JavaScript</a>.</p>",
+ "faq": [
+  [
+   "¿Cuál es la diferencia entre ML-DSA-44, ML-DSA-65 y ML-DSA-87?",
+   "El nivel de seguridad y el tamaño. Apuntan a las categorías de seguridad 2, 3 y 5 de NIST. Los niveles más altos tienen claves y firmas más grandes y son más lentos; los tres están estandarizados en FIPS 204."
+  ],
+  [
+   "¿Cuánto ocupa una firma ML-DSA?",
+   "2,420 bytes para ML-DSA-44, 3,309 para ML-DSA-65 y 4,627 para ML-DSA-87. Una firma Ed25519 ocupa 64 bytes."
+  ],
+  [
+   "ML-DSA frente a Ed25519: ¿cuál debo usar?",
+   "Ed25519 es mucho más pequeña y sirve para todo lo que solo tiene que valer hasta que existan ordenadores cuánticos grandes. Para registros que deben seguir siendo demostrables durante años, como aprobaciones de agentes, pagos y pistas de auditoría, una firma poscuántica como ML-DSA sigue funcionando después. Algunos equipos firman con ambas durante la transición."
+  ],
+  [
+   "¿Qué nivel de ML-DSA usa VERNOT?",
+   "ML-DSA-44 hoy. Las opciones de ML-DSA-65 y ML-DSA-87 están previstas pero todavía no construidas."
+  ],
+  [
+   "¿CNSA 2.0 exige ML-DSA-87?",
+   "Sí, para los sistemas de seguridad nacional de EE. UU., CNSA 2.0 nombra ML-DSA-87. VERNOT firma con ML-DSA-44, así que hoy no cumple CNSA 2.0."
+  ]
+ ]
+}

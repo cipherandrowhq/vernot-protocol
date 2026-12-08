@@ -1,0 +1,92 @@
+theory VernotSecrecy
+begin
+
+/*
+ * VERNOT proofs v2: confidentiality of BQE suites 0x02, 0x03 and 0x04 (model 3 of 5).
+ * Spec draft-02 Sections 9.2, 9.5, 9.7; code src/vernot/bqeSuite3.ts, encoderBQE.ts,
+ * xwingKeys.ts. Split out of vernot-bqe.spthy, where the registry makes this lemma too
+ * slow to prove: secrecy is about the recipient's X-Wing key only, so here honest
+ * senders encrypt to honest X-Wing keys directly. The attacker learns every signing
+ * key it likes (Reveal_Sig), either X-Wing half (Reveal_MLKEM, Reveal_X25519), and
+ * every wire. Receivers output nothing, so they are left out.
+ *
+ * Primitives as in common.splib. Mutant:
+ *   XWING_NO_MLKEM  the X-Wing secret ignores the ML-KEM half -> bqe_secrecy falsified
+ */
+
+builtins: hashing, signing
+
+functions: kpk/1, kenc/2, kdec/2, aenc/4, adec/4, hkdf/2
+equations:
+  kdec(sk, kenc(kpk(sk), ss)) = ss,
+  adec(k, n, a, aenc(k, n, a, m)) = m
+
+#ifdef XWING_NO_MLKEM
+macros: xwing(ssM, ssX, ctX, pkX) = h(<'xwing', ssX, ctX, pkX>)
+#else
+macros: xwing(ssM, ssX, ctX, pkX) = h(<'xwing', ssM, ssX, ctX, pkX>)
+#endif
+
+rule Honest_SigKey:
+  [ Fr(~sk) ] --> [ !SigSk(~sk), Out(pk(~sk)) ]
+
+rule Honest_XWingKey:
+  [ Fr(~dm), Fr(~dx) ] --> [ !XSk(~dm, ~dx), Out(<kpk(~dm), kpk(~dx)>) ]
+
+rule Reveal_Sig:
+  [ !SigSk(sk) ] --[ RevealSig(h(pk(sk))) ]-> [ Out(sk) ]
+rule Reveal_MLKEM:
+  [ !XSk(dm, dx) ] --[ RevealM(h(<kpk(dm), kpk(dx)>)) ]-> [ Out(dm) ]
+rule Reveal_X25519:
+  [ !XSk(dm, dx) ] --[ RevealX(h(<kpk(dm), kpk(dx)>)) ]-> [ Out(dx) ]
+
+rule Send_BQE2:
+  let kidS = h(pk(sk))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      k = h(<xwing(~ssM, ~ssX, ctX, kpk(dx)), 'vernot-bqe-v2-aes-key'>)
+      A2 = <'0x08', $ty, $cf, '02', $fl, kidS, ~n, ~ts, <ctM, ctX>>
+      U = <A2, ~an, aenc(k, ~an, A2, <~id, ~body>)>
+  in
+  [ !SigSk(sk), !XSk(dm, dx), Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ SecretFor(kidR, ~body) ]->
+  [ Out(<U, sign(<'pure', 'vernot-bqe-v2', U>, sk)>) ]
+
+rule Send_BQE3:
+  let kidS = h(pk(sk))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      k = hkdf(xwing(~ssM, ~ssX, ctX, kpk(dx)), <'vernot-bqe-v3', '03', kidS, kidR, ~n>)
+      A3 = <'0x08', $ty, $cf, '03', $fl, kidS, kidR, ~n, ~ts, h(<'vernot-bqe-v3-commit', k>), <ctM, ctX>>
+      U = <A3, ~an, aenc(k, ~an, A3, <~id, ~body>)>
+  in
+  [ !SigSk(sk), !XSk(dm, dx), Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ SecretFor(kidR, ~body) ]->
+  [ Out(<U, sign(<'pure', 'vernot-bqe-v3', U>, sk)>) ]
+
+rule Send_BQE4:
+  let kidS = h(pk(sk))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      k = hkdf(xwing(~ssM, ~ssX, ctX, kpk(dx)), <'vernot-bqe-v4', '04', kidS, kidR, ~n>)
+      A4 = <'0x08', $ty, $cf, '04', $fl, kidS, kidR, ~n, ~ts, h(<'vernot-bqe-v4-commit', k>), <ctM, ctX>>
+      U = <A4, ~an, aenc(k, ~an, A4, <~id, ~body>)>
+  in
+  [ !SigSk(sk), !XSk(dm, dx), Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ SecretFor(kidR, ~body) ]->
+  [ Out(<U, sign(<'ph', 'vernot-bqe-v4', 'oid-sha256', h(U)>, sk)>) ]
+
+/* With both halves revealed the content is learned (the lemma below is not vacuous). */
+lemma exec_both_halves_leak: exists-trace
+  "Ex kidR m #i #k. SecretFor(kidR, m) @ #i & K(m) @ #k"
+
+/* The content stays secret unless BOTH X-Wing halves of the recipient key leak. Sender
+   signing keys may all leak. */
+lemma bqe_secrecy:
+  "All kidR m #i #k. SecretFor(kidR, m) @ #i & K(m) @ #k
+     ==> (Ex #a. RevealM(kidR) @ #a) & (Ex #b. RevealX(kidR) @ #b)"
+
+end

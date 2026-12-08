@@ -1,0 +1,97 @@
+/* Home page only. One idea per section, more air, plain words first.
+   Uses the site tokens from style.css (light and dark). Green means verified, red means refused, nowhere else. */
+:root{--bad:light-dark(#b42318,#ff8a7a);--bad-bg:light-dark(#fdecea,#3a1a17);--ok-bg:light-dark(#e8f3ec,#14281c)}
+.hm-hero,.hm-band,.hm-demo-band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hm-hero{padding-top:clamp(64px,10vw,140px);padding-bottom:clamp(28px,4vw,48px);text-align:center}
+.hm-hero h1{font-size:clamp(42px,7vw,84px);line-height:1.02;letter-spacing:-.035em;max-width:16ch;margin:0 auto}
+.hm-lede{font-size:clamp(18px,1.7vw,21px);line-height:1.5;color:var(--soft);max-width:36em;margin:28px auto 0}
+.hm-hero .actions{justify-content:center;margin-top:36px}
+.hm-hero .small{margin-top:20px}
+.btn.hm-big{min-height:52px;padding:0 28px;font-size:16px}
+.hm-band{padding-block:clamp(72px,10vw,140px)}
+.hm-band h2{font-size:clamp(32px,4.4vw,52px);line-height:1.08;letter-spacing:-.03em;max-width:20ch;margin:0}
+.hm-band h2+.soft{margin-top:24px;font-size:18px}
+.hm-band h2+.lede{margin-top:20px}
+.hm-rule,.hm-band+.hm-band:not(.hm-dark):not(.hm-open){border-top:1px solid var(--rule)}
+
+/* demo */
+.hm-demo-band{padding-bottom:clamp(8px,2vw,24px)}
+.hd{border:1px solid var(--rule);border-radius:28px;padding:clamp(20px,3vw,40px);display:grid;gap:28px;background:var(--bg)}
+.hd-top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.hd-top p{margin:0;color:var(--soft);font-size:16px}
+.hd-btns{display:flex;gap:8px}
+.hd-btns button{min-height:48px;padding:0 22px;border-radius:999px;font:500 15px "Geist",sans-serif;cursor:pointer}
+.hd-tamper{border:0;background:var(--bad);color:#fff}
+.hd-reset{border:1px solid var(--rule);background:transparent;color:var(--ink)}
+.hd-btns button:disabled{opacity:.45;cursor:default}
+.hd-panels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.hd-p{border-radius:20px;background:var(--panel);padding:28px;display:flex;flex-direction:column;gap:16px;min-height:220px;transition:background-color .3s}
+.hd-n{font:13px "Geist Mono",monospace;color:var(--soft)}
+.hd-msg{margin:0;font-size:21px;line-height:1.35;font-weight:500}
+.hd-msg mark{background:none;color:var(--bad);text-decoration:underline 2px;text-underline-offset:4px}
+.hd-ok,.hd-tnote{margin-top:auto;font-size:15px;font-weight:500}
+.hd-ok{display:inline-flex;align-items:center;gap:8px;color:var(--ok)}
+.hd-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5}
+.hd-tnote{color:var(--soft)}
+.hd[data-tampered="1"] .hd-mid{background:var(--bad-bg)}
+.hd[data-tampered="1"] .hd-tnote{color:var(--bad)}
+.hd-vh{margin:0;font-size:clamp(24px,2.4vw,30px);line-height:1.15;font-weight:600;letter-spacing:-.02em}
+.hd-vs{margin-top:auto;font-size:15px;line-height:1.45}
+.hd[data-state=ok] .hd-end{background:var(--ok);color:#fff}
+.hd[data-state=bad] .hd-end{background:var(--bad);color:#fff}
+.hd[data-state=ok] .hd-end .hd-n,.hd[data-state=bad] .hd-end .hd-n{color:inherit}
+.hd-foot{margin:0}
+.hd-bytes{white-space:nowrap}
+
+/* outcomes */
+.hm-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px;margin-top:72px}
+.hm-num{font:14px "Geist Mono",monospace;color:var(--ok)}
+.hm-three h3,.hm-steps h3,.hm-ind h3{font-size:24px;letter-spacing:-.01em;margin:16px 0 12px}
+.hm-three p,.hm-steps p,.hm-ind p{font-size:17px;line-height:1.6;color:var(--soft);margin:0}
+
+/* steps, dark band in both themes */
+.hm-dark{background:#111214;color:#ececee}
+.hm-dark h2{color:#ececee}
+.hm-steps{list-style:none;margin:72px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.hm-steps li{border:1px solid #2a2c30;border-radius:24px;padding:32px}
+.hm-steps svg{width:40px;height:40px;fill:none;stroke:#4cd685;stroke-width:1.5}
+.hm-steps h3{color:#ececee}
+.hm-steps p{color:#a3a6ad}
+.hm-more{margin:48px 0 0}
+.hm-dark a{color:#ececee}
+
+/* industries */
+.hm-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:48px 0 24px}
+.hm-tabs button{min-height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:500 15px "Geist",sans-serif;cursor:pointer}
+.hm-tabs button[aria-selected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.hm-ind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;align-items:center;border:1px solid var(--rule);border-radius:28px;padding:clamp(24px,4vw,48px)}
+.hm-ind[hidden]{display:none}
+.hm-ind h3{font-size:30px;line-height:1.2;margin-top:0}
+.hm-ind p+p{margin-top:16px}
+.hm-msg{margin:0;background:var(--panel);border-radius:18px;padding:28px}
+.hm-msg figcaption{font-size:14px;color:var(--soft)}
+.hm-msg p{margin:10px 0 16px;font-size:19px;line-height:1.45;color:var(--ink)}
+.hm-sig{font-size:15px;color:var(--ok);font-weight:500}
+.hm-ind+.small,.hm-ind~.small{margin-top:20px}
+
+/* engineers block (the shared explorer) sits lower and quieter */
+.hm-eng{border-top:1px solid var(--rule)}
+.hm-eng .mx{padding-block:clamp(72px,10vw,140px)}
+.hm-eng .kicker{display:none}
+
+/* open */
+.hm-open{background:var(--panel)}
+.hm-open-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:end}
+.hm-open h2{font-size:clamp(28px,3.6vw,44px)}
+.hm-open .soft{font-size:18px;margin:20px 0 0}
+.hm-open-r p{margin:0 0 16px;color:var(--soft)}
+
+@media(max-width:900px){
+.hd-panels,.hm-three,.hm-steps,.hm-ind,.hm-open-g{grid-template-columns:minmax(0,1fr)}
+.hm-three{gap:36px;margin-top:40px}.hm-steps{margin-top:40px}
+.hd-p{min-height:0;padding:20px}
+.hd-msg{font-size:18px}
+.hm-hero .actions .btn{flex:1 1 100%;justify-content:center}
+.hd-btns{width:100%}.hd-tamper{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.hd-p{transition:none}}

@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "Resurse umane și salarizare: cererile de modificare semnate opresc actualizările falsificate ale datelor bancare",
+ "seoTitle": "Agenți AI în resurse umane și salarizare: date bancare și modificări salariale semnate",
+ "description": "O cerere falsificată de schimbare a datelor bancare ale unui angajat este o fraudă frecventă în salarizare. Când agenții HR și de salarizare își transmit modificări, semnarea fiecărei cereri arată cine a cerut și că nimic nu s-a schimbat pe drum.",
+ "summary": "Modificări de salariu și de date bancare pe care agentul de salarizare le poate verifica înainte de a le aplica.",
+ "tldr": "<p>Deturnarea salariului, când cineva cere ca plata unui angajat să meargă într-un cont nou, este o fraudă bine cunoscută. Pe măsură ce asistenții HR și agenții de salarizare încep să-și transmită aceste modificări, partea de salarizare ar trebui să verifice că cererea vine de la agentul potrivit, că este nemodificată și că nu este una veche, retrimisă. Semnarea fiecărei cereri de modificare îi oferă această verificare, iar o confirmare semnată oferă departamentului HR o evidență a ceea ce a fost aplicat. Nu dovedește că angajatul a cerut modificarea; aceasta o face autentificarea și pasul dumneavoastră de confirmare.</p>",
+ "body": "\n<h2>Unde își transmit agenții modificările</h2>\n<ul>\n<li>Un asistent HR primește de la un angajat o modificare a datelor bancare și o trimite la salarizare.</li>\n<li>Un agent de compensații trimite sistemului de salarizare o mărire aprobată.</li>\n<li>Un agent de preselecție trimite o listă scurtă către asistentul unui recrutor.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul HR semnează modificarea cu cheia sa, adresată agentului de salarizare.</li>\n<li>Agentul de salarizare verifică semnătura, destinatarul, prospețimea și reluarea. Un număr de cont schimbat eșuează cu <code>bad_signature</code>.</li>\n<li>Salarizarea semnează o confirmare a ceea ce a aplicat, citând id-ul cererii.</li>\n</ol>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu dovedește că o persoană a cerut modificarea. O semnătură dovedește ce cheie a semnat.</li>\n<li>Nu verifică dacă o modificare salarială este permisă. Regulile dumneavoastră de aprobare o fac.</li>\n<li>Regulile privind datele personale se aplică în continuare tot ce trimiteți. Semnarea nu criptează implicit; semnați și criptați dacă mesajul poartă date personale între sisteme.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că acesta nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin sine, conform cu vreo regulă. Nu a ajuns încă la versiunea 1.0, a trecut doar prin revizuiri interne și nu are audit extern, iar în acest sector nu are încă clienți. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Pot mesajele semnate să oprească frauda de deturnare a salariilor?",
+   "Opresc o parte a ei: o cerere de modificare falsificată sau alterată între propriile dumneavoastră sisteme. Nu opresc un atacator care preia contul angajatului și cere modificarea pe canalul obișnuit. Păstrați o a doua confirmare, de exemplu o notificare la adresa veche, pentru modificările de date bancare."
+  ],
+  [
+   "Ajută aceasta cu regulile privind AI în recrutare?",
+   "Doar ca evidență. Reguli precum Local Law 144 din New York City, privind instrumentele automate de decizie în angajare, cer audituri de părtinire și notificări. O evidență semnată a ceea ce a recomandat un agent de preselecție, și a momentului, poate ajuta să se arate ce s-a întâmplat. Nu este un audit de părtinire."
+  ]
+ ]
+}

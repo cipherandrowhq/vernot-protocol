@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry 与 VERNOT:显示哪些消息已通过验证的追踪",
+ "seoTitle": "AI 智能体的 OpenTelemetry:在 span 上记录签名消息的校验结果",
+ "description": "OpenTelemetry 追踪记录智能体做了什么,VERNOT 证明每条消息是谁发的、是否被改动。把校验结果记在处理该消息的 span 上。",
+ "summary": "追踪告诉您系统内部发生了什么,签名则证明另一个智能体发送了什么。把校验结果记在 span 上。",
+ "tldr": "<p>OpenTelemetry 追踪记录您的智能体做了什么:调用了哪个智能体、运行了哪些工具、耗时多久。其 GenAI 智能体 span 约定(仍标注为 Development)定义了 <code>invoke_agent</code> 等 span。但追踪是您自己的记录,无法证明另一个智能体向您发送了什么。请在处理每条传入 VERNOT 消息的 span 中验证该消息,并记录结果:是否通过验证、发送方的密钥 ID、消息 ID 以及拒绝原因(如有)。这样,追踪就能显示哪些工作是基于可证明的消息执行的,哪些不是。</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">OpenTelemetry 的 GenAI 智能体 span 约定</a>描述了创建和调用智能体、运行工具以及规划等环节的 span。这些约定仍标注为 Development。VERNOT 可以直接放进这些 span 中。</p>\n\n<h2>两者各自能说明什么?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>OpenTelemetry 追踪</th><th>VERNOT 签名</th></tr></thead>\n<tbody>\n<tr><td>回答的问题</td><td>运行了什么、顺序如何、耗时多久</td><td>这条消息是谁发的,是否未被改动</td></tr>\n<tr><td>由谁写入</td><td>您自己的服务</td><td>发送方智能体的密钥</td></tr>\n<tr><td>对外是否构成证明</td><td>否:这是您自己的记录</td><td>是:任何持有公钥的人都可以校验</td></tr>\n</tbody></table></div>\n\n<h2>第 1 步:在处理消息的 span 中验证</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>输出 <code>A true replay</code>:第一次投递验证通过,同一条消息再次出现时则因重放而被拒绝。两个结果都会记录在各自的 span 上。</p>\n\n<h2>span 上应该记录什么?</h2>\n<ul>\n<li>是否通过验证;未通过时记录拒绝原因。</li>\n<li>发送方的密钥 ID 和消息 ID,使追踪能够关联到已签名的消息。</li>\n<li>不要记录签名或消息内容。已签名的原始数据请保存在您的消息存储中。</li>\n</ul>\n<p><code>vernot.*</code> 这些名称是我们的建议,并非 OpenTelemetry 约定。VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。更多内容:<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "VERNOT 会取代追踪吗?",
+   "不会。追踪显示您系统内部的时序和流程,VERNOT 证明谁发送了消息以及消息没有被改动。两者回答的是不同的问题。"
+  ],
+  [
+   "vernot.* 属性是 OpenTelemetry 的一部分吗?",
+   "不是。它们是我们建议的自定义属性。OpenTelemetry 的 GenAI 约定没有定义消息签名。"
+  ],
+  [
+   "应该把签名放进追踪里吗?",
+   "不应该。请记录结果、密钥 ID 和消息 ID,把已签名的原始数据保存在您的消息存储中,以便日后再次校验。"
+  ]
+ ]
+}

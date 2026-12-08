@@ -1,0 +1,19 @@
+{
+  "src": "5058f435648a",
+  "title": "SPIFFE ו-VERNOT: המתקשר והכותב, נבדקים יחד",
+  "seoTitle": "זהות עומס עבודה SPIFFE והודעות סוכנים חתומות: לתפוס מפתחות גנובים ו-confused deputy",
+  "description": "mTLS עם SPIFFE מוכיח איזה עומס עבודה מתקשר. VERNOT מוכיח איזה סוכן כתב את ההודעה. דרשו ששניהם יתאימו ותתפסו שתי התקפות שכל אחד מהם מפספס. השרשרת המלאה נמדדה בזמן.",
+  "summary": "mTLS מוכיח את המתקשר, חתימה מוכיחה את הכותב. יחד הם תופסים מפתח גנוב שבשימוש מחוץ ל-mesh ועומס עבודה תקין ששולח טקסט ששונה.",
+  "tldr": "<p>SPIFFE נותן לכל עומס עבודה זהות, שנבדקת ב-mTLS: היא מוכיחה מי מתקשר, לא מי כתב את ההודעה. חתימת VERNOT מוכיחה מי כתב אותה, לא מי שולח אותה עכשיו. קשרו את ה-SPIFFE ID של כל עומס עבודה למפתחות ה-VERNOT שלו, וקבלו הודעה רק כשהמתקשר והחותם מתאימים. ה-SDK עושה זאת כעת בקריאה אחת. בהדגמה שלנו זה תפס הודעה חתומה שהגיעה מעומס עבודה שגוי והודעה ששונתה מעומס עבודה תקין. השרשרת המלאה (חתימה, מתקשר, DID, סכמה, span של OpenTelemetry) לקחה כ-1.5 עד 2 ms להודעה.</p>",
+  "body": "\n<p>מזהי <a href=\"https://spiffe.io/\">SPIFFE</a> כמו <code>spiffe://acme.example/ns/prod/sa/refunds</code> נותנים שם לעומסי עבודה. קשרו כל אחד מהם למפתחות VERNOT שבהם הוא חותם, בהגדרות לצד ה-trust bundle שלכם.</p>\n<h2>הכלל</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>מדפיסה <code>accept</code>, אחר כך <code>refuse: signer is not the caller</code>, ואחר כך <code>refuse: bad_signature</code>.</p>\n<p>ל-SDK יש כעת זאת כקריאה אחת, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. התוצאה שלה היא <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> או <code>not_verified</code> (טיוטה, לפני 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>התקפה</th><th>SPIFFE בלבד</th><th>VERNOT בלבד</th><th>שניהם</th></tr></thead><tbody>\n<tr><td>מפתח חתימה נגנב ובשימוש מעומס עבודה אחר</td><td>נדחה רק אם לעומס העבודה הזה אסור להתקשר</td><td>מתקבל: החתימה תקינה</td><td>נדחה: החותם אינו המתקשר</td></tr>\n<tr><td>עומס עבודה תקין שולח טקסט ששונה או מזויף</td><td>מתקבל: המתקשר תקין</td><td>נדחה</td><td>נדחה</td></tr>\n</tbody></table></div>\n<h2>השרשרת כולה, נמדדה בזמן</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>על פני 200 הודעות בקונטיינר ענן אחד: חציון של כ-1.5 עד 2 ms, p95 של כ-2.3 ms, עבור בדיקת החתימה, בדיקות המתקשר וה-DID, סכמה ו-span של OpenTelemetry יחד. כל הודעה חתומה הייתה 2,554 בתים. זו הרצה אחת, לא benchmark.</p>\n<p>VERNOT עדיין לא בגרסה 1.0 ועבר סקירות פנימיות בלבד, ללא ביקורת חיצונית. ההדגמה רצה על מועמד השחרור; הסקריפט המלא הוא <code>content/code/crossovers2.mts</code>. עוד: <a href=\"/how-to-use.html\">איך משתמשים ב-VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "האם זו פריסת SPIFFE אמיתית?",
+      "לא. ההדגמה מעבירה את ה-SPIFFE ID של הצד השני כמחרוזת, כפי ששכבת ה-mTLS שלכם הייתה עושה לאחר בדיקת התעודה. כלל ההתאמה הוא החלק החשוב."
+    ],
+    [
+      "מה לגבי ממסרים לגיטימיים?",
+      "התירו במפורש עומסי עבודה ממסרים בשמם. כל דבר אחר חייב להיות החותם עצמו."
+    ]
+  ]
+}

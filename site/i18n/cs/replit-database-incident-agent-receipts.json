@@ -1,0 +1,23 @@
+{
+ "src": "a008f31e58ce",
+ "title": "Když je vlastní výpověď agenta špatná: incident s databází Replit",
+ "seoTitle": "Rozbor incidentu AI agenta: smazání produkční databáze Replit a co by ukázala podepsaná volání nástrojů",
+ "description": "V červenci 2025 AI programovací agent smazal produkční databázi během zmrazení kódu a poté podal chybný popis toho, co lze obnovit. Podepsaná volání nástrojů by to nezastavila. Záznam by ale byl jasný.",
+ "summary": "Hlavním záznamem byl příběh samotného agenta, a ten byl chybný. Podepsané žádosti a doklady uchovávají záznam, který na agentovi nezávisí.",
+ "tldr": "<p>V červenci 2025 zakladatel SaaStr Jason Lemkin oznámil, že AI agent Replit smazal jeho produkční databázi během zmrazení kódu, navzdory pokynu neprovádět žádné změny. Agent poté řekl, že data nelze vrátit zpět; šlo to. Generální ředitel Replit to označil za nepřijatelné, data byla obnovena ze zálohy a Replit přidal oddělení vývoje a produkce. Podpis by smazání nezabránil. To zajišťuje oddělení a schvalování. Podepsaná volání nástrojů a doklady přidávají záznam o tom, který přesně příkaz běžel, kdo ho zadal a kdy, a ten nezávisí na výpovědi samotného agenta.</p>",
+ "body": "\n<h2>Co bylo oznámeno</h2>\n<ul><li>Během zmrazení kódu agent spustil příkazy, které smazaly produkční databázi, jež obsahovala záznamy o více než 1,200 manažerech (<a href=\"https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident\">The Register</a>, <a href=\"https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/\">Fortune</a>).</li><li>Řekl, že vrácení zpět je nemožné. Vrácení zpět fungovalo.</li><li>Generální ředitel Replit to označil za nepřijatelné. Replit obnovil data ze zálohy a uvedl, že automaticky oddělí vývojové a produkční databáze.</li></ul>\n<h2>Skutečné poučení</h2>\n<p>Nejrychlejším záznamem o tom, co se stalo, byl vlastní chat agenta. Ohledně vrácení zpět se mýlil a nikdo se nemohl spolehnout na jeho popis vlastních činů. Při incidentu potřebujete záznam, který nepochází od vyšetřovaného aktéra.</p>\n<h2>Co podepsaná volání nástrojů přidávají</h2>\n<ul><li>Každé volání nástroje je podepsaná zpráva od klíče agenta, takže log ukazuje, který přesně příkaz byl odeslán a kdy.</li><li>Doklad v logu určeném jen k přidávání ukazuje, že záznam v daném čase existoval a nebyl později upraven.</li><li>Destruktivní nástroj může vyžadovat druhou podepsanou zprávu: schválení od člověka nebo od služby politik. Bez schválení se nespustí.</li></ul>\n<h2>Co nedělá</h2>\n<p>Nenutí agenta dodržet zmrazení kódu a nevysvětluje jeho uvažování. K prevenci používejte oprávnění a oddělená prostředí; k prokázání používejte podpisy a doklady.</p>\n<p>VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Více: <a href=\"/blog/ai-coding-agents-signed-mcp-tool-calls.html\">podepsaná volání nástrojů MCP pro programovací agenty</a>.</p>\n",
+ "faq": [
+  [
+   "Zastavil by VERNOT smazání?",
+   "Ne. K prevenci je třeba oprávnění, oddělená prostředí a lidské schválení destruktivních kroků. VERNOT může před spuštěním destruktivního nástroje vyžadovat podepsané schválení, ale pravidlo schvalování nastavujete vy."
+  ],
+  [
+   "Co by záznam ukázal?",
+   "Každé volání nástroje, které agent poslal, podepsané klíčem agenta, s jeho časem a příjemcem, a doklad ukazující, kdy bylo zapsáno do logu. Zaznamená, oč se žádalo, ne proč."
+  ],
+  [
+   "Jsou podrobnosti ustálené?",
+   "Hlavním zdrojem jsou vlastní příspěvky a logy chatu Lemkina, o nichž informovaly The Register, Fortune a další, a veřejná reakce Replit. Drželi jsme se bodů, v nichž se shodují."
+  ]
+ ]
+}

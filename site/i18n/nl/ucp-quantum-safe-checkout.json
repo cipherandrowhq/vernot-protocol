@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: een kwantumveilige medehandtekening voor elke checkout",
+ "seoTitle": "UCP (Universal Commerce Protocol): kwantumveilige checkouthandtekeningen met VERNOT",
+ "description": "Een UCP-vendorcapability die een ML-DSA-medehandtekening naast de ES256-handtekening van de verkoper zet, de sessie vergrendelt zodat ze niet kan worden verwijderd en de checkout koppelt aan zijn AP2-mandaten.",
+ "summary": "UCP-verkopers ondertekenen checkouts met ES256. Eén vendorcapability voegt een ML-DSA-medehandtekening toe zonder iemand te breken.",
+ "tldr": "<p>In UCP met AP2-mandaten ondertekent de verkoper elke checkout met ES256, zodat de agent de prijs of de artikelen niet kan wijzigen. Die handtekening is de basis van het mandaat van de klant, en het is het soort handtekening dat een kwantumcomputer kan vervalsen. VERNOT voegt een vendorcapability toe, <code>dev.vernot.commerce.evidence</code>, onder de eigen regels van UCP voor vendornamespaces. De verkoper voegt een ML-DSA-medehandtekening (of ML-DSA plus Ed25519) toe naast die van ES256, de ES256-handtekening dekt haar, en zodra de capability is onderhandeld, wordt een checkout zonder haar geweigerd. Platformen die de capability niet gebruiken, merken niets.</p>",
+ "body": "\n<h2>Wat doet de handtekening van de verkoper in UCP?</h2>\n<p>Wanneer de AP2 Mandates-extensie van UCP actief is, ondertekent de verkoper elk checkoutantwoord: de artikelen, de totalen, alles behalve het veld <code>ap2</code>, in canonieke JSON. Het platform controleert het voordat het de checkout aan de klant toont, en het mandaat van de klant wordt erover opgebouwd. Als die handtekening kan worden vervalst, kan ook het winkelmandje dat de klant heeft goedgekeurd worden vervalst.</p>\n\n<h2>Wat voegt de capability toe?</h2>\n<ol>\n<li>De verkoper ondertekent de checkout (zonder <code>ap2</code> en <code>vernot</code>) mee met zijn VERNOT-sleutel, als leesbare ondertekende JSON.</li>\n<li>De medehandtekening komt in een nieuw veld <code>vernot</code>.</li>\n<li>De verkoper ondertekent daarna de ES256-<code>merchant_authorization</code> precies zoals UCP voorschrijft. Omdat alleen <code>ap2</code> is uitgesloten, dekt die handtekening ook de medehandtekening.</li>\n</ol>\n<p>De ES256-handtekening beschermt de medehandtekening er dus tegen te worden verwisseld, en de medehandtekening beschermt de checkout tegen een toekomstige ES256-vervalsing. In onze tests breekt het wijzigen van de prijs beide, en het verplaatsen van een medehandtekening van een andere checkout breekt beide.</p>\n\n<h2>Hoe koppelt het aan AP2 en betalingen?</h2>\n<p>AP2 hasht de checkout van de verkoper om de mandaten eraan te binden. Ons bewijsstuk voor de UCP-checkout bevat dezelfde hash, zodat de checkout, beide mandaten en de betaling in één spoor samenkomen. UCP beschrijft niet precies hoe zijn losgekoppelde verkopershandtekening het checkouttoken van AP2 wordt. Wij lezen het als dezelfde handtekening met de payload teruggezet, die met dezelfde sleutel verifieert. Het concept zegt dat ook.</p>\n\n<h2>Wat is de eerlijke stand van zaken?</h2>\n<p>De capability is beschreven in het formaat van UCP en geïmplementeerd in onze referentiecode, met tests. UCP publiceert geen echte ondertekende checkout, dus de tests gebruiken onze eigen sleutels volgens de stappen van UCP. Er is nog niets gepubliceerd bij UCP of op ons domein. Lees het <a href=\"/blog/vernot-for-agent-payments.html\">overzicht over de protocollen heen</a>.</p>\n<p class=\"small\">VERNOT legt vast wat door wie en wanneer is geverifieerd. Het beslist niet of een aankoop is toegestaan; de eigen regels van elk protocol doen dat nog steeds. Deze koppelingen zijn een concept in onze referentiecode met tests, zijn alleen intern getoetst en nog niet extern geaudit, en er is niets voorgesteld aan de projecten AP2, UCP of ACP. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Hebben we toestemming van UCP nodig om dit te gebruiken?",
+   "Nee. UCP laat vendors capabilities publiceren onder hun eigen omgekeerde domeinnaam, zonder goedkeuring. Alleen namen onder dev.ucp vragen om het UCP-orgaan."
+  ],
+  [
+   "Breekt het platformen die alleen ES256 kennen?",
+   "Nee. Zij verifiëren de ES256-handtekening van de verkoper precies zoals eerder. In onze tests accepteert een verificatie volgens de eigen stappen van UCP de checkout met medehandtekening."
+  ],
+  [
+   "Waarom de sessie vergrendelen?",
+   "UCP accepteert een verzoek als één van zijn handtekeningen verifieert. Zonder vergrendeling zou het verwijderen van de kwantumveilige handtekening alleen ES256 overlaten. Zodra deze capability is onderhandeld, is een ontbrekende of foute medehandtekening een weigering."
+  ]
+ ]
+}

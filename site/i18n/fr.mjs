@@ -1,0 +1,30 @@
+// French. Drafted by Claude from the English launch build; no native speaker has read it yet.
+// Posts are in i18n/fr/<slug>.json; each `src` is the English post's fingerprint (see i18n/source.mjs).
+export default {
+  ui: {
+    skip: "Aller au contenu", search: "Rechercher", searchDocs: "Rechercher dans la documentation", menu: "Menu",
+    preview: "Aperçu privé, non publié.", home: "Accueil", blog: "Blog",
+    quickstart: "Démarrage rapide", spec: "Spécification", checker: "Vérificateur", extensions: "Extensions",
+    cta: "Liste d'attente VERNOT Cloud", ctaOpen: "Obtenir VERNOT Cloud",
+    footAbout: "Verified Notation, prononcé ver·NOH, comme merlot avec un V : un protocole ouvert pour des échanges de messages résistants au quantique entre agents d'IA.",
+    footStewarded: "Écrit et maintenu par",
+    footRights: "© 2026 Cipher & Row. Cipher & Row est une marque déposée ; VERNOT et VERNOT Cloud sont des marques de Cipher & Row.",
+    footPatent: "VERNOT fait l'objet d'une demande de brevet ; la spécification peut être implémentée sans redevance.",
+    protocol: "Protocole", learn: "Apprendre", ecosystem: "Écosystème", contact: "Contact",
+    howToUse: "Utilisation", howToUseVernot: "Comment utiliser VERNOT", howItWorks: "Comment ça marche", testVectors: "Vecteurs de test",
+    formats: "Comparatif des formats", sdks: "SDK et MCP", highVolume: "Gros volumes", robots: "Robots", security: "Sécurité",
+    industries: "Exemples par secteur", useCases: "Cas d'usage", webhooks: "Webhooks signés", faq: "FAQ",
+    community: "Communauté", playground: "Playground", press: "Presse", cloud: "VERNOT Cloud (hébergé, par Cipher & Row)",
+    email: "Nous écrire", legal: "Confidentialité et conditions", vuln: "Signaler une vulnérabilité", status: "État du système",
+    by: "Par", draft: "(brouillon)", shortAnswer: "Réponse courte", questions: "Questions",
+    moreFrom: "Plus d'articles du", blogName: "blog VERNOT",
+    tagline: "Résistant au quantique, conçu pour les agents d'IA.", subline: "Signé. Vérifié. Résistant au quantique.", worksWith: "Compatible avec A2A, MCP et x402",
+    closing: "VERNOT est un protocole natif pour l'IA : champs de messages d'agents, appels d'outils MCP signés, messages A2A et requêtes x402, vérification des réponses et reçus, avec des signatures ML-DSA-44 de bout en bout.",
+    onThisPage: "Sur cette page", readIn: "Lire en",
+    englishNote: "",
+    indexTitle: "Blog VERNOT : sécurité post-quantique pour les agents d'IA",
+    indexDesc: "Sécurité post-quantique pour les développeurs d'agents d'IA : pourquoi signer les messages d'agents, reçus, A2A et x402, l'avis de la NSA, signer avec ML-DSA et une liste de contrôle.",
+    indexLede: "La sécurité post-quantique pour ceux qui construisent des agents d'IA.",
+    authorTitle: "Cofondateur et PDG, Cipher & Row",
+  },
+};

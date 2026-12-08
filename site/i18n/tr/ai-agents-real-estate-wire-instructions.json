@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Gayrimenkul: kapanış ajanları arasında imzalı havale talimatları",
+ "seoTitle": "Gayrimenkul kapanışlarında yapay zeka ajanları: imzalı havale talimatları",
+ "description": "Gayrimenkul kapanışlarındaki havale dolandırıcılığı genellikle değiştirilmiş havale talimatlarıyla başlar. Tapu, emanet ve kredi veren ajanlar bunları paylaştığında her mesajı imzalamak alıcının değiştirilmiş veya sahte olanı reddetmesini sağlar.",
+ "summary": "Para hareket etmeden önce alıcı ajanın denetleyebileceği havale talimatları.",
+ "tldr": "<p>Kapanış havale dolandırıcılığı genellikle tapu veya emanet şirketinden geliyormuş gibi görünen değiştirilmiş havale talimatları göndererek işler. Ajanlar bu talimatları ilettiğinde alıcı, imzayı göndericinin yayımlanmış anahtarına karşı denetleyebilir: değiştirilmiş bir hesap numarası başarısız olur ve güvenmediği bir anahtardan gelen mesaj reddedilir. Bu, ajandan ajana sıçramayı kapsar. Fon göndermeden önce bilinen bir numarayı arayıp doğrulamanın yerini almaz.</p>",
+ "body": "\n<h2>Ajanların para ayrıntılarını ilettiği yerler</h2>\n<ul>\n<li>Bir tapu şirketinin ajanı, bir kredi verenin veya alıcının yardımcısına havale talimatları gönderir.</li>\n<li>Bir emanet ajanı, karşı tarafa fonların alındığını teyit eder.</li>\n<li>Bir işlem koordinatörü ajanı, imza için belge paketleri gönderir.</li>\n</ul>\n\n<h2>İmzalamanın eklediği</h2>\n<ol>\n<li>Tapu ajanı talimatları kendi anahtarıyla imzalar ve alıcının yardımcısına yöneltir.</li>\n<li>Yardımcı, anahtarı tapu şirketinin yayımlanmış anahtarlarına karşı denetler, ardından imzayı, alıcıyı ve tazeliği denetler.</li>\n<li>Hesapta veya tutarda herhangi bir değişiklik <code>bad_signature</code> ile başarısız olur; yardımcı durur ve işaretler.</li>\n</ol>\n<p>Bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a>, bağımsız bir zaman damgası ekler; bir uyuşmazlık hangi talimatların önce gönderildiğine bağlıysa işe yarar.</p>\n\n<h2>Neyi yapmaz</h2>\n<ul>\n<li>Bir kişinin imzasız bir e-postaya göre hareket etmesini engellemez. Bunun için eğitin ve telefonla teyit edin.</li>\n<li>Hangi anahtarın imzaladığını kanıtlar; şirket çalışanlarının onayladığını değil. Anahtarları koruyun.</li>\n<li>Para hareket ettirmez veya tutmaz.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değiştirilmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve kendi başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değil, yalnızca dahili incelemelerden geçti ve dış denetim yok, bu sektörde henüz müşterisi yok. ML-DSA-44 ile imzalar. Örnek adlar ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "İmzalama gayrimenkul havale dolandırıcılığını durdurabilir mi?",
+   "İmzaları denetleyen ajanlar arasındaki değiştirilmiş veya sahte talimatları durdurur. Bir kişi, bu akışın dışında e-postayla gelen yeni ayrıntıları kullanmaya ikna edilirse yardımcı olmaz; bu yüzden telefonla teyit adımını koruyun."
+  ],
+  [
+   "İmzalı bir havale talimatı neleri içermeli?",
+   "Kapanış veya dosya numarası, alıcı hesap ayrıntıları, tutar, alıcının anahtar kimliği ve bir zaman. Hepsini imzalamak, herhangi bir alanın değişmesinin imzayı bozması demektir."
+  ]
+ ]
+}

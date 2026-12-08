@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "后量子 JWT：用 ML-DSA 签署 JWS（RFC 9964），以及何时需要更多",
+ "seoTitle": "使用 ML-DSA 的后量子 JWT 和 JWS（RFC 9964）：可运行示例",
+ "description": "RFC 9964 为 JOSE 和 COSE 增加了 ML-DSA：alg 为 ML-DSA-44、-65 和 -87，新增 AKP 密钥类型，私钥是 32 字节种子。附经过测试的 JavaScript 示例、体积代价，以及何时 JWT 不足以承载智能体消息。",
+ "summary": "JOSE 现在有后量子签名了。约 25 行的可运行 ML-DSA JWS、它在体积上的代价，以及智能体消息还需要什么。",
+ "tldr": "<p>自 2026 年 5 月起，<a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> 允许用 ML-DSA 签署 JWS 或 JWT：<code>alg</code> 为 <code>ML-DSA-44</code>、<code>ML-DSA-65</code> 或 <code>ML-DSA-87</code>，密钥使用新的 <code>AKP</code> 密钥类型，私钥是 32 字节的种子。代价是体积：ML-DSA-44 的 JWT 超过 3,000 个字符。对于令牌，可以使用它。对于让某人承担责任的智能体消息，你还需要接收方绑定、重放检查和独立的时间戳，而 JWT 把这些留给了你自己。</p>",
+ "body": "\n<h2>RFC 9964 定义了什么</h2>\n<ul>\n<li><b>算法。</b>JOSE 的 <code>alg</code> 值 <code>ML-DSA-44</code>、<code>ML-DSA-65</code> 和 <code>ML-DSA-87</code>；COSE 算法 -48、-49 和 -50。</li>\n<li><b>密钥。</b>一种新的密钥类型 <code>AKP</code>（Algorithm Key Pair），用 <code>pub</code> 表示公钥，<code>priv</code> 表示私钥。对于 ML-DSA，<code>priv</code> 是 32 字节的种子。密钥上必须有 <code>alg</code>。</li>\n<li><b>上下文。</b>始终为空。ML-DSA 可以用上下文字符串把签名绑定到某个用途，但 JOSE 把这一点留给了头部和声明。</li>\n<li><b>没有预哈希。</b>只注册了纯 ML-DSA。</li>\n</ul>\n\n<h2>JavaScript 中可运行的 ML-DSA JWT</h2>\n<p>随着运行时在 WebCrypto 中支持 ML-DSA，JOSE 库正在陆续加入它。在你用的库支持之前，这个格式足够简单，可以用 <code>@noble/post-quantum</code> 手工完成。下面的代码按原样即可运行：</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>它会打印令牌长度，真实令牌返回 <code>true</code>，替换了载荷的令牌返回 <code>false</code>。请注意对 <code>alg</code> 的检查：与任何 JWT 一样，绝不能让令牌自己选择算法。</p>\n\n<h2>代价是什么</h2>\n<p>体积。ML-DSA-44 的签名为 2,420 字节，所以上面的令牌有 3,379 个字符。用 ES256 或 EdDSA 签名的令牌通常只有几百个字符。有些代理把请求头限制在 8 KB，Cookie 限制在约 4 KB，所以后量子 JWT 可能会让以前能用的东西出问题。ML-DSA-65 和 ML-DSA-87 更大；请参阅 <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44、65 还是 87？</a>。</p>\n\n<h2>何时 JWT 不足以承载智能体消息</h2>\n<p>JWT 是很好的持有者令牌：它说明是谁签发的以及有效期到什么时候。智能体消息则不同。退款、订单或工具调用是日后可能被质疑的声明，而对此最关键的部分，JWT 都留给了你自己：</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>需求</th><th>JWS / JWT</th><th>VERNOT 消息</th></tr></thead>\n<tbody>\n<tr><td data-l=\"需求\">后量子签名</td><td data-l=\"JWS / JWT\">有，使用 RFC 9964</td><td data-l=\"VERNOT\">有，ML-DSA-44</td></tr>\n<tr><td data-l=\"需求\">绑定到一个接收方</td><td data-l=\"JWS / JWT\">如果你设置并检查 <code>aud</code></td><td data-l=\"VERNOT\">始终签入并检查</td></tr>\n<tr><td data-l=\"需求\">拒绝重放</td><td data-l=\"JWS / JWT\">如果你自己跟踪 <code>jti</code></td><td data-l=\"VERNOT\">按时间窗口检查消息 ID</td></tr>\n<tr><td data-l=\"需求\">用途隔离</td><td data-l=\"JWS / JWT\">头部和声明（上下文为空）</td><td data-l=\"VERNOT\">ML-DSA 上下文字符串加类型化消息</td></tr>\n<tr><td data-l=\"需求\">能放入 MCP 和 A2A 消息</td><td data-l=\"JWS / JWT\">放在哪里由你自己设计</td><td data-l=\"VERNOT\">已定义：MCP 中的 <code>_meta</code>，A2A 中的 <code>metadata</code></td></tr>\n<tr><td data-l=\"需求\">独立时间戳和回执日志</td><td data-l=\"JWS / JWT\">不属于 JOSE</td><td data-l=\"VERNOT\">来自 VERNOT Cloud 的可选戳记</td></tr>\n</tbody></table></div>\n<p>需要令牌的地方就用 JWS。对于智能体消息，请从 <a href=\"/quickstart.html\">VERNOT 快速开始</a>入手。</p>",
+ "faq": [
+  [
+   "有后量子 JWT 标准吗？",
+   "有。RFC 9964（2026 年 5 月，Proposed Standard）把 ML-DSA-44、ML-DSA-65 和 ML-DSA-87 注册为 JOSE 的 alg 值，以及 COSE 算法 -48、-49 和 -50，并新增了 AKP（Algorithm Key Pair）密钥类型。"
+  ],
+  [
+   "ML-DSA 的 JWK 是什么样子？",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}。私钥 JWK 会增加 \"priv\"，RFC 9964 规定它必须是 32 字节的种子，而不是展开后的私钥。"
+  ],
+  [
+   "我可以在 JWS 中使用 ML-DSA 上下文字符串吗？",
+   "不可以。RFC 9964 把上下文固定为空字符串。请改在头部或声明中做用途或受众的隔离，例如 typ 和 aud。"
+  ],
+  [
+   "后量子 JWT 有多大？",
+   "仅 ML-DSA-44 的签名就有 2,420 字节，base64url 下约 3,227 个字符。我们示例中的令牌是 3,379 个字符，而 ES256 或 EdDSA 令牌只有几百个。切换之前请检查请求头和 Cookie 的大小限制。"
+  ],
+  [
+   "JOSE 中允许 HashML-DSA（预哈希）吗？",
+   "RFC 9964 中不允许。它只定义了纯 ML-DSA；预哈希变体需要新的算法注册。"
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Eğitim: yapay zekâ ajanlarından imzalı notlar ve kayıt değişiklikleri",
+ "seoTitle": "Eğitimde yapay zekâ ajanları: imzalı notlar ve öğrenci kaydı değişiklikleri",
+ "description": "Okullar ve üniversiteler not verme desteği, danışmanlık ve kayıtlar için ajanları deniyor. Her notu ya da kayıt değişikliğini imzalamak, hangi ajanın gönderdiğini ve kayda ulaşmadan önce hiçbir şeyin değişmediğini nasıl gösterir.",
+ "summary": "Öğrenci sisteminin kaydetmeden önce kontrol edebileceği not ve kayıt değişiklikleri.",
+ "tldr": "<p>Bir ajan bir not önerdiğinde, bir öğrenci kaydını güncellediğinde ya da bir transkript isteği gönderdiğinde, alıcı sistem hangi ajanın gönderdiğini ve değişmediğini bilmelidir. Her değişikliği ajanın anahtarıyla imzalamak alıcıya bu kontrolü verir ve imzalı bir onay okula nelerin uygulandığının kaydını verir. Notlara karar vermez ve FERPA gibi öğrenci gizliliği kuralları gönderdiğiniz şey için geçerliliğini korur.</p>",
+ "body": "\n<h2>Ajanların kayıtlara dokunduğu yerler</h2>\n<ul>\n<li>Bir not verme asistanı, bir eğitmene önerilen notları gönderir.</li>\n<li>Bir danışmanlık ajanı, kayıt sisteminde bir öğrencinin planını günceller.</li>\n<li>Bir öğrenci işleri (registrar) ajanı, başka bir kuruma transkript verisi gönderir.</li>\n</ul>\n\n<h2>İmzalama ne ekler</h2>\n<ol>\n<li>Ajan değişikliği, kayıt sistemine yöneltilmiş şekilde imzalar.</li>\n<li>Sistem kaydetmeden önce imzayı, alıcıyı, tazeliği ve tekrar oynatmayı kontrol eder.</li>\n<li>Eğitmenin onayı, tam öneriyi adlandıran ayrı bir imzalı mesajdır.</li>\n</ol>\n\n<h2>Ne yapmaz</h2>\n<ul>\n<li>Bir notu adil ya da doğru yapmaz.</li>\n<li>İmzalama varsayılan olarak şifrelemez; sistemler arasında gönderilen öğrenci verilerini imzalayın ve şifreleyin.</li>\n<li>Hangi anahtarın imzaladığını kanıtlar. Her kişinin anahtarını kendi oturum açma sürecine bağlayın.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değişmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir ve dış denetim yoktur, bu sektörde henüz müşterisi yoktur. ML-DSA-44 ile imzalar. Örnek isimler ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "İmzalama FERPA'ya yardımcı olur mu?",
+   "Doğrudan değil. FERPA, öğrenci eğitim kayıtlarını kimin görebileceğini ve değiştirebileceğini düzenler. İmzalama, bir değişikliği hangi ajanın gönderdiğini ve değiştirilmediğini gösterir; bu, değişikliklerin doğru bir kaydını tutmanıza yardımcı olur. Erişim kontrolü ve rıza hâlâ sizin sorumluluğunuzdadır."
+  ],
+  [
+   "Bir ajanın verdiği not kesin olmalı mı?",
+   "Bu, okul için bir politika tercihidir. İmzalı bir öneri ve eğitmenin hesabından ayrı bir imzalı onay, iki adımı kayıtta ayrı tutar."
+  ]
+ ]
+}

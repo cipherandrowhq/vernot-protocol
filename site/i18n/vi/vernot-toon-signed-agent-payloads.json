@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT và TOON: payload nhỏ mà bạn có thể tin cậy",
+ "seoTitle": "TOON và VERNOT: ký payload agent tiết kiệm token bằng ML-DSA",
+ "description": "TOON làm payload agent nhỏ cho model; VERNOT làm chúng đáng tin. Ký nguyên một bảng TOON bằng ML-DSA-44 và xác minh nó trước khi bất cứ thứ gì phân tích nó.",
+ "summary": "TOON giảm số token mà model đọc. VERNOT ký chính đoạn văn bản đó, không đổi, để bên nhận biết ai đã gửi trước khi phân tích một dòng nào.",
+ "tldr": "<p>TOON (Token-Oriented Object Notation) là một định dạng mở, giấy phép MIT, ghi dữ liệu JSON bằng ít token hơn cho model; benchmark riêng của nó báo cáo ít hơn 42.6% token so với JSON ở độ chính xác tương đương. VERNOT không cạnh tranh với nó: VERNOT ký thông điệp, không ký bố cục. Đặt văn bản TOON vào một thông điệp VERNOT nguyên trạng, ký bằng ML-DSA-44, và agent nhận xác minh ai đã gửi, rằng nó dành cho mình và rằng không có dòng nào bị đổi, trước khi phân tích bất cứ thứ gì. Model vẫn đọc TOON thuần.</p>",
+ "body": "\n<p><a href=\"https://github.com/toon-format/toon\">TOON</a> và VERNOT giải quyết những vấn đề khác nhau cho agent, và chúng khớp với nhau.</p>\n\n<h2>Mỗi cái làm gì?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Nhiệm vụ</td><td>Ghi dữ liệu bằng ít token hơn cho model</td><td>Chứng minh ai đã gửi một thông điệp và nó không bị thay đổi</td></tr>\n<tr><td>Tác động lên</td><td>Bố cục của payload</td><td>Toàn bộ thông điệp: nội dung, người gửi, người nhận, thời gian</td></tr>\n<tr><td>Được đọc bởi</td><td>Model</td><td>Mã, trước model</td></tr>\n<tr><td>Giỏi nhất ở</td><td>Mảng các đối tượng đồng nhất, như bảng</td><td>Bất kỳ thông điệp nào đi sang agent khác</td></tr>\n</tbody></table></div>\n<p>Dự án TOON nói điểm mạnh của nó là dữ liệu đồng nhất, và với dữ liệu lồng sâu hoặc không đồng nhất, JSON gọn có thể nhỏ hơn. Benchmark riêng của nó (244 câu hỏi, 4 model) báo cáo ít hơn 42.6% token so với JSON ở độ chính xác 72.2% so với 71.4% của JSON. Đó là số liệu của TOON, không phải của chúng tôi.</p>\n\n<h2>Bước 1: viết payload dưới dạng TOON</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>Lệnh này in ra một bảng ba dòng, 132 byte so với 237 byte cho cùng JSON đó:</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>Bước 2: ký nguyên trạng</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>Văn bản TOON là nội dung thông điệp, không bị đụng đến. Thông điệp đã ký dài 2,666 byte: chữ ký, người nhận và id khóa chiếm phần lớn.</p>\n\n<h2>Bước 3: xác minh, rồi phân tích</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p>In ra <code>orders-bot true 200</code>: người gửi, một sự trùng khớp chính xác với văn bản đã ký, và số lượng đã phân tích. Chỉ đến bây giờ TOON mới được chuyển cho model.</p>\n\n<h2>Nếu một dòng bị đổi trên đường đi thì sao?</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>Đổi 200 thành 900 cho ra <code>bad_signature</code>, và không có gì phân tích bảng. Một bản sao gửi cho agent khác, hoặc gửi hai lần, cũng bị từ chối.</p>\n\n<h2>Cần lưu ý gì</h2>\n<ul>\n<li>Hãy xác minh trước khi phân tích hoặc đưa vào prompt. Một model không thể kiểm tra chữ ký.</li>\n<li>Giữ TOON cho những gì nó làm tốt. Với dữ liệu lồng sâu, hãy làm theo lời khuyên của chính TOON và đo đạc.</li>\n<li>Thông điệp bị giới hạn ở 64 KB nội dung. Hãy gửi dữ liệu lớn hơn theo tham chiếu, gắn bằng hash.</li>\n<li>VERNOT chưa đạt 1.0 và mới chỉ được rà soát nội bộ, chưa có kiểm toán bên ngoài. Ví dụ này chạy trên bản ứng viên phát hành.</li>\n</ul>\n<p>Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a> và <a href=\"/format-comparison.html\">so sánh định dạng</a>.</p>\n",
+ "faq": [
+  [
+   "VERNOT có thay thế TOON không?",
+   "Không. TOON quyết định cách dữ liệu được viết cho một model. VERNOT chứng minh ai đã gửi một thông điệp và nó không thay đổi. Hãy dùng cả hai: TOON ở bên trong, VERNOT bao quanh nó."
+  ],
+  [
+   "VERNOT có thay đổi văn bản TOON không?",
+   "Không. Chuỗi TOON là nội dung thông điệp, được ký từng byte một. Sau khi xác minh, bên nhận nhận lại đúng văn bản y hệt."
+  ],
+  [
+   "Việc ký có tốn token không?",
+   "Không, nếu bạn làm đúng. Chữ ký được mã kiểm tra trước khi model thấy bất cứ thứ gì; model chỉ đọc nội dung TOON. Việc ký thêm 2,484 byte trên đường truyền."
+  ]
+ ]
+}

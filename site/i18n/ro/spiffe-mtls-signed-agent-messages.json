@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE și VERNOT: apelantul și autorul, verificați împreună",
+ "seoTitle": "Identitatea de workload SPIFFE și mesajele semnate ale agenților: prindeți cheile furate și confused deputy",
+ "description": "mTLS cu SPIFFE dovedește ce workload apelează. VERNOT dovedește ce agent a scris mesajul. Cereți ca ambele să se potrivească și sunt prinse două atacuri pe care fiecare le ratează. Lanțul întreg, cronometrat.",
+ "summary": "mTLS dovedește apelantul, o semnătură dovedește autorul. Verificate împreună, prind o cheie furată folosită în afara mesh-ului și un workload valid care trimite text modificat.",
+ "tldr": "<p>SPIFFE dă fiecărui workload o identitate, verificată prin mTLS: dovedește cine apelează, nu cine a scris mesajul. O semnătură VERNOT dovedește cine l-a scris, nu cine îl trimite acum. Legați ID-ul SPIFFE al fiecărui workload de cheile sale VERNOT și acceptați un mesaj doar când apelantul și semnatarul se potrivesc. SDK-ul face acum aceasta într-un singur apel. În demonstrația noastră, aceasta a prins un mesaj semnat sosit de la workload-ul greșit și un mesaj modificat de la un workload valid. Lanțul întreg (semnătură, apelant, DID, schemă, span OpenTelemetry) a durat aproximativ 1.5 până la 2 ms pe mesaj.</p>",
+ "body": "\n<p>ID-urile <a href=\"https://spiffe.io/\">SPIFFE</a>, precum <code>spiffe://acme.example/ns/prod/sa/refunds</code>, numesc workload-uri. Legați fiecare ID de cheile VERNOT cu care semnează, în configurație, lângă trust bundle-ul dumneavoastră.</p>\n<h2>Regula</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Afișează <code>accept</code>, apoi <code>refuse: signer is not the caller</code>, apoi <code>refuse: bad_signature</code>.</p>\n<p>SDK-ul are acum aceasta ca un singur apel, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Rezultatul său este <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> sau <code>not_verified</code> (ciornă, înainte de 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Atacul</th><th>SPIFFE singur</th><th>VERNOT singur</th><th>Ambele</th></tr></thead><tbody>\n<tr><td>Cheie de semnare furată și folosită de la alt workload</td><td>Refuzat doar dacă acel workload nu are voie să apeleze</td><td>Acceptat: semnătura este validă</td><td>Refuzat: semnatarul nu este apelantul</td></tr>\n<tr><td>Un workload valid trimite text modificat sau falsificat</td><td>Acceptat: apelantul este valid</td><td>Refuzat</td><td>Refuzat</td></tr>\n</tbody></table></div>\n<h2>Lanțul întreg, cronometrat</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Pe 200 de mesaje, într-un singur container în cloud: mediana de aproximativ 1.5 până la 2 ms, p95 de aproximativ 2.3 ms, pentru verificarea semnăturii, verificările apelantului și DID-ului, schemă și un span OpenTelemetry, la un loc. Fiecare mesaj semnat avea 2,554 octeți. Aceasta este o singură rulare, nu un benchmark.</p>\n<p>VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Demonstrația rulează pe release candidate; scriptul complet este <code>content/code/crossovers2.mts</code>. Mai multe: <a href=\"/how-to-use.html\">Cum folosiți VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Este aceasta o implementare SPIFFE reală?",
+   "Nu. Demonstrația transmite ID-ul SPIFFE al părții ca șir de caractere, așa cum ar face stratul dumneavoastră mTLS după verificarea certificatului. Regula de potrivire este partea care contează."
+  ],
+  [
+   "Dar releele legitime?",
+   "Permiteți explicit workload-uri de releu numite. Orice altceva trebuie să fie chiar semnatarul."
+  ]
+ ]
+}

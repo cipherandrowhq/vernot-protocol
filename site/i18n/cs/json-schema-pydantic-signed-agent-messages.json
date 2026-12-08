@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema a VERNOT: správný tvar, správný odesílatel",
+ "seoTitle": "JSON Schema a Pydantic pro zprávy agentů: ověřte tvar, ověřte odesílatele",
+ "description": "Schéma kontroluje, že je zpráva správně utvořená. Podpis kontroluje, kdo ji poslal. Každé z nich nezachytí to, co zachytí druhé; nejdřív spusťte kontrolu podpisu, potom schématu.",
+ "summary": "Zfalšovaná zpráva může mít dokonalý tvar a důvěryhodný agent může poslat rozbitou. Potřebujete obě kontroly.",
+ "tldr": "<p>JSON Schema, Pydantic a strukturované výstupy zajistí, že zpráva agenta má správný tvar. Neřeknou, kdo ji poslal. V naší ukázce zfalšované vrácení peněz ve výši $420 prošlo schématem a selhalo při kontrole odesílatele, zatímco pravá zpráva od agenta s chybou a zápornou částkou prošla podpisem a selhala u schématu. Nejdřív ověřte podpis, potom zkontrolujte obsah, potom jednejte.</p>",
+ "body": "\n<h2>Ukázka</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Vypíše tři řádky. Zfalšovaná zpráva: schéma <code>true</code>, podepisující <code>false</code>. Chybná, ale pravá zpráva: schéma <code>false</code>, podepisující <code>true</code>. Dobrá zpráva: obojí <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Zpráva</th><th>Samotné schéma</th><th>Samotný VERNOT</th><th>Obojí</th></tr></thead><tbody>\n<tr><td>Správně utvořený padělek</td><td>Přijato</td><td>Odmítnuto</td><td>Odmítnuto</td></tr>\n<tr><td>Důvěryhodný agent pošle zápornou částku</td><td>Odmítnuto</td><td>Přijato</td><td>Odmítnuto</td></tr>\n</tbody></table></div>\n<p>VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu. Ukázka běží na release candidate; celý skript je <code>content/code/crossovers2.mts</code>. Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "V jakém pořadí?",
+   "Nejdřív podpis. Je levný a nemá smysl ověřovat text, který stejně odmítnete."
+  ],
+  [
+   "A Pydantic?",
+   "Stejný princip: ověřte pomocí VERNOT a potom zpracujte obsah svým modelem Pydantic. Ukázka používá ajv, validátor JSON Schema pro JavaScript."
+  ]
+ ]
+}

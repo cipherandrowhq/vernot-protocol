@@ -1,0 +1,38 @@
+{
+  "name": "@vernotprotocol/sdk",
+  "version": "0.1.0",
+  "description": "Signed and encrypted messages for AI agents. Post-quantum by default (ML-DSA-44), with one-line MCP and A2A wrappers.",
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev",
+  "keywords": [
+    "vernot",
+    "ai-agents",
+    "mcp",
+    "a2a",
+    "signing",
+    "post-quantum",
+    "ml-dsa",
+    "x-wing",
+    "fips-204"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "LICENSE", "NOTICE", "PATENTS.md"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.19" },
+  "dependencies": {
+    "@noble/post-quantum": "0.7.1",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  },
+  "publishConfig": { "access": "public" }
+}

@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Podepsaná předání pro agentní frameworky",
+ "seoTitle": "Předání v agentních frameworcích (LangGraph, CrewAI, OpenAI Agents SDK): podepište je algoritmem ML-DSA",
+ "description": "Agentní frameworky předávají práci jako sdílený stav, který může přepsat kterýkoli uzel. Udělejte z každého předání podepsanou zprávu VERNOT svázanou s dalším agentem a upravená částka se odmítne.",
+ "summary": "Ve většině frameworků je předání sdílený stav. Podepsané prokazuje, kdo co předal, a upravené pole se odmítne.",
+ "tldr": "<p>Frameworky jako LangGraph, CrewAI a OpenAI Agents SDK předávají práci mezi agenty jako sdílený stav nebo volání předání uvnitř jednoho procesu. Kterýkoli uzel nebo jakýkoli výstup nástroje, který se do tohoto stavu dostane, ho může změnit. Udělejte z předání podepsanou zprávu VERNOT od jednoho agenta k dalšímu. V naší ukázce byla částka přepsaná z 42 na 92 odmítnuta s <code>bad_signature</code>. Jedno ponaučení: platný podpis říká jen to, že podepsal nějaký registrovaný klíč, takže přijímající agent musí také zkontrolovat, kdo podepsal.</p>",
+ "body": "\n<p>Frameworky skvěle směrují práci. Nejsou však stavěné na to, aby prokazovaly, kdo co předal: předání je obvykle objekt v Pythonu nebo JavaScriptu, který může změnit kterýkoli krok.</p>\n<h2>Co ukázka dělá?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Vypíše <code>3 true planner bad_signature true outsider</code>. Skutečné předání se ověří a uvede plánovače (planner). Kopie, jejíž částka byla změněna z 42 na 92, se odmítne. Zfalšované předání se také ověří, protože klíč outsidera je registrovaný, a výsledek ho jmenuje: <code>outsider</code>.</p>\n<h2>Co jsme se naučili?</h2>\n<ul><li>Podepisování zastaví úpravy předání mezi agenty.</li><li>Samotné ověření nestačí: příjemce musí zkontrolovat, že podepisujícím je agent, kterého očekává. Náš první návrh na to zapomněl.</li><li>Model do kontroly nezapojujte. Ověřuje kód, který pak stav předá dál.</li><li>Chcete-li zjistit, která organizace za klíčem stojí, zeptejte se jeho domény: viz <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">které klíče mluví za organizaci</a>.</li></ul>\n<p>VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu. Ukázka běží na release candidate; celý skript je <code>content/code/crossovers2.mts</code>. Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Potřebuji konkrétní framework?",
+   "Ne. Ukázka je na frameworku nezávislá: podepište, když jeden agent předává, a ověřte, když začíná další. Hodí se stejně do uzlu LangGraph, úlohy CrewAI i předání v Agents SDK."
+  ],
+  [
+   "Zpomalí to graf?",
+   "Ověření trvalo v našem běhu zhruba 1.5 až 2 ms na zprávu, včetně ostatních kontrol v řetězci. Vedle volání modelu je to málo."
+  ]
+ ]
+}

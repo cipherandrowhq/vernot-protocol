@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto e VERNOT: da mensagem de volta ao build",
+ "seoTitle": "in-toto e proveniência SLSA para agentes de IA: vincule mensagens assinadas a um build atestado",
+ "description": "O in-toto atesta como um agente foi construído. O VERNOT assina o que ele diz. Ligue os dois e um receptor pode recusar uma mensagem de uma chave que nenhum build atestado jamais teve.",
+ "summary": "As atestações da cadeia de suprimentos cobrem o código. As mensagens assinadas cobrem o que o código diz. Ligá-las detecta chaves implantadas fora do pipeline.",
+ "tldr": "<p>O in-toto e o SLSA descrevem como o software foi construído: qual código-fonte, qual construtor (builder), qual digest de saída. Não dizem nada sobre o que o agente em execução envia depois. O VERNOT assina cada mensagem, mas, sozinho, aceita qualquer chave registrada. Coloque o id da chave do agente na atestação do build e o receptor consegue rastrear uma mensagem até um build. Na nossa demonstração, uma mensagem de uma chave registrada fora do pipeline passou como assinatura, mas falhou na verificação de proveniência.</p>",
+ "body": "\n<p>As declarações do <a href=\"https://in-toto.io/\">in-toto</a> dizem qual artefato um build produziu. Acrescente os ids das chaves VERNOT do agente a essa declaração e uma mensagem pode ser rastreada até o seu build.</p>\n<h2>A demonstração</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Imprime <code>4 true true</code> para o agente do build atestado e <code>4 true false</code> para uma chave registrada fora dele. As duas assinaturas são válidas; só uma chave aparece numa atestação.</p>\n<div class=\"scroll\"><table><thead><tr><th>Ataque</th><th>Só in-toto</th><th>Só VERNOT</th><th>Os dois</th></tr></thead><tbody>\n<tr><td>Implantação clandestina com a sua própria chave registrada</td><td>Não detectada: ela não assina nenhum build</td><td>Aceita: a chave está registrada</td><td>Recusada: nenhuma atestação nomeia a chave</td></tr>\n<tr><td>Mensagem editada depois de enviada</td><td>Não detectada</td><td>Recusada</td><td>Recusada</td></tr>\n</tbody></table></div>\n<p>Limites: a demonstração modela o layout do in-toto sem o Sigstore, e uma chave copiada de uma implantação atestada continua passando. Mantenha as chaves em hardware ou num cofre de segredos.</p>\n<p>O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. A demonstração roda no release candidate; o script completo é <code>content/code/crossovers2.mts</code>. Mais: <a href=\"/how-to-use.html\">Como usar o VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Isto é o Sigstore?",
+   "Não. A demonstração usa o layout in-toto Statement v1, assinado com uma chave de builder ML-DSA-44 por meio do VERNOT. Não usa o Fulcio nem o Rekor do Sigstore."
+  ],
+  [
+   "O que isso prova?",
+   "Que a chave que assinou a mensagem foi nomeada numa atestação de build de um construtor em que você confia. Não prova que o código em execução não foi alterado depois da implantação."
+  ]
+ ]
+}

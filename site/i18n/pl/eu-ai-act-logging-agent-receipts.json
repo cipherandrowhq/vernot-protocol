@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Rejestrowanie zdarzeń w EU AI Act: czego wymaga i gdzie pomagają potwierdzenia",
+ "seoTitle": "EU AI Act, artykuły 12 i 19: prowadzenie zapisów dla agentów AI, logi, retencja i podpisane potwierdzenia",
+ "description": "EU AI Act wymaga od systemów AI wysokiego ryzyka automatycznego rejestrowania zdarzeń i przechowywania logów. Nie mówi, jak utrudnić ich zmianę. Podpisane wiadomości i potwierdzenia to jeden ze sposobów.",
+ "summary": "Artykuł 12 wymaga automatycznych logów, artykuł 19 retencji co najmniej sześciu miesięcy. Podpisane zapisy czynią te logi dowodem, a nie tylko plikami.",
+ "tldr": "<p>EU AI Act wymaga od systemów AI wysokiego ryzyka automatycznego rejestrowania zdarzeń przez cały okres ich życia (artykuł 12), a od dostawców przechowywania tych logów przez co najmniej sześć miesięcy lub dłużej, jeśli wymaga tego cel albo inne prawo (artykuł 19). Podmioty stosujące mają podobny obowiązek dla logów, które kontrolują (artykuł 26). Akt nie wskazuje formatu i nie wymaga odporności na manipulację. Ale log, który każdy może po cichu edytować, jest słabym dowodem. Podpisanie każdej wiadomości agenta i trzymanie potwierdzeń w logu typu append only daje zapis, który regulator może sprawdzić samymi kluczami publicznymi. To nie jest porada prawna, a użycie VERNOT nie czyni systemu zgodnym z przepisami.</p>",
+ "body": "\n<h2>Czego wymaga Akt</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Artykuł 12</a>: systemy wysokiego ryzyka muszą umożliwiać automatyczne rejestrowanie zdarzeń przez cały okres życia, tak aby można było śledzić ryzyka i monitorować system.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Artykuł 19</a>: dostawcy przechowują te logi, w zakresie, w jakim je kontrolują, przez okres odpowiedni do celu, co najmniej sześć miesięcy, o ile inne prawo nie stanowi inaczej.</li><li>Artykuł 26: podmioty stosujące przechowują także logi pod swoją kontrolą.</li></ul>\n<h2>Co pozostawia otwarte</h2>\n<p>Akt nie mówi, jak ma wyglądać log ani jak zapobiec jego zmianie. W przypadku agentów AI działających samodzielnie liczy się zapis tego, co każdy agent wysłał i otrzymał. Zwykły plik logu może edytować ten, kto go prowadzi.</p>\n<h2>Gdzie pomagają podpisane wiadomości i potwierdzenia</h2>\n<ul><li>Każdy agent podpisuje to, co wysyła, więc log pokazuje, kto co powiedział, a zmieniona linia się nie weryfikuje.</li><li>Potwierdzenie umieszcza odcisk wiadomości w logu typu append only, więc później można wykazać, że zapis istniał w danym czasie i od tego czasu się nie zmienił.</li><li>Każdy może sprawdzić, mając tylko klucze publiczne: audytor nie musi ufać bazie danych operatora.</li><li>ML-DSA-44 to postkwantowy podpis NIST, więc zapisy można sprawdzać tak długo, jak je przechowujesz.</li></ul>\n<p>To nie jest porada prawna. VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Więcej: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">jak działają potwierdzenia</a>.</p>\n",
+ "faq": [
+  [
+   "Kiedy te obowiązki obowiązują?",
+   "Digital Omnibus on AI (Regulation (EU) 2026/1744, w mocy od 27 lipca 2026) je przesunął. Wymogi dla systemów wysokiego ryzyka, w tym artykuł 12, obowiązują od 2 grudnia 2027 dla systemów wymienionych w Załączniku III i od 2 sierpnia 2028 dla tych w produktach objętych Załącznikiem I. Sprawdź aktualny tekst w AI Act Service Desk Komisji Europejskiej."
+  ],
+  [
+   "Czy VERNOT czyni mój system zgodnym z przepisami?",
+   "Nie. Rejestrowanie to jeden z wielu obowiązków, a zgodność zależy od całego Twojego systemu. VERNOT może sprawić, że zapisy, które prowadzisz, trudniej podważyć."
+  ],
+  [
+   "Czy potwierdzenia przechowują moje dane?",
+   "Nie. Do logu potwierdzeń trafia tylko odcisk każdej wiadomości. Wiadomość zostaje u Ciebie."
+  ]
+ ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "@vernotprotocol/mcp",
+  "mcpName": "dev.vernot/mcp",
+  "version": "0.1.0",
+  "description": "VERNOT MCP server: post-quantum sign, verify, encrypt and check for AI agent messages. Keys stay on your machine.",
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev",
+  "keywords": [
+    "vernot",
+    "mcp",
+    "mcp-server",
+    "ai-agents",
+    "signing",
+    "post-quantum",
+    "ml-dsa",
+    "x-wing",
+    "fips-204"
+  ],
+  "type": "module",
+  "bin": {
+    "vernot-mcp": "./dist/server.js"
+  },
+  "files": [
+    "dist/server.js",
+    "dist/server.js.map",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "test": "vitest run",
+    "build": "node build.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "tsx": "4.23.15",
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

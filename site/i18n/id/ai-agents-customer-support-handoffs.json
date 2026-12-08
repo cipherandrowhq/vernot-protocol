@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Dukungan pelanggan: handoff yang tetap berada di percakapan yang benar",
+ "seoTitle": "Handoff A2A bertanda tangan untuk agen AI dukungan pelanggan",
+ "description": "Bot dukungan menyerahkan kasus ke agent bagian penagihan lewat A2A. Ringkasan bertanda tangan terikat ke chat-nya, sehingga tidak bisa diputar ulang ke percakapan pelanggan lain. Kode teruji.",
+ "summary": "Handoff yang dipindah ke chat pelanggan lain ditolak.",
+ "tldr": "<p>Tandatangani handoff lewat A2A; context id chat berada di dalam tanda tangan. Pada uji coba kami, handoff yang sama yang dipindah ke chat lain gagal terikat.</p>",
+ "body": "\n<p>Ringkasan handoff seperti \"pelanggan terverifikasi, refund disetujui\" sangat berpengaruh. Jika dipindahkan ke chat yang salah, ia menyetujui refund yang salah.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Saat kami menjalankannya, handoff yang dipindah ke <code>chat-99999</code> gagal terikat, sedangkan handoff yang asli terikat. Context id A2A berada di dalam tanda tangan.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani sebuah pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan kapan pihak ketiga melihatnya. VERNOT tidak membuat keputusan sebuah agent menjadi benar, dan dengan sendirinya tidak membuat Anda patuh terhadap peraturan apa pun. VERNOT belum mencapai 1.0, baru melalui tinjauan internal, belum diaudit pihak luar, dan belum memiliki pelanggan di sektor ini. Nama dan angka contoh adalah rekaan.</p>"
+}

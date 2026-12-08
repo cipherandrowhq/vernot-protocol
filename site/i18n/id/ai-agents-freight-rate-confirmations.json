@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Angkutan barang: konfirmasi tarif bertanda tangan antara agen pengirim dan agen pengangkut",
+ "seoTitle": "Konfirmasi tarif bertanda tangan untuk agen AI di bidang angkutan barang dan logistik",
+ "description": "Agen pengirim mengonfirmasi tarif dengan agen pengangkut. Dengan tanda tangan VERNOT, tarif yang diubah akan ditolak. Kode sudah diuji.",
+ "summary": "Ubah $2.41 menjadi $1.41 di tengah jalan, dan tanda tangannya gagal.",
+ "tldr": "<p>Tandatangani konfirmasi tarif. Pada pengujian kami, perubahan $2.41 menjadi $1.41 di tengah jalan gagal dengan bad_signature.</p>",
+ "body": "\n<p>Konfirmasi tarif adalah sebuah janji: rute ini, tarif ini, ketentuan ini. Ketika agen yang menegosiasikannya, kedua pihak membutuhkan teks yang sama dan bertanda tangan.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Saat kami menjalankannya, tarif yang diubah dari $2.41 menjadi $1.41 di tengah jalan gagal dengan <code>bad_signature</code>, sedangkan konfirmasi yang asli lolos verifikasi. Dalam format VERNOT-N, konfirmasi berukuran sekitar seratus byte sebelum ditandatangani; lihat <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani suatu pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan kapan pihak ketiga melihatnya. VERNOT tidak membuat keputusan agen menjadi benar, dan tidak dengan sendirinya membuat Anda patuh pada peraturan apa pun. VERNOT belum mencapai versi 1.0, baru melalui tinjauan internal, belum ada audit dari pihak luar, dan belum memiliki pelanggan di sektor ini. Nama dan angka dalam contoh adalah rekaan.</p>"
+}

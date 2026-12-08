@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Ondertekende herinneringen: voorkom dat agents zich herinneren wat niemand heeft geschreven",
+ "seoTitle": "Memory poisoning bij agents (OWASP ASI06): onderteken schrijfacties naar het geheugen, verifieer bij het ophalen",
+ "description": "OWASP noemt memory- en contextvergiftiging een agentisch risico. Sla elke herinnering op als ondertekend VERNOT-bericht en verifieer ze bij het ophalen, zodat een gewijzigde rij wordt genegeerd.",
+ "summary": "Geheugenopslag bewaart wat agents hebben geleerd. Onderteken elke schrijfactie, verifieer elke ophaalactie, en een door iemand gewijzigde rij bereikt het model nooit.",
+ "tldr": "<p>De OWASP Top 10 for Agentic Applications noemt memory- en contextvergiftiging (ASI06): slechte vermeldingen die in het geheugen van een agent worden geplant en later worden hergebruikt, soms door andere agents. Sla elke herinnering op als ondertekend VERNOT-bericht en verifieer ze telkens als ze wordt opgehaald. Een herinnering die iemand in de opslag heeft gewijzigd, of die zonder vertrouwde sleutel is geschreven, faalt bij de controle en wordt weggegooid voordat het model ze ziet. Het weerhoudt een vertrouwde agent er niet van iets onwaars op te slaan; het bewijst wie elke herinnering heeft geschreven en dat niemand ze sindsdien heeft gewijzigd.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> behandelt memory- en contextvergiftiging: vermeldingen die in het geheugen van een agent worden geplant en die hem later sturen, of andere agents die dezelfde opslag delen.</p>\n\n<h2>Hoe helpt ondertekenen?</h2>\n<p>Sla elke herinnering op als ondertekend VERNOT-bericht, van de agent die haar heeft geleerd naar de sleutel van de geheugenopslag. Verifieer haar bij het ophalen. De opslag wordt dan een verzameling ondertekende verklaringen: elke verklaring zegt wie haar heeft geschreven, en elke wijziging breekt haar.</p>\n\n<h2>Stap 1: onderteken bij het schrijven, verifieer bij het ophalen</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Toont <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. De echte herinnering komt terug met haar auteur; de rij die naar NET-90 is gewijzigd, wordt weggegooid voordat een model ze ziet.</p>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het oordeelt niet over waarheid. Een vertrouwde agent die ertoe wordt gebracht een onwaar feit op te slaan, ondertekent het toch. Houd de andere adviezen van OWASP aan: gescheiden namespaces, verloop voor niet-geverifieerde vermeldingen en een manier om terug te draaien.</li>\n<li>Het voegt 2.484 bytes per herinnering toe. Prima voor feiten en beslissingen; onderteken voor grote documenten een hash en sla het bestand op via een verwijzing.</li>\n<li>VERNOT is nog niet bij 1.0 en is alleen intern getoetst, nog niet extern geaudit.</li>\n</ul>\n<p>Meer: <a href=\"/how-to-use.html\">VERNOT gebruiken</a>.</p>\n",
+ "faq": [
+  [
+   "Stopt dit alle memory poisoning?",
+   "Nee. Het stopt gewijzigde rijen en schrijfacties van sleutels die u niet vertrouwt. Een vertrouwde agent die ertoe wordt gebracht iets onwaars op te slaan, ondertekent het toch. Houd de andere adviezen van OWASP aan: namespaces, verloop en beoordeling van wat wordt opgeslagen."
+  ],
+  [
+   "Werkt het met vectoropslag?",
+   "Ja. Bewaar de embedding voor het zoeken en sla het ondertekende bericht ernaast op. Verifieer het bericht, niet de embedding, voordat u de tekst gebruikt."
+  ],
+  [
+   "In welke modus verifieer ik?",
+   "Archiefmodus: die controleert de handtekening en de sleutel, zonder het venster van 5 minuten, omdat herinneringen per definitie oud zijn."
+  ]
+ ]
+}

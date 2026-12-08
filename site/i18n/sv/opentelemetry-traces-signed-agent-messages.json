@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry och VERNOT: spår som visar vilka meddelanden som verifierades",
+ "seoTitle": "OpenTelemetry för AI-agenter: registrera kontroller av signerade meddelanden på spans",
+ "description": "OpenTelemetry-spår visar vad dina agenter gjorde. VERNOT visar vem som skickade varje meddelande och att det är oförändrat. Registrera kontrollen på den span som hanterar det.",
+ "summary": "Spår visar vad som hände i ditt system. En signatur visar vad en annan agent skickade. Lägg kontrollresultatet på spannet.",
+ "tldr": "<p>OpenTelemetry-spår registrerar vad dina agenter gjorde: vilken agent som anropades, vilka verktyg som kördes, hur lång tid det tog. Konventionerna för GenAI-agent-spans (fortfarande märkta Development) namnger spans som <code>invoke_agent</code>. Ett spår är dock din egen journal och kan inte visa vad en annan agent skickade till dig. Verifiera varje inkommande VERNOT-meddelande i den span som hanterar det och registrera resultatet: verifierat eller inte, avsändarens nyckel-id, meddelandets id och eventuell avvisningsorsak. Då visar ett spår vilket arbete som kördes på ett meddelande ni kan styrka, och vilket som inte gjorde det.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">OpenTelemetrys konventioner för GenAI-agent-spans</a> beskriver spans för att skapa och anropa agenter, köra verktyg och planera. De är fortfarande märkta Development. VERNOT passar in i dem.</p>\n\n<h2>Vad säger var och en?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>OpenTelemetry-spår</th><th>VERNOT-signatur</th></tr></thead>\n<tbody>\n<tr><td>Svarar på</td><td>Vad som kördes, i vilken ordning, hur länge</td><td>Vem som skickade meddelandet, och är det oförändrat</td></tr>\n<tr><td>Skrivs av</td><td>Era egna tjänster</td><td>Den sändande agentens nyckel</td></tr>\n<tr><td>Bevis för andra</td><td>Nej: det är er egen journal</td><td>Ja: den som har den publika nyckeln kan kontrollera</td></tr>\n</tbody></table></div>\n\n<h2>Steg 1: verifiera i den span som hanterar meddelandet</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Skriver ut <code>A true replay</code>: den första leveransen verifieras och samma meddelande igen avvisas som återuppspelning. Båda resultaten hamnar på sina spans.</p>\n\n<h2>Vad bör läggas på spannet?</h2>\n<ul>\n<li>Om det verifierades, och avvisningsorsaken om det inte gjorde det.</li>\n<li>Avsändarens nyckel-id och meddelandets id, så att ett spår länkar till det signerade meddelandet.</li>\n<li>Inte signaturen eller meddelandets innehåll. Behåll den signerade överföringen i ert meddelandelager.</li>\n</ul>\n<p>Namnen <code>vernot.*</code> är vårt förslag, inte OpenTelemetry-konventioner. VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Ersätter VERNOT spårning?",
+   "Nej. Spårning visar tidsåtgång och flöde inuti ert system. VERNOT visar vem som skickade ett meddelande och att det inte ändrats. De svarar på olika frågor."
+  ],
+  [
+   "Ingår vernot.*-attributen i OpenTelemetry?",
+   "Nej. Det är egna attribut som vi föreslår. OpenTelemetrys GenAI-konventioner definierar inte meddelandesignaturer."
+  ],
+  [
+   "Ska jag lägga signaturen i spåret?",
+   "Nej. Registrera resultatet, nyckel-id och meddelande-id. Behåll själva den signerade överföringen i ert meddelandelager, där den kan kontrolleras igen senare."
+  ]
+ ]
+}

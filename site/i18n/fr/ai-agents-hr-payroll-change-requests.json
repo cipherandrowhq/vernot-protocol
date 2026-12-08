@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "RH et paie : des demandes de changement signées bloquent les fausses modifications de coordonnées bancaires",
+ "seoTitle": "Agents d'IA en RH et paie : modifications signées de coordonnées bancaires et de rémunération",
+ "description": "Une fausse demande de changement de coordonnées bancaires d'un salarié est une fraude à la paie courante. Quand des agents RH et paie échangent des changements, signer chaque demande montre qui l'a faite et que rien n'a changé en route.",
+ "summary": "Des changements de rémunération et de coordonnées bancaires que l'agent de paie peut vérifier avant de les appliquer.",
+ "tldr": "<p>Le détournement de paie, où quelqu'un demande que le salaire d'un employé soit viré sur un nouveau compte, est une fraude bien connue. Alors que des assistants RH et des agents de paie commencent à se transmettre ces changements, le côté paie doit vérifier que la demande vient du bon agent, qu'elle est intacte et qu'il ne s'agit pas d'une ancienne demande rejouée. Signer chaque demande de changement donne cette vérification, et une confirmation signée donne aux RH une trace de ce qui a été appliqué. Cela ne prouve pas que le salarié l'a demandé ; c'est le rôle de votre connexion et de votre étape de confirmation.</p>",
+ "body": "\n<h2>Où les agents se transmettent des changements</h2>\n<ul>\n<li>Un assistant RH reçoit d'un salarié un changement de coordonnées bancaires et l'envoie à la paie.</li>\n<li>Un agent de rémunération envoie une augmentation approuvée au système de paie.</li>\n<li>Un agent de présélection envoie une liste restreinte à l'assistant d'un recruteur.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent RH signe le changement avec sa clé, adressé à l'agent de paie.</li>\n<li>L'agent de paie vérifie la signature, le destinataire, la fraîcheur et le rejeu. Un numéro de compte modifié échoue avec <code>bad_signature</code>.</li>\n<li>La paie signe une confirmation de ce qu'elle a appliqué, en citant l'identifiant de la demande.</li>\n</ol>\n\n<h2>Ce qu'elle ne fait pas</h2>\n<ul>\n<li>Elle ne prouve pas qu'une personne l'a demandé. Une signature prouve quelle clé a signé.</li>\n<li>Elle ne vérifie pas qu'un changement de rémunération est autorisé. Vos règles d'approbation s'en chargent.</li>\n<li>Les règles sur les données personnelles s'appliquent toujours à tout ce que vous envoyez. Signer ne chiffre pas par défaut ; signez et chiffrez si le message transporte des données personnelles entre systèmes.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un horodatage, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme à une règle à lui seul. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et d'aucun audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres des exemples sont inventés.</p>",
+ "faq": [
+  [
+   "Des messages signés peuvent-ils arrêter la fraude au détournement de paie ?",
+   "Ils en arrêtent une partie : une demande de changement falsifiée ou altérée entre vos propres systèmes. Ils n'arrêtent pas un attaquant qui prend le contrôle du compte du salarié et fait sa demande par le canal normal. Gardez une seconde confirmation, comme un avis envoyé à l'ancienne adresse, pour les changements bancaires."
+  ],
+  [
+   "Cela aide-t-il pour les règles sur l'IA dans le recrutement ?",
+   "Seulement comme trace. Des règles comme la Local Law 144 de la ville de New York sur les outils automatisés d'aide à la décision en matière d'emploi demandent des audits de biais et des notifications. Une trace signée de ce qu'un agent de présélection a recommandé, et quand, peut aider à montrer ce qui s'est passé. Ce n'est pas un audit de biais.\n"
+  ]
+ ]
+}

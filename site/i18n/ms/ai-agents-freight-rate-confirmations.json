@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Fret: pengesahan kadar bertandatangan antara ejen pengirim dan pengangkut",
+ "seoTitle": "Pengesahan kadar bertandatangan untuk ejen AI fret dan logistik",
+ "description": "Ejen pengirim mengesahkan kadar dengan ejen pengangkut. Ditandatangani dengan VERNOT, kadar yang diubah ditolak. Kod yang diuji.",
+ "summary": "Ubah $2.41 kepada $1.41 semasa penghantaran dan tandatangan gagal.",
+ "tldr": "<p>Tandatangani pengesahan kadar. Dalam larian kami, menukar $2.41 kepada $1.41 semasa penghantaran gagal dengan bad_signature.</p>",
+ "body": "\n<p>Pengesahan kadar ialah satu janji: laluan ini, kadar ini, terma ini. Apabila ejen merundingkannya, kedua-dua pihak memerlukan teks yang sama, bertandatangan.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Apabila kami menjalankannya, kadar yang diubah daripada $2.41 kepada $1.41 semasa penghantaran gagal dengan <code>bad_signature</code>, dan pengesahan tulen disahkan. Sebagai VERNOT-N pengesahan itu kira-kira seratus bait sebelum ditandatangani; lihat <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani mesej, bahawa ia tidak diubah, kepada siapa ia ditujukan dan bila pihak ketiga melihatnya. Ia tidak menjadikan keputusan ejen betul, dan dengan sendirinya ia tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman, belum ada audit luar, dan belum ada pelanggan dalam sektor ini. Nama dan nombor contoh adalah rekaan.</p>"
+}

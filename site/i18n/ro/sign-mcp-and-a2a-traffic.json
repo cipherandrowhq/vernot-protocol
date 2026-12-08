@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Semnarea traficului MCP și A2A, cu sau fără modificarea codului dumneavoastră",
+ "seoTitle": "Semnați apelurile de instrumente MCP și mesajele A2A: wrapper-e SDK sau un gateway auto-găzduit",
+ "description": "Două moduri de a semna apelurile de instrumente MCP și mesajele A2A cu ML-DSA: wrapper-e SDK dintr-o singură linie când dețineți codul, un gateway auto-găzduit când nu îl dețineți.",
+ "summary": "O linie în codul dumneavoastră sau un gateway în fața lui. În ambele cazuri, fiecare apel de instrument și fiecare mesaj de agent este semnat și verificat.",
+ "tldr": "<p>MCP nu semnează mesajele, iar A2A semnează Agent Cards, dar nu mesajele. VERNOT adaugă semnături ML-DSA la ambele. Dacă dețineți codul clientului și al serverului, încadrați-le cu <code>withVernot</code> (MCP) sau cu <code>vernotFetch</code> și <code>withVernotA2A</code> (A2A). Dacă nu puteți modifica instrumentele, rulați în fața lor gateway-ul gratuit, auto-găzduit: ele continuă să vorbească MCP sau A2A simplu, iar traficul dintre două gateway-uri este semnat.</p>",
+ "body": "\n<h2>Varianta 1: încadrați codul dumneavoastră</h2>\n<p>Când dețineți ambele capete, o singură linie face treaba. În TypeScript, <code>withVernot</code> încadrează un client sau un server MCP; <code>vernotFetch</code> și <code>withVernotA2A</code> fac același lucru pentru A2A, semnând fluxurile eveniment cu eveniment. Python are <code>with_vernot</code>, <code>VernotA2ATransport</code> și <code>VernotA2AMiddleware</code>. Un argument modificat este refuzat; un apel repetat este refuzat ca replay. Vedeți <a href=\"/sdks.html\">SDK-uri</a>.</p>\n\n<h2>Varianta 2: un gateway în față</h2>\n<p>Când nu puteți modifica instrumentul, puneți lângă el <a href=\"/gateway.html\">gateway-ul auto-găzduit</a>. Clientul dumneavoastră MCP indică spre gateway; gateway-ul partenerului verifică fiecare <code>tools/call</code> semnat, transmite JSON-RPC simplu către serverul lor și semnează rezultatul. A2A <code>message/send</code> și <code>message/stream</code> funcționează la fel. Cheile pot rămâne în AWS KMS.</p>\n\n<h2>Ce obțineți în ambele cazuri</h2>\n<ul>\n<li>Fiecare apel și rezultat semnat cu ML-DSA-44, pentru un singur destinatar.</li>\n<li>Verificări de replay și de destinatar greșit înainte de a rula ceva.</li>\n<li>Ștampile opționale de la VERNOT Cloud, complete sau oarbe, într-un jurnal de chitanțe cu semne de falsificare vizibile (tamper-evident).</li>\n</ul>\n<p class=\"small\">Limitele gateway-ului astăzi: doar cerere și răspuns MCP (fără cereri de la server la client prin SSE) și încă fără rute criptate.</p>",
+ "faq": [
+  [
+   "Semnează MCP apelurile de instrumente?",
+   "Nu. MCP securizează accesul cu OAuth, dar mesajele sale nu sunt semnate. VERNOT semnează cererile și rezultatele tools/call."
+  ],
+  [
+   "Semnează A2A mesajele?",
+   "A2A definește Agent Cards semnate. Mesajele, sarcinile și artefactele nu sunt semnate. VERNOT semnează message/send și message/stream."
+  ],
+  [
+   "Ce fac dacă nu pot modifica serverul MCP?",
+   "Rulați gateway-ul auto-găzduit de ambele părți. Instrumentele dumneavoastră continuă să vorbească MCP simplu; gateway-urile semnează și verifică între ele."
+  ]
+ ]
+}

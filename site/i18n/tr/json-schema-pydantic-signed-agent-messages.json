@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema ve VERNOT: doğru biçim, doğru gönderen",
+ "seoTitle": "Ajan mesajları için JSON Schema ve Pydantic: biçimi doğrulayın, göndereni doğrulayın",
+ "description": "Bir şema, mesajın düzgün biçimlendirildiğini denetler. Bir imza, kimin gönderdiğini denetler. Her biri diğerinin yakaladığını kaçırır; önce imza denetimini, sonra şemayı çalıştırın.",
+ "summary": "Sahte bir mesaj kusursuz biçimli olabilir ve güvenilir bir ajan bozuk bir mesaj gönderebilir. İki denetime de ihtiyacınız var.",
+ "tldr": "<p>JSON Schema, Pydantic ve yapılandırılmış çıktılar, bir ajanın mesajının doğru biçimde olmasını sağlar. Kimin gönderdiğini söyleyemezler. Demomuzda $420'lık sahte bir iade şemayı geçti ve gönderen denetiminde başarısız oldu; hatalı bir ajandan gelen, negatif tutarlı gerçek bir mesaj ise imzayı geçti ve şemada başarısız oldu. Önce imzayı doğrulayın, sonra içeriği doğrulayın, sonra harekete geçin.</p>",
+ "body": "\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Üç satır yazdırır. Sahte mesaj: şema <code>true</code>, imzalayan <code>false</code>. Hatalı ama gerçek mesaj: şema <code>false</code>, imzalayan <code>true</code>. İyi mesaj: ikisi de <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Mesaj</th><th>Yalnızca şema</th><th>Yalnızca VERNOT</th><th>İkisi birlikte</th></tr></thead><tbody>\n<tr><td>İyi biçimlenmiş sahte</td><td>Kabul edildi</td><td>Reddedildi</td><td>Reddedildi</td></tr>\n<tr><td>Güvenilir ajan negatif bir tutar gönderir</td><td>Reddedildi</td><td>Kabul edildi</td><td>Reddedildi</td></tr>\n</tbody></table></div>\n<p>VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok. Demo sürüm adayında çalışır; tam betik <code>content/code/crossovers2.mts</code> dosyasıdır. Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "Hangi sırayla?",
+   "Önce imza. Ucuzdur ve zaten reddedeceğiniz metni doğrulamanın bir anlamı yoktur."
+  ],
+  [
+   "Pydantic?",
+   "Aynı fikir: VERNOT ile doğrulayın, sonra içeriği Pydantic modelinizle ayrıştırın. Demo, JavaScript için bir JSON Schema doğrulayıcısı olan ajv kullanır."
+  ]
+ ]
+}

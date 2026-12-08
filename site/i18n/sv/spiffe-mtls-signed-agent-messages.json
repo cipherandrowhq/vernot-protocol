@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE och VERNOT: den som anropar och den som skrivit, kontrollerade tillsammans",
+ "seoTitle": "SPIFFE-arbetsbelastningsidentitet och signerade agentmeddelanden: fånga stulna nycklar och confused deputy",
+ "description": "mTLS med SPIFFE visar vilken arbetsbelastning som anropar. VERNOT visar vilken agent som skrev meddelandet. Kräv att båda stämmer så fångas två attacker som var och en missar. Hela kedjan tidsmätt.",
+ "summary": "mTLS visar den som anropar, en signatur visar den som skrivit. Kontrollerade tillsammans fångar de en stulen nyckel som används utanför mesh och en giltig arbetsbelastning som skickar ändrad text.",
+ "tldr": "<p>SPIFFE ger varje arbetsbelastning en identitet som kontrolleras med mTLS: det visar vem som anropar, inte vem som skrev meddelandet. En VERNOT-signatur visar vem som skrev det, inte vem som skickar det just nu. Bind varje arbetsbelastnings SPIFFE-ID till dess VERNOT-nycklar och acceptera ett meddelande bara när den som anropar och den som signerat stämmer överens. SDK:n gör nu detta i ett anrop. I vår demo fångade det ett signerat meddelande som kom från fel arbetsbelastning och ett ändrat meddelande från en giltig arbetsbelastning. Hela kedjan (signatur, anropare, DID, schema, OpenTelemetry-span) tog cirka 1,5 till 2 ms per meddelande.</p>",
+ "body": "\n<p><a href=\"https://spiffe.io/\">SPIFFE</a>-ID:n som <code>spiffe://acme.example/ns/prod/sa/refunds</code> namnger arbetsbelastningar. Bind varje ID till de VERNOT-nycklar som arbetsbelastningen signerar med, i konfigurationen bredvid er trust bundle.</p>\n<h2>Regeln</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Skriver ut <code>accept</code>, sedan <code>refuse: signer is not the caller</code>, sedan <code>refuse: bad_signature</code>.</p>\n<p>SDK:n har nu detta som ett enda anrop, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Resultatet är <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> eller <code>not_verified</code> (utkast, före 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Attack</th><th>Enbart SPIFFE</th><th>Enbart VERNOT</th><th>Båda</th></tr></thead><tbody>\n<tr><td>Signeringsnyckel stulen och använd från en annan arbetsbelastning</td><td>Avvisas bara om den arbetsbelastningen inte får anropa</td><td>Accepteras: signaturen är giltig</td><td>Avvisas: den som signerat är inte den som anropar</td></tr>\n<tr><td>Giltig arbetsbelastning skickar ändrad eller förfalskad text</td><td>Accepteras: anroparen är giltig</td><td>Avvisas</td><td>Avvisas</td></tr>\n</tbody></table></div>\n<h2>Hela kedjan, tidsmätt</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Över 200 meddelanden på en molncontainer: median cirka 1,5 till 2 ms, p95 cirka 2,3 ms, för signaturkontrollen, kontrollerna av anropare och DID, schema och en OpenTelemetry-span tillsammans. Varje signerat meddelande var 2,554 byte. Det här är en körning, inte ett benchmark.</p>\n<p>VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Demon körs på release candidate; hela skriptet är <code>content/code/crossovers2.mts</code>. Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Är det här en riktig SPIFFE-driftsättning?",
+   "Nej. Demon skickar peerns SPIFFE-ID som en sträng, så som ert mTLS-lager skulle göra efter att ha kontrollerat certifikatet. Det som räknas är matchningsregeln."
+  ],
+  [
+   "Hur är det med legitima reläer?",
+   "Tillåt namngivna reläarbetsbelastningar uttryckligen. Allt annat måste vara den som signerat själv."
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Support client : des transferts qui restent dans la bonne conversation",
+ "seoTitle": "Transferts A2A signés pour les agents d'IA du support client",
+ "description": "Un bot de support transfère un dossier à un agent de facturation via A2A. Le résumé signé est lié à son chat et ne peut pas être rejoué dans la conversation d'un autre client. Code testé.",
+ "summary": "Un transfert signé refusé quand il est déplacé dans le chat d'un autre client.",
+ "tldr": "<p>Signez le transfert via A2A ; l'identifiant de contexte du chat est à l'intérieur de la signature. Lors de notre essai, le même transfert déplacé dans un autre chat n'a pas pu être lié.</p>",
+ "body": "\n<p>Un résumé de transfert comme « client vérifié, remboursement approuvé » est puissant. Déplacé dans le mauvais chat, il approuve le mauvais remboursement.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Lors de notre essai, le transfert déplacé vers <code>chat-99999</code> n'a pas pu être lié, et le transfert authentique l'a été. Les identifiants de contexte A2A sont à l'intérieur de la signature.</p>\n<p class=\"small\">VERNOT prouve qui a signé un message, qu'il n'a pas été modifié, à qui il était destiné et quand un tiers l'a vu. Il ne rend pas correcte la décision d'un agent, et il ne vous rend pas conforme, à lui seul, à une quelconque réglementation. Il n'est pas encore en version 1.0, n'a fait l'objet que d'une revue interne, pas encore d'audit externe, et n'a pas encore de clients dans ce secteur. Les noms et les chiffres d'exemple sont inventés.</p>"
+}

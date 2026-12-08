@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Inmobiliario: instrucciones de transferencia firmadas entre agentes de cierre",
+ "seoTitle": "Agentes de IA en cierres inmobiliarios: instrucciones de transferencia firmadas",
+ "description": "El fraude por transferencia en los cierres inmobiliarios suele empezar con unas instrucciones de pago modificadas. Si los agentes de título, depósito en garantía y financiador las intercambian, firmar cada mensaje permite rechazar uno alterado o suplantado.",
+ "summary": "Instrucciones de transferencia que el agente receptor puede comprobar antes de mover el dinero.",
+ "tldr": "<p>El fraude por transferencia en los cierres suele funcionar enviando instrucciones de pago modificadas que parecen venir de la compañía de título o de la agencia de depósito en garantía. Cuando los agentes se pasan esas instrucciones, el receptor puede comprobar la firma con la clave publicada del remitente: un número de cuenta modificado falla, y un mensaje de una clave en la que no confía se rechaza. Eso cubre el salto de agente a agente. No sustituye la llamada a un número conocido para confirmar antes de enviar los fondos.</p>",
+ "body": "\n<h2>Dónde se pasan los agentes datos de dinero</h2>\n<ul>\n<li>El agente de una compañía de título envía instrucciones de transferencia al asistente de un financiador o de un comprador.</li>\n<li>Un agente de depósito en garantía confirma a la otra parte que recibió los fondos.</li>\n<li>Un agente coordinador de la operación envía paquetes de documentos para su firma.</li>\n</ul>\n\n<h2>Qué añade la firma</h2>\n<ol>\n<li>El agente de título firma las instrucciones con su clave, dirigidas al asistente del comprador.</li>\n<li>El asistente comprueba la clave frente a las claves publicadas de la compañía de título y luego comprueba la firma, el destinatario y la vigencia.</li>\n<li>Cualquier cambio en la cuenta o en el importe falla con <code>bad_signature</code>, y el asistente se detiene y lo señala.</li>\n</ol>\n<p>Un <a href=\"https://cipherandrow.com/how-it-works.html\">sello</a> añade una marca de tiempo independiente, útil si una disputa depende de qué instrucciones se enviaron primero.</p>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No impide que una persona actúe según un correo sin firmar. Fórmela para ello y confirme por teléfono.</li>\n<li>Demuestra qué clave firmó, no que el personal de la empresa lo aprobara. Proteja las claves.</li>\n<li>No mueve ni custodia dinero.</li>\n</ul>\n<p class=\"small\">VERNOT demuestra qué clave firmó un mensaje, que no fue modificado, para quién era y, con un sello, cuándo lo vio una parte independiente. No hace que la decisión de un agente sea correcta y, por sí solo, no le hace cumplir ninguna norma. Todavía no está en la versión 1.0, solo ha tenido revisiones internas y ninguna auditoría externa, y todavía no tiene clientes en este sector. Firma con ML-DSA-44. Los nombres y las cifras de ejemplo son inventados.</p>",
+ "faq": [
+  [
+   "¿Puede la firma frenar el fraude por transferencia en el sector inmobiliario?",
+   "Frena las instrucciones alteradas o suplantadas entre agentes que comprueban firmas. No sirve si se convence a una persona de usar datos nuevos enviados por correo fuera de ese flujo, así que mantenga la confirmación telefónica."
+  ],
+  [
+   "¿Qué debe contener una instrucción de transferencia firmada?",
+   "El número de cierre o de expediente, los datos de la cuenta receptora, el importe, el identificador de la clave del destinatario y una hora. Si se firma todo, cambiar cualquier campo rompe la firma."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekomunikasi: permintaan perubahan bertanda tangan untuk agen operasi jaringan",
+ "seoTitle": "Agen AI dalam operasi jaringan telekomunikasi: permintaan perubahan bertanda tangan",
+ "description": "Operator bergerak menuju jaringan otonom, dengan agen yang mengusulkan dan menerapkan perubahan. Bagaimana permintaan perubahan bertanda tangan dan beralamat menghentikan perubahan palsu atau di-replay, dan mengapa pasca-kuantum penting untuk catatan telekomunikasi yang berumur panjang.",
+ "summary": "Agen mana yang meminta perubahan jaringan, dan bukti bahwa permintaan itu tidak diubah di perjalanan.",
+ "tldr": "<p>Ketika operator membiarkan agen mengusulkan dan menerapkan perubahan jaringan, sistem yang menerapkan perubahan perlu memeriksa siapa yang memintanya dan bahwa itu persis perubahan yang disetujui. Permintaan perubahan bertanda tangan, ditujukan ke satu eksekutor dan diperiksa kebaruan serta replay-nya, memberikan hal itu. Hasil bertanda tangan yang kembali membuat catatan perubahan menjadi dua sisi. VERNOT menandatangani dengan ML-DSA-44, standar pasca-kuantum NIST.</p>",
+ "body": "\n<h2>Di mana agen bertindak</h2>\n<ul>\n<li>Agen assurance melihat kemacetan dan meminta agen perencana untuk solusinya.</li>\n<li>Agen perencana mengirim permintaan perubahan ke agen yang menerapkan konfigurasi.</li>\n<li>Agen tiket mencatat hasilnya untuk tim operasi.</li>\n</ul>\n\n<h2>Yang ditambahkan penandatanganan</h2>\n<ol>\n<li>Agen perencana menandatangani permintaan perubahan, dengan eksekutor sebagai penerima.</li>\n<li>Eksekutor memeriksa tanda tangan, penerima, kebaruan, dan replay, dan menolak apa pun yang gagal.</li>\n<li>Eksekutor menandatangani hasilnya dengan mengutip id permintaan, sehingga tiket memuat kedua sisinya.</li>\n</ol>\n<p>Untuk investigasi yang berjalan lama, <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> menambahkan cap waktu independen, sehingga urutan kejadian tidak bergantung pada jam satu sistem saja.</p>\n\n<h2>Yang tidak dilakukannya</h2>\n<ul>\n<li>Ini tidak menilai apakah suatu perubahan adalah ide yang baik. Kebijakan persetujuan Anda yang menilainya.</li>\n<li>Ini tidak menggantikan keamanan transport antar lokasi.</li>\n<li>Tanda tangan yang valid membuktikan key mana yang menandatangani. Simpan key agen di bawah kendali Anda sendiri dan rotasikan.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan key mana yang menandatangani suatu pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan cap waktu, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan agen menjadi benar dan tidak dengan sendirinya membuat Anda patuh pada aturan apa pun. VERNOT belum mencapai versi 1.0, baru melalui tinjauan internal dan belum ada audit dari pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka dalam contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Mengapa agen telekomunikasi memerlukan pesan bertanda tangan jika jaringannya privat?",
+   "Jaringan privat menghentikan pihak luar, bukan layanan internal yang disusupi atau rute yang salah. Tanda tangan memungkinkan eksekutor memeriksa bahwa permintaan berasal dari key agen perencana dan tidak diubah, ke mana pun ia bepergian."
+  ],
+  [
+   "Apakah industri telekomunikasi beralih ke kriptografi pasca-kuantum?",
+   "Ya. GSMA telah menjalankan gugus tugas jaringan telco pasca-kuantum sejak 2022 dan menerbitkan panduan untuk operator. Menandatangani pesan agen dengan ML-DSA menjaga otomasi baru tetap sejalan dengan langkah itu."
+  ]
+ ]
+}

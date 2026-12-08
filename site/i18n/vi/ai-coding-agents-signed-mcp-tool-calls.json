@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Agent lập trình và DevOps: chỉ triển khai những gì đã được ký",
+ "seoTitle": "Lệnh gọi công cụ MCP có chữ ký cho AI agent lập trình và DevOps",
+ "description": "Agent lập trình yêu cầu CI triển khai qua MCP. VERNOT khiến CI chỉ triển khai đúng các đối số đã ký, và cho phép agent bác bỏ kết quả không do CI ký. Mã đã kiểm thử.",
+ "summary": "Staging không thể biến thành production trên đường truyền, và kết quả giả mạo bị phát hiện.",
+ "tldr": "<p>Hãy ký lệnh gọi triển khai để CI chỉ chạy đúng các đối số đã ký, và kiểm tra rằng người ký kết quả là CI. Trong lần chạy của chúng tôi, việc đổi staging thành production không thể ràng buộc (bind), và kết quả do một agent khác ký bị phát hiện qua key id của nó.</p>",
+ "body": "\n<p>Agent lập trình gọi các công cụ làm thay đổi hệ thống thật: triển khai (deploy), migrate, xoay vòng khóa. Hai kiểm tra quan trọng: công cụ chỉ chạy đúng những gì agent yêu cầu, và agent chỉ tin câu trả lời của công cụ thật.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Khi chúng tôi chạy thử, việc đổi <code>staging</code> thành <code>production</code> không thể ràng buộc (bind). Một kết quả do agent đã đăng ký khác ký được xác minh về mặt chữ ký, nhưng key id của nó không phải của CI, nên agent từ chối nó. Đó là lý do việc kiểm tra ai đã ký một phản hồi lại quan trọng: xem <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n<p class=\"small\">VERNOT chứng minh ai đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và bên thứ ba đã thấy nó khi nào. VERNOT không làm cho quyết định của agent trở nên đúng, và tự nó không giúp bạn tuân thủ bất kỳ quy định nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập bên ngoài và chưa có khách hàng nào trong lĩnh vực này. Tên và số liệu trong ví dụ là bịa ra.</p>"
+}

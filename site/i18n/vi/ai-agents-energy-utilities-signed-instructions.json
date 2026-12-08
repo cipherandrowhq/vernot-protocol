@@ -1,0 +1,19 @@
+{
+ "src": "37cc75fcfbe1",
+ "title": "Năng lượng và tiện ích: chỉ thị có chữ ký giữa agent lưới điện và agent nhà máy",
+ "seoTitle": "AI agent trong ngành năng lượng và tiện ích: chỉ thị có chữ ký, kiểm tra được",
+ "description": "Các công ty tiện ích đang đưa AI agent vào lập lịch, xử lý mất điện và công việc hiện trường. Cách ký từng chỉ thị bằng ML-DSA giúp bên nhận từ chối lệnh bị đổi, gửi nhầm hoặc phát lại, và những gì còn thuộc về các biện pháp kiểm soát NERC CIP.",
+ "summary": "Giá trị setpoint bị đổi, lệnh công việc gửi nhầm hoặc chỉ thị bị phát lại đều bị từ chối trước khi ai đó hành động.",
+ "tldr": "<p>Khi agent lập lịch bảo một agent nhà máy hay hiện trường phải làm gì, bên nhận cần biết ai đã gửi chỉ thị, chỉ thị không bị thay đổi, nó dành cho mình và nó không phải một chỉ thị cũ được gửi lại. Ký từng chỉ thị bằng khóa ML-DSA-44 của bên gửi cho bên nhận đủ cả bốn kiểm tra này. Nó đi cùng các biện pháp kiểm soát NERC CIP và phân tách mạng, không thay thế chúng.</p>",
+ "body": "\n<h2>Nơi agent gửi lệnh</h2>\n<ul>\n<li>Agent dự báo gửi lịch điều độ đến agent điều khiển của một nhà máy.</li>\n<li>Agent xử lý mất điện tạo lệnh công việc cho các đội hiện trường và trợ lý của họ.</li>\n<li>Agent điều chỉnh phụ tải (demand response) bảo các agent của tòa nhà hoặc pin giảm tải.</li>\n</ul>\n<p>Mỗi chặng là một nơi thông điệp có thể bị đổi, gửi nhầm đến sai địa điểm hoặc bị gửi hai lần.</p>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent gửi ký chỉ thị bằng khóa riêng của mình và đề địa chỉ đến key id của đúng một bên nhận.</li>\n<li>Bên nhận kiểm tra chữ ký, người nhận, độ mới và việc phát lại trước khi hành động. Một giá trị bị đổi sẽ lỗi với <code>bad_signature</code>, một chỉ thị gửi nhầm với <code>recipient_mismatch</code> và một lần gửi lại với <code>replay</code>.</li>\n<li>Nó ký lại xác nhận của mình, gắn với chỉ thị, để cả hai bên cùng giữ một bản ghi.</li>\n</ol>\n<p>Thêm một <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> và cặp thông điệp còn có một dấu thời gian độc lập, hữu ích khi một cuộc rà soát sự kiện hỏi ai biết điều gì và khi nào.</p>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không kiểm tra một chỉ thị có an toàn hay không. Việc đó vẫn do các cơ chế interlock và quy tắc của người vận hành quyết định.</li>\n<li>Nó không bảo vệ mạng điều khiển. Phân tách mạng và kiểm soát truy cập vẫn là việc của bạn.</li>\n<li>Nó chỉ bao phủ các thông điệp bạn ký. Bất cứ thứ gì gửi không ký đều là lưu lượng thông thường.</li>\n</ul>\n<p>Mô hình này giống với mô hình robot dùng: xem <a href=\"/robots.html\">bản demo robot</a>.</p>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "Ký thông điệp của agent có giúp ích cho NERC CIP không?",
+   "Nó có thể hỗ trợ, nhưng không đáp ứng được. Các tiêu chuẩn NERC CIP bao gồm truy cập, quản lý thay đổi, ghi log và nhiều thứ khác cho các tài sản mạng của hệ thống điện quy mô lớn. Một chỉ thị có chữ ký cho bạn bản ghi về khóa nào đã gửi lệnh nào, giúp ích cho điều tra và hồ sơ thay đổi. Chương trình tuân thủ của bạn quyết định nó phù hợp ở đâu."
+  ],
+  [
+   "Vì sao hệ thống tiện ích cần mật mã hậu lượng tử?",
+   "Thiết bị lưới điện và hồ sơ của chúng được sử dụng hàng chục năm. Chữ ký tạo bằng khóa cổ điển hôm nay có thể bị giả mạo khi có máy tính lượng tử cỡ lớn, nên các chỉ thị cần chứng minh được trong nhiều năm nên được ký bằng thuật toán hậu lượng tử như ML-DSA."
+  ]
+ ]
+}

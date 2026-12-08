@@ -1,0 +1,23 @@
+{
+ "src": "2647960561ac",
+ "title": "Sigorta hasarlarında yapay zekâ ajanları: NAIC yapay zekâ bülteni için bir denetim izi",
+ "seoTitle": "Sigorta hasarları ve underwriting için yapay zekâ ajanları: NAIC yapay zekâ model bülteni için kayıtlar",
+ "description": "NAIC'in sigortacıların yapay zekâ kullanımına ilişkin model bülteni, yazılı bir yapay zekâ programı ve düzenleyicilerin inceleyebileceği dokümantasyon ister. İmzalı hasar önerileri ve eksper onayları, ajan odaklı hasar ve underwriting süreçlerine nasıl bir kayıt kazandırır.",
+ "summary": "Bir ajan bir hasar tazminatı önerdiğinde ve bir eksper onayladığında, bir düzenleyici ya da mahkeme sonradan kimin neye karar verdiğini sorabilir. İmzalı mesajlar bunu yanıtlar.",
+ "tldr": "<p>Aralık 2023'te kabul edilen ve eyaletlerin yaklaşık yarısı tarafından benimsenen NAIC'in Sigortacıların Yapay Zekâ Sistemleri Kullanımına İlişkin Model Bülteni, yönetişim, risk kontrolleri ve düzenleyicilerin bir incelemede isteyebileceği dokümantasyondan oluşan yazılı bir yapay zekâ programı bekler. Bir yapay zekâ ajanı bir hasar dosyasını derleyip bir tazminat önerdiğinde ve bir eksper bunu onayladığında yararlı kayıt, öneri, onay ve ikisinin de değişmediğinin kanıtıdır. VERNOT ikisini de imzalar ve bir damga bağımsız bir zaman ekler.</p>",
+ "body": "\n<h2>Bülten ne bekliyor</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">NAIC model bülteni</a>, yapay zekâ sistemleri kullanan sigortacılardan yazılı bir program benimsemelerini ister: yönetişim, risk yönetimi ve iç kontroller, üçüncü taraf yapay zekâ tedarikçilerinin gözetimi ve bir düzenleyici istediğinde sunabilecekleri kayıtlar. Colorado, California, New York ve Texas'ın da kendi sigortaya özgü kuralları veya rehberleri var; kendi eyaletlerinizi kontrol edin.</p>\n\n<h2>İncelenen karar</h2>\n<p>Tipik bir ajan odaklı hasar akışı: bir ajan bir kargo hasarının belgelerini okur, poliçeye karşı kontrol eder ve bir onay isteği gönderir: \"Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.\" Bir eksper onaylar, düzenler ya da reddeder. Aylar sonra bir inceleme, bir şikâyet ya da bir dava şunu sorar: sistem ne önerdi, kişi ne karar verdi ve ne zaman?</p>\n\n<h2>İmzalama nasıl yardımcı olur</h2>\n<ul>\n<li><b>Ajan önerisini imzalar</b>; kendi anahtarıyla, hasar numarasını, tutarı, poliçeyi ve dayandığı belgeleri hash'leriyle kapsayarak.</li>\n<li><b>Eksperin onayı imzalıdır</b> ve yanıtladığı öneriyi adlandırır; böylece $18,750 için verilmiş bir onay farklı bir rakamın onayı olarak okunamaz.</li>\n<li><b>Bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a> bağımsız bir zaman</b> ve en az 7 yıl saklanan, kurcalamaya karşı belirti veren (tamper-evident) bir logda bir makbuz ekler.</li>\n</ul>\n<p>Sonuç, her karar için, hasar sisteminin kendi veritabanından ayrı, kısa ve kontrol edilebilir bir zincirdir. Kimin önerdiğini ve kimin onayladığını gösterir, kararın adil olup olmadığını göstermez; bunun için hâlâ model testlerinize ve incelemenize ihtiyacınız var.</p>\n\n<h2>Underwriting de</h2>\n<p>Aynı örüntü underwriting ajanlarına da uyar: ajan risk özetini ve yönlendirmesini imzalar, underwriter kararı imzalar. Bir kural olumsuz bir kararı açıklamanızı istiyorsa, ajanın o anda tam olarak ne söylediğini gösterebilirsiniz.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. ML-DSA-44 ile imzalar. Buradaki hiçbir şey hukuki tavsiye değildir.</p>",
+ "faq": [
+  [
+   "NAIC yapay zekâ model bülteni nedir?",
+   "Ulusal Sigorta Komiserleri Birliği'nin (NAIC) Aralık 2023'te kabul ettiği bir model bülten. Yapay zekâ sistemleri kullanan sigortacılar için beklentileri belirler: yönetişimi, risk yönetimini ve iç kontrolleri, üçüncü taraf tedarikçileri ve sigortacının bir soruşturmada ya da piyasa davranışı incelemesinde sunabileceği dokümantasyonu kapsayan yazılı bir yapay zekâ programı. Onu benimseyen eyaletlerde geçerlidir; NAIC benimseyenlerin bir haritasını tutar."
+  ],
+  [
+   "Bülten imzalı kayıt zorunlu kılıyor mu?",
+   "Hayır. Bir teknoloji değil, yönetişim ve dokümantasyon ister. İmzalı kayıtlar, tek tek kararların dokümantasyonunu tartışılması zor kılmanın bir yoludur."
+  ],
+  [
+   "Yapay zekâ ajanları bugün hasar süreçlerinde nerede görünüyor?",
+   "Kabul ve triyaj, belge kontrolleri, dolandırıcılık işaretleri, rezerv önerileri ve tazminat önerileri; para ödeyen her şeyi genellikle bir eksper onaylar."
+  ]
+ ]
+}

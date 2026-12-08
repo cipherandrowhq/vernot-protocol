@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: underlag för agentbaserad kassa och delegerade betalningar",
+ "seoTitle": "ACP (Agentic Commerce Protocol): signerat begäranunderlag med VERNOT",
+ "description": "ACP signerar begäranden och avgränsar betaltokens, men sparar inget varaktigt underlag. VERNOT verifierar Signature-huvudet och kopplar den delegerade tokenen till den kassa den betalade.",
+ "summary": "ACP kontrollerar varje begäran när den kommer in. VERNOT sparar ett kontrollerbart underlag för vad som begärdes och vilken token som betalade för det.",
+ "tldr": "<p>ACP, byggt av OpenAI och Stripe, används för kassa inuti ChatGPT. Agenter signerar begäranden med ett fristående <code>Signature</code>-huvud och en <code>Timestamp</code>. Delegerade betaltokens avgränsas av ett tillstånd knutet till en kassasession. När en begäran väl behandlats finns inget varaktigt kvar som en tredje part kan kontrollera. VERNOT verifierar huvudet med den algoritm som säljaren tillåter (Ed25519 eller ES256 i dag), skriver en underlagspost och kopplar den delegerade betalningen, tokenen och den slutförda kassan till ett enda spår utan att lagra själva id:na. ACP anger inte sin kanoniska JSON-form, så vi använder JCS (RFC 8785) och säger det.</p>",
+ "body": "\n<h2>Vad visar ACP vid själva köpet?</h2>\n<p>Att begäran kom från en nyckel som säljaren litar på, nyligen, och att betaltokenen bara kan användas för den här kassan upp till det här beloppet. Det är rätt kontroll vid rätt tillfälle. Det är inget underlag.</p>\n\n<h2>Vad tillför VERNOT?</h2>\n<p>En underlagspost är ett litet JSON-uttalande: vilket protokoll, vilken artefakt, SHA-256 av artefakten exakt som den togs emot, varje signatur som kontrollerades (algoritm, nyckelavtryck, resultat) och de hashar som länkar den till andra artefakter. Den innehåller inga varor, priser, namn, adresser eller kortuppgifter. Den verifierande parten signerar den med sin VERNOT-nyckel (ML-DSA-44), och kvittologgen lägger till den i en Merkle-logg där man bara kan lägga till (RFC 9162) med en signerad kontrollpunkt, så att posten inte i det tysta kan tas bort eller backdateras när den kontrollpunkten väl publicerats.</p>\n<p>För ACP finns tre poster värda att spara: den delegerade betalningsbegäran (dess tillstånd namnger kassasessionen), tokenen som leverantören returnerade och den slutförda kassan (som bär tokenen). Session- och token-id:n hashas tillsammans med säljarens namn innan de läggs i posten, så att de tre kopplas samman i loggen utan att loggen innehåller id:na. I våra tester kommer de tillbaka som ett enda spår, och en annan kunds kassa förblir separat.</p>\n\n<h2>Vad var vi tvungna att anta?</h2>\n<p>ACP säger att signaturen täcker \"canonical JSON\" men anger inget schema. Två implementationer skulle kunna signera olika byte för samma innehåll. Vi verifierar över JCS, IETF:s kanoniska form, låter anropare koppla in en annan, och vårt SEP-utkast ber ACP att namnge en. Vi testade Ed25519- och ES256-signaturer, ett ändrat belopp, en föråldrad tidsstämpel och en algoritm utanför säljarens policy.</p>\n\n<h2>Finns det tillgängligt?</h2>\n<p>Som ett utkast i vår referenskod med tester, och ett SEP-utkast i ACP:s mall. Inget är inlämnat till ACP. Läs <a href=\"/blog/vernot-for-agent-payments.html\">översikten över protokollen</a>.</p>\n<p class=\"small\">VERNOT registrerar vad som verifierades, av vem och när. Det avgör inte om ett köp är tillåtet; varje protokolls egna regler gör fortfarande det. Dessa bindningar är ett utkast i vår referenskod med tester, har bara granskats internt, har ännu ingen extern granskning, och inget har föreslagits till projekten AP2, UCP eller ACP. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Vad signerar ACP i dag?",
+   "Begäranden, med en fristående signatur över kanonisk JSON plus en tidsstämpel, med en algoritm som servern annonserar utanför bandet. Webhooks använder HMAC."
+  ],
+  [
+   "Vad är en delegerad betaltoken i ACP?",
+   "En token som betalleverantören utfärdar för en kassasession, med ett maxbelopp, en valuta och ett utgångsdatum. Tillståndet namnger den kassasession det gäller."
+  ],
+  [
+   "Hur skulle det här bli en del av ACP?",
+   "Genom ACP:s tilläggsramverk och dess SEP-process, som kräver ett licensavtal för bidragsgivare. Vi har ett SEP-utkast; inget är inlämnat."
+  ]
+ ]
+}

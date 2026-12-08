@@ -1,0 +1,23 @@
+{
+ "src": "2647960561ac",
+ "title": "Agenci AI w likwidacji szkód ubezpieczeniowych: ślad audytowy dla biuletynu NAIC o AI",
+ "seoTitle": "Agenci AI w likwidacji szkód i underwritingu: zapisy dla modelowego biuletynu NAIC o AI",
+ "description": "Modelowy biuletyn NAIC o użyciu AI przez ubezpieczycieli wymaga pisemnego programu AI i dokumentacji, którą regulatorzy mogą zbadać. Jak podpisane rekomendacje szkód i zatwierdzenia likwidatorów dają zapis agentowej likwidacji szkód i underwritingowi.",
+ "summary": "Gdy agent rekomenduje wypłatę odszkodowania, a likwidator ją zatwierdza, regulator lub sąd może później zapytać, kto co zdecydował. Podpisane wiadomości na to odpowiadają.",
+ "tldr": "<p>Model Bulletin on the Use of Artificial Intelligence Systems by Insurers od NAIC, przyjęty w grudniu 2023 i wprowadzony przez około połowę stanów, oczekuje pisemnego programu AI z nadzorem, kontrolami ryzyka i dokumentacją, o którą regulatorzy mogą poprosić podczas kontroli. Gdy agent AI składa akta szkody i rekomenduje odszkodowanie, a likwidator je zatwierdza, przydatnym zapisem jest rekomendacja, zatwierdzenie i dowód, że żadne się nie zmieniło. VERNOT podpisuje oba, a znacznik dodaje niezależny czas.</p>",
+ "body": "\n<h2>Czego oczekuje biuletyn</h2>\n<p><a href=\"https://content.naic.org/sites/default/files/inline-files/AI%20Model%20Bulletin%20-%20April%202024.pdf\">Modelowy biuletyn NAIC</a> prosi ubezpieczycieli używających systemów AI o przyjęcie pisemnego programu: nadzoru, zarządzania ryzykiem i kontroli wewnętrznych, nadzoru nad zewnętrznymi dostawcami AI oraz zapisów, które mogą przedstawić na prośbę regulatora. Colorado, Kalifornia, Nowy Jork i Teksas mają też własne przepisy lub wytyczne dla ubezpieczeń; sprawdź swoje stany.</p>\n\n<h2>Decyzja, która jest badana</h2>\n<p>Typowy agentowy przebieg likwidacji szkody: agent czyta dokumenty dotyczące szkody w ładunku, sprawdza je z polisą i wysyła prośbę o zatwierdzenie: \"Claim CLM-30418: 6 documents checked, recommend settling for $18,750 under policy CG-2207.\" Likwidator zatwierdza, edytuje lub odrzuca. Po miesiącach kontrola, skarga lub proces pytają: co zarekomendował system, co zdecydował człowiek i kiedy?</p>\n\n<h2>Jak pomaga podpisywanie</h2>\n<ul>\n<li><b>Agent podpisuje swoją rekomendację</b> własnym kluczem, obejmując numer szkody, kwotę, polisę i dokumenty, na których się oparł, w postaci skrótów.</li>\n<li><b>Zatwierdzenie likwidatora jest podpisane</b> i wskazuje rekomendację, na którą odpowiada, więc zatwierdzenie $18,750 nie może być odczytane jako zatwierdzenie innej kwoty.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Znacznik</a> dodaje niezależny czas</b> i potwierdzenie w logu odpornym na manipulację, przechowywane co najmniej 7 lat.</li>\n</ul>\n<p>Rezultatem jest krótki, sprawdzalny łańcuch dla każdej decyzji, oddzielny od własnej bazy danych systemu likwidacji szkód. Pokazuje, kto zarekomendował i kto zatwierdził, a nie czy decyzja była sprawiedliwa; to nadal wymaga testowania i przeglądu Twojego modelu.</p>\n\n<h2>Underwriting też</h2>\n<p>Ten sam wzorzec pasuje do agentów underwritingowych: agent podpisuje swoje podsumowanie ryzyka i skierowanie, a underwriter podpisuje decyzję. Tam, gdzie przepis wymaga wyjaśnienia niekorzystnej decyzji, możesz pokazać dokładnie, co agent powiedział w tamtym czasie.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44. Nic tutaj nie jest poradą prawną.</p>",
+ "faq": [
+  [
+   "Czym jest modelowy biuletyn NAIC o AI?",
+   "Modelowym biuletynem przyjętym przez National Association of Insurance Commissioners w grudniu 2023. Ustala oczekiwania wobec ubezpieczycieli używających systemów AI: pisemny program AI obejmujący nadzór, zarządzanie ryzykiem i kontrole wewnętrzne, zewnętrznych dostawców oraz dokumentację, którą ubezpieczyciel może przedstawić w postępowaniu lub kontroli market conduct. Obowiązuje w stanach, które go przyjmą; NAIC prowadzi mapę przyjęć."
+  ],
+  [
+   "Czy biuletyn wymaga podpisanych zapisów?",
+   "Nie. Prosi o nadzór i dokumentację, nie o technologię. Podpisane zapisy to jeden ze sposobów, by dokumentację pojedynczych decyzji trudno było podważyć."
+  ],
+  [
+   "Gdzie agenci AI pojawiają się dziś w likwidacji szkód?",
+   "W przyjmowaniu zgłoszeń i triage, kontroli dokumentów, flagach oszustw, sugestiach rezerw i rekomendacjach ugód, zwykle z likwidatorem zatwierdzającym wszystko, co wiąże się z wypłatą pieniędzy."
+  ]
+ ]
+}

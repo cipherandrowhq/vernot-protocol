@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Memori bertandatangan: hentikan ejen mengingat apa yang tiada siapa tulis",
+ "seoTitle": "Peracunan memori ejen (OWASP ASI06): tandatangani penulisan memori, sahkan semasa panggil semula",
+ "description": "OWASP menyenaraikan peracunan memori sebagai risiko agentik. Simpan setiap memori sebagai mesej VERNOT bertandatangan dan sahkan semasa panggil semula.",
+ "summary": "Stor memori menyimpan apa yang dipelajari ejen. Tandatangani setiap penulisan, sahkan setiap panggilan semula, dan baris yang disunting seseorang tidak sampai kepada model.",
+ "tldr": "<p>OWASP Top 10 for Agentic Applications menyenaraikan peracunan memori dan konteks (ASI06): entri buruk yang ditanam dalam memori ejen dan digunakan semula kemudian, kadangkala oleh ejen lain. Simpan setiap memori sebagai mesej VERNOT bertandatangan, dan sahkan setiap kali ia dipanggil semula. Memori yang disunting seseorang dalam stor, atau ditulis tanpa kunci yang dipercayai, gagal semakan dan dibuang sebelum model melihatnya. Ia tidak menghalang ejen yang dipercayai daripada menyimpan sesuatu yang palsu; ia membuktikan siapa menulis setiap memori dan bahawa tiada siapa mengubahnya sejak itu.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> merangkumi peracunan memori dan konteks: entri yang ditanam dalam memori ejen yang kemudian mengarahkannya, atau mengarahkan ejen lain yang berkongsi stor itu.</p>\n\n<h2>Bagaimana penandatanganan membantu?</h2>\n<p>Simpan setiap memori sebagai mesej VERNOT bertandatangan, daripada ejen yang mempelajarinya kepada kunci stor memori. Semasa panggil semula, sahkan. Stor menjadi satu set pernyataan bertandatangan: setiap satu menyatakan siapa menulisnya, dan sebarang perubahan merosakkannya.</p>\n\n<h2>Langkah 1: tandatangani semasa tulis, sahkan semasa panggil semula</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Mencetak <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Memori sebenar kembali bersama pengarangnya; baris yang disunting kepada NET-90 dibuang sebelum mana-mana model melihatnya.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak menilai kebenaran. Ejen yang dipercayai yang diperdaya menyimpan fakta palsu tetap menandatanganinya. Kekalkan nasihat lain OWASP: ruang nama berasingan, tamat tempoh untuk entri yang tidak disahkan, dan cara untuk menarik balik.</li>\n<li>Ia menambah 2,484 bait bagi setiap memori. Tidak mengapa untuk fakta dan keputusan; untuk dokumen pukal, tandatangani cincang dan simpan fail melalui rujukan.</li>\n<li>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar.</li>\n</ul>\n<p>Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Adakah ini menghentikan semua peracunan memori?",
+   "Tidak. Ia menghentikan baris yang disunting dan penulisan daripada kunci yang tidak anda percayai. Ejen yang dipercayai yang diperdaya menyimpan sesuatu yang palsu tetap menandatanganinya. Kekalkan nasihat lain OWASP: ruang nama, tamat tempoh dan semakan apa yang disimpan."
+  ],
+  [
+   "Adakah ia berfungsi dengan stor vektor?",
+   "Ya. Simpan embedding untuk carian dan simpan mesej bertandatangan di sebelahnya. Sahkan mesej, bukan embedding, sebelum menggunakan teks itu."
+  ],
+  [
+   "Dalam mod mana saya mengesahkan?",
+   "Mod arkib: ia menyemak tandatangan dan kunci, tanpa tetingkap 5 minit, kerana memori sememangnya lama."
+  ]
+ ]
+}

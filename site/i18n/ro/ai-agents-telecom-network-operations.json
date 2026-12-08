@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telecomunicații: cereri de modificare semnate pentru agenții de operare a rețelei",
+ "seoTitle": "Agenți AI în operarea rețelelor de telecomunicații: cereri de modificare semnate",
+ "description": "Operatorii se îndreaptă spre rețele autonome, cu agenți care propun și aplică modificări. Cum opresc cererile de modificare semnate și adresate o modificare falsificată sau retrimisă și de ce contează criptografia post-cuantică pentru evidențele telecom de lungă durată.",
+ "summary": "Ce agent a cerut o modificare de rețea și dovada că nu a fost alterată pe drum.",
+ "tldr": "<p>Pe măsură ce operatorii lasă agenții să propună și să aplice modificări de rețea, sistemul care aplică o modificare ar trebui să verifice cine a cerut-o și că este exact modificarea aprobată. O cerere de modificare semnată, adresată unui singur executant și verificată pentru prospețime și reluare, oferă această verificare. Un rezultat semnat, trimis înapoi, face evidența modificării bilaterală. VERNOT semnează cu ML-DSA-44, un standard post-cuantic NIST.</p>",
+ "body": "\n<h2>Unde acționează agenții</h2>\n<ul>\n<li>Un agent de asigurare a calității vede o congestie și cere unui agent de planificare o soluție.</li>\n<li>Agentul de planificare trimite o cerere de modificare agentului care aplică configurația.</li>\n<li>Un agent de ticketing înregistrează rezultatul pentru echipa de operațiuni.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul de planificare semnează cererea de modificare, numind executantul drept destinatar.</li>\n<li>Executantul verifică semnătura, destinatarul, prospețimea și reluarea și refuză orice nu trece.</li>\n<li>Semnează rezultatul, citând id-ul cererii, astfel încât tichetul să conțină ambele jumătăți.</li>\n</ol>\n<p>Pentru investigațiile de lungă durată, o <a href=\"https://cipherandrow.com/how-it-works.html\">ștampilă</a> adaugă o marcă de timp independentă, astfel încât ordinea evenimentelor să nu depindă de ceasul unui singur sistem.</p>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu judecă dacă o modificare este o idee bună. Politica dumneavoastră de aprobare o face.</li>\n<li>Nu înlocuiește securitatea transportului între locații.</li>\n<li>O semnătură validă dovedește ce cheie a semnat. Păstrați cheile agenților sub controlul dumneavoastră și rotiți-le.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că acesta nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin sine, conform cu vreo regulă. Nu a ajuns încă la versiunea 1.0, a trecut doar prin revizuiri interne și nu are audit extern, iar în acest sector nu are încă clienți. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "De ce au nevoie agenții de telecomunicații de mesaje semnate dacă rețeaua este privată?",
+   "O rețea privată oprește persoanele din exterior, nu un serviciu intern compromis sau o rută greșită. O semnătură permite executantului să verifice că cererea vine de la cheia agentului de planificare și că nu a fost modificată, oricare ar fi fost drumul ei."
+  ],
+  [
+   "Se îndreaptă industria telecom spre criptografia post-cuantică?",
+   "Da. GSMA derulează din 2022 un grup de lucru pentru rețele telecom post-cuantice și a publicat îndrumări pentru operatori. Semnarea mesajelor agenților cu ML-DSA ține noua automatizare în pas cu această mișcare."
+  ]
+ ]
+}

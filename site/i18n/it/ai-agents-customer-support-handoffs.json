@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Assistenza clienti: passaggi di consegne che restano nella conversazione giusta",
+ "seoTitle": "Passaggi di consegne A2A firmati per agenti IA di assistenza clienti",
+ "description": "Un bot di assistenza passa un caso all'agente di un ufficio fatturazione tramite A2A. Il riepilogo firmato è legato alla sua chat, quindi non può essere ripetuto nella conversazione di un altro cliente. Codice testato.",
+ "summary": "Un passaggio firmato viene rifiutato se spostato nella chat di un altro cliente.",
+ "tldr": "<p>Firmate il passaggio su A2A; l'id di contesto della chat è dentro la firma. Nella nostra prova lo stesso passaggio spostato in un'altra chat non è riuscito ad associarsi.</p>",
+ "body": "\n<p>Il riepilogo di un passaggio come «cliente verificato, rimborso approvato» è potente. Spostato nella chat sbagliata, approva il rimborso sbagliato.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Quando l'abbiamo eseguito, il passaggio spostato in <code>chat-99999</code> non è riuscito ad associarsi e quello autentico sì. Gli id di contesto A2A sono dentro la firma.</p>\n<p class=\"small\">VERNOT dimostra chi ha firmato un messaggio, che non è stato modificato, a chi era destinato e quando una terza parte lo ha visto. Non rende corretta la decisione di un agente e, da solo, non vi rende conformi a nessuna normativa. Non è ancora alla versione 1.0, ha avuto solo una revisione interna, nessun audit esterno finora, e non ha ancora clienti in questo settore. I nomi e i numeri di esempio sono inventati.</p>"
+}

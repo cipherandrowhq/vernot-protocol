@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: Nachweise für Agentic Checkout und delegierte Zahlungen",
+ "seoTitle": "ACP (Agentic Commerce Protocol): signierte Anfragenachweise mit VERNOT",
+ "description": "ACP signiert Anfragen und begrenzt Zahlungstokens, führt aber keinen dauerhaften Nachweis. VERNOT prüft den Signature-Header und verknüpft das delegierte Token mit dem bezahlten Checkout.",
+ "summary": "ACP prüft jede Anfrage beim Eintreffen. VERNOT hält einen prüfbaren Nachweis darüber fest, was angefragt wurde und welches Token dafür bezahlt hat.",
+ "tldr": "<p>ACP, von OpenAI und Stripe entwickelt, wird für den Checkout in ChatGPT genutzt. Agenten signieren Anfragen mit einem abgetrennten <code>Signature</code>-Header und einem <code>Timestamp</code>. Delegierte Zahlungstokens sind durch ein an eine Checkout-Sitzung gebundenes Kontingent begrenzt. Ist eine Anfrage verarbeitet, bleibt nichts Dauerhaftes übrig, das ein Dritter prüfen kann. VERNOT prüft den Header mit dem Algorithmus, den der Händler zulässt (heute Ed25519 oder ES256), schreibt einen Nachweiseintrag und verknüpft die delegierte Zahlung, das Token und den abgeschlossenen Checkout zu einer Spur, ohne die IDs selbst zu speichern. ACP benennt seine kanonische JSON-Form nicht, daher nutzen wir JCS (RFC 8785) und sagen das offen.</p>",
+ "body": "\n<h2>Was belegt ACP im Moment des Kaufs?</h2>\n<p>Dass die Anfrage von einem Schlüssel stammt, dem der Händler vertraut, vor Kurzem, und dass das Zahlungstoken nur für diesen Checkout bis zu diesem Betrag verwendet werden kann. Das ist die richtige Prüfung zum richtigen Zeitpunkt. Es ist kein Nachweis.</p>\n\n<h2>Was ergänzt VERNOT?</h2>\n<p>Ein Nachweiseintrag ist eine kleine JSON-Aussage: welches Protokoll, welches Artefakt, der SHA-256 des Artefakts genau wie empfangen, jede geprüfte Signatur (Algorithmus, Schlüssel-Fingerabdruck, Ergebnis) und die Hashes, die es mit anderen Artefakten verknüpfen. Er enthält keine Artikel, Preise, Namen, Adressen oder Kartendaten. Die prüfende Partei signiert ihn mit ihrem VERNOT-Schlüssel (ML-DSA-44), und das Quittungslog fügt ihn einem Append-only-Merkle-Log (RFC 9162) mit signiertem Checkpoint hinzu, sodass der Eintrag nach Veröffentlichung dieses Checkpoints nicht unbemerkt entfernt oder zurückdatiert werden kann.</p>\n<p>Bei ACP lohnen sich drei Einträge: die delegierte Zahlungsanfrage (ihr Kontingent nennt die Checkout-Sitzung), das vom Anbieter zurückgegebene Token und der abgeschlossene Checkout (der das Token trägt). Sitzungs- und Token-IDs werden vor dem Eintrag mit dem Namen des Händlers gehasht, sodass sich die drei im Log verbinden, ohne dass das Log die IDs enthält. In unseren Tests kommen sie als eine Spur zurück, und der Checkout eines anderen Kunden bleibt getrennt.</p>\n\n<h2>Was mussten wir annehmen?</h2>\n<p>ACP sagt, die Signatur decke „canonical JSON“ ab, benennt aber kein Verfahren. Zwei Implementierungen könnten für denselben Body unterschiedliche Bytes signieren. Wir prüfen über JCS, die kanonische Form der IETF, lassen Aufrufer eine andere einsetzen, und unser SEP-Entwurf bittet ACP, eine zu benennen. Wir haben Ed25519- und ES256-Signaturen getestet, einen geänderten Betrag, einen veralteten Zeitstempel und einen Algorithmus außerhalb der Richtlinie des Händlers.</p>\n\n<h2>Ist es verfügbar?</h2>\n<p>Als Entwurf in unserem Referenzcode mit Tests und als SEP-Entwurf in der Vorlage von ACP. Bei ACP ist nichts eingereicht. Lesen Sie den <a href=\"/blog/vernot-for-agent-payments.html\">Überblick über alle Protokolle</a>.</p>\n<p class=\"small\">VERNOT hält fest, was von wem und wann geprüft wurde. Es entscheidet nicht, ob ein Kauf zulässig ist; das tun weiterhin die eigenen Regeln jedes Protokolls. Diese Bindungen sind ein Entwurf in unserem Referenzcode mit Tests, wurden nur intern geprüft und noch nicht extern auditiert, und den Projekten AP2, UCP oder ACP wurde nichts vorgeschlagen. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Was signiert ACP heute?",
+   "Anfragen, mit einer abgetrennten Signatur über kanonisches JSON plus einem Zeitstempel, mit einem Algorithmus, den der Server außerhalb des Kanals bekannt gibt. Webhooks nutzen HMAC."
+  ],
+  [
+   "Was ist ein delegiertes Zahlungstoken bei ACP?",
+   "Ein Token, das der Zahlungsanbieter für eine Checkout-Sitzung ausstellt, mit Höchstbetrag, Währung und Ablaufzeit. Das Kontingent nennt die Checkout-Sitzung, für die es gilt."
+  ],
+  [
+   "Wie würde das Teil von ACP?",
+   "Über das Erweiterungs-Framework von ACP und dessen SEP-Prozess, der eine Contributor-Lizenzvereinbarung braucht. Wir haben einen SEP-Entwurf; eingereicht ist nichts."
+  ]
+ ]
+}

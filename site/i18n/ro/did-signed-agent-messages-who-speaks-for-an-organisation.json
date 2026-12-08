@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID-uri și VERNOT: ce chei vorbesc în numele unei organizații",
+ "seoTitle": "Identificatori descentralizați pentru agenți AI: legați cheile VERNOT de DID-ul unei organizații",
+ "description": "O semnătură dovedește ce cheie a semnat. Proprietarii de chei verificați dovedesc ce organizație stă în spatele ei: organizația își listează cheile agenților pe propriul domeniu sau în documentul DID, iar VERNOT verifică.",
+ "summary": "O etichetă dintr-o înregistrare de cheie nu este dovada proprietății. O listă de chei publicată de organizație este, iar VERNOT o verifică pentru dumneavoastră.",
+ "tldr": "<p>O semnătură VERNOT dovedește ce cheie a semnat. Ce organizație stă în spatele acelei chei este o altă întrebare. O înregistrare de cheie poate purta orice etichetă, iar un cont de registru nu este numele unei companii. Așa că VERNOT permite organizației să spună ce chei vorbesc în numele ei, într-o listă de chei pe propriul domeniu sau în documentul său <code>did:web</code>. În demonstrația noastră, cheia unui străin, etichetată „acme”, a semnat un mesaj valid; verificarea proprietarului l-a refuzat, deoarece lista acme nu numește acea cheie.</p>",
+ "body": "\n<p>Un document <a href=\"https://www.w3.org/TR/did-core/\">DID</a> permite unei organizații să publice cheile care pot acționa în numele ei. Cheile VERNOT se potrivesc în lista sa <code>assertionMethod</code>.</p>\n<h2>Demonstrația</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Afișează <code>5 true acme true</code> pentru agentul real al acme și <code>5 true acme false</code> pentru străin. Ambele semnături sunt verificate și ambele înregistrări spun acme; doar DID-ul le deosebește.</p>\n<h2>De ce contează</h2>\n<p>Un registru poate dovedi ce cont a înregistrat o cheie. Nu poate dovedi că acel cont este compania pe care o credeți. Așa că verificați semnătura, apoi verificați cheia față de o listă controlată de organizație.</p>\n<h2>Proprietari de chei verificați</h2>\n<p>O organizație își listează cheile agenților la <code>https://its-domain/.well-known/vernot-keys.json</code>. Numiți domeniul când verificați cu API-ul găzduit, iar rezultatul spune <code>owner_verified: true</code> doar dacă acel fișier listează cheia. Fiecare rezultat găzduit poartă <code>owner_verified</code>, deci o verificare lipsă este vizibilă. În SDK-uri, <code>OwnerDomainChecker</code> rulează aceeași verificare. Cheia străinului din această demonstrație primește <code>key_not_listed</code>. Verificarea eșuează în siguranță: un fișier lipsă, redirecționat sau malformat nu se verifică niciodată. Este în release candidate ca ciornă și se poate schimba înainte de 1.0.</p>\n<p>VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Demonstrația rulează pe release candidate; scriptul complet este <code>content/code/crossovers2.mts</code>. Mai multe: <a href=\"/how-to-use.html\">Cum folosiți VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Verifică registrul VERNOT găzduit proprietarii?",
+   "Proprietarul este contul care a înregistrat cheia. Pentru a verifica organizația, numiți domeniul ei când verificați: VERNOT preia lista de chei a domeniului și raportează owner_verified. Dacă cheia nu este listată, mesajul nu este acționabil."
+  ],
+  [
+   "Ce metodă DID?",
+   "Demonstrația folosește un document în stil did:web ținut în memorie. În producție, did:web se preia prin HTTPS de pe propriul domeniu al organizației."
+  ]
+ ]
+}

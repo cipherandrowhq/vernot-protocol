@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Pengelogan EU AI Act: apa yang diminta, dan di mana resit membantu",
+ "seoTitle": "EU AI Act Perkara 12 dan 19 penyimpanan rekod untuk ejen AI: log, penyimpanan dan resit bertandatangan",
+ "description": "EU AI Act meminta sistem AI berisiko tinggi melog peristiwa dan menyimpan log. Mesej dan resit bertandatangan membantu menjadikan log bukti.",
+ "summary": "Perkara 12 meminta log automatik, Perkara 19 meminta penyimpanan sekurang-kurangnya enam bulan. Rekod bertandatangan menjadikan log itu bukti, bukan sekadar fail.",
+ "tldr": "<p>EU AI Act meminta sistem AI berisiko tinggi merekodkan peristiwa secara automatik sepanjang hayatnya (Perkara 12) dan penyedia menyimpan log itu sekurang-kurangnya enam bulan, atau lebih lama jika tujuan atau undang-undang lain memerlukan (Perkara 19). Pengguna (deployer) mempunyai kewajipan serupa untuk log yang mereka kawal (Perkara 26). Akta itu tidak menamakan format dan tidak mewajibkan rintangan ubah suai. Tetapi log yang boleh diedit sesiapa secara senyap ialah bukti yang lemah. Menandatangani setiap mesej ejen dan menyimpan resit dalam log tambah-sahaja menghasilkan rekod yang boleh disemak pengawal selia dengan kunci awam sahaja. Ini bukan nasihat undang-undang, dan menggunakan VERNOT tidak menjadikan sesuatu sistem mematuhi peraturan.</p>",
+ "body": "\n<h2>Apa yang diminta Akta</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Perkara 12</a>: sistem berisiko tinggi mesti dapat merekodkan peristiwa secara automatik, sepanjang hayatnya, supaya risiko boleh dikesan dan sistem dipantau.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Perkara 19</a>: penyedia menyimpan log itu, setakat yang mereka kawal, untuk tempoh yang sesuai dengan tujuan, sekurang-kurangnya enam bulan melainkan undang-undang lain menyatakan sebaliknya.</li><li>Perkara 26: pengguna (deployer) juga menyimpan log di bawah kawalan mereka.</li></ul>\n<h2>Apa yang dibiarkan terbuka</h2>\n<p>Akta tidak menyatakan rupa log atau cara menghalangnya daripada diubah. Bagi ejen AI yang bertindak sendiri, rekod yang penting ialah apa yang dihantar dan diterima setiap ejen. Fail log biasa boleh diedit oleh sesiapa yang menjalankannya.</p>\n<h2>Di mana mesej dan resit bertandatangan membantu</h2>\n<ul><li>Setiap ejen menandatangani apa yang dihantarnya, jadi log menunjukkan siapa berkata apa, dan baris yang diubah tidak disahkan.</li><li>Resit meletakkan cap jari mesej dalam log tambah-sahaja, jadi boleh ditunjukkan kemudian bahawa rekod itu wujud pada masa itu dan tidak berubah sejak itu.</li><li>Sesiapa boleh menyemak, dengan kunci awam sahaja: juruaudit tidak perlu mempercayai pangkalan data operator.</li><li>ML-DSA-44 ialah tandatangan pasca-kuantum NIST, jadi rekod kekal boleh disemak selagi anda menyimpannya.</li></ul>\n<p>Bukan nasihat undang-undang. VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Lagi: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">cara resit berfungsi</a>.</p>\n",
+ "faq": [
+  [
+   "Bila kewajipan ini terpakai?",
+   "Digital Omnibus on AI (Regulation (EU) 2026/1744, berkuat kuasa sejak 27 Julai 2026) mengubah tarikhnya. Keperluan berisiko tinggi, termasuk Perkara 12, terpakai mulai 2 Disember 2027 untuk sistem yang disenaraikan dalam Annex III dan mulai 2 Ogos 2028 untuk yang terdapat dalam produk yang diliputi Annex I. Semak teks semasa dengan AI Act Service Desk Suruhanjaya Eropah."
+  ],
+  [
+   "Adakah VERNOT menjadikan sistem saya mematuhi peraturan?",
+   "Tidak. Pengelogan ialah satu kewajipan antara banyak, dan pematuhan bergantung pada keseluruhan sistem anda. VERNOT boleh menjadikan rekod yang anda simpan lebih sukar dipertikaikan."
+  ],
+  [
+   "Adakah resit menyimpan data saya?",
+   "Tidak. Hanya cap jari setiap mesej dihantar ke log resit. Mesej kekal bersama anda."
+  ]
+ ]
+}

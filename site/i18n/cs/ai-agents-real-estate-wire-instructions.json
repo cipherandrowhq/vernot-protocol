@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Nemovitosti: podepsané platební pokyny mezi agenty při uzavírání obchodu",
+ "seoTitle": "AI agenti při uzavírání obchodů s nemovitostmi: podepsané platební pokyny",
+ "description": "Podvody s převody při uzavírání obchodů s nemovitostmi obvykle začínají změněnými platebními pokyny. Když si je vyměňují agenti titulu, úschovy a věřitele, podpis každé zprávy umožní příjemci odmítnout změněnou nebo zfalšovanou.",
+ "summary": "Platební pokyny, které přijímající agent ověří dřív, než se pohnou peníze.",
+ "tldr": "<p>Podvody s převody při uzavírání obchodu obvykle fungují tak, že se pošlou změněné platební pokyny, které vypadají, jako by přišly od společnosti spravující titul nebo úschovu. Když tyto pokyny předávají agenti, příjemce může ověřit podpis proti zveřejněnému klíči odesílatele: změněné číslo účtu selže a zpráva od klíče, kterému nedůvěřuje, se odmítne. To pokrývá krok mezi agenty. Nenahrazuje to zavolání na známé číslo a potvrzení před odesláním prostředků.</p>",
+ "body": "\n<h2>Kde agenti předávají údaje o penězích</h2>\n<ul>\n<li>Agent společnosti pro titul posílá platební pokyny asistentovi věřitele nebo kupujícího.</li>\n<li>Agent úschovy potvrzuje druhé straně přijetí prostředků.</li>\n<li>Agent koordinátora transakce posílá balíčky dokumentů k podpisu.</li>\n</ul>\n\n<h2>Co podepisování přidává</h2>\n<ol>\n<li>Agent titulu podepíše pokyny svým klíčem, adresované asistentovi kupujícího.</li>\n<li>Asistent zkontroluje klíč proti zveřejněným klíčům společnosti pro titul, poté podpis, příjemce a aktuálnost.</li>\n<li>Jakákoli změna účtu nebo částky selže s <code>bad_signature</code> a asistent se zastaví a upozorní na to.</li>\n</ol>\n<p><a href=\"https://cipherandrow.com/how-it-works.html\">Razítko</a> (stamp) přidá nezávislé časové razítko, užitečné, pokud spor závisí na tom, které pokyny byly odeslány dříve.</p>\n\n<h2>Co to nedělá</h2>\n<ul>\n<li>Nezabrání člověku jednat podle nepodepsaného e-mailu. Školte na to a potvrzujte telefonicky.</li>\n<li>Dokazuje, který klíč podepsal, ne že to schválili zaměstnanci společnosti. Chraňte klíče.</li>\n<li>Nepřesouvá ani neuchovává peníze.</li>\n</ul>\n<p class=\"small\">VERNOT dokazuje, který klíč zprávu podepsal, že se nezměnila, pro koho byla určena a s razítkem také kdy ji viděla nezávislá strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádným pravidlem. Zatím není ve verzi 1.0, prošel jen interními revizemi a bez externího auditu a v tomto odvětví zatím nemá zákazníky. Podepisuje algoritmem ML-DSA-44. Ukázková jména a čísla jsou smyšlená.</p>",
+ "faq": [
+  [
+   "Může podepisování zastavit podvody s převody při obchodech s nemovitostmi?",
+   "Zastaví změněné nebo zfalšované pokyny mezi agenty, kteří podpisy kontrolují. Nepomůže, pokud někdo uvěří novým údajům zaslaným e-mailem mimo tento tok, proto ponechte telefonické potvrzení."
+  ],
+  [
+   "Co má podepsaný platební pokyn obsahovat?",
+   "Číslo obchodu nebo spisu, údaje o přijímajícím účtu, částku, identifikátor klíče příjemce a čas. Když podepíšete všechno, změna kteréhokoli pole podpis poruší."
+  ]
+ ]
+}

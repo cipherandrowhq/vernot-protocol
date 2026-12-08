@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Memori bertanda tangan: cegah agent mengingat apa yang tidak pernah ditulis siapa pun",
+ "seoTitle": "Memory poisoning pada agent (OWASP ASI06): tandatangani penulisan memori, verifikasi saat recall",
+ "description": "OWASP mencantumkan memory dan context poisoning sebagai risiko agentic. Simpan setiap memori sebagai pesan VERNOT bertanda tangan dan verifikasi saat recall, sehingga baris yang diedit dibuang.",
+ "summary": "Penyimpanan memori menyimpan apa yang dipelajari agent. Tandatangani setiap penulisan, verifikasi setiap recall, dan baris yang diedit seseorang tidak pernah sampai ke model.",
+ "tldr": "<p>OWASP Top 10 for Agentic Applications mencantumkan memory dan context poisoning (ASI06): entri buruk yang ditanam di memori agent dan dipakai ulang kemudian, kadang oleh agent lain. Simpan setiap memori sebagai pesan VERNOT bertanda tangan, dan verifikasi setiap kali memori itu di-recall. Memori yang diedit seseorang di penyimpanan, atau ditulis tanpa kunci tepercaya, gagal pemeriksaan dan dibuang sebelum model melihatnya. Ini tidak mencegah agent tepercaya menyimpan sesuatu yang salah; ini membuktikan siapa yang menulis setiap memori dan bahwa tidak ada yang mengubahnya sejak itu.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> membahas memory dan context poisoning: entri yang ditanam di memori agent yang kemudian mengarahkannya, atau mengarahkan agent lain yang berbagi penyimpanan itu.</p>\n\n<h2>Bagaimana tanda tangan membantu?</h2>\n<p>Simpan setiap memori sebagai pesan VERNOT bertanda tangan, dari agent yang mempelajarinya ke kunci penyimpanan memori. Saat recall, verifikasi. Penyimpanan menjadi kumpulan pernyataan bertanda tangan: masing-masing menyebut siapa yang menulisnya, dan setiap perubahan merusaknya.</p>\n\n<h2>Langkah 1: tandatangani saat menulis, verifikasi saat recall</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Mencetak <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Memori asli kembali bersama penulisnya; baris yang diedit menjadi NET-90 dibuang sebelum model mana pun melihatnya.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Tidak menilai kebenaran. Agent tepercaya yang ditipu untuk menyimpan fakta salah tetap menandatanganinya. Ikuti saran OWASP lainnya: namespace terpisah, kedaluwarsa untuk entri yang belum diverifikasi, dan cara untuk rollback.</li>\n<li>Menambah 2,484 byte per memori. Cukup untuk fakta dan keputusan; untuk dokumen besar, tandatangani hash dan simpan berkasnya sebagai referensi.</li>\n<li>VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum diaudit pihak luar.</li>\n</ul>\n<p>Selengkapnya: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Apakah ini menghentikan semua memory poisoning?",
+   "Tidak. Ini menghentikan baris yang diedit dan penulisan dari kunci yang tidak Anda percayai. Agent tepercaya yang ditipu untuk menyimpan sesuatu yang salah tetap menandatanganinya. Ikuti saran OWASP lainnya: namespace, kedaluwarsa, dan peninjauan atas apa yang disimpan."
+  ],
+  [
+   "Apakah ini bekerja dengan vector store?",
+   "Ya. Simpan embedding untuk pencarian dan simpan pesan bertanda tangan di sampingnya. Verifikasi pesannya, bukan embedding-nya, sebelum memakai teksnya."
+  ],
+  [
+   "Dalam mode apa saya memverifikasi?",
+   "Mode arsip: memeriksa tanda tangan dan kunci, tanpa jendela 5 menit, karena memori memang sudah lama menurut rancangannya."
+  ]
+ ]
+}

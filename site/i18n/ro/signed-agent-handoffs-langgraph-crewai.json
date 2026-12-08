@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Predări semnate pentru framework-uri de agenți",
+ "seoTitle": "Predări în framework-uri de agenți (LangGraph, CrewAI, OpenAI Agents SDK): semnați-le cu ML-DSA",
+ "description": "Framework-urile de agenți transmit predările ca stare comună pe care orice nod o poate rescrie. Faceți din fiecare predare un mesaj VERNOT semnat, legat de agentul următor, iar o sumă editată este refuzată.",
+ "summary": "În majoritatea framework-urilor, o predare este stare comună. Semnată, dovedește cine ce a predat, iar un câmp editat este refuzat.",
+ "tldr": "<p>Framework-uri precum LangGraph, CrewAI și OpenAI Agents SDK transmit munca între agenți ca stare comună sau ca apel de predare în interiorul unui singur proces. Orice nod, sau orice rezultat de instrument care ajunge în acea stare, o poate modifica. Faceți din predare un mesaj VERNOT semnat, de la un agent la următorul. În demonstrația noastră, o sumă rescrisă din 42 în 92 a fost refuzată cu <code>bad_signature</code>. O lecție: o semnătură validă spune doar că o cheie înregistrată a semnat, deci agentul receptor trebuie să verifice și cine a semnat.</p>",
+ "body": "\n<p>Framework-urile sunt excelente la rutarea muncii. Nu sunt construite pentru a dovedi cine ce a predat: predarea este de obicei un obiect Python sau JavaScript pe care orice pas îl poate modifica.</p>\n<h2>Ce face demonstrația?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Afișează <code>3 true planner bad_signature true outsider</code>. Predarea reală se verifică și îl numește pe planner. Copia a cărei sumă a fost schimbată din 42 în 92 este refuzată. Predarea falsificată se verifică și ea, pentru că cheia outsider-ului este înregistrată, iar rezultatul îl numește: <code>outsider</code>.</p>\n<h2>Ce am învățat?</h2>\n<ul><li>Semnarea oprește editările predării dintre agenți.</li><li>Verificarea nu este suficientă singură: receptorul trebuie să verifice că semnatarul este agentul pe care îl așteaptă. Prima noastră versiune a uitat acest lucru.</li><li>Țineți modelul în afara verificării. Codul verifică, apoi transmite starea mai departe.</li><li>Pentru a verifica ce organizație stă în spatele unei chei, întrebați domeniul ei: vedeți <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">ce chei vorbesc în numele unei organizații</a>.</li></ul>\n<p>VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern. Demonstrația rulează pe versiunea candidată; scriptul complet este <code>content/code/crossovers2.mts</code>. Mai multe: <a href=\"/how-to-use.html\">Cum se folosește VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Am nevoie de un anumit framework?",
+   "Nu. Demonstrația este neutră față de framework: semnați când un agent predă și verificați când pornește următorul. Se potrivește la fel unui nod LangGraph, unei sarcini CrewAI sau unei predări Agents SDK."
+  ],
+  [
+   "Încetinește graful?",
+   "Verificarea a durat aproximativ 1.5 până la 2 ms per mesaj în rularea noastră, cu celelalte verificări din postarea despre lanț. Este puțin în comparație cu un apel la model."
+  ]
+ ]
+}

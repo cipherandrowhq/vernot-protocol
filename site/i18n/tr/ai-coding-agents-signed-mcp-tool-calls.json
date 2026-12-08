@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Kodlama ve DevOps ajanları: yalnızca imzalananı dağıtın",
+ "seoTitle": "Kodlama ve DevOps yapay zekâ ajanları için imzalı MCP araç çağrıları",
+ "description": "Bir kodlama ajanı CI'dan MCP üzerinden dağıtım ister. VERNOT, CI'ın yalnızca imzalı argümanları dağıtmasını sağlar ve ajanın CI dışında biri tarafından imzalanmış bir sonucu reddetmesine izin verir. Test edilmiş kod.",
+ "summary": "Staging yolda production'a dönüşemez ve sahte bir sonuç yakalanır.",
+ "tldr": "<p>Dağıtım çağrısını imzalayın; CI yalnızca imzalı argümanları çalıştırsın ve sonucun imzalayanının CI olduğunu kontrol edin. Çalıştırmamızda staging'den production'a değiştirilen çağrı bağlanamadı ve başka bir ajan tarafından imzalanan bir sonuç anahtar kimliğinden yakalandı.</p>",
+ "body": "\n<p>Kodlama ajanları gerçek sistemleri değiştiren araçları çağırır: dağıtım, migrasyon, anahtar döndürme. İki kontrol önemlidir: araç yalnızca ajanın istediğini çalıştırır ve ajan yalnızca gerçek aracın yanıtına inanır.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Çalıştırdığımızda <code>staging</code> değerinin <code>production</code> olarak değiştirilmesi bağlanamadı. Başka bir kayıtlı ajan tarafından imzalanan bir sonuç imza olarak doğrulandı ama anahtar kimliği CI'a ait değildi; bu yüzden ajan onu reddeder. Bir yanıtı kimin imzaladığını kontrol etmenin önemi budur: bkz. <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n<p class=\"small\">VERNOT, bir mesajı kimin imzaladığını, değişmediğini, kimin için olduğunu ve bir üçüncü tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir düzenlemeye uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir, henüz dış denetim yoktur ve bu sektörde henüz müşterisi yoktur. Örnek isimler ve sayılar uydurmadır.</p>"
+}

@@ -1,0 +1,23 @@
+{
+  "src": "5d3ec82c9f30",
+  "title": "AI agent tại các nhà thầu quốc phòng: ký hậu lượng tử, và nơi VERNOT dừng lại",
+  "seoTitle": "AI agent cho nhà thầu quốc phòng: chữ ký hậu lượng tử, memo PQC của DoD và giới hạn CNSA 2.0",
+  "description": "Memo hậu lượng tử năm 2025 của DoD và OMB M-26-15 đặt ra các hạn chót chuyển đổi. Nhà thầu dùng AI agent cho hồ sơ mời thầu và hậu cần muốn có bản ghi ký hậu lượng tử. VERNOT phù hợp ở đâu, và vì sao nó không dành cho hệ thống an ninh quốc gia.",
+  "summary": "Agent của nhà thầu trả lời hồ sơ mời thầu và theo dõi linh kiện. Chữ ký hậu lượng tử có ích; CNSA 2.0 và các module đã được xác nhận là nơi VERNOT dừng lại hiện nay.",
+  "tldr": "<p>Hướng dẫn của chính phủ Hoa Kỳ đang đẩy mọi người sang mật mã hậu lượng tử: một memo của DoD CIO tháng 11 năm 2025 về việc chuẩn bị chuyển đổi, và memo OMB M-26-15 (tháng 6 năm 2026), đặt mốc 2031 cho chữ ký số hậu lượng tử trên các hệ thống dân sự giá trị cao. Các nhà thầu quốc phòng dùng AI agent cho phản hồi hồ sơ mời thầu, hậu cần và thông điệp nhà cung cấp có thể ký các bản ghi đó bằng ML-DSA ngay hôm nay. VERNOT ký bằng ML-DSA-44, không có module được xác nhận FIPS 140-3 và không đáp ứng CNSA 2.0, vốn yêu cầu ML-DSA-87. Nó không dành cho hệ thống an ninh quốc gia hay công việc mật.</p>",
+  "body": "\n<h2>Hướng dẫn</h2>\n<ul>\n<li><b>DoD CIO, tháng 11 năm 2025:</b> <a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>. Một cuộc kiểm kê mật mã trên toàn bộ bộ, các đầu mối chuyển đổi ở mỗi bộ phận, và các hạn chót vào năm 2030 và 2031 để thay thế một số cách tiếp cận tạm thời.</li>\n<li><b>OMB M-26-15, tháng 6 năm 2026:</b> <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>, dành cho các cơ quan dân sự, với kế hoạch chuyển đổi đến hạn vào tháng 10 năm 2026 và chữ ký số hậu lượng tử trên các hệ thống giá trị cao vào cuối năm 2031.</li>\n<li><b>NSA, tháng 12 năm 2026:</b> một khuyến cáo thúc giục chủ sở hữu và nhà cung cấp hệ thống an ninh quốc gia tăng tốc. Xem <a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">bài viết của chúng tôi về nó</a>.</li>\n</ul>\n\n<h2>Nhà thầu dùng agent ở đâu</h2>\n<p>Soạn phản hồi hồ sơ mời thầu, kiểm tra giá theo từng CLIN, theo dõi linh kiện và giao hàng, và định tuyến các phê duyệt nội bộ. Mỗi việc tạo ra các thông điệp có thể bị xem xét nhiều năm sau trong một cuộc kiểm toán, một khiếu nại hoặc một tranh chấp, đúng vào khoảng thời gian mà các chữ ký cổ điển hôm nay có thể không còn đáng tin cậy.</p>\n\n<h2>VERNOT mang lại gì ở đó</h2>\n<ul>\n<li>Mỗi thông điệp agent được ký bằng ML-DSA-44, bao gồm mọi trường, gắn với người nhận, và replay bị từ chối.</li>\n<li><a href=\"https://cipherandrow.com/how-it-works.html\">Stamp</a> tùy chọn với thời gian độc lập và một nhật ký biên nhận được lưu giữ ít nhất 7 năm.</li>\n<li>Một đặc tả mở và SDK Apache-2.0 mà bạn có thể chạy hoàn toàn trên hạ tầng của riêng mình.</li>\n</ul>\n\n<h2>Nơi nó dừng lại</h2>\n<ul>\n<li>Không phải CNSA 2.0: điều đó cần ML-DSA-87. Các tùy chọn cho ML-DSA-65 và ML-DSA-87 được lên kế hoạch nhưng chưa được xây dựng.</li>\n<li>Không có module được xác nhận FIPS 140-3, và không có FedRAMP hay bất kỳ sự cấp phép nào khác của chính phủ.</li>\n<li>Không dành cho hệ thống an ninh quốc gia, thông tin mật hoặc thông tin không mật được kiểm soát (CUI), trừ khi đội ngũ bảo mật của chính bạn đã phê duyệt nó cho mục đích đó.</li>\n</ul>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Nó ký bằng ML-DSA-44. Không nội dung nào ở đây là tư vấn pháp lý.</p>",
+  "faq": [
+    [
+      "Memo hậu lượng tử của DoD nói gì?",
+      "Memo tháng 11 năm 2025 của DoD CIO, Preparing for Migration to Post Quantum Cryptography, khởi động một cuộc kiểm kê mật mã trên toàn bộ, nêu tên các đầu mối chuyển đổi, và đặt các hạn chót 2030 và 2031 để loại bỏ dần một số cách tiếp cận tạm thời. Hãy đọc chính memo để biết các chi tiết áp dụng cho bạn."
+    ],
+    [
+      "VERNOT có đáp ứng CNSA 2.0 không?",
+      "Không. CNSA 2.0 yêu cầu ML-DSA-87 cho chữ ký trong hệ thống an ninh quốc gia. VERNOT ký bằng ML-DSA-44, và bản triển khai của nó không được xác nhận FIPS 140-3."
+    ],
+    [
+      "Vậy nó phù hợp ở đâu với công việc quốc phòng?",
+      "Các quy trình thương mại không mật tại nhà thầu: phản hồi do agent soạn cho các hồ sơ mời thầu công khai, thông điệp nhà cung cấp và hậu cần, và các phê duyệt nội bộ, nơi một bản ghi ký hậu lượng tử là hữu ích và CNSA 2.0 không áp dụng."
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Registro de eventos en la Ley de IA de la UE: qué pide y dónde ayudan los recibos",
+ "seoTitle": "Artículos 12 y 19 de la Ley de IA de la UE sobre conservación de registros para agentes de IA: registros, retención y recibos firmados",
+ "description": "La Ley de IA de la UE pide que los sistemas de IA de alto riesgo registren eventos automáticamente y conserven los registros. No dice cómo hacerlos difíciles de alterar. Los mensajes y recibos firmados son una forma.",
+ "summary": "El Artículo 12 pide registros automáticos y el Artículo 19 una retención de al menos seis meses. Los registros firmados convierten esos registros en evidencia, no solo en archivos.",
+ "tldr": "<p>La Ley de IA de la UE pide que los sistemas de IA de alto riesgo registren eventos automáticamente durante toda su vida útil (Artículo 12) y que los proveedores conserven esos registros al menos seis meses, o más si lo exige la finalidad u otra ley (Artículo 19). Los responsables del despliegue (deployers) tienen un deber similar respecto a los registros que controlan (Artículo 26). La Ley no nombra un formato y no exige resistencia a la manipulación. Pero un registro que cualquiera puede editar sin que se note es una evidencia débil. Firmar cada mensaje de agente y conservar los recibos en un registro de solo anexado crea un registro que un regulador puede comprobar solo con claves públicas. Esto no es asesoramiento jurídico, y usar VERNOT no hace que un sistema cumpla la normativa.</p>",
+ "body": "\n<h2>Qué pide la Ley</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Artículo 12</a>: los sistemas de alto riesgo deben poder registrar eventos automáticamente, durante toda su vida útil, para que se puedan rastrear los riesgos y supervisar el sistema.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Artículo 19</a>: los proveedores conservan esos registros, en la medida en que los controlen, durante un periodo adecuado a la finalidad, de al menos seis meses salvo que otra ley disponga otra cosa.</li><li>Artículo 26: los responsables del despliegue también conservan los registros que están bajo su control.</li></ul>\n<h2>Qué deja abierto</h2>\n<p>La Ley no dice qué aspecto debe tener un registro ni cómo evitar que se modifique. En los agentes de IA que actúan por sí solos, el registro que importa es lo que cada agente envió y recibió. Un archivo de registro simple puede ser editado por quien lo gestiona.</p>\n<h2>Dónde ayudan los mensajes y recibos firmados</h2>\n<ul><li>Cada agente firma lo que envía, de modo que el registro muestra quién dijo qué, y una línea cambiada no se verifica.</li><li>Un recibo pone una huella del mensaje en un registro de solo anexado, de modo que más tarde se puede demostrar que el registro existía en ese momento y que no ha cambiado desde entonces.</li><li>Cualquiera puede comprobarlo solo con claves públicas: un auditor no tiene que fiarse de la base de datos del operador.</li><li>ML-DSA-44 es una firma poscuántica del NIST, así que los registros siguen siendo comprobables todo el tiempo que los conserve.</li></ul>\n<p>No es asesoramiento jurídico. VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Más información: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">cómo funcionan los recibos</a>.</p>",
+ "faq": [
+  [
+   "¿Cuándo se aplican estos deberes?",
+   "El Digital Omnibus on AI (Reglamento (UE) 2026/1744, en vigor desde el 27 de julio de 2026) los aplazó. Los requisitos de alto riesgo, incluido el Artículo 12, se aplican a partir del 2 de diciembre de 2027 para los sistemas enumerados en el Anexo III y a partir del 2 de agosto de 2028 para los de productos cubiertos por el Anexo I. Consulte el texto vigente en el AI Act Service Desk de la Comisión Europea."
+  ],
+  [
+   "¿Hace VERNOT que mi sistema cumpla la normativa?",
+   "No. El registro de eventos es un deber entre muchos, y el cumplimiento depende de todo su sistema. VERNOT puede hacer que los registros que conserva sean más difíciles de discutir."
+  ],
+  [
+   "¿Almacenan mis datos los recibos?",
+   "No. Al registro de recibos solo llega una huella de cada mensaje. El mensaje se queda con usted."
+  ]
+ ]
+}

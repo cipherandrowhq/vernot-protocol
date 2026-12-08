@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Viễn thông: yêu cầu thay đổi có chữ ký cho agent vận hành mạng",
+ "seoTitle": "AI agent vận hành mạng viễn thông: yêu cầu thay đổi có chữ ký",
+ "description": "Các nhà mạng đang tiến tới mạng tự chủ, trong đó agent đề xuất và áp dụng thay đổi. Cách yêu cầu thay đổi có chữ ký và có địa chỉ ngăn chặn thay đổi giả mạo hoặc bị phát lại, và vì sao mật mã hậu lượng tử quan trọng với hồ sơ viễn thông tồn tại lâu dài.",
+ "summary": "Agent nào đã yêu cầu thay đổi mạng, và bằng chứng rằng nó không bị sửa đổi trên đường đi.",
+ "tldr": "<p>Khi các nhà mạng để agent đề xuất và áp dụng thay đổi mạng, hệ thống áp dụng thay đổi cần kiểm tra ai đã yêu cầu và đó đúng là thay đổi đã được duyệt. Một yêu cầu thay đổi có chữ ký, gửi đến một bên thực thi và được kiểm tra độ mới cùng việc phát lại, cho nó điều đó. Một kết quả có chữ ký gửi lại khiến hồ sơ thay đổi có hai chiều. VERNOT ký bằng ML-DSA-44, một tiêu chuẩn hậu lượng tử của NIST.</p>",
+ "body": "\n<h2>Nơi agent hành động</h2>\n<ul>\n<li>Agent đảm bảo chất lượng (assurance) phát hiện nghẽn mạng và yêu cầu agent lập kế hoạch đưa ra cách khắc phục.</li>\n<li>Agent lập kế hoạch gửi yêu cầu thay đổi đến agent áp dụng cấu hình.</li>\n<li>Agent ticketing ghi lại kết quả cho đội vận hành.</li>\n</ul>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent lập kế hoạch ký yêu cầu thay đổi, chỉ định bên thực thi là người nhận.</li>\n<li>Bên thực thi kiểm tra chữ ký, người nhận, độ mới và việc phát lại, và từ chối mọi thứ không đạt.</li>\n<li>Nó ký kết quả, trích dẫn id của yêu cầu, để ticket giữ cả hai nửa.</li>\n</ol>\n<p>Với các cuộc điều tra kéo dài, một <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> bổ sung dấu thời gian độc lập, để thứ tự các sự kiện không phụ thuộc vào đồng hồ của một hệ thống.</p>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không đánh giá một thay đổi có phải ý hay hay không. Chính sách phê duyệt của bạn làm việc đó.</li>\n<li>Nó không thay thế bảo mật đường truyền giữa các địa điểm.</li>\n<li>Một chữ ký hợp lệ chỉ chứng minh khóa nào đã ký. Hãy giữ khóa agent dưới sự kiểm soát của bạn và xoay vòng chúng.</li>\n</ul>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "Vì sao agent viễn thông cần thông điệp có chữ ký nếu mạng là mạng riêng?",
+   "Mạng riêng ngăn người ngoài, chứ không ngăn một dịch vụ nội bộ bị xâm phạm hay một tuyến đường sai. Chữ ký cho phép bên thực thi kiểm tra rằng yêu cầu đến từ khóa của agent lập kế hoạch và không bị thay đổi, dù nó đi qua đường nào."
+  ],
+  [
+   "Ngành viễn thông có đang chuyển sang mật mã hậu lượng tử không?",
+   "Có. GSMA đã điều hành một nhóm công tác về mạng viễn thông hậu lượng tử từ năm 2022 và đã công bố hướng dẫn cho các nhà mạng. Ký thông điệp agent bằng ML-DSA giúp tự động hóa mới theo kịp bước chuyển đó."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "İK ve bordro: imzalı değişiklik istekleri sahte banka bilgisi güncellemelerini durdurur",
+ "seoTitle": "İK ve bordroda yapay zekâ ajanları: imzalı banka bilgisi ve maaş değişiklikleri",
+ "description": "Bir çalışanın banka bilgilerini değiştirmek için sahte bir istek, yaygın bir bordro dolandırıcılığıdır. İK ve bordro ajanları aralarında değişiklik ilettiğinde her isteği imzalamak, kimin istediğini ve yolda hiçbir şeyin değişmediğini gösterir.",
+ "summary": "Bordro ajanının uygulamadan önce kontrol edebileceği maaş ve banka bilgisi değişiklikleri.",
+ "tldr": "<p>Birinin bir çalışanın maaşının yeni bir hesaba gitmesini istediği bordro yönlendirme (payroll diversion) dolandırıcılığı iyi bilinen bir dolandırıcılıktır. İK asistanları ve bordro ajanları bu değişiklikleri birbirine iletmeye başladıkça, bordro tarafı isteğin doğru ajandan geldiğini, değişmediğini ve eski bir isteğin tekrar oynatılmadığını kontrol etmelidir. Her değişiklik isteğini imzalamak ona bu kontrolü verir ve imzalı bir onay, İK'ya nelerin uygulandığının kaydını verir. Çalışanın isteyip istemediğini kanıtlamaz; bunu sizin oturum açma ve onay adımınız yapar.</p>",
+ "body": "\n<h2>Ajanların değişiklik ilettiği yerler</h2>\n<ul>\n<li>Bir İK asistanı bir çalışandan banka bilgisi değişikliği alır ve bordroya gönderir.</li>\n<li>Bir ücretlendirme ajanı onaylanmış bir zammı bordro sistemine gönderir.</li>\n<li>Bir eleme ajanı bir kısa listeyi bir işe alımcının asistanına gönderir.</li>\n</ul>\n\n<h2>İmzalama ne ekler</h2>\n<ol>\n<li>İK ajanı değişikliği, bordro ajanına yöneltilmiş şekilde anahtarıyla imzalar.</li>\n<li>Bordro ajanı imzayı, alıcıyı, tazeliği ve tekrar oynatmayı kontrol eder. Değiştirilmiş bir hesap numarası <code>bad_signature</code> ile başarısız olur.</li>\n<li>Bordro, istek kimliğini alıntılayarak uyguladığı şeyin imzalı bir onayını verir.</li>\n</ol>\n\n<h2>Ne yapmaz</h2>\n<ul>\n<li>Bir kişinin istediğini kanıtlamaz. Bir imza hangi anahtarın imzaladığını kanıtlar.</li>\n<li>Bir maaş değişikliğine izin verilip verilmediğini kontrol etmez. Onay kurallarınız bunu yapar.</li>\n<li>Kişisel veri kuralları, gönderdiğiniz her şey için geçerliliğini korur. İmzalama varsayılan olarak şifrelemez; mesaj sistemler arasında kişisel veri taşıyorsa imzalayın ve şifreleyin.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değişmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve tek başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değildir, yalnızca iç incelemeden geçmiştir ve dış denetim yoktur, bu sektörde henüz müşterisi yoktur. ML-DSA-44 ile imzalar. Örnek isimler ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "İmzalı mesajlar bordro yönlendirme dolandırıcılığını durdurabilir mi?",
+   "Bir kısmını durdurur: kendi sistemleriniz arasında sahte hazırlanmış ya da değiştirilmiş bir değişiklik isteği. Çalışanın hesabını ele geçirip normal kanaldan isteyen bir saldırganı durdurmaz. Banka değişiklikleri için eski adrese bildirim gibi ikinci bir onay tutun."
+  ],
+  [
+   "Bu, işe alımda yapay zekâ kurallarına yardımcı olur mu?",
+   "Yalnızca bir kayıt olarak. New York City'nin otomatik istihdam karar araçlarına ilişkin Local Law 144 gibi kurallar, yanlılık denetimleri ve bildirimler ister. Bir eleme ajanının ne önerdiğinin ve ne zaman önerdiğinin imzalı kaydı, ne olduğunu göstermeye yardımcı olabilir. Bir yanlılık denetimi değildir."
+  ]
+ ]
+}

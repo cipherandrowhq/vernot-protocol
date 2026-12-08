@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Producție: ordine de lucru și modificări de valori de consemn semnate, de la agenți AI",
+ "seoTitle": "Agenți AI în producție: ordine de lucru și modificări de valori de consemn semnate",
+ "description": "Fabricile adaugă agenți care programează lucrări, schimbă rețete și emit ordine de mentenanță. Cum permite semnarea fiecărei instrucțiuni liniei să refuze una modificată sau reluată și cum se potrivește alături de IEC 62443.",
+ "summary": "Ordine de lucru și modificări de rețetă pe care linia le poate verifica înainte să le ruleze.",
+ "tldr": "<p>Când un agent de planificare sau de mentenanță trimite spre linie un ordin de lucru, o rețetă sau o modificare a unei valori de consemn, sistemul receptor ar trebui să verifice cine l-a trimis, că este nemodificat și că nu este o reluare. Semnarea fiecărei instrucțiuni cu cheia ML-DSA-44 a agentului îi oferă aceste verificări și lasă o înregistrare a ceea ce s-a cerut. Funcționează alături de zonele și conductele (zones and conduits) IEC 62443, nu în locul lor.</p>",
+ "body": "\n<h2>Unde dau agenții ordine</h2>\n<ul>\n<li>Un agent de programare lansează lucrări către o celulă de producție.</li>\n<li>Un agent de proces propune o modificare de rețetă sau de valoare de consemn.</li>\n<li>Un agent de mentenanță emite un ordin de lucru și blochează (lockout) o mașină.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul semnează instrucțiunea, adresată gateway-ului de margine (edge) al acelei celule.</li>\n<li>Gateway-ul verifică semnătura, destinatarul, prospețimea și reluarea și transmite mai departe doar ce s-a verificat.</li>\n<li>Semnează înapoi ce a aplicat, astfel încât ambele părți dețin aceeași înregistrare.</li>\n</ol>\n<p>Este același model ca în <a href=\"/robots.html\">demonstrația cu roboți</a> și în <a href=\"/blog/receipts-for-robot-decisions.html\">Chitanțe pentru deciziile roboților</a>.</p>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu verifică dacă o valoare de consemn este sigură. Sistemele de siguranță și limitele decid în continuare.</li>\n<li>Nu securizează rețeaua fabricii.</li>\n<li>Semnarea adaugă câteva milisecunde și o semnătură de 2,420 de octeți per mesaj, deci se potrivește ordinelor și modificărilor, nu datelor de senzori cu frecvență mare.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin el însuși, conform cu vreo regulă. Nu este încă la versiunea 1.0, a avut doar revizuiri interne și nu are audit extern, și nu are încă clienți în acest sector. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Face VERNOT o fabrică conformă cu IEC 62443?",
+   "Nu. IEC 62443 acoperă întregul program de securitate pentru sistemele industriale. Mesajele semnate sunt un control care poate sprijini integritatea mesajelor și autentificarea între agenți și sistemele pe care le instruiesc."
+  ],
+  [
+   "Pot PLC-urile să verifice semnături ML-DSA?",
+   "De obicei nu direct. Verificați semnăturile în gateway sau în serviciul de margine din fața controlerului, apoi transmiteți mai departe doar instrucțiunile verificate."
+  ]
+ ]
+}

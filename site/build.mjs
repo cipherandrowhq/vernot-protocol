@@ -1,0 +1,437 @@
+// Builds the VERNOT site into dist/ (full pages) and dist-artifact/ (the same, with
+// index.html as a fragment for a single-file preview).
+// Preview is the default: every page is noindex and robots.txt blocks all crawlers.
+// LAUNCH=1 SITE_URL=https://... node build.mjs makes the crawlable launch build.
+import { mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, cpSync, existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SITE, PRICE, NAV, CTA, esc } from "./content/site.mjs";
+import { PAGES, SIDE, faqBlock } from "./content/pages.mjs";
+import { OPTIMIZED_LINE } from "./content/levels.mjs";
+import { errorsJson } from "./content/errors.mjs";
+import { POSTS } from "./content/posts.mjs";
+import { PAGE_QA, PAGE_TYPE } from "./content/aeo.mjs";
+import { securityHeaders } from "./security-headers.mjs";
+import { robotsTxt } from "./lib/crawlers.mjs";
+import { openapi, apiCatalog, AGENT_RULE } from "./content/openapi.mjs";
+import { cloudPrompts } from "./content/agent-setup.mjs";
+import { LANGS } from "./i18n/langs.mjs";
+import { UI_EN } from "./i18n/ui.mjs";
+import { fingerprint, loadLang } from "./i18n/source.mjs";
+import { pageKey, pageFingerprint, loadPages, applyPage } from "./i18n/pages.mjs";
+// The engine that serves the open endpoints (lookups, third-party verify, anchors).
+const API_URL = (process.env.VERNOT_API_URL || "https://api." + new URL(SITE.url).hostname).replace(/\/$/, "");
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const LAUNCH = process.env.LAUNCH === "1";
+// STATS=1 turns on cookieless site stats (assets/stats.js -> functions/api/e.js -> PostHog). Off by default.
+const STATS = process.env.STATS === "1";
+const abs = p => SITE.url + "/" + p.replace(/index\.html$/, "");
+const stripTags = h => h.replace(/<[^>]+>/g, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+
+// ---------- code inlining ----------
+const code = {};
+const inlineCode = html => html.replace(/__CODE:([\w-]+):(all|\d+-\d+)__/g, (_, name, range) => {
+  const file = ["mjs", "mts", "py"].map(x => join(ROOT, "content/code", `${name}.${x}`)).find(f => existsSync(f));
+  code[name] ??= readFileSync(file, "utf8").split("\n");
+  let lines = code[name];
+  if (range !== "all") { const [a, b] = range.split("-").map(Number); lines = lines.slice(a - 1, b); }
+  return esc(lines.join("\n").replace(/\n+$/, ""));
+});
+
+// ---------- schema.org ----------
+const OG = SITE.url + "/assets/og.png";
+// The VERNOT mark (Block V, rounded). Coloured by .vmark .k / .g in style.css; same shape as assets/vernot-favicon.svg.
+const VMARK = '<svg class="vmark" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><rect x="0" y="0" width="14" height="14" rx="3.5" class="k"/><rect x="66" y="0" width="14" height="14" rx="3.5" class="k"/><rect x="0" y="16.5" width="14" height="14" rx="3.5" class="k"/><rect x="66" y="16.5" width="14" height="14" rx="3.5" class="k"/><rect x="16.5" y="33" width="14" height="14" rx="3.5" class="g"/><rect x="49.5" y="33" width="14" height="14" rx="3.5" class="g"/><rect x="16.5" y="49.5" width="14" height="14" rx="3.5" class="g"/><rect x="49.5" y="49.5" width="14" height="14" rx="3.5" class="g"/><rect x="33" y="66" width="14" height="14" rx="3.5" class="g"/></svg>';
+
+// Trademark: VERNOT™ on the first visible mention in a page's body (not in code or tags).
+const markTM = (html) => {
+  let skip = 0, done = false;
+  return html.replace(/(<[^>]+>)|([^<]+)/g, (m, tag, text) => {
+    if (tag) { if (/^<(pre|code|script|style|svg)\b/i.test(tag)) skip++; else if (/^<\/(pre|code|script|style|svg)>/i.test(tag)) skip = Math.max(0, skip - 1); return m; }
+    if (done || skip || /VERNOT™/.test(text)) { if (/VERNOT™/.test(text)) done = true; return m; }
+    return text.replace(/\bVERNOT\b(?!™)/, () => { done = true; return "VERNOT™"; });
+  });
+};
+const tmTitle = (t) => t.replace(/\bVERNOT\b(?!™)/, "VERNOT™");
+
+const ORG = { "@type": "Organization", "@id": SITE.url + "/#org", name: "Cipher & Row", url: SITE.url + "/", logo: OG, brand: { "@type": "Brand", name: "VERNOT", slogan: SITE.tagline }, contactPoint: [{ "@type": "ContactPoint", contactType: "sales", email: SITE.contact }, { "@type": "ContactPoint", contactType: "security", email: SITE.security }] };
+const AVAIL = SITE.cloudOpen ? "https://schema.org/InStock" : "https://schema.org/PreOrder";
+const AUTHOR = { "@type": "Person", name: SITE.author.name, jobTitle: SITE.author.jobTitle, worksFor: { "@id": SITE.url + "/#org" } };
+const faqLd = items => ({ "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: stripTags(a) } })) });
+const crumbsLd = crumbs => ({ "@type": "BreadcrumbList", itemListElement: [["Home", ""], ...crumbs].map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, ...(p !== undefined ? { item: abs(p) } : {}) })) });
+const SOFTWARE = {
+  "@type": "SoftwareApplication", name: "VERNOT", alternateName: "Verified Notation",
+  applicationCategory: "DeveloperApplication", operatingSystem: "Any", url: SITE.url + "/",
+  description: SITE.description, publisher: { "@id": SITE.url + "/#org" },
+  // No offers here: the protocol is free, and VERNOT Cloud prices live only on cipherandrow.com.
+};
+function schemaFor(page) {
+  const g = [];
+  for (const k of page.schema || []) {
+    if (k === "org") g.push(ORG);
+    if (k === "site") g.push({ "@type": "WebSite", "@id": SITE.url + "/#site", name: "VERNOT", alternateName: "Verified Notation", url: SITE.url + "/", publisher: { "@id": SITE.url + "/#org" } });
+    if (k === "software") g.push(SOFTWARE);
+    if ((k === "faq" || (k === "software" && page.path === "hosted.html")) && page.faq) g.push(faqLd(page.faq.map(f => [f.q, f.a])));
+    if (k === "techarticle") g.push({ "@type": "TechArticle", headline: page.title, description: page.description, url: abs(page.path), image: OG, datePublished: SITE.updated, dateModified: SITE.updated, author: AUTHOR, publisher: { "@id": SITE.url + "/#org" } });
+    if (k === "webpage") g.push({ "@type": PAGE_TYPE[page.path] || "WebPage", name: page.title, description: page.description, url: abs(page.path), dateModified: SITE.updated, publisher: { "@id": SITE.url + "/#org" } });
+  }
+  if (PAGE_QA[page.path]) g.push(faqLd(PAGE_QA[page.path]));
+  if (page.path === "integration-review.html") g.push({ "@type": "Service", name: "VERNOT integration review", serviceType: "Protocol integration review", provider: { "@id": SITE.url + "/#org" }, url: abs(page.path), description: page.description });
+  if (page.blogIndex) g.push({ "@type": "Blog", "@id": SITE.url + "/blog/#blog", name: "VERNOT blog", url: SITE.url + "/blog/", publisher: { "@id": SITE.url + "/#org" }, blogPost: POSTS.map(p => ({ "@type": p.howto ? "TechArticle" : "BlogPosting", headline: p.title, url: abs(`blog/${p.slug}.html`), datePublished: p.date })) });
+  if (page.crumbs) g.push(crumbsLd(page.crumbs));
+  if (page.post) {
+    const p = page.post;
+    g.push({ "@type": p.howto ? "TechArticle" : "BlogPosting", headline: p.title, description: p.description, url: abs(page.path), image: OG, datePublished: p.date, dateModified: p.date, inLanguage: page.lang || "en", author: AUTHOR, publisher: { "@id": SITE.url + "/#org" }, mainEntityOfPage: abs(page.path), isPartOf: { "@type": "Blog", name: "VERNOT blog", url: SITE.url + "/blog/" } });
+    if (p.faq?.length) g.push(faqLd(p.faq));
+    const steps = [...p.body.matchAll(/<h2>Step \d+: ([^<]+)<\/h2>/g)].map(m => m[1]);
+    if (p.howto && steps.length) g.push({ "@type": "HowTo", name: p.title, description: p.description, url: abs(page.path), step: steps.map((name, i) => ({ "@type": "HowToStep", position: i + 1, name, text: name })) });
+  }
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": g }).replace(/</g, "\\u003c");
+}
+
+// Pages from content/aeo.mjs get a "Questions" section, placed before the "Next" link when there is one.
+const withQa = (page, body) => {
+  const qa = PAGE_QA[page.path];
+  if (!qa) return body;
+  const block = `<h2 id="questions">Questions</h2>${qa.map(([q, a]) => `<section class="qa"><h3>${q}</h3><div class="a"><p>${esc(a)}</p></div></section>`).join("")}`;
+  const i = body.lastIndexOf('<p class="next">');
+  return i < 0 ? body + "\n" + block : body.slice(0, i) + block + "\n" + body.slice(i);
+};
+
+// ---------- links to VERNOT Cloud ----------
+// The paid pages moved to the Cipher & Row site; old links in posts and docs point there.
+const CLOUD_PAGES = [[/\/hosted\.html#pricing/g, "/pricing.html"], [/\/hosted\.html/g, "/vernot-cloud.html"], [/\/integration-review\.html/g, "/integration-review.html"], [/\/early-access\.html/g, "/early-access.html"], [/\/cipher-and-row\.html/g, "/company.html"]];
+const toCloud = s => CLOUD_PAGES.reduce((t, [re, to]) => t.replace(new RegExp(`(href=")${re.source}`, "g"), `$1${SITE.cloud}${to}`), s);
+
+// ---------- docs page tools: heading ids, "On this page", copy page ----------
+const slug = t => stripTags(t).toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "section";
+// Gives every h2 an id (keeping existing ones) and returns the list for the "On this page" menu.
+function withHeadingIds(body) {
+  const seen = new Set(), toc = [];
+  const out = body.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (m, attrs, inner) => {
+    let id = /\sid="([^"]+)"/.exec(attrs)?.[1];
+    if (!id) { id = slug(inner); while (seen.has(id)) id += "-2"; attrs += ` id="${id}"`; }
+    seen.add(id); toc.push([id, stripTags(inner)]);
+    return `<h2${attrs}>${inner}</h2>`;
+  });
+  return { out, toc };
+}
+const mdPath = p => p.replace(/\.html$/, ".md");
+const pageTools = page => `<div class="page-tools"><div class="pt-split"><button type="button" class="pt-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy page</span></button><button type="button" class="pt-more" aria-haspopup="menu" aria-expanded="false" aria-label="More ways to use this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="pt-menu" role="menu" hidden><a role="menuitem" href="/${mdPath(page.path)}"><b>View as Markdown</b><small>Plain text of this page</small></a><a role="menuitem" data-ask="claude" href="https://claude.ai/new" target="_blank" rel="noopener"><b>Open in Claude</b><small>Ask questions about this page</small></a><a role="menuitem" data-ask="chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener"><b>Open in ChatGPT</b><small>Ask questions about this page</small></a></div></div><span class="pt-status" role="status" aria-live="polite"></span></div>`;
+const tocBlock = (toc, T = UI_EN) => toc.length < 2 ? "" : `<aside class="toc-side" aria-label="${T.onThisPage}"><p>${T.onThisPage}</p><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join("")}</ul></aside>`;
+
+// ---------- layout ----------
+const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions" };
+function layout(page, { fragment }) {
+  const T = { ...UI_EN, ...(page.ui || {}) };
+  const lang = page.lang || "en", L = LANGS.find(l => l.code === lang);
+  const depth = page.path.split("/").length - 1;
+  const rel = depth ? "../".repeat(depth) : "";
+  const nav = NAV.map(([href, label]) => { const h = lang !== "en" && href === "/blog/index.html" ? `/${lang}${href}` : href; return `<a href="${h}"${"/" + page.path === h ? ' aria-current="page"' : ""}>${page.lang ? T[NAV_KEY[href]] || label : label}</a>`; }).join("");
+  const crumbs = page.crumbs ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="/index.html">${T.home}</a>${page.crumbs.map(([name, p]) => ` / ${p !== undefined ? `<a href="/${p}">${name}</a>` : `<span aria-current="page">${name}</span>`}`).join("")}</nav>` : "";
+  const side = SIDE.map(([g, items]) => `<h4>${g.replace("&", "&amp;")}</h4><ul>${items.map(([href, label]) => `<li><a href="${href}"${"/" + page.path === href ? ' aria-current="page"' : ""}>${label}</a></li>`).join("")}</ul>`).join("");
+  let body = withQa(page, page.body).replace("__FAQ__", page.faq ? faqBlock(page.faq) : "").replace("__CRUMBS__", crumbs);
+  body = markTM(inlineCode(body));
+  let toc = [];
+  if (page.side || page.post) {
+    ({ out: body, toc } = withHeadingIds(body));
+    if (!page.hero) body = body.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/, `$1\n${pageTools(page)}`);
+  }
+  // A wide hero above the docs grid carries the page's h1, so the page tools go under it.
+  const hero = page.hero ? markTM(page.hero).replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/, `$1\n${pageTools(page)}`) : "";
+  const head = `<title>${tmTitle(esc(page.seoTitle || page.title))}</title>
+<meta name="description" content="${esc(page.description)}">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+${LAUNCH ? '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">\n' : '<meta name="robots" content="noindex,nofollow">\n'}<link rel="canonical" href="${abs(page.path)}">
+<link rel="alternate" type="text/markdown" href="/${mdPath(page.path)}">
+<meta property="og:type" content="${page.post ? "article" : "website"}">
+<meta property="og:locale" content="${L ? L.og : "en_US"}">${(page.alts || []).map(([hl, p]) => `\n<link rel="alternate" hreflang="${hl}" href="${abs(p)}">`).join("")}
+<meta property="og:site_name" content="VERNOT">
+<meta property="og:title" content="${esc(page.title)}">
+<meta property="og:description" content="${esc(page.description)}">
+<meta property="og:url" content="${abs(page.path)}">
+<meta property="og:image" content="${OG}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/vernot-favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="VERNOT blog" href="/blog/feed.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="/assets/style.css">${(page.styles || []).map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
+<script type="application/ld+json">${schemaFor(page)}</script>${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
+  const markup = `${LAUNCH ? "" : `<div class="preview-flag" role="region" aria-label="Preview notice">${T.preview}</div>\n`}<a class="skip" href="#main">${T.skip}</a>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
+<button type="button" class="search-btn" aria-haspopup="dialog" aria-label="${T.searchDocs}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>${T.search}</span><kbd>⌘K</kbd></button>
+<button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>${T.menu}</button>
+<nav class="nav" id="site-nav" aria-label="Main">${nav}<span class="tag">draft-00</span><a class="btn" href="${CTA.href}">${page.lang ? (SITE.cloudOpen ? T.ctaOpen : T.cta) : CTA.label}</a></nav>
+</div></header>
+${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</div></section>\n` : ""}<div class="docs wrap"><nav class="side" aria-label="Docs"><details open><summary>Docs pages</summary>${side}</details></nav><main id="main" class="doc">${body}</main>${tocBlock(toc, T)}</div>` : `<main id="main">${page.post ? body.replace("</article></section>", `</article>${tocBlock(toc, T)}</section>`) : body}</main>`}
+<footer class="band foot rule-top"><div class="wrap">
+<div><a class="brand" href="/index.html">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
+<a class="foot-cr" href="${SITE.cloud}/company.html"><span>${T.footStewarded}</span><img class="cr-logo" src="/assets/cr-logo.svg" alt="Cipher &amp; Row" width="96" height="38"><sup class="tm">®</sup></a>
+<p style="margin-top:12px;max-width:46ch">${esc(T.footAbout)}</p>
+<p>${esc(T.footRights)}${SITE.patentPending ? " " + esc(T.footPatent) : ""}</p>${page.alts && !page.post ? readIn(page.alts, page.lang, "margin-top:12px") : ""}</div>
+<div><h4>${T.protocol}</h4><ul><li><a href="/quickstart.html">${T.quickstart}</a></li><li><a href="/how-to-use.html">${T.howToUse}</a></li><li><a href="/how-it-works.html">${T.howItWorks}</a></li><li><a href="/spec.html">${T.spec}</a></li><li><a href="/test-vectors.html">${T.testVectors}</a></li><li><a href="/format-comparison.html">${T.formats}</a></li><li><a href="/sdks.html">${T.sdks}</a></li><li><a href="/high-volume.html">${T.highVolume}</a></li><li><a href="/robots.html">${T.robots}</a></li><li><a href="/security.html">${T.security}</a></li></ul></div>
+<div><h4>${T.learn}</h4><ul><li><a href="/industries.html">${T.industries}</a></li><li><a href="/use-cases.html">${T.useCases}</a></li><li><a href="/signed-webhooks.html">${T.webhooks}</a></li><li><a href="${page.lang ? `/${lang}` : ""}/blog/index.html">${T.blog}</a></li><li><a href="/faq.html">${T.faq}</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
+<div><h4>${T.ecosystem}</h4><ul><li><a href="/extensions.html">${T.extensions}</a></li><li><a href="/community.html">${T.community}</a></li><li><a href="/playground.html">${T.playground}</a></li><li><a href="/checker.html">${T.checker}</a></li><li><a href="/press.html">${T.press}</a></li><li><a href="${SITE.cloud}/">${esc(T.cloud)}</a></li></ul></div>
+<div><h4>${T.contact}</h4><ul><li><a href="mailto:${SITE.contact}">${T.email}</a></li><li><a href="mailto:${SITE.security}">${T.vuln}</a></li>${SITE.status ? `<li><a href="${SITE.status}/">${T.status}</a></li>` : ""}<li><a href="${SITE.cloud}/legal.html">${T.legal}</a></li></ul></div>
+</div></footer>
+<script src="/assets/site.js" defer></script>${(page.scripts || []).map(h => `\n<script src="${h}" defer></script>`).join("")}`;
+  const out = fragment ? `<meta charset="utf-8">\n${head}\n${markup}` : `<!doctype html>\n<html lang="${lang}"${L?.dir ? ` dir="${L.dir}"` : ""}>\n<head>\n<meta charset="utf-8">\n${head}\n</head>\n<body>\n${markup}\n</body>\n</html>\n`;
+  // Root-relative links become relative so the site works from any folder or host.
+  return toCloud(page.lang ? localLinks(out, lang) : out).replace(/(href|src)="\/(?!\/)/g, `$1="${rel}`).replace(/hello@cipherandrow\.com/g, SITE.contact);
+}
+
+// ---------- blog pages ----------
+const fmtDate = (d, lang = "en") => new Date(d + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+// A post with a draft note must not reach a launch build; previews show the note at the top.
+const drafts = POSTS.filter(p => p.draft);
+if (SITE.launch && drafts.length) throw new Error(`draft posts in a launch build: ${drafts.map(p => p.slug).join(", ")}`);
+
+// ---------- translations (i18n/<code>.mjs) ----------
+// A translated post is published only while its `src` matches the English post's fingerprint
+// (launch builds; previews publish stale ones too). Code, links and placeholders stay as in English.
+const TR = {}, stale = [];
+for (const l of LANGS) {
+  if (!existsSync(join(ROOT, "i18n", `${l.code}.mjs`))) continue;
+  const t = await loadLang(l.code);
+  const posts = {};
+  for (const p of POSTS) {
+    const x = t.posts?.[p.slug];
+    if (!x) continue;
+    if (x.src !== fingerprint(p)) { stale.push(`${l.code}/${p.slug}`); if (LAUNCH) continue; }
+    posts[p.slug] = { ...p, ...x, src: undefined };
+  }
+  // Translated site pages: i18n/<code>/pages/<key>.json (see i18n/pages.mjs).
+  const tp = loadPages(join(ROOT, "i18n", l.code, "pages")), pages = {};
+  for (const p of PAGES) {
+    const x = tp[pageKey(p.path)];
+    if (!x) continue;
+    if (x.src !== pageFingerprint(p)) { stale.push(`${l.code}/${p.path}`); if (LAUNCH) continue; }
+    pages[p.path] = x;
+  }
+  if (Object.keys(posts).length || Object.keys(pages).length) TR[l.code] = { lang: l, ui: t.ui || {}, posts, pages };
+}
+if (stale.length) {
+  const bySlug = {};
+  for (const x of stale) { const [c, s] = x.split("/"); (bySlug[s] ??= []).push(c); }
+  console.warn(`stale translations${LAUNCH ? " left out" : " (published in preview only)"}: ${Object.entries(bySlug).map(([s, cs]) => `${s} (${cs.length === Object.keys(TR).length || cs.length === LANGS.length ? "all languages" : cs.join(" ")})`).join(", ")}`);
+}
+// hreflang alternates of a post or the blog index: English, every language that has it, x-default.
+const altsFor = slug => {
+  const path = (code) => `${code === "en" ? "" : code + "/"}blog/${slug ? slug + ".html" : "index.html"}`;
+  const codes = Object.keys(TR).filter(c => !slug || TR[c].posts[slug]);
+  return codes.length ? [["en", path("en")], ...codes.map(c => [c, path(c)]), ["x-default", path("en")]] : undefined;
+};
+// In a translated page or post, links to other translated pages, posts and the blog index stay in that language.
+const localLinks = (html, code) => html
+  .replace(/href="\/blog\/([\w-]+)\.html(?!" hreflang)/g, (m, s) => s === "index" || TR[code].posts[s] ? `href="/${code}/blog/${s}.html` : m)
+  .replace(/href="\/([\w-]+\.html)(?=["#])(?!" hreflang)/g, (m, p) => TR[code].pages[p] ? `href="/${code}/${p}` : m);
+const pageAlts = path => {
+  const codes = Object.keys(TR).filter(c => TR[c].pages[path]);
+  return codes.length ? [["en", path], ...codes.map(c => [c, `${c}/${path}`]), ["x-default", path]] : undefined;
+};
+for (const p of PAGES) { const a = pageAlts(p.path); if (a) p.alts = a; }
+const trSitePages = Object.keys(TR).flatMap(c => Object.keys(TR[c].pages).map(path => {
+  const p = PAGES.find(q => q.path === path), x = applyPage(p, TR[c].pages[path]);
+  return { ...x, path: `${c}/${path}`, lang: c, ui: TR[c].ui, alts: pageAlts(path), body: localLinks(x.body, c), hero: x.hero && localLinks(x.hero, c) };
+}));
+
+function postPage(p, code) {
+  const T = { ...UI_EN, ...(code ? TR[code].ui : {}) };
+  const pre = code ? code + "/" : "";
+  const L = x => code ? localLinks(x, code) : x;
+  const by = code ? T.authorTitle : SITE.author.jobTitle;
+  return {
+    path: `${pre}blog/${p.slug}.html`, title: p.title, seoTitle: p.seoTitle, description: p.description, post: p,
+    lang: code, ui: code ? TR[code].ui : undefined, alts: altsFor(p.slug),
+    schema: ["org"], crumbs: [[T.blog, `${pre}blog/index.html`], [p.title]],
+    body: L(`<section class="band post-band"><article class="post">__CRUMBS__
+<h1>${p.title}</h1>
+<p class="meta">${T.by} ${SITE.author.name}, ${esc(by)}. <time datetime="${p.date}">${fmtDate(p.date, code || "en")}</time>${SITE.launch ? "" : " " + T.draft}</p>
+${p.draft ? `<p class="note"><strong>Draft note:</strong> ${p.draft}</p>` : ""}
+<div class="tldr"><h2>${T.shortAnswer}</h2>${p.tldr}</div>
+${p.body}
+${p.faq?.length ? `<h2>${T.questions}</h2>${p.faq.map(([q, a]) => `<section class="qa"><h3>${q}</h3><div class="a"><p>${a}</p></div></section>`).join("")}` : ""}
+<aside class="post-close" aria-label="About VERNOT"><p class="pc-tag">${esc(T.tagline)} <span>${esc(T.subline)}</span></p><p class="pc-works">${esc(T.worksWith)}.</p><p>${esc(T.closing)} <a href="/how-to-use.html">${T.howToUseVernot}</a> · <a href="/use-cases.html">${T.useCases}</a></p></aside>
+${langLinks(p.slug, code)}<p class="small" style="margin-top:32px">${T.moreFrom} <a href="/${pre}blog/index.html">${T.blogName}</a>.</p>
+</article></section>`),
+  };
+}
+// "Read in" row under a post: the post in every other language it exists in.
+function langLinks(slug, code) { return readIn(altsFor(slug), code); }
+function readIn(alts, code, style = "margin-top:24px") {
+  if (!alts) return "";
+  const name = c => c === "en" ? "English" : LANGS.find(l => l.code === c).name;
+  const T = { ...UI_EN, ...(code ? TR[code].ui : {}) };
+  return `<nav class="small read-in" aria-label="${esc(T.readIn)}" style="${style}">${T.readIn}: ${alts.filter(([c]) => c !== "x-default" && c !== (code || "en")).map(([c, p]) => `<a href="/${p}" hreflang="${c}" lang="${c}">${name(c)}</a>`).join(" · ")}</nav>\n`;
+}
+function blogIndexPage(code) {
+  const T = { ...UI_EN, ...(code ? TR[code].ui : {}) };
+  const pre = code ? code + "/" : "";
+  const posts = code ? POSTS.filter(p => TR[code].posts[p.slug]).map(p => TR[code].posts[p.slug]) : POSTS;
+  return {
+    path: `${pre}blog/index.html`, title: T.indexTitle, description: T.indexDesc, lang: code, ui: code ? TR[code].ui : undefined, alts: altsFor(),
+    schema: ["org"], crumbs: [[T.blog]], blogIndex: !code,
+    body: `<section class="band"><div class="wrap">
+<h1>${T.blog}</h1><p class="lede">${esc(T.indexLede)}</p>
+<div class="posts" style="margin-top:28px">${posts.map(p => `<a class="post-row" href="/${pre}blog/${p.slug}.html"><time datetime="${p.date}">${fmtDate(p.date, code || "en")}</time><div><h3>${p.title}</h3><p>${p.summary}</p></div></a>`).join("")}</div>
+</div></section>`,
+  };
+}
+const postPages = POSTS.map(p => postPage(p));
+const blogIndex = blogIndexPage();
+const trPages = Object.keys(TR).flatMap(c => [blogIndexPage(c), ...POSTS.filter(p => TR[c].posts[p.slug]).map(p => postPage(TR[c].posts[p.slug], c))]);
+// ALL_EN feeds llms.txt, llms-full.txt and search; translations are only HTML pages and the sitemap.
+const ALL_EN = [...PAGES, blogIndex, ...postPages];
+const ALL = [...ALL_EN, ...trPages, ...trSitePages];
+
+// ---------- llms.txt and llms-full.txt ----------
+// Markdown source of a page: a wide hero's title and lede, then the body.
+const mdSource = p => (p.hero ? (p.hero.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? "") + (p.hero.match(/<p class="lede">[\s\S]*?<\/p>/)?.[0] ?? "") : "") + p.body;
+function toMarkdown(html) {
+  return inlineCode(toCloud(html))
+    .replace(/<script[\s\S]*?<\/script>/g, "")
+    .replace(/<svg[\s\S]*?<\/svg>/g, "")
+    .replace(/<(div|nav) class="(presets|toc|rail|ticks|pointer)"[\s\S]*?<\/\1>/g, "")
+    .replace(/<input[^>]*>/g, "").replace(/<button[\s\S]*?<\/button>/g, "")
+    .replace(/<a class="post-row" href="([^"]+)"><time[^>]*>([^<]*)<\/time><div><h3>([\s\S]*?)<\/h3><p>([\s\S]*?)<\/p><\/div><\/a>/g, (_, h, d, t, s) => `\n- [${t}](${SITE.url}${h.replace(/^\/?/, "/")}) (${d}): ${s}`)
+    .replace(/<pre[^>]*>(?:<code>)?([\s\S]*?)(?:<\/code>)?<\/pre>/g, (_, c) => "\n```\n" + stripTags(c.replace(/\n/g, "\u0000")).replace(/\u0000/g, "\n") + "\n```\n")
+    .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/g, "\n# $1\n").replace(/<h2[^>]*>([\s\S]*?)<\/h2>/g, "\n## $1\n").replace(/<h3[^>]*>([\s\S]*?)<\/h3>/g, "\n### $1\n")
+    .replace(/<summary>([\s\S]*?)<\/summary>/g, "\n### $1\n")
+    .replace(/<tr[^>]*>([\s\S]*?)<\/tr>/g, (_, r) => "\n| " + [...r.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(m => stripTags(m[1])).join(" | ") + " |")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, (_, h, t) => `[${stripTags(t)}](${h.startsWith("/") ? SITE.url + h : h})`)
+    .replace(/<li[^>]*>/g, "\n- ").replace(/<\/(p|div|ol|ul|table|section|details)>/g, "\n")
+    .replace(/<(strong|b)>([\s\S]*?)<\/\1>/g, "**$2**").replace(/<code>([\s\S]*?)<\/code>/g, "`$1`")
+    .replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/__FAQ__/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function llmsTxt() {
+  const line = p => `- [${p.title}](${SITE.url}/${mdPath(p.path)}): ${p.description}`;
+  return `# VERNOT
+
+> ${SITE.description} Made by Cipher & Row. Post-quantum signing and verifying are free. Stamps are free up to ${PRICE.free.toLocaleString("en-US")} a month, then $${PRICE.base.toFixed(2)} per 1,000 ($${PRICE.bulk.toFixed(2)} per 1,000 above 1 million a month, $${PRICE.bulk2.toFixed(2)} per 1,000 above 10 million).
+
+Tagline: ${SITE.tagline} ${SITE.subline}
+
+Key facts:
+- Formats: two encodings, J (readable JSON) and N (compact binary), at three protection levels: signed (the default; use it unless you have a reason not to), signed and stamped, and signed and encrypted. Code and models read J; the signed wire is N bytes inside a JSON field. Spec names: NQ v2 (signed), BQE suite 0x03 (encrypted), attestation (stamp).
+- ${OPTIMIZED_LINE} Details: ${SITE.url}/high-volume.md
+- AI native: built for agent messages (typed agent message fields, in_reply_to links), with signing for MCP tool calls and results, A2A messages and x402 paid requests, recipient and reply checks, and receipts. Models read the plain JSON message; signatures stay out of the prompt.
+- VERNOT stands for Verified Notation. Say it ver·NOH (like Merlot); the T is silent. It is a protocol for AI agent messages, not a model or an agent framework.
+- What is new is the combination: a strict, drift proof agent message format, quantum safe signing built in, receipts, and support for MCP, A2A and (draft) x402.
+- Drift proof by design: 1,000 VERNOT-N decode and encode cycles were byte for byte identical. Limits: confidence is rounded to 4 decimals on the first encode; attachments are not carried in the binary formats.
+- Steps: the agent publishes its keys (MCP resource vernot://keys/public, or A2A extension urn:vernot:ext:keys:v1; discovery is a hint, so confirm keys from a trusted registry or a pinned key), signs locally with ML-DSA-44 (NIST FIPS 204, free, no cap), and the receiver verifies. Optional: Cipher & Row's hosted engine countersigns a stamp (attestation).
+- JSON envelope: {"vernot":1,"format":"NQ"|"NQ2"|"NQ3"|"NQ4"|"NQ5"|"NQ6"|"BQE"|"SJ1","key_id":"<hex>","wire":"<base64url>"}; the envelope is unsigned, wire is signed. The SDK sends NQ2 by default, NQ4 for a hybrid key, NQ5/NQ6 for ML-DSA-65/87 keys, and SJ1 (readable signed JSON) with format "json".
+- Encryption for private messages: X-Wing hybrid key exchange (X25519 + ML-KEM-768, NIST FIPS 203).
+- Carried in MCP params._meta["vernot/envelope"] or A2A 1.0 message metadata["vernot/envelope"]. Optional pre-hash mode (HashML-DSA-44 with SHA-256) for large messages; each key must opt in.
+- A2A binding: the VERNOT id is the A2A messageId, and role, contextId, taskId, referenceTaskIds and the id of the message replied to are signed, so signed parts cannot be moved into another task or conversation.
+- x402: a draft extension, request-receipt, has the buying agent sign the request it pays for (method, URL, body hash) bound to one payment, and the server sign a hash of what it delivered bound to the settlement. Private draft with a tested prototype; not submitted to the x402 Foundation.
+- Optional receipt log: attestations in an RFC 9162 Merkle log with ML-DSA signed checkpoints, kept at least 7 years. Revocations are published in a signed append only feed.
+- Spec: draft-00, written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), not yet submitted and not an IETF standard. Royalty free for implementers, with defensive termination.
+- Signed webhooks (preview): ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44. Preview only, may change before 1.0.
+- Replay protection: a signed message id and timestamp; verifiers refuse messages older than 5 minutes (default) or seen before.
+- Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT draft-00").
+- Status: ${LAUNCH ? `spec, SDK and test kit are open source; VERNOT Cloud (hosted) is on a waitlist and opens in ${SITE.cloudOpens}` : "private preview; spec, SDK, test kit and hosted service open at public launch"}.
+- Keys are generated by the customer; only public keys are registered. The engine keeps message fingerprints (SHA-256), key ids, times and check results, never message text.
+- Not yet audited by an outside firm (internal blind reviews only). Tested with NIST ACVP known answers, Wycheproof and X-Wing vectors, Tamarin models and fuzzing; not a NIST validation. Not CNSA 2.0 compliant (CNSA 2.0 needs ML-DSA-87 and ML-KEM-1024).
+- A VERNOT signature proves which key signed and that the message is unchanged. The stamp adds that it passed a named rule set, with an independent timestamp from the log. It does not prove the content is true.
+- API errors (VERNOT Cloud): RFC 9457 problem details with a stable \`error\` code, a \`message\`, a \`next\` step and \`retryable\`; branch on \`error\`, never the wording. Codes: ${SITE.url}/errors.html, machine list: ${SITE.url}/errors.json.
+- ML-DSA-44 is NIST security category 2 (at least as hard as a SHA-256 collision search). The cryptography library, @noble/post-quantum, has not been independently audited.
+
+## Pages
+${PAGES.map(line).join("\n")}
+
+## Blog
+${[blogIndex, ...postPages].map(line).join("\n")}
+
+## For agents
+${SITE.apiLive ? `- [OpenAPI description](${SITE.url}/openapi.json): open endpoints at ${API_URL}, no API key, 60 requests a minute per IP. Also listed at ${SITE.url}/.well-known/api-catalog (RFC 9727).
+- Look up a key: GET ${API_URL}/api/vernot/public-keys/{key_id}?signed=1 returns the registry signed record.
+- Check a signed message as a third party: POST ${API_URL}/api/vernot/verify with {"wire":"<base64url>"}. It does not check freshness or replay, so it never authorizes an action; the receiving agent still verifies locally.
+` : `- VERNOT Cloud API (${API_URL}): available when VERNOT Cloud opens (${SITE.cloudOpens}; waitlist now). It is not live yet, so do not call it. When it opens it will serve key lookups, third-party message checks, prices, quotes and a free sandbox, described in ${SITE.url}/openapi.json. Signing and verifying never need it: use the SDK or the MCP server locally.\n`}- Setting VERNOT up for a person: follow ${SITE.url}/agent-setup.md. Signing and verifying need no account and no API key; never ask for a key, never print or commit a secret key, and never sign up, accept terms or pay.
+- MCP server: claude mcp add vernot -- npx -y @vernotprotocol/mcp. Tools vernot_sign, vernot_verify, vernot_encrypt and vernot_check; keys stay local. ${SITE.launch ? "" : "Not published yet. "}
+${SITE.apiLive ? `- Sign a person up for VERNOT Cloud: ${AGENT_RULE} Prices: GET ${API_URL}/api/vernot/enterprise/prices. Quote: POST ${API_URL}/api/vernot/enterprise/quote. Free sandbox for a person: POST ${API_URL}/api/vernot/sandbox/request with their email; they confirm by email. With a VERNOT API key (X-API-Key): POST ${API_URL}/api/vernot/drafts prepares a plan change for the account's owners to confirm; GET or DELETE ${API_URL}/api/vernot/drafts/current reads or withdraws it.
+` : `- Sign a person up for VERNOT Cloud: ${AGENT_RULE} Until Cloud opens, join the waitlist (next line).\n`}- Join the VERNOT Cloud waitlist from code: POST ${SITE.cloud}/api/early-access with Accept: application/json and {"email": "...", "want": ["hosted"]}. Described in ${SITE.cloud}/openapi.json.
+
+## Optional
+- [Full text of this site for language models](${SITE.url}/llms-full.txt)
+- [VERNOT Cloud, the hosted service by Cipher & Row](${SITE.cloud}/llms.txt)
+${SITE.status ? `- [System status](${SITE.status}/)\n` : ""}`;
+}
+function llmsFull() {
+  return `# VERNOT: full site text\n\nSource: ${SITE.url}/ · Updated ${SITE.updated}\n\n` +
+    ALL_EN.map(p => `---\n\nURL: ${abs(p.path)}\n\n${toMarkdown(withQa(p, mdSource(p)).replace("__FAQ__", p.faq ? faqBlock(p.faq, { open: true }) : "").replace("__CRUMBS__", ""))}\n`).join("\n");
+}
+
+// ---------- robots, sitemap, feed ----------
+const robots = robotsTxt({ launch: LAUNCH, url: SITE.url, disallow: ["/admin/", "/account/"] });
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ALL.map(p => `  <url><loc>${abs(p.path)}</loc><lastmod>${p.post ? p.post.date : SITE.updated}</lastmod></url>`).join("\n")}\n</urlset>\n`;
+const feed = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>VERNOT blog</title><link>${SITE.url}/blog/</link><description>Post-quantum security for people who build AI agents.</description>\n${POSTS.map(p => `<item><title>${esc(p.title)}</title><link>${SITE.url}/blog/${p.slug}.html</link><guid>${SITE.url}/blog/${p.slug}.html</guid><pubDate>${new Date(p.date + "T12:00:00Z").toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join("\n")}\n</channel></rss>\n`;
+
+// ---------- write ----------
+// OUT_DIR builds only that directory (tests use it to build the launch site beside dist).
+for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, false]] : [["dist", false], ["dist-artifact", true]]) {
+  const out = resolve(ROOT, dir);
+  rmSync(out, { recursive: true, force: true });
+  const html = [];
+  // Code blocks scroll sideways, so keyboard users need to be able to focus them (WCAG scrollable-region-focusable).
+  const focusPre = s => s.replace(/<pre((?:\s[^>]*)?)>/g, (m, a) => /tabindex/.test(a) ? m : `<pre${a} tabindex="0">`);
+  const put = (p, s) => { if (p.endsWith(".html")) s = focusPre(s); mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); if (p.endsWith(".html")) html.push(s); };
+  for (const page of ALL) put(page.path, layout(page, { fragment: fragmentIndex && page.path === "index.html" }));
+  // Markdown copy of every page, for the "Copy page" button and for agents.
+  for (const page of ALL) put(mdPath(page.path), `${toMarkdown(withQa(page, mdSource(page)).replace("__FAQ__", page.faq ? faqBlock(page.faq, { open: true }) : "").replace("__CRUMBS__", ""))}\n\nSource: ${abs(page.path)}\n`);
+  // Search index for the header search: title, path, headings and the opening text of each page.
+  put("search.json", JSON.stringify(ALL_EN.map(p => {
+    const t = stripTags(inlineCode(withQa(p, p.body)).replace(/__CRUMBS__|__FAQ__/g, "").replace(/<(script|style|svg|pre|h1|h2)[^>]*>[\s\S]*?<\/\1>|<p class="meta">[\s\S]*?<\/p>/g, " "));
+    return { t: p.title.replace(/^VERNOT(™)?: /, ""), p: p.path, h: [...p.body.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m => stripTags(m[1])), x: t.slice(0, 600) };
+  })));
+  put("llms.txt", llmsTxt());
+  put("errors.json", errorsJson());
+  put("llms-full.txt", llmsFull());
+  put("robots.txt", robots);
+  // RFC 9116 security contact; Expires is a year from the build, so redeploy at least yearly.
+  put(".well-known/security.txt", `Contact: mailto:${SITE.security}\nExpires: ${new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: en\nCanonical: ${SITE.url}/.well-known/security.txt\n`);
+  put("openapi.json", JSON.stringify(openapi({ api: API_URL, site: SITE.url, cloud: SITE.cloud, live: SITE.apiLive, opens: SITE.cloudOpens }), null, 2));
+  // The RFC 9727 catalog advertises a live API, so it is published only once the Cloud API answers.
+  if (SITE.apiLive) put(".well-known/api-catalog", JSON.stringify(apiCatalog({ api: API_URL, site: SITE.url }), null, 2));
+  put("sitemap.xml", sitemap);
+  put("blog/feed.xml", feed);
+  for (const f of ["style.css", "site.js", "og.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
+  cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
+  cpSync(join(ROOT, "assets/robots"), join(out, "assets/robots"), { recursive: true });
+  // Customer portal (/account/): static page that calls the API's /api/vernot/portal/* routes.
+  // VERNOT_API_URL points it at the API; PORTAL_DEMO=1 makes it run on sample data.
+  const api = process.env.PORTAL_DEMO === "1" ? "demo" : (process.env.VERNOT_API_URL || "https://api." + new URL(SITE.url).hostname);
+  // Both are VERNOT Cloud pages: the open repo's export leaves portal/ and admin/ out, so build them only when present.
+  // The vernot.dev launch build leaves them out while Cloud is on a waitlist (Jack, 8 Dec 2026); preview builds
+  // keep them, and CLOUD_PAGES=1 puts them back for the Cloud launch build.
+  const cloudPages = !LAUNCH || process.env.CLOUD_PAGES === "1";
+  if (cloudPages && existsSync(join(ROOT, "portal"))) {
+    put("account/index.html", readFileSync(join(ROOT, "portal/index.html"), "utf8").replace("__VERNOT_API__", api));
+    // portal.js links to Cloud pages (early access) that only exist on the Cloud site: point them there.
+    // portal.js also gets the "Set up with your agent" prompts (content/agent-setup.mjs) in place of its placeholder.
+    const agentPrompts = JSON.stringify(cloudPrompts({ api: /^https:\/\//.test(api) ? api : API_URL }));
+    for (const f of ["portal.js", "portal.css", "scenes.js", "scenes.css"]) f.endsWith(".js") ? writeFileSync(join(out, "account", f), toCloud(readFileSync(join(ROOT, "portal", f), "utf8")).replace("/*__AGENT_PROMPTS__*/{}", () => agentPrompts)) : copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
+  }
+  // Staff console (/admin/): same API host, /api/vernot/admin/* routes, staff sign in. ADMIN_DEMO=1 runs it on sample data.
+  if (cloudPages && existsSync(join(ROOT, "admin"))) {
+    put("admin/index.html", readFileSync(join(ROOT, "admin/index.html"), "utf8").replace("__VERNOT_API__", process.env.ADMIN_DEMO === "1" ? "demo" : api));
+    for (const f of ["admin.js", "admin.css"]) copyFileSync(join(ROOT, "admin", f), join(out, "admin", f));
+  }
+  // Written last so the CSP hashes every inline script on every page. Preview builds also send
+  // X-Robots-Tag, since a Pages production branch on *.pages.dev is not noindexed by Cloudflare.
+  // connect-src: the API (portal, staff console, live registry in the checker) and Rekor (anchor check).
+  const connect = ["https://rekor.sigstore.dev", "https://rekor.sigstage.dev"];
+  if (/^https:\/\//.test(api)) connect.push(new URL(api).origin);
+  if (!connect.includes(new URL(API_URL).origin)) connect.push(new URL(API_URL).origin);
+  const apiHeaders = (SITE.apiLive ? `/.well-known/api-catalog\n  Content-Type: application/linkset+json\n  Access-Control-Allow-Origin: *\n` : "") + `/openapi.json\n  Access-Control-Allow-Origin: *\n`;
+  put("_headers", apiHeaders + securityHeaders({ html, connect, noindex: !LAUNCH }));
+  // The paid pages moved to the Cloud site; old links (API error hints, kit docs, search results) follow them.
+  put("_redirects", ["early-access", "pricing", "integration-review", "badge", "vernot-cloud"].map(p => `/${p}.html ${SITE.cloud}/${p}.html 301`).join("\n") + "\n");
+}
+console.log(`built ${ALL.length} pages (${LAUNCH ? "LAUNCH" : "preview, noindex"}) for ${SITE.url}`);

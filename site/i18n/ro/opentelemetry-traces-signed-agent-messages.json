@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry și VERNOT: trasee care arată ce mesaje au fost verificate",
+ "seoTitle": "OpenTelemetry pentru agenți AI: înregistrați verificările mesajelor semnate în span-uri",
+ "description": "Traseele OpenTelemetry arată ce au făcut agenții dumneavoastră. VERNOT arată cine a trimis fiecare mesaj și că este nemodificat. Înregistrați verificarea în span-ul care îl procesează.",
+ "summary": "Traseele spun ce s-a întâmplat în sistemul dumneavoastră. O semnătură dovedește ce a trimis un alt agent. Puneți rezultatul verificării pe span.",
+ "tldr": "<p>Traseele OpenTelemetry înregistrează ce au făcut agenții dumneavoastră: ce agent a fost invocat, ce instrumente au rulat, cât a durat. Convențiile sale pentru span-urile agenților GenAI (încă marcate Development) numesc span-uri precum <code>invoke_agent</code>. Un traseu este însă propria dumneavoastră evidență și nu poate dovedi ce v-a trimis un alt agent. Verificați fiecare mesaj VERNOT primit în span-ul care îl procesează și înregistrați rezultatul: verificat sau nu, id-ul cheii expeditorului, id-ul mesajului și orice motiv de respingere. Astfel, un traseu arată ce lucru a rulat pe baza unui mesaj pe care îl puteți dovedi și ce lucru nu.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">Convențiile OpenTelemetry pentru span-urile agenților GenAI</a> descriu span-uri pentru crearea și invocarea agenților, rularea instrumentelor și planificare. Sunt încă marcate Development. VERNOT se potrivește în ele.</p>\n\n<h2>Ce vă spune fiecare?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Traseu OpenTelemetry</th><th>Semnătură VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Răspunde la</td><td>Ce a rulat, în ce ordine, cât a durat</td><td>Cine a trimis acest mesaj și dacă este nemodificat</td></tr>\n<tr><td>Scris de</td><td>Propriile dumneavoastră servicii</td><td>Cheia agentului expeditor</td></tr>\n<tr><td>Dovadă pentru alții</td><td>Nu: este evidența dumneavoastră</td><td>Da: oricine are cheia publică poate verifica</td></tr>\n</tbody></table></div>\n\n<h2>Pasul 1: verificați în span-ul care procesează mesajul</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Afișează <code>A true replay</code>: prima livrare este verificată, iar același mesaj, din nou, este refuzat ca reluare. Ambele rezultate ajung pe span-urile lor.</p>\n\n<h2>Ce ar trebui pus pe span?</h2>\n<ul>\n<li>Dacă a fost verificat și motivul respingerii, dacă nu.</li>\n<li>Id-ul cheii expeditorului și id-ul mesajului, astfel încât un traseu să trimită la mesajul semnat.</li>\n<li>Nu semnătura sau conținutul mesajului. Păstrați mesajul semnat în depozitul dumneavoastră de mesaje.</li>\n</ul>\n<p>Numele <code>vernot.*</code> sunt sugestia noastră, nu convenții OpenTelemetry. VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Mai multe: <a href=\"/how-to-use.html\">Cum folosiți VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Înlocuiește VERNOT trasarea?",
+   "Nu. Trasarea arată timpii și fluxul din interiorul sistemului dumneavoastră. VERNOT dovedește cine a trimis un mesaj și că nu s-a schimbat. Răspund la întrebări diferite."
+  ],
+  [
+   "Fac atributele vernot.* parte din OpenTelemetry?",
+   "Nu. Sunt atribute personalizate pe care le sugerăm. Convențiile GenAI ale OpenTelemetry nu definesc semnături de mesaje."
+  ],
+  [
+   "Să pun semnătura în traseu?",
+   "Nu. Înregistrați rezultatul, id-ul cheii și id-ul mesajului. Păstrați mesajul semnat în sine în depozitul dumneavoastră de mesaje, unde poate fi verificat din nou mai târziu."
+  ]
+ ]
+}

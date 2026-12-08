@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Vận tải hàng hóa: xác nhận giá cước có chữ ký giữa agent của chủ hàng và agent của nhà vận chuyển",
+ "seoTitle": "Xác nhận giá cước có chữ ký cho AI agent vận tải và logistics",
+ "description": "Agent của chủ hàng xác nhận giá cước với agent của nhà vận chuyển. Ký bằng VERNOT, giá cước bị đổi sẽ bị từ chối. Mã đã kiểm thử.",
+ "summary": "Đổi $2.41 thành $1.41 trên đường truyền và chữ ký sẽ không hợp lệ.",
+ "tldr": "<p>Hãy ký xác nhận giá cước. Trong lần chạy của chúng tôi, việc đổi $2.41 thành $1.41 trên đường truyền bị từ chối với bad_signature.</p>",
+ "body": "\n<p>Xác nhận giá cước (rate confirmation) là một lời cam kết: tuyến này, mức giá này, các điều khoản này. Khi các agent thương lượng, cả hai bên cần cùng một văn bản, có chữ ký.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Khi chúng tôi chạy thử, giá cước bị đổi từ $2.41 thành $1.41 trên đường truyền bị từ chối với <code>bad_signature</code>, còn xác nhận thật được xác minh. Ở dạng VERNOT-N, bản xác nhận chỉ khoảng một trăm byte trước khi ký; xem <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT chứng minh ai đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và bên thứ ba đã thấy nó khi nào. VERNOT không làm cho quyết định của agent trở nên đúng, và tự nó không giúp bạn tuân thủ bất kỳ quy định nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập bên ngoài và chưa có khách hàng nào trong lĩnh vực này. Tên và số liệu trong ví dụ là bịa ra.</p>"
+}

@@ -1,0 +1,47 @@
+# Stamps and receipts (optional)
+
+Signing, verifying and signed trails need no account and no service. A stamp adds a receipt
+from a receipt log: proof that the message existed, and was checked, at a time. It uses the
+hosted VERNOT Cloud service, which needs an API key.
+
+VERNOT Cloud opens in Q1 2027. Until then you can ask for a free sandbox key: join the early
+access list at https://cipherandrow.com/early-access.html?want=sandbox and tick the sandbox box. Once
+approved, we email you a sign-in link and you create the key yourself in the dashboard. A
+sandbox key allows 1,000 stamps a month (10 a minute, hard stop) for 60 days; after that,
+stamping stops and signing and verifying keep working. The 2,500 free stamps a month on the
+pricing page is the planned free tier once Cloud opens, not the sandbox.
+
+## Stamp trail records
+
+Add `stamper=Stamper(api_url, api_key)` to `VernotCallbackHandler` or `VernotRunHooks` to stamp
+every trail record. By default stamping runs beside the agent and never holds it up; call
+`handler.trail.flush()` (or `hooks.trail.flush()`) before reading the file to wait for the last
+stamps. With `stamp="required"` the call is stamped before the tool runs, and a failed stamp
+stops the run (`stamp_failed`).
+
+## Stamp, with a queue for outages
+
+```python
+from vernot import Stamper, JsonFileStampStore
+
+stamper = Stamper("https://api.vernot.dev", api_key, store=JsonFileStampStore("stamps.json"),
+                  on_receipt=lambda wire_id, receipt: save(wire_id, receipt))
+stamper.start()                     # retries queued stamps every 15 s
+r = stamper.stamp(wire_bytes)       # r.status: stamped, pending, rejected or cap_reached
+```
+
+The message is valid the moment it is signed; only the receipt is late. Refusals are never retried.
+
+### Check a receipt offline
+
+```python
+from vernot.receipts import TrustedLog, verify_receipt
+
+v = verify_receipt(receipt, wire_bytes, resolver=attester_keys, logs=[TrustedLog(log_public_key, log_origin)],
+                   signer_resolver=signer_keys)
+if v.ok: print(v.trusted_time, v.results)   # historical: proves it existed and was checked, nothing more
+```
+
+No call to the service that issued it: the attester's key record, the log's public key and the
+wire are enough. Python does not check outside anchors (TSA, Rekor) yet.
+

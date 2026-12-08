@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "HR dan gaji: permintaan perubahan bertandatangan menghalang kemas kini butiran bank yang dipalsukan",
+ "seoTitle": "Ejen AI dalam HR dan gaji: perubahan butiran bank dan gaji bertandatangan",
+ "description": "Permintaan palsu untuk menukar butiran bank pekerja ialah penipuan gaji biasa. Menandatangani setiap permintaan menunjukkan siapa yang meminta dan tiada apa berubah.",
+ "summary": "Perubahan gaji dan butiran bank yang boleh disemak ejen gaji sebelum melaksanakannya.",
+ "tldr": "<p>Pengalihan gaji, di mana seseorang meminta gaji pekerja dihantar ke akaun baharu, ialah penipuan yang terkenal. Apabila pembantu HR dan ejen gaji mula menyerahkan perubahan ini sesama sendiri, bahagian gaji patut menyemak permintaan datang daripada ejen yang betul, tidak berubah dan bukan permintaan lama yang diulang tayang. Menandatangani setiap permintaan perubahan memberikan semakan itu, dan pengesahan bertandatangan memberi HR rekod tentang apa yang dilaksanakan. Ia tidak membuktikan pekerja yang meminta; log masuk dan langkah pengesahan anda yang melakukannya.</p>",
+ "body": "\n<h2>Di mana ejen menyerahkan perubahan</h2>\n<ul>\n<li>Pembantu HR menerima perubahan butiran bank daripada pekerja dan menghantarnya kepada bahagian gaji.</li>\n<li>Ejen pampasan menghantar kenaikan gaji yang diluluskan kepada sistem gaji.</li>\n<li>Ejen saringan menghantar senarai pendek kepada pembantu perekrut.</li>\n</ul>\n\n<h2>Apa yang ditambah oleh tandatangan</h2>\n<ol>\n<li>Ejen HR menandatangani perubahan dengan kuncinya, dialamatkan kepada ejen gaji.</li>\n<li>Ejen gaji menyemak tandatangan, penerima, kesegaran dan ulang tayang. Nombor akaun yang diubah gagal dengan <code>bad_signature</code>.</li>\n<li>Bahagian gaji menandatangani pengesahan tentang apa yang dilaksanakannya, memetik id permintaan.</li>\n</ol>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak membuktikan seseorang yang meminta. Tandatangan membuktikan kunci mana yang menandatangani.</li>\n<li>Ia tidak menyemak sama ada perubahan gaji dibenarkan. Peraturan kelulusan anda yang melakukannya.</li>\n<li>Peraturan data peribadi masih terpakai kepada apa sahaja yang anda hantar. Menandatangani tidak menyulitkan secara lalai; tandatangani dan sulitkan jika mesej membawa data peribadi merentasi sistem.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani mesej, bahawa ia tidak diubah, kepada siapa ia ditujukan dan, dengan cap, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan tiada audit luar, dan belum ada pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Bolehkah mesej bertandatangan menghalang penipuan pengalihan gaji?",
+   "Ia menghalang satu bahagiannya: permintaan perubahan yang dipalsukan atau diubah antara sistem anda sendiri. Ia tidak menghalang penyerang yang mengambil alih akaun pekerja dan meminta melalui saluran biasa. Simpan pengesahan kedua, seperti notis ke alamat lama, untuk perubahan bank."
+  ],
+  [
+   "Adakah ini membantu dengan peraturan tentang AI dalam pengambilan pekerja?",
+   "Hanya sebagai rekod. Peraturan seperti Local Law 144 New York City tentang alat keputusan pekerjaan automatik meminta audit bias dan notis. Rekod bertandatangan tentang apa yang dicadangkan ejen saringan, dan bila, boleh membantu menunjukkan apa yang berlaku. Ia bukan audit bias."
+  ]
+ ]
+}

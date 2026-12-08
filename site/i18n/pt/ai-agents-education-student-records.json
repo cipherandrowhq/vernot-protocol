@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Educação: notas e alterações de registros assinadas por agentes de IA",
+ "seoTitle": "Agentes de IA na educação: notas e alterações de registros de alunos assinadas",
+ "description": "Escolas e universidades estão testando agentes para apoio à correção, orientação e registros acadêmicos. Como assinar cada nota ou alteração de registro mostra qual agente a enviou e que nada mudou antes de chegar ao registro.",
+ "summary": "Alterações de notas e de registros que o sistema acadêmico consegue conferir antes de salvá-las.",
+ "tldr": "<p>Quando um agente sugere uma nota, atualiza o registro de um aluno ou envia um pedido de histórico escolar, o sistema receptor deve saber qual agente o enviou e que ele não foi alterado. Assinar cada alteração com a chave do agente dá ao receptor essa verificação, e uma confirmação assinada dá à escola um registro do que foi aplicado. Isso não decide notas, e regras de privacidade de alunos, como a FERPA, continuam valendo para o que você envia.</p>",
+ "body": "\n<h2>Onde os agentes tocam nos registros</h2>\n<ul>\n<li>Um assistente de correção envia notas sugeridas a um professor.</li>\n<li>Um agente de orientação atualiza o plano de um aluno no sistema de registros.</li>\n<li>Um agente da secretaria acadêmica envia dados de histórico escolar a outra instituição.</li>\n</ul>\n\n<h2>O que a assinatura acrescenta</h2>\n<ol>\n<li>O agente assina a alteração, endereçada ao sistema de registros.</li>\n<li>O sistema confere assinatura, destinatário, atualidade e replay antes de salvar.</li>\n<li>A aprovação do professor é uma mensagem assinada separada que nomeia a sugestão exata.</li>\n</ol>\n\n<h2>O que isso não faz</h2>\n<ul>\n<li>Não torna uma nota justa nem correta.</li>\n<li>A assinatura não criptografa por padrão; assine e criptografe os dados de alunos enviados entre sistemas.</li>\n<li>Prova qual chave assinou. Vincule a chave de cada pessoa ao próprio login dela.</li>\n</ul>\n<p class=\"small\">O VERNOT prova qual chave assinou uma mensagem, que ela não foi alterada, para quem era destinada e, com um carimbo, quando uma parte independente a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regra. Ainda não chegou à versão 1.0, passou apenas por revisões internas e sem auditoria externa, e ainda não tem clientes neste setor. Ele assina com ML-DSA-44. Os nomes e números de exemplo são inventados.</p>",
+ "faq": [
+  [
+   "Assinar ajuda com a FERPA?",
+   "Não diretamente. A FERPA rege quem pode ver e alterar os registros educacionais dos alunos. A assinatura mostra qual agente enviou uma alteração e que ela não foi modificada, o que ajuda a manter um registro fiel das alterações. O controle de acesso e o consentimento continuam sendo seus."
+  ],
+  [
+   "A nota de um agente deve ser definitiva?",
+   "Essa é uma escolha de política da escola. Uma sugestão assinada e uma aprovação assinada separada, feita pela conta do professor, mantêm as duas etapas distintas no registro."
+  ]
+ ]
+}

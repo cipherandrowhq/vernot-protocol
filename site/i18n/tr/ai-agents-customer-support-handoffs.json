@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Müşteri desteği: doğru konuşmada kalan devirler",
+ "seoTitle": "Müşteri desteği yapay zeka ajanları için imzalı A2A devirleri",
+ "description": "Bir destek botu, bir vakayı A2A üzerinden bir fatura masası ajanına devreder. İmzalı özet kendi sohbetine bağlıdır; bu yüzden başka bir müşterinin konuşmasına tekrar oynatılamaz. Test edilmiş kod.",
+ "summary": "Başka bir müşterinin sohbetine taşındığında reddedilen imzalı bir devir.",
+ "tldr": "<p>Devri A2A üzerinden imzalayın; sohbetin bağlam kimliği imzanın içindedir. Çalıştırmamızda aynı devir başka bir sohbete taşındığında bağlanamadı.</p>",
+ "body": "\n<p>\"Müşteri doğrulandı, iade onaylandı\" gibi bir devir özeti güçlüdür. Yanlış sohbete taşınırsa yanlış iadeyi onaylar.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Çalıştırdığımızda <code>chat-99999</code> sohbetine taşınan devir bağlanamadı, gerçek olan bağlandı. A2A bağlam kimlikleri imzanın içindedir.</p>\n<p class=\"small\">VERNOT, bir mesajı kimin imzaladığını, değiştirilmediğini, kimin için olduğunu ve bir üçüncü tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve kendi başına sizi herhangi bir düzenlemeye uyumlu kılmaz. Henüz 1.0'da değil, yalnızca dahili incelemeden geçti, henüz dış denetim yok ve bu sektörde henüz müşterisi yok. Örnek adlar ve sayılar uydurmadır.</p>"
+}

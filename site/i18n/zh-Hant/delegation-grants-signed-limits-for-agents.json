@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "委派授權：為代理能做的事設下簽章的限制",
+ "seoTitle": "AI 代理的委派授權：代理被允許做什麼的簽章紀錄",
+ "description": "委派授權是由簽發者金鑰簽署的聲明：這個代理可以在這些限制內做這些事，直到這個時間為止。代理的訊息會攜帶授權，驗證方檢查每一環。",
+ "summary": "簽章證明是哪個代理採取了行動。委派授權則證明是哪把金鑰允許它這麼做，以及限制在什麼範圍內。",
+ "tldr": "<p>當代理呼叫工具或核准任務時，接下來的問題是：是誰讓它這麼做的。委派授權是由簽發者金鑰簽署的聲明：這個代理可以在這些限制（caveat）內做這些事，直到這個時間為止。代理的訊息會把授權放在 <code>vernot.delegation_chain</code> 中，接收方再用它已經信任的金鑰逐一檢查。它證明的是簽發者金鑰簽署了該授權，而不是有人核准了這項動作。</p>",
+ "body": "\n<h2>簽章留下的缺口</h2>\n<p>簽章的訊息證明是哪個代理送出的，卻沒有說明有沒有人允許該代理送出。如今這種許可通常放在設定檔或管理畫面中，由一旦出事就會被追究責任的同一方保管。</p>\n\n<h2>授權如何運作</h2>\n<ul>\n<li>簽發者金鑰簽署一份授權，其中載明主體金鑰、動作的 <code>scope</code>（例如 <code>mcp:tool:&lt;name&gt;</code>、<code>mcp:tool:*</code> 或 <code>a2a:task_request</code>）、一份 <code>caveats</code> 清單，以及最長 7 天的有效期限。</li>\n<li>caveat 限制訊息中的值：<code>max</code>、<code>min</code>、<code>eq</code> 與 <code>in</code> 檢查簽章引數中的某個欄位，<code>to</code> 則限制代理可以對哪些金鑰發送。未知的 caveat 類型會導致檢查失敗，因此驗證方絕不會忽略它不理解的限制。</li>\n<li>授權可以指向上層授權，因此代理可以把自己持有的一部分權限轉交給另一個代理。</li>\n<li>訊息以 <code>vernot.delegation_chain</code> 攜帶這些授權。接收方會用它所信任的根金鑰來檢查。</li>\n</ul>\n\n<h2>程式碼範例</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python 有相同的呼叫：<code>issue_grant</code>、<code>Vernot(..., delegation=[grant])</code>、<code>verify_delegation</code> 與 <code>check_message_delegation</code>。</p>\n\n<h2>它證明什麼，不證明什麼</h2>\n<p>它證明簽發者金鑰簽署了該授權，且訊息沒有超出授權範圍。它不能證明有人核准了這項動作、那個人是真心的，或他們的金鑰沒有被盜。把金鑰與人綁定起來並保護該金鑰，是在 VERNOT 之外進行的。</p>\n<p><a href=\"/handoff-chains.html\">簽章的交接鏈</a></p>",
+ "faq": [
+  [
+   "什麼是委派授權？",
+   "由簽發者金鑰簽署的聲明，讓另一把金鑰得以行事，附有範圍（scope，例如 <code>mcp:tool:search</code> 或 <code>a2a:task_request</code>）、caveat 與到期時間。"
+  ],
+  [
+   "驗證方會檢查什麼？",
+   "每份授權是否由上一層的金鑰簽署、是否能追溯到您選擇信任的根金鑰、是否未過期，以及訊息是否保持在其範圍與每一項 caveat 之內。"
+  ],
+  [
+   "它能證明有人核准了這項動作嗎？",
+   "不能。它證明的是簽發者金鑰簽署了該授權。那把金鑰是否屬於某個人、對方是否真心如此，必須在 VERNOT 之外自行確認。"
+  ]
+ ]
+}

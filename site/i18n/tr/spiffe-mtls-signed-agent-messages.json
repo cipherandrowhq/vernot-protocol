@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE ve VERNOT: arayan ve yazar birlikte kontrol edilir",
+ "seoTitle": "SPIFFE iş yükü kimliği ve imzalı ajan mesajları: çalınmış anahtarları ve confused deputy saldırılarını yakalayın",
+ "description": "SPIFFE ile mTLS hangi iş yükünün aradığını kanıtlar. VERNOT mesajı hangi ajanın yazdığını kanıtlar. İkisinin eşleşmesini zorunlu kılın; her birinin kaçırdığı iki saldırı yakalanır. Tüm zincir ölçüldü.",
+ "summary": "mTLS arayanı, imza yazarı kanıtlar. Birlikte kontrol edildiğinde, ağ (mesh) dışında kullanılan çalınmış bir anahtarı ve geçerli bir iş yükünün gönderdiği değiştirilmiş metni yakalarlar.",
+ "tldr": "<p>SPIFFE her iş yüküne mTLS ile kontrol edilen bir kimlik verir: kimin aradığını kanıtlar, mesajı kimin yazdığını değil. Bir VERNOT imzası kimin yazdığını kanıtlar, şu anda kimin gönderdiğini değil. Her iş yükünün SPIFFE kimliğini VERNOT anahtarlarına bağlayın ve bir mesajı yalnızca arayan ile imzalayan eşleştiğinde kabul edin. SDK artık bunu tek çağrıda yapıyor. Demomuzda bu, yanlış iş yükünden gelen imzalı bir mesajı ve geçerli bir iş yükünden gelen değiştirilmiş bir mesajı yakaladı. Tam zincir (imza, arayan, DID, şema, OpenTelemetry span'ı) mesaj başına yaklaşık 1.5 ila 2 ms sürdü.</p>",
+ "body": "\n<p><code>spiffe://acme.example/ns/prod/sa/refunds</code> gibi <a href=\"https://spiffe.io/\">SPIFFE</a> kimlikleri iş yüklerini adlandırır. Her birini, imzaladığı VERNOT anahtarlarına, güven paketinizin (trust bundle) yanındaki yapılandırmada bağlayın.</p>\n<h2>Kural</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Önce <code>accept</code>, sonra <code>refuse: signer is not the caller</code>, sonra <code>refuse: bad_signature</code> yazdırır.</p>\n<p>SDK artık bunu tek bir çağrı olarak sunuyor: <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Sonucu <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> veya <code>not_verified</code> olur (taslak, 1.0'dan önce).</p>\n<div class=\"scroll\"><table><thead><tr><th>Saldırı</th><th>Yalnızca SPIFFE</th><th>Yalnızca VERNOT</th><th>İkisi birlikte</th></tr></thead><tbody>\n<tr><td>İmza anahtarı çalınıp başka bir iş yükünden kullanıldı</td><td>Yalnızca o iş yükünün aramasına izin verilmiyorsa reddedilir</td><td>Kabul edilir: imza geçerli</td><td>Reddedilir: imzalayan arayan değil</td></tr>\n<tr><td>Geçerli bir iş yükü değiştirilmiş ya da sahte metin gönderir</td><td>Kabul edilir: arayan geçerli</td><td>Reddedilir</td><td>Reddedilir</td></tr>\n</tbody></table></div>\n<h2>Tüm zincir, ölçülmüş</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Tek bir bulut konteynerinde 200 mesaj üzerinde: imza kontrolü, arayan ve DID kontrolleri, şema ve bir OpenTelemetry span'ı birlikte için medyan yaklaşık 1.5 ila 2 ms, p95 yaklaşık 2.3 ms. Her imzalı mesaj 2,554 bayttı. Bu tek bir çalıştırmadır, bir kıyaslama (benchmark) değildir.</p>\n<p>VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. Demo sürüm adayında çalışır; tam betik <code>content/code/crossovers2.mts</code> dosyasındadır. Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "Bu gerçek bir SPIFFE dağıtımı mı?",
+   "Hayır. Demo, mTLS katmanınızın sertifikayı kontrol ettikten sonra yapacağı gibi, karşı tarafın SPIFFE kimliğini bir dize olarak geçirir. Önemli olan eşleştirme kuralıdır."
+  ],
+  [
+   "Meşru röleler ne olacak?",
+   "Adı belirli röle iş yüklerine açıkça izin verin. Başka her şey imzalayanın kendisi olmalıdır."
+  ]
+ ]
+}

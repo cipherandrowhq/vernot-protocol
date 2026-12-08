@@ -1,0 +1,23 @@
+{
+ "src": "5d3ec82c9f30",
+ "title": "방위 산업체의 AI 에이전트: 포스트 퀀텀 서명과 VERNOT이 멈추는 지점",
+ "seoTitle": "방위 산업체를 위한 AI 에이전트: 포스트 퀀텀 서명, DoD PQC 메모, CNSA 2.0의 한계",
+ "description": "2025년 DoD 포스트 퀀텀 메모와 OMB M-26-15는 이전 기한을 정했습니다. 입찰과 물류에 AI 에이전트를 쓰는 계약업체는 포스트 퀀텀 서명 기록을 원합니다. VERNOT이 맞는 곳과 국가 안보 시스템에는 맞지 않는 이유.",
+ "summary": "계약업체의 에이전트는 입찰 요청에 응답하고 부품을 추적합니다. 포스트 퀀텀 서명은 도움이 되지만, CNSA 2.0과 검증된 모듈은 현재 VERNOT이 멈추는 지점입니다.",
+ "tldr": "<p>미국 정부의 지침은 모두를 포스트 퀀텀 암호로 옮겨 가게 하고 있습니다. 이전 준비에 관한 2025년 11월 DoD CIO 메모와, 중요도가 높은 민간 시스템의 포스트 퀀텀 디지털 서명 시한을 2031년으로 정한 OMB 메모 M-26-15(2026년 6월)가 있습니다. 입찰 응답, 물류, 공급업체 메시지에 AI 에이전트를 쓰는 방위 산업체는 지금 ML-DSA로 그 기록을 서명할 수 있습니다. VERNOT은 ML-DSA-44로 서명하며, FIPS 140-3 검증 모듈이 없고 ML-DSA-87을 요구하는 CNSA 2.0을 충족하지 않습니다. 국가 안보 시스템이나 기밀 업무용이 아닙니다.</p>",
+ "body": "\n<h2>지침</h2>\n<ul>\n<li><b>DoD CIO, 2025년 11월:</b> <a href=\"https://dowcio.war.gov/Portals/0/Documents/Library/PreparingForMigrationPQC.pdf\">Preparing for Migration to Post Quantum Cryptography</a>. 국방부 전체의 암호 인벤토리, 각 구성 조직의 이전 책임자, 일부 임시 방식을 교체하는 2030년과 2031년의 기한을 다룹니다.</li>\n<li><b>OMB M-26-15, 2026년 6월:</b> <a href=\"https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf\">Execution of the Migration to Post-Quantum Cryptography</a>. 민간 기관용이며, 이전 계획은 2026년 10월까지 제출해야 하고 중요도가 높은 시스템의 포스트 퀀텀 디지털 서명은 2031년 말까지 도입해야 합니다.</li>\n<li><b>NSA, 2026년 12월:</b> 국가 안보 시스템 소유자와 공급업체에 속도를 높이라고 촉구하는 권고. <a href=\"/blog/nsa-post-quantum-advisory-ai-agents.html\">이에 관한 저희 글</a>을 참고하세요.</li>\n</ul>\n\n<h2>계약업체가 에이전트를 쓰는 곳</h2>\n<p>입찰 요청에 대한 응답 초안 작성, CLIN별 가격 확인, 부품과 납품 추적, 내부 승인 전달입니다. 각각은 몇 년 뒤 감사, 이의 제기, 분쟁에서 검토될 수 있는 메시지를 만들며, 이는 오늘날의 기존 서명이 더는 신뢰할 수 없게 될 수 있는 바로 그 기간입니다.</p>\n\n<h2>그 분야에서 VERNOT이 제공하는 것</h2>\n<ul>\n<li>각 에이전트 메시지는 모든 필드를 포함해 ML-DSA-44로 서명되고, 수신자에 묶이며, 재전송은 거부됩니다.</li>\n<li>독립적인 시각을 담은 선택적 <a href=\"https://cipherandrow.com/how-it-works.html\">스탬프</a>와 최소 7년간 보관되는 영수증 로그.</li>\n<li>전부 자체 인프라에서 실행할 수 있는 공개 사양과 Apache-2.0 SDK.</li>\n</ul>\n\n<h2>멈추는 지점</h2>\n<ul>\n<li>CNSA 2.0이 아닙니다. CNSA 2.0은 ML-DSA-87이 필요합니다. ML-DSA-65와 ML-DSA-87 옵션은 계획되어 있지만 아직 만들어지지 않았습니다.</li>\n<li>FIPS 140-3 검증 모듈이 없으며, FedRAMP나 다른 정부 인가도 없습니다.</li>\n<li>국가 안보 시스템, 기밀 정보, 통제된 비기밀 정보(CUI)에는 쓸 수 없습니다. 귀사의 보안 팀이 그 용도로 승인한 경우는 예외입니다.</li>\n</ul>\n<p class=\"small\">VERNOT은 아직 1.0이 아니며 내부 검토만 거쳤고 외부 감사는 받지 않았습니다. ML-DSA-44로 서명합니다. 여기의 어떤 내용도 법률 자문이 아닙니다.</p>",
+ "faq": [
+  [
+   "DoD의 포스트 퀀텀 메모는 무엇을 말했나요?",
+   "DoD CIO의 2025년 11월 메모 Preparing for Migration to Post Quantum Cryptography는 국방부 전체의 암호 인벤토리를 시작하고, 이전 책임자를 지정하며, 일부 임시 방식을 단계적으로 폐지하는 2030년과 2031년의 기한을 정합니다. 해당되는 세부 사항은 메모 자체를 읽어 보세요."
+  ],
+  [
+   "VERNOT은 CNSA 2.0을 충족하나요?",
+   "아니요. CNSA 2.0은 국가 안보 시스템의 서명에 ML-DSA-87을 요구합니다. VERNOT은 ML-DSA-44로 서명하며, 그 구현은 FIPS 140-3 검증을 받지 않았습니다."
+  ],
+  [
+   "그렇다면 방위 업무에서는 어디에 맞나요?",
+   "계약업체의 비기밀 상용 워크플로입니다. 공개 입찰 요청에 대한 에이전트 작성 응답, 공급업체와 물류 메시지, 내부 승인처럼 포스트 퀀텀 서명 기록이 유용하고 CNSA 2.0이 적용되지 않는 경우입니다."
+  ]
+ ]
+}

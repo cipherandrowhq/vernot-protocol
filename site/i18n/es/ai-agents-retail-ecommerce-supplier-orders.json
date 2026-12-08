@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Comercio minorista y e-commerce: pedidos, cambios de precio y reembolsos firmados entre agentes",
+ "seoTitle": "Agentes de IA en comercio minorista y e-commerce: pedidos, precios y reembolsos firmados",
+ "description": "Los comercios incorporan agentes para comprar, fijar precios y gestionar devoluciones. Cómo firmar cada pedido, cambio de precio y aprobación de reembolso evita uno alterado o repetido y da a ambas partes el mismo registro.",
+ "summary": "Órdenes de compra, cambios de precio y reembolsos que ambas partes pueden comprobar y conservar.",
+ "tldr": "<p>Dentro de un comercio, los agentes ya reponen existencias con los proveedores, cambian precios y aprueban reembolsos. Cada uno es un mensaje que alguien podría alterar o repetir. Firmar cada uno con la clave del agente emisor, dirigido a un único receptor, permite al receptor rechazar un precio, una cantidad o un importe de reembolso modificados, y una respuesta firmada da a ambas partes el mismo registro. Para el pago y el checkout de agentes, consulte <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT para pagos de agentes</a>.</p>",
+ "body": "\n<h2>Dónde mueven dinero y existencias los agentes</h2>\n<ul>\n<li>Un agente de compras envía órdenes de compra al agente de pedidos de un proveedor.</li>\n<li>Un agente de precios envía cambios de precio a la tienda y a los anuncios del marketplace.</li>\n<li>Un agente de devoluciones aprueba reembolsos en el sistema de pagos.</li>\n</ul>\n\n<h2>Qué añade la firma</h2>\n<ol>\n<li>El agente emisor firma el pedido, el cambio de precio o el reembolso, dirigido a un único receptor.</li>\n<li>El receptor comprueba firma, destinatario, vigencia y repetición. Una cantidad modificada falla con <code>bad_signature</code>; un reembolso enviado dos veces falla con <code>replay</code>.</li>\n<li>Firma una confirmación ligada al identificador de la solicitud.</li>\n</ol>\n<p>Cuando un proveedor discute un pedido, un <a href=\"https://cipherandrow.com/how-it-works.html\">sello</a> da a ambas partes una marca de tiempo independiente de cuándo se envió.</p>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No decide si un precio o un reembolso es razonable. Eso lo hacen sus reglas.</li>\n<li>No procesa pagos.</li>\n<li>Demuestra qué clave firmó, no que una persona lo aprobara.</li>\n</ul>\n<p class=\"small\">VERNOT demuestra qué clave firmó un mensaje, que no fue modificado, para quién era y, con un sello, cuándo lo vio una parte independiente. No hace que la decisión de un agente sea correcta y, por sí solo, no le hace cumplir ninguna norma. Todavía no está en la versión 1.0, solo ha tenido revisiones internas y ninguna auditoría externa, y todavía no tiene clientes en este sector. Firma con ML-DSA-44. Los nombres y las cifras de ejemplo son inventados.</p>",
+ "faq": [
+  [
+   "¿En qué se diferencia de AP2 u otros protocolos de pago de agentes?",
+   "Esos cubren el caso de un agente comprador que paga a un comercio. Este artículo cubre los agentes que gestionan el propio negocio: comprar a proveedores, fijar precios y gestionar devoluciones. VERNOT puede firmar ambos; consulte el artículo sobre pagos de agentes para el checkout."
+  ],
+  [
+   "¿Tendrá también el proveedor que usar VERNOT?",
+   "Para comprobar sus firmas, sí, pero comprobar es abierto y gratuito con el kit abierto. Si firma sus confirmaciones de vuelta, ambas partes obtienen el registro completo."
+  ]
+ ]
+}

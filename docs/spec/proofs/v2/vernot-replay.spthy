@@ -1,0 +1,229 @@
+theory VernotReplay
+begin
+
+/*
+ * VERNOT proofs v2: freshness and the seen-set, with one clock per verifier (model 5 of 5).
+ * Spec draft-02 Section 11.2; code src/vernot/replayGuard.ts (ReplayGuard.check) and
+ * src/vernot/registryDO.ts (VernotRegistryDO.addIfAbsent).
+ *
+ * The signed formats differ only in what (sender key_id, identifier, time) are, and
+ * all three come from signed bytes (spec 11.1); vernot-nq and vernot-bqe prove that
+ * binding. Here a
+ * signed message is sign(<'msg', ns, kid, id, ts, body>, sk), where ns is the seen-set
+ * namespace ('nq' or 'bqe').
+ *
+ * The store is an explicit state machine, not a restriction on the receive rule:
+ * each (ns, kid, id) slot is Empty or Full(ts). Insert-if-absent is one rule that
+ * consumes Empty and produces Full (atomic, like INSERT OR IGNORE in one DO call).
+ * An entry is evicted by a verifier's call (DELETE ... WHERE expires_at <= nowMs, the
+ * caller's own clock), so eviction is driven by the EVICTING verifier's clock.
+ *
+ * Clocks. Each verifier V has its own clock, read when it is used:
+ *   FreshRead(V, ts)   V's freshness check passes: ts in [now - W, now + K]
+ *   ClockStale(V, ts)  V reads now > ts + W (its check would answer `stale`)
+ *   ClockPast(V, ts)   V's call evicts with now >= ts + W + D + 1 (expires_at)
+ * D is ReplayGuard.verifierSkewMs. The clock assumptions are restrictions on readings
+ * only: a clock that read ts as stale never reads it fresh again, and
+ *   skew_bound: once any verifier reads now >= ts + W + D + 1, no verifier reads ts as
+ *   fresh again (clocks move forward and differ by at most D).
+ * The attacker schedules every reading and every eviction.
+ *
+ * Mutants (tamarin-prover -D=NAME), each must break replay_at_most_once:
+ *   NONATOMIC      check and insert are two steps
+ *   PER_VERIFIER   each verifier has its own store (no shared seen-set)
+ *   EXPIRE_AT_W    an entry may be evicted once the evicting verifier sees it stale
+ *                  (expires_at = ts + W: the round-3 PRF-06 bug)
+ *   NO_SKEW_BOUND  verifier clocks are unrelated
+ *   ROLLBACK       a verifier's clock can step back from stale to fresh
+ *   UNSIGNED_TIME  the time is outside the signature
+ */
+
+builtins: hashing, signing
+
+/* The signed bytes: (namespace, key_id, identifier, time, body). */
+#ifdef UNSIGNED_TIME
+macros: signed(ns, kid, id, ts, body) = <'msg', ns, kid, id, body>
+#else
+macros: signed(ns, kid, id, ts, body) = <'msg', ns, kid, id, ts, body>
+#endif
+
+restriction equality:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+/* ---------- Keys (registry abstracted: see model 1) ---------- */
+
+rule Signer_Key:
+  [ Fr(~sk) ] --[ SignerKey(h(pk(~sk))) ]-> [ !SigSk(h(pk(~sk)), ~sk), !SigPk(h(pk(~sk)), pk(~sk)), Out(pk(~sk)) ]
+
+rule Reveal_Sig:
+  [ !SigSk(kid, sk) ] --[ RevealSig(kid) ]-> [ Out(sk) ]
+
+/* ---------- Honest sender: fresh id per message (spec 11.3) ---------- */
+
+rule Send:
+  let kid = h(pk(sk))
+  in
+  [ !SigSk(kid, sk), Fr(~id), Fr(~ts), Fr(~body) ]
+  --[ Sent(kid, $ns, ~id, ~ts, ~body) ]->
+  [ Out(<<'msg', $ns, kid, ~id, ~ts, ~body>, sign(signed($ns, kid, ~id, ~ts, ~body), sk)>) ]
+
+/* ---------- Clocks ---------- */
+
+/* A clock reading is an event of the step that uses it: FreshRead(V, ts) when V's
+   freshness check passes for ts, ClockPast(V, ts) when V's call evicts with
+   now >= ts + W + D + 1 (expires_at), ClockStale(V, ts) when now > ts + W.
+   The restrictions below are the clock assumptions, stated on readings only. */
+
+#ifdef ROLLBACK
+/* Mutant: a verifier's own clock can step back (only other verifiers' readings are
+   constrained). */
+restriction skew_bound:
+  "All V V2 ts #p #f. ClockPast(V, ts) @ #p & FreshRead(V2, ts) @ #f & not (V = V2) ==> #f < #p"
+#endif
+#ifdef NO_SKEW_BOUND
+/* Mutant: each clock is monotone, but clocks of different verifiers are unrelated. */
+restriction own_clock_monotone:
+  "All V ts #p #f. ClockPast(V, ts) @ #p & FreshRead(V, ts) @ #f ==> #f < #p"
+#endif
+#ifdef not ROLLBACK & not NO_SKEW_BOUND
+/* Each clock moves forward, and clocks of verifiers sharing a store differ by at most D:
+   once any verifier reads now >= ts + W + D + 1, no verifier (itself included) reads ts
+   as fresh (now <= ts + W) again. */
+restriction skew_bound:
+  "All V V2 ts #p #f. ClockPast(V, ts) @ #p & FreshRead(V2, ts) @ #f ==> #f < #p"
+#endif
+
+/* A clock that reads ts as stale never reads it as fresh later (same verifier). */
+restriction own_clock_stale:
+  "All V ts #s #f. ClockStale(V, ts) @ #s & FreshRead(V, ts) @ #f ==> #f < #s"
+
+/* ---------- The seen-set ---------- */
+
+#ifdef PER_VERIFIER
+/* Each verifier's own store. */
+rule Slot_Init:
+  [ In(<ns, kid, id>) ] --[ SlotInit($V, ns, kid, id) ]-> [ Slot($V, ns, kid, id, 'empty') ]
+
+restriction slot_init_once:
+  "All V ns kid id #i #j. SlotInit(V, ns, kid, id) @ #i & SlotInit(V, ns, kid, id) @ #j ==> #i = #j"
+
+rule Verify_Accept:
+  let M = signed(ns, kid, id, ts, body)
+  in
+  [ In(<<'msg', ns, kid, id, ts, body>, sg>), !SigPk(kid, pkS), Slot(V, ns, kid, id, 'empty') ]
+  --[ Eq(verify(sg, M, pkS), true), FreshRead(V, ts), Accept(V, ns, kid, id, ts, body) ]->
+  [ Slot(V, ns, kid, id, <'full', ts>) ]
+
+rule Store_Expire:
+  [ Slot(V, ns, kid, id, <'full', ts>) ]
+  --[ ClockPast(V, ts), Expire(V, ns, kid, id, ts) ]->
+  [ Slot(V, ns, kid, id, 'empty') ]
+#endif
+
+#ifdef not PER_VERIFIER & not NONATOMIC
+/* One store shared by all verifiers; every slot starts empty. */
+rule Slot_Init:
+  [ In(<ns, kid, id>) ] --[ SlotInit(ns, kid, id) ]-> [ Slot(ns, kid, id, 'empty') ]
+
+#endif
+
+#ifdef not PER_VERIFIER
+restriction slot_init_once:
+  "All ns kid id #i #j. SlotInit(ns, kid, id) @ #i & SlotInit(ns, kid, id) @ #j ==> #i = #j"
+#endif
+
+#ifdef NONATOMIC & not PER_VERIFIER
+/* Mutant: the lookup and the insert are separate operations, so a lookup can see a
+   state the insert of another verifier has already replaced (an eventually consistent
+   cache, or SELECT then INSERT without a transaction). Modelled as a lookup that may
+   return the slot's initial empty state at any later time. */
+rule Slot_Init:
+  [ In(<ns, kid, id>) ] --[ SlotInit(ns, kid, id) ]-> [ Slot(ns, kid, id, 'empty'), !InitiallyEmpty(ns, kid, id) ]
+
+rule Verify_Check:
+  let M = signed(ns, kid, id, ts, body)
+  in
+  [ In(<<'msg', ns, kid, id, ts, body>, sg>), !SigPk(kid, pkS), !InitiallyEmpty(ns, kid, id) ]
+  --[ Eq(verify(sg, M, pkS), true), FreshRead($V, ts) ]->
+  [ Pending($V, ns, kid, id, ts, body) ]
+
+rule Verify_Insert:
+  [ Pending(V, ns, kid, id, ts, body), Slot(ns, kid, id, st) ]
+  --[ Accept(V, ns, kid, id, ts, body) ]->
+  [ Slot(ns, kid, id, <'full', ts>) ]
+#endif
+
+#ifdef not NONATOMIC & not PER_VERIFIER
+/* ReplayGuard.check after the signature: freshness on V's clock, then one atomic
+   insert-if-absent. */
+rule Verify_Accept:
+  let M = signed(ns, kid, id, ts, body)
+  in
+  [ In(<<'msg', ns, kid, id, ts, body>, sg>), !SigPk(kid, pkS), Slot(ns, kid, id, 'empty') ]
+  --[ Eq(verify(sg, M, pkS), true), FreshRead($V, ts), Accept($V, ns, kid, id, ts, body) ]->
+  [ Slot(ns, kid, id, <'full', ts>) ]
+#endif
+
+/* Any verifier's call evicts an entry its own clock says has expired. */
+#ifdef EXPIRE_AT_W & not PER_VERIFIER
+rule Store_Expire:
+  [ Slot(ns, kid, id, <'full', ts>) ]
+  --[ ClockStale($V, ts), Expire($V, ns, kid, id, ts) ]->
+  [ Slot(ns, kid, id, 'empty') ]
+#endif
+
+#ifdef not EXPIRE_AT_W & not PER_VERIFIER
+rule Store_Expire:
+  [ Slot(ns, kid, id, <'full', ts>) ]
+  --[ ClockPast($V, ts), Expire($V, ns, kid, id, ts) ]->
+  [ Slot(ns, kid, id, 'empty') ]
+#endif
+
+/* A verifier reads ts as stale (its check would answer `stale`). */
+rule Clock_Stale_Reading:
+  [ In(ts) ] --[ ClockStale($V, ts) ]-> [ ]
+
+/* ---------- Sanity ---------- */
+
+lemma exec_accept: exists-trace
+  "Ex V ns kid id ts m #i #s. Accept(V, ns, kid, id, ts, m) @ #i & Sent(kid, ns, id, ts, m) @ #s
+     & not (Ex k #r. RevealSig(k) @ #r)"
+
+/* Two verifiers accept two different messages from one sender. */
+lemma exec_two_verifiers: exists-trace
+  "Ex V V2 ns kid id id2 ts ts2 m m2 #i #j. Accept(V, ns, kid, id, ts, m) @ #i & Accept(V2, ns, kid, id2, ts2, m2) @ #j
+     & not (V = V2) & not (id = id2) & not (Ex k #r. RevealSig(k) @ #r)"
+
+/* An entry is evicted after its lifetime, and a later message is still accepted. */
+lemma exec_expire_then_accept: exists-trace
+  "Ex V V2 V3 ns kid id ts m id2 ts2 m2 #i #e #j. Accept(V, ns, kid, id, ts, m) @ #i & Expire(V2, ns, kid, id, ts) @ #e
+     & Accept(V3, ns, kid, id2, ts2, m2) @ #j & #i < #e & #e < #j & not (Ex k #r. RevealSig(k) @ #r)"
+
+/* The same message is refused as stale at one verifier after it was accepted at another. */
+lemma exec_stale_after_accept: exists-trace
+  "Ex V V2 ns kid id ts m #i #s. Accept(V, ns, kid, id, ts, m) @ #i & ClockStale(V2, ts) @ #s & #i < #s & not (V = V2)
+     & not (Ex k #r. RevealSig(k) @ #r)"
+
+/* ---------- Replay ---------- */
+
+/* Each (namespace, sender key, identifier) is accepted at most once by all verifiers
+   sharing the store, while the sender key is not compromised. Holds because of the
+   explicit store, the forward-only clocks and the skew bound, not by a restriction on
+   acceptance. */
+lemma replay_at_most_once:
+  "All V V2 ns kid id ts ts2 m m2 #i #j.
+     Accept(V, ns, kid, id, ts, m) @ #i & Accept(V2, ns, kid, id, ts2, m2) @ #j
+     ==> #i = #j | (Ex #r. RevealSig(kid) @ #r)"
+
+/* The weaker property: at most once per verifier. */
+lemma replay_at_most_once_per_verifier:
+  "All V ns kid id ts ts2 m m2 #i #j.
+     Accept(V, ns, kid, id, ts, m) @ #i & Accept(V, ns, kid, id, ts2, m2) @ #j
+     ==> #i = #j | (Ex #r. RevealSig(kid) @ #r)"
+
+/* Accepted messages were sent (freshness never accepts a forgery). */
+lemma accepted_was_sent:
+  "All V ns kid id ts m #i. Accept(V, ns, kid, id, ts, m) @ #i
+     ==> (Ex #j. Sent(kid, ns, id, ts, m) @ #j & #j < #i) | (Ex #r. RevealSig(kid) @ #r)"
+
+end

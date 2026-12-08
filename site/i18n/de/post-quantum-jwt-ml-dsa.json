@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "Post-Quanten-JWTs: JWS mit ML-DSA signieren (RFC 9964) und wann Sie mehr brauchen",
+ "seoTitle": "Post-Quanten-JWT und -JWS mit ML-DSA (RFC 9964): ein funktionierendes Beispiel",
+ "description": "RFC 9964 ergänzt JOSE und COSE um ML-DSA: alg ML-DSA-44, -65 und -87, den Schlüsseltyp AKP und einen 32-Byte-Seed als privaten Schlüssel. Ein getestetes JavaScript-Beispiel, die Kosten an Größe und wann ein JWT für Agent-Nachrichten nicht genügt.",
+ "summary": "JOSE hat jetzt Post-Quanten-Signaturen. Ein funktionierendes ML-DSA-JWS in etwa 25 Zeilen, was es an Größe kostet und was Agent-Nachrichten zusätzlich brauchen.",
+ "tldr": "<p>Seit Mai 2026 erlaubt <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a>, ein JWS oder JWT mit ML-DSA zu signieren: <code>alg</code> ist <code>ML-DSA-44</code>, <code>ML-DSA-65</code> oder <code>ML-DSA-87</code>, Schlüssel nutzen den neuen Schlüsseltyp <code>AKP</code>, und der private Schlüssel ist ein 32-Byte-Seed. Der Preis ist die Größe: Ein ML-DSA-44-JWT hat über 3,000 Zeichen. Für Tokens nutzen Sie es. Für Agent-Nachrichten, die jemanden zu etwas verpflichten, wollen Sie außerdem Empfängerbindung, Replay-Prüfungen und einen unabhängigen Zeitstempel, was ein JWT Ihnen überlässt.</p>",
+ "body": "\n<h2>Was RFC 9964 definiert</h2>\n<ul>\n<li><b>Algorithmen.</b> JOSE-<code>alg</code>-Werte <code>ML-DSA-44</code>, <code>ML-DSA-65</code> und <code>ML-DSA-87</code>; COSE-Algorithmen -48, -49 und -50.</li>\n<li><b>Schlüssel.</b> Ein neuer Schlüsseltyp, <code>AKP</code> (Algorithm Key Pair), mit <code>pub</code> für den öffentlichen und <code>priv</code> für den privaten Schlüssel. Bei ML-DSA ist <code>priv</code> der 32-Byte-Seed. <code>alg</code> ist am Schlüssel Pflicht.</li>\n<li><b>Kontext.</b> Immer leer. ML-DSA kann eine Signatur mit einem Kontext-String an einen Zweck binden, doch JOSE überlässt das Header und Claims.</li>\n<li><b>Kein Pre-Hash.</b> Nur reines ML-DSA ist registriert.</li>\n</ul>\n\n<h2>Ein funktionierendes ML-DSA-JWT in JavaScript</h2>\n<p>JOSE-Bibliotheken ergänzen ML-DSA, sobald Laufzeitumgebungen es in WebCrypto bekommen. Bis Ihre es hat, ist das Format einfach genug, um es mit <code>@noble/post-quantum</code> von Hand zu erledigen. Das läuft wie geschrieben:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Es gibt die Token-Länge aus, <code>true</code> für das echte Token und <code>false</code> für eines mit vertauschter Payload. Beachten Sie die Prüfung von <code>alg</code>: Wie bei jedem JWT darf das Token seinen Algorithmus nie selbst wählen.</p>\n\n<h2>Was es kostet</h2>\n<p>Größe. Eine ML-DSA-44-Signatur hat 2,420 Bytes, das Token oben also 3,379 Zeichen. Ein mit ES256 oder EdDSA signiertes Token hat meist ein paar hundert. Manche Proxys begrenzen Header auf 8 KB und Cookies auf etwa 4 KB, sodass ein Post-Quanten-JWT Dinge brechen kann, die vorher funktionierten. ML-DSA-65 und ML-DSA-87 sind noch größer; siehe <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 oder 87?</a>.</p>\n\n<h2>Wann ein JWT für Agent-Nachrichten nicht genügt</h2>\n<p>Ein JWT ist ein gutes Bearer-Token: Es sagt, wer es ausgestellt hat und bis wann. Agent-Nachrichten sind anders. Eine Erstattung, eine Bestellung oder ein Tool-Aufruf ist eine Aussage, die jemand später bestreiten kann, und ein JWT überlässt die dafür wichtigen Teile Ihnen:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Bedarf</th><th>JWS / JWT</th><th>VERNOT-Nachricht</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Bedarf\">Post-Quanten-Signatur</td><td data-l=\"JWS / JWT\">Ja, mit RFC 9964</td><td data-l=\"VERNOT\">Ja, ML-DSA-44</td></tr>\n<tr><td data-l=\"Bedarf\">An einen Empfänger gebunden</td><td data-l=\"JWS / JWT\">Wenn Sie <code>aud</code> setzen und prüfen</td><td data-l=\"VERNOT\">Immer signiert und geprüft</td></tr>\n<tr><td data-l=\"Bedarf\">Replay abgelehnt</td><td data-l=\"JWS / JWT\">Wenn Sie <code>jti</code> selbst verfolgen</td><td data-l=\"VERNOT\">Nachrichten-ID gegen ein Fenster geprüft</td></tr>\n<tr><td data-l=\"Bedarf\">Zwecktrennung</td><td data-l=\"JWS / JWT\">Header und Claims (Kontext ist leer)</td><td data-l=\"VERNOT\">ML-DSA-Kontext-String plus typisierte Nachricht</td></tr>\n<tr><td data-l=\"Bedarf\">Passt in MCP- und A2A-Nachrichten</td><td data-l=\"JWS / JWT\">Sie entwerfen, wohin es kommt</td><td data-l=\"VERNOT\">Definiert: <code>_meta</code> in MCP, <code>metadata</code> in A2A</td></tr>\n<tr><td data-l=\"Bedarf\">Unabhängiger Zeitstempel und Quittungslog</td><td data-l=\"JWS / JWT\">Nicht Teil von JOSE</td><td data-l=\"VERNOT\">Optionale Stempel von VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Nutzen Sie JWS dort, wo ein Token das ist, was Sie brauchen. Für Agent-Nachrichten beginnen Sie mit dem <a href=\"/quickstart.html\">VERNOT-Quickstart</a>.</p>",
+ "faq": [
+  [
+   "Gibt es einen Post-Quanten-JWT-Standard?",
+   "Ja. RFC 9964 (Mai 2026, Proposed Standard) registriert ML-DSA-44, ML-DSA-65 und ML-DSA-87 als JOSE-alg-Werte und COSE-Algorithmen -48, -49 und -50, mit dem neuen Schlüsseltyp AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Wie sieht ein ML-DSA-JWK aus?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Ein privates JWK ergänzt \"priv\", das laut RFC 9964 der 32-Byte-Seed sein muss, nicht der expandierte geheime Schlüssel."
+  ],
+  [
+   "Kann ich in einem JWS einen ML-DSA-Kontext-String verwenden?",
+   "Nein. RFC 9964 legt den Kontext auf den leeren String fest. Legen Sie Zweck- oder Zielgruppentrennung stattdessen in Header oder Claims, zum Beispiel typ und aud."
+  ],
+  [
+   "Wie groß ist ein Post-Quanten-JWT?",
+   "Allein die ML-DSA-44-Signatur hat 2,420 Bytes, etwa 3,227 Zeichen in base64url. Unser Beispiel-Token hat 3,379 Zeichen, gegenüber ein paar hundert bei einem ES256- oder EdDSA-Token. Prüfen Sie die Größenlimits für Header und Cookies, bevor Sie umstellen."
+  ],
+  [
+   "Ist HashML-DSA (Pre-Hash) in JOSE erlaubt?",
+   "Nicht in RFC 9964. Es definiert nur reines ML-DSA; eine Pre-Hash-Variante bräuchte neue Algorithmus-Registrierungen."
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Frakt: signerade prisbekräftelser mellan avsändarens och fraktförarens agenter",
+ "seoTitle": "Signerade prisbekräftelser för AI-agenter inom frakt och logistik",
+ "description": "En avsändares agent bekräftar ett pris med en fraktförares agent. Signerat med VERNOT avvisas ett ändrat pris. Testad kod.",
+ "summary": "Ändra $2.41 till $1.41 på vägen så misslyckas signaturen.",
+ "tldr": "<p>Signera prisbekräftelsen. I vår körning misslyckades ändringen från $2.41 till $1.41 på vägen med bad_signature.</p>",
+ "body": "\n<p>En prisbekräftelse är ett löfte: den här sträckan, det här priset, de här villkoren. När agenter förhandlar fram den behöver båda sidor samma text, signerad.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>När vi körde det misslyckades priset som ändrats från $2.41 till $1.41 på vägen med <code>bad_signature</code>, och den äkta bekräftelsen verifierades. Som VERNOT-N är bekräftelsen cirka hundra byte före signering; se <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT visar vem som signerade ett meddelande, att det inte ändrats, vem det var till för och när en tredje part såg det. Det gör inte en agents beslut korrekt, och det gör inte i sig att ni uppfyller någon förordning. Det är ännu inte version 1.0, har bara granskats internt, har ännu ingen extern granskning och har ännu inga kunder inom den här branschen. Exempelnamn och siffror är påhittade.</p>"
+}

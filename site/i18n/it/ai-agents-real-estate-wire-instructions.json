@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Immobiliare: istruzioni di bonifico firmate tra gli agenti del rogito",
+ "seoTitle": "Agenti IA nei rogiti immobiliari: istruzioni di bonifico firmate",
+ "description": "La frode dei bonifici nei rogiti immobiliari di solito parte da istruzioni di bonifico modificate. Quando gli agenti di title, escrow e finanziatore se le scambiano, firmare ogni messaggio permette al destinatario di rifiutarne uno modificato o contraffatto.",
+ "summary": "Istruzioni di bonifico che l'agente ricevente può verificare prima che il denaro si muova.",
+ "tldr": "<p>La frode dei bonifici nei rogiti di solito funziona inviando istruzioni di bonifico modificate che sembrano provenire dalla società di title o di escrow. Quando gli agenti si passano quelle istruzioni, il destinatario può verificare la firma rispetto alla chiave pubblicata del mittente: un numero di conto modificato non supera il controllo e un messaggio proveniente da una chiave di cui non si fida viene rifiutato. Ciò copre il passaggio da agente ad agente. Non sostituisce la telefonata a un numero noto per confermare prima di inviare i fondi.</p>",
+ "body": "\n<h2>Dove gli agenti si passano i dati del denaro</h2>\n<ul>\n<li>L'agente di una società di title invia le istruzioni di bonifico all'assistente di un finanziatore o dell'acquirente.</li>\n<li>Un agente di escrow conferma all'altra parte la ricezione dei fondi.</li>\n<li>Un agente coordinatore della transazione invia pacchetti di documenti da firmare.</li>\n</ul>\n\n<h2>Cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente di title firma le istruzioni con la propria chiave, indirizzate all'assistente dell'acquirente.</li>\n<li>L'assistente controlla la chiave rispetto alle chiavi pubblicate dalla società di title, poi controlla firma, destinatario e freschezza.</li>\n<li>Qualsiasi modifica al conto o all'importo fallisce con <code>bad_signature</code>, e l'assistente si ferma e lo segnala.</li>\n</ol>\n<p>Un <a href=\"https://cipherandrow.com/how-it-works.html\">timbro</a> aggiunge un timestamp indipendente, utile se una controversia verte su quali istruzioni siano state inviate per prime.</p>\n\n<h2>Cosa non fa</h2>\n<ul>\n<li>Non impedisce a una persona di agire su un'email non firmata. Addestratela e confermate per telefono.</li>\n<li>Dimostra quale chiave ha firmato, non che il personale dell'azienda abbia approvato. Proteggete le chiavi.</li>\n<li>Non sposta né detiene denaro.</li>\n</ul>\n<p class=\"small\">VERNOT dimostra quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con un timbro, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e, da solo, non vi rende conformi a nessuna regola. Non è ancora alla versione 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "La firma può fermare la frode dei bonifici immobiliari?",
+   "Ferma le istruzioni modificate o contraffatte tra agenti che controllano le firme. Non aiuta se una persona viene convinta a usare nuovi dati inviati per email fuori da quel flusso, quindi mantenete il passaggio della conferma telefonica."
+  ],
+  [
+   "Cosa dovrebbe contenere un'istruzione di bonifico firmata?",
+   "Il numero del rogito o della pratica, i dati del conto ricevente, l'importo, l'id della chiave del destinatario e un'ora. Firmando tutto, la modifica di un solo campo rompe la firma."
+  ]
+ ]
+}

@@ -1,0 +1,74 @@
+# @vernotprotocol/sdk
+
+Signed, and optionally encrypted, messages for AI agents. Post-quantum by
+default: ML-DSA-44 (FIPS 204), or ML-DSA-44 with Ed25519 as a hybrid.
+
+When one agent sends another an order, a quote or a tool call, the receiver
+can check who sent it, that nobody changed it on the way, that it is fresh,
+and that it is not a replay of an earlier message.
+
+This is the TypeScript reference implementation of VERNOT
+(draft-cipherandrow-vernot). Spec, test vectors and website:
+[vernot.dev](https://vernot.dev).
+
+## Install
+
+```sh
+npm install @vernotprotocol/sdk
+```
+
+Node 20.19 or newer. ESM only.
+
+## Sign and verify
+
+```ts
+import { createIdentity, publicRecord, vernot, freshId } from "@vernotprotocol/sdk";
+
+const buyer = await createIdentity();               // keep buyer.secretKey in your secret store
+const seller = await createIdentity();
+const peers = [publicRecord(buyer, "buyer-bot", "acme"), publicRecord(seller, "seller-bot", "globex")];
+
+const order = {
+  id: freshId("ord"), type: "task_request", content: "Order 40 units of SKU 1182 at $12.50",
+  confidence: null, metadata: {}, timestamp: new Date().toISOString(), signature: "",
+};
+const envelope = await vernot({ identity: buyer, peers }).sign(order, seller.keyId);
+
+const result = await vernot({ identity: seller, peers }).verify(envelope);
+// result.verified, result.rejectReason ("replay", "bad_signature", ...)
+```
+
+Act only on a result where `verified` is true. Look up the sender's key by key
+id from a source you trust (a pinned record or a registry), never from the
+message itself.
+
+## Wrap MCP and A2A in one line
+
+```ts
+import { withVernot, vernotFetch, withVernotA2A } from "@vernotprotocol/sdk";
+
+// MCP client and server: unsigned or altered calls never reach your tool code.
+await client.connect(withVernot(transport, { identity: me, peers: [serverRecord], to: serverRecord.key_id }));
+await server.connect(withVernot(transport, { identity: serverKey, peers: [clientRecord] }));
+
+// A2A
+const a2a = new A2AClient(url, { fetchImpl: vernotFetch({ identity: me, peers: [agentRecord], to: agentRecord.key_id }) });
+export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [clientRecord] }) };
+```
+
+A changed argument is refused with JSON-RPC error `-32050`
+(`vernot: binding_mismatch`); the same call sent twice gets `vernot: replay`.
+
+## Before production
+
+- Replay checks are in memory by default. Across several machines, pass one
+  shared `replayGuard` store (spec 11.2).
+- Pin the peer keys you trust, or use a registry resolver. A signature only
+  proves which key signed.
+- To encrypt to one recipient, use `encodeVernotBQE` with a recipient key from
+  `generateBQERecipientKeyPair` (X-Wing: ML-KEM-768 + X25519).
+
+## Licence
+
+Apache-2.0. Cipher & Row promises not to use its patents against anyone who
+implements the VERNOT spec; the pledge is in `PATENTS.md`.

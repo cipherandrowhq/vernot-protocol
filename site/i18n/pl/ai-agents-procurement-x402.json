@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Zaopatrzenie: dowód tego, co dostarczyło płatne żądanie agenta",
+ "seoTitle": "Podpisane żądania i potwierdzenia x402 dla agentów AI w zaopatrzeniu",
+ "description": "Agent kupujący płaci za wycenę dostawcy przez x402. Dzięki szkicowemu rozszerzeniu request-receipt żądanie i dostarczona wycena są podpisane i powiązane z płatnością. Przetestowany kod.",
+ "summary": "Podmień dostarczoną wycenę, a podpis serwera przestaje się zgadzać.",
+ "tldr": "<p>Dzięki szkicowemu rozszerzeniu request-receipt dla x402 agent podpisuje płatne żądanie, a serwer podpisuje skrót tego, co dostarczył. W naszym przebiegu podmieniona wycena przestała zgadzać się z podpisem serwera.</p>",
+ "body": "\n<p>W x402 agent płaci za każde żądanie. Spory sprowadzają się do dwóch pytań: o co prosił agent i co serwer dostarczył za te pieniądze?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Gdy to uruchomiliśmy, podpisane żądanie wiązało się z płatnością, podpisana odpowiedź serwera zgadzała się z wyceną, którą wysłał, a podmieniona wycena ($15.00 zamiast $12.50) się nie zgadzała. Rozszerzenie <code>request-receipt</code> jest prywatnym szkicem, niezłożonym do x402 Foundation. Więcej: <a href=\"/blog/x402-signed-agent-requests.html\">podpisane żądania agentów x402</a>.</p>\n<p class=\"small\">VERNOT dowodzi, kto podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i kiedy zobaczyła ją strona trzecia. Nie czyni decyzji agenta poprawną i sam z siebie nie czyni Cię zgodnym z żadnym przepisem. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzny przegląd, jeszcze bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Przykładowe nazwy i liczby są zmyślone.</p>"
+}

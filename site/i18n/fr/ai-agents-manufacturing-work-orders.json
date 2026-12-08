@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Industrie : ordres de travail et changements de consigne signés émis par des agents d'IA",
+ "seoTitle": "Agents d'IA dans l'industrie : ordres de travail et changements de consigne signés",
+ "description": "Des agents qui planifient les tâches, changent les recettes et émettent des ordres de maintenance. Signer chaque instruction permet à la ligne de refuser une version modifiée ou rejouée ; lien avec IEC 62443.",
+ "summary": "Des ordres de travail et des changements de recette que la ligne peut vérifier avant de les exécuter.",
+ "tldr": "<p>Quand un agent de planification ou de maintenance envoie vers la ligne un ordre de travail, une recette ou un changement de consigne, le système récepteur doit vérifier qui l'a envoyé, qu'il est inchangé et qu'il n'est pas un rejeu. Signer chaque instruction avec la clé ML-DSA-44 de l'agent lui donne ces contrôles et laisse une trace de ce qui a été demandé. Cela fonctionne avec les zones et conduits d'IEC 62443, sans les remplacer.</p>",
+ "body": "\n<h2>Où les agents donnent des ordres</h2>\n<ul>\n<li>Un agent d'ordonnancement libère des tâches vers une cellule de production.</li>\n<li>Un agent de procédé propose un changement de recette ou de consigne.</li>\n<li>Un agent de maintenance émet un ordre de travail et consigne une machine.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent signe l'instruction, adressée à la passerelle périphérique de cette cellule.</li>\n<li>La passerelle contrôle la signature, le destinataire, la fraîcheur et le rejeu, et ne transmet que ce qui a été vérifié.</li>\n<li>Elle signe en retour ce qu'elle a appliqué, si bien que les deux parties détiennent le même enregistrement.</li>\n</ol>\n<p>C'est le même schéma que <a href=\"/robots.html\">la démo robots</a> et <a href=\"/blog/receipts-for-robot-decisions.html\">Des reçus pour les décisions des robots</a>.</p>\n\n<h2>Ce qu'il ne fait pas</h2>\n<ul>\n<li>Il ne vérifie pas qu'une consigne est sûre. Ce sont toujours les systèmes de sécurité et les limites qui décident.</li>\n<li>Il ne sécurise pas le réseau de l'usine.</li>\n<li>La signature ajoute plusieurs millisecondes et une signature de 2 420 octets par message, ce qui convient aux ordres et aux changements, pas aux données de capteurs à haute cadence.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un cachet, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme, à lui seul, à une quelconque règle. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et pas d'audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres d'exemple sont inventés.</p>",
+ "faq": [
+  [
+   "VERNOT rend-il une usine conforme à IEC 62443 ?",
+   "Non. IEC 62443 couvre l'ensemble du programme de sécurité des systèmes industriels. Les messages signés sont un contrôle parmi d'autres qui peut soutenir l'intégrité des messages et l'authentification entre les agents et les systèmes qu'ils pilotent."
+  ],
+  [
+   "Les automates (PLC) peuvent-ils vérifier des signatures ML-DSA ?",
+   "En général pas directement. Vérifiez les signatures dans la passerelle ou le service périphérique placé devant le contrôleur, puis ne transmettez que les instructions vérifiées."
+  ]
+ ]
+}

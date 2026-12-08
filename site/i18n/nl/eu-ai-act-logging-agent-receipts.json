@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Logging onder de EU AI-verordening: wat gevraagd wordt en waar receipts helpen",
+ "seoTitle": "Bijhouden van gegevens onder artikel 12 en 19 van de EU AI-verordening voor AI-agents: logs, bewaartermijn en ondertekende receipts",
+ "description": "De EU AI-verordening vraagt hoogrisico-AI-systemen om gebeurtenissen automatisch te loggen en de logs te bewaren. Ze zegt niet hoe u ze moeilijk te wijzigen maakt. Ondertekende berichten en receipts zijn één manier.",
+ "summary": "Artikel 12 vraagt om automatische logs, artikel 19 om een bewaartermijn van minstens zes maanden. Ondertekende records maken van die logs bewijs, niet alleen bestanden.",
+ "tldr": "<p>De EU AI-verordening (AI Act) vraagt hoogrisico-AI-systemen om gebeurtenissen gedurende hun levensduur automatisch vast te leggen (artikel 12) en aanbieders om die logs minstens zes maanden te bewaren, of langer als het doel of ander recht dat vereist (artikel 19). Gebruiksverantwoordelijken hebben een vergelijkbare plicht voor logs onder hun beheer (artikel 26). De verordening noemt geen formaat en eist geen bestendigheid tegen manipulatie. Maar een log dat iedereen ongemerkt kan bewerken, is zwak bewijs. Elk agentbericht ondertekenen en receipts bewaren in een append-only log levert een record op dat een toezichthouder met alleen publieke sleutels kan controleren. Dit is geen juridisch advies, en het gebruik van VERNOT maakt een systeem niet compliant.</p>",
+ "body": "\n<h2>Wat de verordening vraagt</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Artikel 12</a>: hoogrisicosystemen moeten gebeurtenissen gedurende hun levensduur automatisch kunnen vastleggen, zodat risico's kunnen worden getraceerd en het systeem kan worden gemonitord.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Artikel 19</a>: aanbieders bewaren die logs, voor zover ze die beheren, gedurende een periode die bij het doel past, minstens zes maanden, tenzij ander recht iets anders bepaalt.</li><li>Artikel 26: gebruiksverantwoordelijken bewaren ook de logs die onder hun beheer vallen.</li></ul>\n<h2>Wat ze openlaat</h2>\n<p>De verordening zegt niet hoe een log eruit moet zien of hoe u voorkomt dat het wordt gewijzigd. Bij AI-agents die zelfstandig handelen is het record dat telt wat elke agent verstuurde en ontving. Een gewoon logbestand kan worden bewerkt door wie het beheert.</p>\n<h2>Waar ondertekende berichten en receipts helpen</h2>\n<ul><li>Elke agent ondertekent wat hij verstuurt, zodat het log laat zien wie wat zei, en een gewijzigde regel niet verifieert.</li><li>Een receipt zet een vingerafdruk van het bericht in een append-only log, zodat later kan worden aangetoond dat het record toen bestond en sindsdien niet is veranderd.</li><li>Iedereen kan het controleren, alleen met publieke sleutels: een auditor hoeft de database van de operator niet te vertrouwen.</li><li>ML-DSA-44 is een post-kwantumhandtekening van NIST, dus de records blijven controleerbaar zolang u ze bewaart.</li></ul>\n<p>Geen juridisch advies. VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. Meer: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">hoe receipts werken</a>.</p>",
+ "faq": [
+  [
+   "Wanneer gelden deze plichten?",
+   "De Digital Omnibus on AI (Verordening (EU) 2026/1744, van kracht sinds 27 juli 2026) heeft ze verschoven. De eisen voor hoogrisico, artikel 12 inbegrepen, gelden vanaf 2 december 2027 voor systemen in bijlage III en vanaf 2 augustus 2028 voor systemen in producten die onder bijlage I vallen. Controleer de actuele tekst bij de AI Act Service Desk van de Europese Commissie."
+  ],
+  [
+   "Maakt VERNOT mijn systeem compliant?",
+   "Nee. Logging is één plicht van vele, en compliance hangt af van uw hele systeem. VERNOT kan de records die u bewaart moeilijker te betwisten maken."
+  ],
+  [
+   "Slaan receipts mijn gegevens op?",
+   "Nee. Alleen een vingerafdruk van elk bericht gaat naar het receipt-log. Het bericht blijft bij u."
+  ]
+ ]
+}

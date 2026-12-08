@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Nieruchomości: podpisane instrukcje przelewu między agentami zamknięcia transakcji",
+ "seoTitle": "Agenci AI w zamknięciach transakcji nieruchomości: podpisane instrukcje przelewu",
+ "description": "Oszustwa przelewowe przy zamknięciu transakcji nieruchomości zwykle zaczynają się od zmienionych instrukcji przelewu. Gdy agenci tytułu, depozytu i kredytodawcy je wymieniają, podpisanie każdej wiadomości pozwala odbiorcy odrzucić zmienioną lub podszytą.",
+ "summary": "Instrukcje przelewu, które agent odbierający może sprawdzić, zanim ruszą pieniądze.",
+ "tldr": "<p>Oszustwo przelewowe przy zamknięciu zwykle polega na wysłaniu zmienionych instrukcji przelewu, które wyglądają, jakby pochodziły od firmy tytułowej lub depozytowej. Gdy agenci przekazują te instrukcje, odbiorca może sprawdzić podpis względem opublikowanego klucza nadawcy: zmieniony numer konta nie przechodzi, a wiadomość z klucza, któremu nie ufa, jest odrzucana. To obejmuje przeskok między agentami. Nie zastępuje telefonu na znany numer w celu potwierdzenia przed wysłaniem środków.</p>",
+ "body": "\n<h2>Gdzie agenci przekazują dane o pieniądzach</h2>\n<ul>\n<li>Agent firmy tytułowej wysyła instrukcje przelewu do asystenta kredytodawcy lub kupującego.</li>\n<li>Agent depozytowy potwierdza drugiej stronie otrzymanie środków.</li>\n<li>Agent koordynatora transakcji wysyła pakiety dokumentów do podpisu.</li>\n</ul>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent tytułowy podpisuje instrukcje swoim kluczem, zaadresowane do asystenta kupującego.</li>\n<li>Asystent sprawdza klucz względem opublikowanych kluczy firmy tytułowej, potem podpis, adresata i świeżość.</li>\n<li>Każda zmiana konta lub kwoty kończy się <code>bad_signature</code>, a asystent zatrzymuje się i to zgłasza.</li>\n</ol>\n<p><a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a> dodaje niezależny znacznik czasu, przydatny, jeśli spór rozstrzyga się tym, które instrukcje wysłano pierwsze.</p>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie powstrzyma człowieka przed działaniem na niepodpisanym e-mailu. Szkol się w tym i potwierdzaj telefonicznie.</li>\n<li>Dowodzi, który klucz podpisał, a nie że pracownicy firmy zatwierdzili. Chroń klucze.</li>\n<li>Nie przenosi ani nie przechowuje pieniędzy.</li>\n</ul>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze stemplem, kiedy zobaczyła ją niezależna strona. Nie sprawia, że decyzja agenta jest poprawna i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czy podpisywanie może powstrzymać oszustwa przelewowe w nieruchomościach?",
+   "Powstrzymuje zmienione lub podszyte instrukcje między agentami, które sprawdzają podpisy. Nie pomaga, jeśli człowiek da się namówić na nowe dane przesłane e-mailem poza tym przepływem, więc zachowaj krok potwierdzenia telefonicznego."
+  ],
+  [
+   "Co powinna zawierać podpisana instrukcja przelewu?",
+   "Numer zamknięcia lub teczki, dane konta odbiorcy, kwotę, identyfikator klucza adresata i czas. Podpisanie wszystkiego oznacza, że zmiana któregokolwiek pola psuje podpis."
+  ]
+ ]
+}

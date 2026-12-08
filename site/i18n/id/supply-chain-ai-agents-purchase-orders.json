@@ -1,0 +1,23 @@
+{
+ "src": "43890a09bf9a",
+ "title": "Agen AI rantai pasok: buktikan siapa yang merilis purchase order",
+ "seoTitle": "Agen AI rantai pasok: purchase order dan pesan pemasok bertanda tangan yang dapat Anda buktikan",
+ "description": "Agent pengadaan dan perencanaan kini merilis purchase order dan mengonfirmasi pengiriman. Ketika pemasok menyengketakan harga atau jumlah, pesan agent bertanda tangan menunjukkan persis apa yang dikirim, oleh agent mana, dan kapan.",
+ "summary": "Agent perencanaan dan pengadaan mengirim order ke agent pemasok. Pesan bertanda tangan menyelesaikan 'bukan itu yang Anda pesan'.",
+ "tldr": "<p>Agent perencanaan rantai pasok dan pengadaan kini menyusun dan merilis purchase order, menerima konfirmasi pemasok, dan menjadwal ulang pengiriman. Ketika ada yang salah, sengketanya adalah tentang apa yang sebenarnya dikirim: jumlah, harga, tanggal, dan apakah agent itu diizinkan mengirimnya. VERNOT menandatangani setiap order dan konfirmasi dengan kunci agent pengirim, mengikatnya ke penerima, dan menolak replay, sehingga PO yang dirilis tidak dapat dimodifikasi atau dikirim dua kali. Stamp menambahkan waktu independen yang dapat diperiksa kedua pihak.</p>",
+ "body": "\n<h2>Apa yang bisa salah</h2>\n<p>Agent perencanaan merilis \"PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December\". Sistem pemasok menampilkan 400 unit, atau $3.51, atau order tiba dua kali. Masing-masing pihak punya log. Log salah satu pihak tidak membuktikan apa pun kepada pihak lain.</p>\n<p>Agent menambah dua pertanyaan baru: apakah agent ini diizinkan merilis order sebesar ini, dan apakah pesan yang ditindaklanjuti pemasok memang berasal dari agent kami?</p>\n\n<h2>Order dan konfirmasi bertanda tangan</h2>\n<ul>\n<li><b>Setiap order ditandatangani</b> dengan kunci ML-DSA milik agent yang merilis, mencakup setiap field. Jumlah atau harga yang diubah gagal verifikasi.</li>\n<li><b>Setiap order ditujukan</b> ke kunci satu pemasok. Order yang diputar ulang ke pemasok lain, atau dikirim dua kali, ditolak.</li>\n<li><b>Konfirmasi pemasok ditandatangani</b> dan menyebut order yang dikonfirmasinya.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Stamp</a></b> memberi kedua pihak waktu independen yang sama dan receipt yang dapat diverifikasi masing-masing, tanpa mempercayai sistem pihak lain.</li>\n</ul>\n\n<h2>Batas apa yang boleh dilakukan agent</h2>\n<p>Tim biasanya membatasi apa yang dapat dirilis agent pengadaan sendiri. Saat ini pemeriksaan itu berada di sistem Anda sendiri; catat versi kebijakan dalam pesan bertanda tangan agar Anda dapat menunjukkan batas mana yang berlaku. Stamp juga dapat menjalankan aturan Anda sendiri pada paket berbayar, misalnya agent mana yang boleh mengirim jenis pesan apa kepada siapa.</p>\n\n<h2>Dari mana memulai</h2>\n<p>Mulailah dengan pesan yang merugikan uang ketika salah: rilis PO di atas ambang batas, perubahan harga, dan perubahan tanggal pengiriman. <a href=\"/quickstart.html\">Quickstart</a> menandatangani pesan pertama dalam beberapa menit.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum diaudit pihak luar. VERNOT menandatangani dengan ML-DSA-44. Tidak ada di sini yang merupakan nasihat hukum.</p>",
+ "faq": [
+  [
+   "Apa yang dilakukan agen AI di rantai pasok?",
+   "Perencanaan permintaan dan pasokan, purchase requisition dan purchase order, komunikasi dengan pemasok, status order, dan penjadwalan ulang pengiriman. Vendor ERP besar kini menyediakan agent untuk tugas-tugas ini."
+  ],
+  [
+   "Bukankah EDI sudah menandatangani order?",
+   "EDI melalui AS2 dapat menandatangani dan mengenkripsi pesan antar mitra dagang, dan itu tetap berlaku. Pesan antar agent, chat dengan agent pemasok, dan panggilan API antar agent biasanya berada di luar AS2. VERNOT mencakup itu, dan menambahkan pengikatan penerima, pemeriksaan replay, dan cap waktu independen."
+  ],
+  [
+   "Apakah ini tentang keamanan rantai pasok perangkat lunak?",
+   "Bukan. Postingan ini tentang barang fisik: order, pemasok, dan pengiriman. Untuk build perangkat lunak, lihat postingan kami tentang in-toto."
+  ]
+ ]
+}

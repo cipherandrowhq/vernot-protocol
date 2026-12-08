@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "EU-KI-Verordnung und Protokollierung: was sie verlangt und wo Quittungen helfen",
+ "seoTitle": "EU-KI-Verordnung (AI Act) Artikel 12 und 19: Aufzeichnungspflichten für KI-Agenten, Logs, Aufbewahrung und signierte Quittungen",
+ "description": "Die EU-KI-Verordnung verlangt von Hochrisiko-KI-Systemen, Ereignisse automatisch zu protokollieren und die Logs aufzubewahren. Wie man sie schwer veränderbar macht, sagt sie nicht. Signierte Nachrichten und Quittungen sind ein Weg.",
+ "summary": "Artikel 12 verlangt automatische Logs, Artikel 19 mindestens sechs Monate Aufbewahrung. Signierte Nachweise machen diese Logs zu Beweismitteln statt nur zu Dateien.",
+ "tldr": "<p>Die EU-KI-Verordnung verlangt, dass Hochrisiko-KI-Systeme Ereignisse über ihre Lebensdauer automatisch aufzeichnen (Artikel 12) und Anbieter diese Logs mindestens sechs Monate aufbewahren, oder länger, wenn Zweck oder anderes Recht es verlangen (Artikel 19). Betreiber (Deployer) haben eine ähnliche Pflicht für Logs unter ihrer Kontrolle (Artikel 26). Die Verordnung nennt kein Format und verlangt keine Manipulationssicherheit. Ein Log, das jeder unbemerkt bearbeiten kann, ist aber ein schwacher Nachweis. Wer jede Agentennachricht signiert und Quittungen in einem Append-only-Log aufbewahrt, erhält einen Nachweis, den eine Aufsichtsbehörde allein mit öffentlichen Schlüsseln prüfen kann. Das ist keine Rechtsberatung, und die Nutzung von VERNOT macht ein System nicht konform.</p>",
+ "body": "\n<h2>Was die Verordnung verlangt</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Artikel 12</a>: Hochrisiko-Systeme müssen Ereignisse über ihre Lebensdauer automatisch aufzeichnen können, damit Risiken nachvollzogen und das System überwacht werden kann.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Artikel 19</a>: Anbieter bewahren diese Logs, soweit sie sie kontrollieren, für einen dem Zweck angemessenen Zeitraum auf, mindestens sechs Monate, sofern anderes Recht nichts anderes vorsieht.</li><li>Artikel 26: Betreiber bewahren die Logs unter ihrer Kontrolle ebenfalls auf.</li></ul>\n<h2>Was sie offenlässt</h2>\n<p>Die Verordnung sagt nicht, wie ein Log aussehen muss oder wie man verhindert, dass es geändert wird. Bei KI-Agenten, die selbstständig handeln, ist der entscheidende Nachweis, was jeder Agent gesendet und empfangen hat. Eine einfache Logdatei kann von dem bearbeitet werden, der sie betreibt.</p>\n<h2>Wo signierte Nachrichten und Quittungen helfen</h2>\n<ul><li>Jeder Agent signiert, was er sendet, sodass das Log zeigt, wer was gesagt hat, und eine geänderte Zeile nicht verifiziert.</li><li>Eine Quittung legt einen Fingerabdruck der Nachricht in einem Append-only-Log ab, sodass sich später zeigen lässt, dass der Eintrag zu dieser Zeit existierte und sich seitdem nicht geändert hat.</li><li>Jeder kann mit öffentlichen Schlüsseln allein prüfen: Ein Prüfer muss der Datenbank des Betreibers nicht vertrauen.</li><li>ML-DSA-44 ist eine Post-Quanten-Signatur des NIST, sodass die Einträge so lange prüfbar bleiben, wie Sie sie aufbewahren.</li></ul>\n<p>Keine Rechtsberatung. VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Mehr: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">wie Quittungen funktionieren</a>.</p>\n",
+ "faq": [
+  [
+   "Ab wann gelten diese Pflichten?",
+   "Das Digital Omnibus on AI (Verordnung (EU) 2026/1744, seit 27. Juli 2026 in Kraft) hat sie verschoben. Die Hochrisiko-Anforderungen, Artikel 12 eingeschlossen, gelten ab 2. Dezember 2027 für in Anhang III aufgeführte Systeme und ab 2. August 2028 für solche in von Anhang I erfassten Produkten. Prüfen Sie den aktuellen Text beim AI Act Service Desk der Europäischen Kommission."
+  ],
+  [
+   "Macht VERNOT mein System konform?",
+   "Nein. Protokollierung ist eine Pflicht unter vielen, und die Konformität hängt von Ihrem gesamten System ab. VERNOT kann die Aufzeichnungen, die Sie führen, schwerer anfechtbar machen."
+  ],
+  [
+   "Speichern Quittungen meine Daten?",
+   "Nein. Nur ein Fingerabdruck jeder Nachricht geht an das Quittungslog. Die Nachricht bleibt bei Ihnen."
+  ]
+ ]
+}

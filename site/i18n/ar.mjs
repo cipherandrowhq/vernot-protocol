@@ -1,0 +1,30 @@
+// Arabic (Modern Standard). Drafted by Claude from the English launch build; no native speaker has read it yet.
+// Posts are in i18n/ar/<slug>.json; each `src` is the English post's fingerprint (see i18n/source.mjs).
+export default {
+  ui: {
+    skip: "انتقل إلى المحتوى", search: "بحث", searchDocs: "ابحث في الوثائق", menu: "القائمة",
+    preview: "معاينة خاصة، لم يُطلق بعد.", home: "الرئيسية", blog: "المدونة",
+    quickstart: "البدء السريع", spec: "المواصفة", checker: "أداة التحقق", extensions: "الإضافات",
+    cta: "قائمة انتظار VERNOT Cloud", ctaOpen: "احصل على VERNOT Cloud",
+    footAbout: "Verified Notation، تُنطق ver·NOH مثل Merlot بحرف V: بروتوكول مفتوح لمراسلة آمنة كمّيًا بين وكلاء الذكاء الاصطناعي.",
+    footStewarded: "كتبه ويشرف عليه",
+    footRights: "© 2026 Cipher & Row. Cipher & Row علامة تجارية مسجّلة؛ وVERNOT وVERNOT Cloud علامتان تجاريتان لشركة Cipher & Row.",
+    footPatent: "VERNOT قيد تسجيل براءة الاختراع؛ ويمكن تنفيذ المواصفة دون أي رسوم ترخيص.",
+    protocol: "البروتوكول", learn: "تعلّم", ecosystem: "المنظومة", contact: "التواصل",
+    howToUse: "طريقة الاستخدام", howToUseVernot: "كيف تستخدم VERNOT", howItWorks: "كيف يعمل", testVectors: "متجهات الاختبار",
+    formats: "مقارنة الصيغ", sdks: "حزم SDK وMCP", highVolume: "الأحجام الكبيرة", robots: "الروبوتات", security: "الأمان",
+    industries: "أمثلة حسب القطاع", useCases: "حالات الاستخدام", webhooks: "Webhooks موقّعة", faq: "الأسئلة الشائعة",
+    community: "المجتمع", playground: "ساحة التجربة", press: "الصحافة", cloud: "VERNOT Cloud (خدمة مستضافة من Cipher & Row)",
+    email: "راسلنا بالبريد", legal: "الخصوصية والشروط", vuln: "الإبلاغ عن ثغرة", status: "حالة النظام",
+    by: "بقلم", draft: "(مسودة)", shortAnswer: "الجواب المختصر", questions: "الأسئلة",
+    moreFrom: "المزيد من", blogName: "مدونة VERNOT",
+    tagline: "آمن كمّيًا، مبني لوكلاء الذكاء الاصطناعي.", subline: "موقّع. مُتحقَّق منه. آمن كمّيًا.", worksWith: "يعمل مع A2A وMCP وx402",
+    closing: "VERNOT بروتوكول أصيل للذكاء الاصطناعي: حقول لرسائل الوكلاء، واستدعاءات أدوات MCP موقّعة، ورسائل A2A، وطلبات x402، وفحوص للردود وإيصالات، مع توقيعات ML-DSA-44 في كل خطوة.",
+    onThisPage: "في هذه الصفحة", readIn: "اقرأ بلغة",
+    englishNote: "",
+    indexTitle: "مدونة VERNOT: أمان ما بعد الكم لوكلاء الذكاء الاصطناعي",
+    indexDesc: "أمان ما بعد الكم لمن يبنون وكلاء الذكاء الاصطناعي: لماذا توقَّع رسائل الوكلاء، والإيصالات، وA2A وx402، وتحذير NSA، والتوقيع بـ ML-DSA، وقائمة جاهزية.",
+    indexLede: "أمان ما بعد الكم لمن يبنون وكلاء الذكاء الاصطناعي.",
+    authorTitle: "الشريك المؤسس والرئيس التنفيذي، Cipher & Row",
+  },
+};

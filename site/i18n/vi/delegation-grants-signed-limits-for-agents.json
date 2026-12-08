@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegation grant: các giới hạn có chữ ký về việc một agent được phép làm",
+ "seoTitle": "Delegation grant cho AI agent: bản ghi có chữ ký về những gì một agent được phép làm",
+ "description": "Một delegation grant là một tuyên bố được ký bởi một khóa của bên cấp: agent này được làm những việc này, trong những giới hạn này, đến thời điểm này. Thông điệp của agent mang các grant và bên xác minh kiểm tra từng mắt xích.",
+ "summary": "Chữ ký chứng minh agent nào đã hành động. Một delegation grant chứng minh khóa nào đã cho phép, và trong những giới hạn nào.",
+ "tldr": "<p>Khi một agent gọi một công cụ hoặc phê duyệt một tác vụ, câu hỏi tiếp theo là ai đã cho phép nó. Một delegation grant là một tuyên bố được ký bởi một khóa của bên cấp: agent này được làm những việc này, trong những giới hạn này (caveat), đến thời điểm này. Thông điệp của agent mang các grant trong <code>vernot.delegation_chain</code>, và phía nhận kiểm tra từng grant dựa trên các khóa mà nó vốn đã tin cậy. Nó chứng minh khóa của bên cấp đã ký grant, không chứng minh rằng một người đã phê duyệt hành động.</p>",
+ "body": "\n<h2>Khoảng trống mà chữ ký để lại</h2>\n<p>Một thông điệp có chữ ký chứng minh agent nào đã gửi nó. Nó không nói gì về việc có ai cho phép agent gửi hay không. Ngày nay, quyền đó thường nằm trong một tệp cấu hình hoặc một màn hình quản trị, do chính bên sẽ bị quy trách nhiệm nếu có chuyện xảy ra nắm giữ.</p>\n\n<h2>Một grant hoạt động như thế nào</h2>\n<ul>\n<li>Một khóa của bên cấp ký một grant nêu tên khóa của chủ thể, một <code>scope</code> các hành động như <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> hoặc <code>a2a:task_request</code>, một danh sách <code>caveats</code> và thời hạn tối đa 7 ngày.</li>\n<li>Caveat giới hạn các giá trị trong thông điệp: <code>max</code>, <code>min</code>, <code>eq</code> và <code>in</code> kiểm tra một trường của các tham số đã ký, còn <code>to</code> giới hạn những khóa mà agent được gửi đến. Một loại caveat không xác định sẽ làm phép kiểm tra thất bại, nên bên xác minh không bao giờ bỏ qua một giới hạn mà nó không hiểu.</li>\n<li>Một grant có thể trỏ tới một grant cha, để một agent có thể chuyển một phần những gì nó nắm giữ cho agent khác.</li>\n<li>Thông điệp mang các grant dưới dạng <code>vernot.delegation_chain</code>. Bên nhận kiểm tra chúng dựa trên các khóa gốc mà nó tin cậy.</li>\n</ul>\n\n<h2>Trong code</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python có các lệnh gọi tương tự: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> và <code>check_message_delegation</code>.</p>\n\n<h2>Nó chứng minh gì, và không chứng minh gì</h2>\n<p>Nó chứng minh rằng khóa của bên cấp đã ký grant và thông điệp đã nằm trong phạm vi của nó. Nó không chứng minh rằng một người đã phê duyệt hành động, rằng người đó thực sự có ý đó, hay rằng khóa của họ không bị đánh cắp. Việc gắn một khóa với một con người, và bảo vệ khóa đó, diễn ra bên ngoài VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Chuỗi bàn giao có chữ ký</a></p>",
+ "faq": [
+  [
+   "Delegation grant là gì?",
+   "Một tuyên bố được ký bởi một khóa của bên cấp cho phép một khóa khác hành động, với một scope (ví dụ <code>mcp:tool:search</code> hoặc <code>a2a:task_request</code>), các caveat và thời hạn."
+  ],
+  [
+   "Bên xác minh kiểm tra những gì?",
+   "Rằng mỗi grant được ký bởi khóa ở cấp trên nó, dẫn về một khóa gốc mà bạn đã chọn tin cậy, chưa hết hạn, và thông điệp nằm trong phạm vi của nó cùng mọi caveat."
+  ],
+  [
+   "Nó có chứng minh một người đã phê duyệt hành động không?",
+   "Không. Nó chứng minh rằng khóa của bên cấp đã ký grant. Khóa đó có thuộc về một người hay không, và họ có thực sự có ý đó hay không, là điều bạn thiết lập bên ngoài VERNOT."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID et VERNOT : quelles clés parlent au nom d'une organisation",
+ "seoTitle": "Identifiants décentralisés pour agents d'IA : relier les clés VERNOT au DID d'une organisation",
+ "description": "Une signature prouve quelle clé a signé. Des propriétaires de clés vérifiés prouvent quelle organisation se tient derrière : elle liste les clés de ses agents sur son propre domaine ou dans son document DID, et VERNOT vérifie.",
+ "summary": "Une étiquette dans un enregistrement de clé ne prouve pas la propriété. Une liste de clés publiée par l'organisation, si, et VERNOT la vérifie pour vous.",
+ "tldr": "<p>Une signature VERNOT prouve quelle clé a signé. Savoir quelle organisation se tient derrière cette clé est une autre question. Un enregistrement de clé peut porter n'importe quelle étiquette, et un compte de registre n'est pas le nom d'une entreprise. VERNOT permet donc à l'organisation d'indiquer quelles clés parlent en son nom, dans une liste de clés sur son propre domaine ou dans son document <code>did:web</code>. Dans notre démo, la clé d'un tiers étiquetée « acme » a signé un message valide ; la vérification du propriétaire l'a refusé, car la liste d'acme ne nomme pas cette clé.</p>",
+ "body": "\n<p>Un document <a href=\"https://www.w3.org/TR/did-core/\">DID</a> permet à une organisation de publier les clés autorisées à agir en son nom. Les clés VERNOT s'intègrent dans sa liste <code>assertionMethod</code>.</p>\n<h2>La démo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Elle affiche <code>5 true acme true</code> pour le véritable agent d'acme et <code>5 true acme false</code> pour le tiers. Les deux signatures sont vérifiées et les deux enregistrements indiquent acme ; seul le DID les distingue.</p>\n<h2>Pourquoi c'est important</h2>\n<p>Un registre peut prouver quel compte a enregistré une clé. Il ne peut pas prouver que ce compte est l'entreprise que vous croyez. Vérifiez donc la signature, puis contrôlez la clé par rapport à une liste que l'organisation maîtrise.</p>\n<h2>Propriétaires de clés vérifiés</h2>\n<p>Une organisation liste les clés de ses agents à l'adresse <code>https://its-domain/.well-known/vernot-keys.json</code>. Indiquez le domaine lorsque vous vérifiez avec l'API hébergée, et le résultat indique <code>owner_verified: true</code> uniquement si ce fichier liste la clé. Chaque résultat hébergé porte <code>owner_verified</code>, de sorte qu'une vérification manquante est visible. Dans les SDK, <code>OwnerDomainChecker</code> effectue la même vérification. La clé du tiers de cette démo obtient <code>key_not_listed</code>. La vérification échoue par défaut : un fichier absent, redirigé ou mal formé ne valide jamais. Elle figure dans la version candidate à l'état de brouillon et peut changer avant la 1.0.</p>\n<p>VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. La démo tourne sur la version candidate ; le script complet est <code>content/code/crossovers2.mts</code>. Pour en savoir plus : <a href=\"/how-to-use.html\">Comment utiliser VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Le registre VERNOT hébergé vérifie-t-il les propriétaires ?",
+   "Le propriétaire est le compte qui a enregistré la clé. Pour vérifier l'organisation, indiquez son domaine lors de la vérification : VERNOT récupère la liste de clés du domaine et indique owner_verified. Si la clé n'est pas listée, le message n'est pas exploitable."
+  ],
+  [
+   "Quelle méthode DID ?",
+   "La démo utilise un document de type did:web conservé en mémoire. En production, did:web est récupéré en HTTPS depuis le domaine de l'organisation elle-même.\n"
+  ]
+ ]
+}

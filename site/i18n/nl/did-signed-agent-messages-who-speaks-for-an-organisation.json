@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID's en VERNOT: welke sleutels namens een organisatie spreken",
+ "seoTitle": "Gedecentraliseerde identifiers voor AI-agents: koppel VERNOT-sleutels aan de DID van een organisatie",
+ "description": "Een handtekening bewijst welke sleutel heeft ondertekend. Geverifieerde sleuteleigenaren bewijzen welke organisatie erachter staat: de organisatie vermeldt haar agentsleutels op haar eigen domein of in haar DID-document, en VERNOT controleert dat.",
+ "summary": "Een label in een sleutelrecord is geen bewijs van eigendom. Een sleutellijst die de organisatie zelf publiceert wel, en VERNOT controleert die voor u.",
+ "tldr": "<p>Een VERNOT-handtekening bewijst welke sleutel heeft ondertekend. Welke organisatie achter die sleutel staat, is een aparte vraag. Een sleutelrecord kan elk label dragen, en een registeraccount is geen bedrijfsnaam. Daarom laat VERNOT de organisatie zelf zeggen welke sleutels namens haar spreken, in een sleutellijst op haar eigen domein of in haar <code>did:web</code>-document. In onze demo ondertekende de sleutel van een buitenstaander met het label \"acme\" een geldig bericht; de eigenaarscontrole weigerde het omdat de lijst van acme die sleutel niet noemt.</p>",
+ "body": "\n<p>Een <a href=\"https://www.w3.org/TR/did-core/\">DID</a>-document laat een organisatie de sleutels publiceren die namens haar mogen handelen. VERNOT-sleutels passen in de lijst <code>assertionMethod</code>.</p>\n<h2>De demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Print <code>5 true acme true</code> voor de echte agent van acme en <code>5 true acme false</code> voor de buitenstaander. Beide handtekeningen worden geverifieerd en beide records zeggen acme; alleen de DID maakt het onderscheid.</p>\n<h2>Waarom dit telt</h2>\n<p>Een register kan bewijzen welk account een sleutel heeft geregistreerd. Het kan niet bewijzen dat dat account het bedrijf is dat u denkt. Verifieer dus de handtekening en controleer de sleutel daarna aan de hand van een lijst die de organisatie beheert.</p>\n<h2>Geverifieerde sleuteleigenaren</h2>\n<p>Een organisatie vermeldt haar agentsleutels op <code>https://its-domain/.well-known/vernot-keys.json</code>. Noem het domein als u verifieert met de gehoste API, en het resultaat meldt alleen <code>owner_verified: true</code> als dat bestand de sleutel vermeldt. Elk gehost resultaat bevat <code>owner_verified</code>, zodat een ontbrekende controle zichtbaar is. In de SDK's voert <code>OwnerDomainChecker</code> dezelfde controle uit. De sleutel van de buitenstaander uit deze demo krijgt <code>key_not_listed</code>. De controle faalt veilig: een ontbrekend, omgeleid of misvormd bestand verifieert nooit. Het zit als concept in de release candidate en kan vóór 1.0 veranderen.</p>\n<p>VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. De demo draait op de release candidate; het volledige script is <code>content/code/crossovers2.mts</code>. Meer: <a href=\"/how-to-use.html\">Zo gebruikt u VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Verifieert het gehoste VERNOT-register eigenaren?",
+   "De eigenaar is het account dat de sleutel heeft geregistreerd. Om de organisatie te controleren, noemt u bij het verifiëren haar domein: VERNOT haalt de sleutellijst van het domein op en meldt owner_verified. Als de sleutel niet is vermeld, is het bericht niet bruikbaar om op te handelen."
+  ],
+  [
+   "Welke DID-methode?",
+   "De demo gebruikt een document in de stijl van did:web, dat in het geheugen staat. In productie wordt did:web via HTTPS opgehaald van het eigen domein van de organisatie."
+  ]
+ ]
+}

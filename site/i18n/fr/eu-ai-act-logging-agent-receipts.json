@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Journalisation du règlement européen sur l'IA : ce qu'il demande, et où les reçus aident",
+ "seoTitle": "Règlement européen sur l'IA, articles 12 et 19 : tenue de registres pour agents d'IA, journaux, conservation et reçus signés",
+ "description": "Le règlement européen sur l'IA demande aux systèmes d'IA à haut risque de journaliser automatiquement les événements et de conserver les journaux. Il ne dit pas comment les rendre difficiles à modifier. Les messages signés et les reçus en sont un moyen.",
+ "summary": "L'article 12 demande des journaux automatiques, l'article 19 une conservation d'au moins six mois. Des enregistrements signés font de ces journaux des preuves, pas de simples fichiers.",
+ "tldr": "<p>Le règlement européen sur l'IA (EU AI Act) demande aux systèmes d'IA à haut risque d'enregistrer automatiquement les événements tout au long de leur cycle de vie (article 12) et aux fournisseurs de conserver ces journaux au moins six mois, ou plus longtemps si la finalité ou une autre loi l'exige (article 19). Les déployeurs ont une obligation semblable pour les journaux qu'ils contrôlent (article 26). Le règlement ne nomme aucun format et n'exige pas de résistance à l'altération. Mais un journal que n'importe qui peut modifier discrètement est une preuve faible. Signer chaque message d'agent et conserver les reçus dans un journal en ajout seul crée un enregistrement qu'un régulateur peut vérifier avec les seules clés publiques. Ceci n'est pas un avis juridique, et utiliser VERNOT ne rend pas un système conforme.</p>",
+ "body": "\n<h2>Ce que demande le règlement</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Article 12</a> : les systèmes à haut risque doivent pouvoir enregistrer automatiquement les événements, tout au long de leur cycle de vie, afin que les risques puissent être retracés et le système surveillé.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Article 19</a> : les fournisseurs conservent ces journaux, dans la mesure où ils les contrôlent, pendant une durée adaptée à la finalité, au moins six mois sauf disposition contraire d'une autre loi.</li><li>Article 26 : les déployeurs conservent aussi les journaux placés sous leur contrôle.</li></ul>\n<h2>Ce qu'il laisse ouvert</h2>\n<p>Le règlement ne dit pas à quoi doit ressembler un journal ni comment empêcher qu'il soit modifié. Pour des agents d'IA qui agissent seuls, l'enregistrement qui compte est ce que chaque agent a envoyé et reçu. Un simple fichier journal peut être modifié par celui qui l'exploite.</p>\n<h2>Où les messages signés et les reçus aident</h2>\n<ul><li>Chaque agent signe ce qu'il envoie, de sorte que le journal montre qui a dit quoi, et qu'une ligne modifiée n'est plus vérifiée.</li><li>Un reçu place une empreinte du message dans un journal en ajout seul, ce qui permet de montrer plus tard que l'enregistrement existait à ce moment et n'a pas changé depuis.</li><li>N'importe qui peut vérifier, avec les seules clés publiques : un auditeur n'a pas à faire confiance à la base de données de l'exploitant.</li><li>ML-DSA-44 est une signature post-quantique du NIST, de sorte que les enregistrements restent vérifiables aussi longtemps que vous les conservez.</li></ul>\n<p>Ceci n'est pas un avis juridique. VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. Pour en savoir plus : <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">comment fonctionnent les reçus</a>.</p>\n",
+ "faq": [
+  [
+   "Quand ces obligations s'appliquent-elles ?",
+   "Le Digital Omnibus sur l'IA (règlement (UE) 2026/1744, en vigueur depuis le 27 juillet 2026) les a déplacées. Les exigences applicables aux systèmes à haut risque, article 12 compris, s'appliquent à partir du 2 décembre 2027 pour les systèmes listés à l'annexe III et à partir du 2 août 2028 pour ceux qui relèvent de produits couverts par l'annexe I. Vérifiez le texte en vigueur auprès du AI Act Service Desk de la Commission européenne."
+  ],
+  [
+   "VERNOT rend-il mon système conforme ?",
+   "Non. La journalisation est une obligation parmi beaucoup d'autres, et la conformité dépend de l'ensemble de votre système. VERNOT peut rendre les enregistrements que vous conservez plus difficiles à contester."
+  ],
+  [
+   "Les reçus stockent-ils mes données ?",
+   "Non. Seule une empreinte de chaque message va dans le journal des reçus. Le message reste chez vous.\n"
+  ]
+ ]
+}

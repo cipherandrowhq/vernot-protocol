@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegation grant: limiti firmati su ciò che un agente può fare",
+ "seoTitle": "Delegation grant per agenti IA: un registro firmato di ciò che un agente era autorizzato a fare",
+ "description": "Un delegation grant è una dichiarazione firmata da una chiave emittente: questo agente può fare queste cose, entro questi limiti, fino a questo momento. I messaggi dell'agente portano i grant e i verificatori controllano ogni anello.",
+ "summary": "Una firma prova quale agente ha agito. Un delegation grant prova quale chiave lo ha consentito e entro quali limiti.",
+ "tldr": "<p>Quando un agente chiama uno strumento o approva un compito, la domanda successiva è chi glielo ha permesso. Un delegation grant è una dichiarazione firmata da una chiave emittente: questo agente può fare queste cose, entro questi limiti (caveat), fino a questo momento. I messaggi dell'agente portano i grant in <code>vernot.delegation_chain</code>, e la parte ricevente controlla ciascuno rispetto a chiavi di cui già si fida. Prova che la chiave emittente ha firmato il grant, non che una persona abbia approvato l'azione.</p>",
+ "body": "\n<h2>La lacuna che una firma lascia</h2>\n<p>Un messaggio firmato prova quale agente lo ha inviato. Non dice nulla sul fatto che qualcuno abbia consentito all'agente di inviarlo. Oggi quel permesso di solito vive in un file di configurazione o in una schermata di amministrazione, gestiti dalla stessa parte a cui verrebbe attribuita la colpa se andasse male.</p>\n\n<h2>Come funziona un grant</h2>\n<ul>\n<li>Una chiave emittente firma un grant che indica la chiave del soggetto, uno <code>scope</code> di azioni come <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> o <code>a2a:task_request</code>, un elenco di <code>caveats</code> e una durata fino a 7 giorni.</li>\n<li>I caveat limitano i valori nel messaggio: <code>max</code>, <code>min</code>, <code>eq</code> e <code>in</code> controllano un campo degli argomenti firmati, e <code>to</code> limita a quali chiavi l'agente può rivolgersi. Un tipo di caveat sconosciuto fa fallire il controllo, così un verificatore non ignora mai un limite che non comprende.</li>\n<li>Un grant può rimandare a un grant padre, così un agente può passare a un altro agente parte di ciò che detiene.</li>\n<li>Il messaggio porta i grant come <code>vernot.delegation_chain</code>. Il ricevente li controlla rispetto a chiavi radice di cui si fida.</li>\n</ul>\n\n<h2>Nel codice</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python ha le stesse chiamate: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> e <code>check_message_delegation</code>.</p>\n\n<h2>Che cosa prova, e che cosa no</h2>\n<p>Prova che la chiave emittente ha firmato il grant e che il messaggio è rimasto entro i suoi limiti. Non prova che una persona abbia approvato l'azione, che la persona la volesse, né che la sua chiave non sia stata rubata. Associare una chiave a una persona e proteggere quella chiave avviene al di fuori di VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Catene di consegne firmate</a></p>",
+ "faq": [
+  [
+   "Che cos'è un delegation grant?",
+   "Una dichiarazione firmata da una chiave emittente che consente a un'altra chiave di agire, con uno scope (per esempio <code>mcp:tool:search</code> o <code>a2a:task_request</code>), dei caveat e una scadenza."
+  ],
+  [
+   "Che cosa controlla un verificatore?",
+   "Che ogni grant sia firmato dalla chiave sopra di esso, risalga a una chiave radice di cui avete scelto di fidarvi, non sia scaduto, e che il messaggio rimanga entro il suo scope e ogni caveat."
+  ],
+  [
+   "Prova che una persona ha approvato l'azione?",
+   "No. Prova che la chiave emittente ha firmato il grant. Se quella chiave appartenga a una persona e se la persona lo volesse è qualcosa che stabilite al di fuori di VERNOT."
+  ]
+ ]
+}

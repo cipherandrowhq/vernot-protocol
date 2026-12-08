@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT-uri post-cuantice: semnarea JWS cu ML-DSA (RFC 9964) și când aveți nevoie de mai mult",
+ "seoTitle": "JWT și JWS post-cuantic cu ML-DSA (RFC 9964): un exemplu funcțional",
+ "description": "RFC 9964 adaugă ML-DSA la JOSE și COSE: alg ML-DSA-44, -65 și -87, un tip de cheie AKP și un seed de 32 de octeți drept cheie privată. Un exemplu JavaScript testat, costul în dimensiune și când un JWT nu este suficient pentru mesajele agenților.",
+ "summary": "JOSE are acum semnături post-cuantice. Un JWS ML-DSA funcțional în aproximativ 25 de linii, ce costă ca dimensiune și de ce au nevoie în plus mesajele agenților.",
+ "tldr": "<p>Din mai 2026, <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> permite semnarea unui JWS sau JWT cu ML-DSA: <code>alg</code> este <code>ML-DSA-44</code>, <code>ML-DSA-65</code> sau <code>ML-DSA-87</code>, cheile folosesc noul tip de cheie <code>AKP</code>, iar cheia privată este un seed de 32 de octeți. Costul este dimensiunea: un JWT ML-DSA-44 are peste 3,000 de caractere. Pentru tokeni, folosiți-l. Pentru mesajele agenților care angajează pe cineva, aveți nevoie și de legare de destinatar, verificări de reluare și un marcaj de timp independent, pe care un JWT le lasă în seama dumneavoastră.</p>",
+ "body": "\n<h2>Ce definește RFC 9964</h2>\n<ul>\n<li><b>Algoritmi.</b> Valorile JOSE <code>alg</code> <code>ML-DSA-44</code>, <code>ML-DSA-65</code> și <code>ML-DSA-87</code>; algoritmii COSE -48, -49 și -50.</li>\n<li><b>Chei.</b> Un tip nou de cheie, <code>AKP</code> (Algorithm Key Pair), cu <code>pub</code> pentru cheia publică și <code>priv</code> pentru cheia privată. Pentru ML-DSA, <code>priv</code> este seed-ul de 32 de octeți. <code>alg</code> este obligatoriu pe cheie.</li>\n<li><b>Context.</b> Întotdeauna gol. ML-DSA poate lega o semnătură de un scop cu un șir de context, dar JOSE lasă acest lucru în seama antetului și a claim-urilor.</li>\n<li><b>Fără pre-hash.</b> Doar ML-DSA pur este înregistrat.</li>\n</ul>\n\n<h2>Un JWT ML-DSA funcțional în JavaScript</h2>\n<p>Bibliotecile JOSE adaugă ML-DSA pe măsură ce mediile de execuție îl primesc în WebCrypto. Până când a dumneavoastră îl are, formatul este suficient de simplu pentru a fi făcut manual cu <code>@noble/post-quantum</code>. Acesta rulează așa cum este scris:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Afișează lungimea tokenului, <code>true</code> pentru tokenul real și <code>false</code> pentru unul cu payload-ul înlocuit. Observați verificarea lui <code>alg</code>: ca la orice JWT, nu lăsați niciodată tokenul să-și aleagă propriul algoritm.</p>\n\n<h2>Ce costă</h2>\n<p>Dimensiune. O semnătură ML-DSA-44 are 2,420 de octeți, deci tokenul de mai sus are 3,379 de caractere. Un token semnat cu ES256 sau EdDSA are de obicei câteva sute. Unele proxy-uri plafonează antetele la 8 KB, iar cookie-urile la aproximativ 4 KB, deci un JWT post-cuantic poate strica lucruri care funcționau înainte. ML-DSA-65 și ML-DSA-87 sunt și mai mari; vedeți <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 sau 87?</a>.</p>\n\n<h2>Când un JWT nu este suficient pentru mesajele agenților</h2>\n<p>Un JWT este un bun token purtător (bearer): spune cine l-a emis și până când. Mesajele agenților sunt diferite. O rambursare, o comandă sau un apel de instrument este o declarație pe care cineva o poate contesta mai târziu, iar un JWT lasă în seama dumneavoastră părțile care contează pentru aceasta:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Nevoie</th><th>JWS / JWT</th><th>Mesaj VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Nevoie\">Semnătură post-cuantică</td><td data-l=\"JWS / JWT\">Da, cu RFC 9964</td><td data-l=\"VERNOT\">Da, ML-DSA-44</td></tr>\n<tr><td data-l=\"Nevoie\">Legat de un singur destinatar</td><td data-l=\"JWS / JWT\">Dacă setați și verificați <code>aud</code></td><td data-l=\"VERNOT\">Întotdeauna semnat și verificat</td></tr>\n<tr><td data-l=\"Nevoie\">Reluare refuzată</td><td data-l=\"JWS / JWT\">Dacă urmăriți singur <code>jti</code></td><td data-l=\"VERNOT\">Id-ul mesajului verificat față de o fereastră</td></tr>\n<tr><td data-l=\"Nevoie\">Separarea scopurilor</td><td data-l=\"JWS / JWT\">Antet și claim-uri (contextul este gol)</td><td data-l=\"VERNOT\">Șir de context ML-DSA plus un mesaj tipizat</td></tr>\n<tr><td data-l=\"Nevoie\">Se încadrează în mesaje MCP și A2A</td><td data-l=\"JWS / JWT\">Dumneavoastră decideți unde merge</td><td data-l=\"VERNOT\">Definit: <code>_meta</code> în MCP, <code>metadata</code> în A2A</td></tr>\n<tr><td data-l=\"Nevoie\">Marcaj de timp independent și jurnal de chitanțe</td><td data-l=\"JWS / JWT\">Nu face parte din JOSE</td><td data-l=\"VERNOT\">Ștampile opționale de la VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Folosiți JWS acolo unde aveți nevoie de un token. Pentru mesajele agenților, începeți cu <a href=\"/quickstart.html\">ghidul de pornire rapidă VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Există un standard de JWT post-cuantic?",
+   "Da. RFC 9964 (mai 2026, Proposed Standard) înregistrează ML-DSA-44, ML-DSA-65 și ML-DSA-87 ca valori JOSE alg și algoritmi COSE -48, -49 și -50, cu un nou tip de cheie AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Cum arată un JWK ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Un JWK privat adaugă \"priv\", care, conform RFC 9964, trebuie să fie seed-ul de 32 de octeți, nu cheia secretă expandată."
+  ],
+  [
+   "Pot folosi un șir de context ML-DSA într-un JWS?",
+   "Nu. RFC 9964 fixează contextul la șirul gol. Puneți în schimb orice separare de scop sau de audiență în antet sau în claim-uri, de exemplu typ și aud."
+  ],
+  [
+   "Cât de mare este un JWT post-cuantic?",
+   "Semnătura ML-DSA-44 singură are 2,420 de octeți, aproximativ 3,227 de caractere în base64url. Tokenul nostru de exemplu are 3,379 de caractere, față de câteva sute pentru un token ES256 sau EdDSA. Verificați limitele de dimensiune ale antetelor și cookie-urilor înainte de a trece."
+  ],
+  [
+   "Este HashML-DSA (pre-hash) permis în JOSE?",
+   "Nu în RFC 9964. Acesta definește doar ML-DSA pur; o variantă cu pre-hash ar necesita noi înregistrări de algoritmi."
+  ]
+ ]
+}

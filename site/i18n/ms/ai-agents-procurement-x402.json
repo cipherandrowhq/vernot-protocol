@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Perolehan: bukti tentang apa yang dihantar oleh permintaan ejen berbayar",
+ "seoTitle": "Permintaan dan resit x402 bertandatangan untuk ejen AI perolehan",
+ "description": "Ejen pembeli membayar sebut harga pembekal dengan x402. Dengan sambungan request-receipt draf, permintaan dan sebut harga ditandatangani dan terikat kepada pembayaran.",
+ "summary": "Tukar sebut harga yang dihantar dan tandatangan pelayan tidak lagi sepadan.",
+ "tldr": "<p>Dengan sambungan request-receipt x402 draf, ejen menandatangani permintaan berbayar dan pelayan menandatangani hash apa yang dihantarnya. Dalam larian kami sebut harga yang ditukar tidak lagi sepadan dengan tandatangan pelayan.</p>",
+ "body": "\n<p>Dengan x402, ejen membayar bagi setiap permintaan. Pertikaian berpunca daripada dua soalan: apa yang diminta ejen, dan apa yang dihantar pelayan untuk wang itu?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Apabila kami menjalankannya, permintaan bertandatangan terikat kepada pembayaran, respons bertandatangan pelayan sepadan dengan sebut harga yang dihantarnya, dan sebut harga yang ditukar ($15.00 dan bukan $12.50) tidak sepadan. Sambungan <code>request-receipt</code> ialah draf persendirian, tidak diserahkan kepada x402 Foundation. Lagi: <a href=\"/blog/x402-signed-agent-requests.html\">permintaan ejen bertandatangan x402</a>.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani mesej, bahawa ia tidak diubah, kepada siapa ia ditujukan dan bila pihak ketiga melihatnya. Ia tidak menjadikan keputusan ejen betul, dan dengan sendirinya ia tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman, belum ada audit luar, dan belum ada pelanggan dalam sektor ini. Nama dan nombor contoh adalah rekaan.</p>"
+}

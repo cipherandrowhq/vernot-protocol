@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Properti: instruksi transfer bertanda tangan antar agent penutupan",
+ "seoTitle": "Agen AI dalam penutupan transaksi properti: instruksi transfer bertanda tangan",
+ "description": "Penipuan transfer dalam penutupan transaksi properti biasanya bermula dari instruksi transfer yang diubah. Ketika agent title, escrow, dan pemberi pinjaman saling bertukar instruksi, menandatangani setiap pesan memungkinkan penerima menolak yang diubah atau dipalsukan.",
+ "summary": "Instruksi transfer yang dapat diperiksa agent penerima sebelum uang berpindah.",
+ "tldr": "<p>Penipuan transfer pada penutupan transaksi biasanya bekerja dengan mengirim instruksi transfer yang diubah yang tampak berasal dari perusahaan title atau escrow. Ketika agent meneruskan instruksi itu, penerima dapat memeriksa tanda tangan terhadap kunci terpublikasi milik pengirim: nomor rekening yang diubah gagal, dan pesan dari kunci yang tidak dipercayainya ditolak. Itu mencakup lompatan antar agent. Itu tidak menggantikan menelepon nomor yang dikenal untuk konfirmasi sebelum mengirim dana.</p>",
+ "body": "\n<h2>Di mana agent meneruskan rincian uang</h2>\n<ul>\n<li>Agent perusahaan title mengirim instruksi transfer ke asisten pemberi pinjaman atau pembeli.</li>\n<li>Agent escrow mengonfirmasi dana diterima kepada pihak lain.</li>\n<li>Agent koordinator transaksi mengirim paket dokumen untuk ditandatangani.</li>\n</ul>\n\n<h2>Apa yang ditambahkan tanda tangan</h2>\n<ol>\n<li>Agent title menandatangani instruksi dengan kuncinya, ditujukan ke asisten pembeli.</li>\n<li>Asisten memeriksa kunci terhadap kunci terpublikasi milik perusahaan title, lalu memeriksa tanda tangan, penerima, dan kesegaran.</li>\n<li>Setiap perubahan pada rekening atau jumlah gagal dengan <code>bad_signature</code>, dan asisten berhenti serta menandainya.</li>\n</ol>\n<p><a href=\"https://cipherandrow.com/how-it-works.html\">Stamp</a> menambahkan cap waktu independen, berguna jika sengketa bergantung pada instruksi mana yang dikirim lebih dulu.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Tidak menghentikan seseorang yang bertindak berdasarkan email tanpa tanda tangan. Latih untuk itu dan konfirmasi lewat telepon.</li>\n<li>Membuktikan kunci mana yang menandatangani, bukan bahwa staf perusahaan menyetujui. Jaga kuncinya.</li>\n<li>Tidak memindahkan atau menyimpan uang.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani sebuah pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan stamp, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan sebuah agent menjadi benar dan dengan sendirinya tidak membuat Anda patuh terhadap aturan apa pun. VERNOT belum mencapai 1.0, baru melalui tinjauan internal dan belum diaudit pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Dapatkah tanda tangan menghentikan penipuan transfer properti?",
+   "Tanda tangan menghentikan instruksi yang diubah atau dipalsukan antar agent yang memeriksa tanda tangan. Tidak membantu jika seseorang dibujuk memakai rincian baru yang dikirim lewat email di luar alur itu, jadi pertahankan langkah konfirmasi telepon."
+  ],
+  [
+   "Apa yang harus dimuat instruksi transfer bertanda tangan?",
+   "Nomor penutupan atau berkas, rincian rekening penerima, jumlah, id kunci penerima, dan waktu. Menandatangani semuanya berarti mengubah satu field saja merusak tanda tangan."
+  ]
+ ]
+}

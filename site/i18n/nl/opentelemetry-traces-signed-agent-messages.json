@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry en VERNOT: traces die laten zien welke berichten zijn geverifieerd",
+ "seoTitle": "OpenTelemetry voor AI-agents: leg controles van ondertekende berichten vast op spans",
+ "description": "OpenTelemetry-traces laten zien wat uw agents deden. VERNOT laat zien wie elk bericht stuurde en dat het ongewijzigd is. Leg de controle vast op de span die het afhandelt.",
+ "summary": "Traces vertellen wat er in uw systeem gebeurde. Een handtekening bewijst wat een andere agent stuurde. Zet het controleresultaat op de span.",
+ "tldr": "<p>OpenTelemetry-traces leggen vast wat uw agents deden: welke agent is aangeroepen, welke tools draaiden, hoe lang het duurde. De GenAI-agentspanconventies (nog gemarkeerd als Development) noemen spans zoals <code>invoke_agent</code>. Een trace is echter uw eigen vastlegging en kan niet bewijzen wat een andere agent u stuurde. Verifieer elk binnenkomend VERNOT-bericht in de span die het afhandelt en leg het resultaat vast: geverifieerd of niet, de key-id van de afzender, de bericht-id en een eventuele reden van afwijzing. Dan laat een trace zien welk werk draaide op een bericht dat u kunt bewijzen, en welk niet.</p>",
+ "body": "\n<p>De <a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">GenAI-agentspanconventies van OpenTelemetry</a> beschrijven spans voor het aanmaken en aanroepen van agents, het draaien van tools en het plannen. Ze zijn nog gemarkeerd als Development. VERNOT past daarbinnen.</p>\n\n<h2>Wat vertelt elk van de twee?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>OpenTelemetry-trace</th><th>VERNOT-handtekening</th></tr></thead>\n<tbody>\n<tr><td>Antwoordt op</td><td>Wat er draaide, in welke volgorde, hoe lang</td><td>Wie dit bericht stuurde, en of het ongewijzigd is</td></tr>\n<tr><td>Geschreven door</td><td>Uw eigen services</td><td>De sleutel van de verzendende agent</td></tr>\n<tr><td>Bewijs voor anderen</td><td>Nee: het is uw eigen vastlegging</td><td>Ja: iedereen met de publieke sleutel kan het controleren</td></tr>\n</tbody></table></div>\n\n<h2>Stap 1: verifieer in de span die het bericht afhandelt</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Print <code>A true replay</code>: de eerste aflevering wordt geverifieerd en hetzelfde bericht nogmaals wordt geweigerd als replay. Beide resultaten komen op hun spans terecht.</p>\n\n<h2>Wat hoort er op de span?</h2>\n<ul>\n<li>Of het is geverifieerd, en de reden van afwijzing als dat niet zo is.</li>\n<li>De key-id van de afzender en de bericht-id, zodat een trace naar het ondertekende bericht verwijst.</li>\n<li>Niet de handtekening of de inhoud van het bericht. Bewaar de ondertekende wire in uw berichtenopslag.</li>\n</ul>\n<p>De namen <code>vernot.*</code> zijn onze suggestie, geen OpenTelemetry-conventies. VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. Meer: <a href=\"/how-to-use.html\">Zo gebruikt u VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Vervangt VERNOT tracing?",
+   "Nee. Tracing laat timing en flow binnen uw systeem zien. VERNOT bewijst wie een bericht stuurde en dat het niet is veranderd. Ze beantwoorden verschillende vragen."
+  ],
+  [
+   "Maken de vernot.*-attributen deel uit van OpenTelemetry?",
+   "Nee. Het zijn eigen attributen die wij voorstellen. De GenAI-conventies van OpenTelemetry definiëren geen berichthandtekeningen."
+  ],
+  [
+   "Moet ik de handtekening in de trace zetten?",
+   "Nee. Leg het resultaat, de key-id en de bericht-id vast. Bewaar de ondertekende wire zelf in uw berichtenopslag, waar u hem later opnieuw kunt controleren."
+  ]
+ ]
+}

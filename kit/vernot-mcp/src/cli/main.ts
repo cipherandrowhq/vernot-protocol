@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: Apache-2.0
+/** Subcommands of the vernot-mcp binary. With no subcommand the binary is the MCP server. */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { run } from "./run.js";
+import { demo } from "./demo.js";
+import { startViewer } from "./viewer.js";
+import { checkTrace, listTrails, makeTrace, trailsDir, type Trace } from "./store.js";
+import { signingIdentity, publicKeyJson, vernotHome, type KeyOptions } from "./keys.js";
+import { keyId, unb64any } from "../vernot.js";
+
+const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "help", "--help", "-h"]);
+export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
+
+const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
+
+  npx @vernotprotocol/mcp                   the VERNOT MCP server (sign, verify, encrypt tools)
+  npx @vernotprotocol/mcp demo              60 seconds: tampering, replay and a forged reply get caught
+  npx @vernotprotocol/mcp run -- <command>  wrap any stdio MCP server; every tool call gets a signed record
+  npx @vernotprotocol/mcp trail             open the trail viewer on http://127.0.0.1:4321
+  npx @vernotprotocol/mcp export [trail]    write a shareable trace (values removed)
+  npx @vernotprotocol/mcp verify <trace>    check a trace someone sent you
+  npx @vernotprotocol/mcp key               show this machine's signing key
+  npx @vernotprotocol/mcp peer add <key_id> <public_key> [--name <n>]
+                                            pin a sender the vernot_verify tool may trust
+  npx @vernotprotocol/mcp peer list         show pinned senders
+
+run options
+  --enforce          refuse tool calls without a valid signature from a trusted peer
+                     (default: observe only, nothing is refused)
+  --peers <file>     trusted peers: JSON list of {key_id, public_key}, as "key" prints
+  --kms aws:<key>    sign with an ML-DSA-44 key in AWS KMS (AWS_REGION and AWS_* credentials)
+  --name <name>      name for the trail (default: the command's name)
+  --trail-dir <dir>  where trails go (default: ~/.vernot/trails, or $VERNOT_HOME/trails)
+  --quiet            no status lines on stderr
+
+trail options: [file or dir] --port <n>
+export options: [trail file] --with-values -o <out.json>
+verify options: <trace.json> --key-id <hex>   (pin the signer you expect)
+demo options: --fast --no-save
+
+Your signing key is made on first use in ~/.vernot/identity.json (mode 0600). Use --kms
+when the key must live in an HSM. Same agent code either way.`;
+
+interface Parsed { flags: Map<string, string | true>; rest: string[]; after: string[] }
+
+const VALUED = new Set(["--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
+
+/** Flags, then positionals. With `stopAtCommand`, the first positional and everything after it is `after`. */
+function parse(argv: string[], stopAtCommand = false): Parsed {
+  const flags = new Map<string, string | true>(), rest: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--") return { flags, rest, after: argv.slice(i + 1) };
+    if (!a.startsWith("-") || a === "-") {
+      if (stopAtCommand) return { flags, rest, after: argv.slice(i) };
+      rest.push(a);
+    } else if (VALUED.has(a)) {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${a} needs a value`);
+      flags.set(a, v);
+    } else flags.set(a, true);
+  }
+  return { flags, rest, after: [] };
+}
+
+const str = (p: Parsed, k: string) => { const v = p.flags.get(k); return typeof v === "string" ? v : undefined; };
+
+function latestTrail(dir: string): string {
+  const t = listTrails(dir)[0];
+  if (!t) throw new Error(`no trails in ${dir} yet. Run: npx @vernotprotocol/mcp run -- <your MCP server>`);
+  return join(dir, t.file);
+}
+
+export async function cli(argv: string[]): Promise<number> {
+  const [cmd, ...args] = argv;
+  if (cmd === "help" || cmd === "--help" || cmd === "-h") { console.log(HELP); return 0; }
+  let p: Parsed;
+  try { p = parse(args, cmd === "run"); } catch (e) { console.error(`vernot: ${(e as Error).message}`); return 2; }
+  const key: KeyOptions = { kms: str(p, "--kms") };
+  try {
+    switch (cmd) {
+      case "run": {
+        // `run [options] -- cmd args` or `run [options] cmd args`: the rest is the server's.
+        const [command, ...cargs] = p.after;
+        if (!command) { console.error("vernot: usage: run [options] -- <command> [args]"); return 2; }
+        return await run({
+          command, args: cargs, enforce: p.flags.has("--enforce"), peersFile: str(p, "--peers"), name: str(p, "--name"), replayFile: str(p, "--replay-file"),
+          trailDir: str(p, "--trail-dir"), key, quiet: p.flags.has("--quiet"),
+        });
+      }
+      case "demo": {
+        const r = await demo({ fast: p.flags.has("--fast"), save: !p.flags.has("--no-save"), key, trailDir: str(p, "--trail-dir") });
+        return r.trailOk && r.tamperCaught ? 0 : 1;
+      }
+      case "trail": {
+        const target = p.rest[0] ? resolve(p.rest[0]) : str(p, "--trail-dir") ?? trailsDir();
+        const dir = target.endsWith(".jsonl") ? dirname(target) : target;
+        const { id } = await signingIdentity(key);
+        const peersFile = join(vernotHome(), "peers.json");
+        const pinned = existsSync(peersFile) ? (JSON.parse(readFileSync(peersFile, "utf8")) as Array<{ key_id: string }>).map((x) => x.key_id) : [];
+        const { url } = await startViewer({ dir, port: Number(str(p, "--port") ?? 4321), trustedKeyIds: [publicKeyJson(id).key_id, ...pinned] });
+        const open = target.endsWith(".jsonl") ? `${url}?trail=${encodeURIComponent(basename(target))}` : url;
+        console.log(`VERNOT trail viewer: ${open}  (local only; Ctrl+C to stop)`);
+        return await new Promise<number>(() => {});
+      }
+      case "export": {
+        const file = p.rest[0] ? resolve(p.rest[0]) : latestTrail(str(p, "--trail-dir") ?? trailsDir());
+        const withValues = p.flags.has("--with-values");
+        const trace = makeTrace(file, withValues);
+        const check = await checkTrace(trace);
+        if (!check.ok) { console.error(`vernot: ${basename(file)} does not verify, not exported: ${check.problems.join("; ")}`); return 1; }
+        const out = str(p, "-o") ?? str(p, "--out") ?? basename(file).replace(/\.jsonl$/, withValues ? ".trace-full.json" : ".trace.json");
+        if (existsSync(out)) { console.error(`vernot: ${out} exists`); return 1; }
+        writeFileSync(out, JSON.stringify(trace, null, 2), { mode: 0o600 });
+        console.log(`wrote ${out}: ${trace.records.length} signed records${withValues ? " with argument and output values" : ", values removed (tool names, order, errors and timing stay)"}`);
+        console.log(`check it: npx @vernotprotocol/mcp verify ${out} --key-id ${trace.signer.key_id}`);
+        return 0;
+      }
+      case "verify": {
+        if (!p.rest[0]) { console.error("vernot: usage: verify <trace.json> [--key-id <hex>]"); return 2; }
+        const trace = JSON.parse(readFileSync(p.rest[0], "utf8")) as Trace;
+        const r = await checkTrace(trace, str(p, "--key-id"));
+        if (r.ok) {
+          console.log(`✓ ${r.records} records verify and chain, signed by ${r.key_id}${trace.redacted ? " (values removed)" : ""}`);
+          if (!str(p, "--key-id")) console.log("  This proves the records are intact under that key. Compare the key id with one you got from its owner, or pass --key-id.");
+          if (r.unansweredCalls.length) console.log(`  ${r.unansweredCalls.length} call(s) have no result (the run stopped first)`);
+          return 0;
+        }
+        console.log(`✗ does not verify: ${r.problems.join("; ")}`);
+        return 1;
+      }
+      case "peer": {
+        // Pinning is a person's decision, so it is a command, never an MCP tool a model could call.
+        const file = join(vernotHome(), "peers.json");
+        const list = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Array<{ key_id: string; public_key: string; name?: string }> : [];
+        if (p.rest[0] === "list") { console.log(JSON.stringify(list, null, 2)); return 0; }
+        if (p.rest[0] !== "add" || !p.rest[1] || !p.rest[2]) { console.error("vernot: usage: peer add <key_id> <public_key> [--name <n>] | peer list"); return 2; }
+        const keyIdHex = p.rest[1], pk = unb64any(p.rest[2]);
+        if (!/^[0-9a-f]{64}$/.test(keyIdHex) || (await keyId(pk)) !== keyIdHex) { console.error("vernot: that public key does not hash to that key_id; check both with the sender"); return 1; }
+        const entry = { key_id: keyIdHex, public_key: Buffer.from(pk).toString("base64url"), ...(str(p, "--name") ? { name: str(p, "--name")! } : {}) };
+        const next = [...list.filter((x) => x.key_id !== keyIdHex), entry];
+        mkdirSync(vernotHome(), { recursive: true, mode: 0o700 });
+        writeFileSync(file, JSON.stringify(next, null, 2), { mode: 0o600 });
+        console.log(`pinned ${keyIdHex}${entry.name ? ` (${entry.name})` : ""} in ${file}`);
+        return 0;
+      }
+      case "key": {
+        const { id, source } = await signingIdentity(key);
+        console.log(JSON.stringify({ ...publicKeyJson(id), source }, null, 2));
+        return 0;
+      }
+    }
+  } catch (e) {
+    console.error(`vernot: ${(e as Error).message}`);
+    return 1;
+  }
+  console.error(HELP);
+  return 2;
+}

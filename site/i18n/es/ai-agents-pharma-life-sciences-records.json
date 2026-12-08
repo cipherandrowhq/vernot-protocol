@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmacia y ciencias de la vida: registros de agentes firmados para equipos GxP",
+ "seoTitle": "Agentes de IA en farmacia y ciencias de la vida: registros firmados y 21 CFR Part 11",
+ "description": "Los equipos de ciencias de la vida que usan agentes de IA en laboratorios, ensayos y calidad necesitan registros fiables. Qué aportan los mensajes de agentes firmados a un registro GxP y por qué no son firmas electrónicas de Part 11.",
+ "summary": "Qué agente produjo un resultado o una recomendación, sin cambios desde entonces, con una hora independiente.",
+ "tldr": "<p>En laboratorios, ensayos y sistemas de calidad regulados, los registros tienen que ser atribuibles y no haber cambiado. Cuando un agente produce un resumen de resultados o una recomendación de desviación, firmarlo con la clave del agente vincula el registro a ese agente y deja ver cualquier cambio. Una marca de tiempo independiente respalda la hora. Son firmas de máquina. No son firmas electrónicas de 21 CFR Part 11, que vinculan un registro con una persona identificada.</p>",
+ "body": "\n<h2>Dónde producen registros los agentes</h2>\n<ul>\n<li>Un agente de laboratorio resume los resultados de los instrumentos para un revisor.</li>\n<li>Un agente de monitorización de ensayos señala desviaciones del protocolo a un equipo de estudio.</li>\n<li>Un agente de calidad redacta una recomendación de CAPA.</li>\n</ul>\n\n<h2>Qué añade la firma</h2>\n<ol>\n<li>El agente firma su salida, incluidos los hashes de las entradas que usó.</li>\n<li>El sistema del revisor comprueba la firma y conserva el mensaje firmado junto con el registro.</li>\n<li>Un <a href=\"https://cipherandrow.com/how-it-works.html\">sello</a> añade una marca de tiempo independiente y una entrada en el registro, de modo que la hora no depende del sistema que guarda el registro.</li>\n</ol>\n\n<h2>Lo que no hace</h2>\n<ul>\n<li>No es validación de sistemas informatizados. Su sistema validado sigue teniendo que validarse.</li>\n<li>No hace que el resultado de un agente sea correcto.</li>\n<li>No sustituye la firma de Part 11 de una persona para la revisión o la aprobación.</li>\n</ul>\n<p class=\"small\">VERNOT demuestra qué clave firmó un mensaje, que no fue modificado, para quién era y, con un sello, cuándo lo vio una parte independiente. No hace que la decisión de un agente sea correcta y, por sí solo, no le hace cumplir ninguna norma. Todavía no está en la versión 1.0, solo ha tenido revisiones internas y ninguna auditoría externa, y todavía no tiene clientes en este sector. Firma con ML-DSA-44. Los nombres y las cifras de ejemplo son inventados.</p>",
+ "faq": [
+  [
+   "¿Son las firmas de VERNOT firmas electrónicas de 21 CFR Part 11?",
+   "No. Las firmas electrónicas de Part 11 son la firma de una persona, con comprobaciones de identidad y un significado declarado, como revisión o aprobación. VERNOT firma con la clave de un agente. Puede formar parte del registro de un sistema validado, pero la firma de Part 11 de la persona se sigue realizando a través de ese sistema."
+  ],
+  [
+   "¿Cómo se relacionan los mensajes de agentes firmados con ALCOA+?",
+   "Ayudan con dos de sus principios, atribuible y original, para lo que producen los agentes: cada mensaje nombra la clave firmante y cualquier cambio rompe la firma. El resto, como el registro contemporáneo y la disponibilidad, dependen de su sistema."
+  ]
+ ]
+}

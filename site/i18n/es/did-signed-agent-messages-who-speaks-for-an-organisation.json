@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID y VERNOT: qué claves hablan en nombre de una organización",
+ "seoTitle": "Identificadores descentralizados para agentes de IA: vincule claves VERNOT al DID de una organización",
+ "description": "Una firma prueba qué clave firmó. Los propietarios de clave verificados prueban qué organización está detrás: la organización publica las claves de sus agentes en su propio dominio o en su documento DID, y VERNOT lo comprueba.",
+ "summary": "Una etiqueta en un registro de clave no prueba la propiedad. Una lista de claves que publica la organización sí, y VERNOT la comprueba por usted.",
+ "tldr": "<p>Una firma VERNOT prueba qué clave firmó. Qué organización respalda esa clave es otra cuestión. Un registro de clave puede llevar cualquier etiqueta, y una cuenta en un registro no es el nombre de una empresa. Por eso VERNOT permite que la organización diga qué claves hablan en su nombre, en una lista de claves de su propio dominio o en su documento <code>did:web</code>. En nuestra demo, la clave de un ajeno etiquetada como «acme» firmó un mensaje válido; la comprobación del propietario lo rechazó porque la lista de acme no nombra esa clave.</p>",
+ "body": "\n<p>Un documento <a href=\"https://www.w3.org/TR/did-core/\">DID</a> permite a una organización publicar las claves que pueden actuar en su nombre. Las claves VERNOT caben en su lista <code>assertionMethod</code>.</p>\n<h2>La demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Imprime <code>5 true acme true</code> para el agente real de acme y <code>5 true acme false</code> para el ajeno. Ambas firmas se verifican y ambos registros dicen acme; solo el DID los distingue.</p>\n<h2>Por qué importa</h2>\n<p>Un registro puede probar qué cuenta registró una clave. No puede probar que esa cuenta sea la empresa que usted cree. Así que verifique la firma y luego compruebe la clave contra una lista que controle la organización.</p>\n<h2>Propietarios de clave verificados</h2>\n<p>Una organización enumera las claves de sus agentes en <code>https://its-domain/.well-known/vernot-keys.json</code>. Indique el dominio al verificar con la API alojada, y el resultado dirá <code>owner_verified: true</code> solo si ese archivo incluye la clave. Todo resultado alojado lleva <code>owner_verified</code>, de modo que una comprobación ausente se nota. En los SDK, <code>OwnerDomainChecker</code> hace la misma comprobación. La clave del ajeno de esta demo recibe <code>key_not_listed</code>. La comprobación falla en cerrado (fail closed): un archivo ausente, redirigido o mal formado nunca se verifica. Está en el candidato a versión como borrador y puede cambiar antes de la 1.0.</p>\n<p>VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. La demo se ejecuta sobre el candidato a versión; el script completo es <code>content/code/crossovers2.mts</code>. Más información: <a href=\"/how-to-use.html\">Cómo usar VERNOT</a>.</p>",
+ "faq": [
+  [
+   "¿Verifica el registro alojado de VERNOT a los propietarios?",
+   "El propietario es la cuenta que registró la clave. Para comprobar la organización, indique su dominio al verificar: VERNOT obtiene la lista de claves del dominio e informa de owner_verified. Si la clave no figura, el mensaje no es accionable."
+  ],
+  [
+   "¿Qué método DID?",
+   "La demo usa un documento de estilo did:web guardado en memoria. En producción, did:web se obtiene por HTTPS del propio dominio de la organización."
+  ]
+ ]
+}

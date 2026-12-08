@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmaceutica e scienze della vita: registrazioni firmate degli agenti per i team GxP",
+ "seoTitle": "Agenti IA nella farmaceutica e nelle scienze della vita: registrazioni firmate e 21 CFR Part 11",
+ "description": "I team delle scienze della vita che usano agenti IA in laboratori, sperimentazioni e qualità hanno bisogno di registrazioni affidabili. Cosa aggiungono i messaggi firmati degli agenti a una registrazione GxP e perché non sono firme elettroniche Part 11.",
+ "summary": "Quale agente ha prodotto un risultato o una raccomandazione, invariato da allora, con un'ora indipendente.",
+ "tldr": "<p>In laboratori, sperimentazioni e sistemi di qualità regolamentati, le registrazioni devono essere attribuibili e invariate. Quando un agente produce il riepilogo di un risultato o una raccomandazione su una deviazione, firmarlo con la chiave dell'agente lega la registrazione a quell'agente e rende visibile ogni modifica. Un timestamp indipendente sostiene l'ora. Sono firme di macchina. Non sono firme elettroniche 21 CFR Part 11, che collegano una registrazione a una persona identificata.</p>",
+ "body": "\n<h2>Dove gli agenti producono registrazioni</h2>\n<ul>\n<li>Un agente di laboratorio riassume per un revisore i risultati degli strumenti.</li>\n<li>Un agente di monitoraggio della sperimentazione segnala al team dello studio le deviazioni dal protocollo.</li>\n<li>Un agente di qualità redige una raccomandazione CAPA.</li>\n</ul>\n\n<h2>Cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente firma il proprio output, compresi gli hash degli input che ha usato.</li>\n<li>Il sistema del revisore controlla la firma e conserva il messaggio firmato insieme alla registrazione.</li>\n<li>Un <a href=\"https://cipherandrow.com/how-it-works.html\">timbro</a> aggiunge un timestamp indipendente e una voce di registro, così l'ora non dipende dal sistema che detiene la registrazione.</li>\n</ol>\n\n<h2>Cosa non fa</h2>\n<ul>\n<li>Non è la validazione dei sistemi informatizzati. Il vostro sistema validato deve comunque essere validato.</li>\n<li>Non rende corretto il risultato di un agente.</li>\n<li>Non sostituisce la firma Part 11 di una persona per la revisione o l'approvazione.</li>\n</ul>\n<p class=\"small\">VERNOT dimostra quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con un timbro, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e, da solo, non vi rende conformi a nessuna regola. Non è ancora alla versione 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "Le firme VERNOT sono firme elettroniche 21 CFR Part 11?",
+   "No. Le firme elettroniche Part 11 sono la firma di una persona, con verifiche di identità e un significato dichiarato come revisione o approvazione. VERNOT firma con la chiave di un agente. Può stare dentro un sistema validato come parte della sua registrazione, ma la firma Part 11 della persona viene comunque apposta tramite quel sistema."
+  ],
+  [
+   "Come si collegano i messaggi firmati degli agenti ad ALCOA+?",
+   "Aiutano con due dei suoi principi, attribuibile e originale, per ciò che producono gli agenti: ogni messaggio indica la chiave che ha firmato e qualsiasi modifica rompe la firma. Il resto, come la registrazione contemporanea e la disponibilità, dipende dal vostro sistema."
+  ]
+ ]
+}

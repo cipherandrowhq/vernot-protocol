@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "HR e paghe: le richieste di modifica firmate bloccano gli aggiornamenti falsificati dei dati bancari",
+ "seoTitle": "Agenti IA in HR e paghe: modifiche firmate di dati bancari e retribuzione",
+ "description": "Una richiesta falsificata di cambiare le coordinate bancarie di un dipendente è una frode comune sulle paghe. Quando gli agenti HR e paghe si passano le modifiche, firmare ogni richiesta mostra chi l'ha fatta e che nulla è cambiato lungo la strada.",
+ "summary": "Modifiche di retribuzione e di dati bancari che l'agente delle paghe può controllare prima di applicarle.",
+ "tldr": "<p>La deviazione dello stipendio (payroll diversion), in cui qualcuno chiede che la retribuzione di un dipendente vada a un nuovo conto, è una frode ben nota. Man mano che gli assistenti HR e gli agenti delle paghe iniziano a passarsi queste modifiche, il lato paghe dovrebbe controllare che la richiesta provenga dall'agente giusto, sia invariata e non sia una vecchia richiesta riproposta. Firmare ogni richiesta di modifica offre questo controllo, e una conferma firmata dà all'HR un registro di ciò che è stato applicato. Non prova che il dipendente l'abbia chiesto; questo lo fanno il vostro sistema di accesso e il passaggio di conferma.</p>",
+ "body": "\n<h2>Dove gli agenti si passano le modifiche</h2>\n<ul>\n<li>Un assistente HR riceve da un dipendente una modifica dei dati bancari e la invia alle paghe.</li>\n<li>Un agente per le retribuzioni invia un aumento approvato al sistema paghe.</li>\n<li>Un agente di selezione invia una rosa di candidati all'assistente di un selezionatore.</li>\n</ul>\n\n<h2>Che cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente HR firma la modifica con la propria chiave, indirizzata all'agente delle paghe.</li>\n<li>L'agente delle paghe controlla firma, destinatario, freschezza e replay. Un numero di conto modificato fallisce con <code>bad_signature</code>.</li>\n<li>Le paghe firmano una conferma di ciò che hanno applicato, citando l'id della richiesta.</li>\n</ol>\n\n<h2>Che cosa non fa</h2>\n<ul>\n<li>Non prova che una persona l'abbia chiesto. Una firma prova quale chiave ha firmato.</li>\n<li>Non controlla che una modifica di retribuzione sia consentita. Lo fanno le vostre regole di approvazione.</li>\n<li>Le norme sui dati personali continuano ad applicarsi a tutto ciò che inviate. La firma non cifra per impostazione predefinita; firmate e cifrate se il messaggio porta dati personali tra sistemi.</li>\n</ul>\n<p class=\"small\">VERNOT prova quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con una marca, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e di per sé non vi rende conformi a nessuna regola. Non è ancora alla 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "I messaggi firmati possono fermare la frode di deviazione dello stipendio?",
+   "Ne fermano una parte: una richiesta di modifica falsificata o alterata tra i vostri sistemi. Non fermano un attaccante che prende il controllo dell'account del dipendente e fa la richiesta attraverso il canale normale. Per le modifiche bancarie mantenete una seconda conferma, per esempio un avviso al vecchio indirizzo."
+  ],
+  [
+   "Aiuta con le norme sull'IA nelle assunzioni?",
+   "Solo come registro. Norme come la Local Law 144 di New York City sugli strumenti automatizzati per le decisioni di impiego richiedono audit sui bias e avvisi. Un registro firmato di ciò che un agente di selezione ha raccomandato, e quando, può aiutare a mostrare che cosa è successo. Non è un audit sui bias."
+  ]
+ ]
+}

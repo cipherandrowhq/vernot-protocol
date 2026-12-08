@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Kodnings- och DevOps-agenter: driftsätt bara det som signerats",
+ "seoTitle": "Signerade MCP-verktygsanrop för AI-agenter inom kodning och DevOps",
+ "description": "En kodagent ber CI att driftsätta via MCP. VERNOT gör att CI bara driftsätter de signerade argumenten och låter agenten avvisa ett resultat som signerats av någon annan än CI. Testad kod.",
+ "summary": "Staging kan inte bli produktion på vägen, och ett förfalskat resultat fångas.",
+ "tldr": "<p>Signera driftsättningsanropet så att CI bara kör de signerade argumenten, och kontrollera att resultatets signerare är CI. I vår körning gick det inte att binda när staging ändrades till production, och ett resultat signerat av en annan agent fångades via sitt nyckel-id.</p>",
+ "body": "\n<p>Kodagenter anropar verktyg som ändrar riktiga system: driftsätta, migrera, rotera nycklar. Två kontroller räknas: verktyget kör bara det agenten bad om, och agenten tror bara på det riktiga verktygets svar.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>När vi körde det gick det inte att binda när <code>staging</code> ändrades till <code>production</code>. Ett resultat signerat av en annan registrerad agent verifierades som signatur, men dess nyckel-id var inte CI:s, så agenten avvisar det. Därför är det viktigt att kontrollera vem som signerat ett svar: se <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n<p class=\"small\">VERNOT visar vem som signerade ett meddelande, att det inte ändrats, vem det var till för och när en tredje part såg det. Det gör inte en agents beslut korrekt, och det gör inte i sig att ni uppfyller någon förordning. Det är ännu inte version 1.0, har bara granskats internt, har ännu ingen extern granskning och har ännu inga kunder inom den här branschen. Exempelnamn och siffror är påhittade.</p>"
+}

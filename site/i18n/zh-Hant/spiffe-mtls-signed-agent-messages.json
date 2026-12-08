@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE 與 VERNOT：同時檢查呼叫者與作者",
+ "seoTitle": "SPIFFE 工作負載身分與簽章代理訊息：抓出被盜的金鑰與混淆代理人攻擊",
+ "description": "搭配 SPIFFE 的 mTLS 證明是哪個工作負載在呼叫，VERNOT 證明是哪個代理寫了這則訊息。要求兩者一致，就能抓到各自漏掉的兩種攻擊。完整鏈已計時。",
+ "summary": "mTLS 證明呼叫者，簽章證明作者。兩者合用，就能抓到在網格之外使用的被盜金鑰，以及有效工作負載送出的被竄改文字。",
+ "tldr": "<p>SPIFFE 為每個工作負載提供身分，並由 mTLS 檢查：它證明是誰在呼叫，而不是誰寫了訊息。VERNOT 簽章證明是誰寫的，而不是現在是誰在傳送。把每個工作負載的 SPIFFE ID 綁定到它的 VERNOT 金鑰，並且只在呼叫者與簽署者一致時才接受訊息。SDK 現在只需一次呼叫即可完成。在我們的示範中，這抓到了從錯誤工作負載送達的簽章訊息，以及有效工作負載送出的被竄改訊息。完整的鏈（簽章、呼叫者、DID、結構描述、OpenTelemetry span）每則訊息約需 1.5 到 2 毫秒。</p>",
+ "body": "\n<p><a href=\"https://spiffe.io/\">SPIFFE</a> ID（例如 <code>spiffe://acme.example/ns/prod/sa/refunds</code>）用來命名工作負載。請在信任包旁邊的設定中，把每個 ID 綁定到它用來簽章的 VERNOT 金鑰。</p>\n<h2>規則</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>會依序印出 <code>accept</code>、<code>refuse: signer is not the caller</code>，然後是 <code>refuse: bad_signature</code>。</p>\n<p>SDK 現在把這項檢查做成一次呼叫：<code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>。它的結果為 <code>signer_not_caller</code>、<code>no_binding</code>、<code>untrusted_domain</code>、<code>bad_spiffe_id</code> 或 <code>not_verified</code>（草稿，1.0 之前）。</p>\n<div class=\"scroll\"><table><thead><tr><th>攻擊</th><th>僅用 SPIFFE</th><th>僅用 VERNOT</th><th>兩者並用</th></tr></thead><tbody>\n<tr><td>簽章金鑰被盜，並從另一個工作負載使用</td><td>只有在該工作負載不被允許呼叫時才會拒絕</td><td>接受：簽章有效</td><td>拒絕：簽署者不是呼叫者</td></tr>\n<tr><td>有效的工作負載送出被竄改或偽造的文字</td><td>接受：呼叫者有效</td><td>拒絕</td><td>拒絕</td></tr>\n</tbody></table></div>\n<h2>整條鏈的計時</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>在一個雲端容器上處理 200 則訊息：簽章檢查、呼叫者與 DID 檢查、結構描述驗證，加上一個 OpenTelemetry span，合計的中位數約為 1.5 到 2 毫秒，p95 約為 2.3 毫秒。每則簽章訊息為 2,554 位元組。這只是一次執行，不是基準測試。</p>\n<p>VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。這個示範在候選版本上執行；完整腳本為 <code>content/code/crossovers2.mts</code>。更多內容：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "這是真正的 SPIFFE 部署嗎？",
+   "不是。這個示範把對端的 SPIFFE ID 當作字串傳入，就像您的 mTLS 層在檢查憑證後會做的那樣。重點在於比對規則。"
+  ],
+  [
+   "合法的中繼呢？",
+   "請明確允許具名的中繼工作負載。除此之外，呼叫者必須就是簽署者本人。"
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Zákaznická podpora: předání, která zůstanou ve správné konverzaci",
+ "seoTitle": "Podepsaná předání A2A pro AI agenty zákaznické podpory",
+ "description": "Podpůrný bot předá případ agentovi fakturace přes A2A. Podepsané shrnutí je svázané s chatem, takže ho nelze přehrát do konverzace jiného zákazníka. Otestovaný kód.",
+ "summary": "Podepsané předání odmítnuto, když se přesune do chatu jiného zákazníka.",
+ "tldr": "<p>Podepište předání přes A2A; identifikátor kontextu chatu je uvnitř podpisu. V našem běhu se stejné předání přesunuté do jiného chatu nepodařilo svázat.</p>",
+ "body": "\n<p>Shrnutí předání, například „zákazník ověřen, vrácení peněz schváleno“, je silné. Přesunuté do špatného chatu schválí špatné vrácení peněz.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Při našem běhu se předání přesunuté do <code>chat-99999</code> nepodařilo svázat a pravé se svázalo. Identifikátory kontextu A2A jsou uvnitř podpisu.</p>\n<p class=\"small\">VERNOT dokazuje, kdo zprávu podepsal, že se nezměnila, pro koho byla určena a kdy ji viděla třetí strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádnou regulací. Zatím není ve verzi 1.0, prošel jen interní revizí, dosud nemá externí audit a v tomto odvětví zatím nemá zákazníky. Ukázková jména a čísla jsou smyšlená.</p>"
+}

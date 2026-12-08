@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Perakende ve e-ticaret: ajanlar arasında imzalı siparişler, fiyat değişiklikleri ve iadeler",
+ "seoTitle": "Perakende ve e-ticarette yapay zeka ajanları: imzalı siparişler, fiyatlar ve iadeler",
+ "description": "Perakendeciler alım, fiyatlandırma ve iadeler için ajanlar ekliyor. Her siparişi, fiyat değişikliğini ve iade onayını imzalamak değiştirilmiş veya tekrar oynatılmış olanı nasıl durdurur ve iki tarafa aynı kaydı verir.",
+ "summary": "İki tarafın da denetleyip saklayabileceği satın alma siparişleri, fiyat değişiklikleri ve iadeler.",
+ "tldr": "<p>Bir perakendecinin içinde ajanlar artık tedarikçilerden stok yeniden sipariş ediyor, fiyat değiştiriyor ve iadeleri onaylıyor. Her biri, birinin değiştirebileceği veya tekrar oynatabileceği bir mesajdır. Her birini gönderen ajanın anahtarıyla, tek bir alıcıya yöneltilmiş olarak imzalamak, alıcının değiştirilmiş bir fiyatı, miktarı veya iade tutarını reddetmesini sağlar; imzalı bir yanıt ise iki tarafa aynı kaydı verir. Ajan ödeme ve alışveriş akışı için <a href=\"/blog/vernot-for-agent-payments.html\">ajan ödemeleri için VERNOT</a> yazısına bakın.</p>",
+ "body": "\n<h2>Ajanların para ve stok hareket ettirdiği yerler</h2>\n<ul>\n<li>Bir satın alma ajanı, bir tedarikçinin sipariş ajanına satın alma siparişleri gönderir.</li>\n<li>Bir fiyatlandırma ajanı, mağazaya ve pazaryeri ilanlarına fiyat değişiklikleri iter.</li>\n<li>Bir iade ajanı, ödeme sistemine iadeleri onaylar.</li>\n</ul>\n\n<h2>İmzalamanın eklediği</h2>\n<ol>\n<li>Gönderen ajan siparişi, fiyat değişikliğini veya iadeyi imzalar ve tek bir alıcıya yöneltir.</li>\n<li>Alıcı imzayı, alıcıyı, tazeliği ve tekrar oynatmayı denetler. Değiştirilmiş bir miktar <code>bad_signature</code> ile başarısız olur; iki kez gönderilen bir iade <code>replay</code> ile başarısız olur.</li>\n<li>İstek kimliğine bağlı bir onay imzalar.</li>\n</ol>\n<p>Bir tedarikçi bir siparişe itiraz ettiğinde, bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a> iki tarafa da gönderildiği zamana dair bağımsız bir zaman damgası verir.</p>\n\n<h2>Neyi yapmaz</h2>\n<ul>\n<li>Bir fiyatın veya iadenin mantıklı olup olmadığına karar vermez. Kurallarınız karar verir.</li>\n<li>Ödeme işlemez.</li>\n<li>Hangi anahtarın imzaladığını kanıtlar; bir kişinin onayladığını değil.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değiştirilmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve kendi başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değil, yalnızca dahili incelemelerden geçti ve dış denetim yok, bu sektörde henüz müşterisi yok. ML-DSA-44 ile imzalar. Örnek adlar ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "Bu, AP2 veya diğer ajan ödeme protokollerinden nasıl farklı?",
+   "Onlar, bir alışverişçinin ajanının bir satıcıya ödeme yapmasını kapsar. Bu yazı işletmenin kendisini yürüten ajanları kapsar: tedarikçilerden satın alma, fiyat belirleme ve iadeleri yönetme. VERNOT ikisini de imzalayabilir; ödeme akışı için ajan ödemeleri yazısına bakın."
+  ],
+  [
+   "Bir tedarikçinin de VERNOT kullanması gerekir mi?",
+   "İmzalarınızı denetlemek için evet, ama denetleme açık kitle açık ve ücretsizdir. Onaylarını geri imzalarlarsa iki taraf da tam kayda sahip olur."
+  ]
+ ]
+}

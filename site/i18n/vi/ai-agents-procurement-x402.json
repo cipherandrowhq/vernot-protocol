@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Mua sắm: bằng chứng về những gì một yêu cầu trả phí của agent đã nhận được",
+ "seoTitle": "Yêu cầu và biên nhận x402 có chữ ký cho AI agent mua sắm",
+ "description": "Agent mua hàng trả tiền cho một báo giá nhà cung cấp bằng x402. Với phần mở rộng request-receipt bản nháp, cả yêu cầu lẫn báo giá được giao đều được ký và ràng buộc với khoản thanh toán. Mã đã kiểm thử.",
+ "summary": "Tráo báo giá được giao và chữ ký của máy chủ sẽ không còn khớp.",
+ "tldr": "<p>Với phần mở rộng request-receipt bản nháp của x402, agent ký yêu cầu trả phí và máy chủ ký hash của những gì nó đã giao. Trong lần chạy của chúng tôi, một báo giá bị tráo không còn khớp với chữ ký của máy chủ.</p>",
+ "body": "\n<p>Với x402, agent trả tiền theo từng yêu cầu. Tranh chấp quy về hai câu hỏi: agent đã yêu cầu gì, và máy chủ đã giao gì để đổi lấy khoản tiền đó?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Khi chúng tôi chạy thử, yêu cầu có chữ ký được ràng buộc với khoản thanh toán, phản hồi có chữ ký của máy chủ khớp với báo giá nó đã gửi, và một báo giá bị tráo ($15.00 thay vì $12.50) thì không khớp. Phần mở rộng <code>request-receipt</code> là một bản nháp riêng, chưa được nộp cho x402 Foundation. Xem thêm: <a href=\"/blog/x402-signed-agent-requests.html\">yêu cầu agent có chữ ký với x402</a>.</p>\n<p class=\"small\">VERNOT chứng minh ai đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và bên thứ ba đã thấy nó khi nào. VERNOT không làm cho quyết định của agent trở nên đúng, và tự nó không giúp bạn tuân thủ bất kỳ quy định nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập bên ngoài và chưa có khách hàng nào trong lĩnh vực này. Tên và số liệu trong ví dụ là bịa ra.</p>"
+}

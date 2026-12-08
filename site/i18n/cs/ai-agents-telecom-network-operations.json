@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekomunikace: podepsané žádosti o změnu pro agenty provozu sítě",
+ "seoTitle": "AI agenti v provozu telekomunikačních sítí: podepsané žádosti o změnu",
+ "description": "Operátoři směřují k autonomním sítím, kde agenti navrhují a provádějí změny. Jak podepsané, adresované žádosti o změnu zastaví padělanou či opakovanou změnu a proč je postkvantová ochrana důležitá pro dlouhodobé telekomunikační záznamy.",
+ "summary": "Který agent o změnu sítě požádal a důkaz, že se cestou nezměnila.",
+ "tldr": "<p>Když operátoři nechají agenty navrhovat a provádět změny sítě, systém, který změnu provádí, by měl zkontrolovat, kdo o ni požádal a že jde přesně o schválenou změnu. Podepsaná žádost o změnu, adresovaná jednomu vykonavateli a kontrolovaná na aktuálnost a opakování, mu to umožní. Podepsaný výsledek, který se vrací, činí záznam o změně oboustranným. VERNOT podepisuje pomocí ML-DSA-44, postkvantového standardu NIST.</p>",
+ "body": "\n<h2>Kde agenti jednají</h2>\n<ul>\n<li>Agent zajištění kvality služeb zjistí zahlcení a požádá plánovacího agenta o řešení.</li>\n<li>Plánovací agent pošle žádost o změnu agentovi, který aplikuje konfiguraci.</li>\n<li>Agent ticketingu zapíše výsledek pro provozní tým.</li>\n</ul>\n\n<h2>Co podpis přidává</h2>\n<ol>\n<li>Plánovací agent žádost o změnu podepíše a jako příjemce uvede vykonavatele.</li>\n<li>Vykonavatel zkontroluje podpis, příjemce, aktuálnost a opakování a odmítne vše, co neprojde.</li>\n<li>Podepíše výsledek a uvede id žádosti, takže ticket obsahuje obě poloviny.</li>\n</ol>\n<p>U dlouhých šetření přidá <a href=\"https://cipherandrow.com/how-it-works.html\">razítko</a> nezávislé časové razítko, takže pořadí událostí nestojí na hodinách jednoho systému.</p>\n\n<h2>Co nedělá</h2>\n<ul>\n<li>Neposuzuje, zda je změna dobrý nápad. To dělá vaše politika schvalování.</li>\n<li>Nenahrazuje zabezpečení přenosu mezi lokalitami.</li>\n<li>Platný podpis prokazuje, který klíč podepsal. Klíče agentů držte pod vlastní kontrolou a rotujte je.</li>\n</ul>\n<p class=\"small\">VERNOT prokazuje, který klíč zprávu podepsal, že nebyla změněna, pro koho byla určena a s razítkem i to, kdy ji viděla nezávislá strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádným pravidlem. Zatím nemá verzi 1.0, prošel pouze interními kontrolami a bez externího auditu a v tomto odvětví zatím nemá žádné zákazníky. Podepisuje pomocí ML-DSA-44. Ukázková jména a čísla jsou vymyšlená.</p>",
+ "faq": [
+  [
+   "Proč agenti v telekomunikacích potřebují podepsané zprávy, když je síť soukromá?",
+   "Soukromá síť zastaví outsidery, ne napadenou interní službu nebo špatnou trasu. Podpis umožní vykonavateli zkontrolovat, že žádost přišla od klíče plánovacího agenta a nebyla změněna, ať už putovala kudy chtěla."
+  ],
+  [
+   "Přechází telekomunikační odvětví na postkvantovou kryptografii?",
+   "Ano. GSMA od roku 2022 vede pracovní skupinu pro postkvantovou telekomunikační síť a vydala pokyny pro operátory. Podepisování zpráv agentů pomocí ML-DSA udržuje novou automatizaci v souladu s tímto posunem."
+  ]
+ ]
+}

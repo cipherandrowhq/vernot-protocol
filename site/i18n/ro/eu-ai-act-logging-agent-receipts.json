@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Jurnalizarea în EU AI Act: ce cere și unde ajută chitanțele",
+ "seoTitle": "EU AI Act, articolele 12 și 19, păstrarea evidențelor pentru agenți AI: jurnale, retenție și chitanțe semnate",
+ "description": "EU AI Act cere sistemelor AI cu risc ridicat să înregistreze automat evenimente și să păstreze jurnalele. Nu spune cum să fie făcute greu de modificat. Mesajele și chitanțele semnate sunt o cale.",
+ "summary": "Articolul 12 cere jurnale automate, articolul 19 cel puțin șase luni de retenție. Evidențele semnate fac din aceste jurnale dovezi, nu doar fișiere.",
+ "tldr": "<p>EU AI Act cere sistemelor AI cu risc ridicat să înregistreze automat evenimente pe durata de viață (articolul 12), iar furnizorilor să păstreze acele jurnale cel puțin șase luni, sau mai mult dacă scopul sau alt act normativ o cere (articolul 19). Implementatorii (deployers) au o obligație similară pentru jurnalele pe care le controlează (articolul 26). Actul nu numește un format și nu cere rezistență la modificări. Dar un jurnal pe care oricine îl poate edita pe tăcute este o dovadă slabă. Semnarea fiecărui mesaj al agentului și păstrarea chitanțelor într-un jurnal doar prin adăugare creează o evidență pe care o autoritate de reglementare o poate verifica doar cu chei publice. Aceasta nu este consultanță juridică, iar folosirea VERNOT nu face un sistem conform.</p>",
+ "body": "\n<h2>Ce cere Actul</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Articolul 12</a>: sistemele cu risc ridicat trebuie să poată înregistra automat evenimente, pe durata de viață, astfel încât riscurile să poată fi urmărite, iar sistemul monitorizat.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Articolul 19</a>: furnizorii păstrează acele jurnale, în măsura în care le controlează, pentru o perioadă potrivită scopului, cel puțin șase luni, dacă alt act normativ nu prevede altfel.</li><li>Articolul 26: implementatorii (deployers) păstrează și ei jurnalele aflate sub controlul lor.</li></ul>\n<h2>Ce lasă deschis</h2>\n<p>Actul nu spune cum trebuie să arate un jurnal sau cum să fie împiedicată modificarea lui. Pentru agenții AI care acționează singuri, evidența care contează este ce a trimis și ce a primit fiecare agent. Un fișier de jurnal simplu poate fi editat de cel care îl administrează.</p>\n<h2>Unde ajută mesajele și chitanțele semnate</h2>\n<ul><li>Fiecare agent semnează ce trimite, deci jurnalul arată cine ce a spus, iar o linie modificată nu se verifică.</li><li>O chitanță pune o amprentă a mesajului într-un jurnal doar prin adăugare, astfel încât se poate arăta ulterior că evidența exista la acel moment și nu s-a schimbat de atunci.</li><li>Oricine poate verifica, doar cu chei publice: un auditor nu trebuie să se încreadă în baza de date a operatorului.</li><li>ML-DSA-44 este o semnătură post-cuantică NIST, deci evidențele rămân verificabile cât timp le păstrați.</li></ul>\n<p>Nu este consultanță juridică. VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Mai multe: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">cum funcționează chitanțele</a>.</p>\n",
+ "faq": [
+  [
+   "Când se aplică aceste obligații?",
+   "Digital Omnibus on AI (Regulamentul (UE) 2026/1744, în vigoare din 27 iulie 2026) le-a mutat. Cerințele pentru sistemele cu risc ridicat, inclusiv articolul 12, se aplică de la 2 decembrie 2027 pentru sistemele listate în Anexa III și de la 2 august 2028 pentru cele din produse acoperite de Anexa I. Verificați textul actual la AI Act Service Desk al Comisiei Europene."
+  ],
+  [
+   "Face VERNOT sistemul meu conform?",
+   "Nu. Jurnalizarea este o obligație printre multe, iar conformitatea depinde de întregul dumneavoastră sistem. VERNOT poate face evidențele pe care le păstrați mai greu de contestat."
+  ],
+  [
+   "Stochează chitanțele datele mele?",
+   "Nu. Doar o amprentă a fiecărui mesaj ajunge în jurnalul de chitanțe. Mesajul rămâne la dumneavoastră."
+  ]
+ ]
+}

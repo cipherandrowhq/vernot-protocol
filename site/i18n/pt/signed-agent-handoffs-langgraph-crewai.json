@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Repasses assinados para frameworks de agentes",
+ "seoTitle": "Repasses em frameworks de agentes (LangGraph, CrewAI, OpenAI Agents SDK): assine com ML-DSA",
+ "description": "Os frameworks de agentes passam os repasses como estado compartilhado que qualquer nó pode reescrever. Faça de cada repasse uma mensagem VERNOT assinada e vinculada ao próximo agente, e um valor editado é recusado.",
+ "summary": "Na maioria dos frameworks, um repasse é estado compartilhado. Assinado, prova quem repassou o quê, e um campo editado é recusado.",
+ "tldr": "<p>Frameworks como LangGraph, CrewAI e o OpenAI Agents SDK passam o trabalho entre agentes como estado compartilhado ou como uma chamada de repasse dentro de um único processo. Qualquer nó, ou qualquer saída de ferramenta que chegue a esse estado, pode alterá-lo. Faça do repasse uma mensagem VERNOT assinada de um agente para o seguinte. Na nossa demonstração, um valor reescrito de 42 para 92 foi recusado com <code>bad_signature</code>. Uma lição: uma assinatura válida só diz que alguma chave registrada assinou, então o agente que recebe também deve conferir quem assinou.</p>",
+ "body": "\n<p>Os frameworks são ótimos para rotear o trabalho. Não foram feitos para provar quem repassou o quê: o repasse costuma ser um objeto Python ou JavaScript que qualquer etapa pode alterar.</p>\n<h2>O que a demonstração faz?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Imprime <code>3 true planner bad_signature true outsider</code>. O repasse verdadeiro é verificado e nomeia o planner. A cópia cujo valor foi mudado de 42 para 92 é recusada. O repasse forjado também é verificado, porque a chave do outsider está registrada, e o resultado o nomeia: <code>outsider</code>.</p>\n<h2>O que aprendemos?</h2>\n<ul><li>Assinar impede edições no repasse entre agentes.</li><li>Verificar não basta por si só: quem recebe deve conferir que o signatário é o agente que espera. O nosso primeiro rascunho esqueceu disso.</li><li>Mantenha o modelo fora da verificação. O código verifica e depois repassa o estado.</li><li>Para conferir qual organização está por trás de uma chave, pergunte ao seu domínio: veja <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">quais chaves falam por uma organização</a>.</li></ul>\n<p>O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa. A demonstração roda no release candidate; o script completo é <code>content/code/crossovers2.mts</code>. Mais: <a href=\"/how-to-use.html\">Como usar o VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Preciso de um framework específico?",
+   "Não. A demonstração é neutra quanto ao framework: assine quando um agente repassa e verifique quando o seguinte começa. Serve em um nó do LangGraph, uma tarefa do CrewAI ou um repasse do Agents SDK do mesmo jeito."
+  ],
+  [
+   "Isso deixa o grafo mais lento?",
+   "Verificar levou cerca de 1,5 a 2 ms por mensagem na nossa execução, com as outras verificações da cadeia no post. É pouco perto de uma chamada de modelo."
+  ]
+ ]
+}

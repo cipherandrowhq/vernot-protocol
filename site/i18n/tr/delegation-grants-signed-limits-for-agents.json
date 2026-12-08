@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Yetki devri izinleri (delegation grant): bir ajanın yapabileceklerine imzalı sınırlar",
+ "seoTitle": "Yapay zekâ ajanları için yetki devri izinleri: bir ajanın neyi yapmasına izin verildiğinin imzalı kaydı",
+ "description": "Yetki devri izni, bir verici anahtarın imzaladığı bir ifadedir: bu ajan bu şeyleri, bu sınırlar içinde, şu zamana kadar yapabilir. Ajanın mesajları izinleri taşır ve doğrulayıcılar her halkayı kontrol eder.",
+ "summary": "Bir imza hangi ajanın hareket ettiğini kanıtlar. Yetki devri izni ise hangi anahtarın buna izin verdiğini ve hangi sınırlar içinde verdiğini kanıtlar.",
+ "tldr": "<p>Bir ajan bir aracı çağırdığında ya da bir görevi onayladığında sıradaki soru, buna kimin izin verdiğidir. Yetki devri izni, bir verici anahtarın imzaladığı bir ifadedir: bu ajan bu şeyleri, bu sınırlar (caveat) içinde, şu zamana kadar yapabilir. Ajanın mesajları izinleri <code>vernot.delegation_chain</code> içinde taşır ve alıcı taraf her birini zaten güvendiği anahtarlara karşı kontrol eder. Verici anahtarın izni imzaladığını kanıtlar; bir kişinin eylemi onayladığını kanıtlamaz.</p>",
+ "body": "\n<h2>Bir imzanın bıraktığı boşluk</h2>\n<p>İmzalı bir mesaj, onu hangi ajanın gönderdiğini kanıtlar. Ajanın göndermesine kimsenin izin verip vermediği hakkında hiçbir şey söylemez. Bugün bu izin genellikle bir yapılandırma dosyasında ya da bir yönetici ekranında durur; ters giderse suçlanacak olan taraf tarafından tutulur.</p>\n\n<h2>Bir izin nasıl çalışır</h2>\n<ul>\n<li>Bir verici anahtar; özne anahtarını, <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> veya <code>a2a:task_request</code> gibi eylemlerden oluşan bir <code>scope</code>'u, bir <code>caveats</code> listesini ve en fazla 7 günlük bir ömrü adlandıran bir izni imzalar.</li>\n<li>Caveat'lar mesajdaki değerleri sınırlar: <code>max</code>, <code>min</code>, <code>eq</code> ve <code>in</code> imzalı argümanların bir alanını kontrol eder, <code>to</code> ise ajanın hangi anahtarlara hitap edebileceğini sınırlar. Bilinmeyen bir caveat türü kontrolü başarısız kılar; böylece bir doğrulayıcı anlamadığı bir sınırı asla yok saymaz.</li>\n<li>Bir izin bir üst izne işaret edebilir; böylece bir ajan elindekinin bir kısmını başka bir ajana aktarabilir.</li>\n<li>Mesaj izinleri <code>vernot.delegation_chain</code> olarak taşır. Alıcı bunları güvendiği kök anahtarlara karşı kontrol eder.</li>\n</ul>\n\n<h2>Kodda</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python'da aynı çağrılar var: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> ve <code>check_message_delegation</code>.</p>\n\n<h2>Neyi kanıtlar, neyi kanıtlamaz</h2>\n<p>Verici anahtarın izni imzaladığını ve mesajın onun içinde kaldığını kanıtlar. Bir kişinin eylemi onayladığını, kişinin bunu kastettiğini ya da anahtarının çalınmadığını kanıtlamaz. Bir anahtarı bir kişiye bağlamak ve o anahtarı korumak VERNOT'un dışında gerçekleşir.</p>\n<p><a href=\"/handoff-chains.html\">İmzalı devir zincirleri</a></p>",
+ "faq": [
+  [
+   "Yetki devri izni nedir?",
+   "Bir verici anahtarın imzaladığı, başka bir anahtarın hareket etmesine bir kapsam (örneğin <code>mcp:tool:search</code> veya <code>a2a:task_request</code>), caveat'lar ve bir son kullanma tarihiyle izin veren bir ifade."
+  ],
+  [
+   "Bir doğrulayıcı neyi kontrol eder?",
+   "Her iznin üstündeki anahtarla imzalandığını, güvenmeyi seçtiğiniz bir kök anahtara çıktığını, süresinin dolmadığını ve mesajın kapsamı ile her caveat'ın içinde kaldığını."
+  ],
+  [
+   "Bir kişinin eylemi onayladığını kanıtlar mı?",
+   "Hayır. Verici anahtarın izni imzaladığını kanıtlar. O anahtarın bir kişiye ait olup olmadığını ve kişinin bunu kastedip kastetmediğini VERNOT'un dışında siz belirlersiniz."
+  ]
+ ]
+}

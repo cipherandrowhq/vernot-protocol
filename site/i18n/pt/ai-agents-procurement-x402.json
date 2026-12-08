@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Compras: prova do que uma requisição paga de um agente entregou",
+ "seoTitle": "Requisições e recibos x402 assinados para agentes de IA de compras",
+ "description": "Um agente comprador paga uma cotação de fornecedor com x402. Com a extensão de recibo de requisição em rascunho, a requisição e a cotação entregue são ambas assinadas e vinculadas ao pagamento. Código testado.",
+ "summary": "Troque a cotação entregue e a assinatura do servidor deixa de conferir.",
+ "tldr": "<p>Com a extensão x402 de recibo de requisição (request-receipt), em rascunho, o agente assina a requisição paga e o servidor assina um hash do que entregou. Na nossa execução, uma cotação trocada deixou de coincidir com a assinatura do servidor.</p>",
+ "body": "\n<p>Com o x402, um agente paga por requisição. As disputas se resumem a duas perguntas: o que o agente pediu e o que o servidor entregou pelo dinheiro?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Quando executamos, a requisição assinada se vinculou ao pagamento, a resposta assinada do servidor coincidiu com a cotação que ele enviou, e uma cotação trocada ($15.00 em vez de $12.50) não coincidiu. A extensão <code>request-receipt</code> é um rascunho privado, não submetido à x402 Foundation. Mais: <a href=\"/blog/x402-signed-agent-requests.html\">requisições de agentes assinadas com x402</a>.</p>\n<p class=\"small\">O VERNOT prova quem assinou uma mensagem, que ela não foi alterada, para quem era destinada e quando um terceiro a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regulamentação. Ainda não chegou à versão 1.0, passou apenas por revisão interna, ainda sem auditoria externa, e ainda não tem clientes neste setor. Os nomes e números de exemplo são inventados.</p>"
+}

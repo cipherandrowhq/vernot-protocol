@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegări (delegation grants): limite semnate pentru ce are voie să facă un agent",
+ "seoTitle": "Delegări pentru agenți AI: o evidență semnată a ceea ce avea voie să facă un agent",
+ "description": "O delegare (delegation grant) este o declarație semnată de o cheie emitentă: acest agent poate face aceste lucruri, în aceste limite, până la acest moment. Mesajele agentului poartă delegările, iar verificatorii controlează fiecare verigă.",
+ "summary": "O semnătură dovedește ce agent a acționat. O delegare dovedește ce cheie a permis-o și în ce limite.",
+ "tldr": "<p>Când un agent apelează un instrument sau aprobă o sarcină, următoarea întrebare este cine l-a lăsat. O delegare (delegation grant) este o declarație semnată de o cheie emitentă: acest agent poate face aceste lucruri, în aceste limite (caveats), până la acest moment. Mesajele agentului poartă delegările în <code>vernot.delegation_chain</code>, iar partea receptoare verifică fiecare delegare față de chei în care are deja încredere. Dovedește că cheia emitentă a semnat delegarea, nu că o persoană a aprobat acțiunea.</p>",
+ "body": "\n<h2>Golul pe care îl lasă o semnătură</h2>\n<p>Un mesaj semnat dovedește ce agent l-a trimis. Nu spune nimic despre dacă cineva i-a permis agentului să-l trimită. Astăzi, această permisiune se află de obicei într-un fișier de configurare sau într-un ecran de administrare, ținute de aceeași parte care ar fi tras la răspundere dacă ceva ar merge prost.</p>\n\n<h2>Cum funcționează o delegare</h2>\n<ul>\n<li>O cheie emitentă semnează o delegare care numește cheia subiect, un <code>scope</code> de acțiuni precum <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> sau <code>a2a:task_request</code>, o listă de <code>caveats</code> și o durată de viață de până la 7 zile.</li>\n<li>Caveat-urile limitează valorile din mesaj: <code>max</code>, <code>min</code>, <code>eq</code> și <code>in</code> verifică un câmp din argumentele semnate, iar <code>to</code> limitează ce chei poate adresa agentul. Un tip de caveat necunoscut face verificarea să eșueze, deci un verificator nu ignoră niciodată o limită pe care nu o înțelege.</li>\n<li>O delegare poate trimite la o delegare părinte, astfel încât un agent poate transmite altui agent o parte din ce deține.</li>\n<li>Mesajul poartă delegările ca <code>vernot.delegation_chain</code>. Receptorul le verifică față de cheile rădăcină în care are încredere.</li>\n</ul>\n\n<h2>În cod</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python are aceleași apeluri: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> și <code>check_message_delegation</code>.</p>\n\n<h2>Ce dovedește și ce nu</h2>\n<p>Dovedește că cheia emitentă a semnat delegarea și că mesajul a rămas în limitele ei. Nu dovedește că o persoană a aprobat acțiunea, că persoana a vrut-o sau că cheia ei nu a fost furată. Legarea unei chei de o persoană și protejarea acelei chei se întâmplă în afara VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Lanțuri de predare semnate</a></p>",
+ "faq": [
+  [
+   "Ce este o delegare (delegation grant)?",
+   "O declarație semnată de o cheie emitentă care permite altei chei să acționeze, cu un scope (de exemplu <code>mcp:tool:search</code> sau <code>a2a:task_request</code>), caveat-uri și o expirare."
+  ],
+  [
+   "Ce verifică un verificator?",
+   "Că fiecare delegare este semnată de cheia de deasupra ei, duce înapoi la o cheie rădăcină în care ați ales să aveți încredere, nu a expirat, iar mesajul rămâne în scope și în fiecare caveat."
+  ],
+  [
+   "Dovedește că o persoană a aprobat acțiunea?",
+   "Nu. Dovedește că cheia emitentă a semnat delegarea. Dacă acea cheie aparține unei persoane și dacă aceasta a vrut-o este ceva ce stabiliți în afara VERNOT."
+  ]
+ ]
+}

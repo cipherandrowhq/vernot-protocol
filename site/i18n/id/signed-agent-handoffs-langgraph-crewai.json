@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Handoff bertanda tangan untuk framework agent",
+ "seoTitle": "Handoff framework agent (LangGraph, CrewAI, OpenAI Agents SDK): tandatangani dengan ML-DSA",
+ "description": "Framework agent meneruskan handoff sebagai state bersama yang bisa ditulis ulang node mana pun. Jadikan setiap handoff pesan VERNOT bertanda tangan yang terikat ke agent berikutnya, dan jumlah yang diedit akan ditolak.",
+ "summary": "Di kebanyakan framework, handoff adalah state bersama. Bila ditandatangani, ia membuktikan siapa menyerahkan apa, dan field yang diedit ditolak.",
+ "tldr": "<p>Framework seperti LangGraph, CrewAI, dan OpenAI Agents SDK meneruskan pekerjaan antar agent sebagai state bersama atau pemanggilan handoff di dalam satu proses. Node mana pun, atau output tool apa pun yang masuk ke state itu, dapat mengubahnya. Jadikan handoff pesan VERNOT bertanda tangan dari satu agent ke agent berikutnya. Pada demo kami, jumlah yang ditulis ulang dari 42 menjadi 92 ditolak dengan <code>bad_signature</code>. Satu pelajaran: tanda tangan yang valid hanya menyatakan bahwa suatu kunci terdaftar yang menandatangani, jadi agent penerima juga harus memeriksa siapa penanda tangannya.</p>",
+ "body": "\n<p>Framework sangat baik dalam merutekan pekerjaan. Framework tidak dibuat untuk membuktikan siapa menyerahkan apa: handoff biasanya berupa objek Python atau JavaScript yang bisa diubah langkah mana pun.</p>\n<h2>Apa yang dilakukan demo?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Mencetak <code>3 true planner bad_signature true outsider</code>. Handoff asli terverifikasi dan menyebut planner. Salinan yang jumlahnya diubah dari 42 menjadi 92 ditolak. Handoff palsu juga terverifikasi, karena kunci outsider terdaftar, dan hasilnya menyebut namanya: <code>outsider</code>.</p>\n<h2>Apa yang kami pelajari?</h2>\n<ul><li>Tanda tangan menghentikan pengeditan handoff di antara agent.</li><li>Verifikasi saja tidak cukup: penerima harus memeriksa bahwa penanda tangannya adalah agent yang diharapkan. Draf pertama kami melupakan hal ini.</li><li>Jauhkan model dari pemeriksaan. Kode yang memverifikasi, lalu meneruskan state.</li><li>Untuk memeriksa organisasi mana yang berdiri di belakang sebuah kunci, tanyakan domainnya: lihat <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">kunci mana yang berbicara atas nama sebuah organisasi</a>.</li></ul>\n<p>VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum diaudit pihak luar. Demo berjalan pada release candidate; skrip lengkapnya adalah <code>content/code/crossovers2.mts</code>. Selengkapnya: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Apakah saya perlu framework tertentu?",
+   "Tidak. Demo ini netral terhadap framework: tandatangani saat satu agent menyerahkan, dan verifikasi saat agent berikutnya mulai. Cocok untuk node LangGraph, task CrewAI, atau handoff Agents SDK dengan cara yang sama."
+  ],
+  [
+   "Apakah ini memperlambat graph?",
+   "Verifikasi memakan sekitar 1.5 sampai 2 ms per pesan pada uji coba kami, bersama pemeriksaan lain dalam rantai di postingan itu. Itu kecil dibandingkan satu panggilan model."
+  ]
+ ]
+}

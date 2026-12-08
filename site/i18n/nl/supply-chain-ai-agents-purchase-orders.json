@@ -1,0 +1,23 @@
+{
+ "src": "43890a09bf9a",
+ "title": "AI-agents in de toeleveringsketen: bewijs wie de inkooporder heeft vrijgegeven",
+ "seoTitle": "AI-agents in de toeleveringsketen: ondertekende inkooporders en leveranciersberichten die u kunt aantonen",
+ "description": "Inkoop- en planningsagents geven nu inkooporders vrij en bevestigen leveringen. Betwist een leverancier een prijs of hoeveelheid, dan laten ondertekende agentberichten precies zien wat is verstuurd, door welke agent en wanneer.",
+ "summary": "Planning- en inkoopagents sturen orders naar de agents van leveranciers. Een ondertekend bericht beslecht \"dat is niet wat u hebt besteld\".",
+ "tldr": "<p>Planning- en inkoopagents in de toeleveringsketen stellen nu inkooporders op en geven ze vrij, accepteren bevestigingen van leveranciers en plannen leveringen om. Gaat er iets mis, dan gaat het geschil over wat er daadwerkelijk is verstuurd: de hoeveelheid, de prijs, de datum, en of de agent het mocht versturen. VERNOT ondertekent elke order en bevestiging met de sleutel van de verzendende agent, bindt ze aan de ontvanger en weigert replays, zodat een vrijgegeven PO niet kan worden gewijzigd of twee keer kan worden verstuurd. Een stempel voegt een onafhankelijke tijd toe die beide partijen kunnen controleren.</p>",
+ "body": "\n<h2>Wat er misgaat</h2>\n<p>Een planningsagent geeft \"PO-77310: 4.000 stuks van onderdeel 88-1042 tegen $3.15, leveren aan fabriek 2 vóór 19 december\" vrij. Het systeem van de leverancier toont 400 stuks, of $3.51, of de order komt twee keer binnen. Beide partijen hebben logs. Geen van beide logs bewijst iets aan de ander.</p>\n<p>Agents voegen twee nieuwe vragen toe: mocht deze agent een order van deze omvang vrijgeven, en kwam het bericht waarop de leverancier handelde wel van onze agent?</p>\n\n<h2>Ondertekende orders en bevestigingen</h2>\n<ul>\n<li><b>Elke order is ondertekend</b> met de ML-DSA-sleutel van de vrijgevende agent, over elk veld. Een gewijzigde hoeveelheid of prijs faalt bij de verificatie.</li>\n<li><b>Elke order is geadresseerd</b> aan de sleutel van één leverancier. Een order die naar een andere leverancier wordt herhaald, of twee keer wordt verstuurd, wordt geweigerd.</li>\n<li><b>De bevestiging van de leverancier is ondertekend</b> en noemt de order die ze bevestigt.</li>\n<li><b>Een <a href=\"https://cipherandrow.com/how-it-works.html\">stempel</a></b> geeft beide partijen dezelfde onafhankelijke tijd en een ontvangstbewijs dat ze elk kunnen verifiëren, zonder de systemen van de ander te vertrouwen.</li>\n</ul>\n\n<h2>Grenzen aan wat een agent mag doen</h2>\n<p>Teams begrenzen meestal wat een inkoopagent zelfstandig mag vrijgeven. Die controle zit vandaag in uw eigen systemen; leg de beleidsversie vast in het ondertekende bericht zodat u kunt laten zien welke limiet gold. Stempels kunnen in betaalde abonnementen ook uw eigen regels draaien, bijvoorbeeld welke agents welke berichttypen naar wie mogen sturen.</p>\n\n<h2>Waar te beginnen</h2>\n<p>Begin met de berichten die geld kosten als ze misgaan: vrijgave van PO's boven een drempel, prijswijzigingen en wijzigingen van leverdata. De <a href=\"/quickstart.html\">snelstart</a> ondertekent een eerste bericht in een paar minuten.</p>\n<p class=\"small\">VERNOT is nog niet bij 1.0 en is alleen intern getoetst, nog niet extern geaudit. Het ondertekent met ML-DSA-44. Niets hier is juridisch advies.</p>",
+ "faq": [
+  [
+   "Wat doen AI-agents in toeleveringsketens?",
+   "Vraag- en aanbodplanning, inkoopaanvragen en inkooporders, communicatie met leveranciers, orderstatus en het omplannen van leveringen. Grote ERP-leveranciers leveren nu agents voor deze taken."
+  ],
+  [
+   "Ondertekent EDI orders niet al?",
+   "EDI via AS2 kan berichten tussen handelspartners ondertekenen en versleutelen, en dat blijft zo. Berichten van agent naar agent, chat met agents van leveranciers en API-aanroepen tussen agents vallen meestal buiten AS2. VERNOT dekt die, en voegt ontvangerbinding, replaycontroles en onafhankelijke tijdstempels toe."
+  ],
+  [
+   "Gaat dit over beveiliging van de softwaretoeleveringsketen?",
+   "Nee. Deze post gaat over fysieke goederen: orders, leveranciers en leveringen. Voor softwarebuilds, zie onze post over in-toto."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Sản xuất: lệnh công việc và thay đổi setpoint có chữ ký từ AI agent",
+ "seoTitle": "AI agent trong sản xuất: lệnh công việc và thay đổi setpoint có chữ ký",
+ "description": "Các nhà máy đang thêm agent lập lịch công việc, đổi công thức và tạo lệnh bảo trì. Việc ký từng chỉ thị cho phép dây chuyền từ chối chỉ thị bị đổi hoặc bị phát lại, và nó phù hợp thế nào bên cạnh IEC 62443.",
+ "summary": "Lệnh công việc và thay đổi công thức mà dây chuyền có thể kiểm tra trước khi chạy.",
+ "tldr": "<p>Khi agent lập kế hoạch hoặc bảo trì gửi lệnh công việc, công thức hoặc thay đổi setpoint xuống dây chuyền, hệ thống nhận cần kiểm tra ai đã gửi, nó không bị đổi và không phải bản phát lại. Ký từng chỉ thị bằng khóa ML-DSA-44 của agent cho nó các kiểm tra đó và để lại bản ghi về những gì đã được yêu cầu. Nó hoạt động cùng với các zone và conduit của IEC 62443, không thay thế chúng.</p>",
+ "body": "\n<h2>Nơi agent ra lệnh</h2>\n<ul>\n<li>Agent lập lịch giải phóng các công việc xuống một cell sản xuất.</li>\n<li>Agent quy trình đề xuất thay đổi công thức hoặc setpoint.</li>\n<li>Agent bảo trì tạo lệnh công việc và khóa một máy (lockout).</li>\n</ul>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent ký chỉ thị, gửi đến edge gateway của cell đó.</li>\n<li>Gateway kiểm tra chữ ký, người nhận, độ mới và việc phát lại, và chỉ chuyển tiếp những gì đã xác minh.</li>\n<li>Nó ký lại những gì đã áp dụng, để cả hai bên cùng giữ một bản ghi.</li>\n</ol>\n<p>Đây là cùng một mô hình với <a href=\"/robots.html\">bản demo robot</a> và <a href=\"/blog/receipts-for-robot-decisions.html\">Biên nhận cho quyết định của robot</a>.</p>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không kiểm tra một setpoint có an toàn hay không. Các hệ thống an toàn và giới hạn vẫn là bên quyết định.</li>\n<li>Nó không bảo vệ mạng nhà máy.</li>\n<li>Việc ký thêm vài mili giây và một chữ ký 2,420 byte cho mỗi thông điệp, nên phù hợp với lệnh và thay đổi, không phải dữ liệu cảm biến tốc độ cao.</li>\n</ul>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "VERNOT có làm cho nhà máy tuân thủ IEC 62443 không?",
+   "Không. IEC 62443 bao phủ toàn bộ chương trình bảo mật cho hệ thống công nghiệp. Thông điệp có chữ ký là một biện pháp kiểm soát có thể hỗ trợ tính toàn vẹn và xác thực của thông điệp giữa các agent và các hệ thống mà chúng ra chỉ thị."
+  ],
+  [
+   "PLC có kiểm tra được chữ ký ML-DSA không?",
+   "Thường là không trực tiếp. Hãy kiểm tra chữ ký trong gateway hoặc dịch vụ edge đặt trước bộ điều khiển, rồi chỉ chuyển tiếp những chỉ thị đã xác minh."
+  ]
+ ]
+}

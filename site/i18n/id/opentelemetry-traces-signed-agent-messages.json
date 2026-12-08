@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry dan VERNOT: trace yang menunjukkan pesan mana yang telah diverifikasi",
+ "seoTitle": "OpenTelemetry untuk agen AI: catat hasil pemeriksaan pesan bertanda tangan pada span",
+ "description": "Trace OpenTelemetry menunjukkan apa yang dilakukan agen Anda. VERNOT menunjukkan siapa pengirim tiap pesan dan bahwa pesan itu tidak berubah. Catat hasil pemeriksaannya pada span yang menanganinya.",
+ "summary": "Trace memberi tahu apa yang terjadi di dalam sistem Anda. Tanda tangan membuktikan apa yang dikirim agen lain. Taruh hasil pemeriksaan pada span.",
+ "tldr": "<p>Trace OpenTelemetry mencatat apa yang dilakukan agen Anda: agen mana yang dipanggil, tool mana yang berjalan, berapa lama. Konvensi span agen GenAI-nya (masih berstatus Development) menamai span seperti <code>invoke_agent</code>. Namun trace adalah catatan Anda sendiri, dan tidak dapat membuktikan apa yang dikirim agen lain kepada Anda. Verifikasi setiap pesan VERNOT yang masuk di dalam span yang menanganinya, dan catat hasilnya: terverifikasi atau tidak, key id pengirim, id pesan, dan alasan penolakan jika ada. Dengan begitu trace menunjukkan pekerjaan mana yang berjalan pada pesan yang dapat Anda buktikan, dan mana yang tidak.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">Konvensi span agen GenAI dari OpenTelemetry</a> menjelaskan span untuk membuat dan memanggil agen, menjalankan tool, dan perencanaan. Konvensi itu masih berstatus Development. VERNOT cocok berada di dalamnya.</p>\n\n<h2>Apa yang diberitahukan masing-masing?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Trace OpenTelemetry</th><th>Tanda tangan VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Menjawab</td><td>Apa yang berjalan, dalam urutan apa, berapa lama</td><td>Siapa pengirim pesan ini, dan apakah pesan itu tidak berubah</td></tr>\n<tr><td>Ditulis oleh</td><td>Layanan Anda sendiri</td><td>Key agen pengirim</td></tr>\n<tr><td>Bukti bagi pihak lain</td><td>Tidak: itu catatan Anda</td><td>Ya: siapa pun yang memiliki public key dapat memeriksanya</td></tr>\n</tbody></table></div>\n\n<h2>Langkah 1: verifikasi di dalam span yang menangani pesan</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Hasilnya <code>A true replay</code>: pengiriman pertama terverifikasi dan pesan yang sama sekali lagi ditolak sebagai replay. Kedua hasil tercatat pada span masing-masing.</p>\n\n<h2>Apa yang sebaiknya dicatat pada span?</h2>\n<ul>\n<li>Apakah pesan terverifikasi, dan alasan penolakan jika tidak.</li>\n<li>Key id pengirim dan id pesan, sehingga trace terhubung ke pesan bertanda tangan.</li>\n<li>Bukan tanda tangan atau isi pesan. Simpan wire bertanda tangan di penyimpanan pesan Anda.</li>\n</ul>\n<p>Nama <code>vernot.*</code> adalah saran kami, bukan konvensi OpenTelemetry. VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. Selengkapnya: <a href=\"/how-to-use.html\">Cara memakai VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Apakah VERNOT menggantikan tracing?",
+   "Tidak. Tracing menunjukkan waktu dan alur di dalam sistem Anda. VERNOT membuktikan siapa yang mengirim pesan dan bahwa pesan itu tidak berubah. Keduanya menjawab pertanyaan yang berbeda."
+  ],
+  [
+   "Apakah atribut vernot.* bagian dari OpenTelemetry?",
+   "Bukan. Itu atribut kustom yang kami sarankan. Konvensi GenAI OpenTelemetry tidak mendefinisikan tanda tangan pesan."
+  ],
+  [
+   "Haruskah saya menaruh tanda tangan di trace?",
+   "Jangan. Catat hasil, key id, dan id pesan. Simpan wire bertanda tangan itu sendiri di penyimpanan pesan Anda, tempat ia dapat diperiksa lagi nanti."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Pembuatan: arahan kerja dan perubahan setpoint bertandatangan daripada ejen AI",
+ "seoTitle": "Ejen AI dalam pembuatan: arahan kerja dan perubahan setpoint bertandatangan",
+ "description": "Kilang menambah ejen yang menjadualkan kerja dan menukar resipi. Menandatangani setiap arahan membolehkan talian menolak yang diubah atau dimainkan semula; sesuai bersama IEC 62443.",
+ "summary": "Arahan kerja dan perubahan resipi yang boleh disemak talian sebelum menjalankannya.",
+ "tldr": "<p>Apabila ejen perancangan atau penyelenggaraan menghantar arahan kerja, resipi atau perubahan setpoint ke arah talian, sistem penerima patut menyemak siapa yang menghantarnya, bahawa ia tidak berubah dan bahawa ia bukan replay. Menandatangani setiap arahan dengan kunci ML-DSA-44 ejen memberinya semakan itu dan meninggalkan rekod apa yang diminta. Ia berfungsi bersama zon dan konduit IEC 62443, bukan sebagai gantinya.</p>",
+ "body": "\n<h2>Di mana ejen memberi arahan</h2>\n<ul>\n<li>Ejen penjadualan mengeluarkan kerja kepada sel pengeluaran.</li>\n<li>Ejen proses mencadangkan perubahan resipi atau setpoint.</li>\n<li>Ejen penyelenggaraan membuka arahan kerja dan mengunci mesin (lockout).</li>\n</ul>\n\n<h2>Apa yang ditambah oleh penandatanganan</h2>\n<ol>\n<li>Ejen menandatangani arahan, dialamatkan kepada gateway tepi untuk sel itu.</li>\n<li>Gateway menyemak tandatangan, penerima, kesegaran dan replay, dan hanya meneruskan apa yang disahkan.</li>\n<li>Ia menandatangani kembali apa yang dilaksanakannya, supaya kedua-dua pihak memegang rekod yang sama.</li>\n</ol>\n<p>Ini corak yang sama dengan <a href=\"/robots.html\">demo robot</a> dan <a href=\"/blog/receipts-for-robot-decisions.html\">Resit untuk keputusan robot</a>.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak menyemak bahawa setpoint selamat. Sistem keselamatan dan had masih memutuskannya.</li>\n<li>Ia tidak mengamankan rangkaian loji.</li>\n<li>Penandatanganan menambah beberapa milisaat dan tandatangan 2,420 bait bagi setiap mesej, jadi ia sesuai untuk arahan dan perubahan, bukan data sensor berkadar tinggi.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana menandatangani mesej, bahawa ia tidak diubah, untuk siapa ia ditujukan dan, dengan cop, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan belum ada audit luar, dan belum mempunyai pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Adakah VERNOT menjadikan loji mematuhi IEC 62443?",
+   "Tidak. IEC 62443 merangkumi keseluruhan program keselamatan untuk sistem industri. Mesej bertandatangan ialah satu kawalan yang boleh menyokong integriti mesej dan pengesahan antara ejen dan sistem yang diarahkan mereka."
+  ],
+  [
+   "Bolehkah PLC menyemak tandatangan ML-DSA?",
+   "Biasanya tidak secara langsung. Semak tandatangan dalam gateway atau perkhidmatan tepi di hadapan pengawal, kemudian teruskan hanya arahan yang disahkan."
+  ]
+ ]
+}

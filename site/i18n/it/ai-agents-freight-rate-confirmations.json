@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Trasporto merci: conferme di tariffa firmate tra agenti dello spedizioniere e del vettore",
+ "seoTitle": "Conferme di tariffa firmate per agenti IA di trasporto merci e logistica",
+ "description": "L'agente di uno spedizioniere conferma una tariffa con l'agente di un vettore. Firmata con VERNOT, una tariffa modificata viene rifiutata. Codice testato.",
+ "summary": "Cambiate $2.41 in $1.41 in transito e la firma fallisce.",
+ "tldr": "<p>Firmate la conferma di tariffa. Nella nostra esecuzione, cambiare $2.41 in $1.41 in transito è fallito con bad_signature.</p>",
+ "body": "\n<p>Una conferma di tariffa è una promessa: questa tratta, questa tariffa, queste condizioni. Quando la negoziano gli agenti, entrambe le parti hanno bisogno dello stesso testo, firmato.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Quando l'abbiamo eseguito, la tariffa cambiata da $2.41 a $1.41 in transito è fallita con <code>bad_signature</code>, e la conferma autentica è risultata verificata. Come VERNOT-N la conferma è di circa cento byte prima della firma; vedete <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT prova chi ha firmato un messaggio, che non è stato modificato, a chi era destinato e quando una terza parte lo ha visto. Non rende corretta la decisione di un agente e di per sé non vi rende conformi a nessuna normativa. Non è ancora alla 1.0, ha avuto solo una revisione interna, nessun audit esterno finora, e non ha ancora clienti in questo settore. I nomi e i numeri di esempio sono inventati.</p>"
+}

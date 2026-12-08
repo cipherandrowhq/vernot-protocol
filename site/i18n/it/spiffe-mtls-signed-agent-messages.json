@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE e VERNOT: il chiamante e l'autore, controllati insieme",
+ "seoTitle": "Identità dei workload SPIFFE e messaggi firmati degli agenti: intercettare chiavi rubate e confused deputy",
+ "description": "L'mTLS con SPIFFE prova quale workload sta chiamando. VERNOT prova quale agente ha scritto il messaggio. Richiedete che coincidano e due attacchi che ciascuno da solo non vede vengono intercettati. Catena completa cronometrata.",
+ "summary": "L'mTLS prova il chiamante, una firma prova l'autore. Controllati insieme intercettano una chiave rubata usata fuori dalla mesh e un workload valido che invia testo alterato.",
+ "tldr": "<p>SPIFFE dà a ogni workload un'identità, controllata tramite mTLS: prova chi sta chiamando, non chi ha scritto il messaggio. Una firma VERNOT prova chi lo ha scritto, non chi lo sta inviando ora. Collegate l'ID SPIFFE di ogni workload alle sue chiavi VERNOT e accettate un messaggio solo quando chiamante e firmatario coincidono. L'SDK ora lo fa con una sola chiamata. Nella nostra demo ha intercettato un messaggio firmato in arrivo dal workload sbagliato e un messaggio alterato proveniente da un workload valido. L'intera catena (firma, chiamante, DID, schema, span OpenTelemetry) ha richiesto circa 1,5-2 ms per messaggio.</p>",
+ "body": "\n<p>Gli ID <a href=\"https://spiffe.io/\">SPIFFE</a> come <code>spiffe://acme.example/ns/prod/sa/refunds</code> nominano i workload. Collegate ciascuno alle chiavi VERNOT con cui firma, nella configurazione accanto al vostro trust bundle.</p>\n<h2>La regola</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Stampa <code>accept</code>, poi <code>refuse: signer is not the caller</code>, poi <code>refuse: bad_signature</code>.</p>\n<p>L'SDK ora la offre come una sola chiamata, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Il suo risultato è <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> o <code>not_verified</code> (bozza, prima della 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Attacco</th><th>SPIFFE da solo</th><th>VERNOT da solo</th><th>Entrambi</th></tr></thead><tbody>\n<tr><td>Chiave di firma rubata e usata da un altro workload</td><td>Rifiutato solo se quel workload non è autorizzato a chiamare</td><td>Accettato: la firma è valida</td><td>Rifiutato: il firmatario non è il chiamante</td></tr>\n<tr><td>Un workload valido invia testo alterato o falsificato</td><td>Accettato: il chiamante è valido</td><td>Rifiutato</td><td>Rifiutato</td></tr>\n</tbody></table></div>\n<h2>L'intera catena, cronometrata</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Su 200 messaggi in un singolo container cloud: mediana di circa 1,5-2 ms, p95 di circa 2,3 ms, per il controllo della firma, i controlli del chiamante e del DID, lo schema e uno span OpenTelemetry insieme. Ogni messaggio firmato era di 2,554 byte. È una singola esecuzione, non un benchmark.</p>\n<p>VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. La demo gira sulla release candidate; lo script completo è <code>content/code/crossovers2.mts</code>. Per saperne di più: <a href=\"/how-to-use.html\">Come usare VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "È un vero deployment SPIFFE?",
+   "No. La demo passa l'ID SPIFFE del peer come stringa, come farebbe il vostro livello mTLS dopo aver controllato il certificato. La parte che conta è la regola di corrispondenza."
+  ],
+  [
+   "E i relay legittimi?",
+   "Consentite esplicitamente workload relay indicati per nome. Qualsiasi altro deve essere il firmatario stesso."
+  ]
+ ]
+}

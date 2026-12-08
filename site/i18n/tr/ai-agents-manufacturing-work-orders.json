@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "İmalat: yapay zeka ajanlarından imzalı iş emirleri ve ayar noktası değişiklikleri",
+ "seoTitle": "İmalatta yapay zeka ajanları: imzalı iş emirleri ve ayar noktası değişiklikleri",
+ "description": "Fabrikalar işleri planlayan, reçeteleri değiştiren ve bakım emirleri açan ajanlar ekliyor. Her talimatı imzalamak hattın değiştirilmiş veya tekrar oynatılmış olanı nasıl reddetmesini sağlar ve IEC 62443'ün yanında nasıl durur.",
+ "summary": "Hattın çalıştırmadan önce denetleyebileceği iş emirleri ve reçete değişiklikleri.",
+ "tldr": "<p>Bir planlama veya bakım ajanı hatta doğru bir iş emri, reçete ya da ayar noktası değişikliği gönderdiğinde alıcı sistem, onu kimin gönderdiğini, değişmediğini ve tekrar oynatma olmadığını denetlemelidir. Her talimatı ajanın ML-DSA-44 anahtarıyla imzalamak ona bu denetimleri verir ve neyin istendiğine dair bir kayıt bırakır. IEC 62443 bölgeleri ve kanallarının yanında çalışır, onların yerine değil.</p>",
+ "body": "\n<h2>Ajanların emir verdiği yerler</h2>\n<ul>\n<li>Bir planlama ajanı, bir üretim hücresine iş yayımlar.</li>\n<li>Bir süreç ajanı, bir reçete veya ayar noktası değişikliği önerir.</li>\n<li>Bir bakım ajanı bir iş emri açar ve bir makineyi kilitler.</li>\n</ul>\n\n<h2>İmzalamanın eklediği</h2>\n<ol>\n<li>Ajan talimatı, o hücrenin uç ağ geçidine yöneltilmiş olarak imzalar.</li>\n<li>Ağ geçidi imzayı, alıcıyı, tazeliği ve tekrar oynatmayı denetler ve yalnızca doğrulananı iletir.</li>\n<li>Neyi uyguladığını geri imzalar; böylece iki taraf da aynı kayda sahip olur.</li>\n</ol>\n<p>Bu, <a href=\"/robots.html\">robot demosuyla</a> ve <a href=\"/blog/receipts-for-robot-decisions.html\">Robot kararları için makbuzlar</a> yazısıyla aynı örüntüdür.</p>\n\n<h2>Neyi yapmaz</h2>\n<ul>\n<li>Bir ayar noktasının güvenli olduğunu denetlemez. Güvenlik sistemleri ve limitler yine karar verir.</li>\n<li>Tesis ağını güvence altına almaz.</li>\n<li>İmzalama, mesaj başına birkaç milisaniye ve 2,420 baytlık bir imza ekler; bu yüzden emirlere ve değişikliklere uygundur, yüksek hızlı sensör verisine değil.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değiştirilmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve kendi başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değil, yalnızca dahili incelemelerden geçti ve dış denetim yok, bu sektörde henüz müşterisi yok. ML-DSA-44 ile imzalar. Örnek adlar ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "VERNOT bir tesisi IEC 62443 uyumlu yapar mı?",
+   "Hayır. IEC 62443, endüstriyel sistemler için güvenlik programının tamamını kapsar. İmzalı mesajlar, ajanlar ile talimat verdikleri sistemler arasında mesaj bütünlüğünü ve kimlik doğrulamayı destekleyebilecek tek bir kontroldür."
+  ],
+  [
+   "PLC'ler ML-DSA imzalarını denetleyebilir mi?",
+   "Genellikle doğrudan değil. İmzaları denetleyicinin önündeki ağ geçidinde veya uç hizmetinde denetleyin, ardından yalnızca doğrulanan talimatları iletin."
+  ]
+ ]
+}

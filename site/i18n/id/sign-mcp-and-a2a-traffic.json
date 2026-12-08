@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Menandatangani lalu lintas MCP dan A2A, dengan atau tanpa mengubah kode Anda",
+ "seoTitle": "Tandatangani tool call MCP dan pesan A2A: wrapper SDK atau gateway self-hosted",
+ "description": "Dua cara menandatangani tool call MCP dan pesan A2A dengan ML-DSA: wrapper SDK satu baris bila Anda memiliki kodenya, gateway self-hosted bila tidak.",
+ "summary": "Satu baris di kode Anda, atau gateway di depannya. Keduanya menandatangani dan memeriksa setiap tool call dan pesan agent.",
+ "tldr": "<p>MCP tidak menandatangani pesan, dan A2A menandatangani Agent Card tetapi bukan pesan. VERNOT menambahkan tanda tangan ML-DSA ke keduanya. Jika Anda memiliki kode client dan server, bungkus dengan <code>withVernot</code> (MCP) atau <code>vernotFetch</code> dan <code>withVernotA2A</code> (A2A). Jika Anda tidak dapat mengubah tool-nya, jalankan gateway self-hosted gratis di depannya: tool tetap berbicara MCP atau A2A biasa, dan lalu lintas di antara dua gateway ditandatangani.</p>",
+ "body": "\n<h2>Opsi 1: bungkus kode Anda</h2>\n<p>Ketika Anda memiliki kedua ujungnya, satu baris sudah cukup. Di TypeScript, <code>withVernot</code> membungkus client atau server MCP; <code>vernotFetch</code> dan <code>withVernotA2A</code> melakukan hal yang sama untuk A2A, menandatangani stream event demi event. Python memiliki <code>with_vernot</code>, <code>VernotA2ATransport</code>, dan <code>VernotA2AMiddleware</code>. Argumen yang diubah ditolak; panggilan yang diulang ditolak sebagai replay. Lihat <a href=\"/sdks.html\">SDK</a>.</p>\n\n<h2>Opsi 2: gateway di depan</h2>\n<p>Ketika Anda tidak dapat mengubah tool-nya, letakkan <a href=\"/gateway.html\">gateway self-hosted</a> di sampingnya. Client MCP Anda mengarah ke gateway; gateway mitra memverifikasi setiap <code>tools/call</code> bertanda tangan, meneruskan JSON-RPC biasa ke server mereka, dan menandatangani hasilnya. A2A <code>message/send</code> dan <code>message/stream</code> bekerja dengan cara yang sama. Kunci dapat tetap berada di AWS KMS.</p>\n\n<h2>Apa yang Anda dapatkan pada kedua cara</h2>\n<ul>\n<li>Setiap panggilan dan hasil ditandatangani dengan ML-DSA-44, untuk satu penerima.</li>\n<li>Pemeriksaan replay dan penerima yang salah sebelum apa pun dijalankan.</li>\n<li>Stamp opsional dari VERNOT Cloud, penuh atau blind, ke dalam log receipt yang tamper-evident.</li>\n</ul>\n<p class=\"small\">Batasan gateway saat ini: hanya request dan response MCP (tidak ada request server-ke-client lewat SSE), dan belum ada rute terenkripsi.</p>",
+ "faq": [
+  [
+   "Apakah MCP menandatangani tool call?",
+   "Tidak. MCP mengamankan akses dengan OAuth, tetapi pesannya tidak ditandatangani. VERNOT menandatangani request dan hasil tools/call."
+  ],
+  [
+   "Apakah A2A menandatangani pesan?",
+   "A2A mendefinisikan Agent Card bertanda tangan. Pesan, task, dan artifact tidak ditandatangani. VERNOT menandatangani message/send dan message/stream."
+  ],
+  [
+   "Bagaimana jika saya tidak dapat mengubah server MCP?",
+   "Jalankan gateway self-hosted di setiap sisi. Tool Anda tetap berbicara MCP biasa; gateway menandatangani dan memverifikasi di antara keduanya."
+  ]
+ ]
+}

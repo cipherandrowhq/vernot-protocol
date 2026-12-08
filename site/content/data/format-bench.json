@@ -1,0 +1,277 @@
+{
+  "generated_at": "2026-12-06T04:47:21.108Z",
+  "node": "v22.23.5",
+  "signed_overhead_bytes": 2484,
+  "messages": [
+    {
+      "key": "small",
+      "label": "Small: approval",
+      "sizes": {
+        "JSON (pretty)": 234,
+        "JSON (minified)": 200,
+        "TOON": 183,
+        "VERNOT-J": 279,
+        "MessagePack": 180,
+        "CBOR (deterministic)": 185,
+        "Protobuf": 102,
+        "VERNOT-N": 111
+      },
+      "encode_us": {
+        "JSON (pretty)": 3.88,
+        "JSON (minified)": 2.7,
+        "TOON": 5.41,
+        "VERNOT-J": 3.58,
+        "MessagePack": 4.36,
+        "CBOR (deterministic)": 1.95,
+        "Protobuf": 1.51,
+        "VERNOT-N": 26.08
+      },
+      "decode_us": {
+        "JSON (pretty)": 0.57,
+        "JSON (minified)": 0.94,
+        "TOON": 8.81,
+        "VERNOT-J": 0.68,
+        "MessagePack": 1.3,
+        "CBOR (deterministic)": 0.83,
+        "Protobuf": 1.44,
+        "VERNOT-N": 10.34
+      },
+      "round_trip": {
+        "JSON (pretty)": true,
+        "JSON (minified)": true,
+        "TOON": true,
+        "VERNOT-J": true,
+        "MessagePack": true,
+        "CBOR (deterministic)": true,
+        "Protobuf": true,
+        "VERNOT-N": true
+      },
+      "tokens_o200k": {
+        "JSON (pretty)": 92,
+        "JSON (minified)": 69,
+        "TOON": 70,
+        "VERNOT-J": 115
+      },
+      "nq2_wire": 2563
+    },
+    {
+      "key": "medium",
+      "label": "Medium: agent answer",
+      "sizes": {
+        "JSON (pretty)": 847,
+        "JSON (minified)": 783,
+        "TOON": 767,
+        "VERNOT-J": 862,
+        "MessagePack": 756,
+        "CBOR (deterministic)": 761,
+        "Protobuf": 711,
+        "VERNOT-N": 632
+      },
+      "encode_us": {
+        "JSON (pretty)": 5.83,
+        "JSON (minified)": 5.67,
+        "TOON": 8.13,
+        "VERNOT-J": 5.47,
+        "MessagePack": 6.17,
+        "CBOR (deterministic)": 2.94,
+        "Protobuf": 4.1,
+        "VERNOT-N": 132.02
+      },
+      "decode_us": {
+        "JSON (pretty)": 1.64,
+        "JSON (minified)": 1.17,
+        "TOON": 22.98,
+        "VERNOT-J": 1.15,
+        "MessagePack": 1.51,
+        "CBOR (deterministic)": 1.59,
+        "Protobuf": 2.71,
+        "VERNOT-N": 24.34
+      },
+      "round_trip": {
+        "JSON (pretty)": true,
+        "JSON (minified)": true,
+        "TOON": true,
+        "VERNOT-J": true,
+        "MessagePack": true,
+        "CBOR (deterministic)": true,
+        "Protobuf": true,
+        "VERNOT-N": true
+      },
+      "tokens_o200k": {
+        "JSON (pretty)": 258,
+        "JSON (minified)": 220,
+        "TOON": 230,
+        "VERNOT-J": 266
+      },
+      "nq2_wire": 3084
+    },
+    {
+      "key": "large",
+      "label": "Large: 8 KB report",
+      "sizes": {
+        "JSON (pretty)": 8358,
+        "JSON (minified)": 8271,
+        "TOON": 8265,
+        "VERNOT-J": 8350,
+        "MessagePack": 8226,
+        "CBOR (deterministic)": 8233,
+        "Protobuf": 8221,
+        "VERNOT-N": 8219
+      },
+      "encode_us": {
+        "JSON (pretty)": 11.77,
+        "JSON (minified)": 12.74,
+        "TOON": 20.22,
+        "VERNOT-J": 10.63,
+        "MessagePack": 21.56,
+        "CBOR (deterministic)": 4.88,
+        "Protobuf": 8.25,
+        "VERNOT-N": 105.42
+      },
+      "decode_us": {
+        "JSON (pretty)": 5.37,
+        "JSON (minified)": 3.95,
+        "TOON": 136.37,
+        "VERNOT-J": 3.89,
+        "MessagePack": 2.55,
+        "CBOR (deterministic)": 2.3,
+        "Protobuf": 4.69,
+        "VERNOT-N": 25.91
+      },
+      "round_trip": {
+        "JSON (pretty)": true,
+        "JSON (minified)": true,
+        "TOON": true,
+        "VERNOT-J": true,
+        "MessagePack": true,
+        "CBOR (deterministic)": true,
+        "Protobuf": true,
+        "VERNOT-N": true
+      },
+      "tokens_o200k": {
+        "JSON (pretty)": 2042,
+        "JSON (minified)": 1996,
+        "TOON": 2007,
+        "VERNOT-J": 2042
+      },
+      "nq2_wire": 10671
+    },
+    {
+      "key": "mcp",
+      "label": "MCP tool call",
+      "sizes": {
+        "JSON (pretty)": 325,
+        "JSON (minified)": 300,
+        "TOON": 285,
+        "VERNOT-J": 379,
+        "MessagePack": 254,
+        "CBOR (deterministic)": 259,
+        "Protobuf": 182,
+        "VERNOT-N": 217
+      },
+      "encode_us": {
+        "JSON (pretty)": 3.92,
+        "JSON (minified)": 3.07,
+        "TOON": 6.72,
+        "VERNOT-J": 3.19,
+        "MessagePack": 4.52,
+        "CBOR (deterministic)": 1.87,
+        "Protobuf": 1.14,
+        "VERNOT-N": 50.05
+      },
+      "decode_us": {
+        "JSON (pretty)": 0.79,
+        "JSON (minified)": 0.86,
+        "TOON": 10.62,
+        "VERNOT-J": 0.69,
+        "MessagePack": 1.69,
+        "CBOR (deterministic)": 0.75,
+        "Protobuf": 0.79,
+        "VERNOT-N": 7.87
+      },
+      "round_trip": {
+        "JSON (pretty)": true,
+        "JSON (minified)": true,
+        "TOON": true,
+        "VERNOT-J": true,
+        "MessagePack": true,
+        "CBOR (deterministic)": true,
+        "Protobuf": true,
+        "VERNOT-N": true
+      },
+      "tokens_o200k": {
+        "JSON (pretty)": 112,
+        "JSON (minified)": 98,
+        "TOON": 95,
+        "VERNOT-J": 144
+      },
+      "nq2_wire": 2669
+    },
+    {
+      "key": "a2a",
+      "label": "A2A reply",
+      "sizes": {
+        "JSON (pretty)": 581,
+        "JSON (minified)": 529,
+        "TOON": 511,
+        "VERNOT-J": 608,
+        "MessagePack": 478,
+        "CBOR (deterministic)": 483,
+        "Protobuf": 421,
+        "VERNOT-N": 444
+      },
+      "encode_us": {
+        "JSON (pretty)": 4.39,
+        "JSON (minified)": 3.43,
+        "TOON": 7.72,
+        "VERNOT-J": 4,
+        "MessagePack": 5.75,
+        "CBOR (deterministic)": 2.75,
+        "Protobuf": 3.53,
+        "VERNOT-N": 71.74
+      },
+      "decode_us": {
+        "JSON (pretty)": 1.09,
+        "JSON (minified)": 1.12,
+        "TOON": 15.57,
+        "VERNOT-J": 1.11,
+        "MessagePack": 1.66,
+        "CBOR (deterministic)": 1.16,
+        "Protobuf": 2.22,
+        "VERNOT-N": 21.49
+      },
+      "round_trip": {
+        "JSON (pretty)": true,
+        "JSON (minified)": true,
+        "TOON": true,
+        "VERNOT-J": true,
+        "MessagePack": true,
+        "CBOR (deterministic)": true,
+        "Protobuf": true,
+        "VERNOT-N": true
+      },
+      "tokens_o200k": {
+        "JSON (pretty)": 242,
+        "JSON (minified)": 211,
+        "TOON": 217,
+        "VERNOT-J": 257
+      },
+      "nq2_wire": 2896
+    }
+  ],
+  "formats": [
+    "JSON (pretty)",
+    "JSON (minified)",
+    "TOON",
+    "VERNOT-J",
+    "MessagePack",
+    "CBOR (deterministic)",
+    "Protobuf",
+    "VERNOT-N"
+  ],
+  "mldsa44_us": {
+    "sign": 7212,
+    "verify": 2805,
+    "note": "NQ v2 encode (sign) and decode (verify) of the small message, whole wire"
+  }
+}

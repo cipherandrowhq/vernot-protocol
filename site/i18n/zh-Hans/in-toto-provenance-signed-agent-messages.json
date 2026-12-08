@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto 与 VERNOT:从一条消息追溯到构建",
+ "seoTitle": "AI 智能体的 in-toto 与 SLSA 溯源:把签名消息关联到已认证的构建",
+ "description": "in-toto 证明智能体是如何构建的,VERNOT 签署它说的话。把两者关联起来,接收方就能拒绝来自任何已认证构建都不曾拥有的密钥的消息。",
+ "summary": "供应链认证覆盖代码,签名消息覆盖代码所说的话。把两者关联起来,可以发现在流水线之外部署的密钥。",
+ "tldr": "<p>in-toto 和 SLSA 描述软件是如何构建的:来自哪份源码、由哪个构建器、输出的摘要是什么。它们不涉及运行中的智能体之后发送什么。VERNOT 为每条消息签名,但单独使用时,它会接受任何已注册的密钥。把智能体的密钥 ID 写入构建认证,接收方就能把消息追溯到某次构建。在我们的演示中,来自流水线之外注册的密钥的消息,签名验证通过,但溯源检查失败。</p>",
+ "body": "\n<p><a href=\"https://in-toto.io/\">in-toto</a> 声明说明某次构建产出了哪个制品。把智能体的 VERNOT 密钥 ID 加入该声明,就能把一条消息追溯到它的构建。</p>\n<h2>演示</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>对来自已认证构建的智能体输出 <code>4 true true</code>,对在构建之外注册的密钥输出 <code>4 true false</code>。两个签名都有效;只有一个密钥出现在认证中。</p>\n<div class=\"scroll\"><table><thead><tr><th>攻击</th><th>仅用 in-toto</th><th>仅用 VERNOT</th><th>两者结合</th></tr></thead><tbody>\n<tr><td>使用自己注册密钥的恶意部署</td><td>发现不了:它没有签署任何构建</td><td>被接受:该密钥已注册</td><td>被拒绝:没有任何认证提到该密钥</td></tr>\n<tr><td>消息在发送后被改动</td><td>发现不了</td><td>被拒绝</td><td>被拒绝</td></tr>\n</tbody></table></div>\n<p>局限:演示按 in-toto 的布局建模,未使用 Sigstore;而且从已认证部署中复制出来的密钥仍然能通过。请把密钥保存在硬件或密钥存储中。</p>\n<p>VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。演示运行在候选发布版本上;完整脚本为 <code>content/code/crossovers2.mts</code>。更多内容:<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "这是 Sigstore 吗?",
+   "不是。演示使用 in-toto Statement v1 的布局,通过 VERNOT 用 ML-DSA-44 构建器密钥签名。它不使用 Sigstore 的 Fulcio 或 Rekor。"
+  ],
+  [
+   "它证明了什么?",
+   "证明为消息签名的密钥,出现在您所信任的构建器出具的构建认证中。它不证明运行中的代码在部署后没有被改动。"
+  ]
+ ]
+}

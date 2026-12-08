@@ -1,0 +1,23 @@
+{
+ "src": "43890a09bf9a",
+ "title": "Agenți AI în lanțul de aprovizionare: dovediți cine a lansat comanda de achiziție",
+ "seoTitle": "Agenți AI în lanțul de aprovizionare: comenzi de achiziție semnate și mesaje către furnizori pe care le puteți dovedi",
+ "description": "Agenții de achiziții și planificare lansează acum comenzi de achiziție și confirmă livrări. Când un furnizor contestă un preț sau o cantitate, mesajele semnate ale agenților arată exact ce s-a trimis, de la ce agent și când.",
+ "summary": "Agenții de planificare și achiziții trimit comenzi agenților furnizorilor. Un mesaj semnat lămurește „asta nu este ce ați comandat”.",
+ "tldr": "<p>Agenții de planificare și achiziții din lanțul de aprovizionare redactează și lansează acum comenzi de achiziție, acceptă confirmări de la furnizori și reprogramează livrări. Când ceva merge prost, disputa este despre ce s-a trimis de fapt: cantitatea, prețul, data și dacă agentul avea voie să o trimită. VERNOT semnează fiecare comandă și confirmare cu cheia agentului expeditor, o leagă de destinatar și refuză reluările, astfel încât o comandă lansată nu poate fi modificată sau trimisă de două ori. O ștampilă adaugă o oră independentă pe care o pot verifica ambele părți.</p>",
+ "body": "\n<h2>Ce poate merge prost</h2>\n<p>Un agent de planificare lansează „PO-77310: 4,000 de unități din piesa 88-1042 la $3.15, livrare la uzina 2 până la 19 decembrie”. Sistemul furnizorului arată 400 de unități sau $3.51, sau comanda ajunge de două ori. Fiecare parte are jurnale. Jurnalele unei părți nu dovedesc nimic celeilalte.</p>\n<p>Agenții adaugă două întrebări noi: avea acest agent voie să lanseze o comandă de această mărime și a venit mesajul pe baza căruia a acționat furnizorul chiar de la agentul nostru?</p>\n\n<h2>Comenzi și confirmări semnate</h2>\n<ul>\n<li><b>Fiecare comandă este semnată</b> cu cheia ML-DSA a agentului care o lansează, acoperind fiecare câmp. O cantitate sau un preț modificat pică la verificare.</li>\n<li><b>Fiecare comandă este adresată</b> cheii unui singur furnizor. O comandă reluată către alt furnizor sau trimisă de două ori este refuzată.</li>\n<li><b>Confirmarea furnizorului este semnată</b> și numește comanda pe care o confirmă.</li>\n<li><b>O <a href=\"https://cipherandrow.com/how-it-works.html\">ștampilă</a></b> oferă ambelor părți aceeași oră independentă și o chitanță pe care fiecare o poate verifica, fără a se baza pe sistemele celeilalte.</li>\n</ul>\n\n<h2>Limite privind ce are voie să facă un agent</h2>\n<p>Echipele plafonează de obicei ce poate lansa singur un agent de achiziții. Astăzi, această verificare se află în propriile sisteme; consemnați versiunea politicii în mesajul semnat, ca să puteți arăta ce limită s-a aplicat. Ștampilele pot rula și regulile dumneavoastră, în planurile plătite, de exemplu ce agenți pot trimite ce tipuri de mesaje și cui.</p>\n\n<h2>De unde să începeți</h2>\n<p>Începeți cu mesajele care costă bani când merg prost: lansări de PO peste un prag, modificări de preț și modificări ale datei de livrare. <a href=\"/quickstart.html\">Ghidul de pornire rapidă</a> semnează un prim mesaj în câteva minute.</p>\n<p class=\"small\">VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern. Semnează cu ML-DSA-44. Nimic din acest text nu este sfat juridic.</p>",
+ "faq": [
+  [
+   "Ce fac agenții AI în lanțurile de aprovizionare?",
+   "Planificarea cererii și a ofertei, cereri de achiziție și comenzi de achiziție, comunicarea cu furnizorii, starea comenzilor și reprogramarea livrărilor. Marii furnizori de ERP livrează acum agenți pentru aceste sarcini."
+  ],
+  [
+   "Nu semnează EDI deja comenzile?",
+   "EDI prin AS2 poate semna și cripta mesaje între partenerii comerciali, iar acest lucru rămâne. Mesajele de la agent la agent, chatul cu agenții furnizorilor și apelurile API între agenți se află de obicei în afara AS2. VERNOT le acoperă pe acestea și adaugă legarea de destinatar, verificări de reluare și marcaje de timp independente."
+  ],
+  [
+   "Este vorba despre securitatea lanțului de aprovizionare software?",
+   "Nu. Această postare este despre bunuri fizice: comenzi, furnizori și livrări. Pentru build-uri software, vedeți postarea noastră despre in-toto."
+  ]
+ ]
+}

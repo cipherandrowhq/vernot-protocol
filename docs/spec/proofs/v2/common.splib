@@ -1,0 +1,203 @@
+/* Shared by vernot-nq, vernot-bqe and vernot-disclosure: primitives, registry with
+   proof of possession, rotation, revocation, compromise, and the sender suite table.
+   See vernot-nq.spthy for the threat model. */
+
+builtins: hashing, signing
+
+functions: kpk/1, kenc/2, kdec/2, aenc/4, adec/4, hkdf/2
+equations:
+  kdec(sk, kenc(kpk(sk), ss)) = ss,
+  adec(k, n, a, aenc(k, n, a, m)) = m
+
+/* X-Wing combiner: SHA3-256(ssM || ssX || ctX || pkX || label). */
+#ifdef XWING_NO_MLKEM
+macros: xwing(ssM, ssX, ctX, pkX) = h(<'xwing', ssX, ctX, pkX>)
+#else
+macros: xwing(ssM, ssX, ctX, pkX) = h(<'xwing', ssM, ssX, ctX, pkX>)
+#endif
+
+restriction equality:
+  "All x y #i. Eq(x, y) @ #i ==> x = y"
+
+/* ================= Registry ================= */
+
+/* An honest owner authenticates to the registry for agent_id A (spec 12.2). */
+rule Honest_Agent:
+  [ ] --[ ClaimAgent($A, 'honest') ]-> [ !Honest($A) ]
+
+/* agent_id belongs to its first owner: an id is honest or the attacker's, never both. */
+restriction agent_owner_unique:
+  "All A #i #j. ClaimAgent(A, 'honest') @ #i & ClaimAgent(A, 'adv') @ #j ==> F"
+
+/* key_id is unique in the store: a second registration of the same key is refused. */
+restriction key_id_unique:
+  "All kid #i #j. RegKid(kid) @ #i & RegKid(kid) @ #j ==> #i = #j"
+
+/* Honest agents generate any number of keys (rotation). The public key is published
+   (agent card, key document) before or without registration. */
+rule Honest_SigKey:
+  [ !Honest(A), Fr(~sk) ]
+  --[ HonestSigKey(A, h(pk(~sk))) ]->
+  [ !SigSk(A, ~sk), Out(pk(~sk)) ]
+
+rule Honest_XWingKey:
+  [ !Honest(A), Fr(~dm), Fr(~dx) ]
+  --[ HonestXKey(A, h(<kpk(~dm), kpk(~dx)>)), XKeyOf(h(<kpk(~dm), kpk(~dx)>), ~dm, ~dx) ]->
+  [ !XSk(A, ~dm, ~dx), Out(<kpk(~dm), kpk(~dx)>) ]
+
+/* Registration of an ML-DSA-44 key. fm = 'pure' or 'pure+ph' (formats opt-in, spec 8.4).
+   Proof of possession: the key signs JCS(owner, agent_id, key_id, algorithm, issued_at)
+   under context vernot-register-v1 (registry.ts checkProof). issued_at is not modelled. */
+rule Honest_Register_Sig:
+  let pkA = pk(sk)
+      kid = h(pkA)
+      claim = <'claim', A, kid, 'ML-DSA-44'>
+  in
+  [ !SigSk(A, sk) ]
+  --[ RegKid(kid), Registered(kid, A, 'ML-DSA-44'), RegFormats(kid, $fm) ]->
+  [ !Rec(kid, A, pkA, 'ML-DSA-44', $fm), Out(sign(<'pure', 'vernot-register-v1', claim>, sk)) ]
+
+#ifdef NOPOP
+rule Adv_Register_Sig:
+  [ In(<A, pkX, fm>) ]
+  --[ ClaimAgent(A, 'adv'), RegKid(h(pkX)), Registered(h(pkX), A, 'ML-DSA-44'), AdvRec(h(pkX)) ]->
+  [ !Rec(h(pkX), A, pkX, 'ML-DSA-44', fm) ]
+#else
+rule Adv_Register_Sig:
+  [ In(<A, pkX, fm, pop>) ]
+  --[ ClaimAgent(A, 'adv'), RegKid(h(pkX)), Registered(h(pkX), A, 'ML-DSA-44'), AdvRec(h(pkX)),
+      Eq(verify(pop, <'pure', 'vernot-register-v1', <'claim', A, h(pkX), 'ML-DSA-44'>>, pkX), true) ]->
+  [ !Rec(h(pkX), A, pkX, 'ML-DSA-44', fm) ]
+#endif
+
+/* Registration of an X-Wing key (registry.ts issueXWingChallenge, checkXWingProof). Two
+   proofs: a signature on the claim by an active, registered ML-DSA-44 key of the same
+   agent (signer_key_id), and the answer to a decapsulation challenge: the registry
+   encapsulates to the key (fresh ssM, ssX) and the registrant returns
+   mac = HMAC(SHA-256(ss), "vernot-xwing-pop-v1" || claim(agent, key_id, challenge_id)).
+   HMAC is modelled as a hash of the key and the message. The challenge is single use.
+   suites L is one of the lists below.
+   Mutant NO_XWING_CHALLENGE: the pre-challenge rule (signature only), under which the
+   attacker can register a copy of an honest agent's published X-Wing key. */
+#ifdef NO_XWING_CHALLENGE
+rule Honest_Register_XWing:
+  let pkR = <kpk(dm), kpk(dx)>
+      kidR = h(pkR)
+      kidA = h(pk(sk))
+      claim = <'claim', A, kidR, 'X-Wing', kidA>
+  in
+  [ !XSk(A, dm, dx), !SigSk(A, sk), !Rec(kidA, A, pk(sk), 'ML-DSA-44', fm), !SuiteList($L) ]
+  --[ RegKid(kidR), Registered(kidR, A, 'X-Wing'), XRecord(kidR, $L), StatusActive(kidA) ]->
+  [ !Rec(kidR, A, pkR, 'X-Wing', $L), Out(sign(<'pure', 'vernot-register-v1', claim>, sk)) ]
+
+/* The attacker registers an X-Wing key under its own agent: one it generated (it knows
+   both secrets) or an honest agent's published key (it can copy any public key). A key
+   no one can decapsulate gives the attacker nothing symbolically and is left out. */
+rule Adv_Register_XWing:
+  let pkR = <kpk(dm), kpk(dx)>
+  in
+  [ In(<A, dm, dx, L, pop>), !Rec(kidA, A, pkA, 'ML-DSA-44', fm), !SuiteList(L) ]
+  --[ ClaimAgent(A, 'adv'), RegKid(h(pkR)), Registered(h(pkR), A, 'X-Wing'), XRecord(h(pkR), L), AdvRec(h(pkR)),
+      AdvXKey(h(pkR)), StatusActive(kidA),
+      Eq(verify(pop, <'pure', 'vernot-register-v1', <'claim', A, h(pkR), 'X-Wing', kidA>>, pkA), true) ]->
+  [ !Rec(h(pkR), A, pkR, 'X-Wing', L) ]
+
+rule Adv_Register_XWing_Copy:
+  let pkR = <kpk(dm), kpk(dx)>
+  in
+  [ !XSk(B, dm, dx), In(<A, L, pop>), !Rec(kidA, A, pkA, 'ML-DSA-44', fm), !SuiteList(L) ]
+  --[ ClaimAgent(A, 'adv'), RegKid(h(pkR)), Registered(h(pkR), A, 'X-Wing'), XRecord(h(pkR), L), AdvRec(h(pkR)),
+      CopiedXKey(h(pkR), B, A), StatusActive(kidA),
+      Eq(verify(pop, <'pure', 'vernot-register-v1', <'claim', A, h(pkR), 'X-Wing', kidA>>, pkA), true) ]->
+  [ !Rec(h(pkR), A, pkR, 'X-Wing', L) ]
+#else
+/* Honest registration: the holder answers the registry's challenge by decapsulating.
+   The attacker sees the challenge ciphertexts and the answer. */
+rule Honest_Register_XWing:
+  let pkR = <kpk(dm), kpk(dx)>
+      kidR = h(pkR)
+      kidA = h(pk(sk))
+      claim = <'claim', A, kidR, 'X-Wing', kidA>
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      mac = h(<'hmac', h(xwing(~ssM, ~ssX, ctX, kpk(dx))), <'vernot-xwing-pop-v1', A, kidR, 'X-Wing', ~cid>>)
+  in
+  [ !XSk(A, dm, dx), !SigSk(A, sk), !Rec(kidA, A, pk(sk), 'ML-DSA-44', fm), !SuiteList($L),
+    Fr(~cid), Fr(~ssM), Fr(~ssX) ]
+  --[ RegKid(kidR), Registered(kidR, A, 'X-Wing'), XRecord(kidR, $L), StatusActive(kidA), XWingPoP(kidR, A) ]->
+  [ !Rec(kidR, A, pkR, 'X-Wing', $L), Out(sign(<'pure', 'vernot-register-v1', claim>, sk)),
+    Out(<~cid, ctM, ctX, mac>) ]
+
+/* The attacker registers an X-Wing key under its own agent. A key it generated: it
+   knows both secrets, so it can always answer the challenge, and the rule takes them
+   from the attacker (In) in place of the exchange. A key mixing an attacker half with
+   an honest half gives the attacker nothing symbolically and is left out, as before. */
+rule Adv_Register_XWing:
+  let pkR = <kpk(dm), kpk(dx)>
+  in
+  [ In(<A, dm, dx, L, pop>), !Rec(kidA, A, pkA, 'ML-DSA-44', fm), !SuiteList(L) ]
+  --[ ClaimAgent(A, 'adv'), RegKid(h(pkR)), Registered(h(pkR), A, 'X-Wing'), XRecord(h(pkR), L), AdvRec(h(pkR)),
+      AdvXKey(h(pkR)), StatusActive(kidA), XWingPoP(h(pkR), A),
+      Eq(verify(pop, <'pure', 'vernot-register-v1', <'claim', A, h(pkR), 'X-Wing', kidA>>, pkA), true) ]->
+  [ !Rec(h(pkR), A, pkR, 'X-Wing', L) ]
+
+/* An honest agent's published key, sent by the attacker for its own agent A: the
+   registry encapsulates to it (step 1), and the registration goes through only if the
+   attacker returns the MAC under the challenge's shared secret (step 2). */
+rule Registry_XWing_Challenge_Copy:
+  let pkR = <kpk(dm), kpk(dx)>
+      ctX = kenc(kpk(dx), ~ssX)
+  in
+  [ !XSk(B, dm, dx), In(A), Fr(~cid), Fr(~ssM), Fr(~ssX) ]
+  -->
+  [ XChallenge(~cid, A, B, pkR, xwing(~ssM, ~ssX, ctX, kpk(dx))), Out(<~cid, kenc(kpk(dm), ~ssM), ctX>) ]
+
+rule Adv_Register_XWing_Copy:
+  let kidR = h(pkR)
+  in
+  [ XChallenge(cid, A, B, pkR, ss),
+    In(<L, pop, h(<'hmac', h(ss), <'vernot-xwing-pop-v1', A, kidR, 'X-Wing', cid>>)>),
+    !Rec(kidA, A, pkA, 'ML-DSA-44', fm), !SuiteList(L) ]
+  --[ ClaimAgent(A, 'adv'), RegKid(kidR), Registered(kidR, A, 'X-Wing'), XRecord(kidR, L), AdvRec(kidR),
+      CopiedXKey(kidR, B, A), StatusActive(kidA), XWingPoP(kidR, A),
+      Eq(verify(pop, <'pure', 'vernot-register-v1', <'claim', A, kidR, 'X-Wing', kidA>>, pkA), true) ]->
+  [ !Rec(kidR, A, pkR, 'X-Wing', L) ]
+#endif
+
+/* Revocation: by the owner, at any time. */
+rule Honest_Revoke:
+  [ !Rec(kid, A, pkX, alg, attr), !Honest(A) ] --[ Revoke(kid) ]-> [ ]
+
+/* The resolver answers with live status: nothing is used after its revocation. */
+restriction status_live:
+  "All kid #a #r. StatusActive(kid) @ #a & Revoke(kid) @ #r ==> #a < #r"
+
+/* Compromise. */
+rule Reveal_Sig:
+  [ !SigSk(A, sk) ] --[ RevealSig(h(pk(sk))) ]-> [ Out(sk) ]
+rule Reveal_MLKEM:
+  [ !XSk(A, dm, dx) ] --[ RevealM(h(<kpk(dm), kpk(dx)>)) ]-> [ Out(dm) ]
+rule Reveal_X25519:
+  [ !XSk(A, dm, dx) ] --[ RevealX(h(<kpk(dm), kpk(dx)>)) ]-> [ Out(dx) ]
+
+/* ================= Sender suite rule (spec 15.6b, verifier.ts sendSuiteFor) ================= */
+/* Record lists and the suite a sender picks: 3 if listed, else 4, else 2 only if listed. */
+#ifdef OLD_SENDSUITE
+rule Suite_Table:
+  [ ] --[ SuiteTable() ]->
+  [ !SuiteList('L2'), !SuiteList('L3'), !SuiteList('L4'), !SuiteList('L23'), !SuiteList('L24'),
+    !SuiteList('L34'), !SuiteList('L234'),
+    !Pick('L3', '03'), !Pick('L23', '03'), !Pick('L34', '03'), !Pick('L234', '03'),
+    !Pick('L4', '02'), !Pick('L24', '02'), !Pick('L2', '02') ]
+#else
+rule Suite_Table:
+  [ ] --[ SuiteTable() ]->
+  [ !SuiteList('L2'), !SuiteList('L3'), !SuiteList('L4'), !SuiteList('L23'), !SuiteList('L24'),
+    !SuiteList('L34'), !SuiteList('L234'),
+    !Pick('L3', '03'), !Pick('L23', '03'), !Pick('L34', '03'), !Pick('L234', '03'),
+    !Pick('L4', '04'), !Pick('L24', '04'), !Pick('L2', '02') ]
+#endif
+
+restriction suite_table_once:
+  "All #i #j. SuiteTable() @ #i & SuiteTable() @ #j ==> #i = #j"
+

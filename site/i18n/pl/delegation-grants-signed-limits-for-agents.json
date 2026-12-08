@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegation grants: podpisane limity tego, co agent może robić",
+ "seoTitle": "Delegation grants dla agentów AI: podpisany zapis tego, na co agent miał pozwolenie",
+ "description": "Delegation grant to oświadczenie podpisane kluczem wystawcy: ten agent może robić te rzeczy, w tych granicach, do tego czasu. Wiadomości agenta niosą granty, a weryfikatory sprawdzają każde ogniwo.",
+ "summary": "Podpis dowodzi, który agent działał. Delegation grant dowodzi, który klucz na to pozwolił i w jakich granicach.",
+ "tldr": "<p>Gdy agent wywołuje narzędzie lub zatwierdza zadanie, następne pytanie brzmi: kto mu pozwolił. Delegation grant to oświadczenie podpisane kluczem wystawcy: ten agent może robić te rzeczy, w tych granicach (caveats), do tego czasu. Wiadomości agenta niosą granty w <code>vernot.delegation_chain</code>, a strona odbierająca sprawdza każdy z nich względem kluczy, którym już ufa. Dowodzi to, że klucz wystawcy podpisał grant, a nie że osoba zatwierdziła działanie.</p>",
+ "body": "\n<h2>Luka, którą zostawia podpis</h2>\n<p>Podpisana wiadomość dowodzi, który agent ją wysłał. Nie mówi nic o tym, czy ktokolwiek pozwolił agentowi ją wysłać. Dziś to pozwolenie zwykle mieszka w pliku konfiguracyjnym albo na ekranie administratora, prowadzonym przez tę samą stronę, którą obwinią, jeśli coś pójdzie źle.</p>\n\n<h2>Jak działa grant</h2>\n<ul>\n<li>Klucz wystawcy podpisuje grant wskazujący klucz podmiotu, <code>scope</code> działań, takich jak <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> lub <code>a2a:task_request</code>, listę <code>caveats</code> i czas życia do 7 dni.</li>\n<li>Caveats ograniczają wartości w wiadomości: <code>max</code>, <code>min</code>, <code>eq</code> i <code>in</code> sprawdzają pole podpisanych argumentów, a <code>to</code> ogranicza, do których kluczy agent może się zwracać. Nieznany typ caveat powoduje niezaliczenie sprawdzenia, więc weryfikator nigdy nie ignoruje limitu, którego nie rozumie.</li>\n<li>Grant może wskazywać grant nadrzędny, więc agent może przekazać część tego, co ma, innemu agentowi.</li>\n<li>Wiadomość niesie granty jako <code>vernot.delegation_chain</code>. Odbiorca sprawdza je względem kluczy głównych, którym ufa.</li>\n</ul>\n\n<h2>W kodzie</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python ma te same wywołania: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> i <code>check_message_delegation</code>.</p>\n\n<h2>Co dowodzi, a czego nie</h2>\n<p>Dowodzi, że klucz wystawcy podpisał grant i że wiadomość mieściła się w jego granicach. Nie dowodzi, że osoba zatwierdziła działanie, że tak chciała ani że jej klucz nie został skradziony. Powiązanie klucza z osobą i ochrona tego klucza dzieją się poza VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Podpisane łańcuchy przekazań</a></p>",
+ "faq": [
+  [
+   "Czym jest delegation grant?",
+   "Oświadczeniem podpisanym kluczem wystawcy, które pozwala działać innemu kluczowi, z zakresem (na przykład <code>mcp:tool:search</code> lub <code>a2a:task_request</code>), caveats i terminem ważności."
+  ],
+  [
+   "Co sprawdza weryfikator?",
+   "Że każdy grant jest podpisany kluczem powyżej, prowadzi do klucza głównego, któremu postanowiłeś zaufać, nie wygasł, a wiadomość mieści się w jego zakresie i w każdym caveat."
+  ],
+  [
+   "Czy dowodzi, że osoba zatwierdziła działanie?",
+   "Nie. Dowodzi, że klucz wystawcy podpisał grant. To, czy klucz należy do osoby i czy ona tego chciała, ustalasz poza VERNOT."
+  ]
+ ]
+}

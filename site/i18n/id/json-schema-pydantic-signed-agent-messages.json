@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema dan VERNOT: bentuk yang benar, pengirim yang benar",
+ "seoTitle": "JSON Schema dan Pydantic untuk pesan agent: validasi bentuk, verifikasi pengirim",
+ "description": "Schema memeriksa bahwa pesan berbentuk benar. Tanda tangan memeriksa siapa pengirimnya. Masing-masing melewatkan apa yang ditangkap yang lain; jalankan pemeriksaan tanda tangan dulu, baru schema.",
+ "summary": "Pesan palsu bisa berbentuk sempurna, dan agent tepercaya bisa mengirim pesan yang rusak. Anda perlu kedua pemeriksaan.",
+ "tldr": "<p>JSON Schema, Pydantic, dan structured output memastikan pesan agent berbentuk benar. Semuanya tidak bisa mengetahui siapa pengirimnya. Pada demo kami, refund palsu sebesar $420 lolos schema dan gagal pemeriksaan pengirim, sedangkan pesan asli dari agent yang bermasalah dengan jumlah negatif lolos tanda tangan dan gagal schema. Verifikasi tanda tangan dulu, lalu validasi isi, baru bertindak.</p>",
+ "body": "\n<h2>Demonya</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Mencetak tiga baris. Pesan palsu: schema <code>true</code>, penanda tangan <code>false</code>. Pesan asli tetapi bermasalah: schema <code>false</code>, penanda tangan <code>true</code>. Pesan yang baik: keduanya <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Pesan</th><th>Schema saja</th><th>VERNOT saja</th><th>Keduanya</th></tr></thead><tbody>\n<tr><td>Pemalsuan yang berbentuk benar</td><td>Diterima</td><td>Ditolak</td><td>Ditolak</td></tr>\n<tr><td>Agent tepercaya mengirim jumlah negatif</td><td>Ditolak</td><td>Diterima</td><td>Ditolak</td></tr>\n</tbody></table></div>\n<p>VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum diaudit pihak luar. Demo berjalan pada release candidate; skrip lengkapnya adalah <code>content/code/crossovers2.mts</code>. Selengkapnya: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Urutan mana yang dipakai?",
+   "Tanda tangan dulu. Murah, dan tidak ada gunanya memvalidasi teks yang toh akan Anda tolak."
+  ],
+  [
+   "Bagaimana dengan Pydantic?",
+   "Idenya sama: verifikasi dengan VERNOT, lalu parse isinya dengan model Pydantic Anda. Demo memakai ajv, validator JSON Schema untuk JavaScript."
+  ]
+ ]
+}

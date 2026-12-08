@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44, 65 hay 87? Kích thước, tốc độ, và nên chọn cái nào cho thông điệp agent",
+ "seoTitle": "ML-DSA-44 so với ML-DSA-65 so với ML-DSA-87: kích thước khóa, kích thước chữ ký và tốc độ",
+ "description": "Chữ ký ML-DSA-44 dài 2,420 byte, ML-DSA-65 là 3,309 và ML-DSA-87 là 4,627. Thời gian ký và xác minh đã đo trong JavaScript, so sánh với Ed25519, và mức nào phù hợp với thông điệp AI agent.",
+ "summary": "Ba mức FIPS 204 đặt cạnh nhau, với thời gian chúng tôi đã đo, và vì sao hôm nay VERNOT ký bằng ML-DSA-44.",
+ "tldr": "<p>ML-DSA (FIPS 204) có ba mức. ML-DSA-44 có khóa công khai 1,312 byte và chữ ký 2,420 byte; ML-DSA-65 là 1,952 và 3,309; ML-DSA-87 là 2,592 và 4,627. Trong bài kiểm thử JavaScript của chúng tôi, việc ký mất 3.8, 7.0 và 7.2 ms. Với thông điệp agent khối lượng lớn, ML-DSA-44 là mặc định thực tế, và đó là mức VERNOT ký bằng hôm nay. Hãy chọn ML-DSA-87 khi một quy định nêu tên nó, chẳng hạn CNSA 2.0 cho các hệ thống an ninh quốc gia Hoa Kỳ.</p>",
+ "body": "\n<h2>Đặt cạnh nhau</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Mức</th><th>Hạng mục NIST</th><th>Khóa công khai</th><th>Khóa bí mật</th><th>Chữ ký</th><th>Ký</th><th>Xác minh</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Mức\">ML-DSA-44</td><td data-l=\"Hạng mục NIST\">2</td><td data-l=\"Khóa công khai\">1,312 B</td><td data-l=\"Khóa bí mật\">2,560 B</td><td data-l=\"Chữ ký\">2,420 B</td><td data-l=\"Ký\">3.8 ms</td><td data-l=\"Xác minh\">1.0 ms</td></tr>\n<tr><td data-l=\"Mức\">ML-DSA-65</td><td data-l=\"Hạng mục NIST\">3</td><td data-l=\"Khóa công khai\">1,952 B</td><td data-l=\"Khóa bí mật\">4,032 B</td><td data-l=\"Chữ ký\">3,309 B</td><td data-l=\"Ký\">7.0 ms</td><td data-l=\"Xác minh\">2.5 ms</td></tr>\n<tr><td data-l=\"Mức\">ML-DSA-87</td><td data-l=\"Hạng mục NIST\">5</td><td data-l=\"Khóa công khai\">2,592 B</td><td data-l=\"Khóa bí mật\">4,896 B</td><td data-l=\"Chữ ký\">4,627 B</td><td data-l=\"Ký\">7.2 ms</td><td data-l=\"Xác minh\">3.1 ms</td></tr>\n<tr><td data-l=\"Mức\">Ed25519 (không phải hậu lượng tử)</td><td data-l=\"Hạng mục NIST\">n/a</td><td data-l=\"Khóa công khai\">32 B</td><td data-l=\"Khóa bí mật\">32 B</td><td data-l=\"Chữ ký\">64 B</td><td data-l=\"Ký\">n/a</td><td data-l=\"Xác minh\">n/a</td></tr>\n</tbody></table></div>\n<p class=\"small\">Kích thước do FIPS 204 quy định cố định. Thời gian là trung vị mà chúng tôi đã đo vào ngày 2026-12-06: Node.js 22, @noble/post-quantum 0.6.1, một lõi của một VM đám mây Intel Xeon 2.1 GHz; trung vị của 200 lần ký/xác minh, 50 lần tạo khóa; thời gian ký thay đổi giữa các lần chạy. Số liệu của bạn sẽ khác; các tỷ lệ đáng tin hơn các giá trị tuyệt đối.</p>\n\n<h2>Chúng tôi đã đo như thế nào</h2>\n<p>Đây là toàn bộ script. Hãy tự chạy:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>Nên chọn mức nào cho thông điệp agent?</h2>\n<ul>\n<li><b>ML-DSA-44</b> khi bạn ký nhiều thông điệp: lệnh gọi công cụ, thông điệp agent với agent, biên nhận. Nó nhỏ nhất và nhanh nhất, và nằm ở hạng mục bảo mật 2 của NIST: khó phá xấp xỉ việc tìm một va chạm SHA-256.</li>\n<li><b>ML-DSA-65</b> khi bạn muốn có thêm biên an toàn và vài trăm byte phụ trên mỗi thông điệp không thành vấn đề. Đây là mức mà hướng dẫn WebCrypto của Chrome gợi ý làm mặc định chung.</li>\n<li><b>ML-DSA-87</b> khi một quy định nêu tên nó, chẳng hạn CNSA 2.0 cho các hệ thống an ninh quốc gia Hoa Kỳ, hoặc cho các khóa ít khi ký và phải tồn tại hàng thập kỷ.</li>\n</ul>\n<p>Kích thước quan trọng hơn vẻ ngoài của nó với agent. Một chữ ký 2,420 byte trên một thông điệp 200 byte khiến ML-DSA trở thành phần lớn nhất trong những gì bạn gửi đi. Đó là lý do chúng tôi cũng tạo ra <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>, một cách mã hóa gọn cho thông điệp bao quanh nó.</p>\n\n<h2>VERNOT làm gì</h2>\n<p>Hôm nay VERNOT ký bằng ML-DSA-44, với một chuỗi ngữ cảnh để một chữ ký tạo cho mục đích này không thể dùng lại cho mục đích khác. Các tùy chọn ML-DSA-65 và ML-DSA-87 đang được lên kế hoạch. Nếu bạn cần một trong số đó ngay bây giờ, hãy cho chúng tôi biết trên <a href=\"/community.html\">trang cộng đồng</a>. Về một ví dụ chạy được trong JavaScript, xem <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">ML-DSA trong JavaScript</a>.</p>",
+ "faq": [
+  [
+   "Sự khác nhau giữa ML-DSA-44, ML-DSA-65 và ML-DSA-87 là gì?",
+   "Mức bảo mật và kích thước. Chúng nhắm đến các hạng mục bảo mật 2, 3 và 5 của NIST. Các mức cao hơn có khóa và chữ ký lớn hơn và chậm hơn; cả ba đều được chuẩn hóa trong FIPS 204."
+  ],
+  [
+   "Chữ ký ML-DSA lớn cỡ nào?",
+   "2,420 byte cho ML-DSA-44, 3,309 cho ML-DSA-65 và 4,627 cho ML-DSA-87. Một chữ ký Ed25519 là 64 byte."
+  ],
+  [
+   "ML-DSA so với Ed25519: nên dùng cái nào?",
+   "Ed25519 nhỏ hơn nhiều và phù hợp cho mọi thứ chỉ cần giữ vững cho đến khi có máy tính lượng tử lớn. Với các bản ghi phải chứng minh được trong nhiều năm, chẳng hạn phê duyệt của agent, thanh toán và dấu vết kiểm toán, một chữ ký hậu lượng tử như ML-DSA vẫn hoạt động sau thời điểm đó. Một số nhóm ký bằng cả hai trong quá trình chuyển đổi."
+  ],
+  [
+   "VERNOT dùng mức ML-DSA nào?",
+   "Hôm nay là ML-DSA-44. Các tùy chọn cho ML-DSA-65 và ML-DSA-87 đã được lên kế hoạch nhưng chưa được xây dựng."
+  ],
+  [
+   "CNSA 2.0 có yêu cầu ML-DSA-87 không?",
+   "Có, đối với các hệ thống an ninh quốc gia Hoa Kỳ, CNSA 2.0 nêu tên ML-DSA-87. VERNOT ký bằng ML-DSA-44, nên hôm nay nó chưa đáp ứng CNSA 2.0."
+  ]
+ ]
+}

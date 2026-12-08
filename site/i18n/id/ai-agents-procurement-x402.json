@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Pengadaan: bukti isi yang diserahkan atas permintaan agen berbayar",
+ "seoTitle": "Permintaan dan tanda terima x402 bertanda tangan untuk agen AI pengadaan",
+ "description": "Agen pembeli membayar penawaran pemasok dengan x402. Dengan ekstensi request-receipt (draf), permintaan dan penawaran yang diserahkan sama-sama ditandatangani dan terikat pada pembayaran. Kode sudah diuji.",
+ "summary": "Tukar penawaran yang diserahkan, dan tanda tangan server tidak lagi cocok.",
+ "tldr": "<p>Dengan ekstensi request-receipt x402 (draf), agen menandatangani permintaan berbayar dan server menandatangani hash dari isi yang diserahkannya. Pada pengujian kami, penawaran yang ditukar tidak lagi cocok dengan tanda tangan server.</p>",
+ "body": "\n<p>Dengan x402, agen membayar per permintaan. Perselisihan bermuara pada dua pertanyaan: apa yang diminta agen, dan apa yang diserahkan server untuk uang itu?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Saat kami menjalankannya, permintaan bertanda tangan terikat pada pembayaran, respons bertanda tangan dari server cocok dengan penawaran yang dikirimnya, dan penawaran yang ditukar ($15.00 alih-alih $12.50) tidak cocok. Ekstensi <code>request-receipt</code> adalah draf privat, belum diajukan ke x402 Foundation. Selengkapnya: <a href=\"/blog/x402-signed-agent-requests.html\">permintaan agen x402 bertanda tangan</a>.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani suatu pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan kapan pihak ketiga melihatnya. VERNOT tidak membuat keputusan agen menjadi benar, dan tidak dengan sendirinya membuat Anda patuh pada peraturan apa pun. VERNOT belum mencapai versi 1.0, baru melalui tinjauan internal, belum ada audit dari pihak luar, dan belum memiliki pelanggan di sektor ini. Nama dan angka dalam contoh adalah rekaan.</p>"
+}

@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Beschaffung: Nachweis, was eine bezahlte Agentenanfrage geliefert hat",
+ "seoTitle": "Signierte x402-Anfragen und Quittungen für KI-Agenten in der Beschaffung",
+ "description": "Ein Einkaufsagent bezahlt mit x402 ein Lieferantenangebot. Mit der Entwurfserweiterung request-receipt sind Anfrage und geliefertes Angebot beide signiert und an die Zahlung gebunden. Getesteter Code.",
+ "summary": "Tauschen Sie das gelieferte Angebot aus, und die Signatur des Servers passt nicht mehr.",
+ "tldr": "<p>Mit der Entwurfserweiterung x402 request-receipt signiert der Agent die bezahlte Anfrage, und der Server signiert einen Hash dessen, was er geliefert hat. In unserem Lauf passte ein ausgetauschtes Angebot nicht mehr zur Signatur des Servers.</p>",
+ "body": "\n<p>Bei x402 zahlt ein Agent pro Anfrage. Streitfälle laufen auf zwei Fragen hinaus: Was hat der Agent angefragt, und was hat der Server für das Geld geliefert?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Als wir es ausführten, war die signierte Anfrage an die Zahlung gebunden, die signierte Antwort des Servers passte zum gesendeten Angebot, und ein ausgetauschtes Angebot ($15.00 statt $12.50) passte nicht. Die Erweiterung <code>request-receipt</code> ist ein privater Entwurf, nicht bei der x402 Foundation eingereicht. Mehr: <a href=\"/blog/x402-signed-agent-requests.html\">x402: signierte Agentenanfragen</a>.</p>\n<p class=\"small\">VERNOT belegt, wer eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und wann ein Dritter sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig, und es macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft, noch nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Beispielnamen und Zahlen sind erfunden.</p>"
+}

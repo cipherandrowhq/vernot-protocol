@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT e TOON: payloads pequenos em que você pode confiar",
+ "seoTitle": "TOON e VERNOT: assine payloads de agentes econômicos em tokens com ML-DSA",
+ "description": "O TOON deixa os payloads de agentes pequenos para os modelos; o VERNOT os torna confiáveis. Assine uma tabela TOON como está com ML-DSA-44 e verifique antes que qualquer coisa a interprete.",
+ "summary": "O TOON reduz os tokens que um modelo lê. O VERNOT assina esse mesmo texto, sem alterá-lo, para que quem recebe saiba quem o enviou antes de interpretar uma linha.",
+ "tldr": "<p>O TOON (Token-Oriented Object Notation) é um formato aberto, com licença MIT, que escreve dados JSON em menos tokens para os modelos; o seu próprio benchmark relata 42,6% menos tokens que o JSON com precisão semelhante. O VERNOT não concorre com ele: o VERNOT assina a mensagem, não o layout. Coloque o texto TOON em uma mensagem VERNOT como está, assine com ML-DSA-44 e o agente que recebe verifica quem a enviou, que ela era destinada a ele e que nenhuma linha mudou, antes de interpretar qualquer coisa. O modelo continua lendo TOON simples.</p>",
+ "body": "\n<p>O <a href=\"https://github.com/toon-format/toon\">TOON</a> e o VERNOT resolvem problemas diferentes para agentes, e se encaixam.</p>\n\n<h2>O que cada um faz?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Função</td><td>Escrever dados em menos tokens para um modelo</td><td>Provar quem enviou uma mensagem e que ela está inalterada</td></tr>\n<tr><td>Atua sobre</td><td>O layout do payload</td><td>A mensagem inteira: conteúdo, remetente, destinatário, hora</td></tr>\n<tr><td>Lido por</td><td>O modelo</td><td>O código, antes do modelo</td></tr>\n<tr><td>Melhor em</td><td>Arrays de objetos uniformes, como tabelas</td><td>Qualquer mensagem que passa para outro agente</td></tr>\n</tbody></table></div>\n<p>O projeto do TOON diz que o seu ponto forte são dados uniformes e que, para dados muito aninhados ou não uniformes, o JSON compacto pode ser menor. O seu próprio benchmark (244 perguntas, 4 modelos) relata 42,6% menos tokens que o JSON com 72,2% de precisão contra 71,4% do JSON. Esses são os números do TOON, não os nossos.</p>\n\n<h2>Passo 1: escreva o payload em TOON</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>Isto imprime uma tabela de três linhas, com 132 bytes contra 237 do mesmo JSON:</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>Passo 2: assine como está</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>O texto TOON é o conteúdo da mensagem, intocado. A mensagem assinada tem 2.666 bytes: a assinatura, o destinatário e o id da chave são a maior parte.</p>\n\n<h2>Passo 3: verifique e depois interprete</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p>Imprime <code>orders-bot true 200</code>: o remetente, uma correspondência exata com o texto que foi assinado e a quantidade interpretada. Só agora o TOON vai para o modelo.</p>\n\n<h2>E se uma linha for alterada no caminho?</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>Mudar 200 para 900 dá <code>bad_signature</code>, e nada interpreta a tabela. Uma cópia enviada a outro agente, ou enviada duas vezes, também é recusada.</p>\n\n<h2>O que observar</h2>\n<ul>\n<li>Verifique antes de interpretar ou de montar o prompt. Um modelo não consegue conferir uma assinatura.</li>\n<li>Use o TOON para aquilo em que ele é bom. Para dados muito aninhados, siga o próprio conselho do TOON e meça.</li>\n<li>As mensagens têm limite de 64 KB de conteúdo. Envie dados maiores por referência, vinculados por hash.</li>\n<li>O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Este exemplo roda no release candidate.</li>\n</ul>\n<p>Mais: <a href=\"/how-to-use.html\">Como usar o VERNOT</a> e a <a href=\"/format-comparison.html\">comparação de formatos</a>.</p>",
+ "faq": [
+  [
+   "O VERNOT substitui o TOON?",
+   "Não. O TOON decide como os dados são escritos para um modelo. O VERNOT prova quem enviou uma mensagem e que ela não mudou. Use os dois: o TOON por dentro, o VERNOT em volta."
+  ],
+  [
+   "O VERNOT altera o texto TOON?",
+   "Não. A string TOON é o conteúdo da mensagem, assinada byte a byte. Depois de verificar, quem recebe obtém de volta exatamente o mesmo texto."
+  ],
+  [
+   "Assinar custa tokens?",
+   "Não, se for feito do jeito certo. A assinatura é conferida pelo código antes que o modelo veja qualquer coisa; o modelo lê apenas o conteúdo TOON. Assinar acrescenta 2.484 bytes na rede."
+  ]
+ ]
+}

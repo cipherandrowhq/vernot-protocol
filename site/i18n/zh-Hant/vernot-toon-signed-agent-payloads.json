@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT 與 TOON：你可以信任的小型酬載",
+ "seoTitle": "TOON 與 VERNOT：以 ML-DSA 簽署節省 token 的代理酬載",
+ "description": "TOON 讓代理酬載對模型而言更小；VERNOT 讓它們值得信任。以 ML-DSA-44 原樣簽署 TOON 表格，並在任何東西解析它之前先驗證。",
+ "summary": "TOON 減少模型讀取的 token。VERNOT 原封不動地簽署同一段文字，讓接收端在解析任何一列之前，就知道是誰送的。",
+ "tldr": "<p>TOON（Token-Oriented Object Notation）是一種採 MIT 授權的開放格式，能以更少的 token 為模型寫出 JSON 資料；它自己的基準測試回報，在相近的準確度下，token 比 JSON 少 42.6%。VERNOT 與它並不競爭：VERNOT 簽署的是訊息，不是版面配置。把 TOON 文字原樣放進 VERNOT 訊息，以 ML-DSA-44 簽署，接收的代理在解析任何東西之前，就能驗證是誰送的、是給它的，以及沒有任何一列被更動。模型讀到的仍然是單純的 TOON。</p>",
+ "body": "\n<p><a href=\"https://github.com/toon-format/toon\">TOON</a> 與 VERNOT 為代理解決的是不同的問題，而且兩者可以搭配。</p>\n\n<h2>各自做什麼？</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>任務</td><td>以更少的 token 為模型寫出資料</td><td>證明是誰送出訊息，以及它沒有被更動</td></tr>\n<tr><td>作用於</td><td>酬載的版面配置</td><td>整則訊息：內容、傳送者、收件者、時間</td></tr>\n<tr><td>由誰讀取</td><td>模型</td><td>程式碼，在模型之前</td></tr>\n<tr><td>最擅長</td><td>由一致物件組成的陣列，例如表格</td><td>任何要傳到另一個代理的訊息</td></tr>\n</tbody></table></div>\n<p>TOON 專案表示，它最適合的是一致的資料，而對於層層巢狀或不一致的資料，精簡的 JSON 可能更小。它自己的基準測試（244 個問題、4 個模型）回報，token 比 JSON 少 42.6%，準確度為 72.2%，JSON 則是 71.4%。這些是 TOON 的數字，不是我們的。</p>\n\n<h2>步驟 1：把酬載寫成 TOON</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>這會印出三列的表格，132 位元組，同樣內容的 JSON 則是 237 位元組：</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>步驟 2：原樣簽署</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>TOON 文字就是訊息內容，絲毫未動。已簽署的訊息是 2,666 位元組：簽章、收件者與金鑰識別碼佔了大部分。</p>\n\n<h2>步驟 3：驗證，然後解析</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p>印出 <code>orders-bot true 200</code>：傳送者、與已簽署文字完全相符，以及解析出的數量。到這時，TOON 才會交給模型。</p>\n\n<h2>如果某一列在途中被更改呢？</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>把 200 改成 900 會得到 <code>bad_signature</code>，而且沒有任何東西會解析這份表格。送到另一個代理的副本，或送了兩次的副本，也同樣會被拒絕。</p>\n\n<h2>需要注意的事</h2>\n<ul>\n<li>在解析或餵給提示之前先驗證。模型無法檢查簽章。</li>\n<li>把 TOON 用在它擅長的地方。對於層層巢狀的資料，請依 TOON 自己的建議，實際測量。</li>\n<li>訊息內容上限為 64 KB。較大的資料請以參照的方式傳送，並以雜湊值綁定。</li>\n<li>VERNOT 尚未達到 1.0，只經過內部審查，尚無外部稽核。這個範例是在候選版本上執行的。</li>\n</ul>\n<p>更多資訊：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>與<a href=\"/format-comparison.html\">格式比較</a>。</p>\n",
+ "faq": [
+  [
+   "VERNOT 會取代 TOON 嗎？",
+   "不會。TOON 決定資料如何為模型書寫。VERNOT 證明是誰送出訊息，以及它沒有被更動。兩者並用：TOON 在裡面，VERNOT 包在外面。"
+  ],
+  [
+   "VERNOT 會更改 TOON 文字嗎？",
+   "不會。TOON 字串就是訊息內容，逐位元組簽署。驗證之後，接收端拿回的就是完全相同的文字。"
+  ],
+  [
+   "簽署會耗費 token 嗎？",
+   "只要做法正確就不會。簽章是在模型看到任何東西之前，由程式碼檢查的；模型只讀 TOON 內容。簽署在傳輸上增加 2,484 位元組。"
+  ]
+ ]
+}

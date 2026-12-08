@@ -1,0 +1,23 @@
+{
+  "src": "e339070ccab9",
+  "title": "Ghi nhật ký theo EU AI Act: luật yêu cầu gì, và biên nhận giúp được ở đâu",
+  "seoTitle": "EU AI Act Điều 12 và 19, lưu giữ hồ sơ cho AI agent: nhật ký, thời hạn lưu và biên nhận có chữ ký",
+  "description": "EU AI Act yêu cầu hệ thống AI rủi ro cao tự động ghi sự kiện và lưu nhật ký. Luật không nói cách làm cho chúng khó bị sửa. Thông điệp và biên nhận có chữ ký là một cách.",
+  "summary": "Điều 12 yêu cầu nhật ký tự động, Điều 19 yêu cầu lưu giữ ít nhất sáu tháng. Bản ghi có chữ ký biến các nhật ký đó thành bằng chứng, không chỉ là tệp.",
+  "tldr": "<p>EU AI Act yêu cầu các hệ thống AI rủi ro cao tự động ghi lại sự kiện trong suốt vòng đời của chúng (Điều 12) và yêu cầu nhà cung cấp lưu các nhật ký đó ít nhất sáu tháng, hoặc lâu hơn khi mục đích sử dụng hay luật khác đòi hỏi (Điều 19). Bên triển khai có nghĩa vụ tương tự đối với các nhật ký do mình kiểm soát (Điều 26). Luật không quy định định dạng và không yêu cầu khả năng chống sửa đổi. Nhưng một nhật ký mà ai cũng có thể âm thầm chỉnh sửa là bằng chứng yếu. Ký từng thông điệp của agent và giữ biên nhận trong một nhật ký chỉ ghi thêm (append only) tạo ra một bản ghi mà cơ quan quản lý có thể kiểm tra chỉ với khóa công khai. Đây không phải tư vấn pháp lý, và việc dùng VERNOT không khiến một hệ thống tuân thủ quy định.</p>",
+  "body": "\n<h2>Luật yêu cầu gì</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Điều 12</a>: các hệ thống rủi ro cao phải có khả năng tự động ghi lại sự kiện trong suốt vòng đời, để có thể truy vết rủi ro và giám sát hệ thống.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Điều 19</a>: nhà cung cấp lưu các nhật ký đó, trong phạm vi họ kiểm soát, trong một khoảng thời gian phù hợp với mục đích, ít nhất sáu tháng trừ khi luật khác quy định khác.</li><li>Điều 26: bên triển khai cũng lưu các nhật ký thuộc quyền kiểm soát của mình.</li></ul>\n<h2>Luật để ngỏ điều gì</h2>\n<p>Luật không nói một nhật ký phải trông như thế nào hay làm sao để ngăn nó bị thay đổi. Với các AI agent tự hành động, bản ghi quan trọng là những gì mỗi agent đã gửi và đã nhận. Một tệp nhật ký thông thường có thể bị chỉnh sửa bởi bất kỳ ai vận hành nó.</p>\n<h2>Thông điệp và biên nhận có chữ ký giúp được ở đâu</h2>\n<ul><li>Mỗi agent ký những gì nó gửi, nên nhật ký cho thấy ai đã nói gì, và một dòng bị sửa sẽ không được xác minh.</li><li>Biên nhận đặt dấu vân tay của thông điệp vào một nhật ký chỉ ghi thêm, nhờ đó có thể chứng tỏ về sau rằng bản ghi đã tồn tại vào thời điểm đó và chưa thay đổi kể từ đó.</li><li>Ai cũng có thể kiểm tra chỉ bằng khóa công khai: kiểm toán viên không cần tin vào cơ sở dữ liệu của bên vận hành.</li><li>ML-DSA-44 là chữ ký hậu lượng tử của NIST, nên các bản ghi vẫn kiểm tra được chừng nào bạn còn giữ chúng.</li></ul>\n<p>Không phải tư vấn pháp lý. VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Xem thêm: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">cách biên nhận hoạt động</a>.</p>\n",
+  "faq": [
+    [
+      "Các nghĩa vụ này áp dụng khi nào?",
+      "Digital Omnibus on AI (Regulation (EU) 2026/1744, có hiệu lực từ 27 July 2026) đã dời thời điểm này. Các yêu cầu đối với hệ thống rủi ro cao, gồm cả Điều 12, áp dụng từ 2 December 2027 đối với các hệ thống nêu trong Annex III và từ 2 August 2028 đối với các hệ thống nằm trong sản phẩm thuộc Annex I. Hãy kiểm tra văn bản hiện hành tại AI Act Service Desk của Ủy ban châu Âu."
+    ],
+    [
+      "VERNOT có khiến hệ thống của tôi tuân thủ quy định không?",
+      "Không. Ghi nhật ký chỉ là một trong nhiều nghĩa vụ, và việc tuân thủ phụ thuộc vào toàn bộ hệ thống của bạn. VERNOT có thể làm cho các bản ghi bạn lưu giữ khó bị tranh cãi hơn."
+    ],
+    [
+      "Biên nhận có lưu dữ liệu của tôi không?",
+      "Không. Chỉ dấu vân tay của mỗi thông điệp được đưa vào nhật ký biên nhận. Thông điệp vẫn ở chỗ bạn."
+    ]
+  ]
+}

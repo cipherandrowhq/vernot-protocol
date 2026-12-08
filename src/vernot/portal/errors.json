@@ -1,0 +1,183 @@
+{
+ "invalid_request": {
+  "status": 400,
+  "title": "The request is not valid",
+  "next": "Fix the field named in message and send it again."
+ },
+ "invalid_json": {
+  "status": 400,
+  "title": "The body is not valid JSON",
+  "next": "Send a JSON object with Content-Type: application/json."
+ },
+ "terms_required": {
+  "status": 400,
+  "title": "Terms not accepted",
+  "next": "A person on the account must accept the DPA and SLA in the dashboard. Agents cannot accept terms."
+ },
+ "not_signed_in": {
+  "status": 401,
+  "title": "Not signed in",
+  "next": "Sign in again with an email link, or send a valid VERNOT API key."
+ },
+ "unauthorized": {
+  "status": 401,
+  "title": "Not signed in",
+  "next": "Sign in again with an email link, or send a valid VERNOT API key."
+ },
+ "invalid_api_key": {
+  "status": 401,
+  "title": "API key not valid",
+  "next": "Check the key: vn_live_ then 43 characters. If it was revoked, make a new one in the dashboard under API keys."
+ },
+ "link_expired": {
+  "status": 401,
+  "title": "Link expired or already used",
+  "next": "Ask for a new sign in link. Links work once, for 15 minutes."
+ },
+ "no_account": {
+  "status": 401,
+  "title": "No account for this email",
+  "next": "Vernot Cloud is invite only for now. Join the waitlist at https://cipherandrow.com/early-access.html."
+ },
+ "mfa_required": {
+  "status": 401,
+  "title": "Authenticator code needed",
+  "next": "Enter the 6 digit code from your authenticator app."
+ },
+ "payment_required": {
+  "status": 402,
+  "title": "Payment needed",
+  "next": "An owner or Billing member can add a card in the dashboard under Plan and billing."
+ },
+ "monthly_cap_reached": {
+  "status": 402,
+  "title": "Monthly stamp limit reached",
+  "next": "Raise the monthly limit or move to pay as you go in the dashboard. Signing and verifying still work; stamps resume on the 1st."
+ },
+ "forbidden": {
+  "status": 403,
+  "title": "Your role cannot do this",
+  "next": "Ask an account owner for the role named in message."
+ },
+ "sso_required": {
+  "status": 403,
+  "title": "This team signs in with SSO",
+  "next": "Use Sign in with SSO and your work email."
+ },
+ "not_open": {
+  "status": 403,
+  "title": "Paid plans are not open yet",
+  "next": "Join the waitlist at https://cipherandrow.com/early-access.html. Signing and verifying are free now."
+ },
+ "sandbox": {
+  "status": 403,
+  "title": "Not available on a sandbox",
+  "next": "Sandboxes have no billing. Write to support@vernot.dev for a paid account."
+ },
+ "sandbox_ended": {
+  "status": 403,
+  "title": "Sandbox ended",
+  "next": "Write to support@vernot.dev to extend it. Signing and verifying still work."
+ },
+ "account_paused": {
+  "status": 403,
+  "title": "Stamps paused on this account",
+  "next": "Write to support@vernot.dev. Signing and verifying still work."
+ },
+ "blind_required": {
+  "status": 403,
+  "title": "This account only accepts blind stamps",
+  "next": "Send a blind stamp request (SDK option blind: true) so the message never leaves your side."
+ },
+ "full_required": {
+  "status": 403,
+  "title": "This account only accepts full stamps",
+  "next": "Send the full signed wire instead of a blind request."
+ },
+ "origin_not_allowed": {
+  "status": 403,
+  "title": "Origin not allowed",
+  "next": "Call the dashboard API from the dashboard, or use an API key."
+ },
+ "missing_portal_header": {
+  "status": 403,
+  "title": "Missing X-Vernot-Portal header",
+  "next": "Send X-Vernot-Portal: 1 on every write."
+ },
+ "not_found": {
+  "status": 404,
+  "title": "Not found",
+  "next": "Check the path and id."
+ },
+ "method_not_allowed": {
+  "status": 405,
+  "title": "Method not allowed",
+  "next": "Check the HTTP method for this path."
+ },
+ "conflict": {
+  "status": 409,
+  "title": "Conflicts with the account's current state",
+  "next": "Read the account (GET /api/vernot/portal/me) and try again."
+ },
+ "already_on_plan": {
+  "status": 409,
+  "title": "Already on this plan",
+  "next": "Nothing to do. Change limits under Limits and alerts."
+ },
+ "already_active": {
+  "status": 409,
+  "title": "Already active",
+  "next": "Nothing to do. Manage it under Plan and billing."
+ },
+ "overage_unavailable": {
+  "status": 409,
+  "title": "Overage is not available",
+  "next": "Move to pay as you go first. Overage is off until Vernot Cloud opens."
+ },
+ "payload_too_large": {
+  "status": 413,
+  "title": "Body too large",
+  "next": "Send a smaller body."
+ },
+ "rate_limited": {
+  "status": 429,
+  "title": "Too many requests",
+  "next": "Wait the seconds in Retry-After, then try again.",
+  "retry": true
+ },
+ "stamp_rate_limited": {
+  "status": 429,
+  "title": "Too many stamps a minute",
+  "next": "Wait the seconds in Retry-After, or ask support@vernot.dev for a higher rate.",
+  "retry": true
+ },
+ "internal_error": {
+  "status": 500,
+  "title": "Something went wrong on our side",
+  "next": "Try again. If it keeps happening, write to support@vernot.dev.",
+  "retry": true
+ },
+ "email_failed": {
+  "status": 502,
+  "title": "Email could not be sent",
+  "next": "Try again in a minute.",
+  "retry": true
+ },
+ "billing_not_configured": {
+  "status": 503,
+  "title": "Online payment is not switched on",
+  "next": "Write to support@vernot.dev and we set the plan up by hand."
+ },
+ "unavailable": {
+  "status": 503,
+  "title": "Service unavailable",
+  "next": "Retry after the seconds in Retry-After. Status: https://status.vernot.dev.",
+  "retry": true
+ },
+ "busy": {
+  "status": 503,
+  "title": "Service busy",
+  "next": "Retry in a second.",
+  "retry": true
+ }
+}

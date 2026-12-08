@@ -1,0 +1,64 @@
+# Formal models of VERNOT (docs/spec/proofs). Runs Tamarin and ProVerif and fails if
+# any lemma's result differs from docs/spec/proofs/v2/expected.txt, mutants included
+# (a mutant that stops failing means the model no longer tests what it claims).
+#
+# Tools come from a pinned nixpkgs revision, the same one the committed outputs were
+# produced with: Tamarin 1.12.0, Maude 3.5.1, ProVerif 2.05.
+
+name: Proofs
+
+on:
+  pull_request:
+    paths:
+      - "docs/spec/proofs/**"
+      - ".github/workflows/proofs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/spec/proofs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NIXPKGS: github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd
+
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+      - name: Install Tamarin, Maude and ProVerif
+        run: |
+          for p in tamarin-prover maude proverif; do
+            echo "$(nix build --no-link --print-out-paths "$NIXPKGS#$p")/bin" >> "$GITHUB_PATH"
+          done
+      - name: Versions
+        run: |
+          tamarin-prover --version | head -1
+          maude --version
+          proverif -help 2>&1 | head -1 || true
+      - name: Proofs v2 (Tamarin)
+        run: TAMARIN=tamarin-prover TAMARIN_MEM=6G docs/spec/proofs/v2/run.sh
+      - name: Proofs v1 (ProVerif, suite 0x02)
+        run: |
+          PROVERIF=proverif docs/spec/proofs/run.sh
+          git diff --exit-code docs/spec/proofs/out-none.txt docs/spec/proofs/out-x25519.txt docs/spec/proofs/out-mlkem.txt
+      - name: Proofs v1 (Tamarin, kept for history)
+        run: |
+          TAMARIN=tamarin-prover docs/spec/proofs/tamarin/run.sh
+          TAMARIN=tamarin-prover docs/spec/proofs/tamarin/run-expiry.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: proofs-output
+          path: |
+            docs/spec/proofs/v2/out/
+            docs/spec/proofs/v2/results.md
+            docs/spec/proofs/tamarin/out-tamarin.txt
+            docs/spec/proofs/tamarin/results-expiry.md

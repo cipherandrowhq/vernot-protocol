@@ -1,0 +1,19 @@
+{
+  "src": "5058f435648a",
+  "title": "SPIFFE và VERNOT: kiểm tra đồng thời bên gọi và tác giả",
+  "seoTitle": "SPIFFE workload identity và thông điệp agent có chữ ký: bắt khóa bị đánh cắp và confused deputy",
+  "description": "mTLS với SPIFFE chứng minh workload nào đang gọi. VERNOT chứng minh agent nào đã viết thông điệp. Yêu cầu cả hai khớp nhau sẽ bắt được hai kiểu tấn công mà mỗi bên bỏ sót. Có đo thời gian toàn chuỗi.",
+  "summary": "mTLS chứng minh bên gọi, chữ ký chứng minh tác giả. Kiểm tra cùng nhau, chúng bắt được khóa bị đánh cắp dùng ngoài mesh và một workload hợp lệ gửi văn bản đã bị sửa.",
+  "tldr": "<p>SPIFFE cấp cho mỗi workload một danh tính, được kiểm tra bằng mTLS: nó chứng minh ai đang gọi, không phải ai đã viết thông điệp. Chữ ký VERNOT chứng minh ai đã viết, không phải ai đang gửi lúc này. Hãy gắn SPIFFE ID của từng workload với các khóa VERNOT của nó và chỉ chấp nhận thông điệp khi bên gọi và người ký khớp nhau. SDK hiện làm việc này trong một lệnh gọi. Trong bản demo của chúng tôi, cách này bắt được một thông điệp có chữ ký đến từ sai workload và một thông điệp bị sửa từ một workload hợp lệ. Toàn bộ chuỗi (chữ ký, bên gọi, DID, schema, span OpenTelemetry) mất khoảng 1.5 đến 2 ms cho mỗi thông điệp.</p>",
+  "body": "\n<p>Các ID <a href=\"https://spiffe.io/\">SPIFFE</a> như <code>spiffe://acme.example/ns/prod/sa/refunds</code> đặt tên cho workload. Hãy gắn từng ID với các khóa VERNOT mà workload đó dùng để ký, trong cấu hình đặt cạnh trust bundle của bạn.</p>\n<h2>Quy tắc</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>In ra <code>accept</code>, rồi <code>refuse: signer is not the caller</code>, rồi <code>refuse: bad_signature</code>.</p>\n<p>SDK hiện có việc này dưới dạng một lệnh gọi, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Kết quả của nó là <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> hoặc <code>not_verified</code> (bản nháp, trước 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Tấn công</th><th>Chỉ SPIFFE</th><th>Chỉ VERNOT</th><th>Cả hai</th></tr></thead><tbody>\n<tr><td>Khóa ký bị đánh cắp và dùng từ workload khác</td><td>Chỉ bị từ chối nếu workload đó không được phép gọi</td><td>Chấp nhận: chữ ký hợp lệ</td><td>Từ chối: người ký không phải bên gọi</td></tr>\n<tr><td>Workload hợp lệ gửi văn bản bị sửa hoặc giả mạo</td><td>Chấp nhận: bên gọi hợp lệ</td><td>Từ chối</td><td>Từ chối</td></tr>\n</tbody></table></div>\n<h2>Toàn bộ chuỗi, có đo thời gian</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Qua 200 thông điệp trên một container đám mây: trung vị khoảng 1.5 đến 2 ms, p95 khoảng 2.3 ms, tính chung cho bước kiểm tra chữ ký, kiểm tra bên gọi và DID, schema và một span OpenTelemetry. Mỗi thông điệp có chữ ký là 2,554 byte. Đây là một lần chạy, không phải benchmark.</p>\n<p>VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Bản demo chạy trên bản release candidate; toàn bộ script là <code>content/code/crossovers2.mts</code>. Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "Đây có phải là một triển khai SPIFFE thật không?",
+      "Không. Bản demo truyền SPIFFE ID của bên đối tác dưới dạng chuỗi, như lớp mTLS của bạn sẽ làm sau khi kiểm tra chứng chỉ. Quy tắc đối chiếu mới là phần quan trọng."
+    ],
+    [
+      "Còn các relay hợp lệ thì sao?",
+      "Hãy cho phép các workload relay có tên một cách tường minh. Mọi trường hợp khác phải chính là người ký."
+    ]
+  ]
+}

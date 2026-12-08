@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "MCP- und A2A-Verkehr signieren, mit oder ohne Codeänderung",
+ "seoTitle": "MCP-Tool-Aufrufe und A2A-Nachrichten signieren: SDK-Wrapper oder selbst gehostetes Gateway",
+ "description": "Zwei Wege, MCP-Tool-Aufrufe und A2A-Nachrichten mit ML-DSA zu signieren: SDK-Wrapper in einer Zeile, wenn Sie den Code besitzen, ein selbst gehostetes Gateway, wenn nicht.",
+ "summary": "Eine Zeile in Ihrem Code oder ein Gateway davor. In beiden Fällen wird jeder Tool-Aufruf und jede Agent-Nachricht signiert und geprüft.",
+ "tldr": "<p>MCP signiert keine Nachrichten, und A2A signiert Agent Cards, aber keine Nachrichten. VERNOT ergänzt beides um ML-DSA-Signaturen. Wenn Sie Client- und Servercode besitzen, umhüllen Sie ihn mit <code>withVernot</code> (MCP) oder <code>vernotFetch</code> und <code>withVernotA2A</code> (A2A). Wenn Sie die Tools nicht ändern können, betreiben Sie das kostenlose, selbst gehostete Gateway davor: Die Tools sprechen weiter einfaches MCP oder A2A, und der Verkehr zwischen zwei Gateways ist signiert.</p>",
+ "body": "\n<h2>Option 1: Ihren Code umhüllen</h2>\n<p>Wenn Sie beide Enden besitzen, genügt eine Zeile. In TypeScript umhüllt <code>withVernot</code> einen MCP-Client oder -Server; <code>vernotFetch</code> und <code>withVernotA2A</code> tun dasselbe für A2A und signieren Streams Ereignis für Ereignis. Python bietet <code>with_vernot</code>, <code>VernotA2ATransport</code> und <code>VernotA2AMiddleware</code>. Ein geändertes Argument wird abgelehnt; ein wiederholter Aufruf wird als Replay abgelehnt. Siehe <a href=\"/sdks.html\">SDKs</a>.</p>\n\n<h2>Option 2: ein Gateway davor</h2>\n<p>Wenn Sie das Tool nicht ändern können, stellen Sie das <a href=\"/gateway.html\">selbst gehostete Gateway</a> daneben. Ihr MCP-Client zeigt auf das Gateway; das Gateway des Partners verifiziert jeden signierten <code>tools/call</code>, leitet einfaches JSON-RPC an dessen Server weiter und signiert das Ergebnis. A2A-<code>message/send</code> und <code>message/stream</code> funktionieren genauso. Die Schlüssel können in AWS KMS bleiben.</p>\n\n<h2>Was Sie in beiden Fällen bekommen</h2>\n<ul>\n<li>Jeder Aufruf und jedes Ergebnis mit ML-DSA-44 signiert, für einen Empfänger.</li>\n<li>Replay- und Falschempfänger-Prüfungen, bevor irgendetwas läuft.</li>\n<li>Optionale Stempel von VERNOT Cloud, vollständig oder blind, in ein manipulationsevidentes Quittungslog.</li>\n</ul>\n<p class=\"small\">Grenzen des Gateways heute: nur MCP-Anfrage und -Antwort (keine Server-zu-Client-Anfragen über SSE) und noch keine verschlüsselten Routen.</p>",
+ "faq": [
+  [
+   "Signiert MCP Tool-Aufrufe?",
+   "Nein. MCP sichert den Zugriff mit OAuth, aber die Nachrichten sind nicht signiert. VERNOT signiert tools/call-Anfragen und -Ergebnisse."
+  ],
+  [
+   "Signiert A2A Nachrichten?",
+   "A2A definiert signierte Agent Cards. Nachrichten, Tasks und Artefakte sind nicht signiert. VERNOT signiert message/send und message/stream."
+  ],
+  [
+   "Was, wenn ich den MCP-Server nicht ändern kann?",
+   "Betreiben Sie auf jeder Seite das selbst gehostete Gateway. Ihre Tools sprechen weiter einfaches MCP; die Gateways signieren und verifizieren dazwischen."
+  ]
+ ]
+}

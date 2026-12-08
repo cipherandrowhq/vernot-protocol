@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Inköp: bevis på vad en betald agentbegäran levererade",
+ "seoTitle": "Signerade x402-begäranden och kvitton för AI-agenter inom inköp",
+ "description": "En inköpsagent betalar för en leverantörsoffert med x402. Med tilläggsutkastet för begäran-kvitto signeras både begäran och den levererade offerten och binds till betalningen. Testad kod.",
+ "summary": "Byt ut den levererade offerten så stämmer inte serverns signatur längre.",
+ "tldr": "<p>Med utkastet till x402-tillägget för begäran-kvitto signerar agenten den betalda begäran och servern signerar en hash av det den levererade. I vår körning stämde en utbytt offert inte längre med serverns signatur.</p>",
+ "body": "\n<p>Med x402 betalar en agent per begäran. Tvister handlar om två frågor: vad bad agenten om, och vad levererade servern för pengarna?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>När vi körde det band den signerade begäran till betalningen, serverns signerade svar stämde med offerten den skickade, och en utbytt offert ($15.00 i stället för $12.50) stämde inte. Tillägget <code>request-receipt</code> är ett privat utkast som inte har skickats in till x402 Foundation. Mer: <a href=\"/blog/x402-signed-agent-requests.html\">signerade agentbegäranden med x402</a>.</p>\n<p class=\"small\">VERNOT visar vem som signerade ett meddelande, att det inte ändrats, vem det var till för och när en tredje part såg det. Det gör inte en agents beslut korrekt, och det gör inte i sig att ni uppfyller någon förordning. Det är ännu inte version 1.0, har bara granskats internt, har ännu ingen extern granskning och har ännu inga kunder inom den här branschen. Exempelnamn och siffror är påhittade.</p>"
+}

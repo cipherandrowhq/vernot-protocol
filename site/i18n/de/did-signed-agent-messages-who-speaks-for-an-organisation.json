@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DIDs und VERNOT: welche Schlüssel für eine Organisation sprechen",
+ "seoTitle": "Dezentrale Identifikatoren (DIDs) für KI-Agenten: VERNOT-Schlüssel an die DID einer Organisation binden",
+ "description": "Eine Signatur belegt, welcher Schlüssel signiert hat. Verifizierte Schlüsselbesitzer belegen, welche Organisation dahintersteht: Die Organisation listet ihre Agentenschlüssel auf der eigenen Domain oder in ihrem DID-Dokument, und VERNOT prüft.",
+ "summary": "Ein Label in einem Schlüsseleintrag ist kein Eigentumsnachweis. Eine von der Organisation veröffentlichte Schlüsselliste ist einer, und VERNOT prüft sie für Sie.",
+ "tldr": "<p>Eine VERNOT-Signatur belegt, welcher Schlüssel signiert hat. Welche Organisation hinter diesem Schlüssel steht, ist eine eigene Frage. Ein Schlüsseleintrag kann jedes Label tragen, und ein Registry-Konto ist kein Firmenname. Deshalb lässt VERNOT die Organisation selbst sagen, welche Schlüssel für sie sprechen, in einer Schlüsselliste auf ihrer eigenen Domain oder in ihrem <code>did:web</code>-Dokument. In unserer Demo signierte der mit „acme“ beschriftete Schlüssel eines Außenstehenden eine gültige Nachricht; die Besitzerprüfung lehnte sie ab, weil die Liste von acme diesen Schlüssel nicht nennt.</p>",
+ "body": "\n<p>Ein <a href=\"https://www.w3.org/TR/did-core/\">DID</a>-Dokument lässt eine Organisation die Schlüssel veröffentlichen, die für sie handeln dürfen. VERNOT-Schlüssel passen in seine <code>assertionMethod</code>-Liste.</p>\n<h2>Die Demo</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>Gibt <code>5 true acme true</code> für den echten Agenten von acme aus und <code>5 true acme false</code> für den Außenstehenden. Beide Signaturen verifizieren und beide Einträge sagen acme; nur die DID unterscheidet sie.</p>\n<h2>Warum das wichtig ist</h2>\n<p>Ein Registry kann belegen, welches Konto einen Schlüssel registriert hat. Es kann nicht belegen, dass das Konto die Firma ist, die Sie meinen. Prüfen Sie also die Signatur und dann den Schlüssel gegen eine Liste, die die Organisation kontrolliert.</p>\n<h2>Verifizierte Schlüsselbesitzer</h2>\n<p>Eine Organisation listet ihre Agentenschlüssel unter <code>https://its-domain/.well-known/vernot-keys.json</code>. Nennen Sie die Domain, wenn Sie mit der gehosteten API verifizieren, und das Ergebnis sagt nur dann <code>owner_verified: true</code>, wenn diese Datei den Schlüssel nennt. Jedes gehostete Ergebnis trägt <code>owner_verified</code>, sodass eine fehlende Prüfung sichtbar ist. In den SDKs führt <code>OwnerDomainChecker</code> dieselbe Prüfung aus. Der Schlüssel des Außenstehenden aus dieser Demo erhält <code>key_not_listed</code>. Die Prüfung schlägt geschlossen fehl (fail closed): Eine fehlende, umgeleitete oder fehlerhafte Datei verifiziert nie. Sie ist im Release Candidate als Entwurf enthalten und kann sich vor 1.0 ändern.</p>\n<p>VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Die Demo läuft auf dem Release Candidate; das vollständige Skript ist <code>content/code/crossovers2.mts</code>. Mehr: <a href=\"/how-to-use.html\">So nutzen Sie VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Verifiziert das gehostete VERNOT-Registry Besitzer?",
+   "Der Besitzer ist das Konto, das den Schlüssel registriert hat. Um die Organisation zu prüfen, nennen Sie beim Verifizieren ihre Domain: VERNOT ruft die Schlüsselliste der Domain ab und meldet owner_verified. Ist der Schlüssel nicht gelistet, ist die Nachricht nicht umsetzbar."
+  ],
+  [
+   "Welche DID-Methode?",
+   "Die Demo nutzt ein Dokument im did:web-Stil, das im Speicher liegt. In der Produktion wird did:web per HTTPS von der eigenen Domain der Organisation abgerufen."
+  ]
+ ]
+}

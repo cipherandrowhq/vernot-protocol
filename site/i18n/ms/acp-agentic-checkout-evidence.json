@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: bukti untuk checkout ejen dan pembayaran yang diwakilkan",
+ "seoTitle": "Bukti permintaan bertandatangan ACP (Agentic Commerce Protocol) dengan VERNOT",
+ "description": "ACP menandatangani permintaan dan mengehadkan token pembayaran, tetapi tiada rekod kekal. VERNOT mengesahkan pengepala Signature dan memaut token kepada checkout.",
+ "summary": "ACP menyemak setiap permintaan apabila ia tiba. VERNOT menyimpan rekod yang boleh disemak tentang apa yang diminta dan token mana yang membayarnya.",
+ "tldr": "<p>ACP, dibina oleh OpenAI dan Stripe, digunakan untuk checkout di dalam ChatGPT. Ejen menandatangani permintaan dengan pengepala <code>Signature</code> terpisah dan <code>Timestamp</code>. Token pembayaran yang diwakilkan dihadkan oleh elaun yang terikat kepada satu sesi checkout. Setelah permintaan diproses, tiada apa-apa yang kekal yang boleh disemak pihak ketiga. VERNOT mengesahkan pengepala dengan algoritma yang dibenarkan peniaga (Ed25519 atau ES256 hari ini), menulis rekod bukti, dan memautkan pembayaran yang diwakilkan, token dan checkout yang selesai menjadi satu jejak tanpa menyimpan id itu sendiri. ACP tidak menamakan bentuk JSON kanoniknya, jadi kami menggunakan JCS (RFC 8785) dan menyatakannya.</p>",
+ "body": "\n<h2>Apa yang dibuktikan ACP pada saat pembelian?</h2>\n<p>Bahawa permintaan datang daripada kunci yang dipercayai peniaga, baru sahaja, dan bahawa token pembayaran hanya boleh digunakan untuk checkout ini sehingga jumlah ini. Itu semakan yang betul pada masa yang betul. Ia bukan rekod.</p>\n\n<h2>Apa yang ditambah VERNOT?</h2>\n<p>Rekod bukti ialah kenyataan JSON kecil: protokol mana, artifak mana, SHA-256 artifak seperti yang diterima, setiap tandatangan yang disemak (algoritma, cap jari kunci, hasil) dan hash yang memautkannya kepada artifak lain. Ia tidak mengandungi item, harga, nama, alamat atau data kad. Pihak yang mengesahkan menandatanganinya dengan kunci VERNOT (ML-DSA-44), dan log resit menambahkannya ke dalam log Merkle tambah-sahaja (RFC 9162) dengan pos pemeriksaan bertandatangan, supaya rekod tidak boleh dibuang atau diundurkan tarikhnya secara senyap sebaik sahaja pos pemeriksaan itu diterbitkan.</p>\n<p>Untuk ACP terdapat tiga rekod yang wajar disimpan: permintaan pembayaran yang diwakilkan (elaunnya menamakan sesi checkout), token yang dipulangkan penyedia, dan checkout yang selesai (yang membawa token). Id sesi dan token di-hash dengan nama peniaga sebelum dimasukkan ke dalam rekod, jadi ketiga-tiganya bersambung dalam log tanpa log menyimpan id itu. Dalam ujian kami ia kembali sebagai satu jejak, dan checkout pelanggan lain kekal berasingan.</p>\n\n<h2>Apa yang perlu kami andaikan?</h2>\n<p>ACP menyatakan tandatangan meliputi \"canonical JSON\" tetapi tidak menamakan skema. Dua pelaksanaan boleh menandatangani bait berbeza bagi badan yang sama. Kami mengesahkan melalui JCS, bentuk kanonik IETF, membenarkan pemanggil memasang yang lain, dan SEP draf kami meminta ACP menamakan satu. Kami menguji tandatangan Ed25519 dan ES256, jumlah yang diubah, cap masa yang lapuk dan algoritma di luar dasar peniaga.</p>\n\n<h2>Adakah ia tersedia?</h2>\n<p>Sebagai draf dalam kod rujukan kami dengan ujian, dan SEP draf dalam templat ACP. Tiada apa-apa difailkan dengan ACP. Baca <a href=\"/blog/vernot-for-agent-payments.html\">gambaran keseluruhan merentasi protokol</a>.</p>\n<p class=\"small\">VERNOT merekodkan apa yang disahkan, oleh siapa dan bila. Ia tidak menentukan sama ada sesuatu pembelian dibenarkan; peraturan setiap protokol masih menentukannya. Pengikatan ini ialah draf dalam kod rujukan kami dengan ujian, hanya melalui semakan dalaman dan belum ada audit luar, dan tiada apa-apa telah dicadangkan kepada projek AP2, UCP atau ACP. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apa yang ditandatangani ACP hari ini?",
+   "Permintaan, dengan tandatangan terpisah ke atas JSON kanonik serta cap masa, menggunakan algoritma yang diiklankan pelayan di luar jalur. Webhook menggunakan HMAC."
+  ],
+  [
+   "Apakah token pembayaran yang diwakilkan dalam ACP?",
+   "Token yang dikeluarkan penyedia pembayaran untuk satu sesi checkout, dengan jumlah maksimum, mata wang dan tarikh luput. Elaun menamakan sesi checkout yang dimaksudkan."
+  ],
+  [
+   "Bagaimana ini akan menjadi sebahagian daripada ACP?",
+   "Melalui rangka kerja sambungan ACP dan proses SEPnya, yang memerlukan perjanjian lesen penyumbang. Kami mempunyai SEP draf; tiada apa-apa difailkan."
+  ]
+ ]
+}

@@ -1,0 +1,123 @@
+// Launch feature posts. Built only with LAUNCH_FEATURES=1: they describe features that may be new
+// inventions, so they stay off every public preview until they are switched on for launch.
+import { SITE } from "./site.mjs";
+
+const d = SITE.postDate;
+
+export const FEATURE_POSTS = [
+{
+  slug: "blind-stamping-only-a-fingerprint-leaves",
+  title: "Blind stamping: an independent timestamp without sending your message",
+  seoTitle: "Blind stamping for AI agent messages: only a fingerprint leaves your network",
+  description: "With blind stamping, only a key id, a 64-byte ML-DSA digest and the signature leave your network. What the stamp still proves, and what it cannot check.",
+  summary: "Regulated teams want a neutral record without handing message content to anyone. Blind stamping sends a fingerprint, not the message.",
+  date: d,
+  tldr: `<p>A stamp from VERNOT Cloud gives a signed message an independent timestamp and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. Blind stamping is coming at Cloud launch.</p>`,
+  faq: [
+    ["What leaves my network with blind stamping?", "The agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. No message content."],
+    ["What does a blind stamp still prove?", "Which key signed the message, that the key was valid at that moment, and when an independent party first saw it. Anyone can later check the stamp against the full message you kept."],
+    ["What can a blind stamp not do?", "We never see the content, so we cannot apply content rules or message scoring. Those need a full stamp."],
+    ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your stamp quota. A blind-only policy for a whole organization is an Enterprise feature."],
+  ],
+  body: `
+<h2>Why blind</h2>
+<p>Banks, insurers and healthcare teams want a record no single party controls. Many of them cannot send message content to an outside service, even one that keeps only a fingerprint afterwards. Blind stamping means the content never leaves in the first place.</p>
+
+<h2>What is sent</h2>
+<p>An ML-DSA signature is computed over a 64-byte digest of the message. Blind mode sends that digest, the signature and the agent's key id. That is enough for us to verify the signature against the key in the registry, without the message itself.</p>
+<ul>
+<li>We check the signature and that the key was valid, not revoked, at that moment.</li>
+<li>We countersign with our ML-DSA key and our time, and add the stamp to the receipt log.</li>
+<li>The receipt records that the stamp was blind.</li>
+</ul>
+
+<h2>What it cannot do</h2>
+<p>We never see the content, so content rules ("this agent may not approve over $10,000") and message scoring cannot run. If you need those checked by us, use a full stamp. Many teams will mix: blind by default, full for the messages their rules cover.</p>
+
+<h2>Choosing per stamp, and per account</h2>
+<ul>
+<li>Each stamp can be full or blind. The SDKs and the gateway take a default, and you can override it on any call.</li>
+<li>Each account sets a policy: allow both, blind only or full only. Blind-only for a whole organization is on the Enterprise plan.</li>
+<li>Both modes count the same toward your quota.</li>
+</ul>
+<p>Blind stamping is coming at Cloud launch. <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+},
+{
+  slug: "sign-mcp-and-a2a-traffic",
+  title: "Signing MCP and A2A traffic, with or without changing your code",
+  seoTitle: "Sign MCP tool calls and A2A messages: SDK wrappers or a self-hosted gateway",
+  description: "Two ways to sign MCP tool calls and A2A messages with ML-DSA: one-line SDK wrappers when you own the code, a self-hosted gateway when you do not.",
+  summary: "One line in your code, or a gateway in front of it. Either way every tool call and agent message is signed and checked.",
+  date: d,
+  tldr: `<p>MCP does not sign messages, and A2A signs Agent Cards but not messages. VERNOT adds ML-DSA signatures to both. If you own the client and server code, wrap them with <code>withVernot</code> (MCP) or <code>vernotFetch</code> and <code>withVernotA2A</code> (A2A). If you cannot change the tools, run the free self-hosted gateway in front of them: they keep speaking plain MCP or A2A, and the traffic between two gateways is signed.</p>`,
+  faq: [
+    ["Does MCP sign tool calls?", "No. MCP secures access with OAuth, but its messages are not signed. VERNOT signs tools/call requests and results."],
+    ["Does A2A sign messages?", "A2A defines signed Agent Cards. Messages, tasks and artifacts are not signed. VERNOT signs message/send and message/stream."],
+    ["What if I cannot change the MCP server?", "Run the self-hosted gateway on each side. Your tools keep speaking plain MCP; the gateways sign and verify between them."],
+  ],
+  body: `
+<h2>Option 1: wrap your code</h2>
+<p>When you own both ends, one line does it. In TypeScript, <code>withVernot</code> wraps an MCP client or server; <code>vernotFetch</code> and <code>withVernotA2A</code> do the same for A2A, signing streams event by event. Python has <code>with_vernot</code>, <code>VernotA2ATransport</code> and <code>VernotA2AMiddleware</code>. A changed argument is refused; a repeated call is refused as a replay. See <a href="/sdks.html">SDKs</a>.</p>
+
+<h2>Option 2: a gateway in front</h2>
+<p>When you cannot change the tool, put the <a href="/gateway.html">self-hosted gateway</a> next to it. Your MCP client points at the gateway; the partner's gateway verifies each signed <code>tools/call</code>, forwards plain JSON-RPC to their server and signs the result. A2A <code>message/send</code> and <code>message/stream</code> work the same way. Keys can stay in AWS KMS.</p>
+
+<h2>What you get either way</h2>
+<ul>
+<li>Each call and result signed with ML-DSA-44, for one recipient.</li>
+<li>Replay and wrong-recipient checks before anything runs.</li>
+<li>Optional stamps from VERNOT Cloud, full or blind, into a tamper-evident receipt log.</li>
+</ul>
+<p class="small">Gateway limits today: MCP request and response only (no server-to-client requests over SSE), and no encrypted routes yet.</p>`,
+},
+{
+  slug: "delegation-grants-signed-limits-for-agents",
+  title: "Delegation grants: signed limits on what an agent may do",
+  seoTitle: "Delegation grants for AI agents: a signed record of what an agent was allowed to do",
+  description: "A delegation grant is a statement signed by an issuer key: this agent may do these things, within these limits, until this time. The agent's messages carry the grants and verifiers check every link.",
+  summary: "A signature proves which agent acted. A delegation grant proves which key allowed it, and within what limits.",
+  date: d,
+  tldr: `<p>When an agent calls a tool or approves a task, the next question is who let it. A delegation grant is a statement signed by an issuer key: this agent may do these things, within these limits (caveats), until this time. The agent's messages carry the grants in <code>vernot.delegation_chain</code>, and the receiving side checks each one against keys it already trusts. It proves the issuer key signed the grant, not that a person approved the action.</p>`,
+  faq: [
+    ["What is a delegation grant?", "A statement signed by an issuer key that lets another key act, with a scope (for example <code>mcp:tool:search</code> or <code>a2a:task_request</code>), caveats and an expiry."],
+    ["What does a verifier check?", "That each grant is signed by the key above it, leads back to a root key you chose to trust, has not expired, and that the message stays inside its scope and every caveat."],
+    ["Does it prove a person approved the action?", "No. It proves that the issuer key signed the grant. Whether that key belongs to a person, and whether they meant it, is something you establish outside VERNOT."],
+  ],
+  body: `
+<h2>The gap a signature leaves</h2>
+<p>A signed message proves which agent sent it. It says nothing about whether anyone allowed the agent to send it. Today that permission usually lives in a config file or an admin screen, kept by the same party that would be blamed if it went wrong.</p>
+
+<h2>How a grant works</h2>
+<ul>
+<li>An issuer key signs a grant naming the subject key, a <code>scope</code> of actions such as <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> or <code>a2a:task_request</code>, a list of <code>caveats</code> and a lifetime of up to 7 days.</li>
+<li>Caveats limit values in the message: <code>max</code>, <code>min</code>, <code>eq</code> and <code>in</code> check a field of the signed arguments, and <code>to</code> limits which keys the agent may address. An unknown caveat type fails the check, so a verifier never ignores a limit it does not understand.</li>
+<li>A grant can point to a parent grant, so an agent can pass part of what it holds to another agent.</li>
+<li>The message carries the grants as <code>vernot.delegation_chain</code>. The receiver checks them against root keys it trusts.</li>
+</ul>
+
+<h2>In code</h2>
+<pre><code>import { issueGrant, withVernot } from "@vernotprotocol/sdk";
+
+// The owner's key lets the agent call one tool, up to 5,000, for a day.
+const grant = await issueGrant(owner, {
+  subject: agent.keyId,
+  scope: ["mcp:tool:pay_invoice"],
+  caveats: [{ type: "max", field: "/amount", value: 5000 }],
+  ttlMs: 24 * 60 * 60 * 1000,
+});
+
+// Agent (MCP client): every signed tool call carries the grant.
+await client.connect(withVernot(transport, {
+  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));
+
+// MCP server: refuse tool calls without a valid grant from a trusted root.
+await mcpServer.connect(withVernot(transport, {
+  identity: serverKey, peers: [agentRecord, ownerRecord],
+  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>
+<p>Python has the same calls: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> and <code>check_message_delegation</code>.</p>
+
+<h2>What it proves, and what it does not</h2>
+<p>It proves that the issuer key signed the grant and that the message stayed inside it. It does not prove that a person approved the action, that the person meant it, or that their key was not stolen. Tying a key to a person, and protecting that key, happens outside VERNOT.</p>
+<p><a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+},
+];

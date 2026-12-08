@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Pharma und Life Sciences: signierte Agent-Aufzeichnungen für GxP-Teams",
+ "seoTitle": "KI-Agenten in Pharma und Life Sciences: signierte Aufzeichnungen und 21 CFR Part 11",
+ "description": "Life-Sciences-Teams, die KI-Agenten in Labor, Studien und Qualität einsetzen, brauchen vertrauenswürdige Aufzeichnungen. Was signierte Agent-Nachrichten einer GxP-Aufzeichnung hinzufügen und warum sie keine elektronischen Signaturen nach Part 11 sind.",
+ "summary": "Welcher Agent ein Ergebnis oder eine Empfehlung erzeugt hat, seither unverändert, mit unabhängiger Zeitangabe.",
+ "tldr": "<p>In regulierten Laboren, Studien und Qualitätssystemen müssen Aufzeichnungen zuordenbar und unverändert sein. Wenn ein Agent eine Ergebniszusammenfassung oder eine Abweichungsempfehlung erzeugt, bindet das Signieren mit dem Schlüssel des Agenten die Aufzeichnung an diesen Agenten und macht jede Änderung sichtbar. Ein unabhängiger Zeitstempel stützt die Zeitangabe. Das sind Maschinensignaturen. Sie sind keine elektronischen Signaturen nach 21 CFR Part 11, die eine Aufzeichnung mit einer namentlich benannten Person verknüpfen.</p>",
+ "body": "\n<h2>Wo Agenten Aufzeichnungen erzeugen</h2>\n<ul>\n<li>Ein Labor-Agent fasst Geräteergebnisse für einen Prüfer zusammen.</li>\n<li>Ein Studienüberwachungs-Agent meldet einem Studienteam Protokollabweichungen.</li>\n<li>Ein Qualitäts-Agent entwirft eine CAPA-Empfehlung.</li>\n</ul>\n\n<h2>Was das Signieren ergänzt</h2>\n<ol>\n<li>Der Agent signiert seine Ausgabe, einschließlich der Hashes der von ihm verwendeten Eingaben.</li>\n<li>Das System des Prüfers verifiziert die Signatur und bewahrt die signierte Nachricht bei der Aufzeichnung auf.</li>\n<li>Ein <a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a> ergänzt einen unabhängigen Zeitstempel und einen Log-Eintrag, sodass die Zeitangabe nicht auf dem System beruht, das die Aufzeichnung hält.</li>\n</ol>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es ist keine Computersystemvalidierung. Ihr validiertes System muss weiterhin validiert werden.</li>\n<li>Es macht das Ergebnis eines Agenten nicht richtig.</li>\n<li>Es ersetzt nicht die Part-11-Signatur einer Person für Prüfung oder Freigabe.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Sind VERNOT-Signaturen elektronische Signaturen nach 21 CFR Part 11?",
+   "Nein. Elektronische Signaturen nach Part 11 sind die Signatur einer Person, mit Identitätsprüfungen und einer erklärten Bedeutung wie Prüfung oder Freigabe. VERNOT signiert mit dem Schlüssel eines Agenten. Es kann als Teil seiner Aufzeichnung in einem validierten System stehen, aber die Part-11-Signatur der Person wird weiterhin über dieses System geleistet."
+  ],
+  [
+   "Wie hängen signierte Agent-Nachrichten mit ALCOA+ zusammen?",
+   "Sie unterstützen zwei der Grundsätze, zuordenbar und original, für das, was Agenten erzeugen: Jede Nachricht nennt den signierenden Schlüssel, und jede Änderung bricht die Signatur. Der Rest, etwa zeitnahe Erfassung und Verfügbarkeit, hängt von Ihrem System ab."
+  ]
+ ]
+}

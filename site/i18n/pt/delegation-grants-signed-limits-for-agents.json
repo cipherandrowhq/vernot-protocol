@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Concessões de delegação: limites assinados para o que um agente pode fazer",
+ "seoTitle": "Concessões de delegação para agentes de IA: um registro assinado do que o agente tinha permissão de fazer",
+ "description": "Uma concessão de delegação é uma declaração assinada pela chave de um emissor: este agente pode fazer estas coisas, dentro destes limites, até este momento. As mensagens do agente carregam as concessões e os verificadores conferem cada elo.",
+ "summary": "Uma assinatura prova qual agente agiu. Uma concessão de delegação prova qual chave o autorizou e dentro de quais limites.",
+ "tldr": "<p>Quando um agente chama uma ferramenta ou aprova uma tarefa, a pergunta seguinte é quem o autorizou. Uma concessão de delegação é uma declaração assinada pela chave de um emissor: este agente pode fazer estas coisas, dentro destes limites (caveats), até este momento. As mensagens do agente carregam as concessões em <code>vernot.delegation_chain</code>, e o lado receptor confere cada uma contra chaves em que já confia. Isso prova que a chave do emissor assinou a concessão, não que uma pessoa aprovou a ação.</p>",
+ "body": "\n<h2>A lacuna que uma assinatura deixa</h2>\n<p>Uma mensagem assinada prova qual agente a enviou. Não diz nada sobre se alguém permitiu que o agente a enviasse. Hoje essa permissão costuma ficar num arquivo de configuração ou numa tela de administração, mantidos pela mesma parte que seria culpada se algo desse errado.</p>\n\n<h2>Como uma concessão funciona</h2>\n<ul>\n<li>Uma chave emissora assina uma concessão que nomeia a chave do sujeito, um <code>scope</code> de ações como <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> ou <code>a2a:task_request</code>, uma lista de <code>caveats</code> e uma validade de até 7 dias.</li>\n<li>Os caveats limitam valores na mensagem: <code>max</code>, <code>min</code>, <code>eq</code> e <code>in</code> conferem um campo dos argumentos assinados, e <code>to</code> limita a quais chaves o agente pode se dirigir. Um tipo de caveat desconhecido faz a verificação falhar, de modo que um verificador nunca ignora um limite que não entende.</li>\n<li>Uma concessão pode apontar para uma concessão-mãe, de modo que um agente pode repassar a outro agente parte do que possui.</li>\n<li>A mensagem carrega as concessões como <code>vernot.delegation_chain</code>. O receptor as confere contra as chaves raiz em que confia.</li>\n</ul>\n\n<h2>Em código</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>O Python tem as mesmas chamadas: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> e <code>check_message_delegation</code>.</p>\n\n<h2>O que isso prova e o que não prova</h2>\n<p>Prova que a chave do emissor assinou a concessão e que a mensagem ficou dentro dela. Não prova que uma pessoa aprovou a ação, que a pessoa quis isso, nem que a chave dela não foi roubada. Vincular uma chave a uma pessoa e proteger essa chave acontece fora do VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Cadeias de passagens assinadas</a></p>",
+ "faq": [
+  [
+   "O que é uma concessão de delegação?",
+   "Uma declaração assinada pela chave de um emissor que permite que outra chave aja, com um escopo (por exemplo <code>mcp:tool:search</code> ou <code>a2a:task_request</code>), caveats e uma validade."
+  ],
+  [
+   "O que um verificador confere?",
+   "Que cada concessão é assinada pela chave acima dela, leva de volta a uma chave raiz em que você escolheu confiar, não expirou, e que a mensagem fica dentro do seu escopo e de todos os caveats."
+  ],
+  [
+   "Isso prova que uma pessoa aprovou a ação?",
+   "Não. Prova que a chave do emissor assinou a concessão. Saber se essa chave pertence a uma pessoa, e se ela quis aquilo, é algo que você estabelece fora do VERNOT."
+  ]
+ ]
+}

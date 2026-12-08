@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Podpisane przekazania dla frameworków agentowych",
+ "seoTitle": "Przekazania w frameworkach agentowych (LangGraph, CrewAI, OpenAI Agents SDK): podpisuj je za pomocą ML-DSA",
+ "description": "Frameworki agentowe przekazują handoffy jako współdzielony stan, który każdy węzeł może przepisać. Zrób z każdego przekazania podpisaną wiadomość VERNOT powiązaną z następnym agentem, a edytowana kwota zostanie odrzucona.",
+ "summary": "W większości frameworków przekazanie to współdzielony stan. Podpisane dowodzi, kto co przekazał, a edytowane pole jest odrzucane.",
+ "tldr": "<p>Frameworki takie jak LangGraph, CrewAI i OpenAI Agents SDK przekazują pracę między agentami jako współdzielony stan lub wywołanie handoff wewnątrz jednego procesu. Każdy węzeł, albo każde wyjście narzędzia, które dociera do tego stanu, może go zmienić. Zrób z przekazania podpisaną wiadomość VERNOT od jednego agenta do następnego. W naszym demo kwota przepisana z 42 na 92 została odrzucona z <code>bad_signature</code>. Jedna lekcja: prawidłowy podpis mówi tylko, że podpisał jakiś zarejestrowany klucz, więc agent odbierający musi też sprawdzić, kto podpisał.</p>",
+ "body": "\n<p>Frameworki świetnie kierują pracę. Nie są zbudowane, by dowodzić, kto co przekazał: przekazanie to zwykle obiekt Pythona lub JavaScriptu, który każdy krok może zmienić.</p>\n<h2>Co robi demo?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Wypisuje <code>3 true planner bad_signature true outsider</code>. Prawdziwe przekazanie weryfikuje się i wskazuje plannera. Kopia ze zmienioną kwotą z 42 na 92 jest odrzucana. Sfałszowane przekazanie też się weryfikuje, ponieważ klucz outsidera jest zarejestrowany, a wynik go wskazuje: <code>outsider</code>.</p>\n<h2>Czego się nauczyliśmy?</h2>\n<ul><li>Podpisywanie powstrzymuje edycje przekazania między agentami.</li><li>Samo weryfikowanie nie wystarcza: odbiorca musi sprawdzić, że podpisujący jest agentem, którego się spodziewa. Nasz pierwszy szkic o tym zapomniał.</li><li>Trzymaj model poza kontrolą. Kod weryfikuje, potem przekazuje stan dalej.</li><li>Aby sprawdzić, jaka organizacja stoi za kluczem, zapytaj jej domenę: zobacz <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">które klucze mówią w imieniu organizacji</a>.</li></ul>\n<p>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu. Demo działa na kandydacie wydania; pełny skrypt to <code>content/code/crossovers2.mts</code>. Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy potrzebuję konkretnego frameworka?",
+   "Nie. Demo jest neutralne wobec frameworka: podpisz, gdy jeden agent przekazuje, i zweryfikuj, gdy następny startuje. Pasuje tak samo do węzła LangGraph, zadania CrewAI i handoffu Agents SDK."
+  ],
+  [
+   "Czy spowalnia graf?",
+   "Weryfikacja trwała w naszym uruchomieniu około 1,5 do 2 ms na wiadomość, razem z pozostałymi kontrolami w łańcuchu z wpisu. To mało w porównaniu z wywołaniem modelu."
+  ]
+ ]
+}

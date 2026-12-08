@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Ajan çerçeveleri için imzalı devirler",
+ "seoTitle": "Ajan çerçevesi devirleri (LangGraph, CrewAI, OpenAI Agents SDK): ML-DSA ile imzalayın",
+ "description": "Ajan çerçeveleri devirleri, herhangi bir düğümün yeniden yazabildiği paylaşılan durum olarak geçirir. Her devri bir sonraki ajana bağlı imzalı bir VERNOT mesajı yapın; düzenlenmiş bir tutar reddedilir.",
+ "summary": "Çoğu çerçevede devir paylaşılan durumdur. İmzalandığında kimin neyi devrettiğini kanıtlar ve düzenlenmiş bir alan reddedilir.",
+ "tldr": "<p>LangGraph, CrewAI ve OpenAI Agents SDK gibi çerçeveler işi ajanlar arasında paylaşılan durum veya tek bir süreç içindeki bir devir çağrısı olarak geçirir. Herhangi bir düğüm veya o duruma ulaşan herhangi bir araç çıktısı onu değiştirebilir. Devri, bir ajandan diğerine imzalı bir VERNOT mesajı yapın. Demomuzda 42'den 92'ye yeniden yazılan bir tutar <code>bad_signature</code> ile reddedildi. Bir ders: geçerli bir imza yalnızca kayıtlı bir anahtarın imzaladığını söyler; bu yüzden alıcı ajan kimin imzaladığını da denetlemelidir.</p>",
+ "body": "\n<p>Çerçeveler işi yönlendirmede harikadır. Kimin neyi devrettiğini kanıtlamak için yapılmamışlardır: devir genellikle her adımın değiştirebildiği bir Python veya JavaScript nesnesidir.</p>\n<h2>Demo ne yapar?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p><code>3 true planner bad_signature true outsider</code> yazdırır. Gerçek devir doğrulanır ve planlayıcıyı adlandırır. Tutarı 42'den 92'ye değiştirilmiş kopya reddedilir. Sahte devir de doğrulanır, çünkü dışarıdan birinin anahtarı kayıtlıdır ve sonuç onu adlandırır: <code>outsider</code>.</p>\n<h2>Ne öğrendik?</h2>\n<ul><li>İmzalama, ajanlar arasındaki devirde düzenlemeyi durdurur.</li><li>Doğrulamak tek başına yetmez: alıcı, imzalayanın beklediği ajan olduğunu denetlemelidir. İlk taslağımız bunu unutmuştu.</li><li>Modeli denetimin dışında tutun. Kod doğrular, sonra durumu iletir.</li><li>Bir anahtarın arkasında hangi kuruluşun durduğunu denetlemek için alan adına sorun: <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">hangi anahtarlar bir kuruluş adına konuşur</a> yazısına bakın.</li></ul>\n<p>VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok. Demo sürüm adayında çalışır; tam betik <code>content/code/crossovers2.mts</code> dosyasıdır. Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a>.</p>\n",
+ "faq": [
+  [
+   "Belirli bir çerçeveye ihtiyacım var mı?",
+   "Hayır. Demo çerçeveden bağımsızdır: bir ajan devrettiğinde imzalayın ve bir sonrakisi başladığında doğrulayın. Bir LangGraph düğümüne, bir CrewAI görevine veya bir Agents SDK devrine aynı şekilde uyar."
+  ],
+  [
+   "Grafiği yavaşlatır mı?",
+   "Çalıştırmamızda doğrulama, zincir yazısındaki diğer denetimlerle birlikte mesaj başına yaklaşık 1.5 ila 2 ms sürdü. Bir model çağrısının yanında küçüktür."
+  ]
+ ]
+}

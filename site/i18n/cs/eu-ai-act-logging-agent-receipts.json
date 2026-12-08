@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Logování podle EU AI Act: co požaduje a kde pomáhají doklady",
+ "seoTitle": "Vedení záznamů podle článků 12 a 19 EU AI Act pro AI agenty: logy, uchovávání a podepsané doklady",
+ "description": "EU AI Act žádá, aby vysoce rizikové systémy AI automaticky logovaly události a logy uchovávaly. Neříká, jak je ochránit před úpravou. Podepsané zprávy a doklady jsou jedna z cest.",
+ "summary": "Článek 12 žádá automatické logy, článek 19 uchovávání nejméně šest měsíců. Podepsané záznamy z nich dělají důkaz, ne jen soubory.",
+ "tldr": "<p>EU AI Act žádá, aby vysoce rizikové systémy AI automaticky zaznamenávaly události po celou dobu životnosti (článek 12) a aby poskytovatelé tyto logy uchovávali nejméně šest měsíců, nebo déle, pokud to vyžaduje účel či jiné právo (článek 19). Provozovatelé mají podobnou povinnost u logů, které ovládají (článek 26). Akt nejmenuje formát a nevyžaduje odolnost proti manipulaci. Log, který kdokoli může nenápadně upravit, je ale slabým důkazem. Podepsání každé zprávy agenta a uchovávání dokladů v logu určeném jen k přidávání vytvoří záznam, který regulátor ověří samotnými veřejnými klíči. Toto není právní poradenství a používání VERNOT systém nečiní souladným.</p>",
+ "body": "\n<h2>Co akt požaduje</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Článek 12</a>: vysoce rizikové systémy musí umět automaticky zaznamenávat události po celou dobu životnosti, aby bylo možné dohledat rizika a systém monitorovat.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Článek 19</a>: poskytovatelé tyto logy, v rozsahu, v němž je ovládají, uchovávají po dobu odpovídající účelu, nejméně šest měsíců, pokud jiné právo neurčuje jinak.</li><li>Článek 26: provozovatelé uchovávají také logy, které ovládají.</li></ul>\n<h2>Co ponechává otevřené</h2>\n<p>Akt neříká, jak má log vypadat ani jak zabránit jeho změně. U AI agentů, kteří jednají sami, je podstatným záznamem to, co každý agent poslal a přijal. Prostý soubor logu může upravit ten, kdo ho provozuje.</p>\n<h2>Kde pomáhají podepsané zprávy a doklady</h2>\n<ul><li>Každý agent podepisuje, co posílá, takže log ukazuje, kdo co řekl, a změněný řádek se neověří.</li><li>Doklad vloží otisk zprávy do logu určeného jen k přidávání, takže lze později ukázat, že záznam v daném čase existoval a od té doby se nezměnil.</li><li>Zkontrolovat to může kdokoli jen s veřejnými klíči: auditor nemusí důvěřovat databázi provozovatele.</li><li>ML-DSA-44 je postkvantový podpis NIST, takže záznamy zůstanou ověřitelné po celou dobu, po kterou je uchováváte.</li></ul>\n<p>Není to právní poradenství. VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Více: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">jak doklady fungují</a>.</p>\n",
+ "faq": [
+  [
+   "Kdy se tyto povinnosti uplatní?",
+   "Digitální omnibus k AI (nařízení (EU) 2026/1744, v platnosti od 27. července 2026) je posunul. Požadavky na vysoce rizikové systémy, včetně článku 12, se uplatní od 2. prosince 2027 u systémů uvedených v příloze III a od 2. srpna 2028 u systémů v produktech spadajících pod přílohu I. Aktuální znění ověřte v AI Act Service Desk Evropské komise."
+  ],
+  [
+   "Činí VERNOT můj systém souladným?",
+   "Ne. Logování je jedna povinnost z mnoha a soulad závisí na celém vašem systému. VERNOT může záznamy, které uchováváte, ztížit zpochybnit."
+  ],
+  [
+   "Ukládají doklady moje data?",
+   "Ne. Do logu dokladů jde jen otisk každé zprávy. Zpráva zůstává u vás."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "37cc75fcfbe1",
+ "title": "Energetika a veřejné služby: podepsané instrukce mezi agenty sítě a elektrárny",
+ "seoTitle": "AI agenti v energetice a veřejných službách: podepsané, ověřitelné instrukce",
+ "description": "Energetické společnosti přidávají AI agenty do plánování, řešení výpadků a práce v terénu. Jak podpis každé instrukce algoritmem ML-DSA umožní příjemci odmítnout změněný, špatně směrovaný nebo přehraný příkaz a co zůstává na kontrolách NERC CIP.",
+ "summary": "Změněná nastavená hodnota, špatně směrovaný pracovní příkaz nebo přehraná instrukce, odmítnuté dřív, než podle nich někdo jedná.",
+ "tldr": "<p>Když plánovací agent říká agentovi elektrárny nebo terénu, co má dělat, měl by příjemce vědět, kdo instrukci poslal, že se nezměnila, že byla určena jemu a že nejde o starou, odeslanou znovu. Podpis každé instrukce klíčem odesílatele ML-DSA-44 dává příjemci všechny čtyři kontroly. Funguje vedle kontrol NERC CIP a segmentace sítě, ne místo nich.</p>",
+ "body": "\n<h2>Kde agenti posílají příkazy</h2>\n<ul>\n<li>Předpovědní agent posílá dispečerský plán řídicímu agentovi elektrárny.</li>\n<li>Agent výpadků vytváří pracovní příkazy pro terénní čety a jejich asistenty.</li>\n<li>Agent demand response říká agentům budov nebo baterií, aby snížili zátěž.</li>\n</ul>\n<p>Každý krok je místem, kde může být zpráva změněna, poslána na špatné místo nebo odeslána dvakrát.</p>\n\n<h2>Co podepisování přidává</h2>\n<ol>\n<li>Odesílající agent podepíše instrukci vlastním klíčem a adresuje ji identifikátoru klíče jednoho příjemce.</li>\n<li>Příjemce před jednáním zkontroluje podpis, příjemce, aktuálnost a přehrání. Změněná hodnota selže s <code>bad_signature</code>, špatně směrovaná s <code>recipient_mismatch</code> a opakované odeslání s <code>replay</code>.</li>\n<li>Podepíše své potvrzení zpět, svázané s instrukcí, takže obě strany mají stejný záznam.</li>\n</ol>\n<p>Přidejte <a href=\"https://cipherandrow.com/how-it-works.html\">razítko</a> (stamp) a dvojice získá i nezávislé časové razítko, užitečné, když přezkum události zjišťuje, kdo co věděl a kdy.</p>\n\n<h2>Co to nedělá</h2>\n<ul>\n<li>Nekontroluje, zda je instrukce bezpečná. To dál určují blokády a pravidla operátora.</li>\n<li>Nezabezpečuje řídicí síť. Segmentace a řízení přístupu zůstávají na vás.</li>\n<li>Pokrývá zprávy, které podepíšete. Cokoli odeslané nepodepsané je obyčejný provoz.</li>\n</ul>\n<p>Vzor je stejný, jaký používají roboti: viz <a href=\"/robots.html\">ukázku s roboty</a>.</p>\n<p class=\"small\">VERNOT dokazuje, který klíč zprávu podepsal, že se nezměnila, pro koho byla určena a s razítkem také kdy ji viděla nezávislá strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádným pravidlem. Zatím není ve verzi 1.0, prošel jen interními revizemi a bez externího auditu a v tomto odvětví zatím nemá zákazníky. Podepisuje algoritmem ML-DSA-44. Ukázková jména a čísla jsou smyšlená.</p>",
+ "faq": [
+  [
+   "Pomáhá podepisování zpráv agentů s NERC CIP?",
+   "Může to podpořit, ne splnit. Standardy NERC CIP pokrývají přístup, řízení změn, logování a další oblasti pro kybernetická aktiva hromadné elektrizační soustavy. Podepsaná instrukce dává záznam o tom, který klíč poslal který příkaz, což pomáhá při vyšetřování a v záznamech o změnách. Jak do toho zapadne, určuje váš program souladu."
+  ],
+  [
+   "Proč post-kvantové pro systémy energetických společností?",
+   "Zařízení sítě a jejich záznamy zůstávají v provozu desítky let. Podpis vytvořený dnes klasickým klíčem by mohl být zfalšován, jakmile bude existovat dostatečně velký kvantový počítač, takže instrukce, které mají zůstat prokazatelné roky, je lepší podepisovat post-kvantovým algoritmem, jako je ML-DSA."
+  ]
+ ]
+}

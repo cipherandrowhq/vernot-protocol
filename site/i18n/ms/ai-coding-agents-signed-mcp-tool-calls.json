@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Ejen pengekodan dan DevOps: kerahkan hanya apa yang ditandatangani",
+ "seoTitle": "Panggilan alat MCP bertandatangan untuk ejen AI pengekodan dan DevOps",
+ "description": "Ejen pengekodan meminta CI mengerahkan melalui MCP. VERNOT memastikan CI mengerahkan hanya hujah bertandatangan, dan ejen menolak hasil bertandatangan selain CI.",
+ "summary": "Staging tidak boleh menjadi pengeluaran semasa penghantaran, dan hasil palsu dikesan.",
+ "tldr": "<p>Tandatangani panggilan pengerahan supaya CI hanya menjalankan hujah bertandatangan, dan semak penandatangan hasil ialah CI. Dalam larian kami staging yang ditukar kepada production gagal terikat, dan hasil yang ditandatangani ejen lain dikesan melalui id kuncinya.</p>",
+ "body": "\n<p>Ejen pengekodan memanggil alat yang mengubah sistem sebenar: kerahkan, migrasi, pusing kunci. Dua semakan penting: alat hanya menjalankan apa yang diminta ejen, dan ejen hanya mempercayai jawapan alat yang sebenar.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Apabila kami menjalankannya, menukar <code>staging</code> kepada <code>production</code> gagal terikat. Hasil yang ditandatangani ejen berdaftar lain disahkan sebagai tandatangan, tetapi id kuncinya bukan milik CI, jadi ejen menolaknya. Itulah sebab menyemak siapa yang menandatangani balasan penting: lihat <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani mesej, bahawa ia tidak diubah, kepada siapa ia ditujukan dan bila pihak ketiga melihatnya. Ia tidak menjadikan keputusan ejen betul, dan dengan sendirinya ia tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman, belum ada audit luar, dan belum ada pelanggan dalam sektor ini. Nama dan nombor contoh adalah rekaan.</p>"
+}

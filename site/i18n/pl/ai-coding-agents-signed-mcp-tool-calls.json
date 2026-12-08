@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Agenci kodujący i DevOps: wdrażaj tylko to, co podpisano",
+ "seoTitle": "Podpisane wywołania narzędzi MCP dla agentów AI do kodowania i DevOps",
+ "description": "Agent kodujący prosi CI o wdrożenie przez MCP. VERNOT sprawia, że CI wdraża tylko podpisane argumenty, a agent odrzuca wynik podpisany przez kogokolwiek poza CI. Przetestowany kod.",
+ "summary": "Staging nie może zmienić się w produkcję w tranzycie, a sfałszowany wynik zostaje wychwycony.",
+ "tldr": "<p>Podpisz wywołanie wdrożenia, tak by CI uruchamiało tylko podpisane argumenty, i sprawdź, że podpisującym wynik jest CI. W naszym przebiegu zmiana staging na production nie przeszła powiązania, a wynik podpisany przez innego agenta został wychwycony po identyfikatorze klucza.</p>",
+ "body": "\n<p>Agenci kodujący wywołują narzędzia, które zmieniają prawdziwe systemy: wdrażają, migrują, rotują klucze. Liczą się dwa sprawdzenia: narzędzie uruchamia tylko to, o co poprosił agent, a agent wierzy tylko odpowiedzi prawdziwego narzędzia.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Gdy to uruchomiliśmy, zmiana <code>staging</code> na <code>production</code> nie przeszła powiązania. Wynik podpisany przez innego zarejestrowanego agenta zweryfikował się jako podpis, ale jego identyfikator klucza nie był identyfikatorem CI, więc agent go odrzuca. Dlatego sprawdzanie, kto podpisał odpowiedź, ma znaczenie: zobacz <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n<p class=\"small\">VERNOT dowodzi, kto podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i kiedy zobaczyła ją strona trzecia. Nie czyni decyzji agenta poprawną i sam z siebie nie czyni Cię zgodnym z żadnym przepisem. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzny przegląd, jeszcze bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Przykładowe nazwy i liczby są zmyślone.</p>"
+}

@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44, 65 mi 87 mi? Boyutlar, hız ve ajan mesajları için hangisi seçilmeli",
+ "seoTitle": "ML-DSA-44 ile ML-DSA-65 ve ML-DSA-87 karşılaştırması: anahtar boyutları, imza boyutları ve hız",
+ "description": "ML-DSA-44 imzaları 2,420 bayt, ML-DSA-65 3,309 ve ML-DSA-87 4,627 bayttır. JavaScript'te ölçülen imzalama ve doğrulama süreleri, Ed25519 ile karşılaştırma ve yapay zeka ajanı mesajlarına hangi düzeyin uyduğu.",
+ "summary": "Üç FIPS 204 düzeyi yan yana, ölçtüğümüz sürelerle ve VERNOT'un bugün neden ML-DSA-44 ile imzaladığıyla.",
+ "tldr": "<p>ML-DSA (FIPS 204) üç düzeyde gelir. ML-DSA-44'ün açık anahtarı 1,312 bayt, imzası 2,420 bayttır; ML-DSA-65 için 1,952 ve 3,309; ML-DSA-87 için 2,592 ve 4,627. JavaScript testimizde imzalama 3.8, 7.0 ve 7.2 ms sürdü. Yüksek hacimli ajan mesajları için ML-DSA-44 pratik varsayılandır ve VERNOT'un bugün imzaladığı düzeydir. ML-DSA-87'yi, ABD ulusal güvenlik sistemleri için CNSA 2.0 gibi bir kural onu adıyla istediğinde seçin.</p>",
+ "body": "\n<h2>Yan yana</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Düzey</th><th>NIST kategorisi</th><th>Açık anahtar</th><th>Gizli anahtar</th><th>İmza</th><th>İmzalama</th><th>Doğrulama</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Düzey\">ML-DSA-44</td><td data-l=\"NIST kategorisi\">2</td><td data-l=\"Açık anahtar\">1,312 B</td><td data-l=\"Gizli anahtar\">2,560 B</td><td data-l=\"İmza\">2,420 B</td><td data-l=\"İmzalama\">3.8 ms</td><td data-l=\"Doğrulama\">1.0 ms</td></tr>\n<tr><td data-l=\"Düzey\">ML-DSA-65</td><td data-l=\"NIST kategorisi\">3</td><td data-l=\"Açık anahtar\">1,952 B</td><td data-l=\"Gizli anahtar\">4,032 B</td><td data-l=\"İmza\">3,309 B</td><td data-l=\"İmzalama\">7.0 ms</td><td data-l=\"Doğrulama\">2.5 ms</td></tr>\n<tr><td data-l=\"Düzey\">ML-DSA-87</td><td data-l=\"NIST kategorisi\">5</td><td data-l=\"Açık anahtar\">2,592 B</td><td data-l=\"Gizli anahtar\">4,896 B</td><td data-l=\"İmza\">4,627 B</td><td data-l=\"İmzalama\">7.2 ms</td><td data-l=\"Doğrulama\">3.1 ms</td></tr>\n<tr><td data-l=\"Düzey\">Ed25519 (post-kuantum değil)</td><td data-l=\"NIST kategorisi\">yok</td><td data-l=\"Açık anahtar\">32 B</td><td data-l=\"Gizli anahtar\">32 B</td><td data-l=\"İmza\">64 B</td><td data-l=\"İmzalama\">yok</td><td data-l=\"Doğrulama\">yok</td></tr>\n</tbody></table></div>\n<p class=\"small\">Boyutlar FIPS 204 ile sabittir. Süreler, 2026-12-06 tarihinde ölçtüğümüz medyanlardır: Node.js 22, @noble/post-quantum 0.6.1, 2.1 GHz Intel Xeon bulut sanal makinesinin bir çekirdeği; 200 imzalama/doğrulamanın ve 50 anahtar üretiminin medyanı; imzalama süresi çalıştırmadan çalıştırmaya değişir. Sizin sayılarınız farklı olacaktır; oranlar mutlak değerlerden daha iyi korunur.</p>\n\n<h2>Nasıl ölçtük</h2>\n<p>Betiğin tamamı bu. Kendiniz çalıştırın:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>Ajan mesajları için hangisi?</h2>\n<ul>\n<li><b>ML-DSA-44</b>, çok sayıda mesaj imzalıyorsanız: araç çağrıları, ajandan ajana mesajlar, makbuzlar. En küçüğü ve en hızlısıdır ve NIST güvenlik kategorisi 2'dedir: bir SHA-256 çakışması bulmak kadar zor kırılır.</li>\n<li><b>ML-DSA-65</b>, daha fazla pay istiyorsanız ve mesaj başına birkaç yüz fazladan bayt önemli değilse. Chrome'un WebCrypto rehberinin genel varsayılan olarak önerdiği düzeydir.</li>\n<li><b>ML-DSA-87</b>, bir kural onu adıyla istiyorsa, örneğin ABD ulusal güvenlik sistemleri için CNSA 2.0, ya da seyrek imzalayan ve on yıllarca dayanması gereken anahtarlar için.</li>\n</ul>\n<p>Ajanlar için boyut göründüğünden daha önemlidir. 200 baytlık bir mesajdaki 2,420 baytlık imza, ML-DSA'yı gönderdiğiniz şeyin en büyük parçası yapar. Bu yüzden, çevresindeki mesaj için sıkı bir kodlama olan <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>'yi de yaptık.</p>\n\n<h2>VERNOT ne yapar</h2>\n<p>VERNOT bugün ML-DSA-44 ile imzalar; bir amaç için atılmış imza başka bir amaç için yeniden kullanılamasın diye bir bağlam dizesiyle. ML-DSA-65 ve ML-DSA-87 seçenekleri planlanıyor. Bunlardan birine şimdi ihtiyacınız varsa <a href=\"/community.html\">topluluk sayfasında</a> bize söyleyin. JavaScript'te çalışan bir örnek için <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">JavaScript'te ML-DSA</a> yazısına bakın.</p>",
+ "faq": [
+  [
+   "ML-DSA-44, ML-DSA-65 ve ML-DSA-87 arasındaki fark nedir?",
+   "Güvenlik düzeyi ve boyut. NIST güvenlik kategorileri 2, 3 ve 5'i hedeflerler. Yüksek düzeylerin anahtarları ve imzaları daha büyük ve daha yavaştır; üçü de FIPS 204'te standartlaştırılmıştır."
+  ],
+  [
+   "Bir ML-DSA imzası ne kadar büyüktür?",
+   "ML-DSA-44 için 2,420 bayt, ML-DSA-65 için 3,309 ve ML-DSA-87 için 4,627. Bir Ed25519 imzası 64 bayttır."
+  ],
+  [
+   "ML-DSA ile Ed25519: hangisini kullanmalıyım?",
+   "Ed25519 çok daha küçüktür ve yalnızca büyük kuantum bilgisayarlar var olana kadar geçerli kalması gereken her şey için uygundur. Yıllarca kanıtlanabilir kalması gereken kayıtlar için, örneğin ajan onayları, ödemeler ve denetim izleri, ML-DSA gibi bir post-kuantum imza o zamandan sonra da çalışmaya devam eder. Bazı ekipler geçiş sırasında ikisiyle de imzalar."
+  ],
+  [
+   "VERNOT hangi ML-DSA düzeyini kullanır?",
+   "Bugün ML-DSA-44. ML-DSA-65 ve ML-DSA-87 seçenekleri planlanıyor ama henüz yapılmadı."
+  ],
+  [
+   "CNSA 2.0 ML-DSA-87 gerektirir mi?",
+   "Evet, ABD ulusal güvenlik sistemleri için CNSA 2.0 ML-DSA-87'yi adıyla belirtir. VERNOT ML-DSA-44 ile imzalar; dolayısıyla bugün CNSA 2.0'ı karşılamaz."
+  ]
+ ]
+}

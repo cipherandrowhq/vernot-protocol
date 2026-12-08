@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Produkcja: podpisane zlecenia pracy i zmiany wartości zadanych od agentów AI",
+ "seoTitle": "Agenci AI w produkcji: podpisane zlecenia pracy i zmiany wartości zadanych",
+ "description": "Fabryki dodają agentów, którzy planują zadania, zmieniają receptury i zgłaszają zlecenia konserwacji. Jak podpisanie każdej instrukcji pozwala linii odrzucić zmienioną lub odtworzoną i jak pasuje to obok IEC 62443.",
+ "summary": "Zlecenia pracy i zmiany receptur, które linia może sprawdzić, zanim je uruchomi.",
+ "tldr": "<p>Gdy agent planowania lub konserwacji wysyła zlecenie pracy, recepturę lub zmianę wartości zadanej w stronę linii, system odbierający powinien sprawdzić, kto je wysłał, że jest niezmienione i że nie jest powtórzeniem. Podpisanie każdej instrukcji kluczem ML-DSA-44 agenta daje te kontrole i zostawia zapis tego, o co poproszono. Działa obok stref i kanałów (zones and conduits) IEC 62443, a nie zamiast nich.</p>",
+ "body": "\n<h2>Gdzie agenci wydają polecenia</h2>\n<ul>\n<li>Agent harmonogramujący zwalnia zadania do komórki produkcyjnej.</li>\n<li>Agent procesu proponuje zmianę receptury lub wartości zadanej.</li>\n<li>Agent konserwacji zgłasza zlecenie pracy i blokuje maszynę.</li>\n</ul>\n\n<h2>Co dodaje podpisywanie</h2>\n<ol>\n<li>Agent podpisuje instrukcję, zaadresowaną do bramy brzegowej dla tej komórki.</li>\n<li>Brama sprawdza podpis, adresata, świeżość i powtórzenia i przekazuje dalej tylko to, co przeszło weryfikację.</li>\n<li>Podpisuje z powrotem to, co zastosowała, więc obie strony mają ten sam zapis.</li>\n</ol>\n<p>To ten sam wzorzec co w <a href=\"/robots.html\">demo robotów</a> i <a href=\"/blog/receipts-for-robot-decisions.html\">Potwierdzeniach decyzji robotów</a>.</p>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie sprawdza, czy wartość zadana jest bezpieczna. Systemy bezpieczeństwa i limity nadal decydują.</li>\n<li>Nie zabezpiecza sieci zakładu.</li>\n<li>Podpisywanie dodaje kilka milisekund i 2420-bajtowy podpis na wiadomość, więc nadaje się do poleceń i zmian, a nie do danych z czujników o wysokiej częstotliwości.</li>\n</ul>\n<p class=\"small\">VERNOT dowodzi, który klucz podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i, ze stemplem, kiedy zobaczyła ją niezależna strona. Nie sprawia, że decyzja agenta jest poprawna i sam z siebie nie czyni Cię zgodnym z żadną regułą. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Podpisuje ML-DSA-44. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czy VERNOT czyni zakład zgodnym z IEC 62443?",
+   "Nie. IEC 62443 obejmuje cały program bezpieczeństwa systemów przemysłowych. Podpisane wiadomości to jedna kontrola, która może wspierać integralność wiadomości i uwierzytelnianie między agentami a systemami, którymi sterują."
+  ],
+  [
+   "Czy sterowniki PLC mogą sprawdzać podpisy ML-DSA?",
+   "Zwykle nie bezpośrednio. Sprawdzaj podpisy w bramie lub usłudze brzegowej przed sterownikiem, a dalej przekazuj tylko instrukcje, które przeszły weryfikację."
+  ]
+ ]
+}

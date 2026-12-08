@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: bezpieczny kwantowo kosygnatariusz każdego zamówienia",
+ "seoTitle": "UCP (Universal Commerce Protocol): bezpieczne kwantowo podpisy zamówień z VERNOT",
+ "description": "Możliwość dostawcy UCP, która dodaje kosygnaturę ML-DSA obok podpisu ES256 sprzedawcy, blokuje sesję, aby nie dało się jej usunąć, i łączy zamówienie z jego mandatami AP2.",
+ "summary": "Sprzedawcy UCP podpisują zamówienia ES256. Jedna możliwość dostawcy dodaje kosygnaturę ML-DSA, nikomu niczego nie psując.",
+ "tldr": "<p>W UCP z mandatami AP2 sprzedawca podpisuje każde zamówienie ES256, aby agent nie mógł zmienić ceny ani pozycji. Ten podpis jest fundamentem mandatu klienta i jest rodzajem podpisu, który komputer kwantowy może podrobić. VERNOT dodaje możliwość dostawcy, <code>dev.vernot.commerce.evidence</code>, zgodnie z własnymi zasadami UCP dla przestrzeni nazw dostawców. Sprzedawca dodaje kosygnaturę ML-DSA (lub ML-DSA plus Ed25519) obok podpisu ES256, podpis ES256 ją obejmuje, a po wynegocjowaniu zamówienie bez niej jest odrzucane. Platformy, które z tej możliwości nie korzystają, nie widzą żadnej zmiany.</p>",
+ "body": "\n<h2>Co robi podpis sprzedawcy w UCP?</h2>\n<p>Gdy rozszerzenie AP2 Mandates w UCP jest aktywne, sprzedawca podpisuje każdą odpowiedź zamówienia: pozycje, sumy, wszystko poza polem <code>ap2</code>, w kanonicznym JSON. Platforma sprawdza go, zanim pokaże zamówienie klientowi, a mandat klienta jest zbudowany na nim. Jeśli ten podpis da się podrobić, da się podrobić także koszyk, który klient zatwierdził.</p>\n\n<h2>Co dodaje ta możliwość?</h2>\n<ol>\n<li>Sprzedawca kosygnuje zamówienie (bez <code>ap2</code> i <code>vernot</code>) swoim kluczem VERNOT, jako czytelny podpisany JSON.</li>\n<li>Kosygnatura trafia do nowego pola <code>vernot</code>.</li>\n<li>Następnie sprzedawca podpisuje ES256 <code>merchant_authorization</code> dokładnie tak, jak mówi UCP. Ponieważ wyłączone jest tylko <code>ap2</code>, ten podpis obejmuje też kosygnaturę.</li>\n</ol>\n<p>Zatem podpis ES256 chroni kosygnaturę przed podmianą, a kosygnatura chroni zamówienie przed przyszłym fałszerstwem ES256. W naszych testach zmiana ceny psuje oba, a przeniesienie kosygnatury z innego zamówienia psuje oba.</p>\n\n<h2>Jak łączy się z AP2 i płatnościami?</h2>\n<p>AP2 haszuje zamówienie sprzedawcy, aby powiązać z nim mandaty. Nasz rekord dowodowy dla zamówienia UCP zawiera ten sam skrót, więc zamówienie, oba mandaty i płatność łączą się w jedną ścieżkę. UCP nie opisuje wprost, jak jego odłączony podpis sprzedawcy staje się tokenem zamówienia AP2. Czytamy to jako ten sam podpis z przywróconym ładunkiem, który weryfikuje się tym samym kluczem. Szkic tak to opisuje.</p>\n\n<h2>Jaki jest uczciwy status?</h2>\n<p>Możliwość jest opisana w formacie UCP i zaimplementowana w naszym kodzie referencyjnym z testami. UCP nie publikuje żadnego prawdziwego podpisanego zamówienia, więc testy używają naszych własnych kluczy zgodnie z krokami UCP. Nic nie zostało jeszcze opublikowane w UCP ani na naszej domenie. Przeczytaj <a href=\"/blog/vernot-for-agent-payments.html\">przegląd w różnych protokołach</a>.</p>\n<p class=\"small\">VERNOT zapisuje, co zostało zweryfikowane, przez kogo i kiedy. Nie decyduje, czy zakup jest dozwolony; to nadal robią reguły każdego protokołu. Te powiązania to szkic w naszym kodzie referencyjnym z testami, przeszły tylko wewnętrzny przegląd i nie mają jeszcze zewnętrznego audytu, a nic nie zostało zaproponowane projektom AP2, UCP ani ACP. Przykładowe nazwy i liczby są zmyślone.</p>",
+ "faq": [
+  [
+   "Czy potrzebujemy zgody UCP, by tego używać?",
+   "Nie. UCP pozwala dostawcom publikować możliwości pod własną odwróconą nazwą domeny bez zatwierdzenia. Tylko nazwy pod dev.ucp wymagają organu UCP."
+  ],
+  [
+   "Czy to psuje platformy, które znają tylko ES256?",
+   "Nie. Weryfikują podpis ES256 sprzedawcy dokładnie tak jak wcześniej. W naszych testach weryfikator idący według własnych kroków UCP akceptuje zamówienie z kosygnaturą."
+  ],
+  [
+   "Po co blokować sesję?",
+   "UCP akceptuje żądanie, gdy zweryfikuje się którykolwiek z jego podpisów. Bez blokady usunięcie podpisu bezpiecznego kwantowo zostawiłoby sam ES256. Po wynegocjowaniu tej możliwości brakująca lub zła kosygnatura oznacza odmowę."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "委任グラント: エージェントができることへの署名付きの制限",
+ "seoTitle": "AI エージェントのための委任グラント: エージェントに許可されていたことの署名付き記録",
+ "description": "委任グラントは、発行者の鍵が署名した「このエージェントは、この制限の範囲で、この時刻まで、これらのことができる」という宣言です。エージェントのメッセージがグラントを運び、検証者はすべてのリンクを確認します。",
+ "summary": "署名は、どのエージェントが行動したかを証明します。委任グラントは、どの鍵がそれを許可し、どんな制限の範囲かを証明します。",
+ "tldr": "<p>エージェントがツールを呼び出したりタスクを承認したりしたとき、次の問いは、誰がそれを許可したかです。委任グラントは、発行者の鍵が署名した宣言で、このエージェントは、この制限(caveat)の範囲で、この時刻まで、これらのことができる、というものです。エージェントのメッセージは <code>vernot.delegation_chain</code> にグラントを載せ、受信側は、すでに信頼している鍵に対してそれぞれを確認します。証明されるのは、発行者の鍵がグラントに署名したことであり、人がその行動を承認したことではありません。</p>",
+ "body": "\n<h2>署名だけでは埋まらないギャップ</h2>\n<p>署名付きメッセージは、どのエージェントが送ったかを証明します。しかし、誰かがそのエージェントに送ることを許可したかどうかについては、何も語りません。現在、その許可は通常、設定ファイルや管理画面にあり、問題が起きたときに責められる当事者自身が管理しています。</p>\n\n<h2>グラントの仕組み</h2>\n<ul>\n<li>発行者の鍵が、対象の鍵、<code>mcp:tool:&lt;name&gt;</code>、<code>mcp:tool:*</code>、<code>a2a:task_request</code> のような操作の <code>scope</code>、<code>caveats</code> のリスト、最大 7 日間の有効期間を指定したグラントに署名します。</li>\n<li>caveat はメッセージ内の値を制限します。<code>max</code>、<code>min</code>、<code>eq</code>、<code>in</code> は署名された引数のフィールドを確認し、<code>to</code> はエージェントが宛先にできる鍵を制限します。未知の caveat タイプは確認に失敗するため、検証者は理解できない制限を無視することはありません。</li>\n<li>グラントは親グラントを指すことができるので、エージェントは自分が持つものの一部を別のエージェントに渡せます。</li>\n<li>メッセージは <code>vernot.delegation_chain</code> としてグラントを運びます。受信者は、信頼するルート鍵に対してそれらを確認します。</li>\n</ul>\n\n<h2>コードでは</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python にも同じ呼び出しがあります。<code>issue_grant</code>、<code>Vernot(..., delegation=[grant])</code>、<code>verify_delegation</code>、<code>check_message_delegation</code> です。</p>\n\n<h2>証明できること、できないこと</h2>\n<p>発行者の鍵がグラントに署名したこと、そしてメッセージがその範囲内にとどまったことを証明します。人がその行動を承認したこと、その人が本気でそうしたこと、その人の鍵が盗まれていないことは証明しません。鍵を人に結び付けることと、その鍵を保護することは、VERNOT の外で行われます。</p>\n<p><a href=\"/handoff-chains.html\">署名付き引き継ぎチェーン</a></p>",
+ "faq": [
+  [
+   "委任グラントとは何ですか?",
+   "発行者の鍵が署名した、別の鍵に行動を許可する宣言で、スコープ(たとえば <code>mcp:tool:search</code> や <code>a2a:task_request</code>)、caveat、有効期限を持ちます。"
+  ],
+  [
+   "検証者は何を確認しますか?",
+   "各グラントが、その上位の鍵によって署名されていること、あなたが信頼すると選んだルート鍵にたどり着くこと、期限切れでないこと、そしてメッセージがスコープとすべての caveat の範囲内にとどまっていることです。"
+  ],
+  [
+   "人がその行動を承認したことを証明しますか?",
+   "いいえ。証明するのは、発行者の鍵がグラントに署名したことです。その鍵が人のものかどうか、その人が本気でそうしたかどうかは、VERNOT の外で確立するものです。"
+  ]
+ ]
+}

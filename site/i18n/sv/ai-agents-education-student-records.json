@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Utbildning: signerade betyg och journaländringar från AI-agenter",
+ "seoTitle": "AI-agenter inom utbildning: signerade betyg och ändringar i studentregister",
+ "description": "Skolor och universitet prövar agenter för betygsstöd, studievägledning och register. Så visar signering av varje betyg eller registerändring vilken agent som skickade det och att inget ändrats innan det nådde registret.",
+ "summary": "Betygs- och registerändringar som studentsystemet kan kontrollera innan det sparar dem.",
+ "tldr": "<p>När en agent föreslår ett betyg, uppdaterar en studentpost eller skickar en begäran om utdrag bör det mottagande systemet veta vilken agent som skickade det och att det är oförändrat. Att signera varje ändring med agentens nyckel ger mottagaren den kontrollen, och en signerad bekräftelse ger skolan ett underlag för vad som tillämpades. Det avgör inte betyg, och regler om studenters integritet som FERPA gäller fortfarande för det ni skickar.</p>",
+ "body": "\n<h2>Där agenter rör register</h2>\n<ul>\n<li>En betygsassistent skickar föreslagna betyg till en lärare.</li>\n<li>En studievägledningsagent uppdaterar en students plan i registersystemet.</li>\n<li>En registratoragent skickar utdragsdata till en annan institution.</li>\n</ul>\n\n<h2>Vad signering tillför</h2>\n<ol>\n<li>Agenten signerar ändringen, adresserad till registersystemet.</li>\n<li>Systemet kontrollerar signatur, mottagare, aktualitet och återuppspelning innan det sparar.</li>\n<li>Lärarens godkännande är ett separat signerat meddelande som namnger exakt vilket förslag det gäller.</li>\n</ol>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det gör inte ett betyg rättvist eller korrekt.</li>\n<li>Signering krypterar inte som standard; signera och kryptera studentdata som skickas mellan system.</li>\n<li>Det visar vilken nyckel som signerade. Knyt varje persons nyckel till personens egen inloggning.</li>\n</ul>\n<p class=\"small\">VERNOT visar vilken nyckel som signerade ett meddelande, att det inte ändrats, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att ni uppfyller någon regel. Det är ännu inte version 1.0, har bara granskats internt, har ingen extern granskning och har ännu inga kunder inom den här branschen. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Hjälper signering med FERPA?",
+   "Inte direkt. FERPA reglerar vem som får se och ändra studenters utbildningsregister. Signering visar vilken agent som skickade en ändring och att den inte ändrats, vilket hjälper er att föra en korrekt förteckning över ändringar. Åtkomstkontroll och samtycke är fortfarande ert ansvar."
+  ],
+  [
+   "Bör en agents betyg vara slutgiltigt?",
+   "Det är ett policyval för skolan. Ett signerat förslag och ett separat signerat godkännande från lärarens konto håller de två stegen åtskilda i underlaget."
+  ]
+ ]
+}

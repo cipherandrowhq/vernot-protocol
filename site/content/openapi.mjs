@@ -1,0 +1,176 @@
+// OpenAPI 3.1 description of the open, no-key VERNOT endpoints, served at /openapi.json and listed in
+// /.well-known/api-catalog (RFC 9727) and llms.txt, so agents can find and call them. Keep in step with
+// src/index.ts (IP_LIMITED_PUBLIC_PATHS); test/agent-access.nodetest.mjs checks the paths.
+const HEX64 = { type: "string", pattern: "^[0-9a-f]{64}$" };
+const LIMIT = "Open, no API key. Limited to 60 requests a minute per IP; over that the answer is 429.";
+// Hourly public anchoring is planned, not live: set ANCHORING=1 once it ships (same flag as cipherandrow.com).
+const ANCHORING = process.env.ANCHORING === "1";
+const ERR = { description: "Error", content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } };
+
+// live = false (VERNOT Cloud on a waitlist): same routes, labelled as not live yet, so agents don't call them.
+const NOT_LIVE = opens => `Not live yet: this is the VERNOT Cloud API, available when VERNOT Cloud opens (${opens}; waitlist now). Do not call these endpoints until then. `;
+export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
+  openapi: "3.1.0",
+  ...(live ? {} : { "x-status": "not-live" }),
+  info: {
+    title: live ? "VERNOT open API" : "VERNOT Cloud API (available when VERNOT Cloud opens)",
+    version: "draft-00",
+    summary: "Look up registered agent keys, check a signed VERNOT message as a third party, and read the receipt log.",
+    description: `${live ? "" : NOT_LIVE(opens)}Verifying a VERNOT message needs no service: any FIPS 204 (ML-DSA-44) library can do it with the signer's public key. These endpoints help agents that do not hold the key yet. ${LIMIT} Full docs: ${site}/spec.html.`,
+    contact: { email: "security@cipherandrow.com" },
+    license: { name: "Spec terms", url: `${site}/spec.html#ipr` },
+  },
+  servers: [{ url: api, description: live ? "VERNOT engine" : "VERNOT Cloud API, available when VERNOT Cloud opens (waitlist)" }],
+  externalDocs: { url: `${site}/llms.txt`, description: "Summary for language models" },
+  paths: {
+    "/api/vernot/public-keys/{key_id}": {
+      get: {
+        operationId: "getPublicKey",
+        summary: "Look up an agent's public key by key id",
+        description: `Returns public fields only. With signed=1 the record is signed by the registry key, so a checker can trust it without trusting the connection; signed records expire after 5 minutes. ${LIMIT}`,
+        parameters: [
+          { name: "key_id", in: "path", required: true, description: "SHA-256 of the public key, 64 lowercase hex", schema: HEX64 },
+          { name: "signed", in: "query", required: false, schema: { type: "string", enum: ["1"] } },
+        ],
+        responses: {
+          200: { description: "The key record", content: { "application/json": { schema: { type: "object", properties: {
+            key_id: HEX64, public_key_b64: { type: "string" }, algorithm: { type: "string", enum: ["ML-DSA-44", "MLDSA44-Ed25519", "X-Wing"] },
+            agent_id: { type: "string" }, registered_at: { type: "string", format: "date-time" }, expires_at: { type: ["string", "null"] },
+            revoked_at: { type: ["string", "null"] }, formats: { type: "array", items: { type: "string" } },
+            status: { type: "string", enum: ["active", "revoked", "expired"] } } } } } },
+          400: ERR, 404: ERR, 429: ERR, 503: ERR,
+        },
+      },
+    },
+    "/api/vernot/verify": {
+      post: {
+        operationId: "verifyMessage",
+        summary: "Check a signed VERNOT message as a third party",
+        description: `Says whether the signature matches a registered, active key. It does not check freshness or replay, so a "verified": true answer never authorizes an action: the receiving agent verifies locally with its own replay store (spec section 11). Formats NQ, NQ2, NQ3 and BQE suites 3 and 4. Up to 256 KB. ${LIMIT}`,
+        requestBody: { required: true, content: {
+          "application/json": { schema: { oneOf: [
+            { type: "object", required: ["wire"], properties: { wire: { type: "string", description: "The signed wire, base64url or base64" } } },
+            { type: "object", required: ["envelope"], properties: { envelope: { type: "object", required: ["wire"], properties: { wire: { type: "string" } } } } },
+          ] } },
+          "application/octet-stream": { schema: { type: "string", contentMediaType: "application/octet-stream" } },
+        } },
+        responses: {
+          200: { description: "The check result. verified is false with a reason when the message does not check out.", content: { "application/json": { schema: { type: "object", required: ["verified"], properties: {
+            verified: { type: "boolean" },
+            reason: { type: "string", description: "Why it failed, for example unreadable, key_unknown, format_not_allowed, bad_signature, truncated, invalid_message, key_revoked or key_expired" },
+            signature_valid: { type: "boolean" },
+            signer: { type: "object", properties: { key_id: HEX64, agent_id: { type: "string" }, status: { type: "string" } } },
+            format: { type: "string" }, sha256: HEX64, signer_key_id: HEX64, recipient_key_id: { type: ["string", "null"] },
+            freshness_checked: { const: false }, replay_checked: { const: false }, note: { type: "string" } } } } } },
+          400: ERR, 405: ERR, 413: ERR, 429: ERR, 503: ERR,
+        },
+      },
+    },
+    "/api/vernot/anchors": {
+      get: {
+        operationId: "listAnchors",
+        summary: ANCHORING ? "Hourly public timestamp anchors of the receipt log" : "Public timestamp anchors of the receipt log (planned, not live yet)",
+        description: `${ANCHORING ? "Each anchor ties log checkpoints to independent timestamp authorities." : "Planned: each anchor will tie log checkpoints to independent timestamp authorities. Anchoring is not live yet."} ${LIMIT}`,
+        parameters: [
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 48, default: 24 } },
+          { name: "before", in: "query", schema: { type: "integer" } },
+        ],
+        responses: { 200: { description: "Newest first", content: { "application/json": { schema: { type: "object", properties: { anchors: { type: "array", items: { type: "object" } } } } } } }, 400: ERR, 429: ERR, 503: ERR },
+      },
+    },
+    "/api/vernot/revocations/consistency": {
+      get: {
+        operationId: "revocationConsistency",
+        summary: "Consistency proof between two sizes of the revocation log",
+        description: `RFC 9162 consistency proof, for example from an anchored size to now. ${LIMIT}`,
+        parameters: [
+          { name: "from", in: "query", required: true, schema: { type: "integer", minimum: 0 } },
+          { name: "to", in: "query", schema: { type: "integer" } },
+        ],
+        responses: { 200: { description: "Proof hashes", content: { "application/json": { schema: { type: "object", properties: { from: { type: "integer" }, to: { type: "integer" }, hashes: { type: "array", items: { type: "string" } } } } } } }, 400: ERR, 429: ERR, 503: ERR },
+      },
+    },
+    ...agentSignup(),
+  },
+  components: { securitySchemes: { apiKey: { type: "apiKey", in: "header", name: "X-API-Key", description: "A VERNOT Cloud API key of the account the plan is for." } } },
+  "x-vernot-waitlist": `${cloud}/openapi.json`,
+});
+
+// RFC 9727 api-catalog: a linkset pointing at the description and the docs.
+export const apiCatalog = ({ api, site }) => ({
+  linkset: [{
+    anchor: api,
+    "service-desc": [{ href: `${site}/openapi.json`, type: "application/openapi+json" }],
+    "service-doc": [{ href: `${site}/spec.html`, type: "text/html" }],
+    "service-meta": [{ href: `${site}/llms.txt`, type: "text/plain" }],
+  }],
+});
+
+// VERNOT Cloud sign-up for agents (src/vernot/portal/agentDrafts.ts). Agents prepare, people confirm:
+// an agent never accepts terms or pays.
+export const AGENT_RULE = "Agents prepare, people confirm: an agent never accepts terms or pays. A person confirms in the dashboard.";
+export const AGENT_KEY_PATHS = ["/api/vernot/drafts", "/api/vernot/drafts/current"];
+const OBJ = { type: "object" };
+const JSON_OBJ = d => ({ description: d, content: { "application/json": { schema: OBJ } } });
+const agentSignup = () => ({
+  "/api/vernot/enterprise/prices": {
+    get: {
+      operationId: "enterprisePrices", tags: ["agent sign-up"],
+      summary: "Plans, Enterprise prices and add-ons, and how agents use this API",
+      description: `${LIMIT} ${AGENT_RULE}`,
+      responses: { 200: JSON_OBJ("Plans and prices"), 429: ERR },
+    },
+  },
+  "/api/vernot/enterprise/quote": {
+    post: {
+      operationId: "enterpriseQuote", tags: ["agent sign-up"],
+      summary: "The exact Enterprise quote the dashboard shows for these inputs",
+      description: `${LIMIT} A quote is not an order. ${AGENT_RULE}`,
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["input"], properties: {
+        input: { type: "object", description: "For example seats, sso, support, expected_stamps" },
+        billing: { type: "string", enum: ["card", "invoice"], default: "card" },
+      } } } } },
+      responses: { 200: JSON_OBJ("Quote, with review_reasons when staff must review it"), 400: ERR, 429: ERR },
+    },
+  },
+  "/api/vernot/sandbox/request": {
+    post: {
+      operationId: "requestSandbox", tags: ["agent sign-up"],
+      summary: "Ask for a free sandbox for a person",
+      description: "The person gets an email with a link to confirm. The request counts only after they confirm it; then our team reviews it. Agents cannot confirm for them. 10 requests an hour per IP and 2 a day per email.",
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email"], properties: {
+        email: { type: "string", format: "email" }, name: { type: "string", maxLength: 80 }, company: { type: "string", maxLength: 120 },
+        building: { type: "string", maxLength: 300 }, agent_name: { type: "string", maxLength: 80 },
+      } } } } },
+      responses: { 202: JSON_OBJ("Confirmation email sent to the person"), 400: ERR, 429: ERR, 502: ERR },
+    },
+  },
+  "/api/vernot/drafts": {
+    post: {
+      operationId: "prepareDraft", tags: ["agent sign-up"], security: [{ apiKey: [] }],
+      summary: "Prepare a plan change for a person to confirm",
+      description: `${AGENT_RULE} The account's owners get an email and see the draft in the dashboard. One draft per account; a new one replaces it; drafts expire after 7 days. At most 10 a day per account. Paid plans open when VERNOT Cloud launches; until then the answer is 403 not_open. Send {"signed_b64": "<wire>"} instead to sign the draft with an agent key registered to the account (optionally with a delegation chain).`,
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: {
+        product: { type: "string", enum: ["enterprise", "payg", "badge", "review"] },
+        input: { type: "object", description: "Enterprise inputs, as for the quote" },
+        billing: { type: "string", enum: ["card", "invoice"] },
+        monthly_cap: { type: "number", description: "Pay as you go only" },
+        note: { type: "string" }, agent_name: { type: "string" },
+        signed_b64: { type: "string", description: "A signed VERNOT task_request carrying the draft as content" },
+      } } } } },
+      responses: { 202: JSON_OBJ("Draft prepared; a person confirms it"), 400: ERR, 401: ERR, 403: ERR, 409: ERR, 429: ERR },
+    },
+  },
+  "/api/vernot/drafts/current": {
+    get: {
+      operationId: "getDraft", tags: ["agent sign-up"], security: [{ apiKey: [] }],
+      summary: "The draft and how it ended: awaiting, confirmed, discarded or expired",
+      responses: { 200: JSON_OBJ("Draft, plan and any Enterprise order"), 401: ERR, 404: ERR },
+    },
+    delete: {
+      operationId: "withdrawDraft", tags: ["agent sign-up"], security: [{ apiKey: [] }],
+      summary: "Withdraw the draft",
+      responses: { 200: JSON_OBJ("Withdrawn"), 401: ERR, 409: ERR },
+    },
+  },
+});

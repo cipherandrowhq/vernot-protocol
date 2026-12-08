@@ -1,0 +1,23 @@
+{
+ "src": "3ba9c549544e",
+ "title": "ABA Formal Opinion 512 a koncepty od AI: záznam o tom, kdo co zkontroloval",
+ "seoTitle": "ABA Formal Opinion 512: dohled nad generativní AI a vedení záznamu o přezkumu právníkem",
+ "description": "ABA Formal Opinion 512 žádá právníky, aby generativní AI chápali, dohlíželi na ni a ověřovali ji. Po případech vymyšlených citací chtějí kanceláře důkaz, který koncept právník zkontroloval a schválil. Jak ho vést.",
+ "summary": "Co Opinion 512 žádá od právníků používajících AI a jednoduchý způsob, jak zaznamenat, který koncept každý právník zkontroloval, aby otázka nikdy nestála na paměti.",
+ "tldr": "<p>ABA Formal Opinion 512 (červenec 2024) uplatňuje stávající etická pravidla na generativní AI: odbornou způsobilost, důvěrnost, komunikaci s klientem, poctivost vůči soudu, dohled a odměny. Jeho praktické sdělení je, že právník zůstává odpovědný za to, co nástroj vytvoří, a musí to zkontrolovat. Když podání dopadne špatně, ptáme se, který koncept AI vytvořila, co se změnilo a kdo ho zkontroloval. Pokud koncipující agent podepíše každý koncept a kontrolující právník podepíše schválení, které jmenuje přesný koncept, kancelář takový záznam má. Citace za vás nekontroluje.</p>",
+ "body": "\n<h2>Co stanovisko žádá</h2>\n<p>Opinion 512 nevytváří nová pravidla. Prochází stávající Model Rules a uplatňuje je na nástroje generativní AI: odbornou způsobilost (1.1), důvěrnost (1.6), komunikaci (1.4), opodstatněné nároky a poctivost vůči soudu (3.1, 3.3), dohled nad právníky a nepravníky (5.1, 5.3) a odměny (1.5). Společná nit: právník zůstává odpovědný za výsledek práce, ať byl vypracován jakkoli.</p>\n<p>Soudy to zdůraznily sankcemi. Od případu Mata v. Avianca v roce 2023 soudci sankcionovali právníky za podání citující neexistující případy a mnoho soudů má nyní stálé příkazy k používání AI v podáních.</p>\n\n<h2>Otázka poté, co se něco pokazí</h2>\n<p>Když se ukáže, že podání obsahuje vymyšlenou citaci, kancelář musí rychle odpovědět: který nástroj koncept vytvořil, co říkal, co koncipient změnil a který partner schválil kterou verzi? Odpověď se obvykle skládá z historie dokumentu, logů chatu a paměti.</p>\n\n<h2>Záznam, který odpoví</h2>\n<ol>\n<li><b>Koncipující agent podepíše každý koncept.</b> Podepsaná zpráva nese hash konceptu, číslo kauzy a identifikátor klíče agenta.</li>\n<li><b>Kontrolující právník podepíše schválení, které koncept jmenuje.</b> Odkazuje na přesný hash, takže ho později nelze číst jako schválení jiné verze.</li>\n<li><b>Volitelně obojí dostane nezávislé časové razítko</b> od <a href=\"https://cipherandrow.com/how-it-works.html\">razítka</a>, takže pořadí událostí nestojí jen na hodinách kanceláře.</li>\n</ol>\n<p>Později může kdokoli zkontrolovat, která verze byla schválena, kterým klíčem a že se od té doby nic nezměnilo. To se hodí při přezkumu dohledu, při nároku z odpovědnosti za chybu nebo v odpovědi na příkaz soudu k vysvětlení.</p>\n\n<h2>Omezení, která je třeba mít jasná</h2>\n<ul>\n<li>Podpis prokazuje, který klíč podepsal. Neprokazuje, že právník koncept četl. Klíč každého právníka svažte s ním pomocí vlastního přihlášení a držte ho pod jeho kontrolou.</li>\n<li>Nekontroluje citace, citáty ani závěry rozhodnutí.</li>\n<li>Důvěrnost klienta se stále vztahuje na každou službu, které koncepty posíláte. Razítko dnes přijímá podepsanou zprávu, aby zkontrolovalo její podpis, a jeho log uchovává jen hashe. Koncepty můžete podepisovat bez razítkování a nic kancelář neopustí.</li>\n</ul>\n<p class=\"small\">VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Podepisuje pomocí ML-DSA-44. Nic z toho není právní poradenství.</p>",
+ "faq": [
+  [
+   "Co říká ABA Formal Opinion 512?",
+   "Vydáno 29. července 2024, šlo o první formální stanovisko ABA ke generativní AI. Říká, že právníci používající tyto nástroje musí chápat jejich přínosy a rizika (odborná způsobilost), chránit informace klienta (důvěrnost), případně informovat klienty (komunikace), nezavádět soudy (poctivost), dohlížet na právníky a zaměstnance, kteří je používají (pravidla 5.1 a 5.3), a spravedlivě účtovat související čas."
+  ],
+  [
+   "Vyžaduje Opinion 512 auditní stopu?",
+   "Ne. Záznamy nepředepisuje. Kanceláře je vedou, protože na otázky dohledu a poctivosti se odpovídá snáze se záznamem o tom, co nástroj vytvořil a kdo to zkontroloval, než bez něj."
+  ],
+  [
+   "Může podepisování zachytit vymyšlené citace?",
+   "Ne. Podpis zaznamenává, kdo koncept vytvořil nebo schválil a že se od té doby nezměnil. Zkontrolovat, že každá citace existuje a říká to, co podání tvrdí, je stále úkol pro člověka."
+  ]
+ ]
+}

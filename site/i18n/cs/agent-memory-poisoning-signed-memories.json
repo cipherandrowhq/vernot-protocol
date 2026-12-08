@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Podepsané paměti: ať si agenti nevybavují, co nikdo nenapsal",
+ "seoTitle": "Memory poisoning u agentů (OWASP ASI06): podepisujte zápisy do paměti a ověřujte je při vybavení",
+ "description": "OWASP uvádí memory a context poisoning jako riziko agentních systémů. Ukládejte každou paměť jako podepsanou zprávu VERNOT a ověřte ji při vybavení, upravený záznam se zahodí.",
+ "summary": "Paměťová úložiště uchovávají, co se agenti naučili. Podepište každý zápis, ověřte každé vybavení a záznam, který někdo upravil, se k modelu nikdy nedostane.",
+ "tldr": "<p>OWASP Top 10 for Agentic Applications uvádí memory a context poisoning (ASI06): špatné záznamy podstrčené do paměti agenta a později znovu použité, někdy i jinými agenty. Ukládejte každou paměť jako podepsanou zprávu VERNOT a ověřujte ji při každém vybavení. Paměť, kterou někdo v úložišti upravil nebo zapsal bez důvěryhodného klíče, kontrolou neprojde a zahodí se dřív, než ji model uvidí. Nebrání to důvěryhodnému agentovi, aby uložil nepravdu; dokazuje to, kdo každou paměť zapsal a že ji od té doby nikdo nezměnil.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> se zabývá memory a context poisoning: záznamy podstrčené do paměti agenta, které později řídí jeho chování nebo chování dalších agentů sdílejících stejné úložiště.</p>\n\n<h2>Jak pomáhá podepisování?</h2>\n<p>Uložte každou paměť jako podepsanou zprávu VERNOT od agenta, který se to naučil, ke klíči paměťového úložiště. Při vybavení ji ověřte. Úložiště se tak stane souborem podepsaných výroků: každý říká, kdo ho zapsal, a jakákoli změna ho poruší.</p>\n\n<h2>Krok 1: podepište při zápisu, ověřte při vybavení</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Vypíše <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Skutečná paměť se vrátí spolu se svým autorem; záznam upravený na NET-90 se zahodí dřív, než ho uvidí jakýkoli model.</p>\n\n<h2>Co to nedělá</h2>\n<ul>\n<li>Neposuzuje pravdivost. Důvěryhodný agent, kterého někdo napálí, aby uložil nepravdivý fakt, ho přesto podepíše. Dodržujte i ostatní doporučení OWASP: oddělené jmenné prostory, vypršení platnosti neověřených záznamů a možnost návratu zpět.</li>\n<li>Přidává 2,484 bajtů na jednu paměť. Pro fakta a rozhodnutí je to v pořádku; u rozsáhlých dokumentů podepište hash a soubor uložte jako odkaz.</li>\n<li>VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu.</li>\n</ul>\n<p>Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Zastaví to veškeré memory poisoning?",
+   "Ne. Zastaví upravené záznamy a zápisy od klíčů, kterým nedůvěřujete. Důvěryhodný agent, kterého někdo napálí, aby uložil nepravdu, ji přesto podepíše. Dodržujte i ostatní doporučení OWASP: jmenné prostory, vypršení platnosti a kontrolu toho, co se ukládá."
+  ],
+  [
+   "Funguje to s vektorovými úložišti?",
+   "Ano. Embedding si ponechte pro vyhledávání a podepsanou zprávu uložte vedle něj. Před použitím textu ověřujte zprávu, ne embedding."
+  ],
+  [
+   "V jakém režimu mám ověřovat?",
+   "V režimu archive: kontroluje podpis a klíč bez pětiminutového okna, protože paměti jsou ze své podstaty staré."
+  ]
+ ]
+}

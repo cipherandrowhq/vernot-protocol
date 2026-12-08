@@ -1,0 +1,19 @@
+{
+ "src": "651223a365a5",
+ "title": "DID 与 VERNOT:哪些密钥可以代表一个组织",
+ "seoTitle": "AI 智能体的去中心化标识符:把 VERNOT 密钥与组织的 DID 关联",
+ "description": "签名证明是哪个密钥签的名,经过验证的密钥所有者则证明背后是哪个组织:组织在自己的域名或 DID 文档中列出智能体密钥,由 VERNOT 校验。",
+ "summary": "密钥记录中的标签不能证明所有权,组织自己发布的密钥列表才可以,VERNOT 会替您检查。",
+ "tldr": "<p>VERNOT 签名证明是哪个密钥签的名。该密钥背后是哪个组织,则是另一个问题。密钥记录可以带任意标签,注册表账户也不等于公司名称。因此 VERNOT 让组织自己说明哪些密钥可以代表它:放在自己域名下的密钥列表中,或放在其 <code>did:web</code> 文档中。在我们的演示中,一个外部人员标注为“acme”的密钥签出了一条有效消息;所有者检查拒绝了它,因为 acme 的列表中没有该密钥。</p>",
+ "body": "\n<p><a href=\"https://www.w3.org/TR/did-core/\">DID</a> 文档让组织可以发布能够代表它行事的密钥。VERNOT 密钥可以放入其 <code>assertionMethod</code> 列表。</p>\n<h2>演示</h2>\n<pre><code>__CODE:crossovers2:48-51__</code></pre>\n<p>对 acme 的真实智能体输出 <code>5 true acme true</code>,对外部人员输出 <code>5 true acme false</code>。两个签名都能验证,两条记录都写着 acme;只有 DID 能把它们区分开。</p>\n<h2>为什么这很重要</h2>\n<p>注册表可以证明是哪个账户注册了某个密钥,却无法证明该账户就是您以为的那家公司。因此,请先验证签名,再对照组织自己掌控的列表检查该密钥。</p>\n<h2>经过验证的密钥所有者</h2>\n<p>组织在 <code>https://its-domain/.well-known/vernot-keys.json</code> 列出自己的智能体密钥。使用托管 API 验证时指明该域名,只有当该文件列出了这个密钥,结果才会显示 <code>owner_verified: true</code>。每个托管结果都带有 <code>owner_verified</code>,因此缺失的检查一目了然。在各 SDK 中,<code>OwnerDomainChecker</code> 执行同样的检查。本演示中外部人员的密钥会得到 <code>key_not_listed</code>。该检查遵循失败即拒绝的原则:文件缺失、被重定向或格式错误,都不会通过验证。它以草案形式包含在候选发布版本中,在 1.0 之前可能会有变化。</p>\n<p>VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。演示运行在候选发布版本上;完整脚本为 <code>content/code/crossovers2.mts</code>。更多内容:<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "托管的 VERNOT 注册表会验证所有者吗?",
+   "所有者是注册该密钥的账户。要检查组织,请在验证时指明其域名:VERNOT 会获取该域名的密钥列表并报告 owner_verified。如果密钥未被列出,该消息就不可据以采取行动。"
+  ],
+  [
+   "用哪种 DID 方法?",
+   "演示使用保存在内存中的 did:web 风格文档。在生产环境中,did:web 通过 HTTPS 从组织自己的域名获取。"
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "4153340f1822",
+  "title": "OpenTelemetry và VERNOT: trace cho biết thông điệp nào đã được xác minh",
+  "seoTitle": "OpenTelemetry cho AI agent: ghi kết quả kiểm tra thông điệp có chữ ký vào span",
+  "description": "Trace OpenTelemetry cho biết agent của bạn đã làm gì. VERNOT cho biết ai gửi từng thông điệp và thông điệp chưa bị sửa. Ghi kết quả kiểm tra vào span xử lý nó.",
+  "summary": "Trace cho bạn biết điều gì đã xảy ra bên trong hệ thống. Chữ ký chứng minh agent khác đã gửi gì. Hãy ghi kết quả kiểm tra vào span.",
+  "tldr": "<p>Trace OpenTelemetry ghi lại những gì agent của bạn đã làm: agent nào được gọi, công cụ nào đã chạy, mất bao lâu. Quy ước span cho GenAI agent của OpenTelemetry (vẫn đang ở trạng thái Development) đặt tên cho các span như <code>invoke_agent</code>. Tuy nhiên, trace là bản ghi của chính bạn và không thể chứng minh agent khác đã gửi gì cho bạn. Hãy xác minh từng thông điệp VERNOT đến ngay trong span xử lý nó, rồi ghi lại kết quả: đã xác minh hay chưa, key id của bên gửi, message id và lý do từ chối (nếu có). Khi đó trace cho thấy công việc nào đã chạy trên thông điệp mà bạn có thể chứng minh, và công việc nào thì không.</p>",
+  "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">Quy ước span cho GenAI agent của OpenTelemetry</a> mô tả các span cho việc tạo và gọi agent, chạy công cụ và lập kế hoạch. Chúng vẫn đang ở trạng thái Development. VERNOT khớp với các quy ước này.</p>\n\n<h2>Mỗi bên cho bạn biết điều gì?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Trace OpenTelemetry</th><th>Chữ ký VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Trả lời</td><td>Cái gì đã chạy, theo thứ tự nào, mất bao lâu</td><td>Ai đã gửi thông điệp này, và nó có còn nguyên vẹn không</td></tr>\n<tr><td>Do ai ghi</td><td>Các dịch vụ của chính bạn</td><td>Khóa của agent gửi</td></tr>\n<tr><td>Bằng chứng với bên khác</td><td>Không: đó là bản ghi của bạn</td><td>Có: bất kỳ ai có khóa công khai đều có thể kiểm tra</td></tr>\n</tbody></table></div>\n\n<h2>Bước 1: xác minh ngay trong span xử lý thông điệp</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>In ra <code>A true replay</code>: lần gửi đầu tiên được xác minh, còn cùng thông điệp đó gửi lại sẽ bị từ chối vì là replay. Cả hai kết quả đều nằm trên span của chúng.</p>\n\n<h2>Nên ghi gì vào span?</h2>\n<ul>\n<li>Thông điệp có được xác minh hay không, và lý do từ chối nếu không.</li>\n<li>Key id của bên gửi và message id, để trace liên kết được tới thông điệp đã ký.</li>\n<li>Không ghi chữ ký hay nội dung thông điệp. Hãy giữ bản đã ký (wire) trong kho thông điệp của bạn.</li>\n</ul>\n<p>Các tên <code>vernot.*</code> là đề xuất của chúng tôi, không phải quy ước của OpenTelemetry. VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Xem thêm: <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>\n",
+  "faq": [
+    [
+      "VERNOT có thay thế tracing không?",
+      "Không. Tracing cho thấy thời gian và luồng xử lý bên trong hệ thống của bạn. VERNOT chứng minh ai đã gửi một thông điệp và thông điệp đó không bị thay đổi. Hai bên trả lời hai câu hỏi khác nhau."
+    ],
+    [
+      "Các thuộc tính vernot.* có thuộc OpenTelemetry không?",
+      "Không. Đó là các thuộc tính tùy chỉnh do chúng tôi đề xuất. Quy ước GenAI của OpenTelemetry không định nghĩa chữ ký thông điệp."
+    ],
+    [
+      "Có nên đưa chữ ký vào trace không?",
+      "Không. Hãy ghi kết quả, key id và message id. Giữ bản đã ký (wire) trong kho thông điệp của bạn, nơi có thể kiểm tra lại sau này."
+    ]
+  ]
+}

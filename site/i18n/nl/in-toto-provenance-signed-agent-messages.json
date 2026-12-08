@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto en VERNOT: van een bericht terug naar de build",
+ "seoTitle": "in-toto- en SLSA-provenance voor AI-agents: koppel ondertekende berichten aan een geattesteerde build",
+ "description": "in-toto attesteert hoe een agent is gebouwd. VERNOT ondertekent wat hij zegt. Koppel de twee en een ontvanger kan een bericht weigeren van een sleutel die geen enkele geattesteerde build ooit had.",
+ "summary": "Supply-chainattestaties dekken de code. Ondertekende berichten dekken wat de code zegt. Door ze te koppelen vangt u sleutels die buiten de pipeline zijn uitgerold.",
+ "tldr": "<p>in-toto en SLSA beschrijven hoe software is gebouwd: welke bron, welke builder, welke digest van de output. Ze zeggen niets over wat de draaiende agent later verstuurt. VERNOT ondertekent elk bericht, maar accepteert op zichzelf elke geregistreerde sleutel. Zet de key-id van de agent in de build-attestatie en de ontvanger kan een bericht naar een build herleiden. In onze demo werd een bericht van een sleutel die buiten de pipeline was geregistreerd als handtekening geverifieerd, maar faalde het de provenancecontrole.</p>",
+ "body": "\n<p>Een <a href=\"https://in-toto.io/\">in-toto</a>-statement zegt welk artefact een build heeft opgeleverd. Voeg de VERNOT-key-ids van de agent aan dat statement toe en een bericht is terug te herleiden naar zijn build.</p>\n<h2>De demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Print <code>4 true true</code> voor de agent uit de geattesteerde build en <code>4 true false</code> voor een sleutel die daarbuiten is geregistreerd. Beide handtekeningen zijn geldig; slechts één sleutel komt in een attestatie voor.</p>\n<div class=\"scroll\"><table><thead><tr><th>Aanval</th><th>Alleen in-toto</th><th>Alleen VERNOT</th><th>Beide</th></tr></thead><tbody>\n<tr><td>Onbevoegde deployment met een eigen geregistreerde sleutel</td><td>Niet gezien: er wordt geen build ondertekend</td><td>Geaccepteerd: de sleutel is geregistreerd</td><td>Geweigerd: geen enkele attestatie noemt de sleutel</td></tr>\n<tr><td>Bericht na verzending gewijzigd</td><td>Niet gezien</td><td>Geweigerd</td><td>Geweigerd</td></tr>\n</tbody></table></div>\n<p>Beperkingen: de demo modelleert de in-toto-layout zonder Sigstore, en een sleutel die uit een geattesteerde deployment is gekopieerd, komt nog steeds door de controle. Bewaar sleutels in hardware of een secretsstore.</p>\n<p>VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. De demo draait op de release candidate; het volledige script is <code>content/code/crossovers2.mts</code>. Meer: <a href=\"/how-to-use.html\">Zo gebruikt u VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Is dit Sigstore?",
+   "Nee. De demo gebruikt de in-toto Statement v1-layout, ondertekend met een ML-DSA-44-builder-sleutel via VERNOT. Fulcio en Rekor van Sigstore worden niet gebruikt."
+  ],
+  [
+   "Wat bewijst het?",
+   "Dat de sleutel die het bericht ondertekende, werd genoemd in een build-attestatie van een builder die u vertrouwt. Het bewijst niet dat de draaiende code na de deployment niet is gewijzigd."
+  ]
+ ]
+}

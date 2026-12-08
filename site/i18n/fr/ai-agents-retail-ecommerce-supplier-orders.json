@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Commerce de détail et e-commerce : commandes, changements de prix et remboursements signés entre agents",
+ "seoTitle": "Agents d'IA dans le commerce de détail et l'e-commerce : commandes, prix et remboursements signés",
+ "description": "Les détaillants ajoutent des agents pour les achats, les prix et les retours. Signer chaque commande, changement de prix et remboursement empêche une version modifiée ou rejouée.",
+ "summary": "Des commandes d'achat, changements de prix et remboursements que les deux parties peuvent vérifier et conserver.",
+ "tldr": "<p>Au sein d'un détaillant, des agents réapprovisionnent désormais les stocks auprès des fournisseurs, modifient les prix et approuvent les remboursements. Chacun est un message que quelqu'un pourrait altérer ou rejouer. Signer chacun avec la clé de l'agent émetteur, adressé à un seul destinataire, permet au destinataire de refuser un prix, une quantité ou un montant de remboursement modifié, et une réponse signée donne aux deux parties le même enregistrement. Pour le paiement et le règlement par des agents, voir <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT pour les paiements d'agents</a>.</p>",
+ "body": "\n<h2>Où les agents déplacent de l'argent et des stocks</h2>\n<ul>\n<li>Un agent d'achats envoie des bons de commande à l'agent de commandes d'un fournisseur.</li>\n<li>Un agent de tarification pousse des changements de prix vers la boutique et les fiches des places de marché.</li>\n<li>Un agent des retours approuve des remboursements auprès du système de paiement.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent émetteur signe la commande, le changement de prix ou le remboursement, adressé à un seul destinataire.</li>\n<li>Le destinataire contrôle la signature, le destinataire, la fraîcheur et le rejeu. Une quantité modifiée échoue avec <code>bad_signature</code> ; un remboursement envoyé deux fois échoue avec <code>replay</code>.</li>\n<li>Il signe une confirmation liée à l'identifiant de la requête.</li>\n</ol>\n<p>Quand un fournisseur conteste une commande, un <a href=\"https://cipherandrow.com/how-it-works.html\">cachet</a> donne aux deux parties un horodatage indépendant de son envoi.</p>\n\n<h2>Ce qu'il ne fait pas</h2>\n<ul>\n<li>Il ne décide pas si un prix ou un remboursement est raisonnable. Ce sont vos règles qui le font.</li>\n<li>Il ne traite pas les paiements.</li>\n<li>Il prouve quelle clé a signé, pas qu'une personne a approuvé.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un cachet, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme, à lui seul, à une quelconque règle. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et pas d'audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres d'exemple sont inventés.</p>",
+ "faq": [
+  [
+   "En quoi est-ce différent d'AP2 ou d'autres protocoles de paiement d'agents ?",
+   "Ceux-là couvrent l'agent d'un acheteur qui paie un marchand. Cet article couvre les agents qui font tourner l'entreprise elle-même : acheter auprès de fournisseurs, fixer les prix et gérer les retours. VERNOT peut signer les deux ; voir l'article sur les paiements d'agents pour le règlement."
+  ],
+  [
+   "Un fournisseur devra-t-il aussi utiliser VERNOT ?",
+   "Pour vérifier vos signatures, oui, mais la vérification est ouverte et gratuite avec le kit ouvert. S'il signe en retour ses confirmations, les deux parties obtiennent l'enregistrement complet."
+  ]
+ ]
+}

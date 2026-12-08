@@ -1,0 +1,23 @@
+{
+ "src": "e82a32e97f63",
+ "title": "Potwierdzenia dla decyzji robotów",
+ "seoTitle": "Podpisane polecenia robotów i czarna skrzynka odporna na manipulację: potwierdzenia bezpieczne kwantowo dla robotów",
+ "description": "Roboty działają w świecie fizycznym, więc ważne jest, kto co zlecił. VERNOT podpisuje polecenia operatora, prowadzi zapis czarnej skrzynki, który każdy może sprawdzić, i podpisuje przekazania między robotami algorytmem ML-DSA-44.",
+ "summary": "Trzy miejsca, w których podpisane wiadomości pasują do robotów: polecenia operatora, zapis incydentu i przekazania między robotami a agentami AI. Jedno miejsce, w którym nie: pętle sterowania silnikami.",
+ "tldr": "<p>Gdy robot zrobi coś, czego nie powinien, pierwsze pytanie brzmi: kto mu to kazał. VERNOT daje każdemu poleceniu, zdarzeniu i przekazaniu podpis ML-DSA-44 oraz, jeśli chcesz, potwierdzenie w publicznym logu. Pasuje w trzech miejscach: polecenia od operatora floty, żeby sfałszowane polecenia były odrzucane; zapis czarnej skrzynki, który ubezpieczyciele, regulatorzy i sądy mogą sprawdzić bez ufania operatorowi; oraz przekazania między robotami a agentami AI, gdzie długi czas służby sprawia, że bezpieczeństwo kwantowe ma znaczenie. Nie służy do pętli sterowania silnikami. Tę warstwę zabezpiecza SROS2.</p>",
+ "body": "\n<p>Roboty przyjmują polecenia od oprogramowania floty, od ludzi i coraz częściej od agentów AI. Gdy w magazynie, na ulicy albo w szpitalu coś pójdzie źle, wszyscy zapytają o to samo: co robotowi powiedziano, kto i kiedy?</p>\n<h2>1. Podpisane polecenia od operatora</h2>\n<p>Operator floty podpisuje każde polecenie własnym kluczem. Robot wykonuje polecenie tylko wtedy, gdy podpis się zgadza, klucz jest dozwolony w danym temacie, a polecenie jest świeże i nie było wcześniej widziane. Sfałszowane lub powtórzone polecenie jest odrzucane i zapisywane w logu. Zobacz <a href=\"/robots.html\">stronę o robotach</a>, gdzie jest laboratorium manipulacji.</p>\n<h2>2. Czarna skrzynka, którą każdy może sprawdzić</h2>\n<p>Po incydencie własne logi operatora to dowód, który jego ubezpieczyciel, regulator lub sąd muszą przyjąć na wiarę. Podpisane polecenia i zdarzenia, z potwierdzeniami w logu typu append only, może sprawdzić każdy z nich wyłącznie z użyciem kluczy publicznych, a zmieniony zapis się nie zgadza. Do logu potwierdzeń trafia tylko odcisk, nigdy dane. Unijne rozporządzenie w sprawie maszyn, obowiązujące od 20 stycznia 2027, wymaga, by maszyny przechowywały dowody ingerencji w swoje oprogramowanie. Podpisane zapisy to jeden ze sposobów, by taki dowód trudno było podważyć; nie jest to deklaracja zgodności.</p>\n<h2>3. Przekazania między robotami a agentami AI</h2>\n<p>Agent planujący przekazuje zadanie robotowi, który przekazuje jego część innemu robotowi. Każde przekazanie to podpisana wiadomość powiązana z adresatem, więc nie da się jej przekierować ani edytować po drodze. Roboty często pozostają w służbie przez wiele lat, a zapisy o nich muszą wytrzymać jeszcze dłużej. ML-DSA-44 to postkwantowy podpis NIST, więc dowód pozostaje dobry także wtedy, gdy podpisy klasyczne będzie można podrabiać.</p>\n<h2>Gdzie nie pasuje</h2>\n<ul><li><strong>Pętle sterowania silnikami.</strong> Za szybkie i za częste na podpis pod każdą wiadomością. Transport obejmuje SROS2.</li><li><strong>Surowe strumienie czujników.</strong> Poczekaj na podpisywanie wsadowe i strumieniowe.</li><li><strong>Przechowywanie kluczy.</strong> Właściciel robota zapewnia miejsce, gdzie leżą klucze, takie jak TPM lub secure element. Interfejs podpisującego dla kluczy trzymanych sprzętowo jest na naszej liście na później.</li></ul>\n<p>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Zacznij od <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy to zastępuje SROS2?",
+   "Nie. SROS2 (DDS Security) uwierzytelnia uczestników, kontroluje dostęp i szyfruje ruch w grafie ROS 2. Jego wiadomości są chronione kluczami sesji, więc zapisanej wiadomości nie może później sprawdzić osoba z zewnątrz. VERNOT dodaje podpis, który podróżuje z wiadomością i da się go sprawdzić także po latach."
+  ],
+  [
+   "Czy jest wystarczająco szybki dla pętli sterowania?",
+   "Nie i nie ma być. Podpis ma około 2.4 KB, a weryfikacja zajmuje rzędu milisekundy lub dwóch. Używaj go do poleceń, zmian misji, zdarzeń i przekazań, a nie do każdej aktualizacji przegubu."
+  ],
+  [
+   "A logi czujników?",
+   "Podpisywanie każdej próbki to za dużo. Użyj podpisywania wsadowego lub strumieniowego, gdzie jeden podpis obejmuje porcję próbek. Oba są trybami opcjonalnymi w SDK (spec 8.6 i 8.7, nadal w przeglądzie); polecenia i inne działania nadal dostają własny podpis."
+  ]
+ ]
+}

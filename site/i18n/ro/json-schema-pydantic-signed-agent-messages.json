@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema și VERNOT: forma corectă, expeditorul corect",
+ "seoTitle": "JSON Schema și Pydantic pentru mesaje de agenți: validați forma, verificați expeditorul",
+ "description": "O schemă verifică dacă un mesaj este bine format. O semnătură verifică cine l-a trimis. Fiecare scapă ce prinde cealaltă; rulați întâi verificarea semnăturii, apoi schema.",
+ "summary": "Un mesaj fals poate avea forma perfectă, iar un agent de încredere poate trimite unul defect. Aveți nevoie de ambele verificări.",
+ "tldr": "<p>JSON Schema, Pydantic și ieșirile structurate se asigură că mesajul unui agent are forma corectă. Ele nu pot spune cine l-a trimis. În demonstrația noastră, o rambursare falsă de $420 a trecut de schemă și a picat la verificarea expeditorului, în timp ce un mesaj autentic al unui agent cu erori, cu o sumă negativă, a trecut de semnătură și a picat la schemă. Verificați întâi semnătura, apoi validați conținutul, apoi acționați.</p>",
+ "body": "\n<h2>Demonstrația</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Afișează trei rânduri. Mesajul fals: schemă <code>true</code>, semnatar <code>false</code>. Mesajul cu erori, dar autentic: schemă <code>false</code>, semnatar <code>true</code>. Mesajul bun: ambele <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Mesaj</th><th>Doar schema</th><th>Doar VERNOT</th><th>Ambele</th></tr></thead><tbody>\n<tr><td>Falsificare bine formată</td><td>Acceptat</td><td>Refuzat</td><td>Refuzat</td></tr>\n<tr><td>Un agent de încredere trimite o sumă negativă</td><td>Refuzat</td><td>Acceptat</td><td>Refuzat</td></tr>\n</tbody></table></div>\n<p>VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern. Demonstrația rulează pe versiunea candidată; scriptul complet este <code>content/code/crossovers2.mts</code>. Mai multe: <a href=\"/how-to-use.html\">Cum se folosește VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "În ce ordine?",
+   "Întâi semnătura. Este ieftină și nu are rost să validați un text pe care oricum îl veți refuza."
+  ],
+  [
+   "Pydantic?",
+   "Aceeași idee: verificați cu VERNOT, apoi parsați conținutul cu modelul dumneavoastră Pydantic. Demonstrația folosește ajv, un validator JSON Schema pentru JavaScript."
+  ]
+ ]
+}

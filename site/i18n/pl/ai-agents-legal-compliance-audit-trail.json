@@ -1,0 +1,9 @@
+{
+ "src": "85642da2a466",
+ "title": "Prawo i compliance: ślad audytowy, którego agenci nie mogą przepisać",
+ "seoTitle": "Odporne na manipulację ślady audytowe dla agentów AI w prawie i compliance",
+ "description": "Ustalenie agenta przeglądającego umowy, podpisane i zalogowane z potwierdzeniem, więc tego, co powiedział i kiedy, nie da się później zmienić. Przetestowany kod.",
+ "summary": "Podpisane ustalenie plus potwierdzenie: co agent powiedział i kiedy, według niezależnego zegara.",
+ "tldr": "<p>Podpisz ustalenie agenta i uzyskaj potwierdzenie: podpisany przez stronę trzecią zapis jego skrótu w logu typu append only, więc tego, co powiedziano i kiedy, nie da się później zmienić.</p>",
+ "body": "\n<p>Gdy agent przegląda umowę albo pismo, później często pada pytanie: „co powiedział i kiedy?” Logi można edytować. Podpisanej wiadomości z potwierdzeniem nie da się edytować bez widocznego śladu.</p>\n<pre><code>__CODE:use-cases:146-149__</code></pre>\n<p>Gdy to uruchomiliśmy, potwierdzenie się zweryfikowało i niosło zaufany czas z pierwszego punktu kontrolnego logu.</p>\n<p>Potwierdzenie to podpisane przez stronę trzecią algorytmem ML-DSA oświadczenie o skrócie wiadomości i zaliczonych kontrolach, dodane do logu Merkle typu append only (RFC 9162). Log przechowuje skróty, nigdy Twój tekst, a po opublikowaniu punktu kontrolnego potwierdzenia w nim nie da się usunąć ani zdatować wstecz bez widocznego śladu. Cipher &amp; Row prowadzi opcjonalny hostowany log; możesz prowadzić własny.</p>\n<p class=\"small\">VERNOT dowodzi, kto podpisał wiadomość, że nie została zmieniona, dla kogo była przeznaczona i kiedy zobaczyła ją strona trzecia. Nie czyni decyzji agenta poprawną i sam z siebie nie czyni Cię zgodnym z żadnym przepisem. Nie jest jeszcze w wersji 1.0, przeszedł tylko wewnętrzny przegląd, jeszcze bez zewnętrznego audytu, i nie ma jeszcze klientów w tym sektorze. Przykładowe nazwy i liczby są zmyślone.</p>"
+}

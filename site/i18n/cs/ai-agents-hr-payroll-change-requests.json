@@ -1,0 +1,19 @@
+{
+ "src": "e82376c6f16f",
+ "title": "HR a mzdy: podepsané žádosti o změnu zastaví padělané změny bankovních údajů",
+ "seoTitle": "AI agenti v HR a mzdách: podepsané změny bankovních údajů a platu",
+ "description": "Padělaná žádost o změnu bankovních údajů zaměstnance je častý mzdový podvod. Když si HR a mzdoví agenti předávají změny, podpis každé žádosti ukáže, kdo o ni požádal a že se cestou nezměnila.",
+ "summary": "Změny platu a bankovních údajů, které mzdový agent může zkontrolovat před jejich provedením.",
+ "tldr": "<p>Přesměrování výplaty, kdy někdo požádá, aby plat zaměstnance šel na nový účet, je dobře známý podvod. Když si HR asistenti a mzdoví agenti začnou tyto změny předávat, mzdová strana by měla zkontrolovat, že žádost přišla od správného agenta, je nezměněná a není to staré opakování. Podpis každé žádosti o změnu jí tuto kontrolu dává a podepsané potvrzení dává HR záznam o tom, co bylo provedeno. Neprokazuje, že o změnu požádal zaměstnanec; to zajišťuje vaše přihlášení a potvrzovací krok.</p>",
+ "body": "\n<h2>Kde si agenti předávají změny</h2>\n<ul>\n<li>HR asistent převezme od zaměstnance změnu bankovních údajů a pošle ji do mezd.</li>\n<li>Agent odměňování pošle schválené zvýšení platu do mzdového systému.</li>\n<li>Selekční agent pošle užší seznam asistentovi recruitera.</li>\n</ul>\n\n<h2>Co podpis přidává</h2>\n<ol>\n<li>Agent HR změnu podepíše svým klíčem a adresuje ji mzdovému agentovi.</li>\n<li>Mzdový agent zkontroluje podpis, příjemce, aktuálnost a opakování. Změněné číslo účtu selže s <code>bad_signature</code>.</li>\n<li>Mzdy podepíšou potvrzení toho, co provedly, a uvedou id žádosti.</li>\n</ol>\n\n<h2>Co nedělá</h2>\n<ul>\n<li>Neprokazuje, že o změnu požádala osoba. Podpis prokazuje, který klíč podepsal.</li>\n<li>Nekontroluje, zda je změna platu povolená. To dělají vaše pravidla schvalování.</li>\n<li>Na vše, co posíláte, se nadále vztahují pravidla o osobních údajích. Podpis ve výchozím stavu nešifruje; pokud zpráva nese osobní údaje mezi systémy, podepisujte i šifrujte.</li>\n</ul>\n<p class=\"small\">VERNOT prokazuje, který klíč zprávu podepsal, že nebyla změněna, pro koho byla určena a s razítkem i to, kdy ji viděla nezávislá strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádným pravidlem. Zatím nemá verzi 1.0, prošel pouze interními kontrolami a bez externího auditu a v tomto odvětví zatím nemá žádné zákazníky. Podepisuje pomocí ML-DSA-44. Ukázková jména a čísla jsou vymyšlená.</p>",
+ "faq": [
+  [
+   "Mohou podepsané zprávy zastavit podvod s přesměrováním výplat?",
+   "Zastaví jednu jeho část: žádost o změnu padělanou nebo pozměněnou mezi vašimi vlastními systémy. Nezastaví útočníka, který převezme účet zaměstnance a požádá běžným kanálem. U změn bankovních údajů ponechte druhé potvrzení, například oznámení na starou adresu."
+  ],
+  [
+   "Pomáhá to s pravidly pro AI při náboru?",
+   "Jen jako záznam. Pravidla jako Local Law 144 města New York o automatizovaných nástrojích pro rozhodování o zaměstnání vyžadují audity zkreslení a oznámení. Podepsaný záznam toho, co selekční agent doporučil a kdy, může pomoci ukázat, co se stalo. Není to audit zkreslení."
+  ]
+ ]
+}

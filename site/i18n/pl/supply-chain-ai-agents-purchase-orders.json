@@ -1,0 +1,23 @@
+{
+ "src": "43890a09bf9a",
+ "title": "Agenci AI w łańcuchu dostaw: udowodnij, kto zwolnił zamówienie zakupu",
+ "seoTitle": "Agenci AI w łańcuchu dostaw: podpisane zamówienia zakupu i wiadomości do dostawców, które da się udowodnić",
+ "description": "Agenci zakupowi i planistyczni zwalniają dziś zamówienia zakupu i potwierdzają dostawy. Gdy dostawca kwestionuje cenę lub ilość, podpisane wiadomości agentów pokazują dokładnie, co wysłano, który agent i kiedy.",
+ "summary": "Agenci planowania i zakupów wysyłają zamówienia do agentów dostawców. Podpisana wiadomość rozstrzyga „to nie to zamówiliście”.",
+ "tldr": "<p>Agenci planowania łańcucha dostaw i zakupów przygotowują dziś i zwalniają zamówienia zakupu, przyjmują potwierdzenia dostawców i przesuwają terminy dostaw. Gdy coś pójdzie nie tak, spór dotyczy tego, co faktycznie wysłano: ilości, ceny, daty i tego, czy agent miał prawo to wysłać. VERNOT podpisuje każde zamówienie i potwierdzenie kluczem agenta wysyłającego, wiąże je z adresatem i odrzuca powtórzenia, więc zwolnionego zamówienia nie da się zmienić ani wysłać dwa razy. Stempel dodaje niezależny czas, który obie strony mogą sprawdzić.</p>",
+ "body": "\n<h2>Co idzie nie tak</h2>\n<p>Agent planistyczny zwalnia „PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December”. System dostawcy pokazuje 400 sztuk, albo $3.51, albo zamówienie przychodzi dwa razy. Każda strona ma logi. Logi żadnej ze stron niczego nie dowodzą wobec drugiej.</p>\n<p>Agenci dodają dwa nowe pytania: czy ten agent mógł zwolnić zamówienie o takim rozmiarze i czy wiadomość, na podstawie której dostawca działał, w ogóle pochodziła od naszego agenta?</p>\n\n<h2>Podpisane zamówienia i potwierdzenia</h2>\n<ul>\n<li><b>Każde zamówienie jest podpisane</b> kluczem ML-DSA agenta zwalniającego, obejmującym każde pole. Zmieniona ilość lub cena nie przechodzi weryfikacji.</li>\n<li><b>Każde zamówienie jest zaadresowane</b> do klucza jednego dostawcy. Zamówienie odtworzone u innego dostawcy lub wysłane dwa razy jest odrzucane.</li>\n<li><b>Potwierdzenie dostawcy jest podpisane</b> i wskazuje zamówienie, które potwierdza.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a></b> daje obu stronom ten sam niezależny czas i potwierdzenie, które każda może zweryfikować, bez ufania systemom drugiej.</li>\n</ul>\n\n<h2>Limity tego, co agent może robić</h2>\n<p>Zespoły zwykle ograniczają, co agent zakupowy może zwolnić samodzielnie. Dziś to sprawdzenie żyje w Twoich własnych systemach; zapisz wersję polityki w podpisanej wiadomości, aby móc pokazać, jaki limit obowiązywał. Stemple mogą też uruchamiać Twoje własne reguły w planach płatnych, na przykład które agenty mogą wysyłać które typy wiadomości do kogo.</p>\n\n<h2>Od czego zacząć</h2>\n<p>Zacznij od wiadomości, które kosztują pieniądze, gdy pójdą źle: zwolnienia zamówień powyżej progu, zmiany cen i zmiany terminów dostaw. <a href=\"/quickstart.html\">Szybki start</a> podpisuje pierwszą wiadomość w kilka minut.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu. Podpisuje ML-DSA-44. Nic tutaj nie jest poradą prawną.</p>",
+ "faq": [
+  [
+   "Co robią agenci AI w łańcuchach dostaw?",
+   "Planowanie popytu i podaży, zapotrzebowania i zamówienia zakupu, komunikacja z dostawcami, status zamówień i przesuwanie dostaw. Najwięksi dostawcy ERP oferują już agentów do tych zadań."
+  ],
+  [
+   "Czy EDI już nie podpisuje zamówień?",
+   "EDI przez AS2 może podpisywać i szyfrować wiadomości między partnerami handlowymi i to pozostaje. Wiadomości między agentami, czat z agentami dostawców i wywołania API między agentami zwykle leżą poza AS2. VERNOT je obejmuje i dodaje powiązanie z adresatem, kontrolę powtórzeń i niezależne znaczniki czasu."
+  ],
+  [
+   "Czy chodzi o bezpieczeństwo łańcucha dostaw oprogramowania?",
+   "Nie. Ten wpis dotyczy towarów fizycznych: zamówień, dostawców i dostaw. O buildach oprogramowania zobacz nasz wpis o in-toto."
+  ]
+ ]
+}

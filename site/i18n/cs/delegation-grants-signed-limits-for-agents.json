@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Delegační oprávnění: podepsané limity toho, co agent smí dělat",
+ "seoTitle": "Delegační oprávnění pro AI agenty: podepsaný záznam o tom, co agent směl dělat",
+ "description": "Delegační oprávnění je výrok podepsaný klíčem vydavatele: tento agent smí dělat tyto věci, v těchto mezích, do tohoto času. Zprávy agenta oprávnění nesou a ověřovatelé kontrolují každý článek.",
+ "summary": "Podpis prokazuje, který agent jednal. Delegační oprávnění prokazuje, který klíč to dovolil a v jakých mezích.",
+ "tldr": "<p>Když agent volá nástroj nebo schvaluje úlohu, další otázka zní, kdo mu to dovolil. Delegační oprávnění (delegation grant) je výrok podepsaný klíčem vydavatele: tento agent smí dělat tyto věci, v těchto mezích (caveats), do tohoto času. Zprávy agenta nesou oprávnění v <code>vernot.delegation_chain</code> a přijímající strana každé z nich kontroluje proti klíčům, kterým už důvěřuje. Prokazuje, že klíč vydavatele oprávnění podepsal, ne že akci schválil člověk.</p>",
+ "body": "\n<h2>Mezera, kterou podpis zanechává</h2>\n<p>Podepsaná zpráva prokazuje, který agent ji poslal. Neříká nic o tom, zda mu někdo dovolil ji poslat. Dnes toto oprávnění obvykle žije v konfiguračním souboru nebo na administrátorské obrazovce, vedené stejnou stranou, která by nesla vinu, kdyby se něco pokazilo.</p>\n\n<h2>Jak oprávnění funguje</h2>\n<ul>\n<li>Klíč vydavatele podepíše oprávnění, které jmenuje klíč subjektu, <code>scope</code> akcí, například <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> nebo <code>a2a:task_request</code>, seznam <code>caveats</code> a dobu platnosti až 7 dnů.</li>\n<li>Omezení (caveats) limitují hodnoty ve zprávě: <code>max</code>, <code>min</code>, <code>eq</code> a <code>in</code> kontrolují pole podepsaných argumentů a <code>to</code> omezuje, na které klíče smí agent adresovat zprávy. Neznámý typ omezení kontrolu neprojde, takže ověřovatel nikdy neignoruje limit, kterému nerozumí.</li>\n<li>Oprávnění může odkazovat na nadřazené oprávnění, takže agent může předat část toho, co drží, jinému agentovi.</li>\n<li>Zpráva nese oprávnění jako <code>vernot.delegation_chain</code>. Příjemce je kontroluje proti kořenovým klíčům, kterým důvěřuje.</li>\n</ul>\n\n<h2>V kódu</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python má stejná volání: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> a <code>check_message_delegation</code>.</p>\n\n<h2>Co prokazuje a co ne</h2>\n<p>Prokazuje, že klíč vydavatele oprávnění podepsal a že zpráva zůstala v jeho mezích. Neprokazuje, že akci schválil člověk, že ji člověk myslel vážně, ani že jeho klíč nebyl ukraden. Svázání klíče s osobou a ochrana tohoto klíče se odehrávají mimo VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Podepsané řetězce předání</a></p>",
+ "faq": [
+  [
+   "Co je delegační oprávnění?",
+   "Výrok podepsaný klíčem vydavatele, který dovoluje jinému klíči jednat, s rozsahem (například <code>mcp:tool:search</code> nebo <code>a2a:task_request</code>), omezeními a expirací."
+  ],
+  [
+   "Co ověřovatel kontroluje?",
+   "Že každé oprávnění je podepsáno klíčem nad ním, vede zpět ke kořenovému klíči, kterému jste se rozhodli důvěřovat, nevypršelo a že zpráva zůstává v jeho rozsahu a ve všech omezeních."
+  ],
+  [
+   "Prokazuje, že akci schválil člověk?",
+   "Ne. Prokazuje, že klíč vydavatele oprávnění podepsal. Zda tento klíč patří člověku a zda to myslel vážně, zjistíte mimo VERNOT."
+  ]
+ ]
+}

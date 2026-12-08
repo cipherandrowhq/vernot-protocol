@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Signierte Übergaben für Agent-Frameworks",
+ "seoTitle": "Übergaben in Agent-Frameworks (LangGraph, CrewAI, OpenAI Agents SDK): mit ML-DSA signieren",
+ "description": "Agent-Frameworks reichen Übergaben als gemeinsamen Zustand weiter, den jeder Knoten umschreiben kann. Machen Sie jede Übergabe zu einer signierten VERNOT-Nachricht an den nächsten Agenten, und ein geänderter Betrag wird abgelehnt.",
+ "summary": "In den meisten Frameworks ist eine Übergabe gemeinsamer Zustand. Signiert belegt sie, wer was übergeben hat, und ein geändertes Feld wird abgelehnt.",
+ "tldr": "<p>Frameworks wie LangGraph, CrewAI und das OpenAI Agents SDK reichen Arbeit zwischen Agenten als gemeinsamen Zustand oder als Übergabeaufruf innerhalb eines Prozesses weiter. Jeder Knoten und jede Tool-Ausgabe, die diesen Zustand erreicht, kann ihn ändern. Machen Sie die Übergabe zu einer signierten VERNOT-Nachricht von einem Agenten an den nächsten. In unserer Demo wurde ein von 42 auf 92 umgeschriebener Betrag mit <code>bad_signature</code> abgelehnt. Eine Lehre: Eine gültige Signatur sagt nur, dass irgendein registrierter Schlüssel signiert hat; der empfangende Agent muss deshalb auch prüfen, wer signiert hat.</p>",
+ "body": "\n<p>Frameworks sind gut darin, Arbeit zu routen. Sie sind nicht dafür gebaut, zu belegen, wer was übergeben hat: Die Übergabe ist meist ein Python- oder JavaScript-Objekt, das jeder Schritt ändern kann.</p>\n<h2>Was tut die Demo?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Gibt <code>3 true planner bad_signature true outsider</code> aus. Die echte Übergabe verifiziert und nennt den Planner. Die Kopie, deren Betrag von 42 auf 92 geändert wurde, wird abgelehnt. Auch die gefälschte Übergabe verifiziert, weil der Schlüssel des Outsiders registriert ist, und das Ergebnis nennt ihn: <code>outsider</code>.</p>\n<h2>Was haben wir gelernt?</h2>\n<ul><li>Signieren verhindert Änderungen an der Übergabe zwischen Agenten.</li><li>Verifizieren allein reicht nicht: Der Empfänger muss prüfen, dass der Signierer der Agent ist, den er erwartet. Unser erster Entwurf hatte das vergessen.</li><li>Halten Sie das Modell aus der Prüfung heraus. Code verifiziert und gibt dann den Zustand weiter.</li><li>Um zu prüfen, welche Organisation hinter einem Schlüssel steht, fragen Sie deren Domain: siehe <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">welche Schlüssel für eine Organisation sprechen</a>.</li></ul>\n<p>VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Die Demo läuft auf dem Release Candidate; das vollständige Skript ist <code>content/code/crossovers2.mts</code>. Mehr: <a href=\"/how-to-use.html\">So verwenden Sie VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Brauche ich ein bestimmtes Framework?",
+   "Nein. Die Demo ist frameworkneutral: signieren, wenn ein Agent übergibt, und verifizieren, wenn der nächste startet. Sie passt genauso zu einem LangGraph-Knoten, einer CrewAI-Aufgabe oder einer Agents-SDK-Übergabe."
+  ],
+  [
+   "Bremst es den Graphen aus?",
+   "Das Verifizieren dauerte in unserem Lauf etwa 1.5 bis 2 ms pro Nachricht, zusammen mit den anderen Prüfungen der Kette im Beitrag. Das ist wenig gegenüber einem Modellaufruf."
+  ]
+ ]
+}

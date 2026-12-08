@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema och VERNOT: rätt form, rätt avsändare",
+ "seoTitle": "JSON Schema och Pydantic för agentmeddelanden: validera formen, verifiera avsändaren",
+ "description": "Ett schema kontrollerar att ett meddelande är välformat. En signatur kontrollerar vem som skickade det. Var och en missar det den andra fångar; kör signaturkontrollen först och sedan schemat.",
+ "summary": "Ett förfalskat meddelande kan ha helt rätt form, och en betrodd agent kan skicka ett trasigt. Du behöver båda kontrollerna.",
+ "tldr": "<p>JSON Schema, Pydantic och strukturerad utdata ser till att en agents meddelande har rätt form. De kan inte säga vem som skickade det. I vår demo passerade en förfalskad återbetalning på $420 schemat och föll på avsändarkontrollen, medan ett äkta meddelande från en buggig agent med ett negativt belopp passerade signaturen och föll på schemat. Verifiera signaturen först, validera sedan innehållet och agera därefter.</p>",
+ "body": "\n<h2>Demon</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Skriver ut tre rader. Det förfalskade meddelandet: schema <code>true</code>, undertecknare <code>false</code>. Det buggiga men äkta meddelandet: schema <code>false</code>, undertecknare <code>true</code>. Det goda meddelandet: båda <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Meddelande</th><th>Enbart schema</th><th>Enbart VERNOT</th><th>Båda</th></tr></thead><tbody>\n<tr><td>Välformad förfalskning</td><td>Godtas</td><td>Avvisas</td><td>Avvisas</td></tr>\n<tr><td>Betrodd agent skickar ett negativt belopp</td><td>Avvisas</td><td>Godtas</td><td>Avvisas</td></tr>\n</tbody></table></div>\n<p>VERNOT är ännu inte på 1.0 och har bara genomgått interna granskningar, ingen extern granskning. Demon körs på releasekandidaten; hela skriptet är <code>content/code/crossovers2.mts</code>. Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Vilken ordning?",
+   "Signaturen först. Den är billig, och det är ingen mening att validera text som du ändå ska avvisa."
+  ],
+  [
+   "Pydantic?",
+   "Samma idé: verifiera med VERNOT och tolka sedan innehållet med din Pydantic-modell. Demon använder ajv, en JSON Schema-validerare för JavaScript."
+  ]
+ ]
+}

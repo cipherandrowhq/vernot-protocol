@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry e VERNOT: trace che mostrano quali messaggi sono stati verificati",
+ "seoTitle": "OpenTelemetry per agenti IA: registrare i controlli dei messaggi firmati negli span",
+ "description": "Le trace di OpenTelemetry mostrano che cosa hanno fatto i vostri agenti. VERNOT mostra chi ha inviato ogni messaggio e che è invariato. Registrate il controllo nello span che lo gestisce.",
+ "summary": "Le trace dicono che cosa è successo dentro il vostro sistema. Una firma prova che cosa ha inviato un altro agente. Mettete il risultato del controllo nello span.",
+ "tldr": "<p>Le trace di OpenTelemetry registrano che cosa hanno fatto i vostri agenti: quale agente è stato invocato, quali strumenti sono stati eseguiti, quanto è durato. Le sue convenzioni per gli span degli agenti GenAI (ancora contrassegnate come Development) nominano span come <code>invoke_agent</code>. Una trace è però un vostro registro, e non può provare che cosa vi ha inviato un altro agente. Verificate ogni messaggio VERNOT in arrivo nello span che lo gestisce e registrate il risultato: verificato o no, l'id di chiave del mittente, l'id del messaggio ed eventuali motivi di rifiuto. Così una trace mostra quale lavoro è stato eseguito su un messaggio che potete provare e quale no.</p>",
+ "body": "\n<p>Le <a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">convenzioni di OpenTelemetry per gli span degli agenti GenAI</a> descrivono span per la creazione e l'invocazione di agenti, l'esecuzione di strumenti e la pianificazione. Sono ancora contrassegnate come Development. VERNOT vi si inserisce.</p>\n\n<h2>Che cosa dice ciascuno dei due?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Trace OpenTelemetry</th><th>Firma VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Risponde a</td><td>Che cosa è stato eseguito, in quale ordine, per quanto tempo</td><td>Chi ha inviato questo messaggio e se è invariato</td></tr>\n<tr><td>Scritto da</td><td>I vostri servizi</td><td>La chiave dell'agente mittente</td></tr>\n<tr><td>Prova per gli altri</td><td>No: è un vostro registro</td><td>Sì: chiunque abbia la chiave pubblica può controllare</td></tr>\n</tbody></table></div>\n\n<h2>Passo 1: verificare nello span che gestisce il messaggio</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Stampa <code>A true replay</code>: la prima consegna risulta verificata e lo stesso messaggio una seconda volta viene rifiutato come replay. Entrambi i risultati finiscono nei rispettivi span.</p>\n\n<h2>Che cosa mettere nello span?</h2>\n<ul>\n<li>Se è stato verificato e, in caso contrario, il motivo del rifiuto.</li>\n<li>L'id di chiave del mittente e l'id del messaggio, così una trace rimanda al messaggio firmato.</li>\n<li>Non la firma né il contenuto del messaggio. Conservate il wire firmato nel vostro archivio dei messaggi.</li>\n</ul>\n<p>I nomi <code>vernot.*</code> sono un nostro suggerimento, non convenzioni di OpenTelemetry. VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Per saperne di più: <a href=\"/how-to-use.html\">Come usare VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "VERNOT sostituisce il tracing?",
+   "No. Il tracing mostra tempi e flusso dentro il vostro sistema. VERNOT prova chi ha inviato un messaggio e che non è cambiato. Rispondono a domande diverse."
+  ],
+  [
+   "Gli attributi vernot.* fanno parte di OpenTelemetry?",
+   "No. Sono attributi personalizzati che suggeriamo. Le convenzioni GenAI di OpenTelemetry non definiscono firme dei messaggi."
+  ],
+  [
+   "Devo mettere la firma nella trace?",
+   "No. Registrate il risultato, l'id di chiave e l'id del messaggio. Conservate il wire firmato stesso nel vostro archivio dei messaggi, dove potrà essere ricontrollato in seguito."
+  ]
+ ]
+}

@@ -1,0 +1,62 @@
+// AI crawler readiness: robots rules, Markdown copies, llms.txt links, sitemap and JSON-LD.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { join, dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { robotsTxt, AI_BOTS } from "../lib/crawlers.mjs";
+import { SITE } from "../content/site.mjs";
+
+const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
+const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
+import { LANGS } from "../i18n/langs.mjs";
+const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("assets/"));
+
+test("launch robots.txt welcomes every AI crawler and keeps private paths out of every group", () => {
+  const r = robotsTxt({ launch: true, url: SITE.url, disallow: ["/admin/", "/account/"] });
+  const groups = r.split(/\n\n+/).filter(g => g.startsWith("User-agent:"));
+  assert.equal(groups.length, AI_BOTS.length + 1);
+  for (const b of [...AI_BOTS, "*"]) assert.match(r, new RegExp(`User-agent: ${b.replace("*", "\\*")}\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /admin/\nDisallow: /account/\n`));
+  assert.match(r, /Sitemap: https:\/\/\S+\/sitemap.xml/);
+  for (const b of ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"]) assert.ok(AI_BOTS.includes(b), b);
+});
+
+test("preview robots.txt still blocks everything", () => {
+  assert.equal(robotsTxt({ launch: false, url: SITE.url }), "# Private preview. Nothing here is public yet.\nUser-agent: *\nDisallow: /\n");
+  if (!SITE.launch) assert.match(readFileSync(join(DIST, "robots.txt"), "utf8"), /Disallow: \/\n/);
+});
+
+test("every page has a Markdown copy, linked from its head", () => {
+  assert.ok(pages.length > 10);
+  for (const p of pages) {
+    const md = p.replace(/\.html$/, ".md");
+    assert.ok(existsSync(join(DIST, md)), `missing ${md}`);
+    assert.ok(readFileSync(join(DIST, md), "utf8").trim().length > 200, `${md} is nearly empty`);
+    const html = readFileSync(join(DIST, p), "utf8");
+    const m = html.match(/<link rel="alternate" type="text\/markdown" href="([^"]+)">/);
+    assert.ok(m, `${p} has no Markdown alternate`);
+    assert.ok(existsSync(join(DIST, dirname(p), m[1])), `${p} links ${m[1]}, which does not exist`);
+  }
+});
+
+test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every page", () => {
+  const llms = readFileSync(join(DIST, "llms.txt"), "utf8");
+  const own = [...llms.matchAll(/\]\((https?:\/\/[^)]+)\)/g)].map(m => m[1]).filter(u => u.startsWith(SITE.url + "/") && u.endsWith(".md"));
+  assert.ok(own.length >= pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/"))).length * 0.9, `only ${own.length} Markdown links for ${pages.length} pages`);
+  for (const u of own) assert.ok(existsSync(join(DIST, u.slice(SITE.url.length + 1))), u);
+  assert.match(llms, /llms-full\.txt/);
+  const full = readFileSync(join(DIST, "llms-full.txt"), "utf8");
+  // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead.
+  const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")));
+  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/index\.html$/, "")), `llms-full.txt is missing ${p}`);
+});
+
+test("sitemap lists every page and every page has valid JSON-LD", () => {
+  const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
+  for (const p of pages) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/index\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
+  for (const p of pages) {
+    const blocks = [...readFileSync(join(DIST, p), "utf8").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.ok(blocks.length, `${p} has no JSON-LD`);
+    for (const b of blocks) assert.doesNotThrow(() => JSON.parse(b[1]), p);
+  }
+});

@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE dan VERNOT: pemanggil dan penulis, disemak bersama",
+ "seoTitle": "Identiti beban kerja SPIFFE dan mesej ejen bertandatangan: kesan kunci dicuri dan confused deputy",
+ "description": "mTLS dengan SPIFFE membuktikan beban kerja mana yang memanggil. VERNOT membuktikan ejen mana yang menulis mesej. Wajibkan kedua-duanya sepadan. Rantaian diukur masanya.",
+ "summary": "mTLS membuktikan pemanggil, tandatangan membuktikan penulis. Disemak bersama, ia mengesan kunci dicuri yang digunakan di luar mesh dan beban kerja sah yang menghantar teks yang diubah.",
+ "tldr": "<p>SPIFFE memberi setiap beban kerja (workload) satu identiti, disemak oleh mTLS: ia membuktikan siapa yang memanggil, bukan siapa yang menulis mesej. Tandatangan VERNOT membuktikan siapa yang menulisnya, bukan siapa yang menghantarnya sekarang. Ikat SPIFFE ID setiap beban kerja kepada kunci VERNOTnya dan terima mesej hanya apabila pemanggil dan penandatangan sepadan. SDK kini melakukannya dalam satu panggilan. Dalam demo kami itu mengesan mesej bertandatangan yang tiba daripada beban kerja yang salah dan mesej yang diubah daripada beban kerja yang sah. Rantaian penuh (tandatangan, pemanggil, DID, skema, span OpenTelemetry) mengambil kira-kira 1.5 hingga 2 ms bagi setiap mesej.</p>",
+ "body": "\n<p>ID <a href=\"https://spiffe.io/\">SPIFFE</a> seperti <code>spiffe://acme.example/ns/prod/sa/refunds</code> menamakan beban kerja. Ikat setiap satu kepada kunci VERNOT yang digunakannya untuk menandatangani, dalam konfigurasi di sebelah trust bundle anda.</p>\n<h2>Peraturannya</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Mencetak <code>accept</code>, kemudian <code>refuse: signer is not the caller</code>, kemudian <code>refuse: bad_signature</code>.</p>\n<p>SDK kini mempunyainya sebagai satu panggilan, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Hasilnya ialah <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> atau <code>not_verified</code> (draf, sebelum 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Serangan</th><th>SPIFFE sahaja</th><th>VERNOT sahaja</th><th>Kedua-duanya</th></tr></thead><tbody>\n<tr><td>Kunci tandatangan dicuri dan digunakan daripada beban kerja lain</td><td>Ditolak hanya jika beban kerja itu tidak dibenarkan memanggil</td><td>Diterima: tandatangan sah</td><td>Ditolak: penandatangan bukan pemanggil</td></tr>\n<tr><td>Beban kerja sah menghantar teks yang diubah atau dipalsukan</td><td>Diterima: pemanggil sah</td><td>Ditolak</td><td>Ditolak</td></tr>\n</tbody></table></div>\n<h2>Seluruh rantaian, diukur masanya</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Pada 200 mesej di atas satu kontena awan: median kira-kira 1.5 hingga 2 ms, p95 kira-kira 2.3 ms, bagi semakan tandatangan, semakan pemanggil dan DID, skema dan span OpenTelemetry bersama-sama. Setiap mesej bertandatangan ialah 2,554 bait. Ini satu larian, bukan penanda aras (benchmark).</p>\n<p>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Demo berjalan pada calon keluaran; skrip penuh ialah <code>content/code/crossovers2.mts</code>. Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Adakah ini pelaksanaan SPIFFE sebenar?",
+   "Tidak. Demo menghantar SPIFFE ID rakan sebagai rentetan, seperti yang dilakukan lapisan mTLS anda selepas menyemak sijil. Peraturan padanan itulah bahagian yang penting."
+  ],
+  [
+   "Bagaimana dengan geganti (relay) yang sah?",
+   "Benarkan beban kerja geganti yang dinamakan secara nyata. Apa-apa lagi mestilah penandatangan itu sendiri."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "MCP ve A2A trafiğini imzalamak, kodunuzu değiştirerek veya değiştirmeden",
+ "seoTitle": "MCP araç çağrılarını ve A2A mesajlarını imzalayın: SDK sarmalayıcıları veya kendi barındırdığınız ağ geçidi",
+ "description": "MCP araç çağrılarını ve A2A mesajlarını ML-DSA ile imzalamanın iki yolu: kodun sizdeyse tek satırlık SDK sarmalayıcıları, değilse kendi barındırdığınız bir ağ geçidi.",
+ "summary": "Kodunuzda tek satır ya da önünde bir ağ geçidi. Her iki durumda da her araç çağrısı ve ajan mesajı imzalanır ve denetlenir.",
+ "tldr": "<p>MCP mesajları imzalamaz ve A2A, Agent Card'ları imzalar ama mesajları imzalamaz. VERNOT ikisine de ML-DSA imzaları ekler. İstemci ve sunucu kodu sizdeyse, onları <code>withVernot</code> (MCP) veya <code>vernotFetch</code> ve <code>withVernotA2A</code> (A2A) ile sarmalayın. Araçları değiştiremiyorsanız, önlerinde ücretsiz, kendi barındırdığınız ağ geçidini çalıştırın: onlar düz MCP veya A2A konuşmaya devam eder ve iki ağ geçidi arasındaki trafik imzalanır.</p>",
+ "body": "\n<h2>Seçenek 1: kodunuzu sarmalayın</h2>\n<p>İki uç da sizdeyse tek bir satır yeter. TypeScript'te <code>withVernot</code> bir MCP istemcisini veya sunucusunu sarmalar; <code>vernotFetch</code> ve <code>withVernotA2A</code> aynısını A2A için yapar ve akışları olay olay imzalar. Python'da <code>with_vernot</code>, <code>VernotA2ATransport</code> ve <code>VernotA2AMiddleware</code> var. Değiştirilmiş bir bağımsız değişken reddedilir; tekrarlanan bir çağrı tekrar oynatma olarak reddedilir. <a href=\"/sdks.html\">SDK'lara</a> bakın.</p>\n\n<h2>Seçenek 2: önde bir ağ geçidi</h2>\n<p>Aracı değiştiremiyorsanız, yanına <a href=\"/gateway.html\">kendi barındırdığınız ağ geçidini</a> koyun. MCP istemciniz ağ geçidini gösterir; ortağın ağ geçidi her imzalı <code>tools/call</code> çağrısını doğrular, düz JSON-RPC'yi kendi sunucularına iletir ve sonucu imzalar. A2A <code>message/send</code> ve <code>message/stream</code> aynı şekilde çalışır. Anahtarlar AWS KMS'te kalabilir.</p>\n\n<h2>Her iki durumda elde ettikleriniz</h2>\n<ul>\n<li>Her çağrı ve sonuç, tek bir alıcı için ML-DSA-44 ile imzalanır.</li>\n<li>Herhangi bir şey çalışmadan önce tekrar oynatma ve yanlış alıcı denetimleri.</li>\n<li>VERNOT Cloud'dan isteğe bağlı damgalar, tam veya kör, kurcalanmayı belli eden bir makbuz günlüğüne.</li>\n</ul>\n<p class=\"small\">Bugünkü ağ geçidi sınırları: yalnızca MCP istek ve yanıtı (SSE üzerinden sunucudan istemciye istek yok) ve henüz şifreli rota yok.</p>",
+ "faq": [
+  [
+   "MCP araç çağrılarını imzalar mı?",
+   "Hayır. MCP erişimi OAuth ile güvence altına alır, ama mesajları imzalı değildir. VERNOT, tools/call isteklerini ve sonuçlarını imzalar."
+  ],
+  [
+   "A2A mesajları imzalar mı?",
+   "A2A imzalı Agent Card'ları tanımlar. Mesajlar, görevler ve çıktılar imzalı değildir. VERNOT, message/send ve message/stream'i imzalar."
+  ],
+  [
+   "MCP sunucusunu değiştiremiyorsam ne olur?",
+   "Her tarafta kendi barındırdığınız ağ geçidini çalıştırın. Araçlarınız düz MCP konuşmaya devam eder; ağ geçitleri aralarında imzalar ve doğrular."
+  ]
+ ]
+}

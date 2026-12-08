@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Transferts signés pour les frameworks d'agents",
+ "seoTitle": "Transferts entre agents dans les frameworks (LangGraph, CrewAI, OpenAI Agents SDK) : les signer avec ML-DSA",
+ "description": "Les frameworks d'agents transmettent les transferts comme un état partagé modifiable. Faites-en des messages VERNOT signés liés à l'agent suivant : un montant modifié est refusé.",
+ "summary": "Dans la plupart des frameworks, un transfert est un état partagé. Signé, il prouve qui a transféré quoi, et un champ modifié est refusé.",
+ "tldr": "<p>Des frameworks comme LangGraph, CrewAI et l'OpenAI Agents SDK transmettent le travail entre agents sous forme d'état partagé ou d'appel de transfert au sein d'un seul processus. N'importe quel nœud, ou toute sortie d'outil qui atteint cet état, peut le modifier. Faites du transfert un message VERNOT signé d'un agent au suivant. Dans notre démo, un montant réécrit de 42 à 92 a été refusé avec <code>bad_signature</code>. Une leçon : une signature valide dit seulement que quelque clé enregistrée a signé, l'agent destinataire doit donc aussi vérifier qui a signé.</p>",
+ "body": "\n<p>Les frameworks sont excellents pour acheminer le travail. Ils ne sont pas conçus pour prouver qui a transféré quoi : le transfert est généralement un objet Python ou JavaScript que n'importe quelle étape peut modifier.</p>\n<h2>Que fait la démo ?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Affiche <code>3 true planner bad_signature true outsider</code>. Le vrai transfert est vérifié et désigne le planificateur. La copie dont le montant a été changé de 42 à 92 est refusée. Le transfert falsifié est lui aussi vérifié, parce que la clé de l'intrus est enregistrée, et le résultat la désigne : <code>outsider</code>.</p>\n<h2>Qu'avons-nous appris ?</h2>\n<ul><li>La signature empêche les modifications du transfert entre les agents.</li><li>Vérifier ne suffit pas à lui seul : le destinataire doit contrôler que le signataire est l'agent qu'il attend. Notre premier brouillon l'avait oublié.</li><li>Gardez le modèle en dehors du contrôle. Le code vérifie, puis transmet l'état.</li><li>Pour savoir quelle organisation se tient derrière une clé, interrogez son domaine : voir <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">quelles clés parlent pour une organisation</a>.</li></ul>\n<p>VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, pas d'audit externe. La démo s'exécute sur la version candidate ; le script complet est <code>content/code/crossovers2.mts</code>. Pour aller plus loin : <a href=\"/how-to-use.html\">Comment utiliser VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Ai-je besoin d'un framework particulier ?",
+   "Non. La démo est neutre vis-à-vis du framework : signez quand un agent transfère et vérifiez quand le suivant démarre. Cela s'adapte de la même façon à un nœud LangGraph, une tâche CrewAI ou un transfert de l'Agents SDK."
+  ],
+  [
+   "Cela ralentit-il le graphe ?",
+   "La vérification a pris environ 1,5 à 2 ms par message lors de notre essai, avec les autres contrôles de la chaîne de l'article correspondant. C'est peu comparé à un appel de modèle."
+  ]
+ ]
+}

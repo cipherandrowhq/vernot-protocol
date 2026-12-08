@@ -1,0 +1,325 @@
+# VERNOT
+
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@vernotprotocol/sdk)](https://www.npmjs.com/package/@vernotprotocol/sdk)
+[![PyPI](https://img.shields.io/pypi/v/vernot)](https://pypi.org/project/vernot/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
+
+Signed, and optionally encrypted, messages for AI agents. Post-quantum by
+default.
+
+When one agent sends another an order, a quote or a tool call, the receiver
+can check who sent it, that nobody changed it on the way, that it is fresh,
+and that it is not a replay of an earlier message.
+
+```mermaid
+flowchart LR
+  A["Agent A<br/>(ML-DSA key)"] -- "signed envelope<br/>MCP _meta / A2A metadata / HTTP" --> B["Agent B"]
+  B --> C{"verify()"}
+  C -- "known key, untouched,<br/>fresh, first time, for B" --> OK["act on it"]
+  C -- "anything else" --> NO["refuse, with a reason:<br/>bad_signature, replay, stale ..."]
+```
+
+**Contents:** [Install](#install) ·
+[Try it in a minute](#try-it-in-a-minute) ·
+[Use it in your code](#use-it-in-your-code) ·
+[Use it from an AI agent](#use-it-from-an-ai-agent) ·
+[Why post-quantum now](#why-post-quantum-now) ·
+[Why not JWS, COSE or Sigstore?](#why-not-jws-cose-or-sigstore) ·
+[What's in this repo](#whats-in-this-repo) ·
+[Status](#status) ·
+[Writing your own implementation](#writing-your-own-implementation)
+
+- **Spec:** `docs/spec/VERNOT-SPEC.md`, also an Internet-Draft
+  (draft-cipherandrow-vernot).
+- **SDK:** TypeScript reference implementation in `src/vernot/`.
+- **Python:** a second implementation in `kit/vernot-py/`.
+- **Test kit:** positive and negative vectors in `test-vectors/`, plus a
+  conformance harness in `harness/`.
+- **Proofs:** ProVerif and Tamarin models in `docs/spec/proofs/`.
+- **Website:** [vernot.dev](https://vernot.dev), with a checker that runs in your
+  browser.
+
+License: Apache-2.0.
+
+Patents: Cipher & Row has filed a US patent application on VERNOT to protect
+the protocol, and promises not to use its patents against anyone who implements
+the spec, in any language: no fee, no sign-up. The promise is irrevocable and
+binds anyone who later owns the patents. It ends only for someone who sues
+claiming that implementing VERNOT infringes a patent. The full pledge is in
+`PATENTS.md`.
+
+## Install
+
+```bash
+npm install @vernotprotocol/sdk   # TypeScript and JavaScript, Node 20.19+
+pip install vernot                # Python 3.10+
+```
+
+## Try it in a minute
+
+You need Node 20.19 or newer.
+
+```bash
+npm ci
+npm run quickstart
+```
+
+Two agents swap keys, one signs an order, and the other checks it four ways:
+
+```
+signed:    NQ2 envelope from e40fc6380f93...
+verified:  true (actionable: true) "Order 40 units of SKU 1182 at $12.50"
+replayed:  false (replay)
+tampered:  false (bad_signature)
+```
+
+The code is in `examples/quickstart.ts`. For a private message, signed and
+then encrypted to one recipient, run `npm run example:encrypt`
+(`examples/encrypt.ts`).
+
+## Why post-quantum now
+
+NIST IR 8547 (final, October 2026) deprecates the quantum-vulnerable signature
+algorithms, RSA, ECDSA and EdDSA, after 2030 and disallows them under NIST
+standards after 2035. Agent messages that act on money, orders or approvals
+are often kept as records for years, so VERNOT signs with ML-DSA (FIPS 204)
+from the start rather than migrating later. You can add Ed25519 alongside it
+(hybrid) if you want a classical signature too.
+
+What this does not mean: a signature only shows who signed and that nothing
+changed, and it holds only while ML-DSA-44 holds. ML-DSA-44 is NIST security
+category 2, not CNSA 2.0 (ML-DSA-65 and 87 are options). The library has not
+had an outside audit and is not a FIPS 140-3 validated module. See
+[Status](#status).
+
+## Why not JWS, COSE or Sigstore?
+
+JWS and COSE are general signing formats, and both have drafts for ML-DSA, so
+you could build agent messaging on them. You would then have to choose the
+message model, the algorithms, how the recipient is bound and how replays are
+refused, and the other side would have to choose the same way.
+
+VERNOT makes those choices once, for agent messages: one message model, ML-DSA
+by default, a signed recipient, mandatory freshness and replay rules, and shared
+test vectors.
+
+Sigstore signs software artifacts. VERNOT signs messages between agents. Its
+optional receipt log uses the same kind of Merkle log (RFC 9162).
+
+For sizes and speed next to Protobuf, CBOR and MessagePack, see the
+[format comparison](https://vernot.dev/format-comparison.html) on vernot.dev.
+
+## Use it in your code
+
+```ts
+// ESM (top-level await): save as sign.mts, or set "type": "module" in package.json
+import { createIdentity, newMessage, publicRecord, vernot } from "@vernotprotocol/sdk";
+
+const me = await createIdentity();
+const them = await createIdentity(); // in real use, the other agent makes its own key
+const peers = [publicRecord(me, "my-agent", "my-company"), publicRecord(them, "their-agent", "their-company")];
+
+const sender = vernot({ identity: me, peers });
+const receiver = vernot({ identity: them, peers }); // make it once: it remembers what it has seen
+
+const envelope = await sender.sign(newMessage("task_request", "Order 40 units of SKU 1182 at $12.50"), them.keyId);
+
+const result = await receiver.verify(envelope);
+console.log(result.verified, result.rejectReason); // true undefined
+console.log((await receiver.verify(envelope)).rejectReason); // replay
+```
+
+`newMessage(type, content, { metadata, confidence })` fills in the id, the
+timestamp (`YYYY-MM-DDTHH:MM:SS.sssZ`) and the empty signature. `type` must be
+one of `MESSAGE_TYPES` (for example `agent_message`, `tool_call`,
+`task_request`, `approval_request`; the full list is in spec Section 5.1), and
+`content` is text. For structured data, send JSON text and keep small fields in
+`metadata`:
+
+```ts
+const order = { sku: "1182", qty: 40, price: 12.5 };
+const call = newMessage("tool_call", JSON.stringify(order), { metadata: { tool: "place_order" } });
+```
+
+Act only on a result where `verified` is true. Look up the sender's key by key
+id from a source you trust (a pinned record or a registry), never from the
+message itself.
+
+Wrappers for MCP tool calls and A2A messages are in `src/vernot/wrap/`. The
+envelope travels in `_meta["vernot/envelope"]` over MCP and in message
+`metadata["vernot/envelope"]` over A2A. Draft bindings for x402, AP2, UCP and
+ACP are in `src/vernot/x402RequestReceipt.ts` and `src/vernot/commerce/`, and
+signed webhooks (preview) in `src/vernot/webhooks/`. None of these bindings is
+endorsed by the projects they extend.
+
+For Python (`pip install vernot`):
+
+```python
+from vernot import Vernot, create_identity, new_message, public_record
+
+me, them = create_identity(), create_identity()
+peers = [public_record(me, "my-agent", "my-company"), public_record(them, "their-agent", "their-company")]
+
+sender, receiver = Vernot(me, peers), Vernot(them, peers)  # make the receiver once: it remembers what it has seen
+
+envelope = sender.sign(new_message("task_request", "Order 40 units of SKU 1182 at $12.50"), them.key_id)
+
+result = receiver.verify(envelope)
+print(result.verified, result.reject_reason)  # True None
+print(receiver.verify(envelope).reject_reason)  # replay
+```
+
+Identity objects use the language's own casing (`keyId` in TypeScript, `key_id`
+in Python). On the wire and in key records the field is always `key_id`.
+
+The two SDKs use the same wire, so a Python agent and a TypeScript agent verify
+each other.
+
+## Use it from an AI agent
+
+The MCP server gives any MCP client four tools: check, sign, encrypt and verify.
+Keys stay on your machine.
+
+```bash
+claude mcp add vernot -- npx -y @vernotprotocol/mcp
+```
+
+It can also wrap an existing MCP server with no code changes and keep a signed
+trail of every tool call: see `kit/vernot-mcp/WRAP-ANY-SERVER.md`. For services
+you cannot change, `kit/vernot-gateway/` signs the traffic between two gateways.
+
+## What's in this repo
+
+| Path | What |
+| --- | --- |
+| `docs/spec/` | The spec, the Internet-Draft source and the proofs |
+| `src/vernot/` | TypeScript reference implementation and its tests |
+| `kit/vernot-py/` | Python implementation and its tests |
+| `kit/vernot-mcp/` | MCP server (`@vernotprotocol/mcp`): sign and verify tools, and a wrapper for any MCP server |
+| `kit/vernot-gateway/` | Self-hosted gateway that signs traffic from tools you cannot change |
+| `npm/` | Build of the `@vernotprotocol/sdk` package |
+| `test-vectors/` | Vectors every implementation should pass |
+| `harness/` | NIST ACVP, Wycheproof and X-Wing known answers, fuzzing, benchmarks |
+| `examples/` | The quickstart and the encryption example |
+| `site/` | Source of vernot.dev, including the browser checker |
+
+The proofs (Tamarin and ProVerif) cover signed binary messages (NQ versions 1
+to 3), encrypted messages (BQE suites `0x02` to `0x04`), key registration,
+rotation and revocation, and replay. They do not model the hybrid forms (NQ
+version 4, BQE suite `0x05`), signed JSON (SJ1) or the receipt log yet; spec
+Section 15.13 lists what they leave out.
+
+## Message forms
+
+| Form | What | Algorithms |
+| --- | --- | --- |
+| VERNOT-J | JSON message | none |
+| VERNOT-N | compact binary | none |
+| VERNOT-NQ | signed | ML-DSA-44 (FIPS 204), or ML-DSA-44 with Ed25519 (hybrid) |
+| VERNOT-BQE | signed and encrypted | ML-DSA-44, X-Wing (X25519 + ML-KEM-768), HKDF-SHA256, AES-256-GCM |
+| SJ1 | signed JSON people and models can read | ML-DSA-44, or hybrid |
+
+A verifier checks the signer's key status before it trusts a signature. By
+default it refuses a message older than 5 minutes, more than 30 seconds in the
+future, or already seen.
+
+For high volume there are opt-in modes: batch signing for logs (spec 8.6),
+stream signing for telemetry (spec 8.7) and a pre-hashed signature for large
+messages (spec 8.4). Actions such as tool calls and approvals always get their
+own signature.
+
+## Run every check
+
+```bash
+npm run typecheck
+npm test            # SDK tests and vectors
+npm run harness     # ACVP, Wycheproof, X-Wing, fuzzing
+```
+
+Python:
+
+```bash
+cd kit/vernot-py
+pip install -e ".[dev]"
+pytest
+```
+
+CI runs the same steps on every pull request (`.github/workflows/ci.yml`).
+
+## Status
+
+Pre-1.0. The format may still change before the first stable release.
+
+- It has had internal review only, no independent audit yet.
+- The post-quantum code comes from `@noble/post-quantum`, which has not had
+  an independent audit. None of the crypto is a FIPS 140-3 validated module.
+- ML-DSA-44 is NIST security category 2. It is not CNSA 2.0.
+
+Do not rely on it yet for anything you cannot afford to lose. A signature
+proves which key signed a message and that it is unchanged, not that what it
+says is true. `SECURITY.md` lists what VERNOT does not protect against.
+
+## Writing your own implementation
+
+You do not need this code. Implement the spec in any language: for the crypto,
+verifying signed messages needs only a FIPS 204 (ML-DSA) library. Every
+implementation is covered by the patent pledge in `PATENTS.md`.
+
+Which test vector files a conforming implementation must pass (spec Section 19):
+
+| File | Status |
+| --- | --- |
+| `vernot-core.json` | Required: reproduce every VERNOT-J digest and VERNOT-N byte string, accept every valid NQ and BQE vector |
+| `vernot-negative.json` | Required: return the listed result for every vector |
+| `xwing-kem-11.json` | Required |
+| `vernot-prehash.json` | Required if you offer the pre-hash formats |
+| `vernot-bqe5-stream.json` | Required for the parts you offer: suite `0x05`, signed A2A streams |
+| `vernot-sj-nq4.json`, `rfc10073-mldsa44-ed25519.json`, `composite-small-order.json`, `vernot-batch-stream.json`, `vernot-gaps.json`, `vernot-blind.json` | Recommended tests for SJ1, the hybrid key, batch and stream signing, edge cases and blind stamps; not part of a draft-00 conformance claim |
+| `vernot-b.json` | Covers an encoding outside the spec; ignore it |
+
+Signing is randomised, so check signatures by verifying them, not by comparing
+bytes. Conformance is self-declared: there is no fee and no certification mark.
+
+## Learn more
+
+On vernot.dev:
+
+- [Quickstart](https://vernot.dev/quickstart.html): the same `vernot()` API as
+  above, in five steps, in TypeScript or Python.
+- [Receipts walkthrough](https://vernot.dev/blog/getting-started-vernot.html):
+  sign, verify and get a receipt using the lower-level modules in `src/vernot/`.
+- [How it works](https://vernot.dev/how-it-works.html): the life of one message,
+  from publishing keys to verifying years later.
+- [Security](https://vernot.dev/security.html): the threat model and its limits.
+- [FAQ](https://vernot.dev/faq.html) and [extensions](https://vernot.dev/extensions.html)
+  for MCP, A2A, x402, AP2, UCP, ACP and webhooks.
+- [Blog](https://vernot.dev/blog/): tutorials and use cases by industry.
+- [llms.txt](https://vernot.dev/llms.txt) sums up the protocol for AI coding
+  assistants.
+
+## Website
+
+`site/` builds vernot.dev, the protocol site (docs, spec summary, browser
+checker, blog): `node site/build.mjs`. See `site/README.md`.
+
+## Security
+
+Please report security issues privately. See `SECURITY.md`.
+
+## Contributing
+
+See `CONTRIBUTING.md` and, for how decisions are made, `GOVERNANCE.md`. Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md). Changes are listed in `CHANGELOG.md`.
+
+## The name
+
+VERNOT stands for Verified Notation. Say it ver·NOH, like Merlot with a V: the
+T is silent.
+
+## License and patents
+
+Code and spec are licensed under Apache-2.0 (`LICENSE`). The patent pledge is
+in `PATENTS.md`. VERNOT and Cipher & Row are trademarks of CIPHERANDROW LLC
+(`NOTICE`).

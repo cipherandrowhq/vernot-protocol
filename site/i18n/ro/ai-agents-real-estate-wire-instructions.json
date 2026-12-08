@@ -1,0 +1,19 @@
+{
+ "src": "20d092b82fa1",
+ "title": "Imobiliare: instrucțiuni de transfer bancar semnate între agenții de închidere",
+ "seoTitle": "Agenți AI în închiderea tranzacțiilor imobiliare: instrucțiuni de transfer semnate",
+ "description": "Frauda cu transferuri la închiderea tranzacțiilor imobiliare începe de obicei cu instrucțiuni de plată modificate. Când agenții de titlu, escrow și creditor le schimbă între ei, semnarea fiecărui mesaj permite receptorului să refuze unul modificat sau falsificat.",
+ "summary": "Instrucțiuni de plată pe care agentul receptor le poate verifica înainte ca banii să se mute.",
+ "tldr": "<p>Frauda cu transferuri la închidere funcționează de obicei prin trimiterea unor instrucțiuni de plată modificate, care par să vină de la compania de titlu sau de escrow. Când agenții transmit aceste instrucțiuni, receptorul poate verifica semnătura față de cheia publicată a expeditorului: un număr de cont schimbat pică, iar un mesaj de la o cheie în care nu are încredere este refuzat. Aceasta acoperă salturile de la agent la agent. Nu înlocuiește apelul la un număr cunoscut pentru confirmare înainte de a trimite fondurile.</p>",
+ "body": "\n<h2>Unde transmit agenții detalii despre bani</h2>\n<ul>\n<li>Agentul unei companii de titlu trimite instrucțiuni de plată asistentului unui creditor sau al unui cumpărător.</li>\n<li>Un agent de escrow confirmă celeilalte părți primirea fondurilor.</li>\n<li>Un agent coordonator de tranzacție trimite pachete de documente spre semnare.</li>\n</ul>\n\n<h2>Ce adaugă semnarea</h2>\n<ol>\n<li>Agentul de titlu semnează instrucțiunile cu cheia sa, adresate asistentului cumpărătorului.</li>\n<li>Asistentul verifică cheia față de cheile publicate ale companiei de titlu, apoi verifică semnătura, destinatarul și prospețimea.</li>\n<li>Orice modificare a contului sau a sumei pică cu <code>bad_signature</code>, iar asistentul se oprește și o semnalează.</li>\n</ol>\n<p>O <a href=\"https://cipherandrow.com/how-it-works.html\">ștampilă</a> adaugă un marcaj de timp independent, util dacă o dispută depinde de care instrucțiuni au fost trimise primele.</p>\n\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu oprește o persoană să acționeze pe baza unui e-mail nesemnat. Instruiți oamenii și confirmați telefonic.</li>\n<li>Dovedește ce cheie a semnat, nu că personalul companiei a aprobat. Protejați cheile.</li>\n<li>Nu mută și nu păstrează bani.</li>\n</ul>\n<p class=\"small\">VERNOT dovedește ce cheie a semnat un mesaj, că nu a fost modificat, cui i-a fost destinat și, cu o ștampilă, când l-a văzut o parte independentă. Nu face corectă decizia unui agent și nu vă face, prin el însuși, conform cu vreo regulă. Nu este încă la versiunea 1.0, a avut doar revizuiri interne și nu are audit extern, și nu are încă clienți în acest sector. Semnează cu ML-DSA-44. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Poate semnarea opri frauda cu transferuri în imobiliare?",
+   "Oprește instrucțiunile modificate sau falsificate între agenții care verifică semnăturile. Nu ajută dacă o persoană este convinsă să folosească detalii noi trimise prin e-mail în afara acestui flux, deci păstrați pasul de confirmare telefonică."
+  ],
+  [
+   "Ce ar trebui să conțină o instrucțiune de plată semnată?",
+   "Numărul închiderii sau al dosarului, detaliile contului primitor, suma, id-ul cheii destinatarului și o oră. Dacă semnați totul, modificarea oricărui câmp strică semnătura."
+  ]
+ ]
+}

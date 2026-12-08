@@ -1,0 +1,23 @@
+{
+ "src": "abc10c240c11",
+ "title": "VERNOT ve TOON: güvenebileceğiniz küçük yükler",
+ "seoTitle": "TOON ve VERNOT: token açısından verimli ajan yüklerini ML-DSA ile imzalayın",
+ "description": "TOON ajan yüklerini modeller için küçültür; VERNOT onları güvenilir kılar. Bir TOON tablosunu olduğu gibi ML-DSA-44 ile imzalayın ve herhangi bir şey ayrıştırmadan önce doğrulayın.",
+ "summary": "TOON bir modelin okuduğu token sayısını azaltır. VERNOT aynı metni değiştirmeden imzalar; böylece alıcı tek bir satır ayrıştırmadan önce kimin gönderdiğini bilir.",
+ "tldr": "<p>TOON (Token-Oriented Object Notation), JSON verisini modeller için daha az token ile yazan, MIT lisanslı açık bir biçimdir; kendi kıyaslaması benzer doğrulukta JSON'a göre %42.6 daha az token bildiriyor. VERNOT onunla rekabet etmez: VERNOT düzeni değil, mesajı imzalar. TOON metnini olduğu gibi bir VERNOT mesajına koyun, ML-DSA-44 ile imzalayın; alıcı ajan herhangi bir şey ayrıştırmadan önce kimin gönderdiğini, kendisi için olduğunu ve hiçbir satırın değişmediğini doğrular. Model hâlâ düz TOON okur.</p>",
+ "body": "\n<p><a href=\"https://github.com/toon-format/toon\">TOON</a> ve VERNOT ajanlar için farklı sorunları çözer ve birbirine uyar.</p>\n\n<h2>Her biri ne yapar?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>TOON</th><th>VERNOT</th></tr></thead>\n<tbody>\n<tr><td>İş</td><td>Veriyi bir model için daha az token ile yazmak</td><td>Bir mesajı kimin gönderdiğini ve değişmediğini kanıtlamak</td></tr>\n<tr><td>Üzerinde çalıştığı</td><td>Yükün düzeni</td><td>Mesajın tamamı: içerik, gönderen, alıcı, zaman</td></tr>\n<tr><td>Okuyan</td><td>Model</td><td>Modelden önce kod</td></tr>\n<tr><td>En iyi olduğu</td><td>Tablolar gibi tek biçimli nesne dizileri</td><td>Başka bir ajana geçen her mesaj</td></tr>\n</tbody></table></div>\n<p>TOON projesi, en uygun noktasının tek biçimli veri olduğunu ve derin iç içe ya da tek biçimli olmayan veride sıkıştırılmış JSON'un daha küçük olabileceğini söylüyor. Kendi kıyaslaması (244 soru, 4 model), JSON'un %71.4 doğruluğuna karşılık %72.2 doğrulukta JSON'a göre %42.6 daha az token bildiriyor. Bunlar TOON'un sayıları, bizimki değil.</p>\n\n<h2>1. adım: yükü TOON olarak yazın</h2>\n<pre><code>__CODE:toon:13-21__</code></pre>\n<p>Bu, aynı JSON için 237 bayta karşılık 132 baytlık üç satırlık bir tablo yazdırır:</p>\n<pre><code>orders[3]{id,sku,qty,unitPrice,status}:\n  A-1042,PAL-48,12,41.5,approved\n  A-1043,PAL-40,6,38,approved\n  A-1044,STR-02,200,0.85,hold</code></pre>\n\n<h2>2. adım: olduğu gibi imzalayın</h2>\n<pre><code>__CODE:toon:23-28__</code></pre>\n<p>TOON metni, dokunulmamış mesaj içeriğidir. İmzalı mesaj 2,666 bayttır: bunun büyük kısmı imza, alıcı ve anahtar kimliğidir.</p>\n\n<h2>3. adım: doğrulayın, sonra ayrıştırın</h2>\n<pre><code>__CODE:toon:30-34__</code></pre>\n<p><code>orders-bot true 200</code> yazdırır: gönderen, imzalanan metinle tam eşleşme ve ayrıştırılan miktar. TOON modele ancak şimdi gider.</p>\n\n<h2>Bir satır yolda değişirse ne olur?</h2>\n<pre><code>__CODE:toon:36-38__</code></pre>\n<p>200 değerini 900 yapmak <code>bad_signature</code> verir ve tabloyu hiçbir şey ayrıştırmaz. Başka bir ajana gönderilen ya da iki kez gönderilen bir kopya da reddedilir.</p>\n\n<h2>Nelere dikkat etmeli</h2>\n<ul>\n<li>Ayrıştırmadan veya prompt vermeden önce doğrulayın. Bir model imzayı denetleyemez.</li>\n<li>TOON'u iyi olduğu iş için kullanın. Derin iç içe veri için TOON'un kendi önerisini izleyin ve ölçün.</li>\n<li>Mesajlar 64 KB içerikle sınırlıdır. Daha büyük veriyi başvuruyla gönderin, özetle bağlayın.</li>\n<li>VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok. Bu örnek sürüm adayında çalışır.</li>\n</ul>\n<p>Daha fazlası: <a href=\"/how-to-use.html\">VERNOT nasıl kullanılır</a> ve <a href=\"/format-comparison.html\">biçim karşılaştırması</a>.</p>\n",
+ "faq": [
+  [
+   "VERNOT, TOON'un yerini alır mı?",
+   "Hayır. TOON, verinin bir model için nasıl yazılacağına karar verir. VERNOT, bir mesajı kimin gönderdiğini ve değişmediğini kanıtlar. İkisini birlikte kullanın: içeride TOON, çevresinde VERNOT."
+  ],
+  [
+   "VERNOT TOON metnini değiştirir mi?",
+   "Hayır. TOON dizesi mesaj içeriğidir ve bayt bayt imzalanır. Doğruladıktan sonra alıcı aynı metni geri alır."
+  ],
+  [
+   "İmzalamak token'a mal olur mu?",
+   "Doğru yaparsanız olmaz. İmza, model herhangi bir şey görmeden önce kodla denetlenir; model yalnızca TOON içeriğini okur. İmzalama iletimde 2,484 bayt ekler."
+  ]
+ ]
+}

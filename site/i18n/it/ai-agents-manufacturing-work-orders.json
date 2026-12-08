@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Manifattura: ordini di lavoro e variazioni di setpoint firmati dagli agenti IA",
+ "seoTitle": "Agenti IA nella manifattura: ordini di lavoro e variazioni di setpoint firmati",
+ "description": "Le fabbriche aggiungono agenti che pianificano i lavori, cambiano le ricette ed emettono ordini di manutenzione. Come firmare ogni istruzione permette alla linea di rifiutarne una modificata o ripetuta e come si affianca a IEC 62443.",
+ "summary": "Ordini di lavoro e variazioni di ricetta che la linea può verificare prima di eseguirli.",
+ "tldr": "<p>Quando un agente di pianificazione o di manutenzione invia verso la linea un ordine di lavoro, una ricetta o una variazione di setpoint, il sistema ricevente dovrebbe controllare chi lo ha inviato, che sia invariato e che non sia un replay. Firmare ogni istruzione con la chiave ML-DSA-44 dell'agente dà questi controlli e lascia una registrazione di ciò che è stato chiesto. Funziona accanto alle zone e ai conduit di IEC 62443, non al posto loro.</p>",
+ "body": "\n<h2>Dove gli agenti danno ordini</h2>\n<ul>\n<li>Un agente di pianificazione rilascia lavori a una cella di produzione.</li>\n<li>Un agente di processo propone una variazione di ricetta o di setpoint.</li>\n<li>Un agente di manutenzione emette un ordine di lavoro e blocca una macchina.</li>\n</ul>\n\n<h2>Cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente firma l'istruzione, indirizzata al gateway edge di quella cella.</li>\n<li>Il gateway controlla firma, destinatario, freschezza e replay e inoltra solo ciò che è stato verificato.</li>\n<li>Firma a sua volta ciò che ha applicato, così entrambe le parti hanno la stessa registrazione.</li>\n</ol>\n<p>È lo stesso schema della <a href=\"/robots.html\">demo dei robot</a> e di <a href=\"/blog/receipts-for-robot-decisions.html\">Ricevute per le decisioni dei robot</a>.</p>\n\n<h2>Cosa non fa</h2>\n<ul>\n<li>Non verifica che un setpoint sia sicuro. Lo decidono ancora i sistemi di sicurezza e i limiti.</li>\n<li>Non mette in sicurezza la rete dello stabilimento.</li>\n<li>La firma aggiunge alcuni millisecondi e una firma di 2.420 byte per messaggio, quindi è adatta a ordini e variazioni, non a dati di sensori ad alta frequenza.</li>\n</ul>\n<p class=\"small\">VERNOT dimostra quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con un timbro, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e, da solo, non vi rende conformi a nessuna regola. Non è ancora alla versione 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "VERNOT rende uno stabilimento conforme a IEC 62443?",
+   "No. IEC 62443 copre l'intero programma di sicurezza per i sistemi industriali. I messaggi firmati sono un controllo che può supportare l'integrità e l'autenticazione dei messaggi tra gli agenti e i sistemi a cui danno istruzioni."
+  ],
+  [
+   "I PLC possono verificare le firme ML-DSA?",
+   "Di solito non direttamente. Verificate le firme nel gateway o nel servizio edge davanti al controllore, poi inoltrate solo le istruzioni verificate."
+  ]
+ ]
+}

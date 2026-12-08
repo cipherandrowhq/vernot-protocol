@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "代理框架的簽章交接",
+ "seoTitle": "代理框架（LangGraph、CrewAI、OpenAI Agents SDK）的交接：以 ML-DSA 簽章",
+ "description": "代理框架以共用狀態傳遞交接，任何節點都能改寫。把每次交接做成綁定下一個代理的 VERNOT 簽章訊息，被改過的金額就會遭到拒絕。",
+ "summary": "在多數框架中，交接只是共用狀態。加上簽章後，就能證明是誰交接了什麼，被改過的欄位會遭到拒絕。",
+ "tldr": "<p>LangGraph、CrewAI 與 OpenAI Agents SDK 等框架，會在同一個程序內以共用狀態或交接呼叫在代理之間傳遞工作。任何節點，或任何進入該狀態的工具輸出，都能更改它。請把交接做成從一個代理送給下一個代理的 VERNOT 簽章訊息。在我們的示範中，金額從 42 被改成 92 後，以 <code>bad_signature</code> 遭到拒絕。有一個教訓：有效的簽章只代表某個已註冊的金鑰簽了名，所以接收的代理還必須檢查是誰簽的。</p>",
+ "body": "\n<p>框架很擅長分派工作，卻不是為了證明「誰交接了什麼」而設計的：交接通常是一個 Python 或 JavaScript 物件，任何步驟都能改動它。</p>\n<h2>這個示範做了什麼？</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>會印出 <code>3 true planner bad_signature true outsider</code>。真正的交接通過驗證，並指出簽署者是 planner。金額從 42 改成 92 的副本則遭到拒絕。偽造的交接也能通過驗證，因為外部人士的金鑰已經註冊，而結果會指出它是 <code>outsider</code>。</p>\n<h2>我們學到了什麼？</h2>\n<ul><li>簽章可以防止代理之間的交接內容被修改。</li><li>光是驗證還不夠：接收方必須檢查簽署者是否為它預期的代理。我們的第一版草稿就漏掉了這一點。</li><li>不要讓模型參與檢查。由程式碼驗證，再把狀態往下傳。</li><li>若要確認某把金鑰背後是哪個組織，請查詢它的網域：參閱<a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">哪些金鑰能代表一個組織</a>。</li></ul>\n<p>VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。這個示範在候選版本上執行；完整腳本為 <code>content/code/crossovers2.mts</code>。更多內容：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "需要特定的框架嗎？",
+   "不需要。這個示範與框架無關：在一個代理交接時簽章，在下一個代理開始時驗證。它同樣適用於 LangGraph 節點、CrewAI 任務或 Agents SDK 的交接。"
+  ],
+  [
+   "會拖慢整張圖嗎？",
+   "在我們的執行中，每則訊息的驗證約需 1.5 到 2 毫秒（鏈上的其他檢查見該文）。與一次模型呼叫相比，這很小。"
+  ]
+ ]
+}

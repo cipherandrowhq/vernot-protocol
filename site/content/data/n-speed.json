@@ -1,0 +1,138 @@
+{
+  "node": "v22.23.5",
+  "generated_at": "2026-12-06T06:33:37.518Z",
+  "rows": [
+    {
+      "key": "small",
+      "j_bytes": 279,
+      "n_bytes": 111,
+      "unsigned_us": {
+        "json_encode": 0.51,
+        "json_decode": 0.46,
+        "n_encode": 27.21,
+        "n_decode": 9.66
+      },
+      "signed_bytes": {
+        "nq2_raw": 2563,
+        "nq2_envelope": 3531,
+        "sj1": 3640
+      },
+      "signed_us": {
+        "nq2_sign": 8668.91,
+        "nq2_verify": 2533.08,
+        "sj1_sign": 7091.66,
+        "sj1_verify": 1175.12
+      },
+      "transfer_us": {
+        "j": {
+          "mbps1": 2232,
+          "mbps100": 22.32
+        },
+        "n": {
+          "mbps1": 888,
+          "mbps100": 8.88
+        },
+        "nq2_raw": {
+          "mbps1": 20504,
+          "mbps100": 205.04
+        },
+        "nq2_envelope": {
+          "mbps1": 28248,
+          "mbps100": 282.48
+        },
+        "sj1": {
+          "mbps1": 29120,
+          "mbps100": 291.2
+        }
+      }
+    },
+    {
+      "key": "medium",
+      "j_bytes": 891,
+      "n_bytes": 697,
+      "unsigned_us": {
+        "json_encode": 1.17,
+        "json_decode": 0.73,
+        "n_encode": 82.63,
+        "n_decode": 15.14
+      },
+      "signed_bytes": {
+        "nq2_raw": 3149,
+        "nq2_envelope": 4312,
+        "sj1": 4252
+      },
+      "signed_us": {
+        "nq2_sign": 7357.79,
+        "nq2_verify": 2516.07,
+        "sj1_sign": 6874.95,
+        "sj1_verify": 984.02
+      },
+      "transfer_us": {
+        "j": {
+          "mbps1": 7128,
+          "mbps100": 71.28
+        },
+        "n": {
+          "mbps1": 5576,
+          "mbps100": 55.76
+        },
+        "nq2_raw": {
+          "mbps1": 25192,
+          "mbps100": 251.92
+        },
+        "nq2_envelope": {
+          "mbps1": 34496,
+          "mbps100": 344.96
+        },
+        "sj1": {
+          "mbps1": 34016,
+          "mbps100": 340.16
+        }
+      }
+    },
+    {
+      "key": "large",
+      "j_bytes": 8368,
+      "n_bytes": 8204,
+      "unsigned_us": {
+        "json_encode": 4.6,
+        "json_decode": 2.53,
+        "n_encode": 69.17,
+        "n_decode": 12.48
+      },
+      "signed_bytes": {
+        "nq2_raw": 10656,
+        "nq2_envelope": 14321,
+        "sj1": 11729
+      },
+      "signed_us": {
+        "nq2_sign": 7614.85,
+        "nq2_verify": 3586.55,
+        "sj1_sign": 8309.48,
+        "sj1_verify": 1240.07
+      },
+      "transfer_us": {
+        "j": {
+          "mbps1": 66944,
+          "mbps100": 669.44
+        },
+        "n": {
+          "mbps1": 65632,
+          "mbps100": 656.32
+        },
+        "nq2_raw": {
+          "mbps1": 85248,
+          "mbps100": 852.48
+        },
+        "nq2_envelope": {
+          "mbps1": 114568,
+          "mbps100": 1145.68
+        },
+        "sj1": {
+          "mbps1": 93832,
+          "mbps100": 938.32
+        }
+      }
+    }
+  ]
+}

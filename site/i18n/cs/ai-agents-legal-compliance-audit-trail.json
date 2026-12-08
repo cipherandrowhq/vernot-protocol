@@ -1,0 +1,9 @@
+{
+ "src": "85642da2a466",
+ "title": "Právo a compliance: auditní stopa, kterou agenti nemohou přepsat",
+ "seoTitle": "Auditní stopy s odhalitelnou manipulací pro právní a compliance AI agenty",
+ "description": "Zjištění agenta kontrolujícího smlouvy, podepsané a zapsané s dokladem, takže co řekl a kdy, nelze později změnit. Otestovaný kód.",
+ "summary": "Podepsané zjištění a doklad: co agent řekl a kdy, podle nezávislých hodin.",
+ "tldr": "<p>Podepište zjištění agenta a získejte doklad: podepsaný záznam třetí strany o jeho hashi v logu určeném jen k přidávání, takže co bylo řečeno a kdy, nelze později změnit.</p>",
+ "body": "\n<p>Když agent kontroluje smlouvu nebo podání, později se často ptáme: „Co řekl a kdy?“ Logy lze upravit. Podepsanou zprávu s dokladem nelze upravit, aniž by to bylo vidět.</p>\n<pre><code>__CODE:use-cases:146-149__</code></pre>\n<p>Při našem běhu se doklad ověřil a nesl důvěryhodný čas z prvního kontrolního bodu logu.</p>\n<p>Doklad je výrok třetí strany podepsaný pomocí ML-DSA o hashi zprávy a kontrolách, kterými prošla, přidaný do Merkleova logu určeného jen k přidávání (RFC 9162). Log uchovává hashe, nikdy váš text, a jakmile je kontrolní bod zveřejněn, doklad v něm nelze odstranit ani zpětně datovat, aniž by to bylo vidět. Volitelný hostovaný log provozuje Cipher &amp; Row; můžete provozovat vlastní.</p>\n<p class=\"small\">VERNOT prokazuje, kdo zprávu podepsal, že nebyla změněna, pro koho byla určena a kdy ji viděla třetí strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádnou regulací. Zatím nemá verzi 1.0, prošel pouze interní kontrolou, dosud nemá externí audit a v tomto odvětví zatím nemá žádné zákazníky. Ukázková jména a čísla jsou vymyšlená.</p>"
+}

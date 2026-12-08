@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "為 MCP 與 A2A 流量簽章，改不改程式碼都行",
+ "seoTitle": "為 MCP 工具呼叫與 A2A 訊息簽章：SDK 包裝器或自行託管的閘道",
+ "description": "以 ML-DSA 為 MCP 工具呼叫與 A2A 訊息簽章的兩種方式：自己掌握程式碼時用一行 SDK 包裝器，不能改程式碼時用自行託管的閘道。",
+ "summary": "在您的程式碼中加一行，或在它前面放一個閘道。無論哪種方式，每次工具呼叫與代理訊息都會被簽章並接受檢查。",
+ "tldr": "<p>MCP 不會為訊息簽章，A2A 只為 Agent Card 簽章而不為訊息簽章。VERNOT 為兩者加上 ML-DSA 簽章。如果您擁有用戶端與伺服器的程式碼，可以用 <code>withVernot</code>（MCP）或 <code>vernotFetch</code> 與 <code>withVernotA2A</code>（A2A）包裝它們。如果您無法更動這些工具，就在它們前面執行免費、自行託管的閘道：它們仍然使用一般的 MCP 或 A2A，而兩個閘道之間的流量則會被簽章。</p>",
+ "body": "\n<h2>選項 1：包裝您的程式碼</h2>\n<p>當兩端都由您掌握時，一行就能完成。在 TypeScript 中，<code>withVernot</code> 可包裝 MCP 用戶端或伺服器；<code>vernotFetch</code> 與 <code>withVernotA2A</code> 對 A2A 做同樣的事，並逐一事件為串流簽章。Python 提供 <code>with_vernot</code>、<code>VernotA2ATransport</code> 與 <code>VernotA2AMiddleware</code>。被更改的引數會遭到拒絕；重複的呼叫會被當作重放而拒絕。請見 <a href=\"/sdks.html\">SDK</a>。</p>\n\n<h2>選項 2：在前面放一個閘道</h2>\n<p>當您無法更動工具時，把<a href=\"/gateway.html\">自行託管的閘道</a>放在它旁邊。您的 MCP 用戶端指向該閘道；對方的閘道會驗證每個簽章的 <code>tools/call</code>，將一般的 JSON-RPC 轉送給他們的伺服器，並為結果簽章。A2A 的 <code>message/send</code> 與 <code>message/stream</code> 也以同樣方式運作。金鑰可以留在 AWS KMS。</p>\n\n<h2>無論哪種方式，您都會得到</h2>\n<ul>\n<li>每次呼叫與每個結果都以 ML-DSA-44 簽章，並針對單一收件者。</li>\n<li>在任何內容執行之前，先做重放與收件者錯誤的檢查。</li>\n<li>可選用 VERNOT Cloud 的戳記（完整或盲式），寫入具防竄改特性的收據日誌。</li>\n</ul>\n<p class=\"small\">閘道目前的限制：僅支援 MCP 的請求與回應（不支援經由 SSE 的伺服器對用戶端請求），也尚未支援加密路由。</p>",
+ "faq": [
+  [
+   "MCP 會為工具呼叫簽章嗎？",
+   "不會。MCP 以 OAuth 保護存取，但它的訊息沒有簽章。VERNOT 為 tools/call 請求與結果簽章。"
+  ],
+  [
+   "A2A 會為訊息簽章嗎？",
+   "A2A 定義了簽章的 Agent Card。訊息、任務與構件則沒有簽章。VERNOT 為 message/send 與 message/stream 簽章。"
+  ],
+  [
+   "如果我無法更動 MCP 伺服器怎麼辦？",
+   "在兩端各執行自行託管的閘道。您的工具仍然使用一般的 MCP，由閘道在它們之間簽章與驗證。"
+  ]
+ ]
+}

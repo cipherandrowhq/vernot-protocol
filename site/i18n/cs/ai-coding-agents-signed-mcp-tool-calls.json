@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Programovací a DevOps agenti: nasadit jen to, co bylo podepsáno",
+ "seoTitle": "Podepsaná volání nástrojů MCP pro programovací a DevOps AI agenty",
+ "description": "Programovací agent žádá CI o nasazení přes MCP. VERNOT zajistí, že CI nasadí jen podepsané argumenty, a agent odmítne výsledek podepsaný někým jiným než CI. Otestovaný kód.",
+ "summary": "Staging se cestou nemůže změnit na produkci a podvržený výsledek se odhalí.",
+ "tldr": "<p>Podepište volání nasazení, aby CI spustilo jen podepsané argumenty, a ověřte, že výsledek podepsalo CI. V našem běhu se změna staging na production nesvázala a výsledek podepsaný jiným agentem se odhalil podle identifikátoru klíče.</p>",
+ "body": "\n<p>Programovací agenti volají nástroje, které mění skutečné systémy: nasazují, migrují, rotují klíče. Záleží na dvou kontrolách: nástroj spustí jen to, oč agent požádal, a agent uvěří jen odpovědi skutečného nástroje.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Při našem běhu se změna <code>staging</code> na <code>production</code> nesvázala. Výsledek podepsaný jiným registrovaným agentem se jako podpis ověřil, ale jeho identifikátor klíče nebyl identifikátorem CI, takže ho agent odmítne. Proto je důležité kontrolovat, kdo odpověď podepsal: viz <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n<p class=\"small\">VERNOT prokazuje, kdo zprávu podepsal, že nebyla změněna, pro koho byla určena a kdy ji viděla třetí strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádnou regulací. Zatím nemá verzi 1.0, prošel pouze interní kontrolou, dosud nemá externí audit a v tomto odvětví zatím nemá žádné zákazníky. Ukázková jména a čísla jsou vymyšlená.</p>"
+}

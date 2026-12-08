@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Acquisti: la prova di ciò che una richiesta di agente a pagamento ha consegnato",
+ "seoTitle": "Richieste e ricevute x402 firmate per agenti IA degli acquisti",
+ "description": "Un agente acquirente paga con x402 il preventivo di un fornitore. Con l'estensione request-receipt in bozza, la richiesta e il preventivo consegnato sono entrambi firmati e legati al pagamento. Codice testato.",
+ "summary": "Sostituite il preventivo consegnato e la firma del server non corrisponde più.",
+ "tldr": "<p>Con l'estensione request-receipt di x402 in bozza, l'agente firma la richiesta a pagamento e il server firma un hash di ciò che ha consegnato. Nella nostra esecuzione un preventivo sostituito non corrispondeva più alla firma del server.</p>",
+ "body": "\n<p>Con x402, un agente paga per ogni richiesta. Le controversie si riducono a due domande: che cosa ha chiesto l'agente e che cosa ha consegnato il server in cambio del denaro?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>Quando l'abbiamo eseguito, la richiesta firmata era legata al pagamento, la risposta firmata del server corrispondeva al preventivo che aveva inviato e un preventivo sostituito ($15.00 invece di $12.50) non corrispondeva. L'estensione <code>request-receipt</code> è una bozza privata, non presentata alla x402 Foundation. Per saperne di più: <a href=\"/blog/x402-signed-agent-requests.html\">richieste firmate degli agenti x402</a>.</p>\n<p class=\"small\">VERNOT prova chi ha firmato un messaggio, che non è stato modificato, a chi era destinato e quando una terza parte lo ha visto. Non rende corretta la decisione di un agente e di per sé non vi rende conformi a nessuna normativa. Non è ancora alla 1.0, ha avuto solo una revisione interna, nessun audit esterno finora, e non ha ancora clienti in questo settore. I nomi e i numeri di esempio sono inventati.</p>"
+}

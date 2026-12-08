@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema dan VERNOT: bentuk yang betul, penghantar yang betul",
+ "seoTitle": "JSON Schema dan Pydantic untuk mesej ejen: sahkan bentuk, sahkan penghantar",
+ "description": "Skema menyemak bahawa mesej terbentuk baik. Tandatangan menyemak siapa menghantarnya. Jalankan semakan tandatangan dahulu, kemudian skema.",
+ "summary": "Mesej palsu boleh berbentuk sempurna, dan ejen yang dipercayai boleh menghantar yang rosak. Anda memerlukan kedua-dua semakan.",
+ "tldr": "<p>JSON Schema, Pydantic dan output berstruktur memastikan mesej ejen mempunyai bentuk yang betul. Ia tidak boleh memberitahu siapa yang menghantarnya. Dalam demo kami bayaran balik palsu $420 lulus skema dan gagal semakan penghantar, manakala mesej tulen daripada ejen berpepijat dengan jumlah negatif lulus tandatangan dan gagal skema. Sahkan tandatangan dahulu, kemudian sahkan kandungan, kemudian bertindak.</p>",
+ "body": "\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Mencetak tiga baris. Mesej palsu: skema <code>true</code>, penandatangan <code>false</code>. Mesej tulen tetapi berpepijat: skema <code>false</code>, penandatangan <code>true</code>. Mesej yang baik: kedua-duanya <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Mesej</th><th>Skema sahaja</th><th>VERNOT sahaja</th><th>Kedua-duanya</th></tr></thead><tbody>\n<tr><td>Pemalsuan yang terbentuk dengan baik</td><td>Diterima</td><td>Ditolak</td><td>Ditolak</td></tr>\n<tr><td>Ejen dipercayai menghantar jumlah negatif</td><td>Ditolak</td><td>Diterima</td><td>Ditolak</td></tr>\n</tbody></table></div>\n<p>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar. Demo berjalan pada calon keluaran; skrip penuh ialah <code>content/code/crossovers2.mts</code>. Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Mengikut tertib yang mana?",
+   "Tandatangan dahulu. Ia murah, dan tiada gunanya mengesahkan teks yang anda akan tolak juga."
+  ],
+  [
+   "Pydantic?",
+   "Idea yang sama: sahkan dengan VERNOT, kemudian huraikan kandungan dengan model Pydantic anda. Demo menggunakan ajv, pengesah JSON Schema untuk JavaScript."
+  ]
+ ]
+}

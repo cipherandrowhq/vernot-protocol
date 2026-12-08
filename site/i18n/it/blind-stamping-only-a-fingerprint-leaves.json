@@ -1,0 +1,27 @@
+{
+ "src": "464763ccb516",
+ "title": "Timbro cieco: un timestamp indipendente senza inviare il messaggio",
+ "seoTitle": "Timbro cieco per i messaggi degli agenti IA: dalla vostra rete esce solo un'impronta",
+ "description": "Con il timbro cieco, dalla vostra rete escono solo un id della chiave, un digest ML-DSA di 64 byte e la firma. Cosa dimostra ancora il timbro e cosa non può controllare.",
+ "summary": "I team regolamentati vogliono una registrazione neutrale senza consegnare a nessuno il contenuto dei messaggi. Il timbro cieco invia un'impronta, non il messaggio.",
+ "tldr": "<p>Un timbro di VERNOT Cloud dà a un messaggio firmato un timestamp indipendente e un posto in un registro di ricevute a prova di manomissione (tamper-evident). In modalità cieca, la vostra parte invia solo l'id della chiave dell'agente, un digest ML-DSA di 64 byte del messaggio firmato e la firma. Verifichiamo la firma, controlliamo che la chiave fosse valida e controfirmiamo con la nostra ora. Non vediamo mai il contenuto, quindi non possiamo eseguirvi regole di contenuto né punteggi. Il timbro cieco arriva con il lancio di Cloud.</p>",
+ "body": "\n<h2>Perché cieco</h2>\n<p>Banche, assicurazioni e team sanitari vogliono una registrazione che nessuna singola parte controlli. Molti di loro non possono inviare il contenuto dei messaggi a un servizio esterno, nemmeno a uno che poi conservi solo un'impronta. Il timbro cieco significa che il contenuto non esce affatto, in primo luogo.</p>\n\n<h2>Cosa viene inviato</h2>\n<p>Una firma ML-DSA è calcolata su un digest di 64 byte del messaggio. La modalità cieca invia quel digest, la firma e l'id della chiave dell'agente. Basta a noi per verificare la firma rispetto alla chiave nel registro, senza il messaggio stesso.</p>\n<ul>\n<li>Controlliamo la firma e che la chiave fosse valida, non revocata, in quel momento.</li>\n<li>Controfirmiamo con la nostra chiave ML-DSA e la nostra ora e aggiungiamo il timbro al registro di ricevute.</li>\n<li>La ricevuta registra che il timbro era cieco.</li>\n</ul>\n\n<h2>Cosa non può fare</h2>\n<p>Non vediamo mai il contenuto, quindi le regole di contenuto («questo agente non può approvare oltre $10,000») e il punteggio dei messaggi non possono essere eseguiti. Se volete che li controlliamo noi, usate un timbro completo. Molti team li alterneranno: cieco per impostazione predefinita, completo per i messaggi coperti dalle loro regole.</p>\n\n<h2>Scegliere per timbro e per account</h2>\n<ul>\n<li>Ogni timbro può essere completo o cieco. Gli SDK e il gateway accettano un valore predefinito e potete sovrascriverlo a ogni chiamata.</li>\n<li>Ogni account imposta una policy: consentire entrambi, solo cieco o solo completo. Il solo cieco per un'intera organizzazione è nel piano Enterprise.</li>\n<li>Entrambe le modalità contano allo stesso modo ai fini della vostra quota.</li>\n</ul>\n<p>Il timbro cieco arriva con il lancio di Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Prezzi previsti</a> · <a href=\"/handoff-chains.html\">Catene di passaggio firmate</a></p>",
+ "faq": [
+  [
+   "Cosa esce dalla mia rete con il timbro cieco?",
+   "L'id della chiave dell'agente, un digest ML-DSA di 64 byte del messaggio firmato e la firma. Nessun contenuto del messaggio."
+  ],
+  [
+   "Cosa dimostra ancora un timbro cieco?",
+   "Quale chiave ha firmato il messaggio, che la chiave era valida in quel momento e quando una parte indipendente lo ha visto per la prima volta. Chiunque può verificare in seguito il timbro rispetto al messaggio completo che avete conservato."
+  ],
+  [
+   "Cosa non può fare un timbro cieco?",
+   "Non vediamo mai il contenuto, quindi non possiamo applicare regole di contenuto né il punteggio dei messaggi. Per quelli serve un timbro completo."
+  ],
+  [
+   "Il timbro cieco costa di più?",
+   "No. I timbri ciechi e completi contano allo stesso modo ai fini della vostra quota di timbri. Una policy solo cieco per un'intera organizzazione è una funzione Enterprise."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry dan VERNOT: jejak (trace) yang menunjukkan mesej mana yang telah disahkan",
+ "seoTitle": "OpenTelemetry untuk ejen AI: rekodkan semakan mesej bertandatangan pada span",
+ "description": "Jejak OpenTelemetry menunjukkan apa yang dilakukan ejen anda. VERNOT menunjukkan siapa menghantar setiap mesej dan ia tidak berubah. Rekodkan semakan pada span.",
+ "summary": "Jejak memberitahu apa yang berlaku dalam sistem anda. Tandatangan membuktikan apa yang dihantar ejen lain. Letakkan hasil semakan pada span.",
+ "tldr": "<p>Jejak OpenTelemetry merekodkan apa yang dilakukan ejen anda: ejen mana dipanggil, alat mana dijalankan, berapa lama masa diambil. Konvensyen span ejen GenAInya (masih ditandakan Development) menamakan span seperti <code>invoke_agent</code>. Namun jejak ialah rekod anda sendiri, dan ia tidak dapat membuktikan apa yang dihantar ejen lain kepada anda. Sahkan setiap mesej VERNOT yang masuk dalam span yang mengendalikannya, dan rekodkan hasilnya: disahkan atau tidak, id kunci penghantar, id mesej dan sebarang sebab penolakan. Kemudian jejak menunjukkan kerja mana yang dijalankan pada mesej yang boleh anda buktikan, dan yang mana tidak.</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">Konvensyen span ejen GenAI OpenTelemetry</a> menerangkan span untuk mencipta dan memanggil ejen, menjalankan alat dan merancang. Ia masih ditandakan Development. VERNOT sesuai di dalamnya.</p>\n\n<h2>Apa yang diberitahu oleh setiap satu?</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>Jejak OpenTelemetry</th><th>Tandatangan VERNOT</th></tr></thead>\n<tbody>\n<tr><td>Menjawab</td><td>Apa yang dijalankan, mengikut urutan apa, berapa lama</td><td>Siapa yang menghantar mesej ini, dan adakah ia tidak berubah</td></tr>\n<tr><td>Ditulis oleh</td><td>Perkhidmatan anda sendiri</td><td>Kunci ejen penghantar</td></tr>\n<tr><td>Bukti kepada pihak lain</td><td>Tidak: ia rekod anda</td><td>Ya: sesiapa dengan kunci awam boleh menyemak</td></tr>\n</tbody></table></div>\n\n<h2>Langkah 1: sahkan dalam span yang mengendalikan mesej</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>Mencetak <code>A true replay</code>: penghantaran pertama disahkan dan mesej yang sama sekali lagi ditolak sebagai ulang tayang. Kedua-dua hasil mendarat pada span masing-masing.</p>\n\n<h2>Apa yang patut diletakkan pada span?</h2>\n<ul>\n<li>Sama ada ia disahkan, dan sebab penolakan jika tidak.</li>\n<li>Id kunci penghantar dan id mesej, supaya jejak memaut kepada mesej bertandatangan.</li>\n<li>Bukan tandatangan atau kandungan mesej. Simpan wayar bertandatangan dalam storan mesej anda.</li>\n</ul>\n<p>Nama <code>vernot.*</code> ialah cadangan kami, bukan konvensyen OpenTelemetry. VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Lagi: <a href=\"/how-to-use.html\">Cara menggunakan VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Adakah VERNOT menggantikan penjejakan (tracing)?",
+   "Tidak. Penjejakan menunjukkan masa dan aliran dalam sistem anda. VERNOT membuktikan siapa yang menghantar mesej dan ia tidak berubah. Kedua-duanya menjawab soalan yang berbeza."
+  ],
+  [
+   "Adakah atribut vernot.* sebahagian daripada OpenTelemetry?",
+   "Tidak. Ia atribut tersuai yang kami cadangkan. Konvensyen GenAI OpenTelemetry tidak mentakrifkan tandatangan mesej."
+  ],
+  [
+   "Patutkah saya meletakkan tandatangan dalam jejak?",
+   "Tidak. Rekodkan hasil, id kunci dan id mesej. Simpan wayar bertandatangan itu sendiri dalam storan mesej anda, di mana ia boleh disemak semula kemudian."
+  ]
+ ]
+}

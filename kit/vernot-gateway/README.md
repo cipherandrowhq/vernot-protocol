@@ -1,0 +1,127 @@
+# VERNOT gateway
+
+A free, self-hosted gateway that puts VERNOT signatures on traffic from tools you cannot
+change. Your services keep speaking plain JSON, MCP or A2A to the gateway. Between two
+gateways, every request and answer is a signed VERNOT message (ML-DSA-44), checked
+against an allow list and a replay window.
+
+```
+your service ──plain──▶ gateway A ──signed VERNOT──▶ gateway B ──plain──▶ their service
+             ◀─plain───           ◀──signed VERNOT──           ◀─plain───
+```
+
+## Run it
+
+```bash
+# Build from the repository root
+docker build -f kit/vernot-gateway/Dockerfile -t vernot-gateway .
+
+# Make a key (keep the file secret; it holds the ML-DSA-44 secret key).
+# Run as your own user so the key file (mode 0600) belongs to you, not root.
+mkdir -p keys
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/keys:/keys" vernot-gateway keygen /keys/gateway.key
+
+# Serve, as the same user so it can read the key
+docker run -p 8787:8787 --user "$(id -u):$(id -g)" \
+  -v "$PWD/keys:/keys:ro" -v "$PWD/gateway.json:/etc/vernot/gateway.json:ro" \
+  -e VERNOT_GATEWAY_CONFIG=/etc/vernot/gateway.json \
+  -e VERNOT_GATEWAY_KEY_FILE=/keys/gateway.key \
+  -e VERNOT_GATEWAY_TOKEN="$(openssl rand -hex 32)" \
+  vernot-gateway
+```
+
+`keygen` prints your key_id, your public key and a ready `peer` entry. Send the `peer`
+entry to your partner; they paste it under `peers` in their config, and you paste theirs in
+yours. See [`examples/gateway.json`](examples/gateway.json).
+
+To try two gateways on one machine with no Docker, run `npm run smoke:gateway` from the
+repository root (`kit/vernot-gateway/smoke.mjs`): it makes two keys, starts gateways A and B
+and an echo service, and checks a signed round trip and that unsigned traffic is refused. CI
+runs it on every pull request, and builds the image.
+
+## Before production
+
+- Terminate TLS in front of `/in/*` (a load balancer or reverse proxy), and expose only
+  `/in/*` and `/.well-known/vernot-gateway` to the internet.
+- Run one replica, or see Limits below for the shared replay store.
+- Status: a 0.x preview, built from this repository and not yet published as a signed image.
+  Pin your build by commit.
+
+### Key in AWS KMS instead of a file
+
+Set `VERNOT_GATEWAY_KMS_KEY_ID` (key id, ARN or alias of an `ML_DSA_44` key) with
+`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (and `AWS_SESSION_TOKEN` for
+temporary credentials). Set `VERNOT_GATEWAY_PUBLIC_KEY` to pin the public key. The
+secret key never leaves the HSM. The IAM principal needs `kms:Sign` and `kms:GetPublicKey`
+on that key only.
+
+## Stamping (VERNOT Cloud receipts)
+
+Set these and the gateway also sends every message it signs (requests it sends and answers
+it signs) to a stamp service, and keeps the receipt it gets back:
+
+| Variable | Meaning |
+| --- | --- |
+| `VERNOT_GATEWAY_STAMP_URL` | The stamp endpoint, `https://<vernot cloud>/api/vernot/stamp`. `http` only for localhost. |
+| `VERNOT_GATEWAY_STAMP_KEY` | Your VERNOT Cloud API key. Your gateway's key must be registered on that account. |
+| `VERNOT_GATEWAY_STAMP_MODE` | `best_effort` (default): traffic never waits; stamping runs beside it and retries on 503. `required`: the gateway waits for the receipt and does not send a message it could not stamp (502 `stamp_failed`). |
+| `VERNOT_GATEWAY_STAMP_BLIND` | `1`: send blind requests (key_id, a 64-byte digest and the signature), so no message content leaves the gateway. A route's `"blind": true/false` overrides it. |
+| `VERNOT_GATEWAY_RECEIPT_DIR` | Keep receipts as files here (one per message). Default: memory, lost on restart. |
+
+`GET /v1/receipts/<sha256 of the wire>` (local token) returns the stamp record: `stamped`
+with the receipt, `rejected` with the service's reason, or `failed`. Answers on `/out/*`
+carry `vernot-stamp: stamped` (required) or `pending` (best effort). Each stamp is also
+written to stdout as one `vernot_stamp` line with its hash, status and log index, never content.
+
+A receipt proves that a message passed the stamp service's checks at a time the signer did
+not choose. Anyone can check it with `verifyReceipt` from the SDK or the browser checker.
+Stamping needs `"format": "binary"`. Streamed A2A answers are stamped once the stream ends.
+
+**Blind stamps.** In blind mode the stamp service sees the signer's key_id, mu (the 64-byte
+ML-DSA digest of the signed bytes) and the signature. It checks that the key signed that
+digest and that the key was active. It never sees the content, the recipient or the message
+type, so it cannot check them, and the receipt does not cover them. Anyone holding the
+message can recompute the digest and match the receipt (spec 10.4.1). An account owner can
+set the account to accept blind stamps only.
+
+## Routes
+
+| Kind | `out` route (your side) | `in` route (their side) |
+| --- | --- | --- |
+| `json` | `POST /out/<name>` with any JSON body. The gateway signs it, sends it to `url` (the peer's `/in/<name>`) and returns the verified answer body and status. | Verifies, then `POST`s the plain JSON to `url` and signs the answer. |
+| `mcp` | Point your MCP client at `/out/<name>` (Streamable HTTP). `tools/call`, `tools/list` and `resources/read` are signed; other methods are sent unsigned, and the receiving gateway lets only the handshake through unless its route says more. | Verifies signed `tools/call`, forwards plain JSON-RPC to your MCP server at `url`, signs the result. |
+| `a2a` | Point your A2A client at `/out/<name>`. `message/send` and `message/stream` are signed. | Verifies, forwards to your agent at `url`, signs its replies. |
+
+An `out` route needs `peer`, the partner gateway's key_id. Answers from any other key are
+refused. An `in` route may list `allow` (key_ids). Without it, any key in `peers` may call.
+
+Inbound `mcp` and `a2a` routes refuse what is not signed. The wrappers sign `tools/call`,
+`resources/read`, `tools/list` (when asked signed), `message/send` and `message/stream`. Besides those,
+an `mcp` route lets `initialize`, `ping`, `notifications/initialized` and `tools/list` through, and an
+`a2a` route lets nothing through. Every other method (prompts, resource lists, `tasks/get`,
+`tasks/cancel`, push notification settings) is answered with `method_not_allowed`. To open one, list
+it on the route: `"allowUnsigned": ["tasks/get"]`. Anyone who can reach the route can then call it.
+
+Other endpoints:
+
+- `POST /v1/sign` `{ "message": {...}, "to": "<key_id>" }` returns a signed envelope.
+- `POST /v1/verify` `{ "envelope": ... }` returns the verified message and signer.
+- `GET /.well-known/vernot-gateway` returns this gateway's key_id and public key.
+- `GET /healthz`.
+
+`/out/*` and `/v1/*` need `Authorization: Bearer $VERNOT_GATEWAY_TOKEN`. Without a token
+set, they answer 503. Only expose `/in/*` to the internet.
+
+## Audit log
+
+One JSON line per decision on stdout: route, direction, peer key_id, message id, the
+SHA-256 of the body, outcome and reason. Message content is never logged.
+
+## Limits
+
+- One gateway replica keeps the replay window in memory. A restart empties it, so the gateway
+  refuses messages signed before it started (a sender retries with a fresh message). For several
+  replicas, give them one shared `ReplayGuard` store (spec 11.2).
+- MCP: request and response only. Server-to-client requests over SSE are not relayed.
+- JSON route bodies must be I-JSON. Bodies over 64 KiB are signed by digest.
+- Encrypted (BQE) routes, and batch or stream signing through a KMS key, are not supported yet.

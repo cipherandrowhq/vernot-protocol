@@ -1,0 +1,23 @@
+{
+ "src": "95b7099a01a3",
+ "title": "Signer le trafic MCP et A2A, avec ou sans modifier votre code",
+ "seoTitle": "Signer les appels d'outils MCP et les messages A2A : wrappers SDK ou passerelle auto-hébergée",
+ "description": "Deux façons de signer les appels d'outils MCP et les messages A2A avec ML-DSA : des wrappers SDK d'une ligne si vous maîtrisez le code, une passerelle auto-hébergée sinon.",
+ "summary": "Une ligne dans votre code, ou une passerelle devant lui. Dans les deux cas, chaque appel d'outil et chaque message d'agent est signé et vérifié.",
+ "tldr": "<p>MCP ne signe pas les messages, et A2A signe les Agent Cards mais pas les messages. VERNOT ajoute des signatures ML-DSA aux deux. Si vous maîtrisez le code du client et du serveur, enveloppez-les avec <code>withVernot</code> (MCP) ou <code>vernotFetch</code> et <code>withVernotA2A</code> (A2A). Si vous ne pouvez pas modifier les outils, exécutez devant eux la passerelle auto-hébergée gratuite : ils continuent de parler du MCP ou de l'A2A simple, et le trafic entre deux passerelles est signé.</p>",
+ "body": "\n<h2>Option 1 : envelopper votre code</h2>\n<p>Quand vous maîtrisez les deux extrémités, une ligne suffit. En TypeScript, <code>withVernot</code> enveloppe un client ou un serveur MCP ; <code>vernotFetch</code> et <code>withVernotA2A</code> font de même pour A2A, en signant les flux événement par événement. Python propose <code>with_vernot</code>, <code>VernotA2ATransport</code> et <code>VernotA2AMiddleware</code>. Un argument modifié est refusé ; un appel répété est refusé comme rejeu. Voir <a href=\"/sdks.html\">SDK</a>.</p>\n\n<h2>Option 2 : une passerelle devant</h2>\n<p>Quand vous ne pouvez pas modifier l'outil, placez-lui à côté la <a href=\"/gateway.html\">passerelle auto-hébergée</a>. Votre client MCP pointe vers la passerelle ; la passerelle du partenaire vérifie chaque <code>tools/call</code> signé, transmet du JSON-RPC simple à son serveur et signe le résultat. <code>message/send</code> et <code>message/stream</code> d'A2A fonctionnent de la même façon. Les clés peuvent rester dans AWS KMS.</p>\n\n<h2>Ce que vous obtenez dans les deux cas</h2>\n<ul>\n<li>Chaque appel et chaque résultat signés avec ML-DSA-44, pour un seul destinataire.</li>\n<li>Des contrôles de rejeu et de mauvais destinataire avant que quoi que ce soit ne s'exécute.</li>\n<li>Des cachets facultatifs de VERNOT Cloud, complets ou à l'aveugle, dans un journal de reçus qui rend toute altération visible.</li>\n</ul>\n<p class=\"small\">Limites actuelles de la passerelle : MCP en requête et réponse seulement (pas de requêtes serveur vers client via SSE), et pas encore de routes chiffrées.</p>",
+ "faq": [
+  [
+   "MCP signe-t-il les appels d'outils ?",
+   "Non. MCP sécurise l'accès avec OAuth, mais ses messages ne sont pas signés. VERNOT signe les requêtes et les résultats tools/call."
+  ],
+  [
+   "A2A signe-t-il les messages ?",
+   "A2A définit des Agent Cards signés. Les messages, les tâches et les artefacts ne sont pas signés. VERNOT signe message/send et message/stream."
+  ],
+  [
+   "Et si je ne peux pas modifier le serveur MCP ?",
+   "Exécutez la passerelle auto-hébergée de chaque côté. Vos outils continuent de parler du MCP simple ; les passerelles signent et vérifient entre elles."
+  ]
+ ]
+}

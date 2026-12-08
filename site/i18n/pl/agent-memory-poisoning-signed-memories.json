@@ -1,0 +1,23 @@
+{
+ "src": "92a8cfe6e9ea",
+ "title": "Podpisane wspomnienia: nie pozwól agentom przywoływać tego, czego nikt nie napisał",
+ "seoTitle": "Zatruwanie pamięci agentów (OWASP ASI06): podpisuj zapisy pamięci, weryfikuj przy przywołaniu",
+ "description": "OWASP wymienia zatruwanie pamięci i kontekstu jako ryzyko agentowe. Przechowuj każde wspomnienie jako podpisaną wiadomość VERNOT i weryfikuj je przy przywołaniu, aby edytowany wiersz został odrzucony.",
+ "summary": "Magazyny pamięci przechowują to, czego nauczyli się agenci. Podpisz każdy zapis, zweryfikuj każde przywołanie, a wiersz edytowany przez kogoś nigdy nie dotrze do modelu.",
+ "tldr": "<p>OWASP Top 10 for Agentic Applications wymienia zatruwanie pamięci i kontekstu (ASI06): złe wpisy podrzucone do pamięci agenta i używane później, czasem przez innych agentów. Przechowuj każde wspomnienie jako podpisaną wiadomość VERNOT i weryfikuj je za każdym razem, gdy jest przywoływane. Wspomnienie, które ktoś edytował w magazynie lub zapisał bez zaufanego klucza, nie przechodzi kontroli i jest odrzucane, zanim model je zobaczy. Nie powstrzymuje to zaufanego agenta przed zapisaniem czegoś fałszywego; dowodzi, kto napisał każde wspomnienie i że od tamtej pory nikt go nie zmienił.</p>",
+ "body": "\n<p><a href=\"https://genai.owasp.org/agentic-applications-2026/asi06-memory-context-poisoning/\">OWASP ASI06</a> dotyczy zatruwania pamięci i kontekstu: wpisów podrzuconych do pamięci agenta, które później nim sterują lub sterują innymi agentami współdzielącymi magazyn.</p>\n\n<h2>Jak pomaga podpisywanie?</h2>\n<p>Zapisuj każde wspomnienie jako podpisaną wiadomość VERNOT, od agenta, który się czegoś nauczył, do klucza magazynu pamięci. Przy przywołaniu zweryfikuj ją. Magazyn staje się zbiorem podpisanych oświadczeń: każde mówi, kto je napisał, a każda zmiana je psuje.</p>\n\n<h2>Krok 1: podpisz przy zapisie, zweryfikuj przy przywołaniu</h2>\n<pre><code>__CODE:crossovers:29-38__</code></pre>\n<p>Wypisuje <code>worker: Customer cus_4421 pays NET-30 | dropped (bad_signature)</code>. Prawdziwe wspomnienie wraca z autorem; wiersz zmieniony na NET-90 jest odrzucany, zanim jakikolwiek model go zobaczy.</p>\n\n<h2>Czego nie robi</h2>\n<ul>\n<li>Nie ocenia prawdy. Zaufany agent nakłoniony do zapisania fałszywego faktu nadal go podpisze. Zachowaj pozostałe rady OWASP: oddzielne przestrzenie nazw, wygasanie niezweryfikowanych wpisów i sposób na wycofanie.</li>\n<li>Dodaje 2484 bajty na wspomnienie. W porządku dla faktów i decyzji; dla dużych dokumentów podpisz skrót i przechowuj plik przez odwołanie.</li>\n<li>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu.</li>\n</ul>\n<p>Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy to powstrzymuje całe zatruwanie pamięci?",
+   "Nie. Powstrzymuje edytowane wiersze i zapisy z kluczy, którym nie ufasz. Zaufany agent nakłoniony do zapisania czegoś fałszywego nadal to podpisze. Zachowaj pozostałe rady OWASP: przestrzenie nazw, wygasanie i przegląd tego, co jest zapisywane."
+  ],
+  [
+   "Czy działa z magazynami wektorowymi?",
+   "Tak. Zachowaj embedding do wyszukiwania i przechowuj obok niego podpisaną wiadomość. Przed użyciem tekstu zweryfikuj wiadomość, a nie embedding."
+  ],
+  [
+   "W jakim trybie weryfikować?",
+   "W trybie archiwalnym: sprawdza podpis i klucz, bez 5-minutowego okna, ponieważ wspomnienia są z założenia stare."
+  ]
+ ]
+}

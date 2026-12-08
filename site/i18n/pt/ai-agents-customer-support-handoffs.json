@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Atendimento ao cliente: repasses que ficam na conversa certa",
+ "seoTitle": "Repasses A2A assinados para agentes de IA de atendimento ao cliente",
+ "description": "Um bot de suporte repassa um caso a um agente da mesa de cobrança por A2A. O resumo assinado fica vinculado ao seu chat, então não pode ser repetido na conversa de outro cliente. Código testado.",
+ "summary": "Um repasse assinado é recusado ao ser movido para o chat de outro cliente.",
+ "tldr": "<p>Assine o repasse por A2A; o id de contexto do chat fica dentro da assinatura. Na nossa execução, o mesmo repasse movido para outro chat falhou no vínculo.</p>",
+ "body": "\n<p>Um resumo de repasse como \"cliente verificado, reembolso aprovado\" é poderoso. Movido para o chat errado, aprova o reembolso errado.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Quando executamos, o repasse movido para <code>chat-99999</code> falhou no vínculo, e o genuíno foi vinculado. Os ids de contexto do A2A ficam dentro da assinatura.</p>\n<p class=\"small\">O VERNOT prova quem assinou uma mensagem, que ela não foi alterada, para quem era e quando um terceiro a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regulamentação. Ainda não está na versão 1.0, passou apenas por revisão interna, ainda sem auditoria externa, e ainda não tem clientes neste setor. Os nomes e números de exemplo são inventados.</p>"
+}

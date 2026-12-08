@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "İlaç ve yaşam bilimleri: GxP ekipleri için imzalı ajan kayıtları",
+ "seoTitle": "İlaç ve yaşam bilimlerinde yapay zeka ajanları: imzalı kayıtlar ve 21 CFR Part 11",
+ "description": "Laboratuvarlarda, klinik çalışmalarda ve kalitede yapay zeka ajanı kullanan yaşam bilimleri ekipleri güvenebilecekleri kayıtlara ihtiyaç duyar. İmzalı ajan mesajlarının bir GxP kaydına ne eklediği ve neden Part 11 elektronik imzası olmadıkları.",
+ "summary": "Bir sonucu veya öneriyi hangi ajanın ürettiği, o zamandan beri değişmeden, bağımsız bir zamanla.",
+ "tldr": "<p>Düzenlemeye tabi laboratuvarlarda, klinik çalışmalarda ve kalite sistemlerinde kayıtların atfedilebilir ve değişmemiş olması gerekir. Bir ajan bir sonuç özeti veya bir sapma önerisi ürettiğinde, onu ajanın anahtarıyla imzalamak kaydı o ajana bağlar ve herhangi bir değişikliği gösterir. Bağımsız bir zaman damgası zamanı destekler. Bunlar makine imzalarıdır. Bir kaydı adı belli bir kişiye bağlayan 21 CFR Part 11 elektronik imzaları değildir.</p>",
+ "body": "\n<h2>Ajanların kayıt ürettiği yerler</h2>\n<ul>\n<li>Bir laboratuvar ajanı, cihaz sonuçlarını bir gözden geçirici için özetler.</li>\n<li>Bir klinik çalışma izleme ajanı, protokol sapmalarını bir çalışma ekibine bildirir.</li>\n<li>Bir kalite ajanı bir CAPA önerisi taslağı hazırlar.</li>\n</ul>\n\n<h2>İmzalamanın eklediği</h2>\n<ol>\n<li>Ajan, kullandığı girdilerin özetleri dahil çıktısını imzalar.</li>\n<li>Gözden geçirenin sistemi imzayı denetler ve imzalı mesajı kayıtla birlikte saklar.</li>\n<li>Bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a>, bağımsız bir zaman damgası ve bir günlük kaydı ekler; böylece zaman, kaydı tutan sisteme dayanmaz.</li>\n</ol>\n\n<h2>Neyi yapmaz</h2>\n<ul>\n<li>Bilgisayarlı sistem doğrulaması değildir. Doğrulanmış sisteminizin yine doğrulanması gerekir.</li>\n<li>Bir ajanın sonucunu doğru yapmaz.</li>\n<li>İnceleme veya onay için bir kişinin Part 11 imzasının yerini almaz.</li>\n</ul>\n<p class=\"small\">VERNOT, bir mesajı hangi anahtarın imzaladığını, değiştirilmediğini, kimin için olduğunu ve bir damgayla bağımsız bir tarafın onu ne zaman gördüğünü kanıtlar. Bir ajanın kararını doğru yapmaz ve kendi başına sizi herhangi bir kurala uyumlu kılmaz. Henüz 1.0'da değil, yalnızca dahili incelemelerden geçti ve dış denetim yok, bu sektörde henüz müşterisi yok. ML-DSA-44 ile imzalar. Örnek adlar ve sayılar uydurmadır.</p>",
+ "faq": [
+  [
+   "VERNOT imzaları 21 CFR Part 11 elektronik imzaları mıdır?",
+   "Hayır. Part 11 elektronik imzaları, kimlik denetimleri ve inceleme veya onay gibi belirtilmiş bir anlamı olan bir kişinin imzasıdır. VERNOT bir ajanın anahtarı olarak imzalar. Doğrulanmış bir sistemin içinde kaydının parçası olarak durabilir, ama kişinin Part 11 imzası yine o sistem üzerinden atılır."
+  ],
+  [
+   "İmzalı ajan mesajları ALCOA+ ile nasıl ilişkilidir?",
+   "Ajanların ürettikleri için ilkelerinden ikisine, atfedilebilir ve özgün olmaya yardımcı olurlar: her mesaj imzalayan anahtarı adlandırır ve herhangi bir değişiklik imzayı bozar. Eş zamanlı kayıt ve erişilebilirlik gibi geri kalanı sisteminize bağlıdır."
+  ]
+ ]
+}

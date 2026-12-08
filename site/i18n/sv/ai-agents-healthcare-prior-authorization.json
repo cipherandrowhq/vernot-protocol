@@ -1,0 +1,9 @@
+{
+ "src": "d452aaeb193d",
+ "title": "Hälso- och sjukvård: privata, signerade förhandsgodkännanden mellan agenter",
+ "seoTitle": "Signerade och krypterade förhandsgodkännanden mellan AI-agenter inom hälso- och sjukvård",
+ "description": "En vårdgivares agent skickar en begäran om förhandsgodkännande till en betalares agent, krypterad och signerad; svaret kommer tillbaka signerat och knutet till begäran. Testad kod, inga påståenden om efterlevnad.",
+ "summary": "Begäran krypterad till betalaren, svaret signerat och knutet till den.",
+ "tldr": "<p>Kryptera begäran till betalarens agent och signera svaret med begärans id inuti. I vår körning gick det inte att läsa åtgärdskoden på ledningen och vårdgivaren bekräftade vem som svarade.</p>",
+ "body": "\n<p>Förhandsgodkännande är en växelverkan mellan en vårdgivare och en betalare, som alltmer drivs av agenter. Varje begäran bär patientuppgifter; varje svar avgör vård.</p>\n\n<h2>Hur fungerar flödet?</h2>\n<p>Vårdgivarens agent krypterar begäran till betalarens X-Wing-nyckel och signerar den. Betalarens agent dekrypterar och verifierar den och signerar sedan sitt beslut med begärans id i <code>in_reply_to</code>.</p>\n<pre><code>__CODE:use-cases:138-144__</code></pre>\n<p>När vi körde det gick det inte att läsa åtgärdskoden på ledningen, betalaren verifierade begäran och vårdgivaren bekräftade att svaret kom från betalaren och besvarade dess egen begäran.</p>\n<p>VERNOT täcker meddelandet. Vem som får se patientdata, och hur länge, är fortfarande din policy och din skyldighet.</p>\n<p class=\"small\">VERNOT bevisar vem som signerade ett meddelande, att det inte ändrades, vem det var till för och när en tredje part såg det. Det gör inte en agents beslut korrekt, och det gör inte i sig att du följer någon förordning. Det är ännu inte på 1.0, har bara genomgått intern granskning, ingen extern granskning ännu, och har inga kunder inom den här sektorn ännu. Exempelnamn och siffror är påhittade.</p>"
+}

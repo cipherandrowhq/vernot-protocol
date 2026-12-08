@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema i VERNOT: właściwy kształt, właściwy nadawca",
+ "seoTitle": "JSON Schema i Pydantic dla wiadomości agentów: waliduj kształt, weryfikuj nadawcę",
+ "description": "Schemat sprawdza, czy wiadomość jest poprawnie zbudowana. Podpis sprawdza, kto ją wysłał. Każde z nich pomija to, co łapie drugie; najpierw uruchom sprawdzenie podpisu, potem schemat.",
+ "summary": "Sfałszowana wiadomość może mieć idealny kształt, a zaufany agent może wysłać zepsutą. Potrzebujesz obu kontroli.",
+ "tldr": "<p>JSON Schema, Pydantic i ustrukturyzowane wyjścia zapewniają, że wiadomość agenta ma właściwy kształt. Nie potrafią powiedzieć, kto ją wysłał. W naszym demo sfałszowany zwrot $420 przeszedł schemat i nie przeszedł kontroli nadawcy, a prawdziwa wiadomość od błędnego agenta z ujemną kwotą przeszła podpis i nie przeszła schematu. Najpierw zweryfikuj podpis, potem zwaliduj treść, potem działaj.</p>",
+ "body": "\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Wypisuje trzy linie. Sfałszowana wiadomość: schemat <code>true</code>, podpisujący <code>false</code>. Błędna, ale prawdziwa wiadomość: schemat <code>false</code>, podpisujący <code>true</code>. Dobra wiadomość: oba <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Wiadomość</th><th>Sam schemat</th><th>Sam VERNOT</th><th>Oba</th></tr></thead><tbody>\n<tr><td>Poprawnie zbudowane fałszerstwo</td><td>Przyjęte</td><td>Odrzucone</td><td>Odrzucone</td></tr>\n<tr><td>Zaufany agent wysyła ujemną kwotę</td><td>Odrzucone</td><td>Przyjęte</td><td>Odrzucone</td></tr>\n</tbody></table></div>\n<p>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko wewnętrzne przeglądy, bez zewnętrznego audytu. Demo działa na kandydacie wydania; pełny skrypt to <code>content/code/crossovers2.mts</code>. Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Jaka kolejność?",
+   "Najpierw podpis. Jest tani i nie ma sensu walidować tekstu, który i tak odrzucisz."
+  ],
+  [
+   "Pydantic?",
+   "Ten sam pomysł: zweryfikuj za pomocą VERNOT, potem sparsuj treść swoim modelem Pydantic. Demo używa ajv, walidatora JSON Schema dla JavaScriptu."
+  ]
+ ]
+}

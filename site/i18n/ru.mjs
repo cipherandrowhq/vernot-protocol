@@ -1,0 +1,30 @@
+// Russian. Drafted by Claude from the English launch build; no native speaker has read it yet.
+// Posts are in i18n/ru/<slug>.json; each `src` is the English post's fingerprint (see i18n/source.mjs).
+export default {
+  ui: {
+    skip: "Перейти к содержимому", search: "Поиск", searchDocs: "Поиск по документации", menu: "Меню",
+    preview: "Закрытый предпросмотр, не опубликовано.", home: "Главная", blog: "Блог",
+    quickstart: "Быстрый старт", spec: "Спецификация", checker: "Проверка", extensions: "Расширения",
+    cta: "Список ожидания VERNOT Cloud", ctaOpen: "Получить VERNOT Cloud",
+    footAbout: "Verified Notation, произносится вер·НО, как мерло с V: открытый протокол для квантово-устойчивого обмена сообщениями между ИИ-агентами.",
+    footStewarded: "Автор и куратор проекта:",
+    footRights: "© 2026 Cipher & Row. Cipher & Row является зарегистрированным товарным знаком; VERNOT и VERNOT Cloud являются товарными знаками Cipher & Row.",
+    footPatent: "На VERNOT подана патентная заявка; спецификацию можно реализовывать без лицензионных отчислений.",
+    protocol: "Протокол", learn: "Обучение", ecosystem: "Экосистема", contact: "Контакты",
+    howToUse: "Как использовать", howToUseVernot: "Как использовать VERNOT", howItWorks: "Как это работает", testVectors: "Тестовые векторы", formats: "Сравнение форматов",
+    sdks: "SDK и MCP", highVolume: "Большие объёмы", robots: "Роботы", security: "Безопасность",
+    industries: "Примеры по отраслям", useCases: "Сценарии использования", webhooks: "Подписанные вебхуки", faq: "Вопросы и ответы",
+    community: "Сообщество", playground: "Песочница", press: "Для прессы", cloud: "VERNOT Cloud (облачный сервис от Cipher & Row)",
+    email: "Написать нам", legal: "Конфиденциальность и условия", vuln: "Сообщить об уязвимости", status: "Статус системы",
+    by: "Автор:", draft: "(черновик)", shortAnswer: "Краткий ответ", questions: "Вопросы",
+    moreFrom: "Ещё из", blogName: "блога VERNOT",
+    tagline: "Квантово-устойчиво, создано для ИИ-агентов.", subline: "Подписано. Проверено. Квантово-устойчиво.", worksWith: "Работает с A2A, MCP и x402",
+    closing: "VERNOT — протокол, изначально созданный для ИИ: поля сообщений агентов, подписанные вызовы инструментов MCP, сообщения A2A и запросы x402, проверки ответов и квитанции, везде с подписями ML-DSA-44.",
+    onThisPage: "На этой странице", readIn: "Читать на",
+    indexTitle: "Блог VERNOT: постквантовая безопасность для ИИ-агентов",
+    indexDesc: "Постквантовая безопасность для разработчиков ИИ-агентов: зачем подписывать сообщения агентов, квитанции, A2A и x402, рекомендации АНБ, подпись ML-DSA и чек-лист готовности.",
+    indexLede: "Постквантовая безопасность для тех, кто создаёт ИИ-агентов.",
+    englishNote: "",
+    authorTitle: "Сооснователь и CEO, Cipher & Row",
+  },
+};

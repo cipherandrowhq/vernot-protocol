@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: một đồng chữ ký an toàn trước lượng tử cho mọi lần thanh toán",
+ "seoTitle": "Chữ ký thanh toán UCP (Universal Commerce Protocol) an toàn trước lượng tử với VERNOT",
+ "description": "Một năng lực nhà cung cấp UCP thêm đồng chữ ký ML-DSA bên cạnh chữ ký ES256 của người bán, khóa phiên để không thể bị gỡ bỏ, và liên kết thanh toán với các mandate AP2 của nó.",
+ "summary": "Người bán UCP ký các lần thanh toán bằng ES256. Một năng lực nhà cung cấp thêm đồng chữ ký ML-DSA mà không làm hỏng ai.",
+ "tldr": "<p>Trong UCP với các mandate AP2, người bán ký mỗi lần thanh toán bằng ES256 để agent không thể đổi giá hay mặt hàng. Chữ ký đó là nền tảng của mandate của khách hàng, và nó là loại mà máy tính lượng tử có thể giả mạo. VERNOT bổ sung một năng lực nhà cung cấp, <code>dev.vernot.commerce.evidence</code>, theo đúng quy tắc của UCP cho không gian tên nhà cung cấp. Người bán thêm một đồng chữ ký ML-DSA (hoặc ML-DSA cộng Ed25519) bên cạnh chữ ký ES256, chữ ký ES256 bao phủ nó, và một khi đã thương lượng, một lần thanh toán thiếu nó sẽ bị từ chối. Các nền tảng không dùng năng lực này không thấy thay đổi nào.</p>",
+ "body": "\n<h2>Chữ ký của người bán trong UCP làm gì?</h2>\n<p>Khi phần mở rộng AP2 Mandates của UCP đang hoạt động, người bán ký mọi phản hồi thanh toán: các mặt hàng, tổng tiền, mọi thứ trừ trường <code>ap2</code>, trong JSON chuẩn tắc. Nền tảng kiểm tra nó trước khi hiển thị thanh toán cho khách hàng, và mandate của khách hàng được xây dựng trên nó. Nếu chữ ký đó có thể bị giả mạo, thì giỏ hàng mà khách hàng đã phê duyệt cũng vậy.</p>\n\n<h2>Năng lực này bổ sung điều gì?</h2>\n<ol>\n<li>Người bán đồng ký lần thanh toán (không có <code>ap2</code> và <code>vernot</code>) bằng khóa VERNOT của mình, dưới dạng JSON có chữ ký đọc được.</li>\n<li>Đồng chữ ký nằm trong một trường mới <code>vernot</code>.</li>\n<li>Sau đó người bán ký <code>merchant_authorization</code> ES256 đúng như UCP quy định. Vì chỉ có <code>ap2</code> bị loại trừ, chữ ký đó cũng bao phủ đồng chữ ký.</li>\n</ol>\n<p>Như vậy chữ ký ES256 bảo vệ đồng chữ ký khỏi bị tráo đổi, và đồng chữ ký bảo vệ lần thanh toán khỏi một vụ giả mạo ES256 trong tương lai. Trong các bài kiểm thử của chúng tôi, đổi giá làm hỏng cả hai, và chuyển một đồng chữ ký từ lần thanh toán khác sang cũng làm hỏng cả hai.</p>\n\n<h2>Nó liên kết với AP2 và thanh toán như thế nào?</h2>\n<p>AP2 băm lần thanh toán của người bán để gắn các mandate với nó. Bản ghi bằng chứng của chúng tôi cho lần thanh toán UCP mang cùng hash đó, nên lần thanh toán, cả hai mandate và khoản thanh toán nối với nhau trong một dấu vết. UCP không nêu rõ chữ ký người bán tách rời của nó trở thành token thanh toán của AP2 bằng cách nào. Chúng tôi hiểu đó là cùng chữ ký với payload được đặt lại, và nó xác minh được bằng cùng khóa. Bản nháp có nói điều này.</p>\n\n<h2>Tình trạng thực tế là gì?</h2>\n<p>Năng lực này đã được viết theo định dạng của UCP và được triển khai trong mã tham chiếu của chúng tôi cùng các bài kiểm thử. UCP không công bố lần thanh toán có chữ ký thật nào, nên các bài kiểm thử dùng khóa của chính chúng tôi theo các bước của UCP. Chưa có gì được công bố trên UCP hay trên tên miền của chúng tôi. Hãy đọc <a href=\"/blog/vernot-for-agent-payments.html\">tổng quan trên các giao thức</a>.</p>\n<p class=\"small\">VERNOT ghi lại những gì đã được xác minh, bởi ai và khi nào. Nó không quyết định một giao dịch mua có được phép hay không; quy tắc riêng của từng giao thức vẫn làm việc đó. Các liên kết này là một bản nháp trong mã tham chiếu của chúng tôi cùng các bài kiểm thử, mới chỉ được rà soát nội bộ và chưa có kiểm toán bên ngoài, và chưa có gì được đề xuất với các dự án AP2, UCP hay ACP. Tên và số liệu mẫu là bịa ra.</p>",
+ "faq": [
+  [
+   "Chúng tôi có cần UCP cho phép để dùng điều này không?",
+   "Không. UCP cho phép các nhà cung cấp công bố năng lực dưới tên miền đảo ngược của riêng họ mà không cần phê duyệt. Chỉ các tên dưới dev.ucp mới cần cơ quan quản lý UCP."
+  ],
+  [
+   "Nó có làm hỏng các nền tảng chỉ biết ES256 không?",
+   "Không. Họ xác minh chữ ký ES256 của người bán đúng như trước. Trong các bài kiểm thử của chúng tôi, một bên xác minh theo các bước của chính UCP chấp nhận lần thanh toán có đồng chữ ký."
+  ],
+  [
+   "Vì sao phải khóa phiên?",
+   "UCP chấp nhận một yêu cầu khi bất kỳ một chữ ký nào của nó xác minh được. Nếu không có khóa, việc gỡ chữ ký an toàn trước lượng tử sẽ để lại một mình ES256. Một khi năng lực này được thương lượng, một đồng chữ ký bị thiếu hoặc sai sẽ bị từ chối."
+  ]
+ ]
+}

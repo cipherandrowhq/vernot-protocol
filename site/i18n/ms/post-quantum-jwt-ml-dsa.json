@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "JWT pasca-kuantum: menandatangani JWS dengan ML-DSA (RFC 9964), dan bila anda perlukan lebih",
+ "seoTitle": "JWT dan JWS pasca-kuantum dengan ML-DSA (RFC 9964): contoh berfungsi",
+ "description": "RFC 9964 menambah ML-DSA kepada JOSE dan COSE: alg ML-DSA-44, -65 dan -87, jenis kunci AKP dan benih 32 bait. Contoh JavaScript yang diuji, kos saiz, dan bila JWT tidak mencukupi.",
+ "summary": "JOSE kini mempunyai tandatangan pasca-kuantum. JWS ML-DSA yang berfungsi dalam kira-kira 25 baris, kos saiznya, dan apa yang diperlukan mesej ejen tambahan.",
+ "tldr": "<p>Sejak Mei 2026, <a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a> membolehkan JWS atau JWT ditandatangani dengan ML-DSA: <code>alg</code> ialah <code>ML-DSA-44</code>, <code>ML-DSA-65</code> atau <code>ML-DSA-87</code>, kunci menggunakan jenis kunci baharu <code>AKP</code>, dan kunci persendirian ialah benih 32 bait. Kosnya ialah saiz: JWT ML-DSA-44 melebihi 3,000 aksara. Untuk token, gunakannya. Untuk mesej ejen yang mengikat seseorang kepada sesuatu, anda juga mahukan pengikatan penerima, semakan replay dan cap masa bebas, yang diserahkan JWT kepada anda.</p>",
+ "body": "\n<h2>Apa yang ditakrifkan RFC 9964</h2>\n<ul>\n<li><b>Algoritma.</b> Nilai <code>alg</code> JOSE <code>ML-DSA-44</code>, <code>ML-DSA-65</code> dan <code>ML-DSA-87</code>; algoritma COSE -48, -49 dan -50.</li>\n<li><b>Kunci.</b> Jenis kunci baharu, <code>AKP</code> (Algorithm Key Pair), dengan <code>pub</code> untuk kunci awam dan <code>priv</code> untuk kunci persendirian. Untuk ML-DSA, <code>priv</code> ialah benih 32 bait. <code>alg</code> diperlukan pada kunci.</li>\n<li><b>Konteks.</b> Sentiasa kosong. ML-DSA boleh mengikat tandatangan kepada satu tujuan dengan rentetan konteks, tetapi JOSE menyerahkannya kepada pengepala dan tuntutan (claims).</li>\n<li><b>Tiada pra-cincang.</b> Hanya ML-DSA tulen didaftarkan.</li>\n</ul>\n\n<h2>JWT ML-DSA yang berfungsi dalam JavaScript</h2>\n<p>Pustaka JOSE sedang menambah ML-DSA apabila runtime mendapatkannya dalam WebCrypto. Sehingga milik anda mempunyainya, formatnya cukup mudah untuk dilakukan secara manual dengan <code>@noble/post-quantum</code>. Ini berjalan seperti yang ditulis:</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>Ia mencetak panjang token, <code>true</code> untuk token sebenar, dan <code>false</code> untuk token dengan muatan yang ditukar. Perhatikan semakan pada <code>alg</code>: seperti mana-mana JWT, jangan sekali-kali biarkan token memilih algoritmanya sendiri.</p>\n\n<h2>Apa kosnya</h2>\n<p>Saiz. Tandatangan ML-DSA-44 ialah 2,420 bait, jadi token di atas ialah 3,379 aksara. Token yang ditandatangani dengan ES256 atau EdDSA biasanya beberapa ratus. Sesetengah proksi menghadkan pengepala pada 8 KB, dan kuki pada kira-kira 4 KB, jadi JWT pasca-kuantum boleh merosakkan perkara yang dahulunya berfungsi. ML-DSA-65 dan ML-DSA-87 lebih besar lagi; lihat <a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44, 65 atau 87?</a>.</p>\n\n<h2>Bila JWT tidak mencukupi untuk mesej ejen</h2>\n<p>JWT ialah token pembawa yang baik: ia menyatakan siapa yang mengeluarkannya dan sehingga bila. Mesej ejen berbeza. Bayaran balik, pesanan atau panggilan alat ialah pernyataan yang boleh dipertikaikan seseorang kemudian, dan JWT menyerahkan bahagian yang penting untuk itu kepada anda:</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Keperluan</th><th>JWS / JWT</th><th>Mesej VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Keperluan\">Tandatangan pasca-kuantum</td><td data-l=\"JWS / JWT\">Ya, dengan RFC 9964</td><td data-l=\"VERNOT\">Ya, ML-DSA-44</td></tr>\n<tr><td data-l=\"Keperluan\">Terikat pada satu penerima</td><td data-l=\"JWS / JWT\">Jika anda menetapkan dan menyemak <code>aud</code></td><td data-l=\"VERNOT\">Sentiasa ditandatangani dan disemak</td></tr>\n<tr><td data-l=\"Keperluan\">Replay ditolak</td><td data-l=\"JWS / JWT\">Jika anda menjejak <code>jti</code> sendiri</td><td data-l=\"VERNOT\">Id mesej disemak terhadap tetingkap</td></tr>\n<tr><td data-l=\"Keperluan\">Pengasingan tujuan</td><td data-l=\"JWS / JWT\">Pengepala dan tuntutan (konteks kosong)</td><td data-l=\"VERNOT\">Rentetan konteks ML-DSA ditambah mesej bertaip</td></tr>\n<tr><td data-l=\"Keperluan\">Muat di dalam mesej MCP dan A2A</td><td data-l=\"JWS / JWT\">Anda mereka bentuk di mana ia diletakkan</td><td data-l=\"VERNOT\">Ditentukan: <code>_meta</code> dalam MCP, <code>metadata</code> dalam A2A</td></tr>\n<tr><td data-l=\"Keperluan\">Cap masa bebas dan log resit</td><td data-l=\"JWS / JWT\">Bukan sebahagian daripada JOSE</td><td data-l=\"VERNOT\">Cop pilihan daripada VERNOT Cloud</td></tr>\n</tbody></table></div>\n<p>Gunakan JWS apabila token yang anda perlukan. Untuk mesej ejen, mulakan dengan <a href=\"/quickstart.html\">permulaan pantas VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Adakah terdapat piawaian JWT pasca-kuantum?",
+   "Ya. RFC 9964 (Mei 2026, Proposed Standard) mendaftarkan ML-DSA-44, ML-DSA-65 dan ML-DSA-87 sebagai nilai alg JOSE dan algoritma COSE -48, -49 dan -50, dengan jenis kunci baharu AKP (Algorithm Key Pair)."
+  ],
+  [
+   "Bagaimana rupa JWK ML-DSA?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. JWK persendirian menambah \"priv\", yang menurut RFC 9964 mesti benih 32 bait, bukan kunci rahsia yang dikembangkan."
+  ],
+  [
+   "Bolehkah saya menggunakan rentetan konteks ML-DSA dalam JWS?",
+   "Tidak. RFC 9964 menetapkan konteks sebagai rentetan kosong. Letakkan sebarang pengasingan tujuan atau audiens dalam pengepala atau tuntutan sebaliknya, contohnya typ dan aud."
+  ],
+  [
+   "Sebesar mana JWT pasca-kuantum?",
+   "Tandatangan ML-DSA-44 sahaja ialah 2,420 bait, kira-kira 3,227 aksara dalam base64url. Token contoh kami ialah 3,379 aksara, berbanding beberapa ratus untuk token ES256 atau EdDSA. Semak had saiz pengepala dan kuki sebelum bertukar."
+  ],
+  [
+   "Adakah HashML-DSA (pra-cincang) dibenarkan dalam JOSE?",
+   "Tidak dalam RFC 9964. Ia hanya mentakrifkan ML-DSA tulen; varian pra-cincang memerlukan pendaftaran algoritma baharu."
+  ]
+ ]
+}

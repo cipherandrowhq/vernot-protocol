@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Agenți de programare și DevOps: se publică doar ce a fost semnat",
+ "seoTitle": "Apeluri de instrumente MCP semnate pentru agenți AI de programare și DevOps",
+ "description": "Un agent de programare cere CI-ului să facă un deploy prin MCP. VERNOT face ca CI-ul să ruleze doar argumentele semnate și permite agentului să respingă un rezultat semnat de altcineva decât CI. Cod testat.",
+ "summary": "Staging nu poate deveni production pe drum, iar un rezultat falsificat este prins.",
+ "tldr": "<p>Semnați apelul de deploy, astfel încât CI-ul să ruleze doar argumentele semnate, și verificați că semnatarul rezultatului este CI-ul. În rularea noastră, schimbarea lui staging în production nu s-a legat, iar un rezultat semnat de alt agent a fost prins după identificatorul cheii.</p>",
+ "body": "\n<p>Agenții de programare apelează instrumente care schimbă sisteme reale: deploy, migrări, rotirea cheilor. Contează două verificări: instrumentul rulează doar ce a cerut agentul, iar agentul crede doar răspunsul instrumentului real.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>La rularea noastră, schimbarea lui <code>staging</code> în <code>production</code> nu s-a legat. Un rezultat semnat de un alt agent înregistrat a fost verificat ca semnătură, dar identificatorul cheii nu era al CI-ului, deci agentul îl respinge. De aceea contează să verificați cine a semnat un răspuns: vedeți <a href=\"/how-to-use.html\">Cum folosiți VERNOT</a>.</p>\n<p class=\"small\">VERNOT dovedește cine a semnat un mesaj, că acesta nu a fost modificat, cui i-a fost destinat și când l-a văzut o terță parte. Nu face corectă decizia unui agent și nu vă face, prin sine, conform cu vreo reglementare. Nu a ajuns încă la versiunea 1.0, a trecut doar printr-o revizuire internă, nu are încă un audit extern și nu are încă clienți în acest sector. Numele și cifrele din exemple sunt inventate.</p>"
+}

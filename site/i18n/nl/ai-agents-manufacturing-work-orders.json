@@ -1,0 +1,19 @@
+{
+ "src": "9e61dda851bc",
+ "title": "Maakindustrie: ondertekende werkorders en setpointwijzigingen van AI-agents",
+ "seoTitle": "AI-agents in de maakindustrie: ondertekende werkorders en setpointwijzigingen",
+ "description": "Fabrieken zetten agents in die taken inplannen, recepten wijzigen en onderhoudsorders aanmaken. Hoe het ondertekenen van elke instructie de lijn een gewijzigde of herhaalde instructie laat weigeren, en hoe dat naast IEC 62443 past.",
+ "summary": "Werkorders en receptwijzigingen die de lijn kan controleren voordat ze worden uitgevoerd.",
+ "tldr": "<p>Stuurt een planning- of onderhoudsagent een werkorder, recept of setpointwijziging naar de lijn, dan moet het ontvangende systeem controleren wie die heeft verstuurd, dat ze ongewijzigd is en dat ze geen replay is. Elke instructie ondertekenen met de ML-DSA-44-sleutel van de agent geeft die controles en laat een verslag achter van wat er is gevraagd. Het werkt naast IEC 62443-zones en -conduits, niet in plaats ervan.</p>",
+ "body": "\n<h2>Waar agents opdrachten geven</h2>\n<ul>\n<li>Een planningsagent geeft taken vrij aan een productiecel.</li>\n<li>Een procesagent stelt een recept- of setpointwijziging voor.</li>\n<li>Een onderhoudsagent maakt een werkorder aan en zet een machine vergrendeld (lockout).</li>\n</ul>\n\n<h2>Wat ondertekenen toevoegt</h2>\n<ol>\n<li>De agent ondertekent de instructie, gericht aan de edge-gateway van die cel.</li>\n<li>De gateway controleert handtekening, ontvanger, actualiteit en replay, en geeft alleen door wat is geverifieerd.</li>\n<li>Hij ondertekent terug wat hij heeft toegepast, zodat beide kanten hetzelfde verslag hebben.</li>\n</ol>\n<p>Dit is hetzelfde patroon als <a href=\"/robots.html\">de robotdemo</a> en <a href=\"/blog/receipts-for-robot-decisions.html\">Ontvangstbewijzen voor robotbeslissingen</a>.</p>\n\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het controleert niet of een setpoint veilig is. Veiligheidssystemen en limieten beslissen nog steeds.</li>\n<li>Het beveiligt het fabrieksnetwerk niet.</li>\n<li>Ondertekenen kost enkele milliseconden en een handtekening van 2.420 bytes per bericht, dus het past bij orders en wijzigingen, niet bij sensordata met een hoge frequentie.</li>\n</ul>\n<p class=\"small\">VERNOT bewijst welke sleutel een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en, met een stempel, wanneer een onafhankelijke partij het zag. Het maakt de beslissing van een agent niet juist en maakt u niet uit zichzelf conform enige regel. Het is nog niet bij 1.0, is alleen intern getoetst en nog niet extern geaudit, en heeft in deze sector nog geen klanten. Het ondertekent met ML-DSA-44. Voorbeeldnamen en getallen zijn verzonnen.</p>",
+ "faq": [
+  [
+   "Maakt VERNOT een fabriek conform IEC 62443?",
+   "Nee. IEC 62443 dekt het volledige beveiligingsprogramma voor industriële systemen. Ondertekende berichten zijn één maatregel die berichtintegriteit en authenticatie kan ondersteunen tussen agents en de systemen die ze aansturen."
+  ],
+  [
+   "Kunnen PLC's ML-DSA-handtekeningen controleren?",
+   "Meestal niet rechtstreeks. Controleer handtekeningen in de gateway of edge-service vóór de controller en geef alleen instructies door die zijn geverifieerd."
+  ]
+ ]
+}

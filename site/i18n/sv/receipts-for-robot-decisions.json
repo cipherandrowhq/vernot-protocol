@@ -1,0 +1,23 @@
+{
+ "src": "e82a32e97f63",
+ "title": "Kvitton för robotars beslut",
+ "seoTitle": "Signerade robotkommandon och en svart låda som visar manipulation: kvantsäkra kvitton för robotar",
+ "description": "Robotar agerar i den fysiska världen, så vem som beordrade vad spelar roll. VERNOT signerar operatörens kommandon, för en svart låda som vem som helst kan kontrollera och signerar överlämningar mellan robotar med ML-DSA-44.",
+ "summary": "Tre ställen där signerade meddelanden passar för robotar: operatörens kommandon, incidentunderlaget och överlämningar mellan robotar och AI-agenter. Ett ställe där de inte passar: motorstyrningsloopar.",
+ "tldr": "<p>När en robot gör något den inte borde är den första frågan vem som sa åt den. VERNOT ger varje kommando, händelse och överlämning en ML-DSA-44-signatur och, om du vill, ett kvitto i en publik logg. Det passar på tre ställen: kommandon från flottans operatör, så att förfalskade kommandon avvisas; ett black box-underlag som försäkringsbolag, tillsynsmyndigheter och domstolar kan kontrollera utan att lita på operatören; och överlämningar mellan robotar och AI-agenter, där långa livslängder gör kvantsäkerhet viktig. Det är inte till för motorstyrningsloopar. SROS2 skyddar det lagret.</p>",
+ "body": "\n<p>Robotar tar order från flottprogramvara, från människor och allt oftare från AI-agenter. När något går fel i ett lager, på en gata eller på ett sjukhus kommer alla att ställa samma fråga: vad fick roboten höra, av vem och när?</p>\n<h2>1. Signerade kommandon från operatören</h2>\n<p>Flottans operatör signerar varje kommando med sin egen nyckel. Roboten kör ett kommando bara om signaturen stämmer, nyckeln är tillåten för det ämnet och kommandot är färskt och inte sett förut. Ett förfalskat eller återuppspelat kommando kastas och loggas. Se <a href=\"/robots.html\">robotsidan</a> för ett manipulationslabb.</p>\n<h2>2. En svart låda som vem som helst kan kontrollera</h2>\n<p>Efter en incident är operatörens egna loggar bevis som dess försäkringsbolag, tillsynsmyndigheten eller en domstol måste ta på förtroende. Signerade kommandon och händelser, med kvitton i en logg där man bara kan lägga till, kan kontrolleras av var och en av dem enbart med de publika nycklarna, och en ändrad post stämmer inte. Bara ett fingeravtryck går till kvittologgen, aldrig datan. EU:s maskinförordning, som gäller från 20 januari 2027, kräver att maskiner sparar bevis för ingrepp i sin programvara. Signerade poster är ett sätt att göra de bevisen svåra att ifrågasätta; de är inget påstående om efterlevnad.</p>\n<h2>3. Överlämningar mellan robotar och AI-agenter</h2>\n<p>En planeringsagent lämnar över en uppgift till en robot, som lämnar över en del av den till en annan robot. Varje överlämning är ett signerat meddelande bundet till sin mottagare, så att det inte kan omdirigeras eller redigeras på vägen. Robotar är ofta i drift i många år, och uppgifter om dem måste hålla ännu längre. ML-DSA-44 är en postkvantsignatur från NIST, så beviset förblir gott efter att klassiska signaturer kan förfalskas.</p>\n<h2>Där det inte passar</h2>\n<ul><li><strong>Motorstyrningsloopar.</strong> För snabba och för frekventa för en signatur per meddelande. SROS2 täcker transporten.</li><li><strong>Råa sensorströmmar.</strong> Vänta på batch- och strömsignering.</li><li><strong>Nyckelförvaring.</strong> Robotens ägare ordnar var nycklarna finns, till exempel en TPM eller ett secure element. Ett signeringsgränssnitt för nycklar som förvaras i hårdvara finns på vår senare lista.</li></ul>\n<p>VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Börja med <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Ersätter det här SROS2?",
+   "Nej. SROS2 (DDS Security) autentiserar deltagare, styr åtkomst och krypterar trafik i ROS 2-grafen. Dess meddelanden skyddas med sessionsnycklar, så ett sparat meddelande kan inte kontrolleras av en utomstående senare. VERNOT lägger till en signatur som följer med meddelandet och går att kontrollera även år senare."
+  ],
+  [
+   "Är det snabbt nog för styrloopar?",
+   "Nej, och det är inte meningen. En signatur är cirka 2,4 KB och att verifiera tar storleksordningen en eller två millisekunder. Använd det för kommandon, uppdragsändringar, händelser och överlämningar, inte för varje leduppdatering."
+  ],
+  [
+   "Hur är det med sensorloggar?",
+   "Att signera varje sampel är för mycket. Använd batch- eller strömsignering, där en signatur täcker en bit av samplen. Båda är frivilliga lägen i SDK:n (spec 8.6 och 8.7, fortfarande under granskning); kommandon och andra åtgärder får fortfarande sin egen signatur."
+  ]
+ ]
+}

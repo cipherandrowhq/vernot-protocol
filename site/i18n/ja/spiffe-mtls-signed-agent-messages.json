@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE と VERNOT: 呼び出し元と作成者を一緒に確認する",
+ "seoTitle": "SPIFFE ワークロード ID と署名付きエージェントメッセージ: 盗まれた鍵と confused deputy を検知する",
+ "description": "SPIFFE を使った mTLS は、どのワークロードが呼び出しているかを証明し、VERNOT は、どのエージェントがメッセージを書いたかを証明します。両者の一致を求めれば、それぞれ単独では見逃す 2 つの攻撃を検知できます。チェーン全体の所要時間も計測しました。",
+ "summary": "mTLS は呼び出し元を、署名は作成者を証明します。併用すれば、メッシュ外で使われた盗難鍵と、正規のワークロードによる改変されたテキストの送信を検知できます。",
+ "tldr": "<p>SPIFFE は各ワークロードに ID を与え、mTLS で検証します。証明されるのは誰が呼び出しているかであり、誰がメッセージを書いたかではありません。VERNOT の署名は誰が書いたかを証明しますが、今それを送っているのが誰かは証明しません。各ワークロードの SPIFFE ID をその VERNOT 鍵に結び付け、呼び出し元と署名者が一致する場合に限ってメッセージを受け入れます。SDK では現在、これを 1 回の呼び出しで行えます。私たちのデモでは、誤ったワークロードから届いた署名付きメッセージと、正規のワークロードからの改変されたメッセージの両方を検知できました。チェーン全体(署名、呼び出し元、DID、スキーマ、OpenTelemetry の span)は、1 メッセージあたり約 1.5〜2 ms でした。</p>",
+ "body": "\n<p><a href=\"https://spiffe.io/\">SPIFFE</a> の ID(たとえば <code>spiffe://acme.example/ns/prod/sa/refunds</code>)はワークロードを名指しします。それぞれを、そのワークロードが署名に使う VERNOT 鍵に結び付けます。結び付けは、トラストバンドルの隣の設定に置きます。</p>\n<h2>ルール</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p><code>accept</code>、次に <code>refuse: signer is not the caller</code>、次に <code>refuse: bad_signature</code> と出力されます。</p>\n<p>SDK には現在、これを 1 回の呼び出しで行う <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code> があります。結果は <code>signer_not_caller</code>、<code>no_binding</code>、<code>untrusted_domain</code>、<code>bad_spiffe_id</code>、<code>not_verified</code> のいずれかです(ドラフト、1.0 より前)。</p>\n<div class=\"scroll\"><table><thead><tr><th>攻撃</th><th>SPIFFE のみ</th><th>VERNOT のみ</th><th>両方</th></tr></thead><tbody>\n<tr><td>署名鍵が盗まれ、別のワークロードから使われる</td><td>そのワークロードに呼び出し権限がない場合に限り拒否される</td><td>受理される: 署名は有効なため</td><td>拒否される: 署名者が呼び出し元ではないため</td></tr>\n<tr><td>正規のワークロードが改変または偽造されたテキストを送る</td><td>受理される: 呼び出し元は有効なため</td><td>拒否される</td><td>拒否される</td></tr>\n</tbody></table></div>\n<h2>チェーン全体の所要時間</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>1 つのクラウドコンテナ上で 200 件のメッセージを処理したところ、署名の検証、呼び出し元と DID のチェック、スキーマ、OpenTelemetry の span をすべて合わせて、中央値は約 1.5〜2 ms、p95 は約 2.3 ms でした。署名付きメッセージ 1 件は 2,554 バイトでした。これは 1 回の実行結果であり、ベンチマークではありません。</p>\n<p>VERNOT はまだ 1.0 に達しておらず、内部レビューのみで、外部の監査は受けていません。デモはリリース候補版で動かしています。完全なスクリプトは <code>content/code/crossovers2.mts</code> です。詳しくは <a href=\"/how-to-use.html\">VERNOT の使い方</a>をご覧ください。</p>\n",
+ "faq": [
+  [
+   "これは実際の SPIFFE デプロイですか?",
+   "いいえ。デモは、mTLS 層が証明書を検証した後に行うのと同じように、ピアの SPIFFE ID を文字列として渡しています。重要なのは照合ルールの部分です。"
+  ],
+  [
+   "正当なリレーはどうなりますか?",
+   "名前を挙げたリレー用ワークロードを明示的に許可してください。それ以外は、署名者自身でなければなりません。"
+  ]
+ ]
+}

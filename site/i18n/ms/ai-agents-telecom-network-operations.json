@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekom: permintaan perubahan bertandatangan untuk ejen operasi rangkaian",
+ "seoTitle": "Ejen AI dalam operasi rangkaian telekom: permintaan perubahan bertandatangan",
+ "description": "Operator beralih kepada rangkaian autonomi. Permintaan perubahan bertandatangan yang dialamatkan menghalang perubahan palsu atau ulang tayang.",
+ "summary": "Ejen mana yang meminta perubahan rangkaian, dan bukti ia tidak diubah di tengah jalan.",
+ "tldr": "<p>Apabila operator membenarkan ejen mencadangkan dan melaksanakan perubahan rangkaian, sistem yang melaksanakan perubahan patut menyemak siapa yang memintanya dan bahawa ia perubahan tepat yang diluluskan. Permintaan perubahan bertandatangan, dialamatkan kepada satu pelaksana dan disemak untuk kesegaran dan ulang tayang, memberikan semakan itu. Hasil bertandatangan yang kembali menjadikan rekod perubahan dua hala. VERNOT menandatangani dengan ML-DSA-44, piawaian pasca-kuantum NIST.</p>",
+ "body": "\n<h2>Di mana ejen bertindak</h2>\n<ul>\n<li>Ejen jaminan (assurance) mengesan kesesakan dan meminta ejen perancang untuk penyelesaian.</li>\n<li>Ejen perancang menghantar permintaan perubahan kepada ejen yang menggunakan konfigurasi.</li>\n<li>Ejen tiket merekodkan hasilnya untuk pasukan operasi.</li>\n</ul>\n\n<h2>Apa yang ditambah oleh tandatangan</h2>\n<ol>\n<li>Ejen perancang menandatangani permintaan perubahan, menamakan pelaksana sebagai penerima.</li>\n<li>Pelaksana menyemak tandatangan, penerima, kesegaran dan ulang tayang, dan menolak apa-apa yang gagal.</li>\n<li>Ia menandatangani hasilnya, memetik id permintaan, jadi tiket memegang kedua-dua separuh.</li>\n</ol>\n<p>Untuk siasatan yang berpanjangan, <a href=\"https://cipherandrow.com/how-it-works.html\">cap</a> menambah cap masa bebas, jadi urutan peristiwa tidak bergantung pada jam satu sistem.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak menilai sama ada perubahan itu idea yang baik. Dasar kelulusan anda yang melakukannya.</li>\n<li>Ia tidak menggantikan keselamatan pengangkutan antara tapak.</li>\n<li>Tandatangan yang sah membuktikan kunci mana yang menandatangani. Simpan kunci ejen di bawah kawalan anda sendiri dan pusingkannya.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani mesej, bahawa ia tidak diubah, kepada siapa ia ditujukan dan, dengan cap, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan tiada audit luar, dan belum ada pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Mengapa ejen telekom memerlukan mesej bertandatangan jika rangkaian itu persendirian?",
+   "Rangkaian persendirian menghalang orang luar, bukan perkhidmatan dalaman yang diceroboh atau laluan yang salah. Tandatangan membolehkan pelaksana menyemak permintaan datang daripada kunci ejen perancang dan tidak diubah, ke mana pun ia melalui."
+  ],
+  [
+   "Adakah industri telekom beralih kepada kriptografi pasca-kuantum?",
+   "Ya. GSMA telah menjalankan pasukan petugas rangkaian telco pasca-kuantum sejak 2022 dan menerbitkan panduan untuk operator. Menandatangani mesej ejen dengan ML-DSA memastikan automasi baharu sejajar dengan peralihan itu."
+  ]
+ ]
+}

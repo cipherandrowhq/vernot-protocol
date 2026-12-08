@@ -1,0 +1,9 @@
+{
+ "src": "978a71b8a2f3",
+ "title": "Agen coding dan DevOps: deploy hanya yang sudah ditandatangani",
+ "seoTitle": "Pemanggilan tool MCP bertanda tangan untuk agen AI coding dan DevOps",
+ "description": "Agen coding meminta CI melakukan deploy lewat MCP. VERNOT membuat CI hanya men-deploy argumen yang ditandatangani, dan agen dapat menolak hasil yang ditandatangani selain oleh CI. Kode sudah diuji.",
+ "summary": "Staging tidak bisa berubah menjadi production di tengah jalan, dan hasil palsu akan terdeteksi.",
+ "tldr": "<p>Tandatangani pemanggilan deploy agar CI hanya menjalankan argumen yang ditandatangani, dan periksa bahwa penandatangan hasilnya adalah CI. Pada pengujian kami, perubahan staging menjadi production gagal terikat, dan hasil yang ditandatangani agen lain terdeteksi dari key id-nya.</p>",
+ "body": "\n<p>Agen coding memanggil tool yang mengubah sistem sungguhan: deploy, migrasi, rotasi key. Dua pemeriksaan penting: tool hanya menjalankan apa yang diminta agen, dan agen hanya memercayai jawaban dari tool yang asli.</p>\n<pre><code>__CODE:use-cases:163-172__</code></pre>\n<p>Saat kami menjalankannya, perubahan <code>staging</code> menjadi <code>production</code> gagal terikat. Hasil yang ditandatangani agen terdaftar lain lolos sebagai tanda tangan, tetapi key id-nya bukan milik CI, sehingga agen menolaknya. Itulah sebabnya memeriksa siapa yang menandatangani balasan itu penting: lihat <a href=\"/how-to-use.html\">Cara memakai VERNOT</a>.</p>\n<p class=\"small\">VERNOT membuktikan siapa yang menandatangani suatu pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan kapan pihak ketiga melihatnya. VERNOT tidak membuat keputusan agen menjadi benar, dan tidak dengan sendirinya membuat Anda patuh pada peraturan apa pun. VERNOT belum mencapai versi 1.0, baru melalui tinjauan internal, belum ada audit dari pihak luar, dan belum memiliki pelanggan di sektor ini. Nama dan angka dalam contoh adalah rekaan.</p>"
+}

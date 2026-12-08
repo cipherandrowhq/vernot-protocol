@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telekommunikation: signierte Änderungsanfragen für Netzbetriebs-Agenten",
+ "seoTitle": "KI-Agenten im Netzbetrieb der Telekommunikation: signierte Änderungsanfragen",
+ "description": "Betreiber bewegen sich zu autonomen Netzen, in denen Agenten Änderungen vorschlagen und anwenden. Wie signierte, adressierte Änderungsanfragen eine gefälschte oder wiedereingespielte Änderung stoppen und warum Post-Quanten bei langlebigen Telekom-Aufzeichnungen zählt.",
+ "summary": "Welcher Agent eine Netzänderung angefragt hat, und der Beleg, dass sie unterwegs nicht verändert wurde.",
+ "tldr": "<p>Lassen Betreiber Agenten Netzänderungen vorschlagen und anwenden, sollte das System, das eine Änderung anwendet, prüfen, wer sie angefragt hat und dass es genau die freigegebene Änderung ist. Eine signierte Änderungsanfrage, an einen Ausführenden adressiert und auf Frische und Replay geprüft, gibt ihm das. Ein signiertes Ergebnis auf dem Rückweg macht den Änderungsnachweis zweiseitig. VERNOT signiert mit ML-DSA-44, einem Post-Quanten-Standard des NIST.</p>",
+ "body": "\n<h2>Wo Agenten handeln</h2>\n<ul>\n<li>Ein Assurance-Agent erkennt Überlast und bittet einen Planungsagenten um eine Lösung.</li>\n<li>Der Planungsagent sendet eine Änderungsanfrage an den Agenten, der Konfiguration anwendet.</li>\n<li>Ein Ticketing-Agent hält das Ergebnis für das Betriebsteam fest.</li>\n</ul>\n\n<h2>Was Signieren ergänzt</h2>\n<ol>\n<li>Der Planungsagent signiert die Änderungsanfrage und nennt den Ausführenden als Empfänger.</li>\n<li>Der Ausführende prüft Signatur, Empfänger, Frische und Replay und lehnt alles ab, was scheitert.</li>\n<li>Er signiert das Ergebnis mit Zitat der Anfrage-ID, sodass das Ticket beide Hälften enthält.</li>\n</ol>\n<p>Bei langwierigen Untersuchungen fügt ein <a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a> einen unabhängigen Zeitstempel hinzu, sodass die Reihenfolge der Ereignisse nicht an der Uhr eines einzelnen Systems hängt.</p>\n\n<h2>Was es nicht leistet</h2>\n<ul>\n<li>Es beurteilt nicht, ob eine Änderung eine gute Idee ist. Das tut Ihre Freigaberichtlinie.</li>\n<li>Es ersetzt nicht die Transportsicherheit zwischen Standorten.</li>\n<li>Eine gültige Signatur belegt, welcher Schlüssel signiert hat. Halten Sie Agentenschlüssel unter eigener Kontrolle und rotieren Sie sie.</li>\n</ul>\n<p class=\"small\">VERNOT belegt, welcher Schlüssel eine Nachricht signiert hat, dass sie nicht verändert wurde, für wen sie bestimmt war und, mit einem Stempel, wann eine unabhängige Partei sie gesehen hat. Es macht die Entscheidung eines Agenten nicht richtig und macht Sie nicht von sich aus konform mit einer Vorschrift. Es ist noch nicht bei 1.0, wurde nur intern geprüft und noch nicht extern auditiert, und hat in dieser Branche noch keine Kunden. Es signiert mit ML-DSA-44. Beispielnamen und Zahlen sind erfunden.</p>",
+ "faq": [
+  [
+   "Warum brauchen Telekom-Agenten signierte Nachrichten, wenn das Netz privat ist?",
+   "Ein privates Netz hält Außenstehende ab, nicht einen kompromittierten internen Dienst oder eine falsche Route. Mit einer Signatur kann der Ausführende prüfen, dass die Anfrage vom Schlüssel des Planungsagenten stammt und nicht verändert wurde, egal welchen Weg sie nahm."
+  ],
+  [
+   "Wechselt die Telekommunikationsbranche zu Post-Quanten-Kryptografie?",
+   "Ja. Die GSMA betreibt seit 2022 eine Taskforce für Post-Quanten-Telekommunikationsnetze und hat Leitlinien für Betreiber veröffentlicht. Das Signieren von Agentennachrichten mit ML-DSA hält neue Automatisierung im Einklang mit diesem Wechsel."
+  ]
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44, 65 nebo 87? Velikosti, rychlost a co zvolit pro zprávy agentů",
+ "seoTitle": "ML-DSA-44 vs ML-DSA-65 vs ML-DSA-87: velikosti klíčů, velikosti podpisů a rychlost",
+ "description": "Podpisy ML-DSA-44 mají 2,420 bajtů, ML-DSA-65 3,309 a ML-DSA-87 4,627. Naměřené časy podepisování a ověřování v JavaScriptu, srovnání s Ed25519 a která úroveň se hodí pro zprávy AI agentů.",
+ "summary": "Tři úrovně FIPS 204 vedle sebe, s časy, které jsme naměřili, a proč VERNOT dnes podepisuje algoritmem ML-DSA-44.",
+ "tldr": "<p>ML-DSA (FIPS 204) má tři úrovně. ML-DSA-44 má veřejný klíč o velikosti 1,312 bajtů a podpis o velikosti 2,420 bajtů; ML-DSA-65 1,952 a 3,309; ML-DSA-87 2,592 a 4,627. V našem testu v JavaScriptu trvalo podepsání 3.8, 7.0 a 7.2 ms. Pro zprávy agentů ve velkém objemu je praktickou výchozí volbou ML-DSA-44 a právě tím VERNOT dnes podepisuje. ML-DSA-87 zvolte, když ho pravidlo jmenuje, například CNSA 2.0 pro systémy národní bezpečnosti USA.</p>",
+ "body": "\n<h2>Vedle sebe</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Úroveň</th><th>Kategorie NIST</th><th>Veřejný klíč</th><th>Tajný klíč</th><th>Podpis</th><th>Podepsání</th><th>Ověření</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Úroveň\">ML-DSA-44</td><td data-l=\"Kategorie NIST\">2</td><td data-l=\"Veřejný klíč\">1,312 B</td><td data-l=\"Tajný klíč\">2,560 B</td><td data-l=\"Podpis\">2,420 B</td><td data-l=\"Podepsání\">3.8 ms</td><td data-l=\"Ověření\">1.0 ms</td></tr>\n<tr><td data-l=\"Úroveň\">ML-DSA-65</td><td data-l=\"Kategorie NIST\">3</td><td data-l=\"Veřejný klíč\">1,952 B</td><td data-l=\"Tajný klíč\">4,032 B</td><td data-l=\"Podpis\">3,309 B</td><td data-l=\"Podepsání\">7.0 ms</td><td data-l=\"Ověření\">2.5 ms</td></tr>\n<tr><td data-l=\"Úroveň\">ML-DSA-87</td><td data-l=\"Kategorie NIST\">5</td><td data-l=\"Veřejný klíč\">2,592 B</td><td data-l=\"Tajný klíč\">4,896 B</td><td data-l=\"Podpis\">4,627 B</td><td data-l=\"Podepsání\">7.2 ms</td><td data-l=\"Ověření\">3.1 ms</td></tr>\n<tr><td data-l=\"Úroveň\">Ed25519 (není post-kvantový)</td><td data-l=\"Kategorie NIST\">n/a</td><td data-l=\"Veřejný klíč\">32 B</td><td data-l=\"Tajný klíč\">32 B</td><td data-l=\"Podpis\">64 B</td><td data-l=\"Podepsání\">n/a</td><td data-l=\"Ověření\">n/a</td></tr>\n</tbody></table></div>\n<p class=\"small\">Velikosti jsou dány normou FIPS 204. Časy jsou mediány, které jsme naměřili 2026-12-06: Node.js 22, @noble/post-quantum 0.6.1, jedno jádro cloudového virtuálního stroje s Intel Xeon 2.1 GHz; medián z 200 podpisů/ověření, 50 generování klíčů; doba podepisování se běh od běhu liší. Vaše čísla se budou lišit; poměry drží lépe než absolutní hodnoty.</p>\n\n<h2>Jak jsme měřili</h2>\n<p>Toto je celý skript. Spusťte si ho sami:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>Které pro zprávy agentů?</h2>\n<ul>\n<li><b>ML-DSA-44</b>, když podepisujete hodně zpráv: volání nástrojů, zprávy mezi agenty, doklady (receipts). Je nejmenší a nejrychlejší a spadá do bezpečnostní kategorie NIST 2: je zhruba tak těžké ho prolomit jako najít kolizi SHA-256.</li>\n<li><b>ML-DSA-65</b>, když chcete větší rezervu a pár set bajtů navíc na zprávu nevadí. Je to úroveň, kterou jako obecnou výchozí doporučuje příručka WebCrypto v Chrome.</li>\n<li><b>ML-DSA-87</b>, když ho pravidlo jmenuje, například CNSA 2.0 pro systémy národní bezpečnosti USA, nebo pro klíče, které podepisují zřídka a musí vydržet desetiletí.</li>\n</ul>\n<p>Velikost je u agentů důležitější, než by se zdálo. Podpis o velikosti 2,420 bajtů na zprávě o 200 bajtech dělá z ML-DSA největší část toho, co posíláte. Proto jsme vytvořili také <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>, kompaktní kódování zprávy kolem něj.</p>\n\n<h2>Co dělá VERNOT</h2>\n<p>VERNOT dnes podepisuje algoritmem ML-DSA-44, s kontextovým řetězcem, aby se podpis vytvořený pro jeden účel nedal znovu použít pro jiný. Možnosti ML-DSA-65 a ML-DSA-87 jsou plánované. Pokud potřebujete některou z nich už nyní, napište nám na <a href=\"/community.html\">stránce komunity</a>. Funkční příklad v JavaScriptu najdete v článku <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">ML-DSA v JavaScriptu</a>.</p>\n",
+ "faq": [
+  [
+   "Jaký je rozdíl mezi ML-DSA-44, ML-DSA-65 a ML-DSA-87?",
+   "Úroveň zabezpečení a velikost. Cílí na bezpečnostní kategorie NIST 2, 3 a 5. Vyšší úrovně mají větší klíče a podpisy a jsou pomalejší; všechny tři jsou standardizovány v FIPS 204."
+  ],
+  [
+   "Jak velký je podpis ML-DSA?",
+   "2,420 bajtů u ML-DSA-44, 3,309 u ML-DSA-65 a 4,627 u ML-DSA-87. Podpis Ed25519 má 64 bajtů."
+  ],
+  [
+   "ML-DSA vs Ed25519: který mám použít?",
+   "Ed25519 je mnohem menší a stačí na cokoli, co musí platit jen do doby, než vzniknou velké kvantové počítače. U záznamů, které musí zůstat prokazatelné roky, jako jsou schválení agentů, platby a auditní stopy, funguje post-kvantový podpis jako ML-DSA i potom. Některé týmy během přechodu podepisují oběma."
+  ],
+  [
+   "Kterou úroveň ML-DSA VERNOT používá?",
+   "Dnes ML-DSA-44. Možnosti ML-DSA-65 a ML-DSA-87 jsou plánované, ale zatím nejsou postavené."
+  ],
+  [
+   "Vyžaduje CNSA 2.0 ML-DSA-87?",
+   "Ano, pro systémy národní bezpečnosti USA CNSA 2.0 jmenuje ML-DSA-87. VERNOT podepisuje algoritmem ML-DSA-44, takže CNSA 2.0 dnes nesplňuje."
+  ]
+ ]
+}

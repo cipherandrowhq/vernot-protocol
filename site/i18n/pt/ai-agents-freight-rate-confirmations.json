@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Frete: confirmações de tarifa assinadas entre agentes de embarcador e de transportadora",
+ "seoTitle": "Confirmações de tarifa assinadas para agentes de IA de frete e logística",
+ "description": "O agente de um embarcador confirma uma tarifa com o agente de uma transportadora. Assinada com o VERNOT, uma tarifa alterada é recusada. Código testado.",
+ "summary": "Mude $2.41 para $1.41 em trânsito e a assinatura falha.",
+ "tldr": "<p>Assine a confirmação de tarifa. Na nossa execução, mudar $2.41 para $1.41 em trânsito falhou com bad_signature.</p>",
+ "body": "\n<p>Uma confirmação de tarifa é uma promessa: esta rota, esta tarifa, estas condições. Quando agentes a negociam, os dois lados precisam do mesmo texto, assinado.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Quando executamos, a tarifa alterada de $2.41 para $1.41 em trânsito falhou com <code>bad_signature</code>, e a confirmação genuína foi verificada. Em VERNOT-N, a confirmação tem cerca de cem bytes antes de ser assinada; veja o <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">O VERNOT prova quem assinou uma mensagem, que ela não foi alterada, para quem era destinada e quando um terceiro a viu. Ele não torna correta a decisão de um agente e, por si só, não deixa você em conformidade com nenhuma regulamentação. Ainda não chegou à versão 1.0, passou apenas por revisão interna, ainda sem auditoria externa, e ainda não tem clientes neste setor. Os nomes e números de exemplo são inventados.</p>"
+}

@@ -1,0 +1,27 @@
+{
+  "src": "464763ccb516",
+  "title": "Blind stamping: dấu thời gian độc lập mà không cần gửi thông điệp của bạn",
+  "seoTitle": "Blind stamping cho thông điệp AI agent: chỉ dấu vân tay rời khỏi mạng của bạn",
+  "description": "Với blind stamping, chỉ key id, digest ML-DSA 64 byte và chữ ký rời khỏi mạng của bạn. Stamp vẫn chứng minh được gì, và không thể kiểm tra được gì.",
+  "summary": "Các đội ngũ chịu quản lý muốn một bản ghi trung lập mà không giao nội dung thông điệp cho ai. Blind stamping gửi dấu vân tay, không gửi thông điệp.",
+  "tldr": "<p>Một stamp từ VERNOT Cloud cho thông điệp có chữ ký một dấu thời gian độc lập và một vị trí trong nhật ký biên nhận có khả năng phát hiện can thiệp (tamper-evident). Ở chế độ blind, phía bạn chỉ gửi key id của agent, một digest ML-DSA 64 byte của thông điệp đã ký và chữ ký. Chúng tôi xác minh chữ ký, kiểm tra khóa còn hợp lệ và đồng ký bằng thời gian của chúng tôi. Chúng tôi không bao giờ thấy nội dung, nên không thể chạy quy tắc nội dung hay chấm điểm trên đó. Blind stamping sẽ có khi Cloud ra mắt.</p>",
+  "body": "\n<h2>Vì sao blind</h2>\n<p>Ngân hàng, công ty bảo hiểm và các đội ngũ y tế muốn một bản ghi mà không bên nào kiểm soát một mình. Nhiều nơi không thể gửi nội dung thông điệp cho một dịch vụ bên ngoài, kể cả dịch vụ chỉ giữ lại dấu vân tay sau đó. Blind stamping nghĩa là nội dung ngay từ đầu đã không rời đi.</p>\n\n<h2>Những gì được gửi</h2>\n<p>Chữ ký ML-DSA được tính trên một digest 64 byte của thông điệp. Chế độ blind gửi digest đó, chữ ký và key id của agent. Chừng đó là đủ để chúng tôi xác minh chữ ký với khóa trong registry, mà không cần chính thông điệp.</p>\n<ul>\n<li>Chúng tôi kiểm tra chữ ký và rằng khóa còn hợp lệ, chưa bị thu hồi, tại thời điểm đó.</li>\n<li>Chúng tôi đồng ký bằng khóa ML-DSA và thời gian của chúng tôi, rồi thêm stamp vào nhật ký biên nhận.</li>\n<li>Biên nhận ghi lại rằng stamp là blind.</li>\n</ul>\n\n<h2>Những gì nó không làm được</h2>\n<p>Chúng tôi không bao giờ thấy nội dung, nên các quy tắc nội dung (\"agent này không được phê duyệt trên $10,000\") và việc chấm điểm thông điệp không thể chạy. Nếu bạn cần chúng tôi kiểm tra những việc đó, hãy dùng stamp đầy đủ. Nhiều đội ngũ sẽ kết hợp: mặc định là blind, stamp đầy đủ cho các thông điệp thuộc phạm vi quy tắc của họ.</p>\n\n<h2>Chọn theo từng stamp và theo từng tài khoản</h2>\n<ul>\n<li>Mỗi stamp có thể là đầy đủ hoặc blind. Các SDK và gateway nhận một giá trị mặc định, và bạn có thể ghi đè nó trong bất kỳ lệnh gọi nào.</li>\n<li>Mỗi tài khoản đặt một chính sách: cho phép cả hai, chỉ blind hoặc chỉ đầy đủ. Chính sách chỉ blind cho cả một tổ chức nằm trong gói Enterprise.</li>\n<li>Cả hai chế độ được tính như nhau vào hạn mức của bạn.</li>\n</ul>\n<p>Blind stamping sẽ có khi Cloud ra mắt. <a href=\"https://cipherandrow.com/pricing.html\">Giá dự kiến</a> · <a href=\"/handoff-chains.html\">Chuỗi bàn giao có chữ ký</a></p>",
+  "faq": [
+    [
+      "Điều gì rời khỏi mạng của tôi với blind stamping?",
+      "Key id của agent, một digest ML-DSA 64 byte của thông điệp đã ký và chữ ký. Không có nội dung thông điệp."
+    ],
+    [
+      "Một blind stamp vẫn chứng minh được gì?",
+      "Khóa nào đã ký thông điệp, khóa còn hợp lệ vào thời điểm đó, và một bên độc lập đã thấy nó lần đầu khi nào. Sau này bất kỳ ai cũng có thể đối chiếu stamp với thông điệp đầy đủ mà bạn đã giữ."
+    ],
+    [
+      "Một blind stamp không làm được gì?",
+      "Chúng tôi không bao giờ thấy nội dung, nên không thể áp dụng quy tắc nội dung hay chấm điểm thông điệp. Những việc đó cần stamp đầy đủ."
+    ],
+    [
+      "Blind stamping có tốn thêm chi phí không?",
+      "Không. Stamp blind và stamp đầy đủ được tính như nhau vào hạn mức stamp của bạn. Chính sách chỉ blind cho cả một tổ chức là tính năng của gói Enterprise."
+    ]
+  ]
+}

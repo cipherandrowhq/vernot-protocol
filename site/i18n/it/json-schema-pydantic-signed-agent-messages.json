@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema e VERNOT: la forma giusta, il mittente giusto",
+ "seoTitle": "JSON Schema e Pydantic per i messaggi degli agenti: validare la forma, verificare il mittente",
+ "description": "Uno schema controlla che un messaggio sia ben formato. Una firma controlla chi lo ha inviato. Ciascuno non vede ciò che l'altro coglie; eseguite prima il controllo della firma, poi lo schema.",
+ "summary": "Un messaggio contraffatto può avere una forma perfetta e un agente attendibile può inviarne uno errato. Servono entrambi i controlli.",
+ "tldr": "<p>JSON Schema, Pydantic e gli output strutturati garantiscono che il messaggio di un agente abbia la forma giusta. Non possono dire chi lo ha inviato. Nella nostra demo un rimborso contraffatto di $420 ha superato lo schema e non ha superato il controllo del mittente, mentre un messaggio autentico di un agente difettoso con un importo negativo ha superato la firma e non ha superato lo schema. Verificate prima la firma, poi validate il contenuto, poi agite.</p>",
+ "body": "\n<h2>La demo</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>Stampa tre righe. Il messaggio contraffatto: schema <code>true</code>, firmatario <code>false</code>. Il messaggio difettoso ma autentico: schema <code>false</code>, firmatario <code>true</code>. Il messaggio corretto: entrambi <code>true</code>.</p>\n<div class=\"scroll\"><table><thead><tr><th>Messaggio</th><th>Solo lo schema</th><th>Solo VERNOT</th><th>Entrambi</th></tr></thead><tbody>\n<tr><td>Contraffazione ben formata</td><td>Accettato</td><td>Rifiutato</td><td>Rifiutato</td></tr>\n<tr><td>L'agente attendibile invia un importo negativo</td><td>Rifiutato</td><td>Accettato</td><td>Rifiutato</td></tr>\n</tbody></table></div>\n<p>VERNOT non è ancora alla versione 1.0 e ha avuto solo revisioni interne, nessun audit esterno. La demo gira sulla release candidate; lo script completo è <code>content/code/crossovers2.mts</code>. Altro: <a href=\"/how-to-use.html\">Come usare VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "In quale ordine?",
+   "Prima la firma. È economica e non ha senso validare un testo che comunque rifiuterete."
+  ],
+  [
+   "E Pydantic?",
+   "Stessa idea: verificate con VERNOT, poi interpretate il contenuto con il vostro modello Pydantic. La demo usa ajv, un validatore JSON Schema per JavaScript."
+  ]
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44、65 还是 87？大小、速度，以及智能体消息该选哪个",
+ "seoTitle": "ML-DSA-44、ML-DSA-65 与 ML-DSA-87 对比：密钥大小、签名大小和速度",
+ "description": "ML-DSA-44 的签名为 2,420 字节，ML-DSA-65 为 3,309，ML-DSA-87 为 4,627。JavaScript 中实测的签名和验证耗时、与 Ed25519 的对比，以及哪个级别适合 AI 智能体消息。",
+ "summary": "FIPS 204 的三个级别并排比较，附我们实测的耗时，以及 VERNOT 目前为何用 ML-DSA-44 签名。",
+ "tldr": "<p>ML-DSA（FIPS 204）有三个级别。ML-DSA-44 的公钥为 1,312 字节，签名为 2,420 字节；ML-DSA-65 分别为 1,952 和 3,309；ML-DSA-87 分别为 2,592 和 4,627。在我们的 JavaScript 测试中，签名耗时分别为 3.8、7.0 和 7.2 毫秒。对于大量的智能体消息，ML-DSA-44 是切实可行的默认选择，也是 VERNOT 目前使用的级别。当某项规则明确指定 ML-DSA-87 时，例如美国国家安全系统的 CNSA 2.0，就选它。</p>",
+ "body": "\n<h2>并排对比</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>级别</th><th>NIST 类别</th><th>公钥</th><th>私钥</th><th>签名</th><th>签名耗时</th><th>验证耗时</th></tr></thead>\n<tbody>\n<tr><td data-l=\"级别\">ML-DSA-44</td><td data-l=\"NIST 类别\">2</td><td data-l=\"公钥\">1,312 B</td><td data-l=\"私钥\">2,560 B</td><td data-l=\"签名\">2,420 B</td><td data-l=\"签名耗时\">3.8 ms</td><td data-l=\"验证耗时\">1.0 ms</td></tr>\n<tr><td data-l=\"级别\">ML-DSA-65</td><td data-l=\"NIST 类别\">3</td><td data-l=\"公钥\">1,952 B</td><td data-l=\"私钥\">4,032 B</td><td data-l=\"签名\">3,309 B</td><td data-l=\"签名耗时\">7.0 ms</td><td data-l=\"验证耗时\">2.5 ms</td></tr>\n<tr><td data-l=\"级别\">ML-DSA-87</td><td data-l=\"NIST 类别\">5</td><td data-l=\"公钥\">2,592 B</td><td data-l=\"私钥\">4,896 B</td><td data-l=\"签名\">4,627 B</td><td data-l=\"签名耗时\">7.2 ms</td><td data-l=\"验证耗时\">3.1 ms</td></tr>\n<tr><td data-l=\"级别\">Ed25519（非后量子）</td><td data-l=\"NIST 类别\">不适用</td><td data-l=\"公钥\">32 B</td><td data-l=\"私钥\">32 B</td><td data-l=\"签名\">64 B</td><td data-l=\"签名耗时\">不适用</td><td data-l=\"验证耗时\">不适用</td></tr>\n</tbody></table></div>\n<p class=\"small\">大小由 FIPS 204 固定。耗时是我们在 2026-12-06 测得的中位数：Node.js 22，@noble/post-quantum 0.6.1，2.1 GHz Intel Xeon 云虚拟机的一个核心；200 次签名/验证和 50 次密钥生成的中位数；签名耗时每次运行会有波动。你的数字会不同；比例比绝对值更可靠。</p>\n\n<h2>我们如何测量</h2>\n<p>这就是完整的脚本。你可以自己运行：</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>智能体消息该选哪个？</h2>\n<ul>\n<li><b>ML-DSA-44</b>：当你要签署大量消息时，例如工具调用、智能体之间的消息和回执。它最小最快，属于 NIST 安全类别 2：破解难度大致相当于找到一个 SHA-256 碰撞。</li>\n<li><b>ML-DSA-65</b>：当你想要更大的安全裕度，并且每条消息多出几百字节无关紧要时。它是 Chrome 的 WebCrypto 指南建议作为通用默认值的级别。</li>\n<li><b>ML-DSA-87</b>：当某项规则明确指定它时，例如美国国家安全系统的 CNSA 2.0，或者用于很少签名但必须持续数十年的密钥。</li>\n</ul>\n<p>对智能体来说，大小比看起来更重要。200 字节的消息带上 2,420 字节的签名，ML-DSA 就成了你所发送内容的最大部分。这就是我们同时做了 <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a> 的原因，它是围绕这条消息的一种紧凑编码。</p>\n\n<h2>VERNOT 怎么做</h2>\n<p>VERNOT 目前用 ML-DSA-44 签名，并带有上下文字符串，这样为某一用途生成的签名不能被挪作他用。ML-DSA-65 和 ML-DSA-87 选项已在计划中。如果你现在就需要其中之一，请在<a href=\"/community.html\">社区页面</a>告诉我们。JavaScript 的可运行示例请参阅 <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">JavaScript 中的 ML-DSA</a>。</p>",
+ "faq": [
+  [
+   "ML-DSA-44、ML-DSA-65 和 ML-DSA-87 有什么区别？",
+   "安全级别和大小。它们分别对应 NIST 安全类别 2、3 和 5。级别越高，密钥和签名越大，速度越慢；三者都在 FIPS 204 中标准化。"
+  ],
+  [
+   "ML-DSA 签名有多大？",
+   "ML-DSA-44 为 2,420 字节，ML-DSA-65 为 3,309，ML-DSA-87 为 4,627。Ed25519 签名为 64 字节。"
+  ],
+  [
+   "ML-DSA 与 Ed25519：应该用哪个？",
+   "Ed25519 要小得多，对于只需要撑到大型量子计算机出现之前的场景是可以的。对于必须在多年内保持可证明的记录，例如智能体的审批、付款和审计记录，ML-DSA 这样的后量子签名在那之后仍然有效。有些团队在迁移期间同时使用两种签名。"
+  ],
+  [
+   "VERNOT 使用哪个 ML-DSA 级别？",
+   "目前是 ML-DSA-44。ML-DSA-65 和 ML-DSA-87 的选项已在计划中，但尚未构建。"
+  ],
+  [
+   "CNSA 2.0 要求使用 ML-DSA-87 吗？",
+   "是的，对于美国国家安全系统，CNSA 2.0 指定了 ML-DSA-87。VERNOT 用 ML-DSA-44 签名，所以目前不符合 CNSA 2.0。"
+  ]
+ ]
+}

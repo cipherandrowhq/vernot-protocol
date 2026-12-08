@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto a VERNOT: od zprávy zpět k sestavení",
+ "seoTitle": "in-toto a SLSA provenance pro AI agenty: propojte podepsané zprávy s ověřeným sestavením",
+ "description": "in-toto potvrzuje, jak byl agent sestaven. VERNOT podepisuje, co říká. Propojte obojí a příjemce odmítne zprávu od klíče, který žádné ověřené sestavení nemělo.",
+ "summary": "Atestace dodavatelského řetězce se týkají kódu. Podepsané zprávy se týkají toho, co kód říká. Jejich propojení odhalí klíče nasazené mimo pipeline.",
+ "tldr": "<p>in-toto a SLSA popisují, jak byl software sestaven: z jakého zdroje, jakým builderem, s jakým digestem výstupu. Neříkají nic o tom, co běžící agent později odesílá. VERNOT podepisuje každou zprávu, ale sám o sobě přijme jakýkoli registrovaný klíč. Uveďte identifikátor klíče agenta v atestaci sestavení a příjemce může zprávu dohledat k sestavení. V naší ukázce zpráva od klíče registrovaného mimo pipeline prošla jako podpis, ale neprošla kontrolou provenience.</p>",
+ "body": "\n<p>Výroky <a href=\"https://in-toto.io/\">in-toto</a> říkají, jaký artefakt sestavení vytvořilo. Přidejte do výroku identifikátory klíčů VERNOT daného agenta a zprávu lze dohledat zpět k jejímu sestavení.</p>\n<h2>Ukázka</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Pro agenta z ověřeného sestavení vypíše <code>4 true true</code> a pro klíč registrovaný mimo něj <code>4 true false</code>. Oba podpisy jsou platné; v atestaci se objevuje jen jeden klíč.</p>\n<div class=\"scroll\"><table><thead><tr><th>Útok</th><th>Samotné in-toto</th><th>Samotný VERNOT</th><th>Obojí</th></tr></thead><tbody>\n<tr><td>Nepovolené nasazení s vlastním registrovaným klíčem</td><td>Nezachyceno: nepodepisuje žádné sestavení</td><td>Přijato: klíč je registrovaný</td><td>Odmítnuto: žádná atestace klíč nejmenuje</td></tr>\n<tr><td>Zpráva upravená po odeslání</td><td>Nezachyceno</td><td>Odmítnuto</td><td>Odmítnuto</td></tr>\n</tbody></table></div>\n<p>Omezení: ukázka modeluje rozvržení in-toto bez Sigstore a klíč zkopírovaný z ověřeného nasazení stále projde. Uchovávejte klíče v hardwaru nebo v úložišti tajemství.</p>\n<p>VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Ukázka běží na release kandidátovi; celý skript je <code>content/code/crossovers2.mts</code>. Více: <a href=\"/how-to-use.html\">Jak používat VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Je to Sigstore?",
+   "Ne. Ukázka používá rozvržení in-toto Statement v1, podepsané klíčem buildera ML-DSA-44 přes VERNOT. Nepoužívá Fulcio ani Rekor ze Sigstore."
+  ],
+  [
+   "Co to dokazuje?",
+   "Že klíč, který zprávu podepsal, byl jmenován v atestaci sestavení od buildera, kterému důvěřujete. Nedokazuje, že se běžící kód po nasazení nezměnil."
+  ]
+ ]
+}

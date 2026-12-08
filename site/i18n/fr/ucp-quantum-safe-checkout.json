@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP : une cosignature résistante au quantique pour chaque paiement",
+ "seoTitle": "Signatures de paiement UCP (Universal Commerce Protocol) résistantes au quantique avec VERNOT",
+ "description": "Une capacité fournisseur UCP qui ajoute une cosignature ML-DSA à la signature ES256 du marchand, verrouille la session et relie le paiement à ses mandats AP2.",
+ "summary": "Les marchands UCP signent les paiements avec ES256. Une capacité fournisseur ajoute une cosignature ML-DSA sans rien casser pour personne.",
+ "tldr": "<p>Dans UCP avec les mandats AP2, le marchand signe chaque paiement avec ES256 afin que l'agent ne puisse pas modifier le prix ni les articles. Cette signature est le fondement du mandat du client, et c'est le type de signature qu'un ordinateur quantique peut falsifier. VERNOT ajoute une capacité fournisseur, <code>dev.vernot.commerce.evidence</code>, selon les règles propres d'UCP pour les espaces de noms de fournisseurs. Le marchand ajoute une cosignature ML-DSA (ou ML-DSA plus Ed25519) à côté de celle en ES256, la signature ES256 la couvre, et une fois la capacité négociée, un paiement sans elle est refusé. Les plateformes qui n'utilisent pas la capacité ne voient aucun changement.</p>",
+ "body": "\n<h2>À quoi sert la signature du marchand dans UCP ?</h2>\n<p>Lorsque l'extension Mandats AP2 d'UCP est active, le marchand signe chaque réponse de paiement : les articles, les totaux, tout sauf le champ <code>ap2</code>, en JSON canonique. La plateforme la vérifie avant d'afficher le paiement au client, et le mandat du client est construit dessus. Si cette signature peut être falsifiée, le panier que le client a approuvé peut l'être aussi.</p>\n\n<h2>Qu'ajoute la capacité ?</h2>\n<ol>\n<li>Le marchand cosigne le paiement (sans <code>ap2</code> ni <code>vernot</code>) avec sa clé VERNOT, sous forme de JSON signé lisible.</li>\n<li>La cosignature va dans un nouveau champ <code>vernot</code>.</li>\n<li>Le marchand signe ensuite le <code>merchant_authorization</code> ES256 exactement comme le prévoit UCP. Comme seul <code>ap2</code> est exclu, cette signature couvre aussi la cosignature.</li>\n</ol>\n<p>Ainsi, la signature ES256 empêche la cosignature d'être remplacée, et la cosignature protège le paiement contre une future falsification d'ES256. Dans nos tests, modifier le prix casse les deux, et déplacer une cosignature depuis un autre paiement casse les deux.</p>\n\n<h2>Comment cela se relie-t-il à AP2 et aux paiements ?</h2>\n<p>AP2 calcule l'empreinte du paiement du marchand pour y lier les mandats. Notre enregistrement de preuve pour le paiement UCP porte la même empreinte, de sorte que le paiement, les deux mandats et le règlement se rejoignent dans une seule piste. UCP ne précise pas comment sa signature de marchand détachée devient le jeton de paiement d'AP2. Nous la lisons comme la même signature avec la charge utile remise en place, qui se vérifie avec la même clé. Le brouillon le dit.</p>\n\n<h2>Quel est l'état réel ?</h2>\n<p>La capacité est rédigée dans le format d'UCP et implémentée dans notre code de référence avec des tests. UCP ne publie aucun paiement signé réel, les tests utilisent donc nos propres clés en suivant les étapes d'UCP. Rien n'est encore publié sur UCP ni sur notre domaine. Lisez la <a href=\"/blog/vernot-for-agent-payments.html\">vue d'ensemble entre protocoles</a>.</p>\n<p class=\"small\">VERNOT enregistre ce qui a été vérifié, par qui et quand. Il ne décide pas si un achat est autorisé ; ce sont toujours les règles propres à chaque protocole qui le font. Ces liaisons sont un brouillon dans notre code de référence avec des tests, n'ont fait l'objet que d'une revue interne et pas encore d'audit externe, et rien n'a été proposé aux projets AP2, UCP ou ACP. Les noms et les chiffres d'exemple sont inventés.</p>",
+ "faq": [
+  [
+   "Avons-nous besoin de l'autorisation d'UCP pour l'utiliser ?",
+   "Non. UCP permet aux fournisseurs de publier des capacités sous leur propre nom de domaine inversé sans approbation. Seuls les noms sous dev.ucp nécessitent l'instance UCP."
+  ],
+  [
+   "Cela casse-t-il les plateformes qui ne connaissent qu'ES256 ?",
+   "Non. Elles vérifient la signature ES256 du marchand exactement comme avant. Dans nos tests, un vérificateur qui suit les étapes propres d'UCP accepte le paiement cosigné."
+  ],
+  [
+   "Pourquoi verrouiller la session ?",
+   "UCP accepte une requête dès qu'une seule de ses signatures se vérifie. Sans verrou, retirer la signature résistante au quantique laisserait ES256 seule. Une fois cette capacité négociée, une cosignature manquante ou mauvaise entraîne un refus."
+  ]
+ ]
+}

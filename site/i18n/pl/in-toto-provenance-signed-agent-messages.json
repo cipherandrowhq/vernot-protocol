@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto i VERNOT: od wiadomości z powrotem do builda",
+ "seoTitle": "in-toto i proweniencja SLSA dla agentów AI: powiąż podpisane wiadomości z poświadczonym buildem",
+ "description": "in-toto poświadcza, jak zbudowano agenta. VERNOT podpisuje, co mówi. Połącz oba, a odbiorca może odrzucić wiadomość od klucza, którego żaden poświadczony build nigdy nie miał.",
+ "summary": "Poświadczenia łańcucha dostaw obejmują kod. Podpisane wiadomości obejmują to, co kod mówi. Ich powiązanie wychwytuje klucze wdrożone poza pipeline'em.",
+ "tldr": "<p>in-toto i SLSA opisują, jak zbudowano oprogramowanie: z jakiego źródła, przez jaki builder, z jakim skrótem wyniku. Nie mówią nic o tym, co uruchomiony agent później wysyła. VERNOT podpisuje każdą wiadomość, ale sam z siebie akceptuje każdy zarejestrowany klucz. Umieść identyfikator klucza agenta w poświadczeniu builda, a odbiorca może prześledzić wiadomość do builda. W naszym demo wiadomość od klucza zarejestrowanego poza pipeline'em zweryfikowała się jako podpis, ale nie przeszła sprawdzenia proweniencji.</p>",
+ "body": "\n<p>Oświadczenia <a href=\"https://in-toto.io/\">in-toto</a> mówią, jaki artefakt wytworzył build. Dodaj do tego oświadczenia identyfikatory kluczy VERNOT agenta, a wiadomość da się prześledzić z powrotem do jej builda.</p>\n<h2>Demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Wypisuje <code>4 true true</code> dla agenta z poświadczonego builda i <code>4 true false</code> dla klucza zarejestrowanego poza nim. Oba podpisy są ważne; tylko jeden klucz występuje w poświadczeniu.</p>\n<div class=\"scroll\"><table><thead><tr><th>Atak</th><th>Sam in-toto</th><th>Sam VERNOT</th><th>Oba</th></tr></thead><tbody>\n<tr><td>Nieautoryzowane wdrożenie z własnym zarejestrowanym kluczem</td><td>Niewidoczne: nie podpisuje żadnego builda</td><td>Zaakceptowane: klucz jest zarejestrowany</td><td>Odrzucone: żadne poświadczenie nie wymienia klucza</td></tr>\n<tr><td>Wiadomość edytowana po wysłaniu</td><td>Niewidoczne</td><td>Odrzucone</td><td>Odrzucone</td></tr>\n</tbody></table></div>\n<p>Ograniczenia: demo modeluje układ in-toto bez Sigstore, a klucz skopiowany z poświadczonego wdrożenia nadal przechodzi. Trzymaj klucze w sprzęcie lub w magazynie sekretów.</p>\n<p>VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Demo działa na wersji kandydującej do wydania; pełny skrypt to <code>content/code/crossovers2.mts</code>. Więcej: <a href=\"/how-to-use.html\">Jak używać VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Czy to jest Sigstore?",
+   "Nie. Demo używa układu in-toto Statement v1, podpisanego kluczem buildera ML-DSA-44 przez VERNOT. Nie używa Fulcio ani Rekor z Sigstore."
+  ],
+  [
+   "Co to dowodzi?",
+   "Że klucz, który podpisał wiadomość, został wymieniony w poświadczeniu builda od buildera, któremu ufasz. Nie dowodzi, że uruchomiony kod nie został zmieniony po wdrożeniu."
+  ]
+ ]
+}

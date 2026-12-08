@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Doprava: podepsané potvrzení sazby mezi agenty zasilatele a dopravce",
+ "seoTitle": "Podepsaná potvrzení sazby pro AI agenty v dopravě a logistice",
+ "description": "Agent zasilatele potvrdí sazbu s agentem dopravce. Podepsáno pomocí VERNOT, změněná sazba je odmítnuta. Otestovaný kód.",
+ "summary": "Změňte cestou $2.41 na $1.41 a podpis selže.",
+ "tldr": "<p>Podepište potvrzení sazby. V našem běhu změna $2.41 na $1.41 cestou skončila chybou bad_signature.</p>",
+ "body": "\n<p>Potvrzení sazby je příslib: tato trasa, tato sazba, tyto podmínky. Když ho vyjednávají agenti, obě strany potřebují stejný text, podepsaný.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Při našem běhu změna sazby z $2.41 na $1.41 cestou skončila chybou <code>bad_signature</code> a pravé potvrzení se ověřilo. Ve formátu VERNOT-N má potvrzení před podepsáním asi sto bajtů; viz <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT prokazuje, kdo zprávu podepsal, že nebyla změněna, pro koho byla určena a kdy ji viděla třetí strana. Nečiní rozhodnutí agenta správným a sám o sobě vás neučiní souladnými s žádnou regulací. Zatím nemá verzi 1.0, prošel pouze interní kontrolou, dosud nemá externí audit a v tomto odvětví zatím nemá žádné zákazníky. Ukázková jména a čísla jsou vymyšlená.</p>"
+}

@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Farmacie a vědy o živé přírodě: podepsané záznamy agentů pro týmy GxP",
+ "seoTitle": "AI agenti ve farmacii a life sciences: podepsané záznamy a 21 CFR Part 11",
+ "description": "Týmy ve life sciences, které používají AI agenty v laboratořích, studiích a kvalitě, potřebují záznamy, kterým lze věřit. Co podepsané zprávy agentů přidávají do záznamu GxP a proč nejsou elektronickými podpisy podle Part 11.",
+ "summary": "Který agent vytvořil výsledek nebo doporučení, od té doby beze změny a s nezávislým časem.",
+ "tldr": "<p>V regulovaných laboratořích, klinických studiích a systémech kvality musí být záznamy přiřaditelné a nezměněné. Když agent vytvoří shrnutí výsledků nebo doporučení k odchylce, podpis klíčem agenta spojí záznam s tímto agentem a ukáže jakoukoli změnu. Nezávislé časové razítko dokládá čas. Jde o strojové podpisy. Nejsou to elektronické podpisy podle 21 CFR Part 11, které spojují záznam s konkrétní osobou.</p>",
+ "body": "\n<h2>Kde agenti vytvářejí záznamy</h2>\n<ul>\n<li>Laboratorní agent shrnuje výsledky přístrojů pro posuzovatele.</li>\n<li>Agent monitorování studie upozorňuje studijní tým na odchylky od protokolu.</li>\n<li>Agent kvality připravuje návrh doporučení CAPA.</li>\n</ul>\n\n<h2>Co podepisování přidává</h2>\n<ol>\n<li>Agent podepíše svůj výstup, včetně hashů vstupů, které použil.</li>\n<li>Systém posuzovatele zkontroluje podpis a podepsanou zprávu uchová se záznamem.</li>\n<li><a href=\"https://cipherandrow.com/how-it-works.html\">Razítko</a> (stamp) přidá nezávislé časové razítko a záznam v logu, takže čas nespočívá na systému, který záznam drží.</li>\n</ol>\n\n<h2>Co to nedělá</h2>\n<ul>\n<li>Není to validace počítačového systému. Váš validovaný systém musí být dál validován.</li>\n<li>Nezaručuje, že je výsledek agenta správný.</li>\n<li>Nenahrazuje osobní podpis podle Part 11 při posouzení nebo schválení.</li>\n</ul>\n<p class=\"small\">VERNOT dokazuje, který klíč zprávu podepsal, že se nezměnila, pro koho byla určena a s razítkem také kdy ji viděla nezávislá strana. Nezaručuje, že je rozhodnutí agenta správné, a samo o sobě vás nečiní souladnými s žádným pravidlem. Zatím není ve verzi 1.0, prošel jen interními revizemi a bez externího auditu a v tomto odvětví zatím nemá zákazníky. Podepisuje algoritmem ML-DSA-44. Ukázková jména a čísla jsou smyšlená.</p>",
+ "faq": [
+  [
+   "Jsou podpisy VERNOT elektronickými podpisy podle 21 CFR Part 11?",
+   "Ne. Elektronické podpisy podle Part 11 jsou podpisem osoby, s ověřením totožnosti a uvedeným významem, například posouzení nebo schválení. VERNOT podepisuje klíčem agenta. Může být součástí záznamu uvnitř validovaného systému, ale osobní podpis podle Part 11 se stále provádí prostřednictvím tohoto systému."
+  ],
+  [
+   "Jak podepsané zprávy agentů souvisejí s ALCOA+?",
+   "Pomáhají u dvou jeho zásad, přiřaditelnosti (attributable) a originálu (original), pro to, co agenti vytvářejí: každá zpráva uvádí podepisující klíč a jakákoli změna podpis poruší. Ostatní, například průběžné zaznamenávání a dostupnost, závisejí na vašem systému."
+  ]
+ ]
+}

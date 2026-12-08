@@ -1,0 +1,19 @@
+{
+ "src": "e29017e8d42b",
+ "title": "Pendidikan: gred dan perubahan rekod bertandatangan daripada ejen AI",
+ "seoTitle": "Ejen AI dalam pendidikan: gred dan perubahan rekod pelajar bertandatangan",
+ "description": "Sekolah dan universiti mencuba ejen untuk penggredan, nasihat dan rekod. Menandatangani setiap gred atau perubahan rekod menunjukkan ejen mana yang menghantarnya.",
+ "summary": "Perubahan gred dan rekod yang boleh disemak sistem pelajar sebelum menyimpannya.",
+ "tldr": "<p>Apabila ejen mencadangkan gred, mengemas kini rekod pelajar atau menghantar permintaan transkrip, sistem penerima patut tahu ejen mana yang menghantarnya dan bahawa ia tidak berubah. Menandatangani setiap perubahan dengan kunci ejen memberi penerima semakan itu, dan pengesahan bertandatangan memberi sekolah rekod tentang apa yang dilaksanakan. Ia tidak menentukan gred, dan peraturan privasi pelajar seperti FERPA masih terpakai pada apa yang anda hantar.</p>",
+ "body": "\n<h2>Di mana ejen menyentuh rekod</h2>\n<ul>\n<li>Pembantu penggredan menghantar markah yang dicadangkan kepada pengajar.</li>\n<li>Ejen nasihat mengemas kini pelan pelajar dalam sistem rekod.</li>\n<li>Ejen pendaftar menghantar data transkrip kepada institusi lain.</li>\n</ul>\n\n<h2>Apa yang ditambah oleh tandatangan</h2>\n<ol>\n<li>Ejen menandatangani perubahan, dialamatkan kepada sistem rekod.</li>\n<li>Sistem menyemak tandatangan, penerima, kesegaran dan ulang tayang sebelum menyimpan.</li>\n<li>Kelulusan pengajar ialah mesej bertandatangan yang berasingan yang menamakan cadangan yang tepat.</li>\n</ol>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia tidak menjadikan gred adil atau betul.</li>\n<li>Menandatangani tidak menyulitkan secara lalai; tandatangani dan sulitkan data pelajar yang dihantar antara sistem.</li>\n<li>Ia membuktikan kunci mana yang menandatangani. Ikat kunci setiap orang kepada log masuk mereka sendiri.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani mesej, bahawa ia tidak diubah, kepada siapa ia ditujukan dan, dengan cap, bila pihak bebas melihatnya. Ia tidak menjadikan keputusan ejen betul dan dengan sendirinya tidak menjadikan anda mematuhi mana-mana peraturan. Ia belum mencapai 1.0, hanya melalui semakan dalaman dan tiada audit luar, dan belum ada pelanggan dalam sektor ini. Ia menandatangani dengan ML-DSA-44. Nama dan nombor contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Adakah menandatangani membantu dengan FERPA?",
+   "Tidak secara langsung. FERPA mengawal siapa yang boleh melihat dan mengubah rekod pendidikan pelajar. Menandatangani menunjukkan ejen mana yang menghantar perubahan dan bahawa ia tidak diubah, yang membantu anda menyimpan rekod perubahan yang tepat. Kawalan akses dan persetujuan masih tanggungjawab anda."
+  ],
+  [
+   "Patutkah gred ejen menjadi muktamad?",
+   "Itu pilihan dasar sekolah. Cadangan bertandatangan dan kelulusan bertandatangan yang berasingan daripada akaun pengajar memastikan kedua-dua langkah berbeza dalam rekod."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Télécoms : demandes de changement signées pour les agents d'exploitation réseau",
+ "seoTitle": "Agents d'IA dans l'exploitation des réseaux télécoms : demandes de changement signées",
+ "description": "Les opérateurs vont vers des réseaux autonomes, où des agents proposent et appliquent des changements. Comment des demandes de changement signées et adressées bloquent un changement falsifié ou rejoué, et pourquoi le post-quantique compte pour des enregistrements télécoms de longue durée.",
+ "summary": "Quel agent a demandé un changement réseau, et la preuve qu'il n'a pas été altéré en chemin.",
+ "tldr": "<p>Alors que les opérateurs laissent des agents proposer et appliquer des changements réseau, le système qui applique un changement doit vérifier qui l'a demandé et qu'il s'agit bien du changement approuvé. Une demande de changement signée, adressée à un seul exécutant et contrôlée pour la fraîcheur et le rejeu, lui donne cette assurance. Un résultat signé en retour rend l'enregistrement du changement bilatéral. VERNOT signe avec ML-DSA-44, un standard post-quantique du NIST.</p>",
+ "body": "\n<h2>Où les agents agissent</h2>\n<ul>\n<li>Un agent d'assurance de service repère une congestion et demande un correctif à un agent de planification.</li>\n<li>L'agent de planification envoie une demande de changement à l'agent qui applique la configuration.</li>\n<li>Un agent de ticketing consigne le résultat pour l'équipe d'exploitation.</li>\n</ul>\n\n<h2>Ce qu'ajoute la signature</h2>\n<ol>\n<li>L'agent de planification signe la demande de changement, en nommant l'exécutant comme destinataire.</li>\n<li>L'exécutant vérifie la signature, le destinataire, la fraîcheur et le rejeu, et refuse tout ce qui échoue.</li>\n<li>Il signe le résultat en citant l'identifiant de la demande, de sorte que le ticket contienne les deux moitiés.</li>\n</ol>\n<p>Pour les investigations de longue durée, un <a href=\"https://cipherandrow.com/how-it-works.html\">horodatage</a> ajoute une date indépendante, si bien que l'ordre des événements ne repose pas sur l'horloge d'un seul système.</p>\n\n<h2>Ce qu'elle ne fait pas</h2>\n<ul>\n<li>Elle ne juge pas si un changement est une bonne idée. Votre politique d'approbation s'en charge.</li>\n<li>Elle ne remplace pas la sécurité du transport entre sites.</li>\n<li>Une signature valide prouve quelle clé a signé. Gardez les clés des agents sous votre contrôle et renouvelez-les.</li>\n</ul>\n<p class=\"small\">VERNOT prouve quelle clé a signé un message, qu'il n'a pas été modifié, à qui il était destiné et, avec un horodatage, quand une partie indépendante l'a vu. Il ne rend pas correcte la décision d'un agent et ne vous rend pas conforme à une règle à lui seul. Il n'est pas encore en version 1.0, n'a fait l'objet que de revues internes et d'aucun audit externe, et n'a pas encore de clients dans ce secteur. Il signe avec ML-DSA-44. Les noms et les chiffres des exemples sont inventés.</p>",
+ "faq": [
+  [
+   "Pourquoi des agents télécoms ont-ils besoin de messages signés si le réseau est privé ?",
+   "Un réseau privé arrête les personnes extérieures, pas un service interne compromis ni une mauvaise route. Une signature permet à l'exécutant de vérifier que la demande vient de la clé de l'agent de planification et qu'elle n'a pas été modifiée, quel que soit son trajet."
+  ],
+  [
+   "Le secteur des télécoms évolue-t-il vers la cryptographie post-quantique ?",
+   "Oui. La GSMA mène depuis 2022 un groupe de travail sur les réseaux télécoms post-quantiques et a publié des recommandations pour les opérateurs. Signer les messages d'agents avec ML-DSA permet à la nouvelle automatisation de suivre ce mouvement."
+  ]
+ ]
+}

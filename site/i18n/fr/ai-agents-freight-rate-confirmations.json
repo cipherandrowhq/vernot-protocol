@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Fret : confirmations de tarif signées entre les agents du chargeur et du transporteur",
+ "seoTitle": "Confirmations de tarif signées pour agents d'IA en fret et logistique",
+ "description": "L'agent d'un chargeur confirme un tarif avec l'agent d'un transporteur. Signé avec VERNOT, un tarif modifié est refusé. Code testé.",
+ "summary": "Si $2.41 devient $1.41 en cours de route, la signature échoue.",
+ "tldr": "<p>Signez la confirmation de tarif. Lors de notre test, le tarif passé de $2.41 à $1.41 en cours de route a échoué avec bad_signature.</p>",
+ "body": "\n<p>Une confirmation de tarif est un engagement : ce trajet, ce tarif, ces conditions. Quand des agents la négocient, les deux parties ont besoin du même texte, signé.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Lors de notre test, le tarif passé de $2.41 à $1.41 en cours de route a échoué avec <code>bad_signature</code>, et la confirmation authentique a été vérifiée. En VERNOT-N, la confirmation pèse environ cent octets avant signature ; voir <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT prouve qui a signé un message, qu'il n'a pas été modifié, à qui il était destiné et quand un tiers l'a vu. Il ne rend pas correcte la décision d'un agent, et il ne vous rend pas conforme à une réglementation à lui seul. Il n'est pas encore en version 1.0, n'a fait l'objet que d'une revue interne, pas encore d'audit externe, et n'a pas encore de clients dans ce secteur. Les noms et les chiffres des exemples sont inventés.</p>\n"
+}

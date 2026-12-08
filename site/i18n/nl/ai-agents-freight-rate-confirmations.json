@@ -1,0 +1,9 @@
+{
+ "src": "4abab61b20a1",
+ "title": "Vracht: ondertekende tariefbevestigingen tussen agents van verlader en vervoerder",
+ "seoTitle": "Ondertekende tariefbevestigingen voor AI-agents in vracht en logistiek",
+ "description": "De agent van een verlader bevestigt een tarief met de agent van een vervoerder. Met VERNOT ondertekend wordt een gewijzigd tarief geweigerd. Geteste code.",
+ "summary": "Wijzig onderweg $2.41 in $1.41 en de handtekening mislukt.",
+ "tldr": "<p>Onderteken de tariefbevestiging. In onze run mislukte een onderweg van $2.41 naar $1.41 gewijzigd tarief met bad_signature.</p>",
+ "body": "\n<p>Een tariefbevestiging is een belofte: deze lane, dit tarief, deze voorwaarden. Als agents erover onderhandelen, hebben beide partijen dezelfde tekst nodig, ondertekend.</p>\n<pre><code>__CODE:use-cases:151-154__</code></pre>\n<p>Toen we het draaiden, mislukte het onderweg van $2.41 naar $1.41 gewijzigde tarief met <code>bad_signature</code>, en werd de echte bevestiging geverifieerd. Als VERNOT-N is de bevestiging vóór het ondertekenen ongeveer honderd bytes groot; zie <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a>.</p>\n<p class=\"small\">VERNOT bewijst wie een bericht heeft ondertekend, dat het niet is gewijzigd, voor wie het bedoeld was en wanneer een derde partij het zag. Het maakt de beslissing van een agent niet juist en maakt u op zichzelf niet compliant met een regelgeving. Het zit nog niet op 1.0, is alleen intern beoordeeld, heeft nog geen externe audit gehad en heeft in deze sector nog geen klanten. Voorbeeldnamen en getallen zijn verzonnen.</p>"
+}

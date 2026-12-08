@@ -1,0 +1,23 @@
+{
+ "src": "b0b67dfd4430",
+ "title": "UCP: o contrasemnătură sigură cuantic pentru fiecare checkout",
+ "seoTitle": "UCP (Universal Commerce Protocol): semnături de checkout sigure cuantic cu VERNOT",
+ "description": "O capabilitate de furnizor UCP care adaugă o contrasemnătură ML-DSA lângă semnătura ES256 a comerciantului, blochează sesiunea astfel încât să nu poată fi eliminată și leagă checkout-ul de mandatele sale AP2.",
+ "summary": "Comercianții UCP semnează checkout-urile cu ES256. O capabilitate de furnizor adaugă o contrasemnătură ML-DSA fără a strica nimic nimănui.",
+ "tldr": "<p>În UCP cu mandate AP2, comerciantul semnează fiecare checkout cu ES256, astfel încât agentul să nu poată schimba prețul sau articolele. Acea semnătură este fundația mandatului clientului și este de felul celor pe care un computer cuantic le poate falsifica. VERNOT adaugă o capabilitate de furnizor, <code>dev.vernot.commerce.evidence</code>, conform regulilor proprii ale UCP pentru spațiile de nume ale furnizorilor. Comerciantul adaugă o contrasemnătură ML-DSA (sau ML-DSA plus Ed25519) lângă cea ES256, semnătura ES256 o acoperă, iar odată negociată, un checkout fără ea este refuzat. Platformele care nu folosesc capabilitatea nu văd nicio schimbare.</p>",
+ "body": "\n<h2>Ce face semnătura comerciantului în UCP?</h2>\n<p>Când extensia AP2 Mandates a UCP este activă, comerciantul semnează fiecare răspuns de checkout: articolele, totalurile, tot în afară de câmpul <code>ap2</code>, în JSON canonic. Platforma o verifică înainte de a arăta checkout-ul clientului, iar mandatul clientului este construit peste ea. Dacă acea semnătură poate fi falsificată, poate fi falsificat și coșul pe care l-a aprobat clientul.</p>\n\n<h2>Ce adaugă capabilitatea?</h2>\n<ol>\n<li>Comerciantul contrasemnează checkout-ul (fără <code>ap2</code> și <code>vernot</code>) cu cheia sa VERNOT, ca JSON semnat, lizibil.</li>\n<li>Contrasemnătura se pune într-un câmp nou, <code>vernot</code>.</li>\n<li>Apoi comerciantul semnează ES256 <code>merchant_authorization</code> exact cum spune UCP. Deoarece doar <code>ap2</code> este exclus, acea semnătură acoperă și contrasemnătura.</li>\n</ol>\n<p>Astfel, semnătura ES256 protejează contrasemnătura împotriva înlocuirii, iar contrasemnătura protejează checkout-ul împotriva unei viitoare falsificări ES256. În testele noastre, schimbarea prețului le strică pe ambele, iar mutarea unei contrasemnături de la alt checkout le strică pe ambele.</p>\n\n<h2>Cum se leagă de AP2 și de plăți?</h2>\n<p>AP2 face hash checkout-ului comerciantului pentru a lega mandatele de el. Înregistrarea noastră de dovadă pentru checkout-ul UCP poartă același hash, astfel încât checkout-ul, ambele mandate și plata se unesc într-o singură pistă. UCP nu detaliază cum devine semnătura sa detașată a comerciantului tokenul de checkout al AP2. O citim ca aceeași semnătură cu payload-ul pus la loc, care se verifică cu aceeași cheie. Ciorna spune acest lucru.</p>\n\n<h2>Care este starea reală?</h2>\n<p>Capabilitatea este descrisă în formatul UCP și implementată în codul nostru de referință, cu teste. UCP nu publică niciun checkout real semnat, deci testele folosesc propriile noastre chei, urmând pașii UCP. Nimic nu este încă publicat pe UCP sau pe domeniul nostru. Citiți <a href=\"/blog/vernot-for-agent-payments.html\">prezentarea generală peste protocoale</a>.</p>\n<p class=\"small\">VERNOT consemnează ce a fost verificat, de cine și când. Nu decide dacă o achiziție este permisă; regulile proprii ale fiecărui protocol o fac în continuare. Aceste legări sunt o ciornă în codul nostru de referință, cu teste, au avut doar revizuire internă și nu au încă audit extern, și nimic nu a fost propus proiectelor AP2, UCP sau ACP. Numele și cifrele din exemple sunt inventate.</p>",
+ "faq": [
+  [
+   "Avem nevoie de permisiunea UCP pentru a folosi aceasta?",
+   "Nu. UCP permite furnizorilor să publice capabilități sub propriul nume de domeniu inversat, fără aprobare. Doar numele de sub dev.ucp au nevoie de organismul UCP."
+  ],
+  [
+   "Strică platformele care cunosc doar ES256?",
+   "Nu. Ele verifică semnătura ES256 a comerciantului exact ca înainte. În testele noastre, un verificator care urmează pașii proprii ai UCP acceptă checkout-ul contrasemnat."
+  ],
+  [
+   "De ce blocați sesiunea?",
+   "UCP acceptă o cerere atunci când oricare dintre semnăturile sale se verifică. Fără blocare, eliminarea semnăturii sigure cuantic ar lăsa doar ES256. Odată negociată această capabilitate, o contrasemnătură lipsă sau greșită înseamnă refuz."
+  ]
+ ]
+}

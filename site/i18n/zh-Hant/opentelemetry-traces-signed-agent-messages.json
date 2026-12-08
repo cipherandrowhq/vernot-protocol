@@ -1,0 +1,23 @@
+{
+ "src": "4153340f1822",
+ "title": "OpenTelemetry 與 VERNOT：看出哪些訊息已通過驗證的追蹤紀錄",
+ "seoTitle": "AI 代理的 OpenTelemetry：在 span 上記錄簽章訊息的驗證結果",
+ "description": "OpenTelemetry 追蹤顯示代理做了什麼，VERNOT 顯示每則訊息是誰送的、有沒有被改過。把驗證結果記錄在處理該訊息的 span 上。",
+ "summary": "追蹤告訴您系統內部發生了什麼，簽章則證明另一個代理送來了什麼。請把驗證結果放在 span 上。",
+ "tldr": "<p>OpenTelemetry 追蹤會記錄您的代理做了什麼：呼叫了哪個代理、執行了哪些工具、花了多少時間。其 GenAI 代理 span 慣例（仍標示為 Development）定義了 <code>invoke_agent</code> 等 span。不過，追蹤只是您自己的紀錄，無法證明另一個代理送給您的內容。請在處理每則收到的 VERNOT 訊息的 span 中完成驗證，並記錄結果：是否通過、寄件者的金鑰 ID、訊息 ID，以及任何拒絕原因。如此一來，追蹤就能顯示哪些工作是建立在您能證明的訊息之上，哪些不是。</p>",
+ "body": "\n<p><a href=\"https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/\">OpenTelemetry 的 GenAI 代理 span 慣例</a>描述了建立與呼叫代理、執行工具以及規劃所用的 span，目前仍標示為 Development。VERNOT 可以直接放進這些 span 之中。</p>\n\n<h2>兩者各自告訴您什麼？</h2>\n<div class=\"scroll\"><table>\n<thead><tr><th></th><th>OpenTelemetry 追蹤</th><th>VERNOT 簽章</th></tr></thead>\n<tbody>\n<tr><td>回答的問題</td><td>執行了什麼、順序如何、花了多久</td><td>這則訊息是誰送的，內容有沒有被改過</td></tr>\n<tr><td>由誰寫入</td><td>您自己的服務</td><td>傳送方代理的金鑰</td></tr>\n<tr><td>對外是否具證明力</td><td>否：這是您自己的紀錄</td><td>是：任何持有公開金鑰的人都能驗證</td></tr>\n</tbody></table></div>\n\n<h2>步驟 1：在處理該訊息的 span 中驗證</h2>\n<pre><code>__CODE:crossovers:14-27__</code></pre>\n<p>會印出 <code>A true replay</code>：第一次送達時驗證通過，同一則訊息再次送來則被當作重放而拒絕。兩個結果都會記錄在各自的 span 上。</p>\n\n<h2>span 上該記錄什麼？</h2>\n<ul>\n<li>是否通過驗證；若未通過，記錄拒絕原因。</li>\n<li>寄件者的金鑰 ID 與訊息 ID，讓追蹤能連結到簽章的訊息。</li>\n<li>不要記錄簽章或訊息內容。請把簽章後的原始訊息放在您自己的訊息儲存區。</li>\n</ul>\n<p><code>vernot.*</code> 這些名稱是我們的建議，不是 OpenTelemetry 的慣例。VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。更多內容：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "VERNOT 會取代追蹤嗎？",
+   "不會。追蹤顯示系統內部的時間與流程，VERNOT 證明訊息是誰送的、有沒有被改過。兩者回答的是不同的問題。"
+  ],
+  [
+   "vernot.* 屬性是 OpenTelemetry 的一部分嗎？",
+   "不是。它們是我們建議的自訂屬性。OpenTelemetry 的 GenAI 慣例並未定義訊息簽章。"
+  ],
+  [
+   "應該把簽章放進追蹤嗎？",
+   "不應該。請記錄驗證結果、金鑰 ID 與訊息 ID。簽章後的原始訊息本身請存放在您的訊息儲存區，日後可以再次驗證。"
+  ]
+ ]
+}

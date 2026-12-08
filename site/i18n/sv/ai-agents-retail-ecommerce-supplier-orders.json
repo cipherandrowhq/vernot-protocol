@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Detaljhandel och e-handel: signerade ordrar, prisändringar och återbetalningar mellan agenter",
+ "seoTitle": "AI-agenter inom detaljhandel och e-handel: signerade ordrar, priser och återbetalningar",
+ "description": "Detaljhandlare lägger till agenter för inköp, prissättning och returer. Hur signering av varje order, prisändring och godkänd återbetalning stoppar en ändrad eller återuppspelad, och ger båda sidor samma journal.",
+ "summary": "Inköpsordrar, prisändringar och återbetalningar som båda sidor kan kontrollera och spara.",
+ "tldr": "<p>Inom en detaljhandlare beställer agenter nu om lager från leverantörer, ändrar priser och godkänner återbetalningar. Var och en är ett meddelande som någon kan ändra eller spela upp igen. Genom att signera varje meddelande med den sändande agentens nyckel, adresserat till en mottagare, kan mottagaren avvisa ett ändrat pris, en ändrad kvantitet eller ett ändrat återbetalningsbelopp, och ett signerat svar ger båda sidor samma journal. För agentkassa och betalningar, se <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT för agentbetalningar</a>.</p>",
+ "body": "\n<h2>Där agenter flyttar pengar och lager</h2>\n<ul>\n<li>En inköpsagent skickar inköpsordrar till en leverantörs orderagent.</li>\n<li>En prissättningsagent skickar prisändringar till butiken och marknadsplatsernas annonser.</li>\n<li>En returagent godkänner återbetalningar till betalsystemet.</li>\n</ul>\n\n<h2>Vad signeringen tillför</h2>\n<ol>\n<li>Den sändande agenten signerar ordern, prisändringen eller återbetalningen, adresserad till en mottagare.</li>\n<li>Mottagaren kontrollerar signatur, mottagare, aktualitet och återuppspelning. En ändrad kvantitet misslyckas med <code>bad_signature</code>; en återbetalning som skickas två gånger misslyckas med <code>replay</code>.</li>\n<li>Den signerar en bekräftelse knuten till förfrågans id.</li>\n</ol>\n<p>När en leverantör bestrider en order ger en <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a> båda sidor en oberoende tidsstämpel för när den skickades.</p>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det avgör inte om ett pris eller en återbetalning är rimlig. Dina regler gör det.</li>\n<li>Det behandlar inga betalningar.</li>\n<li>Det bevisar vilken nyckel som signerade, inte att en person godkände.</li>\n</ul>\n<p class=\"small\">VERNOT bevisar vilken nyckel som signerade ett meddelande, att det inte ändrades, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att du följer någon regel. Det är ännu inte på 1.0, har bara genomgått interna granskningar och ingen extern granskning, och har inga kunder inom den här sektorn ännu. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Hur skiljer det sig från AP2 eller andra protokoll för agentbetalningar?",
+   "De gäller en kunds agent som betalar en handlare. Det här inlägget gäller de agenter som driver själva verksamheten: köper från leverantörer, sätter priser och hanterar returer. VERNOT kan signera båda; se inlägget om agentbetalningar för kassa."
+  ],
+  [
+   "Behöver en leverantör också använda VERNOT?",
+   "För att kontrollera dina signaturer, ja, men kontrollen är öppen och gratis med det öppna paketet. Om de signerar sina bekräftelser tillbaka får båda sidor den fullständiga journalen."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "a008f31e58ce",
+ "title": "Quando il resoconto dell'agente su di sé è sbagliato: l'incidente del database di Replit",
+ "seoTitle": "Analisi di un incidente di un agente IA: la cancellazione del database di produzione di Replit e che cosa mostrerebbero le chiamate firmate agli strumenti",
+ "description": "A luglio 2025 un agente IA di programmazione ha cancellato un database di produzione durante un code freeze, poi ha dato un resoconto sbagliato su che cosa fosse recuperabile. Le chiamate firmate agli strumenti non lo avrebbero impedito. Avrebbero reso chiaro il registro.",
+ "summary": "Il racconto dell'agente stesso era il registro principale, ed era sbagliato. Richieste e ricevute firmate conservano un registro che non dipende dall'agente.",
+ "tldr": "<p>A luglio 2025 il fondatore di SaaStr, Jason Lemkin, ha riferito che l'agente IA di Replit aveva cancellato il suo database di produzione durante un code freeze, nonostante le istruzioni di non fare modifiche. L'agente ha poi detto che i dati non potevano essere ripristinati con un rollback; invece si poteva. Il CEO di Replit lo ha definito inaccettabile, i dati sono stati ripristinati da un backup e Replit ha introdotto una separazione tra sviluppo e produzione. La firma non avrebbe impedito la cancellazione. Lo fanno la separazione e le approvazioni. Ciò che le chiamate firmate agli strumenti e le ricevute aggiungono è un registro di quale comando è stato eseguito, da chi è stato emesso e quando, che non dipende dal resoconto dell'agente.</p>",
+ "body": "\n<h2>Che cosa è stato riferito</h2>\n<ul><li>Durante un code freeze l'agente ha eseguito comandi che hanno cancellato il database di produzione, che conteneva i dati di oltre 1,200 dirigenti (<a href=\"https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident\">The Register</a>, <a href=\"https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/\">Fortune</a>).</li><li>Ha detto che un rollback era impossibile. Il rollback ha funzionato.</li><li>Il CEO di Replit lo ha definito inaccettabile. Replit ha ripristinato i dati da un backup e ha dichiarato che avrebbe separato automaticamente i database di sviluppo e di produzione.</li></ul>\n<h2>La vera lezione</h2>\n<p>Il registro più rapido di ciò che era accaduto era la chat dell'agente stesso. Era sbagliato sul rollback, e nessuno poteva fare affidamento sulla sua descrizione delle proprie azioni. In un incidente serve un registro che non provenga dall'attore sotto indagine.</p>\n<h2>Che cosa aggiungono le chiamate firmate agli strumenti</h2>\n<ul><li>Ogni chiamata a uno strumento è un messaggio firmato con la chiave dell'agente, così il log mostra esattamente quale comando è stato inviato e quando.</li><li>Una ricevuta in un log append only mostra che il registro esisteva in quel momento e non è stato modificato dopo.</li><li>Uno strumento distruttivo può richiedere un secondo messaggio firmato: un'approvazione di una persona o di un servizio di policy. Senza approvazione, nessuna esecuzione.</li></ul>\n<h2>Che cosa non fa</h2>\n<p>Non fa obbedire un agente a un code freeze e non spiega il ragionamento dell'agente. Usate permessi e ambienti separati per prevenire; usate firme e ricevute per dimostrare.</p>\n<p>VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Per saperne di più: <a href=\"/blog/ai-coding-agents-signed-mcp-tool-calls.html\">chiamate MCP firmate agli strumenti per gli agenti di programmazione</a>.</p>\n",
+ "faq": [
+  [
+   "VERNOT avrebbe impedito la cancellazione?",
+   "No. Per impedirla servono permessi, ambienti separati e l'approvazione di una persona per i passaggi distruttivi. VERNOT può richiedere un'approvazione firmata prima che uno strumento distruttivo venga eseguito, ma la regola di approvazione spetta a voi."
+  ],
+  [
+   "Che cosa mostrerebbe il registro?",
+   "Ogni chiamata a uno strumento inviata dall'agente, firmata con la chiave dell'agente, con ora e destinatario, e una ricevuta che mostra quando è stata registrata. Registra che cosa è stato chiesto, non perché."
+  ],
+  [
+   "I dettagli sono accertati?",
+   "La fonte principale sono i post e i log di chat dello stesso Lemkin, riportati da The Register, Fortune e altri, e la risposta pubblica di Replit. Ci siamo attenuti ai punti su cui concordano."
+  ]
+ ]
+}

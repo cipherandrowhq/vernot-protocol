@@ -1,0 +1,19 @@
+[
+  { "algorithm": "ML-DSA", "mode": "keyGen", "revision": "FIPS204", "parameterSets": ["ML-DSA-44"] },
+  {
+    "algorithm": "ML-DSA", "mode": "sigGen", "revision": "FIPS204",
+    "signatureInterfaces": ["external", "internal"], "preHash": ["pure"], "externalMu": [true, false],
+    "deterministic": [true, false],
+    "capabilities": [{ "parameterSets": ["ML-DSA-44"], "messageLength": [{ "min": 8, "max": 65536, "increment": 8 }], "contextLength": [{ "min": 0, "max": 2040, "increment": 8 }] }]
+  },
+  {
+    "algorithm": "ML-DSA", "mode": "sigVer", "revision": "FIPS204",
+    "signatureInterfaces": ["external", "internal"], "preHash": ["pure"], "externalMu": [true, false],
+    "capabilities": [{ "parameterSets": ["ML-DSA-44"], "messageLength": [{ "min": 8, "max": 65536, "increment": 8 }], "contextLength": [{ "min": 0, "max": 2040, "increment": 8 }] }]
+  },
+  { "algorithm": "ML-KEM", "mode": "keyGen", "revision": "FIPS203", "parameterSets": ["ML-KEM-768"] },
+  {
+    "algorithm": "ML-KEM", "mode": "encapDecap", "revision": "FIPS203", "parameterSets": ["ML-KEM-768"],
+    "functions": ["encapsulation", "decapsulation", "encapsulationKeyCheck", "decapsulationKeyCheck"]
+  }
+]

@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: bukti untuk checkout agentik dan pembayaran terdelegasi",
+ "seoTitle": "Bukti permintaan bertanda tangan ACP (Agentic Commerce Protocol) dengan VERNOT",
+ "description": "ACP menandatangani permintaan dan membatasi token pembayaran, tetapi tidak menyimpan catatan tahan lama. VERNOT memverifikasi header Signature dan menautkan token terdelegasi ke checkout yang dibayarnya.",
+ "summary": "ACP memeriksa setiap permintaan saat tiba. VERNOT menyimpan catatan yang dapat diperiksa tentang apa yang diminta dan token mana yang membayarnya.",
+ "tldr": "<p>ACP, dibuat oleh OpenAI dan Stripe, dipakai untuk checkout di dalam ChatGPT. Agen menandatangani permintaan dengan header <code>Signature</code> terpisah dan <code>Timestamp</code>. Token pembayaran terdelegasi dibatasi oleh allowance yang terikat pada satu sesi checkout. Setelah permintaan diproses, tidak ada yang tahan lama yang tersisa untuk diperiksa pihak ketiga. VERNOT memverifikasi header dengan algoritma yang diizinkan merchant (Ed25519 atau ES256 saat ini), menulis catatan bukti, dan menautkan pembayaran terdelegasi, token, dan checkout yang selesai menjadi satu jejak tanpa menyimpan id-nya sendiri. ACP tidak menyebut bentuk JSON kanoniknya, jadi kami memakai JCS (RFC 8785) dan menyatakannya.</p>",
+ "body": "\n<h2>Apa yang dibuktikan ACP pada saat pembelian?</h2>\n<p>Bahwa permintaan datang dari key yang dipercayai merchant, baru-baru ini, dan bahwa token pembayaran hanya dapat dipakai untuk checkout ini sampai jumlah ini. Itu pemeriksaan yang tepat pada waktu yang tepat. Itu bukan catatan.</p>\n\n<h2>Apa yang ditambahkan VERNOT?</h2>\n<p>Catatan bukti adalah pernyataan JSON kecil: protokol mana, artefak mana, SHA-256 dari artefak persis seperti yang diterima, setiap tanda tangan yang diperiksa (algoritma, thumbprint key, hasil), dan hash yang menautkannya ke artefak lain. Catatan ini tidak memuat barang, harga, nama, alamat, atau data kartu. Pihak yang memverifikasi menandatanganinya dengan key VERNOT miliknya (ML-DSA-44), dan log tanda terima menambahkannya ke log Merkle append only (RFC 9162) dengan checkpoint bertanda tangan, sehingga catatan tidak dapat dihapus atau dibuat mundur tanggalnya secara diam-diam setelah checkpoint itu dipublikasikan.</p>\n<p>Untuk ACP ada tiga catatan yang layak disimpan: permintaan pembayaran terdelegasi (allowance-nya menyebut sesi checkout), token yang dikembalikan penyedia, dan checkout yang selesai (yang membawa token). Id sesi dan token di-hash bersama nama merchant sebelum masuk ke catatan, sehingga ketiganya tergabung dalam log tanpa log menyimpan id-nya. Dalam pengujian kami, ketiganya muncul kembali sebagai satu jejak, dan checkout pelanggan lain tetap terpisah.</p>\n\n<h2>Apa yang harus kami asumsikan?</h2>\n<p>ACP menyatakan tanda tangan mencakup \"canonical JSON\" tetapi tidak menyebut skemanya. Dua implementasi dapat menandatangani byte yang berbeda untuk isi yang sama. Kami memverifikasi atas JCS, bentuk kanonik IETF, membiarkan pemanggil memasang yang lain, dan SEP draf kami meminta ACP menyebut satu skema. Kami menguji tanda tangan Ed25519 dan ES256, jumlah yang diubah, timestamp yang basi, dan algoritma di luar kebijakan merchant.</p>\n\n<h2>Apakah sudah tersedia?</h2>\n<p>Sebagai draf dalam kode referensi kami dengan pengujian, dan SEP draf dalam templat ACP. Belum ada yang diajukan ke ACP. Baca <a href=\"/blog/vernot-for-agent-payments.html\">ikhtisar lintas protokol</a>.</p>\n<p class=\"small\">VERNOT mencatat apa yang diverifikasi, oleh siapa, dan kapan. VERNOT tidak memutuskan apakah suatu pembelian diizinkan; aturan masing-masing protokol yang tetap menentukannya. Pengikatan ini adalah draf dalam kode referensi kami dengan pengujian, baru melalui tinjauan internal dan belum ada audit dari pihak luar, dan belum ada yang diusulkan ke proyek AP2, UCP, atau ACP. Nama dan angka dalam contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apa yang ditandatangani ACP saat ini?",
+   "Permintaan, dengan tanda tangan terpisah atas canonical JSON ditambah timestamp, memakai algoritma yang diumumkan server di luar jalur. Webhook memakai HMAC."
+  ],
+  [
+   "Apa itu token pembayaran terdelegasi di ACP?",
+   "Token yang diterbitkan penyedia pembayaran untuk satu sesi checkout, dengan jumlah maksimum, mata uang, dan masa kedaluwarsa. Allowance-nya menyebut sesi checkout yang menjadi tujuannya."
+  ],
+  [
+   "Bagaimana ini bisa menjadi bagian dari ACP?",
+   "Melalui kerangka ekstensi ACP dan proses SEP-nya, yang memerlukan contributor licence agreement. Kami memiliki SEP draf; belum ada yang diajukan."
+  ]
+ ]
+}

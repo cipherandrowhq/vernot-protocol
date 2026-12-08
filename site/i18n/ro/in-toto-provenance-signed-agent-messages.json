@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto și VERNOT: de la un mesaj înapoi la build",
+ "seoTitle": "in-toto și proveniență SLSA pentru agenți AI: legați mesajele semnate de un build atestat",
+ "description": "in-toto atestă cum a fost construit un agent. VERNOT semnează ce spune acesta. Legați-le, iar un receptor poate refuza un mesaj de la o cheie pe care niciun build atestat nu a avut-o vreodată.",
+ "summary": "Atestările lanțului de aprovizionare acoperă codul. Mesajele semnate acoperă ce spune codul. Legarea lor prinde cheile instalate în afara pipeline-ului.",
+ "tldr": "<p>in-toto și SLSA descriu cum a fost construit software-ul: ce sursă, ce builder, ce digest al rezultatului. Nu spun nimic despre ce trimite ulterior agentul care rulează. VERNOT semnează fiecare mesaj, dar singur acceptă orice cheie înregistrată. Puneți id-ul cheii agentului în atestarea build-ului, iar receptorul poate urmări un mesaj până la un build. În demonstrația noastră, un mesaj de la o cheie înregistrată în afara pipeline-ului a fost verificat ca semnătură, dar a eșuat la verificarea provenienței.</p>",
+ "body": "\n<p>Declarațiile <a href=\"https://in-toto.io/\">in-toto</a> spun ce artefact a produs un build. Adăugați id-urile cheilor VERNOT ale agentului la acea declarație, iar un mesaj poate fi urmărit înapoi până la build-ul său.</p>\n<h2>Demonstrația</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Afișează <code>4 true true</code> pentru agentul din build-ul atestat și <code>4 true false</code> pentru o cheie înregistrată în afara lui. Ambele semnături sunt valide; doar o cheie apare într-o atestare.</p>\n<div class=\"scroll\"><table><thead><tr><th>Atacul</th><th>in-toto singur</th><th>VERNOT singur</th><th>Ambele</th></tr></thead><tbody>\n<tr><td>Instalare neautorizată cu propria cheie înregistrată</td><td>Nevăzută: nu semnează niciun build</td><td>Acceptată: cheia este înregistrată</td><td>Refuzată: nicio atestare nu numește cheia</td></tr>\n<tr><td>Mesaj editat după trimitere</td><td>Nevăzut</td><td>Refuzat</td><td>Refuzat</td></tr>\n</tbody></table></div>\n<p>Limite: demonstrația modelează layout-ul in-toto fără Sigstore, iar o cheie copiată dintr-o instalare atestată tot trece. Păstrați cheile în hardware sau într-un depozit de secrete.</p>\n<p>VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Demonstrația rulează pe release candidate; scriptul complet este <code>content/code/crossovers2.mts</code>. Mai multe: <a href=\"/how-to-use.html\">Cum folosiți VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Este vorba de Sigstore?",
+   "Nu. Demonstrația folosește layout-ul in-toto Statement v1, semnat cu o cheie de builder ML-DSA-44 prin VERNOT. Nu folosește Fulcio sau Rekor de la Sigstore."
+  ],
+  [
+   "Ce dovedește?",
+   "Că cheia care a semnat mesajul a fost numită într-o atestare de build de la un builder în care aveți încredere. Nu dovedește că codul care rulează nu a fost modificat după instalare."
+  ]
+ ]
+}

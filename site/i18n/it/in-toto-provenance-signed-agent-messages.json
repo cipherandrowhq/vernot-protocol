@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto e VERNOT: da un messaggio fino alla build",
+ "seoTitle": "Provenance in-toto e SLSA per agenti IA: collegare i messaggi firmati a una build attestata",
+ "description": "in-toto attesta come è stato costruito un agente. VERNOT firma ciò che dice. Collegate i due e un ricevente può rifiutare un messaggio proveniente da una chiave che nessuna build attestata ha mai avuto.",
+ "summary": "Le attestazioni della supply chain coprono il codice. I messaggi firmati coprono ciò che il codice dice. Collegarli intercetta le chiavi distribuite fuori dalla pipeline.",
+ "tldr": "<p>in-toto e SLSA descrivono come è stato costruito il software: quale sorgente, quale builder, quale digest dell'output. Non dicono nulla su ciò che l'agente in esecuzione invierà in seguito. VERNOT firma ogni messaggio, ma da solo accetta qualsiasi chiave registrata. Inserite l'id di chiave dell'agente nell'attestazione della build e il ricevente può far risalire un messaggio a una build. Nella nostra demo un messaggio proveniente da una chiave registrata fuori dalla pipeline risultava verificato come firma ma non superava il controllo di provenienza.</p>",
+ "body": "\n<p>Le dichiarazioni <a href=\"https://in-toto.io/\">in-toto</a> indicano quale artefatto ha prodotto una build. Aggiungete a quella dichiarazione gli id di chiave VERNOT dell'agente e un messaggio può essere ricondotto alla sua build.</p>\n<h2>La demo</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Stampa <code>4 true true</code> per l'agente della build attestata e <code>4 true false</code> per una chiave registrata fuori da essa. Entrambe le firme sono valide; solo una chiave compare in un'attestazione.</p>\n<div class=\"scroll\"><table><thead><tr><th>Attacco</th><th>in-toto da solo</th><th>VERNOT da solo</th><th>Entrambi</th></tr></thead><tbody>\n<tr><td>Deployment non autorizzato con una propria chiave registrata</td><td>Non visto: non firma alcuna build</td><td>Accettato: la chiave è registrata</td><td>Rifiutato: nessuna attestazione nomina la chiave</td></tr>\n<tr><td>Messaggio modificato dopo l'invio</td><td>Non visto</td><td>Rifiutato</td><td>Rifiutato</td></tr>\n</tbody></table></div>\n<p>Limiti: la demo modella il layout in-toto senza Sigstore, e una chiave copiata da un deployment attestato continua a passare. Tenete le chiavi in un hardware dedicato o in un secrets store.</p>\n<p>VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. La demo gira sulla release candidate; lo script completo è <code>content/code/crossovers2.mts</code>. Per saperne di più: <a href=\"/how-to-use.html\">Come usare VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "È Sigstore?",
+   "No. La demo usa il layout in-toto Statement v1, firmato con una chiave di builder ML-DSA-44 tramite VERNOT. Non usa Fulcio né Rekor di Sigstore."
+  ],
+  [
+   "Che cosa prova?",
+   "Che la chiave che ha firmato il messaggio era nominata in un'attestazione di build prodotta da un builder di cui vi fidate. Non prova che il codice in esecuzione non sia stato modificato dopo il deployment."
+  ]
+ ]
+}

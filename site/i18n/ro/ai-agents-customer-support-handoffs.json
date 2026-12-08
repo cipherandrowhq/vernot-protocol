@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Suport clienți: predări de caz care rămân în conversația potrivită",
+ "seoTitle": "Predări A2A semnate pentru agenți AI de suport clienți",
+ "description": "Un bot de suport predă un caz unui agent de la biroul de facturare prin A2A. Rezumatul semnat este legat de chatul său, deci nu poate fi reluat în conversația altui client. Cod testat.",
+ "summary": "O predare semnată, refuzată când este mutată în chatul altui client.",
+ "tldr": "<p>Semnați predarea prin A2A; id-ul de context al chatului se află în interiorul semnăturii. În rularea noastră, aceeași predare mutată într-un alt chat nu s-a legat.</p>",
+ "body": "\n<p>Un rezumat de predare precum „client verificat, rambursare aprobată” are mare putere. Mutat în chatul greșit, aprobă rambursarea greșită.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Când l-am rulat, predarea mutată în <code>chat-99999</code> nu s-a legat, iar cea autentică s-a legat. Id-urile de context A2A se află în interiorul semnăturii.</p>\n<p class=\"small\">VERNOT dovedește cine a semnat un mesaj, că nu a fost modificat, cui i-a fost destinat și când l-a văzut un terț. Nu face corectă decizia unui agent și nu vă face, prin el însuși, conform cu vreo reglementare. Nu este încă la versiunea 1.0, a avut doar revizuire internă, nu are încă audit extern și nu are încă clienți în acest sector. Numele și cifrele din exemple sunt inventate.</p>"
+}

@@ -1,0 +1,19 @@
+{
+ "src": "4cc0b5451aa8",
+ "title": "Telecomunicazioni: richieste di modifica firmate per gli agenti di gestione della rete",
+ "seoTitle": "Agenti IA nelle operazioni di rete delle telecomunicazioni: richieste di modifica firmate",
+ "description": "Gli operatori si muovono verso reti autonome, con agenti che propongono e applicano modifiche. Come le richieste di modifica firmate e indirizzate fermano una modifica falsificata o riproposta, e perché il post-quantistico conta per i registri di lunga durata delle telecomunicazioni.",
+ "summary": "Quale agente ha chiesto una modifica di rete, e la prova che non è stata alterata lungo la strada.",
+ "tldr": "<p>Man mano che gli operatori lasciano che gli agenti propongano e applichino modifiche di rete, il sistema che applica una modifica dovrebbe controllare chi l'ha richiesta e che sia esattamente la modifica approvata. Una richiesta di modifica firmata, indirizzata a un solo esecutore e controllata per freschezza e replay, offre questo controllo. Un risultato firmato che torna indietro rende il registro della modifica a due facce. VERNOT firma con ML-DSA-44, uno standard post-quantistico del NIST.</p>",
+ "body": "\n<h2>Dove agiscono gli agenti</h2>\n<ul>\n<li>Un agente di assurance individua una congestione e chiede una correzione a un agente di pianificazione.</li>\n<li>L'agente di pianificazione invia una richiesta di modifica all'agente che applica la configurazione.</li>\n<li>Un agente di ticketing registra l'esito per il team operativo.</li>\n</ul>\n\n<h2>Che cosa aggiunge la firma</h2>\n<ol>\n<li>L'agente di pianificazione firma la richiesta di modifica, indicando l'esecutore come destinatario.</li>\n<li>L'esecutore controlla firma, destinatario, freschezza e replay, e rifiuta tutto ciò che non passa.</li>\n<li>Firma il risultato, citando l'id della richiesta, così il ticket contiene entrambe le metà.</li>\n</ol>\n<p>Per le indagini di lunga durata, una <a href=\"https://cipherandrow.com/how-it-works.html\">marca</a> aggiunge una marca temporale indipendente, così l'ordine degli eventi non poggia sull'orologio di un solo sistema.</p>\n\n<h2>Che cosa non fa</h2>\n<ul>\n<li>Non giudica se una modifica sia una buona idea. Lo fa la vostra policy di approvazione.</li>\n<li>Non sostituisce la sicurezza del trasporto tra i siti.</li>\n<li>Una firma valida prova quale chiave ha firmato. Tenete le chiavi degli agenti sotto il vostro controllo e ruotatele.</li>\n</ul>\n<p class=\"small\">VERNOT prova quale chiave ha firmato un messaggio, che non è stato modificato, a chi era destinato e, con una marca, quando una parte indipendente lo ha visto. Non rende corretta la decisione di un agente e di per sé non vi rende conformi a nessuna regola. Non è ancora alla 1.0, ha avuto solo revisioni interne e nessun audit esterno, e non ha ancora clienti in questo settore. Firma con ML-DSA-44. I nomi e i numeri di esempio sono inventati.</p>",
+ "faq": [
+  [
+   "Perché gli agenti delle telecomunicazioni hanno bisogno di messaggi firmati se la rete è privata?",
+   "Una rete privata ferma gli estranei, non un servizio interno compromesso o un instradamento sbagliato. Una firma permette all'esecutore di controllare che la richiesta provenga dalla chiave dell'agente di pianificazione e non sia stata modificata, ovunque sia transitata."
+  ],
+  [
+   "Il settore delle telecomunicazioni si sta muovendo verso la crittografia post-quantistica?",
+   "Sì. La GSMA porta avanti dal 2022 una task force sulle reti telco post-quantistiche e ha pubblicato linee guida per gli operatori. Firmare i messaggi degli agenti con chiavi ML-DSA mantiene la nuova automazione al passo con questo cambiamento."
+  ]
+ ]
+}

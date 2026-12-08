@@ -1,0 +1,113 @@
+theory VernotDisclosure
+begin
+
+/*
+ * VERNOT proofs v2: third-party disclosure of a suite 0x03 message (model 4 of 5).
+ * Spec draft-02 Section 15.5; code src/vernot/bqeSuite3.ts verifySuite3Disclosure.
+ * A recipient (or anyone) shows a third party the wire and the message key k; the
+ * third party checks the signature, then kc = H(label || k), then decrypts.
+ *
+ * Keys are not resolved through a registry here (vernot-nq/vernot-bqe cover that): a
+ * signing key is honest (Honest_SigKey, revealable) or the attacker's (Adv_SigKey).
+ * Primitives as in common.splib. Suite 0x04 differs only in labels and signature mode.
+ *
+ * Expected results: disclosure_sender_commitment holds (the sender signed exactly this
+ * plaintext for this recipient key); disclosure_matches_recipient_key FAILS (round-3
+ * CRY-06: a dishonest sender can commit to a key the recipient never derives, so a
+ * disclosure proves what the sender committed to, not what the recipient could read).
+ */
+
+builtins: hashing, signing
+
+functions: kpk/1, kenc/2, kdec/2, aenc/4, adec/4, hkdf/2
+equations:
+  kdec(sk, kenc(kpk(sk), ss)) = ss,
+  adec(k, n, a, aenc(k, n, a, m)) = m
+
+macros: xwing(ssM, ssX, ctX, pkX) = h(<'xwing', ssM, ssX, ctX, pkX>)
+
+rule Honest_SigKey:
+  [ Fr(~sk) ] --[ HonestSigKey(h(pk(~sk))) ]-> [ !SigSk(~sk), !Pk(h(pk(~sk)), pk(~sk)), Out(pk(~sk)) ]
+
+rule Adv_SigKey:
+  [ In(x) ] --[ AdvSigKey(h(pk(x))) ]-> [ !Pk(h(pk(x)), pk(x)) ]
+
+rule Honest_XWingKey:
+  [ Fr(~dm), Fr(~dx) ] --[ HonestXKey(h(<kpk(~dm), kpk(~dx)>)) ]->
+  [ !XSk(~dm, ~dx), !XPk(<kpk(~dm), kpk(~dx)>), Out(<kpk(~dm), kpk(~dx)>) ]
+
+rule Reveal_Sig:
+  [ !SigSk(sk) ] --[ RevealSig(h(pk(sk))) ]-> [ Out(sk) ]
+rule Reveal_XWing:
+  [ !XSk(dm, dx) ] --[ RevealXW(h(<kpk(dm), kpk(dx)>)) ]-> [ Out(<dm, dx>) ]
+
+rule Send_BQE3:
+  let kidS = h(pk(sk))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ~ssM)
+      ctX = kenc(kpk(dx), ~ssX)
+      k = hkdf(xwing(~ssM, ~ssX, ctX, kpk(dx)), <'vernot-bqe-v3', '03', kidS, kidR, ~n>)
+      A3 = <'0x08', $ty, $cf, '03', $fl, kidS, kidR, ~n, ~ts, h(<'vernot-bqe-v3-commit', k>), <ctM, ctX>>
+      T = <~id, ~body>
+      U = <A3, ~an, aenc(k, ~an, A3, T)>
+  in
+  [ !SigSk(sk), !XPk(<kpk(dm), kpk(dx)>), Fr(~ssM), Fr(~ssX), Fr(~n), Fr(~ts), Fr(~an), Fr(~id), Fr(~body) ]
+  --[ Sent(kidS, kidR, ~n, T) ]->
+  [ Out(<U, sign(<'pure', 'vernot-bqe-v3', U>, sk)>) ]
+
+/* The recipient discloses k for a message it accepted. */
+rule Recv_And_Disclose:
+  let kidS = h(pk(x))
+      kidR = h(<kpk(dm), kpk(dx)>)
+      ctM = kenc(kpk(dm), ssM)
+      ctX = kenc(kpk(dx), ssX)
+      k = hkdf(xwing(ssM, ssX, ctX, kpk(dx)), <'vernot-bqe-v3', '03', kidS, kidR, n>)
+      A3 = <'0x08', ty, cf, '03', fl, kidS, kidR, n, ts, h(<'vernot-bqe-v3-commit', k>), <ctM, ctX>>
+      U = <A3, an, aenc(k, an, A3, T)>
+  in
+  [ In(<U, sign(<'pure', 'vernot-bqe-v3', U>, x)>), !Pk(kidS, pk(x)), !XSk(dm, dx) ]
+  --[ Accept(kidS, kidR, n, T) ]->
+  [ Out(k) ]
+
+/* The third party: signature, kc, decrypt. */
+rule Judge:
+  let kidS = h(pk(x))
+      A3 = <'0x08', ty, cf, '03', fl, kidS, kidR, n, ts, h(<'vernot-bqe-v3-commit', k>), <ctM, ctX>>
+      U = <A3, an, aenc(k, an, A3, T)>
+  in
+  [ In(<U, sign(<'pure', 'vernot-bqe-v3', U>, x), k>), !Pk(kidS, pk(x)) ]
+  --[ Judged(kidS, kidR, n, T), JudgedKey(kidS, kidR, ctM, ctX, <'vernot-bqe-v3', '03', kidS, kidR, n>, k) ]->
+  [ ]
+
+/* What the holder of an X-Wing key derives for a ciphertext pair and info. */
+rule Recipient_Derives:
+  let ctM = kenc(kpk(dm), ssM)
+      ctX = kenc(kpk(dx), ssX)
+  in
+  [ !XSk(dm, dx), In(<ctM, ctX, info>) ]
+  --[ Derived(h(<kpk(dm), kpk(dx)>), ctM, ctX, info, hkdf(xwing(ssM, ssX, ctX, kpk(dx)), info)) ]->
+  [ ]
+
+lemma exec_disclose: exists-trace
+  "Ex kidS kidR n m #a #j. Accept(kidS, kidR, n, m) @ #a & Judged(kidS, kidR, n, m) @ #j & #a < #j
+     & not (Ex x #r. RevealSig(x) @ #r) & not (Ex x #r. RevealXW(x) @ #r)"
+
+/* A disclosed plaintext was sent by that sender, to that recipient key, under that
+   nonce, unless the sender key was compromised before the judgement. */
+lemma disclosure_sender_commitment:
+  "All kidS kidR n m #i #k. Judged(kidS, kidR, n, m) @ #i & HonestSigKey(kidS) @ #k
+     ==> (Ex #j. Sent(kidS, kidR, n, m) @ #j & #j < #i) | (Ex #r. RevealSig(kidS) @ #r & #r < #i)"
+
+/* EXPECTED TO FAIL (CRY-06): the disclosed key is the one the recipient derives. */
+lemma disclosure_matches_recipient_key:
+  "All kidS kidR ctM ctX info k k2 #i #j.
+     JudgedKey(kidS, kidR, ctM, ctX, info, k) @ #i & Derived(kidR, ctM, ctX, info, k2) @ #j ==> k = k2"
+
+/* It holds when the sender is honest and uncompromised. */
+lemma disclosure_matches_recipient_key_honest_sender:
+  "All kidS kidR ctM ctX info k k2 #i #j #k.
+     JudgedKey(kidS, kidR, ctM, ctX, info, k) @ #i & Derived(kidR, ctM, ctX, info, k2) @ #j
+     & HonestSigKey(kidS) @ #k
+     ==> k = k2 | (Ex #r. RevealSig(kidS) @ #r)"
+
+end

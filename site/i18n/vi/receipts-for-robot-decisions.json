@@ -1,0 +1,23 @@
+{
+ "src": "e82a32e97f63",
+ "title": "Biên nhận cho các quyết định của robot",
+ "seoTitle": "Lệnh robot có chữ ký và hộp đen chống can thiệp: biên nhận an toàn trước máy tính lượng tử cho robot",
+ "description": "Robot hành động trong thế giới vật lý, nên ai ra lệnh gì là điều quan trọng. VERNOT ký các lệnh của người vận hành, giữ một bản ghi hộp đen ai cũng kiểm tra được, và ký các lần bàn giao giữa robot với nhau bằng ML-DSA-44.",
+ "summary": "Ba nơi thông điệp có chữ ký phù hợp với robot: lệnh của người vận hành, bản ghi sự cố và các lần bàn giao giữa robot và AI agent. Một nơi thì không: các vòng điều khiển động cơ.",
+ "tldr": "<p>Khi một robot làm điều không nên làm, câu hỏi đầu tiên là ai đã bảo nó làm vậy. VERNOT cho mỗi lệnh, sự kiện và lần bàn giao một chữ ký ML-DSA-44 và, nếu bạn muốn, một biên nhận trong nhật ký công khai. Nó phù hợp ở ba nơi: lệnh từ người vận hành đội robot, để các lệnh giả mạo bị từ chối; một bản ghi hộp đen mà công ty bảo hiểm, cơ quan quản lý và tòa án có thể kiểm tra mà không cần tin người vận hành; và các lần bàn giao giữa robot và AI agent, nơi vòng đời sử dụng dài khiến sự an toàn trước máy tính lượng tử trở nên quan trọng. Nó không dành cho các vòng điều khiển động cơ. SROS2 bảo vệ tầng đó.</p>",
+ "body": "\n<p>Robot nhận lệnh từ phần mềm quản lý đội robot, từ con người và ngày càng nhiều từ các AI agent. Khi có chuyện xảy ra trong một nhà kho, trên một con phố hay trong một bệnh viện, ai cũng sẽ hỏi cùng một điều: robot đã được bảo gì, bởi ai, và khi nào?</p>\n<h2>1. Lệnh có chữ ký từ người vận hành</h2>\n<p>Người vận hành đội robot ký từng lệnh bằng khóa riêng của mình. Robot chỉ chạy một lệnh nếu chữ ký khớp, khóa được phép trên topic đó, và lệnh còn mới và chưa từng thấy. Một lệnh giả mạo hoặc bị phát lại sẽ bị loại bỏ và ghi lại. Xem <a href=\"/robots.html\">trang robot</a> để có một phòng thí nghiệm giả mạo.</p>\n<h2>2. Một hộp đen ai cũng kiểm tra được</h2>\n<p>Sau một sự cố, nhật ký của chính người vận hành là bằng chứng mà công ty bảo hiểm, cơ quan quản lý hay tòa án phải tin theo. Các lệnh và sự kiện có chữ ký, với biên nhận trong một nhật ký chỉ ghi thêm, có thể được bất kỳ bên nào trong số đó kiểm tra chỉ với các khóa công khai, và một bản ghi bị thay đổi sẽ không khớp. Chỉ một dấu vân tay được gửi đến nhật ký biên nhận, không bao giờ là dữ liệu. EU Machinery Regulation, áp dụng từ ngày 20 tháng 1 năm 2027, yêu cầu máy móc lưu bằng chứng về các can thiệp vào phần mềm của nó. Các bản ghi có chữ ký là một cách để làm cho bằng chứng đó khó bị bác bỏ; chúng không phải là một tuyên bố về tuân thủ.</p>\n<h2>3. Bàn giao giữa robot và AI agent</h2>\n<p>Một agent lập kế hoạch giao một nhiệm vụ cho một robot, robot đó giao một phần cho robot khác. Mỗi lần bàn giao là một thông điệp có chữ ký gắn với người nhận, nên không thể bị chuyển hướng hay sửa trên đường đi. Robot thường được sử dụng trong nhiều năm, và các bản ghi về chúng phải giữ giá trị còn lâu hơn nữa. ML-DSA-44 là một chữ ký hậu lượng tử của NIST, nên bằng chứng vẫn còn giá trị sau khi chữ ký cổ điển có thể bị làm giả.</p>\n<h2>Nơi nó không phù hợp</h2>\n<ul><li><strong>Các vòng điều khiển động cơ.</strong> Quá nhanh và quá thường xuyên để ký từng thông điệp. SROS2 bao quát tầng truyền tải.</li><li><strong>Luồng dữ liệu cảm biến thô.</strong> Hãy chờ việc ký theo lô và theo luồng.</li><li><strong>Lưu trữ khóa.</strong> Chủ sở hữu robot tự cấp phát nơi khóa nằm, chẳng hạn một TPM hay secure element. Một giao diện ký cho các khóa được giữ trong phần cứng nằm trong danh sách việc về sau của chúng tôi.</li></ul>\n<p>VERNOT chưa đạt 1.0 và mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập từ bên ngoài. Hãy bắt đầu với <a href=\"/how-to-use.html\">Cách dùng VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Điều này có thay thế SROS2 không?",
+   "Không. SROS2 (DDS Security) xác thực các bên tham gia, kiểm soát truy cập và mã hóa lưu lượng trên đồ thị ROS 2. Thông điệp của nó được bảo vệ bằng khóa phiên, nên một người ngoài không thể kiểm tra một thông điệp đã lưu về sau. VERNOT bổ sung một chữ ký đi cùng thông điệp và vẫn kiểm tra được nhiều năm sau."
+  ],
+  [
+   "Nó có đủ nhanh cho các vòng điều khiển không?",
+   "Không, và nó không nhằm vào đó. Một chữ ký khoảng 2.4 KB và việc xác minh mất cỡ một hai mili giây. Hãy dùng nó cho các lệnh, thay đổi nhiệm vụ, sự kiện và các lần bàn giao, không dùng cho từng lần cập nhật khớp."
+  ],
+  [
+   "Còn nhật ký cảm biến thì sao?",
+   "Ký từng mẫu là quá nhiều. Hãy dùng việc ký theo lô hoặc theo luồng, trong đó một chữ ký bao quát một khối các mẫu. Cả hai đều là chế độ tùy chọn trong SDK (đặc tả 8.6 và 8.7, vẫn đang được xem xét); các lệnh và hành động khác vẫn có chữ ký riêng."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "9081515e9c4a",
+ "title": "in-toto dan VERNOT: dari sebuah pesan kembali ke proses build-nya",
+ "seoTitle": "in-toto dan provenance SLSA untuk agen AI: kaitkan pesan bertanda tangan dengan build yang diatestasi",
+ "description": "in-toto mengatestasi cara agen dibangun. VERNOT menandatangani apa yang dikatakannya. Kaitkan keduanya, dan penerima dapat menolak pesan dari key yang tidak pernah dimiliki build teratestasi mana pun.",
+ "summary": "Atestasi rantai pasok mencakup kodenya. Pesan bertanda tangan mencakup apa yang dikatakan kode itu. Mengaitkan keduanya mengungkap key yang di-deploy di luar pipeline.",
+ "tldr": "<p>in-toto dan SLSA menjelaskan bagaimana perangkat lunak dibangun: sumber mana, builder mana, digest keluaran apa. Keduanya tidak menjelaskan apa yang kemudian dikirim agen yang sedang berjalan. VERNOT menandatangani setiap pesan, tetapi sendirian ia menerima key terdaftar mana pun. Letakkan key id agen dalam atestasi build, dan penerima dapat menelusuri pesan ke build-nya. Dalam demo kami, pesan dari key yang didaftarkan di luar pipeline lolos sebagai tanda tangan tetapi gagal pada pemeriksaan provenance.</p>",
+ "body": "\n<p>Pernyataan <a href=\"https://in-toto.io/\">in-toto</a> menyebut artefak apa yang dihasilkan sebuah build. Tambahkan key id VERNOT milik agen ke pernyataan itu, dan sebuah pesan dapat ditelusuri kembali ke build-nya.</p>\n<h2>Demonya</h2>\n<pre><code>__CODE:crossovers2:36-46__</code></pre>\n<p>Hasilnya <code>4 true true</code> untuk agen dari build teratestasi dan <code>4 true false</code> untuk key yang didaftarkan di luarnya. Kedua tanda tangan valid; hanya satu key yang muncul dalam atestasi.</p>\n<div class=\"scroll\"><table><thead><tr><th>Serangan</th><th>in-toto saja</th><th>VERNOT saja</th><th>Keduanya</th></tr></thead><tbody>\n<tr><td>Deployment liar dengan key terdaftarnya sendiri</td><td>Tidak terlihat: ia tidak menandatangani build apa pun</td><td>Diterima: key-nya terdaftar</td><td>Ditolak: tidak ada atestasi yang menyebut key itu</td></tr>\n<tr><td>Pesan diedit setelah dikirim</td><td>Tidak terlihat</td><td>Ditolak</td><td>Ditolak</td></tr>\n</tbody></table></div>\n<p>Batasan: demo ini memodelkan tata letak in-toto tanpa Sigstore, dan key yang disalin dari deployment teratestasi tetap lolos. Simpan key di perangkat keras atau secrets store.</p>\n<p>VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. Demo berjalan pada release candidate; skrip lengkapnya adalah <code>content/code/crossovers2.mts</code>. Selengkapnya: <a href=\"/how-to-use.html\">Cara memakai VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Apakah ini Sigstore?",
+   "Bukan. Demo memakai tata letak in-toto Statement v1, ditandatangani dengan key builder ML-DSA-44 melalui VERNOT. Demo tidak memakai Fulcio atau Rekor dari Sigstore."
+  ],
+  [
+   "Apa yang dibuktikannya?",
+   "Bahwa key yang menandatangani pesan itu disebut dalam atestasi build dari builder yang Anda percayai. Ini tidak membuktikan bahwa kode yang berjalan tidak diubah setelah deployment."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "48a7830abd29",
+ "title": "Signerade överlämningar för agentramverk",
+ "seoTitle": "Överlämningar i agentramverk (LangGraph, CrewAI, OpenAI Agents SDK): signera dem med ML-DSA",
+ "description": "Agentramverk förmedlar överlämningar som delat tillstånd som vilken nod som helst kan skriva om. Gör varje överlämning till ett signerat VERNOT-meddelande bundet till nästa agent, så avvisas ett ändrat belopp.",
+ "summary": "I de flesta ramverk är en överlämning delat tillstånd. Signerad bevisar den vem som lämnade över vad, och ett ändrat fält avvisas.",
+ "tldr": "<p>Ramverk som LangGraph, CrewAI och OpenAI Agents SDK förmedlar arbete mellan agenter som delat tillstånd eller ett överlämningsanrop inom en process. Vilken nod som helst, eller vilken verktygsutdata som helst som når det tillståndet, kan ändra det. Gör överlämningen till ett signerat VERNOT-meddelande från en agent till nästa. I vår demo avvisades ett belopp som skrivits om från 42 till 92 med <code>bad_signature</code>. En lärdom: en giltig signatur säger bara att någon registrerad nyckel signerade, så den mottagande agenten måste också kontrollera vem som signerade.</p>",
+ "body": "\n<p>Ramverk är bra på att dirigera arbete. De är inte byggda för att bevisa vem som lämnade över vad: överlämningen är oftast ett Python- eller JavaScript-objekt som vilket steg som helst kan ändra.</p>\n<h2>Vad gör demon?</h2>\n<pre><code>__CODE:crossovers2:27-34__</code></pre>\n<p>Skriver ut <code>3 true planner bad_signature true outsider</code>. Den riktiga överlämningen verifieras och namnger planeraren. Kopian vars belopp ändrats från 42 till 92 avvisas. Den förfalskade överlämningen verifieras också, eftersom utomståendes nyckel är registrerad, och resultatet namnger den: <code>outsider</code>.</p>\n<h2>Vad lärde vi oss?</h2>\n<ul><li>Signering stoppar ändringar av överlämningen mellan agenter.</li><li>Att verifiera räcker inte i sig: mottagaren måste kontrollera att undertecknaren är den agent den förväntar sig. Vårt första utkast glömde det.</li><li>Håll modellen utanför kontrollen. Kod verifierar och släpper sedan vidare tillståndet.</li><li>För att kontrollera vilken organisation som står bakom en nyckel, fråga dess domän: se <a href=\"/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html\">vilka nycklar som talar för en organisation</a>.</li></ul>\n<p>VERNOT är ännu inte på 1.0 och har bara genomgått interna granskningar, ingen extern granskning. Demon körs på releasekandidaten; hela skriptet är <code>content/code/crossovers2.mts</code>. Mer: <a href=\"/how-to-use.html\">Så använder du VERNOT</a>.</p>\n",
+ "faq": [
+  [
+   "Behöver jag ett specifikt ramverk?",
+   "Nej. Demon är ramverksneutral: signera när en agent lämnar över och verifiera när nästa börjar. Den passar en LangGraph-nod, en CrewAI-uppgift eller en Agents SDK-överlämning på samma sätt."
+  ],
+  [
+   "Gör det grafen långsammare?",
+   "Verifieringen tog omkring 1,5 till 2 ms per meddelande i vår körning, med de andra kontrollerna i kedjeinlägget. Det är litet jämfört med ett modellanrop."
+  ]
+ ]
+}

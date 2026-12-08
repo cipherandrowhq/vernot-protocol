@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "منح التفويض: حدود موقّعة لما يجوز للوكيل فعله",
+ "seoTitle": "منح التفويض لوكلاء الذكاء الاصطناعي: سجل موقّع بما سُمح للوكيل بفعله",
+ "description": "منحة التفويض بيان يوقّعه مفتاح مُصدِر: يجوز لهذا الوكيل فعل هذه الأشياء، ضمن هذه الحدود، حتى هذا الوقت. تحمل رسائل الوكيل المنح ويفحص المتحققون كل حلقة.",
+ "summary": "يثبت التوقيع أي وكيل تصرّف. وتثبت منحة التفويض أي مفتاح سمح بذلك، وضمن أي حدود.",
+ "tldr": "<p>عندما يستدعي وكيل أداة أو يوافق على مهمة، فالسؤال التالي هو من سمح له. منحة التفويض بيان يوقّعه مفتاح مُصدِر: يجوز لهذا الوكيل فعل هذه الأشياء، ضمن هذه الحدود (caveats)، حتى هذا الوقت. تحمل رسائل الوكيل المنح في <code>vernot.delegation_chain</code>، ويفحص الطرف المستقبِل كلًّا منها مقابل مفاتيح يثق بها أصلًا. وهي تثبت أن مفتاح المُصدِر وقّع المنحة، لا أن شخصًا وافق على الإجراء.</p>",
+ "body": "\n<h2>الفجوة التي يتركها التوقيع</h2>\n<p>تثبت الرسالة الموقّعة أي وكيل أرسلها. ولا تقول شيئًا عمّا إذا كان أحد سمح للوكيل بإرسالها. واليوم يعيش هذا الإذن عادةً في ملف إعداد أو شاشة إدارة، يحتفظ بها الطرف نفسه الذي سيُلام إن ساء الأمر.</p>\n\n<h2>كيف تعمل المنحة</h2>\n<ul>\n<li>يوقّع مفتاح مُصدِر منحةً تسمّي مفتاح الموضوع، و<code>scope</code> من الإجراءات مثل <code>mcp:tool:&lt;name&gt;</code> أو <code>mcp:tool:*</code> أو <code>a2a:task_request</code>، وقائمة <code>caveats</code> ومدة صلاحية حتى 7 أيام.</li>\n<li>تقيّد الـ caveats القيم في الرسالة: تفحص <code>max</code> و<code>min</code> و<code>eq</code> و<code>in</code> حقلًا من الوسائط الموقّعة، ويقيّد <code>to</code> المفاتيح التي يجوز للوكيل مخاطبتها. ونوع caveat غير معروف يُفشل الفحص، فلا يتجاهل المتحقق حدًّا لا يفهمه.</li>\n<li>يمكن أن تشير المنحة إلى منحة أم، فيستطيع وكيل تمرير جزء مما يملكه إلى وكيل آخر.</li>\n<li>تحمل الرسالة المنح في <code>vernot.delegation_chain</code>. ويفحصها المستقبِل مقابل مفاتيح جذرية يثق بها.</li>\n</ul>\n\n<h2>في الكود</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>لدى Python الاستدعاءات نفسها: <code>issue_grant</code> و<code>Vernot(..., delegation=[grant])</code> و<code>verify_delegation</code> و<code>check_message_delegation</code>.</p>\n\n<h2>ما تثبته وما لا تثبته</h2>\n<p>تثبت أن مفتاح المُصدِر وقّع المنحة وأن الرسالة بقيت داخلها. ولا تثبت أن شخصًا وافق على الإجراء، أو أنه قصده، أو أن مفتاحه لم يُسرق. أما ربط المفتاح بشخص وحماية ذلك المفتاح فيحدثان خارج VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">سلاسل التسليم الموقّعة</a></p>",
+ "faq": [
+  [
+   "ما منحة التفويض؟",
+   "بيان يوقّعه مفتاح مُصدِر يتيح لمفتاح آخر أن يتصرف، مع نطاق (مثل <code>mcp:tool:search</code> أو <code>a2a:task_request</code>) وقيود (caveats) وتاريخ انتهاء."
+  ],
+  [
+   "ماذا يفحص المتحقق؟",
+   "أن كل منحة موقّعة من المفتاح الذي فوقها، وتؤدي إلى مفتاح جذري اخترتَ أن تثق به، ولم تنتهِ صلاحيتها، وأن الرسالة تبقى ضمن نطاقها وكل قيد من قيودها."
+  ],
+  [
+   "هل تثبت أن شخصًا وافق على الإجراء؟",
+   "لا. تثبت أن مفتاح المُصدِر وقّع المنحة. أما هل ينتمي ذلك المفتاح إلى شخص، وهل قصد ذلك، فأمر تثبته خارج VERNOT."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "委托授权(delegation grant):对智能体可做之事的签名限制",
+ "seoTitle": "AI 智能体的委托授权:智能体被允许做什么的签名记录",
+ "description": "委托授权是由签发方密钥签名的声明:这个智能体可以做这些事,在这些限制之内,直到这个时间。智能体的消息携带这些授权,验证方检查每一个环节。",
+ "summary": "签名证明是哪个智能体采取了行动。委托授权证明是哪把密钥允许了它,以及在什么限制之内。",
+ "tldr": "<p>当智能体调用工具或批准任务时,接下来的问题是谁允许它这样做的。委托授权是由签发方密钥签名的声明:这个智能体可以做这些事,在这些限制(caveat)之内,直到这个时间。智能体的消息在 <code>vernot.delegation_chain</code> 中携带这些授权,接收方根据自己已信任的密钥检查每一个授权。它证明的是签发方密钥签署了这份授权,而不是有人批准了这个操作。</p>",
+ "body": "\n<h2>签名留下的缺口</h2>\n<p>签名的消息证明是哪个智能体发送了它,但没有说明是否有人允许智能体发送它。如今这种许可通常放在配置文件或管理界面里,由一旦出事就要被追责的同一方保管。</p>\n\n<h2>授权如何运作</h2>\n<ul>\n<li>签发方密钥对一份授权签名,其中指明主体密钥、操作的 <code>scope</code>(例如 <code>mcp:tool:&lt;name&gt;</code>、<code>mcp:tool:*</code> 或 <code>a2a:task_request</code>)、一组 <code>caveats</code>,以及最长 7 天的有效期。</li>\n<li>Caveat 限制消息中的值:<code>max</code>、<code>min</code>、<code>eq</code> 和 <code>in</code> 检查签名参数中的某个字段,<code>to</code> 限制智能体可以寄往哪些密钥。未知的 caveat 类型会使检查失败,因此验证方绝不会忽略它不理解的限制。</li>\n<li>授权可以指向父授权,因此智能体可以把自己持有的一部分权限传给另一个智能体。</li>\n<li>消息以 <code>vernot.delegation_chain</code> 的形式携带这些授权。接收方根据自己信任的根密钥检查它们。</li>\n</ul>\n\n<h2>代码示例</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python 有相同的调用:<code>issue_grant</code>、<code>Vernot(..., delegation=[grant])</code>、<code>verify_delegation</code> 和 <code>check_message_delegation</code>。</p>\n\n<h2>它证明什么,不证明什么</h2>\n<p>它证明签发方密钥签署了授权,并且消息没有超出授权的范围。它不能证明有人批准了这个操作,不能证明那个人是认真的,也不能证明他们的密钥没有被盗。把密钥与某个人绑定并保护该密钥,发生在 VERNOT 之外。</p>\n<p><a href=\"/handoff-chains.html\">签名的交接链</a></p>",
+ "faq": [
+  [
+   "什么是委托授权?",
+   "由签发方密钥签名的声明,允许另一把密钥采取行动,带有 scope(例如 <code>mcp:tool:search</code> 或 <code>a2a:task_request</code>)、caveat 和有效期。"
+  ],
+  [
+   "验证方会检查什么?",
+   "每份授权都由其上一级的密钥签名,能追溯到您选择信任的根密钥,尚未过期,并且消息没有超出其 scope 和每一条 caveat。"
+  ],
+  [
+   "它能证明有人批准了这个操作吗?",
+   "不能。它证明的是签发方密钥签署了这份授权。该密钥是否属于某个人,以及他们是否是认真的,需要您在 VERNOT 之外确认。"
+  ]
+ ]
+}

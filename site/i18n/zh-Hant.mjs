@@ -1,0 +1,31 @@
+// Traditional Chinese (Taiwan). Drafted by Claude from the English launch build; no native speaker has read it yet.
+// Posts are in i18n/zh-Hant/<slug>.json; each `src` is the English post's fingerprint (see i18n/source.mjs).
+export default {
+  ui: {
+    skip: "跳到主要內容", search: "搜尋", searchDocs: "搜尋文件", menu: "選單",
+    preview: "私人預覽，尚未發布。", home: "首頁", blog: "部落格",
+    quickstart: "快速入門", spec: "規格", checker: "驗證工具", extensions: "擴充",
+    cta: "加入 VERNOT Cloud 候補名單", ctaOpen: "取得 VERNOT Cloud",
+    footAbout: "Verified Notation，讀作 ver·NOH，就像把 Merlot 的 M 換成 V：一個開放協定，用於 AI 代理之間的抗量子訊息傳遞。",
+    footStewarded: "撰寫與維護者",
+    footRights: "© 2026 Cipher & Row. Cipher & Row 為註冊商標；VERNOT 與 VERNOT Cloud 為 Cipher & Row 的商標。",
+    footPatent: "VERNOT 已申請專利；實作本規格免收授權費。",
+    protocol: "協定", learn: "學習", ecosystem: "生態系", contact: "聯絡我們",
+    howToUse: "使用方式", howToUseVernot: "如何使用 VERNOT", howItWorks: "運作原理", testVectors: "測試向量", formats: "格式比較",
+    sdks: "SDK 與 MCP", highVolume: "高流量", robots: "機器人", security: "安全性",
+    industries: "各產業範例", useCases: "使用情境", webhooks: "簽章 Webhook", faq: "常見問題",
+    community: "社群", playground: "Playground", press: "新聞中心", cloud: "VERNOT Cloud（託管服務，由 Cipher & Row 提供）",
+    email: "寄信給我們", legal: "隱私權與條款", vuln: "回報安全漏洞", status: "系統狀態",
+    by: "作者：", draft: "（草稿）", shortAnswer: "簡短回答", questions: "常見問題",
+    moreFrom: "更多內容來自", blogName: "VERNOT 部落格",
+    tagline: "抗量子，為 AI 代理打造。", subline: "已簽章。已驗證。抗量子。", worksWith: "支援 A2A、MCP 與 x402",
+    closing: "VERNOT 是 AI 原生協定：涵蓋代理訊息欄位、簽章的 MCP 工具呼叫、A2A 訊息與 x402 請求、回覆檢查與收據，全程採用 ML-DSA-44 簽章。",
+    onThisPage: "本頁內容",
+    readIn: "閱讀語言：",
+    englishNote: "",
+    indexTitle: "VERNOT 部落格：AI 代理的後量子安全",
+    indexDesc: "寫給 AI 代理開發者的後量子安全指南：為何要為代理訊息簽章、收據、A2A 與 x402、NSA 公告、使用 ML-DSA 簽章，以及準備度檢查清單。",
+    indexLede: "寫給所有打造 AI 代理的人的後量子安全指南。",
+    authorTitle: "共同創辦人暨執行長，Cipher & Row",
+  },
+};

@@ -1,0 +1,23 @@
+{
+ "src": "64f68534b003",
+ "title": "Geran delegasi: had bertandatangan tentang apa yang boleh dilakukan ejen",
+ "seoTitle": "Geran delegasi untuk ejen AI: rekod bertandatangan tentang apa yang dibenarkan kepada ejen",
+ "description": "Geran delegasi ialah kenyataan ditandatangani kunci penerbit: ejen ini boleh melakukan perkara ini, dalam had ini, sehingga masa ini. Pengesah menyemak setiap pautan.",
+ "summary": "Tandatangan membuktikan ejen mana yang bertindak. Geran delegasi membuktikan kunci mana yang membenarkannya, dan dalam had apa.",
+ "tldr": "<p>Apabila ejen memanggil alat atau meluluskan tugas, soalan seterusnya ialah siapa yang membenarkannya. Geran delegasi ialah kenyataan yang ditandatangani kunci penerbit: ejen ini boleh melakukan perkara ini, dalam had ini (caveat), sehingga masa ini. Mesej ejen membawa geran dalam <code>vernot.delegation_chain</code>, dan pihak penerima menyemak setiap satu terhadap kunci yang sudah dipercayainya. Ia membuktikan kunci penerbit menandatangani geran, bukan bahawa seseorang meluluskan tindakan itu.</p>",
+ "body": "\n<h2>Jurang yang ditinggalkan tandatangan</h2>\n<p>Mesej bertandatangan membuktikan ejen mana yang menghantarnya. Ia tidak mengatakan apa-apa tentang sama ada sesiapa membenarkan ejen menghantarnya. Hari ini kebenaran itu biasanya terletak dalam fail konfigurasi atau skrin pentadbir, dijaga oleh pihak yang sama yang akan disalahkan jika sesuatu bermasalah.</p>\n\n<h2>Cara geran berfungsi</h2>\n<ul>\n<li>Kunci penerbit menandatangani geran yang menamakan kunci subjek, <code>scope</code> tindakan seperti <code>mcp:tool:&lt;name&gt;</code>, <code>mcp:tool:*</code> atau <code>a2a:task_request</code>, senarai <code>caveats</code> dan tempoh sehingga 7 hari.</li>\n<li>Caveat mengehadkan nilai dalam mesej: <code>max</code>, <code>min</code>, <code>eq</code> dan <code>in</code> menyemak medan hujah bertandatangan, dan <code>to</code> mengehadkan kunci mana yang boleh dialamatkan ejen. Jenis caveat yang tidak dikenali menggagalkan semakan, jadi pengesah tidak pernah mengabaikan had yang tidak difahaminya.</li>\n<li>Geran boleh menunjuk kepada geran induk, jadi ejen boleh menyerahkan sebahagian daripada apa yang dipegangnya kepada ejen lain.</li>\n<li>Mesej membawa geran sebagai <code>vernot.delegation_chain</code>. Penerima menyemaknya terhadap kunci akar yang dipercayainya.</li>\n</ul>\n\n<h2>Dalam kod</h2>\n<pre><code>import { issueGrant, withVernot } from \"@vernotprotocol/sdk\";\n\n// The owner's key lets the agent call one tool, up to 5,000, for a day.\nconst grant = await issueGrant(owner, {\n  subject: agent.keyId,\n  scope: [\"mcp:tool:pay_invoice\"],\n  caveats: [{ type: \"max\", field: \"/amount\", value: 5000 }],\n  ttlMs: 24 * 60 * 60 * 1000,\n});\n\n// Agent (MCP client): every signed tool call carries the grant.\nawait client.connect(withVernot(transport, {\n  identity: agent, peers: [server], to: server.key_id, delegation: [grant] }));\n\n// MCP server: refuse tool calls without a valid grant from a trusted root.\nawait mcpServer.connect(withVernot(transport, {\n  identity: serverKey, peers: [agentRecord, ownerRecord],\n  checkDelegation: { trustedRoots: [owner.keyId] } }));</code></pre>\n<p>Python mempunyai panggilan yang sama: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> dan <code>check_message_delegation</code>.</p>\n\n<h2>Apa yang dibuktikannya, dan apa yang tidak</h2>\n<p>Ia membuktikan bahawa kunci penerbit menandatangani geran dan bahawa mesej kekal di dalamnya. Ia tidak membuktikan bahawa seseorang meluluskan tindakan itu, bahawa orang itu memaksudkannya, atau bahawa kuncinya tidak dicuri. Mengikat kunci kepada seseorang, dan melindungi kunci itu, berlaku di luar VERNOT.</p>\n<p><a href=\"/handoff-chains.html\">Rantaian serah terima bertandatangan</a></p>",
+ "faq": [
+  [
+   "Apakah geran delegasi?",
+   "Kenyataan yang ditandatangani kunci penerbit yang membolehkan kunci lain bertindak, dengan skop (contohnya <code>mcp:tool:search</code> atau <code>a2a:task_request</code>), caveat dan tarikh luput."
+  ],
+  [
+   "Apa yang disemak pengesah?",
+   "Bahawa setiap geran ditandatangani oleh kunci di atasnya, membawa kembali kepada kunci akar yang anda pilih untuk percayai, belum luput, dan bahawa mesej kekal dalam skopnya dan setiap caveat."
+  ],
+  [
+   "Adakah ia membuktikan seseorang meluluskan tindakan itu?",
+   "Tidak. Ia membuktikan kunci penerbit menandatangani geran. Sama ada kunci itu milik seseorang, dan sama ada mereka memaksudkannya, ialah perkara yang anda tetapkan di luar VERNOT."
+  ]
+ ]
+}

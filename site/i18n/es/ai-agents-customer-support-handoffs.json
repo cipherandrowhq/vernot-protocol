@@ -1,0 +1,9 @@
+{
+ "src": "7287c95d6128",
+ "title": "Atención al cliente: traspasos que se quedan en la conversación correcta",
+ "seoTitle": "Traspasos A2A firmados para agentes de IA de atención al cliente",
+ "description": "Un bot de soporte pasa un caso a un agente de facturación por A2A. El resumen firmado queda ligado a su chat y no se puede reenviar a la conversación de otro cliente. Código probado.",
+ "summary": "Un traspaso firmado se rechaza al moverlo al chat de otro cliente.",
+ "tldr": "<p>Firme el traspaso por A2A; el identificador de contexto del chat va dentro de la firma. En nuestra prueba, el mismo traspaso movido a otro chat no logró vincularse.</p>",
+ "body": "\n<p>Un resumen de traspaso como «cliente verificado, reembolso aprobado» tiene mucho poder. Si se mueve al chat equivocado, aprueba el reembolso equivocado.</p>\n<pre><code>__CODE:use-cases:156-161__</code></pre>\n<p>Al ejecutarlo, el traspaso movido a <code>chat-99999</code> no logró vincularse, y el auténtico sí. Los identificadores de contexto de A2A van dentro de la firma.</p>\n<p class=\"small\">VERNOT demuestra quién firmó un mensaje, que no fue modificado, para quién era y cuándo lo vio un tercero. No hace que la decisión de un agente sea correcta y, por sí solo, no le hace cumplir ninguna normativa. Todavía no está en la versión 1.0, solo ha tenido revisión interna, aún no tiene auditoría externa y todavía no tiene clientes en este sector. Los nombres y las cifras de ejemplo son inventados.</p>"
+}

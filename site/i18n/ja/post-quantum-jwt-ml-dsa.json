@@ -1,0 +1,31 @@
+{
+ "src": "fc1098d03847",
+ "title": "耐量子JWT:ML-DSA(RFC 9964)でJWSに署名する方法と、それだけでは足りない場面",
+ "seoTitle": "ML-DSA(RFC 9964)による耐量子JWTとJWS:動作する例",
+ "description": "RFC 9964はJOSEとCOSEにML-DSAを追加します。algはML-DSA-44、-65、-87、AKP鍵タイプ、秘密鍵は32バイトのシード。動作確認済みのJavaScriptの例、サイズの代償、エージェントメッセージにJWTでは足りない場面。",
+ "summary": "JOSEに耐量子署名が加わりました。約25行で動くML-DSAのJWS、サイズの代償、エージェントメッセージがその上に必要とするもの。",
+ "tldr": "<p>2026年5月以降、<a href=\"https://www.rfc-editor.org/rfc/rfc9964.html\">RFC 9964</a>により、JWSやJWTをML-DSAで署名できるようになりました。<code>alg</code>は<code>ML-DSA-44</code>、<code>ML-DSA-65</code>、<code>ML-DSA-87</code>のいずれかで、鍵には新しい<code>AKP</code>鍵タイプを使い、秘密鍵は32バイトのシードです。代償はサイズです。ML-DSA-44のJWTは3,000文字を超えます。トークンならこれを使ってください。誰かに何かを約束させるエージェントメッセージには、さらに受信者への紐付け、リプレイのチェック、独立したタイムスタンプが必要ですが、JWTはそれらをお客様に委ねています。</p>",
+ "body": "\n<h2>RFC 9964が定めていること</h2>\n<ul>\n<li><b>アルゴリズム。</b>JOSEの<code>alg</code>値は<code>ML-DSA-44</code>、<code>ML-DSA-65</code>、<code>ML-DSA-87</code>。COSEのアルゴリズムは-48、-49、-50です。</li>\n<li><b>鍵。</b>新しい鍵タイプ<code>AKP</code>(Algorithm Key Pair)で、公開鍵は<code>pub</code>、秘密鍵は<code>priv</code>です。ML-DSAでは、<code>priv</code>は32バイトのシードです。鍵には<code>alg</code>が必須です。</li>\n<li><b>コンテキスト。</b>常に空です。ML-DSAはコンテキスト文字列で署名を用途に紐付けられますが、JOSEではそれをヘッダーとクレームに委ねています。</li>\n<li><b>プリハッシュなし。</b>登録されているのは純粋なML-DSAだけです。</li>\n</ul>\n\n<h2>JavaScriptで動くML-DSAのJWT</h2>\n<p>JOSEライブラリは、各ランタイムのWebCryptoがML-DSAに対応するにつれて、ML-DSAを追加しています。お使いのものが対応するまでは、この形式は<code>@noble/post-quantum</code>を使えば手作業でできるほど単純です。次のコードはそのまま動作します。</p>\n<pre><code>__CODE:jws-ml-dsa:1-26__</code></pre>\n<p>出力は、トークンの長さ、本物のトークンでは<code>true</code>、ペイロードを差し替えたものでは<code>false</code>です。<code>alg</code>のチェックに注目してください。どのJWTでも同じですが、トークン自身にアルゴリズムを選ばせてはいけません。</p>\n\n<h2>代償</h2>\n<p>サイズです。ML-DSA-44の署名は2,420バイトなので、上のトークンは3,379文字になります。ES256やEdDSAで署名したトークンは、通常数百文字です。プロキシによってはヘッダーを8 KB、Cookieを約4 KBに制限しているため、耐量子のJWTは、以前は動いていたものを壊す可能性があります。ML-DSA-65とML-DSA-87はさらに大きくなります。<a href=\"/blog/ml-dsa-44-vs-65-vs-87.html\">ML-DSA-44、65、87のどれを使うか</a>をご覧ください。</p>\n\n<h2>エージェントメッセージにJWTでは足りない場面</h2>\n<p>JWTはよいベアラートークンです。誰が発行し、いつまで有効かを示します。エージェントのメッセージは別です。返金、注文、ツール呼び出しは、誰かが後から争う可能性のある陳述であり、そのために重要な部分をJWTはお客様に委ねています。</p>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>必要なこと</th><th>JWS / JWT</th><th>VERNOTメッセージ</th></tr></thead>\n<tbody>\n<tr><td data-l=\"必要なこと\">耐量子署名</td><td data-l=\"JWS / JWT\">はい(RFC 9964により)</td><td data-l=\"VERNOT\">はい、ML-DSA-44</td></tr>\n<tr><td data-l=\"必要なこと\">1人の受信者への紐付け</td><td data-l=\"JWS / JWT\"><code>aud</code>を設定して確認すれば可能</td><td data-l=\"VERNOT\">常に署名され、確認される</td></tr>\n<tr><td data-l=\"必要なこと\">リプレイの拒否</td><td data-l=\"JWS / JWT\"><code>jti</code>を自分で追跡すれば可能</td><td data-l=\"VERNOT\">メッセージIDをウィンドウに照らして確認</td></tr>\n<tr><td data-l=\"必要なこと\">用途の分離</td><td data-l=\"JWS / JWT\">ヘッダーとクレーム(コンテキストは空)</td><td data-l=\"VERNOT\">ML-DSAコンテキスト文字列と型付きメッセージ</td></tr>\n<tr><td data-l=\"必要なこと\">MCPとA2Aのメッセージ内に収まる</td><td data-l=\"JWS / JWT\">置き場所は自分で設計</td><td data-l=\"VERNOT\">定義済み:MCPでは<code>_meta</code>、A2Aでは<code>metadata</code></td></tr>\n<tr><td data-l=\"必要なこと\">独立したタイムスタンプとレシートログ</td><td data-l=\"JWS / JWT\">JOSEの範囲外</td><td data-l=\"VERNOT\">VERNOT Cloudの任意のスタンプ</td></tr>\n</tbody></table></div>\n<p>トークンが必要な場面ではJWSを使ってください。エージェントのメッセージには、<a href=\"/quickstart.html\">VERNOTクイックスタート</a>から始めてください。</p>",
+ "faq": [
+  [
+   "耐量子のJWTの標準はありますか?",
+   "はい。RFC 9964(2026年5月、Proposed Standard)は、ML-DSA-44、ML-DSA-65、ML-DSA-87をJOSEのalg値として、また-48、-49、-50をCOSEのアルゴリズムとして登録し、新しいAKP(Algorithm Key Pair)鍵タイプを定めています。"
+  ],
+  [
+   "ML-DSAのJWKはどのような形ですか?",
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}です。秘密のJWKには\"priv\"が加わり、RFC 9964では、これは展開済みの秘密鍵ではなく32バイトのシードでなければならないとされています。"
+  ],
+  [
+   "JWSでML-DSAのコンテキスト文字列を使えますか?",
+   "いいえ。RFC 9964はコンテキストを空文字列に固定しています。用途や受信者(audience)の分離は、代わりにヘッダーやクレーム、たとえばtypやaudに入れてください。"
+  ],
+  [
+   "耐量子のJWTはどのくらいの大きさですか?",
+   "ML-DSA-44の署名だけで2,420バイト、base64urlで約3,227文字です。当社の例のトークンは3,379文字で、ES256やEdDSAのトークンは数百文字です。切り替える前に、ヘッダーとCookieのサイズ制限を確認してください。"
+  ],
+  [
+   "JOSEでHashML-DSA(プリハッシュ)は使えますか?",
+   "RFC 9964では使えません。定められているのは純粋なML-DSAだけで、プリハッシュ版には新たなアルゴリズムの登録が必要です。"
+  ]
+ ]
+}

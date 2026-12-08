@@ -1,0 +1,19 @@
+{
+ "src": "01d31dcced33",
+ "title": "Ritel dan e-commerce: order, perubahan harga, dan refund bertanda tangan antar agent",
+ "seoTitle": "Agen AI di ritel dan e-commerce: order, harga, dan refund bertanda tangan",
+ "description": "Peritel mulai menambahkan agent untuk pembelian, penetapan harga, dan retur. Bagaimana menandatangani setiap order, perubahan harga, dan persetujuan refund menghentikan yang diubah atau diputar ulang, dan memberi kedua pihak catatan yang sama.",
+ "summary": "Purchase order, perubahan harga, dan refund yang dapat diperiksa dan disimpan kedua pihak.",
+ "tldr": "<p>Di dalam peritel, agent kini memesan ulang stok dari pemasok, mengubah harga, dan menyetujui refund. Masing-masing adalah pesan yang dapat diubah atau diputar ulang seseorang. Menandatangani masing-masing dengan kunci agent pengirim, ditujukan ke satu penerima, memungkinkan penerima menolak harga, jumlah, atau nilai refund yang diubah, dan balasan bertanda tangan memberi kedua pihak catatan yang sama. Untuk checkout dan pembayaran agent, lihat <a href=\"/blog/vernot-for-agent-payments.html\">VERNOT untuk pembayaran agent</a>.</p>",
+ "body": "\n<h2>Di mana agent memindahkan uang dan stok</h2>\n<ul>\n<li>Agent pembelian mengirim purchase order ke agent order milik pemasok.</li>\n<li>Agent penetapan harga mendorong perubahan harga ke toko dan listing marketplace.</li>\n<li>Agent retur menyetujui refund ke sistem pembayaran.</li>\n</ul>\n\n<h2>Apa yang ditambahkan tanda tangan</h2>\n<ol>\n<li>Agent pengirim menandatangani order, perubahan harga, atau refund, ditujukan ke satu penerima.</li>\n<li>Penerima memeriksa tanda tangan, penerima, kesegaran, dan replay. Jumlah yang diubah gagal dengan <code>bad_signature</code>; refund yang dikirim dua kali gagal dengan <code>replay</code>.</li>\n<li>Penerima menandatangani konfirmasi yang terikat ke id permintaan.</li>\n</ol>\n<p>Ketika pemasok menyengketakan sebuah order, <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> memberi kedua pihak cap waktu independen untuk kapan order itu dikirim.</p>\n\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Tidak memutuskan apakah harga atau refund masuk akal. Aturan Anda yang memutuskan.</li>\n<li>Tidak memproses pembayaran.</li>\n<li>Membuktikan kunci mana yang menandatangani, bukan bahwa seseorang menyetujui.</li>\n</ul>\n<p class=\"small\">VERNOT membuktikan kunci mana yang menandatangani sebuah pesan, bahwa pesan itu tidak diubah, untuk siapa pesan itu ditujukan, dan, dengan stamp, kapan pihak independen melihatnya. VERNOT tidak membuat keputusan sebuah agent menjadi benar dan dengan sendirinya tidak membuat Anda patuh terhadap aturan apa pun. VERNOT belum mencapai 1.0, baru melalui tinjauan internal dan belum diaudit pihak luar, serta belum memiliki pelanggan di sektor ini. VERNOT menandatangani dengan ML-DSA-44. Nama dan angka contoh adalah rekaan.</p>",
+ "faq": [
+  [
+   "Apa bedanya dengan AP2 atau protokol pembayaran agent lainnya?",
+   "Protokol itu mencakup agent pembeli yang membayar pedagang. Postingan ini mencakup agent yang menjalankan bisnis itu sendiri: membeli dari pemasok, menetapkan harga, dan menangani retur. VERNOT dapat menandatangani keduanya; lihat postingan pembayaran agent untuk checkout."
+  ],
+  [
+   "Apakah pemasok juga perlu memakai VERNOT?",
+   "Untuk memeriksa tanda tangan Anda, ya, tetapi pemeriksaan bersifat terbuka dan gratis dengan kit terbuka. Jika mereka menandatangani balik konfirmasi mereka, kedua pihak mendapatkan catatan lengkap."
+  ]
+ ]
+}

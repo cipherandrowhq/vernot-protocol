@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema 與 VERNOT：格式正確，寄件者也正確",
+ "seoTitle": "代理訊息的 JSON Schema 與 Pydantic：驗證格式，驗證寄件者",
+ "description": "結構描述檢查訊息的格式是否正確，簽章檢查是誰送的。兩者各會漏掉對方能抓到的問題；先做簽章檢查，再做結構描述驗證。",
+ "summary": "偽造的訊息可以格式完美，受信任的代理也可能送出壞掉的訊息。兩種檢查都需要。",
+ "tldr": "<p>JSON Schema、Pydantic 與結構化輸出能確保代理的訊息格式正確，卻無法判斷是誰送的。在我們的示範中，一筆偽造的 $420 退款通過了結構描述檢查，卻未通過寄件者檢查；而來自有錯誤的代理、金額為負數的真實訊息，通過了簽章檢查，卻未通過結構描述檢查。請先驗證簽章，再驗證內容，最後才採取行動。</p>",
+ "body": "\n<h2>示範</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>會印出三行。偽造的訊息：結構描述 <code>true</code>，簽署者 <code>false</code>。有錯誤但真實的訊息：結構描述 <code>false</code>，簽署者 <code>true</code>。良好的訊息：兩者都是 <code>true</code>。</p>\n<div class=\"scroll\"><table><thead><tr><th>訊息</th><th>僅用結構描述</th><th>僅用 VERNOT</th><th>兩者並用</th></tr></thead><tbody>\n<tr><td>格式正確的偽造訊息</td><td>接受</td><td>拒絕</td><td>拒絕</td></tr>\n<tr><td>受信任的代理送出負數金額</td><td>拒絕</td><td>接受</td><td>拒絕</td></tr>\n</tbody></table></div>\n<p>VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。這個示範在候選版本上執行；完整腳本為 <code>content/code/crossovers2.mts</code>。更多內容：<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "哪個先做？",
+   "先驗簽章。它成本低，而且對於反正要拒絕的文字，根本不必去驗證格式。"
+  ],
+  [
+   "Pydantic 呢？",
+   "道理相同：先用 VERNOT 驗證，再用您的 Pydantic 模型解析內容。這個示範使用的是 ajv，一個適用於 JavaScript 的 JSON Schema 驗證器。"
+  ]
+ ]
+}

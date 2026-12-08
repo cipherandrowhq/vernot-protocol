@@ -1,0 +1,23 @@
+{
+ "src": "e339070ccab9",
+ "title": "Registro de eventos no AI Act da UE: o que ele pede e onde os recibos ajudam",
+ "seoTitle": "Artigos 12 e 19 do AI Act da UE sobre guarda de registros para agentes de IA: logs, retenção e recibos assinados",
+ "description": "O AI Act da UE pede que os sistemas de IA de alto risco registrem eventos automaticamente e guardem os logs. Não diz como dificultar a alteração. Mensagens e recibos assinados são uma forma.",
+ "summary": "O Artigo 12 pede logs automáticos, o Artigo 19 pede pelo menos seis meses de retenção. Registros assinados fazem desses logs uma evidência, e não apenas arquivos.",
+ "tldr": "<p>O AI Act da UE pede que os sistemas de IA de alto risco registrem eventos automaticamente durante a sua vida útil (Artigo 12) e que os fornecedores guardem esses logs por pelo menos seis meses, ou mais quando a finalidade ou outra lei exigir (Artigo 19). Os implantadores (deployers) têm um dever semelhante para os logs que controlam (Artigo 26). A lei não nomeia um formato e não exige resistência a adulteração. Mas um log que qualquer pessoa pode editar em silêncio é uma evidência fraca. Assinar cada mensagem do agente e manter recibos num log somente de acréscimo produz um registro que um regulador consegue conferir só com chaves públicas. Isto não é aconselhamento jurídico, e usar o VERNOT não torna um sistema conforme.</p>",
+ "body": "\n<h2>O que a lei pede</h2>\n<ul><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">Artigo 12</a>: os sistemas de alto risco devem ser capazes de registrar eventos automaticamente, durante a sua vida útil, para que os riscos possam ser rastreados e o sistema monitorado.</li><li><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">Artigo 19</a>: os fornecedores guardam esses logs, na medida em que os controlam, por um período adequado à finalidade, de pelo menos seis meses, salvo se outra lei dispuser de outro modo.</li><li>Artigo 26: os implantadores (deployers) também guardam os logs sob o seu controle.</li></ul>\n<h2>O que ela deixa em aberto</h2>\n<p>A lei não diz como um log deve ser nem como impedir que seja alterado. Para agentes de IA que agem por conta própria, o registro que importa é o que cada agente enviou e recebeu. Um arquivo de log simples pode ser editado por quem o administra.</p>\n<h2>Onde mensagens e recibos assinados ajudam</h2>\n<ul><li>Cada agente assina o que envia, então o log mostra quem disse o quê, e uma linha alterada não é verificada.</li><li>Um recibo coloca uma impressão digital da mensagem num log somente de acréscimo, de modo que se possa mostrar depois que o registro existia naquele momento e não mudou desde então.</li><li>Qualquer pessoa pode conferir, apenas com chaves públicas: um auditor não precisa confiar no banco de dados do operador.</li><li>O ML-DSA-44 é uma assinatura pós-quântica do NIST, então os registros continuam verificáveis pelo tempo que você os mantiver.</li></ul>\n<p>Não é aconselhamento jurídico. O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Mais: <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">como os recibos funcionam</a>.</p>\n",
+ "faq": [
+  [
+   "Quando esses deveres se aplicam?",
+   "O Digital Omnibus on AI (Regulamento (UE) 2026/1744, em vigor desde 27 de julho de 2026) os adiou. Os requisitos de alto risco, incluindo o Artigo 12, aplicam-se a partir de 2 de dezembro de 2027 para os sistemas listados no Anexo III e a partir de 2 de agosto de 2028 para os que estão em produtos abrangidos pelo Anexo I. Confira o texto atual no AI Act Service Desk da Comissão Europeia."
+  ],
+  [
+   "O VERNOT torna o meu sistema conforme?",
+   "Não. O registro de eventos é um dever entre muitos, e a conformidade depende de todo o seu sistema. O VERNOT pode tornar mais difícil contestar os registros que você guarda."
+  ],
+  [
+   "Os recibos armazenam os meus dados?",
+   "Não. Apenas uma impressão digital de cada mensagem vai para o log de recibos. A mensagem fica com você."
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "src": "639348f1445d",
+ "title": "Achiziții: dovada a ceea ce a livrat o cerere plătită a unui agent",
+ "seoTitle": "Cereri și chitanțe x402 semnate pentru agenți AI de achiziții",
+ "description": "Un agent de achiziții plătește cu x402 pentru o ofertă de la un furnizor. Cu extensia-ciornă request-receipt, cererea și oferta livrată sunt semnate și legate de plată. Cod testat.",
+ "summary": "Dacă oferta livrată este schimbată, semnătura serverului nu se mai potrivește.",
+ "tldr": "<p>Cu extensia-ciornă x402 request-receipt, agentul semnează cererea plătită, iar serverul semnează un hash al celor livrate. În rularea noastră, o ofertă înlocuită nu s-a mai potrivit cu semnătura serverului.</p>",
+ "body": "\n<p>Cu x402, un agent plătește per cerere. Disputele se reduc la două întrebări: ce a cerut agentul și ce a livrat serverul pentru acești bani?</p>\n<pre><code>__CODE:use-cases:117-129__</code></pre>\n<p>La rularea noastră, cererea semnată a fost legată de plată, răspunsul semnat al serverului s-a potrivit cu oferta trimisă, iar o ofertă înlocuită ($15.00 în loc de $12.50) nu s-a potrivit. Extensia <code>request-receipt</code> este o ciornă privată, netrimisă către x402 Foundation. Mai multe: <a href=\"/blog/x402-signed-agent-requests.html\">cereri x402 semnate ale agenților</a>.</p>\n<p class=\"small\">VERNOT dovedește cine a semnat un mesaj, că acesta nu a fost modificat, cui i-a fost destinat și când l-a văzut o terță parte. Nu face corectă decizia unui agent și nu vă face, prin sine, conform cu vreo reglementare. Nu a ajuns încă la versiunea 1.0, a trecut doar printr-o revizuire internă, nu are încă un audit extern și nu are încă clienți în acest sector. Numele și cifrele din exemple sunt inventate.</p>"
+}

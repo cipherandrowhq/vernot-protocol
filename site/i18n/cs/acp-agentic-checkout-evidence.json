@@ -1,0 +1,23 @@
+{
+ "src": "6a840647ef03",
+ "title": "ACP: důkazy pro agentní pokladnu a delegované platby",
+ "seoTitle": "ACP (Agentic Commerce Protocol) a podepsané důkazy požadavků s VERNOT",
+ "description": "ACP podepisuje požadavky a omezuje platební tokeny, ale neuchovává trvalý záznam. VERNOT ověří hlavičku Signature a propojí delegovaný token s pokladnou, kterou zaplatil.",
+ "summary": "ACP kontroluje každý požadavek, jakmile dorazí. VERNOT uchovává ověřitelný záznam o tom, oč se žádalo a který token to zaplatil.",
+ "tldr": "<p>ACP, vytvořený OpenAI a Stripe, se používá pro pokladnu uvnitř ChatGPT. Agenti podepisují požadavky oddělenou hlavičkou <code>Signature</code> a hlavičkou <code>Timestamp</code>. Delegované platební tokeny jsou omezeny limitem vázaným na jednu relaci pokladny. Jakmile je požadavek zpracován, nezůstane nic trvalého, co by třetí strana mohla zkontrolovat. VERNOT ověří hlavičku algoritmem, který obchodník povolí (dnes Ed25519 nebo ES256), zapíše záznam důkazu a propojí delegovanou platbu, token a dokončenou pokladnu do jedné stopy, aniž by ukládal samotná id. ACP nepojmenovává svou kanonickou podobu JSON, proto používáme JCS (RFC 8785) a říkáme to.</p>",
+ "body": "\n<h2>Co ACP prokazuje v okamžiku nákupu?</h2>\n<p>Že požadavek přišel od klíče, kterému obchodník důvěřuje, nedávno, a že platební token lze použít jen pro tuto pokladnu do této částky. To je správná kontrola ve správný čas. Není to záznam.</p>\n\n<h2>Co VERNOT přidává?</h2>\n<p>Záznam důkazu je malý výrok JSON: který protokol, který artefakt, SHA-256 artefaktu přesně tak, jak byl přijat, každý zkontrolovaný podpis (algoritmus, otisk klíče, výsledek) a hashe, které ho propojují s jinými artefakty. Neobsahuje položky, ceny, jména, adresy ani data karet. Ověřující strana ho podepíše svým klíčem VERNOT (ML-DSA-44) a log dokladů ho přidá do Merkleova logu určeného jen k přidávání (RFC 9162) s podepsaným kontrolním bodem, takže záznam nelze po zveřejnění tohoto kontrolního bodu nenápadně odstranit ani zpětně datovat.</p>\n<p>U ACP stojí za uchování tři záznamy: žádost o delegovanou platbu (její limit jmenuje relaci pokladny), token, který poskytovatel vrátil, a dokončená pokladna (která nese token). Id relace a tokenu se před vložením do záznamu hashují spolu s názvem obchodníka, takže se tři záznamy v logu spojí, aniž by log držel samotná id. V našich testech se vrátí jako jedna stopa a pokladna jiného zákazníka zůstane oddělená.</p>\n\n<h2>Co jsme museli předpokládat?</h2>\n<p>ACP říká, že podpis pokrývá „canonical JSON“, ale schéma nepojmenovává. Dvě implementace by mohly podepsat různé bajty téhož těla. My ověřujeme přes JCS, kanonickou formu IETF, umožňujeme volajícím připojit jinou a náš koncept SEP žádá ACP, aby nějakou pojmenoval. Testovali jsme podpisy Ed25519 a ES256, změněnou částku, zastaralé časové razítko a algoritmus mimo politiku obchodníka.</p>\n\n<h2>Je to dostupné?</h2>\n<p>Jako koncept v našem referenčním kódu s testy a koncept SEP v šabloně ACP. U ACP není nic podáno. Přečtěte si <a href=\"/blog/vernot-for-agent-payments.html\">přehled napříč protokoly</a>.</p>\n<p class=\"small\">VERNOT zaznamenává, co bylo ověřeno, kým a kdy. Nerozhoduje, zda je nákup povolen; to stále určují vlastní pravidla každého protokolu. Tyto vazby jsou koncept v našem referenčním kódu s testy, prošly pouze interní kontrolou a dosud nemají externí audit a projektům AP2, UCP ani ACP nebylo nic navrženo. Ukázková jména a čísla jsou vymyšlená.</p>",
+ "faq": [
+  [
+   "Co ACP dnes podepisuje?",
+   "Požadavky, odděleným podpisem přes canonical JSON plus časové razítko, algoritmem, který server oznamuje mimo pásmo. Webhooky používají HMAC."
+  ],
+  [
+   "Co je delegovaný platební token v ACP?",
+   "Token, který platební poskytovatel vydá pro jednu relaci pokladny, s maximální částkou, měnou a expirací. Limit jmenuje relaci pokladny, pro kterou je."
+  ],
+  [
+   "Jak by se to stalo součástí ACP?",
+   "Přes rámec rozšíření ACP a jeho proces SEP, který vyžaduje licenční smlouvu přispěvatele. Máme koncept SEP; nic není podáno."
+  ]
+ ]
+}

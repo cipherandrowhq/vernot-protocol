@@ -1,0 +1,19 @@
+{
+ "src": "739c16bdd773",
+ "title": "Dược phẩm và khoa học đời sống: bản ghi agent có chữ ký cho các nhóm GxP",
+ "seoTitle": "AI agent trong dược phẩm và khoa học đời sống: bản ghi có chữ ký và 21 CFR Part 11",
+ "description": "Các nhóm khoa học đời sống dùng AI agent trong phòng thí nghiệm, thử nghiệm lâm sàng và chất lượng cần những bản ghi họ có thể tin cậy. Thông điệp agent có chữ ký bổ sung gì cho bản ghi GxP, và vì sao chúng không phải chữ ký điện tử theo Part 11.",
+ "summary": "Agent nào đã tạo ra một kết quả hoặc đề xuất, không thay đổi kể từ đó, kèm thời gian độc lập.",
+ "tldr": "<p>Trong phòng thí nghiệm, thử nghiệm lâm sàng và hệ thống chất lượng được quản lý chặt, bản ghi phải truy nguyên được về người tạo và không bị thay đổi. Khi một agent tạo ra bản tóm tắt kết quả hoặc đề xuất về sai lệch, việc ký bằng khóa của agent gắn bản ghi với agent đó và cho thấy mọi thay đổi. Một dấu thời gian độc lập hỗ trợ cho thời điểm. Đây là chữ ký máy. Chúng không phải chữ ký điện tử theo 21 CFR Part 11, vốn gắn một bản ghi với một người có tên.</p>",
+ "body": "\n<h2>Nơi agent tạo ra bản ghi</h2>\n<ul>\n<li>Agent phòng thí nghiệm tóm tắt kết quả thiết bị cho người rà soát.</li>\n<li>Agent giám sát thử nghiệm gắn cờ các sai lệch so với giao thức cho nhóm nghiên cứu.</li>\n<li>Agent chất lượng soạn thảo một đề xuất CAPA.</li>\n</ul>\n\n<h2>Chữ ký bổ sung điều gì</h2>\n<ol>\n<li>Agent ký đầu ra của mình, bao gồm hash của các đầu vào nó đã dùng.</li>\n<li>Hệ thống của người rà soát kiểm tra chữ ký và giữ thông điệp có chữ ký cùng bản ghi.</li>\n<li>Một <a href=\"https://cipherandrow.com/how-it-works.html\">stamp</a> bổ sung dấu thời gian độc lập và một mục nhập trong nhật ký, để thời gian không phụ thuộc vào hệ thống đang giữ bản ghi.</li>\n</ol>\n\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Nó không phải là thẩm định hệ thống máy tính (computer system validation). Hệ thống đã thẩm định của bạn vẫn phải được thẩm định.</li>\n<li>Nó không làm cho kết quả của agent trở nên đúng.</li>\n<li>Nó không thay thế chữ ký Part 11 của một người cho việc rà soát hoặc phê duyệt.</li>\n</ul>\n<p class=\"small\">VERNOT chứng minh khóa nào đã ký một thông điệp, thông điệp không bị thay đổi, dành cho ai và, khi có stamp, bên độc lập đã thấy nó vào lúc nào. VERNOT không làm cho quyết định của agent trở nên đúng và tự nó không giúp bạn tuân thủ bất kỳ quy tắc nào. VERNOT chưa đạt phiên bản 1.0, mới chỉ được rà soát nội bộ và chưa có kiểm toán độc lập bên ngoài, và chưa có khách hàng nào trong lĩnh vực này. VERNOT ký bằng ML-DSA-44. Tên và số liệu trong ví dụ là bịa ra.</p>",
+ "faq": [
+  [
+   "Chữ ký VERNOT có phải là chữ ký điện tử theo 21 CFR Part 11 không?",
+   "Không. Chữ ký điện tử theo Part 11 là chữ ký của một người, kèm kiểm tra danh tính và một ý nghĩa được nêu rõ như rà soát hoặc phê duyệt. VERNOT ký bằng khóa của một agent. Nó có thể nằm trong một hệ thống đã thẩm định như một phần của bản ghi, nhưng chữ ký Part 11 của người vẫn được thực hiện thông qua hệ thống đó."
+  ],
+  [
+   "Thông điệp agent có chữ ký liên quan thế nào đến ALCOA+?",
+   "Chúng giúp với hai nguyên tắc của ALCOA+, có thể truy nguyên (attributable) và nguyên bản (original), đối với những gì agent tạo ra: mỗi thông điệp nêu khóa đã ký và mọi thay đổi đều làm hỏng chữ ký. Các nguyên tắc còn lại, như ghi nhận đồng thời (contemporaneous) và khả dụng (availability), phụ thuộc vào hệ thống của bạn."
+  ]
+ ]
+}

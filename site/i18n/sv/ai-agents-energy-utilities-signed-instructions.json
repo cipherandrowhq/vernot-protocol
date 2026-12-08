@@ -1,0 +1,19 @@
+{
+ "src": "37cc75fcfbe1",
+ "title": "Energi och nyttigheter: signerade instruktioner mellan nät- och anläggningsagenter",
+ "seoTitle": "AI-agenter inom energi och elförsörjning: signerade, kontrollerbara instruktioner",
+ "description": "Energibolag lägger till AI-agenter i driftplanering, felavhjälpning och fältarbete. Hur signering av varje instruktion med ML-DSA låter mottagaren avvisa en ändrad, felriktad eller återuppspelad order, och vad som överlåts åt NERC CIP-kontroller.",
+ "summary": "Ett ändrat börvärde, en felriktad arbetsorder eller en återuppspelad instruktion, avvisad innan någon agerar på den.",
+ "tldr": "<p>När en planeringsagent talar om för en anläggnings- eller fältagent vad den ska göra bör mottagaren veta vem som skickade instruktionen, att den inte ändrats, att den var avsedd för den och att den inte är en gammal som skickas igen. Att signera varje instruktion med avsändarens ML-DSA-44-nyckel ger mottagaren alla fyra kontrollerna. Det kompletterar NERC CIP-kontroller och nätverkssegmentering, det ersätter dem inte.</p>",
+ "body": "\n<h2>Där agenter skickar order</h2>\n<ul>\n<li>En prognosagent skickar ett driftschema till en anläggnings styragent.</li>\n<li>En avbrottsagent skapar arbetsorder för fältteam och deras assistenter.</li>\n<li>En laststyrningsagent säger åt byggnads- eller batteriagenter att minska lasten.</li>\n</ul>\n<p>Varje hopp är ett ställe där ett meddelande kan ändras, skickas till fel plats eller skickas två gånger.</p>\n\n<h2>Vad signeringen tillför</h2>\n<ol>\n<li>Den sändande agenten signerar instruktionen med sin egen nyckel och adresserar den till en mottagares nyckel-id.</li>\n<li>Mottagaren kontrollerar signaturen, mottagaren, aktualiteten och återuppspelning innan den agerar. Ett ändrat värde misslyckas med <code>bad_signature</code>, ett felriktat med <code>recipient_mismatch</code> och en återsändning med <code>replay</code>.</li>\n<li>Den signerar sin kvittens tillbaka, knuten till instruktionen, så att båda sidor har samma journal.</li>\n</ol>\n<p>Lägg till en <a href=\"https://cipherandrow.com/how-it-works.html\">stämpel</a> så får paret också en oberoende tidsstämpel, användbar när en händelsegranskning frågar vem som visste vad, och när.</p>\n\n<h2>Vad det inte gör</h2>\n<ul>\n<li>Det kontrollerar inte att en instruktion är säker. Spärrar och operatörsregler avgör fortfarande det.</li>\n<li>Det skyddar inte styrnätverket. Segmentering och åtkomstkontroll är fortfarande dina.</li>\n<li>Det täcker de meddelanden du signerar. Allt som skickas osignerat är vanlig trafik.</li>\n</ul>\n<p>Mönstret är samma som robotar använder: se <a href=\"/robots.html\">robotdemon</a>.</p>\n<p class=\"small\">VERNOT bevisar vilken nyckel som signerade ett meddelande, att det inte ändrades, vem det var till för och, med en stämpel, när en oberoende part såg det. Det gör inte en agents beslut korrekt och gör inte i sig att du följer någon regel. Det är ännu inte på 1.0, har bara genomgått interna granskningar och ingen extern granskning, och har inga kunder inom den här sektorn ännu. Det signerar med ML-DSA-44. Exempelnamn och siffror är påhittade.</p>",
+ "faq": [
+  [
+   "Hjälper signering av agentmeddelanden med NERC CIP?",
+   "Det kan stödja det, inte uppfylla det. NERC CIP-standarderna täcker åtkomst, ändringshantering, loggning med mera för cybertillgångar i det elektriska stamnätet. En signerad instruktion ger dig en journal över vilken nyckel som skickade vilken order, vilket hjälper vid utredningar och ändringsjournaler. Ditt efterlevnadsprogram avgör hur det passar in."
+  ],
+  [
+   "Varför post-kvant för system inom elförsörjning?",
+   "Nätutrustning och dess journaler är i drift i decennier. En signatur som gjorts med en klassisk nyckel idag kan förfalskas när det finns en stor kvantdator, så instruktioner som måste förbli bevisbara i åratal bör signeras med en post-kvantalgoritm som ML-DSA."
+  ]
+ ]
+}

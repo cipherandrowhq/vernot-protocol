@@ -1,0 +1,31 @@
+{
+ "src": "a023b0cfeb9f",
+ "title": "ML-DSA-44, 65 of 87? Groottes, snelheid en welke u kiest voor agentberichten",
+ "seoTitle": "ML-DSA-44 versus ML-DSA-65 versus ML-DSA-87: sleutelgroottes, handtekeninggroottes en snelheid",
+ "description": "ML-DSA-44-handtekeningen zijn 2.420 bytes, ML-DSA-65 3.309 en ML-DSA-87 4.627. Gemeten onderteken- en verificatietijden in JavaScript, de vergelijking met Ed25519 en welk niveau past bij berichten van AI-agents.",
+ "summary": "De drie FIPS 204-niveaus naast elkaar, met tijden die wij hebben gemeten, en waarom VERNOT vandaag met ML-DSA-44 ondertekent.",
+ "tldr": "<p>ML-DSA (FIPS 204) kent drie niveaus. ML-DSA-44 heeft een publieke sleutel van 1.312 bytes en een handtekening van 2.420 bytes; ML-DSA-65 1.952 en 3.309; ML-DSA-87 2.592 en 4.627. In onze JavaScript-test kostte ondertekenen 3,8, 7,0 en 7,2 ms. Voor agentberichten in grote volumes is ML-DSA-44 de praktische standaard, en daarmee ondertekent VERNOT vandaag. Kies ML-DSA-87 wanneer een regel het noemt, zoals CNSA 2.0 voor Amerikaanse systemen voor nationale veiligheid.</p>",
+ "body": "\n<h2>Naast elkaar</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Niveau</th><th>NIST-categorie</th><th>Publieke sleutel</th><th>Geheime sleutel</th><th>Handtekening</th><th>Ondertekenen</th><th>Verifiëren</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Niveau\">ML-DSA-44</td><td data-l=\"NIST-categorie\">2</td><td data-l=\"Publieke sleutel\">1.312 B</td><td data-l=\"Geheime sleutel\">2.560 B</td><td data-l=\"Handtekening\">2.420 B</td><td data-l=\"Ondertekenen\">3,8 ms</td><td data-l=\"Verifiëren\">1,0 ms</td></tr>\n<tr><td data-l=\"Niveau\">ML-DSA-65</td><td data-l=\"NIST-categorie\">3</td><td data-l=\"Publieke sleutel\">1.952 B</td><td data-l=\"Geheime sleutel\">4.032 B</td><td data-l=\"Handtekening\">3.309 B</td><td data-l=\"Ondertekenen\">7,0 ms</td><td data-l=\"Verifiëren\">2,5 ms</td></tr>\n<tr><td data-l=\"Niveau\">ML-DSA-87</td><td data-l=\"NIST-categorie\">5</td><td data-l=\"Publieke sleutel\">2.592 B</td><td data-l=\"Geheime sleutel\">4.896 B</td><td data-l=\"Handtekening\">4.627 B</td><td data-l=\"Ondertekenen\">7,2 ms</td><td data-l=\"Verifiëren\">3,1 ms</td></tr>\n<tr><td data-l=\"Niveau\">Ed25519 (niet post-kwantum)</td><td data-l=\"NIST-categorie\">n.v.t.</td><td data-l=\"Publieke sleutel\">32 B</td><td data-l=\"Geheime sleutel\">32 B</td><td data-l=\"Handtekening\">64 B</td><td data-l=\"Ondertekenen\">n.v.t.</td><td data-l=\"Verifiëren\">n.v.t.</td></tr>\n</tbody></table></div>\n<p class=\"small\">De groottes liggen vast in FIPS 204. De tijden zijn medianen die wij op 2026-12-06 hebben gemeten: Node.js 22, @noble/post-quantum 0.6.1, één core van een 2,1 GHz Intel Xeon-cloud-VM; mediaan van 200 keer ondertekenen/verifiëren, 50 keer sleutels genereren; de ondertekentijd verschilt per run. Uw cijfers zullen afwijken; de verhoudingen houden beter stand dan de absolute waarden.</p>\n\n<h2>Hoe wij hebben gemeten</h2>\n<p>Dit is het volledige script. Draai het zelf:</p>\n<pre><code>__CODE:ml-dsa-levels:1-18__</code></pre>\n\n<h2>Welk niveau voor agentberichten?</h2>\n<ul>\n<li><b>ML-DSA-44</b> wanneer u veel berichten ondertekent: toolaanroepen, berichten van agent naar agent, ontvangstbewijzen. Het is het kleinste en snelste niveau en valt in NIST-beveiligingscategorie 2: ongeveer even moeilijk te breken als het vinden van een SHA-256-collision.</li>\n<li><b>ML-DSA-65</b> wanneer u meer marge wilt en een paar honderd extra bytes per bericht er niet toe doen. Het is het niveau dat de WebCrypto-gids van Chrome als algemene standaard voorstelt.</li>\n<li><b>ML-DSA-87</b> wanneer een regel het noemt, zoals CNSA 2.0 voor Amerikaanse systemen voor nationale veiligheid, of voor sleutels die zelden ondertekenen en tientallen jaren mee moeten gaan.</li>\n</ul>\n<p>Grootte telt voor agents zwaarder dan het lijkt. Een handtekening van 2.420 bytes onder een bericht van 200 bytes maakt van ML-DSA het grootste deel van wat u verstuurt. Daarom hebben wij ook <a href=\"/blog/vernot-n-smaller-agent-messages.html\">VERNOT-N</a> gemaakt, een compacte codering voor het bericht eromheen.</p>\n\n<h2>Wat VERNOT doet</h2>\n<p>VERNOT ondertekent vandaag met ML-DSA-44, met een contextstring zodat een handtekening die voor het ene doel is gemaakt niet voor een ander kan worden hergebruikt. Opties voor ML-DSA-65 en ML-DSA-87 zijn gepland. Hebt u er nu een nodig, laat het ons dan weten op <a href=\"/community.html\">de communitypagina</a>. Voor een werkend voorbeeld in JavaScript, zie <a href=\"/blog/sign-ai-agent-messages-ml-dsa.html\">ML-DSA in JavaScript</a>.</p>",
+ "faq": [
+  [
+   "Wat is het verschil tussen ML-DSA-44, ML-DSA-65 en ML-DSA-87?",
+   "Het beveiligingsniveau en de grootte. Ze richten zich op NIST-beveiligingscategorieën 2, 3 en 5. Hogere niveaus hebben grotere sleutels en handtekeningen en zijn trager; alle drie zijn gestandaardiseerd in FIPS 204."
+  ],
+  [
+   "Hoe groot is een ML-DSA-handtekening?",
+   "2.420 bytes voor ML-DSA-44, 3.309 voor ML-DSA-65 en 4.627 voor ML-DSA-87. Een Ed25519-handtekening is 64 bytes."
+  ],
+  [
+   "ML-DSA of Ed25519: welke moet ik gebruiken?",
+   "Ed25519 is veel kleiner en prima voor alles wat alleen hoeft stand te houden tot er grote kwantumcomputers bestaan. Voor dossiers die jarenlang aantoonbaar moeten blijven, zoals goedkeuringen van agents, betalingen en audittrails, blijft een post-kwantumhandtekening als ML-DSA daarna werken. Sommige teams ondertekenen tijdens de overgang met beide."
+  ],
+  [
+   "Welk ML-DSA-niveau gebruikt VERNOT?",
+   "Vandaag ML-DSA-44. Opties voor ML-DSA-65 en ML-DSA-87 zijn gepland maar nog niet gebouwd."
+  ],
+  [
+   "Vereist CNSA 2.0 ML-DSA-87?",
+   "Ja, voor Amerikaanse systemen voor nationale veiligheid noemt CNSA 2.0 ML-DSA-87. VERNOT ondertekent met ML-DSA-44 en voldoet dus vandaag niet aan CNSA 2.0."
+  ]
+ ]
+}

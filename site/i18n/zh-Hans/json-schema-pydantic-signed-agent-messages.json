@@ -1,0 +1,19 @@
+{
+ "src": "1f42a03e3da5",
+ "title": "JSON Schema 与 VERNOT:格式正确,发送方也正确",
+ "seoTitle": "智能体消息的 JSON Schema 与 Pydantic:校验格式,验证发送方",
+ "description": "schema 检查消息格式是否正确,签名检查是谁发的。各自都会漏掉对方能发现的问题;先做签名检查,再做 schema 校验。",
+ "summary": "伪造的消息可以格式完美,受信任的智能体也可能发出有问题的消息。两种检查都需要。",
+ "tldr": "<p>JSON Schema、Pydantic 和结构化输出可以确保智能体消息的格式正确,但无法判断是谁发的。在我们的演示中,伪造的 $420 退款通过了 schema,却没通过发送方检查;而来自有缺陷智能体的真实消息(金额为负数)通过了签名,却没通过 schema。请先验证签名,再校验内容,然后再执行。</p>",
+ "body": "\n<h2>演示</h2>\n<pre><code>__CODE:crossovers2:62-71__</code></pre>\n<p>输出三行。伪造的消息:schema <code>true</code>,签名者 <code>false</code>。有缺陷但真实的消息:schema <code>false</code>,签名者 <code>true</code>。正常的消息:两者都是 <code>true</code>。</p>\n<div class=\"scroll\"><table><thead><tr><th>消息</th><th>仅用 schema</th><th>仅用 VERNOT</th><th>两者结合</th></tr></thead><tbody>\n<tr><td>格式良好的伪造消息</td><td>被接受</td><td>被拒绝</td><td>被拒绝</td></tr>\n<tr><td>受信任的智能体发送负数金额</td><td>被拒绝</td><td>被接受</td><td>被拒绝</td></tr>\n</tbody></table></div>\n<p>VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。演示运行在候选发布版本上;完整脚本为 <code>content/code/crossovers2.mts</code>。更多内容:<a href=\"/how-to-use.html\">如何使用 VERNOT</a>。</p>\n",
+ "faq": [
+  [
+   "应该按什么顺序?",
+   "先签名。它成本很低,而且对反正要拒绝的文本做校验没有意义。"
+  ],
+  [
+   "Pydantic 呢?",
+   "思路相同:先用 VERNOT 验证,再用您的 Pydantic 模型解析内容。演示使用的是 ajv,一个 JavaScript 的 JSON Schema 校验器。"
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "src": "5058f435648a",
+ "title": "SPIFFE en VERNOT: de aanroeper en de auteur, samen gecontroleerd",
+ "seoTitle": "SPIFFE-workload-identiteit en ondertekende agentberichten: vang gestolen sleutels en confused deputies",
+ "description": "mTLS met SPIFFE bewijst welke workload aanroept. VERNOT bewijst welke agent het bericht schreef. Eis dat beide overeenkomen en twee aanvallen die elk afzonderlijk worden gemist, worden gevangen. Volledige keten gemeten.",
+ "summary": "mTLS bewijst de aanroeper, een handtekening bewijst de auteur. Samen gecontroleerd vangen ze een gestolen sleutel die buiten de mesh wordt gebruikt en een geldige workload die gewijzigde tekst verstuurt.",
+ "tldr": "<p>SPIFFE geeft elke workload een identiteit, gecontroleerd via mTLS: het bewijst wie er aanroept, niet wie het bericht schreef. Een VERNOT-handtekening bewijst wie het schreef, niet wie het nu verstuurt. Bind de SPIFFE-ID van elke workload aan zijn VERNOT-sleutels en accepteer een bericht alleen als aanroeper en ondertekenaar overeenkomen. De SDK doet dit nu in één aanroep. In onze demo ving dat een ondertekend bericht dat van de verkeerde workload kwam en een gewijzigd bericht van een geldige workload. De volledige keten (handtekening, aanroeper, DID, schema, OpenTelemetry-span) kostte ongeveer 1.5 tot 2 ms per bericht.</p>",
+ "body": "\n<p><a href=\"https://spiffe.io/\">SPIFFE</a>-ID's zoals <code>spiffe://acme.example/ns/prod/sa/refunds</code> geven workloads een naam. Bind elke ID aan de VERNOT-sleutels waarmee die ondertekent, in de configuratie naast uw trust bundle.</p>\n<h2>De regel</h2>\n<pre><code>__CODE:crossovers2:53-60__</code></pre>\n<p>Print <code>accept</code>, dan <code>refuse: signer is not the caller</code>, dan <code>refuse: bad_signature</code>.</p>\n<p>De SDK heeft dit nu als één aanroep, <code>checkSpiffeCaller(result, peerSpiffeId, bindings)</code>. Het resultaat is <code>signer_not_caller</code>, <code>no_binding</code>, <code>untrusted_domain</code>, <code>bad_spiffe_id</code> of <code>not_verified</code> (concept, vóór 1.0).</p>\n<div class=\"scroll\"><table><thead><tr><th>Aanval</th><th>Alleen SPIFFE</th><th>Alleen VERNOT</th><th>Beide</th></tr></thead><tbody>\n<tr><td>Ondertekeningssleutel gestolen en gebruikt vanaf een andere workload</td><td>Alleen geweigerd als die workload niet mag aanroepen</td><td>Geaccepteerd: de handtekening is geldig</td><td>Geweigerd: de ondertekenaar is niet de aanroeper</td></tr>\n<tr><td>Geldige workload verstuurt gewijzigde of vervalste tekst</td><td>Geaccepteerd: de aanroeper is geldig</td><td>Geweigerd</td><td>Geweigerd</td></tr>\n</tbody></table></div>\n<h2>De hele keten, gemeten</h2>\n<pre><code>__CODE:crossovers2:73-90__</code></pre>\n<p>Over 200 berichten op één cloudcontainer: mediaan ongeveer 1.5 tot 2 ms, p95 ongeveer 2.3 ms, voor de handtekeningcontrole, de aanroeper- en DID-controles, het schema en een OpenTelemetry-span samen. Elk ondertekend bericht was 2,554 bytes. Dit is één run, geen benchmark.</p>\n<p>VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. De demo draait op de release candidate; het volledige script is <code>content/code/crossovers2.mts</code>. Meer: <a href=\"/how-to-use.html\">Zo gebruikt u VERNOT</a>.</p>",
+ "faq": [
+  [
+   "Is dit een echte SPIFFE-deployment?",
+   "Nee. De demo geeft de SPIFFE-ID van de peer als string door, zoals uw mTLS-laag zou doen na het controleren van het certificaat. De matchingregel is waar het om gaat."
+  ],
+  [
+   "Hoe zit het met legitieme relays?",
+   "Sta benoemde relay-workloads expliciet toe. Al het andere moet de ondertekenaar zelf zijn."
+  ]
+ ]
+}
