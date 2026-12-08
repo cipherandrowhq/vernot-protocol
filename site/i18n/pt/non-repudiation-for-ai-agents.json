@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "Não repúdio para agentes de IA: o que uma assinatura prova e o que não prova",
+  "seoTitle": "Não repúdio para agentes de IA: o que uma mensagem assinada prova (e o que não prova)",
+  "description": "Não repúdio: o remetente não pode negar depois o que assinou. Para agentes de IA exige chave por agente, assinatura dos bytes exatos, registro de chaves e horário independente. O que prova e o que não.",
+  "summary": "Quando a decisão de um agente é contestada, um log é a sua palavra contra a deles. Uma assinatura sobre a mensagem exata é evidência. Veja o que ela cobre.",
+  "tldr": "<p>Não repúdio para agentes de IA significa que o operador de um agente não pode negar depois que a chave do agente assinou uma determinada mensagem. São necessárias quatro coisas: uma chave mantida apenas por esse agente, uma assinatura sobre os bytes exatos enviados, um registro de qual chave pertencia a quem e quando, e um horário independente. Isso prova qual chave assinou o quê. Não prova que o conteúdo era verdadeiro, que uma pessoa o aprovou nem que a chave não foi roubada.</p>",
+  "body": "\n<h2>Por que isso importa agora</h2>\n<p>Quando os agentes de duas empresas combinam uma tarifa, aprovam um reembolso ou repassam uma tarefa, alguém um dia vai contestar. \"O nosso agente nunca enviou isso\" é fácil de dizer quando o único registro é um log no servidor do outro lado. Bancos, seguradoras e grandes compradores vão precisar de evidências melhores antes de deixar agentes movimentarem dinheiro de verdade.</p>\n\n<h2>As quatro partes</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Parte</th><th>Por que é necessária</th><th>No VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Parte\">Uma chave por agente</td><td data-l=\"Por quê\">Uma chave compartilhada não diz qual agente assinou</td><td data-l=\"No VERNOT\">Cada agente tem o próprio par de chaves ML-DSA-44; a chave secreta fica na sua máquina</td></tr>\n<tr><td data-l=\"Parte\">Uma assinatura sobre os bytes exatos</td><td data-l=\"Por quê\">Qualquer alteração, mesmo de um byte, precisa aparecer</td><td data-l=\"No VERNOT\">Toda mensagem é assinada, incluindo remetente, destinatário, id e horário</td></tr>\n<tr><td data-l=\"Parte\">Um registro de chaves confiável</td><td data-l=\"Por quê\">Você precisa mostrar que a chave era daquele agente e não estava revogada</td><td data-l=\"No VERNOT\">Um registro de chaves ou uma lista fixada, consultados pelo id da chave; as revogações têm data</td></tr>\n<tr><td data-l=\"Parte\">Um horário independente</td><td data-l=\"Por quê\">Quem assina define o próprio relógio</td><td data-l=\"No VERNOT\">Carimbos opcionais do VERNOT Cloud, guardados num log de recibos com evidência de adulteração</td></tr>\n</tbody></table></div>\n<p>As três primeiras são gratuitas e abertas. A quarta exige uma parte diferente das duas envolvidas na disputa, e é por isso que é um serviço hospedado. Veja <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">Uma assinatura prova quem, não quando</a>.</p>\n\n<h2>O que prova</h2>\n<ul>\n<li>Qual chave assinou a mensagem e, portanto, qual agente, se o registro de chaves mostrar que ela era daquele agente.</li>\n<li>Que a mensagem não mudou nem um único byte desde que foi assinada.</li>\n<li>A quem ela foi endereçada, e o seu id e horário assinados.</li>\n<li>Com um carimbo, que uma parte independente a viu num determinado momento e que a chave era válida naquele momento.</li>\n</ul>\n\n<h2>O que não prova</h2>\n<ul>\n<li><b>Que o conteúdo é verdadeiro.</b> Um agente pode assinar um número errado.</li>\n<li><b>Que uma pessoa o aprovou.</b> Se você precisa disso, a pessoa assina a aprovação com a própria chave.</li>\n<li><b>Que a chave não foi roubada.</b> Guarde as chaves num KMS ou HSM sempre que possível e revogue rápido. Um carimbo mostra se a chave ainda era válida naquele momento.</li>\n<li><b>Que é juridicamente vinculante.</b> É evidência; a admissibilidade cabe ao tribunal.</li>\n</ul>\n\n<h2>Para trabalho com vários agentes</h2>\n<p>Quando agentes repassam trabalho uns aos outros, cada repasse é uma mensagem assinada que aponta para a anterior. A cadeia mostra quem pediu o quê, quem repassou e o que voltou, em ordem, e ninguém pode remover ou reordenar uma etapa em silêncio. Veja <a href=\"/handoff-chains.html\">Cadeias de repasse assinadas</a>.</p>\n\n<h2>Experimente</h2>\n<p>O <a href=\"/quickstart.html\">Quickstart</a> assina e verifica uma mensagem em poucas linhas. O <a href=\"/checker.html\">verificador</a> verifica uma mensagem assinada no seu navegador e mostra exatamente o que falha quando um byte muda.</p>",
+  "faq": [
+    [
+      "O que é não repúdio para agentes de IA?",
+      "Significa que o operador de um agente de IA não pode negar de forma crível que a chave do agente assinou uma mensagem específica. Baseia-se numa chave de assinatura por agente, numa assinatura sobre a mensagem exata, num registro confiável da chave e num timestamp independente."
+    ],
+    [
+      "Logs dão não repúdio?",
+      "Não. Um log é escrito por uma das partes, então o outro lado pode dizer que ele foi alterado. Uma assinatura sobre a mensagem, verificável por qualquer pessoa com a chave pública do remetente, não depende de confiar em quem guardou o log."
+    ],
+    [
+      "Uma assinatura prova quando uma mensagem foi enviada?",
+      "Não. Uma assinatura prova quem assinou, não quando; o remetente define o horário dentro da mensagem. Para o horário, você precisa de um timestamp independente, como um carimbo de um terceiro que viu a mensagem assinada."
+    ],
+    [
+      "O não repúdio prova que uma pessoa aprovou a ação?",
+      "Não. Prova o que a chave do agente assinou. Se você precisa de prova de uma aprovação humana, a pessoa precisa assinar a aprovação com a própria chave."
+    ],
+    [
+      "Não repúdio é o mesmo que ser juridicamente vinculante?",
+      "Não. É evidência. Se um registro assinado é admissível ou vinculante é uma questão para um tribunal e para o contrato entre as partes. Nada aqui é aconselhamento jurídico."
+    ]
+  ]
+}

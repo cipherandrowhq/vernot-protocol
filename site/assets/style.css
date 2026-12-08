@@ -1018,3 +1018,17 @@ pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lv-opt td::before{content:attr(data-l);float:left;width:120px;margin-left:-132px;color:var(--soft);font:13px/1.5 "Geist",sans-serif}
 }
 pre.agent-prompt{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Term explanations: an (i) button opens a short note on hover, keyboard focus or tap (lib/tips.mjs). */
+.tip{position:relative;display:inline-block;vertical-align:-.3em;line-height:1}
+.tip-b{display:inline-grid;place-items:center;width:24px;height:24px;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:none;color:var(--soft);cursor:help}
+.tip-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.tip-b:hover,.tip.open .tip-b{color:var(--accent-ink)}
+.tip-c{display:none;position:absolute;z-index:60;top:calc(100% + 2px);inset-inline-start:-8px;width:max-content;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px rgb(0 0 0/.14);font-size:14px;font-weight:400;line-height:1.45;text-align:start;white-space:normal;letter-spacing:0;text-transform:none}
+.tip-c b{display:block;margin-bottom:2px;font-weight:600}
+.tip-c a{color:var(--accent-ink);white-space:nowrap}
+.tip:hover .tip-c,.tip:focus-within .tip-c,.tip.open .tip-c{display:block}
+.tip.shut .tip-c{display:none}
+.tip-c::before{content:"";position:absolute;inset:-8px 0 auto;height:8px}
+.more-link{margin-inline-start:.4em;font-size:.9em;color:var(--accent-ink);white-space:nowrap}
+@media print{.tip{display:none}}

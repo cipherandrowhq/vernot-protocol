@@ -1,4 +1,4 @@
-// Signed webhooks and API calls (preview). Run from a checkout of draft PR 86:
+// Signed webhooks and API calls. Run from a checkout of the VERNOT repo:
 //   cp signed-webhooks.mts benchmark/ && npx tsx benchmark/signed-webhooks.mts
 import {
   generateSigningKey, publicEntry, trustKeySet, signWebhook, verifyWebhook,

@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "Nepopiratelnost pro AI agenty: co podpis prokazuje a co ne",
+  "seoTitle": "Nepopiratelnost (non-repudiation) pro AI agenty: co podepsaná zpráva prokazuje (a co ne)",
+  "description": "Nepopiratelnost znamená, že odesílatel nemůže později popřít zprávu, kterou podepsal. U AI agentů to chce klíč pro každého agenta, podpis přesných bajtů, důvěryhodný záznam klíče a nezávislý čas.",
+  "summary": "Když je rozhodnutí agenta zpochybněno, log je tvrzení proti tvrzení. Podpis nad přesnou zprávou je důkaz. Tady je, co pokrývá.",
+  "tldr": "<p>Nepopiratelnost pro AI agenty znamená, že provozovatel agenta nemůže později popřít, že klíč agenta podepsal danou zprávu. Potřebuje čtyři věci: klíč, který má jen ten agent, podpis nad přesně těmi bajty, které byly odeslány, záznam o tom, který klíč komu a kdy patřil, a nezávislý čas. Prokazuje, který klíč co podepsal. Neprokazuje, že obsah byl pravdivý, že ho schválil člověk, ani že klíč nebyl ukraden.</p>",
+  "body": "\n<h2>Proč na tom záleží teď</h2>\n<p>Když se agenti dvou firem dohodnou na sazbě, schválí refundaci nebo předají úkol, někdo to jednoho dne zpochybní. \"Náš agent nic takového neposlal\" se snadno řekne, když jediným záznamem je log na serveru druhé strany. Banky, pojišťovny a velcí odběratelé budou potřebovat lepší důkazy, než nechají agenty hýbat skutečnými penězi.</p>\n\n<h2>Čtyři části</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Část</th><th>Proč je potřeba</th><th>Ve VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Část\">Jeden klíč pro každého agenta</td><td data-l=\"Proč\">Sdílený klíč nedokáže říct, který agent podepsal</td><td data-l=\"Ve VERNOT\">Každý agent má vlastní pár klíčů ML-DSA-44; tajný klíč zůstává na jeho stroji</td></tr>\n<tr><td data-l=\"Část\">Podpis nad přesnými bajty</td><td data-l=\"Proč\">Každá změna, i jediného bajtu, musí být vidět</td><td data-l=\"Ve VERNOT\">Každá zpráva je podepsána, včetně odesílatele, adresáta, id a času</td></tr>\n<tr><td data-l=\"Část\">Důvěryhodný záznam klíče</td><td data-l=\"Proč\">Musíte prokázat, že klíč patřil tomu agentovi a nebyl zneplatněn</td><td data-l=\"Ve VERNOT\">Registr klíčů nebo připnutý seznam, vyhledávaný podle id klíče; zneplatnění jsou datovaná</td></tr>\n<tr><td data-l=\"Část\">Nezávislý čas</td><td data-l=\"Proč\">Podepisující si nastavuje vlastní hodiny</td><td data-l=\"Ve VERNOT\">Volitelná razítka z VERNOT Cloud, uchovávaná v logu dokladů, na kterém je manipulace vidět</td></tr>\n</tbody></table></div>\n<p>První tři jsou zdarma a otevřené. Čtvrtá potřebuje jinou stranu než ty dvě ve sporu, a proto je to hostovaná služba. Viz <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">Podpis prokazuje kdo, ne kdy</a>.</p>\n\n<h2>Co prokazuje</h2>\n<ul>\n<li>Který klíč zprávu podepsal, a tedy který agent, pokud záznam klíče ukazuje, že patřil tomu agentovi.</li>\n<li>Že se zpráva od podpisu nezměnila ani o jediný bajt.</li>\n<li>Komu byla adresována, a její podepsané id a čas.</li>\n<li>S razítkem: že ji nezávislá strana viděla v daném čase a že klíč byl tehdy platný.</li>\n</ul>\n\n<h2>Co neprokazuje</h2>\n<ul>\n<li><b>Že je obsah pravdivý.</b> Agent může podepsat chybné číslo.</li>\n<li><b>Že ji schválil člověk.</b> Pokud to potřebujete, člověk podepíše schválení vlastním klíčem.</li>\n<li><b>Že klíč nebyl ukraden.</b> Kde to jde, uchovávejte klíče v KMS nebo HSM a zneplatňujte rychle. Razítko ukáže, zda byl klíč v tu dobu ještě platný.</li>\n<li><b>Že je právně závazná.</b> Je to důkaz; o přípustnosti rozhoduje soud.</li>\n</ul>\n\n<h2>Pro práci více agentů</h2>\n<p>Když si agenti předávají práci, každé předání je podepsaná zpráva, která odkazuje na tu předchozí. Řetězec ukazuje, kdo o co žádal, kdo to předal dál a co se vrátilo, v pořadí, a nikdo nemůže nenápadně vypustit nebo přeházet krok. Viz <a href=\"/handoff-chains.html\">Podepsané řetězce předání</a>.</p>\n\n<h2>Vyzkoušejte to</h2>\n<p><a href=\"/quickstart.html\">Rychlý start</a> podepíše a ověří zprávu na pár řádcích. <a href=\"/checker.html\">Ověřovač</a> ověří podepsanou zprávu ve vašem prohlížeči a ukáže přesně, co selže, když se změní jeden bajt.</p>",
+  "faq": [
+    [
+      "Co je nepopiratelnost pro AI agenty?",
+      "Znamená, že provozovatel AI agenta nemůže věrohodně popřít, že klíč agenta podepsal konkrétní zprávu. Opírá se o podpisový klíč pro každého agenta, podpis nad přesnou zprávou, důvěryhodný záznam klíče a nezávislé časové razítko."
+    ],
+    [
+      "Dávají logy nepopiratelnost?",
+      "Ne. Log zapisuje jedna ze stran, takže druhá strana může tvrdit, že byl změněn. Podpis nad zprávou, který může zkontrolovat kdokoli s veřejným klíčem odesílatele, nezávisí na důvěře v toho, kdo log vedl."
+    ],
+    [
+      "Prokazuje podpis, kdy byla zpráva odeslána?",
+      "Ne. Podpis prokazuje, kdo podepsal, ne kdy; čas uvnitř zprávy nastavuje odesílatel. Pro čas potřebujete nezávislé časové razítko, například razítko od třetí strany, která podepsanou zprávu viděla."
+    ],
+    [
+      "Prokazuje nepopiratelnost, že akci schválil člověk?",
+      "Ne. Prokazuje, co podepsal klíč agenta. Pokud potřebujete doklad o lidském schválení, musí ten člověk schválení podepsat vlastním klíčem."
+    ],
+    [
+      "Je nepopiratelnost totéž co právní závaznost?",
+      "Ne. Je to důkaz. Zda je podepsaný záznam přípustný nebo závazný, je otázkou pro soud a pro smlouvu mezi stranami. Nic zde není právní radou."
+    ]
+  ]
+}

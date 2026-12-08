@@ -5,6 +5,8 @@
 .hm-hero{padding-top:clamp(64px,10vw,140px);padding-bottom:clamp(28px,4vw,48px);text-align:center}
 .hm-hero h1{font-size:clamp(42px,7vw,84px);line-height:1.02;letter-spacing:-.035em;max-width:16ch;margin:0 auto}
 .hm-lede{font-size:clamp(18px,1.7vw,21px);line-height:1.5;color:var(--soft);max-width:36em;margin:28px auto 0}
+.hm-tag{font-size:clamp(18px,1.9vw,23px);line-height:1.35;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin:22px auto 0}
+.hm-tag+.hm-lede{margin-top:14px}
 .hm-hero .actions{justify-content:center;margin-top:36px}
 .hm-hero .small{margin-top:20px}
 .btn.hm-big{min-height:52px;padding:0 28px;font-size:16px}

@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "Chống chối bỏ cho AI agent: một chữ ký chứng minh gì, và không chứng minh gì",
+  "seoTitle": "Chống chối bỏ (non-repudiation) cho AI agent: thông điệp có chữ ký chứng minh được gì",
+  "description": "Chống chối bỏ nghĩa là bên gửi không thể phủ nhận thông điệp mình đã ký. Với AI agent, cần khóa riêng, chữ ký trên đúng byte, bản ghi khóa tin cậy và thời gian độc lập.",
+  "summary": "Khi quyết định của một agent bị tranh chấp, nhật ký chỉ là lời bạn đối lại lời họ. Một chữ ký trên chính xác thông điệp là bằng chứng. Đây là những gì nó bao phủ.",
+  "tldr": "<p>Chống chối bỏ cho AI agent nghĩa là bên vận hành một agent sau này không thể phủ nhận rằng khóa của agent đã ký một thông điệp nhất định. Nó cần bốn thứ: một khóa chỉ agent đó nắm giữ, một chữ ký trên chính xác các byte đã gửi, một bản ghi cho biết khóa nào thuộc về ai và khi nào, và một thời gian độc lập. Nó chứng minh khóa nào đã ký cái gì. Nó không chứng minh nội dung là đúng, rằng một người đã phê duyệt, hay rằng khóa không bị đánh cắp.</p>",
+  "body": "\n<h2>Vì sao điều này quan trọng lúc này</h2>\n<p>Khi agent của hai công ty thống nhất một mức giá, phê duyệt một khoản hoàn tiền hay chuyển giao một tác vụ, một ngày nào đó sẽ có người tranh chấp. \"Agent của chúng tôi chưa bao giờ gửi cái đó\" là câu dễ nói khi bản ghi duy nhất là một nhật ký trên máy chủ của phía bên kia. Ngân hàng, công ty bảo hiểm và những bên mua lớn sẽ cần bằng chứng tốt hơn trước khi để agent di chuyển tiền thật.</p>\n\n<h2>Bốn thành phần</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Thành phần</th><th>Vì sao cần</th><th>Trong VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Thành phần\">Một khóa cho mỗi agent</td><td data-l=\"Vì sao\">Một khóa dùng chung không thể cho biết agent nào đã ký</td><td data-l=\"Trong VERNOT\">Mỗi agent có cặp khóa ML-DSA-44 riêng; khóa bí mật ở lại trên máy của nó</td></tr>\n<tr><td data-l=\"Thành phần\">Một chữ ký trên chính xác các byte</td><td data-l=\"Vì sao\">Mọi thay đổi, dù chỉ một byte, đều phải lộ ra</td><td data-l=\"Trong VERNOT\">Mọi thông điệp đều được ký, bao gồm người gửi, người nhận, id và thời gian</td></tr>\n<tr><td data-l=\"Thành phần\">Một bản ghi khóa đáng tin cậy</td><td data-l=\"Vì sao\">Bạn phải chứng minh khóa là của agent đó và chưa bị thu hồi</td><td data-l=\"Trong VERNOT\">Một registry khóa hoặc danh sách ghim, tra theo key id; các lần thu hồi đều có ngày</td></tr>\n<tr><td data-l=\"Thành phần\">Một thời gian độc lập</td><td data-l=\"Vì sao\">Bên ký tự đặt đồng hồ của mình</td><td data-l=\"Trong VERNOT\">Các stamp tùy chọn từ VERNOT Cloud, lưu trong một nhật ký biên nhận có tính phát hiện giả mạo (tamper-evident)</td></tr>\n</tbody></table></div>\n<p>Ba thành phần đầu là miễn phí và mở. Thành phần thứ tư cần một bên khác ngoài hai bên đang tranh chấp, vì thế nó là một dịch vụ được lưu trữ. Xem <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">Chữ ký chứng minh ai, không phải khi nào</a>.</p>\n\n<h2>Nó chứng minh gì</h2>\n<ul>\n<li>Khóa nào đã ký thông điệp, và do đó agent nào, nếu bản ghi khóa cho thấy khóa đó là của agent ấy.</li>\n<li>Rằng thông điệp không thay đổi dù chỉ một byte kể từ khi được ký.</li>\n<li>Thông điệp được gửi cho ai, cùng id và thời gian đã ký của nó.</li>\n<li>Với một stamp, rằng một bên độc lập đã thấy nó vào một thời điểm nhất định, và rằng khóa còn hiệu lực khi đó.</li>\n</ul>\n\n<h2>Nó không chứng minh gì</h2>\n<ul>\n<li><b>Rằng nội dung là đúng.</b> Một agent có thể ký một con số sai.</li>\n<li><b>Rằng một người đã phê duyệt.</b> Nếu bạn cần điều đó, người đó ký phê duyệt bằng khóa của chính họ.</li>\n<li><b>Rằng khóa không bị đánh cắp.</b> Hãy giữ khóa trong KMS hoặc HSM khi có thể, và thu hồi nhanh. Một stamp cho thấy khóa có còn hiệu lực vào thời điểm đó hay không.</li>\n<li><b>Rằng nó có giá trị ràng buộc pháp lý.</b> Nó là bằng chứng; việc có được chấp nhận hay không là do tòa án quyết định.</li>\n</ul>\n\n<h2>Với công việc nhiều agent</h2>\n<p>Khi các agent chuyển giao công việc cho nhau, mỗi lần chuyển giao là một thông điệp có chữ ký trỏ đến thông điệp trước đó. Chuỗi này cho thấy ai đã yêu cầu gì, ai đã chuyển tiếp và kết quả trả về là gì, theo thứ tự, và không ai có thể lặng lẽ bỏ hay đảo thứ tự một bước. Xem <a href=\"/handoff-chains.html\">Chuỗi chuyển giao có chữ ký</a>.</p>\n\n<h2>Dùng thử</h2>\n<p><a href=\"/quickstart.html\">Quickstart</a> ký và xác minh một thông điệp trong vài dòng. <a href=\"/checker.html\">Công cụ kiểm tra</a> xác minh một thông điệp đã ký ngay trong trình duyệt của bạn, và cho thấy chính xác cái gì thất bại khi một byte thay đổi.</p>",
+  "faq": [
+    [
+      "Chống chối bỏ cho AI agent là gì?",
+      "Nghĩa là bên vận hành một AI agent không thể phủ nhận một cách đáng tin rằng khóa của agent đã ký một thông điệp cụ thể. Nó dựa trên một khóa ký riêng cho mỗi agent, một chữ ký trên chính xác thông điệp, một bản ghi khóa đáng tin cậy và một dấu thời gian độc lập."
+    ],
+    [
+      "Nhật ký có mang lại chống chối bỏ không?",
+      "Không. Nhật ký do một trong các bên viết ra, nên phía bên kia có thể nói nó đã bị sửa. Một chữ ký trên thông điệp, mà bất kỳ ai có khóa công khai của người gửi đều kiểm tra được, không phụ thuộc vào việc tin bên giữ nhật ký."
+    ],
+    [
+      "Chữ ký có chứng minh thông điệp được gửi khi nào không?",
+      "Không. Chữ ký chứng minh ai đã ký, không phải khi nào; người gửi tự đặt thời gian bên trong thông điệp. Để có thời gian, bạn cần một dấu thời gian độc lập, chẳng hạn một stamp từ một bên thứ ba đã thấy thông điệp đã ký."
+    ],
+    [
+      "Chống chối bỏ có chứng minh một người đã phê duyệt hành động không?",
+      "Không. Nó chứng minh những gì khóa của agent đã ký. Nếu bạn cần bằng chứng về sự phê duyệt của con người, người đó phải ký phê duyệt bằng khóa của chính họ."
+    ],
+    [
+      "Chống chối bỏ có giống với ràng buộc pháp lý không?",
+      "Không. Nó là bằng chứng. Việc một bản ghi có chữ ký có được chấp nhận hay có giá trị ràng buộc hay không là câu hỏi dành cho tòa án và hợp đồng giữa các bên. Không có gì ở đây là tư vấn pháp lý."
+    ]
+  ]
+}

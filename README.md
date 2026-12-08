@@ -75,9 +75,14 @@ replayed:  false (replay)
 tampered:  false (bad_signature)
 ```
 
-The code is in `examples/quickstart.ts`. For a private message, signed and
-then encrypted to one recipient, run `npm run example:encrypt`
-(`examples/encrypt.ts`).
+The code is in `examples/quickstart.ts`. More examples, each one command and
+no network:
+
+| Command | What it shows |
+| --- | --- |
+| `npm run example:mcp` | An MCP tool call and its result, signed with the `withVernot` wrapper. A changed argument is refused before the tool runs (`examples/mcp-tool-call.ts`). |
+| `npm run example:handoff` | A planner, an approver and an executor in two companies. The executor acts only on a signed order plus an approval that answers it. A forged approval and a message meant for someone else are refused (`examples/agent-handoff.ts`). |
+| `npm run example:encrypt` | A message signed and then encrypted to one recipient (`examples/encrypt.ts`). |
 
 ## Why post-quantum now
 
@@ -151,7 +156,8 @@ Wrappers for MCP tool calls and A2A messages are in `src/vernot/wrap/`. The
 envelope travels in `_meta["vernot/envelope"]` over MCP and in message
 `metadata["vernot/envelope"]` over A2A. Draft bindings for x402, AP2, UCP and
 ACP are in `src/vernot/x402RequestReceipt.ts` and `src/vernot/commerce/`, and
-signed webhooks (preview) in `src/vernot/webhooks/`. None of these bindings is
+signed webhooks, API calls, responses and streams in `src/vernot/webhooks/`
+(senders and receivers for Node, Python and Go in `kit/vernot-webhooks/`). None of these bindings is
 endorsed by the projects they extend.
 
 For Python (`pip install vernot`):
@@ -202,7 +208,7 @@ you cannot change, `kit/vernot-gateway/` signs the traffic between two gateways.
 | `npm/` | Build of the `@vernotprotocol/sdk` package |
 | `test-vectors/` | Vectors every implementation should pass |
 | `harness/` | NIST ACVP, Wycheproof and X-Wing known answers, fuzzing, benchmarks |
-| `examples/` | The quickstart and the encryption example |
+| `examples/` | The quickstart, an MCP tool call, a three-agent handoff and encryption |
 | `site/` | Source of vernot.dev, including the browser checker |
 
 The proofs (Tamarin and ProVerif) cover signed binary messages (NQ versions 1
@@ -252,14 +258,41 @@ CI runs the same steps on every pull request (`.github/workflows/ci.yml`).
 
 Pre-1.0. The format may still change before the first stable release.
 
+You can pilot it today. Signing and verifying run locally, need no account and
+send nothing to anyone, so a team can try it on a staging workflow or beside an
+existing audit log: sign what your agents send, verify what they receive, and
+keep the signed messages as the record. Message text never has to leave your
+systems. Start with the [examples](#try-it-in-a-minute) or the
+[quickstart](https://vernot.dev/quickstart.html).
+
 - It has had internal review only, no independent audit yet.
 - The post-quantum code comes from `@noble/post-quantum`, which has not had
   an independent audit. None of the crypto is a FIPS 140-3 validated module.
 - ML-DSA-44 is NIST security category 2. It is not CNSA 2.0.
 
-Do not rely on it yet for anything you cannot afford to lose. A signature
+Until it reaches 1.0, do not make it the only thing between you and a loss you
+cannot afford. A signature
 proves which key signed a message and that it is unchanged, not that what it
 says is true. `SECURITY.md` lists what VERNOT does not protect against.
+
+## Hosted infrastructure (VERNOT Cloud)
+
+The SDKs, the MCP server and the self-hosted gateway in this repo sign, encrypt
+and verify locally, with no dependency on us. Everything here is Apache-2.0.
+
+Teams whose agents work across company lines can also use shared infrastructure
+that does not belong inside a library. VERNOT Cloud, run by Cipher & Row, is the
+hosted service for that:
+
+- **Key registry and revocation:** look up and check a counterparty's agent keys
+  without pinning each one by hand.
+- **Receipt log:** stamps recorded in an append-only Merkle log (RFC 9162) with
+  signed checkpoints, so a message can be proven years later. It keeps message
+  hashes and results, not message text.
+
+VERNOT Cloud is on a waitlist and opens in Q1 2027. Join it, or see prices, at
+[vernot.dev](https://vernot.dev) (the Cloud site is
+[cipherandrow.com](https://cipherandrow.com)). Nothing in this repo needs it.
 
 ## Writing your own implementation
 
@@ -283,6 +316,10 @@ Signing is randomised, so check signatures by verifying them, not by comparing
 bytes. Conformance is self-declared: there is no fee and no certification mark.
 
 ## Learn more
+
+Packages: [@vernotprotocol/sdk on npm](https://www.npmjs.com/package/@vernotprotocol/sdk),
+[vernot on PyPI](https://pypi.org/project/vernot/) and
+[@vernotprotocol/mcp on npm](https://www.npmjs.com/package/@vernotprotocol/mcp).
 
 On vernot.dev:
 

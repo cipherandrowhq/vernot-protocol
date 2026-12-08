@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Qu'est-ce que c'est ?",
+    "more": "En savoir plus"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Horodatage",
+      "text": "Notre contre-signature sur un message signé. Nous vérifions la signature et la clé, puis signons le résultat avec notre propre clé et l'heure. Chacun peut le vérifier plus tard sans nous demander.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Journal de reçus",
+      "text": "Chaque horodatage entre dans un journal que personne ne peut modifier discrètement, nous compris. Votre reçu est accompagné d'une preuve qu'il figure dans le journal, et il se vérifie hors ligne.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Registre de clés",
+      "text": "L'endroit où vos partenaires consultent les clés publiques de vos agents. Lorsque vous révoquez une clé, le flux de révocation en informe aussitôt chaque vérificateur.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Jeu de règles",
+      "text": "Les contrôles que nous exécutons avant d'horodater, par exemple quels agents peuvent envoyer quels types de messages, et à qui.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Horodatage à l'aveugle",
+      "text": "Vous n'envoyez qu'une empreinte du message signé et sa signature, jamais le contenu. Nous prouvons quand même qui l'a signé et quand.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Ancrage d'horodatage",
+      "text": "Chaque heure, une empreinte de tout le journal de reçus est enregistrée auprès de services publics d'horodatage externes, si bien que même nous ne pourrions pas le réécrire sans que cela se voie. Pas encore disponible.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Notation des messages",
+      "text": "Un score de risque facultatif de 0 à 100 pour chaque message horodaté : formules d'injection de prompt, promesses risquées, raisonnement divulgué et liens douteux. Fondé sur des règles, sans modèle d'IA, et séparé des vérifications de signature.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Témoins indépendants",
+      "text": "Des tiers qui signent aussi les points de contrôle de notre journal, pour que vous n'ayez pas à faire confiance à nous seuls. Prévu, pas encore disponible.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Point de contrôle",
+      "text": "Notre signature sur l'ensemble du journal de reçus à un instant donné. Dès que vous avez vu un point de contrôle, aucun reçu qu'il couvre ne peut être retiré ou antidaté sans que cela se voie.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Siège",
+      "text": "Une personne de votre équipe qui peut se connecter au tableau de bord VERNOT Cloud. Les agents et les clés API n'utilisent pas de sièges.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Authentification unique (SSO)",
+      "text": "Votre équipe se connecte avec l'identifiant de votre entreprise, par exemple Okta, Microsoft Entra ID ou Google Workspace, au lieu de liens par e-mail.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Provisionnement des utilisateurs (SCIM)",
+      "text": "Lorsqu'une personne arrive dans l'annuaire de votre entreprise ou le quitte, elle est ajoutée à VERNOT Cloud ou retirée automatiquement.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Passerelle auto-hébergée",
+      "text": "Un programme gratuit que vous exécutez à côté de vos propres services. Il signe et vérifie leur trafic à leur place, sans que vous ayez à modifier leur code.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Conservation",
+      "text": "La durée pendant laquelle nous conservons vos reçus. Chaque offre les garde 7 ans ; cette option les garde plus longtemps.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Clé dans un KMS cloud",
+      "text": "La clé de signature de votre agent est créée et conservée dans un service de clés cloud (KMS), si bien que la clé privée ne quitte jamais son matériel sécurisé.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "La norme de signature post-quantique publiée par le NIST en 2024 (FIPS 204). VERNOT signe par défaut avec ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

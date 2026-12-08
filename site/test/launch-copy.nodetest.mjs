@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 
 const here = new URL("..", import.meta.url).pathname;
 const out = mkdtempSync(join(tmpdir(), "vernot-launch-"));
-execFileSync(process.execPath, ["build.mjs"], { cwd: here, env: { ...process.env, LAUNCH: "1", OUT_DIR: out }, stdio: "ignore" });
+execFileSync(process.execPath, ["build.mjs"], { cwd: here, env: { ...process.env, LAUNCH: "1", LAUNCH_DATE: "2026-12-08", OUT_DIR: out }, stdio: "ignore" });
 const files = [];
 const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(html|md|txt|json|xml)$/.test(f) || f === "_redirects") files.push(p); } };
 walk(out);
@@ -37,4 +37,15 @@ test("no status link while the status page does not exist", () => {
 test("old vernot.dev links to the moved waitlist page redirect to the Cloud site", () => {
   const r = text.find(([p]) => p === "/_redirects")?.[1] ?? "";
   assert.match(r, /^\/early-access\.html https:\/\/\S+\/early-access\.html 301$/m);
+});
+test("the launch build links the open repo", () => {
+  const home = text.find(([p]) => p === "/index.html")[1];
+  assert.match(home, /href="https:\/\/github\.com\/[^"]+\/vernot-protocol"/);
+  assert.match(text.find(([p]) => p === "/llms.txt")[1], /github\.com\/\S+\/vernot-protocol/);
+});
+
+test("llms.txt carries the install lines and a sign/verify snippet, and is not cut short", () => {
+  const llms = text.find(([p]) => p === "/llms.txt")[1];
+  for (const s of ["npm install @vernotprotocol/sdk", "pip install vernot", "claude mcp add vernot", "sender.sign(", "receiver.verify(", "/llms-full.txt", "## Optional"]) assert.ok(llms.includes(s), `llms.txt lacks ${s}`);
+  assert.ok(llms.trimEnd().endsWith(")") || llms.trimEnd().length > 20000);
 });

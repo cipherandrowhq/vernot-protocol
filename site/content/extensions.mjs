@@ -9,8 +9,8 @@ const ROWS = [
   ["AP2", "Evidence records for intent, cart and payment mandates. The mandate signatures are verified as they are (ES256, SD-JWT), and each result is logged, joined by the hashes AP2 already uses.", "Draft binding in the reference code", "/blog/ap2-mandate-receipts.html"],
   ["UCP", "A capability that records checkout sessions and order confirmations as evidence records, so a merchant and a platform hold the same signed trail.", "Draft binding in the reference code", "/blog/ucp-quantum-safe-checkout.html"],
   ["ACP", "Evidence records for agentic checkout and delegated payment tokens, kept beside the existing request signatures.", "Draft binding in the reference code", "/blog/acp-agentic-checkout-evidence.html"],
-  ["Standard Webhooks", "ML-DSA-44 token <code>vn1</code> in the <code>webhook-signature</code> header, beside optional Ed25519 (<code>v2a</code>) and HMAC (<code>v1</code>). Public key, no shared secret.", "Preview, may change before 1.0", "/signed-webhooks.html"],
-  ["HTTP Message Signatures", "RFC 9421 with <code>alg</code> <code>ml-dsa-44</code> for signed API calls.", "Preview, may change before 1.0", "/signed-webhooks.html"],
+  ["Standard Webhooks", "ML-DSA-44 token <code>vn1</code> in the <code>webhook-signature</code> header, beside optional Ed25519 (<code>v2a</code>) and HMAC (<code>v1</code>). Public key, no shared secret.", "In the reference code and receiver kits", "/signed-webhooks.html"],
+  ["HTTP Message Signatures", "RFC 9421 with <code>alg</code> <code>ml-dsa-44</code> for signed API calls.", "In the reference code and receiver kits", "/signed-webhooks.html"],
 ];
 
 export const extensions = {

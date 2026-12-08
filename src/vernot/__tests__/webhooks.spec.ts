@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   generateSigningKey, publicEntry, trustKeySet, signWebhook, verifyWebhook, verifyHmacV1,
-  signHttpMessage, verifyHttpMessage, webhookReceiptWire, receiptWireMatches, b64,
+  signHttpMessage, verifyHttpMessage, signHttpResponse, verifyHttpResponse, signatureBase, WebhookStreamSigner, WebhookStreamVerifier, encodeMark, parseMark, streamBindingForWebhook, streamBindingForRequest, webhookReceiptWire, receiptWireMatches, b64,
   type SigningKey, type TrustedKey, type WebhookFacts,
 } from "../webhooks";
 import { ReplayGuard } from "../replayGuard";
@@ -145,6 +145,204 @@ describe("signed API calls (RFC 9421, alg ml-dsa-44)", () => {
     }
   });
 });
+
+describe("signed API responses (RFC 9421 section 2.4)", () => {
+  const server = generateSigningKey("ml-dsa-44", seed(7));
+  const req0 = { method: "POST", url: "https://api.example.com/v1/payments", headers: { "content-type": "application/json" } as Record<string, string>, body: '{"amount":4200}' };
+  const signedReq = (nonce = "r-1", body = req0.body) => {
+    const add = signHttpMessage({ ...req0, body }, [pq], { created: NOW / 1000, nonce });
+    return { ...req0, body, headers: { ...req0.headers, ...add } };
+  };
+  const res0 = { status: 201, headers: { "content-type": "application/json" } as Record<string, string>, body: '{"id":"pay_1","status":"ok"}' };
+  const signRes = (req: ReturnType<typeof signedReq>, keys: SigningKey[] = [server], extra = {}) => {
+    const add = signHttpResponse(res0, req, keys, { created: NOW / 1000, nonce: "s-1", ...extra });
+    return { ...res0, headers: { ...res0.headers, ...add } };
+  };
+
+  it("signs a response bound to the request and its signature", async () => {
+    const req = signedReq();
+    const res = signRes(req);
+    expect(res.headers["signature-input"]).toContain('("@status" "content-digest" "@method";req "@target-uri";req "signature";req;key="vn")');
+    expect(res.headers["signature-input"]).toContain('tag="vernot-api-response"');
+    expect(await verifyHttpResponse(res, req, { keys: trust(server), now })).toMatchObject({ ok: true, keyId: server.keyId });
+  });
+
+  it("puts the request signature member in the signature base", () => {
+    const req = signedReq();
+    const res = signRes(req);
+    const inp = res.headers["signature-input"].slice(3);
+    const base = signatureBase(res, ["@status", "content-digest", "@method;req", "@target-uri;req", 'signature;req;key="vn"'], inp, req)!;
+    const vn = /vn=(:[^:]+:)/.exec(req.headers.signature)![1];
+    expect(base.split("\n")).toEqual([
+      '"@status": 201',
+      `"content-digest": ${res.headers["content-digest"]}`,
+      '"@method";req: POST',
+      '"@target-uri";req: https://api.example.com/v1/payments',
+      `"signature";req;key="vn": ${vn}`,
+      `"@signature-params": ${inp}`,
+    ]);
+  });
+
+  it("refuses a changed status or body", async () => {
+    const req = signedReq();
+    const res = signRes(req);
+    expect(await verifyHttpResponse({ ...res, status: 200 }, req, { keys: trust(server), now })).toEqual({ ok: false, reason: "bad_signature" });
+    expect(await verifyHttpResponse({ ...res, body: '{"id":"pay_1","status":"failed"}' }, req, { keys: trust(server), now })).toEqual({ ok: false, reason: "digest_mismatch" });
+  });
+
+  it("refuses a response moved to another request", async () => {
+    const res = signRes(signedReq("r-1"));
+    // Same method and URL, new signature (new nonce): the response does not answer it.
+    expect(await verifyHttpResponse(res, signedReq("r-2"), { keys: trust(server), now })).toEqual({ ok: false, reason: "bad_signature" });
+    // Another URL.
+    const other = { ...signedReq("r-1"), url: "https://api.example.com/v1/refunds" };
+    expect(await verifyHttpResponse(res, other, { keys: trust(server), now })).toEqual({ ok: false, reason: "bad_signature" });
+  });
+
+  it("requires the request binding when the request was signed", async () => {
+    const req = signedReq();
+    const loose = signRes(req, [server], { bindRequestSignature: false });
+    expect(loose.headers["signature-input"]).not.toContain('"signature";req');
+    expect(await verifyHttpResponse(loose, req, { keys: trust(server), now })).toEqual({ ok: false, reason: "missing_component" });
+    expect(await verifyHttpResponse(loose, req, { keys: trust(server), requireRequestBinding: false, now })).toMatchObject({ ok: true });
+  });
+
+  it("signs a response to an unsigned request without the signature binding", async () => {
+    const req = { ...req0 };
+    const add = signHttpResponse(res0, req, [server], { created: NOW / 1000 });
+    const res = { ...res0, headers: { ...res0.headers, ...add } };
+    expect(add["signature-input"]).toContain('("@status" "content-digest" "@method";req "@target-uri";req)');
+    expect(await verifyHttpResponse(res, req, { keys: trust(server), now })).toMatchObject({ ok: true });
+    expect(() => signHttpResponse(res0, req, [server], { bindRequestSignature: true })).toThrow(/no vn signature/);
+    expect(await verifyHttpResponse(res, req, { keys: trust(server), requireRequestBinding: true, now })).toEqual({ ok: false, reason: "missing_component" });
+  });
+
+  it("hybrid responses and the response tag", async () => {
+    const serverEd = generateSigningKey("ed25519", seed(8));
+    const req = signedReq();
+    const res = signRes(req, [server, serverEd]);
+    expect(await verifyHttpResponse(res, req, { keys: trust(server, serverEd), policy: "hybrid", now })).toMatchObject({ ok: true, classicalKeyId: serverEd.keyId });
+    // A request signature cannot be presented as a response signature, or the other way round.
+    expect(await verifyHttpResponse(res, req, { keys: trust(server), tag: "vernot-api", now })).toEqual({ ok: false, reason: "wrong_tag" });
+    expect(await verifyHttpMessage({ ...req, headers: { ...req.headers, "signature-input": res.headers["signature-input"], signature: res.headers.signature, "content-digest": res.headers["content-digest"] }, body: res0.body }, { keys: trust(server), now })).toEqual({ ok: false, reason: "wrong_tag" });
+  });
+
+  it("refuses a reused response nonce, separately from request nonces", async () => {
+    const guard = new ReplayGuard({ now });
+    const req = signedReq();
+    expect(await verifyHttpMessage(req, { keys: trust(pq), replayGuard: guard, now })).toMatchObject({ ok: true, replay: "checked" });
+    const res = signRes(req, [server], { nonce: "r-1" });
+    expect(await verifyHttpResponse(res, req, { keys: trust(server), replayGuard: guard, now })).toMatchObject({ ok: true, replay: "checked" });
+    expect(await verifyHttpResponse(res, req, { keys: trust(server), replayGuard: guard, now })).toEqual({ ok: false, reason: "replay" });
+  });
+
+  it("refuses malformed component parameters", async () => {
+    const req = signedReq();
+    const res = signRes(req);
+    const inp = res.headers["signature-input"];
+    for (const bad of [inp.replace('"@method";req', '"@method";bs'), inp.replace(';key="vn"', ';key="VN"'), inp.replace('"@status"', '"a;req"')]) {
+      expect(await verifyHttpResponse({ ...res, headers: { ...res.headers, "signature-input": bad } }, req, { keys: trust(server), now })).toEqual({ ok: false, reason: "invalid_message" });
+    }
+    expect(() => signHttpResponse(res0, req, [server], { extraHeaders: ["@status"] })).toThrow(/component/);
+  });
+});
+
+describe("signed streams", () => {
+  const binding = streamBindingForWebhook("ep_123", "msg_stream1", NOW / 1000);
+  const parts = ["alpha ", "beta ", "gamma ", "delta ", "epsilon"];
+  type Ev = { chunk?: { seq: number; data: Uint8Array }; mark?: { seq: number; final: boolean; signature: string } };
+  const produce = (keys: SigningKey[] = [pq], every = 2) => {
+    const s = new WebhookStreamSigner(keys, { binding, checkpointEvery: every, sid: "stream_0123456789abcdef" });
+    const evs: Ev[] = [];
+    for (const p of parts) { const r = s.push(p); evs.push({ chunk: r.chunk }); if (r.mark) evs.push({ mark: r.mark }); }
+    evs.push({ mark: s.finish() });
+    return { sid: s.sid, evs };
+  };
+  const consume = (evs: Ev[], o: Partial<{ keys: TrustedKey[]; binding: Uint8Array; sid: string; policy: "pq" | "hybrid" }> = {}) => {
+    const v = new WebhookStreamVerifier({ keys: o.keys ?? trust(pq), binding: o.binding ?? binding, sid: o.sid ?? "stream_0123456789abcdef", policy: o.policy, now });
+    for (const e of evs) if (e.chunk) v.chunk(e.chunk); else if (e.mark) v.mark(e.mark);
+    return v.end();
+  };
+
+  it("verifies a complete stream with checkpoints", () => {
+    const { evs } = produce();
+    expect(evs.filter((e) => e.mark).map((e) => [e.mark!.seq, e.mark!.final])).toEqual([[2, false], [4, false], [5, true]]);
+    expect(consume(evs)).toEqual({ ok: true, verifiedThrough: 5, received: 5, complete: true });
+  });
+
+  it("releases only the verified prefix", () => {
+    const { evs } = produce();
+    const v = new WebhookStreamVerifier({ keys: trust(pq), binding, sid: "stream_0123456789abcdef", now });
+    v.chunk(evs[0].chunk!); v.chunk(evs[1].chunk!);
+    expect(v.state).toMatchObject({ ok: true, verifiedThrough: 0, received: 2 });
+    v.mark(evs[2].mark!);
+    expect(v.state).toMatchObject({ ok: true, verifiedThrough: 2, complete: false });
+  });
+
+  it("refuses a changed, dropped, reordered or spliced chunk", () => {
+    const { evs } = produce();
+    const changed = evs.map((e) => (e.chunk?.seq === 3 ? { chunk: { seq: 3, data: utf8b("GAMMA ") } } : e));
+    expect(consume(changed)).toEqual({ ok: false, reason: "bad_signature", verifiedThrough: 2 });
+    const dropped = evs.filter((e) => e.chunk?.seq !== 3);
+    expect(consume(dropped)).toMatchObject({ ok: false, reason: "out_of_order" });
+    const swapped = evs.map((e) => (e.chunk?.seq === 3 ? { chunk: { seq: 3, data: evs[4].chunk!.data } } : e.chunk?.seq === 4 ? { chunk: { seq: 4, data: evs[3].chunk!.data } } : e));
+    expect(consume(swapped)).toMatchObject({ ok: false, reason: "bad_signature" });
+    // A chunk and mark from another stream with the same sid but another binding.
+    const other = new WebhookStreamSigner([pq], { binding: streamBindingForWebhook("ep_123", "msg_other", NOW / 1000), checkpointEvery: 2, sid: "stream_0123456789abcdef" });
+    const o1 = other.push("alpha "); const o2 = other.push("beta ");
+    expect(consume([{ chunk: o1.chunk }, { chunk: o2.chunk }, { mark: o2.mark }])).toMatchObject({ ok: false, reason: "bad_signature" });
+  });
+
+  it("detects a cut-off stream, even at a checkpoint", () => {
+    const { evs } = produce();
+    const cut = evs.slice(0, evs.findIndex((e) => e.mark?.seq === 4) + 1);
+    expect(consume(cut)).toEqual({ ok: false, reason: "truncated", verifiedThrough: 4 });
+    // A checkpoint cannot be passed off as the final mark.
+    const fake = [...cut.slice(0, -1), { mark: { ...cut[cut.length - 1].mark!, final: true } }];
+    expect(consume(fake)).toMatchObject({ ok: false, reason: "bad_signature" });
+  });
+
+  it("binds to the stream id, the binding and the keys", () => {
+    const { evs } = produce();
+    expect(consume(evs, { sid: "stream_fedcba9876543210" })).toMatchObject({ ok: false, reason: "bad_signature" });
+    expect(consume(evs, { binding: streamBindingForWebhook("ep_456", "msg_stream1", NOW / 1000) })).toMatchObject({ ok: false, reason: "bad_signature" });
+    expect(consume(evs, { keys: trust(pq2) })).toMatchObject({ ok: false, reason: "bad_signature" });
+  });
+
+  it("refuses anything after the final mark", () => {
+    const { evs } = produce();
+    expect(consume([...evs, { chunk: { seq: 6, data: utf8b("more") } }])).toMatchObject({ ok: false, reason: "after_final" });
+  });
+
+  it("hybrid needs both signatures on every mark", () => {
+    expect(consume(produce([pq, ed]).evs, { keys: trust(pq, ed), policy: "hybrid" })).toMatchObject({ ok: true, complete: true });
+    expect(consume(produce([pq]).evs, { keys: trust(pq, ed), policy: "hybrid" })).toMatchObject({ ok: false, reason: "hybrid_required" });
+  });
+
+  it("empty stream, text marks and a response binding", () => {
+    const req = { method: "GET", url: "https://api.example.com/v1/events", headers: {} as Record<string, string> };
+    const signedReq = { ...req, headers: signHttpMessage(req, [pq], { created: NOW / 1000, nonce: "s-1" }) };
+    const b = streamBindingForRequest(signedReq);
+    expect(new TextDecoder().decode(b.slice(0, 18))).toBe("request-signature ");
+    const s = new WebhookStreamSigner([pq], { binding: b });
+    const fin = parseMark(encodeMark(s.finish()))!;
+    expect(fin).toMatchObject({ seq: 0, final: true });
+    const v = new WebhookStreamVerifier({ keys: trust(pq), binding: b, sid: s.sid, now });
+    expect(v.mark(fin)).toMatchObject({ ok: true, complete: true, verifiedThrough: 0 });
+    const v2 = new WebhookStreamVerifier({ keys: trust(pq), binding: streamBindingForRequest(req), sid: s.sid, now });
+    expect(v2.mark(fin)).toMatchObject({ ok: false, reason: "bad_signature" });
+    expect(parseMark("1 maybe vn1,AAAA")).toBeNull();
+  });
+
+  it("limits how far ahead of the last mark a stream may run", () => {
+    const s = new WebhookStreamSigner([pq], { binding, sid: "stream_0123456789abcdef" });
+    const v = new WebhookStreamVerifier({ keys: trust(pq), binding, sid: "stream_0123456789abcdef", maxUnverifiedChunks: 3, now });
+    for (let i = 0; i < 3; i++) v.chunk(s.push("x").chunk);
+    expect(v.chunk(s.push("x").chunk)).toMatchObject({ ok: false, reason: "too_far_ahead" });
+  });
+});
+
+const utf8b = (s: string) => new TextEncoder().encode(s);
 
 describe("webhook receipts", () => {
   it("builds an NQ2 wire the attester accepts and that binds the delivery", async () => {

@@ -39,3 +39,5 @@ export { signAgentCard, verifyAgentCard, cardPayload } from "./a2aCard";
 export type { SignedAgentCard, AgentCardSignature, AgentCardCheck } from "./a2aCard";
 export { issueGrant, verifyDelegation, checkMessageDelegation, encodeChain, parseChain, grantHash, scopeAllows, DELEGATION_META_KEY } from "./delegation";
 export type { DelegationGrant, Caveat, DelegatedAction, DelegationPolicy, DelegationResult, DelegationReason } from "./delegation";
+/** Signed webhooks (Standard Webhooks layout with an ML-DSA-44 `vn1` token) and RFC 9421 signed HTTP requests. */
+export * from "./webhooks";

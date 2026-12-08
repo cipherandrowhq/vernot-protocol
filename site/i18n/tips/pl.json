@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Co to jest?",
+    "more": "Dowiedz się więcej"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Stempel",
+      "text": "Nasz kontrpodpis na podpisanej wiadomości. Sprawdzamy podpis i klucz, a potem podpisujemy wynik własnym kluczem i czasem. Każdy może to później sprawdzić bez pytania nas.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Dziennik potwierdzeń",
+      "text": "Każdy stempel trafia do dziennika, którego nikt nie może po cichu zmienić, także my. Państwa potwierdzenie zawiera dowód, że jest w dzienniku, i da się je sprawdzić offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Rejestr kluczy",
+      "text": "Miejsce, w którym partnerzy sprawdzają klucze publiczne Państwa agentów. Gdy unieważnią Państwo klucz, kanał unieważnień od razu informuje każdego weryfikującego.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Zestaw reguł",
+      "text": "Kontrole, które wykonujemy przed stemplowaniem, np. którzy agenci mogą wysyłać jakie rodzaje wiadomości i do kogo.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Stemplowanie w ciemno",
+      "text": "Wysyłają Państwo tylko odcisk podpisanej wiadomości i jej podpis, nigdy treść. Nadal udowadniamy, kto ją podpisał i kiedy.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Kotwiczenie znaczników czasu",
+      "text": "Co godzinę odcisk całego dziennika potwierdzeń jest zapisywany w zewnętrznych publicznych usługach znakowania czasem, więc nawet my nie moglibyśmy go przepisać niezauważenie. Jeszcze niedostępne.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Ocena wiadomości",
+      "text": "Opcjonalna ocena ryzyka od 0 do 100 dla każdej ostemplowanej wiadomości: frazy prompt injection, ryzykowne obietnice, ujawnione rozumowanie i złe linki. Oparta na regułach, bez modelu AI i oddzielona od sprawdzania podpisu.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Niezależni świadkowie",
+      "text": "Zewnętrzne strony, które również podpisują punkty kontrolne naszego dziennika, aby nie musieli Państwo ufać wyłącznie nam. Planowane, jeszcze niedostępne.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Punkt kontrolny",
+      "text": "Nasz podpis nad całym dziennikiem potwierdzeń w danej chwili. Gdy zobaczą Państwo punkt kontrolny, żadnego potwierdzenia pod nim nie da się usunąć ani antydatować niezauważenie.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Stanowisko",
+      "text": "Jedna osoba z Państwa zespołu, która może logować się do panelu VERNOT Cloud. Agenci i klucze API nie zajmują stanowisk.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Jednokrotne logowanie (SSO)",
+      "text": "Zespół loguje się firmowym kontem, np. Okta, Microsoft Entra ID lub Google Workspace, zamiast przez linki e-mail.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Provisioning użytkowników (SCIM)",
+      "text": "Gdy ktoś dołącza do firmowego katalogu lub z niego odchodzi, jest automatycznie dodawany do VERNOT Cloud lub z niego usuwany.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Własna bramka",
+      "text": "Darmowy program uruchamiany obok Państwa usług. Podpisuje i sprawdza ich ruch za nie, więc nie trzeba zmieniać ich kodu.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Przechowywanie",
+      "text": "Jak długo przechowujemy Państwa potwierdzenia. Każdy plan przechowuje je 7 lat; ten dodatek dłużej.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Klucz w chmurowym KMS",
+      "text": "Klucz podpisujący agenta jest tworzony i przechowywany w chmurowej usłudze kluczy (KMS), więc klucz prywatny nigdy nie opuszcza bezpiecznego sprzętu.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Standard podpisów postkwantowych opublikowany przez NIST w 2024 r. (FIPS 204). VERNOT domyślnie podpisuje za pomocą ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

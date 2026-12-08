@@ -9,6 +9,8 @@ export const SITE = {
   security: "security@cipherandrow.com",
   // Public status page (Better Stack). Unset until it exists; status links are hidden while unset.
   status: (process.env.STATUS_URL || "").replace(/\/$/, ""),
+  // The open repo. Linked only in the launch build: it stays private until launch.
+  repo: process.env.LAUNCH === "1" ? (process.env.REPO_URL || "https://github.com/cipherandrowhq/vernot-protocol").replace(/\/$/, "") : "",
   // VERNOT Cloud, the paid service, lives on the Cipher & Row site (site/cipherandrow).
   cloud: (process.env.CLOUD_URL || "https://cipherandrow.com").replace(/\/$/, ""),
   // Press goes to the sales inbox.
@@ -27,7 +29,8 @@ export const SITE = {
   // "Patent pending": the US provisional is on file (Jack, 5 Dec 2026). PATENT_PENDING=0 turns the wording off.
   patentPending: process.env.PATENT_PENDING !== "0",
   // Posts carry the draft date in preview and the launch date in the launch build.
-  postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "2026-12-15") : "2026-12-03",
+  // The launch build must name its day: a guessed default dated every post a week ahead.
+  postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-03",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
   tagline: "Quantum safe, built for AI agents.",

@@ -58,13 +58,15 @@ for each package:
 2. On npmjs.com, open the package > Settings > Trusted Publisher > GitHub Actions:
    owner and repo of the public repo, workflow `publish-npm.yml`, environment `npm`.
    Allowed actions: staged publish only.
-3. Reject the version you staged by hand in step 1 (Staged Packages tab), so the first real
-   version carries provenance.
-4. On GitHub, publish a release tagged `v0.1.0` (must match `version` in
-   `npm/package.json` and `kit/vernot-mcp/package.json`). The workflow tests, builds, smoke-tests and stages it.
-   **The trusted publisher must be used within 2 days of being added, or it expires.**
-5. On npmjs.com > Staged Packages, check the version and Approve (2FA). It is now live.
-6. Package settings > Publishing access: require 2FA and disallow tokens.
+3. Do **not** reject the version you staged by hand. While a package has only that one staged
+   version, rejecting it deletes the whole package and its trusted publisher, and the version
+   number stays taken. (This happened with 0.1.0 on 8 Dec 2026.)
+4. On npmjs.com > Staged Packages, check the hand-staged version and Approve (2FA). It is now
+   live, without a provenance badge. Every later version goes through the workflow and carries
+   provenance.
+5. Package settings > Publishing access: require 2FA and disallow tokens.
+6. The trusted publisher expires if it is not used within 2 days of being added. If the next
+   release is further off than that, check it is still there before releasing, and re-add it if not.
 
 ## Every later release
 

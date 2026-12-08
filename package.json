@@ -13,6 +13,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "quickstart": "tsx examples/quickstart.ts",
     "example:encrypt": "tsx examples/encrypt.ts",
+    "example:mcp": "tsx examples/mcp-tool-call.ts",
+    "example:handoff": "tsx examples/agent-handoff.ts",
     "harness": "vitest run -c vitest.harness.config.mts",
     "harness:fuzz": "vitest run -c vitest.harness.config.mts harness/fuzz",
     "harness:bench": "tsx harness/bench/bench.ts",

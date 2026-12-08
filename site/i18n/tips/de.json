@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Was ist das?",
+    "more": "Mehr erfahren"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Stempel",
+      "text": "Unsere Gegensignatur auf einer signierten Nachricht. Wir prüfen Signatur und Schlüssel und signieren das Ergebnis dann mit unserem eigenen Schlüssel und der Uhrzeit. Jeder kann es später prüfen, ohne uns zu fragen.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Quittungs-Log",
+      "text": "Jeder Stempel landet in einem Log, das niemand unbemerkt ändern kann, auch wir nicht. Ihre Quittung enthält einen Nachweis, dass sie im Log steht, und lässt sich offline prüfen.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Schlüsselregister",
+      "text": "Hier schlagen Ihre Partner die öffentlichen Schlüssel Ihrer Agenten nach. Wenn Sie einen Schlüssel widerrufen, erfährt es jeder Prüfer sofort über den Widerrufs-Feed.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Regelwerk",
+      "text": "Die Prüfungen, die wir vor dem Stempeln ausführen, etwa welche Agenten welche Nachrichtenarten an wen senden dürfen.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Blindes Stempeln",
+      "text": "Sie senden nur einen Fingerabdruck der signierten Nachricht und ihre Signatur, nie den Inhalt. Wir belegen trotzdem, wer signiert hat und wann.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Zeitstempel-Verankerung",
+      "text": "Jede Stunde wird ein Fingerabdruck des gesamten Quittungs-Logs bei externen öffentlichen Zeitstempeldiensten hinterlegt, sodass nicht einmal wir es unbemerkt umschreiben könnten. Noch nicht verfügbar.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Nachrichtenbewertung",
+      "text": "Ein optionaler Risikowert von 0 bis 100 für jede gestempelte Nachricht: Prompt-Injection-Formulierungen, riskante Versprechen, durchgesickerte Gedankengänge und schlechte Links. Regelbasiert, ohne KI-Modell und getrennt von den Signaturprüfungen.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Unabhängige Zeugen",
+      "text": "Externe Parteien, die unsere Log-Checkpoints mitsignieren, damit Sie nicht allein uns vertrauen müssen. Geplant, noch nicht verfügbar.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Checkpoint",
+      "text": "Unsere Signatur über das gesamte Quittungs-Log zu einem Zeitpunkt. Sobald Sie einen Checkpoint gesehen haben, kann keine Quittung darunter entfernt oder rückdatiert werden, ohne dass es auffällt.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Sitz",
+      "text": "Eine Person in Ihrem Team, die sich im VERNOT Cloud-Dashboard anmelden kann. Agenten und API-Schlüssel belegen keine Sitze.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Single Sign-on (SSO)",
+      "text": "Ihr Team meldet sich mit dem Firmenlogin an, etwa Okta, Microsoft Entra ID oder Google Workspace, statt über E-Mail-Links.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Benutzerbereitstellung (SCIM)",
+      "text": "Wenn jemand in Ihrem Firmenverzeichnis hinzukommt oder ausscheidet, wird er in VERNOT Cloud automatisch hinzugefügt oder entfernt.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Selbst gehostetes Gateway",
+      "text": "Ein kostenloses Programm, das Sie neben Ihren eigenen Diensten betreiben. Es signiert und prüft deren Datenverkehr, sodass Sie deren Code nicht ändern müssen.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Aufbewahrung",
+      "text": "Wie lange wir Ihre Quittungen aufbewahren. Jeder Tarif bewahrt sie 7 Jahre auf; dieses Add-on länger.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Schlüssel in einem Cloud-KMS",
+      "text": "Der Signaturschlüssel Ihres Agenten wird in einem Cloud-Schlüsseldienst (KMS) erzeugt und aufbewahrt, sodass der private Schlüssel die sichere Hardware nie verlässt.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Der Post-Quanten-Signaturstandard, den NIST 2024 veröffentlicht hat (FIPS 204). VERNOT signiert standardmäßig mit ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

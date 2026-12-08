@@ -1,0 +1,31 @@
+{
+  "src": "4ea99b969ef5",
+  "title": "VERNOT je otevřený: prokažte, co vaši AI agenti řekli a udělali",
+  "seoTitle": "Spuštění VERNOT: otevřený protokol, který prokáže, co AI agenti řekli a udělali",
+  "description": "VERNOT je otevřený protokol, který podepisuje každou zprávu AI agenta pomocí ML-DSA, postkvantového podpisu standardizovaného NIST v roce 2024. Co je otevřené, kolik to stojí, co zatím neumí a jak začít.",
+  "summary": "Specifikace, SDK, MCP server, testovací sada a ověřovač jsou otevřené už dnes. Podepisování a ověřování je zdarma.",
+  "tldr": "<p>VERNOT (Verified Notation) je otevřený protokol, který prokazuje, co AI agenti řekli a udělali. Každá zpráva, kterou agent odešle, je podepsána pomocí ML-DSA-44 (NIST FIPS 204) na vlastním stroji agenta a příjemce před jakoukoli akcí zkontroluje odesílatele, adresáta, čas a opakované přehrání. Už dnes jsou specifikace (draft-00), SDK pro TypeScript a Python, MCP server, testovací vektory a ověřovač v prohlížeči otevřené a k použití zdarma. VERNOT Cloud, volitelná hostovaná služba, která přidává nezávislá časová razítka a log dokladů, se otevírá v Q1 2027.</p>",
+  "body": "\n<h2>Proč jsme ho vytvořili</h2>\n<p>AI agenti si dnes navzájem posílají refundace, objednávky, volání nástrojů a platební pokyny. Většina těchto zpráv nenese žádný důkaz o tom, kdo je poslal. Když se něco pokazí, jediným záznamem je log, který zapsal jeden ze zúčastněných systémů, a log může upravit ten, kdo ho provozuje.</p>\n<p>VERNOT dává každé zprávě podpis agenta, který ji odeslal. Příjemce odmítne vše, co je padělané, změněné, poslané někomu jinému nebo opakovaně přehrané, a podepsanou zprávu může kdokoli zkontrolovat i po letech. Protože podpis je ML-DSA, je navržen tak, aby obstál i po příchodu velkých kvantových počítačů.</p>\n\n<h2>Co je otevřené už dnes</h2>\n<ul>\n<li><b>Specifikace</b>, <a href=\"/spec.html\">draft-00</a>, napsaná jako individuální IETF Internet-Draft. Není to standard IETF a zatím nebyla podána.</li>\n<li><b>SDK</b> pro TypeScript (<code>@vernotprotocol/sdk</code>) a Python (<code>vernot</code>), se stejným přenosovým formátem, takže každé ověří to druhé. Viz <a href=\"/sdks.html\">SDK a MCP</a>.</li>\n<li><b>MCP server</b> (<code>@vernotprotocol/mcp</code>) se čtyřmi nástroji: sign, verify, encrypt a check. Klíče zůstávají na vašem stroji.</li>\n<li><b>Testovací vektory</b>, včetně 76 negativních vektorů, aby jiná implementace mohla prokázat shodu. Viz <a href=\"/test-vectors.html\">Testovací vektory</a>.</li>\n<li><b>Ověřovač</b>, který ověří podepsanou zprávu ve vašem prohlížeči, bez nahrávání. Viz <a href=\"/checker.html\">Ověřovač</a>.</li>\n<li><b>Patentový závazek bez licenčních poplatků</b> pro každého, kdo specifikaci implementuje.</li>\n</ul>\n\n<h2>Jak to funguje, ve třech krocích</h2>\n<ol>\n<li><b>Podepsat.</b> Odesílající agent podepíše každou zprávu na vlastním stroji pomocí ML-DSA-44. Tajný klíč ho nikdy neopustí.</li>\n<li><b>Odeslat.</b> Podepsaná zpráva putuje uvnitř MCP, A2A nebo x402 jako obvykle.</li>\n<li><b>Ověřit.</b> Příjemce vyhledá klíč odesílatele ve zdroji, kterému důvěřuje, a pak zkontroluje podpis, že je adresátem on, a že je zpráva čerstvá a dosud neviděná.</li>\n</ol>\n<p>Podepsaná předání se řetězí, takže úloha více agentů zanechá záznam o tom, kdo o co žádal, kdo to předal dál a co se vrátilo. To je <a href=\"/blog/non-repudiation-for-ai-agents.html\">nepopiratelnost toho, co každý agent podepsal</a>.</p>\n\n<h2>Kolik to stojí</h2>\n<p>Podepisování a ověřování je zdarma, bez limitu, a nepotřebuje žádné síťové volání. VERNOT Cloud, volitelná hostovaná služba od Cipher &amp; Row, přidává nezávislé časové razítko (razítko), registr klíčů a log dokladů. Razítka jsou zdarma do 2,500 měsíčně, pak $1.00 za 1,000. VERNOT Cloud se otevírá v Q1 2027; <a href=\"https://cipherandrow.com/early-access.html\">připojte se k čekací listině</a> a získejte ještě předtím bezplatný sandboxový klíč.</p>\n\n<h2>Co zatím nedělá</h2>\n<ul>\n<li>Je ve verzi draft-00, před 1.0. Přenosový formát se ještě může změnit, s předchozím oznámením.</li>\n<li>Zatím neprošel žádným vnějším bezpečnostním auditem. Než se na něj začnete spoléhat, přečtěte si <a href=\"/security.html\">Zabezpečení</a>.</li>\n<li>Podepisuje pomocí ML-DSA-44. To není CNSA 2.0, které vyžaduje ML-DSA-87, a referenční kód není modul validovaný podle FIPS 140-3.</li>\n<li>Podpis prokazuje, který klíč zprávu podepsal, ne že je její obsah pravdivý, a ne že ji schválil člověk.</li>\n</ul>\n\n<h2>Začněte zde</h2>\n<ul>\n<li><a href=\"/quickstart.html\">Rychlý start</a>: podepište a ověřte svou první zprávu.</li>\n<li><a href=\"/agent-setup.html\">Nastavení s vaším agentem</a>: zkopírujte jeden prompt do Claude Code, Cursor nebo Codex.</li>\n<li><a href=\"/how-it-works.html\">Jak to funguje</a>: klíče, formáty, opakované přehrání a doklady.</li>\n<li><a href=\"/press.html\">Tisková sada</a>: fakta, loga a kontakty.</li>\n</ul>",
+  "faq": [
+    [
+      "Co je VERNOT?",
+      "VERNOT (Verified Notation) je otevřený protokol, který každou zprávu odeslanou AI agentem podepíše pomocí ML-DSA-44, postkvantového podpisu z NIST FIPS 204, aby příjemce mohl zkontrolovat, kdo ji poslal, že se nic nezměnilo a že nejde o opakované přehrání. Funguje s MCP, A2A a x402."
+    ],
+    [
+      "Je VERNOT zdarma?",
+      "Ano. Specifikace, SDK, testovací sada a ověřovač jsou zdarma a podepisování i ověřování je zdarma bez limitu. VERNOT Cloud účtuje jen hostovaná razítka nad 2,500 měsíčně."
+    ],
+    [
+      "Jak s VERNOT začít?",
+      "Nainstalujte TypeScript SDK příkazem npm install @vernotprotocol/sdk nebo Python SDK příkazem pip install vernot a pak postupujte podle Rychlého startu. V Claude Code nebo jiném MCP klientovi přidejte server příkazem claude mcp add vernot -- npx -y @vernotprotocol/mcp."
+    ],
+    [
+      "Prošel VERNOT auditem?",
+      "Zatím ne od vnější firmy. Prošel interními slepými revizemi, testy se známými odpověďmi a s vektory Wycheproof, formálními modely a fuzzingem. Vnější audit je plánován a jeho zpráva bude zveřejněna."
+    ],
+    [
+      "Kdo VERNOT vytváří?",
+      "Cipher & Row, dvoučlenná americká firma, kterou založili John Nowlan a Louis Gendron. Píše specifikaci a provozuje VERNOT Cloud, volitelnou hostovanou službu."
+    ]
+  ]
+}

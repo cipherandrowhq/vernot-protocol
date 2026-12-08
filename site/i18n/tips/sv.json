@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Vad är det här?",
+    "more": "Läs mer"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Stämpel",
+      "text": "Vår kontrasignatur på ett signerat meddelande. Vi kontrollerar signaturen och nyckeln och signerar sedan resultatet med vår egen nyckel och tiden. Vem som helst kan kontrollera den senare utan att fråga oss.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Kvittologg",
+      "text": "Varje stämpel hamnar i en logg som ingen kan ändra i smyg, inte heller vi. Ditt kvitto har ett bevis på att det finns i loggen och kan kontrolleras offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Nyckelregister",
+      "text": "Där dina partner slår upp dina agenters publika nycklar. När du spärrar en nyckel meddelar spärrflödet alla som kontrollerar direkt.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Regeluppsättning",
+      "text": "Kontrollerna vi kör innan vi stämplar, till exempel vilka agenter som får skicka vilka slags meddelanden och till vem.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Blind stämpling",
+      "text": "Du skickar bara ett fingeravtryck av det signerade meddelandet och signaturen, aldrig innehållet. Vi bevisar ändå vem som signerade och när.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Tidsstämpelförankring",
+      "text": "Varje timme registreras ett fingeravtryck av hela kvittologgen hos externa offentliga tidsstämpeltjänster, så att inte ens vi kan skriva om den utan att det syns. Inte i drift än.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Meddelandebedömning",
+      "text": "En valfri riskpoäng från 0 till 100 för varje stämplat meddelande: fraser för promptinjektion, riskabla löften, läckta resonemang och dåliga länkar. Regelbaserad, ingen AI-modell, och hålls isär från signaturkontrollerna.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Oberoende vittnen",
+      "text": "Externa parter som också signerar loggens kontrollpunkter, så att du inte behöver lita på oss ensamma. Planerat, inte i drift än.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Kontrollpunkt",
+      "text": "Vår signatur över hela kvittologgen vid ett visst ögonblick. När du har sett en kontrollpunkt kan inget kvitto under den tas bort eller bakdateras utan att det syns.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Licens",
+      "text": "En person i ditt team som kan logga in i VERNOT Cloud-panelen. Agenter och API-nycklar använder inga licenser.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Enkel inloggning (SSO)",
+      "text": "Ditt team loggar in med företagets inloggning, till exempel Okta, Microsoft Entra ID eller Google Workspace, i stället för e-postlänkar.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Användaretablering (SCIM)",
+      "text": "När någon börjar eller slutar i företagets katalog läggs de automatiskt till i eller tas bort från VERNOT Cloud.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Egen gateway",
+      "text": "Ett gratis program som du kör bredvid dina egna tjänster. Det signerar och kontrollerar deras trafik åt dem, så att du inte behöver ändra deras kod.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Lagringstid",
+      "text": "Hur länge vi sparar dina kvitton. Alla planer sparar dem i 7 år; det här tillägget sparar dem längre.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Nyckel i en moln-KMS",
+      "text": "Din agents signeringsnyckel skapas och förvaras i en molnbaserad nyckeltjänst (KMS), så att den privata nyckeln aldrig lämnar sin säkra hårdvara.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Standarden för postkvantsignaturer som NIST publicerade 2024 (FIPS 204). VERNOT signerar med ML-DSA-44 som standard.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

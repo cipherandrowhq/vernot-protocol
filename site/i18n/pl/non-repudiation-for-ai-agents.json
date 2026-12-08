@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "Niezaprzeczalność dla agentów AI: co dowodzi podpis, a czego nie",
+  "seoTitle": "Niezaprzeczalność (non-repudiation) dla agentów AI: co dowodzi podpisana wiadomość (a czego nie)",
+  "description": "Niezaprzeczalność oznacza, że nadawca nie może później wyprzeć się podpisanej wiadomości. Dla agentów AI to klucz na agenta, podpis dokładnych bajtów, zaufany rekord klucza i niezależny czas.",
+  "summary": "Gdy decyzja agenta zostaje zakwestionowana, log to słowo przeciwko słowu. Podpis dokładnej wiadomości jest dowodem. Oto, co obejmuje.",
+  "tldr": "<p>Niezaprzeczalność dla agentów AI oznacza, że operator agenta nie może później zaprzeczyć, że klucz agenta podpisał daną wiadomość. Potrzebne są cztery rzeczy: klucz, który ma tylko ten agent, podpis dokładnie tych bajtów, które wysłano, zapis tego, który klucz do kogo należał i kiedy, oraz niezależny czas. Dowodzi to, który klucz co podpisał. Nie dowodzi, że treść była prawdziwa, że zatwierdził ją człowiek ani że klucz nie został skradziony.</p>",
+  "body": "\n<h2>Dlaczego to ważne teraz</h2>\n<p>Gdy agenty dwóch firm uzgadniają stawkę, zatwierdzają zwrot albo przekazują zadanie, ktoś kiedyś to zakwestionuje. \"Nasz agent nigdy tego nie wysłał\" łatwo powiedzieć, gdy jedynym zapisem jest log na serwerze drugiej strony. Banki, ubezpieczyciele i duzi nabywcy będą potrzebować lepszych dowodów, zanim pozwolą agentom przesuwać prawdziwe pieniądze.</p>\n\n<h2>Cztery elementy</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Element</th><th>Dlaczego jest potrzebny</th><th>W VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Element\">Jeden klucz na agenta</td><td data-l=\"Dlaczego\">Wspólny klucz nie powie, który agent podpisał</td><td data-l=\"W VERNOT\">Każdy agent ma własną parę kluczy ML-DSA-44; klucz prywatny zostaje na jego maszynie</td></tr>\n<tr><td data-l=\"Element\">Podpis dokładnych bajtów</td><td data-l=\"Dlaczego\">Każda zmiana, nawet jednego bajtu, musi być widoczna</td><td data-l=\"W VERNOT\">Każda wiadomość jest podpisana, łącznie z nadawcą, adresatem, identyfikatorem i czasem</td></tr>\n<tr><td data-l=\"Element\">Zaufany rekord klucza</td><td data-l=\"Dlaczego\">Trzeba wykazać, że klucz należał do tego agenta i nie był unieważniony</td><td data-l=\"W VERNOT\">Rejestr kluczy lub przypięta lista, przeszukiwane po identyfikatorze klucza; unieważnienia są datowane</td></tr>\n<tr><td data-l=\"Element\">Niezależny czas</td><td data-l=\"Dlaczego\">Podpisujący sam ustawia swój zegar</td><td data-l=\"W VERNOT\">Opcjonalne stemple z VERNOT Cloud, przechowywane w logu potwierdzeń z wykrywaniem manipulacji</td></tr>\n</tbody></table></div>\n<p>Pierwsze trzy są bezpłatne i otwarte. Czwarty wymaga strony innej niż dwie strony sporu, dlatego jest usługą hostowaną. Zobacz <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">Podpis dowodzi kto, a nie kiedy</a>.</p>\n\n<h2>Czego dowodzi</h2>\n<ul>\n<li>Który klucz podpisał wiadomość, a więc który agent, jeśli rekord klucza pokazuje, że należał do tego agenta.</li>\n<li>Że wiadomość nie zmieniła się ani o jeden bajt od podpisania.</li>\n<li>Do kogo była zaadresowana, oraz jej podpisany identyfikator i czas.</li>\n<li>Ze stemplem: że niezależna strona widziała ją w danym czasie i że klucz był wtedy ważny.</li>\n</ul>\n\n<h2>Czego nie dowodzi</h2>\n<ul>\n<li><b>Że treść jest prawdziwa.</b> Agent może podpisać błędną liczbę.</li>\n<li><b>Że zatwierdził ją człowiek.</b> Jeśli tego potrzebujesz, osoba podpisuje zatwierdzenie własnym kluczem.</li>\n<li><b>Że klucz nie został skradziony.</b> Tam, gdzie to możliwe, trzymaj klucze w KMS lub HSM i szybko je unieważniaj. Stempel pokazuje, czy klucz był wtedy jeszcze ważny.</li>\n<li><b>Że jest prawnie wiążąca.</b> To dowód; o jego dopuszczalności decyduje sąd.</li>\n</ul>\n\n<h2>Dla pracy wielu agentów</h2>\n<p>Gdy agenty przekazują sobie pracę, każde przekazanie jest podpisaną wiadomością wskazującą na poprzednią. Łańcuch pokazuje, kto o co poprosił, kto to przekazał dalej i co wróciło, po kolei, i nikt nie może po cichu usunąć ani przestawić kroku. Zobacz <a href=\"/handoff-chains.html\">Podpisane łańcuchy przekazań</a>.</p>\n\n<h2>Wypróbuj</h2>\n<p><a href=\"/quickstart.html\">Szybki start</a> podpisuje i weryfikuje wiadomość w kilku linijkach. <a href=\"/checker.html\">Weryfikator</a> sprawdza podpisaną wiadomość w Twojej przeglądarce i pokazuje dokładnie, co się nie zgadza, gdy zmieni się jeden bajt.</p>",
+  "faq": [
+    [
+      "Czym jest niezaprzeczalność dla agentów AI?",
+      "Oznacza, że operator agenta AI nie może wiarygodnie zaprzeczyć, że klucz agenta podpisał konkretną wiadomość. Opiera się na kluczu podpisującym dla każdego agenta, podpisie dokładnej wiadomości, zaufanym rekordzie klucza i niezależnym znaczniku czasu."
+    ],
+    [
+      "Czy logi dają niezaprzeczalność?",
+      "Nie. Log prowadzi jedna ze stron, więc druga może twierdzić, że został zmieniony. Podpis wiadomości, który każdy z kluczem publicznym nadawcy może sprawdzić, nie zależy od zaufania do tego, kto prowadził log."
+    ],
+    [
+      "Czy podpis dowodzi, kiedy wiadomość została wysłana?",
+      "Nie. Podpis dowodzi, kto podpisał, a nie kiedy; czas wewnątrz wiadomości ustawia nadawca. Do czasu potrzebny jest niezależny znacznik czasu, na przykład stempel od strony trzeciej, która widziała podpisaną wiadomość."
+    ],
+    [
+      "Czy niezaprzeczalność dowodzi, że człowiek zatwierdził działanie?",
+      "Nie. Dowodzi, co podpisał klucz agenta. Jeśli potrzebujesz dowodu zatwierdzenia przez człowieka, ta osoba musi podpisać zatwierdzenie własnym kluczem."
+    ],
+    [
+      "Czy niezaprzeczalność to to samo, co moc prawnie wiążąca?",
+      "Nie. To dowód. Czy podpisany zapis jest dopuszczalny lub wiążący, rozstrzyga sąd i umowa między stronami. Nic tutaj nie stanowi porady prawnej."
+    ]
+  ]
+}

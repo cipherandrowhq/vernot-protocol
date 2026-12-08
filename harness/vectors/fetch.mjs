@@ -30,10 +30,49 @@ const promptTrim = (d) => (j) => {
   keptTgIds[d] = new Set(t.testGroups.map((g) => g.tgId));
   return t;
 };
-const expectedTrim = (d) => (j) => ({ ...j, testGroups: j.testGroups.filter((g) => keptTgIds[d].has(g.tgId)) });
+// keptTgIds[d] is unset when the prompt failed its checksum; keep going so every mismatch is reported.
+const expectedTrim = (d) => (j) => ({ ...j, testGroups: j.testGroups.filter((g) => keptTgIds[d]?.has(g.tgId)) });
 
 const ACVP_DIRS = ["ML-KEM-keyGen-FIPS203", "ML-KEM-encapDecap-FIPS203", "ML-DSA-keyGen-FIPS204", "ML-DSA-sigGen-FIPS204", "ML-DSA-sigVer-FIPS204"];
+// WebCrypto algorithms (answered in workerd, see harness/acvp-client/webcrypto.ts),
+// trimmed to what VERNOT registers. LDT (multi-GB messages) is not registered.
+const WC_KEEP = {
+  "SHA2-256-1.0": (g) => g.testType !== "LDT",
+  "SHA2-384-1.0": (g) => g.testType !== "LDT",
+  "SHA2-512-1.0": (g) => g.testType !== "LDT",
+  "HMAC-SHA2-256-2.0": () => true,
+  "EDDSA-KeyGen-1.0": (g) => g.curve === "ED-25519",
+  "EDDSA-SigGen-1.0": (g) => g.curve === "ED-25519" && !g.preHash,
+  "EDDSA-SigVer-1.0": (g) => g.curve === "ED-25519" && !g.preHash,
+  "ECDSA-KeyGen-FIPS186-5": (g) => ["P-256", "P-384", "P-521"].includes(g.curve),
+  "ECDSA-SigGen-FIPS186-5": (g) => ecPair(g) && !g.conformance,
+  "ECDSA-SigVer-FIPS186-5": (g) => ecPair(g) && !g.conformance,
+  "ACVP-AES-GCM-1.0": (g) => g.ivLen === 96 && g.tagLen === 128 && g.ivGen === "external",
+};
+const ecPair = (g) => ({ "P-256": "SHA2-256", "P-384": "SHA2-384", "P-521": "SHA2-512" })[g.curve] === g.hashAlg;
+// SHA AFT sets are large; keep byte-aligned messages (VERNOT registers bytes
+// only) and at most 128 per group.
+const keptTcIds = {};
+const wcPrompt = (d) => (j) => {
+  const groups = j.testGroups.filter(WC_KEEP[d]).map((g) =>
+    d.startsWith("SHA2-") && g.testType === "AFT"
+      ? { ...g, tests: g.tests.filter((t) => Number(t.len) % 8 === 0).slice(0, 128) }
+      : g);
+  keptTgIds[d] = new Set(groups.map((g) => g.tgId));
+  keptTcIds[d] = new Set(groups.flatMap((g) => g.tests.map((t) => t.tcId)));
+  return { ...j, testGroups: groups };
+};
+const wcExpected = (d) => (j) => ({
+  ...j,
+  testGroups: j.testGroups.filter((g) => keptTgIds[d]?.has(g.tgId))
+    .map((g) => ({ ...g, tests: g.tests.filter((t) => keptTcIds[d]?.has(t.tcId)) })),
+});
+
 const sources = [
+  ...Object.keys(WC_KEEP).flatMap((d) => [
+    { name: `acvp/${d}.prompt.json`, url: `${ACVP}/${d}/prompt.json`, trim: wcPrompt(d) },
+    { name: `acvp/${d}.expected.json`, url: `${ACVP}/${d}/expectedResults.json`, trim: wcExpected(d) },
+  ]),
   ...ACVP_DIRS.flatMap((d) => [
     { name: `acvp/${d}.json`, url: `${ACVP}/${d}/internalProjection.json`, trim: acvpTrim },
     { name: `acvp/${d}.prompt.json`, url: `${ACVP}/${d}/prompt.json`, trim: promptTrim(d) },

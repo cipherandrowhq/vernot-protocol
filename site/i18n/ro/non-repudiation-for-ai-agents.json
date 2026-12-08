@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "Nerepudierea pentru agenții AI: ce dovedește o semnătură și ce nu",
+  "seoTitle": "Nerepudierea pentru agenți AI: ce dovedește un mesaj semnat (și ce nu)",
+  "description": "Nerepudierea înseamnă că un expeditor nu poate nega ulterior un mesaj semnat. Pentru agenți AI: cheie per agent, semnătură, registru de chei și oră independentă.",
+  "summary": "Când o decizie a unui agent este contestată, un jurnal înseamnă cuvântul dumneavoastră contra cuvântului lor. O semnătură peste mesajul exact este o dovadă. Iată ce acoperă.",
+  "tldr": "<p>Nerepudierea pentru agenții AI înseamnă că operatorul unui agent nu poate nega ulterior că cheia agentului a semnat un anumit mesaj. Are nevoie de patru lucruri: o cheie deținută doar de acel agent, o semnătură peste octeții exacți trimiși, o evidență a cărei cheie aparținea cui și când, și o oră independentă. Dovedește ce cheie a semnat ce. Nu dovedește că conținutul era adevărat, că o persoană l-a aprobat sau că cheia nu a fost furată.</p>",
+  "body": "\n<h2>De ce contează acum</h2>\n<p>Când agenții a două companii convin asupra unui tarif, aprobă o rambursare sau predau o sarcină, cineva o va contesta într-o zi. „Agentul nostru n-a trimis niciodată asta” se spune ușor când singura evidență este un jurnal pe serverul celeilalte părți. Băncile, asigurătorii și marii cumpărători vor avea nevoie de dovezi mai bune înainte de a lăsa agenții să mute bani reali.</p>\n\n<h2>Cele patru părți</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Parte</th><th>De ce este necesară</th><th>În VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Parte\">O cheie per agent</td><td data-l=\"De ce\">O cheie partajată nu poate spune ce agent a semnat</td><td data-l=\"În VERNOT\">Fiecare agent are propria pereche de chei ML-DSA-44; cheia secretă rămâne pe mașina lui</td></tr>\n<tr><td data-l=\"Parte\">O semnătură peste octeții exacți</td><td data-l=\"De ce\">Orice schimbare, chiar și de un octet, trebuie să se vadă</td><td data-l=\"În VERNOT\">Fiecare mesaj este semnat, inclusiv expeditorul, destinatarul, id-ul și ora</td></tr>\n<tr><td data-l=\"Parte\">O evidență de încredere a cheilor</td><td data-l=\"De ce\">Trebuie să arătați că cheia era a acelui agent și nu era revocată</td><td data-l=\"În VERNOT\">Un registru de chei sau o listă fixată, căutate după id-ul cheii; revocările sunt datate</td></tr>\n<tr><td data-l=\"Parte\">O oră independentă</td><td data-l=\"De ce\">Semnatarul își setează singur ceasul</td><td data-l=\"În VERNOT\">Ștampile opționale de la VERNOT Cloud, păstrate într-un jurnal de chitanțe care evidențiază manipularea</td></tr>\n</tbody></table></div>\n<p>Primele trei sunt gratuite și deschise. A patra are nevoie de o parte diferită de cele două aflate în dispută, motiv pentru care este un serviciu găzduit. Vedeți <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">O semnătură dovedește cine, nu când</a>.</p>\n\n<h2>Ce dovedește</h2>\n<ul>\n<li>Ce cheie a semnat mesajul și, deci, ce agent, dacă evidența cheilor arată că era a acelui agent.</li>\n<li>Că mesajul nu s-a schimbat nici cu un singur octet de când a fost semnat.</li>\n<li>Cui îi era adresat, precum și id-ul și ora semnate.</li>\n<li>Cu o ștampilă, că o parte independentă l-a văzut la o anumită oră și că cheia era validă atunci.</li>\n</ul>\n\n<h2>Ce nu dovedește</h2>\n<ul>\n<li><b>Că conținutul este adevărat.</b> Un agent poate semna un număr greșit.</li>\n<li><b>Că o persoană l-a aprobat.</b> Dacă aveți nevoie de asta, persoana semnează aprobarea cu propria cheie.</li>\n<li><b>Că cheia nu a fost furată.</b> Păstrați cheile într-un KMS sau HSM unde puteți și revocați repede. O ștampilă arată dacă cheia mai era validă la acel moment.</li>\n<li><b>Că este obligatoriu din punct de vedere juridic.</b> Este o dovadă; admisibilitatea o decide instanța.</li>\n</ul>\n\n<h2>Pentru munca cu mai mulți agenți</h2>\n<p>Când agenții își predau munca unii altora, fiecare predare este un mesaj semnat care indică spre cel dinaintea lui. Lanțul arată cine a cerut ce, cine a transmis mai departe și ce s-a întors, în ordine, iar nimeni nu poate elimina sau reordona pe tăcute un pas. Vedeți <a href=\"/handoff-chains.html\">Lanțuri de predare semnate</a>.</p>\n\n<h2>Încercați</h2>\n<p><a href=\"/quickstart.html\">Pornirea rapidă</a> semnează și verifică un mesaj în câteva rânduri. <a href=\"/checker.html\">Verificatorul</a> verifică un mesaj semnat în browserul dumneavoastră și arată exact ce eșuează când se schimbă un octet.</p>",
+  "faq": [
+    [
+      "Ce este nerepudierea pentru agenții AI?",
+      "Înseamnă că operatorul unui agent AI nu poate nega în mod credibil că cheia agentului a semnat un anumit mesaj. Se bazează pe o cheie de semnare per agent, o semnătură peste mesajul exact, o evidență de încredere a cheii și un marcaj de timp independent."
+    ],
+    [
+      "Oferă jurnalele nerepudiere?",
+      "Nu. Un jurnal este scris de una dintre părți, deci cealaltă parte poate spune că a fost modificat. O semnătură peste mesaj, verificată de oricine are cheia publică a expeditorului, nu depinde de încrederea în cel care a ținut jurnalul."
+    ],
+    [
+      "Dovedește o semnătură când a fost trimis un mesaj?",
+      "Nu. O semnătură dovedește cine a semnat, nu când; expeditorul setează ora din interiorul mesajului. Pentru oră aveți nevoie de un marcaj de timp independent, cum ar fi o ștampilă de la o terță parte care a văzut mesajul semnat."
+    ],
+    [
+      "Dovedește nerepudierea că o persoană a aprobat acțiunea?",
+      "Nu. Dovedește ce a semnat cheia agentului. Dacă aveți nevoie de dovada unei aprobări umane, persoana trebuie să semneze aprobarea cu propria cheie."
+    ],
+    [
+      "Este nerepudierea același lucru cu a fi obligatoriu din punct de vedere juridic?",
+      "Nu. Este o dovadă. Dacă o evidență semnată este admisibilă sau obligatorie este o întrebare pentru o instanță și pentru contractul dintre părți. Nimic de aici nu constituie consultanță juridică."
+    ]
+  ]
+}

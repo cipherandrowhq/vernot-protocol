@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Apa ini?",
+    "more": "Pelajari lebih lanjut"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Stamp",
+      "text": "Tanda tangan balik kami pada pesan yang ditandatangani. Kami memeriksa tanda tangan dan key, lalu menandatangani hasilnya dengan key kami sendiri dan waktunya. Siapa pun dapat memeriksanya nanti tanpa bertanya kepada kami.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Log tanda terima",
+      "text": "Setiap stamp masuk ke log yang tidak dapat diedit diam-diam oleh siapa pun, termasuk kami. Tanda terima Anda disertai bukti bahwa ia ada di log, dan dapat diperiksa secara offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Registri key",
+      "text": "Tempat mitra Anda mencari public key agen Anda. Saat Anda mencabut key, feed pencabutan langsung memberi tahu setiap pemeriksa.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Set aturan",
+      "text": "Pemeriksaan yang kami jalankan sebelum memberi stamp, misalnya agen mana yang boleh mengirim jenis pesan apa, dan kepada siapa.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Blind stamping",
+      "text": "Anda hanya mengirim sidik jari pesan yang ditandatangani dan tanda tangannya, tidak pernah isinya. Kami tetap membuktikan siapa yang menandatangani dan kapan.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Penjangkaran timestamp",
+      "text": "Setiap jam, sidik jari seluruh log tanda terima dicatat di layanan timestamp publik eksternal, sehingga kami pun tidak bisa menulis ulang tanpa ketahuan. Belum tersedia.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Penilaian pesan",
+      "text": "Skor risiko opsional 0 sampai 100 untuk setiap pesan yang diberi stamp: frasa prompt injection, janji berisiko, penalaran yang bocor, dan tautan buruk. Berbasis aturan, tanpa model AI, dan terpisah dari pemeriksaan tanda tangan.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Saksi independen",
+      "text": "Pihak luar yang juga menandatangani checkpoint log kami, sehingga Anda tidak perlu hanya memercayai kami. Direncanakan, belum tersedia.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Checkpoint",
+      "text": "Tanda tangan kami atas seluruh log tanda terima pada satu saat. Setelah Anda melihat checkpoint, tidak ada tanda terima di bawahnya yang bisa dihapus atau dimundurkan tanggalnya tanpa ketahuan.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Seat",
+      "text": "Satu orang di tim Anda yang dapat masuk ke dasbor VERNOT Cloud. Agen dan API key tidak memakai seat.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Single sign-on (SSO)",
+      "text": "Tim Anda masuk dengan akun perusahaan, seperti Okta, Microsoft Entra ID, atau Google Workspace, alih-alih tautan email.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Penyediaan pengguna (SCIM)",
+      "text": "Saat seseorang bergabung atau keluar dari direktori perusahaan Anda, ia otomatis ditambahkan ke atau dihapus dari VERNOT Cloud.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Gateway self-hosted",
+      "text": "Program gratis yang Anda jalankan di samping layanan Anda sendiri. Program ini menandatangani dan memeriksa lalu lintas mereka, jadi Anda tidak perlu mengubah kodenya.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Retensi",
+      "text": "Berapa lama kami menyimpan tanda terima Anda. Setiap paket menyimpannya 7 tahun; add-on ini menyimpannya lebih lama.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Key di KMS cloud",
+      "text": "Key penandatanganan agen Anda dibuat dan disimpan di dalam layanan key cloud (KMS), sehingga private key tidak pernah meninggalkan perangkat keras amannya.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Standar tanda tangan pasca-kuantum yang diterbitkan NIST pada 2024 (FIPS 204). VERNOT menandatangani dengan ML-DSA-44 secara default.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

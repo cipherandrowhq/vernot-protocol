@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Bu nedir?",
+    "more": "Daha fazla bilgi"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Damga",
+      "text": "İmzalı bir mesaj üzerindeki karşı imzamız. İmzayı ve anahtarı kontrol eder, ardından sonucu kendi anahtarımız ve saatle imzalarız. Herkes bunu daha sonra bize sormadan kontrol edebilir.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Makbuz günlüğü",
+      "text": "Her damga, biz dahil kimsenin sessizce değiştiremeyeceği bir günlüğe girer. Makbuzunuz, günlükte olduğuna dair bir kanıtla gelir ve çevrimdışı doğrulanır.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Anahtar kayıt defteri",
+      "text": "İş ortaklarınızın, ajanlarınızın açık anahtarlarına baktığı yer. Bir anahtarı iptal ettiğinizde iptal akışı bunu her doğrulayıcıya hemen bildirir.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Kural seti",
+      "text": "Damgalamadan önce çalıştırdığımız kontroller; örneğin hangi ajanların hangi tür mesajları kime gönderebileceği.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Kör damgalama",
+      "text": "Yalnızca imzalı mesajın parmak izini ve imzasını gönderirsiniz, içeriği asla. Yine de kimin ve ne zaman imzaladığını kanıtlarız.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Zaman damgası sabitleme",
+      "text": "Her saat, tüm makbuz günlüğünün parmak izi dış kamuya açık zaman damgası hizmetlerine kaydedilir; böylece biz bile onu fark edilmeden yeniden yazamayız. Henüz kullanımda değil.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Mesaj puanlama",
+      "text": "Damgalanan her mesaj için isteğe bağlı 0-100 arası risk puanı: prompt injection ifadeleri, riskli vaatler, sızan akıl yürütme ve kötü bağlantılar. Kurala dayalı, yapay zekâ modeli yok ve imza kontrollerinden ayrı tutulur.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Bağımsız tanıklar",
+      "text": "Günlük kontrol noktalarımızı da imzalayan dış taraflar; böylece yalnızca bize güvenmeniz gerekmez. Planlanıyor, henüz kullanımda değil.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Kontrol noktası",
+      "text": "Tüm makbuz günlüğü üzerindeki belirli bir andaki imzamız. Bir kontrol noktasını gördükten sonra, altındaki hiçbir makbuz fark edilmeden silinemez veya geriye tarihlenemez.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Koltuk",
+      "text": "Ekibinizde VERNOT Cloud paneline giriş yapabilen bir kişi. Ajanlar ve API anahtarları koltuk kullanmaz.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Tek oturum açma (SSO)",
+      "text": "Ekibiniz e-posta bağlantıları yerine Okta, Microsoft Entra ID veya Google Workspace gibi şirket hesabıyla giriş yapar.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Kullanıcı sağlama (SCIM)",
+      "text": "Şirket dizininize biri katıldığında veya ayrıldığında VERNOT Cloud'a otomatik olarak eklenir veya kaldırılır.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Kendi barındırdığınız ağ geçidi",
+      "text": "Kendi hizmetlerinizin yanında çalıştırdığınız ücretsiz bir program. Onların trafiğini onlar adına imzalar ve kontrol eder; kodlarını değiştirmeniz gerekmez.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Saklama",
+      "text": "Makbuzlarınızı ne kadar süre sakladığımız. Her plan 7 yıl saklar; bu eklenti daha uzun saklar.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Bulut KMS'de anahtar",
+      "text": "Ajanınızın imzalama anahtarı bir bulut anahtar hizmetinde (KMS) oluşturulur ve saklanır; böylece özel anahtar güvenli donanımdan hiç çıkmaz.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "NIST'in 2024'te yayımladığı kuantum sonrası imza standardı (FIPS 204). VERNOT varsayılan olarak ML-DSA-44 ile imzalar.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}
