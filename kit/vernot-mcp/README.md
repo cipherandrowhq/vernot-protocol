@@ -16,6 +16,11 @@ Resource `vernot://keys/public` holds the public keys you share with others.
 The same package also wraps any existing MCP server with no code changes and keeps a signed
 trail of every tool call: see [WRAP-ANY-SERVER.md](WRAP-ANY-SERVER.md) (`run`, `trail`, `demo`).
 
+Also listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.vernot) as
+`dev.vernot/mcp`, and on Glama, where you can browse the tools and check the server's quality score:
+
+[![VERNOT MCP server on Glama](https://glama.ai/mcp/servers/cipherandrowhq/vernot-protocol/badges/score.svg)](https://glama.ai/mcp/servers/cipherandrowhq/vernot-protocol)
+
 ## Quickstart (5 minutes)
 
 ### 1. Add the server (1 minute)
