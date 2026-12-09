@@ -13,6 +13,7 @@ import { POSTS } from "./content/posts.mjs";
 import { PAGE_QA, PAGE_TYPE } from "./content/aeo.mjs";
 import { securityHeaders } from "./security-headers.mjs";
 import { robotsTxt } from "./lib/crawlers.mjs";
+import { renderTips, stripTips } from "./lib/tips.mjs";
 import { openapi, apiCatalog, AGENT_RULE } from "./content/openapi.mjs";
 import { cloudPrompts } from "./content/agent-setup.mjs";
 import { LANGS } from "./i18n/langs.mjs";
@@ -24,9 +25,11 @@ const API_URL = (process.env.VERNOT_API_URL || "https://api." + new URL(SITE.url
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const LAUNCH = process.env.LAUNCH === "1";
+if (LAUNCH && !/^\d{4}-\d{2}-\d{2}$/.test(process.env.LAUNCH_DATE || "")) throw new Error("LAUNCH=1 needs LAUNCH_DATE=YYYY-MM-DD, the day the site goes live");
 // STATS=1 turns on cookieless site stats (assets/stats.js -> functions/api/e.js -> PostHog). Off by default.
 const STATS = process.env.STATS === "1";
-const abs = p => SITE.url + "/" + p.replace(/index\.html$/, "");
+// Cloudflare Pages 308-redirects /x.html to /x, so canonical, hreflang and sitemap URLs use the clean form.
+const abs = p => SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "");
 const stripTags = h => h.replace(/<[^>]+>/g, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
 
 // ---------- code inlining ----------
@@ -132,14 +135,14 @@ function layout(page, { fragment }) {
   const crumbs = page.crumbs ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="/index.html">${T.home}</a>${page.crumbs.map(([name, p]) => ` / ${p !== undefined ? `<a href="/${p}">${name}</a>` : `<span aria-current="page">${name}</span>`}`).join("")}</nav>` : "";
   const side = SIDE.map(([g, items]) => `<h4>${g.replace("&", "&amp;")}</h4><ul>${items.map(([href, label]) => `<li><a href="${href}"${"/" + page.path === href ? ' aria-current="page"' : ""}>${label}</a></li>`).join("")}</ul>`).join("");
   let body = withQa(page, page.body).replace("__FAQ__", page.faq ? faqBlock(page.faq) : "").replace("__CRUMBS__", crumbs);
-  body = markTM(inlineCode(body));
+  body = renderTips(markTM(inlineCode(body)), { lang, site: "proto", other: SITE.cloud });
   let toc = [];
   if (page.side || page.post) {
     ({ out: body, toc } = withHeadingIds(body));
     if (!page.hero) body = body.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/, `$1\n${pageTools(page)}`);
   }
   // A wide hero above the docs grid carries the page's h1, so the page tools go under it.
-  const hero = page.hero ? markTM(page.hero).replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/, `$1\n${pageTools(page)}`) : "";
+  const hero = page.hero ? renderTips(markTM(page.hero), { lang, site: "proto", other: SITE.cloud }).replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/, `$1\n${pageTools(page)}`) : "";
   const head = `<title>${tmTitle(esc(page.seoTitle || page.title))}</title>
 <meta name="description" content="${esc(page.description)}">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -175,7 +178,7 @@ ${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</d
 <a class="foot-cr" href="${SITE.cloud}/company.html"><span>${T.footStewarded}</span><img class="cr-logo" src="/assets/cr-logo.svg" alt="Cipher &amp; Row" width="96" height="38"><sup class="tm">®</sup></a>
 <p style="margin-top:12px;max-width:46ch">${esc(T.footAbout)}</p>
 <p>${esc(T.footRights)}${SITE.patentPending ? " " + esc(T.footPatent) : ""}</p>${page.alts && !page.post ? readIn(page.alts, page.lang, "margin-top:12px") : ""}</div>
-<div><h4>${T.protocol}</h4><ul><li><a href="/quickstart.html">${T.quickstart}</a></li><li><a href="/how-to-use.html">${T.howToUse}</a></li><li><a href="/how-it-works.html">${T.howItWorks}</a></li><li><a href="/spec.html">${T.spec}</a></li><li><a href="/test-vectors.html">${T.testVectors}</a></li><li><a href="/format-comparison.html">${T.formats}</a></li><li><a href="/sdks.html">${T.sdks}</a></li><li><a href="/high-volume.html">${T.highVolume}</a></li><li><a href="/robots.html">${T.robots}</a></li><li><a href="/security.html">${T.security}</a></li></ul></div>
+<div><h4>${T.protocol}</h4><ul><li><a href="/quickstart.html">${T.quickstart}</a></li><li><a href="/how-to-use.html">${T.howToUse}</a></li><li><a href="/how-it-works.html">${T.howItWorks}</a></li><li><a href="/spec.html">${T.spec}</a></li><li><a href="/test-vectors.html">${T.testVectors}</a></li><li><a href="/format-comparison.html">${T.formats}</a></li><li><a href="/sdks.html">${T.sdks}</a></li><li><a href="/high-volume.html">${T.highVolume}</a></li><li><a href="/robots.html">${T.robots}</a></li><li><a href="/security.html">${T.security}</a></li>${SITE.repo ? `<li><a href="${SITE.repo}">GitHub</a></li>` : ""}</ul></div>
 <div><h4>${T.learn}</h4><ul><li><a href="/industries.html">${T.industries}</a></li><li><a href="/use-cases.html">${T.useCases}</a></li><li><a href="/signed-webhooks.html">${T.webhooks}</a></li><li><a href="${page.lang ? `/${lang}` : ""}/blog/index.html">${T.blog}</a></li><li><a href="/faq.html">${T.faq}</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
 <div><h4>${T.ecosystem}</h4><ul><li><a href="/extensions.html">${T.extensions}</a></li><li><a href="/community.html">${T.community}</a></li><li><a href="/playground.html">${T.playground}</a></li><li><a href="/checker.html">${T.checker}</a></li><li><a href="/press.html">${T.press}</a></li><li><a href="${SITE.cloud}/">${esc(T.cloud)}</a></li></ul></div>
 <div><h4>${T.contact}</h4><ul><li><a href="mailto:${SITE.contact}">${T.email}</a></li><li><a href="mailto:${SITE.security}">${T.vuln}</a></li>${SITE.status ? `<li><a href="${SITE.status}/">${T.status}</a></li>` : ""}<li><a href="${SITE.cloud}/legal.html">${T.legal}</a></li></ul></div>
@@ -292,7 +295,7 @@ const ALL = [...ALL_EN, ...trPages, ...trSitePages];
 
 // ---------- llms.txt and llms-full.txt ----------
 // Markdown source of a page: a wide hero's title and lede, then the body.
-const mdSource = p => (p.hero ? (p.hero.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? "") + (p.hero.match(/<p class="lede">[\s\S]*?<\/p>/)?.[0] ?? "") : "") + p.body;
+const mdSource = p => stripTips((p.hero ? (p.hero.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? "") + (p.hero.match(/<p class="lede">[\s\S]*?<\/p>/)?.[0] ?? "") : "") + p.body);
 function toMarkdown(html) {
   return inlineCode(toCloud(html))
     .replace(/<script[\s\S]*?<\/script>/g, "")
@@ -318,6 +321,24 @@ function llmsTxt() {
 
 Tagline: ${SITE.tagline} ${SITE.subline}
 
+Everything on this site in one file: ${SITE.url}/llms-full.txt
+
+Quickstart (signing and verifying are local: no account, no API key):
+\`\`\`
+npm install @vernotprotocol/sdk   # TypeScript and JavaScript, Node 20.19+
+pip install vernot                # Python 3.10+
+claude mcp add vernot -- npx -y @vernotprotocol/mcp
+\`\`\`
+\`\`\`ts
+import { createIdentity, newMessage, publicRecord, vernot } from "@vernotprotocol/sdk";
+const me = await createIdentity(), them = await createIdentity(); // in real use the other agent makes its own key
+const peers = [publicRecord(me, "my-agent", "my-company"), publicRecord(them, "their-agent", "their-company")];
+const sender = vernot({ identity: me, peers }), receiver = vernot({ identity: them, peers });
+const envelope = await sender.sign(newMessage("task_request", "Order 40 units of SKU 1182 at $12.50"), them.keyId);
+const result = await receiver.verify(envelope); // result.verified === true; verify it again and rejectReason is "replay"
+\`\`\`
+Python: \`from vernot import Vernot, create_identity, new_message, public_record\`, then \`Vernot(me, peers).sign(new_message(type, text), them.key_id)\` and \`Vernot(them, peers).verify(envelope)\`. Act only when \`verified\` is true. Full steps: ${SITE.url}/quickstart.md
+
 Key facts:
 - Formats: two encodings, J (readable JSON) and N (compact binary), at three protection levels: signed (the default; use it unless you have a reason not to), signed and stamped, and signed and encrypted. Code and models read J; the signed wire is N bytes inside a JSON field. Spec names: NQ v2 (signed), BQE suite 0x03 (encrypted), attestation (stamp).
 - ${OPTIMIZED_LINE} Details: ${SITE.url}/high-volume.md
@@ -333,11 +354,11 @@ Key facts:
 - x402: a draft extension, request-receipt, has the buying agent sign the request it pays for (method, URL, body hash) bound to one payment, and the server sign a hash of what it delivered bound to the settlement. Private draft with a tested prototype; not submitted to the x402 Foundation.
 - Optional receipt log: attestations in an RFC 9162 Merkle log with ML-DSA signed checkpoints, kept at least 7 years. Revocations are published in a signed append only feed.
 - Spec: draft-00, written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), not yet submitted and not an IETF standard. Royalty free for implementers, with defensive termination.
-- Signed webhooks (preview): ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44. Preview only, may change before 1.0.
+- Signed webhooks: ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44; signed responses are bound to the request they answer; signed streams chain chunks and sign checkpoint and final marks. Senders and receivers for Node, Python and Go. May change before 1.0.
 - Replay protection: a signed message id and timestamp; verifiers refuse messages older than 5 minutes (default) or seen before.
 - Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT draft-00").
 - Status: ${LAUNCH ? `spec, SDK and test kit are open source; VERNOT Cloud (hosted) is on a waitlist and opens in ${SITE.cloudOpens}` : "private preview; spec, SDK, test kit and hosted service open at public launch"}.
-- Keys are generated by the customer; only public keys are registered. The engine keeps message fingerprints (SHA-256), key ids, times and check results, never message text.
+${SITE.repo ? `- Source code, spec and test vectors: ${SITE.repo} (Apache 2.0).\n` : ""}- Keys are generated by the customer; only public keys are registered. The engine keeps message fingerprints (SHA-256), key ids, times and check results, never message text.
 - Not yet audited by an outside firm (internal blind reviews only). Tested with NIST ACVP known answers, Wycheproof and X-Wing vectors, Tamarin models and fuzzing; not a NIST validation. Not CNSA 2.0 compliant (CNSA 2.0 needs ML-DSA-87 and ML-KEM-1024).
 - A VERNOT signature proves which key signed and that the message is unchanged. The stamp adds that it passed a named rule set, with an independent timestamp from the log. It does not prove the content is true.
 - API errors (VERNOT Cloud): RFC 9457 problem details with a stable \`error\` code, a \`message\`, a \`next\` step and \`retryable\`; branch on \`error\`, never the wording. Codes: ${SITE.url}/errors.html, machine list: ${SITE.url}/errors.json.
@@ -387,7 +408,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   for (const page of ALL) put(mdPath(page.path), `${toMarkdown(withQa(page, mdSource(page)).replace("__FAQ__", page.faq ? faqBlock(page.faq, { open: true }) : "").replace("__CRUMBS__", ""))}\n\nSource: ${abs(page.path)}\n`);
   // Search index for the header search: title, path, headings and the opening text of each page.
   put("search.json", JSON.stringify(ALL_EN.map(p => {
-    const t = stripTags(inlineCode(withQa(p, p.body)).replace(/__CRUMBS__|__FAQ__/g, "").replace(/<(script|style|svg|pre|h1|h2)[^>]*>[\s\S]*?<\/\1>|<p class="meta">[\s\S]*?<\/p>/g, " "));
+    const t = stripTags(inlineCode(withQa(p, stripTips(p.body))).replace(/__CRUMBS__|__FAQ__/g, "").replace(/<(script|style|svg|pre|h1|h2)[^>]*>[\s\S]*?<\/\1>|<p class="meta">[\s\S]*?<\/p>/g, " "));
     return { t: p.title.replace(/^VERNOT(™)?: /, ""), p: p.path, h: [...p.body.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m => stripTags(m[1])), x: t.slice(0, 600) };
   })));
   put("llms.txt", llmsTxt());

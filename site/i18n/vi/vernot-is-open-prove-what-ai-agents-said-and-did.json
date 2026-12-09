@@ -1,0 +1,31 @@
+{
+  "src": "4ea99b969ef5",
+  "title": "VERNOT đã mở: chứng minh những gì AI agent của bạn đã nói và đã làm",
+  "seoTitle": "Ra mắt VERNOT: giao thức mở để chứng minh AI agent đã nói và làm gì",
+  "description": "VERNOT là giao thức mở ký mọi thông điệp của AI agent bằng ML-DSA, chữ ký hậu lượng tử NIST chuẩn hóa năm 2024. Cái gì đã mở, chi phí, giới hạn và cách bắt đầu.",
+  "summary": "Đặc tả, SDK, MCP server, bộ kiểm thử và công cụ kiểm tra đã mở từ hôm nay. Ký và xác minh là miễn phí.",
+  "tldr": "<p>VERNOT (Verified Notation) là một giao thức mở để chứng minh những gì AI agent đã nói và đã làm. Mọi thông điệp một agent gửi đi đều được ký bằng ML-DSA-44 (NIST FIPS 204) ngay trên máy của chính agent đó, và bên nhận kiểm tra người gửi, người nhận, thời gian và việc phát lại trước khi hành động. Hôm nay, đặc tả (draft-00), SDK TypeScript và Python, một MCP server, các test vector và một công cụ kiểm tra chạy trong trình duyệt đã mở và miễn phí sử dụng. VERNOT Cloud, dịch vụ lưu trữ tùy chọn bổ sung dấu thời gian độc lập và nhật ký biên nhận, sẽ mở vào Q1 2027.</p>",
+  "body": "\n<h2>Vì sao chúng tôi xây dựng nó</h2>\n<p>AI agent giờ đây gửi cho nhau các khoản hoàn tiền, đơn đặt hàng, lời gọi công cụ và chỉ thị thanh toán. Phần lớn các thông điệp đó không mang bằng chứng nào về việc ai đã gửi. Khi có sự cố, bản ghi duy nhất là một nhật ký do một trong các hệ thống liên quan viết ra, và nhật ký thì ai vận hành nó cũng có thể sửa.</p>\n<p>VERNOT gắn cho mỗi thông điệp một chữ ký từ agent đã gửi nó. Bên nhận từ chối mọi thứ bị giả mạo, bị thay đổi, gửi cho người khác hoặc bị phát lại, và thông điệp đã ký vẫn kiểm tra được bởi bất kỳ ai, nhiều năm sau. Vì chữ ký là ML-DSA, nó được thiết kế để vẫn đứng vững sau khi máy tính lượng tử lớn xuất hiện.</p>\n\n<h2>Những gì đã mở hôm nay</h2>\n<ul>\n<li><b>Đặc tả</b>, <a href=\"/spec.html\">draft-00</a>, được viết dưới dạng một IETF Internet-Draft cá nhân. Nó không phải là tiêu chuẩn IETF và chưa được nộp.</li>\n<li><b>SDK</b> cho TypeScript (<code>@vernotprotocol/sdk</code>) và Python (<code>vernot</code>), dùng cùng định dạng truyền, nên mỗi bên xác minh được bên kia. Xem <a href=\"/sdks.html\">SDK và MCP</a>.</li>\n<li><b>Một MCP server</b> (<code>@vernotprotocol/mcp</code>) với bốn công cụ: ký, xác minh, mã hóa và kiểm tra. Khóa ở lại trên máy của bạn.</li>\n<li><b>Test vector</b>, gồm 76 vector âm, để một bản cài đặt khác có thể chứng minh nó khớp. Xem <a href=\"/test-vectors.html\">Test vector</a>.</li>\n<li><b>Một công cụ kiểm tra</b> xác minh thông điệp đã ký ngay trong trình duyệt của bạn, không cần tải lên. Xem <a href=\"/checker.html\">Công cụ kiểm tra</a>.</li>\n<li><b>Một cam kết bằng sáng chế miễn phí bản quyền</b> cho bất kỳ ai cài đặt đặc tả.</li>\n</ul>\n\n<h2>Cách hoạt động, trong ba bước</h2>\n<ol>\n<li><b>Ký.</b> Agent gửi ký từng thông điệp trên máy của chính nó bằng ML-DSA-44. Khóa bí mật không bao giờ rời khỏi máy.</li>\n<li><b>Gửi.</b> Thông điệp đã ký đi bên trong MCP, A2A hoặc x402 như bình thường.</li>\n<li><b>Xác minh.</b> Bên nhận tra khóa của người gửi trong một nguồn mà nó tin cậy, rồi kiểm tra chữ ký, rằng chính nó là người nhận, và rằng thông điệp còn mới và chưa từng thấy trước đó.</li>\n</ol>\n<p>Các lần chuyển giao có chữ ký nối thành chuỗi, nên một công việc nhiều agent để lại bản ghi về ai đã yêu cầu gì, ai đã chuyển tiếp và kết quả trả về là gì. Đó là <a href=\"/blog/non-repudiation-for-ai-agents.html\">chống chối bỏ cho những gì mỗi agent đã ký</a>.</p>\n\n<h2>Chi phí</h2>\n<p>Ký và xác minh là miễn phí, không giới hạn và không cần gọi mạng. VERNOT Cloud, dịch vụ lưu trữ tùy chọn của Cipher &amp; Row, bổ sung dấu thời gian độc lập (một stamp), một registry khóa và một nhật ký biên nhận. Stamp miễn phí đến 2,500 mỗi tháng, sau đó $1.00 cho mỗi 1,000. VERNOT Cloud mở vào Q1 2027; <a href=\"https://cipherandrow.com/early-access.html\">tham gia danh sách chờ</a> để nhận một khóa sandbox miễn phí trước thời điểm đó.</p>\n\n<h2>Những gì nó chưa làm</h2>\n<ul>\n<li>Nó đang ở draft-00, trước 1.0. Định dạng truyền vẫn có thể thay đổi, có báo trước.</li>\n<li>Nó chưa có kiểm toán bảo mật bên ngoài nào. Hãy đọc <a href=\"/security.html\">Bảo mật</a> trước khi dựa vào nó.</li>\n<li>Nó ký bằng ML-DSA-44. Đó không phải CNSA 2.0, vốn yêu cầu ML-DSA-87, và mã tham chiếu không phải là một module đã được xác nhận FIPS 140-3.</li>\n<li>Chữ ký chứng minh khóa nào đã ký một thông điệp, không chứng minh nội dung là đúng, và không chứng minh một người đã phê duyệt nó.</li>\n</ul>\n\n<h2>Bắt đầu từ đây</h2>\n<ul>\n<li><a href=\"/quickstart.html\">Quickstart</a>: ký và xác minh thông điệp đầu tiên của bạn.</li>\n<li><a href=\"/agent-setup.html\">Thiết lập cùng agent của bạn</a>: sao chép một prompt vào Claude Code, Cursor hoặc Codex.</li>\n<li><a href=\"/how-it-works.html\">Cách hoạt động</a>: khóa, định dạng, phát lại và biên nhận.</li>\n<li><a href=\"/press.html\">Bộ tài liệu báo chí</a>: thông tin, logo và liên hệ.</li>\n</ul>",
+  "faq": [
+    [
+      "VERNOT là gì?",
+      "VERNOT (Verified Notation) là một giao thức mở ký mọi thông điệp một AI agent gửi đi bằng ML-DSA-44, chữ ký hậu lượng tử trong NIST FIPS 204, để bên nhận có thể kiểm tra ai đã gửi, rằng không có gì thay đổi và rằng đó không phải là phát lại. Nó hoạt động với MCP, A2A và x402."
+    ],
+    [
+      "VERNOT có miễn phí không?",
+      "Có. Đặc tả, SDK, bộ kiểm thử và công cụ kiểm tra đều miễn phí, và việc ký và xác minh miễn phí không giới hạn. VERNOT Cloud chỉ tính phí cho các stamp được lưu trữ vượt quá 2,500 mỗi tháng."
+    ],
+    [
+      "Làm thế nào để bắt đầu với VERNOT?",
+      "Cài SDK TypeScript bằng npm install @vernotprotocol/sdk hoặc SDK Python bằng pip install vernot, rồi làm theo Quickstart. Với Claude Code hoặc một MCP client khác, thêm server bằng claude mcp add vernot -- npx -y @vernotprotocol/mcp."
+    ],
+    [
+      "VERNOT đã được kiểm toán chưa?",
+      "Chưa có công ty bên ngoài nào kiểm toán. Nó đã qua các đợt xem xét mù nội bộ, kiểm thử known answer và vector Wycheproof, mô hình hình thức và fuzzing. Một cuộc kiểm toán bên ngoài đã được lên kế hoạch và báo cáo sẽ được công bố."
+    ],
+    [
+      "Ai tạo ra VERNOT?",
+      "Cipher & Row, một công ty Mỹ hai người do John Nowlan và Louis Gendron thành lập. Công ty viết đặc tả và vận hành VERNOT Cloud, dịch vụ lưu trữ tùy chọn."
+    ]
+  ]
+}

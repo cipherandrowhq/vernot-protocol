@@ -90,6 +90,7 @@ export const home = {
   body: `
 <section class="hm-hero"><div class="wrap">
 <h1>Prove what your AI agents said and did.</h1>
+<p class="hm-tag">${esc(SITE.tagline)}</p>
 <p class="hm-lede">VERNOT signs every message an agent sends. Anyone can check who sent it and that not one word changed, today or years from now.</p>
 <div class="actions"><a class="btn hm-big" href="#demo">Watch it catch a fake</a><a class="btn ghost hm-big" href="/quickstart.html">Start building</a><a class="btn ghost hm-big" href="/agent-setup.html">Set up with your agent</a></div>
 <p class="small">Open spec, free to use. <a href="/spec.html">Preview, draft-00</a>.</p>
@@ -115,7 +116,7 @@ export const home = {
 <div class="hm-three">
 <div><span class="hm-num">01</span><h3>Forged instructions get refused</h3><p>Your agents act only on messages the real sender signed. A changed amount, a swapped account or a replayed order is turned away before anything moves.</p></div>
 <div><span class="hm-num">02</span><h3>Disputes end with evidence</h3><p>Who approved it, and what exactly did they say? The signed message answers, and an auditor can check it offline without asking you or us.</p></div>
-<div><span class="hm-num">03</span><h3>Records built for the post-quantum switch</h3><p>Signed with ML-DSA (FIPS 204), one of NIST's 2024 post-quantum standards. NIST plans to deprecate RSA and elliptic curve signatures after 2030 and disallow them after 2035 (NIST IR 8547), and a VERNOT signature is built to keep holding after that, for as long as ML-DSA-44 holds. <a href="/security.html">Why that matters, and the limits</a>.</p></div>
+<div><span class="hm-num">03</span><h3>Records built for the post-quantum switch</h3><p>Signed with ML-DSA (FIPS 204)__TIP:mldsa__, one of NIST's 2024 post-quantum standards. NIST plans to deprecate RSA and elliptic curve signatures after 2030 and disallow them after 2035 (NIST IR 8547), and a VERNOT signature is built to keep holding after that, for as long as ML-DSA-44 holds. <a href="/security.html">Why that matters, and the limits</a>.</p></div>
 </div>
 </div></section>
 
@@ -203,7 +204,7 @@ export const quickstart = {
 <p>This uses the default: <b>signed, read as J</b>. Step 5 adds encryption for private messages. <a href="/index.html#formats">Two encodings, three protection levels</a> explains the choices. To try it without installing anything, use the <a href="/playground.html">playground</a>.</p>
 <p class="note">${SITE.launch ? `Without the SDK: the` : `The packages open at launch. Runnable today: the`} <a href="/blog/sign-ai-agent-messages-ml-dsa.html">ML-DSA tutorial</a> signs and verifies in about 70 lines with an open source FIPS 204 library.</p>
 <h2>1. Install and make a key</h2>
-<pre><code># TypeScript, Node 20.19+
+${SITE.repo ? `<p>Source, spec and test vectors: <a href="${SITE.repo}">${SITE.repo.replace(/^https:\/\//, "")}</a> (Apache 2.0).</p>\n` : ""}<pre><code># TypeScript, Node 20.19+
 npm install @vernotprotocol/sdk
 
 # Python 3.10+, same wire
@@ -293,11 +294,11 @@ export const how = {
   "keys": [
     { "use": "sign",    "alg": "ML-DSA-44", "key_id": "9f2c…", "public_key": "…", "expires_at": "2027-12-01T00:00:00Z" },
     { "use": "encrypt", "alg": "X-Wing",    "key_id": "41d7…", "public_key": "…", "expires_at": "2027-12-01T00:00:00Z" } ] }</code></pre></li>
-<li><h3>Sign</h3><p>The agent signs with its own ML-DSA-44 key (NIST FIPS 204). The signature covers the whole message, its id, timestamp, recipient and signer key_id. Keys are made locally; only public keys are shared.</p><pre><code>const envelope = await v.sign(message, peer.key_id);</code></pre></li>
+<li><h3>Sign</h3><p>The agent signs with its own ML-DSA-44 key (NIST FIPS 204)__TIP:mldsa__. The signature covers the whole message, its id, timestamp, recipient and signer key_id. Keys are made locally; only public keys are shared.</p><pre><code>const envelope = await v.sign(message, peer.key_id);</code></pre></li>
 <li><h3>Encrypt, if private</h3><p>VERNOT-BQE is hybrid post-quantum encryption. Each message gets a fresh X-Wing (X25519 + ML-KEM-768, FIPS 203) encapsulation; HKDF-SHA256 turns the shared secret into an AES-256-GCM key bound to both key_ids and the message nonce. The header carries both key_ids and is authenticated, then ML-DSA signs everything. Signing again with another key breaks decryption. To read it, an attacker has to break both the classical and the post-quantum half.</p></li>
 <li><h3>Verify on arrival</h3><p>Resolve the key by <code>key_id</code> and check its status, the signature and the recipient, then refuse anything older than 5 minutes, more than 30 seconds in the future, or already seen.</p><pre><code>const r = await v.verify(envelope);
 // r.verified, r.rejectReason</code></pre></li>
-<li><h3>Verify years later</h3><p>Archive checks skip the freshness window and prove who signed, never that the message may be acted on now. A retired or revoked key's messages count only if a trusted time (an attestation in a receipt log, or your own record) shows they came before the key's cutoff. After a leak, set that cutoff to the suspected compromise time. The signer's own timestamp never counts. Offline verifiers learn revocations from a signed, append only revocation feed.</p></li>
+<li><h3>Verify years later</h3><p>Archive checks skip the freshness window and prove who signed, never that the message may be acted on now. A retired or revoked key's messages count only if a trusted time (an attestation in a receipt log, or your own record) shows they came before the key's cutoff. After a leak, set that cutoff to the suspected compromise time. The signer's own timestamp never counts. Offline verifiers learn revocations from a signed, append only revocation feed.__TIP:registry__</p></li>
 </ol>
 <h2 id="ai-native">Built for agent messages</h2>
 <p>VERNOT was designed around how agents talk, not adapted from email or web signing.</p>
@@ -307,7 +308,7 @@ export const how = {
 <li><b>A2A.</b> Role, context and task ids are inside the signature, so a message cannot be moved into another conversation.</li>
 <li><b>x402.</b> A draft extension signs the paid request and what the server delivered, bound to the payment.</li>
 <li><b>Reply checks.</b> The recipient is inside the signature, and replies are tied to the message they answer.</li>
-<li><b>Receipts.</b> A third party logs the message hash, so the sender cannot backdate it.</li>
+<li><b>Receipts.</b> A third party logs the message hash, so the sender cannot backdate it.__TIP:receipt__</li>
 <li><b>Model friendly.</b> Models read the plain JSON message; signatures stay out of the prompt. See <a href="/how-to-use.html">How to use VERNOT</a>.</li>
 </ul>
 
@@ -322,7 +323,7 @@ export const how = {
 <p class="small">Canonical encodings are not new: RFC 8785 (JSON) and deterministic CBOR do this for general data. VERNOT applies the idea to agent messages and signs the result.</p>
 
 <h2>What a signature proves</h2>
-<p>Which key signed, and that nothing changed. It does not prove which checks ran or that the content is true. For a third party record of checks and time, the spec defines an optional attestation. A third party signs a statement of the message hash, the checks and the time with ML-DSA. The statement goes into a Merkle receipt log (RFC 9162) with signed checkpoints, so it can't be backdated later.</p>
+<p>Which key signed, and that nothing changed. It does not prove which checks ran or that the content is true. For a third party record of checks and time, the spec defines an optional attestation. A third party signs a statement of the message hash, the checks and the time with ML-DSA. The statement goes into a Merkle receipt log (RFC 9162) with signed checkpoints__TIP:checkpoint__, so it can't be backdated later.</p>
 ${next("/spec.html", "Specification")}`,
 };
 
@@ -561,7 +562,7 @@ export const security = {
 <h2>Status</h2>
 <p>Not audited by an outside firm. We run internal blind reviews modelled on an outside audit, and one is in progress; they are not an outside audit. The reference code uses <code>@noble/post-quantum</code>, which has not had an independent audit and is not a FIPS 140-3 validated module. VERNOT uses ML-DSA-44 and ML-KEM-768, so it is not CNSA 2.0 compliant.</p>
 <h2 id="testing">How we test it</h2>
-<ul><li>NIST ACVP known answer tests for ML-DSA-44 and ML-KEM-768, from NIST's published vectors. This is not a NIST validation: no CAVP certificate, no FIPS 140-3 module.</li><li>Wycheproof vectors for ML-KEM-768, ML-DSA-44, X25519, AES-GCM, HKDF-SHA256 and Ed25519.</li><li>The X-Wing draft-11 vectors, and 76 negative vectors for the spec's must-reject rules.</li><li>Tamarin models of replay, downgrade, recipient binding and hybrid secrecy (all lemmas hold; deliberately broken models fail, as they should). Proofs v2 cover NQ v1, v2 and v3 and BQE suites 0x02, 0x03 and 0x04. These are symbolic models, not proofs of the code.</li><li>Fuzzing with fixed seeds (<code>npm run harness:fuzz</code>): decoders on random bytes and the verifier on mutated wires, 500 to 3,000 cases per target by default.</li></ul>
+<ul><li>NIST ACVP known answer tests for ML-DSA-44 and ML-KEM-768, from NIST's published vectors. This is not a NIST validation: no CAVP certificate, no FIPS 140-3 module.</li><li>NIST's free ACVP demo server graded our live answers on 8 December 2026: 16 of 16 test sets passed (ML-DSA-44, ML-KEM-768, SHA-256/384/512, HMAC-SHA256, Ed25519, ECDSA P-256/384/521 and AES-GCM, the WebCrypto ones computed in the Workers runtime). Demo results are informal: not a CAVP certificate.</li><li>Wycheproof vectors for ML-KEM-768, ML-DSA-44, X25519, AES-GCM, HKDF-SHA256 and Ed25519.</li><li>The X-Wing draft-11 vectors, and 76 negative vectors for the spec's must-reject rules.</li><li>Tamarin models of replay, downgrade, recipient binding and hybrid secrecy (all lemmas hold; deliberately broken models fail, as they should). Proofs v2 cover NQ v1, v2 and v3 and BQE suites 0x02, 0x03 and 0x04. These are symbolic models, not proofs of the code.</li><li>Fuzzing with fixed seeds (<code>npm run harness:fuzz</code>): decoders on random bytes and the verifier on mutated wires, 500 to 3,000 cases per target by default.</li></ul>
 <p>Fixed after our own reviews: small order Ed25519 keys are refused, and a carried BQE sender key must match the resolved key. Revoked API and agent keys stop working at once, and a registry outage refuses messages rather than allowing them.</p>
 <h2>Report a vulnerability</h2>
 <p><a href="mailto:${SITE.security}">${SITE.security}</a>. Please don't open a public issue.</p>
@@ -590,9 +591,9 @@ ${GROUPS.map(g => `<h2 id="${gid(g)}">${g}</h2>${faqBlock(PROTO.filter(f => f.gr
 export const SIDE = [
   ["Get started", [["/index.html", "Overview"], ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/security.html", "Security"]]],
-  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/sdks.html", "SDKs and MCP"], ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks (preview)"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
+  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/sdks.html", "SDKs and MCP"], ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
   ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
-  ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
+  ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
 export const PAGES = [home, quickstart, agentSetup, howToUse, how, spec, vectors, compare, sdks, security, faqPage, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, ...(SITE.features ? [gateway] : [])];

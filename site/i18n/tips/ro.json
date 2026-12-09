@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Ce este asta?",
+    "more": "Aflați mai multe"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Ștampilă",
+      "text": "Contrasemnătura noastră pe un mesaj semnat. Verificăm semnătura și cheia, apoi semnăm rezultatul cu propria noastră cheie și ora. Oricine o poate verifica mai târziu fără să ne întrebe.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Jurnal de chitanțe",
+      "text": "Fiecare ștampilă intră într-un jurnal pe care nimeni nu îl poate modifica pe ascuns, nici noi. Chitanța dumneavoastră vine cu o dovadă că se află în jurnal și se verifică offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Registru de chei",
+      "text": "Locul unde partenerii dumneavoastră caută cheile publice ale agenților. Când revocați o cheie, fluxul de revocare îi anunță imediat pe toți cei care verifică.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Set de reguli",
+      "text": "Verificările pe care le rulăm înainte de ștampilare, de exemplu ce agenți pot trimite ce tipuri de mesaje și cui.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Ștampilare oarbă",
+      "text": "Trimiteți doar o amprentă a mesajului semnat și semnătura lui, niciodată conținutul. Tot dovedim cine l-a semnat și când.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Ancorarea marcajelor de timp",
+      "text": "În fiecare oră, o amprentă a întregului jurnal de chitanțe este înregistrată la servicii publice externe de marcare temporală, astfel încât nici noi nu l-am putea rescrie fără să se vadă. Încă nu este disponibil.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Evaluarea mesajelor",
+      "text": "Un scor de risc opțional de la 0 la 100 pentru fiecare mesaj ștampilat: fraze de prompt injection, promisiuni riscante, raționamente scăpate și linkuri proaste. Bazat pe reguli, fără model AI și separat de verificările semnăturii.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Martori independenți",
+      "text": "Părți externe care semnează și ele punctele de control ale jurnalului nostru, ca să nu trebuiască să aveți încredere doar în noi. Planificat, încă nu este disponibil.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Punct de control",
+      "text": "Semnătura noastră asupra întregului jurnal de chitanțe la un moment dat. După ce ați văzut un punct de control, nicio chitanță de sub el nu poate fi eliminată sau antedatată fără să se vadă.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Loc",
+      "text": "O persoană din echipa dumneavoastră care se poate autentifica în panoul VERNOT Cloud. Agenții și cheile API nu ocupă locuri.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Autentificare unică (SSO)",
+      "text": "Echipa se autentifică cu contul companiei, de exemplu Okta, Microsoft Entra ID sau Google Workspace, în loc de linkuri prin e-mail.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Provizionarea utilizatorilor (SCIM)",
+      "text": "Când cineva intră sau iese din directorul companiei, este adăugat în VERNOT Cloud sau eliminat automat.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Gateway găzduit de dumneavoastră",
+      "text": "Un program gratuit pe care îl rulați lângă propriile servicii. Semnează și verifică traficul lor în locul lor, așa că nu trebuie să le modificați codul.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Păstrare",
+      "text": "Cât timp vă păstrăm chitanțele. Fiecare plan le păstrează 7 ani; acest supliment le păstrează mai mult.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Cheie într-un KMS în cloud",
+      "text": "Cheia de semnare a agentului este creată și păstrată într-un serviciu de chei în cloud (KMS), astfel încât cheia privată nu părăsește niciodată hardware-ul securizat.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Standardul de semnătură post-cuantică publicat de NIST în 2024 (FIPS 204). VERNOT semnează implicit cu ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "No repudio para agentes de IA: qué demuestra una firma y qué no",
+  "seoTitle": "No repudio para agentes de IA: qué demuestra un mensaje firmado (y qué no)",
+  "description": "No repudio significa que un remitente no puede negar después un mensaje que firmó. Para agentes de IA requiere una clave por agente, una firma sobre los bytes exactos, un registro de claves de confianza y una hora independiente. Qué demuestra, qué no puede demostrar y cómo conseguirlo.",
+  "summary": "Cuando se disputa la decisión de un agente, un log es su palabra contra la de la otra parte. Una firma sobre el mensaje exacto es evidencia. Esto es lo que cubre.",
+  "tldr": "<p>El no repudio para agentes de IA significa que el operador de un agente no puede negar después que la clave del agente firmó un mensaje concreto. Requiere cuatro cosas: una clave que solo tenga ese agente, una firma sobre los bytes exactos enviados, un registro de qué clave pertenecía a quién y cuándo, y una hora independiente. Demuestra qué clave firmó qué. No demuestra que el contenido fuera verdad, que una persona lo aprobara ni que la clave no hubiera sido robada.</p>",
+  "body": "\n<h2>Por qué importa ahora</h2>\n<p>Cuando los agentes de dos empresas acuerdan una tarifa, aprueban un reembolso o se pasan una tarea, algún día alguien lo disputará. «Nuestro agente nunca envió eso» es fácil de decir cuando el único registro es un log en el servidor de la otra parte. Los bancos, las aseguradoras y los grandes compradores necesitarán mejor evidencia antes de dejar que los agentes muevan dinero real.</p>\n\n<h2>Las cuatro partes</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Parte</th><th>Por qué hace falta</th><th>En VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Parte\">Una clave por agente</td><td data-l=\"Por qué\">Una clave compartida no puede decir qué agente firmó</td><td data-l=\"En VERNOT\">Cada agente tiene su propio par de claves ML-DSA-44; la clave secreta se queda en su máquina</td></tr>\n<tr><td data-l=\"Parte\">Una firma sobre los bytes exactos</td><td data-l=\"Por qué\">Cualquier cambio, aunque sea de un byte, debe notarse</td><td data-l=\"En VERNOT\">Cada mensaje se firma, incluidos remitente, destinatario, id y hora</td></tr>\n<tr><td data-l=\"Parte\">Un registro de claves de confianza</td><td data-l=\"Por qué\">Debe demostrar que la clave era de ese agente y que no estaba revocada</td><td data-l=\"En VERNOT\">Un registro de claves o una lista fijada, consultados por id de clave; las revocaciones llevan fecha</td></tr>\n<tr><td data-l=\"Parte\">Una hora independiente</td><td data-l=\"Por qué\">El firmante pone su propio reloj</td><td data-l=\"En VERNOT\">Sellos opcionales de VERNOT Cloud, guardados en un registro de recibos con evidencia de manipulación</td></tr>\n</tbody></table></div>\n<p>Las tres primeras son gratuitas y abiertas. La cuarta necesita una parte distinta de las dos que están en disputa, por eso es un servicio alojado. Consulte <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">Una firma demuestra quién, no cuándo</a>.</p>\n\n<h2>Qué demuestra</h2>\n<ul>\n<li>Qué clave firmó el mensaje y, por tanto, qué agente, si el registro de claves muestra que era de ese agente.</li>\n<li>Que el mensaje no ha cambiado ni un solo byte desde que se firmó.</li>\n<li>A quién iba dirigido, y su id y hora firmados.</li>\n<li>Con un sello, que una parte independiente lo vio en un momento dado y que la clave era válida entonces.</li>\n</ul>\n\n<h2>Qué no demuestra</h2>\n<ul>\n<li><b>Que el contenido sea verdad.</b> Un agente puede firmar una cifra equivocada.</li>\n<li><b>Que una persona lo aprobara.</b> Si lo necesita, la persona firma la aprobación con su propia clave.</li>\n<li><b>Que la clave no fuera robada.</b> Guarde las claves en un KMS o HSM cuando pueda, y revóquelas rápido. Un sello muestra si la clave seguía siendo válida en ese momento.</li>\n<li><b>Que sea jurídicamente vinculante.</b> Es evidencia; la admisibilidad la decide el tribunal.</li>\n</ul>\n\n<h2>Para el trabajo con varios agentes</h2>\n<p>Cuando los agentes se pasan trabajo, cada traspaso es un mensaje firmado que apunta al anterior. La cadena muestra quién pidió qué, quién lo pasó y qué volvió, en orden, y nadie puede quitar ni reordenar un paso sin que se note. Consulte <a href=\"/handoff-chains.html\">Cadenas de traspaso firmadas</a>.</p>\n\n<h2>Pruébelo</h2>\n<p>La <a href=\"/quickstart.html\">Guía rápida</a> firma y verifica un mensaje en pocas líneas. El <a href=\"/checker.html\">verificador</a> comprueba un mensaje firmado en su navegador y muestra exactamente qué falla cuando cambia un byte.</p>",
+  "faq": [
+    [
+      "¿Qué es el no repudio para agentes de IA?",
+      "Significa que el operador de un agente de IA no puede negar de forma creíble que la clave del agente firmó un mensaje concreto. Se basa en una clave de firma por agente, una firma sobre el mensaje exacto, un registro de confianza de la clave y una marca de tiempo independiente."
+    ],
+    [
+      "¿Los logs dan no repudio?",
+      "No. Un log lo escribe una de las partes, así que la otra puede decir que se modificó. Una firma sobre el mensaje, que cualquiera con la clave pública del remitente puede comprobar, no depende de confiar en quien llevó el log."
+    ],
+    [
+      "¿Una firma demuestra cuándo se envió un mensaje?",
+      "No. Una firma demuestra quién firmó, no cuándo; la hora dentro del mensaje la pone el remitente. Para la hora necesita una marca de tiempo independiente, como un sello de un tercero que vio el mensaje firmado."
+    ],
+    [
+      "¿El no repudio demuestra que una persona aprobó la acción?",
+      "No. Demuestra lo que firmó la clave del agente. Si necesita prueba de una aprobación humana, la persona debe firmar la aprobación con su propia clave."
+    ],
+    [
+      "¿El no repudio es lo mismo que ser jurídicamente vinculante?",
+      "No. Es evidencia. Si un registro firmado es admisible o vinculante lo deciden un tribunal y el contrato entre las partes. Nada de lo aquí expuesto es asesoramiento jurídico."
+    ]
+  ]
+}

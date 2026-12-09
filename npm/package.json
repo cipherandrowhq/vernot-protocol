@@ -5,6 +5,8 @@
   "license": "Apache-2.0",
   "author": "Cipher & Row",
   "homepage": "https://vernot.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git" },
+  "bugs": { "url": "https://github.com/cipherandrowhq/vernot-protocol/issues" },
   "keywords": [
     "vernot",
     "ai-agents",

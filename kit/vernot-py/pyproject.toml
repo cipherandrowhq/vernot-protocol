@@ -25,6 +25,8 @@ dependencies = ["cryptography>=50"]
 [project.urls]
 Homepage = "https://vernot.dev"
 Documentation = "https://vernot.dev/quickstart.html"
+Source = "https://github.com/cipherandrowhq/vernot-protocol"
+Issues = "https://github.com/cipherandrowhq/vernot-protocol/issues"
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3", "anyio>=4"]

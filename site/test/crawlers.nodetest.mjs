@@ -48,15 +48,30 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
   const full = readFileSync(join(DIST, "llms-full.txt"), "utf8");
   // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead.
   const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")));
-  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/index\.html$/, "")), `llms-full.txt is missing ${p}`);
+  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
 });
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {
   const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
-  for (const p of pages) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/index\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
+  for (const p of pages) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
   for (const p of pages) {
     const blocks = [...readFileSync(join(DIST, p), "utf8").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(blocks.length, `${p} has no JSON-LD`);
     for (const b of blocks) assert.doesNotThrow(() => JSON.parse(b[1]), p);
+  }
+});
+
+// Cloudflare Pages answers /x.html with a 308 to /x. Search engines skip sitemap URLs that redirect.
+test("sitemap, canonical and hreflang URLs are the clean form Pages serves, never .html", () => {
+  const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
+  const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.ok(locs.length > 10);
+  for (const u of locs) assert.doesNotMatch(u, /\.html$/, `sitemap lists ${u}`);
+  for (const p of pages) {
+    const html = readFileSync(join(DIST, p), "utf8");
+    const canon = html.match(/<link rel="canonical" href="([^"]+)">/);
+    assert.ok(canon, `${p} has no canonical`);
+    assert.doesNotMatch(canon[1], /\.html$/, `${p} canonical ${canon[1]}`);
+    for (const m of html.matchAll(/<link rel="alternate" hreflang="[^"]+" href="([^"]+)">/g)) assert.doesNotMatch(m[1], /\.html$/, `${p} hreflang ${m[1]}`);
   }
 });

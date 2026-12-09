@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Đây là gì?",
+    "more": "Tìm hiểu thêm"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Dấu",
+      "text": "Chữ ký đối ứng của chúng tôi trên một thông điệp đã ký. Chúng tôi kiểm tra chữ ký và khóa, rồi ký kết quả bằng khóa của chính chúng tôi kèm thời gian. Bất kỳ ai cũng có thể kiểm tra sau này mà không cần hỏi chúng tôi.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Nhật ký biên nhận",
+      "text": "Mỗi dấu được đưa vào một nhật ký mà không ai có thể lặng lẽ sửa, kể cả chúng tôi. Biên nhận của quý vị đi kèm bằng chứng rằng nó nằm trong nhật ký và có thể kiểm tra ngoại tuyến.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Sổ đăng ký khóa",
+      "text": "Nơi đối tác của quý vị tra cứu khóa công khai của các agent. Khi quý vị thu hồi một khóa, nguồn thu hồi báo ngay cho mọi bên kiểm tra.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Bộ quy tắc",
+      "text": "Các kiểm tra chúng tôi chạy trước khi đóng dấu, chẳng hạn agent nào được gửi loại thông điệp nào, và cho ai.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Đóng dấu mù",
+      "text": "Quý vị chỉ gửi dấu vân tay của thông điệp đã ký và chữ ký của nó, không bao giờ gửi nội dung. Chúng tôi vẫn chứng minh được ai đã ký và khi nào.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Neo dấu thời gian",
+      "text": "Mỗi giờ, dấu vân tay của toàn bộ nhật ký biên nhận được ghi lại tại các dịch vụ dấu thời gian công khai bên ngoài, nên ngay cả chúng tôi cũng không thể viết lại mà không lộ ra. Chưa hoạt động.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Chấm điểm thông điệp",
+      "text": "Điểm rủi ro tùy chọn từ 0 đến 100 cho mỗi thông điệp được đóng dấu: cụm từ prompt injection, lời hứa rủi ro, suy luận bị lộ và liên kết xấu. Dựa trên quy tắc, không dùng mô hình AI và tách riêng khỏi việc kiểm tra chữ ký.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Nhân chứng độc lập",
+      "text": "Các bên bên ngoài cũng ký các điểm kiểm tra của nhật ký, để quý vị không phải chỉ tin vào chúng tôi. Đã lên kế hoạch, chưa hoạt động.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Điểm kiểm tra",
+      "text": "Chữ ký của chúng tôi trên toàn bộ nhật ký biên nhận tại một thời điểm. Khi quý vị đã thấy một điểm kiểm tra, không biên nhận nào bên dưới có thể bị xóa hay ghi lùi ngày mà không lộ ra.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Chỗ",
+      "text": "Một người trong nhóm của quý vị có thể đăng nhập vào bảng điều khiển VERNOT Cloud. Agent và khóa API không dùng chỗ.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Đăng nhập một lần (SSO)",
+      "text": "Nhóm của quý vị đăng nhập bằng tài khoản công ty, như Okta, Microsoft Entra ID hoặc Google Workspace, thay vì liên kết qua email.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Cấp phát người dùng (SCIM)",
+      "text": "Khi ai đó gia nhập hoặc rời khỏi thư mục công ty, họ được tự động thêm vào hoặc xóa khỏi VERNOT Cloud.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Gateway tự lưu trữ",
+      "text": "Một chương trình miễn phí quý vị chạy cạnh các dịch vụ của mình. Nó ký và kiểm tra lưu lượng thay cho chúng, nên quý vị không phải sửa mã của chúng.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Thời gian lưu giữ",
+      "text": "Chúng tôi giữ biên nhận của quý vị trong bao lâu. Mọi gói đều giữ 7 năm; tiện ích bổ sung này giữ lâu hơn.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Khóa trong KMS đám mây",
+      "text": "Khóa ký của agent được tạo và giữ bên trong một dịch vụ khóa đám mây (KMS), nên khóa riêng không bao giờ rời khỏi phần cứng bảo mật.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Tiêu chuẩn chữ ký hậu lượng tử mà NIST công bố năm 2024 (FIPS 204). VERNOT mặc định ký bằng ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

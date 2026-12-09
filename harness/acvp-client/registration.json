@@ -1,7 +1,7 @@
 [
   { "algorithm": "ML-DSA", "mode": "keyGen", "revision": "FIPS204", "parameterSets": ["ML-DSA-44"] },
   {
-    "algorithm": "ML-DSA", "mode": "sigGen", "revision": "FIPS204",
+    "algorithm": "ML-DSA", "mode": "sigGen", "revision": "FIPS204-tr1", "keyFormats": ["expanded"],
     "signatureInterfaces": ["external", "internal"], "preHash": ["pure"], "externalMu": [true, false],
     "deterministic": [true, false],
     "capabilities": [{ "parameterSets": ["ML-DSA-44"], "messageLength": [{ "min": 8, "max": 65536, "increment": 8 }], "contextLength": [{ "min": 0, "max": 2040, "increment": 8 }] }]
@@ -13,7 +13,36 @@
   },
   { "algorithm": "ML-KEM", "mode": "keyGen", "revision": "FIPS203", "parameterSets": ["ML-KEM-768"] },
   {
-    "algorithm": "ML-KEM", "mode": "encapDecap", "revision": "FIPS203", "parameterSets": ["ML-KEM-768"],
+    "algorithm": "ML-KEM", "mode": "encapDecap", "revision": "FIPS203-tr1", "parameterSets": ["ML-KEM-768"], "keyFormats": ["expanded"],
     "functions": ["encapsulation", "decapsulation", "encapsulationKeyCheck", "decapsulationKeyCheck"]
+  },
+  { "algorithm": "SHA2-256", "revision": "1.0", "messageLength": [{ "min": 0, "max": 65536, "increment": 8 }] },
+  { "algorithm": "SHA2-384", "revision": "1.0", "messageLength": [{ "min": 0, "max": 65536, "increment": 8 }] },
+  { "algorithm": "SHA2-512", "revision": "1.0", "messageLength": [{ "min": 0, "max": 65536, "increment": 8 }] },
+  {
+    "algorithm": "HMAC-SHA2-256", "revision": "2.0",
+    "keyLen": [{ "min": 8, "max": 4096, "increment": 8 }], "macLen": [{ "min": 32, "max": 256, "increment": 8 }],
+    "msgLen": [{ "min": 0, "max": 4096, "increment": 8 }]
+  },
+  { "algorithm": "EDDSA", "mode": "keyGen", "revision": "1.0", "curve": ["ED-25519"] },
+  { "algorithm": "EDDSA", "mode": "sigGen", "revision": "1.0", "pure": true, "preHash": false, "curve": ["ED-25519"] },
+  { "algorithm": "EDDSA", "mode": "sigVer", "revision": "1.0", "pure": true, "preHash": false, "curve": ["ED-25519"] },
+  { "algorithm": "ECDSA", "mode": "keyGen", "revision": "FIPS186-5", "curve": ["P-256", "P-384", "P-521"], "secretGenerationMode": ["testing candidates"] },
+  {
+    "algorithm": "ECDSA", "mode": "sigGen", "revision": "FIPS186-5", "componentTest": false,
+    "capabilities": [
+      { "curve": ["P-256"], "hashAlg": ["SHA2-256"] }, { "curve": ["P-384"], "hashAlg": ["SHA2-384"] }, { "curve": ["P-521"], "hashAlg": ["SHA2-512"] }
+    ]
+  },
+  {
+    "algorithm": "ECDSA", "mode": "sigVer", "revision": "FIPS186-5", "componentTest": false,
+    "capabilities": [
+      { "curve": ["P-256"], "hashAlg": ["SHA2-256"] }, { "curve": ["P-384"], "hashAlg": ["SHA2-384"] }, { "curve": ["P-521"], "hashAlg": ["SHA2-512"] }
+    ]
+  },
+  {
+    "algorithm": "ACVP-AES-GCM", "revision": "1.0", "direction": ["encrypt", "decrypt"], "keyLen": [128, 256],
+    "payloadLen": [{ "min": 0, "max": 65536, "increment": 8 }], "aadLen": [{ "min": 0, "max": 65536, "increment": 8 }],
+    "ivLen": [96], "ivGen": "external", "ivGenMode": "8.2.2", "tagLen": [128]
   }
 ]

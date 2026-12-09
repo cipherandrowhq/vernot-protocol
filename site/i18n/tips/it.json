@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Che cos'è?",
+    "more": "Scopri di più"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Timbro",
+      "text": "La nostra controfirma su un messaggio firmato. Verifichiamo la firma e la chiave, poi firmiamo il risultato con la nostra chiave e l'ora. Chiunque può verificarlo in seguito senza chiedere a noi.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Registro delle ricevute",
+      "text": "Ogni timbro entra in un registro che nessuno può modificare di nascosto, nemmeno noi. La Sua ricevuta include una prova di essere nel registro e si verifica offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Registro delle chiavi",
+      "text": "Dove i Suoi partner consultano le chiavi pubbliche dei Suoi agenti. Quando revoca una chiave, il feed di revoca lo comunica subito a ogni verificatore.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Set di regole",
+      "text": "I controlli che eseguiamo prima di timbrare, ad esempio quali agenti possono inviare quali tipi di messaggio, e a chi.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Timbratura cieca",
+      "text": "Lei invia solo un'impronta del messaggio firmato e la sua firma, mai il contenuto. Dimostriamo comunque chi l'ha firmato e quando.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Ancoraggio temporale",
+      "text": "Ogni ora un'impronta dell'intero registro delle ricevute viene registrata presso servizi pubblici esterni di marcatura temporale, così nemmeno noi potremmo riscriverlo senza che si veda. Non ancora disponibile.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Valutazione dei messaggi",
+      "text": "Un punteggio di rischio facoltativo da 0 a 100 per ogni messaggio timbrato: frasi di prompt injection, promesse rischiose, ragionamenti trapelati e link sospetti. Basato su regole, senza modello di IA e separato dai controlli della firma.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Testimoni indipendenti",
+      "text": "Parti esterne che firmano anche i checkpoint del nostro registro, così non deve fidarsi solo di noi. Previsto, non ancora disponibile.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Checkpoint",
+      "text": "La nostra firma sull'intero registro delle ricevute in un dato momento. Una volta visto un checkpoint, nessuna ricevuta che copre può essere rimossa o retrodatata senza che si veda.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Postazione",
+      "text": "Una persona del Suo team che può accedere alla dashboard di VERNOT Cloud. Agenti e chiavi API non occupano postazioni.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Single sign-on (SSO)",
+      "text": "Il Suo team accede con il login aziendale, come Okta, Microsoft Entra ID o Google Workspace, invece che con link via e-mail.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Provisioning degli utenti (SCIM)",
+      "text": "Quando qualcuno entra o esce dalla directory aziendale, viene aggiunto a VERNOT Cloud o rimosso automaticamente.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Gateway self-hosted",
+      "text": "Un programma gratuito che esegue accanto ai Suoi servizi. Firma e verifica il loro traffico al posto loro, così non deve modificarne il codice.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Conservazione",
+      "text": "Per quanto tempo conserviamo le Sue ricevute. Ogni piano le conserva 7 anni; questo componente aggiuntivo le conserva più a lungo.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Chiave in un KMS cloud",
+      "text": "La chiave di firma del Suo agente viene creata e custodita in un servizio di chiavi cloud (KMS), così la chiave privata non lascia mai il suo hardware sicuro.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Lo standard di firma post-quantistica pubblicato dal NIST nel 2024 (FIPS 204). VERNOT firma con ML-DSA-44 per impostazione predefinita.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

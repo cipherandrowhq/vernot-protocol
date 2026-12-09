@@ -274,3 +274,42 @@ document.querySelectorAll('[role="tablist"]').forEach(list => {
     pre.replaceWith(wrap); wrap.append(pre, b);
   }
 }
+{
+  // Term explanations (lib/tips.mjs): hover, keyboard focus or tap opens; tap again, Esc or tapping elsewhere closes.
+  // The note is placed with fixed coordinates so a scrolling table cannot clip it, and kept on screen.
+  // Build each note from its button's data attributes (lib/tips.mjs).
+  document.querySelectorAll(".tip-b[data-text]").forEach(b => {
+    const c = document.createElement("span"); c.className = "tip-c"; c.id = b.getAttribute("aria-controls"); c.setAttribute("role", "note");
+    const t = document.createElement("b"); t.textContent = b.dataset.term; c.append(t, " " + b.dataset.text);
+    if (b.dataset.href) { const a = document.createElement("a"); a.href = b.dataset.href; a.textContent = b.dataset.more; c.append(" ", a); }
+    b.after(c);
+  });
+  const place = tip => {
+    const c = tip.querySelector(".tip-c"), b = tip.querySelector(".tip-b").getBoundingClientRect();
+    c.style.position = "fixed"; c.style.insetInlineStart = "auto"; c.style.left = "0px"; c.style.top = "0px";
+    const w = c.offsetWidth, h = c.offsetHeight, vw = document.documentElement.clientWidth;
+    const rtl = getComputedStyle(tip).direction === "rtl";
+    let x = rtl ? b.right - w + 8 : b.left - 8;
+    x = Math.max(12, Math.min(x, vw - w - 12));
+    const below = b.bottom + 4, y = below + h > innerHeight - 8 && b.top - h - 4 > 8 ? b.top - h - 4 : below;
+    c.style.left = x + "px"; c.style.top = y + "px";
+  };
+  const set = (tip, open) => {
+    tip.classList.toggle("open", open); tip.classList.toggle("shut", !open);
+    tip.querySelector(".tip-b").setAttribute("aria-expanded", open);
+    if (open) place(tip);
+  };
+  const closeOthers = keep => document.querySelectorAll(".tip.open").forEach(t => t !== keep && set(t, false));
+  document.querySelectorAll(".tip").forEach(tip => {
+    const b = tip.querySelector(".tip-b");
+    b.addEventListener("click", e => { e.preventDefault(); const open = !tip.classList.contains("open"); closeOthers(tip); set(tip, open); });
+    tip.addEventListener("mouseenter", () => { tip.classList.remove("shut"); place(tip); });
+    tip.addEventListener("focusin", () => { if (!tip.classList.contains("shut")) { closeOthers(tip); place(tip); } });
+    tip.addEventListener("focusout", e => { if (!tip.contains(e.relatedTarget)) { tip.classList.remove("open", "shut"); b.setAttribute("aria-expanded", "false"); } });
+    tip.addEventListener("mouseleave", () => { if (!tip.classList.contains("open")) tip.classList.remove("shut"); });
+    tip.addEventListener("keydown", e => { if (e.key === "Escape") { set(tip, false); b.focus(); } });
+  });
+  document.addEventListener("click", e => { if (!e.target.closest(".tip")) closeOthers(null); });
+  const again = () => document.querySelectorAll(".tip.open, .tip:hover, .tip:focus-within").forEach(place);
+  addEventListener("scroll", again, { passive: true }); addEventListener("resize", again);
+}

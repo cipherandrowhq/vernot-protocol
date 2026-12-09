@@ -1,15 +1,14 @@
-// Signed webhooks and API calls (preview). Code blocks are cut from content/code/signed-webhooks.mts,
+// Signed webhooks and API calls. Code blocks are cut from content/code/signed-webhooks.mts,
 // which runs against draft PR 86 and prints the results quoted here.
 
 const C = range => `<pre><code>__CODE:signed-webhooks:${range}__</code></pre>`;
 
 export const webhooks = {
   path: "signed-webhooks.html", side: true,
-  title: "Signed webhooks: public key, quantum safe, with receipts (preview)",
-  description: "VERNOT signed webhooks (preview): ML-DSA-44 signatures in the Standard Webhooks headers, no shared secret, verifiable by anyone with the sender's public key, bound to one endpoint, with optional receipts. Signed API calls with RFC 9421.",
+  title: "Signed webhooks: public key, quantum safe, with receipts",
+  description: "VERNOT signed webhooks: ML-DSA-44 signatures in the Standard Webhooks headers, no shared secret, verifiable by anyone with the sender's public key, bound to one endpoint, with optional receipts. Signed API calls with RFC 9421.",
   schema: ["org", "techarticle"], crumbs: [["Signed webhooks"]],
   body: `
-<p class="eyebrow"><span class="pv">Preview</span> Not final: names and details may change before 1.0</p>
 <h1>Signed webhooks</h1>
 <p class="lede">Webhooks anyone can verify, that stay valid past quantum, with a receipt for the deliveries that matter. The sender signs each delivery with a public key, so there is no shared secret, and anyone with the sender's key can check it, today or years from now.</p>
 
@@ -53,6 +52,10 @@ ${C("36-37")}
 ${C("39-44")}
 <p>The signed call verifies with the caller's key id; a changed body gets <code>digest_mismatch</code>. Each call carries a creation time, a 5 minute expiry and a random nonce for replay checks.</p>
 
+<h2>Can responses and streams be signed?</h2>
+<p>Yes. A server signs its response the same way (<code>signHttpResponse</code>), covering the status code, a digest of the body, and the request's own signature. So a response verifies only against the one request it answers, not another call to the same URL, and a request signature can never pass as a response.</p>
+<p>For bodies sent in pieces (chunked HTTP, server-sent events, long exports), <code>WebhookStreamSigner</code> chains every chunk into a hash and signs a checkpoint every few chunks plus a final mark. The receiver releases data only up to the last verified mark, so a changed, dropped, repeated or reordered chunk, a chunk spliced in from another stream, or a stream cut short is refused as it arrives, without one 2.4 KB signature per chunk.</p>
+
 <h2>How do receipts work?</h2>
 ${C("46-49")}
 <p>The sender wraps the delivery's digest in an ordinary signed VERNOT message (2,664 bytes here) and sends it to the stamp service, which adds it to the receipt log. The body and your customer data never leave you. Anyone holding the delivery can rebuild the digest and check the receipt; a changed body does not match (<code>false</code>).</p>
@@ -78,20 +81,21 @@ ${C("46-49")}
 <tr><td><a href="https://hookdeck.com/docs/authentication">Hookdeck</a></td><td>HMAC</td><td>no</td><td>HMAC holds up, but proves nothing to others</td><td>no</td></tr>
 <tr><td><a href="https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md">Standard Webhooks</a></td><td>HMAC or Ed25519</td><td>with Ed25519</td><td>no</td><td>no</td></tr>
 <tr><td><a href="https://github.com/KnightsbridgeAIQ/kxco-pq-webhook">kxco-pq-webhook</a></td><td>HMAC plus ML-DSA</td><td>yes</td><td>yes, without endpoint binding</td><td>no</td></tr>
-<tr><td>VERNOT (preview)</td><td>ML-DSA-44, plus Ed25519 and HMAC</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>VERNOT</td><td>ML-DSA-44, plus Ed25519 and HMAC</td><td>yes</td><td>yes</td><td>yes</td></tr>
 </tbody></table></div>
 <p class="small">From each project's public docs, read 4 December 2026.</p>
 
 <h2>What does it cost?</h2>
 <p>The library, the receiver kits and key sets are free and open source, like the rest of VERNOT. Receipts are stamps on the hosted service; see <a href="/hosted.html">Pricing</a>.</p>
 
+<h2>Which languages are covered?</h2>
+<p>Senders and receivers in Node, Python and Go, all checked against the same test cases, and every receiver checks every sender. They are in <code>kit/vernot-webhooks</code> with the full rules in its <code>SPEC.md</code>.</p>
+
 <h2>What is not done yet?</h2>
 <ul>
-<li>It is a preview. Names and headers may change before 1.0.</li>
-<li>Receivers for Node, Python and Go agree on shared test cases. The sender is Node only for now.</li>
+<li>Names and headers may still change before 1.0.</li>
 <li>No hosted sending, retries or delivery dashboard. The library signs; you deliver.</li>
 <li>Hybrid is two tokens today; one combined token is planned.</li>
-<li>Responses and streams are not signed yet.</li>
 <li>VERNOT has had internal reviews only, no outside security audit yet.</li>
 </ul>
 <p>New to VERNOT? Start with <a href="/how-to-use.html">How to use VERNOT</a>, or see <a href="/use-cases.html">use cases</a>.</p>

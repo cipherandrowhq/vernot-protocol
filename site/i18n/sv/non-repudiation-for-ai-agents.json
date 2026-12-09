@@ -1,0 +1,31 @@
+{
+  "src": "9f0f04fa093d",
+  "title": "Oavvislighet för AI-agenter: vad en signatur bevisar, och vad den inte bevisar",
+  "seoTitle": "Oavvislighet (non-repudiation) för AI-agenter: vad ett signerat meddelande bevisar (och inte)",
+  "description": "Oavvislighet betyder att en avsändare inte i efterhand kan förneka ett meddelande den signerat. För AI-agenter krävs en nyckel per agent, en signatur över exakta byte, en betrodd nyckelpost och en oberoende tid.",
+  "summary": "När en agents beslut ifrågasätts står en logg ord mot ord. En signatur över det exakta meddelandet är bevis. Så här långt räcker den.",
+  "tldr": "<p>Oavvislighet för AI-agenter betyder att en agents operatör inte i efterhand kan förneka att agentens nyckel signerade ett visst meddelande. Det kräver fyra saker: en nyckel som bara den agenten har, en signatur över exakt de byte som skickades, en post över vilken nyckel som tillhörde vem och när, och en oberoende tid. Det bevisar vilken nyckel som signerade vad. Det bevisar inte att innehållet var sant, att en människa godkände det eller att nyckeln inte var stulen.</p>",
+  "body": "\n<h2>Varför det spelar roll nu</h2>\n<p>När två företags agenter kommer överens om ett pris, godkänner en återbetalning eller lämnar över en uppgift kommer någon en dag att ifrågasätta det. \"Vår agent skickade aldrig det\" är lätt att säga när den enda posten är en logg på den andra sidans server. Banker, försäkringsbolag och stora köpare kommer att behöva bättre bevis innan de låter agenter flytta riktiga pengar.</p>\n\n<h2>De fyra delarna</h2>\n<div class=\"scroll\"><table class=\"stack\">\n<thead><tr><th>Del</th><th>Varför den behövs</th><th>I VERNOT</th></tr></thead>\n<tbody>\n<tr><td data-l=\"Del\">En nyckel per agent</td><td data-l=\"Varför\">En delad nyckel kan inte säga vilken agent som signerade</td><td data-l=\"I VERNOT\">Varje agent har sitt eget ML-DSA-44-nyckelpar; den hemliga nyckeln stannar på dess maskin</td></tr>\n<tr><td data-l=\"Del\">En signatur över exakta byte</td><td data-l=\"Varför\">Varje ändring, även en enda byte, måste synas</td><td data-l=\"I VERNOT\">Varje meddelande signeras, inklusive avsändare, mottagare, id och tid</td></tr>\n<tr><td data-l=\"Del\">En betrodd nyckelpost</td><td data-l=\"Varför\">Du måste visa att nyckeln var den agentens och inte återkallad</td><td data-l=\"I VERNOT\">Ett nyckelregister eller en fäst lista, uppslagen via nyckel-id; återkallelser är daterade</td></tr>\n<tr><td data-l=\"Del\">En oberoende tid</td><td data-l=\"Varför\">Den som signerar ställer sin egen klocka</td><td data-l=\"I VERNOT\">Valfria stämplar från VERNOT Cloud, sparade i en manipuleringsevident kvittologg</td></tr>\n</tbody></table></div>\n<p>De tre första är gratis och öppna. Den fjärde kräver en annan part än de två i tvisten, och därför är det en hostad tjänst. Se <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">En signatur bevisar vem, inte när</a>.</p>\n\n<h2>Vad det bevisar</h2>\n<ul>\n<li>Vilken nyckel som signerade meddelandet, och därmed vilken agent, om nyckelposten visar att den var den agentens.</li>\n<li>Att meddelandet inte har ändrats med en enda byte sedan det signerades.</li>\n<li>Vem det var adresserat till, samt dess signerade id och tid.</li>\n<li>Med en stämpel: att en oberoende part såg det vid en viss tid och att nyckeln var giltig då.</li>\n</ul>\n\n<h2>Vad det inte bevisar</h2>\n<ul>\n<li><b>Att innehållet är sant.</b> En agent kan signera ett felaktigt tal.</li>\n<li><b>Att en människa godkände det.</b> Om du behöver det signerar personen godkännandet med sin egen nyckel.</li>\n<li><b>Att nyckeln inte var stulen.</b> Förvara nycklar i en KMS eller HSM där det går, och återkalla snabbt. En stämpel visar om nyckeln fortfarande var giltig vid tidpunkten.</li>\n<li><b>Att det är juridiskt bindande.</b> Det är bevis; om det får åberopas avgör domstolen.</li>\n</ul>\n\n<h2>För arbete med flera agenter</h2>\n<p>När agenter lämnar över arbete till varandra är varje överlämning ett signerat meddelande som pekar på det föregående. Kedjan visar vem som bad om vad, vem som förde det vidare och vad som kom tillbaka, i ordning, och ingen kan i det tysta ta bort eller kasta om ett steg. Se <a href=\"/handoff-chains.html\">Signerade överlämningskedjor</a>.</p>\n\n<h2>Prova</h2>\n<p><a href=\"/quickstart.html\">Snabbstarten</a> signerar och verifierar ett meddelande på några rader. <a href=\"/checker.html\">Kontrollverktyget</a> verifierar ett signerat meddelande i din webbläsare och visar exakt vad som fallerar när en byte ändras.</p>",
+  "faq": [
+    [
+      "Vad är oavvislighet för AI-agenter?",
+      "Det betyder att operatören av en AI-agent inte trovärdigt kan förneka att agentens nyckel signerade ett visst meddelande. Det vilar på en signeringsnyckel per agent, en signatur över det exakta meddelandet, en betrodd post över nyckeln och en oberoende tidsstämpel."
+    ],
+    [
+      "Ger loggar oavvislighet?",
+      "Nej. En logg skrivs av en av parterna, så den andra sidan kan säga att den ändrats. En signatur över meddelandet, som vem som helst med avsändarens publika nyckel kan kontrollera, beror inte på att man litar på den som förde loggen."
+    ],
+    [
+      "Bevisar en signatur när ett meddelande skickades?",
+      "Nej. En signatur bevisar vem som signerade, inte när; avsändaren sätter tiden inuti meddelandet. För tid behöver du en oberoende tidsstämpel, till exempel en stämpel från en tredje part som såg det signerade meddelandet."
+    ],
+    [
+      "Bevisar oavvislighet att en människa godkände åtgärden?",
+      "Nej. Den bevisar vad agentens nyckel signerade. Om du behöver bevis på ett mänskligt godkännande måste personen signera godkännandet med sin egen nyckel."
+    ],
+    [
+      "Är oavvislighet detsamma som att vara juridiskt bindande?",
+      "Nej. Det är bevis. Om en signerad post får åberopas eller är bindande är en fråga för en domstol och för avtalet mellan parterna. Inget här är juridisk rådgivning."
+    ]
+  ]
+}

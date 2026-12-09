@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "O que é isto?",
+    "more": "Saiba mais"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Carimbo",
+      "text": "Nossa contra-assinatura em uma mensagem assinada. Verificamos a assinatura e a chave e depois assinamos o resultado com nossa própria chave e o horário. Qualquer pessoa pode verificar depois, sem nos perguntar.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Log de recibos",
+      "text": "Cada carimbo entra em um log que ninguém pode editar em silêncio, nem nós. Seu recibo vem com uma prova de que está no log e pode ser verificado offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Registro de chaves",
+      "text": "Onde seus parceiros consultam as chaves públicas dos seus agentes. Quando você revoga uma chave, o feed de revogação avisa todos os verificadores na hora.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Conjunto de regras",
+      "text": "As verificações que fazemos antes de carimbar, como quais agentes podem enviar quais tipos de mensagem, e para quem.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Carimbo cego",
+      "text": "Você envia apenas uma impressão digital da mensagem assinada e sua assinatura, nunca o conteúdo. Mesmo assim provamos quem assinou e quando.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Ancoragem de carimbo de tempo",
+      "text": "A cada hora, uma impressão digital de todo o log de recibos é registrada em serviços públicos externos de carimbo de tempo, de modo que nem nós conseguiríamos reescrevê-lo sem que aparecesse. Ainda não disponível.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Pontuação de mensagens",
+      "text": "Uma pontuação de risco opcional de 0 a 100 para cada mensagem carimbada: frases de prompt injection, promessas arriscadas, raciocínio vazado e links ruins. Baseada em regras, sem modelo de IA e separada das verificações de assinatura.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Testemunhas independentes",
+      "text": "Terceiros que também assinam os checkpoints do nosso log, para que você não precise confiar só em nós. Planejado, ainda não disponível.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Checkpoint",
+      "text": "Nossa assinatura sobre todo o log de recibos em um momento. Depois que você viu um checkpoint, nenhum recibo abaixo dele pode ser removido ou antedatado sem que apareça.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Assento",
+      "text": "Uma pessoa da sua equipe que pode entrar no painel do VERNOT Cloud. Agentes e chaves de API não usam assentos.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Login único (SSO)",
+      "text": "Sua equipe entra com o login da empresa, como Okta, Microsoft Entra ID ou Google Workspace, em vez de links por e-mail.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Provisionamento de usuários (SCIM)",
+      "text": "Quando alguém entra ou sai do diretório da sua empresa, é adicionado ao VERNOT Cloud ou removido automaticamente.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Gateway auto-hospedado",
+      "text": "Um programa gratuito que você executa ao lado dos seus próprios serviços. Ele assina e verifica o tráfego deles, para que você não precise mudar o código deles.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Retenção",
+      "text": "Por quanto tempo guardamos seus recibos. Todos os planos os guardam por 7 anos; este complemento os guarda por mais tempo.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Chave em um KMS na nuvem",
+      "text": "A chave de assinatura do seu agente é criada e mantida dentro de um serviço de chaves na nuvem (KMS), então a chave privada nunca sai do hardware seguro.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "O padrão de assinatura pós-quântica que o NIST publicou em 2024 (FIPS 204). O VERNOT assina com ML-DSA-44 por padrão.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

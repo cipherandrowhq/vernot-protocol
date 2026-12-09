@@ -59,6 +59,27 @@ export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [cli
 A changed argument is refused with JSON-RPC error `-32050`
 (`vernot: binding_mismatch`); the same call sent twice gets `vernot: replay`.
 
+## Signed webhooks
+
+```ts
+import { generateSigningKey, publicEntry, trustKeySet, signWebhook, verifyWebhook } from "@vernotprotocol/sdk";
+
+// Sender: one ML-DSA-44 key. Publish publicEntry(key) in your key set.
+const key = generateSigningKey("ml-dsa-44");
+const headers = signWebhook({ endpointId: "ep_123", msgId: "msg_1", timestamp: Math.floor(Date.now() / 1000), body }, [key]);
+
+// Receiver: your own endpoint id and the raw body, never values taken from the request.
+const result = await verifyWebhook({ endpointId: "ep_123", headers: req.headers, body: rawBody },
+  { keys: trustKeySet(keySet) });
+```
+
+The headers follow the Standard Webhooks layout, with a quantum-safe `vn1`
+token beside any `v2a` or `v1` tokens you already send. `signHttpMessage` and
+`verifyHttpMessage` sign any HTTP request the same way (RFC 9421),
+`signHttpResponse` binds a response to the request it answers, and
+`WebhookStreamSigner` signs bodies sent in chunks. Senders and receivers in Go
+and Python: https://vernot.dev/signed-webhooks.html
+
 ## Before production
 
 - Replay checks are in memory by default. Across several machines, pass one

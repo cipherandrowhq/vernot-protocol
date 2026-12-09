@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Co to je?",
+    "more": "Zjistit více"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Razítko",
+      "text": "Náš kontrapodpis na podepsané zprávě. Ověříme podpis a klíč a výsledek podepíšeme vlastním klíčem a časem. Kdokoli to může později ověřit, aniž by se nás ptal.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Log dokladů",
+      "text": "Každé razítko jde do logu, který nikdo nemůže potichu upravit, ani my. Váš doklad obsahuje důkaz, že je v logu, a lze ho ověřit offline.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Registr klíčů",
+      "text": "Místo, kde si vaši partneři vyhledávají veřejné klíče vašich agentů. Když klíč odvoláte, kanál odvolání to okamžitě oznámí každému ověřovateli.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Sada pravidel",
+      "text": "Kontroly, které spouštíme před orazítkováním, například kteří agenti smějí posílat jaké druhy zpráv a komu.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Slepé razítkování",
+      "text": "Posíláte jen otisk podepsané zprávy a její podpis, nikdy obsah. Přesto doložíme, kdo ji podepsal a kdy.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Ukotvení časových razítek",
+      "text": "Každou hodinu se otisk celého logu dokladů zaznamená u externích veřejných služeb časových razítek, takže ani my bychom ho nemohli nepozorovaně přepsat. Zatím není k dispozici.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Hodnocení zpráv",
+      "text": "Volitelné rizikové skóre od 0 do 100 pro každou orazítkovanou zprávu: fráze prompt injection, riskantní sliby, uniklé uvažování a špatné odkazy. Založené na pravidlech, bez modelu AI a oddělené od kontrol podpisu.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Nezávislí svědci",
+      "text": "Externí strany, které také podepisují kontrolní body našeho logu, abyste nemuseli věřit jen nám. Plánováno, zatím není k dispozici.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Kontrolní bod",
+      "text": "Náš podpis nad celým logem dokladů v jednom okamžiku. Jakmile kontrolní bod uvidíte, žádný doklad pod ním nelze odstranit ani antedatovat, aniž by se to ukázalo.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Licence",
+      "text": "Jeden člověk z vašeho týmu, který se může přihlásit do panelu VERNOT Cloud. Agenti a klíče API licence nespotřebovávají.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Jednotné přihlášení (SSO)",
+      "text": "Váš tým se přihlašuje firemním účtem, například Okta, Microsoft Entra ID nebo Google Workspace, místo odkazů e-mailem.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Zřizování uživatelů (SCIM)",
+      "text": "Když někdo ve firemním adresáři přibude nebo odejde, automaticky se přidá do VERNOT Cloud nebo z něj odebere.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Vlastní brána",
+      "text": "Bezplatný program, který provozujete vedle svých služeb. Podepisuje a ověřuje jejich provoz za ně, takže nemusíte měnit jejich kód.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Uchovávání",
+      "text": "Jak dlouho vaše doklady uchováváme. Každý tarif je uchovává 7 let; tento doplněk déle.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Klíč v cloudovém KMS",
+      "text": "Podpisový klíč vašeho agenta se vytvoří a uchovává v cloudové službě pro klíče (KMS), takže soukromý klíč nikdy neopustí zabezpečený hardware.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Standard postkvantových podpisů, který NIST zveřejnil v roce 2024 (FIPS 204). VERNOT ve výchozím stavu podepisuje pomocí ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

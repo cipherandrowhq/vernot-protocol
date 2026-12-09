@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Wat is dit?",
+    "more": "Meer informatie"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Stempel",
+      "text": "Onze medeondertekening op een ondertekend bericht. We controleren de handtekening en de sleutel en ondertekenen het resultaat met onze eigen sleutel en de tijd. Iedereen kan het later controleren zonder ons iets te vragen.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Receipt-log",
+      "text": "Elke stempel komt in een log dat niemand ongemerkt kan aanpassen, wij ook niet. Uw receipt bevat een bewijs dat het in het log staat en is offline te controleren.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Sleutelregister",
+      "text": "Waar uw partners de publieke sleutels van uw agents opzoeken. Trekt u een sleutel in, dan meldt de intrekkingsfeed dat meteen aan elke controleur.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Regelset",
+      "text": "De controles die we uitvoeren voordat we stempelen, zoals welke agents welke soorten berichten naar wie mogen sturen.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Blinde stempels",
+      "text": "U stuurt alleen een vingerafdruk van het ondertekende bericht en de handtekening, nooit de inhoud. We bewijzen toch wie het ondertekende en wanneer.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Tijdstempelverankering",
+      "text": "Elk uur wordt een vingerafdruk van het hele receipt-log vastgelegd bij externe openbare tijdstempeldiensten, zodat zelfs wij het niet ongemerkt kunnen herschrijven. Nog niet beschikbaar.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Berichtscore",
+      "text": "Een optionele risicoscore van 0 tot 100 voor elk gestempeld bericht: prompt-injectionzinnen, riskante beloften, gelekte redeneringen en slechte links. Op regels gebaseerd, zonder AI-model en los van de handtekeningcontroles.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Onafhankelijke getuigen",
+      "text": "Externe partijen die ook onze logcheckpoints ondertekenen, zodat u niet alleen op ons hoeft te vertrouwen. Gepland, nog niet beschikbaar.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Checkpoint",
+      "text": "Onze handtekening over het hele receipt-log op één moment. Zodra u een checkpoint hebt gezien, kan geen receipt daaronder worden verwijderd of geantedateerd zonder dat het opvalt.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Seat",
+      "text": "Eén persoon in uw team die kan inloggen op het VERNOT Cloud-dashboard. Agents en API-sleutels gebruiken geen seats.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Single sign-on (SSO)",
+      "text": "Uw team logt in met de bedrijfslogin, zoals Okta, Microsoft Entra ID of Google Workspace, in plaats van via e-maillinks.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Gebruikersprovisioning (SCIM)",
+      "text": "Wanneer iemand in uw bedrijfsdirectory komt of vertrekt, wordt die automatisch toegevoegd aan of verwijderd uit VERNOT Cloud.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Zelf gehoste gateway",
+      "text": "Een gratis programma dat u naast uw eigen services draait. Het ondertekent en controleert hun verkeer voor ze, zodat u hun code niet hoeft aan te passen.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Bewaartermijn",
+      "text": "Hoe lang we uw receipts bewaren. Elk abonnement bewaart ze 7 jaar; deze add-on bewaart ze langer.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Sleutel in een cloud-KMS",
+      "text": "De ondertekeningssleutel van uw agent wordt gemaakt en bewaard in een cloudsleuteldienst (KMS), zodat de privésleutel de beveiligde hardware nooit verlaat.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "De post-quantum handtekeningstandaard die NIST in 2024 publiceerde (FIPS 204). VERNOT ondertekent standaard met ML-DSA-44.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}

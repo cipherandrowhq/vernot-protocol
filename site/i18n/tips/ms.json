@@ -1,0 +1,88 @@
+{
+  "ui": {
+    "info": "Apakah ini?",
+    "more": "Ketahui lebih lanjut"
+  },
+  "tips": {
+    "stamp": {
+      "term": "Cop",
+      "text": "Tandatangan balas kami pada mesej yang ditandatangani. Kami menyemak tandatangan dan kunci, kemudian menandatangani hasilnya dengan kunci kami sendiri dan masa. Sesiapa sahaja boleh menyemaknya kemudian tanpa bertanya kepada kami.",
+      "src": "ac15f7a108e6"
+    },
+    "receipt": {
+      "term": "Log resit",
+      "text": "Setiap cop masuk ke log yang tiada siapa boleh ubah secara senyap, termasuk kami. Resit anda disertakan bukti bahawa ia ada dalam log, dan boleh disemak di luar talian.",
+      "src": "d03f25640886"
+    },
+    "registry": {
+      "term": "Pendaftaran kunci",
+      "text": "Tempat rakan kongsi anda mencari kunci awam ejen anda. Apabila anda membatalkan kunci, suapan pembatalan memberitahu setiap penyemak dengan serta-merta.",
+      "src": "5497feb47d05"
+    },
+    "ruleset": {
+      "term": "Set peraturan",
+      "text": "Semakan yang kami jalankan sebelum mengecop, contohnya ejen mana boleh menghantar jenis mesej apa, dan kepada siapa.",
+      "src": "487a80a6354c"
+    },
+    "blind": {
+      "term": "Pencopan buta",
+      "text": "Anda hanya menghantar cap jari mesej yang ditandatangani dan tandatangannya, bukan kandungannya. Kami tetap membuktikan siapa yang menandatangani dan bila.",
+      "src": "e73d09e67f04"
+    },
+    "anchoring": {
+      "term": "Penambatan cap masa",
+      "text": "Setiap jam, cap jari seluruh log resit direkodkan dengan perkhidmatan cap masa awam luaran, jadi kami sendiri pun tidak boleh menulisnya semula tanpa ketara. Belum tersedia.",
+      "src": "7f5b1f9fa144"
+    },
+    "scoring": {
+      "term": "Pemarkahan mesej",
+      "text": "Skor risiko pilihan 0 hingga 100 untuk setiap mesej yang dicop: frasa prompt injection, janji berisiko, penaakulan yang bocor dan pautan buruk. Berasaskan peraturan, tanpa model AI, dan diasingkan daripada semakan tandatangan.",
+      "src": "350ccbdb8220"
+    },
+    "witness": {
+      "term": "Saksi bebas",
+      "text": "Pihak luar yang turut menandatangani titik semak log kami, supaya anda tidak perlu mempercayai kami seorang. Dirancang, belum tersedia.",
+      "src": "6d7146627dce"
+    },
+    "checkpoint": {
+      "term": "Titik semak",
+      "text": "Tandatangan kami ke atas seluruh log resit pada satu saat. Sebaik anda melihat titik semak, tiada resit di bawahnya boleh dibuang atau ditarikh ke belakang tanpa ketara.",
+      "src": "09ea6e59331b"
+    },
+    "seat": {
+      "term": "Tempat duduk",
+      "text": "Seorang dalam pasukan anda yang boleh log masuk ke papan pemuka VERNOT Cloud. Ejen dan kunci API tidak menggunakan tempat duduk.",
+      "src": "0c1529612e19"
+    },
+    "sso": {
+      "term": "Log masuk tunggal (SSO)",
+      "text": "Pasukan anda log masuk dengan akaun syarikat, seperti Okta, Microsoft Entra ID atau Google Workspace, dan bukan pautan e-mel.",
+      "src": "d56516f99e99"
+    },
+    "scim": {
+      "term": "Peruntukan pengguna (SCIM)",
+      "text": "Apabila seseorang menyertai atau meninggalkan direktori syarikat anda, mereka ditambah ke atau dibuang daripada VERNOT Cloud secara automatik.",
+      "src": "116f6b623dae"
+    },
+    "gateway": {
+      "term": "Gateway hos sendiri",
+      "text": "Program percuma yang anda jalankan di sebelah perkhidmatan anda sendiri. Ia menandatangani dan menyemak trafik mereka bagi pihak mereka, jadi anda tidak perlu mengubah kod mereka.",
+      "src": "1caea771f88f"
+    },
+    "retention": {
+      "term": "Tempoh simpanan",
+      "text": "Berapa lama kami menyimpan resit anda. Setiap pelan menyimpannya 7 tahun; tambahan ini menyimpannya lebih lama.",
+      "src": "bff19e973a38"
+    },
+    "kmskey": {
+      "term": "Kunci dalam KMS awan",
+      "text": "Kunci tandatangan ejen anda dicipta dan disimpan di dalam perkhidmatan kunci awan (KMS), jadi kunci persendirian tidak pernah meninggalkan perkakasan selamatnya.",
+      "src": "6ae30c4c47e5"
+    },
+    "mldsa": {
+      "term": "ML-DSA",
+      "text": "Piawaian tandatangan pasca-kuantum yang diterbitkan NIST pada 2024 (FIPS 204). VERNOT menandatangani dengan ML-DSA-44 secara lalai.",
+      "src": "1c0ed3b86335"
+    }
+  }
+}
