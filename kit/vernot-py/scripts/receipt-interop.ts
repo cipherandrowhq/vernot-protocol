@@ -3,7 +3,8 @@
  * Receipts made by the TypeScript receipt log, for tests/test_receipts.py.
  *   npx tsx kit/vernot-py/scripts/receipt-interop.ts
  * Prints JSON: keys, real receipts for NQ2, NQ3, NQ v1, BQE suites 0x03 / 0x04 and a blind request,
- * receipts tampered in known ways with the TypeScript verdict for each, and RFC 9162 proofs.
+ * batched receipts (one signature over a batch root), receipts tampered in known ways with the
+ * TypeScript verdict for each, and RFC 9162 proofs.
  */
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import type { VernotJ } from "../../../src/vernot/core";
@@ -112,13 +113,34 @@ async function main() {
     { name: "require_anchor", receipt: r0, wire: w0, opt: { requireAnchor: true } },
     { name: "blind_full_wire_needs_signer", receipt: receipts[5].receipt, wire: nq2Blind, opt: { signer: false, skip: true } },
   ];
+  // Batched receipts (spec 10.4, batched form): one attester signature over a batch root.
+  const blog = new ReceiptLog({ store: new MemoryLogStore(), origin: ORIGIN, attester: new LocalAttester({ keyPair: attester, resolver: signers, now }), logKey, now, checkpointReuseMs: 0, batch: { windowMs: 1, maxSize: 3 } });
+  const bWires = [0, 1, 2].map(() => wires.nq2);
+  bWires[1] = wires.nq3; bWires[2] = wires.bqe3;
+  const bReceipts = await Promise.all(bWires.map((w) => blog.attest(w)));
+  const batchReceipts = bReceipts.map((r, i) => ({ name: `batch_${i}`, wire_b64: b64(bWires[i]), receipt: r }));
+  const b0 = bReceipts[0], bw0 = bWires[0];
+  if (!b0.batch || b0.batch.size !== 3) throw new Error("batch log did not batch");
+  cases.push(
+    { name: "batch_ok", receipt: b0, wire: bw0, opt: {} },
+    { name: "batch_and_signature", receipt: mut((r) => { (r as { signature?: string }).signature = r0.signature; }, b0), wire: bw0, opt: {} },
+    { name: "batch_path_tampered", receipt: mut((r) => { r.batch!.path[0] = r.batch!.path[1]; }, b0), wire: bw0, opt: {} },
+    { name: "batch_size_changed", receipt: mut((r) => { r.batch!.size = 4; }, b0), wire: bw0, opt: {} },
+    { name: "batch_first_index_changed", receipt: mut((r) => { r.batch!.first_index = 1; }, b0), wire: bw0, opt: {} },
+    { name: "batch_root_changed", receipt: mut((r) => { r.batch!.root = bReceipts[1].batch!.path[0]; }, b0), wire: bw0, opt: {} },
+    { name: "batch_signature_changed", receipt: mut((r) => { r.batch!.signature = r0.signature; }, b0), wire: bw0, opt: {} },
+    { name: "batch_extra_field", receipt: mut((r) => { (r.batch as unknown as Record<string, unknown>).extra = 1; }, b0), wire: bw0, opt: {} },
+    { name: "batch_too_big", receipt: mut((r) => { r.batch!.size = 4097; }, b0), wire: bw0, opt: {} },
+    { name: "batch_null", receipt: mut((r) => { (r as unknown as Record<string, unknown>).batch = null; }, b0), wire: bw0, opt: {} },
+    { name: "batch_wrong_wire", receipt: b0, wire: wires.nq3, opt: {} },
+  );
   const verdicts = [];
   for (const c of cases) {
     const v = await verifyReceipt(c.receipt as Receipt, c.wire, build(c.opt));
     verdicts.push({ name: c.name, receipt: c.receipt, wire_b64: b64(c.wire), opt: c.opt, ok: v.ok, reason: v.ok ? null : v.reason });
   }
   // Every honest receipt verifies in TypeScript too.
-  for (const r of receipts) {
+  for (const r of [...receipts, ...batchReceipts]) {
     const v = await verifyReceipt(r.receipt, Buffer.from(r.full_wire_b64 ?? r.wire_b64, "base64"), base);
     if (!v.ok) throw new Error(`${r.name}: ${v.reason}`);
   }
@@ -133,7 +155,7 @@ async function main() {
 
   console.log(JSON.stringify({
     origin: ORIGIN, sender_pk: b64(sender.publicKey), attester_pk: b64(attester.publicKey), log_pk: b64(logKey.publicKey),
-    receipts, checkpoints, consistency, verdicts, pin: { ...pin, root: b64(pin.root) }, merkle,
+    receipts, batch_receipts: batchReceipts, checkpoints, consistency, verdicts, pin: { ...pin, root: b64(pin.root) }, merkle,
   }));
 }
 main().catch((e) => { console.error(e); process.exit(1); });

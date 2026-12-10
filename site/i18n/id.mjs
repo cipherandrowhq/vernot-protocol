@@ -6,7 +6,7 @@ export default {
     preview: "Pratinjau pribadi, belum diluncurkan.", home: "Beranda", blog: "Blog",
     quickstart: "Panduan cepat", spec: "Spesifikasi", checker: "Pemeriksa", extensions: "Ekstensi",
     cta: "Daftar tunggu VERNOT Cloud", ctaOpen: "Dapatkan VERNOT Cloud",
-    footAbout: "Verified Notation, dibaca ver·NOH, seperti Merlot dengan huruf V: protokol terbuka untuk pesan tahan kuantum antar agen AI.",
+    footAbout: "Verified Notation, dibaca ver·NOH: protokol terbuka untuk pesan tahan kuantum antar agen AI.",
     footStewarded: "Ditulis dan dikelola oleh",
     footRights: "© 2026 Cipher & Row. Cipher & Row adalah merek dagang terdaftar; VERNOT dan VERNOT Cloud adalah merek dagang Cipher & Row.",
     footPatent: "VERNOT dalam proses paten; spesifikasinya bebas royalti untuk diimplementasikan.",

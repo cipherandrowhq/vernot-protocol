@@ -12,12 +12,12 @@ export const FEATURE_POSTS = [
   description: "With blind stamping, only a key id, a 64-byte ML-DSA digest and the signature leave your network. What the stamp still proves, and what it cannot check.",
   summary: "Regulated teams want a neutral record without handing message content to anyone. Blind stamping sends a fingerprint, not the message.",
   date: d,
-  tldr: `<p>A stamp from VERNOT Cloud gives a signed message an independent timestamp and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. Blind stamping is coming at Cloud launch.</p>`,
+  tldr: `<p>A stamp from VERNOT Cloud gives a signed message an independent timestamp and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. From SDK 0.2.0, blind is the default for every stamp and every account.</p>`,
   faq: [
     ["What leaves my network with blind stamping?", "The agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. No message content."],
     ["What does a blind stamp still prove?", "Which key signed the message, that the key was valid at that moment, and when an independent party first saw it. Anyone can later check the stamp against the full message you kept."],
     ["What can a blind stamp not do?", "We never see the content, so we cannot apply content rules or message scoring. Those need a full stamp."],
-    ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your stamp quota. A blind-only policy for a whole organization is an Enterprise feature."],
+    ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your stamp quota, on every plan. Blind is also the default from SDK 0.2.0: a new account accepts blind stamps only until its owner turns full stamps on."],
   ],
   body: `
 <h2>Why blind</h2>
@@ -36,11 +36,11 @@ export const FEATURE_POSTS = [
 
 <h2>Choosing per stamp, and per account</h2>
 <ul>
-<li>Each stamp can be full or blind. The SDKs and the gateway take a default, and you can override it on any call.</li>
-<li>Each account sets a policy: allow both, blind only or full only. Blind-only for a whole organization is on the Enterprise plan.</li>
+<li>The SDKs and the gateway stamp blind by default. A blind stamp needs the agent's public key, which binds the digest to it. Pass <code>blind: false</code> to send the full message.</li>
+<li>Each account sets a policy: blind only (the default for a new account), allow both, or full only. Any plan can choose.</li>
 <li>Both modes count the same toward your quota.</li>
 </ul>
-<p>Blind stamping is coming at Cloud launch. <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+<p>VERNOT Cloud opens ${SITE.cloudOpens}.${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
   slug: "sign-mcp-and-a2a-traffic",

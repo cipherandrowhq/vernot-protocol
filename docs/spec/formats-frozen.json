@@ -1,0 +1,79 @@
+{
+  "frozen_since": "0.2.0",
+  "note": "Wire format identifiers and the vector files that pin the bytes. A change here is a protocol change: new formats get a new version byte, suite or context (spec 18), existing ones are never redefined. Checked by src/vernot/__tests__/formatsFreeze.spec.ts. service_contexts are used by the hosted key registry, not the open SDK.",
+  "version_bytes": {
+    "B": 2,
+    "B3": 3,
+    "BQE": 8,
+    "BC": 10,
+    "N": 14,
+    "NQ": 15,
+    "NQ2": 17,
+    "NQ3": 18,
+    "NQ4": 19,
+    "NQ5": 22,
+    "NQ6": 23,
+    "S": 16
+  },
+  "bqe_suites": {
+    "LEGACY_MLKEM768": 1,
+    "HYBRID_XWING": 2,
+    "HYBRID_XWING_V3": 3,
+    "HYBRID_XWING_V4_PREHASH": 4,
+    "HYBRID_XWING_V5_COMPOSITE": 5
+  },
+  "codebook_version": 1,
+  "signing_contexts": [
+    "vernot-anchor-v1",
+    "vernot-approval-v1",
+    "vernot-attest-batch-v1",
+    "vernot-attest-v1",
+    "vernot-bqe-v2",
+    "vernot-bqe-v3",
+    "vernot-bqe-v4",
+    "vernot-bqe-v5",
+    "vernot-checkpoint-v1",
+    "vernot-grant-v1",
+    "vernot-nb-v1",
+    "vernot-nq-v2",
+    "vernot-nq-v3",
+    "vernot-nq-v4",
+    "vernot-nq-v5",
+    "vernot-nq-v6",
+    "vernot-ns-v1",
+    "vernot-register-v1",
+    "vernot-sj-v1"
+  ],
+  "vectors_sha256": {
+    "test-vectors/anchor/rekor.json": "0cf4ddef49965579f4cfe70c0f0db2edf78c80524b3c3a63c124193d77b8a398",
+    "test-vectors/anchor/vectors.json": "56dea5b83b414a4f34f60f46cbebced91ef5be96e4726bf61d2161cf87c9a66d",
+    "test-vectors/ap2-v0.2-doc-mandates.json": "f6c2afd1a19ff308d2852ae02cfc62a00f8974c5e5338d1cdf2db984b1267558",
+    "test-vectors/composite-small-order.json": "4ef4aff7816ff8294609385447fd501e2a5f53f8a95be52253b23c966dd5d662",
+    "test-vectors/rfc10073-mldsa44-ed25519.json": "a1ba1ce31a2664ef7ec9ec348d7b719006b8c52ca3f7e9cb884a977df6e3a970",
+    "test-vectors/vernot-b.json": "07db2599c5591fb9fbcaac272c8bd330d7aa66f0f81d539b12fb5d09598d28f4",
+    "test-vectors/vernot-batch-stream.json": "75449ea62bef3c4e66dd140e93cc535798f67360b5e9b6a2276004c6496ce72e",
+    "test-vectors/vernot-blind.json": "d861195d0fe1ef657ec880d23b7cb044d3fcb36be0e8a287f514393f54caad83",
+    "test-vectors/vernot-bqe5-stream.json": "49d5e0dd1ccd4f90663fc9b3e1a8e66180560f3ea3bb7cad7fa263f3808405fb",
+    "test-vectors/vernot-core.json": "f132baf098ff4164377fb70edb9a2a48a1fcdad45c5c943f8272b6cfe5725cda",
+    "test-vectors/vernot-gaps.json": "fe8e41a827f8310a53470786a4ac7c32a1e36d60fa72769ff27e1362949592d4",
+    "test-vectors/vernot-mcp-meta.json": "145e042d4e2bc02f569d96c84e055840d25608148431e7301ab4bfbb535201da",
+    "test-vectors/vernot-negative.json": "cfd3edd5819642641860bdfe1d5c13d01c19afae0f8faee1bd5d0f1ac2e9c98d",
+    "test-vectors/vernot-prehash.json": "1885160f166831420861b1482f4b1516f231e09fb4d553a4b89650fdc2bddf28",
+    "test-vectors/vernot-provenance.json": "6a09f98adee541205962b119970270daed9cf53596a7b63543383e6d21c1cb9e",
+    "test-vectors/vernot-sj-nq4.json": "c4df3eee43f917fe2dafb6fbb4a9f68c6585f76f39baffa709b338ed18968fab",
+    "test-vectors/xwing-kem-11.json": "047a39a27aaa3403af006c777264cef2fcfeb1a2e051bbbc61861c46388342b4",
+    "conformance/vectors/checkpoint-verify.json": "b5504fe272511199b1fefdad0074ffb1dc0577771a9d3866791151411109018d",
+    "conformance/vectors/merkle-consistency.json": "51e7d3b5eff4a5525b225c4b208651b865f8427ffd5456273be9d92fb5fe60e4",
+    "conformance/vectors/merkle-inclusion.json": "2419d36b11cb434ce2c501607fd677f5faf7001c8edb408827c46385550ba289",
+    "conformance/vectors/receipt_header-parse.json": "6b36cf19217e0e3ccb04010bdc9c5cdb4f323d8348e82fdd0f39778e19b2431a",
+    "conformance/vectors/trail-verify.json": "b038f69cfa23053317fe507f3ec918c3684e4f187f4cc3936d4123e37b907f84",
+    "conformance/vectors/verify.json": "51940a496d41ce531dc65e8a72c4c2774ddb32a3474cce89b98e3aaa0fab2ef0"
+  },
+  "planned_contexts": [
+    "vernot-digest-v2"
+  ],
+  "service_contexts": [
+    "vernot-registry-v1",
+    "vernot-xwing-pop-v1"
+  ]
+}

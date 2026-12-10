@@ -1,6 +1,5 @@
 // The free VERNOT checker page. Verification runs in the browser (assets/checker.js, built by
 // checker/build.mjs from the VERNOT library); assets/checker-ui.js drives the page.
-import { SITE } from "./site.mjs";
 
 const SAMPLES = [
   ["valid", "Valid", "ok"],
@@ -26,7 +25,7 @@ __CRUMBS__
 <h1>Check a VERNOT message</h1>
 <p class="lede">Paste a signed message. See who signed it, whether it changed, and whether to trust it now.</p>
 <p class="ck-private"><svg class="ck-i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1v11H5V10zm2 0h8V8a4 4 0 1 0-8 0z" fill="currentColor"/></svg>Runs in your browser. The message is never uploaded.</p>
-${SITE.launch ? "" : `<p class="ck-preview" role="note"><strong>Preview.</strong> Keys come from a sample registry built into this page. Live registry lookups start at launch.</p>`}
+<p class="ck-preview" id="ck-nolive" role="note" hidden><strong>Live registry not connected yet.</strong> The samples use sample keys built into this page. A message you paste is checked only against a key you add under "Check against your own key".</p>
 
 <form id="ck-form" class="ck-card" novalidate>
 <div class="ck-samples" role="group" aria-labelledby="ck-samples-l">

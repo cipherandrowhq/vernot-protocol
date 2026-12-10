@@ -3,8 +3,8 @@
 import { SITE } from "./site.mjs";
 
 const ROWS = [
-  ["MCP", "Tool calls and results signed in <code>params._meta[\"vernot/envelope\"]</code>. Keys published as the resource <code>vernot://keys/public</code>. The server runs only the arguments that were signed.", "In the spec (draft-00)", "/sdks.html"],
-  ["A2A 1.0", "Envelope in message <code>metadata[\"vernot/envelope\"]</code>. The VERNOT id is the A2A <code>messageId</code>; role, contextId, taskId and referenceTaskIds are signed. Extension <code>urn:vernot:ext:keys:v1</code> for keys.", "In the spec (draft-00)", "/blog/sign-a2a-agent-messages.html"],
+  ["MCP", "Tool calls and results signed in <code>params._meta[\"vernot/envelope\"]</code>. Keys published as the resource <code>vernot://keys/public</code>. The server runs only the arguments that were signed.", "In the spec (v0.1)", "/sdks.html"],
+  ["A2A 1.0", "Envelope in message <code>metadata[\"vernot/envelope\"]</code>. The VERNOT id is the A2A <code>messageId</code>; role, contextId, taskId and referenceTaskIds are signed. Extension <code>urn:vernot:ext:keys:v1</code> for keys.", "In the spec (v0.1)", "/blog/sign-a2a-agent-messages.html"],
   ["x402", "Extension <code>request-receipt</code>: the buyer signs the request it pays for (method, URL, body hash) bound to one payment; the server signs a hash of what it delivered bound to the settlement.", "Draft extension, tested prototype", "/blog/x402-signed-agent-requests.html"],
   ["AP2", "Evidence records for intent, cart and payment mandates. The mandate signatures are verified as they are (ES256, SD-JWT), and each result is logged, joined by the hashes AP2 already uses.", "Draft binding in the reference code", "/blog/ap2-mandate-receipts.html"],
   ["UCP", "A capability that records checkout sessions and order confirmations as evidence records, so a merchant and a platform hold the same signed trail.", "Draft binding in the reference code", "/blog/ucp-quantum-safe-checkout.html"],

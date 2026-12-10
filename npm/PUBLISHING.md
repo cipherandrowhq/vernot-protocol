@@ -53,6 +53,7 @@ for each package:
 1. On your own machine, from a clean checkout of the public repo:
    `npm ci && npm run build:npm && cd npm && npm stage publish`, and for the MCP server
    `npm run build:mcp && cd kit/vernot-mcp && npm stage publish`
+   and for the starter `cd kit/create-vernot-app && npm stage publish`
    (npm 11.15 or newer). This creates the package. **npm then shows a public placeholder
    version, `0.0.0-stage`, straight away**, so do this on launch day, not before.
 2. On npmjs.com, open the package > Settings > Trusted Publisher > GitHub Actions:
@@ -70,12 +71,14 @@ for each package:
 
 ## Every later release
 
-Bump `version` in `npm/package.json` and `kit/vernot-mcp/package.json` (the workflow refuses a
-release whose tag does not match both), merge, publish a GitHub release `v<version>`, then
+Bump `version` in `npm/package.json`, `kit/vernot-mcp/package.json` and
+`kit/create-vernot-app/package.json` (the workflow refuses a release whose tag does not match all three), merge, publish a GitHub release `v<version>`, then
 approve the staged version on npmjs.com. To rehearse without staging anything, run the
 workflow by hand with `dry_run` ticked (the default).
 
 ## Listing the MCP server on the MCP Registry
+
+Smithery and the registry steps together: `kit/vernot-mcp/LISTINGS.md`.
 
 `kit/vernot-mcp/server.json` lists `@vernotprotocol/mcp` on
 [registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io) as

@@ -2,6 +2,11 @@
 // library (src/vernot); spec text is spec Sections 8.6 and 8.7.
 
 import { SITE } from "./site.mjs";
+import { HV } from "./levels.mjs";
+
+const n = x => x.toLocaleString("en-US");
+const ms = x => x >= 1 ? x.toFixed(1) : x.toFixed(2);
+const [b256, b4k] = HV.batch, [s256, s4k] = HV.stream;
 
 export const highVolume = {
   path: "high-volume.html", side: true,
@@ -9,18 +14,57 @@ export const highVolume = {
   description: "When to sign each VERNOT message on its own, when to batch logs under one signature, and when to stream telemetry and teleoperation with signed checkpoints. Opt in, with code for TypeScript and Python.",
   schema: ["org", "techarticle"], crumbs: [["High volume"]],
   body: `
-<p class="eyebrow">Opt in, in draft-00</p>
+<p class="eyebrow">Opt in, in spec v0.1</p>
 <h1>High volume</h1>
 <p class="lede">Every message gets its own signature by default. When an agent sends thousands of log lines or a robot streams telemetry, two opt in modes sign many messages at once: batches for records, streams for live channels.</p>
 
-<h2>Which one should I use?</h2>
+<h2>The three modes at a glance</h2>
 <div class="scroll"><table>
-<thead><tr><th>Traffic</th><th>Mode</th><th>Why</th></tr></thead>
+<thead><tr><th></th><th>One by one (default)</th><th>Batch</th><th>Stream</th></tr></thead>
 <tbody>
-<tr><td>Commands, tool calls, approvals, payments, deals</td><td><b>One signature per message</b> (default)</td><td>An action keeps its own signature. Batches and streams refuse these types.</td></tr>
-<tr><td>Telemetry, sensor readings, teleoperation</td><td><b>Stream</b> (spec 8.7)</td><td>One sender, one receiver, an ordered channel. A signed checkpoint at least every second or every 256 frames.</td></tr>
-<tr><td>Logs, audit records, events kept for later</td><td><b>Batch</b> (spec 8.6)</td><td>Up to 65,536 messages under one signature. Each message still verifies on its own, with a short proof.</td></tr>
+<tr><th scope="row">Use it for</th><td>Actions: tool calls, approvals, payments, deals</td><td>Records kept for later: logs, audit events, events sent in bursts</td><td>A live channel to one receiver: telemetry, sensor readings, teleoperation</td></tr>
+<tr><th scope="row">Signatures</th><td>One per message</td><td>One per batch, up to 65,536 messages</td><td>One per checkpoint, at least every second or every 256 frames</td></tr>
+<tr><th scope="row">Wait before a message counts as verified</th><td>None</td><td>None once you hold the message and its proof. The sender waits to fill the batch.</td><td>Until the next checkpoint covers it: up to about a second</td></tr>
+<tr><th scope="row">Signing time per message</th><td>${ms(HV.single.sign_ms_per_msg)} ms</td><td>${ms(b4k.sign_ms_per_msg)} to ${ms(b256.sign_ms_per_msg)} ms</td><td>${ms(s4k.sign_ms_per_msg)} to ${ms(s256.sign_ms_per_msg)} ms</td></tr>
+<tr><th scope="row">Bytes per message</th><td>${n(HV.single.bytes_per_msg)}</td><td>${n(b256.bytes_per_msg)} to ${n(b4k.bytes_per_msg)}: each message keeps the signature and its proof, so batches save time, not bytes</td><td>${n(s4k.bytes_per_msg)} to ${n(s256.bytes_per_msg)}: frames carry no signature of their own</td></tr>
+<tr><th scope="row">Can a receiver check one message alone?</th><td>Yes</td><td>Yes, with its short proof</td><td>No: it needs the chain of frames and a checkpoint</td></tr>
+<tr><th scope="row">Allowed for actions?</th><td>Yes</td><td>No, refused</td><td>No, refused</td></tr>
 </tbody></table></div>
+<p class="small">Measured with one ${n(HV.n_bytes)} byte N log message on Node ${HV.node.replace(/^v/, "")}, ML-DSA-44 in JavaScript. Batch rows are 256 and 4,096 messages; stream rows are 256 and 4,096 frames at one frame every ${s256.frame_ms} ms. Your numbers will differ by machine and message size.</p>
+
+<h2>Which one should I use?</h2>
+<ul>
+<li><b>Is the message an action that something will act on, or pay for?</b> Sign it on its own. This is the default and needs no opt in.</li>
+<li><b>Is it a record you will read later, and it comes in bursts or piles up?</b> Use a <b>batch</b>. You pay one signature for thousands of messages and every line stays checkable by itself.</li>
+<li><b>Is it a steady flow from one sender to one receiver where a one second delay is fine?</b> Use a <b>stream</b>. It is the smallest and cheapest per message.</li>
+<li><b>Not sure?</b> Sign one by one. A slower mode that is right beats a faster one that refuses a message you needed.</li>
+</ul>
+
+<h2>The smallest working example of each</h2>
+<p>Both modes are opt in on both sides; the <a href="#turn-on">section below</a> shows how. Assume <code>v</code> is your SDK instance and <code>auditor</code> and <code>robot</code> are known peers.</p>
+<h3>Batch: sign many, check one</h3>
+<pre><code>// TypeScript
+const wires = await v.signBatch(lines.map(msg =&gt; ({ msg, to: auditor.keyId })));  // one signature
+const r = await rx.verifyBatch(wires[0]);                                          // r.verified, r.msg
+
+# Python
+wires = v.sign_batch([(msg, auditor.key_id) for msg in lines])
+r = rx.verify_batch(wires[0])</code></pre>
+<h3>Stream: send frames, get them back once a checkpoint covers them</h3>
+<pre><code>// TypeScript
+const s = v.openStream(robot.keyId);
+send(s.open());
+for (const reading of readings) s.frame(reading).forEach(send);   // frames
+const c = s.flush(); if (c) send(c);                                // checkpoint, about every second
+send(s.end());
+
+# Python
+s = v.open_stream(robot.key_id)
+send(s.open())
+for reading in readings:
+    for rec in s.frame(reading):
+        send(rec)
+send(s.end())</code></pre>
 
 <h2>How does a batch work?</h2>
 <p>The signer builds a Merkle tree over the messages, the same tree Certificate Transparency uses (RFC 9162), and signs its root once. Each message travels with its proof, so a receiver can check one log line without the rest of the batch. Each message keeps its own recipient, id and timestamp, and replay checks still apply to each one.</p>
@@ -30,10 +74,10 @@ export const highVolume = {
 <p>The sender signs an opening checkpoint, then sends frames that are each chained to the one before. Every second or so it signs a checkpoint over the chain. The receiver holds frames until a checkpoint covers them and only then hands them on as verified. A missing, repeated or reordered frame ends the stream, and so does a stream that stops without its signed end.</p>
 <p>The cost is a short wait: a frame is usable when the next checkpoint arrives, at most about a second later. If a message cannot wait, send it on its own.</p>
 
-<h2>Turn it on</h2>
+<h2 id="turn-on">Turn it on</h2>
 <p>Both modes are off by default on both sides. The sender lists <code>NB</code> (batch) or <code>NS</code> (stream) in the formats of its public key record, and the receiver sets <code>allowBatch</code> or <code>allowStream</code>. Anything else is refused with <code>format_not_allowed</code>.</p>
 
-<h3>TypeScript</h3>
+<h3>Full example, sender and receiver: TypeScript</h3>
 <pre><code>// sender: list NB and NS in your key record
 const record = { ...publicRecord(me), formats: ["NQ", "NB", "NS"] };
 const v = vernot({ identity: me, peers: [] });
@@ -58,7 +102,7 @@ for (const rec of incoming) {
   const step = await inbound.push(rec);
 }</code></pre>
 
-<h3>Python</h3>
+<h3>Full example, sender and receiver: Python</h3>
 <pre><code># sender: list NB and NS in your key record
 v = Vernot(me, peers=[])
 wires = v.sign_batch([(msg, auditor.key_id) for msg in lines])
@@ -88,6 +132,6 @@ for rec in incoming:
 <h2>What does the receiver learn?</h2>
 <p>A batch proof shows hashes of other messages in the same batch. They reveal the batch size and that the messages share a signer, not their content. A stream checkpoint covers only that stream.</p>
 
-<p>The full rules are sections 8.6 and 8.7 of draft-00, still in review. The <a href="/spec.html">specification</a> page will carry them once they are final.</p>
+<p>The full rules are sections 8.6 and 8.7 of spec v0.1, still in review. The <a href="/spec.html">specification</a> page will carry them once they are final.</p>
 `,
 };

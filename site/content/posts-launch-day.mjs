@@ -14,7 +14,7 @@ export const LAUNCH_DAY_POSTS = [
   description: "VERNOT is an open protocol that signs every AI agent message with ML-DSA, the post-quantum signature NIST standardized in 2024. What is open today, what it costs, what it does not do yet, and how to start.",
   summary: L ? "The spec, SDKs, MCP server, test kit and checker are open today. Signing and verifying are free." : "The spec, SDKs, MCP server, test kit and checker open at launch. Signing and verifying are free.",
   date: d,
-  tldr: `<p>VERNOT (Verified Notation) is an open protocol for proving what AI agents said and did. Every message an agent sends is signed with ML-DSA-44 (NIST FIPS 204) on the agent's own machine, and the receiver checks the sender, the recipient, the time and replay before it acts. ${L ? "Today" : "At launch"} the spec (draft-00), the TypeScript and Python SDKs, an MCP server, the test vectors and an in-browser checker are open and free to use. VERNOT Cloud, the optional hosted service that adds independent timestamps and a receipt log, opens in ${SITE.cloudOpens}.</p>`,
+  tldr: `<p>VERNOT (Verified Notation) is an open protocol for proving what AI agents said and did. Every message an agent sends is signed with ML-DSA-44 (NIST FIPS 204) on the agent's own machine, and the receiver checks the sender, the recipient, the time and replay before it acts. ${L ? "Today" : "At launch"} the spec (v0.1), the TypeScript and Python SDKs, an MCP server, the test vectors and an in-browser checker are open and free to use. VERNOT Cloud, the optional hosted service that adds independent timestamps and a receipt log, opens in ${SITE.cloudOpens}.</p>`,
   faq: [
     ["What is VERNOT?", "VERNOT (Verified Notation) is an open protocol that signs every message an AI agent sends with ML-DSA-44, the post-quantum signature in NIST FIPS 204, so the receiver can check who sent it, that nothing changed and that it is not a replay. It works with MCP, A2A and x402."],
     ["Is VERNOT free?", `Yes. The spec, SDKs, test kit and checker are free, and signing and verifying are free with no cap. VERNOT Cloud charges only for hosted stamps above ${n(PRICE.free)} a month.`],
@@ -29,7 +29,7 @@ export const LAUNCH_DAY_POSTS = [
 
 <h2>What is open ${L ? "today" : "at launch"}</h2>
 <ul>
-<li><b>The spec</b>, <a href="/spec.html">draft-00</a>, written as an individual IETF Internet-Draft. It is not an IETF standard and has not been submitted yet.</li>
+<li><b>The spec</b>, <a href="/spec.html">version 0.1</a>, also written as an individual IETF Internet-Draft. It is not an IETF standard and has not been submitted yet.</li>
 <li><b>SDKs</b> for TypeScript (<code>@vernotprotocol/sdk</code>) and Python (<code>vernot</code>), with the same wire, so each verifies the other. See <a href="/sdks.html">SDKs and MCP</a>.</li>
 <li><b>An MCP server</b> (<code>@vernotprotocol/mcp</code>) with four tools: sign, verify, encrypt and check. Keys stay on your machine.</li>
 <li><b>Test vectors</b>, including 76 negative vectors, so another implementation can prove it matches. See <a href="/test-vectors.html">Test vectors</a>.</li>
@@ -50,7 +50,7 @@ export const LAUNCH_DAY_POSTS = [
 
 <h2>What it does not do yet</h2>
 <ul>
-<li>It is at draft-00, before 1.0. The wire may still change, with notice.</li>
+<li>It is at version 0.1, before 1.0. The wire may still change, with notice.</li>
 <li>It has had no outside security audit yet. Read <a href="/security.html">Security</a> before relying on it.</li>
 <li>It signs with ML-DSA-44. That is not CNSA 2.0, which asks for ML-DSA-87, and the reference code is not a FIPS 140-3 validated module.</li>
 <li>A signature proves which key signed a message, not that what it says is true, and not that a person approved it.</li>

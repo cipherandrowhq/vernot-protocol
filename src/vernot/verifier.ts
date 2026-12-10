@@ -42,6 +42,8 @@ export const COMPOSITE_ONLY_FORMATS = ["NQ4", "SJ1", "BQE5"];
 
 /** Spec 8.4: false when `fmt` (NQ, NQ2, NQ3, BQE2, BQE3, BQE4) is a pre-hash format the key does not list. */
 export function keyAllowsFormat(rec: { formats?: string[]; algorithm?: string }, fmt: string): boolean {
+  // Every signing format needs ML-DSA: a key of any other algorithm (e.g. classic-only Ed25519) signs none.
+  if (!SIGNING_ALGS.has(rec.algorithm ?? "ML-DSA-44")) return false;
   // An ML-DSA-65 or -87 key signs only its own NQ version and SJ1; only it signs that version (spec 8.8).
   if (isHigherMlDsa(rec.algorithm)) {
     const own = [ML_DSA_LEVELS[rec.algorithm].format, "SJ1"];
@@ -61,6 +63,7 @@ export interface KeyResolver {
 }
 
 const KEY_ALGS = new Set(["ML-DSA-44", "X-Wing", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87"]);
+const SIGNING_ALGS = new Set(["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87"]);
 const timeOrNull = (x: unknown) => x === null || (typeof x === "string" && Number.isFinite(Date.parse(x)));
 
 /**
@@ -160,6 +163,12 @@ interface CommonVerifyOptions {
   allowBQESuite2?: boolean;
   recipientSecretKey?: Uint8Array;
   now?: () => number;
+  /**
+   * The sender key_id (or key_ids) you expect this message from. A message from any other key is
+   * refused with sender_mismatch. A live result is actionable only when this is given and matched:
+   * a registered key alone says who signed, not that it is someone you act for (spec 11.4).
+   */
+  from?: string | readonly string[];
 }
 
 export type VerifyOptions =
@@ -184,7 +193,10 @@ export interface VerifyResult {
   keyId: string;
   msg: VernotJ;
   decrypted?: boolean;
-  /** True only for a verified live result. Archive results prove authorship, never authorize an action. */
+  /**
+   * True only for a verified live result from a sender you named in `from`. Archive results, and
+   * results checked without `from`, prove authorship but never authorize an action.
+   */
   actionable: boolean;
   replay?: ReplayVerdict;
   rejectReason?: string;
@@ -243,6 +255,18 @@ export async function resolveKey(resolver: KeyResolver, keyId: string): Promise<
   try { return await resolver.resolve(keyId); } catch { return "unavailable"; }
 }
 
+const HEX64_RE = /^[0-9a-f]{64}$/;
+
+/** The expected senders as a list, or null when the caller named none. Throws on a malformed key_id. */
+export function expectedSenders(opts: { from?: string | readonly string[] }): readonly string[] | null {
+  if (opts.from === undefined) return null;
+  const list = typeof opts.from === "string" ? [opts.from] : opts.from;
+  if (!Array.isArray(list) || list.length === 0 || !list.every((k) => typeof k === "string" && HEX64_RE.test(k))) {
+    throw new TypeError("verify: from must be one or more 64 lowercase hex key_ids");
+  }
+  return list;
+}
+
 export async function verifyVernot(wire: Uint8Array, opts: VerifyOptions): Promise<VerifyResult> {
   if (opts.mode === "live" && !(opts as { replayGuard?: ReplayGuard }).replayGuard) {
     throw new TypeError("verifyVernot: live mode needs a replayGuard");
@@ -278,6 +302,9 @@ export async function verifyVernot(wire: Uint8Array, opts: VerifyOptions): Promi
     carriedPk = carried;
   }
 
+  const senders = expectedSenders(opts);
+  if (senders && !senders.includes(keyId)) return fail("sender_mismatch", keyId);
+
   const rec = await resolveKey(opts.resolver, keyId);
   if (rec === "unavailable") return fail("unavailable", keyId);
   // NQ4 and BQE suite 0x05 need a composite key; every other NQ and BQE format a pure ML-DSA-44 key (spec 12.1).
@@ -297,7 +324,8 @@ export async function verifyVernot(wire: Uint8Array, opts: VerifyOptions): Promi
   const keyCheckedAt = ks.keyCheckedAt;
 
   const replayGuard = opts.mode === "live" ? opts.replayGuard : undefined;
-  if (format === "BQE" && !opts.recipientSecretKey) throw new TypeError("verifyVernot: BQE needs recipientSecretKey");
+  // No decryption key: this verifier cannot be the recipient. Refuse, never throw (untrusted input; Python agrees).
+  if (format === "BQE" && !opts.recipientSecretKey) return fail("recipient_mismatch", keyId);
   try {
     const nq2opts = { replayGuard, recipientKeyIds: opts.recipientKeyIds ?? [], acceptBroadcast: opts.acceptBroadcast };
     const r = format === "NQ2"
@@ -313,7 +341,7 @@ export async function verifyVernot(wire: Uint8Array, opts: VerifyOptions): Promi
       : await decodeVernotBQE(wire, rec.public_key, opts.recipientSecretKey!, { replayGuard });
     if (!r.verified) return fail(r.rejectReason ?? "bad_signature", keyId, r.replay);
     const decrypted = "decrypted" in r ? { decrypted: r.decrypted as boolean } : {};
-    return { verified: true, mode: opts.mode, format, keyId, msg: r.msg, ...decrypted, actionable: opts.mode === "live", agentId: rec.agent_id, owner: rec.owner, ...(keyCheckedAt ? { keyCheckedAt } : {}), ...(r.replay ? { replay: r.replay } : {}) };
+    return { verified: true, mode: opts.mode, format, keyId, msg: r.msg, ...decrypted, actionable: opts.mode === "live" && senders !== null, agentId: rec.agent_id, owner: rec.owner, ...(keyCheckedAt ? { keyCheckedAt } : {}), ...(r.replay ? { replay: r.replay } : {}) };
   } catch (e) {
     const m = (e as Error).message;
     return fail(/^(invalid_message|truncated|unknown_suite|unknown_type|unknown_metadata_key|unknown_metadata_value)/.exec(m)?.[1] ?? "invalid_message", keyId);

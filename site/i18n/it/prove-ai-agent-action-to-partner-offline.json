@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Dimostrare un'azione di un agente IA a un partner, offline",
+ "seoTitle": "Dimostrare un'azione di un agente IA a una controparte offline: condividere una traccia VERNOT firmata",
+ "description": "Mesi dopo l'inizio di una controversia, l'azienda A invia una traccia firmata e un record di chiave pubblica. L'azienda B verifica ogni firma e la catena sulla propria macchina, senza account né rete.",
+ "summary": "Due file e una chiamata di funzione. Il partner verifica la prova sulla propria macchina e vede solo ciò che lei ha scelto di condividere.",
+ "tldr": "<p>Un agente dell'azienda A ha approvato un rimborso. Un anno dopo l'azienda B lo contesta. L'azienda A invia due file: la traccia firmata delle chiamate di quell'agente, con i valori che sceglie di rivelare, e il record di chiave pubblica del suo agente. L'azienda B esegue <code>verifyTrail</code> sulla propria macchina. Scopre quale chiave ha firmato ogni record, in quale ordine, e che i valori rivelati corrispondono a quanto firmato. I valori omessi restano privati, e la traccia si verifica comunque.</p>",
+ "body": "\n<h2>Lo scenario</h2>\n<p>L'azienda A gestisce un agente per i rimborsi con una traccia oscurabile (veda <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">come funziona</a>). Ogni chiamata a strumento e ogni risultato è un record firmato, concatenato tramite hash, conservato come JSON Lines nello storage dell'azienda A.</p>\n\n<h2>Passo 1: l'azienda A sceglie cosa rivelare</h2>\n<p>Per la controversia, l'azienda A tiene gli argomenti della chiamata di rimborso (ordine e importo) e rimuove i valori del risultato. Esporta il record di chiave pubblica del suo agente.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Passo 2: l'azienda B verifica, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Sulla copia condivisa viene stampato <code>true [] []</code>. Ogni firma è valida, i record sono in ordine e gli argomenti rivelati corrispondono al loro digest firmato.</p>\n\n<h2>Cosa la fa fallire</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Modifica</th><th scope=\"col\">Cosa segnala verifyTrail</th></tr></thead><tbody>\n<tr><td>Importo modificato da 1800 a 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Primo record rimosso</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Chiave pubblica sbagliata</td><td><code>key_unknown</code></td></tr>\n<tr><td>Record del risultato omesso alla fine</td><td><code>ok</code> è true, ma la chiamata è elencata in <code>unansweredCalls</code></td></tr>\n<tr><td>Tutti i valori rimossi</td><td>Si verifica comunque. Nomi, ordine e chiavi sono dimostrati; nessun valore viene rivelato</td></tr>\n</tbody></table></div>\n\n<h2>Limiti</h2>\n<ul>\n<li>Una copia tagliata alla fine si verifica comunque. Dica quanti record ha inviato, oppure li timbri in modo che il log delle ricevute mostri che il resto esisteva.</li>\n<li>Le firme dimostrano quale chiave ha firmato, e l'ora indicata dall'orologio dell'agente. Un'ora indipendente richiede un timbro di VERNOT Cloud, che apre nel primo trimestre 2027.</li>\n<li>Le verifiche d'archivio richiedono che la chiave sia valida ora. Una chiave revocata nel frattempo non verifica più la traccia, per scelta di progetto.</li>\n<li>La divulgazione è per campo (argomenti o output), non per singolo elemento al suo interno.</li>\n</ul>\n<p>Lo provi: <code>npm install @vernotprotocol/sdk</code>, poi il <a href=\"/quickstart.html\">quickstart</a>. Per il quadro generale legga <a href=\"/blog/non-repudiation-for-ai-agents.html\">cosa dimostra una firma, e cosa no</a>.</p>",
+ "faq": [
+  [
+   "L'azienda B ha bisogno di un account VERNOT?",
+   "No. Installa l'SDK aperto ed esegue verifyTrail sui due file. Nessun account e nessuna rete."
+  ],
+  [
+   "L'azienda A può condividere alcuni valori e nasconderne altri?",
+   "Sì, per campo. Ogni record tiene argomenti o output come valore separato con il proprio salt. Rimuova un valore e il suo salt, e il record si verifica comunque. Lo tenga, e il checker conferma che corrisponde a quanto firmato."
+  ],
+  [
+   "E se un valore è stato modificato prima della condivisione?",
+   "verifyTrail segnala che il valore non corrisponde al suo digest firmato."
+  ],
+  [
+   "Come fa l'azienda B a sapere che la chiave è davvero dell'azienda A?",
+   "Non dal solo file. Ottenga il record di chiave da una fonte di cui si fida già: il /.well-known/vernot-keys.json pubblicato dall'azienda A, un registro o la sua documentazione di onboarding."
+  ],
+  [
+   "Questo dimostra che una persona l'ha approvato?",
+   "No. Dimostra quale chiave di agente ha firmato ogni record e in quale ordine. Chi controllava quella chiave è un'altra questione."
+  ]
+ ]
+}

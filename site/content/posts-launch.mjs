@@ -1,7 +1,7 @@
 import { SITE } from "./site.mjs";
 import { howToUsePost } from "./howto.mjs";
 
-// Launch set (draft, 4 Dec 2026). Claims are checked against the reference code and spec draft-00.
+// Launch set. Claims are checked against the reference code and spec v0.1.
 // __CODE:getting-started:a-b__ inlines lines of content/code/getting-started.mts, which was run as written.
 const d = SITE.postDate;
 
@@ -198,7 +198,7 @@ if (bound?.ok) act(bound.parts);                    // act on these parts, never
 <p>An agent can publish its signing and encryption keys in its Agent Card under <code>urn:vernot:ext:keys:v1</code>. The reader checks each key id is the SHA-256 of its public key and marks the keys untrusted until a resolver confirms them. That rule matters: a key that arrives with the thing it vouches for proves nothing. Confirm keys from a registry, a pinned list or a signed Agent Card you already trust.</p>
 
 <h2>Is the A2A adapter available?</h2>
-<p>${SITE.launch ? `Yes: it ships in the SDK.` : `Not yet: it ships with the SDK at launch.`} It targets A2A 1.0 and is part of spec draft-00, section 6.5. It is built and tested in the reference code: signing, every bound field tampered, replay, wrong recipient, replies, artifacts, Agent Card keys, large parts by digest and encrypted parts. VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>
+<p>${SITE.launch ? `Yes: it ships in the SDK.` : `Not yet: it ships with the SDK at launch.`} It targets A2A 1.0 and is part of spec v0.1, section 6.5. It is built and tested in the reference code: signing, every bound field tampered, replay, wrong recipient, replies, artifacts, Agent Card keys, large parts by digest and encrypted parts. VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>
 <p>The same envelope works over MCP, in <code>params._meta["vernot/envelope"]</code>, and over plain HTTP. See <a href="/how-it-works.html">How it works</a>.</p>`,
 },
 {
@@ -255,7 +255,7 @@ if (bound?.ok) act(bound.parts);                    // act on these parts, never
   date: d,
   tldr: `<p>VERNOT-N is the compact binary form of a VERNOT message. In our measurements a short structured message, such as a freight counteroffer or a tool call, is 58 to 64% smaller than the same message as JSON, and it decodes back to exactly the same fields. The saving comes from the envelope (type, id, timestamp, confidence and known metadata keys), not the text, so a 1 KB reply is about 12% smaller and a 20 KB report about 1%. It saves bandwidth and storage, not model tokens: models still read the JSON form.</p>`,
   faq: [
-    ["What is VERNOT-N?", "VERNOT-N is the compact binary encoding of a VERNOT message, defined in spec draft-00. It carries the same fields as the JSON form (VERNOT-J) and decodes back to them exactly."],
+    ["What is VERNOT-N?", "VERNOT-N is the compact binary encoding of a VERNOT message, defined in spec v0.1. It carries the same fields as the JSON form (VERNOT-J) and decodes back to them exactly."],
     ["How much smaller is VERNOT-N than JSON?", "In our measurements, 58 to 64% smaller for short structured messages, about 12% for a 1 KB text reply and about 1% for a 20 KB report, because message text is stored as is."],
     ["Does VERNOT-N save LLM tokens?", "No. Models read text, so an agent's model works with the JSON form. VERNOT-N saves bytes on the wire and in storage between systems."],
     ["Is VERNOT-N signed?", "No. VERNOT-N carries only an integrity digest, for use inside one trusted system. Across a trust boundary, use VERNOT-NQ (signed) or VERNOT-BQE (signed and encrypted)."],
@@ -707,7 +707,7 @@ howToUsePost,
 
 <h2>Step 3: verify on arrival</h2>
 <pre><code>__CODE:getting-started:28-33__</code></pre>
-<p>A live check resolves the key and checks its status, the signature, that you are the recipient, and that the message is fresh (five minutes by default) and not seen before. Only a verified live result is <code>actionable</code>. The second call returns <code>replay</code>. In production the replay guard needs shared storage with expiry, and must fail closed if that storage is down.</p>
+<p>A live check resolves the key and checks its status, the signature, that you are the recipient, and that the message is fresh (five minutes by default) and not seen before. Only a verified live result from the sender you named (<code>from</code>) is <code>actionable</code>. The second call returns <code>replay</code>. In production the replay guard needs shared storage with expiry, and must fail closed if that storage is down.</p>
 
 <h2>Step 4: get a receipt</h2>
 <pre><code>__CODE:getting-started:35-43__</code></pre>

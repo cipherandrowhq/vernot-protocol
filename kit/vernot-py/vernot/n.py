@@ -24,7 +24,7 @@ REV_KEYS = {int(k): v for k, v in CODEBOOK["reverse_keys"].items()}
 REV_VALUES = {int(k): v for k, v in CODEBOOK["reverse_values"].items()}
 REV_PREFIXES = {int(k): v for k, v in CODEBOOK["reverse_prefixes"].items()}
 
-_COMPACT_ID = re.compile(r"^([a-z]+)_([0-9a-f]{12})$")
+_COMPACT_ID = re.compile(r"^([a-z]+)_([0-9a-f]{12})\Z")
 
 
 def _lit(b: bytes, what: str) -> bytes:

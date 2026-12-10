@@ -6,7 +6,7 @@ export default {
     preview: "비공개 미리보기이며 아직 공개되지 않았습니다.", home: "홈", blog: "블로그",
     quickstart: "빠른 시작", spec: "사양", checker: "검증기", extensions: "확장",
     cta: "VERNOT Cloud 대기자 명단", ctaOpen: "VERNOT Cloud 시작하기",
-    footAbout: "Verified Notation, 발음은 ver·NOH(메를로의 M 대신 V): AI 에이전트 간 양자 내성 메시징을 위한 오픈 프로토콜입니다.",
+    footAbout: "Verified Notation, 발음은 ver·NOH: AI 에이전트 간 양자 내성 메시징을 위한 오픈 프로토콜입니다.",
     footStewarded: "작성 및 관리",
     footRights: "© 2026 Cipher & Row. Cipher & Row는 등록 상표이며, VERNOT과 VERNOT Cloud는 Cipher & Row의 상표입니다.",
     footPatent: "VERNOT은 특허 출원 중이며, 사양은 로열티 없이 구현할 수 있습니다.",

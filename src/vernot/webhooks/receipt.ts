@@ -27,7 +27,7 @@ export function webhookReceiptMessage(f: WebhookFacts): VernotJ {
   };
 }
 
-/** The wire to send to POST /api/vernot/stamp. */
+/** The wire to send to POST /v1/stamp. */
 export function webhookReceiptWire(f: WebhookFacts, key: SigningKey): Promise<Uint8Array> {
   if (key.alg !== "ml-dsa-44") throw new Error("invalid_keys: receipts are signed with an ml-dsa-44 key");
   return encodeVernotNQ2(webhookReceiptMessage(f), key.secretKey, key.publicKey, NQ2_BROADCAST);

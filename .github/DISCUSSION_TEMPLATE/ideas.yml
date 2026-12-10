@@ -1,0 +1,14 @@
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What it would let an agent, a verifier or an auditor do.
+    validations:
+      required: true
+  - type: textarea
+    id: wire
+    attributes:
+      label: Does it touch the wire format?
+      description: If it changes what gets signed or what a verifier must refuse, say how. Those become Spec issues once the idea settles.

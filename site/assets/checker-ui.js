@@ -22,13 +22,14 @@
   // Production: <meta name="vernot-registry" content="https://api.<domain>/api/vernot"> and
   // <meta name="vernot-registry-pk" content="<base64 registry public key>"> make pasted messages
   // resolve against the live registry. Samples always use their own sample keys. Without both
-  // tags (preview), everything uses the sample keys.
+  // tags, pasted messages resolve against no registry ("Unknown signer" unless a key is pinned).
   const meta = n => document.querySelector(`meta[name="${n}"]`)?.content?.trim();
   let liveKeys = null;
   try { if (meta("vernot-registry") && meta("vernot-registry-pk")) liveKeys = C.registryKeys(meta("vernot-registry"), meta("vernot-registry-pk")); } catch { liveKeys = null; }
   // Staged for launch: <meta name="vernot-log-pk">, <meta name="vernot-receipt-origin"> and
   // <meta name="vernot-attester-pk"> judge pasted receipts against the production log. Without all
-  // three, receipts use the sample (preview) log key.
+  // three, pasted receipts are refused ("No receipt log is set up on this page").
+  if (!liveKeys) { const n = document.getElementById("ck-nolive"); if (n) n.hidden = false; }
   let liveTrust = null;
   if (meta("vernot-log-pk") && meta("vernot-receipt-origin") && meta("vernot-attester-pk"))
     C.liveReceiptTrust(meta("vernot-log-pk"), meta("vernot-receipt-origin"), meta("vernot-attester-pk")).then(t => { liveTrust = t; }, () => { liveTrust = null; });
@@ -200,11 +201,14 @@
     $("ck-go").textContent = "Checking…";
     try {
       await ready;
-      let keys = !fromSample && liveKeys ? liveKeys : demo.keys;
+      // Samples use the sample keys. Anything pasted, dropped or linked uses only the live registry
+      // and log (meta tags above), or a key the user pins: never the sample keys, whose seeds are public.
+      let keys = fromSample ? demo.keys : (liveKeys || C.noRegistry());
       if (pkIn.value.trim()) {
         try { keys = await C.pinnedKey(pkIn.value, keys); } catch (e) { showError(e.message); return; }
       }
-      const r = await C.check(value ?? input.value, receiptIn.value, { keys, receiptTrust: !fromSample && liveTrust ? liveTrust : demo.receiptTrust, seen });
+      const receiptTrust = fromSample ? demo.receiptTrust : (liveTrust || undefined);
+      const r = await C.check(value ?? input.value, receiptIn.value, { keys, receiptTrust, seen });
       // Stats (off unless enabled at build): the verdict and how the message arrived, never the message.
       if (window.vstat) window.vstat("checker_run", { verdict: r.verdict, source });
       if (r.verdict === "unreadable") { showError(r.summary); live.textContent = r.summary; if (focus) input.focus(); return; }

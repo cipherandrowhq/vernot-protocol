@@ -77,11 +77,31 @@ export function blindSignatureFault(p: BlindParts, signerPublicKey: Uint8Array):
   return verifyMu(p.signature, p.mu, signerPublicKey) ? null : "bad_signature";
 }
 
-/** Account stamp policy (spec 10.4.1): "any" (default), "blind_only" or "full_only". */
+/**
+ * Account stamp policy (spec 10.4.1): "blind_only" (default, hashes only: the service never
+ * receives message content), or the opt ins "any" and "full_only".
+ */
 export type StampModePolicy = "any" | "blind_only" | "full_only";
+
+/** The policy an account without a stored choice gets: hashes only. */
+export const DEFAULT_STAMP_MODE: StampModePolicy = "blind_only";
+
+/**
+ * Accounts created before hashes-only became the default (0.2.0) keep accepting both kinds until
+ * an owner chooses, so the published 0.1.0 SDK, which sends full stamps, keeps working for them.
+ * The release PR moves this to the 0.2.0 publish time.
+ */
+export const BLIND_DEFAULT_SINCE = "2026-12-10T12:00:00Z";
+
+/** The policy for an account with no stored choice: "any" if it predates the blind default, else hashes only. */
+export function defaultStampModeFor(createdAt: string | undefined): StampModePolicy {
+  const t = createdAt === undefined ? NaN : Date.parse(createdAt);
+  return Number.isFinite(t) && t < Date.parse(BLIND_DEFAULT_SINCE) ? "any" : DEFAULT_STAMP_MODE;
+}
 
 /** The stamp route's refusal for a request under an account's policy, or null when allowed. */
 export function stampModeRefusal(policy: StampModePolicy | undefined, blind: boolean): "blind_required" | "full_required" | null {
+  policy ??= DEFAULT_STAMP_MODE;
   if (policy === "blind_only" && !blind) return "blind_required";
   if (policy === "full_only" && blind) return "full_required";
   return null;

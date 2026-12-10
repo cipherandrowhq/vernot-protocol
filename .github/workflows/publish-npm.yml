@@ -1,6 +1,6 @@
 name: Publish to npm
 
-# Stages both npm packages for release: the SDK in npm/ (@vernotprotocol/sdk) and the
+# Stages the npm packages for release: the SDK in npm/ (@vernotprotocol/sdk), the starter in kit/create-vernot-app/ and the
 # MCP server in kit/vernot-mcp/ (@vernotprotocol/mcp), with the same version. Nothing goes live until a maintainer approves
 # the staged version on npmjs.com (or `npm stage approve <id>`) with 2FA.
 # Auth is npm trusted publishing (OIDC): no npm token is stored in this repo.
@@ -51,12 +51,12 @@ jobs:
       - run: npm run test:mcp
       - run: npm run smoke:mcp
 
-      - name: Release tag matches both package versions
+      - name: Release tag matches every package version
         if: github.event_name == 'release'
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          for dir in npm kit/vernot-mcp; do
+          for dir in npm kit/vernot-mcp kit/create-vernot-app; do
             version="$(node -p "require('./$dir/package.json').version")"
             if [ "$TAG" != "v$version" ]; then
               echo "::error::release tag $TAG does not match $dir/package.json version $version (expected v$version)"
@@ -72,12 +72,15 @@ jobs:
           (cd npm && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" "bugs.url=https://github.com/$REPO/issues")
           (cd kit/vernot-mcp && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" \
             repository.directory=kit/vernot-mcp "bugs.url=https://github.com/$REPO/issues")
+          (cd kit/create-vernot-app && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" \
+            repository.directory=kit/create-vernot-app "bugs.url=https://github.com/$REPO/issues")
 
       - name: Dry run
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run
         run: |
           (cd npm && npm publish --dry-run)
           (cd kit/vernot-mcp && npm publish --dry-run)
+          (cd kit/create-vernot-app && npm publish --dry-run)
 
       - name: Stage on npm (live only after a maintainer approves)
         if: github.event_name == 'release' || !inputs.dry_run
@@ -88,5 +91,14 @@ jobs:
             echo "::error::this repo is private; npm provenance needs a public repo. Make it public first."
             exit 1
           fi
-          (cd npm && npm stage publish)
-          (cd kit/vernot-mcp && npm stage publish)
+          # Skip a package whose version is already on npm, so a re-run or a hand-published
+          # version does not turn the release red. The other package still stages.
+          for dir in npm kit/vernot-mcp kit/create-vernot-app; do
+            name="$(node -p "require('./$dir/package.json').name")"
+            version="$(node -p "require('./$dir/package.json').version")"
+            if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+              echo "::notice::$name@$version is already on npm; skipping"
+              continue
+            fi
+            (cd "$dir" && npm stage publish)
+          done

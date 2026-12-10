@@ -2,7 +2,7 @@
 """Python checks receipts made by the TypeScript receipt log (spec 10.4), offline.
 
 scripts/receipt-interop.ts runs a real receipt log and prints: receipts for NQ2, NQ3, NQ v1,
-BQE suites 0x03 / 0x04 and a blind request; tampered receipts with the TypeScript verdict for
+BQE suites 0x03 / 0x04 and a blind request; batched receipts; tampered receipts with the TypeScript verdict for
 each; checkpoints with consistency proofs; and RFC 9162 proofs over a 17-leaf tree.
 """
 import base64
@@ -73,8 +73,20 @@ def test_python_verifies_typescript_receipts(ts):
             assert v.trusted_time >= v.attested_at
 
 
+def test_python_verifies_typescript_batch_receipts(ts):
+    """Batched receipts (one attester signature over a batch root) verify like single ones. The log
+    turns batching off by default; 0.2.0 verifiers accept them so it can be turned on later."""
+    assert [r["name"] for r in ts["batch_receipts"]] == ["batch_0", "batch_1", "batch_2"]
+    for r in ts["batch_receipts"]:
+        assert "batch" in r["receipt"] and "signature" not in r["receipt"]
+        v = verify_receipt(r["receipt"], b64(r["wire_b64"]), **options(ts))
+        assert v.ok, (r["name"], v.reason)
+        assert v.all_passed and v.signer_key_checked
+
+
 def test_same_verdict_as_typescript(ts):
-    assert len(ts["verdicts"]) >= 25
+    assert len(ts["verdicts"]) >= 36
+    assert sum(c["name"].startswith("batch_") for c in ts["verdicts"]) >= 11
     for c in ts["verdicts"]:
         v = verify_receipt(c["receipt"], b64(c["wire_b64"]), **options(ts, c["opt"]))
         assert (v.ok, v.reason) == (c["ok"], c["reason"]), c["name"]

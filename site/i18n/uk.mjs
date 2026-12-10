@@ -6,7 +6,7 @@ export default {
     preview: "Закритий попередній перегляд, не опубліковано.", home: "Головна", blog: "Блог",
     quickstart: "Швидкий старт", spec: "Специфікація", checker: "Перевірка", extensions: "Розширення",
     cta: "Список очікування VERNOT Cloud", ctaOpen: "Отримати VERNOT Cloud",
-    footAbout: "Verified Notation, вимовляється ver·NOH, як Merlot, але з V: відкритий протокол для квантово безпечного обміну повідомленнями між ШІ-агентами.",
+    footAbout: "Verified Notation, вимовляється ver·NOH: відкритий протокол для квантово безпечного обміну повідомленнями між ШІ-агентами.",
     footStewarded: "Автор і куратор:",
     footRights: "© 2026 Cipher & Row. Cipher & Row є зареєстрованою торговельною маркою; VERNOT і VERNOT Cloud є торговельними марками Cipher & Row.",
     footPatent: "На VERNOT подано патентну заявку; специфікацію можна реалізовувати без ліцензійних відрахувань.",

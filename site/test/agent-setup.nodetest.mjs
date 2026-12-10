@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { AGENTS, agentPrompt, cloudPrompts } from "../content/agent-setup.mjs";
+import { AGENTS, agentPrompt, cloudPrompts, repoRules } from "../content/agent-setup.mjs";
 
 const dist = p => readFileSync(new URL(`../dist/${p}`, import.meta.url), "utf8");
 const repo = p => new URL(`../../../${p}`, import.meta.url);
@@ -80,4 +80,18 @@ test("the dashboard gets the Cloud prompts in place of its placeholder", () => {
   assert.doesNotMatch(built, /__AGENT_PROMPTS__/);
   const json = JSON.parse(built.match(/const AGENT_PROMPTS = (\{.*\});\n/)[1]);
   assert.deepEqual(Object.keys(json), AGENTS.filter(a => a.shell).map(a => a.id));
+});
+
+test("the repo rules name real exports, keep keys out and are on the page", () => {
+  const rules = repoRules("https://vernot.dev");
+  assert.match(rules, /Never print, log or commit it/);
+  assert.match(rules, /VERNOT_API_KEY environment variable/);
+  assert.doesNotMatch(rules, /vn_live_/);
+  assert.match(dist("agent-setup.html"), /id="repo-rules"/);
+  for (const f of ["CLAUDE.md", ".cursor/rules/vernot.mdc", ".github/copilot-instructions.md", "AGENTS.md"]) assert.ok(dist("agent-setup.html").includes(f), f);
+  const ts = repo("src/vernot/index.ts"), py = repo("kit/vernot-py/vernot/__init__.py");
+  if (!existsSync(ts) || !existsSync(py)) return;
+  const tsSrc = readFileSync(ts, "utf8"), pySrc = readFileSync(py, "utf8");
+  for (const name of ["withVernot", "vernotFetch", "withVernotA2A", "Trail", "verifyTrail", "registerAgentKey", "publicRecord"]) assert.match(tsSrc, new RegExp(`export \\{[^}]*\\b${name}\\b`), name);
+  for (const name of rules.match(/\b[a-z]+_[a-z_]+(?=\(\))/g)) assert.match(pySrc, new RegExp(`\\b${name}\\b`), name);
 });

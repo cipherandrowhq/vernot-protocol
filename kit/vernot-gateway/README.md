@@ -30,7 +30,19 @@ docker run -p 8787:8787 --user "$(id -u):$(id -g)" \
   vernot-gateway
 ```
 
-`keygen` prints your key_id, your public key and a ready `peer` entry. Send the `peer`
+`keygen` prints your key_id, your public key and a ready `peer` entry.
+
+To stamp with VERNOT Cloud, register the gateway's key on your account. Copy your owner id
+from the dashboard's Gateways page, then print the registration (public key and a proof that
+you hold the secret key) and paste it there:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/keys:/keys:ro" \
+  vernot-gateway register /keys/gateway.key <owner id> gateway:edge-1
+```
+
+The Gateways page also builds `gateway.json` and the run command for you, and looks partners
+up in the Cipher & Row registry so you can add their gateway as a peer. Send the `peer`
 entry to your partner; they paste it under `peers` in their config, and you paste theirs in
 yours. See [`examples/gateway.json`](examples/gateway.json).
 
@@ -62,10 +74,10 @@ it signs) to a stamp service, and keeps the receipt it gets back:
 
 | Variable | Meaning |
 | --- | --- |
-| `VERNOT_GATEWAY_STAMP_URL` | The stamp endpoint, `https://<vernot cloud>/api/vernot/stamp`. `http` only for localhost. |
+| `VERNOT_GATEWAY_STAMP_URL` | The stamp endpoint, `https://<vernot cloud>/v1/stamp`. `http` only for localhost. |
 | `VERNOT_GATEWAY_STAMP_KEY` | Your VERNOT Cloud API key. Your gateway's key must be registered on that account. |
 | `VERNOT_GATEWAY_STAMP_MODE` | `best_effort` (default): traffic never waits; stamping runs beside it and retries on 503. `required`: the gateway waits for the receipt and does not send a message it could not stamp (502 `stamp_failed`). |
-| `VERNOT_GATEWAY_STAMP_BLIND` | `1`: send blind requests (key_id, a 64-byte digest and the signature), so no message content leaves the gateway. A route's `"blind": true/false` overrides it. |
+| `VERNOT_GATEWAY_STAMP_BLIND` | On by default: send blind requests (key_id, a 64-byte digest and the signature), so no message content leaves the gateway. `0` sends full wires, which the account must allow. A route's `"blind": true/false` overrides it. |
 | `VERNOT_GATEWAY_RECEIPT_DIR` | Keep receipts as files here (one per message). Default: memory, lost on restart. |
 
 `GET /v1/receipts/<sha256 of the wire>` (local token) returns the stamp record: `stamped`
@@ -81,8 +93,9 @@ Stamping needs `"format": "binary"`. Streamed A2A answers are stamped once the s
 ML-DSA digest of the signed bytes) and the signature. It checks that the key signed that
 digest and that the key was active. It never sees the content, the recipient or the message
 type, so it cannot check them, and the receipt does not cover them. Anyone holding the
-message can recompute the digest and match the receipt (spec 10.4.1). An account owner can
-set the account to accept blind stamps only.
+message can recompute the digest and match the receipt (spec 10.4.1). Blind is the default
+on both sides: the gateway sends blind requests, and a VERNOT Cloud account takes hashes only
+until an owner allows full stamps.
 
 ## Routes
 
@@ -104,18 +117,50 @@ it on the route: `"allowUnsigned": ["tasks/get"]`. Anyone who can reach the rout
 
 Other endpoints:
 
-- `POST /v1/sign` `{ "message": {...}, "to": "<key_id>" }` returns a signed envelope.
+- `POST /v1/sign` `{ "message": {...}, "to": "<key_id>" }` returns a signed envelope. Operator only: it
+  needs `Authorization: Bearer $VERNOT_GATEWAY_SIGN_TOKEN` (a second token, at least 16 characters, not the
+  same as `VERNOT_GATEWAY_TOKEN`) and is off without it. The gateway sets the message id and time, needs a
+  recipient key_id, and refuses route types (`tool_call`, `tool_result`, `task_request`, `task_result`) and
+  `vernot.*` metadata keys, so it cannot stand in for a route's checks.
 - `POST /v1/verify` `{ "envelope": ... }` returns the verified message and signer.
 - `GET /.well-known/vernot-gateway` returns this gateway's key_id and public key.
 - `GET /healthz`.
 
-`/out/*` and `/v1/*` need `Authorization: Bearer $VERNOT_GATEWAY_TOKEN`. Without a token
-set, they answer 503. Only expose `/in/*` to the internet.
+`/out/*`, `/v1/verify` and `/v1/receipts` need `Authorization: Bearer $VERNOT_GATEWAY_TOKEN`. Without a token
+set, they answer 503. Only expose `/in/*` to the internet. `/out/*`, `/v1/sign` (its own token) and
+`/v1/verify` are refused before their body is read when the token is wrong (the same check the
+gateway makes, so a plugin that puts one of these paths behind its own token is honoured).
+
+## Connections
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VERNOT_GATEWAY_HEADERS_TIMEOUT_MS` | `10000` | Time a client has to send the request headers. |
+| `VERNOT_GATEWAY_REQUEST_TIMEOUT_MS` | `30000` | Time a client has to send the whole request. It does not limit how long the answer takes. |
+| `VERNOT_GATEWAY_KEEPALIVE_TIMEOUT_MS` | `5000` | Idle time before a keep-alive connection is closed. |
+| `VERNOT_GATEWAY_MAX_CONNECTIONS` | `2048` | Open connections at once; more are dropped. `0` = no cap. Keep it under the process's file limit. |
+
+Bodies over 1 MiB get 413 as soon as they pass the limit. Facing the internet, put a
+reverse proxy in front that also limits connections per client.
+
+A plugin can serve POST paths that need no token, only a valid signature. Those get at most
+`VERNOT_GATEWAY_OPEN_PATH_PER_MIN` requests a minute per client address (default `60`, a sliding
+minute; more get 429) and bodies up to 64 KiB, checked before the body is read.
+
+The client address is the connection's peer. Behind a reverse proxy that is the proxy, so every
+client would share one budget: set `VERNOT_GATEWAY_TRUSTED_PROXIES` to the proxy addresses
+(comma-separated IPs, no ranges). Only for a connection from one of them, the gateway counts by the
+right-most `X-Forwarded-For` entry that is not itself a listed proxy. Unset (the default), the
+header is ignored. List only proxies you run: anyone else could set the header to anything.
 
 ## Audit log
 
 One JSON line per decision on stdout: route, direction, peer key_id, message id, the
 SHA-256 of the body, outcome and reason. Message content is never logged.
+
+An internal error answers 500 `{"error":"internal","request_id":"..."}` and writes one line
+to stderr with the same `request_id`, the method, the first path segment and the error's
+class name (never its message, the body or headers).
 
 ## Limits
 

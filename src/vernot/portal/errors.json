@@ -86,8 +86,8 @@
  },
  "blind_required": {
   "status": 403,
-  "title": "This account only accepts blind stamps",
-  "next": "Send a blind stamp request (SDK option blind: true) so the message never leaves your side."
+  "title": "This account takes hashes only",
+  "next": "Send a blind stamp request (the default from SDK 0.2.0) so the message never leaves your side, or have an owner allow full stamps on the Security page."
  },
  "full_required": {
   "status": 403,

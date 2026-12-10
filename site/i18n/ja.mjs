@@ -6,7 +6,7 @@ export default {
     preview: "非公開プレビュー(未公開)。", home: "ホーム", blog: "ブログ",
     quickstart: "クイックスタート", spec: "仕様", checker: "チェッカー", extensions: "拡張",
     cta: "VERNOT Cloud ウェイトリスト", ctaOpen: "VERNOT Cloud を入手",
-    footAbout: "Verified Notation(読みは ver·NOH、Merlot の「ロー」に V をつけた発音)。AI エージェント間の量子安全なメッセージングのためのオープンプロトコルです。",
+    footAbout: "Verified Notation(読みは ver·NOH)。AI エージェント間の量子安全なメッセージングのためのオープンプロトコルです。",
     footStewarded: "執筆・運営",
     footRights: "© 2026 Cipher & Row. Cipher & Row は登録商標です。VERNOT および VERNOT Cloud は Cipher & Row の商標です。",
     footPatent: "VERNOT は特許出願中です。仕様はロイヤリティフリーで実装できます。",

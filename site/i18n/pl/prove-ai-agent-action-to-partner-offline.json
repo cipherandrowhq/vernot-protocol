@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Udowodnij partnerowi działanie agenta AI, offline",
+ "seoTitle": "Jak udowodnić kontrahentowi działanie agenta AI offline: udostępnij podpisany ślad VERNOT",
+ "description": "Miesiące po rozpoczęciu sporu firma A wysyła podpisany plik śladu i rekord klucza publicznego. Firma B sprawdza każdy podpis i łańcuch na własnej maszynie, bez konta i bez sieci.",
+ "summary": "Dwa pliki i jedno wywołanie funkcji. Partner sprawdza dowód na własnej maszynie i widzi tylko to, co zdecydujesz się udostępnić.",
+ "tldr": "<p>Agent w firmie A zatwierdził zwrot. Rok później firma B go kwestionuje. Firma A wysyła dwa pliki: podpisany ślad wywołań tego agenta, z wartościami, które postanawia ujawnić, oraz rekord klucza publicznego swojego agenta. Firma B uruchamia <code>verifyTrail</code> na własnej maszynie. Dowiaduje się, który klucz podpisał każdy rekord, w jakiej kolejności, i że ujawnione wartości zgadzają się z tym, co podpisano. Pominięte wartości pozostają prywatne, a ślad nadal przechodzi weryfikację.</p>",
+ "body": "\n<h2>Sytuacja</h2>\n<p>Firma A prowadzi agenta zwrotów ze śladem z redakcją (zobacz <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">jak to działa</a>). Każde wywołanie narzędzia i każdy wynik to podpisany rekord, połączony hashami w łańcuch i przechowywany jako JSON Lines we własnym magazynie firmy A.</p>\n\n<h2>Krok 1: firma A wybiera, co ujawnić</h2>\n<p>Na potrzeby sporu firma A zachowuje argumenty wywołania zwrotu (zamówienie i kwotę) i usuwa wartości wyniku. Eksportuje rekord klucza publicznego swojego agenta.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Krok 2: firma B sprawdza, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Dla udostępnionej kopii wypisuje to <code>true [] []</code>. Każdy podpis się zgadza, rekordy są w kolejności, a ujawnione argumenty zgadzają się z podpisanym skrótem.</p>\n\n<h2>Co powoduje błąd</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Zmiana</th><th scope=\"col\">Co zgłasza verifyTrail</th></tr></thead><tbody>\n<tr><td>Kwota zmieniona z 1800 na 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Usunięty pierwszy rekord</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Niewłaściwy klucz publiczny</td><td><code>key_unknown</code></td></tr>\n<tr><td>Pominięty rekord wyniku na końcu</td><td><code>ok</code> ma wartość true, ale wywołanie jest na liście <code>unansweredCalls</code></td></tr>\n<tr><td>Usunięte wszystkie wartości</td><td>Nadal przechodzi weryfikację. Nazwy, kolejność i klucze są udowodnione; żadne wartości nie są ujawnione</td></tr>\n</tbody></table></div>\n\n<h2>Ograniczenia</h2>\n<ul>\n<li>Kopia ucięta na końcu nadal przechodzi weryfikację. Podaj, ile rekordów wysłano, albo je ostempluj, aby log potwierdzeń pokazał, że reszta istniała.</li>\n<li>Podpisy dowodzą, który klucz podpisał i jaki czas wskazywał zegar agenta. Niezależny czas wymaga stempla z VERNOT Cloud, który ruszy w I kwartale 2027.</li>\n<li>Kontrole archiwalne wymagają, by klucz był ważny teraz. Klucz unieważniony w międzyczasie nie potwierdza już śladu, celowo.</li>\n<li>Ujawnianie działa na poziomie pola (argumenty lub wynik), a nie pojedynczych elementów w nim.</li>\n</ul>\n<p>Wypróbuj: <code>npm install @vernotprotocol/sdk</code>, potem <a href=\"/quickstart.html\">szybki start</a>. Szerszy obraz znajdziesz w tekście <a href=\"/blog/non-repudiation-for-ai-agents.html\">co dowodzi podpis, a czego nie</a>.</p>",
+ "faq": [
+  [
+   "Czy firma B potrzebuje konta VERNOT?",
+   "Nie. Instaluje otwarte SDK i uruchamia verifyTrail na dwóch plikach. Bez konta i bez sieci."
+  ],
+  [
+   "Czy firma A może udostępnić część wartości, a resztę ukryć?",
+   "Tak, dla każdego pola osobno. Każdy rekord trzyma argumenty lub wynik jako osobną wartość z własną solą. Usuń wartość i jej sól, a rekord nadal przejdzie weryfikację. Zostaw ją, a weryfikator potwierdzi, że zgadza się z tym, co podpisano."
+  ],
+  [
+   "A jeśli wartość zmieniono przed udostępnieniem?",
+   "verifyTrail zgłasza, że wartość nie zgadza się z jej podpisanym skrótem."
+  ],
+  [
+   "Skąd firma B wie, że klucz naprawdę należy do firmy A?",
+   "Nie z samego pliku. Pobierz rekord klucza ze źródła, któremu już ufasz: z opublikowanego przez firmę A /.well-known/vernot-keys.json, z rejestru lub ze swoich dokumentów z onboardingu."
+  ],
+  [
+   "Czy to dowodzi, że zatwierdził to człowiek?",
+   "Nie. Dowodzi, który klucz agenta podpisał każdy rekord i w jakiej kolejności. Kto kontrolował ten klucz, to osobne pytanie."
+  ]
+ ]
+}

@@ -14,7 +14,7 @@ export const UI_EN = {
   extensions: "Extensions",
   cta: "VERNOT Cloud waitlist",
   ctaOpen: "Get VERNOT Cloud",
-  footAbout: "Verified Notation, said ver·NOH, like Merlot with a V: an open protocol for quantum safe messaging between AI agents.",
+  footAbout: "Verified Notation, said ver·NOH: an open protocol for quantum safe messaging between AI agents.",
   footStewarded: "Written and stewarded by",
   footRights: "© 2026 Cipher & Row. Cipher & Row is a registered trademark; VERNOT and VERNOT Cloud are trademarks of Cipher & Row.",
   footPatent: "VERNOT is patent pending; the spec is royalty free to implement.",

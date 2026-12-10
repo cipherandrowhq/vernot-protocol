@@ -7,6 +7,8 @@ import { FEATURE_POSTS } from "./posts-features.mjs";
 import { SEO_POSTS, SEO_FEATURE_POSTS } from "./posts-seo.mjs";
 import { MORE_INDUSTRY_POSTS } from "./posts-industry-more.mjs";
 import { LAUNCH_DAY_POSTS } from "./posts-launch-day.mjs";
+import { POSTS_020 } from "./posts-020.mjs";
+import { GAP_POSTS } from "./posts-gaps.mjs";
 import { existsSync } from "node:fs";
 
 // Unreleased posts (Phase 2 features, RFC 9421 API signing). They stay out of the open export
@@ -14,6 +16,7 @@ import { existsSync } from "node:fs";
 const later = async (file, name) => existsSync(new URL(file, import.meta.url)) ? (await import(file))[name] : [];
 const PHASE2_POSTS = await later("./posts-features-phase2.mjs", "PHASE2_POSTS");
 const API_SIGNING_POSTS = await later("./posts-api-signing.mjs", "API_SIGNING_POSTS");
+const AGENT_CONTROLS_POSTS = await later("./posts-agent-controls.mjs", "AGENT_CONTROLS_POSTS");
 
 // Posts, newest first. __CODE:name:a-b__ inlines lines a..b of content/code/<name>.mjs,
 // so the tutorial shows the exact file we ran.
@@ -266,4 +269,4 @@ refused: banned:guaranteed</code></pre>
 
 // The NSA post leads; the launch set follows it, then the original guides.
 // The ROS 2 post waits until the vernot_ros2 package is released.
-export const POSTS = [...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];
+export const POSTS = [...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];

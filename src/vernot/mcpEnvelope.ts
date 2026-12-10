@@ -118,64 +118,129 @@ export interface ToolCallParams {
   _meta?: Record<string, unknown>;
 }
 
-/** The message a client signs for a tools/call. Sign it (NQ2 or BQE), then attach the wire. */
-export async function toolCallMessage(name: string, args: Record<string, unknown>, id: string, timestamp = new Date().toISOString()): Promise<VernotJ> {
+/** `_meta` members whose names start with this are signed with a tools/call (spec 6.4). */
+export const MCP_SIGNED_META_PREFIX = "vernot.";
+
+/** True for a `_meta` that is a plain JSON object. Any other `_meta` (a string, an array) is refused. */
+export function isMetaObject(meta: unknown): meta is Record<string, unknown> {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) return false;
+  const proto = Object.getPrototypeOf(meta);
+  return proto === Object.prototype || proto === null;
+}
+
+/** The `vernot.*` members of a `_meta`, or undefined when it has none. The envelope (`vernot/envelope`) is never one. */
+export function signedMcpMeta(meta: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  if (!meta) return undefined;
+  const keys = Object.keys(meta).filter((k) => k.startsWith(MCP_SIGNED_META_PREFIX));
+  return keys.length ? Object.fromEntries(keys.map((k) => [k, meta[k]])) : undefined;
+}
+
+/** A `_meta` without its `vernot.*` members (the envelope, `vernot/envelope`, stays). */
+export function unsignedMcpMeta(meta: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(meta).filter(([k]) => !k.startsWith(MCP_SIGNED_META_PREFIX)));
+}
+
+/** The signed body of a tools/call: `_meta` only when there are `vernot.*` members, so other calls sign what they did before. */
+function toolCallBody(name: string, args: Record<string, unknown>, meta: Record<string, unknown> | undefined) {
+  return meta ? { name, arguments: args, _meta: meta } : { name, arguments: args };
+}
+
+/**
+ * The message a client signs for a tools/call. Sign it (NQ2 or BQE), then attach the wire.
+ * `meta`: the call's `vernot.*` `_meta` members (see signedMcpMeta), signed with it.
+ */
+export async function toolCallMessage(name: string, args: Record<string, unknown>, id: string, timestamp = new Date().toISOString(), meta?: Record<string, unknown>): Promise<VernotJ> {
+  if (meta !== undefined && meta !== null && !isMetaObject(meta)) throw new TypeError("tools/call: _meta must be a plain JSON object");
+  const signed = signedMcpMeta(meta ?? undefined);
+  for (const [k, v] of Object.entries(signed ?? {})) {
+    // The receiver refuses a signed member that is not I-JSON, so fail here, at the sender.
+    if (v === undefined || !isIJsonValue(v)) throw new TypeError(`tools/call: _meta["${k}"] is signed and must be I-JSON (no undefined, functions, non-finite numbers or integers beyond 2^53 - 1)`);
+  }
   return {
-    id, type: "tool_call", content: await signedContent(jcs({ name, arguments: args })), confidence: null,
+    id, type: "tool_call", content: await signedContent(jcs(toolCallBody(name, args, signed))), confidence: null,
     metadata: {}, timestamp, signature: "",
   };
 }
 
-/** Puts the envelope on the params. With BQE the plain arguments are emptied. */
+/**
+ * Puts the envelope on the params. With BQE the plain arguments are emptied and the plain
+ * `vernot.*` `_meta` members removed: they travel only inside the encrypted wire.
+ */
 export function attachToolCall(params: ToolCallParams, wire: Uint8Array): ToolCallParams {
+  const meta = params._meta ?? {};
+  if (!isMetaObject(meta)) throw new TypeError("tools/call: _meta must be a plain JSON object");
   const env = toEnvelope(wire);
-  if (env.format === "BQE" && jcs({ name: params.name, arguments: params.arguments ?? {} }).length > CONTENT_MAX_BYTES) {
+  if (env.format === "BQE" && jcs(toolCallBody(params.name, params.arguments ?? {}, signedMcpMeta(meta))).length > CONTENT_MAX_BYTES) {
     throw new RangeError("BQE tool call over 65,535 bytes: send the data as an attachment bound by hash");
   }
+  const bqe = env.format === "BQE";
   return {
     ...params,
-    arguments: env.format === "BQE" ? {} : params.arguments ?? {},
-    _meta: { ...(params._meta ?? {}), [MCP_META_KEY]: env },
+    arguments: bqe ? {} : params.arguments ?? {},
+    _meta: { ...(bqe ? unsignedMcpMeta(meta) : meta), [MCP_META_KEY]: env },
   };
 }
 
 export type BindingResult =
-  | { ok: true; name: string; arguments: Record<string, unknown> }
+  | { ok: true; name: string; arguments: Record<string, unknown>; meta?: Record<string, unknown> }
   | { ok: false; reason: "binding_mismatch" | "invalid_message" };
+
+const ok = (name: string, args: Record<string, unknown>, meta: Record<string, unknown> | undefined): BindingResult =>
+  meta ? { ok: true, name, arguments: args, meta } : { ok: true, name, arguments: args };
 
 /**
  * After the wire verified: checks the verified message is a tool_call for these
- * params, and returns the arguments to run with. For BQE the plain arguments
- * must be empty and the decrypted ones are returned.
+ * params, and returns the arguments to run with. `meta` holds the signed
+ * `vernot.*` `_meta` members, when the call has any: use it, never the plain ones.
+ * NQ: the plain `vernot.*` members must equal the signed ones.
+ * BQE: the plain arguments must be empty and the plain `_meta` must carry no
+ * `vernot.*` member at all; the decrypted arguments and members are returned.
  */
 export async function bindToolCall(params: ToolCallParams, verified: VernotJ, format: EnvelopeFormat): Promise<BindingResult> {
   // A signed read or list (mcp_method set) is never a tool call.
   if (verified.type !== "tool_call" || verified.metadata.mcp_method !== undefined) return { ok: false, reason: "binding_mismatch" };
+  if (params._meta !== undefined && params._meta !== null && !isMetaObject(params._meta)) return { ok: false, reason: "invalid_message" };
+  const plainMeta = signedMcpMeta(params._meta);
   // Spec 6.4: plain params that are not I-JSON are refused before any JCS form is computed.
-  if (!isIJsonValue({ name: params.name, arguments: params.arguments ?? {} })) return { ok: false, reason: "binding_mismatch" };
+  if (!isIJsonValue(toolCallBody(params.name, params.arguments ?? {}, plainMeta))) return { ok: false, reason: "binding_mismatch" };
   if (isDigest(verified.content)) {
     // Signed by digest: only NQ, where the plain params carry the body.
     if (format === "BQE") return { ok: false, reason: "invalid_message" };
     const args = params.arguments ?? {};
-    return (await contentSigns(verified.content, jcs({ name: params.name, arguments: args })))
-      ? { ok: true, name: params.name, arguments: args }
+    return (await contentSigns(verified.content, jcs(toolCallBody(params.name, args, plainMeta))))
+      ? ok(params.name, args, plainMeta)
       : { ok: false, reason: "binding_mismatch" };
   }
-  let signed: { name?: unknown; arguments?: unknown };
+  let signed: { name?: unknown; arguments?: unknown; _meta?: unknown };
   try { signed = JSON.parse(verified.content); } catch { return { ok: false, reason: "invalid_message" }; }
   if (!signed || typeof signed !== "object" || typeof signed.name !== "string" ||
       !signed.arguments || typeof signed.arguments !== "object" || Array.isArray(signed.arguments)) {
     return { ok: false, reason: "invalid_message" };
   }
-  if (jcs(signed) !== verified.content) return { ok: false, reason: "invalid_message" };
+  // Exactly name, arguments and, when present, a non-empty _meta of vernot.* members only.
+  if (Object.keys(signed).some((k) => k !== "name" && k !== "arguments" && k !== "_meta")) return { ok: false, reason: "invalid_message" };
+  let signedMeta: Record<string, unknown> | undefined;
+  if (signed._meta !== undefined) {
+    const sm = signed._meta;
+    if (!sm || typeof sm !== "object" || Array.isArray(sm)) return { ok: false, reason: "invalid_message" };
+    const keys = Object.keys(sm);
+    if (keys.length === 0 || keys.some((k) => !k.startsWith(MCP_SIGNED_META_PREFIX))) return { ok: false, reason: "invalid_message" };
+    signedMeta = sm as Record<string, unknown>;
+  }
+  // Signed content that has no JCS form (a number like 1e400) is refused, never thrown.
+  let signedJcs: string;
+  try { signedJcs = jcs(signed); } catch { return { ok: false, reason: "invalid_message" }; }
+  if (signedJcs !== verified.content) return { ok: false, reason: "invalid_message" };
   if (signed.name !== params.name) return { ok: false, reason: "binding_mismatch" };
   const plain = params.arguments ?? {};
   if (format === "BQE") {
     if (Object.keys(plain).length !== 0) return { ok: false, reason: "binding_mismatch" };
-  } else if (jcs({ name: params.name, arguments: plain }) !== verified.content) {
+    // The signed vernot.* members travel only encrypted; a plain one is refused, equal or not.
+    if (plainMeta !== undefined) return { ok: false, reason: "binding_mismatch" };
+  } else if (jcs(toolCallBody(params.name, plain, plainMeta)) !== verified.content) {
     return { ok: false, reason: "binding_mismatch" };
   }
-  return { ok: true, name: signed.name, arguments: signed.arguments as Record<string, unknown> };
+  return ok(signed.name, signed.arguments as Record<string, unknown>, signedMeta);
 }
 
 // ─── tools/call result ──────────────────────────────────────────────────────

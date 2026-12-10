@@ -4,7 +4,10 @@
  * a signed, hash-chained trail of every tools/call and its result.
  *
  * Observe (default): traffic passes through byte for byte. Each call is checked for a VERNOT
- * signature and the trail notes what --enforce would have done. Nothing is refused.
+ * signature and the trail notes what --enforce would have done. Nothing is refused. The one
+ * change: a tools/call's `vernot.*` `_meta` members reach the server only when signed, so a
+ * verified call goes through with its signed arguments and members, and an unverified one
+ * without any `vernot.*` member.
  * Enforce: a tools/call without a valid signature from a trusted peer is refused, the server
  * runs the signed arguments, the trail must be written before the call goes through, and
  * lines are parsed strictly (no duplicate keys) and re-serialised before forwarding.
@@ -45,7 +48,10 @@ const idKey = (id: unknown) => `id:${JSON.stringify(id)}`;
 const refusal = (id: unknown, reason: string) =>
   ({ jsonrpc: "2.0", id, error: { code: VERNOT_ERROR_CODE, message: `vernot: ${reason}`, data: { vernot: reason } } });
 
-interface Check { signed: boolean; verified: boolean; reason?: string; signer?: string; bound?: { name: string; arguments: Record<string, unknown>; vid: string; from: string } }
+interface Check {
+  signed: boolean; verified: boolean; reason?: string; signer?: string;
+  bound?: { name: string; arguments: Record<string, unknown>; meta?: Record<string, unknown>; vid: string; from: string };
+}
 
 const RUNNERS = new Set(["npx", "uvx", "bunx", "pnpx", "node", "python", "python3", "uv", "deno", "bun", "docker", "pipx"]);
 
@@ -100,21 +106,26 @@ export async function run(o: RunOptions): Promise<number> {
   say(`view it: npx @vernotprotocol/mcp trail`);
 
   async function check(p: ToolCallParams): Promise<Check> {
-    const e = (p as { _meta?: Record<string, unknown> })._meta?.[env.MCP_META_KEY];
+    if (p._meta !== undefined && p._meta !== null && !env.isMetaObject(p._meta)) return { signed: false, verified: false, reason: "invalid_message" };
+    const e = p._meta?.[env.MCP_META_KEY];
     if (e === undefined) return { signed: false, verified: false, reason: "signature_required" };
     const r = await v.verify(e);
     if (!r.verified) return { signed: true, verified: false, reason: r.rejectReason ?? "bad_signature" };
     if (r.msg.metadata[trailLib.TRAIL_KEY] !== undefined) return { signed: true, verified: false, reason: "trail_record_not_a_call" };
     const b = await env.bindToolCall(p, r.msg, r.envelopeFormat ?? "NQ2");
     if (!b.ok) return { signed: true, verified: false, reason: b.reason };
-    return { signed: true, verified: true, signer: r.keyId, bound: { name: b.name, arguments: b.arguments, vid: r.msg.id, from: r.keyId } };
+    return { signed: true, verified: true, signer: r.keyId, bound: { name: b.name, arguments: b.arguments, ...(b.meta ? { meta: b.meta } : {}), vid: r.msg.id, from: r.keyId } };
   }
 
   async function onCall(m: Msg, line: string) {
     const p = (isObj(m.params) ? m.params : {}) as unknown as ToolCallParams;
     const c = await check(p);
     const action = c.verified ? "allowed" : enforce ? "refused" : "would_refuse";
-    const meta = { vernot_proxy: { mode: enforce ? "enforce" : "observe", signed: c.signed, verified: c.verified, action, ...(c.signer ? { signer: c.signer } : {}), ...(c.reason ? { reason: c.reason } : {}) } };
+    // vernot_meta: the signed vernot.* members (the capability that authorised the call).
+    const meta = {
+      vernot_proxy: { mode: enforce ? "enforce" : "observe", signed: c.signed, verified: c.verified, action, ...(c.signer ? { signer: c.signer } : {}), ...(c.reason ? { reason: c.reason } : {}) },
+      ...(c.bound?.meta ? { vernot_meta: c.bound.meta } : {}),
+    };
     const k = idKey(m.id);
     const rec = t.call(k, c.bound?.name ?? String(p.name ?? ""), c.bound?.arguments ?? p.arguments ?? {}, meta);
     if (enforce) {
@@ -127,8 +138,15 @@ export async function run(o: RunOptions): Promise<number> {
       }
     } else rec.catch(logErr);
     pending.set(k, { started: Date.now(), reply: c.bound && { vid: c.bound.vid, from: c.bound.from } });
-    if (enforce) toServer(JSON.stringify({ ...m, params: { ...p, name: c.bound!.name, arguments: c.bound!.arguments } }));
-    else toServer(line);
+    const plainMeta = env.isMetaObject(p._meta) ? p._meta : undefined;
+    if (c.bound) {
+      // Verified: the signed arguments and vernot.* members, never the plain ones.
+      const _meta = plainMeta || c.bound.meta ? { ...env.unsignedMcpMeta(plainMeta ?? {}), ...(c.bound.meta ?? {}) } : undefined;
+      toServer(JSON.stringify({ ...m, params: { ...p, name: c.bound.name, arguments: c.bound.arguments, ...(_meta ? { _meta } : {}) } }));
+    } else if (plainMeta && env.signedMcpMeta(plainMeta)) {
+      // Observe, not verified: unsigned vernot.* members never reach the server.
+      toServer(JSON.stringify({ ...m, params: { ...p, _meta: env.unsignedMcpMeta(plainMeta) } }));
+    } else toServer(line);
   }
 
   async function onClientLine(line: string) {
@@ -153,7 +171,12 @@ export async function run(o: RunOptions): Promise<number> {
         t.call(idKey(c.id), String(p.name ?? ""), p.arguments ?? {}, { vernot_proxy: { mode: "observe", signed: false, verified: false, action: "would_refuse", reason: "batch" } }).catch(logErr);
         pending.set(idKey(c.id), { started: Date.now() });
       }
-      return toServer(line);
+      // Batched calls are never verified, so their vernot.* members are dropped.
+      const strip = (x: unknown) => {
+        if (!isObj(x) || x.method !== "tools/call" || !isObj(x.params) || !env.isMetaObject(x.params._meta) || !env.signedMcpMeta(x.params._meta)) return x;
+        return { ...x, params: { ...x.params, _meta: env.unsignedMcpMeta(x.params._meta) } };
+      };
+      return toServer(m.some((x) => strip(x) !== x) ? JSON.stringify(m.map(strip)) : line);
     }
     if (isToolCall(m)) return onCall(m, line);
     if (isObj(m) && m.method === env.TOOLS_LIST_METHOD && m.id != null) return onList(m, line);

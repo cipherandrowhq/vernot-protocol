@@ -85,34 +85,12 @@ const simpleChart = m => {
   return `<figure class="sc"><figcaption>Size of one typical agent message, a 520 character answer, once signed. Bytes.</figcaption>${rows}<p class="sc-key"><span><i class="b"></i>the message</span><span><i class="s"></i>signature, key id and recipient (${n(OH)} bytes, the same in every format)</span></p></figure>`;
 };
 
-// Speed: median microseconds per message on the medium message, encode and decode, on one shared bar scale.
-const SPEED = ["JSON (minified)", "TOON", "MessagePack", "CBOR (deterministic)", "Protobuf", N];
-const speedChart = m => {
-  const max = Math.max(...SPEED.map(f => m.encode_us[f] + m.decode_us[f]));
-  const rows = SPEED.map(f => `<div class="sc-row${f === N ? " n" : ""}"><span class="sc-name">${SHORT[f]}</span><span class="sc-bar"><span class="b" style="width:${pct(m.encode_us[f] / max)}"></span><span class="d" style="width:${pct(m.decode_us[f] / max)}"></span></span><span class="sc-v"><b>${sp(m.encode_us[f] + m.decode_us[f])} µs</b><small>${sp(m.encode_us[f])} + ${sp(m.decode_us[f])}</small></span></div>`).join("");
-  return `<figure class="sc"><figcaption>Time to encode and decode the same 520 character answer. Microseconds, lower is faster.</figcaption>${rows}<p class="sc-key"><span><i class="b"></i>encode</span><span><i class="d"></i>decode</span></p></figure>`;
-};
 const TOK = ["JSON (minified)", "TOON", "JSON (pretty)", "VERNOT-J"];
 const tokenRow = m => `<tr><td>${m.label}</td>${TOK.map(f => `<td>${n(m.tokens_o200k[f])}</td>`).join("")}</tr>`;
-const sp = v => v === undefined ? "n/a" : v < 10 ? v.toFixed(1) : String(Math.round(v));
 
 
-// Is N always slower? Data from content/code/n-speed.mts and content/code/thread-bytes.mts.
-const NS = JSON.parse(readFileSync(new URL("./data/n-speed.json", import.meta.url), "utf8"));
+// Message runs: data from content/code/thread-bytes.mts.
 const TB = JSON.parse(readFileSync(new URL("./data/thread-bytes.json", import.meta.url), "utf8"));
-const nsRow = k => NS.rows.find(r => r.key === k);
-const extraUs = r => r.unsigned_us.n_encode + r.unsigned_us.n_decode - r.unsigned_us.json_encode - r.unsigned_us.json_decode;
-const breakEvenMbps = r => ((r.j_bytes - r.n_bytes) * 8) / extraUs(r);
-// Where the time goes for one signed message: encode, sign, verify, decode, on one scale.
-const timeChart = () => {
-  const r = nsRow("medium"), u = r.unsigned_us, g = r.signed_us;
-  const rows = [
-    ["Signed J", u.json_encode, g.sj1_sign, g.sj1_verify, u.json_decode, false],
-    ["Signed N", u.n_encode, g.nq2_sign, g.nq2_verify, u.n_decode, true],
-  ];
-  const max = Math.max(...rows.map(([, a, b, c, d]) => a + b + c + d));
-  return `<figure class="sc"><figcaption>Where the time goes for one signed ${n(r.j_bytes)} byte message: encode, sign, verify, decode. Microseconds.</figcaption>${rows.map(([name, e, sg, v, d, isN]) => `<div class="sc-row${isN ? " n" : ""}"><span class="sc-name">${name}</span><span class="sc-bar"><span class="b" style="width:${pct((e + d) / max)}"></span><span class="s" style="width:${pct(sg / max)}"></span><span class="d" style="width:${pct(v / max)}"></span></span><span class="sc-v"><b>${n(Math.round(e + sg + v + d))} µs</b><small>codec ${sp(e + d)} µs</small></span></div>`).join("")}<p class="sc-key"><span><i class="b"></i>encode and decode</span><span><i class="s"></i>sign (ML-DSA-44)</span><span><i class="d"></i>verify</span></p></figure>`;
-};
 // Bytes per message as a run of messages grows, log scales, real totals from the encoders.
 const LINES = [["json", "Plain JSON (not signed)", "var(--soft)", "4 3"], ["n", "Plain N (not signed)", "var(--faint)", "2 3"], ["signed", "Signed, one by one", "var(--ink)", ""], ["batch", "Batch", "color-mix(in srgb,var(--ink) 45%,transparent)", "6 3"], ["stream", "Stream", "var(--accent)", ""]];
 const threadChart = () => {
@@ -132,11 +110,11 @@ const streamBeatsSigned = TB.rows.find(r => r.stream < r.signed)?.messages;
 
 export const compare = {
   path: "format-comparison.html", side: true,
-  title: "Agent message size and speed: VERNOT-N vs TOON, Protobuf, CBOR, MessagePack and JSON",
-  description: `The ML-DSA-44 signature adds ${n(OH)} bytes in any format, so signed agent messages end up within ${Math.ceil(spread * 100)}% of each other. Measured sizes and speeds for JSON, TOON, Protobuf, CBOR, MessagePack and VERNOT-N.`,
+  title: "Agent message size: VERNOT-N vs TOON, Protobuf, CBOR, MessagePack and JSON",
+  description: `The ML-DSA-44 signature adds ${n(OH)} bytes in any format, so signed agent messages end up within ${Math.ceil(spread * 100)}% of each other. Measured sizes for JSON, TOON, Protobuf, CBOR, MessagePack and VERNOT-N.`,
   schema: ["org", "techarticle"], crumbs: [["Format comparison"]],
   body: `
-<h1>Message size and speed by format</h1>
+<h1>Message size by format</h1>
 <p class="lede">The quantum safe signature adds ${n(OH)} bytes whatever format you use, so once a message is signed the format barely changes its size. Use the format you like; VERNOT-N is usually the smallest signed.</p>
 ${simpleChart(med)}
 <h2>What this means for you</h2>
@@ -145,22 +123,8 @@ ${simpleChart(med)}
 <li><b>Not signing, and both sides share a schema?</b> Protobuf is usually the smallest. It won ${5 - winsUnsigned} of our 5 test messages unsigned.</li>
 <li><b>Signing?</b> VERNOT-N was the smallest on ${winsSigned} of 5, gives every message exactly one byte form, and needs no shared schema. All the formats ended up within ${Math.ceil(spread * 100)}% of each other.</li>
 <li><b>Long text?</b> Every format converges. Compress instead of switching format.</li>
-<li><b>Speed?</b> VERNOT-N is the slowest codec here: about ${sp(med.encode_us[N])} µs to encode a typical answer, against ${sp(med.encode_us["JSON (minified)"])} µs for JSON. Signing with ML-DSA-44 takes about ${n(R.mldsa44_us.sign)} µs and verifying ${n(R.mldsa44_us.verify)} µs, so the format is a small part of the time either way. <a href="#n-slower">Is N always slower?</a></li>
 </ul>
 
-<h2 id="speed">How fast is each format?</h2>
-${speedChart(med)}
-<p>Plain JSON and the binary formats encode and decode in a few microseconds. TOON takes a little longer to write and longer to read. VERNOT-N packs ids, times and codebook values, which costs time on encode. None of this is close to the cost of the signature: a whole signed NQ v2 message takes about ${n(R.mldsa44_us.sign)} µs to make and ${n(R.mldsa44_us.verify)} µs to check on the same machine. Median of 5 timed runs after a warm up, on a shared cloud machine, Node ${R.node}; your numbers will differ, the order should not.</p>
-
-<h2 id="n-slower">Is VERNOT-N always slower?</h2>
-<p>As a codec, yes: on every message we measured, N takes tens of microseconds to encode and decode where JSON takes one or two. But once a message is signed, the codec is a sliver of the work. Signing with ML-DSA-44 costs milliseconds in either form:</p>
-${timeChart()}
-<ul class="takeaways">
-<li><b>Signing is the cost, not the encoding.</b> For this message N's codec adds ${sp(extraUs(nsRow("medium")))} µs; signing and verifying take about ${n(Math.round(nsRow("medium").signed_us.nq2_sign + nsRow("medium").signed_us.nq2_verify))} µs. In our JavaScript run signed J verified faster (${n(Math.round(nsRow("medium").signed_us.sj1_verify))} µs against ${n(Math.round(nsRow("medium").signed_us.nq2_verify))} µs); signed N is the smaller wire.</li>
-<li><b>On slow links N wins end to end.</b> Its smaller bytes pay back its extra codec time below about ${Math.round(Math.min(...NS.rows.map(breakEvenMbps)))} to ${Math.round(Math.max(...NS.rows.map(breakEvenMbps)))} Mbps per hop for these messages (small ${n(nsRow("small").j_bytes)} B, medium ${n(nsRow("medium").j_bytes)} B, large ${n(nsRow("large").j_bytes)} B). On a fast data center link JSON is quicker.</li>
-<li><b>Sign at the edges.</b> The sender signs once and the receiver verifies once. Queues, gateways and services in between pass the bytes along without decoding or signing again.</li>
-<li><b>Batch to cut signing time.</b> One signature over a batch brings signing to under 0.1 ms per message. <a href="/index.html#optimized">Optimized for volume</a>.</li>
-</ul>
 
 <h2 id="thread-bytes">What happens as messages add up?</h2>
 <p>Signed one by one, every message carries its own ${n(OH)} bytes of signing, so signed traffic stays about ${Math.round(tbAt(256).signed / tbAt(256).json)} times the size of plain JSON however long the run. A stream signs a checkpoint over many frames instead, so its cost per message falls as the run grows:</p>
@@ -170,7 +134,7 @@ ${threadChart()}
 <li><b>Batches do not save bytes.</b> Each batched message still carries the signature and its proof, about ${n(Math.round(tbAt(4096).batch / 4096))} bytes. Batches save signing time.</li>
 <li><b>The catch:</b> streams fit a fast, ordered channel to one receiver (here a frame every ${TB.frame_ms} ms). With a message every few seconds, as in a chat between agents, each one gets its own checkpoint and there is no saving. Actions are always signed one by one.</li>
 </ul>
-<p class="small">Same ${n(TB.message_j_bytes)} byte log message repeated, totals from the real encoders (<code>content/code/thread-bytes.mts</code>); timings from <code>content/code/n-speed.mts</code>, medians of 5 runs on Node ${NS.node.replace(/^v/, "")}. Your numbers will differ.</p>
+<p class="small">Same ${n(TB.message_j_bytes)} byte log message repeated, totals from the real encoders (<code>content/code/thread-bytes.mts</code>). Your numbers will differ.</p>
 
 <h2 id="tokens">Does VERNOT save LLM tokens?</h2>
 <p>No. It costs a few. Models read VERNOT-J, the JSON form. We tested a mix of 1,000 agent messages: 40% A2A messages, 30% MCP tool calls and 30% MCP tool results, with signatures kept out of the model's context. VERNOT-J used 34% to 37% more tokens than the same traffic as plain MCP and A2A JSON-RPC, with the o200k and cl100k tokenizers. VERNOT-N saves bytes on the wire and on disk, not tokens. Keep the signed envelope out of the prompt and hand the model only the fields it needs.</p>
@@ -224,7 +188,7 @@ ${threadChart()}
 </tbody></table></div>
 
 <h2>How was this measured?</h2>
-<p>Five messages: a short approval, a 520 character agent answer with freight metadata, an 8,000 character report, an MCP <code>tools/call</code> and an A2A reply with a text part and a data part. Protobuf uses one shared schema with the same tricks as VERNOT-N: type as a number, time in milliseconds, confidence to 4 decimals, metadata as <code>google.protobuf.Struct</code>. A schema written for one message type would be smaller, but every pair of agents would need it. CBOR is cbor-x with sorted keys; MessagePack is @msgpack/msgpack with sorted keys; TOON is @toon-format/toon with its defaults. Run on the release candidate, Node ${R.node}, ${R.generated_at.slice(0, 10)}. Speeds are the median of 5 timed runs on a shared cloud machine. Tokens are counted with js-tiktoken o200k_base. ${SITE.launch ? "The script is in the reference repo: <code>site/content/code/format-bench.ts</code>." : "The script ships with the reference repo at launch."}</p>
+<p>Five messages: a short approval, a 520 character agent answer with freight metadata, an 8,000 character report, an MCP <code>tools/call</code> and an A2A reply with a text part and a data part. Protobuf uses one shared schema with the same tricks as VERNOT-N: type as a number, time in milliseconds, confidence to 4 decimals, metadata as <code>google.protobuf.Struct</code>. A schema written for one message type would be smaller, but every pair of agents would need it. CBOR is cbor-x with sorted keys; MessagePack is @msgpack/msgpack with sorted keys; TOON is @toon-format/toon with its defaults. Run on the release candidate, Node ${R.node}, ${R.generated_at.slice(0, 10)}. Tokens are counted with js-tiktoken o200k_base. ${SITE.launch ? "The script is in the reference repo: <code>site/content/code/format-bench.ts</code>." : "The script ships with the reference repo at launch."}</p>
 </details>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
 };

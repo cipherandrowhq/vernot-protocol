@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Een actie van een AI-agent offline bewijzen aan een partner",
+ "seoTitle": "Een actie van een AI-agent offline bewijzen aan een tegenpartij: deel een ondertekend VERNOT-spoor",
+ "description": "Maanden nadat een geschil begint, stuurt bedrijf A een ondertekend spoorbestand en een publiek sleutelrecord. Bedrijf B controleert elke handtekening en de keten op de eigen machine, zonder account of netwerk.",
+ "summary": "Twee bestanden en één functieaanroep. De partner controleert het bewijs op de eigen machine en ziet alleen wat u wilde delen.",
+ "tldr": "<p>Een agent bij bedrijf A keurde een terugbetaling goed. Een jaar later betwist bedrijf B die. Bedrijf A stuurt twee bestanden: het ondertekende spoor van de aanroepen van die agent, met de waarden die het wil prijsgeven, en het publieke sleutelrecord van zijn agent. Bedrijf B draait <code>verifyTrail</code> op de eigen machine. Het ziet welke sleutel elk record ondertekende, in welke volgorde, en dat de prijsgegeven waarden overeenkomen met wat ondertekend is. Weggelaten waarden blijven privé, en het spoor is toch te controleren.</p>",
+ "body": "\n<h2>De situatie</h2>\n<p>Bedrijf A draait een terugbetalingsagent met een redigeerbaar spoor (zie <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">hoe dat werkt</a>). Elke toolaanroep en elk resultaat is een ondertekend record, gekoppeld via hash, opgeslagen als JSON Lines in de eigen opslag van bedrijf A.</p>\n\n<h2>Stap 1: bedrijf A kiest wat het prijsgeeft</h2>\n<p>Voor het geschil houdt bedrijf A de argumenten van de terugbetalingsaanroep (order en bedrag) en verwijdert het de waarden van het resultaat. Het exporteert het publieke sleutelrecord van zijn agent.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Stap 2: bedrijf B controleert, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Op de gedeelde kopie print dit <code>true [] []</code>. Elke handtekening klopt, de records staan op volgorde, en de prijsgegeven argumenten komen overeen met hun ondertekende digest.</p>\n\n<h2>Wat het laat mislukken</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Wijziging</th><th scope=\"col\">Wat verifyTrail meldt</th></tr></thead><tbody>\n<tr><td>Bedrag gewijzigd van 1800 naar 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Eerste record verwijderd</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Verkeerde publieke sleutel</td><td><code>key_unknown</code></td></tr>\n<tr><td>Resultaatrecord aan het eind weggelaten</td><td><code>ok</code> is true, maar de aanroep staat in <code>unansweredCalls</code></td></tr>\n<tr><td>Elke waarde verwijderd</td><td>Nog steeds te controleren. Namen, volgorde en sleutels zijn bewezen; er worden geen waarden prijsgegeven</td></tr>\n</tbody></table></div>\n\n<h2>Grenzen</h2>\n<ul>\n<li>Een kopie die aan het eind is ingekort, is nog steeds te controleren. Vermeld hoeveel records u stuurde, of stempel ze zodat het ontvangstbewijslog laat zien dat de rest bestond.</li>\n<li>De handtekeningen bewijzen welke sleutel ondertekende, en welke tijd de klok van de agent aangaf. Een onafhankelijke tijd vraagt een stempel van VERNOT Cloud, dat in Q1 2027 opent.</li>\n<li>Archiefcontroles vereisen dat de sleutel nu geldig is. Een sleutel die sindsdien is ingetrokken, bevestigt het spoor niet meer, bewust zo ontworpen.</li>\n<li>Prijsgeven gebeurt per veld (argumenten of uitvoer), niet per item daarbinnen.</li>\n</ul>\n<p>Probeer het: <code>npm install @vernotprotocol/sdk</code>, daarna de <a href=\"/quickstart.html\">quickstart</a>. Voor het grotere plaatje leest u <a href=\"/blog/non-repudiation-for-ai-agents.html\">wat een handtekening bewijst, en wat niet</a>.</p>",
+ "faq": [
+  [
+   "Heeft bedrijf B een VERNOT-account nodig?",
+   "Nee. Het installeert de open SDK en draait verifyTrail op de twee bestanden. Geen account en geen netwerk."
+  ],
+  [
+   "Kan bedrijf A sommige waarden delen en andere verbergen?",
+   "Ja, per veld. Elk record bewaart zijn argumenten of uitvoer als aparte waarde met een eigen salt. Verwijder een waarde en haar salt, en het record is nog steeds te controleren. Laat haar staan, en de checker bevestigt dat ze overeenkomt met wat ondertekend is."
+  ],
+  [
+   "Wat als een waarde vóór het delen is gewijzigd?",
+   "verifyTrail meldt dat de waarde niet overeenkomt met haar ondertekende digest."
+  ],
+  [
+   "Hoe weet bedrijf B dat de sleutel echt van bedrijf A is?",
+   "Niet uit het bestand alleen. Haal het sleutelrecord uit een bron die u al vertrouwt: het gepubliceerde /.well-known/vernot-keys.json van bedrijf A, een register of uw onboardinggegevens."
+  ],
+  [
+   "Bewijst dit dat een mens het goedkeurde?",
+   "Nee. Het bewijst welke agentsleutel elk record ondertekende en in welke volgorde. Wie die sleutel beheerde, is een aparte vraag."
+  ]
+ ]
+}

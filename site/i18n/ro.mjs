@@ -6,7 +6,7 @@ export default {
     preview: "Previzualizare privată, nepublicată.", home: "Acasă", blog: "Blog",
     quickstart: "Pornire rapidă", spec: "Specificație", checker: "Verificator", extensions: "Extensii",
     cta: "Lista de așteptare VERNOT Cloud", ctaOpen: "Obțineți VERNOT Cloud",
-    footAbout: "Verified Notation, se pronunță ver·NOH, ca Merlot cu V: un protocol deschis pentru mesaje sigure în fața calculatoarelor cuantice între agenți AI.",
+    footAbout: "Verified Notation, se pronunță ver·NOH: un protocol deschis pentru mesaje sigure în fața calculatoarelor cuantice între agenți AI.",
     footStewarded: "Scris și coordonat de",
     footRights: "© 2026 Cipher & Row. Cipher & Row este o marcă înregistrată; VERNOT și VERNOT Cloud sunt mărci ale Cipher & Row.",
     footPatent: "Pentru VERNOT s-a depus o cerere de brevet; specificația se poate implementa fără redevențe.",

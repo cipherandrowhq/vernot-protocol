@@ -6,7 +6,7 @@ export default {
     preview: "Soukromý náhled, zatím nezveřejněno.", home: "Úvod", blog: "Blog",
     quickstart: "Rychlý start", spec: "Specifikace", checker: "Ověřovač", extensions: "Rozšíření",
     cta: "Čekací listina VERNOT Cloud", ctaOpen: "Získat VERNOT Cloud",
-    footAbout: "Verified Notation, čti ver·NOH, jako Merlot s V: otevřený protokol pro kvantově bezpečné zasílání zpráv mezi AI agenty.",
+    footAbout: "Verified Notation, čti ver·NOH: otevřený protokol pro kvantově bezpečné zasílání zpráv mezi AI agenty.",
     footStewarded: "Napsal a spravuje",
     footRights: "© 2026 Cipher & Row. Cipher & Row je registrovaná ochranná známka; VERNOT a VERNOT Cloud jsou ochranné známky společnosti Cipher & Row.",
     footPatent: "Na VERNOT je podána patentová přihláška; specifikaci lze implementovat bez licenčních poplatků.",

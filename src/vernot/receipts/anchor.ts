@@ -11,7 +11,8 @@
  * client that holds a newer checkpoint can demand a consistency proof from
  * the anchored one. What it does not give: TSAs do not publish what they
  * stamp, so two forks anchored in the same hour are not caught by anchoring
- * alone. Independent witnesses (cosigning) close that and are post-launch.
+ * alone. Independent witnesses close that: receipts/witness.ts adds their cosignatures to the
+ * anchored receipt log checkpoint when VERNOT_WITNESSES is set (docs/launch/WITNESSES.md).
  */
 import { jcs } from "../jcs";
 import { verifyCheckpoint, type Checkpoint } from "./checkpoint";

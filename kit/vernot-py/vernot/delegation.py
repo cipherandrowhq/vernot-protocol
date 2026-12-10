@@ -19,6 +19,7 @@ import math
 import os
 import re
 import time
+from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional, Union
 
 from . import composite, mldsa44
@@ -29,7 +30,7 @@ from .verify import COMPOSITE, ML_DSA_44, UNAVAILABLE, KeyRecord, KeyResolver, b
 
 __all__ = [
     "GRANT_CONTEXT", "DELEGATION_META_KEY", "MAX_CHAIN", "issue_grant", "verify_delegation", "check_message_delegation",
-    "encode_chain", "parse_chain", "grant_hash", "scope_allows",
+    "encode_chain", "parse_chain", "grant_hash", "scope_allows", "DelegationPolicy", "check_policy",
 ]
 
 GRANT_CONTEXT = b"vernot-grant-v1"
@@ -40,10 +41,10 @@ MAX_CAVEATS = 32
 MAX_GRANT_LIFETIME_MS = 7 * 24 * 3600 * 1000
 GRANT_SKEW_MS = 30_000
 
-_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
-_HEX64 = re.compile(r"^[0-9a-f]{64}$")
-_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s:*]+)*$")
-_SCOPE_RE = re.compile(r"^(\*|[a-z0-9_-]+(:[^\s:*]+)*(:\*)?)$")
+_TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z\Z")
+_HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
+_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s:*]+)*\Z")
+_SCOPE_RE = re.compile(r"^(\*|[a-z0-9_-]+(:[^\s:*]+)*(:\*)?)\Z")
 _FIELDS = {"vernot_grant", "id", "issuer", "subject", "principal", "scope", "caveats", "not_before", "expires_at", "parent", "sig"}
 
 Grant = dict  # the JSON object of spec 12.8
@@ -136,22 +137,44 @@ def issue_grant(issuer, subject: str, scope: list[str], caveats: Optional[list[d
     problem = _shape_problem({**body, "sig": ""})
     if problem:
         raise ValueError(f"issue_grant: {problem}")
-    data = _signing_bytes(body)
-    if issuer.alg == COMPOSITE:
-        sig = composite.sign(data, issuer.secret_key, GRANT_CONTEXT)
-    elif issuer.alg in LEVELS:
-        sig = LEVELS[issuer.alg].sign(data, issuer.secret_key, GRANT_CONTEXT)
-    else:
-        sig = mldsa44.sign(data, issuer.secret_key, GRANT_CONTEXT)
-    return {**body, "sig": b64url(sig)}
+    return {**body, "sig": b64url(sign_with_context(issuer, _signing_bytes(body), GRANT_CONTEXT))}
+
+
+def sign_with_context(identity, data: bytes, context: bytes) -> bytes:
+    """Signs bytes with an identity's key under a signing context: grants (12.8) and approvals (12.10)."""
+    if identity.alg == COMPOSITE:
+        return composite.sign(data, identity.secret_key, context)
+    if identity.alg in LEVELS:
+        return LEVELS[identity.alg].sign(data, identity.secret_key, context)
+    return mldsa44.sign(data, identity.secret_key, context)
+
+
+def verify_with_context(rec: KeyRecord, sig_b64: Any, data: bytes, context: bytes) -> bool:
+    """Checks a base64url signature made by sign_with_context against a key record. False on any error."""
+    try:
+        sig = from_b64url(sig_b64)
+    except Exception:
+        return False
+    try:
+        if rec.algorithm == COMPOSITE:
+            return composite.verify(sig, data, rec.public_key, context)
+        if rec.algorithm == ML_DSA_44:
+            return mldsa44.verify(sig, data, rec.public_key, context)
+        if rec.algorithm in LEVELS:
+            return LEVELS[rec.algorithm].verify(sig, data, rec.public_key, context)
+    except Exception:
+        return False
+    return False
 
 
 def parse_chain(v: Any) -> Optional[list[Grant]]:
     """Parses the "vernot.delegation_chain" metadata value. None when it is not a well-formed chain."""
     if not isinstance(v, str):
         return None
+    def _no_constant(c):  # NaN and Infinity are not JSON
+        raise ValueError(c)
     try:
-        arr = json.loads(v)
+        arr = json.loads(v, parse_constant=_no_constant)
     except ValueError:
         return None
     if not isinstance(arr, list) or not 1 <= len(arr) <= MAX_CHAIN:
@@ -186,7 +209,7 @@ def _pointer(doc: Any, path: str) -> Any:
     for raw in path[1:].split("/"):
         key = raw.replace("~1", "/").replace("~0", "~")
         if isinstance(cur, list):
-            if not re.fullmatch(r"0|[1-9]\d*", key) or int(key) >= len(cur):
+            if not re.fullmatch(r"0|[1-9][0-9]*", key) or int(key) >= len(cur):
                 return _MISSING
             cur = cur[int(key)]
         elif isinstance(cur, dict):
@@ -268,21 +291,7 @@ def _rfc3339(s: str) -> float:
 
 
 def _sig_ok(rec: KeyRecord, g: Grant) -> bool:
-    try:
-        sig = from_b64url(g["sig"])
-    except Exception:
-        return False
-    data = _signing_bytes(g)
-    try:
-        if rec.algorithm == COMPOSITE:
-            return composite.verify(sig, data, rec.public_key, GRANT_CONTEXT)
-        if rec.algorithm == ML_DSA_44:
-            return mldsa44.verify(sig, data, rec.public_key, GRANT_CONTEXT)
-        if rec.algorithm in LEVELS:
-            return LEVELS[rec.algorithm].verify(sig, data, rec.public_key, GRANT_CONTEXT)
-    except Exception:
-        return False
-    return False
+    return verify_with_context(rec, g["sig"], _signing_bytes(g), GRANT_CONTEXT)
 
 
 def _fail(reason: str, detail: str = "") -> dict:
@@ -352,10 +361,28 @@ def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, reso
 def check_message_delegation(msg: dict, signer_key_id: str, action: dict, resolver: KeyResolver, trusted_roots: Roots,
                              required: bool = False, at: Optional[int] = None) -> dict:
     """Checks the chain a verified message carries. With required=True a message without one fails."""
-    raw = (msg.get("metadata") or {}).get(DELEGATION_META_KEY)
-    if raw is None:
+    meta = msg.get("metadata") or {}
+    if DELEGATION_META_KEY not in meta:  # present but null is malformed, as in TypeScript
         return _fail("delegation_required") if required else {"ok": True, "none": True}
+    raw = meta[DELEGATION_META_KEY]
+    if raw is None:
+        return _fail("delegation_invalid", "metadata is not a grant chain")
     chain = parse_chain(raw)
     if chain is None:
         return _fail("delegation_invalid", "metadata is not a grant chain")
     return verify_delegation(chain, signer_key_id, action, resolver, trusted_roots, at)
+
+
+@dataclass(frozen=True)
+class DelegationPolicy:
+    """What a wrapper (MCP, A2A) asks of incoming messages: a grant from one of `trusted_roots`. Same as TS DelegationPolicy."""
+    trusted_roots: Roots
+    required: bool = True  # refuse a message that carries no chain
+
+
+def check_policy(policy: DelegationPolicy, msg: dict, signer_key_id: str, action: str, args: Any, recipient: str,
+                 resolver: KeyResolver, at: int) -> Optional[str]:
+    """None when the message passes the policy, else the refusal reason."""
+    d = check_message_delegation(msg, signer_key_id, {"action": action, "args": args, "recipient": recipient}, resolver,
+                                 policy.trusted_roots, required=policy.required, at=at)
+    return None if d.get("ok") else d.get("reason", "delegation_invalid")

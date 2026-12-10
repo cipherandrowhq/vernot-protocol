@@ -1,0 +1,33 @@
+/* Receipt viewer (receipts.html). Builds on checker.css. */
+.vw-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:none}
+.vw-step{border:1px solid var(--rule);border-left-width:4px;border-radius:12px;padding:12px 16px;background:var(--bg);min-width:0}
+.vw-step.ck-pass{border-left-color:var(--ck-good)}
+.vw-step.ck-warn{border-left-color:var(--ck-warn)}
+.vw-step.ck-fail{border-left-color:var(--ck-bad);background:color-mix(in srgb,var(--ck-bad) 5%,var(--bg))}
+.vw-step.ck-skip{border-left-color:var(--rule)}
+.vw-step-h{display:flex;gap:12px;align-items:flex-start}
+.vw-step.ck-pass .ck-ci{background:var(--ck-good)}
+.vw-step.ck-warn .ck-ci{background:var(--ck-warn)}
+.vw-step.ck-fail .ck-ci{background:var(--ck-bad)}
+.vw-step.ck-skip .ck-ci{background:transparent;color:var(--soft);border:1.5px solid var(--rule)}
+.vw-step-t{min-width:0}
+.vw-when{margin:0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.vw-title{margin:1px 0 0;font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.vw-problem{margin:8px 0 0 36px;font-size:15px;font-weight:500;color:var(--ck-bad)}
+.vw-step.ck-skip .vw-problem{color:var(--soft);font-weight:400}
+.vw-detail{margin:8px 0 0 36px;min-width:0}
+.vw-dk{margin:0 0 2px;font-size:13px;color:var(--soft)}
+.vw-pre{margin:0;font-size:13px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.vw-approval{margin:10px 0 0 36px;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.vw-approval.vw-no{border-color:color-mix(in srgb,var(--ck-bad) 45%,var(--rule))}
+.vw-approval .ck-pill{white-space:normal;text-align:left}
+.vw-foot{margin:8px 0 0 36px;font-size:13.5px;color:var(--soft)}
+@media (max-width:640px){
+  .vw-step{padding:12px}
+  .vw-problem,.vw-detail,.vw-approval,.vw-foot{margin-left:0}
+}
+@media print{
+  .site-head,.site-foot,#vw-form,.ck-after,.ck-h2,.ck-explain,.ck-private,.ck-preview{display:none!important}
+  .ck-tech{display:block}
+  .vw-step{break-inside:avoid}
+}

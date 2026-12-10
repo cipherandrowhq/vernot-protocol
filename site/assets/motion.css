@@ -1,0 +1,21 @@
+/* Small motion helpers (assets/motion.js), shared by vernot.dev and cipherandrow.com. Off for reduced motion. */
+
+/* Rolling numbers: each digit is a 0 to 9 strip that slides to its value. */
+.rolling{font-variant-numeric:tabular-nums}
+.roll-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.roll{display:inline-flex;align-items:flex-end}
+.roll .rd,.roll .rc{display:inline-block;height:1lh;overflow:hidden}
+.roll .rc::before{content:attr(data-c)}
+.roll .rd::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";display:block;white-space:pre;text-align:center;transform:translateY(calc(var(--d,0) * -1lh))}
+@media(prefers-reduced-motion:no-preference){.roll .rd::before{transition:transform .38s cubic-bezier(.2,.85,.25,1)}}
+
+/* Magnetic buttons: the main button leans a few pixels toward the mouse, and springs back on leave. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+.btn.magnet{translate:var(--mx,0) var(--my,0);transition:translate .28s cubic-bezier(.2,.85,.25,1.15),background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .2s ease,transform .14s ease}
+}
+
+/* Morph: a form's submit button turns into its own spinner while it sends, keeping its size. */
+#signup button[type=submit]:disabled{position:relative;color:transparent!important;cursor:progress;opacity:1}
+#signup button[type=submit]:disabled::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--on-accent,#fff);border-right-color:transparent;opacity:.9}
+@media(prefers-reduced-motion:no-preference){#signup button[type=submit]:disabled::after{animation:btn-spin .7s linear infinite}}
+@keyframes btn-spin{to{transform:rotate(360deg)}}

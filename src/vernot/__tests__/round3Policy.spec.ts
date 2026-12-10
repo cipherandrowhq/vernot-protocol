@@ -40,15 +40,31 @@ describe("downgrade: suite 0x02 only by policy", () => {
   });
 });
 
-describe("archive results are never actionable", () => {
-  it("marks live results actionable and archive results not", async () => {
+describe("actionable needs live mode and the sender you expected", () => {
+  it("marks only a live result from an expected sender actionable", async () => {
     const { k, resolver } = await setup();
     const me = await generateMLDSA44KeyPair();
     const w = await encodeVernotNQ2(msg(), k.secretKey, k.publicKey, me.keyId);
-    const live = await verifyVernot(w, { resolver, mode: "live", replayGuard: new ReplayGuard(), recipientKeyIds: [me.keyId] });
-    const arch = await verifyVernot(w, { resolver, mode: "archive", recipientKeyIds: [me.keyId] });
+    const live = await verifyVernot(w, { resolver, mode: "live", replayGuard: new ReplayGuard(), recipientKeyIds: [me.keyId], from: k.keyId });
+    const noFrom = await verifyVernot(w, { resolver, mode: "live", replayGuard: new ReplayGuard(), recipientKeyIds: [me.keyId] });
+    const arch = await verifyVernot(w, { resolver, mode: "archive", recipientKeyIds: [me.keyId], from: [k.keyId] });
     expect(live).toMatchObject({ verified: true, actionable: true });
+    // Any registered key verifies; without `from` nothing says it is a sender you act for.
+    expect(noFrom).toMatchObject({ verified: true, actionable: false });
     expect(arch).toMatchObject({ verified: true, actionable: false });
+  });
+
+  it("refuses a message from another registered key with sender_mismatch, before touching the replay set", async () => {
+    const { k, resolver } = await setup();
+    const me = await generateMLDSA44KeyPair();
+    const w = await encodeVernotNQ2(msg(), k.secretKey, k.publicKey, me.keyId);
+    const guard = new ReplayGuard();
+    const other = "ab".repeat(32);
+    expect(await verifyVernot(w, { resolver, mode: "live", replayGuard: guard, recipientKeyIds: [me.keyId], from: other }))
+      .toMatchObject({ verified: false, actionable: false, rejectReason: "sender_mismatch", keyId: k.keyId });
+    expect(await verifyVernot(w, { resolver, mode: "live", replayGuard: guard, recipientKeyIds: [me.keyId], from: [other, k.keyId] }))
+      .toMatchObject({ verified: true, actionable: true });
+    await expect(verifyVernot(w, { resolver, mode: "live", replayGuard: guard, recipientKeyIds: [me.keyId], from: "ABC" })).rejects.toThrow(/from must be/);
   });
 });
 

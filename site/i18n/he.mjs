@@ -6,7 +6,7 @@ export default {
     preview: "תצוגה מקדימה פרטית, טרם הושקה.", home: "דף הבית", blog: "בלוג",
     quickstart: "התחלה מהירה", spec: "מפרט", checker: "בודק", extensions: "הרחבות",
     cta: "רשימת המתנה ל-VERNOT Cloud", ctaOpen: "קבלו את VERNOT Cloud",
-    footAbout: "Verified Notation, נהגה ver·NOH, כמו Merlot עם V: פרוטוקול פתוח להעברת הודעות עמידות בפני מחשוב קוונטי בין סוכני בינה מלאכותית.",
+    footAbout: "Verified Notation, נהגה ver·NOH: פרוטוקול פתוח להעברת הודעות עמידות בפני מחשוב קוונטי בין סוכני בינה מלאכותית.",
     footStewarded: "נכתב ומנוהל על ידי",
     footRights: "© 2026 Cipher & Row. Cipher & Row היא סימן מסחר רשום; VERNOT ו-VERNOT Cloud הם סימני מסחר של Cipher & Row.",
     footPatent: "על VERNOT הוגשה בקשה לפטנט; המפרט פתוח ליישום ללא תמלוגים.",

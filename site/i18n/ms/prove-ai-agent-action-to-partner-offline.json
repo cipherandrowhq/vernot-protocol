@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Buktikan tindakan ejen AI kepada rakan kongsi, secara luar talian",
+ "seoTitle": "Cara membuktikan tindakan ejen AI kepada pihak lawan secara luar talian: kongsi jejak VERNOT bertandatangan",
+ "description": "Berbulan-bulan selepas pertikaian bermula, Syarikat A menghantar fail jejak bertandatangan dan rekod kunci awam. Syarikat B menyemak setiap tandatangan dan rantainya pada mesinnya sendiri, tanpa akaun dan rangkaian.",
+ "summary": "Dua fail dan satu panggilan fungsi. Rakan kongsi menyemak bukti pada mesinnya sendiri dan hanya melihat apa yang anda pilih untuk dikongsi.",
+ "tldr": "<p>Seorang ejen di Syarikat A meluluskan bayaran balik. Setahun kemudian Syarikat B mempertikaikannya. Syarikat A menghantar dua fail: jejak bertandatangan bagi panggilan ejen itu, dengan nilai yang dipilihnya untuk didedahkan, dan rekod kunci awam ejennya. Syarikat B menjalankan <code>verifyTrail</code> pada mesinnya sendiri. Ia mengetahui kunci mana yang menandatangani setiap rekod, dalam susunan apa, dan bahawa nilai yang didedahkan sepadan dengan yang ditandatangani. Nilai yang ditinggalkan kekal peribadi, dan jejak masih boleh disahkan.</p>",
+ "body": "\n<h2>Situasinya</h2>\n<p>Syarikat A menjalankan ejen bayaran balik dengan jejak boleh redaksi (lihat <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">cara ia berfungsi</a>). Setiap panggilan tool dan keputusan ialah rekod bertandatangan, dirantai dengan hash, disimpan sebagai JSON Lines dalam storan Syarikat A sendiri.</p>\n\n<h2>Langkah 1: Syarikat A memilih apa yang didedahkan</h2>\n<p>Untuk pertikaian itu, Syarikat A menyimpan argumen panggilan bayaran balik (pesanan dan jumlah) dan membuang nilai keputusannya. Ia mengeksport rekod kunci awam ejennya.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Langkah 2: Syarikat B menyemak, secara luar talian</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Pada salinan yang dikongsi, ini mencetak <code>true [] []</code>. Setiap tandatangan sah, rekod mengikut susunan, dan argumen yang didedahkan sepadan dengan digest bertandatangannya.</p>\n\n<h2>Apa yang menyebabkannya gagal</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Perubahan</th><th scope=\"col\">Apa yang dilaporkan verifyTrail</th></tr></thead><tbody>\n<tr><td>Jumlah diubah dari 1800 kepada 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Rekod pertama dibuang</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Kunci awam yang salah</td><td><code>key_unknown</code></td></tr>\n<tr><td>Rekod keputusan di hujung ditinggalkan</td><td><code>ok</code> bernilai true, tetapi panggilan disenaraikan dalam <code>unansweredCalls</code></td></tr>\n<tr><td>Semua nilai dibuang</td><td>Masih boleh disahkan. Nama, susunan dan kunci terbukti; tiada nilai didedahkan</td></tr>\n</tbody></table></div>\n\n<h2>Had</h2>\n<ul>\n<li>Salinan yang dipotong di hujung masih boleh disahkan. Nyatakan berapa rekod yang anda hantar, atau capkannya supaya log resit menunjukkan bahawa bakinya wujud.</li>\n<li>Tandatangan membuktikan kunci mana yang menandatangani, dan masa yang ditunjukkan oleh jam ejen. Masa bebas memerlukan cop daripada VERNOT Cloud, yang dibuka pada Q1 2027.</li>\n<li>Semakan arkib memerlukan kunci yang masih sah sekarang. Kunci yang telah dibatalkan sejak itu tidak lagi mengesahkan jejak, memang begitu reka bentuknya.</li>\n<li>Pendedahan dibuat mengikut medan (argumen atau output), bukan mengikut item di dalamnya.</li>\n</ul>\n<p>Cuba: <code>npm install @vernotprotocol/sdk</code>, kemudian <a href=\"/quickstart.html\">quickstart</a>. Untuk gambaran yang lebih luas, baca <a href=\"/blog/non-repudiation-for-ai-agents.html\">apa yang dibuktikan oleh tandatangan, dan apa yang tidak</a>.</p>",
+ "faq": [
+  [
+   "Adakah Syarikat B memerlukan akaun VERNOT?",
+   "Tidak. Ia memasang SDK terbuka dan menjalankan verifyTrail pada kedua-dua fail. Tiada akaun dan tiada rangkaian."
+  ],
+  [
+   "Bolehkah Syarikat A berkongsi sebahagian nilai dan menyembunyikan yang lain?",
+   "Boleh, mengikut medan. Setiap rekod menyimpan argumen atau outputnya sebagai nilai berasingan dengan garamnya sendiri. Buang satu nilai bersama garamnya, dan rekod masih boleh disahkan. Tinggalkannya, dan penyemak mengesahkan bahawa ia sepadan dengan yang ditandatangani."
+  ],
+  [
+   "Bagaimana jika nilai diubah sebelum dikongsi?",
+   "verifyTrail melaporkan bahawa nilai tidak sepadan dengan digest bertandatangannya."
+  ],
+  [
+   "Bagaimana Syarikat B tahu kunci itu benar-benar milik Syarikat A?",
+   "Bukan daripada fail itu sahaja. Dapatkan rekod kunci dari sumber yang sudah anda percayai: /.well-known/vernot-keys.json yang diterbitkan Syarikat A, sebuah daftar, atau rekod onboarding anda."
+  ],
+  [
+   "Adakah ini membuktikan bahawa seseorang meluluskannya?",
+   "Tidak. Ia membuktikan kunci ejen mana yang menandatangani setiap rekod dan dalam susunan apa. Siapa yang mengawal kunci itu ialah soalan berasingan."
+  ]
+ ]
+}

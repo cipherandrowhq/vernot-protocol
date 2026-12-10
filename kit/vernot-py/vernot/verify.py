@@ -29,7 +29,7 @@ SIG_SIZE = {NQ2: mldsa44.SIG_SIZE, NQ3: mldsa44.SIG_SIZE, NQ4: composite.SIG_SIZ
 FORMAT_NAME = {NQ2: "NQ2", NQ3: "NQ3", NQ4: "NQ4", NQ1: "NQ", BQE: "BQE", NQ5: "NQ5", NQ6: "NQ6"}
 SJ_CONTEXT = b"vernot-sj-v1"
 BROADCAST = "0" * 64
-HEX64 = re.compile(r"^[0-9a-f]{64}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 ML_DSA_44 = "ML-DSA-44"
 COMPOSITE = "MLDSA44-Ed25519"
 SJ_ALGS = (ML_DSA_44, COMPOSITE, "ML-DSA-65", "ML-DSA-87")
@@ -85,7 +85,7 @@ class KeyRecord:
     @staticmethod
     def from_json(d: dict[str, Any]) -> "KeyRecord":
         """Reads a record as JSON: `public_key` (base64url, as in signed records and to_json), or
-        `public_key_b64` (standard base64, as GET /api/vernot/public-keys/<key_id> serves it)."""
+        `public_key_b64` (standard base64, as GET /v1/public-keys/<key_id> serves it)."""
         if "public_key" in d:
             pk = d["public_key"]
             pk = pk if isinstance(pk, bytes) else from_b64url(pk)
@@ -129,6 +129,9 @@ def _sig_size(alg: str) -> int:
 
 
 def key_allows_format(rec: KeyRecord, fmt: str) -> bool:
+    # Every signing format needs ML-DSA: a classic-only (e.g. Ed25519) key signs none.
+    if rec.algorithm not in (ML_DSA_44, COMPOSITE) and rec.algorithm not in LEVELS:
+        return False
     if rec.algorithm in LEVELS:
         own = [LEVELS[rec.algorithm].format, "SJ1"]
         return fmt in own and fmt in (rec.formats if rec.formats is not None else own)
@@ -237,10 +240,12 @@ class VerifyResult:
     reject_reason: Optional[str] = None
     agent_id: str = ""
     owner: str = ""
+    sender_expected: bool = False
 
     @property
     def actionable(self) -> bool:
-        return self.verified
+        """True only for a verified result from a sender named in expected_from (spec 11.4)."""
+        return self.verified and self.sender_expected
 
 
 def _fail(reason: str, fmt: Optional[str], key_id: str = "") -> VerifyResult:
@@ -255,6 +260,9 @@ class VerifyOptions:
     accept_broadcast: bool = False
     now: Any = None
     xwing_keys: list[Any] = field(default_factory=list)  # bqe.XWingKey: our own BQE recipient keys
+    # The sender key_id(s) you expect. Any other sender is refused with sender_mismatch, and only a
+    # result checked with this set is actionable.
+    expected_from: Optional[list[str]] = None
 
     def now_ms(self) -> int:
         return self.now() if self.now else int(time.time() * 1000)
@@ -269,6 +277,21 @@ def resolve_key(resolver: KeyResolver, key_id: str) -> Any:
         return resolver.resolve(key_id)
     except Exception:
         return UNAVAILABLE
+
+
+_HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
+
+
+def _sender_fault(key_id: str, opts: VerifyOptions) -> Optional[str]:
+    if opts.expected_from is None:
+        return None
+    if not opts.expected_from or not all(isinstance(k, str) and _HEX64.match(k) for k in opts.expected_from):
+        raise ValueError("expected_from must list 64 lowercase hex key_ids")
+    return None if key_id in opts.expected_from else "sender_mismatch"
+
+
+def _ok(fmt: Optional[str], key_id: str, msg: VernotJ, rec: KeyRecord, opts: VerifyOptions) -> VerifyResult:
+    return VerifyResult(True, fmt, key_id, msg, None, rec.agent_id, rec.owner, opts.expected_from is not None)
 
 
 def _check_key(rec: Any, key_id: str, want_alg: str, fmt: str, opts: VerifyOptions) -> Optional[str]:
@@ -314,6 +337,8 @@ def verify_bqe(wire: bytes, opts: VerifyOptions) -> VerifyResult:
     except VernotError as e:
         return _fail(e.code, "BQE")
     fmt, key_id = p.suite.name, p.key_id
+    if _sender_fault(key_id, opts):
+        return _fail("sender_mismatch", fmt, key_id)
     rec = resolve_key(opts.resolver, key_id)
     bad = _check_key(rec, key_id, p.suite.alg, fmt, opts)
     if bad:
@@ -341,7 +366,7 @@ def verify_bqe(wire: bytes, opts: VerifyOptions) -> VerifyResult:
         return _fail("decrypt_failed", fmt, key_id)
     if m == "invalid":
         return _fail("invalid_message", fmt, key_id)
-    return VerifyResult(True, fmt, key_id, m, None, rec.agent_id, rec.owner)
+    return _ok(fmt, key_id, m, rec, opts)
 
 
 def verify_nq(wire: bytes, opts: VerifyOptions) -> VerifyResult:
@@ -362,6 +387,8 @@ def verify_nq(wire: bytes, opts: VerifyOptions) -> VerifyResult:
     if to_start < 4:
         return _fail("truncated", fmt)
     key_id = wire[kid_start:sig_start].hex()
+    if _sender_fault(key_id, opts):
+        return _fail("sender_mismatch", fmt, key_id)
     rec = resolve_key(opts.resolver, key_id)
     bad = _check_key(rec, key_id, ALG_FOR_NQ[v], fmt, opts)
     if bad:
@@ -382,7 +409,7 @@ def verify_nq(wire: bytes, opts: VerifyOptions) -> VerifyResult:
     r = opts.replay_guard.check(key_id, msg["id"], parse_ts(msg["timestamp"]), "nq")
     if r:
         return _fail(r, fmt, key_id)
-    return VerifyResult(True, fmt, key_id, msg, None, rec.agent_id, rec.owner)
+    return _ok(fmt, key_id, msg, rec, opts)
 
 
 # ─── SJ1 (spec 6.6) ─────────────────────────────────────────────────────────
@@ -431,6 +458,8 @@ def verify_sj(env: Any, opts: VerifyOptions) -> VerifyResult:
         return _fail("invalid_message", fmt, kid)
     if len(sig) != _sig_size(alg):
         return _fail("invalid_message", fmt, kid)
+    if _sender_fault(kid, opts):
+        return _fail("sender_mismatch", fmt, kid)
     rec = resolve_key(opts.resolver, kid)
     if rec is UNAVAILABLE:
         return _fail("unavailable", fmt, kid)
@@ -459,7 +488,7 @@ def verify_sj(env: Any, opts: VerifyOptions) -> VerifyResult:
     r = opts.replay_guard.check(kid, msg["id"], parse_ts(msg["timestamp"]), "nq")
     if r:
         return _fail(r, fmt, kid)
-    return VerifyResult(True, fmt, kid, msg, None, rec.agent_id, rec.owner)
+    return _ok(fmt, kid, msg, rec, opts)
 
 
 # ─── JSON envelope (spec 6.3) ───────────────────────────────────────────────

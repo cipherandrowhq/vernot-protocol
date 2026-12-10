@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "พิสูจน์การกระทำของเอเจนต์ AI ให้พันธมิตรเห็น แบบออฟไลน์",
+ "seoTitle": "วิธีพิสูจน์การกระทำของเอเจนต์ AI ให้คู่สัญญาเห็นแบบออฟไลน์: แชร์ trail VERNOT ที่ลงนาม",
+ "description": "หลายเดือนหลังเริ่มมีข้อพิพาท บริษัท A ส่งไฟล์ trail ที่ลงนามและระเบียนกุญแจสาธารณะ บริษัท B ตรวจทุกลายเซ็นและสายโซ่บนเครื่องของตัวเอง ไม่ต้องมีบัญชีหรือเครือข่าย",
+ "summary": "สองไฟล์และการเรียกฟังก์ชันหนึ่งครั้ง พันธมิตรตรวจหลักฐานบนเครื่องของตัวเองและเห็นเฉพาะสิ่งที่คุณเลือกแชร์",
+ "tldr": "<p>เอเจนต์ที่บริษัท A อนุมัติการคืนเงิน หนึ่งปีต่อมาบริษัท B โต้แย้ง บริษัท A ส่งสองไฟล์: trail ที่ลงนามของการเรียกของเอเจนต์ พร้อมค่าที่เลือกเปิดเผย และระเบียนกุญแจสาธารณะของเอเจนต์ บริษัท B รัน <code>verifyTrail</code> บนเครื่องของตัวเอง แล้วรู้ว่าคีย์ใดลงนามแต่ละระเบียน ในลำดับใด และค่าที่เปิดเผยตรงกับที่ลงนามไว้ ค่าที่ไม่ได้ใส่มายังเป็นความลับ และ trail ยังตรวจสอบได้</p>",
+ "body": "\n<h2>สถานการณ์</h2>\n<p>บริษัท A รันเอเจนต์คืนเงินพร้อม trail ที่ปกปิดได้ (ดู <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">วิธีการทำงาน</a>) การเรียก tool และผลลัพธ์แต่ละรายการเป็นระเบียนที่ลงนาม เชื่อมด้วย hash และเก็บเป็น JSON Lines ในที่จัดเก็บของบริษัท A เอง</p>\n\n<h2>ขั้นที่ 1: บริษัท A เลือกสิ่งที่จะเปิดเผย</h2>\n<p>สำหรับข้อพิพาท บริษัท A เก็บอาร์กิวเมนต์ของการเรียกคืนเงิน (คำสั่งซื้อและจำนวนเงิน) และลบค่าผลลัพธ์ออก แล้วส่งออกระเบียนกุญแจสาธารณะของเอเจนต์</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>ขั้นที่ 2: บริษัท B ตรวจ แบบออฟไลน์</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>กับสำเนาที่แชร์ คำสั่งนี้พิมพ์ <code>true [] []</code> ทุกลายเซ็นถูกต้อง ระเบียนเรียงตามลำดับ และอาร์กิวเมนต์ที่เปิดเผยตรงกับ digest ที่ลงนามไว้</p>\n\n<h2>อะไรทำให้ล้มเหลว</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">การเปลี่ยนแปลง</th><th scope=\"col\">verifyTrail รายงานว่าอะไร</th></tr></thead><tbody>\n<tr><td>แก้จำนวนเงินจาก 1800 เป็น 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>ลบระเบียนแรก</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>กุญแจสาธารณะผิด</td><td><code>key_unknown</code></td></tr>\n<tr><td>ไม่ใส่ระเบียนผลลัพธ์ตอนท้าย</td><td><code>ok</code> เป็น true แต่การเรียกถูกระบุใน <code>unansweredCalls</code></td></tr>\n<tr><td>ลบทุกค่า</td><td>ยังตรวจสอบได้ ชื่อ ลำดับ และคีย์ได้รับการพิสูจน์ ไม่มีค่าใดถูกเปิดเผย</td></tr>\n</tbody></table></div>\n\n<h2>ข้อจำกัด</h2>\n<ul>\n<li>สำเนาที่ถูกตัดตอนท้ายยังตรวจสอบได้ ให้ระบุว่าส่งไปกี่ระเบียน หรือ stamp ไว้เพื่อให้บันทึก receipt แสดงว่าส่วนที่เหลือมีอยู่</li>\n<li>ลายเซ็นพิสูจน์ว่าคีย์ใดลงนาม และเวลาที่นาฬิกาของเอเจนต์แสดง เวลาที่เป็นอิสระต้องใช้ stamp จาก VERNOT Cloud ซึ่งเปิดในไตรมาส 1 ปี 2027</li>\n<li>การตรวจย้อนหลังต้องใช้คีย์ที่ยังใช้ได้ในวันนี้ คีย์ที่ถูกเพิกถอนไปแล้วจะไม่ตรวจสอบ trail อีก ตามที่ออกแบบไว้</li>\n<li>การเปิดเผยทำทีละฟิลด์ (อาร์กิวเมนต์หรือเอาต์พุต) ไม่ใช่ทีละรายการภายในฟิลด์</li>\n</ul>\n<p>ลองใช้: <code>npm install @vernotprotocol/sdk</code> แล้วดู <a href=\"/quickstart.html\">quickstart</a> สำหรับภาพรวมที่กว้างขึ้น อ่าน <a href=\"/blog/non-repudiation-for-ai-agents.html\">สิ่งที่ลายเซ็นพิสูจน์ได้ และพิสูจน์ไม่ได้</a></p>",
+ "faq": [
+  [
+   "บริษัท B ต้องมีบัญชี VERNOT ไหม?",
+   "ไม่ต้อง ติดตั้ง SDK แบบเปิดแล้วรัน verifyTrail กับสองไฟล์ ไม่ต้องมีบัญชีและไม่ต้องใช้เครือข่าย"
+  ],
+  [
+   "บริษัท A แชร์บางค่าและซ่อนค่าอื่นได้ไหม?",
+   "ได้ ทีละฟิลด์ แต่ละระเบียนเก็บอาร์กิวเมนต์หรือเอาต์พุตเป็นค่าแยกพร้อมเกลือของตัวเอง ลบค่าพร้อมเกลือออก ระเบียนยังตรวจสอบได้ เก็บไว้ ตัวตรวจจะยืนยันว่ามันตรงกับที่ลงนาม"
+  ],
+  [
+   "ถ้าค่าถูกแก้ไขก่อนแชร์ล่ะ?",
+   "verifyTrail รายงานว่าค่านั้นไม่ตรงกับ digest ที่ลงนามไว้"
+  ],
+  [
+   "บริษัท B รู้ได้อย่างไรว่าคีย์เป็นของบริษัท A จริง?",
+   "ไม่ใช่จากไฟล์นั้นอย่างเดียว ให้นำระเบียนคีย์จากแหล่งที่คุณเชื่อถืออยู่แล้ว: /.well-known/vernot-keys.json ที่บริษัท A เผยแพร่ ทะเบียน หรือบันทึก onboarding ของคุณ"
+  ],
+  [
+   "สิ่งนี้พิสูจน์ว่ามีคนอนุมัติหรือไม่?",
+   "ไม่ มันพิสูจน์ว่าคีย์เอเจนต์ใดลงนามแต่ละระเบียนและในลำดับใด ใครควบคุมคีย์นั้นเป็นอีกคำถามหนึ่ง"
+  ]
+ ]
+}

@@ -15,10 +15,35 @@ export const AGENTS = [
     mcp: `add this to the project's Cursor MCP config (.cursor/mcp.json): {"mcpServers":{"vernot":{"command":"npx","args":["-y","${MCP_PKG}"]}}}` },
   { id: "codex", name: "Codex", covers: "OpenAI Codex CLI and the Codex IDE extension", shell: true,
     mcp: `codex mcp add vernot -- npx -y ${MCP_PKG}` },
-  { id: "other", name: "Other coding agents", covers: "GitHub Copilot agent mode, Gemini CLI, Windsurf, Aider, Cline and any agent that can run commands", shell: true,
+  { id: "copilot", name: "GitHub Copilot", covers: "Copilot agent mode in VS Code and the Copilot coding agent", shell: true,
+    mcp: `add this to .vscode/mcp.json: {"servers":{"vernot":{"type":"stdio","command":"npx","args":["-y","${MCP_PKG}"]}}}` },
+  { id: "other", name: "Other coding agents", covers: "Gemini CLI, Windsurf, Aider, Cline and any agent that can run commands", shell: true,
     mcp: `add a stdio MCP server named "vernot" that runs: npx -y ${MCP_PKG}` },
   { id: "chat", name: "ChatGPT, Claude or Gemini chat", covers: "chat assistants that cannot run commands on your machine", shell: false },
   { id: "mcp", name: "MCP clients", covers: "Claude Desktop, Windsurf, VS Code and other MCP clients, after you add the server", shell: false, mcpOnly: true },
+];
+
+/** Standing rules to keep in the repo, so later agent sessions use VERNOT the same way. */
+export function repoRules(site = SITE.url) {
+  return `# VERNOT
+This project signs agent messages with VERNOT (post quantum, ML-DSA-44).
+Read ${site}/llms.txt before changing VERNOT code. Use it, not memory: the API is newer than your training.
+
+- Packages: @vernotprotocol/sdk (TypeScript, Node 20.19+) and vernot (Python 3.10+). Same wire.
+- Keys: loadOrCreateIdentity() (Python: load_or_create_identity()) keeps the secret key in ~/.vernot. Never print, log or commit it. Share only publicRecord(me).
+- Verify naming the sender you expect: rx.verify(envelope, { from: keyId }) (Python: rx.verify(envelope, from_=key_id)). Act only when the result is actionable.
+- A refused message stays refused. Never fall back to an unsigned path, and never resend a message refused as a replay.
+- MCP and A2A: use withVernot, vernotFetch and withVernotA2A, not hand built envelopes.
+- Records of what an agent did: Trail and verifyTrail() (Python: Trail and verify_trail()). Call seal() at the end.
+- Stamping is optional and needs a VERNOT Cloud API key from the VERNOT_API_KEY environment variable. Register each agent key once first with registerAgentKey() (Python: register_agent_key()). Never write an API key into code.`;
+}
+
+/** Where each tool reads standing project instructions. */
+export const RULE_FILES = [
+  ["Claude Code", "CLAUDE.md"],
+  ["Cursor", ".cursor/rules/vernot.mdc (add a first block: ---, alwaysApply: true, ---)"],
+  ["GitHub Copilot", ".github/copilot-instructions.md"],
+  ["Codex, Gemini CLI and others", "AGENTS.md"],
 ];
 
 const docs = (site) => `${site}/llms.txt, then ${site}/quickstart.md`;
@@ -121,7 +146,7 @@ export function cloudPrompts({ site = SITE.url, launch = SITE.launch, api }) {
 export const agentSetup = {
   path: "agent-setup.html", side: true,
   title: "Set up VERNOT with your AI agent",
-  description: "Copy one prompt into Claude Code, Cursor, Codex, ChatGPT or any MCP client and let your agent install VERNOT and sign its first quantum safe message.",
+  description: "Copy one prompt into Claude Code, Cursor, GitHub Copilot, Codex, ChatGPT or any MCP client and let your agent install VERNOT and sign its first quantum safe message.",
   schema: ["org", "techarticle"], crumbs: [["Set up with your agent"]],
   body: `
 <h1>Set up with your agent</h1>
@@ -135,11 +160,17 @@ ${AGENTS.map((a, i) => `<div class="tabpanel" role="tabpanel" id="tp-${a.id}" ar
 ${a.mcpOnly ? `<pre><code>${esc(MCP_JSON)}</code></pre><p class="small">Claude Desktop: <code>claude_desktop_config.json</code>. Windsurf: <code>mcp_config.json</code>. VS Code: <code>.vscode/mcp.json</code>, with <code>"servers"</code> in place of <code>"mcpServers"</code> and <code>"type": "stdio"</code>. Restart the client; it should list four <code>vernot_*</code> tools.</p>` : ""}
 <pre class="agent-prompt"><code>${esc(agentPrompt(a.id))}</code></pre>
 </div>`).join("\n")}
+<h2 id="keep-rules">Keep the rules in your repo</h2>
+<p>Paste this into the file your tool reads on every session, so later changes use VERNOT the same way.</p>
+<table><thead><tr><th>Tool</th><th>File</th></tr></thead><tbody>
+${RULE_FILES.map(([t, f]) => `<tr><td>${esc(t)}</td><td><code>${esc(f)}</code></td></tr>`).join("\n")}
+</tbody></table>
+<pre class="repo-rules agent-prompt" id="repo-rules"><code>${esc(repoRules())}</code></pre>
 <h2 id="what-it-does">What the agent will and will not do</h2>
 <ul>
 <li><b>Will:</b> read <a href="/llms.txt">llms.txt</a> and the <a href="/quickstart.html">quickstart</a>, install <code>@vernotprotocol/sdk</code> or <code>vernot</code>, write one new script and run it.</li>
 <li><b>Will not:</b> ask for an API key, print a secret key, sign you up, accept terms or pay. Keys are made on your machine and stay in <code>~/.vernot</code>.</li>
 <li><b>VERNOT Cloud:</b> the dashboard's Get started page has its own prompt that also registers your agent's key. An agent only ever gets a sandbox key, from an environment variable you set; live keys stay with you.</li>
 </ul>
-<p class="small">Prefer to do it yourself? The <a href="/quickstart.html">quickstart</a> is five steps.</p>`,
+<p class="small">Prefer to do it yourself? <code>npx create-vernot-app my-agent</code> makes a working example in one command, and the <a href="/quickstart.html">quickstart</a> is five steps.</p>`,
 };

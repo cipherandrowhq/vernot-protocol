@@ -16,10 +16,12 @@ import * as signableNs from "../../../src/vernot/signable";
 import * as replayNs from "../../../src/vernot/replayGuard";
 import * as batchNs from "../../../src/vernot/batchStream";
 import * as verifierNs from "../../../src/vernot/verifier";
+import * as idFileNs from "../../../src/vernot/identityFile";
+import * as envNs from "../../../src/vernot/mcpEnvelope";
 import { fileReplayGuard } from "./replayFile.js";
 
 const cjs = <T>(ns: T): T => ((ns as { default?: T }).default ?? ns);
-const nq = cjs(nqNs), bqe = cjs(bqeNs), signable = cjs(signableNs), replay = cjs(replayNs), batch = cjs(batchNs), verifier = cjs(verifierNs);
+const nq = cjs(nqNs), bqe = cjs(bqeNs), signable = cjs(signableNs), replay = cjs(replayNs), batch = cjs(batchNs), verifier = cjs(verifierNs), idFile = cjs(idFileNs), env = cjs(envNs);
 import type { VernotJ } from "../../../src/vernot/core";
 
 export interface Keys {
@@ -27,6 +29,8 @@ export interface Keys {
   signSecret: Uint8Array;
   kemPublic: Uint8Array;
   kemSecret: Uint8Array;
+  /** Where the signing key came from (identity.json, or a keys.json made by 0.1.0). */
+  signSource: string;
 }
 
 const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
@@ -34,24 +38,48 @@ const unb64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
 
 export function home(): string {
-  return process.env.VERNOT_HOME ?? join(homedir(), ".vernot");
+  return process.env.VERNOT_HOME || join(homedir(), ".vernot");
 }
 
-/** Load this agent's keys, creating them on first use. */
-export function loadKeys(dir = home()): Keys {
+/**
+ * This machine's ML-DSA-44 signing key: ONE key for the tools, `vernot-mcp key`, `run` and the
+ * trail viewer. It lives in identity.json (the SDK's and Python's file). 0.1.0 also made a second
+ * signing key in keys.json for the tools; where only that one exists (a tools-only install), it is
+ * kept so peers that pinned it still verify. Where both exist, identity.json wins: it is the key
+ * `vernot-mcp key` printed, which is what the docs tell people to give their peers.
+ */
+export async function signingKey(dir = home()): Promise<{ publicKey: Uint8Array; secretKey: Uint8Array; keyId: string; source: string; alg: "ML-DSA-44" }> {
+  const idPath = join(dir, "identity.json"), legacy = join(dir, "keys.json");
+  if (!existsSync(idPath) && existsSync(legacy)) {
+    const j = JSON.parse(readFileSync(legacy, "utf8"));
+    if (typeof j.sign_public === "string" && typeof j.sign_secret === "string") {
+      const publicKey = unb64(j.sign_public);
+      return { publicKey, secretKey: unb64(j.sign_secret), keyId: await keyId(publicKey), source: legacy, alg: "ML-DSA-44" };
+    }
+  }
+  const id = await idFile.loadOrCreateIdentity(idPath);
+  if (id.alg !== "ML-DSA-44") throw new Error(`${idPath} holds an ${id.alg} key; the MCP tools sign with ML-DSA-44 only`);
+  return { publicKey: id.publicKey, secretKey: id.secretKey, keyId: id.keyId, source: idPath, alg: "ML-DSA-44" };
+}
+
+/** This agent's keys, made on first use: the signing key (see signingKey) and the X-Wing encryption key in keys.json. */
+/** The parsed file, or {} when it does not exist (one read, no separate exists check). */
+function readJsonIfPresent(file: string): Record<string, string> {
+  try { return JSON.parse(readFileSync(file, "utf8")); } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return {}; throw e; }
+}
+
+export async function loadKeys(dir = home()): Promise<Keys> {
+  const s = await signingKey(dir);
   const file = join(dir, "keys.json");
-  if (!existsSync(file)) {
+  let j: Record<string, string> = readJsonIfPresent(file);
+  if (typeof j.kem_public !== "string" || typeof j.kem_secret !== "string") {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const s = ml_dsa44.keygen(randomBytes(32));
     const k = ml_kem768_x25519.keygen(randomBytes(32));
-    writeFileSync(file, JSON.stringify({
-      sign_public: b64(s.publicKey), sign_secret: b64(s.secretKey),
-      kem_public: b64(k.publicKey), kem_secret: b64(k.secretKey),
-    }), { mode: 0o600 });
+    j = { ...j, kem_public: b64(k.publicKey), kem_secret: b64(k.secretKey) };
+    writeFileSync(file, JSON.stringify(j), { mode: 0o600 });
     chmodSync(file, 0o600);
   }
-  const j = JSON.parse(readFileSync(file, "utf8"));
-  return { signPublic: unb64(j.sign_public), signSecret: unb64(j.sign_secret), kemPublic: unb64(j.kem_public), kemSecret: unb64(j.kem_secret) };
+  return { signPublic: s.publicKey, signSecret: s.secretKey, kemPublic: unb64(j.kem_public), kemSecret: unb64(j.kem_secret), signSource: s.source };
 }
 
 export async function keyId(pk: Uint8Array): Promise<string> {
@@ -94,13 +122,13 @@ export function check(d: Draft): { ok: true; message: VernotJ } | { ok: false; e
 export async function sign(d: Draft, recipientKeyId: string, keys: Keys) {
   const message = complete(d);
   const wire = await nq.encodeVernotNQ2(message, keys.signSecret, keys.signPublic, recipientKeyId);
-  return { format: "VERNOT-NQ v2", to: recipientKeyId, wire_b64: b64(wire), message, ...(await publicKeys(keys)) };
+  return { format: "VERNOT-NQ v2", to: recipientKeyId, envelope: env.toEnvelope(wire), wire_b64: b64(wire), message, ...(await publicKeys(keys)) };
 }
 
 export async function encrypt(d: Draft, recipientPublicKeyB64: string, keys: Keys) {
   const message = complete(d);
   const wire = await bqe.encodeVernotBQE(message, keys.signSecret, keys.signPublic, unb64(recipientPublicKeyB64));
-  return { format: "VERNOT-BQE", wire_b64: b64(wire), message_id: message.id, ...(await publicKeys(keys)) };
+  return { format: "VERNOT-BQE", envelope: env.toEnvelope(wire), wire_b64: b64(wire), message_id: message.id, ...(await publicKeys(keys)) };
 }
 
 // Kept on disk in VERNOT_HOME, so a restarted server still refuses a replay.
@@ -137,20 +165,43 @@ export async function pinnedPeers(keys: Keys, dir = home()): Promise<Peer[]> {
  * Picks the sender's key from the pinned peers only. The key a caller passes is used to choose
  * among them, never trusted on its own: a model can be talked into passing an attacker's key.
  */
-export async function pinnedSender(keys: Keys, sender: { key_id?: string; public_key_b64?: string }): Promise<Peer | { error: "unknown_sender" | "sender_required" }> {
+export async function pinnedSender(keys: Keys, sender: { key_id?: string; public_key_b64?: string }, wire?: Uint8Array): Promise<Peer | { error: "key_unknown" | "key_mismatch" }> {
   const peers = await pinnedPeers(keys);
   let id = sender.key_id;
   if (!id && sender.public_key_b64) id = await keyId(unb64any(sender.public_key_b64));
-  if (!id) return { error: "sender_required" };
+  // Not given: read it from the wire (spec 6.3 key_id). It still has to be a pinned peer.
+  if (!id && wire) id = wireKeyId(wire);
+  if (!id) return { error: "key_unknown" };
   const p = peers.find((x) => x.key_id === id);
-  if (!p) return { error: "unknown_sender" };
-  if (sender.public_key_b64 && Buffer.compare(Buffer.from(unb64any(sender.public_key_b64)), Buffer.from(p.public_key)) !== 0) return { error: "unknown_sender" };
+  if (!p) return { error: "key_unknown" };
+  if (sender.public_key_b64 && Buffer.compare(Buffer.from(unb64any(sender.public_key_b64)), Buffer.from(p.public_key)) !== 0) return { error: "key_mismatch" };
   return p;
 }
 
-export async function verify(wireB64: string, senderPublicKeyB64: string, keys: Keys, opts: { allowBatch?: boolean } = {}) {
+/** The signer's key_id as the wire states it (NQ, NQ2, BQE), or undefined. Not a check: the signature is. */
+export function wireKeyId(wire: Uint8Array): string | undefined {
+  try { return env.toEnvelope(wire).key_id; } catch { return undefined; }
+}
+
+/**
+ * The wire from what a caller passed: a spec 6.3 envelope (object or JSON text, as the SDK and
+ * withVernot send it), or the wire bytes in base64 or base64url.
+ */
+export function wireFrom(input: { wire_b64?: string; envelope?: unknown }): Uint8Array {
+  if (input.envelope !== undefined && input.envelope !== null && input.envelope !== "") {
+    let e = input.envelope;
+    if (typeof e === "string") { try { e = JSON.parse(e); } catch { throw new Error("invalid_message: envelope is not JSON"); } }
+    return env.fromEnvelope(e);
+  }
+  if (typeof input.wire_b64 !== "string" || !input.wire_b64) throw new Error("invalid_message: give wire_b64 or envelope");
+  const t = input.wire_b64.trim();
+  if (t.startsWith("{")) return wireFrom({ envelope: t }); // an envelope pasted into wire_b64
+  return unb64any(t);
+}
+
+export async function verify(wireIn: string | Uint8Array, senderPublicKeyB64: string, keys: Keys, opts: { allowBatch?: boolean } = {}) {
   const guard = replayGuard();
-  const wire = unb64(wireB64);
+  const wire = typeof wireIn === "string" ? unb64any(wireIn) : wireIn;
   const pk = unb64any(senderPublicKeyB64);
   if (wire[0] === batch.NB) {
     // Batch-signed log message (spec 8.6): off unless the caller opts in.
@@ -173,12 +224,9 @@ export async function verify(wireB64: string, senderPublicKeyB64: string, keys: 
       ? { verified: true, format: "VERNOT-NQ v2", sender_key_id: r.keyId, message: r.msg }
       : { verified: false, format: "VERNOT-NQ v2", sender_key_id: r.keyId, reject_reason: r.rejectReason };
   }
-  if (wire[0] === 0x0f) {
-    const r = await nq.decodeVernotNQ(wire, pk, { replayGuard: guard });
-    return r.verified
-      ? { verified: true, format: "VERNOT-NQ", sender_key_id: r.keyId, message: r.msg }
-      : { verified: false, format: "VERNOT-NQ", sender_key_id: r.keyId, reject_reason: r.rejectReason };
-  }
+  // Legacy forms have no recipient binding (spec 8.2, 9.4): refused, as the reference verifier does by default.
+  if (wire[0] === 0x0f) return { verified: false, format: "VERNOT-NQ", reject_reason: "legacy_version" };
+  if (wire[0] === 0x08 && (wire[4] === 0x01 || wire[4] === 0x02)) return { verified: false, format: "VERNOT-BQE", reject_reason: "legacy_suite" };
   if (wire[0] === 0x08) {
     const r = await bqe.decodeVernotBQE(wire, pk, keys.kemSecret, { replayGuard: guard });
     return r.verified

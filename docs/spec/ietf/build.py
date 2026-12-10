@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "VERNOT-SPEC.md"
 DOCNAME = "draft-cipherandrow-vernot-00"
-DATE = "2026-12-03"
+DATE = os.environ.get("DRAFT_DATE", "2026-12-03")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
 
 FRONT = f"""---
 title: "VERNOT: Verified Notation for AI Agent Messages"
@@ -89,11 +89,13 @@ EXTRA_REFS = {
     "XWING": ("X-Wing: general-purpose hybrid post-quantum KEM", None, "2026-09-23", "https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/11/", "Internet-Draft draft-connolly-cfrg-xwing-kem-11"),
     "A2A": ("Agent2Agent (A2A) Protocol Specification, version 1.0", "Linux Foundation", "2026", "https://a2a-protocol.org/", None),
     "MCP": ("Model Context Protocol Specification, revision 2026-07-28", "Model Context Protocol", "2026-07-28", "https://modelcontextprotocol.io/specification/2026-07-28", None),
+    "JOSE-MLDSA": ("ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)", None, "2026-05", "https://www.rfc-editor.org/info/rfc9964", "RFC 9964"),
     "C2SP": ("tlog-checkpoint and signed-note", "C2SP", "2024", "https://c2sp.org/tlog-checkpoint", None),
     "OTS": ("OpenTimestamps", "OpenTimestamps", "2016", "https://opentimestamps.org/", None),
     "REKOR": ("Rekor transparency log", "Sigstore", "2026", "https://docs.sigstore.dev/logging/overview/", None),
 }
 XWING_AUTHORS = ["D. Connolly", "P. Schwabe", "B. E. Westerbaan"]
+PERSON_AUTHORS = {"XWING": XWING_AUTHORS, "JOSE-MLDSA": ["M. Prorock", "O. Steele"]}
 
 ASCII = {"–": "-", "—": "-", "…": "...", "→": "->", " ": " "}
 
@@ -103,9 +105,9 @@ def yaml_ref(key):
         return f"  {key}:"
     title, org, date, target, series = EXTRA_REFS[key]
     lines = [f"  {key}:", f"    title: \"{title}\"", f"    target: {target}", f"    date: {date}"]
-    if key == "XWING":
+    if key in PERSON_AUTHORS:
         lines.append("    author:")
-        lines += [f"      - name: {a}" for a in XWING_AUTHORS]
+        lines += [f"      - name: {a}" for a in PERSON_AUTHORS[key]]
     else:
         lines += ["    author:", f"      - org: {org}"]
     if series:

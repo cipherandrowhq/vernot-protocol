@@ -1,12 +1,13 @@
 /**
  * Gateway stamping: sends every envelope the gateway signs to a VERNOT stamp service
- * (POST /api/vernot/stamp) and keeps the receipt it gets back, keyed by the wire's SHA-256.
+ * (POST /v1/stamp) and keeps the receipt it gets back, keyed by the wire's SHA-256.
  *
  * best_effort (default): the message goes out at once; stamping runs beside it, with retries
  * on 503. required: the gateway waits for the receipt and refuses to send what it could not stamp.
  *
- * blind (spec 10.4.1): send key_id, mu and the signature instead of the wire, so no message
- * content leaves the gateway. The receipt then proves who signed which digest, and when.
+ * blind (spec 10.4.1, the default): send key_id, mu and the signature instead of the wire, so no
+ * message content leaves the gateway. The receipt then proves who signed which digest, and when.
+ * blind: false sends the full wire; the account must have opted in to full stamps.
  */
 import type { Receipt } from "../receipts/attestation";
 import { fromB64url } from "../mcpEnvelope";
@@ -33,7 +34,7 @@ export interface ReceiptStore {
 }
 
 export interface StampConfig {
-  /** Full stamp endpoint, e.g. https://<vernot cloud>/api/vernot/stamp. */
+  /** Full stamp endpoint, e.g. https://<vernot cloud>/v1/stamp. */
   url: string;
   /** VERNOT Cloud API key, sent as x-api-key. */
   apiKey: string;
@@ -44,7 +45,7 @@ export interface StampConfig {
   timeoutMs?: number;
   /** Attempts on 503 or network errors. Default 3. */
   attempts?: number;
-  /** Send blind requests (spec 10.4.1) by default. A route's `blind` overrides it. */
+  /** Send blind requests (spec 10.4.1). Default true; false sends full wires. A route's `blind` overrides it. */
   blind?: boolean;
   /** Called once per stamp with its final record. */
   onResult?: (rec: StampRecord) => void;
@@ -73,8 +74,8 @@ export function ownEnvelopes(value: unknown, keyId: string, out: EnvelopeLike[] 
   return out;
 }
 
-/** Binary wires only: the stamp service takes NQ, NQ2, NQ3 and BQE, not the JSON form. */
-const STAMPABLE = new Set(["NQ", "NQ2", "NQ3", "BQE"]);
+/** Binary wires only: the stamp service takes NQ, NQ2 to NQ6 and BQE, not the JSON form. */
+const STAMPABLE = new Set(["NQ", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "BQE"]);
 export const stampable = (e: { format: string }) => STAMPABLE.has(e.format);
 
 async function sha256Hex(b: Uint8Array): Promise<string> {
@@ -101,7 +102,7 @@ export class GatewayStamper {
   }
 
   /** Stamps one wire (base64url) and stores the outcome. Never throws. */
-  stamp(wireB64: string, blind = this.cfg.blind === true): Promise<StampRecord> {
+  stamp(wireB64: string, blind = this.cfg.blind !== false): Promise<StampRecord> {
     return this.track(this.run(wireB64, blind));
   }
 
@@ -124,7 +125,7 @@ export class GatewayStamper {
    */
   async stampAll(value: unknown, keyId: string, blind?: boolean): Promise<StampRecord | null> {
     const envs = ownEnvelopes(value, keyId).filter(stampable);
-    const runs = envs.map((e) => this.stamp(e.wire, blind ?? this.cfg.blind === true));
+    const runs = envs.map((e) => this.stamp(e.wire, blind ?? this.cfg.blind !== false));
     if (this.mode !== "required") return null;
     for (const r of await Promise.all(runs)) if (r.status !== "stamped") return r;
     return null;

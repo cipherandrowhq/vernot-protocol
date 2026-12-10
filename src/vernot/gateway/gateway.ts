@@ -14,19 +14,24 @@
  * With `stamp` set, every envelope this gateway signs is also sent to a VERNOT stamp
  * service, and the receipt is kept for GET /v1/receipts/<sha256 of the wire>.
  *
- * /out and /v1 need the local bearer token. /in is gated by signatures alone.
+ * /out, /v1/verify and /v1/receipts need the local bearer token. /v1/sign needs the separate
+ * operator token (signToken) and is off without it. /in is gated by signatures alone.
  * Every decision is written to the audit hook as one event: ids, keys and hashes, never content.
+ *
+ * `plugins` can add checks around this flow (see GatewayPlugin). With none, nothing changes.
  */
 import type { VernotJ } from "../core";
 import { vernot, freshId, type VernotIdentity, type Vernot, type WireFormat } from "../sdk";
 import { StaticKeyResolver, type KeyRecord, type KeyResolver } from "../verifier";
+import type { DelegationGrant, DelegationPolicy } from "../delegation";
 import { ReplayGuard } from "../replayGuard";
-import { jcs, signedContent, contentSigns, b64url } from "../mcpEnvelope";
+import { jcs, signedContent, contentSigns, b64url, fromB64url } from "../mcpEnvelope";
 import { parseIJson } from "../ijson";
 import { bytesToHex } from "../codebook";
 import { VernotMcpTransport, type JsonRpcMessage, type McpTransport } from "../wrap/mcp";
-import { vernotFetch, withVernotA2A } from "../wrap/a2a";
+import { vernotFetch, withVernotA2A, SIGNER_HEADERS } from "../wrap/a2a";
 import { GatewayStamper, ownEnvelopes, stampable, type StampConfig, type StampRecord } from "./stamp";
+import { formatReceiptHeader, pointerFor, MAX_RECEIPT_ITEMS, RECEIPT_HEADER, type ReceiptPointer } from "../receipts/receiptHeader";
 
 export type RouteKind = "json" | "mcp" | "a2a";
 
@@ -55,7 +60,8 @@ export interface AuditEvent {
   at: string;
   route: string;
   direction: "out" | "in" | "local";
-  kind: RouteKind | "sign" | "verify" | "stamp";
+  /** A route kind, a local action, or a plugin's own name. */
+  kind: RouteKind | "sign" | "verify" | "stamp" | (string & {});
   outcome: "ok" | "refused" | "error";
   reason?: string;
   /** Signer of a verified inbound message, or the peer an outbound one went to. */
@@ -71,8 +77,13 @@ export interface GatewayConfig {
   /** Trusted peer keys: records, or a registry-backed resolver. */
   peers: KeyRecord[] | KeyResolver;
   routes: GatewayRoute[];
-  /** Bearer token for /out and /v1. Unset = those endpoints answer 503 (fail closed). */
+  /** Bearer token for /out, /v1/verify and /v1/receipts. Unset = those endpoints answer 503 (fail closed). */
   localToken?: string;
+  /**
+   * Operator token for POST /v1/sign, which signs any message outside the routes' checks. Unset =
+   * /v1/sign answers 503 sign_disabled. Must differ from localToken, so apps that call /out cannot sign freely.
+   */
+  signToken?: string;
   /** "binary" (NQ2, default) or "json" (SJ1). */
   format?: WireFormat;
   /** Share one across replicas (spec 11.2). Default: in memory. */
@@ -84,12 +95,117 @@ export interface GatewayConfig {
   /** Largest request body read. Default 1 MiB. */
   maxBodyBytes?: number;
   now?: () => number;
+  /** Extra checks, run in order. Unset or empty = none. */
+  plugins?: GatewayPlugin[];
 }
 
+/** What a plugin gets when the gateway starts. */
+export interface GatewayHost {
+  identity: VernotIdentity;
+  /** The key resolver so far (the config's peers, as changed by earlier plugins). */
+  peers: KeyResolver;
+  replayGuard: ReplayGuard;
+  now: () => number;
+  audit: (e: Omit<AuditEvent, "at">) => void;
+  /** Checks the local bearer token: null when it is good, else the refusal to send. */
+  localAuth: (req: Request) => Response | null;
+  /** Checks the /v1/sign token (signToken): null when it is good, else the refusal to send. */
+  signAuth: (req: Request) => Response | null;
+}
+
+/** What a plugin may change about how the gateway signs and verifies. */
+export interface GatewayPluginKeys {
+  /** Replaces the key resolver (it should wrap host.peers). */
+  resolver?: KeyResolver;
+  /** Grant chain added to every message this gateway signs (spec 12.8). */
+  delegation?: DelegationGrant[];
+  /** Grant chain policy for inbound MCP and A2A calls. */
+  checkDelegation?: DelegationPolicy;
+  /** Changes an inbound route's allow list. */
+  allow?: (list: string[] | undefined) => string[] | undefined;
+  /**
+   * Replaces the local token check on a path the gateway serves itself (/out/<route>, /v1/sign,
+   * /v1/verify, /v1/receipts/<sha256>): null to admit, a response to refuse, undefined to leave it to the token.
+   */
+  localAuth?: (req: Request, path: string) => Response | null | undefined;
+}
+
+/** An outbound call before it is signed. */
+export interface GatewayOutboundCall {
+  route: GatewayRoute;
+  req: Request;
+  /** The request body as received, and parsed. */
+  text: string;
+  body: unknown;
+  /** MCP: the JSON-RPC method, and for tools/call the tool name. */
+  method?: string;
+  tool?: string;
+  /** Tool arguments (MCP tools/call), A2A params, or the JSON body. */
+  payload: unknown;
+  rpcId?: unknown;
+}
+
+export interface GatewayOutboundResult {
+  /** Send this instead of making the call. */
+  response?: Response;
+  /** Signed metadata for the call (JSON calls, MCP tools/call, A2A sends; keys under a reserved or private prefix). */
+  metadata?: Record<string, string>;
+  /** Changes the JSON-RPC message before it is signed (MCP routes). */
+  rewrite?: (m: JsonRpcMessage) => JsonRpcMessage;
+}
+
+/** A verified inbound call before it reaches the service. */
+export interface GatewayInboundCall {
+  route: GatewayRoute;
+  /** JSON routes: the verified message and the body. */
+  msg?: VernotJ;
+  /** The verified signer (JSON calls, signed MCP calls, A2A sends). Undefined for unsigned methods and MCP notifications. */
+  signer?: string;
+  body?: unknown;
+  /** MCP and A2A routes: the JSON-RPC message (signed parts already checked). */
+  rpc?: JsonRpcMessage;
+}
+
+export interface GatewayInboundResult {
+  /** Refuse the call with this reason. */
+  refuse?: string;
+  /** MCP and A2A: forward this message instead. It keeps the original id. */
+  rpc?: JsonRpcMessage;
+}
+
+/**
+ * An extension of the gateway. Every hook is optional and runs in plugin order. Audit events
+ * from plugins carry ids and hashes, never content.
+ */
+export interface GatewayPlugin {
+  name: string;
+  /** Rewrites the config before it is checked. May throw to refuse a config. */
+  configure?(c: GatewayConfig): GatewayConfig;
+  /** Called once when the gateway is built. */
+  start?(host: GatewayHost): GatewayPluginKeys | void;
+  /** Serves a local path. Null: not this plugin's. `text` is null for GET. */
+  endpoint?(req: Request, path: string, text: string | null, v: Vernot): Promise<Response | null>;
+  /** Runs before every POST is handled. A response refuses the request. */
+  gate?(req: Request, path: string): Promise<Response | null>;
+  outbound?(call: GatewayOutboundCall): Promise<GatewayOutboundResult | void>;
+  inbound?(call: GatewayInboundCall): Promise<GatewayInboundResult | void>;
+  /** Sees a route's response before it is returned, and may replace it (for example to end a stream early). */
+  response?(res: Response, route: GatewayRoute): Response | Promise<Response>;
+  /**
+   * POST paths this plugin serves without any token (signature-checked only). A server in front
+   * should rate-limit them per client and cap their body size.
+   */
+  openPaths?: string[];
+}
+
+/** Message types the routes sign on a caller's behalf; /v1/sign refuses them so it cannot stand in for a route. */
+const ROUTE_TYPES = new Set(["tool_call", "tool_result", "task_request", "task_result"]);
 /** Methods the wrappers sign. They always need a signature; a route cannot open them. */
 const SIGNED_METHODS = new Set(["tools/call", "resources/read", "message/send", "SendMessage", "message/stream", "SendStreamingMessage"]);
 /** What an inbound MCP route lets through unsigned unless the route says more: the handshake and the tool list (signed when asked signed). */
 const MCP_UNSIGNED_DEFAULT = ["initialize", "ping", "notifications/initialized", "tools/list"];
+/** Tags an inbound A2A call inside the gateway; set by a2aIn only, never forwarded. */
+const A2A_CALL_HEADER = "vernot-gateway-call";
 const ROUTE_NAME = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const te = new TextEncoder();
@@ -97,6 +213,10 @@ const te = new TextEncoder();
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 const problem = (status: number, code: string) => json({ error: code }, status);
+
+async function sha256Bytes(b: Uint8Array): Promise<string> {
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
+}
 
 async function sha256Hex(s: string): Promise<string> {
   return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(s))));
@@ -136,6 +256,8 @@ export function checkGatewayConfig(c: GatewayConfig): void {
       throw new Error(`gateway: route ${key}: allowUnsigned lists method names on an inbound mcp or a2a route, and never a signed method`);
     }
   }
+  if (c.signToken !== undefined && (typeof c.signToken !== "string" || c.signToken.length < 16)) throw new Error("gateway: signToken must be at least 16 characters");
+  if (c.signToken && c.signToken === c.localToken) throw new Error("gateway: signToken must differ from localToken");
   if (c.stamp && c.format === "json") throw new Error("gateway: stamping needs format \"binary\" (the stamp service takes binary wires)");
 }
 
@@ -147,6 +269,14 @@ class StampRefused extends Error {
 export type GatewayHandler = ((req: Request) => Promise<Response>) & {
   /** Waits for stamps still in flight (tests, graceful shutdown). */
   drain(): Promise<void>;
+  /** Stamp settings in force after plugins' configure hooks (null: stamping off). */
+  readonly stamping: { mode: NonNullable<StampConfig["mode"]>; blind: boolean } | null;
+  /** Which tokens are set after plugins' configure hooks: the local token, and the /v1/sign token. */
+  readonly tokens: { local: boolean; sign: boolean };
+  /** The token check for a path, plugins' localAuth hooks included (headers only): null admits. */
+  authorize(req: Request, path: string): Response | null;
+  /** POST paths plugins serve with no token (GatewayPlugin.openPaths). */
+  readonly openPaths: readonly string[];
 };
 
 /** A resolver that only knows the keys on a route's allow list. */
@@ -173,31 +303,76 @@ async function rpcMessages(res: Response): Promise<JsonRpcMessage[]> {
   return Array.isArray(v) ? v : [v];
 }
 
+/** The parts of an outbound request plugins look at. Null when the body is not one JSON object or value. */
+function outboundCall(r: GatewayRoute, req: Request, text: string): GatewayOutboundCall | null {
+  let body: unknown;
+  try { body = r.kind === "json" ? parseIJson(text) : JSON.parse(text); } catch { return null; }
+  if (r.kind === "json") return { route: r, req, text, body, payload: body };
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const m = body as JsonRpcMessage;
+  const method = typeof m.method === "string" ? m.method : undefined;
+  if (r.kind === "a2a") return { route: r, req, text, body, method, payload: m.params ?? null, rpcId: m.id };
+  const p = (m.params ?? {}) as { name?: unknown; arguments?: unknown };
+  const tool = method === "tools/call" && typeof p.name === "string" ? p.name : undefined;
+  return { route: r, req, text, body, method, tool, payload: tool !== undefined ? p.arguments ?? {} : m.params ?? null, rpcId: m.id };
+}
+
 /** MCP headers a gateway passes through in both directions. */
 const MCP_HEADERS = ["mcp-session-id", "mcp-protocol-version"];
 const pick = (h: Headers, names: string[]) => Object.fromEntries(names.flatMap((n) => (h.get(n) ? [[n, h.get(n)!]] : [])));
 
 export function createGateway(config: GatewayConfig): GatewayHandler {
+  const plugins = config.plugins ?? [];
+  for (const p of plugins) if (p.configure) config = p.configure(config);
   checkGatewayConfig(config);
   const doFetch = config.fetch ?? fetch;
   const stamper = config.stamp ? new GatewayStamper(config.stamp, doFetch, () => new Date((config.now ?? Date.now)()).toISOString(), config.identity.publicKey) : null;
   const myKey = config.identity.keyId;
   const max = config.maxBodyBytes ?? 1 << 20;
-  const base: KeyResolver = Array.isArray(config.peers) ? new StaticKeyResolver(config.peers) : config.peers;
   // The default guard keeps its seen-set in memory, so it refuses messages signed before it was made:
   // after a restart, a message accepted before it would otherwise pass again inside the window.
   const replayGuard = config.replayGuard ?? new ReplayGuard({ now: config.now, notBeforeMs: (config.now ?? Date.now)() });
-  const common = { identity: config.identity, format: config.format, replayGuard, now: config.now };
   const nowIso = () => new Date((config.now ?? Date.now)()).toISOString();
   const audit = (e: Omit<AuditEvent, "at">) => { try { config.audit?.({ at: nowIso(), ...e }); } catch { /* never let logging break traffic */ } };
+  const localAuth = (req: Request): Response | null => {
+    if (!config.localToken) return problem(503, "local_token_not_set");
+    const h = req.headers.get("authorization") ?? "";
+    return h.startsWith("Bearer ") && sameToken(h.slice(7), config.localToken) ? null : problem(401, "unauthorized");
+  };
+  const signAuth = (req: Request): Response | null => {
+    if (!config.signToken) return problem(503, "sign_disabled");
+    const h = req.headers.get("authorization") ?? "";
+    return h.startsWith("Bearer ") && sameToken(h.slice(7), config.signToken) ? null : problem(401, "unauthorized");
+  };
+  let base: KeyResolver = Array.isArray(config.peers) ? new StaticKeyResolver(config.peers) : config.peers;
+  let delegation: DelegationGrant[] | undefined;
+  let checkDelegation: DelegationPolicy | undefined;
+  const allowFns: ((l: string[] | undefined) => string[] | undefined)[] = [];
+  const authFns: ((req: Request, path: string) => Response | null | undefined)[] = [];
+  for (const p of plugins) {
+    const k = p.start?.({ identity: config.identity, peers: base, replayGuard, now: config.now ?? Date.now, audit, localAuth, signAuth });
+    if (!k) continue;
+    if (k.resolver) base = k.resolver;
+    if (k.delegation) delegation = k.delegation;
+    if (k.checkDelegation) checkDelegation = k.checkDelegation;
+    if (k.allow) allowFns.push(k.allow);
+    if (k.localAuth) authFns.push(k.localAuth);
+  }
+  /** The token check for a path (signToken for /v1/sign, else the local token), unless a plugin decides it. */
+  const authFor = (req: Request, path: string): Response | null => {
+    for (const f of authFns) { const r = f(req, path); if (r !== undefined) return r; }
+    return path === "/v1/sign" ? signAuth(req) : localAuth(req);
+  };
+  const inAllow = (r: GatewayRoute) => allowFns.reduce<string[] | undefined>((l, f) => f(l), r.allow);
+  const common = { identity: config.identity, format: config.format, replayGuard, now: config.now, ...(delegation ? { delegation } : {}) };
+  const inCommon = { ...common, ...(checkDelegation ? { checkDelegation } : {}) };
   const routes = new Map(config.routes.map((r) => [`${r.direction}/${r.name}`, r]));
   const v: Vernot = vernot({ ...common, peers: base });
-  const inbound = new Map(config.routes.filter((r) => r.direction === "in").map((r) => [r.name, vernot({ ...common, peers: restrict(base, r.allow) })]));
+  const inbound = new Map(config.routes.filter((r) => r.direction === "in").map((r) => [r.name, vernot({ ...common, peers: restrict(base, inAllow(r)) })]));
   const a2aOutFetch = new Map(config.routes.filter((r) => r.direction === "out" && r.kind === "a2a")
     .map((r) => [r.name, vernotFetch({ ...common, peers: base, to: r.peer! }, stampingFetch(r.name))]));
   const a2aInHandler = new Map(config.routes.filter((r) => r.direction === "in" && r.kind === "a2a")
-    .map((r) => [r.name, withVernotA2A(async (req) => doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body: await req.text() }),
-      { ...common, peers: restrict(base, r.allow) })]));
+    .map((r) => [r.name, withVernotA2A((req) => a2aUpstream(r, req), { ...inCommon, peers: restrict(base, inAllow(r)) })]));
 
   /** Stamps the envelopes this gateway signed inside `value`. Returns a refusal in required mode. */
   const routeBlind = (route: string): boolean | undefined => config.routes.find((r) => r.name === route)?.blind;
@@ -207,10 +382,26 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     if (failed) audit({ route, direction: "local", kind: "stamp", outcome: "refused", reason: failed.reason ?? failed.status, body_sha256: failed.message_sha256 });
     return failed;
   }
-  const stampHeader = (value: unknown): Record<string, string> => {
+  /**
+   * Headers for a response carrying envelopes this gateway signed: `vernot-stamp`, and in required
+   * mode a `vernot-receipt` pointer to each receipt (spec 10.4.2). Best effort has no receipt yet.
+   */
+  const stampHeader = async (...values: unknown[]): Promise<Record<string, string>> => {
     if (!stamper) return {};
-    const n = ownEnvelopes(value, myKey).filter(stampable).length;
-    return n ? { "vernot-stamp": stamper.mode === "required" ? "stamped" : "pending" } : {};
+    const envs = values.flatMap((v) => ownEnvelopes(v, myKey).filter(stampable));
+    if (!envs.length) return {};
+    if (stamper.mode !== "required") return { "vernot-stamp": "pending" };
+    const out: Record<string, string> = { "vernot-stamp": "stamped" };
+    const ptrs: ReceiptPointer[] = [];
+    for (const e of envs) {
+      let sha: string;
+      try { sha = await sha256Bytes(fromB64url(e.wire)); } catch { return out; }
+      const rec = await stamper.store.get(sha);
+      if (rec?.status !== "stamped" || !rec.receipt) return out;
+      try { ptrs.push(pointerFor(sha, rec.receipt, rec.blind === true)); } catch { return out; }
+    }
+    if (ptrs.length <= MAX_RECEIPT_ITEMS) out[RECEIPT_HEADER] = formatReceiptHeader(ptrs);
+    return out;
   };
   /** True when an inbound route lets this method through without a signature. */
   const unsignedOk = (r: GatewayRoute, method: unknown): boolean =>
@@ -251,29 +442,43 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       return res;
     }
     const text = await res.text();
-    for (const v of values(text)) {
+    const vals = values(text);
+    for (const v of vals) {
       const failed = await stampOut(route, v);
       if (failed) return stampRefusal(failed);
     }
-    return new Response(text, { status: res.status, headers: res.headers });
+    const headers = new Headers(res.headers);
+    for (const [k, v] of Object.entries(await stampHeader(...vals))) headers.set(k, v);
+    return new Response(text, { status: res.status, headers });
   }
 
-  const localAuth = (req: Request): Response | null => {
-    if (!config.localToken) return problem(503, "local_token_not_set");
-    const h = req.headers.get("authorization") ?? "";
-    return h.startsWith("Bearer ") && sameToken(h.slice(7), config.localToken) ? null : problem(401, "unauthorized");
-  };
+  /**
+   * Runs the plugins' inbound hooks: a refusal reason, or the (possibly changed) JSON-RPC message.
+   * A replacement keeps the original id, so the answer still matches the call.
+   */
+  async function admitIn(call: GatewayInboundCall): Promise<{ refuse: string } | { rpc?: JsonRpcMessage }> {
+    let rpc = call.rpc;
+    for (const p of plugins) {
+      const out = await p.inbound?.({ ...call, rpc });
+      if (out?.refuse) return { refuse: out.refuse };
+      if (out?.rpc) {
+        const { id: _id, ...rest } = out.rpc;
+        rpc = call.rpc?.id === undefined ? rest as JsonRpcMessage : { ...rest, id: call.rpc.id } as JsonRpcMessage;
+      }
+    }
+    return { rpc };
+  }
 
   // ─── JSON routes ──────────────────────────────────────────────────────────
   // Wire between gateways: { "vernot": <envelope>, "body": <JSON> }. The envelope signs the
   // JCS form of body (or its digest when over 64 KiB) plus the route name.
 
-  async function jsonOut(r: GatewayRoute, text: string): Promise<Response> {
+  async function jsonOut(r: GatewayRoute, text: string, extraMeta: Record<string, string> = {}): Promise<Response> {
     let body: unknown;
     try { body = parseIJson(text); } catch { return problem(400, "body_not_json"); }
     const canon = jcs(body);
     const id = freshId("req");
-    const msg: VernotJ = { id, type: "task_request", content: await signedContent(canon), confidence: null, metadata: { vernot_route: r.name }, timestamp: nowIso(), signature: "" };
+    const msg: VernotJ = { id, type: "task_request", content: await signedContent(canon), confidence: null, metadata: { ...extraMeta, vernot_route: r.name }, timestamp: nowIso(), signature: "" };
     const ev = { route: r.name, direction: "out" as const, kind: "json" as const, peer: r.peer, message_id: id, body_sha256: await sha256Hex(canon) };
     const envelope = await v.sign(msg, r.peer!);
     const refused = await stampOut(r.name, envelope);
@@ -294,7 +499,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const status = vr.msg.metadata.vernot_status;
     const code = typeof status === "number" && Number.isInteger(status) && status >= 200 && status <= 599 ? status : 200;
     audit({ ...ev, outcome: "ok", status: code });
-    return json(wire.body, code, stampHeader(envelope));
+    return json(wire.body, code, await stampHeader(envelope));
   }
 
   async function jsonIn(r: GatewayRoute, text: string): Promise<Response> {
@@ -311,6 +516,10 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       audit({ ...ev2, outcome: "refused", reason: "binding_mismatch" });
       return problem(403, "binding_mismatch");
     }
+    if (plugins.length) {
+      const a = await admitIn({ route: r, msg: vr.msg, signer: vr.keyId, body: wire.body ?? null });
+      if ("refuse" in a) { audit({ ...ev2, outcome: "refused", reason: a.refuse }); return problem(403, a.refuse); }
+    }
     let up: Response;
     try { up = await doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body: canon }); } catch {
       audit({ ...ev2, outcome: "error", reason: "upstream_unreachable" });
@@ -326,23 +535,24 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const refused = await stampOut(r.name, replyEnv);
     if (refused) { audit({ ...ev2, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(refused); }
     audit({ ...ev2, outcome: "ok", status: up.status });
-    return json({ vernot: replyEnv, body: out });
+    return json({ vernot: replyEnv, body: out }, 200, await stampHeader(replyEnv));
   }
 
   // ─── MCP routes (Streamable HTTP, request/response) ─────────────────────────
   // tools/call and its result are signed by the stock MCP wrapper; other methods pass through.
 
-  async function mcpOut(r: GatewayRoute, req: Request, text: string): Promise<Response> {
+  async function mcpOut(r: GatewayRoute, req: Request, text: string, rewrite?: (m: JsonRpcMessage) => JsonRpcMessage, meta: Record<string, string> = {}): Promise<Response> {
     let m: JsonRpcMessage;
     try { m = JSON.parse(text) as JsonRpcMessage; } catch { return problem(400, "body_not_json"); }
     if (Array.isArray(m)) return problem(400, "batch_not_supported");
     let signed: JsonRpcMessage | null = null;
     const inner: McpTransport = { start: async () => {}, close: async () => {}, send: async (x) => { signed = x; } };
-    const w = new VernotMcpTransport(inner, { ...common, peers: base, to: r.peer });
+    const w = new VernotMcpTransport(inner, { ...common, peers: base, to: r.peer, ...(Object.keys(meta).length ? { metadata: meta } : {}) });
     let settle!: (x: JsonRpcMessage) => void;
     const answer = new Promise<JsonRpcMessage>((res) => { settle = res; });
     w.onmessage = (x) => { if (m.id !== undefined && x.id === m.id) settle(x); };
     w.onerror = () => {};
+    if (rewrite) m = rewrite(m);
     await w.send(m);
     const ev = { route: r.name, direction: "out" as const, kind: "mcp" as const, peer: r.peer };
     const refused = await stampOut(r.name, signed);
@@ -364,7 +574,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const out = await answer;
     const reason = (out.error?.data as { vernot?: string } | undefined)?.vernot;
     audit({ ...ev, outcome: reason ? "refused" : "ok", ...(reason ? { reason } : {}) });
-    return json(out, 200, { ...passHeaders, ...stampHeader(signed) });
+    return json(out, 200, { ...passHeaders, ...(await stampHeader(signed)) });
   }
 
   async function mcpIn(r: GatewayRoute, req: Request, text: string): Promise<Response> {
@@ -389,16 +599,32 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     if (m.id === undefined) {
       // A call or read without an id would skip the signature check, so it never reaches the server.
       if (m.method === "tools/call" || m.method === "resources/read") { audit({ ...ev, outcome: "refused", reason: "signature_required" }); return problem(403, "signature_required"); }
-      try { await forward(m); } catch { return problem(502, "upstream_unreachable"); }
+      let note = m;
+      if (plugins.length) {
+        const a = await admitIn({ route: r, rpc: m, signer: undefined });
+        if ("refuse" in a) { audit({ ...ev, outcome: "refused", reason: a.refuse }); return problem(403, a.refuse); }
+        note = a.rpc ?? m;
+      }
+      try { await forward(note); } catch { return problem(502, "upstream_unreachable"); }
       return new Response(null, { status: 202, headers: upHeaders });
     }
     let settle!: (x: JsonRpcMessage) => void;
     const answer = new Promise<JsonRpcMessage>((res) => { settle = res; });
     const inner: McpTransport = { start: async () => {}, close: async () => {}, send: async (x) => { if (x.id === m.id) settle(x); } };
-    const w = new VernotMcpTransport(inner, { ...common, peers: restrict(base, r.allow) });
+    const w = new VernotMcpTransport(inner, { ...inCommon, peers: restrict(base, inAllow(r)) });
     w.onerror = () => {};
-    w.onmessage = (plain) => {
+    w.onmessage = (verified) => {
       void (async () => {
+        let plain = verified;
+        if (plugins.length) {
+          const a = await admitIn({ route: r, rpc: verified, signer: verified.id !== undefined ? w.signerOf(verified.id) : undefined });
+          if ("refuse" in a) {
+            audit({ ...ev, outcome: "refused", reason: a.refuse });
+            await w.send({ jsonrpc: "2.0", id: verified.id, error: { code: -32050, message: `vernot: ${a.refuse}`, data: { vernot: a.refuse } } });
+            return;
+          }
+          plain = a.rpc ?? verified;
+        }
         let reply: JsonRpcMessage | null = null;
         try { reply = await forward(plain); } catch { reply = null; }
         await w.send(reply ?? { jsonrpc: "2.0", id: plain.id, error: { code: -32603, message: "gateway: upstream unreachable" } });
@@ -410,20 +636,47 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const refused = await stampOut(r.name, out);
     if (refused) { audit({ ...ev, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(refused); }
     audit({ ...ev, outcome: reason ? "refused" : out.error ? "error" : "ok", ...(reason ? { reason } : {}) });
-    return json(out, 200, upHeaders);
+    return json(out, 200, { ...upHeaders, ...(await stampHeader(out)) });
   }
 
   // ─── A2A routes ─────────────────────────────────────────────────────────────
 
-  async function a2aOut(r: GatewayRoute, req: Request, text: string): Promise<Response> {
+  async function a2aOut(r: GatewayRoute, req: Request, text: string, meta: Record<string, string> = {}): Promise<Response> {
+    // One client per route, so its task map (taskId -> signed send) outlives each call.
+    const send = a2aOutFetch.get(r.name)!;
     try {
-      const res = await a2aOutFetch.get(r.name)!(r.url, { method: "POST", headers: { "content-type": req.headers.get("content-type") ?? "application/json" }, body: text });
+      const res = await send(r.url, { method: "POST", headers: { "content-type": req.headers.get("content-type") ?? "application/json" }, body: text },
+        Object.keys(meta).length ? { metadata: meta } : undefined);
       audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "ok", status: res.status });
       return res;
     } catch (e) {
       if (e instanceof StampRefused) { audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(e.rec); }
       audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "error", reason: "peer_unreachable" }); return problem(502, "peer_unreachable");
     }
+  }
+
+  /** Inbound A2A calls a plugin refused, by the id a2aIn gives each call (never sent upstream). */
+  const a2aRefused = new Set<string>();
+  /**
+   * What an inbound A2A route sends on to the agent, after the wrapper has checked it. The
+   * wrapper sets the signer header only on a verified send (and strips a caller's copy).
+   */
+  async function a2aUpstream(r: GatewayRoute, req: Request): Promise<Response> {
+    let body = await req.text();
+    const callId = req.headers.get(A2A_CALL_HEADER) ?? "";
+    if (plugins.length) {
+      let rpc: JsonRpcMessage | undefined;
+      try { rpc = JSON.parse(body) as JsonRpcMessage; } catch { rpc = undefined; }
+      const signer = req.headers.get(SIGNER_HEADERS.keyId) ?? undefined;
+      const a = await admitIn({ route: r, rpc, signer });
+      if ("refuse" in a) {
+        a2aRefused.add(callId);
+        audit({ route: r.name, direction: "in", kind: "a2a", outcome: "refused", reason: a.refuse, ...(signer ? { peer: signer } : {}) });
+        return rpcRefusal(rpc?.id, a.refuse);
+      }
+      if (a.rpc && a.rpc !== rpc) body = JSON.stringify(a.rpc);
+    }
+    return doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body });
   }
 
   async function a2aIn(r: GatewayRoute, req: Request, text: string): Promise<Response> {
@@ -438,7 +691,10 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       audit({ route: r.name, direction: "in", kind: "a2a", outcome: "refused", reason: "method_not_allowed" });
       return rpcRefusal((body as { id?: unknown }).id, "method_not_allowed");
     }
-    const res = await a2aInHandler.get(r.name)!(new Request(req.url, { method: "POST", headers: { "content-type": "application/json" }, body: text }));
+    const callId = crypto.randomUUID();
+    const res = await a2aInHandler.get(r.name)!(new Request(req.url, { method: "POST", headers: { "content-type": "application/json", [A2A_CALL_HEADER]: callId }, body: text }));
+    // A plugin refusal was logged where it happened.
+    if (a2aRefused.delete(callId)) return res;
     audit({ route: r.name, direction: "in", kind: "a2a", outcome: "ok", status: res.status });
     return stampResponse(r.name, res);
   }
@@ -454,33 +710,45 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     }
     const rm = /^\/v1\/receipts\/([0-9a-f]{64})$/.exec(path);
     if (req.method === "GET" && rm) {
-      const denied = localAuth(req);
+      const denied = authFor(req, path);
       if (denied) return denied;
       if (!stamper) return problem(404, "stamping_off");
       const rec = await stamper.store.get(rm[1]);
       return rec ? json(rec) : problem(404, "no_receipt");
     }
-    if (req.method !== "POST") return problem(405, "method_not_allowed");
+    if (req.method !== "POST") {
+      for (const p of plugins) { const res = await p.endpoint?.(req, path, null, v); if (res) return res; }
+      return problem(405, "method_not_allowed");
+    }
     const text = await readBody(req, max);
     if (text === null) return problem(413, "body_too_large");
+    for (const p of plugins) { const res = await p.gate?.(req, path); if (res) return res; }
+    for (const p of plugins) { const res = await p.endpoint?.(req, path, text, v); if (res) return res; }
 
     if (path === "/v1/sign" || path === "/v1/verify") {
-      const denied = localAuth(req);
+      const denied = authFor(req, path);
       if (denied) return denied;
       let b: { message?: Partial<VernotJ>; to?: string; envelope?: unknown };
       try { b = parseIJson(text) as typeof b; } catch { return problem(400, "body_not_json"); }
       if (path === "/v1/sign") {
         const m = b.message ?? {};
+        // The gateway sets id and time, signs only to a named recipient, and never signs what a route or the spec owns.
+        const refuse = (code: string) => { audit({ route: "v1", direction: "local", kind: "sign", outcome: "refused", reason: code }); return problem(400, code); };
+        if (m.id !== undefined || m.timestamp !== undefined) return refuse("id_and_time_set_by_gateway");
+        if (typeof b.to !== "string" || !HEX64.test(b.to) || /^0+$/.test(b.to)) return refuse("recipient_required");
+        const type = m.type ?? "agent_message";
+        if (ROUTE_TYPES.has(type)) return refuse("type_not_allowed");
+        if (m.metadata && typeof m.metadata === "object" && Object.keys(m.metadata).some((k) => k.startsWith("vernot."))) return refuse("reserved_metadata");
         const msg: VernotJ = {
-          id: m.id || freshId("msg"), type: m.type ?? "agent_message", content: m.content ?? "", confidence: m.confidence ?? null,
-          metadata: m.metadata ?? {}, timestamp: m.timestamp || nowIso(), signature: "",
+          id: freshId("msg"), type, content: m.content ?? "", confidence: m.confidence ?? null,
+          metadata: m.metadata ?? {}, timestamp: nowIso(), signature: "",
         };
         try {
-          const env = await v.sign(msg, b.to ?? "");
+          const env = await v.sign(msg, b.to);
           const refused = await stampOut("v1", env);
           if (refused) return stampRefusal(refused);
           audit({ route: "v1", direction: "local", kind: "sign", outcome: "ok", peer: b.to, message_id: msg.id });
-          return json({ envelope: env }, 200, stampHeader(env));
+          return json({ envelope: env }, 200, await stampHeader(env));
         } catch (e) { return problem(400, (e as Error).message.split(":")[0]); }
       }
       const r = await v.verify(b.envelope);
@@ -491,16 +759,38 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const m = /^\/(out|in)\/([^/]+)$/.exec(path);
     const r = m ? routes.get(`${m[1]}/${m[2]}`) : undefined;
     if (!r) return problem(404, "no_such_route");
+    let res = await routeCall(r, req, path, text);
+    for (const p of plugins) if (p.response) res = await p.response(res, r);
+    return res;
+  };
+
+  async function routeCall(r: GatewayRoute, req: Request, path: string, text: string): Promise<Response> {
     if (r.direction === "out") {
-      const denied = localAuth(req);
+      const denied = authFor(req, path);
       if (denied) return denied;
-      if (r.kind === "json") return jsonOut(r, text);
-      if (r.kind === "mcp") return mcpOut(r, req, text);
-      return a2aOut(r, req, text);
+      let meta: Record<string, string> = {};
+      const rewrites: ((m: JsonRpcMessage) => JsonRpcMessage)[] = [];
+      const call = plugins.length ? outboundCall(r, req, text) : null;
+      // With plugins, a body they cannot read (a batch, a bare value) is refused, never sent unchecked.
+      if (plugins.length && !call) return problem(400, "body_not_readable");
+      if (call) {
+        for (const p of plugins) {
+          const out = await p.outbound?.(call);
+          if (out?.response) return out.response;
+          if (out?.metadata) meta = { ...meta, ...out.metadata };
+          if (out?.rewrite) rewrites.push(out.rewrite);
+        }
+      }
+      if (r.kind === "json") return jsonOut(r, text, meta);
+      if (r.kind === "mcp") return mcpOut(r, req, text, rewrites.length ? (m) => rewrites.reduce((x, f) => f(x), m) : undefined, meta);
+      return a2aOut(r, req, text, meta);
     }
     if (r.kind === "json") return jsonIn(r, text);
     if (r.kind === "mcp") return mcpIn(r, req, text);
     return a2aIn(r, req, text);
-  };
-  return Object.assign(handler, { drain: async () => { await stamper?.drain(); } });
+  }
+  const stamping = config.stamp ? { mode: config.stamp.mode ?? "best_effort", blind: config.stamp.blind !== false } : null;
+  const openPaths = [...new Set(plugins.flatMap((p) => p.openPaths ?? []))];
+  const tokens = { local: Boolean(config.localToken), sign: Boolean(config.signToken) };
+  return Object.assign(handler, { drain: async () => { await stamper?.drain(); }, stamping, tokens, authorize: authFor, openPaths });
 }

@@ -6,7 +6,7 @@ export default {
     preview: "私有预览,尚未发布。", home: "首页", blog: "博客",
     quickstart: "快速入门", spec: "规范", checker: "校验器", extensions: "扩展",
     cta: "加入 VERNOT Cloud 候补名单", ctaOpen: "获取 VERNOT Cloud",
-    footAbout: "Verified Notation,读作 ver·NOH,就像把 Merlot 的 M 换成 V:一个用于 AI 智能体之间抗量子安全通信的开放协议。",
+    footAbout: "Verified Notation,读作 ver·NOH:一个用于 AI 智能体之间抗量子安全通信的开放协议。",
     footStewarded: "撰写并维护者",
     footRights: "© 2026 Cipher & Row。Cipher & Row 是注册商标;VERNOT 和 VERNOT Cloud 是 Cipher & Row 的商标。",
     footPatent: "VERNOT 已申请专利;规范可免版税实现。",

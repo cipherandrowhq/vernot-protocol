@@ -36,14 +36,16 @@ await agent.invoke(input, { callbacks: [vernotCallbacks({ identity: me, peers: [
 const runner = new Runner();
 const trail = withVernotAgents(runner, { identity: me, peers: [] });
 await runner.run(agent, "Quote Chicago to Dallas");
+await trail.seal();   // signs a closing record: a copy cut short no longer verifies as complete
 await trail.flush();</code></pre>
 <p>Each record is one VERNOT message signed by the agent's key. It carries the trail id, its sequence number and the SHA-256 of the previous record, so the records form a chain. Handoffs between agents in the run are records too, with who handed to whom.</p>
 
 <h2 id="check">Check a trail</h2>
 <pre><code>from vernot import load_trail, verify_trail, public_record
-report = verify_trail(load_trail("trail.jsonl"), [public_record(me)])
+handler.trail.seal()     # at the end of the run: signs a closing record with the record count
+report = verify_trail(load_trail("trail.jsonl"), [public_record(me)], require_sealed=True)
 report.ok, report.problems, report.unanswered_calls</code></pre>
-<p>Anyone with the agent's public record can check a trail, offline, with no account. The check fails if a record was changed, removed, reordered, copied in from another trail or signed by another key, and if the key has since been revoked. Calls with no recorded result are listed. Python and TypeScript verify each other's trails.</p>
+<p>Anyone with the agent's public record can check a trail, offline, with no account. The check fails if a record was changed, removed from the middle, reordered, copied in from another trail or signed by another key, and if the key has since been revoked. A chain alone cannot show records cut off the end, so seal the trail when the run finishes and check with <code>require_sealed=True</code> (<code>requireSealed</code> in TypeScript); if you kept the last record's hash, pass it as <code>head=</code> instead. Calls with no recorded result are listed. Python and TypeScript verify each other's trails, sealed or not.</p>
 
 <h2 id="stamps">Add stamps for a neutral record</h2>
 <p>A trail you keep yourself proves the records were not changed after signing. It cannot prove when they were made, or that you did not throw a whole trail away and sign a new one. For that, add a stamper: each record is sent to a receipt log run by someone else, and the receipt comes back.</p>
@@ -55,7 +57,8 @@ report.ok, report.problems, report.unanswered_calls</code></pre>
 
 <h2 id="limits">What it proves, and what it does not</h2>
 <ul class="ticks">
-<li>Proves: these records were signed by this key, in this order, for this recipient, and none were changed or removed from before the last record. Records cut off the end are caught only if the last record's hash is kept elsewhere, for example in a stamp.</li>
+<li>Proves: these records were signed by this key, in this order, for this recipient, and none were changed or removed from before the last record. Records cut off the end are caught only if the trail was sealed, or if the last record's hash was kept elsewhere (<code>head=</code>).</li>
+<li>Proves, with stamps and receipt checks: the key was valid when each record was stamped, so the trail still checks after the key expires. A key reported compromised before the stamps still fails.</li>
 <li>Proves, with stamps: when each record reached the log, from a party other than the sender.</li>
 <li>Does not prove the content is true, or that a tool did what its result says.</li>
 <li>Does not prove the agent recorded every step. An agent holding its own key could leave something out. Required stamping before a tool runs narrows that gap.</li>

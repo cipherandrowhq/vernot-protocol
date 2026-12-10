@@ -1,0 +1,101 @@
+{
+  "suite": "vernot-conformance",
+  "protocol_version": "0.2.0",
+  "spec": "docs/spec/VERNOT-SPEC.md",
+  "spec_error_codes": [
+    "unknown_version",
+    "unknown_suite",
+    "legacy_suite",
+    "truncated",
+    "invalid_message",
+    "unknown_type",
+    "unknown_metadata_key",
+    "unknown_metadata_value",
+    "legacy_version",
+    "sender_mismatch",
+    "recipient_mismatch",
+    "key_mismatch",
+    "key_unknown",
+    "key_revoked",
+    "key_expired",
+    "bad_signature",
+    "bad_timestamp",
+    "bad_trusted_time",
+    "stale",
+    "future",
+    "replay",
+    "decrypt_failed",
+    "binding_mismatch",
+    "bad_digest",
+    "format_not_allowed",
+    "signature_required",
+    "wrong_signer",
+    "unavailable",
+    "delegation_required",
+    "delegation_invalid",
+    "delegation_untrusted",
+    "delegation_signature",
+    "delegation_expired",
+    "delegation_scope",
+    "delegation_caveat",
+    "delegation_caveat_unknown",
+    "provenance_required",
+    "provenance_invalid",
+    "provenance_mismatch",
+    "approval_invalid",
+    "approval_untrusted",
+    "approval_signature",
+    "approval_expired",
+    "approval_mismatch"
+  ],
+  "files": [
+    {
+      "file": "verify.json",
+      "op": "verify",
+      "area": "verify",
+      "level": "required",
+      "cases": 20,
+      "sha256": "51940a496d41ce531dc65e8a72c4c2774ddb32a3474cce89b98e3aaa0fab2ef0"
+    },
+    {
+      "file": "merkle-inclusion.json",
+      "op": "merkle.inclusion",
+      "area": "receipts",
+      "level": "required",
+      "cases": 21,
+      "sha256": "2419d36b11cb434ce2c501607fd677f5faf7001c8edb408827c46385550ba289"
+    },
+    {
+      "file": "merkle-consistency.json",
+      "op": "merkle.consistency",
+      "area": "receipts",
+      "level": "required",
+      "cases": 13,
+      "sha256": "51e7d3b5eff4a5525b225c4b208651b865f8427ffd5456273be9d92fb5fe60e4"
+    },
+    {
+      "file": "checkpoint-verify.json",
+      "op": "checkpoint.verify",
+      "area": "receipts",
+      "level": "required",
+      "cases": 6,
+      "sha256": "b5504fe272511199b1fefdad0074ffb1dc0577771a9d3866791151411109018d"
+    },
+    {
+      "file": "receipt_header-parse.json",
+      "op": "receipt_header.parse",
+      "area": "receipts",
+      "level": "recommended",
+      "cases": 12,
+      "sha256": "6b36cf19217e0e3ccb04010bdc9c5cdb4f323d8348e82fdd0f39778e19b2431a"
+    },
+    {
+      "file": "trail-verify.json",
+      "op": "trail.verify",
+      "area": "trails",
+      "level": "recommended",
+      "cases": 7,
+      "sha256": "b038f69cfa23053317fe507f3ec918c3684e4f187f4cc3936d4123e37b907f84"
+    }
+  ]
+}

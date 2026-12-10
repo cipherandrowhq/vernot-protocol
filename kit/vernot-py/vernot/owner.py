@@ -21,8 +21,8 @@ OWNER_DOC_PATH = "/.well-known/vernot-keys.json"
 MAX_DOC_BYTES = 64 * 1024
 MAX_KEYS = 1000
 MAX_CACHED_DOMAINS = 1000
-_HOST_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
-_KEY_ID_RE = re.compile(r"^[0-9a-f]{64}$")
+_HOST_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\Z")
+_KEY_ID_RE = re.compile(r"^[0-9a-f]{64}\Z")
 
 
 @dataclass(frozen=True)

@@ -107,7 +107,7 @@ def is_ijson_value(v: Any, depth: int = 0) -> bool:
     return False
 
 
-_NUM = re.compile(r"^-?(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$")
+_NUM = re.compile(r"^-?([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?\Z")
 
 
 def _decimal_key(lit: str) -> str:
@@ -135,7 +135,7 @@ def _no_dups(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def _num(lit: str) -> float | int:
-    if re.fullmatch(r"-?(0|[1-9]\d*)", lit):
+    if re.fullmatch(r"-?(0|[1-9][0-9]*)", lit):
         n = int(lit)
         if abs(n) > MAX_SAFE:
             raise IJsonError("integer beyond 2^53 - 1")

@@ -35,8 +35,9 @@ except ImportError:  # pragma: no cover
 from .bindings import (
     ERROR_CODE, KEYS_RESOURCE_URI, META_KEY, RESOURCE_READ, bind_resource_read, bind_resource_result, bind_tool_call, bind_tool_result,
     resource_read_message, resource_result_message, tool_call_message, tool_result_message,
-    TOOLS_LIST, bind_tools_list, bind_tools_list_result, tools_list_message, tools_list_result_message,
+    TOOLS_LIST, bind_tools_list, bind_tools_list_result, tools_list_message, tools_list_result_message, unsigned_mcp_meta as _unsigned_meta,
 )
+from .delegation import DelegationPolicy, check_policy
 from .message import iso_ms
 from .sdk import Vernot, fresh_id
 
@@ -45,13 +46,18 @@ from .sdk import Vernot, fresh_id
 _LIST: Any = object()
 
 
+def _bad_meta(p: dict[str, Any]) -> bool:
+    """A _meta that is not an object (a string, a list) is refused, never coerced."""
+    return p.get("_meta") is not None and not isinstance(p["_meta"], dict)
+
+
 def _refusal(rpc_id: Any, reason: str) -> JSONRPCError:
     return JSONRPCError(jsonrpc="2.0", id=rpc_id, error=ErrorData(code=ERROR_CODE, message=f"vernot: {reason}", data={"vernot": reason}))
 
 
 class _State:
-    def __init__(self, v: Vernot, to: Optional[str]):
-        self.v, self.to = v, to
+    def __init__(self, v: Vernot, to: Optional[str], check_delegation: Optional[DelegationPolicy] = None):
+        self.v, self.to, self.check_delegation = v, to, check_delegation
         # JSON-RPC id -> (signed VERNOT id, URI for a read, or LIST for a tools/list)
         self.outgoing: dict[Any, tuple[str, Optional[str]]] = {}
         self.pending: set[Any] = set()  # every request we sent and have no reply to yet
@@ -75,7 +81,7 @@ class _State:
             p = dict(m.params)
             args = p.get("arguments") or {}
             vid = fresh_id("call")
-            env = self.v.sign(tool_call_message(p["name"], args, vid, self.ts()), self.to)
+            env = self.v.sign(tool_call_message(p["name"], args, vid, self.ts(), p.get("_meta")), self.to)
             self.outgoing[m.id] = (vid, None)
             p.update(arguments=args, _meta={**(p.get("_meta") or {}), META_KEY: env})
             return JSONRPCRequest(jsonrpc="2.0", id=m.id, method=m.method, params=p)
@@ -117,20 +123,35 @@ class _State:
     def receive(self, m: Any) -> tuple[Optional[Any], Optional[Any]]:
         """A message from the wire: (to the local session, reply straight back to the wire)."""
         require = self.v.require_signed
+        if isinstance(m, JSONRPCRequest) and m.method in ("tools/call", RESOURCE_READ, TOOLS_LIST) and _bad_meta(dict(m.params or {})):
+            return None, _refusal(m.id, "invalid_message")
         if isinstance(m, JSONRPCRequest) and m.method == "tools/call":
             p = dict(m.params or {})
             env = (p.get("_meta") or {}).get(META_KEY)
             if env is None:
-                return (None, _refusal(m.id, "signature_required")) if require else (m, None)
+                if require:
+                    return None, _refusal(m.id, "signature_required")
+                # Unsigned: drop vernot.* members, so any that reach the tool were signed.
+                if p.get("_meta"):
+                    p["_meta"] = _unsigned_meta(p["_meta"])
+                    return JSONRPCRequest(jsonrpc="2.0", id=m.id, method=m.method, params=p), None
+                return m, None
             r = self.v.verify(env)
             if not r.verified:
                 return None, _refusal(m.id, r.reject_reason or "bad_signature")
-            ok, b = bind_tool_call(p, r.msg)
+            ok, b = bind_tool_call(p, r.msg, r.format or "NQ2")
             if not ok:
                 return None, _refusal(m.id, b)
+            name, args, meta = b
+            if self.check_delegation is not None:
+                why = check_policy(self.check_delegation, r.msg, r.key_id, f"mcp:tool:{name}", args, self.v.identity.key_id,
+                                   self.v.resolver, self.v.now_ms())
+                if why:
+                    return None, _refusal(m.id, why)
             self.incoming[m.id] = (r.msg["id"], r.key_id, None)
-            name, args = b
             p.update(name=name, arguments=args)
+            if p.get("_meta"):
+                p["_meta"] = {**_unsigned_meta(p["_meta"]), **(meta or {})}
             return JSONRPCRequest(jsonrpc="2.0", id=m.id, method=m.method, params=p), None
         if isinstance(m, JSONRPCRequest) and m.method == RESOURCE_READ:
             p = dict(m.params or {})
@@ -169,6 +190,8 @@ class _State:
             if isinstance(m, JSONRPCError):
                 return m, None  # protocol errors are not signed
             res = dict(m.result)
+            if _bad_meta(res):
+                return _refusal(m.id, "invalid_message"), None
             env = (res.get("_meta") or {}).get(META_KEY)
             if env is None:
                 return (_refusal(m.id, "signature_required") if require else m), None
@@ -188,9 +211,13 @@ class _State:
 
 
 @asynccontextmanager
-async def with_vernot(read_stream: Any, write_stream: Any, v: Vernot, to: Optional[str] = None) -> AsyncIterator[tuple[Any, Any]]:
-    """Wraps an MCP (read, write) stream pair so every tool call, resource read and their results are signed and verified."""
-    st = _State(v, to)
+async def with_vernot(read_stream: Any, write_stream: Any, v: Vernot, to: Optional[str] = None,
+                      check_delegation: Optional[DelegationPolicy] = None) -> AsyncIterator[tuple[Any, Any]]:
+    """Wraps an MCP (read, write) stream pair so every tool call, resource read and their results are signed and verified.
+
+    Server side, `check_delegation` makes every tool call carry a person's grant (spec 12.8) that allows
+    `mcp:tool:<name>` with the signed arguments, as the TypeScript `checkDelegation` option does."""
+    st = _State(v, to, check_delegation)
     in_send, in_recv = _streams[Any](0)
     out_send, out_recv = _streams[Any](0)
 

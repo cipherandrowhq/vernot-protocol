@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "הוכיחו לשותף פעולה של סוכן AI, במצב לא מקוון",
+ "seoTitle": "איך להוכיח לצד שכנגד פעולה של סוכן AI במצב לא מקוון: שתפו שובל VERNOT חתום",
+ "description": "חודשים אחרי שמחלוקת מתחילה, חברה A שולחת קובץ שובל חתום ורשומת מפתח ציבורי. חברה B בודקת כל חתימה ואת השרשרת במכונה שלה, בלי חשבון ובלי רשת.",
+ "summary": "שני קבצים וקריאה אחת לפונקציה. השותף בודק את ההוכחה במכונה שלו ורואה רק את מה שבחרתם לשתף.",
+ "tldr": "<p>סוכן בחברה A אישר החזר כספי. שנה אחר כך חברה B חולקת עליו. חברה A שולחת שני קבצים: השובל החתום של הקריאות של אותו סוכן, עם הערכים שהיא בוחרת לחשוף, ואת רשומת המפתח הציבורי של הסוכן שלה. חברה B מריצה <code>verifyTrail</code> במכונה שלה. היא לומדת איזה מפתח חתם על כל רשומה, באיזה סדר, ושהערכים שנחשפו תואמים את מה שנחתם. ערכים שהושמטו נשארים פרטיים, והשובל עדיין עובר אימות.</p>",
+ "body": "\n<h2>המצב</h2>\n<p>חברה A מפעילה סוכן החזרים עם שובל בר-השחרה (ראו <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">איך זה עובד</a>). כל קריאה לכלי וכל תוצאה הן רשומה חתומה, משורשרת ב-hash, ונשמרת כ-JSON Lines באחסון של חברה A עצמה.</p>\n\n<h2>שלב 1: חברה A בוחרת מה לחשוף</h2>\n<p>לצורך המחלוקת, חברה A שומרת את הארגומנטים של קריאת ההחזר (הזמנה וסכום) ומסירה את ערכי התוצאה. היא מייצאת את רשומת המפתח הציבורי של הסוכן שלה.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>שלב 2: חברה B בודקת, במצב לא מקוון</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>על העותק המשותף זה מדפיס <code>true [] []</code>. כל חתימה תקינה, הרשומות בסדר, והארגומנטים שנחשפו תואמים את התקציר החתום שלהם.</p>\n\n<h2>מה גורם לכישלון</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">שינוי</th><th scope=\"col\">מה verifyTrail מדווח</th></tr></thead><tbody>\n<tr><td>הסכום שונה מ-1800 ל-180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>הרשומה הראשונה הוסרה</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>מפתח ציבורי שגוי</td><td><code>key_unknown</code></td></tr>\n<tr><td>רשומת התוצאה הושמטה בסוף</td><td><code>ok</code> הוא true, אבל הקריאה מופיעה ב-<code>unansweredCalls</code></td></tr>\n<tr><td>כל הערכים הוסרו</td><td>עדיין עובר אימות. שמות, סדר ומפתחות מוכחים; אף ערך לא נחשף</td></tr>\n</tbody></table></div>\n\n<h2>מגבלות</h2>\n<ul>\n<li>עותק שנחתך בסופו עדיין עובר אימות. ציינו כמה רשומות שלחתם, או החתימו אותן בחותמת כדי שיומן הקבלות יראה שהשאר היה קיים.</li>\n<li>החתימות מוכיחות איזה מפתח חתם ומה הראה השעון של הסוכן. זמן עצמאי דורש חותמת מ-VERNOT Cloud, שנפתח ברבעון הראשון של 2027.</li>\n<li>בדיקות ארכיון דורשות שהמפתח יהיה תקף עכשיו. מפתח שבוטל מאז כבר לא מאמת את השובל, וזה בכוונה.</li>\n<li>החשיפה היא לפי שדה (ארגומנטים או פלט), לא לפי פריט בתוך שדה.</li>\n</ul>\n<p>נסו: <code>npm install @vernotprotocol/sdk</code>, ואז <a href=\"/quickstart.html\">ההתחלה המהירה</a>. לתמונה הרחבה, קראו <a href=\"/blog/non-repudiation-for-ai-agents.html\">מה חתימה מוכיחה, ומה לא</a>.</p>",
+ "faq": [
+  [
+   "האם חברה B צריכה חשבון VERNOT?",
+   "לא. היא מתקינה את ה-SDK הפתוח ומריצה verifyTrail על שני הקבצים. בלי חשבון ובלי רשת."
+  ],
+  [
+   "האם חברה A יכולה לשתף חלק מהערכים ולהסתיר אחרים?",
+   "כן, לפי שדה. כל רשומה מחזיקה את הארגומנטים או את הפלט שלה כערך נפרד עם מלח משלו. הסירו ערך ואת המלח שלו, והרשומה עדיין עוברת אימות. השאירו אותו, והבודק מאשר שהוא תואם את מה שנחתם."
+  ],
+  [
+   "מה אם ערך שונה לפני השיתוף?",
+   "verifyTrail מדווח שהערך לא תואם את התקציר החתום שלו."
+  ],
+  [
+   "איך חברה B יודעת שהמפתח באמת שייך לחברה A?",
+   "לא מהקובץ לבדו. קחו את רשומת המפתח ממקור שאתם כבר סומכים עליו: קובץ /.well-known/vernot-keys.json שחברה A מפרסמת, מרשם, או רשומות הקליטה שלכם."
+  ],
+  [
+   "האם זה מוכיח שאדם אישר?",
+   "לא. זה מוכיח איזה מפתח סוכן חתם על כל רשומה ובאיזה סדר. מי שלט במפתח הזה היא שאלה נפרדת."
+  ]
+ ]
+}

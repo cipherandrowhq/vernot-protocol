@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { AGENT_KEY_PATHS } from "../content/openapi.mjs";
+import { AGENT_KEY_PATHS, STAMP_PATHS } from "../content/openapi.mjs";
 
 const dist = p => readFileSync(new URL(`../dist/${p}`, import.meta.url), "utf8");
 const spec = JSON.parse(dist("openapi.json"));
@@ -15,6 +15,7 @@ test("OpenAPI lists only open routes the worker rate limits", () => {
   const open = src.slice(src.indexOf("const IP_LIMITED_PUBLIC_PATHS"), src.indexOf("]);", src.indexOf("const IP_LIMITED_PUBLIC_PATHS")));
   for (const p of Object.keys(spec.paths)) {
     if (p.startsWith("/api/vernot/public-keys/")) { assert.match(src, /PUBLIC_KEY_LOOKUP_PREFIX = "\/api\/vernot\/public-keys\/"/); continue; }
+    if (STAMP_PATHS.includes(p)) { const legacy = p.replace(/^\/v1\//, "/api/vernot/"); assert.ok(src.includes(`path === "${legacy}"`), `${p} is not a worker route`); assert.match(readFileSync(new URL("../../../src/vernot/apiVersion.ts", import.meta.url), "utf8"), new RegExp(`"${p.split("/")[2]}"`), `${p} is not a public /v1 segment`); continue; }
     if (AGENT_KEY_PATHS.includes(p) || p.startsWith("/api/vernot/enterprise/") || p.startsWith("/api/vernot/sandbox/")) continue; // checked below
     if (p === "/api/vernot/verify") { assert.match(open, /PUBLIC_VERIFY_PATH/); assert.match(src, /PUBLIC_VERIFY_PATH = "\/api\/vernot\/verify"/); continue; }
     assert.ok(open.includes(`"${p}"`), `${p} is not an open, rate limited route`);
@@ -62,4 +63,13 @@ test("agent sign-up routes match the worker, key routes need a key, and the rule
 
 test("the vernot.dev launch build leaves the Cloud dashboard and staff console out", { skip: process.env.LAUNCH !== "1" || process.env.CLOUD_PAGES === "1" }, () => {
   for (const d of ["account", "admin"]) assert.ok(!existsSync(new URL(`../dist/${d}/index.html`, import.meta.url)), d);
+});
+
+test("stamping routes are listed, need a key, and point at the guide", () => {
+  for (const p of STAMP_PATHS) for (const op of Object.values(spec.paths[p])) {
+    assert.deepEqual(op.security, [{ apiKey: [] }], p);
+  }
+  assert.match(spec.paths["/v1/keys"].post.description, /scope_required/);
+  assert.match(spec.paths["/v1/stamp"].post.description, /key_unknown/);
+  assert.match(spec.paths["/v1/stamp"].post.description, /stamping\.html/);
 });

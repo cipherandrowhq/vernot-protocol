@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """MCP (spec 6.4) and A2A (spec 6.5) bindings: what is signed and how a verified message is
 checked against the plain JSON it travels with. Port of src/vernot/mcpEnvelope.ts and a2aEnvelope.ts
-(NQ and SJ1 only; BQE placeholders are not handled here)."""
+(NQ and SJ1; for BQE only tools/call binding, where the plain arguments and vernot.* _meta are emptied)."""
 from __future__ import annotations
 
 import hashlib
@@ -57,31 +57,78 @@ def refusal(rpc_id: Any, reason: str) -> dict[str, Any]:
 # ─── MCP ───────────────────────────────────────────────────────────────────
 
 
-def tool_call_message(name: str, args: dict[str, Any], vid: str, timestamp: str) -> VernotJ:
-    return {"id": vid, "type": "tool_call", "content": signed_content(jcs({"name": name, "arguments": args})),
+SIGNED_META_PREFIX = "vernot."
+
+
+def signed_mcp_meta(meta: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """The vernot.* members of a _meta (spec 6.4), or None when it has none."""
+    picked = {k: v for k, v in (meta or {}).items() if k.startswith(SIGNED_META_PREFIX)}
+    return picked or None
+
+
+def _call_body(name: Any, args: Any, meta: Optional[dict[str, Any]]) -> dict[str, Any]:
+    return {"name": name, "arguments": args, "_meta": meta} if meta else {"name": name, "arguments": args}
+
+
+def unsigned_mcp_meta(meta: dict[str, Any]) -> dict[str, Any]:
+    """A _meta without its vernot.* members (the envelope, vernot/envelope, stays)."""
+    return {k: v for k, v in meta.items() if not k.startswith(SIGNED_META_PREFIX)}
+
+
+def tool_call_message(name: str, args: dict[str, Any], vid: str, timestamp: str, meta: Optional[dict[str, Any]] = None) -> VernotJ:
+    if meta is not None and not isinstance(meta, dict):
+        raise TypeError("tools/call: _meta must be a JSON object")
+    signed = signed_mcp_meta(meta)
+    for k, v in (signed or {}).items():
+        # The receiver refuses a signed member that is not I-JSON, so fail here, at the sender.
+        if not is_ijson_value(v):
+            raise TypeError(f'tools/call: _meta["{k}"] is signed and must be I-JSON (no functions, non-finite numbers or integers beyond 2^53 - 1)')
+    return {"id": vid, "type": "tool_call", "content": signed_content(jcs(_call_body(name, args, signed))),
             "confidence": None, "metadata": {}, "timestamp": timestamp, "signature": ""}
 
 
-def bind_tool_call(params: dict[str, Any], verified: VernotJ) -> tuple[bool, Any]:
-    """(True, (name, arguments)) or (False, reason). The tool runs with the signed arguments."""
+def bind_tool_call(params: dict[str, Any], verified: VernotJ, fmt: str = "NQ2") -> tuple[bool, Any]:
+    """(True, (name, arguments, meta)) or (False, reason). The tool runs with the signed arguments.
+    meta is the signed vernot.* _meta members, or None: use it, never the plain ones.
+    NQ: the plain vernot.* members must equal the signed ones. BQE: the plain arguments must be empty
+    and the plain _meta must carry no vernot.* member; the decrypted ones are returned."""
     if verified["type"] != "tool_call" or "mcp_method" in verified["metadata"]:  # a signed read or list is never a call
         return False, "binding_mismatch"
+    raw_meta = params.get("_meta")
+    if raw_meta is not None and not isinstance(raw_meta, dict):
+        return False, "invalid_message"
     name, plain = params.get("name"), params.get("arguments") or {}
-    if not is_ijson_value({"name": name, "arguments": plain}):
+    plain_meta = signed_mcp_meta(raw_meta)
+    if not is_ijson_value(_call_body(name, plain, plain_meta)):
         return False, "binding_mismatch"
+    bqe = fmt.startswith("BQE")  # the verifier names the suite: BQE3, BQE4 or BQE5
     if is_digest(verified["content"]):
-        return (True, (name, plain)) if content_signs(verified["content"], jcs({"name": name, "arguments": plain})) else (False, "binding_mismatch")
+        if bqe:  # signed by digest: only NQ, where the plain params carry the body
+            return False, "invalid_message"
+        ok = content_signs(verified["content"], jcs(_call_body(name, plain, plain_meta)))
+        return (True, (name, plain, plain_meta)) if ok else (False, "binding_mismatch")
     try:
         signed = json.loads(verified["content"])
     except ValueError:
         return False, "invalid_message"
     if not isinstance(signed, dict) or not isinstance(signed.get("name"), str) or not isinstance(signed.get("arguments"), dict):
         return False, "invalid_message"
+    if set(signed) - {"name", "arguments", "_meta"}:
+        return False, "invalid_message"
+    sm = signed.get("_meta")
+    if "_meta" in signed and (not isinstance(sm, dict) or not sm or any(not k.startswith(SIGNED_META_PREFIX) for k in sm)):
+        return False, "invalid_message"
     if jcs(signed) != verified["content"]:
         return False, "invalid_message"
-    if signed["name"] != name or jcs({"name": name, "arguments": plain}) != verified["content"]:
+    if signed["name"] != name:
         return False, "binding_mismatch"
-    return True, (signed["name"], signed["arguments"])
+    if bqe:
+        # The signed vernot.* members travel only encrypted; a plain one is refused, equal or not.
+        if plain or plain_meta is not None:
+            return False, "binding_mismatch"
+    elif jcs(_call_body(name, plain, plain_meta)) != verified["content"]:
+        return False, "binding_mismatch"
+    return True, (signed["name"], signed["arguments"], sm)
 
 
 def result_body(r: dict[str, Any]) -> dict[str, Any]:
@@ -250,8 +297,18 @@ def _stream(md: dict[str, str], stream: Optional[dict[str, Any]]) -> dict[str, s
     return md
 
 
+_ROLE_03 = {"user": "ROLE_USER", "agent": "ROLE_AGENT"}
+
+
+def role_of(role: Any) -> Optional[str]:
+    """A2A 0.3 roles ("user", "agent") are the 1.0 roles under older names; both sign the same."""
+    if role in ("ROLE_USER", "ROLE_AGENT"):
+        return role
+    return _ROLE_03.get(role) if isinstance(role, str) else None
+
+
 def message_context(m: dict[str, Any], in_reply_to: Optional[str] = None, stream: Optional[dict[str, Any]] = None) -> dict[str, str]:
-    md = {"a2a_role": m["role"]}
+    md = {"a2a_role": role_of(m.get("role")) or m.get("role")}
     if m.get("contextId") is not None:
         md["a2a_context_id"] = m["contextId"]
     if m.get("taskId") is not None:
@@ -274,16 +331,23 @@ def _same(signed: dict[str, Any], want: dict[str, str]) -> bool:
     return all(signed.get(k) == want.get(k) for k in _CONTEXT_KEYS)
 
 
-def a2a_message_to_vernot(m: dict[str, Any], timestamp: str, in_reply_to: Optional[str] = None, stream: Optional[dict[str, Any]] = None) -> VernotJ:
+def a2a_message_to_vernot(m: dict[str, Any], timestamp: str, in_reply_to: Optional[str] = None, stream: Optional[dict[str, Any]] = None,
+                          vernot_id: Optional[str] = None) -> VernotJ:
+    """`vernot_id`: a fresh VERNOT id for a message signed again (a task's status message on each task read). The A2A
+    messageId is then signed as metadata a2a_message_id, so each read passes the replay check and still binds."""
     if not m.get("messageId"):
         raise ValueError("invalid_message: messageId required")
-    if m.get("role") not in ("ROLE_USER", "ROLE_AGENT"):
-        raise ValueError("invalid_message: role must be ROLE_USER or ROLE_AGENT")
+    role = role_of(m.get("role"))
+    if role is None:
+        raise ValueError("invalid_message: role must be ROLE_USER or ROLE_AGENT (or 0.3 user or agent)")
     if not check_parts(m.get("parts")):
         raise ValueError("invalid_message: parts must be a non-empty list of A2A 1.0 parts")
-    return {"id": m["messageId"], "type": "task_request" if m["role"] == "ROLE_USER" else "agent_message",
+    md = message_context(m, in_reply_to, stream)
+    if vernot_id:
+        md["a2a_message_id"] = m["messageId"]
+    return {"id": vernot_id or m["messageId"], "type": "task_request" if role == "ROLE_USER" else "agent_message",
             "content": signed_content(jcs(m["parts"])), "confidence": None,
-            "metadata": message_context(m, in_reply_to, stream), "timestamp": timestamp, "signature": ""}
+            "metadata": md, "timestamp": timestamp, "signature": ""}
 
 
 def a2a_artifact_to_vernot(a: dict[str, Any], task_id: str, vid: str, timestamp: str, in_reply_to: Optional[str] = None,
@@ -318,7 +382,11 @@ def bind_a2a_message(m: dict[str, Any], verified: VernotJ, in_reply_to: Optional
                      signer_key_id: Optional[str] = None, expected_key_ids: Optional[list[str]] = None) -> tuple[bool, Any]:
     if (in_reply_to is not None or expected_key_ids is not None) and (signer_key_id is None or signer_key_id not in (expected_key_ids or [])):
         return False, "wrong_signer"
-    if verified["type"] not in A2A_TYPES or verified["id"] != m.get("messageId"):
+    if verified["type"] not in A2A_TYPES:
+        return False, "binding_mismatch"
+    # The VERNOT id is the messageId, or (a message signed again) a fresh id with the messageId signed beside it.
+    signed_id = verified["metadata"].get("a2a_message_id")
+    if (signed_id != m.get("messageId") or verified["id"] == m.get("messageId")) if signed_id is not None else verified["id"] != m.get("messageId"):
         return False, "binding_mismatch"
     if not _same(verified["metadata"], message_context(m, in_reply_to, stream)):
         return False, "binding_mismatch"

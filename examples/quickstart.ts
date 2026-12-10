@@ -18,12 +18,13 @@ const order = {
 const envelope = await buyerSide.sign(order, seller.keyId);
 console.log(`signed:    ${envelope.format} envelope from ${buyer.keyId.slice(0, 12)}...`);
 
-// 3. The seller checks it before acting: signer key, signature, recipient, freshness, replay.
-const first = await sellerSide.verify(envelope);
+// 3. The seller checks it before acting: the sender it expects, signer key, signature, recipient,
+// freshness, replay. Without `from`, a verified result is never actionable.
+const first = await sellerSide.verify(envelope, { from: buyer.keyId });
 console.log(`verified:  ${first.verified} (actionable: ${first.actionable}) "${first.msg.content}"`);
 
 // 4. The same message again is a replay, and is refused.
-const again = await sellerSide.verify(envelope);
+const again = await sellerSide.verify(envelope, { from: buyer.keyId });
 console.log(`replayed:  ${again.verified} (${again.rejectReason})`);
 
 // 5. One changed byte and the signature no longer matches.

@@ -1,0 +1,240 @@
+{
+  "suite": "vernot-conformance",
+  "op": "merkle.consistency",
+  "area": "receipts",
+  "level": "required",
+  "note": "RFC 9162 Sections 2.1.3.2 and 2.1.4.2 with SHA-256, leaf prefix 0x00 and node prefix 0x01. Hashes are base64.",
+  "cases": [
+    {
+      "id": "consistency-1-2",
+      "description": "Tree of 1 extended to 2",
+      "spec": "10.4",
+      "input": {
+        "first": 1,
+        "second": 2,
+        "first_root_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "second_root_b64": "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY=",
+        "proof_b64": [
+          "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU="
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "consistency-1-2-old-root-changed",
+      "description": "Old root changed",
+      "spec": "10.4",
+      "input": {
+        "first": 1,
+        "second": 2,
+        "first_root_b64": "NlUb9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "second_root_b64": "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY=",
+        "proof_b64": [
+          "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU="
+        ]
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "consistency-3-7",
+      "description": "Tree of 3 extended to 7",
+      "spec": "10.4",
+      "input": {
+        "first": 3,
+        "second": 7,
+        "first_root_b64": "fK/eoy3imKykW2/DfGSEj8h44ONURIdV7AGccGcZgLg=",
+        "second_root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "proof_b64": [
+          "dIj0cesGB69OWnOtCgPgUMK01vmGdNad7jrycTJQ0DE=",
+          "o4Mw1Axn1W7/5HijTN9IxAE6wifaMLs4Xh3gfhQUkBo=",
+          "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY=",
+          "HIM1InO877u15OPpaDbskqOYWJ9KgHT1hlTBGr7FONI="
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "consistency-3-7-old-root-changed",
+      "description": "Old root changed",
+      "spec": "10.4",
+      "input": {
+        "first": 3,
+        "second": 7,
+        "first_root_b64": "fa/eoy3imKykW2/DfGSEj8h44ONURIdV7AGccGcZgLg=",
+        "second_root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "proof_b64": [
+          "dIj0cesGB69OWnOtCgPgUMK01vmGdNad7jrycTJQ0DE=",
+          "o4Mw1Axn1W7/5HijTN9IxAE6wifaMLs4Xh3gfhQUkBo=",
+          "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY=",
+          "HIM1InO877u15OPpaDbskqOYWJ9KgHT1hlTBGr7FONI="
+        ]
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "consistency-4-8",
+      "description": "Tree of 4 extended to 8",
+      "spec": "10.4",
+      "input": {
+        "first": 4,
+        "second": 8,
+        "first_root_b64": "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI=",
+        "second_root_b64": "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk=",
+        "proof_b64": [
+          "wNf//DqeyvCT9EZcuZVon+putf/r7ITsb21199vUWRg="
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "consistency-4-8-old-root-changed",
+      "description": "Old root changed",
+      "spec": "10.4",
+      "input": {
+        "first": 4,
+        "second": 8,
+        "first_root_b64": "Pfn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI=",
+        "second_root_b64": "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk=",
+        "proof_b64": [
+          "wNf//DqeyvCT9EZcuZVon+putf/r7ITsb21199vUWRg="
+        ]
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "consistency-6-13",
+      "description": "Tree of 6 extended to 13",
+      "spec": "10.4",
+      "input": {
+        "first": 6,
+        "second": 13,
+        "first_root_b64": "DgyjBStd0xPv3UgnLYCHhuKBB2bQGIVD3VRGKEp3Xtg=",
+        "second_root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI=",
+        "proof_b64": [
+          "iXgvFapIY6Of+q84JsDN+NuLtdHjDHoZTNbnXZfOeMA=",
+          "cFWWBDkgb/regCVBoGYiWuTQMyFJO7E82viZ5JN3vXk=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI=",
+          "DsbThNfAOWiwG7FtQeU/zOtb7fSAIZ//AC5x6sg456A="
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "consistency-6-13-old-root-changed",
+      "description": "Old root changed",
+      "spec": "10.4",
+      "input": {
+        "first": 6,
+        "second": 13,
+        "first_root_b64": "DwyjBStd0xPv3UgnLYCHhuKBB2bQGIVD3VRGKEp3Xtg=",
+        "second_root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI=",
+        "proof_b64": [
+          "iXgvFapIY6Of+q84JsDN+NuLtdHjDHoZTNbnXZfOeMA=",
+          "cFWWBDkgb/regCVBoGYiWuTQMyFJO7E82viZ5JN3vXk=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI=",
+          "DsbThNfAOWiwG7FtQeU/zOtb7fSAIZ//AC5x6sg456A="
+        ]
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "consistency-7-7",
+      "description": "Tree of 7 extended to 7",
+      "spec": "10.4",
+      "input": {
+        "first": 7,
+        "second": 7,
+        "first_root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "second_root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "proof_b64": []
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "consistency-7-7-old-root-changed",
+      "description": "Old root changed",
+      "spec": "10.4",
+      "input": {
+        "first": 7,
+        "second": 7,
+        "first_root_b64": "ee0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "second_root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "proof_b64": []
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "consistency-12-13",
+      "description": "Tree of 12 extended to 13",
+      "spec": "10.4",
+      "input": {
+        "first": 12,
+        "second": 13,
+        "first_root_b64": "kM0wjW0C0QJhsiEM45EFGc0XQY9yk4RipXnnx+4C8HQ=",
+        "second_root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI=",
+        "proof_b64": [
+          "gWEMYUDp6jj/ugSGbDb5ebZKaHPVfYaLET8ODQGN6vg=",
+          "46YTFa1Bk6ZldBIcZzLi3VsbsAYMGuFNcpesDG49Iv8=",
+          "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "consistency-12-13-old-root-changed",
+      "description": "Old root changed",
+      "spec": "10.4",
+      "input": {
+        "first": 12,
+        "second": 13,
+        "first_root_b64": "kc0wjW0C0QJhsiEM45EFGc0XQY9yk4RipXnnx+4C8HQ=",
+        "second_root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI=",
+        "proof_b64": [
+          "gWEMYUDp6jj/ugSGbDb5ebZKaHPVfYaLET8ODQGN6vg=",
+          "46YTFa1Bk6ZldBIcZzLi3VsbsAYMGuFNcpesDG49Iv8=",
+          "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+        ]
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "consistency-shrink",
+      "description": "Second tree smaller than the first",
+      "spec": "10.4",
+      "input": {
+        "first": 8,
+        "second": 7,
+        "first_root_b64": "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk=",
+        "second_root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI=",
+        "proof_b64": []
+      },
+      "expect": {
+        "valid": false
+      }
+    }
+  ]
+}

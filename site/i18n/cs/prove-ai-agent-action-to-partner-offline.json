@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Prokažte partnerovi akci AI agenta, offline",
+ "seoTitle": "Jak prokázat protistraně akci AI agenta offline: sdílejte podepsanou stopu VERNOT",
+ "description": "Měsíce po začátku sporu pošle firma A podepsaný soubor stopy a záznam veřejného klíče. Firma B ověří každý podpis i řetězec na vlastním stroji, bez účtu a bez sítě.",
+ "summary": "Dva soubory a jedno volání funkce. Partner ověří důkaz na vlastním stroji a vidí jen to, co jste se rozhodli sdílet.",
+ "tldr": "<p>Agent ve firmě A schválil refundaci. O rok později ji firma B zpochybní. Firma A pošle dva soubory: podepsanou stopu volání tohoto agenta, s hodnotami, které se rozhodne zveřejnit, a záznam veřejného klíče svého agenta. Firma B spustí <code>verifyTrail</code> na vlastním stroji. Zjistí, který klíč podepsal každý záznam, v jakém pořadí, a že zveřejněné hodnoty odpovídají tomu, co bylo podepsáno. Vynechané hodnoty zůstávají soukromé a stopa přesto projde ověřením.</p>",
+ "body": "\n<h2>Výchozí situace</h2>\n<p>Firma A provozuje agenta pro refundace se začernitelnou stopou (viz <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">jak to funguje</a>). Každé volání nástroje a každý výsledek je podepsaný záznam, zřetězený hashem a uložený jako JSON Lines ve vlastním úložišti firmy A.</p>\n\n<h2>Krok 1: firma A vybere, co zveřejní</h2>\n<p>Pro spor si firma A ponechá argumenty volání refundace (objednávku a částku) a odebere hodnoty výsledku. Vyexportuje záznam veřejného klíče svého agenta.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Krok 2: firma B ověří, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Na sdílené kopii to vypíše <code>true [] []</code>. Každý podpis sedí, záznamy jsou v pořadí a zveřejněné argumenty odpovídají svému podepsanému otisku.</p>\n\n<h2>Co způsobí selhání</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Změna</th><th scope=\"col\">Co hlásí verifyTrail</th></tr></thead><tbody>\n<tr><td>Částka změněna z 1800 na 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Odebrán první záznam</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Špatný veřejný klíč</td><td><code>key_unknown</code></td></tr>\n<tr><td>Záznam výsledku na konci vynechán</td><td><code>ok</code> je true, ale volání je uvedeno v <code>unansweredCalls</code></td></tr>\n<tr><td>Odebrány všechny hodnoty</td><td>Stále projde ověřením. Názvy, pořadí a klíče jsou prokázány; žádné hodnoty se nezveřejní</td></tr>\n</tbody></table></div>\n\n<h2>Limity</h2>\n<ul>\n<li>Kopie zkrácená na konci stále projde ověřením. Uveďte, kolik záznamů jste poslali, nebo je orazítkujte, aby log potvrzení ukázal, že zbytek existoval.</li>\n<li>Podpisy prokazují, který klíč podepsal a kolik ukazovaly hodiny agenta. Nezávislý čas vyžaduje razítko z VERNOT Cloud, který se otevírá v 1. čtvrtletí 2027.</li>\n<li>Archivní kontroly vyžadují, aby byl klíč platný nyní. Klíč od té doby odvolaný už stopu neověří, a to záměrně.</li>\n<li>Zveřejnění funguje po polích (argumenty nebo výstup), ne po jednotlivých položkách uvnitř.</li>\n</ul>\n<p>Vyzkoušejte: <code>npm install @vernotprotocol/sdk</code>, pak <a href=\"/quickstart.html\">rychlý start</a>. Pro širší souvislosti si přečtěte <a href=\"/blog/non-repudiation-for-ai-agents.html\">co podpis prokazuje a co ne</a>.</p>",
+ "faq": [
+  [
+   "Potřebuje firma B účet VERNOT?",
+   "Ne. Nainstaluje otevřené SDK a spustí verifyTrail nad oběma soubory. Žádný účet a žádná síť."
+  ],
+  [
+   "Může firma A sdílet některé hodnoty a jiné skrýt?",
+   "Ano, po polích. Každý záznam drží své argumenty nebo výstup jako samostatnou hodnotu s vlastní solí. Odeberte hodnotu i její sůl a záznam stále projde ověřením. Ponechte ji a ověřovač potvrdí, že odpovídá podepsanému."
+  ],
+  [
+   "Co když byla hodnota před sdílením změněna?",
+   "verifyTrail nahlásí, že hodnota neodpovídá svému podepsanému otisku."
+  ],
+  [
+   "Jak firma B ví, že klíč opravdu patří firmě A?",
+   "Ne ze samotného souboru. Získejte záznam klíče ze zdroje, kterému už důvěřujete: z /.well-known/vernot-keys.json zveřejněného firmou A, z registru nebo ze svých onboardingových záznamů."
+  ],
+  [
+   "Prokazuje to, že to schválil člověk?",
+   "Ne. Prokazuje, který klíč agenta podepsal každý záznam a v jakém pořadí. Kdo ten klíč ovládal, je samostatná otázka."
+  ]
+ ]
+}

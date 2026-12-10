@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: Apache-2.0
+/** The gateway server, as a function a container entry point can call with plugins. */
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { isIP } from "node:net";
+import { createGateway, type GatewayHandler, type GatewayPlugin, type GatewayRoute } from "../../../src/vernot/gateway/gateway";
+import { memoryReceiptStore, type ReceiptStore, type StampConfig, type StampRecord } from "../../../src/vernot/gateway/stamp";
+import { createIdentity, kmsIdentity, type VernotIdentity } from "../../../src/vernot/sdk";
+import { proveRegistration } from "../../../src/vernot/registrationProof";
+import { awsKmsSigner } from "../../../src/vernot/kms/awsKms";
+import { b64url, fromB64url } from "../../../src/vernot/mcpEnvelope";
+import type { KeyRecord } from "../../../src/vernot/verifier";
+
+interface PeerFile { key_id: string; public_key: string; algorithm?: string; agent_id?: string; owner?: string; expires_at?: string | null; revoked_at?: string | null }
+interface ConfigFile { routes: GatewayRoute[]; peers: PeerFile[]; format?: "binary" | "json"; [extra: string]: unknown }
+
+export interface RunOptions {
+  /** Plugins built from the parsed config file (its other members are theirs to read). */
+  plugins?: (cfg: ConfigFile) => GatewayPlugin[] | Promise<GatewayPlugin[]>;
+}
+
+const env = process.env;
+const die = (m: string): never => { console.error(`vernot-gateway: ${m}`); process.exit(1); };
+
+async function keygen(path: string) {
+  const id = await createIdentity();
+  writeFileSync(path, JSON.stringify({ alg: id.alg, key_id: id.keyId, public_key: b64url(id.publicKey), secret_key: b64url(id.secretKey) }), { mode: 0o600, flag: "wx" });
+  // `peer` is the entry to paste into your partner's config under "peers".
+  const peer = { key_id: id.keyId, public_key: b64url(id.publicKey), owner: "" };
+  console.log(JSON.stringify({ key_id: id.keyId, public_key: peer.public_key, peer }));
+}
+
+/** Registration JSON for the key in `path`: the public key and a proof of possession (spec 12.2). */
+async function register(path: string, owner: string, agentId: string) {
+  if (!owner) die("usage: register <key file> <owner id from the dashboard> [agent_id]");
+  if (!/^[A-Za-z0-9._:@\/-]{1,128}$/.test(agentId)) die("agent_id: 1 to 128 letters, digits or . _ : @ / -");
+  const k = JSON.parse(readFileSync(path, "utf8")) as { alg: string; public_key: string; secret_key: string };
+  if (k.alg !== "ML-DSA-44") die("key file: only ML-DSA-44 keys are supported");
+  const publicKey = fromB64url(k.public_key);
+  const pop = await proveRegistration({ public_key: publicKey, algorithm: "ML-DSA-44", agent_id: agentId, owner, secretKey: fromB64url(k.secret_key) });
+  const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+  console.log(JSON.stringify({ agent_id: agentId, algorithm: "ML-DSA-44", public_key_b64: b64(publicKey), pop: { issued_at: pop.issued_at, signature_b64: b64(pop.signature) } }));
+}
+
+async function identity(): Promise<VernotIdentity> {
+  if (env.VERNOT_GATEWAY_KMS_KEY_ID) {
+    const region = env.AWS_REGION ?? env.AWS_DEFAULT_REGION ?? die("AWS_REGION is not set");
+    const accessKeyId = env.AWS_ACCESS_KEY_ID ?? die("AWS_ACCESS_KEY_ID is not set");
+    const secretAccessKey = env.AWS_SECRET_ACCESS_KEY ?? die("AWS_SECRET_ACCESS_KEY is not set");
+    const pinned = env.VERNOT_GATEWAY_PUBLIC_KEY ? fromB64url(env.VERNOT_GATEWAY_PUBLIC_KEY) : undefined;
+    const signer = await awsKmsSigner({
+      keyId: env.VERNOT_GATEWAY_KMS_KEY_ID, region, publicKey: pinned, endpoint: env.VERNOT_KMS_ENDPOINT,
+      credentials: { accessKeyId, secretAccessKey, sessionToken: env.AWS_SESSION_TOKEN },
+    });
+    return kmsIdentity(signer);
+  }
+  const file = env.VERNOT_GATEWAY_KEY_FILE ?? die("set VERNOT_GATEWAY_KEY_FILE or VERNOT_GATEWAY_KMS_KEY_ID");
+  const k = JSON.parse(readFileSync(file, "utf8")) as { alg: "ML-DSA-44"; key_id: string; public_key: string; secret_key: string };
+  if (k.alg !== "ML-DSA-44") die("key file: only ML-DSA-44 keys are supported");
+  return { alg: k.alg, keyId: k.key_id, publicKey: fromB64url(k.public_key), secretKey: fromB64url(k.secret_key) };
+}
+
+function peers(list: PeerFile[]): KeyRecord[] {
+  return list.map((p) => ({
+    key_id: p.key_id, public_key: fromB64url(p.public_key), algorithm: (p.algorithm ?? "ML-DSA-44") as KeyRecord["algorithm"],
+    agent_id: p.agent_id ?? "", owner: p.owner ?? "", registered_at: "1970-01-01T00:00:00.000Z",
+    expires_at: p.expires_at ?? null, revoked_at: p.revoked_at ?? null,
+  }));
+}
+
+/** The gateway's own limit is 1 MiB; a little headroom so it gives the 413 for bodies just over. */
+const MAX_BODY_BYTES = (1 << 20) + 1024;
+class BodyTooLarge extends Error {}
+class ClientGone extends Error {}
+
+/** Socket limits. Node's defaults let a slow client hold a connection for minutes. */
+export interface ServerLimits {
+  /** Time to receive the request headers. */
+  headersTimeoutMs: number;
+  /** Time to receive the whole request (not to answer it: held calls stay open). */
+  requestTimeoutMs: number;
+  /** Idle time before a keep-alive connection is closed. */
+  keepAliveTimeoutMs: number;
+  /** Open connections at once; further ones are dropped. 0 = no cap. */
+  maxConnections: number;
+  /** How often the two timeouts above are checked. */
+  checkIntervalMs: number;
+}
+
+/** Limits from env (VERNOT_GATEWAY_HEADERS_TIMEOUT_MS, _REQUEST_TIMEOUT_MS, _KEEPALIVE_TIMEOUT_MS, _MAX_CONNECTIONS). */
+export function serverLimits(e: Record<string, string | undefined> = env): ServerLimits {
+  const num = (name: string, dflt: number, min: number) => {
+    const v = e[`VERNOT_GATEWAY_${name}`];
+    if (v === undefined || v === "") return dflt;
+    if (!/^\d+$/.test(v) || Number(v) < min) throw new Error(`VERNOT_GATEWAY_${name} must be a whole number >= ${min}`);
+    return Number(v);
+  };
+  const l: ServerLimits = {
+    headersTimeoutMs: num("HEADERS_TIMEOUT_MS", 10_000, 1),
+    requestTimeoutMs: num("REQUEST_TIMEOUT_MS", 30_000, 1),
+    keepAliveTimeoutMs: num("KEEPALIVE_TIMEOUT_MS", 5_000, 1),
+    maxConnections: num("MAX_CONNECTIONS", 2048, 0),
+    checkIntervalMs: 1_000,
+  };
+  if (l.headersTimeoutMs > l.requestTimeoutMs) throw new Error("VERNOT_GATEWAY_HEADERS_TIMEOUT_MS must not be over VERNOT_GATEWAY_REQUEST_TIMEOUT_MS");
+  return l;
+}
+
+/** Constant-time compare (hashes first, so lengths do not leak). */
+const sameToken = (a: string, b: string) =>
+  timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+
+/** Paths the gateway always gates on the bearer token: answered before the body is read. */
+const TOKEN_PATH = /^\/(out\/[^/]+|v1\/(sign|verify))$/;
+function earlyRefusal(req: IncomingMessage, token: string | undefined, authorize?: ServerOptions["authorize"], signToken?: string): [number, string] | Response | null {
+  if (req.method !== "POST") return null;
+  let path: string;
+  try { path = new URL(req.url ?? "/", "http://x").pathname; } catch { return null; }
+  if (!TOKEN_PATH.test(path)) return null;
+  if (authorize) {
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+    return authorize(new Request(new URL(path, "http://x"), { method: "POST", headers }), path);
+  }
+  // /v1/sign takes the operator's sign token, never the local one.
+  const sign = path === "/v1/sign";
+  const want = sign ? signToken : token;
+  if (!want) return sign ? [503, "sign_disabled"] : [503, "local_token_not_set"];
+  const h = req.headers.authorization ?? "";
+  return h.startsWith("Bearer ") && sameToken(h.slice(7), want) ? null : [401, "unauthorized"];
+}
+
+/** Reads the body, stopping (without reading on) once it passes `max`. */
+function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
+  return new Promise((ok, fail) => {
+    const chunks: Buffer[] = [];
+    let size = 0, done = false;
+    const finish = (f: () => void) => { if (done) return; done = true; req.off("data", onData); f(); };
+    const onData = (c: Buffer) => {
+      size += c.length;
+      if (size > max) { req.pause(); finish(() => fail(new BodyTooLarge())); } else chunks.push(c);
+    };
+    req.on("data", onData);
+    req.once("end", () => finish(() => ok(Buffer.concat(chunks))));
+    req.once("error", () => finish(() => fail(new ClientGone())));
+    req.once("close", () => finish(() => fail(new ClientGone())));
+  });
+}
+
+async function toRequest(req: IncomingMessage, base: string, max: number): Promise<Request> {
+  const declared = Number(req.headers["content-length"] ?? "0");
+  if (declared > max) throw new BodyTooLarge();
+  // HEAD is answered as GET; Node leaves the body off.
+  const method = req.method === "HEAD" ? "GET" : req.method ?? "GET";
+  const body = method === "GET" ? undefined : await readBody(req, max);
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+  return new Request(new URL(req.url ?? "/", base), { method, headers, body });
+}
+
+/** Headers that describe a body as it was on the wire; ours is decoded and re-sent whole. */
+const BODY_FRAMING = new Set(["content-encoding", "content-length", "transfer-encoding", "connection"]);
+
+function refuse(res: ServerResponse, status: number, body: string, headers?: Headers) {
+  if (res.headersSent || res.destroyed) { res.destroy(); return; }
+  for (const h of res.getHeaderNames()) res.removeHeader(h);
+  res.statusCode = status;
+  headers?.forEach((v, k) => { if (!BODY_FRAMING.has(k)) res.setHeader(k, v); });
+  if (!headers?.has("content-type")) res.setHeader("content-type", "application/json");
+  res.setHeader("cache-control", "no-store");
+  res.setHeader("x-content-type-options", "nosniff");
+  res.setHeader("connection", "close");
+  res.end(body);
+}
+
+async function send(res: ServerResponse, r: Response) {
+  const buf = Buffer.from(await r.arrayBuffer());
+  res.statusCode = r.status;
+  r.headers.forEach((v, k) => { if (!BODY_FRAMING.has(k)) res.setHeader(k, v); });
+  if (!r.headers.has("x-content-type-options")) res.setHeader("x-content-type-options", "nosniff");
+  if (!r.headers.has("cache-control") && /json/i.test(r.headers.get("content-type") ?? "")) res.setHeader("cache-control", "no-store");
+  res.end(buf);
+}
+
+/** Per-client limit for POST paths served with no token (signature-checked only). */
+export interface OpenPathLimits {
+  paths: readonly string[];
+  /** Requests a minute per client address. Default 60. */
+  perMinute?: number;
+  /** Largest body. Default 64 KiB. */
+  maxBodyBytes?: number;
+}
+
+/** A sliding one-minute count per client address, for the open paths. */
+function openPathLimiter(perMinute: number, now: () => number = Date.now) {
+  const hits = new Map<string, { start: number; cur: number; prev: number }>();
+  let lastSweep = 0;
+  return (ip: string): boolean => {
+    const t = now(), w = Math.floor(t / 60_000) * 60_000;
+    if (t - lastSweep > 60_000) { lastSweep = t; for (const [k, v] of hits) if (v.start < w - 60_000) hits.delete(k); }
+    let h = hits.get(ip);
+    if (!h) { h = { start: w, cur: 0, prev: 0 }; hits.set(ip, h); }
+    if (h.start !== w) { h.prev = h.start === w - 60_000 ? h.cur : 0; h.cur = 0; h.start = w; }
+    if (h.cur + h.prev * (1 - (t - w) / 60_000) + 1 > perMinute) return false;
+    h.cur++;
+    return true;
+  };
+}
+
+/** Strips the IPv4-mapped IPv6 prefix, so 1.2.3.4 and ::ffff:1.2.3.4 compare equal. */
+const plainIp = (a: string) => (a.toLowerCase().startsWith("::ffff:") && isIP(a.slice(7)) === 4 ? a.slice(7) : a.toLowerCase());
+
+/** Proxy addresses from VERNOT_GATEWAY_TRUSTED_PROXIES (comma-separated IPs, no ranges). */
+export function trustedProxies(e: Record<string, string | undefined> = env): string[] {
+  const list = (e.VERNOT_GATEWAY_TRUSTED_PROXIES ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  list.forEach((a, i) => { if (!isIP(a)) throw new Error(`VERNOT_GATEWAY_TRUSTED_PROXIES: entry ${i + 1} is not an IP address`); });
+  return list;
+}
+
+/**
+ * The client address for per-client limits: the socket peer, or, when that peer is a trusted
+ * proxy, the right-most X-Forwarded-For entry that is not one.
+ */
+function clientAddress(req: IncomingMessage, trusted: Set<string>): string {
+  const peer = plainIp(req.socket.remoteAddress ?? "unknown");
+  if (!trusted.has(peer)) return peer;
+  const xff = req.headers["x-forwarded-for"];
+  const hops = (Array.isArray(xff) ? xff.join(",") : xff ?? "").split(",").map((x) => plainIp(x.trim())).filter(Boolean);
+  for (let i = hops.length - 1; i >= 0; i--) if (!trusted.has(hops[i])) return hops[i];
+  return hops[0] ?? peer;
+}
+
+export interface ServerOptions {
+  /** POST paths with no token (the handler's openPaths): limited per client address and body size. */
+  openPaths?: OpenPathLimits;
+  /** The local bearer token; /out and /v1/verify are refused before their body is read without it. */
+  localToken?: string;
+  /** The /v1/sign token (GatewayConfig.signToken); without it /v1/sign is refused (503 sign_disabled). */
+  signToken?: string;
+  limits?: Partial<ServerLimits>;
+  maxBodyBytes?: number;
+  /**
+   * The gateway's own token check (GatewayHandler.authorize). When set it decides the early check, so
+   * a plugin that puts a path behind another token is honoured; else `localToken` is compared.
+   */
+  authorize?: (req: Request, path: string) => Response | null;
+  /** Where 500s are logged, one JSON line each (default stderr). */
+  log?: (line: string) => void;
+  /** Reverse proxies (exact IPs) whose X-Forwarded-For is believed for the open-path limit. Default none. */
+  trustedProxies?: readonly string[];
+}
+
+/** The Node server around a gateway handler: socket limits, early auth, body cap, error log. */
+export function createGatewayServer(handler: (req: Request) => Promise<Response>, opts: ServerOptions = {}): Server {
+  const l: ServerLimits = { ...serverLimits({}), ...opts.limits };
+  const max = opts.maxBodyBytes ?? MAX_BODY_BYTES;
+  const log = opts.log ?? ((line: string) => process.stderr.write(line + "\n"));
+  const open = new Set(opts.openPaths?.paths ?? []);
+  const openMax = opts.openPaths?.maxBodyBytes ?? 64 * 1024;
+  const openOk = openPathLimiter(opts.openPaths?.perMinute ?? 60);
+  const trusted = new Set((opts.trustedProxies ?? []).map(plainIp));
+  const server = createServer({
+    headersTimeout: l.headersTimeoutMs, requestTimeout: l.requestTimeoutMs, keepAliveTimeout: l.keepAliveTimeoutMs,
+    connectionsCheckingInterval: l.checkIntervalMs,
+  }, (req, res) => {
+    const early = earlyRefusal(req, opts.localToken, opts.authorize, opts.signToken);
+    if (early instanceof Response) {
+      early.text().then((b) => refuse(res, early.status, b, early.headers), () => refuse(res, early.status, "{}", early.headers));
+      return;
+    }
+    if (early) return refuse(res, early[0], JSON.stringify({ error: early[1] }));
+    let bodyMax = max;
+    if (open.size && req.method === "POST") {
+      let path = "";
+      try { path = new URL(req.url ?? "/", "http://x").pathname; } catch { /* not an open path */ }
+      if (open.has(path)) {
+        // Before the body is read: each of these costs a body read and a signature check.
+        if (!openOk(clientAddress(req, trusted))) return refuse(res, 429, '{"error":"rate_limited"}');
+        bodyMax = openMax;
+      }
+    }
+    toRequest(req, `http://${req.headers.host ?? "localhost"}`, bodyMax).then(handler).then((r) => send(res, r)).catch((e) => {
+      if (e instanceof BodyTooLarge) return refuse(res, 413, '{"error":"body_too_large"}');
+      if (e instanceof ClientGone) return res.destroy();
+      // Error class only: messages can quote the body, and paths are the caller's text.
+      const id = randomUUID();
+      const area = /^\/([a-z0-9.-]{1,32})(\/|$|\?)/.exec(req.url ?? "")?.[1] ?? "other";
+      log(JSON.stringify({ vernot_gateway_error: { request_id: id, method: req.method, area, error: e instanceof Error ? e.name : typeof e } }));
+      refuse(res, 500, JSON.stringify({ error: "internal", request_id: id }));
+    });
+  });
+  if (l.maxConnections > 0) server.maxConnections = l.maxConnections;
+  return server;
+}
+
+/** The start-up line, from the settings the gateway runs with (after plugins configure it). */
+export function startupLine(h: GatewayHandler, s: { host: string; port: number; keyId: string; routes: number; localToken?: boolean; signEndpoint?: boolean; plugins: string[] }): string {
+  return JSON.stringify({
+    vernot_gateway: "listening", host: s.host, port: s.port, key_id: s.keyId, routes: s.routes, local_token: h.tokens.local, sign_endpoint: h.tokens.sign,
+    stamping: h.stamping ? h.stamping.mode : "off", blind: h.stamping?.blind ?? false, plugins: s.plugins,
+  });
+}
+
+/** Receipts as one JSON file each, named by the wire's SHA-256, so they survive a restart. */
+function fileReceiptStore(dir: string): ReceiptStore {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return {
+    put: (r) => writeFileSync(join(dir, `${r.message_sha256}.json`), JSON.stringify(r)),
+    get: (sha) => {
+      if (!/^[0-9a-f]{64}$/.test(sha)) return undefined;
+      try { return JSON.parse(readFileSync(join(dir, `${sha}.json`), "utf8")) as StampRecord; } catch { return undefined; }
+    },
+  };
+}
+
+function stampConfig(): StampConfig | undefined {
+  if (!env.VERNOT_GATEWAY_STAMP_URL) return undefined;
+  const mode = env.VERNOT_GATEWAY_STAMP_MODE ?? "best_effort";
+  if (mode !== "best_effort" && mode !== "required") die("VERNOT_GATEWAY_STAMP_MODE must be best_effort or required");
+  return {
+    url: env.VERNOT_GATEWAY_STAMP_URL,
+    apiKey: env.VERNOT_GATEWAY_STAMP_KEY ?? die("VERNOT_GATEWAY_STAMP_KEY is not set"),
+    mode: mode as StampConfig["mode"],
+    // Blind unless set to 0 or false. Unset stays unset (the stamper's default is blind), so a plugin can decide.
+    blind: env.VERNOT_GATEWAY_STAMP_BLIND === undefined ? undefined : !/^(0|false)$/.test(env.VERNOT_GATEWAY_STAMP_BLIND),
+    store: env.VERNOT_GATEWAY_RECEIPT_DIR ? fileReceiptStore(env.VERNOT_GATEWAY_RECEIPT_DIR) : memoryReceiptStore(),
+    onResult: (r) => process.stdout.write(JSON.stringify({ vernot_stamp: { message_sha256: r.message_sha256, status: r.status, reason: r.reason, log_index: r.receipt?.attestation.log_index } }) + "\n"),
+  };
+}
+
+/** Runs the gateway server (or keygen) from env and the config file. */
+export async function runGateway(opts: RunOptions = {}) {
+  if (process.argv[2] === "keygen") return keygen(process.argv[3] ?? die("usage: keygen <file>"));
+  if (process.argv[2] === "register") return register(process.argv[3] ?? die("usage: register <key file> <owner> [agent_id]"), process.argv[4] ?? "", process.argv[5] ?? "gateway:edge-1");
+  const cfgPath = env.VERNOT_GATEWAY_CONFIG ?? die("VERNOT_GATEWAY_CONFIG is not set");
+  const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as ConfigFile;
+  const id = await identity();
+  const plugins = (await opts.plugins?.(cfg)) ?? [];
+  const handler = createGateway({
+    identity: id, peers: peers(cfg.peers ?? []), routes: cfg.routes ?? [], format: cfg.format,
+    localToken: env.VERNOT_GATEWAY_TOKEN,
+    signToken: env.VERNOT_GATEWAY_SIGN_TOKEN || undefined,
+    stamp: stampConfig(),
+    plugins,
+    audit: (e) => process.stdout.write(JSON.stringify({ vernot_audit: e }) + "\n"),
+  });
+  const port = Number(env.PORT ?? 8787), host = env.HOST ?? "0.0.0.0";
+  const perMinute = env.VERNOT_GATEWAY_OPEN_PATH_PER_MIN;
+  let proxies: string[] = [];
+  try { proxies = trustedProxies(); } catch (e) { die((e as Error).message); }
+  if (perMinute !== undefined && !/^[1-9]\d*$/.test(perMinute)) die("VERNOT_GATEWAY_OPEN_PATH_PER_MIN must be a whole number >= 1");
+  const server = createGatewayServer(handler, {
+    localToken: env.VERNOT_GATEWAY_TOKEN, signToken: env.VERNOT_GATEWAY_SIGN_TOKEN || undefined, authorize: handler.authorize, limits: serverLimits(),
+    openPaths: { paths: handler.openPaths, perMinute: perMinute ? Number(perMinute) : undefined }, trustedProxies: proxies,
+  }).listen(port, host, () => {
+    console.log(startupLine(handler, { host, port, keyId: id.keyId, routes: (cfg.routes ?? []).length, plugins: plugins.map((p) => p.name) }));
+  });
+  // Finish stamps in flight before exiting.
+  for (const sig of ["SIGTERM", "SIGINT"] as const) {
+    process.once(sig, () => { server.close(); void handler.drain().finally(() => process.exit(0)); });
+  }
+}
+

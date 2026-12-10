@@ -13,12 +13,14 @@ import os
 from pathlib import Path
 from typing import Optional, Union
 
+from .mldsa_levels import LEVELS
 from .sdk import Identity, create_identity
 from .verify import COMPOSITE, ML_DSA_44
 
 __all__ = ["default_identity_path", "load_or_create_identity"]
 
-_SEED_SIZE = {ML_DSA_44: 32, COMPOSITE: 64}
+# ML-DSA (FIPS 204) keygen takes a 32 byte seed at every level.
+_SEED_SIZE = {ML_DSA_44: 32, COMPOSITE: 64, **{a: 32 for a in LEVELS}}
 
 
 def default_identity_path() -> Path:
@@ -30,20 +32,21 @@ def _load(p: Path) -> Identity:
     alg, seed = d.get("alg"), bytes.fromhex(d.get("seed", ""))
     if d.get("vernot_identity") != 1 or alg not in _SEED_SIZE or len(seed) != _SEED_SIZE[alg]:
         raise ValueError(f"{p}: not a VERNOT identity file")
-    idt = create_identity(alg == COMPOSITE, seed)
+    idt = create_identity(seed=seed, alg=alg) if alg in LEVELS else create_identity(alg == COMPOSITE, seed)
     if d.get("key_id") and d["key_id"] != idt.key_id:
         raise ValueError(f"{p}: key_id does not match the seed")
     return idt
 
 
-def load_or_create_identity(path: Optional[Union[str, Path]] = None, hybrid: bool = False) -> Identity:
-    """The identity in `path`, made and saved there on first use. `hybrid` only applies when it is made."""
+def load_or_create_identity(path: Optional[Union[str, Path]] = None, hybrid: bool = False, alg: str = ML_DSA_44) -> Identity:
+    """The identity in `path`, made and saved there on first use. `hybrid` and `alg` only apply when it
+    is made: alg="ML-DSA-65" or "ML-DSA-87" makes an optional higher-level key (spec 8.8)."""
     p = Path(path) if path else default_identity_path()
     if p.exists():
         return _load(p)
     p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     seed = os.urandom(64 if hybrid else 32)
-    idt = create_identity(hybrid, seed)
+    idt = create_identity(hybrid, seed, alg)
     body = json.dumps({"vernot_identity": 1, "alg": idt.alg, "key_id": idt.key_id, "seed": seed.hex()})
     try:
         fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

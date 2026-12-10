@@ -996,7 +996,19 @@ summary::after{transition:transform .2s ease}
 .hc-table .yes{border-color:var(--ok)}
 .hc-table .part{border-color:var(--warn,#9a5b00)}
 .hc-table .nope{border-color:var(--rule);color:var(--soft)}
+.hc-table .unk{display:block;padding-left:12px;border-left:3px dotted var(--rule);color:var(--soft);font-style:italic}
 .hc-table{min-width:960px}
+@media(max-width:760px){
+  .cmp-agents{min-width:0}
+  .cmp-agents thead{display:none}
+  .cmp-agents,.cmp-agents tbody,.cmp-agents tr,.cmp-agents td{display:block;width:100%}
+  .cmp-agents tr{border:1px solid var(--rule);border-radius:12px;padding:6px 12px;margin-bottom:10px}
+  .cmp-agents td{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:10px;padding:5px 0;border-bottom:1px solid var(--rule);background:none!important}
+  .cmp-agents td:first-child{display:block;font-size:15.5px;min-width:0;padding-top:4px}
+  .cmp-agents td:last-child{border-bottom:0}
+  .cmp-agents td:not(:first-child)::before{content:attr(data-l);color:var(--soft)}
+  .cmp-agents td[data-l="VERNOT"]::before{color:var(--ink);font-weight:600}
+}
 .hc-table td:nth-child(2),.hc-table th:nth-child(2){background:color-mix(in srgb,var(--ok) 6%,transparent)}
 .ind-handoffs{border:1px solid var(--rule);border-radius:10px;padding:20px 24px;margin:28px 0}
 .ind-handoffs .cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -1017,7 +1029,7 @@ pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .lv-opt td,.lv-opt td:nth-child(n){display:flow-root;border:0;padding:3px 0 3px 132px}
 .lv-opt td::before{content:attr(data-l);float:left;width:120px;margin-left:-132px;color:var(--soft);font:13px/1.5 "Geist",sans-serif}
 }
-pre.agent-prompt{white-space:pre-wrap;overflow-wrap:anywhere}
+pre.agent-prompt,pre.repo-rules{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* Term explanations: an (i) button opens a short note on hover, keyboard focus or tap (lib/tips.mjs). */
 .tip{position:relative;display:inline-block;vertical-align:-.3em;line-height:1}

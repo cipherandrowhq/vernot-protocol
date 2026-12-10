@@ -1,0 +1,380 @@
+{
+  "suite": "vernot-conformance",
+  "op": "merkle.inclusion",
+  "area": "receipts",
+  "level": "required",
+  "note": "RFC 9162 Sections 2.1.3.2 and 2.1.4.2 with SHA-256, leaf prefix 0x00 and node prefix 0x01. Hashes are base64.",
+  "cases": [
+    {
+      "id": "inclusion-1-0",
+      "description": "Leaf 0 in a tree of 1",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "index": 0,
+        "tree_size": 1,
+        "proof_b64": [],
+        "root_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-1-0-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "index": 0,
+        "tree_size": 1,
+        "proof_b64": [],
+        "root_b64": "NlUb9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-2-1",
+      "description": "Leaf 1 in a tree of 2",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU=",
+        "index": 1,
+        "tree_size": 2,
+        "proof_b64": [
+          "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY="
+        ],
+        "root_b64": "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-2-1-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU=",
+        "index": 1,
+        "tree_size": 2,
+        "proof_b64": [
+          "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY="
+        ],
+        "root_b64": "P4TJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-2-1-short-proof",
+      "description": "Last proof element dropped",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU=",
+        "index": 1,
+        "tree_size": 2,
+        "proof_b64": [],
+        "root_b64": "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-7-0",
+      "description": "Leaf 0 in a tree of 7",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "index": 0,
+        "tree_size": 7,
+        "proof_b64": [
+          "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU=",
+          "m6yazd8NlMjmtz65ltN3gAHsiCCU9GkUt9G69O0YMJc=",
+          "HIM1InO877u15OPpaDbskqOYWJ9KgHT1hlTBGr7FONI="
+        ],
+        "root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-7-0-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "index": 0,
+        "tree_size": 7,
+        "proof_b64": [
+          "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU=",
+          "m6yazd8NlMjmtz65ltN3gAHsiCCU9GkUt9G69O0YMJc=",
+          "HIM1InO877u15OPpaDbskqOYWJ9KgHT1hlTBGr7FONI="
+        ],
+        "root_b64": "ee0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-7-0-short-proof",
+      "description": "Last proof element dropped",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "index": 0,
+        "tree_size": 7,
+        "proof_b64": [
+          "wXQnJPsr3UX+h1HZ6nmVcW44J8JcLKM7y9gZ5jVuQMU=",
+          "m6yazd8NlMjmtz65ltN3gAHsiCCU9GkUt9G69O0YMJc="
+        ],
+        "root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-7-6",
+      "description": "Leaf 6 in a tree of 7",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "SKpi9Zirzyeq/WgMH+7s7NFiOXx/WXWFLGh7rUmX7aE=",
+        "index": 6,
+        "tree_size": 7,
+        "proof_b64": [
+          "iXgvFapIY6Of+q84JsDN+NuLtdHjDHoZTNbnXZfOeMA=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI="
+        ],
+        "root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-7-6-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "SKpi9Zirzyeq/WgMH+7s7NFiOXx/WXWFLGh7rUmX7aE=",
+        "index": 6,
+        "tree_size": 7,
+        "proof_b64": [
+          "iXgvFapIY6Of+q84JsDN+NuLtdHjDHoZTNbnXZfOeMA=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI="
+        ],
+        "root_b64": "ee0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-7-6-short-proof",
+      "description": "Last proof element dropped",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "SKpi9Zirzyeq/WgMH+7s7NFiOXx/WXWFLGh7rUmX7aE=",
+        "index": 6,
+        "tree_size": 7,
+        "proof_b64": [
+          "iXgvFapIY6Of+q84JsDN+NuLtdHjDHoZTNbnXZfOeMA="
+        ],
+        "root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-8-3",
+      "description": "Leaf 3 in a tree of 8",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "o4Mw1Axn1W7/5HijTN9IxAE6wifaMLs4Xh3gfhQUkBo=",
+        "index": 3,
+        "tree_size": 8,
+        "proof_b64": [
+          "dIj0cesGB69OWnOtCgPgUMK01vmGdNad7jrycTJQ0DE=",
+          "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY=",
+          "wNf//DqeyvCT9EZcuZVon+putf/r7ITsb21199vUWRg="
+        ],
+        "root_b64": "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-8-3-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "o4Mw1Axn1W7/5HijTN9IxAE6wifaMLs4Xh3gfhQUkBo=",
+        "index": 3,
+        "tree_size": 8,
+        "proof_b64": [
+          "dIj0cesGB69OWnOtCgPgUMK01vmGdNad7jrycTJQ0DE=",
+          "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY=",
+          "wNf//DqeyvCT9EZcuZVon+putf/r7ITsb21199vUWRg="
+        ],
+        "root_b64": "jGNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-8-3-short-proof",
+      "description": "Last proof element dropped",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "o4Mw1Axn1W7/5HijTN9IxAE6wifaMLs4Xh3gfhQUkBo=",
+        "index": 3,
+        "tree_size": 8,
+        "proof_b64": [
+          "dIj0cesGB69OWnOtCgPgUMK01vmGdNad7jrycTJQ0DE=",
+          "PoTJYo9Ra/ItrL5p35fiTtblvOOTYnL5d8QHQP1f4dY="
+        ],
+        "root_b64": "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-13-12",
+      "description": "Leaf 12 in a tree of 13",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "46YTFa1Bk6ZldBIcZzLi3VsbsAYMGuFNcpesDG49Iv8=",
+        "index": 12,
+        "tree_size": 13,
+        "proof_b64": [
+          "gWEMYUDp6jj/ugSGbDb5ebZKaHPVfYaLET8ODQGN6vg=",
+          "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+        ],
+        "root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-13-12-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "46YTFa1Bk6ZldBIcZzLi3VsbsAYMGuFNcpesDG49Iv8=",
+        "index": 12,
+        "tree_size": 13,
+        "proof_b64": [
+          "gWEMYUDp6jj/ugSGbDb5ebZKaHPVfYaLET8ODQGN6vg=",
+          "jWNLMxut6nbh4RC/zZGImFmtsF8zs4Ived4cv9L/PYk="
+        ],
+        "root_b64": "bm/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-13-12-short-proof",
+      "description": "Last proof element dropped",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "46YTFa1Bk6ZldBIcZzLi3VsbsAYMGuFNcpesDG49Iv8=",
+        "index": 12,
+        "tree_size": 13,
+        "proof_b64": [
+          "gWEMYUDp6jj/ugSGbDb5ebZKaHPVfYaLET8ODQGN6vg="
+        ],
+        "root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-13-5",
+      "description": "Leaf 5 in a tree of 13",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "BI/thII9ONsz7BXe2h/mjeZNex6Qc9fBb0y0Z4zIdDM=",
+        "index": 5,
+        "tree_size": 13,
+        "proof_b64": [
+          "wiLAhtYbuC4eGux9uSRNuTYq3bQ5E6f0G5PAlkUg0xQ=",
+          "cFWWBDkgb/regCVBoGYiWuTQMyFJO7E82viZ5JN3vXk=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI=",
+          "DsbThNfAOWiwG7FtQeU/zOtb7fSAIZ//AC5x6sg456A="
+        ],
+        "root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI="
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "inclusion-13-5-wrong-root",
+      "description": "Same proof, root changed",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "BI/thII9ONsz7BXe2h/mjeZNex6Qc9fBb0y0Z4zIdDM=",
+        "index": 5,
+        "tree_size": 13,
+        "proof_b64": [
+          "wiLAhtYbuC4eGux9uSRNuTYq3bQ5E6f0G5PAlkUg0xQ=",
+          "cFWWBDkgb/regCVBoGYiWuTQMyFJO7E82viZ5JN3vXk=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI=",
+          "DsbThNfAOWiwG7FtQeU/zOtb7fSAIZ//AC5x6sg456A="
+        ],
+        "root_b64": "bm/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-13-5-short-proof",
+      "description": "Last proof element dropped",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "BI/thII9ONsz7BXe2h/mjeZNex6Qc9fBb0y0Z4zIdDM=",
+        "index": 5,
+        "tree_size": 13,
+        "proof_b64": [
+          "wiLAhtYbuC4eGux9uSRNuTYq3bQ5E6f0G5PAlkUg0xQ=",
+          "cFWWBDkgb/regCVBoGYiWuTQMyFJO7E82viZ5JN3vXk=",
+          "PPn2WLTey763wDD28a8PAljXMaDW38zLAxQRl8DoQRI="
+        ],
+        "root_b64": "b2/1uN6yCeW2erkCNdRmb0yDRrfvsFrC7zufBTifwCI="
+      },
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "id": "inclusion-index-out-of-range",
+      "description": "Index equal to tree size",
+      "spec": "10.4",
+      "input": {
+        "leaf_hash_b64": "N1Ub9Sy6f6APIfolCH7zmEjO7TBE3dJRILP2/LTQcIY=",
+        "index": 7,
+        "tree_size": 7,
+        "proof_b64": [],
+        "root_b64": "eO0FS9LtBkiiQThcJCKNMj8VRKTEJ1xm79QInl5OvzI="
+      },
+      "expect": {
+        "valid": false
+      }
+    }
+  ]
+}

@@ -43,4 +43,4 @@ await build({
   silent: true,
 });
 for (const f of ["LICENSE", "NOTICE", "PATENTS.md"]) copyFileSync(join(root, f), join(here, f));
-console.log(`built ${pkg.name}@${pkg.version} in npm/dist`);
+console.error(`built ${pkg.name}@${pkg.version} in npm/dist`);

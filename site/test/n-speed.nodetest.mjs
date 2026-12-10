@@ -3,17 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../dist/format-comparison.html", import.meta.url), "utf8");
-const ns = JSON.parse(readFileSync(new URL("../content/data/n-speed.json", import.meta.url), "utf8"));
 const tb = JSON.parse(readFileSync(new URL("../content/data/thread-bytes.json", import.meta.url), "utf8"));
 const n = v => v.toLocaleString("en-US");
 
-test("N speed section shows codec apart from signing, from measured data", () => {
-  assert.match(html, /id="n-slower"/);
-  assert.match(html, /encode and decode/);
-  assert.match(html, /sign \(ML-DSA-44\)/);
-  assert.match(html, /Sign at the edges/);
-  const med = ns.rows.find(r => r.key === "medium");
-  assert.ok(html.includes(`${n(med.j_bytes)} byte message`));
+test("format comparison has no speed section", () => {
+  assert.doesNotMatch(html, /id="n-slower"|id="speed"|Microseconds/);
 });
 
 test("thread chart uses measured totals and states the crossovers", () => {

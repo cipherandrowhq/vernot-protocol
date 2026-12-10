@@ -1,6 +1,6 @@
 /**
  * Stamp client with an outage queue. `stamp(wire)` sends a signed wire to
- * POST /api/vernot/stamp. When the service cannot be reached (network error,
+ * POST /v1/stamp. When the service cannot be reached (network error,
  * timeout, 5xx, 429) the wire is queued and the call returns `pending` at once:
  * the signed message is already valid, only its receipt arrives later. Queued
  * stamps are retried with exponential backoff and jitter; `onReceipt` fires when
@@ -9,10 +9,12 @@
  * Stamping has no replay window, so a late stamp is accepted. A retry of a wire
  * that did land returns the original receipt, billed once (server side dedupe).
  *
- * Blind mode (spec 10.4.1): the wire is turned into a blind request (key_id, mu, signature)
- * before anything is sent or queued, so message content never leaves this process.
+ * Blind mode (spec 10.4.1, the default): the wire is turned into a blind request (key_id, mu,
+ * signature) before anything is sent or queued, so message content never leaves this process.
+ * blind: false sends the full wire; the account must have opted in to full stamps.
  */
 import { blindStampRequest } from "./receipts/blind";
+import type { AnyEnvelope } from "./sdk";
 
 
 export interface QueuedStamp {
@@ -35,7 +37,7 @@ export interface StampQueueStore {
 export type StampOutcome =
   | { status: "stamped"; receipt: unknown; stampsThisMonth?: number }
   | { status: "pending"; id: string; reason: string }
-  | { status: "rejected"; reason: string; httpStatus: number }
+  | { status: "rejected"; reason: string; httpStatus: number; /** What to do, from the service (e.g. register the key). */ next?: string }
   | { status: "cap_reached"; message?: string }
   | { status: "queue_full"; id: string };
 
@@ -56,11 +58,20 @@ export interface StamperConfig {
   /** Most stamps held. Default 10,000. */
   maxQueue?: number;
   onReceipt?: (id: string, receipt: unknown) => void;
-  /** Default for stamp(): send a blind request instead of the wire. Needs signerPublicKey. */
+  /** Default for stamp(): send a blind request instead of the wire. Default true. false sends the full wire. */
   blind?: boolean;
-  /** The signing key's public key, for blind requests (mu binds it). */
+  /** The signing key's public key, for blind requests (mu binds it). stamp() can also take it per call. */
   signerPublicKey?: Uint8Array;
   onRejected?: (id: string, reason: string) => void;
+}
+
+/** The signed bytes to stamp: the wire itself, an envelope's base64url `wire`, or the envelope. */
+function wireBytes(x: Uint8Array | string | AnyEnvelope | { wire: string }): Uint8Array {
+  if (x instanceof Uint8Array) return x;
+  const s = typeof x === "string" ? x : (x as { wire?: unknown })?.wire;
+  if (typeof s !== "string" || !/^[A-Za-z0-9_-]+={0,2}$/.test(s)) throw new TypeError("stamp: pass the envelope, its wire (base64url) or the wire bytes; readable signed JSON (SJ1) envelopes have no wire to stamp");
+  const t = s.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(t + "=".repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
 }
 
 export function memoryStampStore(): StampQueueStore {
@@ -78,7 +89,7 @@ async function wireId(w: Uint8Array): Promise<string> {
 type Sent =
   | { kind: "ok"; receipt: unknown; stampsThisMonth?: number }
   | { kind: "retry"; reason: string }
-  | { kind: "refused"; reason: string; httpStatus: number }
+  | { kind: "refused"; reason: string; httpStatus: number; next?: string }
   | { kind: "cap"; message?: string };
 
 export class Stamper {
@@ -98,18 +109,20 @@ export class Stamper {
 
   /**
    * Stamps now, or queues and returns `pending` when the service is unreachable.
-   * `blind` overrides the configured default for this call.
+   * `blind` overrides the configured default for this call; `signerPublicKey` the configured key.
    */
-  async stamp(signedWire: Uint8Array, opts: { blind?: boolean } = {}): Promise<StampOutcome> {
+  async stamp(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: { blind?: boolean; signerPublicKey?: Uint8Array } = {}): Promise<StampOutcome> {
+    const signedWire = wireBytes(signed);
     let wire = signedWire;
-    if (opts.blind ?? this.cfg.blind) {
-      if (!this.cfg.signerPublicKey) throw new Error("stamp: blind mode needs signerPublicKey");
-      wire = blindStampRequest(signedWire, this.cfg.signerPublicKey);
+    if (opts.blind ?? this.cfg.blind ?? true) {
+      const pk = opts.signerPublicKey ?? this.cfg.signerPublicKey;
+      if (!pk) throw new Error("stamp: blind stamps (the default) need signerPublicKey; pass blind: false to send the full wire");
+      wire = blindStampRequest(signedWire, pk);
     }
     const id = await wireId(wire);
     const r = await this.send(wire);
     if (r.kind === "ok") return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth };
-    if (r.kind === "refused") return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus };
+    if (r.kind === "refused") return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) };
     if (r.kind === "cap") return { status: "cap_reached", message: r.message };
     const items = await this.store.load();
     if (items.some((x) => x.id === id)) return { status: "pending", id, reason: r.reason };
@@ -177,7 +190,7 @@ export class Stamper {
     const t = setTimeout(() => ctl.abort(), this.cfg.timeoutMs);
     let res: Response;
     try {
-      res = await f(`${this.cfg.apiUrl.replace(/\/+$/, "")}/api/vernot/stamp`, {
+      res = await f(`${this.cfg.apiUrl.replace(/\/+$/, "")}/v1/stamp`, {
         method: "POST",
         headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey },
         body: wire,
@@ -195,6 +208,6 @@ export class Stamper {
     if (res.status === 402) return { kind: "cap", message: body?.message as string | undefined };
     if (res.status === 429 || res.status >= 500) return { kind: "retry", reason: `http ${res.status}` };
     const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}`) as string;
-    return { kind: "refused", reason: String(reason), httpStatus: res.status };
+    return { kind: "refused", reason: String(reason), httpStatus: res.status, ...(typeof body?.next === "string" ? { next: body.next } : {}) };
   }
 }

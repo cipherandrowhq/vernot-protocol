@@ -18,10 +18,10 @@ post({
   seoTitle: "Agent payment evidence across AP2, UCP, ACP and x402 (quantum safe)",
   description: "Agent payments now span several protocols. VERNOT verifies the signatures each one uses and records them as one checkable, quantum safe trail for disputes and audits.",
   summary: "One purchase can touch four protocols. VERNOT turns their signatures into one trail a bank, merchant or auditor can check years later.",
-  tldr: `<p>An agent purchase today can start as a UCP checkout, be authorized with AP2 mandates, be paid over card rails through ACP or as a stablecoin payment through x402, all coordinated over A2A. Each protocol signs its own messages, mostly with ES256. None of them keeps a neutral record that ties the pieces together or proves when they were seen. VERNOT verifies whatever signature each protocol uses, records the result as a signed evidence record in a public log, and joins the records by the hashes the protocols already share. The result is one trail per purchase that anyone with the artifacts can check, long after keys have changed.</p>`,
+  tldr: `<p>An agent purchase today can start as a UCP checkout, be authorized with AP2 mandates, be paid over card rails through ACP or as a stablecoin payment through x402, all coordinated over A2A. Each protocol signs its own messages, mostly with ES256. None of them keeps a neutral record that ties the pieces together or proves when they were seen. VERNOT verifies whatever signature each protocol uses, records the result as a signed evidence record in a public log, and joins the records by the hashes the protocols already share. The result is one trail per purchase that anyone with the artifacts and their receipts can check, even after keys rotate, because each key is judged at the time the log first saw the record.</p>`,
   faq: [
     ["Does VERNOT replace AP2, UCP, ACP or x402?", "No. It sits beside them. Their messages and signatures stay exactly as they are; VERNOT verifies those signatures and records the result."],
-    ["Won't these protocols add quantum safe signatures themselves?", "Probably, and that is fine. VERNOT checks ES256 today and ML-DSA when they adopt it. What it adds does not depend on the algorithm: a neutral timestamp, a log nobody can quietly edit, key status at the time of use, and one trail across protocols."],
+    ["Won't these protocols add quantum safe signatures themselves?", "Probably, and that is fine. VERNOT checks ES256 today and ML-DSA when they adopt it. What it adds does not depend on the algorithm: a timestamp from a party outside the deal, a log where any edit or removal shows to anyone who kept an earlier checkpoint, key status at the time of use, and one trail across protocols."],
     ["What does a bank or card issuer get from this?", "Evidence it can check without trusting the logs of the merchant or the agent platform. It shows what the customer authorized, what the merchant offered, what was paid, and when a third party first saw each one."],
     ["Is any personal data in the log?", "No. Records hold hashes and verification results. Identifiers such as order and session ids are hashed with a namespace, so records join without exposing the ids."],
   ],
@@ -50,7 +50,7 @@ ${RECORD}
 <ul>
 <li><strong>The same approval spent twice.</strong> AP2 warns that a compromised agent could use one open mandate for two purchases, and asks each verifier to watch for it. Each verifier only sees its own traffic. Records with the open mandate's hash show every live use of it in one place.</li>
 <li><strong>A key that was fine then and revoked now.</strong> Merchant keys rotate every 90 days under UCP's guidance. A receipt's checkpoint time lets a checker judge each key at the time it was used.</li>
-<li><strong>A record someone edited.</strong> The log is append only with signed checkpoints, so a record cannot be changed or removed without it showing.</li>
+<li><strong>A record someone edited.</strong> The log is append only with signed checkpoints, so a record cannot be changed or removed without it showing to anyone who kept an earlier checkpoint.</li>
 </ul>
 
 <h2>What if the protocols move to quantum safe signatures?</h2>

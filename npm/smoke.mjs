@@ -53,3 +53,35 @@ run("npx", ["tsc", "-p", "."], app);
 console.log("smoke: NodeNext type-check passed");
 writeFileSync(join(app, "smoke.mjs"), body);
 process.stdout.write(run("node", ["smoke.mjs"], app));
+
+// Browser bundle: the SDK must bundle for the web with no Node built-ins.
+writeFileSync(join(app, "browser.mjs"), `import * as sdk from "${pkg.name}";\nconsole.log(Object.keys(sdk).length);\n`);
+run(join(root, "node_modules", ".bin", "esbuild"), ["browser.mjs", "--bundle", "--platform=browser", "--format=esm", "--outfile=browser.out.js", "--log-level=error"], app);
+console.log("smoke: browser bundle built");
+
+// Every SDK function the public docs name must ship in the package.
+// Option and field names the docs mention in backticks; not exports.
+const notSdk = new Set(["keyId", "externalMu", "checkWagCaller", "unanchored", "createIdentityFile", "checkDelegation"]);
+const sdk = await import(join(app, "node_modules", pkg.name, "dist", "index.js"));
+const missing = [];
+for (const doc of ["README.md", "npm/README.md", "kit/vernot-py/PARITY.md", "kit/vernot-gateway/README.md", "kit/vernot-webhooks/SPEC.md"]) {
+  let text;
+  try { text = readFileSync(join(root, doc), "utf8"); } catch { continue; }
+  for (const [, name] of text.matchAll(/`([a-z][a-z0-9]*[A-Z][A-Za-z0-9]*)(?:\([^`]*\))?`/g)) {
+    if (!notSdk.has(name) && !(name in sdk)) missing.push(`${doc}: ${name}`);
+  }
+}
+if (missing.length) throw new Error(`docs name SDK functions the package does not export:\n${[...new Set(missing)].join("\n")}`);
+console.log("smoke: every SDK function the docs name is exported");
+
+// Every example in examples/ runs against the installed package, with its ../src/vernot/* imports
+// pointed at the package: an example that needs something the SDK does not export fails here.
+const { readdirSync } = await import("node:fs");
+const tsx = join(root, "node_modules", ".bin", "tsx");
+for (const f of readdirSync(join(root, "examples")).filter((n) => n.endsWith(".ts")).sort()) {
+  const src = readFileSync(join(root, "examples", f), "utf8").replace(/from "\.\.\/src\/vernot\/[^"]+"/g, `from "${pkg.name}"`);
+  if (/from "\.\.?\//.test(src)) throw new Error(`examples/${f} imports a local file the package cannot replace`);
+  writeFileSync(join(app, "ex-" + f.replace(/\.ts$/, ".mts")), src);
+  run(tsx, ["ex-" + f.replace(/\.ts$/, ".mts")], app);
+  console.log(`smoke: examples/${f} runs on the package`);
+}

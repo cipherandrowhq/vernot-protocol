@@ -1,0 +1,31 @@
+{
+ "src": "4abae5284777",
+ "title": "PII나 PHI를 밖으로 보내지 않고 AI 에이전트 감사하기",
+ "seoTitle": "PII나 PHI를 노출하지 않고 AI 에이전트를 감사하는 방법: VERNOT를 쓸 때 네트워크 밖으로 나가는 것",
+ "description": "서명과 검증은 귀하의 네트워크 안에서 실행됩니다. 편집 가능한 트레일은 도구 인수와 출력의 원래 값이 아니라 솔트된 다이제스트에 서명합니다. 무엇을 확인해야 하는지, 그리고 한계.",
+ "summary": "보안 검토의 첫 질문은 무엇이 건물 밖으로 나가느냐입니다. VERNOT를 쓰면 답은 '아무것도 없음' 또는 '솔트된 다이제스트 하나'가 될 수 있습니다.",
+ "tldr": "<p>VERNOT는 에이전트 메시지를 귀하의 프로세스 안에서 서명하고 검증합니다. 계정도 네트워크 호출도 없으며, 서명 키는 귀하의 머신이나 AWS KMS에 있습니다. 편집 가능한 트레일을 켜면 각 도구 호출은 값이 아니라 인수와 출력의 솔트된 SHA-256 다이제스트에 대해 서명됩니다. 값은 귀하의 저장소에 남습니다. 값을 뺀 트레일 사본도 검증되므로, 에이전트가 한 일의 증거를 PII나 PHI 없이 보관하거나 공유할 수 있습니다.</p>",
+ "body": "\n<h2>무엇이 어디서 실행되나</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">단계</th><th scope=\"col\">실행 위치</th><th scope=\"col\">네트워크 밖으로 나가는 것</th></tr></thead><tbody>\n<tr><td>메시지 또는 트레일 레코드 서명</td><td>귀하의 프로세스. 키는 디스크 또는 AWS KMS에</td><td>없음</td></tr>\n<tr><td>메시지 또는 트레일 검증</td><td>귀하의 프로세스. 신뢰하는 키 레코드와 대조</td><td>없음</td></tr>\n<tr><td>트레일 저장</td><td>귀하의 저장소에 JSON Lines로</td><td>없음</td></tr>\n<tr><td>파트너와 증거 공유</td><td>보내기로 선택한 파일</td><td>그 안에 남겨 둔 레코드와 값만</td></tr>\n<tr><td>VERNOT Cloud로 스탬프 (선택)</td><td>저희 서비스</td><td>서명된 메시지. 영수증 로그는 해시, 키 ID, 확인 결과, 시각을 저장하며 메시지 본문은 저장하지 않습니다</td></tr>\n</tbody></table></div>\n\n<h2>다이제스트에 서명하고 값은 보관</h2>\n<p>트레일은 모든 도구 호출, 결과, 인계, 최종 답변을 서명된 메시지로 기록하고 해시로 연결하므로, 빠지거나 순서가 바뀐 레코드가 드러납니다. <code>redactable: true</code>를 쓰면 서명되는 내용에 인수와 출력 대신 솔트된 다이제스트가 들어갑니다.</p>\n<pre><code>import { createIdentity, Trail } from \"@vernotprotocol/sdk\";\n\nconst agent = await createIdentity();          // the key stays on this machine\nconst trail = new Trail({ identity: agent, peers: [] }, { redactable: true });\n\nawait trail.call(\"c1\", \"check_eligibility\", { member_id: \"M-55102\", dob: \"1961-04-02\" });\nawait trail.result(\"c1\", { eligible: true });\nawait trail.flush();\n// trail.records: signed records you store where you already keep audit data</code></pre>\n<p>그 호출에 대해 서명되는 내용:</p>\n<pre><code>{\"name\":\"check_eligibility\",\n \"arguments\":{\"vernot_digest\":\"sha256-salted-jcs\",\"sha256\":\"952a6dc7...0722\"}}</code></pre>\n<p>다이제스트는 128비트 무작위 솔트와 정규화 JSON(RFC 8785) 값에 대한 SHA-256입니다. 솔트는 값과 함께 귀하의 저장소에 남습니다. SD-JWT도 자격 증명에 같은 방식을 씁니다.</p>\n\n<h2>스탬프를 쓰는 경우</h2>\n<p>스탬프는 독립 타임스탬프와, 어떤 변조든 드러나게 하는 영수증 로그 내 자리를 더합니다. 전체 스탬프는 서명된 메시지를 저희에게 보냅니다. 편집 가능한 트레일에서는 그 메시지에 다이제스트가 들어 있으므로, 저희가 보는 것은 도구 이름과 다이제스트이지 회원 번호가 아닙니다. VERNOT Cloud는 2027년 1분기에 열립니다. 그때까지 여기 있는 모든 것은 어떤 서비스 없이도 실행됩니다.</p>\n\n<h2>보안 검토자에게 전달할 것</h2>\n<ul>\n<li>데이터 흐름: 위의 표. 스탬프를 쓰지 않으면 아무것도 나가지 않습니다.</li>\n<li>키: 로컬에서 생성하거나 <code>kmsIdentity</code>로 AWS KMS에 보관. KMS 모드에서는 비밀 키가 SDK에 들어가지 않습니다.</li>\n<li>알고리즘: ML-DSA-44 서명(NIST FIPS 204), SHA-256 다이제스트, RFC 8785 정규화 JSON.</li>\n<li>코드: Apache 2.0 오픈 소스, 테스트 벡터와 함께 <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">GitHub에 공개</a>.</li>\n<li>값을 뺀 샘플 트레일과 그에 대한 <code>verifyTrail</code> 결과.</li>\n</ul>\n\n<h2>처음부터 밝혀 둘 한계</h2>\n<ul>\n<li>아직 SOC 2 보고서도 외부 감사도 없습니다. <a href=\"/security.html\">보안</a>을 참고하세요.</li>\n<li>참조 코드는 <code>@noble/post-quantum</code>을 사용하며, 이는 FIPS 140-3 검증 모듈이 아닙니다.</li>\n<li>도구 이름, 호출 순서, 오류, 타임스탬프는 평문으로 서명됩니다.</li>\n<li>다이제스트는 솔트가 비공개로 유지되는 동안에만 값을 보호합니다. 솔트를 공유하면 값이 드러납니다.</li>\n<li>현재 편집 가능한 트레일은 TypeScript SDK에만 있으며, Python SDK는 다이제스트 없이 트레일에 서명합니다. <a href=\"/sdks.html\">SDK</a>를 참고하세요.</li>\n</ul>\n<p>다음: <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">에이전트의 행동을 파트너에게 오프라인으로 증명하기</a>.</p>",
+ "faq": [
+  [
+   "VERNOT가 제 데이터를 어딘가로 보내나요?",
+   "아니요, 요청하지 않는 한 보내지 않습니다. 서명, 검증, 트레일은 귀하의 프로세스에서 실행됩니다. 무언가를 밖으로 보내는 것은 선택 사항인 VERNOT Cloud의 스탬프뿐입니다."
+  ],
+  [
+   "편집 가능한 트레일은 무엇에 서명하나요?",
+   "도구 이름, 호출 순서, 오류, 그리고 인수와 출력의 솔트된 SHA-256 다이제스트입니다. 값과 솔트는 귀하의 저장소에서 각 레코드 옆에 보관됩니다."
+  ],
+  [
+   "다이제스트에 왜 솔트를 붙이나요?",
+   "금액, 생년월일, 회원 번호는 쉽게 추측할 수 있습니다. 값마다 128비트 무작위 솔트를 붙이므로 다이제스트만 가진 사람은 추측을 대조해 볼 수 없습니다."
+  ],
+  [
+   "VERNOT는 SOC 2 인증을 받았나요?",
+   "아니요. Cipher &amp; Row는 아직 SOC 2 보고서가 없고, VERNOT는 외부 감사를 받지 않았습니다. 공개 프로토콜은 귀하의 환경에서 실행되므로 귀하의 통제가 그대로 적용됩니다."
+  ],
+  [
+   "여전히 평문으로 보이는 것은 무엇인가요?",
+   "도구 이름, 호출 순서, 오류 플래그, 타임스탬프, 키 ID입니다. 도구 이름에 PII나 PHI를 넣지 마세요."
+  ]
+ ]
+}

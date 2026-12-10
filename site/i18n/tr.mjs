@@ -6,7 +6,7 @@ export default {
     preview: "Özel önizleme, yayında değil.", home: "Ana sayfa", blog: "Blog",
     quickstart: "Hızlı başlangıç", spec: "Spesifikasyon", checker: "Doğrulayıcı", extensions: "Uzantılar",
     cta: "VERNOT Cloud bekleme listesi", ctaOpen: "VERNOT Cloud'u edinin",
-    footAbout: "Verified Notation, okunuşu ver·NOH, V ile yazılan Merlot gibi: yapay zekâ ajanları arasında kuantum güvenli mesajlaşma için açık bir protokol.",
+    footAbout: "Verified Notation, okunuşu ver·NOH: yapay zekâ ajanları arasında kuantum güvenli mesajlaşma için açık bir protokol.",
     footStewarded: "Yazan ve yöneten",
     footRights: "© 2026 Cipher & Row. Cipher & Row tescilli bir markadır; VERNOT ve VERNOT Cloud, Cipher & Row'un markalarıdır.",
     footPatent: "VERNOT için patent başvurusu yapılmıştır; spesifikasyonu telif ücreti ödemeden uygulayabilirsiniz.",

@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: stejná zpráva agenta za méně než polovinu bajtů",
  "seoTitle": "Binární formát VERNOT-N: o 58 až 64% menší zprávy agentů, bezeztrátově",
  "description": "VERNOT-N zabalí krátkou strukturovanou zprávu agenta do o 58 až 64% méně bajtů než JSON a dekóduje ji zpět pole po poli. Naměřené velikosti, kde pomáhá a kde ne.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "Co je VERNOT-N?",
-   "VERNOT-N je kompaktní binární kódování zprávy VERNOT, definované v návrhu specifikace draft-00. Nese stejná pole jako podoba JSON (VERNOT-J) a dekóduje se zpět přesně na ně."
+   "VERNOT-N je kompaktní binární kódování zprávy VERNOT, definované v návrhu specifikace v0.1. Nese stejná pole jako podoba JSON (VERNOT-J) a dekóduje se zpět přesně na ně."
   ],
   [
    "O kolik je VERNOT-N menší než JSON?",

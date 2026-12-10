@@ -1,11 +1,19 @@
 {
   "name": "@vernotprotocol/mcp",
   "mcpName": "dev.vernot/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "VERNOT MCP server: post-quantum sign, verify, encrypt and check for AI agent messages. Keys stay on your machine.",
   "license": "Apache-2.0",
   "author": "Cipher & Row",
   "homepage": "https://vernot.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
   "keywords": [
     "vernot",
     "mcp",
@@ -24,6 +32,7 @@
   "files": [
     "dist/server.js",
     "dist/server.js.map",
+    "WRAP-ANY-SERVER.md",
     "LICENSE",
     "NOTICE"
   ],
@@ -34,7 +43,9 @@
     "start": "tsx src/server.ts",
     "test": "vitest run",
     "build": "node build.mjs",
-    "smoke": "node smoke.mjs"
+    "prepack": "node build.mjs",
+    "smoke": "node smoke.mjs",
+    "bundle": "node mcpb.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

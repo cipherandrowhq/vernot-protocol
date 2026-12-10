@@ -8,7 +8,7 @@ const mistakes = `<ul>
 <li><strong>Feeding the envelope to the model.</strong> A signed envelope is about 3.5 KB of base64 the model cannot use. Verify first, then give the model <code>r.msg</code>, or just the fields it needs.</li>
 <li><strong>Not checking who signed a reply.</strong> A valid signature only says some registered key signed. Check <code>r.keyId</code> (or <code>r.agentId</code>) is the agent you asked, and that <code>in_reply_to</code> is your message id. The MCP result and x402 response helpers check both when you pass the signer you expect; the A2A helper does the second check.</li>
 <li><strong>Trusting a key that came with the message.</strong> Keys in an Agent Card, an MCP resource or the envelope are hints. Look the key id up in a registry or pinned list you already trust.</li>
-<li><strong>Acting on an archive check.</strong> Archive mode proves who signed, years later. Only a live check (<code>r.actionable === true</code>) clears a message to act on now.</li>
+<li><strong>Acting on an archive check.</strong> Archive mode proves who signed, years later. Only a live check that names the sender you expect (<code>verify(env, { from })</code>, then <code>r.actionable === true</code>) clears a message to act on now.</li>
 <li><strong>One replay store per server.</strong> Give every instance the same store, or a message refused on one box is accepted on the next.</li>
 <li><strong>Sending plain N to another party.</strong> Unsigned N has a checksum, not a signature. Between parties, always sign.</li>
 <li><strong>Attachments in N.</strong> The binary formats do not carry them. Send them by reference, bound by hash.</li>
@@ -65,10 +65,12 @@ ${C("55-66")}
 
 <h2>How do I sign A2A messages?</h2>
 <p>The envelope goes in <code>metadata["vernot/envelope"]</code> and the message lists the <code>urn:vernot:ext:sign:v1</code> extension. The A2A messageId is the VERNOT id, and role, context and task ids are signed, so a signed message cannot be moved into another conversation.</p>
+<p><b>With the SDK, use the wrappers:</b> <code>vernotFetch</code> on the client and <code>withVernotA2A</code> around the server's fetch handler do all of this (see <a href="/quickstart.html">Quickstart</a>). The lower level calls below are the reference implementation's and are not exported by the SDK.</p>
 ${C("68-75")}
 
 <h2>How do I sign x402 paid requests?</h2>
 <p>With the draft <code>request-receipt</code> extension (a private draft, not submitted to the x402 Foundation). The buyer signs the method, URL and body hash, bound to one payment. The server signs a hash of what it delivered, bound to the settlement.</p>
+<p><b>Not in the SDK yet.</b> These helpers are in the reference implementation only. Until they ship, sign the request yourself with <code>vernot().sign</code>, putting the method, URL, SHA-256 of the body and the payment id in the message, and verify it with <code>verify</code> before you settle.</p>
 ${C("77-93")}
 
 <h2>What are the common mistakes?</h2>

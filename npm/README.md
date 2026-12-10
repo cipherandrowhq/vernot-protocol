@@ -34,11 +34,12 @@ const order = {
 };
 const envelope = await vernot({ identity: buyer, peers }).sign(order, seller.keyId);
 
-const result = await vernot({ identity: seller, peers }).verify(envelope);
-// result.verified, result.rejectReason ("replay", "bad_signature", ...)
+const result = await vernot({ identity: seller, peers }).verify(envelope, { from: buyer.keyId });
+if (!result.actionable) throw new Error(`refused: ${result.rejectReason}`); // "replay", "bad_signature", "sender_mismatch", ...
 ```
 
-Act only on a result where `verified` is true. Look up the sender's key by key
+Act only on a result where `actionable` is true: it means verified and sent by the key you
+expected (`from`). `verified` alone only says some trusted key signed it. Look up the sender's key by key
 id from a source you trust (a pinned record or a registry), never from the
 message itself.
 
@@ -58,6 +59,22 @@ export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [cli
 
 A changed argument is refused with JSON-RPC error `-32050`
 (`vernot: binding_mismatch`); the same call sent twice gets `vernot: replay`.
+
+## Stamp with VERNOT Cloud (optional)
+
+A stamp is a hosted countersignature, time and receipt log entry. Register each agent's public
+key once (the API key needs the keys scope), then stamp. An unregistered key gets `key_unknown`.
+
+```ts
+import { registerAgentKey, Stamper } from "@vernotprotocol/sdk";
+await registerAgentKey({ apiUrl: "https://api.vernot.dev", apiKey, identity: me, agentId: "my-agent" }); // once
+const out = await new Stamper({ apiUrl: "https://api.vernot.dev", apiKey, signerPublicKey: me.publicKey }).stamp(envelope);
+```
+
+Stamps are blind by default: only the key id, a hash and the signature leave your machine.
+Blind stamps cover ML-DSA-44 wires (NQ versions 2 and 3); hybrid, ML-DSA-65/87 and encrypted wires
+need `blind: false` and an account that accepts full wires.
+Steps and every refusal: https://cipherandrow.com/stamping.html
 
 ## Signed webhooks
 
@@ -83,7 +100,7 @@ and Python: https://vernot.dev/signed-webhooks.html
 ## Before production
 
 - Replay checks are in memory by default. Across several machines, pass one
-  shared `replayGuard` store (spec 11.2).
+  shared `ReplayGuard` store as `vernot({ replayGuard })` (spec 11.2).
 - Pin the peer keys you trust, or use a registry resolver. A signature only
   proves which key signed.
 - To encrypt to one recipient, use `encodeVernotBQE` with a recipient key from

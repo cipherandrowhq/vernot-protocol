@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/gateway",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "private": true,
   "description": "Self-hosted VERNOT gateway: turns plain JSON, MCP and A2A traffic into signed VERNOT messages and back. Preview (0.x); build it from this repository.",

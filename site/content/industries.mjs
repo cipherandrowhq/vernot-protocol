@@ -35,7 +35,7 @@ const INDUSTRIES = [
     links: [["/blog/ai-agents-crypto-digital-assets.html", "Crypto and digital assets: around the chain, not on it"], ["/blog/x402-signed-agent-requests.html", "Signed x402 paid requests (draft)"], ["/blog/ai-agents-treasury-trading.html", "Treasury and trading agents"]] },
   { key: "robotics", name: "Robotics and IoT",
     who: "A fleet manager sends a move order to a warehouse robot. The robot runs only orders signed by an operator key it trusts.",
-    proves: ["A replayed order, an unknown key and a tampered order are all refused before the robot moves.", "Each order is for one robot. A copy sent to another robot is refused.", "For telemetry, an opt in stream mode signs a channel instead of every reading (draft-00)."],
+    proves: ["A replayed order, an unknown key and a tampered order are all refused before the robot moves.", "Each order is for one robot. A copy sent to another robot is refused.", "For telemetry, an opt in stream mode signs a channel instead of every reading (spec v0.1)."],
     not: "Shown in a browser lab and in simulation, not on a production fleet. VERNOT does not make motion safe; keep your safety controller and stop logic.",
     links: [["/robots.html", "Robots: signed ROS 2 commands, with a tamper lab"], ["/high-volume.html", "High volume: batches and streams"], ["/blog/receipts-for-robot-decisions.html", "Receipts for robot decisions"]] },
 ];
@@ -76,5 +76,5 @@ export const industries = {
 <p class="small">Non-repudiation covers what each agent signed. It does not prove the content was true, or that an agent recorded every step it took. Stamps into a receipt log add a time from a party other than the sender. No customers, certifications or regulatory requirements are claimed.</p>
 </section>
 ${INDUSTRIES.map(card).join("\n")}
-<p class="small">Sample names, numbers and ids are made up. No customers, certifications or regulatory compliance are claimed. VERNOT is draft-00, not yet at 1.0, with internal review only. Made by <code>content/code/industry-examples.mts</code> on the release candidate, ${D.generated_at.slice(0, 10)}. More in <a href="/use-cases.html">Use cases</a>.</p>`,
+<p class="small">Sample names, numbers and ids are made up. No customers, certifications or regulatory compliance are claimed. VERNOT is at v0.1, not yet 1.0, with internal review only. Made by <code>content/code/industry-examples.mts</code> on the release candidate, ${D.generated_at.slice(0, 10)}. More in <a href="/use-cases.html">Use cases</a>.</p>`,
 };

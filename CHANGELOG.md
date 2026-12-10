@@ -3,6 +3,106 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.2.0
+
+Wire formats and error codes freeze with this release. Read
+[UPGRADING.md](UPGRADING.md) first; nothing was removed from the API, but some calls behave
+differently.
+
+### Breaking
+
+- `verify(env, { from })` (Python `from_=`): name the sender you expect. Any other sender is
+  refused with `sender_mismatch`, and a result is `actionable` only when the sender was named and
+  matched.
+- Stamps are blind by default: the `Stamper` (TypeScript and Python) and the gateway send a blind
+  request (key ID, digest, signature) and need the signer's public key. `blind: false` sends the
+  full wire. New VERNOT Cloud accounts refuse full wires with `blind_required`.
+- The public API is under `/v1`; the old `/api/vernot` paths still answer, marked deprecated.
+- No classic-only signing: every format needs an ML-DSA key (or the ML-DSA-44 + Ed25519
+  composite). Spec 15.8.
+- MCP `tools/call` may carry signed `vernot.*` members of `_meta`. A 0.1.0 receiver refuses such a
+  call; calls without them are unchanged on the wire.
+- Self-hosted gateway: `/v1/sign` is operator only (`VERNOT_GATEWAY_SIGN_TOKEN`), sets the ID and
+  time itself, and refuses route types and `vernot.*` metadata from the caller.
+- A human approval signed under a grant chain must carry `expires_at`, no later than the earliest
+  grant expiry. `signApproval` fills it in; a chained approval without it is refused with
+  `approval_untrusted`. Spec 12.10.
+- Python: timestamps and other number fields accept ASCII digits only and no trailing newline.
+
+### Frozen
+
+- Wire formats and error codes are frozen from 0.2.0 (spec 18). `docs/spec/formats-frozen.json`
+  lists the version bytes, BQE suites, signing contexts and the SHA-256 of every vector file;
+  `docs/spec/error-codes.json` lists spec 14 (verify codes, now with `bad_trusted_time`), 14.1
+  (WAG and SPIFFE caller checks) and 14.2 (receipt verdicts). Tests fail if either drifts.
+
+### Added
+
+- Human approvals (spec 12.10): `signApproval`, `verifyApproval` and friends, in TypeScript and
+  Python, with `approval_*` error codes.
+- Model provenance (spec 12.9): `modelProvenance`, `checkProvenance`, `MODEL_META_KEY`; the
+  `provenance_*` codes.
+- Receipts in the SDK: `verifyReceipt`, `verifyCheckpoint`, `verifyInclusion`,
+  `verifyConsistency`, `inspectWire`, the `Vernot-Receipt` header helpers, and batched receipts
+  (one signature over up to 4,096 attestations) in TypeScript and Python.
+- Redactable trails in Python (`Trail(redactable=True)`, `redact_trail`, `value_digest`) and
+  TypeScript (`redactTrail`, `valueDigest`).
+- The MCP binding helpers are exported: `toolCallMessage`, `bindToolCall`, `attachToolCall`,
+  `toolResultMessage`, `attachToolResult`, `bindToolResultChecked`, `MCP_META_KEY`, envelope
+  helpers and types.
+- WAG caller binding (`checkWagCaller`, `wagTokenHash`; Python `check_wag_caller`).
+- `registerAgentKey` (Python `register_agent_key`) registers an agent key with VERNOT Cloud.
+- Python framework drop-ins: Google ADK, CrewAI, LlamaIndex, AutoGen, plus `vernot.x402`,
+  `vernot.wag`, `vernot.tools.signed_tool`. Extras `vernot[adk|crewai|llamaindex|autogen]`.
+  TypeScript: `vernotTools` for the Vercel AI SDK.
+- The SDK bundles for browsers: no Node built-ins load at import.
+- `npx create-vernot-app`: a working agent in one command (TypeScript or Python).
+- Gateway plugins: `openPaths` (signature checked POST paths with no token, rate limited by
+  `VERNOT_GATEWAY_OPEN_PATH_PER_MIN`, 64 KiB body cap), a `localAuth` hook per path, and
+  `handler.tokens`. Plugin inbound hooks also run on inbound A2A routes and MCP notifications.
+  `VERNOT_GATEWAY_TRUSTED_PROXIES` names the proxies whose `X-Forwarded-For` counts.
+- `wrap/mcp` gains `signerOf(id)`. A2A: `metadata` in the options, or `{ metadata }` as the third
+  argument of a `vernotFetch` call, signs extra metadata into the message.
+- Conformance suite (`conformance/`): one case format, any language, required and recommended
+  areas. The TypeScript and Python kits both pass every required area.
+- Examples run against the packed npm package in CI, so they cannot drift from what ships.
+
+### Fixed
+
+- `verifyTrail` (TypeScript and Python) reports a trail line that is not an object instead of
+  throwing.
+- Receipts may name NQ versions 4, 5 and 6, and the signer's algorithm must fit the format.
+- `verify` returns `recipient_mismatch` for a BQE wire with no recipient key, instead of throwing.
+- The MCP wrapper answers a request that fails inside its queue with `invalid_message`, instead
+  of dropping it. `bindToolCall` returns `invalid_message` for arguments it cannot canonicalize.
+- The `vernot_verify` MCP tool refuses legacy NQ wires (`legacy_version`, `legacy_suite`) like the
+  SDK does.
+- Python delegation: a chain that is present but null is `delegation_invalid`, as in TypeScript,
+  and NaN or Infinity in a chain is refused.
+- Blind stamps cover NQ2 and NQ3 (ML-DSA-44); the docs now say hybrid and ML-DSA-65/87 wires need
+  `blind: false`.
+- Packages build on `npm pack` (`prepack`), and the Python build needs setuptools 77 or newer.
+
+### Also in this release (from the pre-launch review)
+
+- Trail: `seal()` / `Trail.seal()` signs a closing record with the record count. `verifyTrail`
+  takes `requireSealed` and `head` (Python: `require_sealed`, `head`), so records cut off the end
+  are caught. With receipt keys and logs (`receipts` / `receipt_resolver`, `receipt_logs`), each
+  record's receipt is checked and the signing key is judged at the receipt's trusted time, so a
+  stamped trail still verifies after the key expires.
+- MCP server (`@vernotprotocol/mcp`):
+  - One signing key: the tools and the CLI both use `identity.json` (the same file as the SDK and
+    Python). An older `keys.json` signing key is kept and used if it is the only one.
+  - `vernot_sign` and `vernot_encrypt` return a spec 6.3 `envelope` beside `wire_b64`;
+    `vernot_verify` accepts either.
+  - Unknown or mismatched pinned senders now report the spec codes `key_unknown` and
+    `key_mismatch` (were non-spec codes). If you matched on the old codes, update them.
+  - The replay log is shared safely by several processes on one `~/.vernot` (file lock).
+  - `WRAP-ANY-SERVER.md` ships in the package, so the README link works on npm.
+- Checker page: with no live registry configured, pasted messages are no longer checked against
+  the page's sample keys, so a message signed with a published sample seed shows
+  "Unknown signer" instead of "Valid".
+
 ## 0.1.0
 
 First public release.
