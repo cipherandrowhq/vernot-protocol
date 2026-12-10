@@ -13,6 +13,7 @@ from vernot import (Stamper, Trail, Vernot, load_or_create_identity, load_trail,
                     register_agent_key, verify_trail)
 
 API_URL = os.environ.get("VERNOT_API_URL", "https://api.vernot.dev")
+DASH_URL = os.environ.get("VERNOT_DASH_URL", "https://dash.vernot.dev/account/")
 API_KEY = os.environ.get("VERNOT_API_KEY", "")
 
 
@@ -58,15 +59,17 @@ if at >= 0:
     wire[at] = ord("9")
 env["wire"] = base64.urlsafe_b64encode(bytes(wire)).decode().rstrip("=")
 bad = verify_trail(forged, [public_record(me)], require_sealed=True)
-print("4. Changed the amount 1200 to 9200 in a copy: " + ("NOT caught" if bad.ok else f"refused ({bad.problems[0]})"))
+print("4. Changed the amount 1200 to 9200 in a copy: " + ("NOT caught" if bad.ok else f"rejected, as it should be ({bad.problems[0]})"))
 
 # 6. Hosted receipt, when an API key was set.
 stamp = records[0].get("stamp")
 if stamp and stamp.get("status") == "stamped":
     a = (stamp["receipt"] or {}).get("attestation", {})
-    print(f"5. Hosted receipt for record 0 (full receipt saved in {path}):")
-    print(f"   checked: {json.dumps(a.get('results'))}, at {a.get('attested_at')}, log entry {a.get('log_index')}, "
-          f"by {short(str(a.get('attester_key_id')))}")
+    results = a.get("results") or {}
+    failed = [k for k, v in results.items() if v != "pass"]
+    verdict = f"failed {', '.join(failed)}" if failed else f"all {len(results)} checks passed"
+    print(f"5. Stamped. Receipt #{a.get('log_index')}: {verdict} (saved in {path}).")
+    print(f"   Open it: {DASH_URL}#receipt={a.get('log_index')}")
 elif stamp:
     print(f"5. Stamp {stamp.get('status')}: {stamp.get('reason') or ''}")
 else:
