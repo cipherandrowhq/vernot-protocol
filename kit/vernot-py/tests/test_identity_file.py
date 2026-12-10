@@ -48,3 +48,19 @@ def test_one_file_for_python_and_typescript(tmp_path, hybrid):
     q = tmp_path / "py.json"
     made = load_or_create_identity(q, hybrid=hybrid)  # and the other way round
     assert tsx("identity", str(q))["key_id"] == made.key_id
+
+
+@pytest.mark.parametrize("alg", ["ML-DSA-65", "ML-DSA-87"])
+def test_higher_level_keys_round_trip(tmp_path, alg):
+    from vernot import Vernot
+    p = tmp_path / "identity.json"
+    a = load_or_create_identity(p, alg=alg)
+    b = load_or_create_identity(p)
+    assert a == b and a.alg == alg and len(bytes.fromhex(json.loads(p.read_text())["seed"])) == 32
+    from test_trail_interop import TSX, tsx
+    if not TSX.exists():
+        pytest.skip("needs the TypeScript checkout (npm ci)")
+    assert tsx("identity", str(p)) == {"key_id": a.key_id, "alg": alg, "mode": 0o600}
+    q = tmp_path / "ts.json"
+    ts = tsx("identity", str(q), alg)
+    assert ts["alg"] == alg and load_or_create_identity(q).key_id == ts["key_id"]

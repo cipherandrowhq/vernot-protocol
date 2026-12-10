@@ -108,11 +108,11 @@ class FakeApi:
 
 def test_stamp_now_and_refusals():
     api = FakeApi()
-    s = Stamper("https://api.example/", "k", post=api.post)
+    s = Stamper("https://api.example/", "k", post=api.post, blind=False)
     api.mode = "up"
     r = s.stamp(b"\x07wire")
     assert (r.status, r.receipt, r.stamps_this_month) == ("stamped", {"seq": 6}, 7)
-    assert api.calls[0][0] == "https://api.example/api/vernot/stamp"
+    assert api.calls[0][0] == "https://api.example/v1/stamp"
     api.mode = "bad"
     assert (s.stamp(b"x").status, s.stamp(b"x").reason) == ("rejected", "bad_signature")
     api.mode = "cap"
@@ -122,7 +122,7 @@ def test_stamp_now_and_refusals():
 
 def test_stamp_queue_and_flush():
     api, got, t = FakeApi(), [], [1000.0]
-    s = Stamper("https://api.example", "k", post=api.post, now=lambda: t[0], random=lambda: 1.0,
+    s = Stamper("https://api.example", "k", post=api.post, blind=False, now=lambda: t[0], random=lambda: 1.0,
                 on_receipt=lambda i, r: got.append((i, r)))
     r1, r2 = s.stamp(b"one"), s.stamp(b"two")
     assert r1.status == r2.status == "pending"
@@ -142,10 +142,10 @@ def test_stamp_queue_full_and_file_store(tmp_path):
     from vernot import JsonFileStampStore
     api = FakeApi()
     store = JsonFileStampStore(str(tmp_path / "q.json"))
-    s = Stamper("https://api.example", "k", post=api.post, store=store, max_queue=1)
+    s = Stamper("https://api.example", "k", post=api.post, store=store, max_queue=1, blind=False)
     assert s.stamp(b"a").status == "pending"
     assert s.stamp(b"b").status == "queue_full"
-    again = Stamper("https://api.example", "k", post=api.post, store=JsonFileStampStore(str(tmp_path / "q.json")))
+    again = Stamper("https://api.example", "k", post=api.post, store=JsonFileStampStore(str(tmp_path / "q.json")), blind=False)
     assert len(again.pending()) == 1
 
 
@@ -153,7 +153,7 @@ def test_stamp_real_signed_wire():
     _, _, env, _ = signed_pair()
     api = FakeApi()
     api.mode = "up"
-    assert Stamper("https://api.example", "k", post=api.post).stamp(from_envelope(env)).status == "stamped"
+    assert Stamper("https://api.example", "k", post=api.post, blind=False).stamp(from_envelope(env)).status == "stamped"
 
 
 def test_owner_cache_is_bounded():

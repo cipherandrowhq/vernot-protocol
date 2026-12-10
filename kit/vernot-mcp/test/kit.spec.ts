@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { signBatch } from "../../../src/vernot/batchStream";
+import { signingKey } from "../src/vernot";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -70,8 +72,8 @@ describe("vernot MCP server", () => {
     const c = await connect();
     try {
       const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
-      const k = JSON.parse(readFileSync(join(home, "keys.json"), "utf8"));
-      const keys = { alg: "ML-DSA-44" as const, secretKey: new Uint8Array(Buffer.from(k.sign_secret, "base64")), publicKey: new Uint8Array(Buffer.from(k.sign_public, "base64")) };
+      const k = await signingKey(home);
+      const keys = { alg: "ML-DSA-44" as const, secretKey: k.secretKey, publicKey: k.publicKey };
       const msg = (i: number) => ({ id: `log_${i}_${Date.now()}`, type: "agent_output", content: `row ${i}`, confidence: null, metadata: {}, timestamp: new Date().toISOString(), signature: "" });
       const wires = await signBatch([0, 1, 2].map((i) => ({ msg: msg(i), to: me.signing_key_id })), keys);
       const arg = (w: Uint8Array) => ({ wire_b64: Buffer.from(w).toString("base64"), sender_public_key_b64: me.signing_public_key_b64 });
@@ -97,14 +99,16 @@ describe("vernot MCP server", () => {
       const signed = await call(o, "vernot_sign", { type: "agent_message", content: "pay acct 9911", recipient_key_id: me.signing_key_id });
       // The model passes the attacker's own key: not pinned, refused.
       const r = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_public_key_b64: them.signing_public_key_b64 });
-      expect(r.body).toMatchObject({ verified: false, reject_reason: "unknown_sender" });
+      expect(r.body).toMatchObject({ verified: false, reject_reason: "key_unknown" });
+      // With no sender given, the key_id is read from the message: still not pinned, still refused.
+      expect((await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64 })).body).toMatchObject({ verified: false, reject_reason: "key_unknown" });
       // A person pins the sender (base64 is accepted and stored as base64url), then it verifies.
       expect(execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", them.signing_key_id, them.signing_public_key_b64, "--name", "rates"], { env: { ...process.env, VERNOT_HOME: home }, encoding: "utf8" })).toMatch(/pinned/);
       const ok = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: them.signing_key_id });
       expect(ok.body.verified).toBe(true);
       // A wrong key for a pinned id is refused.
       const lie = await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: them.signing_key_id, sender_public_key_b64: me.signing_public_key_b64 });
-      expect(lie.body.reject_reason).toBe("unknown_sender");
+      expect(lie.body.reject_reason).toBe("key_mismatch");
       // A pin whose key does not match its id is refused by the CLI.
       expect(() => execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", me.signing_key_id, them.signing_public_key_b64], { env: { ...process.env, VERNOT_HOME: home }, stdio: "pipe" })).toThrow();
     } finally {
@@ -124,4 +128,81 @@ describe("vernot MCP server", () => {
       expect(again.body).toMatchObject({ verified: false, reject_reason: "replay" });
     } finally { await c.close(); }
   }, 60_000);
+
+  it("one signing key: `vernot-mcp key`, the public-keys resource and the signatures all agree", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vernot-one-key-"));
+    const c = await connect(dir);
+    try {
+      const res = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      const cli = JSON.parse(execFileSync("npx", ["tsx", "src/server.ts", "key"], { env: { ...process.env, VERNOT_HOME: dir }, encoding: "utf8" }));
+      expect(cli.key_id).toBe(res.signing_key_id);
+      expect(Buffer.from(cli.public_key, "base64url").equals(Buffer.from(res.signing_public_key_b64, "base64"))).toBe(true);
+      const signed = await call(c, "vernot_sign", { type: "agent_message", content: "hi", recipient_key_id: res.signing_key_id });
+      expect(signed.body.envelope.key_id).toBe(cli.key_id);
+      expect(JSON.parse(readFileSync(join(dir, "identity.json"), "utf8")).key_id).toBe(cli.key_id);
+      expect(JSON.parse(readFileSync(join(dir, "keys.json"), "utf8")).sign_secret).toBeUndefined();
+    } finally { await c.close(); }
+  }, 60_000);
+
+  it("keeps a 0.1.0 tools-only key (keys.json) so peers that pinned it still verify", async () => {
+    const { ml_dsa44 } = await import("@noble/post-quantum/ml-dsa.js");
+    const dir = mkdtempSync(join(tmpdir(), "vernot-legacy-"));
+    const s = ml_dsa44.keygen(new Uint8Array(32).fill(7));
+    const kid = createHash("sha256").update(s.publicKey).digest("hex");
+    writeFileSync(join(dir, "keys.json"), JSON.stringify({ sign_public: Buffer.from(s.publicKey).toString("base64"), sign_secret: Buffer.from(s.secretKey).toString("base64") }));
+    const c = await connect(dir);
+    try {
+      const res = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      expect(res.signing_key_id).toBe(kid);
+      const cli = JSON.parse(execFileSync("npx", ["tsx", "src/server.ts", "key"], { env: { ...process.env, VERNOT_HOME: dir }, encoding: "utf8" }));
+      expect(cli.key_id).toBe(kid);
+      const k = JSON.parse(readFileSync(join(dir, "keys.json"), "utf8"));
+      expect(k.sign_secret).toBeTruthy(); // untouched
+      expect(k.kem_public).toBeTruthy(); // encryption key added
+      expect(existsSync(join(dir, "identity.json"))).toBe(false);
+    } finally { await c.close(); }
+  }, 60_000);
+
+  it("interoperates with the SDK: MCP envelope verifies in the SDK, SDK envelope verifies in MCP", async () => {
+    const sdk = await import("../../../src/vernot/sdk");
+    const dir = mkdtempSync(join(tmpdir(), "vernot-interop-"));
+    const c = await connect(dir);
+    try {
+      const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      const peer = await sdk.createIdentity();
+      const mcpRecord = { key_id: me.signing_key_id, public_key: new Uint8Array(Buffer.from(me.signing_public_key_b64, "base64")), algorithm: "ML-DSA-44" as const, agent_id: "", owner: "", registered_at: new Date(0).toISOString(), expires_at: null, revoked_at: null };
+      const peerSide = sdk.vernot({ identity: peer, peers: [mcpRecord] });
+      // MCP -> SDK
+      const signed = await call(c, "vernot_sign", { type: "agent_message", content: "from mcp", recipient_key_id: peer.keyId });
+      const r1 = await peerSide.verify(signed.body.envelope);
+      expect(r1.verified).toBe(true);
+      expect(r1.msg?.content).toBe("from mcp");
+      // SDK -> MCP (after a person pins the SDK peer)
+      execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", peer.keyId, Buffer.from(peer.publicKey).toString("base64url")], { env: { ...process.env, VERNOT_HOME: dir }, stdio: "pipe" });
+      const envl = await peerSide.sign(sdk.newMessage("agent_message", "from sdk"), me.signing_key_id);
+      const r2 = await call(c, "vernot_verify", { envelope: envl });
+      expect(r2.body).toMatchObject({ verified: true, sender_key_id: peer.keyId });
+      expect(r2.body.message.content).toBe("from sdk");
+      // The envelope as JSON text works too, and a second copy is a replay.
+      const r3 = await call(c, "vernot_verify", { envelope: JSON.stringify(envl) });
+      expect(r3.body.reject_reason).toBe("replay");
+      // A lying envelope key_id is refused.
+      const r4 = await call(c, "vernot_verify", { envelope: { ...envl, key_id: me.signing_key_id } });
+      expect(r4.body.reject_reason).toBe("key_mismatch");
+    } finally { await c.close(); }
+  }, 90_000);
+
+  it("refuses a replay seen by ANOTHER live session on the same VERNOT_HOME", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vernot-two-"));
+    const a = await connect(dir), b = await connect(dir);
+    try {
+      const me = JSON.parse(((await a.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      // b loads its replay log before a accepts anything.
+      const warm = await call(a, "vernot_sign", { type: "agent_message", content: "warm", recipient_key_id: me.signing_key_id });
+      expect((await call(b, "vernot_verify", { envelope: warm.body.envelope })).body.verified).toBe(true);
+      const m = await call(a, "vernot_sign", { type: "agent_message", content: "pay once", recipient_key_id: me.signing_key_id });
+      expect((await call(a, "vernot_verify", { envelope: m.body.envelope })).body.verified).toBe(true);
+      expect((await call(b, "vernot_verify", { envelope: m.body.envelope })).body).toMatchObject({ verified: false, reject_reason: "replay" });
+    } finally { await a.close(); await b.close(); }
+  }, 90_000);
 });

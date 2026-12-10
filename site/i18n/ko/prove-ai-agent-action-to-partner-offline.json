@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "AI 에이전트의 행동을 파트너에게 오프라인으로 증명하기",
+ "seoTitle": "AI 에이전트의 행동을 거래 상대에게 오프라인으로 증명하는 방법: 서명된 VERNOT 트레일 공유",
+ "description": "분쟁이 시작되고 몇 달 뒤, A사는 서명된 트레일 파일과 공개 키 레코드를 보냅니다. B사는 계정도 네트워크도 없이 자사 머신에서 모든 서명과 체인을 확인합니다.",
+ "summary": "파일 두 개와 함수 호출 한 번. 파트너는 자기 머신에서 증거를 확인하고, 귀하가 공유하기로 한 것만 봅니다.",
+ "tldr": "<p>A사의 에이전트가 환불을 승인했습니다. 1년 뒤 B사가 이의를 제기합니다. A사는 파일 두 개를 보냅니다. 공개하기로 한 값이 담긴 에이전트 호출의 서명된 트레일과, 에이전트의 공개 키 레코드입니다. B사는 자사 머신에서 <code>verifyTrail</code>을 실행합니다. 어떤 키가 각 레코드에 서명했는지, 어떤 순서였는지, 공개된 값이 서명된 내용과 일치하는지 알게 됩니다. 빠진 값은 비공개로 남고, 트레일은 여전히 검증됩니다.</p>",
+ "body": "\n<h2>상황</h2>\n<p>A사는 편집 가능한 트레일로 환불 에이전트를 운영합니다(<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">작동 방식</a> 참고). 모든 도구 호출과 결과는 서명된 레코드로, 해시로 연결되어 A사 자체 저장소에 JSON Lines로 저장됩니다.</p>\n\n<h2>1단계: A사가 공개할 내용을 고릅니다</h2>\n<p>분쟁에 대비해 A사는 환불 호출의 인수(주문과 금액)를 남기고 결과 값은 지웁니다. 그리고 에이전트의 공개 키 레코드를 내보냅니다.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>2단계: B사가 오프라인으로 확인합니다</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>공유된 사본에서는 <code>true [] []</code>가 출력됩니다. 모든 서명이 유효하고, 레코드는 순서대로이며, 공개된 인수는 서명된 다이제스트와 일치합니다.</p>\n\n<h2>무엇이 실패를 일으키나</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">변경</th><th scope=\"col\">verifyTrail의 보고</th></tr></thead><tbody>\n<tr><td>금액을 1800에서 180으로 변경</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>첫 레코드 삭제</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>잘못된 공개 키</td><td><code>key_unknown</code></td></tr>\n<tr><td>끝의 결과 레코드 제외</td><td><code>ok</code>는 true이지만, 해당 호출이 <code>unansweredCalls</code>에 나열됩니다</td></tr>\n<tr><td>모든 값 삭제</td><td>여전히 검증됩니다. 이름, 순서, 키는 증명되고 값은 하나도 공개되지 않습니다</td></tr>\n</tbody></table></div>\n\n<h2>한계</h2>\n<ul>\n<li>끝이 잘린 사본도 여전히 검증됩니다. 보낸 레코드 수를 밝히거나, 스탬프를 찍어 나머지가 존재함을 영수증 로그로 보여 주세요.</li>\n<li>서명은 어떤 키가 서명했는지와 에이전트 시계가 보여 준 시각을 증명합니다. 독립적인 시각에는 2027년 1분기에 열리는 VERNOT Cloud의 스탬프가 필요합니다.</li>\n<li>보관본 확인에는 지금도 유효한 키가 필요합니다. 그 사이 폐기된 키로는 더 이상 트레일이 검증되지 않으며, 이는 의도된 설계입니다.</li>\n<li>공개는 필드(인수 또는 출력) 단위이며, 그 안의 항목 단위가 아닙니다.</li>\n</ul>\n<p>해 보기: <code>npm install @vernotprotocol/sdk</code> 후 <a href=\"/quickstart.html\">빠른 시작</a>. 더 넓은 그림은 <a href=\"/blog/non-repudiation-for-ai-agents.html\">서명이 증명하는 것과 증명하지 않는 것</a>을 읽어 보세요.</p>",
+ "faq": [
+  [
+   "B사에 VERNOT 계정이 필요한가요?",
+   "아니요. 공개 SDK를 설치하고 두 파일에 verifyTrail을 실행하면 됩니다. 계정도 네트워크도 필요 없습니다."
+  ],
+  [
+   "A사가 일부 값만 공유하고 나머지는 숨길 수 있나요?",
+   "예, 필드 단위로 가능합니다. 각 레코드는 인수나 출력을 각자의 솔트를 가진 별도 값으로 보관합니다. 값을 솔트와 함께 지워도 레코드는 검증됩니다. 남겨 두면 체커가 서명된 내용과 일치하는지 확인합니다."
+  ],
+  [
+   "공유 전에 값이 바뀌면 어떻게 되나요?",
+   "verifyTrail이 그 값이 서명된 다이제스트와 일치하지 않는다고 보고합니다."
+  ],
+  [
+   "B사는 그 키가 정말 A사의 것인지 어떻게 아나요?",
+   "그 파일만으로는 알 수 없습니다. 이미 신뢰하는 출처에서 키 레코드를 가져오세요. A사가 게시하는 /.well-known/vernot-keys.json, 레지스트리, 또는 온보딩 기록입니다."
+  ],
+  [
+   "이것으로 사람이 승인했다는 것이 증명되나요?",
+   "아니요. 어떤 에이전트 키가 각 레코드에 어떤 순서로 서명했는지를 증명합니다. 그 키를 누가 통제하는지는 별개의 문제입니다."
+  ]
+ ]
+}

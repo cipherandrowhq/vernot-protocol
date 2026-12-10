@@ -32,7 +32,7 @@ TYPES: dict[str, int] = CODEBOOK["types"]
 REVERSE_TYPES: dict[int, str] = {int(k): v for k, v in CODEBOOK["reverse_types"].items()}
 
 MAX_DEPTH = 64
-_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+_TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z\Z")
 # Unicode White_Space (Section 4).
 _WS = "\t\n\v\f\r \u0085  " + "".join(chr(c) for c in range(0x2000, 0x200B)) + "    　"
 

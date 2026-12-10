@@ -6,6 +6,11 @@ import { PRICE, SITE } from "./site.mjs";
 const n = x => x.toLocaleString("en-US");
 
 export const PAGE_QA = {
+  "how-vernot-compares.html": [
+    ["Is VERNOT the only quantum safe receipt system for AI agents?", "No. asqav also signs agent receipts with ML-DSA, on its own service. VERNOT signs locally with ML-DSA-44, offers an optional hybrid with Ed25519, and keeps receipts in a public log with inclusion proofs."],
+    ["How is VERNOT different from Web Bot Auth?", "Web Bot Auth signs each HTTP request from an agent with Ed25519 so a site can recognise it; Visa and Mastercard agent payments build on it. VERNOT signs the agent's messages and tool calls with ML-DSA-44 for one recipient and keeps a verifiable record of them. The two can be used together."],
+    ["Does VERNOT replace an identity provider like Okta?", "No. An identity provider controls which agents may reach which systems. VERNOT proves what an agent sent and did, in a record a third party can check later without your systems."],
+  ],
   "quickstart.html": [
     ["How do I sign an AI agent message with VERNOT?", "Give the agent an ML-DSA-44 key pair, then sign the message with the recipient's key id inside the signature. The result is a small JSON envelope you send over MCP, A2A or HTTP; the receiver verifies it against your public key, looked up by key id."],
     ["Can I use VERNOT today?", SITE.launch ? "Yes. Install the TypeScript SDK with npm install @vernotprotocol/sdk or the Python SDK with pip install vernot. You can also sign and verify with ML-DSA directly, using our tutorial and the open source @noble/post-quantum library." : "Not as a package yet: the SDK opens at launch. You can sign and verify with ML-DSA today using our tutorial and the open source @noble/post-quantum library."],
@@ -21,7 +26,7 @@ export const PAGE_QA = {
     ["How long is a VERNOT message accepted?", "By default, five minutes, with 30 seconds of clock skew allowed. Older messages, and any message id already seen, are refused."],
   ],
   "spec.html": [
-    ["Is VERNOT an IETF standard?", "No. Draft-00 is written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), which keeps change control with Cipher & Row; it is not adopted or endorsed by the IETF and has not been submitted yet."],
+    ["Is VERNOT an IETF standard?", "No. The spec (version 0.1) is written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), which keeps change control with Cipher & Row; it is not adopted or endorsed by the IETF and has not been submitted yet."],
     ["Do I need a patent licence to implement VERNOT?", "No. Implementers get a royalty free pledge from Cipher & Row, with defensive termination."],
     ["What formats does the spec define?", "VERNOT-J (JSON), VERNOT-N (compact binary), VERNOT-NQ (signed with ML-DSA-44) and VERNOT-BQE (signed and encrypted with X-Wing, HKDF-SHA256 and AES-256-GCM)."],
   ],

@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N：同一則代理訊息，位元組不到一半",
  "seoTitle": "VERNOT-N 二進位格式：代理訊息縮小 58% 至 64%，無損",
  "description": "VERNOT-N 把簡短的結構化代理訊息壓縮成比 JSON 少 58% 至 64% 的位元組，並能逐欄位還原。實測大小，以及它在哪裡有效、哪裡無效。",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "VERNOT-N 是什麼？",
-   "VERNOT-N 是 VERNOT 訊息的精簡二進位編碼，定義於規格 draft-00。它攜帶與 JSON 形式（VERNOT-J）相同的欄位，並能完全還原。"
+   "VERNOT-N 是 VERNOT 訊息的精簡二進位編碼，定義於規格 v0.1。它攜帶與 JSON 形式（VERNOT-J）相同的欄位，並能完全還原。"
   ],
   [
    "VERNOT-N 比 JSON 小多少？",

@@ -14,7 +14,8 @@ pricing page is the planned free tier once Cloud opens, not the sandbox.
 ## Stamp trail records
 
 Add `stamper=Stamper(api_url, api_key)` to `VernotCallbackHandler` or `VernotRunHooks` to stamp
-every trail record. By default stamping runs beside the agent and never holds it up; call
+every trail record. Stamps are blind by default: only a digest of each record and its signature
+leave your process, and the trail gives the Stamper the agent's public key. By default stamping runs beside the agent and never holds it up; call
 `handler.trail.flush()` (or `hooks.trail.flush()`) before reading the file to wait for the last
 stamps. With `stamp="required"` the call is stamped before the tool runs, and a failed stamp
 stops the run (`stamp_failed`).
@@ -24,13 +25,18 @@ stops the run (`stamp_failed`).
 ```python
 from vernot import Stamper, JsonFileStampStore
 
-stamper = Stamper("https://api.vernot.dev", api_key, store=JsonFileStampStore("stamps.json"),
+stamper = Stamper("https://api.vernot.dev", api_key, signer_public_key=me.public_key,
+                  store=JsonFileStampStore("stamps.json"),
                   on_receipt=lambda wire_id, receipt: save(wire_id, receipt))
 stamper.start()                     # retries queued stamps every 15 s
 r = stamper.stamp(wire_bytes)       # r.status: stamped, pending, rejected or cap_reached
 ```
 
 The message is valid the moment it is signed; only the receipt is late. Refusals are never retried.
+
+Blind by default (spec 10.4.1): the Stamper sends the signer's key id, a 64 byte digest of the
+signed message and the signature, never the message. VERNOT Cloud accounts take only these
+unless an owner allows full stamps. `blind=False` sends the full wire, for an account that does.
 
 ### Check a receipt offline
 

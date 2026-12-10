@@ -27,7 +27,7 @@ console.log(envelope.format, wire.length, "bytes");
 
 // 3. Verify on arrival: key status, signature, recipient, freshness, replay.
 const guard = new ReplayGuard(); // in production: a shared store with expiry
-const live = (w: Uint8Array) => verifyVernot(w, { resolver: keys, mode: "live", replayGuard: guard, recipientKeyIds: [seller.keyId] });
+const live = (w: Uint8Array) => verifyVernot(w, { resolver: keys, mode: "live", replayGuard: guard, recipientKeyIds: [seller.keyId], from: buyer.keyId });
 const first = await live(fromEnvelope(envelope));
 console.log(first.verified, first.actionable, first.agentId);
 console.log((await live(wire)).rejectReason); // the same message again

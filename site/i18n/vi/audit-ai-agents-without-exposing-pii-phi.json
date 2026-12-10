@@ -1,0 +1,31 @@
+{
+ "src": "4abae5284777",
+ "title": "Kiểm toán agent AI mà không gửi PII hay PHI ra ngoài",
+ "seoTitle": "Cách kiểm toán agent AI mà không lộ PII hay PHI: những gì rời khỏi mạng của bạn với VERNOT",
+ "description": "Việc ký và xác minh chạy bên trong mạng của bạn. Trail có thể che ký các digest có muối của đối số và đầu ra của tool, không phải giá trị gốc. Cần kiểm tra gì, và giới hạn.",
+ "summary": "Câu hỏi đầu tiên trong một buổi đánh giá bảo mật là cái gì rời khỏi tòa nhà. Với VERNOT, câu trả lời có thể là: không gì cả, hoặc một digest có muối.",
+ "tldr": "<p>VERNOT ký và xác minh thông điệp của agent bên trong chính tiến trình của bạn. Không cần tài khoản, không có lệnh gọi mạng, và khóa ký nằm trên máy của bạn hoặc trong AWS KMS. Bật trail có thể che, và mỗi lệnh gọi tool được ký trên digest SHA-256 có muối của đối số và đầu ra, không phải giá trị. Giá trị ở lại trong kho lưu trữ của bạn. Bản sao trail không có giá trị vẫn xác minh được, nên bạn có thể lưu hoặc chia sẻ bằng chứng về việc agent đã làm mà không có PII hay PHI trong đó.</p>",
+ "body": "\n<h2>Cái gì chạy ở đâu</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Bước</th><th scope=\"col\">Chạy ở đâu</th><th scope=\"col\">Cái gì rời khỏi mạng của bạn</th></tr></thead><tbody>\n<tr><td>Ký một thông điệp hoặc bản ghi trail</td><td>Tiến trình của bạn. Khóa trên đĩa hoặc trong AWS KMS</td><td>Không gì cả</td></tr>\n<tr><td>Xác minh một thông điệp hoặc trail</td><td>Tiến trình của bạn, đối chiếu với bản ghi khóa bạn tin cậy</td><td>Không gì cả</td></tr>\n<tr><td>Lưu trail</td><td>Kho lưu trữ của bạn, dưới dạng JSON Lines</td><td>Không gì cả</td></tr>\n<tr><td>Chia sẻ bằng chứng với đối tác</td><td>Tệp bạn chọn gửi</td><td>Chỉ những bản ghi và giá trị bạn để lại trong đó</td></tr>\n<tr><td>Stamp với VERNOT Cloud (tùy chọn)</td><td>Dịch vụ của chúng tôi</td><td>Thông điệp có chữ ký. Nhật ký biên nhận lưu hash, key id, kết quả kiểm tra và thời gian, không bao giờ lưu văn bản thông điệp</td></tr>\n</tbody></table></div>\n\n<h2>Ký digest, giữ giá trị</h2>\n<p>Trail ghi lại mỗi lệnh gọi tool, kết quả, lần chuyển giao và câu trả lời cuối dưới dạng thông điệp có chữ ký, được nối chuỗi bằng hash để bản ghi bị thiếu hoặc bị đổi thứ tự lộ ra. Với <code>redactable: true</code>, nội dung được ký mang các digest có muối thay cho đối số và đầu ra.</p>\n<pre><code>import { createIdentity, Trail } from \"@vernotprotocol/sdk\";\n\nconst agent = await createIdentity();          // the key stays on this machine\nconst trail = new Trail({ identity: agent, peers: [] }, { redactable: true });\n\nawait trail.call(\"c1\", \"check_eligibility\", { member_id: \"M-55102\", dob: \"1961-04-02\" });\nawait trail.result(\"c1\", { eligible: true });\nawait trail.flush();\n// trail.records: signed records you store where you already keep audit data</code></pre>\n<p>Nội dung được ký cho lệnh gọi đó:</p>\n<pre><code>{\"name\":\"check_eligibility\",\n \"arguments\":{\"vernot_digest\":\"sha256-salted-jcs\",\"sha256\":\"952a6dc7...0722\"}}</code></pre>\n<p>Digest là SHA-256 trên một muối ngẫu nhiên 128 bit và giá trị ở dạng JSON chính tắc (RFC 8785). Muối ở lại cùng giá trị trong kho lưu trữ của bạn. SD-JWT dùng cùng ý tưởng cho thông tin xác thực.</p>\n\n<h2>Nếu bạn dùng stamp</h2>\n<p>Stamp thêm một dấu thời gian độc lập và một vị trí trong nhật ký biên nhận khiến mọi sự can thiệp đều lộ ra. Stamp đầy đủ gửi thông điệp có chữ ký cho chúng tôi. Trên trail có thể che, thông điệp đó mang digest, nên chúng tôi thấy tên tool và một digest, không phải số thành viên. VERNOT Cloud mở vào Q1 2027; đến lúc đó mọi thứ ở đây chạy mà không cần dịch vụ nào.</p>\n\n<h2>Những gì cần giao cho người đánh giá bảo mật</h2>\n<ul>\n<li>Luồng dữ liệu: bảng ở trên. Không gì rời đi trừ khi bạn dùng stamp.</li>\n<li>Khóa: tạo cục bộ, hoặc giữ trong AWS KMS với <code>kmsIdentity</code>. Ở chế độ KMS, khóa bí mật không bao giờ đi vào SDK.</li>\n<li>Thuật toán: chữ ký ML-DSA-44 (NIST FIPS 204), digest SHA-256, JSON chính tắc RFC 8785.</li>\n<li>Mã: Apache 2.0, mã nguồn mở, <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">trên GitHub</a>, kèm test vector.</li>\n<li>Một trail mẫu không có giá trị, và kết quả <code>verifyTrail</code> trên nó.</li>\n</ul>\n\n<h2>Những giới hạn cần nói rõ từ đầu</h2>\n<ul>\n<li>Chưa có báo cáo SOC 2 và chưa có kiểm toán bên ngoài. Xem <a href=\"/security.html\">bảo mật</a>.</li>\n<li>Mã tham chiếu dùng <code>@noble/post-quantum</code>, không phải là mô-đun được xác nhận FIPS 140-3.</li>\n<li>Tên tool, thứ tự lệnh gọi, lỗi và dấu thời gian được ký dưới dạng văn bản thô.</li>\n<li>Digest chỉ bảo vệ giá trị khi muối được giữ riêng tư. Chia sẻ muối, và bạn tiết lộ giá trị.</li>\n<li>Hiện tại trail có thể che chỉ có trong SDK TypeScript; SDK Python ký trail không có digest. Xem <a href=\"/sdks.html\">SDK</a>.</li>\n</ul>\n<p>Tiếp theo: <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">chứng minh hành động của agent với đối tác, ngoại tuyến</a>.</p>",
+ "faq": [
+  [
+   "VERNOT có gửi dữ liệu của tôi đi đâu không?",
+   "Không, trừ khi bạn yêu cầu. Ký, xác minh và trail chạy trong tiến trình của bạn. Chỉ stamp từ VERNOT Cloud, vốn là tùy chọn, mới gửi thứ gì đó ra ngoài."
+  ],
+  [
+   "Trail có thể che ký những gì?",
+   "Tên tool, thứ tự lệnh gọi, lỗi, và digest SHA-256 có muối của đối số và đầu ra. Giá trị và muối của chúng nằm cạnh mỗi bản ghi trong kho lưu trữ của bạn."
+  ],
+  [
+   "Vì sao digest được thêm muối?",
+   "Số tiền, ngày sinh hay số thành viên rất dễ đoán. Muối ngẫu nhiên 128 bit cho mỗi giá trị nghĩa là không ai chỉ nắm digest có thể thử phỏng đoán đối chiếu với nó."
+  ],
+  [
+   "VERNOT có chứng nhận SOC 2 không?",
+   "Không. Cipher &amp; Row chưa có báo cáo SOC 2, và VERNOT chưa có kiểm toán bên ngoài. Giao thức mở chạy trong môi trường của bạn, nên các biện pháp kiểm soát của bạn áp dụng cho nó."
+  ],
+  [
+   "Cái gì vẫn hiển thị dưới dạng văn bản thô?",
+   "Tên tool, thứ tự lệnh gọi, cờ lỗi, dấu thời gian và key id. Đừng đặt PII hay PHI vào tên tool."
+  ]
+ ]
+}

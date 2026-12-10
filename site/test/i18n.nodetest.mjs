@@ -2,9 +2,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.env.LAUNCH ??= "1";
 process.env.LAUNCH_FEATURES ??= "1";
+// The live build has launch features off, so a translation may be made from that English instead.
+// Each translation is checked against the English whose fingerprint it carries.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const LIVE = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
+  const { POSTS } = await import(${JSON.stringify(root + "content/posts.mjs")});
+  const { PAGES } = await import(${JSON.stringify(root + "content/pages.mjs")});
+  console.log(JSON.stringify({ posts: POSTS, pages: PAGES }));
+`], { env: { ...process.env, LAUNCH: "1", LAUNCH_FEATURES: "" }, encoding: "utf8", maxBuffer: 1 << 28 }));
 const { POSTS } = await import("../content/posts.mjs");
 const { LANGS } = await import("../i18n/langs.mjs");
 const { UI_EN } = await import("../i18n/ui.mjs");
@@ -15,6 +24,8 @@ const file = c => fileURLToPath(new URL(`../i18n/${c}.mjs`, import.meta.url));
 const langs = [];
 for (const l of LANGS) if (existsSync(file(l.code))) langs.push([l.code, await loadLang(l.code)]);
 const bySlug = Object.fromEntries(POSTS.map(p => [p.slug, p]));
+const liveBySlug = Object.fromEntries(LIVE.posts.map(p => [p.slug, p]));
+const enFor = (slug, src) => liveBySlug[slug] && fingerprint(liveBySlug[slug]) === src ? liveBySlug[slug] : bySlug[slug];
 const text = p => [p.tldr, p.body, ...(p.faq || []).flat()].join("\n");
 const all = (s, re) => [...s.matchAll(re)].map(m => m[1] ?? m[0]).sort();
 const count = (s, re) => (s.match(re) || []).length;
@@ -28,7 +39,7 @@ test("every language has an immutable-word rule and only known UI keys", () => {
 
 for (const [c, t] of langs) test(`${c}: translated posts keep code, links, placeholders and terms`, () => {
   for (const [slug, x] of Object.entries(t.posts || {})) {
-    const en = bySlug[slug], at = `${c}/${slug}`;
+    const en = enFor(slug, x.src), at = `${c}/${slug}`;
     assert.ok(en, `${at}: no English post with this slug`);
     assert.match(x.src || "", /^[0-9a-f]{12}$/, `${at}: src fingerprint missing`);
     for (const k of Object.keys(x)) assert.ok(k === "src" || FIELDS.includes(k), `${at}: unknown field ${k}`);
@@ -46,7 +57,7 @@ for (const [c, t] of langs) test(`${c}: translated posts keep code, links, place
 });
 
 test("report stale translations (left out of launch builds)", () => {
-  const stale = langs.flatMap(([c, t]) => Object.entries(t.posts || {}).filter(([s, x]) => bySlug[s] && x.src !== fingerprint(bySlug[s])).map(([s]) => `${c}/${s}`));
+  const stale = langs.flatMap(([c, t]) => Object.entries(t.posts || {}).filter(([s, x]) => bySlug[s] && x.src !== fingerprint(enFor(s, x.src))).map(([s]) => `${c}/${s}`));
   if (stale.length) console.log(`stale: ${stale.join(", ")}`);
 });
 
@@ -55,11 +66,14 @@ const { PAGES } = await import("../content/pages.mjs");
 const { TRANSLATED_PAGES } = await import("../i18n/source.mjs");
 const { pageKey, loadPages, pageProblems, pageFingerprint } = await import("../i18n/pages.mjs");
 const byKey = Object.fromEntries(PAGES.filter(p => TRANSLATED_PAGES.includes(p.path)).map(p => [pageKey(p.path), p]));
+const liveByKey = Object.fromEntries(LIVE.pages.filter(p => TRANSLATED_PAGES.includes(p.path)).map(p => [pageKey(p.path), p]));
+const pageFor = (k, src) => liveByKey[k] && pageFingerprint(liveByKey[k]) === src ? liveByKey[k] : byKey[k];
 for (const [c] of langs) test(`${c}: translated pages keep code, links, placeholders and terms`, () => {
   for (const [k, x] of Object.entries(loadPages(fileURLToPath(new URL(`../i18n/${c}/pages`, import.meta.url))))) {
     assert.ok(byKey[k], `${c}/pages/${k}: not a translated page (TRANSLATED_PAGES in i18n/source.mjs)`);
     assert.match(x.src || "", /^[0-9a-f]{12}$/, `${c}/pages/${k}: src fingerprint missing`);
-    assert.deepEqual(pageProblems(byKey[k], x, c), [], `${c}/pages/${k}`);
-    if (x.src !== pageFingerprint(byKey[k])) console.log(`stale: ${c}/pages/${k}`);
+    const en = pageFor(k, x.src);
+    assert.deepEqual(pageProblems(en, x, c), [], `${c}/pages/${k}`);
+    if (x.src !== pageFingerprint(en)) console.log(`stale: ${c}/pages/${k}`);
   }
 });

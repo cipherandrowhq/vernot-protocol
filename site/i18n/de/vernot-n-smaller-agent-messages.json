@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: dieselbe Agentennachricht in weniger als der Hälfte der Bytes",
  "seoTitle": "VERNOT-N Binärformat: 58 bis 64 % kleinere Agentennachrichten, verlustfrei",
  "description": "VERNOT-N packt eine kurze strukturierte Agentennachricht in 58 bis 64 % weniger Bytes als JSON und dekodiert sie Feld für Feld zurück. Gemessene Größen, Nutzen und Grenzen.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "Was ist VERNOT-N?",
-   "VERNOT-N ist die kompakte Binärkodierung einer VERNOT-Nachricht, definiert im Spezifikationsentwurf draft-00. Es trägt dieselben Felder wie die JSON-Form (VERNOT-J) und dekodiert exakt zu ihnen zurück."
+   "VERNOT-N ist die kompakte Binärkodierung einer VERNOT-Nachricht, definiert im Spezifikationsentwurf v0.1. Es trägt dieselben Felder wie die JSON-Form (VERNOT-J) und dekodiert exakt zu ihnen zurück."
   ],
   [
    "Wie viel kleiner ist VERNOT-N als JSON?",

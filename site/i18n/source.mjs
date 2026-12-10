@@ -34,9 +34,10 @@ export async function loadLang(code) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  // Translations are made from the launch build's English, launch features included.
+  // Translations are made from the live build's English: launch features stay off unless
+  // LAUNCH_FEATURES=1 is set, as on the live site. Translating launch-features English makes every
+  // translated page stale (404) in the live build.
   process.env.LAUNCH ??= "1";
-  process.env.LAUNCH_FEATURES ??= "1";
   const { POSTS } = await import("../content/posts.mjs");
   const [a, b] = process.argv.slice(2);
   const { PAGES } = await import("../content/pages.mjs");

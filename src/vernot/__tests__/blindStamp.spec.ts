@@ -10,6 +10,7 @@ import { ReceiptLog, MemoryLogStore, LocalAttester, CORE_RULE_SET } from "../rec
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "../receipts/attestation";
 import {
   BLIND_REQUEST_SIZE, BLIND_RULE_SET, blindDigestHex, blindStampRequest, isBlindRequest, parseBlindRequest, stampModeRefusal,
+  BLIND_DEFAULT_SINCE, defaultStampModeFor,
 } from "../receipts/blind";
 import { Stamper } from "../stampQueue";
 import { bytesToHex, hexToUint8 as hexToBytes } from "../../lib/hex";
@@ -138,13 +139,26 @@ describe("blind stamps in the receipt log", () => {
 });
 
 describe("account stamp policy", () => {
-  it("any allows both; blind_only refuses full wires; full_only refuses blind requests", () => {
-    expect(stampModeRefusal(undefined, false)).toBeNull();
+  it("unset means hashes only; any allows both; blind_only refuses full wires; full_only refuses blind requests", () => {
+    expect(stampModeRefusal(undefined, false)).toBe("blind_required");
+    expect(stampModeRefusal(undefined, true)).toBeNull();
+    expect(stampModeRefusal("any", false)).toBeNull();
     expect(stampModeRefusal("any", true)).toBeNull();
     expect(stampModeRefusal("blind_only", false)).toBe("blind_required");
     expect(stampModeRefusal("blind_only", true)).toBeNull();
     expect(stampModeRefusal("full_only", true)).toBe("full_required");
     expect(stampModeRefusal("full_only", false)).toBeNull();
+  });
+});
+
+describe("bridge for accounts made before the blind default", () => {
+  it("an older account with no choice accepts both kinds; a newer one is hashes only", () => {
+    const before = new Date(Date.parse(BLIND_DEFAULT_SINCE) - 1000).toISOString();
+    expect(defaultStampModeFor(before)).toBe("any");
+    expect(defaultStampModeFor(BLIND_DEFAULT_SINCE)).toBe("blind_only");
+    expect(defaultStampModeFor("2027-01-01T00:00:00Z")).toBe("blind_only");
+    expect(defaultStampModeFor(undefined)).toBe("blind_only");
+    expect(defaultStampModeFor("not a date")).toBe("blind_only");
   });
 });
 
@@ -167,6 +181,23 @@ describe("SDK Stamper in blind mode", () => {
     await st.stamp(await s.nq2(), { blind: false });
     expect(contains(bodies[1], SECRET_BYTES)).toBe(true);
     await expect(new Stamper({ apiUrl: "https://api.test", apiKey: "k", fetch: fetchFn, blind: true }).stamp(wire)).rejects.toThrow(/signerPublicKey/);
+  });
+
+  it("is blind by default: no option sends the blind request, and a missing key fails before anything is sent", async () => {
+    const s = await setup();
+    const bodies: Uint8Array[] = [];
+    const fetchFn = (async (_u: string, init?: RequestInit) => {
+      const body = new Uint8Array(init!.body as ArrayBuffer);
+      bodies.push(body);
+      return Response.json({ stamped: true, receipt: await s.log.attest(body) });
+    }) as unknown as typeof fetch;
+    const wire = await s.nq2();
+    await expect(new Stamper({ apiUrl: "https://api.test", apiKey: "k", fetch: fetchFn }).stamp(wire)).rejects.toThrow(/signerPublicKey/);
+    expect(bodies).toHaveLength(0);
+    const out = await new Stamper({ apiUrl: "https://api.test", apiKey: "k", fetch: fetchFn }).stamp(wire, { signerPublicKey: s.sender.publicKey });
+    expect(out.status).toBe("stamped");
+    expect(bodies[0].length).toBe(BLIND_REQUEST_SIZE);
+    expect(contains(bodies[0], SECRET_BYTES)).toBe(false);
   });
 });
 

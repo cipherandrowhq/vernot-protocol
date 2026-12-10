@@ -6,7 +6,7 @@ export default {
     preview: "私人預覽，尚未發布。", home: "首頁", blog: "部落格",
     quickstart: "快速入門", spec: "規格", checker: "驗證工具", extensions: "擴充",
     cta: "加入 VERNOT Cloud 候補名單", ctaOpen: "取得 VERNOT Cloud",
-    footAbout: "Verified Notation，讀作 ver·NOH，就像把 Merlot 的 M 換成 V：一個開放協定，用於 AI 代理之間的抗量子訊息傳遞。",
+    footAbout: "Verified Notation，讀作 ver·NOH：一個開放協定，用於 AI 代理之間的抗量子訊息傳遞。",
     footStewarded: "撰寫與維護者",
     footRights: "© 2026 Cipher & Row. Cipher & Row 為註冊商標；VERNOT 與 VERNOT Cloud 為 Cipher & Row 的商標。",
     footPatent: "VERNOT 已申請專利；實作本規格免收授權費。",

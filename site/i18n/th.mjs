@@ -6,7 +6,7 @@ export default {
     preview: "เวอร์ชันตัวอย่างส่วนตัว ยังไม่เปิดตัว", home: "หน้าแรก", blog: "บล็อก",
     quickstart: "เริ่มต้นใช้งาน", spec: "ข้อกำหนด", checker: "ตัวตรวจสอบ", extensions: "ส่วนขยาย",
     cta: "เข้าคิวรอ VERNOT Cloud", ctaOpen: "รับ VERNOT Cloud",
-    footAbout: "Verified Notation อ่านว่า เวอร์·โนห์ (ver·NOH) เหมือน Merlot ที่ขึ้นต้นด้วย V: โปรโตคอลแบบเปิดสำหรับการส่งข้อความระหว่าง AI agent ที่ปลอดภัยจากคอมพิวเตอร์ควอนตัม",
+    footAbout: "Verified Notation อ่านว่า เวอร์·โนห์ (ver·NOH): โปรโตคอลแบบเปิดสำหรับการส่งข้อความระหว่าง AI agent ที่ปลอดภัยจากคอมพิวเตอร์ควอนตัม",
     footStewarded: "เขียนและดูแลโดย",
     footRights: "© 2026 Cipher & Row. Cipher & Row เป็นเครื่องหมายการค้าจดทะเบียน; VERNOT และ VERNOT Cloud เป็นเครื่องหมายการค้าของ Cipher & Row",
     footPatent: "VERNOT อยู่ระหว่างขอรับสิทธิบัตร; ข้อกำหนดนี้นำไปใช้งานได้โดยไม่เสียค่าลิขสิทธิ์",

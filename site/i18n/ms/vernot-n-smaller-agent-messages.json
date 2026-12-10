@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: mesej ejen yang sama dalam kurang separuh bait",
  "seoTitle": "Format binari VERNOT-N: mesej ejen 58 hingga 64% lebih kecil, tanpa kehilangan data",
  "description": "VERNOT-N memadatkan mesej ejen berstruktur pendek kepada 58 hingga 64% lebih sedikit bait daripada JSON dan menyahkod semula medan demi medan. Saiz yang diukur.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "Apakah VERNOT-N?",
-   "VERNOT-N ialah pengekodan binari padat bagi mesej VERNOT, ditakrifkan dalam draf spesifikasi draft-00. Ia membawa medan yang sama dengan bentuk JSON (VERNOT-J) dan dinyahkod semula kepada medan itu dengan tepat."
+   "VERNOT-N ialah pengekodan binari padat bagi mesej VERNOT, ditakrifkan dalam draf spesifikasi v0.1. Ia membawa medan yang sama dengan bentuk JSON (VERNOT-J) dan dinyahkod semula kepada medan itu dengan tepat."
   ],
   [
    "Seberapa kecil VERNOT-N berbanding JSON?",

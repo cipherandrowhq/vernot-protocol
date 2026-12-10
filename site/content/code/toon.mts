@@ -28,7 +28,7 @@ const wire = await encodeVernotNQ2({
 console.log("signed", wire.length, "bytes");
 
 // 3. The receiver verifies first, then parses, then gives the TOON to its model.
-const r = await verifyVernot(wire, { resolver: keys, mode: "live", replayGuard: guard, recipientKeyIds: [buyerBot.keyId] });
+const r = await verifyVernot(wire, { resolver: keys, mode: "live", replayGuard: guard, recipientKeyIds: [buyerBot.keyId], from: ordersBot.keyId });
 if (!r.verified || !r.actionable) throw new Error(r.rejectReason);
 const parsed = decode(r.msg.content) as typeof orders;
 console.log(r.agentId, r.msg.content === toon, parsed.orders[2].qty);

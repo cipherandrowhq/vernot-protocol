@@ -14,7 +14,7 @@ import { b64url } from "../../../src/vernot/mcpEnvelope";
 import { MockKms } from "../../../src/vernot/kms/mockKms";
 import { signingIdentity } from "../src/cli/keys";
 import { checkTrace, makeTrace, type Trace } from "../src/cli/store";
-import { startViewer, tamper } from "../src/cli/viewer";
+import { startViewer, tamper, recordView } from "../src/cli/viewer";
 import { demo } from "../src/cli/demo";
 
 const fresh = () => mkdtempSync(join(tmpdir(), "vernot-cli-"));
@@ -288,5 +288,81 @@ describe("run --enforce, review fixes", () => {
     });
     expect(r.status).toBe(3);
     expect(r.stderr).not.toMatch(/EPIPE|Unhandled/);
+  }, 60_000);
+});
+
+describe("run: vernot.* _meta members", () => {
+  const ECHO = ["node", "test/fixtures/echo-server.mjs"];
+  const capOf = (s: string) => ({ vernot: 1, format: "NQ2", key_id: "k", wire: `cap-for-${s}` });
+
+  /** A signed tools/call line from a trusted agent, and the proxy home it is addressed to. */
+  async function setup() {
+    const home = fresh();
+    const proxyId = await loadOrCreateIdentity(join(home, "identity.json"));
+    const agent = await createIdentity();
+    const peersFile = join(home, "peers.json");
+    writeFileSync(peersFile, JSON.stringify([{ key_id: agent.keyId, public_key: b64url(agent.publicKey) }]));
+    const sent: any[] = [];
+    const inner = { start: async () => {}, close: async () => {}, send: async (m: unknown) => { sent.push(JSON.parse(JSON.stringify(m))); } };
+    const w = withVernot(inner as any, { identity: agent, peers: [publicRecord(proxyId), publicRecord(agent)], to: proxyId.keyId });
+    const sign = async (id: number, meta: Record<string, unknown>) => {
+      await w.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "pay", arguments: { amount: 100 }, _meta: meta } } as any);
+      return sent[sent.length - 1];
+    };
+    return { home, peersFile, sign };
+  }
+
+  /** Runs the proxy over the echo server and returns the params the server saw, by JSON-RPC id. */
+  function seen(home: string, args: string[], lines: unknown[]) {
+    const out = execFileSync("npx", ["tsx", "src/server.ts", "run", "--quiet", ...args, "--", ...ECHO], {
+      env: { ...process.env, VERNOT_HOME: home }, input: lines.map((l) => JSON.stringify(l)).join("\n") + "\n", encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
+    });
+    const byId: Record<string, any> = {};
+    for (const l of out.trim().split("\n")) { const m = JSON.parse(l); byId[m.id] = m.result ? JSON.parse(m.result.content[0].text) : m; }
+    return byId;
+  }
+
+  for (const mode of [[], ["--enforce"]]) {
+    it(`${mode[0] ?? "observe"}: a verified call reaches the server with its signed members, an unverified one without any`, async () => {
+      const s = await setup();
+      const good = await s.sign(1, { "vernot.cap": capOf("s1"), "vernot.session": "s1", progressToken: 7 });
+      const changed = await s.sign(2, { "vernot.cap": capOf("s1") });
+      changed.params._meta["vernot.cap"] = capOf("s2");
+      const unsigned = { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "pay", arguments: { amount: 1 }, _meta: { "vernot.cap": capOf("s3"), progressToken: 1 } } };
+      const r = seen(s.home, [...mode, "--peers", s.peersFile], [good, changed, unsigned]);
+      expect(r[1]._meta["vernot.cap"]).toEqual(capOf("s1"));
+      expect(r[1]._meta["vernot.session"]).toBe("s1");
+      expect(r[1]._meta.progressToken).toBe(7);
+      if (mode.length) {
+        expect(r[2].error.data.vernot).toBe("binding_mismatch");
+        expect(r[3].error.data.vernot).toBe("signature_required");
+      } else {
+        // Observe refuses nothing, but no unverified vernot.* member reaches the server.
+        expect(Object.keys(r[2]._meta).filter((k) => k.startsWith("vernot."))).toEqual([]);
+        expect(r[3]._meta).toEqual({ progressToken: 1 });
+      }
+      // The trail shows which capability authorised the verified call.
+      const me = await loadOrCreateIdentity(join(s.home, "identity.json"));
+      const recs = parseTrail(readFileSync(trailOf(s.home).file, "utf8")).filter((x) => x.kind === "tool_call");
+      const views = await Promise.all(recs.map((x) => recordView(x, [publicRecord(me)])));
+      const metas = views.map((x) => x.metadata ?? {});
+      const verified = metas.filter((x) => (x.vernot_proxy as { verified?: boolean }).verified);
+      expect(verified.map((x) => x.vernot_meta)).toEqual([{ "vernot.cap": capOf("s1"), "vernot.session": "s1" }]);
+      // Only signed members are recorded.
+      expect(metas.filter((x) => x.vernot_meta !== undefined)).toHaveLength(1);
+    }, 60_000);
+  }
+
+  it("observe: batched calls reach the server without vernot.* members", async () => {
+    const s = await setup();
+    const good = await s.sign(1, { "vernot.cap": capOf("s1") });
+    const batch = [good, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "pay", arguments: {}, _meta: { "vernot.cap": capOf("s2"), x: 1 } } }];
+    // The server echoes the line it got back to the client.
+    const out = execFileSync("npx", ["tsx", "src/server.ts", "run", "--quiet", "--peers", s.peersFile, "--", "node", "-e", "process.stdin.pipe(process.stdout)"], {
+      env: { ...process.env, VERNOT_HOME: s.home }, input: JSON.stringify(batch) + "\n", encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
+    });
+    const got = JSON.parse(out.trim());
+    expect(got.map((x: any) => Object.keys(x.params._meta).filter((k) => k.startsWith("vernot.")))).toEqual([[], []]);
+    expect(got[1].params._meta.x).toBe(1);
   }, 60_000);
 });

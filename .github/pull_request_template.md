@@ -12,3 +12,4 @@
 - [ ] `pytest` passes in `kit/vernot-py` (if Python changed)
 - [ ] A test fails before this change and passes after it
 - [ ] Spec and test vectors updated in this pull request (if wire behaviour changed)
+- [ ] No secret keys, API keys or private messages in the diff, tests or logs

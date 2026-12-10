@@ -17,6 +17,15 @@ const keygen = (name) => JSON.parse(execFileSync("node", [bundle, "keygen", join
 const a = keygen("a"), b = keygen("b");
 assert.throws(() => execFileSync("node", [bundle, "keygen", join(dir, "a.key")], { stdio: "pipe" }), "keygen must not overwrite a key");
 
+// register prints what the dashboard's Gateways page takes: the public key and a proof of possession.
+const owner = "3f6c1e0a-8d2b-4c1e-9a77-2b5d0c9e4f11";
+const reg = JSON.parse(execFileSync("node", [bundle, "register", join(dir, "a.key"), owner, "gateway:smoke-a"], { encoding: "utf8" }));
+assert.equal(reg.agent_id, "gateway:smoke-a");
+assert.equal(reg.algorithm, "ML-DSA-44");
+assert.equal(Buffer.from(reg.public_key_b64, "base64").toString("base64url"), a.public_key);
+assert.ok(Buffer.from(reg.pop.signature_b64, "base64").length === 2420, "ML-DSA-44 proof signature");
+assert.throws(() => execFileSync("node", [bundle, "register", join(dir, "a.key")], { stdio: "pipe" }), "register needs the owner id");
+
 const echo = createServer((req, res) => {
   let body = ""; req.on("data", (c) => (body += c));
   req.on("end", () => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ echoed: JSON.parse(body || "null") })); });

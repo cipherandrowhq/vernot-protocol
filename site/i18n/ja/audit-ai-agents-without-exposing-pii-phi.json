@@ -1,0 +1,31 @@
+{
+ "src": "4abae5284777",
+ "title": "PII や PHI を外に出さずに AI エージェントを監査する",
+ "seoTitle": "PII や PHI を露出せずに AI エージェントを監査する方法: VERNOT でネットワークの外に出るもの",
+ "description": "署名と検証はお客様のネットワーク内で動きます。編集可能なトレイルは、ツールの引数と出力の生の値ではなく、ソルト付きダイジェストに署名します。確認すべき点と限界。",
+ "summary": "セキュリティレビューの最初の質問は、何が建物の外に出るかです。VERNOT なら答えは「何も出ない」か「ソルト付きダイジェスト 1 つ」にできます。",
+ "tldr": "<p>VERNOT はエージェントのメッセージを、お客様自身のプロセス内で署名・検証します。アカウント不要、ネットワーク通信なしで、署名鍵はお客様のマシンか AWS KMS に置かれます。編集可能なトレイルを有効にすると、各ツール呼び出しは値そのものではなく、引数と出力のソルト付き SHA-256 ダイジェストに対して署名されます。値はお客様のストレージに残ります。値を除いたトレイルのコピーも検証できるため、エージェントが何をしたかの証拠を、PII や PHI を含めずに保管・共有できます。</p>",
+ "body": "\n<h2>何がどこで動くか</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">ステップ</th><th scope=\"col\">動作場所</th><th scope=\"col\">ネットワークの外に出るもの</th></tr></thead><tbody>\n<tr><td>メッセージまたはトレイルのレコードに署名</td><td>お客様のプロセス。鍵はディスク上または AWS KMS 内</td><td>何も出ない</td></tr>\n<tr><td>メッセージまたはトレイルを検証</td><td>お客様のプロセス。信頼する鍵レコードと照合</td><td>何も出ない</td></tr>\n<tr><td>トレイルを保存</td><td>お客様のストレージに JSON Lines として</td><td>何も出ない</td></tr>\n<tr><td>パートナーと証拠を共有</td><td>送ると決めたファイル</td><td>その中に残したレコードと値だけ</td></tr>\n<tr><td>VERNOT Cloud でスタンプ (オプション)</td><td>私たちのサービス</td><td>署名付きメッセージ。レシートログが保存するのはハッシュ、鍵 ID、確認結果、時刻で、メッセージ本文は保存しません</td></tr>\n</tbody></table></div>\n\n<h2>ダイジェストに署名し、値は手元に</h2>\n<p>トレイルは、ツール呼び出し、結果、引き継ぎ、最終回答をそれぞれ署名付きメッセージとして記録し、ハッシュでつなげるため、欠けたり並べ替えられたりしたレコードは表に出ます。<code>redactable: true</code> を指定すると、署名される内容は引数と出力の代わりにソルト付きダイジェストを持ちます。</p>\n<pre><code>import { createIdentity, Trail } from \"@vernotprotocol/sdk\";\n\nconst agent = await createIdentity();          // the key stays on this machine\nconst trail = new Trail({ identity: agent, peers: [] }, { redactable: true });\n\nawait trail.call(\"c1\", \"check_eligibility\", { member_id: \"M-55102\", dob: \"1961-04-02\" });\nawait trail.result(\"c1\", { eligible: true });\nawait trail.flush();\n// trail.records: signed records you store where you already keep audit data</code></pre>\n<p>その呼び出しで署名される内容:</p>\n<pre><code>{\"name\":\"check_eligibility\",\n \"arguments\":{\"vernot_digest\":\"sha256-salted-jcs\",\"sha256\":\"952a6dc7...0722\"}}</code></pre>\n<p>ダイジェストは、128 ビットのランダムなソルトと、正規化 JSON (RFC 8785) の値に対する SHA-256 です。ソルトは値と一緒にお客様のストレージに残ります。SD-JWT も資格情報に同じ考え方を使っています。</p>\n\n<h2>スタンプを使う場合</h2>\n<p>スタンプは独立したタイムスタンプと、あらゆる改ざんが表に出るレシートログ内の位置を加えます。フルスタンプは署名付きメッセージを私たちに送ります。編集可能なトレイルでは、そのメッセージはダイジェストを持つため、私たちに見えるのはツール名とダイジェストで、会員番号ではありません。VERNOT Cloud は 2027 年第 1 四半期に提供を開始します。それまでは、ここにあるものはすべてサービスなしで動きます。</p>\n\n<h2>セキュリティレビュー担当者に渡すもの</h2>\n<ul>\n<li>データフロー: 上の表。スタンプを使わない限り何も外に出ません。</li>\n<li>鍵: ローカルで生成、または <code>kmsIdentity</code> で AWS KMS に保管。KMS モードでは秘密鍵が SDK に入ることはありません。</li>\n<li>アルゴリズム: ML-DSA-44 署名 (NIST FIPS 204)、SHA-256 ダイジェスト、RFC 8785 正規化 JSON。</li>\n<li>コード: Apache 2.0 のオープンソース。テストベクター付きで <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">GitHub で公開</a>。</li>\n<li>値を除いたサンプルのトレイルと、それに対する <code>verifyTrail</code> の結果。</li>\n</ul>\n\n<h2>最初に伝えておくべき限界</h2>\n<ul>\n<li>SOC 2 報告書も外部監査もまだありません。<a href=\"/security.html\">セキュリティ</a>をご覧ください。</li>\n<li>リファレンスコードは <code>@noble/post-quantum</code> を使っており、FIPS 140-3 検証済みモジュールではありません。</li>\n<li>ツール名、呼び出し順序、エラー、タイムスタンプは平文で署名されます。</li>\n<li>ダイジェストが値を守れるのは、ソルトを非公開にしている間だけです。ソルトを共有すれば値も明らかになります。</li>\n<li>現時点で編集可能なトレイルは TypeScript SDK のみです。Python SDK はダイジェストなしでトレイルに署名します。<a href=\"/sdks.html\">SDK</a> をご覧ください。</li>\n</ul>\n<p>次へ: <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">エージェントの行動をパートナーにオフラインで証明する</a>。</p>",
+ "faq": [
+  [
+   "VERNOT は私のデータをどこかに送りますか?",
+   "いいえ。お客様が指示しない限り送りません。署名、検証、トレイルはお客様のプロセス内で動きます。外部に何かを送るのは、オプションの VERNOT Cloud のスタンプだけです。"
+  ],
+  [
+   "編集可能なトレイルは何に署名しますか?",
+   "ツール名、呼び出し順序、エラー、そして引数と出力のソルト付き SHA-256 ダイジェストです。値とそのソルトは、お客様のストレージ内で各レコードの横に保存されます。"
+  ],
+  [
+   "なぜダイジェストにソルトを付けるのですか?",
+   "金額、生年月日、会員番号は推測しやすいからです。値ごとに 128 ビットのランダムなソルトを付けるので、ダイジェストだけを持つ人は推測を照合できません。"
+  ],
+  [
+   "VERNOT は SOC 2 認証を受けていますか?",
+   "いいえ。Cipher &amp; Row はまだ SOC 2 報告書を持っておらず、VERNOT は外部監査を受けていません。オープンプロトコルはお客様の環境で動くため、お客様自身の統制が適用されます。"
+  ],
+  [
+   "平文のまま見えるものは何ですか?",
+   "ツール名、呼び出し順序、エラーフラグ、タイムスタンプ、鍵 ID です。ツール名に PII や PHI を入れないでください。"
+  ]
+ ]
+}

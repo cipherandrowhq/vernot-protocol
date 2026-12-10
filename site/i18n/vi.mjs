@@ -6,7 +6,7 @@ export default {
     preview: "Bản xem trước riêng tư, chưa công bố.", home: "Trang chủ", blog: "Blog",
     quickstart: "Bắt đầu nhanh", spec: "Đặc tả", checker: "Công cụ kiểm tra", extensions: "Phần mở rộng",
     cta: "Danh sách chờ VERNOT Cloud", ctaOpen: "Dùng VERNOT Cloud",
-    footAbout: "Verified Notation, đọc là ver·NOH, như Merlot nhưng bằng chữ V: một giao thức mở cho việc nhắn tin an toàn trước máy tính lượng tử giữa các AI agent.",
+    footAbout: "Verified Notation, đọc là ver·NOH: một giao thức mở cho việc nhắn tin an toàn trước máy tính lượng tử giữa các AI agent.",
     footStewarded: "Do chúng tôi viết và duy trì:",
     footRights: "© 2026 Cipher & Row. Cipher & Row là nhãn hiệu đã đăng ký; VERNOT và VERNOT Cloud là nhãn hiệu của Cipher & Row.",
     footPatent: "VERNOT đang chờ cấp bằng sáng chế; đặc tả được triển khai miễn phí bản quyền.",

@@ -7,7 +7,7 @@ export const FAQ = [
   { group: "Basics", id: "what-is-vernot", home: true, q: "What is VERNOT?",
     a: `<p>VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. Agents sign each message with ML-DSA (NIST FIPS 204), and anyone with the public key can check which agent key signed it and that nothing changed.</p>` },
   { group: "Basics", id: "how-to-say-vernot", q: "How do you say VERNOT?",
-    a: `<p>Say it ver·NOH, like Merlot with a V. The T is silent. ${SAY_BTN}</p>` },
+    a: `<p>Say it ver·NOH. The T is silent. ${SAY_BTN}</p>` },
   { group: "Basics", id: "available-now", home: true, q: "Is VERNOT available now?",
     a: SITE.launch
       ? `<p>Yes. The spec, the SDK, the test vectors and the <a href="/checker.html">checker</a> are free to use, with no account. Start with the <a href="/quickstart.html">Quickstart</a>. VERNOT Cloud, the optional hosted service, has a waitlist.</p>`
@@ -19,7 +19,7 @@ export const FAQ = [
   { group: "Basics", id: "compare-standards", q: "How is VERNOT different from JWS, COSE or Sigstore?",
     a: `<p>JWS and COSE are general signing formats, and both have drafts for ML-DSA; you could build on them. VERNOT fixes the choices for agent messages: one message model, ML-DSA by default, a signed recipient, mandatory replay rules and test vectors. Sigstore signs software artifacts; VERNOT signs agent messages, and its optional receipt log uses the same kind of Merkle log (RFC 9162).</p>` },
   { group: "Basics", id: "who-makes-vernot", q: "Who maintains VERNOT?",
-    a: `<p>Cipher &amp; Row, a US software company, wrote draft-00 and maintains it, with John Nowlan as editor. It is written as an individual IETF Internet-Draft, which keeps change control with us; that is not IETF adoption or endorsement. ${SITE.launch ? `The spec repository is open for public issues and proposals.` : `At launch the spec repository opens for public issues and proposals.`}</p>` },
+    a: `<p>Cipher &amp; Row, a US software company, wrote the spec and maintains it, with John Nowlan as editor. It is written as an individual IETF Internet-Draft, which keeps change control with us; that is not IETF adoption or endorsement. ${SITE.launch ? `The spec repository is open for public issues and proposals.` : `At launch the spec repository opens for public issues and proposals.`}</p>` },
 
   { group: "Quantum and cryptography", id: "algorithms", q: "Which algorithms does VERNOT use?",
     a: `<p>VERNOT signs with ML-DSA-44 (NIST FIPS 204) and encrypts with X-Wing, a hybrid of X25519 and ML-KEM-768 (FIPS 203). ${SITE.launch ? `The open source reference code uses` : `The reference code (published at launch) uses`} the open source <code>@noble/post-quantum</code> library, which has not had an independent audit.</p>` },
@@ -45,9 +45,9 @@ export const FAQ = [
       ? `<p>Yes. The SDK and test vectors are open source under Apache-2.0, and the spec is free to implement. Only the optional hosted services are paid.</p>`
       : `<p>Not yet. The spec, SDK and test vectors publish at launch under Apache-2.0, free to use and implement. Only the optional hosted services are paid.</p>` },
   { group: "How it works", id: "audited", q: "Has VERNOT been audited?",
-    a: `<p>Not yet by an outside firm. Internal blind reviews have run, one is in progress, and the fixes are in draft-00; an outside audit is planned and its report will be published here. See <a href="/security.html#testing">how we test it</a>.</p>` },
+    a: `<p>Not yet by an outside firm. Internal blind reviews have run, one is in progress, and the fixes are in version 0.1; an outside audit is planned and its report will be published here. See <a href="/security.html#testing">how we test it</a>.</p>` },
   { group: "How it works", id: "patent", q: "Do implementers owe any patent royalties?",
-    a: `<p>No. Any Cipher &amp; Row patent rights that cover the spec are royalty free for implementers; the pledge ends for anyone who sues Cipher &amp; Row or an implementation over patents.${SITE.patentPending ? " VERNOT is patent pending; the pledge covers that application too." : ""} <a href="/spec.html#ipr">Terms</a>.</p>` },
+    a: `<p>No. Any Cipher &amp; Row patent rights that cover the spec are royalty free for implementers; the pledge ends only for a party that sues claiming that Cipher &amp; Row, by implementing the spec, or any implementation infringes a patent (a counterclaim does not count).${SITE.patentPending ? " VERNOT is patent pending; the pledge covers that application too." : ""} <a href="/spec.html#ipr">Terms</a>.</p>` },
   { group: "How it works", id: "large-messages", q: "Is ML-DSA slow for large messages?",
     a: `<p>Somewhat, so VERNOT has an optional pre-hash mode: SHA-256 first, then HashML-DSA-44, which signed and verified 20 to 35% faster at 60 KB and up in our benchmark. Each key must opt in.</p>` },
 

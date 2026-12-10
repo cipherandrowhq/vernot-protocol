@@ -14,9 +14,9 @@ export const community = {
 
 <h2 id="stewardship">How it is run</h2>
 <ul>
-<li><b>Spec.</b> Written as an individual IETF Internet-Draft, currently draft-00. Changes are made in the open and every version keeps its test vectors.</li>
+<li><b>Spec.</b> Version 0.1, also written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00). Changes are made in the open and every version keeps its test vectors.</li>
 <li><b>Steward.</b> Cipher &amp; Row writes and maintains the spec today. Running VERNOT Cloud gives us no say over who may implement it or how.</li>
-<li><b>Conformance.</b> Self declared. Pass the <a href="/test-vectors.html">test vectors</a> and say "implements VERNOT draft-00". There is no fee and no certification mark.</li>
+<li><b>Conformance.</b> Self declared. Pass the <a href="/test-vectors.html">test vectors</a> and say "implements VERNOT 0.1". There is no fee and no certification mark.</li>
 <li><b>Pledge.</b> Royalty free for implementers. <a href="/spec.html#ipr">The terms</a>.</li>
 </ul>
 
@@ -24,7 +24,7 @@ export const community = {
 <div class="scroll"><table>
 <thead><tr><th>Item</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>Spec draft-00, test vectors, browser checker</td><td><span class="tag live">Available</span></td></tr>
+<tr><td>Spec v0.1, test vectors, browser checker</td><td><span class="tag live">Available</span></td></tr>
 <tr><td>TypeScript and Python SDKs, MCP server, MCP and A2A wrappers</td><td>${TAG}</td></tr>
 <tr><td>Public source repository and issue tracker</td><td>${TAG}</td></tr>
 <tr><td>x402, AP2, UCP and ACP bindings (<a href="/extensions.html">status</a>)</td><td><span class="tag">Draft</span></td></tr>

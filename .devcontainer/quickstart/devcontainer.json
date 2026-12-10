@@ -1,0 +1,11 @@
+{
+  "name": "VERNOT quickstart",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "cd kit/create-vernot-app/templates/ts && npm install --no-fund --no-audit",
+  "postAttachCommand": "cd kit/create-vernot-app/templates/ts && npm start",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["kit/create-vernot-app/templates/ts/agent.ts"]
+    }
+  }
+}

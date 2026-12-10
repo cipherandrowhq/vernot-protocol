@@ -16,6 +16,8 @@ import { robotsTxt } from "./lib/crawlers.mjs";
 import { renderTips, stripTips } from "./lib/tips.mjs";
 import { openapi, apiCatalog, AGENT_RULE } from "./content/openapi.mjs";
 import { cloudPrompts } from "./content/agent-setup.mjs";
+import { OPEN_ITEMS, CLOUD_ITEMS } from "./content/whats-new.mjs";
+import { agentSkills, homeLinks, webManifest } from "./content/agent-discovery.mjs";
 import { LANGS } from "./i18n/langs.mjs";
 import { UI_EN } from "./i18n/ui.mjs";
 import { fingerprint, loadLang } from "./i18n/source.mjs";
@@ -63,11 +65,17 @@ const AVAIL = SITE.cloudOpen ? "https://schema.org/InStock" : "https://schema.or
 const AUTHOR = { "@type": "Person", name: SITE.author.name, jobTitle: SITE.author.jobTitle, worksFor: { "@id": SITE.url + "/#org" } };
 const faqLd = items => ({ "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: stripTags(a) } })) });
 const crumbsLd = crumbs => ({ "@type": "BreadcrumbList", itemListElement: [["Home", ""], ...crumbs].map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, ...(p !== undefined ? { item: abs(p) } : {}) })) });
+// Published SDK version, from the package the release bumps.
+const SDK_VERSION = JSON.parse(readFileSync(new URL("../npm/package.json", import.meta.url), "utf8")).version;
 const SOFTWARE = {
   "@type": "SoftwareApplication", name: "VERNOT", alternateName: "Verified Notation",
   applicationCategory: "DeveloperApplication", operatingSystem: "Any", url: SITE.url + "/",
   description: SITE.description, publisher: { "@id": SITE.url + "/#org" },
   // No offers here: the protocol is free, and VERNOT Cloud prices live only on cipherandrow.com.
+  isAccessibleForFree: true,
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+  ...(SITE.repo ? { codeRepository: SITE.repo } : {}),
+  ...(SITE.v020 ? { softwareVersion: SDK_VERSION, featureList: OPEN_ITEMS.map(([h]) => h) } : {}),
 };
 function schemaFor(page) {
   const g = [];
@@ -157,20 +165,30 @@ ${LAUNCH ? '<meta name="robots" content="index,follow,max-snippet:-1,max-image-p
 <meta property="og:url" content="${abs(page.path)}">
 <meta property="og:image" content="${OG}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="VERNOT: prove what your AI agents said and did. A signed agent message shown byte by byte.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(page.title)}">
+<meta name="twitter:description" content="${esc(page.description)}">
+<meta name="twitter:image" content="${OG}">
+<meta name="twitter:image:alt" content="VERNOT: prove what your AI agents said and did. A signed agent message shown byte by byte.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/vernot-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="VERNOT blog" href="/blog/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="/assets/style.css">${(page.styles || []).map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/motion.css">${(page.styles || []).map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
 <script type="application/ld+json">${schemaFor(page)}</script>${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
   const markup = `${LAUNCH ? "" : `<div class="preview-flag" role="region" aria-label="Preview notice">${T.preview}</div>\n`}<a class="skip" href="#main">${T.skip}</a>
 <header class="site-head"><div class="wrap">
 <a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
 <button type="button" class="search-btn" aria-haspopup="dialog" aria-label="${T.searchDocs}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>${T.search}</span><kbd>⌘K</kbd></button>
 <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>${T.menu}</button>
-<nav class="nav" id="site-nav" aria-label="Main">${nav}<span class="tag">draft-00</span><a class="btn" href="${CTA.href}">${page.lang ? (SITE.cloudOpen ? T.ctaOpen : T.cta) : CTA.label}</a></nav>
+<nav class="nav" id="site-nav" aria-label="Main">${nav}<span class="tag">v0.1</span><a class="btn" href="${CTA.href}">${page.lang ? (SITE.cloudOpen ? T.ctaOpen : T.cta) : CTA.label}</a></nav>
 </div></header>
 ${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</div></section>\n` : ""}<div class="docs wrap"><nav class="side" aria-label="Docs"><details open><summary>Docs pages</summary>${side}</details></nav><main id="main" class="doc">${body}</main>${tocBlock(toc, T)}</div>` : `<main id="main">${page.post ? body.replace("</article></section>", `</article>${tocBlock(toc, T)}</section>`) : body}</main>`}
 <footer class="band foot rule-top"><div class="wrap">
@@ -183,7 +201,8 @@ ${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</d
 <div><h4>${T.ecosystem}</h4><ul><li><a href="/extensions.html">${T.extensions}</a></li><li><a href="/community.html">${T.community}</a></li><li><a href="/playground.html">${T.playground}</a></li><li><a href="/checker.html">${T.checker}</a></li><li><a href="/press.html">${T.press}</a></li><li><a href="${SITE.cloud}/">${esc(T.cloud)}</a></li></ul></div>
 <div><h4>${T.contact}</h4><ul><li><a href="mailto:${SITE.contact}">${T.email}</a></li><li><a href="mailto:${SITE.security}">${T.vuln}</a></li>${SITE.status ? `<li><a href="${SITE.status}/">${T.status}</a></li>` : ""}<li><a href="${SITE.cloud}/legal.html">${T.legal}</a></li></ul></div>
 </div></footer>
-<script src="/assets/site.js" defer></script>${(page.scripts || []).map(h => `\n<script src="${h}" defer></script>`).join("")}`;
+<script src="/assets/site.js" defer></script>
+<script src="/assets/motion.js" defer></script>${(page.scripts || []).map(h => `\n<script src="${h}" defer></script>`).join("")}`;
   const out = fragment ? `<meta charset="utf-8">\n${head}\n${markup}` : `<!doctype html>\n<html lang="${lang}"${L?.dir ? ` dir="${L.dir}"` : ""}>\n<head>\n<meta charset="utf-8">\n${head}\n</head>\n<body>\n${markup}\n</body>\n</html>\n`;
   // Root-relative links become relative so the site works from any folder or host.
   return toCloud(page.lang ? localLinks(out, lang) : out).replace(/(href|src)="\/(?!\/)/g, `$1="${rel}`).replace(/hello@cipherandrow\.com/g, SITE.contact);
@@ -335,15 +354,15 @@ const me = await createIdentity(), them = await createIdentity(); // in real use
 const peers = [publicRecord(me, "my-agent", "my-company"), publicRecord(them, "their-agent", "their-company")];
 const sender = vernot({ identity: me, peers }), receiver = vernot({ identity: them, peers });
 const envelope = await sender.sign(newMessage("task_request", "Order 40 units of SKU 1182 at $12.50"), them.keyId);
-const result = await receiver.verify(envelope); // result.verified === true; verify it again and rejectReason is "replay"
+const result = await receiver.verify(envelope, { from: me.keyId }); // result.actionable === true; again and rejectReason is "replay"
 \`\`\`
-Python: \`from vernot import Vernot, create_identity, new_message, public_record\`, then \`Vernot(me, peers).sign(new_message(type, text), them.key_id)\` and \`Vernot(them, peers).verify(envelope)\`. Act only when \`verified\` is true. Full steps: ${SITE.url}/quickstart.md
+Python: \`from vernot import Vernot, create_identity, new_message, public_record\`, then \`Vernot(me, peers).sign(new_message(type, text), them.key_id)\` and \`Vernot(them, peers).verify(envelope, from_=me.key_id)\`. Act only when \`actionable\` is true (it needs the expected sender). Full steps: ${SITE.url}/quickstart.md
 
 Key facts:
 - Formats: two encodings, J (readable JSON) and N (compact binary), at three protection levels: signed (the default; use it unless you have a reason not to), signed and stamped, and signed and encrypted. Code and models read J; the signed wire is N bytes inside a JSON field. Spec names: NQ v2 (signed), BQE suite 0x03 (encrypted), attestation (stamp).
 - ${OPTIMIZED_LINE} Details: ${SITE.url}/high-volume.md
 - AI native: built for agent messages (typed agent message fields, in_reply_to links), with signing for MCP tool calls and results, A2A messages and x402 paid requests, recipient and reply checks, and receipts. Models read the plain JSON message; signatures stay out of the prompt.
-- VERNOT stands for Verified Notation. Say it ver·NOH (like Merlot); the T is silent. It is a protocol for AI agent messages, not a model or an agent framework.
+- VERNOT stands for Verified Notation. Say it ver·NOH; the T is silent. It is a protocol for AI agent messages, not a model or an agent framework.
 - What is new is the combination: a strict, drift proof agent message format, quantum safe signing built in, receipts, and support for MCP, A2A and (draft) x402.
 - Drift proof by design: 1,000 VERNOT-N decode and encode cycles were byte for byte identical. Limits: confidence is rounded to 4 decimals on the first encode; attachments are not carried in the binary formats.
 - Steps: the agent publishes its keys (MCP resource vernot://keys/public, or A2A extension urn:vernot:ext:keys:v1; discovery is a hint, so confirm keys from a trusted registry or a pinned key), signs locally with ML-DSA-44 (NIST FIPS 204, free, no cap), and the receiver verifies. Optional: Cipher & Row's hosted engine countersigns a stamp (attestation).
@@ -353,17 +372,23 @@ Key facts:
 - A2A binding: the VERNOT id is the A2A messageId, and role, contextId, taskId, referenceTaskIds and the id of the message replied to are signed, so signed parts cannot be moved into another task or conversation.
 - x402: a draft extension, request-receipt, has the buying agent sign the request it pays for (method, URL, body hash) bound to one payment, and the server sign a hash of what it delivered bound to the settlement. Private draft with a tested prototype; not submitted to the x402 Foundation.
 - Optional receipt log: attestations in an RFC 9162 Merkle log with ML-DSA signed checkpoints, kept at least 7 years. Revocations are published in a signed append only feed.
-- Spec: draft-00, written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), not yet submitted and not an IETF standard. Royalty free for implementers, with defensive termination.
+- Spec: version 0.1 (published 8 December 2026), also written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), not yet submitted and not an IETF standard. Royalty free for implementers, with defensive termination.
 - Signed webhooks: ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44; signed responses are bound to the request they answer; signed streams chain chunks and sign checkpoint and final marks. Senders and receivers for Node, Python and Go. May change before 1.0.
 - Replay protection: a signed message id and timestamp; verifiers refuse messages older than 5 minutes (default) or seen before.
-- Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT draft-00").
+- Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT 0.1").
 - Status: ${LAUNCH ? `spec, SDK and test kit are open source; VERNOT Cloud (hosted) is on a waitlist and opens in ${SITE.cloudOpens}` : "private preview; spec, SDK, test kit and hosted service open at public launch"}.
 ${SITE.repo ? `- Source code, spec and test vectors: ${SITE.repo} (Apache 2.0).\n` : ""}- Keys are generated by the customer; only public keys are registered. The engine keeps message fingerprints (SHA-256), key ids, times and check results, never message text.
+- How VERNOT compares with other agent trust tools (asqav, Handshake, Agent Receipts, Web Bot Auth, Okta for AI Agents, Sigstore), from their public pages: ${SITE.url}/how-vernot-compares.md
 - Not yet audited by an outside firm (internal blind reviews only). Tested with NIST ACVP known answers, Wycheproof and X-Wing vectors, Tamarin models and fuzzing; not a NIST validation. Not CNSA 2.0 compliant (CNSA 2.0 needs ML-DSA-87 and ML-KEM-1024).
 - A VERNOT signature proves which key signed and that the message is unchanged. The stamp adds that it passed a named rule set, with an independent timestamp from the log. It does not prove the content is true.
+- Stamping (VERNOT Cloud, optional): register each agent's public key once (SDK \`registerAgentKey\` / Python \`register_agent_key\`; the API key needs the \`keys\` scope), then \`new Stamper({ apiUrl, apiKey, signerPublicKey }).stamp(envelope)\`. Stamps are blind by default (only key id, hash and signature leave). An unregistered key gets \`key_unknown\`. Steps: ${SITE.cloud}/stamping.md
 - API errors (VERNOT Cloud): RFC 9457 problem details with a stable \`error\` code, a \`message\`, a \`next\` step and \`retryable\`; branch on \`error\`, never the wording. Codes: ${SITE.url}/errors.html, machine list: ${SITE.url}/errors.json.
 - ML-DSA-44 is NIST security category 2 (at least as hard as a SHA-256 collision search). The cryptography library, @noble/post-quantum, has not been independently audited.
-
+${SITE.v020 ? `
+New in 0.2.0 (${SITE.url}/whats-new.md):
+${[...OPEN_ITEMS, ...CLOUD_ITEMS.map(([h, p, l]) => [`VERNOT Cloud: ${h}`, p, l])].map(([h, p]) => `- ${h}: ${stripTags(p)}`).join("\n")}
+- APIs: \`signApproval\` / \`verifyApproval\` and \`Trail.approval\` (Python \`sign_approval\`), \`vernot({ identity, peers, model })\` with \`checkProvenance\` (Python \`Vernot(..., model=)\`, \`check_provenance\`), \`verifyTrail(records, peers, { approvals, model })\`; error codes \`approval_*\` and \`provenance_*\` in spec Section 14.
+` : ""}
 ## Pages
 ${PAGES.map(line).join("\n")}
 
@@ -391,7 +416,10 @@ function llmsFull() {
 
 // ---------- robots, sitemap, feed ----------
 const robots = robotsTxt({ launch: LAUNCH, url: SITE.url, disallow: ["/admin/", "/account/"] });
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ALL.map(p => `  <url><loc>${abs(p.path)}</loc><lastmod>${p.post ? p.post.date : SITE.updated}</lastmod></url>`).join("\n")}\n</urlset>\n`;
+// Each URL lists its language versions too (same set as the page's hreflang tags), so search engines
+// group the translations and serve the English page to English searches.
+const smAlts = p => (p.alts || []).map(([hl, q]) => `\n    <xhtml:link rel="alternate" hreflang="${hl}" href="${abs(q)}"/>`).join("");
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${ALL.map(p => `  <url><loc>${abs(p.path)}</loc><lastmod>${p.post ? p.post.date : SITE.updated}</lastmod>${smAlts(p)}</url>`).join("\n")}\n</urlset>\n`;
 const feed = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>VERNOT blog</title><link>${SITE.url}/blog/</link><description>Post-quantum security for people who build AI agents.</description>\n${POSTS.map(p => `<item><title>${esc(p.title)}</title><link>${SITE.url}/blog/${p.slug}.html</link><guid>${SITE.url}/blog/${p.slug}.html</guid><pubDate>${new Date(p.date + "T12:00:00Z").toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join("\n")}\n</channel></rss>\n`;
 
 // ---------- write ----------
@@ -404,6 +432,13 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   const focusPre = s => s.replace(/<pre((?:\s[^>]*)?)>/g, (m, a) => /tabindex/.test(a) ? m : `<pre${a} tabindex="0">`);
   const put = (p, s) => { if (p.endsWith(".html")) s = focusPre(s); mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); if (p.endsWith(".html")) html.push(s); };
   for (const page of ALL) put(page.path, layout(page, { fragment: fragmentIndex && page.path === "index.html" }));
+  // Pages serves 404.html with a 404 status. Without it, every unknown path (favicon.ico, .well-known files)
+  // got the home page with a 200, which crawlers and agent scanners read as a real file.
+  put("404.html", layout({ path: "404.html", title: "Page not found", description: "This page does not exist on vernot.dev.",
+    body: `<h1>Page not found</h1>\n<p>There is no page at this address. Try the <a href="/index.html">home page</a>, the <a href="/quickstart.html">quickstart</a> or the <a href="/spec.html">spec</a>.</p>` }, { fragment: false })
+    .replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex">').replace(/\n<link rel="(canonical|alternate)" (type="text\/markdown" )?href="[^"]*404[^"]*">/g, "")
+    // It is served at any depth, so links must be root-relative.
+    .replace(/\b(href|src)="(?![a-z]+:|\/|#)/g, '$1="/'));
   // Markdown copy of every page, for the "Copy page" button and for agents.
   for (const page of ALL) put(mdPath(page.path), `${toMarkdown(withQa(page, mdSource(page)).replace("__FAQ__", page.faq ? faqBlock(page.faq, { open: true }) : "").replace("__CRUMBS__", ""))}\n\nSource: ${abs(page.path)}\n`);
   // Search index for the header search: title, path, headings and the opening text of each page.
@@ -416,13 +451,19 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   put("llms-full.txt", llmsFull());
   put("robots.txt", robots);
   // RFC 9116 security contact; Expires is a year from the build, so redeploy at least yearly.
-  put(".well-known/security.txt", `Contact: mailto:${SITE.security}\nExpires: ${new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: en\nCanonical: ${SITE.url}/.well-known/security.txt\n`);
+  put(".well-known/security.txt", `Contact: mailto:${SITE.security}\nExpires: ${new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: en\nCanonical: ${SITE.url}/.well-known/security.txt\nPolicy: ${SITE.url}/security.html\n`);
   put("openapi.json", JSON.stringify(openapi({ api: API_URL, site: SITE.url, cloud: SITE.cloud, live: SITE.apiLive, opens: SITE.cloudOpens }), null, 2));
   // The RFC 9727 catalog advertises a live API, so it is published only once the Cloud API answers.
   if (SITE.apiLive) put(".well-known/api-catalog", JSON.stringify(apiCatalog({ api: API_URL, site: SITE.url }), null, 2));
+  // Agent Skills discovery index (v0.2.0) and the skills it lists, each with its sha256 digest.
+  const skills = agentSkills({ site: SITE.url, launch: SITE.launch });
+  for (const sk of skills.files) put(sk.path, sk.body);
+  put(".well-known/agent-skills/index.json", JSON.stringify(skills.index, null, 2));
+  put("site.webmanifest", JSON.stringify(webManifest(), null, 2));
+  for (const f of ["favicon.ico", "apple-touch-icon.png"]) copyFileSync(join(ROOT, "assets", f), join(out, f));
   put("sitemap.xml", sitemap);
   put("blog/feed.xml", feed);
-  for (const f of ["style.css", "site.js", "og.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
+  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-192.png", "icon-512.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
   cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
   cpSync(join(ROOT, "assets/robots"), join(out, "assets/robots"), { recursive: true });
   // Customer portal (/account/): static page that calls the API's /api/vernot/portal/* routes.
@@ -450,7 +491,11 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   const connect = ["https://rekor.sigstore.dev", "https://rekor.sigstage.dev"];
   if (/^https:\/\//.test(api)) connect.push(new URL(api).origin);
   if (!connect.includes(new URL(API_URL).origin)) connect.push(new URL(API_URL).origin);
-  const apiHeaders = (SITE.apiLive ? `/.well-known/api-catalog\n  Content-Type: application/linkset+json\n  Access-Control-Allow-Origin: *\n` : "") + `/openapi.json\n  Access-Control-Allow-Origin: *\n`;
+  const apiHeaders = (SITE.apiLive ? `/.well-known/api-catalog\n  Content-Type: application/linkset+json\n  Access-Control-Allow-Origin: *\n` : "")
+    + `/.well-known/agent-skills/*\n  Access-Control-Allow-Origin: *\n`
+    + `/site.webmanifest\n  Content-Type: application/manifest+json\n`
+    + `/openapi.json\n  Access-Control-Allow-Origin: *\n`
+    + `/\n  Link: ${homeLinks({ apiLive: SITE.apiLive })}\n`;
   put("_headers", apiHeaders + securityHeaders({ html, connect, noindex: !LAUNCH }));
   // The paid pages moved to the Cloud site; old links (API error hints, kit docs, search results) follow them.
   put("_redirects", ["early-access", "pricing", "integration-review", "badge", "vernot-cloud"].map(p => `/${p}.html ${SITE.cloud}/${p}.html 301`).join("\n") + "\n");

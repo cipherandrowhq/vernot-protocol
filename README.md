@@ -3,6 +3,8 @@
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@vernotprotocol/sdk)](https://www.npmjs.com/package/@vernotprotocol/sdk)
 [![PyPI](https://img.shields.io/pypi/v/vernot)](https://pypi.org/project/vernot/)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cipherandrowhq/vernot-protocol/badge)](https://scorecard.dev/viewer/?uri=github.com/cipherandrowhq/vernot-protocol)
+[![npm provenance](https://img.shields.io/badge/npm-provenance-brightgreen)](https://www.npmjs.com/package/@vernotprotocol/sdk#provenance)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
 
@@ -81,7 +83,10 @@ no network:
 | Command | What it shows |
 | --- | --- |
 | `npm run example:mcp` | An MCP tool call and its result, signed with the `withVernot` wrapper. A changed argument is refused before the tool runs (`examples/mcp-tool-call.ts`). |
+| `npm run example:wag` | An MCP tool call with a WAG access token and a VERNOT signature. A leaked token, a replayed call, a changed argument and a call moved onto another token are all refused (`examples/mcp-wag.ts`). |
 | `npm run example:handoff` | A planner, an approver and an executor in two companies. The executor acts only on a signed order plus an approval that answers it. A forged approval and a message meant for someone else are refused (`examples/agent-handoff.ts`). |
+| `npm run example:provenance` | Every record of an agent's trail names the model, version and prompt hashes that produced it. A run on a different system prompt is refused (`examples/model-provenance.ts`). |
+| `npm run example:approval` | A person signs off on one tool call through an approval app that holds her grant. The trail passes; the same call without an approval fails, and the approval cannot be moved to another call (`examples/human-approval.ts`). |
 | `npm run example:encrypt` | A message signed and then encrypted to one recipient (`examples/encrypt.ts`). |
 
 ## Why post-quantum now
@@ -131,9 +136,9 @@ const receiver = vernot({ identity: them, peers }); // make it once: it remember
 
 const envelope = await sender.sign(newMessage("task_request", "Order 40 units of SKU 1182 at $12.50"), them.keyId);
 
-const result = await receiver.verify(envelope);
-console.log(result.verified, result.rejectReason); // true undefined
-console.log((await receiver.verify(envelope)).rejectReason); // replay
+const result = await receiver.verify(envelope, { from: me.keyId }); // the sender you expect
+console.log(result.actionable, result.rejectReason); // true undefined
+console.log((await receiver.verify(envelope, { from: me.keyId })).rejectReason); // replay
 ```
 
 `newMessage(type, content, { metadata, confidence })` fills in the id, the
@@ -160,6 +165,52 @@ signed webhooks, API calls, responses and streams in `src/vernot/webhooks/`
 (senders and receivers for Node, Python and Go in `kit/vernot-webhooks/`). None of these bindings is
 endorsed by the projects they extend.
 
+**MCP with WAG access tokens.** WAG
+([draft-carleton-workload-authz-grant](https://datatracker.ietf.org/doc/draft-carleton-workload-authz-grant/))
+gives each agent an OAuth access token whose `sub` is a fixed agent id. The
+token is a bearer token, and the draft leaves proof of possession and replay
+open. VERNOT closes both:
+
+- **Bind `sub` to `key_id`.** The agent signs each call with its own key. The
+  receiver checks that the key is one bound to the token's `iss` and `sub`
+  (`checkWagCaller` in `src/vernot/wag.ts`). A leaked token sent with any
+  other key is refused.
+- **Bind the call to the token.** The signed message carries the token's hash
+  (`wag_ath`), so a signed call cannot be moved onto another token.
+- **Refuse replays.** The id, time and recipient are signed and the receiver
+  remembers what it has seen, so a captured call cannot run twice.
+
+The full flow is in `examples/mcp-wag.ts`.
+
+**Model provenance.** Pass `model` to `vernot()` (Python: `Vernot(..., model=)`)
+and every message it signs carries a `vernot.model` record: provider, model ID,
+version and the SHA-256 of the prompt and system prompt, never their text
+(spec 12.9). The signature covers it, so it cannot be added or changed later.
+A receiver checks it with `checkProvenance(msg, { required: true, model: "..." })`,
+and `verifyTrail(records, peers, { model: {...} })` checks every record and
+lists the models a trail used.
+
+```ts
+const model = await modelProvenance({ provider: "anthropic", model: "claude-opus-5-5", systemPrompt: SYSTEM_PROMPT });
+const v = vernot({ identity: me, peers, model });
+```
+
+**Human approvals.** A person signs off on one action with their own key, or
+with an app key that holds their grant for `approve:<action>` (spec 12.10).
+The approval names the agent, the action and the hash of exactly the call it
+approves, and carries hashes only. `trail.approval(key, approval)` records it
+between the call and its result, and
+`verifyTrail(records, peers, { approvals: { approvers, require: ["transfer_funds"] } })`
+refuses a required tool that ran without a verified approval, after a denial,
+or after the approval expired. Outside a trail, sign against
+`actionTarget(action, args)` and check with `verifyApproval`.
+
+```ts
+const call = await trail.call("c1", "transfer_funds", { to: "acct_9", amount: 900 });
+const approval = await signApproval(jane, { agent: agent.keyId, action: "mcp:tool:transfer_funds", target: call.wire_sha256 });
+await trail.approval("c1", approval);
+```
+
 For Python (`pip install vernot`):
 
 ```python
@@ -172,9 +223,9 @@ sender, receiver = Vernot(me, peers), Vernot(them, peers)  # make the receiver o
 
 envelope = sender.sign(new_message("task_request", "Order 40 units of SKU 1182 at $12.50"), them.key_id)
 
-result = receiver.verify(envelope)
-print(result.verified, result.reject_reason)  # True None
-print(receiver.verify(envelope).reject_reason)  # replay
+result = receiver.verify(envelope, from_=me.key_id)  # the sender you expect
+print(result.actionable, result.reject_reason)  # True None
+print(receiver.verify(envelope, from_=me.key_id).reject_reason)  # replay
 ```
 
 Identity objects use the language's own casing (`keyId` in TypeScript, `key_id`
@@ -208,7 +259,7 @@ you cannot change, `kit/vernot-gateway/` signs the traffic between two gateways.
 | `npm/` | Build of the `@vernotprotocol/sdk` package |
 | `test-vectors/` | Vectors every implementation should pass |
 | `harness/` | NIST ACVP, Wycheproof and X-Wing known answers, fuzzing, benchmarks |
-| `examples/` | The quickstart, an MCP tool call, a three-agent handoff and encryption |
+| `examples/` | The quickstart, an MCP tool call, MCP with WAG tokens, a three-agent handoff and encryption |
 | `site/` | Source of vernot.dev, including the browser checker |
 
 The proofs (Tamarin and ProVerif) cover signed binary messages (NQ versions 1
@@ -309,8 +360,13 @@ Which test vector files a conforming implementation must pass (spec Section 19):
 | `xwing-kem-11.json` | Required |
 | `vernot-prehash.json` | Required if you offer the pre-hash formats |
 | `vernot-bqe5-stream.json` | Required for the parts you offer: suite `0x05`, signed A2A streams |
-| `vernot-sj-nq4.json`, `rfc10073-mldsa44-ed25519.json`, `composite-small-order.json`, `vernot-batch-stream.json`, `vernot-gaps.json`, `vernot-blind.json` | Recommended tests for SJ1, the hybrid key, batch and stream signing, edge cases and blind stamps; not part of a draft-00 conformance claim |
+| `vernot-sj-nq4.json`, `rfc10073-mldsa44-ed25519.json`, `composite-small-order.json`, `vernot-batch-stream.json`, `vernot-gaps.json`, `vernot-blind.json` | Recommended tests for SJ1, the hybrid key, batch and stream signing, edge cases and blind stamps; not part of a version 0.1 conformance claim |
 | `vernot-b.json` | Covers an encoding outside the spec; ignore it |
+
+Then run the conformance suite in `conformance/`: write a small stdin/stdout adapter in your
+language and `node conformance/run.mjs -- <your adapter>` reports every area as pass or fail,
+with the spec section of each failure. The TypeScript and Python implementations here both
+pass it; see `conformance/README.md`.
 
 Signing is randomised, so check signatures by verifying them, not by comparing
 bytes. Conformance is self-declared: there is no fee and no certification mark.

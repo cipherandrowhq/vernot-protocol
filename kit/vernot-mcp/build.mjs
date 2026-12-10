@@ -43,4 +43,4 @@ await build({
   silent: true,
 });
 chmodSync(join(here, "dist/server.js"), 0o755);
-console.log(`built ${pkg.name}@${pkg.version} in kit/vernot-mcp/dist`);
+console.error(`built ${pkg.name}@${pkg.version} in kit/vernot-mcp/dist`);

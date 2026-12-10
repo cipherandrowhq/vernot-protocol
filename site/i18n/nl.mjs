@@ -6,7 +6,7 @@ export default {
     preview: "Privévoorbeeld, niet gepubliceerd.", home: "Home", blog: "Blog",
     quickstart: "Snelstart", spec: "Specificatie", checker: "Controle", extensions: "Extensies",
     cta: "Wachtlijst voor VERNOT Cloud", ctaOpen: "VERNOT Cloud aanvragen",
-    footAbout: "Verified Notation, uitgesproken als ver·NOH, zoals Merlot met een V: een open protocol voor kwantumveilige berichten tussen AI-agents.",
+    footAbout: "Verified Notation, uitgesproken als ver·NOH: een open protocol voor kwantumveilige berichten tussen AI-agents.",
     footStewarded: "Geschreven en beheerd door",
     footRights: "© 2026 Cipher & Row. Cipher & Row is een geregistreerd merk; VERNOT en VERNOT Cloud zijn merken van Cipher & Row.",
     footPatent: "Voor VERNOT is octrooi aangevraagd; de specificatie mag royaltyvrij worden geïmplementeerd.",

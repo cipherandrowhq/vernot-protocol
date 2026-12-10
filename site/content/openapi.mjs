@@ -3,8 +3,8 @@
 // src/index.ts (IP_LIMITED_PUBLIC_PATHS); test/agent-access.nodetest.mjs checks the paths.
 const HEX64 = { type: "string", pattern: "^[0-9a-f]{64}$" };
 const LIMIT = "Open, no API key. Limited to 60 requests a minute per IP; over that the answer is 429.";
-// Hourly public anchoring is planned, not live: set ANCHORING=1 once it ships (same flag as cipherandrow.com).
-const ANCHORING = process.env.ANCHORING === "1";
+// Hourly public anchoring is built and on in the Cloud workers; ANCHORING=0 marks it planned again (same flag as cipherandrow.com).
+const ANCHORING = process.env.ANCHORING !== "0";
 const ERR = { description: "Error", content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } };
 
 // live = false (VERNOT Cloud on a waitlist): same routes, labelled as not live yet, so agents don't call them.
@@ -14,7 +14,7 @@ export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
   ...(live ? {} : { "x-status": "not-live" }),
   info: {
     title: live ? "VERNOT open API" : "VERNOT Cloud API (available when VERNOT Cloud opens)",
-    version: "draft-00",
+    version: "0.1.0",
     summary: "Look up registered agent keys, check a signed VERNOT message as a third party, and read the receipt log.",
     description: `${live ? "" : NOT_LIVE(opens)}Verifying a VERNOT message needs no service: any FIPS 204 (ML-DSA-44) library can do it with the signer's public key. These endpoints help agents that do not hold the key yet. ${LIMIT} Full docs: ${site}/spec.html.`,
     contact: { email: "security@cipherandrow.com" },
@@ -91,6 +91,7 @@ export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
       },
     },
     ...agentSignup(),
+    ...stamping(site, cloud),
   },
   components: { securitySchemes: { apiKey: { type: "apiKey", in: "header", name: "X-API-Key", description: "A VERNOT Cloud API key of the account the plan is for." } } },
   "x-vernot-waitlist": `${cloud}/openapi.json`,
@@ -171,6 +172,47 @@ const agentSignup = () => ({
       operationId: "withdrawDraft", tags: ["agent sign-up"], security: [{ apiKey: [] }],
       summary: "Withdraw the draft",
       responses: { 200: JSON_OBJ("Withdrawn"), 401: ERR, 409: ERR },
+    },
+  },
+});
+
+// Stamping with a VERNOT Cloud API key: read the account id, register agent keys, stamp.
+// Guide: cipherandrow.com/stamping.html. Keep in step with src/index.ts and src/auth/vernotKeys.ts (scopes).
+export const STAMP_PATHS = ["/v1/account/usage", "/v1/keys", "/v1/stamp"];
+const stamping = (site, cloud) => ({
+  "/v1/account/usage": {
+    get: {
+      operationId: "accountUsage", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "Your plan, stamps used this month, and company_id (the owner a key registration proof names)",
+      responses: { 200: JSON_OBJ("{ month, company_id, plan, cap, remaining, ... }"), 401: ERR },
+    },
+  },
+  "/v1/keys": {
+    post: {
+      operationId: "registerAgentKey", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "Register an agent's public key, so its messages can be stamped",
+      description: `Needs an API key with the keys scope (dashboard: Register signing keys); without it the answer is 403 scope_required. pop.signature_b64 is the agent's signature, with context vernot-register-v1, over the JCS of {owner: company_id, agent_id, key_id: SHA-256 hex of the public key, algorithm, issued_at}. The SDKs do this: registerAgentKey (TypeScript), register_agent_key (Python). Guide: ${cloud}/stamping.html.`,
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["public_key_b64", "algorithm", "agent_id", "pop"], properties: {
+        public_key_b64: { type: "string", description: "Standard base64 of the public key" },
+        algorithm: { type: "string", enum: ["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87", "X-Wing"] },
+        agent_id: { type: "string", pattern: "^[A-Za-z0-9._:@/-]{1,128}$" },
+        pop: { type: "object", required: ["issued_at", "signature_b64"], properties: { issued_at: { type: "string", format: "date-time" }, signature_b64: { type: "string" } } },
+        expires_at: { type: "string", format: "date-time" },
+      } } } } },
+      responses: { 201: JSON_OBJ("The registered key record"), 400: ERR, 401: ERR, 403: ERR, 409: JSON_OBJ("Already registered") },
+    },
+  },
+  "/v1/stamp": {
+    post: {
+      operationId: "stamp", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "Stamp a signed message: countersignature, time and a place in the receipt log",
+      description: `Body: the blind stamp request (key_id, mu, signature; spec 10.4.1, what the SDK Stamper sends by default) or, if the account allows full stamps, the signed wire bytes. The signer's key must be registered (POST /v1/keys) or the answer is 422 key_unknown. Guide: ${cloud}/stamping.html.`,
+      requestBody: { required: true, content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } },
+      responses: {
+        200: JSON_OBJ("{ stamped: true, receipt: { attestation, signature }, stamps_this_month }"),
+        402: JSON_OBJ("Monthly cap reached"), 403: JSON_OBJ("blind_required: the account takes blind stamps only"),
+        422: JSON_OBJ("{ stamped: false, reject_reason, next }, e.g. key_unknown"), 429: ERR, 503: ERR,
+      },
     },
   },
 });

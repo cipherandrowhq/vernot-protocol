@@ -1,0 +1,81 @@
+// What's new in 0.2.0: one page that names every 0.2.0 feature for people and crawlers.
+// Built only with SITE.v020 (VERNOT_V020=1, set with the 0.2.0 release and its translation round).
+// Each item also needs its source on main; Cloud items carry their own flags. Facts from the code, not plans.
+import { existsSync } from "node:fs";
+import { SITE } from "./site.mjs";
+import { POSTS } from "./posts.mjs";
+
+const has = f => existsSync(new URL(`../../../${f}`, import.meta.url));
+const repo = p => (SITE.repo ? `${SITE.repo}/tree/main/${p}` : "");
+const more = (href, label) => (href ? ` <a href="${href}">${label} →</a>` : "");
+
+// Blog post per item, linked only when that post is built (its own source and flag gates apply).
+const BUILT = new Set(POSTS.map(p => p.slug));
+const post = slug => (BUILT.has(slug) ? ` <a href="/blog/${slug}.html">Read the post →</a>` : "");
+
+// [heading, text, link] per item; false items are dropped.
+export const OPEN_ITEMS = [
+  has("kit/create-vernot-app/index.mjs") && ["A working agent in one command",
+    "<code>npx create-vernot-app my-agent</code> (add <code>--python</code> for Python) writes a starter that signs a tool call, its result and a closing record, checks the trail offline and shows a changed copy refused. No account, no API key.",
+    more("/quickstart.html", "Quickstart") + post("create-vernot-app-signed-agent-in-two-minutes")],
+  has("src/vernot/approval.ts") && ["Signed human approvals",
+    "A person's yes or no on one agent action, signed with their own key or an app key that holds their approve grant, and linked into the agent's trail. A trail check refuses a tool that needed approval and ran without one, ran after a no, or ran after the approval expired.",
+    more("/receipts.html", "See one in the receipt viewer") + post("human-approval-receipts-ai-agent-actions")],
+  has("src/vernot/provenance.ts") && ["Signed model provenance",
+    "Each message can carry which provider, model and version produced it, plus SHA-256 hashes of the prompt and system prompt, never the text. A check refuses a message from a model you did not expect.",
+    post("model-provenance-which-model-signed-ai-agent-messages")],
+  has("site/vernot/content/receipts.mjs") && ["Receipt viewer",
+    "Open a trail, an approval or one signed message and see who did what, when, who approved it and which model ran. Checked in your browser; nothing is uploaded.",
+    more("/receipts.html", "Open the viewer") + post("receipt-viewer-see-what-an-ai-agent-did")],
+  has("kit/vernot-py/vernot/crewai.py") && ["Framework wrappers",
+    "Sign and check every tool call in Google ADK, CrewAI, LlamaIndex and AutoGen from Python, and in the Vercel AI SDK with <code>vernotTools</code>. LangChain and the OpenAI Agents SDK were already covered. Python now matches TypeScript for MCP, A2A and x402.",
+    more("/sdks.html", "SDKs") + post("python-agent-frameworks-signed-trails")],
+  has("test-vectors/vernot-mcp-meta.json") && ["Signed MCP metadata",
+    "VERNOT's own <code>_meta</code> members on an MCP tool call are signed too, so they cannot be swapped on the way.",
+    ""],
+  has("conformance/run.mjs") && ["Conformance suite",
+    "One case format and one runner for any language. Write a small adapter, run the suite, and get a result anyone can reproduce: which areas pass and which fail, each failure named by its spec code.",
+    more(repo("conformance"), "Conformance suite") + post("vernot-conformance-suite-test-your-implementation")],
+  has("src/vernot/receipts/witness.ts") && ["Witness cosigning",
+    "Receipt log checkpoints can carry cosignatures from witnesses, with Ed25519 or ML-DSA keys, and a verifier can list the witnesses it trusts.",
+    post("receipt-log-outside-witnesses-cosign-checkpoints")],
+].filter(Boolean);
+
+export const CLOUD_ITEMS = [
+  SITE.features && ["Blind stamping (patent pending)",
+    "Only the key id, a 64 byte ML-DSA digest and the signature leave your network. The stamp still shows which key signed, that it was valid then, and when we first saw it.",
+    more("/blog/blind-stamping-only-a-fingerprint-leaves.html", "How it works")],
+  has("src/vernot/portal/auditPack.ts") && ["Compliance audit pack",
+    "One click turns a date range of receipts into a pack an auditor checks offline, mapped to EU AI Act, DORA and SOC 2 controls. Evidence, not a certification.",
+    post("ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence")],
+  SITE.agentControls && ["Agent controls",
+    "Guardrails, an intent firewall for tool calls, soft undo and a kill switch, run in your own gateway. Every decision is signed and on the record.",
+    more(SITE.cloudOpen ? `${SITE.cloud}/agent-controls/index.html` : "", "Agent controls") + post("agent-controls-guardrails-kill-switch-undo-firewall")],
+  ["No storage ceiling on the receipt log",
+    "Older entries move to object storage, and older index rows to archives encrypted with a key per company. Erasing an account drops its key.",
+    post("vernot-cloud-receipt-log-no-storage-limit")],
+  ["Hourly outside anchoring",
+    "The log is anchored every hour to outside timestamp services, so a stamp's time does not rest on our clock alone.",
+    post("receipt-log-anchored-hourly-outside-timestamps")],
+].filter(Boolean).filter(([h]) => h !== "Hourly outside anchoring" || SITE.anchoring);
+
+const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`).join("\n");
+
+export const whatsNew = {
+  path: "whats-new.html",
+  title: "What's new in VERNOT 0.2.0: approvals, provenance, wrappers and more",
+  description: "VERNOT 0.2.0 adds signed human approvals, signed model provenance, a receipt viewer, framework wrappers, a conformance suite and a one command starter.",
+  schema: ["org", "techarticle"],
+  crumbs: [["What's new"]],
+  body: `<section class="band"><div class="wrap read">
+__CRUMBS__
+<h1>What's new in VERNOT 0.2.0</h1>
+<p class="lede">Proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+<h2>In the open protocol (free)</h2>
+${list(OPEN_ITEMS)}
+<h2>In VERNOT Cloud</h2>
+${list(CLOUD_ITEMS)}
+<p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.${SITE.repo ? ` Every change is in the <a href="${SITE.repo}/blob/main/CHANGELOG.md">changelog</a>.` : ""}</p>
+<div class="actions"><a class="btn hot" href="/quickstart.html">Start building</a><a class="btn ghost" href="${SITE.cloud}/">VERNOT Cloud</a></div>
+</div></section>`,
+};

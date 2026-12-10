@@ -31,11 +31,15 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # Registry signatures and provenance attestations of every installed package must check out.
+      - run: npm audit signatures
       - run: npm run typecheck
       - run: npm test
       - run: npm run harness
-      - run: npm run quickstart
-      - run: npm run example:encrypt
+      - run: npm run conformance:check
+      - run: npm run conformance
+      # Every file in examples/, so a new example cannot be left out of CI.
+      - run: npm run examples
 
   mcp:
     # The @vernotprotocol/mcp server: tests from source, then build, pack and run the tarball.
@@ -73,6 +77,9 @@ jobs:
       - run: pytest
       - run: python -m build
       - run: twine check --strict dist/*
+      - name: Conformance suite against the Python kit
+        working-directory: .
+        run: node conformance/run.mjs -- python conformance/adapters/python.py
       - name: Install the wheel in a clean venv and smoke-test it
         run: |
           python -m venv /tmp/wheel-venv
@@ -106,6 +113,8 @@ jobs:
       - run: npm ci
       - run: npm run build:npm
       - run: npm run smoke:npm
+      - name: Starter (create-vernot-app) runs against the built SDK
+        run: node --test kit/create-vernot-app/test/*.test.mjs
 
   gateway:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false

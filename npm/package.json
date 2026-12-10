@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Signed and encrypted messages for AI agents. Post-quantum by default (ML-DSA-44), with one-line MCP and A2A wrappers.",
   "license": "Apache-2.0",
   "author": "Cipher & Row",
@@ -19,6 +19,9 @@
     "fips-204"
   ],
   "type": "module",
+  "scripts": {
+    "prepack": "node build.mjs"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

@@ -64,8 +64,10 @@ Ask your agent:
 
 You get `signing_key_id`, `signing_public_key_b64` and `encryption_public_key_b64`. There is
 nothing to set up: the server makes the keys the first time any tool or this resource needs
-them, saves them in `~/.vernot/keys.json` (mode 0600; set `VERNOT_HOME` to move them), and
-uses the same keys from then on. Share the public values. The secret keys never leave the
+them, saves them in `~/.vernot` (mode 0600; set `VERNOT_HOME` to move them), and uses the
+same keys from then on. The signing key is in `identity.json`, the same file and key that
+`npx @vernotprotocol/mcp key` prints and the VERNOT SDKs read; the encryption key is in
+`keys.json`. Share the public values. The secret keys never leave the
 file, and no tool returns them. No account or API key is needed: every tool runs locally.
 
 ### 3. Sign a message (1 minute)
@@ -73,16 +75,20 @@ file, and no tool returns them. No account or API key is needed: every tool runs
 > Use vernot_sign to sign an agent_message saying "Order 40 units of SKU 1182 at $12.50",
 > addressed to my own signing_key_id.
 
-The answer holds `wire_b64`: the signed message, as bytes. In real use you address it to the
-other agent's `signing_key_id`, and only that agent accepts it.
+The answer holds `envelope`: the signed message in the spec 6.3 envelope
+(`{vernot: 1, format, key_id, wire}`), the same shape the VERNOT SDKs send and accept, so an SDK
+peer can verify it as is. `wire_b64` holds the same bytes as plain base64. In real use you
+address it to the other agent's `signing_key_id`, and only that agent accepts it.
 
 ### 4. Verify it, then try to replay it (1 minute)
 
-> Use vernot_verify on that wire_b64 with my signing_key_id.
+> Use vernot_verify on that envelope.
 
 You get `verified: true` and the message. Ask again with the same wire and you get
-`verified: false` with `reject_reason: replay`. Change one character of `wire_b64` and it is
-refused too, with no message fields returned.
+`verified: false` with `reject_reason: replay`. Change one character of the wire and it is
+refused too, with no message fields returned. `vernot_verify` also takes an envelope from a
+VERNOT SDK peer, or raw `wire_b64`. Reject reasons are the spec's codes (`key_unknown`,
+`bad_signature`, `stale`, `replay`, ...).
 
 ### 5. Encrypt to another agent (1 minute)
 
@@ -97,9 +103,11 @@ signature as it decrypts.
 - `vernot_verify` trusts only senders you pinned yourself (and this machine's own key):
   `npx @vernotprotocol/mcp peer add <key_id> <public_key>`, with both values from the sender
   over a channel you trust. A key the model passes in only picks among the pinned ones, so a
-  prompt-injected key gets `unknown_sender`. Pinning is a command, not a tool, on purpose.
+  prompt-injected key gets `key_unknown`. Pinning is a command, not a tool, on purpose.
 - Seen message ids are kept in `~/.vernot/replay-tools.log` (mode 0600), so a restarted server
-  still refuses a replay. One server process per `VERNOT_HOME`.
+  still refuses a replay. Every server process on the same `VERNOT_HOME` (one per client
+session is normal) shares that file under a lock, so a message one session accepted is a
+replay in every other.
 - Message types: `agent_message`, `agent_output`, `tool_call`, `tool_result`, `task_request`,
   `task_result`, `handoff`, `approval_request`, ... (spec §5.1).
 

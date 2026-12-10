@@ -12,7 +12,7 @@
  */
 import type { VernotJ } from "../core";
 import {
-  MCP_META_KEY, jcs, signedContent, bindToolCall, bindToolResultChecked, type ToolCallParams, type ToolResult,
+  MCP_META_KEY, isMetaObject, unsignedMcpMeta as unsignedMeta, jcs, signedContent, toolCallMessage, bindToolCall, bindToolResultChecked, type ToolCallParams, type ToolResult,
   RESOURCE_READ_METHOD, resourceReadMessage, bindResourceRead, resourceResultMessage, bindResourceResultChecked,
   type ResourceReadParams, type ResourceReadResult,
   TOOLS_LIST_METHOD, toolsListMessage, bindToolsList, toolsListResultMessage, bindToolsListResultChecked,
@@ -48,6 +48,8 @@ export interface McpVernotOptions extends VernotConfig {
   to?: string;
   /** Server side: tool calls must carry a person's grant (spec 12.8) that allows `mcp:tool:<name>` with these arguments. */
   checkDelegation?: DelegationPolicy;
+  /** Client side: extra metadata signed into each tools/call (for example a gateway's `vernot.*` keys). */
+  metadata?: Record<string, string>;
 }
 
 /** The key document resource of spec 12.5, which a server serves to unsigned readers too. */
@@ -71,6 +73,9 @@ export class VernotMcpTransport implements McpTransport {
   private outgoing = new Map<JsonRpcId, { vid: string; uri?: string; list?: true }>();
   /** Calls and reads we verified: JSON-RPC id -> { VERNOT id, caller key_id, URI for a read }. */
   private incoming = new Map<JsonRpcId, { vid: string; from: string; uri?: string; list?: true }>();
+
+  /** The verified signer of an incoming request that has not been answered yet. */
+  signerOf(id: JsonRpcId): string | undefined { return this.incoming.get(id)?.from; }
   /** Our tools/call ids already answered or cancelled. A second reply for one is dropped. */
   private settled = new Set<JsonRpcId>();
   private queue: Promise<void> = Promise.resolve();
@@ -81,7 +86,14 @@ export class VernotMcpTransport implements McpTransport {
     inner.onerror = (e) => this.onerror?.(e);
     // Keep message order: each incoming message waits for the one before it.
     inner.onmessage = (m, extra) => {
-      this.queue = this.queue.then(() => this.receive(m, extra)).catch((e) => this.onerror?.(e as Error));
+      this.queue = this.queue.then(() => this.receive(m, extra)).catch(async (e) => {
+        this.onerror?.(e as Error);
+        // Never leave a call unanswered: refuse a request to its sender, and turn a reply into a refusal.
+        const id = (m as { id?: JsonRpcId }).id;
+        if (id === undefined) return;
+        if ((m as { method?: string }).method !== undefined) await this.inner.send(this.refuse(id, "invalid_message")).catch(() => {});
+        else this.onmessage?.(this.refuse(id, "invalid_message"), extra);
+      });
     };
   }
 
@@ -95,10 +107,9 @@ export class VernotMcpTransport implements McpTransport {
       const p = m.params as unknown as ToolCallParams;
       if (!this.opts.to) throw new TypeError("withVernot: set `to` to the server's signing key_id to sign tool calls");
       const vid = freshId("call");
-      const msg: VernotJ = {
-        id: vid, type: "tool_call", content: await signedContent(jcs({ name: p.name, arguments: p.arguments ?? {} })),
-        confidence: null, metadata: {}, timestamp: new Date(this.now()).toISOString(), signature: "",
-      };
+      // `vernot.*` members of _meta (a capability, a session id) are signed with the call (spec 6.4).
+      const msg = await toolCallMessage(p.name, p.arguments ?? {}, vid, new Date(this.now()).toISOString(), p._meta);
+      if (this.opts.metadata) msg.metadata = { ...this.opts.metadata };
       const env = await this.v.sign(msg, this.opts.to);
       const id = m.id!;
       this.settled.delete(id);
@@ -195,10 +206,13 @@ export class VernotMcpTransport implements McpTransport {
     }
     if (isRequest(m) && m.method === "tools/call") {
       const p = (m.params ?? {}) as unknown as ToolCallParams;
+      // A _meta that is not an object (a string, an array) is refused, never coerced.
+      if (p._meta !== undefined && p._meta !== null && !isMetaObject(p._meta)) return this.inner.send(this.refuse(m.id!, "invalid_message"));
       const env = p._meta?.[MCP_META_KEY];
       if (env === undefined) {
         if (require) return this.inner.send(this.refuse(m.id!, "signature_required"));
-        return this.onmessage?.(m, extra);
+        // Unsigned: drop vernot.* members, so any that reach the tool were signed.
+        return this.onmessage?.(p._meta ? { ...m, params: { ...p, _meta: unsignedMeta(p._meta) } as unknown as Record<string, unknown> } : m, extra);
       }
       const r = await this.v.verify(env);
       if (!r.verified) return this.inner.send(this.refuse(m.id!, r.rejectReason ?? "bad_signature"));
@@ -211,8 +225,9 @@ export class VernotMcpTransport implements McpTransport {
         if (!d.ok) return this.inner.send(this.refuse(m.id!, d.reason));
       }
       this.incoming.set(m.id!, { vid: r.msg.id, from: r.keyId });
-      // The tool runs with the signed arguments, never a second parse of the plain ones.
-      return this.onmessage?.({ ...m, params: { ...p, name: b.name, arguments: b.arguments } as unknown as Record<string, unknown> }, extra);
+      // The tool runs with the signed arguments and vernot.* _meta members, never a second parse of the plain ones.
+      const meta = p._meta ? { ...unsignedMeta(p._meta), ...(b.meta ?? {}) } : undefined;
+      return this.onmessage?.({ ...m, params: { ...p, name: b.name, arguments: b.arguments, ...(meta ? { _meta: meta } : {}) } as unknown as Record<string, unknown> }, extra);
     }
     if (isRequest(m) && m.method === RESOURCE_READ_METHOD) {
       const p = (m.params ?? {}) as unknown as ResourceReadParams;

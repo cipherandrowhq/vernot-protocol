@@ -1,0 +1,31 @@
+{
+ "src": "4abae5284777",
+ "title": "Granska AI-agenter utan att skicka ut PII eller PHI",
+ "seoTitle": "Granska AI-agenter utan att exponera PII eller PHI: vad som lämnar ditt nätverk med VERNOT",
+ "description": "Signering och kontroll körs i ditt nätverk. Ett maskerbart spår signerar saltade digests av verktygsargument och utdata, utan råa värden. Vad en säkerhetsgranskare bör kontrollera, och begränsningarna.",
+ "summary": "Första frågan i en säkerhetsgranskning är vad som lämnar huset. Med VERNOT kan svaret vara: ingenting, eller en saltad digest.",
+ "tldr": "<p>VERNOT signerar och kontrollerar agentmeddelanden i din egen process. Inget konto, inget nätverksanrop, och signeringsnyckeln stannar på din maskin eller i AWS KMS. Slå på ett maskerbart spår så signeras varje verktygsanrop över en saltad SHA-256-digest av argumenten och utdata, inte över värdena. Värdena stannar i din lagring. En kopia av spåret utan värdena går fortfarande att verifiera, så du kan spara eller dela bevis på vad en agent gjorde utan PII eller PHI i det.</p>",
+ "body": "\n<h2>Vad som körs var</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Steg</th><th scope=\"col\">Var det körs</th><th scope=\"col\">Vad som lämnar ditt nätverk</th></tr></thead><tbody>\n<tr><td>Signera ett meddelande eller en spårpost</td><td>Din process. Nyckel på disk eller i AWS KMS</td><td>Ingenting</td></tr>\n<tr><td>Kontrollera ett meddelande eller spår</td><td>Din process, mot nyckelposter du litar på</td><td>Ingenting</td></tr>\n<tr><td>Spara spåret</td><td>Din lagring, som JSON Lines</td><td>Ingenting</td></tr>\n<tr><td>Dela bevis med en partner</td><td>En fil du väljer att skicka</td><td>Bara de poster och värden du behåller i den</td></tr>\n<tr><td>Stämpla med VERNOT Cloud (valfritt)</td><td>Vår tjänst</td><td>Det signerade meddelandet. Kvittologgen sparar dess hash, nyckel-id:n, kontrollresultat och tid, aldrig meddelandetexten</td></tr>\n</tbody></table></div>\n\n<h2>Signera digests, behåll värdena</h2>\n<p>Ett spår registrerar varje verktygsanrop, resultat, överlämning och slutsvar som ett signerat meddelande, kedjat via hash så att en borttagen eller omkastad post syns. Med <code>redactable: true</code> innehåller det signerade innehållet en saltad digest i stället för argumenten och utdata.</p>\n<pre><code>import { createIdentity, Trail } from \"@vernotprotocol/sdk\";\n\nconst agent = await createIdentity();          // the key stays on this machine\nconst trail = new Trail({ identity: agent, peers: [] }, { redactable: true });\n\nawait trail.call(\"c1\", \"check_eligibility\", { member_id: \"M-55102\", dob: \"1961-04-02\" });\nawait trail.result(\"c1\", { eligible: true });\nawait trail.flush();\n// trail.records: signed records you store where you already keep audit data</code></pre>\n<p>Det här signeras för det anropet:</p>\n<pre><code>{\"name\":\"check_eligibility\",\n \"arguments\":{\"vernot_digest\":\"sha256-salted-jcs\",\"sha256\":\"952a6dc7...0722\"}}</code></pre>\n<p>Digesten är SHA-256 över ett slumpat 128-bitars salt och värdet i kanonisk JSON (RFC 8785). Saltet stannar med värdet i din lagring. SD-JWT använder samma idé för credentials.</p>\n\n<h2>Om du stämplar</h2>\n<p>En stämpel lägger till en oberoende tidsstämpel och en plats i en kvittologg där manipulation syns. En full stämpel skickar oss det signerade meddelandet. På ett maskerbart spår innehåller meddelandet digests, så vi ser verktygsnamnet och en digest, inte medlemsnumret. VERNOT Cloud öppnar Q1 2027; fram till dess körs allt här helt utan tjänst.</p>\n\n<h2>Vad du ger din säkerhetsgranskare</h2>\n<ul>\n<li>Dataflöde: tabellen ovan. Inget lämnar nätverket om du inte stämplar.</li>\n<li>Nycklar: skapade lokalt, eller förvarade i AWS KMS med <code>kmsIdentity</code>. I KMS-läge kommer den hemliga nyckeln aldrig in i SDK:t.</li>\n<li>Algoritmer: ML-DSA-44-signaturer (NIST FIPS 204), SHA-256-digests, kanonisk JSON enligt RFC 8785.</li>\n<li>Kod: Apache 2.0, öppen källkod, <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">på GitHub</a>, med testvektorer.</li>\n<li>Ett exempelspår utan värden, och resultatet av <code>verifyTrail</code> på det.</li>\n</ul>\n\n<h2>Begränsningar att säga direkt</h2>\n<ul>\n<li>Ännu ingen SOC 2-rapport och ingen extern granskning. Se <a href=\"/security.html\">säkerhet</a>.</li>\n<li>Referenskoden använder <code>@noble/post-quantum</code>, som inte är en FIPS 140-3-validerad modul.</li>\n<li>Verktygsnamn, anropsordning, fel och tidsstämplar signeras i klartext.</li>\n<li>En digest skyddar ett värde bara så länge dess salt hålls privat. Delar du ett salt avslöjar du värdet.</li>\n<li>Maskerbara spår finns än så länge bara i TypeScript-SDK:t; Python-SDK:t signerar spår utan digests. Se <a href=\"/sdks.html\">SDK:er</a>.</li>\n</ul>\n<p>Nästa: <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">bevisa en agentåtgärd för en partner, offline</a>.</p>",
+ "faq": [
+  [
+   "Skickar VERNOT mina data någonstans?",
+   "Inte om du inte ber om det. Signering, kontroll och spår körs i din process. Bara en stämpel från VERNOT Cloud, som är valfri, skickar något ut."
+  ],
+  [
+   "Vad signerar ett maskerbart spår?",
+   "Verktygsnamnet, anropens ordning, fel och en saltad SHA-256-digest av argumenten och utdata. Värdena och deras salter stannar bredvid varje post i din lagring."
+  ],
+  [
+   "Varför salta digesten?",
+   "Ett belopp, ett födelsedatum eller ett medlemsnummer är lätta att gissa. Ett slumpat 128-bitars salt per värde gör att den som bara har digesten inte kan testa gissningar mot den."
+  ],
+  [
+   "Är VERNOT SOC 2-certifierat?",
+   "Nej. Cipher &amp; Row har ännu ingen SOC 2-rapport, och VERNOT har inte granskats externt. Det öppna protokollet körs i din miljö, så dina egna kontroller gäller för det."
+  ],
+  [
+   "Vad syns fortfarande i klartext?",
+   "Verktygsnamn, anropens ordning, felflaggor, tidsstämplar och nyckel-id:n. Lägg inte PII eller PHI i ett verktygsnamn."
+  ]
+ ]
+}

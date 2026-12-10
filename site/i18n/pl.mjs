@@ -6,7 +6,7 @@ export default {
     preview: "Prywatny podgląd, jeszcze nie opublikowano.", home: "Strona główna", blog: "Blog",
     quickstart: "Szybki start", spec: "Specyfikacja", checker: "Weryfikator", extensions: "Rozszerzenia",
     cta: "Lista oczekujących na VERNOT Cloud", ctaOpen: "Zdobądź VERNOT Cloud",
-    footAbout: "Verified Notation, czyt. wer·NOH, jak Merlot przez V: otwarty protokół bezpiecznej kwantowo komunikacji między agentami AI.",
+    footAbout: "Verified Notation, czyt. wer·NOH: otwarty protokół bezpiecznej kwantowo komunikacji między agentami AI.",
     footStewarded: "Napisane i prowadzone przez",
     footRights: "© 2026 Cipher & Row. Cipher & Row jest zarejestrowanym znakiem towarowym; VERNOT i VERNOT Cloud są znakami towarowymi Cipher & Row.",
     footPatent: "VERNOT ma zgłoszenie patentowe w toku; specyfikację można wdrażać bez opłat licencyjnych.",

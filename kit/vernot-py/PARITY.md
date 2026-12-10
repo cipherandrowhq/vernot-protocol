@@ -1,6 +1,6 @@
 # Python ↔ TypeScript parity
 
-Checked on 6 Dec 2026, comparing the TypeScript SDK
+Checked on 6 Dec 2026 (MCP, A2A, x402, WAG, commerce and framework rows on 10 Dec 2026), comparing the TypeScript SDK
 (`kit/vernot-sdk/src/index.ts`) with this package. "Interop" means one language signs or
 encrypts and the other verifies or opens, in `tests/test_interop.py` (needs `npm ci` at the
 repo root). "Vectors" means published files under `test-vectors/`.
@@ -30,15 +30,22 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | X-Wing keys | 9.5 | ✅ | ✅ | `vernot-bqe5-stream.json` public key match |
 | Replay guard (window, skew, cap) | 11 | ✅ | ✅ | `vernot-negative.json` deliveries; `test_replay_cap.py` |
 | Key formats policy (`formats`) | 12.2 | ✅ | ✅ | `vernot-negative.json`, `vernot-prehash.json` |
-| MCP wrapper (`withVernot` / `with_vernot`) and bindings | 6.4 | ✅ | ⚠️ | Same envelopes as above (interop). The binding checks (tool call, result, tools/list, resources) are tested in each language, not across languages. |
-| A2A client and server, signed SSE streaming | 6.5 | ✅ | ⚠️ | `vernot-bqe5-stream.json` streaming (TS → Py). Python-signed A2A streams are not checked by TypeScript. |
+| MCP wrapper (`withVernot` / `with_vernot`), bindings and `checkDelegation` / `check_delegation` | 6.4, 12.8 | ✅ | ✅ | `tests/test_mcp_interop.py` over real stdio, both ways: tool lists, calls, resource reads and their results for ML-DSA-44 and hybrid, binary and SJ1; refusals for a call to another key; a person's grant issued in one language and checked by the other's server. Also `tests/test_wire_interop.py` |
+| A2A client and server, signed SSE streaming, task reads, signer headers, `checkDelegation` / `check_delegation` | 6.5, 12.8 | ✅ | ✅ | `tests/test_a2a_interop.py` over real HTTP, both ways (TypeScript `vernotFetch` / `withVernotA2A`, Python transport / middleware around a2a-sdk): sends, `GetTask` reads, signed SSE streams, the verified signer header reaching the agent, refusals for a message to another key, grants checked across languages, for ML-DSA-44 and hybrid, binary and SJ1. `tests/test_a2a_parity.py`: edited or unsigned task reads refused, forged signer headers removed, sends in a batch refused, A2A 0.3 role names. Also `tests/test_wire_interop.py` |
+| Framework trails: LangChain, OpenAI Agents | — | ✅ | ✅ | Same trail records; `scripts/trail-interop.ts` |
+| Framework trails: Google ADK, CrewAI, LlamaIndex, AutoGen, any tool function | — | — | ✅ | Python only (these frameworks are Python first). Real framework run with a scripted model in each test |
+| Framework trails: Vercel AI SDK | — | ✅ | — | TypeScript only (`vernotTools`), `src/vernot/__tests__/vercelAi.spec.ts` |
 | A2A Agent Card signing | 12.5 | ✅ | ✅ | `scripts/card-interop.ts` |
+| x402 `request-receipt` extension (`vernot.x402`) | x402 ext | ✅ | ✅ | `tests/test_x402_wag.py`: TypeScript client to Python server and back; request bound to method, URL, body and payment; response bound to bytes and settlement |
+| WAG binding (`checkWagCaller` / `check_wag_caller`) | WAG draft | ✅ | ✅ | `tests/test_x402_wag.py`: same token hash, each side checks the other's bound message |
+| Commerce evidence: AP2 mandates and receipts, UCP checkout cosigning, ACP request signatures, x402 evidence, witnessed records (`vernot.commerce`) | commerce | ✅ | ✅ | `tests/test_commerce_interop.py`: each language verifies the other's AP2 chains, receipts, UCP checkouts (ES256 + VERNOT cosignature), ACP signatures and witnessed records, and both write byte-identical evidence for the same artifact |
 | Delegation grants | 12.8 | ✅ | ✅ | `scripts/delegation-interop.ts` |
 | SPIFFE caller check, owner domain document | 12.7 | ✅ | ✅ | Unit tests in each language |
-| Stamper (queued stamping) and blind stamp request | — | ✅ | ✅ | `vernot-blind.json` |
-| Receipt and log proof checks (`verifyReceipt`, `verifyCheckpoint`, `verifyInclusion`, `verifyConsistency`) | 10.4 | ✅ | ✅ | `test_receipts.py`: receipts from the TypeScript receipt log (NQ2, NQ3, NQ v1, BQE 0x03 / 0x04, blind), 26 tampered or re-scoped cases with the same verdict as TypeScript, RFC 9162 proofs over a 17-leaf tree |
+| Stamper (queued stamping) and blind stamp request, blind by default | — | ✅ | ✅ | `vernot-blind.json` |
+| Redactable trails (salted digests, `redactTrail` / `redact_trail`) | — | ✅ | ✅ | `scripts/trail-interop.ts redactable`: each side verifies the other's full and redacted trails; one shared digest |
+| Receipt and log proof checks (`verifyReceipt`, `verifyCheckpoint`, `verifyInclusion`, `verifyConsistency`) | 10.4 | ✅ | ✅ | `test_receipts.py`: receipts from the TypeScript receipt log (NQ2, NQ3, NQ v1, BQE 0x03 / 0x04, blind, batched), 37 tampered or re-scoped cases (11 on batch proofs) with the same verdict as TypeScript, RFC 9162 proofs over a 17-leaf tree |
 | Outside anchors on a receipt (TSA time-stamps, Rekor) | 10.6 | ✅ | ❌ | Not ported. `verify_receipt(require_anchor=True)` refuses with `unanchored`, as TypeScript does when no anchor is given. |
-| Remote-key signing (AWS KMS, `externalMu`, `kmsIdentity`) | — | ✅ | ❌ | No test yet. `cryptography` ≥ 50 has `sign_mu`, so it can be built. Not planned for 0.1. |
+| Remote-key signing (AWS KMS, `externalMu`, `kmsIdentity`) | — | ✅ | ❌ | No test yet. `cryptography` ≥ 50 has `sign_mu`, so it can be built. Not in 0.2.0. |
 | Self-hosted gateway (`createGateway`) | — | ✅ | — | It's a service (Docker image) that any language talks to over HTTP. A Python port adds nothing. |
 | Webhooks kit (`kit/vernot-webhooks`) | — | ✅ | — | Not compared here. Out of scope for this check. |
 | Legacy VERNOT-B and NQ version 1 | — | legacy | — | Read-only legacy formats. `test-vectors/verify_vectors.py` already checks B independently. |
@@ -46,13 +53,13 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 ## Known gaps and their tests
 
 A gap with a test has it marked `xfail(strict=True)` in `tests/test_parity_vectors.py`. On
-6 Dec 2026 none is open: both remaining gaps below have no test yet.
+10 Dec 2026 none is open: the remaining gaps below have no test yet.
 Strict means the suite goes red as soon as a gap is closed, so whoever closes it removes the
 marker in the same pull request. No existing test was loosened or skipped.
 
 1. **Outside anchors (TSA, Rekor).** Receipts check offline in Python, but a TSA or Rekor
    anchor that dates the receipt from outside is TypeScript only. No test yet.
-2. **Remote-key signing (KMS).** Not planned for 0.1, so it has no test yet.
+2. **Remote-key signing (KMS).** Not in 0.2.0, so it has no test yet.
 
 ## Run it
 

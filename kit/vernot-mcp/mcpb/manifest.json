@@ -1,0 +1,27 @@
+{
+  "manifest_version": "0.3",
+  "name": "vernot",
+  "display_name": "VERNOT",
+  "version": "0.0.0",
+  "description": "Post quantum sign, verify and encrypt for AI agent messages. Keys stay on your machine.",
+  "long_description": "VERNOT signs AI agent messages with ML-DSA-44 (NIST FIPS 204), so the receiver can check which agent sent a message and that nothing in it changed. Keys are made on first use and kept in ~/.vernot; no tool returns a secret key. No account or API key needed.",
+  "author": { "name": "Cipher & Row", "url": "https://vernot.dev" },
+  "homepage": "https://vernot.dev",
+  "documentation": "https://vernot.dev/sdks.html",
+  "repository": { "type": "git", "url": "https://github.com/cipherandrowhq/vernot-protocol" },
+  "icon": "icon.png",
+  "license": "Apache-2.0",
+  "keywords": ["ai-agents", "signing", "post-quantum", "ml-dsa", "mcp", "security"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/server.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/server.js"], "env": {} }
+  },
+  "tools": [
+    { "name": "vernot_check", "description": "Checks an agent message against the VERNOT rules before signing." },
+    { "name": "vernot_sign", "description": "Signs an agent message for one recipient with this agent's ML-DSA-44 key." },
+    { "name": "vernot_encrypt", "description": "Signs and encrypts to one recipient (X-Wing + AES-256-GCM)." },
+    { "name": "vernot_verify", "description": "Verifies a message from a pinned sender and refuses changed, stale or replayed ones." }
+  ],
+  "compatibility": { "platforms": ["darwin", "linux", "win32"], "runtimes": { "node": ">=20.19.0" } }
+}

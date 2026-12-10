@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Dovediți unui partener o acțiune a unui agent AI, offline",
+ "seoTitle": "Cum dovediți unei contrapărți o acțiune a unui agent AI offline: partajați un traseu VERNOT semnat",
+ "description": "La luni după începutul unei dispute, compania A trimite un fișier de traseu semnat și o înregistrare de cheie publică. Compania B verifică fiecare semnătură și lanțul pe propria mașină, fără cont și fără rețea.",
+ "summary": "Două fișiere și un apel de funcție. Partenerul verifică dovada pe propria mașină și vede doar ce ați ales să partajați.",
+ "tldr": "<p>Un agent al companiei A a aprobat o rambursare. Un an mai târziu, compania B o contestă. Compania A trimite două fișiere: traseul semnat al apelurilor acelui agent, cu valorile pe care alege să le dezvăluie, și înregistrarea cheii publice a agentului său. Compania B rulează <code>verifyTrail</code> pe propria mașină. Află ce cheie a semnat fiecare înregistrare, în ce ordine, și că valorile dezvăluite corespund celor semnate. Valorile omise rămân private, iar traseul se verifică totuși.</p>",
+ "body": "\n<h2>Contextul</h2>\n<p>Compania A rulează un agent de rambursări cu un traseu cu redactare (vedeți <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">cum funcționează</a>). Fiecare apel de unealtă și fiecare rezultat este o înregistrare semnată, înlănțuită prin hash, stocată ca JSON Lines în stocarea proprie a companiei A.</p>\n\n<h2>Pasul 1: compania A alege ce dezvăluie</h2>\n<p>Pentru dispută, compania A păstrează argumentele apelului de rambursare (comanda și suma) și elimină valorile rezultatului. Exportă înregistrarea cheii publice a agentului său.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Pasul 2: compania B verifică, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Pe copia partajată aceasta afișează <code>true [] []</code>. Fiecare semnătură se confirmă, înregistrările sunt în ordine, iar argumentele dezvăluite se potrivesc cu digestul lor semnat.</p>\n\n<h2>Ce o face să eșueze</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Modificare</th><th scope=\"col\">Ce raportează verifyTrail</th></tr></thead><tbody>\n<tr><td>Suma modificată din 1800 în 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Prima înregistrare eliminată</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Cheie publică greșită</td><td><code>key_unknown</code></td></tr>\n<tr><td>Înregistrarea rezultatului omisă la final</td><td><code>ok</code> este true, dar apelul apare în <code>unansweredCalls</code></td></tr>\n<tr><td>Toate valorile eliminate</td><td>Se verifică în continuare. Numele, ordinea și cheile sunt dovedite; nicio valoare nu este dezvăluită</td></tr>\n</tbody></table></div>\n\n<h2>Limite</h2>\n<ul>\n<li>O copie tăiată la final se verifică în continuare. Spuneți câte înregistrări ați trimis, sau ștampilați-le ca jurnalul de chitanțe să arate că restul exista.</li>\n<li>Semnăturile dovedesc ce cheie a semnat și ce oră arăta ceasul agentului. O oră independentă cere o ștampilă de la VERNOT Cloud, care se deschide în T1 2027.</li>\n<li>Verificările de arhivă cer ca cheia să fie validă acum. O cheie revocată între timp nu mai verifică traseul, intenționat.</li>\n<li>Dezvăluirea se face pe câmp (argumente sau ieșire), nu pe element din interiorul unuia.</li>\n</ul>\n<p>Încercați: <code>npm install @vernotprotocol/sdk</code>, apoi <a href=\"/quickstart.html\">ghidul rapid</a>. Pentru imaginea de ansamblu, citiți <a href=\"/blog/non-repudiation-for-ai-agents.html\">ce dovedește o semnătură și ce nu</a>.</p>",
+ "faq": [
+  [
+   "Are nevoie compania B de un cont VERNOT?",
+   "Nu. Instalează SDK-ul deschis și rulează verifyTrail pe cele două fișiere. Fără cont și fără rețea."
+  ],
+  [
+   "Poate compania A să partajeze unele valori și să le ascundă pe altele?",
+   "Da, pe câmp. Fiecare înregistrare își păstrează argumentele sau ieșirea ca valoare separată, cu propria sare. Eliminați o valoare și sarea ei, iar înregistrarea se verifică în continuare. Păstrați-o, iar verificatorul confirmă că se potrivește cu ce s-a semnat."
+  ],
+  [
+   "Ce se întâmplă dacă o valoare a fost schimbată înainte de partajare?",
+   "verifyTrail raportează că valoarea nu se potrivește cu digestul ei semnat."
+  ],
+  [
+   "De unde știe compania B că cheia este într-adevăr a companiei A?",
+   "Nu doar din fișier. Obțineți înregistrarea cheii dintr-o sursă în care aveți deja încredere: /.well-known/vernot-keys.json publicat de compania A, un registru sau evidențele dumneavoastră de onboarding."
+  ],
+  [
+   "Dovedește asta că o persoană a aprobat?",
+   "Nu. Dovedește ce cheie de agent a semnat fiecare înregistrare și în ce ordine. Cine controla acea cheie este o altă întrebare."
+  ]
+ ]
+}

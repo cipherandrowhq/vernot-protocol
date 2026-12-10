@@ -112,7 +112,7 @@ def test_large_results_are_signed_as_a_digest():
 
 def test_best_effort_stamps_in_the_background():
     svc = FakeStampService()
-    t = make_trail(stamper=Stamper("https://stamp.test", "test-key", post=svc))
+    t = make_trail(stamper=Stamper("https://stamp.test", "test-key", post=svc, blind=False))
     sample(t)
     t.flush()
     assert len(svc.wires) == 4
@@ -157,3 +157,10 @@ def test_an_old_trail_still_verifies():
     t = Trail(Vernot(ME, PEERS, now=lambda: 1_700_000_000_000))
     sample(t)
     assert verify_trail(t.records, PEERS).ok
+
+
+@pytest.mark.parametrize("bad", [[None], [[1]], ["x"], [{"seq": "0"}], [{"seq": {"toString": []}}], [{"seq": True}], [{}],
+                                 [{"seq": 0}, None]])
+def test_a_trail_file_with_a_line_that_is_not_a_record_is_reported_not_raised(bad):
+    rep = verify_trail(bad, PEERS, require_sealed=True)
+    assert not rep.ok and "not a trail record" in rep.problems[0]

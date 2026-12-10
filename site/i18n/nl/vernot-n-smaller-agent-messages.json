@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: hetzelfde agentbericht in minder dan de helft van de bytes",
  "seoTitle": "Binair formaat VERNOT-N: 58 tot 64% kleinere agentberichten, zonder verlies",
  "description": "VERNOT-N verpakt een kort gestructureerd agentbericht in 58 tot 64% minder bytes dan JSON en decodeert veld voor veld terug. Gemeten groottes, waar het helpt en waar niet.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "Wat is VERNOT-N?",
-   "VERNOT-N is de compacte binaire codering van een VERNOT-bericht, gedefinieerd in spec draft-00. Het draagt dezelfde velden als de JSON-vorm (VERNOT-J) en decodeert er exact naar terug."
+   "VERNOT-N is de compacte binaire codering van een VERNOT-bericht, gedefinieerd in spec v0.1. Het draagt dezelfde velden als de JSON-vorm (VERNOT-J) en decodeert er exact naar terug."
   ],
   [
    "Hoeveel kleiner is VERNOT-N dan JSON?",

@@ -6,7 +6,7 @@ export default {
     preview: "معاينة خاصة، لم يُطلق بعد.", home: "الرئيسية", blog: "المدونة",
     quickstart: "البدء السريع", spec: "المواصفة", checker: "أداة التحقق", extensions: "الإضافات",
     cta: "قائمة انتظار VERNOT Cloud", ctaOpen: "احصل على VERNOT Cloud",
-    footAbout: "Verified Notation، تُنطق ver·NOH مثل Merlot بحرف V: بروتوكول مفتوح لمراسلة آمنة كمّيًا بين وكلاء الذكاء الاصطناعي.",
+    footAbout: "Verified Notation، تُنطق ver·NOH: بروتوكول مفتوح لمراسلة آمنة كمّيًا بين وكلاء الذكاء الاصطناعي.",
     footStewarded: "كتبه ويشرف عليه",
     footRights: "© 2026 Cipher & Row. Cipher & Row علامة تجارية مسجّلة؛ وVERNOT وVERNOT Cloud علامتان تجاريتان لشركة Cipher & Row.",
     footPatent: "VERNOT قيد تسجيل براءة الاختراع؛ ويمكن تنفيذ المواصفة دون أي رسوم ترخيص.",

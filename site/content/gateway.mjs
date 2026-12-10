@@ -34,7 +34,7 @@ docker run -p 8787:8787 \\
 <tr><td><code>mcp</code></td><td>Point your MCP client at <code>/out/&lt;name&gt;</code>. <code>tools/call</code> and its result are signed; other methods pass through.</td><td>Verifies signed <code>tools/call</code>, forwards to your MCP server, signs the result.</td></tr>
 <tr><td><code>a2a</code></td><td>Point your A2A client at <code>/out/&lt;name&gt;</code>. <code>message/send</code> and <code>message/stream</code> are signed.</td><td>Verifies, forwards to your agent, signs its replies.</td></tr>
 </tbody></table></div>
-<p>An <code>out</code> route names the partner's key id; answers signed by any other key are refused. An <code>in</code> route can list the key ids allowed to call it. Only expose <code>/in/*</code> to the internet; <code>/out/*</code> and the sign and verify endpoints need a bearer token.</p>
+<p>An <code>out</code> route names the partner's key id; answers signed by any other key are refused. An <code>in</code> route can list the key ids allowed to call it. Only expose <code>/in/*</code> to the internet; <code>/out/*</code> and the verify endpoint need a bearer token; the sign endpoint needs a separate operator token and is off without it.</p>
 
 <h2 id="audit">Audit log</h2>
 <p>One JSON line per decision: route, direction, partner key id, message id, the SHA-256 of the body, outcome and reason. Message content is never logged.</p>

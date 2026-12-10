@@ -1,0 +1,31 @@
+{
+ "src": "4abae5284777",
+ "title": "Audyt agentów AI bez wysyłania PII ani PHI na zewnątrz",
+ "seoTitle": "Jak audytować agentów AI bez ujawniania PII ani PHI: co opuszcza Twoją sieć z VERNOT",
+ "description": "Podpisywanie i weryfikacja działają w Twojej sieci. Ślad z redakcją podpisuje solone skróty argumentów i wyników narzędzi, bez surowych wartości. Co sprawdzić i jakie są ograniczenia.",
+ "summary": "Pierwsze pytanie w przeglądzie bezpieczeństwa brzmi: co wychodzi poza firmę? Z VERNOT odpowiedź może brzmieć: nic albo solony skrót.",
+ "tldr": "<p>VERNOT podpisuje i weryfikuje wiadomości agentów w Twoim własnym procesie. Bez konta, bez połączeń sieciowych, a klucz podpisujący zostaje na Twojej maszynie lub w AWS KMS. Włącz ślad z redakcją, a każde wywołanie narzędzia zostanie podpisane na solonym skrócie SHA-256 jego argumentów i wyniku, a nie na samych wartościach. Wartości zostają w Twoim magazynie. Kopia śladu bez wartości nadal przechodzi weryfikację, więc możesz zachować lub udostępnić dowód tego, co zrobił agent, bez zawartych w nim PII ani PHI.</p>",
+ "body": "\n<h2>Co działa gdzie</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Krok</th><th scope=\"col\">Gdzie działa</th><th scope=\"col\">Co opuszcza Twoją sieć</th></tr></thead><tbody>\n<tr><td>Podpisanie wiadomości lub rekordu śladu</td><td>Twój proces. Klucz na dysku lub w AWS KMS</td><td>Nic</td></tr>\n<tr><td>Weryfikacja wiadomości lub śladu</td><td>Twój proces, względem rekordów kluczy, którym ufasz</td><td>Nic</td></tr>\n<tr><td>Przechowywanie śladu</td><td>Twój magazyn, jako JSON Lines</td><td>Nic</td></tr>\n<tr><td>Udostępnienie dowodu partnerowi</td><td>Plik, który postanowisz wysłać</td><td>Tylko rekordy i wartości, które w nim zostawisz</td></tr>\n<tr><td>Stemplowanie w VERNOT Cloud (opcjonalne)</td><td>Nasza usługa</td><td>Podpisana wiadomość. Log potwierdzeń przechowuje jej hash, identyfikatory kluczy, wyniki kontroli i czas, nigdy treść wiadomości</td></tr>\n</tbody></table></div>\n\n<h2>Podpisuj skróty, zachowuj wartości</h2>\n<p>Ślad zapisuje każde wywołanie narzędzia, wynik, przekazanie i końcową odpowiedź jako podpisaną wiadomość, połączoną hashami w łańcuch, tak aby usunięty lub przestawiony rekord był widoczny. Z <code>redactable: true</code> podpisana treść zawiera solony skrót zamiast argumentów i wyniku.</p>\n<pre><code>import { createIdentity, Trail } from \"@vernotprotocol/sdk\";\n\nconst agent = await createIdentity();          // the key stays on this machine\nconst trail = new Trail({ identity: agent, peers: [] }, { redactable: true });\n\nawait trail.call(\"c1\", \"check_eligibility\", { member_id: \"M-55102\", dob: \"1961-04-02\" });\nawait trail.result(\"c1\", { eligible: true });\nawait trail.flush();\n// trail.records: signed records you store where you already keep audit data</code></pre>\n<p>Co jest podpisywane dla tego wywołania:</p>\n<pre><code>{\"name\":\"check_eligibility\",\n \"arguments\":{\"vernot_digest\":\"sha256-salted-jcs\",\"sha256\":\"952a6dc7...0722\"}}</code></pre>\n<p>Skrót to SHA-256 z losowej 128-bitowej soli i wartości w kanonicznym JSON (RFC 8785). Sól zostaje z wartością w Twoim magazynie. SD-JWT wykorzystuje ten sam pomysł dla poświadczeń.</p>\n\n<h2>Jeśli stemplujesz</h2>\n<p>Stempel dodaje niezależny znacznik czasu i miejsce w logu potwierdzeń, w którym widać każdą ingerencję. Pełny stempel wysyła nam podpisaną wiadomość. W śladzie z redakcją ta wiadomość zawiera skróty, więc widzimy nazwę narzędzia i skrót, a nie numer członkowski. VERNOT Cloud ruszy w I kwartale 2027; do tego czasu wszystko opisane tutaj działa bez żadnej usługi.</p>\n\n<h2>Co przekazać recenzentowi bezpieczeństwa</h2>\n<ul>\n<li>Przepływ danych: tabela powyżej. Nic nie wychodzi, dopóki nie stemplujesz.</li>\n<li>Klucze: generowane lokalnie lub przechowywane w AWS KMS przez <code>kmsIdentity</code>. W trybie KMS klucz prywatny nigdy nie trafia do SDK.</li>\n<li>Algorytmy: podpisy ML-DSA-44 (NIST FIPS 204), skróty SHA-256, kanoniczny JSON według RFC 8785.</li>\n<li>Kod: Apache 2.0, open source, <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">na GitHubie</a>, z wektorami testowymi.</li>\n<li>Przykładowy ślad bez wartości i wynik <code>verifyTrail</code> na nim.</li>\n</ul>\n\n<h2>Ograniczenia, które warto podać od razu</h2>\n<ul>\n<li>Jeszcze brak raportu SOC 2 i zewnętrznego audytu. Zobacz <a href=\"/security.html\">bezpieczeństwo</a>.</li>\n<li>Kod referencyjny używa <code>@noble/post-quantum</code>, który nie jest modułem zwalidowanym według FIPS 140-3.</li>\n<li>Nazwy narzędzi, kolejność wywołań, błędy i znaczniki czasu są podpisywane jawnie.</li>\n<li>Skrót chroni wartość tylko tak długo, jak jej sól pozostaje prywatna. Udostępnisz sól, a ujawnisz wartość.</li>\n<li>Ślady z redakcją są na razie tylko w SDK dla TypeScript; SDK dla Pythona podpisuje ślady bez skrótów. Zobacz <a href=\"/sdks.html\">SDK</a>.</li>\n</ul>\n<p>Dalej: <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">udowodnij partnerowi działanie agenta, offline</a>.</p>",
+ "faq": [
+  [
+   "Czy VERNOT wysyła moje dane gdziekolwiek?",
+   "Nie, chyba że o to poprosisz. Podpisywanie, weryfikacja i ślady działają w Twoim procesie. Tylko stempel z VERNOT Cloud, który jest opcjonalny, cokolwiek wysyła na zewnątrz."
+  ],
+  [
+   "Co podpisuje ślad z redakcją?",
+   "Nazwę narzędzia, kolejność wywołań, błędy oraz solony skrót SHA-256 argumentów i wyniku. Wartości i ich sole zostają obok każdego rekordu w Twoim magazynie."
+  ],
+  [
+   "Po co solić skrót?",
+   "Kwotę, datę urodzenia czy numer członkowski łatwo zgadnąć. Losowa sól 128-bitowa dla każdej wartości oznacza, że nikt, kto ma tylko skrót, nie sprawdzi na nim swoich domysłów."
+  ],
+  [
+   "Czy VERNOT ma certyfikat SOC 2?",
+   "Nie. Cipher &amp; Row nie ma jeszcze raportu SOC 2, a VERNOT nie przeszedł zewnętrznego audytu. Otwarty protokół działa w Twoim środowisku, więc obowiązują go Twoje własne mechanizmy kontrolne."
+  ],
+  [
+   "Co nadal widać jawnie?",
+   "Nazwy narzędzi, kolejność wywołań, flagi błędów, znaczniki czasu i identyfikatory kluczy. Nie umieszczaj PII ani PHI w nazwie narzędzia."
+  ]
+ ]
+}

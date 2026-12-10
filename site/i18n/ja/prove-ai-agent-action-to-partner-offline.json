@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "AI エージェントの行動をパートナーにオフラインで証明する",
+ "seoTitle": "AI エージェントの行動を取引相手にオフラインで証明する方法: 署名付きの VERNOT トレイルを共有する",
+ "description": "紛争が始まって数か月後、A 社は署名付きのトレイルファイルと公開鍵レコードを送ります。B 社はアカウントもネットワークも使わず、自社のマシンで各署名とチェーンを確認します。",
+ "summary": "ファイル 2 つと関数呼び出し 1 回。パートナーは自分のマシンで証拠を確認し、お客様が共有すると決めたものだけを目にします。",
+ "tldr": "<p>A 社のエージェントが返金を承認しました。1 年後、B 社がそれに異議を唱えます。A 社は 2 つのファイルを送ります。開示すると決めた値を含む、エージェントの呼び出しの署名付きトレイルと、エージェントの公開鍵レコードです。B 社は自社のマシンで <code>verifyTrail</code> を実行します。どの鍵が各レコードに署名したか、どの順序だったか、開示された値が署名されたものと一致するかがわかります。除外された値は非公開のままで、トレイルは引き続き検証できます。</p>",
+ "body": "\n<h2>状況</h2>\n<p>A 社は編集可能なトレイルを使って返金エージェントを運用しています (<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">仕組み</a>をご覧ください)。ツール呼び出しと結果はそれぞれ署名付きレコードで、ハッシュでつながり、A 社自身のストレージに JSON Lines として保存されます。</p>\n\n<h2>ステップ 1: A 社が開示する内容を選ぶ</h2>\n<p>紛争に向けて、A 社は返金呼び出しの引数 (注文と金額) を残し、結果の値を削除します。そしてエージェントの公開鍵レコードをエクスポートします。</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>ステップ 2: B 社がオフラインで確認する</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>共有されたコピーに対しては <code>true [] []</code> と出力されます。すべての署名が有効で、レコードは順序どおり、開示された引数は署名済みのダイジェストと一致しています。</p>\n\n<h2>失敗するケース</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">変更</th><th scope=\"col\">verifyTrail の報告</th></tr></thead><tbody>\n<tr><td>金額を 1800 から 180 に変更</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>最初のレコードを削除</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>誤った公開鍵</td><td><code>key_unknown</code></td></tr>\n<tr><td>末尾の結果レコードを除外</td><td><code>ok</code> は true ですが、その呼び出しは <code>unansweredCalls</code> に記載されます</td></tr>\n<tr><td>すべての値を削除</td><td>引き続き検証できます。名前、順序、鍵は証明され、値は何も開示されません</td></tr>\n</tbody></table></div>\n\n<h2>限界</h2>\n<ul>\n<li>末尾を切り詰めたコピーも検証できてしまいます。送ったレコード数を伝えるか、スタンプを付けて、残りが存在することをレシートログで示してください。</li>\n<li>署名が証明するのは、どの鍵が署名したかと、エージェントの時計が示した時刻です。独立した時刻には、2027 年第 1 四半期に提供を開始する VERNOT Cloud のスタンプが必要です。</li>\n<li>アーカイブの確認には、今も有効な鍵が必要です。その後失効した鍵ではトレイルを検証できなくなります。これは設計どおりです。</li>\n<li>開示はフィールド (引数または出力) 単位で、その中の項目単位ではありません。</li>\n</ul>\n<p>試す: <code>npm install @vernotprotocol/sdk</code> のあと <a href=\"/quickstart.html\">クイックスタート</a>へ。全体像は <a href=\"/blog/non-repudiation-for-ai-agents.html\">署名が証明すること、しないこと</a>をお読みください。</p>",
+ "faq": [
+  [
+   "B 社に VERNOT のアカウントは必要ですか?",
+   "いいえ。オープンな SDK をインストールし、2 つのファイルに対して verifyTrail を実行するだけです。アカウントもネットワークも不要です。"
+  ],
+  [
+   "A 社は一部の値だけ共有し、他を隠せますか?",
+   "はい、フィールド単位でできます。各レコードは引数や出力を、それぞれのソルトを持つ別々の値として保持します。値をそのソルトと一緒に削除しても、レコードは検証できます。残しておけば、チェッカーが署名された内容と一致することを確認します。"
+  ],
+  [
+   "共有前に値が書き換えられたらどうなりますか?",
+   "verifyTrail は、その値が署名済みのダイジェストと一致しないと報告します。"
+  ],
+  [
+   "B 社は、その鍵が本当に A 社のものだとどうやって知るのですか?",
+   "そのファイルだけではわかりません。すでに信頼している情報源から鍵レコードを取得してください。A 社が公開する /.well-known/vernot-keys.json、レジストリ、またはオンボーディング時の記録です。"
+  ],
+  [
+   "これで人が承認したことが証明されますか?",
+   "いいえ。証明されるのは、どのエージェントの鍵が各レコードに署名したか、どの順序だったかです。その鍵を誰が管理しているかは別の問題です。"
+  ]
+ ]
+}

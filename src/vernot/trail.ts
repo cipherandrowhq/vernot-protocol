@@ -5,7 +5,11 @@
  * Each tool call, tool result, handoff and final answer becomes one VERNOT message signed
  * by the agent's key. Every message carries the trail id, its sequence number and the
  * SHA-256 of the previous message's wire, so an edited, dropped or reordered record shows
- * up in verifyTrail. With a Stamper, each wire is also stamped into a receipt log.
+ * up in verifyTrail. A chain alone cannot show records cut from the END: seal() signs a closing
+ * record that names the record count, and verifyTrail({ requireSealed: true }) refuses a trail
+ * without it (or pass `head`, the last wire_sha256 you were given). With a Stamper, each wire is
+ * also stamped into a receipt log, and verifyTrail({ receipts }) checks those receipts and judges
+ * the key at the receipt's trusted time, so a stamped trail still verifies after the key expires.
  */
 import { vernot as makeVernot, freshId, type Vernot, type VernotConfig, type AnyEnvelope } from "./sdk";
 import { jcs, signedContent, fromEnvelope, type VernotEnvelope } from "./mcpEnvelope";
@@ -13,10 +17,14 @@ import { isSignedJ, verifySignedJ } from "./signedJ";
 import { verifyVernot, StaticKeyResolver, type KeyRecord, type KeyResolver } from "./verifier";
 import { bytesToHex } from "./codebook";
 import type { Stamper, StampOutcome } from "./stampQueue";
+import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
+import { approvalHash, parseApproval, verifyApproval, type ApprovalCheckOptions, type ApprovalDecision, type HumanApproval } from "./approval";
+import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
 
 export const TRAIL_KEY = "vernot_trail";
 export type StampMode = "best_effort" | "required";
-export type TrailKind = "tool_call" | "tool_result" | "handoff" | "agent_output";
+/** task_result is used only for the closing record that seal() signs. */
+export type TrailKind = "tool_call" | "tool_result" | "handoff" | "agent_output" | "task_result" | "approval_granted" | "approval_denied";
 
 export interface TrailRecord {
   trail: string;
@@ -33,6 +41,8 @@ export interface TrailRecord {
   values?: Record<string, unknown>;
   salts?: Record<string, string>;
   stamp?: { status: string; receipt?: unknown; id?: string; reason?: string };
+  /** Approval records only: the person's signed approval (spec 12.10). The record signs its hash. */
+  approval?: HumanApproval;
 }
 
 export interface TrailOptions {
@@ -104,6 +114,9 @@ export class Trail {
   private chain: Promise<unknown> = Promise.resolve();
   private background: Promise<unknown>[] = [];
   private open = new Map<unknown, string>();
+  /** Signed id of each call -> its wire_sha256, set once the call record is signed. */
+  private callWire = new Map<string, string>();
+  private sealed = false;
 
   constructor(v: Vernot | VernotConfig, private readonly opts: TrailOptions = {}) {
     this.v = "sign" in v ? v : makeVernot(v);
@@ -134,6 +147,26 @@ export class Trail {
     return this.append("tool_result", { output: jsonable(output), isError }, ["output"], { ...meta, ...(callId ? { in_reply_to: callId } : {}) }, freshId("res"));
   }
 
+  /**
+   * Records a person's decision (signApproval) on the call recorded under `key`, before its
+   * result. The approval must name this agent, this trail (if it names one) and, as its target,
+   * the call record's wire_sha256. Await the call first: its record is the target.
+   */
+  approval(key: unknown, approval: HumanApproval): Promise<TrailRecord> {
+    const callId = this.open.get(key);
+    if (!callId) return Promise.reject(new Error("approval_no_call: no open call under this key"));
+    const a = parseApproval(approval);
+    if (!a) return Promise.reject(new TypeError("approval_invalid: not a well-formed approval"));
+    const kind = a.decision === "approved" ? "approval_granted" : "approval_denied";
+    const body = { approval_sha256: approvalHash(a), approval_id: a.id, approver: a.approver, decision: a.decision };
+    return this.append(kind, body, null, { in_reply_to: callId }, freshId("apv"), false, () => {
+      const wire = this.callWire.get(callId);
+      if (a.target !== wire) throw new Error("approval_mismatch: the approval's target is not this call's wire_sha256");
+      if (a.agent !== this.v.config.identity.keyId) throw new Error("approval_mismatch: the approval names another agent");
+      if (a.trail !== undefined && a.trail !== this.trailId) throw new Error("approval_mismatch: the approval names another trail");
+    }, a);
+  }
+
   handoff(fromAgent: string, toAgent: string): Promise<TrailRecord> {
     return this.append("handoff", { from: String(fromAgent), to: String(toAgent) }, null, {}, freshId("handoff"));
   }
@@ -143,6 +176,17 @@ export class Trail {
     const body: Record<string, unknown> = { output: jsonable(output) };
     if (agent) body.agent = agent;
     return this.append("agent_output", body, ["output"], {}, freshId("out"));
+  }
+
+  /**
+   * Signs the closing record: the trail's last word, naming how many records came before it.
+   * After it nothing more can be added, and verifyTrail reports `sealed: true`. Without one, a
+   * copy cut short at the end is indistinguishable from a trail that simply stopped there.
+   */
+  seal(): Promise<TrailRecord> {
+    const run = this.append("task_result", { trail_end: true }, null, {}, freshId("end"), true);
+    this.sealed = true;
+    return run;
   }
 
   /** Waits for every record and background stamp started so far. */
@@ -157,9 +201,15 @@ export class Trail {
    * Records are signed one at a time, in the order the framework reported them. `secret`
    * names the body fields a redactable trail signs as digests; null means never digest.
    */
-  private append(kind: TrailKind, body: Record<string, unknown>, secret: string[] | null, meta: Record<string, unknown>, vid: string): Promise<TrailRecord> {
+  private append(
+    kind: TrailKind, body: Record<string, unknown>, secret: string[] | null, meta: Record<string, unknown>, vid: string, end = false,
+    check?: () => void, approval?: HumanApproval,
+  ): Promise<TrailRecord> {
+    if (this.sealed) return Promise.reject(new Error("trail_sealed: this trail was sealed; start a new one"));
     const run = this.chain.catch(() => {}).then(async () => {
+      check?.();
       const seq = this.seq, prev = this.prev;
+      if (end) body = { ...body, records: seq };
       const signedAt = new Date(this.v.config.now?.() ?? Date.now()).toISOString();
       let content: string, values: Record<string, unknown> | undefined, salts: Record<string, string> | undefined;
       if (this.opts.redactable && secret) {
@@ -177,14 +227,18 @@ export class Trail {
       }
       const env = await this.v.sign({
         id: vid, type: kind, content, confidence: null, timestamp: signedAt, signature: "",
-        metadata: { ...meta, [TRAIL_KEY]: { id: this.trailId, seq, prev } },
+        metadata: { ...meta, [TRAIL_KEY]: { id: this.trailId, seq, prev, ...(end ? { end: true } : {}) } },
       }, this.to);
       const wire_sha256 = await sha256Hex(wireBytes(env));
       this.seq = seq + 1;
       this.prev = wire_sha256;
-      const rec: TrailRecord = { trail: this.trailId, seq, kind, signed_at: signedAt, wire_sha256, envelope: env, ...(values ? { values, salts } : {}) };
+      if (kind === "tool_call") this.callWire.set(vid, wire_sha256);
+      const rec: TrailRecord = {
+        trail: this.trailId, seq, kind, signed_at: signedAt, wire_sha256, envelope: env,
+        ...(values ? { values, salts } : {}), ...(approval ? { approval } : {}),
+      };
       if (this.stamper && this.stampMode === "required") {
-        const out = await this.stamper.stamp(wireBytes(env));
+        const out = await this.stamper.stamp(wireBytes(env), this.stampOpts());
         rec.stamp = stampJson(out);
         await this.keep(rec);
         if (out.status !== "stamped") throw new StampFailedError(rec.stamp.reason ?? out.status);
@@ -192,7 +246,7 @@ export class Trail {
         // Stamps finish in order, then each record is kept.
         const prevBg = this.background[this.background.length - 1] ?? Promise.resolve();
         this.background.push(prevBg.then(async () => {
-          try { rec.stamp = stampJson(await this.stamper!.stamp(wireBytes(env as VernotEnvelope))); }
+          try { rec.stamp = stampJson(await this.stamper!.stamp(wireBytes(env as VernotEnvelope), this.stampOpts())); }
           catch (e) { rec.stamp = { status: "error", reason: (e as Error).message }; }
           await this.keep(rec);
         }));
@@ -203,6 +257,11 @@ export class Trail {
     });
     this.chain = run;
     return run;
+  }
+
+  /** Blind stamps (the default) need the agent's public key; the trail supplies it. */
+  private stampOpts(): { signerPublicKey: Uint8Array } {
+    return { signerPublicKey: this.v.config.identity.publicKey };
   }
 
   private async keep(rec: TrailRecord): Promise<void> {
@@ -228,6 +287,40 @@ export interface TrailReport {
   /** Signed ids of calls with no result. */
   unansweredCalls: string[];
   signer: string;
+  /** The last record is the signed closing record (Trail.seal), so nothing was cut from the end. */
+  sealed: boolean;
+  /** wire_sha256 of the last record. Keep it: a later copy must end at the same head. */
+  head: string;
+  /** Records whose receipt verified (only with `receipts`). */
+  stamped: number;
+  /** Each distinct signed model record (spec 12.9) the trail's records carry, in first-seen order. */
+  models: ModelProvenance[];
+  /** Each approval record (spec 12.10). `verified` is true only when `approvals` was given and it checked out. */
+  approvals: { call: string; decision: ApprovalDecision; approver: string; principal?: string; verified: boolean }[];
+}
+
+export interface VerifyTrailOptions {
+  /** Who the records were addressed to. Default: the signer itself. */
+  to?: string;
+  /** Refuse a trail that does not end with its signed closing record (records may have been cut from the end). */
+  requireSealed?: boolean;
+  /** The last wire_sha256 you were given earlier: the trail must end exactly there. */
+  head?: string;
+  /**
+   * Check each record's stamp receipt with these settings (attester resolver and trusted logs),
+   * and judge the agent's key at the receipt's trusted time instead of now. A stamped trail then
+   * still verifies after the key expires or is rotated (not after a compromise dated before it).
+   * A record whose receipt fails is a problem; an unstamped record is judged at now as before.
+   */
+  receipts?: Omit<ReceiptVerifyOptions, "signerResolver" | "skipSignerCheck">;
+  /** Check every record's signed model record (spec 12.9) against this; `required` refuses a record without one. */
+  model?: ProvenanceExpect;
+  /**
+   * Check each approval record (spec 12.10) against these approvers. `require` names the tools
+   * that must not run without one: a result for such a call needs a verified `approved`
+   * approval before it, signed in time. A result after a `denied` one is always a problem.
+   */
+  approvals?: Pick<ApprovalCheckOptions, "approvers"> & { require?: string[] | ((tool: string) => boolean) };
 }
 
 /** Parses a JSONL trail file's text. */
@@ -237,13 +330,30 @@ export function parseTrail(text: string): TrailRecord[] {
 
 /**
  * Checks every signature, the chain (sequence and previous hash) and the call/result pairing.
- * Archive mode: no replay window, and the key must be active now (or at `trustedTime`),
- * so a trail signed by a key that was later revoked no longer verifies.
+ * Archive mode: no replay window, and the key must be active now, or at a verified receipt's
+ * trusted time with `receipts`, so a trail signed by a key that was later revoked no longer verifies.
+ * Records cut from the end are caught only with requireSealed (or `head`): see Trail.seal.
  */
-export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | KeyResolver, opts: { to?: string } = {}): Promise<TrailReport> {
+export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | KeyResolver, opts: VerifyTrailOptions = {}): Promise<TrailReport> {
   const resolver = Array.isArray(peers) ? new StaticKeyResolver(peers) : peers;
-  const recs = [...records].sort((a, b) => (a.seq ?? -1) - (b.seq ?? -1));
-  const rep: TrailReport = { ok: false, records: recs.length, problems: [], unansweredCalls: [], signer: "" };
+  const rep: TrailReport = { ok: false, records: records.length, problems: [], unansweredCalls: [], signer: "", sealed: false, head: "", stamped: 0, models: [], approvals: [] };
+  // A trail file is untrusted input: a line that is not a JSON object is a problem, not a crash.
+  const notRecord = records.findIndex((r) => !r || typeof r !== "object" || Array.isArray(r) || !Number.isSafeInteger(r.seq));
+  if (notRecord >= 0) {
+    rep.problems.push(`line ${notRecord + 1}: not a trail record (an object with a whole number seq)`);
+    return rep;
+  }
+  const recs = [...records].sort((a, b) => a.seq - b.seq);
+  // Per call: its wire hash, tool name, and the latest decision recorded for it.
+  const callInfo = new Map<string, { wire: string; tool: string | null; state: "none" | "approved" | "denied"; expiresAt?: number }>();
+  const needsApproval = (tool: string | null) => {
+    const r = opts.approvals?.require;
+    if (!r) return false;
+    if (tool === null) return true; // name not readable (digested content): fail closed
+    return Array.isArray(r) ? r.includes(tool) : r(tool);
+  };
+  const modelSeen = new Set<string>();
+  let ended = false;
   let trailId: string | undefined, prev = "", signer = "";
   const seen = new Set<string>();
   const calls = new Map<string, boolean>();
@@ -254,11 +364,27 @@ export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | K
     const env = rec.envelope as unknown as { key_id?: string };
     let wireHash: string;
     try { wireHash = await sha256Hex(wireBytes(rec.envelope)); } catch { rep.problems.push(`${where}: unreadable envelope`); break; }
-    const vo = { mode: "archive" as const, resolver, recipientKeyIds: [opts.to ?? env?.key_id ?? ""] };
+    if (ended) { rep.problems.push(`${where}: comes after the trail's closing record`); break; }
+    let trustedTime: string | undefined;
+    if (opts.receipts && rec.stamp?.receipt !== undefined) {
+      let rv: Awaited<ReturnType<typeof verifyReceipt>>;
+      try { rv = await verifyReceipt(rec.stamp.receipt as Receipt, wireBytes(rec.envelope), { ...opts.receipts, signerResolver: resolver }); }
+      catch { rv = { ok: false, reason: "invalid_message" }; }
+      if (!rv.ok) { rep.problems.push(`${where}: receipt ${rv.reason}`); break; }
+      trustedTime = rv.trustedTime;
+      rep.stamped++;
+    }
+    const vo = { mode: "archive" as const, resolver, recipientKeyIds: [opts.to ?? env?.key_id ?? ""], ...(trustedTime ? { trustedTime } : {}) };
     const r = isSignedJ(rec.envelope) ? await verifySignedJ(rec.envelope, vo) : await verifyVernot(fromEnvelope(rec.envelope), vo);
     if (!r.verified) { rep.problems.push(`${where}: ${r.rejectReason ?? "not verified"}`); break; }
     const m = r.msg;
-    const meta = (m.metadata[TRAIL_KEY] ?? {}) as { id?: string; seq?: number; prev?: string };
+    const meta = (m.metadata[TRAIL_KEY] ?? {}) as { id?: string; seq?: number; prev?: string; end?: unknown };
+    if (meta.end === true) {
+      ended = true;
+      let body: { trail_end?: unknown; records?: unknown } = {};
+      try { body = JSON.parse(m.content); } catch { /* checked below */ }
+      if (m.type !== "task_result" || body.trail_end !== true || body.records !== i) rep.problems.push(`${where}: malformed closing record`);
+    }
     trailId ??= meta.id;
     signer ||= r.keyId;
     if (r.keyId !== signer) rep.problems.push(`${where}: signed by a different key`);
@@ -271,21 +397,87 @@ export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | K
       const bad = await valuesProblem(rec.values, rec.salts, m.content);
       if (bad) rep.problems.push(`${where}: ${bad}`);
     }
+    const pv = checkProvenance(m, opts.model);
+    if (!pv.ok) rep.problems.push(`${where}: ${pv.reason}${pv.detail ? ` (${pv.detail})` : ""}`);
+    else if ("model" in pv && !modelSeen.has(jcs(pv.model))) { modelSeen.add(jcs(pv.model)); rep.models.push(pv.model); }
     if (seen.has(m.id)) rep.problems.push(`${where}: message id used twice`);
     seen.add(m.id);
-    if (m.type === "tool_call") calls.set(m.id, false);
-    else if (m.type === "tool_result") {
+    if (m.type === "tool_call") {
+      calls.set(m.id, false);
+      callInfo.set(m.id, { wire: wireHash, tool: toolName(m.content), state: "none" });
+    } else if (m.type === "tool_result") {
       const ref = m.metadata.in_reply_to as string;
       if (!calls.has(ref)) rep.problems.push(`${where}: result for a call that is not in the trail`);
       else if (calls.get(ref)) rep.problems.push(`${where}: second result for one call`);
-      else calls.set(ref, true);
-    }
+      else {
+        calls.set(ref, true);
+        const ci = callInfo.get(ref)!;
+        if (ci.state === "denied") rep.problems.push(`${where}: the tool ran after a person denied it`);
+        else if (needsApproval(ci.tool) && ci.state !== "approved") rep.problems.push(`${where}: the tool ran without a verified human approval`);
+        else if (ci.state === "approved" && ci.expiresAt !== undefined && Date.parse(m.timestamp) >= ci.expiresAt) {
+          rep.problems.push(`${where}: the tool ran after its approval expired`);
+        }
+      }
+    } else if (m.type === "approval_granted" || m.type === "approval_denied") {
+      const bad = await approvalProblem(rec, m, signer, trailId, calls, callInfo, resolver, opts, trustedTime, rep);
+      if (bad) rep.problems.push(`${where}: ${bad}`);
+    } else if (rec.approval !== undefined) rep.problems.push(`${where}: approval attached to a record that is not an approval`);
     prev = wireHash;
   }
   rep.signer = signer;
+  rep.sealed = ended && rep.problems.length === 0;
+  rep.head = recs.length ? recs[recs.length - 1].wire_sha256 : "";
+  if (opts.requireSealed && !ended) rep.problems.push("trail is not sealed: records may have been cut from the end");
+  if (opts.head !== undefined && opts.head !== rep.head) rep.problems.push("trail does not end at the expected head: records were cut from or added to the end");
   rep.unansweredCalls = [...calls].filter(([, done]) => !done).map(([id]) => id);
   rep.ok = rep.problems.length === 0;
   return rep;
+}
+
+/** The tool name a call record signs in the clear, or null when its content is a digest. */
+function toolName(content: string): string | null {
+  try {
+    const b = JSON.parse(content) as { name?: unknown; vernot_digest?: unknown };
+    return typeof b?.name === "string" && b.vernot_digest === undefined ? b.name : null;
+  } catch { return null; }
+}
+
+/** Checks one approval record and updates its call's state. Returns a problem or null. */
+async function approvalProblem(
+  rec: TrailRecord, m: { id: string; type: string; content: string; timestamp: string; metadata: Record<string, unknown> },
+  signer: string, trailId: string | undefined, calls: Map<string, boolean>,
+  callInfo: Map<string, { wire: string; tool: string | null; state: "none" | "approved" | "denied"; expiresAt?: number }>,
+  resolver: KeyResolver, opts: VerifyTrailOptions, trustedTime: string | undefined, rep: TrailReport,
+): Promise<string | null> {
+  const ref = m.metadata.in_reply_to as string;
+  const ci = callInfo.get(ref);
+  if (!ci) return "approval for a call that is not in the trail";
+  if (calls.get(ref)) return "approval recorded after the call's result";
+  const a = parseApproval(rec.approval);
+  if (!a) return "approval record has no well-formed approval";
+  let body: Record<string, unknown> = {};
+  try { body = JSON.parse(m.content); } catch { /* checked below */ }
+  if (body.approval_sha256 !== approvalHash(a) || body.approval_id !== a.id || body.approver !== a.approver || body.decision !== a.decision) {
+    return "approval does not match the hash the record signs";
+  }
+  if ((a.decision === "approved") !== (m.type === "approval_granted")) return "approval decision does not match the record type";
+  if (a.target !== ci.wire) return "approval target is not the call it answers";
+  if (a.agent !== signer) return "approval names another agent";
+  if (a.trail !== undefined && a.trail !== trailId) return "approval names another trail";
+  let verified = false, principal = a.principal;
+  if (opts.approvals) {
+    const at = trustedTime ? Date.parse(trustedTime) : Date.now();
+    const r = await verifyApproval(a, { resolver, approvers: opts.approvals.approvers, at, actionAt: Date.parse(a.signed_at) });
+    if (!r.ok) return `approval ${r.reason}${r.detail ? ` (${r.detail})` : ""}`;
+    if (Date.parse(a.signed_at) > Date.parse(m.timestamp) + 30_000) return "approval signed after the agent recorded it";
+    verified = true;
+    principal = r.principal ?? principal;
+  }
+  rep.approvals.push({ call: ref, decision: a.decision, approver: a.approver, ...(principal !== undefined ? { principal } : {}), verified });
+  // Unverified approvals still record a denial (fail safe), but never count as approval.
+  if (a.decision === "denied") ci.state = "denied";
+  else if (verified) { ci.state = "approved"; ci.expiresAt = a.expires_at !== undefined ? Date.parse(a.expires_at) : undefined; }
+  return null;
 }
 
 /** Why a record's kept values do not match the digests its signed content holds, or null. */

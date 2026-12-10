@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N:同一条智能体消息,字节数不到一半",
  "seoTitle": "VERNOT-N 二进制格式:智能体消息缩小 58% 至 64%,无损",
  "description": "VERNOT-N 把简短的结构化智能体消息压缩到比 JSON 少 58% 至 64% 的字节,并能逐字段还原。附实测大小,以及适用与不适用的场景。",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "什么是 VERNOT-N?",
-   "VERNOT-N 是 VERNOT 消息的紧凑二进制编码,定义于规范 draft-00。它携带与 JSON 形式(VERNOT-J)相同的字段,并能精确还原为这些字段。"
+   "VERNOT-N 是 VERNOT 消息的紧凑二进制编码,定义于规范 v0.1。它携带与 JSON 形式(VERNOT-J)相同的字段,并能精确还原为这些字段。"
   ],
   [
    "VERNOT-N 比 JSON 小多少?",

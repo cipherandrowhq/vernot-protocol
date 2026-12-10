@@ -10,7 +10,7 @@ import { SITE } from "../content/site.mjs";
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 import { LANGS } from "../i18n/langs.mjs";
-const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("assets/"));
+const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("assets/") && p !== "404.html"); // 404.html is the not-found response, not a page
 
 test("launch robots.txt welcomes every AI crawler and keeps private paths out of every group", () => {
   const r = robotsTxt({ launch: true, url: SITE.url, disallow: ["/admin/", "/account/"] });
@@ -23,7 +23,15 @@ test("launch robots.txt welcomes every AI crawler and keeps private paths out of
 
 test("preview robots.txt still blocks everything", () => {
   assert.equal(robotsTxt({ launch: false, url: SITE.url }), "# Private preview. Nothing here is public yet.\nUser-agent: *\nDisallow: /\n");
-  if (!SITE.launch) assert.match(readFileSync(join(DIST, "robots.txt"), "utf8"), /Disallow: \/\n/);
+});
+
+// The built dist says which kind of build it is (preview builds send X-Robots-Tag), so check robots.txt
+// against that rather than this process's LAUNCH env, which may differ from the build's.
+test("built robots.txt matches the kind of build in dist", () => {
+  const preview = /X-Robots-Tag: noindex/.test(readFileSync(join(DIST, "_headers"), "utf8"));
+  const robots = readFileSync(join(DIST, "robots.txt"), "utf8");
+  if (preview) assert.equal(robots, robotsTxt({ launch: false, url: SITE.url }));
+  else { assert.doesNotMatch(robots, /^Disallow: \/$/m); assert.match(robots, /User-agent: \*\nContent-Signal: search=yes/); }
 });
 
 test("every page has a Markdown copy, linked from its head", () => {

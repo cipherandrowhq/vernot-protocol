@@ -19,8 +19,8 @@ const rec = (k: typeof buyer, agent_id: string): KeyRecord => ({
 });
 const keys = new StaticKeyResolver([rec(buyer, "buyer-bot"), rec(seller, "seller-bot")]);
 const guard = new ReplayGuard(); // production: one shared store with expiry
-const verify = (wire: Uint8Array, me: string) =>
-  verifyVernot(wire, { resolver: keys, mode: "live", replayGuard: guard, recipientKeyIds: [me] });
+const verify = (wire: Uint8Array, me: string, from = me === seller.keyId ? buyer.keyId : seller.keyId) => // the expected sender
+  verifyVernot(wire, { resolver: keys, mode: "live", replayGuard: guard, recipientKeyIds: [me], from });
 const sign = (m: object, from: typeof buyer, to: typeof buyer) =>
   encodeVernotNQ2(m as any, from.secretKey, from.publicKey, to.keyId);
 const now = () => new Date().toISOString();

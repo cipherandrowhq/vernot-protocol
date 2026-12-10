@@ -19,6 +19,15 @@ describe("loadOrCreateIdentity", () => {
       if (realFs) expect(statSync(p).mode & 0o777).toBe(0o600);
     });
   }
+  for (const alg of ["ML-DSA-65", "ML-DSA-87"] as const) {
+    it(`keeps a higher-level key (${alg}) in the same file format`, async () => {
+      const p = join(mkdtempSync(join(tmpdir(), "vernot-id-")), "identity.json");
+      const a = await loadOrCreateIdentity(p, { alg });
+      const b = await loadOrCreateIdentity(p);
+      expect(b.alg).toBe(alg);
+      expect(b.keyId).toBe(a.keyId);
+    });
+  }
   it("refuses a file whose key_id does not match", async () => {
     const p = join(mkdtempSync(join(tmpdir(), "vernot-id-")), "identity.json");
     writeFileSync(p, JSON.stringify({ vernot_identity: 1, alg: "ML-DSA-44", key_id: "00".repeat(32), seed: "11".repeat(32) }));

@@ -16,7 +16,7 @@ const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: "utf8",
 const packed = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", tmpdir()], here))[0];
 const files = packed.files.map((f) => f.path).sort();
 console.log(`packed ${packed.filename}: ${files.length} files, ${packed.size} bytes`);
-const want = ["LICENSE", "NOTICE", "README.md", "dist/server.js", "dist/server.js.map", "package.json"];
+const want = ["LICENSE", "NOTICE", "README.md", "WRAP-ANY-SERVER.md", "dist/server.js", "dist/server.js.map", "package.json"];
 if (JSON.stringify(files) !== JSON.stringify(want)) throw new Error(`tarball holds ${files.join(", ")}; expected ${want.join(", ")}`);
 
 const app = mkdtempSync(join(tmpdir(), "vernot-mcp-smoke-"));

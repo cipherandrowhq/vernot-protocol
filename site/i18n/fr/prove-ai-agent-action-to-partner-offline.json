@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Prouver une action d'agent IA à un partenaire, hors ligne",
+ "seoTitle": "Prouver une action d'agent IA à une contrepartie hors ligne : partager une piste VERNOT signée",
+ "description": "Des mois après le début d'un litige, l'entreprise A envoie une piste signée et une fiche de clé publique. L'entreprise B vérifie chaque signature et la chaîne sur sa machine, sans compte ni réseau.",
+ "summary": "Deux fichiers et un appel de fonction. Le partenaire vérifie la preuve sur sa propre machine et ne voit que ce que vous avez choisi de partager.",
+ "tldr": "<p>Un agent de l'entreprise A a approuvé un remboursement. Un an plus tard, l'entreprise B le conteste. L'entreprise A envoie deux fichiers : la piste signée des appels de cet agent, avec les valeurs qu'elle choisit de divulguer, et la fiche de clé publique de son agent. L'entreprise B lance <code>verifyTrail</code> sur sa propre machine. Elle apprend quelle clé a signé chaque enregistrement, dans quel ordre, et que les valeurs divulguées correspondent à ce qui a été signé. Les valeurs omises restent privées, et la piste se vérifie quand même.</p>",
+ "body": "\n<h2>Le contexte</h2>\n<p>L'entreprise A fait tourner un agent de remboursement avec une piste caviardable (voir <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">comment cela fonctionne</a>). Chaque appel d'outil et chaque résultat est un enregistrement signé, chaîné par hash, stocké en JSON Lines dans le propre stockage de l'entreprise A.</p>\n\n<h2>Étape 1 : l'entreprise A choisit ce qu'elle divulgue</h2>\n<p>Pour le litige, l'entreprise A garde les arguments de l'appel de remboursement (commande et montant) et retire les valeurs du résultat. Elle exporte la fiche de clé publique de son agent.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Étape 2 : l'entreprise B vérifie, hors ligne</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Sur la copie partagée, cela affiche <code>true [] []</code>. Chaque signature est valide, les enregistrements sont dans l'ordre, et les arguments divulgués correspondent à leur condensat signé.</p>\n\n<h2>Ce qui fait échouer la vérification</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Modification</th><th scope=\"col\">Ce que signale verifyTrail</th></tr></thead><tbody>\n<tr><td>Montant modifié de 1800 à 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Premier enregistrement supprimé</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Mauvaise clé publique</td><td><code>key_unknown</code></td></tr>\n<tr><td>Enregistrement de résultat omis à la fin</td><td><code>ok</code> vaut true, mais l'appel figure dans <code>unansweredCalls</code></td></tr>\n<tr><td>Toutes les valeurs retirées</td><td>Se vérifie toujours. Les noms, l'ordre et les clés sont prouvés ; aucune valeur n'est divulguée</td></tr>\n</tbody></table></div>\n\n<h2>Limites</h2>\n<ul>\n<li>Une copie tronquée à la fin se vérifie toujours. Indiquez combien d'enregistrements vous avez envoyés, ou tamponnez-les pour que le journal de reçus montre que le reste existait.</li>\n<li>Les signatures prouvent quelle clé a signé, et l'heure qu'indiquait l'horloge de l'agent. Une heure indépendante nécessite un tampon de VERNOT Cloud, qui ouvre au T1 2027.</li>\n<li>Les vérifications d'archives exigent que la clé soit valide aujourd'hui. Une clé révoquée depuis ne valide plus la piste, et c'est voulu.</li>\n<li>La divulgation se fait par champ (arguments ou sortie), pas par élément à l'intérieur d'un champ.</li>\n</ul>\n<p>Essayez : <code>npm install @vernotprotocol/sdk</code>, puis le <a href=\"/quickstart.html\">démarrage rapide</a>. Pour une vue d'ensemble, lisez <a href=\"/blog/non-repudiation-for-ai-agents.html\">ce qu'une signature prouve, et ce qu'elle ne prouve pas</a>.</p>",
+ "faq": [
+  [
+   "L'entreprise B a-t-elle besoin d'un compte VERNOT ?",
+   "Non. Elle installe le SDK ouvert et lance verifyTrail sur les deux fichiers. Sans compte ni réseau."
+  ],
+  [
+   "L'entreprise A peut-elle partager certaines valeurs et en masquer d'autres ?",
+   "Oui, champ par champ. Chaque enregistrement garde ses arguments ou sa sortie comme une valeur distincte avec son propre sel. Retirez une valeur et son sel, et l'enregistrement se vérifie toujours. Gardez-la, et le vérificateur confirme qu'elle correspond à ce qui a été signé."
+  ],
+  [
+   "Et si une valeur a été modifiée avant le partage ?",
+   "verifyTrail signale que la valeur ne correspond pas à son condensat signé."
+  ],
+  [
+   "Comment l'entreprise B sait-elle que la clé appartient vraiment à l'entreprise A ?",
+   "Pas par le fichier seul. Obtenez la fiche de clé auprès d'une source en laquelle vous avez déjà confiance : le /.well-known/vernot-keys.json publié par l'entreprise A, un registre, ou vos dossiers d'intégration."
+  ],
+  [
+   "Cela prouve-t-il qu'une personne l'a approuvé ?",
+   "Non. Cela prouve quelle clé d'agent a signé chaque enregistrement et dans quel ordre. Qui contrôlait cette clé est une autre question."
+  ]
+ ]
+}

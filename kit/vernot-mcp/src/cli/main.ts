@@ -39,8 +39,8 @@ export options: [trail file] --with-values -o <out.json>
 verify options: <trace.json> --key-id <hex>   (pin the signer you expect)
 demo options: --fast --no-save
 
-Your signing key is made on first use in ~/.vernot/identity.json (mode 0600). Use --kms
-when the key must live in an HSM. Same agent code either way.`;
+Your signing key is made on first use in ~/.vernot/identity.json (mode 0600) and is the
+same key the MCP tools sign with. Use --kms when the key must live in an HSM.`;
 
 interface Parsed { flags: Map<string, string | true>; rest: string[]; after: string[] }
 

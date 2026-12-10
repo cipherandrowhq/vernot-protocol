@@ -7,40 +7,56 @@
  * The file holds the key's seed (mode 0600, folder 0700). For production keep the seed in a
  * secret store, or use kmsIdentity; this is the quick start.
  */
-import { mkdirSync, openSync, readFileSync, writeSync, closeSync, existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import type * as Fs from "node:fs";
+import type * as Os from "node:os";
+import type * as Path from "node:path";
 import { createIdentity, type VernotIdentity } from "./sdk";
+import type { HigherMlDsa } from "./mlDsaLevels";
 import { bytesToHex, hexToBytes } from "./codebook";
 
-const SEED_SIZE: Record<string, number> = { "ML-DSA-44": 32, "MLDSA44-Ed25519": 64 };
+// Node built-ins are fetched at call time, not imported, so the SDK bundles for browsers and edge
+// runtimes; only these two functions need Node.
+function node(): { fs: typeof Fs; os: typeof Os; path: typeof Path } {
+  const get = (globalThis as { process?: { getBuiltinModule?: (id: string) => unknown } }).process?.getBuiltinModule;
+  if (!get) throw new Error("loadOrCreateIdentity needs Node.js 20.16 or later; elsewhere use createIdentity or kmsIdentity");
+  return { fs: get("node:fs") as typeof Fs, os: get("node:os") as typeof Os, path: get("node:path") as typeof Path };
+}
+
+/** Seed bytes per algorithm. ML-DSA (FIPS 204) keygen takes a 32 byte seed at every level. */
+const SEED_SIZE: Record<string, number> = { "ML-DSA-44": 32, "ML-DSA-65": 32, "ML-DSA-87": 32, "MLDSA44-Ed25519": 64 };
 
 export function defaultIdentityPath(): string {
-  return join(process.env.VERNOT_HOME || join(homedir(), ".vernot"), "identity.json");
+  const { os, path } = node();
+  return path.join(process.env.VERNOT_HOME || path.join(os.homedir(), ".vernot"), "identity.json");
 }
 
 async function load(path: string): Promise<VernotIdentity> {
-  const d = JSON.parse(readFileSync(path, "utf8")) as { vernot_identity?: number; alg?: string; key_id?: string; seed?: string };
+  const d = JSON.parse(node().fs.readFileSync(path, "utf8")) as { vernot_identity?: number; alg?: string; key_id?: string; seed?: string };
   const size = SEED_SIZE[d.alg ?? ""];
   if (d.vernot_identity !== 1 || !size || typeof d.seed !== "string" || !/^[0-9a-f]*$/.test(d.seed) || d.seed.length !== size * 2) {
     throw new Error(`${path}: not a VERNOT identity file`);
   }
-  const id = await createIdentity({ hybrid: d.alg === "MLDSA44-Ed25519", seed: hexToBytes(d.seed) });
+  const higher = d.alg === "ML-DSA-65" || d.alg === "ML-DSA-87" ? { alg: d.alg as HigherMlDsa } : {};
+  const id = await createIdentity({ hybrid: d.alg === "MLDSA44-Ed25519", seed: hexToBytes(d.seed), ...higher });
   if (d.key_id && d.key_id !== id.keyId) throw new Error(`${path}: key_id does not match the seed`);
   return id;
 }
 
-/** The identity in `path`, made and saved there on first use. `hybrid` only applies when it is made. */
-export async function loadOrCreateIdentity(path = defaultIdentityPath(), opts: { hybrid?: boolean } = {}): Promise<VernotIdentity> {
-  if (existsSync(path)) return load(path);
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+/**
+ * The identity in `path`, made and saved there on first use. `hybrid` and `alg` only apply when it is
+ * made: `alg: "ML-DSA-65" | "ML-DSA-87"` makes an optional higher-level key (spec 8.8).
+ */
+export async function loadOrCreateIdentity(path = defaultIdentityPath(), opts: { hybrid?: boolean; alg?: HigherMlDsa } = {}): Promise<VernotIdentity> {
+  const { fs, path: p } = node();
+  if (fs.existsSync(path)) return load(path);
+  fs.mkdirSync(p.dirname(path), { recursive: true, mode: 0o700 });
   const seed = crypto.getRandomValues(new Uint8Array(opts.hybrid ? 64 : 32));
-  const id = await createIdentity({ hybrid: opts.hybrid, seed });
+  const id = await createIdentity({ hybrid: opts.hybrid, seed, ...(opts.alg ? { alg: opts.alg } : {}) });
   let fd: number;
-  try { fd = openSync(path, "wx", 0o600); } catch (e) {
+  try { fd = fs.openSync(path, "wx", 0o600); } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "EEXIST") return load(path); // another process made it first
     throw e;
   }
-  try { writeSync(fd, JSON.stringify({ vernot_identity: 1, alg: id.alg, key_id: id.keyId, seed: bytesToHex(seed) })); } finally { closeSync(fd); }
+  try { fs.writeSync(fd, JSON.stringify({ vernot_identity: 1, alg: id.alg, key_id: id.keyId, seed: bytesToHex(seed) })); } finally { fs.closeSync(fd); }
   return id;
 }

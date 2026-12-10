@@ -12,11 +12,11 @@ export const BOILERPLATE = `VERNOT (Verified Notation) is an open protocol for q
 
 const FACTS = [
   ["Name", "VERNOT (Verified Notation)"],
-  ["Say it", `ver·NOH, like Merlot with a V. The T is silent. ${SAY_BTN}`],
+  ["Say it", `ver·NOH. The T is silent. ${SAY_BTN}`],
   ["What it is", "An open protocol that signs and verifies messages between AI agents"],
   ["Made by", "Cipher &amp; Row, a two person company"],
   ["Founders", "John Nowlan, Co-Founder and CEO · Louis Gendron, Co-Founder and COO"],
-  ["Status", SITE.launch ? "Launched. Spec at draft-00." : "Private preview. Not launched yet."],
+  ["Status", SITE.launch ? "Launched 8 December 2026. Spec at version 0.1." : "Private preview. Not launched yet."],
   ["Signature", "ML-DSA-44 (NIST FIPS 204), post-quantum"],
   ["Hybrid option", "ML-DSA-44 plus Ed25519 in one signature, for teams that want a classical signature beside the post-quantum one"],
   ["Signing time", "About 6 ms per message, including encoding"],
@@ -26,7 +26,7 @@ const FACTS = [
   ["Encryption", "Optional: X-Wing (X25519 plus ML-KEM-768) and AES-256-GCM, to one recipient"],
   ["Replay protection", "Signed message id and time; old or repeated messages are refused"],
   ["Receipts", "Optional hosted stamps go in a Merkle log kept at least 7 years. Receipts verify offline."],
-  ["Spec", "draft-00, written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00). Not yet submitted, not an IETF standard."],
+  ["Spec", "Version 0.1, also written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00). Not yet submitted, not an IETF standard."],
   ["Spec editor", SITE.author.name],
   ["Price", `Spec, SDK, test kit and checker free. Signing and verifying free, no cap. Hosted stamps: ${n(PRICE.free)} a month free, then $${PRICE.base.toFixed(2)} per 1,000.`],
   ["Audits", "Internal reviews and standard test vectors. Not yet audited by an outside firm."],
@@ -95,7 +95,7 @@ ${FACTS.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join(
 ${ASSETS.map(([f, name, use, dark]) => `<a class="card link press-asset" href="/assets/press/${f}" download><span class="swatch${dark ? " dark" : ""}"><img src="/assets/press/${f.replace(/\.png$/, ".svg")}" alt="" loading="lazy"></span><b>${name}</b><span class="small soft">${use} · ${f.split(".").pop().toUpperCase()}</span></a>`).join("\n")}
 </div>
 <ul>
-<li>Write the name in capitals: <b>VERNOT</b>. The long form is <b>Verified Notation</b>. Say it ver·NOH, like Merlot; the T is silent.</li>
+<li>Write the name in capitals: <b>VERNOT</b>. The long form is <b>Verified Notation</b>. Say it ver·NOH; the T is silent.</li>
 <li>The company is <b>Cipher &amp; Row</b>, with an ampersand.</li>
 <li>Format names keep their hyphen: VERNOT-N, VERNOT-J.</li>
 <li>Emerald is <code>#087f5b</code> (<code>#34d399</code> on dark), the Cipher &amp; Row green, used only for the dot. Text is black <code>#0c0c0d</code> or white. The type is Geist.</li>

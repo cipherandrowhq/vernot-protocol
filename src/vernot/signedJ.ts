@@ -15,7 +15,7 @@ import { jcs } from "./jcs";
 import { isIJsonValue, parseIJson } from "./ijson";
 import { bytesToHex } from "./codebook";
 import { compositeSign, compositeVerify, compositePublicKey, COMPOSITE_PK_SIZE, COMPOSITE_SIG_SIZE } from "./composite";
-import { judgeKey, keyAllowsFormat, resolveKey, type VerifyOptions, type VerifyResult } from "./verifier";
+import { expectedSenders, judgeKey, keyAllowsFormat, resolveKey, type VerifyOptions, type VerifyResult } from "./verifier";
 import { NQ2_BROADCAST } from "./encoderNQ";
 import type { ReplayVerdict } from "./replayGuard";
 import { ML_DSA_LEVELS, isHigherMlDsa, type HigherMlDsa } from "./mlDsaLevels";
@@ -146,6 +146,9 @@ export async function verifySignedJ(env: unknown, opts: VerifyOptions): Promise<
   const alg = e.alg as SjAlg;
   if (sig.length !== (alg === "ML-DSA-44" ? 2420 : isHigherMlDsa(alg) ? ML_DSA_LEVELS[alg].sigSize : COMPOSITE_SIG_SIZE)) return fail("invalid_message", keyId);
 
+  const senders = expectedSenders(opts);
+  if (senders && !senders.includes(keyId)) return fail("sender_mismatch", keyId);
+
   const rec = await resolveKey(opts.resolver, keyId);
   if (rec === "unavailable") return fail("unavailable", keyId);
   if (!rec || rec.key_id !== keyId) return fail("key_unknown", keyId);
@@ -185,7 +188,7 @@ export async function verifySignedJ(env: unknown, opts: VerifyOptions): Promise<
     if (!replay.ok) return fail(replay.reason, keyId, replay);
   }
   return {
-    verified: true, mode: opts.mode, format: "SJ1", keyId, msg, actionable: opts.mode === "live",
+    verified: true, mode: opts.mode, format: "SJ1", keyId, msg, actionable: opts.mode === "live" && senders !== null,
     agentId: rec.agent_id, owner: rec.owner, ...(ks.keyCheckedAt ? { keyCheckedAt: ks.keyCheckedAt } : {}), ...(replay ? { replay } : {}),
   };
 }

@@ -40,6 +40,21 @@ export interface LogStore extends NodeStore {
   setLastTime(t: string): void;
   /** Runs fn so that all its writes land or none do. Optional for memory stores. */
   transaction?<T>(fn: () => T): T;
+  /**
+   * For stores that move old tree nodes out (R2 tiles): when a sync read threw because the data
+   * is archived, loads it and returns true so the caller retries. False = not a load miss.
+   */
+  loadMissing?(e: unknown): Promise<boolean>;
+}
+
+/** Runs fn and retries after the store loads archived data that a sync tree read was missing. */
+export async function withStoreReads<T>(store: LogStore, fn: () => T | Promise<T>): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    try { return await fn(); } catch (e) {
+      if (tries < 8 && store.loadMissing && await store.loadMissing(e)) continue;
+      throw e;
+    }
+  }
 }
 
 export class MemoryLogStore implements LogStore {
@@ -268,7 +283,11 @@ export class ReceiptLog {
   }
 
   /** A fresh receipt for an existing entry against the current tree. */
-  async receipt(index: number): Promise<Receipt> {
+  receipt(index: number): Promise<Receipt> {
+    return withStoreReads(this.o.store, () => this.receiptOnce(index));
+  }
+
+  private async receiptOnce(index: number): Promise<Receipt> {
     if (!Number.isInteger(index) || index < 0 || index >= this.tree.size()) throw new AttestError("not_found");
     // Leaves never change, so a slow read (R2) runs outside the append queue.
     const leaf = await this.o.store.getLeaf(index);

@@ -37,7 +37,8 @@ claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextpr
 ```
 
 Your agent works exactly as before. In the default observe mode the traffic passes through
-byte for byte.
+byte for byte, except that a tool call's `vernot.*` `_meta` members reach the server only
+when the call's signature verified.
 
 Your signing key is made on first use in `~/.vernot/identity.json` (mode 0600, or
 `$VERNOT_HOME/identity.json`). Trails go to `~/.vernot/trails/` (mode 0600). They hold the

@@ -45,9 +45,9 @@ msg = new_message("tool_call", json.dumps({"sku": "1182", "qty": 40}), metadata=
 envelope = Vernot(me, peers).sign(msg, them.key_id)  # a JSON-safe dict: send it any way you like
 
 receiver = Vernot(them, peers)                       # make it once: it remembers what it has seen
-result = receiver.verify(envelope)
-print(result.verified, result.reject_reason)         # True None
-print(receiver.verify(envelope).reject_reason)       # replay
+result = receiver.verify(envelope, from_=me.key_id)  # the sender you expect
+print(result.actionable, result.reject_reason)        # True None
+print(receiver.verify(envelope, from_=me.key_id).reject_reason)  # replay
 ```
 
 `new_message(type, content)` fills in the id, the timestamp (`YYYY-MM-DDTHH:MM:SS.sssZ`, which
@@ -73,6 +73,9 @@ async with stdio_server() as (read, write):
         await server.run(read, write, server.create_initialization_options())
 ```
 
+To make every tool call carry a person's grant (spec 12.8) for `mcp:tool:<name>`, pass
+`check_delegation=DelegationPolicy(trusted_roots=[person_key_id])` (from `vernot.delegation`) on the server.
+
 ## 5. Or wrap your A2A agent (1 line each)
 
 ```python
@@ -87,11 +90,16 @@ client = ClientFactory(ClientConfig(httpx_client=http)).create(card)
 app = VernotA2AMiddleware(app, Vernot(agent_key, [client_record]))
 ```
 
+The agent gets the verified sender in the `vernot-signer-key-id`, `vernot-signer-agent-id` and
+`vernot-signer-owner` headers (a caller's own copies are removed). Task reads (`GetTask`,
+`SubscribeToTask`) come back signed to the caller of the send that made the task, and the client
+checks them. Pass `check_delegation=DelegationPolicy(...)` to require a person's grant for `a2a:<type>`.
+
 Streaming replies are signed event by event, and the last signed event carries an end mark.
 A dropped, repeated, reordered or edited event ends the stream with JSON-RPC error `-32050`,
 and so does a stream cut short (`vernot: truncated`).
 
-## 6. Or record what a LangChain or OpenAI Agents agent does (1 line)
+## 6. Or record what your agent framework does (1 line)
 
 Every tool call, tool result, handoff and final answer is signed by the agent's key and
 chained to the one before it. Pass the handler or hooks and nothing else changes:
@@ -104,6 +112,23 @@ v = Vernot(me, [])                   # me: the key from step 2
 agent.invoke({"messages": [...]}, config={"callbacks": [VernotCallbackHandler(v, path="trail.jsonl")]})
 result = await Runner.run(agent, "Quote Chicago to Dallas", hooks=VernotRunHooks(v, path="trail.jsonl"))
 ```
+
+The same trail works with the other common Python frameworks. All of them sign the call before
+the tool runs, so with `stamp="required"` a call that could not be stamped never runs:
+
+| Framework | One line | Install |
+|---|---|---|
+| Google ADK | `Runner(..., plugins=[VernotAdkPlugin(v, path="trail.jsonl")])` | `vernot[adk]` |
+| CrewAI | `with VernotCrewHooks(v, path="trail.jsonl") as h: crew.kickoff(); h.output(out)` | `vernot[crewai]` |
+| LlamaIndex | `FunctionAgent(tools=vernot_tools(tools, trail), llm=llm)` | `vernot[llamaindex]` |
+| AutoGen AgentChat | `async for m in vernot_stream(agent.run_stream(task=...), trail): ...` | `vernot[autogen]` |
+| Any tool function | `@signed_tool(trail=trail)` on the function (Pydantic AI, smolagents, your own loop) | none |
+
+`trail` is `Trail(v, path="trail.jsonl")`. Imports: `vernot.adk`, `vernot.crewai`,
+`vernot.llamaindex`, `vernot.autogen`, `vernot.tools`. CrewAI's hooks are global while
+installed. AutoGen's stream is read after the fact, so for `stamp="required"` there wrap the
+tool functions with `signed_tool` too. In TypeScript the same comes for LangChain.js, the OpenAI
+Agents SDK and the Vercel AI SDK (`vernotTools(tools, trail)`).
 
 Each line of `trail.jsonl` holds one signed record. Check a whole trail later, by anyone with
 your public record:
@@ -118,14 +143,30 @@ report.ok, report.problems, report.unanswered_calls
 A changed, missing, reordered or copied-in record fails the check, and so does a trail whose
 key has since been revoked. Address the records to an auditor with `to=auditor_key_id`.
 
-The trail needs no service. Optional hosted receipts for it are described in
-[STAMPING.md](STAMPING.md).
+The trail needs no service. Optional hosted stamps: register the agent's key once, then stamp
+(the API key needs the keys scope; an unregistered key gets `key_unknown`). Steps and every
+refusal: https://cipherandrow.com/stamping.html
+
+```python
+from vernot import Stamper, register_agent_key
+register_agent_key("https://api.vernot.dev", api_key, me, "claims-agent")   # once per key
+out = Stamper("https://api.vernot.dev", api_key, signer_public_key=me.public_key).stamp(envelope)
+```
+
+The stamp queue and receipt checks are described in
+[STAMPING.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-py/STAMPING.md).
+
+To share a trail without its content, record it with `redactable=True` (on `Trail`,
+`VernotCallbackHandler` or `VernotRunHooks`). Arguments and outputs are then signed as salted
+SHA-256 digests, and the values sit beside each record. `redact_trail(records)` drops the values
+and salts; the copy still passes `verify_trail`, and the salt stops anyone checking guesses
+against a digest. Tool names, order and errors stay signed in the clear.
 
 What this proves: these records were signed by this key, in this order, and none were changed,
 reordered or removed from before the last record. Records cut off the end are not detected by
 the chain alone: the shortened trail still checks as `ok`, and only a call left in
 `report.unanswered_calls` hints at it. To catch that, keep the hash of the last record somewhere
-else (a stamp, see [STAMPING.md](STAMPING.md), or a copy held by the auditor). It does not prove
+else (a stamp, see [STAMPING.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-py/STAMPING.md), or a copy held by the auditor). It does not prove
 the tool did what its result says, and an agent holding its own key could have chosen not to
 record something.
 
@@ -148,7 +189,7 @@ X-Wing record lists that suite). To receive, pass your X-Wing seeds as `Vernot(.
 ## Receipts (optional)
 
 Everything above works with no account. If you also want an independent, timestamped receipt
-for a message, see [STAMPING.md](STAMPING.md) (`kit/vernot-py/STAMPING.md` in the repo), which covers the stamp queue and checking a
+for a message, see [STAMPING.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-py/STAMPING.md), which covers the stamp queue and checking a
 receipt offline.
 
 ## Check the caller's SPIFFE ID
@@ -184,5 +225,10 @@ pytest
 ```
 
 `tests/test_vectors.py` runs the spec's test vectors and the RFC 10073 vectors.
-`tests/test_interop.py` and `tests/test_trail_interop.py` check Python and TypeScript against each other; it needs the
-TypeScript checkout (`npm ci` at the repo root) and is skipped without it.
+`tests/test_interop.py`, `tests/test_trail_interop.py`, `tests/test_wire_interop.py` (live MCP and A2A sessions,
+each language on one side), `tests/test_mcp_interop.py` and `tests/test_a2a_interop.py` (delegation, task reads,
+signer headers), `tests/test_commerce_interop.py` (AP2, UCP, ACP evidence) and `tests/test_x402_wag.py` check Python and TypeScript against each other; they need the
+TypeScript checkout (`npm ci` at the repo root) and are skipped without it. The framework tests
+(`test_adk.py`, `test_crewai.py`, `test_llamaindex.py`, `test_autogen.py`) run the real framework with a scripted
+model and are skipped when it is not installed. CrewAI pins `mcp<2`, so install it in its own environment:
+`pip install -e ".[crewai]" pytest pytest-asyncio && pytest tests/test_crewai.py`.

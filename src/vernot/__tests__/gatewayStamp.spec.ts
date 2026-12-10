@@ -9,16 +9,19 @@ import { fromB64url } from "../mcpEnvelope";
 import { ReceiptLog, MemoryLogStore, LocalAttester } from "../receipts/log";
 import { AttestError } from "../receipts/attester";
 import { verifyReceipt, type Receipt } from "../receipts/attestation";
+import { parseReceiptHeader } from "../receipts/receiptHeader";
 import type { KeyRecord, KeyResolver } from "../verifier";
 
 type Json = Record<string, unknown>;
 const TOKEN = "local-test-token";
 const auth = { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" };
-const STAMP_URL = "https://stamps.test/api/vernot/stamp";
+const SIGN_TOKEN = "operator-sign-token-0001";
+const sign = { authorization: `Bearer ${SIGN_TOKEN}`, "content-type": "application/json" };
+const STAMP_URL = "https://stamps.test/v1/stamp";
 const API_KEY = "vk_test_123";
 const ORIGIN = "stamps.test/vernot/v1";
 
-/** A stamp service shaped like POST /api/vernot/stamp, over a real in-memory receipt log. */
+/** A stamp service shaped like POST /v1/stamp, over a real in-memory receipt log. */
 async function stampService(signers: KeyRecord[]) {
   const [attester, logKey] = await Promise.all([generateMLDSA44KeyPair(), generateMLDSA44KeyPair()]);
   const resolver: KeyResolver = { resolve: (id) => signers.find((r) => r.key_id === id) ?? null };
@@ -43,16 +46,17 @@ async function stampService(signers: KeyRecord[]) {
   return { handle, state, verify, log };
 }
 
-async function pair(o: { modeA?: "best_effort" | "required"; apiKeyA?: string; stampB?: boolean; blindA?: boolean; blindRoute?: boolean } = {}) {
+async function pair(o: { modeB?: "best_effort" | "required"; modeA?: "best_effort" | "required"; apiKeyA?: string; stampB?: boolean; blindA?: boolean | "default"; blindRoute?: boolean } = {}) {
   const a = await createIdentity(), b = await createIdentity();
   const svc = await stampService([publicRecord(a), publicRecord(b)]);
   const seen: { json: unknown[]; mcp: Json[]; a2a: Json[] } = { json: [], mcp: [], a2a: [] };
   const resultsA: StampRecord[] = [], resultsB: StampRecord[] = [];
+  const peerReceipt: (string | null)[] = [];
   let gwB: (r: Request) => Promise<Response> = async () => new Response(null, { status: 500 });
   const net = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const req = input instanceof Request ? input : new Request(String(input), init);
     if (req.url === STAMP_URL) return svc.handle(req);
-    if (req.url.startsWith("https://gw-b.example/")) return gwB(req);
+    if (req.url.startsWith("https://gw-b.example/")) { const r = await gwB(req); peerReceipt.push(r.headers.get("vernot-receipt")); return r; }
     const m = await req.json() as Json;
     if (req.url === "http://rates.internal/quote") { seen.json.push(m); return Response.json({ lane: m.lane, rate: 2.15 }); }
     if (req.url === "http://tools.internal/mcp") {
@@ -62,9 +66,11 @@ async function pair(o: { modeA?: "best_effort" | "required"; apiKeyA?: string; s
     seen.a2a.push(m);
     return Response.json({ jsonrpc: "2.0", id: m.id, result: { messageId: "m_reply", role: "ROLE_AGENT", parts: [{ text: "booked" }] } });
   };
+  // Most tests here check full stamps, which an account opts in to; blindA "default" leaves it unset.
+  const blindA = o.blindA === "default" ? undefined : o.blindA ?? false;
   const cfgB: GatewayConfig = {
-    identity: b, peers: [publicRecord(a)], localToken: TOKEN, fetch: net,
-    stamp: o.stampB === false ? undefined : { url: STAMP_URL, apiKey: API_KEY, onResult: (r) => resultsB.push(r) },
+    identity: b, peers: [publicRecord(a)], localToken: TOKEN, signToken: SIGN_TOKEN, fetch: net,
+    stamp: o.stampB === false ? undefined : { url: STAMP_URL, apiKey: API_KEY, mode: o.modeB, blind: false, onResult: (r) => resultsB.push(r) },
     routes: [
       { name: "quote", kind: "json", direction: "in", url: "http://rates.internal/quote" },
       { name: "tools", kind: "mcp", direction: "in", url: "http://tools.internal/mcp" },
@@ -75,8 +81,8 @@ async function pair(o: { modeA?: "best_effort" | "required"; apiKeyA?: string; s
   const gB = createGateway(cfgB);
   gwB = gB;
   const gwA = createGateway({
-    identity: a, peers: [publicRecord(b)], localToken: TOKEN, fetch: net,
-    stamp: { url: STAMP_URL, apiKey: o.apiKeyA ?? API_KEY, mode: o.modeA, store: storeA, blind: o.blindA, onResult: (r) => resultsA.push(r) },
+    identity: a, peers: [publicRecord(b)], localToken: TOKEN, signToken: SIGN_TOKEN, fetch: net,
+    stamp: { url: STAMP_URL, apiKey: o.apiKeyA ?? API_KEY, mode: o.modeA, store: storeA, blind: blindA, onResult: (r) => resultsA.push(r) },
     routes: [
       { name: "quote", kind: "json", direction: "out", url: "https://gw-b.example/in/quote", peer: b.keyId, blind: o.blindRoute },
       { name: "tools", kind: "mcp", direction: "out", url: "https://gw-b.example/in/tools", peer: b.keyId },
@@ -86,7 +92,7 @@ async function pair(o: { modeA?: "best_effort" | "required"; apiKeyA?: string; s
   const post = (gw: (r: Request) => Promise<Response>, path: string, body: unknown, headers: Record<string, string> = auth) =>
     gw(new Request(`http://gw.local${path}`, { method: "POST", headers, body: JSON.stringify(body) }));
   const drain = async () => { await gwA.drain(); await gB.drain(); };
-  return { a, b, svc, seen, gwA, gwB: gB, post, drain, resultsA, resultsB, storeA };
+  return { a, b, svc, seen, gwA, gwB: gB, post, drain, resultsA, resultsB, storeA, peerReceipt };
 }
 
 const shaHex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -144,7 +150,7 @@ describe("gateway stamping", () => {
 
   it("stamps what /v1/sign signs", async () => {
     const t = await pair({ modeA: "required" });
-    const res = await t.post(t.gwA, "/v1/sign", { message: { content: "hello" }, to: t.b.keyId });
+    const res = await t.post(t.gwA, "/v1/sign", { message: { content: "hello" }, to: t.b.keyId }, sign);
     expect(res.status).toBe(200);
     expect(res.headers.get("vernot-stamp")).toBe("stamped");
     const env = ((await res.json()) as { envelope: Json }).envelope;
@@ -184,32 +190,32 @@ describe("gateway stamping", () => {
     // A signer the stamp service does not know is refused with its reason.
     const stranger: VernotIdentity = await createIdentity();
     const gw = createGateway({
-      identity: stranger, peers: [publicRecord(t.b)], localToken: TOKEN, routes: [],
+      identity: stranger, peers: [publicRecord(t.b)], localToken: TOKEN, signToken: SIGN_TOKEN, routes: [],
       fetch: (i, init) => t.svc.handle(new Request(String(i), init)),
-      stamp: { url: STAMP_URL, apiKey: API_KEY, mode: "required" },
+      stamp: { url: STAMP_URL, apiKey: API_KEY, mode: "required", blind: false },
     });
-    const res = await t.post(gw, "/v1/sign", { message: { content: "hi" }, to: t.b.keyId });
+    const res = await t.post(gw, "/v1/sign", { message: { content: "hi" }, to: t.b.keyId }, sign);
     expect(await res.json()).toEqual({ error: "stamp_failed", reason: "key_unknown" });
 
     let other: Receipt | null = null;
     const liar = createGateway({
-      identity: t.a, peers: [publicRecord(t.b)], localToken: TOKEN, routes: [],
+      identity: t.a, peers: [publicRecord(t.b)], localToken: TOKEN, signToken: SIGN_TOKEN, routes: [],
       fetch: async (i, init) => {
         const r = await t.svc.handle(new Request(String(i), init));
         const body = await r.json() as { receipt: Receipt };
         if (!other) { other = body.receipt; return Response.json(body); }
         return Response.json({ stamped: true, receipt: other });
       },
-      stamp: { url: STAMP_URL, apiKey: API_KEY, mode: "required" },
+      stamp: { url: STAMP_URL, apiKey: API_KEY, mode: "required", blind: false },
     });
-    expect((await t.post(liar, "/v1/sign", { message: { content: "one" }, to: t.b.keyId })).status).toBe(200);
-    expect(await (await t.post(liar, "/v1/sign", { message: { content: "two" }, to: t.b.keyId })).json()).toEqual({ error: "stamp_failed", reason: "receipt_mismatch" });
+    expect((await t.post(liar, "/v1/sign", { message: { content: "one" }, to: t.b.keyId }, sign)).status).toBe(200);
+    expect(await (await t.post(liar, "/v1/sign", { message: { content: "two" }, to: t.b.keyId }, sign)).json()).toEqual({ error: "stamp_failed", reason: "receipt_mismatch" });
   });
 
   it("blind mode: only key_id, mu and the signature reach the stamp service; the receipt verifies against the wire", async () => {
     const t = await pair({ modeA: "required", blindA: true, stampB: false });
     const secret = "lane CHI-DAL rate 2.10 for ACME";
-    const res = await t.post(t.gwA, "/v1/sign", { message: { content: secret }, to: t.b.keyId });
+    const res = await t.post(t.gwA, "/v1/sign", { message: { content: secret }, to: t.b.keyId }, sign);
     expect(res.status).toBe(200);
     expect(res.headers.get("vernot-stamp")).toBe("stamped");
     const wire = fromB64url(((await res.json()) as { envelope: Json }).envelope.wire as string);
@@ -224,6 +230,15 @@ describe("gateway stamping", () => {
     expect(await t.svc.verify(rec.receipt!, wire)).toMatchObject({ ok: true });
     // The local lookup is by the wire's hash, blind or not.
     expect((await t.gwA(new Request(`http://gw.local/v1/receipts/${await shaHex(wire)}`, { headers: auth }))).status).toBe(200);
+  });
+
+  it("blind is the default: with no blind setting only blind requests leave the gateway", async () => {
+    const t = await pair({ modeA: "required", blindA: "default", stampB: false });
+    const res = await t.post(t.gwA, "/v1/sign", { message: { content: "lane CHI-DAL" }, to: t.b.keyId }, sign);
+    expect(res.status).toBe(200);
+    expect(t.svc.state.wires).toHaveLength(1);
+    expect(t.svc.state.wires[0][0]).toBe(0xb1);
+    expect(t.resultsA[0]).toMatchObject({ status: "stamped", blind: true });
   });
 
   it("a route can switch blind on for its own traffic", async () => {
@@ -243,12 +258,58 @@ describe("gateway stamping", () => {
     expect(() => createGateway({ ...base, format: "json", stamp: { url: STAMP_URL, apiKey: API_KEY } })).toThrow(/binary/);
     expect(() => createGateway({ ...base, stamp: { url: "http://stamps.test/x", apiKey: API_KEY } })).toThrow(/https/);
     expect(() => createGateway({ ...base, stamp: { url: STAMP_URL, apiKey: "" } })).toThrow(/apiKey/);
-    expect(() => createGateway({ ...base, stamp: { url: "http://localhost:8787/api/vernot/stamp", apiKey: API_KEY } })).not.toThrow();
+    expect(() => createGateway({ ...base, stamp: { url: "http://localhost:8787/v1/stamp", apiKey: API_KEY } })).not.toThrow();
   });
 
   it("finds only this gateway's envelopes", () => {
     const mine = { vernot: 1, format: "NQ2", key_id: "a".repeat(64), wire: "AA" };
     const theirs = { ...mine, key_id: "b".repeat(64) };
     expect(ownEnvelopes({ x: [mine, { _meta: { "vernot/envelope": theirs } }], y: { metadata: { e: mine } } }, "a".repeat(64))).toHaveLength(2);
+  });
+});
+
+describe("gateway Vernot-Receipt header (spec 10.4.2)", () => {
+  const pointer = (r: StampRecord) => ({ message_sha256: r.message_sha256, log_id: r.receipt!.attestation.log_id, log_index: r.receipt!.attestation.log_index });
+
+  for (const [kind, path, body] of [
+    ["json", "/out/quote", { lane: "CHI-DAL" }],
+    ["mcp", "/out/tools", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quote", arguments: { lane: "X" } } }],
+    ["a2a", "/out/agent", { jsonrpc: "2.0", id: 3, method: "message/send", params: { message: { messageId: "m_1", role: "ROLE_USER", parts: [{ text: "book" }] } } }],
+  ] as const) {
+    it(`required mode, ${kind}: the peer's reply points at its receipt, which verifies against the wire`, async () => {
+      const t = await pair({ modeA: "required", modeB: "required" });
+      const res = await t.post(t.gwA, path, body);
+      expect(res.status).toBe(200);
+      expect(t.resultsB).toHaveLength(1);
+      const recB = t.resultsB[0];
+      expect(t.peerReceipt.filter(Boolean).map((h) => parseReceiptHeader(h!))).toEqual([[pointer(recB)]]);
+      // The pointer finds the receipt in the log, and it verifies against the wire B sent.
+      const got = await t.svc.log.receipt(recB.receipt!.attestation.log_index);
+      await allVerify(t, [{ ...recB, receipt: got }]);
+    });
+  }
+
+  it("required mode: the local caller gets the pointer to its own request's receipt", async () => {
+    const t = await pair({ modeA: "required" });
+    const res = await t.post(t.gwA, "/out/quote", { lane: "CHI-DAL" });
+    expect(res.status).toBe(200);
+    expect(parseReceiptHeader(res.headers.get("vernot-receipt")!)).toEqual([pointer(t.resultsA[0])]);
+    const signed = await t.post(t.gwA, "/v1/sign", { message: { content: "hello" }, to: t.b.keyId }, sign);
+    expect(parseReceiptHeader(signed.headers.get("vernot-receipt")!)).toEqual([pointer(t.resultsA[1])]);
+  });
+
+  it("blind stamps are marked blind", async () => {
+    const t = await pair({ modeA: "required", blindA: true });
+    const res = await t.post(t.gwA, "/out/quote", { lane: "CHI-DAL" });
+    expect(parseReceiptHeader(res.headers.get("vernot-receipt")!)).toEqual([{ ...pointer(t.resultsA[0]), blind: true }]);
+  });
+
+  it("best effort sends no pointer, only vernot-stamp: pending", async () => {
+    const t = await pair();
+    const res = await t.post(t.gwA, "/out/quote", { lane: "CHI-DAL" });
+    expect(res.headers.get("vernot-stamp")).toBe("pending");
+    expect(res.headers.get("vernot-receipt")).toBeNull();
+    await t.drain();
+    expect(t.peerReceipt).toEqual([null]);
   });
 });

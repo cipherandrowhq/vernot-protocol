@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: aynı ajan mesajı yarıdan az baytla",
  "seoTitle": "VERNOT-N ikili format: ajan mesajları %58 ila %64 daha küçük, kayıpsız",
  "description": "VERNOT-N, kısa yapılandırılmış bir ajan mesajını JSON'dan %58 ila %64 daha az baytla paketler ve alan alan geri çözer. Ölçülen boyutlar, nerede işe yaradığı ve nerede yaramadığı.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "VERNOT-N nedir?",
-   "VERNOT-N, spesifikasyon draft-00'da tanımlanan bir VERNOT mesajının kompakt ikili kodlamasıdır. JSON biçimiyle (VERNOT-J) aynı alanları taşır ve onlara tam olarak geri çözülür."
+   "VERNOT-N, spesifikasyon v0.1'da tanımlanan bir VERNOT mesajının kompakt ikili kodlamasıdır. JSON biçimiyle (VERNOT-J) aynı alanları taşır ve onlara tam olarak geri çözülür."
   ],
   [
    "VERNOT-N, JSON'dan ne kadar küçüktür?",

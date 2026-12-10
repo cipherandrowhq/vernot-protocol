@@ -51,10 +51,14 @@ export interface A2AVernotOptions extends VernotConfig {
   to?: string;
   /** Server side: messages must carry a person's grant (spec 12.8) that allows `a2a:<type>`; caveats see `{ parts }`. */
   checkDelegation?: DelegationPolicy;
+  /** Client side: extra metadata signed into each message sent. The binding keys (a2a_*, in_reply_to) win. */
+  metadata?: Record<string, string>;
 }
 
 type Json = Record<string, unknown>;
 type FetchFn = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+/** A vernotFetch. The third argument adds signed metadata to this one send (over `metadata`). */
+export type VernotA2AFetch = (input: string | URL | Request, init?: RequestInit, call?: { metadata?: Record<string, string> }) => Promise<Response>;
 
 /** Thrown inside a result walk to refuse the reply with a VERNOT reason. */
 class Refused extends Error {
@@ -63,8 +67,9 @@ class Refused extends Error {
 
 const now = (v: Vernot) => new Date((v.config.now ?? Date.now)()).toISOString();
 
-async function signMessage(v: Vernot, m: A2AMessage, to: string, inReplyTo?: string, stream?: A2AStreamPosition, fresh = false): Promise<A2AMessage> {
+async function signMessage(v: Vernot, m: A2AMessage, to: string, inReplyTo?: string, stream?: A2AStreamPosition, fresh = false, extra?: Record<string, string>): Promise<A2AMessage> {
   const msg = await a2aMessageToVernot(m, { inReplyTo, timestamp: now(v), stream, ...(fresh ? { vernotId: freshId("msg") } : {}) });
+  if (extra) msg.metadata = { ...extra, ...msg.metadata };
   const env = await v.sign(msg, to);
   const extensions = m.extensions?.includes(VERNOT_SIGN_EXT) ? m.extensions : [...(m.extensions ?? []), VERNOT_SIGN_EXT];
   return { ...m, extensions, metadata: { ...(m.metadata ?? {}), [A2A_META_KEY]: env } };
@@ -286,14 +291,14 @@ async function countItems(body: Json): Promise<number> {
 // ─── Client ─────────────────────────────────────────────────────────────────
 
 /** Client side: a fetch that signs outgoing A2A messages and verifies the agent's replies. */
-export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch): FetchFn {
+export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch): VernotA2AFetch {
   if (!opts.to) throw new TypeError("vernotFetch: set `to` to the agent's signing key_id");
   const v = vernot(opts);
   const to = opts.to;
   const require = opts.requireSigned !== false;
   // taskId -> id of the signed send that made it, so a later task read is checked against it.
   const tasks = new TaskMap<string>();
-  return async (input, init) => {
+  return async (input, init, call) => {
     const text = typeof init?.body === "string" ? init.body : null;
     let req: Json | null = null;
     try { req = text ? JSON.parse(text) : null; } catch { req = null; }
@@ -307,7 +312,8 @@ export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch):
     let res: Response;
     if (isSend) {
       const sent = params!.message as A2AMessage;
-      const signed = await signMessage(v, { ...sent, messageId: sent.messageId || freshId("msg") }, to);
+      const extra = call?.metadata ? { ...opts.metadata, ...call.metadata } : opts.metadata;
+      const signed = await signMessage(v, { ...sent, messageId: sent.messageId || freshId("msg") }, to, undefined, undefined, false, extra);
       sentId = signed.messageId;
       const headers = new Headers(init?.headers);
       headers.set("A2A-Extensions", VERNOT_SIGN_EXT);

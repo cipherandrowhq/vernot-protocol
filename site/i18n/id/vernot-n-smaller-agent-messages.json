@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: pesan agen yang sama dalam kurang dari separuh byte",
  "seoTitle": "Format biner VERNOT-N: pesan agen 58 sampai 64% lebih kecil, tanpa kehilangan data",
  "description": "VERNOT-N mengemas pesan agen terstruktur yang pendek menjadi 58 sampai 64% lebih sedikit byte daripada JSON dan didekode kembali kolom demi kolom. Ukuran yang diukur, di mana ia membantu dan di mana tidak.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "Apa itu VERNOT-N?",
-   "VERNOT-N adalah pengodean biner ringkas dari pesan VERNOT, didefinisikan dalam spesifikasi draft-00. VERNOT-N membawa kolom yang sama dengan bentuk JSON (VERNOT-J) dan didekode kembali persis menjadi kolom-kolom itu."
+   "VERNOT-N adalah pengodean biner ringkas dari pesan VERNOT, didefinisikan dalam spesifikasi v0.1. VERNOT-N membawa kolom yang sama dengan bentuk JSON (VERNOT-J) dan didekode kembali persis menjadi kolom-kolom itu."
   ],
   [
    "Seberapa kecil VERNOT-N dibandingkan JSON?",

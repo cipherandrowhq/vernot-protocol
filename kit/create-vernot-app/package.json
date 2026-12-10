@@ -1,0 +1,38 @@
+{
+  "name": "create-vernot-app",
+  "version": "0.2.0",
+  "description": "A working VERNOT agent in one command: signs what it does, checks it offline, and stamps it with an API key.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "create-vernot-app": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "templates/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "homepage": "https://vernot.dev/quickstart.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/create-vernot-app"
+  },
+  "keywords": [
+    "vernot",
+    "ai-agents",
+    "post-quantum",
+    "ml-dsa",
+    "signing",
+    "mcp",
+    "a2a"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

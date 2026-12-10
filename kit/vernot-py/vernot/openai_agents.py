@@ -45,11 +45,11 @@ class VernotRunHooks(RunHooks):
 
     def __init__(self, v: Optional[Vernot] = None, *, trail: Optional[Trail] = None, to: Optional[str] = None,
                  path: Optional[str] = None, stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort",
-                 record_output: bool = True):
+                 record_output: bool = True, redactable: bool = False):
         if trail is None:
             if v is None:
                 raise TypeError("VernotRunHooks: pass a Vernot or a Trail")
-            trail = Trail(v, to=to, path=path, stamper=stamper, stamp=stamp)
+            trail = Trail(v, to=to, path=path, stamper=stamper, stamp=stamp, redactable=redactable)
         self.trail = trail
         self.record_output = record_output
 

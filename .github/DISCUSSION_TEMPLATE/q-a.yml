@@ -1,0 +1,23 @@
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: "Never paste a secret key, an API key or a message you can't share. A public key id is fine."
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you are trying to do and what you tried.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code or error
+      description: The smallest snippet, wire bytes or error code that shows it.
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Versions
+      description: Package and version (for example @vernotprotocol/sdk 0.2.0), Node or Python version.

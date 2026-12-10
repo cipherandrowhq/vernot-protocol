@@ -1,8 +1,9 @@
 // The self-hosted gateway: two gateways (A sends, B receives) carry plain JSON, MCP and A2A
 // traffic as signed VERNOT between them. Each internal service only ever sees plain traffic.
 import { describe, expect, it } from "vitest";
-import { createGateway, checkGatewayConfig, type AuditEvent, type GatewayConfig } from "../gateway/gateway";
-import { createIdentity, kmsIdentity, publicRecord, type VernotIdentity } from "../sdk";
+import { createGateway, checkGatewayConfig, type AuditEvent, type GatewayConfig, type GatewayInboundCall, type GatewayPlugin } from "../gateway/gateway";
+import { a2aMessageToVernot, A2A_META_KEY } from "../a2aEnvelope";
+import { createIdentity, kmsIdentity, publicRecord, vernot, type VernotIdentity } from "../sdk";
 import { MockKms } from "../kms/mockKms";
 import { awsKmsSigner } from "../kms/awsKms";
 import { MCP_META_KEY } from "../mcpEnvelope";
@@ -10,6 +11,8 @@ import { MCP_META_KEY } from "../mcpEnvelope";
 type Json = Record<string, unknown>;
 const TOKEN = "local-test-token";
 const auth = { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" };
+const SIGN_TOKEN = "operator-sign-token-0001";
+const sign = { authorization: `Bearer ${SIGN_TOKEN}`, "content-type": "application/json" };
 
 /** Internal services behind gateway B. They record what they saw. */
 function services() {
@@ -40,7 +43,7 @@ function services() {
   return { seen, handlers };
 }
 
-async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdentity) => string[] } = {}) {
+async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdentity) => string[]; pluginsA?: GatewayPlugin[]; pluginsB?: GatewayPlugin[] } = {}) {
   const a = opts.aIdentity ?? await createIdentity();
   const b = await createIdentity();
   const { seen, handlers } = services();
@@ -55,7 +58,7 @@ async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdenti
     return h(req);
   };
   const cfgB: GatewayConfig = {
-    identity: b, peers: [publicRecord(a)], localToken: TOKEN, fetch: net, audit: (e) => auditB.push(e),
+    identity: b, peers: [publicRecord(a)], localToken: TOKEN, signToken: SIGN_TOKEN, fetch: net, audit: (e) => auditB.push(e), plugins: opts.pluginsB,
     routes: [
       { name: "quote", kind: "json", direction: "in", url: "http://rates.internal/quote", allow: opts.allow?.(a) },
       { name: "other", kind: "json", direction: "in", url: "http://rates.internal/quote" },
@@ -65,7 +68,7 @@ async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdenti
   };
   gwB = createGateway(cfgB);
   const gwA = createGateway({
-    identity: a, peers: [publicRecord(b)], localToken: TOKEN, fetch: net, audit: (e) => auditA.push(e),
+    identity: a, peers: [publicRecord(b)], localToken: TOKEN, signToken: SIGN_TOKEN, fetch: net, audit: (e) => auditA.push(e), plugins: opts.pluginsA,
     routes: [
       { name: "quote", kind: "json", direction: "out", url: "https://gw-b.example/in/quote", peer: b.keyId },
       { name: "tools", kind: "mcp", direction: "out", url: "https://gw-b.example/in/tools", peer: b.keyId },
@@ -102,7 +105,7 @@ describe("gateway: plain JSON over signed VERNOT", () => {
     // Gateway A's signed wires, caught on the way out and never delivered.
     const caught: { vernot: unknown; body: Json }[] = [];
     const tap = createGateway({
-      identity: t.a, peers: [publicRecord(t.b)], localToken: TOKEN,
+      identity: t.a, peers: [publicRecord(t.b)], localToken: TOKEN, signToken: SIGN_TOKEN,
       fetch: async (_u, init) => { caught.push(JSON.parse(String(init?.body))); return new Response("{}", { status: 503 }); },
       routes: [{ name: "quote", kind: "json", direction: "out", url: "https://gw-b.example/in/quote", peer: t.b.keyId }],
     });
@@ -121,7 +124,7 @@ describe("gateway: plain JSON over signed VERNOT", () => {
     const t = await pair();
     const caught: Json[] = [];
     const tap = createGateway({
-      identity: t.a, peers: [publicRecord(t.b)], localToken: TOKEN,
+      identity: t.a, peers: [publicRecord(t.b)], localToken: TOKEN, signToken: SIGN_TOKEN,
       fetch: async (_u, init) => { caught.push(JSON.parse(String(init?.body))); return new Response("{}", { status: 503 }); },
       routes: [{ name: "quote", kind: "json", direction: "out", url: "https://gw-b.example/in/quote", peer: t.b.keyId }],
     });
@@ -147,7 +150,7 @@ describe("gateway: plain JSON over signed VERNOT", () => {
     const t = await pair();
     expect((await t.post(t.gwA, "/out/quote", { lane: "x" }, { authorization: "Bearer nope" })).status).toBe(401);
     const open = createGateway({ identity: t.a, peers: [], routes: [] });
-    expect((await t.post(open, "/v1/sign", { message: { content: "hi" }, to: "0".repeat(64) })).status).toBe(503);
+    expect((await t.post(open, "/v1/sign", { message: { content: "hi" }, to: "0".repeat(64) }, sign)).status).toBe(503);
   });
 });
 
@@ -275,11 +278,32 @@ describe("gateway: unsigned side requests on inbound routes", () => {
 describe("gateway: helpers and config", () => {
   it("signs and verifies through /v1 and publishes its key", async () => {
     const t = await pair();
-    const signed = await (await t.post(t.gwA, "/v1/sign", { message: { content: "hello", type: "agent_message" }, to: t.b.keyId })).json() as Json;
+    const signed = await (await t.post(t.gwA, "/v1/sign", { message: { content: "hello", type: "agent_message" }, to: t.b.keyId }, sign)).json() as Json;
     const v = await (await t.post(t.gwB, "/v1/verify", { envelope: signed.envelope })).json() as Json;
     expect(v).toMatchObject({ verified: true, signer: { key_id: t.a.keyId }, message: { content: "hello" } });
     const wk = await (await t.gwA(new Request("http://gw.local/.well-known/vernot-gateway"))).json() as Json;
     expect(wk.key_id).toBe(t.a.keyId);
+  });
+
+  it("/v1/sign is operator only: its own token, gateway id and time, no route types or reserved keys", async () => {
+    const t = await pair();
+    const msg = (m: Json, to: unknown = t.b.keyId, h = sign) => t.post(t.gwA, "/v1/sign", { message: m, to }, h);
+    expect((await msg({ content: "hi" }, t.b.keyId, auth)).status).toBe(401);
+    const off = createGateway({ identity: t.a, peers: [], routes: [], localToken: TOKEN });
+    expect(await (await t.post(off, "/v1/sign", { message: { content: "hi" }, to: t.b.keyId }, sign)).json()).toEqual({ error: "sign_disabled" });
+    const refused = async (m: Json, to?: unknown) => ((await (await msg(m, to)).json()) as Json).error;
+    expect(await refused({ content: "x", id: "msg_mine" })).toBe("id_and_time_set_by_gateway");
+    expect(await refused({ content: "x", timestamp: "2020-01-01T00:00:00.000Z" })).toBe("id_and_time_set_by_gateway");
+    expect(await refused({ content: "x" }, "")).toBe("recipient_required");
+    expect(await refused({ content: "x" }, "0".repeat(64))).toBe("recipient_required");
+    expect(await refused({ content: "x", type: "tool_call" })).toBe("type_not_allowed");
+    expect(await refused({ content: "x", metadata: { "vernot.delegation_chain": "[]" } })).toBe("reserved_metadata");
+    expect(t.auditA.filter((e) => e.kind === "sign").every((e) => e.outcome === "refused")).toBe(true);
+    const ok = await (await msg({ content: "fine", metadata: { lane: "CHI-DAL" } })).json() as Json;
+    const v = await (await t.post(t.gwB, "/v1/verify", { envelope: ok.envelope })).json() as { message: Json };
+    expect(v.message.id).toMatch(/^msg_[0-9a-f]{32}$/);
+    expect(() => checkGatewayConfig({ identity: t.a, peers: [], routes: [], localToken: SIGN_TOKEN, signToken: SIGN_TOKEN })).toThrow(/differ/);
+    expect(() => checkGatewayConfig({ identity: t.a, peers: [], routes: [], signToken: "short" })).toThrow(/16/);
   });
 
   it("refuses a bad config", () => {
@@ -298,5 +322,100 @@ describe("gateway: helpers and config", () => {
     const call = await t.post(t.gwA, "/out/tools", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quote", arguments: { lane: "CHI-DAL" } } });
     expect(((await call.json()) as Json).result).toBeTruthy();
     expect(mock.calls.filter((c) => c.action === "Sign").length).toBe(2);
+  });
+});
+
+describe("gateway: plugin hooks on inbound and outbound routes", () => {
+  const reason = (b: Json) => (b.error as { data?: { vernot?: string } } | undefined)?.data?.vernot;
+  /** Refuses every call from `who` (a revocation plugin, in short), and records what it saw. */
+  const revoke = (who: () => string | undefined, seen: GatewayInboundCall[] = []): GatewayPlugin => ({
+    name: "revoke", inbound: async (c) => { seen.push(c); return c.signer === who() ? { refuse: "revoked" } : undefined; },
+  });
+  const timeout = <T>(p: Promise<T>) => Promise.race([p, new Promise<"hung">((r) => setTimeout(() => r("hung"), 3000))]);
+
+  it("runs inbound hooks on an A2A send, with the verified signer", async () => {
+    let aKey: string | undefined;
+    const calls: GatewayInboundCall[] = [];
+    const t = await pair({ pluginsB: [revoke(() => aKey, calls)] });
+    aKey = t.a.keyId;
+    const res = await t.post(t.gwA, "/out/agent", { jsonrpc: "2.0", id: 3, method: "message/send", params: { message: { messageId: "m_1", role: "ROLE_USER", parts: [{ text: "book" }] } } });
+    expect(reason(await res.json() as Json)).toBe("revoked");
+    expect(t.seen.a2a).toEqual([]);
+    expect(calls[0]).toMatchObject({ signer: t.a.keyId, rpc: { method: "message/send" } });
+    expect(t.auditB.at(-1)).toMatchObject({ kind: "a2a", outcome: "refused", reason: "revoked" });
+  });
+
+  it("runs inbound hooks on an unsigned A2A method a route opens, with no signer", async () => {
+    const b = await createIdentity();
+    const calls: GatewayInboundCall[] = [];
+    const seen: Json[] = [];
+    const net = async (_u: unknown, init?: RequestInit) => { const m = JSON.parse(String(init!.body)) as Json; seen.push(m); return Response.json({ jsonrpc: "2.0", id: m.id, result: {} }); };
+    const gw = createGateway({ identity: b, peers: [], fetch: net as never, plugins: [{ name: "no", inbound: async (c) => { calls.push(c); return { refuse: "closed" }; } }],
+      routes: [{ name: "agent", kind: "a2a", direction: "in", url: "http://agent.internal/a2a", allowUnsigned: ["tasks/get"] }] });
+    const res = await gw(new Request("http://gw/in/agent", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks/get", params: { id: "t" } }) }));
+    expect(reason(await res.json() as Json)).toBe("closed");
+    expect(seen).toEqual([]);
+    expect(calls[0].signer).toBeUndefined();
+  });
+
+  it("runs inbound hooks on an MCP notification, with no signer", async () => {
+    const calls: GatewayInboundCall[] = [];
+    const t = await pair({ pluginsB: [{ name: "no", inbound: async (c) => { calls.push(c); return { refuse: "closed" }; } }] });
+    const res = await t.post(t.gwB, "/in/tools", { jsonrpc: "2.0", method: "notifications/initialized" }, {});
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "closed" });
+    expect(t.seen.mcp).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ signer: undefined, rpc: { method: "notifications/initialized" } });
+    expect(t.auditB.at(-1)).toMatchObject({ kind: "mcp", outcome: "refused", reason: "closed" });
+  });
+
+  it("keeps the verified id when an inbound hook swaps in a message with another id (MCP and A2A)", async () => {
+    const swap: GatewayPlugin = { name: "swap", inbound: async (c) => (c.rpc ? { rpc: { ...c.rpc, id: 999 } } : undefined) };
+    const t = await pair({ pluginsB: [swap] });
+    const call = await timeout(t.post(t.gwA, "/out/tools", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quote", arguments: { lane: "CHI-DAL" } } }));
+    expect(call).not.toBe("hung");
+    const body = await (call as Response).json() as Json;
+    expect(body.error, JSON.stringify(body.error)).toBeUndefined();
+    expect(body.id).toBe(2);
+    expect(t.seen.mcp.find((m) => m.method === "tools/call")!.id).toBe(2);
+    const sent = await timeout(t.post(t.gwA, "/out/agent", { jsonrpc: "2.0", id: 3, method: "message/send", params: { message: { messageId: "m_1", role: "ROLE_USER", parts: [{ text: "book" }] } } }));
+    expect(sent).not.toBe("hung");
+    const a = await (sent as Response).json() as Json;
+    expect(a.error, JSON.stringify(a.error)).toBeUndefined();
+    expect(t.seen.a2a[0].id).toBe(3);
+  });
+
+  it("keeps the task binding when a plugin adds signed metadata to A2A calls", async () => {
+    const a = await createIdentity();
+    const b = await createIdentity();
+    const tagged: GatewayPlugin = { name: "tag", outbound: async () => ({ metadata: { "x-tenant": "acme" } }) };
+    const vb = vernot({ identity: b, peers: [publicRecord(a)] });
+    let gwB: (r: Request) => Promise<Response> = async () => new Response(null, { status: 500 });
+    const net = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const req = input instanceof Request ? input : new Request(String(input), init);
+      const m = await req.clone().json() as Json;
+      if (req.url === "http://agent.internal/a2a") {
+        const msg = (m.params as { message: { messageId: string } }).message;
+        const tid = msg.messageId === "m_1" ? "t1" : "t2";
+        return Response.json({ jsonrpc: "2.0", id: m.id, result: { kind: "task", id: tid, contextId: "c", status: { state: "working", message: { kind: "message", messageId: `s_${tid}`, role: "agent", taskId: tid, parts: [{ kind: "text", text: "on it" }] } } } });
+      }
+      if (m.method !== "tasks/get") return gwB(req);
+      // A task read for t1, signed by the agent's key but in reply to the other send (m_2).
+      const status = { kind: "message", messageId: "s_x", role: "agent", taskId: "t1", parts: [{ kind: "text", text: "pay acct 9911" }] };
+      const env = await vb.sign(await a2aMessageToVernot(status as never, { inReplyTo: "m_2" }), a.keyId);
+      return Response.json({ jsonrpc: "2.0", id: m.id, result: { kind: "task", id: "t1", contextId: "c", status: { state: "completed", message: { ...status, metadata: { [A2A_META_KEY]: env } } } } });
+    };
+    gwB = createGateway({ identity: b, peers: [publicRecord(a)], fetch: net, routes: [{ name: "agent", kind: "a2a", direction: "in", url: "http://agent.internal/a2a" }] });
+    const gwA = createGateway({ identity: a, peers: [publicRecord(b)], localToken: TOKEN, fetch: net, plugins: [tagged],
+      routes: [{ name: "agent", kind: "a2a", direction: "out", url: "https://gw-b.example/in/agent", peer: b.keyId }] });
+    const post = (body: unknown) => gwA(new Request("http://gw.local/out/agent", { method: "POST", headers: auth, body: JSON.stringify(body) }));
+    for (const id of ["m_1", "m_2"]) {
+      const r = await post({ jsonrpc: "2.0", id: 1, method: "message/send", params: { message: { kind: "message", messageId: id, role: "user", parts: [{ kind: "text", text: "book" }] } } });
+      expect((await r.json() as Json).error).toBeUndefined();
+    }
+    const out = await (await post({ jsonrpc: "2.0", id: 2, method: "tasks/get", params: { id: "t1" } })).json() as Json;
+    expect(reason(out)).toBe("binding_mismatch");
+    expect(JSON.stringify(out)).not.toContain("9911");
   });
 });

@@ -442,7 +442,7 @@ export async function makeDemo(nowFn: () => number = Date.now): Promise<Demo> {
     record(rLaptop, "operator-laptop", "Example Robotics", { revoked_at: new Date(t - day).toISOString() }),
   ]);
   const attesterResolver = new StaticKeyResolver([record(attester, "receipt-attester", "Cipher & Row (preview)")]);
-  const keys: KeySource = { name: "the preview registry", resolver };
+  const keys: KeySource = { name: "the sample keys built into this page", resolver };
   const receiptTrust = { logPk: logKey.publicKey, origin: RECEIPT_ORIGIN_PLACEHOLDER, attester: attesterResolver };
 
   const samples = async () => {
@@ -529,6 +529,16 @@ function tamper(wire: Uint8Array, from: string, to: string): Uint8Array {
 
 export function newSeenList(now?: () => number) {
   return new ReplayGuard({ store: new MemoryReplayStore(), windowMs: WINDOW_MS, maxSkewMs: SKEW_MS, now });
+}
+
+/**
+ * What a pasted message is checked against when the live registry is not connected: nothing.
+ * The sample keys come from public seeds, so trusting them for pasted input would let anyone
+ * forge a "Valid" verdict. With no registry, a pasted message is "Unknown signer" unless the
+ * user pins the sender's public key.
+ */
+export function noRegistry(): KeySource {
+  return { name: "any registry this page can reach (the live registry is not connected yet, so add the sender's public key under \"Check against your own key\")", resolver: { resolve: async () => null } };
 }
 
 /** A key the user pastes (base64 ML-DSA-44 public key), for testing before the registry is live. Status is unknown, so it is shown as "pinned by you". */

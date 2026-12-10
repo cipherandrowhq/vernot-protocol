@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: cùng một thông điệp agent với chưa đến một nửa số byte",
  "seoTitle": "Định dạng nhị phân VERNOT-N: thông điệp agent nhỏ hơn 58 đến 64%, không mất dữ liệu",
  "description": "VERNOT-N nén một thông điệp agent có cấu trúc ngắn xuống ít hơn 58 đến 64% byte so với JSON và giải mã lại đúng từng trường. Kích thước đo được, khi nào hiệu quả và khi nào không.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "VERNOT-N là gì?",
-   "VERNOT-N là cách mã hóa nhị phân gọn của một thông điệp VERNOT, được định nghĩa trong bản đặc tả draft-00. Nó mang các trường giống dạng JSON (VERNOT-J) và giải mã lại về đúng các trường đó."
+   "VERNOT-N là cách mã hóa nhị phân gọn của một thông điệp VERNOT, được định nghĩa trong bản đặc tả v0.1. Nó mang các trường giống dạng JSON (VERNOT-J) và giải mã lại về đúng các trường đó."
   ],
   [
    "VERNOT-N nhỏ hơn JSON bao nhiêu?",

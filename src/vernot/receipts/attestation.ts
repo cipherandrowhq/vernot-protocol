@@ -13,7 +13,8 @@ import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "../../lib/hex";
 import { VERSION } from "../codebook";
-import { ML_DSA44_SIG_SIZE, KEY_ID_SIZE, decodeVernotNQ, decodeVernotNQ2, decodeVernotNQ3 } from "../encoderNQ";
+import { ML_DSA44_SIG_SIZE, KEY_ID_SIZE, nqSigSize, decodeVernotNQ, decodeVernotNQ2, decodeVernotNQ3, decodeVernotNQ4, decodeVernotNQLevel } from "../encoderNQ";
+import { levelForVersion } from "../mlDsaLevels";
 import { verifySuite3Signature } from "../bqeSuite3";
 import { jcs, b64url, fromB64url } from "../mcpEnvelope";
 import { keyAllowsFormat, resolveKey, keyTrustedAt, revocationCutoff, type KeyResolver, type KeyRecord } from "../verifier";
@@ -27,7 +28,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const RULE_SET = /^[a-z0-9][a-z0-9._-]*@[0-9][0-9a-z.]*$/;
 
-export type MessageFormat = "NQ3" | "NQ2" | "NQ" | "BQE";
+export type MessageFormat = "NQ6" | "NQ5" | "NQ4" | "NQ3" | "NQ2" | "NQ" | "BQE";
 export type CheckResult = "pass" | "fail";
 
 export interface Attestation {
@@ -127,7 +128,7 @@ export interface Receipt extends SignedAttestation {
 
 export interface WireFacts {
   format: MessageFormat;
-  /** Format name for the key's `formats` list: NQ, NQ2, NQ3, BQE3 or BQE4. */
+  /** Format name for the key's `formats` list: NQ, NQ2 to NQ6, BQE3, BQE4 or BQE5. */
   formatName: string;
   signerKeyId: string;
   recipientKeyId: string | null;
@@ -143,9 +144,12 @@ export function inspectWire(wire: Uint8Array): WireFacts {
     return { format: p.format, formatName: p.format, signerKeyId: p.keyId, recipientKeyId: null, sha256: blindDigestHex(p.mu), blind: true };
   }
   const hash = bytesToHex(sha256(wire));
-  if (wire[0] === VERSION.NQ2 || wire[0] === VERSION.NQ3) {
-    const format = wire[0] === VERSION.NQ2 ? "NQ2" : "NQ3";
-    const sigStart = wire.length - ML_DSA44_SIG_SIZE;
+  const RECIPIENT_BOUND: Record<number, MessageFormat> = {
+    [VERSION.NQ2]: "NQ2", [VERSION.NQ3]: "NQ3", [VERSION.NQ4]: "NQ4", [VERSION.NQ5]: "NQ5", [VERSION.NQ6]: "NQ6",
+  };
+  if (RECIPIENT_BOUND[wire[0]]) {
+    const format = RECIPIENT_BOUND[wire[0]];
+    const sigStart = wire.length - nqSigSize(wire[0]);
     const kid = sigStart - KEY_ID_SIZE, to = kid - KEY_ID_SIZE;
     if (to < 4) throw new Error("truncated");
     return { format, formatName: format, signerKeyId: bytesToHex(wire.slice(kid, sigStart)), recipientKeyId: bytesToHex(wire.slice(to, kid)), sha256: hash };
@@ -157,7 +161,7 @@ export function inspectWire(wire: Uint8Array): WireFacts {
   }
   if (wire[0] === VERSION.BQE) {
     if (wire.length < 70) throw new Error("truncated");
-    if (wire[4] !== 0x03 && wire[4] !== 0x04) throw new Error(wire[4] === 0x01 || wire[4] === 0x02 ? "legacy_suite" : "unknown_suite");
+    if (wire[4] !== 0x03 && wire[4] !== 0x04 && wire[4] !== 0x05) throw new Error(wire[4] === 0x01 || wire[4] === 0x02 ? "legacy_suite" : "unknown_suite");
     return { format: "BQE", formatName: `BQE${wire[4]}`, signerKeyId: bytesToHex(wire.slice(6, 38)), recipientKeyId: bytesToHex(wire.slice(38, 70)), sha256: hash };
   }
   throw new Error("unknown_version");
@@ -165,16 +169,28 @@ export function inspectWire(wire: Uint8Array): WireFacts {
 
 /**
  * Checks the signature as a third party: no recipient key, no decryption, no
- * replay window. Covers NQ v2, NQ v3 and BQE suites 0x03 and 0x04. NQ v1 is accepted here because an attestation records history,
+ * replay window. Covers NQ v2 to v6 and BQE suites 0x03, 0x04 and 0x05. NQ v1 is accepted here because an attestation records history,
  * not permission to act; BQE suites 0x01 and 0x02 are refused (no recipient binding).
  */
+/** The key algorithm a signed format needs (spec 8.5, 8.8, 12.2). */
+export function signerAlgorithmFor(formatName: string): string {
+  if (formatName === "NQ4" || formatName === "BQE5") return "MLDSA44-Ed25519";
+  if (formatName === "NQ5") return "ML-DSA-65";
+  if (formatName === "NQ6") return "ML-DSA-87";
+  return "ML-DSA-44";
+}
+
 export async function thirdPartySignatureCheck(wire: Uint8Array, facts: WireFacts, pk: Uint8Array): Promise<string | null> {
   try {
     // Blind: the signature over mu is all there is to check. The content is not here.
     if (facts.blind) return blindSignatureFault(parseBlindRequest(wire), pk);
-    if (facts.format === "NQ2" || facts.format === "NQ3") {
-      const decode = facts.format === "NQ2" ? decodeVernotNQ2 : decodeVernotNQ3;
-      const r = await decode(wire, pk, { recipientKeyIds: [facts.recipientKeyId!], acceptBroadcast: true });
+    if (facts.format === "NQ2" || facts.format === "NQ3" || facts.format === "NQ4" || facts.format === "NQ5" || facts.format === "NQ6") {
+      const o = { recipientKeyIds: [facts.recipientKeyId!], acceptBroadcast: true };
+      const level = levelForVersion(wire[0]);
+      const r = facts.format === "NQ2" ? await decodeVernotNQ2(wire, pk, o)
+        : facts.format === "NQ3" ? await decodeVernotNQ3(wire, pk, o)
+        : facts.format === "NQ4" ? await decodeVernotNQ4(wire, pk, o)
+        : await decodeVernotNQLevel(level![0], wire, pk, o);
       return r.verified ? null : r.rejectReason ?? "bad_signature";
     }
     if (facts.format === "NQ") {
@@ -201,7 +217,7 @@ export function checkAttestationShape(a: unknown): a is Attestation {
   if (x.v !== 1) return false;
   if (![x.attester_key_id, x.message_sha256, x.signer_key_id, x.log_id].every((h) => typeof h === "string" && HEX64.test(h))) return false;
   if (x.recipient_key_id !== null && !(typeof x.recipient_key_id === "string" && HEX64.test(x.recipient_key_id))) return false;
-  if (!["NQ3", "NQ2", "NQ", "BQE"].includes(x.message_format)) return false;
+  if (!["NQ6", "NQ5", "NQ4", "NQ3", "NQ2", "NQ", "BQE"].includes(x.message_format)) return false;
   if (typeof x.rule_set !== "string" || !RULE_SET.test(x.rule_set)) return false;
   if (!x.results || typeof x.results !== "object" || Array.isArray(x.results)) return false;
   if (!Object.values(x.results).every((r) => r === "pass" || r === "fail")) return false;
@@ -366,7 +382,7 @@ export async function verifyReceipt(receipt: Receipt, wire: Uint8Array, opts: Re
   if (opts.signerResolver) {
     const srec = await resolveKey(opts.signerResolver, a.signer_key_id);
     if (srec === "unavailable") return fail("unavailable");
-    if (!srec || srec.key_id !== a.signer_key_id || srec.algorithm !== "ML-DSA-44" || bytesToHex(sha256(srec.public_key)) !== a.signer_key_id) {
+    if (!srec || srec.key_id !== a.signer_key_id || srec.algorithm !== signerAlgorithmFor(facts.formatName) || bytesToHex(sha256(srec.public_key)) !== a.signer_key_id) {
       return fail("signer_key_unknown");
     }
     const st = keyTrustedAt(srec, Date.parse(cp.time));

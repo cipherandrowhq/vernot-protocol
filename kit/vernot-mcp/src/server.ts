@@ -7,7 +7,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { check, sign, encrypt, verify, loadKeys, publicKeys, pinnedSender } from "./vernot.js";
+import { check, sign, encrypt, verify, loadKeys, publicKeys, pinnedSender, wireFrom } from "./vernot.js";
 import { cli, isCliCommand } from "./cli/main.js";
 
 const message = {
@@ -37,38 +37,44 @@ server.registerTool("vernot_check", {
 
 server.registerTool("vernot_sign", {
   title: "Sign a message (post-quantum)",
-  description: "Signs an agent message for one recipient with this agent's ML-DSA-44 key (NIST FIPS 204) as VERNOT-NQ version 2. Returns base64 wire bytes plus the public key the receiver needs. The secret key never leaves this machine.",
+  description: "Signs an agent message for one recipient with this agent's ML-DSA-44 key (NIST FIPS 204) as VERNOT-NQ version 2. Returns `envelope` (the spec 6.3 JSON envelope the VERNOT SDKs send and accept) and the same bytes as `wire_b64`, plus the public key the receiver needs. The secret key never leaves this machine.",
   inputSchema: { ...message, recipient_key_id: z.string().regex(/^[0-9a-f]{64}$/).describe("Recipient's signing_key_id (64 hex). Only that agent will accept the message.") },
 }, async ({ recipient_key_id, ...m }) => {
-  try { return out(await sign(m, recipient_key_id, loadKeys())); } catch (e) { return out({ error: (e as Error).message }, true); }
+  try { return out(await sign(m, recipient_key_id, await loadKeys())); } catch (e) { return out({ error: (e as Error).message }, true); }
 });
 
 server.registerTool("vernot_encrypt", {
   title: "Sign and encrypt a message (post-quantum)",
-  description: "Signs with ML-DSA-44 and encrypts to one recipient with X-Wing (X25519 + ML-KEM-768) and AES-256-GCM, as VERNOT-BQE. Needs the recipient's encryption_public_key_b64.",
+  description: "Signs with ML-DSA-44 and encrypts to one recipient with X-Wing (X25519 + ML-KEM-768) and AES-256-GCM, as VERNOT-BQE. Needs the recipient's encryption_public_key_b64. Returns `envelope` (spec 6.3) and `wire_b64`.",
   inputSchema: { ...message, recipient_public_key_b64: z.string().describe("Recipient's encryption_public_key_b64") },
 }, async ({ recipient_public_key_b64, ...m }) => {
-  try { return out(await encrypt(m, recipient_public_key_b64, loadKeys())); } catch (e) { return out({ error: (e as Error).message }, true); }
+  try { return out(await encrypt(m, recipient_public_key_b64, await loadKeys())); } catch (e) { return out({ error: (e as Error).message }, true); }
 });
 
 server.registerTool("vernot_verify", {
   title: "Verify (and decrypt) a message",
-  description: "Verifies a VERNOT-NQ, VERNOT-BQE or (with allow_batch) VERNOT-NB message from a pinned sender, refuses stale or replayed messages, and decrypts BQE with this agent's key. Only senders the user pinned with `vernot-mcp peer add` (and this machine's own key) are trusted; a key passed here only picks among them. Returns the message only if every check passes.",
+  description: "Verifies a VERNOT-NQ, VERNOT-BQE or (with allow_batch) VERNOT-NB message from a pinned sender, refuses stale or replayed messages, and decrypts BQE with this agent's key. Pass the `envelope` (spec 6.3, as vernot_sign or a VERNOT SDK returns it) or `wire_b64`. Only senders the user pinned with `vernot-mcp peer add` (and this machine's own key) are trusted; the sender is read from the message, and a key passed here only picks among the pinned ones. Returns the message only if every check passes. Reject reasons use the spec codes (key_unknown, replay, stale, bad_signature...).",
   inputSchema: {
-    wire_b64: z.string().describe("The message bytes, base64"),
-    sender_key_id: z.string().regex(/^[0-9a-f]{64}$/).optional().describe("The pinned sender's signing_key_id (64 hex)"),
-    sender_public_key_b64: z.string().optional().describe("Or the sender's signing public key; it must match a pinned peer"),
+    envelope: z.union([z.record(z.unknown()), z.string()]).optional().describe("The spec 6.3 envelope {vernot:1, format, key_id, wire}, as an object or JSON text"),
+    wire_b64: z.string().optional().describe("Or the message bytes, base64 or base64url"),
+    sender_key_id: z.string().regex(/^[0-9a-f]{64}$/).optional().describe("Optional: the pinned sender's signing_key_id (64 hex). Default: the key_id in the message"),
+    sender_public_key_b64: z.string().optional().describe("Optional: the sender's signing public key; it must match a pinned peer"),
     allow_batch: z.boolean().optional().describe("Accept batch-signed log messages (VERNOT-NB). Default false."),
   },
   annotations: { readOnlyHint: true },
-}, async ({ wire_b64, sender_key_id, sender_public_key_b64, allow_batch }) => {
+}, async ({ envelope, wire_b64, sender_key_id, sender_public_key_b64, allow_batch }) => {
   try {
-    const keys = loadKeys();
-    const p = await pinnedSender(keys, { key_id: sender_key_id, public_key_b64: sender_public_key_b64 });
+    const keys = await loadKeys();
+    let wire: Uint8Array;
+    try { wire = wireFrom({ envelope, wire_b64 }); } catch (e) {
+      const m = (e as Error).message;
+      return out({ verified: false, reject_reason: m.startsWith("key_mismatch") ? "key_mismatch" : m === "unknown_version" ? "unknown_version" : "invalid_message", error: m }, true);
+    }
+    const p = await pinnedSender(keys, { key_id: sender_key_id, public_key_b64: sender_public_key_b64 }, wire);
     if ("error" in p) {
       return out({ verified: false, reject_reason: p.error, hint: "Ask the user to pin this sender: npx @vernotprotocol/mcp peer add <key_id> <public_key>" }, true);
     }
-    const r = await verify(wire_b64, Buffer.from(p.public_key).toString("base64"), keys, { allowBatch: allow_batch });
+    const r = await verify(wire, Buffer.from(p.public_key).toString("base64"), keys, { allowBatch: allow_batch });
     return out(r, !r.verified);
   } catch (e) { return out({ verified: false, error: (e as Error).message }, true); }
 });
@@ -77,7 +83,7 @@ server.registerResource("my-public-keys", "vernot://keys/public", {
   title: "This agent's public keys",
   description: "Share these so others can verify your messages and encrypt to you.",
   mimeType: "application/json",
-}, async (uri) => ({ contents: [{ uri: uri.href, text: JSON.stringify(await publicKeys(loadKeys()), null, 2) }] }));
+}, async (uri) => ({ contents: [{ uri: uri.href, text: JSON.stringify(await publicKeys(await loadKeys()), null, 2) }] }));
 
 if (isCliCommand(process.argv[2])) process.exit(await cli(process.argv.slice(2)));
 else await server.connect(new StdioServerTransport());

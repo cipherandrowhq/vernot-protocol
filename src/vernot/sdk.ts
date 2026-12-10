@@ -19,6 +19,7 @@ import { jcs } from "./jcs";
 import { signBatch, verifyBatchMessage, StreamSigner, StreamReceiver, type BatchResult } from "./batchStream";
 import { encodeVernotBQE } from "./encoderBQE";
 import { encodeChain, DELEGATION_META_KEY, type DelegationGrant } from "./delegation";
+import { encodeProvenance, MODEL_META_KEY, type ModelProvenance } from "./provenance";
 
 export { NQ2_BROADCAST };
 
@@ -133,6 +134,8 @@ export interface VernotConfig {
   xwingSecretKey?: Uint8Array;
   /** Grants that let this key act for a person (spec 12.8). Added to every message we sign. */
   delegation?: DelegationGrant[];
+  /** Model provenance (spec 12.9), signed into every message under `vernot.model` unless it already has one. */
+  model?: ModelProvenance;
   now?: () => number;
 }
 
@@ -153,8 +156,11 @@ export interface Vernot {
    * hybrid identity, else 0x03. Check the recipient's record lists it (sendSuiteFor).
    */
   encrypt(msg: VernotJ, recipientXwingPublicKey: Uint8Array): Promise<VernotEnvelope>;
-  /** Verifies an envelope in live mode. */
-  verify(env: unknown): Promise<VerifyResult & { envelopeFormat: EnvelopeFormat | "SJ1" | null }>;
+  /**
+   * Verifies an envelope in live mode. Pass `from`, the sender key_id(s) you expect: a message from
+   * any other key is refused (sender_mismatch), and only then is the result `actionable`.
+   */
+  verify(env: unknown, opts?: { from?: string | readonly string[] }): Promise<VerifyResult & { envelopeFormat: EnvelopeFormat | "SJ1" | null }>;
   /** Opt-in, for logs: one signature over many messages (spec 8.6). Returns one wire per message. Never for actions. */
   signBatch(items: { msg: VernotJ; to: string }[]): Promise<Uint8Array[]>;
   /** Verifies one batch-signed message. Needs `allowBatch`. Caches each verified batch root. */
@@ -177,7 +183,7 @@ export function vernot(config: VernotConfig): Vernot {
   return {
     config, resolver, replayGuard,
     async sign(msg0, to) {
-      const msg = { ...msg0, metadata: JSON.parse(jcs(withDelegation(msg0.metadata, config.delegation))) as VernotJ["metadata"] };
+      const msg = { ...msg0, metadata: JSON.parse(jcs(withDefaults(msg0.metadata, config))) as VernotJ["metadata"] };
       if (id.keySigner) {
         return format === "binary"
           ? toEnvelope(await encodeVernotNQ2With(msg, id.keySigner, to))
@@ -193,16 +199,16 @@ export function vernot(config: VernotConfig): Vernot {
       return signJ(msg, { alg: id.alg, secretKey: id.secretKey, publicKey: id.publicKey }, to);
     },
     async encrypt(msg0, recipientXwingPublicKey) {
-      const msg = { ...msg0, metadata: JSON.parse(jcs(withDelegation(msg0.metadata, config.delegation))) as VernotJ["metadata"] };
+      const msg = { ...msg0, metadata: JSON.parse(jcs(withDefaults(msg0.metadata, config))) as VernotJ["metadata"] };
       if (id.keySigner) throw kmsUnsupported("encrypt (BQE)");
       if (isHigherMlDsa(id.alg)) throw levelUnsupported(id.alg, "encrypt (BQE)");
       const suite = id.alg === "MLDSA44-Ed25519" ? 0x05 : 0x03;
       return toEnvelope(await encodeVernotBQE(msg, id.secretKey, id.publicKey, recipientXwingPublicKey, { suite, nowMs: config.now?.() }));
     },
-    async verify(env) {
+    async verify(env, vopts) {
       const opts = {
         mode: "live" as const, replayGuard, resolver, recipientKeyIds: [id.keyId], now: config.now,
-        recipientSecretKey: config.xwingSecretKey,
+        recipientSecretKey: config.xwingSecretKey, ...(vopts?.from !== undefined ? { from: vopts.from } : {}),
       };
       if (isSignedJ(env)) return { ...(await verifySignedJ(env, opts)), envelopeFormat: "SJ1" as const };
       let wire: Uint8Array;
@@ -225,11 +231,13 @@ export function vernot(config: VernotConfig): Vernot {
   };
 }
 
-/** Adds the configured grant chain under `vernot.delegation_chain`, unless the message already carries one. */
-function withDelegation(meta: VernotJ["metadata"] | undefined, chain: DelegationGrant[] | undefined): VernotJ["metadata"] {
-  const m = meta ?? {};
-  if (!chain || chain.length === 0 || m[DELEGATION_META_KEY] !== undefined) return m;
-  return { ...m, [DELEGATION_META_KEY]: encodeChain(chain) };
+/** Adds the configured grant chain and model record, unless the message already carries them. */
+function withDefaults(meta: VernotJ["metadata"] | undefined, config: VernotConfig): VernotJ["metadata"] {
+  let m = meta ?? {};
+  const chain = config.delegation;
+  if (chain && chain.length > 0 && m[DELEGATION_META_KEY] === undefined) m = { ...m, [DELEGATION_META_KEY]: encodeChain(chain) };
+  if (config.model && m[MODEL_META_KEY] === undefined) m = { ...m, [MODEL_META_KEY]: encodeProvenance(config.model) };
+  return m;
 }
 
 /** A fresh message id with 128 random bits (spec 4). */

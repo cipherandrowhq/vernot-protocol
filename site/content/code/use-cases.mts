@@ -83,7 +83,7 @@ console.log("C result for another order", await bindToolResultChecked(res, vr.ms
 // D. Security operations: a containment command is live for 5 minutes, and only once.
 const iso = await toolCallMessage("isolate_host", { host: "fin-ws-0142", reason: "ransomware beacon" }, "req_f6a1b2c3d4e5");
 const isoWire = await sign(iso, triage, edr);
-const vd = await live(isoWire, edr);
+const vd = await live(isoWire, edr, { from: triage.keyId }); // only a named sender is actionable
 console.log("D verified", vd.verified, vd.actionable, (await live(isoWire, edr)).rejectReason);
 const oldWire = await sign({ ...iso, id: "req_0a1b2c3d4e5f", timestamp: new Date(Date.now() - 10 * 60_000).toISOString() }, triage, edr);
 console.log("D 10 minutes old", (await live(oldWire, edr)).rejectReason);

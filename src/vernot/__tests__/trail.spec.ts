@@ -8,7 +8,7 @@ import { withVernotAgents } from "../wrap/openaiAgents";
 const me = await createIdentity();
 const peers = [publicRecord(me)];
 
-function stampService(status = 200) {
+function stampService(status = 200, blind = false) {
   const wires: Uint8Array[] = [];
   const f = async (_url: string | URL | Request, init?: RequestInit) => {
     if (status !== 200) return new Response(JSON.stringify({ stamped: false, reject_reason: "key_unknown" }), { status });
@@ -17,7 +17,7 @@ function stampService(status = 200) {
     const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", w))].map((x) => x.toString(16).padStart(2, "0")).join("");
     return new Response(JSON.stringify({ stamped: true, receipt: { message_sha256: h, log_index: wires.length - 1 } }), { status: 200 });
   };
-  return { wires, stamper: new Stamper({ apiUrl: "https://stamp.test", apiKey: "k", fetch: f as typeof fetch }) };
+  return { wires, stamper: new Stamper({ apiUrl: "https://stamp.test", apiKey: "k", fetch: f as typeof fetch, ...(blind ? {} : { blind: false }) }) };
 }
 
 async function sample(t: Trail): Promise<TrailRecord[]> {
@@ -80,6 +80,15 @@ describe("Trail", () => {
     const bad = new Trail({ identity: me, peers }, { stamper: stampService(403).stamper, stamp: "required" });
     await expect(bad.call("k", "pay", { amount: 10 })).rejects.toThrow(/stamp_failed/);
     expect(() => new Trail({ identity: me, peers, format: "json" }, { stamper: s.stamper })).toThrow(/binary/);
+  });
+
+  it("stamps blind by default: the trail supplies its key, and no record content is sent", async () => {
+    const s = stampService(200, true);
+    const rs = await sample(new Trail({ identity: me, peers }, { stamper: s.stamper }));
+    expect(s.wires.length).toBe(4);
+    expect(s.wires.every((w) => w[0] === 0xb1)).toBe(true);
+    expect(s.wires.some((w) => new TextDecoder("latin1").decode(w).includes("CHI-DAL"))).toBe(false);
+    expect(rs.every((r) => r.stamp?.status === "stamped")).toBe(true);
   });
 });
 
@@ -177,5 +186,18 @@ describe("redactable trail", () => {
     const rs = clone(t.records);
     rs[0].values = { arguments: { usd: 500 } };
     expect((await verifyTrail(rs, peers)).problems).toEqual(["record 0: values.arguments is not signed as a digest"]);
+  });
+});
+
+describe("SDK exports for redactable trails", () => {
+  it("redactTrail from the package entry drops values and the copy still verifies", async () => {
+    const sdk = await import("../index");
+    const t = new sdk.Trail({ identity: me, peers }, { redactable: true });
+    await t.call("k", "pay", { to: "ACME" });
+    await t.seal();
+    const shared = sdk.redactTrail(t.records);
+    expect(JSON.stringify(shared)).not.toContain("ACME");
+    expect((await sdk.verifyTrail(shared, peers, { requireSealed: true })).ok).toBe(true);
+    expect(sdk.SALTED_DIGEST).toBe("sha256-salted-jcs");
   });
 });

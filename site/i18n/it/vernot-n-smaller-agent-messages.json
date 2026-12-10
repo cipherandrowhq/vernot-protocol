@@ -1,5 +1,5 @@
 {
- "src": "109a5993b8b0",
+ "src": "af95c41eef31",
  "title": "VERNOT-N: lo stesso messaggio dell'agente in meno della metà dei byte",
  "seoTitle": "Formato binario VERNOT-N: messaggi degli agenti dal 58 al 64% più piccoli, senza perdite",
  "description": "VERNOT-N comprime un breve messaggio strutturato di un agente in un numero di byte inferiore del 58-64% rispetto a JSON e lo decodifica campo per campo. Dimensioni misurate, dove aiuta e dove no.",
@@ -9,7 +9,7 @@
  "faq": [
   [
    "Che cos'è VERNOT-N?",
-   "VERNOT-N è la codifica binaria compatta di un messaggio VERNOT, definita nella bozza di specifica draft-00. Porta gli stessi campi della forma JSON (VERNOT-J) e si decodifica esattamente negli stessi."
+   "VERNOT-N è la codifica binaria compatta di un messaggio VERNOT, definita nella bozza di specifica v0.1. Porta gli stessi campi della forma JSON (VERNOT-J) e si decodifica esattamente negli stessi."
   ],
   [
    "Quanto è più piccolo VERNOT-N rispetto a JSON?",

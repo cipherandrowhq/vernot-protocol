@@ -135,13 +135,27 @@ export async function issueGrant(issuer: VernotIdentity, p: {
   };
   const problem = shapeProblem({ ...body, sig: "" });
   if (problem) throw new TypeError(`issueGrant: ${problem}`);
-  const bytes = signingBytes(body);
+  return { ...body, sig: b64url(await signWithContext(issuer, signingBytes(body), GRANT_CONTEXT)) };
+}
+
+/** Signs bytes with an identity's key under a signing context: grants (12.8) and approvals (12.10). */
+export async function signWithContext(id: VernotIdentity, bytes: Uint8Array, context: Uint8Array): Promise<Uint8Array> {
+  if (id.keySigner) return signWith(id.keySigner, bytes, context);
+  if (id.alg === "MLDSA44-Ed25519") return compositeSign(bytes, id.secretKey, context);
+  if (isHigherMlDsa(id.alg)) return ML_DSA_LEVELS[id.alg].noble.sign(bytes, id.secretKey, { context });
+  return ml_dsa44.sign(bytes, id.secretKey, { context });
+}
+
+/** Checks a base64url signature made by signWithContext against a key record. False on any error. */
+export function verifyWithContext(rec: KeyRecord, sigB64: string, bytes: Uint8Array, context: Uint8Array): boolean {
   let sig: Uint8Array;
-  if (issuer.keySigner) sig = await signWith(issuer.keySigner, bytes, GRANT_CONTEXT);
-  else if (issuer.alg === "MLDSA44-Ed25519") sig = compositeSign(bytes, issuer.secretKey, GRANT_CONTEXT);
-  else if (isHigherMlDsa(issuer.alg)) sig = ML_DSA_LEVELS[issuer.alg].noble.sign(bytes, issuer.secretKey, { context: GRANT_CONTEXT });
-  else sig = ml_dsa44.sign(bytes, issuer.secretKey, { context: GRANT_CONTEXT });
-  return { ...body, sig: b64url(sig) };
+  try { sig = fromB64url(sigB64); } catch { return false; }
+  try {
+    if (rec.algorithm === "MLDSA44-Ed25519") return compositeVerify(sig, bytes, rec.public_key, context);
+    if (rec.algorithm === "ML-DSA-44") return ml_dsa44.verify(sig, bytes, rec.public_key, { context });
+    if (isHigherMlDsa(rec.algorithm)) return ML_DSA_LEVELS[rec.algorithm].noble.verify(sig, bytes, rec.public_key, { context });
+  } catch { return false; }
+  return false;
 }
 
 /** The metadata value to put under `vernot.delegation_chain`. */
@@ -240,15 +254,7 @@ export function checkCaveat(c: Caveat, a: DelegatedAction): "ok" | "fail" | "unk
 }
 
 function sigOk(rec: KeyRecord, g: DelegationGrant): boolean {
-  let sig: Uint8Array;
-  try { sig = fromB64url(g.sig); } catch { return false; }
-  const bytes = signingBytes(g);
-  try {
-    if (rec.algorithm === "MLDSA44-Ed25519") return compositeVerify(sig, bytes, rec.public_key, GRANT_CONTEXT);
-    if (rec.algorithm === "ML-DSA-44") return ml_dsa44.verify(sig, bytes, rec.public_key, { context: GRANT_CONTEXT });
-    if (isHigherMlDsa(rec.algorithm)) return ML_DSA_LEVELS[rec.algorithm].noble.verify(sig, bytes, rec.public_key, { context: GRANT_CONTEXT });
-  } catch { return false; }
-  return false;
+  return verifyWithContext(rec, g.sig, signingBytes(g), GRANT_CONTEXT);
 }
 
 /**

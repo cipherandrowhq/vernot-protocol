@@ -98,7 +98,8 @@ class Vernot:
     def __init__(self, identity: Identity, peers: Union[Iterable[KeyRecord], KeyResolver],
                  format: Literal["binary", "json"] = "binary", replay_guard: Optional[ReplayGuard] = None,
                  require_signed: bool = True, now=None, xwing_seeds: Iterable[bytes] = (),
-                 allow_batch: bool = False, allow_stream: bool = False, delegation: Optional[list[dict]] = None):
+                 allow_batch: bool = False, allow_stream: bool = False, delegation: Optional[list[dict]] = None,
+                 model: Optional[dict] = None):
         self.identity = identity
         self.resolver: KeyResolver = peers if hasattr(peers, "resolve") else StaticKeyResolver(peers)  # type: ignore[arg-type]
         self.format = format
@@ -107,6 +108,10 @@ class Vernot:
         self.require_signed = require_signed
         self.allow_batch, self.allow_stream = allow_batch, allow_stream  # spec 8.6, 8.7: both off by default
         self.delegation = list(delegation or [])  # spec 12.8: grant chain added to every message we sign
+        self.model = model  # spec 12.9: model record added to every message we sign
+        if model is not None:
+            from .provenance import encode_provenance
+            encode_provenance(model)  # refuse a malformed record now, not at the first sign
         self._batch_cache: set[str] = set()
         from .bqe import XWingKey
         self.xwing_keys = [XWingKey(s) for s in xwing_seeds]  # our BQE recipient keys (32-byte X-Wing seeds)
@@ -127,6 +132,10 @@ class Vernot:
         m = dict(meta or {})
         if self.delegation and DELEGATION_META_KEY not in m:
             m[DELEGATION_META_KEY] = encode_chain(self.delegation)
+        if self.model is not None:
+            from .provenance import MODEL_META_KEY, encode_provenance
+            if MODEL_META_KEY not in m:
+                m[MODEL_META_KEY] = encode_provenance(self.model)
         return m
 
     def encrypt(self, msg: VernotJ, recipient_xwing_key: bytes, suite: Optional[int] = None) -> dict[str, Any]:
@@ -142,9 +151,12 @@ class Vernot:
         msg = {**msg, "metadata": json.loads(jcs(self._with_delegation(msg.get("metadata"))))}  # type: ignore[assignment]
         return to_envelope(bqe.encode(msg, idt.secret_key, idt.public_key, recipient_xwing_key, s, self.now_ms()))
 
-    def verify(self, env: Any) -> VerifyResult:
+    def verify(self, env: Any, from_: Optional[Union[str, list[str]]] = None) -> VerifyResult:
+        """Live check. Pass from_, the sender key_id(s) you expect: any other sender is refused
+        (sender_mismatch), and only then is the result actionable."""
+        expected = None if from_ is None else ([from_] if isinstance(from_, str) else list(from_))
         return verify_envelope(env, VerifyOptions(self.resolver, self.replay_guard, [self.identity.key_id], now=self.now,
-                                                    xwing_keys=self.xwing_keys))
+                                                    xwing_keys=self.xwing_keys, expected_from=expected))
 
     # Opt-in batch (spec 8.6, for logs) and stream (spec 8.7, for telemetry and teleop) signing.
 

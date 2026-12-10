@@ -13,7 +13,7 @@ import { bytesToHex } from "../../lib/hex";
 import { jcs, fromB64url, b64url } from "../mcpEnvelope";
 import { keyRecordStatus, keyAllowsFormat, resolveKey, type KeyResolver } from "../verifier";
 import {
-  inspectWire, thirdPartySignatureCheck, signAttestation, signAttestationWith, checkAttestationShape, attestationSignatureOk,
+  inspectWire, thirdPartySignatureCheck, signerAlgorithmFor, signAttestation, signAttestationWith, checkAttestationShape, attestationSignatureOk,
   batchStatement, batchStatementBytes, batchTree, ATTEST_BATCH_CONTEXT, ATTEST_BATCH_MAX,
   type Attestation, type CheckResult, type SignedAttestation, type WireFacts,
 } from "./attestation";
@@ -136,7 +136,7 @@ async function buildAttestation(wire: Uint8Array, logId: string, logIndex: numbe
   try { facts = inspectWire(wire); } catch (e) { throw new AttestError((e as Error).message.split(":")[0]); }
   const rec = await resolveKey(o.resolver, facts.signerKeyId);
   if (rec === "unavailable") throw new AttestError("unavailable");
-  if (!rec || rec.key_id !== facts.signerKeyId || rec.algorithm !== "ML-DSA-44") throw new AttestError("key_unknown");
+  if (!rec || rec.key_id !== facts.signerKeyId || rec.algorithm !== signerAlgorithmFor(facts.formatName)) throw new AttestError("key_unknown");
   if (rec.key_id === attesterKeyId) throw new AttestError("key_unknown");
   if (!keyAllowsFormat(rec, facts.formatName)) throw new AttestError("format_not_allowed");
   const status = keyRecordStatus(rec, o.nowMs);
@@ -223,7 +223,7 @@ export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver
   try { facts = inspectWire(wire); } catch { return "invalid_message"; }
   const rec = await resolveKey(resolver, facts.signerKeyId);
   if (rec === "unavailable") return "unavailable";
-  if (!rec || rec.key_id !== facts.signerKeyId || rec.algorithm !== "ML-DSA-44" || bytesToHex(sha256(rec.public_key)) !== facts.signerKeyId) return "key_unknown";
+  if (!rec || rec.key_id !== facts.signerKeyId || rec.algorithm !== signerAlgorithmFor(facts.formatName) || bytesToHex(sha256(rec.public_key)) !== facts.signerKeyId) return "key_unknown";
   if (!keyAllowsFormat(rec, facts.formatName)) return "format_not_allowed";
   const status = keyRecordStatus(rec, nowMs);
   if (status !== "active") return status === "revoked" ? "key_revoked" : "key_expired";

@@ -15,6 +15,11 @@ this repository's Security tab), or email security@cipherandrow.com, with:
 Please do not open a public issue or pull request for a security problem
 until we have shipped a fix.
 
+If you are testing, please use your own keys and your own local setup. Do not
+test against other people's agents or against VERNOT Cloud accounts that are not
+yours. Research done in good faith under this policy is welcome and we will not
+take legal action over it.
+
 We aim to reply within 3 working days and to publish a fix within 90 days. We
 will credit you in the fix unless you ask us not to.
 
@@ -54,5 +59,12 @@ https://vernot.dev/security.html
 
 ## What we support
 
-Only the latest commit on `main` gets fixes while VERNOT is pre-1.0. See
+While VERNOT is pre-1.0, fixes land on `main` first and ship as a patch release of the latest
+published minor version only (for example 0.2.0 to 0.2.1) on npm (`@vernotprotocol/sdk`,
+`@vernotprotocol/mcp`) and PyPI (`vernot`). Older versions do not get backports, so upgrade to the
+latest patch. A security fix is listed in `CHANGELOG.md` and in a GitHub security advisory. See
 "Status" in `README.md` for what has and has not been reviewed.
+
+Releases staged by this repo's publish workflow carry npm provenance: a Sigstore signed statement
+that the package was built in GitHub Actions from a tagged commit here. Check it with
+`npm audit signatures`, or on the package page on npmjs.com.

@@ -1,0 +1,31 @@
+{
+ "src": "c6494162b71d",
+ "title": "Bir yapay zekâ ajanının eylemini iş ortağına çevrimdışı kanıtlayın",
+ "seoTitle": "Bir yapay zekâ ajanının eylemini karşı tarafa çevrimdışı kanıtlama: imzalı bir VERNOT izi paylaşın",
+ "description": "Bir anlaşmazlık başladıktan aylar sonra A şirketi imzalı bir iz dosyası ve bir açık anahtar kaydı gönderir. B şirketi her imzayı ve zinciri kendi makinesinde, hesap ve ağ olmadan kontrol eder.",
+ "summary": "İki dosya ve bir fonksiyon çağrısı. İş ortağı kanıtı kendi makinesinde kontrol eder ve yalnızca paylaşmayı seçtiğiniz şeyi görür.",
+ "tldr": "<p>A şirketindeki bir ajan bir iadeyi onayladı. Bir yıl sonra B şirketi buna itiraz ediyor. A şirketi iki dosya gönderir: o ajanın çağrılarının, açıklamayı seçtiği değerlerle imzalı izi ve ajanının açık anahtar kaydı. B şirketi kendi makinesinde <code>verifyTrail</code> çalıştırır. Her kaydı hangi anahtarın, hangi sırayla imzaladığını ve açıklanan değerlerin imzalananla eşleştiğini öğrenir. Dışarıda bırakılan değerler gizli kalır ve iz yine de doğrulanır.</p>",
+ "body": "\n<h2>Kurulum</h2>\n<p>A şirketi, karartılabilir bir ize sahip bir iade ajanı çalıştırır (bkz. <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">bunun nasıl çalıştığı</a>). Her araç çağrısı ve sonuç, hash ile zincirlenmiş ve A şirketinin kendi depolamasında JSON Lines olarak saklanan imzalı bir kayıttır.</p>\n\n<h2>Adım 1: A şirketi neyi açıklayacağını seçer</h2>\n<p>Anlaşmazlık için A şirketi iade çağrısının argümanlarını (sipariş ve tutar) tutar ve sonucun değerlerini kaldırır. Ajanının açık anahtar kaydını dışa aktarır.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Adım 2: B şirketi çevrimdışı kontrol eder</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Paylaşılan kopyada bu <code>true [] []</code> yazdırır. Her imza tutar, kayıtlar sıralıdır ve açıklanan argümanlar imzalı özetleriyle eşleşir.</p>\n\n<h2>Neyi başarısız kılar</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Değişiklik</th><th scope=\"col\">verifyTrail ne bildirir</th></tr></thead><tbody>\n<tr><td>Tutar 1800'den 180'e değiştirildi</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>İlk kayıt kaldırıldı</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Yanlış açık anahtar</td><td><code>key_unknown</code></td></tr>\n<tr><td>Sonuç kaydı sonda dışarıda bırakıldı</td><td><code>ok</code> true, ancak çağrı <code>unansweredCalls</code> içinde listelenir</td></tr>\n<tr><td>Tüm değerler kaldırıldı</td><td>Yine doğrulanır. Adlar, sıra ve anahtarlar kanıtlanır; hiçbir değer açıklanmaz</td></tr>\n</tbody></table></div>\n\n<h2>Sınırlar</h2>\n<ul>\n<li>Sonu kesilmiş bir kopya yine doğrulanır. Kaç kayıt gönderdiğinizi söyleyin ya da makbuz logu geri kalanın var olduğunu göstersin diye onları damgalayın.</li>\n<li>İmzalar hangi anahtarın imzaladığını ve ajanın saatinin ne gösterdiğini kanıtlar. Bağımsız bir zaman, 2027'nin ilk çeyreğinde açılacak VERNOT Cloud'dan bir damga gerektirir.</li>\n<li>Arşiv kontrolleri anahtarın şu anda geçerli olmasını gerektirir. O zamandan beri iptal edilmiş bir anahtar artık izi doğrulamaz; bu bilinçli bir tasarımdır.</li>\n<li>Açıklama alan bazındadır (argümanlar ya da çıktı), bir alanın içindeki tek tek öğeler bazında değil.</li>\n</ul>\n<p>Deneyin: <code>npm install @vernotprotocol/sdk</code>, sonra <a href=\"/quickstart.html\">hızlı başlangıç</a>. Genel resim için <a href=\"/blog/non-repudiation-for-ai-agents.html\">bir imzanın neyi kanıtladığını ve neyi kanıtlamadığını</a> okuyun.</p>",
+ "faq": [
+  [
+   "B şirketinin bir VERNOT hesabına ihtiyacı var mı?",
+   "Hayır. Açık SDK'yı kurar ve iki dosya üzerinde verifyTrail çalıştırır. Hesap yok, ağ yok."
+  ],
+  [
+   "A şirketi bazı değerleri paylaşıp diğerlerini gizleyebilir mi?",
+   "Evet, alan bazında. Her kayıt argümanlarını ya da çıktısını kendi tuzuyla ayrı bir değer olarak tutar. Bir değeri ve tuzunu kaldırın, kayıt yine doğrulanır. Tutun, denetleyici imzalananla eşleştiğini onaylar."
+  ],
+  [
+   "Ya bir değer paylaşılmadan önce değiştirildiyse?",
+   "verifyTrail, değerin imzalı özetiyle eşleşmediğini bildirir."
+  ],
+  [
+   "B şirketi anahtarın gerçekten A şirketine ait olduğunu nereden bilir?",
+   "Yalnızca dosyadan değil. Anahtar kaydını zaten güvendiğiniz bir kaynaktan alın: A şirketinin yayımladığı /.well-known/vernot-keys.json, bir kayıt ya da kendi tedarikçi kabul kayıtlarınız."
+  ],
+  [
+   "Bu, bir insanın onayladığını kanıtlar mı?",
+   "Hayır. Her kaydı hangi ajan anahtarının ve hangi sırayla imzaladığını kanıtlar. O anahtarı kimin kontrol ettiği ayrı bir sorudur."
+  ]
+ ]
+}

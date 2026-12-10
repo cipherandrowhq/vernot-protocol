@@ -4,7 +4,16 @@
 Each tool call, tool result, handoff and final answer becomes one VERNOT message signed by the
 agent's key. Every message carries the trail id, its sequence number and the SHA-256 of the
 previous message's wire, so an edited, dropped or reordered record shows up in verify_trail.
-With a Stamper, each wire is also stamped into a receipt log.
+A chain alone cannot show records cut from the END: seal() signs a closing record naming the
+record count, and verify_trail(..., require_sealed=True) refuses a trail without it (or pass
+head=, the last wire_sha256 you were given). With a Stamper, each wire is also stamped into a
+receipt log; verify_trail(..., receipt_resolver=, receipt_logs=) checks those receipts and judges
+the key's expiry at the receipt's trusted time, so a stamped trail still verifies after the key
+expires.
+
+redactable=True signs salted SHA-256 digests of arguments and outputs instead of the values and
+keeps the values beside each record (values, salts). redact_trail drops them, and the copy still
+verifies, so a trail can be shared or stamped without its content. Same records as TypeScript.
 
     trail = Trail(Vernot(me, []), path="trail.jsonl")
     ... the framework drop-in calls trail.call / trail.result / trail.output ...
@@ -12,8 +21,11 @@ With a Stamper, each wire is also stamped into a receipt log.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import secrets
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -24,13 +36,29 @@ from .jcs import jcs
 from .message import VernotError, iso_ms, parse_ts
 from .sdk import Vernot, fresh_id
 from .stamp import StampOutcome, Stamper
+from .approval import approval_hash, parse_approval, verify_approval
+from .provenance import check_provenance
+from .receipts import TrustedLog, verify_receipt
 from .verify import (
     KeyRecord, KeyResolver, ReplayGuard, StaticKeyResolver, VerifyOptions, from_envelope, sha256_hex, verify_envelope,
 )
 
-__all__ = ["Trail", "TrailReport", "verify_trail", "load_trail", "jsonable"]
+__all__ = ["Trail", "TrailReport", "verify_trail", "load_trail", "jsonable", "redact_trail", "value_digest", "SALTED_DIGEST"]
 
 TRAIL_KEY = "vernot_trail"
+SALTED_DIGEST = "sha256-salted-jcs"
+
+
+def value_digest(x: Any, salt: str) -> dict[str, str]:
+    """The digest a redactable trail signs in place of a value: SHA-256 of the salt (32 hex), ":"
+    and the value's JCS form. The salt stays with the value, so a copy without values cannot be
+    checked against guesses (an amount, a path)."""
+    return {"vernot_digest": SALTED_DIGEST, "sha256": hashlib.sha256(f"{salt}:{jcs(x)}".encode("utf-8")).hexdigest()}
+
+
+def redact_trail(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A copy of the records with every value and salt removed. It still verifies with verify_trail."""
+    return [{k: v for k, v in r.items() if k not in ("values", "salts")} for r in records]
 StampMode = Literal["best_effort", "required"]
 
 
@@ -54,12 +82,14 @@ class Trail:
     path: a JSONL file to append records to. Records are also kept in `records`.
     stamper: stamp every record. stamp="best_effort" stamps in the background and never holds up
     the agent; stamp="required" waits, and raises VernotError("stamp_failed") when a record could
-    not be stamped, so the framework stops before the tool runs.
+    not be stamped, so the framework stops before the tool runs. Stamps are blind by default; the
+    trail gives the Stamper the agent's public key.
+    redactable: sign salted digests of arguments and outputs instead of the values (see redact_trail).
     """
 
     def __init__(self, v: Vernot, to: Optional[str] = None, path: Optional[str] = None,
                  stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort", trail_id: Optional[str] = None,
-                 keep: bool = True):
+                 keep: bool = True, redactable: bool = False):
         if stamp not in ("best_effort", "required"):
             raise ValueError("stamp must be 'best_effort' or 'required'")
         if stamper is not None and v.format != "binary":
@@ -67,12 +97,14 @@ class Trail:
         self.v, self.to = v, to or v.identity.key_id
         self.path, self.stamper, self.stamp_mode = path, stamper, stamp
         self.trail_id = trail_id or fresh_id("trail")
-        self.keep = keep
+        self.keep, self.redactable = keep, redactable
         self.records: list[dict[str, Any]] = []
         self._lock = threading.Lock()
         self._seq = 0
         self._prev = ""
         self._open: dict[Hashable, str] = {}  # framework call key -> signed id of the call
+        self._call_wire: dict[str, str] = {}  # signed id of each call -> its wire_sha256
+        self._sealed = False
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp == "best_effort" else None
         self._futures: list[Future] = []
 
@@ -83,9 +115,8 @@ class Trail:
         args = jsonable(arguments)
         if not isinstance(args, dict):
             args = {"input": args}
-        body = jcs({"name": str(name), "arguments": args})
         vid = fresh_id("call")
-        rec = self._append("tool_call", signed_content(body), {}, vid)
+        rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], {}, vid)
         with self._lock:
             self._open[key] = vid
         return rec
@@ -94,18 +125,48 @@ class Trail:
         """Records the result of the call recorded under `key`."""
         with self._lock:
             call_id = self._open.pop(key, "")
-        body = jcs({"output": jsonable(output), "isError": bool(is_error)})
-        return self._append("tool_result", signed_content(body), {"in_reply_to": call_id} if call_id else {}, fresh_id("res"))
+        body = {"output": jsonable(output), "isError": bool(is_error)}
+        return self._append("tool_result", body, ["output"], {"in_reply_to": call_id} if call_id else {}, fresh_id("res"))
+
+    def approval(self, key: Hashable, approval: dict[str, Any]) -> dict[str, Any]:
+        """Records a person's decision (sign_approval) on the call recorded under `key`, before its result.
+
+        The approval must name this agent, this trail (if it names one) and, as its target, the
+        call record's wire_sha256. Raises VernotError("approval_mismatch") otherwise."""
+        with self._lock:
+            call_id = self._open.get(key)
+            wire = self._call_wire.get(call_id or "")
+        if not call_id:
+            raise VernotError("approval_no_call", "no open call under this key")
+        a = parse_approval(approval)
+        if a is None:
+            raise VernotError("approval_invalid", "not a well-formed approval")
+        if a["target"] != wire:
+            raise VernotError("approval_mismatch", "the approval's target is not this call's wire_sha256")
+        if a["agent"] != self.v.identity.key_id:
+            raise VernotError("approval_mismatch", "the approval names another agent")
+        if "trail" in a and a["trail"] != self.trail_id:
+            raise VernotError("approval_mismatch", "the approval names another trail")
+        kind = "approval_granted" if a["decision"] == "approved" else "approval_denied"
+        body = {"approval_sha256": approval_hash(a), "approval_id": a["id"], "approver": a["approver"], "decision": a["decision"]}
+        return self._append(kind, body, None, {"in_reply_to": call_id}, fresh_id("apv"), approval=a)
 
     def handoff(self, from_agent: str, to_agent: str) -> dict[str, Any]:
-        return self._append("handoff", jcs({"from": str(from_agent), "to": str(to_agent)}), {}, fresh_id("handoff"))
+        return self._append("handoff", {"from": str(from_agent), "to": str(to_agent)}, None, {}, fresh_id("handoff"))
 
     def output(self, output: Any, agent: str = "") -> dict[str, Any]:
         """Records an agent's final answer."""
         body = {"output": jsonable(output)}
         if agent:
             body["agent"] = agent
-        return self._append("agent_output", signed_content(jcs(body)), {}, fresh_id("out"))
+        return self._append("agent_output", body, ["output"], {}, fresh_id("out"))
+
+    def seal(self) -> dict[str, Any]:
+        """Signs the closing record: the trail's last word, naming how many records came before it.
+
+        After it nothing more can be added, and verify_trail reports sealed=True. Without one, a copy
+        cut short at the end cannot be told from a trail that simply stopped there."""
+        return self._append("task_result", {"trail_end": True}, None, {}, fresh_id("end"), end=True)
 
     def flush(self, timeout: Optional[float] = None) -> None:
         """Waits for background stamps and file writes."""
@@ -127,19 +188,46 @@ class Trail:
 
     # ─── internals ────────────────────────────────────────────────────────
 
-    def _append(self, kind: str, content: str, extra_meta: dict[str, Any], vid: str) -> dict[str, Any]:
+    def _append(self, kind: str, body: dict[str, Any], secret: Optional[list[str]], extra_meta: dict[str, Any],
+                vid: str, end: bool = False, approval: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+        """`secret` names the body fields a redactable trail signs as digests; None means never digest."""
         with self._lock:
+            if self._sealed:
+                raise VernotError("trail_sealed", "this trail was sealed; start a new one")
             seq, prev = self._seq, self._prev
             ts = iso_ms(self.v.now_ms())
+            meta = {"id": self.trail_id, "seq": seq, "prev": prev}
+            if end:
+                meta["end"] = True
+                body = {**body, "records": seq}
+                self._sealed = True
+            values: Optional[dict[str, Any]] = None
+            salts: Optional[dict[str, str]] = None
+            if self.redactable and secret:
+                signed = dict(body)
+                values, salts = {}, {}
+                for k in secret:
+                    salts[k] = secrets.token_hex(16)
+                    values[k] = body[k]
+                    signed[k] = value_digest(body[k], salts[k])
+                content = jcs(signed)
+            else:
+                content = signed_content(jcs(body)) if secret else jcs(body)
             msg = {"id": vid, "type": kind, "content": content, "confidence": None, "timestamp": ts, "signature": "",
-                   "metadata": {**extra_meta, TRAIL_KEY: {"id": self.trail_id, "seq": seq, "prev": prev}}}
+                   "metadata": {**extra_meta, TRAIL_KEY: meta}}
             env = self.v.sign(msg, self.to)  # type: ignore[arg-type]
             wire_hash = sha256_hex(_wire_bytes(env))
             self._seq, self._prev = seq + 1, wire_hash
             rec: dict[str, Any] = {"trail": self.trail_id, "seq": seq, "kind": kind, "signed_at": ts,
                                    "wire_sha256": wire_hash, "envelope": env}
+            if values is not None:
+                rec["values"], rec["salts"] = values, salts
+            if approval is not None:
+                rec["approval"] = approval
+            if kind == "tool_call":
+                self._call_wire[vid] = wire_hash
             if self.stamper and self.stamp_mode == "required":
-                out = self.stamper.stamp(from_envelope(env))
+                out = self.stamper.stamp(from_envelope(env), signer_public_key=self.v.identity.public_key)
                 rec["stamp"] = _stamp_json(out)
                 if out.status != "stamped":
                     # The chain already moved on, so a retry starts from this record's hash.
@@ -154,7 +242,7 @@ class Trail:
 
     def _stamp_then_write(self, rec: dict[str, Any]) -> None:
         try:
-            out = self.stamper.stamp(from_envelope(rec["envelope"]))  # type: ignore[union-attr]
+            out = self.stamper.stamp(from_envelope(rec["envelope"]), signer_public_key=self.v.identity.public_key)  # type: ignore[union-attr]
             rec["stamp"] = _stamp_json(out)
         except Exception as e:  # best effort: a stamp problem never stops the agent
             rec["stamp"] = {"status": "error", "reason": str(e)}
@@ -198,6 +286,12 @@ class TrailReport:
     problems: list[str] = field(default_factory=list)
     unanswered_calls: list[str] = field(default_factory=list)  # signed ids of calls with no result
     signer: str = ""
+    sealed: bool = False  # ends with its signed closing record (Trail.seal): nothing was cut from the end
+    head: str = ""  # wire_sha256 of the last record; keep it, a later copy must end there
+    stamped: int = 0  # records whose receipt verified (only with receipt_resolver)
+    models: list[dict] = field(default_factory=list)  # each distinct signed model record (spec 12.9), first-seen order
+    # each approval record (spec 12.10): call, decision, approver, principal?, verified (only with approvals=)
+    approvals: list[dict] = field(default_factory=list)
 
 
 def load_trail(path: str) -> list[dict[str, Any]]:
@@ -206,20 +300,53 @@ def load_trail(path: str) -> list[dict[str, Any]]:
 
 
 def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRecord], KeyResolver],
-                 to: Optional[str] = None) -> TrailReport:
+                 to: Optional[str] = None, *, require_sealed: bool = False, head: Optional[str] = None,
+                 receipt_resolver: Optional[KeyResolver] = None, receipt_logs: Optional[list[TrustedLog]] = None,
+                 model: Optional[dict] = None, approvals: Optional[dict] = None) -> TrailReport:
     """Checks every signature, the chain (sequence and previous hash) and the call/result pairing.
 
     peers: the agent's public record (or a resolver). to: who the records were addressed to;
     default, the signer itself. Like archive mode in the TypeScript verifier: no replay window
     (each record's signed time is used for that check), and the key must be active now, so a
     trail signed by a key that was later revoked or expired no longer verifies.
+
+    require_sealed: refuse a trail without its closing record (Trail.seal); records may have been
+    cut from the end. head: the last wire_sha256 you were given; the trail must end exactly there.
+    receipt_resolver / receipt_logs: check each record's stamp receipt (attester keys and trusted
+    logs) and judge the key's expiry at the receipt's trusted time, so a stamped trail still
+    verifies after its key expires. Any revocation still fails it (stricter than TypeScript, which
+    accepts a revocation dated after the receipt).
+    model: check every record's signed model record (spec 12.9) with these check_provenance keyword
+    arguments, e.g. {"required": True, "provider": "anthropic"}. The report lists the models seen.
+    approvals: {"approvers": [key ids] or a test on the KeyRecord, "require": [tool names] or a test on
+    the name}. Each approval record (spec 12.10) is checked against the approvers; a result for a
+    required tool needs a verified "approved" approval before it, signed in time. A result after a
+    "denied" approval is always a problem.
     """
     resolver: KeyResolver = peers if hasattr(peers, "resolve") else StaticKeyResolver(peers)  # type: ignore[arg-type]
-    recs = sorted(records, key=lambda r: r.get("seq", -1))
-    rep = TrailReport(ok=False, records=len(recs))
+    records = list(records)
+    rep = TrailReport(ok=False, records=len(records))
+    # A trail file is untrusted input: a line that is not an object with a whole number seq is a
+    # problem in the report, not a crash (same as the TypeScript verifyTrail).
+    for n, r in enumerate(records):
+        if not isinstance(r, dict) or type(r.get("seq")) is not int:
+            rep.problems.append(f"line {n + 1}: not a trail record (an object with a whole number seq)")
+            return rep
+    recs = sorted(records, key=lambda r: r["seq"])
     trail_id, prev, signer = None, "", ""
     seen_ids: set[str] = set()
     calls: dict[str, bool] = {}  # call id -> answered
+    ended = False
+    model_seen: set[str] = set()
+    call_info: dict[str, dict[str, Any]] = {}  # call id -> wire, tool, state ("none", "approved", "denied"), expires
+
+    def needs_approval(tool: Optional[str]) -> bool:
+        req = (approvals or {}).get("require")
+        if not req:
+            return False
+        if tool is None:
+            return True  # name not readable (digested content): fail closed
+        return bool(req(tool)) if callable(req) else tool in req
     for i, rec in enumerate(recs):
         where = f"record {rec.get('seq')}"
         if rec.get("seq") != i:
@@ -232,15 +359,41 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
         except Exception:
             rep.problems.append(f"{where}: unreadable envelope or time")
             break
+        if ended:
+            rep.problems.append(f"{where}: comes after the trail's closing record")
+            break
         kid = env.get("key_id", "") if isinstance(env, dict) else ""
-        # The replay window is judged at the record's own time; key status (opts.now) at now.
-        opts = VerifyOptions(resolver, ReplayGuard(now=lambda ts=ts: ts), [to or kid])
+        key_time = None
+        stamp = rec.get("stamp") if isinstance(rec.get("stamp"), dict) else {}
+        if receipt_resolver is not None and "receipt" in stamp:
+            try:
+                rv = verify_receipt(stamp["receipt"], _wire_bytes(env), receipt_resolver, list(receipt_logs or []),  # type: ignore[arg-type]
+                                    signer_resolver=resolver)
+            except Exception:
+                rv = None
+            if rv is None or not rv.ok:
+                rep.problems.append(f"{where}: receipt {getattr(rv, 'reason', 'invalid_message')}")
+                break
+            key_time = parse_ts(rv.trusted_time)
+            rep.stamped += 1
+        # The replay window is judged at the record's own time; key status at now, or at the
+        # receipt's trusted time when the record carries a verified receipt.
+        opts = VerifyOptions(resolver, ReplayGuard(now=lambda ts=ts: ts), [to or kid],
+                             now=(lambda kt=key_time: kt) if key_time is not None else None)
         r = verify_envelope(env, opts)
         if not r.verified:
             rep.problems.append(f"{where}: {r.reject_reason}")
             break
         m = r.msg
         meta = m["metadata"].get(TRAIL_KEY) or {}
+        if meta.get("end") is True:
+            ended = True
+            try:
+                body = json.loads(m["content"])
+            except Exception:
+                body = {}
+            if m["type"] != "task_result" or not isinstance(body, dict) or body.get("trail_end") is not True or body.get("records") != i:
+                rep.problems.append(f"{where}: malformed closing record")
         trail_id = trail_id or meta.get("id")
         signer = signer or r.key_id
         if r.key_id != signer:
@@ -255,11 +408,22 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
             rep.problems.append(f"{where}: does not follow the previous record")
         if rec.get("wire_sha256") != wire_hash:
             rep.problems.append(f"{where}: wire_sha256 does not match the envelope")
+        if "values" in rec:
+            bad = _values_problem(rec.get("values"), rec.get("salts"), m["content"])
+            if bad:
+                rep.problems.append(f"{where}: {bad}")
+        pv = check_provenance(m, **(model or {}))
+        if not pv["ok"]:
+            rep.problems.append(f"{where}: {pv['reason']}" + (f" ({pv['detail']})" if pv.get("detail") else ""))
+        elif "model" in pv and jcs(pv["model"]) not in model_seen:
+            model_seen.add(jcs(pv["model"]))
+            rep.models.append(pv["model"])
         if m["id"] in seen_ids:
             rep.problems.append(f"{where}: message id used twice")
         seen_ids.add(m["id"])
         if m["type"] == "tool_call":
             calls[m["id"]] = False
+            call_info[m["id"]] = {"wire": wire_hash, "tool": _tool_name(m["content"]), "state": "none"}
         elif m["type"] == "tool_result":
             ref = m["metadata"].get("in_reply_to")
             if ref not in calls:
@@ -268,8 +432,112 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
                 rep.problems.append(f"{where}: second result for one call")
             else:
                 calls[ref] = True
+                ci = call_info[ref]
+                if ci["state"] == "denied":
+                    rep.problems.append(f"{where}: the tool ran after a person denied it")
+                elif needs_approval(ci["tool"]) and ci["state"] != "approved":
+                    rep.problems.append(f"{where}: the tool ran without a verified human approval")
+                elif ci["state"] == "approved" and ci.get("expires") is not None and parse_ts(m["timestamp"]) >= ci["expires"]:
+                    rep.problems.append(f"{where}: the tool ran after its approval expired")
+        elif m["type"] in ("approval_granted", "approval_denied"):
+            bad = _approval_problem(rec, m, signer, trail_id, calls, call_info, resolver, approvals, key_time, rep)
+            if bad:
+                rep.problems.append(f"{where}: {bad}")
+        elif "approval" in rec:
+            rep.problems.append(f"{where}: approval attached to a record that is not an approval")
         prev = wire_hash
     rep.signer = signer
+    rep.sealed = ended and not rep.problems
+    rep.head = recs[-1].get("wire_sha256", "") if recs else ""
+    if require_sealed and not ended:
+        rep.problems.append("trail is not sealed: records may have been cut from the end")
+    if head is not None and head != rep.head:
+        rep.problems.append("trail does not end at the expected head: records were cut from or added to the end")
     rep.unanswered_calls = [c for c, done in calls.items() if not done]
     rep.ok = not rep.problems
     return rep
+
+
+def _tool_name(content: str) -> Optional[str]:
+    """The tool name a call record signs in the clear, or None when its content is a digest."""
+    try:
+        b = json.loads(content)
+    except Exception:
+        return None
+    return b["name"] if isinstance(b, dict) and isinstance(b.get("name"), str) and "vernot_digest" not in b else None
+
+
+def _approval_problem(rec: dict, m: dict, signer: str, trail_id: Optional[str], calls: dict, call_info: dict,
+                      resolver: KeyResolver, approvals: Optional[dict], key_time: Optional[int], rep: TrailReport) -> Optional[str]:
+    """Checks one approval record and updates its call's state. Returns a problem or None."""
+    ref = m["metadata"].get("in_reply_to")
+    ci = call_info.get(ref)
+    if ci is None:
+        return "approval for a call that is not in the trail"
+    if calls.get(ref):
+        return "approval recorded after the call's result"
+    a = parse_approval(rec.get("approval"))
+    if a is None:
+        return "approval record has no well-formed approval"
+    try:
+        body = json.loads(m["content"])
+    except Exception:
+        body = {}
+    if not isinstance(body, dict) or body.get("approval_sha256") != approval_hash(a) or body.get("approval_id") != a["id"] \
+            or body.get("approver") != a["approver"] or body.get("decision") != a["decision"]:
+        return "approval does not match the hash the record signs"
+    if (a["decision"] == "approved") != (m["type"] == "approval_granted"):
+        return "approval decision does not match the record type"
+    if a["target"] != ci["wire"]:
+        return "approval target is not the call it answers"
+    if a["agent"] != signer:
+        return "approval names another agent"
+    if "trail" in a and a["trail"] != trail_id:
+        return "approval names another trail"
+    verified, principal = False, a.get("principal")
+    if approvals is not None:
+        import time as _time
+        at = key_time if key_time is not None else int(_time.time() * 1000)
+        r = verify_approval(a, resolver, approvals["approvers"], at=at, action_at=parse_ts(a["signed_at"]))
+        if not r["ok"]:
+            return f"approval {r['reason']}" + (f" ({r['detail']})" if r.get("detail") else "")
+        if parse_ts(a["signed_at"]) > parse_ts(m["timestamp"]) + 30_000:
+            return "approval signed after the agent recorded it"
+        verified, principal = True, r.get("principal", principal)
+    entry = {"call": ref, "decision": a["decision"], "approver": a["approver"], "verified": verified}
+    if principal is not None:
+        entry["principal"] = principal
+    rep.approvals.append(entry)
+    # Unverified approvals still record a denial (fail safe), but never count as approval.
+    if a["decision"] == "denied":
+        ci["state"] = "denied"
+    elif verified:
+        ci["state"], ci["expires"] = "approved", (parse_ts(a["expires_at"]) if "expires_at" in a else None)
+    return None
+
+
+_SALT = re.compile(r"^[0-9a-f]{32}\Z")
+
+
+def _values_problem(values: Any, salts: Any, content: str) -> Optional[str]:
+    """Why a record's kept values do not match the digests its signed content holds, or None."""
+    if not isinstance(values, dict):
+        return "values is not an object"
+    try:
+        signed = json.loads(content)
+    except Exception:
+        return "values given for a record that signs no digests"
+    for k, v in values.items():
+        d = signed.get(k) if isinstance(signed, dict) else None
+        if not isinstance(d, dict) or d.get("vernot_digest") != SALTED_DIGEST:
+            return f"values.{k} is not signed as a digest"
+        s = salts.get(k) if isinstance(salts, dict) else None
+        if not isinstance(s, str) or not _SALT.match(s):
+            return f"values.{k} has no salt"
+        try:
+            want = value_digest(v, s)
+        except Exception:
+            return f"values.{k} is not JSON"
+        if jcs(d) != jcs(want):
+            return f"values.{k} does not match its signed digest"
+    return None

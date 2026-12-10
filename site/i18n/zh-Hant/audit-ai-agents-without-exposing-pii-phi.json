@@ -1,0 +1,31 @@
+{
+ "src": "4abae5284777",
+ "title": "稽核 AI 代理，不把 PII 或 PHI 發出去",
+ "seoTitle": "如何在不暴露 PII 或 PHI 的情況下稽核 AI 代理：使用 VERNOT 時什麼會離開你的網路",
+ "description": "簽署和驗證在你的網路內執行。可脫敏軌跡簽署的是工具參數和輸出的加鹽摘要，而不是原始值。需要檢查什麼，以及限制。",
+ "summary": "安全評審的第一個問題是：什麼會離開這棟樓。使用 VERNOT，答案可以是：什麼都沒有，或者一個加鹽摘要。",
+ "tldr": "<p>VERNOT 在你自己的程序內簽署和驗證代理訊息。無需帳戶，沒有網路呼叫，簽署金鑰留在你的機器上或 AWS KMS 中。啟用可脫敏軌跡後，每次工具呼叫簽署的是參數和輸出的加鹽 SHA-256 摘要，而不是值本身。值留在你的儲存空間中。不含值的軌跡副本依然可以驗證，因此你可以儲存或分享代理所做之事的證據，其中不含 PII 或 PHI。</p>",
+ "body": "\n<h2>什麼在哪裡執行</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">步驟</th><th scope=\"col\">在哪裡執行</th><th scope=\"col\">什麼會離開你的網路</th></tr></thead><tbody>\n<tr><td>簽署一條訊息或軌跡記錄</td><td>你的程序。金鑰在磁碟上或 AWS KMS 中</td><td>什麼都沒有</td></tr>\n<tr><td>驗證一條訊息或軌跡</td><td>你的程序，對照你信任的金鑰記錄</td><td>什麼都沒有</td></tr>\n<tr><td>儲存軌跡</td><td>你的儲存空間，格式為 JSON Lines</td><td>什麼都沒有</td></tr>\n<tr><td>與合作夥伴分享證據</td><td>你選擇傳送的檔案</td><td>只有你留在其中的記錄和值</td></tr>\n<tr><td>使用 VERNOT Cloud 加上戳記（可選）</td><td>我們的服務</td><td>已簽署的訊息。收據日誌儲存其雜湊、金鑰 ID、檢查結果和時間，從不儲存訊息文本</td></tr>\n</tbody></table></div>\n\n<h2>簽署摘要，保留值</h2>\n<p>軌跡把每次工具呼叫、結果、交接和最終答覆記錄為已簽署的訊息，並用雜湊串成鏈，因此缺失或被調換順序的記錄都會顯現。使用 <code>redactable: true</code> 時，被簽章的內容攜帶加鹽摘要，而不是參數和輸出。</p>\n<pre><code>import { createIdentity, Trail } from \"@vernotprotocol/sdk\";\n\nconst agent = await createIdentity();          // the key stays on this machine\nconst trail = new Trail({ identity: agent, peers: [] }, { redactable: true });\n\nawait trail.call(\"c1\", \"check_eligibility\", { member_id: \"M-55102\", dob: \"1961-04-02\" });\nawait trail.result(\"c1\", { eligible: true });\nawait trail.flush();\n// trail.records: signed records you store where you already keep audit data</code></pre>\n<p>該呼叫被簽章的內容：</p>\n<pre><code>{\"name\":\"check_eligibility\",\n \"arguments\":{\"vernot_digest\":\"sha256-salted-jcs\",\"sha256\":\"952a6dc7...0722\"}}</code></pre>\n<p>摘要是對 128 位隨機鹽和規範 JSON（RFC 8785）形式的值計算的 SHA-256。鹽和值一起留在你的儲存空間中。SD-JWT 對憑證使用了同樣的思路。</p>\n\n<h2>如果你使用戳記</h2>\n<p>戳記會加上獨立的時間戳記，以及在收據日誌中的位置，使任何篡改都會顯現。完整戳記會把已簽署的訊息發給我們。在可脫敏軌跡上，該訊息攜帶的是摘要，所以我們看到的是工具名稱和一個摘要，而不是會員編號。VERNOT Cloud 將於 2027 年第一季開放；在此之前，這裡的一切都無需任何服務即可執行。</p>\n\n<h2>交給安全評審人員的材料</h2>\n<ul>\n<li>資料流：上面的表格。除非使用戳記，否則什麼都不會離開。</li>\n<li>金鑰：本地生成，或通過 <code>kmsIdentity</code> 儲存在 AWS KMS 中。在 KMS 模式下，私鑰從不進入 SDK。</li>\n<li>演算法：ML-DSA-44 簽章（NIST FIPS 204）、SHA-256 摘要、RFC 8785 規範 JSON。</li>\n<li>程式碼：Apache 2.0 開源，<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">發布在 GitHub</a>，附測試向量。</li>\n<li>一份不含值的示例軌跡，以及對它執行 <code>verifyTrail</code> 的結果。</li>\n</ul>\n\n<h2>需要一開始就說明的限制</h2>\n<ul>\n<li>還沒有 SOC 2 報告，也還沒有外部稽核。參見<a href=\"/security.html\">安全</a>。</li>\n<li>參考程式碼使用 <code>@noble/post-quantum</code>，它不是經過 FIPS 140-3 驗證的模組。</li>\n<li>工具名稱、呼叫順序、錯誤和時間戳記以明文簽章。</li>\n<li>只有在鹽保密時，摘要才能保護值。分享了鹽，就等於公開了值。</li>\n<li>目前可脫敏軌跡只在 TypeScript SDK 中提供；Python SDK 簽章的軌跡不含摘要。參見 <a href=\"/sdks.html\">SDK</a>。</li>\n</ul>\n<p>下一篇：<a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">離線向合作夥伴證明代理的行為</a>。</p>",
+ "faq": [
+  [
+   "VERNOT 會把我的資料傳送到任何地方嗎？",
+   "不會，除非你要求。簽章、驗證和軌跡都在你的程序中執行。只有來自 VERNOT Cloud 的戳記（可選）才會向外傳送內容。"
+  ],
+  [
+   "可脫敏軌跡簽署的是什麼？",
+   "工具名稱、呼叫順序、錯誤，以及參數和輸出的加鹽 SHA-256 摘要。值及其鹽儲存在你儲存空間中每條記錄的旁邊。"
+  ],
+  [
+   "為什麼摘要要加鹽？",
+   "金額、出生日期或會員編號都很容易猜。每個值使用 128 位隨機鹽，意味著只持有摘要的人無法拿猜測去比對。"
+  ],
+  [
+   "VERNOT 通過 SOC 2 認證了嗎？",
+   "沒有。Cipher &amp; Row 還沒有 SOC 2 報告，VERNOT 也還沒有外部稽核。開放協議在你的環境中執行，因此你自己的控制措施同樣適用於它。"
+  ],
+  [
+   "哪些內容仍以明文可見？",
+   "工具名稱、呼叫順序、錯誤標誌、時間戳記和金鑰 ID。不要把 PII 或 PHI 放進工具名稱。"
+  ]
+ ]
+}

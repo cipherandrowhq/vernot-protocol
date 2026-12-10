@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""A fake stamp service for the trail tests: answers like POST /api/vernot/stamp."""
+"""A fake stamp service for the trail tests: answers like POST /v1/stamp."""
 import hashlib
 import json
 
@@ -10,7 +10,7 @@ class FakeStampService:
         self.wires: list[bytes] = []
 
     def __call__(self, url, headers, body, timeout):
-        assert url.endswith("/api/vernot/stamp") and headers["X-API-Key"] == "test-key"
+        assert url.endswith("/v1/stamp") and headers["X-API-Key"] == "test-key"
         if self.status != 200:
             return self.status, json.dumps({"stamped": False, "reject_reason": "key_unknown"}).encode()
         self.wires.append(body)

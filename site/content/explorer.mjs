@@ -1,5 +1,5 @@
 // Home page message explorer: one real approval message in every format, VERNOT-N first.
-// Bytes come from content/data/format-side.json and speeds from format-bench.json, both made by the
+// Bytes come from content/data/format-side.json and the signing overhead from format-bench.json, both made by the
 // scripts in content/code, so nothing here is typed in by hand.
 import { readFileSync } from "node:fs";
 
@@ -75,13 +75,11 @@ const lab = f => f.label || f.name;
 const sizeOf = f => row(f.name).bytes;
 // Signed size: VERNOT-NQ is the real wire; any other format gets the same recipient, key id and signature added.
 const signedOf = f => f.id === "nq" ? null : f.id === "n" ? NQ.length : f.id === "j" ? null : sizeOf(f) + OH;
-const small = B.messages.find(m => m.key === "small");
-const speedOf = f => f.id === "nq" ? null : f.id === "j" ? small.encode_us["VERNOT-J"] + small.decode_us["VERNOT-J"] : small.encode_us[f.name] + small.decode_us[f.name];
 
 const chart = (key, val, unit, caption, note) => {
   const rows = FORMATS.map(f => [f, val(f)]).filter(([, v]) => v != null);
   const max = Math.max(...rows.map(([, v]) => v));
-  const fmt = v => unit === "µs" ? (v < 10 ? v.toFixed(1) : Math.round(v)) + " µs" : n(v) + " B";
+  const fmt = v => n(v) + " B";
   return `<figure class="mx-chart" data-chart="${key}"${key === "size" ? "" : " hidden"}><figcaption>${caption}</figcaption>${rows.map(([f, v]) =>
     `<div class="mx-bar${f.group === "vernot" && f.id !== "j" ? " v" : ""}" data-for="${f.id}"><span>${lab(f)}</span><span class="mx-t"><span style="width:${Math.max(0.8, v / max * 100).toFixed(1)}%"></span></span><b>${fmt(v)}</b></div>`).join("")}<p class="small">${note}</p></figure>`;
 };
@@ -97,10 +95,9 @@ export const explorer = `<section class="band mx" id="see-it" aria-labelledby="s
 <div class="mx-grid">
 <div class="mx-view">${FORMATS.map((f, i) => `<div class="mx-panel" data-panel="${f.id}"${i ? " hidden" : ""}><div class="mx-head"><b>${lab(f)}</b><span>${n(sizeOf(f))} bytes${f.id === "nq" ? ", signed" : ""}</span></div><p class="mx-what">${f.what}</p>${f.view}</div>`).join("")}</div>
 <div class="mx-side">
-<div class="mx-seg" role="group" aria-label="Chart"><button type="button" data-show="size" aria-pressed="true">Size</button><button type="button" data-show="signed" aria-pressed="false">Signed size</button><button type="button" data-show="speed" aria-pressed="false">Speed</button></div>
+<div class="mx-seg" role="group" aria-label="Chart"><button type="button" data-show="size" aria-pressed="true">Size</button><button type="button" data-show="signed" aria-pressed="false">Signed size</button></div>
 ${chart("size", f => f.id === "nq" ? null : sizeOf(f), "B", "Bytes for this message, unsigned. Smaller is better.", "VERNOT-J is the readable form for your code and models, so it is not meant to be small; VERNOT-N is what goes on the wire. Protobuf needs a schema both sides share; VERNOT-N does not.")}
 ${chart("signed", signedOf, "B", "Bytes once signed with ML-DSA-44. Smaller is better.", `The signature, key id and recipient add ${n(OH)} bytes in any format, so signed sizes end up close. VERNOT-N signed is the real NQ wire.`)}
-${chart("speed", speedOf, "µs", "Encode plus decode for a short approval. Lower is faster.", `Median of 5 runs, Node ${B.node}, shared cloud machine. VERNOT-N is slower to encode; signing itself takes about ${n(B.mldsa44_us.sign)} µs and dwarfs every format.`)}
 <a class="mx-more-link" href="/format-comparison.html">Full comparison, five messages, tokens and method →</a>
 </div>
 </div>

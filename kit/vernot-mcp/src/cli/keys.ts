@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { sdk, idFile, env, kms, type VernotIdentity, type KeyRecord } from "./ref.js";
+import { signingKey } from "../vernot.js";
 
 export interface KeyOptions {
   /** "aws:<key id, ARN or alias>" to sign in AWS KMS. Unset: the local key file. */
@@ -33,8 +34,10 @@ export async function signingIdentity(o: KeyOptions = {}): Promise<{ id: VernotI
     });
     return { id: await sdk.kmsIdentity(s), source: `AWS KMS ${m[1]}` };
   }
-  const path = o.identityPath ?? join(vernotHome(e), "identity.json");
-  return { id: await idFile.loadOrCreateIdentity(path), source: path };
+  if (o.identityPath) return { id: await idFile.loadOrCreateIdentity(o.identityPath), source: o.identityPath };
+  // The same key the MCP tools sign with (see signingKey in ../vernot.ts).
+  const k = await signingKey(vernotHome(e));
+  return { id: { alg: k.alg, keyId: k.keyId, publicKey: k.publicKey, secretKey: k.secretKey }, source: k.source };
 }
 
 export interface PublicKeyJson { key_id: string; algorithm: string; public_key: string }
