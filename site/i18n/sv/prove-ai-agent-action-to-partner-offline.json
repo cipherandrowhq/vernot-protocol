@@ -1,31 +1,31 @@
 {
- "src": "c6494162b71d",
- "title": "Bevisa en AI-agents åtgärd för en partner, offline",
- "seoTitle": "Bevisa en AI-agents åtgärd för en motpart offline: dela ett signerat VERNOT-spår",
- "description": "Månader efter att en tvist börjat skickar företag A en signerad spårfil och en publik nyckelpost. Företag B kontrollerar varje signatur och kedjan på sin egen maskin, utan konto och utan nätverk.",
- "summary": "Två filer och ett funktionsanrop. Partnern kontrollerar beviset på sin egen maskin och ser bara det du valde att dela.",
- "tldr": "<p>En agent hos företag A godkände en återbetalning. Ett år senare bestrider företag B den. Företag A skickar två filer: det signerade spåret av agentens anrop, med de värden företaget väljer att lämna ut, och agentens publika nyckelpost. Företag B kör <code>verifyTrail</code> på sin egen maskin. Det får veta vilken nyckel som signerade varje post, i vilken ordning, och att de utlämnade värdena stämmer med det som signerades. Utelämnade värden förblir privata, och spåret går ändå att verifiera.</p>",
- "body": "\n<h2>Upplägget</h2>\n<p>Företag A kör en återbetalningsagent med ett maskerbart spår (se <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">hur det fungerar</a>). Varje verktygsanrop och resultat är en signerad post, kedjad via hash, sparad som JSON Lines i företag A:s egen lagring.</p>\n\n<h2>Steg 1: företag A väljer vad som lämnas ut</h2>\n<p>Inför tvisten behåller företag A återbetalningsanropets argument (order och belopp) och tar bort resultatets värden. Det exporterar agentens publika nyckelpost.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Steg 2: företag B kontrollerar, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>På den delade kopian skriver detta ut <code>true [] []</code>. Varje signatur stämmer, posterna är i ordning och de utlämnade argumenten stämmer med sin signerade digest.</p>\n\n<h2>Vad som får det att fallera</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Ändring</th><th scope=\"col\">Vad verifyTrail rapporterar</th></tr></thead><tbody>\n<tr><td>Belopp ändrat från 1800 till 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Första posten borttagen</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Fel publik nyckel</td><td><code>key_unknown</code></td></tr>\n<tr><td>Resultatposten utelämnad i slutet</td><td><code>ok</code> är true, men anropet listas i <code>unansweredCalls</code></td></tr>\n<tr><td>Alla värden borttagna</td><td>Går ändå att verifiera. Namn, ordning och nycklar bevisas; inga värden lämnas ut</td></tr>\n</tbody></table></div>\n\n<h2>Begränsningar</h2>\n<ul>\n<li>En kopia som kapats i slutet går ändå att verifiera. Ange hur många poster du skickade, eller stämpla dem så att kvittologgen visar att resten fanns.</li>\n<li>Signaturerna bevisar vilken nyckel som signerade, och vad agentens klocka visade. En oberoende tid kräver en stämpel från VERNOT Cloud, som öppnar Q1 2027.</li>\n<li>Arkivkontroller kräver att nyckeln är giltig nu. En nyckel som återkallats sedan dess verifierar inte längre spåret, och det är avsiktligt.</li>\n<li>Utlämning sker per fält (argument eller utdata), inte per post inuti ett fält.</li>\n</ul>\n<p>Prova: <code>npm install @vernotprotocol/sdk</code>, sedan <a href=\"/quickstart.html\">snabbstarten</a>. För helheten, läs <a href=\"/blog/non-repudiation-for-ai-agents.html\">vad en signatur bevisar, och vad den inte bevisar</a>.</p>",
- "faq": [
-  [
-   "Behöver företag B ett VERNOT-konto?",
-   "Nej. Det installerar det öppna SDK:t och kör verifyTrail på de två filerna. Inget konto och inget nätverk."
-  ],
-  [
-   "Kan företag A dela vissa värden och dölja andra?",
-   "Ja, per fält. Varje post håller sina argument eller sin utdata som ett separat värde med eget salt. Ta bort ett värde och dess salt, och posten går ändå att verifiera. Behåll det, och kontrollverktyget bekräftar att det stämmer med det som signerades."
-  ],
-  [
-   "Vad händer om ett värde ändrades innan det delades?",
-   "verifyTrail rapporterar att värdet inte stämmer med sin signerade digest."
-  ],
-  [
-   "Hur vet företag B att nyckeln verkligen är företag A:s?",
-   "Inte från filen ensam. Hämta nyckelposten från en källa du redan litar på: företag A:s publicerade /.well-known/vernot-keys.json, ett register eller dina onboardinguppgifter."
-  ],
-  [
-   "Bevisar det här att en människa godkände det?",
-   "Nej. Det bevisar vilken agentnyckel som signerade varje post och i vilken ordning. Vem som kontrollerade nyckeln är en separat fråga."
+  "src": "dcb8f29a888a",
+  "title": "Bevisa en AI-agents åtgärd för en partner, offline",
+  "seoTitle": "Bevisa en AI-agents åtgärd för en motpart offline: dela ett signerat VERNOT-spår",
+  "description": "Månader efter att en tvist börjat skickar företag A en signerad spårfil och en publik nyckelpost. Företag B kontrollerar varje signatur och kedjan på sin egen maskin, utan konto och utan nätverk.",
+  "summary": "Två filer och ett funktionsanrop. Partnern kontrollerar beviset på sin egen maskin och ser bara det du valde att dela.",
+  "tldr": "<p>En agent hos företag A godkände en återbetalning. Ett år senare bestrider företag B den. Företag A skickar två filer: det signerade spåret av agentens anrop, med de värden företaget väljer att lämna ut, och agentens publika nyckelpost. Företag B kör <code>verifyTrail</code> på sin egen maskin. Det får veta vilken nyckel som signerade varje post, i vilken ordning, och att de utlämnade värdena stämmer med det som signerades. Utelämnade värden förblir privata, och spåret går ändå att verifiera.</p>",
+  "body": "\n<h2>Upplägget</h2>\n<p>Företag A kör en återbetalningsagent med ett maskerbart spår (se <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">hur det fungerar</a>). Varje verktygsanrop och resultat är en signerad post, kedjad via hash, sparad som JSON Lines i företag A:s egen lagring.</p>\n\n<h2>Steg 1: företag A väljer vad som lämnas ut</h2>\n<p>Inför tvisten behåller företag A återbetalningsanropets argument (order och belopp) och tar bort resultatets värden. Det exporterar agentens publika nyckelpost.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Steg 2: företag B kontrollerar, offline</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>På den delade kopian skriver detta ut <code>true [] []</code>. Varje signatur stämmer, posterna är i ordning och de utlämnade argumenten stämmer med sin signerade digest.</p>\n\n<h2>Vad som får det att fallera</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Ändring</th><th scope=\"col\">Vad verifyTrail rapporterar</th></tr></thead><tbody>\n<tr><td>Belopp ändrat från 1800 till 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Första posten borttagen</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Fel publik nyckel</td><td><code>key_unknown</code></td></tr>\n<tr><td>Resultatposten utelämnad i slutet</td><td><code>ok</code> är true, men anropet listas i <code>unansweredCalls</code></td></tr>\n<tr><td>Alla värden borttagna</td><td>Går ändå att verifiera. Namn, ordning och nycklar bevisas; inga värden lämnas ut</td></tr>\n</tbody></table></div>\n\n<h2>Begränsningar</h2>\n<ul>\n<li>En kopia som kapats i slutet går att verifiera bara om spåret inte förseglades. Anropa <code>seal()</code> när körningen slutar och kontrollera med <code>requireSealed: true</code>, som avvisar en förkortad kopia.</li>\n<li>Signaturerna bevisar vilken nyckel som signerade, och vad agentens klocka visade. En oberoende tid kräver en stämpel från VERNOT Cloud, som öppnar Q1 2027.</li>\n<li>Arkivkontroller kräver att nyckeln är giltig nu. En nyckel som återkallats sedan dess verifierar inte längre spåret, och det är avsiktligt.</li>\n<li>Utlämning sker per fält (argument eller utdata), inte per post inuti ett fält.</li>\n</ul>\n<p>Prova: <code>npm install @vernotprotocol/sdk</code>, sedan <a href=\"/quickstart.html\">snabbstarten</a>. För helheten, läs <a href=\"/blog/non-repudiation-for-ai-agents.html\">vad en signatur bevisar, och vad den inte bevisar</a>.</p>",
+  "faq": [
+    [
+      "Behöver företag B ett VERNOT-konto?",
+      "Nej. Det installerar det öppna SDK:t och kör verifyTrail på de två filerna. Inget konto och inget nätverk."
+    ],
+    [
+      "Kan företag A dela vissa värden och dölja andra?",
+      "Ja, per fält. Varje post håller sina argument eller sin utdata som ett separat värde med eget salt. Ta bort ett värde och dess salt, och posten går ändå att verifiera. Behåll det, och kontrollverktyget bekräftar att det stämmer med det som signerades."
+    ],
+    [
+      "Vad händer om ett värde ändrades innan det delades?",
+      "verifyTrail rapporterar att värdet inte stämmer med sin signerade digest."
+    ],
+    [
+      "Hur vet företag B att nyckeln verkligen är företag A:s?",
+      "Inte från filen ensam. Hämta nyckelposten från en källa du redan litar på: företag A:s publicerade /.well-known/vernot-keys.json, ett register eller dina onboardinguppgifter."
+    ],
+    [
+      "Bevisar det här att en människa godkände det?",
+      "Nej. Det bevisar vilken agentnyckel som signerade varje post och i vilken ordning. Vem som kontrollerade nyckeln är en separat fråga."
+    ]
   ]
- ]
 }

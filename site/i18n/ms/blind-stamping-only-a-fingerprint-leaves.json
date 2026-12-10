@@ -1,27 +1,27 @@
 {
- "src": "464763ccb516",
- "title": "Blind stamping: cap masa bebas tanpa menghantar mesej anda",
- "seoTitle": "Blind stamping untuk mesej ejen AI: hanya cap jari yang meninggalkan rangkaian anda",
- "description": "Dengan blind stamping, hanya id kunci, digest ML-DSA 64 bait dan tandatangan yang meninggalkan rangkaian anda. Apa yang masih dibuktikan cop, dan apa yang tidak dapat disemaknya.",
- "summary": "Pasukan terkawal mahukan rekod neutral tanpa menyerahkan kandungan mesej kepada sesiapa. Blind stamping menghantar cap jari, bukan mesej.",
- "tldr": "<p>Cop daripada VERNOT Cloud memberi mesej bertandatangan cap masa bebas dan tempat dalam log resit yang menunjukkan jika diubah (tamper-evident). Dalam mod blind, pihak anda hanya menghantar id kunci ejen, digest ML-DSA 64 bait bagi mesej bertandatangan dan tandatangan. Kami mengesahkan tandatangan, menyemak bahawa kunci itu sah, dan menandatangani bersama dengan masa kami. Kami tidak pernah melihat kandungan, jadi kami tidak boleh menjalankan peraturan kandungan atau pemarkahan padanya. Blind stamping akan tiba pada pelancaran Cloud.</p>",
- "body": "\n<h2>Mengapa blind</h2>\n<p>Bank, penanggung insurans dan pasukan penjagaan kesihatan mahukan rekod yang tidak dikawal oleh mana-mana satu pihak. Ramai antara mereka tidak boleh menghantar kandungan mesej kepada perkhidmatan luar, walaupun yang hanya menyimpan cap jari selepas itu. Blind stamping bermakna kandungan tidak pernah keluar sejak awal lagi.</p>\n\n<h2>Apa yang dihantar</h2>\n<p>Tandatangan ML-DSA dikira atas digest 64 bait bagi mesej. Mod blind menghantar digest itu, tandatangan dan id kunci ejen. Itu cukup untuk kami mengesahkan tandatangan terhadap kunci dalam registri, tanpa mesej itu sendiri.</p>\n<ul>\n<li>Kami menyemak tandatangan dan bahawa kunci itu sah, tidak dibatalkan, pada ketika itu.</li>\n<li>Kami menandatangani bersama dengan kunci ML-DSA dan masa kami, dan menambah cop ke log resit.</li>\n<li>Resit merekodkan bahawa cop itu blind.</li>\n</ul>\n\n<h2>Apa yang tidak boleh dilakukannya</h2>\n<p>Kami tidak pernah melihat kandungan, jadi peraturan kandungan (\"ejen ini tidak boleh meluluskan melebihi $10,000\") dan pemarkahan mesej tidak boleh dijalankan. Jika anda memerlukan itu disemak oleh kami, gunakan cop penuh. Ramai pasukan akan bercampur: blind secara lalai, penuh untuk mesej yang dirangkumi peraturan mereka.</p>\n\n<h2>Memilih bagi setiap cop, dan bagi setiap akaun</h2>\n<ul>\n<li>Setiap cop boleh penuh atau blind. SDK dan gateway menerima lalai, dan anda boleh mengatasinya pada mana-mana panggilan.</li>\n<li>Setiap akaun menetapkan dasar: benarkan kedua-duanya, blind sahaja atau penuh sahaja. Blind sahaja untuk seluruh organisasi terdapat pada pelan Enterprise.</li>\n<li>Kedua-dua mod dikira sama terhadap kuota anda.</li>\n</ul>\n<p>Blind stamping akan tiba pada pelancaran Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Harga yang dirancang</a> · <a href=\"/handoff-chains.html\">Rantai serah terima bertandatangan</a></p>",
- "faq": [
-  [
-   "Apa yang meninggalkan rangkaian saya dengan blind stamping?",
-   "Id kunci ejen, digest ML-DSA 64 bait bagi mesej bertandatangan dan tandatangan. Tiada kandungan mesej."
-  ],
-  [
-   "Apa yang masih dibuktikan oleh cop blind?",
-   "Kunci mana menandatangani mesej, bahawa kunci itu sah pada ketika itu, dan bila pihak bebas pertama kali melihatnya. Sesiapa boleh kemudian menyemak cop terhadap mesej penuh yang anda simpan."
-  ],
-  [
-   "Apa yang tidak boleh dilakukan cop blind?",
-   "Kami tidak pernah melihat kandungan, jadi kami tidak boleh menggunakan peraturan kandungan atau pemarkahan mesej. Itu memerlukan cop penuh."
-  ],
-  [
-   "Adakah blind stamping lebih mahal?",
-   "Tidak. Cop blind dan penuh dikira sama terhadap kuota cop anda. Dasar blind sahaja untuk seluruh organisasi ialah ciri Enterprise."
+  "src": "f3e26643b1f1",
+  "title": "Blind stamping: cap masa bebas tanpa menghantar mesej anda",
+  "seoTitle": "Blind stamping untuk mesej ejen AI: hanya cap jari yang meninggalkan rangkaian anda",
+  "description": "Dengan blind stamping, hanya id kunci, digest ML-DSA 64 bait dan tandatangan yang meninggalkan rangkaian anda. Apa yang masih dibuktikan cop, dan apa yang tidak dapat disemaknya.",
+  "summary": "Pasukan terkawal mahukan rekod neutral tanpa menyerahkan kandungan mesej kepada sesiapa. Blind stamping menghantar cap jari, bukan mesej.",
+  "tldr": "<p>Cop daripada VERNOT Cloud memberi mesej bertandatangan cap masa bebas dan tempat dalam log resit yang menunjukkan jika diubah (tamper-evident). Dalam mod blind, pihak anda hanya menghantar id kunci ejen, digest ML-DSA 64 bait bagi mesej bertandatangan dan tandatangan. Kami mengesahkan tandatangan, menyemak bahawa kunci itu sah, dan menandatangani bersama dengan masa kami. Kami tidak pernah melihat kandungan, jadi kami tidak boleh menjalankan peraturan kandungan atau pemarkahan padanya. Mulai SDK 0.2.0, blind ialah lalai bagi setiap cop dan setiap akaun.</p>",
+  "body": "\n<h2>Mengapa blind</h2>\n<p>Bank, penanggung insurans dan pasukan penjagaan kesihatan mahukan rekod yang tidak dikawal oleh mana-mana satu pihak. Ramai antara mereka tidak boleh menghantar kandungan mesej kepada perkhidmatan luar, walaupun yang hanya menyimpan cap jari selepas itu. Blind stamping bermakna kandungan tidak pernah keluar sejak awal lagi.</p>\n\n<h2>Apa yang dihantar</h2>\n<p>Tandatangan ML-DSA dikira atas digest 64 bait bagi mesej. Mod blind menghantar digest itu, tandatangan dan id kunci ejen. Itu cukup untuk kami mengesahkan tandatangan terhadap kunci dalam registri, tanpa mesej itu sendiri.</p>\n<ul>\n<li>Kami menyemak tandatangan dan bahawa kunci itu sah, tidak dibatalkan, pada ketika itu.</li>\n<li>Kami menandatangani bersama dengan kunci ML-DSA dan masa kami, dan menambah cop ke log resit.</li>\n<li>Resit merekodkan bahawa cop itu blind.</li>\n</ul>\n\n<h2>Apa yang tidak boleh dilakukannya</h2>\n<p>Kami tidak pernah melihat kandungan, jadi peraturan kandungan (\"ejen ini tidak boleh meluluskan melebihi $10,000\") dan pemarkahan mesej tidak boleh dijalankan. Jika anda memerlukan itu disemak oleh kami, gunakan cop penuh. Ramai pasukan akan bercampur: blind secara lalai, penuh untuk mesej yang dirangkumi peraturan mereka.</p>\n\n<h2>Memilih bagi setiap cop, dan bagi setiap akaun</h2>\n<ul>\n<li>SDK dan gateway mengecop secara blind secara lalai. Cop blind memerlukan kunci awam ejen, yang mengikat digest kepadanya. Hantar <code>blind: false</code> untuk menghantar mesej penuh.</li>\n<li>Setiap akaun menetapkan dasar: blind sahaja (lalai untuk akaun baharu), benarkan kedua-duanya, atau penuh sahaja. Mana-mana pelan boleh memilih.</li>\n<li>Kedua-dua mod dikira sama terhadap kuota anda.</li>\n</ul>\n<p>VERNOT Cloud dibuka pada Q1 2027. VERNOT, termasuk blind stamping, sedang dalam permohonan paten (patent pending). <a href=\"https://cipherandrow.com/pricing.html\">Harga yang dirancang</a> · <a href=\"/handoff-chains.html\">Rantai serah terima bertandatangan</a></p>",
+  "faq": [
+    [
+      "Apa yang meninggalkan rangkaian saya dengan blind stamping?",
+      "Id kunci ejen, digest ML-DSA 64 bait bagi mesej bertandatangan dan tandatangan. Tiada kandungan mesej."
+    ],
+    [
+      "Apa yang masih dibuktikan oleh cop blind?",
+      "Kunci mana menandatangani mesej, bahawa kunci itu sah pada ketika itu, dan bila pihak bebas pertama kali melihatnya. Sesiapa boleh kemudian menyemak cop terhadap mesej penuh yang anda simpan."
+    ],
+    [
+      "Apa yang tidak boleh dilakukan cop blind?",
+      "Kami tidak pernah melihat kandungan, jadi kami tidak boleh menggunakan peraturan kandungan atau pemarkahan mesej. Itu memerlukan cop penuh."
+    ],
+    [
+      "Adakah blind stamping lebih mahal?",
+      "Tidak. Cop blind dan penuh dikira sama terhadap kuota cop anda, pada setiap pelan. Blind juga menjadi lalai mulai SDK 0.2.0: akaun baharu hanya menerima cop blind sehingga pemiliknya menghidupkan cop penuh."
+    ]
   ]
- ]
 }

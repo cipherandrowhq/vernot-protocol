@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { GAP_POSTS } from "../content/posts-gaps.mjs";
+import { SITE } from "../content/site.mjs";
 
 const index = readFileSync(new URL("../../src/vernot/index.ts", import.meta.url), "utf8");
 const text = p => p.title + p.tldr + p.body + JSON.stringify(p.faq);
@@ -20,7 +21,7 @@ test("every SDK name the posts import is exported", () => {
 });
 
 test("no blind stamping in the gap posts unless LAUNCH_FEATURES=1", () => {
-  if (process.env.LAUNCH_FEATURES === "1") return;
+  if (SITE.features) return;
   for (const p of GAP_POSTS) assert.ok(!/blind/i.test(text(p)), p.slug);
 });
 

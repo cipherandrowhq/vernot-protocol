@@ -1,27 +1,27 @@
 {
- "src": "464763ccb516",
- "title": "Ștampilarea oarbă: un marcaj de timp independent fără a trimite mesajul dumneavoastră",
- "seoTitle": "Ștampilarea oarbă pentru mesajele agenților AI: doar o amprentă părăsește rețeaua dumneavoastră",
- "description": "Cu ștampilarea oarbă, doar un id de cheie, un digest ML-DSA de 64 de octeți și semnătura părăsesc rețeaua dumneavoastră. Ce dovedește totuși ștampila și ce nu poate verifica.",
- "summary": "Echipele reglementate vor o înregistrare neutră fără a da cuiva conținutul mesajelor. Ștampilarea oarbă trimite o amprentă, nu mesajul.",
- "tldr": "<p>O ștampilă de la VERNOT Cloud oferă unui mesaj semnat un marcaj de timp independent și un loc într-un jurnal de chitanțe care evidențiază manipularea (tamper-evident). În modul orb, partea dumneavoastră trimite doar id-ul cheii agentului, un digest ML-DSA de 64 de octeți al mesajului semnat și semnătura. Verificăm semnătura, controlăm dacă cheia era validă și contrasemnăm cu ora noastră. Nu vedem niciodată conținutul, deci nu putem rula asupra lui reguli de conținut sau scorare. Ștampilarea oarbă vine la lansarea Cloud.</p>",
- "body": "\n<h2>De ce oarbă</h2>\n<p>Băncile, asigurătorii și echipele din sănătate vor o înregistrare pe care nicio parte nu o controlează singură. Multe dintre ele nu pot trimite conținutul mesajelor unui serviciu extern, nici măcar unuia care păstrează după aceea doar o amprentă. Ștampilarea oarbă înseamnă că, de la bun început, conținutul nu pleacă nicăieri.</p>\n\n<h2>Ce se trimite</h2>\n<p>O semnătură ML-DSA se calculează peste un digest de 64 de octeți al mesajului. Modul orb trimite acel digest, semnătura și id-ul cheii agentului. Este suficient pentru a verifica semnătura față de cheia din registru, fără mesajul propriu-zis.</p>\n<ul>\n<li>Verificăm semnătura și că cheia era validă, nerevocată, în acel moment.</li>\n<li>Contrasemnăm cu cheia noastră ML-DSA și cu ora noastră și adăugăm ștampila în jurnalul de chitanțe.</li>\n<li>Chitanța consemnează că ștampila a fost oarbă.</li>\n</ul>\n\n<h2>Ce nu poate face</h2>\n<p>Nu vedem niciodată conținutul, deci regulile de conținut („acest agent nu poate aproba peste $10,000”) și scorarea mesajelor nu pot rula. Dacă aveți nevoie ca noi să le verificăm, folosiți o ștampilă completă. Multe echipe le vor combina: oarbă implicit, completă pentru mesajele acoperite de regulile lor.</p>\n\n<h2>Alegerea per ștampilă și per cont</h2>\n<ul>\n<li>Fiecare ștampilă poate fi completă sau oarbă. SDK-urile și gateway-ul primesc o valoare implicită, pe care o puteți suprascrie la orice apel.</li>\n<li>Fiecare cont stabilește o politică: permite ambele, doar oarbă sau doar completă. Politica doar-oarbă pentru o întreagă organizație este în planul Enterprise.</li>\n<li>Ambele moduri se numără la fel în cota dumneavoastră.</li>\n</ul>\n<p>Ștampilarea oarbă vine la lansarea Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Prețuri planificate</a> · <a href=\"/handoff-chains.html\">Lanțuri de predare semnate</a></p>",
- "faq": [
-  [
-   "Ce părăsește rețeaua mea cu ștampilarea oarbă?",
-   "Id-ul cheii agentului, un digest ML-DSA de 64 de octeți al mesajului semnat și semnătura. Niciun conținut al mesajului."
-  ],
-  [
-   "Ce dovedește totuși o ștampilă oarbă?",
-   "Ce cheie a semnat mesajul, că cheia era validă în acel moment și când l-a văzut prima dată o parte independentă. Oricine poate verifica ulterior ștampila față de mesajul complet pe care l-ați păstrat."
-  ],
-  [
-   "Ce nu poate face o ștampilă oarbă?",
-   "Nu vedem niciodată conținutul, deci nu putem aplica reguli de conținut sau scorarea mesajelor. Acestea necesită o ștampilă completă."
-  ],
-  [
-   "Costă mai mult ștampilarea oarbă?",
-   "Nu. Ștampilele oarbe și cele complete se numără la fel în cota dumneavoastră de ștampile. O politică doar-oarbă pentru o întreagă organizație este o funcție Enterprise."
+  "src": "f3e26643b1f1",
+  "title": "Ștampilarea oarbă: un marcaj de timp independent fără a trimite mesajul dumneavoastră",
+  "seoTitle": "Ștampilarea oarbă pentru mesajele agenților AI: doar o amprentă părăsește rețeaua dumneavoastră",
+  "description": "Cu ștampilarea oarbă, doar un id de cheie, un digest ML-DSA de 64 de octeți și semnătura părăsesc rețeaua dumneavoastră. Ce dovedește totuși ștampila și ce nu poate verifica.",
+  "summary": "Echipele reglementate vor o înregistrare neutră fără a da cuiva conținutul mesajelor. Ștampilarea oarbă trimite o amprentă, nu mesajul.",
+  "tldr": "<p>O ștampilă de la VERNOT Cloud oferă unui mesaj semnat un marcaj de timp independent și un loc într-un jurnal de chitanțe care evidențiază manipularea (tamper-evident). În modul orb, partea dumneavoastră trimite doar id-ul cheii agentului, un digest ML-DSA de 64 de octeți al mesajului semnat și semnătura. Verificăm semnătura, controlăm dacă cheia era validă și contrasemnăm cu ora noastră. Nu vedem niciodată conținutul, deci nu putem rula asupra lui reguli de conținut sau scorare. Începând cu SDK 0.2.0, modul orb este implicit pentru fiecare ștampilă și fiecare cont.</p>",
+  "body": "\n<h2>De ce oarbă</h2>\n<p>Băncile, asigurătorii și echipele din sănătate vor o înregistrare pe care nicio parte nu o controlează singură. Multe dintre ele nu pot trimite conținutul mesajelor unui serviciu extern, nici măcar unuia care păstrează după aceea doar o amprentă. Ștampilarea oarbă înseamnă că, de la bun început, conținutul nu pleacă nicăieri.</p>\n\n<h2>Ce se trimite</h2>\n<p>O semnătură ML-DSA se calculează peste un digest de 64 de octeți al mesajului. Modul orb trimite acel digest, semnătura și id-ul cheii agentului. Este suficient pentru a verifica semnătura față de cheia din registru, fără mesajul propriu-zis.</p>\n<ul>\n<li>Verificăm semnătura și că cheia era validă, nerevocată, în acel moment.</li>\n<li>Contrasemnăm cu cheia noastră ML-DSA și cu ora noastră și adăugăm ștampila în jurnalul de chitanțe.</li>\n<li>Chitanța consemnează că ștampila a fost oarbă.</li>\n</ul>\n\n<h2>Ce nu poate face</h2>\n<p>Nu vedem niciodată conținutul, deci regulile de conținut („acest agent nu poate aproba peste $10,000”) și scorarea mesajelor nu pot rula. Dacă aveți nevoie ca noi să le verificăm, folosiți o ștampilă completă. Multe echipe le vor combina: oarbă implicit, completă pentru mesajele acoperite de regulile lor.</p>\n\n<h2>Alegerea per ștampilă și per cont</h2>\n<ul>\n<li>SDK-urile și gateway-ul ștampilează implicit în mod orb. O ștampilă oarbă are nevoie de cheia publică a agentului, care leagă digestul de ea. Transmiteți <code>blind: false</code> pentru a trimite mesajul complet.</li>\n<li>Fiecare cont stabilește o politică: doar oarbă (implicită pentru un cont nou), permite ambele sau doar completă. Orice plan poate alege.</li>\n<li>Ambele moduri se numără la fel în cota dumneavoastră.</li>\n</ul>\n<p>VERNOT Cloud se deschide în T1 2027. VERNOT, inclusiv ștampilarea oarbă, are o cerere de brevet în curs (patent pending). <a href=\"https://cipherandrow.com/pricing.html\">Prețuri planificate</a> · <a href=\"/handoff-chains.html\">Lanțuri de predare semnate</a></p>",
+  "faq": [
+    [
+      "Ce părăsește rețeaua mea cu ștampilarea oarbă?",
+      "Id-ul cheii agentului, un digest ML-DSA de 64 de octeți al mesajului semnat și semnătura. Niciun conținut al mesajului."
+    ],
+    [
+      "Ce dovedește totuși o ștampilă oarbă?",
+      "Ce cheie a semnat mesajul, că cheia era validă în acel moment și când l-a văzut prima dată o parte independentă. Oricine poate verifica ulterior ștampila față de mesajul complet pe care l-ați păstrat."
+    ],
+    [
+      "Ce nu poate face o ștampilă oarbă?",
+      "Nu vedem niciodată conținutul, deci nu putem aplica reguli de conținut sau scorarea mesajelor. Acestea necesită o ștampilă completă."
+    ],
+    [
+      "Costă mai mult ștampilarea oarbă?",
+      "Nu. Ștampilele oarbe și cele complete se numără la fel în cota dumneavoastră de ștampile, în orice plan. Începând cu SDK 0.2.0, modul orb este și cel implicit: un cont nou acceptă doar ștampile oarbe până când proprietarul lui activează ștampilele complete."
+    ]
   ]
- ]
 }

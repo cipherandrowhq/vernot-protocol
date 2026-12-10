@@ -1,5 +1,6 @@
 # Grouped, monthly, and slow on purpose. One pull request per ecosystem per month for minor and
-# patch updates; each major update comes alone so it can be reviewed on its own. A new version
+# patch updates. Major updates are not offered (they break the build and sat as red pull
+# requests); we take them by hand, with the full suite, when we choose to. A new version
 # waits a week before Dependabot offers it (a month for a major), which keeps a freshly published
 # bad release away from main. Security updates are not delayed by any of this.
 # The SDK's crypto dependencies (@noble/*) are pinned to exact versions in npm/package.json:
@@ -15,6 +16,9 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directories: ["/", "/kit/vernot-mcp"]
@@ -31,6 +35,8 @@ updates:
     ignore:
       # Crypto libraries move by hand (see the note at the top).
       - dependency-name: "@noble/*"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /kit/vernot-py
@@ -43,6 +49,9 @@ updates:
     groups:
       pip-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /kit/vernot-gateway
@@ -50,3 +59,6 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

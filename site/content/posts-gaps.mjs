@@ -6,6 +6,7 @@ import { SITE } from "./site.mjs";
 const L = SITE.launch;
 const d = L ? "2026-12-10" : SITE.postDate;
 const F = SITE.features;
+const V2 = SITE.v020;
 
 const TRAIL_CODE = `import { createIdentity, Trail } from "@vernotprotocol/sdk";
 
@@ -91,7 +92,7 @@ ${pre(SIGNED_CONTENT)}
 <li>The reference code uses <code>@noble/post-quantum</code>, which is not a FIPS 140-3 validated module.</li>
 <li>Tool names, call order, errors and timestamps are signed in the clear.</li>
 <li>A digest protects a value only while its salt stays private. Share a salt and you disclose the value.</li>
-<li>Redactable trails are in the TypeScript SDK only for now; the Python SDK signs trails without digests. See <a href="/sdks.html">SDKs</a>.</li>
+${V2 ? `<li>Redactable trails are in both SDKs from 0.2.0: <code>redactTrail</code> in TypeScript, <code>Trail(redactable=True)</code> and <code>redact_trail</code> in Python. See <a href="/sdks.html">SDKs</a>.</li>` : `<li>Redactable trails are in the TypeScript SDK only for now; the Python SDK signs trails without digests. See <a href="/sdks.html">SDKs</a>.</li>`}
 </ul>
 <p>Next: <a href="/blog/prove-ai-agent-action-to-partner-offline.html">prove one agent action to a partner, offline</a>.</p>`,
 },
@@ -133,7 +134,7 @@ ${pre(VERIFY_CODE)}
 
 <h2>Limits</h2>
 <ul>
-<li>A copy cut short at the end still verifies. Say how many records you sent, or stamp them so the receipt log shows the rest existed.</li>
+${V2 ? `<li>A copy cut short at the end verifies only if the trail was not sealed. Call <code>seal()</code> when the run ends and check with <code>requireSealed: true</code>, which refuses a shortened copy.</li>` : `<li>A copy cut short at the end still verifies. Say how many records you sent, or stamp them so the receipt log shows the rest existed.</li>`}
 <li>The signatures prove which key signed, and when the agent's clock said. An independent time needs a stamp from VERNOT Cloud, which opens ${SITE.cloudOpens}.</li>
 <li>Archive checks need the key to be valid now. A key revoked since then no longer verifies the trail, by design.</li>
 <li>Disclosure is per field (arguments or output), not per item inside one.</li>

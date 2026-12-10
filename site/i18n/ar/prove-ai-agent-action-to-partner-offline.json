@@ -1,31 +1,31 @@
 {
- "src": "c6494162b71d",
- "title": "أثبت إجراء وكيل ذكاء اصطناعي لشريك، دون اتصال",
- "seoTitle": "كيف تثبت إجراء وكيل ذكاء اصطناعي لطرف مقابل دون اتصال: شارك مسار VERNOT موقّعًا",
- "description": "بعد أشهر من بدء نزاع، ترسل الشركة A ملف مسار موقّعًا وسجل مفتاح عام. تتحقق الشركة B من كل توقيع ومن السلسلة على جهازها، بلا حساب ولا شبكة.",
- "summary": "ملفان واستدعاء دالة واحد. يتحقق الشريك من الدليل على جهازه ولا يرى إلا ما اخترت مشاركته.",
- "tldr": "<p>وافق وكيل لدى الشركة A على استرداد مبلغ. بعد عام تعترض عليه الشركة B. ترسل الشركة A ملفين: المسار الموقّع لاستدعاءات ذلك الوكيل، مع القيم التي تختار كشفها، وسجل المفتاح العام لوكيلها. تشغّل الشركة B <code>verifyTrail</code> على جهازها. فتعرف أي مفتاح وقّع كل قيد، وبأي ترتيب، وأن القيم المكشوفة تطابق ما وُقّع. وتبقى القيم المحذوفة خاصة، ويظل المسار قابلًا للتحقق.</p>",
- "body": "\n<h2>الإعداد</h2>\n<p>تشغّل الشركة A وكيل استرداد بمسار قابل للحجب (راجع <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">كيف يعمل ذلك</a>). كل استدعاء أداة ونتيجة هو قيد موقّع، مسلسل بالتجزئة، ومخزّن بصيغة JSON Lines في تخزين الشركة A نفسها.</p>\n\n<h2>الخطوة 1: تختار الشركة A ما تكشفه</h2>\n<p>من أجل النزاع، تُبقي الشركة A وسائط استدعاء الاسترداد (الطلب والمبلغ) وتزيل قيم النتيجة. وتصدّر سجل المفتاح العام لوكيلها.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>الخطوة 2: تتحقق الشركة B، دون اتصال</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>على النسخة المشتركة يطبع هذا <code>true [] []</code>. كل توقيع صحيح، والقيود بالترتيب، والوسائط المكشوفة تطابق ملخصها الموقّع.</p>\n\n<h2>ما الذي يُفشله</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">التغيير</th><th scope=\"col\">ما يبلغ عنه verifyTrail</th></tr></thead><tbody>\n<tr><td>تعديل المبلغ من 1800 إلى 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>حذف القيد الأول</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>مفتاح عام خاطئ</td><td><code>key_unknown</code></td></tr>\n<tr><td>حذف قيد النتيجة من النهاية</td><td><code>ok</code> قيمتها true، لكن الاستدعاء مدرج في <code>unansweredCalls</code></td></tr>\n<tr><td>إزالة كل القيم</td><td>يظل قابلًا للتحقق. الأسماء والترتيب والمفاتيح مثبتة؛ ولا تُكشف أي قيم</td></tr>\n</tbody></table></div>\n\n<h2>الحدود</h2>\n<ul>\n<li>النسخة المقتطعة من نهايتها تظل قابلة للتحقق. اذكر عدد القيود التي أرسلتها، أو اختمها ليُظهر سجل الإيصالات أن البقية كانت موجودة.</li>\n<li>تثبت التوقيعات أي مفتاح وقّع، وما الوقت الذي أظهرته ساعة الوكيل. أما الوقت المستقل فيحتاج إلى ختم من VERNOT Cloud، الذي يفتتح في الربع الأول من 2027.</li>\n<li>تتطلب فحوص الأرشيف أن يكون المفتاح صالحًا الآن. والمفتاح الذي أُلغي منذ ذلك الحين لم يعد يؤكد المسار، وهذا مقصود في التصميم.</li>\n<li>الكشف يكون لكل حقل (الوسائط أو المخرجات)، لا لكل عنصر داخله.</li>\n</ul>\n<p>جرّبه: <code>npm install @vernotprotocol/sdk</code>، ثم <a href=\"/quickstart.html\">البدء السريع</a>. وللصورة الأوسع اقرأ <a href=\"/blog/non-repudiation-for-ai-agents.html\">ما الذي يثبته التوقيع، وما الذي لا يثبته</a>.</p>",
- "faq": [
-  [
-   "هل تحتاج الشركة B إلى حساب VERNOT؟",
-   "لا. تثبّت SDK المفتوح وتشغّل verifyTrail على الملفين. بلا حساب وبلا شبكة."
-  ],
-  [
-   "هل تستطيع الشركة A مشاركة بعض القيم وإخفاء غيرها؟",
-   "نعم، لكل حقل. يحتفظ كل قيد بوسائطه أو مخرجاته كقيمة منفصلة بملحها الخاص. أزل القيمة وملحها، ويظل القيد قابلًا للتحقق. أبقِها، فتؤكد أداة الفحص أنها تطابق ما وُقّع."
-  ],
-  [
-   "ماذا لو عُدّلت قيمة قبل مشاركتها؟",
-   "يُبلغ verifyTrail بأن القيمة لا تطابق ملخصها الموقّع."
-  ],
-  [
-   "كيف تعرف الشركة B أن المفتاح للشركة A حقًا؟",
-   "ليس من الملف وحده. احصل على سجل المفتاح من مصدر تثق به أصلًا: ملف /.well-known/vernot-keys.json الذي تنشره الشركة A، أو سجل مفاتيح، أو سجلات التعاقد لديك."
-  ],
-  [
-   "هل يثبت هذا أن شخصًا وافق عليه؟",
-   "لا. إنه يثبت أي مفتاح وكيل وقّع كل قيد وبأي ترتيب. أما من كان يتحكم في ذلك المفتاح فمسألة منفصلة."
+  "src": "dcb8f29a888a",
+  "title": "أثبت إجراء وكيل ذكاء اصطناعي لشريك، دون اتصال",
+  "seoTitle": "كيف تثبت إجراء وكيل ذكاء اصطناعي لطرف مقابل دون اتصال: شارك مسار VERNOT موقّعًا",
+  "description": "بعد أشهر من بدء نزاع، ترسل الشركة A ملف مسار موقّعًا وسجل مفتاح عام. تتحقق الشركة B من كل توقيع ومن السلسلة على جهازها، بلا حساب ولا شبكة.",
+  "summary": "ملفان واستدعاء دالة واحد. يتحقق الشريك من الدليل على جهازه ولا يرى إلا ما اخترت مشاركته.",
+  "tldr": "<p>وافق وكيل لدى الشركة A على استرداد مبلغ. بعد عام تعترض عليه الشركة B. ترسل الشركة A ملفين: المسار الموقّع لاستدعاءات ذلك الوكيل، مع القيم التي تختار كشفها، وسجل المفتاح العام لوكيلها. تشغّل الشركة B <code>verifyTrail</code> على جهازها. فتعرف أي مفتاح وقّع كل قيد، وبأي ترتيب، وأن القيم المكشوفة تطابق ما وُقّع. وتبقى القيم المحذوفة خاصة، ويظل المسار قابلًا للتحقق.</p>",
+  "body": "\n<h2>الإعداد</h2>\n<p>تشغّل الشركة A وكيل استرداد بمسار قابل للحجب (راجع <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">كيف يعمل ذلك</a>). كل استدعاء أداة ونتيجة هو قيد موقّع، مسلسل بالتجزئة، ومخزّن بصيغة JSON Lines في تخزين الشركة A نفسها.</p>\n\n<h2>الخطوة 1: تختار الشركة A ما تكشفه</h2>\n<p>من أجل النزاع، تُبقي الشركة A وسائط استدعاء الاسترداد (الطلب والمبلغ) وتزيل قيم النتيجة. وتصدّر سجل المفتاح العام لوكيلها.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>الخطوة 2: تتحقق الشركة B، دون اتصال</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>على النسخة المشتركة يطبع هذا <code>true [] []</code>. كل توقيع صحيح، والقيود بالترتيب، والوسائط المكشوفة تطابق ملخصها الموقّع.</p>\n\n<h2>ما الذي يُفشله</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">التغيير</th><th scope=\"col\">ما يبلغ عنه verifyTrail</th></tr></thead><tbody>\n<tr><td>تعديل المبلغ من 1800 إلى 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>حذف القيد الأول</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>مفتاح عام خاطئ</td><td><code>key_unknown</code></td></tr>\n<tr><td>حذف قيد النتيجة من النهاية</td><td><code>ok</code> قيمتها true، لكن الاستدعاء مدرج في <code>unansweredCalls</code></td></tr>\n<tr><td>إزالة كل القيم</td><td>يظل قابلًا للتحقق. الأسماء والترتيب والمفاتيح مثبتة؛ ولا تُكشف أي قيم</td></tr>\n</tbody></table></div>\n\n<h2>الحدود</h2>\n<ul>\n<li>النسخة المقتطعة من نهايتها لا تجتاز التحقق إلا إذا لم يكن المسار مُقفَلًا. استدعِ <code>seal()</code> عند انتهاء التشغيل، وتحقق باستخدام <code>requireSealed: true</code>، الذي يرفض النسخة المختصرة.</li>\n<li>تثبت التوقيعات أي مفتاح وقّع، وما الوقت الذي أظهرته ساعة الوكيل. أما الوقت المستقل فيحتاج إلى ختم من VERNOT Cloud، الذي يفتتح في الربع الأول من 2027.</li>\n<li>تتطلب فحوص الأرشيف أن يكون المفتاح صالحًا الآن. والمفتاح الذي أُلغي منذ ذلك الحين لم يعد يؤكد المسار، وهذا مقصود في التصميم.</li>\n<li>الكشف يكون لكل حقل (الوسائط أو المخرجات)، لا لكل عنصر داخله.</li>\n</ul>\n<p>جرّبه: <code>npm install @vernotprotocol/sdk</code>، ثم <a href=\"/quickstart.html\">البدء السريع</a>. وللصورة الأوسع اقرأ <a href=\"/blog/non-repudiation-for-ai-agents.html\">ما الذي يثبته التوقيع، وما الذي لا يثبته</a>.</p>",
+  "faq": [
+    [
+      "هل تحتاج الشركة B إلى حساب VERNOT؟",
+      "لا. تثبّت SDK المفتوح وتشغّل verifyTrail على الملفين. بلا حساب وبلا شبكة."
+    ],
+    [
+      "هل تستطيع الشركة A مشاركة بعض القيم وإخفاء غيرها؟",
+      "نعم، لكل حقل. يحتفظ كل قيد بوسائطه أو مخرجاته كقيمة منفصلة بملحها الخاص. أزل القيمة وملحها، ويظل القيد قابلًا للتحقق. أبقِها، فتؤكد أداة الفحص أنها تطابق ما وُقّع."
+    ],
+    [
+      "ماذا لو عُدّلت قيمة قبل مشاركتها؟",
+      "يُبلغ verifyTrail بأن القيمة لا تطابق ملخصها الموقّع."
+    ],
+    [
+      "كيف تعرف الشركة B أن المفتاح للشركة A حقًا؟",
+      "ليس من الملف وحده. احصل على سجل المفتاح من مصدر تثق به أصلًا: ملف /.well-known/vernot-keys.json الذي تنشره الشركة A، أو سجل مفاتيح، أو سجلات التعاقد لديك."
+    ],
+    [
+      "هل يثبت هذا أن شخصًا وافق عليه؟",
+      "لا. إنه يثبت أي مفتاح وكيل وقّع كل قيد وبأي ترتيب. أما من كان يتحكم في ذلك المفتاح فمسألة منفصلة."
+    ]
   ]
- ]
 }
