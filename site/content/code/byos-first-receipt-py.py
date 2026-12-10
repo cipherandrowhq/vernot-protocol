@@ -1,5 +1,5 @@
 # Bring your own stack guide, Python. Run against vernot 0.2.0 and a VERNOT Cloud API key:
-# VERNOT_API_KEY=... python byos-first-receipt.py  (prints "1. verified: True" ... "4. receipt: ok, <time>")
+# VERNOT_API_KEY=... python byos-first-receipt.py  (prints "1. verified: True" ... "4. receipt: ok")
 import base64, json, os, urllib.request
 from vernot import (Vernot, Stamper, StaticKeyResolver, KeyRecord, create_identity,
                     load_or_create_identity, new_message, public_record, register_agent_key)
@@ -36,4 +36,4 @@ log = TrustedLog(b64url(tk["receipt_log"]["public_key"]), tk["receipt_log"]["ori
 wire = b64url(envelope["wire"])
 v = verify_receipt(out.receipt, wire, StaticKeyResolver([attester]), [log],
                    signer_resolver=StaticKeyResolver([public_record(me)]))
-print("4. receipt:", f"ok, {v.trusted_time}" if v.ok else v.reason)
+print("4. receipt: ok" if v.ok else "4. receipt: did not verify (see v.reason)")
