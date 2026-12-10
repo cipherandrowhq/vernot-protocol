@@ -26,11 +26,11 @@ const FACTS = [
   ["Encryption", "Optional: X-Wing (X25519 plus ML-KEM-768) and AES-256-GCM, to one recipient"],
   ["Replay protection", "Signed message id and time; old or repeated messages are refused"],
   ["Receipts", "Optional hosted stamps go in a Merkle log kept at least 7 years. Receipts verify offline."],
-  ["Spec", "Version 0.1, also written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00). Not yet submitted, not an IETF standard."],
+  ["Spec", `Version 0.1, also published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot-00</a> (10 December 2026). Not an IETF standard or RFC.`],
   ["Spec editor", SITE.author.name],
   ["Price", `Spec, SDK, test kit and checker free. Signing and verifying free, no cap. Hosted stamps: ${n(PRICE.free)} a month free, then $${PRICE.base.toFixed(2)} per 1,000.`],
   ["Audits", "Internal reviews and standard test vectors. Not yet audited by an outside firm."],
-  ...(SITE.patentPending ? [["Patent", "Patent pending (US application filed). Implementing the spec is royalty free under the patent pledge."]] : []),
+  ...(SITE.patentPending ? [["Patent", "Patent pending (US application filed). Implementing the spec is royalty free under an irrevocable pledge not to assert our patents."]] : []),
 ];
 
 const ASSETS = [

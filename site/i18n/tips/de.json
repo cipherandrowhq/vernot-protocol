@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Regelwerk",
-      "text": "Die Prüfungen, die wir vor dem Stempeln ausführen, etwa welche Agenten welche Nachrichtenarten an wen senden dürfen.",
-      "src": "487a80a6354c"
+      "text": "Die festen Prüfungen vor dem Stempeln: die Signatur, dass der Schlüssel registriert und gültig war und dass er dieses Format signieren darf. Jede Quittung nennt das Regelwerk und seine Version.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Blindes Stempeln",
@@ -68,11 +68,6 @@
       "term": "Selbst gehostetes Gateway",
       "text": "Ein kostenloses Programm, das Sie neben Ihren eigenen Diensten betreiben. Es signiert und prüft deren Datenverkehr, sodass Sie deren Code nicht ändern müssen.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Aufbewahrung",
-      "text": "Wie lange wir Ihre Quittungen aufbewahren. Jeder Tarif bewahrt sie 7 Jahre auf; dieses Add-on länger.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Schlüssel in einem Cloud-KMS",

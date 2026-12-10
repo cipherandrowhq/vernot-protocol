@@ -1,23 +1,23 @@
 {
- "src": "43890a09bf9a",
- "title": "Tedarik zinciri yapay zeka ajanları: satın alma siparişini kimin yayımladığını kanıtlayın",
- "seoTitle": "Tedarik zinciri yapay zeka ajanları: kanıtlayabileceğiniz imzalı satın alma siparişleri ve tedarikçi mesajları",
- "description": "Satın alma ve planlama ajanları artık satın alma siparişi yayımlıyor ve teslimatları onaylıyor. Bir tedarikçi fiyata veya miktara itiraz ettiğinde imzalı ajan mesajları tam olarak neyin, hangi ajan tarafından ve ne zaman gönderildiğini gösterir.",
- "summary": "Planlama ve satın alma ajanları tedarikçilerin ajanlarına sipariş gönderir. İmzalı bir mesaj 'sipariş ettiğiniz bu değildi' tartışmasını çözer.",
- "tldr": "<p>Tedarik zinciri planlama ve satın alma ajanları artık satın alma siparişlerini hazırlıyor ve yayımlıyor, tedarikçi onaylarını kabul ediyor ve teslimatları yeniden planlıyor. Bir şey ters gittiğinde uyuşmazlık, gerçekte neyin gönderildiği hakkındadır: miktar, fiyat, tarih ve ajanın bunu göndermeye yetkili olup olmadığı. VERNOT her siparişi ve onayı gönderen ajanın anahtarıyla imzalar, alıcıya bağlar ve tekrar oynatmaları reddeder; böylece yayımlanmış bir PO'nun değiştirilmesi veya iki kez gönderilmesi engellenir. Bir damga, iki tarafın da denetleyebileceği bağımsız bir zaman ekler.</p>",
- "body": "\n<h2>Neyin ters gittiği</h2>\n<p>Bir planlama ajanı \"PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December\" siparişini yayımlar. Tedarikçinin sistemi 400 birim ya da $3.51 gösterir, ya da sipariş iki kez gelir. Her iki tarafın da günlükleri var. İki tarafın günlükleri de diğerine hiçbir şey kanıtlamaz.</p>\n<p>Ajanlar iki yeni soru ekler: bu ajanın bu büyüklükte bir sipariş yayımlamasına izin var mıydı ve tedarikçinin göre hareket ettiği mesaj gerçekten bizim ajanımızdan mı geldi?</p>\n\n<h2>İmzalı siparişler ve onaylar</h2>\n<ul>\n<li><b>Her sipariş</b> yayımlayan ajanın ML-DSA anahtarıyla imzalanır ve her alanı kapsar. Değiştirilmiş bir miktar veya fiyat doğrulamada başarısız olur.</li>\n<li><b>Her sipariş</b> tek bir tedarikçinin anahtarına yöneltilir. Başka bir tedarikçiye tekrar oynatılan ya da iki kez gönderilen bir sipariş reddedilir.</li>\n<li><b>Tedarikçinin onayı imzalıdır</b> ve onayladığı siparişi adıyla belirtir.</li>\n<li><b>Bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a></b>, iki tarafa da aynı bağımsız zamanı ve diğerinin sistemlerine güvenmeden her birinin doğrulayabileceği bir makbuzu verir.</li>\n</ul>\n\n<h2>Bir ajanın yapabileceklerine sınırlar</h2>\n<p>Ekipler genellikle bir satın alma ajanının kendi başına yayımlayabileceklerini sınırlar. Bugün bu denetim kendi sistemlerinizde yaşar; hangi limitin uygulandığını gösterebilmek için politika sürümünü imzalı mesaja kaydedin. Damgalar, ücretli planlarda kendi kurallarınızı da çalıştırabilir; örneğin hangi ajanların kime hangi mesaj türlerini gönderebileceği.</p>\n\n<h2>Nereden başlamalı</h2>\n<p>Ters gittiğinde para kaybettiren mesajlarla başlayın: eşiğin üzerindeki PO yayımları, fiyat değişiklikleri ve teslim tarihi değişiklikleri. <a href=\"/quickstart.html\">Hızlı başlangıç</a> birkaç dakikada ilk mesajı imzalar.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok. ML-DSA-44 ile imzalar. Buradaki hiçbir şey hukuki tavsiye değildir.</p>",
- "faq": [
-  [
-   "Yapay zeka ajanları tedarik zincirlerinde ne yapar?",
-   "Talep ve arz planlaması, satın alma talepleri ve satın alma siparişleri, tedarikçi iletişimi, sipariş durumu ve teslimatın yeniden planlanması. Büyük ERP tedarikçileri artık bu işler için ajanlar sunuyor."
-  ],
-  [
-   "EDI zaten siparişleri imzalamıyor mu?",
-   "AS2 üzerinden EDI, ticaret ortakları arasında mesajları imzalayıp şifreleyebilir ve bu sürer. Ajandan ajana mesajlar, tedarikçi ajanlarıyla sohbet ve ajanlar arasındaki API çağrıları genellikle AS2'nin dışında kalır. VERNOT bunları kapsar ve alıcıya bağlama, tekrar oynatma denetimleri ve bağımsız zaman damgaları ekler."
-  ],
-  [
-   "Bu yazılım tedarik zinciri güvenliği hakkında mı?",
-   "Hayır. Bu yazı fiziksel mallar hakkında: siparişler, tedarikçiler ve teslimatlar. Yazılım derlemeleri için in-toto hakkındaki yazımıza bakın."
+  "src": "b944fc901b48",
+  "title": "Tedarik zinciri yapay zeka ajanları: satın alma siparişini kimin yayımladığını kanıtlayın",
+  "seoTitle": "Tedarik zinciri yapay zeka ajanları: kanıtlayabileceğiniz imzalı satın alma siparişleri ve tedarikçi mesajları",
+  "description": "Satın alma ve planlama ajanları artık satın alma siparişi yayımlıyor ve teslimatları onaylıyor. Bir tedarikçi fiyata veya miktara itiraz ettiğinde imzalı ajan mesajları tam olarak neyin, hangi ajan tarafından ve ne zaman gönderildiğini gösterir.",
+  "summary": "Planlama ve satın alma ajanları tedarikçilerin ajanlarına sipariş gönderir. İmzalı bir mesaj 'sipariş ettiğiniz bu değildi' tartışmasını çözer.",
+  "tldr": "<p>Tedarik zinciri planlama ve satın alma ajanları artık satın alma siparişlerini hazırlıyor ve yayımlıyor, tedarikçi onaylarını kabul ediyor ve teslimatları yeniden planlıyor. Bir şey ters gittiğinde uyuşmazlık, gerçekte neyin gönderildiği hakkındadır: miktar, fiyat, tarih ve ajanın bunu göndermeye yetkili olup olmadığı. VERNOT her siparişi ve onayı gönderen ajanın anahtarıyla imzalar, alıcıya bağlar ve tekrar oynatmaları reddeder; böylece yayımlanmış bir PO'nun değiştirilmesi veya iki kez gönderilmesi engellenir. Bir damga, iki tarafın da denetleyebileceği bağımsız bir zaman ekler.</p>",
+  "body": "\n<h2>Neyin ters gittiği</h2>\n<p>Bir planlama ajanı \"PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December\" siparişini yayımlar. Tedarikçinin sistemi 400 birim ya da $3.51 gösterir, ya da sipariş iki kez gelir. Her iki tarafın da günlükleri var. İki tarafın günlükleri de diğerine hiçbir şey kanıtlamaz.</p>\n<p>Ajanlar iki yeni soru ekler: bu ajanın bu büyüklükte bir sipariş yayımlamasına izin var mıydı ve tedarikçinin göre hareket ettiği mesaj gerçekten bizim ajanımızdan mı geldi?</p>\n\n<h2>İmzalı siparişler ve onaylar</h2>\n<ul>\n<li><b>Her sipariş</b> yayımlayan ajanın ML-DSA anahtarıyla imzalanır ve her alanı kapsar. Değiştirilmiş bir miktar veya fiyat doğrulamada başarısız olur.</li>\n<li><b>Her sipariş</b> tek bir tedarikçinin anahtarına yöneltilir. Başka bir tedarikçiye tekrar oynatılan ya da iki kez gönderilen bir sipariş reddedilir.</li>\n<li><b>Tedarikçinin onayı imzalıdır</b> ve onayladığı siparişi adıyla belirtir.</li>\n<li><b>Bir <a href=\"https://cipherandrow.com/how-it-works.html\">damga</a></b>, iki tarafa da aynı bağımsız zamanı ve diğerinin sistemlerine güvenmeden her birinin doğrulayabileceği bir makbuzu verir.</li>\n</ul>\n\n<h2>Bir ajanın yapabileceklerine sınırlar</h2>\n<p>Ekipler genellikle bir satın alma ajanının kendi başına yayımlayabileceklerini sınırlar. Bugün bu denetim kendi sistemlerinizde yaşar; hangi limitin uygulandığını gösterebilmek için politika sürümünü imzalı mesaja kaydedin.</p>\n\n<h2>Nereden başlamalı</h2>\n<p>Ters gittiğinde para kaybettiren mesajlarla başlayın: eşiğin üzerindeki PO yayımları, fiyat değişiklikleri ve teslim tarihi değişiklikleri. <a href=\"/quickstart.html\">Hızlı başlangıç</a> birkaç dakikada ilk mesajı imzalar.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değil ve yalnızca dahili incelemelerden geçti, dış denetim yok. ML-DSA-44 ile imzalar. Buradaki hiçbir şey hukuki tavsiye değildir.</p>",
+  "faq": [
+    [
+      "Yapay zeka ajanları tedarik zincirlerinde ne yapar?",
+      "Talep ve arz planlaması, satın alma talepleri ve satın alma siparişleri, tedarikçi iletişimi, sipariş durumu ve teslimatın yeniden planlanması. Büyük ERP tedarikçileri artık bu işler için ajanlar sunuyor."
+    ],
+    [
+      "EDI zaten siparişleri imzalamıyor mu?",
+      "AS2 üzerinden EDI, ticaret ortakları arasında mesajları imzalayıp şifreleyebilir ve bu sürer. Ajandan ajana mesajlar, tedarikçi ajanlarıyla sohbet ve ajanlar arasındaki API çağrıları genellikle AS2'nin dışında kalır. VERNOT bunları kapsar ve alıcıya bağlama, tekrar oynatma denetimleri ve bağımsız zaman damgaları ekler."
+    ],
+    [
+      "Bu yazılım tedarik zinciri güvenliği hakkında mı?",
+      "Hayır. Bu yazı fiziksel mallar hakkında: siparişler, tedarikçiler ve teslimatlar. Yazılım derlemeleri için in-toto hakkındaki yazımıza bakın."
+    ]
   ]
- ]
 }

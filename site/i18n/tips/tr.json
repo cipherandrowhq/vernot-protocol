@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Kural seti",
-      "text": "Damgalamadan önce çalıştırdığımız kontroller; örneğin hangi ajanların hangi tür mesajları kime gönderebileceği.",
-      "src": "487a80a6354c"
+      "text": "Damgalamadan önce çalıştırdığımız sabit kontroller: imza, anahtarın kayıtlı olduğu ve geçerli olduğu, ayrıca bu biçimi imzalayabildiği. Her makbuz kümenin adını ve sürümünü taşır.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Kör damgalama",
@@ -68,11 +68,6 @@
       "term": "Kendi barındırdığınız ağ geçidi",
       "text": "Kendi hizmetlerinizin yanında çalıştırdığınız ücretsiz bir program. Onların trafiğini onlar adına imzalar ve kontrol eder; kodlarını değiştirmeniz gerekmez.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Saklama",
-      "text": "Makbuzlarınızı ne kadar süre sakladığımız. Her plan 7 yıl saklar; bu eklenti daha uzun saklar.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Bulut KMS'de anahtar",

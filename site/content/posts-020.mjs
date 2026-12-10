@@ -405,6 +405,86 @@ const AUDIT_PACK_POST = {
 
 export const POSTS_020 = [
 {
+  slug: "bring-your-own-stack-help-center",
+  title: "VERNOT in your own systems, no A2A or MCP needed, plus a help center",
+  seoTitle: "Add VERNOT to custom internal systems in any language, and search every doc",
+  description: "A new guide takes custom systems from a sandbox key to a first checked receipt, in TypeScript, Python or any language through the gateway. And one search for every doc.",
+  summary: "A step by step guide for custom systems in any language, and a help center that searches every doc and post.",
+  date: "2026-12-10",
+  tldr: `<p>Many teams run their own services with no A2A or MCP. The new <a href="/bring-your-own-stack.html">Bring your own stack</a> guide takes them from a sandbox key to a first checked receipt: the TypeScript and Python SDKs in process, or the self-hosted gateway over local HTTP for Java, Go, .NET and other languages. Every code sample was run against the 0.2.0 packages. The new <a href="/help.html">help center</a> searches every docs page and post in one box.</p>`,
+  faq: [
+    ["Do I need A2A or MCP to use VERNOT?", "No. Your code signs a message and the other side checks it. The signed envelope is plain JSON, so it goes over any HTTP call, queue or webhook you already use."],
+    ["Is the sandbox the same as testing VERNOT?", "Not quite. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist."],
+    ["What if my system is not in TypeScript or Python?", "Run the self-hosted gateway beside it. The gateway holds the key and signs, checks and stamps. Your code calls it over local HTTP, so any language works."],
+    ["What does the help center search?", "Every docs page, section by section, and every blog post on vernot.dev. Results link straight to the matching section."],
+  ],
+  body: `
+<h2>Three ways in</h2>
+<ul>
+<li><strong>TypeScript or Node.</strong> <code>npm install @vernotprotocol/sdk</code>. One file makes a key, signs, checks, registers the key, stamps and checks the receipt.</li>
+<li><strong>Python.</strong> <code>pip install vernot</code>. The same five steps.</li>
+<li><strong>Any other language.</strong> Run the gateway next to your service. Your code calls <code>POST /v1/sign</code>, <code>POST /v1/verify</code> and <code>GET /v1/receipts/&lt;sha256&gt;</code> on it over local HTTP. For a tool you cannot change, put the gateway in front of it.</li>
+</ul>
+
+<h2>Where the sandbox fits</h2>
+<p>Signing and checking run in your code and need no account or API key. The sandbox key is for stamps only: VERNOT Cloud countersigns the message, gives it a time and a place in the receipt log, and you keep the receipt. Anyone with the message, the receipt and our public keys can check it later, offline.</p>
+
+<h2>What we tested</h2>
+<p>We ran each sample as written against <code>@vernotprotocol/sdk</code> 0.2.0 and <code>vernot</code> 0.2.0 on PyPI, and the gateway commands with the gateway built from the open repo, against the VERNOT Cloud worker code run locally. Each run signed a message, checked it, registered the key, got a stamp and checked the receipt. A message sent twice was refused the second time as a replay.</p>
+
+<h2>One search for everything</h2>
+<p>The <a href="/help.html">help center</a> searches every docs page section by section, and every post. Type an error code such as <code>key_unknown</code>, a language or a task. Without a search, it lists common tasks: get started, connect your systems, keys and checking, stamps and receipts, and fixing errors.</p>
+
+<h2>Good to know</h2>
+<ul>
+<li>The gateway is a 0.x preview. Build it from the open repo and pin your build by commit.</li>
+<li>A receipt shows a message passed VERNOT Cloud's checks at a time. It does not prove the content is true.</li>
+<li>Questions the guide does not answer: write to support@vernot.dev.</li>
+</ul>`,
+},
+{
+  slug: "vernot-spec-published-as-ietf-internet-draft",
+  title: "The VERNOT spec is now an IETF Internet-Draft",
+  seoTitle: "draft-cipherandrow-vernot-00: the VERNOT spec published as an IETF Internet-Draft",
+  description: "The VERNOT spec is on the IETF datatracker as draft-cipherandrow-vernot-00, an individual Internet-Draft. What it covers, what an Internet-Draft is not, and how to comment.",
+  summary: "The spec is now public on the IETF datatracker, where anyone can read it, cite it and comment.",
+  date: "2026-12-10",
+  tldr: `<p>On 10 December 2026 we published the VERNOT spec as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot-00</a>. It covers the message model, the four encodings, ML-DSA-44 signing, X-Wing encryption, replay rules and the optional attestation. An Internet-Draft is a working document. It is not an IETF standard or an RFC, and the IETF has not adopted or endorsed it. We filed a royalty free patent disclosure with it.</p>`,
+  faq: [
+    ["What is draft-cipherandrow-vernot-00?", "The VERNOT spec, version 0.1, in the IETF's Internet-Draft format, posted on the IETF datatracker on 10 December 2026. It is Informational and was submitted by Cipher & Row as an individual."],
+    ["Is VERNOT now an IETF standard?", "No. Anyone can post an Internet-Draft. It is not a standard or an RFC, and no IETF working group has adopted it."],
+    ["Are there patent terms?", "Cipher & Row filed an IETF patent disclosure for the draft: royalty free for implementers. It matches the pledge on the spec page."],
+    ["Does the draft expire?", "Internet-Drafts expire after six months. This one expires on 13 June 2027 unless a new revision replaces it first."],
+    ["How do I comment?", "Open an issue in the spec repository, or write to the editor at the address in the draft."],
+  ],
+  body: `
+<h2>What is in it</h2>
+<ul>
+<li>One data model for an agent message, with a text encoding (VERNOT-J) and a compact binary one (VERNOT-N).</li>
+<li>Signed messages with ML-DSA-44 (VERNOT-NQ), and signed and encrypted messages with X-Wing and AES-256-GCM (VERNOT-BQE).</li>
+<li>Replay rules: verifiers refuse stale and repeated messages.</li>
+<li>How signed messages ride inside MCP and A2A.</li>
+<li>An optional attestation, where an independent service records that a message passed a named rule set at a trusted time.</li>
+</ul>
+
+<h2>What it is not</h2>
+<ul>
+<li>Not an IETF standard or an RFC. An Internet-Draft is a working document anyone can post.</li>
+<li>Not adopted or endorsed by the IETF. Cipher &amp; Row keeps change control.</li>
+<li>Not final. Nothing in the spec is final until version 1.0.</li>
+</ul>
+
+<h2>Why we posted it</h2>
+<p>The spec already lives on this site and in the open repository. The datatracker gives it a stable, citable name and a public history of every revision, in the format reviewers and implementers already read.</p>
+
+<h2>Read it and comment</h2>
+<ul>
+<li><a href="${SITE.ietf}">draft-cipherandrow-vernot-00 on the IETF datatracker</a></li>
+<li><a href="/spec.html">The spec on this site</a> and its <a href="/test-vectors.html">test vectors</a></li>
+<li><a href="/standards.html">The standards VERNOT is built on</a></li>
+</ul>`,
+},
+{
   slug: "receipt-log-anchored-hourly-outside-timestamps",
   title: "Every hour, outside clocks date our receipt log",
   seoTitle: "Hourly anchoring of the VERNOT receipt log to RFC 3161 timestamp authorities and OpenTimestamps",

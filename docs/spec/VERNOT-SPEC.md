@@ -80,6 +80,12 @@ venue's terms.
 
 Changes from working draft 2:
 
+- Added with reference implementation 0.2.0: delegation grants (12.8), model
+  provenance in `vernot.model` (12.9), human approvals (12.10), blind
+  attestation (10.4.1), the HTTP receipt header (10.4.2), witness cosignatures
+  for the receipt log (10.5.1), frozen wire formats and error codes (14, 18),
+  and the metadata names already used by the reference operator's agent
+  controls (18.3).
 - Optional batch signing (`0x14`, Section 8.6) and stream signing (`0x15`,
   Section 8.7). Single message signing stays the default.
 - Fourteen points a reader building from this document alone had to guess are
@@ -1980,8 +1986,15 @@ P-256 anchor key, used for nothing else, and posts it to the Sigstore Rekor
 log [REKOR] at `https://rekor.sigstore.dev` as a `hashedrekord` v0.0.1 entry
 whose hash is `digest`. The anchor record carries the entry: `uuid`, `body`,
 `integratedTime`, `logID`, `logIndex` and `signedEntryTimestamp`. The anchor
-key's SubjectPublicKeyInfo is pinned here and in the SDK once it is made at
-launch. The Rekor log key is pinned as (ECDSA P-256 SPKI, base64, one
+key's SubjectPublicKeyInfo is pinned here and in the SDK (ECDSA P-256 SPKI,
+base64, one string wrapped here for width):
+
+```
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzMfTycboen8APInBFwXX6/TNsD3OdcUd
++CfWBHgu5Fqo9A+IgedEX1zRbc/Is/OyMvnrDRFHmZHFshyIX/M9hA==
+```
+
+The Rekor log key is pinned as (ECDSA P-256 SPKI, base64, one
 string wrapped here for width):
 
 ```
@@ -3192,13 +3205,17 @@ This section follows [RFC7942] and will be removed before publication.
   canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4, BQE suites `0x02` to
   `0x05`, the JSON envelope, the replay store, `receiveVernot` (Section 13),
   the MCP and A2A bindings including signed A2A streaming (Sections 6.4 and
-  6.5), and the receipt log proof checks (Section 10.4).
-- Maturity: pre-1.0. Internal review and three rounds of blind review; no
-  independent audit yet.
+  6.5), attestation and the receipt log with blind attestation and the receipt
+  header (Section 10.4), public timestamp anchors and witness cosignatures
+  (Section 10.5), delegation grants, model provenance and human approvals
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.2.0.
+- Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
+  18). Internal review and several rounds of blind review; no independent
+  audit yet. Witness cosigning was tested against a running `litewitness`
+  server (Section 10.5.1); no public witness cosigns the log yet.
 - Coverage: passes every vector in Section 19, the [XWING] vectors and the
-  [RFC10073] Appendix E vectors. Not built: the attestation fields of Section
-  10.4, and a signed-encoding policy for `bad_digest` and
-  `signature_required`.
+  [RFC10073] Appendix E vectors. Not built: a signed-encoding policy for
+  `bad_digest` and `signature_required`.
 - Licensing: Apache-2.0, with the royalty-free patent pledge in `PATENTS.md`.
 - Contact: the editor.
 
@@ -3207,8 +3224,9 @@ This section follows [RFC7942] and will be removed before publication.
 - Organization: Cipher & Row.
 - Description: `kit/vernot-py/` in the same repository. VERNOT-J, canonical
   VERNOT-J, N, NQ versions 2 and 4, SJ1, the JSON envelope, the replay store,
-  the MCP and A2A bindings (including streaming), and BQE suites `0x03` and
-  `0x05`.
+  the MCP and A2A bindings (including streaming), BQE suites `0x03` and
+  `0x05`, receipt checks, blind attestation, delegation grants, model
+  provenance and human approvals. Published as PyPI `vernot` 0.2.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
@@ -3295,6 +3313,16 @@ described.
 | Message type codes (Section 5.1) | `0x40`–`0x4F`, for protocol messages | Rejects with `unknown_type` |
 | Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.` | Ignores it |
 | Key record fields (Section 12.2) | Every field that starts with `vernot_` | Ignores it |
+
+The reference operator's agent controls (a closed product built on this
+protocol, not part of it) already sign messages that carry these metadata keys:
+`vernot.effect`, `vernot.payload_sha256`, `vernot.approval`,
+`vernot.approval_via`, `vernot.decision`, `vernot.reason`, `vernot.flight`,
+`vernot.revoke`, `vernot.root_intent`, `vernot.event`, `vernot.tool_key`,
+`vernot.adapter`, `vernot.agent_report` and `vernot.plan_draft`. This
+document does not define their values. Other senders MUST NOT use these names;
+a receiver handles them like any reserved key above. A later version that
+defines one of them keeps the meaning it has today.
 
 Parties MUST NOT give their own meaning to a reserved name. Private
 extensions use another prefix, for example a reverse domain name

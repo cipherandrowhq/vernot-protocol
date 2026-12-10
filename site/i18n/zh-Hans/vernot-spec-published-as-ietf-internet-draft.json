@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "VERNOT 规范现已成为 IETF Internet-Draft",
+  "seoTitle": "draft-cipherandrow-vernot-00：以 IETF Internet-Draft 形式发布的 VERNOT 规范",
+  "description": "VERNOT 规范已作为个人 Internet-Draft draft-cipherandrow-vernot-00 发布在 IETF datatracker 上。涵盖内容、Internet-Draft 不代表什么，以及如何评论。",
+  "summary": "规范现已在 IETF datatracker 上公开，任何人都可以阅读、引用和评论。",
+  "tldr": "<p>2026年12月10日，我们将 VERNOT 规范作为个人 IETF Internet-Draft 发布，即 <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>。它涵盖消息模型、四种编码、ML-DSA-44 签名、X-Wing 加密、重放规则以及可选的证明（attestation）。Internet-Draft 是工作文档。它不是 IETF 标准，也不是 RFC，IETF 也没有采纳或认可它。我们随草案提交了免版税的专利披露。</p>",
+  "body": "\n<h2>包含什么</h2>\n<ul>\n<li>统一的智能体消息数据模型，包含文本编码（VERNOT-J）和紧凑的二进制编码（VERNOT-N）。</li>\n<li>使用 ML-DSA-44 签名的消息（VERNOT-NQ），以及使用 X-Wing 和 AES-256-GCM 签名并加密的消息（VERNOT-BQE）。</li>\n<li>重放规则：验证方拒绝过期和重复的消息。</li>\n<li>签名消息如何承载于 MCP 和 A2A 之中。</li>\n<li>可选的证明（attestation）：由独立服务记录某条消息在可信时间通过了某个具名规则集。</li>\n</ul>\n\n<h2>它不是什么</h2>\n<ul>\n<li>不是 IETF 标准，也不是 RFC。Internet-Draft 是任何人都可以提交的工作文档。</li>\n<li>未被 IETF 采纳或认可。Cipher &amp; Row 保留变更控制权。</li>\n<li>不是最终版本。在 1.0 版本之前，规范中的任何内容都不是最终的。</li>\n</ul>\n\n<h2>我们为什么发布</h2>\n<p>规范早已发布在本网站和开放的代码仓库中。datatracker 为它提供一个稳定、可引用的名称，以及每次修订的公开历史，采用的是审阅者和实现者早已熟悉的格式。</p>\n\n<h2>阅读与评论</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">IETF datatracker 上的 draft-cipherandrow-vernot-00</a></li>\n<li><a href=\"/spec.html\">本网站上的规范</a>及其<a href=\"/test-vectors.html\">测试向量</a></li>\n<li><a href=\"/standards.html\">VERNOT 所依据的标准</a></li>\n</ul>",
+  "faq": [
+    [
+      "draft-cipherandrow-vernot-00 是什么？",
+      "采用 IETF Internet-Draft 格式的 VERNOT 规范 0.1 版，于 2026年12月10日发布在 IETF datatracker 上。它属于 Informational 类别，由 Cipher & Row 以个人名义提交。"
+    ],
+    [
+      "VERNOT 现在是 IETF 标准了吗？",
+      "不是。任何人都可以提交 Internet-Draft。它不是标准，也不是 RFC，也没有任何 IETF 工作组采纳它。"
+    ],
+    [
+      "有专利条款吗？",
+      "Cipher & Row 已为该草案向 IETF 提交专利披露：对实现者免版税。这与规范页面上的承诺一致。"
+    ],
+    [
+      "草案会过期吗？",
+      "Internet-Draft 在六个月后过期。除非在此之前有新的修订版取代它，本草案将于 2027年6月13日过期。"
+    ],
+    [
+      "如何提交评论？",
+      "在规范代码仓库中提交 issue，或按草案中的地址写信给编辑。"
+    ]
+  ]
+}

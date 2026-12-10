@@ -1,6 +1,6 @@
 {
   "name": "create-vernot-app",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A working VERNOT agent in one command: signs what it does, checks it offline, and stamps it with an API key.",
   "license": "Apache-2.0",
   "type": "module",

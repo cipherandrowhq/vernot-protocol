@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT in eigenen Systemen, ohne A2A oder MCP, dazu ein Hilfecenter",
+  "seoTitle": "VERNOT in eigene interne Systeme einbinden, in jeder Sprache, und alle Docs durchsuchen",
+  "description": "Neuer Leitfaden: vom Sandbox-Schlüssel zur ersten geprüften Quittung, in TypeScript, Python oder jeder Sprache über das Gateway. Dazu eine Suche für alle Docs.",
+  "summary": "Ein Schritt-für-Schritt-Leitfaden für eigene Systeme in jeder Sprache und ein Hilfecenter, das alle Docs und Beiträge durchsucht.",
+  "tldr": "<p>Viele Teams betreiben eigene Dienste ohne A2A oder MCP. Der neue Leitfaden <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> führt sie vom Sandbox-Schlüssel zur ersten geprüften Quittung: die SDKs für TypeScript und Python im Prozess oder das selbst gehostete Gateway über lokales HTTP für Java, Go, .NET und andere Sprachen. Jedes Codebeispiel wurde gegen die Pakete in Version 0.2.0 ausgeführt. Das neue <a href=\"/help.html\">Hilfecenter</a> durchsucht alle Docs-Seiten und Beiträge in einem einzigen Suchfeld.</p>",
+  "body": "\n<h2>Drei Wege zum Einstieg</h2>\n<ul>\n<li><strong>TypeScript oder Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Eine Datei erzeugt einen Schlüssel, signiert, prüft, registriert den Schlüssel, holt einen Stempel und prüft die Quittung.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Dieselben fünf Schritte.</li>\n<li><strong>Jede andere Sprache.</strong> Betreiben Sie das Gateway neben Ihrem Dienst. Ihr Code ruft dort <code>POST /v1/sign</code>, <code>POST /v1/verify</code> und <code>GET /v1/receipts/&lt;sha256&gt;</code> über lokales HTTP auf. Für ein Tool, das Sie nicht ändern können, setzen Sie das Gateway davor.</li>\n</ul>\n\n<h2>Wo die Sandbox hineinpasst</h2>\n<p>Signieren und Prüfen laufen in Ihrem Code und brauchen weder Konto noch API key. Der Sandbox-Schlüssel ist nur für Stempel: VERNOT Cloud zeichnet die Nachricht gegen, gibt ihr eine Zeit und einen Platz im Quittungslog, und Sie behalten die Quittung. Wer die Nachricht, die Quittung und unsere öffentlichen Schlüssel hat, kann sie später offline prüfen.</p>\n\n<h2>Was wir getestet haben</h2>\n<p>Wir haben jedes Beispiel wie geschrieben gegen <code>@vernotprotocol/sdk</code> 0.2.0 und <code>vernot</code> 0.2.0 auf PyPI ausgeführt, und die Gateway-Befehle mit einem aus dem offenen Repo gebauten Gateway, gegen den lokal ausgeführten Worker-Code von VERNOT Cloud. Jeder Lauf signierte eine Nachricht, prüfte sie, registrierte den Schlüssel, holte einen Stempel und prüfte die Quittung. Eine zweimal gesendete Nachricht wurde beim zweiten Mal als Replay abgelehnt.</p>\n\n<h2>Eine Suche für alles</h2>\n<p>Das <a href=\"/help.html\">Hilfecenter</a> durchsucht jede Docs-Seite Abschnitt für Abschnitt und jeden Beitrag. Geben Sie einen Fehlercode wie <code>key_unknown</code>, eine Sprache oder eine Aufgabe ein. Ohne Suche listet es häufige Aufgaben auf: Einstieg, Ihre Systeme anbinden, Schlüssel und Prüfung, Stempel und Quittungen sowie Fehler beheben.</p>\n\n<h2>Gut zu wissen</h2>\n<ul>\n<li>Das Gateway ist eine 0.x-Vorschau. Bauen Sie es aus dem offenen Repo und pinnen Sie Ihren Build auf einen Commit.</li>\n<li>Eine Quittung zeigt, dass eine Nachricht die Prüfungen von VERNOT Cloud zu einem bestimmten Zeitpunkt bestanden hat. Sie beweist nicht, dass der Inhalt wahr ist.</li>\n<li>Fragen, die der Leitfaden nicht beantwortet: Schreiben Sie an support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Brauche ich A2A oder MCP, um VERNOT zu nutzen?",
+      "Nein. Ihr Code signiert eine Nachricht, und die Gegenseite prüft sie. Der signierte Umschlag ist einfaches JSON und läuft daher über jeden HTTP-Aufruf, jede Queue und jeden Webhook, die Sie bereits nutzen."
+    ],
+    [
+      "Ist die Sandbox dasselbe wie VERNOT testen?",
+      "Nicht ganz. Signieren und Prüfen brauchen kein Konto, Sie können sie also sofort testen. Ein Sandbox-Schlüssel ist nur für Stempel von VERNOT Cloud: 1,000 pro Monat für 60 Tage, kostenlos, solange VERNOT Cloud auf einer Warteliste ist."
+    ],
+    [
+      "Was, wenn mein System nicht in TypeScript oder Python geschrieben ist?",
+      "Betreiben Sie das selbst gehostete Gateway daneben. Das Gateway hält den Schlüssel und signiert, prüft und stempelt. Ihr Code ruft es über lokales HTTP auf, daher funktioniert jede Sprache."
+    ],
+    [
+      "Was durchsucht das Hilfecenter?",
+      "Jede Docs-Seite, Abschnitt für Abschnitt, und jeden Blogbeitrag auf vernot.dev. Die Ergebnisse verlinken direkt auf den passenden Abschnitt."
+    ]
+  ]
+}

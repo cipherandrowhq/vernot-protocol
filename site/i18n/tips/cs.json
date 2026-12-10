@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Sada pravidel",
-      "text": "Kontroly, které spouštíme před orazítkováním, například kteří agenti smějí posílat jaké druhy zpráv a komu.",
-      "src": "487a80a6354c"
+      "text": "Pevné kontroly, které spouštíme před orazítkováním: podpis, že je klíč registrovaný a byl platný a že smí podepisovat tento formát. Každý doklad uvádí sadu a její verzi.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Slepé razítkování",
@@ -68,11 +68,6 @@
       "term": "Vlastní brána",
       "text": "Bezplatný program, který provozujete vedle svých služeb. Podepisuje a ověřuje jejich provoz za ně, takže nemusíte měnit jejich kód.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Uchovávání",
-      "text": "Jak dlouho vaše doklady uchováváme. Každý tarif je uchovává 7 let; tento doplněk déle.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Klíč v cloudovém KMS",

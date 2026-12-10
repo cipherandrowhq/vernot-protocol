@@ -37,7 +37,9 @@ export const SITE = {
   // Posts carry the draft date in preview and the launch date in the launch build.
   // The launch build must name its day: a guessed default dated every post a week ahead.
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
-  updated: "2026-12-03",
+  updated: "2026-12-10",
+  // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
+  ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
   tagline: "Quantum safe, built for AI agents.",
   subline: "Signed. Verified. Quantum safe.",
@@ -55,14 +57,25 @@ export const PRICE = {
   bulk2: 0.2,        // $ per 1,000 above tier2
   score: 0.5,        // $ per 1,000 for message scoring
   review: 4900,      // VERNOT integration review, once (list price)
-  pilot: 1500,       // pilot price for the first `pilots` integration reviews
+  pilot: 0,          // the first `pilots` integration reviews are free (John, 10 Dec 2026)
   pilots: 3,
   badge: 49,         // registry badge, a month; free for 12 months with an integration review
   enterprise: 1500,  // Enterprise from $1,500 a month, contact us (John, 4 Dec 2026)
+  enterpriseStamps: 1_000_000, // stamps a month included in Enterprise (John, 10 Dec 2026)
   reviewAgents: 5,   // integration review scope: up to 5 agents
   retestDays: 60,    // one retest within 60 days
   founding: 10,      // first N paying customers
+  foundingPct: 50,   // founding discount, for 12 months
+  // Early offer: off for now (John and Louis, 10 Dec 2026). Kept for a later return; no page renders it.
+  earlyPct: 25,      // anyone else who signs up by earlyBy, for lockMonths
+  earlyBy: "2027-02-28",
+  lockMonths: 12,    // early price locked this long
+  noticeDays: 60,    // notice before either moves to list price
 };
+
+// PRICE.earlyBy as "28 Feb 2027", the date style used on both sites.
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const EARLY_BY = (([y, m, d]) => `${+d} ${MON[m - 1]} ${y}`)(PRICE.earlyBy.split("-"));
 
 // The protocol site sells nothing itself: the main button goes to VERNOT Cloud on the Cipher & Row site.
 // While VERNOT Cloud is waitlist only (CLOUD_OPEN off), the button says so rather than offering to sell.
@@ -74,6 +87,7 @@ export const NAV = [
   ["/checker.html", "Checker"],
   ["/blog/index.html", "Blog"],
   ["/extensions.html", "Extensions"],
+  ["/help.html", "Help"],
 ];
 
 // Station drawings for the signing rail, reused on Home and How it works.

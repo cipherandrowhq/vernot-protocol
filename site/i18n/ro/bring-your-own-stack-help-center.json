@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT în propriile sisteme, fără A2A sau MCP, plus un centru de ajutor",
+  "seoTitle": "Integrați VERNOT în sistemele interne proprii, în orice limbaj, și căutați în toată documentația",
+  "description": "Un ghid nou duce sistemele proprii de la o cheie sandbox la prima chitanță verificată, în TypeScript, Python sau orice limbaj prin gateway. Plus o căutare unică.",
+  "summary": "Un ghid pas cu pas pentru sisteme proprii în orice limbaj și un centru de ajutor care caută în toată documentația și în toate articolele.",
+  "tldr": "<p>Multe echipe își rulează propriile servicii fără A2A sau MCP. Noul ghid <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> le duce de la o cheie sandbox la prima chitanță verificată: SDK-urile TypeScript și Python în proces sau gateway-ul găzduit de dumneavoastră prin HTTP local pentru Java, Go, .NET și alte limbaje. Fiecare exemplu de cod a fost rulat cu pachetele 0.2.0. Noul <a href=\"/help.html\">centru de ajutor</a> caută în toate paginile de documentație și în toate articolele, dintr-o singură casetă.</p>",
+  "body": "\n<h2>Trei căi de integrare</h2>\n<ul>\n<li><strong>TypeScript sau Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Un singur fișier creează o cheie, semnează, verifică, înregistrează cheia, aplică ștampila și verifică chitanța.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Aceiași cinci pași.</li>\n<li><strong>Orice alt limbaj.</strong> Rulați gateway-ul lângă serviciul dumneavoastră. Codul dumneavoastră apelează pe el <code>POST /v1/sign</code>, <code>POST /v1/verify</code> și <code>GET /v1/receipts/&lt;sha256&gt;</code> prin HTTP local. Pentru un instrument pe care nu îl puteți modifica, puneți gateway-ul în fața lui.</li>\n</ul>\n\n<h2>Rolul sandboxului</h2>\n<p>Semnarea și verificarea rulează în codul dumneavoastră și nu necesită cont sau cheie API. Cheia sandbox servește doar pentru ștampile: VERNOT Cloud contrasemnează mesajul, îi dă o oră și un loc în jurnalul de chitanțe, iar chitanța rămâne la dumneavoastră. Oricine are mesajul, chitanța și cheile noastre publice o poate verifica mai târziu, offline.</p>\n\n<h2>Ce am testat</h2>\n<p>Am rulat fiecare exemplu exact cum este scris cu <code>@vernotprotocol/sdk</code> 0.2.0 și <code>vernot</code> 0.2.0 de pe PyPI, iar comenzile gateway-ului cu gateway-ul construit din depozitul deschis, cu codul worker-ului VERNOT Cloud rulat local. Fiecare rulare a semnat un mesaj, l-a verificat, a înregistrat cheia, a obținut o ștampilă și a verificat chitanța. Un mesaj trimis de două ori a fost refuzat a doua oară ca replay.</p>\n\n<h2>O singură căutare pentru tot</h2>\n<p><a href=\"/help.html\">Centrul de ajutor</a> caută în fiecare pagină de documentație, secțiune cu secțiune, și în fiecare articol. Introduceți un cod de eroare precum <code>key_unknown</code>, un limbaj sau o sarcină. Fără căutare, afișează sarcinile obișnuite: primii pași, conectarea sistemelor dumneavoastră, chei și verificare, ștampile și chitanțe, remedierea erorilor.</p>\n\n<h2>Bine de știut</h2>\n<ul>\n<li>Gateway-ul este o versiune preview 0.x. Construiți-l din depozitul deschis și fixați build-ul pe un commit.</li>\n<li>O chitanță arată că un mesaj a trecut verificările VERNOT Cloud la un anumit moment. Nu dovedește că conținutul este adevărat.</li>\n<li>Pentru întrebări la care ghidul nu răspunde: scrieți la support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Am nevoie de A2A sau MCP pentru a folosi VERNOT?",
+      "Nu. Codul dumneavoastră semnează un mesaj, iar cealaltă parte îl verifică. Plicul semnat este JSON simplu, deci trece prin orice apel HTTP, coadă sau webhook pe care îl folosiți deja."
+    ],
+    [
+      "Sandboxul este același lucru cu testarea VERNOT?",
+      "Nu chiar. Semnarea și verificarea nu necesită cont, deci le puteți testa imediat. O cheie sandbox servește doar pentru ștampilele VERNOT Cloud: 1,000 pe lună timp de 60 de zile, gratuit cât timp VERNOT Cloud este pe o listă de așteptare."
+    ],
+    [
+      "Ce fac dacă sistemul meu nu este în TypeScript sau Python?",
+      "Rulați lângă el gateway-ul găzduit de dumneavoastră. Gateway-ul păstrează cheia și semnează, verifică și aplică ștampile. Codul dumneavoastră îl apelează prin HTTP local, deci funcționează orice limbaj."
+    ],
+    [
+      "În ce caută centrul de ajutor?",
+      "În fiecare pagină de documentație, secțiune cu secțiune, și în fiecare articol de blog de pe vernot.dev. Rezultatele duc direct la secțiunea potrivită."
+    ]
+  ]
+}

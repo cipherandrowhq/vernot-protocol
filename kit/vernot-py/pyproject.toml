@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vernot"
-version = "0.2.0"
+version = "0.2.1"
 description = "VERNOT: post-quantum signed messages for AI agents (ML-DSA-44, hybrid ML-DSA-44 + Ed25519)"
 readme = "README.md"
 license = "Apache-2.0"

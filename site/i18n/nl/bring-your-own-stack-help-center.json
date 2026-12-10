@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT in uw eigen systemen, zonder A2A of MCP, plus een helpcentrum",
+  "seoTitle": "VERNOT toevoegen aan eigen interne systemen in elke taal, en alle docs doorzoeken",
+  "description": "Nieuwe gids: van sandboxsleutel naar eerste gecontroleerd ontvangstbewijs, in TypeScript, Python of elke taal via de gateway. Plus één zoekvak voor alle docs.",
+  "summary": "Een stapsgewijze gids voor eigen systemen in elke taal, en een helpcentrum dat alle docs en posts doorzoekt.",
+  "tldr": "<p>Veel teams draaien eigen services zonder A2A of MCP. De nieuwe gids <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> brengt ze van een sandboxsleutel naar een eerste gecontroleerd ontvangstbewijs: de SDK's voor TypeScript en Python in het proces, of de zelf gehoste gateway via lokale HTTP voor Java, Go, .NET en andere talen. Elk codevoorbeeld is uitgevoerd tegen de 0.2.0-pakketten. Het nieuwe <a href=\"/help.html\">helpcentrum</a> doorzoekt elke docspagina en elke post vanuit één zoekvak.</p>",
+  "body": "\n<h2>Drie manieren om te beginnen</h2>\n<ul>\n<li><strong>TypeScript of Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Eén bestand maakt een sleutel, ondertekent, controleert, registreert de sleutel, haalt een stempel op en controleert het ontvangstbewijs.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Dezelfde vijf stappen.</li>\n<li><strong>Elke andere taal.</strong> Draai de gateway naast uw service. Uw code roept daarop <code>POST /v1/sign</code>, <code>POST /v1/verify</code> en <code>GET /v1/receipts/&lt;sha256&gt;</code> aan via lokale HTTP. Voor een tool die u niet kunt aanpassen, zet u de gateway ervoor.</li>\n</ul>\n\n<h2>Waar de sandbox past</h2>\n<p>Ondertekenen en controleren draaien in uw code en hebben geen account of API key nodig. De sandboxsleutel is alleen voor stempels: VERNOT Cloud ondertekent het bericht mee, geeft het een tijd en een plaats in het ontvangstlog, en u bewaart het ontvangstbewijs. Iedereen met het bericht, het ontvangstbewijs en onze publieke sleutels kan het later offline controleren.</p>\n\n<h2>Wat we hebben getest</h2>\n<p>We hebben elk voorbeeld uitgevoerd zoals het er staat, tegen <code>@vernotprotocol/sdk</code> 0.2.0 en <code>vernot</code> 0.2.0 op PyPI, en de gatewaycommando's met een gateway gebouwd uit de open repo, tegen de workercode van VERNOT Cloud die lokaal draaide. Elke run ondertekende een bericht, controleerde het, registreerde de sleutel, haalde een stempel op en controleerde het ontvangstbewijs. Een bericht dat twee keer werd verstuurd, werd de tweede keer geweigerd als replay.</p>\n\n<h2>Eén zoekfunctie voor alles</h2>\n<p>Het <a href=\"/help.html\">helpcentrum</a> doorzoekt elke docspagina, sectie voor sectie, en elke post. Typ een foutcode zoals <code>key_unknown</code>, een taal of een taak. Zonder zoekopdracht toont het veelvoorkomende taken: aan de slag, uw systemen koppelen, sleutels en controleren, stempels en ontvangstbewijzen, en fouten oplossen.</p>\n\n<h2>Goed om te weten</h2>\n<ul>\n<li>De gateway is een 0.x-preview. Bouw hem uit de open repo en pin uw build vast op een commit.</li>\n<li>Een ontvangstbewijs toont dat een bericht op een bepaald moment door de controles van VERNOT Cloud kwam. Het bewijst niet dat de inhoud waar is.</li>\n<li>Vragen die de gids niet beantwoordt: schrijf naar support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Heb ik A2A of MCP nodig om VERNOT te gebruiken?",
+      "Nee. Uw code ondertekent een bericht en de andere kant controleert het. De ondertekende envelop is gewone JSON, dus die gaat over elke HTTP-aanroep, queue of webhook die u al gebruikt."
+    ],
+    [
+      "Is de sandbox hetzelfde als VERNOT testen?",
+      "Niet helemaal. Ondertekenen en controleren hebben geen account nodig, dus u kunt ze meteen testen. Een sandboxsleutel is alleen voor stempels van VERNOT Cloud: 1,000 per maand gedurende 60 dagen, gratis zolang VERNOT Cloud op een wachtlijst staat."
+    ],
+    [
+      "En als mijn systeem niet in TypeScript of Python is geschreven?",
+      "Draai de zelf gehoste gateway ernaast. De gateway beheert de sleutel en ondertekent, controleert en stempelt. Uw code roept hem aan via lokale HTTP, dus elke taal werkt."
+    ],
+    [
+      "Wat doorzoekt het helpcentrum?",
+      "Elke docspagina, sectie voor sectie, en elke blogpost op vernot.dev. Resultaten linken direct naar de bijbehorende sectie."
+    ]
+  ]
+}

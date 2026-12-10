@@ -144,9 +144,10 @@ export class ReceiptLog {
    * Attests a wire and appends it. Refuses (AttestError) when the attester
    * refuses (unknown, revoked or expired signer, bad signature) or returns an
    * attestation that fails checkReturnedAttestation: nothing is logged then.
+   * `instant` skips the batch window: the stamp gets its own signature at once (Enterprise, founding).
    */
-  attest(wire: Uint8Array): Promise<Receipt> {
-    if (this.o.batch && this.o.attester.attestBatch) return this.enqueue(wire);
+  attest(wire: Uint8Array, opts?: { instant?: boolean }): Promise<Receipt> {
+    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire);
     this.pending++;
     const done = () => { this.pending--; };
     const p = this.serial(async () => {

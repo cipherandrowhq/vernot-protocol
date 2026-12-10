@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT dans vos propres systèmes, sans A2A ni MCP, et un centre d'aide",
+  "seoTitle": "Intégrer VERNOT à vos systèmes internes dans tout langage, et chercher dans toute la doc",
+  "description": "Un guide mène vos systèmes d'une clé sandbox à un premier reçu vérifié, en TypeScript, Python ou tout langage via la passerelle. Et une recherche unique.",
+  "summary": "Un guide pas à pas pour les systèmes sur mesure dans tout langage, et un centre d'aide qui cherche dans toute la doc et tous les articles.",
+  "tldr": "<p>Beaucoup d'équipes font tourner leurs propres services sans A2A ni MCP. Le nouveau guide <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> les mène d'une clé sandbox à un premier reçu vérifié : les SDK TypeScript et Python dans le processus, ou la passerelle auto-hébergée en HTTP local pour Java, Go, .NET et d'autres langages. Chaque exemple de code a été exécuté avec les paquets 0.2.0. Le nouveau <a href=\"/help.html\">centre d'aide</a> cherche dans chaque page de la doc et chaque article, depuis un seul champ.</p>",
+  "body": "\n<h2>Trois façons de commencer</h2>\n<ul>\n<li><strong>TypeScript ou Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Un seul fichier crée une clé, signe, vérifie, enregistre la clé, obtient un cachet et vérifie le reçu.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Les mêmes cinq étapes.</li>\n<li><strong>Tout autre langage.</strong> Faites tourner la passerelle à côté de votre service. Votre code y appelle <code>POST /v1/sign</code>, <code>POST /v1/verify</code> et <code>GET /v1/receipts/&lt;sha256&gt;</code> en HTTP local. Pour un outil que vous ne pouvez pas modifier, placez la passerelle devant lui.</li>\n</ul>\n\n<h2>La place de la sandbox</h2>\n<p>La signature et la vérification s'exécutent dans votre code et ne demandent ni compte ni API key. La clé sandbox sert uniquement aux cachets : VERNOT Cloud contresigne le message, lui donne une heure et une place dans le journal de reçus, et vous conservez le reçu. Quiconque détient le message, le reçu et nos clés publiques peut le vérifier plus tard, hors ligne.</p>\n\n<h2>Ce que nous avons testé</h2>\n<p>Nous avons exécuté chaque exemple tel qu'il est écrit avec <code>@vernotprotocol/sdk</code> 0.2.0 et <code>vernot</code> 0.2.0 sur PyPI, et les commandes de la passerelle avec une passerelle compilée depuis le dépôt ouvert, contre le code du worker VERNOT Cloud exécuté en local. Chaque exécution a signé un message, l'a vérifié, a enregistré la clé, a obtenu un cachet et a vérifié le reçu. Un message envoyé deux fois a été refusé la seconde fois comme rejeu.</p>\n\n<h2>Une seule recherche pour tout</h2>\n<p>Le <a href=\"/help.html\">centre d'aide</a> cherche dans chaque page de la doc, section par section, et dans chaque article. Saisissez un code d'erreur comme <code>key_unknown</code>, un langage ou une tâche. Sans recherche, il liste les tâches courantes : démarrer, connecter vos systèmes, clés et vérification, cachets et reçus, et corriger les erreurs.</p>\n\n<h2>Bon à savoir</h2>\n<ul>\n<li>La passerelle est une préversion 0.x. Compilez-la depuis le dépôt ouvert et figez votre build sur un commit.</li>\n<li>Un reçu montre qu'un message a passé les contrôles de VERNOT Cloud à un moment donné. Il ne prouve pas que le contenu est vrai.</li>\n<li>Pour les questions auxquelles le guide ne répond pas : écrivez à support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Ai-je besoin d'A2A ou de MCP pour utiliser VERNOT ?",
+      "Non. Votre code signe un message et l'autre partie le vérifie. L'enveloppe signée est du JSON simple : elle passe par tout appel HTTP, toute file d'attente ou tout webhook que vous utilisez déjà."
+    ],
+    [
+      "La sandbox, est-ce la même chose que tester VERNOT ?",
+      "Pas tout à fait. La signature et la vérification ne demandent aucun compte, vous pouvez donc les tester tout de suite. Une clé sandbox sert uniquement aux cachets VERNOT Cloud : 1,000 par mois pendant 60 jours, gratuits tant que VERNOT Cloud est sur liste d'attente."
+    ],
+    [
+      "Et si mon système n'est pas en TypeScript ou en Python ?",
+      "Faites tourner la passerelle auto-hébergée à côté. La passerelle détient la clé, et elle signe, vérifie et appose les cachets. Votre code l'appelle en HTTP local, donc tout langage fonctionne."
+    ],
+    [
+      "Dans quoi cherche le centre d'aide ?",
+      "Dans chaque page de la doc, section par section, et dans chaque article du blog sur vernot.dev. Les résultats renvoient directement à la section correspondante."
+    ]
+  ]
+}

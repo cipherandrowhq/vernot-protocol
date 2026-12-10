@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "Kendi sistemlerinizde VERNOT, A2A veya MCP gerekmeden, ayrıca bir yardım merkezi",
+  "seoTitle": "VERNOT'u her dilde özel dahili sistemlere ekleyin ve tüm belgelerde arayın",
+  "description": "Yeni kılavuz, özel sistemleri sandbox anahtarından ilk doğrulanmış makbuza götürür: TypeScript, Python veya ağ geçidiyle her dil. Tüm belgeler için tek arama.",
+  "summary": "Her dildeki özel sistemler için adım adım bir kılavuz ve tüm belgelerde ve yazılarda arama yapan bir yardım merkezi.",
+  "tldr": "<p>Birçok ekip kendi hizmetlerini A2A veya MCP olmadan çalıştırıyor. Yeni <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> kılavuzu onları bir sandbox anahtarından ilk doğrulanmış makbuza götürür: süreç içinde TypeScript ve Python SDK'ları ya da Java, Go, .NET ve diğer diller için yerel HTTP üzerinden kendi barındırdığınız ağ geçidi. Her kod örneği 0.2.0 paketleriyle çalıştırıldı. Yeni <a href=\"/help.html\">yardım merkezi</a>, tüm belge sayfalarında ve yazılarda tek bir kutudan arama yapar.</p>",
+  "body": "\n<h2>Üç giriş yolu</h2>\n<ul>\n<li><strong>TypeScript veya Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Tek bir dosya anahtar oluşturur, imzalar, doğrular, anahtarı kaydeder, damgalar ve makbuzu doğrular.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Aynı beş adım.</li>\n<li><strong>Diğer tüm diller.</strong> Ağ geçidini hizmetinizin yanında çalıştırın. Kodunuz, yerel HTTP üzerinden ağ geçidindeki <code>POST /v1/sign</code>, <code>POST /v1/verify</code> ve <code>GET /v1/receipts/&lt;sha256&gt;</code> uç noktalarını çağırır. Değiştiremediğiniz bir araç için ağ geçidini onun önüne koyun.</li>\n</ul>\n\n<h2>Sandbox'ın yeri</h2>\n<p>İmzalama ve doğrulama kodunuzda çalışır; hesap veya API anahtarı gerektirmez. Sandbox anahtarı yalnızca damgalar içindir: VERNOT Cloud mesajı karşı imzalar, ona bir zaman ve makbuz günlüğünde bir yer verir; makbuz sizde kalır. Mesaja, makbuza ve açık anahtarlarımıza sahip olan herkes onu daha sonra çevrimdışı doğrulayabilir.</p>\n\n<h2>Neleri test ettik</h2>\n<p>Her örneği yazıldığı gibi <code>@vernotprotocol/sdk</code> 0.2.0 ve PyPI'daki <code>vernot</code> 0.2.0 ile çalıştırdık; ağ geçidi komutlarını ise açık depodan derlenen ağ geçidiyle, yerelde çalıştırılan VERNOT Cloud worker koduna karşı çalıştırdık. Her çalıştırma bir mesajı imzaladı, doğruladı, anahtarı kaydetti, bir damga aldı ve makbuzu doğruladı. İki kez gönderilen bir mesaj ikinci seferde replay olarak reddedildi.</p>\n\n<h2>Her şey için tek arama</h2>\n<p><a href=\"/help.html\">Yardım merkezi</a> her belge sayfasında bölüm bölüm ve her yazıda arama yapar. <code>key_unknown</code> gibi bir hata kodu, bir dil veya bir görev yazın. Arama yapılmadığında sık yapılan görevleri listeler: başlarken, sistemlerinizi bağlama, anahtarlar ve doğrulama, damgalar ve makbuzlar, hataları giderme.</p>\n\n<h2>Bilmenizde yarar var</h2>\n<ul>\n<li>Ağ geçidi 0.x sürümünde bir önizlemedir. Onu açık depodan derleyin ve derlemenizi bir commit'e sabitleyin.</li>\n<li>Bir makbuz, bir mesajın belirli bir zamanda VERNOT Cloud denetimlerinden geçtiğini gösterir. İçeriğin doğru olduğunu kanıtlamaz.</li>\n<li>Kılavuzun yanıtlamadığı sorular için support@vernot.dev adresine yazın.</li>\n</ul>",
+  "faq": [
+    [
+      "VERNOT'u kullanmak için A2A veya MCP gerekir mi?",
+      "Hayır. Kodunuz bir mesajı imzalar, karşı taraf da onu doğrular. İmzalı zarf düz JSON'dur; bu yüzden zaten kullandığınız her HTTP çağrısı, kuyruk veya webhook üzerinden gider."
+    ],
+    [
+      "Sandbox, VERNOT'u test etmekle aynı şey mi?",
+      "Tam olarak değil. İmzalama ve doğrulama hesap gerektirmez, bu yüzden onları hemen test edebilirsiniz. Sandbox anahtarı yalnızca VERNOT Cloud damgaları içindir: 60 gün boyunca ayda 1,000, VERNOT Cloud bekleme listesindeyken ücretsiz."
+    ],
+    [
+      "Sistemim TypeScript veya Python ile yazılmamışsa ne olur?",
+      "Yanında kendi barındırdığınız ağ geçidini çalıştırın. Ağ geçidi anahtarı tutar; imzalar, doğrular ve damgalar. Kodunuz onu yerel HTTP üzerinden çağırır, bu yüzden her dil çalışır."
+    ],
+    [
+      "Yardım merkezi nerede arama yapar?",
+      "vernot.dev'deki her belge sayfasında bölüm bölüm ve her blog yazısında. Sonuçlar doğrudan eşleşen bölüme bağlanır."
+    ]
+  ]
+}

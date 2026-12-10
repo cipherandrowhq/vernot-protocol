@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Conjunto de regras",
-      "text": "As verificações que fazemos antes de carimbar, como quais agentes podem enviar quais tipos de mensagem, e para quem.",
-      "src": "487a80a6354c"
+      "text": "As verificações fixas que fazemos antes de carimbar: a assinatura, se a chave está registrada e era válida, e se ela pode assinar este formato. Cada recibo nomeia o conjunto e a sua versão.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Carimbo cego",
@@ -68,11 +68,6 @@
       "term": "Gateway auto-hospedado",
       "text": "Um programa gratuito que você executa ao lado dos seus próprios serviços. Ele assina e verifica o tráfego deles, para que você não precise mudar o código deles.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Retenção",
-      "text": "Por quanto tempo guardamos seus recibos. Todos os planos os guardam por 7 anos; este complemento os guarda por mais tempo.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Chave em um KMS na nuvem",

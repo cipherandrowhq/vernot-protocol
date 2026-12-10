@@ -128,7 +128,7 @@ const agentSignup = () => ({
       summary: "The exact Enterprise quote the dashboard shows for these inputs",
       description: `${LIMIT} A quote is not an order. ${AGENT_RULE}`,
       requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["input"], properties: {
-        input: { type: "object", description: "For example seats, sso, support, expected_stamps" },
+        input: { type: "object", description: "For example support, expected_stamps, protected_agents" },
         billing: { type: "string", enum: ["card", "invoice"], default: "card" },
       } } } } },
       responses: { 200: JSON_OBJ("Quote, with review_reasons when staff must review it"), 400: ERR, 429: ERR },

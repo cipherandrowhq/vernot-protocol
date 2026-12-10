@@ -16,7 +16,7 @@ export const FEATURE_POSTS = [
   faq: [
     ["What leaves my network with blind stamping?", "The agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. No message content."],
     ["What does a blind stamp still prove?", "Which key signed the message, that the key was valid at that moment, and when an independent party first saw it. Anyone can later check the stamp against the full message you kept."],
-    ["What can a blind stamp not do?", "We never see the content, so we cannot apply content rules or message scoring. Those need a full stamp."],
+    ["What can a blind stamp not do?", "We never see the content, so we cannot check it against any rules. A stamp checks the signature and the key, not the content, so a full stamp does not either."],
     ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your stamp quota, on every plan. Blind is also the default from SDK 0.2.0: a new account accepts blind stamps only until its owner turns full stamps on."],
   ],
   body: `
@@ -32,7 +32,7 @@ export const FEATURE_POSTS = [
 </ul>
 
 <h2>What it cannot do</h2>
-<p>We never see the content, so content rules ("this agent may not approve over $10,000") and message scoring cannot run. If you need those checked by us, use a full stamp. Many teams will mix: blind by default, full for the messages their rules cover.</p>
+<p>We never see the content, so content rules ("this agent may not approve over $10,000") and message scoring cannot run. We do not run content rules on full stamps either: rules like that run in your own gateway before you sign. A full stamp lets us see the message while we check it, and we do not keep it. Many teams will mix: blind by default, full where they want us to see the message.</p>
 
 <h2>Choosing per stamp, and per account</h2>
 <ul>

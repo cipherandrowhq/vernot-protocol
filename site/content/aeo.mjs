@@ -6,6 +6,15 @@ import { PRICE, SITE } from "./site.mjs";
 const n = x => x.toLocaleString("en-US");
 
 export const PAGE_QA = {
+  "bring-your-own-stack.html": [
+    ["Do I need A2A or MCP to use VERNOT?", "No. VERNOT signs and checks messages in your own code, and the signed envelope is plain JSON you can send over any HTTP call, queue or webhook. A2A and MCP bindings are optional."],
+    ["Can I use VERNOT from Java, Go or .NET?", "Yes, through the self-hosted gateway. It runs beside your service, holds the agent's key, and signs, checks and stamps for you over local HTTP. The TypeScript and Python SDKs run in process."],
+    ["Is the sandbox needed to test VERNOT?", "No. Signing and checking need no account. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist."],
+  ],
+  "help.html": [
+    ["Where do I start with VERNOT?", "With the Quickstart, which signs and checks a first message in a few minutes. For a custom system with no A2A or MCP, follow Bring your own stack."],
+    ["How do I get help with VERNOT?", "Search this page first, then write to support@vernot.dev with what you ran and the error code. Never send a private key or an API key."],
+  ],
   "how-vernot-compares.html": [
     ["Is VERNOT the only quantum safe receipt system for AI agents?", "No. asqav also signs agent receipts with ML-DSA, on its own service. VERNOT signs locally with ML-DSA-44, offers an optional hybrid with Ed25519, and keeps receipts in a public log with inclusion proofs."],
     ["How is VERNOT different from Web Bot Auth?", "Web Bot Auth signs each HTTP request from an agent with Ed25519 so a site can recognise it; Visa and Mastercard agent payments build on it. VERNOT signs the agent's messages and tool calls with ML-DSA-44 for one recipient and keeps a verifiable record of them. The two can be used together."],
@@ -26,7 +35,7 @@ export const PAGE_QA = {
     ["How long is a VERNOT message accepted?", "By default, five minutes, with 30 seconds of clock skew allowed. Older messages, and any message id already seen, are refused."],
   ],
   "spec.html": [
-    ["Is VERNOT an IETF standard?", "No. The spec (version 0.1) is written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), which keeps change control with Cipher & Row; it is not adopted or endorsed by the IETF and has not been submitted yet."],
+    ["Is VERNOT an IETF standard?", "No. The spec (version 0.1) is published as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), which keeps change control with Cipher & Row; it was published as an Internet-Draft on 10 December 2026 (" + SITE.ietf + ") and is not adopted or endorsed by the IETF. An Internet-Draft is not a standard or an RFC."],
     ["Do I need a patent licence to implement VERNOT?", "No. Implementers get a royalty free pledge from Cipher & Row, with defensive termination."],
     ["What formats does the spec define?", "VERNOT-J (JSON), VERNOT-N (compact binary), VERNOT-NQ (signed with ML-DSA-44) and VERNOT-BQE (signed and encrypted with X-Wing, HKDF-SHA256 and AES-256-GCM)."],
   ],
@@ -38,6 +47,11 @@ export const PAGE_QA = {
     ["Does VERNOT save LLM tokens?", "No. In our test of 1,000 mixed MCP and A2A messages, VERNOT-J used 34% to 37% more tokens than plain JSON-RPC. VERNOT-N saves bytes on the wire and on disk, not tokens."],
     ["Is VERNOT-N smaller than Protobuf?", "Not always. Unsigned, Protobuf was smaller on 3 of 5 agent messages we measured, because plain VERNOT-N carries a 32 byte checksum. Signed with ML-DSA-44, VERNOT-N was smallest on 4 of 5, and all lossless formats were within 6% of each other."],
     ["How much does a quantum safe signature add to an agent message?", "2,484 bytes in VERNOT: a 2,420 byte ML-DSA-44 signature plus a 32 byte recipient and a 32 byte key id. That was 23% to 97% of each signed message in our test."],
+  ],
+  "high-volume.html": [
+    ["Does VERNOT stamping add a network call to every agent step?", "No. Signing and verifying are local, and a stamp is optional. In background mode stamp() only queues the stamp and returns, and a worker sends it beside the agent loop, with retries when the service is slow or down."],
+    ["Can one stamp cover a whole agent session?", "Two stamps can: a session stamper stamps the session's start and its signed end, which names the message count and a hash chain over every message in between, so a changed, missing, added or reordered message fails the check."],
+    ["How long does signing a VERNOT message take?", "About 3 ms to sign and 1 ms to verify with ML-DSA-44 in the TypeScript SDK, and about 0.5 ms and 0.13 ms in Python, measured on a cloud VM."],
   ],
   "sdks.html": [
     ["Which languages can use VERNOT?", (SITE.launch ? "TypeScript and Python SDKs," : "TypeScript and Python SDKs open at launch,") + " with the same features and the same wire, so the two verify each other. Any other language with a FIPS 204 (ML-DSA) library can verify signed messages by following the spec."],
@@ -53,12 +67,12 @@ export const PAGE_QA = {
     ["Is VERNOT free?", `Yes: the spec, SDK, test kit, signing and verifying are free. Cipher & Row charges only for the hosted stamps, key registry and receipt log above ${n(PRICE.free)} stamps a month, the integration review and the registry badge.`],
   ],
   "integration-review.html": [
-    ["What is a VERNOT integration review?", `A $${n(PRICE.review)} check by Cipher & Row that your agents use VERNOT correctly: keys, replay protection, reply binding, revocation, the published test vectors and the checker. You get a written report, a fix list and one retest. The first ${PRICE.pilots} reviews are pilots at $${n(PRICE.pilot)}.`],
+    ["What is a VERNOT integration review?", `A $${n(PRICE.review)} check by Cipher & Row that your agents use VERNOT correctly: keys, replay protection, reply binding, revocation, the published test vectors and the checker. You get a written report, a fix list and one retest. The first ${PRICE.pilots} reviews are free pilots.`],
     ["Is the integration review a security audit?", "No. It covers how you use VERNOT only. It is not a security audit of your systems, a penetration test, a certification or a VERNOT mark. The badge means you are listed with Cipher & Row and pass our weekly check."],
   ],
   "early-access.html": [
     ["When does VERNOT launch?", SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list and we will write when they open.`],
-    ["Is there a discount for early customers?", `Yes. The first ${PRICE.founding} paying customers get 50% off for 12 months, in return for a logo or a short quote.`],
+    ["Is there a discount for early customers?", `Yes. The first ${PRICE.founding} paying customers get ${PRICE.foundingPct}% off for 12 months, in return for a logo or a short quote. Then list price, with ${PRICE.noticeDays} days' notice.`],
   ],
 };
 
@@ -68,4 +82,5 @@ export const PAGE_TYPE = {
   "early-access.html": "ContactPage",
   "press.html": "AboutPage",
   "sdks.html": "CollectionPage",
+  "help.html": "CollectionPage",
 };

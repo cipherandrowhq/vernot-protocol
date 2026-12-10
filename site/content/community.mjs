@@ -14,7 +14,7 @@ export const community = {
 
 <h2 id="stewardship">How it is run</h2>
 <ul>
-<li><b>Spec.</b> Version 0.1, also written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00). Changes are made in the open and every version keeps its test vectors.</li>
+<li><b>Spec.</b> Version 0.1, also published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot-00</a>. Changes are made in the open and every version keeps its test vectors.</li>
 <li><b>Steward.</b> Cipher &amp; Row writes and maintains the spec today. Running VERNOT Cloud gives us no say over who may implement it or how.</li>
 <li><b>Conformance.</b> Self declared. Pass the <a href="/test-vectors.html">test vectors</a> and say "implements VERNOT 0.1". There is no fee and no certification mark.</li>
 <li><b>Pledge.</b> Royalty free for implementers. <a href="/spec.html#ipr">The terms</a>.</li>

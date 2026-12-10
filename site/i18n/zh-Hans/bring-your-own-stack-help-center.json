@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "在自有系统中使用 VERNOT，无需 A2A 或 MCP，另有帮助中心",
+  "seoTitle": "用任意语言为自研内部系统接入 VERNOT，并一站搜索全部文档",
+  "description": "新指南带自研系统从沙盒密钥走到第一张验证通过的回执，支持 TypeScript、Python，或通过网关支持任意语言。另有一个搜索框覆盖全部文档。",
+  "summary": "面向任意语言自研系统的分步指南，以及可搜索全部文档和文章的帮助中心。",
+  "tldr": "<p>许多团队自己运行服务，不使用 A2A 或 MCP。新的 <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> 指南带这些团队从沙盒密钥走到第一张验证通过的回执：在进程内使用 TypeScript 和 Python SDK，或者为 Java、Go、.NET 等语言通过本地 HTTP 使用自托管网关。每个代码示例都已在 0.2.0 版本的包上运行过。新的<a href=\"/help.html\">帮助中心</a>用一个搜索框搜索所有文档页面和文章。</p>",
+  "body": "\n<h2>三种接入方式</h2>\n<ul>\n<li><strong>TypeScript 或 Node。</strong> <code>npm install @vernotprotocol/sdk</code>。一个文件完成生成密钥、签名、验证、注册密钥、加戳和验证回执。</li>\n<li><strong>Python。</strong> <code>pip install vernot</code>。同样的五个步骤。</li>\n<li><strong>任何其他语言。</strong> 在您的服务旁运行网关。您的代码通过本地 HTTP 调用网关上的 <code>POST /v1/sign</code>、<code>POST /v1/verify</code> 和 <code>GET /v1/receipts/&lt;sha256&gt;</code>。对于无法修改的工具，把网关放在它前面。</li>\n</ul>\n\n<h2>沙盒的定位</h2>\n<p>签名和验证在您的代码中运行，不需要账户或 API 密钥。沙盒密钥只用于戳记：VERNOT Cloud 对消息进行副署，为它分配一个时间和在回执日志中的位置，回执由您保存。任何持有消息、回执和我们公钥的人，之后都可以离线验证。</p>\n\n<h2>我们测试了什么</h2>\n<p>我们按原样运行了每个示例，使用 <code>@vernotprotocol/sdk</code> 0.2.0 和 PyPI 上的 <code>vernot</code> 0.2.0；网关命令则使用从公开仓库构建的网关运行，对接的是在本地运行的 VERNOT Cloud worker 代码。每次运行都会签名一条消息、验证它、注册密钥、获取戳记并验证回执。同一条消息发送两次，第二次作为重放被拒绝。</p>\n\n<h2>一个搜索框，搜索全部内容</h2>\n<p><a href=\"/help.html\">帮助中心</a>按章节搜索每个文档页面，并搜索每篇文章。输入错误码（如 <code>key_unknown</code>）、编程语言或任务即可。不搜索时，它会列出常见任务：快速入门、连接您的系统、密钥与验证、戳记与回执，以及排查错误。</p>\n\n<h2>须知</h2>\n<ul>\n<li>网关是 0.x 预览版。请从公开仓库构建，并按 commit 固定您的构建。</li>\n<li>回执表明消息在某个时间通过了 VERNOT Cloud 的检查。它不能证明内容属实。</li>\n<li>指南未解答的问题：请发邮件至 support@vernot.dev。</li>\n</ul>",
+  "faq": [
+    [
+      "使用 VERNOT 需要 A2A 或 MCP 吗？",
+      "不需要。您的代码为消息签名，另一方进行验证。签名后的信封是普通 JSON，因此可以通过您已在使用的任何 HTTP 调用、队列或 webhook 传递。"
+    ],
+    [
+      "沙盒就等于测试 VERNOT 吗？",
+      "不完全是。签名和验证不需要账户，所以您可以马上测试。沙盒密钥只用于 VERNOT Cloud 戳记：每月 1,000 次，为期 60 天，在 VERNOT Cloud 处于候补名单阶段期间免费。"
+    ],
+    [
+      "如果我的系统不是用 TypeScript 或 Python 写的怎么办？",
+      "在系统旁边运行自托管网关。网关保管密钥，负责签名、验证和加戳。您的代码通过本地 HTTP 调用它，因此任何语言都可以。"
+    ],
+    [
+      "帮助中心搜索哪些内容？",
+      "vernot.dev 上的每个文档页面（按章节）和每篇博客文章。结果直接链接到匹配的章节。"
+    ]
+  ]
+}

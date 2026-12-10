@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "Spesifikasi VERNOT kini menjadi IETF Internet-Draft",
+  "seoTitle": "draft-cipherandrow-vernot-00: spesifikasi VERNOT dipublikasikan sebagai IETF Internet-Draft",
+  "description": "Spesifikasi VERNOT ada di IETF datatracker sebagai draft-cipherandrow-vernot-00, Internet-Draft individual. Isinya, batasannya, dan cara berkomentar.",
+  "summary": "Spesifikasi ini kini publik di IETF datatracker, tempat siapa pun dapat membaca, mengutip, dan mengomentarinya.",
+  "tldr": "<p>Pada 10 Desember 2026 kami mempublikasikan spesifikasi VERNOT sebagai Internet-Draft IETF individual, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Isinya mencakup model pesan, empat encoding, penandatanganan ML-DSA-44, enkripsi X-Wing, aturan replay, dan attestation opsional. Internet-Draft adalah dokumen kerja. Ini bukan standar IETF atau RFC, dan IETF tidak mengadopsi atau mendukungnya. Bersamanya, kami mengajukan pengungkapan paten bebas royalti.</p>",
+  "body": "\n<h2>Apa isinya</h2>\n<ul>\n<li>Satu model data untuk pesan agent, dengan encoding teks (VERNOT-J) dan encoding biner yang ringkas (VERNOT-N).</li>\n<li>Pesan bertanda tangan dengan ML-DSA-44 (VERNOT-NQ), serta pesan bertanda tangan dan terenkripsi dengan X-Wing dan AES-256-GCM (VERNOT-BQE).</li>\n<li>Aturan replay: verifier menolak pesan yang kedaluwarsa dan berulang.</li>\n<li>Cara pesan bertanda tangan dibawa di dalam MCP dan A2A.</li>\n<li>Attestation opsional, di mana layanan independen mencatat bahwa sebuah pesan lolos dari set aturan bernama pada waktu tepercaya.</li>\n</ul>\n\n<h2>Apa yang bukan</h2>\n<ul>\n<li>Bukan standar IETF atau RFC. Internet-Draft adalah dokumen kerja yang dapat diposting siapa pun.</li>\n<li>Tidak diadopsi atau didukung oleh IETF. Cipher &amp; Row memegang kendali perubahan.</li>\n<li>Belum final. Tidak ada bagian spesifikasi yang final sampai versi 1.0.</li>\n</ul>\n\n<h2>Mengapa kami mempublikasikannya</h2>\n<p>Spesifikasi ini sudah ada di situs ini dan di repositori terbuka. Datatracker memberinya nama yang stabil dan dapat dikutip, serta riwayat publik setiap revisi, dalam format yang sudah biasa dibaca oleh reviewer dan implementer.</p>\n\n<h2>Baca dan beri komentar</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 di IETF datatracker</a></li>\n<li><a href=\"/spec.html\">Spesifikasi di situs ini</a> beserta <a href=\"/test-vectors.html\">test vector</a>-nya</li>\n<li><a href=\"/standards.html\">Standar yang menjadi dasar VERNOT</a></li>\n</ul>",
+  "faq": [
+    [
+      "Apa itu draft-cipherandrow-vernot-00?",
+      "Spesifikasi VERNOT, versi 0.1, dalam format Internet-Draft IETF, diposting di IETF datatracker pada 10 Desember 2026. Statusnya Informational dan diajukan oleh Cipher & Row secara individual."
+    ],
+    [
+      "Apakah VERNOT kini menjadi standar IETF?",
+      "Tidak. Siapa pun dapat memposting Internet-Draft. Ini bukan standar atau RFC, dan tidak ada working group IETF yang mengadopsinya."
+    ],
+    [
+      "Apakah ada ketentuan paten?",
+      "Cipher & Row mengajukan pengungkapan paten IETF untuk draft ini: bebas royalti bagi implementer. Ini sesuai dengan ikrar di halaman spesifikasi."
+    ],
+    [
+      "Apakah draft ini kedaluwarsa?",
+      "Internet-Draft kedaluwarsa setelah enam bulan. Draft ini kedaluwarsa pada 13 Juni 2027, kecuali revisi baru menggantikannya lebih dulu."
+    ],
+    [
+      "Bagaimana cara memberi komentar?",
+      "Buka issue di repositori spesifikasi, atau kirim surat kepada editor di alamat yang tercantum dalam draft."
+    ]
+  ]
+}

@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Zestaw reguł",
-      "text": "Kontrole, które wykonujemy przed stemplowaniem, np. którzy agenci mogą wysyłać jakie rodzaje wiadomości i do kogo.",
-      "src": "487a80a6354c"
+      "text": "Stałe kontrole, które wykonujemy przed stemplowaniem: podpis, to, że klucz jest zarejestrowany i był ważny, oraz że może podpisywać ten format. Każde potwierdzenie wskazuje zestaw i jego wersję.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Stemplowanie w ciemno",
@@ -68,11 +68,6 @@
       "term": "Własna bramka",
       "text": "Darmowy program uruchamiany obok Państwa usług. Podpisuje i sprawdza ich ruch za nie, więc nie trzeba zmieniać ich kodu.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Przechowywanie",
-      "text": "Jak długo przechowujemy Państwa potwierdzenia. Każdy plan przechowuje je 7 lat; ten dodatek dłużej.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Klucz w chmurowym KMS",

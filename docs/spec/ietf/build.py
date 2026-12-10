@@ -148,6 +148,7 @@ def main():
     def convert(lines):
         out = []
         fence = False
+        lines = hash_tables(lines)
         for l in lines:
             if l.startswith("```"):
                 fence = not fence
@@ -195,6 +196,28 @@ def main():
     print(f"built {DOCNAME}.md, .xml, .txt, .html in {HERE}")
     if "--check" in sys.argv:
         run([os.environ.get("IDNITS", "idnits"), str(HERE / f"{DOCNAME}.txt")])
+
+
+def hash_tables(lines):
+    """Tables with a full 64 hex SHA-256 cell exceed 72 columns as text: show them as a code block."""
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i].startswith("|") and i + 1 < len(lines) and re.match(r"^\|[-| ]+\|$", lines[i + 1]):
+            j = i + 2
+            rows = []
+            while j < len(lines) and lines[j].startswith("|"):
+                rows.append([c.strip().strip("`") for c in lines[j].strip("|").split("|")])
+                j += 1
+            if rows and all(re.fullmatch(r"[0-9a-f]{64}", r[-1]) for r in rows):
+                out.append("~~~")
+                for r in rows:
+                    out += [" ".join(r[:-1]), "  " + r[-1]]
+                out.append("~~~")
+                i = j
+                continue
+        out.append(lines[i])
+        i += 1
+    return out
 
 
 def bcp14(lines):

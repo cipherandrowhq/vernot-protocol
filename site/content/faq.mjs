@@ -19,7 +19,7 @@ export const FAQ = [
   { group: "Basics", id: "compare-standards", q: "How is VERNOT different from JWS, COSE or Sigstore?",
     a: `<p>JWS and COSE are general signing formats, and both have drafts for ML-DSA; you could build on them. VERNOT fixes the choices for agent messages: one message model, ML-DSA by default, a signed recipient, mandatory replay rules and test vectors. Sigstore signs software artifacts; VERNOT signs agent messages, and its optional receipt log uses the same kind of Merkle log (RFC 9162).</p>` },
   { group: "Basics", id: "who-makes-vernot", q: "Who maintains VERNOT?",
-    a: `<p>Cipher &amp; Row, a US software company, wrote the spec and maintains it, with John Nowlan as editor. It is written as an individual IETF Internet-Draft, which keeps change control with us; that is not IETF adoption or endorsement. ${SITE.launch ? `The spec repository is open for public issues and proposals.` : `At launch the spec repository opens for public issues and proposals.`}</p>` },
+    a: `<p>Cipher &amp; Row, a US software company, wrote the spec and maintains it, with John Nowlan as editor. It is published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot-00</a>, which keeps change control with us; that is not IETF adoption or endorsement. ${SITE.launch ? `The spec repository is open for public issues and proposals.` : `At launch the spec repository opens for public issues and proposals.`}</p>` },
 
   { group: "Quantum and cryptography", id: "algorithms", q: "Which algorithms does VERNOT use?",
     a: `<p>VERNOT signs with ML-DSA-44 (NIST FIPS 204) and encrypts with X-Wing, a hybrid of X25519 and ML-KEM-768 (FIPS 203). ${SITE.launch ? `The open source reference code uses` : `The reference code (published at launch) uses`} the open source <code>@noble/post-quantum</code> library, which has not had an independent audit.</p>` },
@@ -44,10 +44,12 @@ export const FAQ = [
     a: SITE.launch
       ? `<p>Yes. The SDK and test vectors are open source under Apache-2.0, and the spec is free to implement. Only the optional hosted services are paid.</p>`
       : `<p>Not yet. The spec, SDK and test vectors publish at launch under Apache-2.0, free to use and implement. Only the optional hosted services are paid.</p>` },
+  { group: "How it works", id: "find-keys", q: "How does a receiver find another organization's public key?",
+    a: `<p>It looks the key up in a source it already trusts: a list of pinned keys, the sender's domain file at <code>/.well-known/vernot-keys.json</code>, or a key registry. A key that arrives with the message is never trusted on its own. See <a href="/keys.html">how keys are found</a>.</p><p>Pinned keys and the domain file work today. The hosted registry opens with VERNOT Cloud in ${SITE.cloudOpens}, and automatic discovery by DNS is planned, not built.</p>` },
   { group: "How it works", id: "audited", q: "Has VERNOT been audited?",
     a: `<p>Not yet by an outside firm. Internal blind reviews have run, one is in progress, and the fixes are in version 0.1; an outside audit is planned and its report will be published here. See <a href="/security.html#testing">how we test it</a>.</p>` },
   { group: "How it works", id: "patent", q: "Do implementers owe any patent royalties?",
-    a: `<p>No. Any Cipher &amp; Row patent rights that cover the spec are royalty free for implementers; the pledge ends only for a party that sues claiming that Cipher &amp; Row, by implementing the spec, or any implementation infringes a patent (a counterclaim does not count).${SITE.patentPending ? " VERNOT is patent pending; the pledge covers that application too." : ""} <a href="/spec.html#ipr">Terms</a>.</p>` },
+    a: `<p>No. Any Cipher &amp; Row patent rights that cover the spec are royalty free for implementers; the pledge ends only for a party that sues claiming that Cipher &amp; Row, by implementing the spec, or any implementation infringes a patent (a counterclaim does not count). The pledge is irrevocable.${SITE.patentPending ? " VERNOT is patent pending; the pledge covers that application too, so a pending patent does not stop you building on it." : ""} <a href="/spec.html#ipr">Terms</a>.</p>` },
   { group: "How it works", id: "large-messages", q: "Is ML-DSA slow for large messages?",
     a: `<p>Somewhat, so VERNOT has an optional pre-hash mode: SHA-256 first, then HashML-DSA-44, which signed and verified 20 to 35% faster at 60 KB and up in our benchmark. Each key must opt in.</p>` },
 

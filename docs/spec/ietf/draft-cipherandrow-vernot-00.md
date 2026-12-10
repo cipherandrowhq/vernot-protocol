@@ -11,7 +11,7 @@ keyword:
   - post-quantum
   - ML-DSA
   - message signing
-date: 2026-12-08
+date: 2026-12-10
 v: 3
 stand_alone: yes
 pi:
@@ -77,6 +77,7 @@ normative:
       "FIPS": "202"
   RFC3161:
   RFC9162:
+  RFC9651:
   XWING:
     title: "X-Wing: general-purpose hybrid post-quantum KEM"
     target: https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/11/
@@ -774,6 +775,17 @@ early: a client MUST NOT treat an unsigned state change as an instruction.
 Unsigned events after the end mark (such as the final status update) can be
 dropped without detection; a client MUST NOT need them to act on the signed
 reply.
+
+What the A2A binding does not sign. Only `message/send` and
+`message/stream` requests (and their 1.0 names) carry a signed message. Task
+reads (`tasks/get`, `tasks/resubscribe`) are sent unsigned and only the signed
+messages and artifacts in their replies are checked. Other methods, including
+`tasks/cancel` and the push notification configuration methods, travel
+unsigned, as do a send request's
+`configuration` (including `pushNotificationConfig`) and any body outside
+JSON-RPC. A path attacker can change or send these: an agent MUST NOT treat
+them as signed, and SHOULD use TLS and its own authentication for cancel and
+push notification set up.
 
 When signatures are required, a client MUST refuse a reply or streamed event
 whose result is none of the known shapes (a Message, a Task, a status update or
@@ -1895,11 +1907,47 @@ same against the request. A blind request never satisfies a receipt whose
 `rule_set` is not `vernot-blind@1`, and a full receipt is never accepted for a
 blind request.
 
-Account policy. A hosted log MAY let an account choose `any` (default),
-`blind_only` or `full_only`. Under `blind_only` the log refuses a full wire
+Account policy. A hosted log MAY let an account choose `blind_only`, `any`
+or `full_only`. A log that offers the choice SHOULD default to `blind_only`, so
+an account sends no message content until its owner opts in, and clients SHOULD
+send blind requests unless told otherwise. Under `blind_only` the log refuses a full wire
 with `blind_required`; under `full_only` it refuses a blind request with
 `full_required`. Either refusal happens before anything is logged or counted.
 Test vectors are in `test-vectors/vernot-blind.json`.
+
+### Receipt header for HTTP (draft)
+
+An HTTP request or response that carries one or more VERNOT wires MAY point to
+their receipts with the `Vernot-Receipt` header, an {{RFC9651}} List of Strings,
+one item per wire:
+
+~~~
+NOTE: '\' line wrapping per RFC 8792
+
+Vernot-Receipt: "<hex SHA-256 of the wire>";log="<log_id>";index=<lo\
+g_index>
+~~~
+
+- The String is the lowercase hex SHA-256 of the wire bytes, so a receiver can
+  match the item to a wire it holds. For a blind stamp it is still the hash of
+  the wire, not of `mu`.
+- `log` (String) is the attestation's `log_id`, lowercase hex.
+- `index` (Integer, 0 or more) is the attestation's `log_index`.
+- `blind` (Boolean) is present and true when the stamp was a blind request
+  (10.4.1); the attestation then holds `hex(SHA256(mu))`.
+
+A sender MUST NOT send more than 16 items or a value longer than 4,096 bytes,
+and MUST NOT send an item before it holds the receipt. A sender whose stamping
+is still in flight MAY send `Vernot-Stamp: pending` instead (and
+`Vernot-Stamp: stamped` beside `Vernot-Receipt`). A receiver MUST refuse a
+malformed value as a whole and MUST ignore parameters it does not know.
+
+The header is not signed and is a pointer, not evidence. A receiver that wants
+the receipt fetches it by `index` from the log named by `log` (a hosted log
+serves it to the signer's and the recipient's key owners, Section 12.2), and
+then verifies it under Section 10.4 against the wire it holds. A missing,
+stripped or wrong header changes nothing a verifier decides; it only saves a
+lookup. Intermediaries MAY drop it.
 
 ## Public timestamp anchors (draft)
 
@@ -1933,11 +1981,14 @@ input sizes (reference: 64 KiB per token, 16 KiB per OpenTimestamps proof,
 4 tokens per anchor). The initial pins, read from the live services on
 4 December 2026, are the SPKI SHA-256 of:
 
-| TSA | Pinned key | SHA-256 of SPKI |
-|---|---|---|
-| FreeTSA | root CA | `52c54ba340885605314daa1857c8763b94087d05c636092938d4e2d1818e99b5` |
-| DigiCert | Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1 | `6806f8c7f9c356a294a28796c4db6425d132ca877bf4fded0c2bb00e38807c28` |
-| Sectigo (spare) | Public Time Stamping CA R41 | `c42aa59c36d8b8f98a47939a22330ac964101cab91a2566c32d06a8214ce4465` |
+~~~
+FreeTSA root CA
+  52c54ba340885605314daa1857c8763b94087d05c636092938d4e2d1818e99b5
+DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1
+  6806f8c7f9c356a294a28796c4db6425d132ca877bf4fded0c2bb00e38807c28
+Sectigo (spare) Public Time Stamping CA R41
+  c42aa59c36d8b8f98a47939a22330ac964101cab91a2566c32d06a8214ce4465
+~~~
 
 An operator adds a TSA's new CA pin before that TSA rotates to it.
 
@@ -1972,8 +2023,15 @@ P-256 anchor key, used for nothing else, and posts it to the Sigstore Rekor
 log {{REKOR}} at `https://rekor.sigstore.dev` as a `hashedrekord` v0.0.1 entry
 whose hash is `digest`. The anchor record carries the entry: `uuid`, `body`,
 `integratedTime`, `logID`, `logIndex` and `signedEntryTimestamp`. The anchor
-key's SubjectPublicKeyInfo is pinned here and in the SDK once it is made at
-launch. The Rekor log key is pinned as (ECDSA P-256 SPKI, base64, one
+key's SubjectPublicKeyInfo is pinned here and in the SDK (ECDSA P-256 SPKI,
+base64, one string wrapped here for width):
+
+~~~
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzMfTycboen8APInBFwXX6/TNsD3OdcUd
++CfWBHgu5Fqo9A+IgedEX1zRbc/Is/OyMvnrDRFHmZHFshyIX/M9hA==
+~~~
+
+The Rekor log key is pinned as (ECDSA P-256 SPKI, base64, one
 string wrapped here for width):
 
 ~~~
@@ -1997,6 +2055,40 @@ A client that pins the anchor key MUST:
    `logIndex`. Sizes MUST NOT
    go down, equal sizes MUST have equal roots, and each step up MUST have a
    valid consistency proof.
+
+### Witness cosignatures (draft)
+
+Anchors date a checkpoint to the hour but cannot catch two forks made within
+the same hour. A receipt log MAY send each checkpoint to outside witnesses
+under C2SP tlog-witness (`add-checkpoint`, with a consistency proof from the
+witness's last size) {{C2SP}} and append the cosignatures it gets back, as
+extra note signature lines, to the checkpoint it anchors.
+
+No C2SP note key type exists for ML-DSA, so the log sends witnesses a note
+holding only origin, size and root, signed by a separate Ed25519 key that
+the operator publishes as a C2SP verifier key. That key lets witnesses track
+the log; a verifier still requires the log's ML-DSA signature (Section 10.4).
+
+A verifier that requires witnesses counts a cosignature from a configured
+witness only if all hold:
+
+1. The line names the witness and carries its C2SP key ID; the base64 is
+   canonical.
+2. It is type 0x04 (Ed25519, over `cosignature/v1`, `time`, and the body with
+   or without extension lines) or 0x06 (ML-DSA-44 over the `subtree/v1`
+   message with start 0 and end equal to the checkpoint size), and verifies.
+3. Its timestamp is not 0 and is at most 5 minutes in the future.
+
+Cosignatures are extra evidence only (Section 15.8). They never stand in for
+the log's ML-DSA signature: a checkpoint without a valid ML-DSA log line is
+invalid whatever cosignatures it carries, and an Ed25519 (0x04) cosignature
+adds no post-quantum assurance.
+
+At most one cosignature counts per witness, and two configured witnesses
+MUST NOT share a key. A log keeps at most one line per witness, reads at most
+64 KiB and 16 lines of a witness reply, and never lets a witness failure stop
+an anchor. A plain C2SP verifier sees only the 0x06 lines as valid on the
+full note, since 0x04 lines sign the body without `vernot-time`.
 
 # Freshness and replay protection
 
@@ -2519,12 +2611,190 @@ them.
 **What a grant does not prove.** It shows that the issuer key signed the
 grant. It does not show that a person, rather than software holding that key,
 approved it: that depends on how the issuer key is held (for example a passkey
-or hardware key behind single sign-on). It does not stop the issuer from
+or hardware key behind single sign-on). For a sign-off on one specific action,
+use a human approval (Section 12.10). It does not stop the issuer from
 granting too much. Caveats that need shared state, such as a total spend over
 many calls or a use count, are not in this draft.
 
 Archive checks (Section 11.4) use the trusted time of the message as the
 checking time.
+
+## Model provenance (draft)
+
+A signed message proves which key signed it. A model record says which model
+the agent used to produce it. It is optional, and it is a claim by the signer:
+the signature binds the claim to the message, so it cannot be added, removed
+or changed later, but it does not prove the signer told the truth.
+
+**Record.**
+
+~~~
+{
+  "vernot_model": 1,
+  "provider": "anthropic",
+  "model": "claude-opus-5-5",
+  "version": "2026-11-01",
+  "prompt_sha256": "<64 lowercase hex>",
+  "system_prompt_sha256": "<64 lowercase hex>"
+}
+~~~
+
+| Field | Rules |
+| --- | --- |
+| `vernot_model` | The number `1`. |
+| `provider`, `model` | 1 to 256 printable ASCII characters, no space at either end. `model` is the provider's model ID. |
+| `version` | Optional, same rule. A snapshot or build, when the model ID alone does not pin one. |
+| `prompt_sha256` | Optional. SHA-256, 64 lowercase hex, of the prompt: of its UTF-8 bytes when it is a string, otherwise of the UTF-8 JCS text {{RFC8785}} of the JSON value (for example a list of chat messages). |
+| `system_prompt_sha256` | Optional. The same, for the system prompt. |
+
+No other members are allowed. A verifier MUST reject a record that breaks a
+rule of this table (`provenance_invalid`). A later version of the record
+changes `vernot_model`.
+
+**Hashes only.** The record never carries a prompt. A signer MUST NOT put
+prompt text in metadata for this purpose. A short or predictable prompt can be
+recovered from its hash by guessing; a signer that must hide one adds a
+private random line to it before hashing, and keeps that line with its own
+records.
+
+**Carrying.** The signer puts the record in its message's metadata under the
+literal key `vernot.model`, as the JCS text of the object. The message
+signature, and any receipt over the message (Section 10.4), therefore covers
+it. A record that is not exactly the JCS text of a valid object is invalid.
+
+**Checking.** After the message verifies (Section 13), a receiver that has a
+policy on models parses the record and compares each field it cares about.
+A receiver that requires a record refuses a message without one with
+`provenance_required`, and one whose fields differ from what it expects with
+`provenance_mismatch`. A receiver with no policy MAY ignore the key, as with
+any other metadata.
+
+A trail (agent records chained by `vernot_trail` metadata) can carry one
+record per message, so a reviewer can see which model made each step and
+whether it changed during a task.
+
+## Human approvals (draft)
+
+A human approval is a person's signed decision on one action an agent is about
+to take. It is signed with the person's own key, or with a key that holds a
+grant from the person (Section 12.8) for that purpose, and it names exactly
+what was approved, so it cannot be reused for another action. The message
+types `approval_granted` and `approval_denied` (Section 5.1) carry it in a
+trail. Like grants, it is checked offline from key records alone.
+
+**Approval.** All times are in the timestamp form of Section 4.
+
+~~~
+{
+  "vernot_approval": 1,
+  "id": "apv_<32 lowercase hex>",
+  "approver": "<key_id that signs this approval>",
+  "principal": "mailto:jane@acme.example",
+  "decision": "approved",
+  "action": "mcp:tool:transfer_funds",
+  "agent": "<key_id of the agent that takes the action>",
+  "target": "<SHA256 hex of what was approved>",
+  "trail": "trail_<32 lowercase hex>",
+  "reason_sha256": "<SHA256 hex of the person's note>",
+  "method": "passkey",
+  "signed_at": "2026-12-10T10:00:00.000Z",
+  "expires_at": "2026-12-10T10:15:00.000Z",
+  "chain": [ <grants, Section 12.8> ],
+  "sig": "<base64url>"
+}
+~~~
+
+| Field | Rules |
+| --- | --- |
+| `vernot_approval` | The number `1`. |
+| `id` | 1 to 128 characters. |
+| `approver`, `agent`, `target` | 64 lowercase hex. `approver` and `agent` are key IDs (Section 12.1). |
+| `principal` | Optional, at most 512 characters. Names the person for people reading the approval. Verifiers MUST NOT rely on it. |
+| `decision` | `approved` or `denied`. |
+| `action` | An action name (Section 12.8), at most 256 characters. |
+| `trail` | Optional, 1 to 128 characters: the trail the approval belongs to. |
+| `reason_sha256` | Optional. SHA-256, 64 lowercase hex, of the UTF-8 text of the person's note. The note itself is never carried. |
+| `method` | Optional, 1 to 64 of `[a-z0-9_-]`: how the person confirmed, for example `passkey`, `sso` or `hardware_key`. Informational. |
+| `signed_at` | When the approver signed. |
+| `expires_at` | Optional without `chain`, required with it. After `signed_at`, at most 7 days later. The action MUST start before it. |
+| `chain` | Optional. 1 to 8 grants (Section 12.8) from the person to `approver`. |
+| `sig` | The approver's signature over the UTF-8 JCS text of every other member, with context `vernot-approval-v1`, as for grants. |
+
+No other members are allowed. A verifier MUST reject an approval that breaks a
+rule of this table (`approval_invalid`).
+
+**Target.** `target` is the SHA-256 of exactly the request that was approved.
+In a trail it is the `wire_sha256` of the `tool_call` record: the hash of its
+signed wire, which covers the tool name, the arguments (or their salted
+digests) and the message ID. Outside a trail it is the SHA-256 of the UTF-8
+JCS text of `{"action": <action>, "args": <arguments>}`. Either way the
+approval carries hashes only.
+
+**Checking.** A verifier is configured with the key IDs it trusts to approve.
+It has no default. Given a checking time (now for live use, a receipt's
+trusted time for archive use, Section 11.4) and the time the action runs:
+
+1. The approval is well formed, and every field the verifier expects
+   (`agent`, `action`, `target`, `decision`, `trail`) matches
+   (`approval_mismatch`).
+2. The `approver` key resolves, matches its key ID and is active at the
+   checking time (`approval_untrusted`; an unreachable registry gives
+   `unavailable`).
+3. Without `chain`, the approver is a trusted key. With `chain`, the chain
+   verifies by Section 12.8 for the signer `approver` and the action
+   `approve:<action>`, judged at `signed_at`, its first issuer is a trusted
+   key, and every issuer key is still active at the checking time
+   (`approval_untrusted`). A grant to take an action (`mcp:tool:*`) does not
+   let a key approve it; the scope must name `approve:`. An approval with
+   `chain` MUST carry `expires_at`, no later than the earliest `expires_at`
+   in its chain (`approval_untrusted`): `signed_at` is the approver's own
+   claim, so this keeps a key whose grant has ended from backdating new
+   approvals into the old window.
+4. `sig` verifies (`approval_signature`).
+5. `signed_at` is not more than 30 seconds after the checking time, and the
+   action runs before `expires_at` (`approval_expired`).
+
+A trusted `denied` approval is a valid result; a receiver that is about to
+act MUST require `decision` to be `approved`.
+
+**In a trail.** The agent records the approval right after the call it
+answers, as a message of type `approval_granted` or `approval_denied` whose
+metadata has `in_reply_to` set to the call's message ID and whose content is
+the JCS text of:
+
+~~~
+NOTE: '\' line wrapping per RFC 8792
+
+{ "approval_sha256": "<SHA256 hex of the approval's JCS text, sig in\
+cluded>",
+  "approval_id": "<id>", "approver": "<key_id>", "decision": "approv\
+ed" }
+~~~
+
+The approval object travels beside the signed record (in the trail file's
+`approval` member), so the agent's signature commits to it by hash and the
+person's signature to the call by hash. A trail verifier checks, for each
+approval record, that the kept approval matches the signed hash and decision,
+that its `target` is the `wire_sha256` of the call named by `in_reply_to`,
+that the call has no result yet, that `agent` is the trail's signer and
+`trail` (if present) is the trail's ID, and, when configured with approvers,
+the steps above with the action's time taken as `signed_at`. An approval
+signed more than 30 seconds after the agent's record of it is refused. Then:
+
+- A tool result after a `denied` approval for its call is a problem, whether
+  or not the denial was checked against approvers.
+- For tools the verifier requires approval for, a result is a problem unless a
+  verified `approved` approval came before it and the result was signed
+  before the approval's `expires_at`. When the call's tool name is not readable
+  (its content is a digest), the verifier treats the tool as one that needs
+  approval.
+- The latest decision for a call before its result is the one that counts.
+
+**What an approval does not prove.** It shows that the approver key signed a
+decision about one request. Whether a person, rather than software holding
+the key, made that decision depends on how the key is held; `method` records
+what the signer says, and is not checked. Keep approver keys behind a user
+gesture (a passkey or hardware key), and keep agents from holding them.
 
 # Verification procedure
 
@@ -2624,6 +2894,7 @@ is presented as plain VERNOT-J or VERNOT-N.
 | `key_expired` | Key expired |
 | `bad_signature` | Signature does not verify |
 | `bad_timestamp` | Signed time not a valid number, or a receipt whose checkpoint is more than the MMD after `attested_at` (Section 10.4) |
+| `bad_trusted_time` | An archive check was given a trusted time that is not a valid time, or that is ahead of the verifier's clock by more than 30 seconds (Section 11.4) |
 | `stale` | Older than the window, or received while the verifier's clock is behind its replay store (Section 11.2), or a stream more than 24 hours old (Section 8.7) |
 | `future` | Ahead of the clock by more than the skew |
 | `replay` | Already accepted |
@@ -2642,10 +2913,81 @@ is presented as plain VERNOT-J or VERNOT-N.
 | `delegation_scope` | A grant's scope does not allow the action (Section 12.8) |
 | `delegation_caveat` | A caveat does not hold for the action (Section 12.8) |
 | `delegation_caveat_unknown` | A caveat type the verifier does not implement, or a malformed caveat (Section 12.8) |
+| `provenance_required` | The receiver requires a model record and the message has none (Section 12.9) |
+| `provenance_invalid` | The `vernot.model` value is not a valid record in JCS form (Section 12.9) |
+| `provenance_mismatch` | The model record differs from what the receiver expects (Section 12.9) |
+| `approval_invalid` | An approval breaks a rule of Section 12.10 |
+| `approval_untrusted` | The approver key is unknown, not active or not trusted, or its grant chain does not allow `approve:<action>` (Section 12.10) |
+| `approval_signature` | An approval's signature does not verify (Section 12.10) |
+| `approval_expired` | An approval was signed in the future, or the action runs at or after its `expires_at` (Section 12.10) |
+| `approval_mismatch` | An approval names another agent, action, target, decision or trail than the verifier expects (Section 12.10) |
 
 Errors are local results; this version defines no wire form for them. The
 `error` message type carries an application error between agents and its body
 is application-defined.
+
+## Caller binding results
+
+Two helpers check, after a message verifies, that its signer is the caller an
+outside credential names. They return a result of their own, not a code from the
+table above; `not_verified` carries the verifier's code alongside it.
+
+| Result | WAG caller check | SPIFFE caller check |
+| --- | --- | --- |
+| `not_verified` | The message did not verify in live mode | The message did not verify |
+| `bad_claims` | The WAG token claims are missing or malformed | |
+| `untrusted_issuer` | The token issuer is not one the receiver trusts | |
+| `token_expired` | The token has expired | |
+| `bad_spiffe_id` | | The caller ID is not a valid SPIFFE ID |
+| `untrusted_domain` | | The SPIFFE trust domain is not one the receiver trusts |
+| `no_binding` | No key is bound to the token subject | No key is bound to the SPIFFE ID |
+| `signer_not_agent` | The signer is not a key bound to the token subject | |
+| `signer_not_caller` | | The signer is not a key bound to the SPIFFE ID |
+| `token_not_bound` | The message does not carry the hash of this access token | |
+
+## Receipt verdicts
+
+A receipt check (Section 10.4) returns one of these, or a code from the table
+in Section 14 when the attested wire itself fails to decode.
+
+| Verdict | Meaning |
+| --- | --- |
+| `invalid_message` | The receipt is malformed, carries both or neither of `signature` and `batch`, or `attested_at` is not a time |
+| `rule_set_mismatch` | The attestation names another rule set than the verifier asked for |
+| `unavailable` | A key registry could not be reached; fail closed and retry |
+| `key_unknown` | The attester key is unknown or not ML-DSA-44 |
+| `key_mismatch` | The attester key does not hash to `attester_key_id` |
+| `key_revoked` | The attester key was revoked at `attested_at` |
+| `key_expired` | The attester key had expired at `attested_at` |
+| `bad_signature` | The attestation, or the batch root it sits under, does not verify |
+| `message_mismatch` | The wire held is not the one attested, or a blind receipt is checked against a blind request instead of the full wire |
+| `signer_unchecked` | No signer key resolver was given, so the message signature was not checked |
+| `signer_key_unknown` | The message signer's key is unknown |
+| `signer_key_revoked` | The message signer's key was revoked at the checkpoint time |
+| `signer_key_expired` | The message signer's key had expired at the checkpoint time |
+| `signer_format_not_allowed` | The signer's key record does not allow the message format |
+| `signer_bad_signature` | The message signature does not verify |
+| `log_unknown` | The receipt names a log the verifier does not trust |
+| `bad_checkpoint` | The checkpoint is malformed or not signed by the log |
+| `bad_inclusion` | The inclusion proof does not hold, or the checkpoint predates `attested_at` |
+| `bad_timestamp` | The checkpoint is more than the MMD after `attested_at` |
+| `log_revoked` | The log key was revoked at or before the checkpoint time |
+| `unanchored_after_revocation` | After a log revocation, no pinned checkpoint from before it holds the entry |
+| `unanchored` | An outside anchor was required and none was given |
+| `anchor_no_checkpoint` | The anchor names no checkpoint the receipt can use |
+| `anchor_bad_inclusion` | The entry is not in the anchored checkpoint |
+| `anchor_before_attestation` | The anchor is older than `attested_at` |
+| `anchor_too_late` | The anchor is later than the MMD plus one anchoring period after `attested_at` |
+| `anchor_bad_statement` | The anchor statement is malformed |
+| `anchor_bad_tsa_list` | The anchor's time stamp list is malformed or too long |
+| `anchor_wrong_digest` | The anchor's digest does not match its statement |
+| `anchor_too_few_tsa` | Fewer time stamp authorities verify than required |
+| `anchor_bad_ots` | The OpenTimestamps proof does not verify |
+| `anchor_not_in_rekor` | A Rekor entry was required and the anchor has none |
+| `anchor_invalid` | The anchor failed for another reason |
+
+All three tables are frozen from version 0.2.0: a code is never renamed, removed or
+given a new meaning. A later version may add codes.
 
 # Security considerations
 
@@ -2791,6 +3133,16 @@ peer's pure-key messages by policy, the same way it requires a signed encoding
 key. The same holds for BQE: a suite `0x05` message cannot be turned into suite
 `0x03`, since the suite byte, context, key and signature length all differ.
 
+No classic-only signature. Every signature this document defines, on messages,
+receipts, checkpoints and key records, includes ML-DSA. There is no Ed25519-only
+key algorithm and no format a classic-only key may sign. A verifier MUST refuse
+a key record whose `algorithm` is not listed in Section 12.2, and MUST NOT accept
+a composite signature unless both components verify (Section 8.5), so dropping or
+corrupting the ML-DSA half of a hybrid signature never leaves a valid classic
+signature behind. Outside timestamps and transparency log anchors that use
+classic algorithms (for example RFC 3161 or Rekor) are extra evidence only; a
+verifier MUST NOT use them in place of an ML-DSA signature.
+
 ## Denial of service
 
 ML-DSA verification and KEM decapsulation cost more than parsing. Verifiers
@@ -2876,7 +3228,8 @@ within the 2 hour anchor window. Residual risks:
   monitor can scan the log itself instead.
 - Rekor inclusion proofs are not checked, so a split view by Rekor itself
   would go unseen; it needs Sigstore to collude with the operator.
-- Witness cosigning (Section 12.4) remains future work.
+- Receipt log checkpoints MAY carry outside witness cosignatures (Section
+  10.5.1); the revocation feed does not yet.
 
 The pins trust the named TSAs to keep their keys and clocks; requiring two
 distinct pins limits the damage of one TSA failing.
@@ -2902,13 +3255,17 @@ This section follows {{RFC7942}} and will be removed before publication.
   canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4, BQE suites `0x02` to
   `0x05`, the JSON envelope, the replay store, `receiveVernot` (Section 13),
   the MCP and A2A bindings including signed A2A streaming (Sections 6.4 and
-  6.5), and the receipt log proof checks (Section 10.4).
-- Maturity: pre-1.0. Internal review and three rounds of blind review; no
-  independent audit yet.
+  6.5), attestation and the receipt log with blind attestation and the receipt
+  header (Section 10.4), public timestamp anchors and witness cosignatures
+  (Section 10.5), delegation grants, model provenance and human approvals
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.2.0.
+- Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
+  18). Internal review and several rounds of blind review; no independent
+  audit yet. Witness cosigning was tested against a running `litewitness`
+  server (Section 10.5.1); no public witness cosigns the log yet.
 - Coverage: passes every vector in Section 19, the {{XWING}} vectors and the
-  {{RFC10073}} Appendix E vectors. Not built: the attestation fields of Section
-  10.4, and a signed-encoding policy for `bad_digest` and
-  `signature_required`.
+  {{RFC10073}} Appendix E vectors. Not built: a signed-encoding policy for
+  `bad_digest` and `signature_required`.
 - Licensing: Apache-2.0, with the royalty-free patent pledge in `PATENTS.md`.
 - Contact: the editor.
 
@@ -2917,8 +3274,9 @@ This section follows {{RFC7942}} and will be removed before publication.
 - Organization: Cipher & Row.
 - Description: `kit/vernot-py/` in the same repository. VERNOT-J, canonical
   VERNOT-J, N, NQ versions 2 and 4, SJ1, the JSON envelope, the replay store,
-  the MCP and A2A bindings (including streaming), and BQE suites `0x03` and
-  `0x05`.
+  the MCP and A2A bindings (including streaming), BQE suites `0x03` and
+  `0x05`, receipt checks, blind attestation, delegation grants, model
+  provenance and human approvals. Published as PyPI `vernot` 0.2.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the {{RFC10073}} vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
@@ -2928,8 +3286,9 @@ This section follows {{RFC7942}} and will be removed before publication.
 
 ## Known open items
 
-- The revocation feed and the receipt log have no witness cosigning, so a log
-  operator could show different clients different views (Section 10.4).
+- The revocation feed has no witness cosigning, and the receipt log's (Section
+  10.5.1) is optional, so without a witness quorum a log operator could show
+  different clients different views (Section 10.4).
 
 # Versioning and extensibility
 
@@ -2946,6 +3305,12 @@ hybrid BQE suite `0x05` (Section 9.8). Planned:
 - **Stronger composites:** ML-DSA-65 + Ed25519 for parties that require
   category 3 signatures.
 - **Signed registry records and the transparency log** (Sections 10.4, 12.4).
+
+From version 0.2.0 the wire formats and error codes are frozen. The version
+bytes, BQE suites, signing contexts and the vector files that pin their bytes
+are listed in `docs/spec/formats-frozen.json`, and the codes of Section 14 in
+`docs/spec/error-codes.json`; the reference implementation's tests fail if
+either drifts. A later version only adds.
 
 Codebooks grow only by adding codes. An encoder MUST NOT write a new code to a
 peer whose key record does not list a `codebook_version` that defines it
@@ -2998,6 +3363,16 @@ described.
 | Message type codes (Section 5.1) | `0x40`-`0x4F`, for protocol messages | Rejects with `unknown_type` |
 | Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.` | Ignores it |
 | Key record fields (Section 12.2) | Every field that starts with `vernot_` | Ignores it |
+
+The reference operator's agent controls (a closed product built on this
+protocol, not part of it) already sign messages that carry these metadata keys:
+`vernot.effect`, `vernot.payload_sha256`, `vernot.approval`,
+`vernot.approval_via`, `vernot.decision`, `vernot.reason`, `vernot.flight`,
+`vernot.revoke`, `vernot.root_intent`, `vernot.event`, `vernot.tool_key`,
+`vernot.adapter`, `vernot.agent_report` and `vernot.plan_draft`. This
+document does not define their values. Other senders MUST NOT use these names;
+a receiver handles them like any reserved key above. A later version that
+defines one of them keeps the meaning it has today.
 
 Parties MUST NOT give their own meaning to a reserved name. Private
 extensions use another prefix, for example a reverse domain name
@@ -3332,6 +3707,12 @@ This is the first Internet-Draft. It follows two private working drafts.
 Changes from working draft 2:
 
 
+- Added with reference implementation 0.2.0: delegation grants (12.8), model
+  provenance in `vernot.model` (12.9), human approvals (12.10), blind
+  attestation (10.4.1), the HTTP receipt header (10.4.2), witness cosignatures
+  for the receipt log (10.5.1), frozen wire formats and error codes (14, 18),
+  and the metadata names already used by the reference operator's agent
+  controls (18.3).
 - Optional batch signing (`0x14`, Section 8.6) and stream signing (`0x15`,
   Section 8.7). Single message signing stays the default.
 - Fourteen points a reader building from this document alone had to guess are

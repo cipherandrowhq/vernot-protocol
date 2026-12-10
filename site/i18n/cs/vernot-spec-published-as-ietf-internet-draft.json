@@ -1,0 +1,31 @@
+{
+ "src": "6705ccea018c",
+ "title": "Specifikace VERNOT je nyní IETF Internet-Draft",
+ "seoTitle": "draft-cipherandrow-vernot-00: specifikace VERNOT zveřejněná jako IETF Internet-Draft",
+ "description": "Specifikace VERNOT je na IETF datatrackeru jako draft-cipherandrow-vernot-00, individuální Internet-Draft. Co pokrývá, čím není a jak ji komentovat.",
+ "summary": "Specifikace je nyní veřejně na IETF datatrackeru, kde ji kdokoli může číst, citovat a komentovat.",
+ "tldr": "<p>10. prosince 2026 jsme zveřejnili specifikaci VERNOT jako individuální IETF Internet-Draft, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Pokrývá model zpráv, čtyři kódování, podepisování ML-DSA-44, šifrování X-Wing, pravidla proti opakování (replay) a volitelné potvrzení (attestation). Internet-Draft je pracovní dokument. Není to standard IETF ani RFC a IETF ho nepřijala ani nepodpořila. Spolu s ním jsme podali patentové prohlášení bez licenčních poplatků (royalty free).</p>",
+ "body": "\n<h2>Co obsahuje</h2>\n<ul>\n<li>Jeden datový model pro zprávu agenta, s textovým kódováním (VERNOT-J) a kompaktním binárním kódováním (VERNOT-N).</li>\n<li>Podepsané zprávy pomocí ML-DSA-44 (VERNOT-NQ) a podepsané a šifrované zprávy pomocí X-Wing a AES-256-GCM (VERNOT-BQE).</li>\n<li>Pravidla proti opakování: ověřovatelé odmítají zastaralé a opakované zprávy.</li>\n<li>Jak podepsané zprávy putují uvnitř MCP a A2A.</li>\n<li>Volitelné potvrzení (attestation), při kterém nezávislá služba zaznamená, že zpráva prošla pojmenovanou sadou pravidel v důvěryhodném čase.</li>\n</ul>\n\n<h2>Čím není</h2>\n<ul>\n<li>Není to standard IETF ani RFC. Internet-Draft je pracovní dokument, který může zveřejnit kdokoli.</li>\n<li>IETF ho nepřijala ani nepodpořila. Kontrolu nad změnami si ponechává Cipher &amp; Row.</li>\n<li>Není konečný. Nic ve specifikaci není konečné až do verze 1.0.</li>\n</ul>\n\n<h2>Proč jsme ho zveřejnili</h2>\n<p>Specifikace už je na tomto webu a v otevřeném repozitáři. Datatracker jí dává stabilní název, na který lze odkazovat, a veřejnou historii každé revize, ve formátu, který recenzenti a implementátoři už znají.</p>\n\n<h2>Přečtěte si ho a komentujte</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 na IETF datatrackeru</a></li>\n<li><a href=\"/spec.html\">Specifikace na tomto webu</a> a její <a href=\"/test-vectors.html\">testovací vektory</a></li>\n<li><a href=\"/standards.html\">Standardy, na kterých VERNOT stojí</a></li>\n</ul>",
+ "faq": [
+  [
+   "Co je draft-cipherandrow-vernot-00?",
+   "Specifikace VERNOT, verze 0.1, ve formátu Internet-Draft IETF, zveřejněná na IETF datatrackeru 10. prosince 2026. Je Informational a podala ji společnost Cipher & Row jako individuální příspěvek."
+  ],
+  [
+   "Je VERNOT nyní standardem IETF?",
+   "Ne. Internet-Draft může zveřejnit kdokoli. Není to standard ani RFC a žádná pracovní skupina IETF ho nepřijala."
+  ],
+  [
+   "Platí nějaké patentové podmínky?",
+   "Cipher & Row k draftu podala patentové prohlášení IETF: pro implementátory bez licenčních poplatků. Odpovídá závazku na stránce specifikace."
+  ],
+  [
+   "Má draft omezenou platnost?",
+   "Platnost Internet-Draftů končí po šesti měsících. Platnost tohoto draftu skončí 13. června 2027, pokud ho dříve nenahradí nová revize."
+  ],
+  [
+   "Jak mohu poslat komentář?",
+   "Založte issue v repozitáři specifikace, nebo napište editorovi na adresu uvedenou v draftu."
+  ]
+ ]
+}

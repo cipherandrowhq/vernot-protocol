@@ -20,6 +20,19 @@ leave your process, and the trail gives the Stamper the agent's public key. By d
 stamps. With `stamp="required"` the call is stamped before the tool runs, and a failed stamp
 stops the run (`stamp_failed`).
 
+## Keep stamps out of the agent loop
+
+`Stamper(..., mode="background")` makes `stamp()` only queue the stamp and return `pending`; a worker
+thread sends it, with retries. `flush()` sends what is due, `close()` sends the rest at shutdown and
+returns how many are still pending. Stamps that can never get a receipt (refused, cap reached, queue
+full) are counted in `stats()["dropped"]` and passed to `on_error`.
+
+`SessionStamper(v, stamper=...)` stamps only a session's start and its signed end. `add()` hash chains
+each message locally; the closing message names the count and the chain head, so two stamps cover
+the session. `verify_session(proof, messages, peers, receipt_resolver=..., receipt_logs=...)` fails if a
+message was changed, removed, added or reordered. For trails, `stamp="ends"` stamps only the first
+record and the closing record (`seal()`), and `verify_trail(..., require_stamped_ends=True)` checks both.
+
 ## Stamp, with a queue for outages
 
 ```python

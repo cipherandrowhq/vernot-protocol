@@ -42,6 +42,7 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | Delegation grants | 12.8 | ✅ | ✅ | `scripts/delegation-interop.ts` |
 | SPIFFE caller check, owner domain document | 12.7 | ✅ | ✅ | Unit tests in each language |
 | Stamper (queued stamping) and blind stamp request, blind by default | — | ✅ | ✅ | `vernot-blind.json` |
+| Background stamping (`mode: "background"`), session stamps (`SessionStamper`, `verifySession` / `verify_session`), trail `stamp: "ends"` | — | ✅ | ✅ | Same session chain; shared head vector in `tests/test_latency_stamp.py` and `src/vernot/__tests__/latencyStamp.spec.ts` |
 | Redactable trails (salted digests, `redactTrail` / `redact_trail`) | — | ✅ | ✅ | `scripts/trail-interop.ts redactable`: each side verifies the other's full and redacted trails; one shared digest |
 | Receipt and log proof checks (`verifyReceipt`, `verifyCheckpoint`, `verifyInclusion`, `verifyConsistency`) | 10.4 | ✅ | ✅ | `test_receipts.py`: receipts from the TypeScript receipt log (NQ2, NQ3, NQ v1, BQE 0x03 / 0x04, blind, batched), 37 tampered or re-scoped cases (11 on batch proofs) with the same verdict as TypeScript, RFC 9162 proofs over a 17-leaf tree |
 | Outside anchors on a receipt (TSA time-stamps, Rekor) | 10.6 | ✅ | ❌ | Not ported. `verify_receipt(require_anchor=True)` refuses with `unanchored`, as TypeScript does when no anchor is given. |

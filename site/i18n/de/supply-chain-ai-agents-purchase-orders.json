@@ -1,23 +1,23 @@
 {
- "src": "43890a09bf9a",
- "title": "KI-Agenten in der Lieferkette: belegen, wer die Bestellung freigegeben hat",
- "seoTitle": "KI-Agenten in der Lieferkette: signierte Bestellungen und Lieferantennachrichten, die Sie belegen können",
- "description": "Einkaufs- und Planungs-Agenten geben inzwischen Bestellungen frei und bestätigen Lieferungen. Wenn ein Lieferant Preis oder Menge bestreitet, zeigen signierte Agent-Nachrichten genau, was gesendet wurde, von welchem Agenten und wann.",
- "summary": "Planungs- und Einkaufs-Agenten senden Bestellungen an die Agenten der Lieferanten. Eine signierte Nachricht klärt „das haben Sie so nicht bestellt“.",
- "tldr": "<p>Planungs- und Einkaufs-Agenten in der Lieferkette entwerfen und geben inzwischen Bestellungen frei, nehmen Lieferantenbestätigungen an und terminieren Lieferungen um. Geht etwas schief, dreht sich der Streit darum, was tatsächlich gesendet wurde: Menge, Preis, Datum und ob der Agent es senden durfte. VERNOT signiert jede Bestellung und Bestätigung mit dem Schlüssel des sendenden Agenten, bindet sie an den Empfänger und lehnt Replays ab, sodass sich eine freigegebene Bestellung weder ändern noch doppelt senden lässt. Ein Stempel ergänzt eine unabhängige Zeit, die beide Seiten prüfen können.</p>",
- "body": "\n<h2>Was schiefgeht</h2>\n<p>Ein Planungs-Agent gibt „PO-77310: 4,000 Stück Teil 88-1042 zu $3.15, Lieferung an Werk 2 bis 19. Dezember“ frei. Im System des Lieferanten stehen 400 Stück oder $3.51, oder die Bestellung kommt doppelt an. Jede Seite hat Logs. Keine der Logs beweist der anderen Seite etwas.</p>\n<p>Agenten werfen zwei neue Fragen auf: Durfte dieser Agent eine Bestellung dieser Größe freigeben, und stammte die Nachricht, auf die der Lieferant reagiert hat, überhaupt von unserem Agenten?</p>\n\n<h2>Signierte Bestellungen und Bestätigungen</h2>\n<ul>\n<li><b>Jede Bestellung wird signiert</b> mit dem ML-DSA-Schlüssel des freigebenden Agenten, über jedes Feld. Eine geänderte Menge oder ein geänderter Preis besteht die Verifizierung nicht.</li>\n<li><b>Jede Bestellung wird adressiert</b> an den Schlüssel eines Lieferanten. Eine an einen anderen Lieferanten wiedereingespielte oder doppelt gesendete Bestellung wird abgelehnt.</li>\n<li><b>Die Bestätigung des Lieferanten wird signiert</b> und nennt die Bestellung, die sie bestätigt.</li>\n<li><b>Ein <a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a></b> gibt beiden Seiten dieselbe unabhängige Zeit und eine Quittung, die jede Seite verifizieren kann, ohne den Systemen der anderen zu vertrauen.</li>\n</ul>\n\n<h2>Grenzen dessen, was ein Agent darf</h2>\n<p>Teams begrenzen meist, was ein Einkaufs-Agent selbstständig freigeben darf. Diese Prüfung liegt heute in Ihren eigenen Systemen; halten Sie die Version der Richtlinie in der signierten Nachricht fest, damit Sie zeigen können, welche Grenze galt. Stempel können in kostenpflichtigen Tarifen auch Ihre eigenen Regeln anwenden, zum Beispiel welche Agenten welche Nachrichtentypen an wen senden dürfen.</p>\n\n<h2>Wo anfangen</h2>\n<p>Beginnen Sie mit den Nachrichten, die Geld kosten, wenn sie schiefgehen: Freigaben von Bestellungen über einem Schwellenwert, Preisänderungen und Änderungen von Lieferterminen. Der <a href=\"/quickstart.html\">Quickstart</a> signiert in wenigen Minuten eine erste Nachricht.</p>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Es signiert mit ML-DSA-44. Nichts hier ist Rechtsberatung.</p>",
- "faq": [
-  [
-   "Was tun KI-Agenten in Lieferketten?",
-   "Bedarfs- und Angebotsplanung, Bestellanforderungen und Bestellungen, Lieferantenkommunikation, Bestellstatus und Terminverschiebung von Lieferungen. Große ERP-Anbieter liefern inzwischen Agenten für diese Aufgaben."
-  ],
-  [
-   "Signiert EDI nicht schon Bestellungen?",
-   "EDI über AS2 kann Nachrichten zwischen Handelspartnern signieren und verschlüsseln, und das bleibt bestehen. Nachrichten von Agent zu Agent, Chat mit Lieferanten-Agenten und API-Aufrufe zwischen Agenten liegen meist außerhalb von AS2. VERNOT deckt diese ab und ergänzt Empfängerbindung, Replay-Prüfungen und unabhängige Zeitstempel."
-  ],
-  [
-   "Geht es hier um die Sicherheit der Software-Lieferkette?",
-   "Nein. Dieser Beitrag handelt von physischen Waren: Bestellungen, Lieferanten und Lieferungen. Zu Software-Builds siehe unseren Beitrag zu in-toto."
+  "src": "b944fc901b48",
+  "title": "KI-Agenten in der Lieferkette: belegen, wer die Bestellung freigegeben hat",
+  "seoTitle": "KI-Agenten in der Lieferkette: signierte Bestellungen und Lieferantennachrichten, die Sie belegen können",
+  "description": "Einkaufs- und Planungs-Agenten geben inzwischen Bestellungen frei und bestätigen Lieferungen. Wenn ein Lieferant Preis oder Menge bestreitet, zeigen signierte Agent-Nachrichten genau, was gesendet wurde, von welchem Agenten und wann.",
+  "summary": "Planungs- und Einkaufs-Agenten senden Bestellungen an die Agenten der Lieferanten. Eine signierte Nachricht klärt „das haben Sie so nicht bestellt“.",
+  "tldr": "<p>Planungs- und Einkaufs-Agenten in der Lieferkette entwerfen und geben inzwischen Bestellungen frei, nehmen Lieferantenbestätigungen an und terminieren Lieferungen um. Geht etwas schief, dreht sich der Streit darum, was tatsächlich gesendet wurde: Menge, Preis, Datum und ob der Agent es senden durfte. VERNOT signiert jede Bestellung und Bestätigung mit dem Schlüssel des sendenden Agenten, bindet sie an den Empfänger und lehnt Replays ab, sodass sich eine freigegebene Bestellung weder ändern noch doppelt senden lässt. Ein Stempel ergänzt eine unabhängige Zeit, die beide Seiten prüfen können.</p>",
+  "body": "\n<h2>Was schiefgeht</h2>\n<p>Ein Planungs-Agent gibt „PO-77310: 4,000 Stück Teil 88-1042 zu $3.15, Lieferung an Werk 2 bis 19. Dezember“ frei. Im System des Lieferanten stehen 400 Stück oder $3.51, oder die Bestellung kommt doppelt an. Jede Seite hat Logs. Keine der Logs beweist der anderen Seite etwas.</p>\n<p>Agenten werfen zwei neue Fragen auf: Durfte dieser Agent eine Bestellung dieser Größe freigeben, und stammte die Nachricht, auf die der Lieferant reagiert hat, überhaupt von unserem Agenten?</p>\n\n<h2>Signierte Bestellungen und Bestätigungen</h2>\n<ul>\n<li><b>Jede Bestellung wird signiert</b> mit dem ML-DSA-Schlüssel des freigebenden Agenten, über jedes Feld. Eine geänderte Menge oder ein geänderter Preis besteht die Verifizierung nicht.</li>\n<li><b>Jede Bestellung wird adressiert</b> an den Schlüssel eines Lieferanten. Eine an einen anderen Lieferanten wiedereingespielte oder doppelt gesendete Bestellung wird abgelehnt.</li>\n<li><b>Die Bestätigung des Lieferanten wird signiert</b> und nennt die Bestellung, die sie bestätigt.</li>\n<li><b>Ein <a href=\"https://cipherandrow.com/how-it-works.html\">Stempel</a></b> gibt beiden Seiten dieselbe unabhängige Zeit und eine Quittung, die jede Seite verifizieren kann, ohne den Systemen der anderen zu vertrauen.</li>\n</ul>\n\n<h2>Grenzen dessen, was ein Agent darf</h2>\n<p>Teams begrenzen meist, was ein Einkaufs-Agent selbstständig freigeben darf. Diese Prüfung liegt heute in Ihren eigenen Systemen; halten Sie die Version der Richtlinie in der signierten Nachricht fest, damit Sie zeigen können, welche Grenze galt.</p>\n\n<h2>Wo anfangen</h2>\n<p>Beginnen Sie mit den Nachrichten, die Geld kosten, wenn sie schiefgehen: Freigaben von Bestellungen über einem Schwellenwert, Preisänderungen und Änderungen von Lieferterminen. Der <a href=\"/quickstart.html\">Quickstart</a> signiert in wenigen Minuten eine erste Nachricht.</p>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Es signiert mit ML-DSA-44. Nichts hier ist Rechtsberatung.</p>",
+  "faq": [
+    [
+      "Was tun KI-Agenten in Lieferketten?",
+      "Bedarfs- und Angebotsplanung, Bestellanforderungen und Bestellungen, Lieferantenkommunikation, Bestellstatus und Terminverschiebung von Lieferungen. Große ERP-Anbieter liefern inzwischen Agenten für diese Aufgaben."
+    ],
+    [
+      "Signiert EDI nicht schon Bestellungen?",
+      "EDI über AS2 kann Nachrichten zwischen Handelspartnern signieren und verschlüsseln, und das bleibt bestehen. Nachrichten von Agent zu Agent, Chat mit Lieferanten-Agenten und API-Aufrufe zwischen Agenten liegen meist außerhalb von AS2. VERNOT deckt diese ab und ergänzt Empfängerbindung, Replay-Prüfungen und unabhängige Zeitstempel."
+    ],
+    [
+      "Geht es hier um die Sicherheit der Software-Lieferkette?",
+      "Nein. Dieser Beitrag handelt von physischen Waren: Bestellungen, Lieferanten und Lieferungen. Zu Software-Builds siehe unseren Beitrag zu in-toto."
+    ]
   ]
- ]
 }

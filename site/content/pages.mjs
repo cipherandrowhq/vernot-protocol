@@ -6,6 +6,7 @@ import { playground } from "./playground.mjs";
 import { FAQ } from "./faq.mjs";
 import { press } from "./press.mjs";
 import { extensions } from "./extensions.mjs";
+import { keysPage } from "./keys.mjs";
 import { community } from "./community.mjs";
 import { compare } from "./compare.mjs";
 import { howToUse } from "./howto.mjs";
@@ -22,6 +23,10 @@ import { gateway } from "./gateway.mjs";
 import { agentSetup } from "./agent-setup.mjs";
 import { competitors } from "./competitors.mjs";
 import { whatsNew } from "./whats-new.mjs";
+import { standards } from "./standards.mjs";
+import { vercelAiSdk } from "./vercel-ai-sdk.mjs";
+import { byos } from "./byos.mjs";
+import { help } from "./help.mjs";
 
 const n = x => x.toLocaleString("en-US");
 
@@ -419,7 +424,7 @@ export const spec = {
 <li><b>The receiver checks</b> the sender's key from a source it trusts, the signature, that the message is for it, under 5 minutes old and not seen before. Anything else is refused.</li>
 <li><b>Optionally</b>, a receipt log countersigns the message hash with its own timestamp, independent of the sender's clock.</li>
 </ul>
-<p class="small">Written as an individual IETF Internet-Draft, <code>draft-cipherandrow-vernot-00</code>, not yet submitted. An individual draft is not an IETF standard or endorsement. Editor: John Nowlan, Cipher &amp; Row, which keeps change control. ${SITE.launch ? `Changes are discussed in public issues in the spec repository, with a dated changelog.` : `At launch the spec repository opens, and changes are discussed in public issues with a dated changelog.`} VERNOT will also be proposed to the A2A and MCP communities as an extension.</p>
+<p class="small">Published as an individual IETF Internet-Draft, <a href="${SITE.ietf}"><code>draft-cipherandrow-vernot-00</code></a>, on 10 December 2026. An individual draft is not an IETF standard, an RFC or an endorsement. Editor: John Nowlan, Cipher &amp; Row, which keeps change control. ${SITE.launch ? `Changes are discussed in public issues in the spec repository, with a dated changelog.` : `At launch the spec repository opens, and changes are discussed in public issues with a dated changelog.`} VERNOT will also be proposed to the A2A and MCP communities as an extension.</p>
 <h2>Message</h2>
 <div class="scroll"><table>
 <thead><tr><th>Field</th><th>Rule</th></tr></thead>
@@ -512,8 +517,8 @@ export const spec = {
 <h2>Conformance</h2>
 <p>Free and self declared: pass the test vectors and say "implements VERNOT 0.1". The protocol defines no badge, mark, certification or paid tier.</p>
 <h2 id="ipr">Patents and licensing</h2>
-<p>Implementers get any Cipher &amp; Row patent rights that cover the spec royalty free: we will not assert them against anyone who makes, uses, sells or runs an implementation of the spec, with no fee or sign-up. The pledge ends only for a party that sues claiming that Cipher &amp; Row infringes a patent by implementing the spec, or that any implementation infringes a patent; a counterclaim in a suit someone else started does not end it. The full terms are in <code>PATENTS.md</code> in the open repository, and they win if this summary differs. The spec text follows IETF Trust terms once submitted; the code is Apache-2.0.</p>${SITE.patentPending ? `
-<p><b>Patent pending.</b> Cipher &amp; Row has filed a US provisional patent application covering parts of VERNOT. The royalty free pledge above applies to it.</p>` : ""}
+<p>Implementers get any Cipher &amp; Row patent rights that cover the spec royalty free: we will not assert them against anyone who makes, uses, sells or runs an implementation of the spec, with no fee or sign-up. The pledge is irrevocable and binds anyone who later owns the patents. The pledge ends only for a party that sues claiming that Cipher &amp; Row infringes a patent by implementing the spec, or that any implementation infringes a patent; a counterclaim in a suit someone else started does not end it. The full terms are in ${SITE.repo ? `<a href="${SITE.repo}/blob/main/PATENTS.md">PATENTS.md</a>` : "<code>PATENTS.md</code>"} in the open repository, and they win if this summary differs. The spec text follows IETF Trust terms once submitted; the code is Apache-2.0.</p>${SITE.patentPending ? `
+<p><b>Patent pending.</b> Cipher &amp; Row has filed a US provisional patent application covering parts of VERNOT. The royalty free, irrevocable pledge above applies to it, so a pending patent does not change what you may build.</p>` : ""}
 <h2>Planned</h2>
 <ul><li>Agent names proven by DNS.</li><li>Composite ML-DSA-65 + Ed25519 signatures.</li><li>Outside witnesses cosigning log checkpoints.</li></ul>
 ${next("/test-vectors.html", "Test vectors")}`,
@@ -664,11 +669,11 @@ ${GROUPS.map(g => `<h2 id="${gid(g)}">${g}</h2>${faqBlock(PROTO.filter(f => f.gr
 
 // Docs sidebar, in reading order.
 export const SIDE = [
-  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new in 0.2.0"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
-  ["Protocol", [["/spec.html", "Specification"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/security.html", "Security"]]],
-  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
-  ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ["/how-vernot-compares.html", "How VERNOT compares"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
+  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new in 0.2.0"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
+  ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
+  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
+  ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ["/how-vernot-compares.html", "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, agentSetup, howToUse, how, spec, vectors, compare, sdks, security, faqPage, competitors, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, security, faqPage, help, competitors, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

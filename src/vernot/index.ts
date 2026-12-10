@@ -41,7 +41,9 @@ export {
 } from "./receipts/attestation";
 export { verifyCheckpoint, type Checkpoint } from "./receipts/checkpoint";
 export { verifyInclusion, verifyConsistency } from "./receipts/merkle";
-export type { StamperConfig, StampOutcome, QueuedStamp, StampQueueStore } from "./stampQueue";
+export type { StamperConfig, StamperStats, StampOutcome, QueuedStamp, StampQueueStore } from "./stampQueue";
+export { SessionStamper, verifySession, sessionHead, SESSION_KEY } from "./session";
+export type { SessionProof, SessionReport, SessionMessage, SessionStamp, SessionStamperOptions, VerifySessionOptions } from "./session";
 export { kmsIdentity } from "./sdk";
 export { loadOrCreateIdentity, defaultIdentityPath } from "./identityFile";
 export { proveRegistration } from "./registrationProof";

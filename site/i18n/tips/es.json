@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Conjunto de reglas",
-      "text": "Las comprobaciones que hacemos antes de sellar, como qué agentes pueden enviar qué tipos de mensaje y a quién.",
-      "src": "487a80a6354c"
+      "text": "Las comprobaciones fijas que hacemos antes de sellar: la firma, que la clave está registrada y era válida, y que puede firmar este formato. Cada recibo nombra el conjunto y su versión.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Sellado ciego",
@@ -68,11 +68,6 @@
       "term": "Gateway autoalojado",
       "text": "Un programa gratuito que usted ejecuta junto a sus propios servicios. Firma y comprueba su tráfico por ellos, para que no tenga que cambiar su código.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Conservación",
-      "text": "Cuánto tiempo guardamos sus recibos. Todos los planes los guardan 7 años; este complemento los guarda más tiempo.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Clave en un KMS en la nube",

@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Set peraturan",
-      "text": "Semakan yang kami jalankan sebelum mengecop, contohnya ejen mana boleh menghantar jenis mesej apa, dan kepada siapa.",
-      "src": "487a80a6354c"
+      "text": "Semakan tetap yang kami jalankan sebelum mengecop: tandatangan, bahawa kunci itu didaftarkan dan sah, dan bahawa ia boleh menandatangani format ini. Setiap resit menamakan set itu dan versinya.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Pencopan buta",
@@ -68,11 +68,6 @@
       "term": "Gateway hos sendiri",
       "text": "Program percuma yang anda jalankan di sebelah perkhidmatan anda sendiri. Ia menandatangani dan menyemak trafik mereka bagi pihak mereka, jadi anda tidak perlu mengubah kod mereka.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Tempoh simpanan",
-      "text": "Berapa lama kami menyimpan resit anda. Setiap pelan menyimpannya 7 tahun; tambahan ini menyimpannya lebih lama.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Kunci dalam KMS awan",

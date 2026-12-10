@@ -20,10 +20,11 @@ export const REKOR_KEYS: Record<string, string> = {
 };
 
 /**
- * The production anchor key (SPKI, base64), pinned here and in the spec once it is made at launch.
- * Clients pass it as RevocationFeedOptions.anchorTrust. Null until then.
+ * The production anchor key (ECDSA P-256 SPKI, base64), made 10 Dec 2026; also pinned in the spec.
+ * Clients pass it as RevocationFeedOptions.anchorTrust.
  */
-export const PINNED_ANCHOR_SPKI_B64: string | null = null;
+export const PINNED_ANCHOR_SPKI_B64: string | null =
+  "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzMfTycboen8APInBFwXX6/TNsD3OdcUd+CfWBHgu5Fqo9A+IgedEX1zRbc/Is/OyMvnrDRFHmZHFshyIX/M9hA==";
 
 export interface RekorEntry {
   uuid: string;

@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Regelset",
-      "text": "De controles die we uitvoeren voordat we stempelen, zoals welke agents welke soorten berichten naar wie mogen sturen.",
-      "src": "487a80a6354c"
+      "text": "De vaste controles die we uitvoeren voordat we stempelen: de handtekening, of de sleutel is geregistreerd en geldig was, en of hij dit formaat mag ondertekenen. Elke receipt noemt de set en de versie ervan.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Blinde stempels",
@@ -68,11 +68,6 @@
       "term": "Zelf gehoste gateway",
       "text": "Een gratis programma dat u naast uw eigen services draait. Het ondertekent en controleert hun verkeer voor ze, zodat u hun code niet hoeft aan te passen.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Bewaartermijn",
-      "text": "Hoe lang we uw receipts bewaren. Elk abonnement bewaart ze 7 jaar; deze add-on bewaart ze langer.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Sleutel in een cloud-KMS",

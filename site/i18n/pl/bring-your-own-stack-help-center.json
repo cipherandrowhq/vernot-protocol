@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT we własnych systemach, bez A2A i MCP, oraz centrum pomocy",
+  "seoTitle": "Dodaj VERNOT do własnych systemów wewnętrznych w dowolnym języku i przeszukuj całą dokumentację",
+  "description": "Nowy przewodnik: od klucza sandbox do pierwszego sprawdzonego potwierdzenia, w TypeScript, Python lub dowolnym języku przez bramę. Plus jedna wyszukiwarka.",
+  "summary": "Przewodnik krok po kroku dla własnych systemów w dowolnym języku oraz centrum pomocy, które przeszukuje całą dokumentację i wszystkie wpisy.",
+  "tldr": "<p>Wiele zespołów prowadzi własne usługi bez A2A i MCP. Nowy przewodnik <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> prowadzi je od klucza sandbox do pierwszego sprawdzonego potwierdzenia: SDK dla TypeScript i Python w procesie albo samodzielnie hostowana brama przez lokalne HTTP dla Java, Go, .NET i innych języków. Każdy przykład kodu uruchomiono na pakietach 0.2.0. Nowe <a href=\"/help.html\">centrum pomocy</a> przeszukuje każdą stronę dokumentacji i każdy wpis z jednego pola.</p>",
+  "body": "\n<h2>Trzy drogi</h2>\n<ul>\n<li><strong>TypeScript lub Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Jeden plik tworzy klucz, podpisuje, sprawdza, rejestruje klucz, pobiera stempel i sprawdza potwierdzenie.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Tych samych pięć kroków.</li>\n<li><strong>Dowolny inny język.</strong> Uruchom bramę obok swojej usługi. Twój kod wywołuje na niej <code>POST /v1/sign</code>, <code>POST /v1/verify</code> i <code>GET /v1/receipts/&lt;sha256&gt;</code> przez lokalne HTTP. Dla narzędzia, którego nie możesz zmienić, postaw bramę przed nim.</li>\n</ul>\n\n<h2>Gdzie pasuje sandbox</h2>\n<p>Podpisywanie i sprawdzanie działają w Twoim kodzie i nie wymagają konta ani API key. Klucz sandbox służy tylko do stempli: VERNOT Cloud kontrasygnuje wiadomość, nadaje jej czas i miejsce w rejestrze potwierdzeń, a Ty zachowujesz potwierdzenie. Każdy, kto ma wiadomość, potwierdzenie i nasze klucze publiczne, może je później sprawdzić offline.</p>\n\n<h2>Co przetestowaliśmy</h2>\n<p>Uruchomiliśmy każdy przykład dokładnie tak, jak jest napisany, na <code>@vernotprotocol/sdk</code> 0.2.0 i <code>vernot</code> 0.2.0 z PyPI, a polecenia bramy na bramie zbudowanej z otwartego repozytorium, wobec kodu workera VERNOT Cloud uruchomionego lokalnie. Każde uruchomienie podpisało wiadomość, sprawdziło ją, zarejestrowało klucz, pobrało stempel i sprawdziło potwierdzenie. Wiadomość wysłana dwa razy została za drugim razem odrzucona jako replay.</p>\n\n<h2>Jedno wyszukiwanie dla wszystkiego</h2>\n<p><a href=\"/help.html\">Centrum pomocy</a> przeszukuje każdą stronę dokumentacji, sekcja po sekcji, i każdy wpis. Wpisz kod błędu, np. <code>key_unknown</code>, język albo zadanie. Bez wyszukiwania pokazuje typowe zadania: pierwsze kroki, podłączanie systemów, klucze i sprawdzanie, stemple i potwierdzenia oraz naprawianie błędów.</p>\n\n<h2>Warto wiedzieć</h2>\n<ul>\n<li>Brama jest wersją zapoznawczą 0.x. Zbuduj ją z otwartego repozytorium i przypnij swój build do konkretnego commita.</li>\n<li>Potwierdzenie pokazuje, że wiadomość przeszła kontrole VERNOT Cloud w danym momencie. Nie dowodzi, że treść jest prawdziwa.</li>\n<li>Pytania, na które przewodnik nie odpowiada: napisz na support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Czy do korzystania z VERNOT potrzebuję A2A lub MCP?",
+      "Nie. Twój kod podpisuje wiadomość, a druga strona ją sprawdza. Podpisana koperta to zwykły JSON, więc przechodzi przez każde wywołanie HTTP, kolejkę czy webhook, których już używasz."
+    ],
+    [
+      "Czy sandbox to to samo co testowanie VERNOT?",
+      "Nie do końca. Podpisywanie i sprawdzanie nie wymagają konta, więc możesz je przetestować od razu. Klucz sandbox służy tylko do stempli VERNOT Cloud: 1,000 miesięcznie przez 60 dni, bezpłatnie, dopóki VERNOT Cloud jest na liście oczekujących."
+    ],
+    [
+      "Co, jeśli mój system nie jest napisany w TypeScript ani Python?",
+      "Uruchom obok niego samodzielnie hostowaną bramę. Brama przechowuje klucz oraz podpisuje, sprawdza i stempluje. Twój kod wywołuje ją przez lokalne HTTP, więc działa każdy język."
+    ],
+    [
+      "Co przeszukuje centrum pomocy?",
+      "Każdą stronę dokumentacji, sekcja po sekcji, i każdy wpis na blogu vernot.dev. Wyniki prowadzą prosto do pasującej sekcji."
+    ]
+  ]
+}
