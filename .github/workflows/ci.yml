@@ -159,9 +159,10 @@ jobs:
         with:
           go-version: "1.25"
           cache-dependency-path: kit/vernot-webhooks/go/go.sum
+      # -count=1: a cached go test result would skip writing go.json for the next step.
       - name: Go receiver and sender (checks the Python delivery)
         working-directory: kit/vernot-webhooks/go
-        run: VERNOT_EMIT="$RUNNER_TEMP/go.json" VERNOT_CROSS="$RUNNER_TEMP/py.json" go test -v ./...
+        run: VERNOT_EMIT="$RUNNER_TEMP/go.json" VERNOT_CROSS="$RUNNER_TEMP/py.json" go test -count=1 -v ./...
       - name: Every receiver checks every sender
         run: |
           python kit/vernot-webhooks/verify.py "$RUNNER_TEMP/go.json"
