@@ -12,6 +12,11 @@ Blind by default (spec 10.4.1): each wire is turned into a blind request (key_id
 signature) before it is sent or queued, so message content never leaves this process. It
 needs the signer's public key (signer_public_key, or per call). blind=False sends the full
 wire, which the VERNOT Cloud account must allow.
+
+mode="background": stamp() only queues and returns "pending" at once, with no network call, so
+an agent loop never waits on the service. A worker thread sends the queue; flush() sends what is
+due, close() sends everything it can before shutdown. A stamp that will never get a receipt
+(refused, cap reached, queue full) is counted in stats()["dropped"] and passed to on_error.
 """
 from __future__ import annotations
 
@@ -104,16 +109,26 @@ class Stamper:
                  max_delay_s: float = 300.0, timeout_s: float = 10.0, max_queue: int = 10_000,
                  on_receipt: Optional[Callable[[str, Any], None]] = None,
                  on_rejected: Optional[Callable[[str, str], None]] = None,
-                 blind: bool = True, signer_public_key: Optional[bytes] = None) -> None:
+                 blind: bool = True, signer_public_key: Optional[bytes] = None,
+                 mode: str = "inline", on_error: Optional[Callable[[str, str], None]] = None) -> None:
+        if mode not in ("inline", "background"):
+            raise ValueError("mode must be 'inline' or 'background'")
         self.api_url, self.api_key = api_url.rstrip("/"), api_key
         self.store = store or MemoryStampStore()
         self._post, self._now, self._random = post or _default_post, now, random
         self.base_delay_s, self.max_delay_s, self.timeout_s, self.max_queue = base_delay_s, max_delay_s, timeout_s, max_queue
         self.on_receipt, self.on_rejected = on_receipt, on_rejected
         self.blind, self.signer_public_key = blind, signer_public_key
-        self._lock = threading.Lock()
+        self.mode, self.on_error = mode, on_error
+        self._lock = threading.Lock()  # the store: held only for a read-modify-write, never across a network call
+        self._flush_lock = threading.Lock()  # one flush at a time
         self._last_next = ""
         self._timer: Optional[threading.Event] = None
+        self._counts = {"stamped": 0, "dropped": 0}
+        self._count_lock = threading.Lock()  # caller and worker thread both count
+        self._closed = False
+        self._wake = threading.Event()
+        self._worker: Optional[threading.Thread] = None
 
     def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None) -> StampOutcome:
         """Stamps now, or queues and returns "pending" when the service is unreachable.
@@ -126,32 +141,115 @@ class Stamper:
                 raise ValueError("stamp: blind stamps (the default) need signer_public_key; pass blind=False to send the full wire")
             wire = blind_stamp_request(wire, pk)
         wid = hashlib.sha256(wire).hexdigest()
+        if self.mode == "background":
+            if self._closed:
+                self._drop(wid, "stamper_closed")
+                return StampOutcome("queue_full", id=wid)
+            out = self._enqueue(wid, wire, "queued", 0.0, 0)
+            if out.status == "queue_full":
+                self._drop(wid, "queue_full")
+            else:
+                self._ensure_worker()
+                self._wake.set()
+            return out
         kind, a, b = self._send(wire)
         if kind == "ok":
+            self._bump("stamped")
             return StampOutcome("stamped", receipt=a, stamps_this_month=b)
         if kind == "refused":
+            self._drop(wid, a)
             return StampOutcome("rejected", reason=a, http_status=b, next=self._last_next)
         if kind == "cap":
+            self._drop(wid, "monthly_cap_reached")
             return StampOutcome("cap_reached", reason=a or "")
+        out = self._enqueue(wid, wire, a, self._delay(1), 1)
+        if out.status == "queue_full":
+            self._drop(wid, "queue_full")
+        return out
+
+    def stats(self) -> dict[str, int]:
+        """Receipts received, stamps dropped (never to get a receipt) and stamps still queued."""
+        with self._lock:
+            pending = len(self.store.load())
+        with self._count_lock:
+            return {**self._counts, "pending": pending}
+
+    def close(self, timeout_s: float = 10.0) -> int:
+        """For shutdown: sends every queued stamp, retrying until the queue is empty or timeout_s
+        passes, then stops. Returns how many are still pending; a durable store keeps them."""
+        self._closed = True
+        self.stop()
+        self._wake.set()
+        if self._worker:
+            self._worker.join(timeout_s)
+        end = self._now() + timeout_s
+        left = self.flush(force=True)
+        while left and self._now() < end:
+            time.sleep(min(self.base_delay_s, max(0.0, end - self._now())))
+            left = self.flush(force=True)
+        return left
+
+    def _enqueue(self, wid: str, wire: bytes, reason: str, wait: float, attempts: int) -> StampOutcome:
         with self._lock:
             items = self.store.load()
             if any(x.id == wid for x in items):
-                return StampOutcome("pending", id=wid, reason=a)
+                return StampOutcome("pending", id=wid, reason=reason)
             if len(items) >= self.max_queue:
                 return StampOutcome("queue_full", id=wid)
             t = self._now()
-            items.append(QueuedStamp(wid, base64.b64encode(wire).decode(), t, 1, t + self._delay(1), a))
+            items.append(QueuedStamp(wid, base64.b64encode(wire).decode(), t, attempts, t + wait, reason))
             self.store.save(items)
-        return StampOutcome("pending", id=wid, reason=a)
+        return StampOutcome("pending", id=wid, reason=reason)
+
+    def _bump(self, key: str) -> None:
+        with self._count_lock:
+            self._counts[key] += 1
+
+    def _drop(self, wid: str, reason: str) -> None:
+        self._bump("dropped")
+        if self.on_error:
+            try:
+                self.on_error(wid, reason)
+            except Exception:
+                pass
+
+    def _ensure_worker(self) -> None:
+        with self._lock:
+            if self._worker and self._worker.is_alive():
+                return
+            self._worker = threading.Thread(target=self._run, name="vernot-stamper", daemon=True)
+            self._worker.start()
+
+    def _run(self) -> None:
+        """Background mode: sends due stamps, then sleeps until the next is due or a new one arrives."""
+        while not self._closed:
+            self._wake.clear()
+            try:
+                self.flush()
+            except Exception:
+                pass
+            with self._lock:
+                items = self.store.load()
+            if not items:
+                self._wake.wait()
+                continue
+            wait = min(x.next_attempt_at for x in items) - self._now()
+            if self._last_run_down:
+                wait = max(wait, self.base_delay_s / 2)
+            if wait > 0:
+                self._wake.wait(wait)
 
     def pending(self) -> list[QueuedStamp]:
         """Stamps still waiting, oldest first."""
         return sorted(self.store.load(), key=lambda x: x.queued_at)
 
+    _last_run_down = False
+
     def flush(self, force: bool = False) -> int:
         """Retries every due stamp once. Returns how many are still pending."""
-        with self._lock:
-            items = self.pending()
+        with self._flush_lock:
+            with self._lock:
+                items = self.pending()
             keep: list[QueuedStamp] = []
             down = False
             for it in items:
@@ -161,18 +259,26 @@ class Stamper:
                     continue
                 kind, a, _ = self._send(base64.b64decode(it.wire))
                 if kind == "ok":
+                    self._bump("stamped")
                     if self.on_receipt:
                         self.on_receipt(it.id, a)
                     continue
                 if kind in ("refused", "cap"):
+                    reason = a if kind == "refused" else "monthly_cap_reached"
                     if self.on_rejected:
-                        self.on_rejected(it.id, a if kind == "refused" else "monthly_cap_reached")
+                        self.on_rejected(it.id, reason)
+                    self._drop(it.id, reason)
                     continue
                 n = it.attempts + 1
                 keep.append(replace(it, attempts=n, next_attempt_at=self._now() + self._delay(n), last_error=a))
                 down = True
-            self.store.save(keep)
-            return len(keep)
+            self._last_run_down = down
+            # Stamps queued while this run was sending are kept too.
+            with self._lock:
+                seen = {x.id for x in items}
+                added = [x for x in self.store.load() if x.id not in seen]
+                self.store.save(keep + added)
+                return len(keep) + len(added)
 
     def start(self, interval_s: float = 15.0) -> None:
         """Calls flush on a background thread until stop()."""

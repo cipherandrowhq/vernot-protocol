@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "Spesifikasi VERNOT kini sebuah IETF Internet-Draft",
+  "seoTitle": "draft-cipherandrow-vernot-00: spesifikasi VERNOT diterbitkan sebagai IETF Internet-Draft",
+  "description": "Spesifikasi VERNOT ada di IETF datatracker sebagai draft-cipherandrow-vernot-00, Internet-Draft individu. Kandungan, batasan dan cara memberi ulasan.",
+  "summary": "Spesifikasi ini kini terbuka di IETF datatracker, tempat sesiapa sahaja boleh membaca, memetik dan mengulasnya.",
+  "tldr": "<p>Pada 10 Disember 2026 kami menerbitkan spesifikasi VERNOT sebagai Internet-Draft IETF individu, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Ia merangkumi model mesej, empat pengekodan, penandatanganan ML-DSA-44, penyulitan X-Wing, peraturan replay dan pengesahan (attestation) pilihan. Internet-Draft ialah dokumen kerja. Ia bukan piawaian IETF atau RFC, dan IETF tidak menerima pakai atau menyokongnya. Kami memfailkan pendedahan paten bebas royalti bersamanya.</p>",
+  "body": "\n<h2>Apa kandungannya</h2>\n<ul>\n<li>Satu model data untuk mesej ejen, dengan pengekodan teks (VERNOT-J) dan pengekodan binari yang padat (VERNOT-N).</li>\n<li>Mesej bertandatangan dengan ML-DSA-44 (VERNOT-NQ), serta mesej bertandatangan dan disulitkan dengan X-Wing dan AES-256-GCM (VERNOT-BQE).</li>\n<li>Peraturan replay: pengesah menolak mesej yang lapuk dan berulang.</li>\n<li>Cara mesej bertandatangan dibawa di dalam MCP dan A2A.</li>\n<li>Pengesahan (attestation) pilihan, di mana perkhidmatan bebas merekodkan bahawa sesuatu mesej lulus set peraturan yang dinamakan pada masa yang dipercayai.</li>\n</ul>\n\n<h2>Apa yang ia bukan</h2>\n<ul>\n<li>Bukan piawaian IETF atau RFC. Internet-Draft ialah dokumen kerja yang boleh disiarkan oleh sesiapa sahaja.</li>\n<li>Tidak diterima pakai atau disokong oleh IETF. Cipher &amp; Row memegang kawalan perubahan.</li>\n<li>Belum muktamad. Tiada apa-apa dalam spesifikasi ini yang muktamad sehingga versi 1.0.</li>\n</ul>\n\n<h2>Mengapa kami menerbitkannya</h2>\n<p>Spesifikasi ini sudah ada di laman ini dan di repositori terbuka. Datatracker memberinya nama yang stabil dan boleh dipetik serta sejarah awam bagi setiap semakan, dalam format yang sudah biasa dibaca oleh penyemak dan pelaksana.</p>\n\n<h2>Baca dan beri ulasan</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 di IETF datatracker</a></li>\n<li><a href=\"/spec.html\">Spesifikasi di laman ini</a> dan <a href=\"/test-vectors.html\">vektor ujiannya</a></li>\n<li><a href=\"/standards.html\">Piawaian yang menjadi asas VERNOT</a></li>\n</ul>",
+  "faq": [
+    [
+      "Apakah draft-cipherandrow-vernot-00?",
+      "Spesifikasi VERNOT, versi 0.1, dalam format Internet-Draft IETF, disiarkan di IETF datatracker pada 10 Disember 2026. Ia bersifat Informational dan diserahkan oleh Cipher & Row secara individu."
+    ],
+    [
+      "Adakah VERNOT kini piawaian IETF?",
+      "Tidak. Sesiapa sahaja boleh menyiarkan Internet-Draft. Ia bukan piawaian atau RFC, dan tiada kumpulan kerja IETF yang telah menerima pakainya."
+    ],
+    [
+      "Adakah terma paten?",
+      "Cipher & Row telah memfailkan pendedahan paten IETF untuk draf ini: bebas royalti untuk pelaksana. Ia sepadan dengan ikrar di halaman spesifikasi."
+    ],
+    [
+      "Adakah draf ini tamat tempoh?",
+      "Internet-Draft tamat tempoh selepas enam bulan. Draf ini tamat tempoh pada 13 Jun 2027 melainkan semakan baharu menggantikannya terlebih dahulu."
+    ],
+    [
+      "Bagaimanakah saya memberi ulasan?",
+      "Buka issue dalam repositori spesifikasi, atau tulis kepada editor di alamat yang tertera dalam draf."
+    ]
+  ]
+}

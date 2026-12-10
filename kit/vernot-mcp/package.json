@@ -1,7 +1,7 @@
 {
   "name": "@vernotprotocol/mcp",
   "mcpName": "dev.vernot/mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "VERNOT MCP server: post-quantum sign, verify, encrypt and check for AI agent messages. Keys stay on your machine.",
   "license": "Apache-2.0",
   "author": "Cipher & Row",

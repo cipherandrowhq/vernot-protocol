@@ -1,6 +1,6 @@
 {
   "name": "vernot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Signed and encrypted messages for AI agents (reference implementation of draft-cipherandrow-vernot)",
   "license": "Apache-2.0",
   "private": true,

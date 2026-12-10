@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "De VERNOT-specificatie is nu een IETF Internet-Draft",
+  "seoTitle": "draft-cipherandrow-vernot-00: de VERNOT-specificatie gepubliceerd als IETF Internet-Draft",
+  "description": "De VERNOT-specificatie staat op de IETF-datatracker als draft-cipherandrow-vernot-00. Wat erin staat, wat een Internet-Draft niet is en hoe u reageert.",
+  "summary": "De specificatie is nu openbaar op de IETF-datatracker, waar iedereen haar kan lezen, citeren en becommentariëren.",
+  "tldr": "<p>Op 10 december 2026 hebben we de VERNOT-specificatie gepubliceerd als individuele IETF Internet-Draft, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Ze behandelt het berichtmodel, de vier coderingen, ondertekening met ML-DSA-44, versleuteling met X-Wing, replayregels en de optionele attestatie. Een Internet-Draft is een werkdocument. Het is geen IETF-standaard en geen RFC, en de IETF heeft het niet overgenomen of goedgekeurd. Tegelijk hebben we een royaltyvrije octrooiverklaring ingediend.</p>",
+  "body": "\n<h2>Wat erin staat</h2>\n<ul>\n<li>Eén datamodel voor een agentbericht, met een tekstcodering (VERNOT-J) en een compacte binaire codering (VERNOT-N).</li>\n<li>Ondertekende berichten met ML-DSA-44 (VERNOT-NQ), en ondertekende en versleutelde berichten met X-Wing en AES-256-GCM (VERNOT-BQE).</li>\n<li>Replayregels: verifiers weigeren verouderde en herhaalde berichten.</li>\n<li>Hoe ondertekende berichten binnen MCP en A2A worden meegestuurd.</li>\n<li>Een optionele attestatie, waarbij een onafhankelijke dienst vastlegt dat een bericht op een vertrouwd tijdstip aan een benoemde regelset voldeed.</li>\n</ul>\n\n<h2>Wat het niet is</h2>\n<ul>\n<li>Geen IETF-standaard en geen RFC. Een Internet-Draft is een werkdocument dat iedereen kan plaatsen.</li>\n<li>Niet overgenomen of goedgekeurd door de IETF. Cipher &amp; Row houdt de wijzigingscontrole.</li>\n<li>Niet definitief. Niets in de specificatie is definitief tot versie 1.0.</li>\n</ul>\n\n<h2>Waarom we het hebben gepubliceerd</h2>\n<p>De specificatie staat al op deze site en in de open repository. De datatracker geeft haar een stabiele, citeerbare naam en een openbare geschiedenis van elke revisie, in het formaat dat reviewers en implementeerders al lezen.</p>\n\n<h2>Lezen en reageren</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 op de IETF-datatracker</a></li>\n<li><a href=\"/spec.html\">De specificatie op deze site</a> en de <a href=\"/test-vectors.html\">testvectoren</a></li>\n<li><a href=\"/standards.html\">De standaarden waarop VERNOT is gebouwd</a></li>\n</ul>",
+  "faq": [
+    [
+      "Wat is draft-cipherandrow-vernot-00?",
+      "De VERNOT-specificatie, versie 0.1, in het Internet-Draft-formaat van de IETF, op 10 december 2026 geplaatst op de IETF-datatracker. Het is Informational en is door Cipher & Row als individuele inzending ingediend."
+    ],
+    [
+      "Is VERNOT nu een IETF-standaard?",
+      "Nee. Iedereen kan een Internet-Draft plaatsen. Het is geen standaard en geen RFC, en geen enkele IETF-werkgroep heeft het overgenomen."
+    ],
+    [
+      "Zijn er octrooivoorwaarden?",
+      "Cipher & Row heeft voor de draft een IETF-octrooiverklaring ingediend: royaltyvrij voor implementeerders. Die komt overeen met de toezegging op de specificatiepagina."
+    ],
+    [
+      "Verloopt de draft?",
+      "Internet-Drafts verlopen na zes maanden. Deze verloopt op 13 juni 2027, tenzij een nieuwe revisie hem eerder vervangt."
+    ],
+    [
+      "Hoe kan ik reageren?",
+      "Open een issue in de repository van de specificatie, of schrijf de editor op het adres in de draft."
+    ]
+  ]
+}

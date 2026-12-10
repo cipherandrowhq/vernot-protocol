@@ -1,0 +1,31 @@
+{
+ "src": "6705ccea018c",
+ "title": "Specificația VERNOT este acum un IETF Internet-Draft",
+ "seoTitle": "draft-cipherandrow-vernot-00: specificația VERNOT publicată ca IETF Internet-Draft",
+ "description": "Specificația VERNOT este pe IETF datatracker ca draft-cipherandrow-vernot-00, un Internet-Draft individual. Ce acoperă, ce nu este și cum o comentați.",
+ "summary": "Specificația este acum publică pe IETF datatracker, unde oricine o poate citi, cita și comenta.",
+ "tldr": "<p>Pe 10 decembrie 2026 am publicat specificația VERNOT ca IETF Internet-Draft individual, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Acoperă modelul mesajelor, cele patru codificări, semnarea cu ML-DSA-44, criptarea cu X-Wing, regulile anti-replay și atestarea opțională. Un Internet-Draft este un document de lucru. Nu este un standard IETF sau un RFC, iar IETF nu l-a adoptat și nu l-a susținut. Odată cu el am depus o declarație de brevet fără redevențe (royalty free).</p>",
+ "body": "\n<h2>Ce conține</h2>\n<ul>\n<li>Un singur model de date pentru mesajul unui agent, cu o codificare text (VERNOT-J) și una binară compactă (VERNOT-N).</li>\n<li>Mesaje semnate cu ML-DSA-44 (VERNOT-NQ) și mesaje semnate și criptate cu X-Wing și AES-256-GCM (VERNOT-BQE).</li>\n<li>Reguli anti-replay: verificatorii refuză mesajele expirate și cele repetate.</li>\n<li>Cum circulă mesajele semnate în interiorul MCP și A2A.</li>\n<li>O atestare opțională, prin care un serviciu independent înregistrează că un mesaj a trecut un set de reguli numit, la un moment de încredere.</li>\n</ul>\n\n<h2>Ce nu este</h2>\n<ul>\n<li>Nu este un standard IETF sau un RFC. Un Internet-Draft este un document de lucru pe care îl poate publica oricine.</li>\n<li>Nu este adoptat sau susținut de IETF. Cipher &amp; Row păstrează controlul asupra modificărilor.</li>\n<li>Nu este final. Nimic din specificație nu este final până la versiunea 1.0.</li>\n</ul>\n\n<h2>De ce l-am publicat</h2>\n<p>Specificația se află deja pe acest site și în depozitul deschis. Datatracker-ul îi oferă un nume stabil, care poate fi citat, și un istoric public al fiecărei revizii, în formatul pe care recenzenții și implementatorii îl citesc deja.</p>\n\n<h2>Citiți-l și comentați</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 pe IETF datatracker</a></li>\n<li><a href=\"/spec.html\">Specificația pe acest site</a> și <a href=\"/test-vectors.html\">vectorii de test</a> ai acesteia</li>\n<li><a href=\"/standards.html\">Standardele pe care este construit VERNOT</a></li>\n</ul>",
+ "faq": [
+  [
+   "Ce este draft-cipherandrow-vernot-00?",
+   "Specificația VERNOT, versiunea 0.1, în formatul Internet-Draft al IETF, publicată pe IETF datatracker pe 10 decembrie 2026. Este Informational și a fost depusă de Cipher & Row ca contribuție individuală."
+  ],
+  [
+   "Este VERNOT acum un standard IETF?",
+   "Nu. Oricine poate publica un Internet-Draft. Nu este un standard sau un RFC și niciun grup de lucru IETF nu l-a adoptat."
+  ],
+  [
+   "Există condiții privind brevetele?",
+   "Cipher & Row a depus o declarație de brevet IETF pentru draft: fără redevențe pentru implementatori. Corespunde angajamentului de pe pagina specificației."
+  ],
+  [
+   "Expiră draftul?",
+   "Internet-Draft-urile expiră după șase luni. Acesta expiră pe 13 iunie 2027, dacă nu este înlocuit mai devreme de o nouă revizie."
+  ],
+  [
+   "Cum pot trimite un comentariu?",
+   "Deschideți un issue în depozitul specificației sau scrieți editorului la adresa din draft."
+  ]
+ ]
+}

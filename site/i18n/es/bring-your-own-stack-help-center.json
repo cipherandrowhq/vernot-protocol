@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT en sus propios sistemas, sin A2A ni MCP, y un centro de ayuda",
+  "seoTitle": "Integre VERNOT en sistemas internos propios en cualquier lenguaje y busque en toda la documentación",
+  "description": "Una guía lleva sus sistemas de una clave de sandbox a un primer recibo comprobado, en TypeScript, Python o cualquier lenguaje con el gateway. Y un buscador.",
+  "summary": "Una guía paso a paso para sistemas propios en cualquier lenguaje y un centro de ayuda que busca en toda la documentación y todas las entradas.",
+  "tldr": "<p>Muchos equipos ejecutan sus propios servicios sin A2A ni MCP. La nueva guía <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> los lleva de una clave de sandbox a un primer recibo comprobado: los SDK de TypeScript y Python dentro del proceso, o el gateway autoalojado por HTTP local para Java, Go, .NET y otros lenguajes. Cada ejemplo de código se ejecutó con los paquetes 0.2.0. El nuevo <a href=\"/help.html\">centro de ayuda</a> busca en todas las páginas de la documentación y todas las entradas desde un solo cuadro.</p>",
+  "body": "\n<h2>Tres formas de empezar</h2>\n<ul>\n<li><strong>TypeScript o Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Un solo archivo crea una clave, firma, comprueba, registra la clave, obtiene un sello y comprueba el recibo.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Los mismos cinco pasos.</li>\n<li><strong>Cualquier otro lenguaje.</strong> Ejecute el gateway junto a su servicio. Su código llama en él a <code>POST /v1/sign</code>, <code>POST /v1/verify</code> y <code>GET /v1/receipts/&lt;sha256&gt;</code> por HTTP local. Para una herramienta que no puede modificar, ponga el gateway delante.</li>\n</ul>\n\n<h2>Dónde encaja el sandbox</h2>\n<p>La firma y la comprobación se ejecutan en su código y no necesitan cuenta ni API key. La clave de sandbox es solo para sellos: VERNOT Cloud contrafirma el mensaje, le da una hora y un lugar en el registro de recibos, y usted conserva el recibo. Cualquiera que tenga el mensaje, el recibo y nuestras claves públicas puede comprobarlo más tarde, sin conexión.</p>\n\n<h2>Qué probamos</h2>\n<p>Ejecutamos cada ejemplo tal como está escrito con <code>@vernotprotocol/sdk</code> 0.2.0 y <code>vernot</code> 0.2.0 de PyPI, y los comandos del gateway con un gateway compilado desde el repositorio abierto, contra el código del worker de VERNOT Cloud ejecutado en local. Cada ejecución firmó un mensaje, lo comprobó, registró la clave, obtuvo un sello y comprobó el recibo. Un mensaje enviado dos veces se rechazó la segunda vez como replay.</p>\n\n<h2>Una búsqueda para todo</h2>\n<p>El <a href=\"/help.html\">centro de ayuda</a> busca en cada página de la documentación, sección por sección, y en cada entrada. Escriba un código de error como <code>key_unknown</code>, un lenguaje o una tarea. Sin búsqueda, muestra las tareas habituales: primeros pasos, conectar sus sistemas, claves y comprobación, sellos y recibos, y corregir errores.</p>\n\n<h2>Conviene saber</h2>\n<ul>\n<li>El gateway es una versión preliminar 0.x. Compílelo desde el repositorio abierto y fije su build a un commit.</li>\n<li>Un recibo muestra que un mensaje superó las comprobaciones de VERNOT Cloud en un momento dado. No prueba que el contenido sea cierto.</li>\n<li>Preguntas que la guía no responde: escriba a support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "¿Necesito A2A o MCP para usar VERNOT?",
+      "No. Su código firma un mensaje y la otra parte lo comprueba. El sobre firmado es JSON simple, así que viaja por cualquier llamada HTTP, cola o webhook que ya use."
+    ],
+    [
+      "¿El sandbox es lo mismo que probar VERNOT?",
+      "No exactamente. La firma y la comprobación no necesitan cuenta, así que puede probarlas de inmediato. Una clave de sandbox es solo para sellos de VERNOT Cloud: 1,000 al mes durante 60 días, gratis mientras VERNOT Cloud esté en lista de espera."
+    ],
+    [
+      "¿Y si mi sistema no está en TypeScript ni en Python?",
+      "Ejecute el gateway autoalojado a su lado. El gateway guarda la clave y firma, comprueba y sella. Su código lo llama por HTTP local, así que funciona con cualquier lenguaje."
+    ],
+    [
+      "¿En qué busca el centro de ayuda?",
+      "En cada página de la documentación, sección por sección, y en cada entrada del blog de vernot.dev. Los resultados enlazan directamente con la sección correspondiente."
+    ]
+  ]
+}

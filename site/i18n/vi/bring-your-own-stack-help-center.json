@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT trong hệ thống riêng của bạn, không cần A2A hay MCP, cùng trung tâm trợ giúp",
+  "seoTitle": "Tích hợp VERNOT vào hệ thống nội bộ tùy biến bằng mọi ngôn ngữ, và tìm kiếm mọi tài liệu",
+  "description": "Hướng dẫn mới: từ khóa sandbox đến biên nhận đầu tiên được xác minh, bằng TypeScript, Python hoặc mọi ngôn ngữ qua gateway. Và tìm kiếm mọi tài liệu.",
+  "summary": "Hướng dẫn từng bước cho hệ thống tùy biến bằng mọi ngôn ngữ, và trung tâm trợ giúp tìm kiếm mọi tài liệu và bài viết.",
+  "tldr": "<p>Nhiều đội ngũ tự vận hành dịch vụ mà không dùng A2A hay MCP. Hướng dẫn mới <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> đưa họ từ khóa sandbox đến biên nhận đầu tiên được xác minh: SDK TypeScript và Python chạy trong tiến trình, hoặc gateway tự lưu trữ qua HTTP cục bộ cho Java, Go, .NET và các ngôn ngữ khác. Mọi đoạn mã mẫu đều đã được chạy với các gói 0.2.0. <a href=\"/help.html\">Trung tâm trợ giúp</a> mới tìm kiếm mọi trang tài liệu và bài viết trong một ô.</p>",
+  "body": "\n<h2>Ba cách tích hợp</h2>\n<ul>\n<li><strong>TypeScript hoặc Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Một file tạo khóa, ký, xác minh, đăng ký khóa, đóng dấu thời gian và xác minh biên nhận.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Cũng năm bước đó.</li>\n<li><strong>Mọi ngôn ngữ khác.</strong> Chạy gateway bên cạnh dịch vụ của bạn. Mã của bạn gọi <code>POST /v1/sign</code>, <code>POST /v1/verify</code> và <code>GET /v1/receipts/&lt;sha256&gt;</code> trên gateway qua HTTP cục bộ. Với công cụ bạn không thể sửa, hãy đặt gateway phía trước nó.</li>\n</ul>\n\n<h2>Vai trò của sandbox</h2>\n<p>Việc ký và xác minh chạy trong mã của bạn và không cần tài khoản hay API key. Khóa sandbox chỉ dùng để đóng dấu thời gian: VERNOT Cloud ký xác nhận thêm vào thông điệp, gán cho nó một thời điểm và một vị trí trong nhật ký biên nhận, và bạn giữ biên nhận. Bất kỳ ai có thông điệp, biên nhận và khóa công khai của chúng tôi đều có thể xác minh sau này, ngoại tuyến.</p>\n\n<h2>Những gì chúng tôi đã kiểm thử</h2>\n<p>Chúng tôi chạy từng mẫu đúng như viết với <code>@vernotprotocol/sdk</code> 0.2.0 và <code>vernot</code> 0.2.0 trên PyPI, và các lệnh gateway với gateway được build từ repo mở, trên mã worker của VERNOT Cloud chạy cục bộ. Mỗi lần chạy đều ký một thông điệp, xác minh nó, đăng ký khóa, lấy dấu thời gian và xác minh biên nhận. Một thông điệp gửi hai lần bị từ chối ở lần thứ hai vì là phát lại.</p>\n\n<h2>Một ô tìm kiếm cho mọi thứ</h2>\n<p><a href=\"/help.html\">Trung tâm trợ giúp</a> tìm kiếm mọi trang tài liệu theo từng phần, và mọi bài viết. Hãy gõ một mã lỗi như <code>key_unknown</code>, một ngôn ngữ hoặc một tác vụ. Khi chưa tìm kiếm, trang liệt kê các tác vụ thường gặp: bắt đầu, kết nối hệ thống của bạn, khóa và xác minh, dấu thời gian và biên nhận, và sửa lỗi.</p>\n\n<h2>Cần lưu ý</h2>\n<ul>\n<li>Gateway là bản xem trước 0.x. Hãy build từ repo mở và ghim bản build của bạn theo commit.</li>\n<li>Biên nhận cho thấy một thông điệp đã vượt qua các bước kiểm tra của VERNOT Cloud tại một thời điểm. Nó không chứng minh nội dung là đúng.</li>\n<li>Câu hỏi mà hướng dẫn chưa trả lời: hãy viết thư đến support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Tôi có cần A2A hoặc MCP để dùng VERNOT không?",
+      "Không. Mã của bạn ký thông điệp và phía bên kia xác minh nó. Phong bì đã ký là JSON thuần, nên nó đi qua bất kỳ lệnh gọi HTTP, hàng đợi hoặc webhook nào bạn đang dùng."
+    ],
+    [
+      "Sandbox có giống với việc kiểm thử VERNOT không?",
+      "Không hẳn. Ký và xác minh không cần tài khoản, nên bạn có thể kiểm thử ngay. Khóa sandbox chỉ dùng cho dấu thời gian của VERNOT Cloud: 1,000 lần mỗi tháng trong 60 ngày, miễn phí trong khi VERNOT Cloud còn ở danh sách chờ."
+    ],
+    [
+      "Nếu hệ thống của tôi không viết bằng TypeScript hay Python thì sao?",
+      "Hãy chạy gateway tự lưu trữ bên cạnh hệ thống. Gateway giữ khóa và ký, xác minh, đóng dấu thời gian. Mã của bạn gọi nó qua HTTP cục bộ, nên mọi ngôn ngữ đều dùng được."
+    ],
+    [
+      "Trung tâm trợ giúp tìm kiếm những gì?",
+      "Mọi trang tài liệu, theo từng phần, và mọi bài blog trên vernot.dev. Kết quả dẫn thẳng đến phần khớp."
+    ]
+  ]
+}

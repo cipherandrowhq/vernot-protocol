@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT dalam sistem anda sendiri, tanpa A2A atau MCP, serta pusat bantuan",
+  "seoTitle": "Tambah VERNOT pada sistem dalaman tersuai dalam mana-mana bahasa, dan cari semua dokumen",
+  "description": "Panduan baharu: dari kunci sandbox ke resit pertama yang disahkan, dalam TypeScript, Python atau mana-mana bahasa melalui gateway. Dan cari semua dokumen.",
+  "summary": "Panduan langkah demi langkah untuk sistem tersuai dalam mana-mana bahasa, dan pusat bantuan yang mencari semua dokumen dan hantaran.",
+  "tldr": "<p>Banyak pasukan menjalankan perkhidmatan sendiri tanpa A2A atau MCP. Panduan baharu <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> membawa mereka dari kunci sandbox ke resit pertama yang disahkan: SDK TypeScript dan Python dalam proses, atau gateway hos sendiri melalui HTTP setempat untuk Java, Go, .NET dan bahasa lain. Setiap contoh kod telah dijalankan dengan pakej 0.2.0. <a href=\"/help.html\">Pusat bantuan</a> baharu mencari setiap halaman dokumentasi dan hantaran dalam satu kotak.</p>",
+  "body": "\n<h2>Tiga cara bermula</h2>\n<ul>\n<li><strong>TypeScript atau Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Satu fail mencipta kunci, menandatangani, mengesahkan, mendaftarkan kunci, mengecap dan mengesahkan resit.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Lima langkah yang sama.</li>\n<li><strong>Mana-mana bahasa lain.</strong> Jalankan gateway di sebelah perkhidmatan anda. Kod anda memanggil <code>POST /v1/sign</code>, <code>POST /v1/verify</code> dan <code>GET /v1/receipts/&lt;sha256&gt;</code> padanya melalui HTTP setempat. Untuk alat yang tidak dapat anda ubah, letakkan gateway di hadapannya.</li>\n</ul>\n\n<h2>Peranan sandbox</h2>\n<p>Penandatanganan dan pengesahan berjalan dalam kod anda dan tidak memerlukan akaun atau API key. Kunci sandbox hanya untuk cap: VERNOT Cloud menandatangani balas mesej itu, memberinya masa dan tempat dalam log resit, dan anda menyimpan resit itu. Sesiapa yang mempunyai mesej, resit dan kunci awam kami boleh mengesahkannya kemudian, secara luar talian.</p>\n\n<h2>Apa yang kami uji</h2>\n<p>Kami menjalankan setiap contoh seperti yang ditulis dengan <code>@vernotprotocol/sdk</code> 0.2.0 dan <code>vernot</code> 0.2.0 di PyPI, dan arahan gateway dengan gateway yang dibina daripada repo terbuka, terhadap kod worker VERNOT Cloud yang dijalankan secara setempat. Setiap larian menandatangani mesej, mengesahkannya, mendaftarkan kunci, mendapatkan cap dan mengesahkan resit. Mesej yang dihantar dua kali ditolak pada kali kedua sebagai replay.</p>\n\n<h2>Satu carian untuk semuanya</h2>\n<p><a href=\"/help.html\">Pusat bantuan</a> mencari setiap halaman dokumentasi bahagian demi bahagian, dan setiap hantaran. Taip kod ralat seperti <code>key_unknown</code>, bahasa atau tugas. Tanpa carian, ia menyenaraikan tugas biasa: bermula, menyambungkan sistem anda, kunci dan pengesahan, cap dan resit, serta membetulkan ralat.</p>\n\n<h2>Perlu diketahui</h2>\n<ul>\n<li>Gateway ialah pratonton 0.x. Bina daripada repo terbuka dan tetapkan binaan anda mengikut commit.</li>\n<li>Resit menunjukkan mesej lulus semakan VERNOT Cloud pada satu masa. Ia tidak membuktikan kandungannya benar.</li>\n<li>Soalan yang tidak dijawab oleh panduan: tulis kepada support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Adakah saya perlukan A2A atau MCP untuk menggunakan VERNOT?",
+      "Tidak. Kod anda menandatangani mesej dan pihak lain mengesahkannya. Sampul yang ditandatangani ialah JSON biasa, jadi ia boleh melalui mana-mana panggilan HTTP, baris gilir atau webhook yang sudah anda gunakan."
+    ],
+    [
+      "Adakah sandbox sama dengan menguji VERNOT?",
+      "Tidak sepenuhnya. Penandatanganan dan pengesahan tidak memerlukan akaun, jadi anda boleh mengujinya serta-merta. Kunci sandbox hanya untuk cap VERNOT Cloud: 1,000 sebulan selama 60 hari, percuma selagi VERNOT Cloud dalam senarai menunggu."
+    ],
+    [
+      "Bagaimana jika sistem saya bukan dalam TypeScript atau Python?",
+      "Jalankan gateway hos sendiri di sebelahnya. Gateway memegang kunci dan menandatangani, mengesahkan serta mengecap. Kod anda memanggilnya melalui HTTP setempat, jadi mana-mana bahasa boleh digunakan."
+    ],
+    [
+      "Apa yang dicari oleh pusat bantuan?",
+      "Setiap halaman dokumentasi, bahagian demi bahagian, dan setiap hantaran blog di vernot.dev. Hasil carian memaut terus ke bahagian yang sepadan."
+    ]
+  ]
+}

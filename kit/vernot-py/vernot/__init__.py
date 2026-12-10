@@ -11,6 +11,7 @@ from .spiffe import SpiffeCheck, check_spiffe_caller, parse_spiffe_id
 from .owner import OWNER_DOC_PATH, OwnerCheck, OwnerDomainChecker, owner_document
 from .stamp import JsonFileStampStore, MemoryStampStore, QueuedStamp, StampOutcome, Stamper, register_agent_key
 from .trail import Trail, TrailReport, load_trail, redact_trail, verify_trail
+from .session import SessionReport, SessionStamper, session_head, verify_session
 from .identity_file import default_identity_path, load_or_create_identity
 from .blind import BLIND_RULE_SET, blind_digest_hex, blind_stamp_request
 from .a2a_card import sign_agent_card, verify_agent_card
@@ -25,7 +26,8 @@ __all__ = [
     "fresh_id", "new_message", "MESSAGE_TYPES", "public_record", "KeyRecord", "ReplayGuard", "StaticKeyResolver", "VerifyResult",
     "SpiffeCheck", "check_spiffe_caller", "parse_spiffe_id", "OWNER_DOC_PATH", "OwnerCheck", "OwnerDomainChecker",
     "owner_document", "JsonFileStampStore", "MemoryStampStore", "QueuedStamp", "StampOutcome", "Stamper", "register_agent_key",
-    "Trail", "TrailReport", "load_trail", "redact_trail", "verify_trail", "default_identity_path", "load_or_create_identity",
+    "Trail", "TrailReport", "load_trail", "redact_trail", "verify_trail",
+    "SessionStamper", "SessionReport", "verify_session", "session_head", "default_identity_path", "load_or_create_identity",
     "BLIND_RULE_SET", "blind_digest_hex", "blind_stamp_request",
     "sign_agent_card", "verify_agent_card",
     "issue_grant", "verify_delegation", "check_message_delegation",
@@ -33,4 +35,4 @@ __all__ = [
     "sign_approval", "verify_approval", "parse_approval", "approval_hash", "action_target", "note_hash",
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
 ]
-__version__ = "0.2.0"
+__version__ = "0.2.1"

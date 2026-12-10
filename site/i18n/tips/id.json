@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Set aturan",
-      "text": "Pemeriksaan yang kami jalankan sebelum memberi stamp, misalnya agen mana yang boleh mengirim jenis pesan apa, dan kepada siapa.",
-      "src": "487a80a6354c"
+      "text": "Pemeriksaan tetap yang kami jalankan sebelum memberi stamp: tanda tangan, bahwa key terdaftar dan valid, dan bahwa key boleh menandatangani format ini. Setiap receipt menyebut set dan versinya.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Blind stamping",
@@ -68,11 +68,6 @@
       "term": "Gateway self-hosted",
       "text": "Program gratis yang Anda jalankan di samping layanan Anda sendiri. Program ini menandatangani dan memeriksa lalu lintas mereka, jadi Anda tidak perlu mengubah kodenya.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Retensi",
-      "text": "Berapa lama kami menyimpan tanda terima Anda. Setiap paket menyimpannya 7 tahun; add-on ini menyimpannya lebih lama.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Key di KMS cloud",

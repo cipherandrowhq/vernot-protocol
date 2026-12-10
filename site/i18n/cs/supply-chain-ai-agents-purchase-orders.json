@@ -1,23 +1,23 @@
 {
- "src": "43890a09bf9a",
- "title": "AI agenti v dodavatelském řetězci: prokažte, kdo vydal objednávku",
- "seoTitle": "AI agenti v dodavatelském řetězci: podepsané objednávky a zprávy dodavatelům, které lze prokázat",
- "description": "Agenti nákupu a plánování dnes vydávají objednávky a potvrzují dodávky. Když dodavatel zpochybní cenu nebo množství, podepsané zprávy agentů ukážou přesně, co bylo odesláno, kterým agentem a kdy.",
- "summary": "Plánovací a nákupní agenti posílají objednávky agentům dodavatelů. Podepsaná zpráva rozhodne spor „tohle jste neobjednali“.",
- "tldr": "<p>Agenti plánování a nákupu v dodavatelském řetězci dnes připravují a vydávají objednávky, přijímají potvrzení dodavatelů a přeplánovávají dodávky. Když se něco pokazí, spor je o tom, co bylo skutečně odesláno: množství, cena, datum a zda agent smí takovou zprávu poslat. VERNOT podepíše každou objednávku a potvrzení klíčem odesílajícího agenta, sváže ji s příjemcem a odmítá přehrání, takže vydanou objednávku nelze změnit ani poslat dvakrát. Razítko přidá nezávislý čas, který mohou ověřit obě strany.</p>",
- "body": "\n<h2>Co se pokazí</h2>\n<p>Plánovací agent vydá „PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December“. Systém dodavatele ukazuje 400 kusů, nebo $3.51, nebo objednávka dorazí dvakrát. Každá strana má logy. Logy jedné strany nic neprokazují té druhé.</p>\n<p>Agenti přidávají dvě nové otázky: smí tento agent vydat objednávku takové velikosti a pocházela zpráva, podle které dodavatel jednal, vůbec od našeho agenta?</p>\n\n<h2>Podepsané objednávky a potvrzení</h2>\n<ul>\n<li><b>Každá objednávka je podepsána</b> klíčem ML-DSA vydávajícího agenta a podpis pokrývá všechna pole. Změněné množství nebo cena ověření nepřežijí.</li>\n<li><b>Každá objednávka je adresována</b> klíči jednoho dodavatele. Objednávka přehraná jinému dodavateli nebo odeslaná dvakrát se odmítne.</li>\n<li><b>Potvrzení dodavatele je podepsáno</b> a jmenuje objednávku, kterou potvrzuje.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Razítko</a> (stamp)</b> dá oběma stranám stejný nezávislý čas a doklad (receipt), který může každá ověřit, aniž by musela důvěřovat systémům té druhé.</li>\n</ul>\n\n<h2>Limity toho, co smí agent dělat</h2>\n<p>Týmy obvykle omezují, co smí nákupní agent vydat samostatně. Dnes ta kontrola žije ve vašich vlastních systémech; zaznamenejte verzi politiky do podepsané zprávy, abyste mohli ukázat, který limit platil. Razítka mohou v placených tarifech spouštět i vaše vlastní pravidla, například které agenty smí posílat které typy zpráv komu.</p>\n\n<h2>Kde začít</h2>\n<p>Začněte zprávami, které stojí peníze, když se pokazí: vydání objednávek nad určitý práh, změny cen a změny termínů dodání. <a href=\"/quickstart.html\">Rychlý start</a> podepíše první zprávu za pár minut.</p>\n<p class=\"small\">VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu. Podepisuje algoritmem ML-DSA-44. Nic z toho není právní poradenství.</p>\n",
- "faq": [
-  [
-   "Co dělají AI agenti v dodavatelských řetězcích?",
-   "Plánování poptávky a nabídky, nákupní požadavky a objednávky, komunikaci s dodavateli, stav objednávek a přeplánování dodávek. Velcí dodavatelé ERP dnes pro tyto úkoly dodávají agenty."
-  ],
-  [
-   "Nepodepisuje objednávky už EDI?",
-   "EDI přes AS2 dokáže podepisovat a šifrovat zprávy mezi obchodními partnery a to zůstává. Zprávy mezi agenty, chat s agenty dodavatelů a volání API mezi agenty obvykle leží mimo AS2. VERNOT pokrývá ty a přidává vazbu na příjemce, kontroly přehrání a nezávislá časová razítka."
-  ],
-  [
-   "Jde o zabezpečení softwarového dodavatelského řetězce?",
-   "Ne. Tento článek je o fyzickém zboží: objednávkách, dodavatelích a dodávkách. K sestavení softwaru viz náš článek o in-toto."
+  "src": "b944fc901b48",
+  "title": "AI agenti v dodavatelském řetězci: prokažte, kdo vydal objednávku",
+  "seoTitle": "AI agenti v dodavatelském řetězci: podepsané objednávky a zprávy dodavatelům, které lze prokázat",
+  "description": "Agenti nákupu a plánování dnes vydávají objednávky a potvrzují dodávky. Když dodavatel zpochybní cenu nebo množství, podepsané zprávy agentů ukážou přesně, co bylo odesláno, kterým agentem a kdy.",
+  "summary": "Plánovací a nákupní agenti posílají objednávky agentům dodavatelů. Podepsaná zpráva rozhodne spor „tohle jste neobjednali“.",
+  "tldr": "<p>Agenti plánování a nákupu v dodavatelském řetězci dnes připravují a vydávají objednávky, přijímají potvrzení dodavatelů a přeplánovávají dodávky. Když se něco pokazí, spor je o tom, co bylo skutečně odesláno: množství, cena, datum a zda agent smí takovou zprávu poslat. VERNOT podepíše každou objednávku a potvrzení klíčem odesílajícího agenta, sváže ji s příjemcem a odmítá přehrání, takže vydanou objednávku nelze změnit ani poslat dvakrát. Razítko přidá nezávislý čas, který mohou ověřit obě strany.</p>",
+  "body": "\n<h2>Co se pokazí</h2>\n<p>Plánovací agent vydá „PO-77310: 4,000 units of part 88-1042 at $3.15, deliver to plant 2 by 19 December“. Systém dodavatele ukazuje 400 kusů, nebo $3.51, nebo objednávka dorazí dvakrát. Každá strana má logy. Logy jedné strany nic neprokazují té druhé.</p>\n<p>Agenti přidávají dvě nové otázky: smí tento agent vydat objednávku takové velikosti a pocházela zpráva, podle které dodavatel jednal, vůbec od našeho agenta?</p>\n\n<h2>Podepsané objednávky a potvrzení</h2>\n<ul>\n<li><b>Každá objednávka je podepsána</b> klíčem ML-DSA vydávajícího agenta a podpis pokrývá všechna pole. Změněné množství nebo cena ověření nepřežijí.</li>\n<li><b>Každá objednávka je adresována</b> klíči jednoho dodavatele. Objednávka přehraná jinému dodavateli nebo odeslaná dvakrát se odmítne.</li>\n<li><b>Potvrzení dodavatele je podepsáno</b> a jmenuje objednávku, kterou potvrzuje.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Razítko</a> (stamp)</b> dá oběma stranám stejný nezávislý čas a doklad (receipt), který může každá ověřit, aniž by musela důvěřovat systémům té druhé.</li>\n</ul>\n\n<h2>Limity toho, co smí agent dělat</h2>\n<p>Týmy obvykle omezují, co smí nákupní agent vydat samostatně. Dnes ta kontrola žije ve vašich vlastních systémech; zaznamenejte verzi politiky do podepsané zprávy, abyste mohli ukázat, který limit platil.</p>\n\n<h2>Kde začít</h2>\n<p>Začněte zprávami, které stojí peníze, když se pokazí: vydání objednávek nad určitý práh, změny cen a změny termínů dodání. <a href=\"/quickstart.html\">Rychlý start</a> podepíše první zprávu za pár minut.</p>\n<p class=\"small\">VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, bez externího auditu. Podepisuje algoritmem ML-DSA-44. Nic z toho není právní poradenství.</p>\n",
+  "faq": [
+    [
+      "Co dělají AI agenti v dodavatelských řetězcích?",
+      "Plánování poptávky a nabídky, nákupní požadavky a objednávky, komunikaci s dodavateli, stav objednávek a přeplánování dodávek. Velcí dodavatelé ERP dnes pro tyto úkoly dodávají agenty."
+    ],
+    [
+      "Nepodepisuje objednávky už EDI?",
+      "EDI přes AS2 dokáže podepisovat a šifrovat zprávy mezi obchodními partnery a to zůstává. Zprávy mezi agenty, chat s agenty dodavatelů a volání API mezi agenty obvykle leží mimo AS2. VERNOT pokrývá ty a přidává vazbu na příjemce, kontroly přehrání a nezávislá časová razítka."
+    ],
+    [
+      "Jde o zabezpečení softwarového dodavatelského řetězce?",
+      "Ne. Tento článek je o fyzickém zboží: objednávkách, dodavatelích a dodávkách. K sestavení softwaru viz náš článek o in-toto."
+    ]
   ]
- ]
 }

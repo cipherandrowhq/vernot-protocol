@@ -12,6 +12,11 @@
  * Blind mode (spec 10.4.1, the default): the wire is turned into a blind request (key_id, mu,
  * signature) before anything is sent or queued, so message content never leaves this process.
  * blind: false sends the full wire; the account must have opted in to full stamps.
+ *
+ * mode "background": stamp() only queues and returns `pending` at once, with no network call,
+ * so an agent loop never waits on the service. The queue is sent beside the loop; flush() sends
+ * what is due, close() sends everything it can before shutdown. A stamp that will never get a
+ * receipt (refused, cap reached, queue full) is counted in stats().dropped and passed to onError.
  */
 import { blindStampRequest } from "./receipts/blind";
 import type { AnyEnvelope } from "./sdk";
@@ -63,6 +68,19 @@ export interface StamperConfig {
   /** The signing key's public key, for blind requests (mu binds it). stamp() can also take it per call. */
   signerPublicKey?: Uint8Array;
   onRejected?: (id: string, reason: string) => void;
+  /** "inline" (default): stamp() tries the service before it returns. "background": stamp() only queues. */
+  mode?: "inline" | "background";
+  /** Called once for each stamp that will never get a receipt: refused, cap reached or queue full. */
+  onError?: (id: string, reason: string) => void;
+}
+
+export interface StamperStats {
+  /** Receipts received. */
+  stamped: number;
+  /** Stamps that will never get a receipt (refused, cap reached, queue full). */
+  dropped: number;
+  /** Stamps waiting in the queue. */
+  pending: number;
 }
 
 /** The signed bytes to stamp: the wire itself, an envelope's base64url `wire`, or the envelope. */
@@ -99,6 +117,11 @@ export class Stamper {
   private readonly random: () => number;
   private flushing: Promise<number> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private wake: ReturnType<typeof setTimeout> | null = null;
+  private closed = false;
+  private counts = { stamped: 0, dropped: 0 };
+  private lastRunDown = false;
+  private storeLock: Promise<unknown> = Promise.resolve();
 
   constructor(cfg: StamperConfig) {
     this.cfg = { baseDelayMs: 2_000, maxDelayMs: 300_000, timeoutMs: 10_000, maxQueue: 10_000, ...cfg };
@@ -120,17 +143,82 @@ export class Stamper {
       wire = blindStampRequest(signedWire, pk);
     }
     const id = await wireId(wire);
+    if (this.cfg.mode === "background") {
+      if (this.closed) { this.drop(id, "stamper_closed"); return { status: "queue_full", id }; }
+      const out = await this.enqueue(id, wire, "queued", 0);
+      if (out.status === "queue_full") this.drop(id, "queue_full");
+      else this.kick(0);
+      return out;
+    }
     const r = await this.send(wire);
-    if (r.kind === "ok") return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth };
-    if (r.kind === "refused") return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) };
-    if (r.kind === "cap") return { status: "cap_reached", message: r.message };
-    const items = await this.store.load();
-    if (items.some((x) => x.id === id)) return { status: "pending", id, reason: r.reason };
-    if (items.length >= this.cfg.maxQueue) return { status: "queue_full", id };
-    const t = this.now();
-    items.push({ id, wire: b64(wire), queuedAt: t, attempts: 1, nextAttemptAt: t + this.delay(1), lastError: r.reason });
-    await this.store.save(items);
-    return { status: "pending", id, reason: r.reason };
+    if (r.kind === "ok") { this.counts.stamped++; return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth }; }
+    if (r.kind === "refused") { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
+    if (r.kind === "cap") { this.drop(id, "monthly_cap_reached"); return { status: "cap_reached", message: r.message }; }
+    const out = await this.enqueue(id, wire, r.reason, this.delay(1));
+    if (out.status === "queue_full") this.drop(id, "queue_full");
+    return out;
+  }
+
+  /** Receipts received, stamps dropped and stamps still queued. */
+  async stats(): Promise<StamperStats> {
+    return { ...this.counts, pending: (await this.store.load()).length };
+  }
+
+  /**
+   * For shutdown: sends every queued stamp, retrying until the queue is empty or `timeoutMs`
+   * (default 10 s) passes, then stops. Returns how many are still pending; a durable store keeps them.
+   */
+  async close(opts: { timeoutMs?: number } = {}): Promise<number> {
+    this.closed = true;
+    this.stop();
+    if (this.wake) clearTimeout(this.wake);
+    this.wake = null;
+    const end = this.now() + (opts.timeoutMs ?? 10_000);
+    let left = await this.flush({ force: true });
+    while (left > 0 && this.now() < end) {
+      await new Promise((r) => setTimeout(r, Math.min(this.cfg.baseDelayMs, Math.max(0, end - this.now()))));
+      left = await this.flush({ force: true });
+    }
+    return left;
+  }
+
+  /** Runs one read-modify-write of the store at a time, so a stamp queued during a flush is never lost. */
+  private withStore<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.storeLock.catch(() => {}).then(fn);
+    this.storeLock = run;
+    return run;
+  }
+
+  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number): Promise<StampOutcome> {
+    return this.withStore(async () => {
+      const items = await this.store.load();
+      if (items.some((x) => x.id === id)) return { status: "pending", id, reason };
+      if (items.length >= this.cfg.maxQueue) return { status: "queue_full", id };
+      const t = this.now();
+      items.push({ id, wire: b64(wire), queuedAt: t, attempts: wait === 0 ? 0 : 1, nextAttemptAt: t + wait, lastError: reason });
+      await this.store.save(items);
+      return { status: "pending", id, reason };
+    });
+  }
+
+  private drop(id: string, reason: string): void {
+    this.counts.dropped++;
+    this.cfg.onError?.(id, reason);
+  }
+
+  /** Background mode: runs a flush after `ms`, then again when the next queued stamp is due. */
+  private kick(ms: number): void {
+    if (this.closed || this.wake) return;
+    this.wake = setTimeout(() => {
+      this.wake = null;
+      void this.flush().then(async () => {
+        const next = (await this.store.load()).reduce((m, x) => Math.min(m, x.nextAttemptAt), Infinity);
+        // When the service was unreachable, wait before trying the stamps that run skipped.
+        const floor = this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0;
+        if (Number.isFinite(next)) this.kick(Math.max(floor, next - this.now()));
+      }).catch(() => {});
+    }, ms);
+    (this.wake as { unref?: () => void }).unref?.();
   }
 
   /** Stamps still waiting, oldest first. */
@@ -164,18 +252,22 @@ export class Stamper {
       // After one unreachable answer in this run, push the rest back without calling again.
       if (down || (!force && it.nextAttemptAt > this.now())) { keep.push(it); continue; }
       const r = await this.send(unb64(it.wire));
-      if (r.kind === "ok") { this.cfg.onReceipt?.(it.id, r.receipt); continue; }
-      if (r.kind === "refused") { this.cfg.onRejected?.(it.id, r.reason); continue; }
-      if (r.kind === "cap") { this.cfg.onRejected?.(it.id, "monthly_cap_reached"); continue; }
+      if (r.kind === "ok") { this.counts.stamped++; this.cfg.onReceipt?.(it.id, r.receipt); continue; }
+      if (r.kind === "refused") { this.cfg.onRejected?.(it.id, r.reason); this.drop(it.id, r.reason); continue; }
+      if (r.kind === "cap") { this.cfg.onRejected?.(it.id, "monthly_cap_reached"); this.drop(it.id, "monthly_cap_reached"); continue; }
       const attempts = it.attempts + 1;
       keep.push({ ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError: r.reason });
       down = true;
     }
+    this.lastRunDown = down;
     // Stamps queued while this run was sending are kept too.
-    const now = await this.store.load();
-    const seen = new Set(items.map((x) => x.id));
-    await this.store.save([...keep, ...now.filter((x) => !seen.has(x.id))]);
-    return keep.length + now.filter((x) => !seen.has(x.id)).length;
+    return this.withStore(async () => {
+      const now = await this.store.load();
+      const seen = new Set(items.map((x) => x.id));
+      const added = now.filter((x) => !seen.has(x.id));
+      await this.store.save([...keep, ...added]);
+      return keep.length + added.length;
+    });
   }
 
   /** Full jitter: a random delay up to base * 2^(attempt-1), capped. */

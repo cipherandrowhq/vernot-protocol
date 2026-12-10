@@ -179,7 +179,7 @@ export const CMP_ROWS = [
     ["yes", "Open source", SIG_ABOUT],
   ]],
   ["Standards status", [
-    ["part", "Spec 0.1; Internet-Draft written, not yet submitted"],
+    ["part", "Spec 0.1; individual Internet-Draft", SITE.ietf],
     ["part", "Individual Internet-Draft", ASQ_PYPI],
     ["no", "Submission planned"],
     ["unk", "Not stated"],

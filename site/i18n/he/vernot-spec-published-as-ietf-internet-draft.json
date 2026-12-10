@@ -1,0 +1,31 @@
+{
+ "src": "6705ccea018c",
+ "title": "מפרט VERNOT הוא עכשיו IETF Internet-Draft",
+ "seoTitle": "draft-cipherandrow-vernot-00: מפרט VERNOT פורסם כ-IETF Internet-Draft",
+ "description": "מפרט VERNOT נמצא ב-IETF datatracker בשם draft-cipherandrow-vernot-00, Internet-Draft אישי. מה הוא מכסה, מה הוא אינו, ואיך להגיב עליו.",
+ "summary": "המפרט זמין עכשיו לציבור ב-IETF datatracker, שם כל אחד יכול לקרוא אותו, לצטט אותו ולהגיב עליו.",
+ "tldr": "<p>ב-10 בדצמבר 2026 פרסמנו את מפרט VERNOT כ-IETF Internet-Draft אישי, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. הוא מכסה את מודל ההודעות, ארבעת הקידודים, חתימה ב-ML-DSA-44, הצפנה ב-X-Wing, כללים נגד שידור חוזר (replay) ואת האישור האופציונלי (attestation). Internet-Draft הוא מסמך עבודה. הוא אינו תקן של IETF ואינו RFC, ו-IETF לא אימצה ולא אישרה אותו. יחד איתו הגשנו הצהרת פטנטים ללא תמלוגים (royalty free).</p>",
+ "body": "\n<h2>מה יש בו</h2>\n<ul>\n<li>מודל נתונים אחד להודעת סוכן, עם קידוד טקסטואלי (VERNOT-J) וקידוד בינארי קומפקטי (VERNOT-N).</li>\n<li>הודעות חתומות ב-ML-DSA-44 (VERNOT-NQ), והודעות חתומות ומוצפנות ב-X-Wing וב-AES-256-GCM (VERNOT-BQE).</li>\n<li>כללים נגד שידור חוזר: מאמתים דוחים הודעות ישנות והודעות חוזרות.</li>\n<li>איך הודעות חתומות עוברות בתוך MCP ו-A2A.</li>\n<li>אישור אופציונלי, שבו שירות בלתי תלוי מתעד שהודעה עברה מערכת כללים מוגדרת בשם בזמן מהימן.</li>\n</ul>\n\n<h2>מה הוא אינו</h2>\n<ul>\n<li>אינו תקן של IETF ואינו RFC. Internet-Draft הוא מסמך עבודה שכל אחד יכול לפרסם.</li>\n<li>לא אומץ ולא אושר על ידי IETF. Cipher &amp; Row שומרת על השליטה בשינויים.</li>\n<li>אינו סופי. שום דבר במפרט אינו סופי עד גרסה 1.0.</li>\n</ul>\n\n<h2>למה פרסמנו אותו</h2>\n<p>המפרט כבר נמצא באתר הזה ובמאגר הפתוח. ה-datatracker נותן לו שם יציב שאפשר לצטט והיסטוריה ציבורית של כל גרסה, בפורמט שסוקרים ומממשים כבר קוראים.</p>\n\n<h2>קראו אותו והגיבו</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 ב-IETF datatracker</a></li>\n<li><a href=\"/spec.html\">המפרט באתר הזה</a> ו<a href=\"/test-vectors.html\">וקטורי הבדיקה</a> שלו</li>\n<li><a href=\"/standards.html\">התקנים ש-VERNOT בנוי עליהם</a></li>\n</ul>",
+ "faq": [
+  [
+   "מהו draft-cipherandrow-vernot-00?",
+   "מפרט VERNOT, גרסה 0.1, בפורמט Internet-Draft של IETF, שפורסם ב-IETF datatracker ב-10 בדצמבר 2026. הוא בסטטוס Informational והוגש על ידי Cipher & Row כהגשה אישית."
+  ],
+  [
+   "האם VERNOT הוא עכשיו תקן של IETF?",
+   "לא. כל אחד יכול לפרסם Internet-Draft. הוא אינו תקן ואינו RFC, ואף קבוצת עבודה של IETF לא אימצה אותו."
+  ],
+  [
+   "האם יש תנאי פטנטים?",
+   "Cipher & Row הגישה ל-IETF הצהרת פטנטים עבור הטיוטה: ללא תמלוגים למממשים. היא תואמת את ההתחייבות שבדף המפרט."
+  ],
+  [
+   "האם תוקף הטיוטה פג?",
+   "תוקפם של Internet-Drafts פג אחרי שישה חודשים. תוקפה של טיוטה זו יפוג ב-13 ביוני 2027, אלא אם גרסה חדשה תחליף אותה קודם לכן."
+  ],
+  [
+   "איך אפשר להגיב?",
+   "פתחו issue במאגר המפרט, או כתבו לעורך בכתובת שמופיעה בטיוטה."
+  ]
+ ]
+}

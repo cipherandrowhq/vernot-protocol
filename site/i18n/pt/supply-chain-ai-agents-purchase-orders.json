@@ -1,23 +1,23 @@
 {
- "src": "43890a09bf9a",
- "title": "Agentes de IA na cadeia de suprimentos: prove quem liberou o pedido de compra",
- "seoTitle": "Agentes de IA na cadeia de suprimentos: pedidos de compra e mensagens de fornecedores assinados que você pode provar",
- "description": "Agentes de compras e de planejamento hoje liberam pedidos de compra e confirmam entregas. Quando um fornecedor contesta um preço ou uma quantidade, as mensagens assinadas dos agentes mostram exatamente o que foi enviado, por qual agente e quando.",
- "summary": "Agentes de planejamento e de compras enviam pedidos aos agentes dos fornecedores. Uma mensagem assinada encerra o \"não foi isso que você pediu\".",
- "tldr": "<p>Os agentes de planejamento e de compras da cadeia de suprimentos hoje redigem e liberam pedidos de compra, aceitam confirmações de fornecedores e reprogramam entregas. Quando algo dá errado, a disputa é sobre o que foi realmente enviado: a quantidade, o preço, a data e se o agente tinha permissão para enviar. O VERNOT assina cada pedido e confirmação com a chave do agente que envia, vincula ao destinatário e recusa replays, de modo que um PO liberado não pode ser alterado nem enviado duas vezes. Um carimbo acrescenta uma hora independente que os dois lados podem conferir.</p>",
- "body": "\n<h2>O que dá errado</h2>\n<p>Um agente de planejamento libera \"PO-77310: 4.000 unidades da peça 88-1042 a $3.15, entregar na fábrica 2 até 19 de dezembro\". O sistema do fornecedor mostra 400 unidades, ou $3.51, ou o pedido chega duas vezes. Cada lado tem logs. Os logs de um lado não provam nada para o outro.</p>\n<p>Os agentes trazem duas perguntas novas: este agente tinha permissão para liberar um pedido deste tamanho e a mensagem sobre a qual o fornecedor agiu veio mesmo do nosso agente?</p>\n\n<h2>Pedidos e confirmações assinados</h2>\n<ul>\n<li><b>Cada pedido é assinado</b> pela chave ML-DSA do agente que o libera, cobrindo todos os campos. Uma quantidade ou um preço alterados falham na verificação.</li>\n<li><b>Cada pedido é endereçado</b> à chave de um fornecedor. Um pedido reenviado a outro fornecedor, ou enviado duas vezes, é recusado.</li>\n<li><b>A confirmação do fornecedor é assinada</b> e nomeia o pedido que confirma.</li>\n<li><b>Um <a href=\"https://cipherandrow.com/how-it-works.html\">carimbo</a></b> dá aos dois lados a mesma hora independente e um recibo que cada um pode verificar, sem confiar nos sistemas do outro.</li>\n</ul>\n\n<h2>Limites do que um agente pode fazer</h2>\n<p>As equipes costumam limitar o que um agente de compras pode liberar sozinho. Hoje essa verificação fica nos seus próprios sistemas; registre a versão da política na mensagem assinada para poder mostrar qual limite se aplicou. Os carimbos também podem executar as suas próprias regras nos planos pagos, por exemplo quais agentes podem enviar quais tipos de mensagem a quem.</p>\n\n<h2>Por onde começar</h2>\n<p>Comece pelas mensagens que custam dinheiro quando dão errado: liberações de PO acima de um limite, mudanças de preço e mudanças de data de entrega. O <a href=\"/quickstart.html\">início rápido</a> assina uma primeira mensagem em poucos minutos.</p>\n<p class=\"small\">O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44. Nada aqui é aconselhamento jurídico.</p>",
- "faq": [
-  [
-   "O que os agentes de IA fazem nas cadeias de suprimentos?",
-   "Planejamento de demanda e de suprimento, requisições de compra e pedidos de compra, comunicação com fornecedores, status de pedidos e reprogramação de entregas. Os principais fornecedores de ERP já oferecem agentes para essas tarefas."
-  ],
-  [
-   "O EDI já não assina pedidos?",
-   "O EDI sobre AS2 pode assinar e criptografar mensagens entre parceiros comerciais, e isso continua. As mensagens entre agentes, o chat com agentes de fornecedores e as chamadas de API entre agentes geralmente ficam fora do AS2. O VERNOT cobre essas, e acrescenta vínculo com o destinatário, verificações de replay e carimbos de tempo independentes."
-  ],
-  [
-   "Isto é sobre segurança da cadeia de suprimentos de software?",
-   "Não. Este post trata de bens físicos: pedidos, fornecedores e entregas. Para builds de software, veja o nosso post sobre o in-toto."
+  "src": "b944fc901b48",
+  "title": "Agentes de IA na cadeia de suprimentos: prove quem liberou o pedido de compra",
+  "seoTitle": "Agentes de IA na cadeia de suprimentos: pedidos de compra e mensagens de fornecedores assinados que você pode provar",
+  "description": "Agentes de compras e de planejamento hoje liberam pedidos de compra e confirmam entregas. Quando um fornecedor contesta um preço ou uma quantidade, as mensagens assinadas dos agentes mostram exatamente o que foi enviado, por qual agente e quando.",
+  "summary": "Agentes de planejamento e de compras enviam pedidos aos agentes dos fornecedores. Uma mensagem assinada encerra o \"não foi isso que você pediu\".",
+  "tldr": "<p>Os agentes de planejamento e de compras da cadeia de suprimentos hoje redigem e liberam pedidos de compra, aceitam confirmações de fornecedores e reprogramam entregas. Quando algo dá errado, a disputa é sobre o que foi realmente enviado: a quantidade, o preço, a data e se o agente tinha permissão para enviar. O VERNOT assina cada pedido e confirmação com a chave do agente que envia, vincula ao destinatário e recusa replays, de modo que um PO liberado não pode ser alterado nem enviado duas vezes. Um carimbo acrescenta uma hora independente que os dois lados podem conferir.</p>",
+  "body": "\n<h2>O que dá errado</h2>\n<p>Um agente de planejamento libera \"PO-77310: 4.000 unidades da peça 88-1042 a $3.15, entregar na fábrica 2 até 19 de dezembro\". O sistema do fornecedor mostra 400 unidades, ou $3.51, ou o pedido chega duas vezes. Cada lado tem logs. Os logs de um lado não provam nada para o outro.</p>\n<p>Os agentes trazem duas perguntas novas: este agente tinha permissão para liberar um pedido deste tamanho e a mensagem sobre a qual o fornecedor agiu veio mesmo do nosso agente?</p>\n\n<h2>Pedidos e confirmações assinados</h2>\n<ul>\n<li><b>Cada pedido é assinado</b> pela chave ML-DSA do agente que o libera, cobrindo todos os campos. Uma quantidade ou um preço alterados falham na verificação.</li>\n<li><b>Cada pedido é endereçado</b> à chave de um fornecedor. Um pedido reenviado a outro fornecedor, ou enviado duas vezes, é recusado.</li>\n<li><b>A confirmação do fornecedor é assinada</b> e nomeia o pedido que confirma.</li>\n<li><b>Um <a href=\"https://cipherandrow.com/how-it-works.html\">carimbo</a></b> dá aos dois lados a mesma hora independente e um recibo que cada um pode verificar, sem confiar nos sistemas do outro.</li>\n</ul>\n\n<h2>Limites do que um agente pode fazer</h2>\n<p>As equipes costumam limitar o que um agente de compras pode liberar sozinho. Hoje essa verificação fica nos seus próprios sistemas; registre a versão da política na mensagem assinada para poder mostrar qual limite se aplicou.</p>\n\n<h2>Por onde começar</h2>\n<p>Comece pelas mensagens que custam dinheiro quando dão errado: liberações de PO acima de um limite, mudanças de preço e mudanças de data de entrega. O <a href=\"/quickstart.html\">início rápido</a> assina uma primeira mensagem em poucos minutos.</p>\n<p class=\"small\">O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44. Nada aqui é aconselhamento jurídico.</p>",
+  "faq": [
+    [
+      "O que os agentes de IA fazem nas cadeias de suprimentos?",
+      "Planejamento de demanda e de suprimento, requisições de compra e pedidos de compra, comunicação com fornecedores, status de pedidos e reprogramação de entregas. Os principais fornecedores de ERP já oferecem agentes para essas tarefas."
+    ],
+    [
+      "O EDI já não assina pedidos?",
+      "O EDI sobre AS2 pode assinar e criptografar mensagens entre parceiros comerciais, e isso continua. As mensagens entre agentes, o chat com agentes de fornecedores e as chamadas de API entre agentes geralmente ficam fora do AS2. O VERNOT cobre essas, e acrescenta vínculo com o destinatário, verificações de replay e carimbos de tempo independentes."
+    ],
+    [
+      "Isto é sobre segurança da cadeia de suprimentos de software?",
+      "Não. Este post trata de bens físicos: pedidos, fornecedores e entregas. Para builds de software, veja o nosso post sobre o in-toto."
+    ]
   ]
- ]
 }

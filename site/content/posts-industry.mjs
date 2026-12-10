@@ -148,7 +148,7 @@ ${LIMITS}`,
 </ul>
 
 <h2>Limits on what an agent may do</h2>
-<p>Teams usually cap what a procurement agent can release on its own. Today that check lives in your own systems; record the policy version in the signed message so you can show which limit applied. Stamps can also run your own rules on paid plans, for example which agents may send which message types to whom.</p>
+<p>Teams usually cap what a procurement agent can release on its own. Today that check lives in your own systems; record the policy version in the signed message so you can show which limit applied.</p>
 
 <h2>Where to start</h2>
 <p>Start with the messages that cost money when they go wrong: PO releases above a threshold, price changes and delivery date changes. The <a href="/quickstart.html">quickstart</a> signs a first message in a few minutes.</p>

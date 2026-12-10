@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "在自有系統中使用 VERNOT，不需要 A2A 或 MCP，另有說明中心",
+  "seoTitle": "以任何語言為自建內部系統導入 VERNOT，並一次搜尋所有文件",
+  "description": "新指南帶自建系統從沙盒金鑰走到第一張驗證通過的收據，支援 TypeScript、Python，或透過閘道支援任何語言。另有一個搜尋框涵蓋所有文件。",
+  "summary": "給任何語言自建系統的逐步指南，以及能搜尋所有文件與文章的說明中心。",
+  "tldr": "<p>許多團隊自行運作服務，不使用 A2A 或 MCP。新的 <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> 指南帶這些團隊從沙盒金鑰走到第一張驗證通過的收據：在處理程序內使用 TypeScript 與 Python SDK，或為 Java、Go、.NET 等語言透過本機 HTTP 使用自行託管的閘道。每個程式碼範例都已在 0.2.0 版套件上執行過。新的<a href=\"/help.html\">說明中心</a>用一個搜尋框搜尋所有文件頁面與文章。</p>",
+  "body": "\n<h2>三種導入方式</h2>\n<ul>\n<li><strong>TypeScript 或 Node。</strong> <code>npm install @vernotprotocol/sdk</code>。一個檔案完成產生金鑰、簽署、驗證、註冊金鑰、加上戳記與驗證收據。</li>\n<li><strong>Python。</strong> <code>pip install vernot</code>。同樣的五個步驟。</li>\n<li><strong>其他任何語言。</strong> 在您的服務旁執行閘道。您的程式碼透過本機 HTTP 呼叫閘道上的 <code>POST /v1/sign</code>、<code>POST /v1/verify</code> 與 <code>GET /v1/receipts/&lt;sha256&gt;</code>。對於無法修改的工具，把閘道放在它前面。</li>\n</ul>\n\n<h2>沙盒的定位</h2>\n<p>簽署與驗證在您的程式碼中執行，不需要帳號或 API 金鑰。沙盒金鑰只用於戳記：VERNOT Cloud 會副署訊息，給它一個時間與在收據日誌中的位置，收據由您保存。任何持有訊息、收據與我們公開金鑰的人，之後都能離線驗證。</p>\n\n<h2>我們測試了什麼</h2>\n<p>我們照原樣執行了每個範例，使用 <code>@vernotprotocol/sdk</code> 0.2.0 與 PyPI 上的 <code>vernot</code> 0.2.0；閘道指令則使用從公開程式碼庫建置的閘道執行，對象是在本機執行的 VERNOT Cloud worker 程式碼。每次執行都會簽署一則訊息、驗證它、註冊金鑰、取得戳記並驗證收據。同一則訊息送出兩次，第二次會被視為重放而遭拒絕。</p>\n\n<h2>一個搜尋框，搜尋所有內容</h2>\n<p><a href=\"/help.html\">說明中心</a>會逐節搜尋每個文件頁面，並搜尋每篇文章。輸入錯誤代碼（例如 <code>key_unknown</code>）、程式語言或任務即可。未搜尋時，它會列出常見任務：快速入門、連接您的系統、金鑰與驗證、戳記與收據，以及排除錯誤。</p>\n\n<h2>須知</h2>\n<ul>\n<li>閘道是 0.x 預覽版。請從公開程式碼庫建置，並依 commit 固定您的建置版本。</li>\n<li>收據顯示訊息在某個時間通過了 VERNOT Cloud 的檢查。它不能證明內容屬實。</li>\n<li>指南未解答的問題：請寫信至 support@vernot.dev。</li>\n</ul>",
+  "faq": [
+    [
+      "使用 VERNOT 需要 A2A 或 MCP 嗎？",
+      "不需要。您的程式碼簽署訊息，另一方加以驗證。簽署後的信封是一般 JSON，因此可透過您已在使用的任何 HTTP 呼叫、佇列或 webhook 傳送。"
+    ],
+    [
+      "沙盒等於測試 VERNOT 嗎？",
+      "不完全是。簽署與驗證不需要帳號，所以您可以馬上測試。沙盒金鑰只用於 VERNOT Cloud 戳記：每月 1,000 次，為期 60 天，在 VERNOT Cloud 仍處於候補名單階段期間免費。"
+    ],
+    [
+      "如果我的系統不是用 TypeScript 或 Python 寫的呢？",
+      "在系統旁執行自行託管的閘道。閘道保管金鑰，負責簽署、驗證與加上戳記。您的程式碼透過本機 HTTP 呼叫它，因此任何語言都適用。"
+    ],
+    [
+      "說明中心會搜尋哪些內容？",
+      "vernot.dev 上的每個文件頁面（逐節）與每篇部落格文章。結果會直接連到相符的章節。"
+    ]
+  ]
+}

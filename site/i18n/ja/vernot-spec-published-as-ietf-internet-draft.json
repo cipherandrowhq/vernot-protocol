@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "VERNOT の仕様が IETF Internet-Draft になりました",
+  "seoTitle": "draft-cipherandrow-vernot-00:IETF Internet-Draft として公開された VERNOT 仕様",
+  "description": "VERNOT の仕様が、個人の Internet-Draft である draft-cipherandrow-vernot-00 として IETF datatracker に掲載されました。内容、Internet-Draft が意味しないこと、コメントの方法。",
+  "summary": "仕様は IETF datatracker で公開され、誰でも読み、引用し、コメントできるようになりました。",
+  "tldr": "<p>2026年12月10日、VERNOT の仕様を個人の IETF Internet-Draft <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a> として公開しました。メッセージモデル、4 つのエンコーディング、ML-DSA-44 による署名、X-Wing による暗号化、リプレイのルール、任意の証明(attestation)を扱っています。Internet-Draft は作業文書です。IETF 標準でも RFC でもなく、IETF による採用も承認もされていません。あわせて、ロイヤリティフリーの特許開示を提出しました。</p>",
+  "body": "\n<h2>含まれるもの</h2>\n<ul>\n<li>エージェントメッセージのための 1 つのデータモデル。テキストエンコーディング(VERNOT-J)と、コンパクトなバイナリエンコーディング(VERNOT-N)があります。</li>\n<li>ML-DSA-44 による署名付きメッセージ(VERNOT-NQ)と、X-Wing と AES-256-GCM による署名付きかつ暗号化されたメッセージ(VERNOT-BQE)。</li>\n<li>リプレイのルール:検証者は古いメッセージと繰り返されたメッセージを拒否します。</li>\n<li>署名付きメッセージを MCP と A2A の中で運ぶ方法。</li>\n<li>任意の証明(attestation)。独立したサービスが、メッセージが信頼できる時刻に名前付きのルールセットを満たしたことを記録します。</li>\n</ul>\n\n<h2>これが意味しないこと</h2>\n<ul>\n<li>IETF 標準でも RFC でもありません。Internet-Draft は誰でも投稿できる作業文書です。</li>\n<li>IETF による採用も承認もされていません。変更管理は Cipher &amp; Row が保持します。</li>\n<li>最終版ではありません。バージョン 1.0 までは、仕様のどの部分も確定していません。</li>\n</ul>\n\n<h2>公開した理由</h2>\n<p>仕様はすでにこのサイトとオープンなリポジトリにあります。datatracker は、安定して引用できる名前と、すべての改訂の公開履歴を、レビュー担当者や実装者が普段から読んでいる形式で提供します。</p>\n\n<h2>読んでコメントする</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">IETF datatracker 上の draft-cipherandrow-vernot-00</a></li>\n<li><a href=\"/spec.html\">このサイト上の仕様</a>と、その<a href=\"/test-vectors.html\">テストベクター</a></li>\n<li><a href=\"/standards.html\">VERNOT の基盤となる標準</a></li>\n</ul>",
+  "faq": [
+    [
+      "draft-cipherandrow-vernot-00 とは何ですか?",
+      "IETF の Internet-Draft 形式で書かれた VERNOT 仕様のバージョン 0.1 で、2026年12月10日に IETF datatracker に投稿されました。Informational であり、Cipher & Row が個人として提出しました。"
+    ],
+    [
+      "VERNOT は IETF 標準になったのですか?",
+      "いいえ。Internet-Draft は誰でも投稿できます。標準でも RFC でもなく、IETF のワーキンググループが採用したものでもありません。"
+    ],
+    [
+      "特許に関する条件はありますか?",
+      "Cipher & Row は、このドラフトについて IETF に特許開示を提出しました。実装者にとってロイヤリティフリーです。仕様ページの誓約と一致しています。"
+    ],
+    [
+      "ドラフトに有効期限はありますか?",
+      "Internet-Draft は 6 か月で失効します。このドラフトは、それより前に新しい改訂版に置き換えられない限り、2027年6月13日に失効します。"
+    ],
+    [
+      "コメントするにはどうすればよいですか?",
+      "仕様リポジトリで issue を開くか、ドラフトに記載されたアドレスで編集者に連絡してください。"
+    ]
+  ]
+}

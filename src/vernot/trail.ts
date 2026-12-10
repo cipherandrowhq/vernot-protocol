@@ -22,7 +22,7 @@ import { approvalHash, parseApproval, verifyApproval, type ApprovalCheckOptions,
 import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
 
 export const TRAIL_KEY = "vernot_trail";
-export type StampMode = "best_effort" | "required";
+export type StampMode = "best_effort" | "required" | "ends";
 /** task_result is used only for the closing record that seal() signs. */
 export type TrailKind = "tool_call" | "tool_result" | "handoff" | "agent_output" | "task_result" | "approval_granted" | "approval_denied";
 
@@ -54,6 +54,8 @@ export interface TrailOptions {
    * "best_effort" (default): stamping runs beside the agent and never holds it up.
    * "required": each record waits for its receipt, and a failed stamp throws
    * `stamp_failed`, so the framework stops before the tool runs.
+   * "ends": stamps only the first record and the closing record (seal), beside the agent. The
+   * closing record chains to every record before it, so two stamps cover the whole trail.
    */
   stamp?: StampMode;
   /** Called with each record once it is final (signed, and stamped if a stamper is set). */
@@ -124,7 +126,7 @@ export class Trail {
     this.trailId = opts.trailId ?? freshId("trail");
     this.stampMode = opts.stamp ?? "best_effort";
     this.stamper = opts.stamper;
-    if (this.stampMode !== "best_effort" && this.stampMode !== "required") throw new TypeError("stamp must be best_effort or required");
+    if (!["best_effort", "required", "ends"].includes(this.stampMode)) throw new TypeError("stamp must be best_effort, required or ends");
     if (opts.stamper && (this.v.config.format ?? "binary") !== "binary") throw new TypeError("stamping needs the binary format");
   }
 
@@ -245,9 +247,12 @@ export class Trail {
       } else if (this.stamper) {
         // Stamps finish in order, then each record is kept.
         const prevBg = this.background[this.background.length - 1] ?? Promise.resolve();
+        const stampIt = this.stampMode !== "ends" || seq === 0 || end;
         this.background.push(prevBg.then(async () => {
-          try { rec.stamp = stampJson(await this.stamper!.stamp(wireBytes(env as VernotEnvelope), this.stampOpts())); }
-          catch (e) { rec.stamp = { status: "error", reason: (e as Error).message }; }
+          if (stampIt) {
+            try { rec.stamp = stampJson(await this.stamper!.stamp(wireBytes(env as VernotEnvelope), this.stampOpts())); }
+            catch (e) { rec.stamp = { status: "error", reason: (e as Error).message }; }
+          }
           await this.keep(rec);
         }));
       } else {
@@ -321,6 +326,11 @@ export interface VerifyTrailOptions {
    * approval before it, signed in time. A result after a `denied` one is always a problem.
    */
   approvals?: Pick<ApprovalCheckOptions, "approvers"> & { require?: string[] | ((tool: string) => boolean) };
+  /**
+   * With `receipts`: the first record and the closing record must each carry a receipt that
+   * verifies, and the trail must be sealed (what stamp "ends" makes).
+   */
+  requireStampedEnds?: boolean;
 }
 
 /** Parses a JSONL trail file's text. */
@@ -354,6 +364,7 @@ export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | K
   };
   const modelSeen = new Set<string>();
   let ended = false;
+  const stampedSeqs = new Set<number>();
   let trailId: string | undefined, prev = "", signer = "";
   const seen = new Set<string>();
   const calls = new Map<string, boolean>();
@@ -373,6 +384,7 @@ export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | K
       if (!rv.ok) { rep.problems.push(`${where}: receipt ${rv.reason}`); break; }
       trustedTime = rv.trustedTime;
       rep.stamped++;
+      stampedSeqs.add(i);
     }
     const vo = { mode: "archive" as const, resolver, recipientKeyIds: [opts.to ?? env?.key_id ?? ""], ...(trustedTime ? { trustedTime } : {}) };
     const r = isSignedJ(rec.envelope) ? await verifySignedJ(rec.envelope, vo) : await verifyVernot(fromEnvelope(rec.envelope), vo);
@@ -428,6 +440,14 @@ export async function verifyTrail(records: TrailRecord[], peers: KeyRecord[] | K
   rep.sealed = ended && rep.problems.length === 0;
   rep.head = recs.length ? recs[recs.length - 1].wire_sha256 : "";
   if (opts.requireSealed && !ended) rep.problems.push("trail is not sealed: records may have been cut from the end");
+  if (opts.requireStampedEnds) {
+    if (!opts.receipts) rep.problems.push("requireStampedEnds needs receipts settings to check the stamps");
+    else if (!ended) rep.problems.push("trail is not sealed: its end is not stamped");
+    else {
+      if (!stampedSeqs.has(0)) rep.problems.push("the first record has no verified receipt");
+      if (!stampedSeqs.has(recs.length - 1)) rep.problems.push("the closing record has no verified receipt");
+    }
+  }
   if (opts.head !== undefined && opts.head !== rep.head) rep.problems.push("trail does not end at the expected head: records were cut from or added to the end");
   rep.unansweredCalls = [...calls].filter(([, done]) => !done).map(([id]) => id);
   rep.ok = rep.problems.length === 0;

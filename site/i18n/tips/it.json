@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Set di regole",
-      "text": "I controlli che eseguiamo prima di timbrare, ad esempio quali agenti possono inviare quali tipi di messaggio, e a chi.",
-      "src": "487a80a6354c"
+      "text": "I controlli fissi che eseguiamo prima di timbrare: la firma, che la chiave sia registrata e fosse valida e che possa firmare questo formato. Ogni ricevuta indica l'insieme e la sua versione.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Timbratura cieca",
@@ -68,11 +68,6 @@
       "term": "Gateway self-hosted",
       "text": "Un programma gratuito che esegue accanto ai Suoi servizi. Firma e verifica il loro traffico al posto loro, così non deve modificarne il codice.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Conservazione",
-      "text": "Per quanto tempo conserviamo le Sue ricevute. Ogni piano le conserva 7 anni; questo componente aggiuntivo le conserva più a lungo.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Chiave in un KMS cloud",

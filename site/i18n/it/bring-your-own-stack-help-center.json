@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT nei vostri sistemi, senza A2A né MCP, più un centro assistenza",
+  "seoTitle": "Integrare VERNOT in sistemi interni su misura in qualsiasi linguaggio e cercare in tutta la documentazione",
+  "description": "Una guida porta i sistemi su misura da una chiave sandbox a una prima ricevuta verificata, in TypeScript, Python o altri linguaggi via gateway. E una ricerca.",
+  "summary": "Una guida passo passo per sistemi su misura in qualsiasi linguaggio e un centro assistenza che cerca in tutta la documentazione e in tutti i post.",
+  "tldr": "<p>Molti team gestiscono servizi propri senza A2A né MCP. La nuova guida <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> li porta da una chiave sandbox a una prima ricevuta verificata: gli SDK TypeScript e Python nel processo, oppure il gateway self-hosted via HTTP locale per Java, Go, .NET e altri linguaggi. Ogni esempio di codice è stato eseguito con i pacchetti 0.2.0. Il nuovo <a href=\"/help.html\">centro assistenza</a> cerca in ogni pagina della documentazione e in ogni post da un'unica casella.</p>",
+  "body": "\n<h2>Tre modi per iniziare</h2>\n<ul>\n<li><strong>TypeScript o Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Un unico file crea una chiave, firma, verifica, registra la chiave, ottiene un timbro e verifica la ricevuta.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Gli stessi cinque passaggi.</li>\n<li><strong>Qualsiasi altro linguaggio.</strong> Eseguite il gateway accanto al vostro servizio. Il vostro codice chiama <code>POST /v1/sign</code>, <code>POST /v1/verify</code> e <code>GET /v1/receipts/&lt;sha256&gt;</code> sul gateway via HTTP locale. Per uno strumento che non potete modificare, mettete il gateway davanti.</li>\n</ul>\n\n<h2>Dove si colloca la sandbox</h2>\n<p>Firma e verifica girano nel vostro codice e non richiedono account né API key. La chiave sandbox serve solo per i timbri: VERNOT Cloud controfirma il messaggio, gli assegna un'ora e un posto nel registro di ricevute, e voi conservate la ricevuta. Chiunque abbia il messaggio, la ricevuta e le nostre chiavi pubbliche può verificarla in seguito, offline.</p>\n\n<h2>Cosa abbiamo testato</h2>\n<p>Abbiamo eseguito ogni esempio così come è scritto con <code>@vernotprotocol/sdk</code> 0.2.0 e <code>vernot</code> 0.2.0 su PyPI, e i comandi del gateway con un gateway compilato dal repository aperto, contro il codice del worker di VERNOT Cloud eseguito in locale. Ogni esecuzione ha firmato un messaggio, l'ha verificato, ha registrato la chiave, ha ottenuto un timbro e ha verificato la ricevuta. Un messaggio inviato due volte è stato rifiutato la seconda volta come replay.</p>\n\n<h2>Una ricerca per tutto</h2>\n<p>Il <a href=\"/help.html\">centro assistenza</a> cerca in ogni pagina della documentazione, sezione per sezione, e in ogni post. Digitate un codice di errore come <code>key_unknown</code>, un linguaggio o un'attività. Senza ricerca, elenca le attività comuni: iniziare, collegare i vostri sistemi, chiavi e verifica, timbri e ricevute, e risolvere gli errori.</p>\n\n<h2>Buono a sapersi</h2>\n<ul>\n<li>Il gateway è un'anteprima 0.x. Compilatelo dal repository aperto e fissate la vostra build a un commit.</li>\n<li>Una ricevuta mostra che un messaggio ha superato i controlli di VERNOT Cloud in un dato momento. Non dimostra che il contenuto sia vero.</li>\n<li>Domande a cui la guida non risponde: scrivete a support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Serve A2A o MCP per usare VERNOT?",
+      "No. Il vostro codice firma un messaggio e l'altra parte lo verifica. La busta firmata è semplice JSON, quindi passa su qualsiasi chiamata HTTP, coda o webhook che già usate."
+    ],
+    [
+      "La sandbox equivale a testare VERNOT?",
+      "Non proprio. Firma e verifica non richiedono un account, quindi potete testarle subito. Una chiave sandbox serve solo per i timbri di VERNOT Cloud: 1,000 al mese per 60 giorni, gratis finché VERNOT Cloud è in lista d'attesa."
+    ],
+    [
+      "E se il mio sistema non è in TypeScript o Python?",
+      "Eseguite il gateway self-hosted accanto. Il gateway custodisce la chiave e firma, verifica e appone i timbri. Il vostro codice lo chiama via HTTP locale, quindi funziona con qualsiasi linguaggio."
+    ],
+    [
+      "In cosa cerca il centro assistenza?",
+      "In ogni pagina della documentazione, sezione per sezione, e in ogni post del blog su vernot.dev. I risultati portano direttamente alla sezione corrispondente."
+    ]
+  ]
+}

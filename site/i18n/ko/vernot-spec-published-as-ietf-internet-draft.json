@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "VERNOT 스펙이 IETF Internet-Draft가 되었습니다",
+  "seoTitle": "draft-cipherandrow-vernot-00: IETF Internet-Draft로 공개된 VERNOT 스펙",
+  "description": "VERNOT 스펙이 개인 Internet-Draft인 draft-cipherandrow-vernot-00으로 IETF datatracker에 공개되었습니다. 담긴 내용, Internet-Draft가 의미하지 않는 것, 의견 남기는 방법.",
+  "summary": "이제 스펙이 IETF datatracker에 공개되어 누구나 읽고, 인용하고, 의견을 남길 수 있습니다.",
+  "tldr": "<p>2026년 12월 10일, VERNOT 스펙을 개인 IETF Internet-Draft인 <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>로 공개했습니다. 메시지 모델, 네 가지 인코딩, ML-DSA-44 서명, X-Wing 암호화, 재전송 규칙, 선택적 증명(attestation)을 다룹니다. Internet-Draft는 작업 문서입니다. IETF 표준이나 RFC가 아니며, IETF가 채택하거나 승인한 것도 아닙니다. 로열티 면제 특허 공개도 함께 제출했습니다.</p>",
+  "body": "\n<h2>무엇이 담겨 있나요</h2>\n<ul>\n<li>에이전트 메시지를 위한 하나의 데이터 모델. 텍스트 인코딩(VERNOT-J)과 간결한 바이너리 인코딩(VERNOT-N)이 있습니다.</li>\n<li>ML-DSA-44로 서명한 메시지(VERNOT-NQ), 그리고 X-Wing과 AES-256-GCM으로 서명하고 암호화한 메시지(VERNOT-BQE).</li>\n<li>재전송 규칙: 검증자는 오래된 메시지와 반복된 메시지를 거부합니다.</li>\n<li>서명된 메시지를 MCP와 A2A 안에 싣는 방식.</li>\n<li>선택적 증명(attestation). 독립 서비스가 메시지가 신뢰할 수 있는 시각에 이름이 붙은 규칙 세트를 통과했음을 기록합니다.</li>\n</ul>\n\n<h2>무엇이 아닌가요</h2>\n<ul>\n<li>IETF 표준이나 RFC가 아닙니다. Internet-Draft는 누구나 게시할 수 있는 작업 문서입니다.</li>\n<li>IETF가 채택하거나 승인하지 않았습니다. 변경 관리 권한은 Cipher &amp; Row에 있습니다.</li>\n<li>최종본이 아닙니다. 버전 1.0 전까지 스펙의 어떤 부분도 확정되지 않습니다.</li>\n</ul>\n\n<h2>공개한 이유</h2>\n<p>스펙은 이미 이 사이트와 공개 저장소에 있습니다. datatracker는 안정적이고 인용 가능한 이름과 모든 개정의 공개 이력을, 리뷰어와 구현자가 이미 읽고 있는 형식으로 제공합니다.</p>\n\n<h2>읽고 의견 남기기</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">IETF datatracker의 draft-cipherandrow-vernot-00</a></li>\n<li><a href=\"/spec.html\">이 사이트의 스펙</a>과 그 <a href=\"/test-vectors.html\">테스트 벡터</a></li>\n<li><a href=\"/standards.html\">VERNOT의 기반이 되는 표준</a></li>\n</ul>",
+  "faq": [
+    [
+      "draft-cipherandrow-vernot-00은 무엇인가요?",
+      "IETF의 Internet-Draft 형식으로 작성된 VERNOT 스펙 버전 0.1로, 2026년 12월 10일 IETF datatracker에 게시되었습니다. Informational이며 Cipher & Row가 개인 자격으로 제출했습니다."
+    ],
+    [
+      "VERNOT는 이제 IETF 표준인가요?",
+      "아닙니다. Internet-Draft는 누구나 게시할 수 있습니다. 표준이나 RFC가 아니며, 이를 채택한 IETF 워킹 그룹도 없습니다."
+    ],
+    [
+      "특허 조건이 있나요?",
+      "Cipher & Row는 이 드래프트에 대해 IETF 특허 공개를 제출했습니다. 구현하는 쪽에는 로열티가 면제됩니다. 스펙 페이지의 서약과 같습니다."
+    ],
+    [
+      "드래프트는 만료되나요?",
+      "Internet-Draft는 6개월 후 만료됩니다. 이 드래프트는 그 전에 새 개정판으로 대체되지 않으면 2027년 6월 13일에 만료됩니다."
+    ],
+    [
+      "의견은 어떻게 남기나요?",
+      "스펙 저장소에 이슈를 열거나, 드래프트에 적힌 주소로 편집자에게 연락해 주세요."
+    ]
+  ]
+}

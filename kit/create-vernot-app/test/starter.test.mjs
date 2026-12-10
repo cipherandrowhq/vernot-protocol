@@ -23,7 +23,7 @@ const scaffold = (...a) => {
 };
 const checkOutput = (out) => {
   assert.match(out, /Checked offline: OK, 3 records/);
-  assert.match(out, /1200 to 9200 in a copy: refused/);
+  assert.match(out, /1200 to 9200 in a copy: rejected, as it should be/);
   assert.match(out, /set VERNOT_API_KEY/);
 };
 

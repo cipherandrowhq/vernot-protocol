@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Set de reguli",
-      "text": "Verificările pe care le rulăm înainte de ștampilare, de exemplu ce agenți pot trimite ce tipuri de mesaje și cui.",
-      "src": "487a80a6354c"
+      "text": "Verificările fixe pe care le rulăm înainte de ștampilare: semnătura, că cheia este înregistrată și era validă și că poate semna acest format. Fiecare chitanță numește setul și versiunea lui.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Ștampilare oarbă",
@@ -68,11 +68,6 @@
       "term": "Gateway găzduit de dumneavoastră",
       "text": "Un program gratuit pe care îl rulați lângă propriile servicii. Semnează și verifică traficul lor în locul lor, așa că nu trebuie să le modificați codul.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Păstrare",
-      "text": "Cât timp vă păstrăm chitanțele. Fiecare plan le păstrează 7 ani; acest supliment le păstrează mai mult.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Cheie într-un KMS în cloud",

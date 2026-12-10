@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT di sistem Anda sendiri, tanpa perlu A2A atau MCP, plus pusat bantuan",
+  "seoTitle": "Tambahkan VERNOT ke sistem internal kustom dalam bahasa apa pun, dan cari di semua dokumen",
+  "description": "Panduan baru: dari kunci sandbox ke receipt pertama yang terverifikasi, di TypeScript, Python, atau bahasa apa pun lewat gateway. Plus cari semua dokumen.",
+  "summary": "Panduan langkah demi langkah untuk sistem kustom dalam bahasa apa pun, dan pusat bantuan yang mencari di semua dokumen dan postingan.",
+  "tldr": "<p>Banyak tim menjalankan layanan sendiri tanpa A2A atau MCP. Panduan baru <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> membawa mereka dari kunci sandbox ke receipt pertama yang terverifikasi: SDK TypeScript dan Python di dalam proses, atau gateway self-hosted lewat HTTP lokal untuk Java, Go, .NET, dan bahasa lain. Setiap contoh kode sudah dijalankan dengan paket 0.2.0. <a href=\"/help.html\">Pusat bantuan</a> yang baru mencari di semua halaman dokumentasi dan postingan dalam satu kotak.</p>",
+  "body": "\n<h2>Tiga cara memulai</h2>\n<ul>\n<li><strong>TypeScript atau Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Satu berkas membuat kunci, menandatangani, memverifikasi, mendaftarkan kunci, memberi cap waktu, dan memverifikasi receipt.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Lima langkah yang sama.</li>\n<li><strong>Bahasa lain apa pun.</strong> Jalankan gateway di samping layanan Anda. Kode Anda memanggil <code>POST /v1/sign</code>, <code>POST /v1/verify</code>, dan <code>GET /v1/receipts/&lt;sha256&gt;</code> pada gateway itu lewat HTTP lokal. Untuk tool yang tidak dapat Anda ubah, letakkan gateway di depannya.</li>\n</ul>\n\n<h2>Peran sandbox</h2>\n<p>Penandatanganan dan verifikasi berjalan di kode Anda dan tidak memerlukan akun atau API key. Kunci sandbox hanya untuk cap waktu: VERNOT Cloud ikut menandatangani pesan, memberinya waktu dan tempat di log receipt, dan Anda menyimpan receipt-nya. Siapa pun yang memiliki pesan, receipt, dan kunci publik kami dapat memverifikasinya nanti, secara offline.</p>\n\n<h2>Yang kami uji</h2>\n<p>Kami menjalankan setiap contoh apa adanya dengan <code>@vernotprotocol/sdk</code> 0.2.0 dan <code>vernot</code> 0.2.0 di PyPI, serta perintah gateway dengan gateway yang di-build dari repo terbuka, terhadap kode worker VERNOT Cloud yang dijalankan secara lokal. Setiap run menandatangani pesan, memverifikasinya, mendaftarkan kunci, mendapatkan cap waktu, dan memverifikasi receipt. Pesan yang dikirim dua kali ditolak pada kali kedua sebagai replay.</p>\n\n<h2>Satu pencarian untuk semuanya</h2>\n<p><a href=\"/help.html\">Pusat bantuan</a> mencari di setiap halaman dokumentasi, bagian demi bagian, dan di setiap postingan. Ketik kode error seperti <code>key_unknown</code>, nama bahasa, atau tugas. Tanpa pencarian, pusat bantuan menampilkan tugas umum: memulai, menghubungkan sistem Anda, kunci dan verifikasi, cap waktu dan receipt, serta memperbaiki error.</p>\n\n<h2>Perlu diketahui</h2>\n<ul>\n<li>Gateway masih pratinjau 0.x. Build dari repo terbuka dan kunci build Anda pada commit tertentu.</li>\n<li>Receipt menunjukkan bahwa pesan lolos pemeriksaan VERNOT Cloud pada suatu waktu. Receipt tidak membuktikan bahwa isinya benar.</li>\n<li>Pertanyaan yang tidak dijawab panduan: tulis ke support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Apakah saya perlu A2A atau MCP untuk memakai VERNOT?",
+      "Tidak. Kode Anda menandatangani pesan dan pihak lain memverifikasinya. Amplop yang ditandatangani adalah JSON biasa, sehingga bisa dikirim lewat panggilan HTTP, antrean, atau webhook apa pun yang sudah Anda pakai."
+    ],
+    [
+      "Apakah sandbox sama dengan menguji VERNOT?",
+      "Tidak persis. Penandatanganan dan verifikasi tidak memerlukan akun, jadi Anda bisa langsung mengujinya. Kunci sandbox hanya untuk cap waktu VERNOT Cloud: 1,000 per bulan selama 60 hari, gratis selama VERNOT Cloud masih dalam daftar tunggu."
+    ],
+    [
+      "Bagaimana jika sistem saya tidak memakai TypeScript atau Python?",
+      "Jalankan gateway self-hosted di sampingnya. Gateway menyimpan kunci serta menandatangani, memverifikasi, dan memberi cap waktu. Kode Anda memanggilnya lewat HTTP lokal, jadi bahasa apa pun bisa dipakai."
+    ],
+    [
+      "Apa yang dicari pusat bantuan?",
+      "Setiap halaman dokumentasi, bagian demi bagian, dan setiap postingan blog di vernot.dev. Hasilnya langsung menautkan ke bagian yang cocok."
+    ]
+  ]
+}

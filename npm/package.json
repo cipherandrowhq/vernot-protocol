@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Signed and encrypted messages for AI agents. Post-quantum by default (ML-DSA-44), with one-line MCP and A2A wrappers.",
   "license": "Apache-2.0",
   "author": "Cipher & Row",

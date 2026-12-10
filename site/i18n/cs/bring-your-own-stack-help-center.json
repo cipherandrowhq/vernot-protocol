@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT ve vašich vlastních systémech bez A2A nebo MCP, a k tomu centrum nápovědy",
+  "seoTitle": "Jak přidat VERNOT do vlastních interních systémů v libovolném jazyce a prohledat všechny dokumenty",
+  "description": "Nový návod: od sandbox klíče k prvnímu ověřenému dokladu v TypeScriptu, Pythonu nebo libovolném jazyce přes bránu. Plus jedno hledání ve všech dokumentech.",
+  "summary": "Podrobný návod pro vlastní systémy v libovolném jazyce a centrum nápovědy, které prohledává všechny dokumenty a příspěvky.",
+  "tldr": "<p>Mnoho týmů provozuje vlastní služby bez A2A nebo MCP. Nový návod <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> je provede od sandbox klíče k prvnímu ověřenému dokladu: SDK pro TypeScript a Python přímo v procesu, nebo vlastní hostovaná brána přes lokální HTTP pro jazyky Java, Go, .NET a další. Každou ukázku kódu jsme spustili proti balíčkům 0.2.0. Nové <a href=\"/help.html\">centrum nápovědy</a> prohledává všechny stránky dokumentace a příspěvky v jednom poli.</p>",
+  "body": "\n<h2>Tři cesty</h2>\n<ul>\n<li><strong>TypeScript nebo Node.</strong> <code>npm install @vernotprotocol/sdk</code>. Jeden soubor vytvoří klíč, podepíše, ověří, zaregistruje klíč, opatří zprávu razítkem a ověří doklad.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Stejných pět kroků.</li>\n<li><strong>Jakýkoli jiný jazyk.</strong> Spusťte bránu vedle své služby. Váš kód na ní volá <code>POST /v1/sign</code>, <code>POST /v1/verify</code> a <code>GET /v1/receipts/&lt;sha256&gt;</code> přes lokální HTTP. Před nástroj, který nemůžete změnit, postavte bránu.</li>\n</ul>\n\n<h2>Kde se uplatní sandbox</h2>\n<p>Podepisování a ověřování běží ve vašem kódu a nepotřebují účet ani API klíč. Sandbox klíč slouží jen k razítkům: VERNOT Cloud zprávu spolupodepíše, přidělí jí čas a místo v logu dokladů a doklad si ponecháte. Kdokoli, kdo má zprávu, doklad a naše veřejné klíče, ho může později ověřit offline.</p>\n\n<h2>Co jsme otestovali</h2>\n<p>Každou ukázku jsme spustili přesně tak, jak je napsaná, proti <code>@vernotprotocol/sdk</code> 0.2.0 a <code>vernot</code> 0.2.0 z PyPI, a příkazy brány s bránou sestavenou z otevřeného repozitáře, proti kódu workeru VERNOT Cloud spuštěnému lokálně. Každý běh podepsal zprávu, ověřil ji, zaregistroval klíč, získal razítko a ověřil doklad. Zpráva odeslaná dvakrát byla podruhé odmítnuta jako replay.</p>\n\n<h2>Jedno hledání pro všechno</h2>\n<p><a href=\"/help.html\">Centrum nápovědy</a> prohledává každou stránku dokumentace po sekcích a každý příspěvek. Zadejte chybový kód, například <code>key_unknown</code>, jazyk nebo úkol. Bez hledání zobrazí běžné úkoly: začátek, připojení vašich systémů, klíče a ověřování, razítka a doklady a řešení chyb.</p>\n\n<h2>Dobré vědět</h2>\n<ul>\n<li>Brána je preview verze 0.x. Sestavte ji z otevřeného repozitáře a své sestavení připněte ke konkrétnímu commitu.</li>\n<li>Doklad ukazuje, že zpráva v daném čase prošla kontrolami VERNOT Cloud. Nedokazuje, že je obsah pravdivý.</li>\n<li>Otázky, na které návod neodpovídá: napište na support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Potřebuji k používání VERNOT A2A nebo MCP?",
+      "Ne. Váš kód zprávu podepíše a druhá strana ji ověří. Podepsaná obálka je obyčejný JSON, takže projde jakýmkoli HTTP voláním, frontou nebo webhookem, který už používáte."
+    ],
+    [
+      "Je sandbox totéž co testování VERNOT?",
+      "Ne tak úplně. Podepisování a ověřování nepotřebují účet, takže je můžete vyzkoušet hned. Sandbox klíč slouží jen k razítkům VERNOT Cloud: 1,000 za měsíc po dobu 60 dnů, zdarma, dokud je VERNOT Cloud na čekací listině."
+    ],
+    [
+      "Co když můj systém není v TypeScriptu ani v Pythonu?",
+      "Spusťte vedle něj vlastní hostovanou bránu. Brána drží klíč, podepisuje, ověřuje a opatřuje razítky. Váš kód ji volá přes lokální HTTP, takže funguje jakýkoli jazyk."
+    ],
+    [
+      "Co prohledává centrum nápovědy?",
+      "Každou stránku dokumentace po sekcích a každý příspěvek na blogu vernot.dev. Výsledky vedou přímo na odpovídající sekci."
+    ]
+  ]
+}

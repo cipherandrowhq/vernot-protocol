@@ -54,6 +54,11 @@
   "title": "Monthly stamp limit reached",
   "next": "Raise the monthly limit or move to pay as you go in the dashboard. Signing and verifying still work; stamps resume on the 1st."
  },
+ "enterprise_feature": {
+  "status": 402,
+  "title": "Part of Enterprise",
+  "next": "Compliance exports are part of Enterprise. An owner can order it in the dashboard under Enterprise, or write to sales@cipherandrow.com."
+ },
  "forbidden": {
   "status": 403,
   "title": "Your role cannot do this",

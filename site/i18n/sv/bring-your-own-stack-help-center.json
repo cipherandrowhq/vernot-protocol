@@ -1,0 +1,27 @@
+{
+  "src": "fc23bc77ddb1",
+  "title": "VERNOT i egna system, utan A2A eller MCP, plus ett hjälpcenter",
+  "seoTitle": "Lägg till VERNOT i egna interna system i valfritt språk och sök i all dokumentation",
+  "description": "En ny guide tar egna system från sandbox-nyckel till första kontrollerade kvitto, i TypeScript, Python eller valfritt språk via gatewayn. Och en sökning.",
+  "summary": "En steg-för-steg-guide för egna system i valfritt språk och ett hjälpcenter som söker i all dokumentation och alla inlägg.",
+  "tldr": "<p>Många team kör egna tjänster utan A2A eller MCP. Den nya guiden <a href=\"/bring-your-own-stack.html\">Bring your own stack</a> tar dem från en sandbox-nyckel till ett första kontrollerat kvitto: SDK:erna för TypeScript och Python i processen, eller den egenhostade gatewayn över lokal HTTP för Java, Go, .NET och andra språk. Varje kodexempel kördes mot paketen i version 0.2.0. Det nya <a href=\"/help.html\">hjälpcentret</a> söker i alla dokumentationssidor och inlägg från en enda sökruta.</p>",
+  "body": "\n<h2>Tre vägar in</h2>\n<ul>\n<li><strong>TypeScript eller Node.</strong> <code>npm install @vernotprotocol/sdk</code>. En fil skapar en nyckel, signerar, kontrollerar, registrerar nyckeln, hämtar en stämpel och kontrollerar kvittot.</li>\n<li><strong>Python.</strong> <code>pip install vernot</code>. Samma fem steg.</li>\n<li><strong>Alla andra språk.</strong> Kör gatewayn bredvid din tjänst. Din kod anropar <code>POST /v1/sign</code>, <code>POST /v1/verify</code> och <code>GET /v1/receipts/&lt;sha256&gt;</code> på den över lokal HTTP. För ett verktyg som du inte kan ändra sätter du gatewayn framför det.</li>\n</ul>\n\n<h2>Var sandboxen passar in</h2>\n<p>Signering och kontroll körs i din kod och kräver varken konto eller API key. Sandbox-nyckeln är bara för stämplar: VERNOT Cloud motsignerar meddelandet, ger det en tid och en plats i kvittologgen, och du behåller kvittot. Den som har meddelandet, kvittot och våra publika nycklar kan kontrollera det senare, offline.</p>\n\n<h2>Vad vi testade</h2>\n<p>Vi körde varje exempel som det är skrivet mot <code>@vernotprotocol/sdk</code> 0.2.0 och <code>vernot</code> 0.2.0 på PyPI, och gateway-kommandona med en gateway byggd från det öppna repot, mot VERNOT Clouds workerkod körd lokalt. Varje körning signerade ett meddelande, kontrollerade det, registrerade nyckeln, hämtade en stämpel och kontrollerade kvittot. Ett meddelande som skickades två gånger avvisades andra gången som en replay.</p>\n\n<h2>En sökning för allt</h2>\n<p><a href=\"/help.html\">Hjälpcentret</a> söker i varje dokumentationssida, avsnitt för avsnitt, och i varje inlägg. Skriv en felkod som <code>key_unknown</code>, ett språk eller en uppgift. Utan sökning listar det vanliga uppgifter: kom igång, anslut dina system, nycklar och kontroll, stämplar och kvitton, och åtgärda fel.</p>\n\n<h2>Bra att veta</h2>\n<ul>\n<li>Gatewayn är en förhandsversion, 0.x. Bygg den från det öppna repot och lås ditt bygge till en commit.</li>\n<li>Ett kvitto visar att ett meddelande klarade VERNOT Clouds kontroller vid en viss tidpunkt. Det bevisar inte att innehållet är sant.</li>\n<li>Frågor som guiden inte besvarar: skriv till support@vernot.dev.</li>\n</ul>",
+  "faq": [
+    [
+      "Behöver jag A2A eller MCP för att använda VERNOT?",
+      "Nej. Din kod signerar ett meddelande och den andra sidan kontrollerar det. Det signerade kuvertet är vanlig JSON, så det går över varje HTTP-anrop, kö eller webhook som du redan använder."
+    ],
+    [
+      "Är sandboxen samma sak som att testa VERNOT?",
+      "Inte riktigt. Signering och kontroll kräver inget konto, så du kan testa dem direkt. En sandbox-nyckel är bara för stämplar från VERNOT Cloud: 1,000 i månaden i 60 dagar, gratis medan VERNOT Cloud har en väntelista."
+    ],
+    [
+      "Vad händer om mitt system inte är skrivet i TypeScript eller Python?",
+      "Kör den egenhostade gatewayn bredvid. Gatewayn håller nyckeln och signerar, kontrollerar och stämplar. Din kod anropar den över lokal HTTP, så alla språk fungerar."
+    ],
+    [
+      "Vad söker hjälpcentret i?",
+      "Varje dokumentationssida, avsnitt för avsnitt, och varje blogginlägg på vernot.dev. Resultaten länkar direkt till det matchande avsnittet."
+    ]
+  ]
+}

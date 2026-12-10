@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "La especificación VERNOT ya es un Internet-Draft del IETF",
+  "seoTitle": "draft-cipherandrow-vernot-00: la especificación VERNOT publicada como Internet-Draft del IETF",
+  "description": "La especificación VERNOT está en el datatracker del IETF como draft-cipherandrow-vernot-00. Qué cubre, qué no es un Internet-Draft y cómo comentar.",
+  "summary": "La especificación ya es pública en el datatracker del IETF, donde cualquiera puede leerla, citarla y comentarla.",
+  "tldr": "<p>El 10 de diciembre de 2026 publicamos la especificación VERNOT como Internet-Draft individual del IETF, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Cubre el modelo de mensajes, las cuatro codificaciones, la firma con ML-DSA-44, el cifrado con X-Wing, las reglas anti-replay y la atestación opcional. Un Internet-Draft es un documento de trabajo. No es un estándar del IETF ni un RFC, y el IETF no lo ha adoptado ni respaldado. Junto con él presentamos una declaración de patentes libre de regalías.</p>",
+  "body": "\n<h2>Qué contiene</h2>\n<ul>\n<li>Un único modelo de datos para un mensaje de agente, con una codificación de texto (VERNOT-J) y una binaria compacta (VERNOT-N).</li>\n<li>Mensajes firmados con ML-DSA-44 (VERNOT-NQ), y mensajes firmados y cifrados con X-Wing y AES-256-GCM (VERNOT-BQE).</li>\n<li>Reglas anti-replay: los verificadores rechazan los mensajes caducados y repetidos.</li>\n<li>Cómo viajan los mensajes firmados dentro de MCP y A2A.</li>\n<li>Una atestación opcional, en la que un servicio independiente registra que un mensaje superó un conjunto de reglas con nombre en un momento de confianza.</li>\n</ul>\n\n<h2>Qué no es</h2>\n<ul>\n<li>No es un estándar del IETF ni un RFC. Un Internet-Draft es un documento de trabajo que cualquiera puede publicar.</li>\n<li>No está adoptado ni respaldado por el IETF. Cipher &amp; Row conserva el control de cambios.</li>\n<li>No es definitivo. Nada en la especificación es definitivo hasta la versión 1.0.</li>\n</ul>\n\n<h2>Por qué lo publicamos</h2>\n<p>La especificación ya está en este sitio y en el repositorio abierto. El datatracker le da un nombre estable y citable y un historial público de cada revisión, en el formato que revisores e implementadores ya leen.</p>\n\n<h2>Léalo y comente</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 en el datatracker del IETF</a></li>\n<li><a href=\"/spec.html\">La especificación en este sitio</a> y sus <a href=\"/test-vectors.html\">vectores de prueba</a></li>\n<li><a href=\"/standards.html\">Los estándares en los que se basa VERNOT</a></li>\n</ul>",
+  "faq": [
+    [
+      "¿Qué es draft-cipherandrow-vernot-00?",
+      "La especificación VERNOT, versión 0.1, en el formato Internet-Draft del IETF, publicada en el datatracker del IETF el 10 de diciembre de 2026. Es de tipo Informational y Cipher & Row la presentó a título individual."
+    ],
+    [
+      "¿Es VERNOT ya un estándar del IETF?",
+      "No. Cualquiera puede publicar un Internet-Draft. No es un estándar ni un RFC, y ningún grupo de trabajo del IETF lo ha adoptado."
+    ],
+    [
+      "¿Hay condiciones de patentes?",
+      "Cipher & Row presentó ante el IETF una declaración de patentes para el borrador: libre de regalías para los implementadores. Coincide con el compromiso de la página de la especificación."
+    ],
+    [
+      "¿Caduca el borrador?",
+      "Los Internet-Drafts caducan a los seis meses. Este caduca el 13 de junio de 2027, salvo que antes lo sustituya una nueva revisión."
+    ],
+    [
+      "¿Cómo puedo comentar?",
+      "Abra un issue en el repositorio de la especificación o escriba al editor a la dirección que figura en el borrador."
+    ]
+  ]
+}

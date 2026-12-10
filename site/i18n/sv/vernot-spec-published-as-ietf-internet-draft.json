@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "VERNOT-specifikationen är nu ett IETF Internet-Draft",
+  "seoTitle": "draft-cipherandrow-vernot-00: VERNOT-specifikationen publicerad som IETF Internet-Draft",
+  "description": "VERNOT-specifikationen finns i IETF:s datatracker som draft-cipherandrow-vernot-00. Vad den täcker, vad ett Internet-Draft inte är och hur man kommenterar.",
+  "summary": "Specifikationen är nu offentlig i IETF:s datatracker, där vem som helst kan läsa, citera och kommentera den.",
+  "tldr": "<p>Den 10 december 2026 publicerade vi VERNOT-specifikationen som ett individuellt IETF Internet-Draft, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Det täcker meddelandemodellen, de fyra kodningarna, signering med ML-DSA-44, kryptering med X-Wing, replayregler och den valfria attesteringen. Ett Internet-Draft är ett arbetsdokument. Det är ingen IETF-standard och ingen RFC, och IETF har inte antagit eller godkänt det. Vi lämnade in en royaltyfri patentdeklaration tillsammans med det.</p>",
+  "body": "\n<h2>Vad det innehåller</h2>\n<ul>\n<li>En datamodell för ett agentmeddelande, med en textkodning (VERNOT-J) och en kompakt binär kodning (VERNOT-N).</li>\n<li>Signerade meddelanden med ML-DSA-44 (VERNOT-NQ), och signerade och krypterade meddelanden med X-Wing och AES-256-GCM (VERNOT-BQE).</li>\n<li>Replayregler: verifierare avvisar inaktuella och upprepade meddelanden.</li>\n<li>Hur signerade meddelanden färdas inuti MCP och A2A.</li>\n<li>En valfri attestering, där en oberoende tjänst registrerar att ett meddelande klarade en namngiven regeluppsättning vid en betrodd tidpunkt.</li>\n</ul>\n\n<h2>Vad det inte är</h2>\n<ul>\n<li>Ingen IETF-standard och ingen RFC. Ett Internet-Draft är ett arbetsdokument som vem som helst kan publicera.</li>\n<li>Inte antaget eller godkänt av IETF. Cipher &amp; Row behåller ändringskontrollen.</li>\n<li>Inte slutgiltigt. Ingenting i specifikationen är slutgiltigt före version 1.0.</li>\n</ul>\n\n<h2>Varför vi publicerade det</h2>\n<p>Specifikationen finns redan på den här webbplatsen och i det öppna repot. Datatrackern ger den ett stabilt, citerbart namn och en offentlig historik över varje revision, i det format som granskare och implementerare redan läser.</p>\n\n<h2>Läs och kommentera</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 i IETF:s datatracker</a></li>\n<li><a href=\"/spec.html\">Specifikationen på den här webbplatsen</a> och dess <a href=\"/test-vectors.html\">testvektorer</a></li>\n<li><a href=\"/standards.html\">Standarderna som VERNOT bygger på</a></li>\n</ul>",
+  "faq": [
+    [
+      "Vad är draft-cipherandrow-vernot-00?",
+      "VERNOT-specifikationen, version 0.1, i IETF:s Internet-Draft-format, publicerad i IETF:s datatracker den 10 december 2026. Den är Informational och inlämnad av Cipher & Row som en individuell inlaga."
+    ],
+    [
+      "Är VERNOT nu en IETF-standard?",
+      "Nej. Vem som helst kan publicera ett Internet-Draft. Det är ingen standard och ingen RFC, och ingen arbetsgrupp inom IETF har antagit det."
+    ],
+    [
+      "Finns det patentvillkor?",
+      "Cipher & Row har lämnat in en patentdeklaration till IETF för utkastet: royaltyfri för implementerare. Den stämmer med löftet på specifikationssidan."
+    ],
+    [
+      "Går utkastet ut?",
+      "Internet-Drafts går ut efter sex månader. Det här går ut den 13 juni 2027, om inte en ny revision ersätter det dessförinnan."
+    ],
+    [
+      "Hur kommenterar jag?",
+      "Öppna ett issue i specifikationens repo, eller skriv till redaktören på adressen i utkastet."
+    ]
+  ]
+}

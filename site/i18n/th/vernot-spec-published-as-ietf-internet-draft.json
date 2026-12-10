@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "สเปก VERNOT เป็น IETF Internet-Draft แล้ว",
+  "seoTitle": "draft-cipherandrow-vernot-00: สเปก VERNOT เผยแพร่เป็น IETF Internet-Draft",
+  "description": "สเปก VERNOT อยู่บน IETF datatracker ในชื่อ draft-cipherandrow-vernot-00 ซึ่งเป็น Internet-Draft แบบรายบุคคล มีอะไรบ้าง ไม่ใช่อะไร และวิธีแสดงความคิดเห็น",
+  "summary": "สเปกนี้เปิดเผยบน IETF datatracker แล้ว ซึ่งทุกคนอ่าน อ้างอิง และแสดงความคิดเห็นได้",
+  "tldr": "<p>เมื่อวันที่ 10 ธันวาคม 2026 เราเผยแพร่สเปก VERNOT เป็น IETF Internet-Draft แบบรายบุคคล คือ <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a> ครอบคลุมโมเดลข้อความ encoding สี่แบบ การลงลายเซ็นด้วย ML-DSA-44 การเข้ารหัสด้วย X-Wing กฎเรื่อง replay และคำรับรอง (attestation) ที่เป็นทางเลือก Internet-Draft เป็นเอกสารระหว่างจัดทำ ไม่ใช่มาตรฐาน IETF หรือ RFC และ IETF ไม่ได้นำไปใช้หรือรับรอง เรายื่นการเปิดเผยสิทธิบัตรแบบปลอดค่าลิขสิทธิ์ไปพร้อมกัน</p>",
+  "body": "\n<h2>มีอะไรอยู่ในนั้น</h2>\n<ul>\n<li>โมเดลข้อมูลเดียวสำหรับข้อความของ agent พร้อม encoding แบบข้อความ (VERNOT-J) และ encoding แบบไบนารีที่กะทัดรัด (VERNOT-N)</li>\n<li>ข้อความที่ลงลายเซ็นด้วย ML-DSA-44 (VERNOT-NQ) และข้อความที่ลงลายเซ็นและเข้ารหัสด้วย X-Wing และ AES-256-GCM (VERNOT-BQE)</li>\n<li>กฎเรื่อง replay: ผู้ตรวจสอบจะปฏิเสธข้อความที่เก่าเกินไปและข้อความที่ซ้ำ</li>\n<li>วิธีที่ข้อความที่ลงลายเซ็นเดินทางภายใน MCP และ A2A</li>\n<li>คำรับรอง (attestation) ที่เป็นทางเลือก ซึ่งบริการอิสระบันทึกว่าข้อความผ่านชุดกฎที่ระบุชื่อ ณ เวลาที่เชื่อถือได้</li>\n</ul>\n\n<h2>สิ่งที่ไม่ใช่</h2>\n<ul>\n<li>ไม่ใช่มาตรฐาน IETF หรือ RFC Internet-Draft เป็นเอกสารระหว่างจัดทำที่ใครก็โพสต์ได้</li>\n<li>IETF ไม่ได้นำไปใช้หรือรับรอง Cipher &amp; Row ยังคงควบคุมการเปลี่ยนแปลง</li>\n<li>ยังไม่ใช่ฉบับสุดท้าย ไม่มีส่วนใดในสเปกที่เป็นฉบับสุดท้ายจนกว่าจะถึงเวอร์ชัน 1.0</li>\n</ul>\n\n<h2>ทำไมเราจึงเผยแพร่</h2>\n<p>สเปกนี้มีอยู่แล้วบนเว็บไซต์นี้และในรีโพสิทอรีแบบเปิด datatracker ให้ชื่อที่คงที่และอ้างอิงได้ พร้อมประวัติสาธารณะของทุกการแก้ไข ในรูปแบบที่ผู้รีวิวและผู้พัฒนาอ่านกันอยู่แล้ว</p>\n\n<h2>อ่านและแสดงความคิดเห็น</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 บน IETF datatracker</a></li>\n<li><a href=\"/spec.html\">สเปกบนเว็บไซต์นี้</a> และ<a href=\"/test-vectors.html\">test vector</a>ของสเปก</li>\n<li><a href=\"/standards.html\">มาตรฐานที่ VERNOT ใช้เป็นรากฐาน</a></li>\n</ul>",
+  "faq": [
+    [
+      "draft-cipherandrow-vernot-00 คืออะไร",
+      "สเปก VERNOT เวอร์ชัน 0.1 ในรูปแบบ Internet-Draft ของ IETF โพสต์บน IETF datatracker เมื่อวันที่ 10 ธันวาคม 2026 เป็นประเภท Informational และ Cipher & Row ยื่นในฐานะรายบุคคล"
+    ],
+    [
+      "ตอนนี้ VERNOT เป็นมาตรฐาน IETF แล้วหรือไม่",
+      "ไม่ใช่ ใครก็โพสต์ Internet-Draft ได้ ไม่ใช่มาตรฐานหรือ RFC และไม่มี working group ใดของ IETF นำไปใช้"
+    ],
+    [
+      "มีเงื่อนไขด้านสิทธิบัตรหรือไม่",
+      "Cipher & Row ยื่นการเปิดเผยสิทธิบัตรต่อ IETF สำหรับ draft นี้: ปลอดค่าลิขสิทธิ์สำหรับผู้พัฒนา ซึ่งตรงกับคำมั่นสัญญาในหน้าสเปก"
+    ],
+    [
+      "draft นี้หมดอายุหรือไม่",
+      "Internet-Draft หมดอายุหลังหกเดือน ฉบับนี้หมดอายุวันที่ 13 มิถุนายน 2027 เว้นแต่จะมีฉบับแก้ไขใหม่มาแทนก่อน"
+    ],
+    [
+      "จะแสดงความคิดเห็นได้อย่างไร",
+      "เปิด issue ในรีโพสิทอรีของสเปก หรือเขียนถึงบรรณาธิการตามที่อยู่ใน draft"
+    ]
+  ]
+}

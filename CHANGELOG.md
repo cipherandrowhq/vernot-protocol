@@ -3,6 +3,28 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.2.1
+
+Additions only. No frozen format or error code changed, and nothing was removed.
+
+### Added
+
+- `Stamper` background mode (TypeScript and Python): `stamp()` signs locally and returns, and the
+  stamp is sent in the background. New `flush()`, `close()`, `stats()` and `onError` (`on_error`).
+- `SessionStamper` (TypeScript and Python): stamp only the start and the end of a run with
+  `start()`, `add()`, `end()` and `flush()`. Every step in between is chained by hash, so no step
+  waits on the network. Check a run with `verifySession` (`verify_session`) and read its head with
+  `sessionHead` (`session_head`).
+- `Trail` option `stamp: "ends"` stamps the first and last entry only; `requireStampedEnds` checks
+  that a trail was stamped that way.
+- `create-vernot-app` can sign you in through the browser and save your key (`--no-browser` skips
+  it), and ends with a link to your first receipt.
+
+### Changed
+
+- The spec and `rekor.ts` pin the production anchor key, so anchored receipts from VERNOT Cloud
+  check against it.
+
 ## 0.2.0
 
 Wire formats and error codes freeze with this release. Read

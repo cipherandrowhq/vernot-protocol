@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Bộ quy tắc",
-      "text": "Các kiểm tra chúng tôi chạy trước khi đóng dấu, chẳng hạn agent nào được gửi loại thông điệp nào, và cho ai.",
-      "src": "487a80a6354c"
+      "text": "Các kiểm tra cố định chúng tôi chạy trước khi đóng dấu: chữ ký, khóa đã được đăng ký và còn hợp lệ, và khóa được phép ký định dạng này. Mỗi biên nhận nêu tên bộ kiểm tra và phiên bản của nó.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Đóng dấu mù",
@@ -68,11 +68,6 @@
       "term": "Gateway tự lưu trữ",
       "text": "Một chương trình miễn phí quý vị chạy cạnh các dịch vụ của mình. Nó ký và kiểm tra lưu lượng thay cho chúng, nên quý vị không phải sửa mã của chúng.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Thời gian lưu giữ",
-      "text": "Chúng tôi giữ biên nhận của quý vị trong bao lâu. Mọi gói đều giữ 7 năm; tiện ích bổ sung này giữ lâu hơn.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Khóa trong KMS đám mây",

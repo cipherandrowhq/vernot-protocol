@@ -1,0 +1,31 @@
+{
+  "src": "6705ccea018c",
+  "title": "Đặc tả VERNOT nay là một IETF Internet-Draft",
+  "seoTitle": "draft-cipherandrow-vernot-00: đặc tả VERNOT được công bố dưới dạng IETF Internet-Draft",
+  "description": "Đặc tả VERNOT có trên IETF datatracker với tên draft-cipherandrow-vernot-00, một Internet-Draft cá nhân. Nội dung, giới hạn và cách góp ý.",
+  "summary": "Đặc tả nay đã công khai trên IETF datatracker, nơi bất kỳ ai cũng có thể đọc, trích dẫn và góp ý.",
+  "tldr": "<p>Ngày 10 tháng 12 năm 2026, chúng tôi đã công bố đặc tả VERNOT dưới dạng một Internet-Draft cá nhân của IETF, <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Đặc tả bao gồm mô hình thông điệp, bốn cách mã hóa, ký bằng ML-DSA-44, mã hóa bằng X-Wing, quy tắc về phát lại và chứng thực (attestation) tùy chọn. Internet-Draft là một tài liệu làm việc. Nó không phải là tiêu chuẩn IETF hay RFC, và IETF không chấp nhận hay xác nhận nó. Chúng tôi đã nộp kèm một bản công bố bằng sáng chế miễn phí bản quyền.</p>",
+  "body": "\n<h2>Nội dung gồm những gì</h2>\n<ul>\n<li>Một mô hình dữ liệu cho thông điệp của agent, với một cách mã hóa dạng văn bản (VERNOT-J) và một cách mã hóa nhị phân gọn (VERNOT-N).</li>\n<li>Thông điệp được ký bằng ML-DSA-44 (VERNOT-NQ), và thông điệp được ký và mã hóa bằng X-Wing và AES-256-GCM (VERNOT-BQE).</li>\n<li>Quy tắc về phát lại: bên xác minh từ chối các thông điệp cũ và lặp lại.</li>\n<li>Cách thông điệp đã ký đi bên trong MCP và A2A.</li>\n<li>Chứng thực (attestation) tùy chọn, trong đó một dịch vụ độc lập ghi nhận rằng một thông điệp đã vượt qua một bộ quy tắc có tên tại một thời điểm đáng tin cậy.</li>\n</ul>\n\n<h2>Những gì nó không phải</h2>\n<ul>\n<li>Không phải tiêu chuẩn IETF hay RFC. Internet-Draft là tài liệu làm việc mà bất kỳ ai cũng có thể đăng.</li>\n<li>Không được IETF chấp nhận hay xác nhận. Cipher &amp; Row giữ quyền kiểm soát thay đổi.</li>\n<li>Chưa phải bản cuối cùng. Không có gì trong đặc tả là cuối cùng cho đến phiên bản 1.0.</li>\n</ul>\n\n<h2>Vì sao chúng tôi công bố</h2>\n<p>Đặc tả đã có trên trang này và trong kho mã mở. Datatracker cho nó một cái tên ổn định, có thể trích dẫn, cùng lịch sử công khai của mọi bản sửa đổi, theo định dạng mà người review và người triển khai vốn đã quen đọc.</p>\n\n<h2>Đọc và góp ý</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00 trên IETF datatracker</a></li>\n<li><a href=\"/spec.html\">Đặc tả trên trang này</a> và <a href=\"/test-vectors.html\">test vector</a> của nó</li>\n<li><a href=\"/standards.html\">Các tiêu chuẩn mà VERNOT dựa trên</a></li>\n</ul>",
+  "faq": [
+    [
+      "draft-cipherandrow-vernot-00 là gì?",
+      "Đặc tả VERNOT, phiên bản 0.1, theo định dạng Internet-Draft của IETF, được đăng trên IETF datatracker ngày 10 tháng 12 năm 2026. Nó thuộc loại Informational và được Cipher & Row nộp với tư cách cá nhân."
+    ],
+    [
+      "VERNOT nay có phải là tiêu chuẩn IETF không?",
+      "Không. Bất kỳ ai cũng có thể đăng một Internet-Draft. Nó không phải là tiêu chuẩn hay RFC, và không có nhóm làm việc nào của IETF chấp nhận nó."
+    ],
+    [
+      "Có điều khoản bằng sáng chế không?",
+      "Cipher & Row đã nộp cho IETF một bản công bố bằng sáng chế cho bản draft này: miễn phí bản quyền cho các bên triển khai. Nó khớp với cam kết trên trang đặc tả."
+    ],
+    [
+      "Bản draft có hết hạn không?",
+      "Internet-Draft hết hạn sau sáu tháng. Bản này hết hạn vào ngày 13 tháng 6 năm 2027, trừ khi một bản sửa đổi mới thay thế nó trước đó."
+    ],
+    [
+      "Tôi góp ý bằng cách nào?",
+      "Mở một issue trong kho mã đặc tả, hoặc viết cho người biên tập theo địa chỉ ghi trong bản draft."
+    ]
+  ]
+}

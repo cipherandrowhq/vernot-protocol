@@ -1,23 +1,23 @@
 {
- "src": "43890a09bf9a",
- "title": "Agenti IA nella supply chain: dimostrare chi ha rilasciato l'ordine d'acquisto",
- "seoTitle": "Agenti IA nella supply chain: ordini d'acquisto e messaggi ai fornitori firmati e dimostrabili",
- "description": "Gli agenti di acquisti e pianificazione ormai rilasciano ordini d'acquisto e confermano consegne. Quando un fornitore contesta un prezzo o una quantità, i messaggi firmati degli agenti mostrano esattamente cosa è stato inviato, da quale agente e quando.",
- "summary": "Gli agenti di pianificazione e acquisti inviano ordini agli agenti dei fornitori. Un messaggio firmato chiarisce il «non è quello che avete ordinato».",
- "tldr": "<p>Gli agenti di pianificazione della supply chain e di acquisti ormai redigono e rilasciano ordini d'acquisto, accettano conferme dei fornitori e riprogrammano le consegne. Quando qualcosa va storto, la controversia riguarda ciò che è stato effettivamente inviato: la quantità, il prezzo, la data e se l'agente aveva il permesso di inviarlo. VERNOT firma ogni ordine e conferma con la chiave dell'agente mittente, lo lega al destinatario e rifiuta i replay, così un ordine rilasciato non può essere alterato né inviato due volte. Un timbro aggiunge un'ora indipendente che entrambe le parti possono verificare.</p>",
- "body": "\n<h2>Cosa va storto</h2>\n<p>Un agente di pianificazione rilascia «PO-77310: 4.000 unità della parte 88-1042 a $3.15, consegna allo stabilimento 2 entro il 19 dicembre». Il sistema del fornitore mostra 400 unità, oppure $3.51, oppure l'ordine arriva due volte. Ciascuna parte ha dei log. I log di nessuna delle due dimostrano qualcosa all'altra.</p>\n<p>Gli agenti aggiungono due nuove domande: questo agente aveva il permesso di rilasciare un ordine di questa entità e il messaggio su cui ha agito il fornitore proveniva davvero dal nostro agente?</p>\n\n<h2>Ordini e conferme firmati</h2>\n<ul>\n<li><b>Ogni ordine è firmato</b> con la chiave ML-DSA dell'agente che lo rilascia, e la firma copre ogni campo. Una quantità o un prezzo modificati non superano la verifica.</li>\n<li><b>Ogni ordine è indirizzato</b> alla chiave di un solo fornitore. Un ordine ripetuto a un altro fornitore, o inviato due volte, viene rifiutato.</li>\n<li><b>La conferma del fornitore è firmata</b> e indica l'ordine che conferma.</li>\n<li><b>Un <a href=\"https://cipherandrow.com/how-it-works.html\">timbro</a></b> dà a entrambe le parti la stessa ora indipendente e una ricevuta che ciascuna può verificare, senza fidarsi dei sistemi dell'altra.</li>\n</ul>\n\n<h2>Limiti a ciò che un agente può fare</h2>\n<p>I team di solito fissano un tetto a ciò che un agente per gli acquisti può rilasciare da solo. Oggi quel controllo sta nei vostri sistemi; registrate la versione della policy nel messaggio firmato per poter mostrare quale limite si applicava. I timbri possono anche eseguire le vostre regole nei piani a pagamento, per esempio quali agenti possono inviare quali tipi di messaggio e a chi.</p>\n\n<h2>Da dove iniziare</h2>\n<p>Iniziate dai messaggi che costano denaro quando vanno male: rilasci di ordini sopra una soglia, variazioni di prezzo e variazioni delle date di consegna. Il <a href=\"/quickstart.html\">quickstart</a> firma un primo messaggio in pochi minuti.</p>\n<p class=\"small\">VERNOT non è ancora alla versione 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44. Nulla di quanto qui scritto è consulenza legale.</p>",
- "faq": [
-  [
-   "Cosa fanno gli agenti IA nelle supply chain?",
-   "Pianificazione della domanda e dell'offerta, richieste d'acquisto e ordini d'acquisto, comunicazione con i fornitori, stato degli ordini e riprogrammazione delle consegne. I principali fornitori di ERP ormai offrono agenti per questi compiti."
-  ],
-  [
-   "L'EDI non firma già gli ordini?",
-   "L'EDI su AS2 può firmare e cifrare i messaggi tra partner commerciali, e questo resta. I messaggi da agente ad agente, la chat con gli agenti dei fornitori e le chiamate API tra agenti di solito stanno fuori da AS2. VERNOT copre quelli e aggiunge l'associazione al destinatario, i controlli sui replay e i timestamp indipendenti."
-  ],
-  [
-   "Si parla di sicurezza della supply chain del software?",
-   "No. Questo articolo riguarda i beni fisici: ordini, fornitori e consegne. Per le build del software, vedete il nostro articolo su in-toto."
+  "src": "b944fc901b48",
+  "title": "Agenti IA nella supply chain: dimostrare chi ha rilasciato l'ordine d'acquisto",
+  "seoTitle": "Agenti IA nella supply chain: ordini d'acquisto e messaggi ai fornitori firmati e dimostrabili",
+  "description": "Gli agenti di acquisti e pianificazione ormai rilasciano ordini d'acquisto e confermano consegne. Quando un fornitore contesta un prezzo o una quantità, i messaggi firmati degli agenti mostrano esattamente cosa è stato inviato, da quale agente e quando.",
+  "summary": "Gli agenti di pianificazione e acquisti inviano ordini agli agenti dei fornitori. Un messaggio firmato chiarisce il «non è quello che avete ordinato».",
+  "tldr": "<p>Gli agenti di pianificazione della supply chain e di acquisti ormai redigono e rilasciano ordini d'acquisto, accettano conferme dei fornitori e riprogrammano le consegne. Quando qualcosa va storto, la controversia riguarda ciò che è stato effettivamente inviato: la quantità, il prezzo, la data e se l'agente aveva il permesso di inviarlo. VERNOT firma ogni ordine e conferma con la chiave dell'agente mittente, lo lega al destinatario e rifiuta i replay, così un ordine rilasciato non può essere alterato né inviato due volte. Un timbro aggiunge un'ora indipendente che entrambe le parti possono verificare.</p>",
+  "body": "\n<h2>Cosa va storto</h2>\n<p>Un agente di pianificazione rilascia «PO-77310: 4.000 unità della parte 88-1042 a $3.15, consegna allo stabilimento 2 entro il 19 dicembre». Il sistema del fornitore mostra 400 unità, oppure $3.51, oppure l'ordine arriva due volte. Ciascuna parte ha dei log. I log di nessuna delle due dimostrano qualcosa all'altra.</p>\n<p>Gli agenti aggiungono due nuove domande: questo agente aveva il permesso di rilasciare un ordine di questa entità e il messaggio su cui ha agito il fornitore proveniva davvero dal nostro agente?</p>\n\n<h2>Ordini e conferme firmati</h2>\n<ul>\n<li><b>Ogni ordine è firmato</b> con la chiave ML-DSA dell'agente che lo rilascia, e la firma copre ogni campo. Una quantità o un prezzo modificati non superano la verifica.</li>\n<li><b>Ogni ordine è indirizzato</b> alla chiave di un solo fornitore. Un ordine ripetuto a un altro fornitore, o inviato due volte, viene rifiutato.</li>\n<li><b>La conferma del fornitore è firmata</b> e indica l'ordine che conferma.</li>\n<li><b>Un <a href=\"https://cipherandrow.com/how-it-works.html\">timbro</a></b> dà a entrambe le parti la stessa ora indipendente e una ricevuta che ciascuna può verificare, senza fidarsi dei sistemi dell'altra.</li>\n</ul>\n\n<h2>Limiti a ciò che un agente può fare</h2>\n<p>I team di solito fissano un tetto a ciò che un agente per gli acquisti può rilasciare da solo. Oggi quel controllo sta nei vostri sistemi; registrate la versione della policy nel messaggio firmato per poter mostrare quale limite si applicava.</p>\n\n<h2>Da dove iniziare</h2>\n<p>Iniziate dai messaggi che costano denaro quando vanno male: rilasci di ordini sopra una soglia, variazioni di prezzo e variazioni delle date di consegna. Il <a href=\"/quickstart.html\">quickstart</a> firma un primo messaggio in pochi minuti.</p>\n<p class=\"small\">VERNOT non è ancora alla versione 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44. Nulla di quanto qui scritto è consulenza legale.</p>",
+  "faq": [
+    [
+      "Cosa fanno gli agenti IA nelle supply chain?",
+      "Pianificazione della domanda e dell'offerta, richieste d'acquisto e ordini d'acquisto, comunicazione con i fornitori, stato degli ordini e riprogrammazione delle consegne. I principali fornitori di ERP ormai offrono agenti per questi compiti."
+    ],
+    [
+      "L'EDI non firma già gli ordini?",
+      "L'EDI su AS2 può firmare e cifrare i messaggi tra partner commerciali, e questo resta. I messaggi da agente ad agente, la chat con gli agenti dei fornitori e le chiamate API tra agenti di solito stanno fuori da AS2. VERNOT copre quelli e aggiunge l'associazione al destinatario, i controlli sui replay e i timestamp indipendenti."
+    ],
+    [
+      "Si parla di sicurezza della supply chain del software?",
+      "No. Questo articolo riguarda i beni fisici: ordini, fornitori e consegne. Per le build del software, vedete il nostro articolo su in-toto."
+    ]
   ]
- ]
 }

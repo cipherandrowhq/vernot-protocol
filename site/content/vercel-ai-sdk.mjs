@@ -1,0 +1,109 @@
+// Vercel AI SDK guide: vernotTools from @vernotprotocol/sdk (src/vernot/wrap/vercelAi.ts).
+// The example was run against ai 7.1.4 and @vernotprotocol/sdk 0.2.0 with a mock model (generateText and
+// streamText): 3 records, verifyTrail ok; the page code itself was rerun with a mock model. Say only what the wrapper does.
+import { SITE } from "./site.mjs";
+
+const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
+
+const EXAMPLE = `import { generateText, stepCountIs, tool } from "ai";
+import { openai } from "@ai-sdk/openai";
+import { z } from "zod";
+import {
+  Trail, loadOrCreateIdentity, publicRecord,
+  vernotTools, verifyTrail,
+} from "@vernotprotocol/sdk";
+
+// The agent's ML-DSA-44 key. Made on the first run and
+// saved in ~/.vernot/identity.json (or $VERNOT_HOME).
+const me = await loadOrCreateIdentity();
+const trail = new Trail({ identity: me, peers: [] });
+
+const getRate = tool({
+  description: "Freight rate quote between two cities",
+  inputSchema: z.object({
+    origin: z.string(),
+    destination: z.string(),
+  }),
+  execute: async ({ origin, destination }) =>
+    ({ origin, destination, rateUsd: 1850 }),
+});
+
+const result = await generateText({
+  model: openai("gpt-5-mini"), // any AI SDK model
+  prompt: "Quote Chicago to Dallas",
+  tools: vernotTools({ getRate }, trail),
+  stopWhen: stepCountIs(3),
+});
+
+await trail.output(result.text); // sign the final answer
+await trail.seal(); // nothing can be cut off now
+await trail.flush(); // wait for background work
+
+const report = await verifyTrail(
+  trail.records,
+  [publicRecord(me)],
+  { requireSealed: true },
+);
+console.log(report.ok); // true`;
+
+const SAVE = `import { appendFile, readFile } from "node:fs/promises";
+
+const trail = new Trail({ identity: me, peers: [] }, {
+  onRecord: (rec) =>
+    appendFile("trail.jsonl", JSON.stringify(rec) + "\\n"),
+});
+
+// Later, anywhere you have the agent's public record:
+const text = await readFile("trail.jsonl", "utf8");
+const records = text.trim().split("\\n")
+  .map((line) => JSON.parse(line));
+const report = await verifyTrail(
+  records,
+  [publicRecord(me)],
+);`;
+
+const STAMP = `import { Stamper } from "@vernotprotocol/sdk";
+
+const stamper = new Stamper({
+  apiUrl: "https://api.vernot.dev",
+  apiKey: process.env.VERNOT_API_KEY!,
+});
+
+const trail = new Trail({ identity: me, peers: [] }, {
+  stamper,
+  stamp: "required",
+});`;
+
+export const vercelAiSdk = {
+  path: "vercel-ai-sdk.html", side: true,
+  title: "VERNOT for the Vercel AI SDK: signed tool calls with vernotTools",
+  seoTitle: "Sign Vercel AI SDK tool calls with ML-DSA-44 | VERNOT",
+  description: "Wrap the tools you pass to generateText or streamText with vernotTools. Every call and result is signed with ML-DSA-44 and chained, checkable offline.",
+  schema: ["org", "techarticle"], crumbs: [["Vercel AI SDK"]],
+  body: `
+<h1>VERNOT for the Vercel AI SDK</h1>
+<p class="lede">Keep a record of what your agent did that nobody can quietly change. <code>vernotTools</code> wraps the tools you pass to <code>generateText</code> or <code>streamText</code>: each call is signed with the agent's ML-DSA-44 key (NIST FIPS 204) before the tool runs, and each result after it. Every record carries the hash of the one before, so anyone with the agent's public key can check the run offline.</p>
+<p class="small">AI SDK 5 and later. Tested with <code>ai</code> 7.1 and <code>@vernotprotocol/sdk</code> 0.2.0. Signing needs no account and no API key; your model provider needs its usual key.</p>
+<h2 id="install">Install</h2>
+${pre("npm install @vernotprotocol/sdk ai @ai-sdk/openai zod")}
+<h2 id="use">Use</h2>
+${pre(EXAMPLE)}
+<p>For one tool call, the trail holds four signed records: the call, the result, the final answer and the closing record from <code>seal()</code>. Tool names, schemas and results do not change, and the model sees the same tools. <code>peers</code> lists other agents' public records, for runs that hand off between agents; leave it empty for one agent.</p>
+<h2 id="save">Save records and check them later</h2>
+${pre(SAVE)}
+<p>Share the agent's public record, <code>publicRecord(me)</code>, with whoever checks the trail. It holds only the public key.</p>
+<h2 id="stamp">Stop a tool unless its call was stamped</h2>
+${pre(STAMP)}
+<p>With <code>stamp: "required"</code>, a call that could not be stamped throws <code>stamp_failed</code> before the tool runs, and the SDK reports it as a tool error. A stamp is a timestamped receipt from <a href="${SITE.cloud}/">VERNOT Cloud</a> or your own stamping service. The default, <code>"best_effort"</code>, stamps in the background and never holds the agent up.</p>
+<h2 id="notes">Good to know</h2>
+<ul>
+<li>Tools without <code>execute</code> (client side tools) pass through unchanged.</li>
+<li>A streaming tool (an <code>async function*</code> execute) is recorded with its last value, the one the SDK uses.</li>
+<li>With <code>redactable: true</code>, records sign salted digests of inputs and outputs. <code>redactTrail</code> then makes a copy without the values that still verifies.</li>
+<li>Without <code>seal()</code>, records cut from the end of a trail are not caught. Seal when the run ends.</li>
+<li>A trail proves who signed each record and in what order. It does not prove a tool's result is true.</li>
+</ul>
+<h2 id="more">More</h2>
+<p>Source: <code>src/vernot/wrap/vercelAi.ts</code> in the <a href="${SITE.repo || "/sdks.html"}">open repo</a>. Wrappers for LangChain.js, the OpenAI Agents SDK, MCP and A2A: <a href="/sdks.html">SDKs and MCP</a>.</p>
+<p class="next"><a href="/quickstart.html">Next: Quickstart →</a></p>`,
+};

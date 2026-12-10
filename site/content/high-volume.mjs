@@ -126,6 +126,42 @@ for rec in incoming:
 
 <p>The MCP server's <code>vernot_verify</code> tool takes <code>allow_batch</code> for batch signed log messages.</p>
 
+<h2 id="latency">Latency: does stamping slow an agent loop?</h2>
+<p>No, if you set it up this way. Signing and verifying run in your process with no network call. A stamp from VERNOT Cloud is optional and is the only step that goes over the network, so keep it out of the loop:</p>
+<ul>
+<li><b>Background stamps.</b> <code>new Stamper({ ..., mode: "background" })</code> (Python <code>Stamper(..., mode="background")</code>) makes <code>stamp()</code> only queue the stamp and return <code>pending</code>. A background worker sends the queue and retries with backoff when the service is slow or down. <code>flush()</code> sends what is due; call <code>close()</code> at shutdown to send the rest. A stamp that can never get a receipt (refused, cap reached, queue full) is counted in <code>stats().dropped</code> and passed to <code>onError</code>, never dropped silently.</li>
+<li><b>Session stamps.</b> <code>SessionStamper</code> stamps a session's start and end only. Each message in between is hash chained on your machine; the signed closing message names the message count and the chain head, so two stamps cover the whole session. <code>verifySession</code> (Python <code>verify_session</code>) checks a list of messages against the two signed messages and their receipts, and fails if any message was changed, removed, added or reordered. A session stamped this way counts as two stamps.</li>
+<li><b>Trails from the framework wrappers.</b> LangChain, OpenAI Agents, Google ADK, CrewAI and the other wrappers stamp beside the agent by default. <code>stamp: "ends"</code> (Python <code>stamp="ends"</code>) stamps only the first record and the sealed closing record, which chains to every record before it.</li>
+<li><b>When to wait.</b> Use <code>stamp: "required"</code> only for steps that must not run without a receipt, such as a payment or an approval.</li>
+</ul>
+<pre><code>// TypeScript
+const stamper = new Stamper({ apiUrl, apiKey, signerPublicKey: me.publicKey, mode: "background" });
+const session = new SessionStamper(v, { stamper });
+await session.start();
+for (const env of messages) session.add(env);  // local hashing, no network
+await session.end();
+const proof = await session.flush();            // the two receipts, once they land
+
+# Python
+session = SessionStamper(v, stamper=Stamper(api_url, api_key, signer_public_key=me.public_key))
+session.start()
+for env in messages:
+    session.add(env)
+session.end()
+proof = session.flush()</code></pre>
+<p>What the loop waits for, measured on a cloud VM (4 vCPU Intel Xeon at 2.3 GHz), median of 500 runs, one short agent message:</p>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th>TypeScript (Node 22)</th><th>Python 3.13</th></tr></thead>
+<tbody>
+<tr><th scope="row">Sign, ML-DSA-44</th><td>3.2 ms</td><td>0.5 ms</td></tr>
+<tr><th scope="row">Verify, ML-DSA-44</th><td>1.2 ms</td><td>0.13 ms</td></tr>
+<tr><th scope="row">Sign, hybrid ML-DSA-44 + Ed25519</th><td>5.0 ms</td><td>0.6 ms</td></tr>
+<tr><th scope="row">Verify, hybrid ML-DSA-44 + Ed25519</th><td>2.4 ms</td><td>2.9 ms</td></tr>
+<tr><th scope="row"><code>stamp()</code> in background mode</td><td>0.07 ms</td><td></td></tr>
+<tr><th scope="row"><code>SessionStamper.add</code></td><td>0.4 ms</td><td></td></tr>
+</tbody></table></div>
+<p class="small">TypeScript runs ML-DSA in JavaScript (@noble/post-quantum); Python uses the cryptography library. Run <code>npx tsx benchmark/latency-sign-verify.ts</code> in the reference repo for your own numbers. VERNOT Cloud can also collect stamps for a short window and sign them as one batch; a batched receipt checks offline the same way. Background stamps and session stamps come with the next SDK release.</p>
+
 <h2>How is it billed?</h2>
 <p>Signing and verifying are free, in any mode. If you use VERNOT Cloud stamps or the receipt log, each message counts as one, whether it was signed alone, in a batch or in a stream. A batch of 1,000 log lines is 1,000 stamps. See <a href="${SITE.cloud}/pricing.html">pricing</a>.</p>
 

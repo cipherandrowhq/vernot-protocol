@@ -1,23 +1,23 @@
 {
- "src": "43890a09bf9a",
- "title": "Ejen AI rantaian bekalan: buktikan siapa yang mengeluarkan pesanan belian",
- "seoTitle": "Ejen AI rantaian bekalan: pesanan belian dan mesej pembekal bertandatangan yang boleh dibuktikan",
- "description": "Ejen perolehan kini mengeluarkan pesanan belian. Apabila pembekal mempertikaikan harga atau kuantiti, mesej bertandatangan menunjukkan apa yang dihantar, oleh siapa, dan bila.",
- "summary": "Ejen perancangan dan perolehan menghantar pesanan kepada ejen pembekal. Mesej bertandatangan menyelesaikan 'itu bukan yang anda pesan'.",
- "tldr": "<p>Ejen perancangan dan perolehan rantaian bekalan kini menyediakan dan mengeluarkan pesanan belian, menerima pengesahan pembekal dan menjadualkan semula penghantaran. Apabila sesuatu tidak kena, pertikaian adalah tentang apa yang sebenarnya dihantar: kuantiti, harga, tarikh, dan sama ada ejen dibenarkan menghantarnya. VERNOT menandatangani setiap pesanan dan pengesahan dengan kunci ejen penghantar, mengikatnya pada penerima, dan menolak replay, jadi PO yang dikeluarkan tidak dapat diselewengkan atau dihantar dua kali. Cop menambah masa bebas yang boleh disemak kedua-dua pihak.</p>",
- "body": "\n<h2>Apa yang tidak kena</h2>\n<p>Ejen perancangan mengeluarkan \"PO-77310: 4,000 unit bahagian 88-1042 pada $3.15, hantar ke loji 2 sebelum 19 Disember\". Sistem pembekal menunjukkan 400 unit, atau $3.51, atau pesanan tiba dua kali. Setiap pihak mempunyai log. Log mana-mana pihak tidak membuktikan apa-apa kepada pihak lain.</p>\n<p>Ejen menambah dua soalan baharu: adakah ejen ini dibenarkan mengeluarkan pesanan sebesar ini, dan adakah mesej yang dilaksanakan pembekal datang daripada ejen kami sama sekali?</p>\n\n<h2>Pesanan dan pengesahan bertandatangan</h2>\n<ul>\n<li><b>Setiap pesanan ditandatangani</b> oleh kunci ML-DSA ejen yang mengeluarkan, merangkumi setiap medan. Kuantiti atau harga yang diubah gagal pengesahan.</li>\n<li><b>Setiap pesanan dialamatkan</b> kepada kunci satu pembekal. Pesanan yang dimainkan semula kepada pembekal lain, atau dihantar dua kali, ditolak.</li>\n<li><b>Pengesahan pembekal ditandatangani</b> dan menamakan pesanan yang disahkannya.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Cop</a></b> memberi kedua-dua pihak masa bebas yang sama dan resit yang masing-masing boleh sahkan, tanpa mempercayai sistem pihak lain.</li>\n</ul>\n\n<h2>Had apa yang dibenarkan kepada ejen</h2>\n<p>Pasukan biasanya menghadkan apa yang boleh dikeluarkan sendiri oleh ejen perolehan. Hari ini semakan itu berada dalam sistem anda sendiri; rekodkan versi dasar dalam mesej bertandatangan supaya anda boleh menunjukkan had mana yang terpakai. Cop juga boleh menjalankan peraturan anda sendiri pada pelan berbayar, contohnya ejen mana boleh menghantar jenis mesej mana kepada siapa.</p>\n\n<h2>Di mana untuk bermula</h2>\n<p>Mulakan dengan mesej yang memakan wang apabila tidak kena: pengeluaran PO melebihi ambang, perubahan harga dan perubahan tarikh penghantaran. <a href=\"/quickstart.html\">Permulaan pantas</a> menandatangani mesej pertama dalam beberapa minit.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar. Ia menandatangani dengan ML-DSA-44. Tiada apa di sini ialah nasihat undang-undang.</p>",
- "faq": [
-  [
-   "Apa yang dilakukan ejen AI dalam rantaian bekalan?",
-   "Perancangan permintaan dan bekalan, requisisi belian dan pesanan belian, komunikasi pembekal, status pesanan dan penjadualan semula penghantaran. Vendor ERP utama kini menghantar ejen untuk tugas ini."
-  ],
-  [
-   "Bukankah EDI sudah menandatangani pesanan?",
-   "EDI melalui AS2 boleh menandatangani dan menyulitkan mesej antara rakan dagang, dan itu kekal. Mesej ejen ke ejen, sembang dengan ejen pembekal dan panggilan API antara ejen biasanya berada di luar AS2. VERNOT merangkumi itu, dan menambah pengikatan penerima, semakan replay dan cap masa bebas."
-  ],
-  [
-   "Adakah ini tentang keselamatan rantaian bekalan perisian?",
-   "Tidak. Catatan ini tentang barangan fizikal: pesanan, pembekal dan penghantaran. Untuk binaan perisian, lihat catatan kami tentang in-toto."
+  "src": "b944fc901b48",
+  "title": "Ejen AI rantaian bekalan: buktikan siapa yang mengeluarkan pesanan belian",
+  "seoTitle": "Ejen AI rantaian bekalan: pesanan belian dan mesej pembekal bertandatangan yang boleh dibuktikan",
+  "description": "Ejen perolehan kini mengeluarkan pesanan belian. Apabila pembekal mempertikaikan harga atau kuantiti, mesej bertandatangan menunjukkan apa yang dihantar, oleh siapa, dan bila.",
+  "summary": "Ejen perancangan dan perolehan menghantar pesanan kepada ejen pembekal. Mesej bertandatangan menyelesaikan 'itu bukan yang anda pesan'.",
+  "tldr": "<p>Ejen perancangan dan perolehan rantaian bekalan kini menyediakan dan mengeluarkan pesanan belian, menerima pengesahan pembekal dan menjadualkan semula penghantaran. Apabila sesuatu tidak kena, pertikaian adalah tentang apa yang sebenarnya dihantar: kuantiti, harga, tarikh, dan sama ada ejen dibenarkan menghantarnya. VERNOT menandatangani setiap pesanan dan pengesahan dengan kunci ejen penghantar, mengikatnya pada penerima, dan menolak replay, jadi PO yang dikeluarkan tidak dapat diselewengkan atau dihantar dua kali. Cop menambah masa bebas yang boleh disemak kedua-dua pihak.</p>",
+  "body": "\n<h2>Apa yang tidak kena</h2>\n<p>Ejen perancangan mengeluarkan \"PO-77310: 4,000 unit bahagian 88-1042 pada $3.15, hantar ke loji 2 sebelum 19 Disember\". Sistem pembekal menunjukkan 400 unit, atau $3.51, atau pesanan tiba dua kali. Setiap pihak mempunyai log. Log mana-mana pihak tidak membuktikan apa-apa kepada pihak lain.</p>\n<p>Ejen menambah dua soalan baharu: adakah ejen ini dibenarkan mengeluarkan pesanan sebesar ini, dan adakah mesej yang dilaksanakan pembekal datang daripada ejen kami sama sekali?</p>\n\n<h2>Pesanan dan pengesahan bertandatangan</h2>\n<ul>\n<li><b>Setiap pesanan ditandatangani</b> oleh kunci ML-DSA ejen yang mengeluarkan, merangkumi setiap medan. Kuantiti atau harga yang diubah gagal pengesahan.</li>\n<li><b>Setiap pesanan dialamatkan</b> kepada kunci satu pembekal. Pesanan yang dimainkan semula kepada pembekal lain, atau dihantar dua kali, ditolak.</li>\n<li><b>Pengesahan pembekal ditandatangani</b> dan menamakan pesanan yang disahkannya.</li>\n<li><b><a href=\"https://cipherandrow.com/how-it-works.html\">Cop</a></b> memberi kedua-dua pihak masa bebas yang sama dan resit yang masing-masing boleh sahkan, tanpa mempercayai sistem pihak lain.</li>\n</ul>\n\n<h2>Had apa yang dibenarkan kepada ejen</h2>\n<p>Pasukan biasanya menghadkan apa yang boleh dikeluarkan sendiri oleh ejen perolehan. Hari ini semakan itu berada dalam sistem anda sendiri; rekodkan versi dasar dalam mesej bertandatangan supaya anda boleh menunjukkan had mana yang terpakai.</p>\n\n<h2>Di mana untuk bermula</h2>\n<p>Mulakan dengan mesej yang memakan wang apabila tidak kena: pengeluaran PO melebihi ambang, perubahan harga dan perubahan tarikh penghantaran. <a href=\"/quickstart.html\">Permulaan pantas</a> menandatangani mesej pertama dalam beberapa minit.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar. Ia menandatangani dengan ML-DSA-44. Tiada apa di sini ialah nasihat undang-undang.</p>",
+  "faq": [
+    [
+      "Apa yang dilakukan ejen AI dalam rantaian bekalan?",
+      "Perancangan permintaan dan bekalan, requisisi belian dan pesanan belian, komunikasi pembekal, status pesanan dan penjadualan semula penghantaran. Vendor ERP utama kini menghantar ejen untuk tugas ini."
+    ],
+    [
+      "Bukankah EDI sudah menandatangani pesanan?",
+      "EDI melalui AS2 boleh menandatangani dan menyulitkan mesej antara rakan dagang, dan itu kekal. Mesej ejen ke ejen, sembang dengan ejen pembekal dan panggilan API antara ejen biasanya berada di luar AS2. VERNOT merangkumi itu, dan menambah pengikatan penerima, semakan replay dan cap masa bebas."
+    ],
+    [
+      "Adakah ini tentang keselamatan rantaian bekalan perisian?",
+      "Tidak. Catatan ini tentang barangan fizikal: pesanan, pembekal dan penghantaran. Untuk binaan perisian, lihat catatan kami tentang in-toto."
+    ]
   ]
- ]
 }

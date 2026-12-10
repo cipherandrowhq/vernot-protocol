@@ -37,7 +37,7 @@ const stripTags = h => h.replace(/<[^>]+>/g, " ").replace(/\s+([.,;:!?)])/g, "$1
 // ---------- code inlining ----------
 const code = {};
 const inlineCode = html => html.replace(/__CODE:([\w-]+):(all|\d+-\d+)__/g, (_, name, range) => {
-  const file = ["mjs", "mts", "py"].map(x => join(ROOT, "content/code", `${name}.${x}`)).find(f => existsSync(f));
+  const file = ["mjs", "mts", "py", "go"].map(x => join(ROOT, "content/code", `${name}.${x}`)).find(f => existsSync(f));
   code[name] ??= readFileSync(file, "utf8").split("\n");
   let lines = code[name];
   if (range !== "all") { const [a, b] = range.split("-").map(Number); lines = lines.slice(a - 1, b); }
@@ -81,7 +81,7 @@ function schemaFor(page) {
   const g = [];
   for (const k of page.schema || []) {
     if (k === "org") g.push(ORG);
-    if (k === "site") g.push({ "@type": "WebSite", "@id": SITE.url + "/#site", name: "VERNOT", alternateName: "Verified Notation", url: SITE.url + "/", publisher: { "@id": SITE.url + "/#org" } });
+    if (k === "site") g.push({ "@type": "WebSite", "@id": SITE.url + "/#site", name: "VERNOT", alternateName: "Verified Notation", url: SITE.url + "/", publisher: { "@id": SITE.url + "/#org" }, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: abs("help.html") + "?q={search_term_string}" }, "query-input": "required name=search_term_string" } });
     if (k === "software") g.push(SOFTWARE);
     if ((k === "faq" || (k === "software" && page.path === "hosted.html")) && page.faq) g.push(faqLd(page.faq.map(f => [f.q, f.a])));
     if (k === "techarticle") g.push({ "@type": "TechArticle", headline: page.title, description: page.description, url: abs(page.path), image: OG, datePublished: SITE.updated, dateModified: SITE.updated, author: AUTHOR, publisher: { "@id": SITE.url + "/#org" } });
@@ -133,7 +133,7 @@ const pageTools = page => `<div class="page-tools"><div class="pt-split"><button
 const tocBlock = (toc, T = UI_EN) => toc.length < 2 ? "" : `<aside class="toc-side" aria-label="${T.onThisPage}"><p>${T.onThisPage}</p><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join("")}</ul></aside>`;
 
 // ---------- layout ----------
-const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions" };
+const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions", "/help.html": "help" };
 function layout(page, { fragment }) {
   const T = { ...UI_EN, ...(page.ui || {}) };
   const lang = page.lang || "en", L = LANGS.find(l => l.code === lang);
@@ -195,9 +195,9 @@ ${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</d
 <div><a class="brand" href="/index.html">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
 <a class="foot-cr" href="${SITE.cloud}/company.html"><span>${T.footStewarded}</span><img class="cr-logo" src="/assets/cr-logo.svg" alt="Cipher &amp; Row" width="96" height="38"><sup class="tm">®</sup></a>
 <p style="margin-top:12px;max-width:46ch">${esc(T.footAbout)}</p>
-<p>${esc(T.footRights)}${SITE.patentPending ? " " + esc(T.footPatent) : ""}</p>${page.alts && !page.post ? readIn(page.alts, page.lang, "margin-top:12px") : ""}</div>
+<p>${esc(T.footRights)}${SITE.patentPending ? ` <a href="/spec.html#ipr">${esc(T.footPatent)}</a>` : ""}</p>${page.alts && !page.post ? readIn(page.alts, page.lang, "margin-top:12px") : ""}</div>
 <div><h4>${T.protocol}</h4><ul><li><a href="/quickstart.html">${T.quickstart}</a></li><li><a href="/how-to-use.html">${T.howToUse}</a></li><li><a href="/how-it-works.html">${T.howItWorks}</a></li><li><a href="/spec.html">${T.spec}</a></li><li><a href="/test-vectors.html">${T.testVectors}</a></li><li><a href="/format-comparison.html">${T.formats}</a></li><li><a href="/sdks.html">${T.sdks}</a></li><li><a href="/high-volume.html">${T.highVolume}</a></li><li><a href="/robots.html">${T.robots}</a></li><li><a href="/security.html">${T.security}</a></li>${SITE.repo ? `<li><a href="${SITE.repo}">GitHub</a></li>` : ""}</ul></div>
-<div><h4>${T.learn}</h4><ul><li><a href="/industries.html">${T.industries}</a></li><li><a href="/use-cases.html">${T.useCases}</a></li><li><a href="/signed-webhooks.html">${T.webhooks}</a></li><li><a href="${page.lang ? `/${lang}` : ""}/blog/index.html">${T.blog}</a></li><li><a href="/faq.html">${T.faq}</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
+<div><h4>${T.learn}</h4><ul><li><a href="/industries.html">${T.industries}</a></li><li><a href="/use-cases.html">${T.useCases}</a></li><li><a href="/signed-webhooks.html">${T.webhooks}</a></li><li><a href="${page.lang ? `/${lang}` : ""}/blog/index.html">${T.blog}</a></li><li><a href="/faq.html">${T.faq}</a></li><li><a href="/help.html">${T.help}</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div>
 <div><h4>${T.ecosystem}</h4><ul><li><a href="/extensions.html">${T.extensions}</a></li><li><a href="/community.html">${T.community}</a></li><li><a href="/playground.html">${T.playground}</a></li><li><a href="/checker.html">${T.checker}</a></li><li><a href="/press.html">${T.press}</a></li><li><a href="${SITE.cloud}/">${esc(T.cloud)}</a></li></ul></div>
 <div><h4>${T.contact}</h4><ul><li><a href="mailto:${SITE.contact}">${T.email}</a></li><li><a href="mailto:${SITE.security}">${T.vuln}</a></li>${SITE.status ? `<li><a href="${SITE.status}/">${T.status}</a></li>` : ""}<li><a href="${SITE.cloud}/legal.html">${T.legal}</a></li></ul></div>
 </div></footer>
@@ -361,18 +361,19 @@ Python: \`from vernot import Vernot, create_identity, new_message, public_record
 Key facts:
 - Formats: two encodings, J (readable JSON) and N (compact binary), at three protection levels: signed (the default; use it unless you have a reason not to), signed and stamped, and signed and encrypted. Code and models read J; the signed wire is N bytes inside a JSON field. Spec names: NQ v2 (signed), BQE suite 0x03 (encrypted), attestation (stamp).
 - ${OPTIMIZED_LINE} Details: ${SITE.url}/high-volume.md
+- Latency: signing and verifying are local (about 3 ms and 1 ms with ML-DSA-44 in TypeScript, 0.5 ms and 0.13 ms in Python, on a cloud VM). Stamps are optional; Stamper mode "background" queues them so the agent loop never waits, and SessionStamper stamps only a session's start and its signed end, which commits to every message in between through a hash chain (next SDK release). Details: ${SITE.url}/high-volume.md#latency
 - AI native: built for agent messages (typed agent message fields, in_reply_to links), with signing for MCP tool calls and results, A2A messages and x402 paid requests, recipient and reply checks, and receipts. Models read the plain JSON message; signatures stay out of the prompt.
 - VERNOT stands for Verified Notation. Say it ver·NOH; the T is silent. It is a protocol for AI agent messages, not a model or an agent framework.
 - What is new is the combination: a strict, drift proof agent message format, quantum safe signing built in, receipts, and support for MCP, A2A and (draft) x402.
 - Drift proof by design: 1,000 VERNOT-N decode and encode cycles were byte for byte identical. Limits: confidence is rounded to 4 decimals on the first encode; attachments are not carried in the binary formats.
-- Steps: the agent publishes its keys (MCP resource vernot://keys/public, or A2A extension urn:vernot:ext:keys:v1; discovery is a hint, so confirm keys from a trusted registry or a pinned key), signs locally with ML-DSA-44 (NIST FIPS 204, free, no cap), and the receiver verifies. Optional: Cipher & Row's hosted engine countersigns a stamp (attestation).
+- Steps: the agent publishes its keys (MCP resource vernot://keys/public, or A2A extension urn:vernot:ext:keys:v1; discovery is a hint, so confirm keys from a trusted registry, a pinned key or the owner domain file; see ${SITE.url}/keys.md), signs locally with ML-DSA-44 (NIST FIPS 204, free, no cap), and the receiver verifies. Optional: Cipher & Row's hosted engine countersigns a stamp (attestation).
 - JSON envelope: {"vernot":1,"format":"NQ"|"NQ2"|"NQ3"|"NQ4"|"NQ5"|"NQ6"|"BQE"|"SJ1","key_id":"<hex>","wire":"<base64url>"}; the envelope is unsigned, wire is signed. The SDK sends NQ2 by default, NQ4 for a hybrid key, NQ5/NQ6 for ML-DSA-65/87 keys, and SJ1 (readable signed JSON) with format "json".
 - Encryption for private messages: X-Wing hybrid key exchange (X25519 + ML-KEM-768, NIST FIPS 203).
 - Carried in MCP params._meta["vernot/envelope"] or A2A 1.0 message metadata["vernot/envelope"]. Optional pre-hash mode (HashML-DSA-44 with SHA-256) for large messages; each key must opt in.
 - A2A binding: the VERNOT id is the A2A messageId, and role, contextId, taskId, referenceTaskIds and the id of the message replied to are signed, so signed parts cannot be moved into another task or conversation.
 - x402: a draft extension, request-receipt, has the buying agent sign the request it pays for (method, URL, body hash) bound to one payment, and the server sign a hash of what it delivered bound to the settlement. Private draft with a tested prototype; not submitted to the x402 Foundation.
 - Optional receipt log: attestations in an RFC 9162 Merkle log with ML-DSA signed checkpoints, kept at least 7 years. Revocations are published in a signed append only feed.
-- Spec: version 0.1 (published 8 December 2026), also written as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), not yet submitted and not an IETF standard. Royalty free for implementers, with defensive termination.
+- Spec: version 0.1 (published 8 December 2026), also published as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00, ${SITE.ietf}, 10 December 2026); not an IETF standard or RFC. Royalty free for implementers, with defensive termination.
 - Signed webhooks: ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44; signed responses are bound to the request they answer; signed streams chain chunks and sign checkpoint and final marks. Senders and receivers for Node, Python and Go. May change before 1.0.
 - Replay protection: a signed message id and timestamp; verifiers refuse messages older than 5 minutes (default) or seen before.
 - Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT 0.1").
@@ -382,6 +383,7 @@ ${SITE.repo ? `- Source code, spec and test vectors: ${SITE.repo} (Apache 2.0).\
 - Not yet audited by an outside firm (internal blind reviews only). Tested with NIST ACVP known answers, Wycheproof and X-Wing vectors, Tamarin models and fuzzing; not a NIST validation. Not CNSA 2.0 compliant (CNSA 2.0 needs ML-DSA-87 and ML-KEM-1024).
 - A VERNOT signature proves which key signed and that the message is unchanged. The stamp adds that it passed a named rule set, with an independent timestamp from the log. It does not prove the content is true.
 - Stamping (VERNOT Cloud, optional): register each agent's public key once (SDK \`registerAgentKey\` / Python \`register_agent_key\`; the API key needs the \`keys\` scope), then \`new Stamper({ apiUrl, apiKey, signerPublicKey }).stamp(envelope)\`. Stamps are blind by default (only key id, hash and signature leave). An unregistered key gets \`key_unknown\`. Steps: ${SITE.cloud}/stamping.md
+- Custom systems with no A2A or MCP: use the TypeScript or Python SDK, or run the self-hosted gateway beside the service and call it over local HTTP (POST /v1/sign, POST /v1/verify, GET /v1/receipts/<sha256>) from any language. Step by step from a sandbox key to a checked receipt: ${SITE.url}/bring-your-own-stack.md. Search all docs: ${SITE.url}/help.html?q=<words>.
 - API errors (VERNOT Cloud): RFC 9457 problem details with a stable \`error\` code, a \`message\`, a \`next\` step and \`retryable\`; branch on \`error\`, never the wording. Codes: ${SITE.url}/errors.html, machine list: ${SITE.url}/errors.json.
 - ML-DSA-44 is NIST security category 2 (at least as hard as a SHA-256 collision search). The cryptography library, @noble/post-quantum, has not been independently audited.
 ${SITE.v020 ? `
@@ -412,6 +414,28 @@ ${SITE.status ? `- [System status](${SITE.status}/)\n` : ""}`;
 function llmsFull() {
   return `# VERNOT: full site text\n\nSource: ${SITE.url}/ · Updated ${SITE.updated}\n\n` +
     ALL_EN.map(p => `---\n\nURL: ${abs(p.path)}\n\n${toMarkdown(withQa(p, mdSource(p)).replace("__FAQ__", p.faq ? faqBlock(p.faq, { open: true }) : "").replace("__CRUMBS__", ""))}\n`).join("\n");
+}
+
+// ---------- help center index ----------
+// Docs pages: one entry per h2 section (ids as withHeadingIds gives them), plus the page's Questions.
+// Posts: the title, summary, TL;DR and headings. Code blocks are left out; inline code stays.
+function helpIndex() {
+  const text = h => stripTags(inlineCode(h).replace(/<(script|style|svg|pre|button|thead)[^>]*>[\s\S]*?<\/\1>/g, " ").replace(/<\/(td|th|li|dd|dt)>/g, ". ").replace(/__CRUMBS__|__FAQ__/g, " ")).replace(/(\S)\.NET\b/g, "$1 .NET").replace(/\s+/g, " ").replace(/\.\s*\./g, ".").replace(/:\s*\./g, ":").replace(/\(\s+/g, "(").replace(/\s+([),])/g, "$1").replace(/\s+\.(?=\s|$)/g, ".").trim();
+  const title = p => p.title.replace(/^VERNOT(™)?: /, "").replace(/:.*$/, "");
+  const out = [];
+  for (const p of PAGES) {
+    if (p.path === "help.html" || p.path === "index.html") continue;
+    const { out: body } = withHeadingIds(withQa(p, stripTips(p.body)).replace("__FAQ__", p.faq ? faqBlock(p.faq, { open: true }) : ""));
+    const parts = body.split(/(?=<h2[\s>])/);
+    parts.forEach((part, i) => {
+      const m = /^<h2[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/.exec(part);
+      const x = text(m ? part.slice(m[0].length) : part.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, ""));
+      if (!x && !m) return;
+      out.push({ k: "doc", t: title(p), p: p.path, ...(m ? { s: stripTags(m[2]), ...(p.side ? { a: m[1] } : {}) } : {}), x: x.slice(0, i ? 700 : 400) });
+    });
+  }
+  for (const p of POSTS) out.push({ k: "blog", t: p.title, p: `blog/${p.slug}.html`, x: text(`${p.summary} ${p.tldr || ""} ${[...p.body.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m => m[1]).join(". ")}`).slice(0, 600) });
+  return out;
 }
 
 // ---------- robots, sitemap, feed ----------
@@ -446,6 +470,8 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     const t = stripTags(inlineCode(withQa(p, stripTips(p.body))).replace(/__CRUMBS__|__FAQ__/g, "").replace(/<(script|style|svg|pre|h1|h2)[^>]*>[\s\S]*?<\/\1>|<p class="meta">[\s\S]*?<\/p>/g, " "));
     return { t: p.title.replace(/^VERNOT(™)?: /, ""), p: p.path, h: [...p.body.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m => stripTags(m[1])), x: t.slice(0, 600) };
   })));
+  // Help center index (help.html): one entry per h2 section of every docs page, and per blog post.
+  put("help-index.json", JSON.stringify(helpIndex()));
   put("llms.txt", llmsTxt());
   put("errors.json", errorsJson());
   put("llms-full.txt", llmsFull());
@@ -463,7 +489,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   for (const f of ["favicon.ico", "apple-touch-icon.png"]) copyFileSync(join(ROOT, "assets", f), join(out, f));
   put("sitemap.xml", sitemap);
   put("blog/feed.xml", feed);
-  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-192.png", "icon-512.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
+  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-192.png", "icon-512.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-jump.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
   cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
   cpSync(join(ROOT, "assets/robots"), join(out, "assets/robots"), { recursive: true });
   // Customer portal (/account/): static page that calls the API's /api/vernot/portal/* routes.
@@ -484,6 +510,12 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   if (cloudPages && existsSync(join(ROOT, "admin"))) {
     put("admin/index.html", readFileSync(join(ROOT, "admin/index.html"), "utf8").replace("__VERNOT_API__", process.env.ADMIN_DEMO === "1" ? "demo" : api));
     for (const f of ["admin.js", "admin.css"]) copyFileSync(join(ROOT, "admin", f), join(out, "admin", f));
+  }
+  // Every /assets/ file the portal or console loads must be in the copy list above (vernot-dust.js was not, 10 Dec 2026).
+  for (const pg of ["account/index.html", "admin/index.html"]) {
+    if (!existsSync(join(out, pg))) continue;
+    for (const [, f] of readFileSync(join(out, pg), "utf8").matchAll(/(?:src|href)="\/assets\/([^"]+)"/g))
+      if (!existsSync(join(out, "assets", f))) throw new Error(`${pg} loads /assets/${f}, which the build does not copy`);
   }
   // Written last so the CSP hashes every inline script on every page. Preview builds also send
   // X-Robots-Tag, since a Pages production branch on *.pages.dev is not noindexed by Cloudflare.

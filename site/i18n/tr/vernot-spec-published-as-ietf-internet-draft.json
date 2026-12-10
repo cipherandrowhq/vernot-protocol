@@ -1,0 +1,31 @@
+{
+ "src": "6705ccea018c",
+ "title": "VERNOT spesifikasyonu artık bir IETF Internet-Draft",
+ "seoTitle": "draft-cipherandrow-vernot-00: VERNOT spesifikasyonu IETF Internet-Draft olarak yayımlandı",
+ "description": "VERNOT spesifikasyonu IETF datatracker'da bireysel bir Internet-Draft: draft-cipherandrow-vernot-00. Neyi kapsadığı, ne olmadığı ve nasıl yorum yapılacağı.",
+ "summary": "Spesifikasyon artık IETF datatracker'da herkese açık; herkes okuyabilir, atıf yapabilir ve yorum yapabilir.",
+ "tldr": "<p>10 Aralık 2026'da VERNOT spesifikasyonunu bireysel bir IETF Internet-Draft olarak yayımladık: <a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">draft-cipherandrow-vernot-00</a>. Mesaj modelini, dört kodlamayı, ML-DSA-44 ile imzalamayı, X-Wing ile şifrelemeyi, tekrar oynatma (replay) kurallarını ve isteğe bağlı tasdiki (attestation) kapsar. Bir Internet-Draft, bir çalışma belgesidir. Bir IETF standardı veya RFC değildir ve IETF onu benimsemedi veya onaylamadı. Onunla birlikte telifsiz (royalty free) bir patent beyanı sunduk.</p>",
+ "body": "\n<h2>İçinde neler var</h2>\n<ul>\n<li>Bir ajan mesajı için tek bir veri modeli; bir metin kodlaması (VERNOT-J) ve kompakt bir ikili kodlama (VERNOT-N).</li>\n<li>ML-DSA-44 ile imzalanmış mesajlar (VERNOT-NQ) ve X-Wing ile AES-256-GCM kullanılarak imzalanıp şifrelenmiş mesajlar (VERNOT-BQE).</li>\n<li>Tekrar oynatma kuralları: doğrulayıcılar eskimiş ve tekrarlanan mesajları reddeder.</li>\n<li>İmzalı mesajların MCP ve A2A içinde nasıl taşındığı.</li>\n<li>Bağımsız bir hizmetin, bir mesajın güvenilir bir zamanda adı belirtilmiş bir kural setinden geçtiğini kaydettiği isteğe bağlı bir tasdik.</li>\n</ul>\n\n<h2>Ne olmadığı</h2>\n<ul>\n<li>Bir IETF standardı veya RFC değildir. Internet-Draft, herkesin yayımlayabileceği bir çalışma belgesidir.</li>\n<li>IETF tarafından benimsenmedi veya onaylanmadı. Değişiklik kontrolü Cipher &amp; Row'dadır.</li>\n<li>Nihai değildir. Spesifikasyondaki hiçbir şey 1.0 sürümüne kadar nihai değildir.</li>\n</ul>\n\n<h2>Neden yayımladık</h2>\n<p>Spesifikasyon zaten bu sitede ve açık depoda yer alıyor. Datatracker ona sabit, atıf yapılabilir bir ad ve her revizyonun herkese açık geçmişini, gözden geçirenlerin ve uygulayıcıların zaten okuduğu biçimde sağlar.</p>\n\n<h2>Okuyun ve yorum yapın</h2>\n<ul>\n<li><a href=\"https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/\">IETF datatracker'da draft-cipherandrow-vernot-00</a></li>\n<li><a href=\"/spec.html\">Bu sitedeki spesifikasyon</a> ve <a href=\"/test-vectors.html\">test vektörleri</a></li>\n<li><a href=\"/standards.html\">VERNOT'un üzerine kurulduğu standartlar</a></li>\n</ul>",
+ "faq": [
+  [
+   "draft-cipherandrow-vernot-00 nedir?",
+   "IETF'nin Internet-Draft biçimindeki VERNOT spesifikasyonu, sürüm 0.1; 10 Aralık 2026'da IETF datatracker'da yayımlandı. Informational statüsündedir ve Cipher & Row tarafından bireysel olarak sunuldu."
+  ],
+  [
+   "VERNOT artık bir IETF standardı mı?",
+   "Hayır. Herkes bir Internet-Draft yayımlayabilir. Bir standart veya RFC değildir ve hiçbir IETF çalışma grubu onu benimsemedi."
+  ],
+  [
+   "Patent koşulları var mı?",
+   "Cipher & Row, taslak için bir IETF patent beyanı sundu: uygulayıcılar için telifsiz. Spesifikasyon sayfasındaki taahhütle örtüşür."
+  ],
+  [
+   "Taslağın süresi dolar mı?",
+   "Internet-Draft'ların süresi altı ay sonra dolar. Bu taslağın süresi, daha önce yeni bir revizyon yerini almazsa 13 Haziran 2027'de dolar."
+  ],
+  [
+   "Nasıl yorum yapabilirim?",
+   "Spesifikasyon deposunda bir issue açın veya taslakta yer alan adresten editöre yazın."
+  ]
+ ]
+}

@@ -59,7 +59,7 @@ def value_digest(x: Any, salt: str) -> dict[str, str]:
 def redact_trail(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """A copy of the records with every value and salt removed. It still verifies with verify_trail."""
     return [{k: v for k, v in r.items() if k not in ("values", "salts")} for r in records]
-StampMode = Literal["best_effort", "required"]
+StampMode = Literal["best_effort", "required", "ends"]
 
 
 def jsonable(x: Any) -> Any:
@@ -82,7 +82,9 @@ class Trail:
     path: a JSONL file to append records to. Records are also kept in `records`.
     stamper: stamp every record. stamp="best_effort" stamps in the background and never holds up
     the agent; stamp="required" waits, and raises VernotError("stamp_failed") when a record could
-    not be stamped, so the framework stops before the tool runs. Stamps are blind by default; the
+    not be stamped, so the framework stops before the tool runs. stamp="ends" stamps only the first
+    record and the closing record (seal), in the background: the closing record chains to every
+    record before it, so two stamps cover the whole trail. Stamps are blind by default; the
     trail gives the Stamper the agent's public key.
     redactable: sign salted digests of arguments and outputs instead of the values (see redact_trail).
     """
@@ -90,8 +92,8 @@ class Trail:
     def __init__(self, v: Vernot, to: Optional[str] = None, path: Optional[str] = None,
                  stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort", trail_id: Optional[str] = None,
                  keep: bool = True, redactable: bool = False):
-        if stamp not in ("best_effort", "required"):
-            raise ValueError("stamp must be 'best_effort' or 'required'")
+        if stamp not in ("best_effort", "required", "ends"):
+            raise ValueError("stamp must be 'best_effort', 'required' or 'ends'")
         if stamper is not None and v.format != "binary":
             raise ValueError("stamping needs the binary format (Vernot(..., format='binary'))")
         self.v, self.to = v, to or v.identity.key_id
@@ -105,7 +107,7 @@ class Trail:
         self._open: dict[Hashable, str] = {}  # framework call key -> signed id of the call
         self._call_wire: dict[str, str] = {}  # signed id of each call -> its wire_sha256
         self._sealed = False
-        self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp == "best_effort" else None
+        self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp in ("best_effort", "ends") else None
         self._futures: list[Future] = []
 
     # ─── what the drop-ins call ───────────────────────────────────────────
@@ -235,12 +237,17 @@ class Trail:
                     raise VernotError("stamp_failed", out.reason or out.status)
                 self._write(rec)
             elif self._pool:
-                self._futures.append(self._pool.submit(self._stamp_then_write, rec))
+                stamp_it = self.stamp_mode != "ends" or seq == 0 or end
+                self._futures.append(self._pool.submit(self._stamp_then_write, rec, stamp_it))
             else:
                 self._write(rec)
             return rec
 
-    def _stamp_then_write(self, rec: dict[str, Any]) -> None:
+    def _stamp_then_write(self, rec: dict[str, Any], stamp_it: bool = True) -> None:
+        if not stamp_it:
+            with self._lock:
+                self._write(rec)
+            return
         try:
             out = self.stamper.stamp(from_envelope(rec["envelope"]), signer_public_key=self.v.identity.public_key)  # type: ignore[union-attr]
             rec["stamp"] = _stamp_json(out)
@@ -302,7 +309,8 @@ def load_trail(path: str) -> list[dict[str, Any]]:
 def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRecord], KeyResolver],
                  to: Optional[str] = None, *, require_sealed: bool = False, head: Optional[str] = None,
                  receipt_resolver: Optional[KeyResolver] = None, receipt_logs: Optional[list[TrustedLog]] = None,
-                 model: Optional[dict] = None, approvals: Optional[dict] = None) -> TrailReport:
+                 model: Optional[dict] = None, approvals: Optional[dict] = None,
+                 require_stamped_ends: bool = False) -> TrailReport:
     """Checks every signature, the chain (sequence and previous hash) and the call/result pairing.
 
     peers: the agent's public record (or a resolver). to: who the records were addressed to;
@@ -322,6 +330,8 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
     the name}. Each approval record (spec 12.10) is checked against the approvers; a result for a
     required tool needs a verified "approved" approval before it, signed in time. A result after a
     "denied" approval is always a problem.
+    require_stamped_ends: with receipt_resolver, the first record and the closing record must each
+    carry a receipt that verifies, and the trail must be sealed (what stamp="ends" makes).
     """
     resolver: KeyResolver = peers if hasattr(peers, "resolve") else StaticKeyResolver(peers)  # type: ignore[arg-type]
     records = list(records)
@@ -337,6 +347,7 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
     seen_ids: set[str] = set()
     calls: dict[str, bool] = {}  # call id -> answered
     ended = False
+    stamped_seqs: set[int] = set()
     model_seen: set[str] = set()
     call_info: dict[str, dict[str, Any]] = {}  # call id -> wire, tool, state ("none", "approved", "denied"), expires
 
@@ -376,6 +387,7 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
                 break
             key_time = parse_ts(rv.trusted_time)
             rep.stamped += 1
+            stamped_seqs.add(i)
         # The replay window is judged at the record's own time; key status at now, or at the
         # receipt's trusted time when the record carries a verified receipt.
         opts = VerifyOptions(resolver, ReplayGuard(now=lambda ts=ts: ts), [to or kid],
@@ -451,6 +463,16 @@ def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRec
     rep.head = recs[-1].get("wire_sha256", "") if recs else ""
     if require_sealed and not ended:
         rep.problems.append("trail is not sealed: records may have been cut from the end")
+    if require_stamped_ends:
+        if receipt_resolver is None:
+            rep.problems.append("require_stamped_ends needs receipt_resolver to check the stamps")
+        elif not ended:
+            rep.problems.append("trail is not sealed: its end is not stamped")
+        else:
+            if 0 not in stamped_seqs:
+                rep.problems.append("the first record has no verified receipt")
+            if len(recs) - 1 not in stamped_seqs:
+                rep.problems.append("the closing record has no verified receipt")
     if head is not None and head != rep.head:
         rep.problems.append("trail does not end at the expected head: records were cut from or added to the end")
     rep.unanswered_calls = [c for c, done in calls.items() if not done]

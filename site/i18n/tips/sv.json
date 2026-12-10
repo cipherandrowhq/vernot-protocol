@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Regeluppsättning",
-      "text": "Kontrollerna vi kör innan vi stämplar, till exempel vilka agenter som får skicka vilka slags meddelanden och till vem.",
-      "src": "487a80a6354c"
+      "text": "De fasta kontroller vi kör innan vi stämplar: signaturen, att nyckeln är registrerad och var giltig, och att den får signera det här formatet. Varje kvitto anger uppsättningen och dess version.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Blind stämpling",
@@ -68,11 +68,6 @@
       "term": "Egen gateway",
       "text": "Ett gratis program som du kör bredvid dina egna tjänster. Det signerar och kontrollerar deras trafik åt dem, så att du inte behöver ändra deras kod.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Lagringstid",
-      "text": "Hur länge vi sparar dina kvitton. Alla planer sparar dem i 7 år; det här tillägget sparar dem längre.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Nyckel i en moln-KMS",

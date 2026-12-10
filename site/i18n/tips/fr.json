@@ -21,8 +21,8 @@
     },
     "ruleset": {
       "term": "Jeu de règles",
-      "text": "Les contrôles que nous exécutons avant d'horodater, par exemple quels agents peuvent envoyer quels types de messages, et à qui.",
-      "src": "487a80a6354c"
+      "text": "Les contrôles fixes que nous exécutons avant d'horodater : la signature, que la clé est enregistrée et était valide, et qu'elle peut signer ce format. Chaque reçu nomme le jeu et sa version.",
+      "src": "1ff680d0dfc4"
     },
     "blind": {
       "term": "Horodatage à l'aveugle",
@@ -68,11 +68,6 @@
       "term": "Passerelle auto-hébergée",
       "text": "Un programme gratuit que vous exécutez à côté de vos propres services. Il signe et vérifie leur trafic à leur place, sans que vous ayez à modifier leur code.",
       "src": "1caea771f88f"
-    },
-    "retention": {
-      "term": "Conservation",
-      "text": "La durée pendant laquelle nous conservons vos reçus. Chaque offre les garde 7 ans ; cette option les garde plus longtemps.",
-      "src": "bff19e973a38"
     },
     "kmskey": {
       "term": "Clé dans un KMS cloud",
