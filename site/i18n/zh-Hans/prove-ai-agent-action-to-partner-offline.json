@@ -1,31 +1,31 @@
 {
- "src": "c6494162b71d",
- "title": "离线向合作伙伴证明 AI 智能体的行为",
- "seoTitle": "如何离线向交易对方证明 AI 智能体的行为：分享已签名的 VERNOT 轨迹",
- "description": "争议开始几个月后，A 公司发送一份已签名的轨迹文件和一条公钥记录。B 公司在自己的机器上检查每个签名和整条链，无需账户，也无需网络。",
- "summary": "两个文件，一次函数调用。合作伙伴在自己的机器上检查证据，只能看到您选择分享的内容。",
- "tldr": "<p>A 公司的一个智能体批准了一笔退款。一年后，B 公司对此提出异议。A 公司发送两个文件：该智能体调用的已签名轨迹（含其选择公开的值），以及该智能体的公钥记录。B 公司在自己的机器上运行 <code>verifyTrail</code>。它能得知每条记录由哪个密钥签名、顺序如何，以及公开的值与签名内容是否一致。未包含的值保持私密，轨迹依然可以验证。</p>",
- "body": "\n<h2>情况</h2>\n<p>A 公司运行一个带可脱敏轨迹的退款智能体（参见<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">工作原理</a>）。每次工具调用和结果都是一条已签名的记录，用哈希串成链，以 JSON Lines 格式保存在 A 公司自己的存储中。</p>\n\n<h2>第 1 步：A 公司选择公开什么</h2>\n<p>针对这起争议，A 公司保留退款调用的参数（订单和金额），删除结果的值。它导出该智能体的公钥记录。</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>第 2 步：B 公司离线检查</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>对分享的副本，这会输出 <code>true [] []</code>。每个签名都有效，记录顺序正确，公开的参数与其已签名的摘要一致。</p>\n\n<h2>什么会导致失败</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">改动</th><th scope=\"col\">verifyTrail 报告什么</th></tr></thead><tbody>\n<tr><td>金额从 1800 改为 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>删除第一条记录</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>错误的公钥</td><td><code>key_unknown</code></td></tr>\n<tr><td>省略末尾的结果记录</td><td><code>ok</code> 为 true，但该调用会列在 <code>unansweredCalls</code> 中</td></tr>\n<tr><td>删除所有值</td><td>依然可以验证。名称、顺序和密钥得到证明；没有任何值被公开</td></tr>\n</tbody></table></div>\n\n<h2>局限</h2>\n<ul>\n<li>在末尾被截断的副本依然可以验证。请说明您发送了多少条记录，或给它们加戳，让回执日志表明其余记录存在。</li>\n<li>签名证明的是哪个密钥签了名，以及智能体时钟显示的时间。独立的时间需要 VERNOT Cloud 的戳记，它将于 2027 年第一季度开放。</li>\n<li>存档检查需要一个今天仍然有效的密钥。此后被吊销的密钥不再能验证该轨迹，这是有意的设计。</li>\n<li>公开按字段（参数或输出）进行，而不是按字段内的条目。</li>\n</ul>\n<p>试一试：<code>npm install @vernotprotocol/sdk</code>，然后看<a href=\"/quickstart.html\">快速入门</a>。想了解更全面的情况，请阅读<a href=\"/blog/non-repudiation-for-ai-agents.html\">签名能证明什么，不能证明什么</a>。</p>",
- "faq": [
-  [
-   "B 公司需要 VERNOT 账户吗？",
-   "不需要。它安装开放 SDK，对这两个文件运行 verifyTrail 即可。无需账户，也无需网络。"
-  ],
-  [
-   "A 公司能只分享部分值、隐藏其他值吗？",
-   "可以，按字段进行。每条记录把参数或输出作为单独的值保存，各有自己的盐。把一个值连同它的盐一起删除，记录依然可以验证。保留它，检查器会确认它与签名内容一致。"
-  ],
-  [
-   "如果某个值在分享前被改了怎么办？",
-   "verifyTrail 会报告该值与其已签名的摘要不一致。"
-  ],
-  [
-   "B 公司怎么知道这个密钥确实属于 A 公司？",
-   "单凭这个文件无法得知。请从您已经信任的来源获取密钥记录：A 公司发布的 /.well-known/vernot-keys.json、注册表，或您的入驻记录。"
-  ],
-  [
-   "这能证明有人批准了吗？",
-   "不能。它证明的是哪个智能体密钥签名了每条记录，以及顺序。谁控制这个密钥是另一个问题。"
+  "src": "dcb8f29a888a",
+  "title": "离线向合作伙伴证明 AI 智能体的行为",
+  "seoTitle": "如何离线向交易对方证明 AI 智能体的行为：分享已签名的 VERNOT 轨迹",
+  "description": "争议开始几个月后，A 公司发送一份已签名的轨迹文件和一条公钥记录。B 公司在自己的机器上检查每个签名和整条链，无需账户，也无需网络。",
+  "summary": "两个文件，一次函数调用。合作伙伴在自己的机器上检查证据，只能看到您选择分享的内容。",
+  "tldr": "<p>A 公司的一个智能体批准了一笔退款。一年后，B 公司对此提出异议。A 公司发送两个文件：该智能体调用的已签名轨迹（含其选择公开的值），以及该智能体的公钥记录。B 公司在自己的机器上运行 <code>verifyTrail</code>。它能得知每条记录由哪个密钥签名、顺序如何，以及公开的值与签名内容是否一致。未包含的值保持私密，轨迹依然可以验证。</p>",
+  "body": "\n<h2>情况</h2>\n<p>A 公司运行一个带可脱敏轨迹的退款智能体（参见<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">工作原理</a>）。每次工具调用和结果都是一条已签名的记录，用哈希串成链，以 JSON Lines 格式保存在 A 公司自己的存储中。</p>\n\n<h2>第 1 步：A 公司选择公开什么</h2>\n<p>针对这起争议，A 公司保留退款调用的参数（订单和金额），删除结果的值。它导出该智能体的公钥记录。</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>第 2 步：B 公司离线检查</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>对分享的副本，这会输出 <code>true [] []</code>。每个签名都有效，记录顺序正确，公开的参数与其已签名的摘要一致。</p>\n\n<h2>什么会导致失败</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">改动</th><th scope=\"col\">verifyTrail 报告什么</th></tr></thead><tbody>\n<tr><td>金额从 1800 改为 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>删除第一条记录</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>错误的公钥</td><td><code>key_unknown</code></td></tr>\n<tr><td>省略末尾的结果记录</td><td><code>ok</code> 为 true，但该调用会列在 <code>unansweredCalls</code> 中</td></tr>\n<tr><td>删除所有值</td><td>依然可以验证。名称、顺序和密钥得到证明；没有任何值被公开</td></tr>\n</tbody></table></div>\n\n<h2>局限</h2>\n<ul>\n<li>只有在轨迹未封存时，末尾被截断的副本才能通过验证。请在运行结束时调用 <code>seal()</code>，并用 <code>requireSealed: true</code> 检查，它会拒绝被截短的副本。</li>\n<li>签名证明的是哪个密钥签了名，以及智能体时钟显示的时间。独立的时间需要 VERNOT Cloud 的戳记，它将于 2027 年第一季度开放。</li>\n<li>存档检查需要一个今天仍然有效的密钥。此后被吊销的密钥不再能验证该轨迹，这是有意的设计。</li>\n<li>公开按字段（参数或输出）进行，而不是按字段内的条目。</li>\n</ul>\n<p>试一试：<code>npm install @vernotprotocol/sdk</code>，然后看<a href=\"/quickstart.html\">快速入门</a>。想了解更全面的情况，请阅读<a href=\"/blog/non-repudiation-for-ai-agents.html\">签名能证明什么，不能证明什么</a>。</p>",
+  "faq": [
+    [
+      "B 公司需要 VERNOT 账户吗？",
+      "不需要。它安装开放 SDK，对这两个文件运行 verifyTrail 即可。无需账户，也无需网络。"
+    ],
+    [
+      "A 公司能只分享部分值、隐藏其他值吗？",
+      "可以，按字段进行。每条记录把参数或输出作为单独的值保存，各有自己的盐。把一个值连同它的盐一起删除，记录依然可以验证。保留它，检查器会确认它与签名内容一致。"
+    ],
+    [
+      "如果某个值在分享前被改了怎么办？",
+      "verifyTrail 会报告该值与其已签名的摘要不一致。"
+    ],
+    [
+      "B 公司怎么知道这个密钥确实属于 A 公司？",
+      "单凭这个文件无法得知。请从您已经信任的来源获取密钥记录：A 公司发布的 /.well-known/vernot-keys.json、注册表，或您的入驻记录。"
+    ],
+    [
+      "这能证明有人批准了吗？",
+      "不能。它证明的是哪个智能体密钥签名了每条记录，以及顺序。谁控制这个密钥是另一个问题。"
+    ]
   ]
- ]
 }

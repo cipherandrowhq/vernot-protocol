@@ -16,13 +16,13 @@ export const SITE = {
   // Press goes to the sales inbox.
   press: process.env.PRESS_EMAIL || "sales@cipherandrow.com",
   launch: process.env.LAUNCH === "1",
-  // Launch features (blind stamping, self-hosted gateway, delegation grants) and their posts. Off by default,
-  // so branch previews on pages.dev do not show them until they are switched on for launch.
-  features: process.env.LAUNCH_FEATURES === "1",
+  // Launch features (blind stamping, self-hosted gateway, delegation grants) and their posts. On since the
+  // 0.2.0 release; LAUNCH_FEATURES=0 (or empty) turns them off.
+  features: (process.env.LAUNCH_FEATURES ?? "1") === "1",
   // Hourly anchoring of the VERNOT Cloud log to outside timestamp services (same env as site/cipherandrow).
   anchoring: process.env.ANCHORING !== "0",
-  // Items that land with the 0.2.0 release (approval records, model provenance). Set VERNOT_V020=1 once it merges.
-  v020: process.env.VERNOT_V020 === "1",
+  // Items that landed with the 0.2.0 release (approval records, model provenance). On by default; VERNOT_V020=0 hides them.
+  v020: (process.env.VERNOT_V020 ?? "1") === "1",
   // Agent controls (Phase 2, paid). Same env as site/cipherandrow; its pages there also need CLOUD_OPEN=1.
   agentControls: process.env.AGENT_CONTROLS === "1",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens

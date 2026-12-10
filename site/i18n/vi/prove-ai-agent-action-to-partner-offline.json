@@ -1,31 +1,31 @@
 {
- "src": "c6494162b71d",
- "title": "Chứng minh hành động của agent AI với đối tác, ngoại tuyến",
- "seoTitle": "Cách chứng minh hành động của agent AI với bên đối tác ngoại tuyến: chia sẻ trail VERNOT có chữ ký",
- "description": "Nhiều tháng sau khi tranh chấp bắt đầu, Công ty A gửi một tệp trail có chữ ký và một bản ghi khóa công khai. Công ty B kiểm tra mọi chữ ký và chuỗi trên máy của mình, không cần tài khoản hay mạng.",
- "summary": "Hai tệp và một lệnh gọi hàm. Đối tác kiểm tra bằng chứng trên máy của mình và chỉ thấy những gì bạn chọn chia sẻ.",
- "tldr": "<p>Một agent ở Công ty A phê duyệt khoản hoàn tiền. Một năm sau Công ty B tranh chấp. Công ty A gửi hai tệp: trail có chữ ký các lệnh gọi của agent, với những giá trị họ chọn tiết lộ, và bản ghi khóa công khai của agent. Công ty B chạy <code>verifyTrail</code> trên máy của mình. Họ biết khóa nào đã ký mỗi bản ghi, theo thứ tự nào, và rằng các giá trị được tiết lộ khớp với những gì đã ký. Giá trị bị bỏ ra vẫn riêng tư, và trail vẫn xác minh được.</p>",
- "body": "\n<h2>Tình huống</h2>\n<p>Công ty A chạy một agent hoàn tiền với trail có thể che (xem <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">cách hoạt động</a>). Mỗi lệnh gọi tool và kết quả là một bản ghi có chữ ký, nối chuỗi bằng hash, lưu dưới dạng JSON Lines trong kho lưu trữ riêng của Công ty A.</p>\n\n<h2>Bước 1: Công ty A chọn những gì tiết lộ</h2>\n<p>Cho tranh chấp, Công ty A giữ đối số của lệnh gọi hoàn tiền (đơn hàng và số tiền) và bỏ giá trị kết quả. Họ xuất bản ghi khóa công khai của agent.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Bước 2: Công ty B kiểm tra, ngoại tuyến</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Trên bản sao được chia sẻ, lệnh này in ra <code>true [] []</code>. Mọi chữ ký đều hợp lệ, các bản ghi đúng thứ tự, và đối số được tiết lộ khớp với digest đã ký.</p>\n\n<h2>Điều gì khiến nó thất bại</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Thay đổi</th><th scope=\"col\">verifyTrail báo gì</th></tr></thead><tbody>\n<tr><td>Số tiền sửa từ 1800 thành 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Bản ghi đầu tiên bị xóa</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Sai khóa công khai</td><td><code>key_unknown</code></td></tr>\n<tr><td>Bản ghi kết quả ở cuối bị bỏ ra</td><td><code>ok</code> là true, nhưng lệnh gọi được liệt kê trong <code>unansweredCalls</code></td></tr>\n<tr><td>Mọi giá trị đều bị bỏ</td><td>Vẫn xác minh được. Tên, thứ tự và khóa được chứng minh; không giá trị nào bị tiết lộ</td></tr>\n</tbody></table></div>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Bản sao bị cắt ở cuối vẫn xác minh được. Hãy nói rõ bạn đã gửi bao nhiêu bản ghi, hoặc stamp chúng để nhật ký biên nhận cho thấy phần còn lại tồn tại.</li>\n<li>Chữ ký chứng minh khóa nào đã ký, và thời gian mà đồng hồ của agent hiển thị. Thời gian độc lập cần stamp từ VERNOT Cloud, mở vào Q1 2027.</li>\n<li>Kiểm tra lưu trữ cần một khóa vẫn còn hợp lệ hôm nay. Khóa đã bị thu hồi kể từ đó không còn xác minh trail nữa, đúng theo thiết kế.</li>\n<li>Việc tiết lộ theo từng trường (đối số hoặc đầu ra), không theo từng mục bên trong.</li>\n</ul>\n<p>Thử: <code>npm install @vernotprotocol/sdk</code>, rồi <a href=\"/quickstart.html\">quickstart</a>. Để có bức tranh rộng hơn, đọc <a href=\"/blog/non-repudiation-for-ai-agents.html\">chữ ký chứng minh được gì, và không chứng minh được gì</a>.</p>",
- "faq": [
-  [
-   "Công ty B có cần tài khoản VERNOT không?",
-   "Không. Họ cài SDK mở và chạy verifyTrail trên hai tệp. Không tài khoản và không mạng."
-  ],
-  [
-   "Công ty A có thể chia sẻ một số giá trị và giấu những cái khác không?",
-   "Có, theo từng trường. Mỗi bản ghi giữ đối số hoặc đầu ra của nó như một giá trị riêng với muối riêng. Bỏ một giá trị cùng muối của nó, và bản ghi vẫn xác minh được. Giữ lại, và trình kiểm tra xác nhận nó khớp với những gì đã ký."
-  ],
-  [
-   "Nếu một giá trị bị sửa trước khi chia sẻ thì sao?",
-   "verifyTrail báo rằng giá trị không khớp với digest đã ký của nó."
-  ],
-  [
-   "Làm sao Công ty B biết khóa đó thật sự thuộc về Công ty A?",
-   "Không phải chỉ từ tệp đó. Lấy bản ghi khóa từ một nguồn bạn đã tin cậy: /.well-known/vernot-keys.json mà Công ty A công bố, một sổ đăng ký, hoặc hồ sơ onboarding của bạn."
-  ],
-  [
-   "Điều này có chứng minh rằng một người đã phê duyệt không?",
-   "Không. Nó chứng minh khóa agent nào đã ký mỗi bản ghi và theo thứ tự nào. Ai kiểm soát khóa đó là một câu hỏi riêng."
+  "src": "dcb8f29a888a",
+  "title": "Chứng minh hành động của agent AI với đối tác, ngoại tuyến",
+  "seoTitle": "Cách chứng minh hành động của agent AI với bên đối tác ngoại tuyến: chia sẻ trail VERNOT có chữ ký",
+  "description": "Nhiều tháng sau khi tranh chấp bắt đầu, Công ty A gửi một tệp trail có chữ ký và một bản ghi khóa công khai. Công ty B kiểm tra mọi chữ ký và chuỗi trên máy của mình, không cần tài khoản hay mạng.",
+  "summary": "Hai tệp và một lệnh gọi hàm. Đối tác kiểm tra bằng chứng trên máy của mình và chỉ thấy những gì bạn chọn chia sẻ.",
+  "tldr": "<p>Một agent ở Công ty A phê duyệt khoản hoàn tiền. Một năm sau Công ty B tranh chấp. Công ty A gửi hai tệp: trail có chữ ký các lệnh gọi của agent, với những giá trị họ chọn tiết lộ, và bản ghi khóa công khai của agent. Công ty B chạy <code>verifyTrail</code> trên máy của mình. Họ biết khóa nào đã ký mỗi bản ghi, theo thứ tự nào, và rằng các giá trị được tiết lộ khớp với những gì đã ký. Giá trị bị bỏ ra vẫn riêng tư, và trail vẫn xác minh được.</p>",
+  "body": "\n<h2>Tình huống</h2>\n<p>Công ty A chạy một agent hoàn tiền với trail có thể che (xem <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">cách hoạt động</a>). Mỗi lệnh gọi tool và kết quả là một bản ghi có chữ ký, nối chuỗi bằng hash, lưu dưới dạng JSON Lines trong kho lưu trữ riêng của Công ty A.</p>\n\n<h2>Bước 1: Công ty A chọn những gì tiết lộ</h2>\n<p>Cho tranh chấp, Công ty A giữ đối số của lệnh gọi hoàn tiền (đơn hàng và số tiền) và bỏ giá trị kết quả. Họ xuất bản ghi khóa công khai của agent.</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>Bước 2: Công ty B kiểm tra, ngoại tuyến</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>Trên bản sao được chia sẻ, lệnh này in ra <code>true [] []</code>. Mọi chữ ký đều hợp lệ, các bản ghi đúng thứ tự, và đối số được tiết lộ khớp với digest đã ký.</p>\n\n<h2>Điều gì khiến nó thất bại</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Thay đổi</th><th scope=\"col\">verifyTrail báo gì</th></tr></thead><tbody>\n<tr><td>Số tiền sửa từ 1800 thành 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>Bản ghi đầu tiên bị xóa</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>Sai khóa công khai</td><td><code>key_unknown</code></td></tr>\n<tr><td>Bản ghi kết quả ở cuối bị bỏ ra</td><td><code>ok</code> là true, nhưng lệnh gọi được liệt kê trong <code>unansweredCalls</code></td></tr>\n<tr><td>Mọi giá trị đều bị bỏ</td><td>Vẫn xác minh được. Tên, thứ tự và khóa được chứng minh; không giá trị nào bị tiết lộ</td></tr>\n</tbody></table></div>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Bản sao bị cắt ở cuối chỉ xác minh được nếu trail chưa được niêm phong. Hãy gọi <code>seal()</code> khi lần chạy kết thúc và kiểm tra với <code>requireSealed: true</code>, tùy chọn này từ chối bản sao bị rút ngắn.</li>\n<li>Chữ ký chứng minh khóa nào đã ký, và thời gian mà đồng hồ của agent hiển thị. Thời gian độc lập cần stamp từ VERNOT Cloud, mở vào Q1 2027.</li>\n<li>Kiểm tra lưu trữ cần một khóa vẫn còn hợp lệ hôm nay. Khóa đã bị thu hồi kể từ đó không còn xác minh trail nữa, đúng theo thiết kế.</li>\n<li>Việc tiết lộ theo từng trường (đối số hoặc đầu ra), không theo từng mục bên trong.</li>\n</ul>\n<p>Thử: <code>npm install @vernotprotocol/sdk</code>, rồi <a href=\"/quickstart.html\">quickstart</a>. Để có bức tranh rộng hơn, đọc <a href=\"/blog/non-repudiation-for-ai-agents.html\">chữ ký chứng minh được gì, và không chứng minh được gì</a>.</p>",
+  "faq": [
+    [
+      "Công ty B có cần tài khoản VERNOT không?",
+      "Không. Họ cài SDK mở và chạy verifyTrail trên hai tệp. Không tài khoản và không mạng."
+    ],
+    [
+      "Công ty A có thể chia sẻ một số giá trị và giấu những cái khác không?",
+      "Có, theo từng trường. Mỗi bản ghi giữ đối số hoặc đầu ra của nó như một giá trị riêng với muối riêng. Bỏ một giá trị cùng muối của nó, và bản ghi vẫn xác minh được. Giữ lại, và trình kiểm tra xác nhận nó khớp với những gì đã ký."
+    ],
+    [
+      "Nếu một giá trị bị sửa trước khi chia sẻ thì sao?",
+      "verifyTrail báo rằng giá trị không khớp với digest đã ký của nó."
+    ],
+    [
+      "Làm sao Công ty B biết khóa đó thật sự thuộc về Công ty A?",
+      "Không phải chỉ từ tệp đó. Lấy bản ghi khóa từ một nguồn bạn đã tin cậy: /.well-known/vernot-keys.json mà Công ty A công bố, một sổ đăng ký, hoặc hồ sơ onboarding của bạn."
+    ],
+    [
+      "Điều này có chứng minh rằng một người đã phê duyệt không?",
+      "Không. Nó chứng minh khóa agent nào đã ký mỗi bản ghi và theo thứ tự nào. Ai kiểm soát khóa đó là một câu hỏi riêng."
+    ]
   ]
- ]
 }

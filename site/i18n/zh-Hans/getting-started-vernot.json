@@ -1,23 +1,23 @@
 {
- "src": "3937565abd71",
- "title": "VERNOT 快速入门：签名、验证、获取回执",
- "seoTitle": "VERNOT 快速入门：为抗量子智能体消息签名和验证",
- "description": "可运行的 VERNOT 参考代码指南：生成智能体密钥，为消息签名，实时验证，拒绝重放，获取回执并离线核对。",
- "summary": "一个文件，五个步骤，原样运行：密钥、签名、验证、回执，多年后再核对。",
- "tldr": "<p>一个 TypeScript 文件，使用 VERNOT 参考代码。为每个智能体配一对 ML-DSA-44 密钥，并为发给唯一接收方的消息签名（格式为 NQ2）。实时验证：密钥状态、签名、接收方、时效性和重放。从回执日志获取回执。之后，凭可信时间离线验证回执和消息。我们原样运行了下面的文件；输出在最后。</p>",
- "body": "\n<p>本文直接使用参考实现，所以每一行今天都能运行。<a href=\"/quickstart.html\">快速开始</a>页面上打包好的 SDK 用更短的名称封装了相同的调用。</p>\n\n<h2>你需要什么</h2>\n<ul>\n<li>Node.js 20 或更高版本。</li>\n<li>VERNOT 参考代码仓库，并已运行 <code>npm install</code>。</li>\n<li>仓库根目录下的文件 <code>getting-started.mts</code>。用 <code>npx tsx getting-started.mts</code> 运行它。</li>\n</ul>\n<pre><code>__CODE:getting-started:2-8__</code></pre>\n\n<h2>第 1 步：每个智能体一对密钥</h2>\n<pre><code>__CODE:getting-started:10-17__</code></pre>\n<p>每个智能体都有自己的密钥，所以一次泄露只会让一个智能体停用。密钥 ID 是公钥的 SHA-256。接收方通过密钥 ID 在自己信任的来源中查找密钥；这里是一个固定列表（<code>StaticKeyResolver</code>），生产环境中则是注册表。绝不要信任随消息一起到达的公钥。</p>\n\n<h2>第 2 步：为一个接收方签名</h2>\n<pre><code>__CODE:getting-started:19-26__</code></pre>\n<p>NQ2 把接收方的密钥 ID 连同 ID 和时间戳一起放进签名中，并使用自己的 ML-DSA 上下文。信封就是你要发送的内容，可以通过 MCP、A2A 或 HTTP 发送。</p>\n\n<h2>第 3 步：到达时验证</h2>\n<pre><code>__CODE:getting-started:28-33__</code></pre>\n<p>实时检查会解析密钥并检查其状态、签名、你是否为接收方，以及消息是否新鲜（默认五分钟）且之前没有见过。只有通过验证的实时结果才是 <code>actionable</code>。第二次调用返回 <code>replay</code>。在生产环境中，重放防护需要带过期功能的共享存储，并且在该存储不可用时必须以失败关闭的方式处理。</p>\n\n<h2>第 4 步：获取回执</h2>\n<pre><code>__CODE:getting-started:35-43__</code></pre>\n<p>证明方以第三方的身份检查签名和密钥，签署一份证明声明，并把它追加到 Merkle 日志中。回执保存的是哈希和结果，而不是正文：最后打印的值是 <code>false</code>，因为订单细节不在其中。这里用本地日志代替托管日志，托管日志将随 VERNOT Cloud 一同开放。证明方和日志使用两把不同的密钥，如果两者相同，日志会拒绝启动。</p>\n\n<h2>第 5 步：数年后再核对</h2>\n<pre><code>__CODE:getting-started:45-52__</code></pre>\n<p>任何拥有消息字节、回执以及证明方和日志公钥的人，都可以离线核对回执。它的可信时间（包含它的第一个检查点）随后让归档检查可以按当时的状态来判断签名方的密钥，所以即使密钥已被停用，消息仍然可以通过验证。归档结果从不是 <code>actionable</code>：它证明的是作者身份，而不是这条消息现在可以据以行动。</p>\n\n<h2>输出</h2>\n<pre><code>NQ2 2543 bytes\ntrue true buyer-bot\nreplay\n{ signature: 'pass', key_status: 'pass' } false\ntrue true false</code></pre>\n\n<h2>下一步</h2>\n<ul>\n<li>私密消息：用 BQE（X-Wing 加 ML-KEM-768）签名并加密。请参阅<a href=\"/how-it-works.html\">工作原理</a>。</li>\n<li>智能体框架：同一个信封可用于 <a href=\"/blog/sign-a2a-agent-messages.html\">A2A</a> 和 MCP。</li>\n<li>付费调用：<a href=\"/blog/x402-signed-agent-requests.html\">x402 请求回执</a>。</li>\n<li>限制：VERNOT 尚未达到 1.0，只经过内部审查，还没有外部审计。依赖它之前请阅读<a href=\"/security.html\">安全</a>。</li>\n</ul>",
- "faq": [
-  [
-   "运行 VERNOT 需要什么？",
-   "Node.js 20 或更高版本以及 VERNOT 参考代码仓库。它只使用 Web Crypto 和 @noble 库，已在 Node 和 Cloudflare Workers 上测试。"
-  ],
-  [
-   "已签名的 VERNOT 消息有多大？",
-   "示例中 36 个字符的消息以 NQ2 签名后为 2,543 字节，其中大部分是 2,420 字节的 ML-DSA-44 签名。"
-  ],
-  [
-   "我需要 Cipher & Row 的托管服务吗？",
-   "不需要。签名和验证是免费的，并且可以离线进行。托管注册表和回执日志是可选的；本指南运行本地回执日志来演示流程。"
+  "src": "4461f6b7d91a",
+  "title": "VERNOT 快速入门：签名、验证、获取回执",
+  "seoTitle": "VERNOT 快速入门：为抗量子智能体消息签名和验证",
+  "description": "可运行的 VERNOT 参考代码指南：生成智能体密钥，为消息签名，实时验证，拒绝重放，获取回执并离线核对。",
+  "summary": "一个文件，五个步骤，原样运行：密钥、签名、验证、回执，多年后再核对。",
+  "tldr": "<p>一个 TypeScript 文件，使用 VERNOT 参考代码。为每个智能体配一对 ML-DSA-44 密钥，并为发给唯一接收方的消息签名（格式为 NQ2）。实时验证：密钥状态、签名、接收方、时效性和重放。从回执日志获取回执。之后，凭可信时间离线验证回执和消息。我们原样运行了下面的文件；输出在最后。</p>",
+  "body": "\n<p>本文直接使用参考实现，所以每一行今天都能运行。<a href=\"/quickstart.html\">快速开始</a>页面上打包好的 SDK 用更短的名称封装了相同的调用。</p>\n\n<h2>你需要什么</h2>\n<ul>\n<li>Node.js 20 或更高版本。</li>\n<li>VERNOT 参考代码仓库，并已运行 <code>npm install</code>。</li>\n<li>仓库根目录下的文件 <code>getting-started.mts</code>。用 <code>npx tsx getting-started.mts</code> 运行它。</li>\n</ul>\n<pre><code>__CODE:getting-started:2-8__</code></pre>\n\n<h2>第 1 步：每个智能体一对密钥</h2>\n<pre><code>__CODE:getting-started:10-17__</code></pre>\n<p>每个智能体都有自己的密钥，所以一次泄露只会让一个智能体停用。密钥 ID 是公钥的 SHA-256。接收方通过密钥 ID 在自己信任的来源中查找密钥；这里是一个固定列表（<code>StaticKeyResolver</code>），生产环境中则是注册表。绝不要信任随消息一起到达的公钥。</p>\n\n<h2>第 2 步：为一个接收方签名</h2>\n<pre><code>__CODE:getting-started:19-26__</code></pre>\n<p>NQ2 把接收方的密钥 ID 连同 ID 和时间戳一起放进签名中，并使用自己的 ML-DSA 上下文。信封就是你要发送的内容，可以通过 MCP、A2A 或 HTTP 发送。</p>\n\n<h2>第 3 步：到达时验证</h2>\n<pre><code>__CODE:getting-started:28-33__</code></pre>\n<p>实时检查会解析密钥并检查其状态、签名、你是否为接收方，以及消息是否新鲜（默认五分钟）且之前没有见过。只有来自你指定的发送方（<code>from</code>）且通过验证的实时结果，才是 <code>actionable</code>。第二次调用返回 <code>replay</code>。在生产环境中，重放防护需要带过期功能的共享存储，并且在该存储不可用时必须以失败关闭的方式处理。</p>\n\n<h2>第 4 步：获取回执</h2>\n<pre><code>__CODE:getting-started:35-43__</code></pre>\n<p>证明方以第三方的身份检查签名和密钥，签署一份证明声明，并把它追加到 Merkle 日志中。回执保存的是哈希和结果，而不是正文：最后打印的值是 <code>false</code>，因为订单细节不在其中。这里用本地日志代替托管日志，托管日志将随 VERNOT Cloud 一同开放。证明方和日志使用两把不同的密钥，如果两者相同，日志会拒绝启动。</p>\n\n<h2>第 5 步：数年后再核对</h2>\n<pre><code>__CODE:getting-started:45-52__</code></pre>\n<p>任何拥有消息字节、回执以及证明方和日志公钥的人，都可以离线核对回执。它的可信时间（包含它的第一个检查点）随后让归档检查可以按当时的状态来判断签名方的密钥，所以即使密钥已被停用，消息仍然可以通过验证。归档结果从不是 <code>actionable</code>：它证明的是作者身份，而不是这条消息现在可以据以行动。</p>\n\n<h2>输出</h2>\n<pre><code>NQ2 2543 bytes\ntrue true buyer-bot\nreplay\n{ signature: 'pass', key_status: 'pass' } false\ntrue true false</code></pre>\n\n<h2>下一步</h2>\n<ul>\n<li>私密消息：用 BQE（X-Wing 加 ML-KEM-768）签名并加密。请参阅<a href=\"/how-it-works.html\">工作原理</a>。</li>\n<li>智能体框架：同一个信封可用于 <a href=\"/blog/sign-a2a-agent-messages.html\">A2A</a> 和 MCP。</li>\n<li>付费调用：<a href=\"/blog/x402-signed-agent-requests.html\">x402 请求回执</a>。</li>\n<li>限制：VERNOT 尚未达到 1.0，只经过内部审查，还没有外部审计。依赖它之前请阅读<a href=\"/security.html\">安全</a>。</li>\n</ul>",
+  "faq": [
+    [
+      "运行 VERNOT 需要什么？",
+      "Node.js 20 或更高版本以及 VERNOT 参考代码仓库。它只使用 Web Crypto 和 @noble 库，已在 Node 和 Cloudflare Workers 上测试。"
+    ],
+    [
+      "已签名的 VERNOT 消息有多大？",
+      "示例中 36 个字符的消息以 NQ2 签名后为 2,543 字节，其中大部分是 2,420 字节的 ML-DSA-44 签名。"
+    ],
+    [
+      "我需要 Cipher & Row 的托管服务吗？",
+      "不需要。签名和验证是免费的，并且可以离线进行。托管注册表和回执日志是可选的；本指南运行本地回执日志来演示流程。"
+    ]
   ]
- ]
 }

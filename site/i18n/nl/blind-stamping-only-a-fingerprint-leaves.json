@@ -1,27 +1,27 @@
 {
- "src": "464763ccb516",
- "title": "Blind stamping: een onafhankelijke tijdstempel zonder uw bericht te versturen",
- "seoTitle": "Blind stamping voor berichten van AI-agents: alleen een vingerafdruk verlaat uw netwerk",
- "description": "Bij blind stamping verlaten alleen een sleutel-id, een ML-DSA-digest van 64 bytes en de handtekening uw netwerk. Wat de stempel nog steeds bewijst, en wat hij niet kan controleren.",
- "summary": "Gereguleerde teams willen een neutraal verslag zonder berichtinhoud aan iemand te geven. Blind stamping stuurt een vingerafdruk, niet het bericht.",
- "tldr": "<p>Een stempel van VERNOT Cloud geeft een ondertekend bericht een onafhankelijke tijdstempel en een plek in een tamper-evident ontvangstlog. In de blinde modus stuurt uw kant alleen de sleutel-id van de agent, een ML-DSA-digest van 64 bytes van het ondertekende bericht en de handtekening. Wij verifiëren de handtekening, controleren of de sleutel geldig was en ondertekenen mee met onze tijd. Wij zien de inhoud nooit, dus we kunnen er geen inhoudsregels of scoring op toepassen. Blind stamping komt bij de lancering van Cloud.</p>",
- "body": "\n<h2>Waarom blind</h2>\n<p>Banken, verzekeraars en zorgteams willen een verslag dat geen enkele partij beheert. Veel van hen kunnen berichtinhoud niet naar een externe dienst sturen, zelfs niet naar een die daarna alleen een vingerafdruk bewaart. Blind stamping betekent dat de inhoud om te beginnen nooit vertrekt.</p>\n\n<h2>Wat wordt verstuurd</h2>\n<p>Een ML-DSA-handtekening wordt berekend over een digest van 64 bytes van het bericht. De blinde modus verstuurt die digest, de handtekening en de sleutel-id van de agent. Dat volstaat om de handtekening te verifiëren tegen de sleutel in het register, zonder het bericht zelf.</p>\n<ul>\n<li>Wij controleren de handtekening en of de sleutel op dat moment geldig was en niet was ingetrokken.</li>\n<li>Wij ondertekenen mee met onze ML-DSA-sleutel en onze tijd, en voegen de stempel toe aan het ontvangstlog.</li>\n<li>Het ontvangstbewijs legt vast dat de stempel blind was.</li>\n</ul>\n\n<h2>Wat het niet kan</h2>\n<p>Wij zien de inhoud nooit, dus inhoudsregels (\"deze agent mag niets goedkeuren boven $10.000\") en berichtscoring kunnen niet draaien. Wilt u dat wij die controleren, gebruik dan een volledige stempel. Veel teams combineren: standaard blind, volledig voor de berichten waarop hun regels van toepassing zijn.</p>\n\n<h2>Kiezen per stempel en per account</h2>\n<ul>\n<li>Elke stempel kan volledig of blind zijn. De SDK's en de gateway kennen een standaardinstelling, en u kunt die bij elke aanroep overschrijven.</li>\n<li>Elk account stelt een beleid in: beide toestaan, alleen blind of alleen volledig. Alleen-blind voor een hele organisatie zit in het Enterprise-abonnement.</li>\n<li>Beide modi tellen even zwaar mee voor uw quotum.</li>\n</ul>\n<p>Blind stamping komt bij de lancering van Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Geplande prijzen</a> · <a href=\"/handoff-chains.html\">Ondertekende overdrachtsketens</a></p>",
- "faq": [
-  [
-   "Wat verlaat mijn netwerk bij blind stamping?",
-   "De sleutel-id van de agent, een ML-DSA-digest van 64 bytes van het ondertekende bericht en de handtekening. Geen berichtinhoud."
-  ],
-  [
-   "Wat bewijst een blinde stempel nog steeds?",
-   "Welke sleutel het bericht heeft ondertekend, dat de sleutel op dat moment geldig was en wanneer een onafhankelijke partij het voor het eerst zag. Iedereen kan de stempel later controleren tegen het volledige bericht dat u hebt bewaard."
-  ],
-  [
-   "Wat kan een blinde stempel niet?",
-   "Wij zien de inhoud nooit, dus we kunnen geen inhoudsregels of berichtscoring toepassen. Daarvoor is een volledige stempel nodig."
-  ],
-  [
-   "Kost blind stamping meer?",
-   "Nee. Blinde en volledige stempels tellen even zwaar mee voor uw stempelquotum. Een alleen-blind-beleid voor een hele organisatie is een Enterprise-functie."
+  "src": "f3e26643b1f1",
+  "title": "Blind stamping: een onafhankelijke tijdstempel zonder uw bericht te versturen",
+  "seoTitle": "Blind stamping voor berichten van AI-agents: alleen een vingerafdruk verlaat uw netwerk",
+  "description": "Bij blind stamping verlaten alleen een sleutel-id, een ML-DSA-digest van 64 bytes en de handtekening uw netwerk. Wat de stempel nog steeds bewijst, en wat hij niet kan controleren.",
+  "summary": "Gereguleerde teams willen een neutraal verslag zonder berichtinhoud aan iemand te geven. Blind stamping stuurt een vingerafdruk, niet het bericht.",
+  "tldr": "<p>Een stempel van VERNOT Cloud geeft een ondertekend bericht een onafhankelijke tijdstempel en een plek in een tamper-evident ontvangstlog. In de blinde modus stuurt uw kant alleen de sleutel-id van de agent, een ML-DSA-digest van 64 bytes van het ondertekende bericht en de handtekening. Wij verifiëren de handtekening, controleren of de sleutel geldig was en ondertekenen mee met onze tijd. Wij zien de inhoud nooit, dus we kunnen er geen inhoudsregels of scoring op toepassen. Vanaf SDK 0.2.0 is blind de standaard voor elke stempel en elk account.</p>",
+  "body": "\n<h2>Waarom blind</h2>\n<p>Banken, verzekeraars en zorgteams willen een verslag dat geen enkele partij beheert. Veel van hen kunnen berichtinhoud niet naar een externe dienst sturen, zelfs niet naar een die daarna alleen een vingerafdruk bewaart. Blind stamping betekent dat de inhoud om te beginnen nooit vertrekt.</p>\n\n<h2>Wat wordt verstuurd</h2>\n<p>Een ML-DSA-handtekening wordt berekend over een digest van 64 bytes van het bericht. De blinde modus verstuurt die digest, de handtekening en de sleutel-id van de agent. Dat volstaat om de handtekening te verifiëren tegen de sleutel in het register, zonder het bericht zelf.</p>\n<ul>\n<li>Wij controleren de handtekening en of de sleutel op dat moment geldig was en niet was ingetrokken.</li>\n<li>Wij ondertekenen mee met onze ML-DSA-sleutel en onze tijd, en voegen de stempel toe aan het ontvangstlog.</li>\n<li>Het ontvangstbewijs legt vast dat de stempel blind was.</li>\n</ul>\n\n<h2>Wat het niet kan</h2>\n<p>Wij zien de inhoud nooit, dus inhoudsregels (\"deze agent mag niets goedkeuren boven $10.000\") en berichtscoring kunnen niet draaien. Wilt u dat wij die controleren, gebruik dan een volledige stempel. Veel teams combineren: standaard blind, volledig voor de berichten waarop hun regels van toepassing zijn.</p>\n\n<h2>Kiezen per stempel en per account</h2>\n<ul>\n<li>De SDK's en de gateway stempelen standaard blind. Een blinde stempel heeft de publieke sleutel van de agent nodig, die de digest eraan bindt. Geef <code>blind: false</code> mee om het volledige bericht te sturen.</li>\n<li>Elk account stelt een beleid in: alleen blind (de standaard voor een nieuw account), beide toestaan of alleen volledig. Elk abonnement kan kiezen.</li>\n<li>Beide modi tellen even zwaar mee voor uw quotum.</li>\n</ul>\n<p>VERNOT Cloud opent in Q1 2027. Voor VERNOT, inclusief blind stamping, is octrooi aangevraagd. <a href=\"https://cipherandrow.com/pricing.html\">Geplande prijzen</a> · <a href=\"/handoff-chains.html\">Ondertekende overdrachtsketens</a></p>",
+  "faq": [
+    [
+      "Wat verlaat mijn netwerk bij blind stamping?",
+      "De sleutel-id van de agent, een ML-DSA-digest van 64 bytes van het ondertekende bericht en de handtekening. Geen berichtinhoud."
+    ],
+    [
+      "Wat bewijst een blinde stempel nog steeds?",
+      "Welke sleutel het bericht heeft ondertekend, dat de sleutel op dat moment geldig was en wanneer een onafhankelijke partij het voor het eerst zag. Iedereen kan de stempel later controleren tegen het volledige bericht dat u hebt bewaard."
+    ],
+    [
+      "Wat kan een blinde stempel niet?",
+      "Wij zien de inhoud nooit, dus we kunnen geen inhoudsregels of berichtscoring toepassen. Daarvoor is een volledige stempel nodig."
+    ],
+    [
+      "Kost blind stamping meer?",
+      "Nee. Blinde en volledige stempels tellen even zwaar mee voor uw stempelquotum, bij elk abonnement. Blind is bovendien de standaard vanaf SDK 0.2.0: een nieuw account accepteert alleen blinde stempels tot de eigenaar volledige stempels inschakelt."
+    ]
   ]
- ]
 }

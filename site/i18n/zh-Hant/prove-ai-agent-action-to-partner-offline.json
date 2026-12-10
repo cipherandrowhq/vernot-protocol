@@ -1,31 +1,31 @@
 {
- "src": "c6494162b71d",
- "title": "離線向合作夥伴證明 AI 代理的行為",
- "seoTitle": "如何離線向交易對方證明 AI 代理的行為：分享已簽署的 VERNOT 軌跡",
- "description": "爭議開始幾個月後，A 公司傳送一份已簽署的軌跡檔案和一條公鑰記錄。B 公司在自己的機器上檢查每個簽章和整條鏈，無需帳戶，也無需網路。",
- "summary": "兩個檔案，一次函式呼叫。合作夥伴在自己的機器上檢查證據，只能看到你選擇分享的內容。",
- "tldr": "<p>A 公司的一個代理批准了一筆退款。一年後，B 公司對此提出異議。A 公司傳送兩個檔案：該代理呼叫的已簽署軌跡（含其選擇公開的值），以及該代理的公鑰記錄。B 公司在自己的機器上執行 <code>verifyTrail</code>。它能得知每條記錄由哪個金鑰簽章、順序如何，以及公開的值與簽章內容是否一致。未包含的值保持私密，軌跡依然可以驗證。</p>",
- "body": "\n<h2>情況</h2>\n<p>A 公司執行一個帶可脫敏軌跡的退款代理（參見<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">工作原理</a>）。每次工具呼叫和結果都是一條已簽署的記錄，用雜湊串成鏈，以 JSON Lines 格式儲存在 A 公司自己的儲存空間中。</p>\n\n<h2>第 1 步：A 公司選擇公開什麼</h2>\n<p>針對這起爭議，A 公司保留退款呼叫的參數（訂單和金額），刪除結果的值。它匯出該代理的公鑰記錄。</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>第 2 步：B 公司離線檢查</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>對分享的副本，這會輸出 <code>true [] []</code>。每個簽章都有效，記錄順序正確，公開的參數與其已簽署的摘要一致。</p>\n\n<h2>什麼會導致失敗</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">改動</th><th scope=\"col\">verifyTrail 報告什麼</th></tr></thead><tbody>\n<tr><td>金額從 1800 改為 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>刪除第一條記錄</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>錯誤的公鑰</td><td><code>key_unknown</code></td></tr>\n<tr><td>省略末尾的結果記錄</td><td><code>ok</code> 為 true，但該呼叫會列在 <code>unansweredCalls</code> 中</td></tr>\n<tr><td>刪除所有值</td><td>依然可以驗證。名稱、順序和金鑰得到證明；沒有任何值被公開</td></tr>\n</tbody></table></div>\n\n<h2>限制</h2>\n<ul>\n<li>在末尾被截斷的副本依然可以驗證。請說明你傳送了多少條記錄，或給它們加上戳記，讓收據日誌表明其餘記錄存在。</li>\n<li>簽章證明的是哪個金鑰簽了名，以及代理時鐘顯示的時間。獨立的時間需要 VERNOT Cloud 的戳記，它將於 2027 年第一季開放。</li>\n<li>存檔檢查需要一個今天仍然有效的金鑰。此後被撤銷的金鑰不再能驗證該軌跡，這是有意的設計。</li>\n<li>公開按欄位（參數或輸出）進行，而不是按欄位內的條目。</li>\n</ul>\n<p>試一試：<code>npm install @vernotprotocol/sdk</code>，然後看<a href=\"/quickstart.html\">快速入門</a>。想了解更全面的情況，請閱讀<a href=\"/blog/non-repudiation-for-ai-agents.html\">簽章能證明什麼，不能證明什麼</a>。</p>",
- "faq": [
-  [
-   "B 公司需要 VERNOT 帳戶嗎？",
-   "不需要。它安裝開放 SDK，對這兩個檔案執行 verifyTrail 即可。無需帳戶，也無需網路。"
-  ],
-  [
-   "A 公司能只分享部分值、隱藏其他值嗎？",
-   "可以，按欄位進行。每條記錄把參數或輸出作為單獨的值儲存，各有自己的鹽。把一個值連同它的鹽一起刪除，記錄依然可以驗證。保留它，檢查器會確認它與簽章內容一致。"
-  ],
-  [
-   "如果某個值在分享前被改了怎麼辦？",
-   "verifyTrail 會報告該值與其已簽署的摘要不一致。"
-  ],
-  [
-   "B 公司怎麼知道這個金鑰確實屬於 A 公司？",
-   "單憑這個檔案無法得知。請從你已經信任的來源獲取金鑰記錄：A 公司發布的 /.well-known/vernot-keys.json、登錄庫，或你的導入紀錄。"
-  ],
-  [
-   "這能證明有人批准了嗎？",
-   "不能。它證明的是哪個代理金鑰簽章了每條記錄，以及順序。誰控制這個金鑰是另一個問題。"
+  "src": "dcb8f29a888a",
+  "title": "離線向合作夥伴證明 AI 代理的行為",
+  "seoTitle": "如何離線向交易對方證明 AI 代理的行為：分享已簽署的 VERNOT 軌跡",
+  "description": "爭議開始幾個月後，A 公司傳送一份已簽署的軌跡檔案和一條公鑰記錄。B 公司在自己的機器上檢查每個簽章和整條鏈，無需帳戶，也無需網路。",
+  "summary": "兩個檔案，一次函式呼叫。合作夥伴在自己的機器上檢查證據，只能看到你選擇分享的內容。",
+  "tldr": "<p>A 公司的一個代理批准了一筆退款。一年後，B 公司對此提出異議。A 公司傳送兩個檔案：該代理呼叫的已簽署軌跡（含其選擇公開的值），以及該代理的公鑰記錄。B 公司在自己的機器上執行 <code>verifyTrail</code>。它能得知每條記錄由哪個金鑰簽章、順序如何，以及公開的值與簽章內容是否一致。未包含的值保持私密，軌跡依然可以驗證。</p>",
+  "body": "\n<h2>情況</h2>\n<p>A 公司執行一個帶可脫敏軌跡的退款代理（參見<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">工作原理</a>）。每次工具呼叫和結果都是一條已簽署的記錄，用雜湊串成鏈，以 JSON Lines 格式儲存在 A 公司自己的儲存空間中。</p>\n\n<h2>第 1 步：A 公司選擇公開什麼</h2>\n<p>針對這起爭議，A 公司保留退款呼叫的參數（訂單和金額），刪除結果的值。它匯出該代理的公鑰記錄。</p>\n<pre><code>// Company A: keep the call's arguments, drop the result's values\nimport { writeFileSync } from \"node:fs\";\nimport { publicRecord, keyRecordToJson } from \"@vernotprotocol/sdk\";\n\nconst share = trail.records.map(r =>\n  r.kind === \"tool_result\" ? (({ values, salts, ...rest }) => rest)(r) : r);\nwriteFileSync(\"share.jsonl\", share.map(r => JSON.stringify(r)).join(\"\\n\"));\nwriteFileSync(\"company-a-key.json\",\n  JSON.stringify(keyRecordToJson(publicRecord(agent, \"refund-agent\", \"company-a\"))));</code></pre>\n\n<h2>第 2 步：B 公司離線檢查</h2>\n<pre><code>// Company B: two files, no account, no network\nimport { readFileSync } from \"node:fs\";\nimport { keyRecordFromJson, parseTrail, verifyTrail } from \"@vernotprotocol/sdk\";\n\nconst peers = [keyRecordFromJson(JSON.parse(readFileSync(\"company-a-key.json\", \"utf8\")))];\nconst report = await verifyTrail(parseTrail(readFileSync(\"share.jsonl\", \"utf8\")), peers);\nconsole.log(report.ok, report.problems, report.unansweredCalls);</code></pre>\n<p>對分享的副本，這會輸出 <code>true [] []</code>。每個簽章都有效，記錄順序正確，公開的參數與其已簽署的摘要一致。</p>\n\n<h2>什麼會導致失敗</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">改動</th><th scope=\"col\">verifyTrail 報告什麼</th></tr></thead><tbody>\n<tr><td>金額從 1800 改為 180</td><td><code>values.arguments does not match its signed digest</code></td></tr>\n<tr><td>刪除第一條記錄</td><td><code>expected seq 0 (record missing or duplicated)</code></td></tr>\n<tr><td>錯誤的公鑰</td><td><code>key_unknown</code></td></tr>\n<tr><td>省略末尾的結果記錄</td><td><code>ok</code> 為 true，但該呼叫會列在 <code>unansweredCalls</code> 中</td></tr>\n<tr><td>刪除所有值</td><td>依然可以驗證。名稱、順序和金鑰得到證明；沒有任何值被公開</td></tr>\n</tbody></table></div>\n\n<h2>限制</h2>\n<ul>\n<li>只有在軌跡未封存時，末尾被截斷的副本才能通過驗證。請在執行結束時呼叫 <code>seal()</code>，並用 <code>requireSealed: true</code> 檢查，它會拒絕被截短的副本。</li>\n<li>簽章證明的是哪個金鑰簽了名，以及代理時鐘顯示的時間。獨立的時間需要 VERNOT Cloud 的戳記，它將於 2027 年第一季開放。</li>\n<li>存檔檢查需要一個今天仍然有效的金鑰。此後被撤銷的金鑰不再能驗證該軌跡，這是有意的設計。</li>\n<li>公開按欄位（參數或輸出）進行，而不是按欄位內的條目。</li>\n</ul>\n<p>試一試：<code>npm install @vernotprotocol/sdk</code>，然後看<a href=\"/quickstart.html\">快速入門</a>。想了解更全面的情況，請閱讀<a href=\"/blog/non-repudiation-for-ai-agents.html\">簽章能證明什麼，不能證明什麼</a>。</p>",
+  "faq": [
+    [
+      "B 公司需要 VERNOT 帳戶嗎？",
+      "不需要。它安裝開放 SDK，對這兩個檔案執行 verifyTrail 即可。無需帳戶，也無需網路。"
+    ],
+    [
+      "A 公司能只分享部分值、隱藏其他值嗎？",
+      "可以，按欄位進行。每條記錄把參數或輸出作為單獨的值儲存，各有自己的鹽。把一個值連同它的鹽一起刪除，記錄依然可以驗證。保留它，檢查器會確認它與簽章內容一致。"
+    ],
+    [
+      "如果某個值在分享前被改了怎麼辦？",
+      "verifyTrail 會報告該值與其已簽署的摘要不一致。"
+    ],
+    [
+      "B 公司怎麼知道這個金鑰確實屬於 A 公司？",
+      "單憑這個檔案無法得知。請從你已經信任的來源獲取金鑰記錄：A 公司發布的 /.well-known/vernot-keys.json、登錄庫，或你的導入紀錄。"
+    ],
+    [
+      "這能證明有人批准了嗎？",
+      "不能。它證明的是哪個代理金鑰簽章了每條記錄，以及順序。誰控制這個金鑰是另一個問題。"
+    ]
   ]
- ]
 }

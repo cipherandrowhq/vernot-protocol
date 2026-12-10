@@ -1,27 +1,27 @@
 {
- "src": "464763ccb516",
- "title": "Carimbo cego: um carimbo de tempo independente sem enviar a sua mensagem",
- "seoTitle": "Carimbo cego para mensagens de agentes de IA: só uma impressão digital sai da sua rede",
- "description": "Com o carimbo cego, apenas um id de chave, um digest ML-DSA de 64 bytes e a assinatura saem da sua rede. O que o carimbo ainda prova e o que ele não consegue verificar.",
- "summary": "Equipes reguladas querem um registro neutro sem entregar o conteúdo das mensagens a ninguém. O carimbo cego envia uma impressão digital, não a mensagem.",
- "tldr": "<p>Um carimbo do VERNOT Cloud dá a uma mensagem assinada um carimbo de tempo independente e um lugar em um log de recibos com evidência de adulteração. No modo cego, o seu lado envia apenas o id da chave do agente, um digest ML-DSA de 64 bytes da mensagem assinada e a assinatura. Verificamos a assinatura, conferimos que a chave era válida e contrassinamos com a nossa hora. Nunca vemos o conteúdo, então não podemos executar regras de conteúdo nem pontuação sobre ele. O carimbo cego chega com o lançamento do Cloud.</p>",
- "body": "\n<h2>Por que cego</h2>\n<p>Bancos, seguradoras e equipes de saúde querem um registro que nenhuma parte sozinha controle. Muitos deles não podem enviar o conteúdo das mensagens a um serviço externo, mesmo um que guarda apenas uma impressão digital depois. O carimbo cego significa que o conteúdo nunca sai, para começar.</p>\n\n<h2>O que é enviado</h2>\n<p>Uma assinatura ML-DSA é calculada sobre um digest de 64 bytes da mensagem. O modo cego envia esse digest, a assinatura e o id da chave do agente. Isso basta para verificarmos a assinatura contra a chave no registro, sem a mensagem em si.</p>\n<ul>\n<li>Conferimos a assinatura e que a chave era válida, e não estava revogada, naquele momento.</li>\n<li>Contrassinamos com a nossa chave ML-DSA e a nossa hora e acrescentamos o carimbo ao log de recibos.</li>\n<li>O recibo registra que o carimbo foi cego.</li>\n</ul>\n\n<h2>O que ele não consegue fazer</h2>\n<p>Nunca vemos o conteúdo, então regras de conteúdo (\"este agente não pode aprovar acima de $10,000\") e a pontuação de mensagens não podem ser executadas. Se você precisa que nós as verifiquemos, use um carimbo completo. Muitas equipes vão combinar: cego por padrão, completo para as mensagens que as suas regras cobrem.</p>\n\n<h2>Escolhendo por carimbo e por conta</h2>\n<ul>\n<li>Cada carimbo pode ser completo ou cego. Os SDKs e o gateway aceitam um padrão, e você pode substituí-lo em qualquer chamada.</li>\n<li>Cada conta define uma política: permitir os dois, apenas cego ou apenas completo. Apenas cego para uma organização inteira está no plano Enterprise.</li>\n<li>Os dois modos contam igualmente para a sua cota.</li>\n</ul>\n<p>O carimbo cego chega com o lançamento do Cloud. <a href=\"https://cipherandrow.com/pricing.html\">Preços planejados</a> · <a href=\"/handoff-chains.html\">Cadeias de repasse assinadas</a></p>",
- "faq": [
-  [
-   "O que sai da minha rede com o carimbo cego?",
-   "O id da chave do agente, um digest ML-DSA de 64 bytes da mensagem assinada e a assinatura. Nenhum conteúdo da mensagem."
-  ],
-  [
-   "O que um carimbo cego ainda prova?",
-   "Qual chave assinou a mensagem, que a chave era válida naquele momento e quando uma parte independente a viu pela primeira vez. Qualquer pessoa pode conferir depois o carimbo contra a mensagem completa que você guardou."
-  ],
-  [
-   "O que um carimbo cego não consegue fazer?",
-   "Nunca vemos o conteúdo, então não podemos aplicar regras de conteúdo nem pontuação de mensagens. Isso exige um carimbo completo."
-  ],
-  [
-   "O carimbo cego custa mais?",
-   "Não. Os carimbos cegos e completos contam igualmente para a sua cota de carimbos. Uma política apenas cego para uma organização inteira é um recurso do Enterprise."
+  "src": "f3e26643b1f1",
+  "title": "Carimbo cego: um carimbo de tempo independente sem enviar a sua mensagem",
+  "seoTitle": "Carimbo cego para mensagens de agentes de IA: só uma impressão digital sai da sua rede",
+  "description": "Com o carimbo cego, apenas um id de chave, um digest ML-DSA de 64 bytes e a assinatura saem da sua rede. O que o carimbo ainda prova e o que ele não consegue verificar.",
+  "summary": "Equipes reguladas querem um registro neutro sem entregar o conteúdo das mensagens a ninguém. O carimbo cego envia uma impressão digital, não a mensagem.",
+  "tldr": "<p>Um carimbo do VERNOT Cloud dá a uma mensagem assinada um carimbo de tempo independente e um lugar em um log de recibos com evidência de adulteração. No modo cego, o seu lado envia apenas o id da chave do agente, um digest ML-DSA de 64 bytes da mensagem assinada e a assinatura. Verificamos a assinatura, conferimos que a chave era válida e contrassinamos com a nossa hora. Nunca vemos o conteúdo, então não podemos executar regras de conteúdo nem pontuação sobre ele. A partir do SDK 0.2.0, o modo cego é o padrão para todo carimbo e toda conta.</p>",
+  "body": "\n<h2>Por que cego</h2>\n<p>Bancos, seguradoras e equipes de saúde querem um registro que nenhuma parte sozinha controle. Muitos deles não podem enviar o conteúdo das mensagens a um serviço externo, mesmo um que guarda apenas uma impressão digital depois. O carimbo cego significa que o conteúdo nunca sai, para começar.</p>\n\n<h2>O que é enviado</h2>\n<p>Uma assinatura ML-DSA é calculada sobre um digest de 64 bytes da mensagem. O modo cego envia esse digest, a assinatura e o id da chave do agente. Isso basta para verificarmos a assinatura contra a chave no registro, sem a mensagem em si.</p>\n<ul>\n<li>Conferimos a assinatura e que a chave era válida, e não estava revogada, naquele momento.</li>\n<li>Contrassinamos com a nossa chave ML-DSA e a nossa hora e acrescentamos o carimbo ao log de recibos.</li>\n<li>O recibo registra que o carimbo foi cego.</li>\n</ul>\n\n<h2>O que ele não consegue fazer</h2>\n<p>Nunca vemos o conteúdo, então regras de conteúdo (\"este agente não pode aprovar acima de $10,000\") e a pontuação de mensagens não podem ser executadas. Se você precisa que nós as verifiquemos, use um carimbo completo. Muitas equipes vão combinar: cego por padrão, completo para as mensagens que as suas regras cobrem.</p>\n\n<h2>Escolhendo por carimbo e por conta</h2>\n<ul>\n<li>Os SDKs e o gateway carimbam no modo cego por padrão. Um carimbo cego precisa da chave pública do agente, que vincula o digest a ele. Passe <code>blind: false</code> para enviar a mensagem completa.</li>\n<li>Cada conta define uma política: apenas cego (o padrão para uma conta nova), permitir os dois ou apenas completo. Qualquer plano pode escolher.</li>\n<li>Os dois modos contam igualmente para a sua cota.</li>\n</ul>\n<p>O VERNOT Cloud abre no 1º trimestre de 2027. O VERNOT, incluindo o carimbo cego, tem patente pendente. <a href=\"https://cipherandrow.com/pricing.html\">Preços planejados</a> · <a href=\"/handoff-chains.html\">Cadeias de repasse assinadas</a></p>",
+  "faq": [
+    [
+      "O que sai da minha rede com o carimbo cego?",
+      "O id da chave do agente, um digest ML-DSA de 64 bytes da mensagem assinada e a assinatura. Nenhum conteúdo da mensagem."
+    ],
+    [
+      "O que um carimbo cego ainda prova?",
+      "Qual chave assinou a mensagem, que a chave era válida naquele momento e quando uma parte independente a viu pela primeira vez. Qualquer pessoa pode conferir depois o carimbo contra a mensagem completa que você guardou."
+    ],
+    [
+      "O que um carimbo cego não consegue fazer?",
+      "Nunca vemos o conteúdo, então não podemos aplicar regras de conteúdo nem pontuação de mensagens. Isso exige um carimbo completo."
+    ],
+    [
+      "O carimbo cego custa mais?",
+      "Não. Os carimbos cegos e completos contam igualmente para a sua cota de carimbos, em todos os planos. O modo cego também é o padrão a partir do SDK 0.2.0: uma conta nova aceita apenas carimbos cegos até que o proprietário ative os carimbos completos."
+    ]
   ]
- ]
 }

@@ -2,13 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 
-// The 0.2.0 page, its llms.txt lines and JSON-LD appear only with VERNOT_V020=1.
+// The 0.2.0 page and its llms.txt lines follow SITE.v020 (on by default since the release).
 const dist = new URL("../dist/", import.meta.url);
 
-test("without VERNOT_V020 there is no 0.2.0 page or llms block", () => {
-  assert.equal(process.env.VERNOT_V020 === "1", false, "suite runs on the default build");
-  assert.equal(existsSync(new URL("whats-new.html", dist)), false);
-  assert.doesNotMatch(readFileSync(new URL("llms.txt", dist), "utf8"), /New in 0\.2\.0/);
+test("the 0.2.0 page and llms block are built exactly when SITE.v020 is on", async () => {
+  const { SITE } = await import("../content/site.mjs");
+  assert.equal(existsSync(new URL("whats-new.html", dist)), SITE.v020);
+  assert.equal(/New in 0\.2\.0/.test(readFileSync(new URL("llms.txt", dist), "utf8")), SITE.v020);
 });
 
 test("the 0.2.0 page lists only merged features and carries no blocked claims", async () => {
