@@ -16,7 +16,7 @@ test("launch robots.txt welcomes every AI crawler and keeps private paths out of
   const r = robotsTxt({ launch: true, url: SITE.url, disallow: ["/admin/", "/account/"] });
   const groups = r.split(/\n\n+/).filter(g => g.startsWith("User-agent:"));
   assert.equal(groups.length, AI_BOTS.length + 1);
-  for (const b of [...AI_BOTS, "*"]) assert.match(r, new RegExp(`User-agent: ${b.replace("*", "\\*")}\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /admin/\nDisallow: /account/\n`));
+  for (const b of [...AI_BOTS, "*"]) assert.match(r, new RegExp(`User-agent: ${b.replaceAll("*", "\\*")}\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /admin/\nDisallow: /account/\n`));
   assert.match(r, /Sitemap: https:\/\/\S+\/sitemap.xml/);
   for (const b of ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"]) assert.ok(AI_BOTS.includes(b), b);
 });

@@ -215,7 +215,7 @@ const plainIp = (a: string) => (a.toLowerCase().startsWith("::ffff:") && isIP(a.
 /** Proxy addresses from VERNOT_GATEWAY_TRUSTED_PROXIES (comma-separated IPs, no ranges). */
 export function trustedProxies(e: Record<string, string | undefined> = env): string[] {
   const list = (e.VERNOT_GATEWAY_TRUSTED_PROXIES ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-  for (const a of list) if (!isIP(a)) throw new Error(`VERNOT_GATEWAY_TRUSTED_PROXIES: "${a}" is not an IP address`);
+  list.forEach((a, i) => { if (!isIP(a)) throw new Error(`VERNOT_GATEWAY_TRUSTED_PROXIES: entry ${i + 1} is not an IP address`); });
   return list;
 }
 

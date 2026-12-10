@@ -63,10 +63,15 @@ export async function signingKey(dir = home()): Promise<{ publicKey: Uint8Array;
 }
 
 /** This agent's keys, made on first use: the signing key (see signingKey) and the X-Wing encryption key in keys.json. */
+/** The parsed file, or {} when it does not exist (one read, no separate exists check). */
+function readJsonIfPresent(file: string): Record<string, string> {
+  try { return JSON.parse(readFileSync(file, "utf8")); } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return {}; throw e; }
+}
+
 export async function loadKeys(dir = home()): Promise<Keys> {
   const s = await signingKey(dir);
   const file = join(dir, "keys.json");
-  let j: Record<string, string> = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  let j: Record<string, string> = readJsonIfPresent(file);
   if (typeof j.kem_public !== "string" || typeof j.kem_secret !== "string") {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const k = ml_kem768_x25519.keygen(randomBytes(32));

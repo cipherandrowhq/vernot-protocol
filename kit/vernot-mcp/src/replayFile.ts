@@ -10,7 +10,7 @@
  * Expired pairs are dropped by rewriting the file under the same lock; the other processes notice
  * the new file (its inode changes) and read it again from the start.
  */
-import { closeSync, existsSync, fstatSync, fsyncSync, mkdirSync, openSync, readSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, fstatSync, fsyncSync, mkdirSync, openSync, readSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
 import * as replayNs from "../../../src/vernot/replayGuard";
 
@@ -54,7 +54,7 @@ export function fileReplayStore(path: string, opts: { now?: () => number; perKey
 
   /** Reads what was appended since the last look; starts over if the file was replaced. */
   function catchUp(t: number) {
-    if (!existsSync(path)) writeFileSync(path, "", { mode: 0o600, flag: "a" });
+    writeFileSync(path, "", { mode: 0o600, flag: "a" }); // creates the file if missing; appends nothing
     const fd = openSync(path, "r");
     try {
       const st = fstatSync(fd);
