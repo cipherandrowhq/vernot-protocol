@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../dist/quickstart.html", import.meta.url), "utf8");
-const unescape = s => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+// Strips tags until none are left (one pass can leave a tag made by joined pieces).
+const stripTags = s => { for (let p; p !== s;) { p = s; s = s.replace(/<[^>]+>/g, ""); } return s; };
+const unescape = s => stripTags(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const blocks = [...html.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map(m => unescape(m[1]));
 
 test("a TypeScript block signs and verifies with two agents and nothing undefined", () => {

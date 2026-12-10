@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+// Strips tags until none are left (one pass can leave a tag made by joined pieces).
+const stripTags = s => { for (let p; p !== s;) { p = s; s = s.replace(/<[^>]+>/g, ""); } return s; };
 
 const dist = new URL("../dist/", import.meta.url);
 const pages = [...readdirSync(dist).filter(f => f.endsWith(".html")), ...readdirSync(new URL("blog/", dist)).filter(f => f.endsWith(".html")).map(f => "blog/" + f)];
@@ -47,8 +49,9 @@ test("the home page shows a real VERNOT-N message first, with compare buttons an
   for (const c of ["size", "signed"]) assert.match(h, new RegExp(`data-chart="${c}"`));
   assert.doesNotMatch(h, /data-chart="speed"|data-show="speed"/, "no format speed chart on the home page");
   const nPanel = h.slice(h.indexOf('data-panel="n"'), h.indexOf('data-panel="nq"'));
-  const shown = nPanel.match(/<pre class="mx-hex mx-ann"[^>]*><code>([\s\S]*?)<\/code><\/pre>/)[1].replace(/<[^>]+>/g, "").replace(/\s+/g, "");
-  assert.equal(shown, side.formats.find(f => f.name === "VERNOT-N").full, "VERNOT-N bytes shown are the measured bytes");
+  const shown = nPanel.match(/<pre class="mx-hex mx-ann"[^>]*><code>([\s\S]*?)<\/code><\/pre>/)[1];
+  const shownBytes = stripTags(shown).replace(/\s+/g, "");
+  assert.equal(shownBytes, side.formats.find(f => f.name === "VERNOT-N").full, "VERNOT-N bytes shown are the measured bytes");
 });
 
 test("examples by industry come from the signed and tampered run, one per industry Jack listed", () => {
