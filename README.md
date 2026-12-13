@@ -7,6 +7,7 @@
 [![npm provenance](https://img.shields.io/badge/npm-provenance-brightgreen)](https://www.npmjs.com/package/@vernotprotocol/sdk#provenance)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
+[![M8ven Score](https://m8ven.ai/badge/mcp/cipherandrowhq-vernot-protocol-ghdc47?v=5a9d1d9e5720d9a86e30e14e3e97acef)](https://m8ven.ai/mcp/cipherandrowhq-vernot-protocol-ghdc47?s=readme)
 
 Signed, and optionally encrypted, messages for AI agents. Post-quantum by
 default.
