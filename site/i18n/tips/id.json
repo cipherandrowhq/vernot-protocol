@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Log tanda terima",
-      "text": "Setiap stamp masuk ke log yang tidak dapat diedit diam-diam oleh siapa pun, termasuk kami. Tanda terima Anda disertai bukti bahwa ia ada di log, dan dapat diperiksa secara offline.",
-      "src": "d03f25640886"
+      "text": "Setiap stamp masuk ke log tempat perubahan pada riwayat yang pernah Anda lihat akan terlihat, bahkan jika kami yang melakukannya. Tanda terima Anda disertai bukti bahwa ia ada di log, dan dapat diperiksa secara offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Registri key",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Penjangkaran timestamp",
-      "text": "Setiap jam, sidik jari seluruh log tanda terima dicatat di layanan timestamp publik eksternal, sehingga kami pun tidak bisa menulis ulang tanpa ketahuan. Belum tersedia.",
-      "src": "7f5b1f9fa144"
+      "text": "Setiap jam, sidik jari seluruh log tanda terima dicatat di layanan timestamp publik eksternal, sehingga kami pun tidak bisa menulis ulang tanpa ketahuan.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Penilaian pesan",

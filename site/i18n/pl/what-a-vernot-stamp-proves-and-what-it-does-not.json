@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "Co dowodzi stempel VERNOT, a czego nie dowodzi",
+  "seoTitle": "Co dowodzi stempel VERNOT: podpisujący, stan klucza i czas, w którym VERNOT Cloud po raz pierwszy zobaczył wiadomość",
+  "description": "Stempel to potwierdzenie z VERNOT Cloud. Dowodzi, który klucz podpisał które bajty, że klucz był aktywny i kiedy pierwszy raz zobaczyliśmy wiadomość. Nie dowodzi, czym była praca, kto miał klucz ani że wiadomość jest prawdziwa.",
+  "summary": "Jedno potwierdzenie, cztery twierdzenia. Czas stempla to nasz zegar, trzymany przez rejestr w granicach 60 sekund i sprawdzany z zewnątrz godzinowymi kotwicami.",
+  "tldr": "<p>Stempel to potwierdzenie z VERNOT Cloud dla jednej podpisanej wiadomości. Mówi, który klucz podpisał które bajty, że klucz był wtedy aktywny i że VERNOT Cloud po raz pierwszy zobaczył wiadomość o tej godzinie. Czas pochodzi z zegara naszego serwera, nie nadawcy, a rejestr potwierdzeń odrzuca czas oddalony o więcej niż 60 sekund od własnego zegara. Stempel nie dowodzi, że praca odbyła się wtedy, że treść jest prawdziwa ani kto miał klucz. Co godzinę zewnętrzne usługi znaczników czasu datują log, więc czas nie opiera się wyłącznie na naszym słowie.</p>",
+  "body": "\n<h2>Cztery twierdzenia w jednym potwierdzeniu</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Potwierdzenie mówi</th><th scope=\"col\">Jak to sprawdzić</th></tr></thead><tbody>\n<tr><td>Ten klucz podpisał dokładnie te bajty</td><td>Zweryfikuj podpis, mając wire</td></tr>\n<tr><td>Klucz był zarejestrowany i aktywny w czasie stempla</td><td>Sam rozwiąż klucz i oceń go w tym czasie</td></tr>\n<tr><td>VERNOT Cloud po raz pierwszy zobaczył wiadomość o tej godzinie</td><td>Sprawdź podpis attestera oraz dowód włączenia rejestru i podpisany checkpoint</td></tr>\n<tr><td>Wpis znajduje się w rejestrze tylko do dopisywania</td><td>Zweryfikuj dowód Merkle'a pod przypiętym przez siebie checkpointem</td></tr>\n</tbody></table></div>\n\n<h2>Czyj zegar</h2>\n<p>Czas to <code>attested_at</code>, pobrany z zegara naszego serwera w chwili tworzenia stempla. Nadawca go nie podaje. Rejestr potwierdzeń nie ufa też zegarowi attestera: odrzuca <code>attested_at</code> oddalony o więcej niż 60 sekund od własnego. Oba zegary nadal są nasze, dlatego kotwiczymy też log: co godzinę jego podpisany checkpoint jest datowany przez dwa urzędy RFC 3161 i OpenTimestamps (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">jak sprawdzić kotwicę</a>). Kotwica pokazuje, że log istniał do tej godziny. Nie czyni ze stempla dowodu pory dnia dokładniejszego niż godzina.</p>\n\n<h2>Co wysyła stempel ślepy</h2>\n<p>W stemplu ślepym klient oblicza reprezentanta wiadomości ML-DSA <code>mu</code> z FIPS 204 i wysyła identyfikator klucza, <code>mu</code> oraz podpis. Attester sprawdza, że klucz podpisał <code>mu</code> i był aktywny, a potwierdzenie zapisuje SHA-256 z <code>mu</code>. Nie widzi typu, treści, identyfikatora wiadomości, znacznika czasu ani odbiorcy, więc nie może sprawdzić świeżości, replay, odbiorcy ani reguł treści. Robi to weryfikator, który ma wire.</p>\n<p>Wynikają z tego dwie reguły:</p>\n<ul>\n<li><b>Niezgadywalne identyfikatory.</b> Każdy, kto ma ślepe żądanie, może sprawdzić zgadywaną wiadomość, przeliczając <code>mu</code>. Dlatego podpisujący, który stempluje na ślepo, musi użyć identyfikatora wiadomości z co najmniej 96 bitami z CSPRNG (SDK używają 128). Identyfikatory licznikowe, pochodne i zwarty identyfikator 7-bajtowy są odrzucane z <code>blind_low_entropy_id</code>. Długi identyfikator zbudowany z licznika lub zegara się nie liczy.</li>\n<li><b>Zachowaj wire.</b> Ślepe potwierdzenie niczego nie dowodzi bez wire, dla którego powstało, a my nigdy go nie mamy. Zachowuj każdy wire tak długo, jak jego potwierdzenie.</li>\n</ul>\n<p>To nie jest podpis ślepy: rejestr widzi <code>mu</code> i może go powiązać z wydanym potwierdzeniem. Edytowalne ścieżki dodają jeszcze jedną regułę: wartość, która nie jest I-JSON (liczba całkowita powyżej 2<sup>53</sup> - 1), jest odrzucana z <code>not_ijson</code>. Liczby i identyfikatory 64-bitowe przekazuj jako ciągi dziesiętne.</p>\n\n<h2>Czego stempel nie dowodzi</h2>\n<ul>\n<li>Kiedy praca się odbyła. Tylko kiedy po raz pierwszy zobaczyliśmy podpisane bajty.</li>\n<li>Że treść jest prawdziwa ani że decyzja była słuszna.</li>\n<li>Że za kluczem stał człowiek. To zależy od tego, jak klucz jest przechowywany.</li>\n<li>Że wiadomość nie została też wysłana gdzie indziej ani przeczytana przez odbiorcę. Stempel nie jest doręczeniem.</li>\n<li>Niczego o wiadomości, której już nie masz. Zobacz <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">sprawdzanie potwierdzeń bez VERNOT Cloud</a>.</li>\n</ul>\n<p>Więcej: <a href=\"/blog/non-repudiation-for-ai-agents.html\">co dowodzi podpis, a czego nie</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">stemplowanie ślepe</a>.</p>",
+  "faq": [
+    [
+      "Jaki czas zapisuje stempel?",
+      "Czas, w którym VERNOT Cloud po raz pierwszy zobaczył wiadomość, z zegara naszego serwera. Nadawca nie może go wybrać. Rejestr odrzuca czas attestacji oddalony o więcej niż 60 sekund od własnego zegara."
+    ],
+    [
+      "Czy stempel dowodzi, kiedy odbyła się praca?",
+      "Nie. Wiadomość można podpisać długo po pracy albo ostemplować długo po podpisaniu. Stempel mówi, że podpisane bajty istniały i przeszły kontrole do tego czasu."
+    ],
+    [
+      "Co sprawdza stempel?",
+      "Dwie rzeczy: że podpis się weryfikuje i że klucz podpisującego był aktywny w czasie stempla. Reguły treści, świeżość, replay i odbiorca to zadanie odbiorcy."
+    ],
+    [
+      "Czy VERNOT Cloud może przeczytać moją wiadomość?",
+      "Nie przy stemplu ślepym, który jest domyślny. Żądanie zawiera identyfikator klucza, 64-bajtowy skrót i podpis. Rejestr przechowuje skróty, identyfikatory kluczy, wyniki i czasy, nigdy tekstu wiadomości."
+    ],
+    [
+      "Czy sam stempel wystarczy jako dowód?",
+      "Nie. Zachowaj też podpisaną wiadomość. Potwierdzenie zawiera tylko skrót, więc bez wire dowodzi jedynie, że istniała jakaś wiadomość o tym skrócie."
+    ]
+  ]
+}

@@ -124,3 +124,8 @@ npm run smoke    # packs it, installs the tarball in an empty project, drives th
 ```
 
 Spec: `docs/spec/VERNOT-SPEC.md`. Apache-2.0.
+
+## More
+
+- [VERNOT Protocol](https://vernot.dev): spec, SDKs, quickstart and FAQ (post-quantum message authentication for AI agents).
+- [VERNOT Cloud](https://cipherandrow.com): the optional hosted key registry, stamps and receipt log, by Cipher & Row.

@@ -541,6 +541,23 @@ def _approval_problem(rec: dict, m: dict, signer: str, trail_id: Optional[str], 
 _SALT = re.compile(r"^[0-9a-f]{32}\Z")
 
 
+def check_value_digest(value: Any, salt: Any, signed: Any) -> str:
+    """Checks a kept value and salt against the salted digest a redactable record signs: "bad_salt"
+    unless the salt is 32 lowercase hex characters (128 bits), "not_ijson" when the value has no
+    I-JSON form (for example an integer beyond 2^53 - 1), "digest_mismatch" when the digest differs,
+    else "ok". Same verdicts as the TypeScript checkValueDigest."""
+    if not isinstance(salt, str) or not _SALT.match(salt):
+        return "bad_salt"
+    try:
+        want = value_digest(value, salt)
+    except Exception:
+        return "not_ijson"
+    try:
+        return "ok" if jcs(signed) == jcs(want) else "digest_mismatch"
+    except Exception:
+        return "digest_mismatch"
+
+
 def _values_problem(values: Any, salts: Any, content: str) -> Optional[str]:
     """Why a record's kept values do not match the digests its signed content holds, or None."""
     if not isinstance(values, dict):
@@ -554,12 +571,13 @@ def _values_problem(values: Any, salts: Any, content: str) -> Optional[str]:
         if not isinstance(d, dict) or d.get("vernot_digest") != SALTED_DIGEST:
             return f"values.{k} is not signed as a digest"
         s = salts.get(k) if isinstance(salts, dict) else None
-        if not isinstance(s, str) or not _SALT.match(s):
-            return f"values.{k} has no salt"
-        try:
-            want = value_digest(v, s)
-        except Exception:
-            return f"values.{k} is not JSON"
-        if jcs(d) != jcs(want):
-            return f"values.{k} does not match its signed digest"
+        if s is None:
+            return f"values.{k} bad_salt: no salt kept for it"
+        verdict = check_value_digest(v, s, d)
+        if verdict == "bad_salt":
+            return f"values.{k} bad_salt: salt is not 32 lowercase hex characters"
+        if verdict == "not_ijson":
+            return f"values.{k} not_ijson: value is not I-JSON (integers must be within 2^53 - 1)"
+        if verdict == "digest_mismatch":
+            return f"values.{k} digest_mismatch: does not match its signed digest"
     return None

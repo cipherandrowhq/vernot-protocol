@@ -74,6 +74,10 @@ def jcs(v: Any) -> str:
         return "true"
     if v is False:
         return "false"
+    if isinstance(v, float) and v.is_integer() and abs(v) > MAX_SAFE:
+        # Same rule as is_ijson_value and the TypeScript jcs: an integral number beyond 2^53 - 1
+        # is outside I-JSON whether it arrived as 9007199254740993 or 9.007199254740994e15.
+        raise IJsonError("integer beyond 2^53 - 1")
     if isinstance(v, (int, float)):
         return es_number(v)
     if isinstance(v, str):

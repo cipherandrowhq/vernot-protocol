@@ -23,7 +23,7 @@ def _signed(meta):
     cv, sv = Vernot(c, peers), Vernot(s, peers)
     import time
     env = cv.sign(tool_call_message("pay", {"amount": 100}, "call_0123456789ab", iso_ms(int(time.time() * 1000)), meta), s.key_id)
-    r = sv.verify(env)
+    r = sv.verify(env, any_sender=True)
     assert r.verified
     return r.msg
 
@@ -94,7 +94,7 @@ def test_bqe_plain_vernot_meta_is_refused_and_the_decrypted_one_returned():
     ts = iso_ms(int(__import__("time").time() * 1000))
     env = Vernot(c, []).encrypt(tool_call_message("pay", {"amount": 100}, "call_0123456789ab", ts, meta), bqe.XWingKey(seed).public_key)
     sv = Vernot(s, [public_record(c)], xwing_seeds=[seed])
-    r = sv.verify(env)
+    r = sv.verify(env, any_sender=True)
     assert r.verified and r.format.startswith("BQE")
     plain = {"name": "pay", "arguments": {}, "_meta": {"progressToken": 1, META_KEY: env}}
     assert bind_tool_call(plain, r.msg, "BQE") == (True, ("pay", {"amount": 100}, meta))

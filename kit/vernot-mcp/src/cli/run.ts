@@ -109,7 +109,7 @@ export async function run(o: RunOptions): Promise<number> {
     if (p._meta !== undefined && p._meta !== null && !env.isMetaObject(p._meta)) return { signed: false, verified: false, reason: "invalid_message" };
     const e = p._meta?.[env.MCP_META_KEY];
     if (e === undefined) return { signed: false, verified: false, reason: "signature_required" };
-    const r = await v.verify(e);
+    const r = await v.verify(e, { anySender: true });
     if (!r.verified) return { signed: true, verified: false, reason: r.rejectReason ?? "bad_signature" };
     if (r.msg.metadata[trailLib.TRAIL_KEY] !== undefined) return { signed: true, verified: false, reason: "trail_record_not_a_call" };
     const b = await env.bindToolCall(p, r.msg, r.envelopeFormat ?? "NQ2");
@@ -188,7 +188,7 @@ export async function run(o: RunOptions): Promise<number> {
     const p = (isObj(m.params) ? m.params : {}) as { _meta?: Record<string, unknown> };
     const e = p._meta?.[env.MCP_META_KEY];
     if (e !== undefined) {
-      const r = await v.verify(e);
+      const r = await v.verify(e, { anySender: true });
       const b = r.verified ? env.bindToolsList(p as never, r.msg, r.envelopeFormat ?? "NQ2") : { ok: false as const, reason: r.rejectReason ?? "bad_signature" };
       if (b.ok) lists.set(idKey(m.id), { vid: r.msg.id, from: r.keyId });
       else if (enforce) return toClient(JSON.stringify(refusal(m.id, b.reason)));

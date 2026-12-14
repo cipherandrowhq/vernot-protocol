@@ -247,6 +247,13 @@ class VerifyResult:
         """True only for a verified result from a sender named in expected_from (spec 11.4)."""
         return self.verified and self.sender_expected
 
+    @property
+    def not_actionable_reason(self) -> Optional[str]:
+        """Why a verified result is not actionable: sender_not_named (no from_) or archive_mode."""
+        if not self.verified or self.actionable:
+            return None
+        return "sender_not_named"
+
 
 def _fail(reason: str, fmt: Optional[str], key_id: str = "") -> VerifyResult:
     return VerifyResult(False, fmt, key_id, empty_msg(), reason)

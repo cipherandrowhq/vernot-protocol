@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "ข้ามไปยังเนื้อหา", search: "ค้นหา", searchDocs: "ค้นหาเอกสาร", menu: "เมนู",
     preview: "เวอร์ชันตัวอย่างส่วนตัว ยังไม่เปิดตัว", home: "หน้าแรก", blog: "บล็อก",
-    quickstart: "เริ่มต้นใช้งาน", spec: "ข้อกำหนด", checker: "ตัวตรวจสอบ", extensions: "ส่วนขยาย", help: "ความช่วยเหลือ",
+    quickstart: "เริ่มต้นใช้งาน", spec: "ข้อกำหนด", checker: "ตัวตรวจสอบ", extensions: "ส่วนขยาย", help: "ความช่วยเหลือ", pricing: "ราคา",
     cta: "เข้าคิวรอ VERNOT Cloud", ctaOpen: "รับ VERNOT Cloud",
     footAbout: "Verified Notation อ่านว่า เวอร์·โนห์ (ver·NOH): โปรโตคอลแบบเปิดสำหรับการส่งข้อความระหว่าง AI agent ที่ปลอดภัยจากคอมพิวเตอร์ควอนตัม",
     footStewarded: "เขียนและดูแลโดย",

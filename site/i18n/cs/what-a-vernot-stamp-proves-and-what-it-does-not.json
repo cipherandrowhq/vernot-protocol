@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "Co razítko VERNOT dokazuje a co ne",
+  "seoTitle": "Co dokazuje razítko VERNOT: kdo podepsal, stav klíče a čas, kdy VERNOT Cloud zprávu poprvé uviděl",
+  "description": "Razítko je doklad z VERNOT Cloud. Dokazuje, který klíč podepsal které bajty, že klíč byl aktivní a kdy jsme zprávu poprvé uviděli. Nedokazuje, co byla za práce, kdo klíč držel ani že zpráva je pravdivá.",
+  "summary": "Jeden doklad, čtyři tvrzení. Čas razítka je naše hodiny, které log drží v rozmezí 60 sekund a které se zvenčí kontrolují hodinovými kotvami.",
+  "tldr": "<p>Razítko je doklad z VERNOT Cloud pro jednu podepsanou zprávu. Říká, který klíč podepsal které bajty, že klíč byl v tu dobu aktivní a že VERNOT Cloud zprávu v tomto čase poprvé uviděl. Čas pochází z hodin našeho serveru, ne odesílatele, a log dokladů odmítne čas vzdálený od vlastních hodin o více než 60 sekund. Razítko nedokazuje, že práce proběhla tehdy, že obsah je pravdivý ani kdo klíč držel. Každou hodinu vnější služby časových razítek datují log, takže čas nestojí jen na našem slovu.</p>",
+  "body": "\n<h2>Čtyři tvrzení v jednom dokladu</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Doklad říká</th><th scope=\"col\">Jak to ověříte</th></tr></thead><tbody>\n<tr><td>Tento klíč podepsal přesně tyto bajty</td><td>Ověřte podpis, s wire po ruce</td></tr>\n<tr><td>Klíč byl v čase razítka registrovaný a aktivní</td><td>Klíč si sami dohledejte a posuďte ho v tom čase</td></tr>\n<tr><td>VERNOT Cloud zprávu v tomto čase poprvé uviděl</td><td>Zkontrolujte podpis attestera a důkaz zařazení v logu i podepsaný checkpoint</td></tr>\n<tr><td>Záznam je v logu určeném jen k připisování</td><td>Ověřte Merkleův důkaz pod checkpointem, který jste si připnuli</td></tr>\n</tbody></table></div>\n\n<h2>Čí hodiny</h2>\n<p>Čas je <code>attested_at</code>, převzatý z hodin našeho serveru v okamžiku vytvoření razítka. Odesílatel ho nedodává. Log dokladů nevěří ani hodinám attestera: odmítne <code>attested_at</code>vzdálený od vlastních hodin o více než 60 sekund. Obě hodiny jsou stále naše, a proto log také kotvíme: každou hodinu je jeho podepsaný checkpoint datován dvěma autoritami RFC 3161 a OpenTimestamps (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">jak jednu ověřit</a>). Kotva ukazuje, že log existoval do dané hodiny. Z razítka nedělá důkaz denní doby přesnější než hodina.</p>\n\n<h2>Co posílá slepé razítko</h2>\n<p>Při slepém razítku klient spočítá reprezentanta zprávy ML-DSA <code>mu</code> podle FIPS 204 a pošle id klíče, <code>mu</code> a podpis. Attester ověří, že klíč podepsal <code>mu</code> a byl aktivní, a doklad zaznamená SHA-256 z <code>mu</code>. Nevidí typ, obsah, id zprávy, časovou značku ani příjemce, takže nemůže kontrolovat čerstvost, replay, příjemce ani pravidla obsahu. To dělá ověřovatel, který má wire.</p>\n<p>Z toho plynou dvě pravidla:</p>\n<ul>\n<li><b>Neuhodnutelná id.</b> Kdokoli, kdo má slepý požadavek, může otestovat uhodnutou zprávu přepočtem <code>mu</code>. Podepisující, který razítkuje naslepo, proto musí použít id zprávy s alespoň 96 bity z CSPRNG (SDK používají 128). Čítačová id, odvozená id a kompaktní 7bajtové id se odmítají s <code>blind_low_entropy_id</code>. Dlouhé id vytvořené z čítače nebo hodin se nepočítá.</li>\n<li><b>Uschovejte wire.</b> Slepý doklad nedokazuje nic bez wire, pro který vznikl, a ten my nikdy nemáme. Každý wire uchovávejte tak dlouho, jako jeho doklad.</li>\n</ul>\n<p>Toto není slepý podpis: log vidí <code>mu</code> a může ho spojit s dokladem, který vydal. Redigovatelné stopy přidávají ještě jedno pravidlo: hodnota, která není I-JSON (celé číslo nad 2<sup>53</sup> - 1), se odmítne s <code>not_ijson</code>. 64bitové počty a id předávejte jako desítkové řetězce.</p>\n\n<h2>Co razítko nedokazuje</h2>\n<ul>\n<li>Kdy práce proběhla. Jen kdy jsme poprvé uviděli podepsané bajty.</li>\n<li>Že obsah je pravdivý nebo že rozhodnutí bylo správné.</li>\n<li>Že za klíčem stál člověk. To závisí na tom, jak je klíč držen.</li>\n<li>Že zpráva nebyla odeslána i jinam nebo přečtena příjemcem. Razítko není doručení.</li>\n<li>Nic o zprávě, kterou už nemáte. Viz <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">kontrola dokladů bez VERNOT Cloud</a>.</li>\n</ul>\n<p>Více: <a href=\"/blog/non-repudiation-for-ai-agents.html\">co podpis dokazuje a co ne</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">slepé razítkování</a>.</p>",
+  "faq": [
+    [
+      "Jaký čas razítko zaznamenává?",
+      "Čas, kdy VERNOT Cloud zprávu poprvé uviděl, z hodin našeho serveru. Odesílatel si ho nemůže zvolit. Log odmítne čas attestace vzdálený od vlastních hodin o více než 60 sekund."
+    ],
+    [
+      "Dokazuje razítko, kdy práce proběhla?",
+      "Ne. Zpráva může být podepsána dlouho po práci nebo orazítkována dlouho po podpisu. Razítko říká, že podepsané bajty existovaly a prošly kontrolami nejpozději v tu dobu."
+    ],
+    [
+      "Co razítko kontroluje?",
+      "Dvě věci: že se podpis ověří a že klíč podepisujícího byl v čase razítka aktivní. Pravidla obsahu, čerstvost, replay a příjemce jsou úkolem příjemce."
+    ],
+    [
+      "Může VERNOT Cloud číst moji zprávu?",
+      "Ne se slepým razítkem, které je výchozí. Požadavek obsahuje id klíče, 64bajtový digest a podpis. Log uchovává hashe, id klíčů, výsledky a časy, nikdy text zpráv."
+    ],
+    [
+      "Stačí razítko samo jako důkaz?",
+      "Ne. Uschovejte i podepsanou zprávu. Doklad obsahuje jen hash, takže bez wire dokazuje pouze to, že nějaká zpráva s tímto digestem existovala."
+    ]
+  ]
+}

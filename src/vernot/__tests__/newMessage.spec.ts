@@ -8,7 +8,7 @@ describe("newMessage", () => {
     const them = await createIdentity();
     const peers = [publicRecord(me, "a", "o"), publicRecord(them, "b", "o")];
     const env = await vernot({ identity: me, peers }).sign(newMessage("task_request", "Order 40 units"), them.keyId);
-    const r = await vernot({ identity: them, peers }).verify(env);
+    const r = await vernot({ identity: them, peers }).verify(env, { from: me.keyId });
     expect(r.verified).toBe(true);
     expect(r.msg.content).toBe("Order 40 units");
   });

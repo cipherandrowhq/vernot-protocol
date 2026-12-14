@@ -7,15 +7,15 @@ const d = SITE.postDate;
 export const FEATURE_POSTS = [
 {
   slug: "blind-stamping-only-a-fingerprint-leaves",
-  title: "Blind stamping: an independent timestamp without sending your message",
+  title: "Blind stamping: a stamp time without sending your message",
   seoTitle: "Blind stamping for AI agent messages: only a fingerprint leaves your network",
   description: "With blind stamping, only a key id, a 64-byte ML-DSA digest and the signature leave your network. What the stamp still proves, and what it cannot check.",
   summary: "Regulated teams want a neutral record without handing message content to anyone. Blind stamping sends a fingerprint, not the message.",
   date: d,
-  tldr: `<p>A stamp from VERNOT Cloud gives a signed message an independent timestamp and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. From SDK 0.2.0, blind is the default for every stamp and every account.</p>`,
+  tldr: `<p>A stamp from VERNOT Cloud gives a signed message the time VERNOT Cloud first saw it and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. From SDK 0.2.0, blind is the default for every stamp and every account.</p>`,
   faq: [
     ["What leaves my network with blind stamping?", "The agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. No message content."],
-    ["What does a blind stamp still prove?", "Which key signed the message, that the key was valid at that moment, and when an independent party first saw it. Anyone can later check the stamp against the full message you kept."],
+    ["What does a blind stamp still prove?", `Which key signed the message, that the key was valid at that moment, and when VERNOT Cloud first saw it${SITE.anchoring ? ", backed hourly by outside timestamp services" : ""}. It does not prove when the work ran: the time inside the message is the signer's own claim, and a message signed Monday can be stamped Friday. Anyone can later check the stamp against the full message you kept.`],
     ["What can a blind stamp not do?", "We never see the content, so we cannot check it against any rules. A stamp checks the signature and the key, not the content, so a full stamp does not either."],
     ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your stamp quota, on every plan. Blind is also the default from SDK 0.2.0: a new account accepts blind stamps only until its owner turns full stamps on."],
   ],

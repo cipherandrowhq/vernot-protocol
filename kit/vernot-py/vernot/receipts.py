@@ -9,8 +9,9 @@ asking the service that issued it.
     leaf hash = SHA256(0x00 || leaf)          (RFC 9162 2.1.1)
     node hash = SHA256(0x01 || left || right)
 
-Not ported: outside anchors (TSA time-stamps and Rekor, spec 10.6). verify_receipt with
-require_anchor=True therefore always refuses with "unanchored".
+Outside anchors (TSA time-stamps and Rekor, spec 10.6) are checked by vernot.anchor and
+vernot.offline_verify (the `vernot verify` command), not here: verify_receipt with
+require_anchor=True always refuses with "unanchored".
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional, Union
 
 from . import bqe, mldsa44
-from .blind import BLIND_REQUEST, BLIND_REQUEST_SIZE, BLIND_RULE_SET, KEY_ID_SIZE, MU_SIZE, blind_stamp_request
+from .blind import BLIND_REQUEST, BLIND_REQUEST_SIZE, BLIND_RULE_SET, KEY_ID_SIZE, MU_SIZE, blind_request_of
 from .jcs import jcs
 from .message import VernotError, assert_signable, parse_ts
 from .n import decode_body
@@ -551,7 +552,7 @@ def verify_receipt(receipt: Any, wire: bytes, resolver: KeyResolver, logs: list[
         if srec is None:
             return fail("signer_key_unknown")
         try:
-            wire = blind_stamp_request(wire, srec.public_key)
+            wire = blind_request_of(wire, srec.public_key)
         except Exception:
             return fail("message_mismatch")
     try:
@@ -625,7 +626,7 @@ def verify_receipt(receipt: Any, wire: bytes, resolver: KeyResolver, logs: list[
         if not verify_inclusion(leaf, a["log_index"], pin.size, pp, pin.root):
             return fail("unanchored_after_revocation")
 
-    # 7. Outside anchors (TSA, Rekor) are not ported to Python.
+    # 7. Outside anchors (TSA, Rekor) are checked by offline_verify.verify_one, not here.
     if require_anchor:
         return fail("unanchored")
 

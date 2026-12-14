@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "O que um carimbo VERNOT comprova e o que não comprova",
+  "seoTitle": "O que um carimbo VERNOT comprova: signatário, estado da chave e a hora em que o VERNOT Cloud viu uma mensagem pela primeira vez",
+  "description": "Um carimbo é um recibo do VERNOT Cloud: qual chave assinou quais bytes, que ela estava ativa e quando vimos a mensagem pela primeira vez. Não comprova que a mensagem é verdadeira.",
+  "summary": "Um recibo, quatro afirmações. A hora do carimbo é o nosso relógio, mantido pelo log a 60 segundos e conferido de fora por âncoras de hora em hora.",
+  "tldr": "<p>Um carimbo é um recibo do VERNOT Cloud para uma mensagem assinada. Ele diz qual chave assinou quais bytes, que a chave estava ativa naquele momento e que o VERNOT Cloud viu a mensagem pela primeira vez nessa hora. A hora vem do relógio do nosso servidor, não do remetente, e o log de recibos recusa uma hora que se afaste mais de 60 segundos do próprio relógio. Um carimbo não comprova que o trabalho aconteceu naquela hora, que o conteúdo é verdadeiro nem quem detinha a chave. A cada hora, serviços externos de timestamp datam o log, de modo que a hora não depende só da nossa palavra.</p>",
+  "body": "\n<h2>Quatro afirmações em um recibo</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">O recibo diz</th><th scope=\"col\">Como você confere</th></tr></thead><tbody>\n<tr><td>Esta chave assinou exatamente estes bytes</td><td>Verifique a assinatura, com a wire em mãos</td></tr>\n<tr><td>A chave estava registrada e ativa na hora do carimbo</td><td>Resolva a chave você mesmo e avalie-a nesse momento</td></tr>\n<tr><td>O VERNOT Cloud viu a mensagem pela primeira vez nesta hora</td><td>Confira a assinatura do atestador, a prova de inclusão do log e o checkpoint assinado</td></tr>\n<tr><td>A entrada está em um log somente de acréscimo</td><td>Verifique a prova de Merkle sob um checkpoint que você fixou</td></tr>\n</tbody></table></div>\n\n<h2>De quem é o relógio</h2>\n<p>A hora é <code>attested_at</code>, tirada do relógio do nosso servidor quando o carimbo é feito. O remetente não a fornece. O log de recibos também não confia no relógio do atestador: ele recusa um <code>attested_at</code>que difira mais de 60 segundos do seu. Ainda assim, os dois relógios são nossos, e por isso também ancoramos o log: a cada hora, seu checkpoint assinado é datado por duas autoridades RFC 3161 e pelo OpenTimestamps (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">como conferir uma</a>). Uma âncora mostra que o log existia até aquela hora. Ela não transforma um carimbo em prova da hora do dia mais fina que a hora.</p>\n\n<h2>O que um carimbo cego envia</h2>\n<p>Com um carimbo cego, o cliente calcula a representação de mensagem ML-DSA <code>mu</code> da FIPS 204 e envia o id da chave, <code>mu</code> e a assinatura. O atestador confere que a chave assinou <code>mu</code> e estava ativa, e o recibo registra o SHA-256 de <code>mu</code>. Ele não vê tipo, conteúdo, id da mensagem, timestamp nem destinatário, então não consegue conferir atualidade, replay, destinatário nem regras de conteúdo. Quem faz isso é o verificador, que tem a wire.</p>\n<p>Disso decorrem duas regras:</p>\n<ul>\n<li><b>Ids impossíveis de adivinhar.</b> Quem tem uma requisição cega pode testar uma mensagem suposta recalculando <code>mu</code>. Por isso, um signatário que carimba às cegas deve usar um id de mensagem com pelo menos 96 bits de um CSPRNG (os SDKs usam 128). Ids de contador, ids derivados e o id compacto de 7 bytes são recusados com <code>blind_low_entropy_id</code>. Um id longo montado a partir de um contador ou de um relógio não vale.</li>\n<li><b>Guarde a wire.</b> Um recibo cego não comprova nada sem a wire para a qual foi feito, e nós nunca a temos. Guarde cada wire pelo tempo que guardar o seu recibo.</li>\n</ul>\n<p>Isto não é uma assinatura cega: o log vê <code>mu</code> e pode ligá-lo ao recibo que emitiu. Trilhas redigíveis acrescentam mais uma regra: um valor que não seja I-JSON (um inteiro acima de 2<sup>53</sup> - 1) é recusado com <code>not_ijson</code>. Passe contagens e ids de 64 bits como strings decimais.</p>\n\n<h2>O que um carimbo não comprova</h2>\n<ul>\n<li>Quando o trabalho aconteceu. Apenas quando vimos os bytes assinados pela primeira vez.</li>\n<li>Que o conteúdo é verdadeiro ou que a decisão estava certa.</li>\n<li>Que uma pessoa estava por trás da chave. Isso depende de como a chave é mantida.</li>\n<li>Que uma mensagem não foi enviada também para outro lugar, nem lida por um destinatário. Um carimbo não é entrega.</li>\n<li>Nada sobre uma mensagem que você já não tem. Veja <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">conferir recibos sem o VERNOT Cloud</a>.</li>\n</ul>\n<p>Mais: <a href=\"/blog/non-repudiation-for-ai-agents.html\">o que uma assinatura comprova e o que não comprova</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">carimbo cego</a>.</p>",
+  "faq": [
+    [
+      "Que hora um carimbo registra?",
+      "A hora em que o VERNOT Cloud viu a mensagem pela primeira vez, pelo relógio do nosso servidor. O remetente não pode escolhê-la. O log recusa uma hora de atestação que difira mais de 60 segundos do próprio relógio."
+    ],
+    [
+      "Um carimbo comprova quando o trabalho aconteceu?",
+      "Não. Uma mensagem pode ser assinada muito depois do trabalho, ou carimbada muito depois de assinada. O carimbo diz que os bytes assinados existiam, e passaram nas verificações, até aquela hora."
+    ],
+    [
+      "O que um carimbo verifica?",
+      "Duas coisas: que a assinatura é válida e que a chave do signatário estava ativa na hora do carimbo. Regras de conteúdo, atualidade, replay e destinatário são trabalho do receptor."
+    ],
+    [
+      "O VERNOT Cloud consegue ler a minha mensagem?",
+      "Não com um carimbo cego, que é o padrão. A requisição contém o id da chave, um digest de 64 bytes e a assinatura. O log guarda hashes, ids de chave, resultados e horas, nunca o texto da mensagem."
+    ],
+    [
+      "Um carimbo basta, sozinho, como evidência?",
+      "Não. Guarde também a mensagem assinada. Um recibo contém apenas um hash; sem a wire, ele comprova só que existiu alguma mensagem com aquele digest."
+    ]
+  ]
+}

@@ -12,6 +12,7 @@ export const UI_EN = {
   spec: "Specification",
   checker: "Checker",
   extensions: "Extensions",
+  pricing: "Pricing",
   help: "Help",
   cta: "VERNOT Cloud waitlist",
   ctaOpen: "Get VERNOT Cloud",

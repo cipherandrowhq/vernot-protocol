@@ -17,7 +17,7 @@ from typing import Any, Iterable, Literal, Optional, Union
 from . import composite, mldsa44
 from .mldsa_levels import LEVELS
 from .jcs import jcs
-from .message import TYPES, VernotJ, now_iso
+from .message import TYPES, VernotJ, empty_msg, now_iso
 from .verify import (
     BROADCAST, COMPOSITE, ML_DSA_44, NQ_VERSION_FOR, KeyRecord, KeyResolver, ReplayGuard, StaticKeyResolver, VerifyOptions,
     VerifyResult, encode_nq, sha256_hex, sign_sj, to_envelope, verify_envelope,
@@ -151,9 +151,13 @@ class Vernot:
         msg = {**msg, "metadata": json.loads(jcs(self._with_delegation(msg.get("metadata"))))}  # type: ignore[assignment]
         return to_envelope(bqe.encode(msg, idt.secret_key, idt.public_key, recipient_xwing_key, s, self.now_ms()))
 
-    def verify(self, env: Any, from_: Optional[Union[str, list[str]]] = None) -> VerifyResult:
+    def verify(self, env: Any, from_: Optional[Union[str, list[str]]] = None, *, any_sender: bool = False) -> VerifyResult:
         """Live check. Pass from_, the sender key_id(s) you expect: any other sender is refused
-        (sender_mismatch), and only then is the result actionable."""
+        (sender_mismatch). Without it the message is refused with sender_mismatch, before its replay slot is used.
+        Wrappers and relays that cannot know the sender ahead pass any_sender=True: verified, but never actionable."""
+        if from_ is None and not any_sender:
+            # Refused before parsing or touching the replay guard, so the caller can retry with from_.
+            return VerifyResult(False, None, "", empty_msg(), "sender_mismatch")
         expected = None if from_ is None else ([from_] if isinstance(from_, str) else list(from_))
         return verify_envelope(env, VerifyOptions(self.resolver, self.replay_guard, [self.identity.key_id], now=self.now,
                                                     xwing_keys=self.xwing_keys, expected_from=expected))

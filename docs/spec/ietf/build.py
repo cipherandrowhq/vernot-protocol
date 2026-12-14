@@ -19,8 +19,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "VERNOT-SPEC.md"
-DOCNAME = "draft-cipherandrow-vernot-00"
-DATE = os.environ.get("DRAFT_DATE", "2026-12-03")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
+DOCNAME = "draft-cipherandrow-vernot-02"
+DATE = os.environ.get("DRAFT_DATE", "2026-12-13")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
 
 FRONT = f"""---
 title: "VERNOT: Verified Notation for AI Agent Messages"
@@ -132,7 +132,7 @@ def main():
     changes = []
     in_changes = False
     for l in src:
-        if l.startswith("Changes from working draft 2"):
+        if l.startswith("Changes from draft -01"):
             in_changes = True
         if in_changes and l.strip() == "---":
             break
@@ -179,9 +179,9 @@ def main():
 
     back = ["", "--- back", "", "# Worked example: NQ version 2", "", app_md, "",
             "# Document history", "",
-            "This is the first Internet-Draft. It follows two private working drafts.",
-            "Changes from working draft 2:", ""]
-    back += [l for l in changes[1:]]
+            "This is the third Internet-Draft. -00 was posted on 10 December 2026;",
+            "-01 was posted on 13 December 2026.", ""]
+    back += list(changes)
     out = front + body_md + "\n" + "\n".join(back) + "\n"
     md = HERE / f"{DOCNAME}.md"
     md.write_text(out)

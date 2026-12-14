@@ -118,7 +118,7 @@ async function main() {
   for (const c of got) {
     const { ts, py } = await ids(kindOf(c));
     const v = vernot({ identity: ts, peers: [publicRecord(py)], format: c.format, now });
-    const r = await v.verify(c.env);
+    const r = await v.verify(c.env, { anySender: true });
     const same = r.verified && jcs({ ...r.msg, signature: "" }) === jcs({ ...c.msg, signature: "" });
     res.push({ hybrid: c.hybrid, kind: kindOf(c), format: c.format, verified: r.verified, reason: r.rejectReason ?? null, same, envelopeFormat: r.envelopeFormat });
   }

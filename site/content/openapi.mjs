@@ -3,7 +3,7 @@
 // src/index.ts (IP_LIMITED_PUBLIC_PATHS); test/agent-access.nodetest.mjs checks the paths.
 const HEX64 = { type: "string", pattern: "^[0-9a-f]{64}$" };
 const LIMIT = "Open, no API key. Limited to 60 requests a minute per IP; over that the answer is 429.";
-// Hourly public anchoring is built and on in the Cloud workers; ANCHORING=0 marks it planned again (same flag as cipherandrow.com).
+// Hourly public anchoring is live on the production worker; ANCHORING=0 hides the claim (same flag as cipherandrow.com).
 const ANCHORING = process.env.ANCHORING !== "0";
 const ERR = { description: "Error", content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } };
 
@@ -70,7 +70,7 @@ export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
       get: {
         operationId: "listAnchors",
         summary: ANCHORING ? "Hourly public timestamp anchors of the receipt log" : "Public timestamp anchors of the receipt log (planned, not live yet)",
-        description: `${ANCHORING ? "Each anchor ties log checkpoints to independent timestamp authorities." : "Planned: each anchor will tie log checkpoints to independent timestamp authorities. Anchoring is not live yet."} ${LIMIT}`,
+        description: `${ANCHORING ? "Each anchor ties log checkpoints to outside timestamp authorities." : "Planned: each anchor will tie log checkpoints to outside timestamp authorities. Anchoring is not live yet."} ${LIMIT}`,
         parameters: [
           { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 48, default: 24 } },
           { name: "before", in: "query", schema: { type: "integer" } },
@@ -184,7 +184,8 @@ const stamping = (site, cloud) => ({
     get: {
       operationId: "accountUsage", tags: ["stamping"], security: [{ apiKey: [] }],
       summary: "Your plan, stamps used this month, and company_id (the owner a key registration proof names)",
-      responses: { 200: JSON_OBJ("{ month, company_id, plan, cap, remaining, ... }"), 401: ERR },
+      description: "stamps counts billed stamps; duplicates counts repeats of a message already stamped this window, answered with the original receipt and never billed.",
+      responses: { 200: JSON_OBJ("{ month, company_id, plan, stamps, duplicates, cap, remaining, ... }"), 401: ERR },
     },
   },
   "/v1/keys": {
@@ -206,11 +207,15 @@ const stamping = (site, cloud) => ({
     post: {
       operationId: "stamp", tags: ["stamping"], security: [{ apiKey: [] }],
       summary: "Stamp a signed message: countersignature, time and a place in the receipt log",
-      description: `Body: the blind stamp request (key_id, mu, signature; spec 10.4.1, what the SDK Stamper sends by default) or, if the account allows full stamps, the signed wire bytes. The signer's key must be registered (POST /v1/keys) or the answer is 422 key_unknown. Guide: ${cloud}/stamping.html.`,
+      description: `Body: the blind stamp request (key_id, mu, signature; spec 10.4.1, what the SDK Stamper sends by default) or, if the account allows full stamps, the signed wire bytes. The signer's key must be registered (POST /v1/keys) or the answer is 422 key_unknown. Sending a message again gets the original receipt with duplicate: true and is not billed. Every answer carries X-Vernot-Duplicate (true or false) and X-Vernot-Billed (0 or 1). Guide: ${cloud}/stamping.html.`,
+      parameters: [{ name: "Idempotency-Key", in: "header", required: false, schema: { type: "string", pattern: "^[\\x21-\\x7e]{1,255}$" },
+        description: "Optional, 1 to 255 printable ASCII characters, scoped to your account. The same key with the same message returns the original receipt, not billed. The same key with another message is refused with 409 idempotency_key_reused. The SDK Stampers send one by default: the hex mu for blind stamps, the message id and signer key id for full stamps." }],
       requestBody: { required: true, content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } },
       responses: {
         200: JSON_OBJ("{ stamped: true, receipt: { attestation, signature }, stamps_this_month }"),
+        400: JSON_OBJ("invalid_idempotency_key, or a malformed body"),
         402: JSON_OBJ("Monthly cap reached"), 403: JSON_OBJ("blind_required: the account takes blind stamps only"),
+        409: JSON_OBJ("idempotency_key_reused: this Idempotency-Key was already used for another message. Not billed, nothing logged."),
         422: JSON_OBJ("{ stamped: false, reject_reason, next }, e.g. key_unknown"), 429: ERR, 503: ERR,
       },
     },

@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "Vad en VERNOT-stämpel bevisar, och vad den inte bevisar",
+  "seoTitle": "Vad en VERNOT-stämpel bevisar: undertecknare, nyckelstatus och tiden då VERNOT Cloud först såg ett meddelande",
+  "description": "En stämpel är ett kvitto från VERNOT Cloud. Den bevisar vilken nyckel som signerade vilka byte, att nyckeln var aktiv och när vi först såg meddelandet. Den bevisar inte vad arbetet var, vem som höll nyckeln eller att meddelandet är sant.",
+  "summary": "Ett kvitto, fyra påståenden. Stämpeltiden är vår klocka, hållen inom 60 sekunder av loggen och kontrollerad utifrån med ankare varje timme.",
+  "tldr": "<p>En stämpel är ett kvitto från VERNOT Cloud för ett signerat meddelande. Den säger vilken nyckel som signerade vilka byte, att nyckeln var aktiv vid den tiden och att VERNOT Cloud först såg meddelandet vid den tidpunkten. Tiden är vår serverklocka, inte avsändarens, och kvittologgen vägrar en tid som ligger mer än 60 sekunder från den egna klockan. En stämpel bevisar inte att arbetet skedde då, att innehållet är sant eller vem som höll nyckeln. Varje timme tidsdaterar externa tidsstämpeltjänster loggen, så tiden vilar inte enbart på vårt ord.</p>",
+  "body": "\n<h2>Fyra påståenden i ett kvitto</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Kvittot säger</th><th scope=\"col\">Så kontrollerar du det</th></tr></thead><tbody>\n<tr><td>Den här nyckeln signerade exakt dessa byte</td><td>Verifiera signaturen, med wire i handen</td></tr>\n<tr><td>Nyckeln var registrerad och aktiv vid stämpeltiden</td><td>Slå upp nyckeln själv och bedöm den vid den tiden</td></tr>\n<tr><td>VERNOT Cloud såg meddelandet första gången vid den här tiden</td><td>Kontrollera attesterarens signatur och loggens inklusionsbevis och signerade checkpoint</td></tr>\n<tr><td>Posten finns i en append-only-logg</td><td>Verifiera Merkle-beviset under en checkpoint du har låst</td></tr>\n</tbody></table></div>\n\n<h2>Vems klocka</h2>\n<p>Tiden är <code>attested_at</code>, hämtad från vår serverklocka när stämpeln skapas. Avsändaren anger den inte. Kvittologgen litar inte heller på attesterarens klocka: den vägrar en <code>attested_at</code> som ligger mer än 60 sekunder från den egna klockan. Båda klockorna är fortfarande våra, och därför förankrar vi också loggen: varje timme tidsdateras dess signerade checkpoint av två RFC 3161-myndigheter och OpenTimestamps (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">så kontrollerar du en</a>). En förankring visar att loggen fanns senast den timmen. Den gör inte en stämpel till ett klockslagsbevis som är finare än timmen.</p>\n\n<h2>Vad en blind stämpel skickar</h2>\n<p>Med en blind stämpel beräknar klienten ML-DSA-meddelanderepresentanten <code>mu</code> enligt FIPS 204 och skickar nyckel-id, <code>mu</code> och signaturen. Attestern kontrollerar att nyckeln signerade <code>mu</code> och var aktiv, och kvittot registrerar SHA-256 av <code>mu</code>. Den ser ingen typ, inget innehåll, inget meddelande-id, ingen tidsstämpel och ingen mottagare, så den kan inte kontrollera färskhet, replay, mottagare eller innehållsregler. Det gör verifieraren, som har wire.</p>\n<p>Två regler följer av detta:</p>\n<ul>\n<li><b>Ogissbara id:n.</b> Den som har en blind begäran kan testa ett gissat meddelande genom att räkna om <code>mu</code>. En undertecknare som stämplar blint måste därför använda ett meddelande-id med minst 96 bitar från en CSPRNG (SDK:erna använder 128). Räknar-id:n, härledda id:n och det kompakta id:t på 7 byte vägras med <code>blind_low_entropy_id</code>. Ett långt id byggt av en räknare eller en klocka räknas inte.</li>\n<li><b>Behåll wire.</b> Ett blint kvitto bevisar ingenting utan den wire det gjordes för, och den har vi aldrig. Behåll varje wire så länge du behåller dess kvitto.</li>\n</ul>\n<p>Det här är inte en blind signatur: loggen ser <code>mu</code> och kan koppla det till kvittot den utfärdade. Redigerbara spår lägger till ytterligare en regel: ett värde som inte är I-JSON (ett heltal över 2<sup>53</sup> - 1) vägras med <code>not_ijson</code>. Skicka 64-bitars antal och id:n som decimala strängar.</p>\n\n<h2>Vad en stämpel inte bevisar</h2>\n<ul>\n<li>När arbetet skedde. Bara när vi först såg de signerade byten.</li>\n<li>Att innehållet är sant eller att beslutet var rätt.</li>\n<li>Att en människa låg bakom nyckeln. Det beror på hur nyckeln hålls.</li>\n<li>Att ett meddelande inte också skickats någon annanstans, eller lästs av en mottagare. En stämpel är inte en leverans.</li>\n<li>Något om ett meddelande du inte längre har. Se <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">kontrollera kvitton utan VERNOT Cloud</a>.</li>\n</ul>\n<p>Mer: <a href=\"/blog/non-repudiation-for-ai-agents.html\">vad en signatur bevisar, och vad den inte bevisar</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">blind stamping</a>.</p>",
+  "faq": [
+    [
+      "Vilken tid registrerar en stämpel?",
+      "Tiden då VERNOT Cloud först såg meddelandet, från vår serverklocka. Avsändaren kan inte välja den. Loggen vägrar en attesteringstid som ligger mer än 60 sekunder från den egna klockan."
+    ],
+    [
+      "Bevisar en stämpel när arbetet skedde?",
+      "Nej. Ett meddelande kan signeras långt efter arbetet, eller stämplas långt efter att det signerats. Stämpeln säger att de signerade byten fanns, och klarade kontrollerna, senast den tiden."
+    ],
+    [
+      "Vad kontrollerar en stämpel?",
+      "Två saker: att signaturen verifieras och att undertecknarens nyckel var aktiv vid stämpeltiden. Innehållsregler, färskhet, replay och mottagare är mottagarens uppgift."
+    ],
+    [
+      "Kan VERNOT Cloud läsa mitt meddelande?",
+      "Inte med en blind stämpel, som är standard. Begäran innehåller nyckel-id, en digest på 64 byte och signaturen. Loggen sparar hashar, nyckel-id:n, resultat och tider, aldrig meddelandetext."
+    ],
+    [
+      "Räcker en stämpel ensam som bevis?",
+      "Nej. Behåll också det signerade meddelandet. Ett kvitto innehåller bara en hash, så utan wire bevisar det bara att något meddelande med den digesten fanns."
+    ]
+  ]
+}

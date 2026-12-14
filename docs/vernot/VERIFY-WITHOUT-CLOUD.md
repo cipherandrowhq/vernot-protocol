@@ -1,0 +1,135 @@
+# If VERNOT Cloud is gone: checking your receipts on your own
+
+A receipt is a signed statement plus a Merkle proof under a signed log checkpoint. Everything
+needed to check it is public keys and files you hold, so receipts keep checking out if VERNOT
+Cloud stops answering, changes hands, or you leave. This page says what to save now, while the
+service is up, and how to check one receipt or a whole folder with the `vernot` command.
+
+The command runs fully offline. It never calls VERNOT Cloud or any other service.
+
+## What to save now, and keep
+
+| Save | Why | Where it comes from |
+|---|---|---|
+| **Every wire you sign** (the signed message bytes) | A receipt holds only a hash. With blind stamps (the default) VERNOT Cloud never sees the message, so you are the only one who has it. Without the wire a receipt is still valid, but you cannot show what was signed. | Your agents, at signing time |
+| **Every receipt** | The stamp's proof: attestation, signature, inclusion proof, checkpoint. | The stamp answer (`receipt`), or `GET /api/vernot/receipts/<log_index>` |
+| **trust.json** | The public keys a checker needs. | `GET /api/vernot/trust-keys` (open, no key), then add `signers` (below) |
+| **Your signers' key records** | Whether each agent key was trusted at the receipt's time. | `GET /api/vernot/public-keys/<key_id>?signed=1` (signed by the registry key), or the public keys you already hold |
+| **A revocation feed snapshot** | Revocations recorded before the service went away. | `GET /api/vernot/revocations?since=0` (pages: keep calling with `since` = the last size) |
+| **Anchor records** | Outside time: TSA time-stamps, a Sigstore Rekor entry and an OpenTimestamps file over the log checkpoints, so the receipt's time does not rest on our keys alone. | `GET /api/vernot/anchors?limit=48`, then `&before=<oldest id>` to page back |
+
+Save them on a schedule: wires and receipts as you go, trust keys and signer records when a key
+is added or rotated, the revocation feed and anchors daily. Keep copies somewhere VERNOT Cloud
+does not control.
+
+## trust.json
+
+The answer of `GET /api/vernot/trust-keys` is already a valid trust.json. Add the rest by hand
+or with a script:
+
+```json
+{
+  "attester": { "key_id": "…", "public_key": "<base64url>", "algorithm": "ML-DSA-44" },
+  "receipt_log": { "public_key": "<base64url>", "origin": "…", "log_id": "…" },
+  "registry": { "public_key": "<base64url>" },
+  "revocation_log": { "public_key": "<base64url>", "origin": "…" },
+
+  "signers": [
+    { "record": { "key_id": "…", "public_key": "…", "algorithm": "ML-DSA-44", "…": "…" }, "issued_at": "…", "signature": "…" },
+    { "public_key": "<base64 of an agent public key you hold>" }
+  ],
+  "revocation_feed": [ { "checkpoint": "…", "entries": [], "consistency": [], "since": 0 } ],
+  "tsa_pins": ["<hex SHA-256 of a TSA's SPKI>"],
+  "min_tsa": 2,
+  "rekor": { "anchor_spki": "<base64 SPKI of the anchor key>", "rekor_key": "<PEM, optional>" }
+}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `attester` or `attesters` | yes | One key, or a list across a rotation. Add `revoked_at` / `compromised_since` if one was revoked. |
+| `receipt_log` or `receipt_logs` | yes | Public key and origin of each receipt log you trust. |
+| `signers` | for every signer | A signed registry record (checked against `registry`, judged as of its `issued_at`) or a plain record you vouch for: `public_key`, and optionally `algorithm`, `expires_at`, `revoked_at`, `compromised_since`, `formats`. A receipt whose signer is not listed fails with `signer_key_unknown`. |
+| `registry` | with signed records | The registry public key. |
+| `revocation_feed` | no | One feed page or a list of pages in order. Needs `revocation_log`. It can only make a key less trusted: the earliest revocation wins. |
+| `tsa_pins`, `min_tsa` | no | Default: the built-in pins of the SDK, at least 2 distinct TSAs. |
+| `rekor` | no | When set, an anchor must also carry a valid Rekor entry under that key. |
+
+Keys are base64 or base64url.
+
+## Checking one receipt
+
+```
+vernot verify receipt 1234.json --wire 1234.wire --trust trust.json
+1234.json  ok  log_index 1234  attested 2026-12-11T17:53:14.971Z
+```
+
+Add `--anchors anchors.json` to date it by an outside time-stamp, and `--require-anchor` to
+fail when no anchor dates it. `--json` prints the full result. Without `--wire` the answer is
+`ok, wire missing` and the exit code is 1 (0 with `--warn-missing-wires`).
+
+What is checked, in order: the attester key and its status at the receipt time, the attestation
+signature, that the wire is the one attested (for a blind receipt, the wire is turned into its
+blind request with the signer's public key and SHA-256 of mu is compared), the signer's key
+status at the first checkpoint time, the signer's own signature on the wire, the inclusion
+proof, the signed checkpoint, and, with anchors, two or more TSA tokens under the pinned TSAs,
+the Rekor entry when `rekor` is set, and the shape of the OpenTimestamps file.
+
+Bitcoin confirmation of the OpenTimestamps file is not checked offline. When an anchor has one,
+the command prints the `ots verify -d <digest> anchor-<id>.ots` command to run with the
+OpenTimestamps client after saving the anchor's `ots` field as a file:
+
+```
+jq -r '.anchors[] | select(.id == 42) | .ots' anchors.json | base64 -d > anchor-42.ots
+ots verify -d <digest> anchor-42.ots
+```
+
+An anchor dates a receipt when it holds the receipt's own checkpoint, or a later (or earlier)
+checkpoint of the same log plus a consistency proof between the two tree sizes. Add the proofs
+to anchors.json as `"proofs": [{ "from": N, "to": M, "hashes": [...] }]`, from
+`GET /api/vernot/receipts/consistency?from=N&to=M`.
+
+## Checking a whole folder
+
+```
+vernot verify dir receipts/ --wires wires/ --trust trust.json
+0.json  ok  log_index 0  attested 2026-12-11T17:53:14.971Z
+1.json  ok  log_index 1  attested 2026-12-11T17:53:14.993Z
+2.json  ok, wire missing  log_index 2  attested 2026-12-11T17:53:15.012Z
+3 receipts: 2 ok, 1 wire missing, 0 wire mismatch, 0 failed
+A receipt with its wire missing is valid, but you cannot show what was signed without the wire.
+```
+
+Every `.json` file in the receipts folder is a receipt. Wires are matched by digest, so their
+file names do not matter: SHA-256 of the wire for full stamps, SHA-256 of mu for blind stamps.
+A wire saved under the receipt's own name (`42.json` and `42.wire`) that does not match is
+reported as `wire mismatch`.
+
+| Status | Meaning |
+|---|---|
+| `ok` | The receipt checks out and the wire is the one attested. |
+| `ok, wire missing` | The receipt checks out, but no wire matches its digest. |
+| `wire mismatch` | The wire next to it is not the one attested. |
+| any other code | The receipt fails: `bad_signature`, `bad_inclusion`, `bad_checkpoint`, `log_unknown`, `key_unknown`, `signer_key_unknown`, `signer_key_revoked`, `signer_key_expired`, `signer_bad_signature`, `unanchored`, `anchor_<reason>` and so on. |
+
+Exit code: 0 when every receipt is ok, 1 when any fails or does not match, or a wire is missing
+(add `--warn-missing-wires` to only warn), 2 on bad usage or an unusable trust.json.
+
+## What you lose without VERNOT Cloud, and what you keep
+
+You keep every receipt you already hold, and it checks out offline for as long as you keep the
+files above. Anchors already made keep dating them.
+
+You lose new stamps, new checkpoints and new anchors, and revocations after your last feed
+snapshot. A key revoked after that snapshot is judged with what you saved, so the result says
+when the feed was last checked (`feed_checked_at` in `--json`).
+
+## Running the command
+
+The Python package has the command: `pip install vernot` (0.3.0 or newer), then `vernot verify ...`,
+or `python -m vernot verify ...`. From code, `vernot.offline_verify` has `load_trust`,
+`load_anchors`, `verify_one` and `verify_folder`.
+
+There is no TypeScript `vernot` command in the public packages yet. In TypeScript, `verifyReceipt`
+in `@vernotprotocol/sdk` checks one receipt and its wire; the Python command covers folders and
+outside anchors.

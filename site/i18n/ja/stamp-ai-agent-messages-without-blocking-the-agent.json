@@ -1,0 +1,31 @@
+{
+  "src": "70e14bc71d11",
+  "title": "エージェントを止めずにスタンプする：バックグラウンドスタンプとセッションスタンプ",
+  "seoTitle": "VERNOT 0.2.1のバックグラウンドスタンプとセッションスタンプ：ネットワークを待たずにAIエージェントのメッセージにスタンプ",
+  "description": "VERNOT 0.2.1でバックグラウンドスタンプとセッションスタンプが加わりました。stamp()は即座に戻り、再試行キューが送信し、再試行されたリクエストの課金は1回です。障害時の動作と、キューが保証しないことを説明します。",
+  "summary": "署名と検証はネットワークに触れません。0.2.1ではスタンプも同様です。障害時に遅れるのはメッセージではなくレシートです。",
+  "tldr": "<p>VERNOT 0.2.1では、<code>Stamper</code> にバックグラウンドモードが、また <code>SessionStamper</code> が加わりました。バックグラウンドモードの <code>stamp()</code> はスタンプをキューに入れて、ネットワークを呼び出さずに <code>pending</code> を返すだけです。ワーカーが送信し、バックオフで再試行します。再試行にはいずれも同じ <code>Idempotency-Key</code> が付くため、最初の応答が失われたリクエストが二重に課金されることはありません。セッションは開始と終了のメッセージにスタンプし、その間のすべてをハッシュチェーンでつなぎます。VERNOT Cloudが停止していてもメッセージは送られ、レシートが遅れて届きます。</p>",
+  "body": "\n<h2>バックグラウンドモード</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>キューは、指数バックオフとジッターで再試行されます。拒否（不正な署名、失効した鍵、上限到達）は成功することがないため、再試行されません。シャットダウン時に <code>close()</code> は送信期限が来たものを送り、まだ保留中の件数を返します。</p>\n\n<h2>再試行の課金は1回</h2>\n<p>1件のメッセージに対するすべての試行に <code>Idempotency-Key</code> が付きます。ブラインドスタンプでは <code>mu</code> の16進数、完全なNQ2またはNQ3スタンプではメッセージIDと署名者の鍵IDを組み合わせたものです。ML-DSAの署名はヘッジされているため、同じ内容に再度署名すると異なるバイト列になり、バイト列に基づくキーでは一致しません。サービスはこのキーを、再試行の重複排除と同じ期間保持し、1つのキーが別のメッセージとともに届いた場合は <code>409 idempotency_key_reused</code> を返します。</p>\n\n<h2>セッション：1回の実行に2つのスタンプ</h2>\n<p><code>SessionStamper</code> は開始メッセージに署名し、セッションが送受信する各メッセージをハッシュチェーンでつなぎ（<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>、ローカルで、ネットワークなし）、件数とチェーンの先頭を示す終了メッセージに署名します。VERNOT Cloudに送られるのはこの2件だけです。<code>verifySession</code> は、いずれかのメッセージが変更、削除、追加、並べ替えされていると失敗します。トレイルの <code>stamp: \"ends\"</code> も同様で、最初のレコードと、封印された最後のレコードにスタンプします。セッションは2スタンプとして数えます。</p>\n\n<h2>障害時の動作</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">状況</th><th scope=\"col\">応答</th><th scope=\"col\">再試行</th></tr></thead><tbody>\n<tr><td>レシートログが混雑</td><td>503、Retry-After 1秒</td><td>する</td></tr>\n<tr><td>ログまたはattesterが停止</td><td>503、Retry-After 30秒</td><td>する</td></tr>\n<tr><td>毎分のレートを超過</td><td>429</td><td>する</td></tr>\n<tr><td>月間上限に到達</td><td>402</td><td>しない</td></tr>\n<tr><td>メッセージが拒否された</td><td>422と理由</td><td>しない</td></tr>\n</tbody></table></div>\n<p>署名と検証は、その間も動作し続けます。<code>required</code> モードではメッセージはレシートを待ち、レシートなしでは送られないため、障害時にはそれらのメッセージが止まります。スタンプのないメッセージを決して出してはならない場合、たとえば取引相手がレシートがある場合にのみ履行する支払いにだけ使ってください。</p>\n\n<h2>キューをディスクに保持する</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>セルフホストのゲートウェイは、<code>VERNOT_GATEWAY_RECEIPT_DIR</code> が設定されているとキューをディスクに保持し、15秒から最大15分の間隔で再試行します。設定がなければキューはメモリ上にあり、起動ログにその旨が表示されます。</p>\n\n<h2>制限</h2>\n<ul>\n<li>遅れたスタンプに記録されるのは、VERNOT Cloudがメッセージを最初に確認した時刻で、署名からかなり後になることがあります。<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">スタンプが証明すること</a>をご覧ください。</li>\n<li>メモリ上のキューは終了時に失われます。キューが満杯（既定は10,000件）になると、新しいスタンプは破棄され、報告されます。</li>\n<li>署名したすべてのwireは、ご自身でコピーを保管してください。当社はwireを持っていません。</li>\n</ul>\n<p>関連記事：<a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">レシートログ</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">当社なしでレシートを検証する</a>。</p>",
+  "faq": [
+    [
+      "スタンプするとエージェントのループは遅くなりますか？",
+      "バックグラウンドモードでは遅くなりません。stamp()はキューに入れて戻り、当社のTypeScriptベンチマークで約0.07 msです。署名と検証は、もともとネットワークを呼び出しません。"
+    ],
+    [
+      "VERNOT Cloudが停止したらどうなりますか？",
+      "既定のbest_effortモードでは、メッセージはすでに送信されています。レシートは、サービスが復旧してから遅れて届きます。当社側の停止はRetry-After付きの503であり、拒否ではないため、クライアントは再試行します。"
+    ],
+    [
+      "再試行が二重に課金されることはありますか？",
+      "ありません。1件のメッセージに対するすべての試行に同じIdempotency-Keyが付くため、最初の応答が失われた再試行には、元のレシートが返されます。"
+    ],
+    [
+      "キューに入ったスタンプが失われることはありますか？",
+      "場合によってはあります。既定のキューはメモリ上にあるため、プロセス終了時にキューにあったスタンプは失われます。保持したい場合は永続ストアを使ってください。拒否されたスタンプ、月間上限への到達、キューの満杯は、stats().droppedに計上され、onErrorに渡されます。"
+    ],
+    [
+      "セッションスタンプは何を証明しますか？",
+      "これらのメッセージが、この順序で、スタンプされた2つのメッセージの間に保持されていたことです。各メッセージの日時を示すものではありません。各メッセージ自身の署名は、通常どおり検証してください。"
+    ]
+  ]
+}

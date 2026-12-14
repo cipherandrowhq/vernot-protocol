@@ -11,8 +11,15 @@ def test_actionable_needs_the_expected_sender():
     r = receiver.verify(env, from_=me.key_id)
     assert r.verified and r.actionable
 
-    anyone = receiver.verify(sender.sign(new_message("task_request", "two"), them.key_id))
-    assert anyone.verified and not anyone.actionable
+    # No sender named: refused, and the replay slot is not used.
+    env2 = sender.sign(new_message("task_request", "two"), them.key_id)
+    anyone = receiver.verify(env2)
+    assert not anyone.verified and anyone.reject_reason == "sender_mismatch"
+    assert receiver.verify(env2, from_=me.key_id).actionable
+
+    # Relays that cannot know the sender ahead opt out explicitly: verified, never actionable.
+    relay = receiver.verify(sender.sign(new_message("task_request", "relay"), them.key_id), any_sender=True)
+    assert relay.verified and not relay.actionable
 
     wrong = receiver.verify(sender.sign(new_message("task_request", "three"), them.key_id), from_=[other.key_id])
     assert not wrong.verified and wrong.reject_reason == "sender_mismatch"

@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Makbuz günlüğü",
-      "text": "Her damga, biz dahil kimsenin sessizce değiştiremeyeceği bir günlüğe girer. Makbuzunuz, günlükte olduğuna dair bir kanıtla gelir ve çevrimdışı doğrulanır.",
-      "src": "d03f25640886"
+      "text": "Her damga, gördüğünüz geçmişte yapılan bir değişikliğin, bizim yaptığımız bir değişikliğin bile, fark edildiği bir günlüğe girer. Makbuzunuz, günlükte olduğuna dair bir kanıtla gelir ve çevrimdışı doğrulanır.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Anahtar kayıt defteri",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Zaman damgası sabitleme",
-      "text": "Her saat, tüm makbuz günlüğünün parmak izi dış kamuya açık zaman damgası hizmetlerine kaydedilir; böylece biz bile onu fark edilmeden yeniden yazamayız. Henüz kullanımda değil.",
-      "src": "7f5b1f9fa144"
+      "text": "Her saat, tüm makbuz günlüğünün parmak izi dış kamuya açık zaman damgası hizmetlerine kaydedilir; böylece biz bile onu fark edilmeden yeniden yazamayız.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Mesaj puanlama",

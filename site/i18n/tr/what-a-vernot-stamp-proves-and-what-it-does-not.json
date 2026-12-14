@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "Bir VERNOT damgası neyi kanıtlar, neyi kanıtlamaz",
+  "seoTitle": "VERNOT damgası neyi kanıtlar: imzalayan, anahtar durumu ve VERNOT Cloud'un mesajı ilk gördüğü zaman",
+  "description": "Damga, VERNOT Cloud'dan alınan bir makbuzdur. Hangi anahtarın hangi baytları imzaladığını, anahtarın etkin olduğunu ve mesajı ilk ne zaman gördüğümüzü kanıtlar. İşin ne olduğunu, anahtarın kimde olduğunu ve mesajın doğruluğunu kanıtlamaz.",
+  "summary": "Tek makbuz, dört iddia. Damga zamanı bizim saatimizdir; günlük onu 60 saniye içinde tutar ve saatlik çapalarla dışarıdan doğrulanır.",
+  "tldr": "<p>Damga, imzalı tek bir mesaj için VERNOT Cloud'dan alınan bir makbuzdur. Hangi anahtarın hangi baytları imzaladığını, anahtarın o sırada etkin olduğunu ve VERNOT Cloud'un mesajı o zamanda ilk kez gördüğünü söyler. Zaman, göndericinin değil sunucumuzun saatidir ve makbuz günlüğü kendi saatinden 60 saniyeden fazla sapan bir zamanı reddeder. Damga, işin o zaman yapıldığını, içeriğin doğru olduğunu ya da anahtarın kimde olduğunu kanıtlamaz. Her saat dış zaman damgası hizmetleri günlüğü tarihlendirir; böylece zaman yalnızca bizim sözümüze dayanmaz.</p>",
+  "body": "\n<h2>Bir makbuzda dört iddia</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Makbuz şunu söyler</th><th scope=\"col\">Nasıl doğrularsınız</th></tr></thead><tbody>\n<tr><td>Bu anahtar tam olarak bu baytları imzaladı</td><td>Elinizdeki wire ile imzayı doğrulayın</td></tr>\n<tr><td>Anahtar, damga zamanında kayıtlı ve etkindi</td><td>Anahtarı kendiniz çözümleyin ve o zamana göre değerlendirin</td></tr>\n<tr><td>VERNOT Cloud mesajı ilk kez bu zamanda gördü</td><td>Tasdik edenin imzasını, günlükteki kapsama kanıtını ve imzalı kontrol noktasını doğrulayın</td></tr>\n<tr><td>Kayıt, yalnızca eklemeye açık bir günlükte yer alır</td><td>Sabitlediğiniz bir kontrol noktası altında Merkle kanıtını doğrulayın</td></tr>\n</tbody></table></div>\n\n<h2>Kimin saati</h2>\n<p>Zaman, damga oluşturulurken sunucu saatimizden alınan <code>attested_at</code> değeridir. Göndericinin verdiği bir değer değildir. Makbuz günlüğü tasdik edenin saatine de güvenmez: kendi saatinden 60 saniyeden fazla sapan bir <code>attested_at</code>değerini reddeder. Her iki saat de yine bize aittir; bu yüzden günlüğü ayrıca sabitliyoruz: her saat, imzalı kontrol noktası iki RFC 3161 otoritesi ve OpenTimestamps tarafından tarihlendirilir (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">birini nasıl doğrularsınız</a>). Bir sabitleme, günlüğün o saate kadar var olduğunu gösterir. Bir damgayı saatten daha ince bir günün saati kanıtına dönüştürmez.</p>\n\n<h2>Kör damga ne gönderir</h2>\n<p>Kör damgada istemci, FIPS 204'teki ML-DSA mesaj temsilcisi <code>mu</code> değerini hesaplar ve anahtar kimliğini, <code>mu</code> değerini ve imzayı gönderir. Tasdik eden, anahtarın <code>mu</code> değerini imzaladığını ve etkin olduğunu denetler; makbuz ise <code>mu</code> değerinin SHA-256'sını kaydeder. Tür, içerik, mesaj kimliği, zaman damgası ya da alıcıyı görmez; bu yüzden tazeliği, tekrarı, alıcıyı veya herhangi bir içerik kuralını denetleyemez. Bunları wire'ı elinde tutan doğrulayıcı denetler.</p>\n<p>Bundan iki kural çıkar:</p>\n<ul>\n<li><b>Tahmin edilemez kimlikler.</b> Kör bir isteği elinde tutan herkes, <code>mu</code> değerini yeniden hesaplayarak tahmin ettiği bir mesajı sınayabilir. Bu yüzden kör damga vuran bir imzalayan, CSPRNG'den en az 96 bitlik bir mesaj kimliği kullanmalıdır (SDK'lar 128 kullanır). Sayaç kimlikleri, türetilmiş kimlikler ve 7 baytlık kompakt kimlik <code>blind_low_entropy_id</code> ile reddedilir. Bir sayaçtan veya saatten üretilmiş uzun bir kimlik sayılmaz.</li>\n<li><b>Wire'ı saklayın.</b> Kör bir makbuz, yapıldığı wire olmadan hiçbir şeyi kanıtlamaz ve wire hiçbir zaman bizde olmaz. Her wire'ı makbuzunu sakladığınız sürece saklayın.</li>\n</ul>\n<p>Bu bir kör imza değildir: günlük <code>mu</code> değerini görür ve verdiği makbuzla ilişkilendirebilir. Düzenlenebilir izlere bir kural daha eklenir: I-JSON olmayan bir değer (2<sup>53</sup> - 1 değerini aşan bir tamsayı) <code>not_ijson</code> ile reddedilir. 64 bitlik sayıları ve kimlikleri ondalık dize olarak iletin.</p>\n\n<h2>Damga neyi kanıtlamaz</h2>\n<ul>\n<li>İşin ne zaman yapıldığını. Yalnızca imzalı baytları ilk ne zaman gördüğümüzü.</li>\n<li>İçeriğin doğru olduğunu veya kararın doğru verildiğini.</li>\n<li>Anahtarın arkasında bir insanın bulunduğunu. Bu, anahtarın nasıl saklandığına bağlıdır.</li>\n<li>Mesajın başka yere de gönderilmediğini veya bir alıcı tarafından okunmadığını. Damga, teslimat değildir.</li>\n<li>Artık elinizde olmayan bir mesaj hakkında hiçbir şeyi. Bkz. <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">makbuzları VERNOT Cloud olmadan doğrulama</a>.</li>\n</ul>\n<p>Devamı: <a href=\"/blog/non-repudiation-for-ai-agents.html\">imza neyi kanıtlar, neyi kanıtlamaz</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">kör damgalama</a>.</p>",
+  "faq": [
+    [
+      "Damga hangi zamanı kaydeder?",
+      "VERNOT Cloud'un mesajı ilk gördüğü zamanı, sunucu saatimizden. Gönderici bunu seçemez. Günlük, kendi saatinden 60 saniyeden fazla sapan bir tasdik zamanını reddeder."
+    ],
+    [
+      "Damga, işin ne zaman yapıldığını kanıtlar mı?",
+      "Hayır. Bir mesaj işten çok sonra imzalanabilir veya imzalandıktan çok sonra damgalanabilir. Damga, imzalı baytların o zamana kadar var olduğunu ve kontrollerden geçtiğini söyler."
+    ],
+    [
+      "Damga neyi denetler?",
+      "İki şeyi: imzanın doğrulandığını ve imzalayan anahtarın damga zamanında etkin olduğunu. İçerik kuralları, tazelik, tekrar ve alıcı alıcı tarafın işidir."
+    ],
+    [
+      "VERNOT Cloud mesajımı okuyabilir mi?",
+      "Varsayılan olan kör damgada hayır. İstek, anahtar kimliğini, 64 baytlık bir özeti ve imzayı içerir. Günlük özetleri, anahtar kimliklerini, sonuçları ve zamanları tutar; mesaj metnini asla tutmaz."
+    ],
+    [
+      "Damga tek başına kanıt olarak yeterli mi?",
+      "Hayır. İmzalı mesajı da saklayın. Makbuz yalnızca bir özet içerir; wire olmadan yalnızca bu özete sahip bir mesajın var olduğunu kanıtlar."
+    ]
+  ]
+}

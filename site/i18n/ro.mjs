@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "Salt la conținut", search: "Căutare", searchDocs: "Căutați în documentație", menu: "Meniu",
     preview: "Previzualizare privată, nepublicată.", home: "Acasă", blog: "Blog",
-    quickstart: "Pornire rapidă", spec: "Specificație", checker: "Verificator", extensions: "Extensii", help: "Ajutor",
+    quickstart: "Pornire rapidă", spec: "Specificație", checker: "Verificator", extensions: "Extensii", help: "Ajutor", pricing: "Prețuri",
     cta: "Lista de așteptare VERNOT Cloud", ctaOpen: "Obțineți VERNOT Cloud",
     footAbout: "Verified Notation, se pronunță ver·NOH: un protocol deschis pentru mesaje sigure în fața calculatoarelor cuantice între agenți AI.",
     footStewarded: "Scris și coordonat de",

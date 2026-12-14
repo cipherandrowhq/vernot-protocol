@@ -35,7 +35,7 @@ export const PAGE_QA = {
     ["How long is a VERNOT message accepted?", "By default, five minutes, with 30 seconds of clock skew allowed. Older messages, and any message id already seen, are refused."],
   ],
   "spec.html": [
-    ["Is VERNOT an IETF standard?", "No. The spec (version 0.1) is published as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00), which keeps change control with Cipher & Row; it was published as an Internet-Draft on 10 December 2026 (" + SITE.ietf + ") and is not adopted or endorsed by the IETF. An Internet-Draft is not a standard or an RFC."],
+    ["Is VERNOT an IETF standard?", "No. The spec (version 0.1) is published as an individual IETF Internet-Draft (draft-cipherandrow-vernot), which keeps change control with Cipher & Row; it was published as an Internet-Draft on 10 December 2026 (" + SITE.ietf + ") and is not adopted or endorsed by the IETF. An Internet-Draft is not a standard or an RFC."],
     ["Do I need a patent licence to implement VERNOT?", "No. Implementers get a royalty free pledge from Cipher & Row, with defensive termination."],
     ["What formats does the spec define?", "VERNOT-J (JSON), VERNOT-N (compact binary), VERNOT-NQ (signed with ML-DSA-44) and VERNOT-BQE (signed and encrypted with X-Wing, HKDF-SHA256 and AES-256-GCM)."],
   ],

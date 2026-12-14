@@ -11,7 +11,7 @@ def test_new_message_signs_and_verifies():
     me, them = create_identity(), create_identity()
     peers = [public_record(me, "a", "o"), public_record(them, "b", "o")]
     env = Vernot(me, peers).sign(new_message("task_request", "Order 40 units"), them.key_id)
-    r = Vernot(them, peers).verify(env)
+    r = Vernot(them, peers).verify(env, from_=me.key_id)
     assert r.verified
     assert r.msg["content"] == "Order 40 units"
 

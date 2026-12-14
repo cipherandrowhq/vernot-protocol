@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "本文へスキップ", search: "検索", searchDocs: "ドキュメントを検索", menu: "メニュー",
     preview: "非公開プレビュー(未公開)。", home: "ホーム", blog: "ブログ",
-    quickstart: "クイックスタート", spec: "仕様", checker: "チェッカー", extensions: "拡張", help: "ヘルプ",
+    quickstart: "クイックスタート", spec: "仕様", checker: "チェッカー", extensions: "拡張", help: "ヘルプ", pricing: "料金",
     cta: "VERNOT Cloud ウェイトリスト", ctaOpen: "VERNOT Cloud を入手",
     footAbout: "Verified Notation(読みは ver·NOH)。AI エージェント間の量子安全なメッセージングのためのオープンプロトコルです。",
     footStewarded: "執筆・運営",

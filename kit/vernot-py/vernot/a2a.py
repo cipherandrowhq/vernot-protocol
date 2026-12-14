@@ -308,7 +308,7 @@ class ClientSigner:
                 state["ended"] = True
 
         def verify(env: Any):
-            r = self.v.verify(env)
+            r = self.v.verify(env, any_sender=True)
             if not r.verified:
                 raise Refused(r.reject_reason or "bad_signature")
             return r
@@ -534,7 +534,7 @@ class VernotA2AMiddleware:
             if require:
                 return await reply_json(refusal(req.get("id"), "signature_required"))
             return await self.app(self._scope(scope), replay_body(judged), send)
-        r = self.v.verify(env)
+        r = self.v.verify(env, any_sender=True)
         if not r.verified:
             return await reply_json(refusal(req.get("id"), r.reject_reason or "bad_signature"))
         ok, parts = bind_a2a_message(m, r.msg)

@@ -381,3 +381,122 @@ export class StreamReceiver {
     return { delivered, ...(this.ended ? { ended: true } : {}) };
   }
 }
+
+// ─── Stamping one message (hosted stamps) ───────────────────────────────────
+// A batch message (0x14) is already a self-contained wire. A stream frame (0x15 0x02) is not: its
+// signature is a later checkpoint over a hash chain. A "stream stamp wire" (0x15 0x04) makes one
+// frame stand alone: [NS 0x04][checkpoint record][u32 j][32 bytes c(j-1)][u32 len][P][32 bytes per later frame]
+// where the later frames' hashes are sha256(P_i) for i = j+1 .. J and J is the checkpoint's index.
+// The verifier rebuilds the chain from c(j-1) up to the checkpoint's chain value, so any change to
+// the frame, its index, its order or the later hashes breaks the signature check.
+
+export const NS_STAMP = 0x04;
+const CP_FIXED = 128;
+
+export interface BatchWireFacts { signerKeyId: string; recipientKeyId: string }
+
+/** Key IDs from the clear header of a batch message. Throws like the other wire readers. */
+export function inspectBatchWire(wire: Uint8Array): BatchWireFacts {
+  if (wire.length < HDR) throw new Error("truncated");
+  if (BYTE_ALG[wire[1]] !== "ML-DSA-44") throw new Error("invalid_message");
+  return { signerKeyId: bytesToHex(wire.slice(35, 67)), recipientKeyId: bytesToHex(wire.slice(67, 99)) };
+}
+
+/** Third-party signature check of one batch message: the proof leads to a root the key signed. Returns a reject code or null. */
+export function batchWireSignatureFault(wire: Uint8Array, pk: Uint8Array): string | null {
+  if (wire.length < HDR || wire[0] !== NB) return "invalid_message";
+  if (BYTE_ALG[wire[1]] !== "ML-DSA-44") return "invalid_message";
+  const k = wire[2], i = rd32(wire, 3), n = rd32(wire, 7);
+  if (n === 0 || n > MAX_BATCH || i >= n || k !== proofLength(i, n)) return "invalid_message";
+  if (wire.length < HDR + 32 * k + MLDSA44_SIG + 3) return "truncated";
+  const signedAt = wire.slice(11, 19), batchId = wire.slice(19, 35), keyIdB = wire.slice(35, 67), to = wire.slice(67, 99);
+  if (!eq(sha256(pk), keyIdB)) return "key_mismatch";
+  const path: Uint8Array[] = [];
+  for (let j = 0; j < k; j++) path.push(wire.slice(HDR + 32 * j, HDR + 32 * (j + 1)));
+  const sig = wire.slice(HDR + 32 * k, HDR + 32 * k + MLDSA44_SIG);
+  const P = cat(u8(NB), wire.slice(HDR + 32 * k + MLDSA44_SIG));
+  const root = rootFromProof(i, n, leafHash(cat(to, P)), path);
+  if (!root) return "invalid_message";
+  const BH = cat(u8(NB), wire.slice(1, 2), keyIdB, batchId, wire.slice(7, 11), signedAt, root);
+  if (!doVerify("ML-DSA-44", sig, BH, pk, NB_CTX)) return "bad_signature";
+  const msg = decodeP(P);
+  if (typeof msg === "string") return msg;
+  return ACTION_TYPES.has(msg.type) ? "format_not_allowed" : null;
+}
+
+interface StampParts { cp: Uint8Array; j: number; J: number; prev: Uint8Array; P: Uint8Array; later: Uint8Array[]; keyIdB: Uint8Array; to: Uint8Array; streamId: Uint8Array; startedAt: number; c: Uint8Array }
+
+function parseStreamStamp(wire: Uint8Array): StampParts {
+  const bad = (m: string) => new Error(m);
+  if (wire.length < 2 + CP_FIXED + MLDSA44_SIG + 4 + 32 + 4 || wire[0] !== NS || wire[1] !== NS_STAMP) throw bad("truncated");
+  const cpLen = CP_FIXED + MLDSA44_SIG;
+  const cp = wire.slice(2, 2 + cpLen);
+  if (cp[0] !== NS || cp[1] !== 0x03 || BYTE_ALG[cp[3]] !== "ML-DSA-44" || (cp[2] & 0xfe) !== 0) throw bad("invalid_message");
+  const J = rd32(cp, 92);
+  let o = 2 + cpLen;
+  const j = rd32(wire, o); o += 4;
+  if (j < 1 || j > J || J - j > STREAM_MAX_PENDING) throw bad("invalid_message");
+  const prev = wire.slice(o, o + 32); o += 32;
+  const len = rd32(wire, o); o += 4;
+  if (wire.length !== o + len + 32 * (J - j)) throw bad(wire.length < o + len + 32 * (J - j) ? "truncated" : "invalid_message");
+  const P = wire.slice(o, o + len); o += len;
+  const later: Uint8Array[] = [];
+  for (let i = 0; i < J - j; i++) { later.push(wire.slice(o, o + 32)); o += 32; }
+  return { cp, j, J, prev, P, later, keyIdB: cp.slice(4, 36), to: cp.slice(36, 68), streamId: cp.slice(68, 84), startedAt: rd64(cp, 84), c: cp.slice(96, 128) };
+}
+
+export function inspectStreamStamp(wire: Uint8Array): BatchWireFacts {
+  const p = parseStreamStamp(wire);
+  return { signerKeyId: bytesToHex(p.keyIdB), recipientKeyId: bytesToHex(p.to) };
+}
+
+/** Third-party check of one stream frame: the checkpoint is signed and the chain from the frame reaches it. */
+export function streamStampSignatureFault(wire: Uint8Array, pk: Uint8Array): string | null {
+  let p: StampParts;
+  try { p = parseStreamStamp(wire); } catch (e) { return (e as Error).message; }
+  if (!eq(sha256(pk), p.keyIdB)) return "key_mismatch";
+  if (!doVerify("ML-DSA-44", p.cp.slice(CP_FIXED), p.cp.slice(0, CP_FIXED), pk, NS_CTX)) return "bad_signature";
+  if (p.P[0] !== NS) return "invalid_message";
+  let c = H(p.prev, u32(p.j), sha256(p.P));
+  for (let i = 0; i < p.later.length; i++) c = H(c, u32(p.j + 1 + i), p.later[i]);
+  if (!eq(c, p.c)) return "bad_signature";
+  const msg = decodeP(p.P);
+  if (typeof msg === "string") return msg;
+  if (ACTION_TYPES.has(msg.type)) return "format_not_allowed";
+  const ts = Date.parse(msg.timestamp);
+  return Number.isFinite(ts) && ts >= p.startedAt - 30_000 ? null : "invalid_message";
+}
+
+/**
+ * Turns a recorded stream (the records in the order they were sent) into one stamp wire per frame,
+ * each under the first checkpoint that covers it. Throws on frames out of order or not covered by a checkpoint.
+ */
+export function streamStampWires(records: Uint8Array[]): Uint8Array[] {
+  const frames: { j: number; P: Uint8Array }[] = [];
+  const chain: Uint8Array[] = []; // chain[j] = c(j); chain[0] from the opening checkpoint
+  const out: Uint8Array[] = [];
+  let covered = 0, streamId: Uint8Array | null = null;
+  for (const r of records) {
+    if (r[0] !== NS) throw new Error("invalid_message");
+    if (r[1] === 0x02) {
+      const j = rd32(r, 18);
+      if (!streamId || !eq(r.slice(2, 18), streamId) || j !== frames.length + 1) throw new Error("invalid_message");
+      const len = rd32(r, 22);
+      if (r.length !== 26 + len) throw new Error("invalid_message");
+      const P = r.slice(26);
+      frames.push({ j, P });
+      chain[j] = H(chain[j - 1], u32(j), sha256(P));
+    } else if (r[1] === 0x03) {
+      const J = rd32(r, 92);
+      if (!streamId) { if (J !== 0) throw new Error("invalid_message"); streamId = r.slice(68, 84); chain[0] = r.slice(96, 128); continue; }
+      if (J !== frames.length || !eq(r.slice(96, 128), chain[J]) || !eq(r.slice(68, 84), streamId)) throw new Error("invalid_message");
+      for (let j = covered + 1; j <= J; j++) {
+        if (J - j > STREAM_MAX_PENDING) throw new Error("invalid_message");
+        out.push(cat(u8(NS), u8(NS_STAMP), r, u32(j), chain[j - 1], u32(frames[j - 1].P.length), frames[j - 1].P, ...frames.slice(j, J).map((f) => sha256(f.P))));
+      }
+      covered = J;
+    } else throw new Error("invalid_message");
+  }
+  if (covered !== frames.length) throw new Error("truncated");
+  return out;
+}

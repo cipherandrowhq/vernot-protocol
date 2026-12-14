@@ -1,15 +1,15 @@
 # VERNOT: Verified Notation for AI Agent Messages
 
 ```
-Document:      draft-cipherandrow-vernot-00 (working draft 3, not submitted)
+Document:      draft-cipherandrow-vernot-02 (replaces -01)
 Version:       0.1, published 2026-12-08
 Status:        Published for review, not yet submitted to the IETF
 Intended:      Informational, individual Internet-Draft
-Date:          2026-12-03
-Expires:       2027-06-06 (if submitted as an Internet-Draft)
+Date:          2026-12-13
+Expires:       2027-06-16
 Editor:        J. Nowlan, Cipher & Row, founder@cipherandrow.com
 Implementation: src/vernot/ (TypeScript) and kit/vernot-py/ (Python), Section 17
-Replaces:      private working draft 2
+Replaces:      draft-cipherandrow-vernot-01
 ```
 
 ## Abstract
@@ -27,7 +27,8 @@ that a message passed a named rule set at a trusted time.
 
 ## Status of this memo
 
-This is version 0.1, published 8 December 2026 for public review. It describes the reference implementations
+This is version 0.1, published 8 December 2026 for public review and revised
+in drafts -01 and -02 (see "Changes from draft -01" and "Changes from draft -00"). It describes the reference implementations
 named above. Section 17 lists where the implementations and this text still
 differ. Nothing in this document is final until version 1.0.
 
@@ -77,6 +78,57 @@ an Internet-Draft.
 Submitting to the IETF grants the IETF Trust the rights in BCP 78. If the
 document goes to another venue (Section 18.2), these blocks are replaced by that
 venue's terms.
+
+Changes from draft -01 (review by Laurent Lemonnier on the SCITT list, 13
+December 2026). Text only; wire formats, error codes and the reference
+implementations are unchanged:
+
+- Blind attestation (Section 10.4.1): states the exact bytes that
+  `message_sha256` covers (SHA-256 of the 64-byte `mu`), what `mu` commits to,
+  and that the signer key identifier is a required signed member of the
+  attestation that the log and a verifier check against the key `mu` was
+  computed from. A verifier reports inclusion of the attestation separately
+  from verification of the original message signature.
+- New Section 10.4.3: how a receipt maps to a SCITT Signed Statement and
+  Receipt. It is a sketch for discussion; nothing implements it.
+- Witness cosignatures (Section 10.5.1): what a witness the log relies on must
+  do with two conflicting checkpoints, including across a restart, a restart
+  test, and what a verifier that requires a witness does when a checkpoint
+  arrives without it.
+- Timestamp anchors (Section 15.14): the two-hour detection claim is now
+  conditional on a monitor being able to retrieve both checkpoints, and says
+  that a checkpoint served to one client and never anchored is not detected by
+  this draft. Section 17.3 lists the missing checkpoint hand-off to a monitor.
+
+Changes from draft -00:
+
+- Blind stamping rules (Sections 4, 10.4, 10.4.1, 16). A message that will be
+  stamped blind MUST carry a message `id` with at least 96 CSPRNG bits (the
+  SDKs use 128); counter, derived and 7-byte compact ids (Section 7.2) MUST NOT
+  be stamped blind, and a client SHOULD refuse with `blind_low_entropy_id`.
+  Receivers still accept compact ids, so old receipts still verify. Also
+  stated: a blind stamp is not a blind signature (the log sees `mu`); `mu` is
+  guessable when the message is, so a guessable message can be confirmed by
+  anyone holding the request; a sender SHOULD keep the wire (and, for
+  redactable trails, the values and salts) as long as the receipt; the stamp
+  service still learns key ids, stamp times, volume and the paying account for
+  blind requests (Section 16).
+- Log rules (Section 10.4): a log MAY return the original receipt for a
+  byte-identical request from the same account, unbilled; a re-signed message
+  is a new request because ML-DSA signing is hedged. Hash functions are fixed
+  per version byte and by the attestation's `"v": 1`; there is no algorithm
+  field, and a move to another hash is a new wire and attestation version.
+- Section 4: a signer's canonicalizer, not only a receiver, refuses an integer
+  of magnitude above 2^53 - 1 (the TypeScript implementation now matches the
+  Python one; this was already the rule for receivers).
+- Test vectors (Section 19): `vernot-blind-negative.json` adds negative cases
+  for blind requests, salted value digests and receipt key rotation.
+- Section 17: reference implementations 0.3.0. Wire formats and error codes
+  are unchanged from 0.2.0 and stay frozen (Section 18). Implementation
+  changes that are not protocol: both SDKs refuse compact ids for blind
+  stamping, the TypeScript JCS refuses oversized integers (`not_ijson`), the
+  trail verifier names `bad_salt`, `digest_mismatch` and `not_ijson`, and the
+  gateway has an opt-in wire log.
 
 Changes from working draft 2:
 
@@ -274,7 +326,7 @@ A VERNOT message is an object with these fields:
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| `id` | string | Yes | Non-empty, at most 65,535 bytes as UTF-8. Unique per signer for the life of the signer's key (Section 11). Recommended form: `<prefix>_<32 lowercase hex digits>` (128 random bits), for example `resp_3f9a0c12be44d1e07a5b9c2f6e813d40`. Signers SHOULD draw at least 96 random bits per ID or use a counter. The 7-byte compact form of Section 7.2 (`<prefix>_<12 hex digits>`) carries only 48 bits and is for low-volume use; receivers MUST still accept it. |
+| `id` | string | Yes | Non-empty, at most 65,535 bytes as UTF-8. Unique per signer for the life of the signer's key (Section 11). Recommended form: `<prefix>_<32 lowercase hex digits>` (128 random bits), for example `resp_3f9a0c12be44d1e07a5b9c2f6e813d40`. Signers SHOULD draw at least 96 random bits per ID or use a counter. The 7-byte compact form of Section 7.2 (`<prefix>_<12 hex digits>`) carries only 48 bits and is for low-volume use; receivers MUST still accept it. A message that will be stamped blind MUST use an ID with at least 96 CSPRNG bits (Section 10.4.1). |
 | `type` | string | Yes | A name from the type registry (Section 5.1). |
 | `content` | string | Yes | Non-empty after removing leading and trailing white space: the Unicode White_Space characters U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000. U+FEFF and U+200B are not white space. At most 65,535 bytes as UTF-8. |
 | `confidence` | number or null | Yes | `null`, or a finite number from 0.0 to 1.0 inclusive. Carried to 4 decimal places (Section 7.1). |
@@ -290,6 +342,7 @@ receiver of JSON text MUST also reject a number whose value is an integer of
 magnitude above 2^53 - 1 (so `1E30` is refused), and a number literal whose
 decimal value differs from the shortest round-trip decimal of the binary64 it
 parses to (so `2.10` is accepted and `100.4999999999999999999` is refused).
+A signer's canonicalizer MUST refuse the same integers rather than round them.
 `test-vectors/vernot-gaps.json` (`ijson_numbers`) has both cases.
 
 A signer MUST refuse to sign, and a receiver MUST reject, a message that is
@@ -1815,6 +1868,17 @@ Retention. A log operator MUST keep every leaf, checkpoint and proof it has
 served for at least 7 years from `attested_at`. Leaves hold hashes, key IDs,
 results and times, never message text.
 
+Repeated requests. A log MAY return the original receipt for byte-identical
+requests from the same account, unbilled. A re-signed message is a new
+request: ML-DSA signing is hedged, so the same content signed again gives
+different bytes and a new receipt.
+
+Hash algorithms. The hash functions are fixed per version byte (NQ version 2
+or 3, the `0xB1` request) and by the attestation's `"v": 1`; there is no
+algorithm field, and `message_sha256` is SHA-256 by name. Moving to SHA-384 or
+another hash means a new wire version and a new attestation version, as
+Certificate Transparency does, never a field that a verifier must trust.
+
 `JCS` is the JSON Canonicalization Scheme [RFC8785]. The service appends each
 attestation to an append-only transparency log with signed checkpoints, so a
 receipt cannot be backdated by more than the MMD. A third party can then check that a
@@ -1867,6 +1931,46 @@ signing context from another context the same key signs. The receipt proves
 who signed which bytes and that they were logged no later than the log's
 time; the verifier, who holds the wire, checks everything else.
 
+This is not a blind signature: the log sees `mu` and can link it to the
+receipt it issued.
+
+What the digest covers. `message_sha256` is SHA-256 of the 64 raw bytes of
+`mu`, with no prefix and no encoding, written as 64 lower-case hex characters.
+`mu` is SHAKE256 of the 64-byte hash of the signer's public key followed by
+`M'`, as above. So the digest commits to the signer's public key, the context
+string (`vernot-nq-v2` or `vernot-nq-v3`), and the signed part of the wire: all
+of it for NQ version 2, and its SHA-256 for NQ version 3. It does not cover
+the 2,420 signature bytes, so two different signatures over one message give
+the same digest.
+
+Key identifier. `signer_key_id` is a required member of every attestation,
+signed by the attester. In a blind attestation it is the request's `key_id`,
+and the log MUST check that it is `SHA256` of the registered public key it used
+to check the signature over `mu` before it signs. Since `mu` already binds the
+public key, a verifier that recomputes `mu` from the wire and the resolved key
+gets `signer_key_id` and `message_sha256` from the same inputs, and checks that
+both match (Section 10.4).
+
+Two results. A blind receipt supports two separate statements, and a relying
+party SHOULD report them separately. Inclusion: the attester signed this
+statement, the key was active at `attested_at`, and the leaf is under a
+checkpoint of a log it trusts. Message validity: the original message signature
+verifies, which needs the wire (or the blind request) and the signer's key.
+Without the wire a verifier can report inclusion only.
+
+Unguessable `mu`. `mu` is guessable when the message is: anyone holding a
+blind request, the log included, can confirm a guessed message by recomputing
+`mu` from the signer's public key. A signer that stamps blind MUST use a
+message ID with at least 96 bits drawn from a CSPRNG (the SDKs use 128).
+Counter IDs, derived IDs and the 7-byte compact form (Section 7.2) MUST NOT be
+stamped blind. The requirement is CSPRNG entropy, not byte length: a long ID
+built from a counter or a clock does not meet it. Clients SHOULD refuse to
+build a blind request for a compact ID with `blind_low_entropy_id`.
+
+Keeping the wire. A blind receipt proves nothing without the wire it was made
+for. A sender SHOULD keep the wire (and, for redactable trails, the values and
+salts) as long as it keeps the receipt.
+
 Verifying. A verifier holding the wire resolves the signer key (a resolver is
 required, since `mu` binds the public key), recomputes the request from the
 wire, and checks that `hex(SHA256(mu))` equals `message_sha256`, that the
@@ -1882,7 +1986,9 @@ an account sends no message content until its owner opts in, and clients SHOULD
 send blind requests unless told otherwise. Under `blind_only` the log refuses a full wire
 with `blind_required`; under `full_only` it refuses a blind request with
 `full_required`. Either refusal happens before anything is logged or counted.
-Test vectors are in `test-vectors/vernot-blind.json`.
+Test vectors are in `test-vectors/vernot-blind.json`; negative cases for blind
+requests, salted value digests and receipt key rotation are in
+`test-vectors/vernot-blind-negative.json`.
 
 #### 10.4.2 Receipt header for HTTP (draft)
 
@@ -1914,6 +2020,71 @@ serves it to the signer's and the recipient's key owners, Section 12.2), and
 then verifies it under Section 10.4 against the wire it holds. A missing,
 stripped or wrong header changes nothing a verifier decides; it only saves a
 lookup. Intermediaries MAY drop it.
+
+#### 10.4.4 Attesting one message of a batch or stream (draft)
+
+A receipt covers one message. A batch message (NB, Section 8.6) is already a
+single wire: its header, inclusion path, batch signature and body stand alone, so
+it is attested as any wire. A stream frame (NS, Section 8.7) is not: it has no
+signature of its own, only the hash chain that a later checkpoint signs. To attest
+one frame, the sender builds a stream stamp wire:
+
+```
+[0x15][0x04]
+[checkpoint record]            128 bytes + signature (ML-DSA-44: 2,420), as in 8.7
+[u32 j]                        index of the frame, 1 <= j <= J
+[32 bytes c(j-1)]              chain value before the frame
+[u32 len][P]                   the frame body, first byte 0x15
+[32 bytes sha256(P_i)]         for each later frame i = j+1 .. J
+```
+
+J is the checkpoint's frame count. J - j MUST NOT exceed 256 (the pending limit
+of 8.7). A frame is covered by the first checkpoint at or after it.
+
+An attester checks, in order: the key (ML-DSA-44 only) lists `NS` in `formats`
+(`format_not_allowed`); `sha256(public key)` equals the checkpoint's key ID
+(`key_mismatch`); the checkpoint signature verifies under context
+`vernot-ns-v1` (`bad_signature`); the chain computed from c(j-1),
+`c_j = SHA-256(c_{j-1} || u32(j) || SHA-256(P))`, then forward through the later
+hashes with `c_i = SHA-256(c_{i-1} || u32(i) || h_i)`, equals the chain value in
+the checkpoint (`bad_signature`); `P` decodes as a VERNOT-N body and its type is
+not an action type (`format_not_allowed`); and its timestamp is not earlier than
+`started_at` minus 30 seconds (`invalid_message`). Any change to the frame, its
+index, the frames after it, or the checkpoint fails the chain or the signature.
+
+The attestation's `message_format` is `NS` (or `NB` for a batch message), its
+`message_sha256` is the SHA-256 of the whole wire, `signer_key_id` is the
+checkpoint's (or batch's) key ID and `recipient_key_id` its `to`. Like any
+attestation it records history, not permission to act: it does not run the replay
+checks of Section 11 or the stream state of 8.7. A key signs NB or NS only if its
+`formats` lists it (Section 12).
+
+Test vectors: `test-vectors/vernot-stream-stamp.json`.
+
+#### 10.4.3 Relationship to SCITT (draft, informative)
+
+The IETF SCITT architecture has Issuers sign Statements, a Transparency Service
+register them, and Receipts prove registration. A VERNOT attestation (10.4) has
+the same shape and could be carried as a SCITT Signed Statement. This section
+is a sketch for discussion. No reference implementation produces or accepts
+SCITT messages, and nothing in this draft depends on it.
+
+| SCITT | VERNOT |
+|---|---|
+| Issuer | the attester, `attester_key_id` |
+| Statement payload | the attestation, `UTF8(JCS(attestation))` |
+| Subject | `message_sha256` (blind: SHA-256 of `mu`) |
+| Transparency Service | the receipt log, `log_id` |
+| Receipt | the inclusion proof for `log_index` under a signed checkpoint |
+
+Known differences. VERNOT signs the attestation with ML-DSA-44 and
+`ctx = "vernot-attest-v1"`, not COSE; a mapping needs a COSE_Sign1 form with an
+ML-DSA algorithm, and the signed bytes would change. The checkpoint is a C2SP
+signed note carrying an ML-DSA line, not a COSE Receipt. In blind mode the
+Subject is a digest of `mu`, so only a party holding the message can link it to
+the statement; the Statement does not carry the message. A SCITT Receipt would
+show inclusion of the Statement only, as in "Two results" in Section 10.4.1.
+Whether to define a COSE form is open.
 
 ### 10.5 Public timestamp anchors (draft)
 
@@ -2052,6 +2223,31 @@ MUST NOT share a key. A log keeps at most one line per witness, reads at most
 64 KiB and 16 lines of a witness reply, and never lets a witness failure stop
 an anchor. A plain C2SP verifier sees only the 0x06 lines as valid on the
 full note, since 0x04 lines sign the body without `vernot-time`.
+
+Witness behaviour. A cosignature only helps if the witness refuses a second
+view. A witness that a log or a verifier relies on MUST, once it has cosigned a
+checkpoint for an origin at a tree size, refuse to cosign any other checkpoint
+for the same origin, key history, tree construction and size with a different
+root, and MUST keep the two conflicting signed checkpoints as evidence. It MUST
+keep this state across a restart and a restore from backup; a witness that
+loses its state is a new witness with a new key. A checkpoint smaller than the
+witness's last size is refused as well (C2SP tlog-witness requires a
+consistency proof from the last size).
+
+Restart test. Configure one independent witness and have it cosign a
+checkpoint. Restart it. Present a second checkpoint for the same origin and
+size with a different root, signed by the log's Ed25519 witness key. The
+witness passes if it refuses to cosign and holds both checkpoints afterwards.
+Repeat after restoring the witness from its last backup. No such test has been
+run against a deployed witness (Section 17.3).
+
+A verifier that requires a witness. If a verifier is configured to require a
+cosignature from a named witness and the checkpoint it receives has none that
+meets the rules above, the verifier MUST treat the checkpoint as failing its
+policy. It MUST NOT fall back to the log's signature alone, and it SHOULD keep
+the checkpoint it was shown, with the time and where it came from, so it can be
+given to a monitor. A verifier that does not require a witness gets no
+protection from one.
 
 ## 11. Freshness and replay protection
 
@@ -2746,6 +2942,80 @@ the key, made that decision depends on how the key is held; `method` records
 what the signer says, and is not checked. Keep approver keys behind a user
 gesture (a passkey or hardware key), and keep agents from holding them.
 
+### 12.11 Provider normalization (draft)
+
+Agents call model providers and tools whose payloads differ in shape. A signer
+MAY reduce one payload to a small canonical record and commit to both the
+record and the exact bytes it came from. Like a model record (Section 12.9) it
+is a claim by the signer: the signature binds it to the message, but it does not
+prove the provider sent those bytes.
+
+**Record.** Members other than `vernot_norm`, `schema`, `provider` and
+`operation` are omitted when the payload has no such value.
+
+```json
+{
+  "vernot_norm": 1,
+  "schema": "otel-genai",
+  "provider": "anthropic",
+  "operation": "chat",
+  "response_id": "msg_1",
+  "model": "claude-opus-5-5",
+  "finish_reasons": ["tool_use"],
+  "input_tokens": 12,
+  "output_tokens": 5,
+  "tool_calls": [{ "id": "tu1", "name": "quote", "arguments_sha256": "<64 lowercase hex>" }],
+  "trace_id": "<32 lowercase hex>",
+  "is_error": false
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `vernot_norm` | The number `1`. |
+| `schema` | `otel-genai`. |
+| `provider` | `openai`, `anthropic`, `google` or `mcp`. |
+| `operation` | `chat`, or `execute_tool` for an MCP `tools/call`. |
+| `response_id`, `model` | Non-empty strings from the payload (`id` or `responseId`; `model` or `modelVersion`). |
+| `finish_reasons` | Strings, one per choice or candidate, as the provider wrote them. OpenAI Responses uses `status`. |
+| `input_tokens`, `output_tokens` | Non-negative integers. |
+| `tool_calls` | In payload order. `arguments_sha256` is the SHA-256 of the UTF-8 JCS text of the arguments, parsed first when they are a JSON string; a string that is not JSON is hashed as its UTF-8 bytes. Arguments are never carried. |
+| `trace_id` | Optional. A W3C trace ID the caller supplies; providers do not send one. Not all zero. |
+| `is_error` | MCP results only. |
+
+Field names follow the OpenTelemetry GenAI attributes (`gen_ai.operation.name`,
+`gen_ai.provider.name`, `gen_ai.response.model`, `gen_ai.response.finish_reasons`,
+`gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`). Those attributes are
+all marked Development upstream, so the record is versioned by `vernot_norm` and
+does not claim to be an OTel span. Provider values are VERNOT's own, not OTel's
+`gen_ai.provider.name` values.
+
+**No content.** The record never carries message text, prompts, tool arguments
+or tool results. Arguments appear only as hashes, with the same guessing caveat
+as Section 12.9.
+
+**Commitment.** The signer puts this object in its message's metadata under the
+literal key `vernot.norm`, as its JCS text:
+
+```json
+{ "vernot_norm_commit": 1, "raw_sha256": "<64 hex>", "norm_sha256": "<64 hex>", "record": { ... } }
+```
+
+`raw_sha256` is the SHA-256 of the provider payload bytes exactly as received
+(not re-serialized). `norm_sha256` is the SHA-256 of the UTF-8 JCS text of
+`record`. No other members are allowed. A value that is not exactly this object
+in JCS form, or whose `norm_sha256` does not match its `record`, is invalid.
+
+**Checking.** After the message verifies (Section 13), a reader parses the value.
+A reader that holds the raw payload runs the same normalization and requires both
+hashes to match; the record is then proven to derive from those bytes. Without the
+raw payload the reader learns only what the signer claimed. Failures are reported
+by the SDK as `norm_invalid`, `norm_mismatch` and `norm_required`; these are not
+wire error codes (Section 14) and verification of the message itself is
+unaffected.
+
+Test vectors: `test-vectors/vernot-norm.json`.
+
 ## 13. Verification procedure
 
 A verifier that receives bytes `w` MUST take these steps in this order,
@@ -3171,8 +3441,19 @@ operator cannot later rewrite history before it or backdate a fork, and it
 makes a fork that is found provable to a third party. TSAs do not publish what
 they stamp, so TSA tokens alone do not detect a split view. The Rekor entries
 do: every anchor ever signed with the anchor key is listed in a public
-append-only log, so a client that pins the anchor key detects a split view
-within the 2 hour anchor window. Residual risks:
+append-only log, so a client that pins the anchor key can detect a split view that is
+anchored. The 2 hour figure is the anchor interval, not a detection bound: it
+holds only if a monitor retrieves and compares the anchored checkpoints within
+that interval. One signed checkpoint, or one sibling hash on a path, shows
+nothing; the conflict appears only when two signed views are compared.
+Residual risks:
+
+- A view the operator serves to one client and never anchors does not appear in
+  Rekor, so no monitor finds it by listing Rekor. This draft defines no way for
+  a client to give a checkpoint it received to a monitor, so such a view is not
+  detected by the mechanism in this section (Section 17.3). A client that
+  requires a recent anchor (Section 10.5) at least refuses a checkpoint the
+  operator has not anchored.
 
 - The Rekor search index is a service, not part of Rekor's signed log. A
   monitor can scan the log itself instead.
@@ -3191,7 +3472,9 @@ even for VERNOT-BQE. `key_id` is stable for the life of a key, so it can link
 messages from the same agent. Registries SHOULD let owners control what
 `agent_id` and `owner` reveal publicly. Seen-sets for replay protection hold only
 key IDs, identifiers and times, and SHOULD be deleted after the window.
-Attestation logs (Section 10.4) hold message hashes, not text. A validation
+Attestation logs (Section 10.4) hold message hashes, not text. The stamp
+service learns each agent key id's stamp times and volume, and the account
+behind each request, also for blind requests (Section 10.4.1). A validation
 check that fetches a cited URL tells that site the message mentioned it.
 
 ## 17. Implementation status
@@ -3208,7 +3491,7 @@ This section follows [RFC7942] and will be removed before publication.
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.2.0.
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.3.0.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
   18). Internal review and several rounds of blind review; no independent
   audit yet. Witness cosigning was tested against a running `litewitness`
@@ -3226,7 +3509,7 @@ This section follows [RFC7942] and will be removed before publication.
   VERNOT-J, N, NQ versions 2 and 4, SJ1, the JSON envelope, the replay store,
   the MCP and A2A bindings (including streaming), BQE suites `0x03` and
   `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.2.0.
+  provenance and human approvals. Published as PyPI `vernot` 0.3.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
@@ -3239,6 +3522,14 @@ This section follows [RFC7942] and will be removed before publication.
 - The revocation feed has no witness cosigning, and the receipt log's (Section
   10.5.1) is optional, so without a witness quorum a log operator could show
   different clients different views (Section 10.4).
+- No witness has been tested for conflict refusal across a restart (Section
+  10.5.1). The reference library has a witness quorum check
+  (`receipts/witness.ts`); no client policy that fails closed on a missing
+  required witness has been tested.
+- There is no defined way for a client to give a checkpoint it received to a
+  monitor, so a view served to one client and never anchored is not detected
+  (Section 15.14).
+- The SCITT mapping (Section 10.4.3) is a sketch; nothing implements it.
 
 ## 18. Versioning and extensibility
 
@@ -3393,6 +3684,15 @@ Test vectors live in `test-vectors/` in the reference repository:
   `vernot.` member in plain (equal or changed) or plain arguments left in is
   `binding_mismatch`. `bindings` test the binding step alone from a given
   `signed_content`.
+- `vernot-blind.json` and `vernot-blind-negative.json` (generators
+  `generate-blind-vectors.ts`, `generate-blind-negative-vectors.ts`): blind
+  stamp requests (Section 10.4.1). The negative file has ten request cases
+  (flipped `mu`, signature or `key_id`, another signer's key, an NQ version 1
+  wire, a wrong tag, a truncated request, a receipt for a different `mu`, a
+  changed kept wire), nine salted value digest cases (re-serialization,
+  flipped salt, changed value, upper-case or short salt, an integer above
+  2^53 - 1) and receipt key rotation. The fixed wire's message id is a test id;
+  a real blind-stamped id needs 96 CSPRNG bits.
 - `vernot-prehash.json`: the optional pre-hash formats (Sections 8.4, 9.7,
   12.2). A HashML-DSA-44/SHA-256 known answer with `M'` written out, then NQ
   version 3 and suite `0x04` messages that MUST verify for a key whose
@@ -3433,7 +3733,7 @@ for the matching part of `vernot-bqe5-stream.json`. Decoded messages are compare
 of Section 4.
 
 Conformance is self-declared and free: an implementation that passes the
-vectors may say it implements draft-cipherandrow-vernot-00. This document defines no
+vectors may say it implements draft-cipherandrow-vernot (any revision). This document defines no
 certification, badge, mark or paid tier. Hosted services such as attestation
 (Section 10.4) are products built on the protocol, not part of it.
 

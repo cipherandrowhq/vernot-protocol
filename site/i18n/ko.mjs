@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "본문으로 건너뛰기", search: "검색", searchDocs: "문서 검색", menu: "메뉴",
     preview: "비공개 미리보기이며 아직 공개되지 않았습니다.", home: "홈", blog: "블로그",
-    quickstart: "빠른 시작", spec: "사양", checker: "검증기", extensions: "확장", help: "도움말",
+    quickstart: "빠른 시작", spec: "사양", checker: "검증기", extensions: "확장", help: "도움말", pricing: "가격",
     cta: "VERNOT Cloud 대기자 명단", ctaOpen: "VERNOT Cloud 시작하기",
     footAbout: "Verified Notation, 발음은 ver·NOH: AI 에이전트 간 양자 내성 메시징을 위한 오픈 프로토콜입니다.",
     footStewarded: "작성 및 관리",

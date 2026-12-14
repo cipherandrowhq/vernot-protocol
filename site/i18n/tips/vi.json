@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Nhật ký biên nhận",
-      "text": "Mỗi dấu được đưa vào một nhật ký mà không ai có thể lặng lẽ sửa, kể cả chúng tôi. Biên nhận của quý vị đi kèm bằng chứng rằng nó nằm trong nhật ký và có thể kiểm tra ngoại tuyến.",
-      "src": "d03f25640886"
+      "text": "Mỗi dấu được đưa vào một nhật ký, nơi mọi thay đổi đối với lịch sử mà quý vị đã thấy đều lộ ra, kể cả thay đổi do chúng tôi thực hiện. Biên nhận của quý vị đi kèm bằng chứng rằng nó nằm trong nhật ký và có thể kiểm tra ngoại tuyến.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Sổ đăng ký khóa",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Neo dấu thời gian",
-      "text": "Mỗi giờ, dấu vân tay của toàn bộ nhật ký biên nhận được ghi lại tại các dịch vụ dấu thời gian công khai bên ngoài, nên ngay cả chúng tôi cũng không thể viết lại mà không lộ ra. Chưa hoạt động.",
-      "src": "7f5b1f9fa144"
+      "text": "Mỗi giờ, dấu vân tay của toàn bộ nhật ký biên nhận được ghi lại tại các dịch vụ dấu thời gian công khai bên ngoài, nên ngay cả chúng tôi cũng không thể viết lại mà không lộ ra.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Chấm điểm thông điệp",

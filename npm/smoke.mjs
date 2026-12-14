@@ -39,8 +39,8 @@ const order = {
   confidence: null, metadata: {}, timestamp: new Date().toISOString(), signature: "",
 };
 const envelope = await buyerSide.sign(order, seller.keyId);
-const first = await sellerSide.verify(envelope);
-const again = await sellerSide.verify(envelope);
+const first = await sellerSide.verify(envelope, { from: buyer.keyId });
+const again = await sellerSide.verify(envelope, { from: buyer.keyId });
 if (!first.verified || again.verified) throw new Error("smoke: sign, verify or replay gave the wrong answer");
 console.log("smoke: signed, verified, replay refused");
 `;

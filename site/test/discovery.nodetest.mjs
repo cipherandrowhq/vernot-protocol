@@ -17,7 +17,7 @@ test("icons: favicon.ico and apple-touch-icon.png at the root, linked from every
   assert.equal(png.readUInt32BE(16), 180); assert.equal(png.readUInt32BE(20), 180);
   for (const page of ["index.html", "blog/index.html"]) {
     const up = page.includes("/") ? "../" : "";
-    for (const tag of [`<link rel="icon" href="${up}favicon.ico"`, `<link rel="icon" href="${up}assets/vernot-favicon.svg"`, `<link rel="apple-touch-icon" href="${up}apple-touch-icon.png">`, `<link rel="manifest" href="${up}site.webmanifest">`])
+    for (const tag of [`<link rel="icon" href="${up}favicon.ico"`, `<link rel="icon" href="${up}assets/vernot-favicon.svg"`, `<link rel="icon" href="${up}assets/icon-96.png" sizes="96x96" type="image/png">`, `<link rel="apple-touch-icon" href="${up}apple-touch-icon.png">`, `<link rel="manifest" href="${up}site.webmanifest">`])
       assert.ok(dist(page).includes(tag), `${page}: ${tag}`);
   }
   const m = JSON.parse(dist("site.webmanifest"));

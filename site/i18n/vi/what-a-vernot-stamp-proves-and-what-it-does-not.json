@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "Dấu VERNOT chứng minh điều gì và không chứng minh điều gì",
+  "seoTitle": "Dấu VERNOT chứng minh điều gì: người ký, trạng thái khóa và thời điểm VERNOT Cloud lần đầu thấy thông điệp",
+  "description": "Dấu (stamp) là biên nhận từ VERNOT Cloud. Nó chứng minh khóa nào đã ký byte nào, khóa đó còn hiệu lực, và thời điểm chúng tôi lần đầu thấy thông điệp. Nó không chứng minh công việc, người giữ khóa hay tính đúng của thông điệp.",
+  "summary": "Một biên nhận, bốn khẳng định. Thời gian của dấu là đồng hồ của chúng tôi, được log giữ trong phạm vi 60 giây và được kiểm tra từ bên ngoài bằng các anchor mỗi giờ.",
+  "tldr": "<p>Dấu là biên nhận từ VERNOT Cloud cho một thông điệp đã ký. Nó cho biết khóa nào đã ký byte nào, khóa còn hiệu lực tại thời điểm đó, và VERNOT Cloud lần đầu thấy thông điệp vào thời điểm đó. Thời gian là đồng hồ máy chủ của chúng tôi, không phải của người gửi, và log biên nhận từ chối mọi thời gian lệch quá 60 giây so với đồng hồ của chính nó. Dấu không chứng minh công việc đã diễn ra vào lúc đó, nội dung là đúng, hay ai đã giữ khóa. Mỗi giờ, các dịch vụ dấu thời gian bên ngoài ghi ngày cho nhật ký, nên thời gian không chỉ dựa vào lời của chúng tôi.</p>",
+  "body": "\n<h2>Bốn khẳng định trong một biên nhận</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Biên nhận cho biết</th><th scope=\"col\">Cách bạn kiểm tra</th></tr></thead><tbody>\n<tr><td>Khóa này đã ký đúng các byte này</td><td>Xác minh chữ ký, khi đã có wire trong tay</td></tr>\n<tr><td>Khóa đã được đăng ký và còn hiệu lực tại thời điểm đóng dấu</td><td>Tự phân giải khóa và đánh giá nó tại thời điểm đó</td></tr>\n<tr><td>VERNOT Cloud lần đầu thấy thông điệp vào thời điểm này</td><td>Kiểm tra chữ ký của attester, bằng chứng bao gồm (inclusion proof) của log và checkpoint đã ký</td></tr>\n<tr><td>Mục này nằm trong một log chỉ thêm (append-only)</td><td>Xác minh bằng chứng Merkle theo checkpoint mà bạn đã ghim</td></tr>\n</tbody></table></div>\n\n<h2>Đồng hồ của ai</h2>\n<p>Thời gian là <code>attested_at</code>, lấy từ đồng hồ máy chủ của chúng tôi khi dấu được tạo. Người gửi không cung cấp nó. Log biên nhận cũng không tin đồng hồ của attester: nó từ chối <code>attested_at</code> lệch quá 60 giây so với đồng hồ của chính nó. Cả hai đồng hồ vẫn là của chúng tôi, nên chúng tôi còn neo cả nhật ký: mỗi giờ, checkpoint đã ký của nó được hai cơ quan RFC 3161 và OpenTimestamps ghi ngày (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">cách kiểm tra một bản</a>). Một bản neo cho thấy nhật ký đã tồn tại đến giờ đó. Nó không biến một dấu thành bằng chứng về giờ trong ngày chính xác hơn một giờ.</p>\n\n<h2>Dấu mù gửi những gì</h2>\n<p>Với dấu mù (blind stamp), client tính biểu diễn thông điệp ML-DSA <code>mu</code> của FIPS 204 và gửi key id, <code>mu</code> và chữ ký. Attester kiểm tra rằng khóa đã ký <code>mu</code> và còn hiệu lực, và biên nhận ghi lại SHA-256 của <code>mu</code>. Nó không thấy loại, nội dung, message id, dấu thời gian hay người nhận, nên không thể kiểm tra độ mới, replay, người nhận hay bất kỳ quy tắc nội dung nào. Người xác minh, người giữ wire, sẽ kiểm tra các điều đó.</p>\n<p>Từ đây có hai quy tắc:</p>\n<ul>\n<li><b>Id không đoán được.</b> Bất kỳ ai giữ một yêu cầu mù đều có thể thử một thông điệp đoán trước bằng cách tính lại <code>mu</code>. Vì vậy bên ký dùng dấu mù phải dùng message id có ít nhất 96 bit từ CSPRNG (các SDK dùng 128). Id dạng bộ đếm, id suy ra và id gọn 7 byte bị từ chối với <code>blind_low_entropy_id</code>. Một id dài được tạo từ bộ đếm hoặc đồng hồ không được tính.</li>\n<li><b>Giữ wire.</b> Biên nhận mù không chứng minh gì nếu thiếu wire mà nó được tạo cho, và chúng tôi không bao giờ có wire đó. Hãy giữ mọi wire lâu như bạn giữ biên nhận của nó.</li>\n</ul>\n<p>Đây không phải chữ ký mù: log thấy <code>mu</code> và có thể liên kết nó với biên nhận mà log đã cấp. Các trail có thể biên tập (redactable) thêm một quy tắc nữa: giá trị không phải I-JSON (số nguyên vượt quá 2<sup>53</sup> - 1) bị từ chối với <code>not_ijson</code>. Hãy truyền số đếm và id 64 bit dưới dạng chuỗi thập phân.</p>\n\n<h2>Dấu không chứng minh điều gì</h2>\n<ul>\n<li>Công việc diễn ra khi nào. Chỉ chứng minh khi nào chúng tôi lần đầu thấy các byte đã ký.</li>\n<li>Nội dung là đúng hay quyết định là hợp lý.</li>\n<li>Có một con người đứng sau khóa. Điều đó phụ thuộc vào cách khóa được giữ.</li>\n<li>Thông điệp không được gửi đi nơi khác, hay đã được người nhận đọc. Dấu không phải là bằng chứng giao nhận.</li>\n<li>Bất cứ điều gì về một thông điệp mà bạn không còn giữ. Xem <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">kiểm tra biên nhận mà không cần VERNOT Cloud</a>.</li>\n</ul>\n<p>Xem thêm: <a href=\"/blog/non-repudiation-for-ai-agents.html\">chữ ký chứng minh điều gì và không chứng minh điều gì</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">dấu mù</a>.</p>",
+  "faq": [
+    [
+      "Dấu ghi lại thời gian nào?",
+      "Thời điểm VERNOT Cloud lần đầu thấy thông điệp, theo đồng hồ máy chủ của chúng tôi. Người gửi không thể chọn nó. Log từ chối thời gian chứng thực lệch quá 60 giây so với đồng hồ của chính nó."
+    ],
+    [
+      "Dấu có chứng minh công việc diễn ra khi nào không?",
+      "Không. Một thông điệp có thể được ký rất lâu sau công việc, hoặc được đóng dấu rất lâu sau khi ký. Dấu cho biết các byte đã ký đã tồn tại, và qua được các kiểm tra, vào thời điểm đó."
+    ],
+    [
+      "Dấu kiểm tra những gì?",
+      "Hai điều: chữ ký xác minh được, và khóa của người ký còn hiệu lực tại thời điểm đóng dấu. Quy tắc nội dung, độ mới, replay và người nhận là việc của bên nhận."
+    ],
+    [
+      "VERNOT Cloud có đọc được thông điệp của tôi không?",
+      "Không với dấu mù, là chế độ mặc định. Yêu cầu chỉ chứa key id, một digest 64 byte và chữ ký. Log lưu hash, key id, kết quả và thời gian, không bao giờ lưu nội dung thông điệp."
+    ],
+    [
+      "Dấu có đủ làm bằng chứng một mình không?",
+      "Không. Hãy giữ cả thông điệp đã ký. Biên nhận chỉ chứa một hash, nên nếu không có wire thì nó chỉ chứng minh rằng đã tồn tại một thông điệp nào đó có digest đó."
+    ]
+  ]
+}

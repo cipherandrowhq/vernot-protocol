@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "Langkau ke kandungan", search: "Cari", searchDocs: "Cari dokumentasi", menu: "Menu",
     preview: "Pratonton persendirian, belum dilancarkan.", home: "Laman utama", blog: "Blog",
-    quickstart: "Mula pantas", spec: "Spesifikasi", checker: "Penyemak", extensions: "Sambungan", help: "Bantuan",
+    quickstart: "Mula pantas", spec: "Spesifikasi", checker: "Penyemak", extensions: "Sambungan", help: "Bantuan", pricing: "Harga",
     cta: "Senarai menunggu VERNOT Cloud", ctaOpen: "Dapatkan VERNOT Cloud",
     footAbout: "Verified Notation, disebut ver·NOH: protokol terbuka untuk pemesejan selamat kuantum antara ejen AI.",
     footStewarded: "Ditulis dan dikendalikan oleh",

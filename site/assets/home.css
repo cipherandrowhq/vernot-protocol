@@ -115,7 +115,46 @@
 .hd-pkt{width:auto;right:0}
 .hd-out{grid-template-columns:minmax(0,1fr)}
 .hm-hero .actions .btn{flex:1 1 100%;justify-content:center}
-.hd-btns{width:100%}.hd-tamper{flex:1}
+.hd-btns{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}.hd-btns button{padding:0 14px;white-space:nowrap}.hd-btns .hd-replay{grid-column:1/-1}
 }
 
 @media(prefers-reduced-motion:reduce){.hd-line.flow::after{animation:none}.hd-bdg.on,.hd-dot,.hd-out{transition:none}}
+
+.hm-ocf>summary.hm-oc-h{display:block;border:0;padding:0;margin:0 0 12px;min-height:0;font-size:24px;font-weight:600}
+@media(min-width:901px){.hm-ocf>summary.hm-oc-h::after{display:none}}
+@media(max-width:900px){.hm-ocf>summary.hm-oc-h{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:20px}}
+
+/* outcomes: an icon, a number and a headline; the paragraph opens on phones */
+.hm-o summary{display:block}
+.hm-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--panel);border:1px solid var(--rule);margin-bottom:18px}
+.hm-ico svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* handoff chain: each step signed and linked to the one before; a changed step breaks the chain */
+.hm-chain{list-style:none;margin:28px 0 24px;padding:0;display:flex;align-items:center;gap:0}
+.hm-chain li{position:relative;display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--bg);font-size:14px}
+.hm-chain li+li{margin-left:34px}
+.hm-chain li+li::before{content:"";position:absolute;right:100%;top:50%;width:34px;border-top:2px dashed var(--rule)}
+.hm-chain i{font-style:normal;font-weight:800;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok-bg);color:var(--ok);font-size:12px}
+.hm-chain li.x{border-color:var(--bad);background:var(--bad-bg)}
+.hm-chain li.x i{background:var(--bad);color:#fff}
+.hm-chain li.x::before{border-top-color:var(--bad)}
+
+
+@media(max-width:900px){
+.hm-three{gap:0;margin-top:28px;border-top:1px solid var(--rule)}
+.hm-o{border-bottom:1px solid var(--rule)}
+.hm-o summary{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:14px;padding:16px 0}
+.hm-o summary::after{content:"";width:8px;height:8px;border:solid var(--soft);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);justify-self:end}
+.hm-o[open] summary::after{transform:rotate(-135deg)}
+.hm-o .hm-ico{width:44px;height:44px;margin:0;border-radius:12px}
+.hm-o .hm-num{display:none}
+.hm-three .hm-o h3{margin:0;font-size:19px;line-height:1.25}
+.hm-o p{padding:0 0 18px 58px;font-size:16px}
+.hm-chain{flex-direction:column;align-items:flex-start}
+.hm-chain li+li{margin:22px 0 0}
+.hm-chain li+li::before{right:auto;left:24px;top:auto;bottom:100%;width:0;height:22px;border-top:0;border-left:2px dashed var(--rule)}
+.hm-chain li.x::before{border-left-color:var(--bad)}
+.hm-hero{padding-top:44px}
+.hm-band{padding-block:56px}
+}
+.hm-chain li.x small{color:var(--bad);font-weight:600;font-size:13px}

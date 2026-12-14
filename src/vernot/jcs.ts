@@ -5,6 +5,12 @@ export function jcs(value: unknown): string {
   if (value === null || typeof value === "boolean") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError("jcs: non-finite number");
+    // I-JSON (RFC 7493): an integer beyond +-(2^53 - 1) has already been rounded by the time
+    // JavaScript holds it (9007199254740993 reads as ...992), so hashing it would commit to a
+    // number nobody sent. Refuse it, as the Python SDK does. Send such values as strings.
+    if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+      throw new RangeError("not_ijson: integer beyond 2^53 - 1; pass 64-bit counts, offsets and IDs as decimal strings");
+    }
     return JSON.stringify(value);
   }
   if (typeof value === "string") return JSON.stringify(value);

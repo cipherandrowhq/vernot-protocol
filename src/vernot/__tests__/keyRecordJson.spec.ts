@@ -13,7 +13,7 @@ describe("key record JSON", () => {
     const va = vernot({ identity: a, peers: [publicRecord(b)] });
     const vb = vernot({ identity: b, peers: [rec] });
     const env = await va.sign(newMessage("agent_message", "hi"), b.keyId);
-    expect((await vb.verify(env)).verified).toBe(true);
+    expect((await vb.verify(env, { anySender: true })).verified).toBe(true);
   });
 
   it("fills the optional fields of a minimal peers-file entry", async () => {

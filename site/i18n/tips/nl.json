@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Receipt-log",
-      "text": "Elke stempel komt in een log dat niemand ongemerkt kan aanpassen, wij ook niet. Uw receipt bevat een bewijs dat het in het log staat en is offline te controleren.",
-      "src": "d03f25640886"
+      "text": "Elke stempel komt in een log waarin een wijziging in de geschiedenis die u al hebt gezien opvalt, ook als wij die maken. Uw receipt bevat een bewijs dat het in het log staat en is offline te controleren.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Sleutelregister",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Tijdstempelverankering",
-      "text": "Elk uur wordt een vingerafdruk van het hele receipt-log vastgelegd bij externe openbare tijdstempeldiensten, zodat zelfs wij het niet ongemerkt kunnen herschrijven. Nog niet beschikbaar.",
-      "src": "7f5b1f9fa144"
+      "text": "Elk uur wordt een vingerafdruk van het hele receipt-log vastgelegd bij externe openbare tijdstempeldiensten, zodat zelfs wij het niet ongemerkt kunnen herschrijven.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Berichtscore",

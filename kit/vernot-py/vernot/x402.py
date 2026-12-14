@@ -12,10 +12,10 @@ the spec 6.3 JSON envelope.
     msg = request_message(req, payment, fresh_id("req"))
     payment = attach_request(payment, declared, client_v.sign(msg, declared["info"]["keyId"]))
     # server: verify, then bind; after settling, sign the response
-    r = server_v.verify(request_envelope(payment)); ok, request_id = bind_request(payment, req, r.msg, r.format)
+    r = server_v.verify(request_envelope(payment), any_sender=True); ok, request_id = bind_request(payment, req, r.msg, r.format)
     settlement = attach_response(settlement, server_v.sign(response_message(res, settlement, request_id, fresh_id("res")), r.key_id))
     # client: verify the response and bind it to what it asked and paid for
-    r = client_v.verify(response_envelope(settlement)); bind_response(settlement, res, r.msg, request_id, r.key_id, [server_key_id])
+    r = client_v.verify(response_envelope(settlement), from_=server_key_id); bind_response(settlement, res, r.msg, request_id, r.key_id, [server_key_id])
 """
 from __future__ import annotations
 

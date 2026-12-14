@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Log resit",
-      "text": "Setiap cop masuk ke log yang tiada siapa boleh ubah secara senyap, termasuk kami. Resit anda disertakan bukti bahawa ia ada dalam log, dan boleh disemak di luar talian.",
-      "src": "d03f25640886"
+      "text": "Setiap cop masuk ke dalam log di mana perubahan pada sejarah yang pernah anda lihat akan kelihatan, walaupun kami yang melakukannya. Resit anda disertakan bukti bahawa ia ada dalam log, dan boleh disemak di luar talian.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Pendaftaran kunci",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Penambatan cap masa",
-      "text": "Setiap jam, cap jari seluruh log resit direkodkan dengan perkhidmatan cap masa awam luaran, jadi kami sendiri pun tidak boleh menulisnya semula tanpa ketara. Belum tersedia.",
-      "src": "7f5b1f9fa144"
+      "text": "Setiap jam, cap jari seluruh log resit direkodkan dengan perkhidmatan cap masa awam luaran, jadi kami sendiri pun tidak boleh menulisnya semula tanpa ketara.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Pemarkahan mesej",

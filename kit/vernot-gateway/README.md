@@ -30,7 +30,32 @@ docker run -p 8787:8787 --user "$(id -u):$(id -g)" \
   vernot-gateway
 ```
 
-`keygen` prints your key_id, your public key and a ready `peer` entry.
+`keygen` prints your key_id, your public key and a ready `peer` entry. The public key is long
+(about 2.6 KB), so redirect the output to a file if you want to keep it. The `peer` entry has an
+empty `"owner"`: fill in a name your partner will recognise, such as your domain, before you
+send it. Without that, you can still add the peer, but the config reads less clearly.
+
+### Without Docker
+
+You need Node 20.19 or newer and this repository (`npm ci` at the root). Bundle the gateway once,
+then run it with the same settings the Docker command sets:
+
+```bash
+npx esbuild kit/vernot-gateway/src/server.ts --bundle --platform=node --format=esm \
+  --target=node20 --outfile=gateway.mjs --log-level=warning
+
+node gateway.mjs keygen keys/gateway.key        # writes the key file (mode 0600), refuses to overwrite one
+
+PORT=8787 HOST=127.0.0.1 \
+VERNOT_GATEWAY_CONFIG=./gateway.json \
+VERNOT_GATEWAY_KEY_FILE=keys/gateway.key \
+VERNOT_GATEWAY_TOKEN="$(openssl rand -hex 32)" \
+node gateway.mjs
+```
+
+`VERNOT_GATEWAY_TOKEN` is the local token your own services send to `/out/*`. The config file has
+the shape of [`examples/gateway.json`](examples/gateway.json): `peers` (the gateways you accept) and
+`routes` (what each name maps to).
 
 To stamp with VERNOT Cloud, register the gateway's key on your account. Copy your owner id
 from the dashboard's Gateways page, then print the registration (public key and a proof that
@@ -76,9 +101,10 @@ it signs) to a stamp service, and keeps the receipt it gets back:
 | --- | --- |
 | `VERNOT_GATEWAY_STAMP_URL` | The stamp endpoint, `https://<vernot cloud>/v1/stamp`. `http` only for localhost. |
 | `VERNOT_GATEWAY_STAMP_KEY` | Your VERNOT Cloud API key. Your gateway's key must be registered on that account. |
-| `VERNOT_GATEWAY_STAMP_MODE` | `best_effort` (default): traffic never waits; stamping runs beside it and retries on 503. `required`: the gateway waits for the receipt and does not send a message it could not stamp (502 `stamp_failed`). |
+| `VERNOT_GATEWAY_STAMP_MODE` | `best_effort` (default): traffic never waits; stamping runs beside it and retries on 503, 429, 5xx and network errors. A stamp that still fails is queued and retried in the background (15 s, doubling, at most 15 minutes apart) until it is stamped or refused; refusals (422, 402, 401, 403) are never retried. `required`: the gateway waits for the receipt and does not send a message it could not stamp (502 `stamp_failed`); nothing is queued. |
 | `VERNOT_GATEWAY_STAMP_BLIND` | On by default: send blind requests (key_id, a 64-byte digest and the signature), so no message content leaves the gateway. `0` sends full wires, which the account must allow. A route's `"blind": true/false` overrides it. |
-| `VERNOT_GATEWAY_RECEIPT_DIR` | Keep receipts as files here (one per message). Default: memory, lost on restart. |
+| `VERNOT_GATEWAY_RECEIPT_DIR` | Keep receipts as files here (one per message), and the retry queue under `queue/`, so stamps queued during an outage survive a restart. Default: memory, lost on restart (the startup log says so). |
+| `VERNOT_GATEWAY_WIRE_LOG` | Off by default. A file path: append each stamped wire (base64url, with its hash, log index and time) to it as one JSON line, created owner-only. It holds message content. Embedders can pass `stamp.wireSink` instead to write wires to a bucket. While it is on, a blind stamp queued during an outage also keeps its wire in the queue entry (owner-only) until it settles. |
 
 `GET /v1/receipts/<sha256 of the wire>` (local token) returns the stamp record: `stamped`
 with the receipt, `rejected` with the service's reason, or `failed`. Answers on `/out/*`
@@ -96,6 +122,14 @@ type, so it cannot check them, and the receipt does not cover them. Anyone holdi
 message can recompute the digest and match the receipt (spec 10.4.1). Blind is the default
 on both sides: the gateway sends blind requests, and a VERNOT Cloud account takes hashes only
 until an owner allows full stamps.
+
+**Keep the wire.** A blind receipt proves nothing without the wire it was made for. Keep the
+wire (and, for redactable trails, the values and salts) as long as you keep the receipt. The
+gateway keeps receipts only (memory, newest 10,000, unless `VERNOT_GATEWAY_RECEIPT_DIR` is
+set); turn on `VERNOT_GATEWAY_WIRE_LOG` or `stamp.wireSink` if nothing else in your stack keeps
+the signed wires. Blind stamping also needs a random message id: the SDKs refuse to stamp a
+compact (48-bit) id blind (`blind_low_entropy_id`), because a guessable message gives a
+guessable digest.
 
 ## Routes
 

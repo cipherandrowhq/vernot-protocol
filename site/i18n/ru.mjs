@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "Перейти к содержимому", search: "Поиск", searchDocs: "Поиск по документации", menu: "Меню",
     preview: "Закрытый предпросмотр, не опубликовано.", home: "Главная", blog: "Блог",
-    quickstart: "Быстрый старт", spec: "Спецификация", checker: "Проверка", extensions: "Расширения", help: "Помощь",
+    quickstart: "Быстрый старт", spec: "Спецификация", checker: "Проверка", extensions: "Расширения", help: "Помощь", pricing: "Цены",
     cta: "Список ожидания VERNOT Cloud", ctaOpen: "Получить VERNOT Cloud",
     footAbout: "Verified Notation, произносится вер·НО: открытый протокол для квантово-устойчивого обмена сообщениями между ИИ-агентами.",
     footStewarded: "Автор и куратор проекта:",

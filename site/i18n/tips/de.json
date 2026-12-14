@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Quittungs-Log",
-      "text": "Jeder Stempel landet in einem Log, das niemand unbemerkt ändern kann, auch wir nicht. Ihre Quittung enthält einen Nachweis, dass sie im Log steht, und lässt sich offline prüfen.",
-      "src": "d03f25640886"
+      "text": "Jeder Stempel landet in einem Log, in dem eine Änderung an bereits gesehener Historie sichtbar wird, auch eine, die wir selbst vornehmen. Ihre Quittung enthält einen Nachweis, dass sie im Log steht, und lässt sich offline prüfen.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Schlüsselregister",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Zeitstempel-Verankerung",
-      "text": "Jede Stunde wird ein Fingerabdruck des gesamten Quittungs-Logs bei externen öffentlichen Zeitstempeldiensten hinterlegt, sodass nicht einmal wir es unbemerkt umschreiben könnten. Noch nicht verfügbar.",
-      "src": "7f5b1f9fa144"
+      "text": "Jede Stunde wird ein Fingerabdruck des gesamten Quittungs-Logs bei externen öffentlichen Zeitstempeldiensten hinterlegt, sodass nicht einmal wir es unbemerkt umschreiben könnten.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Nachrichtenbewertung",

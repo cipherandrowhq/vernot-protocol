@@ -27,7 +27,7 @@ def test_spiffe_parse():
 
 def test_spiffe_binding():
     a, _, env, rx = signed_pair()
-    r = rx.verify(env)
+    r = rx.verify(env, any_sender=True)
     assert r.verified
     sid = "spiffe://acme.com/planner"
     assert check_spiffe_caller(r, sid, {sid: [a.key_id]}).ok
@@ -35,7 +35,7 @@ def test_spiffe_binding():
     assert check_spiffe_caller(r, sid, {}).reason == "no_binding"
     assert check_spiffe_caller(r, sid, {sid: [a.key_id]}, trust_domains=["other.org"]).reason == "untrusted_domain"
     assert check_spiffe_caller(r, "spiffe://acme.com/../x", {}).reason == "bad_spiffe_id"
-    bad = rx.verify(env)  # replay
+    bad = rx.verify(env, any_sender=True)  # replay
     assert check_spiffe_caller(bad, sid, {sid: [a.key_id]}).reason == "not_verified"
 
 

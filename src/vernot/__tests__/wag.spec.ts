@@ -19,34 +19,34 @@ describe("WAG binding", async () => {
   const receiver = () => vernot({ identity: payments, peers });
 
   it("accepts a message signed by the key bound to the token's sub", async () => {
-    const r = await receiver().verify(await send(refunds, "refund $42.00", TOKEN));
+    const r = await receiver().verify(await send(refunds, "refund $42.00", TOKEN), { anySender: true });
     expect(checkWagCaller(r, claims(), TOKEN, bindings, { nowMs: NOW }))
       .toEqual({ ok: true, iss: ISS, sub: "agt_7f3a", keyId: refunds.keyId });
   });
 
   it("refuses a stolen token used with another agent's key", async () => {
-    const r = await receiver().verify(await send(planner, "refund $42.00", TOKEN));
+    const r = await receiver().verify(await send(planner, "refund $42.00", TOKEN), { anySender: true });
     expect(checkWagCaller(r, claims(), TOKEN, bindings, { nowMs: NOW })).toMatchObject({ ok: false, reason: "signer_not_agent" });
     expect(checkWagCaller(r, claims({ sub: "agt_unknown" }), TOKEN, bindings, { nowMs: NOW })).toMatchObject({ ok: false, reason: "no_binding" });
   });
 
   it("refuses a signed message moved onto a different token", async () => {
-    const r = await receiver().verify(await send(refunds, "refund $42.00", TOKEN));
+    const r = await receiver().verify(await send(refunds, "refund $42.00", TOKEN), { anySender: true });
     expect(checkWagCaller(r, claims(), TOKEN + "x", bindings, { nowMs: NOW })).toMatchObject({ ok: false, reason: "token_not_bound" });
-    const unbound = await receiver().verify(await send(refunds, "refund $42.00"));
+    const unbound = await receiver().verify(await send(refunds, "refund $42.00"), { anySender: true });
     expect(checkWagCaller(unbound, claims(), TOKEN, bindings, { nowMs: NOW })).toMatchObject({ ok: false, reason: "token_not_bound" });
   });
 
   it("refuses a replayed message even with a valid token", async () => {
     const rx = receiver();
     const env = await send(refunds, "refund $42.00", TOKEN);
-    expect(checkWagCaller(await rx.verify(env), claims(), TOKEN, bindings, { nowMs: NOW }).ok).toBe(true);
-    expect(checkWagCaller(await rx.verify(env), claims(), TOKEN, bindings, { nowMs: NOW }))
+    expect(checkWagCaller(await rx.verify(env, { anySender: true }), claims(), TOKEN, bindings, { nowMs: NOW }).ok).toBe(true);
+    expect(checkWagCaller(await rx.verify(env, { anySender: true }), claims(), TOKEN, bindings, { nowMs: NOW }))
       .toMatchObject({ ok: false, reason: "not_verified", rejectReason: "replay" });
   });
 
   it("checks issuer, expiry and claim shape", async () => {
-    const r = await receiver().verify(await send(refunds, "x", TOKEN));
+    const r = await receiver().verify(await send(refunds, "x", TOKEN), { anySender: true });
     expect(checkWagCaller(r, claims({ iss: "https://evil.example" }), TOKEN, bindings, { nowMs: NOW })).toMatchObject({ reason: "no_binding" });
     expect(checkWagCaller(r, claims(), TOKEN, bindings, { trustedIssuers: ["https://other.example"], nowMs: NOW })).toMatchObject({ reason: "untrusted_issuer" });
     expect(checkWagCaller(r, claims({ exp: NOW / 1000 - 1 }), TOKEN, bindings, { nowMs: NOW })).toMatchObject({ reason: "token_expired" });

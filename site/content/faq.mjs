@@ -3,7 +3,8 @@ import { SAY_BTN, SITE } from "./site.mjs";
 // The first sentence of every answer stands alone, so an assistant can quote it.
 // `home: true` shows the question on Home too; `pricing: true` on Pricing. The FAQPage
 // schema is emitted on faq.html only. `group` sorts the FAQ page.
-export const FAQ = [
+import { hideFaq } from "../lib/scoring.mjs";
+export const FAQ = hideFaq([
   { group: "Basics", id: "what-is-vernot", home: true, q: "What is VERNOT?",
     a: `<p>VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. Agents sign each message with ML-DSA (NIST FIPS 204), and anyone with the public key can check which agent key signed it and that nothing changed.</p>` },
   { group: "Basics", id: "how-to-say-vernot", q: "How do you say VERNOT?",
@@ -19,7 +20,7 @@ export const FAQ = [
   { group: "Basics", id: "compare-standards", q: "How is VERNOT different from JWS, COSE or Sigstore?",
     a: `<p>JWS and COSE are general signing formats, and both have drafts for ML-DSA; you could build on them. VERNOT fixes the choices for agent messages: one message model, ML-DSA by default, a signed recipient, mandatory replay rules and test vectors. Sigstore signs software artifacts; VERNOT signs agent messages, and its optional receipt log uses the same kind of Merkle log (RFC 9162).</p>` },
   { group: "Basics", id: "who-makes-vernot", q: "Who maintains VERNOT?",
-    a: `<p>Cipher &amp; Row, a US software company, wrote the spec and maintains it, with John Nowlan as editor. It is published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot-00</a>, which keeps change control with us; that is not IETF adoption or endorsement. ${SITE.launch ? `The spec repository is open for public issues and proposals.` : `At launch the spec repository opens for public issues and proposals.`}</p>` },
+    a: `<p>Cipher &amp; Row, a US software company, wrote the spec and maintains it, with John Nowlan as editor. It is published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot</a>, which keeps change control with us; that is not IETF adoption or endorsement. ${SITE.launch ? `The spec repository is open for public issues and proposals.` : `At launch the spec repository opens for public issues and proposals.`}</p>` },
 
   { group: "Quantum and cryptography", id: "algorithms", q: "Which algorithms does VERNOT use?",
     a: `<p>VERNOT signs with ML-DSA-44 (NIST FIPS 204) and encrypts with X-Wing, a hybrid of X25519 and ML-KEM-768 (FIPS 203). ${SITE.launch ? `The open source reference code uses` : `The reference code (published at launch) uses`} the open source <code>@noble/post-quantum</code> library, which has not had an independent audit.</p>` },
@@ -31,8 +32,16 @@ export const FAQ = [
     a: `<p>Nobody knows; estimates range from the early 2030s to much later. NIST's transition plan (IR 8547, final October 2026) deprecates all quantum vulnerable public key algorithms, such as RSA and elliptic curves, after 2030 and disallows them after 2035.</p>` },
   { group: "Quantum and cryptography", id: "signature-size", q: "How big is a VERNOT signature?",
     a: `<p>An ML-DSA-44 signature is 2,420 bytes and the public key 1,312 bytes. Signing adds 2,484 bytes to a binary message: the signature plus the 32 byte signer and recipient key ids.</p>` },
+  { group: "Quantum and cryptography", id: "encrypt-payloads", q: "Does VERNOT encrypt messages, or only sign them?",
+    a: `<p>Both, and you choose per message. Signing proves who sent a message and that it is unchanged; it does not hide the text. For private messages, VERNOT-BQE signs the message and then encrypts it to one recipient with X-Wing (X25519 plus ML-KEM-768) and AES-256-GCM, so recorded traffic cannot be read later by a quantum computer ("harvest now, decrypt later"). The MCP tool is <code>vernot_encrypt</code>.</p>` },
   { group: "Quantum and cryptography", id: "cnsa-2", q: "Is VERNOT compliant with CNSA 2.0?",
-    a: `<p>No. CNSA 2.0 calls for ML-DSA-87 and ML-KEM-1024; VERNOT uses the smaller ML-DSA-44 and ML-KEM-768 to keep agent messages small. Building for national security systems? <a href="mailto:sales@cipherandrow.com">Talk to us</a> first.</p>` },
+    a: `<p>No. CNSA 2.0 calls for ML-DSA-87 and ML-KEM-1024. VERNOT signs with ML-DSA-44 by default and lets a key opt in to ML-DSA-65 or ML-DSA-87 (NQ versions 5 and 6), but its encryption is X-Wing with ML-KEM-768, and it is not FIPS 140-3 validated. Building for national security systems? <a href="mailto:sales@cipherandrow.com">Talk to us</a> first.</p>` },
+  { group: "Quantum and cryptography", id: "parameter-roadmap", q: "Which post-quantum parameter sets does VERNOT support today, and what is not built?",
+    a: `<p>Live today: ML-DSA-44 by default, optional ML-DSA-65 and ML-DSA-87 signing, and X-Wing (ML-KEM-768 with X25519) for encryption. Not built, and with no date: ML-KEM-1024 encryption, SLH-DSA (FIPS 205) signatures, and SHA-384 hashing. A hash change would be a new wire version, not a field a verifier must trust.</p>` },
+  { group: "Why VERNOT", id: "kms-object-lock", q: "Why not sign with AWS KMS and keep the log in S3 Object Lock?",
+    a: `<p>For your own auditors, that works well. It does not give a customer or partner an independent record, because you control the account, its policies, its retention and its keys. A VERNOT receipt can be checked by the other side with the open SDK, offline, with no access to your cloud account, and a stamp adds a time recorded by VERNOT Cloud, which is run by Cipher &amp; Row and not by either agent's owner. Building it yourself also means canonical serialization, a key directory, replay rules, post-quantum keys and test vectors across every agent framework; VERNOT is that, open source.</p><p>VERNOT does not replace KMS: you can keep your agent keys in a KMS. It adds the shared record between two parties.</p>` },
+  { group: "Why VERNOT", id: "cloud-gateway-bundle", q: "Won't my cloud provider's API gateway or logging do this?",
+    a: `<p>A gateway logs traffic that passes through it, inside one provider and one network. VERNOT signs the message itself, so the proof travels over MCP, A2A or plain HTTP and across clouds. A gateway log says a request arrived; a VERNOT signature says which agent key signed which exact message for which recipient. The protocol is open (Apache-2.0), so receipts stay verifiable offline even if you stop paying for VERNOT Cloud. A gateway can still enforce who may call what; the two work together.</p>` },
 
   { group: "Pricing", id: "registry-content", pricing: true, q: "Does the hosted stamp store my message content?",
     a: `<p>By policy, no. The hosted engine reads the text to run the checks, then keeps only the SHA-256 fingerprint, key id, results and time. A short, guessable message can be confirmed from its hash, so add a random id or nonce if that matters.</p>` },
@@ -52,9 +61,11 @@ export const FAQ = [
     a: `<p>No. Any Cipher &amp; Row patent rights that cover the spec are royalty free for implementers; the pledge ends only for a party that sues claiming that Cipher &amp; Row, by implementing the spec, or any implementation infringes a patent (a counterclaim does not count). The pledge is irrevocable.${SITE.patentPending ? " VERNOT is patent pending; the pledge covers that application too, so a pending patent does not stop you building on it." : ""} <a href="/spec.html#ipr">Terms</a>.</p>` },
   { group: "How it works", id: "large-messages", q: "Is ML-DSA slow for large messages?",
     a: `<p>Somewhat, so VERNOT has an optional pre-hash mode: SHA-256 first, then HashML-DSA-44, which signed and verified 20 to 35% faster at 60 KB and up in our benchmark. Each key must opt in.</p>` },
+  { group: "How it works", id: "cloud-outage", q: "What happens to my agents if VERNOT Cloud is down?",
+    a: `<p>Signing and verifying never call VERNOT Cloud, so they keep working. Only stamps wait. In the default <code>best_effort</code> mode messages go out at once and their receipts arrive late: the Python <code>Stamper</code> with <code>JsonFileStampStore</code>, and the gateway with a receipt directory, keep failed stamps on disk and retry them with backoff until they are stamped or refused. In <code>required</code> mode a message waits for its receipt, so an outage stops it; use it only where an unstamped message must never leave. During an outage the stamp endpoint answers 503 with a <code>Retry-After</code> header.</p>` },
 
   { group: "Pricing", id: "cost", home: true, pricing: true, q: "How much does VERNOT cost?",
-    a: `<p>The protocol is free, and so are signing and verifying. The optional hosted stamp (with registry and receipt log) is free up to 2,500 a month, then $1 per 1,000, $0.50 per 1,000 above 1 million, and $0.20 per 1,000 above 10 million.</p>` },
+    a: `<p>The protocol is free, and so are signing and verifying. The optional hosted stamp (with registry and receipt log) is free up to 2,500 a month, then $1 per 1,000, $0.50 per 1,000 above 1 million, $0.20 above 10 million, $0.10 above 50 million, and $0.05 above 100 million.</p>` },
   { group: "Pricing", id: "message-scoring", pricing: true, q: "What is message scoring?",
     a: `<p>A 0 to 100 risk score per message, with reasons, instead of a plain pass or fail. It is heuristic, and costs $0.50 per 1,000, billed only after your free 2,500 stamps.</p>` },
-];
+]);

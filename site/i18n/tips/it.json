@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Registro delle ricevute",
-      "text": "Ogni timbro entra in un registro che nessuno può modificare di nascosto, nemmeno noi. La Sua ricevuta include una prova di essere nel registro e si verifica offline.",
-      "src": "d03f25640886"
+      "text": "Ogni timbro entra in un registro in cui una modifica alla cronologia che avete già visto emerge, anche se la facciamo noi. La Sua ricevuta include una prova di essere nel registro e si verifica offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Registro delle chiavi",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Ancoraggio temporale",
-      "text": "Ogni ora un'impronta dell'intero registro delle ricevute viene registrata presso servizi pubblici esterni di marcatura temporale, così nemmeno noi potremmo riscriverlo senza che si veda. Non ancora disponibile.",
-      "src": "7f5b1f9fa144"
+      "text": "Ogni ora un'impronta dell'intero registro delle ricevute viene registrata presso servizi pubblici esterni di marcatura temporale, così nemmeno noi potremmo riscriverlo senza che si veda.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Valutazione dei messaggi",

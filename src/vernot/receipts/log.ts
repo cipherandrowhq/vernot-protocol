@@ -175,6 +175,15 @@ export class ReceiptLog {
     return p;
   }
 
+  /**
+   * The log's own checks of a wire, with nothing appended: readable, known and active signer, allowed
+   * format, good signature. Returns the reject code or null. Used to refuse a whole bulk request up front.
+   */
+  async precheck(wire: Uint8Array): Promise<string | null> {
+    try { inspectWire(wire); } catch (e) { return (e as Error).message.split(":")[0]; }
+    return logSideSignerCheck(wire, this.o.signerResolver ?? this.o.attester.signerResolver, this.now());
+  }
+
   // ─── Batched receipts ─────────────────────────────────────────────────────
 
   private waiting: { wire: Uint8Array; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];

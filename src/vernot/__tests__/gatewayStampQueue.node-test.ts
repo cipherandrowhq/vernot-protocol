@@ -1,0 +1,202 @@
+// Gateway stamping during an outage (handoff 2, section B): best-effort stamps that fail after
+// their inline retries are queued and retried later with backoff, also after a restart with the
+// file queue; refusals are never retried; required mode queues nothing.
+import { describe, expect, it } from "vitest";
+import { mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { GatewayStamper, memoryReceiptStore, memoryStampQueue, retryDelayMs, RETRY_MAX_MS, type StampQueue, type StampRecord } from "../gateway/stamp";
+import { fileStampQueue } from "../../../kit/vernot-gateway/src/run";
+import { createIdentity, publicRecord, vernot } from "../sdk";
+import { fromB64url } from "../mcpEnvelope";
+import { ReceiptLog, MemoryLogStore, LocalAttester } from "../receipts/log";
+import { generateMLDSA44KeyPair } from "../encoderNQ";
+import { AttestError } from "../receipts/attester";
+import type { KeyResolver } from "../verifier";
+import type { VernotJ } from "../core";
+
+const URL_ = "https://stamps.test/v1/stamp";
+const KEY = "vk_test_queue";
+
+async function setup(o: { mode?: "best_effort" | "required"; queue?: StampQueue; blind?: boolean; wireSink?: (r: StampRecord, w: Uint8Array) => void } = {}) {
+  const me = await createIdentity(), peer = await createIdentity();
+  const attesterKey = await generateMLDSA44KeyPair(), logKey = await generateMLDSA44KeyPair();
+  const resolver: KeyResolver = { resolve: (id) => (id === me.keyId ? publicRecord(me) : null) };
+  const log = new ReceiptLog({ store: new MemoryLogStore(), origin: "stamps.test/vernot/v1", logKey, attester: new LocalAttester({ keyPair: attesterKey, resolver }), signerResolver: resolver });
+  const svc = { down: true, status: 503, calls: 0, refuse: null as null | { status: number; body: unknown }, idem: [] as (string | null)[] };
+  const fetchFn = (async (_u: string, init: RequestInit) => {
+    svc.calls++;
+    svc.idem.push(new Headers(init.headers).get("idempotency-key"));
+    if (svc.down) {
+      if (svc.status === 0) throw new TypeError("fetch failed");
+      return Response.json({ error: "unavailable" }, { status: svc.status });
+    }
+    if (svc.refuse) return Response.json(svc.refuse.body, { status: svc.refuse.status });
+    try { return Response.json({ stamped: true, receipt: await log.attest(init.body as Uint8Array) }); }
+    catch (e) { if (e instanceof AttestError) return Response.json({ stamped: false, reject_reason: e.code }, { status: 422 }); throw e; }
+  }) as unknown as typeof fetch;
+  let now = Date.parse("2026-12-11T12:00:00Z");
+  const results: StampRecord[] = [];
+  const store = memoryReceiptStore();
+  const stamper = new GatewayStamper(
+    { url: URL_, apiKey: KEY, mode: o.mode, attempts: 1, store, queue: o.queue, blind: o.blind, wireSink: o.wireSink, onResult: (r) => results.push(r) },
+    fetchFn, () => new Date(now).toISOString(), me.publicKey,
+  );
+  const v = vernot({ identity: me, peers: [publicRecord(peer)] });
+  const msg = (): VernotJ => ({ id: `task_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`, type: "task_request", content: "queue me", confidence: null, metadata: {}, timestamp: new Date(Date.now()).toISOString(), signature: "" });
+  const wire = async () => (await v.sign(msg(), peer.keyId) as { wire: string }).wire;
+  return { me, svc, stamper, store, results, wire, advance: (ms: number) => { now += ms; }, fetchFn, log };
+}
+
+describe("gateway stamp queue", () => {
+  it("wireSink (PR 460) still gets the full wire when a blind stamp lands from the queue", async () => {
+    const kept: { sha: string; wire: Uint8Array }[] = [];
+    const t = await setup({ blind: true, wireSink: (r, w) => { kept.push({ sha: r.message_sha256, wire: w }); } });
+    const w = await t.wire();
+    const r = await t.stamper.stamp(w);
+    expect(r.status).toBe("queued");
+    expect(kept).toHaveLength(0);
+    const [q] = await t.stamper.queue.list();
+    expect(q.wire).toBeDefined(); // the blind body is only the digest
+    t.svc.down = false;
+    t.advance(15_000);
+    expect(await t.stamper.retryQueued()).toBe(0);
+    expect(kept).toHaveLength(1);
+    expect(kept[0].sha).toBe(r.message_sha256);
+    expect(Buffer.from(kept[0].wire).toString("base64url")).toBe(Buffer.from(fromB64url(w)).toString("base64url"));
+  });
+
+  it("without a wireSink a queued blind stamp keeps only the digest body", async () => {
+    const t = await setup({ blind: true });
+    expect((await t.stamper.stamp(await t.wire())).status).toBe("queued");
+    const [q] = await t.stamper.queue.list();
+    expect(q.wire).toBeUndefined();
+  });
+
+  it("backs off 15 s, doubling, capped at 15 min", () => {
+    expect([1, 2, 3, 4].map(retryDelayMs)).toEqual([15_000, 30_000, 60_000, 120_000]);
+    expect(retryDelayMs(10)).toBe(RETRY_MAX_MS);
+    expect(retryDelayMs(1000)).toBe(RETRY_MAX_MS);
+  });
+
+  it("best effort: a stamp that fails in an outage is queued, then stamped after the outage", async () => {
+    const t = await setup();
+    const w = await t.wire();
+    const r = await t.stamper.stamp(w);
+    expect(r.status).toBe("queued");
+    expect((await t.store.get(r.message_sha256))!.status).toBe("queued");
+    expect(await t.stamper.queue.list()).toHaveLength(1);
+    // Not due yet: no call.
+    const calls = t.svc.calls;
+    expect(await t.stamper.retryQueued()).toBe(1);
+    expect(t.svc.calls).toBe(calls);
+    // Due but still down: one call, rescheduled with a longer delay.
+    t.advance(15_000);
+    expect(await t.stamper.retryQueued()).toBe(1);
+    const [q] = await t.stamper.queue.list();
+    expect(q.attempts).toBe(2);
+    expect(q.next_attempt_at).toBe(Date.parse("2026-12-11T12:00:00Z") + 15_000 + 30_000);
+    // Service back: the stamp lands, the receipt is stored and the queue is empty.
+    t.svc.down = false;
+    t.advance(30_000);
+    expect(await t.stamper.retryQueued()).toBe(0);
+    const rec = (await t.store.get(r.message_sha256))!;
+    expect(rec.status).toBe("stamped");
+    expect(rec.receipt).toBeDefined();
+    expect(t.results.map((x) => x.status)).toEqual(["queued", "stamped"]);
+    expect(await t.stamper.queue.list()).toHaveLength(0);
+  });
+
+  it("network errors and 429 are retried too; one failure per run stops further calls", async () => {
+    const t = await setup();
+    t.svc.status = 0;
+    await t.stamper.stamp(await t.wire());
+    t.svc.status = 429;
+    await t.stamper.stamp(await t.wire());
+    expect(await t.stamper.queue.list()).toHaveLength(2);
+    t.advance(15_000);
+    const before = t.svc.calls;
+    expect(await t.stamper.retryQueued()).toBe(2);
+    expect(t.svc.calls - before).toBe(1);
+  });
+
+  for (const [label, status, body] of [
+    ["422 rejected", 422, { stamped: false, reject_reason: "key_revoked" }],
+    ["402 cap reached", 402, { error: "monthly_cap_reached" }],
+    ["401 bad key", 401, { error: "unauthorized" }],
+    ["409 idempotency key reused", 409, { error: "idempotency_key_reused" }],
+  ] as const) {
+    it(`a refusal is never retried: ${label}`, async () => {
+      const t = await setup();
+      const r = await t.stamper.stamp(await t.wire());
+      expect(r.status).toBe("queued");
+      t.svc.down = false; t.svc.refuse = { status, body };
+      t.advance(15_000);
+      expect(await t.stamper.retryQueued()).toBe(0);
+      expect((await t.store.get(r.message_sha256))!.status).toBe(status === 422 ? "rejected" : "failed");
+      const calls = t.svc.calls;
+      t.advance(RETRY_MAX_MS * 4);
+      await t.stamper.retryQueued(true);
+      expect(t.svc.calls).toBe(calls);
+      // And a refusal on the first try is never queued at all.
+      const r2 = await t.stamper.stamp(await t.wire());
+      expect(r2.status).toBe(status === 422 ? "rejected" : "failed");
+      expect(await t.stamper.queue.list()).toHaveLength(0);
+    });
+  }
+
+  it("required mode is unchanged: a failed stamp is failed, nothing is queued", async () => {
+    const t = await setup({ mode: "required" });
+    const r = await t.stamper.stamp(await t.wire());
+    expect(r.status).toBe("failed");
+    expect(await t.stamper.queue.list()).toHaveLength(0);
+  });
+
+  it("a full queue records the stamp as failed (queue_full)", async () => {
+    const t = await setup({ queue: memoryStampQueue(1) });
+    expect((await t.stamper.stamp(await t.wire())).status).toBe("queued");
+    expect((await t.stamper.stamp(await t.wire()))).toMatchObject({ status: "failed", reason: "queue_full" });
+  });
+
+  it("every attempt carries the same Idempotency-Key: hex mu for blind, message id + key id for full", async () => {
+    const t = await setup();
+    await t.stamper.stamp(await t.wire());
+    t.svc.down = false;
+    t.advance(15_000);
+    await t.stamper.retryQueued();
+    expect(t.svc.idem).toHaveLength(2);
+    expect(t.svc.idem[0]).toMatch(/^[0-9a-f]{128}$/);
+    expect(t.svc.idem[1]).toBe(t.svc.idem[0]);
+    const f = await setup({ blind: false });
+    await f.stamper.stamp(await f.wire());
+    expect(f.svc.idem[0]).toMatch(new RegExp(`^task_[0-9a-f]{20}\\.${f.me.keyId}$`));
+  });
+
+  it("file queue: a stamp queued before a restart is stamped after it", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vernot-queue-"));
+    const a = await setup({ queue: fileStampQueue(dir) });
+    const r = await a.stamper.stamp(await a.wire());
+    expect(r.status).toBe("queued");
+    expect(readdirSync(join(dir, "queue"))).toEqual([`${r.message_sha256}.json`]);
+    // "Restart": a new stamper over the same directory, same signer, service now up.
+    const b = new GatewayStamper(
+      { url: URL_, apiKey: KEY, attempts: 1, store: a.store, queue: fileStampQueue(dir) },
+      (async (u: string, init: RequestInit) => { a.svc.down = false; return a.fetchFn(u, init); }) as unknown as typeof fetch,
+      () => new Date(Date.parse("2026-12-11T12:00:00Z") + 60_000).toISOString(), a.me.publicKey,
+    );
+    expect(await b.retryQueued()).toBe(0);
+    expect((await a.store.get(r.message_sha256))!.status).toBe("stamped");
+    expect(readdirSync(join(dir, "queue"))).toEqual([]);
+  });
+
+  it("start() retries on a timer and stop() ends it", async () => {
+    const t = await setup();
+    await t.stamper.stamp(await t.wire());
+    t.svc.down = false;
+    t.advance(15_000);
+    t.stamper.start(5);
+    for (let i = 0; i < 100 && (await t.stamper.queue.list()).length; i++) await new Promise((r) => setTimeout(r, 10));
+    t.stamper.stop();
+    expect(await t.stamper.queue.list()).toHaveLength(0);
+  });
+});

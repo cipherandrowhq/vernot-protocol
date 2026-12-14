@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Journal de reçus",
-      "text": "Chaque horodatage entre dans un journal que personne ne peut modifier discrètement, nous compris. Votre reçu est accompagné d'une preuve qu'il figure dans le journal, et il se vérifie hors ligne.",
-      "src": "d03f25640886"
+      "text": "Chaque horodatage entre dans un journal où toute modification d'un historique que vous avez déjà vu apparaît, même une modification faite par nous. Votre reçu est accompagné d'une preuve qu'il figure dans le journal, et il se vérifie hors ligne.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Registre de clés",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Ancrage d'horodatage",
-      "text": "Chaque heure, une empreinte de tout le journal de reçus est enregistrée auprès de services publics d'horodatage externes, si bien que même nous ne pourrions pas le réécrire sans que cela se voie. Pas encore disponible.",
-      "src": "7f5b1f9fa144"
+      "text": "Chaque heure, une empreinte de tout le journal de reçus est enregistrée auprès de services publics d'horodatage externes, si bien que même nous ne pourrions pas le réécrire sans que cela se voie.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Notation des messages",

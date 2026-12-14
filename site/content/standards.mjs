@@ -56,7 +56,7 @@ ${table([
 ])}
 <h2 id="spec">The VERNOT spec itself</h2>
 <div class="scroll"><table class="facts std-facts"><tbody>
-<tr><th scope="row">Draft</th><td>Published as an IETF Internet-Draft, <a href="${SITE.ietf}">${id("draft-cipherandrow-vernot-00")}</a> (Informational, 10 December 2026). It is not an IETF standard or RFC.</td></tr>
+<tr><th scope="row">Draft</th><td>Published as an IETF Internet-Draft, <a href="${SITE.ietf}">${id("draft-cipherandrow-vernot")}</a> (Informational, 10 December 2026). It is not an IETF standard or RFC.</td></tr>
 <tr><th scope="row">Test vectors</th><td>Open, so any FIPS 204 library can check its own results. <a href="/test-vectors.html">Test vectors</a>.</td></tr>
 <tr><th scope="row">Code</th><td>Reference code in TypeScript and Python under Apache 2.0.</td></tr>
 <tr><th scope="row">Patents</th><td>Patent pending, with an irrevocable, royalty free pledge not to assert it against anyone who implements the spec. <a href="/spec.html#ipr">The pledge</a>.</td></tr>

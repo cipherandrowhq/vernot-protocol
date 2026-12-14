@@ -35,11 +35,33 @@ const FORMATS: Record<number, { format: "NQ2" | "NQ3"; mu: (pk: Uint8Array, m: U
 /** True when `b` is a blind stamp request rather than a wire. */
 export const isBlindRequest = (b: Uint8Array): boolean => b[0] === BLIND_REQUEST;
 
+/** Offset of the message id's first byte in an NQ2 / NQ3 wire: version, type, confidence (2). */
+const ID_AT = 4;
+
+/**
+ * True when the wire's message id uses the 7-byte compact form (prefix byte + 48 bits). mu is
+ * guessable when the message is, so a compact id must not be stamped blind (spec 10.4.1).
+ */
+export const hasCompactId = (wire: Uint8Array): boolean => wire.length > ID_AT && wire[ID_AT] !== 0;
+
 /**
  * Builds the blind request for an NQ2 or NQ3 wire. Needs the signer's public key (mu binds
- * it). Throws unless the wire's key_id is SHA-256 of that key.
+ * it). Throws unless the wire's key_id is SHA-256 of that key. Refuses a wire whose message id
+ * is in the 7-byte compact form (blind_low_entropy_id): spec 10.4.1 requires at least 96 CSPRNG
+ * bits in the id of a blind-stamped message (the SDK's default ids carry 128).
  */
 export function blindStampRequest(wire: Uint8Array, signerPublicKey: Uint8Array): Uint8Array {
+  if (FORMATS[wire[0]] && hasCompactId(wire)) {
+    throw new Error("blind_low_entropy_id: a compact (48-bit) message id must not be stamped blind; use a random 128-bit id");
+  }
+  return blindRequestOf(wire, signerPublicKey);
+}
+
+/**
+ * The blind request for a wire, with no id check. Verifiers use it to rebuild the request a
+ * receipt was made for, so receipts issued before the id rule still check.
+ */
+export function blindRequestOf(wire: Uint8Array, signerPublicKey: Uint8Array): Uint8Array {
   const mode = FORMATS[wire[0]];
   if (!mode) throw new Error("blind_unsupported_format: blind stamping takes NQ2 or NQ3 wires");
   const sigStart = wire.length - ML_DSA44_SIG_SIZE;
@@ -75,6 +97,17 @@ export const blindDigestHex = (mu: Uint8Array): string => bytesToHex(sha256(mu))
 export function blindSignatureFault(p: BlindParts, signerPublicKey: Uint8Array): string | null {
   if (bytesToHex(sha256(signerPublicKey)) !== p.keyId) return "key_mismatch";
   return verifyMu(p.signature, p.mu, signerPublicKey) ? null : "bad_signature";
+}
+
+/**
+ * What the stamp service decides for a blind request under the signer's key: "ok", or the
+ * error code (unknown_version, truncated, blind_unsupported_format, key_mismatch, bad_signature).
+ * Used by test-vectors/vernot-blind-negative.json.
+ */
+export function checkBlindRequest(request: Uint8Array, signerPublicKey: Uint8Array): string {
+  let p: BlindParts;
+  try { p = parseBlindRequest(request); } catch (e) { return (e as Error).message.split(":")[0]; }
+  return blindSignatureFault(p, signerPublicKey) ?? "ok";
 }
 
 /**

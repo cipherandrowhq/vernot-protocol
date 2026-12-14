@@ -165,7 +165,7 @@ describe("redactable trail", () => {
     (rs[0].values as { arguments: { usd: number } }).arguments.usd = 50000;
     const rep = await verifyTrail(rs, peers);
     expect(rep.ok).toBe(false);
-    expect(rep.problems).toEqual(["record 0: values.arguments does not match its signed digest"]);
+    expect(rep.problems).toEqual(["record 0: values.arguments digest_mismatch: does not match its signed digest"]);
   });
 
   it("salts each digest, so the same value never gives the same digest", async () => {
@@ -176,7 +176,7 @@ describe("redactable trail", () => {
     expect(t.records[0].salts!.arguments).not.toBe(t.records[1].salts!.arguments);
     const rs = clone(t.records);
     rs[0].salts = { arguments: rs[1].salts!.arguments };
-    expect((await verifyTrail(rs, peers)).problems).toEqual(["record 0: values.arguments does not match its signed digest"]);
+    expect((await verifyTrail(rs, peers)).problems).toEqual(["record 0: values.arguments digest_mismatch: does not match its signed digest"]);
   });
 
   it("refuses values on a record that signed them in the clear", async () => {

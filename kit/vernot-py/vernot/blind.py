@@ -37,8 +37,30 @@ def wire_mu(wire: bytes, public_key: bytes) -> bytes:
     return _mu(public_key, prehash_message(signed, ctx))
 
 
+# Offset of the message id's first byte in an NQ2 / NQ3 wire: version, type, confidence (2).
+_ID_AT = 4
+
+
+def has_compact_id(wire: bytes) -> bool:
+    """True when the wire's message id uses the 7-byte compact form (prefix byte + 48 bits)."""
+    return len(wire) > _ID_AT and wire[_ID_AT] != 0
+
+
 def blind_stamp_request(wire: bytes, public_key: bytes) -> bytes:
-    """The blind request for an NQ2 or NQ3 wire signed by public_key."""
+    """The blind request for an NQ2 or NQ3 wire signed by public_key.
+
+    Refuses a wire whose message id is in the 7-byte compact form (blind_low_entropy_id): mu is
+    guessable when the message is, so spec 10.4.1 requires at least 96 CSPRNG bits in the id of a
+    blind-stamped message (the SDK's default ids carry 128)."""
+    if wire and wire[0] in _CTX and has_compact_id(wire):
+        raise ValueError("blind_low_entropy_id: a compact (48-bit) message id must not be stamped blind; "
+                         "use a random 128-bit id")
+    return blind_request_of(wire, public_key)
+
+
+def blind_request_of(wire: bytes, public_key: bytes) -> bytes:
+    """The blind request for a wire, with no id check. Verifiers use it to rebuild the request a
+    receipt was made for, so receipts issued before the id rule still check."""
     if len(wire) < 4 + 2 * KEY_ID_SIZE + SIG_SIZE:
         raise ValueError("truncated")
     sig_start = len(wire) - SIG_SIZE
@@ -53,3 +75,21 @@ def blind_digest_hex(request: bytes) -> str:
     if len(request) != BLIND_REQUEST_SIZE or request[0] != BLIND_REQUEST:
         raise ValueError("not a blind request")
     return hashlib.sha256(request[2 + KEY_ID_SIZE:2 + KEY_ID_SIZE + MU_SIZE]).hexdigest()
+
+
+def check_blind_request(request: bytes, public_key: bytes) -> str:
+    """What the stamp service decides for a blind request under the signer's key: "ok", or the error
+    code (unknown_version, truncated, blind_unsupported_format, key_mismatch, bad_signature). Used by
+    test-vectors/vernot-blind-negative.json; same answers as the TypeScript checkBlindRequest."""
+    from .mldsa44 import verify_mu
+
+    if not request or request[0] != BLIND_REQUEST:
+        return "unknown_version"
+    if len(request) != BLIND_REQUEST_SIZE:
+        return "truncated"
+    if request[1] not in _CTX:
+        return "blind_unsupported_format"
+    mu_at = 2 + KEY_ID_SIZE
+    if hashlib.sha256(public_key).digest() != request[2:mu_at]:
+        return "key_mismatch"
+    return "ok" if verify_mu(request[mu_at + MU_SIZE:], request[mu_at:mu_at + MU_SIZE], public_key) else "bad_signature"

@@ -16,11 +16,12 @@ import { VERSION } from "../codebook";
 import { ML_DSA44_SIG_SIZE, KEY_ID_SIZE, nqSigSize, decodeVernotNQ, decodeVernotNQ2, decodeVernotNQ3, decodeVernotNQ4, decodeVernotNQLevel } from "../encoderNQ";
 import { levelForVersion } from "../mlDsaLevels";
 import { verifySuite3Signature } from "../bqeSuite3";
+import { NB, NS, NS_STAMP, inspectBatchWire, inspectStreamStamp, batchWireSignatureFault, streamStampSignatureFault } from "../batchStream";
 import { jcs, b64url, fromB64url } from "../mcpEnvelope";
 import { keyAllowsFormat, resolveKey, keyTrustedAt, revocationCutoff, type KeyResolver, type KeyRecord } from "../verifier";
 import { leafHash, verifyInclusion, MerkleTree, MemoryNodeStore } from "./merkle";
 import { verifyCheckpoint, logIdOf } from "./checkpoint";
-import { BLIND_RULE_SET, blindDigestHex, blindSignatureFault, blindStampRequest, isBlindRequest, parseBlindRequest } from "./blind";
+import { BLIND_RULE_SET, blindDigestHex, blindSignatureFault, blindRequestOf, isBlindRequest, parseBlindRequest } from "./blind";
 import { verifyAnchor, anchoredCheckpoint, ANCHOR_MAX_AGE_MS, DEFAULT_TSA_PINS, type AnchorRecord, type RekorTrust } from "./anchor";
 
 export const ATTEST_CONTEXT = new TextEncoder().encode("vernot-attest-v1");
@@ -28,7 +29,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const RULE_SET = /^[a-z0-9][a-z0-9._-]*@[0-9][0-9a-z.]*$/;
 
-export type MessageFormat = "NQ6" | "NQ5" | "NQ4" | "NQ3" | "NQ2" | "NQ" | "BQE";
+export type MessageFormat = "NQ6" | "NQ5" | "NQ4" | "NQ3" | "NQ2" | "NQ" | "BQE" | "NB" | "NS";
 export type CheckResult = "pass" | "fail";
 
 export interface Attestation {
@@ -164,6 +165,15 @@ export function inspectWire(wire: Uint8Array): WireFacts {
     if (wire[4] !== 0x03 && wire[4] !== 0x04 && wire[4] !== 0x05) throw new Error(wire[4] === 0x01 || wire[4] === 0x02 ? "legacy_suite" : "unknown_suite");
     return { format: "BQE", formatName: `BQE${wire[4]}`, signerKeyId: bytesToHex(wire.slice(6, 38)), recipientKeyId: bytesToHex(wire.slice(38, 70)), sha256: hash };
   }
+  // Batch message and stream frame (spec 8.6, 8.7): one message each, signed by the key behind the batch or checkpoint.
+  if (wire[0] === NB) {
+    const f = inspectBatchWire(wire);
+    return { format: "NB", formatName: "NB", signerKeyId: f.signerKeyId, recipientKeyId: f.recipientKeyId, sha256: hash };
+  }
+  if (wire[0] === NS && wire[1] === NS_STAMP) {
+    const f = inspectStreamStamp(wire);
+    return { format: "NS", formatName: "NS", signerKeyId: f.signerKeyId, recipientKeyId: f.recipientKeyId, sha256: hash };
+  }
   throw new Error("unknown_version");
 }
 
@@ -193,6 +203,8 @@ export async function thirdPartySignatureCheck(wire: Uint8Array, facts: WireFact
         : await decodeVernotNQLevel(level![0], wire, pk, o);
       return r.verified ? null : r.rejectReason ?? "bad_signature";
     }
+    if (facts.format === "NB") return batchWireSignatureFault(wire, pk);
+    if (facts.format === "NS") return streamStampSignatureFault(wire, pk);
     if (facts.format === "NQ") {
       const r = await decodeVernotNQ(wire, pk);
       return r.verified ? null : r.rejectReason ?? "bad_signature";
@@ -217,7 +229,7 @@ export function checkAttestationShape(a: unknown): a is Attestation {
   if (x.v !== 1) return false;
   if (![x.attester_key_id, x.message_sha256, x.signer_key_id, x.log_id].every((h) => typeof h === "string" && HEX64.test(h))) return false;
   if (x.recipient_key_id !== null && !(typeof x.recipient_key_id === "string" && HEX64.test(x.recipient_key_id))) return false;
-  if (!["NQ6", "NQ5", "NQ4", "NQ3", "NQ2", "NQ", "BQE"].includes(x.message_format)) return false;
+  if (!["NQ6", "NQ5", "NQ4", "NQ3", "NQ2", "NQ", "BQE", "NB", "NS"].includes(x.message_format)) return false;
   if (typeof x.rule_set !== "string" || !RULE_SET.test(x.rule_set)) return false;
   if (!x.results || typeof x.results !== "object" || Array.isArray(x.results)) return false;
   if (!Object.values(x.results).every((r) => r === "pass" || r === "fail")) return false;
@@ -351,7 +363,7 @@ export async function verifyReceipt(receipt: Receipt, wire: Uint8Array, opts: Re
     const srec = await resolveKey(opts.signerResolver, a.signer_key_id);
     if (srec === "unavailable") return fail("unavailable");
     if (!srec) return fail("signer_key_unknown");
-    try { wire = blindStampRequest(wire, srec.public_key); } catch { return fail("message_mismatch"); }
+    try { wire = blindRequestOf(wire, srec.public_key); } catch { return fail("message_mismatch"); }
   }
   let facts: WireFacts;
   try { facts = inspectWire(wire); } catch (e) { return fail((e as Error).message); }

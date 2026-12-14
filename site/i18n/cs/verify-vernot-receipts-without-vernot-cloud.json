@@ -1,0 +1,31 @@
+{
+  "src": "dafa9a305429",
+  "title": "Ověřte své doklady bez nás: co uschovat, kdyby VERNOT Cloud zmizel",
+  "seoTitle": "Ověření dokladů VERNOT offline: co uschovat a jak zkontrolovat doklad nebo složku bez VERNOT Cloud",
+  "description": "Doklad je podepsané prohlášení plus Merkleův důkaz, takže se kontroluje veřejnými klíči a soubory, které máte. Co uschovat už teď, jak ověřit offline a o co přijdete, když služba skončí.",
+  "summary": "Doklady jsou postavené tak, aby službu přežily. Uschovejte nyní sedm věcí a kontroly poběží na vašem vlastním stroji.",
+  "tldr": "<p>Doklad je podepsané prohlášení plus Merkleův důkaz zařazení pod podepsaným checkpointem logu. K jeho kontrole stačí veřejné klíče a soubory, které máte, takže se dá ověřit i tehdy, když VERNOT Cloud přestane odpovídat, změní majitele nebo od nás odejdete. Uschovejte wire, která podepisujete, doklady, soubor důvěry, záznamy klíčů svých podepisujících a snímek odvolání. Pak příkaz<code>vernot</code>, který vyjde v příštím vydání, zkontroluje jeden doklad nebo celou složku zcela offline. Přijdete o nová razítka a odvolání po vašem posledním snímku, o nic jiného. Uložte také záznamy kotev.</p>",
+  "body": "\n<h2>Co uschovat a odkud to vzít</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Uschovejte</th><th scope=\"col\">Proč</th></tr></thead><tbody>\n<tr><td>Každé wire, které podepíšete</td><td>Doklad obsahuje jen hash. Zprávu máte jen vy</td></tr>\n<tr><td>Každý doklad</td><td>Attestaci, podpis, důkaz zařazení a checkpoint</td></tr>\n<tr><td>Soubor důvěry</td><td>Veřejné klíče attestera, logu dokladů, registru a logu odvolání. Otevřený endpoint trust-keys odpovídá takovým souborem</td></tr>\n<tr><td>Záznamy klíčů vašich podepisujících</td><td>Zda byl každý klíč agenta v čase dokladu důvěryhodný</td></tr>\n<tr><td>Snímek feedu odvolání</td><td>Odvolání zaznamenaná dříve, než služba zmizela</td></tr>\n<tr><td>Záznamy kotev</td><td>Vnější časová razítka nad checkpointy logu, aby čas dokladu nestál jen na našich klíčích</td></tr>\n\n</tbody></table></div>\n<p>Wire a doklady ukládejte průběžně, záznamy klíčů při přidání nebo rotaci klíče a feed a kotvy denně. Kopie držte někde, kde nemáme kontrolu.</p>\n\n<h2>Zkontrolujte jeden doklad, nebo složku</h2>\n<p>Příkaz <code>vernot</code> vyjde v příštím vydání. Do té doby běží ze zdrojů SDK a <code>verifyReceipt</code> v SDK pro TypeScript zkontroluje jeden doklad a jeho wire.</p>\n<pre><code>vernot verify receipt 1234.json --wire 1234.wire --trust trust.json\n1234.json  ok  log_index 1234  attested 2026-12-11T17:53:14.971Z</code></pre>\n<p>Kontrola postupně zahrnuje: klíč attestera a jeho stav v čase dokladu, podpis attestace, že wire je to, které bylo attestováno (u slepého dokladu se wire veřejným klíčem podepisujícího převede na slepý požadavek a porovná se SHA-256 z <code>mu</code>), stav klíče podepisujícího, vlastní podpis podepisujícího na wire, důkaz zařazení a podepsaný checkpoint.S volbou <code>--anchors</code> navíc zkontroluje dva nebo více tokenů RFC 3161 od připnutých autorit a záznam Sigstore Rekor, pokud nějaký zadáte.</p>\n<pre><code>vernot verify dir receipts/ --wires wires/ --trust trust.json\n0.json  ok  log_index 0  attested 2026-12-11T17:53:14.971Z\n2.json  ok, wire missing  log_index 2  attested 2026-12-11T17:53:15.012Z\n3 receipts: 2 ok, 1 wire missing, 0 wire mismatch, 0 failed</code></pre>\n<p>Wire se párují podle digestu, takže na názvech souborů nezáleží. Doklad, jehož wire chybí, je platný a návratový kód je 1, pokud nezadáte <code>--warn-missing-wires</code>. Wire, které nesedí, se hlásí jako <code>wire mismatch</code>.</p>\n\n<h2>O co přijdete a co si ponecháte</h2>\n<ul>\n<li>Ponecháte si každý doklad, který máte, dokud uchováváte výše uvedené soubory.Již vytvořené kotvy je nadále datují.</li>\n<li>Přijdete o nová razítka, nové checkpointy a nové kotvy.</li>\n<li>Klíč odvolaný po vašem posledním snímku feedu se posuzuje podle toho, co jste uschovali. Výsledek uvádí, kdy byl feed naposledy zkontrolován.</li>\n</ul>\n\n<h2>Omezení</h2>\n<ul>\n<li>Příkaz <code>vernot</code> zatím není ve vydaném balíčku. Dnes běží ze zdrojů SDK a <code>verifyReceipt</code> v otevřeném SDK pro TypeScript zkontroluje jeden doklad a jeho wire. SDK pro Python má stejný příkaz ve zdrojích a dodá ho s příštím vydáním na PyPI.</li>\n<li>Potvrzení souboru OpenTimestamps v Bitcoinu se offline nekontroluje.</li>\n\n<li>Ověřovatel, který klíče dohledává živě v hostovaném registru, selže uzavřeně, když se k němu nedostane. Připněte si klíče, na kterých závisíte.</li>\n</ul>\n<p>Související: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">co razítko dokazuje</a> · <a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">log dokladů</a>.</p>",
+  "faq": [
+    [
+      "Volá kontrola dokladu VERNOT Cloud?",
+      "Ne. Kontrola běží offline nad souborem důvěry, dokladem a wire, které jste uschovali. Nikdy nevolá VERNOT Cloud ani žádnou jinou službu."
+    ],
+    [
+      "Co je nejdůležitější uschovat?",
+      "Wire každé zprávy, kterou podepíšete. Doklad obsahuje jen hash a u slepých razítek zprávu nikdy nevidíme. Bez wire je doklad platný, ale neukážete, co bylo podepsáno."
+    ],
+    [
+      "O co přijdu, když VERNOT Cloud zmizí?",
+      "O nová razítka, nové checkpointy a nové kotvy a o odvolání zaznamenaná po vašem posledním snímku feedu. Doklady, které máte, se dál ověřují."
+    ],
+    [
+      "Je příkaz vernot už vydaný?",
+      "Ne jako balíček. Dnes běží ze zdrojů SDK a verifyReceipt v SDK pro TypeScript provádí stejnou kontrolu jednoho dokladu. Příkaz pro Python přijde s příštím vydáním balíčku vernot; vydaná verze 0.2.1 ho nemá."
+    ],
+    [
+      "Kontroluje se bitcoinová část kotvy offline?",
+      "Ne. Příkaz zkontroluje tvar souboru OpenTimestamps a vypíše příkaz ots verify, který spustíte klientem OpenTimestamps."
+    ]
+  ]
+}

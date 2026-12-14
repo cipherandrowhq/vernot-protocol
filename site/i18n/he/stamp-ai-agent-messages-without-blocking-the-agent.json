@@ -1,0 +1,31 @@
+{
+ "src": "70e14bc71d11",
+ "title": "חותמים בלי לחסום את הסוכן: חתימת רקע וחותמות סשן",
+ "seoTitle": "חתימת רקע וחותמות סשן ב-VERNOT 0.2.1: לחתום הודעות של סוכני AI בלי להמתין לרשת",
+ "description": "VERNOT 0.2.1 מוסיפה חותמות ברקע וחותמות סשן. stamp() חוזרת מיד, תור ניסיונות חוזרים שולח, ובקשה חוזרת מחויבת פעם אחת. מה קורה בהפסקת שירות ומה התור אינו מבטיח.",
+ "summary": "חתימה ואימות אינם נוגעים ברשת. עם 0.2.1 גם החותמת אינה נוגעת, והפסקת שירות מעכבת קבלות ולא הודעות.",
+ "tldr": "<p>VERNOT 0.2.1 מוסיפה מצב רקע ל-<code>Stamper</code> ו-<code>SessionStamper</code>. במצב רקע <code>stamp()</code> רק מכניסה את החותמת לתור וחוזרת עם <code>pending</code> בלי קריאת רשת; עובד שולח אותה וחוזר לנסות עם השהיה גדלה. כל ניסיון חוזר נושא את אותו <code>Idempotency-Key</code>, ולכן בקשה שהתשובה הראשונה אליה אבדה אינה מחויבת פעמיים. סשן חותם את הודעת הפתיחה והסיום שלו ומשרשר בגיבוב את כל מה שביניהן. אם VERNOT Cloud אינו זמין, ההודעות עדיין יוצאות והקבלות מגיעות באיחור.</p>",
+ "body": "\n<h2>מצב רקע</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>התור מנסה שוב עם השהיה אקספוננציאלית ורעש אקראי (jitter). דחיות (חתימה פסולה, מפתח שבוטל, תקרה שהושגה) אינן מנוסות שוב לעולם, כי הן לא יצליחו לעולם. בעת כיבוי <code>close()</code> שולחת את מה שהגיע זמנו ומחזירה כמה עדיין ממתינות.</p>\n\n<h2>ניסיונות חוזרים מחויבים פעם אחת</h2>\n<p>כל ניסיון להודעה אחת נושא <code>Idempotency-Key</code>: ההקסדצימלי של <code>mu</code> בחותמת עיוורת, ומזהה ההודעה בתוספת מזהה מפתח החותם בחותמת NQ2 או NQ3 מלאה. חתימת ML-DSA היא hedged, ולכן חתימה חוזרת על אותו תוכן נותנת בייטים חדשים, ומפתח המבוסס על הבייטים לא היה מתאים. השירות שומר את המפתח לאותו חלון של ביטול כפילויות הניסיונות החוזרים, ועונה <code>409 idempotency_key_reused</code> אם מפתח אחד מגיע עם הודעה אחרת.</p>\n\n<h2>סשנים: שתי חותמות לריצה שלמה</h2>\n<p><code>SessionStamper</code> חותם הודעת פתיחה, משרשר בגיבוב כל הודעה שהסשן שולח או מקבל (<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>, מקומית ובלי רשת), ואז חותם הודעת סיום שמציינת את המספר ואת ראש השרשרת. רק שתי אלה הולכות ל-VERNOT Cloud. <code>verifySession</code> נכשלת אם הודעה כלשהי שונתה, הוסרה, נוספה או הוזזה. כך גם <code>stamp: \"ends\"</code> בנתיב, שחותם את הרשומה הראשונה ואת האחרונה החתומה בחותם סגירה. סשן נספר כשתי חותמות.</p>\n\n<h2>מה קורה בהפסקת שירות</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">מצב</th><th scope=\"col\">תשובה</th><th scope=\"col\">ניסיון חוזר</th></tr></thead><tbody>\n<tr><td>יומן הקבלות עמוס</td><td>503, Retry-After 1 שנייה</td><td>כן</td></tr>\n<tr><td>היומן או המאשר מושבתים</td><td>503, Retry-After 30 שניות</td><td>כן</td></tr>\n<tr><td>חריגה מהקצב לדקה</td><td>429</td><td>כן</td></tr>\n<tr><td>התקרה החודשית הושגה</td><td>402</td><td>לא</td></tr>\n<tr><td>ההודעה נדחתה</td><td>422 עם סיבה</td><td>לא</td></tr>\n</tbody></table></div>\n<p>חתימה ואימות ממשיכים לעבוד לאורך כל הזמן. במצב <code>required</code> הודעה ממתינה לקבלה שלה ואינה נשלחת בלעדיה, ולכן הפסקת שירות עוצרת הודעות אלה. השתמשו בו רק במקום שבו הודעה לא חתומה בחותמת אסור שתצא, כמו תשלום שהצד שכנגד יכבד רק עם קבלה.</p>\n\n<h2>שמרו את התור בדיסק</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>השער באירוח עצמי שומר את התור שלו בדיסק כש-<code>VERNOT_GATEWAY_RECEIPT_DIR</code> מוגדר, ומנסה שוב מ-15 שניות עד 15 דקות. בלעדיו התור בזיכרון, ויומן ההפעלה אומר זאת.</p>\n\n<h2>מגבלות</h2>\n<ul>\n<li>חותמת מאוחרת מתעדת את הזמן שבו VERNOT Cloud ראה את ההודעה לראשונה, שעשוי להיות זמן רב אחרי שנחתמה. ראו <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">מה חותמת מוכיחה</a>.</li>\n<li>תור בזיכרון אובד ביציאה. תור מלא (10,000 כברירת מחדל) משמיט חותמות חדשות ומדווח עליהן.</li>\n<li>שמרו עותק משלכם של כל wire שאתם חותמים. אין לנו אותו לעולם.</li>\n</ul>\n<p>עוד: <a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">יומן הקבלות</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">בדיקת קבלות בלעדינו</a>.</p>",
+ "faq": [
+  [
+   "האם חתימה מאטה את הלולאה של הסוכן שלי?",
+   "לא במצב רקע. stamp() מכניסה לתור וחוזרת, בערך 0.07 ms בבנצ'מרק ה-TypeScript שלנו. חתימה ואימות כבר אינם מבצעים קריאת רשת."
+  ],
+  [
+   "מה קורה אם VERNOT Cloud אינו זמין?",
+   "במצב ברירת המחדל best_effort ההודעה כבר יצאה. הקבלה שלה מגיעה באיחור, כשהשירות חוזר. כשהצד שלנו מושבת התשובה היא 503 עם Retry-After, לעולם לא דחייה, ולכן הלקוחות מנסים שוב."
+  ],
+  [
+   "האם ניסיון חוזר יכול להיות מחויב פעמיים?",
+   "לא. כל ניסיון להודעה אחת נושא אותו Idempotency-Key, ולכן ניסיון חוזר שהתשובה הראשונה אליו אבדה מחזיר את הקבלה המקורית."
+  ],
+  [
+   "האם חותמת בתור עדיין עלולה ללכת לאיבוד?",
+   "כן, במקרים מסוימים. התור המוגדר כברירת מחדל הוא בזיכרון, ולכן חותמות שעדיין בתור כשהתהליך יוצא אובדות. השתמשו באחסון עמיד כדי לשמור אותן. חותמת שנדחתה, תקרה חודשית שהושגה או תור מלא נספרים ב-stats().dropped ומועברים ל-onError."
+  ],
+  [
+   "מה חותמת סשן מוכיחה?",
+   "שההודעות האלה, בסדר הזה, הוחזקו בין שתי הודעות חתומות בחותמת. היא אינה מתארכת כל הודעה. אמתו את החתימה של כל הודעה בנפרד כרגיל."
+  ]
+ ]
+}

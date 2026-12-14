@@ -12,19 +12,21 @@ export function inlineScriptHashes(htmls) {
 }
 
 /**
- * @param {{ html: string[], connect?: string[], noindex?: boolean }} o
+ * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean }} o
+ *   turnstile: allow the Cloudflare challenge script and frame (sign up forms);
  *   html: every built page; connect: extra origins the pages call with fetch (API, Rekor).
  */
-export function securityHeaders({ html, connect = [], noindex = false }) {
+export function securityHeaders({ html, connect = [], noindex = false, turnstile = false }) {
   const csp = [
     "default-src 'self'",
-    `script-src 'self' ${inlineScriptHashes(html).join(" ")}`.trim(),
+    `script-src 'self' ${inlineScriptHashes(html).join(" ")}${turnstile ? " https://challenges.cloudflare.com" : ""}`.trim(),
     // Pages use style attributes and Google Fonts; inline styles cannot run code.
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
     "media-src 'self' data:",
     `connect-src 'self' ${[...new Set(connect)].sort().join(" ")}`.trim(),
+    ...(turnstile ? ["frame-src https://challenges.cloudflare.com"] : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

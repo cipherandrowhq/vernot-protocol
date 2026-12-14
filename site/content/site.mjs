@@ -19,8 +19,8 @@ export const SITE = {
   // Launch features (blind stamping, self-hosted gateway, delegation grants) and their posts. On since the
   // 0.2.0 release; LAUNCH_FEATURES=0 (or empty) turns them off.
   features: (process.env.LAUNCH_FEATURES ?? "1") === "1",
-  // Hourly anchoring of the VERNOT Cloud log to outside timestamp services (same env as site/cipherandrow).
-  anchoring: process.env.ANCHORING !== "0",
+  // Hourly anchoring of the VERNOT Cloud log to outside timestamp services (same env as site/cipherandrow). On by default.
+  anchoring: process.env.ANCHORING !== "0", // live on the production worker since 13 Dec 2026 (api.vernot.dev/api/vernot/anchors); ANCHORING=0 hides the claim
   // Items that landed with the 0.2.0 release (approval records, model provenance). On by default; VERNOT_V020=0 hides them.
   v020: (process.env.VERNOT_V020 ?? "1") === "1",
   // Agent controls (Phase 2, paid). Same env as site/cipherandrow; its pages there also need CLOUD_OPEN=1.
@@ -45,7 +45,7 @@ export const SITE = {
   subline: "Signed. Verified. Quantum safe.",
   worksWith: "Works with A2A, MCP and x402",
   description:
-    "VERNOT is an AI native open protocol for quantum safe trust between AI agents: every message signed with NIST standard ML-DSA, verified on arrival, with receipts and built in support for MCP, A2A and x402. Optional hosted stamps from Cipher & Row.",
+    "VERNOT is an open protocol for post-quantum message authentication between AI agents: every message signed with NIST standard ML-DSA-44, optionally encrypted with X-Wing (ML-KEM-768), verified on arrival, with receipts and built in support for MCP, A2A and x402. Optional hosted stamps from Cipher & Row.",
 };
 
 export const PRICE = {
@@ -53,8 +53,14 @@ export const PRICE = {
   base: 1.0,         // $ per 1,000 after the free tier
   tier: 1_000_000,   // monthly volume where the bulk rate starts
   bulk: 0.5,         // $ per 1,000 from tier to tier2
-  tier2: 10_000_000, // monthly volume where the top rate starts
-  bulk2: 0.2,        // $ per 1,000 above tier2
+  tier2: 10_000_000, // monthly volume where the next rate starts
+  bulk2: 0.2,        // $ per 1,000 from tier2 to tier3
+  tier3: 50_000_000, // monthly volume where the next rate starts
+  bulk3: 0.1,        // $ per 1,000 from tier3 to tier4
+  tier4: 100_000_000, // monthly volume where the top rate starts; committed volume above it is contact us
+  bulk4: 0.05,       // $ per 1,000 above tier4
+  // Enterprise stamp rates above the included 1M: 20% under pay as you go at every band (Jack, 12 Dec 2026).
+  entBulk: 0.4, entBulk2: 0.16, entBulk3: 0.08, entBulk4: 0.04,
   score: 0.5,        // $ per 1,000 for message scoring
   review: 4900,      // VERNOT integration review, once (list price)
   pilot: 0,          // the first `pilots` integration reviews are free (John, 10 Dec 2026)
@@ -88,6 +94,7 @@ export const NAV = [
   ["/blog/index.html", "Blog"],
   ["/extensions.html", "Extensions"],
   ["/help.html", "Help"],
+  [SITE.cloud + "/pricing.html", "Pricing"],
 ];
 
 // Station drawings for the signing rail, reused on Home and How it works.

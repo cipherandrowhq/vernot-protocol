@@ -2,11 +2,11 @@
 /** The gateway server, as a function a container entry point can call with plugins. */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { isIP } from "node:net";
 import { createGateway, type GatewayHandler, type GatewayPlugin, type GatewayRoute } from "../../../src/vernot/gateway/gateway";
-import { memoryReceiptStore, type ReceiptStore, type StampConfig, type StampRecord } from "../../../src/vernot/gateway/stamp";
+import { memoryReceiptStore, memoryStampQueue, type QueuedStamp, type ReceiptStore, type StampConfig, type StampQueue, type StampRecord } from "../../../src/vernot/gateway/stamp";
 import { createIdentity, kmsIdentity, type VernotIdentity } from "../../../src/vernot/sdk";
 import { proveRegistration } from "../../../src/vernot/registrationProof";
 import { awsKmsSigner } from "../../../src/vernot/kms/awsKms";
@@ -300,6 +300,10 @@ export function startupLine(h: GatewayHandler, s: { host: string; port: number; 
   return JSON.stringify({
     vernot_gateway: "listening", host: s.host, port: s.port, key_id: s.keyId, routes: s.routes, local_token: h.tokens.local, sign_endpoint: h.tokens.sign,
     stamping: h.stamping ? h.stamping.mode : "off", blind: h.stamping?.blind ?? false, plugins: s.plugins,
+    ...(h.stamping?.mode === "best_effort" ? {
+      stamp_queue: h.stamping.queue,
+      ...(h.stamping.queue === "memory" ? { stamp_queue_note: "queued stamps are lost on restart; set VERNOT_GATEWAY_RECEIPT_DIR to keep them" } : {}),
+    } : {}),
   });
 }
 
@@ -315,6 +319,43 @@ function fileReceiptStore(dir: string): ReceiptStore {
   };
 }
 
+/**
+ * Appends each stamped wire to a JSON Lines file (one line per stamp: hash, blind flag, log index,
+ * time and the base64url wire). A blind receipt proves nothing without its wire. Opt in with
+ * VERNOT_GATEWAY_WIRE_LOG; the file holds message content, so it is created owner-only.
+ */
+export function fileWireSink(path: string): NonNullable<StampConfig["wireSink"]> {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  return (r, wire) => appendFileSync(path, JSON.stringify({
+    message_sha256: r.message_sha256, ...(r.blind ? { blind: true } : {}), log_index: r.receipt?.attestation.log_index, at: r.at, wire: b64url(wire),
+  }) + "\n", { mode: 0o600 });
+}
+
+/**
+ * Stamps waiting for a retry, one JSON file each under <dir>/queue, so an outage that outlasts a
+ * restart still ends with receipts. Writes go to a temp file first, then rename (atomic on POSIX).
+ */
+export function fileStampQueue(dir: string, max = 100_000): StampQueue {
+  const q = join(dir, "queue");
+  mkdirSync(q, { recursive: true, mode: 0o700 });
+  const file = (sha: string) => join(q, `${sha}.json`);
+  const names = () => { try { return readdirSync(q).filter((n) => /^[0-9a-f]{64}\.json$/.test(n)); } catch { return []; } };
+  return {
+    volatile: false,
+    put: (item) => {
+      if (!/^[0-9a-f]{64}$/.test(item.message_sha256)) return false;
+      const have = names();
+      if (!have.includes(`${item.message_sha256}.json`) && have.length >= max) return false;
+      const tmp = `${file(item.message_sha256)}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify(item), { mode: 0o600 });
+      renameSync(tmp, file(item.message_sha256));
+      return true;
+    },
+    remove: (sha) => { if (/^[0-9a-f]{64}$/.test(sha)) { try { unlinkSync(file(sha)); } catch { /* already gone */ } } },
+    list: () => names().flatMap((n) => { try { return [JSON.parse(readFileSync(join(q, n), "utf8")) as QueuedStamp]; } catch { return []; } }),
+  };
+}
+
 function stampConfig(): StampConfig | undefined {
   if (!env.VERNOT_GATEWAY_STAMP_URL) return undefined;
   const mode = env.VERNOT_GATEWAY_STAMP_MODE ?? "best_effort";
@@ -326,6 +367,8 @@ function stampConfig(): StampConfig | undefined {
     // Blind unless set to 0 or false. Unset stays unset (the stamper's default is blind), so a plugin can decide.
     blind: env.VERNOT_GATEWAY_STAMP_BLIND === undefined ? undefined : !/^(0|false)$/.test(env.VERNOT_GATEWAY_STAMP_BLIND),
     store: env.VERNOT_GATEWAY_RECEIPT_DIR ? fileReceiptStore(env.VERNOT_GATEWAY_RECEIPT_DIR) : memoryReceiptStore(),
+    ...(env.VERNOT_GATEWAY_WIRE_LOG ? { wireSink: fileWireSink(env.VERNOT_GATEWAY_WIRE_LOG) } : {}),
+    queue: env.VERNOT_GATEWAY_RECEIPT_DIR ? fileStampQueue(env.VERNOT_GATEWAY_RECEIPT_DIR) : memoryStampQueue(),
     onResult: (r) => process.stdout.write(JSON.stringify({ vernot_stamp: { message_sha256: r.message_sha256, status: r.status, reason: r.reason, log_index: r.receipt?.attestation.log_index } }) + "\n"),
   };
 }
@@ -357,9 +400,12 @@ export async function runGateway(opts: RunOptions = {}) {
   }).listen(port, host, () => {
     console.log(startupLine(handler, { host, port, keyId: id.keyId, routes: (cfg.routes ?? []).length, plugins: plugins.map((p) => p.name) }));
   });
+  // Best effort: stamps that failed during an outage are retried in the background (15 s, doubling, max 15 min).
+  handler.startRetries();
+  void handler.retryQueued().catch(() => {}); // anything left in a file queue from before a restart
   // Finish stamps in flight before exiting.
   for (const sig of ["SIGTERM", "SIGINT"] as const) {
-    process.once(sig, () => { server.close(); void handler.drain().finally(() => process.exit(0)); });
+    process.once(sig, () => { server.close(); handler.stopRetries(); void handler.drain().finally(() => process.exit(0)); });
   }
 }
 

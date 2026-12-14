@@ -24,6 +24,7 @@ import base64
 import hashlib
 import json
 import random as _random
+import re
 import threading
 import time
 import urllib.error
@@ -31,7 +32,8 @@ import urllib.request
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Callable, Optional, Protocol
 
-from .blind import blind_stamp_request
+from .n import decode_body
+from .blind import BLIND_REQUEST, BLIND_REQUEST_SIZE, KEY_ID_SIZE, MU_SIZE, SIG_SIZE, blind_stamp_request
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,24 @@ class QueuedStamp:
     attempts: int
     next_attempt_at: float
     last_error: str
+
+
+STAMP_MANY_MAX = 100  # most messages the service takes in one stamp-many request
+
+
+@dataclass(frozen=True)
+class StampManyOutcome:
+    """status: stamped | rejected | cap_reached | unavailable. `receipts` holds one {"receipt", "duplicate"?} per message
+    when stamped. rejected: nothing was logged or counted; `failures` names the refused messages. cap_reached: not
+    enough of the month's stamps left for all the new messages, nothing logged. unavailable: the service failed;
+    `stamped` holds the messages already logged (counted); send the same messages again, they come back as duplicates."""
+    status: str
+    receipts: Optional[list] = None
+    stamps_this_month: Optional[int] = None
+    reason: str = ""
+    http_status: int = 0
+    failures: Optional[list] = None
+    stamped: Optional[list] = None
 
 
 @dataclass(frozen=True)
@@ -239,6 +259,51 @@ class Stamper:
             if wait > 0:
                 self._wake.wait(wait)
 
+    def stamp_many(self, wires: list[bytes]) -> StampManyOutcome:
+        """Stamps messages through POST /api/vernot/stamp-many: the wires of a batch (0x14) or from
+        stream_stamp_wires. Each new message is one stamp. The whole request is checked first: one bad wire or too
+        little cap left refuses all of it. Not queued: on "unavailable", send the same wires again. More than 100
+        wires go as several requests in order, stopping at the first one that is not "stamped"."""
+        if not wires:
+            raise ValueError("stamp_many: no wires")
+        receipts: list = []
+        month = None
+        for i in range(0, len(wires), STAMP_MANY_MAX):
+            r = self._send_many(wires[i:i + STAMP_MANY_MAX], i)
+            if r.status == "unavailable":
+                done = [{"index": k, "receipt": x.get("receipt")} for k, x in enumerate(receipts)]
+                return replace(r, stamped=done + (r.stamped or []))
+            if r.status != "stamped":
+                return r
+            receipts.extend(r.receipts or [])
+            month = r.stamps_this_month
+        return StampManyOutcome("stamped", receipts=receipts, stamps_this_month=month)
+
+    def _send_many(self, wires: list[bytes], offset: int) -> StampManyOutcome:
+        headers = {"Content-Type": "application/json", "X-API-Key": self.api_key}
+        body = json.dumps({"wires": [base64.b64encode(w).decode() for w in wires]}).encode()
+        try:
+            status, raw = self._post(f"{self.api_url}/api/vernot/stamp-many", headers, body, self.timeout_s * 3)
+        except TimeoutError:
+            return StampManyOutcome("unavailable", reason="timeout", stamped=[])
+        except OSError as e:
+            return StampManyOutcome("unavailable", reason=f"network: {e}", stamped=[])
+        try:
+            data = json.loads(raw) if raw else None
+        except ValueError:
+            data = None
+        data = data if isinstance(data, dict) else {}
+        if 200 <= status < 300 and data.get("stamped") is True:
+            return StampManyOutcome("stamped", receipts=data.get("receipts") or [], stamps_this_month=data.get("stamps_this_month"))
+        if status == 402:
+            return StampManyOutcome("cap_reached", reason=data.get("message") or "", http_status=402)
+        if status == 429 or status >= 500:
+            items = [{"index": x["index"] + offset, "receipt": x.get("receipt")} for x in data.get("stamped_items") or []]
+            return StampManyOutcome("unavailable", reason=f"http {status}", http_status=status, stamped=items)
+        failures = [{"index": x["index"] + offset, "code": x["code"]} for x in data.get("failures") or []]
+        return StampManyOutcome("rejected", reason=str(data.get("reject_reason") or data.get("error") or f"http {status}"),
+                                http_status=status, failures=failures)
+
     def pending(self) -> list[QueuedStamp]:
         """Stamps still waiting, oldest first."""
         return sorted(self.store.load(), key=lambda x: x.queued_at)
@@ -306,6 +371,9 @@ class Stamper:
 
     def _send(self, wire: bytes) -> tuple[str, Any, Any]:
         headers = {"Content-Type": "application/octet-stream", "X-API-Key": self.api_key}
+        idem = stamp_idempotency_key(wire)
+        if idem:
+            headers["Idempotency-Key"] = idem
         try:
             status, raw = self._post(f"{self.api_url}/v1/stamp", headers, wire, self.timeout_s)
         except TimeoutError:
@@ -325,6 +393,28 @@ class Stamper:
             return "retry", f"http {status}", None
         self._last_next = str(body.get("next") or "")
         return "refused", str(body.get("reject_reason") or body.get("error") or f"http {status}"), status
+
+
+_IDEM_OK = re.compile(r"^[\x21-\x7e]{1,255}$")
+
+
+def stamp_idempotency_key(body: bytes) -> Optional[str]:
+    """The Idempotency-Key for the bytes about to be sent, the same on every retry, so a stamp
+    retried or signed again after a crash is billed once. A blind request: hex of mu, which is
+    fixed for a message and key. A full NQ2 or NQ3 wire: "<message id>.<signer key id>". Other
+    formats: None (the service then dedupes on the wire's hash alone)."""
+    if len(body) == BLIND_REQUEST_SIZE and body[0] == BLIND_REQUEST:
+        return body[2 + KEY_ID_SIZE:2 + KEY_ID_SIZE + MU_SIZE].hex()
+    if not body or body[0] not in (0x11, 0x12) or len(body) < 4 + 2 * KEY_ID_SIZE + SIG_SIZE:
+        return None
+    sig_start = len(body) - SIG_SIZE
+    kid_start = sig_start - KEY_ID_SIZE
+    try:
+        msg = decode_body(body, kid_start - KEY_ID_SIZE)
+    except Exception:
+        return None
+    key = f"{msg['id']}.{body[kid_start:sig_start].hex()}"
+    return key if _IDEM_OK.match(key) else None
 
 
 def _wire_bytes(x: "bytes | str | dict") -> bytes:

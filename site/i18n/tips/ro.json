@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Jurnal de chitanțe",
-      "text": "Fiecare ștampilă intră într-un jurnal pe care nimeni nu îl poate modifica pe ascuns, nici noi. Chitanța dumneavoastră vine cu o dovadă că se află în jurnal și se verifică offline.",
-      "src": "d03f25640886"
+      "text": "Fiecare ștampilă intră într-un jurnal în care se vede orice modificare a istoriei pe care ați văzut-o deja, chiar dacă o facem noi. Chitanța dumneavoastră vine cu o dovadă că se află în jurnal și se verifică offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Registru de chei",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Ancorarea marcajelor de timp",
-      "text": "În fiecare oră, o amprentă a întregului jurnal de chitanțe este înregistrată la servicii publice externe de marcare temporală, astfel încât nici noi nu l-am putea rescrie fără să se vadă. Încă nu este disponibil.",
-      "src": "7f5b1f9fa144"
+      "text": "În fiecare oră, o amprentă a întregului jurnal de chitanțe este înregistrată la servicii publice externe de marcare temporală, astfel încât nici noi nu l-am putea rescrie fără să se vadă.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Evaluarea mesajelor",

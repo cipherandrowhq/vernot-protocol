@@ -39,7 +39,7 @@
       return t.split(new RegExp(`(${ws.join("|")})`, "gi")).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
     };
 
-    const toc = document.querySelector(".toc-side"), suggest = document.querySelector(".help-suggest");
+    const tocs = [...document.querySelectorAll(".toc-side, .toc-m")], toc = tocs.length ? { set hidden(v) { tocs.forEach(t => { t.hidden = v; }); } } : null, suggest = document.querySelector(".help-suggest");
     const chips = [...filter.querySelectorAll("button")];
     const label = { "": "All", doc: "Docs", blog: "Blog" };
     let sel = -1;

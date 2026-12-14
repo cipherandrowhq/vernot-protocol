@@ -1,0 +1,371 @@
+/* Home page as a short paper (the "Whitepaper" study Louis picked on 9 Dec 2026).
+   Loaded after home.css on the home page only. The build (paperize in build.mjs) wraps the home body in
+   .pp with a numbered contents list; nothing here changes copy. Site tokens keep light and dark working.
+   Green still means verified and red refused; no accent bars or rules in brand green. */
+:root{--pp-serif:"Source Serif 4",Georgia,"Times New Roman",serif;--pp-fig:var(--panel);--pp-dim:light-dark(#737370,#8c8e93)}
+
+.pp{display:grid;grid-template-columns:232px minmax(0,760px);gap:clamp(28px,4vw,72px);justify-content:center;padding:0 max(4vw,16px,env(safe-area-inset-right,0px)) 0 max(4vw,16px,env(safe-area-inset-left,0px))}
+
+/* contents */
+.pp-toc{position:sticky;top:var(--pp-head,64px);align-self:start;max-height:calc(100vh - var(--pp-head,64px));overflow:auto;padding:40px 4px 32px;font-size:14px;line-height:1.45}
+.pp-toc summary{list-style:none;font-weight:600;font-size:13px;color:var(--soft);margin-bottom:10px;pointer-events:none}
+.pp-toc summary::-webkit-details-marker{display:none}
+.pp-toc ol{list-style:none;margin:0;padding:0}
+.pp-toc a{display:flex;gap:10px;padding:7px 10px;border-radius:6px;color:var(--soft);text-decoration:none}
+.pp-toc a span{color:var(--pp-dim);min-width:1.4em;font-variant-numeric:tabular-nums}
+.pp-toc a:hover{color:var(--ink)}
+.pp-toc a[aria-current="true"]{color:var(--ink);background:var(--panel);font-weight:600}
+
+/* the paper column */
+.pp-main{padding:0 0 88px;font-family:var(--pp-serif);font-size:18px;line-height:1.7;counter-reset:sec}
+.pp-main .wrap{max-width:none;margin:0}
+.pp-main .hm-hero,.pp-main .hm-band,.pp-main .hm-demo-band,.pp-main .band{padding:0;border:0;background:none;color:inherit}
+.pp-main section,.pp-main .hm-band+.hm-band:not(.hm-dark):not(.hm-open){margin-top:72px;scroll-margin-top:calc(var(--pp-head,64px) + 20px);border-top:0}
+.pp-main section.hm-hero{margin-top:0;padding-top:44px;text-align:start}
+.pp-main section.hm-demo-band{margin-top:40px}
+.pp-main .hm-eng{margin:0;padding:0;background:none;border:0}
+
+/* headings: serif, numbered like a paper */
+.pp-main h1,.pp-main h2,.pp-main h3,.pp-main h4{font-family:var(--pp-serif);letter-spacing:-.01em}
+.pp-main .hm-hero h1{font-size:clamp(38px,4.8vw,58px);line-height:1.08;font-weight:600;letter-spacing:-.02em;max-width:18ch;margin:0}
+.pp-main section:not(.hm-hero):has(h2){counter-increment:sec}
+.pp-main section h2,.pp-main .hm-band h2{font-size:clamp(26px,2.6vw,30px);line-height:1.2;font-weight:600;letter-spacing:-.01em;max-width:none;margin:0}
+.pp-main section:not(.hm-hero) h2::before{content:counter(sec) "\2002";color:var(--pp-dim);font-weight:400}
+.pp-main h3{font-size:20px;line-height:1.35;font-weight:600}
+.pp-main .kicker{font:500 12px/1 "Geist",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:0 0 12px}
+
+/* hero: subtitle in italics, the lede as an abstract box */
+.pp-main .hm-tag{font:italic 400 21px/1.45 var(--pp-serif);color:var(--soft);margin:14px 0 0;letter-spacing:0}
+.pp-main .hm-tag+.hm-lede,.pp-main .hm-lede{margin:28px 0 0;max-width:none;padding:22px 24px;background:var(--pp-fig);border-radius:4px;font-size:19px;line-height:1.6;color:var(--ink)}
+.pp-main .hm-hero .actions{justify-content:flex-start;margin-top:24px}
+.pp-main .btn.hm-big{min-height:46px;padding:0 20px;font-size:15px}
+.pp-main .hm-hero .small{margin-top:14px}
+
+/* body text */
+.pp-main p,.pp-main li{max-width:none}
+.pp-main .lede,.pp-main .soft{font-size:18px;line-height:1.7}
+.pp-main h2+.soft,.pp-main h2+.lede,.pp-main h2+p{margin-top:14px}
+.pp-main .small,.pp-main .note,.pp-main table,.pp-main .actions,.pp-main button,.pp-main .btn,.pp-main [role=tab]{font-family:"Geist",system-ui,sans-serif}
+.pp-main .small{font-size:14px;line-height:1.55}
+.pp-main .split,.pp-main .h-build,.pp-main .hm-open-g{display:block}
+.pp-main .split>*+*,.pp-main .h-build>*+*,.pp-main .hm-open-g>*+*{margin-top:14px}
+
+/* the demo is Figure 1 */
+.pp-main .hd{border:0;border-radius:4px;background:var(--pp-fig);padding:clamp(16px,2.4vw,24px)}
+.pp-main .hd-dot{background:var(--bg)}
+.pp-main .hd-out{background:var(--bg)}
+.pp-main .hd,.pp-main .mx-pick,.pp-main .mx-grid,.pp-main .lv{font-family:"Geist",system-ui,sans-serif}
+.pp-main .hd h1,.pp-main .hd p.hd-vh{font-family:"Geist",system-ui,sans-serif}
+.pp-main .note{border-left:0;border-inline-start:2px solid var(--rule);padding-left:0;padding-inline-start:12px}
+
+/* outcomes and steps read as lists, not cards */
+.pp-main .hm-three{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:22px}
+.pp-main .hm-three>div{padding:0;border:0;background:none}
+.pp-main .hm-three h3{font-size:19px;margin:0}
+.pp-main .hm-three p{margin-top:4px}
+.pp-main .hm-num{display:none}
+.pp-main .hm-dark,.pp-main .hm-dark h2,.pp-main .hm-dark h3,.pp-main .hm-dark p,.pp-main .hm-dark a{color:var(--ink)}
+.pp-main .hm-dark p{color:var(--ink)}
+.pp-main .hm-steps{display:block;margin:18px 0 0;padding-inline-start:1.3em;list-style:decimal}
+.pp-main .hm-steps li{display:list-item;margin-top:12px;padding:0;border:0;background:none}
+.pp-main .hm-steps li::marker{font-weight:600}
+.pp-main .hm-steps svg{display:none}
+.pp-main .hm-steps h3{display:inline;font-size:inherit;margin:0}
+.pp-main .hm-steps h3::after{content:". "}
+.pp-main .hm-steps p{display:inline;margin:0}
+.pp-main .hm-more{margin-top:14px;font-family:"Geist",system-ui,sans-serif;font-size:15px}
+
+/* tabs: underline, like the study */
+.pp-main [role=tablist]{display:flex;flex-wrap:wrap;gap:0;margin:22px 0 16px;border-bottom:1px solid var(--rule)}
+.pp-main [role=tab]{min-height:44px;padding:0 14px;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;font-size:15px;color:var(--soft);cursor:pointer}
+.pp-main [role=tab][aria-selected=true]{background:none;color:var(--ink);border-bottom-color:var(--ink)}
+.pp-main .hm-ind:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:16px;border:0;border-radius:0;padding:0;background:none}
+.pp-main .hm-ind h3{margin:0}
+.pp-main .hm-msg{background:var(--pp-fig);border-radius:4px}
+
+/* code and figures */
+.pp-main .win{margin-top:22px;border-radius:4px}
+.pp-main pre,.pp-main code{font-family:"Geist Mono",ui-monospace,Menlo,monospace}
+.pp-main .mx-grid{grid-template-columns:minmax(0,1fr)}
+.pp-main .mx-panel,.pp-main .mx-side>figure,.pp-main .hm-oc{border-radius:4px}
+.pp-main .lv{grid-template-columns:minmax(0,1fr)}
+.pp-main table{font-size:14px;line-height:1.5}
+.pp-main thead th{border-bottom-color:var(--ink)}
+.pp-main .hm-oc{margin-top:40px;padding:22px 24px;background:var(--pp-fig);border:0}
+
+/* footer band: the Block V builds itself in 3D (assets/paper.js); a still V when there is no WebGL */
+.vfoot{position:relative;overflow:hidden;isolation:isolate;background:var(--panel);border-top:1px solid var(--rule);min-height:560px}
+.vf-stage{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;opacity:0;transition:opacity .5s}
+.vfoot.gl .vf-stage{opacity:1}
+.vf-still{position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:flex-end;padding-inline-end:12vw;transition:opacity .5s}
+.vf-still .vmark{width:min(24vw,240px);height:auto}
+.vfoot.gl .vf-still{opacity:0}
+.vf-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,var(--panel) 0%,color-mix(in srgb,var(--panel) 94%,transparent) 36%,transparent 62%)}
+[dir=rtl] .vf-shade{background:linear-gradient(270deg,var(--panel) 0%,color-mix(in srgb,var(--panel) 94%,transparent) 36%,transparent 62%)}
+.vf-in{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:110px max(4vw,16px) 96px;pointer-events:none}
+.vf-in a{pointer-events:auto}
+.vf-in>*{max-width:540px}
+.vf-kick{font:500 13px/1 "Geist",system-ui,sans-serif;letter-spacing:.08em;color:var(--soft);margin:0 0 18px}
+.vf-big{font:600 clamp(34px,4.4vw,54px)/1.08 var(--pp-serif);letter-spacing:-.02em;margin:0 0 16px;color:var(--ink)}
+.vf-sub{font:italic 18px/1.6 var(--pp-serif);color:var(--soft);margin:0}
+.vf-in .actions{margin-top:28px}
+.pp-foot{background:var(--panel);border-top:0}
+
+/* review fixes, 11 Dec: tables fit the column, links and badges without green lines, one type family per card */
+.pp-main a{text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+.pp-main a.btn{text-decoration:none}
+.pp-main section:not(.hm-hero) h2{padding-inline-start:1.05em;text-indent:-1.05em}
+.pp-main .cmp{width:100%}
+.pp-main .cmp thead th{white-space:normal}
+.pp-main .cmp td,.pp-main .cmp th{padding-inline:10px}
+.pp-main .hm-oc th[scope=row]{white-space:normal;width:28%}
+.pp-main .hm-oc-h{line-height:1.25}
+.pp-main .scroll+p,.pp-main .cmp-wrap+p{margin-top:12px}
+.pp-main .hd p.hd-vh{font-size:22px;line-height:1.3}
+.pp-main .lv h3,.pp-main .lv h4{font-family:"Geist",system-ui,sans-serif}
+.pp-main .mx-legend li{grid-template-columns:12px minmax(0,1fr) auto}
+.pp-main .mx-legend span{text-align:end}
+.pp-main .small .tag{margin:0 6px 0 0;vertical-align:baseline;line-height:1.3}
+.pp-main .tag.soon{border-color:var(--rule);background:none}
+.pp-main [role=tablist]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.pp-main [role=tablist]::-webkit-scrollbar{display:none}
+.pp-main [role=tab]{flex:none;white-space:nowrap}
+.pp-main .btn.hm-big{text-align:center;justify-content:center;line-height:1.25;padding-block:8px}
+.pp-toc a:focus-visible{outline-offset:-2px}
+/* the site animates details closing; here it must close at once so a jump lands where it should */
+.pp-toc details::details-content{transition:none}
+/* the demo messages are English on every page; keep their punctuation in place in RTL */
+.pp-main .hd-pkt p,.pp-main .hd-out{unicode-bidi:plaintext}
+/* Arabic and Hebrew: no fake italics, no letter-spacing (it breaks joined letters), no monospace for words */
+[dir=rtl] .pp-main .hm-tag,[dir=rtl] .vf-sub{font-style:normal}
+[dir=rtl] .pp-main .kicker,[dir=rtl] .pp-main .mx-g,[dir=rtl] .vf-kick,[dir=rtl] .foot h4,[dir=rtl] .pp-main .lv h3{letter-spacing:0}
+[dir=rtl] .pp-main .lv-tag,[dir=rtl] .pp-main .lv-cost{letter-spacing:0;font-family:inherit}
+@media (min-width:881px){.vf-in>*{max-width:min(540px,44vw)}}
+
+@media (max-width:1000px){
+  .pp{grid-template-columns:minmax(0,1fr);gap:0}
+  .pp-toc{position:static;max-height:none;padding:20px 0 0;overflow:visible}
+  .pp-toc details{border:1px solid var(--rule);border-radius:8px;padding:0 12px}
+  .pp-toc summary{pointer-events:auto;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:0;font-size:14px}
+  .pp-toc summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translateY(-3px)}
+  .pp-toc details[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+  .pp-toc ol{padding-bottom:8px}
+  .pp-toc a{min-height:44px;align-items:center}
+  .pp-main #see-it button{min-height:44px}
+  .pp-main section.hm-hero{padding-top:28px}
+}
+@media (max-width:880px){
+  .vfoot{min-height:0}
+  .vf-stage{height:320px;bottom:auto}
+  .vf-still{height:320px;bottom:auto;justify-content:center;padding:0}
+  .vf-still .vmark{width:140px}
+  .vf-shade,[dir=rtl] .vf-shade{background:linear-gradient(180deg,transparent 0,transparent 240px,var(--panel) 320px)}
+  .vf-in{padding-top:290px;padding-bottom:56px}
+}
+@media (max-width:600px){
+  .pp-main{font-size:17px}
+  .pp-main .hm-lede,.pp-main .hm-tag+.hm-lede{font-size:18px;padding:18px}
+  .pp-main section{margin-top:56px}
+  .pp-main .hm-oc{padding:18px 14px}
+  .pp-main .hm-oc table{min-width:520px}
+  .pp-main .hd button{padding-inline:14px}
+}
+
+/* ---------- every other page (12 Dec): docs, posts, tools and the blog list read as the same paper ----------
+   paper.css loads last on every page. The build marks a numbered page with .pp-num (docs main, post main)
+   and numbers the "On this page" list to match; the spec and pages that number their own headings opt out. */
+.docs{gap:clamp(28px,4vw,64px)}
+.side h4{font:600 13px/1.3 "Geist",system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--ink);margin:26px 0 6px}
+.side h4:first-of-type{margin-top:0}
+.side a{padding:6px 10px;line-height:1.4}
+
+/* reading columns: serif text and headings; tools, tables, code and buttons stay in Geist */
+.doc,.pp-art{font-family:var(--pp-serif);font-size:18px;line-height:1.7}
+.doc h1,.doc h2,.doc h3,.doc h4,.pp-art h1,.pp-art h2,.pp-art h3,.pp-plain h1,.pp-plain h2,.pp-plain h3,.hero-wide h1,.post-row h3{font-family:var(--pp-serif);letter-spacing:-.01em}
+.doc h1,.pp-art h1,.pp-plain h1,.hero-wide h1{font-weight:600;line-height:1.08;letter-spacing:-.02em}
+.doc h1,.pp-art h1{font-size:clamp(36px,4.4vw,52px)}
+.doc h2,.pp-art h2{font-size:clamp(24px,2.4vw,30px);line-height:1.2;font-weight:600}
+.doc h3,.pp-art h3{font-size:20px;line-height:1.35;font-weight:600}
+.doc .lede,.pp-plain .lede,.pp-art .lede,.hero-wide .lede{font-family:var(--pp-serif)}
+.doc :is(.small,.note,table,.actions,button,.btn,.card,.cols,.plans,.calc,.page-tools,form,input,select,textarea,label,figcaption,.tag,.next,.hosted-note,.crumbs,details>summary),
+.pp-art :is(.small,.note,table,.actions,button,.btn,.page-tools,.crumbs,.meta,.read-in,figcaption,.tag),
+.pp-plain :is(.small,.note,table,.actions,button,.btn,.crumbs,.read-in){font-family:"Geist",system-ui,sans-serif}
+.doc pre,.doc code,.pp-art pre,.pp-art code{font-family:"Geist Mono",ui-monospace,Menlo,monospace}
+.doc table,.pp-art table{font-size:15px}
+.doc .card h3,.doc .card h4,.doc .plan h3{font-family:"Geist",system-ui,sans-serif;letter-spacing:0}
+
+/* numbered sections, like the home page */
+/* the build writes each number into its heading (.pp-n), the same number as the contents list, so a heading
+   inside a closed details or a hidden tab cannot shift the count */
+.pp-n{color:var(--pp-dim);font-weight:400}
+
+/* notes and boxes: grey rules, never a green bar */
+.note{border-left:0;border-inline-start:2px solid var(--rule);padding-left:0;padding-inline-start:12px}
+.doc .card,.doc pre,.doc .win{border-radius:4px}
+
+/* "On this page" on docs pages: the numbered list from the home page */
+.toc-side p{font:600 13px/1.3 "Geist",system-ui,sans-serif;color:var(--soft);margin:0 0 10px}
+.toc-side ul{border:0;padding:0}
+.toc-side a{display:flex;gap:8px;padding:6px 8px;border-radius:6px;line-height:1.4}
+.toc-side a span{color:var(--pp-dim);min-width:1.3em;font-variant-numeric:tabular-nums}
+.toc-side ul:not(.num) a span{display:none}
+.toc-side a.on{color:var(--ink);background:var(--panel);font-weight:600}
+
+/* blog posts: contents on the left, the article as the paper column */
+.pp-art{padding:0 0 88px;min-width:0}
+.pp-art .band.post-band{display:block;padding:40px 0 0;border:0;background:none}
+.pp-art article.post{margin:0;max-width:none}
+.pp-art .post h1{max-width:20ch}
+.pp-art .post h2{margin-top:1.8em}
+.pp-art .post .meta{font-size:15px}
+.pp-art h2+p{margin-top:12px}
+.pp-art .post .tldr{background:var(--pp-fig);border:0;border-radius:4px;padding:22px 24px;margin:0 0 32px;font-size:19px;line-height:1.6}
+.pp-art .post .tldr h2{font:600 12px/1 "Geist",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin:0 0 12px}
+.pp-art .post blockquote{border-left:0;border-inline-start:2px solid var(--rule)}
+.pp-art .post-close{background:var(--pp-fig);border:0;border-radius:4px;padding:20px 24px;font-family:"Geist",system-ui,sans-serif}
+.pp-art .qa h3{font-size:19px}
+.pp-art .qa .a{max-width:none}
+.pp-post .pp-toc:empty{padding:0}
+
+/* tool pages, the blog list and 404 */
+.pp-plain .crumbs{font-size:14px}
+.post-row h3{font-weight:600}
+.post-row:hover h3{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+[dir=rtl] .pp-art .post .tldr h2{letter-spacing:0}
+@media (max-width:1000px){
+  .pp-art .band.post-band{padding-top:24px}
+}
+@media (max-width:600px){
+  .doc,.pp-art{font-size:17px}
+  .pp-art .post .tldr{font-size:17px;padding:18px}
+}
+
+/* ---------- page review fixes (12 Dec): one review per page, desktop and phone ---------- */
+/* numbered headings hang: a wrapped line starts under the words, not under the number */
+.pp-num h2:has(>.pp-n){padding-inline-start:1.45em}
+.pp-n{display:inline-block;min-width:1.45em;margin-inline-start:-1.45em}
+/* headings never take the sans "small" style, and figures and widgets inside a reading column stay in Geist */
+.doc h2.small{font:600 clamp(24px,2.4vw,30px)/1.2 var(--pp-serif);color:var(--ink)}
+.doc :is(.sc,.sx,.fb-card,.fb-legend,.fb-keys,.ind-sizes,.ind-checks,.help-results,.help-topics,.help-suggest,.hc-table,.stack,.tabs,.pg-wire,.toc-m),
+.pp-art :is(.hc-table,.stack,.sc,.sx){font-family:"Geist",system-ui,sans-serif}
+.doc .help-topic h2{font:600 18px/1.3 "Geist",system-ui,sans-serif;letter-spacing:0}
+/* anchors land below the sticky header at any header height (paper.js measures it into --pp-head) */
+:is(main,.pp-art) :is(h2,h3,section,tr,.qa,.ind)[id],.fl-stage{scroll-margin-top:calc(var(--pp-head,64px) + 24px)}
+.doc tr:target td{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+/* no third column when a docs page has no "On this page" list */
+@media (min-width:1240px){.docs:not(:has(.toc-side)){grid-template-columns:220px minmax(0,1fr)}}
+.toc-side[hidden],.toc-m[hidden]{display:none!important}
+/* the same numbered list on tablets and phones, above the first section */
+.toc-m{margin:0 0 28px;border:1px solid var(--rule);border-radius:8px;padding:0 12px;font:14px/1.4 "Geist",system-ui,sans-serif}
+.toc-m summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:600;cursor:pointer;list-style:none}
+.toc-m summary::-webkit-details-marker{display:none}
+.toc-m summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translateY(-3px)}
+.toc-m[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.toc-m ol{list-style:none;margin:0;padding:0 0 8px}
+.toc-m a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px;color:var(--soft);text-decoration:none;border-radius:6px}
+.toc-m a:hover{color:var(--ink);background:var(--panel)}
+.toc-m a span{color:var(--pp-dim);min-width:1.4em;font-variant-numeric:tabular-nums}
+.toc-m ol:not(.num) a span{display:none}
+@media (min-width:1240px){.toc-m{display:none}}
+/* code: the Copy button sits in its own strip above the first line, solid, and is a full tap target on phones */
+.code-wrap>pre{padding-top:42px;padding-right:20px}
+.code-copy{opacity:1;top:8px}
+.doc td code,.pp-art td code{overflow-wrap:normal}
+/* stacked tables on phones: the label in its own cell, the value as one line of text */
+@media (max-width:600px){.stack td{display:block;text-align:start}.stack td::before{display:block;text-align:start;font-size:13px}}
+/* tables scroll inside their box; a soft edge shows there is more, and they keep a gap below */
+.doc .scroll,.pp-art .scroll{margin-bottom:1.2em;background:linear-gradient(90deg,var(--bg) 30%,transparent) left/24px 100% no-repeat local,linear-gradient(270deg,var(--bg) 30%,transparent) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 14%,transparent),transparent) left/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 14%,transparent),transparent) right/10px 100% no-repeat scroll}
+.doc table,.pp-art table{line-height:1.45}
+/* a list called "ticks" in the handoff page is a list, not the home page's ruler decoration */
+.doc ul.ticks{position:static;display:block;height:auto;background:none;opacity:1}
+/* no green accent bars anywhere: comparison cells, help results, receipt steps, the drop zone */
+.hc-table .yes,.hc-table .part,.hc-table .nope{border-left:0;padding-left:0}
+.hc-table .yes::before,.hc-table .part::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:8px;vertical-align:.1em;background:var(--ok)}
+.hc-table .part::before{background:var(--warn,#9a5b00)}
+.hc-table td:nth-child(2),.hc-table th:nth-child(2){background:var(--panel)}
+.help-results a.on{box-shadow:none}
+.vw-step,.vw-step.ck-pass,.vw-step.ck-warn{border-left-width:1px;border-left-color:var(--rule)}
+.ck-dropmsg{border-color:var(--rule)}
+.sx-hex span{color:var(--soft)}
+/* tool pages */
+#ck-receipt-box::details-content{transition:none}
+.pg-wire pre,.pg-wire pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+.pg-wire summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+pre.agent-prompt code,pre.repo-rules code{white-space:pre-wrap;overflow-wrap:anywhere}
+.pp-plain .read{max-width:760px;font-family:var(--pp-serif);font-size:18px;line-height:1.7}
+.pp-plain .read h2{margin-top:1.8em}.pp-plain .read h3{margin-top:1.3em}.pp-plain .read h2+h3{margin-top:.6em}
+.pp-plain .read :is(.small,.actions,.btn,code,table){font-family:"Geist",system-ui,sans-serif}
+.pp-plain .read code{font-family:"Geist Mono",ui-monospace,monospace}
+.post-row p{max-width:68ch}
+/* footer band text lines up with the page and footer columns */
+.vf-in{padding-inline:max(5vw,16px)}
+@media (min-width:1340px){.vf-in{padding-inline:0;max-width:1240px}}
+.read-in a{unicode-bidi:isolate}
+.pt-split .pt-more{border-left:0;border-inline-start:1px solid var(--rule);border-radius:0;border-start-end-radius:8px;border-end-end-radius:8px}
+/* tap targets on phones */
+@media (max-width:760px){
+  .pt-copy,.pt-more{min-height:44px}.pt-more{min-width:44px}
+  .code-copy{min-height:34px;padding:6px 12px;top:4px}
+  .code-wrap>pre{padding-top:46px}
+  .say-btn{width:44px;height:44px}
+  .next a{display:inline-block;padding-block:11px}
+  .pp-foot li a{display:inline-block;padding-block:5px}
+  .help-filter button,.help-suggest button,.tabs button,.ind-jump a,.fl-tgt button,.fl-pause,.fl-a{min-height:44px}
+  #ck-out .ck-copy{min-height:44px;min-width:44px;padding-inline:12px}
+}
+/* Arabic and Hebrew: no negative tracking, no monospace footer headings; CJK titles use the full column, no fake italics */
+[dir=rtl] :is(h1,h2,h3,h4,.vf-big){letter-spacing:0}
+[dir=rtl] .foot h4{font-family:"Geist",system-ui,sans-serif;letter-spacing:0}
+:is(:lang(ja),:lang(zh),:lang(ko)) .pp-art .post h1{max-width:none}
+:is(:lang(ja),:lang(zh),:lang(ko),:lang(th),:lang(hi)) :is(.vf-sub,.pp-main .hm-tag){font-style:normal}
+:is(:lang(ar),:lang(th),:lang(hi)) :is(.pp-art h1,.doc h1,.post-row h3,.vf-big){line-height:1.35}
+.doc .ind-handoffs .cols{font:15px/1.55 "Geist",system-ui,sans-serif}
+/* the 3D canvas and the band differ by a shade, which showed as faint vertical bands under the text: cover the text side fully */
+@media (min-width:881px){
+  .vf-shade{background:linear-gradient(90deg,var(--panel) 0 46%,transparent 64%)}
+  [dir=rtl] .vf-shade{background:linear-gradient(270deg,var(--panel) 0 46%,transparent 64%)}
+}
+
+/* Folds (content/fold.mjs + paper.js): closed on phones, open and inert on wider screens. */
+details[data-fold]>summary{list-style:none;cursor:pointer}
+details[data-fold]>summary::-webkit-details-marker{display:none}
+.fold>summary{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:20px 0 0;padding:0 18px;border:1px solid var(--rule);border-radius:999px;font:500 15px "Geist",sans-serif;color:var(--ink)}
+.fold>summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.fold[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.fold[open]>summary{margin-bottom:16px}
+/* Row folds: a question or title as a full-width row with a chevron (FAQ answers, industry examples). */
+.rowf{border-bottom:1px solid var(--rule)}
+.rowf>summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0}
+.rowf>summary>*{margin:0!important}
+.rowf>summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--soft);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.rowf[open]>summary::after{transform:rotate(-135deg)}
+/* Yes / partly / no grid: phones only, the full table shows on wider screens. */
+.dotm{display:none}
+@media(min-width:901px){
+details[data-fold]>summary{cursor:default}
+.fold>summary{display:none}
+.rowf{border-bottom:0}.rowf>summary{display:block;padding:0}.rowf>summary::after{display:none}
+}
+@media(max-width:900px){
+.dotm{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(var(--dotm-cols),minmax(0,1fr));align-items:center;margin-top:24px;border:1px solid var(--rule);border-radius:16px;overflow:hidden;font-size:14px}
+.dotm>*{padding:10px 6px;border-top:1px solid var(--rule);text-align:center;align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:52px}
+.dotm>:first-child{border-top:0}
+.dotm>b{justify-content:flex-start;text-align:left;padding-left:14px;font-weight:600}
+.dotm>.dotm-h{font-size:11.5px;line-height:1.25;color:var(--soft);align-items:flex-end;min-height:0;border-top:0}
+.dotm-v{grid-template-columns:minmax(0,2.2fr) repeat(var(--dotm-cols),minmax(0,1fr));font-size:13px}
+.dotm-v>.dotm-h span{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;max-height:9.5em}
+.dotm-v>*{padding:8px 3px;min-height:44px}
+.dotm-v>b{padding-left:12px;font-weight:500;line-height:1.3}
+.dotm-yes{color:var(--ok);font-weight:800;font-size:16px}
+.dotm-part i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.6px solid var(--soft);background:linear-gradient(90deg,var(--soft) 50%,transparent 50%);vertical-align:middle}
+.dotm-no,.dotm-unk{color:var(--soft)}
+.dotm .hl{background:var(--ok-bg,color-mix(in srgb,var(--ok) 10%,transparent))}
+.rowf>summary>h3{font-size:18px}
+}
+.dotm-key{display:none}
+@media(max-width:900px){.dotm-key{display:block;margin-top:10px}.dotm-key .dotm-part{font-style:normal}}
+.ind-code>summary code{font-weight:700}
+/* Phones: a plain table with four or more columns scrolls sideways instead of squeezing to a word per line. */
+@media(max-width:600px){.scroll>table:not([class]):has(tr>:nth-child(4)){min-width:600px}}
+@media(max-width:900px){.dotm-v{grid-template-columns:minmax(0,2.8fr) repeat(var(--dotm-cols),minmax(0,1fr))}.dotm-v>b{font-size:12.5px}}

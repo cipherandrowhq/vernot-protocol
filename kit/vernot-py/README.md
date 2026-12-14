@@ -53,8 +53,27 @@ print(receiver.verify(envelope, from_=me.key_id).reject_reason)  # replay
 `new_message(type, content)` fills in the id, the timestamp (`YYYY-MM-DDTHH:MM:SS.sssZ`, which
 `datetime.isoformat()` does not produce) and the empty signature. `type` is one of
 `vernot.MESSAGE_TYPES`; `content` is text, so send structured data as `json.dumps(...)`. Act only
-on a result where `verified` is true, and look up the sender's key from a source you trust, never
-from the message.
+on a result where `actionable` is true (`verified`, plus the sender and recipient you expect), always
+pass `from_`, and look up the sender's key from a source you trust, never from the message.
+
+To give another process your public key, save it as JSON and read it back:
+
+```python
+import json
+from vernot import KeyRecord
+
+text = json.dumps(public_record(me, "my-agent", "my-company").to_json())   # send or save this
+peer = KeyRecord.from_json(json.loads(text))                               # then Vernot(identity, [peer])
+```
+
+In TypeScript the helpers are `keyRecordToJson` and `keyRecordFromJson`. The Python `secret_key` is the
+32 byte seed; the TypeScript `secretKey` is the full 2,560 byte key. Move keys between languages as the
+seed (`create_identity(seed=...)`, `createIdentity({ seed })`).
+
+The replay guard keeps what it has seen in memory, in one process. Run one verifier per agent, or one
+process, and note that a restart forgets it: a message accepted before the restart can be accepted again
+until it is older than the 5 minute window. The TypeScript guard has a shared store and a
+`notBeforeMs` floor for this; the Python guard does not yet.
 
 ## 4. Wrap your MCP client or server (1 line each)
 
@@ -141,7 +160,21 @@ report.ok, report.problems, report.unanswered_calls
 ```
 
 A changed, missing, reordered or copied-in record fails the check, and so does a trail whose
-key has since been revoked. Address the records to an auditor with `to=auditor_key_id`.
+key has since been revoked. A trail with its last records cut off still passes the default check,
+because nothing says more was coming. Close the trail with `trail.seal()` when the run ends and check with
+`verify_trail(records, peers, require_sealed=True)`: a trail with no closing record then fails. Address the records to an auditor with `to=auditor_key_id`.
+
+Without a framework, record a trail by hand:
+
+```python
+from vernot import Trail
+
+trail = Trail(v, path="trail.jsonl")
+trail.call("call-1", "place_order", {"sku": "1182", "qty": 40})   # key pairs the result with the call
+trail.result("call-1", {"status": "ok"})
+trail.output("Ordered 40 units.")
+trail.seal()                                                        # the closing record
+```
 
 The trail needs no service. Optional hosted stamps: register the agent's key once, then stamp
 (the API key needs the keys scope; an unregistered key gets `key_unknown`). Steps and every
@@ -161,6 +194,12 @@ To share a trail without its content, record it with `redactable=True` (on `Trai
 SHA-256 digests, and the values sit beside each record. `redact_trail(records)` drops the values
 and salts; the copy still passes `verify_trail`, and the salt stops anyone checking guesses
 against a digest. Tool names, order and errors stay signed in the clear.
+
+Salted values are hashed through JCS, so they must be I-JSON: integers stay within
++-(2^53 - 1), in both SDKs. Media and infrastructure callers should pass 64-bit byte counts,
+frame offsets and IDs as decimal strings (`"9007199254740993"`); a larger integer is refused
+(`not_ijson`). `check_value_digest(value, salt, signed)` returns `ok`, `bad_salt`,
+`digest_mismatch` or `not_ijson`, and `verify_trail` reports the same codes.
 
 What this proves: these records were signed by this key, in this order, and none were changed,
 reordered or removed from before the last record. Records cut off the end are not detected by
@@ -192,12 +231,26 @@ Everything above works with no account. If you also want an independent, timesta
 for a message, see [STAMPING.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-py/STAMPING.md), which covers the stamp queue and checking a
 receipt offline.
 
+To check saved receipts with no network, one at a time or a whole folder, use the `vernot`
+command this package installs (or `python -m vernot`). Same options, output and exit codes as
+the TypeScript command:
+
+```sh
+vernot verify receipt 1234.json --wire 1234.wire --trust trust.json [--anchors anchors.json] [--require-anchor] [--json]
+vernot verify dir receipts/ --wires wires/ --trust trust.json [--warn-missing-wires]
+```
+
+Each receipt reads `ok`, `ok, wire missing` (valid, but you cannot show what was signed),
+`wire mismatch`, or a failure code. With `--anchors`, a receipt is also dated by two or more
+RFC 3161 time-stamps under pinned TSA keys (and a Rekor entry when trust.json pins the anchor
+key). What to save and the trust.json format: `docs/vernot/VERIFY-WITHOUT-CLOUD.md`.
+
 ## Check the caller's SPIFFE ID
 
 ```python
 from vernot import check_spiffe_caller
 
-r = rx.verify(envelope)
+r = rx.verify(envelope, from_=planner_key_id)
 c = check_spiffe_caller(r, peer_spiffe_id, {"spiffe://acme.com/planner": [planner_key_id]})
 if not c.ok: refuse(c.reason)       # signer_not_caller, no_binding, untrusted_domain, ...
 ```

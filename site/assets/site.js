@@ -3,7 +3,7 @@
   const calc = document.getElementById("calc");
   if (calc) {
     const r = calc.dataset;
-    const FREE = +r.free, BASE = +r.base, TIER = +r.tier, BULK = +r.bulk, TIER2 = +r.tier2, BULK2 = +r.bulk2, SCORE = +r.score;
+    const FREE = +r.free, BASE = +r.base, TIER = +r.tier, BULK = +r.bulk, TIER2 = +r.tier2, BULK2 = +r.bulk2, TIER3 = +r.tier3 || Infinity, BULK3 = +r.bulk3, TIER4 = +r.tier4 || Infinity, BULK4 = +r.bulk4, SCORE = +r.score;
     const slider = document.getElementById("calc-volume");
     const scoring = document.getElementById("calc-scoring");
     const founding = document.getElementById("calc-founding");
@@ -19,10 +19,12 @@
       const paid = Math.max(0, n - FREE);
       const atBase = Math.min(paid, Math.max(0, TIER - FREE));
       const atBulk = Math.max(0, Math.min(n, TIER2) - TIER);
-      const atTop = Math.max(0, n - TIER2);
-      let c = atBase / 1000 * BASE + atBulk / 1000 * BULK + atTop / 1000 * BULK2;
+      const atTop = Math.max(0, Math.min(n, TIER3) - TIER2);
+      const atTier3 = Math.max(0, Math.min(n, TIER4) - TIER3);
+      const atTier4 = Math.max(0, n - TIER4);
+      let c = atBase / 1000 * BASE + atBulk / 1000 * BULK + atTop / 1000 * BULK2 + atTier3 / 1000 * BULK3 + atTier4 / 1000 * BULK4;
       const s = scoring && scoring.checked ? paid / 1000 * SCORE : 0;
-      return { atBase, atBulk, atTop, verify: c, score: s };
+      return { atBase, atBulk, atTop, atTier3, atTier4, verify: c, score: s };
     }
     function render() {
       const n = toVol(+slider.value);
@@ -35,6 +37,8 @@
       if (k.atBase) parts.push(fmtN(k.atBase) + " at $" + BASE.toFixed(2) + " per 1,000");
       if (k.atBulk) parts.push(fmtN(k.atBulk) + " at $" + BULK.toFixed(2) + " per 1,000");
       if (k.atTop) parts.push(fmtN(k.atTop) + " at $" + BULK2.toFixed(2) + " per 1,000");
+      if (k.atTier3) parts.push(fmtN(k.atTier3) + " at $" + BULK3.toFixed(2) + " per 1,000");
+      if (k.atTier4) parts.push(fmtN(k.atTier4) + " at $" + BULK4.toFixed(2) + " per 1,000");
       if (k.score) parts.push("scoring " + fmt$(k.score));
       if (half < 1) parts.push("founding price, 50% off");
       outSum.textContent = parts.join(" + ");
@@ -146,7 +150,7 @@ document.querySelectorAll('[role="tablist"]').forEach(list => {
   btn.addEventListener("click", () => set(btn.getAttribute("aria-expanded") !== "true"));
   nav.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { set(false); btn.focus(); } });
-  matchMedia("(min-width:761px)").addEventListener("change", e => { if (e.matches) set(false); });
+  matchMedia("(min-width:1101px)").addEventListener("change", e => { if (e.matches) set(false); });
 })();
 
 // Say it: plays data-audio if set, else the browser voice reading data-say.
@@ -188,16 +192,37 @@ document.querySelectorAll('[role="tablist"]').forEach(list => {
     menu.querySelector('[data-ask="claude"]').href = "https://claude.ai/new?q=" + encodeURIComponent(prompt);
     menu.querySelector('[data-ask="chatgpt"]').href = "https://chatgpt.com/?q=" + encodeURIComponent(prompt);
   }
-  // "On this page": mark the section in view.
+  // "On this page": mark the section being read, the last heading above a line under the sticky header.
+  // Measured from every heading on each scroll frame (an observer only reports the headings that changed, so a
+  // short section clicked in the list lost the mark to the next one). A click marks its own link until the scroll ends.
   const links = [...document.querySelectorAll(".toc-side a")];
-  if (links.length && "IntersectionObserver" in window) {
-    const byId = new Map(links.map(a => [decodeURIComponent(a.hash.slice(1)), a]));
-    const io = new IntersectionObserver(es => {
-      const hit = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (hit) { links.forEach(a => a.classList.remove("on")); byId.get(hit.target.id)?.classList.add("on"); }
-    }, { rootMargin: "-80px 0px -65% 0px" });
-    byId.forEach((_, id) => { const h = document.getElementById(id); if (h) io.observe(h); });
+  if (links.length) {
+    const heads = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const mark = i => links.forEach((a, j) => { a.classList.toggle("on", j === i); if (j === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+    let pinned = -1, raf = 0, unpin = 0;
+    const line = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pp-head")) || 64) + 40;
+    const spy = () => {
+      raf = 0;
+      if (pinned >= 0) return mark(pinned);
+      const y = line(); let cur = -1;
+      heads.forEach((h, i) => { if (h && h.getClientRects().length && h.getBoundingClientRect().top <= y) cur = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && cur >= 0) { const last = heads.findLastIndex(h => h && h.getClientRects().length && h.getBoundingClientRect().top < innerHeight); if (last > cur) cur = last; }
+      mark(cur);
+    };
+    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(spy); clearTimeout(unpin); unpin = setTimeout(() => { pinned = -1; spy(); }, 160); }, { passive: true });
+    links.forEach((a, i) => a.addEventListener("click", () => { pinned = i; mark(i); clearTimeout(unpin); unpin = setTimeout(() => { pinned = -1; }, 1200); }));
+    spy();
   }
+  // A contents link to a heading inside a closed <details> (format comparison's byte-by-byte part) opens it, then jumps.
+  document.addEventListener("click", e => {
+    const a = e.target.closest(".toc-side a, .toc-m a, .pp-toc a"); if (!a) return;
+    const t = document.getElementById(decodeURIComponent(a.hash.slice(1))), d = t && t.closest("details:not([open])");
+    if (!d) return;
+    e.preventDefault(); d.open = true;
+    requestAnimationFrame(() => { t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); history.pushState(null, "", a.hash); });
+  });
+  // The phone list closes after a jump.
+  document.querySelectorAll(".toc-m a").forEach(a => a.addEventListener("click", () => { a.closest("details").open = false; }));
 }
 
 // Header search: loads search.json once and filters titles, headings and text as you type. ⌘K or / opens it.

@@ -160,10 +160,10 @@ proof = session.flush()</code></pre>
 <tr><th scope="row"><code>stamp()</code> in background mode</td><td>0.07 ms</td><td></td></tr>
 <tr><th scope="row"><code>SessionStamper.add</code></td><td>0.4 ms</td><td></td></tr>
 </tbody></table></div>
-<p class="small">TypeScript runs ML-DSA in JavaScript (@noble/post-quantum); Python uses the cryptography library. Run <code>npx tsx benchmark/latency-sign-verify.ts</code> in the reference repo for your own numbers. VERNOT Cloud can also collect stamps for a short window and sign them as one batch; a batched receipt checks offline the same way. Background stamps and session stamps come with the next SDK release.</p>
+<p class="small">TypeScript runs ML-DSA in JavaScript (@noble/post-quantum); Python uses the cryptography library. Run <code>npx tsx benchmark/latency-sign-verify.ts</code> in the reference repo for your own numbers. VERNOT Cloud can also collect stamps for a short window and sign them as one batch; a batched receipt checks offline the same way. Background stamps and session stamps are in the SDK from 0.2.1.</p>
 
 <h2>How is it billed?</h2>
-<p>Signing and verifying are free, in any mode. If you use VERNOT Cloud stamps or the receipt log, each message counts as one, whether it was signed alone, in a batch or in a stream. A batch of 1,000 log lines is 1,000 stamps. See <a href="${SITE.cloud}/pricing.html">pricing</a>.</p>
+<p>Signing and verifying are free, in any mode. We count stamps: each message logged with its own receipt is one stamp, however it arrives (alone, in a batch, in a stream, or many in one call). Stamping a chain head or Merkle root (session stamps, trail ends) is one stamp and covers everything under it; you then keep the items and their proofs yourself. Stamp each item when you want each item to have its own receipt. See <a href="${SITE.cloud}/pricing.html">pricing</a>.</p>
 
 <h2>What does the receiver learn?</h2>
 <p>A batch proof shows hashes of other messages in the same batch. They reveal the batch size and that the messages share a signer, not their content. A stream checkpoint covers only that stream.</p>

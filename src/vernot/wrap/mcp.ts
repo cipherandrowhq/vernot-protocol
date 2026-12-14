@@ -214,7 +214,7 @@ export class VernotMcpTransport implements McpTransport {
         // Unsigned: drop vernot.* members, so any that reach the tool were signed.
         return this.onmessage?.(p._meta ? { ...m, params: { ...p, _meta: unsignedMeta(p._meta) } as unknown as Record<string, unknown> } : m, extra);
       }
-      const r = await this.v.verify(env);
+      const r = await this.v.verify(env, { anySender: true });
       if (!r.verified) return this.inner.send(this.refuse(m.id!, r.rejectReason ?? "bad_signature"));
       const b = await bindToolCall(p, r.msg, r.envelopeFormat ?? "NQ2");
       if (!b.ok) return this.inner.send(this.refuse(m.id!, b.reason));
@@ -237,7 +237,7 @@ export class VernotMcpTransport implements McpTransport {
         if (require && p.uri !== KEYS_RESOURCE_URI) return this.inner.send(this.refuse(m.id!, "signature_required"));
         return this.onmessage?.(m, extra);
       }
-      const r = await this.v.verify(env);
+      const r = await this.v.verify(env, { anySender: true });
       if (!r.verified) return this.inner.send(this.refuse(m.id!, r.rejectReason ?? "bad_signature"));
       const b = bindResourceRead(p, r.msg, r.envelopeFormat ?? "NQ2");
       if (!b.ok) return this.inner.send(this.refuse(m.id!, b.reason));
@@ -249,7 +249,7 @@ export class VernotMcpTransport implements McpTransport {
       const env = p?._meta?.[MCP_META_KEY];
       // An unsigned list request gets the plain list: a client that requires signatures refuses it.
       if (env === undefined) return this.onmessage?.(m, extra);
-      const r = await this.v.verify(env);
+      const r = await this.v.verify(env, { anySender: true });
       if (!r.verified) return this.inner.send(this.refuse(m.id!, r.rejectReason ?? "bad_signature"));
       const b = bindToolsList(p, r.msg, r.envelopeFormat ?? "NQ2");
       if (!b.ok) return this.inner.send(this.refuse(m.id!, b.reason));
@@ -270,7 +270,7 @@ export class VernotMcpTransport implements McpTransport {
         const res = m.result as unknown as ToolsListResult;
         const env = res._meta?.[MCP_META_KEY];
         if (env === undefined) return this.onmessage?.(require ? this.refuse(m.id!, "signature_required") : m, extra);
-        const r = await this.v.verify(env);
+        const r = await this.v.verify(env, { anySender: true });
         if (!r.verified) return this.onmessage?.(this.refuse(m.id!, r.rejectReason ?? "bad_signature"), extra);
         const b = await bindToolsListResultChecked(res, r.msg, vid, r.envelopeFormat ?? "NQ2",
           { signer: { keyId: r.keyId, agentId: r.agentId, owner: r.owner }, expected: { keyIds: [this.opts.to!] } });
@@ -281,7 +281,7 @@ export class VernotMcpTransport implements McpTransport {
         const res = m.result as unknown as ResourceReadResult;
         const env = res._meta?.[MCP_META_KEY];
         if (env === undefined) return this.onmessage?.(require ? this.refuse(m.id!, "signature_required") : m, extra);
-        const r = await this.v.verify(env);
+        const r = await this.v.verify(env, { anySender: true });
         if (!r.verified) return this.onmessage?.(this.refuse(m.id!, r.rejectReason ?? "bad_signature"), extra);
         const b = await bindResourceResultChecked(res, uri, r.msg, vid, r.envelopeFormat ?? "NQ2",
           { signer: { keyId: r.keyId, agentId: r.agentId, owner: r.owner }, expected: { keyIds: [this.opts.to!] } });
@@ -293,7 +293,7 @@ export class VernotMcpTransport implements McpTransport {
       if (env === undefined) {
         return this.onmessage?.(require ? this.refuse(m.id!, "signature_required") : m, extra);
       }
-      const r = await this.v.verify(env);
+      const r = await this.v.verify(env, { anySender: true });
       if (!r.verified) return this.onmessage?.(this.refuse(m.id!, r.rejectReason ?? "bad_signature"), extra);
       const expected = { keyIds: [this.opts.to!] };
       const b = await bindToolResultChecked(res, r.msg, vid, r.envelopeFormat ?? "NQ2", { signer: { keyId: r.keyId, agentId: r.agentId, owner: r.owner }, expected });

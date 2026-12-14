@@ -1,0 +1,31 @@
+{
+  "src": "dafa9a305429",
+  "title": "Tự xác minh biên nhận mà không cần chúng tôi: cần lưu gì nếu VERNOT Cloud không còn",
+  "seoTitle": "Xác minh biên nhận VERNOT ngoại tuyến: cần lưu gì và cách kiểm tra một biên nhận hoặc cả thư mục mà không cần VERNOT Cloud",
+  "description": "Biên nhận là một tuyên bố đã ký cùng bằng chứng Merkle, nên kiểm tra được bằng khóa công khai và các tệp bạn giữ. Cần lưu gì ngay bây giờ, cách kiểm tra một biên nhận hoặc cả thư mục ngoại tuyến, và bạn mất gì nếu dịch vụ dừng.",
+  "summary": "Biên nhận được xây dựng để tồn tại lâu hơn dịch vụ. Hãy lưu bảy thứ ngay bây giờ và việc kiểm tra chạy trên máy của chính bạn.",
+  "tldr": "<p>Biên nhận là một tuyên bố đã ký cùng bằng chứng bao gồm Merkle theo một checkpoint log đã ký. Mọi thứ cần để kiểm tra nó chỉ là khóa công khai và các tệp bạn giữ, nên nó vẫn kiểm tra được nếu VERNOT Cloud ngừng phản hồi, đổi chủ hoặc bạn rời đi. Hãy lưu các wire bạn ký, các biên nhận, một tệp tin cậy (trust file), bản ghi khóa của những người ký của bạn và một snapshot thu hồi. Khi đó lệnh <code>vernot</code>, sẽ có trong bản phát hành tiếp theo, kiểm tra một biên nhận hoặc cả thư mục hoàn toàn ngoại tuyến. Bạn mất các dấu mới và các thu hồi sau snapshot cuối của bạn, không mất gì khác. Hãy lưu cả các bản ghi neo.</p>",
+  "body": "\n<h2>Cần lưu gì và lấy từ đâu</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Lưu</th><th scope=\"col\">Vì sao</th></tr></thead><tbody>\n<tr><td>Mọi wire bạn ký</td><td>Biên nhận chỉ chứa một hash. Chỉ bạn có thông điệp</td></tr>\n<tr><td>Mọi biên nhận</td><td>Chứng thực (attestation), chữ ký, bằng chứng bao gồm và checkpoint</td></tr>\n<tr><td>Một tệp tin cậy</td><td>Khóa công khai của attester, log biên nhận, registry và log thu hồi. Endpoint trust-keys mở trả về một tệp như vậy</td></tr>\n<tr><td>Bản ghi khóa của những người ký của bạn</td><td>Mỗi khóa agent có được tin cậy tại thời điểm của biên nhận hay không</td></tr>\n<tr><td>Snapshot của feed thu hồi</td><td>Các thu hồi được ghi lại trước khi dịch vụ biến mất</td></tr>\n<tr><td>Các bản ghi neo</td><td>Dấu thời gian bên ngoài trên các checkpoint của nhật ký, để thời gian của một biên nhận không chỉ dựa vào khóa của chúng tôi</td></tr>\n\n</tbody></table></div>\n<p>Hãy lưu wire và biên nhận ngay khi phát sinh, bản ghi khóa khi một khóa được thêm hoặc xoay, và feed cùng các bản neo hằng ngày. Giữ các bản sao ở nơi chúng tôi không kiểm soát.</p>\n\n<h2>Kiểm tra một biên nhận hoặc một thư mục</h2>\n<p>Lệnh <code>vernot</code> sẽ có trong bản phát hành tiếp theo. Cho đến lúc đó, nó chạy từ mã nguồn SDK, và <code>verifyReceipt</code> trong SDK TypeScript kiểm tra một biên nhận cùng wire của nó.</p>\n<pre><code>vernot verify receipt 1234.json --wire 1234.wire --trust trust.json\n1234.json  ok  log_index 1234  attested 2026-12-11T17:53:14.971Z</code></pre>\n<p>Theo thứ tự, việc kiểm tra gồm: khóa attester và trạng thái của nó tại thời điểm biên nhận, chữ ký chứng thực, wire có đúng là wire được chứng thực hay không (với biên nhận mù, wire được chuyển thành yêu cầu mù của nó bằng khóa công khai của người ký và so sánh SHA-256 của <code>mu</code> ), trạng thái khóa của người ký, chữ ký của chính người ký trên wire, bằng chứng bao gồm và checkpoint đã ký.Với <code>--anchors</code>, nó còn kiểm tra hai hoặc nhiều token RFC 3161 của các cơ quan đã ghim, và một mục Sigstore Rekor nếu bạn chỉ định.</p>\n<pre><code>vernot verify dir receipts/ --wires wires/ --trust trust.json\n0.json  ok  log_index 0  attested 2026-12-11T17:53:14.971Z\n2.json  ok, wire missing  log_index 2  attested 2026-12-11T17:53:15.012Z\n3 receipts: 2 ok, 1 wire missing, 0 wire mismatch, 0 failed</code></pre>\n<p>Wire được khớp theo digest, nên tên tệp không quan trọng. Biên nhận thiếu wire vẫn hợp lệ, và mã thoát là 1 trừ khi bạn truyền <code>--warn-missing-wires</code>. Wire không khớp được báo là <code>wire mismatch</code>.</p>\n\n<h2>Bạn mất gì và giữ gì</h2>\n<ul>\n<li>Bạn giữ mọi biên nhận đang có, miễn là bạn giữ các tệp nêu trên.Các bản neo đã tạo vẫn tiếp tục ghi ngày cho chúng.</li>\n<li>Bạn mất các dấu mới, checkpoint mới và các bản neo mới.</li>\n<li>Một khóa bị thu hồi sau snapshot feed cuối của bạn được đánh giá bằng những gì bạn đã lưu. Kết quả cho biết feed được kiểm tra lần cuối khi nào.</li>\n</ul>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Lệnh <code>vernot</code> chưa có trong một gói đã phát hành. Hiện nay nó chạy từ mã nguồn SDK, và <code>verifyReceipt</code> trong SDK TypeScript mở kiểm tra một biên nhận và wire của nó. SDK Python có cùng lệnh trong mã nguồn và sẽ phát hành cùng bản PyPI tiếp theo.</li>\n<li>Xác nhận Bitcoin của một tệp OpenTimestamps không được kiểm tra ngoại tuyến.</li>\n\n<li>Một trình xác minh phân giải khóa trực tiếp từ registry được lưu trữ sẽ thất bại theo hướng an toàn (fail closed) khi không truy cập được nó. Hãy ghim các khóa bạn phụ thuộc vào.</li>\n</ul>\n<p>Liên quan: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">dấu chứng minh điều gì</a> · <a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">log biên nhận</a>.</p>",
+  "faq": [
+    [
+      "Kiểm tra biên nhận có gọi VERNOT Cloud không?",
+      "Không. Việc kiểm tra chạy ngoại tuyến dựa trên tệp tin cậy, biên nhận và wire bạn đã lưu. Nó không bao giờ gọi VERNOT Cloud hay bất kỳ dịch vụ nào khác."
+    ],
+    [
+      "Điều quan trọng nhất cần lưu là gì?",
+      "Wire của mọi thông điệp bạn ký. Biên nhận chỉ chứa một hash, và với dấu mù chúng tôi không bao giờ thấy thông điệp. Không có wire, biên nhận vẫn hợp lệ, nhưng bạn không thể chứng minh đã ký gì."
+    ],
+    [
+      "Tôi mất gì nếu VERNOT Cloud biến mất?",
+      "Các dấu mới, checkpoint mới và anchor mới, cùng các thu hồi được ghi sau snapshot feed cuối của bạn. Các biên nhận bạn đang giữ vẫn kiểm tra được."
+    ],
+    [
+      "Lệnh vernot đã được phát hành chưa?",
+      "Chưa dưới dạng gói. Hiện nay nó chạy từ mã nguồn SDK, và verifyReceipt trong SDK TypeScript thực hiện cùng phép kiểm tra cho một biên nhận. Lệnh Python sẽ có trong bản phát hành tiếp theo của gói vernot; bản 0.2.1 đã phát hành không có lệnh này."
+    ],
+    [
+      "Phần Bitcoin của một anchor có được kiểm tra ngoại tuyến không?",
+      "Không. Lệnh chỉ kiểm tra cấu trúc của tệp OpenTimestamps và in ra lệnh ots verify để chạy bằng client OpenTimestamps."
+    ]
+  ]
+}

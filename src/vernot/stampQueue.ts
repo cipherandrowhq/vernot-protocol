@@ -19,6 +19,7 @@
  * receipt (refused, cap reached, queue full) is counted in stats().dropped and passed to onError.
  */
 import { blindStampRequest } from "./receipts/blind";
+import { stampIdempotencyKey } from "./receipts/idempotency";
 import type { AnyEnvelope } from "./sdk";
 
 
@@ -45,6 +46,19 @@ export type StampOutcome =
   | { status: "rejected"; reason: string; httpStatus: number; /** What to do, from the service (e.g. register the key). */ next?: string }
   | { status: "cap_reached"; message?: string }
   | { status: "queue_full"; id: string };
+
+/** Result of stampMany: every message is stamped (one stamp each), or none is, except after an outage part way. */
+export type StampManyOutcome =
+  | { status: "stamped"; receipts: Array<{ receipt: unknown; duplicate?: true }>; stampsThisMonth?: number }
+  /** Nothing was logged or counted. `failures` names the messages the service refused. */
+  | { status: "rejected"; reason: string; httpStatus: number; failures: Array<{ index: number; code: string }> }
+  /** Not enough of this month's stamps left for all the new messages: nothing was logged or counted. */
+  | { status: "cap_reached"; message?: string }
+  /** The service failed. `stamped` holds the messages already logged (counted); send the same messages again, they come back as duplicates, unbilled. */
+  | { status: "unavailable"; reason: string; stamped: Array<{ index: number; receipt: unknown }> };
+
+/** Most messages the service takes in one stamp-many request. */
+export const STAMP_MANY_MAX = 100;
 
 export interface StamperConfig {
   /** API base, e.g. https://api.vernot.dev */
@@ -221,6 +235,54 @@ export class Stamper {
     (this.wake as { unref?: () => void }).unref?.();
   }
 
+  /**
+   * Stamps up to 100 messages in one request (POST /api/vernot/stamp-many): the wires of a batch (0x14)
+   * or the wires from `streamStampWires`. Each new message is one stamp. The whole request is checked
+   * first: one bad wire or too little cap left refuses all of it. Not queued: on `unavailable`, send
+   * the same wires again. More than 100 wires go as several requests in order, stopping at the first
+   * one that is not `stamped` (earlier requests stay stamped; their receipts are in `receipts`).
+   */
+  async stampMany(wires: Uint8Array[]): Promise<StampManyOutcome> {
+    if (wires.length === 0) throw new Error("stampMany: no wires");
+    const receipts: Array<{ receipt: unknown; duplicate?: true }> = [];
+    let stampsThisMonth: number | undefined;
+    for (let i = 0; i < wires.length; i += STAMP_MANY_MAX) {
+      const r = await this.sendMany(wires.slice(i, i + STAMP_MANY_MAX), i);
+      if (r.status !== "stamped") return r.status === "unavailable" ? { ...r, stamped: [...receipts.map((x, k) => ({ index: k, receipt: x.receipt })), ...r.stamped] } : r;
+      receipts.push(...r.receipts);
+      stampsThisMonth = r.stampsThisMonth;
+    }
+    return { status: "stamped", receipts, stampsThisMonth };
+  }
+
+  private async sendMany(wires: Uint8Array[], offset: number): Promise<StampManyOutcome> {
+    const f = this.cfg.fetch ?? fetch;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), this.cfg.timeoutMs * 3);
+    let res: Response;
+    try {
+      res = await f(`${this.cfg.apiUrl.replace(/\/+$/, "")}/api/vernot/stamp-many`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": this.cfg.apiKey },
+        body: JSON.stringify({ wires: wires.map(b64) }),
+        signal: ctl.signal,
+      });
+    } catch (e) {
+      return { status: "unavailable", reason: ctl.signal.aborted ? "timeout" : `network: ${(e as Error).message}`, stamped: [] };
+    } finally {
+      clearTimeout(t);
+    }
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (res.ok && body?.stamped === true) return { status: "stamped", receipts: body.receipts as never, stampsThisMonth: body.stamps_this_month as number | undefined };
+    if (res.status === 402) return { status: "cap_reached", message: body?.message as string | undefined };
+    if (res.status === 429 || res.status >= 500) {
+      const items = ((body?.stamped_items ?? []) as Array<{ index: number; receipt: unknown }>).map((x) => ({ index: x.index + offset, receipt: x.receipt }));
+      return { status: "unavailable", reason: `http ${res.status}`, stamped: items };
+    }
+    const failures = ((body?.failures ?? []) as Array<{ index: number; code: string }>).map((x) => ({ index: x.index + offset, code: x.code }));
+    return { status: "rejected", reason: String(body?.reject_reason ?? body?.error ?? `http ${res.status}`), httpStatus: res.status, failures };
+  }
+
   /** Stamps still waiting, oldest first. */
   async pending(): Promise<QueuedStamp[]> {
     return [...(await this.store.load())].sort((a, b) => a.queuedAt - b.queuedAt);
@@ -278,13 +340,15 @@ export class Stamper {
 
   private async send(wire: Uint8Array): Promise<Sent> {
     const f = this.cfg.fetch ?? fetch;
+    const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey);
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), this.cfg.timeoutMs);
     let res: Response;
     try {
       res = await f(`${this.cfg.apiUrl.replace(/\/+$/, "")}/v1/stamp`, {
         method: "POST",
-        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey },
+        // Same key on every retry of this message, so a re-signed or retried stamp is billed once.
+        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}) },
         body: wire,
         signal: ctl.signal,
       });

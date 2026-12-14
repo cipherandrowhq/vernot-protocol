@@ -49,7 +49,7 @@ async function main() {
     const payment = fromHeader<PaymentPayloadLike>(got.header);
     const echo = echoMatches(payment, got.declared);
     const wire = requestWire(payment)!;
-    const r = await v.verify(toEnvelope(wire));
+    const r = await v.verify(toEnvelope(wire), { anySender: true });
     const bound = r.verified ? await bindRequest(payment, REQ, r.msg, r.envelopeFormat as "NQ2") : { ok: false as const, reason: r.rejectReason };
     // The same payment with a different body must not bind.
     const other = r.verified ? await bindRequest(payment, { ...REQ, body: te.encode("{}") }, r.msg, "NQ2") : null;
@@ -64,7 +64,7 @@ async function main() {
   if (mode === "check-response") {
     const got = JSON.parse(readFileSync(arg, "utf8")) as { header: string; request_id: string };
     const s = fromHeader<SettlementLike>(got.header);
-    const r = await v.verify(responseInfo(s)!.response);
+    const r = await v.verify(responseInfo(s)!.response, { anySender: true });
     const check = (res: typeof RES, from: string[]) =>
       bindResponse(s, res, r.msg, got.request_id, { signer: { keyId: r.keyId }, expected: { keyIds: from } });
     console.log(JSON.stringify({
@@ -82,7 +82,7 @@ async function main() {
   }
   if (mode === "wag-check") {
     const got = JSON.parse(readFileSync(arg, "utf8")) as { env: unknown; token: string; claims: { iss: string; sub: string; exp: number } };
-    const r = await v.verify(got.env);
+    const r = await v.verify(got.env, { anySender: true });
     const bindings = { [got.claims.iss]: { [got.claims.sub]: [py.keyId] } };
     console.log(JSON.stringify({
       hash: wagTokenHash(got.token),

@@ -24,7 +24,7 @@ const rec = (k: Kp, extra: Partial<KeyRecord> = {}): KeyRecord => ({
   registered_at: "2026-12-01T00:00:00.000Z", expires_at: null, revoked_at: null, ...extra,
 });
 const msg = (): VernotJ => ({
-  id: `req_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`, type: "agent_message", content: SECRET,
+  id: `req_${crypto.randomUUID().replace(/-/g, "")}`, type: "agent_message", content: SECRET,
   confidence: null, metadata: {}, timestamp: new Date().toISOString(), signature: "",
 });
 

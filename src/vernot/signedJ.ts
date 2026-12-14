@@ -15,7 +15,7 @@ import { jcs } from "./jcs";
 import { isIJsonValue, parseIJson } from "./ijson";
 import { bytesToHex } from "./codebook";
 import { compositeSign, compositeVerify, compositePublicKey, COMPOSITE_PK_SIZE, COMPOSITE_SIG_SIZE } from "./composite";
-import { expectedSenders, judgeKey, keyAllowsFormat, resolveKey, type VerifyOptions, type VerifyResult } from "./verifier";
+import { expectedSenders, notActionable, judgeKey, keyAllowsFormat, resolveKey, type VerifyOptions, type VerifyResult } from "./verifier";
 import { NQ2_BROADCAST } from "./encoderNQ";
 import type { ReplayVerdict } from "./replayGuard";
 import { ML_DSA_LEVELS, isHigherMlDsa, type HigherMlDsa } from "./mlDsaLevels";
@@ -188,7 +188,7 @@ export async function verifySignedJ(env: unknown, opts: VerifyOptions): Promise<
     if (!replay.ok) return fail(replay.reason, keyId, replay);
   }
   return {
-    verified: true, mode: opts.mode, format: "SJ1", keyId, msg, actionable: opts.mode === "live" && senders !== null,
+    verified: true, mode: opts.mode, format: "SJ1", keyId, msg, actionable: opts.mode === "live" && senders !== null, ...notActionable(opts.mode, senders),
     agentId: rec.agent_id, owner: rec.owner, ...(ks.keyCheckedAt ? { keyCheckedAt: ks.keyCheckedAt } : {}), ...(replay ? { replay } : {}),
   };
 }

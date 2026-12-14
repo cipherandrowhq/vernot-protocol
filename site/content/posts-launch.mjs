@@ -46,7 +46,7 @@ export const LAUNCH_POSTS = [
 </ul>
 
 <h2>What doesn't a signature prove?</h2>
-<p>It proves who signed and that nothing changed. It does not prove the content is true, that the agent was allowed to say it, or that the key wasn't stolen. Those need three more pieces. You need key records you trust, looked up by key id and never taken from the message. You need revocation you can check. And for anything you may need to prove years later, you need a timestamp from an independent log, not the signer's own clock. We cover the last one in <a href="/blog/agent-receipts-proof-of-request-and-delivery.html">receipts</a>.</p>
+<p>It proves who signed and that nothing changed. It does not prove the content is true, that the agent was allowed to say it, or that the key wasn't stolen. Those need three more pieces. You need key records you trust, looked up by key id and never taken from the message. You need revocation you can check. And for anything you may need to prove years later, you need a timestamp from a log the signer does not run, not the signer's own clock. We cover the last one in <a href="/blog/agent-receipts-proof-of-request-and-delivery.html">receipts</a>.</p>
 
 <h2>Why post-quantum, and why now?</h2>
 <p>If you add signatures today, add ones that will still mean something when your records are needed. Signatures made with Ed25519 or ECDSA can be forged once a large quantum computer exists, and records are needed for years. NIST's ML-DSA (FIPS 204) is the standard post-quantum replacement. We explain it without maths in <a href="/blog/quantum-safe-signatures-explained.html">Quantum safe signatures, explained simply</a>.</p>
@@ -643,7 +643,7 @@ howToUsePost,
 <h2>What it leaves open</h2>
 <p>The Act does not say what a log must look like or how to stop it being changed. For AI agents that act on their own, the record that matters is what each agent sent and received. A plain log file can be edited by whoever runs it.</p>
 <h2>Where signed messages and receipts help</h2>
-<ul><li>Each agent signs what it sends, so the log shows who said what, and a changed line does not verify.</li><li>A receipt puts a fingerprint of the message in an append only log, so it can be shown later that the record existed at that time and has not changed since.</li><li>Anyone can check, with public keys only: an auditor does not have to trust the operator's database.</li><li>ML-DSA-44 is a NIST post-quantum signature, so the records stay checkable for as long as you keep them.</li></ul>
+<ul><li>Each agent signs what it sends, so the log shows who said what, and a changed line does not verify.</li><li>A receipt puts a hash of the message in an append only log, so it can be shown later that the record existed at that time and has not changed since.</li><li>Anyone can check, with public keys only: an auditor does not have to trust the operator's database.</li><li>ML-DSA-44 is a NIST post-quantum signature, so the records stay checkable for as long as you keep them.</li></ul>
 <p>Not legal advice. VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. More: <a href="/blog/agent-receipts-proof-of-request-and-delivery.html">how receipts work</a>.</p>
 `,
 },
