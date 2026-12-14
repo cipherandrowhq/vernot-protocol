@@ -39,8 +39,8 @@ const order = {
   confidence: null, metadata: {}, timestamp: new Date().toISOString(), signature: "",
 };
 const envelope = await buyerSide.sign(order, seller.keyId);
-const first = await sellerSide.verify(envelope);
-const again = await sellerSide.verify(envelope);
+const first = await sellerSide.verify(envelope, { from: buyer.keyId });
+const again = await sellerSide.verify(envelope, { from: buyer.keyId });
 if (!first.verified || again.verified) throw new Error("smoke: sign, verify or replay gave the wrong answer");
 console.log("smoke: signed, verified, replay refused");
 `;
@@ -61,7 +61,7 @@ console.log("smoke: browser bundle built");
 
 // Every SDK function the public docs name must ship in the package.
 // Option and field names the docs mention in backticks; not exports.
-const notSdk = new Set(["keyId", "externalMu", "checkWagCaller", "unanchored", "createIdentityFile", "checkDelegation"]);
+const notSdk = new Set(["keyId", "externalMu", "checkWagCaller", "unanchored", "createIdentityFile", "checkDelegation", "secretKey"]);
 const sdk = await import(join(app, "node_modules", pkg.name, "dist", "index.js"));
 const missing = [];
 for (const doc of ["README.md", "npm/README.md", "kit/vernot-py/PARITY.md", "kit/vernot-gateway/README.md", "kit/vernot-webhooks/SPEC.md"]) {

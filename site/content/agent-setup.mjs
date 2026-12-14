@@ -9,15 +9,15 @@ const MCP_JSON = `{\n  "mcpServers": {\n    "vernot": { "command": "npx", "args"
 
 // id, tab label, the tools it covers, whether it can run commands, and how to add the MCP server there.
 export const AGENTS = [
-  { id: "claude-code", name: "Claude Code", covers: "Claude Code in a terminal or IDE", shell: true,
+  { id: "claude-code", rulesFile: "CLAUDE.md", runNote: "Use your shell tool to run commands.", name: "Claude Code", covers: "Claude Code in a terminal or IDE", shell: true,
     mcp: `claude mcp add vernot -- npx -y ${MCP_PKG}` },
-  { id: "cursor", name: "Cursor", covers: "Cursor's agent", shell: true,
+  { id: "cursor", rulesFile: ".cursor/rules/vernot.mdc, starting with a block of ---, alwaysApply: true, ---", runNote: "Run commands in the integrated terminal.", name: "Cursor", covers: "Cursor's agent", shell: true,
     mcp: `add this to the project's Cursor MCP config (.cursor/mcp.json): {"mcpServers":{"vernot":{"command":"npx","args":["-y","${MCP_PKG}"]}}}` },
-  { id: "codex", name: "Codex", covers: "OpenAI Codex CLI and the Codex IDE extension", shell: true,
+  { id: "codex", rulesFile: "AGENTS.md", runNote: "Run commands in your sandbox. If network access is off, tell me before the install step instead of working around it.", name: "Codex", covers: "OpenAI Codex CLI and the Codex IDE extension", shell: true,
     mcp: `codex mcp add vernot -- npx -y ${MCP_PKG}` },
-  { id: "copilot", name: "GitHub Copilot", covers: "Copilot agent mode in VS Code and the Copilot coding agent", shell: true,
+  { id: "copilot", rulesFile: ".github/copilot-instructions.md", runNote: "Run commands in the terminal. If you are the Copilot coding agent, open a pull request with the new files rather than pushing to the main branch.", name: "GitHub Copilot", covers: "Copilot agent mode in VS Code and the Copilot coding agent", shell: true,
     mcp: `add this to .vscode/mcp.json: {"servers":{"vernot":{"type":"stdio","command":"npx","args":["-y","${MCP_PKG}"]}}}` },
-  { id: "other", name: "Other coding agents", covers: "Gemini CLI, Windsurf, Aider, Cline and any agent that can run commands", shell: true,
+  { id: "other", rulesFile: "AGENTS.md, or the instructions file this tool reads", runNote: "Use your shell tool to run commands.", name: "Other coding agents", covers: "Gemini CLI, Windsurf, Aider, Cline and any agent that can run commands", shell: true,
     mcp: `add a stdio MCP server named "vernot" that runs: npx -y ${MCP_PKG}` },
   { id: "chat", name: "ChatGPT, Claude or Gemini chat", covers: "chat assistants that cannot run commands on your machine", shell: false },
   { id: "mcp", name: "MCP clients", covers: "Claude Desktop, Windsurf, VS Code and other MCP clients, after you add the server", shell: false, mcpOnly: true },
@@ -120,10 +120,11 @@ ${list(rules({ cloud: false }))}`;
     if (sandbox) steps.push(`If VERNOT_API_KEY is set in the environment, stamp the message signed in step 3: decode the envelope's wire (base64url) to bytes and pass them to the SDK's Stamper (apiUrl "${api}", apiKey read from VERNOT_API_KEY). Show me the outcome's status, and the receipt if it was stamped. If it is not set, skip this and tell me how to set it from my sandbox dashboard.`);
     else steps.push("Do not stamp. Stamping uses a live API key, so I wire it into my own deployment later.");
   }
+  if (a.rulesFile) steps.push(`Offer to save standing VERNOT rules for later sessions in ${a.rulesFile}. Show me the text from ${site}/agent-setup.md (section "Keep the rules in your repo") and write it only after I say yes.`);
   steps.push(`Tell me the command to add the VERNOT MCP server here, so I can run it myself: ${a.mcp}`);
   steps.push(`Finish with a few lines: what you added, and the next step that fits this project (MCP or A2A wrappers, LangChain or OpenAI Agents hooks: ${site}/sdks.md).`);
 
-  return `Set up VERNOT in this project${cloud ? " and connect it to my VERNOT Cloud account" : ""}.
+  return `Set up VERNOT in this project${cloud ? " and connect it to my VERNOT Cloud account" : ""}. You are working in ${a.name}. ${a.runNote}
 ${intro}
 
 ${numbered(steps)}${unpublished}

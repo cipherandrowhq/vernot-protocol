@@ -5,7 +5,7 @@ import { SITE } from "./site.mjs";
 const d = SITE.postDate;
 const CLOUD = SITE.cloud;
 
-const LIMITS = `<p class="small">VERNOT proves which key signed a message, that it was not changed, who it was for and, with a stamp, when an independent party saw it. It does not make an agent's decision correct and does not by itself make you compliant with any rule. It is not yet at 1.0, has had internal reviews only and no outside audit, and has no customers in this sector yet. It signs with ML-DSA-44. Sample names and numbers are made up.</p>`;
+const LIMITS = `<p class="small">VERNOT proves which key signed a message, that it was not changed, who it was for and, with a stamp, when VERNOT Cloud first saw it. It does not make an agent's decision correct and does not by itself make you compliant with any rule. It is not yet at 1.0, has had internal reviews only and no outside audit, and has no customers in this sector yet. It signs with ML-DSA-44. Sample names and numbers are made up.</p>`;
 
 const post = (o) => ({ date: d, moreIndustry: true, ...o, body: `${o.body}\n${LIMITS}` });
 
@@ -37,7 +37,7 @@ post({
 <li>The receiver checks the signature, the recipient, freshness and replay before it acts. A changed value fails with <code>bad_signature</code>, a misrouted one with <code>recipient_mismatch</code> and a resend with <code>replay</code>.</li>
 <li>It signs its acknowledgement back, tied to the instruction, so both sides hold the same record.</li>
 </ol>
-<p>Add a <a href="${CLOUD}/how-it-works.html">stamp</a> and the pair also gets an independent timestamp, useful when an event review asks who knew what, and when.</p>
+<p>Add a <a href="${CLOUD}/how-it-works.html">stamp</a> and the pair also gets the time VERNOT Cloud first saw it, useful when an event review asks who knew what, and when.</p>
 
 <h2>What it does not do</h2>
 <ul>
@@ -73,7 +73,7 @@ post({
 <li>The executor checks signature, recipient, freshness and replay, and refuses anything that fails.</li>
 <li>It signs the result, quoting the request id, so the ticket holds both halves.</li>
 </ol>
-<p>For long-running investigations, a <a href="${CLOUD}/how-it-works.html">stamp</a> adds an independent timestamp, so the order of events does not rest on one system's clock.</p>
+<p>For long-running investigations, a <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it, so the order of events does not rest on one system's clock.</p>
 
 <h2>What it does not do</h2>
 <ul>
@@ -142,7 +142,7 @@ post({
 <li>The assistant checks the key against the title company's published keys, then checks signature, recipient and freshness.</li>
 <li>Any change to the account or amount fails with <code>bad_signature</code>, and the assistant stops and flags it.</li>
 </ol>
-<p>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds an independent timestamp, useful if a dispute turns on which instructions were sent first.</p>
+<p>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it, useful if a dispute turns on which instructions were sent first.</p>
 
 <h2>What it does not do</h2>
 <ul>
@@ -157,8 +157,8 @@ post({
   title: "Pharma and life sciences: signed agent records for GxP teams",
   seoTitle: "AI agents in pharma and life sciences: signed records and 21 CFR Part 11",
   description: "Life sciences teams using AI agents in labs, trials and quality need records they can trust. What signed agent messages add to a GxP record, and why they are not Part 11 electronic signatures.",
-  summary: "Which agent produced a result or recommendation, unchanged since, with an independent time.",
-  tldr: `<p>In regulated labs, trials and quality systems, records have to be attributable and unchanged. When an agent produces a result summary or a deviation recommendation, signing it with the agent's key ties the record to that agent and shows any change. An independent timestamp backs the time. These are machine signatures. They are not 21 CFR Part 11 electronic signatures, which link a record to a named person.</p>`,
+  summary: "Which agent produced a result or recommendation, unchanged since, with a stamp time.",
+  tldr: `<p>In regulated labs, trials and quality systems, records have to be attributable and unchanged. When an agent produces a result summary or a deviation recommendation, signing it with the agent's key ties the record to that agent and shows any change. A stamp shows when VERNOT Cloud first saw it. These are machine signatures. They are not 21 CFR Part 11 electronic signatures, which link a record to a named person.</p>`,
   faq: [
     ["Are VERNOT signatures 21 CFR Part 11 electronic signatures?", "No. Part 11 electronic signatures are a person's signature, with identity checks and a stated meaning such as review or approval. VERNOT signs as an agent's key. It can sit inside a validated system as part of its record, but the person's Part 11 signature is still made through that system."],
     ["How do signed agent messages relate to ALCOA+?", "They help with two of its principles, attributable and original, for what agents produce: each message names the signing key and any change breaks the signature. The rest, such as contemporaneous entry and availability, depend on your system."],
@@ -175,7 +175,7 @@ post({
 <ol>
 <li>The agent signs its output, including the hashes of the inputs it used.</li>
 <li>The reviewer's system checks the signature and keeps the signed message with the record.</li>
-<li>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds an independent timestamp and a log entry, so the time does not rest on the system that holds the record.</li>
+<li>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it and a log entry, so the time does not rest on the system that holds the record.</li>
 </ol>
 
 <h2>What it does not do</h2>
@@ -246,7 +246,7 @@ post({
 <li>The receiver checks signature, recipient, freshness and replay. A changed quantity fails with <code>bad_signature</code>; a refund sent twice fails with <code>replay</code>.</li>
 <li>It signs a confirmation tied to the request id.</li>
 </ol>
-<p>When a supplier disputes an order, a <a href="${CLOUD}/how-it-works.html">stamp</a> gives both sides an independent timestamp for when it was sent.</p>
+<p>When a supplier disputes an order, a <a href="${CLOUD}/how-it-works.html">stamp</a> gives both sides the time VERNOT Cloud first saw it.</p>
 
 <h2>What it does not do</h2>
 <ul>

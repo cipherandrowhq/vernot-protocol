@@ -48,7 +48,7 @@ export const BUILD_POSTS = [
 
 <h2>The part you cannot build in-house</h2>
 <p>Say you build all of it well. Your agents sign every step, chain each to the last, and keep a log. In a dispute, that log is still your word about your own agents. The other side has no reason to believe you did not drop a record or re-sign a trail after the fact.</p>
-<p>What settles that is a receipt from a log neither side runs: an independent timestamp, written into a tamper-evident Merkle log that anyone can audit, checkable offline against published keys. You cannot make that for yourself, for the same reason you cannot notarise your own signature. That is what <a href="${SITE.cloud}/">VERNOT Cloud</a> sells. The protocol stays open, and anyone can run a log; what matters is that it is run by someone other than the parties in the dispute.</p>
+<p>What settles that is a receipt from a log neither side runs: the time VERNOT Cloud first saw the message, written into a tamper-evident Merkle log that anyone can audit, checkable offline against published keys. You cannot make that for yourself, for the same reason you cannot notarise your own signature. That is what <a href="${SITE.cloud}/">VERNOT Cloud</a> sells. The protocol stays open, and anyone can run a log; what matters is that it is run by someone other than the parties in the dispute.</p>
 
 <h2>Side by side</h2>
 ${handoffCompareTable()}

@@ -52,6 +52,10 @@ describe("actionable needs live mode and the sender you expected", () => {
     // Any registered key verifies; without `from` nothing says it is a sender you act for.
     expect(noFrom).toMatchObject({ verified: true, actionable: false });
     expect(arch).toMatchObject({ verified: true, actionable: false });
+    // A result that is not actionable says why, so a caller does not read verified:true as "act on it".
+    expect(noFrom.notActionableReason).toBe("sender_not_named");
+    expect(arch.notActionableReason).toBe("archive_mode");
+    expect(live.notActionableReason).toBeUndefined();
   });
 
   it("refuses a message from another registered key with sender_mismatch, before touching the replay set", async () => {

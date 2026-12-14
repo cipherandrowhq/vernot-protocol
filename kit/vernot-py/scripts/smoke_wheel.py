@@ -19,9 +19,9 @@ for hybrid in (False, True):
            "signature": ""}
     env = Vernot(buyer, peers).sign(msg, seller.key_id)
     rx = Vernot(seller, peers)
-    first = rx.verify(env)
+    first = rx.verify(env, from_=buyer.key_id)
     assert first.verified and first.key_id == buyer.key_id, first
-    again = rx.verify(env)
+    again = rx.verify(env, from_=buyer.key_id)
     assert not again.verified, "replay was accepted"
 
 print(f"vernot {vernot.__version__} wheel OK: signed, verified, replay refused (ML-DSA-44 and hybrid)")

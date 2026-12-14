@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "सामग्री पर जाएँ", search: "खोजें", searchDocs: "दस्तावेज़ खोजें", menu: "मेनू",
     preview: "निजी प्रीव्यू, अभी लॉन्च नहीं हुआ।", home: "होम", blog: "ब्लॉग",
-    quickstart: "क्विकस्टार्ट", spec: "विनिर्देश", checker: "चेकर", extensions: "एक्सटेंशन", help: "सहायता",
+    quickstart: "क्विकस्टार्ट", spec: "विनिर्देश", checker: "चेकर", extensions: "एक्सटेंशन", help: "सहायता", pricing: "मूल्य",
     cta: "VERNOT Cloud वेटलिस्ट", ctaOpen: "VERNOT Cloud पाएँ",
     footAbout: "Verified Notation, उच्चारण ver·NOH: AI एजेंटों के बीच क्वांटम-सुरक्षित संदेशों के लिए एक ओपन प्रोटोकॉल।",
     footStewarded: "लेखन और संचालन:",

@@ -125,7 +125,7 @@ ${code("71-81")}
 
 <h2>What does the receipt prove?</h2>
 ${RECEIPT}
-<p>For a trade, that is the order as signed and an independent timestamp from the log, kept as hashes for the 7 years the hosted log keeps receipts.</p>`,
+<p>For a trade, that is the order as signed and the log's stamp time, kept as hashes for the 7 years the hosted log keeps receipts.</p>`,
 }),
 
 post({
@@ -144,7 +144,7 @@ post({
 <li><strong>Agent payments (x402).</strong> When an agent pays for a resource, it can sign the request it pays for and keep the server's signed answer, so there is proof of what it agreed to buy and at what price. This is a <a href="/blog/x402-signed-agent-requests.html">draft x402 extension</a>, not yet a package.</li>
 <li><strong>Trading and treasury bots.</strong> Each instruction from an agent to a trading bot or custody system is signed and addressed to one receiver. A changed, misrouted or replayed instruction is refused before anything is signed on chain.</li>
 <li><strong>A quantum safe layer on agent messages.</strong> Bitcoin and Ethereum sign with ECDSA and Solana with Ed25519. A large enough quantum computer could forge both. VERNOT signs agent messages with ML-DSA-44 (NIST FIPS 204) today, without waiting for a chain to upgrade.</li>
-<li><strong>Custody and compliance records.</strong> Custodians and exchanges need to show who told whom to move funds, and when. VERNOT Cloud receipts add an independent timestamp in an append only log. VERNOT Cloud opens in ${SITE.cloudOpens || "Q1 2027"}.</li>
+<li><strong>Custody and compliance records.</strong> Custodians and exchanges need to show who told whom to move funds, and when. VERNOT Cloud receipts add the time it first saw each message, in an append only log. VERNOT Cloud opens in ${SITE.cloudOpens || "Q1 2027"}.</li>
 </ul>
 
 <h2>What does a signed approval look like?</h2>

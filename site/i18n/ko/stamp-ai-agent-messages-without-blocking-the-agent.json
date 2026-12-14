@@ -1,0 +1,31 @@
+{
+ "src": "70e14bc71d11",
+ "title": "에이전트를 멈추지 않고 스탬프하기: 백그라운드 스탬프와 세션 스탬프",
+ "seoTitle": "VERNOT 0.2.1의 백그라운드·세션 스탬프: 네트워크를 기다리지 않고 AI 에이전트 메시지에 스탬프하기",
+ "description": "VERNOT 0.2.1은 백그라운드 스탬프와 세션 스탬프를 추가합니다. stamp()는 즉시 반환되고, 재시도 큐가 전송하며, 재시도된 요청은 한 번만 과금됩니다. 장애 시 동작과 큐가 보장하지 않는 것을 설명합니다.",
+ "summary": "서명과 검증은 네트워크를 쓰지 않습니다. 0.2.1부터는 스탬프도 그렇습니다. 장애가 나면 메시지가 아니라 영수증이 늦어집니다.",
+ "tldr": "<p>VERNOT 0.2.1은 <code>Stamper</code>에 백그라운드 모드를, 그리고 <code>SessionStamper</code>를 추가합니다. 백그라운드 모드에서 <code>stamp()</code>는 스탬프를 큐에 넣고 네트워크 호출 없이 <code>pending</code>을 반환하며, 워커가 이를 전송하고 백오프로 재시도합니다. 재시도마다 같은 <code>Idempotency-Key</code>를 보내므로, 첫 응답이 유실된 요청이 두 번 과금되지 않습니다. 세션은 시작 메시지와 종료 메시지에 스탬프하고 그 사이의 모든 메시지를 해시 체인으로 연결합니다. VERNOT Cloud가 중단되어도 메시지는 계속 나가고, 영수증이 늦게 도착합니다.</p>",
+ "body": "\n<h2>백그라운드 모드</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>큐는 지수 백오프와 지터로 재시도됩니다. 거부(잘못된 서명, 폐기된 키, 도달한 한도)는 성공할 수 없으므로 재시도하지 않습니다. 종료 시 <code>close()</code>는 보낼 시점이 된 것을 전송하고, 아직 대기 중인 건수를 반환합니다.</p>\n\n<h2>재시도는 한 번만 과금됩니다</h2>\n<p>한 메시지에 대한 모든 시도는 <code>Idempotency-Key</code>를 포함합니다. 이 키는 블라인드 스탬프에서는 <code>mu</code>의 hex이고, 전체 NQ2 또는 NQ3 스탬프에서는 메시지 ID와 서명자 키 ID입니다. ML-DSA 서명은 헤지(hedged) 방식이므로 같은 내용에 다시 서명하면 다른 바이트가 나오며, 바이트에 기반한 키는 일치하지 않습니다. 서비스는 재시도 중복 제거와 같은 기간 동안 이 키를 보관하고, 같은 키가 다른 메시지와 함께 오면 <code>409 idempotency_key_reused</code>로 응답합니다.</p>\n\n<h2>세션: 한 번의 실행 전체에 스탬프 두 개</h2>\n<p><code>SessionStamper</code>는 시작 메시지에 서명하고, 세션이 보내거나 받는 각 메시지를 해시 체인으로 연결하며(<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>, 로컬에서 네트워크 없이 처리), 이어서 개수와 체인 헤드를 명시한 종료 메시지에 서명합니다. VERNOT Cloud로 가는 것은 이 둘뿐입니다. <code>verifySession</code>은 메시지가 변경, 삭제, 추가 또는 재정렬되었다면 실패합니다. 트레일의 <code>stamp: \"ends\"</code>에도 같은 방식이 적용되며, 첫 기록과 봉인된 마지막 기록에 스탬프합니다. 세션은 스탬프 두 개로 계산됩니다.</p>\n\n<h2>장애 시 동작</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">상황</th><th scope=\"col\">응답</th><th scope=\"col\">재시도</th></tr></thead><tbody>\n<tr><td>영수증 로그가 바쁨</td><td>503, Retry-After 1 s</td><td>예</td></tr>\n<tr><td>로그 또는 증명자(attester) 중단</td><td>503, Retry-After 30 s</td><td>예</td></tr>\n<tr><td>분당 한도 초과</td><td>429</td><td>예</td></tr>\n<tr><td>월 한도 도달</td><td>402</td><td>아니요</td></tr>\n<tr><td>메시지 거부</td><td>422와 사유</td><td>아니요</td></tr>\n</tbody></table></div>\n<p>서명과 검증은 내내 계속 작동합니다. <code>required</code> 모드에서는 메시지가 영수증을 기다리며 영수증 없이는 전송되지 않으므로, 장애가 나면 그 메시지가 멈춥니다. 상대방이 영수증이 있을 때만 받아들이는 결제처럼, 스탬프되지 않은 메시지가 절대 나가면 안 되는 경우에만 사용하십시오.</p>\n\n<h2>큐를 디스크에 보관하기</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>자체 호스팅 게이트웨이는 <code>VERNOT_GATEWAY_RECEIPT_DIR</code>가 설정되면 큐를 디스크에 보관하며, 15초에서 최대 15분까지 간격을 두고 재시도합니다. 설정하지 않으면 큐는 메모리에 있으며 시작 로그에 그렇게 표시됩니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li>늦은 스탬프는 VERNOT Cloud가 메시지를 처음 본 시각을 기록하며, 이는 서명 한참 뒤일 수 있습니다. <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">스탬프가 증명하는 것</a>을 참고하십시오.</li>\n<li>메모리 큐는 종료 시 사라집니다. 큐가 가득 차면(기본 10,000건) 새 스탬프를 버리고 이를 보고합니다.</li>\n<li>서명하는 모든 wire의 사본을 직접 보관하십시오. 저희는 wire를 갖고 있지 않습니다.</li>\n</ul>\n<p>더 보기: <a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">영수증 로그</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">저희 없이 영수증 확인하기</a>.</p>",
+ "faq": [
+  [
+   "스탬프가 에이전트 루프를 느리게 하나요?",
+   "백그라운드 모드에서는 아닙니다. stamp()는 큐에 넣고 바로 반환되며, 저희 TypeScript 벤치마크에서 약 0.07 ms입니다. 서명과 검증은 원래 네트워크 호출이 없습니다."
+  ],
+  [
+   "VERNOT Cloud가 중단되면 어떻게 되나요?",
+   "기본 best_effort 모드에서는 메시지가 이미 나간 상태입니다. 영수증은 서비스가 복구된 뒤 늦게 도착합니다. 저희 쪽 중단은 Retry-After가 붙은 503이며 거부가 아니므로, 클라이언트가 재시도합니다."
+  ],
+  [
+   "재시도가 두 번 과금될 수 있나요?",
+   "아니요. 한 메시지에 대한 모든 시도가 같은 Idempotency-Key를 보내므로, 첫 응답이 유실된 재시도는 원래 영수증을 돌려받습니다."
+  ],
+  [
+   "큐에 있는 스탬프가 유실될 수 있나요?",
+   "네, 경우에 따라 가능합니다. 기본 큐는 메모리에 있으므로 프로세스가 종료될 때 큐에 남아 있던 스탬프는 사라집니다. 보관하려면 영속 저장소를 사용하십시오. 거부된 스탬프, 도달한 월 한도, 가득 찬 큐는 stats().dropped에 집계되고 onError로 전달됩니다."
+  ],
+  [
+   "세션 스탬프는 무엇을 증명하나요?",
+   "이 메시지들이 이 순서로 스탬프된 두 메시지 사이에 보관되었다는 것입니다. 각 메시지의 시각을 증명하지는 않습니다. 각 메시지의 서명은 평소처럼 따로 검증하십시오."
+  ]
+ ]
+}

@@ -178,7 +178,7 @@ describe("delegation grants (spec 12.8)", () => {
       const msg: VernotJ = { id: `call_${"ab".repeat(16)}`, type: "tool_call", content: "{}", confidence: null, metadata: {}, timestamp: new Date(at(1000)).toISOString(), signature: "" };
       for (const format of ["json", "binary"] as const) {
         const s2 = vernot({ ...s.config, format });
-        const v = await r.verify(await s2.sign({ ...msg, id: `call_${format === "binary" ? "ab" : "cd"}${"00".repeat(15)}` }, to.keyId));
+        const v = await r.verify(await s2.sign({ ...msg, id: `call_${format === "binary" ? "ab" : "cd"}${"00".repeat(15)}` }, to.keyId), { anySender: true });
         expect(v.verified).toBe(true);
         if (format === "binary") return v;
       }

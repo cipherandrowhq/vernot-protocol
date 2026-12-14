@@ -75,6 +75,14 @@ __CRUMBS__
 ${list(OPEN_ITEMS)}
 <h2>In VERNOT Cloud</h2>
 ${list(CLOUD_ITEMS)}
+<h2>Next: 0.3.0 (in the development repository, not yet published)</h2>
+<p>The packages on npm and PyPI are 0.2.1 today. 0.3.0 changes no wire format and no existing error code, but three calls now refuse input that 0.2.x accepted:</p>
+<ul>
+<li><b>Blind stamps need a random message id.</b> A message with a guessable 48 bit id is refused with <code>blind_low_entropy_id</code> when you stamp it blind. The SDKs' own ids (128 random bits) are not affected.</li>
+<li><b>Integers beyond 2^53 - 1 are refused in TypeScript</b> with <code>not_ijson</code>, instead of being rounded. Send 64 bit counts and ids as decimal strings.</li>
+<li><b>Trail problems start with a code</b> (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Match on the code, not the old wording.</li>
+</ul>
+<p>It also adds <code>vernot verify</code> (Python), which checks receipts offline from files you saved: <a href="/blog/verify-vernot-receipts-without-vernot-cloud.html">verify without VERNOT Cloud</a>.${SITE.repo ? ` Upgrade steps are in <a href="${SITE.repo}/blob/main/UPGRADING.md">UPGRADING.md</a>.` : ""}</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.${SITE.repo ? ` Every change is in the <a href="${SITE.repo}/blob/main/CHANGELOG.md">changelog</a>.` : ""}</p>
 <div class="actions"><a class="btn hot" href="/quickstart.html">Start building</a><a class="btn ghost" href="${SITE.cloud}/">VERNOT Cloud</a></div>
 </div></section>`,

@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "跳到正文", search: "搜索", searchDocs: "搜索文档", menu: "菜单",
     preview: "私有预览,尚未发布。", home: "首页", blog: "博客",
-    quickstart: "快速入门", spec: "规范", checker: "校验器", extensions: "扩展", help: "帮助",
+    quickstart: "快速入门", spec: "规范", checker: "校验器", extensions: "扩展", help: "帮助", pricing: "价格",
     cta: "加入 VERNOT Cloud 候补名单", ctaOpen: "获取 VERNOT Cloud",
     footAbout: "Verified Notation,读作 ver·NOH:一个用于 AI 智能体之间抗量子安全通信的开放协议。",
     footStewarded: "撰写并维护者",

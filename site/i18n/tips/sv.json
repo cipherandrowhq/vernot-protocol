@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Kvittologg",
-      "text": "Varje stämpel hamnar i en logg som ingen kan ändra i smyg, inte heller vi. Ditt kvitto har ett bevis på att det finns i loggen och kan kontrolleras offline.",
-      "src": "d03f25640886"
+      "text": "Varje stämpel hamnar i en logg där en ändring av historik du redan sett syns, även om det är vi som gör den. Ditt kvitto har ett bevis på att det finns i loggen och kan kontrolleras offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Nyckelregister",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Tidsstämpelförankring",
-      "text": "Varje timme registreras ett fingeravtryck av hela kvittologgen hos externa offentliga tidsstämpeltjänster, så att inte ens vi kan skriva om den utan att det syns. Inte i drift än.",
-      "src": "7f5b1f9fa144"
+      "text": "Varje timme registreras ett fingeravtryck av hela kvittologgen hos externa offentliga tidsstämpeltjänster, så att inte ens vi kan skriva om den utan att det syns.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Meddelandebedömning",

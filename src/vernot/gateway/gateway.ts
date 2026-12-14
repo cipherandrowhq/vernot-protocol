@@ -269,8 +269,16 @@ class StampRefused extends Error {
 export type GatewayHandler = ((req: Request) => Promise<Response>) & {
   /** Waits for stamps still in flight (tests, graceful shutdown). */
   drain(): Promise<void>;
-  /** Stamp settings in force after plugins' configure hooks (null: stamping off). */
-  readonly stamping: { mode: NonNullable<StampConfig["mode"]>; blind: boolean } | null;
+  /**
+   * Stamp settings in force after plugins' configure hooks (null: stamping off). `queue` says
+   * where best-effort stamps wait after an outage: "memory" is lost on restart.
+   */
+  readonly stamping: { mode: NonNullable<StampConfig["mode"]>; blind: boolean; queue: "file" | "memory" } | null;
+  /** Retries queued best-effort stamps that are due (all with force). Returns how many are still queued. */
+  retryQueued(force?: boolean): Promise<number>;
+  /** Starts retrying queued stamps on a timer (default every 15 s); stopRetries() ends it. */
+  startRetries(intervalMs?: number): void;
+  stopRetries(): void;
   /** Which tokens are set after plugins' configure hooks: the local token, and the /v1/sign token. */
   readonly tokens: { local: boolean; sign: boolean };
   /** The token check for a path, plugins' localAuth hooks included (headers only): null admits. */
@@ -490,7 +498,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     let wire: { vernot?: unknown; body?: unknown };
     try { wire = parseIJson(await res.text()) as typeof wire; } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply", status: res.status }); return problem(502, "bad_reply"); }
     if (wire?.vernot === undefined) { audit({ ...ev, outcome: "refused", reason: "signature_required", status: res.status }); return problem(502, "reply_not_signed"); }
-    const vr = await v.verify(wire.vernot);
+    const vr = await v.verify(wire.vernot, { from: r.peer! });
     const reason = !vr.verified ? vr.rejectReason ?? "bad_signature"
       : vr.keyId !== r.peer ? "wrong_signer"
         : vr.msg.type !== "task_result" || vr.msg.metadata.in_reply_to !== id || vr.msg.metadata.vernot_route !== r.name ? "binding_mismatch"
@@ -508,7 +516,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     try { wire = parseIJson(text) as typeof wire; } catch { return problem(400, "body_not_json"); }
     const ev = { route: r.name, direction: "in" as const, kind: "json" as const };
     if (wire?.vernot === undefined) { audit({ ...ev, outcome: "refused", reason: "signature_required" }); return problem(401, "signature_required"); }
-    const vr = await vin.verify(wire.vernot);
+    const vr = await vin.verify(wire.vernot, { anySender: true });
     if (!vr.verified) { audit({ ...ev, outcome: "refused", reason: vr.rejectReason ?? "bad_signature" }); return problem(403, vr.rejectReason ?? "bad_signature"); }
     const canon = jcs(wire.body ?? null);
     const ev2 = { ...ev, peer: vr.keyId, message_id: vr.msg.id, body_sha256: await sha256Hex(canon) };
@@ -751,7 +759,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
           return json({ envelope: env }, 200, await stampHeader(env));
         } catch (e) { return problem(400, (e as Error).message.split(":")[0]); }
       }
-      const r = await v.verify(b.envelope);
+      const r = await v.verify(b.envelope, { anySender: true });
       audit({ route: "v1", direction: "local", kind: "verify", outcome: r.verified ? "ok" : "refused", reason: r.rejectReason ?? undefined, peer: r.keyId || undefined, message_id: r.msg.id || undefined });
       return json(r.verified ? { verified: true, signer: { key_id: r.keyId, agent_id: r.agentId, owner: r.owner }, message: r.msg } : { verified: false, reason: r.rejectReason });
     }
@@ -789,8 +797,15 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     if (r.kind === "mcp") return mcpIn(r, req, text);
     return a2aIn(r, req, text);
   }
-  const stamping = config.stamp ? { mode: config.stamp.mode ?? "best_effort", blind: config.stamp.blind !== false } : null;
+  const stamping = config.stamp && stamper
+    ? { mode: config.stamp.mode ?? "best_effort", blind: config.stamp.blind !== false, queue: stamper.queue.volatile === false ? "file" as const : "memory" as const }
+    : null;
   const openPaths = [...new Set(plugins.flatMap((p) => p.openPaths ?? []))];
   const tokens = { local: Boolean(config.localToken), sign: Boolean(config.signToken) };
-  return Object.assign(handler, { drain: async () => { await stamper?.drain(); }, stamping, tokens, authorize: authFor, openPaths });
+  return Object.assign(handler, {
+    drain: async () => { await stamper?.drain(); }, stamping, tokens, authorize: authFor, openPaths,
+    retryQueued: async (force?: boolean) => (stamper ? stamper.retryQueued(force) : 0),
+    startRetries: (intervalMs?: number) => { if (stamper?.mode === "best_effort") stamper.start(intervalMs); },
+    stopRetries: () => { stamper?.stop(); },
+  });
 }

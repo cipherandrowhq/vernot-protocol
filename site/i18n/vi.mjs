@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "Chuyển đến nội dung", search: "Tìm kiếm", searchDocs: "Tìm trong tài liệu", menu: "Menu",
     preview: "Bản xem trước riêng tư, chưa công bố.", home: "Trang chủ", blog: "Blog",
-    quickstart: "Bắt đầu nhanh", spec: "Đặc tả", checker: "Công cụ kiểm tra", extensions: "Phần mở rộng", help: "Trợ giúp",
+    quickstart: "Bắt đầu nhanh", spec: "Đặc tả", checker: "Công cụ kiểm tra", extensions: "Phần mở rộng", help: "Trợ giúp", pricing: "Giá",
     cta: "Danh sách chờ VERNOT Cloud", ctaOpen: "Dùng VERNOT Cloud",
     footAbout: "Verified Notation, đọc là ver·NOH: một giao thức mở cho việc nhắn tin an toàn trước máy tính lượng tử giữa các AI agent.",
     footStewarded: "Do chúng tôi viết và duy trì:",

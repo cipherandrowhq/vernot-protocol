@@ -1,0 +1,31 @@
+{
+ "src": "70e14bc71d11",
+ "title": "اختم دون أن تعطّل وكيلك: الختم في الخلفية وختم الجلسات",
+ "seoTitle": "الختم في الخلفية وختم الجلسات في VERNOT 0.2.1: اختم رسائل وكلاء الذكاء الاصطناعي دون انتظار الشبكة",
+ "description": "VERNOT 0.2.1 يضيف الختم في الخلفية وأختام الجلسات: تعود stamp() فورًا، ويُحاسَب الطلب المعاد مرة واحدة. ما يحدث عند الانقطاع وما لا تعد به القائمة.",
+ "summary": "التوقيع والتحقق لا يلمسان الشبكة. ومع 0.2.1 لا يلمسها الختم أيضًا، والانقطاع يؤخّر الإيصالات لا الرسائل.",
+ "tldr": "<p>يضيف VERNOT 0.2.1 وضعًا للخلفية في <code>Stamper</code> و<code>SessionStamper</code>. في وضع الخلفية تكتفي <code>stamp()</code> بوضع الختم في القائمة وتعيد <code>pending</code> دون أي نداء شبكة؛ ويرسله عامل ويعيد المحاولة مع تراجع تدريجي. يحمل كل تكرار <code>Idempotency-Key</code> نفسه، فلا يُحاسَب مرتين الطلب الذي ضاع ردّه الأول. تختم الجلسة رسالتيها الافتتاحية والختامية وتسلسل كل ما بينهما بتجزئات متتابعة. وإذا توقف VERNOT Cloud تستمر الرسائل في الخروج وتصل الإيصالات متأخرة.</p>",
+ "body": "\n<h2>وضع الخلفية</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>تُعاد محاولة القائمة بتراجع أسّي مع عشوائية. أما الرفض (توقيع سيئ أو مفتاح ملغى أو سقف بلغه الاستخدام) فلا تُعاد محاولته أبدًا، لأنه لن ينجح. وعند الإيقاف ترسل <code>close()</code> ما حان إرساله وتعيد عدد ما بقي معلّقًا.</p>\n\n<h2>المحاولات المعادة تُحاسَب مرة واحدة</h2>\n<p>تحمل كل محاولة لرسالة واحدة <code>Idempotency-Key</code>: القيمة السداسية عشرية لـ <code>mu</code> في الختم الأعمى، ومعرّف الرسالة مع معرّف مفتاح الموقّع في ختم NQ2 أو NQ3 الكامل. توقيع ML-DSA متحوّط (hedged)، فتوقيع المحتوى نفسه مرة أخرى يعطي بايتات جديدة، ولن يطابق مفتاحٌ مبني على البايتات. تحتفظ الخدمة بالمفتاح للنافذة نفسها التي تحتفظ بها لإزالة تكرار إعادة المحاولة، وتجيب <code>409 idempotency_key_reused</code> إن وصل مفتاح واحد مع رسالة مختلفة.</p>\n\n<h2>الجلسات: ختمان لتشغيل كامل</h2>\n<p>توقّع <code>SessionStamper</code> رسالة افتتاحية، وتسلسل كل رسالة ترسلها الجلسة أو تتلقاها بتجزئات متتابعة (<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>، محليًا ودون شبكة)، ثم توقّع رسالة ختامية تسمّي العدد ورأس السلسلة. وهاتان وحدهما تذهبان إلى VERNOT Cloud. تفشل <code>verifySession</code> إن غُيّرت أي رسالة أو أُزيلت أو أُضيفت أو أُعيد ترتيبها. وينطبق الأمر نفسه على <code>stamp: \"ends\"</code> في المسار، الذي يختم السجل الأول والأخير المُغلق. تُحتسب الجلسة ختمين.</p>\n\n<h2>ماذا يحدث عند الانقطاع</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">الحالة</th><th scope=\"col\">الرد</th><th scope=\"col\">إعادة المحاولة</th></tr></thead><tbody>\n<tr><td>سجل الإيصالات مشغول</td><td>503، وRetry-After بمقدار 1 ثانية</td><td>نعم</td></tr>\n<tr><td>السجل أو المُصدِّق متوقف</td><td>503، وRetry-After بمقدار 30 ثانية</td><td>نعم</td></tr>\n<tr><td>تجاوز المعدل في الدقيقة</td><td>429</td><td>نعم</td></tr>\n<tr><td>بلوغ السقف الشهري</td><td>402</td><td>لا</td></tr>\n<tr><td>رفض الرسالة</td><td>422 مع سبب</td><td>لا</td></tr>\n</tbody></table></div>\n<p>يستمر التوقيع والتحقق في العمل طوال الوقت. وفي وضع <code>required</code> تنتظر الرسالة إيصالها ولا تُرسل بدونه، فيوقف الانقطاع هذه الرسائل. استخدمه فقط حيث يجب ألا تغادر رسالة غير مختومة، كدفعة لا يقبلها الطرف المقابل إلا بإيصال.</p>\n\n<h2>أبقِ القائمة على القرص</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>تحتفظ البوابة المستضافة ذاتيًا بقائمتها على القرص عند ضبط <code>VERNOT_GATEWAY_RECEIPT_DIR</code>، وتعيد المحاولة من 15 ثانية حتى 15 دقيقة. وبدونه تكون القائمة في الذاكرة، ويقول سجل بدء التشغيل ذلك.</p>\n\n<h2>الحدود</h2>\n<ul>\n<li>يسجّل الختم المتأخر الوقت الذي رأى فيه VERNOT Cloud الرسالة أول مرة، وقد يكون بعد توقيعها بوقت طويل. راجع <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">ما يثبته الختم</a>.</li>\n<li>تضيع قائمة الذاكرة عند الخروج. والقائمة الممتلئة (10,000 افتراضيًا) تُسقط الأختام الجديدة وتبلّغ عنها.</li>\n<li>احتفظ بنسختك من كل رسالة (wire) توقّعها. فنحن لا نملكها أبدًا.</li>\n</ul>\n<p>المزيد: <a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">سجل الإيصالات</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">فحص الإيصالات دوننا</a>.</p>",
+ "faq": [
+  [
+   "هل يبطّئ الختم حلقة وكيلي؟",
+   "ليس في وضع الخلفية. تضع stamp() الختم في القائمة وتعود، في نحو 0.07 ms في اختبارنا بلغة TypeScript. والتوقيع والتحقق لا يجريان نداء شبكة أصلًا."
+  ],
+  [
+   "ماذا يحدث إن توقف VERNOT Cloud؟",
+   "في الوضع الافتراضي best_effort تكون الرسالة قد خرجت. ويصل إيصالها متأخرًا حين تعود الخدمة. وتوقف جهتنا يعني 503 مع Retry-After، لا رفضًا أبدًا، فتعيد العملاء المحاولة."
+  ],
+  [
+   "هل يمكن أن تُحاسَب محاولة معادة مرتين؟",
+   "لا. تحمل كل محاولة لرسالة واحدة Idempotency-Key نفسه، فالمحاولة المعادة التي ضاع ردها الأول تعيد الإيصال الأصلي."
+  ],
+  [
+   "هل يمكن أن يضيع ختم في القائمة؟",
+   "نعم، في بعض الحالات. القائمة الافتراضية في الذاكرة، فالأختام التي ما زالت فيها عند خروج العملية تضيع. استخدم مخزنًا دائمًا للاحتفاظ بها. والختم المرفوض أو السقف الشهري المبلوغ أو القائمة الممتلئة يُحتسب في stats().dropped ويُمرَّر إلى onError."
+  ],
+  [
+   "ماذا يثبت ختم الجلسة؟",
+   "أن هذه الرسائل، بهذا الترتيب، كانت محفوظة بين رسالتين مختومتين. ولا يؤرّخ كل رسالة. تحقق من توقيع كل رسالة بنفسها كالمعتاد."
+  ]
+ ]
+}

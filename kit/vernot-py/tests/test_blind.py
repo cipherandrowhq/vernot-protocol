@@ -48,3 +48,29 @@ def test_stamper_sends_no_content():
     # A per-call override sends the full wire.
     st.stamp(wire, blind=False)
     assert sent[1] == wire
+
+
+def test_stamper_sends_idempotency_key():
+    """Every attempt carries one Idempotency-Key: hex mu (blind), message id + key id (full)."""
+    from vernot.stamp import stamp_idempotency_key
+    from vernot.n import decode_body
+    wire = bytes.fromhex(DOC["cases"][0]["wire"])
+    sent = []
+
+    def post(url, headers, body, timeout):
+        sent.append(headers.get("Idempotency-Key"))
+        return 503, b"{}"
+
+    st = Stamper("https://stamps.test", "k", post=post, blind=True, signer_public_key=PK)
+    assert st.stamp(wire).status == "pending"
+    st.flush(force=True)
+    req = blind_stamp_request(wire, PK)
+    assert sent == [req[34:98].hex()] * 2
+    # mu does not depend on the signature: a re-signed message gets the same key.
+    t = bytearray(wire)
+    t[-1] ^= 1
+    assert stamp_idempotency_key(blind_stamp_request(bytes(t), PK)) == sent[0]
+    # Full wire: "<id>.<signer key id>".
+    msg_id = decode_body(wire, len(wire) - 2420 - 64)["id"]
+    assert stamp_idempotency_key(wire) == f"{msg_id}.{wire[-2420 - 32:-2420].hex()}"
+    assert stamp_idempotency_key(b"\x00junk") is None

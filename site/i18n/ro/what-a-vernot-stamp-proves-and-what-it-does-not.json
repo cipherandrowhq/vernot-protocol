@@ -1,0 +1,31 @@
+{
+  "src": "f2ae921db7c5",
+  "title": "Ce dovedește o ștampilă VERNOT și ce nu dovedește",
+  "seoTitle": "Ce dovedește o ștampilă VERNOT: semnatarul, starea cheii și ora la care VERNOT Cloud a văzut mesajul prima dată",
+  "description": "O ștampilă este o chitanță de la VERNOT Cloud. Dovedește ce cheie a semnat ce octeți, că cheia era activă și când am văzut mesajul prima dată. Nu dovedește ce a fost munca, cine deținea cheia sau că mesajul e adevărat.",
+  "summary": "O chitanță, patru afirmații. Ora ștampilei este ceasul nostru, ținut de jurnal în limita a 60 de secunde și verificat din exterior prin ancore orare.",
+  "tldr": "<p>O ștampilă este o chitanță de la VERNOT Cloud pentru un mesaj semnat. Spune ce cheie a semnat ce octeți, că cheia era activă la acel moment și că VERNOT Cloud a văzut mesajul prima dată la ora respectivă. Ora este ceasul serverului nostru, nu al expeditorului, iar jurnalul de chitanțe refuză o oră care diferă cu mai mult de 60 de secunde de propriul ceas. O ștampilă nu dovedește că munca s-a făcut atunci, că conținutul este adevărat sau cine deținea cheia. În fiecare oră, servicii externe de marcare temporală datează jurnalul, așa că ora nu se bazează doar pe cuvântul nostru.</p>",
+  "body": "\n<h2>Patru afirmații într-o chitanță</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Chitanța spune</th><th scope=\"col\">Cum verificați</th></tr></thead><tbody>\n<tr><td>Această cheie a semnat exact acești octeți</td><td>Verificați semnătura, având wire-ul la îndemână</td></tr>\n<tr><td>Cheia era înregistrată și activă la ora ștampilei</td><td>Găsiți cheia singur și evaluați-o la acea oră</td></tr>\n<tr><td>VERNOT Cloud a văzut mesajul prima dată la această oră</td><td>Verificați semnătura atestatorului, dovada de includere în jurnal și punctul de control semnat</td></tr>\n<tr><td>Intrarea se află într-un jurnal în care se poate doar adăuga</td><td>Verificați dovada Merkle sub un punct de control pe care l-ați fixat</td></tr>\n</tbody></table></div>\n\n<h2>Al cui ceas</h2>\n<p>Ora este <code>attested_at</code>, luată de pe ceasul serverului nostru când se face ștampila. Expeditorul nu o furnizează. Jurnalul de chitanțe nu se încrede nici în ceasul atestatorului: refuză un <code>attested_at</code>aflat la mai mult de 60 de secunde de propriul ceas. Ambele ceasuri sunt totuși ale noastre, de aceea ancorăm și jurnalul: în fiecare oră, punctul lui de control semnat este datat de două autorități RFC 3161 și de OpenTimestamps (<a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">cum verificați una</a>). O ancoră arată că jurnalul exista până la acea oră. Nu transformă o ștampilă într-o dovadă a orei din zi mai fină decât ora.</p>\n\n<h2>Ce trimite o ștampilă oarbă</h2>\n<p>La o ștampilă oarbă, clientul calculează reprezentantul mesajului ML-DSA <code>mu</code> din FIPS 204 și trimite id-ul cheii, <code>mu</code> și semnătura. Atestatorul verifică dacă cheia a semnat <code>mu</code> și era activă, iar chitanța înregistrează SHA-256 al lui <code>mu</code>. Nu vede tipul, conținutul, id-ul mesajului, marcajul de timp sau destinatarul, deci nu poate verifica prospețimea, reluarea, destinatarul sau vreo regulă de conținut. Acestea le verifică verificatorul, care deține wire-ul.</p>\n<p>De aici decurg două reguli:</p>\n<ul>\n<li><b>Id-uri imposibil de ghicit.</b> Oricine deține o cerere oarbă poate testa un mesaj bănuit recalculând <code>mu</code>. De aceea un semnatar care ștampilează orb trebuie să folosească un id de mesaj cu cel puțin 96 de biți dintr-un CSPRNG (SDK-urile folosesc 128). Id-urile-contor, id-urile derivate și id-ul compact de 7 octeți sunt refuzate cu <code>blind_low_entropy_id</code>. Un id lung construit dintr-un contor sau un ceas nu contează.</li>\n<li><b>Păstrați wire-ul.</b> O chitanță oarbă nu dovedește nimic fără wire-ul pentru care a fost făcută, iar noi nu îl avem niciodată. Păstrați fiecare wire cât timp păstrați chitanța lui.</li>\n</ul>\n<p>Aceasta nu este o semnătură oarbă: jurnalul vede <code>mu</code> și îl poate lega de chitanța emisă. Traseele redactabile adaugă încă o regulă: o valoare care nu este I-JSON (un întreg peste 2<sup>53</sup> - 1) este refuzată cu <code>not_ijson</code>. Transmiteți numărătorile și id-urile pe 64 de biți ca șiruri zecimale.</p>\n\n<h2>Ce nu dovedește o ștampilă</h2>\n<ul>\n<li>Când s-a făcut munca. Doar când am văzut prima dată octeții semnați.</li>\n<li>Că conținutul este adevărat sau că decizia a fost corectă.</li>\n<li>Că în spatele cheii a fost o persoană. Asta depinde de modul în care este păstrată cheia.</li>\n<li>Că mesajul nu a fost trimis și în altă parte sau că nu a fost citit de un destinatar. O ștampilă nu este livrare.</li>\n<li>Nimic despre un mesaj pe care nu îl mai aveți. Vedeți <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">verificarea chitanțelor fără VERNOT Cloud</a>.</li>\n</ul>\n<p>Mai mult: <a href=\"/blog/non-repudiation-for-ai-agents.html\">ce dovedește o semnătură și ce nu</a> · <a href=\"/blog/blind-stamping-only-a-fingerprint-leaves.html\">ștampilarea oarbă</a>.</p>",
+  "faq": [
+    [
+      "Ce oră înregistrează o ștampilă?",
+      "Ora la care VERNOT Cloud a văzut mesajul prima dată, de pe ceasul serverului nostru. Expeditorul nu o poate alege. Jurnalul refuză o oră de atestare aflată la mai mult de 60 de secunde de propriul ceas."
+    ],
+    [
+      "Dovedește o ștampilă când s-a făcut munca?",
+      "Nu. Un mesaj poate fi semnat mult după muncă sau ștampilat mult după semnare. Ștampila spune că octeții semnați existau și au trecut verificările până la acea oră."
+    ],
+    [
+      "Ce verifică o ștampilă?",
+      "Două lucruri: semnătura se verifică, iar cheia semnatarului era activă la ora ștampilei. Regulile de conținut, prospețimea, reluarea și destinatarul sunt treaba receptorului."
+    ],
+    [
+      "Poate VERNOT Cloud să-mi citească mesajul?",
+      "Nu cu o ștampilă oarbă, care este varianta implicită. Cererea conține id-ul cheii, un rezumat de 64 de octeți și semnătura. Jurnalul păstrează hash-uri, id-uri de chei, rezultate și ore, niciodată textul mesajelor."
+    ],
+    [
+      "Este o ștampilă suficientă ca dovadă?",
+      "Nu. Păstrați și mesajul semnat. O chitanță conține doar un hash, deci fără wire dovedește doar că a existat un mesaj cu acel rezumat."
+    ]
+  ]
+}

@@ -53,8 +53,10 @@ describe("H1: plain MCP and A2A JSON must be I-JSON", () => {
     const client = await generateMLDSA44KeyPair();
     const server = await generateMLDSA44KeyPair();
     const resolver = new StaticKeyResolver([rec(client), rec(server)]);
-    // Client signs 2^53; a path attacker sends 2^53 + 1, which JS reads as 2^53 but a big-int parser does not.
-    const signedArgs = { amount: 9007199254740992 };
+    // The sender cannot sign 2^53: JCS refuses integers beyond 2^53 - 1 (one number rule, blind-stamping hardening).
+    await expect(toolCallMessage("pay", { amount: 9007199254740992 }, "call_0123456789ab")).rejects.toThrow(/^not_ijson/);
+    // A path attacker sends 2^53 + 1 in the plain arguments, which JS reads as 2^53 but a big-int parser does not.
+    const signedArgs = { amount: 9007199254740991 };
     const w = await encodeVernotNQ2(await toolCallMessage("pay", signedArgs, "call_0123456789ab"), client.secretKey, client.publicKey, server.keyId);
     const tampered = attachToolCall({ name: "pay", arguments: JSON.parse('{"amount":9007199254740993}') }, w);
     const v = await verifyVernot(w, { resolver, mode: "live", replayGuard: new ReplayGuard(), recipientKeyIds: [server.keyId] });

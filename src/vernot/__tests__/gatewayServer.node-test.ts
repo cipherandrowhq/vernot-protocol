@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { connect, type Socket } from "node:net";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { createGatewayServer, serverLimits, startupLine, trustedProxies } from "../../../kit/vernot-gateway/src/run";
+import { createGatewayServer, fileStampQueue, serverLimits, startupLine, trustedProxies } from "../../../kit/vernot-gateway/src/run";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createGateway, type GatewayPlugin } from "../gateway/gateway";
 import { createIdentity } from "../sdk";
 
@@ -201,6 +204,20 @@ describe("kit gateway server", () => {
     expect(line).toMatchObject({ vernot_gateway: "listening", stamping: "best_effort", blind: false });
     const off = createGateway({ identity: id, peers: [], routes: [], localToken: TOKEN });
     expect(JSON.parse(startupLine(off, { host: "h", port: 1, keyId: id.keyId, routes: 0, localToken: true, plugins: [] }))).toMatchObject({ stamping: "off", blind: false });
+  });
+
+  it("says in the startup log whether queued stamps survive a restart (handoff 2, B)", async () => {
+    const id = await createIdentity();
+    const stamp = { url: "http://127.0.0.1:1/stamp", apiKey: "k", mode: "best_effort" as const };
+    const mem = JSON.parse(startupLine(createGateway({ identity: id, peers: [], routes: [], localToken: TOKEN, stamp }), { host: "h", port: 1, keyId: id.keyId, routes: 0, plugins: [] }));
+    expect(mem).toMatchObject({ stamp_queue: "memory" });
+    expect(mem.stamp_queue_note).toMatch(/lost on restart/);
+    const dir = mkdtempSync(join(tmpdir(), "vernot-q-"));
+    const file = JSON.parse(startupLine(createGateway({ identity: id, peers: [], routes: [], localToken: TOKEN, stamp: { ...stamp, queue: fileStampQueue(dir) } }), { host: "h", port: 1, keyId: id.keyId, routes: 0, plugins: [] }));
+    expect(file).toMatchObject({ stamp_queue: "file" });
+    expect(file.stamp_queue_note).toBeUndefined();
+    const req = JSON.parse(startupLine(createGateway({ identity: id, peers: [], routes: [], localToken: TOKEN, stamp: { ...stamp, mode: "required" } }), { host: "h", port: 1, keyId: id.keyId, routes: 0, plugins: [] }));
+    expect(req.stamp_queue).toBeUndefined();
   });
 });
 

@@ -29,8 +29,8 @@ def test_sdk_both_ways(client, server):
     c, s = make(client), make(server)
     peers = [public_record(c), public_record(s)]
     for n, fmt in enumerate(("binary", "json")):
-        assert Vernot(s, peers).verify(Vernot(c, peers, format=fmt).sign(msg(2 * n), s.key_id)).verified
-        assert Vernot(c, peers).verify(Vernot(s, peers, format=fmt).sign(msg(2 * n + 1), c.key_id)).verified
+        assert Vernot(s, peers).verify(Vernot(c, peers, format=fmt).sign(msg(2 * n), s.key_id), any_sender=True).verified
+        assert Vernot(c, peers).verify(Vernot(s, peers, format=fmt).sign(msg(2 * n + 1), c.key_id), any_sender=True).verified
 
 
 @pytest.mark.parametrize("client,server", PAIRS)
@@ -75,7 +75,7 @@ def test_delegation(client, issuer, fmt):
     jane, bot, bank = make(issuer), make(client), create_identity()
     recs = [public_record(jane, "jane", "acme"), public_record(bot, "bot", "acme"), public_record(bank, "bank", "bank")]
     g = issue_grant(jane, bot.key_id, ["mcp:tool:transfer_funds"], [{"type": "max", "field": "/amount", "value": 1000}])
-    r = Vernot(bank, recs).verify(Vernot(bot, recs, format=fmt, delegation=[g]).sign(msg(7), bank.key_id))
+    r = Vernot(bank, recs).verify(Vernot(bot, recs, format=fmt, delegation=[g]).sign(msg(7), bank.key_id), any_sender=True)
     assert r.verified
 
     def act(amount):

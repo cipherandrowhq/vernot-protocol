@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from vernot import composite, mldsa44
-from vernot.jcs import IJsonError, jcs, parse_ijson
+from vernot.jcs import IJsonError, es_number, jcs, parse_ijson
 from vernot.message import VernotError, parse_ts
 from vernot.n import _conf_u16, decode_n, encode_n
 from vernot.verify import KeyRecord, ReplayGuard, StaticKeyResolver, VerifyOptions, verify_nq, verify_sj
@@ -42,7 +42,14 @@ def test_ijson_refuses(text):
                                     (0.000001, "0.000001"), (1e-7, "1e-7"), (123.456, "123.456"), (-2.15, "-2.15"), (5e-324, "5e-324"),
                                     (1.7976931348623157e308, "1.7976931348623157e+308"), (9007199254740991, "9007199254740991")])
 def test_es_numbers(x, want):
-    assert jcs(x) == want
+    # es_number is the RFC 8785 number form. jcs adds the I-JSON rule on top: an integral number
+    # beyond 2^53 - 1 (1e20, 1e21, max double) is refused, as in the TypeScript jcs.
+    assert es_number(x) == want
+    if float(x).is_integer() and abs(x) > 2**53 - 1:
+        with pytest.raises(IJsonError):
+            jcs(x)
+    else:
+        assert jcs(x) == want
 
 
 def test_core_n_vectors():

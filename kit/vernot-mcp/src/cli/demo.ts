@@ -46,7 +46,7 @@ export async function demo(o: DemoOptions = {}): Promise<DemoOutcome> {
   };
   /** The supplier's side of a tools/call: verify the signature, then bind it to the plain params. */
   const receive = async (params: Record<string, unknown>) => {
-    const r = await supplier.verify((params._meta as Record<string, unknown>)[env.MCP_META_KEY]);
+    const r = await supplier.verify((params._meta as Record<string, unknown>)[env.MCP_META_KEY], { from: buyerId.keyId });
     if (!r.verified) return { ok: false as const, reason: r.rejectReason ?? "bad_signature" };
     const b = await env.bindToolCall(params as never, r.msg, r.envelopeFormat ?? "NQ2");
     return b.ok ? { ok: true as const, args: b.arguments, vid: r.msg.id, from: r.keyId } : { ok: false as const, reason: b.reason };
@@ -55,7 +55,7 @@ export async function demo(o: DemoOptions = {}): Promise<DemoOutcome> {
   const accept = async (result: ToolResult, vid: string) => {
     const e = result._meta?.[env.MCP_META_KEY];
     if (e === undefined) return { ok: false as const, reason: "signature_required" };
-    const r = await buyer.verify(e);
+    const r = await buyer.verify(e, { from: supplierId.keyId });
     if (!r.verified) return { ok: false as const, reason: r.rejectReason ?? "bad_signature" };
     const b = await env.bindToolResultChecked(result, r.msg, vid, r.envelopeFormat ?? "NQ2",
       { signer: { keyId: r.keyId, agentId: r.agentId, owner: r.owner }, expected: { keyIds: [supplierId.keyId] } });

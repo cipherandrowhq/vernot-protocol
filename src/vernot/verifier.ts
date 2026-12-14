@@ -23,6 +23,11 @@ export interface KeyRecord {
   revoked_at: string | null;
   /** Signatures from this instant on are not trusted (spec 12.4). Absent = revoked_at. */
   compromised_since?: string | null;
+  /**
+   * Why the owner revoked it, when they said: "superseded" (rotated or retired) or "compromised".
+   * Informational only; verdicts come from revoked_at and compromised_since.
+   */
+  revocation_reason?: "superseded" | "compromised";
   /** ML-DSA-44 only: signed formats this key may use (spec 12.2). Absent = pure formats only. */
   formats?: string[];
   /** X-Wing only: BQE suites the holder accepts (spec 12.2). Absent = [3]. */
@@ -50,6 +55,8 @@ export function keyAllowsFormat(rec: { formats?: string[]; algorithm?: string },
     return own.includes(fmt) && (rec.formats ?? own).includes(fmt);
   }
   if (fmt === "NQ5" || fmt === "NQ6") return false;
+  // Batch and stream signing are opt-in: the key must list them (spec 8.6, 8.7, 12.2).
+  if (fmt === "NB" || fmt === "NS") return rec.algorithm === "ML-DSA-44" && (rec.formats ?? []).includes(fmt);
   // A composite key signs only NQ4 and SJ1, and only a composite key signs NQ4 (spec 8.5, 12.2).
   if (rec.algorithm === "MLDSA44-Ed25519") return COMPOSITE_ONLY_FORMATS.includes(fmt) && (rec.formats ?? COMPOSITE_ONLY_FORMATS).includes(fmt);
   if (COMPOSITE_ONLY_FORMATS.includes(fmt) && fmt !== "SJ1") return false;
@@ -110,6 +117,24 @@ export function keyRecordStatus(
     if (!Number.isFinite(t) || t <= nowMs) return "expired";
   }
   return "active";
+}
+
+/**
+ * A human sentence for a revoked key. The verdict code stays "key_revoked" either way; this only
+ * tells a person whether the owner retired the key (a routine rotation) or reported it stolen.
+ */
+export function revokedKeyMessage(
+  r: { revoked_at: string | null; compromised_since?: string | null; revocation_reason?: string | null },
+): string {
+  const at = r.revoked_at ?? "an unknown time";
+  if (r.revocation_reason === "superseded") {
+    return `The owner retired this key on ${at} (it was rotated or taken out of service, not reported stolen). Messages it signed before then still verify; anything newer does not.`;
+  }
+  const since = r.compromised_since ?? r.revoked_at ?? "an unknown time";
+  if (r.revocation_reason === "compromised") {
+    return `The owner reported this key compromised: signatures made on or after ${since} are not trusted.`;
+  }
+  return `This key was revoked on ${at}; signatures made on or after ${since} are not trusted.`;
 }
 
 /**
@@ -198,6 +223,11 @@ export interface VerifyResult {
    * results checked without `from`, prove authorship but never authorize an action.
    */
   actionable: boolean;
+  /**
+   * Set on a verified result that is not actionable: "sender_not_named" (live check without `from`)
+   * or "archive_mode". A live check still uses up the message's replay slot, so name `from` the first time.
+   */
+  notActionableReason?: "sender_not_named" | "archive_mode";
   replay?: ReplayVerdict;
   rejectReason?: string;
   agentId?: string;
@@ -258,6 +288,10 @@ export async function resolveKey(resolver: KeyResolver, keyId: string): Promise<
 const HEX64_RE = /^[0-9a-f]{64}$/;
 
 /** The expected senders as a list, or null when the caller named none. Throws on a malformed key_id. */
+export function notActionable(mode: "live" | "archive", senders: readonly string[] | null): { notActionableReason?: "sender_not_named" | "archive_mode" } {
+  return mode === "archive" ? { notActionableReason: "archive_mode" } : senders === null ? { notActionableReason: "sender_not_named" } : {};
+}
+
 export function expectedSenders(opts: { from?: string | readonly string[] }): readonly string[] | null {
   if (opts.from === undefined) return null;
   const list = typeof opts.from === "string" ? [opts.from] : opts.from;
@@ -341,7 +375,7 @@ export async function verifyVernot(wire: Uint8Array, opts: VerifyOptions): Promi
       : await decodeVernotBQE(wire, rec.public_key, opts.recipientSecretKey!, { replayGuard });
     if (!r.verified) return fail(r.rejectReason ?? "bad_signature", keyId, r.replay);
     const decrypted = "decrypted" in r ? { decrypted: r.decrypted as boolean } : {};
-    return { verified: true, mode: opts.mode, format, keyId, msg: r.msg, ...decrypted, actionable: opts.mode === "live" && senders !== null, agentId: rec.agent_id, owner: rec.owner, ...(keyCheckedAt ? { keyCheckedAt } : {}), ...(r.replay ? { replay: r.replay } : {}) };
+    return { verified: true, mode: opts.mode, format, keyId, msg: r.msg, ...decrypted, actionable: opts.mode === "live" && senders !== null, ...notActionable(opts.mode, senders), agentId: rec.agent_id, owner: rec.owner, ...(keyCheckedAt ? { keyCheckedAt } : {}), ...(r.replay ? { replay: r.replay } : {}) };
   } catch (e) {
     const m = (e as Error).message;
     return fail(/^(invalid_message|truncated|unknown_suite|unknown_type|unknown_metadata_key|unknown_metadata_value)/.exec(m)?.[1] ?? "invalid_message", keyId);

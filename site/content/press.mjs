@@ -8,7 +8,7 @@ import { SITE, PRICE, SAY_BTN } from "./site.mjs";
 const n = x => x.toLocaleString("en-US");
 const PRESS = SITE.press;
 
-export const BOILERPLATE = `VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. Every message an agent sends is signed with ML-DSA, the post-quantum signature NIST standardized in 2024, so the agent on the other end can check who sent it, that nobody changed it, and that it is not an old message being replayed. VERNOT works with MCP, A2A and x402. Signing and verifying are free and open source. Cipher &amp; Row, the two person company founded by John Nowlan and Louis Gendron that writes and stewards the protocol, runs an optional hosted service that adds a trusted time stamp, a key registry and a receipt log. Cipher &amp; Row runs that service, VERNOT Cloud, at cipherandrow.com.`;
+export const BOILERPLATE = `VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. Every message an agent sends is signed with ML-DSA, the post-quantum signature NIST standardized in 2024, so the agent on the other end can check who sent it, that nobody changed it, and that it is not an old message being replayed. VERNOT works with MCP, A2A and x402. Signing and verifying are free and open source. Cipher &amp; Row, the two person company founded by John Nowlan and Louis Gendron that writes and stewards the protocol, runs an optional hosted service that adds a stamp (the time it first saw a message), a key registry and a receipt log. Cipher &amp; Row runs that service, VERNOT Cloud, at cipherandrow.com.`;
 
 const FACTS = [
   ["Name", "VERNOT (Verified Notation)"],
@@ -26,7 +26,7 @@ const FACTS = [
   ["Encryption", "Optional: X-Wing (X25519 plus ML-KEM-768) and AES-256-GCM, to one recipient"],
   ["Replay protection", "Signed message id and time; old or repeated messages are refused"],
   ["Receipts", "Optional hosted stamps go in a Merkle log kept at least 7 years. Receipts verify offline."],
-  ["Spec", `Version 0.1, also published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot-00</a> (10 December 2026). Not an IETF standard or RFC.`],
+  ["Spec", `Version 0.1, also published as an individual IETF Internet-Draft, <a href="${SITE.ietf}">draft-cipherandrow-vernot</a> (10 December 2026). Not an IETF standard or RFC.`],
   ["Spec editor", SITE.author.name],
   ["Price", `Spec, SDK, test kit and checker free. Signing and verifying free, no cap. Hosted stamps: ${n(PRICE.free)} a month free, then $${PRICE.base.toFixed(2)} per 1,000.`],
   ["Audits", "Internal reviews and standard test vectors. Not yet audited by an outside firm."],

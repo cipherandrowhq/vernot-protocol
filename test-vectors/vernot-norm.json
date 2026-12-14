@@ -1,0 +1,64 @@
+{
+  "description": "Provider normalization and dual hash (spec 12.11, draft). metadata is the exact `vernot.norm` value. raw is the provider payload as received; raw_sha256 is SHA-256 of its UTF-8 bytes. invalid values must be rejected as norm_invalid.",
+  "vectors": [
+    {
+      "name": "openai chat completion with a tool call",
+      "provider": "openai",
+      "raw": "{\"id\":\"chatcmpl-1\",\"model\":\"gpt-x\",\"choices\":[{\"finish_reason\":\"tool_calls\",\"message\":{\"content\":\"hidden text\",\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"quote\",\"arguments\":\"{\\\"to\\\":\\\"DAL\\\",\\\"from\\\":\\\"CHI\\\"}\"}}]}}],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":5}}",
+      "raw_sha256": "477a97842c63d0cefc48c2923a46f5d57e2bc55515660525af04fcf71466848c",
+      "norm_sha256": "574cfc8acad971a639b5021ea769036f5cb2901cc8b54314bbb67027d50d052d",
+      "metadata": "{\"norm_sha256\":\"574cfc8acad971a639b5021ea769036f5cb2901cc8b54314bbb67027d50d052d\",\"raw_sha256\":\"477a97842c63d0cefc48c2923a46f5d57e2bc55515660525af04fcf71466848c\",\"record\":{\"finish_reasons\":[\"tool_calls\"],\"input_tokens\":12,\"model\":\"gpt-x\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"openai\",\"response_id\":\"chatcmpl-1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"id\":\"c1\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    },
+    {
+      "name": "openai responses api function_call",
+      "provider": "openai",
+      "raw": "{\"id\":\"resp_1\",\"model\":\"gpt-x\",\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"call_id\":\"fc1\",\"name\":\"quote\",\"arguments\":\"{\\\"from\\\":\\\"CHI\\\",\\\"to\\\":\\\"DAL\\\"}\"}],\"usage\":{\"input_tokens\":12,\"output_tokens\":5}}",
+      "raw_sha256": "c9db85f0639925599b5d887ddd5e826a4f597a1f7aecffd0eaffe3f8510d6082",
+      "norm_sha256": "d424f01f300ea11f7ff07462c65814e0784e99af9859cacf7ede7d75733dfca5",
+      "metadata": "{\"norm_sha256\":\"d424f01f300ea11f7ff07462c65814e0784e99af9859cacf7ede7d75733dfca5\",\"raw_sha256\":\"c9db85f0639925599b5d887ddd5e826a4f597a1f7aecffd0eaffe3f8510d6082\",\"record\":{\"finish_reasons\":[\"completed\"],\"input_tokens\":12,\"model\":\"gpt-x\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"openai\",\"response_id\":\"resp_1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"id\":\"fc1\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    },
+    {
+      "name": "anthropic message with tool_use",
+      "provider": "anthropic",
+      "raw": "{\"id\":\"msg_1\",\"model\":\"claude-opus-5-5\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"text\",\"text\":\"hidden text\"},{\"type\":\"tool_use\",\"id\":\"tu1\",\"name\":\"quote\",\"input\":{\"from\":\"CHI\",\"to\":\"DAL\"}}],\"usage\":{\"input_tokens\":12,\"output_tokens\":5}}",
+      "raw_sha256": "9111ec8ba0690c4a03e4296c280cc8280bf60c91dddf8bb3d968fcc213d6a433",
+      "norm_sha256": "aa5daafad6e449d1b1b112c95d39c6f6d1d76d8ae664d54713deeae2cb24a4dd",
+      "metadata": "{\"norm_sha256\":\"aa5daafad6e449d1b1b112c95d39c6f6d1d76d8ae664d54713deeae2cb24a4dd\",\"raw_sha256\":\"9111ec8ba0690c4a03e4296c280cc8280bf60c91dddf8bb3d968fcc213d6a433\",\"record\":{\"finish_reasons\":[\"tool_use\"],\"input_tokens\":12,\"model\":\"claude-opus-5-5\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"anthropic\",\"response_id\":\"msg_1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"id\":\"tu1\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    },
+    {
+      "name": "gemini generateContent with functionCall",
+      "provider": "google",
+      "raw": "{\"responseId\":\"r1\",\"modelVersion\":\"gemini-x\",\"candidates\":[{\"finishReason\":\"STOP\",\"content\":{\"parts\":[{\"functionCall\":{\"name\":\"quote\",\"args\":{\"to\":\"DAL\",\"from\":\"CHI\"}}}]}}],\"usageMetadata\":{\"promptTokenCount\":12,\"candidatesTokenCount\":5}}",
+      "raw_sha256": "6f152f0bc66e097783702c40192ff4fbfb72dfab082a8e0fbad149a21c7570b2",
+      "norm_sha256": "0cef2857065a5650fb0731532001fa1b0664de65b14ead6a883181ff6c2534a2",
+      "metadata": "{\"norm_sha256\":\"0cef2857065a5650fb0731532001fa1b0664de65b14ead6a883181ff6c2534a2\",\"raw_sha256\":\"6f152f0bc66e097783702c40192ff4fbfb72dfab082a8e0fbad149a21c7570b2\",\"record\":{\"finish_reasons\":[\"STOP\"],\"input_tokens\":12,\"model\":\"gemini-x\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"google\",\"response_id\":\"r1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    },
+    {
+      "name": "mcp tools/call request with trace id",
+      "provider": "mcp",
+      "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "raw": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"quote\",\"arguments\":{\"from\":\"CHI\",\"to\":\"DAL\"}}}",
+      "raw_sha256": "05b069bb7d04904554c9d1cd90651a1885d1a780164f0d1b40bd0099cabafffb",
+      "norm_sha256": "ad5cdf1ccd4fce3dea81dd0adcdcc8ccf88ef2beb9de83e327a098fa33b1133e",
+      "metadata": "{\"norm_sha256\":\"ad5cdf1ccd4fce3dea81dd0adcdcc8ccf88ef2beb9de83e327a098fa33b1133e\",\"raw_sha256\":\"05b069bb7d04904554c9d1cd90651a1885d1a780164f0d1b40bd0099cabafffb\",\"record\":{\"operation\":\"execute_tool\",\"provider\":\"mcp\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"name\":\"quote\"}],\"trace_id\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "record changed after hashing",
+      "metadata": "{\"norm_sha256\":\"aa5daafad6e449d1b1b112c95d39c6f6d1d76d8ae664d54713deeae2cb24a4dd\",\"raw_sha256\":\"9111ec8ba0690c4a03e4296c280cc8280bf60c91dddf8bb3d968fcc213d6a433\",\"record\":{\"finish_reasons\":[\"tool_use\"],\"input_tokens\":12,\"model\":\"claude-opus-5-4\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"anthropic\",\"response_id\":\"msg_1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"id\":\"tu1\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    },
+    {
+      "name": "extra member",
+      "metadata": "{\"norm_sha256\":\"aa5daafad6e449d1b1b112c95d39c6f6d1d76d8ae664d54713deeae2cb24a4dd\",\"raw_sha256\":\"9111ec8ba0690c4a03e4296c280cc8280bf60c91dddf8bb3d968fcc213d6a433\",\"record\":{\"finish_reasons\":[\"tool_use\"],\"input_tokens\":12,\"model\":\"claude-opus-5-5\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"anthropic\",\"response_id\":\"msg_1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"id\":\"tu1\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1,\"x\":1}"
+    },
+    {
+      "name": "not in JCS order",
+      "metadata": "{\"vernot_norm_commit\":1,\"raw_sha256\":\"9111ec8ba0690c4a03e4296c280cc8280bf60c91dddf8bb3d968fcc213d6a433\",\"norm_sha256\":\"aa5daafad6e449d1b1b112c95d39c6f6d1d76d8ae664d54713deeae2cb24a4dd\",\"record\":{}}"
+    },
+    {
+      "name": "bad raw hash",
+      "metadata": "{\"norm_sha256\":\"aa5daafad6e449d1b1b112c95d39c6f6d1d76d8ae664d54713deeae2cb24a4dd\",\"raw_sha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"record\":{\"finish_reasons\":[\"tool_use\"],\"input_tokens\":12,\"model\":\"claude-opus-5-5\",\"operation\":\"chat\",\"output_tokens\":5,\"provider\":\"anthropic\",\"response_id\":\"msg_1\",\"schema\":\"otel-genai\",\"tool_calls\":[{\"arguments_sha256\":\"e3e43956c69378ff44502c6933bd77211c57e2b88bbb00bd2e079a434090b0c5\",\"id\":\"tu1\",\"name\":\"quote\"}],\"vernot_norm\":1},\"vernot_norm_commit\":1}"
+    }
+  ]
+}

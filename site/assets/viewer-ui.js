@@ -222,7 +222,7 @@
     if (focus) {
       out.focus({ preventScroll: true });
       const head = document.querySelector(".site-head");
-      const top = out.getBoundingClientRect().top + scrollY - (head && /sticky|fixed/.test(getComputedStyle(head).position) ? Math.max(0, head.getBoundingClientRect().bottom) : 0) - 12;
+      const top = out.getBoundingClientRect().top + scrollY - (head && /sticky|fixed/.test(getComputedStyle(head).position) ? head.offsetHeight : 0) - 12; // the header's own height: at the top of the page its bottom also counts the preview bar above it
       scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
   }

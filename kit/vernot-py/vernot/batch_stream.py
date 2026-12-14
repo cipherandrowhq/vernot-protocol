@@ -463,3 +463,49 @@ class StreamReceiver:
         self._pending = []
         self._ended = ended
         return StreamStep(delivered, None, ended)
+
+
+NS_STAMP = 0x04
+_CP_FIXED = 128
+
+
+def stream_stamp_wires(records: list[bytes]) -> list[bytes]:
+    """One stamp wire (0x15 0x04, spec 10.4.4) per frame of a recorded stream, each under the first
+    checkpoint that covers it. Raises ValueError("invalid_message") for frames out of order, from another
+    stream or not matching a checkpoint, and ValueError("truncated") for frames no checkpoint covers."""
+    frames: list[bytes] = []
+    chain: list[bytes] = []  # chain[j] = c(j); chain[0] from the opening checkpoint
+    out: list[bytes] = []
+    covered, stream_id = 0, None
+    for r in records:
+        if len(r) < 2 or r[0] != 0x15:
+            raise ValueError("invalid_message")
+        if r[1] == 0x02:
+            j = int.from_bytes(r[18:22], "big")
+            if stream_id is None or r[2:18] != stream_id or j != len(frames) + 1:
+                raise ValueError("invalid_message")
+            n = int.from_bytes(r[22:26], "big")
+            if len(r) != 26 + n:
+                raise ValueError("invalid_message")
+            frames.append(r[26:])
+            chain.append(_h(chain[j - 1], _u32(j), hashlib.sha256(r[26:]).digest()))
+        elif r[1] == 0x03:
+            big_j = int.from_bytes(r[92:96], "big")
+            if stream_id is None:
+                if big_j != 0:
+                    raise ValueError("invalid_message")
+                stream_id, chain = r[68:84], [r[96:128]]
+                continue
+            if big_j != len(frames) or r[96:128] != chain[big_j] or r[68:84] != stream_id:
+                raise ValueError("invalid_message")
+            for j in range(covered + 1, big_j + 1):
+                if big_j - j > STREAM_MAX_PENDING:
+                    raise ValueError("invalid_message")
+                later = b"".join(hashlib.sha256(f).digest() for f in frames[j:big_j])
+                out.append(bytes([0x15, NS_STAMP]) + r + _u32(j) + chain[j - 1] + _u32(len(frames[j - 1])) + frames[j - 1] + later)
+            covered = big_j
+        else:
+            raise ValueError("invalid_message")
+    if covered != len(frames):
+        raise ValueError("truncated")
+    return out

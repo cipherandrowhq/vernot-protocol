@@ -3,6 +3,7 @@
 // The VERNOT column lists only what ships. Gated cells: SITE.features (blind stamping, delegation
 // grants) and SITE.v020 (items that land with the 0.2.0 release).
 import { SITE } from "./site.mjs";
+import { fold, dotMatrix } from "./fold.mjs";
 
 export const CMP_CHECKED = "10 December 2026";
 
@@ -71,7 +72,7 @@ export const CMP_ROWS = [
     ["yes", "Rekor transparency log with inclusion proofs"],
   ]],
   ["Independent outside timestamps", [
-    SITE.anchoring ? ["yes", "VERNOT Cloud anchors the log hourly to two RFC 3161 authorities, OpenTimestamps and Rekor"] : ["part", "Independent timestamp from the receipt log"],
+    SITE.anchoring ? ["yes", "VERNOT Cloud anchors the log hourly to two RFC 3161 authorities, OpenTimestamps and Rekor"] : ["part", "Stamp time from the receipt log"],
     ["yes", "RFC 3161 and OpenTimestamps", ASQ_PYPI],
     ["unk", "Not stated"],
     ["part", "Optional RFC 3161 timestamp"],
@@ -224,7 +225,9 @@ export const competitors = {
 <ul><li>Quantum safe signing with ML-DSA-44 on every message, with an optional hybrid that adds Ed25519.</li><li>Keys stay with the signer: signing and verifying run locally and are free.</li><li>A public receipt log with inclusion proofs${SITE.anchoring ? ", anchored every hour to outside timestamp services" : ""}.</li><li>One signed format across MCP, A2A and draft bindings for x402, AP2, UCP and ACP.</li><li>Open: Apache 2.0 SDKs and a royalty free patent pledge.</li></ul>
 <h2>Capabilities side by side</h2>
 <p class="small">Yes, Partly and No follow each project's docs. "Not stated" means its public pages don't say. We have not tested the other projects; each column header links to the page we read, and some cells link to a second page.</p>
-${compareTable()}
+${dotMatrix(CMP_COLS.map(c => c.name), CMP_ROWS.map(([p, cells]) => [e(p), cells.map(([lv]) => lv)]), { vertical: true })}
+<p class="small dotm-key" aria-hidden="true">✓ Yes · <i class="dotm-part"><i></i></i> Partly · – No · ? Not stated</p>
+${fold("Show the full table", compareTable())}
 <h2>Where others are ahead</h2>
 <ul>${CMP_LEADS.map(([n, t]) => `<li><strong>${e(n)}</strong>: ${t}</li>`).join("")}</ul>
 <h2>Use them together</h2>

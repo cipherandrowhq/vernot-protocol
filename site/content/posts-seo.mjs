@@ -22,7 +22,7 @@ export const SEO_POSTS = [
   description: "RFC 9964 adds ML-DSA to JOSE and COSE: alg ML-DSA-44, -65 and -87, an AKP key type and a 32-byte seed as the private key. A tested JavaScript example, the size cost, and when a JWT is not enough for agent messages.",
   summary: "JOSE has post-quantum signatures now. A working ML-DSA JWS in about 25 lines, what it costs in size, and what agent messages need on top.",
   date: d,
-  tldr: `<p>Since May 2026, <a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a> lets a JWS or JWT be signed with ML-DSA: <code>alg</code> is <code>ML-DSA-44</code>, <code>ML-DSA-65</code> or <code>ML-DSA-87</code>, keys use the new <code>AKP</code> key type, and the private key is a 32-byte seed. The cost is size: an ML-DSA-44 JWT is over 3,000 characters. For tokens, use it. For agent messages that commit someone to something, you also want recipient binding, replay checks and an independent timestamp, which a JWT leaves to you.</p>`,
+  tldr: `<p>Since May 2026, <a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a> lets a JWS or JWT be signed with ML-DSA: <code>alg</code> is <code>ML-DSA-44</code>, <code>ML-DSA-65</code> or <code>ML-DSA-87</code>, keys use the new <code>AKP</code> key type, and the private key is a 32-byte seed. The cost is size: an ML-DSA-44 JWT is over 3,000 characters. For tokens, use it. For agent messages that commit someone to something, you also want recipient binding, replay checks and a stamp time, which a JWT leaves to you.</p>`,
   faq: [
     ["Is there a post-quantum JWT standard?", "Yes. RFC 9964 (May 2026, Proposed Standard) registers ML-DSA-44, ML-DSA-65 and ML-DSA-87 as JOSE alg values and COSE algorithms -48, -49 and -50, with a new AKP (Algorithm Key Pair) key type."],
     ["What does an ML-DSA JWK look like?", "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. A private JWK adds \"priv\", which RFC 9964 says must be the 32-byte seed, not the expanded secret key."],
@@ -57,7 +57,7 @@ export const SEO_POSTS = [
 <tr><td data-l="Need">Replay refused</td><td data-l="JWS / JWT">If you track <code>jti</code> yourself</td><td data-l="VERNOT">Message id checked against a window</td></tr>
 <tr><td data-l="Need">Purpose separation</td><td data-l="JWS / JWT">Header and claims (context is empty)</td><td data-l="VERNOT">ML-DSA context string plus a typed message</td></tr>
 <tr><td data-l="Need">Fits inside MCP and A2A messages</td><td data-l="JWS / JWT">You design where it goes</td><td data-l="VERNOT">Defined: <code>_meta</code> in MCP, <code>metadata</code> in A2A</td></tr>
-<tr><td data-l="Need">Independent timestamp and receipt log</td><td data-l="JWS / JWT">Not part of JOSE</td><td data-l="VERNOT">Optional stamps from VERNOT Cloud</td></tr>
+<tr><td data-l="Need">Stamp time and receipt log</td><td data-l="JWS / JWT">Not part of JOSE</td><td data-l="VERNOT">Optional stamps from VERNOT Cloud</td></tr>
 </tbody></table></div>
 <p>Use JWS where a token is what you need. For agent messages, start with the <a href="/quickstart.html">VERNOT quickstart</a>.</p>`,
 },
@@ -148,7 +148,7 @@ export const SEO_FEATURE_POSTS = [
 <p>A client set to require signatures refuses an unsigned list. A tool call or result can never pass as a list, and a list can never pass as a call result. The wire format is in section 6.4 ("Tool lists") of the <a href="/spec.html">VERNOT specification</a>.</p>
 
 <h2>What the signed record gives you after a rug pull</h2>
-<p>Say a server changes a description and your agent leaks data. Without signatures, the question "what did the server tell the agent?" is answered from logs that either side could have edited. With them, you hold the exact list the server signed, with the server's key on it, and with a <a href="${SITE.cloud}/how-it-works.html">stamp</a> you also hold an independent timestamp for when it was first seen. That turns an argument into a check anyone can run.</p>
+<p>Say a server changes a description and your agent leaks data. Without signatures, the question "what did the server tell the agent?" is answered from logs that either side could have edited. With them, you hold the exact list the server signed, with the server's key on it, and with a <a href="${SITE.cloud}/how-it-works.html">stamp</a> you also hold the time VERNOT Cloud first saw it. That turns an argument into a check anyone can run.</p>
 
 <h2>What to pair it with</h2>
 <p>A signature tells you who sent a list and that nobody changed it. It cannot tell you whether the text is safe. For servers you don't fully trust, keep doing the rest:</p>

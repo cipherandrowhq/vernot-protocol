@@ -20,13 +20,13 @@ const onWire = Buffer.from((sealed as { wire: string }).wire, "base64url").toStr
 console.log(`sealed:    ${sealed.format}, plaintext on the wire: ${onWire.includes("patient 4471")}`);
 
 // 3. The payer decrypts with its X-Wing secret key, then checks signer, recipient, freshness and replay.
-const opened = await vernot({ identity: payer, peers, xwingSecretKey: payerXwing.secretKey }).verify(sealed);
+const opened = await vernot({ identity: payer, peers, xwingSecretKey: payerXwing.secretKey }).verify(sealed, { from: clinic.keyId });
 console.log(`opened:    ${opened.verified} "${opened.msg?.content}"`);
 
 // 4. Another agent with its own X-Wing key cannot read it.
 const other = await createIdentity();
 const otherXwing = generateBQERecipientKeyPair();
-const wrong = await vernot({ identity: other, peers: [...peers, publicRecord(other)], xwingSecretKey: otherXwing.secretKey }).verify(sealed);
+const wrong = await vernot({ identity: other, peers: [...peers, publicRecord(other)], xwingSecretKey: otherXwing.secretKey }).verify(sealed, { from: clinic.keyId });
 console.log(`wrong key: ${wrong.verified} (${wrong.rejectReason})`);
 
 if (onWire.includes("patient 4471") || !opened.verified || wrong.verified) process.exit(1);

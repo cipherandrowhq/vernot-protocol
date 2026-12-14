@@ -44,12 +44,12 @@ def test_round_trip():
     declared, payment = paid_request(cv, s.key_id)
     payment = from_header(to_header(payment))  # over the X-PAYMENT header
     assert echo_matches(payment, declared)
-    r = sv.verify(request_envelope(payment))
+    r = sv.verify(request_envelope(payment), any_sender=True)
     assert r.verified
     ok, request_id = bind_request(payment, REQ, r.msg, r.format)
     assert ok and request_id == "req-1"
     settlement = attach_response(SETTLEMENT, sv.sign(response_message(RES, SETTLEMENT, request_id, "res-1"), r.key_id))
-    rr = cv.verify(response_envelope(from_header(to_header(settlement))))
+    rr = cv.verify(response_envelope(from_header(to_header(settlement))), any_sender=True)
     assert rr.verified and bind_response(settlement, RES, rr.msg, request_id, rr.key_id, [s.key_id])
 
 
@@ -68,7 +68,7 @@ def test_request_bound_to_http_request_and_payment(change):
         payment = {**payment, "accepted": {**payment["accepted"], "amount": "1"}}
     else:
         payment = {**payment, "payload": {**payment["payload"], "signature": "0xother"}}
-    r = sv.verify(request_envelope(payment))
+    r = sv.verify(request_envelope(payment), any_sender=True)
     assert r.verified
     assert bind_request(payment, req, r.msg, r.format) == (False, "binding_mismatch")
 
@@ -99,7 +99,7 @@ def test_declaration_rules():
 def test_response_must_come_from_the_server_and_match():
     c, s, cv, sv = pair()
     settlement = attach_response(SETTLEMENT, sv.sign(response_message(RES, SETTLEMENT, "req-1", "res-1"), c.key_id))
-    r = cv.verify(response_envelope(settlement))
+    r = cv.verify(response_envelope(settlement), any_sender=True)
     assert r.verified
     assert not bind_response(settlement, RES, r.msg, "req-1", r.key_id, [c.key_id])  # not the server we paid
     assert not bind_response(settlement, HttpResponseFacts(200, b"{}"), r.msg, "req-1", r.key_id, [s.key_id])
@@ -123,7 +123,7 @@ def signed_wag(token=TOKEN, signer=None):
     signer = signer or c
     v = Vernot(signer, [public_record(s)])
     m = {**wag_msg(token), "timestamp": now_iso()}
-    r = Vernot(s, [public_record(signer)]).verify(v.sign(m, s.key_id))
+    r = Vernot(s, [public_record(signer)]).verify(v.sign(m, s.key_id), any_sender=True)
     return c, r
 
 
@@ -176,7 +176,7 @@ def test_typescript_client_python_server(tmp_path):
     pv = Vernot(PY, [public_record(TS)])
     payment = from_header(got["header"])
     assert echo_matches(payment, got["declared"])
-    r = pv.verify(request_envelope(payment))
+    r = pv.verify(request_envelope(payment), any_sender=True)
     assert r.verified and r.key_id == TS.key_id
     ok, request_id = bind_request(payment, REQ, r.msg, r.format)
     assert ok and request_id == "req-ts-1"
@@ -198,7 +198,7 @@ def test_python_client_typescript_server(tmp_path):
     assert out["echo"] and out["verified"] and out["bound"] == {"ok": True, "requestId": "req-1"}
     assert out["other"] == {"ok": False, "reason": "binding_mismatch"}
     settlement = from_header(out["header"])
-    r = pv.verify(response_envelope(settlement))
+    r = pv.verify(response_envelope(settlement), any_sender=True)
     assert r.verified and bind_response(settlement, RES, r.msg, "req-1", r.key_id, [TS.key_id])
 
 
@@ -206,7 +206,7 @@ def test_python_client_typescript_server(tmp_path):
 def test_wag_typescript_to_python():
     got = tsx("wag-sign", TOKEN)
     assert got["hash"] == wag_token_hash(TOKEN)
-    r = Vernot(PY, [public_record(TS)]).verify(got["env"])
+    r = Vernot(PY, [public_record(TS)]).verify(got["env"], any_sender=True)
     assert check_wag_caller(r, CLAIMS, TOKEN, {CLAIMS["iss"]: {CLAIMS["sub"]: [TS.key_id]}}).ok
     assert check_wag_caller(r, CLAIMS, TOKEN + "x", {CLAIMS["iss"]: {CLAIMS["sub"]: [TS.key_id]}}).reason == "token_not_bound"
 

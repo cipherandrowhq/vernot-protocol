@@ -6,7 +6,7 @@
     "start": "tsx agent.ts"
   },
   "dependencies": {
-    "@vernotprotocol/sdk": "^0.2.0"
+    "@vernotprotocol/sdk": "^0.3.0"
   },
   "devDependencies": {
     "tsx": "^4.23.0"

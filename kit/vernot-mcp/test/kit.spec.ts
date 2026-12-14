@@ -12,11 +12,11 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const home = mkdtempSync(join(tmpdir(), "vernot-"));
 
-async function connect(dir = home) {
+async function connect(dir = home, extraEnv: Record<string, string> = {}) {
   const client = new Client({ name: "kit-test", version: "0" });
   await client.connect(new StdioClientTransport({
     command: "npx", args: ["tsx", "src/server.ts"],
-    env: { ...process.env, VERNOT_HOME: dir } as Record<string, string>,
+    env: { ...process.env, VERNOT_HOME: dir, ...extraEnv } as Record<string, string>,
   }));
   return client;
 }
@@ -26,6 +26,46 @@ const call = async (c: Client, name: string, args: object) => {
 };
 
 describe("vernot MCP server", () => {
+  it("sets all four tool hints on every tool", async () => {
+    const c = await connect();
+    try {
+      for (const t of (await c.listTools()).tools) {
+        const h: any = t.annotations;
+        for (const k of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) expect(typeof h?.[k], `${t.name}.${k}`).toBe("boolean");
+        expect(h.destructiveHint).toBe(false);
+        expect(h.openWorldHint).toBe(false);
+      }
+      const ro = (await c.listTools()).tools.filter((t) => (t.annotations as any).readOnlyHint).map((t) => t.name);
+      expect(ro).toEqual(["vernot_check"]);
+    } finally { await c.close(); }
+  });
+
+  it("vernot_report_checkpoint exists only when VERNOT_MONITOR_URL is set, and sends the note alone", async () => {
+    const { createServer } = await import("node:http");
+    const got: string[] = [];
+    const srv = createServer((req, res) => {
+      let b = ""; req.on("data", (d) => { b += d; });
+      req.on("end", () => { got.push(b); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ status: b.includes("FORK") ? "equivocation" : "new" })); });
+    });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}/v1/monitor/checkpoint`;
+    const off = await connect();
+    try { expect((await off.listTools()).tools.map((t) => t.name)).not.toContain("vernot_report_checkpoint"); } finally { await off.close(); }
+    const c = await connect(home, { VERNOT_MONITOR_URL: url });
+    try {
+      const t = (await c.listTools()).tools.find((x) => x.name === "vernot_report_checkpoint")!;
+      expect(t.annotations).toEqual({ readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+      const ok = await call(c, "vernot_report_checkpoint", { checkpoint: "origin/v1\n3\nAAAA\n\n" });
+      expect(ok).toMatchObject({ isError: false, body: { ok: true, status: "new" } });
+      expect(got).toEqual(["origin/v1\n3\nAAAA\n\n"]);
+      const fork = await call(c, "vernot_report_checkpoint", { checkpoint: "FORK\n" });
+      expect(fork.isError).toBe(true);
+      expect(fork.body.status).toBe("equivocation");
+    } finally { await c.close(); srv.close(); }
+    const bad = await connect(home, { VERNOT_MONITOR_URL: "http://example.com/x" });
+    try { expect((await call(bad, "vernot_report_checkpoint", { checkpoint: "x" })).isError).toBe(true); } finally { await bad.close(); }
+  }, 60_000);
+
   it("lists 4 tools and round-trips sign, verify, encrypt", async () => {
     const c = await connect();
     try {
@@ -174,7 +214,7 @@ describe("vernot MCP server", () => {
       const peerSide = sdk.vernot({ identity: peer, peers: [mcpRecord] });
       // MCP -> SDK
       const signed = await call(c, "vernot_sign", { type: "agent_message", content: "from mcp", recipient_key_id: peer.keyId });
-      const r1 = await peerSide.verify(signed.body.envelope);
+      const r1 = await peerSide.verify(signed.body.envelope, { from: me.signing_key_id });
       expect(r1.verified).toBe(true);
       expect(r1.msg?.content).toBe("from mcp");
       // SDK -> MCP (after a person pins the SDK peer)

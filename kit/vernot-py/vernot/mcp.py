@@ -136,7 +136,7 @@ class _State:
                     p["_meta"] = _unsigned_meta(p["_meta"])
                     return JSONRPCRequest(jsonrpc="2.0", id=m.id, method=m.method, params=p), None
                 return m, None
-            r = self.v.verify(env)
+            r = self.v.verify(env, any_sender=True)
             if not r.verified:
                 return None, _refusal(m.id, r.reject_reason or "bad_signature")
             ok, b = bind_tool_call(p, r.msg, r.format or "NQ2")
@@ -159,7 +159,7 @@ class _State:
             if env is None:
                 # The public key document (spec 12.5) stays readable unsigned.
                 return (None, _refusal(m.id, "signature_required")) if require and p.get("uri") != KEYS_RESOURCE_URI else (m, None)
-            r = self.v.verify(env)
+            r = self.v.verify(env, any_sender=True)
             if not r.verified:
                 return None, _refusal(m.id, r.reject_reason or "bad_signature")
             ok, b = bind_resource_read(p, r.msg, r.format or "NQ2")
@@ -172,7 +172,7 @@ class _State:
             env = (p.get("_meta") or {}).get(META_KEY)
             if env is None:
                 return m, None  # an unsigned request gets the plain list; a client requiring signatures refuses it
-            r = self.v.verify(env)
+            r = self.v.verify(env, any_sender=True)
             if not r.verified:
                 return None, _refusal(m.id, r.reject_reason or "bad_signature")
             ok, b = bind_tools_list(p, r.msg, r.format or "NQ2")
@@ -195,7 +195,7 @@ class _State:
             env = (res.get("_meta") or {}).get(META_KEY)
             if env is None:
                 return (_refusal(m.id, "signature_required") if require else m), None
-            r = self.v.verify(env)
+            r = self.v.verify(env, any_sender=True)
             if not r.verified:
                 return _refusal(m.id, r.reject_reason or "bad_signature"), None
             if uri is _LIST:

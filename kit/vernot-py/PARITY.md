@@ -1,7 +1,7 @@
 # Python ↔ TypeScript parity
 
 Checked on 6 Dec 2026 (MCP, A2A, x402, WAG, commerce and framework rows on 10 Dec 2026), comparing the TypeScript SDK
-(`kit/vernot-sdk/src/index.ts`) with this package. "Interop" means one language signs or
+(`src/vernot/`) with this package. "Interop" means one language signs or
 encrypts and the other verifies or opens, in `tests/test_interop.py` (needs `npm ci` at the
 repo root). "Vectors" means published files under `test-vectors/`.
 
@@ -45,7 +45,7 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | Background stamping (`mode: "background"`), session stamps (`SessionStamper`, `verifySession` / `verify_session`), trail `stamp: "ends"` | — | ✅ | ✅ | Same session chain; shared head vector in `tests/test_latency_stamp.py` and `src/vernot/__tests__/latencyStamp.spec.ts` |
 | Redactable trails (salted digests, `redactTrail` / `redact_trail`) | — | ✅ | ✅ | `scripts/trail-interop.ts redactable`: each side verifies the other's full and redacted trails; one shared digest |
 | Receipt and log proof checks (`verifyReceipt`, `verifyCheckpoint`, `verifyInclusion`, `verifyConsistency`) | 10.4 | ✅ | ✅ | `test_receipts.py`: receipts from the TypeScript receipt log (NQ2, NQ3, NQ v1, BQE 0x03 / 0x04, blind, batched), 37 tampered or re-scoped cases (11 on batch proofs) with the same verdict as TypeScript, RFC 9162 proofs over a 17-leaf tree |
-| Outside anchors on a receipt (TSA time-stamps, Rekor) | 10.6 | ✅ | ❌ | Not ported. `verify_receipt(require_anchor=True)` refuses with `unanchored`, as TypeScript does when no anchor is given. |
+| Outside anchors on a receipt (TSA time-stamps, OpenTimestamps file shape, Rekor) and the `vernot verify` command (`vernot.anchor`, `vernot.offline_verify`, `vernot.cli`) | 10.6 | ✅ | ✅ | `tests/test_offline_verify.py`: the recorded TSA tokens, OpenTimestamps replies and Rekor entries verify the same way; the TypeScript and Python commands give the same exit code, stdout and stderr on 47 cases (the TypeScript command is not in the open repository, so you can rerun only the Python side here; the cross check runs in the development repository) (receipt and folder mode, blind stamps, missing and mismatched wires, signed signer records, a revocation feed snapshot, anchors). `verify_receipt(require_anchor=True)` still refuses with `unanchored`: anchors are checked by `offline_verify.verify_one`. |
 | Remote-key signing (AWS KMS, `externalMu`, `kmsIdentity`) | — | ✅ | ❌ | No test yet. `cryptography` ≥ 50 has `sign_mu`, so it can be built. Not in 0.2.0. |
 | Self-hosted gateway (`createGateway`) | — | ✅ | — | It's a service (Docker image) that any language talks to over HTTP. A Python port adds nothing. |
 | Webhooks kit (`kit/vernot-webhooks`) | — | ✅ | — | Not compared here. Out of scope for this check. |
@@ -58,9 +58,7 @@ A gap with a test has it marked `xfail(strict=True)` in `tests/test_parity_vecto
 Strict means the suite goes red as soon as a gap is closed, so whoever closes it removes the
 marker in the same pull request. No existing test was loosened or skipped.
 
-1. **Outside anchors (TSA, Rekor).** Receipts check offline in Python, but a TSA or Rekor
-   anchor that dates the receipt from outside is TypeScript only. No test yet.
-2. **Remote-key signing (KMS).** Not in 0.2.0, so it has no test yet.
+1. **Remote-key signing (KMS).** Not in 0.2.0, so it has no test yet.
 
 ## Run it
 

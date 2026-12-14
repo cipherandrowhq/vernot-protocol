@@ -16,6 +16,7 @@ import { errorsPage } from "./errors.mjs";
 import { highVolume } from "./high-volume.mjs";
 import { robots } from "./robots.mjs";
 import { explorer } from "./explorer.mjs";
+import { fold, dotMatrix } from "./fold.mjs";
 import { levels, HV } from "./levels.mjs";
 import { industries } from "./industries.mjs";
 import { handoffs } from "./handoffs.mjs";
@@ -67,6 +68,15 @@ const cmpTable = () => `<div class="cmp-wrap"><table class="cmp">
   return `<td data-l="${CMP_COLS[i]}"${k ? ` class="${k}"` : ""}>${t}</td>`;
 }).join("")}</tr>`).join("\n")}</tbody></table></div>`;
 
+
+// Phones: the byte panel and the format detail fold behind one tap (assets/paper.js closes
+// [data-fold] below 900px and keeps them open on wider screens), so the page reads as headlines first.
+const foldAt = (h, at, label) => { const i = h.indexOf(at), j = h.lastIndexOf("</div></section>"); if (i < 0 || j < i) throw new Error("foldAt: " + at); return h.slice(0, i) + fold(label, h.slice(i, j)) + h.slice(j); };
+const foldExplorer = h => foldAt(h, '<div class="mx-pick"', "Show the bytes");
+const foldLevels = h => foldAt(h, '<p class="note">', "The default, and modes for high volume");
+// Phones: the comparison as a yes / partly / no grid, one row per protocol. The full table folds below it.
+const cmpMatrix = () => dotMatrix(CMP_COLS.slice(1), CMP.map(([name, , ...cells]) => [name, cells.map(c => c.slice(0, c.indexOf(":"))), name === "VERNOT"]));
+
 const TABS = [
   ["ts", "TypeScript", `<pre><code>npm install @vernotprotocol/sdk</code></pre><p class="small">${SITE.launch ? "" : '<span class="tag soon">At launch</span> '}Node 20.19 and later. Sign, verify, encrypt, plus one line wrappers for MCP and A2A.</p>`],
   ["py", "Python", `<pre><code>pip install vernot</code></pre><p class="small">${SITE.launch ? "" : '<span class="tag soon">At launch</span> '}Python 3.10 and later. Same wire as TypeScript, so the two verify each other. Same MCP and A2A wrappers.</p>`],
@@ -93,8 +103,9 @@ export const home = {
   title: "VERNOT: prove what your AI agents said and did",
   description: "VERNOT signs every message an AI agent sends, so anyone can check who sent it and that nothing changed, today or years later. Open, free, quantum safe (NIST ML-DSA). Works with MCP, A2A, x402, AP2, UCP and ACP.",
   schema: ["org", "site", "software"],
-  scripts: ["/assets/checker.js", "/assets/hdemo.js", "/assets/explorer.js"],
-  styles: ["/assets/home.css"],
+  scripts: ["/assets/checker.js", "/assets/hdemo.js", "/assets/explorer.js", "/assets/paper.js"],
+  styles: ["/assets/home.css", "/assets/paper.css"],
+  paper: true,
   body: `
 <section class="hm-hero"><div class="wrap">
 <h1>Prove what your AI agents said and did.</h1>
@@ -125,16 +136,21 @@ export const home = {
 <section class="hm-band"><div class="wrap">
 <h2>What changes when every message is signed.</h2>
 <div class="hm-three">
-<div><span class="hm-num">01</span><h3>Forged or changed messages get refused</h3><p>Your agents act only on messages the real sender signed. A changed amount, a swapped account, a reordered step or a replayed order is turned away before anything moves.</p></div>
-<div><span class="hm-num">02</span><h3>Disputes end with evidence</h3><p>Who approved it, and what exactly did they say? The signed message answers, and an auditor can check it offline without asking you or us.${SITE.features ? " When the content is private, a stamp can cover just a fingerprint of it." : ""}</p></div>
-<div><span class="hm-num">03</span><h3>Small, and built for the post-quantum switch</h3><p>The same message is ${n(HV.n_bytes)} bytes in the compact binary form and ${n(HV.j_bytes)} as JSON, and logs and telemetry can share one signature. Signed with ML-DSA (FIPS 204)__TIP:mldsa__, one of NIST's 2024 post-quantum standards. NIST plans to deprecate RSA and elliptic curve signatures after 2030 and disallow them after 2035 (NIST IR 8547). A VERNOT signature is built to keep holding after that. <a href="/security.html">Why that matters, and the limits</a>.</p></div>
+<details class="hm-o" data-fold open><summary><span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></svg></span><span class="hm-num">01</span><h3>Forged or changed messages get refused</h3></summary><p>Your agents act only on messages the real sender signed. A changed amount, a swapped account, a reordered step or a replayed order is turned away before anything moves.</p></details>
+<details class="hm-o" data-fold open><summary><span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></span><span class="hm-num">02</span><h3>Disputes end with evidence</h3></summary><p>Who approved it, and what exactly did they say? The signed message answers, and an auditor can check it offline without asking you or us.${SITE.features ? " When the content is private, a stamp can cover just a fingerprint of it." : ""}</p></details>
+<details class="hm-o" data-fold open><summary><span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/></svg></span><span class="hm-num">03</span><h3>Small, and built for the post-quantum switch</h3></summary><p>The same message is ${n(HV.n_bytes)} bytes in the compact binary form and ${n(HV.j_bytes)} as JSON, and logs and telemetry can share one signature. Signed with ML-DSA (FIPS 204)__TIP:mldsa__, one of NIST's 2024 post-quantum standards. NIST plans to deprecate RSA and elliptic curve signatures after 2030 and disallow them after 2035 (NIST IR 8547). A VERNOT signature is built to keep holding after that. <a href="/security.html">Why that matters, and the limits</a>.</p></details>
 </div>
 </div></section>
 
 <section class="hm-band hm-rule"><div class="wrap split">
 <div><h2>Proof of every handoff, not just a log of it.</h2></div>
 <div><p class="lede">When agents hand work to each other, each step is signed and chained to the one before. A changed, missing or reordered step is caught, and the key holder cannot later deny what it signed.</p>
-<p>That is non-repudiation for multi-agent work: a tamper-evident, post-quantum signed record of who asked for what, who handed it on and what came back. Banks, freight insurers and enterprises will need it before they let agents move real money. It proves what each agent signed, not that the content was true.</p>
+<ol class="hm-chain" aria-hidden="true">
+<li><b class="mono">orders-agent</b><i>✓</i></li>
+<li><b class="mono">planner-agent</b><i>✓</i></li>
+<li class="x"><b class="mono">pay-agent</b><i>✕</i><small>changed, refused</small></li>
+</ol>
+<details class="fold" data-fold open><summary>Why it matters</summary><p>That is non-repudiation for multi-agent work: a tamper-evident, post-quantum signed record of who asked for what, who handed it on and what came back. Banks, freight insurers and enterprises will need it before they let agents move real money. It proves what each agent signed, not that the content was true.</p></details>
 <div class="actions"><a class="btn" href="/handoff-chains.html">Signed handoff chains</a><a class="btn ghost" href="/handoff-chains.html#compare">Compare with JWS, MCP and A2A</a></div></div>
 </div></section>
 
@@ -175,20 +191,21 @@ const v = vernot({ identity: me, peers: [dockAgent] });
 const envelope = await v.sign(message, dockAgent.key_id);
 
 <span class="c">// check on arrival</span>
-const r = await v.verify(incoming);
+const r = await v.verify(incoming, { from: dockAgent.key_id });
 if (!r.verified) refuse(r.rejectReason);</code></pre></div>
 </div></section>
 
 <div class="hm-eng">
-${explorer}
+${foldExplorer(explorer)}
 </div>
 
-${levels({ cloud: SITE.cloud + "/pricing.html", band: "hm-band hm-rule" })}
+${foldLevels(levels({ cloud: SITE.cloud + "/pricing.html", band: "hm-band hm-rule" }))}
 
 <section class="hm-band"><div class="wrap narrowish">
 <h2>Where VERNOT fits</h2>
 <p class="lede">Protobuf, MCP and A2A do different jobs, and VERNOT rides inside MCP and A2A rather than replacing them. What each gives a message on its own:</p>
-${cmpTable()}
+${cmpMatrix()}
+${fold("Show the full table", cmpTable())}
 <p class="small">From each project's current spec: MCP 2026-07-28, A2A 1.0, JWS (RFC 7515, ML-DSA in RFC 9964), TLS 1.3. Read December 2026. Sizes next to Protobuf, CBOR and MessagePack: <a href="/format-comparison.html">format comparison</a>.</p>
 </div></section>
 
@@ -202,17 +219,18 @@ ${cmpTable()}
 </div>
 <div class="wrap">
 <div class="hm-oc">
-<p class="hm-oc-h">What is open, and what is VERNOT Cloud</p>
+<details class="fold hm-ocf" data-fold open><summary class="hm-oc-h">What is open, and what is VERNOT Cloud</summary>
 <p class="soft">Everything needed to sign and check is open source under Apache 2.0 and runs without us. VERNOT Cloud is the optional hosted part: the pieces that need a trusted third party.</p>
 <div class="scroll"><table>
 <thead><tr><th></th><th>Open, Apache 2.0</th><th>VERNOT Cloud (Cipher &amp; Row, hosted)</th></tr></thead>
 <tbody>
-<tr><th scope="row">What it is</th><td>The spec, TypeScript and Python SDKs, MCP server, test vectors and checker. Signing, checking, batches and streams.</td><td>A key registry, stamps with an independent timestamp, a receipt log kept 7 years, and optional message scoring.</td></tr>
+<tr><th scope="row">What it is</th><td>The spec, TypeScript and Python SDKs, MCP server, test vectors and checker. Signing, checking, batches and streams.</td><td>A key registry, stamps with the time VERNOT Cloud first saw each message, a receipt log kept 7 years, and optional message scoring.</td></tr>
 <tr><th scope="row">Where it runs</th><td>On your machines. No account, no network call to us, no cap.</td><td>On ours.</td></tr>
 <tr><th scope="row">Do you need it to check a message?</th><td>Yes, and it is all you need. A stamp or receipt can also be checked offline.</td><td>No. It adds a neutral third party for when someone else will need proof.</td></tr>
 <tr><th scope="row">Price</th><td>Free</td><td>Registry lookups and the revocation feed are free. ${n(PRICE.free)} stamps a month are free, then paid.</td></tr>
 <tr><th scope="row">Run your own instead?</th><td colspan="2">Yes. Anyone can run a key registry or a receipt log, and conformance is passing the test vectors. Cloud is one option, not part of the protocol.</td></tr>
 </tbody></table></div>
+</details>
 </div>
 </div>
 </section>
@@ -254,7 +272,7 @@ npm install @vernotprotocol/sdk
 # Python 3.10+, same wire
 pip install vernot</code></pre>
 <p class="small">The TypeScript snippets are ES modules with top-level <code>await</code>: put them in a <code>.mjs</code> or <code>.mts</code> file, or add <code>"type": "module"</code> to your <code>package.json</code>. Working from a clone of the repo instead of the registry: run <code>npm ci &amp;&amp; npm run build:npm &amp;&amp; cd npm &amp;&amp; npm pack</code> in the clone, then <code>npm install /path/to/clone/npm/vernotprotocol-sdk-*.tgz</code> in your project. Python: <code>pip install ./kit/vernot-py</code>.</p>
-<pre><code>import { loadOrCreateIdentity, createIdentity, publicRecord, vernot, newMessage } from "@vernotprotocol/sdk";
+<pre><code>import { loadOrCreateIdentity, createIdentity, publicRecord, keyRecordToJson, keyRecordFromJson, vernot, newMessage } from "@vernotprotocol/sdk";
 
 // ML-DSA-44, made on your machine on first use and
 // kept in ~/.vernot/identity.json (mode 0600)
@@ -266,11 +284,16 @@ const me = await loadOrCreateIdentity();
 // in production: keep a 32 byte seed in your secret store
 // and rebuild the same key with createIdentity({ seed })
 
-// give peers publicRecord(me)</code></pre>
+// give peers publicRecord(me), as JSON (the key is bytes, so
+// JSON.stringify(publicRecord(me)) alone writes {"0":227,...}):
+const text = JSON.stringify(keyRecordToJson(publicRecord(me)));
+// they read it back with keyRecordFromJson(JSON.parse(text))</code></pre>
+<p class="small">Python: <code>public_record(me).to_json()</code> and <code>KeyRecord.from_json(d)</code>. To move a key between languages, move its 32 byte seed (<code>createIdentity({ seed })</code>, <code>create_identity(seed=...)</code>), not the secret key: the TypeScript secret key is the full 2,560 byte ML-DSA-44 key, the Python one is the seed.</p>
 <h2>2. Say who you trust</h2>
-<pre><code>// dockAgent: the public record the dock agent
-// gave you, or a registry resolver
-const v = vernot({ identity: me, peers: [dockAgent] });</code></pre>
+<pre><code>// dockAgent and dispatchAgent: the public records of the two
+// agents (keyRecordFromJson(...) of what each gave you), or a registry resolver
+const v = vernot({ identity: me, peers: [dockAgent, dispatchAgent] });</code></pre>
+<p class="small">Steps 2 to 4 use two agents, so they name each one's record (<code>dockAgent</code>, <code>dispatchAgent</code>) and key id (<code>key_id</code> on a record, <code>keyId</code> on your own identity). The one-file version below makes both agents so you can run it as is.</p>
 <p class="small">A signature proves which key signed. Trust comes from where you got the key: a pinned record, a registry, or a domain you checked.</p>
 <h2>3. Sign</h2>
 <pre><code>const message = newMessage("task_request",
@@ -292,7 +315,8 @@ if (!r.actionable) throw new Error(r.rejectReason);
 // "recipient_mismatch", "stale", …
 
 handle(r.msg); // plain JSON again</code></pre>
-<p class="small">The replay check is in memory by default. Across several machines, pass one shared <code>replayGuard</code>.</p>
+<p class="small">The replay check is in memory by default. Across several machines, pass one shared <code>replayGuard</code>. A restart empties it, so a message accepted just before could pass again inside its 5 minute window. For a long running service, create the guard with <code>new ReplayGuard({ notBeforeMs: Date.now() })</code> (exported from the SDK), which refuses anything signed before the process started. The Python guard is in memory only and has no such floor yet.</p>
+<p class="small">Leave out <code>from</code> and a good message still comes back <code>verified</code>, but <code>actionable</code> is false and there is no reject reason: the check proved who signed, not that this is the sender you meant. It also counts as seen, so a second check of the same message with <code>from</code> is refused as <code>replay</code>. Always name the sender before you act.</p>
 <h3>Steps 1 to 4 in one file</h3>
 <p>The snippets above run on two machines. To see it work on one, paste this into a file and run it. It makes both agents, signs on one and checks on the other.</p>
 <pre><code>// try-vernot.mjs: two agents on one machine
@@ -306,9 +330,9 @@ const rx = vernot({ identity: dock, peers: [publicRecord(dispatch)] });
 const envelope = await tx.sign(
   newMessage("task_request", "Move shipment ACME-42 to Dock 7 at 14:00."),
   dock.keyId);
-const r = await rx.verify(envelope);
-console.log(r.verified, r.msg.content);
-// true Move shipment ACME-42 to Dock 7 at 14:00.</code></pre>
+const r = await rx.verify(envelope, { from: dispatch.keyId });
+console.log(r.verified, r.actionable, r.msg.content);
+// true true Move shipment ACME-42 to Dock 7 at 14:00.</code></pre>
 <pre><code># try_vernot.py: two agents on one machine
 from vernot import create_identity, public_record, Vernot, new_message
 
@@ -320,9 +344,11 @@ rx = Vernot(identity=dock, peers=[public_record(dispatch)])
 envelope = tx.sign(
     new_message("task_request", "Move shipment ACME-42 to Dock 7 at 14:00."),
     dock.key_id)
-r = rx.verify(envelope)
-print(r.verified, r.msg["content"])
-# True Move shipment ACME-42 to Dock 7 at 14:00.</code></pre>
+r = rx.verify(envelope, from_=dispatch.key_id)
+print(r.verified, r.actionable, r.msg["content"])
+# True True Move shipment ACME-42 to Dock 7 at 14:00.</code></pre>
+<p class="small">Name the sender you expect with <code>from</code> (<code>from_</code> in Python). Without it <code>verify</code> refuses the message (<code>rejectReason: "sender_mismatch"</code>) and does not use up its replay slot, so you can check the same envelope again with <code>from</code>. A relay that cannot know the sender ahead can pass <code>anySender: true</code> (<code>any_sender=True</code> in Python): the result can be <code>verified</code>, but <code>actionable</code> stays false.</p>
+<p class="small">Two agents on different machines: send the public key as JSON with <code>keyRecordToJson(publicRecord(identity))</code> and read it on the other side with <code>keyRecordFromJson</code>, then pass the result as <code>peers</code>.</p>
 <h2>5. Encrypt, if private</h2>
 <pre><code>import { generateBQERecipientKeyPair } from "@vernotprotocol/sdk";
 // receiver: an X-Wing key; publish xw.publicKey
@@ -333,7 +359,7 @@ const sealed = await v.encrypt(message, dockXwingKey);
 
 // receiver
 const rx = vernot({ identity, peers, xwingSecretKey: xw.secretKey });
-const r2 = await rx.verify(sealed);</code></pre>
+const r2 = await rx.verify(sealed, { from: dispatch.keyId });</code></pre>
 <p class="small">X-Wing (X25519 + ML-KEM-768), HKDF-SHA256 and AES-256-GCM: recorded traffic stays secret unless both halves fall.</p>
 <h2>Or wrap MCP and A2A in one line</h2>
 <pre><code>import { withVernot, vernotFetch, withVernotA2A } from "@vernotprotocol/sdk";
@@ -376,8 +402,8 @@ export const how = {
     { "use": "encrypt", "alg": "X-Wing",    "key_id": "41d7…", "public_key": "…", "expires_at": "2027-12-01T00:00:00Z" } ] }</code></pre></li>
 <li><h3>Sign</h3><p>The agent signs with its own ML-DSA-44 key (NIST FIPS 204)__TIP:mldsa__. The signature covers the whole message, its id, timestamp, recipient and signer key_id. Keys are made locally; only public keys are shared.</p><pre><code>const envelope = await v.sign(message, peer.key_id);</code></pre></li>
 <li><h3>Encrypt, if private</h3><p>VERNOT-BQE is hybrid post-quantum encryption. Each message gets a fresh X-Wing (X25519 + ML-KEM-768, FIPS 203) encapsulation; HKDF-SHA256 turns the shared secret into an AES-256-GCM key bound to both key_ids and the message nonce. The header carries both key_ids and is authenticated, then ML-DSA signs everything. Signing again with another key breaks decryption. To read it, an attacker has to break both the classical and the post-quantum half.</p></li>
-<li><h3>Verify on arrival</h3><p>Resolve the key by <code>key_id</code> and check its status, the signature and the recipient, then refuse anything older than 5 minutes, more than 30 seconds in the future, or already seen.</p><pre><code>const r = await v.verify(envelope);
-// r.verified, r.rejectReason</code></pre></li>
+<li><h3>Verify on arrival</h3><p>Resolve the key by <code>key_id</code> and check its status, the signature and the recipient, then refuse anything older than 5 minutes, more than 30 seconds in the future, or already seen.</p><pre><code>const r = await v.verify(envelope, { from: peer.key_id }); // name the sender you expect
+// r.actionable, r.rejectReason</code></pre></li>
 <li><h3>Verify years later</h3><p>Archive checks skip the freshness window and prove who signed, never that the message may be acted on now. A retired or revoked key's messages count only if a trusted time (an attestation in a receipt log, or your own record) shows they came before the key's cutoff. After a leak, set that cutoff to the suspected compromise time. The signer's own timestamp never counts. Offline verifiers learn revocations from a signed, append only revocation feed.__TIP:registry__</p></li>
 </ol>
 <h2 id="ai-native">Built for agent messages</h2>
@@ -415,7 +441,7 @@ export const spec = {
   body: `
 <h1>Specification</h1>
 <p class="lede">The rules every VERNOT implementation follows: what a message contains, how it is signed and encrypted, and how the receiver checks it.</p>
-<p class="small">Version 0.1 (draft-cipherandrow-vernot-00), 3 December 2026. Signatures are ML-DSA-44; encryption is X-Wing (X25519 + ML-KEM-768). ${SITE.launch ? `This page is the summary; the full text is in the spec repository.` : `This page is the summary; the full text publishes at launch.`}</p>
+<p class="small">Version 0.1 (draft-cipherandrow-vernot), 3 December 2026. Signatures are ML-DSA-44; encryption is X-Wing (X25519 + ML-KEM-768). ${SITE.launch ? `This page is the summary; the full text is in the spec repository.` : `This page is the summary; the full text publishes at launch.`}</p>
 <h2 id="glance">In one minute</h2>
 <ul class="takeaways">
 <li><b>A message</b> is a small JSON object: id, type, content, confidence, metadata and time.</li>
@@ -424,7 +450,7 @@ export const spec = {
 <li><b>The receiver checks</b> the sender's key from a source it trusts, the signature, that the message is for it, under 5 minutes old and not seen before. Anything else is refused.</li>
 <li><b>Optionally</b>, a receipt log countersigns the message hash with its own timestamp, independent of the sender's clock.</li>
 </ul>
-<p class="small">Published as an individual IETF Internet-Draft, <a href="${SITE.ietf}"><code>draft-cipherandrow-vernot-00</code></a>, on 10 December 2026. An individual draft is not an IETF standard, an RFC or an endorsement. Editor: John Nowlan, Cipher &amp; Row, which keeps change control. ${SITE.launch ? `Changes are discussed in public issues in the spec repository, with a dated changelog.` : `At launch the spec repository opens, and changes are discussed in public issues with a dated changelog.`} VERNOT will also be proposed to the A2A and MCP communities as an extension.</p>
+<p class="small">Published as an individual IETF Internet-Draft, <a href="${SITE.ietf}"><code>draft-cipherandrow-vernot</code></a>, on 10 December 2026. An individual draft is not an IETF standard, an RFC or an endorsement. Editor: John Nowlan, Cipher &amp; Row, which keeps change control. ${SITE.launch ? `Changes are discussed in public issues in the spec repository, with a dated changelog.` : `At launch the spec repository opens, and changes are discussed in public issues with a dated changelog.`} VERNOT will also be proposed to the A2A and MCP communities as an extension.</p>
 <h2>Message</h2>
 <div class="scroll"><table>
 <thead><tr><th>Field</th><th>Rule</th></tr></thead>
@@ -566,7 +592,7 @@ const me = await createIdentity();
 const v = vernot({ identity: me, peers: [dockAgent] });
 
 const envelope = await v.sign(message, dockAgent.key_id);
-const r = await v.verify(incoming);
+const r = await v.verify(incoming, { from: dockAgent.key_id });
 // r.verified, r.rejectReason</code></pre>
 <p>Step by step: <a href="/quickstart.html">Quickstart</a>.</p>
 <h2 id="python">Python ${soon}</h2>
@@ -579,7 +605,7 @@ me = create_identity()  # or hybrid=True
 v = Vernot(me, [dock_agent])
 
 envelope = v.sign(message, dock_agent.key_id)
-r = v.verify(incoming)
+r = v.verify(incoming, from_=dock_agent.key_id)
 # r.verified, r.reject_reason</code></pre>
 <h2 id="mcp">MCP server ${soon}</h2>
 <pre><code>claude mcp add vernot -- npx -y @vernotprotocol/mcp</code></pre>

@@ -16,7 +16,7 @@ const ENCODINGS = [
 ];
 const LEVELS = [
   ["Signed", true, "An ML-DSA-44 signature with the recipient inside it. Proves who sent the message, that nothing changed and who it was for.", "Free"],
-  ["Signed + stamped", false, "A third party, such as VERNOT Cloud, checks the message, countersigns it with an independent timestamp and keeps a receipt in a Merkle log.", `Verifying is free. Hosted stamps: ${PRICE.free.toLocaleString("en-US")} a month free`],
+  ["Signed + stamped", false, "A third party, such as VERNOT Cloud, checks the message, countersigns it with the time it first saw it and keeps a receipt in a Merkle log.", `Verifying is free. Hosted stamps: ${PRICE.free.toLocaleString("en-US")} a month free`],
   ["Signed + encrypted", false, "Also encrypted for that one recipient with X-Wing (X25519 + ML-KEM-768), so only they can read it.", "Free"],
 ];
 

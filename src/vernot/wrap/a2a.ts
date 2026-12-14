@@ -340,7 +340,7 @@ export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch):
     let signedSeen = false;
     const streaming = STREAM_METHODS.has(method) || method === "tasks/resubscribe" || method === "SubscribeToTask";
     const check = async (env: unknown) => {
-      const r = await v.verify(env);
+      const r = await v.verify(env, { anySender: true });
       if (!r.verified) throw new Refused(r.rejectReason ?? "bad_signature");
       return { r, signer: { keyId: r.keyId, agentId: r.agentId, owner: r.owner }, expected: { keyIds: [to] } };
     };
@@ -498,7 +498,7 @@ export function withVernotA2A(handler: (req: Request) => Promise<Response> | Res
       if (require) return jsonResponse(rpcError(req.id, "signature_required"));
       return handler(rebuild(JSON.stringify(parsed)));
     }
-    const r = await v.verify(env);
+    const r = await v.verify(env, { anySender: true });
     if (!r.verified) return jsonResponse(rpcError(req.id, r.rejectReason ?? "bad_signature"));
     const b = await bindA2AMessage(m, r.msg, r.envelopeFormat ?? "NQ2");
     if (!b.ok) return jsonResponse(rpcError(req.id, b.reason));

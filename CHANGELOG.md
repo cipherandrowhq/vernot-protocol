@@ -3,6 +3,85 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.3.0
+
+No message or receipt format changed: every NQ, SJ and receipt byte is as in 0.2.x, and
+`formats-frozen.json` is unchanged. One new input exists for the stamp service (the stream stamp
+wire, see Added); nothing that already verifies is affected. Four calls now refuse input they used to accept. Read the "Upgrading from 0.2.x
+to 0.3.0" section of [UPGRADING.md](UPGRADING.md) first; most code needs no change.
+
+### Breaking
+
+- Blind stamping refuses a message with a compact (7-byte, 48-bit) id: `blindStampRequest` /
+  `blind_stamp_request` throw `blind_low_entropy_id`, so `Stamper.stamp` (TypeScript and Python)
+  throws it too, and the gateway records the stamp as `failed` with that reason. A blind digest of
+  a guessable message is guessable (spec 10.4.1). The SDKs' own ids carry 128 random bits and are
+  not affected. Receipts already issued still verify.
+- TypeScript `jcs` throws `not_ijson` for an integer beyond 2^53 - 1 instead of silently rounding
+  it, as the Python SDK already did. Python now also refuses an integral float beyond that bound.
+  Send 64-bit counts, offsets and ids as decimal strings.
+- `verifyTrail` / `verify_trail` problem strings for kept values now start with a code:
+  `bad_salt`, `digest_mismatch` or `not_ijson` (they were free text such as "has no salt").
+  Match on the code, not the old wording.
+- The SDKs' `verify` refuses a live check that names no sender (`verified: false`, `rejectReason:
+  "sender_mismatch"`, replay slot not used). Pass `from` (`from_`), or `anySender: true`
+  (`any_sender=True`) for a relay: verified but never actionable. See UPGRADING.md item 4.
+
+### Added
+
+- Batch and stream stamping (spec 10.4.4): stamp one message of a batch (NB) or a stream (NS) as its own
+  receipt. A stream frame has no signature of its own, so the sender builds a stream stamp wire
+  (`0x15 0x04`: checkpoint, chain value, the frame, hashes of later frames) that the attester checks
+  against the checkpoint. `stampMany` (TypeScript) and `stamp_many` (Python) call `POST /api/vernot/stamp-many`,
+  which is a Vernot Cloud route; each message logged is one billed stamp. Vectors:
+  `test-vectors/vernot-stream-stamp.json`.
+- Split-view checks for the receipt log (spec 10.5.1, 15.14), all opt in. A witness server
+  (`WitnessService`, C2SP add-checkpoint) cosigns a checkpoint only as an extension of the last one
+  it cosigned, refuses a second checkpoint of the same size with a different root, keeps both
+  signed notes as evidence, and keeps that across a restart. A checkpoint monitor
+  (`CheckpointMonitor`) takes signed checkpoints that clients were shown, including ones never
+  anchored, and reports `equivocation` when two views of one size disagree. The gateway has
+  `stamp.checkpoints`: `requireWitness` fails a stamp closed (`witness_missing`), `monitorUrl`
+  hands each new checkpoint to a monitor, and `onConflict: "halt"` stops stamping on a split view.
+  `vernot verify` (Python) takes `--require-witness <vkey>` and `--witness-quorum N`, and
+  `@vernotprotocol/mcp` gets an optional `vernot_report_checkpoint` tool when `VERNOT_MONITOR_URL`
+  is set (`VERNOT_MONITOR_API_KEY` and the gateway's `monitorApiKey` send a VERNOT Cloud key to the account watch route). `GET /api/vernot/trust-keys` now carries `monitor_url` (null when no monitor runs). Nothing changes unless you turn it on. The COSE/SCITT form is not part of 0.3.0.
+- `vernot verify` (Python): checks receipts offline from files you saved, with no network.
+  `vernot verify receipt <file> --trust trust.json [--wire f] [--anchors a.json] [--require-anchor]`
+  and `vernot verify dir <receipts> --wires <wires> --trust trust.json`. Exit 0 all ok, 1 a receipt
+  failed or a wire is missing, 2 bad usage. It also runs as `python -m vernot verify`. From code:
+  `vernot.offline_verify` (`load_trust`, `load_anchors`, `verify_one`, `verify_folder`) and
+  `vernot.anchor` (TSA time-stamps, Sigstore Rekor entries, OpenTimestamps file summaries; it never uses the network). Guide:
+  [docs/vernot/VERIFY-WITHOUT-CLOUD.md](docs/vernot/VERIFY-WITHOUT-CLOUD.md).
+- `checkBlindRequest` / `check_blind_request`: the verdict the stamp service gives a blind
+  request under a signer key (`ok`, `unknown_version`, `truncated`, `blind_unsupported_format`,
+  `key_mismatch`, `bad_signature`). `checkValueDigest` / `check_value_digest`: the verdict for one
+  kept value and salt against the digest a redactable record signs.
+- Stamps send an `Idempotency-Key` (TypeScript and Python): `hex(mu)` for a blind request,
+  `<message id>.<signer key id>` for a full wire. A stamp retried after a lost answer, or signed
+  again after a crash, is billed once.
+- Test vectors `test-vectors/vernot-blind-negative.json`: bad blind requests, bad salted digests
+  and receipt key rotation, run by both SDKs.
+- Gateway: `VERNOT_GATEWAY_WIRE_LOG=<file>` appends each stamped wire to a JSON Lines file (owner
+  only; it holds message content). Off by default. A blind receipt proves nothing without its wire.
+  Embedders can pass `stamp.wireSink` instead.
+- Gateway, best-effort stamping: a stamp that fails because VERNOT Cloud is down or busy is queued
+  and retried in the background (15 s, doubling, up to 15 min) until it is stamped or refused. With
+  `VERNOT_GATEWAY_RECEIPT_DIR` set the queue is a folder of files and survives a restart; without
+  it the queue is in memory and the startup line says so. A queued stamp has status `queued`.
+  See [docs/vernot/OUTAGES.md](docs/vernot/OUTAGES.md).
+- `revokedKeyMessage` is exported, and a revoked key's message says whether it was superseded
+  (rotated) or compromised.
+
+### Changed
+
+- Spec 10.4, 10.4.1 and 16: a log may answer a byte-identical repeat with the original receipt;
+  hash algorithms change only with a new version byte; blind is not a blind signature, the log
+  can link `mu` to the receipt; a blind-stamped id needs at least 96 CSPRNG bits; keep the wire;
+  the stamp service learns each key's stamp times and volume.
+- Billing counts stamp requests, and a stamp's time is when VERNOT Cloud first saw the message,
+  not when the work ran or an independent clock (docs and site copy in every language).
+
 ## 0.2.1
 
 Additions only. No frozen format or error code changed, and nothing was removed.

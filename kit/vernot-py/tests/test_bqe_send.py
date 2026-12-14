@@ -22,13 +22,13 @@ def test_round_trip(hybrid, suite):
     env = Vernot(a, [], now=NOW).encrypt(msg(), xw.public_key)
     assert env["format"] == "BQE"
     rx = Vernot(b, [public_record(a)], now=NOW, xwing_seeds=[seed])
-    r = rx.verify(env)
+    r = rx.verify(env, any_sender=True)
     assert r.verified, r.reject_reason
     assert {**r.msg, "signature": ""} == msg()
-    assert rx.verify(env).reject_reason == "replay"
+    assert rx.verify(env, any_sender=True).reject_reason == "replay"
     # Another recipient cannot open it.
     other = Vernot(b, [public_record(a)], now=NOW, xwing_seeds=[bytes(32)])
-    assert other.verify(env).reject_reason == "recipient_mismatch"
+    assert other.verify(env, any_sender=True).reject_reason == "recipient_mismatch"
 
 
 def test_suite_must_match_the_key():

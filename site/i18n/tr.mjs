@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "İçeriğe geç", search: "Ara", searchDocs: "Dokümanlarda ara", menu: "Menü",
     preview: "Özel önizleme, yayında değil.", home: "Ana sayfa", blog: "Blog",
-    quickstart: "Hızlı başlangıç", spec: "Spesifikasyon", checker: "Doğrulayıcı", extensions: "Uzantılar", help: "Yardım",
+    quickstart: "Hızlı başlangıç", spec: "Spesifikasyon", checker: "Doğrulayıcı", extensions: "Uzantılar", help: "Yardım", pricing: "Fiyatlar",
     cta: "VERNOT Cloud bekleme listesi", ctaOpen: "VERNOT Cloud'u edinin",
     footAbout: "Verified Notation, okunuşu ver·NOH: yapay zekâ ajanları arasında kuantum güvenli mesajlaşma için açık bir protokol.",
     footStewarded: "Yazan ve yöneten",

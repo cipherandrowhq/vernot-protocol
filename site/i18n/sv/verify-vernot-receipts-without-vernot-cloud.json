@@ -1,0 +1,31 @@
+{
+  "src": "dafa9a305429",
+  "title": "Verifiera dina kvitton utan oss: vad du ska spara om VERNOT Cloud försvinner",
+  "seoTitle": "Verifiera VERNOT-kvitton offline: vad du ska spara och hur du kontrollerar ett kvitto eller en mapp utan VERNOT Cloud",
+  "description": "Ett kvitto är ett signerat uttalande plus ett Merkle-bevis, så det kontrolleras med publika nycklar och filer du har. Vad du sparar nu, hur du kontrollerar offline och vad du förlorar om tjänsten upphör.",
+  "summary": "Kvitton är byggda för att överleva tjänsten. Spara sju saker nu så körs kontrollerna på din egen maskin.",
+  "tldr": "<p>Ett kvitto är ett signerat uttalande plus ett Merkle-inklusionsbevis under en signerad checkpoint i loggen. Allt som behövs för att kontrollera det är publika nycklar och filer du har, så det går att kontrollera även om VERNOT Cloud slutar svara, byter ägare eller du lämnar. Spara de wires du signerar, kvittona, en förtroendefil, dina undertecknares nyckelposter och en ögonblicksbild av återkallelser. Sedan kontrollerar kommandot <code>vernot</code>, som följer med nästa utgåva, ett kvitto eller en hel mapp helt offline. Du förlorar nya stämplar och återkallelser efter din senaste ögonblicksbild, inget mer. Spara också förankringsposterna.</p>",
+  "body": "\n<h2>Vad du ska spara, och var det kommer ifrån</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Spara</th><th scope=\"col\">Varför</th></tr></thead><tbody>\n<tr><td>Varje wire du signerar</td><td>Ett kvitto innehåller bara en hash. Du är den enda som har meddelandet</td></tr>\n<tr><td>Varje kvitto</td><td>Attesteringen, signaturen, inklusionsbeviset och checkpointen</td></tr>\n<tr><td>En förtroendefil</td><td>Publika nycklar för attestern, kvittologgen, registret och återkallelseloggen. Den öppna trust-keys-endpointen svarar med en</td></tr>\n<tr><td>Dina undertecknares nyckelposter</td><td>Om varje agentnyckel var betrodd vid kvittots tid</td></tr>\n<tr><td>En ögonblicksbild av återkallelseflödet</td><td>Återkallelser som registrerats innan tjänsten försvann</td></tr>\n<tr><td>Förankringsposterna</td><td>Externa tidsstämplar över loggens checkpoints, så att ett kvittos tid inte vilar enbart på våra nycklar</td></tr>\n\n</tbody></table></div>\n<p>Spara wires och kvitton löpande, nyckelposter när en nyckel läggs till eller roteras, och flödet och förankringarna dagligen. Förvara kopiorna någonstans där vi inte har kontroll.</p>\n\n<h2>Kontrollera ett kvitto, eller en mapp</h2>\n<p>Kommandot <code>vernot</code> följer med nästa utgåva. Tills dess körs det från SDK-källorna, och <code>verifyReceipt</code> i TypeScript-SDK:t kontrollerar ett kvitto och dess wire.</p>\n<pre><code>vernot verify receipt 1234.json --wire 1234.wire --trust trust.json\n1234.json  ok  log_index 1234  attested 2026-12-11T17:53:14.971Z</code></pre>\n<p>I ordning omfattar kontrollen: attesterarens nyckel och dess status vid kvittots tid, attesteringens signatur, att wire är den som attesterades (för ett blint kvitto görs wire om till sin blinda begäran med undertecknarens publika nyckel och SHA-256 av <code>mu</code> jämförs), undertecknarens nyckelstatus, undertecknarens egen signatur på wire, inklusionsbeviset och den signerade checkpointen. Med <code>--anchors</code> kontrollerar det också två eller fler RFC 3161-token under fastlåsta myndigheter, och en Sigstore Rekor-post om du anger en.</p>\n<pre><code>vernot verify dir receipts/ --wires wires/ --trust trust.json\n0.json  ok  log_index 0  attested 2026-12-11T17:53:14.971Z\n2.json  ok, wire missing  log_index 2  attested 2026-12-11T17:53:15.012Z\n3 receipts: 2 ok, 1 wire missing, 0 wire mismatch, 0 failed</code></pre>\n<p>Wires matchas på digest, så filnamn spelar ingen roll. Ett kvitto vars wire saknas är giltigt, och slutkoden är 1 om du inte anger <code>--warn-missing-wires</code>. En wire som inte stämmer rapporteras som <code>wire mismatch</code>.</p>\n\n<h2>Vad du förlorar, och vad du behåller</h2>\n<ul>\n<li>Du behåller varje kvitto du har, så länge du behåller filerna ovan.Förankringar som redan gjorts fortsätter datera dem.</li>\n<li>Du förlorar nya stämplar, nya checkpoints och nya förankringar.</li>\n<li>En nyckel som återkallats efter din senaste ögonblicksbild av flödet bedöms med det du sparat. Resultatet anger när flödet senast kontrollerades.</li>\n</ul>\n\n<h2>Begränsningar</h2>\n<ul>\n<li>Kommandot <code>vernot</code> finns ännu inte i ett publicerat paket. I dag körs det från SDK-källorna, och <code>verifyReceipt</code> i den öppna TypeScript-SDK:n kontrollerar ett kvitto och dess wire. Python-SDK:n har samma kommando i källorna och levererar det med nästa PyPI-release.</li>\n<li>Bitcoin-bekräftelsen av en OpenTimestamps-fil kontrolleras inte offline.</li>\n\n<li>En verifierare som slår upp nycklar live i det hostade registret fallerar stängt när den inte når det. Lås de nycklar du är beroende av.</li>\n</ul>\n<p>Relaterat: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">vad en stämpel bevisar</a> · <a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">kvittologgen</a>.</p>",
+  "faq": [
+    [
+      "Anropar kontrollen av ett kvitto VERNOT Cloud?",
+      "Nej. Kontrollen körs offline mot förtroendefilen, kvittot och den wire du sparat. Den anropar aldrig VERNOT Cloud eller någon annan tjänst."
+    ],
+    [
+      "Vad är viktigast att spara?",
+      "Wire för varje meddelande du signerar. Ett kvitto innehåller bara en hash, och med blinda stämplar ser vi aldrig meddelandet. Utan wire är kvittot giltigt, men du kan inte visa vad som signerades."
+    ],
+    [
+      "Vad förlorar jag om VERNOT Cloud försvinner?",
+      "Nya stämplar, nya checkpoints och nya ankare, samt återkallelser som registrerats efter din senaste ögonblicksbild av flödet. Kvitton du har går fortsatt att kontrollera."
+    ],
+    [
+      "Är kommandot vernot publicerat än?",
+      "Inte som paket. Det körs från SDK-källorna i dag, och verifyReceipt i TypeScript-SDK:n gör samma kontroll för ett kvitto. Python-kommandot levereras med nästa release av paketet vernot; den släppta 0.2.1 har det inte."
+    ],
+    [
+      "Kontrolleras Bitcoin-delen av ett ankare offline?",
+      "Nej. Kommandot kontrollerar formen på OpenTimestamps-filen och skriver ut kommandot ots verify att köra med OpenTimestamps-klienten."
+    ]
+  ]
+}

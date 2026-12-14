@@ -17,7 +17,7 @@ def test_registry_outage_is_unavailable():
     a, b = create_identity(), create_identity()
     sender = Vernot(identity=a, peers=[public_record(a), public_record(b)])
     receiver = Vernot(identity=b, peers=Down())
-    r = receiver.verify(sender.sign(msg(), b.key_id))
+    r = receiver.verify(sender.sign(msg(), b.key_id), any_sender=True)
     assert not r.verified
     assert r.reject_reason == "unavailable"
 
@@ -26,4 +26,4 @@ def test_unknown_key_is_still_key_unknown():
     a, b = create_identity(), create_identity()
     sender = Vernot(identity=a, peers=[public_record(a), public_record(b)])
     receiver = Vernot(identity=b, peers=[public_record(b)])
-    assert receiver.verify(sender.sign(msg(), b.key_id)).reject_reason == "key_unknown"
+    assert receiver.verify(sender.sign(msg(), b.key_id), any_sender=True).reject_reason == "key_unknown"

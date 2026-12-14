@@ -9,8 +9,10 @@
 [![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
 [![M8ven Score](https://m8ven.ai/badge/mcp/cipherandrowhq-vernot-protocol-ghdc47?v=5a9d1d9e5720d9a86e30e14e3e97acef)](https://m8ven.ai/mcp/cipherandrowhq-vernot-protocol-ghdc47?s=readme)
 
-Signed, and optionally encrypted, messages for AI agents. Post-quantum by
-default.
+Post-quantum message authentication for AI agents: every message is signed with
+ML-DSA-44 (NIST FIPS 204), and private messages can be encrypted with X-Wing
+(X25519 + ML-KEM-768) and AES-256-GCM. Docs and spec: [VERNOT Protocol](https://vernot.dev).
+The optional hosted receipt log is [VERNOT Cloud](https://cipherandrow.com) by Cipher & Row.
 
 When one agent sends another an order, a quote or a tool call, the receiver
 can check who sent it, that nobody changed it on the way, that it is fresh,
@@ -59,6 +61,10 @@ claiming that implementing VERNOT infringes a patent. The full pledge is in
 npm install @vernotprotocol/sdk   # TypeScript and JavaScript, Node 20.19+
 pip install vernot                # Python 3.10+
 ```
+
+Upgrading from 0.2.x? Read [UPGRADING.md](UPGRADING.md) first: three calls now refuse input they used to accept
+(a guessable message id when stamping blind, integers beyond 2^53 - 1, and trail problem codes). Every change
+is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -154,7 +160,23 @@ const order = { sku: "1182", qty: 40, price: 12.5 };
 const call = newMessage("tool_call", JSON.stringify(order), { metadata: { tool: "place_order" } });
 ```
 
-Act only on a result where `verified` is true. Look up the sender's key by key
+To give another process your public key, save it as JSON. `JSON.stringify(publicRecord(me))` is not enough:
+the key is bytes and would be written as `{"0":227,...}`. Use the two helpers:
+
+```ts
+import { keyRecordToJson, keyRecordFromJson } from "@vernotprotocol/sdk";
+
+const text = JSON.stringify(keyRecordToJson(publicRecord(me, "my-agent", "my-company"))); // send or save this
+const peer = keyRecordFromJson(JSON.parse(text)); // on the other side, then vernot({ identity, peers: [peer] })
+```
+
+Python: `public_record(me).to_json()` and `KeyRecord.from_json(d)`. The TypeScript `secretKey` is the full
+2,560 byte ML-DSA-44 secret key; the Python `secret_key` is the 32 byte seed. They are not interchangeable, so
+move keys between languages as a seed, with `createIdentity({ seed })` and `create_identity(seed=...)`.
+
+Act only on a result where `actionable` is true (it is `verified`, plus the sender and recipient you expect).
+Also, `verify(envelope)` without `{ from }` can say `verified: true` and `actionable: false`, with no reject
+reason: it checked the signature, not who you meant to hear from. Always pass `from`. Look up the sender's key by key
 id from a source you trust (a pinned record or a registry), never from the
 message itself.
 

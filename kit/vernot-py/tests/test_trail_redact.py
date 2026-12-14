@@ -50,10 +50,13 @@ def test_a_changed_value_or_salt_fails():
     recs = make()
     bad = json.loads(json.dumps(recs))
     bad[0]["values"]["arguments"]["amount"] = 9999
-    assert "does not match its signed digest" in verify_trail(bad, PEERS).problems[0]
+    assert "values.arguments digest_mismatch" in verify_trail(bad, PEERS).problems[0]
     bad = json.loads(json.dumps(recs))
     bad[0]["salts"]["arguments"] = "nope"
-    assert "has no salt" in verify_trail(bad, PEERS).problems[0]
+    assert "values.arguments bad_salt" in verify_trail(bad, PEERS).problems[0]
+    bad = json.loads(json.dumps(recs))
+    bad[0]["values"]["arguments"]["amount"] = 2**53 + 1
+    assert "values.arguments not_ijson" in verify_trail(bad, PEERS).problems[0]
     bad = json.loads(json.dumps(recs))
     bad[2]["values"] = {"from": "x"}
     assert "not signed as a digest" in verify_trail(bad, PEERS).problems[0]

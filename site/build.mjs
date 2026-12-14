@@ -2,6 +2,8 @@
 // index.html as a fragment for a single-file preview).
 // Preview is the default: every page is noindex and robots.txt blocks all crawlers.
 // LAUNCH=1 SITE_URL=https://... node build.mjs makes the crawlable launch build.
+import { phoneFolds } from "./content/fold.mjs";
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, cpSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +16,7 @@ import { PAGE_QA, PAGE_TYPE } from "./content/aeo.mjs";
 import { securityHeaders } from "./security-headers.mjs";
 import { robotsTxt } from "./lib/crawlers.mjs";
 import { renderTips, stripTips } from "./lib/tips.mjs";
+import { hideScoring, hideScoringText } from "./lib/scoring.mjs";
 import { openapi, apiCatalog, AGENT_RULE } from "./content/openapi.mjs";
 import { cloudPrompts } from "./content/agent-setup.mjs";
 import { OPEN_ITEMS, CLOUD_ITEMS } from "./content/whats-new.mjs";
@@ -26,13 +29,18 @@ import { pageKey, pageFingerprint, loadPages, applyPage } from "./i18n/pages.mjs
 const API_URL = (process.env.VERNOT_API_URL || "https://api." + new URL(SITE.url).hostname).replace(/\/$/, "");
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+// Production registry public key (pins.json, from api/vernot/trust-keys). The checker and receipt viewer pin
+// it in a meta tag on the launch build only, so previews never claim a live registry.
+const PINS = JSON.parse(readFileSync(join(ROOT, "pins.json"), "utf8"));
+const REGISTRY_PK = (process.env.VERNOT_REGISTRY_PK || PINS.registry_pk).trim();
 const LAUNCH = process.env.LAUNCH === "1";
 if (LAUNCH && !/^\d{4}-\d{2}-\d{2}$/.test(process.env.LAUNCH_DATE || "")) throw new Error("LAUNCH=1 needs LAUNCH_DATE=YYYY-MM-DD, the day the site goes live");
 // STATS=1 turns on cookieless site stats (assets/stats.js -> functions/api/e.js -> PostHog). Off by default.
 const STATS = process.env.STATS === "1";
 // Cloudflare Pages 308-redirects /x.html to /x, so canonical, hreflang and sitemap URLs use the clean form.
 const abs = p => SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "");
-const stripTags = h => h.replace(/<[^>]+>/g, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+const dropTags = (h, to) => { let t = h, p; do { p = t; t = t.replace(/<[^>]*>/g, to); } while (t !== p); return t; };
+const stripTags = h => dropTags(h, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
 
 // ---------- code inlining ----------
 const code = {};
@@ -60,7 +68,7 @@ const markTM = (html) => {
 };
 const tmTitle = (t) => t.replace(/\bVERNOT\b(?!™)/, "VERNOT™");
 
-const ORG = { "@type": "Organization", "@id": SITE.url + "/#org", name: "Cipher & Row", url: SITE.url + "/", logo: OG, brand: { "@type": "Brand", name: "VERNOT", slogan: SITE.tagline }, contactPoint: [{ "@type": "ContactPoint", contactType: "sales", email: SITE.contact }, { "@type": "ContactPoint", contactType: "security", email: SITE.security }] };
+const ORG = { "@type": "Organization", "@id": SITE.url + "/#org", name: "Cipher & Row", url: SITE.url + "/", logo: OG, brand: { "@type": "Brand", name: "VERNOT", slogan: SITE.tagline }, sameAs: ["https://github.com/cipherandrowhq", "https://www.npmjs.com/org/vernotprotocol", "https://pypi.org/project/vernot/"], knowsAbout: ["Post-quantum cryptography", "ML-DSA-44", "ML-KEM-768", "X-Wing", "AI agent message authentication", "Model Context Protocol", "Agent2Agent protocol"], contactPoint: [{ "@type": "ContactPoint", contactType: "sales", email: SITE.contact }, { "@type": "ContactPoint", contactType: "security", email: SITE.security }] };
 const AVAIL = SITE.cloudOpen ? "https://schema.org/InStock" : "https://schema.org/PreOrder";
 const AUTHOR = { "@type": "Person", name: SITE.author.name, jobTitle: SITE.author.jobTitle, worksFor: { "@id": SITE.url + "/#org" } };
 const faqLd = items => ({ "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: stripTags(a) } })) });
@@ -123,17 +131,80 @@ function withHeadingIds(body) {
   const out = body.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (m, attrs, inner) => {
     let id = /\sid="([^"]+)"/.exec(attrs)?.[1];
     if (!id) { id = slug(inner); while (seen.has(id)) id += "-2"; attrs += ` id="${id}"`; }
-    seen.add(id); toc.push([id, stripTags(inner)]);
+    seen.add(id); toc.push([id, stripTags(inner.replace(/<span class="tag[^"]*">[\s\S]*?<\/span>/g, "")).trim(), /\bnonum\b/.test(attrs)]);
     return `<h2${attrs}>${inner}</h2>`;
   });
   return { out, toc };
 }
 const mdPath = p => p.replace(/\.html$/, ".md");
 const pageTools = page => `<div class="page-tools"><div class="pt-split"><button type="button" class="pt-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy page</span></button><button type="button" class="pt-more" aria-haspopup="menu" aria-expanded="false" aria-label="More ways to use this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="pt-menu" role="menu" hidden><a role="menuitem" href="/${mdPath(page.path)}"><b>View as Markdown</b><small>Plain text of this page</small></a><a role="menuitem" data-ask="claude" href="https://claude.ai/new" target="_blank" rel="noopener"><b>Open in Claude</b><small>Ask questions about this page</small></a><a role="menuitem" data-ask="chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener"><b>Open in ChatGPT</b><small>Ask questions about this page</small></a></div></div><span class="pt-status" role="status" aria-live="polite"></span></div>`;
-const tocBlock = (toc, T = UI_EN) => toc.length < 2 ? "" : `<aside class="toc-side" aria-label="${T.onThisPage}"><p>${T.onThisPage}</p><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join("")}</ul></aside>`;
+// Paper numbering: sections are numbered 1, 2, 3 in the headings and in the contents list, unless the
+// page numbers its own headings already (the quickstart's "1. Install", how-to-use's "Step 1"), so no
+// heading reads "2 1. Install". UNNUMBERED pages opt out: the spec (other pages cite the Internet-Draft's
+// own section numbers), help (its topic headings hide while you search) and agent setup (one heading per
+// tab, only one shown at a time).
+const UNNUMBERED = /(^|\/)(spec|help|agent-setup)\.html$/;
+const SELF_NUMBERED = /^\s*(\d|\S+\s+\d+\s*[.:：)、]|Step\s)/;
+const numbered = toc => toc.filter(t => !t[2]).length >= 2 && !toc.some(t => SELF_NUMBERED.test(t[1]));
+// A translation follows its English page: if the English headings number themselves ("Step 1"), the
+// translation is unnumbered too, whatever "Step" became in that language.
+const enHeads = page => {
+  const en = !page.lang ? null : page.post ? POSTS.find(q => q.slug === page.post.slug)?.body : PAGES.find(q => q.path === page.path.slice(page.lang.length + 1))?.body;
+  return en ? [...en.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m => stripTags(m[1])) : [];
+};
+const tocItems = toc => { const num = numbered(toc); let n = 0; return toc.map(([id, t, nonum]) => `<li><a href="#${id}"><span>${num && !nonum ? ++n : ""}</span>${esc(t)}</a></li>`).join(""); };
+const tocBlock = (toc, T = UI_EN) => toc.length < 2 ? "" : `<aside class="toc-side" aria-label="${T.onThisPage}"><p>${T.onThisPage}</p><ul${numbered(toc) ? ' class="num"' : ""}>${tocItems(toc)}</ul></aside>`;
+// Posts read like the home page: the numbered contents list sits on the left of the article.
+const postToc = (toc, T = UI_EN) => toc.length < 2 ? "" : `<nav class="pp-toc" aria-label="${T.onThisPage}"><details open><summary>${T.onThisPage}</summary><ol>${tocItems(toc)}</ol></details></nav>`;
+
+// ---------- paper layout (home) ----------
+// The home page reads like a short paper: a sticky numbered contents list on the left, one reading
+// column, and a light footer band where the Block V builds itself in 3D (assets/paper.js).
+// Everything here is derived from the page body at build time, so English and every translated home
+// get the same layout from their own words, and no translation goes stale because of the layout.
+const PAPER_IDS = ["why", "handoffs", "how", "industries", "build", "see-it", "formats", "fit", "open"];
+const plain = h => dropTags(h, "").replace(/\s+/g, " ").trim();
+function paperize(body, T) {
+  const used = new Set([...body.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+  const toc = [];
+  let n = 0, k = 0;
+  const demoLabel = plain((body.match(/<a[^>]*href="#demo"[^>]*>([\s\S]*?)<\/a>/) || [])[1] || "");
+  body = body.replace(/<section\b([^>]*)>([\s\S]*?)(?=<section\b|$)/g, (all, attrs, rest) => {
+    if (/hm-hero/.test(attrs)) return all;
+    let id = (attrs.match(/\sid="([^"]+)"/) || [])[1];
+    const h2 = rest.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/);
+    if (!id) {
+      while (k < PAPER_IDS.length && used.has(PAPER_IDS[k])) k++;
+      id = k < PAPER_IDS.length ? PAPER_IDS[k++] : `part-${toc.length + 1}`;
+      used.add(id);
+      attrs += ` id="${id}"`;
+    }
+    if (h2) toc.push([id, plain(h2[1]).replace(/[.。．]$/, ""), ++n]);
+    else if (id === "demo" && demoLabel) toc.push([id, demoLabel, 0]);
+    return `<section${attrs}>${rest}`;
+  });
+  const items = toc.map(([id, t, num]) => `<li><a href="#${id}"><span>${num || ""}</span>${t}</a></li>`).join("");
+  return `<div class="pp"><nav class="pp-toc" aria-label="${T.onThisPage}"><details open><summary>${T.onThisPage}</summary><ol>${items}</ol></details></nav><main id="main" class="pp-main">${body}</main></div>`;
+}
+// The footer band: the home page's headline, tagline and two of its links, beside the 3D V. Every page
+// ends on it; pages other than home borrow it from the home page in their own language (homeIn), and
+// fall back to the translated Quickstart and Specification labels when that home is not published.
+function paperFoot(body, T = UI_EN) {
+  const pick = re => (body.match(re) || [])[0] || "";
+  const h1 = plain(pick(/<h1\b[^>]*>[\s\S]*?<\/h1>/));
+  const tag = plain(pick(/<p class="hm-tag">[\s\S]*?<\/p>/));
+  const start = pick(/<a\b[^>]*href="\/quickstart\.html"[^>]*>[\s\S]*?<\/a>/).replace(/class="[^"]*"/, 'class="btn"') || `<a class="btn" href="/quickstart.html">${T.quickstart}</a>`;
+  const spec = pick(/<a\b[^>]*class="btn ghost"[^>]*href="\/spec\.html"[^>]*>[\s\S]*?<\/a>/).replace(/class="[^"]*"/, 'class="btn ghost"') || `<a class="btn ghost" href="/spec.html">${T.spec}</a>`;
+  return `<section class="vfoot" aria-label="VERNOT"><canvas class="vf-stage" aria-hidden="true"></canvas><div class="vf-still" aria-hidden="true">${VMARK}</div><div class="vf-shade" aria-hidden="true"></div>
+<div class="vf-in"><p class="vf-kick">VERNOT · v0.1</p>${h1 ? `<p class="vf-big">${h1}</p>` : ""}${tag ? `<p class="vf-sub">${tag}</p>` : ""}<div class="actions">${start}${spec}</div></div></section>\n`;
+}
+
+// The home body a page's footer band borrows: the English home, or the home in the page's language.
+const homeIn = lang => { const p = !lang || lang === "en" ? PAGES.find(q => q.path === "index.html") : trSitePages.find(q => q.path === `${lang}/index.html`); return p ? hideScoring(p.body) : ""; };
 
 // ---------- layout ----------
-const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions", "/help.html": "help" };
+const PAPER_CSS = "/assets/paper.css", PAPER_JS = "/assets/paper.js";
+const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions", "/help.html": "help", [SITE.cloud + "/pricing.html"]: "pricing" };
 function layout(page, { fragment }) {
   const T = { ...UI_EN, ...(page.ui || {}) };
   const lang = page.lang || "en", L = LANGS.find(l => l.code === lang);
@@ -143,10 +214,19 @@ function layout(page, { fragment }) {
   const crumbs = page.crumbs ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="/index.html">${T.home}</a>${page.crumbs.map(([name, p]) => ` / ${p !== undefined ? `<a href="/${p}">${name}</a>` : `<span aria-current="page">${name}</span>`}`).join("")}</nav>` : "";
   const side = SIDE.map(([g, items]) => `<h4>${g.replace("&", "&amp;")}</h4><ul>${items.map(([href, label]) => `<li><a href="${href}"${"/" + page.path === href ? ' aria-current="page"' : ""}>${label}</a></li>`).join("")}</ul>`).join("");
   let body = withQa(page, page.body).replace("__FAQ__", page.faq ? faqBlock(page.faq) : "").replace("__CRUMBS__", crumbs);
-  body = renderTips(markTM(inlineCode(body)), { lang, site: "proto", other: SITE.cloud });
+  body = phoneFolds(renderTips(markTM(inlineCode(hideScoring(body))), { lang, site: "proto", other: SITE.cloud }));
   let toc = [];
+  if (page.post) body = body.replace('<div class="tldr"><h2>', '<div class="tldr"><h2 class="nonum">');
   if (page.side || page.post) {
     ({ out: body, toc } = withHeadingIds(body));
+    if (UNNUMBERED.test(page.path) || enHeads(page).some(t => SELF_NUMBERED.test(t))) toc = toc.map(([id, t]) => [id, t, true]);
+    // The section numbers are written into the headings here, the same numbers as the contents list.
+    if (numbered(toc)) { const no = new Map(); let n = 0; for (const [id, , nonum] of toc) if (!nonum) no.set(id, ++n);
+      body = body.replace(/<h2([^>]*\sid="([^"]+)"[^>]*)>/g, (m, a, id) => no.has(id) ? `${m}<span class="pp-n" aria-hidden="true">${no.get(id)}</span>` : m); }
+    // Below 1240px the side "On this page" is hidden; docs pages get the same list as a disclosure under the title
+    // (never inside a tab panel or a closed details, where the first heading may sit).
+    const tm = page.side && toc.length >= 2 ? `<details class="toc-m"><summary>${T.onThisPage}</summary><ol${numbered(toc) ? ' class="num"' : ""}>${tocItems(toc)}</ol></details>\n` : "";
+    if (tm) { const h1 = body.match(/<\/h1>/), i = h1 ? h1.index + h1[0].length : body.search(/<h2[\s>]/); if (i >= 0) body = body.slice(0, i) + "\n" + tm + body.slice(i); }
     if (!page.hero) body = body.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/, `$1\n${pageTools(page)}`);
   }
   // A wide hero above the docs grid carries the page's h1, so the page tools go under it.
@@ -174,15 +254,17 @@ ${LAUNCH ? '<meta name="robots" content="index,follow,max-snippet:-1,max-image-p
 <meta name="twitter:image:alt" content="VERNOT: prove what your AI agents said and did. A signed agent message shown byte by byte.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/vernot-favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icon-96.png" sizes="96x96" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="VERNOT blog" href="/blog/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/motion.css">${(page.styles || []).map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
-<script type="application/ld+json">${schemaFor(page)}</script>${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
+<link rel="stylesheet" href="/assets/motion.css">${[...(page.styles || []).filter(h => h !== PAPER_CSS), PAPER_CSS].map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
+<script type="application/ld+json">${schemaFor(page)}</script>${LAUNCH && (page.scripts || []).some(h => /\/(checker|viewer)-ui\.js$/.test(h)) ? `\n<meta name="vernot-registry" content="${API_URL}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">` : ""}${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
   const markup = `${LAUNCH ? "" : `<div class="preview-flag" role="region" aria-label="Preview notice">${T.preview}</div>\n`}<a class="skip" href="#main">${T.skip}</a>
 <header class="site-head"><div class="wrap">
 <a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
@@ -190,8 +272,8 @@ ${LAUNCH ? '<meta name="robots" content="index,follow,max-snippet:-1,max-image-p
 <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>${T.menu}</button>
 <nav class="nav" id="site-nav" aria-label="Main">${nav}<span class="tag">v0.1</span><a class="btn" href="${CTA.href}">${page.lang ? (SITE.cloudOpen ? T.ctaOpen : T.cta) : CTA.label}</a></nav>
 </div></header>
-${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</div></section>\n` : ""}<div class="docs wrap"><nav class="side" aria-label="Docs"><details open><summary>Docs pages</summary>${side}</details></nav><main id="main" class="doc">${body}</main>${tocBlock(toc, T)}</div>` : `<main id="main">${page.post ? body.replace("</article></section>", `</article>${tocBlock(toc, T)}</section>`) : body}</main>`}
-<footer class="band foot rule-top"><div class="wrap">
+${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</div></section>\n` : ""}<div class="docs wrap"><nav class="side" aria-label="Docs"><details open><summary>Docs pages</summary>${side}</details></nav><main id="main" class="doc${numbered(toc) ? " pp-num" : ""}">${body}</main>${tocBlock(toc, T)}</div>` : page.paper ? paperize(body, T) : page.post ? `<div class="pp pp-post">${postToc(toc, T) || '<div class="pp-toc" aria-hidden="true"></div>'}<main id="main" class="pp-art${numbered(toc) ? " pp-num" : ""}">${body}</main></div>` : `<main id="main" class="pp-plain">${body}</main>`}
+${paperFoot(page.paper ? body : homeIn(page.lang), T)}<footer class="band foot pp-foot"><div class="wrap">
 <div><a class="brand" href="/index.html">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
 <a class="foot-cr" href="${SITE.cloud}/company.html"><span>${T.footStewarded}</span><img class="cr-logo" src="/assets/cr-logo.svg" alt="Cipher &amp; Row" width="96" height="38"><sup class="tm">®</sup></a>
 <p style="margin-top:12px;max-width:46ch">${esc(T.footAbout)}</p>
@@ -202,7 +284,7 @@ ${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</d
 <div><h4>${T.contact}</h4><ul><li><a href="mailto:${SITE.contact}">${T.email}</a></li><li><a href="mailto:${SITE.security}">${T.vuln}</a></li>${SITE.status ? `<li><a href="${SITE.status}/">${T.status}</a></li>` : ""}<li><a href="${SITE.cloud}/legal.html">${T.legal}</a></li></ul></div>
 </div></footer>
 <script src="/assets/site.js" defer></script>
-<script src="/assets/motion.js" defer></script>${(page.scripts || []).map(h => `\n<script src="${h}" defer></script>`).join("")}`;
+<script src="/assets/motion.js" defer></script>${[...(page.scripts || []).filter(h => h !== PAPER_JS), PAPER_JS].map(h => `\n<script src="${h}" defer></script>`).join("")}`;
   const out = fragment ? `<meta charset="utf-8">\n${head}\n${markup}` : `<!doctype html>\n<html lang="${lang}"${L?.dir ? ` dir="${L.dir}"` : ""}>\n<head>\n<meta charset="utf-8">\n${head}\n</head>\n<body>\n${markup}\n</body>\n</html>\n`;
   // Root-relative links become relative so the site works from any folder or host.
   return toCloud(page.lang ? localLinks(out, lang) : out).replace(/(href|src)="\/(?!\/)/g, `$1="${rel}`).replace(/hello@cipherandrow\.com/g, SITE.contact);
@@ -336,7 +418,9 @@ function llmsTxt() {
   const line = p => `- [${p.title}](${SITE.url}/${mdPath(p.path)}): ${p.description}`;
   return `# VERNOT
 
-> ${SITE.description} Made by Cipher & Row. Post-quantum signing and verifying are free. Stamps are free up to ${PRICE.free.toLocaleString("en-US")} a month, then $${PRICE.base.toFixed(2)} per 1,000 ($${PRICE.bulk.toFixed(2)} per 1,000 above 1 million a month, $${PRICE.bulk2.toFixed(2)} per 1,000 above 10 million).
+> ${SITE.description} Made by Cipher & Row. Post-quantum signing and verifying are free. Stamps are free up to ${PRICE.free.toLocaleString("en-US")} a month, then $${PRICE.base.toFixed(2)} per 1,000 ($${PRICE.bulk.toFixed(2)} per 1,000 above 1 million a month, $${PRICE.bulk2.toFixed(2)} per 1,000 above 10 million, $${PRICE.bulk3.toFixed(2)} above 50 million, $${PRICE.bulk4.toFixed(2)} above 100 million).
+
+Fact sheet: VERNOT is a post-quantum message authentication protocol for AI agents and a hosted receipt service, made by Cipher & Row. Live today: (1) signatures: every message is signed with ML-DSA-44 (NIST FIPS 204, VERNOT-NQ v2), with replay protection, a signed recipient, reply binding and offline verification; ML-DSA-65 and ML-DSA-87 are optional per key; (2) encryption: optional hybrid post-quantum encryption with X-Wing (X25519 + ML-KEM-768, FIPS 203) and AES-256-GCM (VERNOT-BQE, the vernot_encrypt tool), which protects against "harvest now, decrypt later"; (3) wrappers: an MCP server (@vernotprotocol/mcp) with four tools, SDKs for TypeScript and Python, and a self-hosted gateway for other languages; (4) VERNOT Cloud (optional, paid above the free tier): a key registry, stamps timed by Cipher & Row, and an append-only RFC 9162 Merkle log with ML-DSA-signed checkpoints, kept at least 7 years and verifiable offline. The spec and SDKs are Apache-2.0 with a royalty free patent pledge. Not built yet: ML-KEM-1024, SLH-DSA, SHA-384; not CNSA 2.0 compliant, not FIPS 140-3 validated, no outside audit yet.
 
 Tagline: ${SITE.tagline} ${SITE.subline}
 
@@ -373,7 +457,7 @@ Key facts:
 - A2A binding: the VERNOT id is the A2A messageId, and role, contextId, taskId, referenceTaskIds and the id of the message replied to are signed, so signed parts cannot be moved into another task or conversation.
 - x402: a draft extension, request-receipt, has the buying agent sign the request it pays for (method, URL, body hash) bound to one payment, and the server sign a hash of what it delivered bound to the settlement. Private draft with a tested prototype; not submitted to the x402 Foundation.
 - Optional receipt log: attestations in an RFC 9162 Merkle log with ML-DSA signed checkpoints, kept at least 7 years. Revocations are published in a signed append only feed.
-- Spec: version 0.1 (published 8 December 2026), also published as an individual IETF Internet-Draft (draft-cipherandrow-vernot-00, ${SITE.ietf}, 10 December 2026); not an IETF standard or RFC. Royalty free for implementers, with defensive termination.
+- Spec: version 0.1 (published 8 December 2026), also published as an individual IETF Internet-Draft (draft-cipherandrow-vernot, ${SITE.ietf}, 10 December 2026); not an IETF standard or RFC. Royalty free for implementers, with defensive termination.
 - Signed webhooks: ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44; signed responses are bound to the request they answer; signed streams chain chunks and sign checkpoint and final marks. Senders and receivers for Node, Python and Go. May change before 1.0.
 - Replay protection: a signed message id and timestamp; verifiers refuse messages older than 5 minutes (default) or seen before.
 - Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT 0.1").
@@ -448,18 +532,23 @@ const feed = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channe
 
 // ---------- write ----------
 // OUT_DIR builds only that directory (tests use it to build the launch site beside dist).
+const ASSET_VER = new Map();
+const assetVer = f => { if (!ASSET_VER.has(f)) { const p = join(ROOT, "assets", f); ASSET_VER.set(f, existsSync(p) ? createHash("sha256").update(readFileSync(p)).digest("hex").slice(0, 10) : ""); } return ASSET_VER.get(f); };
 for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, false]] : [["dist", false], ["dist-artifact", true]]) {
   const out = resolve(ROOT, dir);
   rmSync(out, { recursive: true, force: true });
   const html = [];
   // Code blocks scroll sideways, so keyboard users need to be able to focus them (WCAG scrollable-region-focusable).
-  const focusPre = s => s.replace(/<pre((?:\s[^>]*)?)>/g, (m, a) => /tabindex/.test(a) ? m : `<pre${a} tabindex="0">`);
-  const put = (p, s) => { if (p.endsWith(".html")) s = focusPre(s); mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); if (p.endsWith(".html")) html.push(s); };
+  const focusPre = s => s.replace(/<pre((?:\s[^>]*)?)>/g, (m, a) => /tabindex/.test(a) ? m : `<pre${a} tabindex="0">`).replace(/<div class="scroll">/g, '<div class="scroll" tabindex="0">');
+  // Cache busting: every stylesheet and script link carries a hash of the file, so a phone never pairs
+  // new HTML with a stylesheet it cached before a deploy (12 Dec 2026: giant unstyled icons on vernot.dev).
+  const verAssets = s => fragmentIndex ? s : s.replace(/(\s(?:href|src)=")((?:\/|(?:\.\.\/)*)assets\/([\w.-]+\.(?:css|js)))"/g, (m, a, path, f) => { const v = assetVer(f); return v ? `${a}${path}?v=${v}"` : m; });
+  const put = (p, s) => { s = typeof s === "string" ? hideScoringText(hideScoring(s), p) : s; if (p.endsWith(".html")) s = verAssets(focusPre(s)); mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); if (p.endsWith(".html")) html.push(s); };
   for (const page of ALL) put(page.path, layout(page, { fragment: fragmentIndex && page.path === "index.html" }));
   // Pages serves 404.html with a 404 status. Without it, every unknown path (favicon.ico, .well-known files)
   // got the home page with a 200, which crawlers and agent scanners read as a real file.
   put("404.html", layout({ path: "404.html", title: "Page not found", description: "This page does not exist on vernot.dev.",
-    body: `<h1>Page not found</h1>\n<p>There is no page at this address. Try the <a href="/index.html">home page</a>, the <a href="/quickstart.html">quickstart</a> or the <a href="/spec.html">spec</a>.</p>` }, { fragment: false })
+    body: `<section class="band"><div class="wrap"><h1>Page not found</h1>\n<p class="lede">There is no page at this address. Try the <a href="/index.html">home page</a>, the <a href="/quickstart.html">quickstart</a> or the <a href="/spec.html">spec</a>.</p></div></section>` }, { fragment: false })
     .replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex">').replace(/\n<link rel="(canonical|alternate)" (type="text\/markdown" )?href="[^"]*404[^"]*">/g, "")
     // It is served at any depth, so links must be root-relative.
     .replace(/\b(href|src)="(?![a-z]+:|\/|#)/g, '$1="/'));
@@ -489,7 +578,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   for (const f of ["favicon.ico", "apple-touch-icon.png"]) copyFileSync(join(ROOT, "assets", f), join(out, f));
   put("sitemap.xml", sitemap);
   put("blog/feed.xml", feed);
-  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-192.png", "icon-512.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-jump.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
+  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-96.png", "icon-192.png", "icon-512.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-jump.js", "qr.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "home.css", "explorer.js", "playground.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg", "paper.css", "paper.js", "three.min.js"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
   cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
   cpSync(join(ROOT, "assets/robots"), join(out, "assets/robots"), { recursive: true });
   // Customer portal (/account/): static page that calls the API's /api/vernot/portal/* routes.
@@ -514,7 +603,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   // Every /assets/ file the portal or console loads must be in the copy list above (vernot-dust.js was not, 10 Dec 2026).
   for (const pg of ["account/index.html", "admin/index.html"]) {
     if (!existsSync(join(out, pg))) continue;
-    for (const [, f] of readFileSync(join(out, pg), "utf8").matchAll(/(?:src|href)="\/assets\/([^"]+)"/g))
+    for (const [, f] of readFileSync(join(out, pg), "utf8").matchAll(/(?:src|href)="\/assets\/([^"?]+)(?:\?[^"]*)?"/g))
       if (!existsSync(join(out, "assets", f))) throw new Error(`${pg} loads /assets/${f}, which the build does not copy`);
   }
   // Written last so the CSP hashes every inline script on every page. Preview builds also send
@@ -530,6 +619,6 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     + `/\n  Link: ${homeLinks({ apiLive: SITE.apiLive })}\n`;
   put("_headers", apiHeaders + securityHeaders({ html, connect, noindex: !LAUNCH }));
   // The paid pages moved to the Cloud site; old links (API error hints, kit docs, search results) follow them.
-  put("_redirects", ["early-access", "pricing", "integration-review", "badge", "vernot-cloud"].map(p => `/${p}.html ${SITE.cloud}/${p}.html 301`).join("\n") + "\n");
+  put("_redirects", "/docs /quickstart.html 301\n/docs/ /quickstart.html 301\n" + ["early-access", "pricing", "integration-review", "badge", "vernot-cloud"].map(p => `/${p}.html ${SITE.cloud}/${p}.html 301`).join("\n") + "\n");
 }
 console.log(`built ${ALL.length} pages (${LAUNCH ? "LAUNCH" : "preview, noindex"}) for ${SITE.url}`);

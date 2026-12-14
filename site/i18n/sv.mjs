@@ -4,7 +4,7 @@ export default {
   ui: {
     skip: "Hoppa till innehållet", search: "Sök", searchDocs: "Sök i dokumentationen", menu: "Meny",
     preview: "Privat förhandsvisning, inte publicerad.", home: "Hem", blog: "Blogg",
-    quickstart: "Snabbstart", spec: "Specifikation", checker: "Kontrollverktyg", extensions: "Tillägg", help: "Hjälp",
+    quickstart: "Snabbstart", spec: "Specifikation", checker: "Kontrollverktyg", extensions: "Tillägg", help: "Hjälp", pricing: "Priser",
     cta: "Väntelista för VERNOT Cloud", ctaOpen: "Skaffa VERNOT Cloud",
     footAbout: "Verified Notation, uttalas ver·NOH: ett öppet protokoll för kvantsäker meddelandehantering mellan AI-agenter.",
     footStewarded: "Skrivet och förvaltat av",

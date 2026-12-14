@@ -17,7 +17,7 @@ test("a TypeScript block signs and verifies with two agents and nothing undefine
   for (const name of ["publicRecord", "vernot", "newMessage"]) assert.match(b, new RegExp(`import \\{[^}]*\\b${name}\\b`), name);
   for (const name of ["dispatch", "dock", "tx", "rx", "envelope", "r"]) assert.match(b, new RegExp(`const ${name} =`), name);
   assert.doesNotMatch(b, /dockAgent/);
-  assert.match(b, /rx\.verify\(envelope\)/);
+  assert.match(b, /rx\.verify\(envelope, \{ from: dispatch\.keyId \}\)/, "names the sender it expects");
 });
 
 test("a Python block does the same", () => {
@@ -25,5 +25,5 @@ test("a Python block does the same", () => {
   assert.ok(b, "no try_vernot.py block on the quickstart");
   assert.match(b, /^from vernot import [^\n]*create_identity[^\n]*public_record[^\n]*Vernot[^\n]*new_message/m);
   for (const name of ["dispatch", "dock", "tx", "rx", "envelope", "r"]) assert.match(b, new RegExp(`^${name} =`, "m"), name);
-  assert.match(b, /rx\.verify\(envelope\)/);
+  assert.match(b, /rx\.verify\(envelope, from_=dispatch\.key_id\)/, "names the sender it expects");
 });

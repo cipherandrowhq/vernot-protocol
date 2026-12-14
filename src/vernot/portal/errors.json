@@ -156,6 +156,11 @@
   "next": "Wait the seconds in Retry-After, or ask support@vernot.dev for a higher rate.",
   "retry": true
  },
+ "registry_limit_reached": {
+  "status": 429,
+  "title": "Registry limit reached",
+  "next": "Revoke keys you no longer use, rotate keys on an agent name you already have, or ask support@vernot.dev to raise the limit."
+ },
  "internal_error": {
   "status": 500,
   "title": "Something went wrong on our side",

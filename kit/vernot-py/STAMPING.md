@@ -51,6 +51,16 @@ Blind by default (spec 10.4.1): the Stamper sends the signer's key id, a 64 byte
 signed message and the signature, never the message. VERNOT Cloud accounts take only these
 unless an owner allows full stamps. `blind=False` sends the full wire, for an account that does.
 
+**Keep the wire.** A blind receipt proves nothing without the wire it was made for. Keep the
+wire (and, for redactable trails, the values and salts) as long as you keep the receipt.
+Trails already keep them together in each record; if you stamp wires yourself, store
+`wire_bytes` beside the receipt you get in `on_receipt`.
+
+**Use a random message id.** A blind stamp's digest is guessable when the message is, so a
+blind-stamped message needs a message id with at least 96 bits from a CSPRNG (the SDK's
+default ids carry 128). The Stamper refuses a compact (48-bit, 7-byte) id with
+`blind_low_entropy_id`; counter or derived ids must not be stamped blind either.
+
 ### Check a receipt offline
 
 ```python
@@ -62,5 +72,24 @@ if v.ok: print(v.trusted_time, v.results)   # historical: proves it existed and 
 ```
 
 No call to the service that issued it: the attester's key record, the log's public key and the
-wire are enough. Python does not check outside anchors (TSA, Rekor) yet.
+wire are enough. The receipt's time is when VERNOT Cloud first saw the message, not when the
+work ran: the time inside the message is the signer's own claim.
+
+From saved files, with outside anchors (two or more RFC 3161 time-stamps under pinned TSA keys,
+the OpenTimestamps file shape, and a Rekor entry when you pin the anchor key):
+
+```python
+import json
+from vernot.offline_verify import load_anchors, load_trust, verify_one
+
+trust = load_trust(json.load(open("trust.json")))        # GET /api/vernot/trust-keys + your signers
+anchors = load_anchors(json.load(open("anchors.json")))  # GET /api/vernot/anchors
+r = verify_one(receipt, wire_bytes, trust, anchors=anchors, require_anchor=True)
+print(r["status"], r.get("anchor"))                      # "ok", "ok, wire missing", "wire mismatch" or a code
+```
+
+Or from the shell: `vernot verify receipt 1234.json --wire 1234.wire --trust trust.json --anchors anchors.json`,
+and `vernot verify dir receipts/ --wires wires/ --trust trust.json` for a whole folder. Bitcoin
+confirmation of the OpenTimestamps file is not checked offline: the command prints the
+`ots verify` line to run with the OpenTimestamps client.
 

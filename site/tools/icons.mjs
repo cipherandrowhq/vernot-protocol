@@ -1,5 +1,5 @@
 // Makes the raster icons from assets/vernot-favicon.svg: favicon.ico (16, 32, 48),
-// apple-touch-icon.png (180) and icon-192.png / icon-512.png for the web manifest.
+// apple-touch-icon.png (180) and icon-96.png (Google wants a multiple of 48 px), icon-192.png / icon-512.png for the web manifest.
 // The PNGs sit on the site's dark background so the mark reads on any home screen.
 //   node tools/icons.mjs            (needs Playwright with Chromium)
 import { readFileSync, writeFileSync } from "node:fs";
@@ -24,6 +24,7 @@ async function png(size, pad, bg) {
   return page.screenshot({ type: "png", omitBackground: bg === "transparent" });
 }
 writeFileSync(new URL("apple-touch-icon.png", A), await png(180, 0.2, BG));
+writeFileSync(new URL("icon-96.png", A), await png(96, 0.14, BG));
 writeFileSync(new URL("icon-192.png", A), await png(192, 0.2, BG));
 writeFileSync(new URL("icon-512.png", A), await png(512, 0.2, BG));
 // ICO with PNG entries (Vista and later read these); rounded dark tile so the light/green mark shows on light tabs too.
@@ -39,4 +40,4 @@ ico.forEach(([s, buf], i) => {
   head.writeUInt32LE(buf.length, o + 8); head.writeUInt32LE(off, o + 12); off += buf.length;
 });
 writeFileSync(new URL("favicon.ico", A), Buffer.concat([head, ...ico.map(([, b]) => b)]));
-console.log("wrote favicon.ico, apple-touch-icon.png, icon-192.png, icon-512.png");
+console.log("wrote favicon.ico, apple-touch-icon.png, icon-96.png, icon-192.png, icon-512.png");

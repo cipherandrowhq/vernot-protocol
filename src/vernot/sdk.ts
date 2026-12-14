@@ -158,9 +158,11 @@ export interface Vernot {
   encrypt(msg: VernotJ, recipientXwingPublicKey: Uint8Array): Promise<VernotEnvelope>;
   /**
    * Verifies an envelope in live mode. Pass `from`, the sender key_id(s) you expect: a message from
-   * any other key is refused (sender_mismatch), and only then is the result `actionable`.
+   * any other key is refused (sender_mismatch), and only then is the result `actionable`. Without `from`
+   * the message is refused with rejectReason "sender_mismatch" (before the replay slot is used), so you can retry with `from`.
+   * Wrappers and relays that cannot know the sender ahead pass `anySender: true`: the result can be `verified` but is never `actionable`.
    */
-  verify(env: unknown, opts?: { from?: string | readonly string[] }): Promise<VerifyResult & { envelopeFormat: EnvelopeFormat | "SJ1" | null }>;
+  verify(env: unknown, opts?: { from?: string | readonly string[]; anySender?: true }): Promise<VerifyResult & { envelopeFormat: EnvelopeFormat | "SJ1" | null }>;
   /** Opt-in, for logs: one signature over many messages (spec 8.6). Returns one wire per message. Never for actions. */
   signBatch(items: { msg: VernotJ; to: string }[]): Promise<Uint8Array[]>;
   /** Verifies one batch-signed message. Needs `allowBatch`. Caches each verified batch root. */
@@ -206,6 +208,13 @@ export function vernot(config: VernotConfig): Vernot {
       return toEnvelope(await encodeVernotBQE(msg, id.secretKey, id.publicKey, recipientXwingPublicKey, { suite, nowMs: config.now?.() }));
     },
     async verify(env, vopts) {
+      // The SDK refuses an unnamed sender before parsing or touching the replay guard, so the caller can retry with `from`.
+      if (vopts?.from === undefined && vopts?.anySender !== true) {
+        return {
+          verified: false, mode: "live", format: null, keyId: "", actionable: false, rejectReason: "sender_mismatch", envelopeFormat: null,
+          msg: { id: "", type: "", content: "", confidence: null, metadata: {}, timestamp: "", signature: "" },
+        };
+      }
       const opts = {
         mode: "live" as const, replayGuard, resolver, recipientKeyIds: [id.keyId], now: config.now,
         recipientSecretKey: config.xwingSecretKey, ...(vopts?.from !== undefined ? { from: vopts.from } : {}),

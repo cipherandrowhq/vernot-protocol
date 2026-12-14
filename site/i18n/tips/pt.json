@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Log de recibos",
-      "text": "Cada carimbo entra em um log que ninguém pode editar em silêncio, nem nós. Seu recibo vem com uma prova de que está no log e pode ser verificado offline.",
-      "src": "d03f25640886"
+      "text": "Cada carimbo entra em um log em que qualquer mudança no histórico que você já viu aparece, mesmo uma feita por nós. Seu recibo vem com uma prova de que está no log e pode ser verificado offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Registro de chaves",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Ancoragem de carimbo de tempo",
-      "text": "A cada hora, uma impressão digital de todo o log de recibos é registrada em serviços públicos externos de carimbo de tempo, de modo que nem nós conseguiríamos reescrevê-lo sem que aparecesse. Ainda não disponível.",
-      "src": "7f5b1f9fa144"
+      "text": "A cada hora, uma impressão digital de todo o log de recibos é registrada em serviços públicos externos de carimbo de tempo, de modo que nem nós conseguiríamos reescrevê-lo sem que aparecesse.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Pontuação de mensagens",

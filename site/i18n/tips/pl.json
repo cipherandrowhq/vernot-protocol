@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Dziennik potwierdzeń",
-      "text": "Każdy stempel trafia do dziennika, którego nikt nie może po cichu zmienić, także my. Państwa potwierdzenie zawiera dowód, że jest w dzienniku, i da się je sprawdzić offline.",
-      "src": "d03f25640886"
+      "text": "Każdy stempel trafia do dziennika, w którym zmiana historii, którą już Państwo widzieli, wychodzi na jaw, nawet jeśli wprowadzimy ją my. Państwa potwierdzenie zawiera dowód, że jest w dzienniku, i da się je sprawdzić offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Rejestr kluczy",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Kotwiczenie znaczników czasu",
-      "text": "Co godzinę odcisk całego dziennika potwierdzeń jest zapisywany w zewnętrznych publicznych usługach znakowania czasem, więc nawet my nie moglibyśmy go przepisać niezauważenie. Jeszcze niedostępne.",
-      "src": "7f5b1f9fa144"
+      "text": "Co godzinę odcisk całego dziennika potwierdzeń jest zapisywany w zewnętrznych publicznych usługach znakowania czasem, więc nawet my nie moglibyśmy go przepisać niezauważenie.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Ocena wiadomości",

@@ -7,7 +7,7 @@ both name the same agent, so a leaked bearer token used with another key is refu
 message must also carry the token's hash, so a signed message cannot be moved onto another token.
 
     meta = {WAG_ATH_KEY: wag_token_hash(token)}           # sender: sign this in the message metadata
-    r = v.verify(env)                                      # receiver: verify first (live, replay checked)
+    r = v.verify(env, any_sender=True)                                      # receiver: verify first (live, replay checked)
     check = check_wag_caller(r, claims, token, bindings)  # then bind the token's agent to the signer
 """
 from __future__ import annotations

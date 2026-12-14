@@ -83,6 +83,24 @@ export async function valueDigest(x: unknown, salt: string): Promise<{ vernot_di
   return { vernot_digest: SALTED_DIGEST, sha256: await sha256Hex(te.encode(`${salt}:${jcs(x)}`)) };
 }
 
+const SALT_HEX = /^[0-9a-f]{32}$/;
+
+/** The verdict for one kept value against the digest a record signs. */
+export type ValueDigestVerdict = "ok" | "bad_salt" | "digest_mismatch" | "not_ijson";
+
+/**
+ * Checks a kept value and salt against the salted digest a redactable record signs:
+ * "bad_salt" unless the salt is 32 lowercase hex characters (128 bits), "not_ijson" when the
+ * value has no I-JSON form (for example an integer beyond 2^53 - 1), "digest_mismatch" when the
+ * digest differs, else "ok". Same verdicts as the Python SDK's check_value_digest.
+ */
+export async function checkValueDigest(value: unknown, salt: unknown, signed: unknown): Promise<ValueDigestVerdict> {
+  if (typeof salt !== "string" || !SALT_HEX.test(salt)) return "bad_salt";
+  let want: Awaited<ReturnType<typeof valueDigest>>;
+  try { want = await valueDigest(value, salt); } catch { return "not_ijson"; }
+  try { return jcs(signed) === jcs(want) ? "ok" : "digest_mismatch"; } catch { return "digest_mismatch"; }
+}
+
 /** A copy of the records with every value and salt removed. It still verifies with verifyTrail. */
 export function redactTrail(records: TrailRecord[]): TrailRecord[] {
   return records.map(({ values: _v, salts: _s, ...r }) => r);
@@ -510,10 +528,11 @@ async function valuesProblem(values: unknown, salts: unknown, content: string): 
     const d = signed?.[k] as { vernot_digest?: unknown } | undefined;
     if (!d || typeof d !== "object" || d.vernot_digest !== SALTED_DIGEST) return `values.${k} is not signed as a digest`;
     const s = salt(k);
-    if (typeof s !== "string" || !/^[0-9a-f]{32}$/.test(s)) return `values.${k} has no salt`;
-    let want: Awaited<ReturnType<typeof valueDigest>>;
-    try { want = await valueDigest(v, s); } catch { return `values.${k} is not JSON`; }
-    if (jcs(d) !== jcs(want)) return `values.${k} does not match its signed digest`;
+    if (s === undefined) return `values.${k} bad_salt: no salt kept for it`;
+    const verdict = await checkValueDigest(v, s, d);
+    if (verdict === "bad_salt") return `values.${k} bad_salt: salt is not 32 lowercase hex characters`;
+    if (verdict === "not_ijson") return `values.${k} not_ijson: value is not I-JSON (integers must be within 2^53 - 1)`;
+    if (verdict === "digest_mismatch") return `values.${k} digest_mismatch: does not match its signed digest`;
   }
   return null;
 }

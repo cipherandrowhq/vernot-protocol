@@ -105,13 +105,13 @@ def test_chain_in_a_signed_message(fmt):
     g = issue_grant(jane, bot.key_id, ["mcp:tool:transfer_funds"], [{"type": "max", "field": "/amount", "value": 1000}], now=clock())
     msg = {"id": "call_" + "ab" * 16, "type": "tool_call", "content": "{}", "confidence": None, "metadata": {},
            "timestamp": "2026-12-06T10:00:01.000Z", "signature": ""}
-    r = Vernot(bank, recs, now=clock(1000)).verify(Vernot(bot, recs, format=fmt, delegation=[g], now=clock(1000)).sign(msg, bank.key_id))
+    r = Vernot(bank, recs, now=clock(1000)).verify(Vernot(bot, recs, format=fmt, delegation=[g], now=clock(1000)).sign(msg, bank.key_id), any_sender=True)
     assert r.verified and isinstance(r.msg["metadata"][DELEGATION_META_KEY], str)
     assert check_message_delegation(r.msg, r.key_id, transfer(999, bank.key_id), res, [jane.key_id], required=True, at=T0 + 1000)["ok"]
     assert not check_message_delegation(r.msg, r.key_id, transfer(1001, bank.key_id), res, [jane.key_id], at=T0 + 1000)["ok"]
-    stolen = Vernot(bank, recs, now=clock(1000)).verify(Vernot(sub, recs, format=fmt, delegation=[g], now=clock(1000)).sign({**msg, "id": "call_" + "cd" * 16}, bank.key_id))
+    stolen = Vernot(bank, recs, now=clock(1000)).verify(Vernot(sub, recs, format=fmt, delegation=[g], now=clock(1000)).sign({**msg, "id": "call_" + "cd" * 16}, bank.key_id), any_sender=True)
     assert check_message_delegation(stolen.msg, stolen.key_id, transfer(1), res, [jane.key_id], at=T0 + 1000)["reason"] == "delegation_invalid"
-    plain = Vernot(bank, recs, now=clock(1000)).verify(Vernot(bot, recs, format=fmt, now=clock(1000)).sign({**msg, "id": "call_" + "ef" * 16}, bank.key_id))
+    plain = Vernot(bank, recs, now=clock(1000)).verify(Vernot(bot, recs, format=fmt, now=clock(1000)).sign({**msg, "id": "call_" + "ef" * 16}, bank.key_id), any_sender=True)
     assert check_message_delegation(plain.msg, plain.key_id, transfer(1), res, [jane.key_id], required=True)["reason"] == "delegation_required"
 
 

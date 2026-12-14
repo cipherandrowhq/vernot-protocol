@@ -98,8 +98,8 @@ describe.each(KINDS)("client key %s", (client) => {
       for (const format of ["binary", "json"] as const) {
         const vc = vernot({ identity: t.c, peers: t.peers, format });
         const vs = vernot({ identity: t.s, peers: t.peers, format });
-        expect(await vs.verify(await vc.sign(msg(format === "binary" ? 1 : 2), t.s.keyId))).toMatchObject({ verified: true, keyId: t.c.keyId });
-        expect(await vc.verify(await vs.sign(msg(format === "binary" ? 3 : 4), t.c.keyId))).toMatchObject({ verified: true, keyId: t.s.keyId });
+        expect(await vs.verify(await vc.sign(msg(format === "binary" ? 1 : 2), t.s.keyId), { anySender: true })).toMatchObject({ verified: true, keyId: t.c.keyId });
+        expect(await vc.verify(await vs.sign(msg(format === "binary" ? 3 : 4), t.c.keyId), { anySender: true })).toMatchObject({ verified: true, keyId: t.s.keyId });
       }
     });
 

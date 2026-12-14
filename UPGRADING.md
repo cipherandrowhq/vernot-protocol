@@ -1,4 +1,119 @@
-# Upgrading from 0.1.0 to 0.2.0
+# Upgrading from 0.2.x to 0.3.0
+
+0.3.0 changes no wire format and no existing error code. Four calls now refuse input that 0.2.x
+accepted. Most code needs no change: if you sign with the SDKs' own ids (128 random bits) and keep
+numbers inside JavaScript's safe range, you can upgrade as is. Receipts you already hold still
+verify.
+
+## 1. Blind stamps need a random message id
+
+Stamps are blind by default, and a blind digest of a guessable message is guessable (spec
+10.4.1). The SDKs now refuse to stamp a message whose id is in the 7-byte compact form
+(`<prefix>_<12 hex digits>`, 48 bits) with `blind_low_entropy_id`. TypeScript `Stamper.stamp`
+throws it, Python `Stamper.stamp` raises `ValueError`, and the gateway records the stamp as
+`failed` with that reason. Ids from `newMessage` / `new_message` and `fresh_id` carry 128 random
+bits and are not affected, and neither is any id you drew from a CSPRNG with 96 or more bits.
+Counter ids and ids derived from content are not safe to stamp blind either, whatever their length.
+
+Who is affected: only code that chose its own short ids. Check with
+`grep -rn "_[0-9a-f]\{12\}\b"` over your id generators, or watch for the error in a test run.
+
+TypeScript, before:
+
+```ts
+const msg = newMessage("support_response", content, { id: `resp_${counter.toString(16).padStart(12, "0")}` });
+```
+
+After (a random 128 bit id, which is also the default when you pass no `id`):
+
+```ts
+const msg = newMessage("support_response", content, { id: freshId("resp") });
+```
+
+Python, before:
+
+```python
+msg = new_message("support_response", content, id=f"resp_{counter:012x}")
+```
+
+After:
+
+```python
+msg = new_message("support_response", content, id=fresh_id("resp"))
+```
+
+If you cannot change the ids, stamp them in full where the account allows it
+(`blind: false`; the account owner chooses on the Security page). Verifying is unchanged: a
+receipt made before this release for a compact id still checks.
+
+## 2. Integers beyond 2^53 - 1 are refused in TypeScript
+
+The canonical JSON step (`jcs`, internal to the SDK; you meet it through signing, trails and salted value digests) used to round `9007199254740993` to
+`9007199254740992` and hash a number nobody sent. It now throws `not_ijson`, as the Python SDK
+already did. Python also refuses an integral float beyond the bound, such as `9.007199254740994e15`.
+Send 64-bit counts, offsets and ids as decimal strings:
+
+```ts
+// before: { offset: 9007199254740993 }   // rounded without a word
+const body = { offset: "9007199254740993" };
+```
+
+## 3. Trail problem strings start with a code
+
+`verifyTrail` / `verify_trail` report a bad kept value as `values.<name> bad_salt: ...`,
+`values.<name> digest_mismatch: ...` or `values.<name> not_ijson: ...`. They were free text
+("has no salt", "does not match its signed digest", "is not JSON"). If you matched on the old
+wording, match on the code. `checkValueDigest` / `check_value_digest` return the bare verdict.
+
+## 4. verify() without `from` is refused
+
+In 0.2.x `verify(envelope)` with no sender named returned `verified: true` and `actionable: false`,
+and used up the message's replay slot, so checking it again with the sender named failed as a
+replay. The SDKs' `verify` now refuses a live check that names no sender: `verified` is false with
+`rejectReason: "sender_mismatch"` (no new error code), and nothing is consumed, so you can retry
+with `from`.
+
+TypeScript, before:
+
+```ts
+const r = await v.verify(envelope);          // verified: true, actionable: false
+```
+
+After:
+
+```ts
+const r = await v.verify(envelope, { from: partner.keyId });   // from: string or string[]
+```
+
+Python: `v.verify(envelope, from_=partner.key_id)`.
+
+A relay or wrapper that cannot know the sender ahead passes `anySender: true` (Python
+`any_sender=True`). The result can be `verified` but is never `actionable`, and
+`notActionableReason` is `"sender_not_named"` (TypeScript). The MCP and A2A wrappers and the
+gateway do this for you. The low-level `verifyVernot` / `verify_envelope` calls are unchanged.
+
+## 5. Optional: check for a split view
+
+No action needed. 0.3.0 adds opt-in checks that a receipt log is not showing different clients
+different checkpoints (spec 10.5.1 and 15.14). To use them:
+
+- Gateway: set `stamp.checkpoints` with the log's key and origin. `requireWitness` fails a stamp with
+  `witness_missing` unless the checkpoint carries the cosignatures you name; `monitorUrl` sends each
+  new checkpoint to a monitor; `onConflict: "halt"` refuses further stamps (`split_view_detected`)
+  if the monitor reports two views.
+- Offline: `vernot verify ... --require-witness <vkey> [--witness-quorum N]`. A receipt whose
+  checkpoint lacks the cosignatures exits 1 with status `witness_missing`.
+- Running a witness or monitor: `WitnessService` and `CheckpointMonitor` are libraries with
+  in-memory and SQLite stores. A witness that loses its state must be given a new key.
+
+## What is new
+
+See [CHANGELOG.md](CHANGELOG.md): the offline `vernot verify` command, stamp idempotency keys, the
+gateway's retry queue and wire log, and the blind-stamping negative vectors.
+
+---
+
+# Earlier: upgrading from 0.1.0 to 0.2.0
 
 0.2.0 has breaking changes, taken now while the protocol is pre 1.0. Nothing was
 removed from the TypeScript or Python API; what changed is how some calls behave. Wire formats

@@ -52,7 +52,7 @@ def test_python_verifies_typescript():
     for c in cases:
         ts, py = ids(c["kind"])
         v = Vernot(py, [public_record(ts)], format=c["format"], now=NOW)
-        r = v.verify(c["env"])
+        r = v.verify(c["env"], any_sender=True)
         assert r.verified, (c["hybrid"], c["format"], r.reject_reason)
         assert jcs({**r.msg, "signature": ""}) == jcs({**c["msg"], "signature": ""})
 

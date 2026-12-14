@@ -6,6 +6,7 @@ import fc from "fast-check";
 import { createIdentity, publicRecord, type VernotIdentity } from "../../src/vernot/sdk";
 import { Trail, verifyTrail, parseTrail, redactTrail, type TrailRecord } from "../../src/vernot/trail";
 import type { KeyRecord } from "../../src/vernot/verifier";
+import { jcs } from "../../src/vernot/jcs";
 
 const seed = Number(process.env.FUZZ_SEED ?? 20261210);
 const runs = Number(process.env.FUZZ_RUNS ?? 0);
@@ -17,7 +18,9 @@ type Op =
   | { k: "handoff"; from: string; to: string }
   | { k: "output"; output: unknown };
 
-const jsonish = fc.jsonValue({ maxDepth: 2 });
+// A trail signs only I-JSON values: jcs refuses an integral number beyond 2^53 - 1 (not_ijson), so generate none.
+const isIJson = (v: unknown) => { try { jcs(v); return true; } catch { return false; } };
+const jsonish = fc.jsonValue({ maxDepth: 2 }).filter(isIJson);
 const opArb: fc.Arbitrary<Op> = fc.oneof(
   fc.record({ k: fc.constant("call" as const), name: fc.string({ minLength: 1, maxLength: 20 }), args: jsonish }),
   fc.record({ k: fc.constant("result" as const), output: jsonish, isError: fc.boolean() }),

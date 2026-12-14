@@ -11,8 +11,8 @@
     },
     "receipt": {
       "term": "Log dokladů",
-      "text": "Každé razítko jde do logu, který nikdo nemůže potichu upravit, ani my. Váš doklad obsahuje důkaz, že je v logu, a lze ho ověřit offline.",
-      "src": "d03f25640886"
+      "text": "Každé razítko jde do logu, ve kterém se projeví změna historie, kterou jste už viděli, i kdybychom ji provedli my. Váš doklad obsahuje důkaz, že je v logu, a lze ho ověřit offline.",
+      "src": "2a5eb110ef4c"
     },
     "registry": {
       "term": "Registr klíčů",
@@ -31,8 +31,8 @@
     },
     "anchoring": {
       "term": "Ukotvení časových razítek",
-      "text": "Každou hodinu se otisk celého logu dokladů zaznamená u externích veřejných služeb časových razítek, takže ani my bychom ho nemohli nepozorovaně přepsat. Zatím není k dispozici.",
-      "src": "7f5b1f9fa144"
+      "text": "Každou hodinu se otisk celého logu dokladů zaznamená u externích veřejných služeb časových razítek, takže ani my bychom ho nemohli nepozorovaně přepsat.",
+      "src": "fbb3f4108bf6"
     },
     "scoring": {
       "term": "Hodnocení zpráv",
