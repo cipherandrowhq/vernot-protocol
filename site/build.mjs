@@ -39,7 +39,8 @@ if (LAUNCH && !/^\d{4}-\d{2}-\d{2}$/.test(process.env.LAUNCH_DATE || "")) throw 
 const STATS = process.env.STATS === "1";
 // Cloudflare Pages 308-redirects /x.html to /x, so canonical, hreflang and sitemap URLs use the clean form.
 const abs = p => SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "");
-const stripTags = h => h.replace(/<[^>]+>/g, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+const dropTags = (h, to) => { let t = h, p; do { p = t; t = t.replace(/<[^>]*>/g, to); } while (t !== p); return t; };
+const stripTags = h => dropTags(h, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
 
 // ---------- code inlining ----------
 const code = {};
@@ -162,7 +163,7 @@ const postToc = (toc, T = UI_EN) => toc.length < 2 ? "" : `<nav class="pp-toc" a
 // Everything here is derived from the page body at build time, so English and every translated home
 // get the same layout from their own words, and no translation goes stale because of the layout.
 const PAPER_IDS = ["why", "handoffs", "how", "industries", "build", "see-it", "formats", "fit", "open"];
-const plain = h => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const plain = h => dropTags(h, "").replace(/\s+/g, " ").trim();
 function paperize(body, T) {
   const used = new Set([...body.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
   const toc = [];

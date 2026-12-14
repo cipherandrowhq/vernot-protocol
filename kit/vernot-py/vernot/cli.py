@@ -190,7 +190,7 @@ def main(argv: list[str], out: Optional[Callable[[str], None]] = None, err: Opti
             for line in _anchor_lines(r):
                 o(line)
         o(f"{summary['total']} receipts: {summary['ok']} ok, {summary['wire_missing']} wire missing, "
-          f"{summary["wire_mismatch"]} wire mismatch, {summary['failed']} failed" + (f", {summary['anchored']} anchored" if anchors else ""))
+          f"{summary['wire_mismatch']} wire mismatch, {summary['failed']} failed" + (f", {summary['anchored']} anchored" if anchors else ""))
         if summary["wire_missing"]:
             o("A receipt with its wire missing is valid, but you cannot show what was signed without the wire.")
     if summary["failed"] or summary["wire_mismatch"]:

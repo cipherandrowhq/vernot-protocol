@@ -59,7 +59,7 @@ async function handle(req: Awaited<ReturnType<typeof signedRequest>>): Promise<s
   const claims = await verifyToken(token);
   if (!claims) return "refused: bad token";
   const params = req.body.params as ToolCallParams;
-  const r = await serverSide.verify(params._meta?.[MCP_META_KEY]);
+  const r = await serverSide.verify(params._meta?.[MCP_META_KEY], { anySender: true }) /* the token binding below names the caller */;
   const wag = checkWagCaller(r, claims, token, bindings, { trustedIssuers: [ISS] });
   if (!wag.ok) return `refused: ${wag.reason}${wag.rejectReason ? ` (${wag.rejectReason})` : ""}`;
   const b = await bindToolCall(params, r.msg, (r.envelopeFormat ?? "NQ2") as "NQ2");

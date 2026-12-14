@@ -146,7 +146,7 @@ describe("demo", () => {
     const home = fresh();
     const lines: string[] = [];
     const r = await demo({ fast: true, save: false, key: { env: { VERNOT_HOME: home } }, out: { write: (s: string) => lines.push(s) } as any });
-    expect(r.steps.map((s) => s.outcome)).toEqual(["verified", "binding_mismatch", "bad_signature", "replay", "wrong_signer", "signature_required"]);
+    expect(r.steps.map((s) => s.outcome)).toEqual(["verified", "binding_mismatch", "bad_signature", "replay", "sender_mismatch", "signature_required"]);
     expect(r.trailOk && r.tamperCaught).toBe(true);
     expect(lines.join("")).not.toContain("\x1b[");
   });
