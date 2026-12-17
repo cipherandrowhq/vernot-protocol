@@ -1,0 +1,31 @@
+{
+ "src": "ad53b7a740ef",
+ "title": "Strands Agents 도구 호출을 위한 서명된 영수증, AgentCore 세션별로",
+ "seoTitle": "서명된 VERNOT 영수증을 갖춘 Strands Agents와 Bedrock AgentCore Runtime",
+ "description": "Strands 훅 하나가 모든 도구 호출과 결과에 VERNOT으로 서명하고, 각 영수증을 execute_tool 스팬과 연결하며, AgentCore Runtime 세션마다 트레일을 하나씩 유지합니다.",
+ "summary": "Strands 훅이 각 도구 호출을 그 스팬 안에서 서명합니다. AgentCore에서는 세션마다 자체 서명된 트레일을 갖습니다.",
+ "tldr": "<p>Strands Agents는 AWS가 만드는 에이전트 프레임워크이고, AgentCore Runtime은 AWS가 에이전트를 호스팅하는 곳입니다. <code>VernotStrandsHooks</code>는 Strands 훅 프로바이더입니다. <code>Agent(hooks=[...])</code>에 추가하면 에이전트가 실행하는 모든 도구 호출과 결과가 에이전트의 키로 해시 체인 트레일에 서명되며, 선택적으로 스탬프됩니다. <code>execute_tool</code> 스팬의 ID는 서명 안에 들어가고 receipt id는 그 스팬에 다시 기록됩니다. <code>VernotAgentCoreTrails</code>는 AgentCore 세션마다 트레일을 하나씩 유지하고 각 도구 기록에 세션 ID를 서명합니다. 현재는 Python만 지원합니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>위치</th><th>내용</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">서명된 각 호출과 결과 안</th><td><code>vernot.trace_id</code>, <code>vernot.span_id</code>(Strands의 <code>execute_tool</code> 스팬), <code>vernot.tool_use_id</code>, 그리고 AgentCore에서는 <code>vernot.agentcore_session_id</code></td></tr>\n<tr><th scope=\"row\">execute_tool 스팬 위</th><td><code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, <code>vernot.receipt_id</code>, <code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">최선 노력 스탬프</th><td>도구는 기다리지 않습니다. 각 영수증은 도구 스팬 아래에 완료된 <code>vernot.receipt</code> 스팬으로 도착합니다</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud로 전송되는 것</th><td>블라인드 스탬프: 키 ID, 64바이트 다이제스트, 서명. trace id, 세션 ID, 도구 인수는 없습니다</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>훅만으로는 충분하지 않은 이유</h2>\n<p>Strands는 도구 전에 <code>BeforeToolCallEvent</code>를, 도구 후에 <code>AfterToolCallEvent</code>를 발생시킵니다. <code>execute_tool &lt;name&gt;</code> 스팬은 첫 번째 이벤트 이후에 열리고 두 번째 이벤트 전에 닫히므로, 그 시점에 서명하는 훅은 스팬을 지정할 수 없습니다. <code>VernotStrandsHooks</code>는 before 훅을 사용해 <code>selected_tool</code>을 같은 도구를 감싸는 얇은 래퍼로 바꿉니다. 래퍼는 도구 스팬 안에서 호출에 서명하고, 도구를 실행하고, 스팬이 끝나기 전에 결과에 서명합니다. 스팬에서 영수증을 찾을 수 있고, 영수증에서 스팬을 찾을 수 있습니다.</p>\n\n<h2>Strands Agents</h2>\n<p class=\"note\">이 헬퍼들은 TypeScript와 Python SDK 소스에 있으며 다음 SDK 릴리스에 포함됩니다. 아직 npm이나 PyPI에는 없으며, 배포된 버전은 0.3.0입니다.</p>\n<pre><code>from strands import Agent, tool\nfrom vernot import Stamper, Vernot, create_identity\nfrom vernot.strands import VernotStrandsHooks\n\nme = create_identity()\nstamper = Stamper(&quot;https://cloud.example&quot;, &quot;API_KEY&quot;)\n\n@tool\ndef quote(lane: str, miles: float) -&gt; dict:\n    &quot;&quot;&quot;Price a freight lane.&quot;&quot;&quot;\n    return {&quot;price&quot;: round(2.15 * miles, 2)}\n\nhooks = VernotStrandsHooks(\n    Vernot(me, []), path=&quot;trail.jsonl&quot;,\n    stamper=stamper, stamp=&quot;required&quot;)\nagent = Agent(tools=[quote], hooks=[hooks])\nagent(&quot;Quote CHI-DAL, 100 miles&quot;)</code></pre>\n<p><code>stamp=\"required\"</code>이면 각 기록은 에이전트가 다음으로 넘어가기 전에 스탬프되며, 스탬프할 수 없는 호출은 도구에 도달하지 않습니다. 기본값인 최선 노력 스탬프에서는 스탬프가 백그라운드에서 실행됩니다. 병렬로 실행되는 도구는 Strands의 <code>toolUseId</code>로 짝지어집니다. 에이전트의 최종 답변은 각 호출의 마지막 기록으로 서명됩니다.</p>\n\n<h2>AgentCore Runtime</h2>\n<pre><code>from bedrock_agentcore.runtime import BedrockAgentCoreApp\nfrom vernot.agentcore import VernotAgentCoreTrails\n\napp = BedrockAgentCoreApp()\ntrails = VernotAgentCoreTrails(\n    Vernot(me, []), dir=&quot;/tmp/vernot&quot;, stamper=stamper)\n\n@app.entrypoint\ndef invoke(payload, context):\n    agent = Agent(tools=[quote],\n                  hooks=[trails.hooks(context)])\n    return {&quot;result&quot;: str(agent(payload[&quot;prompt&quot;]))}</code></pre>\n<p><code>trails.hooks(context)</code>는 AgentCore가 <code>X-Amzn-Bedrock-AgentCore-Runtime-Session-Id</code> 헤더로 전달하는 세션 ID를 읽고, 그 세션의 트레일에 묶인 훅을 반환합니다. 한 세션의 모든 호출은 같은 체인을 이어 갑니다. <code>dir=</code>을 지정하면 각 세션이 <code>agentcore-&lt;session id&gt;.jsonl</code>에 기록하고, 재시작된 프로세스는 멈춘 곳에서 체인을 이어 갑니다. 세션 ID가 없는 요청은 자체 트레일을 받습니다. 다른 프레임워크로 만든 에이전트의 경우, <code>trails.trail(context)</code>가 다른 VERNOT 래퍼에 넘길 순수한 트레일을 제공합니다.</p>\n\n<h2>테스트 방법</h2>\n<p>테스트는 실제 Strands <code>Agent</code>(<code>strands-agents</code> 1.70.0)를 실제 훅 레지스트리와 순차·동시 도구 실행기 모두, 인메모리 exporter를 갖춘 실제 OpenTelemetry SDK(1.46.1), 스크립트된 모델, 가짜 VERNOT Cloud로 실행합니다. 각 서명된 기록의 trace id와 span id가 <code>execute_tool</code> 스팬과 일치하는지, receipt id가 그 스팬에 있는지, 최선 노력 영수증이 자식 스팬으로 기록되는지, Cloud로 보낸 스탬프가 블라인드인지, 필수 스탬프가 실패하면 도구가 실행되지 않는지, 실패한 도구가 오류로 서명되는지 확인합니다. AgentCore 테스트는 <code>bedrock-agentcore</code> 1.30.0의 <code>BedrockAgentCoreApp</code>을 프로세스 안에서 실행합니다. 두 세션, 세 번의 호출, 그다음 한 세션의 트레일을 이어 가는 재시작 시뮬레이션입니다. 테스트 12개, AWS 자격 증명 없음, Bedrock 호출 없음.</p>\n\n<h2>한계</h2>\n<ul>\n<li>AgentCore에 배포하지 않았습니다. 우리가 실행한 런타임 코드 경로는 같은 앱을 프로세스 안에서 호출한 것이며, 호스팅된 microVM이 아닙니다.</li>\n<li>AgentCore는 microVM이 살아 있는 동안에만 세션의 파일을 보관합니다. 트레일이 세션보다 오래 남아야 한다면 트레일 파일을 다른 곳으로 보내거나 스탬프된 영수증에 의존하세요.</li>\n<li>실행된 도구만 서명됩니다. 다른 훅이 취소한 도구나 알 수 없는 도구 이름은 기록을 남기지 않습니다. Strands가 백그라운드에서 실행하는 도구(실험적 기능)는 테스트하지 않았습니다.</li>\n<li>VERNOT 훅은 <code>selected_tool</code>을 교체하는 훅보다 뒤에 등록하세요. 그래야 실제로 실행되는 도구에 서명합니다.</li>\n<li>서명되는 결과는 after 훅이 다시 쓰기 전에 도구가 반환한 값입니다.</li>\n<li>최종 답변 기록에는 세션 ID가 없습니다. 도구 기록에는 있으며, 모두 하나의 체인을 공유합니다.</li>\n<li>전체 스탬프(블라인드가 아닌 것)는 trace id가 VERNOT Cloud에 전달되므로, <code>allow_trace_ids_to_cloud=True</code>를 전달하지 않는 한 거부됩니다.</li>\n</ul>\n<p>이전 글: <a href=\"/blog/claude-api-managed-agents-opentelemetry-signed-tool-calls.html\">Claude 도구 호출을 위한 서명된 영수증, Claude 트레이스와 연결</a>.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
+ "faq": [
+  [
+   "이것을 AgentCore에 배포했나요?",
+   "아니요. 실제 BedrockAgentCoreApp을 프로세스 안에서 실행하고, Starlette의 테스트 클라이언트로 세션 헤더와 함께 /invocations에 POST했습니다. 배포한 것은 없으며 AWS API도 호출하지 않았습니다."
+  ],
+  [
+   "Bedrock이 아닌 다른 모델에서도 동작하나요?",
+   "네. 훅은 모델이 아니라 도구 호출에 붙습니다. 테스트에서는 프로세스 밖으로 나가지 않는 스크립트된 모델을 사용합니다."
+  ],
+  [
+   "stamp=\"required\"에서 스탬프가 실패하면 어떻게 되나요?",
+   "도구가 실행되지 않습니다. 모델은 호출을 스탬프할 수 없었다는 오류 도구 결과를 받고, 사유는 hooks.blocked에 보관됩니다."
+  ],
+  [
+   "TypeScript 버전이 있나요?",
+   "아직 없습니다. npm에 TypeScript용 Strands SDK가 있지만, 그것을 위한 VERNOT 훅은 아직 만들거나 테스트하지 않았습니다."
+  ],
+  [
+   "지금 바로 쓸 수 있나요?",
+   "모듈은 SDK 소스에 있으며 다음 릴리스에 포함됩니다. PyPI의 버전에는 아직 없습니다."
+  ]
+ ]
+}

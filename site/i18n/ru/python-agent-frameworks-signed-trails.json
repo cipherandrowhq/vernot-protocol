@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Подписанные цепочки для OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen и Vercel AI SDK",
+  "seoTitle": "Подписывайте вызовы инструментов ИИ-агента в OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen и Vercel AI SDK",
+  "description": "Одна строка на фреймворк: каждый вызов инструмента, его результат и итоговый ответ подписываются ключом ML-DSA-44 агента, связываются в цепочку и при желании штампуются. Обёртки для Python: OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen и LangChain; для TypeScript: Vercel AI SDK.",
+  "summary": "Оставьте свой фреймворк. Добавьте одну строку, и каждый вызов инструмента будет подписан.",
+  "tldr": "<p>Начиная с VERNOT 0.2.0 в Python SDK есть обёртки в одну строку для OpenAI Agents SDK, CrewAI, Agent Development Kit от Google, LlamaIndex, AutoGen и LangChain, а в TypeScript SDK добавился Vercel AI SDK. Каждая записывает каждый вызов инструмента, его результат и итоговый ответ как подписанную связанную запись цепочки. С <code>stamp=\"required\"</code> большинство из них не дают инструменту запуститься, если его вызов не удалось проштамповать.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Каждая пишет один и тот же формат подписанной цепочки, поэтому цепочка из любого фреймворка проверяется с помощью <code>verify_trail</code>. Хуки CrewAI действуют на весь процесс: пока они установлены, они видят каждую команду в процессе.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Обёрнут <code>execute</code> каждого инструмента, поэтому вызов подписывается до запуска инструмента. Инструменты без <code>execute</code> проходят без изменений.</p>\n\n<h2>Что подписывается</h2>\n<ul>\n<li>Каждый вызов инструмента и его аргументы, каждый результат или ошибка, передачи управления там, где они есть во фреймворке, и итоговый ответ.</li>\n<li>Каждая запись называет предыдущую по хешу, поэтому пропущенная или переставленная запись заметна.</li>\n<li>Добавьте <code>redactable=True</code>, чтобы подписывать дайджесты вместо значений, как в разделе <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">аудит без PII</a>.</li>\n</ul>\n<p>Начните с <code>pip install vernot</code> или <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Какие фреймворки?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 и новее, а также LangChain и LangGraph. TypeScript: Vercel AI SDK v5 и новее, LangChain.js и OpenAI Agents SDK."
+    ],
+    [
+      "Нужно ли менять код моего агента?",
+      "Нет. Каждая обёртка это хук, плагин, обратный вызов или обёртка инструмента, которые фреймворк уже поддерживает."
+    ],
+    [
+      "Может ли это не дать инструменту запуститься?",
+      "Да, с stamp=\"required\", для каждой обёртки, кроме AutoGen. AutoGen записывается из потока его сообщений, который не может остановить инструмент до запуска; для этого оберните функции инструментов в signed_tool."
+    ],
+    [
+      "Как проверить цепочку?",
+      "verify_trail в Python или verifyTrail в TypeScript, офлайн, с открытым ключом агента."
+    ]
+  ]
+}

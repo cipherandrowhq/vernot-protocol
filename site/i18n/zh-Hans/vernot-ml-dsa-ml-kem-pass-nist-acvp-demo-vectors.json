@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "VERNOT 的 ML-DSA-44 和 ML-KEM-768 通过了 NIST ACVP 演示测试向量",
+  "seoTitle": "VERNOT ML-DSA-44 和 ML-KEM-768 通过 NIST ACVP 测试向量（演示服务器）：这意味着什么，不意味着什么",
+  "description": "我们在 NIST 的 ACVP 演示服务器上运行了 VERNOT 的 ML-DSA-44 和 ML-KEM-768：267 个用例，没有失败。说明这次运行涵盖了什么，以及为什么它不是 FIPS 验证。",
+  "summary": "一次针对 NIST 自己测试向量的测试运行。它是非正式的：不是 CAVP 证书，也不是 FIPS 140-3 验证。",
+  "tldr": "<p>2026 年 12 月 8 日，我们在 NIST 的 ACVP 演示服务器上运行了 VERNOT 的 ML-DSA-44 和 ML-KEM-768 代码。ML-DSA-44 的密钥生成、签名生成和签名验证，以及 ML-KEM-768 的密钥生成和封装/解封装全部通过：267 个测试用例，0 个失败。VERNOT 在演示服务器上通过了 NIST ACVP 测试向量。这不是算法验证证书，也不是 FIPS 140-3 模块验证，并不表示整个产品已通过验证。</p>",
+  "body": "\n<h2>我们运行了什么</h2>\n<p>NIST 的自动化密码验证协议（ACVP）允许实现从服务器获取测试向量，计算答案并返回。演示服务器是 NIST 的公开测试环境。2026 年 12 月 8 日，我们用 VERNOT 仓库中的测试工具运行了五组向量：</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">算法</th><th scope=\"col\">测试内容</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>密钥生成、签名生成、签名验证</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>密钥生成、封装和解封装</td></tr>\n</tbody></table></div>\n<p>五组全部通过：267 个测试用例，没有失败。</p>\n\n<h2>它不是什么</h2>\n<ul>\n<li>演示服务器是非正式的，不会颁发证书。</li>\n<li>它不是 CAVP 算法验证，也不是 FIPS 140-3 模块验证。VERNOT 没有获得 NIST 认证，也没有通过 NIST 验证。</li>\n<li>它测试的是开源 SDK 中的算法代码。VERNOT Cloud 的生产签名密钥保存在 AWS KMS 中，那是 AWS 的代码，不在这次运行范围内。</li>\n<li>ML-DSA-65、ML-DSA-87 和 HKDF 没有涵盖。</li>\n</ul>\n<p>为什么密钥规格选 ML-DSA-44，以及为什么使用 ML-DSA，请见<a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">VERNOT 是什么</a>。</p>\n<p class=\"small\">VERNOT 尚未达到 1.0，只经过内部审查，还没有外部审计。</p>",
+  "faq": [
+    [
+      "VERNOT 获得 NIST 认证了吗？",
+      "没有。演示服务器是非正式的测试环境。我们没有 CAVP 证书，也没有 FIPS 140-3 模块验证，我们不会说 VERNOT 已获认证或已通过验证。"
+    ],
+    [
+      "测试了哪些算法？",
+      "ML-DSA-44（密钥生成、签名生成、签名验证）和 ML-KEM-768（密钥生成、封装和解封装），使用 NIST 测试修订版 FIPS204-tr1 和 FIPS203-tr1。"
+    ],
+    [
+      "它涵盖保存在 AWS KMS 中的密钥吗？",
+      "不涵盖。VERNOT Cloud 的生产密钥使用 AWS KMS 签名，那部分签名是 AWS 的代码。我们测试的是开源 SDK 中的代码。"
+    ],
+    [
+      "这为什么重要？",
+      "它表明，对于 VERNOT 使用的算法，我们的实现与 NIST 自己的向量一致，并且这次运行可以用开源测试工具重复。"
+    ]
+  ]
+}

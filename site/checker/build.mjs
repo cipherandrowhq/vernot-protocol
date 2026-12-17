@@ -5,7 +5,7 @@
 // --check builds to temp files and exits 1 if a shipped bundle differs (the banner line aside),
 // so a library change that was not rebuilt into the page is caught.
 import { createRequire } from "node:module";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
@@ -21,6 +21,9 @@ const CHECK = process.argv.includes("--check");
 const BUNDLES = [
   ["core.ts", "checker.js", "VernotChecker", "VERNOT checker"],
   ["viewer-entry.ts", "viewer.js", "VernotViewer", "VERNOT receipt viewer"],
+  ["testevent-entry.ts", "testevent.js", "VernotTestEvent", "VERNOT dashboard test event"],
+  // The receipt link page (Cloud) stays in the private source until it ships; the open repo has no link-entry.ts.
+  ...(existsSync(join(HERE, "link-entry.ts")) ? [["link-entry.ts", "receipt-link.js", "VernotLink", "VERNOT receipt link"]] : []),
 ];
 const tmp = CHECK ? mkdtempSync(join(tmpdir(), "vernot-checker-")) : null;
 let stale = 0;

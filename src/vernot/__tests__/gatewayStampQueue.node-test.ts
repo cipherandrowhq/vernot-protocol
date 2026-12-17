@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GatewayStamper, memoryReceiptStore, memoryStampQueue, retryDelayMs, RETRY_MAX_MS, type StampQueue, type StampRecord } from "../gateway/stamp";
+import { GatewayStamper, memoryReceiptStore, memoryStampQueue, retryDelayMs, scaledRetryDelayMs, RETRY_MAX_MS, type StampQueue, type StampRecord } from "../gateway/stamp";
 import { fileStampQueue } from "../../../kit/vernot-gateway/src/run";
 import { createIdentity, publicRecord, vernot } from "../sdk";
 import { fromB64url } from "../mcpEnvelope";
@@ -18,15 +18,16 @@ import type { VernotJ } from "../core";
 const URL_ = "https://stamps.test/v1/stamp";
 const KEY = "vk_test_queue";
 
-async function setup(o: { mode?: "best_effort" | "required"; queue?: StampQueue; blind?: boolean; wireSink?: (r: StampRecord, w: Uint8Array) => void } = {}) {
+async function setup(o: { mode?: "best_effort" | "required"; queue?: StampQueue; blind?: boolean; wireSink?: (r: StampRecord, w: Uint8Array) => void; retryBaseMs?: number } = {}) {
   const me = await createIdentity(), peer = await createIdentity();
   const attesterKey = await generateMLDSA44KeyPair(), logKey = await generateMLDSA44KeyPair();
   const resolver: KeyResolver = { resolve: (id) => (id === me.keyId ? publicRecord(me) : null) };
   const log = new ReceiptLog({ store: new MemoryLogStore(), origin: "stamps.test/vernot/v1", logKey, attester: new LocalAttester({ keyPair: attesterKey, resolver }), signerResolver: resolver });
-  const svc = { down: true, status: 503, calls: 0, refuse: null as null | { status: number; body: unknown }, idem: [] as (string | null)[] };
+  const svc = { down: true, status: 503, calls: 0, refuse: null as null | { status: number; body: unknown }, idem: [] as (string | null)[], route: [] as (string | null)[] };
   const fetchFn = (async (_u: string, init: RequestInit) => {
     svc.calls++;
     svc.idem.push(new Headers(init.headers).get("idempotency-key"));
+    svc.route.push(new Headers(init.headers).get("vernot-route"));
     if (svc.down) {
       if (svc.status === 0) throw new TypeError("fetch failed");
       return Response.json({ error: "unavailable" }, { status: svc.status });
@@ -39,7 +40,7 @@ async function setup(o: { mode?: "best_effort" | "required"; queue?: StampQueue;
   const results: StampRecord[] = [];
   const store = memoryReceiptStore();
   const stamper = new GatewayStamper(
-    { url: URL_, apiKey: KEY, mode: o.mode, attempts: 1, store, queue: o.queue, blind: o.blind, wireSink: o.wireSink, onResult: (r) => results.push(r) },
+    { url: URL_, apiKey: KEY, mode: o.mode, attempts: 1, store, queue: o.queue, blind: o.blind, wireSink: o.wireSink, retryBaseMs: o.retryBaseMs, onResult: (r) => results.push(r) },
     fetchFn, () => new Date(now).toISOString(), me.publicKey,
   );
   const v = vernot({ identity: me, peers: [publicRecord(peer)] });
@@ -79,6 +80,22 @@ describe("gateway stamp queue", () => {
     expect(retryDelayMs(1000)).toBe(RETRY_MAX_MS);
   });
 
+  it("retryBaseMs scales the whole curve (pilot knob): 100 ms doubling, capped at 6 s", async () => {
+    expect([1, 2, 3, 4].map((n) => scaledRetryDelayMs(n, 100))).toEqual([100, 200, 400, 800]);
+    expect(scaledRetryDelayMs(10, 100)).toBe(6_000);
+    const t = await setup({ retryBaseMs: 100 });
+    expect((await t.stamper.stamp(await t.wire())).status).toBe("queued");
+    const [q] = await t.stamper.queue.list();
+    expect(q.next_attempt_at).toBe(Date.parse("2026-12-11T12:00:00Z") + 100);
+    t.advance(100);
+    expect(await t.stamper.retryQueued()).toBe(1);
+    expect((await t.stamper.queue.list())[0].next_attempt_at).toBe(Date.parse("2026-12-11T12:00:00Z") + 100 + 200);
+    t.svc.down = false;
+    t.advance(200);
+    expect(await t.stamper.retryQueued()).toBe(0);
+    await expect(setup({ retryBaseMs: 5 })).rejects.toThrow(/retryBaseMs/);
+  });
+
   it("best effort: a stamp that fails in an outage is queued, then stamped after the outage", async () => {
     const t = await setup();
     const w = await t.wire();
@@ -105,6 +122,65 @@ describe("gateway stamp queue", () => {
     expect(rec.receipt).toBeDefined();
     expect(t.results.map((x) => x.status)).toEqual(["queued", "stamped"]);
     expect(await t.stamper.queue.list()).toHaveLength(0);
+  });
+
+  it("logs queued once, however many retries fail, then one final line", async () => {
+    const t = await setup();
+    const r = await t.stamper.stamp(await t.wire());
+    t.svc.status = 429;
+    for (let i = 0; i < 12; i++) { t.advance(RETRY_MAX_MS); expect(await t.stamper.retryQueued()).toBe(1); }
+    t.svc.down = false;
+    t.advance(RETRY_MAX_MS);
+    expect(await t.stamper.retryQueued()).toBe(0);
+    expect(t.results.filter((x) => x.message_sha256 === r.message_sha256).map((x) => x.status)).toEqual(["queued", "stamped"]);
+  });
+
+  it("the same wire stamped again while queued logs nothing new and keeps its backoff", async () => {
+    const t = await setup();
+    const w = await t.wire();
+    const r = await t.stamper.stamp(w);
+    t.advance(15_000);
+    await t.stamper.retryQueued();
+    const [before] = await t.stamper.queue.list();
+    const calls = t.svc.calls;
+    const again = await t.stamper.stamp(w);
+    expect(again.status).toBe("queued");
+    expect(t.svc.calls).toBe(calls);
+    expect((await t.stamper.queue.list())[0]).toEqual(before);
+    t.svc.down = false;
+    t.advance(RETRY_MAX_MS);
+    expect(await t.stamper.retryQueued()).toBe(0);
+    expect(t.results.filter((x) => x.message_sha256 === r.message_sha256).map((x) => x.status)).toEqual(["queued", "stamped"]);
+  });
+
+  it("sends the route name as a vernot-route label, also on a queued retry, and drops a malformed one", async () => {
+    const t = await setup();
+    const w = await t.wire();
+    expect((await t.stamper.stamp(w, true, "fx-quote")).status).toBe("queued");
+    expect(t.svc.route).toEqual(["fx-quote"]);
+    expect((await t.stamper.queue.list())[0].route).toBe("fx-quote");
+    t.svc.down = false;
+    t.advance(15_000);
+    expect(await t.stamper.retryQueued()).toBe(0);
+    expect(t.svc.route).toEqual(["fx-quote", "fx-quote"]);
+    // The label never changes what is stamped: same body digest and Idempotency-Key as without it.
+    expect(t.svc.idem[1]).toBe(t.svc.idem[0]);
+    for (const bad of ["Quote", "has space", "x".repeat(65), "", "a/b"]) {
+      await t.stamper.stamp(await t.wire(), true, bad);
+      expect(t.svc.route.at(-1)).toBeNull();
+    }
+    await t.stamper.stamp(await t.wire());
+    expect(t.svc.route.at(-1)).toBeNull();
+  });
+
+  it("stampAll passes the route to every envelope it stamps", async () => {
+    const t = await setup();
+    t.svc.down = false;
+    const env1 = { vernot: 1, format: "NQ2", key_id: t.me.keyId, wire: await t.wire() };
+    const env2 = { vernot: 1, format: "NQ2", key_id: t.me.keyId, wire: await t.wire() };
+    await t.stamper.stampAll({ a: env1, b: [env2] }, t.me.keyId, true, "tools");
+    await t.stamper.drain();
+    expect(t.svc.route).toEqual(["tools", "tools"]);
   });
 
   it("network errors and 429 are retried too; one failure per run stops further calls", async () => {

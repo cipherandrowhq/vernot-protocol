@@ -1,7 +1,7 @@
 /**
  * Every wrapper with every key type, with and without a delegation grant. In memory, no network.
  * Wrappers: SDK (binary, json), MCP tools/call, A2A message/send, gateway (json, mcp, a2a routes).
- * Key types: ML-DSA-44, composite ML-DSA-44+Ed25519, ML-DSA-44 in KMS, ML-DSA-65, ML-DSA-87.
+ * Key types: ML-DSA-44, composite ML-DSA-44+Ed25519, ML-DSA-44 in KMS, ML-DSA-65, ML-DSA-87, SLH-DSA-SHAKE-128f.
  * Add a row here when a wrapper or key type is added.
  */
 import { describe, it, expect } from "vitest";
@@ -14,13 +14,13 @@ import { MockKms } from "../kms/mockKms";
 import { awsKmsSigner } from "../kms/awsKms";
 import type { VernotJ } from "../core";
 
-type Kind = "ML-DSA-44" | "composite" | "kms" | "ML-DSA-65" | "ML-DSA-87";
-const KINDS: Kind[] = ["ML-DSA-44", "composite", "kms", "ML-DSA-65", "ML-DSA-87"];
+type Kind = "ML-DSA-44" | "composite" | "kms" | "ML-DSA-65" | "ML-DSA-87" | "SLH-DSA-SHAKE-128f";
+const KINDS: Kind[] = ["ML-DSA-44", "composite", "kms", "ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f"];
 
 let kmsN = 0;
 async function make(kind: Kind): Promise<VernotIdentity> {
   if (kind === "composite") return createIdentity({ hybrid: true });
-  if (kind === "ML-DSA-65" || kind === "ML-DSA-87") return createIdentity({ alg: kind });
+  if (kind === "ML-DSA-65" || kind === "ML-DSA-87" || kind === "SLH-DSA-SHAKE-128f") return createIdentity({ alg: kind });
   if (kind === "kms") {
     const creds = { accessKeyId: "A", secretAccessKey: "S" };
     const mock = new MockKms({ region: "us-east-1", credentials: creds });

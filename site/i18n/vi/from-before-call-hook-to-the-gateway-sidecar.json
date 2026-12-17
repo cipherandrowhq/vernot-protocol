@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Từ hook before_call của SDK đến sidecar gateway: khi nào nên chuyển",
+  "seoTitle": "Hook before_call của VERNOT và sidecar gateway: khi agent của bạn cần tạm giữ, phê duyệt, kill và rollback",
+  "description": "Bắt đầu với SDK miễn phí và hook before_call. Chuyển sang sidecar gateway khi bạn cần tạm giữ, phê duyệt, kill switch hoặc rollback. Cái gì giữ nguyên và cái gì bạn thay đổi.",
+  "summary": "Một lộ trình ngắn từ việc ký trong ứng dụng của bạn đến việc thực thi trong gateway.",
+  "tldr": "<p>Bắt đầu trong SDK: ký và stamp mọi lệnh gọi công cụ, và dùng <code>before_call(name, args)</code> để từ chối một lệnh gọi bằng code của riêng bạn. Khi cần tạm giữ, phê duyệt có chữ ký, kill switch hoặc rollback, hãy chuyển việc thực thi sang sidecar gateway. Các kiểm soát này chỉ nằm trong gateway, không nằm trong SDK. Việc chuyển chỉ thay đổi nơi agent gửi các lệnh gọi; khóa và stamp của bạn được giữ nguyên.</p>",
+  "body": "\n<h2>1. Bắt đầu với SDK</h2>\n<p>Cài lớp bọc cho framework của bạn và ký mọi lệnh gọi. Dùng <code>before_call</code> cho các quy tắc bạn viết được trong vài dòng, chẳng hạn từ chối một công cụ theo tên.</p>\n<h2>2. Chạy sidecar ở chế độ watch</h2>\n<p>Tải nó từ <b>Agent controls</b>, <b>Get the sidecar</b>, khởi động với preset <code>watch</code> và dẫn một agent đi qua nó. Watch ra quyết định và ghi lại nhưng không chặn gì, nên bạn thấy các kiểm soát sẽ làm gì.</p>\n<h2>3. Trỏ agent tới gateway</h2>\n<p>Agent kết nối tới <code>/out/&lt;route&gt;</code> trên sidecar bằng token của nó và header <code>vernot-session</code>. Một MCP client giữ header tĩnh có thể gửi session và approval id trong <code>params._meta</code> thay thế.</p>\n<h2>4. Chuyển sang enforce</h2>\n<p>Đổi preset, liệt kê các công cụ của bạn theo lớp tác động, nêu tên người duyệt, và thử một lần kill bằng <code>vernot-gateway revoke</code>. Các kiểm soát cốt lõi có trong mọi gói. Bộ điều hợp rollback, khóa riêng của bạn và ký API là các phần trả phí.</p>\n<h2>Giới hạn</h2>\n<ul>\n<li>Rewind tắt trừ khi bạn đặt <code>undo.rollback</code>, và chỉ áp dụng cho các lượt ghi GitHub, Slack, Linear và HubSpot được hỗ trợ đi qua sidecar (Postgres trong code). Thời gian tạm giữ là 10 đến 60 giây. Không có hoàn tác một cú nhấp.</li>\n<li>Các lệnh gọi bỏ qua gateway thì không được kiểm soát.</li>\n<li>Chỉ có các đợt xem xét nội bộ, chưa có kiểm toán bên ngoài.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Lấy sidecar</a></p>",
+  "faq": [
+    [
+      "before_call có thể giữ một lệnh gọi để chờ phê duyệt không?",
+      "Không. Nó chạy code của riêng bạn và có thể từ chối một lệnh gọi bằng cách ném lỗi hoặc trả về một từ chối. Tạm giữ, phê duyệt, kill và rollback là các tính năng của gateway."
+    ],
+    [
+      "Có bộ điều hợp dựng sẵn từ before_call tới sidecar không?",
+      "Không. Hiện nay bạn trỏ agent hoặc công cụ của nó tới đường /out của sidecar. Đừng mong before_call tự gọi sidecar thay bạn."
+    ]
+  ]
+}

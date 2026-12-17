@@ -12,17 +12,19 @@ import { proveRegistration } from "../../../src/vernot/registrationProof";
 import { awsKmsSigner } from "../../../src/vernot/kms/awsKms";
 import { b64url, fromB64url } from "../../../src/vernot/mcpEnvelope";
 import type { KeyRecord } from "../../../src/vernot/verifier";
+import { doctorMain, withDoctor } from "./doctor";
+import { login, registerRemote } from "./login";
 
 interface PeerFile { key_id: string; public_key: string; algorithm?: string; agent_id?: string; owner?: string; expires_at?: string | null; revoked_at?: string | null }
 interface ConfigFile { routes: GatewayRoute[]; peers: PeerFile[]; format?: "binary" | "json"; [extra: string]: unknown }
 
 export interface RunOptions {
   /** Plugins built from the parsed config file (its other members are theirs to read). */
-  plugins?: (cfg: ConfigFile) => GatewayPlugin[] | Promise<GatewayPlugin[]>;
+  plugins?: (cfg: ConfigFile, ctx: { identity: VernotIdentity }) => GatewayPlugin[] | Promise<GatewayPlugin[]>;
 }
 
 const env = process.env;
-const die = (m: string): never => { console.error(`vernot-gateway: ${m}`); process.exit(1); };
+const die = (m: string): never => { console.error(`vernot-gateway: ${m}`); process.exit(1); throw new Error(m); };
 
 async function keygen(path: string) {
   const id = await createIdentity();
@@ -295,11 +297,17 @@ export function createGatewayServer(handler: (req: Request) => Promise<Response>
   return server;
 }
 
+/** Printed to stderr at start when the replay seen-set is in this process only. */
+export const MEMORY_REPLAY_WARNING = "vernot-gateway: WARNING replay state is in memory, in this process only. Run ONE replica: " +
+  "behind a load balancer with two or more, a message accepted by one replica is accepted again by another. " +
+  "For several replicas use the agent controls build with \"state\": { \"sqlite\": \"<file>\" } (replicas on one host) or { \"postgres\": \"<url>\" }.";
+
 /** The start-up line, from the settings the gateway runs with (after plugins configure it). */
 export function startupLine(h: GatewayHandler, s: { host: string; port: number; keyId: string; routes: number; localToken?: boolean; signEndpoint?: boolean; plugins: string[] }): string {
   return JSON.stringify({
     vernot_gateway: "listening", host: s.host, port: s.port, key_id: s.keyId, routes: s.routes, local_token: h.tokens.local, sign_endpoint: h.tokens.sign,
     stamping: h.stamping ? h.stamping.mode : "off", blind: h.stamping?.blind ?? false, plugins: s.plugins,
+    replay_state: h.replayState,
     ...(h.stamping?.mode === "best_effort" ? {
       stamp_queue: h.stamping.queue,
       ...(h.stamping.queue === "memory" ? { stamp_queue_note: "queued stamps are lost on restart; set VERNOT_GATEWAY_RECEIPT_DIR to keep them" } : {}),
@@ -360,7 +368,11 @@ function stampConfig(): StampConfig | undefined {
   if (!env.VERNOT_GATEWAY_STAMP_URL) return undefined;
   const mode = env.VERNOT_GATEWAY_STAMP_MODE ?? "best_effort";
   if (mode !== "best_effort" && mode !== "required") die("VERNOT_GATEWAY_STAMP_MODE must be best_effort or required");
+  // Test knob: a smaller first retry delay (the curve keeps its shape), so an outage can be rehearsed in seconds.
+  const retryBase = env.VERNOT_GATEWAY_STAMP_RETRY_BASE_MS;
+  if (retryBase !== undefined && !(/^\d+$/.test(retryBase) && Number(retryBase) >= 10)) die("VERNOT_GATEWAY_STAMP_RETRY_BASE_MS must be a whole number >= 10");
   return {
+    ...(retryBase !== undefined ? { retryBaseMs: Number(retryBase) } : {}),
     url: env.VERNOT_GATEWAY_STAMP_URL,
     apiKey: env.VERNOT_GATEWAY_STAMP_KEY ?? die("VERNOT_GATEWAY_STAMP_KEY is not set"),
     mode: mode as StampConfig["mode"],
@@ -376,11 +388,14 @@ function stampConfig(): StampConfig | undefined {
 /** Runs the gateway server (or keygen) from env and the config file. */
 export async function runGateway(opts: RunOptions = {}) {
   if (process.argv[2] === "keygen") return keygen(process.argv[3] ?? die("usage: keygen <file>"));
+  if (process.argv[2] === "login") { if (!(await login(process.argv.slice(3))).ok) process.exitCode = 1; return; }
+  if (process.argv[2] === "register" && process.argv[3] === "--remote") { if (!(await registerRemote(process.argv[4] ?? "", process.argv[5] ?? "", process.argv[6] ?? "")).ok) process.exitCode = 1; return; }
+  if (process.argv[2] === "doctor") { process.exitCode = await doctorMain(process.argv.slice(3)); return; }
   if (process.argv[2] === "register") return register(process.argv[3] ?? die("usage: register <key file> <owner> [agent_id]"), process.argv[4] ?? "", process.argv[5] ?? "gateway:edge-1");
   const cfgPath = env.VERNOT_GATEWAY_CONFIG ?? die("VERNOT_GATEWAY_CONFIG is not set");
   const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as ConfigFile;
   const id = await identity();
-  const plugins = (await opts.plugins?.(cfg)) ?? [];
+  const plugins = (await opts.plugins?.(cfg, { identity: id })) ?? [];
   const handler = createGateway({
     identity: id, peers: peers(cfg.peers ?? []), routes: cfg.routes ?? [], format: cfg.format,
     localToken: env.VERNOT_GATEWAY_TOKEN,
@@ -394,11 +409,14 @@ export async function runGateway(opts: RunOptions = {}) {
   let proxies: string[] = [];
   try { proxies = trustedProxies(); } catch (e) { die((e as Error).message); }
   if (perMinute !== undefined && !/^[1-9]\d*$/.test(perMinute)) die("VERNOT_GATEWAY_OPEN_PATH_PER_MIN must be a whole number >= 1");
-  const server = createGatewayServer(handler, {
+  // GET /v1/doctor: the self check from inside (local token), beside the handler's own routes.
+  const served = withDoctor(handler, { identity: id, routes: (cfg.routes ?? []).length });
+  const server = createGatewayServer(served, {
     localToken: env.VERNOT_GATEWAY_TOKEN, signToken: env.VERNOT_GATEWAY_SIGN_TOKEN || undefined, authorize: handler.authorize, limits: serverLimits(),
     openPaths: { paths: handler.openPaths, perMinute: perMinute ? Number(perMinute) : undefined }, trustedProxies: proxies,
   }).listen(port, host, () => {
     console.log(startupLine(handler, { host, port, keyId: id.keyId, routes: (cfg.routes ?? []).length, plugins: plugins.map((p) => p.name) }));
+    if (handler.replayState === "memory") console.error(MEMORY_REPLAY_WARNING);
   });
   // Best effort: stamps that failed during an outage are retried in the background (15 s, doubling, max 15 min).
   handler.startRetries();

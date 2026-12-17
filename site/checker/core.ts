@@ -8,7 +8,7 @@ import type { VernotJ } from "vernot/core";
 import { encodeVernotNQ2, encodeVernotNQ4, decodeVernotNQ2, decodeVernotNQ3, decodeVernotNQ4, decodeVernotNQ, NQ2_BROADCAST, NQ4_SIG_SIZE, KEY_ID_SIZE } from "vernot/encoderNQ";
 import { compositeKeygen } from "vernot/composite";
 import { decodeVernotN, checkNDigest, encodeVernotN } from "vernot/encoderN";
-import { keyRecordStatus, keyAllowsFormat, StaticKeyResolver, type KeyRecord, type KeyResolver } from "vernot/verifier";
+import { keyRecordStatus, keyTrustedAt, keyAllowsFormat, StaticKeyResolver, type KeyRecord, type KeyResolver } from "vernot/verifier";
 import { ReplayGuard, MemoryReplayStore } from "vernot/replayGuard";
 import { inspectWire, thirdPartySignatureCheck, verifyReceipt, type Receipt, type WireFacts } from "vernot/receipts/attestation";
 import { ReceiptLog, MemoryLogStore, LocalAttester, RECEIPT_ORIGIN_PLACEHOLDER } from "vernot/receipts/log";
@@ -328,6 +328,18 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
     add("receipt", "Receipt", "skip", "None attached. A receipt proves when the message existed.");
   }
 
+  // A key revoked or expired AFTER a receipt logged the message still vouches for it: the logged time, not
+  // today's date, decides (spec 11.4, 12.4). Without a verified receipt the signing time is unproven and the
+  // revoked key stays a failure.
+  const statusCheck = checks.find((c) => c.id === "status");
+  if (receipt && statusCheck?.state === "fail" && o.keys.pinnedKeyId !== rec.key_id) {
+    const at = Date.parse(receipt.trustedTime);
+    if (Number.isFinite(at) && keyTrustedAt(rec, at) === "active") {
+      statusCheck.state = "warn";
+      statusCheck.detail = `${status === "revoked" ? "Revoked" : "Expired"} later. A receipt shows this message was logged on ${fmtTime(receipt.trustedTime)}, while the key was still trusted, so the signature stood when it was made. Don't use this key for anything new.`;
+    }
+  }
+
   const fails = checks.filter((c) => c.state === "fail");
   const warns = checks.filter((c) => c.state === "warn");
   let verdict: Verdict, headline: string, summary: string;
@@ -339,7 +351,7 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
   } else if (warns.length) {
     verdict = "review";
     const w = warns[0];
-    headline = w.id === "fresh" ? "Authentic, but too old to act on" : w.id === "repeat" ? "Authentic, but a repeat" : w.id === "format" ? "Authentic, old format" : w.id === "status" ? "Authentic, key not checked" : "Authentic, with a caution";
+    headline = w.id === "fresh" ? "Authentic, but too old to act on" : w.id === "repeat" ? "Authentic, but a repeat" : w.id === "format" ? "Authentic, old format" : w.id === "status" ? (status === "active" ? "Authentic, key not checked" : "Authentic, key ended after signing") : "Authentic, with a caution";
     summary = w.detail;
   } else {
     verdict = "valid";

@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Fånga en delad vy av kvittologgen: vittnen och en gratis offentlig monitor",
+  "seoTitle": "Fånga en delad vy av en transparenslogg: VERNOT:s vittnesmedsignering och den gratis offentliga checkpoint-monitorn",
+  "description": "En logg kan visa två klienter två olika historier. VERNOT 0.3.0 lägger till ett vittne som bara medsignerar konsekventa checkpoints, en checkpoint-monitor som rapporterar två vyer av en storlek, och klientalternativen för att använda dem. Vad de fångar och vad de inte fångar.",
+  "summary": "En signerad checkpoint säger vad loggen visade dig. Ett vittne och en monitor kontrollerar att den visade alla samma sak.",
+  "tldr": "<p>En kvittologg signerar checkpoints. En ohederlig logg kunde signera två olika checkpoints av samma storlek och visa var och en för en annan klient. Ett vittne medsignerar en checkpoint bara som en förlängning av den senaste det medsignerade, och vägrar en andra checkpoint av samma storlek med en annan rot. En monitor tar emot de signerade checkpoints som klienter fått se, även sådana som aldrig förankrats, och rapporterar <code>equivocation</code> när två vyer av en storlek skiljer sig åt. VERNOT 0.3.0 har båda som kod, och VERNOT Cloud driver en gratis offentlig monitor. Inget ändras för dig om du inte slår på kontrollerna.</p>",
+  "body": "\n<h2>Problemet</h2>\n<p>Signerade checkpoints och inklusionsbevis visar att ett kvitto finns i den logg du fick se. De visar inte att alla andra klienter fick se samma logg. Timvisa förankringar hjälper, men en vy som visats för en klient och aldrig förankrats är osynlig.</p>\n\n<h2>Ett vittne</h2>\n<p>Vittnesservern (<code>WitnessService</code>, C2SP:s add-checkpoint-protokoll) medsignerar en checkpoint bara om den bygger vidare på den senaste det medsignerade. Den vägrar en andra checkpoint av samma storlek med en annan rot, sparar båda signerade noteringarna som bevis och behåller sitt tillstånd över en omstart. En klient kan då kräva en medsignatur innan den litar på ett kvitto.</p>\n\n<h2>En monitor</h2>\n<p>Checkpoint-monitorn tar emot signerade checkpoints från klienter, även sådana som aldrig förankrats. Den kontrollerar loggens signatur innan den lagrar något, behåller en checkpoint per logg och storlek, och svarar <code>equivocation</code> om två vyer av en storlek skiljer sig åt. Monitorkoden är öppen. VERNOT Cloud driver en gratis offentlig monitor på <code>api.vernot.dev</code>, och <code>GET /api/vernot/trust-keys</code> anger dess adress som <code>monitor_url</code>.</p>\n\n<h2>Slå på det</h2>\n<ul>\n<li><b>Gateway:</b> alternativet <code>stamp.checkpoints</code>. <code>requireWitness</code> låter en stämpel misslyckas stängt med <code>witness_missing</code>, <code>monitorUrl</code> lämnar varje ny checkpoint till en monitor, och <code>onConflict: \"halt\"</code> stoppar stämplingen vid en delad vy.</li>\n<li><b>Python-CLI:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP-kit:</b> sätt <code>VERNOT_MONITOR_URL</code> så dyker verktyget <code>vernot_report_checkpoint</code> upp.</li>\n</ul>\n\n<h2>Vad detta inte gör</h2>\n<ul>\n<li>En monitor som aldrig fått en checkpoint kan inte jämföra den. Ju fler klienter som rapporterar, desto mindre utrymme har en logg att ljuga.</li>\n<li>Ett vittne som förlorar sitt tillstånd måste vara ett nytt vittne med en ny nyckel. Det är en operatörsplikt, och koden kan inte se att tillståndet förlorats medan nyckeln är densamma.</li>\n<li>VERNOT Cloud driver ännu inget vittne åt tredje part, och COSE- och SCITT-formen av ett kvitto är bara design.</li>\n</ul>\n<p>Mer: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">externa vittnen medsignerar checkpoints</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">verifiera utan VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Vad är en delad vy?",
+      "Loggen visar en klient en checkpoint med en rot och en annan klient en checkpoint av samma storlek med en annan rot. Varje klient ser en giltig signatur, så ingen märker det ensam."
+    ],
+    [
+      "Driver VERNOT Cloud ett vittne åt andra?",
+      "Inte än. Vittnesservern är öppen kod som du eller en annan part kan köra. VERNOT Cloud driver den gratis offentliga monitorn."
+    ],
+    [
+      "Vad ser monitorn?",
+      "Bara signerade checkpoints som klienter väljer att lämna till den. Den behåller en per logg och storlek, och behåller båda noteringarna som bevis om två skiljer sig åt. Den ser inga meddelanden."
+    ],
+    [
+      "Är detta på som standard?",
+      "Nej. Inget ändras om du inte slår på det i gatewayn, CLI:t eller MCP-kitet."
+    ],
+    [
+      "Bevisar en ren monitor att loggen är hederlig?",
+      "Nej. Den bevisar att inga två checkpoints den fått skiljer sig åt. En vy som aldrig lämnats till monitorn förblir osynlig."
+    ]
+  ]
+}

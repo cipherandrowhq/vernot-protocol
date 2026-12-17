@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Zatwierdzenia przez ludzi: podpisana zgoda na jedno dokładne działanie agenta",
+  "seoTitle": "Zatwierdzenia z człowiekiem w pętli dla agentów AI: podpisane, związane z jednym wywołaniem narzędzia, sprawdzane offline",
+  "description": "Od VERNOT 0.2.0 osoba może podpisać zatwierdzenie dla jednego dokładnego wywołania narzędzia. Wskazuje agenta, działanie i skrót tego wywołania, nie zawiera argumentów ani tekstu notatki i trafia do podpisanego śladu agenta. Audytor może wymagać go dla każdej płatności.",
+  "summary": "Zatwierdzenie, które wskazuje jedno dokładne wywołanie, nie da się go przenieść na inne i które audytor może wymagać.",
+  "tldr": "<p>„Osoba to zatwierdziła” to zwykle wiersz w logu. Od VERNOT 0.2.0 może to być podpis. Klucz osoby zatwierdzającej podpisuje zatwierdzenie wskazujące agenta, działanie i SHA-256 dokładnie tego wywołania narzędzia, które jej pokazano. Trafia do śladu agenta obok wywołania. Audytor uruchamia <code>verifyTrail</code> z polityką, na przykład „every transfer needs an approval from Jane”, a wywołanie, które przebiegło bez niego, nie przechodzi. Zatwierdzenie przeniesione na inne wywołanie jest odrzucane.</p>",
+  "body": "\n<h2>Jak wpasowuje się w ślad</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Przy istniejącym zatwierdzeniu <code>report.ok</code> jest prawdziwe, a <code>report.approvals</code> wymienia, kto zatwierdził które wywołanie. Uruchom ten sam przelew bez niego, a audyt zgłosi <code>the tool ran without a verified human approval</code>. Spróbuj dołączyć zatwierdzenie Jane do innego przelewu, a zostanie odrzucone: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Zatwierdzanie przez aplikację</h2>\n<p>Ludzie rzadko trzymają klucze podpisujące bezpośrednio. Jane wystawia przyznanie swojej aplikacji do zatwierdzeń z zakresem <code>approve:...</code>. Aplikacja podpisuje w jej imieniu, przyznanie podróżuje z zatwierdzeniem, a audytor sprawdza oba. Przyznanie do działania nie pozwala kluczowi zatwierdzać.</p>\n\n<h2>Poza śladem</h2>\n<p><code>verifyApproval</code> sprawdza pojedyncze zatwierdzenie, a <code>actionTarget(action, args)</code> buduje skrót do zatwierdzenia, gdy nie ma śladu. Python ma to samo: <code>sign_approval</code>, <code>Trail.approval</code> i <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Ograniczenia</h2>\n<ul>\n<li>Podpis dowodzi, że klucz osoby zatwierdzającej podpisał, a nie że człowiek przeczytał ekran. Trzymaj klucze zatwierdzających za passkey lub czymś podobnym.</li>\n<li>Zatwierdzenia są sprawdzane względem kluczy zatwierdzających, które wskażesz. Trzymaj tę listę we własnej polityce, a nie w śladzie.</li>\n</ul>",
+  "faq": [
+    [
+      "Co zawiera zatwierdzenie?",
+      "Identyfikator klucza osoby zatwierdzającej, identyfikator klucza agenta, działanie, SHA-256 zatwierdzonego wywołania, decyzję, czas, termin ważności oraz opcjonalny powód i metodę. Tylko skróty: bez argumentów i bez tekstu notatki."
+    ],
+    [
+      "Czy zatwierdzenie można użyć ponownie dla innego wywołania?",
+      "Nie. Wskazuje skrót jednego wywołania. Dołączenie go do jakiegokolwiek innego wywołania jest odrzucane z approval_mismatch."
+    ],
+    [
+      "Czy agent może zatwierdzać własne działania?",
+      "Nie z przyznaniem do działania. Zatwierdzanie wymaga przyznania, którego zakres zaczyna się od approve:, więc klucz uprawniony do działania nie może zatwierdzać."
+    ],
+    [
+      "Czy dowodzi, że człowiek nacisnął przycisk?",
+      "Dowodzi, że klucz osoby zatwierdzającej podpisał. To, czy stał za tym człowiek, zależy od sposobu przechowywania klucza, na przykład za passkey na urządzeniu tej osoby."
+    ],
+    [
+      "Jak długo zatwierdzenie jest ważne?",
+      "Ustawiasz to Ty, zwykle minuty. Najdłużej zatwierdzenie może trwać 7 dni."
+    ]
+  ]
+}

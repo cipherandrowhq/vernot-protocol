@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Des traces signées pour OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen et le Vercel AI SDK",
+  "seoTitle": "Signer les appels d'outils d'agents IA dans OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen et Vercel AI SDK",
+  "description": "Une ligne par framework : chaque appel d'outil, résultat d'outil et réponse finale est signé par la clé ML-DSA-44 de l'agent, chaîné et, en option, marqué d'un cachet. Adaptateurs Python pour OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen et LangChain ; TypeScript pour le Vercel AI SDK.",
+  "summary": "Gardez votre framework. Ajoutez une ligne et chaque appel d'outil est signé.",
+  "tldr": "<p>Depuis VERNOT 0.2.0, le SDK Python propose des adaptateurs en une ligne pour l'OpenAI Agents SDK, CrewAI, l'Agent Development Kit de Google, LlamaIndex, AutoGen et LangChain, et le SDK TypeScript ajoute le Vercel AI SDK. Chacun enregistre chaque appel d'outil, résultat d'outil et réponse finale comme un enregistrement de trace signé et chaîné. Avec <code>stamp=\"required\"</code>, la plupart empêchent un outil de s'exécuter quand son appel n'a pas pu recevoir de cachet.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Chacun écrit le même format de trace signée : une trace issue de n'importe quel framework se vérifie donc avec <code>verify_trail</code>. Les hooks de CrewAI valent pour tout le processus : tant qu'ils sont installés, ils voient chaque crew du processus.</p>\n\n<h2>TypeScript : Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Le <code>execute</code> de chaque outil est enveloppé : l'appel est donc signé avant l'exécution de l'outil. Les outils sans <code>execute</code> passent tels quels.</p>\n\n<h2>Ce qui est signé</h2>\n<ul>\n<li>Chaque appel d'outil et ses arguments, chaque résultat ou erreur, les transferts quand le framework en a, et la réponse finale.</li>\n<li>Chaque enregistrement nomme le précédent par son empreinte : un enregistrement supprimé ou déplacé se voit.</li>\n<li>Ajoutez <code>redactable=True</code> pour signer des empreintes à la place des valeurs, comme dans <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">l'audit sans données personnelles</a>.</li>\n</ul>\n<p>Commencez avec <code>pip install vernot</code> ou <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Quels frameworks ?",
+      "Python : OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 et suivants, LangChain et LangGraph. TypeScript : Vercel AI SDK v5 et suivants, LangChain.js et l'OpenAI Agents SDK."
+    ],
+    [
+      "Dois-je modifier le code de mon agent ?",
+      "Non. Chaque adaptateur est un hook, un plugin, un callback ou une enveloppe d'outil que le framework prend déjà en charge."
+    ],
+    [
+      "Peut-il empêcher un outil de s'exécuter ?",
+      "Oui, avec stamp=\"required\", pour tous les adaptateurs sauf AutoGen. AutoGen est enregistré à partir de son flux de messages, qui ne peut pas arrêter un outil avant son exécution ; enveloppez pour cela les fonctions d'outil avec signed_tool."
+    ],
+    [
+      "Comment vérifier une trace ?",
+      "verify_trail en Python ou verifyTrail en TypeScript, hors ligne, avec la clé publique de l'agent."
+    ]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Plány Řízení agentů: limit Free 3 chráněných agentů a podepsaná licence, kterou kontroluje vaše brána",
+  "seoTitle": "Řízení agentů: plány a limity, 3 chránění agenti zdarma, podepsaná licence kontrolovaná bránou",
+  "description": "Jak plán omezuje Řízení agentů: Free chrání 3 agenty měsíčně a vaše brána kontroluje podepsanou licenci VERNOT Cloud pro strop agentů, adaptéry rollbacku a vlastní klíče.",
+  "summary": "Free chrání 3 agenty měsíčně. Podepsaná licence z VERNOT Cloud sdělí vaší bráně její plán a brána jej vynucuje offline.",
+  "tldr": "<p>Řízení agentů běží ve vaší vlastní bráně, takže Cloud nemůže volání sám zablokovat. Místo toho každá přijatá zpráva vrací podepsanou licenci s platností 14 dnů. Uvádí plán, počet chráněných agentů měsíčně, které brána smí hlídat, a vaše doplňky. Brána ověří podpis proti veřejnému klíči, který si připnete, a limity vynucuje sama. Free chrání 3 agenty měsíčně; platba podle využití nemá strop; Enterprise zahrnuje 50 a s Control pack přidává adaptéry rollbacku a vlastní klíče (BYOK).</p>",
+  "body": "\n<h2>Jak to funguje</h2>\n<p>Nastavte <code>cloud.licenceKey</code> v konfiguraci sidecaru na veřejný klíč licence zobrazený na stránce <b>Agent controls</b> ve vašem panelu. Každá zpráva, kterou vaše brána pošle do VERNOT Cloud, se vrací s podepsanou licencí. Sidecar ji tímto klíčem ověří offline.</p>\n<h2>Co omezuje</h2>\n<ul>\n<li><b>Chránění agenti:</b> počítá se agent, který za měsíc provede alespoň jedno kontrolované volání. Nový agent nad stropem je odmítnut s <code>402 licence_agent_cap</code>.</li>\n<li><b>Adaptéry rollbacku:</b> jen tolik, kolik licence uděluje. Vracení záznamů, které už máte, funguje vždy, i po přechodu na nižší plán.</li>\n<li><b>Vlastní klíče (BYOK):</b> delegování z vašeho kořenového klíče musí být v plánu. Kill switch na vašich kořenech zůstává zdarma.</li>\n</ul>\n<h2>Omezení</h2>\n<ul>\n<li>Brána bez připnutého klíče nemá strop: není navázána na plán.</li>\n<li>Upozornění firewallu ještě nejsou hotová.</li>\n<li>Pouze interní kontroly, zatím žádný externí audit.</li>\n</ul>\n<p>Viz <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Získejte sidecar</a> a <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">referenci konfigurace</a>.</p>",
+  "faq": [
+    [
+      "Co se stane se čtvrtým agentem na Free?",
+      "Jeho volání jsou odmítnuta s 402 licence_agent_cap a Cloud zaznamená jen 3. Přejděte na platbu podle využití, abyste mohli chránit více."
+    ],
+    [
+      "A když brána nedosáhne na Cloud?",
+      "Bez platné licence běží jako Free a nikdy neblokuje volání jen proto, že Cloud není dostupný. Brána spuštěná bez připnutého klíče licence je otevřená brána a nemá strop."
+    ]
+  ]
+}

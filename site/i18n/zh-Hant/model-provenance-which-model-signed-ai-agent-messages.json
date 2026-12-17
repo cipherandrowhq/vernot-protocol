@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "模型出處：哪個模型寫了每則代理訊息",
+  "seoTitle": "AI 代理的模型出處：把模型、版本與 prompt 雜湊簽進每則訊息",
+  "description": "從 VERNOT 0.2.0 起，代理可以把供應商、模型 ID、版本與 prompt 的 SHA-256 簽進每則訊息。稽核人員對照已核准的模型與系統 prompt 檢查每筆紀錄。Prompt 從不被攜帶。",
+  "summary": "哪個模型、哪個版本、哪個系統 prompt。簽進每則訊息，由稽核人員檢查，prompt 從不送出。",
+  "tldr": "<p>當代理的行為受到質疑時，第一個問題往往是哪個模型產生了它，以及在什麼指示之下。從 VERNOT 0.2.0 起，代理會把一筆小型模型紀錄簽進每則訊息：供應商、模型 ID、版本，以及 prompt 與系統 prompt 的 SHA-256。Prompt 本身從不被攜帶。稽核人員指定已核准的模型與系統 prompt，<code>verifyTrail</code> 就會拒絕任何不符合的紀錄。</p>",
+  "body": "\n<h2>簽署什麼</h2>\n<p>每則訊息在 <code>vernot.model</code> 之下攜帶一筆紀錄：供應商、模型 ID、選用的版本，以及 prompt 與系統 prompt 的 SHA-256。屬於訊息清單的 prompt，會以標準 JSON（RFC 8785）雜湊。</p>\n\n<h2>簽署它，然後檢查它</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>當代理是在已核准的模型與系統 prompt 上執行時，<code>report.ok</code> 為 true，而 <code>report.models</code> 列出所看到的內容。把系統 prompt 改一個字，同樣的檢查就會以 <code>provenance_mismatch (system_prompt_sha256)</code> 失敗。對單一訊息，接收方在驗證後呼叫 <code>checkProvenance(msg, approved)</code>。</p>\n\n<h2>它在哪裡有幫助</h2>\n<ul>\n<li>系統 prompt 中含有規則的財務或理賠代理：證明每個動作都是在已核准的 prompt 之下執行的。</li>\n<li>模型升級：軌跡顯示哪些紀錄來自哪個版本。</li>\n<li>爭議：夥伴看到模型與 prompt 雜湊，而不是 prompt。</li>\n</ul>\n\n<h2>限制</h2>\n<ul>\n<li>它記錄的是代理所宣告的內容。被入侵的代理金鑰可以宣告任何東西；請像保護任何簽署金鑰一樣保護它。</li>\n<li>簡短或常見的 prompt 可以從它的雜湊被猜出來。請讓系統 prompt 保持專屬於您。</li>\n</ul>\n<p>另請參閱：<a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">人工審批</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">向夥伴證明一個動作</a>。</p>",
+  "faq": [
+    [
+      "Prompt 會被送出或保存嗎？",
+      "不會。只簽署它們的 SHA-256。Prompt 文字留在您手上。"
+    ],
+    [
+      "模型紀錄之後能被更改嗎？",
+      "不能。它位於簽章中繼資料中，所以更改、加入或移除它都會破壞代理的簽章，而訊息上的收據也涵蓋它。"
+    ],
+    [
+      "不符合時是什麼樣子？",
+      "verifyTrail 會回報 provenance_mismatch 並指出欄位，例如系統 prompt 改變時是 system_prompt_sha256。"
+    ],
+    [
+      "它能證明模型真的執行過嗎？",
+      "不能。它是代理的金鑰所簽署的內容。它證明代理宣告了哪個模型，以及之後沒有人改過那筆紀錄，但不能證明供應商內部實際執行了什麼。"
+    ],
+    [
+      "Python 有嗎？",
+      "有：model_provenance、Vernot(model=...)、check_provenance 與 verify_trail(model=...)。"
+    ]
+  ]
+}

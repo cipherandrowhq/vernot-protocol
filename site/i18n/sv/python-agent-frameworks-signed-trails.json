@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Signerade spår för OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen och Vercel AI SDK",
+  "seoTitle": "Signera AI-agenters verktygsanrop i OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen och Vercel AI SDK",
+  "description": "En rad per ramverk: varje verktygsanrop, verktygsresultat och slutsvar signeras av agentens ML-DSA-44-nyckel, kedjas och stämplas på begäran. Python-omslag för OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen och LangChain; TypeScript för Vercel AI SDK.",
+  "summary": "Behåll ditt ramverk. Lägg till en rad så signeras varje verktygsanrop.",
+  "tldr": "<p>Från VERNOT 0.2.0 har Python-SDK:t enradsomslag för OpenAI Agents SDK, CrewAI, Googles Agent Development Kit, LlamaIndex, AutoGen och LangChain, och TypeScript-SDK:t lägger till Vercel AI SDK. Varje omslag registrerar varje verktygsanrop, verktygsresultat och slutsvar som en signerad, kedjad spårpost. Med <code>stamp=\"required\"</code> hindrar de flesta ett verktyg från att köras när dess anrop inte kunde stämplas.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Alla skriver samma signerade spårformat, så ett spår från vilket ramverk som helst kontrolleras med <code>verify_trail</code>. CrewAI:s hooks gäller hela processen: så länge de är installerade ser de varje crew i processen.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Varje verktygs <code>execute</code> omsluts, så anropet signeras innan verktyget körs. Verktyg utan <code>execute</code> släpps igenom.</p>\n\n<h2>Vad som signeras</h2>\n<ul>\n<li>Varje verktygsanrop och dess argument, varje resultat eller fel, överlämningar där ramverket har dem och slutsvaret.</li>\n<li>Varje post anger den föregående med hash, så en borttagen eller omkastad post syns.</li>\n<li>Lägg till <code>redactable=True</code> för att signera digests i stället för värden, som i <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">granskning utan PII</a>.</li>\n</ul>\n<p>Börja med <code>pip install vernot</code> eller <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Vilka ramverk?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 och senare samt LangChain och LangGraph. TypeScript: Vercel AI SDK v5 och senare, LangChain.js och OpenAI Agents SDK."
+    ],
+    [
+      "Måste jag ändra min agentkod?",
+      "Nej. Varje omslag är en hook, ett plugin, en callback eller ett verktygsomslag som ramverket redan stöder."
+    ],
+    [
+      "Kan det hindra ett verktyg från att köras?",
+      "Ja, med stamp=\"required\", för alla omslag utom AutoGen. AutoGen registreras från sin meddelandeström, som inte kan stoppa ett verktyg innan det körs; omslut verktygsfunktionerna med signed_tool för det."
+    ],
+    [
+      "Hur kontrollerar jag ett spår?",
+      "verify_trail i Python eller verifyTrail i TypeScript, offline, med agentens publika nyckel."
+    ]
+  ]
+}

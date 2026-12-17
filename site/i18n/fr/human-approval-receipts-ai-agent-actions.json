@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Approbations humaines : un accord signé pour une action d'agent précise",
+  "seoTitle": "Approbations humaines pour agents IA : signées, liées à un appel d'outil, vérifiées hors ligne",
+  "description": "Depuis VERNOT 0.2.0, une personne peut signer une approbation pour un appel d'outil précis. Elle nomme l'agent, l'action et l'empreinte de cet appel, ne contient ni arguments ni texte de note, et entre dans la trace signée de l'agent. Un auditeur peut en exiger une pour chaque paiement.",
+  "summary": "Une approbation qui nomme un appel précis, ne peut pas être déplacée vers un autre, et qu'un auditeur peut exiger.",
+  "tldr": "<p>« Une personne l'a approuvé » n'est d'ordinaire qu'une ligne dans un journal. Depuis VERNOT 0.2.0, cela peut être une signature. La clé de l'approbateur signe une approbation qui nomme l'agent, l'action et le SHA-256 de l'appel d'outil exact qui lui a été montré. Elle entre dans la trace de l'agent à côté de l'appel. Un auditeur exécute <code>verifyTrail</code> avec une politique, par exemple « chaque virement exige une approbation de Jane », et un appel exécuté sans approbation échoue. Une approbation déplacée sur un autre appel est refusée.</p>",
+  "body": "\n<h2>Comment elle s'insère dans une trace</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Avec l'approbation en place, <code>report.ok</code> vaut true et <code>report.approvals</code> liste qui a approuvé quel appel. Exécutez le même virement sans approbation et l'audit signale <code>the tool ran without a verified human approval</code>. Essayez de joindre l'approbation de Jane à un autre virement et elle est refusée : <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Approuver depuis une application</h2>\n<p>Les personnes détiennent rarement elles-mêmes des clés de signature. Jane délivre une délégation à son application d'approbation avec la portée <code>approve:...</code>. L'application signe pour elle, la délégation voyage avec l'approbation, et l'auditeur vérifie les deux. Une délégation pour agir ne permet pas à une clé d'approuver.</p>\n\n<h2>En dehors d'une trace</h2>\n<p><code>verifyApproval</code> vérifie une approbation isolée, et <code>actionTarget(action, args)</code> construit l'empreinte à approuver quand il n'y a pas de trace. Python a les mêmes : <code>sign_approval</code>, <code>Trail.approval</code> et <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Limites</h2>\n<ul>\n<li>La signature prouve que la clé de l'approbateur a signé, pas qu'une personne a lu l'écran. Protégez les clés d'approbateur derrière une passkey ou équivalent.</li>\n<li>Les approbations sont vérifiées par rapport aux clés d'approbateur que vous nommez. Gardez cette liste dans votre propre politique, pas dans la trace.</li>\n</ul>",
+  "faq": [
+    [
+      "Que contient une approbation ?",
+      "L'identifiant de clé de l'approbateur, celui de l'agent, l'action, le SHA-256 de l'appel approuvé, une décision, une heure, une expiration et, en option, un motif et une méthode. Des empreintes seulement : ni arguments ni texte de note."
+    ],
+    [
+      "Une approbation peut-elle être réutilisée pour un autre appel ?",
+      "Non. Elle nomme l'empreinte d'un seul appel. La joindre à un autre appel est refusé avec approval_mismatch."
+    ],
+    [
+      "L'agent peut-il approuver ses propres actions ?",
+      "Pas avec une délégation pour agir. Approuver exige une délégation dont la portée commence par approve: : une clé autorisée à agir ne peut donc pas approuver."
+    ],
+    [
+      "Prouve-t-elle qu'une personne a appuyé sur le bouton ?",
+      "Elle prouve que la clé de l'approbateur a signé. La présence d'une personne derrière dépend de la façon dont cette clé est détenue, par exemple derrière une passkey sur l'appareil de la personne."
+    ],
+    [
+      "Combien de temps une approbation est-elle valable ?",
+      "Vous le fixez, en général quelques minutes. Une approbation peut durer 7 jours au maximum."
+    ]
+  ]
+}

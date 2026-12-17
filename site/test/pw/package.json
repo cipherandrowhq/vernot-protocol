@@ -1,0 +1,1 @@
+{ "name": "portal-test-deps", "private": true, "description": "Only what the portal browser tests need, installed in CI with npm ci --ignore-scripts.", "devDependencies": { "playwright": "1.63.0" } }

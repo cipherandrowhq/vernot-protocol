@@ -1,0 +1,27 @@
+{
+  "title": "两分钟得到一个已签名的智能体：npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app：一条命令得到可运行的 VERNOT 智能体，TypeScript 或 Python",
+  "description": "一条命令生成一个小智能体：用 ML-DSA-44 为一次工具调用、它的结果和一条收尾记录签名，只用公钥离线检查轨迹，并拒绝改动了一个值的副本。无需账户。",
+  "summary": "一条命令，一次 npm start，您的机器上就有了一条已签名、已检查的智能体轨迹。",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> 会写出一个小型 TypeScript 项目（加上 <code>--python</code> 则是 Python）。<code>npm start</code> 会为智能体生成一把密钥，为一次工具调用、它的结果和一条收尾记录签名，只用公钥离线检查轨迹，并展示一份改动了一个金额的副本被拒绝。它不需要账户，也不需要 API 密钥。加上免费沙盒密钥后，它还会用 VERNOT Cloud 为每条记录盖戳。</p>",
+  "body": "\n<h2>运行它</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>您会看到：</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>这个起步项目展示什么</h2>\n<ul>\n<li>首次运行时生成、并留给下次使用的密钥。</li>\n<li>由三条签名记录组成的轨迹：工具调用、它的结果和一条收尾记录，所以被截短的副本会被拒绝。</li>\n<li>只用公钥进行的离线检查，就像合作伙伴或审计人员会做的那样。</li>\n<li>被发现的一处改动的值。</li>\n</ul>\n<p>编辑 <code>agent.ts</code>（或 <code>agent.py</code>）中的工具调用并再次运行。把 <code>VERNOT_API_KEY</code> 设为<a href=\"https://cipherandrow.com/early-access.html\">免费沙盒密钥</a>，起步项目就会注册智能体的密钥并为每条记录盖戳，让您看到托管的回执。</p>\n<p>下一步：<a href=\"/quickstart.html\">快速开始</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">框架封装层</a> · <a href=\"/receipts.html\">回执查看器</a>。</p>",
+  "faq": [
+    [
+      "我需要账户吗？",
+      "不需要。签名和检查都在您的机器上运行。只有托管戳记才需要沙盒密钥。"
+    ],
+    [
+      "它会安装什么？",
+      "VERNOT SDK，别无其他。智能体的密钥保存在 .vernot/identity.json 中。"
+    ],
+    [
+      "不安装任何东西可以试用吗？",
+      "可以。TypeScript 起步项目可以从快速开始页面在 StackBlitz 和 GitHub Codespaces 中运行。"
+    ],
+    [
+      "它是开源的吗？",
+      "是的，Apache 2.0。"
+    ]
+  ],
+  "src": "ff0d65f73849"
+}

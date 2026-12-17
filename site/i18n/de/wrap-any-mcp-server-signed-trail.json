@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Jeden MCP-Server mit einem Befehl umhüllen und eine signierte Spur erhalten",
+ "seoTitle": "MCP-Audit-Log mit einem Befehl: jeden MCP-Server mit einer signierten Spur umhüllen",
+ "description": "Setzen Sie einen Befehl vor jeden stdio-MCP-Server, und jeder Tool-Aufruf und jedes Ergebnis landet in einer signierten, per Hash verketteten Spur auf Ihrem Rechner. Ohne Codeänderung. Erst beobachten, Signaturen durchsetzen, wenn Sie bereit sind.",
+ "summary": "Keine Codeänderungen und keine Schlüsseleinrichtung: ein signierter Nachweis jedes Tool-Aufrufs, ein lokaler Viewer, teilbare Traces und ein optionaler Enforce-Modus.",
+ "tldr": "<p>Setzen Sie <code>npx @vernotprotocol/mcp run --</code> vor den Befehl, der einen beliebigen stdio-MCP-Server startet. Ihr Agent arbeitet wie zuvor, und jeder <code>tools/call</code> samt Ergebnis landet in einer per Hash verketteten Spur auf Ihrem Rechner, signiert mit ML-DSA-44. Ein lokaler Viewer zeigt die Spur und prüft jedes Glied. Sie können einen Trace mit entfernten Werten teilen. Sind Sie bereit, lehnt <code>--enforce</code> jeden Tool-Aufruf ab, der nicht von einem von Ihnen aufgelisteten Schlüssel signiert ist.</p>",
+ "body": "\n<h2>Ein Befehl</h2>\n<p>Für Claude Code sieht das Hinzufügen eines Filesystem-Servers mit Spur so aus:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Andere Clients nehmen denselben Befehl in ihrer MCP-Konfiguration. Beim ersten Gebrauch wird ein Signaturschlüssel erzeugt, und Spuren landen in <code>~/.vernot/trails/</code> mit Dateirechten nur für den Eigentümer. Spuren enthalten Tool-Argumente und -Ausgaben, behandeln Sie sie also wie Logs mit Daten darin.</p>\n\n<h2>Was Sie bekommen</h2>\n<ul>\n<li><b>Eine signierte Spur.</b> Jeder Aufruf und jedes Ergebnis, jeder Eintrag signiert und mit dem vorigen verkettet, sodass ein bearbeiteter oder gelöschter Eintrag auffällt.</li>\n<li><b>Einen Viewer.</b> <code>npx @vernotprotocol/mcp trail</code> öffnet eine Seite auf 127.0.0.1 mit Aufrufen, Ergebnissen, Fehlern und Laufzeiten, welche Aufrufe unsigniert waren, und einer vollständigen Ketten-Prüfung.</li>\n<li><b>Teilbare Traces.</b> <code>export</code> schreibt einen Trace ohne Werte; <code>verify --key-id</code> prüft ihn und legt fest, wessen Schlüssel ihn signiert hat.</li>\n<li><b>Eine Demo.</b> <code>npx @vernotprotocol/mcp demo</code> läuft in unter einer Minute: ein geändertes Argument, ein gekipptes Bit, ein Replay, eine gefälschte Antwort, eine entfernte Signatur und eine bearbeitete Spur werden alle erkannt.</li>\n</ul>\n\n<h2>Vom Beobachten zum Durchsetzen</h2>\n<p>Der Beobachtungsmodus blockiert nichts. Die Spur markiert, welche Aufrufe unsigniert ankamen, also die, die der Enforce-Modus abgelehnt hätte. Sind sie weg, fügen Sie <code>--enforce --peers peers.json</code> hinzu: Ein Tool-Aufruf braucht dann eine gültige VERNOT-Signatur eines aufgelisteten Schlüssels, sonst erhält er einen JSON-RPC-Fehler und erreicht den Server nie. Der Eintrag wird geschrieben, bevor der Aufruf durchgeht. Wenn Sie Schlüssel in AWS KMS halten, signiert <code>--kms aws:&lt;key&gt;</code> stattdessen dort.</p>\n\n<h2>Verwandtes</h2>\n<p>Das Signieren der Tool-Liste selbst behandelt <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP Tool Poisoning und Rug Pulls</a>. Für HTTP-Server und A2A siehe <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">MCP- und A2A-Verkehr signieren</a>.</p>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Es signiert mit ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Muss ich meinen MCP-Server oder Client-Code ändern?",
+   "Nein. Sie ändern den Befehl in der MCP-Konfiguration Ihres Clients. Der Wrapper sitzt per stdio zwischen Client und Server. Im standardmäßigen Beobachtungsmodus reicht er den Verkehr Byte für Byte durch."
+  ],
+  [
+   "Wessen Signatur steht auf der Spur?",
+   "Im Beobachtungsmodus der eigene Schlüssel des Wrappers, beim ersten Lauf in ~/.vernot/identity.json erzeugt. Das belegt, was den Wrapper passiert hat und dass die Spur später nicht bearbeitet wurde. Es belegt nicht, welcher Agent jeden Aufruf gesendet hat. Dafür signiert der Agent seine Aufrufe, und Sie schalten --enforce ein."
+  ],
+  [
+   "Kann ich eine Spur teilen, ohne meine Daten zu teilen?",
+   "Ja. Die Spur signiert einen gesalzenen SHA-256-Digest jedes Arguments und jeder Ausgabe und hält die Werte daneben. Der Export entfernt die Werte standardmäßig, und die Signaturen lassen sich weiterhin prüfen. Das Salz verhindert, dass jemand einen geratenen Wert gegen einen Digest bestätigt."
+  ],
+  [
+   "Was deckt es noch nicht ab?",
+   "Nur stdio-Server; HTTP-Server (Streamable) laufen über das Gateway. tools/call und sein Ergebnis werden aufgezeichnet und geprüft, und auf eine signierte tools/list kommt eine signierte Liste zurück; andere Methoden laufen unsigniert durch. Ein Python-Build (uvx) von run und das Stempeln von Spureinträgen im Quittungslog sind noch nicht gebaut."
+  ]
+ ]
+}

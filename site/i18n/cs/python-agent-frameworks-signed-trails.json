@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Podepsané stopy pro OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen a Vercel AI SDK",
+  "seoTitle": "Podepisujte volání nástrojů AI agentů v OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen a Vercel AI SDK",
+  "description": "Jeden řádek na framework: každé volání nástroje, výsledek nástroje a konečnou odpověď podepíše klíč ML-DSA-44 agenta, zřetězí a volitelně orazítkuje. Obaly v Pythonu pro OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen a LangChain; TypeScript pro Vercel AI SDK.",
+  "summary": "Ponechte si svůj framework. Přidejte jeden řádek a každé volání nástroje bude podepsáno.",
+  "tldr": "<p>Od VERNOT 0.2.0 má SDK pro Python jednořádkové obaly pro OpenAI Agents SDK, CrewAI, Agent Development Kit od Googlu, LlamaIndex, AutoGen a LangChain a SDK pro TypeScript přidává Vercel AI SDK. Každý zaznamenává každé volání nástroje, výsledek nástroje a konečnou odpověď jako podepsaný, zřetězený záznam stopy. Se <code>stamp=\"required\"</code> většina z nich zastaví spuštění nástroje, pokud jeho volání nešlo orazítkovat.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Každý zapisuje stejný formát podepsané stopy, takže stopu z kteréhokoli frameworku zkontroluje <code>verify_trail</code>. Háčky CrewAI platí pro celý proces: dokud jsou nainstalovány, vidí každý crew v procesu.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Každý <code>execute</code> nástroje je obalen, takže volání se podepíše dřív, než nástroj poběží. Nástroje bez <code>execute</code> procházejí beze změny.</p>\n\n<h2>Co se podepisuje</h2>\n<ul>\n<li>Každé volání nástroje a jeho argumenty, každý výsledek nebo chyba, předání tam, kde je framework má, a konečná odpověď.</li>\n<li>Každý záznam jmenuje předchozí hashem, takže vynechaný nebo přeuspořádaný záznam vyjde najevo.</li>\n<li>Přidejte <code>redactable=True</code>, abyste podepisovali digesty místo hodnot, jako v <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">auditu bez PII</a>.</li>\n</ul>\n<p>Začněte s <code>pip install vernot</code> nebo <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Které frameworky?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 a novější a LangChain a LangGraph. TypeScript: Vercel AI SDK v5 a novější, LangChain.js a OpenAI Agents SDK."
+    ],
+    [
+      "Musím měnit kód svého agenta?",
+      "Ne. Každý obal je háček, plugin, callback nebo obal nástroje, který framework už podporuje."
+    ],
+    [
+      "Může to zastavit spuštění nástroje?",
+      "Ano, se stamp=\"required\", u každého obalu kromě AutoGen. AutoGen se zaznamenává ze svého proudu zpráv, který nástroj před spuštěním zastavit nemůže; k tomu obalte funkce nástrojů pomocí signed_tool."
+    ],
+    [
+      "Jak stopu zkontroluji?",
+      "verify_trail v Pythonu nebo verifyTrail v TypeScriptu, offline, s veřejným klíčem agenta."
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Jamais dans votre chemin réseau : où vont les appels de votre agent IA avec VERNOT",
+  "seoTitle": "Modèle de déploiement VERNOT : SDK dans le processus ou votre propre passerelle, jamais dans votre chemin réseau",
+  "description": "Où passe le trafic dans chaque mode VERNOT. Cipher & Row n'est jamais dans votre chemin réseau. En mode aveugle, seules des empreintes quittent votre réseau ; en mode cachet complet, le message signé parvient à VERNOT Cloud.",
+  "summary": "Deux façons d'exécuter VERNOT, et ce qui quitte exactement votre réseau dans chacune, pour les revues de sécurité.",
+  "tldr": "<p>Cipher &amp; Row n'est jamais dans votre chemin réseau. Les appels d'outils de votre agent ne passent par nos serveurs dans aucun des deux modes. Le SDK s'exécute dans votre application. Le sidecar de passerelle s'exécute dans votre propre réseau et parle directement à vos outils. Ce qui parvient à VERNOT Cloud, c'est seulement ce que vous choisissez de marquer d'un cachet. En mode aveugle, ce ne sont que des empreintes. En mode cachet complet, le message signé lui-même est envoyé à Cloud : n'utilisez donc pas le mode complet pour un contenu qui ne doit pas sortir.</p>",
+  "body": "\n<h2>Mode SDK : dans votre application</h2>\n<p>Les adaptateurs (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI et les autres) s'exécutent dans votre processus. Ils signent chaque message avec votre clé et demandent à VERNOT Cloud d'y apposer un cachet. Ils ajoutent un hook <code>before_call</code> où votre propre code peut refuser un appel. Ils ne retiennent pas d'appels, ne demandent pas d'approbations, n'arrêtent pas un agent et n'annulent pas une écriture.</p>\n<h2>Mode sidecar de passerelle : dans votre réseau</h2>\n<p>Le sidecar est un processus que vous exécutez à côté de vos services, dans votre VPC. L'agent envoie ses appels d'outils au sidecar, qui les transmet à vos outils ou à la passerelle de votre partenaire. Les mises en attente, les approbations, le coupe-circuit et le rollback se trouvent ici, et seulement ici. Le trafic des outils ne traverse jamais l'infrastructure de Cipher &amp; Row.</p>\n<p>Pour voir la partie ouverte sur une seule machine, <code>kit/vernot-gateway/examples/compose.yaml</code> démarre deux passerelles et un service d'écho en une commande, sans Cloud. <a href=\"/gateway.html#try\">Essayer</a></p>\n<h2>Ce qui parvient à VERNOT Cloud</h2>\n<ul>\n<li><b>Mode aveugle :</b> l'identifiant de clé du signataire, une empreinte de 64 octets du message et la signature. Le contenu du message reste dans votre réseau.</li>\n<li><b>Mode cachet complet :</b> le message signé lui-même. Ne l'utilisez que pour un contenu que vous acceptez d'envoyer à Cloud.</li>\n<li><b>Sidecar lié :</b> un rapport d'agent (compteurs et décisions) pour que le tableau de bord puisse afficher les agents protégés et déclencher un kill. Ajoutez <code>cloud</code> à la configuration pour l'activer.</li>\n</ul>\n<h2>Limites</h2>\n<ul>\n<li>Les contrôles ne s'appliquent qu'aux appels acheminés par la passerelle.</li>\n<li>Un sidecar lié rapporte des compteurs et, pour les appels retenus et bloqués, la route, l'outil et la raison (hachés en mode aveugle). Jamais une charge utile, un montant ou un destinataire.</li>\n<li>Revues internes uniquement, pas encore d'audit externe.</li>\n</ul>\n<p>Voir <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Mode aveugle</a> et <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obtenir le sidecar</a>.</p>",
+  "faq": [
+    [
+      "Du trafic d'outils passe-t-il par Cipher & Row ?",
+      "Non. Dans les deux modes, votre agent appelle directement vos outils ou la passerelle de votre partenaire. Cloud n'est appelé que pour apposer un cachet, récupérer des reçus et, avec le sidecar lié, recevoir ses rapports."
+    ],
+    [
+      "Le contenu des messages parvient-il à VERNOT Cloud ?",
+      "En mode aveugle, non : seuls l'identifiant de clé du signataire, une empreinte et la signature sortent. En mode cachet complet, le message signé est envoyé à Cloud. Choisissez le mode selon ce que le message peut contenir."
+    ],
+    [
+      "Un sidecar rend-il mon entreprise résistante au quantique ?",
+      "Non. Il signe et vérifie les appels qui passent par lui. Les appels qui le contournent ne sont pas couverts."
+    ]
+  ]
+}

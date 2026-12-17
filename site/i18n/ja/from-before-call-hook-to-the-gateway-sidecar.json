@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "SDK の before_call フックからゲートウェイ sidecar へ：移行するタイミング",
+  "seoTitle": "VERNOT の before_call フックとゲートウェイ sidecar：保留、承認、キルスイッチ、ロールバックが必要になったとき",
+  "description": "まずは無料の SDK と before_call フックから始めます。保留、承認、キルスイッチ、ロールバックが必要になったら、ゲートウェイ sidecar に移ります。変わらないものと、変えるもの。",
+  "summary": "アプリ内での署名から、ゲートウェイでの強制へ。短い移行の道筋です。",
+  "tldr": "<p>まず SDK から始めます。すべてのツール呼び出しに署名してスタンプし、<code>before_call(name, args)</code> で自分のコードによって呼び出しを拒否します。保留、署名付き承認、キルスイッチ、ロールバックが必要になったら、強制をゲートウェイ sidecar に移します。これらのコントロールはゲートウェイにだけあり、SDK にはありません。移行で変わるのは、エージェントが呼び出しを送る先です。鍵とスタンプはそのまま引き継がれます。</p>",
+  "body": "\n<h2>1. SDK から始める</h2>\n<p>お使いのフレームワーク用のラッパーをインストールし、すべての呼び出しに署名します。ツールを名前で拒否するなど、数行で書けるルールには <code>before_call</code> を使います。</p>\n<h2>2. sidecar を watch モードで動かす</h2>\n<p><b>Agent controls</b> の <b>Get the sidecar</b> からダウンロードし、<code>watch</code> プリセットで起動して、1 つのエージェントをそこ経由にします。watch は判断して記録しますが、何もブロックしないので、コントロールが何をするかを確認できます。</p>\n<h2>3. エージェントの接続先をゲートウェイにする</h2>\n<p>エージェントは、自分のトークンと <code>vernot-session</code> ヘッダーを付けて、sidecar の <code>/out/&lt;route&gt;</code> に接続します。静的ヘッダーしか保持できない MCP クライアントは、代わりにセッションと承認 ID を <code>params._meta</code> で送れます。</p>\n<h2>4. enforce に切り替える</h2>\n<p>プリセットを変更し、ツールを効果クラスごとに一覧にし、承認者を指定して、<code>vernot-gateway revoke</code> でキルを試します。中核のコントロールは、すべてのプランに含まれます。ロールバックアダプター、独自キーの持ち込み、API 署名は有料の部分です。</p>\n<h2>制限事項</h2>\n<ul>\n<li>巻き戻しは、<code>undo.rollback</code> を設定しない限りオフです。対象は sidecar 経由の、対応する GitHub、Slack、Linear、HubSpot の書き込みだけです（Postgres はコード内）。保留は 10〜60 秒です。ワンクリックでの取り消しはありません。</li>\n<li>ゲートウェイを通らない呼び出しは、制御されません。</li>\n<li>内部レビューのみで、外部の監査はまだありません。</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">sidecar の入手</a></p>",
+  "faq": [
+    [
+      "before_call は、承認待ちで呼び出しを保留できますか？",
+      "いいえ。before_call は自分のコードを実行し、例外を投げるか拒否を返すことで呼び出しを拒否できるだけです。保留、承認、キル、ロールバックはゲートウェイの機能です。"
+    ],
+    [
+      "before_call から sidecar への既製のアダプターはありますか？",
+      "いいえ。現在は、エージェントまたはそのツールの接続先を sidecar の /out ルートにします。before_call が sidecar を呼んでくれることは期待しないでください。"
+    ]
+  ]
+}

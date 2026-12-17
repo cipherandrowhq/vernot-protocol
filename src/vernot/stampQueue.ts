@@ -98,7 +98,7 @@ export interface StamperStats {
 }
 
 /** The signed bytes to stamp: the wire itself, an envelope's base64url `wire`, or the envelope. */
-function wireBytes(x: Uint8Array | string | AnyEnvelope | { wire: string }): Uint8Array {
+export function wireBytes(x: Uint8Array | string | AnyEnvelope | { wire: string }): Uint8Array {
   if (x instanceof Uint8Array) return x;
   const s = typeof x === "string" ? x : (x as { wire?: unknown })?.wire;
   if (typeof s !== "string" || !/^[A-Za-z0-9_-]+={0,2}$/.test(s)) throw new TypeError("stamp: pass the envelope, its wire (base64url) or the wire bytes; readable signed JSON (SJ1) envelopes have no wire to stamp");
@@ -143,6 +143,9 @@ export class Stamper {
     this.now = cfg.now ?? Date.now;
     this.random = cfg.random ?? Math.random;
   }
+
+  /** True when stamp() sends a blind request unless told otherwise (the default). */
+  get blindDefault(): boolean { return this.cfg.blind ?? true; }
 
   /**
    * Stamps now, or queues and returns `pending` when the service is unreachable.

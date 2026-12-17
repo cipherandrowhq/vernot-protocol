@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Insigna registrului VERNOT cere acum un site dovedit și o puteți pune pe propriul site",
+  "seoTitle": "Insigna registrului VERNOT: dovediți-vă site-ul, apoi încorporați o insignă Verified live",
+  "description": "Cum funcționează insigna registrului Cipher & Row: publicați un rând pe site-ul dvs. ca să dovediți că îl controlați, apoi copiați o imagine de insignă live în site. Devine gri dacă verificarea săptămânală eșuează.",
+  "summary": "O înregistrare din registrul Cipher & Row arată insigna Verified abia după ce proprietarul ei dovedește controlul asupra site-ului listat. Apoi o imagine de insignă live poate merge pe acel site.",
+  "tldr": "<p>Oricine poate lista o organizație în registrul Cipher &amp; Row, deci un nume singur nu dovedește nimic. Insigna Verified cere acum două lucruri în plus față de un plan: publicați un fișier de un rând la <code>/.well-known/vernot-registry.txt</code> pe site-ul pe care îl listați, iar verificarea săptămânală, care caută din nou acel fișier, continuă să treacă. Odată ce insigna apare, tabloul de bord vă dă un fragment pentru o imagine de insignă live, care trimite la înregistrarea dvs. Dacă verificarea săptămânală eșuează, imaginea devine gri și pe site-ul dvs.</p>",
+  "body": "\n<h2>De ce o dovadă</h2>\n<p>O înregistrare este descrierea propriei organizații. Înainte de această schimbare, insigna testa doar căontul a plătit, cheile lui erau active și ștampilase recent. Nu testa niciodată cine deține numele sau site-ul. Acum testează.</p>\n<h2>Dovediți-vă site-ul</h2>\n<ol>\n<li>În tabloul de bord, deschideți <b>Registry listing</b> și salvați un site.</li>\n<li>Publicați rândul afișat acolo, <code>vernot-registry-verify=&lt;token&gt;</code>, ca text simplu la <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Apăsați <b>Check my website</b>. Preluăm acea adresă prin https, fără a urma redirecționări, și căutăm rândul.</li>\n</ol>\n<p>Site-ul trebuie să fie un nume de domeniu public pe portul https standard. API-ul public arată <code>website_verified</code> pentru fiecare înregistrare, iar insigna apare doar pentru un site dovedit.</p>\n<h2>Puneți insigna pe site-ul dvs.</h2>\n<p>Când insigna este activă, pagina înregistrării arată un fragment în HTML și Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Imaginea este desenată live din starea înregistrării. Spune <b>Verified</b> cât timp insigna este activă și <b>Not verified</b> în orice altă stare, de exemplu când verificarea săptămânală eșuează. Un browser o ține în cache până la cinci minute.</p>\n<h2>Limite</h2>\n<ul>\n<li>Verificarea săptămânală preia din nou fișierul de dovadă. Dacă rândul a dispărut, verificarea eșuează, iar insigna devine gri până când o verificare ulterioară îl găsește. Un site care nu răspunde în acea săptămână își păstrează ultimul rezultat.</li>\n<li>Insigna este un produs Cipher &amp; Row, nu o marcă a protocolului VERNOT.</li>\n<li>Nimeni din afara Cipher &amp; Row nu a auditat acest lucru.</li>\n</ul>\n<p>Vedeți <a href=\"https://cipherandrow.com/badge.html\">pagina insignei</a> și <a href=\"https://cipherandrow.com/agent-registry.html\">registrul</a>.</p>",
+  "faq": [
+    [
+      "Ce înseamnă insigna Verified?",
+      "Organizația deține planul de insignă sau a trecut o revizuire de integrare, a dovedit că controlează site-ul din înregistrarea ei, iar verificarea săptămânală făcută de Cipher & Row asupra cheilor și a ștampilelor recente trece. Nu este o certificare și nici un audit de securitate."
+    ],
+    [
+      "Cum îmi dovedesc site-ul?",
+      "Salvați înregistrarea cu un site. Tabloul de bord arată un rând, vernot-registry-verify= urmat de un token. Publicați-l ca text simplu la /.well-known/vernot-registry.txt pe acel site, apoi apăsați Check my website. Schimbarea site-ului înseamnă să îl dovediți din nou."
+    ],
+    [
+      "Poate cineva să îmi copieze insigna pe alt site?",
+      "Poate copia imaginea, dar ea trimite la înregistrarea dvs., care numește site-ul dovedit, și devine gri ori de câte ori verificarea dvs. eșuează. Un vizitator poate compara site-ul pe care se află cu gazda din înregistrare."
+    ],
+    [
+      "Arată imaginea insignei numele organizației mele?",
+      "Nu. Imaginea este text fix, Verified sau Not verified, așa că nimic dintr-o înregistrare nu poate fi injectat în ea."
+    ]
+  ]
+}

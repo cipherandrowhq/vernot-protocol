@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Detecte uma visão dividida do log de recibos: testemunhas e um monitor público gratuito",
+  "seoTitle": "Detectar uma visão dividida de um log de transparência: cossignatura de testemunha do VERNOT e o monitor público gratuito de checkpoints",
+  "description": "Um log pode mostrar a dois clientes dois históricos diferentes. O VERNOT 0.3.0 traz uma testemunha que só cossigna checkpoints consistentes, um monitor de checkpoints que informa duas visões de um mesmo tamanho e as opções de cliente para usá-los. O que eles detectam e o que não detectam.",
+  "summary": "Um checkpoint assinado diz o que o log mostrou a você. Uma testemunha e um monitor conferem se ele mostrou o mesmo a todos.",
+  "tldr": "<p>Um log de recibos assina checkpoints. Um log desonesto poderia assinar dois checkpoints diferentes do mesmo tamanho e mostrar cada um a um cliente diferente. Uma testemunha cossigna um checkpoint apenas como extensão do último que cossignou, e recusa um segundo checkpoint do mesmo tamanho com raiz diferente. Um monitor recebe os checkpoints assinados que os clientes viram, inclusive os nunca ancorados, e informa <code>equivocation</code> quando duas visões de um mesmo tamanho divergem. O VERNOT 0.3.0 tem os dois como código, e o VERNOT Cloud mantém um monitor público gratuito. Nada muda para você, a menos que ative as verificações.</p>",
+  "body": "\n<h2>O problema</h2>\n<p>Checkpoints assinados e provas de inclusão mostram que um recibo está no log que lhe foi mostrado. Eles não mostram que todos os outros clientes viram o mesmo log. As âncoras de hora em hora ajudam, mas uma visão servida a um cliente e nunca ancorada é invisível.</p>\n\n<h2>Uma testemunha</h2>\n<p>O servidor de testemunha (<code>WitnessService</code>, o protocolo add-checkpoint da C2SP) cossigna um checkpoint apenas se ele estender o último que cossignou. Ele recusa um segundo checkpoint do mesmo tamanho com raiz diferente, guarda as duas notas assinadas como evidência e mantém seu estado após uma reinicialização. Um cliente pode então exigir uma cossignatura antes de confiar em um recibo.</p>\n\n<h2>Um monitor</h2>\n<p>O monitor de checkpoints recebe checkpoints assinados dos clientes, inclusive os que nunca foram ancorados. Ele confere a assinatura do log antes de guardar qualquer coisa, mantém um checkpoint por log e tamanho, e responde <code>equivocation</code> se duas visões de um mesmo tamanho divergirem. O código do monitor é aberto. O VERNOT Cloud mantém um monitor público gratuito em <code>api.vernot.dev</code>, e <code>GET /api/vernot/trust-keys</code> lista seu endereço como <code>monitor_url</code>.</p>\n\n<h2>Ative</h2>\n<ul>\n<li><b>Gateway:</b> a opção <code>stamp.checkpoints</code>. <code>requireWitness</code> faz o carimbo falhar fechado com <code>witness_missing</code>, <code>monitorUrl</code> entrega cada novo checkpoint a um monitor, e <code>onConflict: \"halt\"</code> interrompe o carimbo diante de uma visão dividida.</li>\n<li><b>CLI Python:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>Kit MCP:</b> defina <code>VERNOT_MONITOR_URL</code> e a ferramenta <code>vernot_report_checkpoint</code> aparece.</li>\n</ul>\n\n<h2>O que isto não faz</h2>\n<ul>\n<li>Um monitor que nunca recebeu um checkpoint não pode compará-lo. Quanto mais clientes reportam, menos espaço um log tem para mentir.</li>\n<li>Uma testemunha que perde seu estado deve ser uma nova testemunha com uma nova chave. Isso é um dever do operador, e o código não consegue perceber que o estado foi perdido se a chave continuar a mesma.</li>\n<li>O VERNOT Cloud ainda não mantém uma testemunha para terceiros, e a forma COSE e SCITT de um recibo é apenas projeto.</li>\n</ul>\n<p>Mais: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">testemunhas externas cossignam checkpoints</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">verificar sem o VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "O que é uma visão dividida?",
+      "O log mostra a um cliente um checkpoint com uma raiz e a outro cliente um checkpoint do mesmo tamanho com outra raiz. Cada cliente vê uma assinatura válida, então nenhum percebe sozinho."
+    ],
+    [
+      "O VERNOT Cloud mantém uma testemunha para outras pessoas?",
+      "Ainda não. O servidor de testemunha é código aberto que você ou outra parte pode executar. O VERNOT Cloud mantém o monitor público gratuito."
+    ],
+    [
+      "O que o monitor vê?",
+      "Apenas os checkpoints assinados que os clientes escolhem entregar a ele. Ele guarda um por log e tamanho, e guarda as duas notas como evidência se divergirem. Ele não vê mensagens."
+    ],
+    [
+      "Isto vem ativado por padrão?",
+      "Não. Nada muda a menos que você ative no gateway, na CLI ou no kit MCP."
+    ],
+    [
+      "Um monitor sem alertas prova que o log é honesto?",
+      "Não. Ele prova que dois checkpoints que recebeu não divergem. Uma visão que nunca foi entregue ao monitor continua invisível."
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "การอนุมัติโดยคน: การเซ็นรับรองที่ลงนามสำหรับการกระทำเดียวของ agent",
+  "seoTitle": "การอนุมัติแบบ human in the loop สำหรับ AI agent: ลงนาม ผูกกับการเรียกเครื่องมือหนึ่งครั้ง ตรวจแบบออฟไลน์",
+  "description": "ตั้งแต่ VERNOT 0.2.0 คนลงนามการอนุมัติสำหรับการเรียกเครื่องมือหนึ่งครั้งได้ ระบุ agent การกระทำ และแฮชของการเรียกนั้น ไม่มีอาร์กิวเมนต์หรือข้อความบันทึก และเข้าไปใน trail ที่ลงนามของ agent ผู้ตรวจสอบกำหนดให้ทุกการชำระเงินต้องมีได้",
+  "summary": "การอนุมัติที่ระบุการเรียกหนึ่งครั้งอย่างแน่นอน ย้ายไปการเรียกอื่นไม่ได้ และผู้ตรวจสอบกำหนดให้มีได้",
+  "tldr": "<p>\"มีคนอนุมัติแล้ว\" มักเป็นแค่บรรทัดใน log ตั้งแต่ VERNOT 0.2.0 มันเป็นลายเซ็นได้ คีย์ของผู้อนุมัติลงนามการอนุมัติที่ระบุ agent การกระทำ และ SHA-256 ของการเรียกเครื่องมือที่แสดงให้เขาเห็นตรงตัว มันเข้าไปใน trail ของ agent ติดกับการเรียก ผู้ตรวจสอบรัน <code>verifyTrail</code> พร้อมนโยบาย เช่น \"ทุกการโอนต้องมีการอนุมัติจาก Jane\" และการเรียกที่รันโดยไม่มีจะไม่ผ่าน การอนุมัติที่ย้ายไปแนบกับการเรียกอื่นจะถูกปฏิเสธ</p>",
+  "body": "\n<h2>เข้ากับ trail อย่างไร</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>เมื่อมีการอนุมัติ <code>report.ok</code> เป็น true และ <code>report.approvals</code> แสดงว่าใครอนุมัติการเรียกใด หากรันการโอนเดียวกันโดยไม่มี การตรวจจะรายงาน <code>the tool ran without a verified human approval</code> หากพยายามแนบการอนุมัติของ Jane กับการโอนอื่น จะถูกปฏิเสธ: <code>the approval's target is not this call's wire_sha256</code></p>\n\n<h2>อนุมัติผ่านแอป</h2>\n<p>คนแทบไม่ถือคีย์ลงนามโดยตรง Jane ออก grant ให้แอปอนุมัติของเธอด้วย scope <code>approve:...</code> แอปลงนามแทนเธอ grant เดินทางไปกับการอนุมัติ และผู้ตรวจสอบตรวจทั้งสอง grant สำหรับการกระทำไม่ได้ทำให้คีย์อนุมัติได้</p>\n\n<h2>นอก trail</h2>\n<p><code>verifyApproval</code> ตรวจการอนุมัติเดี่ยว และ <code>actionTarget(action, args)</code> สร้างแฮชที่ใช้อนุมัติเมื่อไม่มี trail Python มีเหมือนกัน: <code>sign_approval</code>, <code>Trail.approval</code> และ <code>verify_trail(approvals=...)</code></p>\n\n<h2>ข้อจำกัด</h2>\n<ul>\n<li>ลายเซ็นพิสูจน์ว่าคีย์ของผู้อนุมัติลงนาม ไม่ได้พิสูจน์ว่าคนอ่านหน้าจอ เก็บคีย์ผู้อนุมัติไว้หลัง passkey หรือสิ่งที่คล้ายกัน</li>\n<li>การอนุมัติถูกตรวจกับคีย์ผู้อนุมัติที่คุณระบุ เก็บรายการนั้นไว้ในนโยบายของคุณเอง ไม่ใช่ใน trail</li>\n</ul>",
+  "faq": [
+    [
+      "การอนุมัติมีอะไรบ้าง",
+      "key id ของผู้อนุมัติ key id ของ agent การกระทำ SHA-256 ของการเรียกที่อนุมัติ การตัดสินใจ เวลา วันหมดอายุ และเหตุผลกับวิธีการ (ไม่บังคับ) มีเฉพาะแฮช ไม่มีอาร์กิวเมนต์และไม่มีข้อความบันทึก"
+    ],
+    [
+      "ใช้การอนุมัติซ้ำกับการเรียกอื่นได้ไหม",
+      "ไม่ได้ มันระบุแฮชของการเรียกเดียว การแนบกับการเรียกอื่นถูกปฏิเสธด้วย approval_mismatch"
+    ],
+    [
+      "agent อนุมัติการกระทำของตัวเองได้ไหม",
+      "ไม่ได้ด้วย grant สำหรับการกระทำ การอนุมัติต้องใช้ grant ที่ scope ขึ้นต้นด้วย approve: คีย์ที่ได้รับอนุญาตให้กระทำจึงอนุมัติไม่ได้"
+    ],
+    [
+      "พิสูจน์ไหมว่ามีคนกดปุ่ม",
+      "พิสูจน์ว่าคีย์ของผู้อนุมัติลงนาม ว่ามีคนอยู่เบื้องหลังหรือไม่ขึ้นกับวิธีเก็บคีย์ เช่นอยู่หลัง passkey บนอุปกรณ์ของคนนั้น"
+    ],
+    [
+      "การอนุมัติใช้ได้นานเท่าไร",
+      "คุณตั้งเอง โดยทั่วไปเป็นนาที การอนุมัติอยู่ได้นานสุด 7 วัน"
+    ]
+  ]
+}

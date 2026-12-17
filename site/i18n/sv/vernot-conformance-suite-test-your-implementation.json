@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "En publik konformitetssvit för VERNOT",
+  "seoTitle": "VERNOT-konformitetssvit: testa vilken implementation som helst i vilket språk som helst",
+  "description": "Ett fallformat, en körare, vilket språk som helst. Skriv en liten adapter, kör sviten och få ett resultat som vem som helst kan reproducera: vilka områden som klarar sig, vilka som inte gör det och varför. TypeScript-referensen och Python-kitet klarar alla obligatoriska områden.",
+  "summary": "Ett öppet protokoll behöver ett test som vem som helst kan köra. Här är det.",
+  "tldr": "<p>VERNOT:s konformitetssvit kontrollerar beteende, inte bara byte: givet dessa byte och dessa inställningar, vad beslutar en verifierare? Den täcker meddelandeverifiering, Merkle-inklusions- och konsistensbevis, signerade kontrollpunkter, kvittohuvudet och signerade spår. Skriv en adapter som läser JSON-rader och svarar på dem, i vilket språk som helst, så rapporterar köraren varje område. Båda referensimplementationerna, TypeScript och Python, klarar alla obligatoriska områden.</p>",
+  "body": "\n<h2>Kör den</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>TypeScript-referensen i dag:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Python-kitet klarar också alla obligatoriska områden, och erbjuder inte kvittohuvudets tolkare än.</p>\n\n<h2>Vad den täcker</h2>\n<ul>\n<li><strong>Verify</strong> (obligatoriskt): signerad binär, signerad JSON och krypterade meddelanden i live-läge. Varje fel måste ange en felkod från avsnitt 14 i specifikationen.</li>\n<li><strong>Kvitton</strong> (obligatoriskt): inklusions- och konsistensbevis enligt RFC 9162 samt signerade kontrollpunkter.</li>\n<li><strong>Kvittohuvud</strong> (rekommenderat): HTTP-huvudet <code>Vernot-Receipt</code>.</li>\n<li><strong>Spår</strong> (rekommenderat): borttagna, utbytta, ändrade och avklippta poster.</li>\n</ul>\n\n<h2>Skriva en adapter</h2>\n<p>Köraren startar ditt kommando, skriver en JSON-begäran per rad och läser ett JSON-svar per rad. Svara med ett resultat, <code>unsupported</code> eller ett fel. Sviten och köraren finns i det <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">öppna repot</a> under <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Vad betyder ett konformitetspåstående?",
+      "För en given version klarar alla obligatoriska områden sig. Rekommenderade områden rapporteras, och en adapter får svara unsupported för dem."
+    ],
+    [
+      "I vilket språk måste min implementation vara skriven?",
+      "Vilket som helst. Köraren kräver Node 20 eller nyare; din adapter talar JSON-rader över stdin och stdout."
+    ],
+    [
+      "Hur skiljer sig detta från testvektorerna?",
+      "Testvektorerna låser byten. Sviten kontrollerar beslut: replay, nyckelstatus, mottagare, färskhet, manipulation och inramning."
+    ],
+    [
+      "Hur vet jag att fallen inte har ändrats?",
+      "suite.json listar varje fil med dess antal fall och SHA-256, protokollversionen och de tillåtna felkoderna."
+    ]
+  ]
+}

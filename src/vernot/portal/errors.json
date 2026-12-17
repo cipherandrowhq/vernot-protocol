@@ -37,7 +37,7 @@
  "no_account": {
   "status": 401,
   "title": "No account for this email",
-  "next": "Vernot Cloud is invite only for now. Join the waitlist at https://cipherandrow.com/early-access.html."
+  "next": "Sign up at https://dash.vernot.dev/account/ with this email: the sign in link creates your account. No invite needed."
  },
  "mfa_required": {
   "status": 401,
@@ -71,8 +71,8 @@
  },
  "not_open": {
   "status": 403,
-  "title": "Paid plans are not open yet",
-  "next": "Join the waitlist at https://cipherandrow.com/early-access.html. Signing and verifying are free now."
+  "title": "Paid plans are not open for this account",
+  "next": "Write to support@vernot.dev and we will open it. Signing and verifying are always free."
  },
  "sandbox": {
   "status": 403,
@@ -83,6 +83,11 @@
   "status": 403,
   "title": "Sandbox ended",
   "next": "Write to support@vernot.dev to extend it. Signing and verifying still work."
+ },
+ "payment_overdue": {
+  "status": 402,
+  "title": "Payment overdue: stamps paused",
+  "next": "A payment has been overdue for more than 7 days. Update your card in Manage billing; stamps resume once it is paid. Signing and verifying still work."
  },
  "account_paused": {
   "status": 403,

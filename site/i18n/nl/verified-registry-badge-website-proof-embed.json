@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "De VERNOT-registerbadge vraagt nu een bewezen website, en u kunt hem op uw eigen site zetten",
+  "seoTitle": "VERNOT-registerbadge: bewijs uw website en embed dan een live Verified-badge",
+  "description": "Hoe de registerbadge van Cipher & Row werkt: publiceer één regel op uw website om te bewijzen dat u hem beheert en kopieer dan een live badge-afbeelding naar uw site. Hij wordt grijs als de wekelijkse controle faalt.",
+  "summary": "Een vermelding in het Cipher & Row-register toont de Verified-badge pas als de eigenaar bewijst de vermelde website te beheren. Dan kan een live badge-afbeelding op die site.",
+  "tldr": "<p>Iedereen kan een organisatie in het Cipher &amp; Row-register zetten, dus een naam alleen bewijst niets. De Verified-badge vraagt nu twee dingen meer dan een plan: u publiceert een bestand van één regel op <code>/.well-known/vernot-registry.txt</code> op de website die u opgeeft, en de wekelijkse controle, die opnieuw naar dat bestand zoekt, blijft slagen. Zodra de badge verschijnt, geeft het dashboard u een snippet voor een live badge-afbeelding die naar uw vermelding linkt. Als de wekelijkse controle faalt, wordt de afbeelding ook op uw site grijs.</p>",
+  "body": "\n<h2>Waarom een bewijs</h2>\n<p>Een vermelding is de eigen beschrijving van de organisatie. Vóór deze wijziging toetste de badge alleen dat het account betaalde, zijn sleutels actief waren en het recent had gestempeld. Wie de naam of de website bezit, werd nooit getoetst. Nu wel.</p>\n<h2>Bewijs uw website</h2>\n<ol>\n<li>Open in het dashboard <b>Registry listing</b> en sla een website op.</li>\n<li>Publiceer de regel die daar staat, <code>vernot-registry-verify=&lt;token&gt;</code>, als platte tekst op <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Druk op <b>Check my website</b>. Wij halen dat adres op via https, zonder redirects te volgen, en zoeken de regel.</li>\n</ol>\n<p>De website moet een publieke domeinnaam zijn op de standaard https-poort. De publieke API toont <code>website_verified</code> voor elke vermelding, en de badge verschijnt alleen voor een bewezen website.</p>\n<h2>Zet de badge op uw site</h2>\n<p>Als de badge aan staat, toont de vermeldingspagina een snippet in HTML en Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>De afbeelding wordt live getekend uit de status van de vermelding. Hij zegt <b>Verified</b> zolang de badge aan staat en <b>Not verified</b> in elke andere toestand, bijvoorbeeld als de wekelijkse controle faalt. Een browser cachet hem tot vijf minuten.</p>\n<h2>Beperkingen</h2>\n<ul>\n<li>De wekelijkse controle haalt het bewijsbestand opnieuw op. Als de regel weg is, faalt de controle en wordt de badge grijs tot een latere controle hem vindt. Een website die die week niet antwoordt, houdt zijn laatste resultaat.</li>\n<li>De badge is een product van Cipher &amp; Row, geen merkteken van het VERNOT-protocol.</li>\n<li>Niemand buiten Cipher &amp; Row heeft dit geauditeerd.</li>\n</ul>\n<p>Zie <a href=\"https://cipherandrow.com/badge.html\">de badgepagina</a> en <a href=\"https://cipherandrow.com/agent-registry.html\">het register</a>.</p>",
+  "faq": [
+    [
+      "Wat betekent de Verified-badge?",
+      "De organisatie heeft het badgeplan of slaagde voor een integratiereview, bewees dat ze de website op haar vermelding beheert, en de wekelijkse controle van Cipher & Row op haar sleutels en recente stempels slaagt. Het is geen certificering en geen securityaudit."
+    ],
+    [
+      "Hoe bewijs ik mijn website?",
+      "Sla uw vermelding op met een website. Het dashboard toont een regel, vernot-registry-verify= gevolgd door een token. Publiceer die als platte tekst op /.well-known/vernot-registry.txt op die website en druk dan op Check my website. Een andere website betekent opnieuw bewijzen."
+    ],
+    [
+      "Kan iemand mijn badge naar een andere site kopiëren?",
+      "Ze kunnen de afbeelding kopiëren, maar die linkt naar uw vermelding, waarop de bewezen website staat, en wordt grijs zodra uw controle faalt. Een bezoeker kan de site waarop hij zit vergelijken met de host op de vermelding."
+    ],
+    [
+      "Toont de badge-afbeelding de naam van mijn organisatie?",
+      "Nee. De afbeelding is vaste tekst, Verified of Not verified, dus er kan niets uit een vermelding in worden geïnjecteerd."
+    ]
+  ]
+}

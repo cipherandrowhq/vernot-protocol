@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Upozornění, když AI agent přestane razítkovat",
+  "seoTitle": "Upozornění, když AI agent přestane podepisovat nebo razítkovat | VERNOT Cloud",
+  "description": "VERNOT Cloud zobrazí každý klíč API, gateway i cíl SIEM se stavem a upozorní e-mailem, webhookem, ve Slacku nebo v SIEM, když některý ztichne, selže nebo brzy vyprší.",
+  "summary": "Stránka o stavu vašich integrací VERNOT a upozornění, když se něco pokazí, aby tichá mezera v potvrzeních nebyla překvapením.",
+  "tldr": "<p>Když agent přestane posílat žádosti o razítko, nevznikne žádná chyba: potvrzení prostě přestanou přibývat. VERNOT Cloud má nově stránku Integration health, která vypisuje každý klíč API, agent controls gateway a cíl SIEM se stavem, a sadu upozornění: klíč ztichl, razítka jsou odmítána, klíči brzy vyprší platnost, doručování do SIEM selhává, gateway přestala hlásit. Upozornění chodí na e-mail, do podepsaného webhooku, do Slacku nebo do vašeho SIEM, jednou když problém vznikne a jednou když zmizí. Kontroly běží každou hodinu, takže to není pager v reálném čase. Stránku vidí každý a každý může poslat testovací e-mail; ukládání pravidel a kanálů je v plánech pay as you go a Enterprise.</p>",
+  "body": "\n<h2>Porucha, která nedělá hluk</h2>\n<p>Podepsaný záznam pomůže, jen když dál vzniká. Když agentovi vyprší klíč, nasazení ztratí proměnnou prostředí nebo gateway spadne, agent obvykle pokračuje dál. Zastaví se stopa. Zjistíte to, až když si někdo řekne o potvrzení z minulého úterý.</p>\n<h2>Co stránka ukazuje</h2>\n<p>Stránka <strong>Integration health</strong> v dashboardu VERNOT Cloud má jeden řádek pro každý klíč API, každou agent controls gateway a váš cíl SIEM, se stavem (funguje, tichý, selhává, ještě nepoužit nebo odvolán), časem posledního zaznamenání a tím, co vidíme.</p>\n<h2>Na co upozorňuje</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Upozornění</th><th scope=\"col\">Spustí se, když</th><th scope=\"col\">Výchozí</th></tr></thead><tbody>\n<tr><td>Klíč ztichl</td><td>Klíč, který razítkoval, nerazítkoval po nastavenou dobu</td><td>24 hodin</td></tr>\n<tr><td>Razítka jsou odmítána</td><td>Odmítnutí překročí nastavený podíl z posledních dvou hodin, a to při alespoň 20 razítkách</td><td>20 procent</td></tr>\n<tr><td>Klíči brzy vyprší platnost</td><td>Klíč, který razítkoval, vyprší během nastaveného počtu dnů, nebo už vypršel</td><td>7 dní</td></tr>\n<tr><td>Doručení do SIEM selhalo</td><td>Poslední auditní událost nebyla doručena</td><td>zapnuto</td></tr>\n<tr><td>Gateway přestala hlásit</td><td>Gateway řízení agentů nehlásila po nastavenou dobu</td><td>6 hodin</td></tr>\n</tbody></table></div>\n<h2>Kam upozornění chodí</h2>\n<p>E-mail vlastníkům a správcům účtu, JSON POST na libovolnou adresu https, příchozí webhook Slacku nebo váš SIEM jako auditní událost. Dostanete jednu zprávu, když problém vznikne, a jednu, když zmizí, ne zprávu každou hodinu. Testovací tlačítko u každého kanálu pošle ukázku.</p>\n<p>Webhook je podepsaný, abyste poznali, že pochází od nás:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Tělo je JSON s poli <code>type</code>, <code>company_id</code>, <code>at</code>, seznamem <code>new</code> s problémy a seznamem <code>recovered</code>.</p>\n<h2>Plány</h2>\n<p>Každý účet, i bezplatný, vidí stránku a může si poslat testovací e-mail, takže si funkci nejdřív vyzkoušíte. Ukládání pravidel upozornění a používání kanálů webhook, Slack a SIEM je v plánech pay as you go a Enterprise. Podrobnosti: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health ve VERNOT Cloud</a>.</p>\n<h2>Co nedělá</h2>\n<ul>\n<li>Není to pager v reálném čase. Kontroly běží každou hodinu.</li>\n<li>Sleduje, zda razítkování, hlášení gateway a doručování do SIEM dál přicházejí. Nehodnotí, co vaši agenti říkají nebo dělají.</li>\n<li>Klíč API se sleduje, až když poprvé razítkoval. Klíč, který nikdy nerazítkoval, se zobrazí jako ještě nepoužit.</li>\n<li>Kontrola zastaralé gateway ještě není hotová.</li>\n</ul>\n<p class=\"small\">VERNOT zatím nemá verzi 1.0 a prošel pouze interní kontrolou, zatím bez externího auditu.</p>",
+  "faq": [
+    [
+      "Na jaké problémy upozorňuje?",
+      "Klíč, který razítkoval, ztichne na nastavený počet hodin; odmítnutá razítka klíče překročí nastavené procento z jeho posledních dvou hodin (alespoň 20 razítek); klíči vyprší platnost během nastaveného počtu dnů nebo už vypršela; poslední doručení do SIEM selhalo; agent controls gateway nehlásila nastavený počet hodin. Každé upozornění má vypínač a práh."
+    ],
+    [
+      "Je to v reálném čase?",
+      "Ne. Kontroly běží jednou za hodinu, takže upozornění čekejte přibližně do hodiny. Aktivita klíče se zaznamenává nejvýše jednou za 10 minut, takže časy na stránce mohou mírně zaostávat."
+    ],
+    [
+      "Kdo dostane e-mail?",
+      "Vlastníci a správci účtu. Nastavení upozornění mění jen vlastníci a správci."
+    ],
+    [
+      "Jak ověřím webhook?",
+      "Každé volání nese X-Vernot-Signature: sha256= následované HMAC-SHA256 těla, s podpisovým tajemstvím, které se zobrazí jednou při uložení webhooku."
+    ],
+    [
+      "Co nedělá?",
+      "Nehodnotí, co agent říká nebo dělá, jen zda razítkování, hlášení gateway a doručování do SIEM dál přicházejí. Klíč se sleduje, až když poprvé razítkoval. Kontrola verze gateway zatím neexistuje."
+    ]
+  ]
+}

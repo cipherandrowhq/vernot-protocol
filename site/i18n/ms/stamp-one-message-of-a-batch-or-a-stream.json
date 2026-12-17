@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Cap satu mesej daripada batch atau stream",
+  "seoTitle": "Mengecap satu mesej daripada batch atau stream VERNOT: wire cap, stampMany dan kos setiap mesej",
+  "description": "VERNOT 0.3.0 boleh mengecap satu mesej daripada batch (NB) atau stream (NS) sebagai resitnya sendiri. Bagaimana frame stream, yang tiada tandatangan sendiri, disahkan (attest), dan bagaimana stampMany dan stamp_many menghantarnya.",
+  "summary": "Mesej batch sudah berdiri sendiri. Frame stream memerlukan wire cap yang membawa rantai yang ditandatangani oleh sebuah checkpoint.",
+  "tldr": "<p>Satu resit meliputi satu mesej. Mesej batch (NB) ialah satu wire yang lengkap dengan sendirinya, jadi ia dicap seperti wire lain. Frame stream (NS) tiada tandatangan sendiri, hanya rantai hash yang ditandatangani oleh checkpoint kemudian, jadi penghantar membina wire cap stream (<code>0x15 0x04</code>) yang membawa checkpoint, nilai rantai sebelum frame, frame itu sendiri dan hash frame selepasnya. Attester menyemak rantai terhadap tandatangan checkpoint. <code>stampMany</code> (TypeScript) dan <code>stamp_many</code> (Python) menghantar sehingga 100 wire setiap permintaan. Setiap mesej yang dilog ialah satu cap yang dibilkan.</p>",
+  "body": "\n<h2>Mengapa frame stream memerlukan wirenya sendiri</h2>\n<p>Mesej batch (NB) membawa header, laluan kemasukan, tandatangan batch dan badannya, jadi ia berdiri sendiri dan disahkan seperti mana-mana wire. Frame stream (NS) tidak begitu. Ia tiada tandatangan sendiri, hanya rantai hash yang ditandatangani oleh checkpoint kemudian.</p>\n<p>Untuk mengecap satu frame, penghantar membina wire cap stream, <code>0x15 0x04</code>: checkpoint bertandatangan, indeks frame, nilai rantai sebelumnya, badan frame, dan SHA-256 bagi setiap frame kemudian sehingga bilangan frame pada checkpoint. Sesuatu frame dilindungi oleh checkpoint pertama pada atau selepasnya.</p>\n\n<h2>Apa yang disemak oleh attester</h2>\n<ol>\n<li>Kuncinya ML-DSA-44 dan rekodnya menyenaraikan <code>NS</code> dalam formatnya.</li>\n<li>SHA-256 bagi kunci awam sama dengan id kunci pada checkpoint.</li>\n<li>Tandatangan checkpoint disahkan.</li>\n<li>Rantai, yang dikira semula daripada nilai rantai sebelum frame dan hash kemudian, sama dengan rantai dalam checkpoint.</li>\n<li>Frame boleh dinyahkod, bukan jenis tindakan, dan masanya tidak lebih awal daripada permulaan stream tolak 30 saat.</li>\n</ol>\n<p>Ubah frame, indeksnya, frame kemudian atau checkpoint, maka rantai atau tandatangan gagal. Resit merekodkan sejarah, bukan kebenaran untuk bertindak: ia tidak menjalankan semakan ulang-main atau keadaan stream.</p>\n\n<h2>Hantarkannya</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Sehingga 100 wire masuk dalam satu permintaan, dan lebihan dihantar sebagai beberapa permintaan mengikut urutan, berhenti pada yang pertama tidak dicap. Setiap mesej baharu ialah satu cap, dan ulangan mesej yang sudah dicap oleh VERNOT Cloud mengembalikan resit asalnya.</p>\n\n<h2>Had</h2>\n<ul>\n<li><code>stamp-many</code> ialah laluan VERNOT Cloud. Kod terbuka membina wire, dan tidak menyemak apa-apa tentang pengebilan.</li>\n<li>Simpan wire yang anda cap. Resit hanya memegang hash, dan cap stream hanya boleh disemak bersama frame.</li>\n<li>Vektor ujian ada dalam <code>test-vectors/vernot-stream-stamp.json</code>. Spesifikasinya ialah Seksyen 10.4.4, yang masih draf.</li>\n</ul>\n<p>Lagi: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">apa yang dibuktikan oleh cap</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">mengecap tanpa menyekat ejen</a>.</p>",
+  "faq": [
+    [
+      "Adakah satu batch mendapat satu resit atau satu bagi setiap mesej?",
+      "Satu bagi setiap mesej. Setiap mesej daripada batch atau stream yang anda cap ialah resitnya sendiri, dan setiap mesej yang dilog ialah satu cap yang dibilkan."
+    ],
+    [
+      "Mengapa frame stream memerlukan wire khas?",
+      "Sesuatu frame tiada tandatangan sendiri. Kuasanya ialah rantai hash yang dilindungi oleh checkpoint bertandatangan kemudian. Wire cap membawa checkpoint dan rantai itu supaya attester boleh menyemak frame tanpa baki stream."
+    ],
+    [
+      "Berapa banyak frame yang boleh dirangkumi oleh satu wire cap?",
+      "Indeks frame dan bilangan frame pada checkpoint boleh berbeza paling banyak 256, iaitu had tertunda bagi format stream."
+    ],
+    [
+      "Bagaimana jika satu wire dalam permintaan itu rosak?",
+      "Seluruh permintaan disemak dahulu. Satu wire yang rosak, atau baki had bulanan yang tidak cukup untuk semuanya, menyebabkan permintaan ditolak dan tiada apa dicap."
+    ],
+    [
+      "Adakah stampMany diberi baris gilir di latar belakang?",
+      "Tidak. Jika VERNOT Cloud tidak tersedia, ia melaporkan tidak tersedia, dan anda menghantar semula wire yang sama."
+    ]
+  ]
+}

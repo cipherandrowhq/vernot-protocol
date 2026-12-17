@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { LANGS } from "../i18n/langs.mjs";
+import { SITE } from "../content/site.mjs";
 
 const at = p => new URL(`../dist/${p}`, import.meta.url);
 const dist = p => readFileSync(at(p), "utf8");
@@ -70,7 +71,9 @@ test("unknown paths get a real 404 page, kept out of search", () => {
 });
 
 test("post-launch copy: the spec is version 0.1, not draft-00, in the English site", () => {
-  assert.match(home, /<span class="tag">v0\.1<\/span>/);
+  // The header badge is the published SDK version (design review, 17 Dec 2026); the spec's own version stays in the footer.
+  assert.match(home, new RegExp(`<span class="tag">v${SITE.sdkPublished.replace(/\./g, "\\.")}</span>`));
+  assert.match(home, /VERNOT · v0\.1</);
   const own = readdirSync(at("")).filter(f => /\.(html|md|txt)$/.test(f)).concat(readdirSync(at("blog")).map(f => "blog/" + f).filter(f => /\.(html|md)$/.test(f)));
   for (const f of own) assert.doesNotMatch(dist(f).replace(/draft-cipherandrow-vernot-00/g, ""), /draft-00/i, f);
   assert.ok(!LANGS.some(l => dist(`${l.code}/industries.html`).includes("draft-00")), "translated industries pages");

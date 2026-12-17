@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "人による承認：エージェントの 1 つの具体的なアクションに対する署名付きの承認",
+  "seoTitle": "AI エージェントのヒューマンインザループ承認：署名付きで、1 つのツール呼び出しに結び付き、オフラインで確認できます",
+  "description": "VERNOT 0.2.0 から、人が 1 つの具体的なツール呼び出しに対する承認に署名できます。承認はエージェント、アクション、その呼び出しのハッシュを指し、引数やメモの文面は含まず、エージェントの署名付きトレイルに入ります。監査人は、すべての支払いに承認を必須にできます。",
+  "summary": "1 つの具体的な呼び出しを指し、別の呼び出しには移せず、監査人が必須にできる承認です。",
+  "tldr": "<p>「人が承認した」は、たいていログの 1 行です。VERNOT 0.2.0 からは、それを署名にできます。承認者の鍵が、エージェント、アクション、そして承認者に示されたツール呼び出しそのものの SHA-256 を指す承認に署名します。承認は、呼び出しの隣でエージェントのトレイルに入ります。監査人はポリシーを付けて <code>verifyTrail</code> を実行します。たとえば「すべての送金に Jane の承認が必要」です。承認なしで実行された呼び出しは失敗します。別の呼び出しに移した承認は拒否されます。</p>",
+  "body": "\n<h2>トレイルの中での位置づけ</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>承認があれば <code>report.ok</code> は true になり、<code>report.approvals</code> には誰がどの呼び出しを承認したかが並びます。承認なしで同じ送金を実行すると、監査は <code>the tool ran without a verified human approval</code> を報告します。Jane の承認を別の送金に付けようとすると拒否されます。<code>the approval's target is not this call's wire_sha256</code> です。</p>\n\n<h2>アプリ経由で承認する</h2>\n<p>人が署名鍵を直接持つことはまれです。Jane は、スコープ <code>approve:...</code> の付与を自分の承認アプリに発行します。アプリが彼女に代わって署名し、付与は承認と一緒に渡され、監査人は両方を確認します。実行するための付与では、その鍵に承認はできません。</p>\n\n<h2>トレイルの外で</h2>\n<p><code>verifyApproval</code> は単一の承認を確認し、<code>actionTarget(action, args)</code> は、トレイルがない場合に承認対象のハッシュを作ります。Python にも同じものがあります。<code>sign_approval</code>、<code>Trail.approval</code>、<code>verify_trail(approvals=...)</code> です。</p>\n\n<h2>制限事項</h2>\n<ul>\n<li>署名が証明するのは承認者の鍵が署名したことで、人が画面を読んだことではありません。承認者の鍵は、パスキーなどの背後に置いてください。</li>\n<li>承認は、お客様が指定した承認者の鍵に照らして確認されます。そのリストは、トレイルではなくお客様自身のポリシーに置いてください。</li>\n</ul>",
+  "faq": [
+    [
+      "承認には何が含まれますか？",
+      "承認者の鍵 ID、エージェントの鍵 ID、アクション、承認された呼び出しの SHA-256、判断、時刻、有効期限、そして任意の理由と方法です。ハッシュのみで、引数もメモの文面も含みません。"
+    ],
+    [
+      "承認を別の呼び出しに使い回せますか？",
+      "いいえ。承認は 1 つの呼び出しのハッシュを指しています。ほかの呼び出しに付けようとすると、approval_mismatch で拒否されます。"
+    ],
+    [
+      "エージェントが自分のアクションを承認できますか？",
+      "実行するための付与ではできません。承認には、スコープが approve: で始まる付与が必要なので、実行を許可された鍵に承認はできません。"
+    ],
+    [
+      "人がボタンを押したことの証明になりますか？",
+      "承認者の鍵が署名したことを証明します。その背後に人がいたかどうかは、その鍵をどう保持しているか次第です。たとえば、本人のデバイスのパスキーの背後に置く方法があります。"
+    ],
+    [
+      "承認の有効期間はどのくらいですか？",
+      "お客様が設定します。通常は数分です。承認が有効でいられる最長は 7 日です。"
+    ]
+  ]
+}

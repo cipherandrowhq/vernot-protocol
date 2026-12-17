@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Tidak pernah dalam laluan rangkaian anda: ke mana panggilan ejen AI anda pergi dengan VERNOT",
+  "seoTitle": "Model penerapan VERNOT: SDK dalam proses atau gateway anda sendiri, tidak pernah dalam laluan rangkaian anda",
+  "description": "Ke mana trafik pergi dalam setiap mod VERNOT. Cipher & Row tidak pernah berada dalam laluan rangkaian anda. Dalam mod blind hanya cap jari yang meninggalkan rangkaian anda; dalam mod cop penuh mesej bertandatangan sampai ke VERNOT Cloud.",
+  "summary": "Dua cara menjalankan VERNOT, dan apa yang tepat meninggalkan rangkaian anda dalam setiap satu, untuk semakan keselamatan.",
+  "tldr": "<p>Cipher &amp; Row tidak pernah berada dalam laluan rangkaian anda. Panggilan alat ejen anda tidak melalui pelayan kami dalam kedua-dua mod. SDK berjalan di dalam aplikasi anda. Sidecar gateway berjalan di dalam rangkaian anda sendiri dan bercakap dengan alat anda secara terus. Apa yang sampai ke VERNOT Cloud hanyalah apa yang anda pilih untuk dicop. Dalam mod blind itu cap jari sahaja. Dalam mod cop penuh, mesej bertandatangan itu sendiri dihantar ke Cloud, jadi jangan gunakan mod penuh untuk kandungan yang tidak boleh keluar.</p>",
+  "body": "\n<h2>Mod SDK: dalam aplikasi anda</h2>\n<p>Pembungkus (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI dan yang lain) berjalan dalam proses anda. Ia menandatangani setiap mesej dengan kunci anda dan meminta VERNOT Cloud mengecopnya. Ia menambah cangkuk <code>before_call</code> di mana kod anda sendiri boleh menolak panggilan. Ia tidak menahan panggilan, meminta kelulusan, mematikan ejen atau memutar balik tulisan.</p>\n<h2>Mod sidecar gateway: dalam rangkaian anda</h2>\n<p>Sidecar ialah proses yang anda jalankan di sebelah perkhidmatan anda, dalam VPC anda. Ejen menghantar panggilan alatnya kepada sidecar, dan sidecar memajukannya kepada alat anda atau gateway rakan kongsi anda. Penahanan, kelulusan, suis pemati dan rollback berada di sini, dan hanya di sini. Trafik alat tidak pernah merentasi infrastruktur Cipher &amp; Row.</p>\n<p>Untuk melihat bahagian terbuka pada satu mesin, <code>kit/vernot-gateway/examples/compose.yaml</code> memulakan dua gateway dan perkhidmatan gema dengan satu arahan, tanpa Cloud. <a href=\"/gateway.html#try\">Cubalah</a></p>\n<h2>Apa yang sampai ke VERNOT Cloud</h2>\n<ul>\n<li><b>Mod blind:</b> id kunci penandatangan, digest 64 bait bagi mesej dan tandatangan. Kandungan mesej kekal dalam rangkaian anda.</li>\n<li><b>Mod cop penuh:</b> mesej bertandatangan itu sendiri. Gunakannya hanya untuk kandungan yang anda sanggup hantar ke Cloud.</li>\n<li><b>Sidecar yang dipautkan:</b> laporan ejen (kiraan dan keputusan) supaya papan pemuka boleh memaparkan ejen yang dilindungi dan menarik pemati. Tambah <code>cloud</code> pada konfigurasi untuk menghidupkannya.</li>\n</ul>\n<h2>Had</h2>\n<ul>\n<li>Kawalan hanya terpakai pada panggilan yang dihalakan melalui gateway.</li>\n<li>Sidecar yang dipautkan melaporkan kiraan dan, bagi panggilan yang ditahan dan disekat, laluan, alat dan sebab (dicincang dalam mod blind). Tidak pernah muatan, jumlah atau penerima.</li>\n<li>Semakan dalaman sahaja, belum ada audit luar.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Mod buta</a> dan <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Dapatkan sidecar</a>.</p>",
+  "faq": [
+    [
+      "Adakah mana-mana trafik alat melalui Cipher & Row?",
+      "Tidak. Dalam kedua-dua mod, ejen anda memanggil alat anda atau gateway rakan kongsi anda secara terus. Cloud dipanggil hanya untuk mengecop, mengambil resit dan, dengan sidecar dipautkan, menerima laporannya."
+    ],
+    [
+      "Adakah kandungan mesej sampai ke VERNOT Cloud?",
+      "Dalam mod blind, tidak: hanya id kunci penandatangan, digest dan tandatangan yang keluar. Dalam mod cop penuh, mesej bertandatangan dihantar ke Cloud. Pilih mod mengikut apa yang boleh terkandung dalam mesej."
+    ],
+    [
+      "Adakah sidecar menjadikan syarikat saya selamat kuantum?",
+      "Tidak. Ia menandatangani dan menyemak panggilan yang melaluinya. Panggilan yang memintasnya tidak dilindungi."
+    ]
+  ]
+}

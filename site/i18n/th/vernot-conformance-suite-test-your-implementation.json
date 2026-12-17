@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "ชุดทดสอบความสอดคล้อง (conformance suite) สาธารณะของ VERNOT",
+  "seoTitle": "conformance suite ของ VERNOT: ทดสอบการติดตั้งใช้งานใดก็ได้ในทุกภาษา",
+  "description": "รูปแบบกรณีเดียว ตัวรันเดียว ภาษาใดก็ได้ เขียนอะแดปเตอร์เล็ก ๆ รันชุดทดสอบ และได้ผลที่ใครก็ทำซ้ำได้ ว่าด้านใดผ่านด้านใดไม่ผ่านและเพราะอะไร ตัวอ้างอิง TypeScript และชุด Python ผ่านทุกด้านที่จำเป็น",
+  "summary": "โปรโตคอลแบบเปิดต้องมีการทดสอบที่ใครก็รันได้ นี่คือมัน",
+  "tldr": "<p>conformance suite ของ VERNOT ตรวจพฤติกรรม ไม่ใช่แค่ไบต์: เมื่อได้ไบต์เหล่านี้และการตั้งค่าเหล่านี้ ตัวตรวจจะตัดสินว่าอะไร ครอบคลุมการตรวจข้อความ หลักฐาน inclusion และ consistency ของ Merkle checkpoint ที่ลงนาม header ของใบรับ และ trail ที่ลงนาม เขียนอะแดปเตอร์ที่อ่านบรรทัด JSON และตอบกลับ ในภาษาใดก็ได้ แล้วตัวรันจะรายงานแต่ละด้าน การติดตั้งอ้างอิงทั้งสอง คือ TypeScript และ Python ผ่านทุกด้านที่จำเป็น</p>",
+  "body": "\n<h2>รันเลย</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>ตัวอ้างอิง TypeScript วันนี้:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>ชุด Python ผ่านทุกด้านที่จำเป็นเช่นกัน และยังไม่มีตัวแยกวิเคราะห์ header ของใบรับ</p>\n\n<h2>ครอบคลุมอะไร</h2>\n<ul>\n<li><strong>Verify</strong> (จำเป็น): ไบนารีที่ลงนาม JSON ที่ลงนาม และข้อความที่เข้ารหัสในโหมด live ทุกความล้มเหลวต้องระบุรหัสข้อผิดพลาดในสเปกหมวด 14</li>\n<li><strong>ใบรับ</strong> (จำเป็น): หลักฐาน inclusion และ consistency ตาม RFC 9162 และ checkpoint ที่ลงนาม</li>\n<li><strong>header ของใบรับ</strong> (แนะนำ): HTTP header <code>Vernot-Receipt</code></li>\n<li><strong>Trail</strong> (แนะนำ): ระเบียนที่หาย สลับ แก้ และถูกตัด</li>\n</ul>\n\n<h2>เขียนอะแดปเตอร์</h2>\n<p>ตัวรันเริ่มคำสั่งของคุณ เขียนหนึ่งคำขอ JSON ต่อบรรทัด และอ่านหนึ่งการตอบ JSON ต่อบรรทัด ตอบด้วยผลลัพธ์ <code>unsupported</code> หรือข้อผิดพลาด ชุดทดสอบและตัวรันอยู่ใน<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">repo แบบเปิด</a>ใต้ <code>conformance/</code></p>",
+  "faq": [
+    [
+      "การอ้างความสอดคล้องหมายความว่าอะไร",
+      "สำหรับเวอร์ชันหนึ่ง ทุกด้านที่จำเป็นผ่าน ด้านที่แนะนำจะถูกรายงาน และอะแดปเตอร์ตอบ unsupported ได้"
+    ],
+    [
+      "การติดตั้งของฉันต้องเป็นภาษาอะไร",
+      "ภาษาใดก็ได้ ตัวรันต้องใช้ Node 20 ขึ้นไป อะแดปเตอร์ของคุณคุยด้วยบรรทัด JSON ผ่าน stdin และ stdout"
+    ],
+    [
+      "ต่างจาก test vector อย่างไร",
+      "test vector ตรึงไบต์ ส่วนชุดทดสอบตรวจการตัดสิน: replay สถานะคีย์ ผู้รับ ความสดใหม่ การแก้ไข และการจัดเฟรม"
+    ],
+    [
+      "รู้ได้อย่างไรว่ากรณีทดสอบไม่ถูกเปลี่ยน",
+      "suite.json ระบุทุกไฟล์พร้อมจำนวนกรณีและ SHA-256 เวอร์ชันโปรโตคอล และรหัสข้อผิดพลาดที่อนุญาต"
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "ML-DSA-44 a ML-KEM-768 ve VERNOT procházejí demo testovacími vektory NIST ACVP",
+  "seoTitle": "ML-DSA-44 a ML-KEM-768 ve VERNOT procházejí testovacími vektory NIST ACVP (demo server): co to znamená a čím to není",
+  "description": "Spustili jsme ML-DSA-44 a ML-KEM-768 z VERNOT na demo serveru NIST ACVP: 267 případů, žádné selhání. Co běh pokryl a proč to není validace FIPS.",
+  "summary": "Běh proti vlastním vektorům NIST. Je neformální: není to certifikát CAVP ani validace FIPS 140-3.",
+  "tldr": "<p>8. prosince 2026 jsme spustili kód ML-DSA-44 a ML-KEM-768 z VERNOT na demo serveru NIST ACVP. Generování klíčů, generování podpisu a ověření podpisu ML-DSA-44 i generování klíčů a zapouzdření/rozbalení ML-KEM-768 vše prošlo: 267 testovacích případů, 0 selhání. VERNOT prochází testovacími vektory NIST ACVP na demo serveru. Není to certifikát validace algoritmu ani validace modulu podle FIPS 140-3 a neznamená to, že je validován celý produkt.</p>",
+  "body": "\n<h2>Co jsme spustili</h2>\n<p>Protokol NIST pro automatizovanou validaci kryptografie (ACVP) umožňuje implementaci stáhnout ze serveru testovací vektory, spočítat odpovědi a poslat je zpět. Demo server je otevřené testovací prostředí NIST. 8. prosince 2026 jsme spustili pět sad vektorů z nástroje v repozitáři VERNOT:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Algoritmus</th><th scope=\"col\">Testováno</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Generování klíčů, generování podpisu, ověření podpisu</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Generování klíčů, zapouzdření a rozbalení</td></tr>\n</tbody></table></div>\n<p>Všech pět prošlo: 267 testovacích případů a žádné selhání.</p>\n\n<h2>Čím to není</h2>\n<ul>\n<li>Demo server je neformální. Certifikát nevydává.</li>\n<li>Není to validace algoritmu CAVP ani validace modulu podle FIPS 140-3. VERNOT není certifikován ani validován NIST.</li>\n<li>Testuje se kód algoritmů v otevřeném SDK. Produkční podpisové klíče VERNOT Cloud jsou v AWS KMS, což je kód AWS a do tohoto běhu nepatřil.</li>\n<li>ML-DSA-65, ML-DSA-87 a HKDF pokryty nebyly.</li>\n</ul>\n<p>Velikost klíče ML-DSA-44 a vůbec použití ML-DSA vysvětluje <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">co je VERNOT</a>.</p>\n<p class=\"small\">VERNOT ještě není ve verzi 1.0 a prošel jen interní kontrolou, vnější audit zatím neproběhl.</p>",
+  "faq": [
+    [
+      "Je VERNOT certifikován NIST?",
+      "Ne. Demo server je neformální testovací prostředí. Nemáme certifikát CAVP ani validaci modulu podle FIPS 140-3 a netvrdíme, že je VERNOT certifikován nebo validován."
+    ],
+    [
+      "Které algoritmy se testovaly?",
+      "ML-DSA-44 (generování klíčů, generování podpisu, ověření podpisu) a ML-KEM-768 (generování klíčů, zapouzdření a rozbalení) podle testovacích revizí NIST FIPS204-tr1 a FIPS203-tr1."
+    ],
+    [
+      "Pokrývá to klíče v AWS KMS?",
+      "Ne. VERNOT Cloud podepisuje produkční klíče v AWS KMS a toto podepisování je kód AWS. Testovali jsme kód v otevřeném SDK."
+    ],
+    [
+      "Proč na tom záleží?",
+      "Ukazuje to, že naše implementace souhlasí s vlastními vektory NIST pro algoritmy, které VERNOT používá, a běh je opakovatelný z otevřeného nástroje."
+    ]
+  ]
+}

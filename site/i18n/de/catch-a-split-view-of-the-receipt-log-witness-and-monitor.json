@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Eine gespaltene Sicht auf das Quittungslog erkennen: Zeugen und ein kostenloser öffentlicher Monitor",
+  "seoTitle": "Eine gespaltene Sicht auf ein Transparenz-Log erkennen: VERNOT-Zeugen-Kosignatur und der kostenlose öffentliche Checkpoint-Monitor",
+  "description": "Ein Log kann zwei Clients zwei verschiedene Verläufe zeigen. VERNOT 0.3.0 bringt einen Zeugen, der nur konsistente Checkpoints kosigniert, einen Checkpoint-Monitor, der zwei Sichten auf eine Größe meldet, und die Client-Optionen dafür. Was sie erkennen und was nicht.",
+  "summary": "Ein signierter Checkpoint sagt, was das Log Ihnen gezeigt hat. Ein Zeuge und ein Monitor prüfen, dass es allen dasselbe gezeigt hat.",
+  "tldr": "<p>Ein Quittungslog signiert Checkpoints. Ein unehrliches Log könnte zwei verschiedene Checkpoints derselben Größe signieren und jeden einem anderen Client zeigen. Ein Zeuge kosigniert einen Checkpoint nur als Fortsetzung des letzten, den er kosigniert hat, und lehnt einen zweiten Checkpoint derselben Größe mit anderer Wurzel ab. Ein Monitor nimmt die signierten Checkpoints entgegen, die Clients gezeigt bekamen, auch nie verankerte, und meldet <code>equivocation</code>, wenn zwei Sichten auf eine Größe nicht übereinstimmen. VERNOT 0.3.0 hat beides als Code, und VERNOT Cloud betreibt einen kostenlosen öffentlichen Monitor. Für Sie ändert sich nichts, solange Sie die Prüfungen nicht einschalten.</p>",
+  "body": "\n<h2>Das Problem</h2>\n<p>Signierte Checkpoints und Inklusionsbeweise zeigen, dass eine Quittung in dem Log steht, das Ihnen gezeigt wurde. Sie zeigen nicht, dass allen anderen Clients dasselbe Log gezeigt wurde. Stündliche Anker helfen, aber eine Sicht, die einem Client geliefert und nie verankert wurde, bleibt unsichtbar.</p>\n\n<h2>Ein Zeuge</h2>\n<p>Der Zeugen-Server (<code>WitnessService</code>, das C2SP-Protokoll add-checkpoint) kosigniert einen Checkpoint nur, wenn er den letzten von ihm kosignierten fortsetzt. Er lehnt einen zweiten Checkpoint derselben Größe mit anderer Wurzel ab, behält beide signierten Notizen als Beleg und behält seinen Zustand über einen Neustart hinweg. Ein Client kann dann auf einer Kosignatur bestehen, bevor er sich auf eine Quittung verlässt.</p>\n\n<h2>Ein Monitor</h2>\n<p>Der Checkpoint-Monitor nimmt signierte Checkpoints von Clients entgegen, auch solche, die nie verankert wurden. Er prüft die Signatur des Logs, bevor er etwas speichert, behält einen Checkpoint pro Log und Größe und antwortet mit <code>equivocation</code>, wenn zwei Sichten auf eine Größe nicht übereinstimmen. Der Monitor-Code ist offen. VERNOT Cloud betreibt einen kostenlosen öffentlichen Monitor unter <code>api.vernot.dev</code>, und <code>GET /api/vernot/trust-keys</code> nennt seine Adresse als <code>monitor_url</code>.</p>\n\n<h2>Einschalten</h2>\n<ul>\n<li><b>Gateway:</b> die Option <code>stamp.checkpoints</code>. <code>requireWitness</code> lässt einen Stempel geschlossen mit <code>witness_missing</code> scheitern, <code>monitorUrl</code> gibt jeden neuen Checkpoint an einen Monitor weiter, und <code>onConflict: \"halt\"</code> stoppt das Stempeln bei einer gespaltenen Sicht.</li>\n<li><b>Python-CLI:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP-Kit:</b> Setzen Sie <code>VERNOT_MONITOR_URL</code>, dann erscheint das Tool <code>vernot_report_checkpoint</code>.</li>\n</ul>\n\n<h2>Was das nicht leistet</h2>\n<ul>\n<li>Ein Monitor, dem nie ein Checkpoint übergeben wurde, kann ihn nicht vergleichen. Je mehr Clients melden, desto weniger Spielraum hat ein Log zum Lügen.</li>\n<li>Ein Zeuge, der seinen Zustand verliert, muss ein neuer Zeuge mit neuem Schlüssel sein. Das ist Pflicht des Betreibers, und der Code kann nicht erkennen, dass der Zustand verloren ging, während der Schlüssel gleich blieb.</li>\n<li>VERNOT Cloud betreibt noch keinen Zeugen für Dritte, und die COSE- und SCITT-Form einer Quittung existiert nur als Entwurf.</li>\n</ul>\n<p>Mehr: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">externe Zeugen kosignieren Checkpoints</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">Prüfen ohne VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Was ist eine gespaltene Sicht?",
+      "Das Log zeigt einem Client einen Checkpoint mit einer Wurzel und einem anderen Client einen Checkpoint derselben Größe mit anderer Wurzel. Jeder Client sieht eine gültige Signatur, also bemerkt keiner es allein."
+    ],
+    [
+      "Betreibt VERNOT Cloud einen Zeugen für andere?",
+      "Noch nicht. Der Zeugen-Server ist offener Code, den Sie oder eine andere Partei betreiben können. VERNOT Cloud betreibt den kostenlosen öffentlichen Monitor."
+    ],
+    [
+      "Was sieht der Monitor?",
+      "Nur signierte Checkpoints, die Clients ihm übergeben. Er behält einen pro Log und Größe und behält beide Notizen als Beleg, wenn zwei nicht übereinstimmen. Nachrichten sieht er nicht."
+    ],
+    [
+      "Ist das standardmäßig an?",
+      "Nein. Nichts ändert sich, solange Sie es nicht im Gateway, in der CLI oder im MCP-Kit einschalten."
+    ],
+    [
+      "Beweist ein unauffälliger Monitor, dass das Log ehrlich ist?",
+      "Nein. Er beweist nur, dass keine zwei Checkpoints, die ihm übergeben wurden, sich widersprechen. Eine Sicht, die dem Monitor nie übergeben wurde, bleibt unsichtbar."
+    ]
+  ]
+}

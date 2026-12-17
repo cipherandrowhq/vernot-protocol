@@ -1,0 +1,23 @@
+{
+ "src": "0e966d9d6823",
+ "title": "Live view: se ett förfalskat meddelande avvisas i din egen bransch",
+ "seoTitle": "Se signerade AI-agentmeddelanden kontrolleras live: förfalskade, ändrade och återuppspelade meddelanden avvisas",
+ "description": "Live view i VERNOT Clouds instrumentpanel spelar upp ett signerat meddelande i en scen för din bransch: robotik, frakt, finans, försäkring eller krypto. Förfalska det, ändra det eller spela upp det igen och se de riktiga kontrollerna avvisa det.",
+ "summary": "En robotarm, en grind, en överföring, ett skadeärende och en plånbok, som var och en rör sig bara på ett meddelande som klarar riktiga ML-DSA-kontroller.",
+ "tldr": "<p>Live view är en sida i VERNOT Clouds instrumentpanel. Välj din bransch så spelas ett signerat meddelande upp i en scen: en robotarm flyttar en låda, en last släpps till transportören, en treasury-överföring går igenom, ett skadeärende stämplas som betalt, tokens lämnar ett kallvalv. Försök sedan förstöra det: förfalska signaturen, ändra meddelandet på vägen eller spela upp det senaste igen. Varje meddelande är på riktigt signerat med ML-DSA-44 och på riktigt kontrollerat i din webbläsare, och scenen visar bara vad kontrollerna avgjorde.</p>",
+ "body": "\n<h2>Fyra knappar i varje scen</h2>\n<ul>\n<li><b>Skicka ett signerat meddelande.</b> Kontrollerna klaras och scenen agerar.</li>\n<li><b>Förfalska signaturen.</b> Avvisas: signaturen stämmer inte.</li>\n<li><b>Ändra det på vägen.</b> Avvisas: en ändrad byte bryter signaturen.</li>\n<li><b>Spela upp det senaste igen.</b> Avvisas: mottagaren har redan sett det meddelande-id:t.</li>\n</ul>\n\n<h2>Varför visa det så här</h2>\n<p>\"Postkvantsignerade meddelanden\" är abstrakt. En lastbil som inte kör iväg för att dess överlämning redigerats är det inte. Scenerna är byggda så att en säkerhetsansvarig och en driftansvarig kan se samma sak och vara överens om vad som hände.</p>\n\n<h2>Var du hittar det</h2>\n<p>Live view finns i instrumentpanelen för <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, som öppnar under Q1 2027. Samma kontroller körs redan i dag på den här sajten i <a href=\"/checker.html\">kontrollverktyget</a>. Exempel för varje bransch finns under <a href=\"/industries.html\">Exempel per bransch</a>.</p>\n<p class=\"small\">VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Det signerar med ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Är Live view en simulering?",
+   "Scenerna är illustrationer; kryptografin är på riktigt. Varje meddelande signeras med ML-DSA-44 och kontrolleras i webbläsaren av samma kontrollverktyg som på den publika sajten. Inspektören listar de faktiska kontrollresultaten."
+  ],
+  [
+   "Kan jag kontrollera min egen agents meddelanden där?",
+   "Ja. Klistra in ett meddelande som din agent signerat i kontrollrutan så körs det genom samma kontroller."
+  ],
+  [
+   "Vilka branscher har scener?",
+   "Robotik, frakt, finans, försäkring och krypto, plus en enkel bricka för godkänt eller avvisat för alla andra agenter."
+  ]
+ ]
+}

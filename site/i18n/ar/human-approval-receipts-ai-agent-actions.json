@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "الموافقات البشرية: إقرار موقّع على إجراء وكيل واحد بعينه",
+  "seoTitle": "موافقات الإنسان في الحلقة لوكلاء الذكاء الاصطناعي: موقّعة، ومرتبطة باستدعاء أداة واحد، وتُفحص دون اتصال",
+  "description": "منذ VERNOT 0.2.0 يستطيع شخص توقيع موافقة على استدعاء أداة واحد بعينه. تسمّي الوكيل والإجراء وتجزئة ذلك الاستدعاء، ولا تحمل وسائط ولا نص ملاحظة، وتدخل في مسار الوكيل الموقّع. ويستطيع المدقق اشتراط واحدة لكل دفعة.",
+  "summary": "موافقة تسمّي استدعاءً واحدًا بعينه، ولا تُنقل إلى غيره، ويستطيع المدقق اشتراطها.",
+  "tldr": "<p>«وافق عليه شخص» عادةً سطر في سجل. ومنذ VERNOT 0.2.0 يمكن أن يكون توقيعًا. يوقّع مفتاح الموافِق موافقة تسمّي الوكيل والإجراء وSHA-256 للاستدعاء الذي عُرض عليه بالضبط. وتدخل في مسار الوكيل بجانب الاستدعاء. يشغّل المدقق <code>verifyTrail</code> مع سياسة، مثل «كل تحويل يحتاج موافقة من Jane»، وأي استدعاء جرى دون موافقة يفشل. والموافقة المنقولة إلى استدعاء مختلف تُرفض.</p>",
+  "body": "\n<h2>كيف تدخل في المسار</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>مع وجود الموافقة تكون <code>report.ok</code> صحيحة وتسرد <code>report.approvals</code> من وافق على أي استدعاء. شغّل التحويل نفسه دونها فيبلّغ التدقيق <code>the tool ran without a verified human approval</code>. حاول إلحاق موافقة Jane بتحويل مختلف فتُرفض: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>الموافقة عبر تطبيق</h2>\n<p>نادرًا ما يحمل الناس مفاتيح التوقيع مباشرة. تصدر Jane تفويضًا (grant) لتطبيق الموافقة لديها بالنطاق <code>approve:...</code>. يوقّع التطبيق عنها، ويسافر التفويض مع الموافقة، ويفحص المدقق الاثنين. والتفويض بالتصرف لا يتيح للمفتاح أن يوافق.</p>\n\n<h2>خارج المسار</h2>\n<p>تفحص <code>verifyApproval</code> موافقة واحدة، وتبني <code>actionTarget(action, args)</code> التجزئة المطلوب الموافقة عليها حين لا يوجد مسار. وفي Python المقابل نفسه: <code>sign_approval</code> و<code>Trail.approval</code> و<code>verify_trail(approvals=...)</code>.</p>\n\n<h2>الحدود</h2>\n<ul>\n<li>يثبت التوقيع أن مفتاح الموافِق وقّع، لا أن شخصًا قرأ الشاشة. احفظ مفاتيح الموافقين خلف مفتاح مرور (passkey) أو ما يشبهه.</li>\n<li>تُفحص الموافقات مقابل مفاتيح الموافقين التي تسمّيها. أبقِ تلك القائمة في سياستك الخاصة، لا في المسار.</li>\n</ul>",
+  "faq": [
+    [
+      "ماذا تحتوي الموافقة؟",
+      "معرّف مفتاح الموافِق، ومعرّف مفتاح الوكيل، والإجراء، وSHA-256 للاستدعاء الموافَق عليه، وقرارًا، ووقتًا، وانتهاء صلاحية، وسببًا وطريقة اختياريين. تجزئات فقط: لا وسائط ولا نص ملاحظة."
+    ],
+    [
+      "هل يمكن إعادة استخدام موافقة لاستدعاء آخر؟",
+      "لا. هي تسمّي تجزئة استدعاء واحد. وإلحاقها بأي استدعاء آخر يُرفض برمز approval_mismatch."
+    ],
+    [
+      "هل يستطيع الوكيل الموافقة على إجراءاته بنفسه؟",
+      "ليس بتفويض بالتصرف. الموافقة تحتاج إلى تفويض يبدأ نطاقه بـ approve:، فالمفتاح المسموح له بالتصرف لا يستطيع الموافقة."
+    ],
+    [
+      "هل يثبت أن شخصًا ضغط الزر؟",
+      "يثبت أن مفتاح الموافِق وقّع. أما وجود شخص خلفه فيعتمد على طريقة حفظ ذلك المفتاح، مثلًا خلف مفتاح مرور على جهاز الشخص."
+    ],
+    [
+      "كم تدوم الموافقة؟",
+      "أنت تحدد ذلك، وعادةً دقائق. وأقصى ما تدوم به موافقة هو 7 أيام."
+    ]
+  ]
+}

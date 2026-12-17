@@ -1,0 +1,31 @@
+{
+  "src": "d128a27ad9bc",
+  "title": "Každou hodinu datují náš log dokladů vnější hodiny",
+  "seoTitle": "Hodinové kotvení logu dokladů VERNOT k autoritám časových razítek RFC 3161 a OpenTimestamps",
+  "description": "Každou hodinu VERNOT Cloud zahashuje podepsaný kontrolní bod logu dokladů a nechá ho datovat vnějšími službami: dvěma autoritami RFC 3161 a OpenTimestamps. Jak jedno zkontrolovat a co kotvení nezachytí.",
+  "summary": "Razítko časuje VERNOT Cloud. Každou hodinu vnější služby časových razítek datují log, ve kterém leží, takže nemůžeme potichu přepsat minulost.",
+  "tldr": "<p>Razítko VERNOT Cloud nese náš čas. Aby tento čas nespočíval jen na našem slovu, každou hodinu zahashujeme aktuální podepsaný kontrolní bod logu dokladů spolu s kontrolním bodem kanálu odvolání a hash pošleme dvěma veřejným autoritám časových razítek RFC 3161 a OpenTimestamps, které ho zaznamenává v Bitcoinu. Tokeny jsou veřejné. Kdokoli může zkontrolovat, že kontrolní bod existoval do dané hodiny, což znamená, že dřívější historii už nemůžeme dodatečně přepsat.</p>",
+  "body": "\n<h2>Proč kotvit</h2>\n<p>Razítko říká, kdy VERNOT Cloud uviděl podepsanou zprávu, a log dokladů činí pozdější úpravy viditelnými. Obojí ale stále spočívá na našich hodinách a našich klíčích. Kotvení přidává hodiny, které neprovozujeme. Jakmile vnější autorita kontrolní bod datovala, doklad pod ním nelze zpětně datovat před tu hodinu a my před ni nemůžeme podstrčit jinou historii.</p>\n\n<h2>Co se děje každou hodinu</h2>\n<ul>\n<li>Sestavíme jedno prohlášení: podepsaný kontrolní bod logu dokladů a kontrolní bod kanálu odvolání.</li>\n<li>Jeho SHA-256 pošleme dvěma autoritám časových razítek RFC 3161, vázaným na připnuté certifikáty, se záložní pro případ selhání jedné.</li>\n<li>Stejný hash pošleme kalendářům OpenTimestamps, které ho zapíšou do Bitcoinu.</li>\n<li>Tokeny a důkaz <code>.ots</code> uložíme a zveřejníme na <code>/v1/anchors</code>.</li>\n</ul>\n\n<h2>Zkontrolujte jednu sami</h2>\n<pre><code># 1. The newest anchor\ncurl -s \"https://api.vernot.dev/v1/anchors?limit=1\" > anchor.json\n\n# 2. The digest is SHA-256 of the statement in canonical JSON (RFC 8785)\npython3 -c 'import json,hashlib; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\ns=json.dumps(a[\"statement\"],sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False).encode();\nprint(hashlib.sha256(s).hexdigest()==a[\"digest\"], a[\"digest\"])'\n\n# 3. An outside authority dated that digest\npython3 -c 'import json,base64; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\nopen(\"tsa.der\",\"wb\").write(base64.b64decode(a[\"tsa\"][0][\"token\"]))'\nopenssl ts -verify -in tsa.der -digest &lt;digest from step 2> -CApath /etc/ssl/certs</code></pre>\n<p>Krok 2 vypíše <code>True</code> a krok 3 vypíše <code>Verification: OK</code>. Token také ukazuje čas autority, v rozmezí několika vteřin od času kontrolního bodu.</p>\n\n<h2>Omezení</h2>\n<ul>\n<li>Dvě větve ukotvené ve stejné hodině samotné kotvení nezachytí, protože autority časových razítek nezveřejňují, co razítkují. To uzavírají vnější svědci spolupodepisující naše kontrolní body.</li>\n<li>Kotvy jsou hodinové. Doklad z poslední hodiny kryje další kotva, ne poslední.</li>\n<li>Token RFC 3161 je tak dobrý, jako je klíč autority. Připínáme certifikáty, které očekáváme, a nový přidáme dřív, než autorita rotuje.</li>\n</ul>\n<p>Více: <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">podpis dokazuje kdo, ne kdy</a> · <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">doklady</a>.</p>",
+  "faq": [
+    [
+      "Co se kotví?",
+      "Jedno prohlášení za hodinu obsahující podepsaný kontrolní bod logu dokladů a kontrolní bod kanálu odvolání. Vnějším službám jde jen jeho SHA-256. Žádná zpráva, doklad ani zákaznická data."
+    ],
+    [
+      "Kdo to datuje?",
+      "Dvě veřejné autority časových razítek RFC 3161, se záložní pro případ selhání jedné, a kalendáře OpenTimestamps, které hash zapisují do Bitcoinu."
+    ],
+    [
+      "Co kotva dokazuje?",
+      "Že přesně tento kontrolní bod existoval do doby, kdy autorita podepsala. Doklad pod tímto kontrolním bodem tehdy už byl v logu a nemůžeme před něj log rozvětvit, aniž by se větvení projevilo."
+    ],
+    [
+      "Co nezachytí?",
+      "Autority časových razítek nezveřejňují, co razítkují, takže dva různé logy ukotvené ve stejné hodině samotné kotvení nezachytí. Tuto mezeru uzavírají nezávislí svědci spolupodepisující kontrolní body."
+    ],
+    [
+      "Potřebuji VERNOT Cloud ke kontrole kotvy?",
+      "Ne. Kotvy jsou veřejné a token RFC 3161 zkontroluje openssl offline."
+    ]
+  ]
+}

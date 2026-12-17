@@ -1,0 +1,27 @@
+{
+ "src": "3617bf4e00eb",
+ "title": "Podepsaný záznam každého hovoru hlasového agenta: Vapi, Retell, Deepgram a ElevenLabs",
+ "seoTitle": "Podepsané záznamy pro hlasové agenty: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
+ "description": "Jedna podepsaná řetězená stopa na každý hovor hlasového agenta. Funguje s Vapi, Retell, Deepgram Voice Agent a ElevenLabs Agents.",
+ "summary": "Jedna stopa na hovor, podepsaná algoritmem ML-DSA-44, kterou můžete předat zákazníkovi nebo soudu, aniž byste předali samotný hovor.",
+ "tldr": "<p>Hlasový agent rezervuje stůl, převede peníze nebo změní záznam a později se někdo ptá, co skutečně udělal. Nová sada <code>@vernotprotocol/voice</code> dává každému hovoru vlastní stopu: každé volání nástroje a výsledek je podepsáno algoritmem ML-DSA-44 a zřetězeno. Má handlery pro Vapi, Retell, Deepgram Voice Agent a ElevenLabs Agents. Z vašeho serveru odcházejí solené otisky (digesty) argumentů a výsledků, ne samotné hodnoty. Sada podepisuje a razítkuje a má jediný hook, <code>beforeTool</code>, ve kterém může váš vlastní kód volání odmítnout. Je to koncept (draft) v otevřeném repozitáři: zatím jsme ji nespustili proti živému agentovi na žádné platformě.</p>",
+ "body": "\n<h2>Jedna stopa na každý hovor</h2>\n<p>Vytvoříte jeden <code>VoiceHub</code> s klíčem agenta a svými nástroji. Pro každý telefonní hovor otevře stopu, podepíše do ní každé volání nástroje i výsledek a po skončení hovoru ji uzavře zapečetěním záznamem. Sdílitelná kopie vynechává hodnoty a přesto se ověří, takže zákazníkovi můžete ukázat podobu toho, co se stalo, aniž byste prozradili, co bylo řečeno.</p>\n<pre><code>const hub = new VoiceHub({\n  agent: await createIdentity(),\n  tools: { lookup_balance: { run: ({ acct }) =&gt; ({ balance: 120 }) } },\n  publicUrl: \"https://voice.example.com\",\n});\nconst vapi = vapiHandler(hub, { verify: (h) =&gt; h[\"x-vapi-secret\"] === process.env.VAPI_SECRET });</code></pre>\n\n<h2>Jak se zapojuje každá platforma</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Platforma</th><th scope=\"col\">Hook</th><th scope=\"col\">Hovor končí na</th></tr></thead><tbody>\n<tr><td>Vapi</td><td><code>vapiHandler(hub)</code> na adrese URL vašeho serveru</td><td><code>end-of-call-report</code></td></tr>\n<tr><td>Retell</td><td><code>retellFunction(hub)</code> jako vlastní funkce, <code>retellWebhook(hub)</code> jako webhook agenta</td><td><code>call_ended</code></td></tr>\n<tr><td>Deepgram Voice Agent</td><td><code>deepgramSession(hub, id).handle(msg)</code> pro každou zprávu socketu</td><td><code>session.end()</code></td></tr>\n<tr><td>ElevenLabs Agents</td><td><code>elevenLabsClientTools(hub, id)</code> nebo webhook nástroj</td><td>vaše volání <code>hub.end(id)</code></td></tr>\n</tbody></table></div>\n\n<h2>Časová cena</h2>\n<p>Naměřili jsme, že <code>VoiceHub.invoke</code> trvá při jednom volání nástroje s výsledkem asi 10 ms medián a 20 ms na 95. percentilu, na 4 jádrech bez sítě a s vypnutým razítkováním. SDK pro TypeScript podepisuje v čistém JavaScriptu, což je hlavní část této doby. Povinné razítko přidává oběh k VERNOT Cloud, který jsme zatím neměřili.</p>\n\n<h2>Poctivá omezení</h2>\n<ul>\n<li>Nespuštěno proti živému agentovi na žádné ze čtyř platforem. Každý handler vychází z dokumentace dané platformy, jak byla přečtena 14. prosince 2026.</li>\n<li>Retell a Vapi podepisují nebo ověřují své požadavky způsoby, které si nastavujete, takže předejte funkci <code>verify</code>. Retell podepisuje surové tělo požadavku.</li>\n<li>ElevenLabs upozorňuje, že klientské nástroje může uživatel vidět a měnit. U nich je stopa záznamem, ne kontrolou.</li>\n<li>Stopa ukazuje, o co byl váš server požádán a co odpověděl. Neukazuje, co řekl volající, a nedokládá, že odpověď nástroje byla pravdivá.</li>\n<li>Balíček je zatím soukromý. Přebírá stránku se záznamem z pluginu pro Twilio a než bude zveřejněn kterýkoli z nich, obě budou sdílet společný základní balíček.</li>\n</ul>\n<p>Všechny integrace na jednom místě: <a href=\"/integrations.html\">Integrace</a>.</p>\n<p class=\"small\">VERNOT zatím není ve verzi 1.0 a prošel jen interní kontrolou, externí audit dosud nemá.</p>",
+ "faq": [
+  [
+   "Které hlasové platformy podporuje?",
+   "Vapi, Retell, Deepgram Voice Agent a ElevenLabs Agents. Každá má malý handler, který přečte zprávu o volání nástroje v tvaru dané platformy, spustí váš nástroj a vrátí odpověď v tvaru, který platforma očekává."
+  ],
+  [
+   "Ukládá telefonní číslo nebo to, co bylo řečeno?",
+   "Ne. Podepsané zprávy obsahují solené otisky (digesty) argumentů a výsledků. Označení volajícího je HMAC s tajným klíčem, který držíte vy, a číslo se nikdy nepodepisuje ani neukládá. Sdílitelná kopie neobsahuje hodnoty ani soli a přesto se ověří."
+  ],
+  [
+   "Bylo to testováno na skutečných hovorech?",
+   "Zatím ne. Je testováno proti zdokumentovaným tvarům zpráv každé platformy. Dokumentace ElevenLabs neuvádí, jaké id webhook nástroj posílá, takže si ho přidáte sami."
+  ],
+  [
+   "Umí hovor zablokovat nebo schválit?",
+   "Ne v otevřené sadě. Má jediný hook, beforeTool, který běží po podepsání volání a před nástrojem. Pokud váš kód v něm vyhodí výjimku, nástroj se nespustí a chyba se podepíše jako výsledek. Pozastavení a schvalování jsou součástí placené brány (gateway)."
+  ]
+ ]
+}

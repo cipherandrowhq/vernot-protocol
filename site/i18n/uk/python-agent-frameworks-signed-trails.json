@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Підписані сліди для OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen і Vercel AI SDK",
+  "seoTitle": "Підписуйте виклики інструментів ШІ-агентів в OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen і Vercel AI SDK",
+  "description": "Один рядок на фреймворк: кожен виклик інструмента, результат і підсумкову відповідь підписує ключ агента ML-DSA-44, вони зв'язуються в ланцюг і, за бажанням, штампуються. Обгортки Python для OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen і LangChain; TypeScript для Vercel AI SDK.",
+  "summary": "Лишайте свій фреймворк. Додайте один рядок, і кожен виклик інструмента підписується.",
+  "tldr": "<p>Починаючи з VERNOT 0.2.0, SDK Python має однорядкові обгортки для OpenAI Agents SDK, CrewAI, Agent Development Kit від Google, LlamaIndex, AutoGen і LangChain, а SDK TypeScript додає Vercel AI SDK. Кожна записує кожен виклик інструмента, результат і підсумкову відповідь як підписаний запис ланцюга сліду. З <code>stamp=\"required\"</code> більшість із них зупиняє запуск інструмента, якщо його виклик не вдалося проштампувати.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Кожна пише той самий формат підписаного сліду, тож слід із будь-якого фреймворку перевіряється через <code>verify_trail</code>. Хуки CrewAI діють на весь процес: поки вони встановлені, вони бачать кожну команду в процесі.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Кожен <code>execute</code> інструмента обгортається, тож виклик підписується до запуску інструмента. Інструменти без <code>execute</code> проходять без змін.</p>\n\n<h2>Що підписується</h2>\n<ul>\n<li>Кожен виклик інструмента з аргументами, кожен результат чи помилка, передачі керування там, де вони є у фреймворку, і підсумкова відповідь.</li>\n<li>Кожен запис називає попередній за хешем, тож пропущений чи переставлений запис видно.</li>\n<li>Додайте <code>redactable=True</code>, щоб підписувати дайджести замість значень, як в <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">аудиті без PII</a>.</li>\n</ul>\n<p>Почніть з <code>pip install vernot</code> або <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Які фреймворки?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 і новіші, а також LangChain і LangGraph. TypeScript: Vercel AI SDK v5 і новіші, LangChain.js та OpenAI Agents SDK."
+    ],
+    [
+      "Чи змінюю я код свого агента?",
+      "Ні. Кожна обгортка це хук, плагін, колбек чи обгортка інструмента, які фреймворк уже підтримує."
+    ],
+    [
+      "Чи може це зупинити запуск інструмента?",
+      "Так, з stamp=\"required\", для кожної обгортки, окрім AutoGen. AutoGen записується з потоку повідомлень, який не може зупинити інструмент до запуску; для цього обгорніть функції інструментів у signed_tool."
+    ],
+    [
+      "Як перевірити слід?",
+      "verify_trail у Python або verifyTrail у TypeScript, офлайн, за публічним ключем агента."
+    ]
+  ]
+}

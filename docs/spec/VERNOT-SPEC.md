@@ -280,6 +280,7 @@ inclusive of `X`, counting from 0. `len(X)` is the length of `X` in bytes.
 | NQ version 3 | `0x12` | HashML-DSA-44, to one recipient | none | Optional, large messages (Section 8.4) |
 | NQ version 4 | `0x13` | Composite ML-DSA-44 + Ed25519, to one recipient | none | Optional, hybrid (Section 8.5) |
 | NQ versions 5, 6 | `0x16`, `0x17` | ML-DSA-65, ML-DSA-87, to one recipient | none | Optional, higher security levels (Section 8.8) |
+| NQ version 7 | `0x18` | SLH-DSA-SHAKE-128f, to one recipient | none | Optional, hash-based backup (Section 8.9) |
 | Signed VERNOT-J (`SJ1`) | `{` (JSON) | ML-DSA-44 or composite, to one recipient | none | Signed messages people and models read (Section 6.6) |
 | BQE suite `0x04` | `0x08` | HashML-DSA-44, to one recipient | X-Wing, AES-256-GCM, padded | Optional, large messages (Section 9.7) |
 | BQE suite `0x05` | `0x08` | Composite ML-DSA-44 + Ed25519, to one recipient | X-Wing, AES-256-GCM, padded | Optional, hybrid (Section 9.8) |
@@ -500,6 +501,8 @@ valid for every decoder.
 | `0x15` | VERNOT-NS, stream signed (optional, Section 8.7) |
 | `0x16` | VERNOT-NQ version 5, ML-DSA-65 (optional, Section 8.8) |
 | `0x17` | VERNOT-NQ version 6, ML-DSA-87 (optional, Section 8.8) |
+| `0x18` | VERNOT-NQ version 7, SLH-DSA-SHAKE-128f (optional, Section 8.9) |
+| `0x19`, `0x1A`, `0x1B` | Reserved for NQ versions 8 to 10, other SLH-DSA sets (Section 8.9). Not defined: a verifier refuses them as `unknown_version` |
 | `0x02`, `0x03`, `0x0A`, `0x10` | Used by encodings outside this document |
 
 A binary VERNOT message starts with its version byte. A VERNOT-J message is a
@@ -893,7 +896,7 @@ envelope as Section 6.3 with `format` `"SJ1"`:
 `message` has exactly the members `id`, `type`, `content`, `confidence`,
 `metadata` and `timestamp` of Section 4: no `signature` (digest) and no
 `attachments` (Section 15.12). `alg` is `"ML-DSA-44"`, `"MLDSA44-Ed25519"`,
-`"ML-DSA-65"` or `"ML-DSA-87"` (Section 8.8), and MUST equal the signer
+`"ML-DSA-65"`, `"ML-DSA-87"` (Section 8.8) or `"SLH-DSA-SHAKE-128f"` (Section 8.9), and MUST equal the signer
 record's `algorithm` (`key_mismatch`).
 
 ```
@@ -902,6 +905,7 @@ sig = ML-DSA-44.Sign(sk, S, ctx = UTF8("vernot-sj-v1"))         (alg ML-DSA-44, 
 sig = Composite-ML-DSA.Sign(sk, S, ctx = UTF8("vernot-sj-v1"))  (alg MLDSA44-Ed25519, 2,484 bytes)
 sig = ML-DSA-65.Sign(sk, S, ctx = UTF8("vernot-sj-v1"))         (alg ML-DSA-65, 3,309 bytes)
 sig = ML-DSA-87.Sign(sk, S, ctx = UTF8("vernot-sj-v1"))         (alg ML-DSA-87, 4,627 bytes)
+sig = SLH-DSA-SHAKE-128f.Sign(sk, S, ctx = UTF8("vernot-sj-v1")) (alg SLH-DSA-SHAKE-128f, 17,088 bytes)
 ```
 
 `S` is the JCS [RFC8785] form of the six members above, whatever order or white
@@ -1413,6 +1417,63 @@ context. On a 4-core server, pure JavaScript (noble) signs in about 3.8, 6.8
 and 8.1 ms and verifies in about 1.2, 1.7 and 2.8 ms for ML-DSA-44, -65 and
 -87 respectively; native code is faster.
 
+### 8.9 Version 7: SLH-DSA, a hash-based backup (optional)
+
+ML-DSA, at every level, rests on lattice problems. If those were ever broken,
+every ML-DSA key would fall together. SLH-DSA [FIPS205] is a signature whose
+security rests only on hash functions, so it is a second, unrelated assumption.
+A party that wants that backup MAY use an SLH-DSA-SHAKE-128f key. It is not a
+stronger level: it is NIST category 1, below ML-DSA-44's category 2. Its value
+is that it would still stand if the lattice assumption did not. The layout is
+Section 8.3 with:
+
+| Version | Byte | Algorithm | Context | Public key | Signature |
+|---|---|---|---|---|---|
+| 7 | `0x18` | SLH-DSA-SHAKE-128f | `vernot-nq-v7` | 32 bytes | 17,088 bytes |
+
+```
+P       = VERNOT-N encoding of the message without its last 32 bytes, with P[0] = 0x18
+key_id  = SHA256(signer public key)                       32 bytes
+sig     = SLH-DSA-SHAKE-128f.Sign(sk, P || to || key_id, ctx = UTF8("vernot-nq-v7"))
+wire    = P || to || key_id || sig
+```
+
+The signature is the pure (not pre-hash) SLH-DSA signature of FIPS 205 with the
+context string above. A signer MAY use hedged (randomized) signing; a verifier
+cannot tell and does not need to. The secret key is a 48-byte seed (`SK.seed ||
+SK.prf || PK.seed`) from which the key pair is derived. The signer's record
+MUST have `algorithm` `"SLH-DSA-SHAKE-128f"` for version 7 (`key_mismatch`).
+As in Section 8.8, the key signs only its own version and SJ1 (a registry gives
+it `["NQ7", "SJ1"]`), a verifier MUST refuse any other format under it
+(`format_not_allowed`), and no BQE suite, batch (8.6) or stream (8.7) signing is
+defined for it.
+
+The cost is size and signing time. A signature is 17,088 bytes, seven times an
+ML-DSA-44 signature. On a 4-core server, pure JavaScript (noble) signs in about
+0.45 s and verifies in about 27 ms, against 3.8 ms and 1.2 ms for ML-DSA-44. A
+slower, smaller parameter set (SLH-DSA-SHAKE-128s, 7,856 bytes, several
+seconds to sign) is not defined here. The hosted registry does not register
+SLH-DSA keys in this draft; a verifier with the key pinned (Section 12.1) can
+verify NQ7 and SJ1.
+
+### 8.9.1 Reserved codes for other SLH-DSA sets
+
+The version bytes below are reserved so that a later draft can define the
+other FIPS 205 SHAKE sets without taking a byte that something else has
+used. Nothing is defined for them: no layout, no key record `algorithm`
+value and no signing context in force. Their contexts are listed as planned
+in `formats-frozen.json`. A sender MUST NOT produce them and a verifier
+refuses them as `unknown_version` until a draft defines them.
+
+| Version | Byte | Set | Planned context | Public key | Signature | Why it may be wanted |
+|---|---|---|---|---|---|---|
+| 8 | `0x19` | SLH-DSA-SHAKE-128s | `vernot-nq-v8` | 32 bytes | 7,856 bytes | Smaller signatures, where a signature may take seconds. About 9 s in the JavaScript reference code. |
+| 9 | `0x1A` | SLH-DSA-SHAKE-192f | `vernot-nq-v9` | 48 bytes | 35,664 bytes | Category 3, to match ML-DSA-65 policies. |
+| 10 | `0x1B` | SLH-DSA-SHAKE-256f | `vernot-nq-v10` | 64 bytes | 49,856 bytes | Category 5, to match ML-DSA-87 and CNSA 2.0 style policies. |
+
+Only SLH-DSA-SHAKE-128f (Section 8.9) is built. The others are defined when a
+party's policy asks for them.
+
 ## 9. VERNOT-BQE: signed and encrypted encoding
 
 ### 9.1 Suite 0x02 layout (supported)
@@ -1823,10 +1884,24 @@ item of a batch as it checks a single attestation, and refuses the whole
 batch if the batch signature does not verify.
 
 Receipts after revocation. Once the attester key or the log key is revoked, a
-verifier MUST NOT rely on the log's own signed time. It accepts a receipt only
-with an inclusion proof under a checkpoint it pinned earlier (or got from a
-monitor) dated before the revocation, and it refuses any checkpoint dated at or
-after the log key's revocation. A receipt attested at or after the signer
+verifier MUST NOT rely on the log's own signed time. Let the cutoff be the
+earliest `compromised_since` or `revoked_at` of the two keys. It accepts a
+receipt only with one of:
+
+1. an inclusion proof under a checkpoint it pinned earlier (or got from a
+   monitor) dated before the cutoff; or
+2. a public timestamp anchor (Section 10.5), valid under the verifier's own TSA
+   pins, whose earliest accepted TSA `genTime` is before the cutoff, over a
+   checkpoint verified under the log's key that holds the receipt's leaf
+   (directly, or through a consistency proof from the receipt's tree), and
+   that meets the dating rules of Section 10.5.
+
+The anchor's time comes from at least two independent TSAs, not from the
+operator's keys, so it shows the leaf existed before the keys could be
+misused. A verifier MUST NOT accept the log's checkpoint time, `attested_at`,
+or an anchor dated at or after the cutoff for this. It refuses any checkpoint
+dated at or after the log key's revocation. Operators SHOULD set
+`compromised_since` conservatively: an anchor is only as good as that time. A receipt attested at or after the signer
 key's `compromised_since` (Section 12.4) proves nothing about that message.
 
 Custody. The attester and the log MUST hold separate keys, and SHOULD run as
@@ -2553,6 +2628,53 @@ A verifier that cannot reach its resolver MUST fail closed in live mode (it
 treats the key as unknown) and MAY use its last synced feed in archive mode.
 Webhooks or other push notices are optional and never replace the pull check.
 
+#### 12.4.1 Registry snapshot (draft)
+
+This subsection is a draft. It adds no new signed input: it bundles signed
+objects defined above so an offline or air gapped verifier can carry key
+status across a gap and refuse it once it is too old.
+
+A registry snapshot is a JSON object:
+
+```
+{ "v": 1,
+  "signers": [ <signed record>, ... ],
+  "revocation_feed": [ <feed page>, ... ] }
+```
+
+- `signers`: signed records as a lookup answers them (Section 12.4), each
+  signed by the registry key under `vernot-registry-v1`.
+- `revocation_feed`: the revocation feed from `since` 0, every page in order,
+  each with its checkpoint signed by the revocation log key under
+  `vernot-checkpoint-v1`.
+
+The snapshot's date is the `vernot-time` of its last feed checkpoint. A
+verifier that uses a snapshot:
+
+1. pins the registry key and the revocation log key (and origin) out of band;
+   it never takes them from the snapshot;
+2. is configured with a maximum age `M`, and MUST refuse the snapshot if the
+   date is more than `M` before its clock or more than 5 minutes after it;
+3. MUST refuse the whole snapshot, not skip the entry, if a signed record does
+   not verify under the pinned registry key, a member of `signers` is not a
+   signed record, or any feed page fails the feed client checks of Section
+   12.4 (checkpoint signature and origin, consistency, inclusion, entry
+   encoding);
+4. applies every revocation in the feed to signer and attester keys (the
+   earliest `revoked_at` and `compromised_since` win) and judges each key at
+   the trusted time of Section 10.4, as in archive mode.
+
+A signed record in a snapshot is judged as of its `issued_at`; its 5 minute
+freshness rule does not apply, because revocations after `issued_at` reach the
+verifier through the feed, and the feed is what `M` dates. A key revoked after
+the snapshot's date is not known to the verifier; `M` bounds how long that
+can last. Refusal is fail closed: the verifier treats every key as unknown.
+
+The reference CLI writes one with `vernot snapshot pull --trust <trust.json>
+--signer <key_id>` and checks receipts with `vernot verify receipt|dir ...
+--snapshot <file> --max-age <age>` (TypeScript and Python give the same
+results).
+
 ### 12.5 Discovery over MCP and A2A
 
 Discovery tells an agent which key an agent claims. It never makes that key
@@ -3192,7 +3314,7 @@ in Section 14 when the attested wire itself fails to decode.
 | `bad_inclusion` | The inclusion proof does not hold, or the checkpoint predates `attested_at` |
 | `bad_timestamp` | The checkpoint is more than the MMD after `attested_at` |
 | `log_revoked` | The log key was revoked at or before the checkpoint time |
-| `unanchored_after_revocation` | After a log revocation, no pinned checkpoint from before it holds the entry |
+| `unanchored_after_revocation` | After an attester or log key revocation, neither a pinned checkpoint nor a TSA anchor from before it holds the entry |
 | `unanchored` | An outside anchor was required and none was given |
 | `anchor_no_checkpoint` | The anchor names no checkpoint the receipt can use |
 | `anchor_bad_inclusion` | The entry is not in the anchored checkpoint |
@@ -3465,6 +3587,28 @@ Residual risks:
 The pins trust the named TSAs to keep their keys and clocks; requiring two
 distinct pins limits the damage of one TSA failing.
 
+### 15.15 Receipt link acknowledgements (informative)
+
+Receipt links are a feature of the reference operator (a closed product built
+on this protocol, not part of it), described here only so that readers do not
+take an acknowledgement for more than it is. A sender shares a link to a
+stamped record, and whoever holds the link can acknowledge it. An
+acknowledgement is not a VERNOT message and is not defined by this document.
+
+- It shows only that someone holding the link asked the operator to record an
+  acknowledgement, and the time the operator recorded. It is not a signature
+  and does not identify the person; anyone the link was forwarded to can
+  acknowledge it.
+- The key after `#` in the link never reaches the operator. An
+  acknowledgement secret is derived from it with HKDF-SHA-256. When the link
+  is made, the operator stores only the SHA-256 of that secret, and it records
+  an acknowledgement only when the secret presented hashes to that value.
+- An optional name is encrypted (AES-256-GCM) under a key derived from the
+  link key before it is sent, so the operator stores a time and ciphertext,
+  not the name.
+- A link keeps at most 20 acknowledgements. Acknowledging needs no account
+  or API key and is not charged.
+
 ## 16. Privacy considerations
 
 `key_id`, type, confidence, size and timing are visible to anyone on the path,
@@ -3485,13 +3629,13 @@ This section follows [RFC7942] and will be removed before publication.
 
 - Organization: Cipher & Row.
 - Description: `src/vernot/` in the VERNOT open repository. VERNOT-J and
-  canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4, BQE suites `0x02` to
+  canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4 and 7, BQE suites `0x02` to
   `0x05`, the JSON envelope, the replay store, `receiveVernot` (Section 13),
   the MCP and A2A bindings including signed A2A streaming (Sections 6.4 and
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.3.0.
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.4.0.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
   18). Internal review and several rounds of blind review; no independent
   audit yet. Witness cosigning was tested against a running `litewitness`
@@ -3506,10 +3650,10 @@ This section follows [RFC7942] and will be removed before publication.
 
 - Organization: Cipher & Row.
 - Description: `kit/vernot-py/` in the same repository. VERNOT-J, canonical
-  VERNOT-J, N, NQ versions 2 and 4, SJ1, the JSON envelope, the replay store,
+  VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the `slh` extra), SJ1, the JSON envelope, the replay store,
   the MCP and A2A bindings (including streaming), BQE suites `0x03` and
   `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.3.0.
+  provenance and human approvals. Published as PyPI `vernot` 0.4.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
@@ -3540,7 +3684,8 @@ Section 8.3) and BQE suite `0x03` (Section 9.5). Done in this draft: the optiona
 pre-hash formats, NQ version 3 (`0x12`, Section 8.4) and suite `0x04` (Section
 9.7). Done in this draft: canonical VERNOT-J (Section 6.1), signed VERNOT-J
 (SJ1, Section 6.6), the hybrid NQ version 4 (`0x13`, Section 8.5) and the
-hybrid BQE suite `0x05` (Section 9.8). Planned:
+hybrid BQE suite `0x05` (Section 9.8). Done in this draft: NQ version 7 (`0x18`), the
+optional hash-based SLH-DSA-SHAKE-128f key (Section 8.9). Planned:
 
 - **N version 2:** an array tag; `digest_v2` (Section 6.2).
 - **Stronger composites:** ML-DSA-65 + Ed25519 for parties that require
@@ -3610,7 +3755,7 @@ protocol, not part of it) already sign messages that carry these metadata keys:
 `vernot.effect`, `vernot.payload_sha256`, `vernot.approval`,
 `vernot.approval_via`, `vernot.decision`, `vernot.reason`, `vernot.flight`,
 `vernot.revoke`, `vernot.root_intent`, `vernot.event`, `vernot.tool_key`,
-`vernot.adapter`, `vernot.agent_report` and `vernot.plan_draft`. This
+`vernot.adapter`, `vernot.agent_report`, `vernot.plan_draft` and `vernot.agent`. This
 document does not define their values. Other senders MUST NOT use these names;
 a receiver handles them like any reserved key above. A later version that
 defines one of them keeps the meaning it has today.
@@ -3807,6 +3952,7 @@ move to a reverse DNS prefix under the VERNOT domain.
 - [FIPS180-4] NIST, Secure Hash Standard (SHS), FIPS 180-4, 2015.
 - [FIPS203] NIST, Module-Lattice-Based Key-Encapsulation Mechanism Standard, FIPS 203, 2024.
 - [FIPS204] NIST, Module-Lattice-Based Digital Signature Standard, FIPS 204, 2024.
+- [FIPS205] NIST, Stateless Hash-Based Digital Signature Standard, FIPS 205, 2024.
 - [SP800-38D] NIST, Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC, SP 800-38D, 2007.
 - [RFC2119] Bradner, S., Key words for use in RFCs to Indicate Requirement Levels, BCP 14, RFC 2119.
 - [RFC8174] Leiba, B., Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words, BCP 14, RFC 8174.

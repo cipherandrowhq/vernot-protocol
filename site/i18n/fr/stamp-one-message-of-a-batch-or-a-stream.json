@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Cacheter un message d'un lot ou d'un flux",
+  "seoTitle": "Cacheter un message d'un lot ou d'un flux VERNOT : wires de cachet, stampMany et ce que coûte chaque message",
+  "description": "VERNOT 0.3.0 peut cacheter un message d'un lot (NB) ou d'un flux (NS) comme son propre reçu. Comment une trame de flux, qui n'a pas de signature propre, est attestée, et comment stampMany et stamp_many l'envoient.",
+  "summary": "Un message de lot se suffit déjà à lui-même. Une trame de flux a besoin d'une wire de cachet qui porte la chaîne qu'un point de contrôle signe.",
+  "tldr": "<p>Un reçu couvre un message. Un message de lot (NB) est une wire autonome, il est donc cacheté comme n'importe quelle autre. Une trame de flux (NS) n'a pas de signature propre, seulement la chaîne de hachages qu'un point de contrôle ultérieur signe : l'expéditeur construit donc une wire de cachet de flux (<code>0x15 0x04</code>) qui porte le point de contrôle, la valeur de chaîne avant la trame, la trame et les hachages des trames suivantes. L'attesteur vérifie la chaîne par rapport à la signature du point de contrôle. <code>stampMany</code> (TypeScript) et <code>stamp_many</code> (Python) envoient jusqu'à 100 wires par requête. Chaque message consigné est un cachet facturé.</p>",
+  "body": "\n<h2>Pourquoi une trame de flux a besoin de sa propre wire</h2>\n<p>Un message de lot (NB) porte son en-tête, son chemin d'inclusion, la signature du lot et son corps : il se suffit à lui-même et est attesté comme n'importe quelle wire. Une trame de flux (NS) non. Elle n'a pas de signature propre, seulement la chaîne de hachages qu'un point de contrôle ultérieur signe.</p>\n<p>Pour cacheter une trame, l'expéditeur construit une wire de cachet de flux, <code>0x15 0x04</code> : le point de contrôle signé, l'indice de la trame, la valeur de chaîne qui la précède, le corps de la trame, et le SHA-256 de chaque trame suivante jusqu'au nombre de trames du point de contrôle. Une trame est couverte par le premier point de contrôle situé à sa hauteur ou après elle.</p>\n\n<h2>Ce que vérifie l'attesteur</h2>\n<ol>\n<li>La clé est ML-DSA-44 et son enregistrement liste <code>NS</code> dans ses formats.</li>\n<li>Le SHA-256 de la clé publique est égal à l'identifiant de clé du point de contrôle.</li>\n<li>La signature du point de contrôle est valide.</li>\n<li>La chaîne, recalculée à partir de la valeur de chaîne avant la trame et des hachages suivants, est égale à la chaîne du point de contrôle.</li>\n<li>La trame se décode, n'est pas d'un type d'action, et son heure n'est pas antérieure au début du flux moins 30 secondes.</li>\n</ol>\n<p>Modifiez la trame, son indice, une trame suivante ou le point de contrôle, et la chaîne ou la signature échoue. Le reçu consigne l'historique, pas l'autorisation d'agir : il n'exécute ni les contrôles de rejeu ni l'état du flux.</p>\n\n<h2>Les envoyer</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Jusqu'à 100 wires tiennent dans une requête ; au-delà, elles partent en plusieurs requêtes dans l'ordre, en s'arrêtant à la première qui n'est pas cachetée. Chaque nouveau message est un cachet, et le renvoi d'un message que VERNOT Cloud a déjà cacheté renvoie son reçu d'origine.</p>\n\n<h2>Limites</h2>\n<ul>\n<li><code>stamp-many</code> est une route de VERNOT Cloud. Le code ouvert construit les wires et ne contrôle rien de la facturation.</li>\n<li>Gardez les wires que vous cachetez. Un reçu contient une empreinte, et un cachet de flux n'est vérifiable qu'avec la trame.</li>\n<li>Les vecteurs de test se trouvent dans <code>test-vectors/vernot-stream-stamp.json</code>. La spécification est la section 10.4.4, qui reste un brouillon.</li>\n</ul>\n<p>Pour aller plus loin : <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">ce qu'un cachet prouve</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">cacheter sans bloquer l'agent</a>.</p>",
+  "faq": [
+    [
+      "Un lot reçoit-il un reçu, ou un par message ?",
+      "Un par message. Chaque message d'un lot ou d'un flux que vous cachetez est son propre reçu, et chaque message consigné est un cachet facturé."
+    ],
+    [
+      "Pourquoi une trame de flux a-t-elle besoin d'une wire particulière ?",
+      "Une trame n'a pas de signature propre. Son autorité vient de la chaîne de hachages qu'un point de contrôle signé ultérieur couvre. La wire de cachet porte le point de contrôle et la chaîne pour que l'attesteur puisse vérifier la trame sans le reste du flux."
+    ],
+    [
+      "Combien de trames une wire de cachet peut-elle couvrir ?",
+      "L'indice de la trame et le nombre de trames du point de contrôle peuvent différer d'au plus 256, ce qui est la limite d'attente du format de flux."
+    ],
+    [
+      "Et si une wire de la requête est invalide ?",
+      "Toute la requête est d'abord contrôlée. Une wire invalide, ou un plafond mensuel restant trop bas pour toutes, fait refuser la requête et rien n'est cacheté."
+    ],
+    [
+      "stampMany est-il mis en file d'attente en arrière-plan ?",
+      "Non. Si VERNOT Cloud est indisponible, il signale unavailable, et vous renvoyez les mêmes wires."
+    ]
+  ]
+}

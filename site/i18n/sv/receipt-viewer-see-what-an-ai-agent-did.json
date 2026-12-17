@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Kvittovisaren: se vad en AI-agent gjorde, utan kod",
+  "seoTitle": "VERNOT-kvittovisaren: öppna en AI-agents signerade spår i webbläsaren",
+  "description": "Öppna ett VERNOT-spår, ett godkännande eller ett signerat meddelande i webbläsaren och läs det med enkla ord: varje steg, vem som godkände det, vilken modell som kördes och om varje signatur håller. Inget laddas upp.",
+  "summary": "För den som måste läsa spåret, inte skriva koden.",
+  "tldr": "<p>Ett signerat spår är ett bevis, men det är en fil med poster som de flesta inte kan läsa. <a href=\"/receipts.html\">Kvittovisaren</a> på vernot.dev öppnar ett spår, ett godkännande eller ett enskilt signerat meddelande och förklarar det: varje steg som agenten tog, varje persons godkännande eller avslag, modellen som agenten signerade in och om signaturerna, ordningen och den avslutande posten alla håller. Den kontrollerar i din webbläsare och laddar aldrig upp filen.</p>",
+  "body": "\n<h2>Vad den visar</h2>\n<ul>\n<li><strong>Vem som gjorde vad.</strong> Varje signerat steg i ordning: verktygen som användes, vad som kom tillbaka och svaret.</li>\n<li><strong>Vem som godkände det.</strong> Varje ja eller nej, hur personen bekräftade och den enda åtgärd det gäller.</li>\n<li><strong>Vilken modell.</strong> Modellen och versionen som signerades in i varje steg. Prompter visas bara som fingeravtryck.</li>\n<li><strong>Om det håller.</strong> Varje signatur, ordningen, en avslutande post så att inget klipptes bort, och kvitton när de bifogas.</li>\n</ul>\n\n<h2>Prova exemplen</h2>\n<p>Sidan har fem: en godkänd betalning, ett spår som ändrats efter signering, ett verktyg som kördes efter ett nej, ett spår som saknar sitt slut och ett enskilt godkännande. Varje exempel visar hur ett godkänt och ett underkänt resultat ser ut.</p>\n\n<h2>För utvecklare</h2>\n<p>Visaren använder samma kontroller som <code>verifyTrail</code> i SDK:t. För ett enskilt meddelande i detalj, använd <a href=\"/checker.html\">kontrollverktyget</a>.</p>",
+  "faq": [
+    [
+      "Laddas min fil upp?",
+      "Nej. Kontrollen körs i din webbläsare. Bara nyckel-id:n slås upp, och en delningslänk behåller filen efter #, som webbläsare inte skickar."
+    ],
+    [
+      "Vad kan den öppna?",
+      "En spårfil (en post per rad), ett JSON-paket med poster och nycklar, ett godkännande eller ett signerat meddelande i hex eller base64."
+    ],
+    [
+      "Visar den dolda värden?",
+      "Nej. Värden som agenten bara signerade som fingeravtryck förblir dolda."
+    ],
+    [
+      "Kan jag kontrollera mot min egen nyckel?",
+      "Ja. Klistra in en publik ML-DSA-44-nyckel för att kontrollera ett spår innan dess nyckel är registrerad. En fastlåst nyckel har ingen återkallelsestatus."
+    ]
+  ]
+}

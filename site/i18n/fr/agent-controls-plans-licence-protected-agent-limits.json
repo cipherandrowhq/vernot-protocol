@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Plans des Agent Controls : la limite Free de 3 agents protégés et la licence signée que votre passerelle vérifie",
+  "seoTitle": "Agent Controls : plans et limites, 3 agents protégés gratuits, licence signée vérifiée par la passerelle",
+  "description": "Comment le plan limite les Agent Controls : Free protège 3 agents par mois, et votre passerelle vérifie une licence VERNOT Cloud signée pour le plafond d'agents, les adaptateurs de rollback et vos propres clés.",
+  "summary": "Free protège 3 agents par mois. Une licence signée de VERNOT Cloud indique son plan à votre propre passerelle, qui l'applique hors ligne.",
+  "tldr": "<p>Les Agent Controls tournent dans votre propre passerelle, donc Cloud ne peut pas bloquer un appel lui-même. À la place, chaque rapport accepté renvoie une licence signée valable 14 jours. Elle indique le plan, le nombre d'agents protégés par mois que la passerelle peut surveiller et vos modules complémentaires. La passerelle vérifie la signature avec une clé publique que vous épinglez et applique elle-même les limites. Free protège 3 agents par mois ; le paiement à l'usage n'a pas de plafond ; Enterprise en inclut 50 et ajoute, avec le Control pack, les adaptateurs de rollback et vos propres clés (BYOK).</p>",
+  "body": "\n<h2>Fonctionnement</h2>\n<p>Renseignez <code>cloud.licenceKey</code> dans la configuration du sidecar avec la clé publique de licence affichée sur la page Agent Controls de votre tableau de bord. Chaque rapport envoyé par votre passerelle à VERNOT Cloud revient avec une licence signée. Le sidecar la vérifie hors ligne avec cette clé.</p>\n<h2>Ce qui est limité</h2>\n<ul>\n<li><b>Agents protégés :</b> un agent qui fait au moins un appel contrôlé dans le mois compte. Un nouvel agent au-delà du plafond est refusé avec <code>402 licence_agent_cap</code>.</li>\n<li><b>Adaptateurs de rollback :</b> autant que la licence en accorde. Revenir en arrière sur des enregistrements déjà présents fonctionne toujours, même après une rétrogradation.</li>\n<li><b>Vos propres clés (BYOK) :</b> la délégation depuis votre clé racine doit figurer dans le plan. Le kill switch sur vos racines reste gratuit.</li>\n</ul>\n<h2>Limites</h2>\n<ul>\n<li>Une passerelle sans la clé épinglée n'est pas plafonnée : elle n'est liée à aucun plan.</li>\n<li>Les alertes du pare-feu ne sont pas encore développées.</li>\n<li>Revues internes uniquement, pas encore d'audit externe.</li>\n</ul>\n<p>Voir <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obtenir le sidecar</a> et la <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">référence de configuration</a>.</p>",
+  "faq": [
+    [
+      "Que se passe-t-il pour un quatrième agent sur Free ?",
+      "Ses appels sont refusés avec 402 licence_agent_cap, et Cloud n'en enregistre que 3. Passez au paiement à l'usage pour en protéger davantage."
+    ],
+    [
+      "Et si la passerelle ne joint pas Cloud ?",
+      "Sans licence valide, elle fonctionne comme Free et ne bloque jamais d'appels uniquement parce que Cloud est injoignable. Une passerelle démarrée sans la clé de licence épinglée est la passerelle ouverte et n'a pas de plafond."
+    ]
+  ]
+}

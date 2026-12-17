@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Mänskliga godkännanden: en signerad underskrift på en exakt agentåtgärd",
+  "seoTitle": "Godkännanden med människa i loopen för AI-agenter: signerade, bundna till ett verktygsanrop, kontrollerade offline",
+  "description": "Från VERNOT 0.2.0 kan en person signera ett godkännande för ett exakt verktygsanrop. Det anger agenten, åtgärden och hashen av anropet, innehåller inga argument eller anteckningstext och hamnar i agentens signerade spår. En revisor kan kräva ett för varje betalning.",
+  "summary": "Ett godkännande som anger ett exakt anrop, inte kan flyttas till ett annat och som en revisor kan kräva.",
+  "tldr": "<p>\"En person godkände det\" är oftast en rad i en logg. Från VERNOT 0.2.0 kan det vara en signatur. Godkännarens nyckel signerar ett godkännande som anger agenten, åtgärden och SHA-256 av exakt det verktygsanrop som visades för personen. Det hamnar i agentens spår bredvid anropet. En revisor kör <code>verifyTrail</code> med en policy, till exempel \"varje överföring kräver ett godkännande från Jane\", och ett anrop som kördes utan ett misslyckas. Ett godkännande som flyttats till ett annat anrop avvisas.</p>",
+  "body": "\n<h2>Hur det passar in i ett spår</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Med godkännandet på plats är <code>report.ok</code> sant och <code>report.approvals</code> listar vem som godkände vilket anrop. Kör samma överföring utan ett och granskningen rapporterar <code>the tool ran without a verified human approval</code>. Försök fästa Janes godkännande vid en annan överföring och det avvisas: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Godkänna via en app</h2>\n<p>Människor håller sällan signeringsnycklar direkt. Jane utfärdar en delegering till sin godkännandeapp med omfattningen <code>approve:...</code>. Appen signerar åt henne, delegeringen följer med godkännandet och revisorn kontrollerar båda. En delegering att agera låter inte en nyckel godkänna.</p>\n\n<h2>Utanför ett spår</h2>\n<p><code>verifyApproval</code> kontrollerar ett enskilt godkännande, och <code>actionTarget(action, args)</code> bygger hashen som ska godkännas när det inte finns något spår. Python har samma: <code>sign_approval</code>, <code>Trail.approval</code> och <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Begränsningar</h2>\n<ul>\n<li>Signaturen bevisar att godkännarnyckeln signerade, inte att en person läste skärmen. Håll godkännarnycklar bakom en passkey eller liknande.</li>\n<li>Godkännanden kontrolleras mot de godkännarnycklar du anger. Håll den listan i din egen policy, inte i spåret.</li>\n</ul>",
+  "faq": [
+    [
+      "Vad innehåller ett godkännande?",
+      "Godkännarens nyckel-id, agentens nyckel-id, åtgärden, SHA-256 av det godkända anropet, ett beslut, en tid, ett utgångsdatum samt en valfri anledning och metod. Bara hashar: inga argument och ingen anteckningstext."
+    ],
+    [
+      "Kan ett godkännande återanvändas för ett annat anrop?",
+      "Nej. Det anger hashen av ett anrop. Att fästa det vid något annat anrop avvisas med approval_mismatch."
+    ],
+    [
+      "Kan agenten godkänna sina egna åtgärder?",
+      "Inte med en delegering att agera. Att godkänna kräver en delegering vars omfattning börjar med approve:, så en nyckel som får agera kan inte godkänna."
+    ],
+    [
+      "Bevisar det att en person tryckte på knappen?",
+      "Det bevisar att godkännarnyckeln signerade. Om en person låg bakom beror på hur nyckeln hålls, till exempel bakom en passkey på personens enhet."
+    ],
+    [
+      "Hur länge är ett godkännande giltigt?",
+      "Du bestämmer, vanligtvis minuter. Längst kan ett godkännande gälla i 7 dagar."
+    ]
+  ]
+}

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Optional ML-DSA-65 and ML-DSA-87 keys (spec 8.8): own NQ version and SJ1 only."""
+"""Optional ML-DSA-65, ML-DSA-87 and SLH-DSA-SHAKE-128f keys (spec 8.8, 8.9): own NQ version and SJ1 only."""
 import base64
 
 import pytest
@@ -7,7 +7,7 @@ import pytest
 from vernot import Vernot, create_identity, public_record
 from vernot.verify import key_allows_format
 
-LEVELS = [("ML-DSA-65", "NQ5", 0x16), ("ML-DSA-87", "NQ6", 0x17)]
+LEVELS = [("ML-DSA-65", "NQ5", 0x16), ("ML-DSA-87", "NQ6", 0x17), ("SLH-DSA-SHAKE-128f", "NQ7", 0x18)]
 
 
 def msg(i="req_0123456789ab"):
@@ -51,12 +51,12 @@ def test_level_refuses_tamper_relabel_and_other_formats(alg, fmt, version):
     assert not Vernot(a, peers).verify({**e44, "format": fmt, "wire": b64(bytes(w44))}, any_sender=True).verified
     rec = public_record(a)
     assert key_allows_format(rec, fmt) and key_allows_format(rec, "SJ1")
-    for f in ("NQ2", "NQ3", "NQ4", "BQE", "NQ6" if fmt == "NQ5" else "NQ5"):
+    for f in ("NQ2", "NQ3", "NQ4", "BQE", *[x for x in ("NQ5", "NQ6", "NQ7") if x != fmt]):
         assert not key_allows_format(rec, f)
     assert not key_allows_format(public_record(b), fmt)
 
 
-@pytest.mark.parametrize("alg", ["ML-DSA-65", "ML-DSA-87"])
+@pytest.mark.parametrize("alg", ["ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f"])
 def test_level_refuses_bqe_batch_stream(alg):
     a, b = create_identity(alg=alg), create_identity()
     v = Vernot(a, [public_record(b)])

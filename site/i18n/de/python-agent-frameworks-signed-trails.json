@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Signierte Trails für OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen und das Vercel AI SDK",
+  "seoTitle": "KI-Agenten-Tool-Aufrufe signieren in OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen und Vercel AI SDK",
+  "description": "Eine Zeile pro Framework: Jeder Tool-Aufruf, jedes Tool-Ergebnis und die Endantwort werden mit dem ML-DSA-44-Schlüssel des Agenten signiert, verkettet und optional gestempelt. Python-Wrapper für OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen und LangChain; TypeScript für das Vercel AI SDK.",
+  "summary": "Behalten Sie Ihr Framework. Fügen Sie eine Zeile hinzu, und jeder Tool-Aufruf wird signiert.",
+  "tldr": "<p>Ab VERNOT 0.2.0 hat das Python-SDK Ein-Zeilen-Wrapper für das OpenAI Agents SDK, CrewAI, Googles Agent Development Kit, LlamaIndex, AutoGen und LangChain, und das TypeScript-SDK ergänzt das Vercel AI SDK. Jeder hält jeden Tool-Aufruf, jedes Tool-Ergebnis und die Endantwort als signierten, verketteten Trail-Eintrag fest. Mit <code>stamp=\"required\"</code> verhindern die meisten, dass ein Tool läuft, wenn sein Aufruf nicht gestempelt werden konnte.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Jeder schreibt dasselbe signierte Trail-Format, daher lässt sich ein Trail aus jedem Framework mit <code>verify_trail</code> prüfen. Die Hooks von CrewAI gelten prozessweit: Solange sie installiert sind, sehen sie jede Crew im Prozess.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Das <code>execute</code> jedes Tools wird umhüllt, sodass der Aufruf signiert wird, bevor das Tool läuft. Tools ohne <code>execute</code> laufen unverändert durch.</p>\n\n<h2>Was signiert wird</h2>\n<ul>\n<li>Jeder Tool-Aufruf mit seinen Argumenten, jedes Ergebnis oder jeder Fehler, Übergaben, wo das Framework sie hat, und die Endantwort.</li>\n<li>Jeder Eintrag nennt den vorherigen per Hash, sodass ein entfernter oder umgeordneter Eintrag auffällt.</li>\n<li>Fügen Sie <code>redactable=True</code> hinzu, um Digests statt Werte zu signieren, wie im <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">Audit ohne PII</a>.</li>\n</ul>\n<p>Starten Sie mit <code>pip install vernot</code> oder <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Welche Frameworks?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 und später sowie LangChain und LangGraph. TypeScript: Vercel AI SDK v5 und später, LangChain.js und das OpenAI Agents SDK."
+    ],
+    [
+      "Muss ich meinen Agentencode ändern?",
+      "Nein. Jeder Wrapper ist ein Hook, Plugin, Callback oder Tool-Wrapper, den das Framework ohnehin unterstützt."
+    ],
+    [
+      "Kann es verhindern, dass ein Tool läuft?",
+      "Ja, mit stamp=\"required\", für jeden Wrapper außer AutoGen. AutoGen wird aus seinem Nachrichtenstrom aufgezeichnet, der ein Tool nicht vor dem Lauf stoppen kann; umhüllen Sie dafür die Tool-Funktionen mit signed_tool."
+    ],
+    [
+      "Wie prüfe ich einen Trail?",
+      "Mit verify_trail in Python oder verifyTrail in TypeScript, offline, mit dem öffentlichen Schlüssel des Agenten."
+    ]
+  ]
+}

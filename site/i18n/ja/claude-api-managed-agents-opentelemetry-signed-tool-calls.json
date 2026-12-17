@@ -1,0 +1,31 @@
+{
+ "src": "cf9a325ea213",
+ "title": "Claude のツール呼び出しに署名付きレシートを、Claude の OpenTelemetry トレースにリンクして",
+ "seoTitle": "署名付き VERNOT レシートによる Claude API と Managed Agents のトレーシング",
+ "description": "Anthropic SDK は、リクエストとツール実行ごとに OpenTelemetry の span を出力するようになりました。1 つのラッパーが Claude の各ツール呼び出しに VERNOT で署名し、レシートと span を双方向にリンクします。",
+ "summary": "Claude のツール span は、何が実行されたかを示すようになりました。その横の署名付きレシートは、それをあなたのトレースを読めない相手にも示します。",
+ "tldr": "<p>Anthropic SDK は、Claude API と Managed Agents のセッションについて、送信するすべてのリクエストとツールランナーが実行するすべてのツールの OpenTelemetry span を出力し、トレースコンテキストを API に送れます。<code>vernotClaudeTools</code>(Python では <code>vernot_claude_tools</code>)は、どちらのツールランナーに渡すツールもラップします。各呼び出しと結果はエージェントの鍵で署名され、ツール span の ID は署名に含まれ、レシート ID はツール span に戻されます。ツールランナーごとに 1 行で、ツールの変更は不要です。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>場所</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">署名された各呼び出しと結果の中</th><td><code>vernot.trace_id</code>、<code>vernot.span_id</code>(Claude のツール span)、<code>vernot.tool_use_id</code>、そして渡した場合は <code>vernot.claude_session_id</code></td></tr>\n<tr><th scope=\"row\">Claude のツール span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、<code>vernot.receipt_id</code>、<code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">ベストエフォートのスタンプ</th><td>ツールが待つことはありません。各レシートはツール span の下に完了済みの <code>vernot.receipt</code> span として届きます</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud に送られるもの</th><td>ブラインドスタンプ:鍵 ID、64 バイトのダイジェスト、署名。trace id やツール引数は含みません</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>Claude のトレースが示すようになったこと</h2>\n<p>tracer provider を登録すると、Anthropic SDK はリクエストごとに <code>anthropic.messages.create</code> を、ツールランナーが実行するツールごとに <code>anthropic.custom_tool_use &lt;name&gt;</code> を出力し、tool use id を <code>gen_ai.tool.call.id</code> として含めます。また、トレースコンテキストを <code>traceparent</code> ヘッダーで API に送るため、API トレーシングが有効なら、Managed Agents のターンに対する Anthropic 自身の span も同じトレースに入ります。エンジニアには何が実行されたかが分かります。しかし顧客、パートナー、監査人にとっては、あなたのトレースストアを信頼しない限り、確認できるものは何もありません。</p>\n\n<h2>1 つのラッパーで双方向に</h2>\n<p class=\"note\">これらのヘルパーは TypeScript と Python の SDK ソースにあり、次の SDK リリースで提供されます。npm と PyPI にはまだありません。公開済みのバージョンは 0.3.0 です。</p>\n<pre><code>import { Trail, Stamper, vernotClaudeTools } from &quot;@vernotprotocol/sdk&quot;;\n\nconst trail = new Trail(v, { stamper, stamp: &quot;required&quot; });\n\n// Messages API\nawait client.beta.messages.toolRunner({\n  model: &quot;claude-opus-5-5&quot;, max_tokens: 1024, messages,\n  tools: vernotClaudeTools([getWeather], trail),\n});\n\n// Managed Agents: the tools your code runs for a session\nconst tools = vernotClaudeTools([lookup], trail, {\n  sessionId: session.id,\n});\nfor await (const call of client.beta.sessions.events.toolRunner(\n  session.id, { tools },\n)) {}</code></pre>\n<p>どちらのツールランナーも、ツール span がアクティブな状態で各ツールを呼び出します。ラッパーはツールの実行前に呼び出しを、実行後に結果を、ハッシュチェーンのトレイルに署名し、span の trace id、span id、tool use id を署名済みメタデータに含めます。その後、trail id、両方の記録のハッシュ、レシート ID をその span に設定します。span からレシートを、レシートから span をたどれます。</p>\n<p><code>stamp: \"required\"</code> の場合、スタンプできない呼び出しは実行されず、ランナーは Claude にツールが失敗したと伝えます。ベストエフォートのスタンプでは、ツールが VERNOT Cloud を待つことはなく、各レシートは Cloud が応答した時点で、ツール span の下の小さな <code>vernot.receipt</code> span として届きます。</p>\n\n<h2>Python</h2>\n<pre><code>from vernot.anthropic import vernot_claude_tools, run_claude_tool_use</code></pre>\n<p><code>client.beta.messages.tool_runner</code> と <code>client.beta.sessions.events.tool_runner</code> 向けに <code>@beta_tool</code> と <code>@beta_async_tool</code> のツールをラップし、SDK が作る span から tool use id を読み取ります。</p>\n\n<h2>テスト方法</h2>\n<p>テストでは、実際の SDK のツールランナーである <code>@anthropic-ai/sdk</code> 1.22.0 と <code>anthropic</code> 2.22.0 を、実際の OpenTelemetry SDK とともに、モックの Claude API とモックの VERNOT Cloud に対して実行します。モデルは呼び出していません。各署名付き記録の trace id が SDK のツール span と一致すること、レシート ID がその span 上にあること、Claude への次のリクエストが同じトレース内の <code>traceparent</code> を持つこと、Cloud に送られたスタンプがブラインドで trace id を含まないことを確認します。</p>\n\n<h2>制限</h2>\n<ul>\n<li>span は証明ではありません。証明は署名付き記録とそのレシートであり、span はそれを指し示すだけです。</li>\n<li>署名されるのは、あなたのコードが実行するツールだけです。Claude 自身のメッセージはこのラッパーでは署名されません。</li>\n<li>VERNOT から span にツールの引数や結果が載ることはありません。Anthropic のコンテンツモードを有効にした場合、それは別の話です。</li>\n<li>Python では tool use id を記録中の span から取得するため、<code>opentelemetry-sdk</code> が必要です。ない場合も記録は署名されますが、ID は含まれません。</li>\n</ul>\n<p>完全ガイド:<a href=\"/claude-opentelemetry.html#claude-api\">Claude と OpenTelemetry で使う VERNOT</a>。以前の記事:<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">オブザーバビリティのログが紛争で通用しない理由</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
+ "faq": [
+  [
+   "Console で Claude API のトレーシングを有効にする必要がありますか？",
+   "いいえ。ラッパーはあなたのプロセス内の SDK 自身のツール span を使います。組織の管理者が有効にする API トレーシングは、Anthropic のサーバー span を同じトレースに追加します。"
+  ],
+  [
+   "Anthropic のクラウドで実行されるツールにも署名しますか？",
+   "いいえ。署名するのは、あなた自身のコードが実行するツール、つまりツールランナーのツールと Managed Agents のカスタムツールです。Anthropic のクラウドで実行される組み込みのエージェントツールセットや MCP ツールは、あなたのコードが実行するものではありません。"
+  ],
+  [
+   "trace id は VERNOT Cloud に届きますか？",
+   "デフォルトのブラインドスタンプでは届きません。ラッパーは、allowTraceIdsToCloud(Python では allow_trace_ids_to_cloud=True)を設定しない限り、stamper がメッセージ全体を送るトレイルを拒否します。"
+  ],
+  [
+   "自分でループを書く場合は？",
+   "runClaudeToolUse(Python では run_claude_tool_use)が、tool_use ブロックまたは agent.custom_tool_use イベントを 1 つ受け取り、execute_tool span の中で関数を実行し、送り返す結果を返します。"
+  ],
+  [
+   "今日から使えますか？",
+   "ラッパーは SDK のソースにあり、次のリリースで提供されます。npm と PyPI の 0.3.0 にはまだ含まれていません。"
+  ]
+ ]
+}

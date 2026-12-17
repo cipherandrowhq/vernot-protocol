@@ -6,10 +6,15 @@ import { PRICE, SITE } from "./site.mjs";
 const n = x => x.toLocaleString("en-US");
 
 export const PAGE_QA = {
+  "gateway.html": [
+    ["What is the VERNOT gateway?", "A free, open source server you run in your own network that signs and checks plain JSON, MCP and A2A traffic with ML-DSA-44, so tools you cannot change get VERNOT signatures without code changes."],
+    ["Can the gateway stop an AI agent from taking an action?", "Yes, with the paid agent controls, for calls that go through your gateway: guardrails, a kill switch on your own key and an intent firewall refuse a call before it is signed or sent. They do not detect prompt injection, and a call that bypasses the gateway is not covered."],
+    ["Can the gateway undo what an agent did?", "Partly. Soft undo holds chosen calls for 10 to 60 seconds so an operator can cancel them, and rewinds a short list of supported writes. It cannot recall a sent email, a payment or anything a third party already acted on."],
+  ],
   "bring-your-own-stack.html": [
     ["Do I need A2A or MCP to use VERNOT?", "No. VERNOT signs and checks messages in your own code, and the signed envelope is plain JSON you can send over any HTTP call, queue or webhook. A2A and MCP bindings are optional."],
     ["Can I use VERNOT from Java, Go or .NET?", "Yes, through the self-hosted gateway. It runs beside your service, holds the agent's key, and signs, checks and stamps for you over local HTTP. The TypeScript and Python SDKs run in process."],
-    ["Is the sandbox needed to test VERNOT?", "No. Signing and checking need no account. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist."],
+    ["Is the sandbox needed to test VERNOT?", (SITE.cloudOpen ? `No. Signing and checking need no account. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives ${n(PRICE.free)} a month.` : `No. Signing and checking need no account. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist. It is separate from the free plan, ${n(PRICE.free)} stamps a month, which starts when VERNOT Cloud opens.`)],
   ],
   "help.html": [
     ["Where do I start with VERNOT?", "With the Quickstart, which signs and checks a first message in a few minutes. For a custom system with no A2A or MCP, follow Bring your own stack."],
@@ -40,7 +45,7 @@ export const PAGE_QA = {
     ["What formats does the spec define?", "VERNOT-J (JSON), VERNOT-N (compact binary), VERNOT-NQ (signed with ML-DSA-44) and VERNOT-BQE (signed and encrypted with X-Wing, HKDF-SHA256 and AES-256-GCM)."],
   ],
   "test-vectors.html": [
-    ["How do I check my VERNOT implementation is correct?", "Run the published test vectors: reproduce every J checksum and N byte string, accept every valid NQ and BQE vector, return the listed result for all 76 negative vectors, and pass the X-Wing vectors."],
+    ["How do I check my VERNOT implementation is correct?", "Run the open conformance suite (npm run conformance, or node conformance/run.mjs with an adapter for your language) and the test vectors: reproduce every J checksum and N byte string, accept every valid NQ and BQE vector, return the listed error code for every must reject vector, and pass the X-Wing vectors."],
     ["Why can't I match ML-DSA signature bytes exactly?", "Signing is hedged (randomised), so the same message signs to different bytes each time. Vectors check signatures by verifying them, not by comparing bytes."],
   ],
   "format-comparison.html": [
@@ -71,7 +76,7 @@ export const PAGE_QA = {
     ["Is the integration review a security audit?", "No. It covers how you use VERNOT only. It is not a security audit of your systems, a penetration test, a certification or a VERNOT mark. The badge means you are listed with Cipher & Row and pass our weekly check."],
   ],
   "early-access.html": [
-    ["When does VERNOT launch?", SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list and we will write when they open.`],
+    ["When does VERNOT launch?", SITE.cloudOpen ? `The open protocol and SDKs are out now, and VERNOT Cloud, the hosted service, is open: sign up at ${SITE.cloud}/ and get API keys at once.` : SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list and we will write when they open.`],
     ["Is there a discount for early customers?", `Yes. The first ${PRICE.founding} paying customers get ${PRICE.foundingPct}% off for 12 months, in return for a logo or a short quote. Then list price, with ${PRICE.noticeDays} days' notice.`],
   ],
 };

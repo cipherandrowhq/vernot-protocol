@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "Provenance model: model mana yang menulis setiap pesan agen",
+  "seoTitle": "Provenance model untuk agen AI: tandatangani model, versi, dan hash prompt ke setiap pesan",
+  "description": "Sejak VERNOT 0.2.0, agen dapat menandatangani provider, ID model, versi, dan SHA-256 prompt-nya ke setiap pesan. Auditor memeriksa setiap catatan terhadap model dan system prompt yang disetujui. Prompt tidak pernah dibawa.",
+  "summary": "Model mana, versi mana, system prompt mana. Ditandatangani ke setiap pesan, diperiksa auditor, prompt tidak pernah dikirim.",
+  "tldr": "<p>Ketika perilaku agen dipertanyakan, pertanyaan pertama sering kali adalah model mana yang menghasilkannya, dan di bawah instruksi apa. Sejak VERNOT 0.2.0, agen menandatangani catatan model kecil ke setiap pesan: provider, ID model, versi, dan SHA-256 dari prompt dan system prompt. Prompt itu sendiri tidak pernah dibawa. Auditor menyebut model dan system prompt yang disetujui, dan <code>verifyTrail</code> menolak setiap catatan yang tidak cocok.</p>",
+  "body": "\n<h2>Apa yang ditandatangani</h2>\n<p>Setiap pesan membawa catatan di bawah <code>vernot.model</code>: provider, ID model, versi opsional, dan SHA-256 dari prompt dan system prompt. Prompt yang berupa daftar pesan di-hash dalam JSON kanonis (RFC 8785).</p>\n\n<h2>Tandatangani, lalu periksa</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Jika agen berjalan pada model dan system prompt yang disetujui, <code>report.ok</code> bernilai true dan <code>report.models</code> mencantumkan apa yang terlihat. Ubah satu kata di system prompt dan pemeriksaan yang sama gagal dengan <code>provenance_mismatch (system_prompt_sha256)</code>. Untuk pesan tunggal, penerima memanggil <code>checkProvenance(msg, approved)</code> setelah memverifikasi.</p>\n\n<h2>Di mana ini membantu</h2>\n<ul>\n<li>Agen keuangan atau klaim yang system prompt-nya memuat aturan: tunjukkan bahwa setiap tindakan berjalan di bawah prompt yang disetujui.</li>\n<li>Peningkatan model: jejak menunjukkan catatan mana berasal dari versi mana.</li>\n<li>Sengketa: mitra melihat model dan hash prompt, bukan prompt-nya.</li>\n</ul>\n\n<h2>Batasan</h2>\n<ul>\n<li>Ini mencatat apa yang dinyatakan agen. Kunci agen yang diretas dapat menyatakan apa saja; lindungi seperti kunci penandatanganan lainnya.</li>\n<li>Prompt yang pendek atau umum dapat ditebak dari hash-nya. Buat system prompt yang spesifik untuk Anda.</li>\n</ul>\n<p>Lihat juga: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">persetujuan manusia</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">buktikan tindakan kepada mitra</a>.</p>",
+  "faq": [
+    [
+      "Apakah prompt dikirim atau disimpan?",
+      "Tidak. Hanya SHA-256-nya yang ditandatangani. Teks prompt tetap bersama Anda."
+    ],
+    [
+      "Bisakah catatan model diubah kemudian?",
+      "Tidak. Catatan ini berada di metadata bertanda tangan, sehingga mengubah, menambah, atau menghapusnya merusak tanda tangan agen, dan tanda terima atas pesan itu juga mencakupnya."
+    ],
+    [
+      "Seperti apa ketidakcocokan itu?",
+      "verifyTrail melaporkan provenance_mismatch dan menyebut bidangnya, misalnya system_prompt_sha256 ketika system prompt berubah."
+    ],
+    [
+      "Apakah ini membuktikan model itu benar-benar berjalan?",
+      "Tidak. Ini adalah apa yang ditandatangani kunci agen. Ini membuktikan model mana yang dinyatakan agen dan bahwa tidak ada yang mengubah catatan itu setelahnya, bukan apa yang berjalan di dalam provider."
+    ],
+    [
+      "Apakah ada di Python?",
+      "Ya: model_provenance, Vernot(model=...), check_provenance, dan verify_trail(model=...)."
+    ]
+  ]
+}

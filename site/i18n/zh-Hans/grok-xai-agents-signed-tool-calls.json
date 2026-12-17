@@ -1,0 +1,27 @@
+{
+ "src": "ccf57c1f339a",
+ "title": "通过 xAI 的 OpenAI 兼容 API，为 Grok 工具调用生成签名回执",
+ "seoTitle": "通过 OpenAI Agents SDK 为 Grok 智能体生成签名 VERNOT 回执",
+ "description": "xAI 通过 OpenAI 兼容 API 提供 Grok，因此 OpenAI Agents SDK 可以运行 Grok 智能体。Agents SDK 的 VERNOT 包装器以同样的方式为其工具调用签名。",
+ "summary": "把 Agents SDK 指向 xAI 的端点，VERNOT 包装器无需新代码即可为 Grok 的工具调用签名。",
+ "tldr": "<p>xAI 通过 OpenAI 兼容 API 提供 Grok。OpenAI Agents SDK 可以用其 chat completions 模型和指向 <code>https://api.x.ai/v1</code> 的 OpenAI 客户端在其上运行智能体。VERNOT 包装器读取的是 Runner 而不是模型，因此 <code>VernotRunHooks</code>（Python）和 <code>withVernotAgents</code>（TypeScript）为 Grok 智能体的工具调用签名的方式，与 OpenAI 模型完全相同。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">如何访问 Grok</th><td>通过 xAI 的 OpenAI 兼容 API：在 base URL 为 <code>https://api.x.ai/v1</code> 的 OpenAI 客户端上使用 Agents SDK 的 chat completions 模型</td></tr>\n<tr><th scope=\"row\">签名的内容</th><td>智能体代码运行的每次工具调用和结果、每次 handoff 以及最终回答，以哈希链连接，并可选择加盖戳记</td></tr>\n<tr><th scope=\"row\">每条工具记录内部</th><td><code>vernot.tool_call_id</code>（Grok 为该调用分配的 ID），以及开启追踪时 Agents SDK 的 trace id 和 function span id</td></tr>\n<tr><th scope=\"row\">新代码</th><td>没有：与 OpenAI 模型相同的 <code>VernotRunHooks</code> 和 <code>withVernotAgents</code></td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>Python</h2>\n<p class=\"note\">这些辅助函数已在 TypeScript 和 Python SDK 源码中，将随下一个 SDK 版本发布。它们尚未上架 npm 或 PyPI；已发布的版本是 0.3.0。</p>\n<pre><code>import os\nfrom openai import AsyncOpenAI\nfrom agents import (\n    Agent, OpenAIChatCompletionsModel, Runner)\nfrom vernot.openai_agents import VernotRunHooks\n\nxai = AsyncOpenAI(\n    base_url=&quot;https://api.x.ai/v1&quot;,\n    api_key=os.environ[&quot;XAI_API_KEY&quot;])\nagent = Agent(\n    name=&quot;pricing&quot;, tools=[quote],\n    model=OpenAIChatCompletionsModel(\n        model=&quot;grok-4&quot;, openai_client=xai))\nhooks = VernotRunHooks(v, stamper=stamper,\n                       stamp=&quot;required&quot;)\nawait Runner.run(agent, &quot;Quote CHI to DAL&quot;,\n                 hooks=hooks)</code></pre>\n<p><code>quote</code> 是您的 <code>@function_tool</code>，<code>v</code> 是您的 <code>Vernot</code>。可以使用 xAI 列出的任何 Grok 模型 ID；我们的测试使用 <code>grok-4</code>。使用 <code>stamp=\"required\"</code> 时，调用未加盖戳记的工具不会运行。</p>\n\n<h2>TypeScript</h2>\n<pre><code>import OpenAI from &quot;openai&quot;;\nimport { Agent, Runner } from &quot;@openai/agents-core&quot;;\nimport * as agents from &quot;@openai/agents-core&quot;;\nimport {\n  OpenAIChatCompletionsModel,\n} from &quot;@openai/agents-openai&quot;;\nimport { withVernotAgents } from &quot;@vernotprotocol/sdk&quot;;\n\nconst xai = new OpenAI({\n  baseURL: &quot;https://api.x.ai/v1&quot;,\n  apiKey: process.env.XAI_API_KEY,\n});\nconst model = new OpenAIChatCompletionsModel(xai, &quot;grok-4&quot;);\nconst agent = new Agent({\n  name: &quot;pricing&quot;, tools: [quote], model,\n});\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();</code></pre>\n<p>记录在运行的同时按顺序签名；由于 SDK 不等待事件监听器，JS 包装器中无法使用 <code>stamp: \"required\"</code>。</p>\n\n<h2>我们如何测试</h2>\n<p>测试用真实的 chat completions 模型和 OpenAI 客户端运行真实的 Runner（<code>@openai/agents-core</code> 和 <code>@openai/agents-openai</code> 0.23.2 配合 <code>openai</code> 7.77.0；Python 为 <code>openai-agents</code> 0.27.0 配合 <code>openai</code> 3.72.0）。xAI 的端点在 HTTP 层被模拟，因此没有任何请求离开本机。测试检查两个请求都带着 Grok 模型 ID 发往 <code>https://api.x.ai/v1/chat/completions</code>、工具只运行一次、结果以 Grok 分配的调用 ID 返回，以及签名记录携带该 ID 和 function span ID 并能通过验证。</p>\n\n<h2>局限</h2>\n<ul>\n<li>我们针对模拟端点测试，而不是 xAI 的线上服务。如果在我们未覆盖的情况下 xAI 的 API 与 OpenAI 的 chat completions 格式不同，那是 SDK 与 xAI 之间的问题。</li>\n<li>只有您的代码运行的工具会被签名。Grok 自己的消息以及 xAI 在其一侧运行的任何工具不会被签名。</li>\n<li>Agents SDK 的默认追踪导出器会把追踪发送到 OpenAI。如果您不希望如此，请设置自己的追踪处理器。</li>\n</ul>\n<p>追踪关联如何工作：<a href=\"/blog/openai-agents-sdk-tracing-signed-tool-calls.html\">为 OpenAI Agents SDK 工具调用生成签名回执，并关联到 SDK 的追踪</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
+ "faq": [
+  [
+   "有单独的 Grok 包装器吗？",
+   "没有。这里对 Grok 的支持就是 Agents SDK 包装器，通过 xAI 的 OpenAI 兼容 API 实现。"
+  ],
+  [
+   "VERNOT 会调用 xAI 吗？",
+   "不会。调用 xAI 的是您的智能体。VERNOT 为您代码运行的工具调用签名，如果您设置了 stamper，还会向 VERNOT Cloud 发送盲戳记。"
+  ],
+  [
+   "追踪仍然能关联吗？",
+   "能。Agents SDK 像追踪其他运行一样追踪 Grok 运行，回执 span 落在每个工具的 function span 之下。这些追踪导出到哪里由 SDK 设置决定。"
+  ],
+  [
+   "我今天就能用吗？",
+   "包装器已在 SDK 源码中，将随下一个版本发布；npm 和 PyPI 上的 0.3.0 还没有它们。"
+  ]
+ ]
+}

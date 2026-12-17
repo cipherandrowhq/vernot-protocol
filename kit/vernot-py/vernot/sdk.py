@@ -36,7 +36,8 @@ class Identity:
 
 def create_identity(hybrid: bool = False, seed: Optional[bytes] = None, alg: str = ML_DSA_44) -> Identity:
     """A new signing identity. hybrid=True gives an ML-DSA-44 + Ed25519 composite key (RFC 10073).
-    alg="ML-DSA-65" or "ML-DSA-87" gives an optional higher-level key (spec 8.8): it signs NQ5/NQ6 and SJ1 only."""
+    alg="ML-DSA-65", "ML-DSA-87" or "SLH-DSA-SHAKE-128f" gives an optional key (spec 8.8, 8.9): it signs its own NQ version and SJ1 only.
+    SLH-DSA needs the optional slh-dsa package (pip install "vernot[slh]")."""
     if alg != ML_DSA_44:
         if hybrid or alg not in LEVELS:
             raise ValueError(f"create_identity: unknown alg {alg}")

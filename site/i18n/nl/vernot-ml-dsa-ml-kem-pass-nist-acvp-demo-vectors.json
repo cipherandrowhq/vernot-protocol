@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "ML-DSA-44 en ML-KEM-768 van VERNOT slagen voor de NIST ACVP-demotestvectoren",
+  "seoTitle": "ML-DSA-44 en ML-KEM-768 van VERNOT slagen voor NIST ACVP-testvectoren (demoserver): wat dat betekent en wat het niet is",
+  "description": "We lieten ML-DSA-44 en ML-KEM-768 van VERNOT draaien op de ACVP-demoserver van NIST: 267 gevallen, geen enkele fout. Wat de run dekte en waarom het geen FIPS-validatie is.",
+  "summary": "Een testrun met de eigen vectoren van NIST. Het is informeel: geen CAVP-certificaat en geen FIPS 140-3-validatie.",
+  "tldr": "<p>Op 8 december 2026 lieten we de ML-DSA-44- en ML-KEM-768-code van VERNOT draaien op de NIST ACVP-demoserver. Sleutelgeneratie, handtekeninggeneratie en handtekeningverificatie van ML-DSA-44, en sleutelgeneratie en encapsulatie/decapsulatie van ML-KEM-768 slaagden allemaal: 267 testgevallen, 0 fouten. VERNOT slaagt voor NIST ACVP-testvectoren op de demoserver. Dit is geen algoritmevalidatiecertificaat en geen FIPS 140-3-modulevalidatie, en het zegt niet dat het hele product gevalideerd is.</p>",
+  "body": "\n<h2>Wat we draaiden</h2>\n<p>Met het Automated Cryptographic Validation Protocol (ACVP) van NIST kan een implementatie testvectoren van een server ophalen, de antwoorden berekenen en terugsturen. De demoserver is de open testomgeving van NIST. Op 8 december 2026 draaiden we vijf vectorsets vanuit een harness in de VERNOT-repository:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Algoritme</th><th scope=\"col\">Getest</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Sleutelgeneratie, handtekeninggeneratie, handtekeningverificatie</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Sleutelgeneratie, encapsulatie en decapsulatie</td></tr>\n</tbody></table></div>\n<p>Alle vijf slaagden: 267 testgevallen en geen fouten.</p>\n\n<h2>Wat het niet is</h2>\n<ul>\n<li>De demoserver is informeel. Hij geeft geen certificaat uit.</li>\n<li>Het is geen CAVP-algoritmevalidatie en geen FIPS 140-3-modulevalidatie. VERNOT is niet NIST-gecertificeerd of -gevalideerd.</li>\n<li>Het test de algoritmecode in de open SDK. De productieondertekeningssleutels van VERNOT Cloud staan in AWS KMS, dat is code van AWS en maakte geen deel uit van deze run.</li>\n<li>ML-DSA-65, ML-DSA-87 en HKDF vielen buiten de test.</li>\n</ul>\n<p>De sleutelgrootte ML-DSA-44 en het gebruik van ML-DSA zelf worden uitgelegd in <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">wat VERNOT is</a>.</p>\n<p class=\"small\">VERNOT zit nog niet op 1.0 en heeft alleen interne review gehad, nog geen externe audit.</p>",
+  "faq": [
+    [
+      "Is VERNOT NIST-gecertificeerd?",
+      "Nee. De demoserver is een informele testomgeving. We hebben geen CAVP-certificaat en geen FIPS 140-3-modulevalidatie, en we zeggen niet dat VERNOT gecertificeerd of gevalideerd is."
+    ],
+    [
+      "Welke algoritmen zijn getest?",
+      "ML-DSA-44 (sleutelgeneratie, handtekeninggeneratie, handtekeningverificatie) en ML-KEM-768 (sleutelgeneratie, encapsulatie en decapsulatie), op de NIST-testrevisies FIPS204-tr1 en FIPS203-tr1."
+    ],
+    [
+      "Dekt dit sleutels in AWS KMS?",
+      "Nee. VERNOT Cloud ondertekent met AWS KMS voor zijn productiesleutels, en die ondertekening is code van AWS. We testten de code in de open SDK."
+    ],
+    [
+      "Waarom is dit van belang?",
+      "Het laat zien dat onze implementaties overeenkomen met de eigen vectoren van NIST voor de algoritmen die VERNOT gebruikt, en de run is herhaalbaar vanuit de open harness."
+    ]
+  ]
+}

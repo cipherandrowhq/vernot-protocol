@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Dari hook before_call SDK ke sidecar gateway: kapan harus pindah",
+  "seoTitle": "Hook before_call VERNOT vs sidecar gateway: kapan agen Anda butuh penahanan, persetujuan, kill, dan rollback",
+  "description": "Mulai dengan SDK gratis dan hook before_call-nya. Pindah ke sidecar gateway saat Anda butuh penahanan, persetujuan, kill switch, atau rollback. Apa yang tetap sama dan apa yang Anda ubah.",
+  "summary": "Jalur singkat dari menandatangani di aplikasi Anda ke menegakkan di gateway.",
+  "tldr": "<p>Mulai di SDK: tandatangani dan stempel setiap panggilan tool, dan gunakan <code>before_call(name, args)</code> untuk menolak panggilan dengan kode Anda sendiri. Saat Anda butuh penahanan, persetujuan bertanda tangan, kill switch, atau rollback, pindahkan penegakan ke sidecar gateway. Kontrol ini hanya ada di gateway, tidak di SDK. Perpindahan ini mengubah tempat agen mengirim panggilannya; kunci dan stempel Anda tetap terpakai.</p>",
+  "body": "\n<h2>1. Mulai dengan SDK</h2>\n<p>Pasang wrapper untuk framework Anda dan tandatangani setiap panggilan. Gunakan <code>before_call</code> untuk aturan yang bisa Anda tulis dalam beberapa baris, seperti menolak tool berdasarkan nama.</p>\n<h2>2. Jalankan sidecar dalam mode watch</h2>\n<p>Unduh dari <b>Agent controls</b>, <b>Get the sidecar</b>, mulai dengan preset <code>watch</code>, dan rutekan satu agen melaluinya. Watch memutuskan dan mencatat tetapi tidak memblokir apa pun, sehingga Anda melihat apa yang akan dilakukan kontrol.</p>\n<h2>3. Arahkan agen ke gateway</h2>\n<p>Agen terhubung ke <code>/out/&lt;route&gt;</code> di sidecar dengan tokennya dan header <code>vernot-session</code>. Klien MCP yang menyimpan header statis dapat mengirim sesi dan id persetujuan di <code>params._meta</code> sebagai gantinya.</p>\n<h2>4. Beralih ke enforce</h2>\n<p>Ganti preset, daftarkan tool Anda menurut kelas efek, tunjuk penyetuju, dan uji kill dengan <code>vernot-gateway revoke</code>. Kontrol inti disertakan di setiap paket. Adaptor rollback, kunci Anda sendiri, dan penandatanganan API adalah bagian berbayar.</p>\n<h2>Batasan</h2>\n<ul>\n<li>Rewind mati kecuali Anda mengatur <code>undo.rollback</code>, dan hanya mencakup penulisan GitHub, Slack, Linear, dan HubSpot yang didukung dan dirutekan melalui sidecar (Postgres lewat kode). Penahanannya 10 hingga 60 detik. Tidak ada undo satu klik.</li>\n<li>Panggilan yang melewati gateway tidak dikendalikan.</li>\n<li>Hanya tinjauan internal, belum ada audit pihak luar.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Dapatkan sidecar</a></p>",
+  "faq": [
+    [
+      "Bisakah before_call menahan panggilan untuk persetujuan?",
+      "Tidak. before_call menjalankan kode Anda sendiri dan dapat menolak panggilan dengan melempar error atau mengembalikan penolakan. Penahanan, persetujuan, kill, dan rollback adalah fitur gateway."
+    ],
+    [
+      "Apakah ada adaptor siap pakai dari before_call ke sidecar?",
+      "Tidak. Saat ini Anda mengarahkan agen atau tool-nya ke rute /out sidecar. Jangan berharap before_call memanggil sidecar untuk Anda."
+    ]
+  ]
+}

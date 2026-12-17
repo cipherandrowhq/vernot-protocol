@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Ricevi un avviso quando un agente IA smette di timbrare",
+  "seoTitle": "Avvisi quando un agente IA smette di firmare o timbrare | VERNOT Cloud",
+  "description": "VERNOT Cloud mostra ogni chiave API, gateway e destinazione SIEM con il suo stato e ti avvisa via e-mail, webhook, Slack o SIEM quando una tace, fallisce o sta per scadere.",
+  "summary": "Una pagina di stato delle tue integrazioni VERNOT e avvisi quando una si rompe, così un buco silenzioso nelle ricevute non è una sorpresa.",
+  "tldr": "<p>Se un agente smette di inviare richieste di timbro, non c'è nessun errore: le ricevute semplicemente si fermano. VERNOT Cloud ha ora una pagina Integration health che elenca ogni chiave API, gateway dei controlli agente e destinazione SIEM con uno stato, e una serie di avvisi: una chiave tace, i timbri vengono rifiutati, una chiave sta per scadere, la consegna al SIEM fallisce, un gateway smette di inviare report. Gli avvisi arrivano via e-mail, webhook firmato, Slack o il tuo SIEM, una volta quando il problema inizia e una quando rientra. I controlli girano ogni ora, quindi non è un pager in tempo reale. Tutti vedono la pagina e possono inviare un'e-mail di prova; salvare regole e canali è disponibile con pay as you go ed Enterprise.</p>",
+  "body": "\n<h2>Il guasto che non fa rumore</h2>\n<p>Un record firmato serve solo se continua a essere creato. Quando la chiave di un agente scade, un deploy perde una variabile d'ambiente o un gateway cade, l'agente di solito va avanti. Si ferma la traccia. Lo scopri quando qualcuno chiede le ricevute di martedì scorso.</p>\n<h2>Cosa mostra la pagina</h2>\n<p>La pagina <strong>Integration health</strong> nella dashboard di VERNOT Cloud ha una riga per ogni chiave API, ogni gateway dei controlli agente e la tua destinazione SIEM, con uno stato (working, quiet, failing, not used yet o revoked), quando è stata vista l'ultima volta e cosa osserviamo.</p>\n<h2>Su cosa avvisa</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Avviso</th><th scope=\"col\">Scatta quando</th><th scope=\"col\">Predefinito</th></tr></thead><tbody>\n<tr><td>La chiave tace</td><td>Una chiave che ha timbrato non timbra da un tempo impostato</td><td>24 ore</td></tr>\n<tr><td>Timbri rifiutati</td><td>I rifiuti superano la quota impostata delle ultime due ore, con 20 o più timbri</td><td>20 percento</td></tr>\n<tr><td>Chiave in scadenza</td><td>Una chiave che ha timbrato scade entro i giorni impostati, o è già scaduta</td><td>7 giorni</td></tr>\n<tr><td>Consegna al SIEM fallita</td><td>L'ultimo evento di audit non è stato consegnato</td><td>attivo</td></tr>\n<tr><td>Il gateway smette di inviare report</td><td>Un gateway dei controlli agente non invia report da un tempo impostato</td><td>6 ore</td></tr>\n</tbody></table></div>\n<h2>Dove vanno gli avvisi</h2>\n<p>E-mail ai proprietari e agli amministratori dell'account, un POST JSON a qualsiasi URL https, un incoming webhook di Slack o il tuo SIEM come evento di audit. Ricevi un messaggio quando il problema inizia e uno quando rientra, non un messaggio ogni ora. Un pulsante di prova per ogni canale invia un esempio.</p>\n<p>Il webhook è firmato, così puoi riconoscere che viene da noi:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Il corpo è JSON con <code>type</code>, <code>company_id</code>, <code>at</code>, un elenco <code>new</code> di problemi e un elenco <code>recovered</code>.</p>\n<h2>Piani</h2>\n<p>Ogni account, anche gratuito, vede la pagina e può inviarsi un'e-mail di prova, così vedi prima che funziona. Salvare regole di avviso e usare i canali webhook, Slack e SIEM è disponibile con pay as you go ed Enterprise. Dettagli: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health su VERNOT Cloud</a>.</p>\n<h2>Cosa non fa</h2>\n<ul>\n<li>Non è un pager in tempo reale. I controlli girano ogni ora.</li>\n<li>Verifica che timbri, report dei gateway e consegne al SIEM continuino ad arrivare. Non giudica cosa dicono o fanno i tuoi agenti.</li>\n<li>Una chiave API viene osservata solo dopo che ha timbrato. Una chiave che non ha mai timbrato appare come not used yet.</li>\n<li>Un controllo sui gateway non aggiornati non è ancora stato realizzato.</li>\n</ul>\n<p class=\"small\">VERNOT non è ancora alla versione 1.0 e ha avuto solo una revisione interna, ancora nessun audit esterno.</p>",
+  "faq": [
+    [
+      "Su quali problemi avvisa?",
+      "Una chiave che ha timbrato tace per un numero di ore impostato, i timbri rifiutati di una chiave superano una percentuale impostata delle ultime due ore (con almeno 20 timbri), una chiave scade entro un numero di giorni impostato o è già scaduta, l'ultima consegna al SIEM è fallita, e un gateway dei controlli agente non invia report da un numero di ore impostato. Ognuno ha un interruttore e una soglia."
+    ],
+    [
+      "È in tempo reale?",
+      "No. I controlli girano una volta l'ora, quindi aspettati un avviso entro circa un'ora. L'attività di una chiave viene registrata al massimo ogni 10 minuti, quindi gli orari sulla pagina possono avere un leggero ritardo."
+    ],
+    [
+      "Chi riceve l'e-mail?",
+      "I proprietari e gli amministratori dell'account. Solo proprietari e amministratori modificano le impostazioni degli avvisi."
+    ],
+    [
+      "Come verifico il webhook?",
+      "Ogni chiamata porta X-Vernot-Signature: sha256= seguito dall'HMAC-SHA256 del corpo, con la chiave del segreto di firma mostrato una sola volta quando salvi il webhook."
+    ],
+    [
+      "Cosa non fa?",
+      "Non giudica cosa dice o fa un agente, solo se timbri, report dei gateway e consegne al SIEM continuano ad arrivare. Una chiave viene osservata solo dopo che ha timbrato. Non esiste ancora un controllo della versione del gateway."
+    ]
+  ]
+}

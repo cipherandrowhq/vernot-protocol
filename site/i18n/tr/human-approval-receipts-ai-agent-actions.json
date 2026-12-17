@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "İnsan onayları: tek bir ajan eylemi için imzalı bir onay",
+  "seoTitle": "Yapay zekâ ajanları için döngüde insan onayları: imzalı, tek bir araç çağrısına bağlı, çevrimdışı kontrol edilebilir",
+  "description": "VERNOT 0.2.0'dan itibaren bir kişi tek bir araç çağrısı için onay imzalayabilir. Ajanı, eylemi ve o çağrının hash'ini adlandırır, argüman veya not metni içermez ve ajanın imzalı izine girer. Bir denetçi her ödeme için bir tane şart koşabilir.",
+  "summary": "Tek bir çağrıyı adlandıran, başka bir çağrıya taşınamayan ve bir denetçinin şart koşabileceği onay.",
+  "tldr": "<p>\"Bir kişi onayladı\" genellikle bir günlükteki bir satırdır. VERNOT 0.2.0'dan itibaren bir imza olabilir. Onaylayanın anahtarı, ajanı, eylemi ve kendisine gösterilen araç çağrısının birebir SHA-256 değerini adlandıran bir onay imzalar. Bu, çağrının yanında ajanın izine girer. Bir denetçi bir politikayla <code>verifyTrail</code> çalıştırır, örneğin \"her transfer Jane'in onayını gerektirir\"; onaysız çalışan bir çağrı başarısız olur. Farklı bir çağrıya taşınan onay reddedilir.</p>",
+  "body": "\n<h2>Bir izde nasıl yer alır</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Onay yerindeyken <code>report.ok</code> true olur ve <code>report.approvals</code> kimin hangi çağrıyı onayladığını listeler. Aynı transferi onaysız çalıştırın; denetim <code>the tool ran without a verified human approval</code> raporlar. Jane'in onayını farklı bir transfere eklemeyi deneyin; reddedilir: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Bir uygulama üzerinden onaylamak</h2>\n<p>İnsanlar nadiren imza anahtarlarını doğrudan tutar. Jane, onay uygulamasına <code>approve:...</code> kapsamlı bir yetki verir. Uygulama onun adına imzalar, yetki onayla birlikte gider ve denetçi ikisini de kontrol eder. Eylem yetkisi bir anahtarın onaylamasına izin vermez.</p>\n\n<h2>İz olmadan</h2>\n<p><code>verifyApproval</code> tek bir onayı kontrol eder ve <code>actionTarget(action, args)</code> iz olmadığında onaylanacak hash'i oluşturur. Python'da da aynısı var: <code>sign_approval</code>, <code>Trail.approval</code> ve <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Sınırlar</h2>\n<ul>\n<li>İmza, onaylayan anahtarın imzaladığını kanıtlar; bir kişinin ekranı okuduğunu değil. Onaylayan anahtarları bir passkey veya benzerinin arkasında tutun.</li>\n<li>Onaylar, adını verdiğiniz onaylayan anahtarlara karşı kontrol edilir. Bu listeyi izde değil, kendi politikanızda tutun.</li>\n</ul>",
+  "faq": [
+    [
+      "Bir onay neleri içerir?",
+      "Onaylayanın anahtar kimliği, ajanın anahtar kimliği, eylem, onaylanan çağrının SHA-256 değeri, bir karar, bir zaman, bir son kullanma süresi ve isteğe bağlı bir neden ile yöntem. Yalnızca hash'ler: argüman ve not metni yok."
+    ],
+    [
+      "Bir onay başka bir çağrı için yeniden kullanılabilir mi?",
+      "Hayır. Tek bir çağrının hash'ini adlandırır. Başka bir çağrıya eklemek approval_mismatch ile reddedilir."
+    ],
+    [
+      "Ajan kendi eylemlerini onaylayabilir mi?",
+      "Eylem yetkisiyle hayır. Onaylamak için kapsamı approve: ile başlayan bir yetki gerekir; bu yüzden eylem yapmasına izin verilen bir anahtar onaylayamaz."
+    ],
+    [
+      "Bir kişinin düğmeye bastığını kanıtlar mı?",
+      "Onaylayan anahtarın imzaladığını kanıtlar. Arkasında bir kişi olup olmadığı o anahtarın nasıl tutulduğuna bağlıdır, örneğin kişinin cihazında bir passkey'in arkasında."
+    ],
+    [
+      "Bir onay ne kadar geçerlidir?",
+      "Siz belirlersiniz, genellikle dakikalar. Bir onayın sürebileceği en uzun süre 7 gündür."
+    ]
+  ]
+}

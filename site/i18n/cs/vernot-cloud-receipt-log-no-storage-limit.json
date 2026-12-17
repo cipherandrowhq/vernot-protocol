@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Žádný limit úložiště pro log dokladů",
+  "seoTitle": "Log dokladů VERNOT Cloud: bez stropu úložiště, doklady uchovávány nejméně 7 let",
+  "description": "Log dokladů VERNOT Cloud už nemá strop úložiště. Doklady a jejich důkazy dál fungují a uchovávají se nejméně 7 let. Opakování téže zprávy do 7 dnů vrátí stejný doklad a neúčtuje se.",
+  "summary": "Razítkujte, kolik potřebujete. Každý doklad zůstane prokazatelný 7 let.",
+  "tldr": "<p>Log dokladů za VERNOT Cloud už nemá strop úložiště. V API ani SDK se nic nemění: doklady, důkazy zahrnutí a kontrolní body fungují jako dřív a doklady se uchovávají nejméně 7 let. Jedna věc, které si můžete všimnout: opětovné odeslání téže podepsané zprávy do 7 dnů vrátí stejný doklad a neúčtuje se. Po 7 dnech se orazítkuje znovu jako nové, účtované razítko.</p>",
+  "body": "\n<h2>Co se změnilo</h2>\n<p>Log dříve držel svůj strom na jednom místě s pevnou velikostí. Nyní ukládá strom v dlaždicích v objektovém úložišti, s hodinovou údržbou, takže může dál růst. Kontrolní body, důkazy zahrnutí a důkazy konzistence se počítají stejně, takže doklady, které už máte, se dál ověřují.</p>\n<h2>Opakování</h2>\n<p>Přenos orazítkovaný dvakrát do 7 dnů dostane původní doklad, ne druhou položku, a počítá se jednou.</p>\n<p>Více: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">hodinové kotvení</a> · <a href=\"https://cipherandrow.com/pricing.html\">ceník</a>.</p>",
+  "faq": [
+    [
+      "Musím něco měnit?",
+      "Ne. API a SDK jsou stejné."
+    ],
+    [
+      "Jak dlouho se doklady uchovávají?",
+      "Nejméně 7 let."
+    ],
+    [
+      "Co se stane, když pošlu tutéž zprávu dvakrát?",
+      "Do 7 dnů dostanete zpět stejný doklad a neúčtuje se. Poté je to nové razítko."
+    ]
+  ]
+}

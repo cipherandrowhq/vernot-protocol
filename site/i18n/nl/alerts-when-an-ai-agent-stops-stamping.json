@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Krijg een melding wanneer een AI-agent stopt met stempelen",
+  "seoTitle": "Meldingen wanneer een AI-agent stopt met ondertekenen of stempelen | VERNOT Cloud",
+  "description": "VERNOT Cloud toont elke API-sleutel, gateway en SIEM-bestemming met de status en meldt per e-mail, webhook, Slack of SIEM wanneer er een stilvalt, faalt of bijna verloopt.",
+  "summary": "Een gezondheidspagina voor uw VERNOT-integraties en meldingen wanneer er een kapotgaat, zodat een stil gat in uw bewijzen geen verrassing is.",
+  "tldr": "<p>Als een agent stopt met het sturen van stempelverzoeken, geeft niets een foutmelding: de bewijzen houden gewoon op. VERNOT Cloud heeft nu een pagina Integration health die elke API-sleutel, agent controls gateway en SIEM-bestemming met een status toont, plus een set meldingen: een sleutel valt stil, stempels worden geweigerd, een sleutel verloopt bijna, SIEM-aflevering mislukt, een gateway stopt met rapporteren. Meldingen gaan naar e-mail, een ondertekende webhook, Slack of uw SIEM, één keer wanneer een probleem begint en één keer wanneer het is opgelost. De controles draaien elk uur, dus het is geen realtime pager. Iedereen ziet de pagina en kan een test-e-mail sturen; regels en kanalen opslaan kan bij pay as you go en Enterprise.</p>",
+  "body": "\n<h2>De storing die geen geluid maakt</h2>\n<p>Een ondertekend record helpt alleen als het blijft worden aangemaakt. Wanneer de sleutel van een agent verloopt, een deploy een omgevingsvariabele laat vallen of een gateway uitvalt, draait de agent meestal gewoon door. Wat stopt, is het spoor. U merkt het wanneer iemand om de bewijzen van afgelopen dinsdag vraagt.</p>\n<h2>Wat de pagina toont</h2>\n<p>De pagina <strong>Integration health</strong> in het VERNOT Cloud-dashboard heeft één rij voor elke API-sleutel, elke agent controls gateway en uw SIEM-bestemming, met een status (working, quiet, failing, not used yet of revoked), wanneer deze het laatst is gezien en wat wij zien.</p>\n<h2>Waarop het meldt</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Melding</th><th scope=\"col\">Wordt geactiveerd wanneer</th><th scope=\"col\">Standaard</th></tr></thead><tbody>\n<tr><td>Sleutel valt stil</td><td>Een sleutel die heeft gestempeld, heeft de ingestelde tijd niet gestempeld</td><td>24 uur</td></tr>\n<tr><td>Stempels geweigerd</td><td>Weigeringen overschrijden het ingestelde aandeel van de laatste twee uur, bij 20 of meer stempels</td><td>20 procent</td></tr>\n<tr><td>Sleutel verloopt bijna</td><td>Een sleutel die heeft gestempeld verloopt binnen het ingestelde aantal dagen, of is verlopen</td><td>7 dagen</td></tr>\n<tr><td>SIEM-aflevering mislukt</td><td>Het laatste auditevent is niet afgeleverd</td><td>aan</td></tr>\n<tr><td>Gateway stopt met rapporteren</td><td>Een agent controls gateway heeft de ingestelde tijd niet gerapporteerd</td><td>6 uur</td></tr>\n</tbody></table></div>\n<h2>Waar meldingen heen gaan</h2>\n<p>E-mail naar de eigenaren en beheerders van het account, een JSON-POST naar elke https-URL, een inkomende Slack-webhook of uw SIEM als auditevent. U krijgt één bericht wanneer een probleem begint en één wanneer het is opgelost, niet elk uur een bericht. Met een testknop per kanaal stuurt u een voorbeeld.</p>\n<p>De webhook is ondertekend, zodat u kunt zien dat hij van ons komt:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>De body is JSON met <code>type</code>, <code>company_id</code>, <code>at</code>, een lijst <code>new</code> met problemen en een lijst <code>recovered</code>.</p>\n<h2>Abonnementen</h2>\n<p>Elk account, ook het gratis account, ziet de pagina en kan zichzelf een test-e-mail sturen, zodat u eerst ziet dat het werkt. Waarschuwingsregels opslaan en de kanalen webhook, Slack en SIEM gebruiken kan bij pay as you go en Enterprise. Details: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health op VERNOT Cloud</a>.</p>\n<h2>Wat het niet doet</h2>\n<ul>\n<li>Het is geen realtime pager. De controles draaien elk uur.</li>\n<li>Het bewaakt of stempels, gatewayrapporten en SIEM-aflevering blijven binnenkomen. Het oordeelt niet over wat uw agents zeggen of doen.</li>\n<li>Een API-sleutel wordt bewaakt zodra hij heeft gestempeld. Een sleutel die nooit heeft gestempeld, wordt getoond als not used yet.</li>\n<li>Een controle op verouderde gateways is nog niet gebouwd.</li>\n</ul>\n<p class=\"small\">VERNOT is nog niet op 1.0 en heeft alleen een interne review gehad, nog geen externe audit.</p>",
+  "faq": [
+    [
+      "Waarop meldt het?",
+      "Een sleutel die heeft gestempeld valt een ingesteld aantal uren stil, de geweigerde stempels van een sleutel overschrijden een ingesteld percentage van de laatste twee uur (bij minstens 20 stempels), een sleutel verloopt binnen een ingesteld aantal dagen of is al verlopen, de laatste SIEM-aflevering is mislukt, en een agent controls gateway heeft een ingesteld aantal uren niet gerapporteerd. Elk heeft een aan-schakelaar en een drempel."
+    ],
+    [
+      "Is het realtime?",
+      "Nee. De controles draaien één keer per uur, dus verwacht een melding binnen ongeveer een uur. De activiteit van een sleutel wordt hooguit elke 10 minuten vastgelegd, dus tijden op de pagina kunnen iets achterlopen."
+    ],
+    [
+      "Wie krijgt de e-mail?",
+      "De eigenaren en beheerders van het account. Alleen eigenaren en beheerders wijzigen de meldingsinstellingen."
+    ],
+    [
+      "Hoe controleer ik de webhook?",
+      "Elke aanroep bevat X-Vernot-Signature: sha256= gevolgd door de HMAC-SHA256 van de body, met als sleutel het ondertekeningsgeheim dat eenmalig wordt getoond wanneer u de webhook opslaat."
+    ],
+    [
+      "Wat doet het niet?",
+      "Het oordeelt niet over wat een agent zegt of doet, alleen of stempels, gatewayrapporten en SIEM-aflevering blijven binnenkomen. Een sleutel wordt bewaakt zodra hij heeft gestempeld. Er is nog geen controle op de gatewayversie."
+    ]
+  ]
+}

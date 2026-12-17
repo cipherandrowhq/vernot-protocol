@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "人工審批：對一個確切代理動作的簽章核可",
+  "seoTitle": "AI 代理的人在迴圈審批：已簽章、綁定單一工具呼叫、可離線檢查",
+  "description": "從 VERNOT 0.2.0 起，人可以為一個確切的工具呼叫簽署審批。它指明代理、動作與該呼叫的雜湊，不含參數或備註文字，並進入代理的簽章軌跡。稽核人員可以要求每筆付款都有一個。",
+  "summary": "只指明一個確切呼叫、無法移到另一個呼叫，而且稽核人員可以要求的審批。",
+  "tldr": "<p>「有人核准了」通常只是日誌中的一行。從 VERNOT 0.2.0 起，它可以是一個簽章。審批人的金鑰簽署一份審批，指明代理、動作，以及確切呈現給他們的那個工具呼叫的 SHA-256。它與呼叫一起進入代理的軌跡。稽核人員用政策執行 <code>verifyTrail</code>，例如「每筆轉帳都需要 Jane 的審批」，沒有審批就執行的呼叫會失敗。被移到另一個呼叫上的審批會被拒絕。</p>",
+  "body": "\n<h2>它如何放進軌跡</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>有審批在位時，<code>report.ok</code> 為 true，而 <code>report.approvals</code> 列出誰核准了哪個呼叫。不帶審批執行同一筆轉帳，稽核會回報 <code>the tool ran without a verified human approval</code>。試著把 Jane 的審批附到另一筆轉帳上，會被拒絕：<code>the approval's target is not this call's wire_sha256</code>。</p>\n\n<h2>透過應用程式審批</h2>\n<p>人很少直接持有簽署金鑰。Jane 向她的審批應用程式發出範圍為 <code>approve:...</code> 的授權。應用程式代她簽署，授權隨審批一起傳送，稽核人員兩者都檢查。執行動作的授權不能讓金鑰核准。</p>\n\n<h2>軌跡之外</h2>\n<p><code>verifyApproval</code> 檢查單一審批，而沒有軌跡時，<code>actionTarget(action, args)</code> 建立要核准的雜湊。Python 有相同的功能：<code>sign_approval</code>、<code>Trail.approval</code> 與 <code>verify_trail(approvals=...)</code>。</p>\n\n<h2>限制</h2>\n<ul>\n<li>簽章證明審批人的金鑰簽署了，並不證明有人讀過螢幕。請把審批人金鑰保管在通行金鑰或類似機制之後。</li>\n<li>審批是對照您指定的審批人金鑰檢查的。請把那份清單放在您自己的政策中，而不是軌跡裡。</li>\n</ul>",
+  "faq": [
+    [
+      "審批包含什麼？",
+      "審批人的金鑰 ID、代理的金鑰 ID、動作、被核准呼叫的 SHA-256、決定、時間、到期時間，以及選用的原因與方式。只有雜湊：沒有參數，也沒有備註文字。"
+    ],
+    [
+      "審批可以重複用在另一個呼叫上嗎？",
+      "不行。它指明的是一個呼叫的雜湊。把它附到任何其他呼叫上，會以 approval_mismatch 被拒絕。"
+    ],
+    [
+      "代理可以核准自己的動作嗎？",
+      "不能憑執行動作的授權。核准需要範圍以 approve: 開頭的授權，所以被允許執行動作的金鑰不能核准。"
+    ],
+    [
+      "它證明有人按了按鈕嗎？",
+      "它證明審批人的金鑰簽署了。背後是否真有一個人，取決於那把金鑰如何保管，例如放在這個人裝置上的通行金鑰之後。"
+    ],
+    [
+      "審批的有效期多長？",
+      "由您設定，通常是幾分鐘。審批最長可持續 7 天。"
+    ]
+  ]
+}

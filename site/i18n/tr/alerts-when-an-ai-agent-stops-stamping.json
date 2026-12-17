@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Bir yapay zeka ajanı damgalamayı bıraktığında uyarı alın",
+  "seoTitle": "Yapay zeka ajanı imzalamayı veya damgalamayı bırakınca uyarı | VERNOT Cloud",
+  "description": "VERNOT Cloud her API anahtarını, ağ geçidini ve SIEM hedefini durumuyla gösterir; biri sustuğunda, hata verdiğinde ya da süresi dolmak üzereyken e-posta, webhook, Slack veya SIEM ile uyarır.",
+  "summary": "VERNOT entegrasyonlarınız için bir sağlık sayfası ve biri bozulduğunda uyarılar; makbuzlarınızdaki sessiz bir boşluk sizi şaşırtmasın.",
+  "tldr": "<p>Bir ajan damga isteği göndermeyi bırakırsa hiçbir şey hata vermez: makbuzlar sadece durur. VERNOT Cloud artık bir Entegrasyon sağlığı sayfası sunar. Sayfa her API anahtarını, ajan kontrolleri ağ geçidini ve SIEM hedefini bir durumla listeler ve şu uyarıları verir: bir anahtar sustu, damga istekleri reddediliyor, bir anahtarın süresi dolmak üzere, SIEM teslimi başarısız, bir ağ geçidi rapor vermeyi bıraktı. Uyarılar e-postaya, imzalı bir webhook'a, Slack'e veya SIEM'inize gider; sorun başladığında bir kez, sona erdiğinde bir kez. Kontroller saatlik çalışır, yani gerçek zamanlı bir çağrı sistemi değildir. Sayfayı herkes görebilir ve test e-postası gönderebilir; kuralları ve kanalları kaydetmek kullandıkça öde ve Enterprise planlarında mümkündür.</p>",
+  "body": "\n<h2>Ses çıkarmayan arıza</h2>\n<p>İmzalı bir kayıt ancak üretilmeye devam ettiği sürece işe yarar. Bir ajanın anahtarının süresi dolduğunda, bir dağıtım ortam değişkenini düşürdüğünde ya da bir ağ geçidi çöktüğünde ajan genellikle çalışmaya devam eder. Duran şey iz kaydıdır. Biri geçen salıya ait makbuzları isteyene kadar fark etmezsiniz.</p>\n<h2>Sayfanın gösterdikleri</h2>\n<p>VERNOT Cloud panosundaki <strong>Entegrasyon sağlığı</strong> sayfasında her API anahtarı, her ajan kontrolleri ağ geçidi ve SIEM hedefiniz için bir satır bulunur; satırda durum (çalışıyor, sessiz, başarısız, henüz kullanılmadı veya iptal edildi), son görülme zamanı ve gördüğümüz bilgiler yer alır.</p>\n<h2>Neyi uyarır</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Uyarı</th><th scope=\"col\">Ne zaman verilir</th><th scope=\"col\">Varsayılan</th></tr></thead><tbody>\n<tr><td>Anahtar sustu</td><td>Daha önce damga basmış bir anahtar belirlenen süre boyunca damga basmadı</td><td>24 saat</td></tr>\n<tr><td>Damgalar reddediliyor</td><td>Redler, son iki saatin belirlenen payını aşıyor ve en az 20 damga var</td><td>yüzde 20</td></tr>\n<tr><td>Anahtarın süresi dolmak üzere</td><td>Daha önce damga basmış bir anahtarın süresi belirlenen gün içinde doluyor veya doldu</td><td>7 gün</td></tr>\n<tr><td>SIEM teslimi başarısız</td><td>Son denetim olayı teslim edilemedi</td><td>açık</td></tr>\n<tr><td>Ağ geçidi rapor vermiyor</td><td>Bir ajan kontrolleri ağ geçidi belirlenen süre boyunca rapor vermedi</td><td>6 saat</td></tr>\n</tbody></table></div>\n<h2>Uyarılar nereye gider</h2>\n<p>Hesabın sahiplerine ve yöneticilerine e-posta, herhangi bir https adresine JSON POST, bir Slack gelen webhook'u veya SIEM'inize bir denetim olayı olarak. Sorun başladığında bir ileti, sona erdiğinde bir ileti alırsınız; her saat bir ileti gelmez. Her kanal için bir test düğmesi örnek bir ileti gönderir.</p>\n<p>Webhook, bizden geldiğini doğrulayabilmeniz için imzalanır:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Gövde; <code>type</code>, <code>company_id</code>, <code>at</code>, sorunların <code>new</code> listesi ve <code>recovered</code> listesinden oluşan bir JSON'dur.</p>\n<h2>Planlar</h2>\n<p>Ücretsiz dahil her hesap sayfayı görür ve kendine test e-postası gönderebilir; böylece önce çalıştığını görebilirsiniz. Uyarı kurallarını kaydetmek ve webhook, Slack ve SIEM kanallarını kullanmak kullandıkça öde ve Enterprise planlarındadır. Ayrıntılar: <a href=\"https://cipherandrow.com/integration-health.html\">VERNOT Cloud'da Entegrasyon sağlığı</a>.</p>\n<h2>Neyi yapmaz</h2>\n<ul>\n<li>Gerçek zamanlı bir çağrı sistemi değildir. Kontroller saatlik çalışır.</li>\n<li>Damgalamanın, ağ geçidi raporlarının ve SIEM teslimatının gelmeye devam edip etmediğini izler. Ajanlarınızın ne söylediğine veya ne yaptığına karar vermez.</li>\n<li>Bir API anahtarı, damga bastıktan sonra izlenir. Hiç damga basmamış bir anahtar henüz kullanılmadı olarak görünür.</li>\n<li>Güncel olmayan ağ geçidi kontrolü henüz yapılmadı.</li>\n</ul>\n<p class=\"small\">VERNOT henüz 1.0 sürümünde değildir; yalnızca iç inceleme yapılmıştır, henüz dış denetim yoktur.</p>",
+  "faq": [
+    [
+      "Hangi sorunlarda uyarı verir?",
+      "Damga basmış bir anahtar belirlenen saat sayısı kadar susar, bir anahtarın reddedilen damgaları son iki saatinin belirlenen yüzdesini aşar (en az 20 damga), bir anahtarın süresi belirlenen gün içinde dolar ya da zaten dolmuştur, son SIEM teslimi başarısız olur veya bir ajan kontrolleri ağ geçidi belirlenen saat sayısı kadar rapor vermez. Her birinin bir açma anahtarı ve bir eşiği vardır."
+    ],
+    [
+      "Gerçek zamanlı mı?",
+      "Hayır. Kontroller saatte bir çalışır, bu nedenle uyarıyı yaklaşık bir saat içinde bekleyin. Bir anahtarın etkinliği en fazla 10 dakikada bir kaydedilir, bu yüzden sayfadaki zamanlar biraz geriden gelebilir."
+    ],
+    [
+      "E-postayı kim alır?",
+      "Hesabın sahipleri ve yöneticileri. Uyarı ayarlarını yalnızca sahipler ve yöneticiler değiştirebilir."
+    ],
+    [
+      "Webhook'u nasıl doğrularım?",
+      "Her çağrı, X-Vernot-Signature: sha256= ve ardından gövdenin HMAC-SHA256 değerini taşır; anahtar, webhook'u kaydettiğinizde bir kez gösterilen imzalama sırrıdır."
+    ],
+    [
+      "Neyi yapmaz?",
+      "Bir ajanın ne söylediğine veya ne yaptığına karar vermez; yalnızca damgalamanın, ağ geçidi raporlarının ve SIEM teslimatının gelmeye devam edip etmediğine bakar. Bir anahtar damga bastıktan sonra izlenir. Henüz ağ geçidi sürüm kontrolü yoktur."
+    ]
+  ]
+}

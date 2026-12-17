@@ -1,0 +1,27 @@
+{
+  "src": "ea8fc600d99c",
+  "title": "נכשלים בסגירה כשהרישום מחוץ להישג יד",
+  "seoTitle": "אימות VERNOT לא מקוון עם תמונות מצב של הרישום",
+  "description": "vernot verify --snapshot --max-age בודק הודעות סוכן מול תמונת מצב שמורה של הרישום ודוחה כשהיא ישנה מדי. קודי יציאה בפנים.",
+  "summary": "מאמת לא מקוון יכול לשאת מצב מפתחות לאורך פער. הוא צריך גם לדעת מתי המצב ישן מכדי לסמוך עליו.",
+  "tldr": "<p>מאמת בלי רשת לא יכול לשאול את הרישום אם מפתח בוטל. <code>vernot snapshot pull</code> שומר את רשומות המפתחות החתומות ואת כל פיד הביטולים בזמן שאתם מחוברים, ובודק אותם מול המפתחות שקיבעתם. <code>vernot verify --snapshot snapshot.json --max-age 24h</code> משתמש בו אחר כך לא מקוון ודוחה אותו, עם קוד יציאה 2, אם הוא ישן מהגיל המרבי, מתוארך לעתיד או לא עובר אימות. גם תמונת מצב בלי גיל מרבי נדחית.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>מקרה</th><th>קוד יציאה</th></tr></thead>\n<tbody>\n<tr><td>תמונת מצב טרייה, הקבלה עוברת</td><td>0</td></tr>\n<tr><td>תמונת מצב ישנה מ-<code>--max-age</code>, או מתוארכת לעתיד</td><td>2, נדחית</td></tr>\n<tr><td>רשומת חותם או דף פיד שנערכו, או שנחתמו במפתח שלא קיבעתם</td><td>2, נדחית</td></tr>\n<tr><td><code>--snapshot</code> בלי <code>--max-age</code></td><td>2, נדחית</td></tr>\n<tr><td>מפתח שבוטל בפיד לפני הקבלה</td><td>1, <code>signer_key_revoked</code></td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>הבעיה</h2>\n<p>בדיקות לא מקוונות ובדיקות air gapped נפוצות בביקורות וברשתות מבודדות. ההודעה החתומה והקבלה שלה כבר נבדקות לא מקוון. מצב המפתחות הוא החלק הקשה: מפתח שבוטל בשבוע שעבר לא אמור לעבור היום. עותק של פיד הביטולים פותר את זה רק כל עוד העותק עדכני, ושום דבר לא אומר לכם מתי הוא הפסיק להיות עדכני אלא אם קבעתם גבול.</p>\n\n<h2>מושכים ואז מאמתים</h2>\n<pre><code># While you can reach the service: save a snapshot of the revocation feed\n# and the signed records of the signers you care about.\nexport VERNOT_API_KEY=...\nvernot snapshot pull --trust trust.json --signer &lt;key_id&gt; --out snapshot.json\n\n# Later, on the offline machine: refuse anything older than 24 hours.\nvernot verify receipt 1234.json --wire 1234.wire \\\n  --trust trust.json --snapshot snapshot.json --max-age 24h</code></pre>\n<p><code>snapshot pull</code> מביא כל דף של פיד הביטולים ואת הרשומה החתומה של כל <code>--signer</code>, בודק אותם מול מפתחות הרישום ויומן הביטולים המקובעים ב-<code>trust.json</code>, וכותב את הקובץ רק אם בדיקה טרייה עוברת. הוא מסרב לדרוס קובץ קיים. <code>--max-age</code> מקבל משך כמו <code>90m</code>, <code>24h</code> או <code>7d</code>.</p>\n<h3>Python</h3>\n<pre><code>import json\nfrom vernot.offline_verify import load_trust, parse_max_age, TrustError\n\ntrust = json.load(open(&quot;trust.json&quot;))\nsnapshot = json.load(open(&quot;snapshot.json&quot;))\ntry:\n    t = load_trust(trust, snapshot=snapshot, max_age_ms=parse_max_age(&quot;24h&quot;))\n    print(&quot;revocations known up to&quot;, t.feed_checked_at)\nexcept TrustError as e:\n    print(&quot;refused:&quot;, e)  # e.g. snapshot: revocation_feed refused, older than the max age (stale_checkpoint)</code></pre>\n<p class=\"note\">העוזרים האלה נמצאים בקוד המקור של ה-SDK ב-TypeScript וב-Python ויישלחו בגרסת ה-SDK הבאה. הם עדיין לא ב-npm או ב-PyPI; 0.3.0 היא הגרסה שפורסמה.</p>\n\n<h2>מה המאמת בודק</h2>\n<ul>\n<li>כל רשומת מפתח חתומה מאומתת תחת מפתח הרישום המקובע. רשומה אחת פגומה דוחה את כל תמונת המצב; היא לא מדולגת.</li>\n<li>כל דף פיד עובר את בדיקות הפיד: חתימת נקודת הביקורת ומקורה, עקביות, הכללה וקידוד רשומות.</li>\n<li>נקודת הביקורת האחרונה לא ישנה מהגיל המרבי ולא מקדימה את השעון ביותר מ-5 דקות.</li>\n<li>כל ביטול חל על מפתחות חותמים ומעידים; זמן הביטול המוקדם ביותר מנצח.</li>\n</ul>\n<p>פקודות TypeScript ו-Python נותנות אותו קוד יציאה ואותה הודעה באותם מקרים; בדיקה משותפת מריצה את שתיהן.</p>\n\n<h2>מה הוא לא יכול לדעת</h2>\n<ul>\n<li>מפתח שבוטל אחרי תאריך תמונת המצב. הגיל המרבי הוא הזמן הארוך ביותר שיכול לעבור בלי שנראה.</li>\n<li>דבר על מפתחות שלא שמרתם. חותם שחסר גם ב-trust.json וגם בתמונת המצב נכשל כלא ידוע.</li>\n</ul>\n<p>הפורמט הוא סעיף 12.4.1 ב<a href=\"/spec.html\">מפרט</a>, מסומן כטיוטה. מה לשמור לבדיקות לא מקוונות: <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">אמתו את הקבלות שלכם בלעדינו</a>.</p>\n<h2>עבדו איתנו</h2>\n<p>בונים סוכנים בתשלומים, בשילוח או בבריאות? אנחנו לוקחים כמה שותפי תכנון לרבעון הראשון של 2027. סקירת האינטגרציה של הפיילוט חינם לשלושת שותפי התכנון הראשונים שלנו (בדרך כלל $4,900), בתמורה למשוב ולציטוט קצר. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">הגישו בקשה לפיילוט</a>.</p>",
+  "faq": [
+    [
+      "למה אני חייב לתת גיל מרבי?",
+      "בלעדיו תמונת מצב משנה שעברה תעבור. הגיל המרבי תוחם כמה זמן ביטול שלא ראיתם יכול לעבור בלי שישימו לב. תמונת מצב בלי תאריך לא יכולה להיכשל בסגירה, ולכן הפקודה דוחה אותה."
+    ],
+    [
+      "מהו התאריך של תמונת המצב?",
+      "הזמן בנקודת הביקורת האחרונה של פיד הביטולים שבה, שמפתח יומן הביטולים חתם. זה לא תאריך הקובץ בדיסק."
+    ],
+    [
+      "מאיפה מגיעים המפתחות המקובעים?",
+      "מ-trust.json, שאתם מגדירים מחוץ לתעלה. תמונת המצב אף פעם לא מספקת בעצמה מפתח רישום או יומן ביטולים."
+    ],
+    [
+      "זה ב-SDK שפורסם?",
+      "עדיין לא. <code>--snapshot</code> ו-<code>--max-age</code> נמצאים בקוד המקור של TypeScript ו-Python ויישלחו בגרסה הבאה. <code>vernot verify</code> של Python בלעדיהם נמצא ב-0.3.0."
+    ]
+  ]
+}

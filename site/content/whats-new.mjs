@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
 import { POSTS } from "./posts.mjs";
 
-const has = f => existsSync(new URL(`../../../${f}`, import.meta.url));
+const has = f => existsSync(new URL(`../../${f}`, import.meta.url));
 const repo = p => (SITE.repo ? `${SITE.repo}/tree/main/${p}` : "");
 const more = (href, label) => (href ? ` <a href="${href}">${label} →</a>` : "");
 
@@ -24,7 +24,7 @@ export const OPEN_ITEMS = [
   has("src/vernot/provenance.ts") && ["Signed model provenance",
     "Each message can carry which provider, model and version produced it, plus SHA-256 hashes of the prompt and system prompt, never the text. A check refuses a message from a model you did not expect.",
     post("model-provenance-which-model-signed-ai-agent-messages")],
-  has("site/vernot/content/receipts.mjs") && ["Receipt viewer",
+  has("site/content/receipts.mjs") && ["Receipt viewer",
     "Open a trail, an approval or one signed message and see who did what, when, who approved it and which model ran. Checked in your browser; nothing is uploaded.",
     more("/receipts.html", "Open the viewer") + post("receipt-viewer-see-what-an-ai-agent-did")],
   has("kit/vernot-py/vernot/crewai.py") && ["Framework wrappers",
@@ -49,8 +49,8 @@ export const CLOUD_ITEMS = [
     "One click turns a date range of receipts into a pack an auditor checks offline, mapped to EU AI Act, DORA and SOC 2 controls. Evidence, not a certification.",
     post("ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence")],
   SITE.agentControls && ["Agent controls",
-    "Guardrails, an intent firewall for tool calls, soft undo and a kill switch, run in your own gateway. Every decision is signed and on the record.",
-    more(SITE.cloudOpen ? `${SITE.cloud}/agent-controls/index.html` : "", "Agent controls") + post("agent-controls-guardrails-kill-switch-undo-firewall")],
+    "Guardrails, an intent firewall for tool calls, a kill switch and a short undo hold. They run in your own gateway and act on the calls that go through it. Every decision is signed and on the record.",
+    more(`${SITE.cloud}/agent-controls/index.html`, "Agent controls") + post("agent-controls-guardrails-kill-switch-undo-firewall")],
   ["No storage ceiling on the receipt log",
     "Older entries move to object storage, and older index rows to archives encrypted with a key per company. Erasing an account drops its key.",
     post("vernot-cloud-receipt-log-no-storage-limit")],
@@ -75,14 +75,14 @@ __CRUMBS__
 ${list(OPEN_ITEMS)}
 <h2>In VERNOT Cloud</h2>
 ${list(CLOUD_ITEMS)}
-<h2>Next: 0.3.0 (in the development repository, not yet published)</h2>
-<p>The packages on npm and PyPI are 0.2.1 today. 0.3.0 changes no wire format and no existing error code, but three calls now refuse input that 0.2.x accepted:</p>
+<h2>Also published: 0.3.0 (14 December 2026)</h2>
+<p>0.3.0 is on npm and PyPI. It changes no wire format and no existing error code, but three calls now refuse input that 0.2.x accepted:</p>
 <ul>
 <li><b>Blind stamps need a random message id.</b> A message with a guessable 48 bit id is refused with <code>blind_low_entropy_id</code> when you stamp it blind. The SDKs' own ids (128 random bits) are not affected.</li>
 <li><b>Integers beyond 2^53 - 1 are refused in TypeScript</b> with <code>not_ijson</code>, instead of being rounded. Send 64 bit counts and ids as decimal strings.</li>
 <li><b>Trail problems start with a code</b> (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Match on the code, not the old wording.</li>
 </ul>
-<p>It also adds <code>vernot verify</code> (Python), which checks receipts offline from files you saved: <a href="/blog/verify-vernot-receipts-without-vernot-cloud.html">verify without VERNOT Cloud</a>.${SITE.repo ? ` Upgrade steps are in <a href="${SITE.repo}/blob/main/UPGRADING.md">UPGRADING.md</a>.` : ""}</p>
+<p>It also adds <a href="/blog/stamp-one-message-of-a-batch-or-a-stream.html">batch and stream stamping</a>, a <a href="/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html">checkpoint monitor and witness support</a>, and <code>vernot verify</code> (Python), which checks receipts offline from files you saved: <a href="/blog/verify-vernot-receipts-without-vernot-cloud.html">verify without VERNOT Cloud</a>. Its ML-DSA-44 and ML-KEM-768 code also passes the <a href="/blog/vernot-ml-dsa-ml-kem-pass-nist-acvp-demo-vectors.html">NIST ACVP demo test vectors</a>, an informal check and not a certificate. Release notes: <a href="/blog/vernot-0-3-0-release.html">VERNOT 0.3.0</a>.${SITE.repo ? ` Upgrade steps are in <a href="${SITE.repo}/blob/main/UPGRADING.md">UPGRADING.md</a>.` : ""}</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.${SITE.repo ? ` Every change is in the <a href="${SITE.repo}/blob/main/CHANGELOG.md">changelog</a>.` : ""}</p>
 <div class="actions"><a class="btn hot" href="/quickstart.html">Start building</a><a class="btn ghost" href="${SITE.cloud}/">VERNOT Cloud</a></div>
 </div></section>`,

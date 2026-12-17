@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Plany Agent Controls: limit Free 3 chronionych agentów i podpisana licencja, którą sprawdza Twoja brama",
+  "seoTitle": "Agent Controls: plany i limity, 3 darmowi chronieni agenci, podpisana licencja sprawdzana przez bramę",
+  "description": "Jak plan ogranicza Agent Controls: Free chroni 3 agentów miesięcznie, a Twoja brama sprawdza podpisaną licencję VERNOT Cloud pod kątem limitu agentów, adapterów rollbacku i własnych kluczy.",
+  "summary": "Free chroni 3 agentów miesięcznie. Podpisana licencja z VERNOT Cloud mówi Twojej bramie, jaki ma plan, a brama egzekwuje go offline.",
+  "tldr": "<p>Agent Controls działają w Twojej własnej bramie, więc Cloud nie może sam zablokować wywołania. Zamiast tego każdy przyjęty raport zwraca podpisaną licencję ważną 14 dni. Podaje plan, liczbę chronionych agentów miesięcznie, których brama może pilnować, oraz Twoje dodatki. Brama sprawdza podpis względem klucza publicznego, który przypinasz, i sama egzekwuje limity. Free chroni 3 agentów miesięcznie; płatność za użycie nie ma limitu; Enterprise obejmuje 50 i wraz z Control pack dodaje adaptery rollbacku oraz własne klucze (BYOK).</p>",
+  "body": "\n<h2>Jak to działa</h2>\n<p>Ustaw <code>cloud.licenceKey</code> w konfiguracji sidecara na publiczny klucz licencji widoczny na stronie Agent Controls w panelu. Każdy raport wysłany przez Twoją bramę do VERNOT Cloud wraca z podpisaną licencją. Sidecar weryfikuje ją offline tym kluczem.</p>\n<h2>Co ogranicza</h2>\n<ul>\n<li><b>Chronieni agenci:</b> liczy się agent, który w miesiącu wykona co najmniej jedno wywołanie objęte kontrolą. Nowy agent ponad limitem jest odrzucany z <code>402 licence_agent_cap</code>.</li>\n<li><b>Adaptery rollbacku:</b> tylko tyle, ile przyznaje licencja. Cofanie już posiadanych zapisów działa zawsze, także po zmianie planu na niższy.</li>\n<li><b>Własne klucze (BYOK):</b> delegowanie z Twojego klucza głównego musi być w planie. Kill switch na Twoich kluczach głównych pozostaje darmowy.</li>\n</ul>\n<h2>Ograniczenia</h2>\n<ul>\n<li>Brama bez przypiętego klucza nie ma limitu: nie jest powiązana z planem.</li>\n<li>Alerty zapory nie są jeszcze zbudowane.</li>\n<li>Tylko przeglądy wewnętrzne, jeszcze bez audytu zewnętrznego.</li>\n</ul>\n<p>Zobacz <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Pobierz sidecar</a> i <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">opis konfiguracji</a>.</p>",
+  "faq": [
+    [
+      "Co dzieje się z czwartym agentem na Free?",
+      "Jego wywołania są odrzucane z 402 licence_agent_cap, a Cloud rejestruje tylko 3. Przejdź na płatność za użycie, aby chronić więcej."
+    ],
+    [
+      "Co, jeśli brama nie może połączyć się z Cloud?",
+      "Bez ważnej licencji działa jak Free i nigdy nie blokuje wywołań tylko dlatego, że Cloud jest nieosiągalny. Brama uruchomiona bez przypiętego klucza licencji to brama otwarta i nie ma limitu."
+    ]
+  ]
+}

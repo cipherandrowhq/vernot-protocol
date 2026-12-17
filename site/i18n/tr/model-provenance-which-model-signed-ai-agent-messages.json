@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "Model kökeni: her ajan mesajını hangi model yazdı",
+  "seoTitle": "Yapay zekâ ajanları için model kökeni: modeli, sürümü ve prompt hash'ini her mesaja imzalayın",
+  "description": "VERNOT 0.2.0'dan itibaren bir ajan sağlayıcıyı, model kimliğini, sürümü ve prompt'larının SHA-256 değerini her mesaja imzalayabilir. Bir denetçi her kaydı onaylanan model ve sistem prompt'una karşı kontrol eder. Prompt'lar asla taşınmaz.",
+  "summary": "Hangi model, hangi sürüm, hangi sistem prompt'u. Her mesaja imzalanır, denetçi tarafından kontrol edilir, prompt'lar asla gönderilmez.",
+  "tldr": "<p>Bir ajanın davranışı sorgulandığında ilk soru genellikle onu hangi modelin ve hangi talimatlarla ürettiğidir. VERNOT 0.2.0'dan itibaren ajan her mesaja küçük bir model kaydı imzalar: sağlayıcı, model kimliği, sürüm ve prompt ile sistem prompt'unun SHA-256 değeri. Prompt'ların kendisi asla taşınmaz. Bir denetçi onaylanan modeli ve sistem prompt'unu adlandırır ve <code>verifyTrail</code> eşleşmeyen her kaydı reddeder.</p>",
+  "body": "\n<h2>Ne imzalanır</h2>\n<p>Her mesaj <code>vernot.model</code> altında bir kayıt taşır: sağlayıcı, model kimliği, isteğe bağlı bir sürüm ve prompt ile sistem prompt'unun SHA-256 değeri. Mesaj listesi olan bir prompt, kanonik JSON'da (RFC 8785) hash'lenir.</p>\n\n<h2>İmzalayın, sonra kontrol edin</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Ajan onaylanan model ve sistem prompt'uyla çalıştığında <code>report.ok</code> true olur ve <code>report.models</code> görülenleri listeler. Sistem prompt'unda tek bir kelimeyi değiştirin; aynı kontrol <code>provenance_mismatch (system_prompt_sha256)</code> ile başarısız olur. Tek mesajlarda alıcı doğrulamadan sonra <code>checkProvenance(msg, approved)</code> çağırır.</p>\n\n<h2>Nerede işe yarar</h2>\n<ul>\n<li>Sistem prompt'unda kuralları tutan bir finans veya hasar ajanı: her eylemin onaylanan prompt altında çalıştığını gösterin.</li>\n<li>Bir model yükseltmesi: iz hangi kaydın hangi sürümden geldiğini gösterir.</li>\n<li>Bir uyuşmazlık: iş ortağı prompt'ları değil, modeli ve prompt hash'lerini görür.</li>\n</ul>\n\n<h2>Sınırlar</h2>\n<ul>\n<li>Ajanın beyan ettiğini kaydeder. Ele geçirilmiş bir ajan anahtarı her şeyi beyan edebilir; onu diğer imza anahtarları gibi koruyun.</li>\n<li>Kısa veya yaygın bir prompt, hash'inden tahmin edilebilir. Sistem prompt'larını size özgü tutun.</li>\n</ul>\n<p>Ayrıca bakın: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">insan onayları</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">bir eylemi iş ortağına kanıtlayın</a>.</p>",
+  "faq": [
+    [
+      "Prompt'lar gönderilir veya saklanır mı?",
+      "Hayır. Yalnızca SHA-256 değerleri imzalanır. Prompt metni sizde kalır."
+    ],
+    [
+      "Model kaydı sonradan değiştirilebilir mi?",
+      "Hayır. İmzalı üst veride durur; bu yüzden onu değiştirmek, eklemek veya kaldırmak ajanın imzasını bozar ve mesaj üzerindeki bir makbuz da onu kapsar."
+    ],
+    [
+      "Uyuşmazlık nasıl görünür?",
+      "verifyTrail provenance_mismatch raporlar ve alanı adlandırır; örneğin sistem prompt'u değiştiyse system_prompt_sha256."
+    ],
+    [
+      "Modelin gerçekten çalıştığını kanıtlar mı?",
+      "Hayır. Ajanın anahtarının imzaladığıdır. Ajanın hangi modeli beyan ettiğini ve bu kaydı sonradan kimsenin değiştirmediğini kanıtlar; sağlayıcının içinde ne çalıştığını değil."
+    ],
+    [
+      "Python'da var mı?",
+      "Evet: model_provenance, Vernot(model=...), check_provenance ve verify_trail(model=...)."
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "מקור המודל: איזה מודל כתב כל הודעת סוכן",
+  "seoTitle": "מקור המודל לסוכני AI: חתמו את המודל, הגרסה וגיבוב הפרומפט בכל הודעה",
+  "description": "מ-VERNOT 0.2.0 סוכן יכול לחתום בכל הודעה את הספק, מזהה המודל, הגרסה וה-SHA-256 של הפרומפטים שלו. מבקר בודק כל רשומה מול המודל ופרומפט המערכת שאושרו. פרומפטים לא נישאים לעולם.",
+  "summary": "איזה מודל, איזו גרסה, איזה פרומפט מערכת. חתום בכל הודעה, נבדק על ידי המבקר, פרומפטים לא נשלחים.",
+  "tldr": "<p>כשההתנהגות של סוכן מוטלת בספק, השאלה הראשונה היא לרוב איזה מודל הפיק אותה, ותחת אילו הוראות. מ-VERNOT 0.2.0 הסוכן חותם בכל הודעה רשומת מודל קטנה: ספק, מזהה מודל, גרסה, וה-SHA-256 של הפרומפט ושל פרומפט המערכת. הפרומפטים עצמם אף פעם לא נישאים. מבקר מציין את המודל ופרומפט המערכת שאושרו, ו-<code>verifyTrail</code> דוחה כל רשומה שלא תואמת.</p>",
+  "body": "\n<h2>מה נחתם</h2>\n<p>כל הודעה נושאת רשומה תחת <code>vernot.model</code>: ספק, מזהה מודל, גרסה אופציונלית, וה-SHA-256 של הפרומפט ושל פרומפט המערכת. פרומפט שהוא רשימת הודעות מגובב ב-JSON קנוני (RFC 8785).</p>\n\n<h2>חותמים ואז בודקים</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>כשהסוכן רץ על המודל ופרומפט המערכת שאושרו, <code>report.ok</code> הוא true ו-<code>report.models</code> מפרט מה נראה. שנו מילה אחת בפרומפט המערכת ואותה בדיקה נכשלת עם <code>provenance_mismatch (system_prompt_sha256)</code>. להודעות בודדות, המקבל קורא ל-<code>checkProvenance(msg, approved)</code> אחרי האימות.</p>\n\n<h2>איפה זה עוזר</h2>\n<ul>\n<li>סוכן פיננסי או תביעות שפרומפט המערכת שלו מחזיק את הכללים: הראו שכל פעולה רצה תחת הפרומפט שאושר.</li>\n<li>שדרוג מודל: השביל מראה איזו רשומה הגיעה מאיזו גרסה.</li>\n<li>סכסוך: השותף רואה את המודל ואת גיבובי הפרומפטים, לא את הפרומפטים.</li>\n</ul>\n\n<h2>מגבלות</h2>\n<ul>\n<li>הוא רושם את מה שהסוכן הצהיר. מפתח סוכן שנפרץ יכול להצהיר על הכול; הגנו עליו כמו על כל מפתח חתימה.</li>\n<li>פרומפט קצר או נפוץ אפשר לנחש מהגיבוב שלו. שמרו פרומפטי מערכת ספציפיים לכם.</li>\n</ul>\n<p>ראו גם: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">אישורי אדם</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">הוכחת פעולה לשותף</a>.</p>",
+  "faq": [
+    [
+      "האם פרומפטים נשלחים או נשמרים?",
+      "לא. רק ה-SHA-256 שלהם נחתם. טקסט הפרומפט נשאר אצלכם."
+    ],
+    [
+      "אפשר לשנות את רשומת המודל אחר כך?",
+      "לא. היא יושבת במטא-דאטה החתומה, ולכן שינוי, הוספה או הסרה שלה שוברים את חתימת הסוכן, וקבלה על ההודעה מכסה אותה גם כן."
+    ],
+    [
+      "איך נראית אי-התאמה?",
+      "verifyTrail מדווח provenance_mismatch ומציין את השדה, למשל system_prompt_sha256 כשפרומפט המערכת השתנה."
+    ],
+    [
+      "האם זה מוכיח שהמודל באמת רץ?",
+      "לא. זה מה שמפתח הסוכן חתם. זה מוכיח איזה מודל הסוכן הצהיר ושאיש לא שינה את הרשומה אחר כך, לא מה רץ בתוך הספק."
+    ],
+    [
+      "זה קיים ב-Python?",
+      "כן: model_provenance, Vernot(model=...), check_provenance ו-verify_trail(model=...)."
+    ]
+  ]
+}

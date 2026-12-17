@@ -1,0 +1,31 @@
+{
+  "src": "d128a27ad9bc",
+  "title": "Setiap jam, jam dari luar memberi tanggal pada log tanda terima kami",
+  "seoTitle": "Penjangkaran per jam log tanda terima VERNOT ke otoritas stempel waktu RFC 3161 dan OpenTimestamps",
+  "description": "Setiap jam VERNOT Cloud meng-hash checkpoint bertanda tangan dari log tanda terima dan meminta layanan stempel waktu luar memberinya tanggal: dua otoritas RFC 3161 dan OpenTimestamps. Cara memeriksanya sendiri, dan apa yang tidak tertangkap oleh penjangkaran.",
+  "summary": "Sebuah stempel diberi waktu oleh VERNOT Cloud. Setiap jam, layanan stempel waktu luar memberi tanggal pada log tempat stempel itu berada, sehingga kami tidak dapat diam-diam menulis ulang masa lalu.",
+  "tldr": "<p>Stempel VERNOT Cloud membawa waktu kami. Agar waktu itu tidak hanya bertumpu pada kata-kata kami, setiap jam kami meng-hash checkpoint bertanda tangan terkini dari log tanda terima, ditambah milik feed pencabutan, dan mengirim hash itu ke dua otoritas stempel waktu publik RFC 3161 dan ke OpenTimestamps, yang mencatatnya di Bitcoin. Token-nya publik. Siapa pun dapat memeriksa bahwa sebuah checkpoint sudah ada pada jam tertentu, yang berarti kami tidak dapat menulis ulang sejarah sebelum itu.</p>",
+  "body": "\n<h2>Mengapa menjangkar</h2>\n<p>Stempel menyatakan kapan VERNOT Cloud melihat pesan bertanda tangan, dan log tanda terima membuat perubahan berikutnya terlihat. Keduanya tetap bertumpu pada jam dan kunci kami. Penjangkaran menambahkan jam yang tidak kami jalankan. Setelah otoritas luar memberi tanggal pada sebuah checkpoint, tanda terima di bawahnya tidak dapat dimundurkan melewati jam itu, dan kami tidak dapat menukar sejarah yang berbeda sebelumnya.</p>\n\n<h2>Yang terjadi setiap jam</h2>\n<ul>\n<li>Kami menyusun satu pernyataan: checkpoint bertanda tangan dari log tanda terima dan dari feed pencabutan.</li>\n<li>Kami mengirim SHA-256-nya ke dua otoritas stempel waktu RFC 3161, dengan sertifikat yang disematkan, dan satu cadangan jika ada yang gagal.</li>\n<li>Kami mengirim hash yang sama ke kalender OpenTimestamps, yang mengikatnya ke Bitcoin.</li>\n<li>Kami menyimpan token dan bukti <code>.ots</code> serta mempublikasikannya di <code>/v1/anchors</code>.</li>\n</ul>\n\n<h2>Periksa sendiri</h2>\n<pre><code># 1. The newest anchor\ncurl -s \"https://api.vernot.dev/v1/anchors?limit=1\" > anchor.json\n\n# 2. The digest is SHA-256 of the statement in canonical JSON (RFC 8785)\npython3 -c 'import json,hashlib; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\ns=json.dumps(a[\"statement\"],sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False).encode();\nprint(hashlib.sha256(s).hexdigest()==a[\"digest\"], a[\"digest\"])'\n\n# 3. An outside authority dated that digest\npython3 -c 'import json,base64; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\nopen(\"tsa.der\",\"wb\").write(base64.b64decode(a[\"tsa\"][0][\"token\"]))'\nopenssl ts -verify -in tsa.der -digest &lt;digest from step 2> -CApath /etc/ssl/certs</code></pre>\n<p>Langkah 2 mencetak <code>True</code> dan langkah 3 mencetak <code>Verification: OK</code>. Token juga menunjukkan waktu otoritas, dalam hitungan detik dari waktu checkpoint.</p>\n\n<h2>Batasan</h2>\n<ul>\n<li>Dua fork yang dijangkar pada jam yang sama tidak tertangkap oleh penjangkaran saja, karena otoritas stempel waktu tidak mempublikasikan apa yang mereka stempel. Saksi luar yang ikut menandatangani checkpoint kami menutup celah itu.</li>\n<li>Jangkar dibuat per jam. Tanda terima dari satu jam terakhir tercakup oleh jangkar berikutnya, bukan yang terakhir.</li>\n<li>Token RFC 3161 hanya sebaik kunci otoritasnya. Kami menyematkan sertifikat yang kami harapkan dan menambahkan yang baru sebelum otoritas melakukan rotasi.</li>\n</ul>\n<p>Selengkapnya: <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">tanda tangan membuktikan siapa, bukan kapan</a> · <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">tanda terima</a>.</p>",
+  "faq": [
+    [
+      "Apa yang dijangkar?",
+      "Satu pernyataan per jam yang memuat checkpoint bertanda tangan dari log tanda terima dan dari feed pencabutan. Hanya SHA-256-nya yang dikirim ke layanan luar. Tidak ada pesan, tanda terima, atau data pelanggan."
+    ],
+    [
+      "Siapa yang memberi tanggal?",
+      "Dua otoritas stempel waktu publik RFC 3161, dengan satu cadangan jika ada yang gagal, dan kalender OpenTimestamps, yang mencatat hash di Bitcoin."
+    ],
+    [
+      "Apa yang dibuktikan sebuah jangkar?",
+      "Bahwa checkpoint persis ini sudah ada pada waktu otoritas menandatangani. Tanda terima di bawah checkpoint itu sudah ada di log pada saat itu, dan kami tidak dapat mem-fork log sebelumnya tanpa fork itu terlihat."
+    ],
+    [
+      "Apa yang tidak tertangkap?",
+      "Otoritas stempel waktu tidak mempublikasikan apa yang mereka stempel, sehingga dua log berbeda yang dijangkar pada jam yang sama tidak tertangkap oleh penjangkaran saja. Saksi independen yang ikut menandatangani checkpoint menutup celah itu."
+    ],
+    [
+      "Apakah saya perlu VERNOT Cloud untuk memeriksa jangkar?",
+      "Tidak. Jangkarnya publik, dan openssl memeriksa token RFC 3161 secara offline."
+    ]
+  ]
+}

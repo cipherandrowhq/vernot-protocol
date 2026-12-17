@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "ML-DSA-44 și ML-KEM-768 din VERNOT trec vectorii de test demo NIST ACVP",
+  "seoTitle": "ML-DSA-44 și ML-KEM-768 din VERNOT trec vectorii de test NIST ACVP (server demo): ce înseamnă și ce nu este",
+  "description": "Am rulat ML-DSA-44 și ML-KEM-768 din VERNOT pe serverul demo NIST ACVP: 267 de cazuri, zero eșecuri. Ce a acoperit rularea și de ce nu este o validare FIPS.",
+  "summary": "O rulare pe vectorii proprii ai NIST. Este informală: nu este un certificat CAVP și nu este o validare FIPS 140-3.",
+  "tldr": "<p>La 8 decembrie 2026 am rulat codul ML-DSA-44 și ML-KEM-768 din VERNOT pe serverul demo NIST ACVP. Generarea de chei, generarea de semnături și verificarea semnăturilor pentru ML-DSA-44, precum și generarea de chei și încapsularea/decapsularea pentru ML-KEM-768 au trecut toate: 267 de cazuri de test, 0 eșecuri. VERNOT trece vectorii de test NIST ACVP pe serverul demo. Acesta nu este un certificat de validare a algoritmului și nu este o validare de modul FIPS 140-3, și nu spune că întregul produs este validat.</p>",
+  "body": "\n<h2>Ce am rulat</h2>\n<p>Protocolul NIST de validare criptografică automatizată (ACVP) permite unei implementări să preia vectori de test de pe un server, să calculeze răspunsurile și să le trimită înapoi. Serverul demo este mediul de test deschis al NIST. La 8 decembrie 2026 am rulat cinci seturi de vectori dintr-un harness din depozitul VERNOT:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Algoritm</th><th scope=\"col\">Testat</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Generarea cheilor, generarea semnăturilor, verificarea semnăturilor</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Generarea cheilor, încapsulare și decapsulare</td></tr>\n</tbody></table></div>\n<p>Toate cinci au trecut: 267 de cazuri de test și niciun eșec.</p>\n\n<h2>Ce nu este</h2>\n<ul>\n<li>Serverul demo este informal. Nu emite un certificat.</li>\n<li>Nu este o validare de algoritm CAVP și nici o validare de modul FIPS 140-3. VERNOT nu este certificat și nici validat de NIST.</li>\n<li>Testează codul algoritmilor din SDK-ul deschis. Cheile de semnare de producție ale VERNOT Cloud sunt în AWS KMS, care este codul AWS și nu a făcut parte din această rulare.</li>\n<li>ML-DSA-65, ML-DSA-87 și HKDF nu au fost acoperite.</li>\n</ul>\n<p>Dimensiunea de cheie ML-DSA-44 și folosirea ML-DSA în general sunt explicate în <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">ce este VERNOT</a>.</p>\n<p class=\"small\">VERNOT nu este încă la 1.0 și a avut doar revizuire internă, încă fără audit extern.</p>",
+  "faq": [
+    [
+      "Este VERNOT certificat NIST?",
+      "Nu. Serverul demo este un mediu de test informal. Nu avem certificat CAVP și nici validare de modul FIPS 140-3 și nu spunem că VERNOT este certificat sau validat."
+    ],
+    [
+      "Ce algoritmi au fost testați?",
+      "ML-DSA-44 (generarea cheilor, generarea semnăturilor, verificarea semnăturilor) și ML-KEM-768 (generarea cheilor, încapsulare și decapsulare), la reviziile de test NIST FIPS204-tr1 și FIPS203-tr1."
+    ],
+    [
+      "Acoperă cheile păstrate în AWS KMS?",
+      "Nu. VERNOT Cloud semnează cu AWS KMS pentru cheile de producție, iar această semnare este codul AWS. Am testat codul din SDK-ul deschis."
+    ],
+    [
+      "De ce contează?",
+      "Arată că implementările noastre se potrivesc cu vectorii proprii ai NIST pentru algoritmii pe care îi folosește VERNOT, iar rularea se poate repeta din harness-ul deschis."
+    ]
+  ]
+}

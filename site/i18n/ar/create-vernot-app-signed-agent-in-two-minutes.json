@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "وكيل موقّع في دقيقتين: npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app: وكيل VERNOT يعمل بأمر واحد، TypeScript أو Python",
+  "description": "أمر واحد ينشئ وكيلًا صغيرًا يوقّع استدعاء أداة ونتيجته وسجلًا ختاميًا بـ ML-DSA-44، ويفحص المسار دون اتصال بالمفتاح العام وحده، ويرفض نسخة غُيّرت فيها قيمة واحدة. لا حاجة إلى حساب.",
+  "summary": "أمر واحد وnpm start واحد، فيصبح لديك مسار وكيل موقّع ومفحوص على جهازك.",
+  "tldr": "<p>يكتب <code>npx create-vernot-app my-agent</code> مشروع TypeScript صغيرًا (أضف <code>--python</code> لـ Python). ويجعل <code>npm start</code> الوكيل ينشئ مفتاحًا، ويوقّع استدعاء أداة ونتيجته وسجلًا ختاميًا، ويفحص المسار دون اتصال بالمفتاح العام وحده، ويعرض رفض نسخة غُيّر فيها مبلغ واحد. لا يحتاج إلى حساب ولا مفتاح API. وإذا أضفت مفتاح sandbox مجانيًا فإنه يختم كل سجل في VERNOT Cloud أيضًا.</p>",
+  "body": "\n<h2>شغّله</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>ما سترى:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>ما يعرضه المشروع الأولي</h2>\n<ul>\n<li>مفتاح يُنشأ عند أول تشغيل ويُحفظ للتشغيل التالي.</li>\n<li>مسار من ثلاثة سجلات موقّعة: استدعاء الأداة ونتيجته وسجل ختامي، فتُرفض نسخة مبتورة.</li>\n<li>فحص دون اتصال بالمفتاح العام وحده، كما يجريه شريك أو مدقق.</li>\n<li>كشف قيمة واحدة مغيّرة.</li>\n</ul>\n<p>عدّل استدعاء الأداة في <code>agent.ts</code> (أو <code>agent.py</code>) وشغّله من جديد. اضبط <code>VERNOT_API_KEY</code> على <a href=\"https://cipherandrow.com/early-access.html\">مفتاح sandbox مجاني</a> فيسجّل المشروع مفتاح الوكيل ويختم كل سجل، فترى إيصالًا مستضافًا.</p>\n<p>التالي: <a href=\"/quickstart.html\">البدء السريع</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">أغلفة الأطر</a> · <a href=\"/receipts.html\">عارض الإيصالات</a>.</p>",
+  "faq": [
+    [
+      "هل أحتاج إلى حساب؟",
+      "لا. التوقيع والفحص يعملان على جهازك. ولا يلزم مفتاح sandbox إلا للأختام المستضافة."
+    ],
+    [
+      "ماذا يثبّت؟",
+      "VERNOT SDK ولا شيء غيره. ويُحفظ مفتاح الوكيل في .vernot/identity.json."
+    ],
+    [
+      "هل أستطيع تجربته دون تثبيت شيء؟",
+      "نعم. يعمل المشروع الأولي بـ TypeScript في StackBlitz وGitHub Codespaces من صفحة البدء السريع."
+    ],
+    [
+      "هل هو مفتوح المصدر؟",
+      "نعم، بترخيص Apache 2.0."
+    ]
+  ]
+}

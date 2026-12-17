@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "兩分鐘內完成簽章代理：npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app：一行指令，建立可運作的 VERNOT 代理（TypeScript 或 Python）",
+  "description": "一行指令就產生一個小型代理：以 ML-DSA-44 簽署工具呼叫、結果與結尾紀錄，只用公開金鑰離線檢查軌跡，並拒絕一個值被改過的副本。不需要帳號。",
+  "summary": "一行指令、一次 npm start，您的機器上就有一條已簽章、已檢查的代理軌跡。",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> 會寫出一個小型 TypeScript 專案（加上 <code>--python</code> 則是 Python）。<code>npm start</code> 會為代理產生金鑰，簽署工具呼叫、其結果與結尾紀錄，只用公開金鑰離線檢查軌跡，並展示一個金額被改過的副本遭到拒絕。它不需要帳號，也不需要 API 金鑰。加上免費的沙盒金鑰後，它也會用 VERNOT Cloud 為每筆紀錄加戳。</p>",
+  "body": "\n<h2>執行它</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>您會看到：</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>入門專案展示什麼</h2>\n<ul>\n<li>第一次執行時產生的金鑰，並保留給下一次使用。</li>\n<li>一條包含三筆簽章紀錄的軌跡：工具呼叫、其結果與結尾紀錄，所以被縮短的副本會被拒絕。</li>\n<li>只用公開金鑰的離線檢查，就像夥伴或稽核人員會做的那樣。</li>\n<li>抓到一個被更改的值。</li>\n</ul>\n<p>編輯 <code>agent.ts</code>（或 <code>agent.py</code>）中的工具呼叫，再執行一次。把 <code>VERNOT_API_KEY</code> 設為<a href=\"https://cipherandrow.com/early-access.html\">免費沙盒金鑰</a>，入門專案就會註冊代理的金鑰並為每筆紀錄加戳，讓您看到託管收據。</p>\n<p>下一步：<a href=\"/quickstart.html\">快速入門</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">框架包裝層</a> · <a href=\"/receipts.html\">收據檢視器</a>。</p>",
+  "faq": [
+    [
+      "我需要帳號嗎？",
+      "不需要。簽章與檢查都在您的機器上執行。只有託管戳記才需要沙盒金鑰。"
+    ],
+    [
+      "它會安裝什麼？",
+      "VERNOT SDK，別無其他。代理的金鑰保存在 .vernot/identity.json。"
+    ],
+    [
+      "我能不安裝任何東西就試用嗎？",
+      "可以。TypeScript 入門專案可以從快速入門頁面，在 StackBlitz 與 GitHub Codespaces 中執行。"
+    ],
+    [
+      "它是開源的嗎？",
+      "是，Apache 2.0。"
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Menselijke goedkeuringen: een ondertekende akkoordverklaring voor één exacte agentactie",
+  "seoTitle": "Human-in-the-loop-goedkeuringen voor AI-agents: ondertekend, gebonden aan één tool call, offline te controleren",
+  "description": "Vanaf VERNOT 0.2.0 kan een persoon een goedkeuring ondertekenen voor één exacte tool call. Ze noemt de agent, de actie en de hash van die call, bevat geen argumenten of notitietekst en komt in het ondertekende spoor van de agent. Een auditor kan er een eisen voor elke betaling.",
+  "summary": "Een goedkeuring die één exacte call noemt, niet naar een andere kan worden verplaatst en die een auditor kan eisen.",
+  "tldr": "<p>\"Een persoon heeft het goedgekeurd\" is meestal een regel in een log. Vanaf VERNOT 0.2.0 kan het een handtekening zijn. De sleutel van de goedkeurder ondertekent een goedkeuring die de agent, de actie en de SHA-256 van precies de getoonde tool call noemt. Ze komt in het spoor van de agent naast de call. Een auditor draait <code>verifyTrail</code> met een beleid, bijvoorbeeld \"elke overboeking heeft een goedkeuring van Jane nodig\", en een call die zonder draaide, faalt. Een goedkeuring die naar een andere call is verplaatst, wordt geweigerd.</p>",
+  "body": "\n<h2>Hoe het in een spoor past</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Met de goedkeuring op haar plaats is <code>report.ok</code> waar en toont <code>report.approvals</code> wie welke call goedkeurde. Draai dezelfde overboeking zonder goedkeuring en de audit meldt <code>the tool ran without a verified human approval</code>. Probeer de goedkeuring van Jane aan een andere overboeking te hechten en ze wordt geweigerd: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Goedkeuren via een app</h2>\n<p>Mensen houden zelden zelf ondertekeningssleutels vast. Jane geeft haar goedkeuringsapp een grant met scope <code>approve:...</code>. De app ondertekent voor haar, de grant reist mee met de goedkeuring en de auditor controleert beide. Een grant om te handelen laat een sleutel niet goedkeuren.</p>\n\n<h2>Buiten een spoor</h2>\n<p><code>verifyApproval</code> controleert één goedkeuring, en <code>actionTarget(action, args)</code> bouwt de hash om goed te keuren als er geen spoor is. Python heeft hetzelfde: <code>sign_approval</code>, <code>Trail.approval</code> en <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Beperkingen</h2>\n<ul>\n<li>De handtekening bewijst dat de sleutel van de goedkeurder ondertekende, niet dat een persoon het scherm las. Houd sleutels van goedkeurders achter een passkey of iets dergelijks.</li>\n<li>Goedkeuringen worden gecontroleerd tegen sleutels van goedkeurders die u noemt. Houd die lijst in uw eigen beleid, niet in het spoor.</li>\n</ul>",
+  "faq": [
+    [
+      "Wat bevat een goedkeuring?",
+      "Het sleutel-id van de goedkeurder, het sleutel-id van de agent, de actie, de SHA-256 van de goedgekeurde call, een beslissing, een tijd, een vervaldatum en een optionele reden en methode. Alleen hashes: geen argumenten en geen notitietekst."
+    ],
+    [
+      "Kan een goedkeuring voor een andere call worden hergebruikt?",
+      "Nee. Ze noemt de hash van één call. Ze aan een andere call hechten wordt geweigerd met approval_mismatch."
+    ],
+    [
+      "Kan de agent zijn eigen acties goedkeuren?",
+      "Niet met een grant om te handelen. Goedkeuren vraagt een grant waarvan de scope met approve: begint, dus een sleutel die mag handelen, kan niet goedkeuren."
+    ],
+    [
+      "Bewijst het dat een persoon op de knop drukte?",
+      "Het bewijst dat de sleutel van de goedkeurder ondertekende. Of er een persoon achter zat, hangt af van hoe die sleutel wordt bewaard, bijvoorbeeld achter een passkey op het apparaat van de persoon."
+    ],
+    [
+      "Hoe lang is een goedkeuring geldig?",
+      "U bepaalt dat, doorgaans minuten. De maximale duur van een goedkeuring is 7 dagen."
+    ]
+  ]
+}

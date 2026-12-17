@@ -404,44 +404,69 @@ export async function verifyReceipt(receipt: Receipt, wire: Uint8Array, opts: Re
     if (await thirdPartySignatureCheck(wire, facts, srec.public_key)) return fail("signer_bad_signature");
   }
 
+  // 7 (computed first, used by 6). Outside time (audit M2): without it, attested_at and the checkpoint
+  // time both come from keys the operator holds. A TSA-dated checkpoint holding the leaf bounds how far back it can go.
+  // Keyed by the TSA minimum: a revocation rescue asks for at least two, whatever anchorTrust.minTsa says.
+  const anchorDone = new Map<number, { ok: true; at: string } | { ok: false; reason: string }>();
+  const configuredMinTsa = opts.anchorTrust?.minTsa ?? 2;
+  const anchorCheck = async (minTsa = configuredMinTsa): Promise<{ ok: true; at: string } | { ok: false; reason: string }> => {
+    const done = anchorDone.get(minTsa);
+    if (done) return done;
+    const res = await (async () => {
+      const t = opts.anchorTrust ?? {};
+      const chk = await verifyAnchor(opts.anchor!.record, t.pins ?? DEFAULT_TSA_PINS.map((p) => p.spki_sha256), minTsa, t.rekor);
+      if (!chk.ok || !chk.anchored_at) return { ok: false as const, reason: `anchor_${chk.reason ?? "invalid"}` };
+      const acp = anchoredCheckpoint(opts.anchor!.record, log.publicKey, log.origin);
+      if (!acp) return { ok: false as const, reason: "anchor_no_checkpoint" };
+      const ai = opts.anchor!.inclusion ?? (inc.tree_size === acp.size ? inc : null);
+      if (!ai || ai.tree_size !== acp.size || !Array.isArray(ai.hashes) || a.log_index >= acp.size) return { ok: false as const, reason: "anchor_bad_inclusion" };
+      let ap: Uint8Array[];
+      try { ap = ai.hashes.map((h) => fromB64url(h)); } catch { return { ok: false as const, reason: "anchor_bad_inclusion" }; }
+      if (!verifyInclusion(leaf, a.log_index, acp.size, ap, acp.root)) return { ok: false as const, reason: "anchor_bad_inclusion" };
+      const anchorMs = Date.parse(chk.anchored_at);
+      if (!(anchorMs >= at)) return { ok: false as const, reason: "anchor_before_attestation" };
+      // The first anchor after a merge: at most the MMD plus one anchoring period.
+      if (anchorMs - at > Math.min(opts.mmdMs ?? ATTEST_MMD_MS, ATTEST_MMD_MS) + ANCHOR_MAX_AGE_MS) return { ok: false as const, reason: "anchor_too_late" };
+      return { ok: true as const, at: chk.anchored_at };
+    })();
+    anchorDone.set(minTsa, res);
+    return res;
+  };
+
   // 6. After a revocation, the log's own signed time is not trusted: anyone holding the
-  // keys could fork a log and backdate. Require inclusion under a checkpoint pinned before it.
+  // keys could fork a log and backdate. Require inclusion under a checkpoint pinned before it,
+  // or an outside anchor (two or more pinned TSAs) dated before it: the TSAs, not the operator's
+  // keys, then prove the leaf existed before the key could be misused (spec 10.4).
   const logCut = revocationCutoff({ revoked_at: log.revoked_at ?? null, compromised_since: log.compromised_since ?? null });
   if (logCut !== null && !(Date.parse(cp.time) < logCut)) return fail("log_revoked");
   const cutoffs = [revocationCutoff(rec), logCut].filter((x): x is number => x !== null);
+  let rescuedAt: string | undefined;
   if (cutoffs.length > 0) {
     const cutoff = Math.min(...cutoffs);
     const pi = receipt.pinned_inclusion;
     const pin = (opts.pinned ?? []).find((p) => p.log_id === a.log_id && pi && p.size === pi.tree_size);
-    if (!pin || !pi || !Array.isArray(pi.hashes) || !(Date.parse(pin.time) < cutoff) || a.log_index >= pin.size) return fail("unanchored_after_revocation");
-    let pp: Uint8Array[];
-    try { pp = pi.hashes.map((h) => fromB64url(h)); } catch { return fail("bad_inclusion"); }
-    if (!verifyInclusion(leaf, a.log_index, pin.size, pp, pin.root)) return fail("unanchored_after_revocation");
+    let pinned = false;
+    if (pin && pi && Array.isArray(pi.hashes) && Date.parse(pin.time) < cutoff && a.log_index < pin.size) {
+      let pp: Uint8Array[];
+      try { pp = pi.hashes.map((h) => fromB64url(h)); } catch { return fail("bad_inclusion"); }
+      pinned = verifyInclusion(leaf, a.log_index, pin.size, pp, pin.root);
+    }
+    if (!pinned) {
+      const ac = opts.anchor ? await anchorCheck(Math.max(configuredMinTsa, 2)) : null;
+      if (!ac?.ok || !(Date.parse(ac.at) < cutoff)) return fail("unanchored_after_revocation");
+      rescuedAt = ac.at;
+    }
   }
 
-  // 7. Outside time (audit M2): without it, attested_at and the checkpoint time both come from
-  // keys the operator holds. A TSA-dated checkpoint holding the leaf bounds how far back it can go.
   let anchoredAt: string | undefined;
   if (opts.anchor) {
-    const t = opts.anchorTrust ?? {};
-    const chk = await verifyAnchor(opts.anchor.record, t.pins ?? DEFAULT_TSA_PINS.map((p) => p.spki_sha256), t.minTsa ?? 2, t.rekor);
-    if (!chk.ok || !chk.anchored_at) return fail(`anchor_${chk.reason ?? "invalid"}`);
-    const acp = anchoredCheckpoint(opts.anchor.record, log.publicKey, log.origin);
-    if (!acp) return fail("anchor_no_checkpoint");
-    const ai = opts.anchor.inclusion ?? (inc.tree_size === acp.size ? inc : null);
-    if (!ai || ai.tree_size !== acp.size || !Array.isArray(ai.hashes) || a.log_index >= acp.size) return fail("anchor_bad_inclusion");
-    let ap: Uint8Array[];
-    try { ap = ai.hashes.map((h) => fromB64url(h)); } catch { return fail("anchor_bad_inclusion"); }
-    if (!verifyInclusion(leaf, a.log_index, acp.size, ap, acp.root)) return fail("anchor_bad_inclusion");
-    const anchorMs = Date.parse(chk.anchored_at);
-    if (!(anchorMs >= at)) return fail("anchor_before_attestation");
-    // The first anchor after a merge: at most the MMD plus one anchoring period.
-    if (anchorMs - at > Math.min(opts.mmdMs ?? ATTEST_MMD_MS, ATTEST_MMD_MS) + ANCHOR_MAX_AGE_MS) return fail("anchor_too_late");
-    anchoredAt = chk.anchored_at;
+    const ac = await anchorCheck();
+    if (!ac.ok) return fail(ac.reason);
+    anchoredAt = ac.at;
   } else if (opts.requireAnchor) {
     return fail("unanchored");
   }
 
   const allPassed = Object.values(a.results).every((r) => r === "pass");
-  return { ok: true, attestedAt: a.attested_at, trustedTime: cp.time, results: a.results, allPassed, logIndex: a.log_index, treeSize: cp.size, historical: true, signerKeyChecked: opts.signerResolver !== undefined, ...(anchoredAt ? { anchoredAt } : {}) };
+  return { ok: true, attestedAt: a.attested_at, trustedTime: rescuedAt ?? cp.time, results: a.results, allPassed, logIndex: a.log_index, treeSize: cp.size, historical: true, signerKeyChecked: opts.signerResolver !== undefined, ...(anchoredAt ? { anchoredAt } : {}) };
 }

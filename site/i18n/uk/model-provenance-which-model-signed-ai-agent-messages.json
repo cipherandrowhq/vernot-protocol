@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "Походження моделі: яка модель написала кожне повідомлення агента",
+  "seoTitle": "Походження моделі для ШІ-агентів: підписуйте модель, версію та хеш prompt у кожному повідомленні",
+  "description": "Починаючи з VERNOT 0.2.0, агент може підписувати в кожне повідомлення провайдера, ідентифікатор моделі, версію та SHA-256 своїх prompts. Аудитор перевіряє кожен запис за схваленою моделлю та системним prompt. Prompts ніколи не передаються.",
+  "summary": "Яка модель, яка версія, який системний prompt. Підписано в кожне повідомлення, перевіряється аудитором, prompts ніколи не надсилаються.",
+  "tldr": "<p>Коли поведінку агента ставлять під сумнів, перше питання часто в тому, яка модель її створила і за якими інструкціями. Починаючи з VERNOT 0.2.0, агент підписує в кожне повідомлення невеликий запис про модель: провайдера, ідентифікатор моделі, версію та SHA-256 prompt і системного prompt. Самі prompts ніколи не передаються. Аудитор називає схвалену модель і системний prompt, а <code>verifyTrail</code> відхиляє будь-який запис, що не збігається.</p>",
+  "body": "\n<h2>Що підписується</h2>\n<p>Кожне повідомлення несе запис під <code>vernot.model</code>: провайдер, ідентифікатор моделі, необов'язкову версію та SHA-256 prompt і системного prompt. Prompt, що є списком повідомлень, хешується в канонічному JSON (RFC 8785).</p>\n\n<h2>Підпишіть, потім перевірте</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Коли агент працював на схваленій моделі та системному prompt, <code>report.ok</code> істинний, а <code>report.models</code> перелічує те, що побачено. Змініть одне слово в системному prompt, і та сама перевірка завершиться з <code>provenance_mismatch (system_prompt_sha256)</code>. Для окремих повідомлень отримувач після перевірки викликає <code>checkProvenance(msg, approved)</code>.</p>\n\n<h2>Де це допомагає</h2>\n<ul>\n<li>Фінансовий агент чи агент зі страхових випадків, чий системний prompt містить правила: покажіть, що кожна дія виконувалась за схваленим prompt.</li>\n<li>Оновлення моделі: слід показує, які записи походять від якої версії.</li>\n<li>Суперечка: партнер бачить модель і хеші prompts, а не самі prompts.</li>\n</ul>\n\n<h2>Обмеження</h2>\n<ul>\n<li>Він записує те, що заявив агент. Скомпрометований ключ агента може заявити що завгодно; захищайте його, як будь-який ключ підпису.</li>\n<li>Короткий або поширений prompt можна вгадати за його хешем. Робіть системні prompts специфічними для вас.</li>\n</ul>\n<p>Див. також: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">схвалення людиною</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">доведіть дію партнерові</a>.</p>",
+  "faq": [
+    [
+      "Чи надсилаються або зберігаються prompts?",
+      "Ні. Підписується лише їхній SHA-256. Текст prompt лишається у вас."
+    ],
+    [
+      "Чи можна пізніше змінити запис про модель?",
+      "Ні. Він лежить у підписаних метаданих, тож зміна, додавання чи видалення ламає підпис агента, а квитанція на повідомлення теж його охоплює."
+    ],
+    [
+      "Як виглядає розбіжність?",
+      "verifyTrail повідомляє provenance_mismatch і називає поле, наприклад system_prompt_sha256, коли системний prompt змінився."
+    ],
+    [
+      "Чи доводить це, що модель справді працювала?",
+      "Ні. Це те, що підписав ключ агента. Воно доводить, яку модель заявив агент і що ніхто не змінив цей запис після цього, а не те, що працювало всередині провайдера."
+    ],
+    [
+      "Чи є це в Python?",
+      "Так: model_provenance, Vernot(model=...), check_provenance і verify_trail(model=...)."
+    ]
+  ]
+}

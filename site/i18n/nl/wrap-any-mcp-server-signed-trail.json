@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Wikkel elke MCP-server in met één commando en krijg een ondertekend spoor",
+ "seoTitle": "MCP-auditlog met één commando: wikkel elke MCP-server in met een ondertekend spoor",
+ "description": "Zet één commando voor een willekeurige stdio-MCP-server en elke toolaanroep en elk resultaat komt in een ondertekend, gehasht-geketend spoor op uw machine. Geen codewijzigingen. Eerst observeren, handtekeningen afdwingen als u er klaar voor bent.",
+ "summary": "Geen codewijzigingen en geen sleutelconfiguratie: een ondertekende vastlegging van elke toolaanroep, een lokale viewer, deelbare traces en een enforce-modus waar u zelf voor kiest.",
+ "tldr": "<p>Zet <code>npx @vernotprotocol/mcp run --</code> voor het commando dat een stdio-MCP-server start. Uw agent werkt als voorheen, en elke <code>tools/call</code> en elk resultaat komt in een gehasht-geketend spoor op uw machine, ondertekend met ML-DSA-44. Een lokale viewer toont het spoor en controleert elke schakel. U kunt een trace delen met de waarden verwijderd. Als u er klaar voor bent, weigert <code>--enforce</code> elke toolaanroep die niet is ondertekend door een sleutel die u hebt opgegeven.</p>",
+ "body": "\n<h2>Eén commando</h2>\n<p>Voor Claude Code ziet het toevoegen van een filesystem-server met een spoor er zo uit:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Andere clients nemen hetzelfde commando over in hun MCP-configuratie. Bij het eerste gebruik wordt een ondertekeningssleutel gemaakt, en sporen gaan naar <code>~/.vernot/trails/</code> met bestandsrechten alleen voor de eigenaar. Sporen bevatten toolargumenten en -uitvoer, behandel ze dus als logs met gegevens erin.</p>\n\n<h2>Wat u krijgt</h2>\n<ul>\n<li><b>Een ondertekend spoor.</b> Elke aanroep en elk resultaat, elk record ondertekend en geketend aan het vorige, zodat een bewerkt of verwijderd record zichtbaar wordt.</li>\n<li><b>Een viewer.</b> <code>npx @vernotprotocol/mcp trail</code> opent een pagina op 127.0.0.1 met aanroepen, resultaten, fouten en timings, welke aanroepen niet waren ondertekend, en een volledige ketencontrole.</li>\n<li><b>Deelbare traces.</b> <code>export</code> schrijft een trace met verwijderde waarden; <code>verify --key-id</code> controleert die en legt vast wiens sleutel hem ondertekende.</li>\n<li><b>Een demo.</b> <code>npx @vernotprotocol/mcp demo</code> draait in minder dan een minuut: een gewijzigd argument, een omgeslagen bit, een replay, een vervalst antwoord, een verwijderde handtekening en een bewerkt spoor worden allemaal gevangen.</li>\n</ul>\n\n<h2>Van observeren naar afdwingen</h2>\n<p>De observe-modus blokkeert niets. Het spoor markeert welke aanroepen ongetekend binnenkwamen, wat de enforce-modus zou hebben geweigerd. Als die weg zijn, voegt u <code>--enforce --peers peers.json</code> toe: een toolaanroep heeft dan een geldige VERNOT-handtekening van een vermelde sleutel nodig, anders krijgt ze een JSON-RPC-fout en bereikt ze de server nooit. Het record wordt geschreven voordat de aanroep doorgaat. Als u sleutels in AWS KMS bewaart, ondertekent <code>--kms aws:&lt;key&gt;</code> daar.</p>\n\n<h2>Gerelateerd</h2>\n<p>Het ondertekenen van de toollijst zelf staat in <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP-toolvergiftiging en rug pulls</a>. Voor HTTP-servers en A2A, zie <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">MCP- en A2A-verkeer ondertekenen</a>.</p>\n<p class=\"small\">VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. Het ondertekent met ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Moet ik de code van mijn MCP-server of -client aanpassen?",
+   "Nee. U wijzigt het commando in de MCP-configuratie van uw client. De wrapper zit via stdio tussen client en server. In de standaard observe-modus laat hij het verkeer byte voor byte door."
+  ],
+  [
+   "Van wie is de handtekening op het spoor?",
+   "In de observe-modus van de eigen sleutel van de wrapper, die bij de eerste run is gemaakt in ~/.vernot/identity.json. Dat bewijst wat er door de wrapper ging en dat het spoor achteraf niet is bewerkt. Het bewijst niet welke agent elke aanroep stuurde. Daarvoor ondertekent de agent zijn aanroepen en zet u --enforce aan."
+  ],
+  [
+   "Kan ik een spoor delen zonder mijn gegevens te delen?",
+   "Ja. Het spoor ondertekent een gesalte SHA-256-digest van elk argument en elke uitvoer, en bewaart de waarden ernaast. Export verwijdert de waarden standaard, en de handtekeningen blijven kloppen. De salt voorkomt dat iemand een geraden waarde tegen een digest kan bevestigen."
+  ],
+  [
+   "Wat dekt het nog niet?",
+   "Alleen stdio-servers; HTTP-servers (Streamable) lopen via de gateway. tools/call en het resultaat ervan worden vastgelegd en gecontroleerd, en op een ondertekende tools/list komt een ondertekende lijst terug; andere methoden gaan zonder handtekening door. Een Python-build (uvx) van run en het stampen van sporen-records in het receipt-log zijn nog niet gebouwd."
+  ]
+ ]
+}

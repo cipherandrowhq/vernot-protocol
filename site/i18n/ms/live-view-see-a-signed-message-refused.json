@@ -1,0 +1,23 @@
+{
+ "src": "0e966d9d6823",
+ "title": "Live view: saksikan mesej palsu ditolak dalam industri anda sendiri",
+ "seoTitle": "Lihat mesej ejen AI bertandatangan disemak secara langsung: mesej palsu, diedit dan diulang tayang ditolak",
+ "description": "Live view dalam papan pemuka VERNOT Cloud memainkan mesej bertandatangan dalam babak industri anda. Palsukan, ubah atau ulang tayang, dan lihat ia ditolak.",
+ "summary": "Lengan robot, pintu pagar, pindahan, tuntutan dan dompet, masing-masing bergerak hanya pada mesej yang lulus semakan ML-DSA sebenar.",
+ "tldr": "<p>Live view ialah halaman dalam papan pemuka VERNOT Cloud. Pilih industri anda dan mesej bertandatangan dimainkan dalam babak: lengan robot mengalihkan bakul, muatan dilepaskan kepada pengangkut, pindahan perbendaharaan berjaya, tuntutan dicap dibayar, token meninggalkan peti simpanan sejuk. Kemudian cuba merosakkannya: palsukan tandatangan, ubah mesej semasa penghantaran atau ulang tayang yang terakhir. Setiap mesej benar-benar ditandatangani dengan ML-DSA-44 dan benar-benar disemak dalam pelayar anda, dan babak itu hanya menunjukkan apa yang diputuskan oleh semakan.</p>",
+ "body": "\n<h2>Empat butang dalam setiap babak</h2>\n<ul>\n<li><b>Hantar mesej bertandatangan.</b> Semakan lulus dan babak bertindak.</li>\n<li><b>Palsukan tandatangan.</b> Ditolak: tandatangan tidak sepadan.</li>\n<li><b>Ubah semasa penghantaran.</b> Ditolak: satu bait yang berubah memecahkan tandatangan.</li>\n<li><b>Ulang tayang yang terakhir.</b> Ditolak: penerima telah melihat id mesej itu.</li>\n</ul>\n\n<h2>Mengapa ditunjukkan dengan cara ini</h2>\n<p>\"Mesej bertandatangan pasca-kuantum\" itu abstrak. Lori yang tidak bertolak kerana serah terimanya diedit tidak abstrak. Babak-babak ini dibina supaya ketua keselamatan dan ketua operasi boleh menyaksikan perkara yang sama dan bersetuju tentang apa yang berlaku.</p>\n\n<h2>Di mana hendak menemuinya</h2>\n<p>Live view ada dalam papan pemuka <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, yang dibuka pada Q1 2027. Semakan yang sama berjalan di laman ini dalam <a href=\"/checker.html\">penyemak</a> hari ini. Contoh bagi setiap industri ada di <a href=\"/industries.html\">Contoh mengikut industri</a>.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Ia menandatangani dengan ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Adakah Live view simulasi?",
+   "Babak-babak itu ilustrasi; kriptografinya sebenar. Setiap mesej ditandatangani dengan ML-DSA-44 dan disemak dalam pelayar oleh penyemak yang sama seperti laman awam. Inspektor menyenaraikan hasil semakan sebenar."
+  ],
+  [
+   "Bolehkah saya menyemak mesej ejen saya sendiri di situ?",
+   "Boleh. Tampal mesej yang ditandatangani ejen anda ke dalam kotak semakan dan ia melalui semakan yang sama."
+  ],
+  [
+   "Industri mana yang mempunyai babak?",
+   "Robotik, fret, kewangan, insurans dan kripto, serta dulang diterima atau ditolak yang ringkas untuk mana-mana ejen lain."
+  ]
+ ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Alarm erhalten, wenn ein KI-Agent nicht mehr stempelt",
+  "seoTitle": "Alarme, wenn ein KI-Agent nicht mehr signiert oder stempelt | VERNOT Cloud",
+  "description": "VERNOT Cloud zeigt jeden API-Key, jedes Gateway und jedes SIEM-Ziel mit Status und alarmiert per E-Mail, Webhook, Slack oder SIEM, wenn eines verstummt, ausfällt oder abläuft.",
+  "summary": "Eine Statusseite für Ihre VERNOT-Integrationen und Alarme, wenn eine ausfällt, damit eine stille Lücke in Ihren Belegen keine Überraschung ist.",
+  "tldr": "<p>Wenn ein Agent keine Stempelanfragen mehr sendet, gibt es keinen Fehler: Die Belege hören einfach auf. VERNOT Cloud hat jetzt eine Seite „Integration health“, die jeden API-Key, jedes Agent-Controls-Gateway und jedes SIEM-Ziel mit einem Status auflistet, dazu Alarme: Ein Key verstummt, Stempel werden abgelehnt, ein Key läuft bald ab, die SIEM-Zustellung schlägt fehl, ein Gateway meldet sich nicht mehr. Alarme gehen per E-Mail, signiertem Webhook, Slack oder an Ihr SIEM, einmal wenn ein Problem beginnt und einmal wenn es behoben ist. Die Prüfungen laufen stündlich, es ist also kein Echtzeit-Pager. Alle sehen die Seite und können eine Test-E-Mail senden; Regeln und Kanäle speichern ist bei Pay as you go und Enterprise möglich.</p>",
+  "body": "\n<h2>Der Ausfall, der kein Geräusch macht</h2>\n<p>Ein signierter Eintrag hilft nur, wenn er weiterhin erzeugt wird. Wenn der Key eines Agenten abläuft, ein Deployment eine Umgebungsvariable verliert oder ein Gateway ausfällt, läuft der Agent meist weiter. Was aufhört, ist die Spur. Sie merken es, wenn jemand die Belege vom letzten Dienstag verlangt.</p>\n<h2>Was die Seite zeigt</h2>\n<p>Die Seite <strong>Integration health</strong> im VERNOT-Cloud-Dashboard hat eine Zeile für jeden API-Key, jedes Agent-Controls-Gateway und Ihr SIEM-Ziel, mit einem Status (aktiv, still, fehlerhaft, noch nicht genutzt oder widerrufen), dem Zeitpunkt der letzten Aktivität und dem, was wir sehen.</p>\n<h2>Wann alarmiert wird</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Alarm</th><th scope=\"col\">Wird ausgelöst, wenn</th><th scope=\"col\">Standard</th></tr></thead><tbody>\n<tr><td>Key verstummt</td><td>Ein Key, der schon gestempelt hat, hat für die eingestellte Zeit nicht gestempelt</td><td>24 Stunden</td></tr>\n<tr><td>Stempel abgelehnt</td><td>Die Ablehnungen übersteigen den eingestellten Anteil der letzten zwei Stunden, bei mindestens 20 Stempeln</td><td>20 Prozent</td></tr>\n<tr><td>Key läuft bald ab</td><td>Ein Key, der schon gestempelt hat, läuft innerhalb der eingestellten Tage ab oder ist abgelaufen</td><td>7 Tage</td></tr>\n<tr><td>SIEM-Zustellung schlägt fehl</td><td>Das letzte Audit-Ereignis wurde nicht zugestellt</td><td>an</td></tr>\n<tr><td>Gateway meldet sich nicht mehr</td><td>Ein Agent-Controls-Gateway hat sich für die eingestellte Zeit nicht gemeldet</td><td>6 Stunden</td></tr>\n</tbody></table></div>\n<h2>Wohin die Alarme gehen</h2>\n<p>E-Mail an die Inhaber und Admins des Kontos, ein JSON-POST an eine beliebige https-URL, ein Slack-Incoming-Webhook oder Ihr SIEM als Audit-Ereignis. Sie erhalten eine Nachricht, wenn ein Problem beginnt, und eine, wenn es behoben ist, nicht jede Stunde eine. Mit einer Test-Schaltfläche für jeden Kanal senden Sie eine Beispielnachricht.</p>\n<p>Der Webhook ist signiert, damit Sie erkennen, dass er von uns kommt:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Der Body ist JSON mit <code>type</code>, <code>company_id</code>, <code>at</code>, einer Liste <code>new</code> mit Problemen und einer Liste <code>recovered</code>.</p>\n<h2>Tarife</h2>\n<p>Jedes Konto, auch das kostenlose, sieht die Seite und kann sich eine Test-E-Mail senden, damit Sie es zuerst in Aktion sehen. Alarmregeln speichern sowie die Kanäle Webhook, Slack und SIEM nutzen ist bei Pay as you go und Enterprise möglich. Details: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health on VERNOT Cloud</a>.</p>\n<h2>Was es nicht tut</h2>\n<ul>\n<li>Es ist kein Echtzeit-Pager. Die Prüfungen laufen stündlich.</li>\n<li>Es überwacht, ob Stempel, Gateway-Meldungen und SIEM-Zustellung weiter eintreffen. Es beurteilt nicht, was Ihre Agenten sagen oder tun.</li>\n<li>Ein API-Key wird überwacht, sobald er gestempelt hat. Ein Key, der nie gestempelt hat, erscheint als noch nicht genutzt.</li>\n<li>Eine Prüfung auf veraltete Gateways gibt es noch nicht.</li>\n</ul>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, bisher ohne externes Audit.</p>",
+  "faq": [
+    [
+      "Bei welchen Problemen wird alarmiert?",
+      "Ein Key, der schon gestempelt hat, verstummt für eine eingestellte Zahl Stunden; die abgelehnten Stempel eines Keys übersteigen einen eingestellten Prozentsatz seiner letzten zwei Stunden (mindestens 20 Stempel); ein Key läuft innerhalb einer eingestellten Zahl Tage ab oder ist schon abgelaufen; die letzte SIEM-Zustellung ist fehlgeschlagen; ein Agent-Controls-Gateway hat sich für eine eingestellte Zahl Stunden nicht gemeldet. Jeder Alarm hat einen Schalter und einen Schwellenwert."
+    ],
+    [
+      "Läuft das in Echtzeit?",
+      "Nein. Die Prüfungen laufen einmal pro Stunde, ein Alarm kommt also nach etwa einer Stunde. Die Aktivität eines Keys wird höchstens alle 10 Minuten festgehalten, daher können die Zeiten auf der Seite etwas hinterherhinken."
+    ],
+    [
+      "Wer bekommt die E-Mail?",
+      "Die Inhaber und Admins des Kontos. Nur Inhaber und Admins ändern die Alarmeinstellungen."
+    ],
+    [
+      "Wie prüfe ich den Webhook?",
+      "Jeder Aufruf enthält X-Vernot-Signature: sha256= gefolgt vom HMAC-SHA256 des Bodys, berechnet mit dem Signing Secret, das beim Speichern des Webhooks einmal angezeigt wird."
+    ],
+    [
+      "Was tut es nicht?",
+      "Es beurteilt nicht, was ein Agent sagt oder tut, sondern nur, ob Stempel, Gateway-Meldungen und SIEM-Zustellung weiter eintreffen. Ein Key wird überwacht, sobald er gestempelt hat. Eine Prüfung der Gateway-Version gibt es noch nicht."
+    ]
+  ]
+}

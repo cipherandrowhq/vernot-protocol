@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Nigdy na Twojej ścieżce sieciowej: dokąd trafiają wywołania Twojego agenta AI z VERNOT",
+  "seoTitle": "Model wdrożenia VERNOT: SDK w procesie lub własna bramka, nigdy na Twojej ścieżce sieciowej",
+  "description": "Dokąd trafia ruch w każdym trybie VERNOT. Cipher & Row nigdy nie leży na Twojej ścieżce sieciowej. W trybie ślepym z Twojej sieci wychodzą tylko odciski; w pełnym trybie stempli podpisana wiadomość trafia do VERNOT Cloud.",
+  "summary": "Dwa sposoby uruchamiania VERNOT i dokładnie to, co w każdym z nich opuszcza Twoją sieć, na potrzeby przeglądów bezpieczeństwa.",
+  "tldr": "<p>Cipher &amp; Row nigdy nie leży na Twojej ścieżce sieciowej. Wywołania narzędzi Twojego agenta nie przechodzą przez nasze serwery w żadnym z trybów. SDK działa wewnątrz Twojej aplikacji. Sidecar bramki działa wewnątrz Twojej własnej sieci i rozmawia bezpośrednio z Twoimi narzędziami. Do VERNOT Cloud trafia tylko to, co zdecydujesz się ostemplować. W trybie ślepym to wyłącznie odciski. W pełnym trybie stempli sama podpisana wiadomość jest wysyłana do Cloud, więc nie używaj pełnego trybu dla treści, które nie mogą wyjść.</p>",
+  "body": "\n<h2>Tryb SDK: w Twojej aplikacji</h2>\n<p>Wrappery (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI i pozostałe) działają w Twoim procesie. Podpisują każdą wiadomość Twoim kluczem i proszą VERNOT Cloud o jej ostemplowanie. Dodają hak <code>before_call</code>, w którym Twój własny kod może odrzucić wywołanie. Nie wstrzymują wywołań, nie proszą o zatwierdzenia, nie wyłączają agenta ani nie wycofują zapisów.</p>\n<h2>Tryb sidecara bramki: w Twojej sieci</h2>\n<p>Sidecar to proces, który uruchamiasz obok swoich usług, w swoim VPC. Agent wysyła wywołania narzędzi do sidecara, a sidecar przekazuje je do Twoich narzędzi lub do bramki partnera. Wstrzymania, zatwierdzenia, wyłącznik awaryjny i wycofanie zmian żyją tutaj i tylko tutaj. Ruch narzędzi nigdy nie przechodzi przez infrastrukturę Cipher &amp; Row.</p>\n<p>Aby zobaczyć otwartą część na jednym komputerze, <code>kit/vernot-gateway/examples/compose.yaml</code> uruchamia dwie bramki i usługę echo jednym poleceniem, bez Cloud. <a href=\"/gateway.html#try\">Wypróbuj</a></p>\n<h2>Co trafia do VERNOT Cloud</h2>\n<ul>\n<li><b>Tryb ślepy:</b> identyfikator klucza podpisującego, 64-bajtowy skrót wiadomości i podpis. Treść wiadomości zostaje w Twojej sieci.</li>\n<li><b>Pełny tryb stempli:</b> sama podpisana wiadomość. Używaj go tylko dla treści, które chętnie wysyłasz do Cloud.</li>\n<li><b>Połączony sidecar:</b> raport agentów (liczby i decyzje), aby panel mógł pokazać chronionych agentów i wysłać wyłączenie. Dodaj <code>cloud</code> do konfiguracji, aby to włączyć.</li>\n</ul>\n<h2>Ograniczenia</h2>\n<ul>\n<li>Kontrole dotyczą tylko wywołań kierowanych przez bramkę.</li>\n<li>Połączony sidecar raportuje liczby oraz, dla wstrzymanych i zablokowanych wywołań, trasę, narzędzie i powód (haszowane w trybie ślepym). Nigdy ładunku, kwoty ani odbiorcy.</li>\n<li>Tylko przeglądy wewnętrzne, jeszcze bez audytu zewnętrznego.</li>\n</ul>\n<p>Zobacz <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Tryb ślepy</a> i <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Pobierz sidecar</a>.</p>",
+  "faq": [
+    [
+      "Czy jakikolwiek ruch narzędzi przechodzi przez Cipher & Row?",
+      "Nie. W obu trybach Twój agent wywołuje bezpośrednio Twoje narzędzia lub bramkę partnera. Cloud jest wywoływany tylko w celu ostemplowania, pobrania potwierdzeń i, przy połączonym sidecarze, odbioru jego raportów."
+    ],
+    [
+      "Czy treść wiadomości trafia do VERNOT Cloud?",
+      "W trybie ślepym nie: wychodzą tylko identyfikator klucza podpisującego, skrót i podpis. W pełnym trybie stempli podpisana wiadomość jest wysyłana do Cloud. Wybierz tryb według tego, co wiadomość może zawierać."
+    ],
+    [
+      "Czy sidecar sprawia, że moja firma jest odporna na komputery kwantowe?",
+      "Nie. Podpisuje i sprawdza wywołania, które przez niego przechodzą. Wywołania, które go omijają, nie są objęte."
+    ]
+  ]
+}

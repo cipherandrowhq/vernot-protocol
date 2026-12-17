@@ -1,0 +1,27 @@
+{
+  "title": "OpenAI Agents、CrewAI、Google ADK、LlamaIndex、AutoGen 和 Vercel AI SDK 的签名轨迹",
+  "seoTitle": "在 OpenAI Agents SDK、CrewAI、Google ADK、LlamaIndex、AutoGen 和 Vercel AI SDK 中为 AI 智能体工具调用签名",
+  "description": "每个框架一行代码：每次工具调用、工具结果和最终答案都由智能体的 ML-DSA-44 密钥签名、串成链，并可选地盖戳。Python 封装层覆盖 OpenAI Agents、CrewAI、Google ADK、LlamaIndex、AutoGen 和 LangChain；TypeScript 覆盖 Vercel AI SDK。",
+  "summary": "保留您的框架。加一行代码，每次工具调用都会被签名。",
+  "tldr": "<p>从 VERNOT 0.2.0 起，Python SDK 为 OpenAI Agents SDK、CrewAI、Google 的 Agent Development Kit、LlamaIndex、AutoGen 和 LangChain 提供了一行代码的封装层，TypeScript SDK 则增加了 Vercel AI SDK。它们都会把每次工具调用、工具结果和最终答案记录为一条签名的、串成链的轨迹记录。使用 <code>stamp=\"required\"</code> 时，其中大多数会在工具的调用无法盖戳时阻止该工具运行。</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>每个封装层都写出相同的签名轨迹格式，所以来自任何框架的轨迹都可以用 <code>verify_trail</code> 检查。CrewAI 的钩子是进程范围的：安装期间，它们会看到进程中的每一个 crew。</p>\n\n<h2>TypeScript：Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>每个工具的 <code>execute</code> 都被包装，所以调用在工具运行之前就被签名。没有 <code>execute</code> 的工具会直接通过。</p>\n\n<h2>签名的内容</h2>\n<ul>\n<li>每次工具调用及其参数、每个结果或错误、框架提供的交接，以及最终答案。</li>\n<li>每条记录通过哈希指明它的上一条，所以被丢弃或重新排序的记录会暴露出来。</li>\n<li>加上 <code>redactable=True</code>，就会对摘要而不是值签名，如<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">不含 PII 的审计</a>中所述。</li>\n</ul>\n<p>从 <code>pip install vernot</code> 或 <code>npx create-vernot-app my-agent --python</code> 开始。</p>",
+  "faq": [
+    [
+      "支持哪些框架？",
+      "Python：OpenAI Agents SDK、CrewAI、Google ADK、LlamaIndex、AutoGen AgentChat 0.4 及更高版本，以及 LangChain 和 LangGraph。TypeScript：Vercel AI SDK v5 及更高版本、LangChain.js 和 OpenAI Agents SDK。"
+    ],
+    [
+      "我需要修改智能体的代码吗？",
+      "不需要。每个封装层都是框架本来就支持的钩子、插件、回调或工具封装。"
+    ],
+    [
+      "它能阻止工具运行吗？",
+      "可以，使用 stamp=\"required\"，除 AutoGen 之外的每个封装层都支持。AutoGen 是根据它的消息流记录的，无法在工具运行之前阻止它；要做到这一点，请用 signed_tool 包装工具函数。"
+    ],
+    [
+      "如何检查一条轨迹？",
+      "用 Python 的 verify_trail 或 TypeScript 的 verifyTrail，离线、使用智能体的公钥。"
+    ]
+  ],
+  "src": "8a7a5c0d625e"
+}

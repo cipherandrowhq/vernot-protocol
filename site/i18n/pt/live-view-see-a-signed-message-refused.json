@@ -1,0 +1,23 @@
+{
+ "src": "0e966d9d6823",
+ "title": "Visão ao vivo: veja uma mensagem forjada ser recusada no seu próprio setor",
+ "seoTitle": "Veja mensagens assinadas de agentes de IA sendo conferidas ao vivo: mensagens forjadas, editadas e repetidas são recusadas",
+ "description": "A visão ao vivo (Live view) no painel do VERNOT Cloud encena uma mensagem assinada numa cena do seu setor: robótica, frete, finanças, seguros ou cripto. Forje, altere ou repita a mensagem e veja as verificações reais recusá-la.",
+ "summary": "Um braço robótico, uma cancela, uma transferência, um sinistro e uma carteira, cada um se movendo somente com uma mensagem que passa em verificações ML-DSA reais.",
+ "tldr": "<p>A visão ao vivo (Live view) é uma página do painel do VERNOT Cloud. Escolha o seu setor e uma mensagem assinada é encenada numa cena: um braço robótico move uma caixa, uma carga é liberada para a transportadora, uma transferência de tesouraria é concluída, um sinistro é carimbado como pago, tokens saem de um cofre frio. Depois tente quebrá-la: forje a assinatura, altere a mensagem em trânsito ou repita a última. Cada mensagem é realmente assinada com ML-DSA-44 e realmente verificada no seu navegador, e a cena mostra apenas o que as verificações decidiram.</p>",
+ "body": "\n<h2>Quatro botões em cada cena</h2>\n<ul>\n<li><b>Enviar uma mensagem assinada.</b> As verificações passam e a cena age.</li>\n<li><b>Forjar a assinatura.</b> Recusada: a assinatura não confere.</li>\n<li><b>Alterá-la em trânsito.</b> Recusada: um único byte alterado quebra a assinatura.</li>\n<li><b>Repetir a última.</b> Recusada: o receptor já viu esse id de mensagem.</li>\n</ul>\n\n<h2>Por que mostrar assim</h2>\n<p>\"Mensagens assinadas pós-quânticas\" é algo abstrato. Um caminhão que não sai porque a sua passagem de bastão foi editada, não. As cenas foram feitas para que um líder de segurança e um líder de operações possam assistir à mesma coisa e concordar sobre o que aconteceu.</p>\n\n<h2>Onde encontrar</h2>\n<p>A visão ao vivo está no painel do <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, que abre no primeiro trimestre de 2027. As mesmas verificações já rodam hoje neste site, no <a href=\"/checker.html\">verificador</a>. Há exemplos para cada setor em <a href=\"/industries.html\">Exemplos por setor</a>.</p>\n<p class=\"small\">O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
+ "faq": [
+  [
+   "A visão ao vivo é uma simulação?",
+   "As cenas são ilustrações; a criptografia é real. Cada mensagem é assinada com ML-DSA-44 e verificada no navegador pelo mesmo verificador do site público. O inspetor lista os resultados reais das verificações."
+  ],
+  [
+   "Posso conferir ali as mensagens do meu próprio agente?",
+   "Sim. Cole no campo de verificação uma mensagem que o seu agente assinou e ela passa pelas mesmas verificações."
+  ],
+  [
+   "Quais setores têm cenas?",
+   "Robótica, frete, finanças, seguros e cripto, além de uma bandeja simples de aceita ou recusada para quaisquer outros agentes."
+  ]
+ ]
+}

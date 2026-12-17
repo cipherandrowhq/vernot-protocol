@@ -6,6 +6,9 @@ no network, after the stamp service is gone. Same checks, statuses and codes as 
 - trust.json: the attester and receipt log public keys (with origins), the registry key, the
   signers' key records, an optional revocation feed snapshot, and optional TSA pins and Rekor key.
   The answer of GET /api/vernot/trust-keys is a valid trust.json; add `signers` to it.
+- snapshot.json (optional): a registry snapshot for offline and air gapped checks (spec 12.4.1,
+  draft): signed key records plus the whole revocation feed under a signed, dated checkpoint. With a
+  max age, load_trust refuses (fails closed) a snapshot that is too old or does not verify.
 - receipts: as the stamp answer gave them ({attestation, signature, inclusion, checkpoint}).
 - wires: the signed messages. The service never had them for blind stamps, so only you do.
 - anchors: the records of GET /api/vernot/anchors, optionally with consistency proofs.
@@ -18,6 +21,7 @@ import base64
 import hashlib
 import math
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -33,7 +37,7 @@ from .registry_feed import DEFAULT_REVOCATION_LOG_ORIGIN, RevocationFeedClient, 
 from .verify import KeyRecord, StaticKeyResolver, sha256_hex
 
 __all__ = [
-    "TrustError", "Trust", "load_trust", "Anchors", "load_anchors", "verify_one", "WireIndex", "verify_folder",
+    "TrustError", "Trust", "load_trust", "parse_max_age", "Anchors", "load_anchors", "verify_one", "WireIndex", "verify_folder",
     "format_line",
 ]
 
@@ -75,10 +79,60 @@ def _earliest(a: Optional[str], b: Optional[str]) -> Optional[str]:
     return a or b or None
 
 
-def load_trust(j: Any) -> Trust:
-    """Reads trust.json (parsed). Raises TrustError when a required key is missing or does not check out."""
+def parse_max_age(s: str) -> Optional[float]:
+    """"90s", "45m", "24h", "7d" (or a bare number of seconds) as milliseconds; None if not a positive duration."""
+    m = re.fullmatch(r"([0-9]{1,9})([smhd]?)", s.strip()) if isinstance(s, str) else None
+    if not m:
+        return None
+    n = int(m.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}[m.group(2)] * 1000
+    return float(n) if n > 0 else None
+
+
+_FEED_REASONS = {
+    "stale_checkpoint": "older than the max age",
+    "bad_checkpoint": "checkpoint not signed by the pinned revocation log key",
+    "bad_checkpoint_time": "checkpoint dated in the future",
+}
+
+
+def load_trust(j: Any, *, snapshot: Any = None, max_age_ms: Optional[float] = None, now_ms: Optional[float] = None) -> Trust:
+    """Reads trust.json (parsed). Raises TrustError when a required key is missing or does not check out.
+
+    `snapshot` is a registry snapshot (signed key records plus the revocation feed) checked against the
+    registry and revocation_log keys pinned in trust.json; it needs `max_age_ms`. With `max_age_ms`, a
+    revocation feed whose checkpoint is older than that is refused (fail closed)."""
     if not isinstance(j, dict):
         raise TrustError("trust.json: not a JSON object")
+    if max_age_ms is not None and not (math.isfinite(max_age_ms) and max_age_ms > 0):
+        raise TrustError("max age must be a positive duration")
+    if snapshot is not None:
+        if not isinstance(snapshot, dict):
+            raise TrustError("snapshot: not a JSON object")
+        if max_age_ms is None:
+            raise TrustError("snapshot: a max age is required")
+        if not snapshot.get("revocation_feed"):
+            raise TrustError("snapshot: no revocation_feed")
+        if j.get("revocation_feed"):
+            raise TrustError("snapshot: trust.json has its own revocation_feed; give one or the other")
+        reg0, rl0 = j.get("registry"), j.get("revocation_log")
+        if not (isinstance(reg0, dict) and reg0.get("public_key")) or not (isinstance(rl0, dict) and rl0.get("public_key")):
+            raise TrustError("snapshot: trust.json must pin the registry and revocation_log keys")
+        ss = snapshot.get("signers")
+        if ss is not None and not isinstance(ss, list):
+            raise TrustError("snapshot: signers is not a list")
+        rpk = _b64any(reg0["public_key"])
+        for i, s in enumerate(ss or []):
+            if not isinstance(s, dict) or not s.get("record") or not isinstance(s.get("signature"), str):
+                raise TrustError(f"snapshot: signer {i} is not a signed record")
+            try:
+                ok = verify_signed_record(s, rpk, (s.get("record") or {}).get("key_id"), _ms(s.get("issued_at")), _FAR)
+            except Exception:
+                ok = None
+            if ok is None:
+                raise TrustError(f"snapshot: signer {i}: registry signature does not check out")
+        j = {**j, "signers": [*(j.get("signers") or []), *(ss or [])], "revocation_feed": snapshot["revocation_feed"]}
+    if max_age_ms is not None and not j.get("revocation_feed"):
+        raise TrustError("max age: trust.json has no revocation_feed to date")
     warnings: list[str] = []
 
     def lst(many: str, one: str) -> list[Any]:
@@ -145,17 +199,24 @@ def load_trust(j: Any) -> Trust:
         rl = j.get("revocation_log") if isinstance(j.get("revocation_log"), dict) else None
         if not rl or not rl.get("public_key"):
             raise TrustError("trust.json: revocation_feed needs revocation_log (its public key and origin)")
-        client = RevocationFeedClient(_b64any(rl["public_key"]), rl.get("origin") or DEFAULT_REVOCATION_LOG_ORIGIN, max_checkpoint_age_ms=_FAR)
+        strict = max_age_ms is not None
+        now = now_ms if now_ms is not None else time.time() * 1000
+        client = RevocationFeedClient(_b64any(rl["public_key"]), rl.get("origin") or DEFAULT_REVOCATION_LOG_ORIGIN,
+                                      max_checkpoint_age_ms=max_age_ms if strict else _FAR, now=lambda: now)
+        where = "snapshot" if snapshot is not None else "trust.json"
         for page in feed if isinstance(feed, list) else [feed]:
             ok, reason = client.apply(page)
             if not ok:
-                raise TrustError(f"trust.json: revocation_feed does not check out ({reason})")
+                if strict and reason in _FEED_REASONS:
+                    raise TrustError(f"{where}: revocation_feed refused, {_FEED_REASONS[reason]} ({reason})")
+                raise TrustError(f"{where}: revocation_feed does not check out ({reason})")
         feed_checked_at = client.last_synced_at
-        for kid, rec in list(signers.items()):
-            rev = client.revoked.get(kid)
+        # The attester key is a registry record too (spec 10.4): its revocation is in the same feed.
+        for rec in [*signers.values(), *attesters]:
+            rev = client.revoked.get(rec.key_id)
             if rev is None:
                 continue
-            cs = client.compromised.get(kid)
+            cs = client.compromised.get(rec.key_id)
             rec.revoked_at = _earliest(rec.revoked_at, rev)
             rec.compromised_since = _earliest(rec.compromised_since, cs if cs is not None else rev)
     pins = j["tsa_pins"] if isinstance(j.get("tsa_pins"), list) and j["tsa_pins"] else [p[1] for p in DEFAULT_TSA_PINS]
@@ -237,8 +298,13 @@ def _check_without_wire(receipt: Any, trust: Trust) -> tuple[Optional[Checkpoint
     ss = _key_trusted_at(srec, cp_ms)
     if ss != "active":
         return None, f"signer_key_{ss}"
+    # A checkpoint at or after the log key's revocation is refused, as verify_receipt does (spec 10.4).
+    log_cut = _revocation_cutoff(log.revoked_at, log.compromised_since)
+    if log_cut is not None and not cp_ms < log_cut:
+        return None, "log_revoked"
     # After a revoked attester or log key the log's own time is not trusted (spec 10.4); no pins here.
-    if _revocation_cutoff(rec.revoked_at, rec.compromised_since) is not None or _revocation_cutoff(log.revoked_at, log.compromised_since) is not None:
+    # verify_one may still accept it with an anchor dated before the revocation (_rescue_by_anchor).
+    if _revocation_cutoff(rec.revoked_at, rec.compromised_since) is not None or log_cut is not None:
         return None, "unanchored_after_revocation"
     return cp, ""
 
@@ -259,8 +325,11 @@ def _holds_leaf(receipt: dict[str, Any], cp: Checkpoint, acp: Checkpoint, proofs
         return False
 
 
-def _date_by_anchors(receipt: dict[str, Any], cp: Checkpoint, trust: Trust, anchors: Anchors, cache: dict[int, AnchorCheck]) -> dict[str, Any]:
-    """Dates a receipt by the earliest anchor whose checkpoint holds its leaf (spec 10.6)."""
+def _date_by_anchors(receipt: dict[str, Any], cp: Checkpoint, trust: Trust, anchors: Anchors, cache: dict[Any, AnchorCheck],
+                     min_tsa: Optional[int] = None) -> dict[str, Any]:
+    """Dates a receipt by the earliest anchor whose checkpoint holds its leaf (spec 10.6).
+    min_tsa overrides trust.min_tsa (the revocation rescue asks for at least two)."""
+    m = trust.min_tsa if min_tsa is None else min_tsa
     a = receipt["attestation"]
     log = _log_for(trust, a["log_id"])
     assert log is not None
@@ -273,9 +342,10 @@ def _date_by_anchors(receipt: dict[str, Any], cp: Checkpoint, trust: Trust, anch
             first[0] = r
 
     for rec in anchors.records:
-        if id(rec) not in cache:
-            cache[id(rec)] = verify_anchor(rec, trust.pins, trust.min_tsa, trust.rekor)
-        chk = cache[id(rec)]
+        key = id(rec) if m == trust.min_tsa else (id(rec), m)
+        if key not in cache:
+            cache[key] = verify_anchor(rec, trust.pins, m, trust.rekor)
+        chk = cache[key]
         if not chk.ok or not chk.anchored_at:
             note(chk.reason or "invalid")
             continue
@@ -314,8 +384,32 @@ def _js_str(v: Any) -> str:
     return str(v)
 
 
+def _rescue_by_anchor(receipt: dict[str, Any], trust: Trust, anchors: Optional[Anchors],
+                      cache: Optional[dict[Any, AnchorCheck]]) -> Optional[tuple[Checkpoint, str]]:
+    """After an attester or log key revocation the log's own time proves nothing (spec 10.4). An
+    anchor dated by at least two outside TSAs before the earliest cutoff, over a checkpoint holding
+    the leaf, does. Returns (checkpoint, anchor time). Called only when the revocation was the last refusal."""
+    if anchors is None or not anchors.records:
+        return None
+    a = receipt["attestation"]
+    rec = next((r for r in trust.attesters if r.key_id == a["attester_key_id"]), None)
+    log = _log_for(trust, a["log_id"])
+    if rec is None or log is None:
+        return None
+    cp = verify_checkpoint(receipt["checkpoint"], log.public_key, log.origin) if isinstance(receipt.get("checkpoint"), str) else None
+    if cp is None:
+        return None
+    cuts = [c for c in (_revocation_cutoff(rec.revoked_at, rec.compromised_since), _revocation_cutoff(log.revoked_at, log.compromised_since)) if c is not None]
+    if not cuts:
+        return None
+    anchor = _date_by_anchors(receipt, cp, trust, anchors, cache if cache is not None else {}, max(trust.min_tsa, 2))
+    if not anchor.get("ok") or not _ms(anchor["anchored_at"]) < min(cuts):
+        return None
+    return cp, anchor["anchored_at"]
+
+
 def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Optional[Anchors] = None,
-               require_anchor: bool = False, anchor_cache: Optional[dict[int, AnchorCheck]] = None,
+               require_anchor: bool = False, anchor_cache: Optional[dict[Any, AnchorCheck]] = None,
                require_witness: Optional[tuple[list[Witness], int]] = None) -> dict[str, Any]:
     """Checks one receipt. With a wire: the full check of verify_receipt (the wire must be the one
     attested). Without one: everything except the message, reported as "ok, wire missing".
@@ -329,7 +423,8 @@ def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Op
     if wire is not None:
         v = verify_receipt(receipt, wire, StaticKeyResolver(trust.attesters), trust.logs,
                            signer_resolver=StaticKeyResolver(trust.signers.values()))
-        if not v.ok:
+        rescued = _rescue_by_anchor(receipt, trust, anchors, anchor_cache) if not v.ok and v.reason == "unanchored_after_revocation" else None
+        if not v.ok and rescued is None:
             if v.reason == "message_mismatch":
                 return {"status": "wire mismatch", "code": "message_mismatch", **base}
             return {"status": v.reason, "code": v.reason, **base}
@@ -338,14 +433,21 @@ def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Op
         assert log is not None
         cp = verify_checkpoint(receipt["checkpoint"], log.public_key, log.origin)
         assert cp is not None
-        status, all_passed = "ok", v.all_passed
+        trusted_time = rescued[1] if rescued is not None else cp.time
+        status = "ok"
+        all_passed = v.all_passed if v.ok else all(r == "pass" for r in a["results"].values())
     else:
         cpo, reason = _check_without_wire(receipt, trust)
+        trusted_time = cpo.time if cpo is not None else None
+        if cpo is None and reason == "unanchored_after_revocation":
+            rescued = _rescue_by_anchor(receipt, trust, anchors, anchor_cache)
+            if rescued is not None:
+                cpo, trusted_time = rescued
         if cpo is None:
             return {"status": reason, "code": reason, **base}
         assert isinstance(a, dict)
         cp, status, all_passed = cpo, "ok, wire missing", all(r == "pass" for r in a["results"].values())
-    out: dict[str, Any] = {"status": status, **base, "trusted_time": cp.time, "all_checks_passed": all_passed}
+    out: dict[str, Any] = {"status": status, **base, "trusted_time": trusted_time, "all_checks_passed": all_passed}
     if require_witness is not None and not meets_witness_quorum(receipt["checkpoint"], require_witness[0], require_witness[1], now_seconds()):
         return {**out, "status": "witness_missing", "code": "witness_missing"}
     if anchors is not None and anchors.records:
@@ -420,7 +522,7 @@ def verify_folder(receipts: list[tuple[str, Any]], wires: WireIndex, trust: Trus
     """Checks every (file name, parsed receipt or None) pair. A wire whose file name matches the
     receipt's (stem before the first dot, e.g. 42.receipt.json and 42.wire) is checked against it;
     otherwise wires match by digest. Returns (results, summary)."""
-    cache: dict[int, AnchorCheck] = {}
+    cache: dict[Any, AnchorCheck] = {}
 
     def stem(f: str) -> str:
         return re.sub(r"^.*[\\/]", "", f).split(".")[0]

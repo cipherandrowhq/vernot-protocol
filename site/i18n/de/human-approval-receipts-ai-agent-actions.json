@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Menschliche Freigaben: eine signierte Abnahme für genau eine Agentenaktion",
+  "seoTitle": "Human-in-the-Loop-Freigaben für KI-Agenten: signiert, an einen Tool-Aufruf gebunden, offline prüfbar",
+  "description": "Ab VERNOT 0.2.0 kann eine Person eine Freigabe für genau einen Tool-Aufruf signieren. Sie nennt den Agenten, die Aktion und den Hash dieses Aufrufs, enthält weder Argumente noch Notiztext und geht in den signierten Trail des Agenten. Ein Prüfer kann sie für jede Zahlung verlangen.",
+  "summary": "Eine Freigabe, die genau einen Aufruf nennt, nicht auf einen anderen verschoben werden kann und die ein Prüfer verlangen kann.",
+  "tldr": "<p>\"Eine Person hat es freigegeben\" ist meist eine Zeile in einem Log. Ab VERNOT 0.2.0 kann es eine Signatur sein. Der Schlüssel des Freigebenden signiert eine Freigabe, die den Agenten, die Aktion und das SHA-256 genau des Tool-Aufrufs nennt, der ihm gezeigt wurde. Sie geht neben dem Aufruf in den Trail des Agenten. Ein Prüfer führt <code>verifyTrail</code> mit einer Richtlinie aus, zum Beispiel \"jede Überweisung braucht eine Freigabe von Jane\", und ein Aufruf, der ohne eine lief, fällt durch. Eine auf einen anderen Aufruf verschobene Freigabe wird abgelehnt.</p>",
+  "body": "\n<h2>Wie es in einen Trail passt</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Mit der Freigabe ist <code>report.ok</code> wahr, und <code>report.approvals</code> listet, wer welchen Aufruf freigegeben hat. Führen Sie dieselbe Überweisung ohne eine aus, meldet das Audit <code>the tool ran without a verified human approval</code>. Versuchen Sie, Janes Freigabe an eine andere Überweisung zu hängen, wird sie abgelehnt: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Freigeben über eine App</h2>\n<p>Menschen halten selten direkt Signaturschlüssel. Jane stellt ihrer Freigabe-App ein Grant mit dem Scope <code>approve:...</code> aus. Die App signiert für sie, das Grant reist mit der Freigabe, und der Prüfer kontrolliert beides. Ein Grant zum Handeln erlaubt einem Schlüssel nicht, freizugeben.</p>\n\n<h2>Außerhalb eines Trails</h2>\n<p><code>verifyApproval</code> prüft eine einzelne Freigabe, und <code>actionTarget(action, args)</code> baut den Hash zum Freigeben, wenn es keinen Trail gibt. Python hat dasselbe: <code>sign_approval</code>, <code>Trail.approval</code> und <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Grenzen</h2>\n<ul>\n<li>Die Signatur belegt, dass der Schlüssel des Freigebenden signiert hat, nicht dass eine Person den Bildschirm gelesen hat. Halten Sie Freigeber-Schlüssel hinter einem Passkey oder Ähnlichem.</li>\n<li>Freigaben werden gegen Freigeber-Schlüssel geprüft, die Sie nennen. Führen Sie diese Liste in Ihrer eigenen Richtlinie, nicht im Trail.</li>\n</ul>",
+  "faq": [
+    [
+      "Was enthält eine Freigabe?",
+      "Die Schlüssel-ID des Freigebenden, die Schlüssel-ID des Agenten, die Aktion, das SHA-256 des freigegebenen Aufrufs, eine Entscheidung, eine Zeit, ein Ablaufdatum und optional Grund und Methode. Nur Hashes: keine Argumente und kein Notiztext."
+    ],
+    [
+      "Kann eine Freigabe für einen anderen Aufruf wiederverwendet werden?",
+      "Nein. Sie nennt den Hash eines Aufrufs. Sie an einen anderen Aufruf zu hängen, wird mit approval_mismatch abgelehnt."
+    ],
+    [
+      "Kann der Agent seine eigenen Aktionen freigeben?",
+      "Nicht mit einem Grant zum Handeln. Freigeben braucht ein Grant, dessen Scope mit approve: beginnt, daher kann ein Schlüssel, der handeln darf, nicht freigeben."
+    ],
+    [
+      "Belegt es, dass eine Person die Taste gedrückt hat?",
+      "Es belegt, dass der Schlüssel des Freigebenden signiert hat. Ob eine Person dahinter stand, hängt davon ab, wie der Schlüssel gehalten wird, zum Beispiel hinter einem Passkey auf dem Gerät der Person."
+    ],
+    [
+      "Wie lange gilt eine Freigabe?",
+      "Das legen Sie fest, üblicherweise Minuten. Höchstens kann eine Freigabe 7 Tage gelten."
+    ]
+  ]
+}

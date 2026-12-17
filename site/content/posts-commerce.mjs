@@ -6,7 +6,7 @@ import { SITE, PRICE } from "./site.mjs";
 
 const d = SITE.postDate;
 const NOT = `<p class="small">VERNOT records what was verified, by whom and when. It does not decide whether a purchase is allowed; each protocol's own rules still do that. These bindings are a draft in our reference code with tests, have had internal review only and no outside audit yet, and nothing has been proposed to the AP2, UCP or ACP projects. Sample names and numbers are made up.</p>`;
-const PAID = `<p>Signing and verifying are free and work offline. Cipher &amp; Row's paid part is being the neutral record keeper: each record logged on the hosted log is one stamp, ${PRICE.free.toLocaleString("en-US")} stamps a month free, then $${PRICE.base.toFixed(2)} per 1,000. Banks, processors and marketplaces can run their own log instead.</p>`;
+const PAID = `<p>Signing and verifying are free and work offline. Cipher &amp; Row's paid part is being the third party record keeper: each record logged on the hosted log is one stamp, ${PRICE.free.toLocaleString("en-US")} stamps a month free, then $${PRICE.base.toFixed(2)} per 1,000. Banks, processors and marketplaces can run their own log instead.</p>`;
 const post = (o) => ({ date: d, ...o, body: `${o.body}\n${NOT}` });
 
 const RECORD = `<p>An evidence record is a small JSON statement: which protocol, which artifact, the SHA-256 of the artifact exactly as received, each signature that was checked (algorithm, key thumbprint, result) and the hashes that link it to other artifacts. It holds no items, prices, names, addresses or card data. The verifying party signs it with its VERNOT key (ML-DSA-44), and the receipt log adds it to an append only Merkle log (RFC 9162) with a signed checkpoint, so the record can't be quietly removed or backdated once that checkpoint is published.</p>`;
@@ -18,7 +18,7 @@ post({
   seoTitle: "Agent payment evidence across AP2, UCP, ACP and x402 (quantum safe)",
   description: "Agent payments now span several protocols. VERNOT verifies the signatures each one uses and records them as one checkable, quantum safe trail for disputes and audits.",
   summary: "One purchase can touch four protocols. VERNOT turns their signatures into one trail a bank, merchant or auditor can check years later.",
-  tldr: `<p>An agent purchase today can start as a UCP checkout, be authorized with AP2 mandates, be paid over card rails through ACP or as a stablecoin payment through x402, all coordinated over A2A. Each protocol signs its own messages, mostly with ES256. None of them keeps a neutral record that ties the pieces together or proves when they were seen. VERNOT verifies whatever signature each protocol uses, records the result as a signed evidence record in a public log, and joins the records by the hashes the protocols already share. The result is one trail per purchase that anyone with the artifacts and their receipts can check, even after keys rotate, because each key is judged at the time the log first saw the record.</p>`,
+  tldr: `<p>An agent purchase today can start as a UCP checkout, be authorized with AP2 mandates, be paid over card rails through ACP or as a stablecoin payment through x402, all coordinated over A2A. Each protocol signs its own messages, mostly with ES256. None of them keeps a shared record that ties the pieces together or proves when they were seen. VERNOT verifies whatever signature each protocol uses, records the result as a signed evidence record in a public log, and joins the records by the hashes the protocols already share. The result is one trail per purchase that anyone with the artifacts and their receipts can check, even after keys rotate, because each key is judged at the time the log first saw the record.</p>`,
   faq: [
     ["Does VERNOT replace AP2, UCP, ACP or x402?", "No. It sits beside them. Their messages and signatures stay exactly as they are; VERNOT verifies those signatures and records the result."],
     ["Won't these protocols add quantum safe signatures themselves?", "Probably, and that is fine. VERNOT checks ES256 today and ML-DSA when they adopt it. What it adds does not depend on the algorithm: a timestamp from a party outside the deal, a log where any edit or removal shows to anyone who kept an earlier checkpoint, key status at the time of use, and one trail across protocols."],
@@ -28,7 +28,7 @@ post({
   body: `
 <h2>Why does agent commerce need a shared record?</h2>
 <p>When a person buys something, the bank has a cardholder to ask. When an agent buys something, the bank has messages. If the customer later says "I never approved that", the issuer, the merchant and the agent platform each hold part of the story in their own systems, signed with keys they control, under retention rules they choose.</p>
-<p>The new agent payment protocols already do the hard part of proving consent. AP2 has the customer sign a mandate. UCP has the merchant sign the checkout. ACP signs requests and scopes payment tokens. x402 settles payments on a chain. What none of them provides is the neutral record a dispute needs, and AP2 says so plainly: retention and retrieval of dispute evidence are out of its scope.</p>
+<p>The new agent payment protocols already do the hard part of proving consent. AP2 has the customer sign a mandate. UCP has the merchant sign the checkout. ACP signs requests and scopes payment tokens. x402 settles payments on a chain. What none of them provides is the shared record a dispute needs, and AP2 says so plainly: retention and retrieval of dispute evidence are out of its scope.</p>
 
 <h2>What does one purchase look like across protocols?</h2>
 <div class="scroll"><table>
@@ -63,9 +63,9 @@ ${PAID}`,
 
 post({
   slug: "ap2-mandate-receipts",
-  title: "AP2 mandates: neutral receipts for dispute evidence",
+  title: "AP2 mandates: receipts for dispute evidence",
   seoTitle: "AP2 (Agent Payments Protocol) mandate evidence and receipts with VERNOT",
-  description: "AP2 mandates prove a customer authorized an agent's purchase. VERNOT verifies them, logs a neutral record, and catches one open mandate used twice.",
+  description: "AP2 mandates prove a customer authorized an agent's purchase. VERNOT verifies them, logs a signed record, and catches one open mandate used twice.",
   summary: "AP2 proves the customer said yes. VERNOT keeps that proof checkable for as long as a dispute can last.",
   tldr: `<p>AP2 (Agent Payments Protocol, now at the FIDO Alliance) secures agent purchases with two signed mandates. A Checkout Mandate covers what is bought and a Payment Mandate covers how it is paid. Each is answered by a signed receipt. AP2 leaves retention and retrieval of that evidence out of scope, and its reference code checks receipts against a store it does not define. VERNOT verifies the mandate chain with whatever algorithm it uses, writes a signed evidence record to an append only log, and can show every use of one open mandate in one place. Our verifier checks AP2's own published examples.</p>`,
   faq: [

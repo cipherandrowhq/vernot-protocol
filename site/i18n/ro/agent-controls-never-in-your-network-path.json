@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Niciodată în calea rețelei dvs.: pe unde merg apelurile agentului dvs. AI cu VERNOT",
+  "seoTitle": "Modelul de implementare VERNOT: SDK în proces sau propriul gateway, niciodată în calea rețelei dvs.",
+  "description": "Pe unde circulă traficul în fiecare mod VERNOT. Cipher & Row nu este niciodată în calea rețelei dvs. În modul orb pleacă doar amprente din rețeaua dvs.; în modul de ștampilare completă, mesajul semnat ajunge la VERNOT Cloud.",
+  "summary": "Două moduri de a rula VERNOT și exact ce părăsește rețeaua dvs. în fiecare, pentru revizuirile de securitate.",
+  "tldr": "<p>Cipher &amp; Row nu este niciodată în calea rețelei dvs. Apelurile de instrumente ale agentului dvs. nu trec prin serverele noastre în niciunul dintre moduri. SDK-ul rulează în aplicația dvs. Sidecar-ul gateway rulează în propria dvs. rețea și vorbește direct cu instrumentele dvs. La VERNOT Cloud ajunge doar ce alegeți să ștampilați. În modul orb sunt doar amprente. În modul de ștampilare completă, mesajul semnat în sine este trimis către Cloud, așa că nu folosiți modul complet pentru conținut care nu trebuie să plece.</p>",
+  "body": "\n<h2>Modul SDK: în aplicația dvs.</h2>\n<p>Wrapperele (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI și celelalte) rulează în procesul dvs. Semnează fiecare mesaj cu cheia dvs. și cer VERNOT Cloud să îl ștampileze. Adaugă un hook <code>before_call</code> unde propriul dvs. cod poate refuza un apel. Nu rețin apeluri, nu cer aprobări, nu opresc un agent și nu derulează înapoi o scriere.</p>\n<h2>Modul sidecar gateway: în rețeaua dvs.</h2>\n<p>Sidecar-ul este un proces pe care îl rulați lângă serviciile dvs., în VPC-ul dvs. Agentul trimite apelurile de instrumente sidecar-ului, iar sidecar-ul le transmite instrumentelor dvs. sau gateway-ului partenerului dvs. Reținerile, aprobările, kill switch-ul și rollback-ul se află aici și numai aici. Traficul de instrumente nu trece niciodată prin infrastructura Cipher &amp; Row.</p>\n<p>Ca să vedeți partea deschisă pe o singură mașină, <code>kit/vernot-gateway/examples/compose.yaml</code> pornește două gateway-uri și un serviciu echo cu o singură comandă, fără Cloud. <a href=\"/gateway.html#try\">Încercați</a></p>\n<h2>Ce ajunge la VERNOT Cloud</h2>\n<ul>\n<li><b>Modul orb:</b> id-ul cheii semnatarului, un digest de 64 de octeți al mesajului și semnătura. Conținutul mesajului rămâne în rețeaua dvs.</li>\n<li><b>Modul de ștampilare completă:</b> mesajul semnat în sine. Folosiți-l doar pentru conținut pe care sunteți bucuros să îl trimiteți către Cloud.</li>\n<li><b>Sidecar legat:</b> un raport al agentului (numărători și decizii), ca tabloul de bord să poată arăta agenții protejați și să transmită un kill. Adăugați <code>cloud</code> în configurație ca să îl activați.</li>\n</ul>\n<h2>Limite</h2>\n<ul>\n<li>Controalele se aplică doar apelurilor trimise prin gateway.</li>\n<li>Un sidecar legat raportează numărători și, pentru apelurile reținute și blocate, ruta, instrumentul și motivul (hash-uite în modul orb). Niciodată un payload, o sumă sau un destinatar.</li>\n<li>Doar revizuiri interne, încă fără audit extern.</li>\n</ul>\n<p>Vedeți <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Modul orb</a> și <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obțineți sidecar-ul</a>.</p>",
+  "faq": [
+    [
+      "Trece vreun trafic de instrumente prin Cipher & Row?",
+      "Nu. În ambele moduri agentul dvs. apelează direct instrumentele dvs. sau gateway-ul partenerului dvs. Cloud este apelat doar pentru a ștampila, pentru a prelua chitanțe și, cu sidecar-ul legat, pentru a primi rapoartele lui."
+    ],
+    [
+      "Ajunge conținutul mesajelor la VERNOT Cloud?",
+      "În modul orb, nu: pleacă doar id-ul cheii semnatarului, un digest și semnătura. În modul de ștampilare completă, mesajul semnat este trimis către Cloud. Alegeți modul după ce poate conține mesajul."
+    ],
+    [
+      "Face un sidecar compania mea sigură în fața calculatoarelor cuantice?",
+      "Nu. Semnează și verifică apelurile care trec prin el. Apelurile care îl ocolesc nu sunt acoperite."
+    ]
+  ]
+}

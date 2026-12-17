@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Odznak registru VERNOT teď vyžaduje prokázaný web a můžete ho dát na vlastní web",
+  "seoTitle": "Odznak registru VERNOT: prokažte web a vložte živý odznak Verified",
+  "description": "Jak funguje odznak registru Cipher & Row: zveřejněte na webu jeden řádek, kterým prokážete, že web ovládáte, a zkopírujte si živý obrázek odznaku. Když týdenní kontrola selže, zešedne.",
+  "summary": "Záznam v registru Cipher & Row ukazuje odznak Verified až poté, co jeho vlastník prokáže, že ovládá uvedený web. Pak lze na ten web dát živý obrázek odznaku.",
+  "tldr": "<p>Kdokoli může uvést organizaci v registru Cipher &amp; Row, takže samotný název nic nedokazuje. Odznak Verified teď kromě tarifu vyžaduje dvě další věci: na uvedeném webu zveřejníte jednořádkový soubor na <code>/.well-known/vernot-registry.txt</code> a týdenní kontrola, která tento soubor hledá znovu, dál prochází. Jakmile se odznak zobrazí, panel vám dá úryvek pro živý obrázek odznaku, který odkazuje na váš záznam. Pokud týdenní kontrola selže, obrázek zešedne i na vašem webu.</p>",
+  "body": "\n<h2>Proč důkaz</h2>\n<p>Záznam je vlastní popis organizace. Před touto změnou odznak ověřoval jen to, že účet platí, jeho klíče jsou aktivní a nedávno razítkoval. Nikdy neověřoval, komu patří název nebo web. Teď ano.</p>\n<h2>Dokažte svůj web</h2>\n<ol>\n<li>V panelu otevřete <b>Registry listing</b> a uložte web.</li>\n<li>Řádek, který se tam zobrazí, <code>vernot-registry-verify=&lt;token&gt;</code>, zveřejněte jako prostý text na <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Stiskněte <b>Check my website</b>. Stáhneme tuto adresu přes https, bez následování přesměrování, a řádek hledáme.</li>\n</ol>\n<p>Web musí být veřejný název domény na standardním portu https. Veřejné API ukazuje <code>website_verified</code> u každého záznamu a odznak se zobrazí jen u prokázaného webu.</p>\n<h2>Dejte odznak na svůj web</h2>\n<p>Když je odznak zapnutý, stránka záznamu zobrazí úryvek v HTML a Markdownu:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Obrázek se kreslí živě ze stavu záznamu. Říká <b>Verified</b>, dokud je odznak zapnutý, a <b>Not verified</b> v jakémkoli jiném stavu, například když týdenní kontrola selže. Prohlížeč ho ukládá do cache nejvýše pět minut.</p>\n<h2>Omezení</h2>\n<ul>\n<li>Týdenní kontrola znovu stáhne soubor s důkazem. Pokud řádek zmizel, kontrola selže a odznak zešedne, dokud ho pozdější kontrola nenajde. Web, který ten týden neodpoví, si ponechá poslední výsledek.</li>\n<li>Odznak je produkt Cipher &amp; Row, ne značka protokolu VERNOT.</li>\n<li>Nikdo mimo Cipher &amp; Row to neauditoval.</li>\n</ul>\n<p>Viz <a href=\"https://cipherandrow.com/badge.html\">stránku odznaku</a> a <a href=\"https://cipherandrow.com/agent-registry.html\">registr</a>.</p>",
+  "faq": [
+    [
+      "Co znamená odznak Verified?",
+      "Organizace má tarif s odznakem nebo prošla kontrolou integrace, prokázala, že ovládá web uvedený v záznamu, a týdenní kontrola jejích klíčů a nedávných razítek v Cipher & Row prochází. Není to certifikace ani bezpečnostní audit."
+    ],
+    [
+      "Jak prokážu svůj web?",
+      "Uložte záznam s webem. Panel ukáže řádek, vernot-registry-verify= následovaný tokenem. Zveřejněte ho jako prostý text na /.well-known/vernot-registry.txt na tom webu a stiskněte Check my website. Při změně webu ho musíte prokázat znovu."
+    ],
+    [
+      "Může někdo zkopírovat můj odznak na jiný web?",
+      "Může zkopírovat obrázek, ale ten odkazuje na váš záznam, který jmenuje prokázaný web, a zešedne, kdykoli vaše kontrola selže. Návštěvník může porovnat web, na kterém je, s hostitelem v záznamu."
+    ],
+    [
+      "Ukazuje obrázek odznaku název mé organizace?",
+      "Ne. Obrázek je pevný text, Verified nebo Not verified, takže se do něj nic ze záznamu nedá vložit."
+    ]
+  ]
+}

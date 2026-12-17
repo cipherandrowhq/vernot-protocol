@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Nikdy ve vaší síťové cestě: kudy jdou volání vašeho AI agenta s VERNOT",
+  "seoTitle": "Model nasazení VERNOT: SDK v procesu nebo vlastní brána, nikdy ve vaší síťové cestě",
+  "description": "Kudy jde provoz v každém režimu VERNOT. Cipher & Row nikdy není ve vaší síťové cestě. Ve slepém režimu opouštějí vaši síť jen otisky; v režimu úplného razítka se podepsaná zpráva dostane do VERNOT Cloud.",
+  "summary": "Dva způsoby, jak provozovat VERNOT, a přesně co v každém opouští vaši síť, pro bezpečnostní revize.",
+  "tldr": "<p>Cipher &amp; Row nikdy není ve vaší síťové cestě. Volání nástrojů vašeho agenta neprocházejí našimi servery v žádném z režimů. SDK běží uvnitř vaší aplikace. Sidecar brány běží uvnitř vaší vlastní sítě a komunikuje přímo s vašimi nástroji. Do VERNOT Cloud se dostane jen to, co se rozhodnete razítkovat. Ve slepém režimu jsou to jen otisky. V režimu úplného razítka se do Cloudu posílá samotná podepsaná zpráva, takže úplný režim nepoužívejte pro obsah, který nesmí odejít.</p>",
+  "body": "\n<h2>Režim SDK: ve vaší aplikaci</h2>\n<p>Obaly (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI a další) běží ve vašem procesu. Podepisují každou zprávu vaším klíčem a žádají VERNOT Cloud o razítko. Přidávají háček <code>before_call</code>, kde může váš vlastní kód volání odmítnout. Nepozdržují volání, nežádají o schválení, nezastavují agenta ani nevracejí zápisy.</p>\n<h2>Režim sidecaru brány: ve vaší síti</h2>\n<p>Sidecar je proces, který provozujete vedle svých služeb, ve svém VPC. Agent posílá volání nástrojů sidecaru a sidecar je předává vašim nástrojům nebo bráně vašeho partnera. Pozdržení, schválení, nouzový vypínač a rollback žijí tady a jen tady. Provoz nástrojů nikdy neprochází infrastrukturou Cipher &amp; Row.</p>\n<p>Otevřenou část uvidíte na jednom stroji tak, že <code>kit/vernot-gateway/examples/compose.yaml</code> jedním příkazem spustí dvě brány a echo službu, bez Cloudu. <a href=\"/gateway.html#try\">Vyzkoušejte</a></p>\n<h2>Co se dostane do VERNOT Cloud</h2>\n<ul>\n<li><b>Slepý režim:</b> id klíče podepisovatele, 64bajtový digest zprávy a podpis. Obsah zprávy zůstává ve vaší síti.</li>\n<li><b>Režim úplného razítka:</b> samotná podepsaná zpráva. Používejte ho jen pro obsah, který rádi pošlete do Cloudu.</li>\n<li><b>Propojený sidecar:</b> zpráva o agentech (počty a rozhodnutí), aby panel mohl ukázat chráněné agenty a stáhnout nouzové zastavení. Zapnete ji přidáním <code>cloud</code> do konfigurace.</li>\n</ul>\n<h2>Omezení</h2>\n<ul>\n<li>Řízení platí jen pro volání směrovaná přes bránu.</li>\n<li>Propojený sidecar hlásí počty a u pozdržených a zablokovaných volání trasu, nástroj a důvod (ve slepém režimu zahashované). Nikdy obsah, částku ani příjemce.</li>\n<li>Jen interní revize, zatím žádný vnější audit.</li>\n</ul>\n<p>Viz <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Slepý režim</a> a <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Získejte sidecar</a>.</p>",
+  "faq": [
+    [
+      "Prochází nějaký provoz nástrojů přes Cipher & Row?",
+      "Ne. V obou režimech váš agent volá vaše nástroje nebo bránu vašeho partnera přímo. Cloud se volá jen kvůli razítkům, stahování dokladů a u propojeného sidecaru kvůli příjmu jeho zpráv."
+    ],
+    [
+      "Dostane se obsah zpráv do VERNOT Cloud?",
+      "Ve slepém režimu ne: odejde jen id klíče podepisovatele, digest a podpis. V režimu úplného razítka se do Cloudu posílá podepsaná zpráva. Režim vybírejte podle toho, co zpráva smí obsahovat."
+    ],
+    [
+      "Udělá ze mé firmy sidecar firmu odolnou vůči kvantovým počítačům?",
+      "Ne. Podepisuje a kontroluje volání, která jím procházejí. Volání, která ho obejdou, kryta nejsou."
+    ]
+  ]
+}

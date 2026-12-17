@@ -1,0 +1,23 @@
+{
+ "src": "2665f0c518fd",
+ "title": "Din agent kan anmäla dig. Du bekräftar ändå.",
+ "seoTitle": "Agentanmälan till VERNOT Cloud: agenten förbereder, en person bekräftar",
+ "description": "En AI-agent kan begära en sandlåda i VERNOT Cloud åt en person eller förbereda ett planbyte via ett öppet API. Den godkänner aldrig villkor och betalar aldrig: en person bekräftar via e-post eller i instrumentpanelen.",
+ "summary": "Vad en agent kan göra själv, de två stegen som alltid kräver en person och hur en signerad begäran visar vilken agent som bad om den.",
+ "tldr": "<p>Agenter ombeds nu att sätta upp de verktyg de använder. VERNOT Cloud låter en agent göra grundarbetet: läsa planer, få en Enterprise-offert, begära en sandlåda åt en person och förbereda ett planbyte för ett konto. Två steg kräver alltid en person: att godkänna ett avtal och att betala. En sandlådebegäran når vårt team först när personen bekräftat via e-post, och en förberedd plan väntar i instrumentpanelen tills en ägare bekräftar eller kasserar den. En agent kan signera sin begäran, och med ett delegeringsbevis visar instrumentpanelen vem den agerade för.</p>",
+ "body": "\n<h2>Vad en agent kan göra</h2>\n<ul>\n<li>Läsa planer och planerade priser, och få samma Enterprise-offert som instrumentpanelen visar. Ingen nyckel behövs.</li>\n<li>Begära en sandlåda åt en person, med personens e-postadress. Personen bekräftar via e-post innan något händer.</li>\n<li>Med en API-nyckel för kontot förbereda ett planbyte för det kontot. Ägarna får ett e-postmeddelande, och varje sida i instrumentpanelen visar \"Your agent prepared ...\".</li>\n</ul>\n\n<h2>Vad som alltid kräver en person</h2>\n<ul>\n<li><b>Att godkänna ett avtal.</b> DPA och SLA godkänns av en ägare i instrumentpanelen.</li>\n<li><b>Att betala.</b> Ägaren trycker på bekräfta och betalar via den vanliga kassan. Fakturor och större beställningar väntar på vårt team.</li>\n</ul>\n<p>En förberedd ändring kan kasseras av en ägare och löper ut efter 7 dagar. Begäranden är hastighetsbegränsade per IP, per e-postadress och per konto.</p>\n\n<h2>Signerade begäranden</h2>\n<p>I stället för vanlig JSON kan en agent skicka sitt utkast som ett signerat VERNOT-meddelande från en av kontots registrerade nycklar. Det kontrolleras live och skyddas mot återuppspelning. Om det bär ett <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegeringsbevis</a> gäller beviset gränser för innehållet, så ett bevis kan till exempel sätta tak för hur många platser en agent får begära.</p>\n<p>Rutterna finns i <a href=\"/openapi.json\">OpenAPI-beskrivningen</a> och i <a href=\"/llms.txt\">llms.txt</a> under \"For agents\". VERNOT Cloud öppnar under Q1 2027; betalplaner förblir stängda till dess.</p>\n<p class=\"small\">VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Det signerar med ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Kan en AI-agent köpa VERNOT Cloud på egen hand?",
+   "Nej. En agent kan förbereda ett planbyte, men en kontoägare bekräftar det i instrumentpanelen, och betalningen går via den vanliga kassan. En agent godkänner aldrig villkor och betalar aldrig."
+  ],
+  [
+   "Hur begär en agent en sandlåda?",
+   "Den skickar personens e-postadress till slutpunkten för sandlådebegäran. Personen får ett bekräftelsemejl. Först när personen bekräftat når begäran vårt team, markerad som begärd av en agent och bekräftad via e-post."
+  ],
+  [
+   "Hur vet jag vilken agent som förberedde en ändring?",
+   "Om agenten skickar sitt utkast som ett signerat VERNOT-meddelande från en av kontots registrerade agentnycklar namnger instrumentpanelen och e-postmeddelandet den agenten. Med ett delegeringsbevis visar de också under vems bevis den agerade. Det visar vilka nycklar som signerade, inte att en person godkände."
+  ]
+ ]
+}

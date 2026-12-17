@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: cap batch dan stream, semakan saksi, dan verify yang lebih ketat",
+  "seoTitle": "Keluaran VERNOT 0.3.0: cap batch dan stream, saksi dan monitor, verify luar talian, empat panggilan lebih ketat",
+  "description": "VERNOT 0.3.0 tersedia di npm dan PyPI. Ia menambah cap untuk satu mesej daripada batch atau stream, semakan saksi dan monitor pilihan untuk log resit, arahan Python vernot verify, dan cap yang selamat diulang. Empat panggilan kini menolak input yang diterima oleh 0.2.x.",
+  "summary": "Tiada format mesej atau resit yang berubah. Empat panggilan menjadi lebih ketat, dan log resit kini boleh disemak untuk paparan berpecah.",
+  "tldr": "<p>VERNOT 0.3.0 diterbitkan di npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) dan PyPI (<code>vernot</code>). Ia tidak mengubah sebarang format mesej atau resit, dan setiap resit yang dikeluarkan sebelum ini masih boleh disahkan. Ia menambah cap untuk satu mesej daripada batch atau stream, semakan saksi dan monitor pilihan untuk log resit, arahan Python <code>vernot verify</code>, dan <code>Idempotency-Key</code> supaya cap yang dicuba semula dibilkan sekali sahaja. Empat panggilan kini menolak input yang diterima oleh 0.2.x, jadi baca nota naik taraf dahulu.</p>",
+  "body": "\n<h2>Apa yang baharu</h2>\n<ul>\n<li><b>Cap batch dan stream.</b> Cap satu mesej daripada batch atau stream sebagai resitnya sendiri. Lihat <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">mengecap satu mesej daripada batch atau stream</a>.</li>\n<li><b>Semakan saksi dan monitor, pilihan.</b> Saksi menandatangani bersama checkpoint log resit hanya jika setiap satu menyambung yang sebelumnya, dan monitor melaporkan dua paparan berbeza bagi saiz log yang sama. Lihat <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">menangkap paparan berpecah pada log resit</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Menyemak resit secara luar talian daripada fail yang anda simpan. Lihat <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">pengesahan tanpa VERNOT Cloud</a>.</li>\n<li><b>Cap yang selamat diulang.</b> Cap yang dicuba semula selepas jawapan hilang, atau ditandatangani semula selepas ranap, dibilkan sekali sahaja.</li>\n<li><b>Log wire dan baris gilir gateway.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> menambah setiap wire yang dicap pada fail milik anda, dan cap yang gagal kerana VERNOT Cloud sibuk dicuba semula di latar belakang.</li>\n</ul>\n\n<h2>Apa yang menjadi lebih ketat</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Panggilan</th><th scope=\"col\">Kini</th></tr></thead><tbody>\n<tr><td>Cap buta bagi mesej dengan id padat 48 bit</td><td>Ditolak dengan <code>blind_low_entropy_id</code>. Digest buta bagi mesej yang mudah diteka juga mudah diteka. Id SDK sendiri membawa 128 bit rawak</td></tr>\n<tr><td>Integer TypeScript melebihi 2^53 - 1</td><td>Ditolak dengan <code>not_ijson</code>, tidak lagi dibundarkan. Hantar kiraan dan id 64 bit sebagai rentetan perpuluhan</td></tr>\n<tr><td>Rentetan masalah trail</td><td>Bermula dengan kod (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Padankan mengikut kod</td></tr>\n<tr><td><code>verify</code> tanpa penghantar yang dinamakan</td><td>Mengembalikan <code>verified: false</code> dengan <code>sender_mismatch</code>. Berikan <code>from</code>, atau <code>anySender: true</code> untuk relay, yang disahkan tetapi tidak pernah boleh ditindaki</td></tr>\n</tbody></table></div>\n<p>Langkah-langkahnya ada dalam <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>, dan setiap perubahan ada dalam <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">changelog</a>.</p>\n\n<h2>Apa yang tidak berubah</h2>\n<p>Tiada bait NQ, SJ atau resit yang berubah, dan vektor format yang dibekukan kekal sama. Pengebilan masih mengira permintaan cap, dan masa sesuatu cap ialah ketika VERNOT Cloud mula-mula melihat mesej, bukan ketika kerja dijalankan. Lihat <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">apa yang dibuktikan oleh cap</a>.</p>\n<p class=\"small\">VERNOT belum sampai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar.</p>",
+  "faq": [
+    [
+      "Adakah saya perlu naik taraf?",
+      "Tidak. Tiada apa yang sudah disahkan akan berhenti disahkan, dan tiada format wire yang berubah. Naik taraf untuk ciri baharu, atau apabila anda mahukan semakan yang lebih ketat."
+    ],
+    [
+      "Apa yang rosak apabila naik taraf daripada 0.2.x?",
+      "Empat panggilan menolak input yang dahulu diterima: cap buta bagi mesej dengan id 48 bit yang mudah diteka (blind_low_entropy_id), integer TypeScript melebihi 2^53 - 1 (not_ijson), rentetan masalah trail yang kini bermula dengan kod, dan verify tanpa penghantar yang dinamakan (sender_mismatch). Kebanyakan kod tidak perlu diubah."
+    ],
+    [
+      "Adakah ada arahan vernot untuk TypeScript?",
+      "Tidak. Arahan vernot verify ada dalam pakej Python. Dalam TypeScript, verifyReceipt menyemak satu resit."
+    ],
+    [
+      "Adakah VERNOT sudah 1.0?",
+      "Belum. VERNOT belum sampai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar."
+    ]
+  ]
+}

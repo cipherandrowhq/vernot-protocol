@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "Nguồn gốc model: model nào đã viết từng thông điệp của agent",
+  "seoTitle": "Nguồn gốc model cho AI agent: ký model, phiên bản và hash prompt vào mọi thông điệp",
+  "description": "Từ VERNOT 0.2.0, một agent có thể ký nhà cung cấp, model ID, phiên bản và SHA-256 của các prompt vào mọi thông điệp. Kiểm toán viên kiểm tra từng bản ghi với model và system prompt đã được duyệt. Prompt không bao giờ được mang theo.",
+  "summary": "Model nào, phiên bản nào, system prompt nào. Được ký vào mọi thông điệp, kiểm toán viên kiểm tra, prompt không bao giờ được gửi.",
+  "tldr": "<p>Khi hành vi của một agent bị đặt câu hỏi, câu hỏi đầu tiên thường là model nào đã tạo ra nó, và theo chỉ dẫn nào. Từ VERNOT 0.2.0, agent ký một bản ghi model nhỏ vào mỗi thông điệp: nhà cung cấp, model ID, phiên bản, và SHA-256 của prompt và system prompt. Bản thân các prompt không bao giờ được mang theo. Kiểm toán viên nêu tên model và system prompt đã được duyệt, và <code>verifyTrail</code> từ chối mọi bản ghi không khớp.</p>",
+  "body": "\n<h2>Cái gì được ký</h2>\n<p>Mỗi thông điệp mang một bản ghi dưới <code>vernot.model</code>: nhà cung cấp, model ID, một phiên bản tùy chọn, và SHA-256 của prompt và system prompt. Một prompt là danh sách các thông điệp được hash theo JSON chuẩn tắc (RFC 8785).</p>\n\n<h2>Ký, rồi kiểm tra</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Khi agent chạy trên model và system prompt đã được duyệt, <code>report.ok</code> là true và <code>report.models</code> liệt kê những gì đã thấy. Đổi một từ trong system prompt và cùng phép kiểm tra đó không đạt với <code>provenance_mismatch (system_prompt_sha256)</code>. Với từng thông điệp riêng lẻ, bên nhận gọi <code>checkProvenance(msg, approved)</code> sau khi xác minh.</p>\n\n<h2>Nó giúp ở đâu</h2>\n<ul>\n<li>Một agent tài chính hoặc bồi thường có system prompt chứa các quy tắc: cho thấy mọi hành động chạy dưới prompt đã được duyệt.</li>\n<li>Một lần nâng cấp model: trail cho thấy bản ghi nào đến từ phiên bản nào.</li>\n<li>Một tranh chấp: đối tác thấy model và các hash prompt, không thấy prompt.</li>\n</ul>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Nó ghi lại những gì agent đã khai báo. Một khóa agent bị xâm phạm có thể khai báo bất cứ thứ gì; hãy bảo vệ nó như mọi khóa ký.</li>\n<li>Một prompt ngắn hoặc phổ biến có thể bị đoán ra từ hash của nó. Hãy giữ system prompt đặc thù cho bạn.</li>\n</ul>\n<p>Xem thêm: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">phê duyệt của con người</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">chứng minh một hành động với đối tác</a>.</p>",
+  "faq": [
+    [
+      "Prompt có được gửi hay lưu không?",
+      "Không. Chỉ SHA-256 của chúng được ký. Nội dung prompt ở lại với bạn."
+    ],
+    [
+      "Bản ghi model có thể bị đổi sau này không?",
+      "Không. Nó nằm trong metadata có chữ ký, nên đổi, thêm hay bỏ nó sẽ phá chữ ký của agent, và một biên nhận trên thông điệp cũng bao phủ nó."
+    ],
+    [
+      "Một sự không khớp trông thế nào?",
+      "verifyTrail báo provenance_mismatch và nêu tên trường, ví dụ system_prompt_sha256 khi system prompt đã đổi."
+    ],
+    [
+      "Nó có chứng minh model thực sự đã chạy không?",
+      "Không. Đó là những gì khóa của agent đã ký. Nó chứng minh agent đã khai báo model nào và không ai đổi bản ghi đó sau đó, không phải thứ đã chạy bên trong nhà cung cấp."
+    ],
+    [
+      "Có trong Python không?",
+      "Có: model_provenance, Vernot(model=...), check_provenance và verify_trail(model=...)."
+    ]
+  ]
+}

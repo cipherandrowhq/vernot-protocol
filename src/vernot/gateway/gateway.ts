@@ -54,6 +54,41 @@ export interface GatewayRoute {
   allowUnsigned?: string[];
   /** With stamping on: send blind requests for this route's messages (overrides stamp.blind). */
   blind?: boolean;
+  /**
+   * out only, json or mcp: a plugin answers this route itself and nothing goes to a peer (undo
+   * routes such calls to a rollback adapter). `peer` and `url` are not needed. A call no plugin
+   * answers is refused with 501 route_not_served.
+   */
+  local?: boolean;
+  /**
+   * json only: header names carried inside the signed message, both ways (for example x-payment for
+   * x402). Out: taken from the caller's request; in: passed to the service, and the service's answer
+   * headers of the same names come back signed. Each side passes only the names its own route lists.
+   */
+  headers?: string[];
+}
+
+/** Headers a route may never carry: the local token, cookies and hop or framing headers. */
+const UNCARRIED_HEADERS = new Set(["authorization", "proxy-authorization", "cookie", "set-cookie", "host", "content-length", "content-type",
+  "connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade"]);
+const pickHeaders = (h: Headers, names: string[] | undefined) => {
+  const out: Record<string, string> = {};
+  for (const n of names ?? []) { const v = h.get(n); if (v !== null) out[n] = v; }
+  return out;
+};
+/** The signed vernot_headers value, kept to the names this side lists; null when present but malformed. */
+function carriedHeaders(meta: Record<string, unknown>, names: string[] | undefined): Record<string, string> | null {
+  const raw = meta.vernot_headers;
+  if (raw === undefined) return {};
+  let o: unknown;
+  try { o = typeof raw === "string" ? JSON.parse(raw) : null; } catch { return null; }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+    if (typeof v !== "string") return null;
+    if (names?.includes(k)) out[k] = v;
+  }
+  return out;
 }
 
 export interface AuditEvent {
@@ -247,11 +282,17 @@ export function checkGatewayConfig(c: GatewayConfig): void {
     seen.add(key);
     if (!["json", "mcp", "a2a"].includes(r.kind)) throw new Error(`gateway: route ${key}: bad kind`);
     if (r.direction !== "out" && r.direction !== "in") throw new Error(`gateway: route ${key}: bad direction`);
-    let u: URL;
-    try { u = new URL(r.url); } catch { throw new Error(`gateway: route ${key}: bad url`); }
-    if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error(`gateway: route ${key}: url must be http(s)`);
-    if (r.direction === "out" && !HEX64.test(r.peer ?? "")) throw new Error(`gateway: route ${key}: out routes need peer (a key_id)`);
+    if (r.local !== undefined && (r.local !== true || r.direction !== "out" || r.kind === "a2a")) throw new Error(`gateway: route ${key}: local is true or absent, on an out route of kind json or mcp`);
+    if (!r.local || r.url !== undefined) {
+      let u: URL;
+      try { u = new URL(r.url); } catch { throw new Error(`gateway: route ${key}: bad url`); }
+      if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error(`gateway: route ${key}: url must be http(s)`);
+    }
+    if (r.direction === "out" && !r.local && !HEX64.test(r.peer ?? "")) throw new Error(`gateway: route ${key}: out routes need peer (a key_id)`);
     if (r.direction === "in" && r.allow && !r.allow.every((k) => HEX64.test(k))) throw new Error(`gateway: route ${key}: allow must list key_ids`);
+    if (r.headers !== undefined && (r.kind !== "json" || !Array.isArray(r.headers) || !r.headers.every((h) => typeof h === "string" && /^[a-z0-9-]{1,64}$/.test(h) && !UNCARRIED_HEADERS.has(h) && !h.startsWith("vernot-")))) {
+      throw new Error(`gateway: route ${key}: headers lists lowercase header names on a json route, never authorization, cookies, framing or vernot- headers`);
+    }
     if (r.allowUnsigned !== undefined && (r.direction !== "in" || r.kind === "json" || !Array.isArray(r.allowUnsigned) || !r.allowUnsigned.every((m) => typeof m === "string" && m.length > 0 && !SIGNED_METHODS.has(m)))) {
       throw new Error(`gateway: route ${key}: allowUnsigned lists method names on an inbound mcp or a2a route, and never a signed method`);
     }
@@ -269,6 +310,8 @@ class StampRefused extends Error {
 export type GatewayHandler = ((req: Request) => Promise<Response>) & {
   /** Waits for stamps still in flight (tests, graceful shutdown). */
   drain(): Promise<void>;
+  /** Where the replay seen-set lives: "memory" (this process only) or "shared" (a replayGuard was given, by code or a plugin). */
+  readonly replayState: "memory" | "shared";
   /**
    * Stamp settings in force after plugins' configure hooks (null: stamping off). `queue` says
    * where best-effort stamps wait after an outage: "memory" is lost on restart.
@@ -386,7 +429,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   const routeBlind = (route: string): boolean | undefined => config.routes.find((r) => r.name === route)?.blind;
   async function stampOut(route: string, value: unknown): Promise<StampRecord | null> {
     if (!stamper) return null;
-    const failed = await stamper.stampAll(value, myKey, routeBlind(route));
+    const failed = await stamper.stampAll(value, myKey, routeBlind(route), route);
     if (failed) audit({ route, direction: "local", kind: "stamp", outcome: "refused", reason: failed.reason ?? failed.status, body_sha256: failed.message_sha256 });
     return failed;
   }
@@ -481,12 +524,14 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   // Wire between gateways: { "vernot": <envelope>, "body": <JSON> }. The envelope signs the
   // JCS form of body (or its digest when over 64 KiB) plus the route name.
 
-  async function jsonOut(r: GatewayRoute, text: string, extraMeta: Record<string, string> = {}): Promise<Response> {
+  async function jsonOut(r: GatewayRoute, req: Request, text: string, extraMeta: Record<string, string> = {}): Promise<Response> {
     let body: unknown;
     try { body = parseIJson(text); } catch { return problem(400, "body_not_json"); }
     const canon = jcs(body);
     const id = freshId("req");
-    const msg: VernotJ = { id, type: "task_request", content: await signedContent(canon), confidence: null, metadata: { ...extraMeta, vernot_route: r.name }, timestamp: nowIso(), signature: "" };
+    const carried = pickHeaders(req.headers, r.headers);
+    const hdrMeta = Object.keys(carried).length ? { vernot_headers: jcs(carried) } : {};
+    const msg: VernotJ = { id, type: "task_request", content: await signedContent(canon), confidence: null, metadata: { ...extraMeta, ...hdrMeta, vernot_route: r.name }, timestamp: nowIso(), signature: "" };
     const ev = { route: r.name, direction: "out" as const, kind: "json" as const, peer: r.peer, message_id: id, body_sha256: await sha256Hex(canon) };
     const envelope = await v.sign(msg, r.peer!);
     const refused = await stampOut(r.name, envelope);
@@ -497,17 +542,27 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     } catch { audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return problem(502, "peer_unreachable"); }
     let wire: { vernot?: unknown; body?: unknown };
     try { wire = parseIJson(await res.text()) as typeof wire; } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply", status: res.status }); return problem(502, "bad_reply"); }
-    if (wire?.vernot === undefined) { audit({ ...ev, outcome: "refused", reason: "signature_required", status: res.status }); return problem(502, "reply_not_signed"); }
+    if (wire?.vernot === undefined) {
+      // An unsigned error from the peer is its refusal ({ "error": code }): pass the code on, it is not trusted beyond that.
+      const said = (wire as { error?: unknown })?.error;
+      if (res.status >= 400 && typeof said === "string" && /^[a-z0-9_.:-]{1,64}$/.test(said)) {
+        audit({ ...ev, outcome: "refused", reason: `peer_refused:${said}`, status: res.status });
+        return json({ error: "peer_refused", reason: said, peer_status: res.status }, 502);
+      }
+      audit({ ...ev, outcome: "refused", reason: "signature_required", status: res.status });
+      return problem(502, "reply_not_signed");
+    }
     const vr = await v.verify(wire.vernot, { from: r.peer! });
     const reason = !vr.verified ? vr.rejectReason ?? "bad_signature"
       : vr.keyId !== r.peer ? "wrong_signer"
         : vr.msg.type !== "task_result" || vr.msg.metadata.in_reply_to !== id || vr.msg.metadata.vernot_route !== r.name ? "binding_mismatch"
           : !(await contentSigns(vr.msg.content, jcs(wire.body ?? null))) ? "binding_mismatch" : null;
-    if (reason) { audit({ ...ev, outcome: "refused", reason }); return problem(502, `reply_refused:${reason}`); }
+    const back = carriedHeaders(vr.msg.metadata, r.headers);
+    if (reason || !back) { audit({ ...ev, outcome: "refused", reason: reason ?? "bad_headers" }); return problem(502, `reply_refused:${reason ?? "bad_headers"}`); }
     const status = vr.msg.metadata.vernot_status;
     const code = typeof status === "number" && Number.isInteger(status) && status >= 200 && status <= 599 ? status : 200;
     audit({ ...ev, outcome: "ok", status: code });
-    return json(wire.body, code, await stampHeader(envelope));
+    return json(wire.body, code, { ...back, ...(await stampHeader(envelope)) });
   }
 
   async function jsonIn(r: GatewayRoute, text: string): Promise<Response> {
@@ -524,20 +579,23 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       audit({ ...ev2, outcome: "refused", reason: "binding_mismatch" });
       return problem(403, "binding_mismatch");
     }
+    const fwd = carriedHeaders(vr.msg.metadata, r.headers);
+    if (!fwd) { audit({ ...ev2, outcome: "refused", reason: "bad_headers" }); return problem(403, "bad_headers"); }
     if (plugins.length) {
       const a = await admitIn({ route: r, msg: vr.msg, signer: vr.keyId, body: wire.body ?? null });
       if ("refuse" in a) { audit({ ...ev2, outcome: "refused", reason: a.refuse }); return problem(403, a.refuse); }
     }
     let up: Response;
-    try { up = await doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body: canon }); } catch {
+    try { up = await doFetch(r.url, { method: "POST", headers: { ...fwd, "content-type": "application/json" }, body: canon }); } catch {
       audit({ ...ev2, outcome: "error", reason: "upstream_unreachable" });
       return problem(502, "upstream_unreachable");
     }
     let out: unknown;
     try { out = parseIJson(await up.text()); } catch { audit({ ...ev2, outcome: "error", reason: "upstream_not_json", status: up.status }); return problem(502, "upstream_not_json"); }
+    const answered = pickHeaders(up.headers, r.headers);
     const reply: VernotJ = {
       id: freshId("res"), type: "task_result", content: await signedContent(jcs(out)), confidence: null,
-      metadata: { in_reply_to: vr.msg.id, vernot_route: r.name, vernot_status: up.status }, timestamp: nowIso(), signature: "",
+      metadata: { in_reply_to: vr.msg.id, vernot_route: r.name, vernot_status: up.status, ...(Object.keys(answered).length ? { vernot_headers: jcs(answered) } : {}) }, timestamp: nowIso(), signature: "",
     };
     const replyEnv = await vin.sign(reply, vr.keyId);
     const refused = await stampOut(r.name, replyEnv);
@@ -789,7 +847,8 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
           if (out?.rewrite) rewrites.push(out.rewrite);
         }
       }
-      if (r.kind === "json") return jsonOut(r, text, meta);
+      if (r.local) return problem(501, "route_not_served");
+      if (r.kind === "json") return jsonOut(r, req, text, meta);
       if (r.kind === "mcp") return mcpOut(r, req, text, rewrites.length ? (m) => rewrites.reduce((x, f) => f(x), m) : undefined, meta);
       return a2aOut(r, req, text, meta);
     }
@@ -804,6 +863,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   const tokens = { local: Boolean(config.localToken), sign: Boolean(config.signToken) };
   return Object.assign(handler, {
     drain: async () => { await stamper?.drain(); }, stamping, tokens, authorize: authFor, openPaths,
+    replayState: config.replayGuard ? "shared" as const : "memory" as const,
     retryQueued: async (force?: boolean) => (stamper ? stamper.retryQueued(force) : 0),
     startRetries: (intervalMs?: number) => { if (stamper?.mode === "best_effort") stamper.start(intervalMs); },
     stopRetries: () => { stamper?.stop(); },

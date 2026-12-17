@@ -13,7 +13,13 @@
     "NQ4": 19,
     "NQ5": 22,
     "NQ6": 23,
+    "NQ7": 24,
     "S": 16
+  },
+  "reserved_version_bytes": {
+    "NQ8_SLH_DSA_SHAKE_128s": 25,
+    "NQ9_SLH_DSA_SHAKE_192f": 26,
+    "NQ10_SLH_DSA_SHAKE_256f": 27
   },
   "bqe_suites": {
     "LEGACY_MLKEM768": 1,
@@ -40,6 +46,7 @@
     "vernot-nq-v4",
     "vernot-nq-v5",
     "vernot-nq-v6",
+    "vernot-nq-v7",
     "vernot-ns-v1",
     "vernot-register-v1",
     "vernot-sj-v1"
@@ -70,7 +77,10 @@
     "conformance/vectors/verify.json": "51940a496d41ce531dc65e8a72c4c2774ddb32a3474cce89b98e3aaa0fab2ef0"
   },
   "planned_contexts": [
-    "vernot-digest-v2"
+    "vernot-digest-v2",
+    "vernot-nq-v8",
+    "vernot-nq-v9",
+    "vernot-nq-v10"
   ],
   "service_contexts": [
     "vernot-registry-v1",

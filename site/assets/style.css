@@ -32,6 +32,7 @@ pre{scrollbar-width:thin;scrollbar-color:var(--soft) transparent}
 pre::-webkit-scrollbar{height:8px}
 pre::-webkit-scrollbar-thumb{background:var(--soft);border-radius:4px}
 pre::-webkit-scrollbar-track{background:transparent}
+pre{direction:ltr;text-align:left;unicode-bidi:isolate}code{unicode-bidi:isolate}
 .band{padding-block:clamp(36px,5vw,80px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 .narrow{max-width:760px}
@@ -40,7 +41,7 @@ pre::-webkit-scrollbar-track{background:transparent}
 .skip:focus{left:16px;top:16px;background:var(--panel);padding:8px 12px;z-index:9}
 
 /* header */
-.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .site-head .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
 .brand{display:flex;align-items:baseline;gap:8px;text-decoration:none;font-weight:600;letter-spacing:-.01em}
 .brand b{font-size:20px;font-weight:700;letter-spacing:.02em}
@@ -1105,3 +1106,7 @@ pre{tab-size:4}
 .help-topics{align-items:start}
 article.post .tldr{border-left:1px solid var(--rule);border-inline-start:4px solid var(--accent)}
 .post-close{border-left:1px solid var(--rule);border-inline-start:3px solid var(--accent)}
+
+/* A post table wider than the phone scrolls, with a soft edge showing there is more. */
+article.post .scroll{background:linear-gradient(to right,var(--bg) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(to left,var(--bg) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.14),transparent) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.14),transparent) right/12px 100% no-repeat scroll}
+article.post .scroll table{min-width:520px}

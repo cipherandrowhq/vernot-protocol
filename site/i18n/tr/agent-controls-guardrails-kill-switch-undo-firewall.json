@@ -1,0 +1,27 @@
+{
+  "src": "59334fa72f3d",
+  "title": "Agent Controls: yapay zekâ ajanı araç çağrıları için korkuluklar, acil durdurma anahtarı, geri alma ve güvenlik duvarı",
+  "seoTitle": "Yapay zekâ ajanları için Agent Controls: korkuluklar, onaylar, acil durdurma anahtarı, yumuşak geri alma ve niyet güvenlik duvarı",
+  "description": "Kendi ağ geçidinizin ajanın araç çağrılarını imzalayıp göndermeden önce uyguladığı kurallar: etki sınıfları ve sınırlar, imzalı onay için bekletilen çağrılar, kendi kök anahtarınızla acil durdurma, kısa bir geri alma penceresi ve niyet güvenlik duvarı. Belirlenimci, döngüde model yok.",
+  "summary": "Kendi ağ geçidinizdeki belirlenimci kurallar: ajanın araç çağrısı imzalanıp gönderilmeden önce gidip gidemeyeceğine karar verir.",
+  "tldr": "<p>Agent Controls, açık VERNOT ağ geçidine eklenen ücretli uzantılardır. Ağınızda çalışır ve giden her araç çağrısını imzalanmadan önce kontrol eder: korkuluklar oturum başına çağrıları, yazmaları ve harcamayı sınırlar ve geri döndürülemez çağrıları imzalı bir onay için bekletir; acil durdurma anahtarı kendi kök anahtarınızla ağ geçidini iptal etmenizi sağlar; yumuşak geri alma bir çağrıyı 10 ile 60 saniye bekletir ve desteklenen yazmaları geri sarabilir; niyet güvenlik duvarı her çağrıda yazılı kuralları kontrol eder. Her kontrol kapalı başlar ve her birinin, engellemeden ne yapacağını kaydeden bir gölge modu vardır.</p>",
+  "body": "\n<h2>Nerede durur</h2>\n<p>Bir ajan ağ geçidinize bir JSON, MCP <code>tools/call</code> veya A2A çağrısı gönderir. Kontroller sabit bir sırayla çalışır: kontrol düzlemi, korkuluklar, yumuşak geri alma, niyet güvenlik duvarı, sonra uçuş kaydedici. Bunlardan herhangi birinin reddettiği çağrı asla imzalanmaz veya gönderilmez. Geçen çağrı ağ geçidinin ML-DSA-44 anahtarıyla imzalanır ve karar, imzalı üst veri olarak onunla birlikte gider.</p>\n\n<h2>Korkuluklar ve onaylar</h2>\n<p>Her araca bir sınıf verirsiniz: salt okunur, geri döndürülebilir yazma veya geri döndürülemez işlem. Listelemediğiniz bir araç geri döndürülemez sayılır. Sınırlar oturum başına çağrıları, yazmaları ve harcamayı kısıtlar. Geri döndürülemez çağrılar, adını verdiğiniz bir anahtarın imzalı onayını bekler. Bir devre kesici kontrolden çıkan oturumu dondurur ve dondurmayı yalnızca operatör kaldırabilir. <a href=\"https://cipherandrow.com/agent-controls/guardrails.html\">Korkuluklar</a></p>\n\n<h2>Acil durdurma anahtarı</h2>\n<p>Kök anahtarınız kendi KMS veya HSM'nizde kalır ve ağ geçidine kısa bir yetki devri verir. İmzalı tek bir iptal, ağ geçidinin hiçbir şeyi imzalamasını, göndermesini veya kabul etmesini durdurur; yalnızca operatörün ajanın yaptıklarını geri sarması hariçtir. İptali geri alma yoktur: geri dönüş yolu yeni bir anahtar ve yeni bir yetki devridir. <a href=\"https://cipherandrow.com/agent-controls/kill-switch.html\">Acil durdurma anahtarı</a></p>\n\n<h2>Yumuşak geri alma</h2>\n<p>Bir bekletme kuyruğu, operatöre bir çağrı çıkmadan önce onu iptal etmesi için 10 ile 60 saniye verir. Geri sarma, bir oturumun desteklenen yazmalarını en yeni olandan başlayarak tersine çevirir ve sonraki bir değişikliğin üzerine yazmak yerine durur. Ağ geçidinin bir adaptöre yönlendirdiği çağrıları kapsar (yapılandırma dosyasında GitHub, Slack, Linear, HubSpot; kodda Postgres) ve siz açmadıkça kapalıdır. Tek tıkla geri alma yoktur. <a href=\"https://cipherandrow.com/agent-controls/undo.html\">Yumuşak geri alma</a></p>\n\n<h2>Niyet güvenlik duvarı</h2>\n<p>Bir kişinin yazdığı kurallar her araç çağrısında kontrol edilir; zorlama modunda varsayılan olarak reddeder. İzin verilen bir çağrı, birebir yüküne bağlı tek kullanımlık bir yetki taşıyabilir ve her karar imzalı, hash zincirli bir günlüğe girebilir. <a href=\"https://cipherandrow.com/agent-controls/firewall.html\">Niyet güvenlik duvarı</a></p>\n\n<h2>İki token</h2>\n<p>Ajan ve operatör farklı token'lar taşır ve her biri diğerine ait yerde reddedilir; böylece bir ajan kendi kontrollerini kaldıramaz.</p>\n\n<h2>Sınırlar</h2>\n<ul>\n<li>Prompt injection tespiti yoktur.</li>\n<li>Zaten gönderilmiş hiçbir şey geri çağrılamaz.</li>\n<li>Her aracın ne yaptığına siz karar verirsiniz; ağ geçidi bunu bilemez.</li>\n<li>Yalnızca iç incelemeler var, henüz dış denetim yok.</li>\n</ul>\n<p>Agent Controls ücretli <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> planlarıyla gelir. <a href=\"https://cipherandrow.com/agent-controls/index.html\">Tüm agent controls</a>.</p>",
+  "faq": [
+    [
+      "Prompt injection'ı durdurur mu?",
+      "Hayır. Kurallarınızın içinde kalan ele geçirilmiş bir ajan geçer. Kontroller, ele geçirilmiş olsun olmasın, her ajanın yapabileceklerini sınırlar."
+    ],
+    [
+      "Bir ödemeyi veya gönderilmiş bir e-postayı geri alabilir mi?",
+      "Hayır. Zaten çıkmış hiçbir şey geri çağrılamaz. Bu araçları geri döndürülemez olarak işaretleyin ki imzalı bir onayı beklesinler."
+    ],
+    [
+      "VERNOT Cloud araç çağrılarımızı görür mü?",
+      "Çağrıların kendisini görmez. Kontroller kendi ağ geçidinizde çalışır ve hiçbir yük, tutar veya alıcı oradan çıkmaz. VERNOT Cloud'a bağlı bir ağ geçidi ajan başına sayıları ve bekletilen, onaylanan ve engellenen çağrılar için zamanı, rotayı, araç adını ve nedeni bildirir. Kör mod açıkken bu adlar hash olarak gönderilir."
+    ],
+    [
+      "Karar veren bir model var mı?",
+      "Hayır. Kuralları insanlar yazar ve başlangıçta kontrol edilir. Aynı çağrı aynı kararı alır."
+    ]
+  ]
+}

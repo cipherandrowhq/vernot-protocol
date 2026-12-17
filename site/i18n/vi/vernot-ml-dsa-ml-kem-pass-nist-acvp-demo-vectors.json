@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "ML-DSA-44 và ML-KEM-768 của VERNOT vượt qua các vector kiểm thử demo NIST ACVP",
+  "seoTitle": "ML-DSA-44 và ML-KEM-768 của VERNOT vượt qua các vector kiểm thử NIST ACVP (máy chủ demo): ý nghĩa và những gì nó không phải",
+  "description": "Chúng tôi chạy ML-DSA-44 và ML-KEM-768 của VERNOT trên máy chủ demo ACVP của NIST: 267 ca, không có lỗi. Lần chạy bao phủ những gì và vì sao nó không phải là một xác nhận FIPS.",
+  "summary": "Một lần chạy kiểm thử với chính các vector của NIST. Nó không chính thức: không phải chứng chỉ CAVP và không phải xác nhận FIPS 140-3.",
+  "tldr": "<p>Ngày 8 tháng 12 năm 2026, chúng tôi chạy mã ML-DSA-44 và ML-KEM-768 của VERNOT trên máy chủ demo NIST ACVP. Việc sinh khóa, sinh chữ ký và xác minh chữ ký của ML-DSA-44, cùng việc sinh khóa và đóng gói/mở gói (encapsulation/decapsulation) của ML-KEM-768, đều vượt qua: 267 ca kiểm thử, 0 lỗi. VERNOT vượt qua các vector kiểm thử NIST ACVP trên máy chủ demo. Đây không phải chứng chỉ xác nhận thuật toán và không phải xác nhận mô-đun FIPS 140-3, và nó không có nghĩa là toàn bộ sản phẩm đã được xác nhận.</p>",
+  "body": "\n<h2>Chúng tôi đã chạy gì</h2>\n<p>Automated Cryptographic Validation Protocol (ACVP) của NIST cho phép một bản triển khai lấy các vector kiểm thử từ máy chủ, tính câu trả lời và gửi lại. Máy chủ demo là môi trường kiểm thử mở của NIST. Ngày 8 tháng 12 năm 2026, chúng tôi chạy năm bộ vector từ một harness trong kho mã VERNOT:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Thuật toán</th><th scope=\"col\">Được kiểm thử</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Sinh khóa, sinh chữ ký, xác minh chữ ký</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Sinh khóa, đóng gói và mở gói</td></tr>\n</tbody></table></div>\n<p>Cả năm đều vượt qua: 267 ca kiểm thử và không có lỗi.</p>\n\n<h2>Nó không phải là gì</h2>\n<ul>\n<li>Máy chủ demo không chính thức. Nó không cấp chứng chỉ.</li>\n<li>Nó không phải xác nhận thuật toán CAVP, và không phải xác nhận mô-đun FIPS 140-3. VERNOT không được NIST chứng nhận hay xác nhận.</li>\n<li>Nó kiểm thử mã thuật toán trong SDK mã nguồn mở. Các khóa ký môi trường production của VERNOT Cloud nằm trong AWS KMS, là mã của AWS và không thuộc lần chạy này.</li>\n<li>ML-DSA-65, ML-DSA-87 và HKDF không được bao phủ.</li>\n</ul>\n<p>Kích thước khóa ML-DSA-44 và lý do dùng ML-DSA được giải thích trong <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">VERNOT là gì</a>.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua rà soát nội bộ, chưa có kiểm toán độc lập từ bên ngoài.</p>",
+  "faq": [
+    [
+      "VERNOT có được NIST chứng nhận không?",
+      "Không. Máy chủ demo là môi trường kiểm thử không chính thức. Chúng tôi không có chứng chỉ CAVP và không có xác nhận mô-đun FIPS 140-3, và chúng tôi không nói VERNOT được chứng nhận hay xác nhận."
+    ],
+    [
+      "Những thuật toán nào đã được kiểm thử?",
+      "ML-DSA-44 (sinh khóa, sinh chữ ký, xác minh chữ ký) và ML-KEM-768 (sinh khóa, đóng gói và mở gói), tại các bản hiệu đính kiểm thử NIST FIPS204-tr1 và FIPS203-tr1."
+    ],
+    [
+      "Nó có bao phủ các khóa giữ trong AWS KMS không?",
+      "Không. VERNOT Cloud ký bằng AWS KMS cho các khóa production của mình, và việc ký đó là mã của AWS. Chúng tôi kiểm thử mã trong SDK mã nguồn mở."
+    ],
+    [
+      "Vì sao điều này quan trọng?",
+      "Nó cho thấy các bản triển khai của chúng tôi khớp với chính các vector của NIST cho những thuật toán VERNOT dùng, và lần chạy có thể lặp lại từ harness mã nguồn mở."
+    ]
+  ]
+}

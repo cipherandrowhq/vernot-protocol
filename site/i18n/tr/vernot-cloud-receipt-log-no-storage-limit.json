@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Makbuz günlüğünde depolama sınırı yok",
+  "seoTitle": "VERNOT Cloud makbuz günlüğü: depolama üst sınırı yok, makbuzlar en az 7 yıl saklanır",
+  "description": "VERNOT Cloud'un makbuz günlüğünün artık depolama üst sınırı yok. Makbuzlar ve kanıtları çalışmaya devam eder ve en az 7 yıl saklanır. Aynı mesajın 7 gün içinde tekrarı aynı makbuzu döndürür ve faturalanmaz.",
+  "summary": "İhtiyacınız kadar damgalayın. Her makbuz 7 yıl boyunca kanıtlanabilir kalır.",
+  "tldr": "<p>VERNOT Cloud'un arkasındaki makbuz günlüğünün artık depolama üst sınırı yok. API'de ve SDK'larda değişen bir şey yok: makbuzlar, içerme kanıtları ve kontrol noktaları eskisi gibi çalışır ve makbuzlar en az 7 yıl saklanır. Fark edebileceğiniz bir şey: aynı imzalı mesajı 7 gün içinde yeniden göndermek aynı makbuzu döndürür ve faturalanmaz. 7 günden sonra yeni, faturalanan bir damga olarak yeniden damgalanır.</p>",
+  "body": "\n<h2>Ne değişti</h2>\n<p>Günlük ağacını eskiden sabit boyutlu tek bir yerde tutuyordu. Şimdi ağacı nesne depolamada karolar halinde, saatlik bakımla saklıyor; böylece büyümeye devam edebiliyor. Kontrol noktaları, içerme kanıtları ve tutarlılık kanıtları aynı şekilde hesaplanır; bu yüzden elinizdeki makbuzlar doğrulanmaya devam eder.</p>\n<h2>Tekrarlar</h2>\n<p>7 gün içinde iki kez damgalanan bir wire, ikinci bir kayıt değil özgün makbuzu alır ve bir kez sayılır.</p>\n<p>Devamı: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">saatlik sabitleme</a> · <a href=\"https://cipherandrow.com/pricing.html\">fiyatlar</a>.</p>",
+  "faq": [
+    [
+      "Bir şeyi değiştirmem gerekiyor mu?",
+      "Hayır. API ve SDK'lar aynı."
+    ],
+    [
+      "Makbuzlar ne kadar saklanır?",
+      "En az 7 yıl."
+    ],
+    [
+      "Aynı mesajı iki kez gönderirsem ne olur?",
+      "7 gün içinde aynı makbuzu geri alırsınız ve faturalanmaz. Sonrasında yeni bir damga olur."
+    ]
+  ]
+}

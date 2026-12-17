@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "發現收據日誌的分裂檢視：見證人與免費的公開監控方",
+  "seoTitle": "發現透明日誌的分裂檢視：VERNOT 見證人聯署與免費的公開檢查點監控方",
+  "description": "日誌可以向兩個用戶端展示兩份不同的歷史。VERNOT 0.3.0 新增了只對一致的檢查點聯署的見證人、回報同一大小下兩種檢視的檢查點監控方，以及用戶端使用它們的選項。它們能發現什麼，不能發現什麼。",
+  "summary": "已簽署的檢查點說明日誌向你展示了什麼。見證人和監控方則檢查日誌是否向所有人展示了同樣的東西。",
+  "tldr": "<p>收據日誌會對檢查點簽署。不誠實的日誌可以對同一大小的兩個不同檢查點簽署，並把它們分別展示給不同的用戶端。見證人只對延續其上一次聯署檢查點的檢查點聯署，並拒絕同一大小下根不同的第二個檢查點。監控方接收用戶端見到的已簽署檢查點（包括從未錨定的），當同一大小的兩種檢視不一致時，回報 <code>equivocation</code>。VERNOT 0.3.0 以程式碼形式提供了這兩者，VERNOT Cloud 還運行一個免費的公開監控方。除非你開啟這些檢查，否則對你沒有任何變化。</p>",
+  "body": "\n<h2>問題</h2>\n<p>已簽署的檢查點和包含證明表明，收據在你所見到的日誌裡。它們並不表明其他所有用戶端見到的是同一份日誌。每小時的錨定有幫助，但只提供給某一個用戶端、又從未被錨定的檢視是看不見的。</p>\n\n<h2>見證人</h2>\n<p>見證人伺服器（<code>WitnessService</code>，C2SP 的 add-checkpoint 協定）只對延續其上一次聯署檢查點的檢查點聯署。它拒絕同一大小下根不同的第二個檢查點，把兩份已簽署的說明（note）都保留為證據，並且在重啟後保留自己的狀態。之後用戶端可以要求在信賴某份收據之前必須有聯署。</p>\n\n<h2>監控方</h2>\n<p>檢查點監控方從用戶端接收已簽署的檢查點，包括從未錨定的。它在儲存任何內容之前先檢查日誌的簽章，每個日誌和大小只保留一個檢查點，如果同一大小的兩種檢視不一致，就回傳 <code>equivocation</code>。監控方的程式碼是開源的。VERNOT Cloud 在 <code>api.vernot.dev</code> 上運行免費的公開監控方，<code>GET /api/vernot/trust-keys</code> 會把它的位址作為 <code>monitor_url</code> 列出。</p>\n\n<h2>如何開啟</h2>\n<ul>\n<li><b>閘道：</b><code>stamp.checkpoints</code> 選項。<code>requireWitness</code> 會讓戳記以 <code>witness_missing</code> 失敗關閉（fail closed），<code>monitorUrl</code> 會把每個新檢查點交給監控方，<code>onConflict: \"halt\"</code> 會在出現分裂檢視時停止蓋戳記。</li>\n<li><b>Python CLI：</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP 套件：</b>設定 <code>VERNOT_MONITOR_URL</code>，<code>vernot_report_checkpoint</code> 工具就會出現。</li>\n</ul>\n\n<h2>它做不到什麼</h2>\n<ul>\n<li>從未收到某個檢查點的監控方無法對它做比較。回報的用戶端越多，日誌說謊的空間就越小。</li>\n<li>遺失了狀態的見證人必須換成使用新金鑰的新見證人。這是營運方的職責，程式碼無法分辨金鑰未變而狀態已遺失的情況。</li>\n<li>VERNOT Cloud 尚未為第三方運行見證人，收據的 COSE 和 SCITT 形式還只是設計。</li>\n</ul>\n<p>更多：<a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">外部見證人聯署檢查點</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">不依賴 VERNOT Cloud 核對</a>.</p>",
+  "faq": [
+    [
+      "什麼是分裂檢視？",
+      "日誌向一個用戶端展示帶有某個根的檢查點，向另一個用戶端展示同一大小但根不同的檢查點。每個用戶端看到的都是有效簽章，所以單靠自己都發現不了。"
+    ],
+    [
+      "VERNOT Cloud 會為其他人運行見證人嗎？",
+      "暫時不會。見證人伺服器是開源程式碼，你或其他方可以自行運行。VERNOT Cloud 運行的是免費的公開監控方。"
+    ],
+    [
+      "監控方能看到什麼？",
+      "只有用戶端選擇交給它的已簽署檢查點。它每個日誌和大小只保留一個，如果兩個不一致，就把兩份說明都保留為證據。它看不到訊息。"
+    ],
+    [
+      "預設開啟嗎？",
+      "不開啟。除非你在閘道、CLI 或 MCP 套件中開啟，否則不會有任何變化。"
+    ],
+    [
+      "監控方沒有警報，能證明日誌誠實嗎？",
+      "不能。它只證明交給它的檢查點之間沒有互相矛盾。從未交給監控方的檢視依然看不見。"
+    ]
+  ]
+}

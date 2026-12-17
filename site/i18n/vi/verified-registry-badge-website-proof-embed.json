@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Huy hiệu registry VERNOT giờ cần một website đã được chứng minh, và bạn có thể đặt nó trên site của mình",
+  "seoTitle": "Huy hiệu registry VERNOT: chứng minh website của bạn, rồi nhúng huy hiệu Verified trực tiếp",
+  "description": "Huy hiệu registry của Cipher & Row hoạt động thế nào: đăng một dòng trên website để chứng minh bạn kiểm soát nó, rồi sao chép một ảnh huy hiệu trực tiếp vào site của bạn. Nó chuyển xám nếu kiểm tra hằng tuần thất bại.",
+  "summary": "Một mục trong registry Cipher & Row chỉ hiển thị huy hiệu Verified sau khi chủ sở hữu chứng minh kiểm soát website đã liệt kê. Khi đó một ảnh huy hiệu trực tiếp có thể đặt trên site đó.",
+  "tldr": "<p>Ai cũng có thể đăng một tổ chức vào registry Cipher &amp; Row, nên chỉ một cái tên thì chẳng chứng minh gì. Huy hiệu Verified giờ cần thêm hai thứ ngoài một gói: bạn đăng một tệp một dòng tại <code>/.well-known/vernot-registry.txt</code> trên website bạn liệt kê, và lần kiểm tra hằng tuần, vốn tìm lại tệp đó, tiếp tục đạt. Khi huy hiệu hiển thị, bảng điều khiển cho bạn một đoạn mã cho ảnh huy hiệu trực tiếp liên kết tới mục của bạn. Nếu kiểm tra hằng tuần thất bại, ảnh cũng chuyển xám trên site của bạn.</p>",
+  "body": "\n<h2>Vì sao cần chứng minh</h2>\n<p>Một mục là mô tả của chính tổ chức. Trước thay đổi này, huy hiệu chỉ kiểm tra rằng tài khoản đã trả tiền, khóa của nó còn hoạt động và gần đây nó đã stamp. Nó không bao giờ kiểm tra ai sở hữu cái tên hay website. Giờ thì có.</p>\n<h2>Chứng minh website của bạn</h2>\n<ol>\n<li>Trong bảng điều khiển, mở <b>Registry listing</b> và lưu một website.</li>\n<li>Đăng dòng hiển thị ở đó, <code>vernot-registry-verify=&lt;token&gt;</code>, dưới dạng văn bản thuần tại <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Nhấn <b>Check my website</b>. Chúng tôi lấy địa chỉ đó qua https, không theo chuyển hướng, và tìm dòng đó.</li>\n</ol>\n<p>Website phải là một tên miền công khai trên cổng https tiêu chuẩn. API công khai hiển thị <code>website_verified</code> cho mọi mục, và huy hiệu chỉ hiển thị cho một website đã được chứng minh.</p>\n<h2>Đặt huy hiệu trên site của bạn</h2>\n<p>Khi huy hiệu bật, trang mục hiển thị một đoạn mã bằng HTML và Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Ảnh được vẽ trực tiếp từ trạng thái của mục. Nó ghi <b>Verified</b> khi huy hiệu bật và <b>Not verified</b> ở mọi trạng thái khác, ví dụ khi kiểm tra hằng tuần thất bại. Trình duyệt cache nó tối đa năm phút.</p>\n<h2>Giới hạn</h2>\n<ul>\n<li>Kiểm tra hằng tuần lấy lại tệp chứng minh. Nếu dòng đó biến mất, kiểm tra thất bại và huy hiệu chuyển xám cho đến khi một lần kiểm tra sau tìm thấy nó. Một website không phản hồi trong tuần đó giữ kết quả gần nhất.</li>\n<li>Huy hiệu là sản phẩm của Cipher &amp; Row, không phải dấu của giao thức VERNOT.</li>\n<li>Không ai ngoài Cipher &amp; Row đã kiểm toán điều này.</li>\n</ul>\n<p>Xem <a href=\"https://cipherandrow.com/badge.html\">trang huy hiệu</a> và <a href=\"https://cipherandrow.com/agent-registry.html\">registry</a>.</p>",
+  "faq": [
+    [
+      "Huy hiệu Verified nghĩa là gì?",
+      "Tổ chức có gói huy hiệu hoặc đã qua đánh giá tích hợp, đã chứng minh kiểm soát website trong mục của mình, và kiểm tra hằng tuần của Cipher & Row đối với khóa và các stamp gần đây đạt. Nó không phải chứng nhận và không phải kiểm toán bảo mật."
+    ],
+    [
+      "Làm sao chứng minh website của tôi?",
+      "Lưu mục của bạn với một website. Bảng điều khiển hiển thị một dòng, vernot-registry-verify= theo sau là một token. Đăng nó dưới dạng văn bản thuần tại /.well-known/vernot-registry.txt trên website đó, rồi nhấn Check my website. Đổi website nghĩa là phải chứng minh lại."
+    ],
+    [
+      "Có ai sao chép huy hiệu của tôi sang site khác được không?",
+      "Họ có thể sao chép ảnh, nhưng nó liên kết tới mục của bạn, nơi nêu website đã được chứng minh, và nó chuyển xám bất cứ khi nào kiểm tra của bạn thất bại. Khách truy cập có thể so site họ đang xem với host trong mục."
+    ],
+    [
+      "Ảnh huy hiệu có hiển thị tên tổ chức của tôi không?",
+      "Không. Ảnh là văn bản cố định, Verified hoặc Not verified, nên không gì từ một mục có thể bị chèn vào."
+    ]
+  ]
+}

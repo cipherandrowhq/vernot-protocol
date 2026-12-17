@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "VERNOT kayıt defteri rozeti artık kanıtlanmış bir web sitesi ister ve kendi sitenize koyabilirsiniz",
+  "seoTitle": "VERNOT kayıt defteri rozeti: web sitenizi kanıtlayın, sonra canlı bir Verified rozeti gömün",
+  "description": "Cipher & Row kayıt defteri rozeti nasıl çalışır: kontrolünüzü kanıtlamak için web sitenizde bir satır yayımlayın, sonra canlı bir rozet görselini sitenize kopyalayın. Haftalık kontrol başarısız olursa gri olur.",
+  "summary": "Cipher & Row kayıt defterindeki bir kayıt, Verified rozetini yalnızca sahibi kayıtlı web sitesinin kontrolünü kanıtladıktan sonra gösterir. Sonra o sitede canlı bir rozet görseli yer alabilir.",
+  "tldr": "<p>Cipher &amp; Row kayıt defterine herkes bir kuruluş ekleyebilir; bu yüzden tek başına bir ad hiçbir şey kanıtlamaz. Verified rozeti artık bir plandan fazlasını ister: listelediğiniz web sitesinde <code>/.well-known/vernot-registry.txt</code> adresinde tek satırlık bir dosya yayımlarsınız ve o dosyayı yeniden arayan haftalık kontrol geçmeye devam eder. Rozet görününce pano, listenize bağlanan canlı bir rozet görseli için bir kod parçası verir. Haftalık kontrol başarısız olursa görsel sizin sitenizde de gri olur.</p>",
+  "body": "\n<h2>Neden bir kanıt</h2>\n<p>Bir kayıt, kuruluşun kendi tanımıdır. Bu değişiklikten önce rozet yalnızca hesabın ödediğini, anahtarlarının etkin olduğunu ve yakın zamanda damgaladığını sınıyordu. Adın veya web sitesinin kime ait olduğunu hiç sınamıyordu. Şimdi sınıyor.</p>\n<h2>Web sitenizi kanıtlayın</h2>\n<ol>\n<li>Panoda <b>Registry listing</b>'i açın ve bir web sitesi kaydedin.</li>\n<li>Orada gösterilen satırı, <code>vernot-registry-verify=&lt;token&gt;</code>, <code>https://your-site/.well-known/vernot-registry.txt</code> adresinde düz metin olarak yayımlayın.</li>\n<li><b>Check my website</b>'a basın. O adresi https üzerinden, yönlendirmeleri izlemeden çekeriz ve satırı ararız.</li>\n</ol>\n<p>Web sitesi, standart https bağlantı noktasında herkese açık bir alan adı olmalıdır. Herkese açık API her kayıt için <code>website_verified</code> gösterir ve rozet yalnızca kanıtlanmış bir web sitesi için görünür.</p>\n<h2>Rozeti sitenize koyun</h2>\n<p>Rozet açıkken kayıt sayfası HTML ve Markdown biçiminde bir kod parçası gösterir:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Görsel, kaydın durumundan canlı çizilir. Rozet açıkken <b>Verified</b>, başka her durumda, örneğin haftalık kontrol başarısız olduğunda, <b>Not verified</b> yazar. Bir tarayıcı onu beş dakikaya kadar önbelleğe alır.</p>\n<h2>Sınırlar</h2>\n<ul>\n<li>Haftalık kontrol kanıt dosyasını yeniden çeker. Satır yoksa kontrol başarısız olur ve sonraki bir kontrol onu bulana kadar rozet gri olur. O hafta yanıt vermeyen bir web sitesi son sonucunu korur.</li>\n<li>Rozet bir Cipher &amp; Row ürünüdür, bir VERNOT protokol işareti değildir.</li>\n<li>Cipher &amp; Row dışında hiç kimse bunu denetlemedi.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/badge.html\">Rozet sayfasına</a> ve <a href=\"https://cipherandrow.com/agent-registry.html\">kayıt defterine</a> bakın.</p>",
+  "faq": [
+    [
+      "Verified rozeti ne anlama gelir?",
+      "Kuruluş rozet planına sahiptir veya bir entegrasyon incelemesini geçmiştir, kaydındaki web sitesinin kontrolünü kanıtlamıştır ve Cipher & Row'un anahtarlarına ve son damgalarına yönelik haftalık kontrolü geçer. Bir sertifika veya güvenlik denetimi değildir."
+    ],
+    [
+      "Web sitemi nasıl kanıtlarım?",
+      "Kaydınızı bir web siteyle kaydedin. Pano bir satır gösterir: vernot-registry-verify= ve ardından bir token. Onu o web sitesinde /.well-known/vernot-registry.txt adresinde düz metin olarak yayımlayın, sonra Check my website'a basın. Web sitesini değiştirmek yeniden kanıtlamak demektir."
+    ],
+    [
+      "Biri rozetimi başka bir siteye kopyalayabilir mi?",
+      "Görseli kopyalayabilir, ama kanıtlanmış web sitesini adlandıran kaydınıza bağlanır ve kontrolünüz başarısız olduğunda gri olur. Bir ziyaretçi, bulunduğu siteyi kaydın üzerindeki ana makineyle karşılaştırabilir."
+    ],
+    [
+      "Rozet görseli kuruluş adımı gösterir mi?",
+      "Hayır. Görsel sabit metindir, Verified veya Not verified; bu yüzden bir kayıttan hiçbir şey ona enjekte edilemez."
+    ]
+  ]
+}

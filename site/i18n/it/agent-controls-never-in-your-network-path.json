@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Mai nel vostro percorso di rete: dove vanno le chiamate del vostro agente IA con VERNOT",
+  "seoTitle": "Modello di distribuzione di VERNOT: SDK nel processo o il vostro gateway, mai nel vostro percorso di rete",
+  "description": "Dove passa il traffico in ogni modalità di VERNOT. Cipher & Row non è mai nel vostro percorso di rete. In modalità cieca escono dalla vostra rete solo le impronte; in modalità timbro completo il messaggio firmato arriva a VERNOT Cloud.",
+  "summary": "Due modi di usare VERNOT e che cosa esce esattamente dalla vostra rete in ciascuno, per le revisioni di sicurezza.",
+  "tldr": "<p>Cipher &amp; Row non è mai nel vostro percorso di rete. Le chiamate del vostro agente agli strumenti non passano dai nostri server in nessuna delle due modalità. L'SDK gira dentro la vostra applicazione. Il sidecar del gateway gira dentro la vostra rete e parla direttamente con i vostri strumenti. A VERNOT Cloud arriva solo ciò che scegliete di timbrare. In modalità cieca sono solo impronte. In modalità timbro completo il messaggio firmato stesso viene inviato a Cloud, quindi non usate la modalità completa per contenuti che non devono uscire.</p>",
+  "body": "\n<h2>Modalità SDK: nella vostra applicazione</h2>\n<p>I wrapper (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI e gli altri) girano nel vostro processo. Firmano ogni messaggio con la vostra chiave e chiedono a VERNOT Cloud di timbrarlo. Aggiungono un hook <code>before_call</code> in cui il vostro codice può rifiutare una chiamata. Non trattengono chiamate, non chiedono approvazioni, non fermano un agente e non annullano una scrittura.</p>\n<h2>Modalità sidecar del gateway: nella vostra rete</h2>\n<p>Il sidecar è un processo che avviate accanto ai vostri servizi, nella vostra VPC. L'agente invia le sue chiamate agli strumenti al sidecar, e il sidecar le inoltra ai vostri strumenti o al gateway del vostro partner. Blocchi, approvazioni, kill switch e rollback stanno qui, e solo qui. Il traffico degli strumenti non attraversa mai l'infrastruttura di Cipher &amp; Row.</p>\n<p>Per vedere la parte aperta su una sola macchina, <code>kit/vernot-gateway/examples/compose.yaml</code> avvia due gateway e un servizio echo con un solo comando, senza Cloud. <a href=\"/gateway.html#try\">Provatelo</a></p>\n<h2>Che cosa arriva a VERNOT Cloud</h2>\n<ul>\n<li><b>Modalità cieca:</b> l'id della chiave del firmatario, un digest di 64 byte del messaggio e la firma. Il contenuto del messaggio resta nella vostra rete.</li>\n<li><b>Modalità timbro completo:</b> il messaggio firmato stesso. Usatela solo per contenuti che siete contenti di inviare a Cloud.</li>\n<li><b>Sidecar collegato:</b> un rapporto dell'agente (conteggi e decisioni) perché la dashboard possa mostrare gli agenti protetti e inviare un kill. Aggiungete <code>cloud</code> alla configurazione per attivarlo.</li>\n</ul>\n<h2>Limiti</h2>\n<ul>\n<li>I controlli valgono solo per le chiamate che passano dal gateway.</li>\n<li>Un sidecar collegato riporta i conteggi e, per le chiamate trattenute e bloccate, la route, lo strumento e il motivo (in hash in modalità cieca). Mai un payload, un importo o un destinatario.</li>\n<li>Solo revisioni interne, ancora nessun audit esterno.</li>\n</ul>\n<p>Vedere <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Modalità cieca</a> e <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Ottenere il sidecar</a>.</p>",
+  "faq": [
+    [
+      "Il traffico degli strumenti passa da Cipher & Row?",
+      "No. In entrambe le modalità il vostro agente chiama direttamente i vostri strumenti o il gateway del vostro partner. Cloud viene chiamato solo per timbrare, per recuperare le ricevute e, con il sidecar collegato, per ricevere i suoi rapporti."
+    ],
+    [
+      "Il contenuto dei messaggi arriva a VERNOT Cloud?",
+      "In modalità cieca no: escono solo l'id della chiave del firmatario, un digest e la firma. In modalità timbro completo il messaggio firmato viene inviato a Cloud. Scegliete la modalità in base a ciò che il messaggio può contenere."
+    ],
+    [
+      "Un sidecar rende la mia azienda sicura contro i computer quantistici?",
+      "No. Firma e controlla le chiamate che lo attraversano. Le chiamate che lo aggirano non sono coperte."
+    ]
+  ]
+}

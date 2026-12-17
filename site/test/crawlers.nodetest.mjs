@@ -61,7 +61,8 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {
   const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
-  for (const p of pages) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
+  // The receipt link page (r/) only opens private links, so it is noindex and never listed.
+  for (const p of pages.filter(p => !/(^|\/)r\/index\.html$/.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
   for (const p of pages) {
     const blocks = [...readFileSync(join(DIST, p), "utf8").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(blocks.length, `${p} has no JSON-LD`);
@@ -82,4 +83,9 @@ test("sitemap, canonical and hreflang URLs are the clean form Pages serves, neve
     assert.doesNotMatch(canon[1], /\.html$/, `${p} canonical ${canon[1]}`);
     for (const m of html.matchAll(/<link rel="alternate" hreflang="[^"]+" href="([^"]+)">/g)) assert.doesNotMatch(m[1], /\.html$/, `${p} hreflang ${m[1]}`);
   }
+});
+
+test("Markdown copies keep code blocks exactly: a space before a dot or a semicolon stays", () => {
+  const md = readFileSync(join(DIST, "gateway.md"), "utf8");
+  assert.match(md, /docker build -f kit\/vernot-gateway\/Dockerfile -t vernot-gateway \.\n/);
 });

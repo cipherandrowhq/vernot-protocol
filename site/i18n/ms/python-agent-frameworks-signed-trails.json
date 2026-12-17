@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Jejak bertandatangan untuk OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen dan Vercel AI SDK",
+  "seoTitle": "Tandatangani panggilan alat ejen AI dalam OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen dan Vercel AI SDK",
+  "description": "Satu baris bagi setiap rangka kerja: setiap panggilan alat, hasil alat dan jawapan akhir ditandatangani oleh kunci ML-DSA-44 ejen, dirantai, dan boleh dicop. Pembungkus Python untuk OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen dan LangChain; TypeScript untuk Vercel AI SDK.",
+  "summary": "Kekalkan rangka kerja anda. Tambah satu baris dan setiap panggilan alat ditandatangani.",
+  "tldr": "<p>Daripada VERNOT 0.2.0, SDK Python mempunyai pembungkus satu baris untuk OpenAI Agents SDK, CrewAI, Agent Development Kit Google, LlamaIndex, AutoGen dan LangChain, dan SDK TypeScript menambah Vercel AI SDK. Setiap satu merekod setiap panggilan alat, hasil alat dan jawapan akhir sebagai rekod jejak bertandatangan yang dirantai. Dengan <code>stamp=\"required\"</code>, kebanyakannya menghentikan alat daripada berjalan apabila panggilannya tidak dapat dicop.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Setiap satu menulis format jejak bertandatangan yang sama, jadi jejak daripada mana-mana rangka kerja disemak dengan <code>verify_trail</code>. Hook CrewAI meliputi seluruh proses: selagi dipasang, ia melihat setiap crew dalam proses.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p><code>execute</code> setiap alat dibungkus, jadi panggilan ditandatangani sebelum alat berjalan. Alat tanpa <code>execute</code> dilepaskan terus.</p>\n\n<h2>Apa yang ditandatangani</h2>\n<ul>\n<li>Setiap panggilan alat dan hujahnya, setiap hasil atau ralat, serah terima di mana rangka kerja mempunyainya, dan jawapan akhir.</li>\n<li>Setiap rekod menamakan rekod sebelumnya melalui cincang, jadi rekod yang digugurkan atau disusun semula kelihatan.</li>\n<li>Tambah <code>redactable=True</code> untuk menandatangani digest dan bukan nilai, seperti dalam <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">mengaudit tanpa PII</a>.</li>\n</ul>\n<p>Mulakan dengan <code>pip install vernot</code> atau <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Rangka kerja yang mana?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 dan lebih baharu, serta LangChain dan LangGraph. TypeScript: Vercel AI SDK v5 dan lebih baharu, LangChain.js dan OpenAI Agents SDK."
+    ],
+    [
+      "Adakah saya mengubah kod ejen saya?",
+      "Tidak. Setiap pembungkus ialah hook, pemalam, callback atau pembungkus alat yang sudah disokong rangka kerja."
+    ],
+    [
+      "Bolehkah ia menghentikan alat daripada berjalan?",
+      "Ya, dengan stamp=\"required\", bagi setiap pembungkus kecuali AutoGen. AutoGen direkod daripada strim mesejnya, yang tidak dapat menghentikan alat sebelum ia berjalan; bungkus fungsi alat dengan signed_tool untuk itu."
+    ],
+    [
+      "Bagaimana saya menyemak jejak?",
+      "verify_trail dalam Python atau verifyTrail dalam TypeScript, secara luar talian, dengan kunci awam ejen."
+    ]
+  ]
+}

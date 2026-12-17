@@ -68,8 +68,11 @@ const { pageKey, loadPages, pageProblems, pageFingerprint } = await import("../i
 const byKey = Object.fromEntries(PAGES.filter(p => TRANSLATED_PAGES.includes(p.path)).map(p => [pageKey(p.path), p]));
 const liveByKey = Object.fromEntries(LIVE.pages.filter(p => TRANSLATED_PAGES.includes(p.path)).map(p => [pageKey(p.path), p]));
 const pageFor = (k, src) => liveByKey[k] && pageFingerprint(liveByKey[k]) === src ? liveByKey[k] : byKey[k];
+// A listed page that is switched off in this build (r/index.html with RECEIPT_LINKS=0) is not checked.
+const off = new Set(TRANSLATED_PAGES.filter(p => !PAGES.some(q => q.path === p)).map(pageKey));
 for (const [c] of langs) test(`${c}: translated pages keep code, links, placeholders and terms`, () => {
   for (const [k, x] of Object.entries(loadPages(fileURLToPath(new URL(`../i18n/${c}/pages`, import.meta.url))))) {
+    if (off.has(k)) continue;
     assert.ok(byKey[k], `${c}/pages/${k}: not a translated page (TRANSLATED_PAGES in i18n/source.mjs)`);
     assert.match(x.src || "", /^[0-9a-f]{12}$/, `${c}/pages/${k}: src fingerprint missing`);
     const en = pageFor(k, x.src);

@@ -1,0 +1,27 @@
+{
+  "title": "El visor de recibos: vea lo que hizo un agente de IA, sin código",
+  "seoTitle": "Visor de recibos de VERNOT: abra el rastro firmado de un agente de IA en el navegador",
+  "description": "Abra un rastro de VERNOT, una aprobación o un mensaje firmado en el navegador y léalo con palabras claras: cada paso, quién lo aprobó, qué modelo se ejecutó y si todas las firmas se sostienen. No se sube nada.",
+  "summary": "Para la persona que tiene que leer el rastro, no escribir el código.",
+  "tldr": "<p>Un rastro firmado es una prueba, pero es un archivo de registros que la mayoría de la gente no puede leer. El <a href=\"/receipts.html\">visor de recibos</a> de vernot.dev abre un rastro, una aprobación o un solo mensaje firmado y lo explica: cada paso que dio el agente, la aprobación o el rechazo de cada persona, el modelo con el que firmó el agente y si las firmas, el orden y el registro de cierre se sostienen. Comprueba en su navegador y nunca sube el archivo.</p>",
+  "body": "\n<h2>Qué muestra</h2>\n<ul>\n<li><strong>Quién hizo qué.</strong> Cada paso firmado en orden: las herramientas usadas, lo que devolvieron y la respuesta.</li>\n<li><strong>Quién lo aprobó.</strong> Cada sí o no, cómo lo confirmó la persona y la única acción que cubre.</li>\n<li><strong>Qué modelo.</strong> El modelo y la versión firmados en cada paso. Los prompts solo aparecen como huellas.</li>\n<li><strong>Si se sostiene.</strong> Cada firma, el orden, un registro de cierre para que nada se cortara y los recibos cuando están adjuntos.</li>\n</ul>\n\n<h2>Pruebe los ejemplos</h2>\n<p>La página tiene cinco: un pago aprobado, un rastro editado tras la firma, una herramienta que se ejecutó después de un no, un rastro sin su final y una aprobación suelta. Cada uno muestra cómo se ven un éxito y un fallo.</p>\n\n<h2>Para desarrolladores</h2>\n<p>El visor usa las mismas comprobaciones que <code>verifyTrail</code> en el SDK. Para un solo mensaje en detalle, use el <a href=\"/checker.html\">comprobador</a>.</p>",
+  "faq": [
+    [
+      "¿Se sube mi archivo?",
+      "No. La comprobación se ejecuta en su navegador. Solo se consultan los ids de clave, y un enlace para compartir guarda el archivo tras el #, que los navegadores no envían."
+    ],
+    [
+      "¿Qué puede abrir?",
+      "Un archivo de rastro (un registro por línea), un paquete JSON con registros y claves, una aprobación o un mensaje firmado en hex o base64."
+    ],
+    [
+      "¿Muestra valores ocultos?",
+      "No. Los valores que el agente firmó solo como huellas siguen ocultos."
+    ],
+    [
+      "¿Puedo comprobar con mi propia clave?",
+      "Sí. Pegue una clave pública ML-DSA-44 para comprobar un rastro antes de que su clave esté registrada. Una clave fijada no tiene estado de revocación."
+    ]
+  ],
+  "src": "f8feb83adeca"
+}

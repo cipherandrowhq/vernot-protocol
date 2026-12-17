@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "VERNOT 的 ML-DSA-44 和 ML-KEM-768 通過了 NIST ACVP 示範測試向量",
+  "seoTitle": "VERNOT ML-DSA-44 和 ML-KEM-768 通過 NIST ACVP 測試向量（示範伺服器）：這代表什麼，不代表什麼",
+  "description": "我們在 NIST 的 ACVP 示範伺服器上執行了 VERNOT 的 ML-DSA-44 和 ML-KEM-768：267 個案例，沒有失敗。說明這次執行涵蓋了什麼，以及為什麼它不是 FIPS 驗證。",
+  "summary": "一次針對 NIST 自己測試向量的測試執行。它是非正式的：不是 CAVP 證書，也不是 FIPS 140-3 驗證。",
+  "tldr": "<p>2026 年 12 月 8 日，我們在 NIST 的 ACVP 示範伺服器上執行了 VERNOT 的 ML-DSA-44 和 ML-KEM-768 程式碼。ML-DSA-44 的金鑰產生、簽章產生和簽章驗證，以及 ML-KEM-768 的金鑰產生和封裝/解封裝全部通過：267 個測試案例，0 個失敗。VERNOT 在示範伺服器上通過了 NIST ACVP 測試向量。這不是演算法驗證證書，也不是 FIPS 140-3 模組驗證，並不表示整個產品已通過驗證。</p>",
+  "body": "\n<h2>我們執行了什麼</h2>\n<p>NIST 的自動化密碼驗證協定（ACVP）允許實作從伺服器取得測試向量，計算答案並傳回。示範伺服器是 NIST 的公開測試環境。2026 年 12 月 8 日，我們用 VERNOT 儲存庫中的測試工具執行了五組向量：</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">演算法</th><th scope=\"col\">測試內容</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>金鑰產生、簽章產生、簽章驗證</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>金鑰產生、封裝和解封裝</td></tr>\n</tbody></table></div>\n<p>五組全部通過：267 個測試案例，沒有失敗。</p>\n\n<h2>它不是什麼</h2>\n<ul>\n<li>示範伺服器是非正式的，不會核發證書。</li>\n<li>它不是 CAVP 演算法驗證，也不是 FIPS 140-3 模組驗證。VERNOT 沒有獲得 NIST 認證，也沒有通過 NIST 驗證。</li>\n<li>它測試的是開源 SDK 中的演算法程式碼。VERNOT Cloud 的正式環境簽署金鑰保存在 AWS KMS 中，那是 AWS 的程式碼，不在這次執行範圍內。</li>\n<li>ML-DSA-65、ML-DSA-87 和 HKDF 沒有涵蓋。</li>\n</ul>\n<p>為什麼金鑰規格選 ML-DSA-44，以及為什麼使用 ML-DSA，請見<a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">VERNOT 是什麼</a>。</p>\n<p class=\"small\">VERNOT 尚未達到 1.0，只經過內部審查，還沒有外部稽核。</p>",
+  "faq": [
+    [
+      "VERNOT 獲得 NIST 認證了嗎？",
+      "沒有。示範伺服器是非正式的測試環境。我們沒有 CAVP 證書，也沒有 FIPS 140-3 模組驗證，我們不會說 VERNOT 已獲認證或已通過驗證。"
+    ],
+    [
+      "測試了哪些演算法？",
+      "ML-DSA-44（金鑰產生、簽章產生、簽章驗證）和 ML-KEM-768（金鑰產生、封裝和解封裝），使用 NIST 測試修訂版 FIPS204-tr1 和 FIPS203-tr1。"
+    ],
+    [
+      "它涵蓋保存在 AWS KMS 中的金鑰嗎？",
+      "不涵蓋。VERNOT Cloud 的正式環境金鑰使用 AWS KMS 簽署，那部分簽署是 AWS 的程式碼。我們測試的是開源 SDK 中的程式碼。"
+    ],
+    [
+      "這為什麼重要？",
+      "它表明，對於 VERNOT 使用的演算法，我們的實作與 NIST 自己的向量一致，並且這次執行可以用開源測試工具重複。"
+    ]
+  ]
+}

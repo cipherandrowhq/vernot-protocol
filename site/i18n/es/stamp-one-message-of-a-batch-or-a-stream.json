@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Sellar un mensaje de un lote o un flujo",
+  "seoTitle": "Sellar un mensaje de un lote o un flujo de VERNOT: wires de sello, stampMany y lo que cuesta cada mensaje",
+  "description": "VERNOT 0.3.0 puede sellar un mensaje de un lote (NB) o de un flujo (NS) como su propio recibo. Cómo se atesta una trama de flujo, que no tiene firma propia, y cómo la envían stampMany y stamp_many.",
+  "summary": "Un mensaje de lote ya se sostiene solo. Una trama de flujo necesita una wire de sello que lleve la cadena que firma un punto de control.",
+  "tldr": "<p>Un recibo cubre un mensaje. Un mensaje de lote (NB) es una wire autocontenida, así que se sella como cualquier otra. Una trama de flujo (NS) no tiene firma propia, solo la cadena de hashes que firma un punto de control posterior, así que el remitente construye una wire de sello de flujo (<code>0x15 0x04</code>) que lleva el punto de control, el valor de la cadena anterior a la trama, la trama y los hashes de las tramas posteriores. El atestador comprueba la cadena frente a la firma del punto de control. <code>stampMany</code> (TypeScript) y <code>stamp_many</code> (Python) envían hasta 100 wires por solicitud. Cada mensaje registrado es un sello facturado.</p>",
+  "body": "\n<h2>Por qué una trama de flujo necesita su propia wire</h2>\n<p>Un mensaje de lote (NB) lleva su cabecera, su ruta de inclusión, la firma del lote y el cuerpo, así que se sostiene solo y se atesta como cualquier wire. Una trama de flujo (NS) no. No tiene firma propia, solo la cadena de hashes que firma un punto de control posterior.</p>\n<p>Para sellar una trama, el remitente construye una wire de sello de flujo, <code>0x15 0x04</code>: el punto de control firmado, el índice de la trama, el valor de la cadena anterior a ella, el cuerpo de la trama y el SHA-256 de cada trama posterior hasta el número de tramas del punto de control. Una trama queda cubierta por el primer punto de control situado en ella o después.</p>\n\n<h2>Qué comprueba el atestador</h2>\n<ol>\n<li>La clave es ML-DSA-44 y su registro lista <code>NS</code> entre sus formatos.</li>\n<li>El SHA-256 de la clave pública es igual al identificador de clave del punto de control.</li>\n<li>La firma del punto de control es válida.</li>\n<li>La cadena, recalculada a partir del valor de la cadena anterior a la trama y de los hashes posteriores, es igual a la cadena del punto de control.</li>\n<li>La trama se decodifica, no es de un tipo de acción, y su hora no es anterior al inicio del flujo menos 30 segundos.</li>\n</ol>\n<p>Cambie la trama, su índice, una trama posterior o el punto de control y falla la cadena o la firma. El recibo registra historia, no permiso para actuar: no ejecuta las comprobaciones de repetición ni el estado del flujo.</p>\n\n<h2>Enviarlas</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Hasta 100 wires caben en una solicitud; más se envían como varias solicitudes en orden, y se detienen en la primera que no se sella. Cada mensaje nuevo es un sello, y repetir un mensaje que VERNOT Cloud ya selló devuelve su recibo original.</p>\n\n<h2>Límites</h2>\n<ul>\n<li><code>stamp-many</code> es una ruta de VERNOT Cloud. El código abierto construye las wires y no comprueba nada de la facturación.</li>\n<li>Conserve las wires que sella. Un recibo contiene un hash, y un sello de flujo solo se puede comprobar con la trama.</li>\n<li>Los vectores de prueba están en <code>test-vectors/vernot-stream-stamp.json</code>. La especificación es la sección 10.4.4, que sigue siendo un borrador.</li>\n</ul>\n<p>Más: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">qué prueba un sello</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">sellar sin bloquear al agente</a>.</p>",
+  "faq": [
+    [
+      "¿Un lote recibe un recibo, o uno por mensaje?",
+      "Uno por mensaje. Cada mensaje de un lote o un flujo que sella es su propio recibo, y cada mensaje registrado es un sello facturado."
+    ],
+    [
+      "¿Por qué una trama de flujo necesita una wire especial?",
+      "Una trama no tiene firma propia. Su autoridad es la cadena de hashes que cubre un punto de control firmado posterior. La wire de sello lleva el punto de control y la cadena para que el atestador pueda comprobar la trama sin el resto del flujo."
+    ],
+    [
+      "¿Cuántas tramas puede abarcar una wire de sello?",
+      "El índice de la trama y el número de tramas del punto de control pueden diferir como máximo en 256, que es el límite de pendientes del formato de flujo."
+    ],
+    [
+      "¿Y si una wire de la solicitud es inválida?",
+      "Primero se comprueba toda la solicitud. Una wire inválida, o un tope mensual restante demasiado bajo para todas, hace que se rechace la solicitud y no se selle nada."
+    ],
+    [
+      "¿stampMany se pone en cola en segundo plano?",
+      "No. Si VERNOT Cloud no está disponible, informa de unavailable, y usted vuelve a enviar las mismas wires."
+    ]
+  ]
+}

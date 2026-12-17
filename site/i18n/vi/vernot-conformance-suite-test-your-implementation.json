@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Bộ kiểm thử tuân thủ công khai cho VERNOT",
+  "seoTitle": "Bộ kiểm thử tuân thủ VERNOT: kiểm thử mọi bản triển khai bằng bất kỳ ngôn ngữ nào",
+  "description": "Một định dạng case, một runner, mọi ngôn ngữ. Viết một adapter nhỏ, chạy bộ kiểm thử và nhận kết quả ai cũng tái hiện được: mảng nào đạt, mảng nào không và vì sao. Bản tham chiếu TypeScript và bộ Python đều đạt mọi mảng bắt buộc.",
+  "summary": "Một giao thức mở cần một bài kiểm tra ai cũng chạy được. Đây là nó.",
+  "tldr": "<p>Bộ kiểm thử tuân thủ VERNOT kiểm tra hành vi, không chỉ byte: với các byte này và các cài đặt này, một verifier quyết định gì? Nó bao phủ xác minh thông điệp, bằng chứng bao gồm và nhất quán Merkle, checkpoint có chữ ký, header biên nhận và trail có chữ ký. Viết một adapter đọc các dòng JSON và trả lời chúng, bằng bất kỳ ngôn ngữ nào, và runner sẽ báo cáo từng mảng. Cả hai bản triển khai tham chiếu, TypeScript và Python, đều đạt mọi mảng bắt buộc.</p>",
+  "body": "\n<h2>Chạy thử</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Bản tham chiếu TypeScript hiện nay:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Bộ Python cũng đạt mọi mảng bắt buộc, và chưa cung cấp bộ phân tích header biên nhận.</p>\n\n<h2>Nó bao phủ gì</h2>\n<ul>\n<li><strong>Verify</strong> (bắt buộc): thông điệp nhị phân có chữ ký, JSON có chữ ký và thông điệp được mã hóa ở chế độ live. Mọi lỗi phải nêu một mã lỗi trong Mục 14 của spec.</li>\n<li><strong>Biên nhận</strong> (bắt buộc): bằng chứng bao gồm và nhất quán RFC 9162, và checkpoint có chữ ký.</li>\n<li><strong>Header biên nhận</strong> (khuyến nghị): header HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Trail</strong> (khuyến nghị): bản ghi bị bỏ, hoán đổi, sửa và cắt.</li>\n</ul>\n\n<h2>Viết một adapter</h2>\n<p>Runner khởi động lệnh của bạn, ghi một yêu cầu JSON mỗi dòng và đọc một phản hồi JSON mỗi dòng. Trả lời bằng một kết quả, <code>unsupported</code> hoặc một lỗi. Bộ kiểm thử và runner nằm trong <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">repo mở</a> dưới <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Một tuyên bố tuân thủ nghĩa là gì?",
+      "Với một phiên bản nhất định, mọi mảng bắt buộc đều đạt. Các mảng khuyến nghị được báo cáo, và adapter có thể trả lời unsupported cho chúng."
+    ],
+    [
+      "Bản triển khai của tôi phải bằng ngôn ngữ nào?",
+      "Bất kỳ. Runner cần Node 20 trở lên; adapter của bạn nói chuyện bằng các dòng JSON qua stdin và stdout."
+    ],
+    [
+      "Cái này khác gì các test vector?",
+      "Test vector cố định các byte. Bộ kiểm thử kiểm tra các quyết định: replay, trạng thái khóa, người nhận, độ mới, can thiệp và đóng khung."
+    ],
+    [
+      "Làm sao tôi biết các case không bị thay đổi?",
+      "suite.json liệt kê mọi tệp kèm số case và SHA-256 của nó, phiên bản giao thức và các mã lỗi được phép."
+    ]
+  ]
+}

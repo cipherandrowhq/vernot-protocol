@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Alert, gdy agent AI przestaje stemplować",
+  "seoTitle": "Alerty, gdy agent AI przestaje podpisywać lub stemplować | VERNOT Cloud",
+  "description": "VERNOT Cloud pokazuje każdy klucz API, gateway i odbiorcę SIEM ze statusem oraz wysyła alert e-mailem, webhookiem, na Slacka lub do SIEM, gdy któryś zamilknie, zawiedzie lub wkrótce wygaśnie.",
+  "summary": "Strona stanu Twoich integracji VERNOT i alerty, gdy coś przestaje działać, by cicha luka w potwierdzeniach nie była niespodzianką.",
+  "tldr": "<p>Jeśli agent przestaje wysyłać żądania stemplowania, nie pojawia się żaden błąd: potwierdzenia po prostu znikają. VERNOT Cloud ma teraz stronę Integration health, która wyświetla każdy klucz API, agent controls gateway i odbiorcę SIEM ze statusem, oraz zestaw alertów: klucz zamilkł, stemple są odrzucane, klucz wkrótce wygaśnie, dostarczanie do SIEM kończy się błędem, gateway przestał raportować. Alerty trafiają na e-mail, do podpisanego webhooka, na Slacka lub do Twojego SIEM, raz gdy problem się pojawia i raz gdy ustępuje. Kontrole działają co godzinę, więc to nie jest pager działający w czasie rzeczywistym. Stronę widzi każdy i każdy może wysłać testowy e-mail; zapisywanie reguł i kanałów jest w planach pay as you go i Enterprise.</p>",
+  "body": "\n<h2>Awaria, która nie robi hałasu</h2>\n<p>Podpisany zapis pomaga tylko wtedy, gdy nadal powstaje. Gdy klucz agenta wygaśnie, wdrożenie zgubi zmienną środowiskową albo gateway padnie, agent zwykle działa dalej. Zatrzymuje się ślad. Dowiadujesz się o tym, gdy ktoś poprosi o potwierdzenia z zeszłego wtorku.</p>\n<h2>Co pokazuje strona</h2>\n<p>Strona <strong>Integration health</strong> w panelu VERNOT Cloud ma po jednym wierszu dla każdego klucza API, każdego agent controls gateway i Twojego odbiorcy SIEM, ze statusem (działa, cicho, zawodzi, jeszcze nieużywany lub unieważniony), czasem ostatniej aktywności i tym, co widzimy.</p>\n<h2>Na co wysyła alerty</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Alert</th><th scope=\"col\">Wywoływany, gdy</th><th scope=\"col\">Domyślnie</th></tr></thead><tbody>\n<tr><td>Klucz zamilkł</td><td>Klucz, który stemplował, nie stemplował przez ustalony czas</td><td>24 godziny</td></tr>\n<tr><td>Stemple odrzucane</td><td>Odrzucenia przekraczają ustalony udział z ostatnich dwóch godzin, przy co najmniej 20 stemplach</td><td>20 procent</td></tr>\n<tr><td>Klucz wkrótce wygaśnie</td><td>Klucz, który stemplował, wygasa w ciągu ustalonej liczby dni lub już wygasł</td><td>7 dni</td></tr>\n<tr><td>Dostarczanie do SIEM kończy się błędem</td><td>Ostatnie zdarzenie audytu nie zostało dostarczone</td><td>włączone</td></tr>\n<tr><td>Gateway przestał raportować</td><td>Agent controls gateway nie raportował przez ustalony czas</td><td>6 godzin</td></tr>\n</tbody></table></div>\n<h2>Dokąd trafiają alerty</h2>\n<p>E-mail do właścicieli i administratorów konta, żądanie JSON POST na dowolny adres https, przychodzący webhook Slacka albo Twój SIEM jako zdarzenie audytu. Dostajesz jedną wiadomość, gdy problem się pojawia, i jedną, gdy ustępuje, a nie wiadomość co godzinę. Przycisk testowy dla każdego kanału wysyła próbkę.</p>\n<p>Webhook jest podpisany, więc możesz sprawdzić, że pochodzi od nas:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Treść to JSON z polami <code>type</code>, <code>company_id</code>, <code>at</code>, listą <code>new</code> z problemami i listą <code>recovered</code>.</p>\n<h2>Plany</h2>\n<p>Każde konto, także darmowe, widzi stronę i może wysłać sobie testowy e-mail, więc najpierw zobaczysz, jak to działa. Zapisywanie reguł alertów oraz używanie kanałów webhook, Slack i SIEM jest w planach pay as you go i Enterprise. Szczegóły: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health w VERNOT Cloud</a>.</p>\n<h2>Czego nie robi</h2>\n<ul>\n<li>To nie jest pager działający w czasie rzeczywistym. Kontrole działają co godzinę.</li>\n<li>Pilnuje, czy stemplowanie, raporty gateway i dostarczanie do SIEM nadal napływają. Nie ocenia, co mówią ani robią Twoje agenty.</li>\n<li>Klucz API jest monitorowany dopiero po pierwszym stemplowaniu. Klucz, który nigdy nie stemplował, jest pokazany jako jeszcze nieużywany.</li>\n<li>Kontrola nieaktualnego gateway nie jest jeszcze gotowa.</li>\n</ul>\n<p class=\"small\">VERNOT nie osiągnął jeszcze wersji 1.0 i przeszedł tylko przegląd wewnętrzny, jeszcze bez audytu zewnętrznego.</p>",
+  "faq": [
+    [
+      "O jakich problemach wysyła alerty?",
+      "Klucz, który stemplował, milczy przez ustaloną liczbę godzin; odrzucone stemple klucza przekraczają ustalony procent z jego ostatnich dwóch godzin (co najmniej 20 stempli); klucz wygasa w ciągu ustalonej liczby dni lub już wygasł; ostatnie dostarczenie do SIEM zakończyło się błędem; agent controls gateway nie raportował przez ustaloną liczbę godzin. Każdy alert ma przełącznik i próg."
+    ],
+    [
+      "Czy działa w czasie rzeczywistym?",
+      "Nie. Kontrole działają raz na godzinę, więc alert przyjdzie w ciągu około godziny. Aktywność klucza jest zapisywana co najwyżej co 10 minut, więc czasy na stronie mogą się trochę spóźniać."
+    ],
+    [
+      "Kto dostaje e-mail?",
+      "Właściciele i administratorzy konta. Ustawienia alertów zmieniają tylko właściciele i administratorzy."
+    ],
+    [
+      "Jak zweryfikować webhook?",
+      "Każde wywołanie ma nagłówek X-Vernot-Signature: sha256= oraz HMAC-SHA256 treści, z kluczem podpisu pokazanym jednorazowo przy zapisie webhooka."
+    ],
+    [
+      "Czego nie robi?",
+      "Nie ocenia, co agent mówi ani robi, tylko czy stemplowanie, raporty gateway i dostarczanie do SIEM nadal napływają. Klucz jest monitorowany dopiero po pierwszym stemplowaniu. Kontroli wersji gateway jeszcze nie ma."
+    ]
+  ]
+}

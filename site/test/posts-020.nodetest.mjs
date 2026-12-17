@@ -24,7 +24,7 @@ test("claims rules", () => {
 
 test("feature posts appear only when their source is in the tree", async () => {
   const { existsSync } = await import("node:fs");
-  const src = f => existsSync(new URL(`../../../src/vernot/${f}`, import.meta.url));
+  const src = f => existsSync(new URL(`../../src/vernot/${f}`, import.meta.url));
   const slugs = POSTS_020.map(p => p.slug);
   assert.equal(slugs.includes("model-provenance-which-model-signed-ai-agent-messages"), src("provenance.ts"));
   assert.equal(slugs.includes("human-approval-receipts-ai-agent-actions"), src("approval.ts"));
@@ -34,8 +34,8 @@ test("witness post waits until witnesses really cosign (WITNESSES=1)", () => {
   assert.equal(POSTS_020.some(p => p.slug === "receipt-log-outside-witnesses-cosign-checkpoints"), process.env.WITNESSES === "1");
 });
 
-test("agent controls post builds only with CLOUD_OPEN=1 and AGENT_CONTROLS=1", () => {
-  const on = process.env.CLOUD_OPEN === "1" && process.env.AGENT_CONTROLS === "1";
+test("agent controls post builds unless AGENT_CONTROLS=0", () => {
+  const on = process.env.AGENT_CONTROLS !== "0";
   assert.equal(POSTS.some(p => p.slug === "agent-controls-guardrails-kill-switch-undo-firewall"), on);
 });
 

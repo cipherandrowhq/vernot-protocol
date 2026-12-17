@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Aprobări umane: un acord semnat pentru o singură acțiune exactă a unui agent",
+  "seoTitle": "Aprobări cu om în buclă pentru agenți AI: semnate, legate de un singur apel de instrument, verificate offline",
+  "description": "Din VERNOT 0.2.0, o persoană poate semna o aprobare pentru un singur apel de instrument exact. Numește agentul, acțiunea și hash-ul apelului, nu conține argumente sau text de notă și intră în traseul semnat al agentului. Un auditor poate cere una pentru fiecare plată.",
+  "summary": "O aprobare care numește un singur apel exact, nu poate fi mutată pe altul și pe care un auditor o poate cere.",
+  "tldr": "<p>„O persoană a aprobat” este de obicei un rând într-un jurnal. Din VERNOT 0.2.0 poate fi o semnătură. Cheia aprobatorului semnează o aprobare care numește agentul, acțiunea și SHA-256 al exact apelului de instrument arătat aprobatorului. Intră în traseul agentului, lângă apel. Un auditor rulează <code>verifyTrail</code> cu o politică, de exemplu „fiecare transfer are nevoie de o aprobare de la Jane”, iar un apel care a rulat fără una eșuează. O aprobare mutată pe un alt apel este refuzată.</p>",
+  "body": "\n<h2>Cum se încadrează într-un traseu</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Cu aprobarea la locul ei, <code>report.ok</code> este true, iar <code>report.approvals</code> listează cine a aprobat ce apel. Rulați același transfer fără aprobare și auditul raportează <code>the tool ran without a verified human approval</code>. Încercați să atașați aprobarea lui Jane la un alt transfer și este refuzată: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Aprobarea printr-o aplicație</h2>\n<p>Rareori oamenii dețin direct chei de semnare. Jane emite o delegare aplicației ei de aprobare, cu scope <code>approve:...</code>. Aplicația semnează în numele ei, delegarea călătorește cu aprobarea, iar auditorul le verifică pe amândouă. O delegare de a acționa nu permite unei chei să aprobe.</p>\n\n<h2>În afara unui traseu</h2>\n<p><code>verifyApproval</code> verifică o singură aprobare, iar <code>actionTarget(action, args)</code> construiește hash-ul de aprobat când nu există traseu. Python are același lucru: <code>sign_approval</code>, <code>Trail.approval</code> și <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Limite</h2>\n<ul>\n<li>Semnătura dovedește că a semnat cheia aprobatorului, nu că o persoană a citit ecranul. Păstrați cheile aprobatorilor în spatele unui passkey sau a ceva similar.</li>\n<li>Aprobările sunt verificate față de cheile de aprobator pe care le numiți. Țineți lista aceea în propria politică, nu în traseu.</li>\n</ul>",
+  "faq": [
+    [
+      "Ce conține o aprobare?",
+      "Id-ul cheii aprobatorului, id-ul cheii agentului, acțiunea, SHA-256 al apelului aprobat, o decizie, o oră, o expirare și, opțional, un motiv și o metodă. Doar hash-uri: fără argumente și fără text de notă."
+    ],
+    [
+      "Poate fi reutilizată o aprobare pentru alt apel?",
+      "Nu. Numește hash-ul unui singur apel. Atașarea ei la orice alt apel este refuzată cu approval_mismatch."
+    ],
+    [
+      "Își poate aproba agentul propriile acțiuni?",
+      "Nu cu o delegare de a acționa. Aprobarea cere o delegare al cărei scope începe cu approve:, deci o cheie care are voie să acționeze nu poate aproba."
+    ],
+    [
+      "Dovedește că o persoană a apăsat butonul?",
+      "Dovedește că a semnat cheia aprobatorului. Dacă în spatele ei a fost o persoană depinde de cum este păstrată cheia, de exemplu în spatele unui passkey pe dispozitivul persoanei."
+    ],
+    [
+      "Cât timp este valabilă o aprobare?",
+      "O setați dvs., de obicei minute. Cel mult, o aprobare poate dura 7 zile."
+    ]
+  ]
+}

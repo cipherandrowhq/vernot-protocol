@@ -1,0 +1,31 @@
+{
+ "src": "2466bc026d96",
+ "title": "LangChain と LangGraph のツール呼び出しに署名付きレシートを、LangSmith の run id にリンクして",
+ "seoTitle": "署名付き VERNOT レシートを備えた LangChain・LangGraph エージェント(TypeScript と Python)",
+ "description": "1 つのコールバックハンドラーが LangChain と LangGraph のすべてのツール呼び出しと結果に VERNOT で署名し、tool call id で対にし、LangSmith の run id と trace id を署名に含めます。",
+ "summary": "LangSmith はグラフが何をしたかを示します。同じ run id を持つツール呼び出しごとの署名付きレシートは、それを LangSmith プロジェクトを読めない相手にも示します。",
+ "tldr": "<p><code>callbacks</code> に <code>vernotCallbacks</code>(Python では <code>VernotCallbackHandler</code>)を渡すと、LangChain や LangGraph の実行におけるすべてのツール呼び出しと結果が、最終回答とともに、エージェントの鍵でハッシュチェーンのトレイルに署名されます。各記録にはモデルの tool call id、LangChain の run id、そして LangSmith が trace id として使うルート run id が入るため、レシートは LangSmith 上の正確な実行を指します。OpenTelemetry の span がアクティブなときは、その ID も署名され、各レシートは <code>vernot.receipt</code> span に載ります。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>場所</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">vernot.tool_call_id</th><td>モデルの tool call id。ToolMessage の <code>tool_call_id</code> と同じ ID です。呼び出しとその結果の両方に署名されます。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.run_id</th><td>ツール実行の LangChain run id。LangSmith に表示されるものと同じです。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.parent_run_id</th><td>ツールを開始した実行。LangGraph エージェントでは <code>tools</code> ノードです。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.trace_id</th><td>ルート run id。LangSmith はこれを trace id として使います。</td></tr>\n<tr><th scope=\"row\">vernot.langgraph.*</th><td>LangGraph が渡す場合の <code>thread_id</code>、<code>node</code>、<code>step</code>。</td></tr>\n<tr><th scope=\"row\">vernot.trace_id, vernot.span_id</th><td>ツール実行時にアクティブだった OTel span。なければ <code>TRACEPARENT</code>。</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>LangSmith が示すこと、示せないこと</h2>\n<p>LangChain はすべてのステップに run id を付けます。グラフ、各ノード、各モデル呼び出し、各ツールです。LangSmith はそれらを 1 つのトレースの下にツリーとして保存し、OpenTelemetry としてエクスポートすることもできます。エンジニアには何が実行されたかが分かります。しかし LangSmith プロジェクトを読めない顧客や監査人は、あなたの言葉を信じるしかありません。</p>\n\n<h2>TypeScript: LangChain.js と LangGraph.js</h2>\n<p class=\"note\">これらのヘルパーは TypeScript と Python の SDK ソースにあり、次の SDK リリースで提供されます。npm と PyPI にはまだありません。公開済みのバージョンは 0.3.0 です。</p>\n<pre><code>import { createReactAgent }\n  from &quot;@langchain/langgraph/prebuilt&quot;;\nimport { Stamper, vernotCallbacks }\n  from &quot;@vernotprotocol/sdk&quot;;\n\nconst stamper = new Stamper({\n  apiUrl: &quot;https://api.vernot.dev&quot;,\n  apiKey: process.env.VERNOT_API_KEY!,\n});\nconst h = vernotCallbacks(\n  { identity, peers: [] },\n  { stamper, stamp: &quot;required&quot; });\n\nconst agent = createReactAgent({ llm, tools });\nawait agent.invoke(\n  { messages: [{ role: &quot;user&quot;,\n                 content: &quot;Quote CHI to DAL&quot; }] },\n  { callbacks: [h],\n    configurable: { thread_id: &quot;t7&quot; } });\nawait h.flush();</code></pre>\n<p>ハンドラーは単純な callbacks オブジェクトなので、SDK は LangChain を import しません。ツールの実行前に呼び出しに署名し、実行後に結果またはエラーに署名し、最上位の実行が終わると回答に署名します。記録は LangChain が報告する順にチェーンされます。ベストエフォートのスタンプでは、ツールが VERNOT Cloud を待つことはありません。<code>h.flush()</code> がスタンプを待ちます。</p>\n\n<h2>Python: LangChain と LangGraph</h2>\n<pre><code>from langgraph.prebuilt import create_react_agent\nfrom vernot import Stamper, Vernot\nfrom vernot.langchain import VernotCallbackHandler\n\nh = VernotCallbackHandler(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = create_react_agent(llm, tools)\nagent.invoke(\n    {&quot;messages&quot;: [(&quot;user&quot;, &quot;Quote CHI to DAL&quot;)]},\n    config={&quot;callbacks&quot;: [h],\n            &quot;configurable&quot;: {&quot;thread_id&quot;: &quot;t7&quot;}})\nh.flush()</code></pre>\n<p>同期・非同期のグラフで、同じ記録と ID が得られます。ハンドラーはツールを実行するスレッド上でインラインに動作します。非同期グラフで <code>stamp=\"required\"</code> を使うと、スタンプはイベントループ上のブロッキング呼び出しになります。</p>\n\n<h2>テスト方法</h2>\n<p>TypeScript: <code>@langchain/core</code> 1.5.6 と <code>@langchain/langgraph</code> 1.8.1 で、<code>createReactAgent</code> と、<code>ToolNode</code> を持つ <code>StateGraph</code> を使いました。Python: <code>langchain-core</code> 1.9.5 と <code>langgraph</code> 1.3.4 で、同期と非同期の両方です。スクリプト化したチャットモデルが 2 つのツール呼び出しを要求し、そのうち 1 つは例外を投げます。モデルは呼び出していません。偽の VERNOT Cloud がスタンプに応答し、実際の OpenTelemetry SDK が span を記録します。テストでは、各呼び出しと結果が検証でき tool call id で対になること、各記録のルート run id がそのグラフ自身のものであること、span ID が実行を囲む span と一致すること、各レシートがその下の <code>vernot.receipt</code> span に載ること、スタンプがブラインドで trace id も run id も含まないこと、拒否されたスタンプがツールを止めることを確認します。</p>\n\n<h2>制限</h2>\n<ul>\n<li>run id や span は証明ではありません。証明は署名付き記録とそのレシートであり、ID はそれを指し示すだけです。</li>\n<li>呼び出しごとに署名されるのはツールだけです。モデル呼び出しは署名されません。最終回答は run id なしで署名されます。</li>\n<li><code>vernot.langchain.trace_id</code> はハンドラーが見た最上位の実行です。ハンドラーは 1 つのツールではなく最上位の呼び出しに渡してください。そうしないと下位の実行を指します。</li>\n<li>レシートは LangSmith の run には書き戻されません。レシート span は、ツール実行時にアクティブだった span(通常はあなた自身の span)の下に置かれます。</li>\n</ul>\n<p>以前の記事:<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">オブザーバビリティのログが紛争で通用しない理由</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
+ "faq": [
+  [
+   "LangSmith は必要ですか？",
+   "いいえ。LangChain は LangSmith のトレーシングが有効かどうかに関係なく run id を作ります。有効な場合、各レシートの ID は LangSmith に表示される ID と同じです。"
+  ],
+  [
+   "レシート ID は LangSmith の run に書き戻されますか？",
+   "いいえ。LangChain には、開始後の run にコールバックハンドラーがメタデータを追加する正式な方法がありません。リンクはレシートから run へ、そして span がアクティブなときは OTel span へと向かいます。"
+  ],
+  [
+   "スタンプ必須は本当にツールを止めますか？",
+   "はい。LangChain はハンドラーを await してそのエラーを送出するため(TypeScript では LANGCHAIN_CALLBACKS_BACKGROUND=true でも)、呼び出しがスタンプされなかったツールは実行されません。ToolNode がそのエラーをエラーの ToolMessage に変えてエージェントを続行させる場合がありますが、その場合は最終回答のスタンプに失敗し、実行がエラーを送出します。TypeScript では handleToolErrors: false を渡すとツールの時点で止まります。"
+  ],
+  [
+   "run id は VERNOT Cloud に届きますか？",
+   "デフォルトのブラインドスタンプでは届きません。ハンドラーは、allowTraceIdsToCloud(Python では allow_trace_ids_to_cloud=True)を設定しない限り、メッセージ全体を送る stamper を拒否します。"
+  ],
+  [
+   "今日から使えますか？",
+   "ハンドラーは SDK のソースにあり、次のリリースで提供されます。npm と PyPI の 0.3.0 にはまだ run id がありません。"
+  ]
+ ]
+}

@@ -1,0 +1,27 @@
+{
+  "title": "La insignia del registro de VERNOT ahora exige un sitio web probado, y puede ponerla en el suyo",
+  "seoTitle": "Insignia del registro de VERNOT: pruebe su sitio web y luego inserte una insignia Verified en vivo",
+  "description": "Cómo funciona la insignia del registro de Cipher & Row: publique una línea en su sitio web para probar que lo controla y copie una imagen de insignia en vivo a su sitio. Se pone gris si falla la comprobación semanal.",
+  "summary": "Una ficha del registro de Cipher & Row solo muestra la insignia Verified cuando su propietario prueba que controla el sitio web indicado. Entonces puede poner una imagen de insignia en vivo en ese sitio.",
+  "tldr": "<p>Cualquiera puede inscribir una organización en el registro de Cipher &amp; Row, así que un nombre por sí solo no prueba nada. La insignia Verified ahora exige dos cosas más que un plan: publicar un archivo de una línea en <code>/.well-known/vernot-registry.txt</code> del sitio web que indica, y que la comprobación semanal, que vuelve a buscar ese archivo, siga pasando. Cuando la insignia se muestra, el panel le da un fragmento para una imagen de insignia en vivo que enlaza con su ficha. Si la comprobación semanal falla, la imagen también se pone gris en su sitio.</p>",
+  "body": "\n<h2>Por qué una prueba</h2>\n<p>Una ficha es la descripción que hace la propia organización. Antes de este cambio, la insignia solo comprobaba que la cuenta pagaba, que sus claves estaban activas y que había sellado hace poco. Nunca comprobaba quién es el dueño del nombre o del sitio web. Ahora sí.</p>\n<h2>Pruebe su sitio web</h2>\n<ol>\n<li>En el panel, abra <b>Registry listing</b> y guarde un sitio web.</li>\n<li>Publique la línea que se muestra allí, <code>vernot-registry-verify=&lt;token&gt;</code>, como texto plano en <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Pulse <b>Check my website</b>. Obtenemos esa dirección por https, sin seguir redirecciones, y buscamos la línea.</li>\n</ol>\n<p>El sitio web debe ser un nombre de dominio público en el puerto https estándar. La API pública muestra <code>website_verified</code> en cada ficha, y la insignia solo se muestra con un sitio web probado.</p>\n<h2>Ponga la insignia en su sitio</h2>\n<p>Cuando la insignia está activa, la página de la ficha muestra un fragmento en HTML y Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>La imagen se dibuja en vivo a partir del estado de la ficha. Dice <b>Verified</b> mientras la insignia está activa y <b>Not verified</b> en cualquier otro estado, por ejemplo cuando falla la comprobación semanal. Un navegador la guarda en caché hasta cinco minutos.</p>\n<h2>Límites</h2>\n<ul>\n<li>La comprobación semanal vuelve a obtener el archivo de prueba. Si la línea ya no está, la comprobación falla y la insignia se pone gris hasta que una comprobación posterior la encuentre. Un sitio web que no responde esa semana conserva su último resultado.</li>\n<li>La insignia es un producto de Cipher &amp; Row, no una marca del protocolo VERNOT.</li>\n<li>Nadie fuera de Cipher &amp; Row ha auditado esto.</li>\n</ul>\n<p>Vea <a href=\"https://cipherandrow.com/badge.html\">la página de la insignia</a> y <a href=\"https://cipherandrow.com/agent-registry.html\">el registro</a>.</p>",
+  "faq": [
+    [
+      "¿Qué significa la insignia Verified?",
+      "La organización tiene el plan de la insignia o pasó una revisión de integración, probó que controla el sitio web de su ficha, y la comprobación semanal de Cipher & Row sobre sus claves y sellos recientes pasa. No es una certificación ni una auditoría de seguridad."
+    ],
+    [
+      "¿Cómo pruebo mi sitio web?",
+      "Guarde su ficha con un sitio web. El panel muestra una línea, vernot-registry-verify= seguida de un token. Publíquela como texto plano en /.well-known/vernot-registry.txt de ese sitio web y pulse Check my website. Cambiar el sitio web significa volver a probarlo."
+    ],
+    [
+      "¿Puede alguien copiar mi insignia a otro sitio?",
+      "Puede copiar la imagen, pero enlaza con su ficha, que nombra el sitio web probado, y se pone gris siempre que su comprobación falla. Un visitante puede comparar el sitio en el que está con el host de la ficha."
+    ],
+    [
+      "¿Muestra la imagen de la insignia el nombre de mi organización?",
+      "No. La imagen es texto fijo, Verified o Not verified, así que nada de una ficha se puede inyectar en ella."
+    ]
+  ],
+  "src": "ef095001dbd7"
+}

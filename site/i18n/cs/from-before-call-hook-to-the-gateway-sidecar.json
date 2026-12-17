@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Od háčku before_call v SDK k sidecaru brány: kdy přejít",
+  "seoTitle": "Háček before_call ve VERNOT vs. sidecar brány: kdy váš agent potřebuje pozdržení, schvalování, nouzový vypínač a rollback",
+  "description": "Začněte s bezplatným SDK a jeho háčkem before_call. K sidecaru brány přejděte, když potřebujete pozdržení, schvalování, nouzový vypínač nebo rollback. Co zůstává stejné a co změníte.",
+  "summary": "Krátká cesta od podepisování ve vaší aplikaci k vynucování v bráně.",
+  "tldr": "<p>Začněte v SDK: podepisujte a razítkujte každé volání nástroje a pomocí <code>before_call(name, args)</code> odmítejte volání vlastním kódem. Když potřebujete pozdržení, podepsaná schválení, nouzový vypínač nebo rollback, přesuňte vynucování do sidecaru brány. Tato řízení žijí jen v bráně, ne v SDK. Přechod mění, kam agent posílá svá volání; vaše klíče a razítka se přenášejí.</p>",
+  "body": "\n<h2>1. Začněte s SDK</h2>\n<p>Nainstalujte obal pro svůj framework a podepisujte každé volání. <code>before_call</code> použijte pro pravidla, která napíšete na pár řádků, například odmítnutí nástroje podle názvu.</p>\n<h2>2. Spusťte sidecar v režimu sledování</h2>\n<p>Stáhněte ho z <b>Agent controls</b>, <b>Get the sidecar</b>, spusťte s předvolbou <code>watch</code> a veďte přes něj jednoho agenta. Watch rozhoduje a zaznamenává, ale nic neblokuje, takže uvidíte, co by řízení udělala.</p>\n<h2>3. Nasměrujte agenta na bránu</h2>\n<p>Agent se připojí na <code>/out/&lt;route&gt;</code> na sidecaru se svým tokenem a hlavičkou <code>vernot-session</code>. Klient MCP, který drží statické hlavičky, může relaci a id schválení poslat místo toho v <code>params._meta</code>.</p>\n<h2>4. Přepněte na enforce</h2>\n<p>Změňte předvolbu, uveďte své nástroje podle třídy účinku, jmenujte schvalovatele a vyzkoušejte zastavení pomocí <code>vernot-gateway revoke</code>. Základní řízení jsou součástí každého tarifu. Placené jsou adaptéry rollbacku, vlastní klíče a podepisování API.</p>\n<h2>Omezení</h2>\n<ul>\n<li>Rewind je vypnutý, dokud nenastavíte <code>undo.rollback</code>, a pokrývá jen podporované zápisy GitHub, Slack, Linear a HubSpot směrované přes sidecar (Postgres v kódu). Pozdržení trvá 10 až 60 sekund. Vrácení jedním kliknutím neexistuje.</li>\n<li>Volání, která bránu obejdou, nejsou řízena.</li>\n<li>Jen interní revize, zatím žádný vnější audit.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Získejte sidecar</a></p>",
+  "faq": [
+    [
+      "Může before_call pozdržet volání ke schválení?",
+      "Ne. Spouští váš vlastní kód a může volání odmítnout vyvoláním výjimky nebo vrácením odmítnutí. Pozdržení, schválení, nouzový vypínač a rollback jsou funkce brány."
+    ],
+    [
+      "Existuje hotový adaptér od before_call k sidecaru?",
+      "Ne. Dnes nasměrujete agenta nebo jeho nástroj na trasu /out sidecaru. Nečekejte, že before_call zavolá sidecar za vás."
+    ]
+  ]
+}

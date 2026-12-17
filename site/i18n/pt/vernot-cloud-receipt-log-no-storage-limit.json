@@ -1,0 +1,23 @@
+{
+  "title": "Sem limite de armazenamento no log de recibos",
+  "seoTitle": "Log de recibos do VERNOT Cloud: sem teto de armazenamento, recibos guardados por pelo menos 7 anos",
+  "description": "O log de recibos do VERNOT Cloud não tem mais teto de armazenamento. Recibos e provas continuam válidos e são guardados por pelo menos 7 anos. Repetir a mesma mensagem em 7 dias devolve o mesmo recibo, sem cobrança.",
+  "summary": "Carimbe o quanto precisar. Cada recibo continua comprovável por 7 anos.",
+  "tldr": "<p>O log de recibos por trás do VERNOT Cloud agora não tem teto de armazenamento. Nada muda na API nem nos SDKs: recibos, provas de inclusão e checkpoints funcionam como antes, e os recibos são guardados por pelo menos 7 anos. Uma coisa que você pode notar: enviar de novo a mesma mensagem assinada em até 7 dias devolve o mesmo recibo, sem cobrança. Depois de 7 dias ela é carimbada de novo, como um novo carimbo cobrado.</p>",
+  "body": "\n<h2>O que mudou</h2>\n<p>O log guardava a árvore em um só lugar, com tamanho fixo. Agora ele guarda a árvore em blocos (tiles) no armazenamento de objetos, com manutenção de hora em hora, e por isso pode continuar crescendo. Checkpoints, provas de inclusão e provas de consistência são calculados do mesmo jeito, então os recibos que você já tem continuam sendo verificados.</p>\n<h2>Repetições</h2>\n<p>Uma mensagem carimbada duas vezes em até 7 dias recebe o recibo original, não uma segunda entrada, e conta uma só vez.</p>\n<p>Mais: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">ancoragem de hora em hora</a> · <a href=\"https://cipherandrow.com/pricing.html\">preços</a>.</p>",
+  "faq": [
+    [
+      "Preciso mudar alguma coisa?",
+      "Não. A API e os SDKs são os mesmos."
+    ],
+    [
+      "Por quanto tempo os recibos são guardados?",
+      "Por pelo menos 7 anos."
+    ],
+    [
+      "O que acontece se eu enviar a mesma mensagem duas vezes?",
+      "Em até 7 dias você recebe o mesmo recibo de volta e não há cobrança. Depois disso, é um novo carimbo."
+    ]
+  ],
+  "src": "3f54f2c22f65"
+}

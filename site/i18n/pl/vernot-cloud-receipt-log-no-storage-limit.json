@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Bez limitu miejsca w logu potwierdzeń",
+  "seoTitle": "Log potwierdzeń VERNOT Cloud: bez limitu miejsca, potwierdzenia przechowywane co najmniej 7 lat",
+  "description": "Log potwierdzeń VERNOT Cloud nie ma już limitu miejsca. Potwierdzenia i ich dowody nadal działają i są przechowywane co najmniej 7 lat. Powtórzenie tej samej wiadomości w ciągu 7 dni zwraca to samo potwierdzenie i nie jest rozliczane.",
+  "summary": "Stempluj, ile potrzebujesz. Każde potwierdzenie pozostaje możliwe do udowodnienia przez 7 lat.",
+  "tldr": "<p>Log potwierdzeń stojący za VERNOT Cloud nie ma już limitu miejsca. Nic się nie zmienia w API ani SDK: potwierdzenia, dowody włączenia i checkpointy działają jak dawniej, a potwierdzenia są przechowywane co najmniej 7 lat. Jedno możesz zauważyć: ponowne wysłanie tej samej podpisanej wiadomości w ciągu 7 dni zwraca to samo potwierdzenie i nie jest rozliczane. Po 7 dniach jest stemplowana ponownie jako nowy, rozliczany stempel.</p>",
+  "body": "\n<h2>Co się zmieniło</h2>\n<p>Log trzymał swoje drzewo w jednym miejscu o stałym rozmiarze. Teraz przechowuje drzewo w kafelkach w magazynie obiektów, z cogodzinną konserwacją, więc może dalej rosnąć. Checkpointy, dowody włączenia i dowody spójności są liczone tak samo, więc potwierdzenia, które już masz, nadal się weryfikują.</p>\n<h2>Powtórzenia</h2>\n<p>Wire ostemplowany dwa razy w ciągu 7 dni dostaje oryginalne potwierdzenie, a nie drugi wpis, i liczy się raz.</p>\n<p>Więcej: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">cogodzinne kotwiczenie</a> · <a href=\"https://cipherandrow.com/pricing.html\">cennik</a>.</p>",
+  "faq": [
+    [
+      "Czy muszę coś zmieniać?",
+      "Nie. API i SDK są takie same."
+    ],
+    [
+      "Jak długo przechowywane są potwierdzenia?",
+      "Co najmniej 7 lat."
+    ],
+    [
+      "Co się stanie, jeśli wyślę tę samą wiadomość dwa razy?",
+      "W ciągu 7 dni dostaniesz z powrotem to samo potwierdzenie i nie zostanie rozliczone. Potem to nowy stempel."
+    ]
+  ]
+}

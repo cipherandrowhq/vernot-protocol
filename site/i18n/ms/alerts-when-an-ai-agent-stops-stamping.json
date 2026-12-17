@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Dapatkan makluman apabila ejen AI berhenti mencap",
+  "seoTitle": "Makluman apabila ejen AI berhenti menandatangani atau mencap | VERNOT Cloud",
+  "description": "VERNOT Cloud memaparkan setiap API key, gateway dan destinasi SIEM beserta statusnya, dan memaklumkan anda melalui e-mel, webhook, Slack atau SIEM apabila ada yang senyap, gagal atau hampir tamat tempoh.",
+  "summary": "Halaman kesihatan untuk integrasi VERNOT anda dan makluman apabila ada yang rosak, supaya jurang senyap dalam resit anda tidak mengejutkan.",
+  "tldr": "<p>Jika ejen berhenti menghantar permintaan cap, tiada ralat berlaku: resit hanya berhenti dibuat. VERNOT Cloud kini mempunyai halaman Integration health yang menyenaraikan setiap API key, gateway agent controls dan destinasi SIEM beserta statusnya, serta beberapa makluman: key menjadi senyap, cap ditolak, key hampir tamat tempoh, penghantaran SIEM gagal, gateway berhenti melapor. Makluman dihantar ke e-mel, webhook bertandatangan, Slack atau SIEM anda, sekali apabila masalah bermula dan sekali apabila ia selesai. Semakan berjalan setiap jam, jadi ini bukan pager masa nyata. Semua orang boleh melihat halaman dan menghantar e-mel ujian; menyimpan peraturan dan saluran tersedia pada pay as you go dan Enterprise.</p>",
+  "body": "\n<h2>Kegagalan yang tidak berbunyi</h2>\n<p>Rekod bertandatangan hanya berguna jika ia terus dibuat. Apabila key ejen tamat tempoh, deploy menggugurkan pemboleh ubah persekitaran atau gateway tumbang, ejen biasanya terus berjalan. Yang berhenti ialah jejaknya. Anda hanya tahu apabila seseorang meminta resit hari Selasa lalu.</p>\n<h2>Apa yang dipaparkan halaman ini</h2>\n<p>Halaman <strong>Integration health</strong> dalam papan pemuka VERNOT Cloud mempunyai satu baris untuk setiap API key, setiap gateway agent controls dan destinasi SIEM anda, dengan status (berfungsi, senyap, gagal, belum digunakan atau dibatalkan), bila ia terakhir dilihat dan apa yang kami nampak.</p>\n<h2>Perkara yang dimaklumkan</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Makluman</th><th scope=\"col\">Dibangkitkan apabila</th><th scope=\"col\">Lalai</th></tr></thead><tbody>\n<tr><td>Key menjadi senyap</td><td>Key yang pernah mencap tidak mencap untuk tempoh yang ditetapkan</td><td>24 jam</td></tr>\n<tr><td>Cap ditolak</td><td>Penolakan melebihi bahagian yang ditetapkan daripada dua jam terakhir, dengan 20 cap atau lebih</td><td>20 peratus</td></tr>\n<tr><td>Key hampir tamat tempoh</td><td>Key yang pernah mencap tamat tempoh dalam bilangan hari yang ditetapkan, atau sudah tamat tempoh</td><td>7 hari</td></tr>\n<tr><td>Penghantaran SIEM gagal</td><td>Acara audit terakhir tidak dihantar</td><td>hidup</td></tr>\n<tr><td>Gateway berhenti melapor</td><td>Gateway agent controls tidak melapor untuk tempoh yang ditetapkan</td><td>6 jam</td></tr>\n</tbody></table></div>\n<h2>Ke mana makluman dihantar</h2>\n<p>E-mel kepada owner dan admin akaun, JSON POST ke mana-mana URL https, Slack incoming webhook, atau SIEM anda sebagai acara audit. Anda mendapat satu mesej apabila masalah bermula dan satu apabila ia selesai, bukan mesej setiap jam. Butang ujian untuk setiap saluran menghantar contoh.</p>\n<p>Webhook ditandatangani supaya anda dapat mengesahkan ia datang daripada kami:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Badannya JSON dengan <code>type</code>, <code>company_id</code>, <code>at</code>, senarai <code>new</code> bagi masalah dan senarai <code>recovered</code>.</p>\n<h2>Pelan</h2>\n<p>Setiap akaun, termasuk yang percuma, boleh melihat halaman ini dan menghantar e-mel ujian kepada diri sendiri, supaya anda dapat melihatnya berfungsi dahulu. Menyimpan peraturan makluman dan menggunakan saluran webhook, Slack dan SIEM tersedia pada pay as you go dan Enterprise. Butiran: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health pada VERNOT Cloud</a>.</p>\n<h2>Apa yang tidak dilakukannya</h2>\n<ul>\n<li>Ia bukan pager masa nyata. Semakan berjalan setiap jam.</li>\n<li>Ia memantau sama ada pencapan, laporan gateway dan penghantaran SIEM terus tiba. Ia tidak menilai apa yang ejen anda katakan atau lakukan.</li>\n<li>API key dipantau selepas ia pernah mencap. Key yang tidak pernah mencap dipaparkan sebagai belum digunakan.</li>\n<li>Semakan gateway lapuk belum dibina.</li>\n</ul>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar.</p>",
+  "faq": [
+    [
+      "Masalah apa yang dimaklumkan?",
+      "Key yang pernah mencap menjadi senyap selama beberapa jam yang ditetapkan, cap ditolak bagi sesuatu key melebihi peratusan yang ditetapkan daripada dua jam terakhirnya (sekurang-kurangnya 20 cap), key tamat tempoh dalam beberapa hari yang ditetapkan atau sudah tamat, penghantaran SIEM terakhir gagal, dan gateway agent controls tidak melapor selama beberapa jam yang ditetapkan. Setiap satu mempunyai suis hidup dan ambang."
+    ],
+    [
+      "Adakah ia masa nyata?",
+      "Tidak. Semakan berjalan sekali sejam, jadi jangkakan makluman dalam kira-kira satu jam. Aktiviti key dicatat paling kerap setiap 10 minit, jadi masa pada halaman mungkin sedikit ketinggalan."
+    ],
+    [
+      "Siapa yang mendapat e-mel?",
+      "Owner dan admin akaun. Hanya owner dan admin boleh menukar tetapan makluman."
+    ],
+    [
+      "Bagaimana saya mengesahkan webhook?",
+      "Setiap panggilan membawa X-Vernot-Signature: sha256= diikuti HMAC-SHA256 bagi badan, menggunakan signing secret yang dipaparkan sekali apabila anda menyimpan webhook."
+    ],
+    [
+      "Apa yang tidak dilakukannya?",
+      "Ia tidak menilai apa yang ejen katakan atau lakukan, hanya sama ada pencapan, laporan gateway dan penghantaran SIEM terus tiba. Key dipantau selepas ia pernah mencap. Belum ada semakan versi gateway."
+    ]
+  ]
+}

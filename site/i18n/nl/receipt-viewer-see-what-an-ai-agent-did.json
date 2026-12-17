@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "De receipt viewer: zie wat een AI-agent deed, zonder code",
+  "seoTitle": "VERNOT receipt viewer: open het ondertekende spoor van een AI-agent in de browser",
+  "description": "Open een VERNOT-spoor, een goedkeuring of een ondertekend bericht in de browser en lees het in gewone taal: elke stap, wie goedkeurde, welk model draaide en of elke handtekening klopt. Er wordt niets geüpload.",
+  "summary": "Voor wie het spoor moet lezen, niet de code moet schrijven.",
+  "tldr": "<p>Een ondertekend spoor is bewijs, maar het is een bestand met records dat de meeste mensen niet kunnen lezen. De <a href=\"/receipts.html\">receipt viewer</a> op vernot.dev opent een spoor, een goedkeuring of één ondertekend bericht en legt het uit: elke stap van de agent, de goedkeuring of weigering van elke persoon, het model waarin de agent ondertekende, en of de handtekeningen, de volgorde en het sluitende record kloppen. De controle gebeurt in uw browser en het bestand wordt nooit geüpload.</p>",
+  "body": "\n<h2>Wat u ziet</h2>\n<ul>\n<li><strong>Wie wat deed.</strong> Elke ondertekende stap op volgorde: de gebruikte tools, wat terugkwam en het antwoord.</li>\n<li><strong>Wie het goedkeurde.</strong> Elk ja of nee, hoe de persoon bevestigde en de ene actie waarvoor het geldt.</li>\n<li><strong>Welk model.</strong> Het model en de versie die in elke stap zijn ondertekend. Prompts verschijnen alleen als vingerafdrukken.</li>\n<li><strong>Of het klopt.</strong> Elke handtekening, de volgorde, een sluitend record zodat er niets is weggeknipt, en receipts als ze erbij zitten.</li>\n</ul>\n\n<h2>Probeer de voorbeelden</h2>\n<p>De pagina heeft er vijf: een goedgekeurde betaling, een spoor dat na het ondertekenen is aangepast, een tool die na een nee toch draaide, een spoor zonder einde en één enkele goedkeuring. Elk laat zien hoe een geslaagde en een mislukte controle eruitzien.</p>\n\n<h2>Voor ontwikkelaars</h2>\n<p>De viewer gebruikt dezelfde controles als <code>verifyTrail</code> in de SDK. Voor één bericht in detail gebruikt u de <a href=\"/checker.html\">checker</a>.</p>",
+  "faq": [
+    [
+      "Wordt mijn bestand geüpload?",
+      "Nee. De controle draait in uw browser. Alleen sleutel-id's worden opgezocht, en een deellink houdt het bestand achter de #, die browsers niet versturen."
+    ],
+    [
+      "Wat kan hij openen?",
+      "Een spoorbestand (één record per regel), een JSON-bundel met records en sleutels, een goedkeuring of een ondertekend bericht in hex of base64."
+    ],
+    [
+      "Toont hij verborgen waarden?",
+      "Nee. Waarden die de agent alleen als vingerafdruk ondertekende, blijven verborgen."
+    ],
+    [
+      "Kan ik met mijn eigen sleutel controleren?",
+      "Ja. Plak een publieke ML-DSA-44-sleutel om een spoor te controleren voordat de sleutel is geregistreerd. Een vastgezette sleutel heeft geen intrekkingsstatus."
+    ]
+  ]
+}

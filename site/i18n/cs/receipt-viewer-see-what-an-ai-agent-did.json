@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Prohlížeč dokladů: podívejte se, co AI agent udělal, bez kódu",
+  "seoTitle": "Prohlížeč dokladů VERNOT: otevřete podepsanou stopu AI agenta v prohlížeči",
+  "description": "Otevřete v prohlížeči stopu VERNOT, schválení nebo podepsanou zprávu a přečtěte si ji prostými slovy: každý krok, kdo ho schválil, který model běžel a zda platí každý podpis. Nic se nenahrává.",
+  "summary": "Pro toho, kdo musí stopu číst, ne psát kód.",
+  "tldr": "<p>Podepsaná stopa je důkaz, ale je to soubor záznamů, které většina lidí nepřečte. <a href=\"/receipts.html\">Prohlížeč dokladů</a> na vernot.dev otevře stopu, schválení nebo jednu podepsanou zprávu a vysvětlí ji: každý krok, který agent udělal, schválení nebo odmítnutí každého člověka, model, který agent podepsal, a zda platí podpisy, pořadí i závěrečný záznam. Kontroluje v prohlížeči a soubor nikdy nenahrává.</p>",
+  "body": "\n<h2>Co ukazuje</h2>\n<ul>\n<li><strong>Kdo co udělal.</strong> Každý podepsaný krok v pořadí: použité nástroje, co se vrátilo a odpověď.</li>\n<li><strong>Kdo to schválil.</strong> Každé ano nebo ne, jak to člověk potvrdil a jedna akce, které se týká.</li>\n<li><strong>Který model.</strong> Model a verze podepsané v každém kroku. Prompty se objeví jen jako otisky.</li>\n<li><strong>Zda to platí.</strong> Každý podpis, pořadí, závěrečný záznam, aby nic nebylo odříznuto, a doklady, jsou-li připojeny.</li>\n</ul>\n\n<h2>Vyzkoušejte vzorky</h2>\n<p>Stránka má pět: schválenou platbu, stopu upravenou po podpisu, nástroj, který běžel po zamítnutí, stopu bez konce a jedno schválení. Každý ukazuje, jak vypadá úspěch a selhání.</p>\n\n<h2>Pro vývojáře</h2>\n<p>Prohlížeč používá stejné kontroly jako <code>verifyTrail</code> v SDK. Pro jednu zprávu podrobně použijte <a href=\"/checker.html\">kontrolu</a>.</p>",
+  "faq": [
+    [
+      "Nahrává se můj soubor?",
+      "Ne. Kontrola běží ve vašem prohlížeči. Vyhledávají se jen id klíčů a odkaz ke sdílení drží soubor za znakem #, který prohlížeče neodesílají."
+    ],
+    [
+      "Co umí otevřít?",
+      "Soubor stopy (jeden záznam na řádek), balík JSON se záznamy a klíči, schválení nebo podepsanou zprávu v hex nebo base64."
+    ],
+    [
+      "Ukazuje skryté hodnoty?",
+      "Ne. Hodnoty, které agent podepsal jen jako otisky, zůstávají skryté."
+    ],
+    [
+      "Mohu kontrolovat proti vlastnímu klíči?",
+      "Ano. Vložte veřejný klíč ML-DSA-44 a zkontrolujte stopu dřív, než je její klíč registrován. Připnutý klíč nemá stav odvolání."
+    ]
+  ]
+}

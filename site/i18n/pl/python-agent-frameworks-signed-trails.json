@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Podpisane ślady dla OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen i Vercel AI SDK",
+  "seoTitle": "Podpisuj wywołania narzędzi agentów AI w OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen i Vercel AI SDK",
+  "description": "Jedna linijka na framework: każde wywołanie narzędzia, wynik narzędzia i końcowa odpowiedź są podpisywane kluczem ML-DSA-44 agenta, łączone w łańcuch i opcjonalnie stemplowane. Wrappery Python dla OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen i LangChain; TypeScript dla Vercel AI SDK.",
+  "summary": "Zostań przy swoim frameworku. Dodaj jedną linijkę, a każde wywołanie narzędzia będzie podpisane.",
+  "tldr": "<p>Od VERNOT 0.2.0 SDK Pythona ma jednolinijkowe wrappery dla OpenAI Agents SDK, CrewAI, Agent Development Kit Google, LlamaIndex, AutoGen i LangChain, a SDK TypeScript dodaje Vercel AI SDK. Każdy zapisuje każde wywołanie narzędzia, wynik narzędzia i końcową odpowiedź jako podpisany, powiązany łańcuchem rekord śladu. Z <code>stamp=\"required\"</code> większość z nich nie pozwala uruchomić narzędzia, gdy jego wywołania nie dało się ostemplować.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Każdy zapisuje ten sam podpisany format śladu, więc ślad z dowolnego frameworka sprawdza się przez <code>verify_trail</code>. Haki CrewAI działają w całym procesie: gdy są zainstalowane, widzą każdą załogę (crew) w procesie.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Każde <code>execute</code> narzędzia jest opakowane, więc wywołanie jest podpisywane, zanim narzędzie się uruchomi. Narzędzia bez <code>execute</code> przechodzą bez zmian.</p>\n\n<h2>Co jest podpisywane</h2>\n<ul>\n<li>Każde wywołanie narzędzia i jego argumenty, każdy wynik lub błąd, przekazania tam, gdzie framework je ma, oraz końcowa odpowiedź.</li>\n<li>Każdy rekord wskazuje poprzedni skrótem, więc usunięty lub przestawiony rekord wychodzi na jaw.</li>\n<li>Dodaj <code>redactable=True</code>, aby podpisywać skróty zamiast wartości, jak w <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">audycie bez danych osobowych</a>.</li>\n</ul>\n<p>Zacznij od <code>pip install vernot</code> lub <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Które frameworki?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 i nowszy oraz LangChain i LangGraph. TypeScript: Vercel AI SDK v5 i nowszy, LangChain.js i OpenAI Agents SDK."
+    ],
+    [
+      "Czy zmieniam kod mojego agenta?",
+      "Nie. Każdy wrapper to hak, wtyczka, callback lub opakowanie narzędzia, które framework już obsługuje."
+    ],
+    [
+      "Czy może powstrzymać uruchomienie narzędzia?",
+      "Tak, z stamp=\"required\", dla każdego wrappera poza AutoGen. AutoGen jest zapisywany ze swojego strumienia wiadomości, który nie może zatrzymać narzędzia przed uruchomieniem; do tego opakuj funkcje narzędzi przez signed_tool."
+    ],
+    [
+      "Jak sprawdzić ślad?",
+      "verify_trail w Pythonie lub verifyTrail w TypeScript, offline, kluczem publicznym agenta."
+    ]
+  ]
+}

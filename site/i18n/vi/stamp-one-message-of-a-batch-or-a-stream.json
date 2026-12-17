@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Đóng dấu một thông điệp của lô hoặc luồng",
+  "seoTitle": "Đóng dấu một thông điệp của lô hoặc luồng VERNOT: wire dấu, stampMany và chi phí mỗi thông điệp",
+  "description": "VERNOT 0.3.0 có thể đóng dấu một thông điệp của lô (NB) hoặc luồng (NS) thành biên nhận riêng. Khung của luồng, vốn không có chữ ký riêng, được chứng thực (attest) ra sao, và stampMany cùng stamp_many gửi nó như thế nào.",
+  "summary": "Một thông điệp của lô tự đứng được. Một khung của luồng cần một wire dấu mang chuỗi mà một checkpoint đã ký.",
+  "tldr": "<p>Một biên nhận bao phủ một thông điệp. Thông điệp của lô (NB) là một wire tự chứa đầy đủ, nên được đóng dấu như mọi wire khác. Khung của luồng (NS) không có chữ ký riêng, chỉ có chuỗi hash mà một checkpoint sau đó ký, nên bên gửi dựng một wire dấu luồng (<code>0x15 0x04</code>) mang checkpoint, giá trị chuỗi trước khung, chính khung đó và hash của các khung sau nó. Attester kiểm tra chuỗi so với chữ ký của checkpoint. <code>stampMany</code> (TypeScript) và <code>stamp_many</code> (Python) gửi tối đa 100 wire mỗi yêu cầu. Mỗi thông điệp được ghi log là một dấu bị tính phí.</p>",
+  "body": "\n<h2>Vì sao khung của luồng cần wire riêng</h2>\n<p>Thông điệp của lô (NB) mang tiêu đề, đường dẫn bao gồm, chữ ký của lô và phần thân, nên tự đứng được và được chứng thực như mọi wire. Khung của luồng (NS) thì không. Nó không có chữ ký riêng, chỉ có chuỗi hash mà một checkpoint sau đó ký.</p>\n<p>Để đóng dấu một khung, bên gửi dựng một wire dấu luồng, <code>0x15 0x04</code>: checkpoint đã ký, chỉ số của khung, giá trị chuỗi trước nó, phần thân khung, và SHA-256 của từng khung sau đó cho đến số khung của checkpoint. Một khung được bao phủ bởi checkpoint đầu tiên tại hoặc sau nó.</p>\n\n<h2>Attester kiểm tra gì</h2>\n<ol>\n<li>Khóa là ML-DSA-44 và bản ghi của nó liệt kê <code>NS</code> trong các định dạng.</li>\n<li>SHA-256 của khóa công khai bằng id khóa của checkpoint.</li>\n<li>Chữ ký của checkpoint xác minh được.</li>\n<li>Chuỗi, được tính lại từ giá trị chuỗi trước khung và các hash sau đó, bằng chuỗi trong checkpoint.</li>\n<li>Khung giải mã được, không phải loại hành động, và thời gian của nó không sớm hơn thời điểm bắt đầu luồng trừ 30 giây.</li>\n</ol>\n<p>Thay đổi khung, chỉ số của nó, một khung sau đó hoặc checkpoint thì chuỗi hoặc chữ ký sẽ thất bại. Biên nhận ghi lại lịch sử, không phải quyền để hành động: nó không chạy các kiểm tra replay hay trạng thái luồng.</p>\n\n<h2>Gửi đi</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Tối đa 100 wire đi trong một yêu cầu, và nhiều hơn thì gửi thành nhiều yêu cầu theo thứ tự, dừng ở yêu cầu đầu tiên không được đóng dấu. Mỗi thông điệp mới là một dấu, và việc lặp lại một thông điệp mà VERNOT Cloud đã đóng dấu sẽ trả về biên nhận gốc của nó.</p>\n\n<h2>Giới hạn</h2>\n<ul>\n<li><code>stamp-many</code> là một route của VERNOT Cloud. Mã nguồn mở dựng các wire, và không kiểm tra gì về việc tính phí.</li>\n<li>Hãy giữ các wire bạn đã đóng dấu. Biên nhận chỉ chứa một hash, và một dấu luồng chỉ kiểm tra được cùng với khung.</li>\n<li>Các vector kiểm thử nằm trong <code>test-vectors/vernot-stream-stamp.json</code>. Đặc tả là Mục 10.4.4, vẫn còn là bản nháp.</li>\n</ul>\n<p>Xem thêm: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">dấu chứng minh điều gì</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">đóng dấu mà không chặn agent</a>.</p>",
+  "faq": [
+    [
+      "Một lô nhận một biên nhận hay mỗi thông điệp một biên nhận?",
+      "Mỗi thông điệp một biên nhận. Mỗi thông điệp của một lô hoặc luồng mà bạn đóng dấu là biên nhận riêng, và mỗi thông điệp được ghi log là một dấu bị tính phí."
+    ],
+    [
+      "Vì sao khung của luồng cần một wire đặc biệt?",
+      "Một khung không có chữ ký riêng. Thẩm quyền của nó là chuỗi hash mà một checkpoint đã ký sau đó bao phủ. Wire dấu mang checkpoint và chuỗi để attester kiểm tra được khung mà không cần phần còn lại của luồng."
+    ],
+    [
+      "Một wire dấu có thể trải qua bao nhiêu khung?",
+      "Chỉ số khung và số khung của checkpoint có thể chênh nhau tối đa 256, đó là giới hạn chờ xử lý của định dạng luồng."
+    ],
+    [
+      "Điều gì xảy ra nếu một wire trong yêu cầu bị lỗi?",
+      "Toàn bộ yêu cầu được kiểm tra trước. Một wire lỗi, hoặc hạn mức tháng còn lại không đủ cho tất cả, sẽ khiến yêu cầu bị từ chối và không có gì được đóng dấu."
+    ],
+    [
+      "stampMany có được xếp hàng đợi ở chế độ nền không?",
+      "Không. Nếu VERNOT Cloud không khả dụng, nó báo không khả dụng, và bạn gửi lại cùng các wire đó."
+    ]
+  ]
+}

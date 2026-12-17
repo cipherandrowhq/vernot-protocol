@@ -1,0 +1,27 @@
+{
+  "title": "VERNOT 注册表徽章现在需要经过证明的网站，并且您可以把它放在自己的网站上",
+  "seoTitle": "VERNOT 注册表徽章：证明您的网站，然后嵌入实时的 Verified 徽章",
+  "description": "Cipher & Row 注册表徽章的工作方式：在您的网站上发布一行内容来证明您掌控它，然后把实时徽章图片复制到您的网站。每周检查未通过时，它会变灰。",
+  "summary": "Cipher & Row 注册表中的条目，只有在其所有者证明掌控所列网站之后，才会显示 Verified 徽章。之后，实时徽章图片可以放在该网站上。",
+  "tldr": "<p>任何人都可以在 Cipher &amp; Row 注册表中登记一个组织，所以单凭名称证明不了什么。Verified 徽章现在除了套餐之外还需要两样东西：您在所登记的网站的 <code>/.well-known/vernot-registry.txt</code> 发布一个单行文件，并且每周检查（它会再次查找该文件）持续通过。徽章显示之后，控制台会给您一段代码片段，用于一个链接到您条目的实时徽章图片。如果每周检查未通过，图片在您的网站上也会变灰。</p>",
+  "body": "\n<h2>为什么需要证明</h2>\n<p>条目是组织自己的描述。在这次改动之前，徽章只测试账户已付费、它的密钥有效并且最近盖过戳。它从不测试名称或网站归谁所有。现在测试了。</p>\n<h2>证明您的网站</h2>\n<ol>\n<li>在控制台中打开 <b>Registry listing</b> 并保存一个网站。</li>\n<li>把那里显示的这一行 <code>vernot-registry-verify=&lt;token&gt;</code> 作为纯文本发布在 <code>https://your-site/.well-known/vernot-registry.txt</code>。</li>\n<li>点击 <b>Check my website</b>。我们通过 https 获取该地址，不跟随重定向，并查找这一行。</li>\n</ol>\n<p>网站必须是标准 https 端口上的公共域名。公共 API 会为每个条目显示 <code>website_verified</code>，徽章只对经过证明的网站显示。</p>\n<h2>把徽章放到您的网站上</h2>\n<p>徽章开启后，条目页面会显示 HTML 和 Markdown 格式的代码片段：</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>图片根据条目的状态实时绘制。徽章开启时它显示 <b>Verified</b>，在任何其他状态下显示 <b>Not verified</b>，例如每周检查未通过时。浏览器最多缓存它五分钟。</p>\n<h2>限制</h2>\n<ul>\n<li>每周检查会再次获取证明文件。如果那一行不见了，检查就会失败，徽章变灰，直到之后的检查再次找到它。当周没有响应的网站保留它上一次的结果。</li>\n<li>徽章是 Cipher &amp; Row 的产品，不是 VERNOT 协议的标志。</li>\n<li>Cipher &amp; Row 之外没有人审计过这一点。</li>\n</ul>\n<p>请参阅<a href=\"https://cipherandrow.com/badge.html\">徽章页面</a>和<a href=\"https://cipherandrow.com/agent-registry.html\">注册表</a>。</p>",
+  "faq": [
+    [
+      "Verified 徽章意味着什么？",
+      "该组织持有徽章方案或通过了集成评审，它证明了自己掌控条目上的网站，并且 Cipher & Row 对它的密钥和近期戳记的每周检查通过。它不是认证，也不是安全审计。"
+    ],
+    [
+      "我如何证明我的网站？",
+      "保存带有网站的条目。控制台会显示一行内容，即 vernot-registry-verify= 后面跟一个令牌。把它作为纯文本发布在该网站的 /.well-known/vernot-registry.txt，然后点击 Check my website。更换网站意味着需要重新证明。"
+    ],
+    [
+      "别人可以把我的徽章复制到另一个网站吗？",
+      "他们可以复制图片，但它链接到您的条目，条目上写明经过证明的网站，并且每当您的检查失败时它就会变灰。访问者可以把自己所在的网站与条目上的主机进行比较。"
+    ],
+    [
+      "徽章图片会显示我的组织名称吗？",
+      "不会。图片是固定文字，Verified 或 Not verified，所以条目中的任何内容都无法注入其中。"
+    ]
+  ],
+  "src": "ef095001dbd7"
+}

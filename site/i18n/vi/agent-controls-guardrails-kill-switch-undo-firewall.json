@@ -1,0 +1,27 @@
+{
+  "src": "59334fa72f3d",
+  "title": "Agent controls: rào chắn, kill switch, hoàn tác và firewall cho các lệnh gọi công cụ của tác tử AI",
+  "seoTitle": "Agent controls cho tác tử AI: rào chắn, phê duyệt, kill switch, soft undo và intent firewall",
+  "description": "Các quy tắc gateway của riêng bạn áp lên lệnh gọi công cụ của tác tử trước khi ký và gửi: lớp tác động và giới hạn, lệnh gọi bị giữ chờ phê duyệt có chữ ký, kill switch trên khóa gốc của bạn, một cửa sổ hoàn tác ngắn và intent firewall. Tất định, không có model trong vòng lặp.",
+  "summary": "Các quy tắc tất định trong gateway của riêng bạn, quyết định một lệnh gọi công cụ của tác tử có được đi hay không, trước khi nó được ký và gửi.",
+  "tldr": "<p>Agent controls là các phần mở rộng trả phí cho gateway VERNOT mở. Chúng chạy trong mạng của bạn và kiểm tra từng lệnh gọi công cụ đi ra trước khi nó được ký: rào chắn giới hạn lệnh gọi, lượt ghi và chi tiêu cho mỗi phiên và giữ các lệnh gọi không thể đảo ngược chờ một phê duyệt có chữ ký; kill switch cho phép khóa gốc của chính bạn thu hồi gateway; soft undo giữ một lệnh gọi 10 đến 60 giây và có thể rewind các lượt ghi được hỗ trợ; intent firewall kiểm tra các quy tắc đã viết trên mọi lệnh gọi. Mọi kiểm soát đều bắt đầu ở trạng thái tắt, và mỗi cái có một chế độ shadow ghi lại những gì nó sẽ làm mà không chặn.</p>",
+  "body": "\n<h2>Nó nằm ở đâu</h2>\n<p>Một tác tử gửi một lệnh gọi JSON, MCP <code>tools/call</code> hoặc A2A tới gateway của bạn. Các kiểm soát chạy theo thứ tự cố định: control plane, rào chắn, soft undo, intent firewall, rồi flight recorder. Một lệnh gọi bị bất kỳ cái nào trong số đó từ chối sẽ không bao giờ được ký hay gửi. Một lệnh gọi qua được sẽ được ký bằng khóa ML-DSA-44 của gateway, và quyết định đi cùng nó dưới dạng metadata có chữ ký.</p>\n\n<h2>Rào chắn và phê duyệt</h2>\n<p>Bạn gán cho mỗi công cụ một lớp: chỉ đọc, ghi có thể đảo ngược hoặc cam kết không thể đảo ngược. Một công cụ bạn chưa liệt kê được coi là không thể đảo ngược. Giới hạn hạn chế lệnh gọi, lượt ghi và chi tiêu cho mỗi phiên. Các lệnh gọi không thể đảo ngược chờ một phê duyệt có chữ ký từ một khóa bạn đã nêu tên. Một cầu dao ngắt đóng băng phiên mất kiểm soát, và chỉ người vận hành mới mở băng được. <a href=\"https://cipherandrow.com/agent-controls/guardrails.html\">Rào chắn</a></p>\n\n<h2>Kill switch</h2>\n<p>Khóa gốc của bạn nằm trong KMS hoặc HSM của chính bạn và cấp cho gateway một ủy quyền ngắn. Một lần thu hồi có chữ ký dừng gateway ký, gửi hay nhận bất cứ thứ gì, trừ một lần rewind của người vận hành đối với những gì tác tử đã làm. Không có việc hủy thu hồi: đường quay lại là một khóa mới và một ủy quyền mới. <a href=\"https://cipherandrow.com/agent-controls/kill-switch.html\">Kill switch</a></p>\n\n<h2>Soft undo</h2>\n<p>Một hàng đợi tạm giữ cho người vận hành 10 đến 60 giây để hủy một lệnh gọi trước khi nó rời đi. Rollback rewind các lượt ghi được hỗ trợ của một phiên, mới nhất trước, và dừng lại thay vì ghi đè một thay đổi đến sau. Nó bao phủ các lệnh gọi mà gateway dẫn tới một bộ điều hợp (GitHub, Slack, Linear, HubSpot trong tệp cấu hình; Postgres trong code), tắt trừ khi bạn đặt. Không có hoàn tác một cú nhấp. <a href=\"https://cipherandrow.com/agent-controls/undo.html\">Soft undo</a></p>\n\n<h2>Intent firewall</h2>\n<p>Các quy tắc do con người viết, được kiểm tra trên mọi lệnh gọi công cụ, mặc định từ chối khi đang thực thi. Một lệnh gọi được phép có thể mang một capability dùng một lần gắn với đúng payload của nó, và mọi quyết định có thể đi vào một nhật ký có chữ ký, nối hash. <a href=\"https://cipherandrow.com/agent-controls/firewall.html\">Intent firewall</a></p>\n\n<h2>Hai token</h2>\n<p>Tác tử và người vận hành giữ các token khác nhau, và mỗi token bị từ chối ở nơi thuộc về token kia, nên một tác tử không thể tự gỡ các kiểm soát của mình.</p>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Không phát hiện prompt injection.</li>\n<li>Không thu hồi được bất cứ thứ gì đã gửi đi.</li>\n<li>Bạn quyết định mỗi công cụ làm gì; gateway không thể biết.</li>\n<li>Chỉ có các đợt xem xét nội bộ, chưa có kiểm toán bên ngoài.</li>\n</ul>\n<p>Agent controls đi kèm các gói <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> trả phí. <a href=\"https://cipherandrow.com/agent-controls/index.html\">Tất cả agent controls</a>.</p>",
+  "faq": [
+    [
+      "Nó có chặn prompt injection không?",
+      "Không. Một tác tử bị chiếm quyền mà vẫn ở trong các quy tắc của bạn thì lọt qua. Các kiểm soát giới hạn những gì bất kỳ tác tử nào có thể làm, dù bị chiếm quyền hay không."
+    ],
+    [
+      "Nó có hoàn tác được một khoản thanh toán hay email đã gửi không?",
+      "Không. Không gì đã rời đi có thể được gọi lại. Hãy đánh dấu các công cụ đó là không thể đảo ngược để chúng chờ một phê duyệt có chữ ký."
+    ],
+    [
+      "VERNOT Cloud có thấy các lệnh gọi công cụ của chúng tôi không?",
+      "Không phải bản thân các lệnh gọi. Các kiểm soát chạy trong gateway của riêng bạn, và không có payload, số tiền hay người nhận nào rời khỏi nó. Một gateway liên kết với VERNOT Cloud báo cáo số lượng theo từng tác tử và, với các lệnh gọi bị giữ, được duyệt và bị chặn, thời gian, tuyến, tên công cụ và lý do. Khi bật chế độ blind, các tên đó được gửi dưới dạng hash."
+    ],
+    [
+      "Có model nào quyết định không?",
+      "Không. Các quy tắc do con người viết và được kiểm tra khi khởi động. Cùng một lệnh gọi nhận cùng một quyết định."
+    ]
+  ]
+}

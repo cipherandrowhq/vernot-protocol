@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Pemapar resit: lihat apa yang dilakukan ejen AI, tanpa kod",
+  "seoTitle": "Pemapar resit VERNOT: buka jejak bertandatangan ejen AI dalam pelayar",
+  "description": "Buka jejak VERNOT, kelulusan atau mesej bertandatangan dalam pelayar dan baca dalam perkataan biasa: setiap langkah, siapa yang meluluskannya, model mana yang berjalan, dan sama ada setiap tandatangan sah. Tiada apa dimuat naik.",
+  "summary": "Untuk orang yang perlu membaca jejak, bukan menulis kod.",
+  "tldr": "<p>Jejak bertandatangan ialah bukti, tetapi ia fail rekod yang kebanyakan orang tidak dapat membacanya. <a href=\"/receipts.html\">Pemapar resit</a> di vernot.dev membuka jejak, kelulusan atau satu mesej bertandatangan dan menerangkannya: setiap langkah yang diambil ejen, kelulusan atau penolakan setiap orang, model yang ditandatangani ejen, dan sama ada tandatangan, tertib dan rekod penutup semuanya sah. Ia menyemak dalam pelayar anda dan tidak pernah memuat naik fail.</p>",
+  "body": "\n<h2>Apa yang dipaparkan</h2>\n<ul>\n<li><strong>Siapa melakukan apa.</strong> Setiap langkah bertandatangan mengikut tertib: alat yang digunakan, apa yang kembali, dan jawapannya.</li>\n<li><strong>Siapa yang meluluskannya.</strong> Setiap ya atau tidak, cara orang itu mengesahkan, dan satu tindakan yang diliputinya.</li>\n<li><strong>Model mana.</strong> Model dan versi yang ditandatangani ke dalam setiap langkah. Prompt hanya muncul sebagai cap jari.</li>\n<li><strong>Sama ada ia sah.</strong> Setiap tandatangan, tertib, rekod penutup supaya tiada apa dipotong, dan resit apabila dilampirkan.</li>\n</ul>\n\n<h2>Cuba sampel</h2>\n<p>Halaman itu mempunyai lima: bayaran yang diluluskan, jejak yang disunting selepas ditandatangani, alat yang berjalan selepas jawapan tidak, jejak yang tiada penghujungnya, dan satu kelulusan. Setiap satu menunjukkan rupa lulus dan gagal.</p>\n\n<h2>Untuk pembangun</h2>\n<p>Pemapar menggunakan semakan yang sama seperti <code>verifyTrail</code> dalam SDK. Untuk satu mesej secara terperinci, gunakan <a href=\"/checker.html\">penyemak</a>.</p>",
+  "faq": [
+    [
+      "Adakah fail saya dimuat naik?",
+      "Tidak. Semakan berjalan dalam pelayar anda. Hanya id kunci dicari, dan pautan kongsi menyimpan fail selepas #, yang tidak dihantar oleh pelayar."
+    ],
+    [
+      "Apa yang boleh dibukanya?",
+      "Fail jejak (satu rekod setiap baris), bundle JSON dengan rekod dan kunci, kelulusan, atau mesej bertandatangan dalam hex atau base64."
+    ],
+    [
+      "Adakah ia memaparkan nilai tersembunyi?",
+      "Tidak. Nilai yang ditandatangani ejen hanya sebagai cap jari kekal tersembunyi."
+    ],
+    [
+      "Bolehkah saya menyemak terhadap kunci saya sendiri?",
+      "Ya. Tampal kunci awam ML-DSA-44 untuk menyemak jejak sebelum kuncinya didaftarkan. Kunci yang dipin tiada status pembatalan."
+    ]
+  ]
+}

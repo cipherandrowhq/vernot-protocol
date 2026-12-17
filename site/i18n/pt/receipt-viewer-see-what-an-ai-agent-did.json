@@ -1,0 +1,27 @@
+{
+  "title": "O visualizador de recibos: veja o que um agente de IA fez, sem código",
+  "seoTitle": "Visualizador de recibos do VERNOT: abra no navegador o histórico assinado de um agente de IA",
+  "description": "Abra um histórico do VERNOT, uma aprovação ou uma mensagem assinada no navegador e leia em palavras simples: cada passo, quem aprovou, qual modelo rodou e se todas as assinaturas valem. Nada é enviado.",
+  "summary": "Para quem precisa ler o histórico, não escrever o código.",
+  "tldr": "<p>Um histórico assinado é uma prova, mas é um arquivo de registros que a maioria das pessoas não consegue ler. O <a href=\"/receipts.html\">visualizador de recibos</a> do vernot.dev abre um histórico, uma aprovação ou uma única mensagem assinada e a explica: cada passo que o agente deu, a aprovação ou a recusa de cada pessoa, o modelo no qual o agente assinou e se as assinaturas, a ordem e o registro de fechamento são válidos. A verificação acontece no seu navegador e o arquivo nunca é enviado.</p>",
+  "body": "\n<h2>O que ele mostra</h2>\n<ul>\n<li><strong>Quem fez o quê.</strong> Cada passo assinado, em ordem: as ferramentas usadas, o que voltou e a resposta.</li>\n<li><strong>Quem aprovou.</strong> Cada sim ou não, como a pessoa confirmou e a única ação que ele cobre.</li>\n<li><strong>Qual modelo.</strong> O modelo e a versão assinados em cada passo. Os prompts aparecem apenas como impressões digitais.</li>\n<li><strong>Se vale.</strong> Cada assinatura, a ordem, um registro de fechamento para provar que nada foi cortado e os recibos, quando anexados.</li>\n</ul>\n\n<h2>Teste os exemplos</h2>\n<p>A página traz cinco: um pagamento aprovado, um histórico editado depois de assinado, uma ferramenta que rodou depois de um não, um histórico sem o final e uma aprovação isolada. Cada um mostra como é uma aprovação e como é uma falha.</p>\n\n<h2>Para desenvolvedores</h2>\n<p>O visualizador usa as mesmas verificações do <code>verifyTrail</code> no SDK. Para ver uma mensagem em detalhe, use o <a href=\"/checker.html\">verificador</a>.</p>",
+  "faq": [
+    [
+      "Meu arquivo é enviado?",
+      "Não. A verificação roda no seu navegador. Só os ids das chaves são consultados, e um link de compartilhamento guarda o arquivo depois do #, que os navegadores não enviam."
+    ],
+    [
+      "O que ele consegue abrir?",
+      "Um arquivo de histórico (um registro por linha), um pacote JSON com registros e chaves, uma aprovação ou uma mensagem assinada em hex ou base64."
+    ],
+    [
+      "Ele mostra valores ocultos?",
+      "Não. Os valores que o agente assinou apenas como impressões digitais continuam ocultos."
+    ],
+    [
+      "Posso verificar com a minha própria chave?",
+      "Sim. Cole uma chave pública ML-DSA-44 para verificar um histórico antes de a chave ser registrada. Uma chave fixada não tem status de revogação."
+    ]
+  ],
+  "src": "f8feb83adeca"
+}

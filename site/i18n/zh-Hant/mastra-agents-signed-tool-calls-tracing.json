@@ -1,0 +1,31 @@
+{
+ "src": "49bbbe3d8751",
+ "title": "為 Mastra 工具呼叫產生簽章收據，並連結到 Mastra 的工具 span",
+ "seoTitle": "附簽章 VERNOT 收據與追蹤 ID 的 Mastra 代理",
+ "description": "一個包裝器以 VERNOT 為 Mastra 代理執行的每次工具呼叫與結果簽章，並把每份收據與 Mastra 的 tool_call span 或 OpenTelemetry span 雙向連結。",
+ "summary": "Mastra 追蹤向您的團隊顯示執行了哪些工具。每次工具呼叫一份簽章收據，讓無法讀取您追蹤的人也能看到這一點。",
+ "tldr": "<p>用 <code>vernotMastraTools</code> 包裝您交給 Mastra 代理的工具。每次呼叫在工具執行前、每個結果在執行後，都會以代理的金鑰簽入一條以雜湊串接的軌跡。工具的 span ID 與 Mastra 的 tool call id 寫入簽章，收據 ID 寫回 span。開啟 Mastra 追蹤時，這是 Mastra 自己的 <code>tool_call</code> span；未開啟時，則是一個 OpenTelemetry span。不需修改您的工具。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>內容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">每個已簽章的呼叫與結果內部</th><td><code>vernot.trace_id</code> 與 <code>vernot.span_id</code>（工具的 span）、<code>vernot.tool_call_id</code>、<code>vernot.mastra_agent_id</code> 與 <code>vernot.mastra_run_id</code></td></tr>\n<tr><th scope=\"row\">開啟 Mastra 追蹤</th><td>Mastra 自己的 <code>tool_call</code> span。vernot 資訊寫入其中繼資料：<code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、收據 ID</td></tr>\n<tr><th scope=\"row\">關閉 Mastra 追蹤，開啟 OpenTelemetry</th><td>您目前作用中 span 下的一個 <code>execute_tool &lt;name&gt;</code> span，帶有 <code>gen_ai.tool.call.id</code> 與相同的 vernot 屬性</td></tr>\n<tr><th scope=\"row\">盡力而為的戳記</th><td>工具從不等待；每份收據都以工具 span 下的一個 <code>vernot.receipt</code> span 送達</td></tr>\n<tr><th scope=\"row\">送往 VERNOT Cloud</th><td>盲戳記：金鑰 ID、一個 64 位元組摘要與簽章。不含 trace id，不含工具參數</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>Mastra 的追蹤顯示了什麼</h2>\n<p>設定可觀測性後，Mastra 會為每次代理執行記錄一棵 span 樹：執行本身、每個模型步驟，以及每個工具的一個 <code>tool_call</code> span，其中帶有模型的 tool call id。它把該 span 以 <code>context.tracingContext.currentSpan</code> 的形式交給工具。這讓您的工程師知道執行了什麼。無法讀取您追蹤儲存區的客戶或稽核人員，只能相信您的說法。</p>\n\n<h2>一個包裝器，雙向連結</h2>\n<p class=\"note\">這些輔助函式已在 TypeScript 與 Python SDK 原始碼中，將隨下一個 SDK 版本發布。它們尚未上架 npm 或 PyPI；已發布的版本是 0.3.0。</p>\n<pre><code>import { Agent } from &quot;@mastra/core/agent&quot;;\nimport { Mastra } from &quot;@mastra/core/mastra&quot;;\nimport { Observability } from &quot;@mastra/observability&quot;;\nimport { Stamper, Trail, vernotMastraTools }\n  from &quot;@vernotprotocol/sdk&quot;;\n\nconst stamper = new Stamper({\n  apiUrl: &quot;https://api.vernot.dev&quot;,\n  apiKey: process.env.VERNOT_API_KEY!,\n});\nconst trail = new Trail({ identity, peers: [] },\n  { stamper, stamp: &quot;required&quot; });\n\nconst agent = new Agent({\n  id: &quot;weather&quot;, name: &quot;Weather&quot;,\n  instructions: &quot;Answer with the weather.&quot;,\n  model,\n  tools: vernotMastraTools({ getWeather }, trail),\n});\nconst mastra = new Mastra({\n  agents: { agent },\n  observability: new Observability({\n    configs: { app: { serviceName: &quot;app&quot;, exporters } },\n  }),\n});\nawait mastra.getAgent(&quot;agent&quot;).generate(&quot;Weather in Paris?&quot;);\nawait trail.flush();</code></pre>\n<p>Mastra 呼叫每個工具的 <code>execute(input, context)</code>。包裝器從 <code>context.agent.toolCallId</code> 讀取 tool call id，從 <code>context.tracingContext.currentSpan</code> 讀取 span。它以該 span 的 trace id 與 span id 為呼叫簽章、執行工具、為結果或錯誤簽章，並把 trail id、兩筆紀錄的雜湊與收據 ID 寫入 span 的中繼資料。從 span 可以找到收據；從收據可以找到 span。</p>\n<p>採用盡力而為的戳記方式時，VERNOT Cloud 回應時工具 span 通常已經結束，因此每份收據都以其下一個小的 <code>vernot.receipt</code> 事件 span 送達。在簡短腳本中，請在 <code>trail.flush()</code> 之後呼叫 <code>flushMastraReceiptSpans()</code>。</p>\n<p>沒有 Mastra 追蹤時，包裝器會在目前作用中的 span 下自行啟動一個 <code>execute_tool &lt;name&gt;</code> OpenTelemetry span，在其中執行工具，並以同樣的方式連結該 span。</p>\n\n<h2>我們如何測試</h2>\n<p>測試執行一個真實的 <code>@mastra/core</code> 1.89.0 <code>Agent</code>，其工具由 <code>createTool</code> 建立，底層是一個腳本化的 AI SDK v2 模型，它要求一次工具呼叫後作答。沒有呼叫任何模型。一個假的 VERNOT Cloud 回應戳記請求。使用真實的 OpenTelemetry SDK 時，測試檢查簽章的 trace id 與 span id 與 <code>execute_tool</code> span 相符、其父 span 是呼叫端的 span、收據 ID 落在該 span 上（必須加蓋戳記）或 <code>vernot.receipt</code> 子 span 上（盡力而為）、拋出例外的工具被簽章為錯誤且錯誤傳達到模型，以及戳記是盲戳記且不含 trace id。使用 <code>@mastra/observability</code> 1.25.1 及其 <code>TestExporter</code> 時，測試在 Mastra 自己的 <code>tool_call</code> span 及其 <code>vernot.receipt</code> 事件 span 上檢查同樣的連結。</p>\n\n<h2>限制</h2>\n<ul>\n<li>span 不是證明。簽章紀錄及其收據才是；span 只是指向它們。</li>\n<li>只有工具會被簽章。模型呼叫不會，最終回答只有在您呼叫 <code>trail.output</code> 時才會簽章。</li>\n<li>Mastra span 結束後無法再加入中繼資料，這就是盡力而為的收據以事件 span 形式送達的原因。</li>\n<li>尚未測試：Mastra 的 OpenTelemetry 橋接與匯出器、工作流程、MCP 工具，以及會暫停再恢復的工具。</li>\n<li><code>@mastra/observability</code> 測試只在安裝了該套件的地方執行；它還不是 SDK 的開發相依套件。</li>\n</ul>\n<p>前一篇：<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">為什麼可觀測性日誌在爭議中站不住腳</a>。</p>\n<h2>與我們合作</h2>\n<p>正在開發支付、貨運或醫療領域的代理？我們為 2027 年第一季招募少數設計夥伴。前 3 位設計夥伴可免費進行試辦整合審查（通常為 $4,900），以換取回饋與一段簡短推薦語。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申請試辦</a>。</p>",
+ "faq": [
+  [
+   "我需要 Mastra 追蹤嗎？",
+   "不需要。沒有它時，若存在 @opentelemetry/api 與 tracer provider，包裝器會啟動一個 execute_tool OpenTelemetry span；否則使用環境中的 TRACEPARENT；再否則就在不含 trace id 的情況下簽章。"
+  ],
+  [
+   "必須加蓋戳記會讓工具停止嗎？",
+   "會。若呼叫無法加蓋戳記，execute 會在您的工具執行前拋出例外，Mastra 會把一個工具錯誤交給模型。"
+  ],
+  [
+   "trace id 會送到 VERNOT Cloud 嗎？",
+   "使用預設的盲戳記時不會。包裝器會拒絕 stamper 傳送完整訊息的軌跡，除非您設定 allowTraceIdsToCloud。"
+  ],
+  [
+   "它會 import Mastra 嗎？",
+   "不會。它讀取工具的 execute 與 Mastra 傳入的 context，因此 SDK 不相依於 Mastra。包裝後的工具仍是 Mastra 的 Tool 類別。"
+  ],
+  [
+   "我今天就能用嗎？",
+   "包裝器已在 SDK 原始碼中，將隨下一個版本發布；npm 上的 0.3.0 還沒有它。"
+  ]
+ ]
+}

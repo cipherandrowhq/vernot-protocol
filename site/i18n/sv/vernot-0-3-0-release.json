@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: batch- och strömstämpling, vittneskontroller och en striktare verify",
+  "seoTitle": "VERNOT 0.3.0 släpps: batch- och strömstämpling, vittne och monitor, offline verify, fyra striktare anrop",
+  "description": "VERNOT 0.3.0 finns på npm och PyPI. Det lägger till stämpling av ett meddelande ur en batch eller ström, valfria vittnes- och monitorkontroller för kvittologgen, Python-kommandot vernot verify och stämplar som är säkra att skicka om. Fyra anrop vägrar nu indata som 0.2.x godtog.",
+  "summary": "Inget meddelande- eller kvittoformat har ändrats. Fyra anrop blev striktare, och kvittologgen kan nu kontrolleras för en delad vy.",
+  "tldr": "<p>VERNOT 0.3.0 är publicerat på npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) och PyPI (<code>vernot</code>). Det ändrar inget meddelande- eller kvittoformat, och varje kvitto som utfärdats tidigare går fortfarande att verifiera. Det lägger till stämpling av ett meddelande ur en batch eller ström, valfria vittnes- och monitorkontroller för kvittologgen, Python-kommandot <code>vernot verify</code> och en <code>Idempotency-Key</code> så att en omskickad stämpel faktureras en gång. Fyra anrop vägrar nu indata som 0.2.x godtog, så läs uppgraderingsnoteringarna först.</p>",
+  "body": "\n<h2>Vad som är nytt</h2>\n<ul>\n<li><b>Batch- och strömstämpling.</b> Stämpla ett meddelande ur en batch eller en ström som ett eget kvitto. Se <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">att stämpla ett meddelande ur en batch eller ström</a>.</li>\n<li><b>Vittnes- och monitorkontroller, valfria.</b> Ett vittne medsignerar kvittologgens checkpoints bara om var och en bygger vidare på den förra, och en monitor rapporterar två olika vyer av samma loggstorlek. Se <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">att fånga en delad vy av kvittologgen</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Kontrollerar kvitton offline från filer du sparat. Se <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">att verifiera utan VERNOT Cloud</a>.</li>\n<li><b>Stämplar som tål omsändning.</b> En stämpel som skickas om efter ett förlorat svar, eller signeras igen efter en krasch, faktureras en gång.</li>\n<li><b>Gatewayns wire-logg och kö.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> lägger till varje stämplad wire i en fil du äger, och en stämpel som misslyckas för att VERNOT Cloud är upptaget görs om i bakgrunden.</li>\n</ul>\n\n<h2>Vad som blev striktare</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Anrop</th><th scope=\"col\">Nu</th></tr></thead><tbody>\n<tr><td>Blind stämpel av ett meddelande med ett kompakt 48-bitars id</td><td>Vägras med <code>blind_low_entropy_id</code>. En blind digest av ett gissningsbart meddelande är gissningsbar. SDK:ernas egna id:n har 128 slumpmässiga bitar</td></tr>\n<tr><td>TypeScript-heltal över 2^53 - 1</td><td>Vägras med <code>not_ijson</code> i stället för att avrundas. Skicka 64-bitars antal och id:n som decimala strängar</td></tr>\n<tr><td>Problemsträngar i trail</td><td>Börjar med en kod (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Matcha på koden</td></tr>\n<tr><td><code>verify</code> utan angiven avsändare</td><td>Returnerar <code>verified: false</code> med <code>sender_mismatch</code>. Ange <code>from</code>, eller <code>anySender: true</code> för ett relä, som är verifierat men aldrig åtgärdbart</td></tr>\n</tbody></table></div>\n<p>Stegen finns i <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>, och varje ändring finns i <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">ändringsloggen</a>.</p>\n\n<h2>Vad som inte ändrades</h2>\n<p>Ingen NQ-, SJ- eller kvittobyte har ändrats, och de frysta formatvektorerna är oförändrade. Faktureringen räknar fortfarande stämpelförfrågningar, och en stämpels tid är när VERNOT Cloud först såg meddelandet, inte när arbetet utfördes. Se <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">vad en stämpel bevisar</a>.</p>\n<p class=\"small\">VERNOT är ännu inte på 1.0 och har bara haft intern granskning, ännu ingen extern revision.</p>",
+  "faq": [
+    [
+      "Måste jag uppgradera?",
+      "Nej. Inget som verifierar nu slutar verifiera, och inget wire-format har ändrats. Uppgradera för de nya funktionerna, eller när du vill ha de striktare kontrollerna."
+    ],
+    [
+      "Vad går sönder när jag uppgraderar från 0.2.x?",
+      "Fyra anrop vägrar indata de tidigare godtog: en blind stämpel av ett meddelande med ett gissningsbart 48-bitars id (blind_low_entropy_id), ett TypeScript-heltal över 2^53 - 1 (not_ijson), problemsträngar i trail som nu börjar med en kod, och verify utan angiven avsändare (sender_mismatch). Det mesta av koden behöver ingen ändring."
+    ],
+    [
+      "Finns det ett TypeScript-kommando vernot?",
+      "Nej. Kommandot vernot verify finns i Python-paketet. I TypeScript kontrollerar verifyReceipt ett kvitto."
+    ],
+    [
+      "Är VERNOT 1.0?",
+      "Nej. VERNOT är ännu inte på 1.0 och har bara haft intern granskning, ännu ingen extern revision."
+    ]
+  ]
+}

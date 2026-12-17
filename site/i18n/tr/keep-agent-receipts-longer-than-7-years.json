@@ -1,0 +1,27 @@
+{
+  "src": "cf77156a3e61",
+  "title": "Yapay zekâ ajanı makbuzlarınızı 25 yıla kadar saklayın",
+  "seoTitle": "Yapay zekâ ajanı denetim makbuzlarını 7 yıldan uzun saklayın: kilitli arşiv saklama",
+  "description": "VERNOT Cloud her makbuzu en az 7 yıl saklar. Enterprise hesaplar kendilerininkini 25 yıla kadar, kimsenin erken silemeyeceği kilitli bir arşiv kopyasında saklayabilir. Her ek yıl için ayda 1M damga başına $2.",
+  "summary": "Makbuzlarınızın 8 ile 25 yıl için ayrı, kilitli bir kopyası; fiyatı yaptığınız damgalara ve seçtiğiniz yıllara göre belirlenir.",
+  "tldr": "<p>Her VERNOT Cloud hesabı makbuzlarını en az 7 yıl saklar. Enterprise hesaplar bunu 8 ile 25 arasında herhangi bir tam yıl sayısına çıkarabilir. Makbuzlarınızı seçtiğiniz yıllar boyunca kilit altında ikinci bir arşive kopyalarız. 7. yıldan sonraki her yıl için ayda 1M damga başına $2 tutar, ayda en az $50, damgalarınızla birlikte faturalanır. Kilit kısaltılamaz veya erken kaldırılamaz; hesabınızı silseniz bile.</p>",
+  "body": "\n<h2>Neden 7 yıldan fazla</h2>\n<p>Bazı kayıtlar yedi yıllık varsayılandan uzun yaşar: uzun sözleşmeler, finans ve sigorta uyuşmazlıkları, düzenlenen sektörler. Bir makbuz yalnızca uyuşmazlık geldiğinde hâlâ duruyorsa işe yarar.</p>\n\n<h2>Nasıl çalışır</h2>\n<ul>\n<li>Bir Enterprise hesabın sahibi, panoda \"Keep receipts longer\" altında 8 ile 25 yıl arasında seçim yapar.</li>\n<li>Her saat, hesabınızın yeni makbuzları o yıllar için kilitli ayrı bir arşiv klasörüne kopyalanır.</li>\n<li>Her ay faturanıza tek bir saklama satırı eklenir: yapılan damgalar, çarpı ek yıllar, çarpı 1M başına $2, en az $50.</li>\n</ul>\n\n<h2>Geri alınamayanlar</h2>\n<p>15 yıl için konan bir kilit 15 yıl kalır. Ayarı düşürürseniz sonraki damgalar yeni sayıyı kullanır, zaten kilitlenmiş olanlar kilitli kalır. Hesabınızı silerseniz silebildiğimizi sileriz, ama kilitli makbuzlar tarihlerine kadar kalır. Hash saklarlar, asla mesaj metni saklamazlar.</p>\n<p>Sade bir dille yazıldı, henüz bir avukat tarafından incelenmedi.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değildir ve yalnızca iç incelemelerden geçmiştir, dış denetimi yoktur. ML-DSA-44 ile imzalar.</p>",
+  "faq": [
+    [
+      "Tam olarak ne daha uzun saklanır?",
+      "Damgalarınızın makbuz yaprakları: hash'ler, anahtar kimlikleri, sonuçlar ve zamanlar. Asla mesaj metni, adlar veya e-posta adresleri. Ana depolamamızın dışında kilitli bir arşive kopyalanırlar."
+    ],
+    [
+      "Sonradan kısaltabilir veya kayıtları silebilir miyim?",
+      "Hayır. Kilit bir uyumluluk modu kilididir: ne biz ne de bulut hesabı sahibimiz kayıtları tarihten önce kaldırabilir. Ayarı düşürmek yalnızca sonraki damgaları değiştirir ve hesabınızı silmek kilitli makbuzları silmez. Hizmetin amacı budur."
+    ],
+    [
+      "Nasıl faturalanır?",
+      "Ayda bir, damgalarınızla birlikte kendi satırı olarak: o ay yapılan damgalar, çarpı 7'den sonraki yıllar, çarpı 1M başına $2, ayda en az $50. Yalnızca Enterprise hesaplar satın alabilir."
+    ],
+    [
+      "Açmadan önce yaptığım damgaları kapsar mı?",
+      "Hayır. Ayarladığınız günden itibaren yapılan damgaları kapsar. Her şey yine de 7 yıl saklanır."
+    ]
+  ]
+}

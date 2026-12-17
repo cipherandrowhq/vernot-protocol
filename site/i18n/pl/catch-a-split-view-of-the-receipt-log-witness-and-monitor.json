@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Wykryj rozdzielony widok logu potwierdzeń: świadkowie i darmowy publiczny monitor",
+  "seoTitle": "Wykrywanie rozdzielonego widoku logu przejrzystości: kontrasygnowanie świadka VERNOT i darmowy publiczny monitor checkpointów",
+  "description": "Log może pokazać dwóm klientom dwie różne historie. VERNOT 0.3.0 dodaje świadka, który kontrasygnuje tylko spójne checkpointy, monitor checkpointów zgłaszający dwa widoki tego samego rozmiaru oraz opcje klienta do ich użycia. Co wykrywają, a czego nie.",
+  "summary": "Podpisany checkpoint mówi, co log pokazał tobie. Świadek i monitor sprawdzają, czy pokazał wszystkim to samo.",
+  "tldr": "<p>Log potwierdzeń podpisuje checkpointy. Nieuczciwy log mógłby podpisać dwa różne checkpointy tego samego rozmiaru i pokazać każdy innemu klientowi. Świadek kontrasygnuje checkpoint tylko jako rozszerzenie ostatniego, który kontrasygnował, i odrzuca drugi checkpoint tego samego rozmiaru z innym korzeniem. Monitor przyjmuje podpisane checkpointy, które pokazano klientom, także te nigdy niezakotwiczone, i zgłasza <code>equivocation</code>, gdy dwa widoki tego samego rozmiaru się różnią. VERNOT 0.3.0 ma jedno i drugie jako kod, a VERNOT Cloud prowadzi darmowy publiczny monitor. Nic się dla ciebie nie zmienia, dopóki nie włączysz kontroli.</p>",
+  "body": "\n<h2>Problem</h2>\n<p>Podpisane checkpointy i dowody włączenia pokazują, że potwierdzenie jest w logu, który ci pokazano. Nie pokazują, że każdemu innemu klientowi pokazano ten sam log. Kotwice co godzinę pomagają, ale widok podany jednemu klientowi i nigdy niezakotwiczony jest niewidoczny.</p>\n\n<h2>Świadek</h2>\n<p>Serwer świadka (<code>WitnessService</code>, protokół add-checkpoint C2SP) kontrasygnuje checkpoint tylko wtedy, gdy rozszerza on ostatni kontrasygnowany. Odrzuca drugi checkpoint tego samego rozmiaru z innym korzeniem, zachowuje obie podpisane notatki jako dowód i zachowuje stan po restarcie. Klient może wtedy zażądać kontrasygnatury, zanim zaufa potwierdzeniu.</p>\n\n<h2>Monitor</h2>\n<p>Monitor checkpointów przyjmuje od klientów podpisane checkpointy, także te, które nigdy nie zostały zakotwiczone. Sprawdza podpis logu, zanim cokolwiek zapisze, trzyma jeden checkpoint na log i rozmiar i odpowiada <code>equivocation</code>, jeśli dwa widoki tego samego rozmiaru się różnią. Kod monitora jest otwarty. VERNOT Cloud prowadzi darmowy publiczny monitor pod <code>api.vernot.dev</code>, a <code>GET /api/vernot/trust-keys</code> podaje jego adres jako <code>monitor_url</code>.</p>\n\n<h2>Włącz to</h2>\n<ul>\n<li><b>Brama:</b> opcja <code>stamp.checkpoints</code>. <code>requireWitness</code> sprawia, że stempel kończy się odmową z <code>witness_missing</code>, <code>monitorUrl</code> przekazuje każdy nowy checkpoint monitorowi, a <code>onConflict: \"halt\"</code> zatrzymuje stemplowanie przy rozdzielonym widoku.</li>\n<li><b>CLI Pythona:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>Zestaw MCP:</b> ustaw <code>VERNOT_MONITOR_URL</code>, a pojawi się narzędzie <code>vernot_report_checkpoint</code>.</li>\n</ul>\n\n<h2>Czego to nie robi</h2>\n<ul>\n<li>Monitor, któremu nigdy nie przekazano checkpointu, nie może go porównać. Im więcej klientów zgłasza, tym mniej miejsca ma log na kłamstwo.</li>\n<li>Świadek, który straci swój stan, musi być nowym świadkiem z nowym kluczem. To obowiązek operatora, a kod nie potrafi stwierdzić, że stan zgubiono, gdy klucz pozostał ten sam.</li>\n<li>VERNOT Cloud nie prowadzi jeszcze świadka dla osób trzecich, a postać potwierdzenia w COSE i SCITT to tylko projekt.</li>\n</ul>\n<p>Więcej: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">zewnętrzni świadkowie kontrasygnują checkpointy</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">weryfikacja bez VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Czym jest rozdzielony widok?",
+      "Log pokazuje jednemu klientowi checkpoint z jednym korzeniem, a drugiemu checkpoint tego samego rozmiaru z innym korzeniem. Każdy klient widzi prawidłowy podpis, więc żaden nie zauważy tego sam."
+    ],
+    [
+      "Czy VERNOT Cloud prowadzi świadka dla innych?",
+      "Jeszcze nie. Serwer świadka to otwarty kod, który możesz uruchomić ty lub inna strona. VERNOT Cloud prowadzi darmowy publiczny monitor."
+    ],
+    [
+      "Co widzi monitor?",
+      "Tylko podpisane checkpointy, które klienci zechcą mu przekazać. Trzyma po jednym na log i rozmiar, a jeśli dwa się różnią, zachowuje obie notatki jako dowód. Nie widzi wiadomości."
+    ],
+    [
+      "Czy to jest domyślnie włączone?",
+      "Nie. Nic się nie zmienia, dopóki nie włączysz tego w bramie, CLI lub zestawie MCP."
+    ],
+    [
+      "Czy czysty monitor dowodzi, że log jest uczciwy?",
+      "Nie. Dowodzi, że żadne dwa checkpointy, które dostał, się nie różnią. Widok, którego nigdy nie przekazano monitorowi, pozostaje niewidoczny."
+    ]
+  ]
+}

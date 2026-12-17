@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Bir toplu veya akış mesajını damgalayın",
+  "seoTitle": "Bir VERNOT toplu veya akış mesajını damgalama: damga wire'ları, stampMany ve her mesajın maliyeti",
+  "description": "VERNOT 0.3.0, bir toplu (NB) veya akış (NS) mesajını kendi makbuzu olarak damgalayabilir. Kendi imzası olmayan bir akış karesi nasıl tasdik edilir ve stampMany ile stamp_many bunu nasıl gönderir.",
+  "summary": "Bir toplu mesaj zaten tek başına durur. Bir akış karesi için, bir kontrol noktasının imzaladığı zinciri taşıyan bir damga wire'ı gerekir.",
+  "tldr": "<p>Bir makbuz tek bir mesajı kapsar. Bir toplu mesaj (NB) kendi içinde eksiksiz tek bir wire'dır, bu yüzden diğerleri gibi damgalanır. Bir akış karesinin (NS) kendi imzası yoktur, yalnızca sonraki bir kontrol noktasının imzaladığı hash zinciri vardır; bu yüzden gönderen, kontrol noktasını, karenin öncesindeki zincir değerini, kareyi ve ondan sonraki karelerin hash'lerini taşıyan bir akış damga wire'ı (<code>0x15 0x04</code>) oluşturur. Tasdik eden, zinciri kontrol noktası imzasına karşı denetler. <code>stampMany</code> (TypeScript) ve <code>stamp_many</code> (Python) istek başına en fazla 100 wire gönderir. Günlüğe kaydedilen her mesaj, faturalandırılan bir damgadır.</p>",
+  "body": "\n<h2>Bir akış karesi neden kendi wire'ına ihtiyaç duyar</h2>\n<p>Bir toplu mesaj (NB) başlığını, kapsama yolunu, toplu imzasını ve gövdesini taşır; bu yüzden tek başına durur ve her wire gibi tasdik edilir. Bir akış karesi (NS) böyle değildir. Kendi imzası yoktur, yalnızca sonraki bir kontrol noktasının imzaladığı hash zinciri vardır.</p>\n<p>Bir kareyi damgalamak için gönderen bir akış damga wire'ı oluşturur, <code>0x15 0x04</code>: imzalı kontrol noktası, karenin dizini, ondan önceki zincir değeri, kare gövdesi ve kontrol noktasının kare sayısına kadar sonraki her karenin SHA-256'sı. Bir kareyi, kendisinde veya kendisinden sonra gelen ilk kontrol noktası kapsar.</p>\n\n<h2>Tasdik edenin denetledikleri</h2>\n<ol>\n<li>Anahtar ML-DSA-44'tür ve kaydı biçimleri arasında <code>NS</code> değerini listeler.</li>\n<li>Açık anahtarın SHA-256'sı, kontrol noktasının anahtar kimliğine eşittir.</li>\n<li>Kontrol noktası imzası doğrulanır.</li>\n<li>Karenin öncesindeki zincir değerinden ve sonraki hash'lerden yeniden hesaplanan zincir, kontrol noktasındaki zincire eşittir.</li>\n<li>Kare çözülür, bir eylem türü değildir ve zamanı akışın başlangıcından 30 saniye öncesinden daha erken değildir.</li>\n</ol>\n<p>Kareyi, dizinini, sonraki bir kareyi veya kontrol noktasını değiştirirseniz zincir ya da imza başarısız olur. Makbuz geçmişi kaydeder, eylem izni vermez: tekrar oynatma kontrollerini veya akış durumunu çalıştırmaz.</p>\n\n<h2>Gönderin</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Bir istekte en fazla 100 wire gider; fazlası sırayla birkaç istek olarak gider ve damgalanmayan ilkinde durur. Her yeni mesaj bir damgadır ve VERNOT Cloud'un zaten damgaladığı bir mesajın tekrarı, özgün makbuzunu döndürür.</p>\n\n<h2>Sınırlar</h2>\n<ul>\n<li><code>stamp-many</code> bir VERNOT Cloud rotasıdır. Açık kod wire'ları oluşturur ve faturalandırma hakkında hiçbir şeyi denetlemez.</li>\n<li>Damgaladığınız wire'ları saklayın. Bir makbuz yalnızca bir hash içerir ve bir akış damgası ancak kareyle birlikte denetlenebilir.</li>\n<li>Test vektörleri <code>test-vectors/vernot-stream-stamp.json</code> içindedir. Spesifikasyon, hâlâ taslak olan Bölüm 10.4.4'tür.</li>\n</ul>\n<p>Daha fazlası: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">bir damga neyi kanıtlar</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">ajanı engellemeden damgalama</a>.</p>",
+  "faq": [
+    [
+      "Bir toplu iş tek makbuz mu alır, yoksa mesaj başına bir makbuz mu?",
+      "Mesaj başına bir makbuz. Damgaladığınız bir toplu veya akışın her mesajı kendi makbuzudur ve günlüğe kaydedilen her mesaj faturalandırılan bir damgadır."
+    ],
+    [
+      "Bir akış karesi neden özel bir wire'a ihtiyaç duyar?",
+      "Bir karenin kendi imzası yoktur. Yetkisi, sonraki imzalı bir kontrol noktasının kapsadığı hash zincirinden gelir. Damga wire'ı, tasdik edenin akışın geri kalanı olmadan kareyi denetleyebilmesi için kontrol noktasını ve zinciri taşır."
+    ],
+    [
+      "Bir damga wire'ı kaç kareyi kapsayabilir?",
+      "Kare dizini ile kontrol noktasının kare sayısı arasındaki fark en fazla 256 olabilir; bu, akış biçiminin bekleyen sınırıdır."
+    ],
+    [
+      "İstekteki bir wire kötüyse ne olur?",
+      "Önce istek bütünüyle denetlenir. Tek bir kötü wire ya da hepsine yetmeyecek kadar az aylık kota, isteği reddeder ve hiçbir şey damgalanmaz."
+    ],
+    [
+      "stampMany arka planda kuyruğa mı alınır?",
+      "Hayır. VERNOT Cloud kullanılamıyorsa kullanılamıyor bildirir ve aynı wire'ları yeniden gönderirsiniz."
+    ]
+  ]
+}

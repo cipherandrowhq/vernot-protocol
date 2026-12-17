@@ -1,0 +1,19 @@
+{
+  "title": "Do hook before_call do SDK ao sidecar do gateway: quando migrar",
+  "seoTitle": "Hook before_call do VERNOT vs sidecar do gateway: quando o seu agente precisa de retenções, aprovações, kill e rollback",
+  "description": "Comece com o SDK grátis e o hook before_call. Migre para o sidecar do gateway quando precisar de retenções, aprovações, kill switch ou rollback. O que continua igual e o que muda.",
+  "summary": "Um caminho curto de assinar no seu app a aplicar regras em um gateway.",
+  "tldr": "<p>Comece no SDK: assine e carimbe cada chamada de ferramenta e use <code>before_call(name, args)</code> para recusar uma chamada com o seu próprio código. Quando precisar de retenções, aprovações assinadas, kill switch ou rollback, mova a aplicação das regras para o sidecar do gateway. Esses controles existem só no gateway, não no SDK. A migração muda para onde o agente envia as chamadas; as suas chaves e os seus carimbos continuam valendo.</p>",
+  "body": "\n<h2>1. Comece com o SDK</h2>\n<p>Instale o wrapper do seu framework e assine cada chamada. Use <code>before_call</code> para regras que você escreve em poucas linhas, como recusar uma ferramenta pelo nome.</p>\n<h2>2. Rode o sidecar em modo watch</h2>\n<p>Baixe-o em <b>Agent controls</b>, <b>Obter o sidecar</b>, inicie-o com o preset <code>watch</code> e passe um agente por ele. O watch decide e registra, mas não bloqueia nada, então você vê o que os controles fariam.</p>\n<h2>3. Aponte o agente para o gateway</h2>\n<p>O agente se conecta a <code>/out/&lt;route&gt;</code> no sidecar com o seu token e um header <code>vernot-session</code>. Um cliente MCP que mantém headers estáticos pode enviar a sessão e o id da aprovação em <code>params._meta</code>.</p>\n<h2>4. Passe para enforce</h2>\n<p>Troque o preset, liste as suas ferramentas por classe de efeito, nomeie os aprovadores e teste um kill com <code>vernot-gateway revoke</code>. Os controles básicos estão incluídos em todos os planos. Adaptadores de rollback, suas próprias chaves (BYOK) e assinatura da API são as partes pagas.</p>\n<h2>Limites</h2>\n<ul>\n<li>O rewind fica desligado a menos que você defina <code>undo.rollback</code> e cobre apenas gravações compatíveis do GitHub, Slack, Linear e HubSpot que passam pelo sidecar (Postgres no código). A retenção dura de 10 a 60 segundos. Não há undo em um clique.</li>\n<li>Chamadas que não passam pelo gateway não são controladas.</li>\n<li>Apenas revisões internas, ainda sem auditoria externa.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obter o sidecar</a></p>",
+  "faq": [
+    [
+      "O before_call pode reter uma chamada para aprovação?",
+      "Não. Ele roda o seu próprio código e pode recusar uma chamada lançando um erro ou devolvendo uma negação. Retenções, aprovações, kill e rollback são recursos do gateway."
+    ],
+    [
+      "Existe um adaptador pronto do before_call para o sidecar?",
+      "Não. Hoje você aponta o agente ou a ferramenta dele para a rota /out do sidecar. Não espere que o before_call chame o sidecar por você."
+    ]
+  ],
+  "src": "522bb7ba7277"
+}

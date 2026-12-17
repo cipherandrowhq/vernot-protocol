@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "OpenAI Agents、CrewAI、Google ADK、LlamaIndex、AutoGen 與 Vercel AI SDK 的簽章軌跡",
+  "seoTitle": "在 OpenAI Agents SDK、CrewAI、Google ADK、LlamaIndex、AutoGen 與 Vercel AI SDK 中簽署 AI 代理工具呼叫",
+  "description": "每個框架一行：每次工具呼叫、工具結果與最終答案都由代理的 ML-DSA-44 金鑰簽署、串接，並可選擇加戳。支援 OpenAI Agents、CrewAI、Google ADK、LlamaIndex、AutoGen 與 LangChain 的 Python 包裝層；Vercel AI SDK 的 TypeScript 包裝層。",
+  "summary": "保留您的框架。加一行，每次工具呼叫都會被簽署。",
+  "tldr": "<p>從 VERNOT 0.2.0 起，Python SDK 為 OpenAI Agents SDK、CrewAI、Google 的 Agent Development Kit、LlamaIndex、AutoGen 與 LangChain 提供一行包裝層，TypeScript SDK 則新增 Vercel AI SDK。每一個都把每次工具呼叫、工具結果與最終答案，記錄為簽章、串接的軌跡紀錄。搭配 <code>stamp=\"required\"</code>，其中多數會在工具呼叫無法加戳時，阻止該工具執行。</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>每一個都寫出相同的簽章軌跡格式，所以來自任何框架的軌跡都能用 <code>verify_trail</code> 檢查。CrewAI 的掛鉤作用於整個程序：安裝期間，它們會看到程序中的每個 crew。</p>\n\n<h2>TypeScript：Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>每個工具的 <code>execute</code> 都被包裝，所以呼叫在工具執行前就已簽署。沒有 <code>execute</code> 的工具直接通過。</p>\n\n<h2>簽署什麼</h2>\n<ul>\n<li>每次工具呼叫與其參數、每個結果或錯誤、框架有的話包括交接，以及最終答案。</li>\n<li>每筆紀錄都以雜湊指出前一筆，所以被丟棄或重新排序的紀錄會顯露出來。</li>\n<li>加上 <code>redactable=True</code>，就是簽署摘要而不是值，如<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">不含個資的稽核</a>所述。</li>\n</ul>\n<p>從 <code>pip install vernot</code> 或 <code>npx create-vernot-app my-agent --python</code> 開始。</p>",
+  "faq": [
+    [
+      "支援哪些框架？",
+      "Python：OpenAI Agents SDK、CrewAI、Google ADK、LlamaIndex、AutoGen AgentChat 0.4 及更新版本，以及 LangChain 與 LangGraph。TypeScript：Vercel AI SDK v5 及更新版本、LangChain.js 與 OpenAI Agents SDK。"
+    ],
+    [
+      "我需要改代理的程式碼嗎？",
+      "不需要。每個包裝層都是框架本來就支援的掛鉤、外掛、回呼或工具包裝層。"
+    ],
+    [
+      "它能阻止工具執行嗎？",
+      "可以，用 stamp=\"required\"，除了 AutoGen 之外的每個包裝層都行。AutoGen 是從它的訊息串流記錄的，無法在工具執行前阻止它；要做到這點，請用 signed_tool 包裝工具函式。"
+    ],
+    [
+      "我怎麼檢查軌跡？",
+      "Python 用 verify_trail，TypeScript 用 verifyTrail，離線，搭配代理的公開金鑰。"
+    ]
+  ]
+}

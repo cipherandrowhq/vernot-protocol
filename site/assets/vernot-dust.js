@@ -4,7 +4,8 @@
    Shared by the dashboard, the staff console and the sites.
    Use: const seed = VernotDust.sample(el); VernotDust.play({ seed, steps, origin, onCover, onDone });
    then VernotDust.progress(0..1, detail) as work moves and VernotDust.finish() when it is done.
-   opts.beatMs (1800 to 4800, default 4800) sets how long each shape holds before the next. */
+   opts.beatMs (1800 to 4800, default 4800) sets how long each shape holds before the next.
+   Motion, density, palette and timing follow scanDust.ts; under reduced motion no grains fly. */
 (() => {
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeIO = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -69,7 +70,13 @@ function readTheme() {
   const gray = resolveRGB("var(--soft, #6f6d68)") || [111, 109, 104];
   const accent = resolveRGB("var(--accent, #12805c)") || [18, 128, 92];
   const ash = [lerp(bg[0], white[0], 0.62) | 0, lerp(bg[1], white[1], 0.62) | 0, lerp(bg[2], white[2], 0.62) | 0];
-  return { bg, white, gray, accent, ash };
+  const dark = bg[0] * 0.3 + bg[1] * 0.59 + bg[2] * 0.11 < 110;
+  // Flight tints, as in scanDust: grains fade toward the ash while they fly, and grains bound for a green
+  // target fade toward a muted green instead, so the green region stays visible in the cloud. A bit dimmer in dark.
+  const teal = accent.map((v, i) => lerp(v, ash[i], 0.1) * (dark ? 0.82 : 1) | 0);
+  // Neutral grains in flight: a light grey-teal, as in the reference cloud (15 % lighter than the ash on light beds).
+  const fly = ash.map((v, i) => lerp(dark ? v : lerp(bg[i], white[i], 0.62 * 0.85), accent[i], 0.1) | 0);
+  return { bg, white, gray, accent, ash, teal, fly, dark };
 }
 // Shapes from pictures: any dark or green pixel becomes a grain; green pixels stay accent.
 const IMGS = {}, PTS = {};
@@ -80,9 +87,11 @@ function loadShape(key, src) {
   img.src = src;
 }
 // The VERNOT lockup: the Block V mark (as in assets/vernot-favicon.svg) beside the wordmark.
-function wordmark(ink = "#111", green = "#12805c") {
-  const c = document.createElement("canvas"); c.width = 640; c.height = 140;
+// Drawn on a 640 x 140 grid; scale > 1 makes a sharper copy for high density screens.
+function wordmark(ink = "#111", green = "#12805c", scale = 1) {
+  const c = document.createElement("canvas"); c.width = Math.round(640 * scale); c.height = Math.round(140 * scale);
   const o = c.getContext("2d"), k = 1.5, ox = 10, oy = 10;
+  o.scale(c.width / 640, c.height / 140);
   const cells = [[0, 0, 0], [66, 0, 0], [0, 16.5, 0], [66, 16.5, 0], [16.5, 33, 1], [49.5, 33, 1], [16.5, 49.5, 1], [49.5, 49.5, 1], [33, 66, 1]];
   for (const [x, y, g] of cells) { o.fillStyle = g ? green : ink; o.beginPath(); o.roundRect(ox + x * k, oy + y * k, 14 * k, 14 * k, 3.5 * k); o.fill(); }
   o.fillStyle = ink; o.font = "700 100px Hanken Grotesk, Inter, system-ui, sans-serif"; o.textBaseline = "middle"; o.fillText("VERNOT", 148, 74);
@@ -95,24 +104,72 @@ function picPoints(key) {
   const ow = 440, oh = Math.round(ow * img.height / img.width);
   const off = document.createElement("canvas"); off.width = ow; off.height = oh;
   const o = off.getContext("2d"); o.drawImage(img, 0, 0, ow, oh);
-  const d = o.getImageData(0, 0, ow, oh).data, raw = [];
-  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const d = o.getImageData(0, 0, ow, oh).data, ins = new Uint8Array(ow * oh), grn = new Uint8Array(ow * oh);
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, count = 0;
   for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
-    const i = (y * ow + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+    const j = y * ow + x, i = j * 4, r = d[i], g = d[i + 1], b = d[i + 2];
     const green = g > r + 30 && g > b + 10;
     if (d[i + 3] > 120 && (green || r + g + b < 330)) {
-      raw.push({ x, y, g: green });
+      ins[j] = 1; grn[j] = green ? 1 : 0; count++;
       if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
     }
   }
+  const at = (x, y) => x >= 0 && y >= 0 && x < ow && y < oh && ins[y * ow + x] === 1;
+  const edge = (x, y) => at(x, y) && (!at(x - 2, y) || !at(x + 2, y) || !at(x, y - 2) || !at(x, y + 2));
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY), all = [], rim = [];
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) if (at(x, y)) { const q = { x, y, g: grn[y * ow + x] === 1 }; all.push(q); if (edge(x, y)) rim.push(q); }
+  // Grains land on random ink pixels, as in scanDust. A solid picture (the round stamp) keeps mostly its outlines.
+  const solid = key !== "vernot" && count > 0.4 * bw * bh && rim.length;
+  const raw = solid ? Array.from({ length: 4000 }, (_, i) => { const L = i % 5 ? rim : all; return L[Math.random() * L.length | 0]; }) : all;
   for (let i = raw.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [raw[i], raw[j]] = [raw[j], raw[i]]; }
-  return PTS[key] = { raw, bw: Math.max(1, maxX - minX), bh: Math.max(1, maxY - minY), mx: minX + (maxX - minX) / 2, my: minY + (maxY - minY) / 2 };
+  return PTS[key] = { raw, bw, bh, mx: minX + bw / 2, my: minY + bh / 2 };
+}
+// The VERNOT lockup as dust, sampled from a mask drawn at the final size. The Block V's squares are filled with
+// airy dust (grains on random interior pixels, 48 % of all grains, all flying green); the wordmark letters are
+// hollow outlines, grains in a 1.25 px band just inside each edge, like the scanner's engraved lettering.
+const MARK_SHARE = 0.48, MARK_DENSITY = 0.2, BAND_DENSITY = 0.38; // grains per square px: about 55 % and 78 % cover
+function lockupTargets(n, cx, cy, targetW, maxH, P) {
+  const L = picPoints("vernot");
+  const k = Math.min(targetW / L.bw, maxH / L.bh), g = k * 440 / 640, SS = 2;
+  const c = wordmark("#000", "#0a0", g * SS), w = c.width, h = c.height;
+  const d = c.getContext("2d").getImageData(0, 0, w, h).data, ins = new Uint8Array(w * h);
+  for (let j = 0; j < w * h; j++) ins[j] = d[j * 4 + 3] > 140 ? 1 : 0;
+  const R = 1.25 * SS, ri = Math.ceil(R), offs = [];
+  for (let y = -ri; y <= ri; y++) for (let x = -ri; x <= ri; x++) if ((x || y) && x * x + y * y <= R * R) offs.push([x, y]);
+  const band = [], mark = [], markEnd = 140 * g * SS; // the V ends at x 130 on the 640 grid, the letters start at 148
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!ins[y * w + x]) continue;
+    const i = (y * w + x) * 4, q = { x: cx + x / SS - L.mx * k, y: cy + y / SS - L.my * k, g: d[i + 1] > d[i] + 40 };
+    // Mark grains sit at least 1 px inside a square, so the gaps between the squares stay open.
+    if (x < markEnd) { if (ins[y * w + x - SS] && ins[y * w + x + SS] && ins[(y - SS) * w + x] && ins[(y + SS) * w + x]) mark.push(q); continue; }
+    for (const [ox, oy] of offs) { const X = x + ox, Y = y + oy; if (X < 0 || Y < 0 || X >= w || Y >= h || !ins[Y * w + X]) { band.push(q); break; } }
+  }
+  if (!band.length || !mark.length) return picTargets("vernot", n, cx, cy, targetW, maxH, P);
+  // Both halves are dust of one grain: a fixed number of distinct landing spots per square px, picked at random
+  // (so gaps show, as in the scanner's lettering), each with a little jitter. The squares are a bit airier than the
+  // letters' thin band. Extra grains land on spots already taken, so the cloud keeps its full count and its green share.
+  const spots = (A, per, jit) => {
+    const k = clamp(Math.round(A.length / (SS * SS) * per), 1, A.length), o = [];
+    for (let i = 0; i < k; i++) { const p = A[Math.random() * A.length | 0]; o.push({ x: p.x + (Math.random() - 0.5) * jit, y: p.y + (Math.random() - 0.5) * jit, g: p.g }); }
+    return o;
+  };
+  // A phone's mark is half the size with the same grain, so it takes 1.5 x the spots to stay legible.
+  const dk = innerWidth < 640 ? 1.5 : 1, mk = spots(mark, MARK_DENSITY * dk, 1.2), bd = spots(band, BAND_DENSITY * dk, 0.6);
+  const nMark = Math.round(n * MARK_SHARE), out = [];
+  for (let i = 0; i < n; i++) {
+    const m = i < nMark, L = m ? mk : bd, j = m ? i : i - nMark, p = j < L.length ? L[j] : L[Math.random() * L.length | 0];
+    out.push({ x: p.x, y: p.y, c: p.g ? P.accent : P.white, t: m ? 1 : 0 });
+  }
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
 }
 function picTargets(key, n, cx, cy, targetW, maxH, P) {
   const L = picPoints(key);
   if (!L || !L.raw.length) return star4(cx, cy, targetW * 0.22, n, P.accent);
   const scale = Math.min(targetW / L.bw, maxH / L.bh), out = [];
-  for (let i = 0; i < n; i++) { const p = L.raw[i % L.raw.length]; out.push({ x: cx + (p.x - L.mx) * scale, y: cy + (p.y - L.my) * scale, c: p.g ? P.accent : P.white }); }
+  // The Cipher & Row mark flies and lands green, as in the scanner's lockup.
+  const allGreen = key === "cr";
+  for (let i = 0; i < n; i++) { const p = L.raw[i % L.raw.length], gr = allGreen || p.g; out.push({ x: cx + (p.x - L.mx) * scale, y: cy + (p.y - L.my) * scale, c: gr ? P.accent : P.white, t: gr ? 1 : 0 }); }
   return out;
 }
 function star4(cx, cy, r, n, col) {
@@ -206,6 +263,27 @@ function shieldTargets(n, cx, cy, r, P) {
   }
   return out;
 }
+// Line shapes (receipt, shield, magnifier, beam) as dust like the pictures: their strokes are drawn as a thick
+// mask, then grains land on random mask pixels with a little per grain jitter, so the line is grainy with gaps.
+function grainy(pts, P, thick) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of pts) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+  const pad = Math.ceil(thick) + 2, w = Math.ceil(x1 - x0) + pad * 2, h = Math.ceil(y1 - y0) + pad * 2;
+  // One mask per colour; where both cover a pixel, a grain takes green as often as the shape's own points do.
+  const mask = (green) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const o = c.getContext("2d"); o.fillStyle = "#000"; o.beginPath();
+    for (const p of pts) if ((p.c === P.accent) === green) { o.moveTo(p.x - x0 + pad + thick / 2, p.y - y0 + pad); o.arc(p.x - x0 + pad, p.y - y0 + pad, thick / 2, 0, 6.2832); }
+    o.fill(); return o.getImageData(0, 0, w, h).data;
+  };
+  const dk = mask(false), dg = mask(true), share = pts.filter((p) => p.c === P.accent).length / pts.length, px = [];
+  for (let j = 0; j < w * h; j++) if (dk[j * 4 + 3] > 140 || dg[j * 4 + 3] > 140) px.push(j);
+  if (!px.length) return pts;
+  return pts.map(() => {
+    const j = px[Math.random() * px.length | 0], k = dk[j * 4 + 3] > 140, g = dg[j * 4 + 3] > 140, gr = g && (!k || Math.random() < share);
+    return { x: x0 - pad + j % w + (Math.random() - 0.5) * 1.6, y: y0 - pad + (j / w | 0) + (Math.random() - 0.5) * 1.6, c: gr ? P.accent : P.white, t: gr ? 1 : 0 };
+  });
+}
 function sampleScanDust(root) {
   if (!root) return [];
   const P = readTheme();
@@ -243,10 +321,11 @@ function injectStyles() {
        During the dust the only interactive surface is the strip's CTAs. */
     #scandust-back{position:fixed;inset:0;z-index:9000;background:var(--desk,#faf9f6);opacity:0;pointer-events:auto;cursor:default}
     #scandust-cv{position:fixed;inset:0;z-index:9001;pointer-events:none}
+    #scandust-mark{position:fixed;z-index:9001;pointer-events:none;opacity:0}
     #scandust-strip{position:fixed;left:0;right:0;bottom:15%;display:flex;justify-content:center;z-index:9002;opacity:0;transform:translateY(10px);transition:opacity .55s ease, transform .55s cubic-bezier(.22,1,.36,1);pointer-events:none;padding:0 16px}
-    .sd-strip{display:flex;align-items:center;gap:11px;min-width:240px;max-width:min(420px,92vw);box-sizing:border-box;background:var(--bg,#fff);border:1px solid var(--rule,#e8e6e1);border-radius:999px;padding:7px 8px 7px 16px;box-shadow:0 12px 40px rgba(0,0,0,.10);font-family:inherit}
+    .sd-strip{display:flex;align-items:center;gap:11px;min-width:min(528px,100%);max-width:100%;box-sizing:border-box;background:color-mix(in srgb,var(--bg,#fff) 95%,transparent);border:1px solid var(--rule,#e8e6e1);border-radius:999px;padding:7px 8px 7px 16px;box-shadow:0 18px 50px rgba(0,0,0,.12);font-family:inherit}
     .sd-stat{width:15px;height:15px;flex:none;display:grid;place-items:center;color:var(--accent,#12805c)}
-    .sd-txt{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .sd-txt{flex:1;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .sd-txt b{color:var(--ink,#191918);font-weight:600}
     .sd-txt span{color:var(--soft,#6f6d68)}
     .sd-pct{font-family:var(--font-mono,monospace);font-size:11px;font-weight:600;color:var(--accent,#12805c);min-width:2.4em;text-align:right;flex:none}
@@ -261,26 +340,32 @@ function injectStyles() {
     .sd-pips i.on{background:var(--accent,#12805c)}
     .sd-pips i.cur{background:var(--accent,#12805c);box-shadow:0 0 7px var(--accent,#12805c)}
     .sd-div{width:1px;height:20px;background:var(--rule,#e8e6e1);flex:none}
-    .sd-add{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent,#12805c) 32%,transparent);background:color-mix(in srgb,var(--accent,#12805c) 10%,transparent);color:var(--accent,#12805c);font:600 11.5px inherit;cursor:pointer;pointer-events:auto}
+    .sd-add{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent,#12805c) 32%,transparent);background:color-mix(in srgb,var(--accent,#12805c) 10%,transparent);color:var(--accent,#12805c);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;pointer-events:auto}
     .sd-add:hover{background:color-mix(in srgb,var(--accent,#12805c) 18%,transparent)}
     .sd-qcount{font-family:var(--font-mono,monospace);font-size:9px;background:var(--accent,#12805c);color:var(--bg,#fff);border-radius:999px;padding:0 5px;height:14px;display:inline-flex;align-items:center;margin-left:1px}
-    .sd-cancel,.sd-back{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border-radius:999px;border:0;background:transparent;color:var(--soft,#6f6d68);font:600 11.5px inherit;cursor:pointer;pointer-events:auto}
-    .sd-cancel:hover,.sd-back:hover{color:var(--ink,#191918)}
+    .sd-cancel,.sd-back{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid var(--rule,#e8e6e1);background:transparent;color:var(--soft,#6f6d68);font-family:inherit;font-size:11.5px;font-weight:600;line-height:1;cursor:pointer;pointer-events:auto}
+    .sd-cancel:hover,.sd-back:hover{border-color:color-mix(in srgb,var(--ink,#191918) 30%,transparent);color:var(--ink,#191918)}
     .sd-sp{width:13px;height:13px;border:2px solid color-mix(in srgb,var(--accent,#12805c) 25%,transparent);border-top-color:var(--accent,#12805c);border-radius:50%;animation:sd-spin .7s linear infinite}
     @keyframes sd-spin{to{transform:rotate(360deg)}}
-    /* Mobile: the single-row pill can't fit spinner+meta+3 buttons on a narrow
-       viewport, so the right side (Back to upload / Cancel) ran off-screen. Let
-       it wrap into a centered rounded card and drop the non-essential divider
-       and per-page pips so the buttons stay fully reachable. */
-    #scandust-strip.ready .sd-cancel,#scandust-strip.ready .sd-div{display:none}
-    .sd-strip .sd-dots,.sd-strip .sd-div,.sd-strip .sd-pips,.sd-strip .sd-pct{display:none}
-    #scandust-strip{top:calc(42% + 92px);bottom:auto}
+    /* Ready keeps the strip's width and swaps its contents. */
+    #scandust-strip.ready .sd-cancel,#scandust-strip.ready .sd-div,#scandust-strip.ready .sd-back,#scandust-strip.ready .sd-add{display:none}
+    /* Phones: two rows at a readable size: the step on top, then one centred group: the percent, the step pips and
+       Cancel (a 32 px target). Ready keeps the same rows, with the percent and the filled pips centred. */
     @media (max-width:640px){
-      #scandust-strip{padding:0 12px}
-      .sd-strip{flex-wrap:nowrap;gap:8px}
-      .sd-dots{display:none}
-      .sd-div{display:none}
-      .sd-pips{display:none}
+      #scandust-strip{bottom:max(12%,calc(env(safe-area-inset-bottom,0px) + 16px));padding:0 12px}
+      .sd-strip{width:100%;flex-wrap:wrap;justify-content:center;gap:6px 14px;border-radius:18px;padding:10px 12px 8px}
+      .sd-txt{flex:1 1 calc(100% - 30px);font-size:13px}
+      .sd-pct{font-size:12px;min-width:0;text-align:center;line-height:32px}
+      .sd-pips{display:flex;gap:6px}
+      .sd-pips i{width:6px;height:6px}
+      .sd-cancel{min-height:32px;padding:0 14px;font-size:12px}
+      .sd-div,.sd-dots{display:none}
+    }
+    /* Reduced motion: the strip stands still; the spinner becomes a plain ring. */
+    @media (prefers-reduced-motion:reduce){
+      #scandust-strip{transition:opacity .3s ease;transform:none!important}
+      .sd-sp{animation:none;border-color:color-mix(in srgb,var(--accent,#12805c) 55%,transparent)}
+      .sd-dots i{animation:none;opacity:.6}
     }
   `;
   document.head.appendChild(s);
@@ -288,7 +373,7 @@ function injectStyles() {
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M20 6L9 17l-5-5"/></svg>';
 const SPIN = '<span class="sd-sp"></span>';
 const PLUS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-const XICON = '<span style="font-size:13px;line-height:1">\u2715</span>';
+const XICON = '<span aria-hidden="true" style="font-size:13px;line-height:1">\u2715</span>';
 const BACKICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
 const DEFAULT_BOOT_STEPS = [
   { label: "Initializing scanner", detail: "spinning up the secure sandbox" },
@@ -309,7 +394,7 @@ function updateScanDustProgress(prog, detail) {
   externalDetail = detail ?? null;
 }
 function purgeScanDustDom() {
-  for (const id of ["scandust-back", "scandust-cv", "scandust-strip"]) {
+  for (const id of ["scandust-back", "scandust-cv", "scandust-mark", "scandust-strip"]) {
     document.getElementById(id)?.remove();
   }
 }
@@ -332,6 +417,8 @@ function playScanDust(opts) {
   running = true;
   injectStyles();
   const vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  // Reduced motion: no flying grains; the cover, the crisp mark and the strip simply fade.
+  const still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const P = readTheme();
   const back = document.createElement("div");
   back.id = "scandust-back";
@@ -346,6 +433,8 @@ function playScanDust(opts) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const strip = document.createElement("div");
   strip.id = "scandust-strip";
+  strip.setAttribute("role", "status");
+  strip.setAttribute("aria-live", "polite");
   strip.innerHTML = `<div class="sd-strip"><span class="sd-stat">${SPIN}</span><span class="sd-txt"></span><span class="sd-pct">0%</span><span class="sd-dots"><i></i><i></i><i></i></span><span class="sd-pips">${steps.map(() => "<i></i>").join("")}</span><span class="sd-div"></span><input type="file" multiple class="sd-file" style="display:none"/>${opts.onAddFiles || opts.onAddFilesClick ? `<button class="sd-add">${PLUS} Add files</button>` : ""}${onBackToUpload ? `<button class="sd-back">${BACKICON} Back to upload</button>` : ""}<button class="sd-cancel">${XICON} Cancel</button></div>`;
   document.body.appendChild(back);
   document.body.appendChild(cv);
@@ -404,40 +493,56 @@ function playScanDust(opts) {
     if (pctEl) pctEl.textContent = pct + "%";
     if (dotsEl) dotsEl.classList.toggle("on", !ready && prepared >= 0.68);
     if (ready) {
+      const inner = strip.firstElementChild;
+      if (!strip.classList.contains("ready")) inner.style.width = inner.getBoundingClientRect().width + "px";
       strip.classList.add("ready");
       statEl.innerHTML = CHECK;
-      setStepText(opts.doneLabel || "Ready", opts.doneDetail || "");
+      setStepText(opts.doneLabel || "Ready", opts.doneDetail ? "\xB7 " + opts.doneDetail : "");
       pipEls.forEach((p) => p.className = "on");
     } else {
       statEl.innerHTML = SPIN;
       const s = steps[cur];
       const detail = externalDetail || s.detail || "";
-      setStepText(s.label, detail);
+      setStepText(s.label, detail ? "\xB7 " + detail : "");
       pipEls.forEach((p, i) => p.className = i < cur ? "on" : i === cur ? "cur" : "");
     }
   }
-  const A = opts.seed && opts.seed.length ? opts.seed : sampleScanDust(document.body);
-  const cx = vw / 2, cy = vh * 0.42, logoW = Math.min(340, vw * 0.32, vh * 0.62), R = logoW * 0.46;
+  let A = opts.seed && opts.seed.length ? opts.seed : sampleScanDust(document.body);
+  // A phone's smaller mark clumps past ~2600 grains, so keep a random 2600 of a bigger seed there.
+  if (innerWidth < 640 && A.length > 2600) A = A.map((g) => [Math.random(), g]).sort((x, y) => x[0] - y[0]).slice(0, 2600).map((x) => x[1]);
+  // Sizes as in scanDust; the VERNOT lockup is long and thin, so phones give it half the width to stay legible.
+  const cx = vw / 2, cy = vh * (vw < 640 ? 0.39 : 0.42), logoW = Math.max(Math.min(340, vw * 0.32, vh * 0.62), vw < 640 ? vw * 0.5 / 1.15 : 0), R = logoW * 0.46;
   const ox = opts.origin?.x ?? cx, oy = opts.origin?.y ?? cy;
   const originMaxDist = Math.hypot(Math.max(ox, vw - ox), Math.max(oy, vh - oy));
   const SHOCK_W = 90;
   if (!A.length) A.push({ x: cx, y: cy, c: P.gray });
-  const N = Math.max(opts.grains || 4200, A.length);
+  const N = Math.max(opts.grains || 2600, A.length);
   while (A.length < N) A.push({ ...A[Math.floor(Math.random() * A.length)] });
-  const LG = picTargets("vernot", N, cx, cy, logoW * 1.15, R * 0.9, P);
-  // The grains settle, then the crisp mark fades in on top so the moment ends on a clean logo.
-  const rgbS = (c) => "rgb(" + c.join(",") + ")";
-  const crisp = (() => { const L = picPoints("vernot"); if (!L) return null; const img = wordmark(rgbS(P.white), rgbS(P.accent)); const k = Math.min(logoW * 1.15 / L.bw, R * 0.9 / L.bh); const sw = 440 * k, sh = 440 * img.height / img.width * k; return { img, x: cx - L.mx * k, y: cy - L.my * k, w: sw, h: sh }; })();
-  let crispA = 0;
+  const LG = lockupTargets(N, cx, cy, logoW * 1.15, R * 0.9, P);
+  const STROKE = Math.max(6, logoW * 0.028); // the line shapes' stroke width, about the stamp icon's
+  // Reduced motion only: no grains fly. The formed mark (the same grains and colours as the hold frame) is
+  // drawn once on its own canvas, at full contrast, and simply cross-fades with the page.
+  const crisp = still ? (() => {
+    const el = document.createElement("canvas");
+    el.id = "scandust-mark"; el.width = vw * dpr; el.height = vh * dpr;
+    el.style.cssText = `left:0;top:0;width:${vw}px;height:${vh}px`;
+    const o = el.getContext("2d"); o.setTransform(dpr, 0, 0, dpr, 0, 0); o.globalAlpha = 0.92;
+    for (let i = 0; i < N; i++) {
+      const b = LG[i], sz = 0.5 + Math.pow(Math.random(), 1.9) * 0.95, hh = Math.max(1, Math.round(sz));
+      o.fillStyle = "rgb(" + b.c.join(",") + ")"; o.fillRect(Math.round(b.x) - hh, Math.round(b.y) - hh, hh * 2, hh * 2);
+    }
+    return { el };
+  })() : null;
+  if (crisp) document.body.insertBefore(crisp.el, strip);
   // Build only the shapes the sequence uses, once each: the picture shapes cost a getImageData.
   const MAKE = {
     logo: () => LG,
     cr: () => picTargets("cr", N, cx, cy, logoW * 1.1, R * 1.3, P),
     stamp: () => picTargets("stamp", N, cx, cy, R * 1.9, R * 1.9, P),
-    doc: () => docTargets(N, cx, cy, logoW * 0.62, R * 1.5, P),
-    beam: () => beamTargets(N, cx, cy, logoW * 0.62, R * 1.5, P),
-    glass: () => glassTargets(N, cx, cy, R * 0.92, P),
-    shield: () => shieldTargets(N, cx, cy, R * 0.82, P)
+    doc: () => grainy(docTargets(N, cx, cy, logoW * 0.62, R * 1.5, P), P, STROKE),
+    beam: () => grainy(beamTargets(N, cx, cy, logoW * 0.62, R * 1.5, P), P, STROKE),
+    glass: () => grainy(glassTargets(N, cx, cy, R * 0.92, P), P, STROKE),
+    shield: () => grainy(shieldTargets(N, cx, cy, R * 0.82, P), P, STROKE)
   };
   const SHAPES = {};
   const SEQ = opts.sequence && opts.sequence.length ? opts.sequence : ["logo", "cr", "stamp", "doc", "shield", "glass", "logo", "stamp"];
@@ -449,24 +554,58 @@ function playScanDust(opts) {
   const r0 = new Float32Array(N), th0 = new Float32Array(N), r1 = new Float32Array(N), th1 = new Float32Array(N), turn = new Float32Array(N), bAmp = new Float32Array(N);
   const sDist = new Float32Array(N), sUx = new Float32Array(N), sUy = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const a = A[i], b = LG[i % LG.length], s = seeds[i];
+    const a = A[i], b = LG[i], s = seeds[i];
     r0[i] = Math.hypot(a.x - cx, a.y - cy);
     th0[i] = Math.atan2(a.y - cy, a.x - cx);
     r1[i] = Math.hypot(b.x - cx, b.y - cy);
     th1[i] = Math.atan2(b.y - cy, b.x - cx);
+    // A gentle arc into place (a fraction of a turn) and a soft outward bloom on the way.
     turn[i] = (s > 0.5 ? 1 : -1) * (0.22 + s * 0.33);
-    bAmp[i] = 32 + s * 88;
+    bAmp[i] = (32 + s * 88) * (b.t ? 1.35 : 1); // green bound grains bloom wider, so the green mass is broad and soft
     const sx0 = a.x - ox, sy0 = a.y - oy;
     const sd = Math.hypot(sx0, sy0) || 1;
     sDist[i] = sd;
     sUx[i] = sx0 / sd;
     sUy[i] = sy0 / sd;
   }
-  const spreadReach = 0.14 * Math.min(vw, vh);
-  const spread = new Float32Array(N);
-  for (let i = 0; i < N; i++) spread[i] = (0.12 + Math.pow(seeds[i], 1.6) * 0.88) * spreadReach;
   const snapX = new Float32Array(N), snapY = new Float32Array(N);
   const _col = [0, 0, 0];
+  // scanDust's per grain spread: how far each grain breathes outward from its shape while the cloud floats.
+  // Mostly close, with a short tail, so the float is a loose, lumpy cloud around the shape, not a ring.
+  const spreadReach = 0.14 * Math.min(vw, vh);
+  const spread = new Float32Array(N);
+  for (let i = 0; i < N; i++) spread[i] = (0.12 + Math.pow(seeds[i], 1.6) * 0.88) * spreadReach * (LG[i].t ? 1.25 : 1);
+  // The cloud stays on screen: on a narrow or tall screen it is scaled about the centre so its width stays within
+  // ~0.75 x the viewport and its height in proportion: no clipped edges, no full height streams (wide screens are
+  // left as they were). A uniform scale keeps the cloud's own density, with no pile up at a border. The gather scales
+  // about the centre and eases back to full size as the grains land; the float does the same (see gF).
+  const tall = vh > vw * 1.2, XCAP = 0.375 * vw, YCAP = tall ? Math.max(0.55 * vw, 0.22 * vh) : Infinity;
+  // The scale comes from the gather's own path (its spiral turns height into width): the 98th percentile of how far
+  // the grains reach from the centre across the middle of the gather, plus room for the drift.
+  let gX = 1, gY = 1;
+  if (vw < 640 || tall) {
+    const ex = [], ey = [];
+    for (let i = 0; i < N; i++) {
+      let mx2 = 0, my2 = 0;
+      for (let lt = 0.3; lt < 0.85; lt += 0.1) {
+        const te = easeIO(lt), rr = lerp(r0[i], r1[i], te) + Math.pow(Math.sin(lt * Math.PI), 1.5) * bAmp[i];
+        const th = lerp(th0[i], th1[i], te) + turn[i] * Math.PI * Math.sin(lt * Math.PI);
+        mx2 = Math.max(mx2, Math.abs(Math.cos(th) * rr)); my2 = Math.max(my2, Math.abs(Math.sin(th) * rr));
+      }
+      ex.push(mx2); ey.push(my2);
+    }
+    const p98 = (E) => E.sort((a, b) => a - b)[Math.floor(E.length * 0.98)] + 30;
+    gX = Math.min(1, XCAP / p98(ex)); gY = Math.min(1, YCAP / p98(ey));
+  }
+  // While floating (the shape is not readable then) the whole cloud scales about the centre by one factor, back to
+  // full size as the next shape forms, so it stays a soft round blob.
+  const flo = spreadReach * 1.25 + 50, gF = vw < 640 || tall ? Math.min(1, XCAP / (logoW * 0.58 + flo), YCAP / (R + flo)) : 1;
+  // Re-gather after finish(): each grain sets off at its own moment and eases straight home, so the cloud keeps
+  // its spread and soft alpha while the mark fills in, instead of shrinking as one block.
+  const anX = new Float32Array(N), anY = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const a = Math.random() * 6.2831853, r = Math.sqrt(Math.random()); anX[i] = Math.cos(a) * r; anY[i] = Math.sin(a) * r; }
+  const rDelay = Float32Array.from({ length: N }, () => Math.random() * 0.45);
+  const tintOf = (t) => (t ? P.teal : P.fly);
   const RW = Math.max(95, Math.min(vw, vh) * 0.16);
   const wox = new Float32Array(N), woy = new Float32Array(N);
   const wvx = new Float32Array(N), wvy = new Float32Array(N);
@@ -490,14 +629,16 @@ function playScanDust(opts) {
   };
   window.addEventListener("pointermove", onPtr, { passive: true });
   window.addEventListener("pointerout", onPtrOut, { passive: true });
-  const T_DISSOLVE = 1500, T_READY = 1e3, T_OUT = 1e3;
+  const T_DISSOLVE = still ? 300 : 1500, T_READY = still ? 700 : 1100, T_OUT = 800, T_COVER = still ? 200 : 780;
+  // Ready: the cloud eases into the mark over R_FORMED ms, then the formed mark holds until the outro.
+  const R_FORMED = 700;
   const MORPH_MIN = 300;
   const MORPH_MAX = clamp(opts.morphMaxMs ?? 75e3, 75e3, 24e4);
   const MORPH_NOMINAL = Math.max(5200, steps.length * 900);
   let morphEndAbs = null;
   let finishRequested = false;
   let start = performance.now(), readyFired = false, coverFired = false, snapped = false, raf = 0, cancelled = false, finished = false;
-  let safety;
+  let safety, crispA = 0, lastMs = 0;
   function turb(i, mt, wild) {
     const amp = wild * (8 + 30 * (0.4 + seeds[i] * 0.8));
     const dx = Math.sin(mt * 2e-3 + phs[i]) * amp + Math.cos(mt * 8e-4 + phs[i] * 1.7) * amp * 0.5;
@@ -510,29 +651,34 @@ function playScanDust(opts) {
   function morphState(mt) {
     const beat = Math.floor(mt / BEAT);
     const f = (mt - beat * BEAT) / BEAT;
-    if (SEQ.length === 1) return { from: SHAPES[SEQ[0]], to: SHAPES[SEQ[0]], te: 0, motion: 0 }; // one mark: form once and hold
+    // scanDust's rhythm: hold, fling wide, float, then gather into the next shape at the end of the beat.
     let scatter;
-    // Hold each shape formed for about half the beat so it reads as a mark, not noise.
-    if (f < 0.3) scatter = 0;
-    else if (f < 0.44) scatter = easeIO((f - 0.3) / 0.14);
-    else if (f < 0.56) scatter = 1;
-    else if (f < 0.8) scatter = 1 - easeIO((f - 0.56) / 0.24);
+    if (f < 0.08) scatter = 0;
+    else if (f < 0.26) scatter = easeIO((f - 0.08) / 0.18);
+    else if (f < 0.72) scatter = 1;
+    else if (f < 0.92) scatter = 1 - easeIO((f - 0.72) / 0.2);
     else scatter = 0;
-    const te = easeIO(clamp((f - 0.5) / 0.3, 0, 1));
-    return {
-      from: SHAPES[SEQ[beat % SEQ.length]],
-      to: SHAPES[SEQ[(beat + 1) % SEQ.length]],
-      te,
-      motion: scatter
-    };
+    const te = easeIO(clamp((f - 0.68) / 0.28, 0, 1));
+    return { from: SHAPES[SEQ[beat % SEQ.length]], to: SHAPES[SEQ[(beat + 1) % SEQ.length]], te, motion: scatter };
   }
+  // scanDust's morph: lerp between the shapes, drift, and a radial bulge that peaks while the cloud floats.
+  // The drift is cut about 40 % while the shape is (nearly) formed, so a held shape barely wobbles.
+  function place(M, i, mt) {
+    const a = M.from[i], b = M.to[i];
+    const [dx, dy] = turb(i, mt, M.motion * (0.6 + 0.4 * M.motion));
+    let mxp = lerp(a.x, b.x, M.te) + dx, myp = lerp(a.y, b.y, M.te) + dy;
+    // Green grains drift most of the way toward their own spot in the cloud, so the green spreads through it, not one clump.
+    const gm = M.motion * 0.75 * lerp(a.t ? 1 : 0, b.t ? 1 : 0, M.te);
+    if (gm) { mxp = lerp(mxp, cx + anX[i] * logoW * 0.55, gm); myp = lerp(myp, cy + anY[i] * R * 0.7, gm); }
+    const ang = Math.atan2(myp - cy, mxp - cx), bulge = M.motion * spread[i];
+    const k = lerp(1, gF, M.motion);
+    return [cx + (mxp + Math.cos(ang) * bulge - cx) * k, cy + (myp + Math.sin(ang) * bulge - cy) * k];
+  }
+  let snapMt = 0, snapWild = 0;
   function snap(mt) {
-    const m = morphState(mt);
-    for (let i = 0; i < N; i++) {
-      const [dx, dy] = turb(i, mt, m.motion);
-      snapX[i] = lerp(m.from[i].x, m.to[i].x, m.te) + dx;
-      snapY[i] = lerp(m.from[i].y, m.to[i].y, m.te) + dy;
-    }
+    const M = morphState(mt);
+    snapMt = mt; snapWild = M.motion * (0.6 + 0.4 * M.motion);
+    for (let i = 0; i < N; i++) [snapX[i], snapY[i]] = place(M, i, mt);
   }
   function renderAt(ms) {
     ctx.clearRect(0, 0, vw, vh);
@@ -540,14 +686,12 @@ function playScanDust(opts) {
     if (ms < T_DISSOLVE) {
       phase = "dissolve";
       lt = ms / T_DISSOLVE;
-      stripOn = ms > 240;
+      stripOn = ms > 840;
     } else {
       const morphElapsed = ms - T_DISSOLVE;
-      if (morphEndAbs === null && // Finish when the page asks (after the min beat) OR the safety cap is hit.
-      // The MORPH_MAX arm is the backstop that keeps the dust from freezing the
-      // scan view forever when docReady never fires — the churn had dropped it.
-      (finishRequested && morphElapsed >= MORPH_MIN || morphElapsed >= MORPH_MAX)) {
-        morphEndAbs = T_DISSOLVE + Math.max(1, Math.ceil(morphElapsed / BEAT)) * BEAT;
+      if (morphEndAbs === null && (finishRequested && morphElapsed >= MORPH_MIN || morphElapsed >= MORPH_MAX)) {
+        // One shape gathers from wherever the dust is; several end on the next beat, where a shape is formed.
+        morphEndAbs = SEQ.length === 1 ? ms : T_DISSOLVE + Math.max(1, Math.ceil(morphElapsed / BEAT)) * BEAT;
       }
       if (morphEndAbs === null || ms < morphEndAbs) {
         phase = "morph";
@@ -563,9 +707,11 @@ function playScanDust(opts) {
       coverFired = true;
       onCover();
     }
-    strip.style.opacity = stripOn ? "1" : "0";
-    strip.style.transform = stripOn ? "translateY(0)" : "translateY(10px)";
-    if (phase === "dissolve") back.style.opacity = String(easeIO(clamp(ms / 780, 0, 1)));
+    if (phase !== "outro") {
+      strip.style.opacity = stripOn ? "1" : "0";
+      strip.style.transform = stripOn ? "translateY(0)" : "translateY(10px)";
+    }
+    if (phase === "dissolve") back.style.opacity = String(easeIO(clamp(ms / T_COVER, 0, 1)));
     else if (phase !== "outro") back.style.opacity = "1";
     if (phase === "dissolve" && stripOn) {
       const prog = externalProg !== null ? externalProg : clamp(0.04 + lt * 0.1, 0.02, 0.16);
@@ -577,19 +723,25 @@ function playScanDust(opts) {
       const prog = externalProg !== null ? externalProg : clamp(idleProg, 0, 0.98);
       showStep(prog, false);
     } else if (phase === "ready") {
-      showStep(1, true);
+      // 100 % and the done text show when the mark locks in, not at finish().
+      if (still || ms - morphEndAbs >= R_FORMED) showStep(1, true);
+      else showStep(lastProg, false);
       if (!readyFired) {
         readyFired = true;
         onReady();
       }
     }
     if (phase === "outro" && morphEndAbs !== null) {
+      // The mark and the strip fade out together over the first 35 % of the outro, in place (the mark's centre
+      // never moves); the page starts fading in at 15 %, so the two cross-fade for about 150 ms and the
+      // mark never sits over readable text. Driven per frame, so no half-faded strip lingers.
       const f = clamp((ms - (morphEndAbs + T_READY)) / T_OUT, 0, 1);
-      logoAlpha = 1 - clamp(f * 2.2, 0, 1); // the mark is gone before the page shows through
-      back.style.opacity = String(1 - easeIO(clamp((f - 0.2) / 0.8, 0, 1)));
+      logoAlpha = 1 - easeIO(clamp(f / 0.35, 0, 1));
+      back.style.opacity = String(1 - easeIO(clamp((f - 0.15) / 0.85, 0, 1)));
+      strip.style.transition = "none";
+      strip.style.opacity = logoAlpha.toFixed(3);
     }
     const mt = ms - T_DISSOLVE;
-    const teD = easeIO(lt), bulgeD = Math.pow(Math.sin(lt * Math.PI), 1.5);
     const M = phase === "morph" ? morphState(mt) : null;
     let readyT = 0;
     if (phase === "ready" && morphEndAbs !== null) {
@@ -597,11 +749,16 @@ function playScanDust(opts) {
         snap(morphEndAbs - T_DISSOLVE);
         snapped = true;
       }
-      readyT = easeIO(clamp((ms - morphEndAbs) / T_READY, 0, 1));
-      crispA = clamp((readyT - 0.35) / 0.5, 0, 1);
+      readyT = ms - morphEndAbs;
     }
-    if (phase === "outro") crispA = logoAlpha;
-    const settled = phase === "ready" || phase === "outro";
+    if (crisp) {
+      const dt = clamp(ms - lastMs, 0, 100); lastMs = ms;
+      // In as the cover closes (overlapping the page's fade by about 150 ms, so no blank frame), out with the outro.
+      crispA = phase === "outro" ? Math.min(crispA, logoAlpha) : ms < T_COVER - 150 ? 0 : clamp(crispA + dt / 260, 0, 1);
+      crisp.el.style.opacity = easeIO(crispA).toFixed(3);
+    }
+    if (still) { mActive = false; return; }
+    const settled = phase === "outro"; // in ready, each grain snaps once it has landed (motion < 0.02 below)
     mFade += ((mActive ? 1 : 0) - mFade) * 0.12;
     mvx *= 0.55;
     mvy *= 0.55;
@@ -624,15 +781,20 @@ function playScanDust(opts) {
         }
       }
     }
+    // scanDust's grain paths. Dissolve: a polar lerp from the page to the mark with a transient spiral, a soft
+    // bloom and drift, landing exactly on the mark at T_DISSOLVE. Morph: see place(). Ready: the cloud eases in.
+    const teD = easeIO(lt), bulgeD = Math.pow(Math.sin(lt * Math.PI), 1.5);
     for (let i = 0; i < N; i++) {
-      let px, py, cA, cB, cmix, motion;
+      let px, py, cA, cB, tA, tB, cmix, motion;
+      const b = LG[i];
       if (phase === "dissolve") {
         const dmot = 1 - Math.abs(lt - 0.5) * 2;
         const rr = lerp(r0[i], r1[i], teD) + bulgeD * bAmp[i];
         const th = lerp(th0[i], th1[i], teD) + turn[i] * 3.14159265 * Math.sin(lt * Math.PI);
-        const [dx, dy] = turb(i, ms, dmot);
+        const [dx, dy] = turb(i, ms, dmot * (b.t ? 1.6 : 1)); // green bound grains wander wider: one broad soft green mass
         px = cx + Math.cos(th) * rr + dx;
         py = cy + Math.sin(th) * rr + dy;
+        // A ring from the click shoves each grain outward as it passes.
         const wf = clamp(lt / 0.66, 0, 1);
         if (wf < 1) {
           const front = wf * originMaxDist;
@@ -644,37 +806,39 @@ function playScanDust(opts) {
             py += sUy[i] * push;
           }
         }
+        // Full size on the page; then the cloud scales in about the centre, easing back to full size as it lands.
+        const w = easeIO(clamp(lt / 0.3, 0, 1)) * (1 - easeIO(clamp((lt - 0.55) / 0.45, 0, 1)));
+        px = cx + (px - cx) * lerp(1, gX, w);
+        py = cy + (py - cy) * lerp(1, gY, w);
         cA = A[i].c;
-        cB = LG[i].c;
+        cB = b.c;
+        // The tint follows the target from the start, so the mark's green gathers visibly in the cloud.
+        tA = tB = b.t;
         cmix = teD;
         motion = dmot;
       } else if (phase === "morph" && M) {
-        const a = M.from[i], b = M.to[i];
-        const [dx, dy] = turb(i, mt, M.motion);
-        const mxp = lerp(a.x, b.x, M.te) + dx;
-        const myp = lerp(a.y, b.y, M.te) + dy;
-        const ang = Math.atan2(myp - cy, mxp - cx);
-        const bulge = M.motion * spread[i];
-        px = mxp + Math.cos(ang) * bulge;
-        py = myp + Math.sin(ang) * bulge;
-        cA = a.c;
-        cB = b.c;
+        [px, py] = place(M, i, mt);
+        cA = M.from[i].c;
+        cB = M.to[i].c;
+        tA = M.from[i].t;
+        tB = M.to[i].t;
         cmix = M.te;
         motion = M.motion;
       } else if (phase === "ready") {
-        const b = LG[i];
-        px = lerp(snapX[i], b.x, readyT);
-        py = lerp(snapY[i], b.y, readyT);
-        cA = LG[i].c;
-        cB = LG[i].c;
+        const e = easeIO(clamp((readyT / R_FORMED - rDelay[i]) / 0.55, 0, 1));
+        // Until it sets off, a grain keeps drifting with the cloud.
+        const [dx1, dy1] = snapWild ? turb(i, mt, snapWild) : [0, 0], [dx0, dy0] = snapWild ? turb(i, snapMt, snapWild) : [0, 0];
+        px = lerp(snapX[i] + dx1 - dx0, b.x, e);
+        py = lerp(snapY[i] + dy1 - dy0, b.y, e);
+        cA = cB = b.c;
+        tA = tB = b.t;
         cmix = 1;
-        motion = 1 - readyT;
+        motion = 1 - e * e; // stays light and soft in flight, inks only as it lands
       } else {
-        const b = LG[i];
         px = b.x;
         py = b.y;
-        cA = LG[i].c;
-        cB = LG[i].c;
+        cA = cB = b.c;
+        tA = tB = b.t;
         cmix = 1;
         motion = 0;
       }
@@ -725,21 +889,21 @@ function playScanDust(opts) {
       else if (woy[i] < -44) woy[i] = -44;
       px += wox[i];
       py += woy[i];
-      const cmot = Math.min(0.55, motion * 0.55);
-      _col[0] = lerp(lerp(cA[0], cB[0], cmix), P.ash[0], cmot);
-      _col[1] = lerp(lerp(cA[1], cB[1], cmix), P.ash[1], cmot);
-      _col[2] = lerp(lerp(cA[2], cB[2], cmix), P.ash[2], cmot);
-      const gb = grainSz[i];
-      const sz = gb * lerp(1, 0.74, motion), al = lerp(1, 0.72, motion) * logoAlpha * (1 - crispA * 0.92);
+      // Colour as in scanDust: the grain's own colour toward its target's, faded up to 80 % toward its flight
+      // tint while it moves (ash, or a muted green for grains bound for a green target).
+      const cmot = Math.min(0.8, motion * 0.8), TA = tintOf(tA), TB = tintOf(tB);
+      for (let q = 0; q < 3; q++) _col[q] = lerp(lerp(cA[q], cB[q], cmix), lerp(TA[q], TB[q], cmix), cmot);
+      // In flight: a little stronger on dark beds, where the ash cloud is faint; green bound grains a little stronger
+      // and neutral ones 15 % lighter, for a broad soft green mass among grey-teal neutrals.
+      const sz = grainSz[i] * lerp(1, 0.74, motion), al = lerp(0.92, tB ? (P.dark ? 0.8 : 0.72) : P.dark ? 0.72 : 0.6, motion) * logoAlpha * (tB ? 1 : 1 - 0.15 * clamp(motion * 3, 0, 1));
       ctx.globalAlpha = clamp(al, 0, 1);
       ctx.fillStyle = "rgb(" + (_col[0] | 0) + "," + (_col[1] | 0) + "," + (_col[2] | 0) + ")";
-      if (settled) {
+      if (settled || motion < 0.02) { // a formed shape snaps to whole pixels, the same at hold and after the re-form
         const sx = Math.round(px), sy = Math.round(py), h = Math.max(1, Math.round(sz));
         ctx.fillRect(sx - h, sy - h, h * 2, h * 2);
       } else ctx.fillRect(px - sz, py - sz, sz * 2, sz * 2);
     }
     ctx.globalAlpha = 1;
-    if (crisp && crispA > 0 && SEQ[0] === "logo") { ctx.globalAlpha = crispA; ctx.drawImage(crisp.img, crisp.x, crisp.y, crisp.w, crisp.h); ctx.globalAlpha = 1; }
   }
   function frame(now) {
     if (cancelled || finished) return;
@@ -772,7 +936,7 @@ function playScanDust(opts) {
     requestFinishCurrent = null;
     window.removeEventListener("pointermove", onPtr);
     window.removeEventListener("pointerout", onPtrOut);
-    [back, cv, strip].forEach((el) => el && el.parentNode && el.parentNode.removeChild(el));
+    [back, cv, crisp?.el, strip].forEach((el) => el && el.parentNode && el.parentNode.removeChild(el));
   }
   const doCancel = () => {
     if (cancelled || finished) return;

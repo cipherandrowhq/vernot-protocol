@@ -26,13 +26,14 @@ async function stampService(signers: KeyRecord[]) {
   const [attester, logKey] = await Promise.all([generateMLDSA44KeyPair(), generateMLDSA44KeyPair()]);
   const resolver: KeyResolver = { resolve: (id) => signers.find((r) => r.key_id === id) ?? null };
   const log = new ReceiptLog({ store: new MemoryLogStore(), origin: ORIGIN, logKey, attester: new LocalAttester({ keyPair: attester, resolver }), signerResolver: resolver });
-  const state = { calls: 0, down: 0, wires: [] as Uint8Array[] };
+  const state = { calls: 0, down: 0, wires: [] as Uint8Array[], routes: [] as (string | null)[] };
   const handle = async (req: Request): Promise<Response> => {
     state.calls++;
     if (req.headers.get("x-api-key") !== API_KEY) return Response.json({ error: "A VERNOT API key is required" }, { status: 401 });
     if (state.down > 0) { state.down--; return Response.json({ error: "busy" }, { status: 503, headers: { "retry-after": "0" } }); }
     const wire = new Uint8Array(await req.arrayBuffer());
     state.wires.push(wire);
+    state.routes.push(req.headers.get("vernot-route"));
     try { return Response.json({ stamped: true, receipt: await log.attest(wire) }); } catch (e) {
       if (e instanceof AttestError) return Response.json({ stamped: false, reject_reason: e.code }, { status: 422 });
       throw e;
@@ -126,6 +127,18 @@ describe("gateway stamping", () => {
     expect(((await got.json()) as StampRecord).receipt!.attestation.message_sha256).toBe(sha);
     expect((await t.gwA(new Request(`http://gw.local/v1/receipts/${sha}`))).status).toBe(401);
     expect((await t.gwA(new Request(`http://gw.local/v1/receipts/${"0".repeat(64)}`, { headers: auth }))).status).toBe(404);
+  });
+
+  it("labels each stamp with the route it came through (vernot-route), outside the stamped bytes", async () => {
+    const t = await pair();
+    expect((await t.post(t.gwA, "/out/quote", { lane: "CHI-DAL" })).status).toBe(200);
+    await t.drain();
+    expect((await t.post(t.gwA, "/out/tools", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quote", arguments: { lane: "X" } } })).status).toBe(200);
+    await t.drain();
+    expect(t.svc.state.routes).toEqual(["quote", "quote", "tools", "tools"]);
+    // The route name is not part of what was stamped.
+    for (const w of t.svc.state.wires) expect(new TextDecoder().decode(w)).not.toMatch(/vernot-route/);
+    await allVerify(t, [...t.resultsA, ...t.resultsB]);
   });
 
   it("stamps a signed MCP tools/call and its result", async () => {

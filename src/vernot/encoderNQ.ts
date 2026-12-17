@@ -14,7 +14,7 @@
  * Same key+msg → different signatures, all verify correctly.
  */
 
-import { ML_DSA_LEVELS, type HigherMlDsa } from "./mlDsaLevels";
+import { SIG_LEVELS, type HigherSig } from "./mlDsaLevels";
 import { VernotJ } from "./core";
 import { assertSignable } from "./signable";
 import { encodeVernotNBody, decodeVernotN } from "./encoderN";
@@ -142,7 +142,7 @@ const NQ_MODES: Record<number, { ctx: Uint8Array; signer: { sign: (m: Uint8Array
   [VERSION.NQ3]: { ctx: NQ3_SIG_CONTEXT, signer: mlDsaPrehash as unknown as typeof compositeSigner, sigSize: ML_DSA44_SIG_SIZE },
   [VERSION.NQ4]: { ctx: NQ4_SIG_CONTEXT, signer: compositeSigner, sigSize: NQ4_SIG_SIZE },
   // Spec 8.8: optional higher ML-DSA levels, same layout as v2.
-  ...Object.fromEntries(Object.values(ML_DSA_LEVELS).map((l) => [l.version, { ctx: l.ctx, signer: l.noble as unknown as typeof compositeSigner, sigSize: l.sigSize }])),
+  ...Object.fromEntries(Object.values(SIG_LEVELS).map((l) => [l.version, { ctx: l.ctx, signer: l.noble as unknown as typeof compositeSigner, sigSize: l.sigSize }])),
 };
 
 /** Signature size for an NQ version byte with a recipient (v2, v3, v4). */
@@ -193,13 +193,13 @@ export function encodeVernotNQ3(msg: VernotJ, secretKey: Uint8Array, publicKey: 
   return encodeRecipientBound(VERSION.NQ3, msg, secretKey, publicKey, to);
 }
 
-/** NQ v5 (ML-DSA-65) or v6 (ML-DSA-87), spec 8.8. Same layout as v2. */
-export function encodeVernotNQLevel(alg: HigherMlDsa, msg: VernotJ, secretKey: Uint8Array, publicKey: Uint8Array, to: string): Promise<Uint8Array> {
-  return encodeRecipientBound(ML_DSA_LEVELS[alg].version, msg, secretKey, publicKey, to);
+/** NQ v5 (ML-DSA-65), v6 (ML-DSA-87) or v7 (SLH-DSA-SHAKE-128f), spec 8.8 and 8.9. Same layout as v2. */
+export function encodeVernotNQLevel(alg: HigherSig, msg: VernotJ, secretKey: Uint8Array, publicKey: Uint8Array, to: string): Promise<Uint8Array> {
+  return encodeRecipientBound(SIG_LEVELS[alg].version, msg, secretKey, publicKey, to);
 }
 
-export function decodeVernotNQLevel(alg: HigherMlDsa, buf: Uint8Array, publicKey: Uint8Array, opts: NQ2DecodeOptions): Promise<NQ2Result> {
-  return decodeRecipientBound(ML_DSA_LEVELS[alg].version, buf, publicKey, opts);
+export function decodeVernotNQLevel(alg: HigherSig, buf: Uint8Array, publicKey: Uint8Array, opts: NQ2DecodeOptions): Promise<NQ2Result> {
+  return decodeRecipientBound(SIG_LEVELS[alg].version, buf, publicKey, opts);
 }
 
 export interface NQ2DecodeOptions {

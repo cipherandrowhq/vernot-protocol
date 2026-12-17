@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Tangkap paparan berpecah pada log resit: saksi dan monitor awam percuma",
+  "seoTitle": "Tangkap paparan berpecah pada log ketelusan: tandatangan bersama saksi VERNOT dan monitor checkpoint awam percuma",
+  "description": "Sebuah log boleh menunjukkan dua sejarah berbeza kepada dua klien. VERNOT 0.3.0 menambah saksi yang hanya menandatangani bersama checkpoint yang konsisten, monitor checkpoint yang melaporkan dua paparan bagi satu saiz, dan pilihan klien untuk menggunakannya. Apa yang ditangkap dan apa yang tidak.",
+  "summary": "Checkpoint bertandatangan menyatakan apa yang log tunjukkan kepada anda. Saksi dan monitor menyemak bahawa log menunjukkan perkara yang sama kepada semua orang.",
+  "tldr": "<p>Log resit menandatangani checkpoint. Log yang tidak jujur boleh menandatangani dua checkpoint berbeza dengan saiz yang sama dan menunjukkan setiap satu kepada klien yang berlainan. Saksi hanya menandatangani bersama sebuah checkpoint sebagai sambungan kepada checkpoint terakhir yang ditandatangani bersama olehnya, dan menolak checkpoint kedua dengan saiz yang sama tetapi root berbeza. Monitor menerima checkpoint bertandatangan yang ditunjukkan kepada klien, termasuk yang tidak pernah ditambat, dan melaporkan <code>equivocation</code> apabila dua paparan bagi satu saiz tidak sepadan. VERNOT 0.3.0 mempunyai kedua-duanya sebagai kod, dan VERNOT Cloud menjalankan monitor awam percuma. Tiada apa yang berubah untuk anda melainkan anda menghidupkan semakan itu.</p>",
+  "body": "\n<h2>Masalahnya</h2>\n<p>Checkpoint bertandatangan dan bukti kemasukan menunjukkan bahawa sesuatu resit berada dalam log yang ditunjukkan kepada anda. Ia tidak menunjukkan bahawa setiap klien lain ditunjukkan log yang sama. Penambat setiap jam membantu, tetapi paparan yang disajikan kepada seorang klien dan tidak pernah ditambat tidak kelihatan.</p>\n\n<h2>Saksi</h2>\n<p>Pelayan saksi (<code>WitnessService</code>, protokol add-checkpoint C2SP) menandatangani bersama sebuah checkpoint hanya jika ia menyambung checkpoint terakhir yang ditandatangani bersama olehnya. Ia menolak checkpoint kedua dengan saiz yang sama tetapi root berbeza, menyimpan kedua-dua nota bertandatangan sebagai bukti, dan mengekalkan keadaannya selepas dimulakan semula. Klien kemudian boleh mewajibkan tandatangan bersama sebelum bergantung pada sesuatu resit.</p>\n\n<h2>Monitor</h2>\n<p>Monitor checkpoint menerima checkpoint bertandatangan daripada klien, termasuk yang tidak pernah ditambat. Ia menyemak tandatangan log sebelum menyimpan apa-apa, menyimpan satu checkpoint bagi setiap log dan saiz, dan menjawab <code>equivocation</code> jika dua paparan bagi satu saiz tidak sepadan. Kod monitor terbuka. VERNOT Cloud menjalankan monitor awam percuma di <code>api.vernot.dev</code>, dan <code>GET /api/vernot/trust-keys</code> menyenaraikan alamatnya sebagai <code>monitor_url</code>.</p>\n\n<h2>Hidupkannya</h2>\n<ul>\n<li><b>Gateway:</b> pilihan <code>stamp.checkpoints</code>. <code>requireWitness</code> menggagalkan cap secara tertutup dengan <code>witness_missing</code>, <code>monitorUrl</code> menyerahkan setiap checkpoint baharu kepada monitor, dan <code>onConflict: \"halt\"</code> menghentikan pengecapan apabila berlaku paparan berpecah.</li>\n<li><b>Python CLI:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP kit:</b> tetapkan <code>VERNOT_MONITOR_URL</code> dan alat <code>vernot_report_checkpoint</code> akan muncul.</li>\n</ul>\n\n<h2>Apa yang tidak dilakukan oleh ini</h2>\n<ul>\n<li>Monitor yang tidak pernah diberi sesuatu checkpoint tidak dapat membandingkannya. Semakin ramai klien yang melaporkan, semakin sempit ruang log untuk berbohong.</li>\n<li>Saksi yang kehilangan keadaannya mesti menjadi saksi baharu dengan kunci baharu. Itu tugas operator, dan kod tidak dapat mengetahui bahawa keadaan hilang sedangkan kuncinya kekal sama.</li>\n<li>VERNOT Cloud belum menjalankan saksi untuk pihak ketiga, dan bentuk COSE dan SCITT bagi sesuatu resit hanyalah reka bentuk.</li>\n</ul>\n<p>Lagi: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">saksi luar menandatangani bersama checkpoint</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">pengesahan tanpa VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Apakah paparan berpecah?",
+      "Log menunjukkan kepada seorang klien sebuah checkpoint dengan satu root, dan kepada klien lain sebuah checkpoint dengan saiz yang sama tetapi root berbeza. Setiap klien melihat tandatangan yang sah, jadi tiada seorang pun menyedarinya bersendirian."
+    ],
+    [
+      "Adakah VERNOT Cloud menjalankan saksi untuk orang lain?",
+      "Belum. Pelayan saksi ialah kod terbuka yang boleh anda atau pihak lain jalankan. VERNOT Cloud menjalankan monitor awam percuma."
+    ],
+    [
+      "Apa yang dilihat oleh monitor?",
+      "Hanya checkpoint bertandatangan yang dipilih klien untuk diserahkan kepadanya. Ia menyimpan satu bagi setiap log dan saiz, dan menyimpan kedua-dua nota sebagai bukti jika dua checkpoint tidak sepadan. Ia tidak melihat mesej."
+    ],
+    [
+      "Adakah ini dihidupkan secara lalai?",
+      "Tidak. Tiada apa yang berubah melainkan anda menghidupkannya dalam gateway, CLI atau MCP kit."
+    ],
+    [
+      "Adakah monitor yang bersih membuktikan log itu jujur?",
+      "Tidak. Ia hanya membuktikan bahawa tiada dua checkpoint yang diberikan kepadanya yang bercanggah. Paparan yang tidak pernah diserahkan kepada monitor kekal tidak kelihatan."
+    ]
+  ]
+}

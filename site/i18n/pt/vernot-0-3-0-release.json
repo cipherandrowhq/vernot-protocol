@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: carimbo de lote e de stream, verificações de testemunha e um verify mais rigoroso",
+  "seoTitle": "Versão VERNOT 0.3.0: carimbo de lote e de stream, testemunha e monitor, verify offline, quatro chamadas mais rigorosas",
+  "description": "O VERNOT 0.3.0 está no npm e no PyPI. Traz o carimbo de uma mensagem de um lote ou stream, verificações opcionais de testemunha e monitor para o log de recibos, o comando Python vernot verify e carimbos seguros para repetição. Quatro chamadas agora recusam entradas que o 0.2.x aceitava.",
+  "summary": "Nenhum formato de mensagem ou de recibo mudou. Quatro chamadas ficaram mais rigorosas, e agora é possível verificar se o log de recibos mostra visões divergentes.",
+  "tldr": "<p>O VERNOT 0.3.0 está publicado no npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) e no PyPI (<code>vernot</code>). Ele não muda nenhum formato de mensagem ou de recibo, e todo recibo emitido antes continua verificando. Traz o carimbo de uma mensagem de um lote ou stream, verificações opcionais de testemunha e monitor para o log de recibos, o comando Python <code>vernot verify</code> e uma <code>Idempotency-Key</code> para que um carimbo repetido seja cobrado uma só vez. Quatro chamadas agora recusam entradas que o 0.2.x aceitava, então leia antes as notas de atualização.</p>",
+  "body": "\n<h2>O que há de novo</h2>\n<ul>\n<li><b>Carimbo de lote e de stream.</b> Carimbe uma mensagem de um lote ou de um stream como um recibo próprio. Veja <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">como carimbar uma mensagem de um lote ou stream</a>.</li>\n<li><b>Verificações de testemunha e de monitor, opcionais.</b> Uma testemunha só cossigna os checkpoints do log de recibos se cada um estender o anterior, e um monitor informa quando duas visões diferentes têm o mesmo tamanho de log. Veja <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">como detectar uma visão dividida do log de recibos</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Confere recibos offline a partir de arquivos que você guardou. Veja <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">verificar sem o VERNOT Cloud</a>.</li>\n<li><b>Carimbos seguros para repetição.</b> Um carimbo repetido após uma resposta perdida, ou assinado de novo após uma queda, é cobrado uma só vez.</li>\n<li><b>Log de wires e fila do gateway.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> acrescenta cada wire carimbada a um arquivo seu, e um carimbo que falha porque o VERNOT Cloud está ocupado é repetido em segundo plano.</li>\n</ul>\n\n<h2>O que ficou mais rigoroso</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Chamada</th><th scope=\"col\">Agora</th></tr></thead><tbody>\n<tr><td>Carimbo cego de uma mensagem com id compacto de 48 bits</td><td>Recusado com <code>blind_low_entropy_id</code>. Um digest cego de uma mensagem fácil de adivinhar é fácil de adivinhar. Os ids dos próprios SDKs têm 128 bits aleatórios</td></tr>\n<tr><td>Inteiro em TypeScript além de 2^53 - 1</td><td>Recusado com <code>not_ijson</code> em vez de arredondado. Envie contagens e ids de 64 bits como strings decimais</td></tr>\n<tr><td>Strings de problema do trail</td><td>Começam com um código (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Compare pelo código</td></tr>\n<tr><td><code>verify</code> sem remetente indicado</td><td>Retorna <code>verified: false</code> com <code>sender_mismatch</code>. Passe <code>from</code>, ou <code>anySender: true</code> para um relay, que é verificado mas nunca acionável</td></tr>\n</tbody></table></div>\n<p>Os passos estão em <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>, e todas as mudanças estão no <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">changelog</a>.</p>\n\n<h2>O que não mudou</h2>\n<p>Nenhum byte de NQ, SJ ou de recibo mudou, e os vetores de formato congelados continuam os mesmos. A cobrança ainda conta requisições de carimbo, e a hora de um carimbo é quando o VERNOT Cloud viu a mensagem pela primeira vez, não quando o trabalho foi feito. Veja <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">o que um carimbo comprova</a>.</p>\n<p class=\"small\">O VERNOT ainda não está na versão 1.0 e só passou por revisão interna, ainda sem auditoria externa.</p>",
+  "faq": [
+    [
+      "Preciso atualizar?",
+      "Não. Nada que já verifica deixa de verificar, e nenhum formato de wire mudou. Atualize pelos novos recursos, ou quando quiser as verificações mais rigorosas."
+    ],
+    [
+      "O que quebra ao atualizar do 0.2.x?",
+      "Quatro chamadas recusam entradas que antes aceitavam: um carimbo cego de uma mensagem com id de 48 bits fácil de adivinhar (blind_low_entropy_id), um inteiro em TypeScript além de 2^53 - 1 (not_ijson), strings de problema do trail que agora começam com um código, e verify sem remetente indicado (sender_mismatch). A maior parte do código não precisa de mudança."
+    ],
+    [
+      "Existe um comando vernot em TypeScript?",
+      "Não. O comando vernot verify está no pacote Python. Em TypeScript, verifyReceipt confere um recibo."
+    ],
+    [
+      "O VERNOT já é 1.0?",
+      "Não. O VERNOT ainda não está na versão 1.0 e só passou por revisão interna, ainda sem auditoria externa."
+    ]
+  ]
+}

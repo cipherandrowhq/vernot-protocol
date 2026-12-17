@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Beri stempel satu pesan dari batch atau stream",
+  "seoTitle": "Memberi stempel satu pesan dari batch atau stream VERNOT: wire stempel, stampMany, dan biaya tiap pesan",
+  "description": "VERNOT 0.3.0 dapat memberi stempel satu pesan dari batch (NB) atau stream (NS) sebagai receipt-nya sendiri. Bagaimana frame stream, yang tidak punya tanda tangan sendiri, di-attest, dan bagaimana stampMany dan stamp_many mengirimnya.",
+  "summary": "Pesan batch sudah berdiri sendiri. Frame stream membutuhkan wire stempel yang membawa rantai yang ditandatangani sebuah checkpoint.",
+  "tldr": "<p>Satu receipt mencakup satu pesan. Pesan batch (NB) adalah satu wire yang lengkap dengan sendirinya, jadi distempel seperti wire lain. Frame stream (NS) tidak punya tanda tangan sendiri, hanya rantai hash yang ditandatangani checkpoint berikutnya, jadi pengirim membangun wire stempel stream (<code>0x15 0x04</code>) yang membawa checkpoint, nilai rantai sebelum frame, frame itu sendiri, dan hash frame-frame sesudahnya. Attester memeriksa rantai terhadap tanda tangan checkpoint. <code>stampMany</code> (TypeScript) dan <code>stamp_many</code> (Python) mengirim hingga 100 wire per permintaan. Setiap pesan yang dicatat ke log dihitung sebagai satu stempel yang ditagih.</p>",
+  "body": "\n<h2>Mengapa frame stream butuh wire sendiri</h2>\n<p>Pesan batch (NB) membawa header, jalur inklusi, tanda tangan batch, dan isi pesannya, sehingga berdiri sendiri dan di-attest seperti wire lain. Frame stream (NS) tidak demikian. Ia tidak punya tanda tangan sendiri, hanya rantai hash yang ditandatangani checkpoint berikutnya.</p>\n<p>Untuk memberi stempel satu frame, pengirim membangun wire stempel stream, <code>0x15 0x04</code>: checkpoint bertanda tangan, indeks frame, nilai rantai sebelum frame, isi frame, dan SHA-256 dari setiap frame sesudahnya hingga jumlah frame pada checkpoint. Sebuah frame dicakup oleh checkpoint pertama pada atau setelah frame itu.</p>\n\n<h2>Yang diperiksa attester</h2>\n<ol>\n<li>Kuncinya ML-DSA-44 dan catatannya mencantumkan <code>NS</code> dalam format yang didukung.</li>\n<li>SHA-256 dari kunci publik sama dengan id kunci pada checkpoint.</li>\n<li>Tanda tangan checkpoint terverifikasi.</li>\n<li>Rantai, yang dihitung ulang dari nilai rantai sebelum frame dan hash-hash sesudahnya, sama dengan rantai pada checkpoint.</li>\n<li>Frame dapat didekode, bukan tipe aksi, dan waktunya tidak lebih awal dari awal stream dikurangi 30 detik.</li>\n</ol>\n<p>Ubah frame, indeksnya, frame sesudahnya, atau checkpoint, maka rantai atau tanda tangan gagal. Receipt mencatat riwayat, bukan izin untuk bertindak: ia tidak menjalankan pemeriksaan replay atau status stream.</p>\n\n<h2>Kirim</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Hingga 100 wire masuk dalam satu permintaan, dan sisanya dikirim sebagai beberapa permintaan berurutan, berhenti pada yang pertama tidak distempel. Setiap pesan baru dihitung satu stempel, dan pengulangan pesan yang sudah distempel VERNOT Cloud mengembalikan receipt aslinya.</p>\n\n<h2>Batasan</h2>\n<ul>\n<li><code>stamp-many</code> adalah rute VERNOT Cloud. Kode terbuka membangun wire, dan tidak memeriksa apa pun soal penagihan.</li>\n<li>Simpan wire yang Anda stempel. Receipt hanya memuat hash, dan stempel stream hanya dapat diperiksa bersama frame-nya.</li>\n<li>Vektor uji ada di <code>test-vectors/vernot-stream-stamp.json</code>. Spesifikasinya adalah Bagian 10.4.4, yang masih draf.</li>\n</ul>\n<p>Selengkapnya: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">apa yang dibuktikan stempel</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">memberi stempel tanpa memblokir agent</a>.</p>",
+  "faq": [
+    [
+      "Apakah satu batch mendapat satu receipt atau satu per pesan?",
+      "Satu per pesan. Setiap pesan dari batch atau stream yang Anda stempel adalah receipt-nya sendiri, dan setiap pesan yang dicatat ke log dihitung satu stempel yang ditagih."
+    ],
+    [
+      "Mengapa frame stream butuh wire khusus?",
+      "Sebuah frame tidak punya tanda tangan sendiri. Otoritasnya adalah rantai hash yang dicakup checkpoint bertanda tangan berikutnya. Wire stempel membawa checkpoint dan rantai itu agar attester dapat memeriksa frame tanpa sisa stream."
+    ],
+    [
+      "Berapa banyak frame yang dapat dicakup satu wire stempel?",
+      "Selisih antara indeks frame dan jumlah frame pada checkpoint paling banyak 256, yaitu batas tertunda dari format stream."
+    ],
+    [
+      "Bagaimana jika satu wire dalam permintaan bermasalah?",
+      "Seluruh permintaan diperiksa lebih dulu. Satu wire yang buruk, atau sisa kuota bulanan yang tidak cukup untuk semuanya, membuat permintaan ditolak dan tidak ada yang distempel."
+    ],
+    [
+      "Apakah stampMany diantrekan di latar belakang?",
+      "Tidak. Jika VERNOT Cloud tidak tersedia, ia melaporkan tidak tersedia, dan Anda mengirim ulang wire yang sama."
+    ]
+  ]
+}

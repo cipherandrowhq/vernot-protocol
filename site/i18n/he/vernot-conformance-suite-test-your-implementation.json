@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "חבילת התאמה פומבית ל-VERNOT",
+  "seoTitle": "חבילת ההתאמה של VERNOT: בדקו כל מימוש בכל שפה",
+  "description": "פורמט מקרים אחד, מריץ אחד, כל שפה. כתבו מתאם קטן, הריצו את החבילה וקבלו תוצאה שכל אחד יכול לשחזר: אילו תחומים עוברים, אילו נכשלים ולמה. ההפניה ב-TypeScript וערכת Python עוברות כל תחום חובה.",
+  "summary": "לפרוטוקול פתוח צריך בדיקה שכל אחד יכול להריץ. הנה היא.",
+  "tldr": "<p>חבילת ההתאמה של VERNOT בודקת התנהגות, לא רק בתים: בהינתן הבתים האלה וההגדרות האלה, מה מאמת מחליט? היא מכסה אימות הודעות, הוכחות הכללה ועקביות של Merkle, נקודות ביקורת חתומות, כותרת הקבלה ושבילים חתומים. כתבו מתאם שקורא שורות JSON ועונה להן, בכל שפה, והמריץ מדווח על כל תחום. שני המימושים שמשמשים הפניה, TypeScript ו-Python, עוברים כל תחום חובה.</p>",
+  "body": "\n<h2>הריצו אותה</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>ההפניה ב-TypeScript היום:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>ערכת Python עוברת גם היא כל תחום חובה, ועדיין לא מציעה את מפענח כותרת הקבלה.</p>\n\n<h2>מה היא מכסה</h2>\n<ul>\n<li><strong>אימות</strong> (חובה): הודעות בינאריות חתומות, JSON חתום והודעות מוצפנות במצב חי. כל כישלון חייב לציין קוד שגיאה מסעיף 14 במפרט.</li>\n<li><strong>קבלות</strong> (חובה): הוכחות הכללה ועקביות לפי RFC 9162, ונקודות ביקורת חתומות.</li>\n<li><strong>כותרת קבלה</strong> (מומלץ): כותרת ה-HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>שבילים</strong> (מומלץ): רשומות שהושמטו, הוחלפו, נערכו או נחתכו.</li>\n</ul>\n\n<h2>כתיבת מתאם</h2>\n<p>המריץ מפעיל את הפקודה שלכם, כותב בקשת JSON אחת בכל שורה וקורא תגובת JSON אחת בכל שורה. ענו עם תוצאה, <code>unsupported</code> או שגיאה. החבילה והמריץ נמצאים ב<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">מאגר הפתוח</a> תחת <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "מה משמעות הצהרת התאמה?",
+      "לגרסה נתונה, כל תחום חובה עובר. תחומים מומלצים מדווחים, ומתאם יכול לענות unsupported עליהם."
+    ],
+    [
+      "באיזו שפה צריך להיות המימוש שלי?",
+      "בכל שפה. המריץ דורש Node 20 ומעלה; המתאם שלכם מדבר JSON lines על stdin ו-stdout."
+    ],
+    [
+      "במה זה שונה מווקטורי הבדיקה?",
+      "וקטורי הבדיקה מקבעים את הבתים. החבילה בודקת החלטות: שידור חוזר, מצב מפתח, נמען, טריות, שינוי זדוני ומסגור."
+    ],
+    [
+      "איך אדע שהמקרים לא שונו?",
+      "suite.json מפרט כל קובץ עם מספר המקרים וה-SHA-256 שלו, את גרסת הפרוטוקול ואת קודי השגיאה המותרים."
+    ]
+  ]
+}

@@ -2,7 +2,9 @@
 // Code blocks are cut from content/code/byos-*.{mjs,py}. Both first-receipt files were run against
 // @vernotprotocol/sdk 0.2.0, PyPI vernot 0.2.0 and the VERNOT Cloud worker (stamp, register, trust-keys);
 // the gateway commands and byos-gateway.go were run with the kit/vernot-gateway bundle the Docker image wraps.
-import { SITE } from "./site.mjs";
+import { PRICE, SITE } from "./site.mjs";
+
+const n = x => x.toLocaleString("en-US");
 
 const C = (name, range) => `<pre><code>__CODE:${name}:${range}__</code></pre>`;
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
@@ -97,7 +99,9 @@ ${SITE.features ? `<tr><td data-l="Your system">Java, Go, .NET, Ruby, PHP or any
 <h2 id="sandbox">Do I need the sandbox?</h2>
 <p>Not to start. Signing and checking run in your code and need no account and no API key. The sandbox is for stamps only: VERNOT Cloud countersigns a message, gives it a time and a place in the receipt log, and you keep the receipt.</p>
 <ol>
-<li><a href="${SANDBOX}">Ask for a free sandbox key</a> while VERNOT Cloud is on a waitlist: 1,000 stamps a month for 60 days. A person approves each request.</li>
+${SITE.cloudOpen
+  ? `<li><a href="${SITE.cloud}/">Sign up for VERNOT Cloud</a> and get API keys at once: 2,500 free stamps a month, no card.</li>`
+  : `<li><a href="${SANDBOX}">Ask for a free sandbox key</a> while VERNOT Cloud is on a waitlist: 1,000 stamps a month for 60 days. A person approves each request.</li>`}
 <li>In the dashboard, under API keys, create a key and tick <b>Register signing keys</b>.</li>
 <li>Set it as <code>VERNOT_API_KEY</code>. Until VERNOT Cloud opens, sandbox keys use the sandbox API: set <code>VERNOT_API_URL</code> to the address in the code snippet on your dashboard. Paid keys will use <code>https://api.vernot.dev</code>, the default.</li>
 </ol>
@@ -150,7 +154,7 @@ ${SITE.features ? GATEWAY : ""}<h2 id="test">Test it</h2>
 <li>A signature proves which key signed and that the message is unchanged. A receipt adds that it passed VERNOT Cloud's checks at a time. Neither proves the content is true.</li>
 <li>The examples fetch VERNOT Cloud's public keys from <code>/v1/trust-keys</code>. In production, pin them in your config instead.</li>
 <li>Private keys stay with you. Only public keys are registered.</li>
-<li>Signing and checking are always free. The sandbox gives 1,000 stamps a month for 60 days; paid plans start when VERNOT Cloud opens.</li>
+<li>Signing and checking are always free. The sandbox gives 1,000 stamps a month, 10 a minute, for 60 days. The free plan (${n(PRICE.free)} stamps a month) and paid plans start when VERNOT Cloud opens.</li>
 </ul>
 <p class="next"><a href="/checker.html">Next: check a message in the Checker →</a></p>`,
 };

@@ -1,0 +1,23 @@
+{
+  "src": "9f631d6c48a2",
+  "title": "給 MCP 用戶端的代理管控：呼叫中的審批 ID、撤銷指令、更清楚的未列出工具原因",
+  "seoTitle": "代理管控更新：從 MCP 用戶端審批、vernot-gateway revoke、sidecar 設定中的防火牆",
+  "description": "VERNOT 代理管控 sidecar 的變更：審批 ID 與工作階段可放在 MCP 呼叫的 params._meta 中，vernot-gateway revoke 指令簽署緊急停止開關，未列出的工具有了自己的原因，防火牆成為設定成員。",
+  "summary": "保留靜態標頭的 MCP 用戶端現在可以重試被暫緩的呼叫，緊急停止開關有了指令，sidecar 設定也加入了防火牆。",
+  "tldr": "<p>從以新客戶身分測試代理管控中找出的五個缺口已經補上。保留靜態標頭的 MCP 用戶端，可以把工作階段與審批 ID 放在呼叫的 <code>params._meta</code> 中送出。<code>vernot-gateway revoke</code> 會從您的根金鑰檔簽署並送出緊急停止。您的政策從未點名的工具，會以 <code>unlisted_tool_needs_approval</code> 暫緩，所以打錯字的情況，與您歸為不可逆的工具讀起來不同。sidecar 設定中有一個 <code>firewall</code> 成員，用於檢查對外呼叫，而且 sidecar 可以從儀表板下載。</p><p><b>更新，2026 年 12 月 17 日：</b>sidecar 現在在您設定之後也能倒回了。設定檔中的 <code>undo.rollback</code> 會把 <code>local</code> 對外路由上的呼叫送經 GitHub、Slack、Linear 或 HubSpot 轉接器，所以它們受支援的寫入操作可以被倒回。除非設定，否則關閉。</p>",
+  "body": "\n<h2>從 MCP 用戶端審批</h2>\n<p>被暫緩的呼叫會在本文中以 <code>approval_id</code> 回應。官方 MCP SDK 之類的函式庫會固定它們的標頭，所以重試過去需要包裝層。現在重試可以在 <code>params._meta</code> 中帶著 <code>{ \"vernot/approval\": \"&lt;id&gt;\", \"vernot/session\": \"&lt;session&gt;\" }</code>。這個 ID 仍然只能使用一次，且只適用於相同的工作階段、工具與酬載。</p>\n<h2>從命令列撤銷</h2>\n<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> 會讀取閘道的金鑰，以您的根金鑰簽署撤銷並送出。從下一個請求起，每個請求都會被拒絕。<a href=\"https://cipherandrow.com/agent-controls/kill-switch.html\">緊急停止開關</a></p>\n<h2>針對您沒有點名的工具的原因</h2>\n<p><code>unlisted_tool_needs_approval</code> 表示政策從未點名這個工具或它的路由。<code>irreversible_needs_approval</code> 表示有點名。涵蓋整條路由的項目會點名該路由上的每個工具。</p>\n<h2>從儀表板下載</h2>\n<p>擁有代理管控的帳號，其擁有者與管理員可以從<b>代理管控</b>、<b>取得 sidecar</b> 下載 sidecar，附帶版本與 SHA-256。它從私人儲存桶只提供給已登入的團隊成員，而且每次下載都會被記錄。<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">取得 sidecar</a></p>\n<h2>設定檔中的防火牆</h2>\n<p><code>firewall</code> 成員接受一份政策與選用的 capability 設定，並以閘道自己的金鑰簽署。<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">設定參考</a></p>\n<h2>限制</h2>\n<ul>\n<li>倒回只涵蓋路由到轉接器的呼叫中受支援的寫入操作，而且只在設定了 <code>undo.rollback</code> 時。沒有一鍵復原。</li>\n<li>對內路由上的 capability 檢查仍需在程式碼中設定。</li>\n<li>管控只適用於經過閘道路由的呼叫。</li>\n<li>僅有內部審查，尚無外部稽核。</li>\n</ul>",
+  "faq": [
+    [
+      "sidecar 會倒回寫入操作嗎？",
+      "自 2026 年 12 月 17 日起會，適用於路由到 undo.rollback 所設定轉接器（GitHub、Slack、Linear、HubSpot）的呼叫中受支援的寫入操作。沒有設定時，它只會暫緩與取消，POST /v1/undo/rewind 會回應 501 rollback_not_configured。Postgres 回滾在程式碼中設定。"
+    ],
+    [
+      "MCP 用戶端把審批 ID 放在哪裡？",
+      "放在呼叫的 params._meta 中，作為 vernot/approval，工作階段則用 vernot/session。標頭 vernot-approval 仍然有效，兩者都設定時以標頭為準。"
+    ],
+    [
+      "防火牆能阻止 prompt 注入嗎？",
+      "不能。它把人寫下的規則套用到每個對外呼叫並記錄決定。一個被劫持的代理只要停留在規則內，就能通過。"
+    ]
+  ]
+}

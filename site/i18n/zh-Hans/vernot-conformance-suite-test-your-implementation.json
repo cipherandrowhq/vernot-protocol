@@ -1,0 +1,27 @@
+{
+  "title": "VERNOT 的公开一致性测试套件",
+  "seoTitle": "VERNOT 一致性测试套件：测试任何语言的任何实现",
+  "description": "一种用例格式，一个运行器，任何语言。写一个小适配器，运行套件，得到任何人都能复现的结果：哪些领域通过，哪些失败，原因是什么。TypeScript 参考实现和 Python 套件都通过了每个必需领域。",
+  "summary": "开放协议需要一个任何人都能运行的测试。它在这里。",
+  "tldr": "<p>VERNOT 一致性测试套件检查的是行为，而不只是字节：给定这些字节和这些设置，验证方会做出什么决定？它涵盖消息验证、Merkle 包含证明和一致性证明、签名检查点、回执头和签名轨迹。用任何语言写一个读取 JSON lines 并作答的适配器，运行器就会报告每个领域。两个参考实现，TypeScript 和 Python，都通过了每个必需领域。</p>",
+  "body": "\n<h2>运行它</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>目前的 TypeScript 参考实现：</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Python 套件也通过了每个必需领域，但还不提供回执头解析器。</p>\n\n<h2>它涵盖什么</h2>\n<ul>\n<li><strong>验证</strong>（必需）：实时模式下的签名二进制、签名 JSON 和加密消息。每次失败都必须指明规范第 14 节的某个错误代码。</li>\n<li><strong>回执</strong>（必需）：RFC 9162 的包含证明和一致性证明，以及签名检查点。</li>\n<li><strong>回执头</strong>（推荐）：<code>Vernot-Receipt</code> HTTP 头。</li>\n<li><strong>轨迹</strong>（推荐）：被丢弃、被调换、被编辑和被截断的记录。</li>\n</ul>\n\n<h2>编写适配器</h2>\n<p>运行器启动您的命令，每行写入一个 JSON 请求，并每行读取一个 JSON 响应。请用结果、<code>unsupported</code> 或错误作答。套件和运行器位于<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">开放仓库</a>的 <code>conformance/</code> 下。</p>",
+  "faq": [
+    [
+      "一致性声明意味着什么？",
+      "对于某个给定版本，每个必需领域都通过。推荐领域会被报告，适配器可以对它们回答 unsupported。"
+    ],
+    [
+      "我的实现必须用什么语言？",
+      "任何语言。运行器需要 Node 20 或更新版本；您的适配器通过 stdin 和 stdout 以 JSON lines 通信。"
+    ],
+    [
+      "这与测试向量有什么不同？",
+      "测试向量固定的是字节。套件检查的是决定：重放、密钥状态、接收方、新鲜度、篡改和分帧。"
+    ],
+    [
+      "我怎么知道这些用例没有被改动？",
+      "suite.json 列出每个文件及其用例数和 SHA-256、协议版本，以及允许的错误代码。"
+    ]
+  ],
+  "src": "9c34ca5929f0"
+}

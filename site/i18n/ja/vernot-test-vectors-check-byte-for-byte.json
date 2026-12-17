@@ -1,0 +1,27 @@
+{
+  "src": "31c51f4d1bca",
+  "title": "テストベクター：VERNOT の実装をバイト単位で確認する",
+  "seoTitle": "VERNOT テストベクター：実装をバイト単位で確認する",
+  "description": "決定的な VERNOT テストベクター：メッセージ、ML-DSA-44 ダイジェスト、署名、レシート。どこにあり、TypeScript または Python でどう実行するか。",
+  "summary": "固定された入力と既知の答え。どのバイト列が完全に一致する必要があり、どの署名は検証で確認し、Python と TypeScript でどう実行するか。",
+  "tldr": "<p>VERNOT テストベクターは、公開リポジトリの <code>test-vectors</code> フォルダにある JSON ファイルです。鍵は公開されたシードから作られるので、誰でも再現できます。答えの中には、バイト単位で一致しなければならないものがあります。VERNOT-N のバイト列、J のチェックサム、64 バイトの ML-DSA-44 ダイジェスト mu、2,518 バイトのブラインドスタンプリクエスト、そしてレシートに入る SHA-256 です。ML-DSA-44 の署名はヘッジされているので、署名はバイトの一致ではなく検証で確認します。Must reject のファイルは、壊れた各入力が出すべき正確なエラーコードを示します。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>値</th><th>確認方法</th><th>ファイル</th></tr></thead>\n<tbody>\n<tr><td>VERNOT-N のバイト列、J のチェックサム</td><td>完全一致</td><td><code>vernot-core.json</code></td></tr>\n<tr><td>mu、ML-DSA-44 のダイジェスト</td><td>完全一致</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>ブラインドスタンプリクエスト</td><td>完全一致、2,518 バイト</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>レシートのハッシュ（mu の SHA-256）</td><td>完全一致</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>ML-DSA-44 署名</td><td>検証する。署名のたびにバイト列は異なる</td><td>すべてのファイル</td></tr>\n<tr><td>拒否</td><td>記載されたエラーコード</td><td><code>vernot-negative.json</code>、<code>vernot-blind-negative.json</code></td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>どこにあるか</h2>\n<p>すべて、公開リポジトリの <code>test-vectors/</code> にあり、作成したスクリプトも一緒にあります。<a href=\"/test-vectors.html\">テストベクターのページ</a>に、各ファイルとその対象を一覧にしています。コアメッセージ、署名付き JSON とハイブリッド鍵、X-Wing、prehash、MCP の <code>_meta</code>、バッチとストリーム、ブラインドスタンプリクエスト、バッチ内の 1 つのメッセージのスタンプです。</p>\n\n<h2>ブラインドのベクターを実行する</h2>\n<p>ブラインドスタンプリクエストは、バイト単位の確認として最も分かりやすいものです。メッセージ、そのダイジェスト、署名、レシートに入るハッシュを連鎖させるためです。次の 2 つのスクリプトは、署名付きのワイヤから各リクエストを再構築し、各部分を比較します。</p>\n<h3>Python</h3>\n<pre><code># From the root of the open repo, with: pip install vernot\nimport json\nfrom vernot.blind import blind_stamp_request, blind_digest_hex, check_blind_request\n\nv = json.load(open(&quot;test-vectors/vernot-blind.json&quot;))\npk = bytes.fromhex(v[&quot;public_key&quot;])\nfor c in v[&quot;cases&quot;]:\n    req = blind_stamp_request(bytes.fromhex(c[&quot;wire&quot;]), pk)\n    mu = req[34:98]\n    print(c[&quot;name&quot;],\n          mu.hex() == c[&quot;mu&quot;],\n          req.hex() == c[&quot;request&quot;],\n          blind_digest_hex(req) == c[&quot;message_sha256&quot;],\n          check_blind_request(req, pk))</code></pre>\n<h3>TypeScript</h3>\n<pre><code>// From the root of the open repo: npx tsx check-vectors.mts\nimport { readFileSync } from &quot;node:fs&quot;;\nimport { sha256 } from &quot;@noble/hashes/sha2.js&quot;;\nimport { blindStampRequest, checkBlindRequest } from &quot;./src/vernot/index&quot;;\n\nconst v = JSON.parse(readFileSync(&quot;test-vectors/vernot-blind.json&quot;, &quot;utf8&quot;));\nconst hex = (b: Uint8Array) =&gt; Buffer.from(b).toString(&quot;hex&quot;);\nconst pk = Buffer.from(v.public_key, &quot;hex&quot;);\n\nfor (const c of v.cases) {\n  const req = blindStampRequest(Buffer.from(c.wire, &quot;hex&quot;), pk);\n  const mu = req.subarray(34, 98);\n  console.log(c.name, hex(mu) === c.mu, hex(req) === c.request,\n    hex(sha256(mu)) === c.message_sha256, checkBlindRequest(req, pk));\n}</code></pre>\n<p>どちらも <code>NQ2 True True True ok</code> と <code>NQ3 True True True ok</code> を出力します（TypeScript では小文字の <code>true</code>）。</p>\n\n<h2>Must reject のベクター</h2>\n<p>検証側が何かを拒否するというすべてのルールには、それを破る入力があります。たとえば <code>vernot-blind-negative.json</code> は、mu、署名、鍵 ID のビットを 1 つずつ反転し、別の署名者の鍵を使い、別の mu に対して作られたレシートを確認します。また、レシート鍵のローテーションをまたぐレシートも含みます。答えは、単に「無効」ではなく、<a href=\"/spec.html\">仕様</a>のセクション 14 に記載されたコードでなければなりません。</p>\n\n<h2>ベクターの実行方法</h2>\n<ul>\n<li>検証側の時計を、ベクターが示す時刻に設定し、空のリプレイストアから始めます。</li>\n<li>ファイルがバイト列を示す場合はバイトを一致させ、署名を示す場合は検証します。</li>\n<li>そのうえで、適合性スイートを実行します：<a href=\"/blog/vernot-conformance-suite-test-your-implementation.html\">VERNOT の公開適合性スイート</a>。</li>\n</ul>\n<p>下層にある ML-DSA-44 と ML-KEM-768 のコードは、NIST ACVP のデモベクターにも合格しています。これは非公式の確認で、認証ではありません：<a href=\"/blog/vernot-ml-dsa-ml-kem-pass-nist-acvp-demo-vectors.html\">ACVP の記事</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
+  "faq": [
+    [
+      "なぜ署名のバイト列を一致させられないのですか？",
+      "VERNOT の ML-DSA 署名はヘッジされていて、新しい乱数が混ざるので、同じバイト列への 2 つの署名は異なります。ベクターの公開鍵で検証して確認してください。署名より前のもの、たとえば mu は固定です。"
+    ],
+    [
+      "ベクターの鍵は、安全に使えますか？",
+      "いいえ。各シードは、ASCII のラベルを 32 バイトにパディングしたもので、公開されています。実際の用途には決して使わないでください。"
+    ],
+    [
+      "適合性スイートとは何が違いますか？",
+      "ベクターはバイト列を固定します。適合性スイートは、リプレイ、鍵のステータス、新しさのような判断を、どの言語のアダプターでも確認します。両方を使ってください。"
+    ],
+    [
+      "仕様だけから VERNOT を作った人はいますか？",
+      "2026 年 12 月 4 日に一度、そのテストをしました。仕様とプリミティブのベクターだけを渡した新しいエージェントが Python 版を書き、封印されたベクター 118 件中 118 件に合格しました。これは 1 回の実行で、<code>test-vectors/from-spec/README.md</code> に記録されており、レシートとレジストリは対象外でした。"
+    ]
+  ]
+}

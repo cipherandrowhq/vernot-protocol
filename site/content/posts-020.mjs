@@ -5,8 +5,8 @@ import { SITE } from "./site.mjs";
 
 // A post goes in only when its feature's source is in the tree being built, so no post describes
 // code that has not merged.
-const has = f => existsSync(new URL(`../../../src/vernot/${f}`, import.meta.url));
-const inTree = f => existsSync(new URL(`../../../${f}`, import.meta.url));
+const has = f => existsSync(new URL(`../../src/vernot/${f}`, import.meta.url));
+const inTree = f => existsSync(new URL(`../../${f}`, import.meta.url));
 
 const L = SITE.launch;
 const d = L ? "2026-12-10" : SITE.postDate;
@@ -200,7 +200,7 @@ ${pre(CVA_OUT)}
 <li>An offline check with only the public key, the way a partner or auditor would run it.</li>
 <li>One changed value caught.</li>
 </ul>
-<p>Edit the tool call in <code>agent.ts</code> (or <code>agent.py</code>) and run it again. Set <code>VERNOT_API_KEY</code> to a <a href="${SITE.cloud}/early-access.html">free sandbox key</a> and the starter registers the agent's key and stamps each record, so you see a hosted receipt.</p>
+<p>Edit the tool call in <code>agent.ts</code> (or <code>agent.py</code>) and run it again. Set <code>VERNOT_API_KEY</code> to a <a href="${SITE.cloud}/${SITE.cloudOpen ? "" : "early-access.html"}">free ${SITE.cloudOpen ? "API" : "sandbox"} key</a> and the starter registers the agent's key and stamps each record, so you see a hosted receipt.</p>
 <p>Next: <a href="/quickstart.html">quickstart</a> · <a href="/blog/python-agent-frameworks-signed-trails.html">framework wrappers</a> · <a href="/receipts.html">receipt viewer</a>.</p>`,
 };
 
@@ -400,7 +400,7 @@ const AUDIT_PACK_POST = {
 <li>Hashes only: to show what a record said, you disclose that record yourself, for example with a <a href="/blog/prove-ai-agent-action-to-partner-offline.html">redactable trail</a>.</li>
 <li>A very busy range comes in more than one pack.</li>
 </ul>
-<p>The audit pack is part of <a href="${SITE.cloud}/">VERNOT Cloud</a>, which opens ${SITE.cloudOpens}.</p>`,
+<p>The audit pack is part of <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? "open for sign up" : `which opens ${SITE.cloudOpens}`}.</p>`,
 };
 
 export const POSTS_020 = [
@@ -414,7 +414,7 @@ export const POSTS_020 = [
   tldr: `<p>Many teams run their own services with no A2A or MCP. The new <a href="/bring-your-own-stack.html">Bring your own stack</a> guide takes them from a sandbox key to a first checked receipt: the TypeScript and Python SDKs in process, or the self-hosted gateway over local HTTP for Java, Go, .NET and other languages. Every code sample was run against the 0.2.0 packages. The new <a href="/help.html">help center</a> searches every docs page and post in one box.</p>`,
   faq: [
     ["Do I need A2A or MCP to use VERNOT?", "No. Your code signs a message and the other side checks it. The signed envelope is plain JSON, so it goes over any HTTP call, queue or webhook you already use."],
-    ["Is the sandbox the same as testing VERNOT?", "Not quite. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist."],
+    ["Is the sandbox the same as testing VERNOT?", (SITE.cloudOpen ? "Not quite. Signing and checking need no account, so you can test them right away. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives 2,500 a month." : "Not quite. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist.")],
     ["What if my system is not in TypeScript or Python?", "Run the self-hosted gateway beside it. The gateway holds the key and signs, checks and stamps. Your code calls it over local HTTP, so any language works."],
     ["What does the help center search?", "Every docs page, section by section, and every blog post on vernot.dev. Results link straight to the matching section."],
   ],
@@ -526,7 +526,7 @@ ${pre(ANCHOR_CHECK)}
   ...(has("provenance.ts") ? [PROVENANCE_POST] : []),
   ...(has("approval.ts") ? [APPROVAL_POST] : []),
   ...(inTree("kit/create-vernot-app/index.mjs") ? [CREATE_APP_POST] : []),
-  ...(inTree("site/vernot/content/receipts.mjs") ? [VIEWER_POST] : []),
+  ...(inTree("site/content/receipts.mjs") ? [VIEWER_POST] : []),
   ...(inTree("conformance/suite.json") ? [CONFORMANCE_POST] : []),
   ...(inTree("kit/vernot-py/vernot/crewai.py") && has("wrap/vercelAi.ts") ? [FRAMEWORKS_POST] : []),
   STORAGE_POST,

@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Makbuz günlüğünde bölünmüş görünümü yakalayın: tanıklar ve ücretsiz bir genel izleyici",
+  "seoTitle": "Bir şeffaflık günlüğünde bölünmüş görünümü yakalayın: VERNOT tanık imzası ve ücretsiz genel kontrol noktası izleyicisi",
+  "description": "Bir günlük, iki istemciye iki farklı geçmiş gösterebilir. VERNOT 0.3.0, yalnızca tutarlı kontrol noktalarını birlikte imzalayan bir tanık, aynı boyut için iki görünümü bildiren bir kontrol noktası izleyicisi ve bunları kullanmak için istemci seçenekleri ekler. Neyi yakaladıkları ve neyi yakalamadıkları.",
+  "summary": "İmzalı bir kontrol noktası, günlüğün size ne gösterdiğini söyler. Bir tanık ve bir izleyici, herkese aynı şeyi gösterip göstermediğini denetler.",
+  "tldr": "<p>Bir makbuz günlüğü kontrol noktalarını imzalar. Dürüst olmayan bir günlük, aynı boyutta iki farklı kontrol noktası imzalayıp her birini farklı bir istemciye gösterebilir. Bir tanık, bir kontrol noktasını yalnızca birlikte imzaladığı son kontrol noktasının devamı olarak imzalar ve aynı boyutta farklı bir kökü olan ikinci bir kontrol noktasını reddeder. Bir izleyici, istemcilere gösterilen imzalı kontrol noktalarını, hiç sabitlenmemiş olanlar dahil alır ve aynı boyuttaki iki görünüm uyuşmadığında <code>equivocation</code> bildirir. VERNOT 0.3.0'da ikisi de kod olarak vardır ve VERNOT Cloud ücretsiz bir genel izleyici çalıştırır. Kontrolleri açmadığınız sürece sizin için hiçbir şey farklılaşmaz.</p>",
+  "body": "\n<h2>Sorun</h2>\n<p>İmzalı kontrol noktaları ve kapsama kanıtları, bir makbuzun size gösterilen günlükte olduğunu gösterir. Diğer her istemciye aynı günlüğün gösterildiğini göstermez. Saatlik sabitlemeler yardımcı olur, ancak bir istemciye sunulan ve hiç sabitlenmeyen bir görünüm görünmez kalır.</p>\n\n<h2>Bir tanık</h2>\n<p>Tanık sunucusu (<code>WitnessService</code>, C2SP add-checkpoint protokolü), bir kontrol noktasını yalnızca birlikte imzaladığı son kontrol noktasının devamıysa birlikte imzalar. Aynı boyutta farklı bir kökü olan ikinci bir kontrol noktasını reddeder, her iki imzalı notu kanıt olarak saklar ve durumunu yeniden başlatmalar boyunca korur. Bir istemci bu durumda, bir makbuza güvenmeden önce birlikte imzayı şart koşabilir.</p>\n\n<h2>Bir izleyici</h2>\n<p>Kontrol noktası izleyicisi, istemcilerden imzalı kontrol noktalarını, hiç sabitlenmemiş olanlar dahil alır. Bir şey saklamadan önce günlüğün imzasını denetler, günlük ve boyut başına bir kontrol noktası tutar ve aynı boyuttaki iki görünüm uyuşmazsa <code>equivocation</code> yanıtı verir. İzleyici kodu açıktır. VERNOT Cloud, <code>api.vernot.dev</code> üzerinde ücretsiz bir genel izleyici çalıştırır ve <code>GET /api/vernot/trust-keys</code> adresini <code>monitor_url</code> olarak listeler.</p>\n\n<h2>Açın</h2>\n<ul>\n<li><b>Gateway:</b> <code>stamp.checkpoints</code> seçeneği. <code>requireWitness</code>, bir damgayı <code>witness_missing</code> ile kapalı başarısızlığa uğratır, <code>monitorUrl</code> her yeni kontrol noktasını bir izleyiciye iletir ve <code>onConflict: \"halt\"</code> bölünmüş bir görünümde damgalamayı durdurur.</li>\n<li><b>Python CLI:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP kit:</b> <code>VERNOT_MONITOR_URL</code> değerini ayarlayın; <code>vernot_report_checkpoint</code> aracı görünür.</li>\n</ul>\n\n<h2>Bunun yapmadıkları</h2>\n<ul>\n<li>Kendisine hiç kontrol noktası verilmemiş bir izleyici onu karşılaştıramaz. Ne kadar çok istemci bildirirse, bir günlüğün yalan söyleyebileceği alan o kadar daralır.</li>\n<li>Durumunu kaybeden bir tanık, yeni bir anahtarı olan yeni bir tanık olmalıdır. Bu bir operatör görevidir ve kod, anahtar aynı kalırken durumun kaybolduğunu anlayamaz.</li>\n<li>VERNOT Cloud henüz üçüncü taraflar için bir tanık çalıştırmaz ve bir makbuzun COSE ve SCITT biçimi yalnızca tasarımdır.</li>\n</ul>\n<p>Daha fazlası: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">dış tanıklar kontrol noktalarını birlikte imzalar</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">VERNOT Cloud olmadan doğrulama</a>.</p>",
+  "faq": [
+    [
+      "Bölünmüş görünüm nedir?",
+      "Günlük bir istemciye bir kökü olan bir kontrol noktası, başka bir istemciye aynı boyutta farklı bir kökü olan bir kontrol noktası gösterir. Her istemci geçerli bir imza görür, bu yüzden hiçbiri tek başına fark etmez."
+    ],
+    [
+      "VERNOT Cloud başkaları için bir tanık çalıştırıyor mu?",
+      "Henüz değil. Tanık sunucusu, sizin veya başka bir tarafın çalıştırabileceği açık koddur. VERNOT Cloud ücretsiz genel izleyiciyi çalıştırır."
+    ],
+    [
+      "İzleyici neyi görür?",
+      "Yalnızca istemcilerin ona vermeyi seçtiği imzalı kontrol noktalarını. Günlük ve boyut başına birini tutar; ikisi uyuşmazsa her iki notu da kanıt olarak saklar. Mesajları görmez."
+    ],
+    [
+      "Bu varsayılan olarak açık mı?",
+      "Hayır. Gateway'de, CLI'da veya MCP kitinde açmadığınız sürece hiçbir şey farklılaşmaz."
+    ],
+    [
+      "Temiz bir izleyici günlüğün dürüst olduğunu kanıtlar mı?",
+      "Hayır. Yalnızca kendisine verilen hiçbir iki kontrol noktasının uyuşmazlık göstermediğini kanıtlar. İzleyiciye hiç verilmeyen bir görünüm görünmez kalır."
+    ]
+  ]
+}

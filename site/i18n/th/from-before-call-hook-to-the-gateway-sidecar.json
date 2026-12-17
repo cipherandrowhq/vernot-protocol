@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "จาก hook before_call ใน SDK สู่ gateway sidecar: ควรย้ายเมื่อไร",
+  "seoTitle": "hook before_call ของ VERNOT กับ gateway sidecar: เมื่อ agent ต้องการการพัก การอนุมัติ kill และ rollback",
+  "description": "เริ่มด้วย SDK ฟรีและ hook before_call ย้ายไปใช้ gateway sidecar เมื่อต้องการพักการเรียก การอนุมัติ kill switch หรือ rollback อะไรคงเดิมและอะไรต้องเปลี่ยน",
+  "summary": "เส้นทางสั้น ๆ จากการลงนามในแอปของคุณ สู่การบังคับใช้ใน gateway",
+  "tldr": "<p>เริ่มใน SDK: ลงนามและ stamp ทุกการเรียกเครื่องมือ และใช้ <code>before_call(name, args)</code> ปฏิเสธการเรียกด้วยโค้ดของคุณเอง เมื่อต้องการพักการเรียก การอนุมัติที่ลงนาม kill switch หรือ rollback ให้ย้ายการบังคับใช้ไปที่ gateway sidecar การควบคุมเหล่านี้มีเฉพาะใน gateway ไม่มีใน SDK การย้ายเปลี่ยนเพียงที่ที่ agent ส่งการเรียก คีย์และ stamp ของคุณใช้ต่อได้</p>",
+  "body": "\n<h2>1. เริ่มด้วย SDK</h2>\n<p>ติดตั้งตัวห่อสำหรับ framework ของคุณและลงนามทุกการเรียก ใช้ <code>before_call</code> กับกฎที่เขียนได้ในไม่กี่บรรทัด เช่น ปฏิเสธเครื่องมือตามชื่อ</p>\n<h2>2. รัน sidecar ในโหมด watch</h2>\n<p>ดาวน์โหลดจาก <b>Agent controls</b>, <b>Get the sidecar</b> เริ่มด้วย preset <code>watch</code> และส่ง agent หนึ่งตัวผ่านมัน โหมด watch ตัดสินและบันทึกแต่ไม่บล็อกอะไร คุณจึงเห็นว่าการควบคุมจะทำอะไร</p>\n<h2>3. ชี้ agent ไปที่ gateway</h2>\n<p>agent เชื่อมต่อกับ <code>/out/&lt;route&gt;</code> บน sidecar พร้อมโทเค็นและ header <code>vernot-session</code> ไคลเอนต์ MCP ที่เก็บ header แบบคงที่ส่ง id ของเซสชันและการอนุมัติใน <code>params._meta</code> แทนได้</p>\n<h2>4. เปลี่ยนเป็น enforce</h2>\n<p>เปลี่ยน preset จัดรายการเครื่องมือตามประเภทผลกระทบ (effect class) ระบุผู้อนุมัติ และทดสอบ kill ด้วย <code>vernot-gateway revoke</code> การควบคุมหลักรวมอยู่ในทุกแผน อะแดปเตอร์ rollback การใช้คีย์ของคุณเอง และการลงนาม API เป็นส่วนที่เสียเงิน</p>\n<h2>ข้อจำกัด</h2>\n<ul>\n<li>rewind ปิดอยู่เว้นแต่คุณตั้ง <code>undo.rollback</code> และครอบคลุมเฉพาะการเขียน GitHub, Slack, Linear และ HubSpot ที่รองรับและส่งผ่าน sidecar (Postgres อยู่ในโค้ด) การพักคือ 10 ถึง 60 วินาที ไม่มี undo ด้วยคลิกเดียว</li>\n<li>การเรียกที่ข้าม gateway ไม่ถูกควบคุม</li>\n<li>ผ่านการทบทวนภายในเท่านั้น ยังไม่มีการตรวจสอบจากภายนอก</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">รับ sidecar</a></p>",
+  "faq": [
+    [
+      "before_call พักการเรียกเพื่อรอการอนุมัติได้ไหม",
+      "ไม่ได้ มันรันโค้ดของคุณเองและปฏิเสธการเรียกได้ด้วยการ raise หรือคืนค่าปฏิเสธ การพัก การอนุมัติ kill และ rollback เป็นฟีเจอร์ของ gateway"
+    ],
+    [
+      "มีอะแดปเตอร์สำเร็จรูประหว่าง before_call กับ sidecar ไหม",
+      "ไม่มี วันนี้คุณชี้ agent หรือเครื่องมือของมันไปที่เส้นทาง /out ของ sidecar อย่าคาดว่า before_call จะเรียก sidecar ให้คุณ"
+    ]
+  ]
+}

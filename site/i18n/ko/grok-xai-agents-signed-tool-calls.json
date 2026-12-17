@@ -1,0 +1,27 @@
+{
+ "src": "ccf57c1f339a",
+ "title": "xAI의 OpenAI 호환 API를 통한 Grok 도구 호출용 서명된 영수증",
+ "seoTitle": "OpenAI Agents SDK로 서명된 VERNOT 영수증을 갖춘 Grok 에이전트",
+ "description": "xAI는 OpenAI 호환 API로 Grok을 제공하므로 OpenAI Agents SDK로 Grok 에이전트를 실행할 수 있습니다. Agents SDK용 VERNOT 래퍼는 그 도구 호출에도 같은 방식으로 서명합니다.",
+ "summary": "Agents SDK를 xAI의 엔드포인트로 향하게 하면 VERNOT 래퍼가 새 코드 없이 Grok의 도구 호출에 서명합니다.",
+ "tldr": "<p>xAI는 OpenAI 호환 API로 Grok을 제공합니다. OpenAI Agents SDK는 chat completions 모델과 <code>https://api.x.ai/v1</code>을 가리키는 OpenAI 클라이언트로 그 위에서 에이전트를 실행할 수 있습니다. VERNOT 래퍼는 모델이 아니라 Runner를 읽으므로, <code>VernotRunHooks</code>(Python)와 <code>withVernotAgents</code>(TypeScript)는 OpenAI 모델과 똑같이 Grok 에이전트의 도구 호출에 서명합니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>위치</th><th>내용</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">Grok에 연결하는 방법</th><td>xAI의 OpenAI 호환 API를 통해: 기본 URL이 <code>https://api.x.ai/v1</code>인 OpenAI 클라이언트에서 Agents SDK의 chat completions 모델 사용</td></tr>\n<tr><th scope=\"row\">서명되는 것</th><td>에이전트의 코드가 실행하는 모든 도구 호출과 결과, 각 핸드오프와 최종 답변. 해시 체인으로 연결되고 선택적으로 스탬프됩니다</td></tr>\n<tr><th scope=\"row\">각 도구 기록 안</th><td><code>vernot.tool_call_id</code>(Grok이 호출에 부여한 ID), 그리고 트레이싱이 켜져 있으면 Agents SDK의 trace id와 function span id</td></tr>\n<tr><th scope=\"row\">새 코드</th><td>없습니다: OpenAI 모델과 같은 <code>VernotRunHooks</code>와 <code>withVernotAgents</code>입니다</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>Python</h2>\n<p class=\"note\">이 헬퍼들은 TypeScript와 Python SDK 소스에 있으며 다음 SDK 릴리스에 포함됩니다. 아직 npm이나 PyPI에는 없으며, 배포된 버전은 0.3.0입니다.</p>\n<pre><code>import os\nfrom openai import AsyncOpenAI\nfrom agents import (\n    Agent, OpenAIChatCompletionsModel, Runner)\nfrom vernot.openai_agents import VernotRunHooks\n\nxai = AsyncOpenAI(\n    base_url=&quot;https://api.x.ai/v1&quot;,\n    api_key=os.environ[&quot;XAI_API_KEY&quot;])\nagent = Agent(\n    name=&quot;pricing&quot;, tools=[quote],\n    model=OpenAIChatCompletionsModel(\n        model=&quot;grok-4&quot;, openai_client=xai))\nhooks = VernotRunHooks(v, stamper=stamper,\n                       stamp=&quot;required&quot;)\nawait Runner.run(agent, &quot;Quote CHI to DAL&quot;,\n                 hooks=hooks)</code></pre>\n<p><code>quote</code>는 여러분의 <code>@function_tool</code>, <code>v</code>는 여러분의 <code>Vernot</code>입니다. xAI가 제공하는 어떤 Grok 모델 ID든 쓸 수 있으며, 테스트에서는 <code>grok-4</code>를 사용했습니다. <code>stamp=\"required\"</code>이면 호출이 스탬프되지 않은 도구는 실행되지 않습니다.</p>\n\n<h2>TypeScript</h2>\n<pre><code>import OpenAI from &quot;openai&quot;;\nimport { Agent, Runner } from &quot;@openai/agents-core&quot;;\nimport * as agents from &quot;@openai/agents-core&quot;;\nimport {\n  OpenAIChatCompletionsModel,\n} from &quot;@openai/agents-openai&quot;;\nimport { withVernotAgents } from &quot;@vernotprotocol/sdk&quot;;\n\nconst xai = new OpenAI({\n  baseURL: &quot;https://api.x.ai/v1&quot;,\n  apiKey: process.env.XAI_API_KEY,\n});\nconst model = new OpenAIChatCompletionsModel(xai, &quot;grok-4&quot;);\nconst agent = new Agent({\n  name: &quot;pricing&quot;, tools: [quote], model,\n});\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();</code></pre>\n<p>기록은 실행과 나란히 순서대로 서명됩니다. SDK가 이벤트 리스너를 기다리지 않으므로 JS 래퍼에서는 <code>stamp: \"required\"</code>를 사용할 수 없습니다.</p>\n\n<h2>테스트 방법</h2>\n<p>테스트는 실제 Runner를 실제 chat completions 모델과 OpenAI 클라이언트로 실행합니다(<code>@openai/agents-core</code>와 <code>@openai/agents-openai</code> 0.23.2에 <code>openai</code> 7.77.0, Python은 <code>openai-agents</code> 0.27.0에 <code>openai</code> 3.72.0). xAI의 엔드포인트는 HTTP 계층에서 모의 처리했으므로 어떤 요청도 머신 밖으로 나가지 않았습니다. 두 요청이 모두 Grok 모델 ID와 함께 <code>https://api.x.ai/v1/chat/completions</code>로 갔는지, 도구가 한 번 실행되었는지, 결과가 Grok이 부여한 call id로 반환되었는지, 서명된 기록이 그 ID와 function span id를 담고 검증되는지 확인합니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li>xAI의 실제 서비스가 아니라 모의 엔드포인트로 테스트했습니다. 우리가 다루지 않은 경우에 xAI의 API가 OpenAI의 chat completions 형식과 다르다면, 그것은 SDK와 xAI 사이의 문제입니다.</li>\n<li>서명되는 것은 여러분의 코드가 실행하는 도구뿐입니다. Grok 자체의 메시지와 xAI 쪽에서 실행되는 도구는 서명되지 않습니다.</li>\n<li>Agents SDK의 기본 트레이스 exporter는 트레이스를 OpenAI로 보냅니다. 원하지 않으면 자체 트레이스 프로세서를 설정하세요.</li>\n</ul>\n<p>트레이스 연결이 동작하는 방식: <a href=\"/blog/openai-agents-sdk-tracing-signed-tool-calls.html\">OpenAI Agents SDK 도구 호출을 위한 서명된 영수증, SDK 트레이스와 연결</a>.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
+ "faq": [
+  [
+   "Grok 전용 래퍼가 따로 있나요?",
+   "아니요. 여기서 Grok 지원은 xAI의 OpenAI 호환 API를 통한 Agents SDK 래퍼입니다."
+  ],
+  [
+   "VERNOT이 xAI를 호출하나요?",
+   "아니요. xAI를 호출하는 것은 여러분의 에이전트입니다. VERNOT은 여러분의 코드가 실행하는 도구 호출에 서명하고, stamper를 설정한 경우 VERNOT Cloud로 블라인드 스탬프를 보냅니다."
+  ],
+  [
+   "트레이스는 여전히 연결되나요?",
+   "네. Agents SDK는 Grok 실행도 다른 실행과 똑같이 트레이스하며, 영수증 스팬은 각 도구의 function span 아래에 기록됩니다. 그 트레이스를 어디로 내보낼지는 SDK 설정에 달려 있습니다."
+  ],
+  [
+   "지금 바로 쓸 수 있나요?",
+   "래퍼는 SDK 소스에 있으며 다음 릴리스에 포함됩니다. npm과 PyPI의 0.3.0에는 아직 없습니다."
+  ]
+ ]
+}

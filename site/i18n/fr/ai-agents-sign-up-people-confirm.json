@@ -1,0 +1,23 @@
+{
+ "src": "2665f0c518fd",
+ "title": "Votre agent peut vous inscrire. C'est vous qui confirmez.",
+ "seoTitle": "Inscription par un agent à VERNOT Cloud : l'agent prépare, une personne confirme",
+ "description": "Un agent d'IA peut demander un bac à sable VERNOT Cloud pour une personne ou préparer un changement de forfait, via une API ouverte. Il n'accepte jamais les conditions et ne paie jamais : une personne confirme par e-mail ou dans le tableau de bord.",
+ "summary": "Ce qu'un agent peut faire seul, les deux étapes qui exigent toujours une personne, et comment une requête signée montre quel agent l'a faite.",
+ "tldr": "<p>On demande désormais aux agents de configurer les outils qu'ils utilisent. VERNOT Cloud laisse un agent faire le travail préparatoire : lire les forfaits, obtenir un devis Enterprise, demander un bac à sable pour une personne et préparer un changement de forfait pour un compte. Deux étapes exigent toujours une personne : accepter un contrat et payer. Une demande de bac à sable n'atteint notre équipe qu'une fois la personne confirmée par e-mail, et un forfait préparé attend dans le tableau de bord qu'un propriétaire le confirme ou l'abandonne. Un agent peut signer sa requête et, avec une délégation, le tableau de bord montre pour qui il a agi.</p>",
+ "body": "\n<h2>Ce qu'un agent peut faire</h2>\n<ul>\n<li>Lire les forfaits et les prix prévus, et obtenir le même devis Enterprise que celui du tableau de bord. Aucune clé n'est nécessaire.</li>\n<li>Demander un bac à sable pour une personne, avec son e-mail. Elle confirme par e-mail avant que quoi que ce soit n'arrive.</li>\n<li>Avec une clé d'API du compte, préparer un changement de forfait pour ce compte. Les propriétaires reçoivent un e-mail, et chaque page du tableau de bord affiche « Votre agent a préparé ... ».</li>\n</ul>\n\n<h2>Ce qui exige toujours une personne</h2>\n<ul>\n<li><b>Accepter un contrat.</b> Le DPA et le SLA sont acceptés par un propriétaire dans le tableau de bord.</li>\n<li><b>Payer.</b> Le propriétaire clique sur confirmer et paie via le processus de paiement habituel. Les factures et les commandes plus importantes passent par notre équipe.</li>\n</ul>\n<p>Un changement préparé peut être abandonné par un propriétaire et expire après 7 jours. Les requêtes sont limitées en débit par IP, par e-mail et par compte.</p>\n\n<h2>Requêtes signées</h2>\n<p>Au lieu d'un JSON simple, un agent peut envoyer son brouillon sous forme de message VERNOT signé avec l'une des clés enregistrées du compte. Il est vérifié en direct et protégé contre le rejeu. S'il porte une <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">délégation</a>, les limites de celle-ci s'appliquent au contenu, de sorte qu'une délégation peut plafonner, par exemple, le nombre de postes qu'un agent peut demander.</p>\n<p>Les routes sont listées dans la <a href=\"/openapi.json\">description OpenAPI</a> et dans <a href=\"/llms.txt\">llms.txt</a> sous « For agents ». VERNOT Cloud ouvre au T1 2027 ; les forfaits payants restent fermés d'ici là.</p>\n<p class=\"small\">VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. Il signe avec ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Un agent d'IA peut-il acheter VERNOT Cloud seul ?",
+   "Non. Un agent peut préparer un changement de forfait, mais un propriétaire du compte le confirme dans le tableau de bord, et le paiement passe par le processus de paiement habituel. Un agent n'accepte jamais les conditions et ne paie jamais."
+  ],
+  [
+   "Comment un agent demande-t-il un bac à sable ?",
+   "Il envoie l'e-mail de la personne au point d'accès de demande de bac à sable. La personne reçoit un e-mail de confirmation. Ce n'est qu'après sa confirmation que la demande atteint notre équipe, marquée comme demandée par un agent et confirmée par e-mail."
+  ],
+  [
+   "Comment savoir quel agent a préparé un changement ?",
+   "Si l'agent envoie son brouillon sous forme de message VERNOT signé avec l'une des clés d'agent enregistrées du compte, le tableau de bord et l'e-mail nomment cet agent. Avec une délégation, ils indiquent aussi sous la délégation de qui il a agi. Cela prouve quelles clés ont signé, pas qu'une personne a approuvé."
+  ]
+ ]
+}

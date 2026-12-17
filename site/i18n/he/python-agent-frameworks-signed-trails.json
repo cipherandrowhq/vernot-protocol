@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "שבילים חתומים ל-OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen ול-Vercel AI SDK",
+  "seoTitle": "חתמו קריאות כלים של סוכני AI ב-OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen ו-Vercel AI SDK",
+  "description": "שורה אחת לכל פריימוורק: כל קריאת כלי, תוצאת כלי ותשובה סופית נחתמות במפתח ML-DSA-44 של הסוכן, משורשרות, ואפשר גם להחתים. עטיפות Python ל-OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen ו-LangChain; TypeScript ל-Vercel AI SDK.",
+  "summary": "השאירו את הפריימוורק שלכם. הוסיפו שורה אחת וכל קריאת כלי נחתמת.",
+  "tldr": "<p>מ-VERNOT 0.2.0 ל-SDK של Python יש עטיפות בשורה אחת ל-OpenAI Agents SDK, CrewAI, ה-Agent Development Kit של Google, LlamaIndex, AutoGen ו-LangChain, וה-SDK של TypeScript מוסיף את Vercel AI SDK. כל אחת רושמת כל קריאת כלי, תוצאת כלי ותשובה סופית כרשומת שביל חתומה ומשורשרת. עם <code>stamp=\"required\"</code>, רובן עוצרות כלי מלרוץ כשלא ניתן היה להחתים את הקריאה שלו.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>כל אחת כותבת את אותו פורמט שביל חתום, כך ששביל מכל פריימוורק נבדק עם <code>verify_trail</code>. ה-hooks של CrewAI חלים על כל התהליך: כל עוד הם מותקנים, הם רואים כל crew בתהליך.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>ה-<code>execute</code> של כל כלי נעטף, כך שהקריאה נחתמת לפני שהכלי רץ. כלים בלי <code>execute</code> עוברים הלאה.</p>\n\n<h2>מה נחתם</h2>\n<ul>\n<li>כל קריאת כלי והארגומנטים שלה, כל תוצאה או שגיאה, מסירות (handoffs) במקום שהפריימוורק מכיל אותן, והתשובה הסופית.</li>\n<li>כל רשומה מציינת את הקודמת בגיבוב, כך שרשומה שהושמטה או שהוחלף סדרה נראית.</li>\n<li>הוסיפו <code>redactable=True</code> כדי לחתום תקצירים במקום ערכים, כמו ב<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">ביקורת בלי PII</a>.</li>\n</ul>\n<p>התחילו עם <code>pip install vernot</code> או <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "אילו פריימוורקים?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 ומעלה, ו-LangChain ו-LangGraph. TypeScript: Vercel AI SDK v5 ומעלה, LangChain.js ו-OpenAI Agents SDK."
+    ],
+    [
+      "צריך לשנות את קוד הסוכן שלי?",
+      "לא. כל עטיפה היא hook, plugin, callback או עטיפת כלי שהפריימוורק כבר תומך בהם."
+    ],
+    [
+      "אפשר לעצור כלי מלרוץ?",
+      "כן, עם stamp=\"required\", בכל עטיפה מלבד AutoGen. AutoGen נרשם מזרם ההודעות שלו, שאינו יכול לעצור כלי לפני שהוא רץ; לשם כך עטפו את פונקציות הכלים עם signed_tool."
+    ],
+    [
+      "איך בודקים שביל?",
+      "verify_trail ב-Python או verifyTrail ב-TypeScript, לא מקוון, עם המפתח הציבורי של הסוכן."
+    ]
+  ]
+}

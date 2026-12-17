@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Een openbare conformance-suite voor VERNOT",
+  "seoTitle": "VERNOT conformance-suite: test elke implementatie in elke taal",
+  "description": "Eén caseformaat, één runner, elke taal. Schrijf een kleine adapter, draai de suite en krijg een resultaat dat iedereen kan reproduceren: welke onderdelen slagen, welke falen en waarom. De TypeScript-referentie en de Python-kit slagen voor elk verplicht onderdeel.",
+  "summary": "Een open protocol heeft een test nodig die iedereen kan draaien. Hier is hij.",
+  "tldr": "<p>De VERNOT conformance-suite controleert gedrag, niet alleen bytes: wat beslist een verifier bij deze bytes en deze instellingen? Ze dekt berichtverificatie, Merkle inclusion proofs en consistency proofs, ondertekende checkpoints, de receipt-header en ondertekende sporen. Schrijf in elke taal een adapter die JSON-regels leest en beantwoordt, en de runner rapporteert elk onderdeel. Beide referentie-implementaties, TypeScript en Python, slagen voor elk verplicht onderdeel.</p>",
+  "body": "\n<h2>Draai het</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>De TypeScript-referentie vandaag:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>De Python-kit slaagt ook voor elk verplicht onderdeel en biedt de parser voor de receipt-header nog niet aan.</p>\n\n<h2>Wat het dekt</h2>\n<ul>\n<li><strong>Verify</strong> (verplicht): ondertekende binaire berichten, ondertekende JSON en versleutelde berichten in live-modus. Elke fout moet een foutcode uit sectie 14 van de specificatie noemen.</li>\n<li><strong>Receipts</strong> (verplicht): inclusion proofs en consistency proofs volgens RFC 9162, en ondertekende checkpoints.</li>\n<li><strong>Receipt-header</strong> (aanbevolen): de HTTP-header <code>Vernot-Receipt</code>.</li>\n<li><strong>Sporen</strong> (aanbevolen): weggelaten, verwisselde, bewerkte en afgekapte records.</li>\n</ul>\n\n<h2>Een adapter schrijven</h2>\n<p>De runner start uw commando, schrijft één JSON-verzoek per regel en leest één JSON-antwoord per regel. Antwoord met een resultaat, <code>unsupported</code> of een fout. De suite en de runner staan in de <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">open repo</a> onder <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Wat betekent een conformance-claim?",
+      "Voor een gegeven versie slaagt elk verplicht onderdeel. Aanbevolen onderdelen worden gerapporteerd, en een adapter mag er unsupported op antwoorden."
+    ],
+    [
+      "In welke taal moet mijn implementatie zijn?",
+      "In elke taal. De runner heeft Node 20 of nieuwer nodig; uw adapter praat JSON-regels via stdin en stdout."
+    ],
+    [
+      "Hoe verschilt dit van de testvectoren?",
+      "De testvectoren leggen de bytes vast. De suite controleert beslissingen: replay, sleutelstatus, ontvanger, versheid, manipulatie en framing."
+    ],
+    [
+      "Hoe weet ik dat de cases niet zijn gewijzigd?",
+      "suite.json somt elk bestand op met het aantal cases en de SHA-256, de protocolversie en de toegestane foutcodes."
+    ]
+  ]
+}

@@ -93,3 +93,18 @@ and `vernot verify dir receipts/ --wires wires/ --trust trust.json` for a whole 
 confirmation of the OpenTimestamps file is not checked offline: the command prints the
 `ots verify` line to run with the OpenTimestamps client.
 
+
+## Stamp any record: a call, a transcript, a text, a file
+
+```python
+from vernot import stamp_record, verify_record, hash_file
+res = stamp_record(v, [{"name": "CA1.txt", "kind": "transcript", "bytes": text},
+                       {"name": "CA1.wav", "kind": "recording", **hash_file("CA1.wav")}],
+                   scope="everything", subject="call CA1", stamper=stamper)
+report = verify_record(res.bundle, {"CA1.txt": text, "CA1.wav": hash_file("CA1.wav")}, [public_record(me)],
+                       receipt_resolver=attesters, receipt_logs=logs, require_stamped=True)
+```
+
+One signed bundle per record, one blind stamp. The default scope `"tools"` skips files; choose `"conversation"`
+or `"everything"`. Same bundle JSON as TypeScript `stampRecord`. Proves the files are unchanged since the stamp,
+not that a transcript matches the audio.

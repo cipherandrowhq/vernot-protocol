@@ -1,0 +1,78 @@
+# Two VERNOT gateways (A and B) and an echo service, on one machine. No VERNOT Cloud needed.
+# From the repository root:
+#   docker compose -f kit/vernot-gateway/examples/compose.yaml up --build -d
+#   curl -s http://127.0.0.1:8787/out/quote \
+#     -H "authorization: Bearer demo-token-change-me" \
+#     -H "content-type: application/json" \
+#     -d '{"lane":"CHI-DAL","qty":2}'
+# A signs the call, B checks it and passes plain JSON to the echo service, then signs the answer.
+# Unsigned traffic to B is refused:  curl -i -d '{}' http://127.0.0.1:8788/in/quote   (401)
+# Stop and delete the keys:  docker compose -f kit/vernot-gateway/examples/compose.yaml down -v
+#
+# A demo: the local token is fixed and both ports listen on 127.0.0.1 only. See ../README.md to run for real.
+
+x-gateway-image: &image
+  image: vernot-gateway:demo
+  build:
+    context: ../../..
+    dockerfile: kit/vernot-gateway/Dockerfile
+
+services:
+  # One shot: makes a key for each gateway and writes each config with the other as its only peer.
+  keygen:
+    <<: *image
+    user: root
+    volumes: [keys:/keys]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        cd /keys
+        [ -f a.key ] || node /app/gateway.mjs keygen a.key > a.pub
+        [ -f b.key ] || node /app/gateway.mjs keygen b.key > b.pub
+        node -e '
+          const fs = require("fs");
+          const peer = (n, owner) => ({ ...JSON.parse(fs.readFileSync(n + ".pub", "utf8")).peer, owner });
+          const a = peer("a", "edge-a"), b = peer("b", "edge-b");
+          const write = (n, cfg) => fs.writeFileSync(n + ".json", JSON.stringify({ format: "binary", ...cfg }, null, 2));
+          write("a", { peers: [b], routes: [{ name: "quote", kind: "json", direction: "out", url: "http://gateway-b:8787/in/quote", peer: b.key_id }] });
+          write("b", { peers: [a], routes: [{ name: "quote", kind: "json", direction: "in", url: "http://echo:3000/quote", allow: [a.key_id] }] });
+        '
+        chown node:node a.key b.key a.json b.json
+        echo "keys and configs ready"
+
+  # Stands in for your service: answers with the JSON it got.
+  echo:
+    <<: *image
+    entrypoint: ["node", "-e"]
+    command:
+      - |
+        require("http").createServer((req, res) => {
+          let body = "";
+          req.on("data", (c) => (body += c));
+          req.on("end", () => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ echoed: JSON.parse(body || "null") })); });
+        }).listen(3000);
+    healthcheck: { disable: true }
+
+  gateway-a:
+    <<: *image
+    depends_on: { keygen: { condition: service_completed_successfully } }
+    volumes: [keys:/keys:ro]
+    environment:
+      VERNOT_GATEWAY_CONFIG: /keys/a.json
+      VERNOT_GATEWAY_KEY_FILE: /keys/a.key
+      VERNOT_GATEWAY_TOKEN: ${VERNOT_DEMO_TOKEN:-demo-token-change-me}
+    ports: ["127.0.0.1:8787:8787"]
+
+  gateway-b:
+    <<: *image
+    depends_on: { keygen: { condition: service_completed_successfully }, echo: { condition: service_started } }
+    volumes: [keys:/keys:ro]
+    environment:
+      VERNOT_GATEWAY_CONFIG: /keys/b.json
+      VERNOT_GATEWAY_KEY_FILE: /keys/b.key
+      VERNOT_GATEWAY_TOKEN: ${VERNOT_DEMO_TOKEN:-demo-token-change-me}
+    ports: ["127.0.0.1:8788:8787"]
+
+volumes:
+  keys:

@@ -1,0 +1,17 @@
+{
+  "name": "vernot-quickstart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx agent.ts"
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.2.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

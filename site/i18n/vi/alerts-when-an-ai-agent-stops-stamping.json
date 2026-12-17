@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Nhận cảnh báo khi một AI agent ngừng đóng dấu",
+  "seoTitle": "Cảnh báo khi AI agent ngừng ký hoặc đóng dấu | VERNOT Cloud",
+  "description": "VERNOT Cloud hiển thị từng API key, gateway và đích SIEM kèm trạng thái, rồi cảnh báo qua email, webhook, Slack hoặc SIEM khi một mục im lặng, lỗi hoặc sắp hết hạn.",
+  "summary": "Một trang theo dõi tình trạng các tích hợp VERNOT và cảnh báo khi có mục bị hỏng, để khoảng trống âm thầm trong biên nhận của bạn không còn là bất ngờ.",
+  "tldr": "<p>Nếu một agent ngừng gửi yêu cầu đóng dấu, sẽ không có lỗi nào xuất hiện: biên nhận chỉ đơn giản dừng lại. VERNOT Cloud nay có trang Integration health, liệt kê từng API key, agent controls gateway và đích SIEM kèm trạng thái, cùng một bộ cảnh báo: key im lặng, yêu cầu đóng dấu bị từ chối, key sắp hết hạn, gửi SIEM thất bại, gateway ngừng báo cáo. Cảnh báo được gửi tới email, webhook có chữ ký, Slack hoặc SIEM của bạn, một lần khi sự cố bắt đầu và một lần khi sự cố hết. Việc kiểm tra chạy mỗi giờ, nên đây không phải công cụ báo động theo thời gian thực. Mọi tài khoản đều xem được trang này và gửi được email thử; lưu quy tắc và kênh cảnh báo có ở gói pay as you go và Enterprise.</p>",
+  "body": "\n<h2>Lỗi không phát ra tiếng động</h2>\n<p>Bản ghi đã ký chỉ có ích khi nó tiếp tục được tạo ra. Khi key của agent hết hạn, một lần deploy làm mất biến môi trường hoặc một gateway sập, agent thường vẫn chạy tiếp. Thứ dừng lại là dấu vết. Bạn chỉ biết khi có người hỏi biên nhận của thứ Ba tuần trước.</p>\n<h2>Trang này hiển thị gì</h2>\n<p>Trang <strong>Integration health</strong> trong bảng điều khiển VERNOT Cloud có một dòng cho mỗi API key, mỗi agent controls gateway và đích SIEM của bạn, kèm trạng thái (đang hoạt động, im lặng, lỗi, chưa dùng hoặc đã thu hồi), lần cuối thấy hoạt động và những gì chúng tôi quan sát được.</p>\n<h2>Cảnh báo về những gì</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Cảnh báo</th><th scope=\"col\">Được đưa ra khi</th><th scope=\"col\">Mặc định</th></tr></thead><tbody>\n<tr><td>Key im lặng</td><td>Một key đã từng đóng dấu không đóng dấu trong khoảng thời gian đã đặt</td><td>24 hours</td></tr>\n<tr><td>Yêu cầu đóng dấu bị từ chối</td><td>Tỷ lệ bị từ chối vượt phần trăm đã đặt trong hai giờ gần nhất, với từ 20 yêu cầu đóng dấu trở lên</td><td>20 percent</td></tr>\n<tr><td>Key sắp hết hạn</td><td>Một key đã từng đóng dấu sẽ hết hạn trong số ngày đã đặt, hoặc đã hết hạn</td><td>7 days</td></tr>\n<tr><td>Gửi SIEM thất bại</td><td>Sự kiện kiểm toán gần nhất không được gửi đi</td><td>bật</td></tr>\n<tr><td>Gateway ngừng báo cáo</td><td>Một agent controls gateway không báo cáo trong khoảng thời gian đã đặt</td><td>6 hours</td></tr>\n</tbody></table></div>\n<h2>Cảnh báo được gửi đến đâu</h2>\n<p>Email tới chủ sở hữu và quản trị viên của tài khoản, một JSON POST tới bất kỳ URL https nào, một incoming webhook của Slack, hoặc SIEM của bạn dưới dạng sự kiện kiểm toán. Bạn nhận một thông báo khi sự cố bắt đầu và một thông báo khi sự cố hết, không phải mỗi giờ một thông báo. Mỗi kênh có một nút thử để gửi tin mẫu.</p>\n<p>Webhook được ký để bạn nhận biết nó đến từ chúng tôi:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Nội dung là JSON gồm <code>type</code>, <code>company_id</code>, <code>at</code>, danh sách <code>new</code> các sự cố và danh sách <code>recovered</code>.</p>\n<h2>Các gói</h2>\n<p>Mọi tài khoản, kể cả gói miễn phí, đều xem được trang này và tự gửi được email thử, để bạn thấy nó hoạt động trước. Lưu quy tắc cảnh báo và dùng các kênh webhook, Slack và SIEM có ở gói pay as you go và Enterprise. Chi tiết: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health trên VERNOT Cloud</a>.</p>\n<h2>Những gì nó không làm</h2>\n<ul>\n<li>Đây không phải công cụ báo động thời gian thực. Việc kiểm tra chạy mỗi giờ.</li>\n<li>Nó theo dõi việc đóng dấu, báo cáo của gateway và việc gửi SIEM có tiếp tục đến hay không. Nó không đánh giá agent của bạn nói hay làm gì.</li>\n<li>API key chỉ được theo dõi sau khi đã đóng dấu. Key chưa từng đóng dấu hiển thị là chưa dùng.</li>\n<li>Chức năng kiểm tra gateway lỗi thời chưa được xây dựng.</li>\n</ul>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ được xem xét nội bộ, chưa có kiểm toán độc lập.</p>",
+  "faq": [
+    [
+      "Nó cảnh báo về những vấn đề nào?",
+      "Một key đã đóng dấu nhưng im lặng quá số giờ đã đặt, tỷ lệ đóng dấu bị từ chối của một key vượt phần trăm đã đặt trong hai giờ gần nhất (tối thiểu 20 yêu cầu đóng dấu), một key sẽ hết hạn trong số ngày đã đặt hoặc đã hết hạn, lần gửi SIEM gần nhất thất bại, và một agent controls gateway không báo cáo quá số giờ đã đặt. Mỗi loại có công tắc bật và một ngưỡng."
+    ],
+    [
+      "Có phải thời gian thực không?",
+      "Không. Việc kiểm tra chạy mỗi giờ một lần, nên hãy chờ cảnh báo trong khoảng một giờ. Hoạt động của key được ghi nhận tối đa mỗi 10 phút, nên thời gian hiển thị trên trang có thể chậm một chút."
+    ],
+    [
+      "Ai nhận email?",
+      "Chủ sở hữu và quản trị viên của tài khoản. Chỉ chủ sở hữu và quản trị viên mới đổi được cài đặt cảnh báo."
+    ],
+    [
+      "Làm sao để xác minh webhook?",
+      "Mỗi lệnh gọi mang X-Vernot-Signature: sha256= theo sau là HMAC-SHA256 của nội dung, dùng signing secret hiển thị một lần khi bạn lưu webhook."
+    ],
+    [
+      "Nó không làm gì?",
+      "Nó không đánh giá agent nói hay làm gì, chỉ xem việc đóng dấu, báo cáo của gateway và việc gửi SIEM có tiếp tục đến hay không. Key được theo dõi sau khi đã đóng dấu. Hiện chưa có kiểm tra phiên bản gateway."
+    ]
+  ]
+}

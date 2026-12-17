@@ -1,0 +1,27 @@
+{
+ "src": "ea5c37e8aa27",
+ "title": "為 Claude Agent SDK、PydanticAI、LiteLLM、Claude Code 與 Cursor 產生簽章軌跡",
+ "seoTitle": "為 Claude Agent SDK、PydanticAI、LiteLLM、Claude Code、Cursor 的工具呼叫簽章 | VERNOT",
+ "description": "用 ML-DSA-44 為每次工具呼叫與結果簽章,寫入雜湊鏈軌跡的 hook:支援 Claude Agent SDK、PydanticAI、LiteLLM、Claude Code 與 Cursor。",
+ "summary": "五種新方式,讓你不必改變代理程式的執行方式,就能取得一份有簽章、可檢查的代理程式行為紀錄。",
+ "tldr": "<p>從 VERNOT 0.4.0 起,Python 套件提供了適用於 Claude Agent SDK、PydanticAI 與 LiteLLM 的 hook,以及一個記錄 Claude Code 與 Cursor 工作階段的小型本機常駐程式。每次工具呼叫與結果都以 ML-DSA-44 簽章,並串成任何人都能離線檢查的軌跡。hook 只負責簽章與蓋章,從不攔截、擱置或核准任何呼叫。軌跡也可以由另一個處理程序接續寫入,程式開發代理程式的 hook 就是靠這一點維持同一條鏈。在 Python 中、4 核心上,為一次呼叫及其結果簽章約需 1.5 ms。</p>",
+ "body": "\n<h2>你會得到什麼</h2>\n<p>這幾種方式產出的東西相同:一條由 ML-DSA-44 簽章的紀錄所組成的軌跡,每次工具呼叫一筆、每個結果一筆,每筆都指向前一筆。拿到軌跡與代理程式公開紀錄的人可以離線檢查:每一步由誰簽章、順序如何,以及(封存之後)結尾有沒有被截掉。軌跡證明的是代理程式說了什麼、做了什麼,不證明某個工具的回答是真的。</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">你的代理程式執行於</th><th scope=\"col\">接入方式</th></tr></thead><tbody>\n<tr><td>Claude Agent SDK</td><td><code>ClaudeAgentOptions(hooks=VernotClaudeHooks(v, path=\"trail.jsonl\").hooks())</code></td></tr>\n<tr><td>PydanticAI</td><td><code>VernotCapability</code>,一個包裹工具執行的 capability</td></tr>\n<tr><td>LiteLLM</td><td><code>VernotLogger</code>,為每次模型呼叫及其結果簽章的 callback</td></tr>\n<tr><td>Claude Code</td><td><code>.claude/settings.json</code> 中指向本機常駐程式的 HTTP hook</td></tr>\n<tr><td>Cursor</td><td><code>.cursor/hooks.json</code> 中與同一個常駐程式通訊的指令 hook</td></tr>\n</tbody></table></div>\n\n<h2>程式開發代理程式:一個常駐程式,每個工作階段一條鏈</h2>\n<p>Claude Code 與 Cursor 每觸發一次 hook 就會啟動一個新的處理程序。軌跡是一條鏈,所以必須由同一個處理程序持續寫入。只要啟動一次常駐程式:</p>\n<pre><code>vernot hooks serve --dir ~/.vernot/trails</code></pre>\n<p>它只監聽 127.0.0.1,為每個工作階段維護一條軌跡,並寫出 <code>&lt;session&gt;.jsonl</code>。Claude Code 透過 HTTP hook 傳送事件,因此不需要腳本。Cursor 執行 <code>vernot hooks cursor</code>,它會轉送事件,並且在常駐程式未執行時仍放行該動作。你可以用 <code>VERNOT_HOOKS_TOKEN</code> 設定權杖。之後用 <code>verify_trail</code> 與常駐程式的公開金鑰檢查某個工作階段。</p>\n<p>常駐程式從不攔截任何東西。它送出的每個回覆都代表「無意見」。工具名稱、指令與編輯內容都會簽進軌跡;使用 <code>--redactable</code> 時,軌跡簽章的是加鹽摘要,去掉原始值的副本仍可通過驗證。</p>\n\n<h2>軌跡可以接續寫入</h2>\n<p>為了讓常駐程式成為可能,Python 與 TypeScript SDK 新增了 <code>Trail.resume</code>。它會讀取既有軌跡並檢查,然後從最後一筆紀錄接續這條鏈,序號也接續不變。如果軌跡驗證失敗或已被封存,它會拒絕。在 TypeScript 中開始的軌跡可以在 Python 中繼續,反過來也一樣。簽章格式沒有改變。</p>\n\n<h2>它們不做什麼</h2>\n<ul>\n<li>它們只簽章與蓋章。擱置、核准、緊急停止開關與復原屬於代理程式控制,執行於你自己的閘道。</li>\n<li>框架 hook 是用與各 SDK 自身事件形狀相同的事件測試的,不是以真實模型執行測試的。Cursor hook 的欄位及其放行回覆,只對照搜尋摘要核對過,因為我們無法開啟 Cursor 自己的文件。</li>\n<li>hook 失敗不會讓你的代理程式停下來。如果你需要「未蓋章的呼叫一律拒絕」,請把蓋章設為 required。</li>\n</ul>\n<p>原始碼:<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">開源儲存庫</a>中的 <code>kit/vernot-py</code>。所有整合集中在一處:<a href=\"/integrations.html\">Integrations</a>。</p>\n<p class=\"small\">VERNOT 尚未達到 1.0,只經過內部審查,尚無外部稽核。</p>",
+ "faq": [
+  [
+   "這些 hook 會改變我的代理程式的行為嗎?",
+   "不會。它們記錄每次工具呼叫與結果,並放行呼叫。即使簽章失敗,工具仍會執行;若把蓋章設為 required,無法蓋章的呼叫會在工具執行之前被拒絕。"
+  ],
+  [
+   "Claude Code 與 Cursor 是如何運作的?",
+   "兩者都把 hook 當作短暫存在的獨立處理程序來執行,而軌跡是一條必須由同一個處理程序持續寫入的鏈。所以由 127.0.0.1 上的一個本機常駐程式為每個工作階段保存軌跡,hook 只向它傳送事件。用 vernot hooks serve 執行它。"
+  ],
+  [
+   "簽章會增加多少時間?",
+   "在 4 核心、無網路、關閉蓋章的條件下量測:Python 中一次呼叫加結果約 1.2 到 1.8 ms,TypeScript SDK 約 10 ms,hook 往返常駐程式為 2.7 ms。required 蓋章會多一次網路往返,我們還沒有量測。"
+  ],
+  [
+   "這些已經發布了嗎?",
+   "它們在開源儲存庫中,隨 0.4.0 發布。在 0.4.0 上架 PyPI 之前,請從儲存庫安裝。"
+  ]
+ ]
+}

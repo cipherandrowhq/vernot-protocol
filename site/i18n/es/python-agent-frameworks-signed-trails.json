@@ -1,0 +1,27 @@
+{
+  "title": "Rastros firmados para OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen y el Vercel AI SDK",
+  "seoTitle": "Firme las llamadas a herramientas de agentes de IA en OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen y Vercel AI SDK",
+  "description": "Una línea por framework: cada llamada a herramienta, resultado y respuesta final la firma la clave ML-DSA-44 del agente, se encadena y, opcionalmente, se sella. Wrappers de Python para OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen y LangChain; TypeScript para el Vercel AI SDK.",
+  "summary": "Conserve su framework. Añada una línea y cada llamada a herramienta queda firmada.",
+  "tldr": "<p>Desde VERNOT 0.2.0, el SDK de Python tiene wrappers de una línea para el OpenAI Agents SDK, CrewAI, el Agent Development Kit de Google, LlamaIndex, AutoGen y LangChain, y el SDK de TypeScript añade el Vercel AI SDK. Cada uno registra cada llamada a herramienta, resultado de herramienta y respuesta final como un registro de rastro firmado y encadenado. Con <code>stamp=\"required\"</code>, la mayoría impide que se ejecute una herramienta cuando su llamada no se pudo sellar.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Cada uno escribe el mismo formato de rastro firmado, así que un rastro de cualquier framework se comprueba con <code>verify_trail</code>. Los hooks de CrewAI son de todo el proceso: mientras están instalados ven cada crew del proceso.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Se envuelve el <code>execute</code> de cada herramienta, así que la llamada se firma antes de que la herramienta se ejecute. Las herramientas sin <code>execute</code> pasan sin cambios.</p>\n\n<h2>Qué se firma</h2>\n<ul>\n<li>Cada llamada a herramienta y sus argumentos, cada resultado o error, los traspasos donde el framework los tiene y la respuesta final.</li>\n<li>Cada registro nombra al anterior por su hash, así que un registro eliminado o reordenado se nota.</li>\n<li>Añada <code>redactable=True</code> para firmar resúmenes en lugar de valores, como en <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">auditar sin PII</a>.</li>\n</ul>\n<p>Empiece con <code>pip install vernot</code> o <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "¿Qué frameworks?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 y posteriores, y LangChain y LangGraph. TypeScript: Vercel AI SDK v5 y posteriores, LangChain.js y el OpenAI Agents SDK."
+    ],
+    [
+      "¿Tengo que cambiar el código de mi agente?",
+      "No. Cada wrapper es un hook, plugin, callback o envoltorio de herramienta que el framework ya admite."
+    ],
+    [
+      "¿Puede impedir que se ejecute una herramienta?",
+      "Sí, con stamp=\"required\", en todos los wrappers excepto AutoGen. AutoGen se registra a partir de su flujo de mensajes, que no puede detener una herramienta antes de que se ejecute; para eso, envuelva las funciones de herramienta con signed_tool."
+    ],
+    [
+      "¿Cómo compruebo un rastro?",
+      "verify_trail en Python o verifyTrail en TypeScript, sin conexión, con la clave pública del agente."
+    ]
+  ],
+  "src": "8a7a5c0d625e"
+}

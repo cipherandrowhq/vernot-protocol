@@ -1,6 +1,8 @@
 # VERNOT gateway container. Build from the repository root:
 #   docker build -f kit/vernot-gateway/Dockerfile -t vernot-gateway .
-FROM node:22-bookworm-slim AS build
+# The build stage runs on the build machine's own platform: its output is one plain JS file, the
+# same for every target, so `--platform linux/arm64,linux/amd64` emulates nothing but the final copy.
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund

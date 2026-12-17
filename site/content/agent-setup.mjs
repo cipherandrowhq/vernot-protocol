@@ -112,8 +112,8 @@ ${list(rules({ cloud: false }))}`;
    - loads this agent's signing key with loadOrCreateIdentity() (Python: load_or_create_identity()); it is made on first run in ~/.vernot/identity.json, outside the repo,
    - makes a second identity for a pretend receiver with createIdentity(),
    - signs a task_request to the receiver and verifies it as the receiver,
-   - shows that a copy with one byte changed is refused, and that the same message delivered twice is refused as a replay.`,
-    "Run it and show me the output.",
+   - shows that a copy with one byte changed is refused (decode the envelope's wire from base64url, flip one byte in the middle, encode it again, and verify that), and that the same message delivered twice is refused as a replay.`,
+    "Run it and show me the output. A .ts file runs on Node 22.6+ with `node --experimental-strip-types vernot-hello.ts`; otherwise write it as .mjs.",
   ];
   if (cloud) {
     steps.push(`Register this agent's signing key with VERNOT Cloud. Write register-agent.mjs (Node, also in Python projects: proveRegistration is in the TypeScript SDK only for now). It loads the same key with loadOrCreateIdentity(), makes a proof with proveRegistration({ public_key, algorithm, agent_id, owner: "${owner}", secretKey }) and prints one line of JSON: {"agent_id","algorithm","public_key_b64","pop":{"issued_at","signature_b64"}}. Ask me for the agent_id. I paste the JSON on the Agents page of my dashboard myself; do not call the registry API.`);

@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Makbuz görüntüleyici: kod yazmadan bir yapay zekâ ajanının ne yaptığını görün",
+  "seoTitle": "VERNOT makbuz görüntüleyici: bir yapay zekâ ajanının imzalı izini tarayıcıda açın",
+  "description": "Bir VERNOT izini, onayı veya imzalı mesajı tarayıcıda açın ve sade sözlerle okuyun: her adım, onaylayan kişi, çalışan model ve her imzanın geçerli olup olmadığı. Hiçbir şey yüklenmez.",
+  "summary": "Kodu yazan değil, izi okuması gereken kişi için.",
+  "tldr": "<p>İmzalı bir iz kanıttır, ama çoğu insanın okuyamadığı bir kayıt dosyasıdır. vernot.dev'deki <a href=\"/receipts.html\">makbuz görüntüleyici</a> bir izi, bir onayı veya tek bir imzalı mesajı açar ve açıklar: ajanın attığı her adım, her kişinin onayı veya reddi, ajanın imzaladığı model ve imzaların, sıranın ve kapanış kaydının geçerli olup olmadığı. Tarayıcınızda kontrol eder ve dosyayı asla yüklemez.</p>",
+  "body": "\n<h2>Ne gösterir</h2>\n<ul>\n<li><strong>Kim ne yaptı.</strong> Sırayla her imzalı adım: kullanılan araçlar, dönen sonuç ve yanıt.</li>\n<li><strong>Kim onayladı.</strong> Her evet veya hayır, kişinin nasıl onayladığı ve kapsadığı tek eylem.</li>\n<li><strong>Hangi model.</strong> Her adıma imzalanan model ve sürüm. Prompt'lar yalnızca parmak izi olarak görünür.</li>\n<li><strong>Geçerli mi.</strong> Her imza, sıra, hiçbir şeyin kesilmediğini gösteren bir kapanış kaydı ve ekliyse makbuzlar.</li>\n</ul>\n\n<h2>Örnekleri deneyin</h2>\n<p>Sayfada beş tane var: onaylanmış bir ödeme, imzalandıktan sonra düzenlenmiş bir iz, bir hayırdan sonra çalışan bir araç, sonu eksik bir iz ve tek bir onay. Her biri başarının ve başarısızlığın nasıl göründüğünü gösterir.</p>\n\n<h2>Geliştiriciler için</h2>\n<p>Görüntüleyici, SDK'daki <code>verifyTrail</code> ile aynı kontrolleri kullanır. Tek bir mesajı ayrıntılı görmek için <a href=\"/checker.html\">doğrulayıcıyı</a> kullanın.</p>",
+  "faq": [
+    [
+      "Dosyam yüklenir mi?",
+      "Hayır. Kontrol tarayıcınızda çalışır. Yalnızca anahtar kimlikleri sorgulanır ve bir paylaşım bağlantısı dosyayı tarayıcıların göndermediği # işaretinden sonra tutar."
+    ],
+    [
+      "Neyi açabilir?",
+      "Bir iz dosyası (satır başına bir kayıt), kayıtlar ve anahtarlar içeren bir JSON paketi, bir onay veya hex ya da base64 biçiminde imzalı bir mesaj."
+    ],
+    [
+      "Gizli değerleri gösterir mi?",
+      "Hayır. Ajanın yalnızca parmak izi olarak imzaladığı değerler gizli kalır."
+    ],
+    [
+      "Kendi anahtarımla kontrol edebilir miyim?",
+      "Evet. Anahtarı kaydedilmeden önce bir izi kontrol etmek için bir ML-DSA-44 açık anahtarı yapıştırın. Sabitlenmiş bir anahtarın iptal durumu yoktur."
+    ]
+  ]
+}

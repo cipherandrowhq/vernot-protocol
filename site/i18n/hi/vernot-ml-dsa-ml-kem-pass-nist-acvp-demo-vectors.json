@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "VERNOT के ML-DSA-44 और ML-KEM-768 NIST ACVP डेमो टेस्ट वेक्टर पास करते हैं",
+  "seoTitle": "VERNOT के ML-DSA-44 और ML-KEM-768 NIST ACVP टेस्ट वेक्टर (डेमो सर्वर) पास करते हैं: इसका क्या मतलब है और क्या नहीं",
+  "description": "हमने VERNOT के ML-DSA-44 और ML-KEM-768 को NIST के ACVP डेमो सर्वर पर चलाया: 267 केस, कोई विफलता नहीं। रन ने क्या कवर किया और यह FIPS सत्यापन क्यों नहीं है।",
+  "summary": "NIST के अपने वेक्टर पर एक टेस्ट रन। यह अनौपचारिक है: CAVP प्रमाणपत्र नहीं और FIPS 140-3 सत्यापन नहीं।",
+  "tldr": "<p>8 दिसंबर 2026 को हमने VERNOT का ML-DSA-44 और ML-KEM-768 कोड NIST ACVP डेमो सर्वर पर चलाया। ML-DSA-44 की key generation, signature generation और signature verification, और ML-KEM-768 की key generation और encapsulation/decapsulation, सब पास हुए: 267 टेस्ट केस, 0 विफलताएँ। VERNOT डेमो सर्वर पर NIST ACVP टेस्ट वेक्टर पास करता है। यह एल्गोरिदम सत्यापन प्रमाणपत्र नहीं है और FIPS 140-3 मॉड्यूल सत्यापन भी नहीं, और इसका मतलब यह नहीं कि पूरा उत्पाद सत्यापित है।</p>",
+  "body": "\n<h2>हमने क्या चलाया</h2>\n<p>NIST का Automated Cryptographic Validation Protocol (ACVP) किसी implementation को सर्वर से टेस्ट वेक्टर लेने, जवाब निकालने और लौटाने देता है। डेमो सर्वर NIST का खुला टेस्ट वातावरण है। 8 दिसंबर 2026 को हमने VERNOT रिपॉज़िटरी के एक harness से पाँच वेक्टर सेट चलाए:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">एल्गोरिदम</th><th scope=\"col\">जाँचा गया</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Key generation, signature generation, signature verification</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Key generation, encapsulation और decapsulation</td></tr>\n</tbody></table></div>\n<p>पाँचों पास हुए: 267 टेस्ट केस और कोई विफलता नहीं।</p>\n\n<h2>यह क्या नहीं है</h2>\n<ul>\n<li>डेमो सर्वर अनौपचारिक है। वह प्रमाणपत्र जारी नहीं करता।</li>\n<li>यह CAVP एल्गोरिदम सत्यापन नहीं है, और FIPS 140-3 मॉड्यूल सत्यापन भी नहीं। VERNOT NIST प्रमाणित या सत्यापित नहीं है।</li>\n<li>यह खुले SDK में एल्गोरिदम कोड को जाँचता है। VERNOT Cloud की प्रोडक्शन हस्ताक्षर कुंजियाँ AWS KMS में रहती हैं, जो AWS का कोड है और इस रन का हिस्सा नहीं था।</li>\n<li>ML-DSA-65, ML-DSA-87 और HKDF कवर नहीं हुए।</li>\n</ul>\n<p>कुंजी आकार ML-DSA-44 और ML-DSA के इस्तेमाल की वजह <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">VERNOT क्या है</a> में समझाई गई है।</p>\n<p class=\"small\">VERNOT अभी 1.0 पर नहीं है और केवल आंतरिक समीक्षा हुई है, अभी कोई बाहरी ऑडिट नहीं।</p>",
+  "faq": [
+    [
+      "क्या VERNOT NIST प्रमाणित है?",
+      "नहीं। डेमो सर्वर एक अनौपचारिक टेस्ट वातावरण है। हमारे पास CAVP प्रमाणपत्र नहीं है और FIPS 140-3 मॉड्यूल सत्यापन नहीं है, और हम यह नहीं कहते कि VERNOT प्रमाणित या सत्यापित है।"
+    ],
+    [
+      "कौन से एल्गोरिदम जाँचे गए?",
+      "ML-DSA-44 (key generation, signature generation, signature verification) और ML-KEM-768 (key generation, encapsulation और decapsulation), NIST टेस्ट रिवीज़न FIPS204-tr1 और FIPS203-tr1 पर।"
+    ],
+    [
+      "क्या यह AWS KMS में रखी कुंजियों को कवर करता है?",
+      "नहीं। VERNOT Cloud अपनी प्रोडक्शन कुंजियों के लिए AWS KMS से हस्ताक्षर करता है, और वह हस्ताक्षर AWS का कोड है। हमने खुले SDK का कोड जाँचा।"
+    ],
+    [
+      "यह क्यों मायने रखता है?",
+      "यह दिखाता है कि VERNOT जिन एल्गोरिदम का उपयोग करता है, उनके लिए हमारे implementation NIST के अपने वेक्टर से मेल खाते हैं, और रन खुले harness से दोहराया जा सकता है।"
+    ]
+  ]
+}

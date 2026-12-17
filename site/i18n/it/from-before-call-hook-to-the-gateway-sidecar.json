@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Dall'hook before_call dell'SDK al sidecar del gateway: quando passare",
+  "seoTitle": "Hook before_call di VERNOT o sidecar del gateway: quando il vostro agente ha bisogno di blocchi, approvazioni, kill switch e rollback",
+  "description": "Iniziate con l'SDK gratuito e il suo hook before_call. Passate al sidecar del gateway quando servono blocchi, approvazioni, un kill switch o il rollback. Che cosa resta uguale e che cosa cambia.",
+  "summary": "Un breve percorso dalla firma nella vostra app all'applicazione delle regole in un gateway.",
+  "tldr": "<p>Iniziate nell'SDK: firmate e timbrate ogni chiamata a uno strumento e usate <code>before_call(name, args)</code> per rifiutare una chiamata con il vostro codice. Quando servono blocchi, approvazioni firmate, un kill switch o il rollback, spostate l'applicazione delle regole nel sidecar del gateway. Questi controlli esistono solo nel gateway, non nell'SDK. Il passaggio cambia dove l'agente invia le sue chiamate; le vostre chiavi e i vostri timbri restano validi.</p>",
+  "body": "\n<h2>1. Iniziate con l'SDK</h2>\n<p>Installate il wrapper per il vostro framework e firmate ogni chiamata. Usate <code>before_call</code> per le regole che si scrivono in poche righe, come rifiutare uno strumento per nome.</p>\n<h2>2. Avviate il sidecar in modalità watch</h2>\n<p>Scaricatelo da <b>Agent controls</b>, <b>Get the sidecar</b>, avviatelo con il preset <code>watch</code> e fate passare un agente da lì. Watch decide e registra ma non blocca nulla, così vedete che cosa farebbero i controlli.</p>\n<h2>3. Puntate l'agente al gateway</h2>\n<p>L'agente si collega a <code>/out/&lt;route&gt;</code> sul sidecar con il suo token e un header <code>vernot-session</code>. Un client MCP che mantiene header statici può invece inviare la sessione e l'id di approvazione in <code>params._meta</code>.</p>\n<h2>4. Passate a enforce</h2>\n<p>Cambiate il preset, elencate i vostri strumenti per classe di effetto, indicate chi approva e provate un kill con <code>vernot-gateway revoke</code>. I controlli di base sono inclusi in ogni piano. Adattatori di rollback, le vostre chiavi e la firma dell'API sono la parte a pagamento.</p>\n<h2>Limiti</h2>\n<ul>\n<li>Il riavvolgimento è disattivato se non impostate <code>undo.rollback</code> e copre solo le scritture supportate su GitHub, Slack, Linear e HubSpot che passano dal sidecar (Postgres nel codice). L'attesa è di 10-60 secondi. Nessun annullamento con un clic.</li>\n<li>Le chiamate che saltano il gateway non sono controllate.</li>\n<li>Solo revisioni interne, ancora nessun audit esterno.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Ottenere il sidecar</a></p>",
+  "faq": [
+    [
+      "before_call può trattenere una chiamata in attesa di approvazione?",
+      "No. Esegue il vostro codice e può rifiutare una chiamata sollevando un'eccezione o restituendo un rifiuto. Blocchi, approvazioni, kill e rollback sono funzioni del gateway."
+    ],
+    [
+      "Esiste un adattatore pronto da before_call al sidecar?",
+      "No. Oggi puntate l'agente o il suo strumento alla route /out del sidecar. Non aspettatevi che before_call chiami il sidecar al posto vostro."
+    ]
+  ]
+}

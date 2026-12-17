@@ -47,7 +47,7 @@ export function isDigest(content: string): boolean {
   try { return (JSON.parse(content) as { vernot_digest?: unknown })?.vernot_digest !== undefined; } catch { return false; }
 }
 
-export type EnvelopeFormat = "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "BQE" | "SJ1";
+export type EnvelopeFormat = "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "NQ7" | "BQE" | "SJ1";
 
 export interface VernotEnvelope {
   vernot: 1;
@@ -79,6 +79,7 @@ function formatOf(wire: Uint8Array): EnvelopeFormat {
   if (wire[0] === VERSION.NQ4) return "NQ4";
   if (wire[0] === VERSION.NQ5) return "NQ5";
   if (wire[0] === VERSION.NQ6) return "NQ6";
+  if (wire[0] === VERSION.NQ7) return "NQ7";
   if (wire[0] === VERSION.NQ) return "NQ";
   if (wire[0] === VERSION.BQE) return "BQE";
   throw new Error("unknown_version");

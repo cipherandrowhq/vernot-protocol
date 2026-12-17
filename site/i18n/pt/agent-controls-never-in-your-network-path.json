@@ -1,0 +1,23 @@
+{
+  "title": "Nunca no seu caminho de rede: para onde vão as chamadas do seu agente de IA com o VERNOT",
+  "seoTitle": "Modelo de implantação do VERNOT: SDK no processo ou o seu próprio gateway, nunca no seu caminho de rede",
+  "description": "Para onde vai o tráfego em cada modo do VERNOT. A Cipher & Row nunca está no seu caminho de rede. No blind mode só impressões digitais saem da sua rede; no modo de carimbo completo a mensagem assinada chega ao VERNOT Cloud.",
+  "summary": "Duas formas de rodar o VERNOT e exatamente o que sai da sua rede em cada uma, para revisões de segurança.",
+  "tldr": "<p>A Cipher &amp; Row nunca está no seu caminho de rede. As chamadas de ferramenta do seu agente não passam pelos nossos servidores em nenhum dos modos. O SDK roda dentro da sua aplicação. O sidecar do gateway roda dentro da sua própria rede e fala diretamente com as suas ferramentas. O que chega ao VERNOT Cloud é só o que você escolhe carimbar. No blind mode, são apenas impressões digitais. No modo de carimbo completo, a própria mensagem assinada é enviada ao Cloud, então não use o modo completo para conteúdo que não pode sair.</p>",
+  "body": "\n<h2>Modo SDK: dentro da sua aplicação</h2>\n<p>Os wrappers (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI e os outros) rodam no seu processo. Eles assinam cada mensagem com a sua chave e pedem ao VERNOT Cloud que a carimbe. Eles acrescentam um hook <code>before_call</code> em que o seu próprio código pode recusar uma chamada. Eles não retêm chamadas, não pedem aprovações, não desligam um agente nem revertem uma gravação.</p>\n<h2>Modo sidecar do gateway: dentro da sua rede</h2>\n<p>O sidecar é um processo que você roda ao lado dos seus serviços, na sua VPC. O agente envia as chamadas de ferramenta ao sidecar, e o sidecar as encaminha para as suas ferramentas ou para o gateway do seu parceiro. As retenções, as aprovações, o kill switch e o rollback vivem aqui, e só aqui. O tráfego das ferramentas nunca passa pela infraestrutura da Cipher &amp; Row.</p>\n<p>Para ver a parte aberta em uma só máquina, <code>kit/vernot-gateway/examples/compose.yaml</code> inicia dois gateways e um serviço de eco com um comando, sem precisar do Cloud. <a href=\"/gateway.html#try\">Experimente</a></p>\n<h2>O que chega ao VERNOT Cloud</h2>\n<ul>\n<li><b>Blind mode:</b> o id da chave do signatário, um resumo (digest) de 64 bytes da mensagem e a assinatura. O conteúdo da mensagem fica na sua rede.</li>\n<li><b>Modo de carimbo completo:</b> a própria mensagem assinada. Use-o apenas para conteúdo que você aceita enviar ao Cloud.</li>\n<li><b>Sidecar vinculado:</b> um relatório do agente (contagens e decisões) para que o painel mostre os agentes protegidos e possa acionar um kill. Acrescente <code>cloud</code> à configuração para ativá-lo.</li>\n</ul>\n<h2>Limites</h2>\n<ul>\n<li>Os controles se aplicam apenas às chamadas que passam pelo gateway.</li>\n<li>Um sidecar vinculado relata contagens e, para chamadas retidas e bloqueadas, a rota, a ferramenta e o motivo (com hash no blind mode). Nunca um payload, um valor ou um destinatário.</li>\n<li>Apenas revisões internas, ainda sem auditoria externa.</li>\n</ul>\n<p>Veja <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Blind mode</a> e <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obter o sidecar</a>.</p>",
+  "faq": [
+    [
+      "Algum tráfego de ferramentas passa pela Cipher & Row?",
+      "Não. Nos dois modos o seu agente chama diretamente as suas ferramentas ou o gateway do seu parceiro. O Cloud só é chamado para carimbar, buscar recibos e, com o sidecar vinculado, receber os relatórios dele."
+    ],
+    [
+      "O conteúdo das mensagens chega ao VERNOT Cloud?",
+      "No blind mode, não: saem apenas o id da chave do signatário, um resumo (digest) e a assinatura. No modo de carimbo completo, a mensagem assinada é enviada ao Cloud. Escolha o modo conforme o que a mensagem pode conter."
+    ],
+    [
+      "Um sidecar deixa a minha empresa segura contra computação quântica?",
+      "Não. Ele assina e verifica as chamadas que passam por ele. As chamadas que o contornam não são cobertas."
+    ]
+  ],
+  "src": "28223cd28398"
+}

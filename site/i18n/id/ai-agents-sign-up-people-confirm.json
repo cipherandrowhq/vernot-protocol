@@ -1,0 +1,23 @@
+{
+ "src": "2665f0c518fd",
+ "title": "Agen Anda dapat mendaftarkan Anda. Anda tetap yang mengonfirmasi.",
+ "seoTitle": "Pendaftaran oleh agen untuk VERNOT Cloud: agen menyiapkan, manusia mengonfirmasi",
+ "description": "Agen AI dapat meminta sandbox VERNOT Cloud untuk seseorang atau menyiapkan perubahan paket, melalui API terbuka. Agen tidak pernah menerima ketentuan atau membayar: manusia mengonfirmasi lewat email atau di dasbor.",
+ "summary": "Apa yang dapat dilakukan agen sendiri, dua langkah yang selalu memerlukan manusia, dan bagaimana permintaan bertanda tangan menunjukkan agen mana yang meminta.",
+ "tldr": "<p>Agen kini diminta menyiapkan tool yang mereka pakai. VERNOT Cloud memungkinkan agen mengerjakan persiapannya: membaca paket, mendapatkan penawaran Enterprise, meminta sandbox untuk seseorang, dan menyiapkan perubahan paket untuk sebuah akun. Dua langkah selalu memerlukan manusia: menerima kontrak dan membayar. Permintaan sandbox baru sampai ke tim kami setelah orangnya mengonfirmasi lewat email, dan paket yang disiapkan menunggu di dasbor sampai pemilik mengonfirmasi atau membuangnya. Agen dapat menandatangani permintaannya, dan dengan delegation grant, dasbor menunjukkan atas nama siapa agen bertindak.</p>",
+ "body": "\n<h2>Yang dapat dilakukan agen</h2>\n<ul>\n<li>Membaca paket dan harga yang direncanakan, serta mendapatkan penawaran Enterprise yang sama dengan yang ditampilkan dasbor. Tidak perlu key.</li>\n<li>Meminta sandbox untuk seseorang, dengan emailnya. Orang itu mengonfirmasi lewat email sebelum apa pun terjadi.</li>\n<li>Dengan API key akun, menyiapkan satu perubahan paket untuk akun itu. Pemilik menerima email, dan setiap halaman dasbor menampilkan \"Your agent prepared ...\".</li>\n</ul>\n\n<h2>Yang selalu memerlukan manusia</h2>\n<ul>\n<li><b>Menerima kontrak.</b> DPA dan SLA diterima oleh pemilik di dasbor.</li>\n<li><b>Membayar.</b> Pemilik menekan konfirmasi dan membayar melalui checkout biasa. Faktur dan pesanan yang lebih besar menunggu tim kami.</li>\n</ul>\n<p>Perubahan yang disiapkan dapat dibuang oleh pemilik dan kedaluwarsa setelah 7 hari. Permintaan dibatasi lajunya per IP, per email, dan per akun.</p>\n\n<h2>Permintaan bertanda tangan</h2>\n<p>Alih-alih JSON biasa, agen dapat mengirim drafnya sebagai pesan VERNOT bertanda tangan dari salah satu key terdaftar milik akun. Pesan itu diperiksa secara langsung dan dijaga dari replay. Jika memuat <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegation grant</a>, batas dalam grant berlaku untuk isinya, sehingga grant dapat membatasi, misalnya, jumlah seat yang boleh diminta agen.</p>\n<p>Rute-rutenya tercantum dalam <a href=\"/openapi.json\">deskripsi OpenAPI</a> dan dalam <a href=\"/llms.txt\">llms.txt</a> di bawah \"For agents\". VERNOT Cloud dibuka pada Q1 2027; paket berbayar tetap ditutup sampai saat itu.</p>\n<p class=\"small\">VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. VERNOT menandatangani dengan ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Dapatkah agen AI membeli VERNOT Cloud sendiri?",
+   "Tidak. Agen dapat menyiapkan perubahan paket, tetapi pemilik akun yang mengonfirmasinya di dasbor, dan pembayaran dilakukan melalui checkout biasa. Agen tidak pernah menerima ketentuan atau membayar."
+  ],
+  [
+   "Bagaimana agen meminta sandbox?",
+   "Agen mengirim email orang tersebut ke endpoint permintaan sandbox. Orang itu menerima email konfirmasi. Hanya setelah ia mengonfirmasi, permintaan sampai ke tim kami, ditandai sebagai diminta oleh agen dan dikonfirmasi lewat email."
+  ],
+  [
+   "Bagaimana saya tahu agen mana yang menyiapkan suatu perubahan?",
+   "Jika agen mengirim drafnya sebagai pesan VERNOT bertanda tangan dari salah satu key agen terdaftar milik akun, dasbor dan email menyebut nama agen itu. Dengan delegation grant, keduanya juga menunjukkan grant milik siapa yang dipakainya. Itu membuktikan key mana yang menandatangani, bukan bahwa seseorang menyetujuinya."
+  ]
+ ]
+}

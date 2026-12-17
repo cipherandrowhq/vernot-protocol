@@ -1,0 +1,31 @@
+{
+  "src": "d128a27ad9bc",
+  "title": "Chaque heure, des horloges extérieures datent notre journal de reçus",
+  "seoTitle": "Ancrage horaire du journal de reçus VERNOT auprès d'autorités d'horodatage RFC 3161 et d'OpenTimestamps",
+  "description": "Chaque heure, VERNOT Cloud hache le point de contrôle signé du journal de reçus et le fait dater par des services d'horodatage externes : deux autorités RFC 3161 et OpenTimestamps. Comment en vérifier un vous-même, et ce que l'ancrage ne détecte pas.",
+  "summary": "Un cachet est daté par VERNOT Cloud. Chaque heure, des services d'horodatage externes datent le journal qui le contient : nous ne pouvons donc pas réécrire le passé en silence.",
+  "tldr": "<p>Un cachet VERNOT Cloud porte notre heure. Pour que cette heure ne repose pas sur notre seule parole, nous hachons chaque heure le point de contrôle signé en cours du journal de reçus, ainsi que celui du flux de révocation, et envoyons l'empreinte à deux autorités d'horodatage RFC 3161 publiques et à OpenTimestamps, qui l'inscrit dans Bitcoin. Les jetons sont publics. N'importe qui peut vérifier qu'un point de contrôle existait à une heure donnée, ce qui signifie que nous ne pouvons pas réécrire plus tard l'histoire qui le précède.</p>",
+  "body": "\n<h2>Pourquoi ancrer</h2>\n<p>Un cachet dit quand VERNOT Cloud a vu un message signé, et le journal de reçus rend visibles les modifications ultérieures. Les deux reposent encore sur notre horloge et nos clés. L'ancrage ajoute des horloges que nous n'exploitons pas. Une fois qu'une autorité extérieure a daté un point de contrôle, un reçu placé sous lui ne peut pas être antidaté au-delà de cette heure, et nous ne pouvons pas substituer une autre histoire avant lui.</p>\n\n<h2>Ce qui se passe chaque heure</h2>\n<ul>\n<li>Nous construisons une déclaration : le point de contrôle signé du journal de reçus et celui du flux de révocation.</li>\n<li>Nous envoyons son SHA-256 à deux autorités d'horodatage RFC 3161, liées à des certificats épinglés, avec une autorité de secours si l'une échoue.</li>\n<li>Nous envoyons la même empreinte aux calendriers OpenTimestamps, qui l'inscrivent dans Bitcoin.</li>\n<li>Nous stockons les jetons et la preuve <code>.ots</code> et les publions à l'adresse <code>/v1/anchors</code>.</li>\n</ul>\n\n<h2>En vérifier un vous-même</h2>\n<pre><code># 1. The newest anchor\ncurl -s \"https://api.vernot.dev/v1/anchors?limit=1\" > anchor.json\n\n# 2. The digest is SHA-256 of the statement in canonical JSON (RFC 8785)\npython3 -c 'import json,hashlib; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\ns=json.dumps(a[\"statement\"],sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False).encode();\nprint(hashlib.sha256(s).hexdigest()==a[\"digest\"], a[\"digest\"])'\n\n# 3. An outside authority dated that digest\npython3 -c 'import json,base64; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\nopen(\"tsa.der\",\"wb\").write(base64.b64decode(a[\"tsa\"][0][\"token\"]))'\nopenssl ts -verify -in tsa.der -digest &lt;digest from step 2> -CApath /etc/ssl/certs</code></pre>\n<p>L'étape 2 affiche <code>True</code> et l'étape 3 affiche <code>Verification: OK</code>. Le jeton montre aussi l'heure de l'autorité, à quelques secondes de l'heure du point de contrôle.</p>\n\n<h2>Limites</h2>\n<ul>\n<li>Deux bifurcations ancrées dans la même heure ne sont pas détectées par l'ancrage seul, car les autorités d'horodatage ne publient pas ce qu'elles horodatent. Des témoins externes cosignant nos points de contrôle comblent ce manque.</li>\n<li>Les ancrages sont horaires. Un reçu de la dernière heure est couvert par l'ancrage suivant, pas par le dernier.</li>\n<li>Un jeton RFC 3161 ne vaut que ce que vaut la clé de l'autorité. Nous épinglons les certificats attendus et ajoutons le nouveau avant qu'une autorité n'en change.</li>\n</ul>\n<p>Pour en savoir plus : <a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">une signature prouve qui, pas quand</a> · <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">les reçus</a>.</p>",
+  "faq": [
+    [
+      "Qu'est-ce qui est ancré ?",
+      "Une déclaration par heure contenant le point de contrôle signé du journal de reçus et celui du flux de révocation. Seul son SHA-256 part vers les services externes. Aucun message, reçu ni donnée client."
+    ],
+    [
+      "Qui le date ?",
+      "Deux autorités d'horodatage RFC 3161 publiques, avec une autorité de secours si l'une échoue, et des calendriers OpenTimestamps, qui inscrivent l'empreinte dans Bitcoin."
+    ],
+    [
+      "Que prouve un ancrage ?",
+      "Que ce point de contrôle exact existait à l'heure où l'autorité a signé. Un reçu placé sous ce point de contrôle était dans le journal à ce moment-là, et nous ne pouvons pas bifurquer le journal avant lui sans que cela se voie."
+    ],
+    [
+      "Que ne détecte-t-il pas ?",
+      "Les autorités d'horodatage ne publient pas ce qu'elles horodatent : deux journaux différents ancrés dans la même heure ne sont donc pas détectés par l'ancrage seul. Des témoins indépendants cosignant les points de contrôle comblent cette lacune."
+    ],
+    [
+      "Faut-il VERNOT Cloud pour vérifier un ancrage ?",
+      "Non. Les ancrages sont publics, et openssl vérifie un jeton RFC 3161 hors ligne."
+    ]
+  ]
+}

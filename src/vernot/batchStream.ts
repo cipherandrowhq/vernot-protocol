@@ -393,6 +393,14 @@ export class StreamReceiver {
 export const NS_STAMP = 0x04;
 const CP_FIXED = 128;
 
+/** The signed body P of one batch message (spec 8.6), or null when the header does not parse. Does not verify. */
+export function batchMessageBody(wire: Uint8Array): Uint8Array | null {
+  const alg = BYTE_ALG[wire[1]];
+  if (wire[0] !== NB || wire.length < HDR || !alg) return null;
+  const start = HDR + 32 * wire[2] + sigSize(alg);
+  return wire.length < start + 3 ? null : cat(u8(NB), wire.slice(start));
+}
+
 export interface BatchWireFacts { signerKeyId: string; recipientKeyId: string }
 
 /** Key IDs from the clear header of a batch message. Throws like the other wire readers. */

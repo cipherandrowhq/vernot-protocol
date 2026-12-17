@@ -1,0 +1,27 @@
+{
+  "src": "b26ae10d7ece",
+  "title": "모든 보안 주장을 해당 코드에 연결했습니다",
+  "seoTitle": "VERNOT Cloud 통제 지도: 모든 주장을 코드에 연결",
+  "description": "VERNOT Cloud의 각 보안 통제, 오늘 실제로 운영 중인지 여부, 그 뒤의 파일. 지도가 코드보다 더 많은 것을 주장하면 테스트가 실패합니다.",
+  "summary": "보안 페이지는 쓰기는 쉽고 확인하기는 어렵습니다. 통제 지도는 각 주장을 코드에 연결하고, 테스트가 상태를 정직하게 유지합니다.",
+  "tldr": "<p><a href=\"https://cipherandrow.com/control-map.html\">통제 지도</a>는 VERNOT Cloud의 각 보안 통제를 네 가지 상태 중 하나와 함께 나열합니다. Live, Draft, When Cloud opens, Not yet입니다. 공개 코드는 공개 저장소로 연결되고, 비공개 모듈은 이름만 밝히고 링크하지 않습니다. 어떤 행이 live라고 하는데 우리의 출시 상태 목록이나 사이트 스위치가 그렇지 않다고 하면 테스트가 빌드를 실패시키며, SOC 2 같은 한계 행은 \"Not yet\"로 유지되어야 합니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>통제 (2026년 12월 17일)</th><th>상태</th><th>코드</th></tr></thead>\n<tbody>\n<tr><td>프로덕션의 AWS KMS에 있는 키 레지스트리 서명 키</td><td>Live</td><td><code>src/vernot/kms/awsKms.ts</code></td></tr>\n<tr><td>AWS KMS의 스탬프 및 로그 체크포인트 키</td><td>When Cloud opens</td><td><code>src/vernot/kms/mlDsaSigner.ts</code></td></tr>\n<tr><td>블라인드 스탬프: 키 ID, 다이제스트, 서명만</td><td>When Cloud opens</td><td><code>src/vernot/receipts/blind.ts</code></td></tr>\n<tr><td>체크포인트에 공동 서명하는 외부 증인</td><td>Not yet</td><td><code>src/vernot/receipts/witness.ts</code></td></tr>\n<tr><td>SOC 2 보고서, 외부 침투 테스트</td><td>Not yet</td><td>없음</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>지도가 필요한 이유</h2>\n<p>대부분의 보안 페이지는 산문입니다. 검토자는 \"하드웨어 모듈의 키\"라는 문장을 읽고 어떤 키인지, 언제부터인지, 코드는 어디 있는지 되물어야 합니다. 통제 지도는 그 답을 행 안에 담습니다. 주장, 상태, 파일입니다.</p>\n\n<h2>담긴 내용</h2>\n<p>일곱 개 영역입니다. 접근과 인증, 암호화, 키 관리, 영수증 로그, 개발과 공급망, 법률과 공개, 한계입니다. 2026년 12월 17일 기준 몇 가지 행은 다음과 같습니다.</p>\n<ul>\n<li>키 레지스트리 서명 키는 2026년 12월 13일부터, 폐기 로그 키는 12월 14일부터 프로덕션의 AWS KMS에 있습니다. KMS가 만든 서명은 사용 전에 모두 공개된 공개 키로 확인합니다.</li>\n<li>스탬프와 로그 체크포인트 키는 아직 KMS에 있지 않습니다. 코드는 만들어져 테스트를 거쳤으며, 지금은 Cloudflare 암호화 시크릿입니다.</li>\n<li>외부 타임스탬프 서비스에 대한 매시간 앵커링은 2026년 12월 13일부터 프로덕션에서 실행되고 있습니다.</li>\n<li>영수증 아카이브의 7년 잠금과 두 번째 사본은 아직 설정되지 않았습니다.</li>\n<li>검토를 거친 병합은 브랜치 보호로 강제되지 않습니다.</li>\n</ul>\n\n<h2>정직함을 지키는 테스트</h2>\n<p>각 행은 그 근거가 되는 출시 상태 목록의 행과, 그것을 제어하는 사이트 스위치를 지정할 수 있습니다. Cipher &amp; Row 사이트의 <code>test/control-map.nodetest.mjs</code>에 있는 테스트입니다.</p>\n<pre><code>test(&quot;no row says live while LIVE-TODAY.md says it is not&quot;, () =&gt; {\n  const bad = rows.filter(r =&gt; r.live &amp;&amp; r.status === &quot;live&quot; &amp;&amp; NOT_LIVE.test(TABLE[r.live])).map(r =&gt; r.c);\n  assert.deepEqual(bad, []);\n});\n\ntest(&quot;no row says live while its site switch is off&quot;, () =&gt; {\n  for (const r of rows.filter(r =&gt; r.flag)) {\n    assert.ok(r.flag in FLAGS, `unknown switch ${r.flag}`);\n    if (!FLAGS[r.flag]) assert.notEqual(r.status, &quot;live&quot;, r.c);\n  }\n});\n\ntest(&quot;the limits stay limits&quot;, () =&gt; {\n  for (const r of rows.filter(r =&gt; r.area === &quot;Limits&quot;)) assert.equal(r.status, &quot;none&quot;, r.c);\n});</code></pre>\n<p>다른 테스트는 코드 링크가 공개 저장소에서 확인되지 않은 경로를 가리키면 실패하며, 빌드된 페이지에서 내부 호스트가 없는지도 확인합니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li>지도는 무엇이 실행되는지를 알려 줄 뿐, 감사가 아닙니다. Cipher &amp; Row 외부의 누구도 이를 검토하지 않았습니다.</li>\n<li>상태는 페이지에 적힌 날짜 기준입니다.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/live-today.html\">오늘 운영 중인 것</a>과 <a href=\"https://cipherandrow.com/custody.html\">보관 및 프라이버시 모드</a>도 참고하세요. 오픈 프로토콜은 <a href=\"/spec.html\">사양</a>에 있고, 그 한계는 <a href=\"/security.html\">보안 페이지</a>에 있습니다.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
+  "faq": [
+    [
+      "통제 지도에서 Live는 무슨 뜻인가요?",
+      "오늘 프로덕션에서 실행 중이며 출시 상태 목록의 해당 행도 그렇게 말한다는 뜻입니다. When Cloud opens는 코드가 만들어졌고 VERNOT Cloud가 열릴 때 시작된다는 뜻입니다."
+    ],
+    [
+      "왜 일부 모듈은 링크되지 않나요?",
+      "VERNOT Cloud의 서비스 코드는 비공개 소스입니다. 지도는 그 모듈의 이름을 밝혀 문의할 수 있게 하고, 공개 저장소의 파일만 링크합니다."
+    ],
+    [
+      "Cipher & Row에는 SOC 2 보고서가 있나요?",
+      "아니요. 통제 지도는 SOC 2, 외부 침투 테스트, 자체 코드의 FIPS 140 검증을 아직 아님으로 나열합니다. 지금까지의 테스트는 내부 테스트이며 AI가 실행했습니다."
+    ],
+    [
+      "페이지가 과장하지 않도록 어떻게 막나요?",
+      "지도는 하나의 데이터 목록입니다. 테스트가 이를 출시 상태 목록, 사이트 스위치와 나란히 읽고, 어느 쪽이든 그렇지 않다고 하는데 행이 live라고 하면 실패합니다."
+    ]
+  ]
+}

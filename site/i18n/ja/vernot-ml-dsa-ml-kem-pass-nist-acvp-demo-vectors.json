@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "VERNOT の ML-DSA-44 と ML-KEM-768 は NIST ACVP のデモ用テストベクターに合格しました",
+  "seoTitle": "VERNOT の ML-DSA-44 と ML-KEM-768 が NIST ACVP テストベクターに合格（デモサーバー）：その意味と、そうでないもの",
+  "description": "VERNOT の ML-DSA-44 と ML-KEM-768 を NIST の ACVP デモサーバーで実行しました。267ケース、失敗なしです。実行した内容と、FIPS 検証ではない理由を説明します。",
+  "summary": "NIST 自身のテストベクターに対する実行です。非公式なもので、CAVP 証明書でも FIPS 140-3 の検証でもありません。",
+  "tldr": "<p>2026年12月8日に、VERNOT の ML-DSA-44 と ML-KEM-768 のコードを NIST の ACVP デモサーバーで実行しました。ML-DSA-44 の鍵生成、署名生成、署名検証、そして ML-KEM-768 の鍵生成とカプセル化／カプセル化解除がすべて合格し、267テストケースで失敗は0件でした。VERNOT はデモサーバー上で NIST ACVP のテストベクターに合格しています。これはアルゴリズム検証証明書ではなく、FIPS 140-3 のモジュール検証でもありません。製品全体が検証済みであることを示すものでもありません。</p>",
+  "body": "\n<h2>実行した内容</h2>\n<p>NIST の Automated Cryptographic Validation Protocol（ACVP）では、実装がサーバーからテストベクターを取得し、答えを計算して返します。デモサーバーは NIST が公開しているテスト環境です。2026年12月8日に、VERNOT リポジトリのハーネスから5つのベクターセットを実行しました。</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">アルゴリズム</th><th scope=\"col\">テスト対象</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>鍵生成、署名生成、署名検証</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>鍵生成、カプセル化とカプセル化解除</td></tr>\n</tbody></table></div>\n<p>5つすべてが合格しました。267テストケースで失敗はありません。</p>\n\n<h2>そうでないもの</h2>\n<ul>\n<li>デモサーバーは非公式です。証明書は発行されません。</li>\n<li>CAVP のアルゴリズム検証ではなく、FIPS 140-3 のモジュール検証でもありません。VERNOT は NIST の認証も検証も受けていません。</li>\n<li>テストしたのは、公開 SDK にあるアルゴリズムのコードです。VERNOT Cloud の本番署名鍵は AWS KMS にあり、そのコードは AWS のものなので、今回の実行には含まれていません。</li>\n<li>ML-DSA-65、ML-DSA-87、HKDF は対象外でした。</li>\n</ul>\n<p>鍵サイズに ML-DSA-44 を選んだ理由と、そもそも ML-DSA を使う理由は、<a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">VERNOT とは何か</a>で説明しています。</p>\n<p class=\"small\">VERNOT はまだ 1.0 に達しておらず、内部レビューのみで、外部監査はまだ受けていません。</p>",
+  "faq": [
+    [
+      "VERNOT は NIST の認証を受けていますか？",
+      "いいえ。デモサーバーは非公式のテスト環境です。CAVP 証明書も FIPS 140-3 のモジュール検証もなく、VERNOT が認証済み、または検証済みであるとは申しません。"
+    ],
+    [
+      "どのアルゴリズムをテストしましたか？",
+      "ML-DSA-44（鍵生成、署名生成、署名検証）と ML-KEM-768（鍵生成、カプセル化とカプセル化解除）を、NIST のテストリビジョン FIPS204-tr1 と FIPS203-tr1 でテストしました。"
+    ],
+    [
+      "AWS KMS に保管された鍵も対象ですか？",
+      "いいえ。VERNOT Cloud は本番鍵の署名に AWS KMS を使っており、その署名は AWS のコードです。テストしたのは公開 SDK のコードです。"
+    ],
+    [
+      "なぜ重要なのですか？",
+      "VERNOT が使うアルゴリズムについて、当社の実装が NIST 自身のベクターと一致することを示します。この実行は公開ハーネスから再現できます。"
+    ]
+  ]
+}

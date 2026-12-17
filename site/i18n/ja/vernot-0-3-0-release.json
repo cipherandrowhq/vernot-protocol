@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0：バッチとストリームのスタンプ、ウィットネスのチェック、より厳格な検証",
+  "seoTitle": "VERNOT 0.3.0 リリース：バッチとストリームのスタンプ、ウィットネスとモニター、オフライン検証、より厳格になった4つの呼び出し",
+  "description": "VERNOT 0.3.0 を npm と PyPI で公開しました。バッチまたはストリームの1メッセージのスタンプ、レシートログのウィットネスとモニターによる任意のチェック、Python の vernot verify コマンド、再試行しても安全なスタンプを追加します。0.2.x が受け付けていた入力を4つの呼び出しが拒否するようになりました。",
+  "summary": "メッセージとレシートの形式は変わりません。4つの呼び出しが厳格になり、レシートログの分割ビューを検出できるようになりました。",
+  "tldr": "<p>VERNOT 0.3.0 は npm（<code>@vernotprotocol/sdk</code>、<code>@vernotprotocol/mcp</code>、<code>create-vernot-app</code>）と PyPI（<code>vernot</code>）で公開されています。メッセージやレシートの形式は変わらず、以前に発行したレシートはすべてそのまま検証できます。追加されるのは、バッチまたはストリームの1メッセージのスタンプ、レシートログに対するウィットネスとモニターの任意のチェック、Python の <code>vernot verify</code> コマンド、そして再試行したスタンプの課金を1回にする <code>Idempotency-Key</code> です。4つの呼び出しは、0.2.x が受け付けていた入力を拒否するようになったので、先にアップグレードノートをお読みください。</p>",
+  "body": "\n<h2>新機能</h2>\n<ul>\n<li><b>バッチとストリームのスタンプ。</b>バッチまたはストリームの1メッセージを、それ自体のレシートとしてスタンプできます。<a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">バッチまたはストリームの1メッセージをスタンプする</a>をご覧ください。</li>\n<li><b>ウィットネスとモニターのチェック（任意）。</b>ウィットネスは、直前のチェックポイントを延長するものだけをレシートログのチェックポイントとして連署し、モニターは同じログサイズに対する2つの異なるビューを報告します。<a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">レシートログの分割ビューを検出する</a>をご覧ください。</li>\n<li><b><code>vernot verify</code>（Python）。</b>保存したファイルからレシートをオフラインで検証します。<a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">VERNOT Cloud なしでの検証</a>をご覧ください。</li>\n<li><b>再試行しても安全なスタンプ。</b>応答が失われて再試行したスタンプや、クラッシュ後に再署名したスタンプは、課金が1回だけになります。</li>\n<li><b>ゲートウェイの wire ログとキュー。</b><code>VERNOT_GATEWAY_WIRE_LOG</code> は、スタンプした各 wire をご自身が管理するファイルに追記します。VERNOT Cloud が混み合っていて失敗したスタンプは、バックグラウンドで再試行されます。</li>\n</ul>\n\n<h2>厳格になった点</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">呼び出し</th><th scope=\"col\">今後</th></tr></thead><tbody>\n<tr><td>48ビットのコンパクトIDを持つメッセージのブラインドスタンプ</td><td><code>blind_low_entropy_id</code> で拒否されます。推測しやすいメッセージのブラインドダイジェストは推測できてしまうためです。SDK 自身のIDは128ビットのランダム値を持ちます</td></tr>\n<tr><td>2^53 - 1 を超える TypeScript の整数</td><td>丸められず、<code>not_ijson</code> で拒否されます。64ビットの数値やIDは10進数の文字列で送ってください</td></tr>\n<tr><td>トレイルの問題を示す文字列</td><td>コード（<code>bad_salt</code>、<code>digest_mismatch</code>、<code>not_ijson</code>）で始まります。コードで照合してください</td></tr>\n<tr><td>送信者を指定しない <code>verify</code></td><td><code>verified: false</code> を <code>sender_mismatch</code> とともに返します。<code>from</code> を渡すか、リレーの場合は <code>anySender: true</code> を渡してください。この場合は検証済みになりますが、実行の根拠にはなりません</td></tr>\n</tbody></table></div>\n<p>手順は <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a> に、すべての変更は<a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">変更履歴</a>にあります。</p>\n\n<h2>変わらない点</h2>\n<p>NQ、SJ、レシートのバイトは1つも変わらず、固定された形式のテストベクターも変わりません。課金は引き続きスタンプのリクエスト数で数えます。スタンプの時刻は、作業が行われた時刻ではなく、VERNOT Cloud がメッセージを最初に確認した時刻です。<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">スタンプが証明すること</a>をご覧ください。</p>\n<p class=\"small\">VERNOT はまだ 1.0 に達しておらず、内部レビューのみで、外部監査はまだ受けていません。</p>",
+  "faq": [
+    [
+      "アップグレードは必須ですか？",
+      "いいえ。すでに検証できるものが検証できなくなることはなく、wire の形式も変わっていません。新機能がほしいとき、またはより厳格なチェックを使いたいときにアップグレードしてください。"
+    ],
+    [
+      "0.2.x からアップグレードすると何が壊れますか？",
+      "これまで受け付けていた入力を4つの呼び出しが拒否するようになります。推測しやすい48ビットIDのメッセージのブラインドスタンプ（blind_low_entropy_id）、2^53 - 1 を超える TypeScript の整数（not_ijson）、コードで始まるようになったトレイルの問題文字列、送信者を指定しない verify（sender_mismatch）です。ほとんどのコードは変更不要です。"
+    ],
+    [
+      "TypeScript 版の vernot コマンドはありますか？",
+      "いいえ。vernot verify コマンドは Python パッケージにあります。TypeScript では、verifyReceipt が1件のレシートを検証します。"
+    ],
+    [
+      "VERNOT は 1.0 ですか？",
+      "いいえ。VERNOT はまだ 1.0 に達しておらず、内部レビューのみで、外部監査はまだ受けていません。"
+    ]
+  ]
+}

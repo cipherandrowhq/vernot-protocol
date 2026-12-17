@@ -115,6 +115,37 @@ reported as `wire mismatch`.
 Exit code: 0 when every receipt is ok, 1 when any fails or does not match, or a wire is missing
 (add `--warn-missing-wires` to only warn), 2 on bad usage or an unusable trust.json.
 
+## Air gapped: refuse an old registry snapshot (fail closed)
+
+A registry snapshot is the signed key records of the signers you check plus the whole revocation
+feed, under a checkpoint signed and dated by the revocation log key (spec 12.4.1, draft). Nothing
+in it is newly signed: it bundles what the registry and the feed already sign.
+
+Pull one on a connected machine (needs `VERNOT_API_KEY`; trust.json must hold the `registry` and
+`revocation_log` keys, as `GET /api/vernot/trust-keys` gives them):
+
+```
+vernot snapshot pull --trust trust.json --signer <key_id> --out snapshot.json
+saved registry snapshot dated 2026-12-17T09:00:00.000Z: 3 revocations, 1 signer record: snapshot.json
+```
+
+`vernot snapshot pull` is in the Python package from 0.4.0 (`pip install vernot`). Or save the same file by hand: `{"v": 1, "signers": [...], "revocation_feed": [...]}`,
+with each signer from `GET /api/vernot/public-keys/<key_id>?signed=1` and the feed from
+`GET /api/vernot/revocations?since=0`, then `?since=N` until a page comes back empty.
+
+Carry it across the gap and check with a maximum age:
+
+```
+vernot verify dir receipts/ --wires wires/ --trust trust.json --snapshot snapshot.json --max-age 24h
+```
+
+The command exits 2 and checks nothing when the snapshot is older than `--max-age` (or dated more
+than 5 minutes ahead), when a signer record or feed page does not verify under the keys pinned in
+trust.json (tampered, or signed by another key), or when `--max-age` is missing. A key revoked
+after the snapshot's date is unknown to you until the next pull; `--max-age` bounds how long.
+`--max-age` without `--snapshot` dates the `revocation_feed` kept inside trust.json the same way.
+Python's `vernot` command takes the same two options and gives the same answers.
+
 ## What you lose without VERNOT Cloud, and what you keep
 
 You keep every receipt you already hold, and it checks out offline for as long as you keep the

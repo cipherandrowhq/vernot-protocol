@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "VERNOT için herkese açık bir uyumluluk test paketi",
+  "seoTitle": "VERNOT uyumluluk paketi: herhangi bir dildeki herhangi bir uygulamayı test edin",
+  "description": "Tek bir vaka biçimi, tek bir çalıştırıcı, herhangi bir dil. Küçük bir adaptör yazın, paketi çalıştırın ve herkesin yeniden üretebileceği bir sonuç alın: hangi alanlar geçti, hangileri kaldı ve neden. TypeScript referansı ve Python kiti her zorunlu alanı geçer.",
+  "summary": "Açık bir protokolün herkesin çalıştırabileceği bir teste ihtiyacı var. İşte o.",
+  "tldr": "<p>VERNOT uyumluluk paketi yalnızca baytları değil davranışı kontrol eder: şu baytlar ve şu ayarlar verildiğinde bir doğrulayıcı ne karar verir? Mesaj doğrulamayı, Merkle içerme ve tutarlılık kanıtlarını, imzalı kontrol noktalarını, makbuz başlığını ve imzalı izleri kapsar. Herhangi bir dilde JSON satırlarını okuyup yanıtlayan bir adaptör yazın; çalıştırıcı her alanı raporlar. TypeScript ve Python referans uygulamalarının ikisi de her zorunlu alanı geçer.</p>",
+  "body": "\n<h2>Çalıştırın</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Bugün TypeScript referansı:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Python kiti de her zorunlu alanı geçer ve makbuz başlığı ayrıştırıcısını henüz sunmaz.</p>\n\n<h2>Neleri kapsar</h2>\n<ul>\n<li><strong>Verify</strong> (zorunlu): canlı modda imzalı ikili, imzalı JSON ve şifreli mesajlar. Her hata, spesifikasyon Bölüm 14'teki bir hata kodunu adlandırmalıdır.</li>\n<li><strong>Receipts</strong> (zorunlu): RFC 9162 içerme ve tutarlılık kanıtları ile imzalı kontrol noktaları.</li>\n<li><strong>Receipt header</strong> (önerilen): <code>Vernot-Receipt</code> HTTP başlığı.</li>\n<li><strong>Trails</strong> (önerilen): atlanan, değiştirilen, düzenlenen ve kesilen kayıtlar.</li>\n</ul>\n\n<h2>Adaptör yazmak</h2>\n<p>Çalıştırıcı komutunuzu başlatır, satır başına bir JSON isteği yazar ve satır başına bir JSON yanıtı okur. Bir sonuçla, <code>unsupported</code> ile veya bir hatayla yanıt verin. Paket ve çalıştırıcı, <code>conformance/</code> altında <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">açık depodadır</a>.</p>",
+  "faq": [
+    [
+      "Bir uyumluluk beyanı ne anlama gelir?",
+      "Belirli bir sürüm için her zorunlu alan geçer. Önerilen alanlar raporlanır ve bir adaptör bunlara unsupported yanıtı verebilir."
+    ],
+    [
+      "Uygulamam hangi dilde olmalı?",
+      "Herhangi biri. Çalıştırıcı Node 20 veya daha yenisini gerektirir; adaptörünüz stdin ve stdout üzerinden JSON satırlarıyla konuşur."
+    ],
+    [
+      "Bu, test vektörlerinden nasıl farklı?",
+      "Test vektörleri baytları sabitler. Paket kararları kontrol eder: tekrar oynatma, anahtar durumu, alıcı, tazelik, kurcalama ve çerçeveleme."
+    ],
+    [
+      "Vakaların değiştirilmediğini nasıl bilirim?",
+      "suite.json her dosyayı vaka sayısı ve SHA-256 değeriyle, protokol sürümünü ve izin verilen hata kodlarını listeler."
+    ]
+  ]
+}

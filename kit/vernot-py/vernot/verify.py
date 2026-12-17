@@ -12,27 +12,28 @@ import hmac
 import re
 import threading
 import time
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional, Protocol
 
 from . import composite, mldsa44
-from .mldsa_levels import LEVELS
+from .mldsa_levels import LEVELS, SlhDsaUnavailable
 from .jcs import IJsonError, is_ijson_value, jcs, parse_ijson
 from .message import VernotError, VernotJ, assert_signable, empty_msg, parse_ts
 from .n import decode_body, encode_body
 
 NQ2, NQ3, NQ4, NQ1, BQE = 0x11, 0x12, 0x13, 0x0F, 0x08
-NQ5, NQ6 = 0x16, 0x17  # optional ML-DSA-65 / ML-DSA-87 keys (spec 8.8)
+NQ5, NQ6, NQ7 = 0x16, 0x17, 0x18  # optional ML-DSA-65 / ML-DSA-87 / SLH-DSA-SHAKE-128f keys (spec 8.8, 8.9)
 NQ_CTX = {NQ2: b"vernot-nq-v2", NQ3: b"vernot-nq-v3", NQ4: b"vernot-nq-v4", **{lv.version: lv.ctx for lv in LEVELS.values()}}
 SIG_SIZE = {NQ2: mldsa44.SIG_SIZE, NQ3: mldsa44.SIG_SIZE, NQ4: composite.SIG_SIZE, NQ1: mldsa44.SIG_SIZE,
             **{lv.version: lv.sig_size for lv in LEVELS.values()}}
-FORMAT_NAME = {NQ2: "NQ2", NQ3: "NQ3", NQ4: "NQ4", NQ1: "NQ", BQE: "BQE", NQ5: "NQ5", NQ6: "NQ6"}
+FORMAT_NAME = {NQ2: "NQ2", NQ3: "NQ3", NQ4: "NQ4", NQ1: "NQ", BQE: "BQE", NQ5: "NQ5", NQ6: "NQ6", NQ7: "NQ7"}
 SJ_CONTEXT = b"vernot-sj-v1"
 BROADCAST = "0" * 64
 HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 ML_DSA_44 = "ML-DSA-44"
 COMPOSITE = "MLDSA44-Ed25519"
-SJ_ALGS = (ML_DSA_44, COMPOSITE, "ML-DSA-65", "ML-DSA-87")
+SJ_ALGS = (ML_DSA_44, COMPOSITE, "ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f")
 # The NQ version each signing algorithm signs.
 NQ_VERSION_FOR = {ML_DSA_44: NQ2, COMPOSITE: NQ4, **{a: lv.version for a, lv in LEVELS.items()}}
 ALG_FOR_NQ = {**{v: a for a, v in NQ_VERSION_FOR.items()}, NQ3: ML_DSA_44}  # NQ3: ML-DSA-44 key, pre-hash mode
@@ -116,6 +117,12 @@ def _sign(alg: str, msg: bytes, sk: bytes, ctx: bytes) -> bytes:
     return mldsa44.sign(msg, sk, ctx)
 
 
+def _slh_missing(e: SlhDsaUnavailable) -> str:
+    """A verifier without the slh-dsa package refuses NQ7 / SLH SJ1 as not implemented (spec 13)."""
+    warnings.warn(str(e), RuntimeWarning, stacklevel=3)
+    return "unknown_version"
+
+
 def _verify(alg: str, sig: bytes, msg: bytes, pk: bytes, ctx: bytes) -> bool:
     if alg == COMPOSITE:
         return composite.verify(sig, msg, pk, ctx)
@@ -135,7 +142,7 @@ def key_allows_format(rec: KeyRecord, fmt: str) -> bool:
     if rec.algorithm in LEVELS:
         own = [LEVELS[rec.algorithm].format, "SJ1"]
         return fmt in own and fmt in (rec.formats if rec.formats is not None else own)
-    if fmt in ("NQ5", "NQ6"):
+    if fmt in ("NQ5", "NQ6", "NQ7"):
         return False
     if rec.algorithm == COMPOSITE:
         return fmt in COMPOSITE_FORMATS and fmt in (rec.formats if rec.formats is not None else COMPOSITE_FORMATS)
@@ -322,11 +329,11 @@ def _check_key(rec: Any, key_id: str, want_alg: str, fmt: str, opts: VerifyOptio
 
 
 def encode_nq(msg: VernotJ, secret_key: bytes, public_key: bytes, to: str, version: int = NQ2) -> bytes:
-    """NQ version 2 (ML-DSA-44), 3 (HashML-DSA-44, for large messages), 4 (composite), 5 (ML-DSA-65) or
-    6 (ML-DSA-87); seed keys except composite. `to` is the recipient key_id or BROADCAST. An NQ3 recipient
+    """NQ version 2 (ML-DSA-44), 3 (HashML-DSA-44, for large messages), 4 (composite), 5 (ML-DSA-65),
+    6 (ML-DSA-87) or 7 (SLH-DSA-SHAKE-128f); seed keys except composite. `to` is the recipient key_id or BROADCAST. An NQ3 recipient
     must list NQ3 in its key record's formats (spec 8.4)."""
     if version not in ALG_FOR_NQ:
-        raise ValueError("encode_nq: version must be NQ2, NQ3, NQ4, NQ5 or NQ6")
+        raise ValueError("encode_nq: version must be NQ2, NQ3, NQ4, NQ5, NQ6 or NQ7")
     if not isinstance(to, str) or not HEX64.match(to):
         raise VernotError("invalid_message", "to must be a recipient key_id (64 lowercase hex)")
     p = encode_body(msg, version)
@@ -402,8 +409,11 @@ def verify_nq(wire: bytes, opts: VerifyOptions) -> VerifyResult:
         return _fail(bad, fmt, key_id)
     assert rec is not None
     signed, sig = wire[:sig_start], wire[sig_start:]
-    ok = (mldsa44.verify_prehash(sig, signed, rec.public_key, NQ_CTX[v]) if v == NQ3
-          else _verify(ALG_FOR_NQ[v], sig, signed, rec.public_key, NQ_CTX[v]))
+    try:
+        ok = (mldsa44.verify_prehash(sig, signed, rec.public_key, NQ_CTX[v]) if v == NQ3
+              else _verify(ALG_FOR_NQ[v], sig, signed, rec.public_key, NQ_CTX[v]))
+    except SlhDsaUnavailable as e:
+        return _fail(_slh_missing(e), fmt, key_id)
     if not ok:
         return _fail("bad_signature", fmt, key_id)
     to = wire[to_start:kid_start].hex()
@@ -483,7 +493,11 @@ def verify_sj(env: Any, opts: VerifyOptions) -> VerifyResult:
         inp = sj_signing_input(env)
     except (IJsonError, KeyError):
         return _fail("invalid_message", fmt, kid)
-    if not _verify(alg, sig, inp, rec.public_key, SJ_CONTEXT):
+    try:
+        ok = _verify(alg, sig, inp, rec.public_key, SJ_CONTEXT)
+    except SlhDsaUnavailable as e:
+        return _fail(_slh_missing(e), fmt, kid)
+    if not ok:
         return _fail("bad_signature", fmt, kid)
     if not (to in opts.recipient_key_ids or (to == BROADCAST and opts.accept_broadcast)):
         return _fail("recipient_mismatch", fmt, kid)

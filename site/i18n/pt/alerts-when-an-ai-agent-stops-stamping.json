@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Receba um alerta quando um agente de IA para de carimbar",
+  "seoTitle": "Alertas quando um agente de IA para de assinar ou carimbar | VERNOT Cloud",
+  "description": "O VERNOT Cloud mostra cada chave de API, gateway e destino SIEM com seu status e avisa por e-mail, webhook, Slack ou SIEM quando um fica em silêncio, falha ou está para expirar.",
+  "summary": "Uma página de saúde das suas integrações VERNOT e alertas quando uma quebra, para que uma lacuna silenciosa nos seus recibos não seja uma surpresa.",
+  "tldr": "<p>Se um agente para de enviar pedidos de carimbo, nada dá erro: os recibos simplesmente param. O VERNOT Cloud agora tem uma página Integration health que lista cada chave de API, gateway de controles de agentes e destino SIEM com um status, e um conjunto de alertas: uma chave fica em silêncio, carimbos estão sendo recusados, uma chave está para expirar, a entrega ao SIEM falha, um gateway deixa de reportar. Os alertas vão por e-mail, webhook assinado, Slack ou seu SIEM, uma vez quando o problema começa e outra quando ele termina. As verificações rodam a cada hora, então não é um pager em tempo real. Todos veem a página e podem enviar um e-mail de teste; salvar regras e canais está no pay as you go e no Enterprise.</p>",
+  "body": "\n<h2>O fracasso que não faz barulho</h2>\n<p>Um registro assinado só ajuda se continuar sendo criado. Quando a chave de um agente expira, um deploy perde uma variável de ambiente ou um gateway cai, o agente normalmente continua funcionando. O que para é o rastro. Você descobre quando alguém pede os recibos da terça-feira passada.</p>\n<h2>O que a página mostra</h2>\n<p>A página <strong>Integration health</strong> no painel do VERNOT Cloud tem uma linha para cada chave de API, cada gateway de controles de agentes e o seu destino SIEM, com um status (working, quiet, failing, not used yet ou revoked), quando foi visto pela última vez e o que observamos.</p>\n<h2>Quando ele alerta</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Alerta</th><th scope=\"col\">Disparado quando</th><th scope=\"col\">Padrão</th></tr></thead><tbody>\n<tr><td>Chave em silêncio</td><td>Uma chave que já carimbou não carimba há o tempo definido</td><td>24 horas</td></tr>\n<tr><td>Carimbos recusados</td><td>As recusas passam a parcela definida das últimas duas horas, com 20 ou mais carimbos</td><td>20 por cento</td></tr>\n<tr><td>Chave prestes a expirar</td><td>Uma chave que já carimbou expira dentro do número de dias definido, ou já expirou</td><td>7 dias</td></tr>\n<tr><td>Falha na entrega ao SIEM</td><td>O último evento de auditoria não foi entregue</td><td>ativado</td></tr>\n<tr><td>Gateway deixa de reportar</td><td>Um gateway de controles de agentes não reporta há o tempo definido</td><td>6 horas</td></tr>\n</tbody></table></div>\n<h2>Para onde vão os alertas</h2>\n<p>E-mail para os proprietários e administradores da conta, um POST JSON para qualquer URL https, um webhook de entrada do Slack ou o seu SIEM como evento de auditoria. Você recebe uma mensagem quando o problema começa e outra quando ele termina, não uma mensagem a cada hora. Um botão de teste em cada canal envia um exemplo.</p>\n<p>O webhook é assinado para que você saiba que veio de nós:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>O corpo é JSON com <code>type</code>, <code>company_id</code>, <code>at</code>, uma lista <code>new</code> de problemas e uma lista <code>recovered</code>.</p>\n<h2>Planos</h2>\n<p>Toda conta, inclusive a gratuita, vê a página e pode enviar a si mesma um e-mail de teste, para ver funcionando primeiro. Salvar regras de alerta e usar os canais de webhook, Slack e SIEM está no pay as you go e no Enterprise. Detalhes: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health no VERNOT Cloud</a>.</p>\n<h2>O que ele não faz</h2>\n<ul>\n<li>Não é um pager em tempo real. As verificações rodam a cada hora.</li>\n<li>Ele observa se carimbos, relatórios de gateway e entregas ao SIEM continuam chegando. Não julga o que seus agentes dizem ou fazem.</li>\n<li>Uma chave de API só passa a ser observada depois que carimbou. Uma chave que nunca carimbou aparece como not used yet.</li>\n<li>Uma verificação de gateway desatualizado ainda não foi criada.</li>\n</ul>\n<p class=\"small\">O VERNOT ainda não está na versão 1.0 e passou apenas por revisão interna, ainda sem auditoria externa.</p>",
+  "faq": [
+    [
+      "Sobre quais problemas ele alerta?",
+      "Uma chave que já carimbou fica em silêncio por um número de horas definido, os carimbos recusados de uma chave passam um percentual definido das suas últimas duas horas (com pelo menos 20 carimbos), uma chave expira dentro de um número de dias definido ou já expirou, a última entrega ao SIEM falhou, e um gateway de controles de agentes não reporta há um número de horas definido. Cada um tem um interruptor e um limite."
+    ],
+    [
+      "É em tempo real?",
+      "Não. As verificações rodam uma vez por hora, então espere um alerta em cerca de uma hora. A atividade de uma chave é registrada no máximo a cada 10 minutos, então os horários na página podem ter um pequeno atraso."
+    ],
+    [
+      "Quem recebe o e-mail?",
+      "Os proprietários e administradores da conta. Só proprietários e administradores alteram as configurações de alerta."
+    ],
+    [
+      "Como verifico o webhook?",
+      "Cada chamada traz X-Vernot-Signature: sha256= seguido do HMAC-SHA256 do corpo, com a chave do segredo de assinatura mostrado uma única vez ao salvar o webhook."
+    ],
+    [
+      "O que ele não faz?",
+      "Não julga o que um agente diz ou faz, apenas se carimbos, relatórios de gateway e entregas ao SIEM continuam chegando. Uma chave só é observada depois que carimbou. Ainda não há verificação de versão do gateway."
+    ]
+  ]
+}

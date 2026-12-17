@@ -137,6 +137,8 @@ export class Trail {
   /** Signed id of each call -> its wire_sha256, set once the call record is signed. */
   private callWire = new Map<string, string>();
   private sealed = false;
+  /** Background stamp of each record still in flight (best_effort and ends). */
+  private settling = new WeakMap<TrailRecord, Promise<unknown>>();
 
   constructor(v: Vernot | VernotConfig, private readonly opts: TrailOptions = {}) {
     this.v = "sign" in v ? v : makeVernot(v);
@@ -147,6 +149,51 @@ export class Trail {
     if (!["best_effort", "required", "ends"].includes(this.stampMode)) throw new TypeError("stamp must be best_effort, required or ends");
     if (opts.stamper && (this.v.config.format ?? "binary") !== "binary") throw new TypeError("stamping needs the binary format");
   }
+
+  /**
+   * Continues a trail written earlier, by this process or another (a restart, a crash, a hook that runs as
+   * a short-lived process). `records` are the trail's records, in any order. The chain carries on: same
+   * trail id, next sequence number, previous hash. Calls with no result yet stay open under their signed
+   * id (`openCalls()`): record the answer with `trail.result(callId, output)`.
+   * Rejects with `resume_invalid` if the records do not verify against `v`'s trusted keys (`verify: false`
+   * skips the check) and with `trail_sealed` if the trail was sealed. One writer at a time: two processes
+   * resuming the same trail fork its chain. The signed format is unchanged.
+   */
+  static async resume(v: Vernot | VernotConfig, records: TrailRecord[], opts: TrailOptions & { verify?: boolean } = {}): Promise<Trail> {
+    const { verify = true, ...topts } = opts;
+    const vv = "sign" in v ? v : makeVernot(v);
+    if (!records.length) throw new Error("resume_invalid: nothing to resume: no records");
+    if (verify) {
+      const rep = await verifyTrail(records, vv.resolver, { to: topts.to });
+      if (!rep.ok) throw new Error(`resume_invalid: ${rep.problems.slice(0, 3).join("; ")}`);
+    }
+    const recs = [...records].sort((a, b) => a.seq - b.seq);
+    const msgs = await Promise.all(recs.map(async (rec) => {
+      const o = { mode: "archive" as const, resolver: vv.resolver, recipientKeyIds: [topts.to ?? (rec.envelope as { key_id?: string }).key_id ?? ""] };
+      const r = isSignedJ(rec.envelope) ? await verifySignedJ(rec.envelope, o) : await verifyVernot(fromEnvelope(rec.envelope), o);
+      return r.verified ? r.msg : undefined;
+    }));
+    const last = recs[recs.length - 1];
+    if (last.kind === "task_result" && (msgs[msgs.length - 1]?.metadata[TRAIL_KEY] as { end?: unknown } | undefined)?.end === true) {
+      throw new Error("trail_sealed: this trail was sealed; start a new one");
+    }
+    const t = new Trail(vv, { ...topts, trailId: last.trail });
+    t.seq = last.seq + 1;
+    t.prev = last.wire_sha256;
+    t.records.push(...recs);
+    const answered = new Set<unknown>();
+    recs.forEach((r, i) => { if (r.kind === "tool_result") answered.add(msgs[i]?.metadata.in_reply_to); });
+    recs.forEach((r, i) => {
+      const m = msgs[i];
+      if (r.kind !== "tool_call" || !m) return;
+      t.callWire.set(m.id, r.wire_sha256);
+      if (!answered.has(m.id)) t.open.set(m.id, m.id);
+    });
+    return t;
+  }
+
+  /** Signed ids of calls with no result yet (after `resume`, the keys to pass to `result`). */
+  openCalls(): string[] { return [...this.open.values()]; }
 
   /**
    * Records a tool call. `key` is the framework's id for this call, used to pair the result.
@@ -209,6 +256,15 @@ export class Trail {
     return run;
   }
 
+  /**
+   * Resolves with `rec` once it is final: stamped (or its stamp failed) and kept. With stamp
+   * "required" or no stamper that is already true when call() or result() resolves.
+   */
+  whenSettled(rec: TrailRecord): Promise<TrailRecord> {
+    const p = this.settling.get(rec);
+    return p ? p.then(() => rec, () => rec) : Promise.resolve(rec);
+  }
+
   /** Waits for every record and background stamp started so far. */
   async flush(): Promise<void> {
     await this.chain.catch(() => {});
@@ -266,13 +322,15 @@ export class Trail {
         // Stamps finish in order, then each record is kept.
         const prevBg = this.background[this.background.length - 1] ?? Promise.resolve();
         const stampIt = this.stampMode !== "ends" || seq === 0 || end;
-        this.background.push(prevBg.then(async () => {
+        const bg = prevBg.then(async () => {
           if (stampIt) {
             try { rec.stamp = stampJson(await this.stamper!.stamp(wireBytes(env as VernotEnvelope), this.stampOpts())); }
             catch (e) { rec.stamp = { status: "error", reason: (e as Error).message }; }
           }
           await this.keep(rec);
-        }));
+        });
+        this.background.push(bg);
+        this.settling.set(rec, bg);
       } else {
         await this.keep(rec);
       }

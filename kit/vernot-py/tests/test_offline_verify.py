@@ -6,6 +6,7 @@ and anchor files and runs the TypeScript command on them; the Python command mus
 exit code, stdout and stderr on the same files. The anchor tests use the recorded TSA tokens,
 OpenTimestamps replies and Rekor entries in test-vectors/anchor and need no TypeScript.
 """
+from datetime import datetime, timedelta
 import base64
 import json
 import shutil
@@ -138,6 +139,11 @@ def test_verify_anchor_rules():
 # ─── Same answers as the TypeScript command ─────────────────────────────────
 
 
+def _ts_only_lines_out(text):
+    # `vernot link` makes receipt links on VERNOT Cloud and is in the TypeScript command only.
+    return "\n".join(l for l in text.split("\n") if not l.startswith("  vernot link"))
+
+
 @pytest.fixture(scope="module")
 def ts(tmp_path_factory):
     d = tmp_path_factory.mktemp("offline-verify")
@@ -152,7 +158,7 @@ def test_every_case_matches_the_typescript_command(ts):
     for name, c in ts["cases"].items():
         code, out, err = run(c["args"])
         assert code == c["code"], (name, out, err)
-        assert err == c["err"], name
+        assert err == _ts_only_lines_out(c["err"]), name
         if c["out"].startswith("{"):
             assert json.loads(out) == json.loads(c["out"]), name
             assert out == c["out"], name  # same text too: key order and indentation
@@ -211,3 +217,93 @@ def test_dates_a_receipt_by_an_anchor_of_its_checkpoint_or_a_later_one(ts, monke
 def test_python_m_vernot_runs_the_command():
     r = subprocess.run([sys.executable, "-m", "vernot", "verify"], cwd=ROOT / "kit/vernot-py", capture_output=True, text=True, timeout=60)
     assert r.returncode == 2 and "usage:" in r.stderr
+
+
+@needs_ts
+def test_an_anchor_dated_before_a_revocation_keeps_the_receipt(ts, monkeypatch):
+    """P2-2: after an attester revocation, an outside anchor dated before it rescues an older receipt;
+    one dated at or after it does not. Same rule as the TypeScript verifyOne (rescueByAnchor)."""
+    from vernot import offline_verify as ov
+    d = ts["dir"]
+    receipt = json.loads((d / "a.json").read_text())
+    wire = (d / "a.wire").read_bytes()
+    trust_j = json.loads((d / "trust.json").read_text())
+    at = datetime.fromisoformat(receipt["attestation"]["attested_at"].replace("Z", "+00:00"))
+    iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000Z")  # noqa: E731
+    trust = ov.load_trust({**trust_j, "attester": {**trust_j["attester"], "revoked_at": iso(at + timedelta(hours=2))}})
+    anchors = ov.load_anchors({"anchors": [{"id": 9, "statement": {"type": ANCHOR_TYPE, "checkpoints": [receipt["checkpoint"]]},
+                                            "digest": "ab" * 32, "tsa": [], "ots": None, "created_at": ""}]})
+    when = {"t": ""}
+    monkeypatch.setattr(ov, "verify_anchor", lambda *a, **k: AnchorCheck(True, None, when["t"]))
+    for w in (wire, None):
+        assert ov.verify_one(receipt, w, trust)["status"] == "unanchored_after_revocation"
+        when["t"] = iso(at + timedelta(minutes=10))
+        r = ov.verify_one(receipt, w, trust, anchors=anchors, anchor_cache={})
+        assert r["status"] == ("ok" if w else "ok, wire missing") and r["anchor"]["ok"] and r["anchor"]["anchor_id"] == 9
+        when["t"] = iso(at + timedelta(hours=2))
+        assert ov.verify_one(receipt, w, trust, anchors=anchors, anchor_cache={})["status"] == "unanchored_after_revocation"
+
+
+@needs_ts
+def test_revocation_rescue_needs_two_tsas_and_reports_the_anchor_time(ts, monkeypatch):
+    """A configured min_tsa of 1 still dates an ordinary receipt, but a rescue after a revocation needs
+    two TSAs. A rescued receipt's trusted_time is the anchor's time, not the revoked log's."""
+    d = ts["dir"]
+    receipt = json.loads((d / "a.json").read_text())
+    wire = (d / "a.wire").read_bytes()
+    trust_j = {**json.loads((d / "trust.json").read_text()), "min_tsa": 1}
+    at = datetime.fromisoformat(receipt["attestation"]["attested_at"].replace("Z", "+00:00"))
+    iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000Z")  # noqa: E731
+    anchors = ov.load_anchors({"anchors": [{"id": 9, "statement": {"type": ANCHOR_TYPE, "checkpoints": [receipt["checkpoint"]]},
+                                            "digest": "ab" * 32, "tsa": [], "ots": None, "created_at": ""}]})
+    t_anchor = iso(at + timedelta(minutes=10))
+    tsas = {"n": 1}  # accepted tokens the stubbed anchor carries
+    monkeypatch.setattr(ov, "verify_anchor", lambda rec, pins, min_tsa, rekor=None: AnchorCheck(True, None, t_anchor) if tsas["n"] >= min_tsa else AnchorCheck(False, "too_few_tsa"))
+    plain = ov.load_trust(trust_j)
+    for w in (wire, None):
+        assert ov.verify_one(receipt, w, plain, anchors=anchors, anchor_cache={})["anchor"]["ok"]
+    revoked = ov.load_trust({**trust_j, "attester": {**trust_j["attester"], "revoked_at": iso(at + timedelta(hours=2))}})
+    cache: dict = {}
+    for w in (wire, None):
+        tsas["n"] = 1
+        assert ov.verify_one(receipt, w, revoked, anchors=anchors, anchor_cache={})["status"] == "unanchored_after_revocation"
+        assert ov.verify_one(receipt, w, revoked, anchors=anchors, anchor_cache=cache)["status"] == "unanchored_after_revocation"
+        tsas["n"] = 2
+        r = ov.verify_one(receipt, w, revoked, anchors=anchors, anchor_cache={})
+        assert r["status"] == ("ok" if w else "ok, wire missing") and r["trusted_time"] == t_anchor
+
+
+@needs_ts
+def test_a_checkpoint_after_the_log_key_revocation_is_log_revoked_with_or_without_the_wire(ts):
+    d = ts["dir"]
+    receipt = json.loads((d / "a.json").read_text())
+    trust_j = json.loads((d / "trust.json").read_text())
+    trust = ov.load_trust({**trust_j, "receipt_log": {**trust_j["receipt_log"], "revoked_at": receipt["attestation"]["attested_at"]}})
+    for w in ((d / "a.wire").read_bytes(), None):
+        assert ov.verify_one(receipt, w, trust)["status"] == "log_revoked"
+
+
+@needs_ts
+def test_registry_snapshot_cases_match_the_typescript_command(ts):
+    """Registry snapshots fail closed the same way in both commands: stale, tampered, wrong key, revoked after."""
+    snap = {k: c for k, c in ts["cases"].items() if k.startswith(("snap_", "max_age_"))}
+    assert len(snap) >= 15
+    for name, c in snap.items():
+        code, out, err = run(c["args"])
+        assert (code, out, err) == (c["code"], c["out"], c["err"]), name
+    want = {"snap_fresh": 0, "snap_dir": 0, "snap_stale": 2, "snap_stale_longer_age": 0, "snap_future": 2, "snap_tampered_signer": 2,
+            "snap_tampered_feed": 2, "snap_wrong_log_key": 2, "snap_wrong_registry": 2, "snap_no_pins": 2, "snap_revoked_after": 1,
+            "snap_no_max_age": 2, "snap_bad_max_age": 2, "snap_unsigned_signer": 2, "snap_with_trust_feed": 2, "max_age_no_feed": 2,
+            "max_age_trust_feed_stale": 2}
+    assert {k: snap[k]["code"] for k in want} == want
+    assert "older than the max age" in snap["snap_stale"]["err"]
+    assert "signer_key_revoked" in snap["snap_revoked_after"]["out"]
+
+
+def test_parse_max_age():
+    assert ov.parse_max_age("90m") == 5_400_000
+    assert ov.parse_max_age("24h") == 86_400_000
+    assert ov.parse_max_age("7d") == 604_800_000
+    assert ov.parse_max_age("30") == 30_000
+    for bad in ("0h", "1w", "", "-1h", "1.5h", "h"):
+        assert ov.parse_max_age(bad) is None

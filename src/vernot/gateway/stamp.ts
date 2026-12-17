@@ -19,7 +19,7 @@ import { checkWitnessPolicy, handOffCheckpoint, type WitnessPolicy } from "../re
 import { fromB64url } from "../mcpEnvelope";
 import { bytesToHex } from "../codebook";
 import { blindDigestHex, blindStampRequest, parseBlindRequest } from "../receipts/blind";
-import { fullStampIdempotencyKey } from "../receipts/idempotency";
+import { fullStampIdempotencyKey, STAMP_LABEL_RE } from "../receipts/idempotency";
 
 export type StampMode = "best_effort" | "required";
 
@@ -57,6 +57,8 @@ export interface QueuedStamp {
   wire?: string;
   /** Idempotency-Key sent with every attempt, so a retry after a lost answer is not billed twice. */
   idempotency_key?: string;
+  /** Route name sent as the `vernot-route` label (never message content). */
+  route?: string;
   attempts: number;
   /** ms since the epoch. */
   next_attempt_at: number;
@@ -88,7 +90,10 @@ export function memoryStampQueue(max = 10_000): StampQueue {
 /** Retry delay after `attempt` failed retries: 15 s, doubling, capped at 15 min. */
 export const RETRY_BASE_MS = 15_000;
 export const RETRY_MAX_MS = 15 * 60_000;
-export const retryDelayMs = (attempt: number) => Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** Math.max(0, Math.min(attempt - 1, 20)));
+/** The same curve from another base: the cap stays 60 times the base (stamp.retryBaseMs, pilot checks). */
+export const scaledRetryDelayMs = (attempt: number, baseMs: number) =>
+  Math.min(baseMs * (RETRY_MAX_MS / RETRY_BASE_MS), baseMs * 2 ** Math.max(0, Math.min(attempt - 1, 20)));
+export const retryDelayMs = (attempt: number) => scaledRetryDelayMs(attempt, RETRY_BASE_MS);
 
 /** What the gateway does with the checkpoint inside each receipt it gets back (spec 10.5.1, 15.14). */
 export interface CheckpointWatch {
@@ -132,6 +137,11 @@ export interface StampConfig {
   wireSink?: (rec: StampRecord, wire: Uint8Array) => void | Promise<void>;
   /** Where best-effort stamps wait for a retry. Default: memory (lost on restart). */
   queue?: StampQueue;
+  /**
+   * First retry delay for queued stamps, and how often the retry timer runs. Default 15 s; the
+   * delay doubles up to 60 times this (15 min by default). Lower it only to test an outage fast.
+   */
+  retryBaseMs?: number;
   /** Check, and hand to a monitor, the checkpoint of every receipt. Unset = no change. */
   checkpoints?: CheckpointWatch;
 }
@@ -183,6 +193,9 @@ const b64urlEncode = (b: Uint8Array) => {
 
 export { fullStampIdempotencyKey } from "../receipts/idempotency";
 
+/** The route label sent beside a stamp (`vernot-route`): a config name, never content; invalid names are not sent. */
+const routeLabel = (route?: string) => (route !== undefined && STAMP_LABEL_RE.test(route) ? route : undefined);
+
 export class GatewayStamper {
   readonly mode: StampMode;
   readonly store: ReceiptStore;
@@ -205,11 +218,14 @@ export class GatewayStamper {
     this.mode = cfg.mode ?? "best_effort";
     this.store = cfg.store ?? memoryReceiptStore();
     this.queue = cfg.queue ?? memoryStampQueue();
+    if (cfg.retryBaseMs !== undefined && !(Number.isInteger(cfg.retryBaseMs) && cfg.retryBaseMs >= 10)) throw new Error("gateway: stamp.retryBaseMs must be a whole number >= 10");
+    this.retryBase = cfg.retryBaseMs ?? RETRY_BASE_MS;
   }
+  private readonly retryBase: number;
 
-  /** Stamps one wire (base64url) and stores the outcome. Never throws. */
-  stamp(wireB64: string, blind = this.cfg.blind !== false): Promise<StampRecord> {
-    return this.track(this.run(wireB64, blind));
+  /** Stamps one wire (base64url) and stores the outcome. Never throws. `route` labels the stamp in the dashboard. */
+  stamp(wireB64: string, blind = this.cfg.blind !== false, route?: string): Promise<StampRecord> {
+    return this.track(this.run(wireB64, blind, routeLabel(route)));
   }
 
   /** Counts background work (reading a response copy) as in flight until it settles. */
@@ -229,19 +245,25 @@ export class GatewayStamper {
    * Stamps every stampable envelope `keyId` signed inside `value`. required mode: resolves to
    * the first failure, or null when all were stamped. best_effort: starts them and returns null.
    */
-  async stampAll(value: unknown, keyId: string, blind?: boolean): Promise<StampRecord | null> {
+  async stampAll(value: unknown, keyId: string, blind?: boolean, route?: string): Promise<StampRecord | null> {
     const envs = ownEnvelopes(value, keyId).filter(stampable);
-    const runs = envs.map((e) => this.stamp(e.wire, blind ?? this.cfg.blind !== false));
+    const runs = envs.map((e) => this.stamp(e.wire, blind ?? this.cfg.blind !== false, route));
     if (this.mode !== "required") return null;
     for (const r of await Promise.all(runs)) if (r.status !== "stamped") return r;
     return null;
   }
 
-  private async run(wireB64: string, blind: boolean): Promise<StampRecord> {
+  private async run(wireB64: string, blind: boolean, route?: string): Promise<StampRecord> {
     let wire: Uint8Array;
     try { wire = fromB64url(wireB64); } catch { return this.finish({ message_sha256: "", status: "failed", reason: "bad_wire", at: this.nowIso() }); }
     const sha = await sha256Hex(wire);
     const base = { message_sha256: sha, ...(blind ? { blind: true as const } : {}) };
+    // Already waiting in the queue: its retry will finish it, so no new call and no second `queued` line.
+    if (this.mode !== "required") {
+      let prev: StampRecord | undefined;
+      try { prev = await this.store.get(sha); } catch { /* look up failed: stamp as usual */ }
+      if (prev?.status === "queued") return prev;
+    }
     // What the stamp service must have attested: the wire's hash, or SHA-256 of mu when blind.
     let send = wire, expect = sha;
     let idem: string | undefined;
@@ -258,7 +280,7 @@ export class GatewayStamper {
     const attempts = Math.max(1, this.cfg.attempts ?? 3);
     let last: Attempt = { kind: "retry", reason: "unavailable" };
     for (let i = 0; i < attempts; i++) {
-      last = await this.attempt(send, expect, idem);
+      last = await this.attempt(send, expect, idem, route);
       if (last.kind !== "retry") break;
       if (i + 1 < attempts) await sleep(Math.min(5_000, last.retryAfterMs ?? 250 * 2 ** i));
     }
@@ -267,10 +289,10 @@ export class GatewayStamper {
     if (last.kind === "failed" || this.mode === "required") return this.finish({ ...base, status: "failed", reason: last.reason, at: this.nowIso() });
     // Best effort and the service is down or busy: keep it and try again later.
     const q: QueuedStamp = {
-      ...base, body: b64urlEncode(send), expect, ...(idem ? { idempotency_key: idem } : {}),
+      ...base, body: b64urlEncode(send), expect, ...(idem ? { idempotency_key: idem } : {}), ...(route ? { route } : {}),
       // A blind body is only the digest: keep the wire too when a wireSink wants it after the retry.
       ...(this.cfg.wireSink && send !== wire ? { wire: b64urlEncode(wire) } : {}),
-      attempts: 1, next_attempt_at: this.nowMs() + retryDelayMs(1), last_error: last.reason, queued_at: this.nowIso(),
+      attempts: 1, next_attempt_at: this.nowMs() + scaledRetryDelayMs(1, this.retryBase), last_error: last.reason, queued_at: this.nowIso(),
     };
     let ok = false;
     try { ok = await this.queue.put(q); } catch { ok = false; }
@@ -279,13 +301,13 @@ export class GatewayStamper {
   }
 
   /** One POST. "retry" only for a network error, a timeout, 429 or 5xx: anything else is final. */
-  private async attempt(send: Uint8Array, expect: string, idem?: string): Promise<Attempt> {
+  private async attempt(send: Uint8Array, expect: string, idem?: string, route?: string): Promise<Attempt> {
     if (this.halted) return { kind: "failed", reason: "split_view_detected" };
     let res: Response;
     try {
       res = await this.doFetch(this.cfg.url, {
         method: "POST", body: send,
-        headers: { "content-type": "application/octet-stream", "x-api-key": this.cfg.apiKey, ...(idem ? { "idempotency-key": idem } : {}) },
+        headers: { "content-type": "application/octet-stream", "x-api-key": this.cfg.apiKey, ...(idem ? { "idempotency-key": idem } : {}), ...(route ? { "vernot-route": route } : {}) },
         signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 10_000),
       });
     } catch { return { kind: "retry", reason: "stamp_unreachable" }; }
@@ -346,10 +368,10 @@ export class GatewayStamper {
         if (down || (!force && it.next_attempt_at > this.nowMs())) { left++; continue; }
         let send: Uint8Array;
         try { send = fromB64url(it.body); } catch { await this.settle(it, { kind: "failed", reason: "bad_queue_entry" }); continue; }
-        const out = await this.attempt(send, it.expect, it.idempotency_key);
+        const out = await this.attempt(send, it.expect, it.idempotency_key, routeLabel(it.route));
         if (out.kind === "retry") {
           const n = it.attempts + 1;
-          try { await this.queue.put({ ...it, attempts: n, next_attempt_at: this.nowMs() + Math.max(retryDelayMs(n), out.retryAfterMs ?? 0), last_error: out.reason }); } catch { /* stays as it was */ }
+          try { await this.queue.put({ ...it, attempts: n, next_attempt_at: this.nowMs() + Math.max(scaledRetryDelayMs(n, this.retryBase), out.retryAfterMs ?? 0), last_error: out.reason }); } catch { /* stays as it was */ }
           left++; down = true; continue;
         }
         await this.settle(it, out);
@@ -361,7 +383,7 @@ export class GatewayStamper {
   }
 
   /** Calls retryQueued every `intervalMs` until stop(). The timer does not keep a process alive. */
-  start(intervalMs = RETRY_BASE_MS): void {
+  start(intervalMs = this.retryBase): void {
     if (this.timer) return;
     this.timer = setInterval(() => { void this.retryQueued().catch(() => {}); }, intervalMs);
     (this.timer as { unref?: () => void }).unref?.();

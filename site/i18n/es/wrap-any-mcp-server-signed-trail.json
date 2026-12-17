@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Envuelva cualquier servidor MCP con un solo comando y obtenga un rastro firmado",
+ "seoTitle": "Registro de auditoría de MCP con un solo comando: envuelva cualquier servidor MCP con un rastro firmado",
+ "description": "Ponga un comando delante de cualquier servidor MCP por stdio y cada llamada y resultado de herramienta queda en un rastro firmado y encadenado por hash en su máquina. Sin cambios de código. Observe primero y exija firmas cuando esté listo.",
+ "summary": "Sin cambios de código ni configuración de claves: un registro firmado de cada llamada a herramienta, un visor local, trazas que se pueden compartir y un modo de exigencia opcional.",
+ "tldr": "<p>Ponga <code>npx @vernotprotocol/mcp run --</code> delante del comando que inicia cualquier servidor MCP por stdio. Su agente funciona como antes, y cada <code>tools/call</code> y su resultado queda en un rastro encadenado por hash en su máquina, firmado con ML-DSA-44. Un visor local muestra el rastro y comprueba cada eslabón. Puede compartir una traza con los valores eliminados. Cuando esté listo, <code>--enforce</code> rechaza cualquier llamada a herramienta que no esté firmada por una clave que usted haya indicado.</p>",
+ "body": "\n<h2>Un solo comando</h2>\n<p>Para Claude Code, añadir un servidor de sistema de archivos con rastro se ve así:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Otros clientes aceptan el mismo comando en su configuración de MCP. La clave de firma se crea en el primer uso, y los rastros van a <code>~/.vernot/trails/</code> con permisos de archivo solo para el propietario. Los rastros contienen los argumentos y las salidas de las herramientas, así que trátelos como registros con datos dentro.</p>\n\n<h2>Qué obtiene</h2>\n<ul>\n<li><b>Un rastro firmado.</b> Cada llamada y cada resultado, con cada registro firmado y encadenado al anterior, de modo que un registro editado o eliminado se nota.</li>\n<li><b>Un visor.</b> <code>npx @vernotprotocol/mcp trail</code> abre una página en 127.0.0.1 con las llamadas, los resultados, los errores y los tiempos, qué llamadas iban sin firmar y una comprobación completa de la cadena.</li>\n<li><b>Trazas que se pueden compartir.</b> <code>export</code> escribe una traza con los valores eliminados; <code>verify --key-id</code> la comprueba y fija de quién es la clave que la firmó.</li>\n<li><b>Una demo.</b> <code>npx @vernotprotocol/mcp demo</code> se ejecuta en menos de un minuto: se detectan un argumento cambiado, un bit alterado, una repetición, una respuesta falsificada, una firma eliminada y un rastro editado.</li>\n</ul>\n\n<h2>De observar a exigir</h2>\n<p>El modo de observación no bloquea nada. El rastro marca qué llamadas llegaron sin firmar, que es lo que el modo de exigencia habría rechazado. Cuando ya no queden, añada <code>--enforce --peers peers.json</code>: entonces una llamada a herramienta necesita una firma VERNOT válida de una clave de la lista, o recibe un error JSON-RPC y nunca llega al servidor. El registro se escribe antes de que la llamada se procese. Si guarda las claves en AWS KMS, <code>--kms aws:&lt;key&gt;</code> firma allí en su lugar.</p>\n\n<h2>Relacionado</h2>\n<p>La firma de la propia lista de herramientas se trata en <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Envenenamiento de herramientas MCP y rug pulls</a>. Para servidores HTTP y A2A, consulte <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Firmar el tráfico de MCP y A2A</a>.</p>\n<p class=\"small\">VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44.</p>",
+ "faq": [
+  [
+   "¿Tengo que cambiar el código de mi servidor o cliente MCP?",
+   "No. Cambia el comando en la configuración MCP de su cliente. El envoltorio (wrapper) se sitúa entre el cliente y el servidor por stdio. En el modo de observación por defecto, pasa el tráfico byte a byte."
+  ],
+  [
+   "¿De quién es la firma del rastro?",
+   "En modo de observación, de la propia clave del envoltorio, creada en la primera ejecución en ~/.vernot/identity.json. Eso prueba lo que pasó por el envoltorio y que el rastro no se editó después. No prueba qué agente envió cada llamada. Para eso, el agente firma sus llamadas y usted activa --enforce."
+  ],
+  [
+   "¿Puedo compartir un rastro sin compartir mis datos?",
+   "Sí. El rastro firma un resumen SHA-256 con sal de cada argumento y de cada salida, y guarda los valores aparte. La exportación elimina los valores por defecto, y las firmas se siguen comprobando. La sal impide que alguien confirme un valor adivinado contra un resumen."
+  ],
+  [
+   "¿Qué no cubre todavía?",
+   "Solo servidores stdio; los servidores HTTP (Streamable) pasan por la pasarela (gateway). tools/call y su resultado se registran y se comprueban, y a un tools/list firmado se le devuelve una lista firmada; los demás métodos pasan sin firma. Una versión en Python (uvx) de run y el sellado de los registros del rastro en el registro de recibos aún no están construidos."
+  ]
+ ]
+}

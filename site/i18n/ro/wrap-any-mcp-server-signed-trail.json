@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Învelește orice server MCP cu o singură comandă și obține un traseu semnat",
+ "seoTitle": "Jurnal de audit MCP cu o singură comandă: învelește orice server MCP cu un traseu semnat",
+ "description": "Puneți o singură comandă în fața oricărui server MCP stdio, iar fiecare apel de instrument și rezultat intră într-un traseu semnat, înlănțuit prin hash, pe mașina dumneavoastră. Fără modificări de cod. Observați mai întâi, impuneți semnăturile când sunteți gata.",
+ "summary": "Fără modificări de cod și fără configurarea cheilor: o evidență semnată a fiecărui apel de instrument, un vizualizator local, trasee ce pot fi partajate și un mod de impunere activat opțional.",
+ "tldr": "<p>Puneți <code>npx @vernotprotocol/mcp run --</code> în fața comenzii care pornește orice server MCP stdio. Agentul dumneavoastră funcționează ca înainte, iar fiecare <code>tools/call</code> și rezultat intră într-un traseu înlănțuit prin hash pe mașina dumneavoastră, semnat cu ML-DSA-44. Un vizualizator local arată traseul și verifică fiecare verigă. Puteți partaja un traseu cu valorile eliminate. Când sunteți gata, <code>--enforce</code> refuză orice apel de instrument care nu este semnat de o cheie pe care ați listat-o.</p>",
+ "body": "\n<h2>O singură comandă</h2>\n<p>Pentru Claude Code, adăugarea unui server de fișiere cu traseu arată astfel:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Alți clienți primesc aceeași comandă în configurația lor MCP. O cheie de semnare se creează la prima folosire, iar traseele merg în <code>~/.vernot/trails/</code>, cu permisiuni de fișier doar pentru proprietar. Traseele conțin argumentele și rezultatele instrumentelor, deci tratați-le ca pe niște jurnale cu date în ele.</p>\n\n<h2>Ce obțineți</h2>\n<ul>\n<li><b>Un traseu semnat.</b> Fiecare apel și rezultat, fiecare înregistrare semnată și înlănțuită de cea dinainte, astfel încât o înregistrare editată sau ștearsă se vede.</li>\n<li><b>Un vizualizator.</b> <code>npx @vernotprotocol/mcp trail</code> deschide o pagină pe 127.0.0.1 cu apeluri, rezultate, erori și durate, cu apelurile nesemnate și o verificare completă a lanțului.</li>\n<li><b>Trasee partajabile.</b> <code>export</code> scrie un traseu cu valorile eliminate; <code>verify --key-id</code> îl verifică și fixează a cui cheie l-a semnat.</li>\n<li><b>O demonstrație.</b> <code>npx @vernotprotocol/mcp demo</code> rulează în mai puțin de un minut: un argument schimbat, un bit inversat, o reluare, un răspuns falsificat, o semnătură eliminată și un traseu editat sunt toate prinse.</li>\n</ul>\n\n<h2>De la observare la impunere</h2>\n<p>Modul de observare nu blochează nimic. Traseul marchează ce apeluri au sosit nesemnate, adică ce ar fi refuzat modul de impunere. Când acelea au dispărut, adăugați <code>--enforce --peers peers.json</code>: un apel de instrument are atunci nevoie de o semnătură VERNOT validă de la o cheie listată, altfel primește o eroare JSON-RPC și nu ajunge niciodată la server. Înregistrarea este scrisă înainte ca apelul să treacă. Dacă păstrați cheile în AWS KMS, <code>--kms aws:&lt;key&gt;</code> semnează acolo.</p>\n\n<h2>Legat</h2>\n<p>Semnarea listei de instrumente în sine este tratată în <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">otrăvirea instrumentelor MCP și rug pull-uri</a>. Pentru servere HTTP și A2A, vedeți <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Semnați traficul MCP și A2A</a>.</p>\n<p class=\"small\">VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Trebuie să schimb codul serverului sau clientului meu MCP?",
+   "Nu. Schimbați comanda din configurația MCP a clientului. Învelitoarea stă între client și server, prin stdio. În modul implicit de observare, trece traficul octet cu octet."
+  ],
+  [
+   "A cui este semnătura de pe traseu?",
+   "În modul de observare, cheia proprie a învelitorii, creată la prima rulare în ~/.vernot/identity.json. Aceasta dovedește ce a trecut prin învelitoare și că traseul nu a fost editat ulterior. Nu dovedește ce agent a trimis fiecare apel. Pentru aceasta, agentul își semnează apelurile, iar dumneavoastră activați --enforce."
+  ],
+  [
+   "Pot partaja un traseu fără să-mi partajez datele?",
+   "Da. Traseul semnează un digest SHA-256 cu salt al fiecărui argument și rezultat și păstrează valorile alături. Exportul elimină implicit valorile, iar semnăturile se verifică în continuare. Saltul împiedică pe cineva să confirme o valoare presupusă față de un digest."
+  ],
+  [
+   "Ce nu acoperă încă?",
+   "Doar serverele stdio; serverele HTTP (Streamable) trec prin gateway. tools/call și rezultatul lui sunt înregistrate și verificate, iar un tools/list semnat primește înapoi o listă semnată; celelalte metode trec nesemnate. O versiune Python (uvx) a lui run și ștampilarea înregistrărilor traseului în jurnalul de chitanțe nu sunt încă construite."
+  ]
+ ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "VERNOT-registrets badge kräver nu en bevisad webbplats, och du kan lägga den på din egen sida",
+  "seoTitle": "VERNOT-registrets badge: bevisa din webbplats och bädda in en live-badge för Verified",
+  "description": "Så fungerar Cipher & Rows registerbadge: publicera en rad på din webbplats för att bevisa att du styr den och kopiera sedan en live-badgebild till din sida. Den blir grå om veckokontrollen misslyckas.",
+  "summary": "En post i Cipher & Rows register visar badgen Verified först när ägaren bevisat att den styr den angivna webbplatsen. Sedan kan en live-badgebild läggas på den sidan.",
+  "tldr": "<p>Vem som helst kan lista en organisation i Cipher &amp; Rows register, så ett namn ensamt bevisar ingenting. Badgen Verified kräver nu två saker till utöver en plan: du publicerar en fil med en rad på <code>/.well-known/vernot-registry.txt</code> på den webbplats du anger, och veckokontrollen, som letar efter den filen igen, fortsätter gå igenom. När badgen visas ger instrumentpanelen dig ett kodavsnitt för en live-badgebild som länkar till din post. Om veckokontrollen misslyckas blir bilden grå även på din sida.</p>",
+  "body": "\n<h2>Varför ett bevis</h2>\n<p>En post är organisationens egen beskrivning. Före den här ändringen testade badgen bara att kontot betalat, att dess nycklar var aktiva och att det nyligen hade stämplat. Den testade aldrig vem som äger namnet eller webbplatsen. Nu gör den det.</p>\n<h2>Bevisa din webbplats</h2>\n<ol>\n<li>Öppna <b>Registry listing</b> i instrumentpanelen och spara en webbplats.</li>\n<li>Publicera raden som visas där, <code>vernot-registry-verify=&lt;token&gt;</code>, som ren text på <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Tryck på <b>Check my website</b>. Vi hämtar den adressen över https, utan att följa omdirigeringar, och letar efter raden.</li>\n</ol>\n<p>Webbplatsen måste vara ett publikt domännamn på https-standardporten. Det publika API:t visar <code>website_verified</code> för varje post, och badgen visas bara för en bevisad webbplats.</p>\n<h2>Lägg badgen på din sida</h2>\n<p>När badgen är på visar postens sida ett kodavsnitt i HTML och Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Bilden ritas live utifrån postens tillstånd. Den säger <b>Verified</b> så länge badgen är på och <b>Not verified</b> i alla andra lägen, till exempel när veckokontrollen misslyckas. En webbläsare cachar den i upp till fem minuter.</p>\n<h2>Begränsningar</h2>\n<ul>\n<li>Veckokontrollen hämtar bevisfilen igen. Om raden är borta misslyckas kontrollen och badgen blir grå tills en senare kontroll hittar den. En webbplats som inte svarar den veckan behåller sitt senaste resultat.</li>\n<li>Badgen är en produkt från Cipher &amp; Row, inte ett märke för VERNOT-protokollet.</li>\n<li>Ingen utanför Cipher &amp; Row har granskat detta.</li>\n</ul>\n<p>Se <a href=\"https://cipherandrow.com/badge.html\">badgesidan</a> och <a href=\"https://cipherandrow.com/agent-registry.html\">registret</a>.</p>",
+  "faq": [
+    [
+      "Vad betyder badgen Verified?",
+      "Organisationen har badgeplanen eller klarade en integrationsgranskning, har bevisat att den styr webbplatsen i sin post, och Cipher & Rows veckokontroll av dess nycklar och senaste stämplar går igenom. Det är ingen certifiering och ingen säkerhetsrevision."
+    ],
+    [
+      "Hur bevisar jag min webbplats?",
+      "Spara din post med en webbplats. Instrumentpanelen visar en rad, vernot-registry-verify= följt av en token. Publicera den som ren text på /.well-known/vernot-registry.txt på den webbplatsen och tryck sedan på Check my website. Om du byter webbplats måste du bevisa den igen."
+    ],
+    [
+      "Kan någon kopiera min badge till en annan sida?",
+      "De kan kopiera bilden, men den länkar till din post, som anger den bevisade webbplatsen, och den blir grå så fort din kontroll misslyckas. En besökare kan jämföra sidan hen är på med värden i posten."
+    ],
+    [
+      "Visar badgebilden min organisations namn?",
+      "Nej. Bilden är fast text, Verified eller Not verified, så inget från en post kan injiceras i den."
+    ]
+  ]
+}

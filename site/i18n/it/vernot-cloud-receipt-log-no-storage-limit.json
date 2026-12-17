@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Nessun limite di spazio per il log delle ricevute",
+  "seoTitle": "Log delle ricevute di VERNOT Cloud: nessun tetto di spazio, ricevute conservate almeno 7 anni",
+  "description": "Il log delle ricevute di VERNOT Cloud non ha più un tetto di spazio. Ricevute e prove continuano a funzionare e sono conservate almeno 7 anni. Un messaggio ripetuto entro 7 giorni restituisce la stessa ricevuta e non viene fatturato.",
+  "summary": "Timbrate quanto vi serve. Ogni ricevuta resta dimostrabile per 7 anni.",
+  "tldr": "<p>Il log delle ricevute dietro VERNOT Cloud non ha più un tetto di spazio. Nell'API e negli SDK non cambia nulla: ricevute, prove di inclusione e checkpoint funzionano come prima, e le ricevute sono conservate almeno 7 anni. Una cosa potreste notarla: inviare di nuovo lo stesso messaggio firmato entro 7 giorni restituisce la stessa ricevuta e non viene fatturato. Dopo 7 giorni viene timbrato di nuovo come un nuovo timbro, fatturato.</p>",
+  "body": "\n<h2>Che cosa è cambiato</h2>\n<p>Il log teneva il suo albero in un unico posto, con una dimensione fissa. Ora lo salva in tile nell'object storage, con una manutenzione oraria, quindi può continuare a crescere. Checkpoint, prove di inclusione e prove di coerenza sono calcolati nello stesso modo, quindi le ricevute che avete già continuano a essere verificabili.</p>\n<h2>Ripetizioni</h2>\n<p>Un messaggio timbrato due volte entro 7 giorni riceve la ricevuta originale, non una seconda voce, e conta una volta sola.</p>\n<p>Altro: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">ancoraggio orario</a> · <a href=\"https://cipherandrow.com/pricing.html\">prezzi</a>.</p>",
+  "faq": [
+    [
+      "Devo cambiare qualcosa?",
+      "No. L'API e gli SDK sono gli stessi."
+    ],
+    [
+      "Per quanto tempo sono conservate le ricevute?",
+      "Almeno 7 anni."
+    ],
+    [
+      "Che cosa succede se invio due volte lo stesso messaggio?",
+      "Entro 7 giorni riceverete la stessa ricevuta e non verrà fatturato. Dopo, è un nuovo timbro."
+    ]
+  ]
+}

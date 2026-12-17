@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
-// npx create-vernot-app [folder] [--python] [--no-install] [--offline] [--no-browser]: a working VERNOT agent in one command.
+// npx create-vernot-app [folder] [--python] [--no-install] [--offline] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -9,12 +9,18 @@ import { createRequire } from "node:module";
 
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) {
-  console.log("Usage: npx create-vernot-app [folder] [--python] [--no-install] [--offline] [--no-browser]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --no-install  write the files only\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)");
+  console.log("Usage: npx create-vernot-app [folder] [--python] [--no-install] [--offline] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --no-install  write the files only\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
   process.exit(0);
+}
+const emailAt = args.indexOf("--email");
+const email = emailAt >= 0 ? args[emailAt + 1] : undefined;
+if (emailAt >= 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email ?? "")) {
+  console.error("create-vernot-app: --email needs an address, e.g. --email you@company.com");
+  process.exit(1);
 }
 const python = args.includes("--python");
 const install = !args.includes("--no-install");
-const name = args.find((a) => !a.startsWith("-")) ?? "vernot-quickstart";
+const name = args.find((a, i) => !a.startsWith("-") && !(emailAt >= 0 && i === emailAt + 1)) ?? "vernot-quickstart";
 const dir = resolve(name);
 if (existsSync(dir) && readdirSync(dir).length) {
   console.error(`create-vernot-app: ${name} is not empty. Pick a new folder name.`);
@@ -43,12 +49,19 @@ function openBrowser(url) {
   const [cmd, argv] = process.platform === "darwin" ? ["open", [url]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : ["xdg-open", [url]];
   try { spawnSync(cmd, argv, { stdio: "ignore", timeout: 5000 }); } catch {}
 }
+// An agent setting up for a person: the API emails them a sign up (or sign in) link. Only they can click it.
+async function emailSignup() {
+  const res = await fetch(`${API_URL}/api/vernot/sandbox/request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, agent_name: `create-vernot-app ${version}` }) }).catch(() => null);
+  const body = res ? await res.json().catch(() => ({})) : {};
+  if (res && res.ok) console.log(`\nEmailed ${email} a VERNOT Cloud sign up link. They click it to open their account (free, no card).`);
+  else console.log(`\nCould not email ${email} a sign up link${body.message ? `: ${body.message}` : "."} They can sign up at https://dash.vernot.dev/account instead.`);
+}
 async function signIn() {
   const start = await portal("cli/device", { client: `create-vernot-app ${version}`, os: { darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform] ?? process.platform }).catch(() => null);
   if (!start || start.status !== 200 || !start.body.device_code) { console.log("\nCould not reach VERNOT Cloud. Carrying on offline: signing and checking still work."); return ""; }
   const { device_code, user_code, verification_uri_complete: url, interval = 5, expires_in = 600 } = start.body;
   const noBrowser = args.includes("--no-browser");
-  console.log(`\nSign in to VERNOT Cloud for hosted receipts (Ctrl+C or --offline to skip).\n  Your code: ${user_code}\n  ${noBrowser ? "Open" : "Opening"} ${url}${noBrowser ? " in any browser" : ""}\n  Check the code matches, then press Approve.\n  Waiting for approval (the code expires in ${Math.round(expires_in / 60)} minutes)...`);
+  console.log(`\nSign in to VERNOT Cloud for hosted receipts (Ctrl+C or --offline to skip).\n  Your code: ${user_code}\n  ${noBrowser ? "Open" : "Opening"} ${url}${noBrowser ? " in any browser" : ""}\n  Type this code into the page, then press Approve.\n  Waiting for approval (the code expires in ${Math.round(expires_in / 60)} minutes)...`);
   if (!noBrowser) openBrowser(url);
   let wait = interval * 1000;
   for (const end = Date.now() + expires_in * 1000; Date.now() < end;) {
@@ -70,6 +83,7 @@ async function signIn() {
   console.log("The code expired. Carrying on offline; run again to sign in.");
   return "";
 }
+if (email) await emailSignup();
 const cd = `cd ${relative(process.cwd(), dir) || "."}`;
 if (python) {
   console.log(`\nNext:\n  ${cd}\n  python -m venv .venv && . .venv/bin/activate\n  pip install -r requirements.txt\n  python agent.py\n`);

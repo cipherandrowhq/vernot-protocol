@@ -1,0 +1,31 @@
+{
+ "src": "a698fdaaf4f2",
+ "title": "用 Google Gen AI SDK 為 Gemini 函式呼叫產生簽章收據",
+ "seoTitle": "附簽章 VERNOT 收據的 Gemini 函式呼叫（google-genai、@google/genai）",
+ "description": "一個包裝器為 Gemini 要求的每次函式呼叫與您程式碼回傳的每個結果簽章，支援 Python 與 TypeScript 版 Google Gen AI SDK，並連結到 OpenTelemetry span。",
+ "summary": "包裝您交給 Google Gen AI SDK 的工具，Gemini 的每次函式呼叫都會取得一份簽章且串接的收據。",
+ "tldr": "<p>開啟自動函式呼叫時，Google Gen AI SDK 會為 Gemini 執行您的函式。<code>vernot_gemini_tools</code>（Python）與 <code>vernotGeminiTool</code>（TypeScript）包裝這些函式。每次呼叫在執行前、其結果在執行後簽入一條以雜湊串接的軌跡，簽章中包含工具 span 的 trace id，收據 ID 則寫回該 span。若使用 ADK，請改用 ADK 外掛。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>內容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">Python，自動函式呼叫</th><td><code>vernot_gemini_tools</code> 包裝您的一般函式。名稱、docstring 與簽名不變，因此 Gemini 看到的宣告相同</td></tr>\n<tr><th scope=\"row\">TypeScript，自動函式呼叫</th><td><code>vernotGeminiTool</code> 以您的函式建立一個 CallableTool，或包裝您已有的 CallableTool（例如 <code>mcpToTool</code>）</td></tr>\n<tr><th scope=\"row\">您自己的迴圈</th><td><code>run_gemini_function_calls</code> 與 <code>runGeminiFunctionCalls</code> 為每次呼叫簽章，並回傳 function response 部分</td></tr>\n<tr><th scope=\"row\">每筆簽章紀錄內部</th><td>工具 span 的 <code>vernot.trace_id</code> 與 <code>vernot.span_id</code>，以及 API 送出呼叫 ID 時的 <code>vernot.gemini_call_id</code></td></tr>\n<tr><th scope=\"row\">工具 span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>，以及加蓋戳記後的收據 ID</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>Python</h2>\n<p class=\"note\">這些輔助函式已在 TypeScript 與 Python SDK 原始碼中，將隨下一個 SDK 版本發布。它們尚未上架 npm 或 PyPI；已發布的版本是 0.3.0。</p>\n<pre><code>from google import genai\nfrom google.genai import types\nfrom vernot import Trail\nfrom vernot.gemini import vernot_gemini_tools\n\ndef get_weather(city: str) -&gt; dict:\n    &quot;&quot;&quot;Current weather for a city.&quot;&quot;&quot;\n    return {&quot;city&quot;: city, &quot;temp&quot;: 9}\n\ntrail = Trail(v, stamper=stamper, stamp=&quot;required&quot;)\nclient = genai.Client()\nresp = client.models.generate_content(\n    model=&quot;gemini-3.8-flash&quot;,\n    contents=&quot;Weather in Paris?&quot;,\n    config=types.GenerateContentConfig(\n        tools=vernot_gemini_tools([get_weather], trail)))</code></pre>\n<p><code>v</code> 是您的 <code>Vernot</code>，<code>stamper</code> 是您的 <code>Stamper</code>。非同步函式可搭配 <code>client.aio</code> 使用；一般函式在那裡於工作執行緒中執行，並保留您的 span。非函式的項目，例如用於 Google Search 的 <code>types.Tool</code>，會原樣傳遞。</p>\n<p>SDK 不會把呼叫 ID 傳給您的函式，因此包裝器以自己的鍵（函式名稱與一個計數器）把呼叫與結果配對。在簽章軌跡中，結果會指明它對應的呼叫，因此配對可以查核。</p>\n<p>若關閉自動函式呼叫、自行撰寫迴圈：</p>\n<pre><code>from vernot.gemini import run_gemini_function_calls\n\nparts = run_gemini_function_calls(\n    resp, {&quot;get_weather&quot;: get_weather}, trail)\n# send parts back as the next user turn</code></pre>\n<p>它執行回應中的每個函式呼叫，有 <code>function_call.id</code> 時以其簽章，並回傳帶相同 ID 的各部分。拋出例外的處理器，或沒有處理器的名稱，會變成錯誤回應。</p>\n\n<h2>TypeScript</h2>\n<pre><code>import { GoogleGenAI } from &quot;@google/genai&quot;;\nimport { Trail, vernotGeminiTool } from &quot;@vernotprotocol/sdk&quot;;\n\nconst trail = new Trail(v, { stamper, stamp: &quot;required&quot; });\nconst weather = vernotGeminiTool([{\n  declaration: {\n    name: &quot;get_weather&quot;,\n    description: &quot;Current weather for a city.&quot;,\n    parametersJsonSchema: {\n      type: &quot;object&quot;,\n      properties: { city: { type: &quot;string&quot; } },\n      required: [&quot;city&quot;],\n    },\n  },\n  run: ({ city }) =&gt; ({ city, temp: 9 }),\n}], trail);\n\nconst ai = new GoogleGenAI({});\nawait ai.models.generateContent({\n  model: &quot;gemini-3.8-flash&quot;,\n  contents: &quot;Weather in Paris?&quot;,\n  config: { tools: [weather] },\n});</code></pre>\n<p>SDK 會把一輪中的所有函式呼叫交給每個 CallableTool。包裝器只接收其工具宣告的那些呼叫，並逐一執行。回應為 <code>{ output }</code> 或 <code>{ error }</code>，即 Gemini API 文件中的鍵。它支援 <code>generateContent</code> 與 <code>generateContentStream</code>。<code>runGeminiFunctionCalls</code> 是供您自己的迴圈使用的同一輔助函式。</p>\n\n<h2>必須加蓋戳記</h2>\n<p>使用 <code>stamp: \"required\"</code> 時，呼叫未加蓋戳記的函式不會執行。在 TypeScript 中，失敗會使 <code>generateContent</code> 被拒絕（reject）。在 Python 的自動函式呼叫中，SDK 會攔截工具拋出的例外並告訴 Gemini 呼叫失敗，因此函式不會執行，但這一輪會繼續；手動輔助函式則會拋出例外。</p>\n\n<h2>我們如何測試</h2>\n<p>測試執行真實的 SDK——<code>google-genai</code> 3.11.1 與 <code>@google/genai</code> 3.11.1——以及真實的 OpenTelemetry SDK，對接模擬的 Gemini API 與模擬的 VERNOT Cloud。沒有呼叫任何模型。測試檢查函式只執行一次、其結果在下一次請求中回傳給 API、紀錄能通過驗證、簽章的 trace id 與 span id 與工具 span 相符、收據 ID 位於該 span 上，以及送往 Cloud 的戳記是盲戳記。在 Python 中，也會搭配 <code>opentelemetry-instrumentation-google-genai</code> 1.4b0 執行。</p>\n\n<h2>限制</h2>\n<ul>\n<li>span 不是證明。簽章紀錄及其收據才是；span 只是指向它們。</li>\n<li>只有您的程式碼執行的函式會被簽章。Gemini 的文字，以及 Google 在其端執行的工具（如 Search 或程式碼執行）不會被簽章。</li>\n<li>Python 的自動函式呼叫不提供呼叫 ID，因此這些紀錄不含呼叫 ID。</li>\n<li>測試針對的是模擬 API，而不是 Google 的線上服務。</li>\n<li>VERNOT 不會把任何參數或結果放到 span 上。</li>\n</ul>\n<p>span 連結在 Claude 上如何運作：<a href=\"/blog/claude-api-managed-agents-opentelemetry-signed-tool-calls.html\">為 Claude 工具呼叫產生簽章收據，並連結到 Claude 的追蹤</a>。</p>\n<h2>與我們合作</h2>\n<p>正在開發支付、貨運或醫療領域的代理？我們為 2027 年第一季招募少數設計夥伴。前 3 位設計夥伴可免費進行試辦整合審查（通常為 $4,900），以換取回饋與一段簡短推薦語。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申請試辦</a>。</p>",
+ "faq": [
+  [
+   "它會取代 ADK 外掛嗎？",
+   "不會。ADK 代理使用 VernotAdkPlugin。這個是給直接呼叫 Google Gen AI SDK 的程式碼用的。"
+  ],
+  [
+   "Gemini 看到的工具會不同嗎？",
+   "不會。在 Python 中，包裝器保留函式的名稱、docstring、簽名與註解，我們的測試會檢查 SDK 送出的函式宣告與未包裝的函式相同。"
+  ],
+  [
+   "span 從哪裡來？",
+   "SDK 不建立任何 span。設定了 OpenTelemetry 時，包裝器會在您目前的 span 下啟動一個 execute_tool span。在 Python 中，若開啟了 Google 為該 SDK 提供的 OpenTelemetry 檢測，包裝器會使用其 execute_tool span，而不再建立第二個。"
+  ],
+  [
+   "trace id 會送到 VERNOT Cloud 嗎？",
+   "使用預設的盲戳記時不會。若軌跡的 stamper 傳送完整訊息，會被拒絕，除非您設定 allowTraceIdsToCloud（Python 為 allow_trace_ids_to_cloud=True）。"
+  ],
+  [
+   "我今天就能用嗎？",
+   "包裝器已在 SDK 原始碼中，將隨下一個版本發布；npm 與 PyPI 上的 0.3.0 還沒有它們。"
+  ]
+ ]
+}

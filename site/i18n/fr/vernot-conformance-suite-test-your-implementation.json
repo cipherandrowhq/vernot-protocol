@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Une suite de conformité publique pour VERNOT",
+  "seoTitle": "Suite de conformité VERNOT : tester n'importe quelle implémentation, dans n'importe quel langage",
+  "description": "Un format de cas, un runner, n'importe quel langage. Écrivez un petit adaptateur, lancez la suite et obtenez un résultat que chacun peut reproduire : quels domaines passent, lesquels échouent et pourquoi. La référence TypeScript et le kit Python passent tous les domaines requis.",
+  "summary": "Un protocole ouvert a besoin d'un test que chacun peut lancer. Le voici.",
+  "tldr": "<p>La suite de conformité VERNOT vérifie le comportement, pas seulement les octets : avec ces octets et ces réglages, que décide un vérificateur ? Elle couvre la vérification des messages, les preuves d'inclusion et de cohérence de Merkle, les points de contrôle signés, l'en-tête de reçu et les traces signées. Écrivez un adaptateur qui lit des lignes JSON et y répond, dans n'importe quel langage, et le runner rend compte de chaque domaine. Les deux implémentations de référence, TypeScript et Python, passent tous les domaines requis.</p>",
+  "body": "\n<h2>Lancez-la</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>La référence TypeScript aujourd'hui :</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Le kit Python passe aussi tous les domaines requis, et ne propose pas encore l'analyseur d'en-tête de reçu.</p>\n\n<h2>Ce qu'elle couvre</h2>\n<ul>\n<li><strong>Vérification</strong> (requis) : messages binaires signés, JSON signé et messages chiffrés en mode live. Chaque échec doit nommer un code d'erreur de la section 14 de la spécification.</li>\n<li><strong>Reçus</strong> (requis) : preuves d'inclusion et de cohérence RFC 9162, et points de contrôle signés.</li>\n<li><strong>En-tête de reçu</strong> (recommandé) : l'en-tête HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Traces</strong> (recommandé) : enregistrements supprimés, échangés, modifiés et coupés.</li>\n</ul>\n\n<h2>Écrire un adaptateur</h2>\n<p>Le runner démarre votre commande, écrit une requête JSON par ligne et lit une réponse JSON par ligne. Répondez par un résultat, <code>unsupported</code> ou une erreur. La suite et le runner se trouvent dans le <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">dépôt ouvert</a>, sous <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Que signifie une déclaration de conformité ?",
+      "Pour une version donnée, tous les domaines requis passent. Les domaines recommandés sont signalés, et un adaptateur peut y répondre unsupported."
+    ],
+    [
+      "Dans quel langage doit être mon implémentation ?",
+      "N'importe lequel. Le runner demande Node 20 ou plus récent ; votre adaptateur échange des lignes JSON sur stdin et stdout."
+    ],
+    [
+      "En quoi est-ce différent des vecteurs de test ?",
+      "Les vecteurs de test fixent les octets. La suite vérifie les décisions : rejeu, état de la clé, destinataire, fraîcheur, altération et découpage."
+    ],
+    [
+      "Comment savoir que les cas n'ont pas été modifiés ?",
+      "suite.json liste chaque fichier avec son nombre de cas et son SHA-256, la version du protocole et les codes d'erreur autorisés."
+    ]
+  ]
+}

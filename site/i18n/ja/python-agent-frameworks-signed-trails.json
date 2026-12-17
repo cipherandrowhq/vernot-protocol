@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "OpenAI Agents、CrewAI、Google ADK、LlamaIndex、AutoGen、Vercel AI SDK の署名付きトレイル",
+  "seoTitle": "OpenAI Agents SDK、CrewAI、Google ADK、LlamaIndex、AutoGen、Vercel AI SDK で AI エージェントのツール呼び出しに署名する",
+  "description": "フレームワークごとに 1 行：すべてのツール呼び出し、ツールの結果、最終回答に、エージェントの ML-DSA-44 鍵で署名し、チェーンでつなぎ、必要に応じてスタンプします。OpenAI Agents、CrewAI、Google ADK、LlamaIndex、AutoGen、LangChain 用の Python ラッパーと、Vercel AI SDK 用の TypeScript。",
+  "summary": "今のフレームワークのままで、1 行足すだけで、すべてのツール呼び出しに署名されます。",
+  "tldr": "<p>VERNOT 0.2.0 から、Python SDK には OpenAI Agents SDK、CrewAI、Google の Agent Development Kit、LlamaIndex、AutoGen、LangChain 用の 1 行ラッパーがあり、TypeScript SDK には Vercel AI SDK が加わりました。それぞれが、すべてのツール呼び出し、ツールの結果、最終回答を、署名付きでチェーンされたトレイルのレコードとして記録します。<code>stamp=\"required\"</code> を指定すると、ほとんどのラッパーは、呼び出しにスタンプできなかったときにツールの実行を止めます。</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>どれも同じ署名付きトレイル形式で書き込むので、どのフレームワークのトレイルも <code>verify_trail</code> で確認できます。CrewAI のフックはプロセス全体に効きます。インストールしている間は、そのプロセス内のすべての crew を見ます。</p>\n\n<h2>TypeScript：Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>各ツールの <code>execute</code> がラップされるので、ツールが動く前に呼び出しに署名されます。<code>execute</code> のないツールは、そのまま通ります。</p>\n\n<h2>署名されるもの</h2>\n<ul>\n<li>すべてのツール呼び出しとその引数、すべての結果またはエラー、フレームワークにある場合はハンドオフ、そして最終回答。</li>\n<li>各レコードは前のレコードをハッシュで指すので、欠落や順序の入れ替えが見つかります。</li>\n<li><code>redactable=True</code> を加えると、値の代わりにダイジェストに署名します。<a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">PII を出さない監査</a>と同じです。</li>\n</ul>\n<p><code>pip install vernot</code> または <code>npx create-vernot-app my-agent --python</code> から始めてください。</p>",
+  "faq": [
+    [
+      "どのフレームワークに対応していますか？",
+      "Python：OpenAI Agents SDK、CrewAI、Google ADK、LlamaIndex、AutoGen AgentChat 0.4 以降、LangChain と LangGraph。TypeScript：Vercel AI SDK v5 以降、LangChain.js、OpenAI Agents SDK。"
+    ],
+    [
+      "エージェントのコードを変える必要はありますか？",
+      "いいえ。各ラッパーは、フレームワークがすでにサポートしているフック、プラグイン、コールバック、またはツールラッパーです。"
+    ],
+    [
+      "ツールの実行を止められますか？",
+      "はい。AutoGen を除くすべてのラッパーで、stamp=\"required\" を指定すれば止められます。AutoGen はメッセージストリームから記録するため、ツールの実行前に止めることができません。その場合は、ツール関数を signed_tool でラップしてください。"
+    ],
+    [
+      "トレイルはどう確認しますか？",
+      "Python では verify_trail、TypeScript では verifyTrail を使い、エージェントの公開鍵でオフラインで確認します。"
+    ]
+  ]
+}

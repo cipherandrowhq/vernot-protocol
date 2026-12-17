@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Bungkus mana-mana pelayan MCP dengan satu arahan dan dapatkan jejak bertandatangan",
+ "seoTitle": "Log audit MCP dengan satu arahan: bungkus mana-mana pelayan MCP dengan jejak bertandatangan",
+ "description": "Letak satu arahan di hadapan mana-mana pelayan MCP stdio dan setiap panggilan alat dan hasil masuk ke dalam jejak bertandatangan berantai hash. Tanpa ubah kod.",
+ "summary": "Tanpa ubah kod dan tanpa persediaan kunci: rekod bertandatangan bagi setiap panggilan alat, penonton setempat, jejak yang boleh dikongsi dan mod penguatkuasaan pilihan.",
+ "tldr": "<p>Letakkan <code>npx @vernotprotocol/mcp run --</code> di hadapan arahan yang memulakan mana-mana pelayan MCP stdio. Ejen anda berfungsi seperti biasa, dan setiap <code>tools/call</code> dan hasilnya masuk ke dalam jejak berantai hash pada mesin anda, ditandatangani dengan ML-DSA-44. Penonton setempat menunjukkan jejak itu dan menyemak setiap pautan. Anda boleh berkongsi jejak dengan nilai dibuang. Apabila anda bersedia, <code>--enforce</code> menolak mana-mana panggilan alat yang tidak ditandatangani oleh kunci yang anda senaraikan.</p>",
+ "body": "\n<h2>Satu arahan</h2>\n<p>Untuk Claude Code, menambah pelayan sistem fail dengan jejak kelihatan seperti ini:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Klien lain menerima arahan yang sama dalam konfigurasi MCP mereka. Kunci tandatangan dibuat pada penggunaan pertama, dan jejak disimpan di <code>~/.vernot/trails/</code> dengan kebenaran fail untuk pemilik sahaja. Jejak mengandungi hujah dan output alat, jadi perlakukannya seperti log yang mengandungi data.</p>\n\n<h2>Apa yang anda dapat</h2>\n<ul>\n<li><b>Jejak bertandatangan.</b> Setiap panggilan dan hasil, setiap rekod ditandatangani dan dirantai kepada yang sebelumnya, jadi rekod yang diedit atau dipadam kelihatan.</li>\n<li><b>Penonton.</b> <code>npx @vernotprotocol/mcp trail</code> membuka halaman pada 127.0.0.1 dengan panggilan, hasil, ralat dan masa, panggilan mana yang tidak bertandatangan, dan semakan rantaian penuh.</li>\n<li><b>Jejak yang boleh dikongsi.</b> <code>export</code> menulis jejak dengan nilai dibuang; <code>verify --key-id</code> menyemaknya dan mengunci kunci siapa yang menandatanganinya.</li>\n<li><b>Demo.</b> <code>npx @vernotprotocol/mcp demo</code> berjalan dalam masa kurang seminit: hujah yang diubah, bit yang diterbalikkan, ulang tayang, balasan palsu, tandatangan yang dibuang dan jejak yang diedit semuanya dikesan.</li>\n</ul>\n\n<h2>Daripada memerhati kepada menguatkuasakan</h2>\n<p>Mod pemerhatian tidak menyekat apa-apa. Jejak menandakan panggilan mana yang tiba tanpa tandatangan, iaitu yang akan ditolak oleh mod penguatkuasaan. Apabila ia sudah tiada, tambah <code>--enforce --peers peers.json</code>: panggilan alat kemudian memerlukan tandatangan VERNOT yang sah daripada kunci yang disenaraikan, atau ia mendapat ralat JSON-RPC dan tidak pernah sampai ke pelayan. Rekod ditulis sebelum panggilan dilepaskan. Jika anda menyimpan kunci dalam AWS KMS, <code>--kms aws:&lt;key&gt;</code> menandatangani di sana.</p>\n\n<h2>Berkaitan</h2>\n<p>Menandatangani senarai alat itu sendiri diliputi dalam <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Keracunan alat MCP dan rug pull</a>. Untuk pelayan HTTP dan A2A, lihat <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Tandatangani trafik MCP dan A2A</a>.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Ia menandatangani dengan ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Adakah saya perlu mengubah kod pelayan atau klien MCP saya?",
+   "Tidak. Anda menukar arahan dalam konfigurasi MCP klien anda. Pembalut berada di antara klien dan pelayan melalui stdio. Dalam mod pemerhatian lalai, ia menyalurkan trafik bait demi bait."
+  ],
+  [
+   "Tandatangan siapa pada jejak itu?",
+   "Dalam mod pemerhatian, kunci pembalut itu sendiri, yang dibuat pada larian pertama dalam ~/.vernot/identity.json. Itu membuktikan apa yang melalui pembalut dan bahawa jejak tidak diedit kemudian. Ia tidak membuktikan ejen mana menghantar setiap panggilan. Untuk itu, ejen menandatangani panggilannya dan anda menghidupkan --enforce."
+  ],
+  [
+   "Bolehkah saya berkongsi jejak tanpa berkongsi data saya?",
+   "Boleh. Jejak menandatangani digest SHA-256 berperam (salted) bagi setiap hujah dan output, dan menyimpan nilai di sebelahnya. Eksport membuang nilai secara lalai, dan tandatangan masih disahkan. Peram (salt) menghalang seseorang mengesahkan nilai tekaan terhadap digest."
+  ],
+  [
+   "Apa yang belum diliputinya?",
+   "Hanya pelayan stdio; pelayan HTTP (Streamable) melalui get laluan. tools/call dan hasilnya direkodkan dan disemak, dan tools/list bertandatangan mendapat senarai bertandatangan sebagai balasan; kaedah lain melepasi tanpa tandatangan. Binaan Python (uvx) bagi run dan mencap rekod jejak ke dalam log resit belum dibina."
+  ]
+ ]
+}

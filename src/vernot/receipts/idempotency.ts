@@ -18,6 +18,9 @@ import { decodeVernotNQ2, decodeVernotNQ3 } from "../encoderNQ";
 /** What the service accepts: 1 to 255 printable ASCII characters, no spaces. */
 export const IDEMPOTENCY_KEY_PATTERN = /^[\x21-\x7e]{1,255}$/;
 
+/** The optional `Vernot-Route` label beside a stamp: a route name, never message content. Anything else is dropped. */
+export const STAMP_LABEL_RE = /^[a-z0-9_.:-]{1,64}$/;
+
 export async function fullStampIdempotencyKey(wire: Uint8Array, signerPublicKey: Uint8Array): Promise<string | undefined> {
   try {
     const f = inspectWire(wire);

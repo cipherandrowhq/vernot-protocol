@@ -1,0 +1,27 @@
+{
+  "src": "baca2b868bf0",
+  "title": "Bọc bất kỳ MCP server nào bằng một lệnh và có ngay chuỗi bản ghi có chữ ký",
+  "seoTitle": "Nhật ký kiểm toán MCP bằng một lệnh: bọc bất kỳ MCP server nào với chuỗi bản ghi có chữ ký",
+  "description": "Đặt một lệnh phía trước bất kỳ MCP server stdio nào và mọi lệnh gọi công cụ cùng kết quả sẽ vào một chuỗi bản ghi có chữ ký, nối bằng hash, ngay trên máy của bạn. Không cần sửa mã. Quan sát trước, bắt buộc chữ ký khi bạn sẵn sàng.",
+  "summary": "Không sửa mã và không cần thiết lập khóa: bản ghi có chữ ký cho mọi lệnh gọi công cụ, trình xem cục bộ, trace có thể chia sẻ và chế độ enforce tùy chọn.",
+  "tldr": "<p>Đặt <code>npx @vernotprotocol/mcp run --</code> phía trước lệnh khởi động bất kỳ MCP server stdio nào. Agent của bạn hoạt động như trước, và mọi <code>tools/call</code> cùng kết quả đều vào một chuỗi bản ghi nối bằng hash trên máy của bạn, được ký bằng ML-DSA-44. Một trình xem cục bộ hiển thị chuỗi và kiểm tra từng mắt xích. Bạn có thể chia sẻ một trace đã loại bỏ các giá trị. Khi sẵn sàng, <code>--enforce</code> sẽ từ chối mọi lệnh gọi công cụ không được ký bởi một khóa mà bạn đã liệt kê.</p>",
+  "body": "\n<h2>Một lệnh</h2>\n<p>Với Claude Code, việc thêm một filesystem server kèm chuỗi bản ghi trông như sau:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Các client khác nhận cùng lệnh này trong cấu hình MCP của chúng. Khóa ký được tạo ở lần dùng đầu tiên, và các chuỗi bản ghi được lưu vào <code>~/.vernot/trails/</code> với quyền tệp chỉ dành cho chủ sở hữu. Chuỗi bản ghi chứa tham số và đầu ra của công cụ, nên hãy đối xử với chúng như các nhật ký có chứa dữ liệu.</p>\n\n<h2>Bạn nhận được gì</h2>\n<ul>\n<li><b>Một chuỗi bản ghi có chữ ký.</b> Mọi lệnh gọi và kết quả, mỗi bản ghi được ký và nối với bản ghi trước nó, nên một bản ghi bị sửa hoặc bị xóa sẽ lộ ra.</li>\n<li><b>Một trình xem.</b> <code>npx @vernotprotocol/mcp trail</code> mở một trang trên 127.0.0.1 với các lệnh gọi, kết quả, lỗi và thời gian, những lệnh gọi nào không được ký, và một lần kiểm tra toàn bộ chuỗi.</li>\n<li><b>Trace có thể chia sẻ.</b> <code>export</code> ghi một trace đã loại bỏ các giá trị; <code>verify --key-id</code> kiểm tra nó và ghim xem khóa của ai đã ký.</li>\n<li><b>Một bản demo.</b> <code>npx @vernotprotocol/mcp demo</code> chạy trong chưa đầy một phút: tham số bị thay đổi, một bit bị lật, một replay, một phản hồi giả mạo, một chữ ký bị gỡ và một chuỗi bản ghi bị sửa đều bị bắt.</li>\n</ul>\n\n<h2>Từ quan sát đến bắt buộc</h2>\n<p>Chế độ quan sát không chặn gì. Chuỗi bản ghi đánh dấu những lệnh gọi nào đến mà không có chữ ký, tức là những lệnh gọi mà chế độ enforce sẽ từ chối. Khi những lệnh gọi đó không còn nữa, hãy thêm <code>--enforce --peers peers.json</code>: khi đó một lệnh gọi công cụ cần có chữ ký VERNOT hợp lệ từ một khóa trong danh sách, nếu không nó nhận lỗi JSON-RPC và không bao giờ đến được server. Bản ghi được ghi trước khi lệnh gọi đi qua. Nếu bạn giữ khóa trong AWS KMS, <code>--kms aws:&lt;key&gt;</code> sẽ ký tại đó.</p>\n\n<h2>Liên quan</h2>\n<p>Việc ký chính danh sách công cụ được đề cập trong <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP tool poisoning và rug pull</a>. Với server HTTP và A2A, xem <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Ký lưu lượng MCP và A2A</a>.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Nó ký bằng ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Tôi có phải sửa mã MCP server hoặc client không?",
+      "Không. Bạn chỉ thay đổi lệnh trong cấu hình MCP của client. Wrapper nằm giữa client và server qua stdio. Ở chế độ quan sát mặc định, nó chuyển lưu lượng qua từng byte một."
+    ],
+    [
+      "Chữ ký trên chuỗi bản ghi là của ai?",
+      "Ở chế độ quan sát, đó là khóa riêng của wrapper, được tạo ở lần chạy đầu tiên trong ~/.vernot/identity.json. Điều đó chứng minh những gì đã đi qua wrapper và rằng chuỗi bản ghi không bị sửa sau đó. Nó không chứng minh agent nào đã gửi từng lệnh gọi. Để làm được điều đó, agent ký các lệnh gọi của mình và bạn bật --enforce."
+    ],
+    [
+      "Tôi có thể chia sẻ chuỗi bản ghi mà không chia sẻ dữ liệu của mình không?",
+      "Có. Chuỗi bản ghi ký một digest SHA-256 có salt của từng tham số và đầu ra, và giữ các giá trị bên cạnh. Export mặc định loại bỏ các giá trị, và các chữ ký vẫn kiểm tra được. Salt ngăn người khác xác nhận một giá trị đoán được với một digest."
+    ],
+    [
+      "Hiện nó chưa bao gồm những gì?",
+      "Chỉ server stdio; server HTTP (Streamable) đi qua gateway. tools/call và kết quả của nó được ghi và kiểm tra, và một tools/list có chữ ký nhận lại một danh sách có chữ ký; các phương thức khác đi qua mà không được ký. Bản build Python (uvx) của run và việc stamp các bản ghi trong chuỗi vào nhật ký biên nhận vẫn chưa được xây dựng."
+    ]
+  ]
+}

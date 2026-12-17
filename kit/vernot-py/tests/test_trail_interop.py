@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from vernot import Vernot, create_identity
+from vernot import Vernot, create_identity, public_record
 from vernot.trail import Trail, verify_trail
 from vernot.verify import KeyRecord
 
@@ -112,3 +112,28 @@ def test_approved_trails_interop(tmp_path):
     f.write_text(json.dumps(out))
     res = tsx("verify", str(f))
     assert all(r["ok"] and r["sealed"] and r["approvals"][0]["verified"] and r["models"] for r in res), res
+
+
+def test_python_resumes_a_typescript_trail_and_typescript_resumes_a_python_trail(tmp_path):
+    for c in tsx("resume-sign"):
+        me = create_identity(c["hybrid"], bytes([0x2A]) * (64 if c["hybrid"] else 32))
+        assert me.key_id == c["key_id"]
+        v = Vernot(me, [public_record(me)], format=c["format"])
+        t = Trail.resume(v, c["records"])
+        t.result(t.open_calls[0], "paid")
+        t.seal()
+        rep = verify_trail(t.records, [public_record(me)], require_sealed=True)
+        assert rep.ok and rep.records == 5 and rep.unanswered_calls == [], (c["hybrid"], c["format"], rep.problems)
+    out = []
+    for hybrid in (False, True):
+        for fmt in ("binary", "json"):
+            me = create_identity(hybrid, bytes([0x2B]) * (64 if hybrid else 32))
+            t = Trail(Vernot(me, [public_record(me)], format=fmt))
+            t.call("k", "quote", {"lane": "CHI→DAL"})
+            t.result("k", "ok")
+            t.call("open", "pay", {"amount": 5})
+            out.append({"hybrid": hybrid, "format": fmt, "records": t.records})
+    f = tmp_path / "py-open.json"
+    f.write_text(json.dumps(out))
+    res = tsx("resume-continue", str(f))
+    assert all(r["ok"] and r["records"] == 5 and r["unanswered"] == [] for r in res), res

@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Kelulusan manusia: tandatangan persetujuan bagi satu tindakan ejen yang tepat",
+  "seoTitle": "Kelulusan human in the loop untuk ejen AI: bertandatangan, terikat pada satu panggilan alat, disemak luar talian",
+  "description": "Daripada VERNOT 0.2.0, seseorang boleh menandatangani kelulusan bagi satu panggilan alat yang tepat. Ia menamakan ejen, tindakan dan cincang panggilan itu, tidak memegang hujah atau teks nota, dan masuk ke jejak bertandatangan ejen. Juruaudit boleh mewajibkan satu bagi setiap bayaran.",
+  "summary": "Kelulusan yang menamakan satu panggilan tepat, tidak boleh dipindahkan ke panggilan lain, dan boleh diwajibkan juruaudit.",
+  "tldr": "<p>\"Seseorang meluluskannya\" biasanya hanya satu baris dalam log. Daripada VERNOT 0.2.0 ia boleh menjadi tandatangan. Kunci pelulus menandatangani kelulusan yang menamakan ejen, tindakan dan SHA-256 panggilan alat yang tepat seperti yang ditunjukkan kepada mereka. Ia masuk ke jejak ejen di sebelah panggilan. Juruaudit menjalankan <code>verifyTrail</code> dengan satu dasar, contohnya \"setiap pemindahan memerlukan kelulusan daripada Jane\", dan panggilan yang berjalan tanpa satu gagal. Kelulusan yang dipindahkan ke panggilan lain ditolak.</p>",
+  "body": "\n<h2>Bagaimana ia muat dalam jejak</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Dengan kelulusan di tempatnya, <code>report.ok</code> bernilai true dan <code>report.approvals</code> menyenaraikan siapa yang meluluskan panggilan yang mana. Jalankan pemindahan yang sama tanpa satu dan audit melaporkan <code>the tool ran without a verified human approval</code>. Cuba lampirkan kelulusan Jane pada pemindahan lain dan ia ditolak: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Meluluskan melalui aplikasi</h2>\n<p>Orang jarang memegang kunci tandatangan secara langsung. Jane mengeluarkan pemberian kepada aplikasi kelulusannya dengan skop <code>approve:...</code>. Aplikasi menandatangani bagi pihaknya, pemberian dibawa bersama kelulusan, dan juruaudit menyemak kedua-duanya. Pemberian untuk bertindak tidak membenarkan kunci meluluskan.</p>\n\n<h2>Di luar jejak</h2>\n<p><code>verifyApproval</code> menyemak satu kelulusan, dan <code>actionTarget(action, args)</code> membina cincang untuk diluluskan apabila tiada jejak. Python mempunyai yang sama: <code>sign_approval</code>, <code>Trail.approval</code> dan <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Had</h2>\n<ul>\n<li>Tandatangan membuktikan kunci pelulus menandatangani, bukan bahawa seseorang membaca skrin. Simpan kunci pelulus di belakang passkey atau yang serupa.</li>\n<li>Kelulusan disemak terhadap kunci pelulus yang anda namakan. Simpan senarai itu dalam dasar anda sendiri, bukan dalam jejak.</li>\n</ul>",
+  "faq": [
+    [
+      "Apa yang terkandung dalam kelulusan?",
+      "Id kunci pelulus, id kunci ejen, tindakan, SHA-256 panggilan yang diluluskan, keputusan, masa, tamat tempoh serta sebab dan kaedah pilihan. Cincang sahaja: tiada hujah dan tiada teks nota."
+    ],
+    [
+      "Bolehkah kelulusan digunakan semula untuk panggilan lain?",
+      "Tidak. Ia menamakan cincang satu panggilan. Melampirkannya pada panggilan lain ditolak dengan approval_mismatch."
+    ],
+    [
+      "Bolehkah ejen meluluskan tindakannya sendiri?",
+      "Tidak dengan pemberian untuk bertindak. Meluluskan memerlukan pemberian yang skopnya bermula dengan approve:, jadi kunci yang dibenarkan bertindak tidak boleh meluluskan."
+    ],
+    [
+      "Adakah ia membuktikan seseorang menekan butang?",
+      "Ia membuktikan kunci pelulus menandatangani. Sama ada seseorang berada di belakangnya bergantung pada cara kunci itu dipegang, contohnya di belakang passkey pada peranti orang itu."
+    ],
+    [
+      "Berapa lama kelulusan sah?",
+      "Anda menetapkannya, biasanya beberapa minit. Paling lama kelulusan boleh bertahan ialah 7 hari."
+    ]
+  ]
+}

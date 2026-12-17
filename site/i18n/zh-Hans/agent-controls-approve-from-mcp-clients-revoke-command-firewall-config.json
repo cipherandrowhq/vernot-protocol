@@ -1,0 +1,23 @@
+{
+  "title": "面向 MCP 客户端的智能体管控：调用中的审批 id、revoke 命令，以及对未列出工具更清晰的原因",
+  "seoTitle": "智能体管控更新：从 MCP 客户端审批、vernot-gateway revoke、sidecar 配置中的防火墙",
+  "description": "VERNOT 智能体管控 sidecar 的变化：审批 id 和会话可以放在 MCP 调用的 params._meta 中，vernot-gateway revoke 命令为紧急停止开关签名，未列出的工具有了自己的原因，防火墙成为一个配置成员。",
+  "summary": "使用静态请求头的 MCP 客户端现在可以重试被暂缓的调用，紧急停止开关有了命令，sidecar 配置新增了防火墙。",
+  "tldr": "<p>我们以新客户的身份测试智能体管控时发现的五个缺口已经补上。保持静态请求头的 MCP 客户端，可以把会话和审批 id 放在调用的 <code>params._meta</code> 中发送。<code>vernot-gateway revoke</code> 用您的根密钥文件签署并提交一次停止。您的策略从未提及的工具，会以 <code>unlisted_tool_needs_approval</code> 被暂缓，所以拼写错误与您归为不可逆的工具读起来不同。sidecar 配置新增了用于检查外发调用的 <code>firewall</code> 成员，并且可以从控制台下载 sidecar。</p><p><b>更新，2026 年 12 月 17 日：</b>在您设置之后，sidecar 现在也可以回退了。配置文件中的 <code>undo.rollback</code> 会把 <code>local</code> 外发路由上的调用送入 GitHub、Slack、Linear 或 HubSpot 适配器，所以它们受支持的写操作可以被回退。除非配置，否则是关闭的。</p>",
+  "body": "\n<h2>从 MCP 客户端审批</h2>\n<p>被暂缓的调用会在响应正文中带有 <code>approval_id</code>。官方 MCP SDK 等库会固定它们的请求头，所以重试以前需要一个封装层。现在重试可以携带 <code>{ \"vernot/approval\": \"&lt;id&gt;\", \"vernot/session\": \"&lt;session&gt;\" }</code>，放在 <code>params._meta</code> 中。该 id 仍然只能使用一次，并且仅对相同的会话、工具和载荷有效。</p>\n<h2>从命令行吊销</h2>\n<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> 读取网关的密钥，用您的根密钥对吊销签名，并提交它。从下一个请求起，每个请求都会被拒绝。<a href=\"https://cipherandrow.com/agent-controls/kill-switch.html\">紧急停止开关</a></p>\n<h2>为您没有点名的工具给出原因</h2>\n<p><code>unlisted_tool_needs_approval</code> 表示策略从未提到该工具或它的路由。<code>irreversible_needs_approval</code> 表示提到了。针对整条路由的条目算作点名了该路由上的每个工具。</p>\n<h2>从控制台下载</h2>\n<p>启用了智能体管控的账户，其所有者和管理员可以从 <b>Agent controls</b>、<b>Get the sidecar</b> 下载 sidecar，并看到它的版本和 SHA-256。它从私有存储桶提供给已登录的团队成员，每次下载都会记录。<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">获取 sidecar</a></p>\n<h2>配置文件中的防火墙</h2>\n<p><code>firewall</code> 成员接受一份策略和可选的 capability 设置，并用网关自己的密钥签名。<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">配置参考</a></p>\n<h2>限制</h2>\n<ul>\n<li>回退只覆盖路由到适配器的调用上受支持的写操作，并且只在设置了 <code>undo.rollback</code> 时可用。没有一键撤销。</li>\n<li>入站路由上的 capability 检查仍然需要在代码中设置。</li>\n<li>管控只适用于经由网关路由的调用。</li>\n<li>仅有内部评审，暂无外部审计。</li>\n</ul>",
+  "faq": [
+    [
+      "sidecar 会回退写操作吗？",
+      "自 2026 年 12 月 17 日起会，针对它路由到 undo.rollback 中所设适配器（GitHub、Slack、Linear、HubSpot）的调用上受支持的写操作。没有设置时，它只暂缓和取消，POST /v1/undo/rewind 会返回 501 rollback_not_configured。Postgres 回滚需要在代码中设置。"
+    ],
+    [
+      "MCP 客户端把审批 id 放在哪里？",
+      "放在调用的 params._meta 中，键为 vernot/approval，会话用 vernot/session。请求头 vernot-approval 仍然有效，两者都设置时以它为准。"
+    ],
+    [
+      "防火墙能阻止 prompt 注入吗？",
+      "不能。它把人写下的规则应用到每个外发调用上并记录决定。被劫持的智能体只要仍在规则之内，就能通过。"
+    ]
+  ],
+  "src": "9f631d6c48a2"
+}

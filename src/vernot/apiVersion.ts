@@ -9,7 +9,7 @@ const LEGACY = "/api/vernot";
 /** First path segment after /v1 (or /api/vernot) that belongs to the public API. */
 const PUBLIC_SEGMENTS = new Set([
   "stamp", "verify", "keys", "public-keys", "registry", "registry-keys", "trust-keys",
-  "revocations", "anchors", "receipts", "account",
+  "revocations", "anchors", "receipts", "account", "receipt-links", "owner-check", "gateway",
 ]);
 
 function firstSegment(rest: string): string {

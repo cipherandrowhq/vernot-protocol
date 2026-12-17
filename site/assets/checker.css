@@ -113,3 +113,34 @@ button.btn{font-family:inherit}
 @media (prefers-reduced-motion:reduce){.ck-dropmsg{transition:none}}
 @media (forced-colors:active){.ck-badge,.ck-ci{border:1px solid CanvasText}}
 @media(max-width:600px){.ck-more>summary{min-height:44px;padding-top:0;padding-bottom:0;display:flex;align-items:center}}
+
+/* Receipt link page (r/index.html) */
+.rl-safe{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#d6d6d6);border-radius:10px;padding:.75rem .9rem;margin:1rem 0 1.4rem;font-size:15px;line-height:1.5;color:var(--ink)}
+.rl-safe .ck-i{flex:none;width:16px;height:16px;margin-top:3px;color:var(--soft)}
+.rl-priv{color:var(--soft)}
+.rl-facts{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1rem;margin:1rem 0}
+.rl-facts dt{font-weight:600}
+.rl-facts dd{margin:0;overflow-wrap:anywhere}
+.rl-files{list-style:none;padding:0;margin:.5rem 0 1rem}
+.rl-files li{padding:.45rem 0;border-bottom:1px solid var(--line,#e4e4e4);overflow-wrap:anywhere}
+.rl-files .small{color:var(--muted,#666)}
+.rl-ok::before{content:"✓ ";font-weight:700}
+.rl-bad::before{content:"✗ ";font-weight:700}
+.rl-note{border-left:3px solid var(--line,#ccc);padding:.2rem 0 .2rem .9rem;margin:1rem 0}
+.rl-note p{white-space:pre-wrap;overflow-wrap:anywhere}
+#rl-ack input{width:100%;max-width:28rem;padding:.55rem .7rem;font:inherit;border:1px solid var(--line,#ccc);border-radius:8px}
+#rl-copy,#rl-ack{margin-bottom:1.2rem}
+#rl-ack-done{margin-top:12px}
+.rl-next{margin:28px 0 0;font-size:14px;color:var(--soft)}
+.rl-next a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.rl-next[hidden],.rl-more[hidden],.rl-acks[hidden]{display:none}
+.rl-more{margin:-.4rem 0 1rem;font-size:14px}
+.rl-more summary{cursor:pointer;color:var(--soft);padding:6px 0}
+.rl-more .rl-facts{margin:.4rem 0 0;font-size:13px}
+.rl-more dd{font-family:"Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.rl-acks{margin-top:18px}
+.rl-acks .rl-files{margin:.2rem 0 0}
+.rl-acks .rl-files li:last-child{border-bottom:0}
+#rl-ack-go.is-done,#rl-ack-go.is-done:hover{background:transparent;color:var(--ink);border-color:var(--rule,var(--line,#ccc));cursor:default;opacity:1}
+#rl-ack-go.is-done::before{content:"✓";font-weight:700;color:var(--accent)}
+#rl-ack input:disabled{background:transparent;color:var(--soft)}

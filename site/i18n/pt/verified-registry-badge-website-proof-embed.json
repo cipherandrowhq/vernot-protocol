@@ -1,0 +1,27 @@
+{
+  "title": "O selo do registro VERNOT agora exige um site comprovado, e você pode colocá-lo no seu próprio site",
+  "seoTitle": "Selo do registro VERNOT: comprove o seu site e depois incorpore um selo Verified ao vivo",
+  "description": "Como funciona o selo do registro da Cipher & Row: publique uma linha no seu site para provar que você o controla e depois copie uma imagem de selo ao vivo para o seu site. Ele fica cinza se a verificação semanal falhar.",
+  "summary": "Uma entrada no registro da Cipher & Row só mostra o selo Verified depois que o responsável prova que controla o site listado. Aí uma imagem de selo ao vivo pode ir para esse site.",
+  "tldr": "<p>Qualquer pessoa pode listar uma organização no registro da Cipher &amp; Row, então um nome sozinho não prova nada. O selo Verified agora exige duas coisas além de um plano: você publica um arquivo de uma linha em <code>/.well-known/vernot-registry.txt</code> no site que listou, e a verificação semanal, que procura esse arquivo de novo, continua passando. Quando o selo aparece, o painel dá um trecho de código para uma imagem de selo ao vivo que leva à sua entrada. Se a verificação semanal falhar, a imagem fica cinza também no seu site.</p>",
+  "body": "\n<h2>Por que uma prova</h2>\n<p>Uma entrada é a descrição que a própria organização faz de si. Antes desta mudança, o selo só testava que a conta pagava, que as chaves estavam ativas e que havia carimbado recentemente. Ele nunca testava quem é dono do nome ou do site. Agora testa.</p>\n<h2>Comprove o seu site</h2>\n<ol>\n<li>No painel, abra <b>Registry listing</b> e salve um site.</li>\n<li>Publique a linha mostrada ali, <code>vernot-registry-verify=&lt;token&gt;</code>, como texto simples em <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Clique em <b>Check my website</b>. Buscamos esse endereço por https, sem seguir redirecionamentos, e procuramos a linha.</li>\n</ol>\n<p>O site precisa ser um nome de domínio público na porta https padrão. A API pública mostra <code>website_verified</code> para cada entrada, e o selo só aparece para um site comprovado.</p>\n<h2>Coloque o selo no seu site</h2>\n<p>Quando o selo está ativo, a página da entrada mostra um trecho em HTML e em Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>A imagem é desenhada ao vivo a partir do estado da entrada. Ela diz <b>Verified</b> enquanto o selo está ativo e <b>Not verified</b> em qualquer outro estado, por exemplo quando a verificação semanal falha. O navegador a guarda em cache por até cinco minutos.</p>\n<h2>Limites</h2>\n<ul>\n<li>A verificação semanal busca o arquivo de prova de novo. Se a linha sumiu, a verificação falha e o selo fica cinza até uma verificação posterior encontrá-la. Um site que não responde naquela semana mantém o último resultado.</li>\n<li>O selo é um produto da Cipher &amp; Row, não uma marca do protocolo VERNOT.</li>\n<li>Ninguém fora da Cipher &amp; Row auditou isto.</li>\n</ul>\n<p>Veja <a href=\"https://cipherandrow.com/badge.html\">a página do selo</a> e <a href=\"https://cipherandrow.com/agent-registry.html\">o registro</a>.</p>",
+  "faq": [
+    [
+      "O que significa o selo Verified?",
+      "A organização tem o plano do selo ou passou por uma revisão de integração, provou que controla o site da sua entrada, e a verificação semanal da Cipher & Row sobre as suas chaves e os carimbos recentes passa. Não é uma certificação nem uma auditoria de segurança."
+    ],
+    [
+      "Como comprovo o meu site?",
+      "Salve a sua entrada com um site. O painel mostra uma linha, vernot-registry-verify= seguida de um token. Publique-a como texto simples em /.well-known/vernot-registry.txt nesse site e clique em Check my website. Mudar o site significa comprová-lo de novo."
+    ],
+    [
+      "Alguém pode copiar o meu selo para outro site?",
+      "Pode copiar a imagem, mas ela leva à sua entrada, que nomeia o site comprovado, e fica cinza sempre que a sua verificação falha. Um visitante pode comparar o site em que está com o host da entrada."
+    ],
+    [
+      "A imagem do selo mostra o nome da minha organização?",
+      "Não. A imagem é um texto fixo, Verified ou Not verified, então nada de uma entrada pode ser injetado nela."
+    ]
+  ],
+  "src": "ef095001dbd7"
+}

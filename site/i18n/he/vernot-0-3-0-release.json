@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: חותמת לאצוות ולזרמים, בדיקות עד ובדיקה מחמירה יותר",
+  "seoTitle": "VERNOT 0.3.0: חותמת להודעה אחת מאצווה או מזרם, עד ומוניטור, אימות לא מקוון, ארבע קריאות מחמירות יותר",
+  "description": "VERNOT 0.3.0 פורסם ב-npm וב-PyPI. הוא מוסיף חותמת להודעה אחת מאצווה או מזרם, בדיקות עד ומוניטור לבחירה ליומן הקבלות, את הפקודה vernot verify ב-Python וחותמות בטוחות לניסיון חוזר. ארבע קריאות דוחות עכשיו קלט ש-0.2.x קיבלה.",
+  "summary": "שום פורמט של הודעה או קבלה לא השתנה. ארבע קריאות הוחמרו, ועכשיו אפשר לבדוק את יומן הקבלות לאיתור תצוגה מפוצלת.",
+  "tldr": "<p>VERNOT 0.3.0 פורסם ב-npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) וב-PyPI (<code>vernot</code>). הוא לא משנה שום פורמט של הודעה או קבלה, וכל קבלה שהונפקה קודם עדיין נבדקת. הוא מוסיף חותמת להודעה אחת מאצווה או מזרם, בדיקות עד ומוניטור לבחירה ליומן הקבלות, את הפקודה <code>vernot verify</code> ב-Python, ו-<code>Idempotency-Key</code> כדי שחותמת שנשלחה שוב תחויב פעם אחת. ארבע קריאות דוחות עכשיו קלט ש-0.2.x קיבלה, ולכן קראו קודם את הערות השדרוג.</p>",
+  "body": "\n<h2>מה חדש</h2>\n<ul>\n<li><b>חותמת לאצוות ולזרמים.</b> חתמו על הודעה אחת מאצווה או מזרם כקבלה משלה. ראו <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">חותמת להודעה אחת מאצווה או מזרם</a>.</li>\n<li><b>בדיקות עד ומוניטור, לבחירה.</b> עד חותם בחתימה נגדית על נקודות הביקורת של יומן הקבלות רק אם כל אחת מרחיבה את הקודמת, ומוניטור מדווח על שתי תצוגות שונות של אותו גודל יומן. ראו <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">איתור תצוגה מפוצלת של יומן הקבלות</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> בודק קבלות במצב לא מקוון מקבצים ששמרתם. ראו <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">אימות בלי VERNOT Cloud</a>.</li>\n<li><b>חותמות בטוחות לניסיון חוזר.</b> חותמת שנשלחה שוב אחרי שהתשובה אבדה, או נחתמה שוב אחרי קריסה, מחויבת פעם אחת.</li>\n<li><b>יומן wire ותור בשער.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> מוסיף כל wire שנחתם לקובץ שבבעלותכם, וחותמת שנכשלה כי VERNOT Cloud עסוק נשלחת שוב ברקע.</li>\n</ul>\n\n<h2>מה הוחמר</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">קריאה</th><th scope=\"col\">עכשיו</th></tr></thead><tbody>\n<tr><td>חותמת עיוורת להודעה עם מזהה קומפקטי של 48 ביט</td><td>נדחית עם <code>blind_low_entropy_id</code>. תקציר עיוור של הודעה שאפשר לנחש אפשר לנחש. המזהים של ה-SDK עצמם נושאים 128 ביט אקראיים</td></tr>\n<tr><td>מספר שלם ב-TypeScript מעבר ל-2^53 - 1</td><td>נדחה עם <code>not_ijson</code> במקום להיעגל. שלחו מונים ומזהים של 64 ביט כמחרוזות עשרוניות</td></tr>\n<tr><td>מחרוזות בעיה ב-trail</td><td>מתחילות בקוד (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). התאימו לפי הקוד</td></tr>\n<tr><td><code>verify</code> בלי שולח מוגדר</td><td>מחזיר <code>verified: false</code> עם <code>sender_mismatch</code>. העבירו <code>from</code>, או <code>anySender: true</code> למתווך, שמאומת אך לעולם לא ניתן לפעולה</td></tr>\n</tbody></table></div>\n<p>השלבים נמצאים ב-<a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>, וכל שינוי ב<a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">יומן השינויים</a>.</p>\n\n<h2>מה לא השתנה</h2>\n<p>אף בייט של NQ, SJ או קבלה לא השתנה, והווקטורים הקפואים של הפורמט לא השתנו. החיוב עדיין סופר בקשות חותמת, וזמן החותמת הוא הזמן ש-VERNOT Cloud ראה לראשונה את ההודעה, לא הזמן שבו העבודה רצה. ראו <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">מה חותמת מוכיחה</a>.</p>\n<p class=\"small\">VERNOT עדיין לא בגרסה 1.0 ועבר רק בדיקה פנימית, בלי ביקורת חיצונית עד כה.</p>",
+  "faq": [
+    [
+      "האם אני חייב לשדרג?",
+      "לא. שום דבר שנבדק עד עכשיו לא יפסיק להיבדק, ושום פורמט wire לא השתנה. שדרגו בשביל התכונות החדשות, או כשאתם רוצים את הבדיקות המחמירות."
+    ],
+    [
+      "מה נשבר כששדרגים מ-0.2.x?",
+      "ארבע קריאות דוחות עכשיו קלט שקיבלו קודם: חותמת עיוורת להודעה עם מזהה של 48 ביט שאפשר לנחש (blind_low_entropy_id), מספר שלם ב-TypeScript מעבר ל-2^53 - 1 (not_ijson), מחרוזות בעיה ב-trail שעכשיו מתחילות בקוד, ו-verify בלי שולח מוגדר (sender_mismatch). רוב הקוד לא צריך שינוי."
+    ],
+    [
+      "האם יש פקודת vernot ב-TypeScript?",
+      "לא. הפקודה vernot verify נמצאת בחבילת Python. ב-TypeScript, verifyReceipt בודק קבלה אחת."
+    ],
+    [
+      "האם VERNOT בגרסה 1.0?",
+      "לא. VERNOT עדיין לא בגרסה 1.0 ועבר רק בדיקה פנימית, בלי ביקורת חיצונית עד כה."
+    ]
+  ]
+}

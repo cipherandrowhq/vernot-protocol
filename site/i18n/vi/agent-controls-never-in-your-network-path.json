@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Không bao giờ nằm trong đường mạng của bạn: các lệnh gọi của tác tử AI đi đâu với VERNOT",
+  "seoTitle": "Mô hình triển khai VERNOT: SDK trong tiến trình hoặc gateway của riêng bạn, không bao giờ nằm trong đường mạng của bạn",
+  "description": "Lưu lượng đi đâu trong từng chế độ VERNOT. Cipher & Row không bao giờ nằm trong đường mạng của bạn. Ở chế độ blind chỉ dấu vân tay rời khỏi mạng của bạn; ở chế độ stamp đầy đủ, thông điệp có chữ ký đến VERNOT Cloud.",
+  "summary": "Hai cách chạy VERNOT, và chính xác những gì rời khỏi mạng của bạn trong mỗi cách, dành cho các đợt xem xét bảo mật.",
+  "tldr": "<p>Cipher &amp; Row không bao giờ nằm trong đường mạng của bạn. Các lệnh gọi công cụ của tác tử bạn không đi qua máy chủ của chúng tôi ở cả hai chế độ. SDK chạy bên trong ứng dụng của bạn. Sidecar gateway chạy bên trong mạng của chính bạn và nói chuyện trực tiếp với các công cụ của bạn. Thứ đến VERNOT Cloud chỉ là những gì bạn chọn stamp. Ở chế độ blind đó chỉ là dấu vân tay. Ở chế độ stamp đầy đủ, chính thông điệp có chữ ký được gửi đến Cloud, nên đừng dùng chế độ đầy đủ cho nội dung không được rời đi.</p>",
+  "body": "\n<h2>Chế độ SDK: trong ứng dụng của bạn</h2>\n<p>Các lớp bọc (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI và các loại khác) chạy trong tiến trình của bạn. Chúng ký từng thông điệp bằng khóa của bạn và nhờ VERNOT Cloud stamp nó. Chúng thêm một hook <code>before_call</code> nơi code của riêng bạn có thể từ chối một lệnh gọi. Chúng không giữ lệnh gọi, không xin phê duyệt, không kill một tác tử và không rollback một lượt ghi.</p>\n<h2>Chế độ sidecar gateway: trong mạng của bạn</h2>\n<p>Sidecar là một tiến trình bạn chạy cạnh các dịch vụ của mình, trong VPC của bạn. Tác tử gửi các lệnh gọi công cụ tới sidecar, và sidecar chuyển tiếp chúng tới công cụ của bạn hoặc gateway của đối tác. Tạm giữ, phê duyệt, kill switch và rollback nằm ở đây, và chỉ ở đây. Lưu lượng công cụ không bao giờ đi qua hạ tầng của Cipher &amp; Row.</p>\n<p>Để xem phần mở trên một máy, <code>kit/vernot-gateway/examples/compose.yaml</code> khởi động hai gateway và một dịch vụ echo chỉ với một lệnh, không cần Cloud. <a href=\"/gateway.html#try\">Thử ngay</a></p>\n<h2>Những gì đến VERNOT Cloud</h2>\n<ul>\n<li><b>Chế độ blind:</b> key id của bên ký, digest 64 byte của thông điệp và chữ ký. Nội dung thông điệp ở lại trong mạng của bạn.</li>\n<li><b>Chế độ stamp đầy đủ:</b> chính thông điệp có chữ ký. Chỉ dùng cho nội dung bạn sẵn lòng gửi đến Cloud.</li>\n<li><b>Sidecar đã liên kết:</b> một báo cáo tác tử (số lượng và quyết định) để bảng điều khiển hiển thị các tác tử được bảo vệ và kéo một lệnh kill. Thêm <code>cloud</code> vào cấu hình để bật.</li>\n</ul>\n<h2>Giới hạn</h2>\n<ul>\n<li>Các kiểm soát chỉ áp dụng cho các lệnh gọi đi qua gateway.</li>\n<li>Một sidecar đã liên kết báo cáo số lượng và, với các lệnh gọi bị giữ và bị chặn, tuyến, công cụ và lý do (được hash ở chế độ blind). Không bao giờ có payload, số tiền hay người nhận.</li>\n<li>Chỉ có các đợt xem xét nội bộ, chưa có kiểm toán bên ngoài.</li>\n</ul>\n<p>Xem <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Chế độ blind</a> và <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Lấy sidecar</a>.</p>",
+  "faq": [
+    [
+      "Có lưu lượng công cụ nào đi qua Cipher & Row không?",
+      "Không. Ở cả hai chế độ, tác tử của bạn gọi trực tiếp các công cụ của bạn hoặc gateway của đối tác. Cloud chỉ được gọi để stamp, để lấy biên nhận và, khi sidecar được liên kết, để nhận các báo cáo của nó."
+    ],
+    [
+      "Nội dung thông điệp có đến VERNOT Cloud không?",
+      "Ở chế độ blind thì không: chỉ key id của bên ký, một digest và chữ ký rời đi. Ở chế độ stamp đầy đủ, thông điệp có chữ ký được gửi đến Cloud. Hãy chọn chế độ theo những gì thông điệp có thể chứa."
+    ],
+    [
+      "Sidecar có làm công ty tôi an toàn trước lượng tử không?",
+      "Không. Nó ký và kiểm tra các lệnh gọi đi qua nó. Các lệnh gọi bỏ qua nó thì không được bao phủ."
+    ]
+  ]
+}

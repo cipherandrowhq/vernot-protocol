@@ -7,7 +7,7 @@
 import type { VernotJ } from "./core";
 import { VERSION, bytesToHex } from "./codebook";
 import { decodeVernotNQ, decodeVernotNQ2, decodeVernotNQ3, decodeVernotNQ4, decodeVernotNQLevel, nqSigSize, KEY_ID_SIZE } from "./encoderNQ";
-import { ML_DSA_LEVELS, levelForVersion, isHigherMlDsa } from "./mlDsaLevels";
+import { SIG_LEVELS, levelForVersion, isHigherSig } from "./mlDsaLevels";
 import { decodeVernotBQE, frameSuite2 } from "./encoderBQE";
 import { frameSuite3 } from "./bqeSuite3";
 import type { ReplayGuard, ReplayVerdict } from "./replayGuard";
@@ -15,7 +15,7 @@ import type { ReplayGuard, ReplayVerdict } from "./replayGuard";
 export interface KeyRecord {
   key_id: string;
   public_key: Uint8Array;
-  algorithm: "ML-DSA-44" | "X-Wing" | "MLDSA44-Ed25519" | "ML-DSA-65" | "ML-DSA-87";
+  algorithm: "ML-DSA-44" | "X-Wing" | "MLDSA44-Ed25519" | "ML-DSA-65" | "ML-DSA-87" | "SLH-DSA-SHAKE-128f";
   agent_id: string;
   owner: string;
   registered_at: string;
@@ -50,11 +50,11 @@ export function keyAllowsFormat(rec: { formats?: string[]; algorithm?: string },
   // Every signing format needs ML-DSA: a key of any other algorithm (e.g. classic-only Ed25519) signs none.
   if (!SIGNING_ALGS.has(rec.algorithm ?? "ML-DSA-44")) return false;
   // An ML-DSA-65 or -87 key signs only its own NQ version and SJ1; only it signs that version (spec 8.8).
-  if (isHigherMlDsa(rec.algorithm)) {
-    const own = [ML_DSA_LEVELS[rec.algorithm].format, "SJ1"];
+  if (isHigherSig(rec.algorithm)) {
+    const own = [SIG_LEVELS[rec.algorithm].format, "SJ1"];
     return own.includes(fmt) && (rec.formats ?? own).includes(fmt);
   }
-  if (fmt === "NQ5" || fmt === "NQ6") return false;
+  if (fmt === "NQ5" || fmt === "NQ6" || fmt === "NQ7") return false;
   // Batch and stream signing are opt-in: the key must list them (spec 8.6, 8.7, 12.2).
   if (fmt === "NB" || fmt === "NS") return rec.algorithm === "ML-DSA-44" && (rec.formats ?? []).includes(fmt);
   // A composite key signs only NQ4 and SJ1, and only a composite key signs NQ4 (spec 8.5, 12.2).
@@ -69,8 +69,8 @@ export interface KeyResolver {
   resolve(keyId: string): Promise<KeyRecord | null> | KeyRecord | null;
 }
 
-const KEY_ALGS = new Set(["ML-DSA-44", "X-Wing", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87"]);
-const SIGNING_ALGS = new Set(["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87"]);
+const KEY_ALGS = new Set(["ML-DSA-44", "X-Wing", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f"]);
+const SIGNING_ALGS = new Set(["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f"]);
 const timeOrNull = (x: unknown) => x === null || (typeof x === "string" && Number.isFinite(Date.parse(x)));
 
 /**
@@ -169,8 +169,8 @@ export function sendSuiteFor(r: KeyRecord | { algorithm: string; suites?: number
   const suites = r.suites ?? [3];
   // A composite signer has one BQE suite, 0x05 (spec 9.8), which the recipient must list.
   if (senderAlg === "MLDSA44-Ed25519") return suites.includes(5) ? 5 : null;
-  // ML-DSA-65/87 signers have no BQE suite in this draft (spec 8.8).
-  if (senderAlg === "ML-DSA-65" || senderAlg === "ML-DSA-87") return null;
+  // ML-DSA-65/87 and SLH-DSA signers have no BQE suite in this draft (spec 8.8, 8.9).
+  if (isHigherSig(senderAlg)) return null;
   if (suites.includes(3)) return 3;
   if (suites.includes(4)) return 4;
   return suites.includes(2) ? 2 : null;
@@ -214,7 +214,7 @@ export interface VerifyResult {
   verified: boolean;
   /** live: window and replay checked. archive: no window; key status still checked. */
   mode: "live" | "archive";
-  format: "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "BQE" | "SJ1" | null;
+  format: "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "NQ7" | "BQE" | "SJ1" | null;
   keyId: string;
   msg: VernotJ;
   decrypted?: boolean;

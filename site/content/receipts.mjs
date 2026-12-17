@@ -14,7 +14,7 @@ export const receipts = {
   path: "receipts.html",
   title: "VERNOT receipt viewer: see what an AI agent did",
   seoTitle: "VERNOT receipt viewer: read an AI agent's signed trail and approvals",
-  description: "Open a VERNOT trail or receipt to see what an agent did, when, which person approved it and which model ran. Checked in your browser; nothing is uploaded.",
+  description: "Open a VERNOT trail or agent receipt to see what an agent did, when, which person approved it (human in the loop) and which model ran. Checked in your browser; nothing is uploaded.",
   schema: ["org", "webpage"],
   crumbs: [["Receipt viewer"]],
   styles: ["/assets/checker.css", "/assets/viewer.css"],

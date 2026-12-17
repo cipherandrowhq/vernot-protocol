@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Primiți o alertă când un agent AI nu mai ștampilează",
+  "seoTitle": "Alerte când un agent AI nu mai semnează sau ștampilează | VERNOT Cloud",
+  "description": "VERNOT Cloud arată fiecare cheie API, gateway și destinație SIEM cu starea ei și vă alertează prin e-mail, webhook, Slack sau SIEM când una tace, eșuează sau expiră curând.",
+  "summary": "O pagină de stare pentru integrările VERNOT și alerte când una se întrerupe, astfel încât o lacună tăcută în chitanțe să nu vă surprindă.",
+  "tldr": "<p>Dacă un agent nu mai trimite cereri de ștampilare, nu apare nicio eroare: chitanțele pur și simplu se opresc. VERNOT Cloud are acum o pagină Integration health care listează fiecare cheie API, gateway de control al agenților și destinație SIEM cu o stare, plus un set de alerte: o cheie tace, ștampilele sunt refuzate, o cheie expiră curând, livrarea către SIEM eșuează, un gateway nu mai raportează. Alertele merg la e-mail, la un webhook semnat, la Slack sau la SIEM-ul dvs., o dată când începe o problemă și o dată când se rezolvă. Verificările rulează din oră în oră, deci nu este un pager în timp real. Oricine poate vedea pagina și trimite un e-mail de test; salvarea regulilor și a canalelor este disponibilă la pay as you go și Enterprise.</p>",
+  "body": "\n<h2>Defecțiunea care nu face zgomot</h2>\n<p>O înregistrare semnată ajută doar dacă continuă să fie creată. Când cheia unui agent expiră, o implementare pierde o variabilă de mediu sau un gateway cade, agentul de obicei merge mai departe. Ceea ce se oprește este urma. Aflați abia când cineva cere chitanțele de marțea trecută.</p>\n<h2>Ce arată pagina</h2>\n<p>Pagina <strong>Integration health</strong> din tabloul de bord VERNOT Cloud are câte un rând pentru fiecare cheie API, fiecare gateway de control al agenților și destinația dvs. SIEM, cu o stare (funcționează, tace, eșuează, încă nefolosită sau revocată), momentul ultimei activități și ce vedem.</p>\n<h2>Pentru ce alertează</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Alertă</th><th scope=\"col\">Se declanșează când</th><th scope=\"col\">Implicit</th></tr></thead><tbody>\n<tr><td>Cheia tace</td><td>O cheie care a ștampilat nu a mai ștampilat în intervalul setat</td><td>24 hours</td></tr>\n<tr><td>Ștampile refuzate</td><td>Refuzurile depășesc ponderea setată din ultimele două ore, la 20 sau mai multe ștampile</td><td>20 percent</td></tr>\n<tr><td>Cheia expiră curând</td><td>O cheie care a ștampilat expiră în numărul setat de zile sau a expirat deja</td><td>7 days</td></tr>\n<tr><td>Livrarea către SIEM eșuează</td><td>Ultimul eveniment de audit nu a fost livrat</td><td>on</td></tr>\n<tr><td>Gatewayul nu mai raportează</td><td>Un gateway de control al agenților nu a raportat în intervalul setat</td><td>6 hours</td></tr>\n</tbody></table></div>\n<h2>Unde ajung alertele</h2>\n<p>E-mail către proprietarii și administratorii contului, un POST JSON către orice URL https, un webhook de intrare Slack sau SIEM-ul dvs. ca eveniment de audit. Primiți un mesaj când începe o problemă și unul când se rezolvă, nu un mesaj în fiecare oră. Un buton de test pentru fiecare canal trimite un exemplu.</p>\n<p>Webhookul este semnat, ca să puteți vedea că vine de la noi:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Corpul este JSON cu <code>type</code>, <code>company_id</code>, <code>at</code>, o listă <code>new</code> cu probleme și o listă <code>recovered</code>.</p>\n<h2>Planuri</h2>\n<p>Fiecare cont, inclusiv cel gratuit, vede pagina și își poate trimite un e-mail de test, ca să vedeți mai întâi cum funcționează. Salvarea regulilor de alertă și folosirea canalelor webhook, Slack și SIEM este disponibilă la pay as you go și Enterprise. Detalii: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health pe VERNOT Cloud</a>.</p>\n<h2>Ce nu face</h2>\n<ul>\n<li>Nu este un pager în timp real. Verificările rulează din oră în oră.</li>\n<li>Urmărește dacă ștampilarea, rapoartele gateway și livrarea către SIEM continuă să sosească. Nu judecă ce spun sau ce fac agenții dvs.</li>\n<li>O cheie API este urmărită după ce a ștampilat. O cheie care nu a ștampilat niciodată apare ca încă nefolosită.</li>\n<li>O verificare a gatewayurilor învechite nu este construită încă.</li>\n</ul>\n<p class=\"small\">VERNOT nu a atins încă versiunea 1.0 și a avut doar revizuire internă, încă fără audit extern.</p>",
+  "faq": [
+    [
+      "Pentru ce probleme alertează?",
+      "O cheie care a ștampilat tace un număr setat de ore, ștampilele refuzate ale unei chei depășesc un procent setat din ultimele sale două ore (cel puțin 20 de ștampile), o cheie expiră într-un număr setat de zile sau a expirat deja, ultima livrare către SIEM a eșuat, iar un gateway de control al agenților nu a raportat un număr setat de ore. Fiecare are un comutator și un prag."
+    ],
+    [
+      "Este în timp real?",
+      "Nu. Verificările rulează o dată pe oră, deci așteptați-vă la o alertă în aproximativ o oră. Activitatea unei chei este notată cel mult o dată la 10 minute, așa că orele de pe pagină pot întârzia puțin."
+    ],
+    [
+      "Cine primește e-mailul?",
+      "Proprietarii și administratorii contului. Doar proprietarii și administratorii schimbă setările de alertă."
+    ],
+    [
+      "Cum verific webhookul?",
+      "Fiecare apel poartă X-Vernot-Signature: sha256= urmat de HMAC-SHA256 al corpului, cu secretul de semnare afișat o singură dată când salvați webhookul."
+    ],
+    [
+      "Ce nu face?",
+      "Nu judecă ce spune sau ce face un agent, ci doar dacă ștampilarea, rapoartele gateway și livrarea către SIEM continuă să sosească. O cheie este urmărită după ce a ștampilat. Încă nu există o verificare a versiunii gatewayului."
+    ]
+  ]
+}

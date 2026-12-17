@@ -1,0 +1,31 @@
+{
+  "title": "Proveniência do modelo: qual modelo escreveu cada mensagem do agente",
+  "seoTitle": "Proveniência de modelo para agentes de IA: assine o modelo, a versão e o hash do prompt em cada mensagem",
+  "description": "A partir do VERNOT 0.2.0, um agente pode assinar em cada mensagem o provedor, o ID do modelo, a versão e o SHA-256 dos seus prompts. Um auditor confere cada registro com o modelo e o prompt de sistema aprovados. Os prompts nunca são enviados.",
+  "summary": "Qual modelo, qual versão, qual prompt de sistema. Assinado em cada mensagem, verificado pelo auditor, sem enviar prompts.",
+  "tldr": "<p>Quando o comportamento de um agente é questionado, a primeira pergunta costuma ser qual modelo o produziu e com quais instruções. A partir do VERNOT 0.2.0, o agente assina um pequeno registro de modelo em cada mensagem: provedor, ID do modelo, versão e o SHA-256 do prompt e do prompt de sistema. Os prompts em si nunca são enviados. Um auditor nomeia o modelo e o prompt de sistema aprovados, e o <code>verifyTrail</code> recusa qualquer registro que não corresponda.</p>",
+  "body": "\n<h2>O que é assinado</h2>\n<p>Cada mensagem leva um registro em <code>vernot.model</code>: provedor, ID do modelo, uma versão opcional e o SHA-256 do prompt e do prompt de sistema. Um prompt que é uma lista de mensagens recebe o hash em JSON canônico (RFC 8785).</p>\n\n<h2>Assine e depois verifique</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Quando o agente rodou com o modelo e o prompt de sistema aprovados, <code>report.ok</code> é verdadeiro e <code>report.models</code> lista o que foi visto. Mude uma palavra do prompt de sistema e a mesma verificação falha com <code>provenance_mismatch (system_prompt_sha256)</code>. Para mensagens avulsas, o receptor chama <code>checkProvenance(msg, approved)</code> depois de verificar.</p>\n\n<h2>Onde ajuda</h2>\n<ul>\n<li>Um agente financeiro ou de sinistros cujo prompt de sistema contém as regras: mostre que cada ação rodou sob o prompt aprovado.</li>\n<li>Uma atualização de modelo: o histórico mostra quais registros vieram de qual versão.</li>\n<li>Uma disputa: o parceiro vê o modelo e os hashes dos prompts, não os prompts.</li>\n</ul>\n\n<h2>Limites</h2>\n<ul>\n<li>Ele registra o que o agente declarou. Uma chave de agente comprometida poderia declarar qualquer coisa; proteja-a como qualquer chave de assinatura.</li>\n<li>Um prompt curto ou comum pode ser adivinhado a partir do hash. Mantenha os prompts de sistema específicos para você.</li>\n</ul>\n<p>Veja também: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">aprovações humanas</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">prove uma ação a um parceiro</a>.</p>",
+  "faq": [
+    [
+      "Os prompts são enviados ou guardados?",
+      "Não. Só o SHA-256 deles é assinado. O texto do prompt fica com você."
+    ],
+    [
+      "O registro do modelo pode ser alterado depois?",
+      "Não. Ele fica nos metadados assinados, então alterá-lo, acrescentá-lo ou removê-lo quebra a assinatura do agente, e um recibo sobre a mensagem também o cobre."
+    ],
+    [
+      "Como é uma divergência?",
+      "O verifyTrail relata provenance_mismatch e nomeia o campo, por exemplo system_prompt_sha256 quando o prompt de sistema mudou."
+    ],
+    [
+      "Isso prova que o modelo realmente rodou?",
+      "Não. É o que a chave do agente assinou. Prova qual modelo o agente declarou e que ninguém alterou esse registro depois, não o que rodou dentro do provedor."
+    ],
+    [
+      "Existe em Python?",
+      "Sim: model_provenance, Vernot(model=...), check_provenance e verify_trail(model=...)."
+    ]
+  ],
+  "src": "1da61ebaab9a"
+}

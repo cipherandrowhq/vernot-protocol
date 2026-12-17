@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Suite konformansi publik untuk VERNOT",
+  "seoTitle": "Suite konformansi VERNOT: uji implementasi apa pun dalam bahasa apa pun",
+  "description": "Satu format kasus, satu runner, bahasa apa pun. Tulis adapter kecil, jalankan suite, dan dapatkan hasil yang dapat direproduksi siapa pun: area mana yang lolos, mana yang gagal, dan mengapa. Referensi TypeScript dan kit Python lolos setiap area wajib.",
+  "summary": "Protokol terbuka butuh tes yang dapat dijalankan siapa pun. Ini dia.",
+  "tldr": "<p>Suite konformansi VERNOT memeriksa perilaku, bukan sekadar byte: dengan byte ini dan pengaturan ini, apa yang diputuskan verifier? Suite mencakup verifikasi pesan, bukti inklusi dan konsistensi Merkle, checkpoint bertanda tangan, header tanda terima, dan jejak bertanda tangan. Tulis adapter yang membaca baris JSON dan menjawabnya, dalam bahasa apa pun, dan runner melaporkan setiap area. Kedua implementasi referensi, TypeScript dan Python, lolos setiap area wajib.</p>",
+  "body": "\n<h2>Jalankan</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Referensi TypeScript saat ini:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Kit Python juga lolos setiap area wajib, dan belum menyediakan parser header tanda terima.</p>\n\n<h2>Apa yang dicakup</h2>\n<ul>\n<li><strong>Verify</strong> (wajib): pesan biner bertanda tangan, JSON bertanda tangan, dan pesan terenkripsi dalam mode live. Setiap kegagalan harus menyebut kode error Bagian 14 spesifikasi.</li>\n<li><strong>Tanda terima</strong> (wajib): bukti inklusi dan konsistensi RFC 9162, dan checkpoint bertanda tangan.</li>\n<li><strong>Header tanda terima</strong> (disarankan): header HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Jejak</strong> (disarankan): catatan yang dihilangkan, ditukar, diedit, dan dipotong.</li>\n</ul>\n\n<h2>Menulis adapter</h2>\n<p>Runner menjalankan perintah Anda, menulis satu permintaan JSON per baris, dan membaca satu respons JSON per baris. Jawab dengan hasil, <code>unsupported</code>, atau error. Suite dan runner ada di <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">repo terbuka</a> di bawah <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Apa arti klaim konformansi?",
+      "Untuk versi tertentu, setiap area wajib lolos. Area yang disarankan dilaporkan, dan adapter boleh menjawab unsupported untuknya."
+    ],
+    [
+      "Implementasi saya harus dalam bahasa apa?",
+      "Bahasa apa pun. Runner membutuhkan Node 20 atau lebih baru; adapter Anda berbicara baris JSON lewat stdin dan stdout."
+    ],
+    [
+      "Apa bedanya dengan test vector?",
+      "Test vector mematok byte. Suite memeriksa keputusan: replay, status kunci, penerima, kesegaran, manipulasi, dan framing."
+    ],
+    [
+      "Bagaimana saya tahu kasusnya tidak diubah?",
+      "suite.json mencantumkan setiap file beserta jumlah kasus dan SHA-256-nya, versi protokol, dan kode error yang diizinkan."
+    ]
+  ]
+}

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Every Python wrapper with every key type, and delegation grants from every key type.
 Wrappers: SDK (binary, json), MCP (real SDK), A2A (real a2a-sdk, send and stream).
-Key types: ML-DSA-44, composite, ML-DSA-65, ML-DSA-87. Add a row when one is added."""
+Key types: ML-DSA-44, composite, ML-DSA-65, ML-DSA-87, SLH-DSA-SHAKE-128f. Add a row when one is added."""
 import itertools
 
 import pytest
@@ -10,7 +10,7 @@ from vernot import Vernot, create_identity, public_record
 from vernot.delegation import check_message_delegation, issue_grant
 from vernot.verify import StaticKeyResolver
 
-KINDS = ["ML-DSA-44", "composite", "ML-DSA-65", "ML-DSA-87"]
+KINDS = ["ML-DSA-44", "composite", "ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f"]
 PAIRS = list(itertools.product(KINDS, KINDS))
 
 
