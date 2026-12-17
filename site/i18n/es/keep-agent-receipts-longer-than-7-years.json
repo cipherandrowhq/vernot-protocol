@@ -1,0 +1,27 @@
+{
+  "title": "Conserve los recibos de su agente de IA hasta 25 años",
+  "seoTitle": "Conserve los recibos de auditoría de agentes de IA más de 7 años: retención en archivo bloqueado",
+  "description": "VERNOT Cloud conserva cada recibo al menos 7 años. Las cuentas Enterprise pueden conservar los suyos hasta 25, en una copia de archivo bloqueada que nadie puede borrar antes de tiempo. $2 por cada 1M de sellos al mes por cada año adicional.",
+  "summary": "Una copia bloqueada y separada de sus recibos durante 8 a 25 años, con precio según los sellos que haga y los años que elija.",
+  "tldr": "<p>Toda cuenta de VERNOT Cloud conserva sus recibos al menos 7 años. Las cuentas Enterprise pueden elevarlo a cualquier número entero de años de 8 a 25. Copiamos sus recibos a un segundo archivo bajo bloqueo durante los años que elija. Cuesta $2 por cada 1M de sellos al mes por cada año más allá de 7, con un mínimo de $50 al mes, facturado junto con sus sellos. El bloqueo no se puede acortar ni quitar antes de tiempo, ni siquiera si elimina su cuenta.</p>",
+  "body": "\n<h2>Por qué más de 7 años</h2>\n<p>Algunos registros sobreviven al valor por defecto de siete años: contratos largos, disputas financieras y de seguros, sectores regulados. Un recibo solo sirve si sigue ahí cuando llega la disputa.</p>\n\n<h2>Cómo funciona</h2>\n<ul>\n<li>Un propietario de una cuenta Enterprise elige de 8 a 25 años en el panel, en \"Keep receipts longer\".</li>\n<li>Cada hora, los recibos nuevos de su cuenta se copian a una carpeta de archivo separada con un bloqueo por esos años.</li>\n<li>Cada mes, su factura recibe una línea de retención: sellos hechos, por años adicionales, por $2 por 1M, con un mínimo de $50.</li>\n</ul>\n\n<h2>Lo que no se puede deshacer</h2>\n<p>Un bloqueo fijado a 15 años sigue siendo de 15 años. Si baja el ajuste, los sellos posteriores usan el número nuevo, y los ya bloqueados siguen bloqueados. Si elimina su cuenta, borramos lo que podemos, pero los recibos bloqueados se quedan hasta su fecha. Contienen hashes, nunca texto de mensajes.</p>\n<p>En lenguaje llano, aún sin revisión de un abogado.</p>\n<p class=\"small\">VERNOT aún no ha llegado a la 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44.</p>",
+  "faq": [
+    [
+      "¿Qué se conserva exactamente más tiempo?",
+      "Los registros de recibo de sus sellos: hashes, ids de clave, resultados y horas. Nunca texto de mensajes, nombres ni direcciones de correo. Se copian a un archivo bloqueado fuera de nuestro almacenamiento principal."
+    ],
+    [
+      "¿Puedo acortarlo después o borrar los registros?",
+      "No. El bloqueo es de modo de cumplimiento: ni nosotros ni el propietario de nuestra cuenta de nube pueden eliminar los registros antes de la fecha. Bajar el ajuste solo cambia los sellos posteriores, y eliminar su cuenta no elimina los recibos bloqueados. Ese es el sentido del servicio."
+    ],
+    [
+      "¿Cómo se factura?",
+      "Una vez al mes, junto con sus sellos, como una línea propia: sellos hechos ese mes, por los años más allá de 7, por $2 por 1M, con un mínimo mensual de $50. Solo las cuentas Enterprise pueden comprarlo."
+    ],
+    [
+      "¿Cubre los sellos que hice antes de activarlo?",
+      "No. Cubre los sellos hechos desde el día en que lo configura. Todo se sigue conservando 7 años."
+    ]
+  ],
+  "src": "cf77156a3e61"
+}

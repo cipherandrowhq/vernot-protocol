@@ -1,0 +1,27 @@
+{
+  "title": "用共享状态和回滚路由运行 VERNOT 网关",
+  "seoTitle": "VERNOT 网关试点：在您自己的机器上逐步进行",
+  "description": "一条命令在一台机器上运行两个签名网关、一次 10 分钟的戳记服务中断、异常流量和一次延迟测试，无需 Docker，也无需账户。",
+  "summary": "一条命令运行设计合作伙伴会最先运行的检查。这里是它证明了什么、我们在本地测得了什么，以及运行多个副本需要什么。",
+  "tldr": "<p><code>npm run pilot:gateway</code> 会启动两个网关和一个本地的戳记服务替身，然后检查密钥注册、签名的 JSON 和 MCP 流量、拒绝、一次 10 分钟的戳记服务中断，以及两个网关增加的延迟。它需要 Node 和仓库，不需要 Docker，也不需要账户。开放网关把它的重放窗口保存在内存中，所以请运行一个副本。如需更多，智能体管控版本把重放、暂缓和撤销记录保存在共享的 SQLite 或 Postgres 中，并且可以把 local 路由上的工具调用发送到回滚适配器。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>检查</th><th>它证明什么</th></tr></thead>\n<tbody>\n<tr><td>注册</td><td>每把密钥只注册一次，并附带网关持有其私钥的证明；坏的证明会被拒绝</td></tr>\n<tr><td>签名流量</td><td>JSON 和 MCP 调用从 A 到 B 再返回；每条签名消息都得到一份可以对照其传输数据检查的回执</td></tr>\n<tr><td>拒绝</td><td>未签名（401）、被篡改（403）、被重放（403 <code>replay</code>）和未列出的密钥，永远到不了您的服务</td></tr>\n<tr><td>中断</td><td>流量继续流动，戳记在磁盘上排队并跨越重启，然后排空，每个恰好得到一份回执</td></tr>\n<tr><td><code>required</code> 模式</td><td>中断期间，凡是无法盖戳的内容都不会被发送（502 <code>stamp_failed</code>）</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>运行它</h2>\n<pre><code>npm ci\nnpm run pilot:gateway                 # gateways A, B and C, an echo service, an MCP server, a local stamp service\nnpm run pilot:gateway -- --calls 300  # calls per latency run (default 300)\nnpm run build:gateway-sea             # one executable for this machine, about 120 MB\nnpm run pilot:gateway -- --bin kit/vernot-gateway/dist/vernot-gateway-darwin-arm64</code></pre>\n<p>每一行都以 <code>PASS</code> 或 <code>FAIL</code> 开头，只有全部通过时退出代码才是 0。运行文件夹保存密钥、两个网关的配置、回执和签名后的传输数据。中断是用快时钟运行的（重试延迟从 100 毫秒开始，而不是 15 秒），所以 10 分钟只需几秒；退避的形状是一样的。在生产环境中请不要设置这一项。</p>\n\n<h2>我们在本地测得了什么</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">模式</th><th scope=\"col\">直连 p50</th><th scope=\"col\">直连 p95</th><th scope=\"col\">经由 p50</th><th scope=\"col\">经由 p95</th><th scope=\"col\">增加 p50</th><th scope=\"col\">增加 p95</th></tr></thead><tbody><tr><th scope=\"row\"><code>stamping off</code></th><td>0.58</td><td>1.00</td><td>21.15</td><td>34.51</td><td>20.57</td><td>33.51</td></tr><tr><th scope=\"row\"><code>best_effort blind</code></th><td>0.73</td><td>1.13</td><td>21.25</td><td>32.55</td><td>20.52</td><td>31.42</td></tr><tr><th scope=\"row\"><code>required blind (local stamp service)</code></th><td>0.69</td><td>1.06</td><td>52.77</td><td>70.07</td><td>52.07</td><td>69.02</td></tr></tbody></table></div>\n<p>单位毫秒，来自 <code>kit/vernot-gateway/PILOT.md</code>：一次运行，每种模式 300 次调用，一台共享的 4 CPU Linux 机器，一切都在一台机器上。<code>added</code> 是两个网关的成本：两段链路上的 ML-DSA-44 签名和检查，加上两次本地 HTTP 跳转。<code>best_effort</code> 在流量旁边盖戳，所以它应当与关闭盖戳时一致。<code>required</code> 要等待每份回执。请看 p95，并运行两次；您的结果会有所不同。</p>\n\n<h2>多个副本</h2>\n<p>开放网关的重放窗口存在于一个进程中。重启会清空它，两个副本会各自接受同一条签名消息一次。请运行一个副本，或使用带共享状态的智能体管控版本：</p>\n<pre><code>{\n  &quot;format&quot;: &quot;binary&quot;,\n  &quot;peers&quot;: [ { &quot;key_id&quot;: &quot;&lt;B key_id&gt;&quot;, &quot;public_key&quot;: &quot;&lt;B public key&gt;&quot;, &quot;owner&quot;: &quot;edge-b&quot; } ],\n  &quot;routes&quot;: [\n    { &quot;name&quot;: &quot;quote&quot;, &quot;kind&quot;: &quot;json&quot;, &quot;direction&quot;: &quot;out&quot;, &quot;url&quot;: &quot;https://edge-b.example/in/quote&quot;, &quot;peer&quot;: &quot;&lt;B key_id&gt;&quot; }\n  ],\n  &quot;state&quot;: { &quot;postgres&quot;: &quot;postgres://...&quot; }\n}</code></pre>\n<p>设置 <code>\"state\": { \"sqlite\": \"&lt;file&gt;\" }</code>（同一主机上的副本）或 <code>{ \"postgres\": \"&lt;url&gt;\" }</code> 后，重放、防护会话、暂缓、撤销记录和支出计数器都存放在该数据库中，启动行会显示 <code>\"replay_state\": \"shared\"</code>。戳记重试队列仍按副本保存：请给每个副本各自的目录。</p>\n\n<h2>回滚路由</h2>\n<p>在同一个版本中，除非配置，否则是关闭的，<code>local</code> 外发路由可以把工具调用发送到回滚适配器（GitHub、Slack、Linear 或 HubSpot）。网关检查防护和暂缓，做快照，写下签名的撤销记录，然后才执行写入。适配器无法撤销的操作，会在写入任何内容之前被拒绝（422 <code>not_run</code>）。限制依旧：只有受支持的写操作、10 到 60 秒的暂缓，以及没有一键撤销。使用共享状态时，其他副本可以回退。智能体管控版本是付费且闭源的；设计合作伙伴以一个压缩包的形式获得它。</p>\n\n<h2>限制</h2>\n<ul>\n<li>这是从仓库构建的 0.x 预览版，不是已发布的镜像。请按提交固定您的构建。</li>\n<li>仅支持 MCP 请求和响应；通过 SSE 从服务器到客户端的请求不会被转发。</li>\n<li>暂不支持加密路由。</li>\n<li>只暴露 <code>/in/*</code> 和 <code>/.well-known/vernot-gateway</code>，并置于 TLS 之后。</li>\n<li>签名后的传输数据要和回执保存得一样久：盲回执只有配上它的传输数据才能证明点什么。</li>\n</ul>\n<p>设置和路由：见<a href=\"/gateway.html\">自托管网关</a>页面。网关签署的内容定义在<a href=\"/spec.html\">规范</a>中。戳记模式的背景：<a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">在不阻塞智能体的情况下盖戳</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
+  "faq": [
+    [
+      "试点检查需要 Docker 或 VERNOT Cloud 账户吗？",
+      "不需要。第 1 部分只用 Node 和仓库就在一台机器上运行全部内容。第 2 部分用 Docker 和沙盒账户重复一遍。"
+    ],
+    [
+      "我可以在负载均衡器后面运行两个开放网关的副本吗？",
+      "不能安全地这样做。它的重放窗口在内存中，所以一个副本接受过的消息会通过另一个副本。启动行显示 <code>\"replay_state\": \"memory\"</code>，并且 stderr 会收到一条警告。带共享状态的智能体管控版本显示 <code>\"replay_state\": \"shared\"</code>。"
+    ],
+    [
+      "单文件版本已发布吗？",
+      "没有。您要用 <code>npm run build:gateway-sea</code> 在它将要运行的机器上构建它。它不能交叉构建，并且因为带着 Node，大约有 120 MB。"
+    ],
+    [
+      "这些延迟数字就是我会看到的吗？",
+      "不是。它们是在一台共享的 4 CPU Linux 机器上、戳记服务在同一台机器时，对 300 次调用做的一次本地运行。对着 VERNOT Cloud 时，required 模式会为每个戳记增加您的网络往返时间。"
+    ]
+  ],
+  "src": "e8b3d843b561"
+}

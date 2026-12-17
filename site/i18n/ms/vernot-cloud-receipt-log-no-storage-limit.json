@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Tiada had storan pada log resit",
+  "seoTitle": "Log resit VERNOT Cloud: tiada siling storan, resit disimpan sekurang-kurangnya 7 tahun",
+  "description": "Log resit VERNOT Cloud tidak lagi mempunyai siling storan. Resit dan buktinya terus berfungsi dan disimpan sekurang-kurangnya 7 tahun. Pengulangan mesej yang sama dalam 7 hari memulangkan resit yang sama dan tidak dibilkan.",
+  "summary": "Cop sebanyak yang anda perlukan. Setiap resit kekal boleh dibuktikan selama 7 tahun.",
+  "tldr": "<p>Log resit di belakang VERNOT Cloud kini tidak mempunyai siling storan. Tiada apa berubah dalam API atau SDK: resit, bukti kemasukan dan checkpoint berfungsi seperti sebelumnya, dan resit disimpan sekurang-kurangnya 7 tahun. Satu perkara yang mungkin anda perasan: menghantar semula mesej bertandatangan yang sama dalam 7 hari memulangkan resit yang sama dan tidak dibilkan. Selepas 7 hari ia dicop semula sebagai cop baharu yang dibilkan.</p>",
+  "body": "\n<h2>Apa yang berubah</h2>\n<p>Log dahulu menyimpan pokoknya di satu tempat dengan saiz tetap. Kini ia menyimpan pokok dalam jubin dalam storan objek, dengan penyelenggaraan setiap jam, supaya ia boleh terus berkembang. Checkpoint, bukti kemasukan dan bukti konsistensi dikira dengan cara yang sama, jadi resit yang anda sudah ada terus lulus semakan.</p>\n<h2>Pengulangan</h2>\n<p>Wayar yang dicop dua kali dalam 7 hari mendapat resit asal, bukan entri kedua, dan dikira sekali.</p>\n<p>Lagi: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">penambatan setiap jam</a> · <a href=\"https://cipherandrow.com/pricing.html\">harga</a>.</p>",
+  "faq": [
+    [
+      "Adakah saya perlu mengubah apa-apa?",
+      "Tidak. API dan SDK adalah sama."
+    ],
+    [
+      "Berapa lama resit disimpan?",
+      "Sekurang-kurangnya 7 tahun."
+    ],
+    [
+      "Apa yang berlaku jika saya menghantar mesej yang sama dua kali?",
+      "Dalam 7 hari anda mendapat resit yang sama dan ia tidak dibilkan. Selepas itu ia ialah cop baharu."
+    ]
+  ]
+}

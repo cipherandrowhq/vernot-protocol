@@ -19,3 +19,5 @@
 #signup button[type=submit]:disabled::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--on-accent,#fff);border-right-color:transparent;opacity:.9}
 @media(prefers-reduced-motion:no-preference){#signup button[type=submit]:disabled::after{animation:btn-spin .7s linear infinite}}
 @keyframes btn-spin{to{transform:rotate(360deg)}}
+/* Reduced motion: the label stays, with a small still ring at its cap height beside it. */
+@media(prefers-reduced-motion:reduce){#signup button[type=submit]:disabled{color:var(--on-accent,#fff)!important;display:inline-flex;align-items:center;justify-content:center;gap:.5em}#signup button[type=submit]:disabled::after{position:static;inset:auto;margin:0;width:.72em;height:.72em;border-width:2px;border-right-color:var(--on-accent,#fff);opacity:.55;flex:none}}

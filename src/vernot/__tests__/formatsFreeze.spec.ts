@@ -39,10 +39,10 @@ describe("wire formats are frozen (from 0.2.0)", () => {
 
   it("the Python kit uses the same version bytes", () => {
     const py = read("kit/vernot-py/vernot/verify.py");
-    const { NQ, NQ2, NQ3, NQ4, NQ5, NQ6, BQE } = frozen.version_bytes;
+    const { NQ, NQ2, NQ3, NQ4, NQ5, NQ6, NQ7, BQE } = frozen.version_bytes;
     const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(2, "0")}`;
     expect(py).toContain(`NQ2, NQ3, NQ4, NQ1, BQE = ${[NQ2, NQ3, NQ4, NQ, BQE].map(hex).join(", ")}`);
-    expect(py).toContain(`NQ5, NQ6 = ${[NQ5, NQ6].map(hex).join(", ")}`);
+    expect(py).toContain(`NQ5, NQ6, NQ7 = ${[NQ5, NQ6, NQ7].map(hex).join(", ")}`);
   });
 
   it("the vector files that pin the bytes are unchanged", () => {

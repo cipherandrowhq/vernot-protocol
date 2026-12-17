@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Agent Controls 方案：Free 的 3 個受保護代理上限，以及閘道驗證的簽章授權",
+  "seoTitle": "Agent Controls 方案與限制：3 個免費受保護代理，閘道驗證簽章授權",
+  "description": "方案如何限制 Agent Controls：Free 每月保護 3 個代理，您的閘道透過簽章的 VERNOT Cloud 授權驗證代理上限、回滾轉接器與自有金鑰。",
+  "summary": "Free 每月保護 3 個代理。VERNOT Cloud 的簽章授權會告訴您自己的閘道其方案，閘道離線執行。",
+  "tldr": "<p>Agent Controls 執行於您自己的閘道，因此 Cloud 無法自行攔截呼叫。取而代之的是，每份被接受的報告都會回傳一份有效期 14 天的簽章授權。它註明方案、閘道每月可保護的代理數量，以及您的附加項目。閘道以您固定的公開金鑰驗證簽章，並自行執行限制。Free 每月保護 3 個代理；依用量付費沒有上限；Enterprise 含 50 個，並透過 Control pack 增加回滾轉接器與自有金鑰（BYOK）。</p>",
+  "body": "\n<h2>運作方式</h2>\n<p>在 sidecar 設定中，將 <code>cloud.licenceKey</code> 設為儀表板 Agent Controls 頁面顯示的授權公開金鑰。閘道傳送給 VERNOT Cloud 的每份報告都會帶著簽章授權回來。sidecar 以該金鑰離線驗證。</p>\n<h2>限制什麼</h2>\n<ul>\n<li><b>受保護代理：</b>當月至少發出一次受控呼叫的代理會被計入。超出上限的新代理會以 <code>402 licence_agent_cap</code> 遭拒。</li>\n<li><b>回滾轉接器：</b>僅限授權所給的數量。回溯您已有的紀錄一律可用，即使降級之後也一樣。</li>\n<li><b>自有金鑰（BYOK）：</b>來自您自有根金鑰的委派必須包含在方案中。您根金鑰上的 kill switch 仍然免費。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>沒有固定金鑰的閘道沒有上限：它未連結任何方案。</li>\n<li>防火牆警示尚未開發。</li>\n<li>僅有內部審查，尚無外部稽核。</li>\n</ul>\n<p>請參閱<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">取得 sidecar</a>與<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">設定參考</a>。</p>",
+  "faq": [
+    [
+      "Free 上的第四個代理會怎樣？",
+      "它的呼叫會以 402 licence_agent_cap 遭拒，Cloud 只記錄 3 個。升級為依用量付費即可保護更多代理。"
+    ],
+    [
+      "如果閘道連不上 Cloud 呢？",
+      "沒有有效授權時，它以 Free 運作，絕不會僅因連不上 Cloud 就攔截呼叫。未設定固定授權金鑰而啟動的閘道是開放閘道，沒有上限。"
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "Un agent signé en deux minutes : npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app : un agent VERNOT fonctionnel en une commande, TypeScript ou Python",
+  "description": "Une commande crée un petit agent qui signe un appel d'outil, son résultat et un enregistrement de clôture avec ML-DSA-44, vérifie la trace hors ligne avec la seule clé publique et refuse une copie modifiée. Sans compte.",
+  "summary": "Une commande, un npm start, et vous avez sur votre machine une trace d'agent signée et vérifiée.",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> écrit un petit projet TypeScript (ajoutez <code>--python</code> pour Python). <code>npm start</code> crée une clé pour l'agent, signe un appel d'outil, son résultat et un enregistrement de clôture, vérifie la trace hors ligne avec la seule clé publique, et montre le refus d'une copie dont un montant a été changé. Il n'exige ni compte ni clé d'API. Ajoutez une clé sandbox gratuite et il appose aussi un cachet VERNOT Cloud sur chaque enregistrement.</p>",
+  "body": "\n<h2>Lancez-le</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>Ce que vous voyez :</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>Ce que montre le projet de départ</h2>\n<ul>\n<li>Une clé créée au premier lancement et conservée pour les suivants.</li>\n<li>Une trace de trois enregistrements signés : l'appel d'outil, son résultat et un enregistrement de clôture, de sorte qu'une copie raccourcie est refusée.</li>\n<li>Une vérification hors ligne avec la seule clé publique, comme le ferait un partenaire ou un auditeur.</li>\n<li>Une valeur modifiée, détectée.</li>\n</ul>\n<p>Modifiez l'appel d'outil dans <code>agent.ts</code> (ou <code>agent.py</code>) et relancez. Définissez <code>VERNOT_API_KEY</code> avec une <a href=\"https://cipherandrow.com/early-access.html\">clé sandbox gratuite</a> : le projet enregistre la clé de l'agent et appose un cachet sur chaque enregistrement, et vous voyez ainsi un reçu hébergé.</p>\n<p>Ensuite : <a href=\"/quickstart.html\">démarrage rapide</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">adaptateurs de frameworks</a> · <a href=\"/receipts.html\">visualiseur de reçus</a>.</p>",
+  "faq": [
+    [
+      "Faut-il un compte ?",
+      "Non. La signature et la vérification s'exécutent sur votre machine. Une clé sandbox n'est utile que pour les cachets hébergés."
+    ],
+    [
+      "Qu'installe-t-il ?",
+      "Le SDK VERNOT et rien d'autre. La clé de l'agent est conservée dans .vernot/identity.json."
+    ],
+    [
+      "Puis-je l'essayer sans rien installer ?",
+      "Oui. Le projet TypeScript s'exécute dans StackBlitz et GitHub Codespaces depuis la page de démarrage rapide."
+    ],
+    [
+      "Est-il open source ?",
+      "Oui, Apache 2.0."
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Kein Speicherlimit im Quittungslog",
+  "seoTitle": "VERNOT-Cloud-Quittungslog: keine Speichergrenze, Quittungen mindestens 7 Jahre aufbewahrt",
+  "description": "Das Quittungslog von VERNOT Cloud hat keine Speichergrenze mehr. Quittungen und ihre Beweise funktionieren weiter und werden mindestens 7 Jahre aufbewahrt. Dieselbe Nachricht innerhalb von 7 Tagen erneut gibt dieselbe Quittung zurück und wird nicht berechnet.",
+  "summary": "Stempeln Sie so viel, wie Sie brauchen. Jede Quittung bleibt 7 Jahre belegbar.",
+  "tldr": "<p>Das Quittungslog hinter VERNOT Cloud hat jetzt keine Speichergrenze mehr. An API und SDKs ändert sich nichts: Quittungen, Inklusionsbeweise und Checkpoints funktionieren wie zuvor, und Quittungen werden mindestens 7 Jahre aufbewahrt. Eines fällt vielleicht auf: Dieselbe signierte Nachricht innerhalb von 7 Tagen erneut zu senden gibt dieselbe Quittung zurück und wird nicht berechnet. Nach 7 Tagen wird sie als neuer, berechneter Stempel erneut gestempelt.</p>",
+  "body": "\n<h2>Was sich geändert hat</h2>\n<p>Das Log hielt seinen Baum früher an einem Ort mit fester Größe. Jetzt speichert es den Baum in Kacheln im Objektspeicher, mit stündlicher Pflege, sodass es weiter wachsen kann. Checkpoints, Inklusionsbeweise und Konsistenzbeweise werden auf dieselbe Weise berechnet, daher lassen sich Quittungen, die Sie schon haben, weiter prüfen.</p>\n<h2>Wiederholungen</h2>\n<p>Ein Wire, der innerhalb von 7 Tagen zweimal gestempelt wird, erhält die ursprüngliche Quittung, keinen zweiten Eintrag, und zählt einmal.</p>\n<p>Mehr: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">stündliche Verankerung</a> · <a href=\"https://cipherandrow.com/pricing.html\">Preise</a>.</p>",
+  "faq": [
+    [
+      "Muss ich etwas ändern?",
+      "Nein. API und SDKs sind gleich."
+    ],
+    [
+      "Wie lange werden Quittungen aufbewahrt?",
+      "Mindestens 7 Jahre."
+    ],
+    [
+      "Was passiert, wenn ich dieselbe Nachricht zweimal sende?",
+      "Innerhalb von 7 Tagen erhalten Sie dieselbe Quittung zurück, und sie wird nicht berechnet. Danach ist es ein neuer Stempel."
+    ]
+  ]
+}

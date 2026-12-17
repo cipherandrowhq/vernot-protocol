@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "Ejen bertandatangan dalam dua minit: npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app: ejen VERNOT yang berfungsi dalam satu arahan, TypeScript atau Python",
+  "description": "Satu arahan membuat ejen kecil yang menandatangani panggilan alat, hasilnya dan rekod penutup dengan ML-DSA-44, menyemak jejak secara luar talian dengan kunci awam sahaja, dan menolak salinan dengan satu nilai berubah. Tiada akaun diperlukan.",
+  "summary": "Satu arahan, satu npm start, dan anda mempunyai jejak ejen yang bertandatangan dan disemak pada mesin anda.",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> menulis projek TypeScript kecil (tambah <code>--python</code> untuk Python). <code>npm start</code> membuat kunci untuk ejen, menandatangani panggilan alat, hasilnya dan rekod penutup, menyemak jejak secara luar talian dengan kunci awam sahaja, dan menunjukkan salinan dengan satu jumlah berubah ditolak. Ia tidak memerlukan akaun dan tidak memerlukan kunci API. Tambah kunci sandbox percuma dan ia juga mengecop setiap rekod dengan VERNOT Cloud.</p>",
+  "body": "\n<h2>Jalankannya</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>Apa yang anda lihat:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>Apa yang ditunjukkan starter</h2>\n<ul>\n<li>Kunci dibuat pada larian pertama dan dikekalkan untuk yang seterusnya.</li>\n<li>Jejak tiga rekod bertandatangan: panggilan alat, hasilnya dan rekod penutup, jadi salinan yang dipendekkan ditolak.</li>\n<li>Semakan luar talian dengan kunci awam sahaja, seperti yang akan dijalankan rakan kongsi atau juruaudit.</li>\n<li>Satu nilai yang berubah ditangkap.</li>\n</ul>\n<p>Sunting panggilan alat dalam <code>agent.ts</code> (atau <code>agent.py</code>) dan jalankan semula. Tetapkan <code>VERNOT_API_KEY</code> kepada <a href=\"https://cipherandrow.com/early-access.html\">kunci sandbox percuma</a> dan starter mendaftarkan kunci ejen dan mengecop setiap rekod, jadi anda melihat resit terhos.</p>\n<p>Seterusnya: <a href=\"/quickstart.html\">mula pantas</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">pembungkus rangka kerja</a> · <a href=\"/receipts.html\">pemapar resit</a>.</p>",
+  "faq": [
+    [
+      "Adakah saya memerlukan akaun?",
+      "Tidak. Penandatanganan dan semakan berjalan pada mesin anda. Kunci sandbox hanya diperlukan untuk cop terhos."
+    ],
+    [
+      "Apa yang dipasangnya?",
+      "SDK VERNOT dan tiada yang lain. Kunci ejen disimpan dalam .vernot/identity.json."
+    ],
+    [
+      "Bolehkah saya mencubanya tanpa memasang apa-apa?",
+      "Ya. Starter TypeScript berjalan dalam StackBlitz dan GitHub Codespaces daripada halaman mula pantas."
+    ],
+    [
+      "Adakah ia sumber terbuka?",
+      "Ya, Apache 2.0."
+    ]
+  ]
+}

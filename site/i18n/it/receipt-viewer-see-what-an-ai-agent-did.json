@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Il visualizzatore di ricevute: vedere che cosa ha fatto un agente IA, senza codice",
+  "seoTitle": "Visualizzatore di ricevute VERNOT: aprite la traccia firmata di un agente IA nel browser",
+  "description": "Aprite nel browser una traccia VERNOT, un'approvazione o un messaggio firmato e leggetelo in parole semplici: ogni passaggio, chi l'ha approvato, quale modello ha girato e se ogni firma regge. Non viene caricato nulla.",
+  "summary": "Per chi deve leggere la traccia, non scrivere il codice.",
+  "tldr": "<p>Una traccia firmata è una prova, ma è un file di record che la maggior parte delle persone non sa leggere. Il <a href=\"/receipts.html\">visualizzatore di ricevute</a> su vernot.dev apre una traccia, un'approvazione o un singolo messaggio firmato e lo spiega: ogni passaggio compiuto dall'agente, l'approvazione o il rifiuto di ogni persona, il modello con cui l'agente ha firmato e se le firme, l'ordine e il record di chiusura reggono. Controlla nel vostro browser e non carica mai il file.</p>",
+  "body": "\n<h2>Che cosa mostra</h2>\n<ul>\n<li><strong>Chi ha fatto che cosa.</strong> Ogni passaggio firmato in ordine: gli strumenti usati, che cosa è tornato e la risposta.</li>\n<li><strong>Chi l'ha approvato.</strong> Ogni sì o no, come la persona ha confermato e l'unica azione che copre.</li>\n<li><strong>Quale modello.</strong> Il modello e la versione firmati in ogni passaggio. I prompt compaiono solo come impronte.</li>\n<li><strong>Se regge.</strong> Ogni firma, l'ordine, un record di chiusura che garantisce che nulla sia stato tagliato e le ricevute, quando sono allegate.</li>\n</ul>\n\n<h2>Provate gli esempi</h2>\n<p>La pagina ne ha cinque: un pagamento approvato, una traccia modificata dopo la firma, uno strumento eseguito dopo un no, una traccia senza la fine e una singola approvazione. Ognuno mostra come appare un esito positivo e uno negativo.</p>\n\n<h2>Per gli sviluppatori</h2>\n<p>Il visualizzatore usa gli stessi controlli di <code>verifyTrail</code> nell'SDK. Per un singolo messaggio nel dettaglio, usate il <a href=\"/checker.html\">checker</a>.</p>",
+  "faq": [
+    [
+      "Il mio file viene caricato?",
+      "No. Il controllo gira nel vostro browser. Vengono cercati solo gli id delle chiavi, e un link di condivisione tiene il file dopo il #, che i browser non inviano."
+    ],
+    [
+      "Che cosa può aprire?",
+      "Un file di traccia (un record per riga), un bundle JSON con record e chiavi, un'approvazione o un messaggio firmato in esadecimale o base64."
+    ],
+    [
+      "Mostra i valori nascosti?",
+      "No. I valori che l'agente ha firmato solo come impronte restano nascosti."
+    ],
+    [
+      "Posso controllare con la mia chiave?",
+      "Sì. Incollate una chiave pubblica ML-DSA-44 per controllare una traccia prima che la sua chiave sia registrata. Una chiave fissata non ha stato di revoca."
+    ]
+  ]
+}

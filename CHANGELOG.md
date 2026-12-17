@@ -3,6 +3,132 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.4.0
+
+Mostly additions, plus two safer defaults (see Changed). No wire format, signing context or error code changed: every NQ, SJ and receipt byte
+is as in 0.3.x, and receipts made with 0.3.x verify unchanged. `formats-frozen.json` gains the new
+NQ7 key type and reserves three version bytes (see Added). Nothing was removed from the API.
+
+### Added
+
+- **Stamp any record** (TypeScript and Python): `stampRecord` / `stamp_record` sign one
+  bundle that lists each file's name, kind, size and SHA-256 (never its content) and stamp it as one
+  blind stamp; `verifyRecord` / `verify_record` check the signature, the receipt and the files.
+  Scope presets (`everything`, `conversation`, `tools`) pick which kinds are stamped. A bundle that
+  cannot be stamped blind (composite key or SJ1) is refused before anything is sent, with what to
+  do; `blind: false` stamps the whole bundle. The Python `vernot` command gets `vernot stamp <file>...`
+  and `vernot verify record <bundle> --files <dir> --trust <trust.json>`.
+- **OpenTelemetry link** (optional, TypeScript and Python): `readTraceContext` / `read_trace_context`
+  read the active span (when `@opentelemetry/api` or `opentelemetry-api` is installed), an incoming
+  `traceparent`, or `TRACEPARENT`. `traceMetadata` signs the ids as `vernot.trace_id` and
+  `vernot.span_id`. `stampTraced` / `stamp_traced` keep trace ids off VERNOT Cloud unless the stamp
+  is blind (the default) or you opt in, then set `vernot.receipt_id`, `vernot.stamp_hash`,
+  `vernot.policy_decision` and `vernot.verify_url` on the span. No new dependency.
+- **Claude API tool runs** (TypeScript `vernotClaudeTools` / `runClaudeToolUse`, Python
+  `vernot.anthropic`): each tool call and result is signed into a `Trail` with the tool span's trace
+  and span ids and the `tool_use_id`, and the receipt ids go on the span. Tested with the Anthropic
+  SDK tool runners over a mocked API.
+- **Signed trails for coding agents** (Python): `vernot hooks serve` runs a local daemon that keeps
+  one signed trail per Claude Code or Cursor session from their hooks, and signs Claude Code's
+  `tool_use_id` and `prompt_id` (and a `traceparent`, when present). It never blocks or approves a
+  tool call (no reply carries a permission), resumes a session's file after a restart, and takes only
+  local JSON requests (no `Origin`, a loopback `Host`). Python hooks for the Claude Agent SDK (`VernotClaudeHooks`), PydanticAI
+  (`VernotCapability`) and LiteLLM (`VernotLogger`).
+- **More agent frameworks.** Each signs every tool call and result into a trail, and links the
+  framework's own trace where it has one:
+  - OpenAI Agents SDK: TypeScript `withVernotAgents(..., { tracing })` and
+    `flushAgentsReceiptSpans`; Python `VernotRunHooks` links by default (`link_trace=False` to
+    turn off). Works for Grok through xAI's OpenAI compatible API.
+  - Gemini (Google Gen AI SDK): `vernotGeminiTool` / `runGeminiFunctionCalls` and Python
+    `vernot.gemini` (`pip install "vernot[gemini]"`).
+  - Mastra: `vernotMastraTools` and `flushMastraReceiptSpans`.
+  - Python only: `vernot.strands` (Strands Agents hooks), `vernot.agentcore` (one trail per Bedrock
+    AgentCore session), `vernot.agent_framework` (Microsoft Agent Framework) and
+    `vernot.semantic_kernel`, with extras `strands`, `agentcore`, `agent-framework`,
+    `semantic-kernel`.
+  - LangChain / LangGraph handlers pair calls and results by tool call id, sign LangSmith run ids,
+    LangGraph thread, node and step and the OpenTelemetry ids, and gain `flush()`. PydanticAI
+    `VernotCapability` links records to PydanticAI's `execute_tool` spans. OpenAI Agents and
+    LangChain tool records also sign `vernot.tool_call_id`.
+- `Trail.resume` (TypeScript and Python): continue a saved trail after a restart; the records are
+  verified first (`resume_invalid` if not). `Trail.whenSettled` / `on_settled` report when a
+  background stamp lands.
+- `ephemeralStamper` / `ephemeral_stamper`: blind stamping in the background for short-lived
+  containers and jobs, flushed on shutdown.
+- **SLH-DSA-SHAKE-128f keys** (NQ version 7, `0x18`, spec 8.9): an optional hash-based signature
+  for keys that must not rest on lattices. Python needs `pip install "vernot[slh]"`. Version bytes
+  `0x19` to `0x1B` are reserved for the other SLH-DSA sets and refused by every verifier.
+- **Offline verify with a registry snapshot** (Python, spec 12.4.1, draft): `load_trust` takes
+  a snapshot of the registry's signed key records and revocation feed with a max age, and
+  fail closed when it is too old, dated ahead or does not verify. `vernot verify ... --snapshot
+  <file> --max-age 24h`, and `vernot snapshot pull --trust trust.json --signer <key_id>` saves one
+  (Python CLI). Feed revocations now also apply to attester keys.
+- **Receipts after a key revocation:** `verifyReceipt` and offline `vernot verify --anchors` accept
+  a receipt whose attester or log key was revoked later when a public timestamp anchor (two pinned
+  TSAs) dated its checkpoint before the revocation (spec 10.4). Nothing else is loosened: the log's
+  own time never rescues a receipt, and the refusal codes are unchanged.
+- **Receipt links** (TypeScript): `createReceiptLink` makes a link a sender can mail with a
+  record, so the reader can check the signed receipt in a browser and acknowledge it
+  (`acknowledgeReceiptLink`); the sender reads acks with `listReceiptLinks` or a signed webhook
+  (`verifyAckWebhook` / `readAckWebhook`) and can delete a link (`deleteReceiptLink`).
+  `receiptLinkFooter` returns an email footer (HTML for Gmail and Outlook, plain text, QR code
+  SVG). Links are made on VERNOT Cloud and open on vernot.dev/r/; names in them stay encrypted.
+- **Agents can sign people up for VERNOT Cloud** (`@vernotprotocol/mcp`, off unless `VERNOT_CLOUD=1`
+  or `VERNOT_API_KEY` is set): `vernot_cloud_prices` (plans, or an exact Enterprise quote),
+  `vernot_cloud_signup` (emails the person their sign up link), `vernot_cloud_upgrade` (prepares
+  an upgrade the account owners confirm and pay for in the dashboard) and
+  `vernot_cloud_upgrade_status`. The same steps as a command:
+  `npx @vernotprotocol/mcp cloud signup|prices|upgrade|status|withdraw`. No tool or command takes or
+  prints an API key, and agents never accept terms or pay.
+- `create-vernot-app --email <address> --login` emails the person a sign up link, then signs in
+  from the browser and saves the API key to `.vernot/api-key`.
+- `@vernotprotocol/mcp`: `vernot_receipt_link_create`, `vernot_receipt_link_status` and
+  `vernot_receipt_link_list`, off unless `VERNOT_CLOUD=1` or `VERNOT_API_KEY` is set. No tool takes
+  or returns an API key.
+- `@vernotprotocol/mcp`: `peer remove <key_id>` drops a pinned sender; the next `vernot_verify`
+  refuses that key with `key_unknown`, no restart. `BROWSER-AGENTS.md` covers browser agents.
+- Gateway: `npm run pilot:gateway` runs the design partner checks (three gateways, a local stand-in
+  for the stamp service, outage, replay, tamper and latency) with no Docker and no account;
+  `PILOT.md` walks through it. A Docker Compose demo (`examples/compose.yaml`), arm64 images, a
+  single file build (`npm run build:gateway-sea`) and `npm run smoke:gateway`. New
+  `VERNOT_GATEWAY_STAMP_RETRY_BASE_MS` (`stamp.retryBaseMs`). With in-memory replay state the
+  gateway warns at start-up to run one replica. An out route can set `local: true` so a plugin
+  answers it and nothing goes to a peer; a call no plugin answers gets 501 `route_not_served`.
+- Gateway `doctor` (`node gateway.mjs doctor [--json]`, and `GET /v1/doctor` on a running gateway):
+  checks config, key file, token, Cloud reach (DNS, TCP, TLS), a real blind test stamp, the retry
+  queue, refusals, peers and replay state, and names the exact fix for each failure (secrets
+  masked). `login` signs in from the browser and saves the API key to a 0600 file;
+  `register --remote` registers the gateway key by API. `AGENT-PROMPT.md` is one prompt for a
+  coding agent setting up a gateway.
+- Gateway: when the partner gateway refuses a call, the caller gets 502 `peer_refused` with the
+  partner's reason (`key_unknown`, `replay`, `bad_signature`, ...) instead of `reply_not_signed`.
+- Gateway: a json route's `headers` list carries those request headers (for example x402
+  `X-PAYMENT`) inside the signed message, and brings answer headers of the same names back
+  signed. Never authorization, cookies, framing or `vernot-` headers. Default: none.
+- Gateway: each stamp carries an optional `Vernot-Route` header naming the route (never content),
+  so Cloud receipts show signer and route. A requeued stamp no longer logs twice.
+- Gateway pilot: `pilot/refuse.mjs` sends a partner unsigned, forged, tampered and replayed copies
+  of a signed call and checks each is refused; the pilot runs from the public repo.
+
+### Changed
+
+- `stampTraced` / `stamp_traced` refuse a full (not blind) stamp whose metadata carries
+  `vernot.trace_id` or `vernot.span_id`, with `trace_ids_need_blind`, unless you opt in to sending
+  trace ids to VERNOT Cloud. Blind stamps, the default, are unchanged.
+- The new framework wrappers and the LangChain / LangGraph handlers refuse a full (not blind)
+  stamper when trace ids would go to VERNOT Cloud, unless `allowTraceIdsToCloud` /
+  `allow_trace_ids_to_cloud=True`. PydanticAI drops the ids instead, as before.
+- Cursor hooks: the hooks daemon answers Cursor with `{}` and the docs register it on
+  `afterShellExecution`, `afterFileEdit` and `stop`, so it only records. `vernot hooks cursor` on
+  `beforeShellExecution` exits 1 and Cursor goes on (fail open).
+
+### Fixed
+
+- The browser receipt checker shows a key revoked after a receipt's verified time as a caution,
+  not "Not valid".
+- Python `vernot verify` refuses an option the command does not take, with the same message as
+  TypeScript (exit 2, as before).
+
 ## 0.3.0
 
 No message or receipt format changed: every NQ, SJ and receipt byte is as in 0.2.x, and

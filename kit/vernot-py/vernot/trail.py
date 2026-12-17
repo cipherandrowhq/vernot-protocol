@@ -29,7 +29,7 @@ import secrets
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Hashable, Iterable, Literal, Optional, Union
+from typing import Any, Callable, Hashable, Iterable, Literal, Optional, Union
 
 from .bindings import signed_content
 from .jcs import jcs
@@ -75,6 +75,16 @@ def jsonable(x: Any) -> Any:
     return json.loads(json.dumps(x, default=str, allow_nan=False, ensure_ascii=False))
 
 
+
+def _extra(meta: Optional[dict[str, str]]) -> dict[str, str]:
+    """Caller metadata for a record: string values only, never the trail's own keys."""
+    if not meta:
+        return {}
+    bad = [k for k, v in meta.items() if not isinstance(k, str) or not isinstance(v, str) or k in (TRAIL_KEY, "in_reply_to")]
+    if bad:
+        raise ValueError(f"trail meta: string keys and values only, not {TRAIL_KEY!r} or 'in_reply_to': {bad[:3]}")
+    return dict(meta)
+
 class Trail:
     """Signs and chains an agent's actions. Thread safe: tools that run in parallel are recorded in call order.
 
@@ -109,26 +119,69 @@ class Trail:
         self._sealed = False
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp in ("best_effort", "ends") else None
         self._futures: list[Future] = []
+        self._settle: dict[int, list[Callable[[dict[str, Any]], None]]] = {}  # id(rec) -> callbacks, while its stamp runs
+
+    @classmethod
+    def resume(cls, v: Vernot, source: Union[str, Iterable[dict[str, Any]]], *, verify: bool = True, **kw: Any) -> "Trail":
+        """Continues a trail written earlier, by this process or another (a restart, a crash, a hook that runs
+        as a short-lived process). `source` is the trail file (the path it was written to; new records are
+        appended there) or its records. The chain carries on: same trail id, next sequence number, previous hash.
+
+        Calls with no result yet stay open under their signed id (`trail.open_calls`): record the answer with
+        `trail.result(call_id, output)`. Raises VernotError("resume_invalid") if the records do not verify against
+        `v`'s trusted keys (verify=False skips the check) and ("trail_sealed") if the trail was sealed.
+        One writer at a time: two processes resuming the same trail will fork its chain."""
+        path = source if isinstance(source, str) else None
+        records = load_trail(path) if path else list(source)  # type: ignore[arg-type]
+        if not records:
+            raise VernotError("resume_invalid", "nothing to resume: no records")
+        rep = verify_trail(records, v.resolver, to=kw.get("to")) if verify else None
+        if rep is not None and not rep.ok:
+            raise VernotError("resume_invalid", "; ".join(rep.problems[:3]))
+        recs = sorted(records, key=lambda r: r["seq"])
+        last = recs[-1]
+        msgs = [_decode(r, v) for r in recs]
+        if last["kind"] == "task_result" and ((msgs[-1] or {}).get("metadata", {}).get(TRAIL_KEY) or {}).get("end"):
+            raise VernotError("trail_sealed", "this trail was sealed; start a new one")
+        kw.setdefault("path", path)
+        t = cls(v, trail_id=last["trail"], **kw)
+        t._seq, t._prev = last["seq"] + 1, last["wire_sha256"]
+        if kw.get("keep", True):
+            t.records = recs
+        answered = {(m or {}).get("metadata", {}).get("in_reply_to") for r, m in zip(recs, msgs) if r["kind"] == "tool_result"}
+        for r, m in zip(recs, msgs):
+            if r["kind"] == "tool_call" and m:
+                t._call_wire[m["id"]] = r["wire_sha256"]
+                if m["id"] not in answered:
+                    t._open[m["id"]] = m["id"]
+        return t
+
+    @property
+    def open_calls(self) -> list[str]:
+        """Signed ids of calls with no result yet (after resume, the keys to pass to result())."""
+        with self._lock:
+            return list(self._open.values())
 
     # ─── what the drop-ins call ───────────────────────────────────────────
 
-    def call(self, key: Hashable, name: str, arguments: Any) -> dict[str, Any]:
-        """Records a tool call. `key` is the framework's id for this call, used to pair the result."""
+    def call(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Records a tool call. `key` is the framework's id for this call, used to pair the result.
+        `meta`: extra signed metadata (for example vernot.trace_id and vernot.span_id from vernot.otel)."""
         args = jsonable(arguments)
         if not isinstance(args, dict):
             args = {"input": args}
         vid = fresh_id("call")
-        rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], {}, vid)
+        rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
         with self._lock:
             self._open[key] = vid
         return rec
 
-    def result(self, key: Hashable, output: Any, is_error: bool = False) -> dict[str, Any]:
-        """Records the result of the call recorded under `key`."""
+    def result(self, key: Hashable, output: Any, is_error: bool = False, meta: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Records the result of the call recorded under `key`. `meta`: extra signed metadata, as for call()."""
         with self._lock:
             call_id = self._open.pop(key, "")
         body = {"output": jsonable(output), "isError": bool(is_error)}
-        return self._append("tool_result", body, ["output"], {"in_reply_to": call_id} if call_id else {}, fresh_id("res"))
+        return self._append("tool_result", body, ["output"], {**_extra(meta), **({"in_reply_to": call_id} if call_id else {})}, fresh_id("res"))
 
     def approval(self, key: Hashable, approval: dict[str, Any]) -> dict[str, Any]:
         """Records a person's decision (sign_approval) on the call recorded under `key`, before its result.
@@ -169,6 +222,20 @@ class Trail:
         After it nothing more can be added, and verify_trail reports sealed=True. Without one, a copy
         cut short at the end cannot be told from a trail that simply stopped there."""
         return self._append("task_result", {"trail_end": True}, None, {}, fresh_id("end"), end=True)
+
+    def on_settled(self, rec: dict[str, Any], fn: Callable[[dict[str, Any]], None]) -> None:
+        """Calls fn(rec) once `rec` is final: stamped (or its stamp failed) and written. Right away if it already
+        is (stamp="required", no stamper, or a finished background stamp); else on the stamping thread, before
+        flush() returns. fn must not raise; an exception from it is ignored."""
+        with self._lock:
+            waiting = self._settle.get(id(rec))
+            if waiting is not None:
+                waiting.append(fn)
+                return
+        try:
+            fn(rec)
+        except Exception:
+            pass
 
     def flush(self, timeout: Optional[float] = None) -> None:
         """Waits for background stamps and file writes."""
@@ -238,23 +305,30 @@ class Trail:
                 self._write(rec)
             elif self._pool:
                 stamp_it = self.stamp_mode != "ends" or seq == 0 or end
+                self._settle[id(rec)] = []
                 self._futures.append(self._pool.submit(self._stamp_then_write, rec, stamp_it))
             else:
                 self._write(rec)
             return rec
 
     def _stamp_then_write(self, rec: dict[str, Any], stamp_it: bool = True) -> None:
-        if not stamp_it:
+        try:
+            if stamp_it:
+                try:
+                    out = self.stamper.stamp(from_envelope(rec["envelope"]), signer_public_key=self.v.identity.public_key)  # type: ignore[union-attr]
+                    rec["stamp"] = _stamp_json(out)
+                except Exception as e:  # best effort: a stamp problem never stops the agent
+                    rec["stamp"] = {"status": "error", "reason": str(e)}
             with self._lock:
                 self._write(rec)
-            return
-        try:
-            out = self.stamper.stamp(from_envelope(rec["envelope"]), signer_public_key=self.v.identity.public_key)  # type: ignore[union-attr]
-            rec["stamp"] = _stamp_json(out)
-        except Exception as e:  # best effort: a stamp problem never stops the agent
-            rec["stamp"] = {"status": "error", "reason": str(e)}
-        with self._lock:
-            self._write(rec)
+        finally:
+            with self._lock:
+                fns = self._settle.pop(id(rec), [])
+            for fn in fns:
+                try:
+                    fn(rec)
+                except Exception:
+                    pass
 
     def _write(self, rec: dict[str, Any]) -> None:
         if self.keep:
@@ -264,6 +338,17 @@ class Trail:
                 f.write(json.dumps(rec, separators=(",", ":"), ensure_ascii=False) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
+
+
+def _decode(rec: dict[str, Any], v: Vernot) -> Optional[dict[str, Any]]:
+    """The signed message inside a record (checked against v's keys at the record's own time), or None."""
+    try:
+        ts = parse_ts(rec["signed_at"])
+        env = rec["envelope"]
+        r = verify_envelope(env, VerifyOptions(v.resolver, ReplayGuard(now=lambda: ts), [env.get("key_id", "")]))
+        return r.msg if r.verified else None
+    except Exception:
+        return None
 
 
 def _wire_bytes(env: dict[str, Any]) -> bytes:

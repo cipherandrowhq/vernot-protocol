@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Eine Nachricht eines Batches oder Streams stempeln",
+  "seoTitle": "Eine Nachricht eines VERNOT-Batches oder -Streams stempeln: Stempel-Wires, stampMany und was jede Nachricht kostet",
+  "description": "VERNOT 0.3.0 kann eine einzelne Nachricht eines Batches (NB) oder Streams (NS) als eigene Quittung stempeln. Wie ein Stream-Frame, der keine eigene Signatur hat, attestiert wird und wie stampMany und stamp_many ihn senden.",
+  "summary": "Eine Batch-Nachricht steht bereits für sich. Ein Stream-Frame braucht eine Stempel-Wire, die die Kette trägt, die ein Checkpoint signiert.",
+  "tldr": "<p>Eine Quittung deckt eine Nachricht ab. Eine Batch-Nachricht (NB) ist eine in sich geschlossene Wire und wird wie jede andere gestempelt. Ein Stream-Frame (NS) hat keine eigene Signatur, nur die Hash-Kette, die ein späterer Checkpoint signiert. Der Absender baut deshalb eine Stream-Stempel-Wire (<code>0x15 0x04</code>), die den Checkpoint, den Kettenwert vor dem Frame, den Frame und die Hashes der nachfolgenden Frames enthält. Der Attester prüft die Kette gegen die Checkpoint-Signatur. <code>stampMany</code> (TypeScript) und <code>stamp_many</code> (Python) senden bis zu 100 Wires pro Anfrage. Jede protokollierte Nachricht ist ein abgerechneter Stempel.</p>",
+  "body": "\n<h2>Warum ein Stream-Frame eine eigene Wire braucht</h2>\n<p>Eine Batch-Nachricht (NB) trägt Header, Inklusionspfad, Batch-Signatur und Inhalt, steht also für sich und wird wie jede Wire attestiert. Ein Stream-Frame (NS) tut das nicht. Er hat keine eigene Signatur, nur die Hash-Kette, die ein späterer Checkpoint signiert.</p>\n<p>Um einen Frame zu stempeln, baut der Absender eine Stream-Stempel-Wire, <code>0x15 0x04</code>: den signierten Checkpoint, den Index des Frames, den Kettenwert davor, den Frame-Inhalt und den SHA-256 jedes späteren Frames bis zur Frame-Anzahl des Checkpoints. Ein Frame wird vom ersten Checkpoint auf oder nach ihm abgedeckt.</p>\n\n<h2>Was der Attester prüft</h2>\n<ol>\n<li>Der Schlüssel ist ML-DSA-44, und sein Datensatz führt <code>NS</code> unter seinen Formaten.</li>\n<li>Der SHA-256 des öffentlichen Schlüssels entspricht der Schlüssel-ID des Checkpoints.</li>\n<li>Die Checkpoint-Signatur ist gültig.</li>\n<li>Die aus dem Kettenwert vor dem Frame und den späteren Hashes neu berechnete Kette entspricht der Kette im Checkpoint.</li>\n<li>Der Frame lässt sich dekodieren, ist kein Aktionstyp, und seine Zeit liegt nicht vor dem Start des Streams minus 30 Sekunden.</li>\n</ol>\n<p>Ändern Sie den Frame, seinen Index, einen späteren Frame oder den Checkpoint, schlägt die Kette oder die Signatur fehl. Die Quittung hält Geschichte fest, keine Erlaubnis zu handeln: Sie führt die Replay-Prüfungen und den Stream-Zustand nicht aus.</p>\n\n<h2>Senden</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Bis zu 100 Wires gehen in eine Anfrage, mehr gehen als mehrere Anfragen der Reihe nach und stoppen bei der ersten, die nicht gestempelt wird. Jede neue Nachricht ist ein Stempel, und die Wiederholung einer Nachricht, die VERNOT Cloud schon gestempelt hat, liefert ihre ursprüngliche Quittung zurück.</p>\n\n<h2>Grenzen</h2>\n<ul>\n<li><code>stamp-many</code> ist eine Route von VERNOT Cloud. Der offene Code baut die Wires und prüft nichts zur Abrechnung.</li>\n<li>Bewahren Sie die gestempelten Wires auf. Eine Quittung enthält einen Hash, und ein Stream-Stempel ist nur mit dem Frame prüfbar.</li>\n<li>Testvektoren stehen in <code>test-vectors/vernot-stream-stamp.json</code>. Die Spezifikation ist Abschnitt 10.4.4, der noch ein Entwurf ist.</li>\n</ul>\n<p>Mehr: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">was ein Stempel belegt</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">stempeln, ohne den Agenten zu blockieren</a>.</p>",
+  "faq": [
+    [
+      "Bekommt ein Batch eine Quittung oder eine pro Nachricht?",
+      "Eine pro Nachricht. Jede Nachricht eines Batches oder Streams, die Sie stempeln, ist eine eigene Quittung, und jede protokollierte Nachricht ist ein abgerechneter Stempel."
+    ],
+    [
+      "Warum braucht ein Stream-Frame eine besondere Wire?",
+      "Ein Frame hat keine eigene Signatur. Seine Gültigkeit stammt aus der Hash-Kette, die ein späterer signierter Checkpoint abdeckt. Die Stempel-Wire trägt den Checkpoint und die Kette, damit der Attester den Frame ohne den Rest des Streams prüfen kann."
+    ],
+    [
+      "Wie viele Frames kann eine Stempel-Wire überspannen?",
+      "Der Frame-Index und die Frame-Anzahl des Checkpoints dürfen höchstens um 256 auseinanderliegen. Das ist das Pending-Limit des Stream-Formats."
+    ],
+    [
+      "Was, wenn eine Wire in der Anfrage fehlerhaft ist?",
+      "Die ganze Anfrage wird zuerst geprüft. Eine fehlerhafte Wire oder zu wenig verbleibendes Monatskontingent für alle lehnt die Anfrage ab, und nichts wird gestempelt."
+    ],
+    [
+      "Wird stampMany im Hintergrund in eine Warteschlange gestellt?",
+      "Nein. Ist VERNOT Cloud nicht erreichbar, meldet es unavailable, und Sie senden dieselben Wires erneut."
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "Modellherkunft: welches Modell jede Agentennachricht geschrieben hat",
+  "seoTitle": "Modellherkunft für KI-Agenten: Modell, Version und Prompt-Hash in jede Nachricht signieren",
+  "description": "Ab VERNOT 0.2.0 kann ein Agent Anbieter, Modell-ID, Version und das SHA-256 seiner Prompts in jede Nachricht signieren. Ein Prüfer gleicht jeden Eintrag mit dem freigegebenen Modell und System-Prompt ab. Prompts werden nie mitgeführt.",
+  "summary": "Welches Modell, welche Version, welcher System-Prompt. In jede Nachricht signiert, vom Prüfer kontrolliert, Prompts werden nie gesendet.",
+  "tldr": "<p>Wenn das Verhalten eines Agenten in Frage steht, lautet die erste Frage oft, welches Modell es erzeugt hat und unter welchen Anweisungen. Ab VERNOT 0.2.0 signiert der Agent einen kleinen Modelleintrag in jede Nachricht: Anbieter, Modell-ID, Version und das SHA-256 von Prompt und System-Prompt. Die Prompts selbst werden nie mitgeführt. Ein Prüfer nennt das freigegebene Modell und den freigegebenen System-Prompt, und <code>verifyTrail</code> lehnt jeden Eintrag ab, der nicht passt.</p>",
+  "body": "\n<h2>Was signiert wird</h2>\n<p>Jede Nachricht trägt unter <code>vernot.model</code> einen Eintrag: Anbieter, Modell-ID, eine optionale Version und das SHA-256 von Prompt und System-Prompt. Ein Prompt, der eine Liste von Nachrichten ist, wird in kanonischem JSON (RFC 8785) gehasht.</p>\n\n<h2>Signieren, dann prüfen</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Lief der Agent mit dem freigegebenen Modell und System-Prompt, ist <code>report.ok</code> wahr, und <code>report.models</code> listet, was gesehen wurde. Ändern Sie ein Wort im System-Prompt, und dieselbe Prüfung schlägt mit <code>provenance_mismatch (system_prompt_sha256)</code> fehl. Bei einzelnen Nachrichten ruft der Empfänger nach dem Verifizieren <code>checkProvenance(msg, approved)</code> auf.</p>\n\n<h2>Wo es hilft</h2>\n<ul>\n<li>Ein Finanz- oder Schadenagent, dessen System-Prompt die Regeln enthält: Zeigen Sie, dass jede Aktion unter dem freigegebenen Prompt lief.</li>\n<li>Ein Modell-Upgrade: Der Trail zeigt, welche Einträge von welcher Version stammen.</li>\n<li>Ein Streitfall: Der Partner sieht das Modell und die Prompt-Hashes, nicht die Prompts.</li>\n</ul>\n\n<h2>Grenzen</h2>\n<ul>\n<li>Es hält fest, was der Agent angegeben hat. Ein kompromittierter Agentenschlüssel könnte alles angeben; schützen Sie ihn wie jeden Signaturschlüssel.</li>\n<li>Ein kurzer oder gängiger Prompt lässt sich aus seinem Hash erraten. Halten Sie System-Prompts spezifisch für Sie.</li>\n</ul>\n<p>Siehe auch: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">menschliche Freigaben</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">eine Aktion gegenüber einem Partner belegen</a>.</p>",
+  "faq": [
+    [
+      "Werden Prompts gesendet oder gespeichert?",
+      "Nein. Nur ihr SHA-256 wird signiert. Der Prompt-Text bleibt bei Ihnen."
+    ],
+    [
+      "Kann der Modelleintrag später geändert werden?",
+      "Nein. Er steht in den signierten Metadaten, daher bricht jede Änderung, jedes Hinzufügen oder Entfernen die Signatur des Agenten, und eine Quittung über die Nachricht deckt ihn ebenfalls ab."
+    ],
+    [
+      "Wie sieht eine Abweichung aus?",
+      "verifyTrail meldet provenance_mismatch und nennt das Feld, zum Beispiel system_prompt_sha256, wenn sich der System-Prompt geändert hat."
+    ],
+    [
+      "Belegt es, dass das Modell wirklich lief?",
+      "Nein. Es ist das, was der Schlüssel des Agenten signiert hat. Es belegt, welches Modell der Agent angegeben hat und dass niemand diesen Eintrag danach geändert hat, nicht was beim Anbieter ablief."
+    ],
+    [
+      "Gibt es das in Python?",
+      "Ja: model_provenance, Vernot(model=...), check_provenance und verify_trail(model=...)."
+    ]
+  ]
+}

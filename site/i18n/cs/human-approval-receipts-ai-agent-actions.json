@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Lidská schválení: podepsaný souhlas s jednou přesnou akcí agenta",
+  "seoTitle": "Schvalování člověkem u AI agentů: podepsané, vázané na jedno volání nástroje, kontrolované offline",
+  "description": "Od VERNOT 0.2.0 může člověk podepsat schválení jednoho přesného volání nástroje. Jmenuje agenta, akci a hash toho volání, neobsahuje argumenty ani text poznámky a jde do podepsané stopy agenta. Auditor může vyžadovat jedno u každé platby.",
+  "summary": "Schválení, které jmenuje jedno přesné volání, nelze přenést na jiné a auditor ho může vyžadovat.",
+  "tldr": "<p>„Člověk to schválil“ je obvykle řádek v logu. Od VERNOT 0.2.0 to může být podpis. Klíč schvalovatele podepíše schválení, které jmenuje agenta, akci a SHA-256 přesně toho volání nástroje, které mu bylo ukázáno. Jde do stopy agenta vedle volání. Auditor spustí <code>verifyTrail</code> s politikou, například „každý převod potřebuje schválení od Jany“, a volání, které proběhlo bez něj, selže. Schválení přenesené na jiné volání je odmítnuto.</p>",
+  "body": "\n<h2>Jak zapadá do stopy</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>S přítomným schválením je <code>report.ok</code> true a <code>report.approvals</code> uvádí, kdo které volání schválil. Spusťte stejný převod bez něj a audit ohlásí <code>the tool ran without a verified human approval</code>. Zkuste připojit schválení od Jany k jinému převodu a bude odmítnuto: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Schvalování přes aplikaci</h2>\n<p>Lidé zřídka drží podepisovací klíče přímo. Jana vydá své schvalovací aplikaci udělení s rozsahem <code>approve:...</code>. Aplikace podepisuje za ni, udělení putuje se schválením a auditor zkontroluje obojí. Udělení jednat neumožňuje klíči schvalovat.</p>\n\n<h2>Mimo stopu</h2>\n<p><code>verifyApproval</code> zkontroluje jedno schválení a <code>actionTarget(action, args)</code> sestaví hash ke schválení, když stopa není. Python má totéž: <code>sign_approval</code>, <code>Trail.approval</code> a <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Omezení</h2>\n<ul>\n<li>Podpis dokazuje, že klíč schvalovatele podepsal, ne že člověk četl obrazovku. Klíče schvalovatelů držte za passkey nebo podobným mechanismem.</li>\n<li>Schválení se kontrolují proti klíčům schvalovatelů, které jmenujete. Tento seznam držte ve vlastní politice, ne ve stopě.</li>\n</ul>",
+  "faq": [
+    [
+      "Co schválení obsahuje?",
+      "Id klíče schvalovatele, id klíče agenta, akci, SHA-256 schváleného volání, rozhodnutí, čas, vypršení a volitelně důvod a metodu. Jen hashe: žádné argumenty a žádný text poznámky."
+    ],
+    [
+      "Lze schválení použít pro jiné volání?",
+      "Ne. Jmenuje hash jednoho volání. Připojení k jakémukoli jinému volání je odmítnuto s approval_mismatch."
+    ],
+    [
+      "Může agent schvalovat vlastní akce?",
+      "Ne s udělením jednat. Schvalování vyžaduje udělení, jehož rozsah začíná approve:, takže klíč, který smí jednat, nesmí schvalovat."
+    ],
+    [
+      "Dokazuje to, že člověk stiskl tlačítko?",
+      "Dokazuje, že klíč schvalovatele podepsal. Zda za tím stál člověk, závisí na tom, jak je klíč držen, například za passkey na zařízení té osoby."
+    ],
+    [
+      "Jak dlouho schválení platí?",
+      "Určujete to vy, typicky minuty. Nejvíc může schválení trvat 7 dní."
+    ]
+  ]
+}

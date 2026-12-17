@@ -1,0 +1,7 @@
+# Build context for kit/vernot-gateway/Dockerfile.
+# A Mac's node_modules (darwin binaries) or a single file build must never reach a linux image.
+**/node_modules
+**/dist
+.git
+**/.env
+**/.env.*

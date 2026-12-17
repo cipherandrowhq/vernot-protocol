@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "為批次或串流中的一則訊息蓋戳記",
+  "seoTitle": "為 VERNOT 批次或串流中的一則訊息蓋戳記：戳記 wire、stampMany，以及每則訊息的費用",
+  "description": "VERNOT 0.3.0 可以把批次（NB）或串流（NS）中的一則訊息作為它自己的收據來蓋戳記。沒有自身簽章的串流幀如何被見證，以及 stampMany 和 stamp_many 如何傳送它。",
+  "summary": "批次中的訊息本身就是完整的。串流幀則需要一個攜帶檢查點所簽署的鏈的戳記 wire。",
+  "tldr": "<p>一份收據只涵蓋一則訊息。批次訊息（NB）是一個自包含的 wire，所以和其他 wire 一樣蓋戳記。串流幀（NS）沒有自己的簽章，只有由之後的檢查點簽署的雜湊鏈，所以傳送方要建構一個串流戳記 wire（<code>0x15 0x04</code>），其中帶有檢查點、該幀之前的鏈值、該幀本身，以及其後各幀的雜湊。見證方會對照檢查點的簽章檢查這條鏈。<code>stampMany</code>（TypeScript）和 <code>stamp_many</code>（Python）每次請求最多傳送 100 個 wire。每記錄一則訊息，計費一次戳記。</p>",
+  "body": "\n<h2>為什麼串流幀需要自己的 wire</h2>\n<p>批次訊息（NB）帶有標頭、包含路徑、批次簽章和本文，所以它本身是完整的，可以像任何 wire 一樣被見證。串流幀（NS）則不然。它沒有自己的簽章，只有由之後的檢查點簽署的雜湊鏈。</p>\n<p>要為一個幀蓋戳記，傳送方建構一個串流戳記 wire，<code>0x15 0x04</code>：其中包含已簽署的檢查點、該幀的索引、該幀之前的鏈值、幀本文，以及此後每一幀直到檢查點幀數為止的 SHA-256。一個幀由在它之後（含）的第一個檢查點涵蓋。</p>\n\n<h2>見證方檢查什麼</h2>\n<ol>\n<li>金鑰是 ML-DSA-44，並且它的記錄在格式中列有 <code>NS</code>。</li>\n<li>公開金鑰的 SHA-256 等於檢查點的金鑰 ID。</li>\n<li>檢查點的簽章驗證通過。</li>\n<li>由該幀之前的鏈值和之後各幀的雜湊重新計算出的鏈，等於檢查點中的鏈。</li>\n<li>該幀可以解碼，不是動作類型，並且它的時間不早於串流開始時間減去 30 秒。</li>\n</ol>\n<p>改動該幀、它的索引、之後的某一幀或檢查點，鏈或簽章就會失敗。收據記錄的是歷史，而不是行動的許可：它不會執行重放檢查或串流狀態。</p>\n\n<h2>傳送</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>每次請求最多放 100 個 wire，更多的則依序分成幾次請求傳送，遇到第一個未被蓋戳記的就停止。每則新訊息算一次戳記，重複傳送 VERNOT Cloud 已經蓋過戳記的訊息，會回傳它原來的收據。</p>\n\n<h2>限制</h2>\n<ul>\n<li><code>stamp-many</code> 是 VERNOT Cloud 的路由。開源程式碼負責建構 wire，不檢查任何與計費有關的內容。</li>\n<li>請保留你蓋過戳記的 wire。收據中只有雜湊，串流戳記只有配合該幀才能核對。</li>\n<li>測試向量在 <code>test-vectors/vernot-stream-stamp.json</code>。規格是第 10.4.4 節，目前仍是草案。</li>\n</ul>\n<p>更多：<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳記證明什麼</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">不阻塞代理地蓋戳記</a>.</p>",
+  "faq": [
+    [
+      "一個批次是得到一份收據，還是每則訊息一份？",
+      "每則訊息一份。你蓋戳記的批次或串流中的每則訊息都是它自己的收據，每記錄一則訊息，計費一次戳記。"
+    ],
+    [
+      "為什麼串流幀需要特殊的 wire？",
+      "幀沒有自己的簽章。它的依據是之後已簽署檢查點所涵蓋的雜湊鏈。戳記 wire 攜帶檢查點和鏈，所以見證方無需串流的其餘部分就能檢查這個幀。"
+    ],
+    [
+      "一個戳記 wire 最多能跨多少幀？",
+      "幀索引與檢查點幀數之間最多只能相差 256，這是串流格式的待定（pending）上限。"
+    ],
+    [
+      "如果請求中有一個 wire 有問題怎麼辦？",
+      "整個請求會先被檢查。只要有一個 wire 有問題，或者本月剩餘額度不足以容納全部，請求就會被拒絕，什麼都不會被蓋戳記。"
+    ],
+    [
+      "stampMany 會在背景排隊嗎？",
+      "不會。如果 VERNOT Cloud 無法使用，它會回報 unavailable，你再次傳送同樣的 wire 即可。"
+    ]
+  ]
+}

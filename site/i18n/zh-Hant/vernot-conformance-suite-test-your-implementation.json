@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "VERNOT 的公開一致性測試套件",
+  "seoTitle": "VERNOT 一致性測試套件：以任何語言測試任何實作",
+  "description": "一種案例格式、一個執行器、任何語言。寫一個小轉接器、執行套件，就得到任何人都能重現的結果：哪些領域通過、哪些失敗與原因。TypeScript 參考實作與 Python 套件都通過每個必要領域。",
+  "summary": "開放協定需要任何人都能執行的測試。它在這裡。",
+  "tldr": "<p>VERNOT 一致性套件檢查的是行為，而不只是位元組：給定這些位元組與這些設定，驗證方會做出什麼決定？它涵蓋訊息驗證、Merkle 納入與一致性證明、簽章檢查點、收據標頭與簽章軌跡。寫一個讀取 JSON lines 並回答它們的轉接器，用任何語言都行，執行器就會回報每個領域。兩個參考實作，TypeScript 與 Python，都通過每個必要領域。</p>",
+  "body": "\n<h2>執行它</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>目前的 TypeScript 參考實作：</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Python 套件也通過每個必要領域，只是還沒有提供收據標頭解析器。</p>\n\n<h2>它涵蓋什麼</h2>\n<ul>\n<li><strong>驗證</strong>（必要）：即時模式下的簽章二進位、簽章 JSON 與加密訊息。每個失敗都必須指出規格第 14 節的錯誤碼。</li>\n<li><strong>收據</strong>（必要）：RFC 9162 納入與一致性證明，以及簽章檢查點。</li>\n<li><strong>收據標頭</strong>（建議）：<code>Vernot-Receipt</code> HTTP 標頭。</li>\n<li><strong>軌跡</strong>（建議）：被丟棄、被調換、被編輯與被截斷的紀錄。</li>\n</ul>\n\n<h2>撰寫轉接器</h2>\n<p>執行器啟動您的指令，每行寫入一個 JSON 請求，並每行讀取一個 JSON 回應。以結果、<code>unsupported</code> 或錯誤回答。套件與執行器位於<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">開放儲存庫</a>的 <code>conformance/</code> 之下。</p>",
+  "faq": [
+    [
+      "一致性聲明是什麼意思？",
+      "針對某個版本，每個必要領域都通過。建議領域會被回報，轉接器對它們可以回答不支援。"
+    ],
+    [
+      "我的實作必須用什麼語言？",
+      "任何語言。執行器需要 Node 20 或更新版本；您的轉接器透過 stdin 與 stdout 以 JSON lines 通訊。"
+    ],
+    [
+      "這和測試向量有什麼不同？",
+      "測試向量固定的是位元組。套件檢查的是決定：重放、金鑰狀態、收件者、新鮮度、竄改與框架格式。"
+    ],
+    [
+      "我怎麼知道案例沒有被更動過？",
+      "suite.json 列出每個檔案及其案例數與 SHA-256、協定版本，以及允許的錯誤碼。"
+    ]
+  ]
+}

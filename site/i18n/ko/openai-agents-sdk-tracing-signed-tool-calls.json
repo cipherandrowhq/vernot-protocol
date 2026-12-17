@@ -1,0 +1,31 @@
+{
+ "src": "cac0607948e3",
+ "title": "OpenAI Agents SDK 도구 호출을 위한 서명된 영수증, SDK 자체 트레이스와 연결",
+ "seoTitle": "서명된 VERNOT 영수증을 갖춘 OpenAI Agents SDK 트레이싱",
+ "description": "OpenAI Agents SDK는 모든 실행을 도구마다 function span으로 트레이스합니다. 이제 VERNOT은 trace id와 span id를 각 도구 기록에 서명하고 영수증을 트레이스에 다시 넣습니다.",
+ "summary": "Agents SDK 트레이스는 무엇이 실행되었는지 보여 줍니다. 각 도구 스팬 옆의 서명된 영수증은 이를 여러분의 트레이스를 읽을 수 없는 사람에게도 보여 줍니다.",
+ "tldr": "<p>OpenAI Agents SDK는 각 실행을 스스로 트레이스하며, 도구 호출마다 function span을 만듭니다. <code>VernotRunHooks</code>(Python)와 <code>withVernotAgents</code>(TypeScript)는 이미 모든 도구 호출, 결과, 핸드오프, 최종 답변을 해시 체인으로 연결된 트레일에 서명합니다. 이제 각 도구 기록은 SDK의 trace id와 function span id에도 서명하고, 각 기록은 그 function span 아래에 <code>vernot.receipt</code> 스팬을 트레이스에 추가합니다. 스팬에서 영수증을 찾을 수 있고, 영수증에서 스팬을 찾을 수 있습니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>위치</th><th>내용</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">서명된 각 호출과 결과 안</th><td><code>vernot.openai_trace_id</code>와 <code>vernot.openai_span_id</code>(SDK의 트레이스와 도구의 function span), 그리고 <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">SDK의 트레이스 안</th><td>function span 아래에 기록마다 완료된 커스텀 스팬 <code>vernot.receipt</code>: trail id, 기록의 wire hash, tool call id, 그리고 스탬프된 뒤에는 receipt id와 스탬프 해시</td></tr>\n<tr><th scope=\"row\">Python, 스탬프 필수</th><td>호출이 스탬프되지 않으면 도구가 실행되지 않습니다. 호출의 영수증 스팬은 도구가 실행되기 전에 트레이스에 들어갑니다</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud로 전송되는 것</th><td>블라인드 스탬프: trace id 없음, 도구 인수 없음</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>SDK 트레이스가 이미 보여 주는 것</h2>\n<p>모든 <code>Runner.run</code>은 트레이스를 만들며, 여기에는 agent span, 모델 호출마다 generation span, 도구 호출마다 function span이 있습니다. 엔지니어는 무엇이 실행되었는지 알 수 있습니다. 하지만 고객이나 감사인은 여러분의 트레이스 저장소를 믿지 않고서는 확인할 수 있는 것이 없습니다.</p>\n\n<h2>Python</h2>\n<p class=\"note\">이 헬퍼들은 TypeScript와 Python SDK 소스에 있으며 다음 SDK 릴리스에 포함됩니다. 아직 npm이나 PyPI에는 없으며, 배포된 버전은 0.3.0입니다.</p>\n<pre><code>from agents import Runner\nfrom vernot import Stamper, Vernot\nfrom vernot.openai_agents import VernotRunHooks\n\nv = Vernot(identity, peers)\nhooks = VernotRunHooks(\n    v, stamper=Stamper(api_url, api_key),\n    stamp=&quot;required&quot;,\n)\nresult = await Runner.run(\n    agent, &quot;Quote CHI to DAL&quot;, hooks=hooks)</code></pre>\n<p>SDK는 <code>on_tool_start</code>와 <code>on_tool_end</code>를 도구의 function span 안에서 실행합니다. 훅은 <code>get_current_span()</code>으로 그 스팬을 읽고, 그 trace id와 span id를 호출 기록과 결과 기록에 서명하며, 각 기록이 확정되면 그 아래에 <code>vernot.receipt</code> 커스텀 스팬을 추가합니다. <code>stamp=\"required\"</code>이면 스탬프할 수 없는 호출은 도구가 실행되기 전에 실행을 멈춥니다. 최선 노력(best effort) 스탬프에서는 마지막 영수증 스팬이 기록되도록 <code>hooks.trail.flush()</code>를 호출하세요. 연결을 끄려면 <code>link_trace=False</code>를 전달합니다.</p>\n\n<h2>TypeScript</h2>\n<pre><code>import * as agents from &quot;@openai/agents-core&quot;;\nimport { Runner } from &quot;@openai/agents-core&quot;;\nimport {\n  withVernotAgents, flushAgentsReceiptSpans,\n} from &quot;@vernotprotocol/sdk&quot;;\n\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();\nawait flushAgentsReceiptSpans();</code></pre>\n<p>Runner는 도구 이벤트를 function span 안에서 내보내므로, 래퍼는 <code>tracing</code>으로 전달한 모듈의 <code>getCurrentSpan()</code>으로 그 스팬을 읽고 각 영수증 스팬을 <code>createCustomSpan</code>으로 추가합니다. <code>tracing</code>이 없으면 이전처럼 동작합니다. JS SDK는 이벤트 리스너를 기다리지 않으므로 여기서는 <code>stamp: \"required\"</code>를 사용할 수 없습니다.</p>\n\n<h2>테스트 방법</h2>\n<p>테스트는 실제 Runner, <code>@openai/agents-core</code>와 <code>@openai/agents-openai</code> 0.23.2, Python용 <code>openai-agents</code> 0.27.0을 스크립트된 모델과 모의 VERNOT Cloud로 실행합니다. 기본 exporter 대신 수집용 트레이스 프로세서를 쓰므로 OpenAI로는 아무것도 전송되지 않았고 어떤 모델도 호출되지 않았습니다. 테스트는 각 서명된 기록의 ID가 function span과 일치하는지, 각 영수증 스팬의 부모가 그 스팬인지, receipt id가 기록의 스탬프와 일치하는지, Cloud로 보낸 스탬프가 블라인드이며 trace id를 담지 않는지 확인합니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li>스팬은 증명이 아닙니다. 증명은 서명된 기록과 그 영수증이며, 스팬은 그것을 가리킬 뿐입니다.</li>\n<li>ID를 담는 것은 도구 호출과 결과뿐입니다. 핸드오프와 최종 답변은 ID 없이 서명됩니다.</li>\n<li>트레이스가 어디로 가는지는 SDK 설정에 달려 있습니다. 기본 exporter는 영수증 스팬을 포함해 트레이스를 OpenAI로 보냅니다.</li>\n<li>트레이싱을 끄면 기록은 여전히 서명되지만 ID가 없고, 스팬도 추가되지 않습니다.</li>\n</ul>\n<p>이전 글: <a href=\"/blog/claude-api-managed-agents-opentelemetry-signed-tool-calls.html\">Claude 도구 호출을 위한 서명된 영수증, Claude 트레이스와 연결</a>.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
+ "faq": [
+  [
+   "왜 vernot.trace_id가 아니라 새 키인가요?",
+   "vernot.trace_id와 vernot.span_id는 W3C OpenTelemetry ID(16진수 32자와 16자)를 담습니다. Agents SDK에는 자체 ID(trace_...와 span_...)가 있으므로 별도의 키를 쓰며, 두 종류를 모두 가진 앱은 둘 다 유지합니다."
+  ],
+  [
+   "trace id가 VERNOT Cloud에 전달되나요?",
+   "기본값인 블라인드 스탬프에서는 전달되지 않습니다. 두 래퍼 모두 allowTraceIdsToCloud(Python은 allow_trace_ids_to_cloud=True)를 설정하지 않는 한 전체 메시지를 보내는 stamper를 거부합니다."
+  ],
+  [
+   "트레이스에는 무엇이 들어가나요?",
+   "vernot.receipt 스팬만 들어갑니다: trail id, 기록 종류, wire hash, tool call id, 스탬프 상태, receipt id, 스탬프 해시. 도구 인수나 결과는 들어가지 않습니다."
+  ],
+  [
+   "다른 모델에서도 동작하나요?",
+   "네. 래퍼는 모델이 아니라 runner를 읽습니다. Grok은 xAI의 OpenAI 호환 API로 테스트합니다. Grok 글을 참고하세요."
+  ],
+  [
+   "지금 바로 쓸 수 있나요?",
+   "래퍼는 SDK 소스에 있으며 다음 릴리스에 포함됩니다. npm과 PyPI의 0.3.0에는 아직 없습니다."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "絕不在您的網路路徑上：您的 AI 代理呼叫在 VERNOT 中去哪裡",
+  "seoTitle": "VERNOT 部署模型：程序內 SDK 或您自己的閘道，絕不在您的網路路徑上",
+  "description": "每種 VERNOT 模式中流量去哪裡。Cipher & Row 從不在您的網路路徑上。盲式模式下只有指紋離開您的網路；完整戳記模式下，簽章訊息會送到 VERNOT Cloud。",
+  "summary": "執行 VERNOT 的兩種方式，以及每種方式中究竟什麼會離開您的網路，供安全審查使用。",
+  "tldr": "<p>Cipher &amp; Row 從不在您的網路路徑上。在兩種模式下，您代理的工具呼叫都不會經過我們的伺服器。SDK 在您的應用程式內執行。閘道 sidecar 在您自己的網路內執行，並直接與您的工具通訊。到達 VERNOT Cloud 的，只有您選擇加戳的內容。在盲式模式下，那只是指紋。在完整戳記模式下，簽章訊息本身會被送到 Cloud，所以不要對必須留在內部的內容使用完整模式。</p>",
+  "body": "\n<h2>SDK 模式：在您的應用程式內</h2>\n<p>包裝層（MCP、A2A、LangChain、OpenAI Agents、CrewAI、PydanticAI 等）在您的程序中執行。它們以您的金鑰簽署每則訊息，並請 VERNOT Cloud 加戳。它們加入一個 <code>before_call</code> 掛鉤，讓您自己的程式碼可以拒絕呼叫。它們不會暫緩呼叫、要求審批、終止代理或回滾寫入操作。</p>\n<h2>閘道 sidecar 模式：在您的網路內</h2>\n<p>sidecar 是您在自己的服務旁邊、在您的 VPC 中執行的程序。代理把工具呼叫送到 sidecar，sidecar 再把它們轉送到您的工具或夥伴的閘道。暫緩、審批、緊急停止開關與回滾存在於這裡，也只存在於這裡。工具流量從不經過 Cipher &amp; Row 的基礎設施。</p>\n<p>想在一台機器上看開放的部分，<code>kit/vernot-gateway/examples/compose.yaml</code> 用一行指令就啟動兩個閘道與一個回聲服務，不需要 Cloud。<a href=\"/gateway.html#try\">試試看</a></p>\n<h2>什麼會到達 VERNOT Cloud</h2>\n<ul>\n<li><b>盲式模式：</b>簽署者金鑰 ID、訊息的 64 位元組摘要與簽章。訊息內容留在您的網路內。</li>\n<li><b>完整戳記模式：</b>簽章訊息本身。只對您樂意送到 Cloud 的內容使用它。</li>\n<li><b>已連結的 sidecar：</b>代理報告（次數與決定），讓儀表板能顯示受保護的代理並拉動緊急停止。在設定中加入 <code>cloud</code> 即可開啟。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>管控只適用於經過閘道路由的呼叫。</li>\n<li>已連結的 sidecar 會回報次數，以及被暫緩與被攔截呼叫的路由、工具與原因（盲式模式下為雜湊）。絕不含酬載、金額或收款方。</li>\n<li>僅有內部審查，尚無外部稽核。</li>\n</ul>\n<p>請見<a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">盲式模式</a>與<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">取得 sidecar</a>。</p>",
+  "faq": [
+    [
+      "有任何工具流量經過 Cipher & Row 嗎？",
+      "沒有。在兩種模式下，您的代理都直接呼叫您的工具或夥伴的閘道。只有在加戳、取得收據，以及 sidecar 已連結而要接收它的報告時，才會呼叫 Cloud。"
+    ],
+    [
+      "訊息內容會到達 VERNOT Cloud 嗎？",
+      "盲式模式下不會：只有簽署者金鑰 ID、摘要與簽章會離開。完整戳記模式下，簽章訊息會送到 Cloud。請依訊息可能包含的內容選擇模式。"
+    ],
+    [
+      "sidecar 會讓我的公司具備量子安全嗎？",
+      "不會。它簽署並檢查經過它的呼叫。繞過它的呼叫不受涵蓋。"
+    ]
+  ]
+}

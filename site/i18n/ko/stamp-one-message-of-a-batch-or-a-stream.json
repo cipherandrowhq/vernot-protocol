@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "배치 또는 스트림의 메시지 하나 스탬프하기",
+  "seoTitle": "VERNOT 배치 또는 스트림의 메시지 하나 스탬프하기: 스탬프 wire, stampMany, 메시지당 비용",
+  "description": "VERNOT 0.3.0은 배치(NB) 또는 스트림(NS)의 메시지 하나를 그 자체의 영수증으로 스탬프할 수 있습니다. 자체 서명이 없는 스트림 프레임이 어떻게 증명되는지, 그리고 stampMany와 stamp_many가 이를 어떻게 보내는지 설명합니다.",
+  "summary": "배치 메시지는 그 자체로 완결됩니다. 스트림 프레임에는 체크포인트가 서명하는 체인을 담은 스탬프 wire가 필요합니다.",
+  "tldr": "<p>영수증은 메시지 하나를 다룹니다. 배치 메시지(NB)는 자체로 완결된 wire 하나이므로 다른 wire와 똑같이 스탬프됩니다. 스트림 프레임(NS)은 자체 서명이 없고 나중의 체크포인트가 서명하는 해시 체인만 있으므로, 발신자가 체크포인트, 프레임 직전의 체인 값, 프레임, 그리고 그 뒤 프레임들의 해시를 담은 스트림 스탬프 wire(<code>0x15 0x04</code>)를 만듭니다. 증명자는 체크포인트 서명에 대해 체인을 확인합니다. <code>stampMany</code>(TypeScript)와 <code>stamp_many</code>(Python)는 요청 하나에 wire를 최대 100개까지 보냅니다. 기록된 메시지 하나가 과금되는 스탬프 하나입니다.</p>",
+  "body": "\n<h2>스트림 프레임에 전용 wire가 필요한 이유</h2>\n<p>배치 메시지(NB)는 헤더, 포함 경로, 배치 서명, 본문을 담고 있어 그 자체로 완결되며 다른 wire와 똑같이 증명됩니다. 스트림 프레임(NS)은 그렇지 않습니다. 자체 서명이 없고, 나중의 체크포인트가 서명하는 해시 체인만 있습니다.</p>\n<p>프레임 하나를 스탬프하려면 발신자가 스트림 스탬프 wire <code>0x15 0x04</code>를 만듭니다. 여기에는 서명된 체크포인트, 프레임의 인덱스, 프레임 직전의 체인 값, 프레임 본문, 그리고 체크포인트의 프레임 수까지 이어지는 이후 각 프레임의 SHA-256이 들어 있습니다. 프레임은 그 시점 이후 첫 번째 체크포인트가 다룹니다.</p>\n\n<h2>증명자가 확인하는 것</h2>\n<ol>\n<li>키가 ML-DSA-44이고 그 키 기록의 형식에 <code>NS</code>가 들어 있습니다.</li>\n<li>공개 키의 SHA-256이 체크포인트의 키 ID와 같습니다.</li>\n<li>체크포인트 서명이 검증됩니다.</li>\n<li>프레임 직전의 체인 값과 이후 해시로 다시 계산한 체인이 체크포인트의 체인과 같습니다.</li>\n<li>프레임이 디코딩되고, 액션 유형이 아니며, 그 시각이 스트림 시작 시각에서 30초를 뺀 값보다 이르지 않습니다.</li>\n</ol>\n<p>프레임, 그 인덱스, 이후 프레임, 체크포인트 중 하나라도 바꾸면 체인이나 서명이 실패합니다. 영수증은 이력을 기록할 뿐 행동할 권한을 주지 않습니다. 재전송 검사나 스트림 상태는 실행하지 않습니다.</p>\n\n<h2>보내기</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>요청 하나에 wire를 최대 100개까지 담을 수 있고, 더 많으면 여러 요청으로 순서대로 보내며 스탬프되지 않은 첫 번째 지점에서 멈춥니다. 새 메시지 하나가 스탬프 하나이며, VERNOT Cloud가 이미 스탬프한 메시지를 다시 보내면 원래의 영수증이 반환됩니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li><code>stamp-many</code>는 VERNOT Cloud의 경로입니다. 공개 코드는 wire를 만들 뿐 과금에 관해서는 아무것도 확인하지 않습니다.</li>\n<li>스탬프한 wire를 보관하십시오. 영수증에는 해시만 있고, 스트림 스탬프는 프레임이 있어야만 확인할 수 있습니다.</li>\n<li>테스트 벡터는 <code>test-vectors/vernot-stream-stamp.json</code>에 있습니다. 명세는 10.4.4절이며 아직 초안입니다.</li>\n</ul>\n<p>더 보기: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">스탬프가 증명하는 것</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">에이전트를 막지 않고 스탬프하기</a>.</p>",
+  "faq": [
+    [
+      "배치는 영수증을 하나만 받나요, 메시지마다 받나요?",
+      "메시지마다 받습니다. 스탬프한 배치 또는 스트림의 각 메시지가 그 자체의 영수증이 되며, 기록된 메시지 하나가 과금되는 스탬프 하나입니다."
+    ],
+    [
+      "스트림 프레임에 특별한 wire가 필요한 이유는 무엇인가요?",
+      "프레임에는 자체 서명이 없기 때문입니다. 프레임의 근거는 나중의 서명된 체크포인트가 다루는 해시 체인입니다. 스탬프 wire가 체크포인트와 체인을 담고 있어서, 증명자는 스트림의 나머지 없이도 프레임을 확인할 수 있습니다."
+    ],
+    [
+      "스탬프 wire 하나가 몇 개의 프레임에 걸칠 수 있나요?",
+      "프레임 인덱스와 체크포인트의 프레임 수는 최대 256까지만 차이 날 수 있으며, 이는 스트림 형식의 보류(pending) 한도입니다."
+    ],
+    [
+      "요청 안의 wire 하나가 잘못되면 어떻게 되나요?",
+      "요청 전체가 먼저 검사됩니다. wire 하나라도 잘못되었거나 전부를 처리하기에는 월간 한도가 부족하면 요청이 거부되고 아무것도 스탬프되지 않습니다."
+    ],
+    [
+      "stampMany는 백그라운드에서 대기열에 들어가나요?",
+      "아니요. VERNOT Cloud를 사용할 수 없으면 unavailable로 보고되며, 같은 wire를 다시 보내면 됩니다."
+    ]
+  ]
+}

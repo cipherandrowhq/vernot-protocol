@@ -1,0 +1,31 @@
+{
+  "title": "人工审批：对一个确切智能体操作的签名批准",
+  "seoTitle": "AI 智能体的人在回路审批：签名、绑定到一次工具调用、可离线检查",
+  "description": "从 VERNOT 0.2.0 起，人可以为一次确切的工具调用签署审批。它指明智能体、操作和该调用的哈希，不含参数或备注文本，并写入智能体的签名轨迹。审计人员可以要求每笔付款都有一份。",
+  "summary": "一份指明一个确切调用、无法挪到另一个调用上、审计人员可以要求的审批。",
+  "tldr": "<p>“有人批准了它”通常只是日志中的一行。从 VERNOT 0.2.0 起，它可以是一个签名。审批人的密钥签署一份审批，指明智能体、操作，以及展示给他们的那次工具调用的确切 SHA-256。它与调用一起写入智能体的轨迹。审计人员用一条策略运行 <code>verifyTrail</code>，例如“每笔转账都需要 Jane 的审批”，没有审批就运行的调用会失败。被挪到另一个调用上的审批会被拒绝。</p>",
+  "body": "\n<h2>它如何融入轨迹</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>有了审批，<code>report.ok</code> 为 true，<code>report.approvals</code> 列出谁批准了哪个调用。在没有审批的情况下运行同一笔转账，审计会报告 <code>the tool ran without a verified human approval</code>。试图把 Jane 的审批附到另一笔转账上，就会被拒绝：<code>the approval's target is not this call's wire_sha256</code>。</p>\n\n<h2>通过应用审批</h2>\n<p>人很少直接持有签名密钥。Jane 向她的审批应用发放一份范围为 <code>approve:...</code> 的授权。应用替她签名，授权随审批一起传递，审计人员两者都检查。允许行动的授权，并不让某把密钥可以审批。</p>\n\n<h2>在轨迹之外</h2>\n<p><code>verifyApproval</code> 检查单个审批，没有轨迹时，<code>actionTarget(action, args)</code> 构建要审批的哈希。Python 中有对应的：<code>sign_approval</code>、<code>Trail.approval</code> 和 <code>verify_trail(approvals=...)</code>。</p>\n\n<h2>限制</h2>\n<ul>\n<li>签名证明的是审批人的密钥签了名，而不是有人读过屏幕。请把审批人的密钥放在通行密钥（passkey）或类似机制之后。</li>\n<li>审批是对照您指名的审批人密钥来检查的。请把这份名单放在您自己的策略中，而不是放在轨迹里。</li>\n</ul>",
+  "faq": [
+    [
+      "审批包含什么？",
+      "审批人的密钥 ID、智能体的密钥 ID、操作、被批准调用的 SHA-256、一个决定、一个时间、一个过期时间，以及可选的原因和方式。只有哈希：没有参数，也没有备注文本。"
+    ],
+    [
+      "审批可以重复用于另一个调用吗？",
+      "不可以。它指明的是一个调用的哈希。把它附到任何其他调用上都会以 approval_mismatch 被拒绝。"
+    ],
+    [
+      "智能体可以批准它自己的操作吗？",
+      "用允许行动的授权不行。审批需要范围以 approve: 开头的授权，所以被允许行动的密钥不能审批。"
+    ],
+    [
+      "它能证明有人按下了按钮吗？",
+      "它证明的是审批人的密钥签了名。背后是否有人，取决于该密钥如何保管，例如放在这个人设备上的通行密钥之后。"
+    ],
+    [
+      "审批的有效期多长？",
+      "由您设置，通常是几分钟。一份审批最长可以持续 7 天。"
+    ]
+  ],
+  "src": "20766b3e681a"
+}

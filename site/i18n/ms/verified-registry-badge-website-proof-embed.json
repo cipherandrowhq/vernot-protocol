@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Lencana daftar VERNOT kini memerlukan laman web yang dibuktikan, dan anda boleh meletakkannya di laman anda sendiri",
+  "seoTitle": "Lencana daftar VERNOT: buktikan laman web anda, kemudian benamkan lencana Verified yang hidup",
+  "description": "Cara lencana daftar Cipher & Row berfungsi: terbitkan satu baris di laman web anda untuk membuktikan anda mengawalnya, kemudian salin imej lencana hidup ke laman anda. Ia menjadi kelabu jika semakan mingguan gagal.",
+  "summary": "Penyenaraian dalam daftar Cipher & Row hanya memaparkan lencana Verified selepas pemiliknya membuktikan kawalan ke atas laman web yang disenaraikan. Kemudian imej lencana hidup boleh diletakkan di laman itu.",
+  "tldr": "<p>Sesiapa boleh menyenaraikan organisasi dalam daftar Cipher &amp; Row, jadi nama sahaja tidak membuktikan apa-apa. Lencana Verified kini memerlukan dua lagi perkara selain pelan: anda menerbitkan fail satu baris di <code>/.well-known/vernot-registry.txt</code> pada laman web yang anda senaraikan, dan semakan mingguan, yang mencari fail itu semula, terus lulus. Setelah lencana dipaparkan, papan pemuka memberi anda petikan untuk imej lencana hidup yang dipautkan ke penyenaraian anda. Jika semakan mingguan gagal, imej itu turut menjadi kelabu di laman anda.</p>",
+  "body": "\n<h2>Mengapa bukti</h2>\n<p>Penyenaraian ialah penerangan organisasi itu sendiri. Sebelum perubahan ini, lencana hanya menguji bahawa akaun membayar, kuncinya aktif dan ia telah mengecop baru-baru ini. Ia tidak pernah menguji siapa pemilik nama atau laman web itu. Kini ia menguji.</p>\n<h2>Buktikan laman web anda</h2>\n<ol>\n<li>Dalam papan pemuka, buka <b>Registry listing</b> dan simpan satu laman web.</li>\n<li>Terbitkan baris yang dipaparkan di situ, <code>vernot-registry-verify=&lt;token&gt;</code>, sebagai teks biasa di <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Tekan <b>Check my website</b>. Kami mengambil alamat itu melalui https, tanpa mengikuti ubah hala, dan mencari baris itu.</li>\n</ol>\n<p>Laman web mesti nama domain awam pada port https piawai. API awam memaparkan <code>website_verified</code> bagi setiap penyenaraian, dan lencana hanya dipaparkan untuk laman web yang dibuktikan.</p>\n<h2>Letakkan lencana di laman anda</h2>\n<p>Apabila lencana hidup, halaman penyenaraian memaparkan petikan dalam HTML dan Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Imej dilukis secara hidup daripada keadaan penyenaraian. Ia menyatakan <b>Verified</b> selagi lencana hidup dan <b>Not verified</b> dalam sebarang keadaan lain, contohnya apabila semakan mingguan gagal. Pelayar menyimpannya dalam cache sehingga lima minit.</p>\n<h2>Had</h2>\n<ul>\n<li>Semakan mingguan mengambil fail bukti semula. Jika baris itu hilang, semakan gagal dan lencana menjadi kelabu sehingga semakan kemudian menemuinya. Laman web yang tidak menjawab pada minggu itu mengekalkan keputusan terakhirnya.</li>\n<li>Lencana ialah produk Cipher &amp; Row, bukan tanda protokol VERNOT.</li>\n<li>Tiada sesiapa di luar Cipher &amp; Row telah mengaudit ini.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/badge.html\">halaman lencana</a> dan <a href=\"https://cipherandrow.com/agent-registry.html\">daftar</a>.</p>",
+  "faq": [
+    [
+      "Apakah maksud lencana Verified?",
+      "Organisasi memegang pelan lencana atau lulus semakan integrasi, ia membuktikan ia mengawal laman web pada penyenaraiannya, dan semakan mingguan Cipher & Row terhadap kunci dan cop terbarunya lulus. Ia bukan pensijilan dan bukan audit keselamatan."
+    ],
+    [
+      "Bagaimana saya membuktikan laman web saya?",
+      "Simpan penyenaraian anda dengan satu laman web. Papan pemuka memaparkan satu baris, vernot-registry-verify= diikuti token. Terbitkan sebagai teks biasa di /.well-known/vernot-registry.txt pada laman web itu, kemudian tekan Check my website. Menukar laman web bermakna membuktikannya semula."
+    ],
+    [
+      "Bolehkah seseorang menyalin lencana saya ke laman lain?",
+      "Mereka boleh menyalin imej, tetapi ia dipautkan ke penyenaraian anda, yang menamakan laman web yang dibuktikan, dan ia menjadi kelabu apabila semakan anda gagal. Pengunjung boleh membandingkan laman yang sedang dilihat dengan hos pada penyenaraian."
+    ],
+    [
+      "Adakah imej lencana memaparkan nama organisasi saya?",
+      "Tidak. Imej ialah teks tetap, Verified atau Not verified, jadi tiada apa daripada penyenaraian boleh disuntik ke dalamnya."
+    ]
+  ]
+}

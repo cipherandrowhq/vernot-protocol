@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Le visualiseur de reçus : voir ce qu'un agent IA a fait, sans code",
+  "seoTitle": "Visualiseur de reçus VERNOT : ouvrir dans le navigateur la trace signée d'un agent IA",
+  "description": "Ouvrez dans le navigateur une trace VERNOT, une approbation ou un message signé et lisez-la en clair : chaque étape, qui a approuvé, quel modèle a tourné, et si chaque signature tient. Rien n'est envoyé.",
+  "summary": "Pour la personne qui doit lire la trace, pas écrire le code.",
+  "tldr": "<p>Une trace signée est une preuve, mais c'est un fichier d'enregistrements que la plupart des gens ne savent pas lire. Le <a href=\"/receipts.html\">visualiseur de reçus</a> de vernot.dev ouvre une trace, une approbation ou un seul message signé et l'explique : chaque étape de l'agent, l'approbation ou le refus de chaque personne, le modèle avec lequel l'agent a signé, et si les signatures, l'ordre et l'enregistrement de clôture tiennent. La vérification se fait dans votre navigateur et le fichier n'est jamais envoyé.</p>",
+  "body": "\n<h2>Ce qu'il montre</h2>\n<ul>\n<li><strong>Qui a fait quoi.</strong> Chaque étape signée dans l'ordre : les outils utilisés, ce qui est revenu, et la réponse.</li>\n<li><strong>Qui a approuvé.</strong> Chaque oui ou non, la façon dont la personne l'a confirmé, et l'unique action qu'il couvre.</li>\n<li><strong>Quel modèle.</strong> Le modèle et la version signés dans chaque étape. Les prompts n'apparaissent que sous forme d'empreintes.</li>\n<li><strong>Si cela tient.</strong> Chaque signature, l'ordre, un enregistrement de clôture prouvant que rien n'a été coupé, et les reçus quand ils sont joints.</li>\n</ul>\n\n<h2>Essayer les exemples</h2>\n<p>La page en propose cinq : un paiement approuvé, une trace modifiée après la signature, un outil exécuté après un non, une trace sans sa fin, et une approbation seule. Chacun montre ce que sont une réussite et un échec.</p>\n\n<h2>Pour les développeurs</h2>\n<p>Le visualiseur applique les mêmes vérifications que <code>verifyTrail</code> dans le SDK. Pour examiner un message en détail, utilisez le <a href=\"/checker.html\">vérificateur</a>.</p>",
+  "faq": [
+    [
+      "Mon fichier est-il envoyé ?",
+      "Non. La vérification s'exécute dans votre navigateur. Seuls les identifiants de clé sont consultés, et un lien de partage garde le fichier après le #, que les navigateurs n'envoient pas."
+    ],
+    [
+      "Que peut-il ouvrir ?",
+      "Un fichier de trace (un enregistrement par ligne), un lot JSON avec enregistrements et clés, une approbation, ou un message signé en hexadécimal ou en base64."
+    ],
+    [
+      "Montre-t-il les valeurs masquées ?",
+      "Non. Les valeurs que l'agent n'a signées que sous forme d'empreintes restent masquées."
+    ],
+    [
+      "Puis-je vérifier avec ma propre clé ?",
+      "Oui. Collez une clé publique ML-DSA-44 pour vérifier une trace avant l'enregistrement de sa clé. Une clé épinglée n'a pas de statut de révocation."
+    ]
+  ]
+}

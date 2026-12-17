@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Orazítkujte jednu zprávu z dávky nebo streamu",
+  "seoTitle": "Razítkování jedné zprávy z dávky nebo streamu VERNOT: stamp wire, stampMany a kolik stojí každá zpráva",
+  "description": "VERNOT 0.3.0 umí orazítkovat jednu zprávu z dávky (NB) nebo streamu (NS) jako samostatný doklad. Jak se attestuje snímek streamu, který nemá vlastní podpis, a jak ho posílají stampMany a stamp_many.",
+  "summary": "Zpráva z dávky už stojí sama. Snímek streamu potřebuje stamp wire s řetězcem, který podepisuje checkpoint.",
+  "tldr": "<p>Doklad kryje jednu zprávu. Zpráva z dávky (NB) je jedno samostatné wire, takže se razítkuje jako každé jiné. Snímek streamu (NS) nemá vlastní podpis, jen řetěz hashů, který podepisuje pozdější checkpoint, proto odesílatel sestaví stamp wire streamu (<code>0x15 0x04</code>): nese checkpoint, hodnotu řetězu před snímkem, snímek a hashe následujících snímků. Attester zkontroluje řetěz proti podpisu checkpointu. <code>stampMany</code> (TypeScript) a <code>stamp_many</code> (Python) pošlou až 100 wire v jedné žádosti. Každá zalogovaná zpráva je jedno účtované razítko.</p>",
+  "body": "\n<h2>Proč snímek streamu potřebuje vlastní wire</h2>\n<p>Zpráva z dávky (NB) nese hlavičku, cestu zařazení, podpis dávky a tělo, takže stojí sama a attestuje se jako jakékoli wire. Snímek streamu (NS) ne. Nemá vlastní podpis, jen řetěz hashů, který podepisuje pozdější checkpoint.</p>\n<p>Aby odesílatel orazítkoval jeden snímek, sestaví stamp wire streamu, <code>0x15 0x04</code>: podepsaný checkpoint, index snímku, hodnotu řetězu před ním, tělo snímku a SHA-256 každého pozdějšího snímku až do počtu snímků v checkpointu. Snímek kryje první checkpoint, který je na něm nebo po něm.</p>\n\n<h2>Co attester kontroluje</h2>\n<ol>\n<li>Klíč je ML-DSA-44 a jeho záznam uvádí mezi formáty <code>NS</code>.</li>\n<li>SHA-256 veřejného klíče se rovná id klíče v checkpointu.</li>\n<li>Podpis checkpointu je platný.</li>\n<li>Řetěz přepočítaný z hodnoty před snímkem a z hashů pozdějších snímků se rovná řetězu v checkpointu.</li>\n<li>Snímek se dekóduje, není typem akce a jeho čas není dřívější než začátek streamu minus 30 sekund.</li>\n</ol>\n<p>Změňte snímek, jeho index, pozdější snímek nebo checkpoint a řetěz nebo podpis selže. Doklad zaznamenává historii, ne oprávnění jednat: nespouští kontroly opakování ani stav streamu.</p>\n\n<h2>Odeslání</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Do jedné žádosti jde až 100 wire, další jdou jako několik žádostí za sebou a zastaví se u první, která není orazítkována. Každá nová zpráva je jedno razítko a opakování zprávy, kterou VERNOT Cloud už orazítkoval, vrátí původní doklad.</p>\n\n<h2>Omezení</h2>\n<ul>\n<li><code>stamp-many</code> je trasa VERNOT Cloud. Otevřený kód wire sestaví a o účtování nic nekontroluje.</li>\n<li>Uschovejte wire, která razítkujete. Doklad obsahuje hash a razítko streamu lze zkontrolovat jen se snímkem.</li>\n<li>Testovací vektory jsou v <code>test-vectors/vernot-stream-stamp.json</code>. Specifikace je oddíl 10.4.4, který je stále koncept.</li>\n</ul>\n<p>Více: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">co razítko dokazuje</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">razítkování bez blokování agenta</a>.</p>",
+  "faq": [
+    [
+      "Dostane dávka jeden doklad, nebo jeden na zprávu?",
+      "Jeden na zprávu. Každá orazítkovaná zpráva z dávky nebo streamu je samostatný doklad a každá zalogovaná zpráva je jedno účtované razítko."
+    ],
+    [
+      "Proč snímek streamu potřebuje zvláštní wire?",
+      "Snímek nemá vlastní podpis. Jeho autoritou je řetěz hashů, který kryje pozdější podepsaný checkpoint. Stamp wire nese checkpoint a řetěz, aby attester ověřil snímek bez zbytku streamu."
+    ],
+    [
+      "Kolik snímků může jedno stamp wire pokrýt?",
+      "Index snímku a počet snímků v checkpointu se smí lišit nejvýše o 256, což je limit čekajících snímků formátu streamu."
+    ],
+    [
+      "Co když je jedno wire v žádosti špatné?",
+      "Nejdřív se zkontroluje celá žádost. Jedno špatné wire nebo příliš málo zbývajícího měsíčního limitu pro všechna wire žádost odmítne a nic se neorazítkuje."
+    ],
+    [
+      "Řadí se stampMany na pozadí do fronty?",
+      "Ne. Když je VERNOT Cloud nedostupný, ohlásí nedostupnost a stejná wire pošlete znovu."
+    ]
+  ]
+}

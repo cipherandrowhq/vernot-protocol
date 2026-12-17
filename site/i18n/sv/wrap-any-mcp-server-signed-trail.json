@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Linda in vilken MCP-server som helst med ett kommando och få ett signerat spår",
+ "seoTitle": "MCP-granskningslogg med ett kommando: linda in vilken MCP-server som helst med ett signerat spår",
+ "description": "Sätt ett kommando framför vilken stdio-MCP-server som helst så hamnar varje verktygsanrop och resultat i ett signerat, hashkedjat spår på din dator. Inga kodändringar. Observera först, kräv signaturer när du är redo.",
+ "summary": "Inga kodändringar och ingen nyckelinstallation: ett signerat underlag över varje verktygsanrop, en lokal visare, delbara spår och ett frivilligt tvingande läge.",
+ "tldr": "<p>Sätt <code>npx @vernotprotocol/mcp run --</code> framför kommandot som startar vilken stdio-MCP-server som helst. Din agent fungerar som förut, och varje <code>tools/call</code> och resultat hamnar i ett hashkedjat spår på din dator, signerat med ML-DSA-44. En lokal visare visar spåret och kontrollerar varje länk. Du kan dela ett spår med värdena borttagna. När du är redo avvisar <code>--enforce</code> varje verktygsanrop som inte är signerat av en nyckel du listat.</p>",
+ "body": "\n<h2>Ett kommando</h2>\n<p>För Claude Code ser det ut så här när man lägger till en filsystemserver med ett spår:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Andra klienter tar samma kommando i sin MCP-konfiguration. En signeringsnyckel skapas vid första användningen, och spår hamnar i <code>~/.vernot/trails/</code> med filrättigheter som bara tillåter ägaren. Spår innehåller verktygsargument och utdata, så behandla dem som loggar med data i.</p>\n\n<h2>Vad du får</h2>\n<ul>\n<li><b>Ett signerat spår.</b> Varje anrop och resultat, varje post signerad och kedjad till den föregående, så att en redigerad eller borttagen post syns.</li>\n<li><b>En visare.</b> <code>npx @vernotprotocol/mcp trail</code> öppnar en sida på 127.0.0.1 med anrop, resultat, fel och tider, vilka anrop som var osignerade och en fullständig kedjekontroll.</li>\n<li><b>Delbara spår.</b> <code>export</code> skriver ett spår med värdena borttagna; <code>verify --key-id</code> kontrollerar det och fäster vems nyckel som signerade det.</li>\n<li><b>En demo.</b> <code>npx @vernotprotocol/mcp demo</code> körs på under en minut: ett ändrat argument, en vänd bit, en återuppspelning, ett förfalskat svar, en borttagen signatur och ett redigerat spår fångas alla.</li>\n</ul>\n\n<h2>Från att observera till att tvinga</h2>\n<p>Observationsläget blockerar ingenting. Spåret markerar vilka anrop som kom osignerade, vilket är vad tvingande läge skulle ha avvisat. När de är borta lägger du till <code>--enforce --peers peers.json</code>: ett verktygsanrop behöver då en giltig VERNOT-signatur från en listad nyckel, annars får det ett JSON-RPC-fel och når aldrig servern. Posten skrivs innan anropet går igenom. Om du förvarar nycklar i AWS KMS signerar <code>--kms aws:&lt;key&gt;</code> där i stället.</p>\n\n<h2>Relaterat</h2>\n<p>Att signera själva verktygslistan behandlas i <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP tool poisoning och rug pulls</a>. För HTTP-servrar och A2A, se <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Signera MCP- och A2A-trafik</a>.</p>\n<p class=\"small\">VERNOT är ännu inte version 1.0 och har bara granskats internt, ingen extern granskning. Det signerar med ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Måste jag ändra min MCP-servers eller klients kod?",
+   "Nej. Du ändrar kommandot i din klients MCP-konfiguration. Omslaget sitter mellan klienten och servern över stdio. I standardläget för observation släpper det igenom trafiken byte för byte."
+  ],
+  [
+   "Vems signatur finns på spåret?",
+   "I observationsläge omslagets egen nyckel, skapad vid första körningen i ~/.vernot/identity.json. Det visar vad som passerade genom omslaget och att spåret inte redigerats senare. Det visar inte vilken agent som skickade varje anrop. För det signerar agenten sina anrop och du slår på --enforce."
+  ],
+  [
+   "Kan jag dela ett spår utan att dela mina data?",
+   "Ja. Spåret signerar en saltad SHA-256-digest av varje argument och utdata, och sparar värdena bredvid. Export tar bort värdena som standard, och signaturerna går fortfarande att kontrollera. Saltet hindrar någon från att bekräfta ett gissat värde mot en digest."
+  ],
+  [
+   "Vad täcker det inte ännu?",
+   "Bara stdio-servrar; HTTP-servrar (Streamable) går via gatewayn. tools/call och dess resultat registreras och kontrolleras, och en signerad tools/list får en signerad lista tillbaka; andra metoder passerar osignerade. En Python-version (uvx) av run och stämpling av spårposter i kvittologgen är inte byggda ännu."
+  ]
+ ]
+}

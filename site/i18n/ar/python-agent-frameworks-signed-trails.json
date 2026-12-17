@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "مسارات موقّعة لـ OpenAI Agents وCrewAI وGoogle ADK وLlamaIndex وAutoGen وVercel AI SDK",
+  "seoTitle": "وقّع استدعاءات أدوات وكلاء الذكاء الاصطناعي في OpenAI Agents SDK وCrewAI وGoogle ADK وLlamaIndex وAutoGen وVercel AI SDK",
+  "description": "سطر واحد لكل إطار: يوقّع مفتاح ML-DSA-44 الخاص بالوكيل كل استدعاء أداة ونتيجة وجواب نهائي، ويسلسلها، ويختمها اختياريًا. أغلفة Python لـ OpenAI Agents وCrewAI وGoogle ADK وLlamaIndex وAutoGen وLangChain؛ وTypeScript لـ Vercel AI SDK.",
+  "summary": "احتفظ بإطارك. أضف سطرًا واحدًا فيُوقَّع كل استدعاء أداة.",
+  "tldr": "<p>منذ VERNOT 0.2.0 يضم Python SDK أغلفة بسطر واحد لـ OpenAI Agents SDK وCrewAI وGoogle Agent Development Kit وLlamaIndex وAutoGen وLangChain، ويضيف TypeScript SDK الإطار Vercel AI SDK. يسجّل كل منها كل استدعاء أداة ونتيجة وجواب نهائي كسجل مسار موقّع ومسلسل. ومع <code>stamp=\"required\"</code> يمنع معظمها تشغيل أداة إذا تعذّر ختم استدعائها.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>يكتب كل منها صيغة المسار الموقّعة نفسها، فيُفحص مسار من أي إطار بـ <code>verify_trail</code>. وhooks في CrewAI على مستوى العملية كلها: ما دامت مثبّتة ترى كل crew في العملية.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>يُغلَّف <code>execute</code> لكل أداة، فيُوقَّع الاستدعاء قبل أن تعمل الأداة. والأدوات التي لا تحتوي <code>execute</code> تمرّ كما هي.</p>\n\n<h2>ما الذي يُوقَّع</h2>\n<ul>\n<li>كل استدعاء أداة ووسائطه، وكل نتيجة أو خطأ، وعمليات التسليم حيث يوفرها الإطار، والجواب النهائي.</li>\n<li>يسمّي كل سجل السجل السابق بتجزئته، فيظهر أي سجل محذوف أو معاد ترتيبه.</li>\n<li>أضف <code>redactable=True</code> لتوقيع الملخصات بدل القيم، كما في <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">التدقيق دون PII</a>.</li>\n</ul>\n<p>ابدأ بـ <code>pip install vernot</code> أو <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "أي الأطر؟",
+      "Python: OpenAI Agents SDK وCrewAI وGoogle ADK وLlamaIndex وAutoGen AgentChat 0.4 وما بعده، وLangChain وLangGraph. وTypeScript: Vercel AI SDK v5 وما بعده، وLangChain.js وOpenAI Agents SDK."
+    ],
+    [
+      "هل أغيّر كود وكيلي؟",
+      "لا. كل غلاف هو hook أو plugin أو callback أو غلاف أداة يدعمه الإطار أصلًا."
+    ],
+    [
+      "هل يستطيع منع أداة من العمل؟",
+      "نعم، مع stamp=\"required\"، في كل غلاف عدا AutoGen. يُسجَّل AutoGen من تدفق رسائله، وهو لا يستطيع إيقاف أداة قبل أن تعمل؛ غلّف دوال الأدوات بـ signed_tool لذلك."
+    ],
+    [
+      "كيف أفحص مسارًا؟",
+      "verify_trail في Python أو verifyTrail في TypeScript، دون اتصال، بالمفتاح العام للوكيل."
+    ]
+  ]
+}

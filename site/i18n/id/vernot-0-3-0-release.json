@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: stempel batch dan stream, pemeriksaan saksi, dan verify yang lebih ketat",
+  "seoTitle": "Rilis VERNOT 0.3.0: stempel batch dan stream, saksi dan monitor, verify offline, empat panggilan lebih ketat",
+  "description": "VERNOT 0.3.0 tersedia di npm dan PyPI. Rilis ini menambahkan stempel untuk satu pesan dari batch atau stream, pemeriksaan saksi dan monitor opsional untuk log receipt, perintah Python vernot verify, dan stempel yang aman diulang. Empat panggilan kini menolak input yang diterima 0.2.x.",
+  "summary": "Tidak ada format pesan atau receipt yang berubah. Empat panggilan menjadi lebih ketat, dan log receipt kini dapat diperiksa untuk tampilan terpecah.",
+  "tldr": "<p>VERNOT 0.3.0 dipublikasikan di npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) dan PyPI (<code>vernot</code>). Rilis ini tidak mengubah format pesan atau receipt apa pun, dan setiap receipt yang diterbitkan sebelumnya tetap dapat diverifikasi. Rilis ini menambahkan stempel untuk satu pesan dari batch atau stream, pemeriksaan saksi dan monitor opsional untuk log receipt, perintah Python <code>vernot verify</code>, dan <code>Idempotency-Key</code> agar stempel yang diulang hanya ditagih sekali. Empat panggilan kini menolak input yang diterima 0.2.x, jadi baca catatan upgrade lebih dulu.</p>",
+  "body": "\n<h2>Yang baru</h2>\n<ul>\n<li><b>Stempel batch dan stream.</b> Beri stempel satu pesan dari batch atau stream sebagai receipt-nya sendiri. Lihat <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">memberi stempel satu pesan dari batch atau stream</a>.</li>\n<li><b>Pemeriksaan saksi dan monitor, opsional.</b> Saksi menandatangani bersama checkpoint log receipt hanya jika masing-masing melanjutkan yang sebelumnya, dan monitor melaporkan dua tampilan berbeda dari ukuran log yang sama. Lihat <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">menangkap tampilan terpecah pada log receipt</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Memeriksa receipt secara offline dari file yang Anda simpan. Lihat <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">verifikasi tanpa VERNOT Cloud</a>.</li>\n<li><b>Stempel yang aman diulang.</b> Stempel yang diulang setelah jawaban hilang, atau ditandatangani lagi setelah crash, hanya ditagih sekali.</li>\n<li><b>Log wire dan antrean gateway.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> menambahkan setiap wire yang distempel ke file milik Anda, dan stempel yang gagal karena VERNOT Cloud sedang sibuk dicoba ulang di latar belakang.</li>\n</ul>\n\n<h2>Yang menjadi lebih ketat</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Panggilan</th><th scope=\"col\">Sekarang</th></tr></thead><tbody>\n<tr><td>Stempel buta untuk pesan dengan id ringkas 48 bit</td><td>Ditolak dengan <code>blind_low_entropy_id</code>. Digest buta dari pesan yang mudah ditebak juga mudah ditebak. Id bawaan SDK membawa 128 bit acak</td></tr>\n<tr><td>Integer TypeScript di atas 2^53 - 1</td><td>Ditolak dengan <code>not_ijson</code>, tidak lagi dibulatkan. Kirim hitungan dan id 64 bit sebagai string desimal</td></tr>\n<tr><td>String masalah trail</td><td>Diawali dengan kode (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Cocokkan berdasarkan kode</td></tr>\n<tr><td><code>verify</code> tanpa pengirim yang disebutkan</td><td>Mengembalikan <code>verified: false</code> dengan <code>sender_mismatch</code>. Berikan <code>from</code>, atau <code>anySender: true</code> untuk relay, yang terverifikasi tetapi tidak pernah dapat ditindaklanjuti</td></tr>\n</tbody></table></div>\n<p>Langkah-langkahnya ada di <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>, dan setiap perubahan ada di <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">changelog</a>.</p>\n\n<h2>Yang tidak berubah</h2>\n<p>Tidak ada byte NQ, SJ, atau receipt yang berubah, dan vektor format yang dibekukan tetap sama. Penagihan masih menghitung permintaan stempel, dan waktu sebuah stempel adalah saat VERNOT Cloud pertama kali melihat pesan, bukan saat pekerjaan berjalan. Lihat <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">apa yang dibuktikan stempel</a>.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar.</p>",
+  "faq": [
+    [
+      "Apakah saya harus upgrade?",
+      "Tidak. Tidak ada yang sudah terverifikasi akan berhenti terverifikasi, dan tidak ada format wire yang berubah. Upgrade untuk fitur baru, atau saat Anda ingin pemeriksaan yang lebih ketat."
+    ],
+    [
+      "Apa yang rusak saat upgrade dari 0.2.x?",
+      "Empat panggilan menolak input yang dulu diterima: stempel buta untuk pesan dengan id 48 bit yang mudah ditebak (blind_low_entropy_id), integer TypeScript di atas 2^53 - 1 (not_ijson), string masalah trail yang kini diawali kode, dan verify tanpa pengirim yang disebutkan (sender_mismatch). Sebagian besar kode tidak perlu diubah."
+    ],
+    [
+      "Apakah ada perintah vernot untuk TypeScript?",
+      "Tidak. Perintah vernot verify ada di paket Python. Di TypeScript, verifyReceipt memeriksa satu receipt."
+    ],
+    [
+      "Apakah VERNOT sudah 1.0?",
+      "Belum. VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar."
+    ]
+  ]
+}

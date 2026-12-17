@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "從 SDK 的 before_call 掛鉤到閘道 sidecar：何時該搬過去",
+  "seoTitle": "VERNOT before_call 掛鉤與閘道 sidecar：您的代理何時需要暫緩、審批、停止與回滾",
+  "description": "從免費的 SDK 與它的 before_call 掛鉤開始。當您需要暫緩、審批、緊急停止開關或回滾時，再搬到閘道 sidecar。什麼不變，什麼要改。",
+  "summary": "從在您的應用程式中簽章，到在閘道中強制執行的一條簡短路徑。",
+  "tldr": "<p>從 SDK 開始：簽署並加戳每次工具呼叫，並用 <code>before_call(name, args)</code>，以您自己的程式碼拒絕呼叫。當您需要暫緩、簽章審批、緊急停止開關或回滾時，把強制執行搬到閘道 sidecar。這些管控只存在於閘道中，不在 SDK 裡。搬移改變的是代理把呼叫送到哪裡；您的金鑰與戳記都會沿用。</p>",
+  "body": "\n<h2>1. 從 SDK 開始</h2>\n<p>安裝您的框架的包裝層並簽署每次呼叫。對於幾行就能寫完的規則，例如依名稱拒絕某個工具，請使用 <code>before_call</code>。</p>\n<h2>2. 以觀察模式執行 sidecar</h2>\n<p>從<b>代理管控</b>、<b>取得 sidecar</b> 下載它，以 <code>watch</code> 預設組合啟動，並讓一個代理經過它。觀察模式會做判斷並記錄，但不攔截任何東西，所以您能看到各項管控會做什麼。</p>\n<h2>3. 讓代理指向閘道</h2>\n<p>代理帶著它的權杖與 <code>vernot-session</code> 標頭，連線到 sidecar 上的 <code>/out/&lt;route&gt;</code>。保留靜態標頭的 MCP 用戶端，可以改把工作階段與審批 ID 放在 <code>params._meta</code> 中送出。</p>\n<h2>4. 切換到強制執行</h2>\n<p>更換預設組合，依作用類別列出您的工具，指定審批人，並用 <code>vernot-gateway revoke</code> 測試緊急停止。核心管控包含在每個方案中。回滾轉接器、自有金鑰與 API 簽章是付費的部分。</p>\n<h2>限制</h2>\n<ul>\n<li>除非您設定 <code>undo.rollback</code>，否則倒回是關閉的，而且只涵蓋經過 sidecar 路由、受支援的 GitHub、Slack、Linear 與 HubSpot 寫入（Postgres 要在程式碼中）。暫緩是 10 到 60 秒。沒有一鍵復原。</li>\n<li>繞過閘道的呼叫不受管控。</li>\n<li>僅有內部審查，尚無外部稽核。</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">取得 sidecar</a></p>",
+  "faq": [
+    [
+      "before_call 能暫緩呼叫等待審批嗎？",
+      "不能。它執行的是您自己的程式碼，並可以透過擲出例外或回傳拒絕來拒絕呼叫。暫緩、審批、停止與回滾是閘道的功能。"
+    ],
+    [
+      "有從 before_call 到 sidecar 的現成轉接器嗎？",
+      "沒有。目前您要讓代理或它的工具指向 sidecar 的 /out 路由。不要指望 before_call 替您呼叫 sidecar。"
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "2분 만에 서명하는 에이전트: npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app: 명령 한 줄로 만드는 동작하는 VERNOT 에이전트, TypeScript 또는 Python",
+  "description": "명령 한 줄로 작은 에이전트를 만듭니다. 이 에이전트는 도구 호출, 결과, 마감 기록을 ML-DSA-44로 서명하고, 공개 키만으로 트레일을 오프라인에서 확인하며, 값 하나가 바뀐 사본은 거부합니다. 계정이 필요 없습니다.",
+  "summary": "명령 한 줄과 npm start 한 번이면 서명되고 확인된 에이전트 트레일이 내 컴퓨터에 생깁니다.",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code>는 작은 TypeScript 프로젝트를 만듭니다(Python은 <code>--python</code>을 추가). <code>npm start</code>를 실행하면 에이전트의 키를 만들고, 도구 호출, 결과, 마감 기록에 서명하고, 공개 키만으로 트레일을 오프라인에서 확인한 뒤, 금액 하나가 바뀐 사본이 거부되는 모습을 보여 줍니다. 계정도 API 키도 필요 없습니다. 무료 샌드박스 키를 추가하면 각 기록에 VERNOT Cloud 스탬프도 찍습니다.</p>",
+  "body": "\n<h2>실행하기</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>화면에 나오는 내용:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>스타터가 보여 주는 것</h2>\n<ul>\n<li>처음 실행할 때 만들어져 다음 실행에도 쓰이는 키.</li>\n<li>서명된 기록 세 개(도구 호출, 결과, 마감 기록)로 이루어진 트레일. 그래서 잘라 낸 사본은 거부됩니다.</li>\n<li>파트너나 감사인이 하듯이 공개 키만으로 하는 오프라인 확인.</li>\n<li>값 하나가 바뀐 것을 잡아냄.</li>\n</ul>\n<p><code>agent.ts</code>(또는 <code>agent.py</code>)의 도구 호출을 수정하고 다시 실행해 보세요. <code>VERNOT_API_KEY</code>를 <a href=\"https://cipherandrow.com/early-access.html\">무료 샌드박스 키</a>로 설정하면 스타터가 에이전트의 키를 등록하고 각 기록에 스탬프를 찍어, 호스팅된 영수증을 볼 수 있습니다.</p>\n<p>다음: <a href=\"/quickstart.html\">퀵스타트</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">프레임워크 래퍼</a> · <a href=\"/receipts.html\">영수증 뷰어</a>.</p>",
+  "faq": [
+    [
+      "계정이 필요한가요?",
+      "아니요. 서명과 확인은 내 컴퓨터에서 실행됩니다. 호스팅 스탬프에만 샌드박스 키가 필요합니다."
+    ],
+    [
+      "무엇을 설치하나요?",
+      "VERNOT SDK만 설치합니다. 에이전트의 키는 .vernot/identity.json에 보관됩니다."
+    ],
+    [
+      "아무것도 설치하지 않고 써 볼 수 있나요?",
+      "네. TypeScript 스타터는 퀵스타트 페이지에서 StackBlitz와 GitHub Codespaces로 실행됩니다."
+    ],
+    [
+      "오픈 소스인가요?",
+      "네, Apache 2.0입니다."
+    ]
+  ]
+}

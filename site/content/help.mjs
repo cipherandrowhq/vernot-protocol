@@ -25,11 +25,12 @@ const TOPICS = [
     ["How it works", "What is signed, how it is checked, what is refused.", "/how-it-works.html"],
     ["Checker", "Paste a message and see every check.", "/checker.html"],
     ["Security", "What VERNOT protects against, and what it does not.", "/security.html"],
+    ["Test vectors and conformance", "Must reject vectors and the conformance suite for your own implementation.", "/test-vectors.html"],
   ]],
   ["Stamps and receipts", "receipts", [
     ["Stamp a message", "Register a key, stamp, keep the receipt.", C("stamping.html")],
     ["Receipt viewer", "Read a trail or approval in plain words.", "/receipts.html"],
-    ["Free sandbox key", "Test stamps before VERNOT Cloud opens.", C("early-access.html?want=sandbox")],
+    SITE.cloudOpen ? ["Free API keys", "Sign up and stamp on the free plan, 2,500 stamps a month.", C("")] : ["Free sandbox key", "Test stamps before VERNOT Cloud opens.", C("early-access.html?want=sandbox")],
   ]],
   ["Fix a problem", "fix", [
     ["Error codes", "Every API error, why it happens and what to do.", "/errors.html"],

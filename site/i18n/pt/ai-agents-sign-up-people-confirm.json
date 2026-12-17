@@ -1,0 +1,23 @@
+{
+ "src": "2665f0c518fd",
+ "title": "O seu agente pode cadastrar você. Mas quem confirma é você.",
+ "seoTitle": "Cadastro por agente no VERNOT Cloud: o agente prepara, uma pessoa confirma",
+ "description": "Um agente de IA pode solicitar um sandbox do VERNOT Cloud para uma pessoa ou preparar uma mudança de plano, por uma API aberta. Ele nunca aceita termos nem paga: uma pessoa confirma por e-mail ou no painel.",
+ "summary": "O que um agente pode fazer sozinho, as duas etapas que sempre exigem uma pessoa e como uma requisição assinada mostra qual agente a fez.",
+ "tldr": "<p>Hoje se pede aos agentes que configurem as ferramentas que usam. O VERNOT Cloud permite que um agente faça o trabalho de base: ler os planos, obter uma cotação Enterprise, solicitar um sandbox para uma pessoa e preparar uma mudança de plano para uma conta. Duas etapas sempre exigem uma pessoa: aceitar um contrato e pagar. Uma solicitação de sandbox só chega à nossa equipe depois que a pessoa confirma por e-mail, e um plano preparado aguarda no painel até que um proprietário o confirme ou descarte. Um agente pode assinar a sua requisição e, com uma concessão de delegação, o painel mostra em nome de quem ele agiu.</p>",
+ "body": "\n<h2>O que um agente pode fazer</h2>\n<ul>\n<li>Ler os planos e os preços planejados e obter a mesma cotação Enterprise que o painel mostra. Não precisa de chave.</li>\n<li>Solicitar um sandbox para uma pessoa, com o e-mail dela. Ela confirma por e-mail antes que qualquer coisa aconteça.</li>\n<li>Com uma chave de API da conta, preparar uma mudança de plano para essa conta. Os proprietários recebem um e-mail, e todas as páginas do painel mostram \"Your agent prepared ...\".</li>\n</ul>\n\n<h2>O que sempre exige uma pessoa</h2>\n<ul>\n<li><b>Aceitar um contrato.</b> O DPA e o SLA são aceitos por um proprietário no painel.</li>\n<li><b>Pagar.</b> O proprietário clica em confirmar e paga pelo checkout normal. Faturas e pedidos maiores aguardam a nossa equipe.</li>\n</ul>\n<p>Uma mudança preparada pode ser descartada por um proprietário e expira depois de 7 dias. As requisições têm limite de taxa por IP, por e-mail e por conta.</p>\n\n<h2>Requisições assinadas</h2>\n<p>Em vez de JSON simples, um agente pode enviar o seu rascunho como uma mensagem VERNOT assinada por uma das chaves registradas da conta. Ela é verificada na hora e protegida contra replay. Se carregar uma <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">concessão de delegação</a>, os limites da concessão se aplicam ao conteúdo, de modo que uma concessão pode limitar, por exemplo, o número de licenças (seats) que um agente pode pedir.</p>\n<p>As rotas estão listadas na <a href=\"/openapi.json\">descrição OpenAPI</a> e no <a href=\"/llms.txt\">llms.txt</a>, em \"For agents\". O VERNOT Cloud abre no primeiro trimestre de 2027; os planos pagos continuam fechados até lá.</p>\n<p class=\"small\">O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Um agente de IA pode comprar o VERNOT Cloud sozinho?",
+   "Não. Um agente pode preparar uma mudança de plano, mas um proprietário da conta a confirma no painel, e o pagamento passa pelo checkout normal. Um agente nunca aceita termos nem paga."
+  ],
+  [
+   "Como um agente solicita um sandbox?",
+   "Ele envia o e-mail da pessoa ao endpoint de solicitação de sandbox. A pessoa recebe um e-mail de confirmação. Só depois que ela confirma é que a solicitação chega à nossa equipe, marcada como pedida por um agente e confirmada por e-mail."
+  ],
+  [
+   "Como sei qual agente preparou uma mudança?",
+   "Se o agente envia o seu rascunho como uma mensagem VERNOT assinada por uma das chaves de agente registradas da conta, o painel e o e-mail nomeiam esse agente. Com uma concessão de delegação, também mostram sob a concessão de quem ele agiu. Isso prova quais chaves assinaram, não que uma pessoa aprovou."
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Du hook before_call du SDK au sidecar de la passerelle : quand passer à l'étape suivante",
+  "seoTitle": "Hook before_call VERNOT ou sidecar de passerelle : quand votre agent a besoin de mises en attente, d'approbations, de kill et de rollback",
+  "description": "Commencez avec le SDK gratuit et son hook before_call. Passez au sidecar de passerelle pour les mises en attente, les approbations, un coupe-circuit ou le rollback. Ce qui reste identique et ce qui change.",
+  "summary": "Un court chemin pour passer de la signature dans votre application à l'application des règles dans une passerelle.",
+  "tldr": "<p>Commencez dans le SDK : signez chaque appel d'outil, apposez-y un cachet, et utilisez <code>before_call(name, args)</code> pour refuser un appel avec votre propre code. Quand vous avez besoin de mises en attente, d'approbations signées, d'un coupe-circuit ou d'un rollback, déplacez l'application des règles vers le sidecar de la passerelle. Ces contrôles n'existent que dans la passerelle, pas dans le SDK. Le passage change l'endroit où l'agent envoie ses appels ; vos clés et vos cachets restent valables.</p>",
+  "body": "\n<h2>1. Commencer avec le SDK</h2>\n<p>Installez l'adaptateur de votre framework et signez chaque appel. Utilisez <code>before_call</code> pour les règles qui tiennent en quelques lignes, comme refuser un outil par son nom.</p>\n<h2>2. Lancer le sidecar en mode watch</h2>\n<p>Téléchargez-le depuis <b>Agent controls</b>, <b>Get the sidecar</b>, démarrez-le avec le préréglage <code>watch</code> et faites passer un agent par lui. Le mode watch décide et enregistre mais ne bloque rien : vous voyez ce que feraient les contrôles.</p>\n<h2>3. Pointer l'agent vers la passerelle</h2>\n<p>L'agent se connecte à <code>/out/&lt;route&gt;</code> sur le sidecar avec son jeton et un en-tête <code>vernot-session</code>. Un client MCP qui garde des en-têtes statiques peut envoyer la session et l'identifiant d'approbation dans <code>params._meta</code>.</p>\n<h2>4. Passer en mode enforce</h2>\n<p>Changez le préréglage, classez vos outils par classe d'effet, nommez les approbateurs et testez un kill avec <code>vernot-gateway revoke</code>. Les contrôles de base sont inclus dans chaque offre. Les adaptateurs de rollback, vos propres clés (BYOK) et la signature de l'API sont les parties payantes.</p>\n<h2>Limites</h2>\n<ul>\n<li>Le retour arrière est désactivé tant que vous ne définissez pas <code>undo.rollback</code>, et ne couvre que les écritures GitHub, Slack, Linear et HubSpot prises en charge qui passent par le sidecar (Postgres dans le code). L'attente va de 10 à 60 secondes. Pas d'annulation en un clic.</li>\n<li>Les appels qui contournent la passerelle ne sont pas contrôlés.</li>\n<li>Revues internes uniquement, pas encore d'audit externe.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obtenir le sidecar</a></p>",
+  "faq": [
+    [
+      "before_call peut-il retenir un appel pour approbation ?",
+      "Non. Il exécute votre propre code et peut refuser un appel en levant une exception ou en renvoyant un refus. Les mises en attente, les approbations, le kill et le rollback sont des fonctions de la passerelle."
+    ],
+    [
+      "Existe-t-il un adaptateur tout fait entre before_call et le sidecar ?",
+      "Non. Aujourd'hui, vous pointez l'agent ou son outil vers la route /out du sidecar. N'attendez pas de before_call qu'il appelle le sidecar à votre place."
+    ]
+  ]
+}

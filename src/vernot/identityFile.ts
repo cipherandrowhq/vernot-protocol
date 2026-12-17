@@ -11,7 +11,7 @@ import type * as Fs from "node:fs";
 import type * as Os from "node:os";
 import type * as Path from "node:path";
 import { createIdentity, type VernotIdentity } from "./sdk";
-import type { HigherMlDsa } from "./mlDsaLevels";
+import { isHigherSig, type HigherSig } from "./mlDsaLevels";
 import { bytesToHex, hexToBytes } from "./codebook";
 
 // Node built-ins are fetched at call time, not imported, so the SDK bundles for browsers and edge
@@ -23,7 +23,7 @@ function node(): { fs: typeof Fs; os: typeof Os; path: typeof Path } {
 }
 
 /** Seed bytes per algorithm. ML-DSA (FIPS 204) keygen takes a 32 byte seed at every level. */
-const SEED_SIZE: Record<string, number> = { "ML-DSA-44": 32, "ML-DSA-65": 32, "ML-DSA-87": 32, "MLDSA44-Ed25519": 64 };
+const SEED_SIZE: Record<string, number> = { "ML-DSA-44": 32, "ML-DSA-65": 32, "ML-DSA-87": 32, "SLH-DSA-SHAKE-128f": 48, "MLDSA44-Ed25519": 64 };
 
 export function defaultIdentityPath(): string {
   const { os, path } = node();
@@ -36,7 +36,7 @@ async function load(path: string): Promise<VernotIdentity> {
   if (d.vernot_identity !== 1 || !size || typeof d.seed !== "string" || !/^[0-9a-f]*$/.test(d.seed) || d.seed.length !== size * 2) {
     throw new Error(`${path}: not a VERNOT identity file`);
   }
-  const higher = d.alg === "ML-DSA-65" || d.alg === "ML-DSA-87" ? { alg: d.alg as HigherMlDsa } : {};
+  const higher = isHigherSig(d.alg) ? { alg: d.alg } : {};
   const id = await createIdentity({ hybrid: d.alg === "MLDSA44-Ed25519", seed: hexToBytes(d.seed), ...higher });
   if (d.key_id && d.key_id !== id.keyId) throw new Error(`${path}: key_id does not match the seed`);
   return id;
@@ -44,13 +44,13 @@ async function load(path: string): Promise<VernotIdentity> {
 
 /**
  * The identity in `path`, made and saved there on first use. `hybrid` and `alg` only apply when it is
- * made: `alg: "ML-DSA-65" | "ML-DSA-87"` makes an optional higher-level key (spec 8.8).
+ * made: `alg: "ML-DSA-65" | "ML-DSA-87" | "SLH-DSA-SHAKE-128f"` makes an optional higher-level or hash-based key (spec 8.8, 8.9).
  */
-export async function loadOrCreateIdentity(path = defaultIdentityPath(), opts: { hybrid?: boolean; alg?: HigherMlDsa } = {}): Promise<VernotIdentity> {
+export async function loadOrCreateIdentity(path = defaultIdentityPath(), opts: { hybrid?: boolean; alg?: HigherSig } = {}): Promise<VernotIdentity> {
   const { fs, path: p } = node();
   if (fs.existsSync(path)) return load(path);
   fs.mkdirSync(p.dirname(path), { recursive: true, mode: 0o700 });
-  const seed = crypto.getRandomValues(new Uint8Array(opts.hybrid ? 64 : 32));
+  const seed = crypto.getRandomValues(new Uint8Array(opts.hybrid ? 64 : opts.alg === "SLH-DSA-SHAKE-128f" ? 48 : 32));
   const id = await createIdentity({ hybrid: opts.hybrid, seed, ...(opts.alg ? { alg: opts.alg } : {}) });
   let fd: number;
   try { fd = fs.openSync(path, "wx", 0o600); } catch (e) {

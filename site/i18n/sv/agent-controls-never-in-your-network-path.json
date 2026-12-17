@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Aldrig i din nätverksväg: vart din AI-agents anrop går med VERNOT",
+  "seoTitle": "VERNOT:s driftmodell: SDK i processen eller din egen gateway, aldrig i din nätverksväg",
+  "description": "Vart trafiken går i varje VERNOT-läge. Cipher & Row finns aldrig i din nätverksväg. I blint läge lämnar bara fingeravtryck ditt nätverk; i läget full stämpel når det signerade meddelandet VERNOT Cloud.",
+  "summary": "Två sätt att köra VERNOT, och exakt vad som lämnar ditt nätverk i varje, för säkerhetsgranskningar.",
+  "tldr": "<p>Cipher &amp; Row finns aldrig i din nätverksväg. Din agents verktygsanrop passerar inte våra servrar i något av lägena. SDK:t körs inuti din applikation. Gateway-sidecar körs inuti ditt eget nätverk och pratar direkt med dina verktyg. Det som når VERNOT Cloud är bara det du väljer att stämpla. I blint läge är det bara fingeravtryck. I läget full stämpel skickas själva det signerade meddelandet till Cloud, så använd inte fullt läge för innehåll som inte får lämna nätverket.</p>",
+  "body": "\n<h2>SDK-läge: i din applikation</h2>\n<p>Omslagen (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI och de andra) körs i din process. De signerar varje meddelande med din nyckel och ber VERNOT Cloud stämpla det. De lägger till en <code>before_call</code>-hook där din egen kod kan avvisa ett anrop. De håller inte kvar anrop, ber inte om godkännanden, stänger inte av en agent och spolar inte tillbaka en skrivning.</p>\n<h2>Gateway-sidecar-läge: i ditt nätverk</h2>\n<p>Sidecar är en process som du kör bredvid dina tjänster, i ditt VPC. Agenten skickar sina verktygsanrop till sidecar, och sidecar vidarebefordrar dem till dina verktyg eller din partners gateway. Kvarhållningar, godkännanden, nödbrytaren och rollback finns här, och bara här. Verktygstrafik passerar aldrig Cipher &amp; Rows infrastruktur.</p>\n<p>För att se den öppna delen på en maskin startar <code>kit/vernot-gateway/examples/compose.yaml</code> två gateways och en echo-tjänst med ett kommando, utan Cloud. <a href=\"/gateway.html#try\">Prova</a></p>\n<h2>Vad som når VERNOT Cloud</h2>\n<ul>\n<li><b>Blint läge:</b> signerarens nyckel-id, en 64 byte lång digest av meddelandet och signaturen. Meddelandeinnehållet stannar i ditt nätverk.</li>\n<li><b>Läget full stämpel:</b> själva det signerade meddelandet. Använd det bara för innehåll som du gärna skickar till Cloud.</li>\n<li><b>Länkad sidecar:</b> en agentrapport (antal och beslut) så att instrumentpanelen kan visa skyddade agenter och skicka en nödstopp. Lägg till <code>cloud</code> i konfigurationen för att slå på det.</li>\n</ul>\n<h2>Begränsningar</h2>\n<ul>\n<li>Kontrollerna gäller bara anrop som dirigeras genom gatewayen.</li>\n<li>En länkad sidecar rapporterar antal och, för kvarhållna och blockerade anrop, rutt, verktyg och skäl (hashade i blint läge). Aldrig en nyttolast, ett belopp eller en mottagare.</li>\n<li>Endast interna granskningar, ingen extern revision än.</li>\n</ul>\n<p>Se <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Blint läge</a> och <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Skaffa sidecar</a>.</p>",
+  "faq": [
+    [
+      "Går någon verktygstrafik genom Cipher & Row?",
+      "Nej. I båda lägena anropar din agent dina verktyg eller din partners gateway direkt. Cloud anropas bara för att stämpla, för att hämta kvitton och, med länkad sidecar, för att ta emot dess rapporter."
+    ],
+    [
+      "Når meddelandeinnehåll VERNOT Cloud?",
+      "I blint läge, nej: bara signerarens nyckel-id, en digest och signaturen lämnar nätverket. I läget full stämpel skickas det signerade meddelandet till Cloud. Välj läge efter vad meddelandet får innehålla."
+    ],
+    [
+      "Gör en sidecar mitt företag kvantsäkert?",
+      "Nej. Den signerar och kontrollerar de anrop som går genom den. Anrop som går förbi den täcks inte."
+    ]
+  ]
+}

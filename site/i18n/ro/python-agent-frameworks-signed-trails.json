@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Trasee semnate pentru OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen și Vercel AI SDK",
+  "seoTitle": "Semnați apelurile de instrumente ale agenților AI în OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen și Vercel AI SDK",
+  "description": "Un rând pe framework: fiecare apel de instrument, rezultat de instrument și răspuns final este semnat cu cheia ML-DSA-44 a agentului, înlănțuit și, opțional, ștampilat. Wrappere Python pentru OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen și LangChain; TypeScript pentru Vercel AI SDK.",
+  "summary": "Păstrați framework-ul. Adăugați un rând și fiecare apel de instrument este semnat.",
+  "tldr": "<p>Din VERNOT 0.2.0, SDK-ul Python are wrappere de un rând pentru OpenAI Agents SDK, CrewAI, Agent Development Kit de la Google, LlamaIndex, AutoGen și LangChain, iar SDK-ul TypeScript adaugă Vercel AI SDK. Fiecare înregistrează fiecare apel de instrument, rezultat de instrument și răspuns final ca o înregistrare semnată și înlănțuită a traseului. Cu <code>stamp=\"required\"</code>, majoritatea opresc un instrument să ruleze când apelul lui nu a putut fi ștampilat.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Fiecare scrie același format de traseu semnat, așa că un traseu din orice framework se verifică cu <code>verify_trail</code>. Hook-urile CrewAI sunt la nivel de proces: cât timp sunt instalate, văd fiecare crew din proces.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p><code>execute</code> al fiecărui instrument este învelit, deci apelul este semnat înainte să ruleze instrumentul. Instrumentele fără <code>execute</code> trec neschimbate.</p>\n\n<h2>Ce se semnează</h2>\n<ul>\n<li>Fiecare apel de instrument și argumentele lui, fiecare rezultat sau eroare, predările acolo unde framework-ul le are și răspunsul final.</li>\n<li>Fiecare înregistrare o numește pe cea anterioară prin hash, deci o înregistrare omisă sau mutată se vede.</li>\n<li>Adăugați <code>redactable=True</code> ca să semnați rezumate în loc de valori, ca în <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">auditul fără PII</a>.</li>\n</ul>\n<p>Începeți cu <code>pip install vernot</code> sau <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Ce framework-uri?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 și mai nou, plus LangChain și LangGraph. TypeScript: Vercel AI SDK v5 și mai nou, LangChain.js și OpenAI Agents SDK."
+    ],
+    [
+      "Trebuie să îmi schimb codul agentului?",
+      "Nu. Fiecare wrapper este un hook, plugin, callback sau wrapper de instrument pe care framework-ul îl suportă deja."
+    ],
+    [
+      "Poate opri un instrument să ruleze?",
+      "Da, cu stamp=\"required\", pentru fiecare wrapper în afară de AutoGen. AutoGen este înregistrat din fluxul lui de mesaje, care nu poate opri un instrument înainte să ruleze; pentru asta învelește funcțiile instrumentelor cu signed_tool."
+    ],
+    [
+      "Cum verific un traseu?",
+      "verify_trail în Python sau verifyTrail în TypeScript, offline, cu cheia publică a agentului."
+    ]
+  ]
+}

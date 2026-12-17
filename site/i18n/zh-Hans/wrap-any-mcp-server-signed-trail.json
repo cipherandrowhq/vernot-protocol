@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "一条命令包装任意 MCP 服务器,获得签名轨迹",
+ "seoTitle": "一条命令的 MCP 审计日志:为任意 MCP 服务器包装签名轨迹",
+ "description": "在任意 stdio MCP 服务器前加一条命令,每次工具调用和结果都会进入您本机上的签名哈希链轨迹。无需改代码。先观察,准备好后再强制要求签名。",
+ "summary": "无需改代码,也无需配置密钥:每次工具调用都有签名记录、本地查看器、可分享的轨迹,以及可选启用的强制模式。",
+ "tldr": "<p>把 <code>npx @vernotprotocol/mcp run --</code> 放在启动任意 stdio MCP 服务器的命令前面。您的智能体照常工作,每个 <code>tools/call</code> 及其结果都会进入您本机上的哈希链轨迹,并用 ML-DSA-44 签名。本地查看器会显示该轨迹并检查每一个链接。您可以分享去掉数值的轨迹。准备好之后,<code>--enforce</code> 会拒绝任何不是由您列出的密钥签名的工具调用。</p>",
+ "body": "\n<h2>一条命令</h2>\n<p>对于 Claude Code,添加一个带轨迹的 filesystem 服务器如下所示:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>其他客户端在其 MCP 配置中使用同样的命令。首次使用时会生成签名密钥,轨迹保存在 <code>~/.vernot/trails/</code>,文件权限仅限所有者访问。轨迹包含工具的参数和输出,因此请把它当作带有数据的日志来对待。</p>\n\n<h2>您能得到什么</h2>\n<ul>\n<li><b>签名轨迹。</b>每次调用和每个结果,每条记录都经过签名并链接到前一条,因此被编辑或删除的记录会显现出来。</li>\n<li><b>查看器。</b><code>npx @vernotprotocol/mcp trail</code> 会在 127.0.0.1 上打开一个页面,显示调用、结果、错误和耗时、哪些调用未签名,以及完整的链检查。</li>\n<li><b>可分享的轨迹。</b><code>export</code> 会写出去掉数值的轨迹;<code>verify --key-id</code> 会检查它,并固定是谁的密钥签署了它。</li>\n<li><b>演示。</b><code>npx @vernotprotocol/mcp demo</code> 不到一分钟即可运行完:被改动的参数、翻转的比特、重放、伪造的回复、被剥离的签名和被编辑的轨迹都会被发现。</li>\n</ul>\n\n<h2>从观察到强制</h2>\n<p>观察模式不会拦截任何内容。轨迹会标出哪些调用是未签名到达的,也就是强制模式本来会拒绝的那些。当这些都消失后,再加上 <code>--enforce --peers peers.json</code>:此后工具调用需要来自所列密钥的有效 VERNOT 签名,否则会收到 JSON-RPC 错误,并且永远到不了服务器。记录会在调用放行之前写入。如果您把密钥保存在 AWS KMS 中,<code>--kms aws:&lt;key&gt;</code> 会改在那里签名。</p>\n\n<h2>相关内容</h2>\n<p>对工具列表本身签名,请参见 <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP 工具投毒与 rug pull</a>。关于 HTTP 服务器和 A2A,请参见<a href=\"/blog/sign-mcp-and-a2a-traffic.html\">为 MCP 和 A2A 流量签名</a>。</p>\n<p class=\"small\">VERNOT 尚未发布 1.0,仅经过内部审查,没有外部审计。它使用 ML-DSA-44 签名。</p>",
+ "faq": [
+  [
+   "我需要修改 MCP 服务器或客户端的代码吗?",
+   "不需要。您只需更改客户端 MCP 配置中的命令。包装器通过 stdio 位于客户端和服务器之间。在默认的观察模式下,它会逐字节地原样透传流量。"
+  ],
+  [
+   "轨迹上是谁的签名?",
+   "在观察模式下,是包装器自己的密钥,首次运行时生成于 ~/.vernot/identity.json。它证明了哪些内容经过了包装器,以及轨迹之后没有被编辑;但不能证明是哪个智能体发出了每次调用。要做到这一点,需要智能体为其调用签名,并开启 --enforce。"
+  ],
+  [
+   "我能在不分享数据的情况下分享轨迹吗?",
+   "可以。轨迹对每个参数和输出的加盐 SHA-256 摘要签名,并把数值保存在旁边。导出时默认去掉这些数值,签名仍然可以校验。盐可以防止别人用猜测的值去对照摘要来确认。"
+  ],
+  [
+   "它目前还不支持什么?",
+   "仅支持 stdio 服务器;HTTP(Streamable)服务器要通过网关。tools/call 及其结果会被记录和检查,已签名的 tools/list 会得到已签名的列表回复;其他方法则不签名直接透传。run 的 Python(uvx)版本,以及把轨迹记录戳记写入回执日志,目前尚未构建。"
+  ]
+ ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Aprobaciones humanas: una conformidad firmada sobre una acción exacta del agente",
+  "seoTitle": "Aprobaciones con humano en el circuito para agentes de IA: firmadas, ligadas a una llamada a herramienta, comprobadas sin conexión",
+  "description": "Desde VERNOT 0.2.0, una persona puede firmar una aprobación para una llamada a herramienta exacta. Nombra al agente, la acción y el hash de esa llamada, no contiene argumentos ni texto de notas, y entra en el rastro firmado del agente. Un auditor puede exigir una por cada pago.",
+  "summary": "Una aprobación que nombra una llamada exacta, que no se puede trasladar a otra y que un auditor puede exigir.",
+  "tldr": "<p>\"Una persona lo aprobó\" suele ser una línea en un log. Desde VERNOT 0.2.0 puede ser una firma. La clave del aprobador firma una aprobación que nombra al agente, la acción y el SHA-256 de exactamente la llamada a herramienta que se le mostró. Entra en el rastro del agente junto a la llamada. Un auditor ejecuta <code>verifyTrail</code> con una política, por ejemplo \"toda transferencia necesita una aprobación de Jane\", y una llamada que se ejecutó sin una falla. Una aprobación trasladada a otra llamada se rechaza.</p>",
+  "body": "\n<h2>Cómo encaja en un rastro</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Con la aprobación en su sitio, <code>report.ok</code> es verdadero y <code>report.approvals</code> lista quién aprobó qué llamada. Ejecute la misma transferencia sin una y la auditoría informa <code>the tool ran without a verified human approval</code>. Intente adjuntar la aprobación de Jane a otra transferencia y se rechaza: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Aprobar a través de una app</h2>\n<p>Las personas rara vez tienen claves de firma directamente. Jane emite una concesión a su app de aprobación con el alcance <code>approve:...</code>. La app firma por ella, la concesión viaja con la aprobación y el auditor comprueba ambas. Una concesión para actuar no permite que una clave apruebe.</p>\n\n<h2>Fuera de un rastro</h2>\n<p><code>verifyApproval</code> comprueba una sola aprobación, y <code>actionTarget(action, args)</code> construye el hash que se debe aprobar cuando no hay rastro. Python tiene lo mismo: <code>sign_approval</code>, <code>Trail.approval</code> y <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Límites</h2>\n<ul>\n<li>La firma prueba que firmó la clave del aprobador, no que una persona leyera la pantalla. Proteja las claves de aprobador con una passkey o algo similar.</li>\n<li>Las aprobaciones se comprueban con las claves de aprobador que usted nombra. Guarde esa lista en su propia política, no en el rastro.</li>\n</ul>",
+  "faq": [
+    [
+      "¿Qué contiene una aprobación?",
+      "El id de clave del aprobador, el id de clave del agente, la acción, el SHA-256 de la llamada aprobada, una decisión, una hora, una caducidad y un motivo y un método opcionales. Solo hashes: sin argumentos ni texto de notas."
+    ],
+    [
+      "¿Se puede reutilizar una aprobación para otra llamada?",
+      "No. Nombra el hash de una llamada. Adjuntarla a cualquier otra se rechaza con approval_mismatch."
+    ],
+    [
+      "¿Puede el agente aprobar sus propias acciones?",
+      "No con una concesión para actuar. Aprobar exige una concesión cuyo alcance empiece por approve:, así que una clave autorizada para actuar no puede aprobar."
+    ],
+    [
+      "¿Prueba que una persona pulsó el botón?",
+      "Prueba que firmó la clave del aprobador. Que hubiera una persona detrás depende de cómo se custodie esa clave, por ejemplo tras una passkey en el dispositivo de la persona."
+    ],
+    [
+      "¿Cuánto dura válida una aprobación?",
+      "Lo fija usted, normalmente minutos. Lo máximo que puede durar una aprobación es 7 días."
+    ]
+  ],
+  "src": "20766b3e681a"
+}

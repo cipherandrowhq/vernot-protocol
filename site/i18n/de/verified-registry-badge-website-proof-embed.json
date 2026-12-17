@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Das VERNOT-Register-Badge braucht jetzt eine nachgewiesene Website, und Sie können es auf Ihrer eigenen Seite einbinden",
+  "seoTitle": "VERNOT-Register-Badge: Website nachweisen, dann ein Live-Badge Verified einbinden",
+  "description": "So funktioniert das Badge im Cipher-&-Row-Register: Veröffentlichen Sie eine Zeile auf Ihrer Website, um die Kontrolle nachzuweisen, und kopieren Sie dann ein Live-Badge in Ihre Seite. Es wird grau, wenn die wöchentliche Prüfung fehlschlägt.",
+  "summary": "Ein Eintrag im Cipher-&-Row-Register zeigt das Badge Verified erst, wenn sein Inhaber die Kontrolle über die genannte Website nachgewiesen hat. Dann kann ein Live-Badge-Bild auf diese Seite.",
+  "tldr": "<p>Jeder kann eine Organisation im Cipher-&amp;-Row-Register eintragen, daher belegt ein Name allein nichts. Das Badge Verified braucht jetzt zwei Dinge mehr als einen Plan: Sie veröffentlichen eine einzeilige Datei unter <code>/.well-known/vernot-registry.txt</code> auf der eingetragenen Website, und die wöchentliche Prüfung, die diese Datei erneut sucht, besteht weiter. Sobald das Badge angezeigt wird, gibt Ihnen das Dashboard einen Ausschnitt für ein Live-Badge-Bild, das auf Ihren Eintrag verlinkt. Schlägt die wöchentliche Prüfung fehl, wird das Bild auch auf Ihrer Seite grau.</p>",
+  "body": "\n<h2>Warum ein Nachweis</h2>\n<p>Ein Eintrag ist die eigene Beschreibung der Organisation. Vor dieser Änderung prüfte das Badge nur, dass das Konto bezahlt war, seine Schlüssel aktiv waren und es kürzlich gestempelt hatte. Wem der Name oder die Website gehört, prüfte es nie. Jetzt tut es das.</p>\n<h2>Ihre Website nachweisen</h2>\n<ol>\n<li>Öffnen Sie im Dashboard <b>Registry listing</b> und speichern Sie eine Website.</li>\n<li>Veröffentlichen Sie die dort gezeigte Zeile, <code>vernot-registry-verify=&lt;token&gt;</code>, als Klartext unter <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Klicken Sie auf <b>Check my website</b>. Wir rufen diese Adresse über https ab, ohne Weiterleitungen zu folgen, und suchen die Zeile.</li>\n</ol>\n<p>Die Website muss ein öffentlicher Domainname am Standard-https-Port sein. Die öffentliche API zeigt <code>website_verified</code> für jeden Eintrag, und das Badge erscheint nur bei einer nachgewiesenen Website.</p>\n<h2>Das Badge auf Ihrer Seite einbinden</h2>\n<p>Ist das Badge aktiv, zeigt die Eintragsseite einen Ausschnitt in HTML und Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Das Bild wird live aus dem Zustand des Eintrags gezeichnet. Es sagt <b>Verified</b>, solange das Badge aktiv ist, und <b>Not verified</b> in jedem anderen Zustand, zum Beispiel wenn die wöchentliche Prüfung fehlschlägt. Ein Browser cached es bis zu fünf Minuten.</p>\n<h2>Grenzen</h2>\n<ul>\n<li>Die wöchentliche Prüfung ruft die Nachweisdatei erneut ab. Fehlt die Zeile, schlägt die Prüfung fehl, und das Badge wird grau, bis eine spätere Prüfung sie findet. Eine Website, die in dieser Woche nicht antwortet, behält ihr letztes Ergebnis.</li>\n<li>Das Badge ist ein Cipher-&amp;-Row-Produkt, kein Zeichen des VERNOT-Protokolls.</li>\n<li>Niemand außerhalb von Cipher &amp; Row hat dies geprüft.</li>\n</ul>\n<p>Siehe <a href=\"https://cipherandrow.com/badge.html\">die Badge-Seite</a> und <a href=\"https://cipherandrow.com/agent-registry.html\">das Register</a>.</p>",
+  "faq": [
+    [
+      "Was bedeutet das Badge Verified?",
+      "Die Organisation hat den Badge-Plan oder hat ein Integrationsreview bestanden, sie hat nachgewiesen, dass sie die Website ihres Eintrags kontrolliert, und die wöchentliche Prüfung ihrer Schlüssel und jüngsten Stempel durch Cipher & Row besteht. Es ist keine Zertifizierung und kein Sicherheitsaudit."
+    ],
+    [
+      "Wie weise ich meine Website nach?",
+      "Speichern Sie Ihren Eintrag mit einer Website. Das Dashboard zeigt eine Zeile, vernot-registry-verify= gefolgt von einem Token. Veröffentlichen Sie sie als Klartext unter /.well-known/vernot-registry.txt auf dieser Website und klicken Sie dann auf Check my website. Wer die Website ändert, muss sie erneut nachweisen."
+    ],
+    [
+      "Kann jemand mein Badge auf eine andere Seite kopieren?",
+      "Er kann das Bild kopieren, aber es verlinkt auf Ihren Eintrag, der die nachgewiesene Website nennt, und es wird grau, sobald Ihre Prüfung fehlschlägt. Ein Besucher kann die Seite, auf der er ist, mit dem Host im Eintrag vergleichen."
+    ],
+    [
+      "Zeigt das Badge-Bild den Namen meiner Organisation?",
+      "Nein. Das Bild ist fester Text, Verified oder Not verified, sodass sich nichts aus einem Eintrag einschleusen lässt."
+    ]
+  ]
+}

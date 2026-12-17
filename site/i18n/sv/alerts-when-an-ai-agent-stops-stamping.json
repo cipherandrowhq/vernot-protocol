@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Få en avisering när en AI-agent slutar stämpla",
+  "seoTitle": "Avisering när en AI-agent slutar signera eller stämpla | VERNOT Cloud",
+  "description": "VERNOT Cloud visar varje API-nyckel, gateway och SIEM-mottagare med status och aviserar via e-post, webhook, Slack eller SIEM när en tystnar, fallerar eller snart går ut.",
+  "summary": "En hälsosida för dina VERNOT-integrationer och aviseringar när något går sönder, så att ett tyst glapp i dina kvitton inte kommer som en överraskning.",
+  "tldr": "<p>Om en agent slutar skicka stämpelförfrågningar blir det inget fel: kvittona bara upphör. VERNOT Cloud har nu en sida för Integration health som listar varje API-nyckel, agent controls gateway och SIEM-mottagare med en status, samt en uppsättning aviseringar: en nyckel tystnar, stämplar nekas, en nyckel snart går ut, SIEM-leveransen misslyckas, en gateway slutar rapportera. Aviseringar går till e-post, en signerad webhook, Slack eller ditt SIEM, en gång när ett problem uppstår och en gång när det är löst. Kontrollerna körs varje timme, så det är ingen realtidslarmtjänst. Alla kan se sidan och skicka ett test-e-postmeddelande; att spara regler och kanaler ingår i pay as you go och Enterprise.</p>",
+  "body": "\n<h2>Felet som inte låter något</h2>\n<p>En signerad post hjälper bara om den fortsätter skapas. När en agents nyckel går ut, en driftsättning tappar en miljövariabel eller en gateway går ner fortsätter agenten oftast ändå. Det som upphör är spåret. Du får veta det när någon ber om kvittona från förra tisdagen.</p>\n<h2>Vad sidan visar</h2>\n<p>Sidan <strong>Integration health</strong> i VERNOT Cloud-dashboarden har en rad för varje API-nyckel, varje agent controls gateway och din SIEM-mottagare, med en status (fungerar, tyst, fallerar, inte använd än eller återkallad), när den senast sågs och vad vi ser.</p>\n<h2>Vad den aviserar om</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Avisering</th><th scope=\"col\">Utlöses när</th><th scope=\"col\">Standard</th></tr></thead><tbody>\n<tr><td>Nyckel tystnar</td><td>En nyckel som har stämplat har inte stämplat under den inställda tiden</td><td>24 timmar</td></tr>\n<tr><td>Stämplar nekas</td><td>Nekanden överstiger den inställda andelen av de senaste två timmarna, med minst 20 stämplar</td><td>20 procent</td></tr>\n<tr><td>Nyckel går snart ut</td><td>En nyckel som har stämplat går ut inom det inställda antalet dagar, eller har gått ut</td><td>7 dagar</td></tr>\n<tr><td>SIEM-leverans misslyckas</td><td>Den senaste granskningshändelsen levererades inte</td><td>på</td></tr>\n<tr><td>Gateway slutar rapportera</td><td>En agent controls gateway har inte rapporterat under den inställda tiden</td><td>6 timmar</td></tr>\n</tbody></table></div>\n<h2>Vart aviseringarna går</h2>\n<p>E-post till kontots ägare och administratörer, en JSON-POST till valfri https-adress, en inkommande webhook i Slack eller ditt SIEM som en granskningshändelse. Du får ett meddelande när ett problem uppstår och ett när det är löst, inte ett meddelande varje timme. En testknapp för varje kanal skickar ett exempel.</p>\n<p>Webhooken är signerad så att du kan se att den kommer från oss:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Innehållet är JSON med <code>type</code>, <code>company_id</code>, <code>at</code>, en lista <code>new</code> med problem och en lista <code>recovered</code>.</p>\n<h2>Planer</h2>\n<p>Varje konto, även gratiskonton, ser sidan och kan skicka ett test-e-postmeddelande till sig själv, så att du kan se att det fungerar först. Att spara aviseringsregler och använda kanalerna webhook, Slack och SIEM ingår i pay as you go och Enterprise. Mer information: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health i VERNOT Cloud</a>.</p>\n<h2>Vad den inte gör</h2>\n<ul>\n<li>Det är ingen realtidslarmtjänst. Kontrollerna körs varje timme.</li>\n<li>Den bevakar att stämpling, gateway-rapporter och SIEM-leverans fortsätter att komma in. Den bedömer inte vad dina agenter säger eller gör.</li>\n<li>En API-nyckel bevakas först när den har stämplat. En nyckel som aldrig har stämplat visas som inte använd än.</li>\n<li>En kontroll av föråldrad gateway är inte byggd än.</li>\n</ul>\n<p class=\"small\">VERNOT har ännu inte version 1.0 och har bara granskats internt, ännu ingen extern granskning.</p>",
+  "faq": [
+    [
+      "Vilka problem aviseras?",
+      "En nyckel som har stämplat tystnar under ett visst antal timmar, en nyckels nekade stämplar överstiger en viss procent av de senaste två timmarna (minst 20 stämplar), en nyckel går ut inom ett visst antal dagar eller har redan gått ut, den senaste SIEM-leveransen misslyckades och en agent controls gateway har inte rapporterat under ett visst antal timmar. Varje avisering har en på-knapp och ett tröskelvärde."
+    ],
+    [
+      "Går det i realtid?",
+      "Nej. Kontrollerna körs en gång i timmen, så räkna med en avisering inom ungefär en timme. En nyckels aktivitet noteras högst var 10:e minut, så tiderna på sidan kan släpa något."
+    ],
+    [
+      "Vem får e-postmeddelandet?",
+      "Kontots ägare och administratörer. Bara ägare och administratörer ändrar aviseringsinställningar."
+    ],
+    [
+      "Hur verifierar jag webhooken?",
+      "Varje anrop har X-Vernot-Signature: sha256= följt av HMAC-SHA256 av innehållet, med den signeringshemlighet som visas en gång när du sparar webhooken."
+    ],
+    [
+      "Vad gör den inte?",
+      "Den bedömer inte vad en agent säger eller gör, bara om stämpling, gateway-rapporter och SIEM-leverans fortsätter att komma in. En nyckel bevakas först när den har stämplat. Det finns ännu ingen kontroll av gateway-version."
+    ]
+  ]
+}

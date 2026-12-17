@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Een gesplitst beeld van het ontvangstlog opsporen: getuigen en een gratis openbare monitor",
+  "seoTitle": "Een gesplitst beeld van een transparantielog opsporen: VERNOT-getuigemeetekening en de gratis openbare checkpointmonitor",
+  "description": "Een log kan twee clients twee verschillende geschiedenissen tonen. VERNOT 0.3.0 voegt een getuige toe die alleen consistente checkpoints meetekent, een checkpointmonitor die twee beelden van één grootte meldt, en de clientopties om ze te gebruiken. Wat ze opsporen en wat niet.",
+  "summary": "Een ondertekende checkpoint zegt wat het log u liet zien. Een getuige en een monitor controleren of het iedereen hetzelfde liet zien.",
+  "tldr": "<p>Een ontvangstlog ondertekent checkpoints. Een oneerlijk log zou twee verschillende checkpoints van dezelfde grootte kunnen ondertekenen en elk aan een andere client tonen. Een getuige tekent een checkpoint alleen mee als uitbreiding van de laatste die hij meetekende, en weigert een tweede checkpoint van dezelfde grootte met een andere root. Een monitor neemt de ondertekende checkpoints die clients te zien kregen, ook de nooit verankerde, en meldt <code>equivocation</code> als twee beelden van één grootte verschillen. VERNOT 0.3.0 heeft beide als code, en VERNOT Cloud draait een gratis openbare monitor. Er verandert niets voor u tenzij u de controles aanzet.</p>",
+  "body": "\n<h2>Het probleem</h2>\n<p>Ondertekende checkpoints en inclusiebewijzen laten zien dat een ontvangstbewijs in het log staat dat u te zien kreeg. Ze laten niet zien dat elke andere client hetzelfde log kreeg. Uurlijkse ankers helpen, maar een beeld dat aan één client is getoond en nooit is verankerd, is onzichtbaar.</p>\n\n<h2>Een getuige</h2>\n<p>De getuigeserver (<code>WitnessService</code>, het add-checkpoint-protocol van C2SP) tekent een checkpoint alleen mee als die de laatste die hij meetekende uitbreidt. Hij weigert een tweede checkpoint van dezelfde grootte met een andere root, bewaart beide ondertekende notities als bewijs, en behoudt zijn status over een herstart heen. Een client kan dan een meetekening eisen voordat hij op een ontvangstbewijs vertrouwt.</p>\n\n<h2>Een monitor</h2>\n<p>De checkpointmonitor neemt ondertekende checkpoints van clients aan, ook de nooit verankerde. Hij controleert de handtekening van het log voordat hij iets opslaat, bewaart één checkpoint per log en grootte, en antwoordt <code>equivocation</code> als twee beelden van één grootte verschillen. De monitorcode is open. VERNOT Cloud draait een gratis openbare monitor op <code>api.vernot.dev</code>, en <code>GET /api/vernot/trust-keys</code> noemt het adres ervan als <code>monitor_url</code>.</p>\n\n<h2>Zet het aan</h2>\n<ul>\n<li><b>Gateway:</b> de optie <code>stamp.checkpoints</code>. <code>requireWitness</code> laat een stempel gesloten falen met <code>witness_missing</code>, <code>monitorUrl</code> geeft elke nieuwe checkpoint aan een monitor, en <code>onConflict: \"halt\"</code> stopt het stempelen bij een gesplitst beeld.</li>\n<li><b>Python-CLI:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP-kit:</b> stel <code>VERNOT_MONITOR_URL</code> in en de tool <code>vernot_report_checkpoint</code> verschijnt.</li>\n</ul>\n\n<h2>Wat dit niet doet</h2>\n<ul>\n<li>Een monitor die nooit een checkpoint kreeg, kan hem niet vergelijken. Hoe meer clients rapporteren, hoe minder ruimte een log heeft om te liegen.</li>\n<li>Een getuige die zijn status kwijtraakt moet een nieuwe getuige met een nieuwe sleutel zijn. Dat is een plicht van de operator, en de code kan niet zien dat de status verloren ging terwijl de sleutel gelijk bleef.</li>\n<li>VERNOT Cloud draait nog geen getuige voor derden, en de COSE- en SCITT-vorm van een ontvangstbewijs is alleen nog ontwerp.</li>\n</ul>\n<p>Meer: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">externe getuigen tekenen checkpoints mee</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">controleren zonder VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Wat is een gesplitst beeld?",
+      "Het log toont de ene client een checkpoint met de ene root en een andere client een checkpoint van dezelfde grootte met een andere root. Elke client ziet een geldige handtekening, dus geen van beiden merkt het alleen."
+    ],
+    [
+      "Draait VERNOT Cloud een getuige voor anderen?",
+      "Nog niet. De getuigeserver is open code die u of een andere partij kan draaien. VERNOT Cloud draait de gratis openbare monitor."
+    ],
+    [
+      "Wat ziet de monitor?",
+      "Alleen ondertekende checkpoints die clients hem willen geven. Hij bewaart er één per log en grootte, en bewaart beide notities als bewijs als twee verschillen. Hij ziet geen berichten."
+    ],
+    [
+      "Staat dit standaard aan?",
+      "Nee. Er verandert niets tenzij u het aanzet in de gateway, de CLI of de MCP-kit."
+    ],
+    [
+      "Bewijst een schone monitor dat het log eerlijk is?",
+      "Nee. Het bewijst dat geen twee checkpoints die hij kreeg, verschillen. Een beeld dat nooit aan de monitor is gegeven, blijft onzichtbaar."
+    ]
+  ]
+}

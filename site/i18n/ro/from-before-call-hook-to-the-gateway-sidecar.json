@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "De la hook-ul before_call al SDK-ului la sidecar-ul gateway: când să treceți mai departe",
+  "seoTitle": "Hook-ul VERNOT before_call vs sidecar-ul gateway: când agentul dvs. are nevoie de rețineri, aprobări, kill și rollback",
+  "description": "Începeți cu SDK-ul gratuit și hook-ul lui before_call. Treceți la sidecar-ul gateway când aveți nevoie de rețineri, aprobări, un kill switch sau rollback. Ce rămâne la fel și ce schimbați.",
+  "summary": "Un drum scurt de la semnarea în aplicația dvs. la aplicarea regulilor într-un gateway.",
+  "tldr": "<p>Începeți în SDK: semnați și ștampilați fiecare apel de instrument și folosiți <code>before_call(name, args)</code> ca să refuzați un apel cu propriul cod. Când aveți nevoie de rețineri, aprobări semnate, un kill switch sau rollback, mutați aplicarea în sidecar-ul gateway. Aceste controale există doar în gateway, nu în SDK. Mutarea schimbă locul unde agentul își trimite apelurile; cheile și ștampilele dvs. rămân valabile.</p>",
+  "body": "\n<h2>1. Începeți cu SDK-ul</h2>\n<p>Instalați wrapperul pentru framework-ul dvs. și semnați fiecare apel. Folosiți <code>before_call</code> pentru reguli pe care le puteți scrie în câteva rânduri, cum ar fi refuzarea unui instrument după nume.</p>\n<h2>2. Rulați sidecar-ul în modul watch</h2>\n<p>Descărcați-l din <b>Agent controls</b>, <b>Get the sidecar</b>, porniți-l cu presetul <code>watch</code> și trimiteți un agent prin el. Watch decide și înregistrează, dar nu blochează nimic, așa că vedeți ce ar face controalele.</p>\n<h2>3. Îndreptați agentul spre gateway</h2>\n<p>Agentul se conectează la <code>/out/&lt;route&gt;</code> de pe sidecar cu tokenul lui și un antet <code>vernot-session</code>. Un client MCP care își păstrează anteturile statice poate trimite în schimb sesiunea și id-ul de aprobare în <code>params._meta</code>.</p>\n<h2>4. Treceți la enforce</h2>\n<p>Schimbați presetul, listați instrumentele după clasa de efect, numiți aprobatorii și testați un kill cu <code>vernot-gateway revoke</code>. Controalele de bază sunt incluse în fiecare plan. Adaptoarele de rollback, cheile proprii și semnarea API sunt părțile plătite.</p>\n<h2>Limite</h2>\n<ul>\n<li>Derularea înapoi este dezactivată, dacă nu setați <code>undo.rollback</code>, și acoperă doar scrierile GitHub, Slack, Linear și HubSpot suportate, trimise prin sidecar (Postgres în cod). Reținerea este de 10 până la 60 de secunde. Nu există anulare dintr-un singur clic.</li>\n<li>Apelurile care ocolesc gateway-ul nu sunt controlate.</li>\n<li>Doar revizuiri interne, încă fără audit extern.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obțineți sidecar-ul</a></p>",
+  "faq": [
+    [
+      "Poate before_call să rețină un apel pentru aprobare?",
+      "Nu. Rulează propriul dvs. cod și poate refuza un apel ridicând o eroare sau returnând un refuz. Reținerile, aprobările, kill-ul și rollback-ul sunt funcții ale gateway-ului."
+    ],
+    [
+      "Există un adaptor gata făcut de la before_call la sidecar?",
+      "Nu. Astăzi îndreptați agentul sau instrumentul lui spre ruta /out a sidecar-ului. Nu vă așteptați ca before_call să apeleze sidecar-ul în locul dvs."
+    ]
+  ]
+}

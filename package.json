@@ -1,6 +1,6 @@
 {
   "name": "vernot",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Signed and encrypted messages for AI agents (reference implementation of draft-cipherandrow-vernot)",
   "license": "Apache-2.0",
   "private": true,
@@ -34,14 +34,17 @@
     "test:mcp": "cd kit/vernot-mcp && npm test",
     "build:mcp": "cd kit/vernot-mcp && npm ci && npm run build",
     "smoke:mcp": "cd kit/vernot-mcp && npm run smoke",
-    "smoke:gateway": "node kit/vernot-gateway/smoke.mjs"
+    "smoke:gateway": "node kit/vernot-gateway/smoke.mjs",
+    "pilot:gateway": "node kit/vernot-gateway/pilot.mjs",
+    "build:gateway-sea": "node kit/vernot-gateway/build-sea.mjs"
   },
   "dependencies": {
-    "@noble/post-quantum": "0.7.1",
     "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0"
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1"
   },
   "devDependencies": {
+    "@opentelemetry/api": "1.10.0",
     "@types/node": "^22.0.0",
     "fast-check": "3.23.2",
     "tinybench": "2.9.0",

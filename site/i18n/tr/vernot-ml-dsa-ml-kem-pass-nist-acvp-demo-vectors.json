@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "VERNOT'un ML-DSA-44 ve ML-KEM-768'i NIST ACVP demo test vektörlerini geçiyor",
+  "seoTitle": "VERNOT ML-DSA-44 ve ML-KEM-768, NIST ACVP test vektörlerini (demo sunucusu) geçiyor: bunun anlamı ve olmadığı şey",
+  "description": "VERNOT'un ML-DSA-44 ve ML-KEM-768 kodunu NIST'in ACVP demo sunucusunda çalıştırdık: 267 vaka, hata yok. Çalışmanın neyi kapsadığı ve neden bir FIPS doğrulaması olmadığı.",
+  "summary": "NIST'in kendi vektörlerine karşı bir test çalışması. Gayriresmîdir: bir CAVP sertifikası değildir ve bir FIPS 140-3 doğrulaması değildir.",
+  "tldr": "<p>8 Aralık 2026'da VERNOT'un ML-DSA-44 ve ML-KEM-768 kodunu NIST ACVP demo sunucusunda çalıştırdık. ML-DSA-44 anahtar üretimi, imza üretimi ve imza doğrulaması ile ML-KEM-768 anahtar üretimi ve kapsülleme/kapsül açma işlemlerinin hepsi geçti: 267 test vakası, 0 hata. VERNOT, demo sunucusunda NIST ACVP test vektörlerini geçiyor. Bu bir algoritma doğrulama sertifikası değildir ve bir FIPS 140-3 modül doğrulaması değildir; ürünün tamamının doğrulandığı anlamına da gelmez.</p>",
+  "body": "\n<h2>Ne çalıştırdık</h2>\n<p>NIST'in Otomatik Kriptografik Doğrulama Protokolü (ACVP), bir uygulamanın bir sunucudan test vektörlerini almasına, yanıtları hesaplamasına ve geri göndermesine izin verir. Demo sunucusu, NIST'in açık test ortamıdır. 8 Aralık 2026'da VERNOT deposundaki bir test donanımından beş vektör kümesi çalıştırdık:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Algoritma</th><th scope=\"col\">Test edilen</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Anahtar üretimi, imza üretimi, imza doğrulaması</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Anahtar üretimi, kapsülleme ve kapsül açma</td></tr>\n</tbody></table></div>\n<p>Beşi de geçti: 267 test vakası ve hata yok.</p>\n\n<h2>Ne olmadığı</h2>\n<ul>\n<li>Demo sunucusu gayriresmîdir. Sertifika vermez.</li>\n<li>Bir CAVP algoritma doğrulaması değildir ve bir FIPS 140-3 modül doğrulaması değildir. VERNOT, NIST tarafından sertifikalandırılmış veya doğrulanmış değildir.</li>\n<li>Açık SDK'daki algoritma kodunu test eder. VERNOT Cloud'un üretim imza anahtarları AWS KMS içinde durur; bu AWS'nin kodudur ve bu çalışmanın parçası değildi.</li>\n<li>ML-DSA-65, ML-DSA-87 ve HKDF kapsanmadı.</li>\n</ul>\n<p>ML-DSA-44 anahtar boyutu ve ML-DSA'nın neden kullanıldığı <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">VERNOT nedir</a> yazısında açıklanıyor.</p>\n<p class=\"small\">VERNOT henüz 1.0 sürümünde değil ve yalnızca iç incelemeden geçti, henüz bağımsız bir denetim yok.</p>",
+  "faq": [
+    [
+      "VERNOT, NIST tarafından sertifikalı mı?",
+      "Hayır. Demo sunucusu gayriresmî bir test ortamıdır. Bir CAVP sertifikamız ve bir FIPS 140-3 modül doğrulamamız yok ve VERNOT'un sertifikalı veya doğrulanmış olduğunu söylemiyoruz."
+    ],
+    [
+      "Hangi algoritmalar test edildi?",
+      "ML-DSA-44 (anahtar üretimi, imza üretimi, imza doğrulaması) ve ML-KEM-768 (anahtar üretimi, kapsülleme ve kapsül açma), NIST test revizyonları FIPS204-tr1 ve FIPS203-tr1 üzerinden."
+    ],
+    [
+      "AWS KMS'te tutulan anahtarları kapsıyor mu?",
+      "Hayır. VERNOT Cloud üretim anahtarları için AWS KMS ile imzalar ve bu imzalama AWS'nin kodudur. Biz açık SDK'daki kodu test ettik."
+    ],
+    [
+      "Bu neden önemli?",
+      "VERNOT'un kullandığı algoritmalar için uygulamalarımızın NIST'in kendi vektörleriyle uyumlu olduğunu gösterir ve çalışma açık test donanımından tekrarlanabilir."
+    ]
+  ]
+}

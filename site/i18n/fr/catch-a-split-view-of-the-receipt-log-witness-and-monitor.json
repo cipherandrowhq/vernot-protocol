@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Repérer une vue scindée du journal des reçus : des témoins et un moniteur public gratuit",
+  "seoTitle": "Repérer une vue scindée d'un journal de transparence : cosignature par témoin VERNOT et moniteur public gratuit de points de contrôle",
+  "description": "Un journal peut montrer à deux clients deux historiques différents. VERNOT 0.3.0 ajoute un témoin qui ne cosigne que des points de contrôle cohérents, un moniteur de points de contrôle qui signale deux vues d'une même taille, et les options client pour les utiliser. Ce qu'ils détectent et ce qu'ils ne détectent pas.",
+  "summary": "Un point de contrôle signé dit ce que le journal vous a montré. Un témoin et un moniteur vérifient qu'il a montré la même chose à tout le monde.",
+  "tldr": "<p>Un journal de reçus signe des points de contrôle. Un journal malhonnête pourrait signer deux points de contrôle différents de même taille et montrer chacun à un client différent. Un témoin ne cosigne un point de contrôle que comme prolongement du dernier qu'il a cosigné, et refuse un second point de contrôle de même taille avec une racine différente. Un moniteur reçoit les points de contrôle signés que des clients ont vus, y compris ceux jamais ancrés, et signale <code>equivocation</code> quand deux vues d'une même taille divergent. VERNOT 0.3.0 propose les deux sous forme de code, et VERNOT Cloud exploite un moniteur public gratuit. Rien ne change pour vous tant que vous n'activez pas les contrôles.</p>",
+  "body": "\n<h2>Le problème</h2>\n<p>Les points de contrôle signés et les preuves d'inclusion montrent qu'un reçu figure dans le journal qu'on vous a montré. Ils ne montrent pas que tous les autres clients ont vu le même journal. Les ancrages horaires aident, mais une vue servie à un seul client et jamais ancrée reste invisible.</p>\n\n<h2>Un témoin</h2>\n<p>Le serveur témoin (<code>WitnessService</code>, le protocole add-checkpoint de C2SP) ne cosigne un point de contrôle que s'il prolonge le dernier qu'il a cosigné. Il refuse un second point de contrôle de même taille avec une racine différente, conserve les deux notes signées comme preuve, et garde son état après un redémarrage. Un client peut alors exiger une cosignature avant de s'appuyer sur un reçu.</p>\n\n<h2>Un moniteur</h2>\n<p>Le moniteur de points de contrôle reçoit des points de contrôle signés de la part de clients, y compris ceux qui n'ont jamais été ancrés. Il vérifie la signature du journal avant de rien stocker, garde un point de contrôle par journal et par taille, et répond <code>equivocation</code> si deux vues d'une même taille divergent. Le code du moniteur est ouvert. VERNOT Cloud exploite un moniteur public gratuit sur <code>api.vernot.dev</code>, et <code>GET /api/vernot/trust-keys</code> indique son adresse sous <code>monitor_url</code>.</p>\n\n<h2>L'activer</h2>\n<ul>\n<li><b>Passerelle :</b> l'option <code>stamp.checkpoints</code>. <code>requireWitness</code> fait échouer un cachet en mode fermé avec <code>witness_missing</code>, <code>monitorUrl</code> transmet chaque nouveau point de contrôle à un moniteur, et <code>onConflict: \"halt\"</code> arrête le cachetage en cas de vue scindée.</li>\n<li><b>CLI Python :</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>Kit MCP :</b> définissez <code>VERNOT_MONITOR_URL</code> et l'outil <code>vernot_report_checkpoint</code> apparaît.</li>\n</ul>\n\n<h2>Ce que cela ne fait pas</h2>\n<ul>\n<li>Un moniteur à qui l'on n'a jamais transmis un point de contrôle ne peut pas le comparer. Plus les clients en signalent, moins un journal a de marge pour mentir.</li>\n<li>Un témoin qui perd son état doit devenir un nouveau témoin avec une nouvelle clé. C'est un devoir de l'opérateur, et le code ne peut pas savoir que l'état a été perdu alors que la clé est restée la même.</li>\n<li>VERNOT Cloud n'exploite pas encore de témoin pour des tiers, et la forme COSE et SCITT d'un reçu n'existe qu'en conception.</li>\n</ul>\n<p>Pour aller plus loin : <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">des témoins extérieurs cosignent les points de contrôle</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">vérifier sans VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Qu'est-ce qu'une vue scindée ?",
+      "Le journal montre à un client un point de contrôle avec une racine, et à un autre client un point de contrôle de même taille avec une racine différente. Chaque client voit une signature valide, donc aucun ne s'en aperçoit seul."
+    ],
+    [
+      "VERNOT Cloud exploite-t-il un témoin pour d'autres ?",
+      "Pas encore. Le serveur témoin est du code ouvert que vous ou un tiers pouvez exploiter. VERNOT Cloud exploite le moniteur public gratuit."
+    ],
+    [
+      "Que voit le moniteur ?",
+      "Uniquement les points de contrôle signés que les clients choisissent de lui transmettre. Il en garde un par journal et par taille, et conserve les deux notes comme preuve si deux divergent. Il ne voit pas les messages."
+    ],
+    [
+      "Est-ce activé par défaut ?",
+      "Non. Rien ne change tant que vous ne l'activez pas dans la passerelle, la CLI ou le kit MCP."
+    ],
+    [
+      "Un moniteur sans alerte prouve-t-il que le journal est honnête ?",
+      "Non. Il prouve seulement que deux points de contrôle qu'on lui a transmis ne divergent pas. Une vue qui ne lui a jamais été transmise reste invisible."
+    ]
+  ]
+}

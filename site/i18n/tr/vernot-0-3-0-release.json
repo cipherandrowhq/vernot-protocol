@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: toplu ve akış damgalama, tanık kontrolleri ve daha sıkı bir verify",
+  "seoTitle": "VERNOT 0.3.0 sürümü: toplu ve akış damgalama, tanık ve izleyici, çevrimdışı verify, dört daha sıkı çağrı",
+  "description": "VERNOT 0.3.0 npm ve PyPI'da yayında. Bir toplu veya akış mesajını tek başına damgalamayı, makbuz günlüğü için isteğe bağlı tanık ve izleyici kontrollerini, Python'daki vernot verify komutunu ve yeniden denemeye güvenli damgaları ekler. Dört çağrı artık 0.2.x'in kabul ettiği girdiyi reddeder.",
+  "summary": "Hiçbir mesaj veya makbuz biçimi değişmedi. Dört çağrı daha sıkı hale geldi ve makbuz günlüğü artık bölünmüş görünüm için denetlenebiliyor.",
+  "tldr": "<p>VERNOT 0.3.0, npm'de (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) ve PyPI'da (<code>vernot</code>) yayınlandı. Hiçbir mesaj veya makbuz biçimini değiştirmez; daha önce verilen her makbuz doğrulanmaya devam eder. Bir toplu veya akış mesajını tek başına damgalamayı, makbuz günlüğü için isteğe bağlı tanık ve izleyici kontrollerini, Python'daki <code>vernot verify</code> komutunu ve yeniden denenen bir damganın bir kez faturalandırılması için bir <code>Idempotency-Key</code> ekler. Dört çağrı artık 0.2.x'in kabul ettiği girdiyi reddediyor; önce yükseltme notlarını okuyun.</p>",
+  "body": "\n<h2>Yenilikler</h2>\n<ul>\n<li><b>Toplu ve akış damgalama.</b> Bir toplu veya akış mesajını kendi makbuzu olarak damgalayın. Bkz. <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">bir toplu veya akış mesajını damgalama</a>.</li>\n<li><b>Tanık ve izleyici kontrolleri, isteğe bağlı.</b> Bir tanık, makbuz günlüğünün kontrol noktalarını yalnızca her biri bir öncekinin devamıysa birlikte imzalar; bir izleyici ise aynı günlük boyutu için iki farklı görünümü bildirir. Bkz. <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">makbuz günlüğünde bölünmüş görünümü yakalama</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Kaydettiğiniz dosyalardan makbuzları çevrimdışı doğrular. Bkz. <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">VERNOT Cloud olmadan doğrulama</a>.</li>\n<li><b>Yeniden denemeye güvenli damgalar.</b> Yanıt kaybolduktan sonra yeniden denenen veya bir çökmeden sonra yeniden imzalanan bir damga bir kez faturalandırılır.</li>\n<li><b>Gateway wire günlüğü ve kuyruğu.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code>, damgalanan her wire'ı sizin sahip olduğunuz bir dosyaya ekler; VERNOT Cloud meşgul olduğu için başarısız olan bir damga arka planda yeniden denenir.</li>\n</ul>\n\n<h2>Neler daha sıkı hale geldi</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Çağrı</th><th scope=\"col\">Şimdi</th></tr></thead><tbody>\n<tr><td>Kompakt 48 bitlik kimliğe sahip bir mesajın kör damgası</td><td><code>blind_low_entropy_id</code> ile reddedilir. Tahmin edilebilir bir mesajın kör özeti de tahmin edilebilir. SDK'ların kendi kimlikleri 128 rastgele bit taşır</td></tr>\n<tr><td>2^53 - 1'i aşan TypeScript tamsayısı</td><td>Yuvarlanmak yerine <code>not_ijson</code> ile reddedilir. 64 bitlik sayıları ve kimlikleri ondalık dize olarak gönderin</td></tr>\n<tr><td>Trail sorun dizeleri</td><td>Bir kodla başlar (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Kod üzerinden eşleştirin</td></tr>\n<tr><td>Adı verilmiş gönderen olmadan <code>verify</code></td><td><code>verified: false</code> ve <code>sender_mismatch</code> döndürür. <code>from</code> geçin; bir relay için <code>anySender: true</code> geçin, bu doğrulanmış olur ama asla eyleme dönüştürülemez</td></tr>\n</tbody></table></div>\n<p>Adımlar <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a> içinde, her değişiklik ise <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">değişiklik günlüğünde</a>.</p>\n\n<h2>Neler değişmedi</h2>\n<p>Hiçbir NQ, SJ veya makbuz baytı değişmedi; dondurulmuş biçim vektörleri aynı. Faturalandırma hâlâ damga isteklerini sayar ve bir damganın zamanı, VERNOT Cloud'un mesajı ilk gördüğü zamandır, işin yapıldığı zaman değil. Bkz. <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">bir damga neyi kanıtlar</a>.</p>\n<p class=\"small\">VERNOT henüz 1.0 sürümünde değil ve yalnızca iç incelemeden geçti, henüz bağımsız bir denetim yok.</p>",
+  "faq": [
+    [
+      "Yükseltmem gerekiyor mu?",
+      "Hayır. Zaten doğrulanan hiçbir şey doğrulanmayı bırakmaz ve hiçbir wire biçimi değişmedi. Yeni özellikler için ya da daha sıkı kontrolleri istediğinizde yükseltin."
+    ],
+    [
+      "0.2.x'ten yükseltince ne bozulur?",
+      "Dört çağrı, eskiden kabul ettiği girdiyi reddeder: tahmin edilebilir 48 bitlik kimliğe sahip bir mesajın kör damgası (blind_low_entropy_id), 2^53 - 1'i aşan bir TypeScript tamsayısı (not_ijson), artık bir kodla başlayan trail sorun dizeleri ve adı verilmiş gönderen olmadan verify (sender_mismatch). Çoğu kodun değişmesi gerekmez."
+    ],
+    [
+      "TypeScript için bir vernot komutu var mı?",
+      "Hayır. vernot verify komutu Python paketindedir. TypeScript'te verifyReceipt tek bir makbuzu doğrular."
+    ],
+    [
+      "VERNOT 1.0 mı?",
+      "Hayır. VERNOT henüz 1.0 sürümünde değil ve yalnızca iç incelemeden geçti, henüz bağımsız bir denetim yok."
+    ]
+  ]
+}

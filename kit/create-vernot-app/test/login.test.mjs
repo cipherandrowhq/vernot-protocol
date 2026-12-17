@@ -58,3 +58,24 @@ test("declined or unreachable: carries on offline with no key", async () => {
   const down = await runCli(mkdtempSync(join(tmpdir(), "cva-login-")), { VERNOT_API_URL: "http://127.0.0.1:9" });
   assert.match(down.out, /Could not reach VERNOT Cloud/);
 });
+
+test("--email: the person is emailed a sign up link first, then the sign in code is shown", async () => {
+  const f = await fakePortal([{ requested: true, signup: "open" }, { api_key: "vn_live_" + "k".repeat(43), team: "Northwind" }]);
+  const cwd = mkdtempSync(join(tmpdir(), "cva-login-"));
+  const r = await runCli(cwd, { VERNOT_API_URL: f.url }, "--email", "pat@example.com");
+  f.srv.close();
+  assert.equal(r.code, 0, r.out);
+  assert.equal(f.seen[0].url, "/api/vernot/sandbox/request");
+  assert.equal(f.seen[0].body.email, "pat@example.com");
+  assert.match(f.seen[0].body.agent_name, /^create-vernot-app /);
+  assert.match(r.out, /Emailed pat@example.com a VERNOT Cloud sign up link/);
+  assert.ok(r.out.indexOf("Emailed") < r.out.indexOf("Your code"), "sign up link before the sign in code");
+  assert.equal(readFileSync(join(cwd, "app/.vernot/api-key"), "utf8").trim(), "vn_live_" + "k".repeat(43));
+});
+
+test("--email without an address stops before writing anything", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "cva-login-"));
+  const r = await runCli(cwd, {}, "--email");
+  assert.equal(r.code, 1);
+  assert.match(r.out, /--email needs an address/);
+});

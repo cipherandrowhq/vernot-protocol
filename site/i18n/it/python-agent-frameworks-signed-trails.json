@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Tracce firmate per OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen e Vercel AI SDK",
+  "seoTitle": "Firmare le chiamate agli strumenti degli agenti IA in OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen e Vercel AI SDK",
+  "description": "Una riga per framework: ogni chiamata a uno strumento, ogni risultato e la risposta finale sono firmati con la chiave ML-DSA-44 dell'agente, concatenati e, a scelta, timbrati. Wrapper Python per OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen e LangChain; TypeScript per il Vercel AI SDK.",
+  "summary": "Tenetevi il vostro framework. Aggiungete una riga e ogni chiamata a uno strumento viene firmata.",
+  "tldr": "<p>Da VERNOT 0.2.0 l'SDK Python ha wrapper di una riga per l'OpenAI Agents SDK, CrewAI, l'Agent Development Kit di Google, LlamaIndex, AutoGen e LangChain, e l'SDK TypeScript aggiunge il Vercel AI SDK. Ognuno registra ogni chiamata a uno strumento, ogni risultato e la risposta finale come record firmato e concatenato di una traccia. Con <code>stamp=\"required\"</code> la maggior parte impedisce l'esecuzione di uno strumento quando la sua chiamata non ha potuto essere timbrata.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Ognuno scrive lo stesso formato di traccia firmata, quindi una traccia di qualsiasi framework si controlla con <code>verify_trail</code>. Gli hook di CrewAI valgono per tutto il processo: finché sono installati vedono ogni crew del processo.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>L'<code>execute</code> di ogni strumento è avvolto, quindi la chiamata viene firmata prima che lo strumento giri. Gli strumenti senza <code>execute</code> passano senza modifiche.</p>\n\n<h2>Che cosa viene firmato</h2>\n<ul>\n<li>Ogni chiamata a uno strumento con i suoi argomenti, ogni risultato o errore, i passaggi di consegne dove il framework li ha e la risposta finale.</li>\n<li>Ogni record indica il precedente tramite il suo hash, quindi un record eliminato o riordinato emerge.</li>\n<li>Aggiungete <code>redactable=True</code> per firmare digest invece dei valori, come in <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">audit senza PII</a>.</li>\n</ul>\n<p>Iniziate con <code>pip install vernot</code> o <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Quali framework?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 e successivi, e LangChain e LangGraph. TypeScript: Vercel AI SDK v5 e successivi, LangChain.js e OpenAI Agents SDK."
+    ],
+    [
+      "Devo cambiare il codice del mio agente?",
+      "No. Ogni wrapper è un hook, un plugin, un callback o un wrapper di strumenti che il framework già supporta."
+    ],
+    [
+      "Può impedire l'esecuzione di uno strumento?",
+      "Sì, con stamp=\"required\", per ogni wrapper tranne AutoGen. AutoGen viene registrato dal suo flusso di messaggi, che non può fermare uno strumento prima che giri; per questo avvolgete le funzioni degli strumenti con signed_tool."
+    ],
+    [
+      "Come controllo una traccia?",
+      "verify_trail in Python o verifyTrail in TypeScript, offline, con la chiave pubblica dell'agente."
+    ]
+  ]
+}

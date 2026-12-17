@@ -3429,6 +3429,28 @@ Residual risks:
 The pins trust the named TSAs to keep their keys and clocks; requiring two
 distinct pins limits the damage of one TSA failing.
 
+## Receipt link acknowledgements (informative)
+
+Receipt links are a feature of the reference operator (a closed product built
+on this protocol, not part of it), described here only so that readers do not
+take an acknowledgement for more than it is. A sender shares a link to a
+stamped record, and whoever holds the link can acknowledge it. An
+acknowledgement is not a VERNOT message and is not defined by this document.
+
+- It shows only that someone holding the link asked the operator to record an
+  acknowledgement, and the time the operator recorded. It is not a signature
+  and does not identify the person; anyone the link was forwarded to can
+  acknowledge it.
+- The key after `#` in the link never reaches the operator. An
+  acknowledgement secret is derived from it with HKDF-SHA-256. When the link
+  is made, the operator stores only the SHA-256 of that secret, and it records
+  an acknowledgement only when the secret presented hashes to that value.
+- An optional name is encrypted (AES-256-GCM) under a key derived from the
+  link key before it is sent, so the operator stores a time and ciphertext,
+  not the name.
+- A link keeps at most 20 acknowledgements. Acknowledging needs no account
+  or API key and is not charged.
+
 # Privacy considerations
 
 `key_id`, type, confidence, size and timing are visible to anyone on the path,
@@ -3574,7 +3596,7 @@ protocol, not part of it) already sign messages that carry these metadata keys:
 `vernot.effect`, `vernot.payload_sha256`, `vernot.approval`,
 `vernot.approval_via`, `vernot.decision`, `vernot.reason`, `vernot.flight`,
 `vernot.revoke`, `vernot.root_intent`, `vernot.event`, `vernot.tool_key`,
-`vernot.adapter`, `vernot.agent_report` and `vernot.plan_draft`. This
+`vernot.adapter`, `vernot.agent_report`, `vernot.plan_draft` and `vernot.agent`. This
 document does not define their values. Other senders MUST NOT use these names;
 a receiver handles them like any reserved key above. A later version that
 defines one of them keeps the meaning it has today.
@@ -3940,6 +3962,10 @@ implementations are unchanged:
   conditional on a monitor being able to retrieve both checkpoints, and says
   that a checkpoint served to one client and never anchored is not detected by
   this draft. Section 17.3 lists the missing checkpoint hand-off to a monitor.
+- Reserved extension points (Section 18.3): `vernot.agent` added to the
+  operator's metadata keys, as in the working specification.
+- New informative note in Section 15 on receipt link acknowledgements: what
+  one shows (someone holding the link, at a time) and what it does not.
 
 Changes from draft -00:
 

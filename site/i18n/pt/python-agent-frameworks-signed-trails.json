@@ -1,0 +1,27 @@
+{
+  "title": "Históricos assinados para OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen e Vercel AI SDK",
+  "seoTitle": "Assine chamadas de ferramenta de agentes de IA no OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen e Vercel AI SDK",
+  "description": "Uma linha por framework: cada chamada de ferramenta, resultado e resposta final é assinado pela chave ML-DSA-44 do agente, encadeado e, opcionalmente, carimbado. Wrappers Python para OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen e LangChain; TypeScript para o Vercel AI SDK.",
+  "summary": "Fique com o seu framework. Acrescente uma linha e cada chamada de ferramenta passa a ser assinada.",
+  "tldr": "<p>A partir do VERNOT 0.2.0, o SDK Python tem wrappers de uma linha para o OpenAI Agents SDK, CrewAI, o Agent Development Kit do Google, LlamaIndex, AutoGen e LangChain, e o SDK TypeScript acrescenta o Vercel AI SDK. Cada um registra cada chamada de ferramenta, resultado e resposta final como um registro assinado e encadeado do histórico. Com <code>stamp=\"required\"</code>, a maioria deles impede a execução de uma ferramenta quando a chamada não pôde ser carimbada.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Cada um grava o mesmo formato de histórico assinado, então um histórico de qualquer framework é verificado com <code>verify_trail</code>. Os hooks do CrewAI valem para o processo todo: enquanto instalados, eles veem todas as crews do processo.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>O <code>execute</code> de cada ferramenta é envolvido, então a chamada é assinada antes de a ferramenta rodar. Ferramentas sem <code>execute</code> passam direto.</p>\n\n<h2>O que é assinado</h2>\n<ul>\n<li>Cada chamada de ferramenta e os seus argumentos, cada resultado ou erro, as transferências (handoffs) quando o framework as tem e a resposta final.</li>\n<li>Cada registro nomeia o anterior pelo hash, então um registro removido ou reordenado aparece.</li>\n<li>Acrescente <code>redactable=True</code> para assinar resumos (digests) em vez de valores, como em <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">auditar sem PII</a>.</li>\n</ul>\n<p>Comece com <code>pip install vernot</code> ou <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Quais frameworks?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 e posteriores, e LangChain e LangGraph. TypeScript: Vercel AI SDK v5 e posteriores, LangChain.js e o OpenAI Agents SDK."
+    ],
+    [
+      "Preciso mudar o código do meu agente?",
+      "Não. Cada wrapper é um hook, plugin, callback ou wrapper de ferramenta que o framework já suporta."
+    ],
+    [
+      "Ele consegue impedir a execução de uma ferramenta?",
+      "Sim, com stamp=\"required\", em todos os wrappers exceto o AutoGen. O AutoGen é registrado a partir do seu fluxo de mensagens, que não consegue impedir uma ferramenta antes de ela rodar; para isso, envolva as funções de ferramenta com signed_tool."
+    ],
+    [
+      "Como verifico um histórico?",
+      "Com verify_trail em Python ou verifyTrail em TypeScript, offline, com a chave pública do agente."
+    ]
+  ],
+  "src": "8a7a5c0d625e"
+}

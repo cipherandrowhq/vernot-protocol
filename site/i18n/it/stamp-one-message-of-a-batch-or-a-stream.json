@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Timbrare un messaggio di un batch o di uno stream",
+  "seoTitle": "Timbrare un messaggio di un batch o stream VERNOT: wire di timbro, stampMany e quanto costa ogni messaggio",
+  "description": "VERNOT 0.3.0 può timbrare un messaggio di un batch (NB) o di uno stream (NS) come ricevuta a sé. Come viene attestato un frame di stream, che non ha una firma propria, e come lo inviano stampMany e stamp_many.",
+  "summary": "Un messaggio di batch sta già in piedi da solo. Un frame di stream ha bisogno di un wire di timbro che porti la catena firmata da un checkpoint.",
+  "tldr": "<p>Una ricevuta copre un messaggio. Un messaggio di batch (NB) è un wire autonomo, quindi si timbra come qualsiasi altro. Un frame di stream (NS) non ha una firma propria, solo la catena di hash che firma un checkpoint successivo: il mittente costruisce quindi un wire di timbro di stream (<code>0x15 0x04</code>) che porta il checkpoint, il valore di catena prima del frame, il frame e gli hash dei frame successivi. L'attestatore controlla la catena rispetto alla firma del checkpoint. <code>stampMany</code> (TypeScript) e <code>stamp_many</code> (Python) inviano fino a 100 wire per richiesta. Ogni messaggio registrato è un timbro fatturato.</p>",
+  "body": "\n<h2>Perché un frame di stream ha bisogno di un wire proprio</h2>\n<p>Un messaggio di batch (NB) porta la sua intestazione, il percorso di inclusione, la firma del batch e il corpo, quindi sta in piedi da solo ed è attestato come qualsiasi wire. Un frame di stream (NS) no. Non ha una firma propria, solo la catena di hash che firma un checkpoint successivo.</p>\n<p>Per timbrare un frame, il mittente costruisce un wire di timbro di stream, <code>0x15 0x04</code>: il checkpoint firmato, l'indice del frame, il valore di catena che lo precede, il corpo del frame e lo SHA-256 di ogni frame successivo fino al conteggio dei frame del checkpoint. Un frame è coperto dal primo checkpoint che si trova al suo livello o dopo.</p>\n\n<h2>Cosa controlla l'attestatore</h2>\n<ol>\n<li>La chiave è ML-DSA-44 e il suo record elenca <code>NS</code> tra i formati.</li>\n<li>Lo SHA-256 della chiave pubblica è uguale all'id chiave del checkpoint.</li>\n<li>La firma del checkpoint si verifica.</li>\n<li>La catena, ricalcolata dal valore di catena prima del frame e dagli hash successivi, è uguale alla catena nel checkpoint.</li>\n<li>Il frame si decodifica, non è di tipo azione, e la sua ora non è anteriore all'inizio dello stream meno 30 secondi.</li>\n</ol>\n<p>Cambiate il frame, il suo indice, un frame successivo o il checkpoint e la catena o la firma fallisce. La ricevuta registra la storia, non il permesso di agire: non esegue i controlli di replay né lo stato dello stream.</p>\n\n<h2>Inviarli</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Fino a 100 wire stanno in una richiesta; di più vanno in più richieste in ordine, fermandosi alla prima che non viene timbrata. Ogni nuovo messaggio è un timbro, e la ripetizione di un messaggio già timbrato da VERNOT Cloud restituisce la ricevuta originale.</p>\n\n<h2>Limiti</h2>\n<ul>\n<li><code>stamp-many</code> è una route di VERNOT Cloud. Il codice aperto costruisce i wire e non controlla nulla sulla fatturazione.</li>\n<li>Conservate i wire che timbrate. Una ricevuta contiene un hash, e un timbro di stream è verificabile solo con il frame.</li>\n<li>I vettori di test sono in <code>test-vectors/vernot-stream-stamp.json</code>. La specifica è la sezione 10.4.4, che è ancora una bozza.</li>\n</ul>\n<p>Altro: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">cosa dimostra un timbro</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">timbrare senza bloccare l'agente</a>.</p>",
+  "faq": [
+    [
+      "Un batch riceve una ricevuta o una per messaggio?",
+      "Una per messaggio. Ogni messaggio di un batch o di uno stream che timbrate è una ricevuta a sé, e ogni messaggio registrato è un timbro fatturato."
+    ],
+    [
+      "Perché un frame di stream ha bisogno di un wire speciale?",
+      "Un frame non ha una firma propria. La sua autorità è la catena di hash che copre un checkpoint firmato successivo. Il wire di timbro porta il checkpoint e la catena, così l'attestatore può controllare il frame senza il resto dello stream."
+    ],
+    [
+      "Quanti frame può coprire un wire di timbro?",
+      "L'indice del frame e il conteggio dei frame del checkpoint possono differire al massimo di 256, che è il limite di pendenza del formato di stream."
+    ],
+    [
+      "E se un wire della richiesta non è valido?",
+      "Prima si controlla l'intera richiesta. Un wire non valido, o un tetto mensile residuo troppo basso per tutti, fa rifiutare la richiesta e nulla viene timbrato."
+    ],
+    [
+      "stampMany viene messo in coda in background?",
+      "No. Se VERNOT Cloud non è disponibile, segnala unavailable, e voi inviate di nuovo gli stessi wire."
+    ]
+  ]
+}

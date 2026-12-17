@@ -12,27 +12,47 @@ export function inlineScriptHashes(htmls) {
 }
 
 /**
- * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean }} o
- *   turnstile: allow the Cloudflare challenge script and frame (sign up forms);
- *   html: every built page; connect: extra origins the pages call with fetch (API, Rekor).
+ * Paddle checkout (the signed in /account/ pages only): Paddle.js from its CDN, the checkout in a frame, and its
+ * API calls. Paddle publishes no CSP allow-list, so this is the set Paddle.js v2 needs for overlay checkout; sandbox
+ * hosts are included because preview builds run Paddle's sandbox.
  */
-export function securityHeaders({ html, connect = [], noindex = false, turnstile = false }) {
-  const csp = [
+export const PADDLE = {
+  script: ["https://cdn.paddle.com"],
+  style: ["https://cdn.paddle.com"],
+  img: ["https://cdn.paddle.com"],
+  frame: ["https://buy.paddle.com", "https://sandbox-buy.paddle.com"],
+  connect: ["https://checkout-service.paddle.com", "https://sandbox-checkout-service.paddle.com", "https://api.paddle.com", "https://sandbox-api.paddle.com"],
+};
+
+function buildCsp({ html, connect, turnstile, paddle }) {
+  const add = (base, extra) => [...base, ...(paddle ? extra : [])].join(" ");
+  return [
     "default-src 'self'",
-    `script-src 'self' ${inlineScriptHashes(html).join(" ")}${turnstile ? " https://challenges.cloudflare.com" : ""}`.trim(),
-    // Pages use style attributes and Google Fonts; inline styles cannot run code.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data:",
+    `script-src 'self' ${inlineScriptHashes(html).join(" ")}${turnstile ? " https://challenges.cloudflare.com" : ""}${paddle ? " " + PADDLE.script.join(" ") : ""}`.trim(),
+    // Pages use style attributes; inline styles cannot run code. Fonts are self-hosted (assets/fonts).
+    `style-src ${add(["'self'", "'unsafe-inline'"], PADDLE.style)}`,
+    "font-src 'self'",
+    `img-src ${add(["'self'", "data:"], PADDLE.img)}`,
     "media-src 'self' data:",
-    `connect-src 'self' ${[...new Set(connect)].sort().join(" ")}`.trim(),
-    ...(turnstile ? ["frame-src https://challenges.cloudflare.com"] : []),
+    `connect-src 'self' ${[...new Set([...connect, ...(paddle ? PADDLE.connect : [])])].sort().join(" ")}`.trim(),
+    ...(turnstile || paddle ? [`frame-src ${[...(turnstile ? ["https://challenges.cloudflare.com"] : []), ...(paddle ? PADDLE.frame : [])].join(" ")}`] : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
   ].join("; ");
+}
+
+/**
+ * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[] }} o
+ *   turnstile: allow the Cloudflare challenge script and frame (sign up forms);
+ *   html: every built page; connect: extra origins the pages call with fetch (API, Rekor);
+ *   paddlePaths: path patterns (e.g. "/account/*") that also get Paddle's origins. Everything else keeps the
+ *   strict CSP. Cloudflare merges every matching rule's headers, so those paths first detach the inherited CSP.
+ */
+export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [] }) {
+  const csp = buildCsp({ html, connect, turnstile, paddle: false });
   const lines = [
     "/*",
     "  Strict-Transport-Security: max-age=31536000",
@@ -44,5 +64,8 @@ export function securityHeaders({ html, connect = [], noindex = false, turnstile
     "  Cross-Origin-Opener-Policy: same-origin",
   ];
   if (noindex) lines.push("  X-Robots-Tag: noindex, nofollow");
-  return lines.join("\n") + "\n";
+  let out = lines.join("\n") + "\n";
+  const paddleCsp = buildCsp({ html, connect, turnstile, paddle: true });
+  for (const path of paddlePaths) out += `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${paddleCsp}\n`;
+  return out;
 }

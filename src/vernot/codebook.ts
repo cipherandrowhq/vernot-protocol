@@ -276,10 +276,11 @@ export const VERSION = {
   NQ4: 0x13,  // NQ v4: composite ML-DSA-44 + Ed25519 (RFC 10073), hybrid
   NQ5: 0x16,  // NQ v5: ML-DSA-65, optional
   NQ6: 0x17,  // NQ v6: ML-DSA-87, optional
+  NQ7: 0x18,  // NQ v7: SLH-DSA-SHAKE-128f (FIPS 205), optional, hash-based backup
   S:   0x10,  // VERNOT-S: encrypted codebook mode (future)
 } as const;
 
-export type VernotFormat = "J" | "B" | "BC" | "N" | "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "BQE" | "S";
+export type VernotFormat = "J" | "B" | "BC" | "N" | "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "NQ7" | "BQE" | "S";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ENCRYPTED CODEBOOK MODE (VERNOT-S)

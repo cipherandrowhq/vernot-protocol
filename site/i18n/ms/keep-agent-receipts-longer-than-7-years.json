@@ -1,0 +1,27 @@
+{
+  "src": "cf77156a3e61",
+  "title": "Simpan resit ejen AI anda sehingga 25 tahun",
+  "seoTitle": "Simpan resit audit ejen AI lebih daripada 7 tahun: pengekalan arkib berkunci",
+  "description": "VERNOT Cloud menyimpan setiap resit sekurang-kurangnya 7 tahun. Akaun Enterprise boleh menyimpannya sehingga 25, dalam salinan arkib berkunci yang tiada sesiapa boleh padam awal. $2 bagi setiap 1M cop sebulan untuk setiap tahun tambahan.",
+  "summary": "Salinan resit anda yang berasingan dan berkunci selama 8 hingga 25 tahun, dihargai mengikut cop yang anda buat dan tahun yang anda pilih.",
+  "tldr": "<p>Setiap akaun VERNOT Cloud menyimpan resitnya sekurang-kurangnya 7 tahun. Akaun Enterprise boleh menaikkannya kepada mana-mana bilangan tahun bulat daripada 8 hingga 25. Kami menyalin resit anda ke arkib kedua di bawah kunci selama tahun yang anda pilih. Kosnya $2 bagi setiap 1M cop sebulan untuk setiap tahun selepas 7, sekurang-kurangnya $50 sebulan, dibilkan bersama cop anda. Kunci tidak boleh dipendekkan atau dibuang awal, walaupun anda memadam akaun anda.</p>",
+  "body": "\n<h2>Mengapa lebih daripada 7 tahun</h2>\n<p>Sesetengah rekod lebih lama daripada lalai tujuh tahun: kontrak panjang, pertikaian kewangan dan insurans, industri terkawal. Resit hanya berguna jika ia masih ada apabila pertikaian tiba.</p>\n\n<h2>Cara ia berfungsi</h2>\n<ul>\n<li>Pemilik akaun Enterprise memilih 8 hingga 25 tahun dalam papan pemuka di bawah \"Keep receipts longer\".</li>\n<li>Setiap jam, resit baharu untuk akaun anda disalin ke folder arkib berasingan dengan kunci selama tahun itu.</li>\n<li>Setiap bulan, bil anda mendapat satu baris pengekalan: cop yang dibuat, didarab tahun tambahan, didarab $2 bagi setiap 1M, sekurang-kurangnya $50.</li>\n</ul>\n\n<h2>Apa yang tidak boleh dibuat asal</h2>\n<p>Kunci yang ditetapkan selama 15 tahun kekal 15 tahun. Jika anda menurunkan tetapan, cop kemudian menggunakan nombor baharu, dan yang sudah dikunci kekal terkunci. Jika anda memadam akaun anda, kami memadam apa yang boleh, tetapi resit berkunci kekal sehingga tarikhnya. Ia memegang cincang, tidak pernah teks mesej.</p>\n<p>Bahasa biasa, belum disemak peguam.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar. Ia menandatangani dengan ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Apa yang tepat disimpan lebih lama?",
+      "Resit bagi cop anda: cincang, id kunci, hasil dan masa. Tidak pernah teks mesej, nama atau alamat e-mel. Ia disalin ke arkib berkunci di luar storan utama kami."
+    ],
+    [
+      "Bolehkah saya memendekkannya kemudian, atau memadam rekod?",
+      "Tidak. Kunci ialah kunci mod pematuhan: tidak kami dan tidak pemilik akaun awan kami boleh membuang rekod sebelum tarikhnya. Menurunkan tetapan hanya mengubah cop kemudian, dan memadam akaun anda tidak memadam resit berkunci. Inilah tujuan perkhidmatan ini."
+    ],
+    [
+      "Bagaimana ia dibilkan?",
+      "Sebulan sekali, bersama cop anda, sebagai barisnya sendiri: cop yang dibuat bulan itu, didarab tahun melebihi 7, didarab $2 bagi setiap 1M, dengan minimum bulanan $50. Hanya akaun Enterprise boleh membelinya."
+    ],
+    [
+      "Adakah ia meliputi cop yang saya buat sebelum menghidupkannya?",
+      "Tidak. Ia meliputi cop yang dibuat mulai hari anda menetapkannya. Semuanya masih disimpan 7 tahun."
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "59334fa72f3d",
+  "title": "Agent controls: guardrails, een kill switch, undo en een firewall voor tool calls van AI-agents",
+  "seoTitle": "Agent controls voor AI-agents: guardrails, goedkeuringen, kill switch, zachte undo en intent firewall",
+  "description": "Regels die uw eigen gateway toepast op de tool calls van een agent voordat die worden ondertekend en verstuurd: effectklassen en limieten, vastgehouden calls voor een ondertekende goedkeuring, een kill switch op uw eigen rootsleutel, een korte undo-wachttijd en een intent firewall. Deterministisch, geen model in de lus.",
+  "summary": "Deterministische regels in uw eigen gateway die bepalen of een tool call van een agent mag vertrekken, voordat die wordt ondertekend en verstuurd.",
+  "tldr": "<p>Agent controls zijn betaalde uitbreidingen op de open VERNOT-gateway. Ze draaien in uw netwerk en controleren elke uitgaande tool call voordat die wordt ondertekend: guardrails begrenzen calls, schrijfacties en uitgaven per sessie en houden onomkeerbare calls vast voor een ondertekende goedkeuring; met een kill switch trekt uw eigen rootsleutel de gateway in; zachte undo houdt een call 10 tot 60 seconden vast en kan ondersteunde schrijfacties terugspoelen; een intent firewall toetst elke call aan geschreven regels. Elke control staat standaard uit, en elk heeft een shadow-modus die vastlegt wat hij zou doen zonder te blokkeren.</p>",
+  "body": "\n<h2>Waar het zit</h2>\n<p>Een agent stuurt een JSON-, MCP-<code>tools/call</code>- of A2A-call naar uw gateway. De controls draaien in vaste volgorde: control plane, guardrails, zachte undo, intent firewall en dan de flight recorder. Een call die door een van hen wordt geweigerd, wordt nooit ondertekend of verstuurd. Een call die erdoor komt, wordt ondertekend met de ML-DSA-44-sleutel van de gateway, en de beslissing reist mee als ondertekende metadata.</p>\n\n<h2>Guardrails en goedkeuringen</h2>\n<p>U geeft elke tool een klasse: alleen lezen, omkeerbare schrijfactie of onomkeerbare commit. Een tool die u niet hebt opgesomd, telt als onomkeerbaar. Limieten begrenzen calls, schrijfacties en uitgaven per sessie. Onomkeerbare calls wachten op een ondertekende goedkeuring van een sleutel die u hebt aangewezen. Een circuit breaker bevriest een op hol geslagen sessie, en alleen de operator kan hem weer vrijgeven. <a href=\"https://cipherandrow.com/agent-controls/guardrails.html\">Guardrails</a></p>\n\n<h2>Kill switch</h2>\n<p>Uw rootsleutel blijft in uw eigen KMS of HSM en verleent de gateway een korte delegatie. Eén ondertekende intrekking stopt de gateway met ondertekenen, versturen of accepteren van wat dan ook, behalve een rewind door de operator van wat de agent deed. Er is geen intrekking ongedaan te maken: de weg terug is een nieuwe sleutel en een nieuwe delegatie. <a href=\"https://cipherandrow.com/agent-controls/kill-switch.html\">Kill switch</a></p>\n\n<h2>Zachte undo</h2>\n<p>Een holdwachtrij geeft een operator 10 tot 60 seconden om een call te annuleren voordat hij vertrekt. Rollback spoelt de ondersteunde schrijfacties van een sessie terug, nieuwste eerst, en stopt in plaats van een latere wijziging te overschrijven. Het dekt calls die de gateway naar een adapter leidt (GitHub, Slack, Linear, HubSpot in het configbestand; Postgres in code) en staat uit tenzij u het instelt. Er is geen undo met één klik. <a href=\"https://cipherandrow.com/agent-controls/undo.html\">Zachte undo</a></p>\n\n<h2>Intent firewall</h2>\n<p>Regels die een persoon schreef, op elke tool call gecontroleerd, bij afdwingen standaard weigeren. Een toegestane call kan een capability voor eenmalig gebruik dragen die aan zijn exacte payload is gebonden, en elke beslissing kan in een ondertekend, hash-geketend log. <a href=\"https://cipherandrow.com/agent-controls/firewall.html\">Intent firewall</a></p>\n\n<h2>Twee tokens</h2>\n<p>De agent en de operator hebben verschillende tokens, en elk wordt geweigerd waar het andere thuishoort, zodat een agent zijn eigen controls niet kan opheffen.</p>\n\n<h2>Beperkingen</h2>\n<ul>\n<li>Geen detectie van prompt injection.</li>\n<li>Geen terughaalactie voor wat al is verstuurd.</li>\n<li>U bepaalt wat elke tool doet; de gateway kan dat niet zien.</li>\n<li>Alleen interne reviews, nog geen externe audit.</li>\n</ul>\n<p>Agent controls horen bij betaalde <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>-plannen. <a href=\"https://cipherandrow.com/agent-controls/index.html\">Alle agent controls</a>.</p>",
+  "faq": [
+    [
+      "Stopt het prompt injection?",
+      "Nee. Een gekaapte agent die binnen uw regels blijft, komt erdoor. De controls beperken wat elke agent kan doen, gekaapt of niet."
+    ],
+    [
+      "Kan het een betaling of een verstuurde e-mail ongedaan maken?",
+      "Nee. Wat al is vertrokken, kan niet worden teruggeroepen. Markeer die tools als onomkeerbaar, zodat ze op een ondertekende goedkeuring wachten."
+    ],
+    [
+      "Ziet VERNOT Cloud onze tool calls?",
+      "De calls zelf niet. De controls draaien in uw eigen gateway en geen payload, bedrag of ontvanger verlaat die. Een gateway die aan VERNOT Cloud is gekoppeld, rapporteert aantallen per agent en, voor vastgehouden, goedgekeurde en geblokkeerde calls, de tijd, route, toolnaam en reden. Met blinde modus aan worden die namen als hashes verstuurd."
+    ],
+    [
+      "Beslist er een model?",
+      "Nee. Regels worden door mensen geschreven en bij het opstarten gecontroleerd. Dezelfde call krijgt dezelfde beslissing."
+    ]
+  ]
+}

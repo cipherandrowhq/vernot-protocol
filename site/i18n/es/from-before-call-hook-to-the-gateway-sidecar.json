@@ -1,0 +1,19 @@
+{
+  "title": "Del hook before_call del SDK al sidecar de la pasarela: cuándo dar el salto",
+  "seoTitle": "Hook before_call de VERNOT frente al sidecar de la pasarela: cuándo su agente necesita retenciones, aprobaciones, kill y rollback",
+  "description": "Empiece con el SDK gratuito y su hook before_call. Pase al sidecar de la pasarela cuando necesite retenciones, aprobaciones, un kill switch o rollback. Qué sigue igual y qué cambia.",
+  "summary": "Un camino corto de firmar en su aplicación a imponer reglas en una pasarela.",
+  "tldr": "<p>Empiece en el SDK: firme y selle cada llamada a herramienta, y use <code>before_call(name, args)</code> para rechazar una llamada con su propio código. Cuando necesite retenciones, aprobaciones firmadas, un kill switch o rollback, mueva la aplicación de reglas al sidecar de la pasarela. Estos controles viven solo en la pasarela, no en el SDK. El cambio modifica adónde envía el agente sus llamadas; sus claves y sus sellos se conservan.</p>",
+  "body": "\n<h2>1. Empiece con el SDK</h2>\n<p>Instale el wrapper de su framework y firme cada llamada. Use <code>before_call</code> para reglas que pueda escribir en pocas líneas, como rechazar una herramienta por su nombre.</p>\n<h2>2. Ejecute el sidecar en modo watch</h2>\n<p>Descárguelo desde <b>Agent controls</b>, <b>Get the sidecar</b>, arránquelo con el preajuste <code>watch</code> y enrute un agente a través de él. Watch decide y registra pero no bloquea nada, así que ve lo que harían los controles.</p>\n<h2>3. Apunte el agente a la pasarela</h2>\n<p>El agente se conecta a <code>/out/&lt;route&gt;</code> en el sidecar con su token y una cabecera <code>vernot-session</code>. Un cliente MCP que mantiene cabeceras estáticas puede enviar en su lugar la sesión y el id de aprobación en <code>params._meta</code>.</p>\n<h2>4. Pase a enforce</h2>\n<p>Cambie el preajuste, liste sus herramientas por clase de efecto, nombre a los aprobadores y pruebe un kill con <code>vernot-gateway revoke</code>. Los controles básicos están incluidos en todos los planes. Los adaptadores de rollback, traer sus propias claves y la firma de API son las partes de pago.</p>\n<h2>Límites</h2>\n<ul>\n<li>El rebobinado está desactivado salvo que defina <code>undo.rollback</code>, y cubre solo escrituras admitidas de GitHub, Slack, Linear y HubSpot enrutadas por el sidecar (Postgres en código). La retención es de 10 a 60 segundos. Sin deshacer con un clic.</li>\n<li>Las llamadas que se saltan la pasarela no están controladas.</li>\n<li>Solo revisiones internas, todavía sin auditoría externa.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obtener el sidecar</a></p>",
+  "faq": [
+    [
+      "¿Puede before_call retener una llamada para su aprobación?",
+      "No. Ejecuta su propio código y puede rechazar una llamada lanzando una excepción o devolviendo una denegación. Las retenciones, las aprobaciones, el kill y el rollback son funciones de la pasarela."
+    ],
+    [
+      "¿Hay un adaptador listo de before_call al sidecar?",
+      "No. Hoy usted apunta el agente o su herramienta a la ruta /out del sidecar. No espere que before_call llame al sidecar por usted."
+    ]
+  ],
+  "src": "522bb7ba7277"
+}

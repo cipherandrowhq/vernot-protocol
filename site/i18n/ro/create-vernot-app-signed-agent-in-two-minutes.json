@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "Un agent semnat în două minute: npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app: un agent VERNOT funcțional dintr-o singură comandă, TypeScript sau Python",
+  "description": "O comandă creează un agent mic care semnează un apel de instrument, rezultatul lui și o înregistrare de închidere cu ML-DSA-44, verifică traseul offline doar cu cheia publică și refuză o copie cu o valoare schimbată. Fără cont.",
+  "summary": "O comandă, un npm start, și aveți pe mașina dvs. un traseu de agent semnat și verificat.",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> scrie un mic proiect TypeScript (adăugați <code>--python</code> pentru Python). <code>npm start</code> face agentului o cheie, semnează un apel de instrument, rezultatul lui și o înregistrare de închidere, verifică traseul offline doar cu cheia publică și arată o copie cu o sumă schimbată fiind refuzată. Nu are nevoie de cont și nici de cheie API. Adăugați o cheie sandbox gratuită și ștampilează fiecare înregistrare și cu VERNOT Cloud.</p>",
+  "body": "\n<h2>Rulați-l</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>Ce vedeți:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>Ce arată starterul</h2>\n<ul>\n<li>O cheie creată la prima rulare și păstrată pentru următoarea.</li>\n<li>Un traseu de trei înregistrări semnate: apelul de instrument, rezultatul lui și o înregistrare de închidere, astfel încât o copie scurtată este refuzată.</li>\n<li>O verificare offline doar cu cheia publică, așa cum ar rula-o un partener sau un auditor.</li>\n<li>O valoare schimbată, prinsă.</li>\n</ul>\n<p>Editați apelul de instrument din <code>agent.ts</code> (sau <code>agent.py</code>) și rulați din nou. Setați <code>VERNOT_API_KEY</code> la o <a href=\"https://cipherandrow.com/early-access.html\">cheie sandbox gratuită</a> și starterul înregistrează cheia agentului și ștampilează fiecare înregistrare, ca să vedeți o chitanță găzduită.</p>\n<p>Mai departe: <a href=\"/quickstart.html\">ghid rapid</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">wrappere pentru framework-uri</a> · <a href=\"/receipts.html\">vizualizator de chitanțe</a>.</p>",
+  "faq": [
+    [
+      "Am nevoie de un cont?",
+      "Nu. Semnarea și verificarea rulează pe mașina dvs. O cheie sandbox este necesară doar pentru ștampilele găzduite."
+    ],
+    [
+      "Ce instalează?",
+      "SDK-ul VERNOT și nimic altceva. Cheia agentului este păstrată în .vernot/identity.json."
+    ],
+    [
+      "Pot să îl încerc fără să instalez nimic?",
+      "Da. Starterul TypeScript rulează în StackBlitz și GitHub Codespaces, de pe pagina de ghid rapid."
+    ],
+    [
+      "Este open source?",
+      "Da, Apache 2.0."
+    ]
+  ]
+}

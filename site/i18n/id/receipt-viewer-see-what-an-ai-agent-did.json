@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Penampil tanda terima: lihat apa yang dilakukan agen AI, tanpa kode",
+  "seoTitle": "Penampil tanda terima VERNOT: buka jejak bertanda tangan agen AI di browser",
+  "description": "Buka jejak VERNOT, persetujuan, atau pesan bertanda tangan di browser dan baca dengan kata-kata sederhana: setiap langkah, siapa yang menyetujui, model mana yang berjalan, dan apakah setiap tanda tangan valid. Tidak ada yang diunggah.",
+  "summary": "Untuk orang yang harus membaca jejaknya, bukan menulis kodenya.",
+  "tldr": "<p>Jejak bertanda tangan adalah bukti, tetapi berupa file catatan yang sulit dibaca kebanyakan orang. <a href=\"/receipts.html\">Penampil tanda terima</a> di vernot.dev membuka jejak, persetujuan, atau satu pesan bertanda tangan dan menjelaskannya: setiap langkah yang diambil agen, persetujuan atau penolakan tiap orang, model yang dipakai agen untuk menandatangani, dan apakah tanda tangan, urutan, serta catatan penutup semuanya valid. Pemeriksaan berjalan di browser Anda dan file tidak pernah diunggah.</p>",
+  "body": "\n<h2>Apa yang ditampilkan</h2>\n<ul>\n<li><strong>Siapa melakukan apa.</strong> Setiap langkah bertanda tangan secara berurutan: tool yang dipakai, apa yang kembali, dan jawabannya.</li>\n<li><strong>Siapa yang menyetujui.</strong> Setiap ya atau tidak, cara orang itu mengonfirmasi, dan satu tindakan yang dicakupnya.</li>\n<li><strong>Model mana.</strong> Model dan versi yang ditandatangani ke dalam setiap langkah. Prompt hanya muncul sebagai sidik jari.</li>\n<li><strong>Apakah valid.</strong> Setiap tanda tangan, urutan, catatan penutup agar tidak ada yang terpotong, dan tanda terima bila dilampirkan.</li>\n</ul>\n\n<h2>Coba contohnya</h2>\n<p>Halaman ini punya lima: pembayaran yang disetujui, jejak yang diedit setelah ditandatangani, tool yang berjalan setelah jawaban tidak, jejak yang kehilangan akhirnya, dan satu persetujuan. Masing-masing menunjukkan seperti apa hasil lulus dan gagal.</p>\n\n<h2>Untuk developer</h2>\n<p>Penampil memakai pemeriksaan yang sama dengan <code>verifyTrail</code> di SDK. Untuk satu pesan secara rinci, gunakan <a href=\"/checker.html\">checker</a>.</p>",
+  "faq": [
+    [
+      "Apakah file saya diunggah?",
+      "Tidak. Pemeriksaan berjalan di browser Anda. Hanya id kunci yang dicari, dan tautan berbagi menyimpan file setelah tanda #, yang tidak dikirim oleh browser."
+    ],
+    [
+      "Apa yang bisa dibukanya?",
+      "File jejak (satu catatan per baris), bundel JSON berisi catatan dan kunci, persetujuan, atau pesan bertanda tangan dalam hex atau base64."
+    ],
+    [
+      "Apakah nilai tersembunyi ditampilkan?",
+      "Tidak. Nilai yang hanya ditandatangani agen sebagai sidik jari tetap tersembunyi."
+    ],
+    [
+      "Bisakah saya memeriksa dengan kunci saya sendiri?",
+      "Bisa. Tempel kunci publik ML-DSA-44 untuk memeriksa jejak sebelum kuncinya terdaftar. Kunci yang disematkan tidak punya status pencabutan."
+    ]
+  ]
+}

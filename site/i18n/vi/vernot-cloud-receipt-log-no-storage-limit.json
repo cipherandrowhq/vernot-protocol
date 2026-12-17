@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Nhật ký biên nhận không giới hạn dung lượng lưu trữ",
+  "seoTitle": "Nhật ký biên nhận VERNOT Cloud: không trần lưu trữ, biên nhận giữ ít nhất 7 năm",
+  "description": "Nhật ký biên nhận của VERNOT Cloud không còn trần lưu trữ. Biên nhận và bằng chứng vẫn hoạt động và được giữ ít nhất 7 năm. Gửi lại cùng thông điệp trong 7 ngày trả về cùng biên nhận và không tính phí.",
+  "summary": "Stamp bao nhiêu tùy bạn cần. Mọi biên nhận vẫn chứng minh được trong 7 năm.",
+  "tldr": "<p>Nhật ký biên nhận đứng sau VERNOT Cloud giờ không còn trần lưu trữ. API và các SDK không thay đổi: biên nhận, bằng chứng bao gồm và checkpoint hoạt động như trước, và biên nhận được giữ ít nhất 7 năm. Có một điều bạn có thể để ý: gửi lại cùng một thông điệp có chữ ký trong 7 ngày sẽ trả về cùng biên nhận và không bị tính phí. Sau 7 ngày, nó được stamp lại như một stamp mới và bị tính phí.</p>",
+  "body": "\n<h2>Điều gì đã thay đổi</h2>\n<p>Trước đây nhật ký giữ cây của nó ở một nơi với kích thước cố định. Giờ nó lưu cây thành các tile trong object storage, có bảo trì hằng giờ, nên có thể tiếp tục lớn lên. Checkpoint, bằng chứng bao gồm và bằng chứng nhất quán được tính theo cùng cách, nên các biên nhận bạn đang giữ vẫn xác minh được.</p>\n<h2>Gửi lặp lại</h2>\n<p>Một thông điệp được stamp hai lần trong 7 ngày sẽ nhận lại biên nhận ban đầu, không có mục thứ hai, và chỉ tính một lần.</p>\n<p>Xem thêm: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">neo hằng giờ</a> · <a href=\"https://cipherandrow.com/pricing.html\">giá</a>.</p>",
+  "faq": [
+    [
+      "Tôi có cần thay đổi gì không?",
+      "Không. API và các SDK vẫn như cũ."
+    ],
+    [
+      "Biên nhận được giữ bao lâu?",
+      "Ít nhất 7 năm."
+    ],
+    [
+      "Chuyện gì xảy ra nếu tôi gửi cùng một thông điệp hai lần?",
+      "Trong 7 ngày bạn nhận lại cùng biên nhận và không bị tính phí. Sau đó nó là một stamp mới."
+    ]
+  ]
+}

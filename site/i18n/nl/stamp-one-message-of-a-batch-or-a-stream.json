@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Stempel één bericht uit een batch of een stream",
+  "seoTitle": "Eén bericht van een VERNOT-batch of -stream stempelen: stempelwires, stampMany en wat elk bericht kost",
+  "description": "VERNOT 0.3.0 kan één bericht uit een batch (NB) of stream (NS) als eigen ontvangstbewijs stempelen. Hoe een streamframe, dat geen eigen handtekening heeft, wordt geattesteerd, en hoe stampMany en stamp_many het versturen.",
+  "summary": "Een batchbericht staat al op zichzelf. Een streamframe heeft een stempelwire nodig die de keten bevat die een checkpoint ondertekent.",
+  "tldr": "<p>Een ontvangstbewijs dekt één bericht. Een batchbericht (NB) is één op zichzelf staande wire en wordt dus gestempeld als elke andere. Een streamframe (NS) heeft geen eigen handtekening, alleen de hashketen die een latere checkpoint ondertekent. De afzender bouwt daarom een streamstempelwire (<code>0x15 0x04</code>) met de checkpoint, de ketenwaarde vóór het frame, het frame en de hashes van de frames erna. De attester controleert de keten tegen de handtekening van de checkpoint. <code>stampMany</code> (TypeScript) en <code>stamp_many</code> (Python) versturen tot 100 wires per verzoek. Elk gelogd bericht is één gefactureerde stempel.</p>",
+  "body": "\n<h2>Waarom een streamframe een eigen wire nodig heeft</h2>\n<p>Een batchbericht (NB) draagt zijn header, inclusiepad, batchhandtekening en inhoud, dus het staat op zichzelf en wordt geattesteerd als elke wire. Een streamframe (NS) niet. Het heeft geen eigen handtekening, alleen de hashketen die een latere checkpoint ondertekent.</p>\n<p>Om één frame te stempelen bouwt de afzender een streamstempelwire, <code>0x15 0x04</code>: de ondertekende checkpoint, de index van het frame, de ketenwaarde ervoor, de inhoud van het frame en de SHA-256 van elk later frame tot het aantal frames van de checkpoint. Een frame wordt gedekt door de eerste checkpoint op of na dat frame.</p>\n\n<h2>Wat de attester controleert</h2>\n<ol>\n<li>De sleutel is ML-DSA-44 en zijn record vermeldt <code>NS</code> bij de formaten.</li>\n<li>De SHA-256 van de publieke sleutel is gelijk aan de sleutel-id van de checkpoint.</li>\n<li>De handtekening van de checkpoint verifieert.</li>\n<li>De keten, opnieuw berekend uit de ketenwaarde vóór het frame en de latere hashes, is gelijk aan de keten in de checkpoint.</li>\n<li>Het frame decodeert, is geen actietype, en zijn tijd ligt niet vóór de start van de stream min 30 seconden.</li>\n</ol>\n<p>Wijzig het frame, de index, een later frame of de checkpoint en de keten of de handtekening faalt. Het ontvangstbewijs legt geschiedenis vast, geen toestemming om te handelen: het voert de replaycontroles en de streamstatus niet uit.</p>\n\n<h2>Verstuur ze</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Tot 100 wires gaan in één verzoek, en meer gaat als meerdere verzoeken op volgorde, waarbij wordt gestopt bij het eerste dat niet wordt gestempeld. Elk nieuw bericht is één stempel, en een herhaling van een bericht dat VERNOT Cloud al stempelde, geeft het oorspronkelijke ontvangstbewijs terug.</p>\n\n<h2>Grenzen</h2>\n<ul>\n<li><code>stamp-many</code> is een route van VERNOT Cloud. De open code bouwt de wires en controleert niets over facturering.</li>\n<li>Bewaar de wires die u stempelt. Een ontvangstbewijs bevat een hash, en een streamstempel is alleen te controleren met het frame erbij.</li>\n<li>Testvectoren staan in <code>test-vectors/vernot-stream-stamp.json</code>. De specificatie is sectie 10.4.4, die nog een concept is.</li>\n</ul>\n<p>Meer: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">wat een stempel bewijst</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">stempelen zonder de agent te blokkeren</a>.</p>",
+  "faq": [
+    [
+      "Krijgt een batch één ontvangstbewijs of één per bericht?",
+      "Eén per bericht. Elk bericht van een batch of stream dat u stempelt is een eigen ontvangstbewijs, en elk gelogd bericht is één gefactureerde stempel."
+    ],
+    [
+      "Waarom heeft een streamframe een speciale wire nodig?",
+      "Een frame heeft geen eigen handtekening. Zijn gezag is de hashketen die een latere ondertekende checkpoint dekt. De stempelwire bevat de checkpoint en de keten zodat de attester het frame kan controleren zonder de rest van de stream."
+    ],
+    [
+      "Hoeveel frames kan één stempelwire omvatten?",
+      "De frame-index en het aantal frames van de checkpoint mogen hoogstens 256 verschillen, het pending-limiet van het streamformaat."
+    ],
+    [
+      "Wat als één wire in het verzoek ongeldig is?",
+      "Het hele verzoek wordt eerst gecontroleerd. Eén foute wire, of te weinig maandelijks tegoed voor alle wires, weigert het verzoek en er wordt niets gestempeld."
+    ],
+    [
+      "Wordt stampMany op de achtergrond in de wachtrij gezet?",
+      "Nee. Als VERNOT Cloud niet beschikbaar is, meldt het unavailable, en u verstuurt dezelfde wires opnieuw."
+    ]
+  ]
+}

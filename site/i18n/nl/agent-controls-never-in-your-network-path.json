@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Nooit in uw netwerkpad: waar de calls van uw AI-agent heen gaan met VERNOT",
+  "seoTitle": "VERNOT-implementatiemodel: SDK in het proces of uw eigen gateway, nooit in uw netwerkpad",
+  "description": "Waar het verkeer heen gaat in elke VERNOT-modus. Cipher & Row zit nooit in uw netwerkpad. In blinde modus verlaten alleen vingerafdrukken uw netwerk; in volledige stempelmodus bereikt het ondertekende bericht VERNOT Cloud.",
+  "summary": "Twee manieren om VERNOT te draaien, en precies wat uw netwerk in elk verlaat, voor securityreviews.",
+  "tldr": "<p>Cipher &amp; Row zit nooit in uw netwerkpad. De tool calls van uw agent lopen in geen van beide modi via onze servers. De SDK draait binnen uw applicatie. De gateway-sidecar draait binnen uw eigen netwerk en praat rechtstreeks met uw tools. Wat VERNOT Cloud bereikt, is alleen wat u kiest te stempelen. In blinde modus zijn dat alleen vingerafdrukken. In volledige stempelmodus wordt het ondertekende bericht zelf naar Cloud gestuurd, dus gebruik de volledige modus niet voor inhoud die niet weg mag.</p>",
+  "body": "\n<h2>SDK-modus: in uw applicatie</h2>\n<p>De wrappers (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI en de rest) draaien in uw proces. Ze ondertekenen elk bericht met uw sleutel en vragen VERNOT Cloud het te stempelen. Ze voegen een hook <code>before_call</code> toe waarin uw eigen code een call kan weigeren. Ze houden geen calls vast, vragen geen goedkeuringen, doden geen agent en draaien geen schrijfactie terug.</p>\n<h2>Gateway-sidecar-modus: in uw netwerk</h2>\n<p>De sidecar is een proces dat u naast uw diensten draait, in uw VPC. De agent stuurt zijn tool calls naar de sidecar, en de sidecar stuurt ze door naar uw tools of de gateway van uw partner. Holds, goedkeuringen, de kill switch en rollback leven hier, en alleen hier. Toolverkeer passeert nooit de infrastructuur van Cipher &amp; Row.</p>\n<p>Om het open deel op één machine te zien, start <code>kit/vernot-gateway/examples/compose.yaml</code> met één commando twee gateways en een echodienst, zonder Cloud. <a href=\"/gateway.html#try\">Probeer het</a></p>\n<h2>Wat VERNOT Cloud bereikt</h2>\n<ul>\n<li><b>Blinde modus:</b> het sleutel-id van de ondertekenaar, een digest van 64 bytes van het bericht en de handtekening. De berichtinhoud blijft in uw netwerk.</li>\n<li><b>Volledige stempelmodus:</b> het ondertekende bericht zelf. Gebruik het alleen voor inhoud die u graag naar Cloud stuurt.</li>\n<li><b>Gekoppelde sidecar:</b> een agentrapport (aantallen en beslissingen), zodat het dashboard beschermde agents kan tonen en een kill kan binnenhalen. Voeg <code>cloud</code> aan de config toe om het aan te zetten.</li>\n</ul>\n<h2>Beperkingen</h2>\n<ul>\n<li>Controls gelden alleen voor calls die via de gateway lopen.</li>\n<li>Een gekoppelde sidecar rapporteert aantallen en, voor vastgehouden en geblokkeerde calls, de route, tool en reden (in blinde modus gehasht). Nooit een payload, bedrag of ontvanger.</li>\n<li>Alleen interne reviews, nog geen externe audit.</li>\n</ul>\n<p>Zie <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Blinde modus</a> en <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">De sidecar downloaden</a>.</p>",
+  "faq": [
+    [
+      "Gaat er toolverkeer via Cipher & Row?",
+      "Nee. In beide modi roept uw agent uw tools of de gateway van uw partner rechtstreeks aan. Cloud wordt alleen aangeroepen om te stempelen, receipts op te halen en, met de sidecar gekoppeld, om zijn rapporten te ontvangen."
+    ],
+    [
+      "Bereikt berichtinhoud VERNOT Cloud?",
+      "In blinde modus niet: alleen het sleutel-id van de ondertekenaar, een digest en de handtekening verlaten uw netwerk. In volledige stempelmodus wordt het ondertekende bericht naar Cloud gestuurd. Kies de modus naar wat het bericht mag bevatten."
+    ],
+    [
+      "Maakt een sidecar mijn bedrijf quantumveilig?",
+      "Nee. Hij ondertekent en controleert de calls die erdoorheen gaan. Calls die hem omzeilen, worden niet gedekt."
+    ]
+  ]
+}

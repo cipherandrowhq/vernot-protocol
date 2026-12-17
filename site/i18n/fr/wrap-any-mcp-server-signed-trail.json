@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Enveloppez n'importe quel serveur MCP en une commande et obtenez une piste signée",
+ "seoTitle": "Journal d'audit MCP en une commande : enveloppez n'importe quel serveur MCP avec une piste signée",
+ "description": "Placez une commande devant n'importe quel serveur MCP stdio et chaque appel d'outil et chaque résultat entre dans une piste signée et chaînée par hash sur votre machine. Aucune modification de code. Observez d'abord, imposez les signatures quand vous êtes prêt.",
+ "summary": "Aucune modification de code et aucune configuration de clé : un enregistrement signé de chaque appel d'outil, un visualiseur local, des traces partageables et un mode d'application optionnel.",
+ "tldr": "<p>Placez <code>npx @vernotprotocol/mcp run --</code> devant la commande qui démarre n'importe quel serveur MCP stdio. Votre agent fonctionne comme avant, et chaque <code>tools/call</code> et son résultat entre dans une piste chaînée par hash sur votre machine, signée avec ML-DSA-44. Un visualiseur local affiche la piste et vérifie chaque maillon. Vous pouvez partager une trace dont les valeurs ont été retirées. Quand vous êtes prêt, <code>--enforce</code> refuse tout appel d'outil qui n'est pas signé par une clé que vous avez listée.</p>",
+ "body": "\n<h2>Une seule commande</h2>\n<p>Pour Claude Code, ajouter un serveur de système de fichiers avec une piste ressemble à ceci :</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Les autres clients acceptent la même commande dans leur configuration MCP. Une clé de signature est créée à la première utilisation, et les pistes vont dans <code>~/.vernot/trails/</code> avec des permissions de fichier réservées au propriétaire. Les pistes contiennent les arguments et les sorties des outils ; traitez-les donc comme des journaux contenant des données.</p>\n\n<h2>Ce que vous obtenez</h2>\n<ul>\n<li><b>Une piste signée.</b> Chaque appel et chaque résultat, chaque enregistrement étant signé et chaîné au précédent, de sorte qu'un enregistrement modifié ou supprimé se voit.</li>\n<li><b>Un visualiseur.</b> <code>npx @vernotprotocol/mcp trail</code> ouvre une page sur 127.0.0.1 avec les appels, les résultats, les erreurs et les durées, les appels non signés, et une vérification complète de la chaîne.</li>\n<li><b>Des traces partageables.</b> <code>export</code> écrit une trace dont les valeurs sont retirées ; <code>verify --key-id</code> la vérifie et fixe la clé qui l'a signée.</li>\n<li><b>Une démo.</b> <code>npx @vernotprotocol/mcp demo</code> s'exécute en moins d'une minute : un argument modifié, un bit inversé, un rejeu, une réponse falsifiée, une signature retirée et une piste modifiée sont tous détectés.</li>\n</ul>\n\n<h2>De l'observation à l'application des règles</h2>\n<p>Le mode observation ne bloque rien. La piste marque les appels arrivés sans signature, ce que le mode application aurait refusé. Quand il n'y en a plus, ajoutez <code>--enforce --peers peers.json</code> : un appel d'outil exige alors une signature VERNOT valide d'une clé listée, sinon il reçoit une erreur JSON-RPC et n'atteint jamais le serveur. L'enregistrement est écrit avant que l'appel ne passe. Si vous conservez vos clés dans AWS KMS, <code>--kms aws:&lt;key&gt;</code> signe là-bas à la place.</p>\n\n<h2>À lire aussi</h2>\n<p>La signature de la liste d'outils elle-même est traitée dans <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Empoisonnement d'outils MCP et rug pulls</a>. Pour les serveurs HTTP et A2A, voir <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Signer le trafic MCP et A2A</a>.</p>\n<p class=\"small\">VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. Il signe avec ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Dois-je modifier le code de mon serveur ou de mon client MCP ?",
+   "Non. Vous changez la commande dans la configuration MCP de votre client. L'enveloppe se place entre le client et le serveur via stdio. En mode observation, qui est le mode par défaut, elle laisse passer le trafic octet pour octet."
+  ],
+  [
+   "De qui est la signature sur la piste ?",
+   "En mode observation, de la clé propre à l'enveloppe, créée au premier lancement dans ~/.vernot/identity.json. Cela prouve ce qui est passé par l'enveloppe et que la piste n'a pas été modifiée ensuite. Cela ne prouve pas quel agent a envoyé chaque appel. Pour cela, l'agent signe ses appels et vous activez --enforce."
+  ],
+  [
+   "Puis-je partager une piste sans partager mes données ?",
+   "Oui. La piste signe un condensat SHA-256 salé de chaque argument et de chaque sortie, et garde les valeurs à côté. L'export retire les valeurs par défaut, et les signatures restent vérifiables. Le sel empêche de confirmer une valeur devinée à partir d'un condensat."
+  ],
+  [
+   "Que ne couvre-t-il pas encore ?",
+   "Seulement les serveurs stdio ; les serveurs HTTP (Streamable) passent par la passerelle. tools/call et son résultat sont enregistrés et vérifiés, et un tools/list signé reçoit en retour une liste signée ; les autres méthodes passent sans signature. Une version Python (uvx) de run et l'horodatage des enregistrements de la piste dans le journal de reçus ne sont pas encore développés."
+  ]
+ ]
+}

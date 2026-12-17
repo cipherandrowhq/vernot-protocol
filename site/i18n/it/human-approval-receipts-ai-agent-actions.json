@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Approvazioni umane: un'autorizzazione firmata per una sola azione esatta dell'agente",
+  "seoTitle": "Approvazioni human in the loop per agenti IA: firmate, legate a una sola chiamata, verificabili offline",
+  "description": "Da VERNOT 0.2.0 una persona può firmare l'approvazione di una sola chiamata esatta a uno strumento. Indica l'agente, l'azione e l'hash di quella chiamata, non contiene argomenti né testo di note ed entra nella traccia firmata dell'agente. Un revisore può richiederne una per ogni pagamento.",
+  "summary": "Un'approvazione che indica una sola chiamata esatta, non può essere spostata su un'altra e che un revisore può richiedere.",
+  "tldr": "<p>\"Una persona l'ha approvato\" di solito è una riga in un log. Da VERNOT 0.2.0 può essere una firma. La chiave di chi approva firma un'approvazione che indica l'agente, l'azione e lo SHA-256 esatto della chiamata allo strumento mostrata a quella persona. Entra nella traccia dell'agente accanto alla chiamata. Un revisore esegue <code>verifyTrail</code> con una policy, per esempio \"ogni bonifico richiede un'approvazione di Jane\", e una chiamata eseguita senza fallisce. Un'approvazione spostata su un'altra chiamata viene rifiutata.</p>",
+  "body": "\n<h2>Come si inserisce in una traccia</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Con l'approvazione presente, <code>report.ok</code> è true e <code>report.approvals</code> elenca chi ha approvato quale chiamata. Eseguite lo stesso bonifico senza e l'audit riporta <code>the tool ran without a verified human approval</code>. Provate ad attaccare l'approvazione di Jane a un altro bonifico e viene rifiutata: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Approvare tramite un'app</h2>\n<p>Le persone raramente tengono direttamente le chiavi di firma. Jane rilascia un grant alla sua app di approvazione con scope <code>approve:...</code>. L'app firma per lei, il grant viaggia con l'approvazione e il revisore controlla entrambi. Un grant per agire non permette a una chiave di approvare.</p>\n\n<h2>Fuori da una traccia</h2>\n<p><code>verifyApproval</code> controlla una singola approvazione e <code>actionTarget(action, args)</code> costruisce l'hash da approvare quando non c'è una traccia. Python ha lo stesso: <code>sign_approval</code>, <code>Trail.approval</code> e <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Limiti</h2>\n<ul>\n<li>La firma dimostra che la chiave di chi approva ha firmato, non che una persona abbia letto lo schermo. Tenete le chiavi di chi approva dietro una passkey o simile.</li>\n<li>Le approvazioni vengono controllate rispetto alle chiavi di approvazione che indicate voi. Tenete quell'elenco nella vostra policy, non nella traccia.</li>\n</ul>",
+  "faq": [
+    [
+      "Che cosa contiene un'approvazione?",
+      "L'id della chiave di chi approva, l'id della chiave dell'agente, l'azione, lo SHA-256 della chiamata approvata, una decisione, un orario, una scadenza e, a scelta, un motivo e un metodo. Solo hash: nessun argomento e nessun testo di note."
+    ],
+    [
+      "Un'approvazione può essere riutilizzata per un'altra chiamata?",
+      "No. Indica l'hash di una sola chiamata. Attaccarla a qualsiasi altra chiamata viene rifiutato con approval_mismatch."
+    ],
+    [
+      "L'agente può approvare le proprie azioni?",
+      "Non con un grant per agire. Approvare richiede un grant il cui scope inizia con approve:, quindi una chiave autorizzata ad agire non può approvare."
+    ],
+    [
+      "Dimostra che una persona ha premuto il pulsante?",
+      "Dimostra che la chiave di chi approva ha firmato. Se dietro ci fosse una persona dipende da come quella chiave è custodita, per esempio dietro una passkey sul dispositivo della persona."
+    ],
+    [
+      "Per quanto tempo è valida un'approvazione?",
+      "Lo decidete voi, di solito qualche minuto. Il massimo che un'approvazione può durare è 7 giorni."
+    ]
+  ]
+}

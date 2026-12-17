@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Avvolgete qualsiasi server MCP con un solo comando e ottenete una traccia firmata",
+ "seoTitle": "Audit log MCP con un solo comando: avvolgete qualsiasi server MCP con una traccia firmata",
+ "description": "Mettete un solo comando davanti a qualsiasi server MCP stdio e ogni chiamata e risultato di uno strumento finisce in una traccia firmata e concatenata con hash sulla vostra macchina. Nessuna modifica al codice. Prima osservate, poi imponete le firme quando siete pronti.",
+ "summary": "Nessuna modifica al codice e nessuna configurazione di chiavi: un registro firmato di ogni chiamata a uno strumento, un visualizzatore locale, trace condivisibili e una modalità enforce a scelta.",
+ "tldr": "<p>Mettete <code>npx @vernotprotocol/mcp run --</code> davanti al comando che avvia qualsiasi server MCP stdio. Il vostro agente funziona come prima, e ogni <code>tools/call</code> e relativo risultato finisce in una traccia concatenata con hash sulla vostra macchina, firmata con ML-DSA-44. Un visualizzatore locale mostra la traccia e verifica ogni anello. Potete condividere una trace con i valori rimossi. Quando siete pronti, <code>--enforce</code> rifiuta qualsiasi chiamata a uno strumento non firmata da una chiave che avete inserito in elenco.</p>",
+ "body": "\n<h2>Un solo comando</h2>\n<p>Per Claude Code, aggiungere un server del filesystem con una traccia si presenta così:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Gli altri client accettano lo stesso comando nella loro configurazione MCP. Una chiave di firma viene creata al primo utilizzo, e le tracce vanno in <code>~/.vernot/trails/</code> con permessi sui file riservati al solo proprietario. Le tracce contengono argomenti e output degli strumenti, quindi trattatele come log che contengono dati.</p>\n\n<h2>Che cosa ottenete</h2>\n<ul>\n<li><b>Una traccia firmata.</b> Ogni chiamata e risultato, ogni record firmato e concatenato al precedente, così un record modificato o cancellato si nota.</li>\n<li><b>Un visualizzatore.</b> <code>npx @vernotprotocol/mcp trail</code> apre una pagina su 127.0.0.1 con chiamate, risultati, errori e tempi, quali chiamate non erano firmate e un controllo completo della catena.</li>\n<li><b>Trace condivisibili.</b> <code>export</code> scrive una trace con i valori rimossi; <code>verify --key-id</code> la controlla e fissa quale chiave l'ha firmata.</li>\n<li><b>Una demo.</b> <code>npx @vernotprotocol/mcp demo</code> gira in meno di un minuto: un argomento modificato, un bit invertito, un replay, una risposta falsificata, una firma rimossa e una traccia alterata vengono tutti intercettati.</li>\n</ul>\n\n<h2>Dall'osservare all'imporre</h2>\n<p>La modalità observe non blocca nulla. La traccia segnala quali chiamate sono arrivate senza firma, che è ciò che la modalità enforce avrebbe rifiutato. Quando non ce ne sono più, aggiungete <code>--enforce --peers peers.json</code>: una chiamata a uno strumento richiede allora una firma VERNOT valida di una chiave in elenco, altrimenti riceve un errore JSON-RPC e non raggiunge mai il server. Il record viene scritto prima che la chiamata passi. Se tenete le chiavi in AWS KMS, <code>--kms aws:&lt;key&gt;</code> firma lì.</p>\n\n<h2>Argomenti correlati</h2>\n<p>La firma dell'elenco degli strumenti in sé è trattata in <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Tool poisoning e rug pull in MCP</a>. Per i server HTTP e per A2A, vedete <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Firmare il traffico MCP e A2A</a>.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Devo modificare il codice del mio server o client MCP?",
+   "No. Cambiate il comando nella configurazione MCP del vostro client. Il wrapper si pone tra client e server tramite stdio. Nella modalità observe predefinita lascia passare il traffico byte per byte."
+  ],
+  [
+   "Di chi è la firma sulla traccia?",
+   "In modalità observe, della chiave del wrapper stesso, creata alla prima esecuzione in ~/.vernot/identity.json. Prova che cosa è passato attraverso il wrapper e che la traccia non è stata modificata in seguito. Non prova quale agente abbia inviato ogni chiamata. Per questo l'agente firma le proprie chiamate e voi attivate --enforce."
+  ],
+  [
+   "Posso condividere una traccia senza condividere i miei dati?",
+   "Sì. La traccia firma un digest SHA-256 con salt di ogni argomento e output e tiene i valori accanto. L'export rimuove i valori per impostazione predefinita e le firme continuano a risultare valide. Il salt impedisce a qualcuno di confrontare un valore ipotizzato con un digest."
+  ],
+  [
+   "Che cosa non copre ancora?",
+   "Solo i server stdio; i server HTTP (Streamable) passano dal gateway. tools/call e il suo risultato vengono registrati e controllati, e a un tools/list firmato viene restituito un elenco firmato; gli altri metodi passano senza firma. Una versione Python (uvx) di run e la marcatura dei record della traccia nel log delle ricevute non sono ancora realizzate."
+  ]
+ ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Suite kesesuaian awam untuk VERNOT",
+  "seoTitle": "Suite kesesuaian VERNOT: uji mana-mana pelaksanaan dalam mana-mana bahasa",
+  "description": "Satu format kes, satu pelari, mana-mana bahasa. Tulis penyesuai kecil, jalankan suite dan dapatkan keputusan yang boleh diulang sesiapa: bidang mana lulus, mana gagal dan sebabnya. Rujukan TypeScript dan kit Python kedua-duanya lulus setiap bidang yang diperlukan.",
+  "summary": "Protokol terbuka memerlukan ujian yang boleh dijalankan sesiapa. Inilah ia.",
+  "tldr": "<p>Suite kesesuaian VERNOT menyemak tingkah laku, bukan sekadar bait: dengan bait dan tetapan ini, apakah keputusan penyemak? Ia meliputi pengesahan mesej, bukti kemasukan dan konsistensi Merkle, checkpoint bertandatangan, pengepala resit dan jejak bertandatangan. Tulis penyesuai yang membaca baris JSON dan menjawabnya, dalam mana-mana bahasa, dan pelari melaporkan setiap bidang. Kedua-dua pelaksanaan rujukan, TypeScript dan Python, lulus setiap bidang yang diperlukan.</p>",
+  "body": "\n<h2>Jalankannya</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Rujukan TypeScript hari ini:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Kit Python juga lulus setiap bidang yang diperlukan, dan belum menawarkan penghurai pengepala resit.</p>\n\n<h2>Apa yang diliputinya</h2>\n<ul>\n<li><strong>Verify</strong> (diperlukan): binari bertandatangan, JSON bertandatangan dan mesej disulitkan dalam mod hidup. Setiap kegagalan mesti menamakan kod ralat Bahagian 14 spesifikasi.</li>\n<li><strong>Receipts</strong> (diperlukan): bukti kemasukan dan konsistensi RFC 9162, dan checkpoint bertandatangan.</li>\n<li><strong>Receipt header</strong> (disyorkan): pengepala HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Trails</strong> (disyorkan): rekod yang digugurkan, ditukar ganti, disunting dan dipotong.</li>\n</ul>\n\n<h2>Menulis penyesuai</h2>\n<p>Pelari memulakan arahan anda, menulis satu permintaan JSON setiap baris dan membaca satu respons JSON setiap baris. Jawab dengan hasil, <code>unsupported</code>, atau ralat. Suite dan pelari berada dalam <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">repo terbuka</a> di bawah <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Apakah maksud tuntutan kesesuaian?",
+      "Bagi versi tertentu, setiap bidang yang diperlukan lulus. Bidang yang disyorkan dilaporkan, dan penyesuai boleh menjawab unsupported untuknya."
+    ],
+    [
+      "Dalam bahasa apakah pelaksanaan saya mesti ditulis?",
+      "Mana-mana. Pelari memerlukan Node 20 atau lebih baharu; penyesuai anda bercakap baris JSON melalui stdin dan stdout."
+    ],
+    [
+      "Apakah bezanya dengan vektor ujian?",
+      "Vektor ujian mengunci bait. Suite menyemak keputusan: main semula, status kunci, penerima, kesegaran, pengusikan dan pembingkaian."
+    ],
+    [
+      "Bagaimana saya tahu kes itu tidak diubah?",
+      "suite.json menyenaraikan setiap fail dengan bilangan kes dan SHA-256nya, versi protokol dan kod ralat yang dibenarkan."
+    ]
+  ]
+}

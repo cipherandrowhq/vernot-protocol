@@ -18,11 +18,11 @@ import { compositeSign, compositeVerify, compositePublicKey, COMPOSITE_PK_SIZE, 
 import { expectedSenders, notActionable, judgeKey, keyAllowsFormat, resolveKey, type VerifyOptions, type VerifyResult } from "./verifier";
 import { NQ2_BROADCAST } from "./encoderNQ";
 import type { ReplayVerdict } from "./replayGuard";
-import { ML_DSA_LEVELS, isHigherMlDsa, type HigherMlDsa } from "./mlDsaLevels";
+import { SIG_LEVELS, isHigherSig, type HigherSig } from "./mlDsaLevels";
 
 export const SJ_CONTEXT = new TextEncoder().encode("vernot-sj-v1");
-export type SjAlg = "ML-DSA-44" | "MLDSA44-Ed25519" | HigherMlDsa;
-export const SJ_ALGS: readonly SjAlg[] = ["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87"];
+export type SjAlg = "ML-DSA-44" | "MLDSA44-Ed25519" | HigherSig;
+export const SJ_ALGS: readonly SjAlg[] = ["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87", "SLH-DSA-SHAKE-128f"];
 
 /** The signed message: Section 4 without `signature` (the digest) and without `attachments`. */
 export type SjMessage = Omit<VernotJ, "signature" | "attachments">;
@@ -86,7 +86,7 @@ export async function signJ(msg: VernotJ | SjMessage, signer: SjSigner, to: stri
   if (!isIJsonValue(message)) throw new Error("invalid_message: message is not I-JSON");
   let pk: Uint8Array;
   if (signer.alg === "MLDSA44-Ed25519") pk = compositePublicKey(signer.secretKey);
-  else if (isHigherMlDsa(signer.alg)) {
+  else if (isHigherSig(signer.alg)) {
     if (signer.keySigner) throw new TypeError(`signJ: ${signer.alg} cannot sign through a KMS/HSM key yet`);
     if (!signer.publicKey) throw new TypeError(`signJ: ${signer.alg} needs publicKey`);
     pk = signer.publicKey;
@@ -99,8 +99,8 @@ export async function signJ(msg: VernotJ | SjMessage, signer: SjSigner, to: stri
   const input = sjSigningInput(unsigned);
   const sig = signer.alg === "MLDSA44-Ed25519"
     ? compositeSign(input, signer.secretKey, SJ_CONTEXT)
-    : isHigherMlDsa(signer.alg)
-    ? ML_DSA_LEVELS[signer.alg].noble.sign(input, signer.secretKey, { context: SJ_CONTEXT })
+    : isHigherSig(signer.alg)
+    ? SIG_LEVELS[signer.alg].noble.sign(input, signer.secretKey, { context: SJ_CONTEXT })
     : signer.keySigner
       ? await signWith(signer.keySigner, input, SJ_CONTEXT)
       : ml_dsa44.sign(input, signer.secretKey, { context: SJ_CONTEXT });
@@ -144,7 +144,7 @@ export async function verifySignedJ(env: unknown, opts: VerifyOptions): Promise<
   try { sig = fromB64url(e.sig); } catch { return fail("invalid_message", e.key_id); }
   const keyId = e.key_id;
   const alg = e.alg as SjAlg;
-  if (sig.length !== (alg === "ML-DSA-44" ? 2420 : isHigherMlDsa(alg) ? ML_DSA_LEVELS[alg].sigSize : COMPOSITE_SIG_SIZE)) return fail("invalid_message", keyId);
+  if (sig.length !== (alg === "ML-DSA-44" ? 2420 : isHigherSig(alg) ? SIG_LEVELS[alg].sigSize : COMPOSITE_SIG_SIZE)) return fail("invalid_message", keyId);
 
   const senders = expectedSenders(opts);
   if (senders && !senders.includes(keyId)) return fail("sender_mismatch", keyId);
@@ -169,8 +169,8 @@ export async function verifySignedJ(env: unknown, opts: VerifyOptions): Promise<
   try {
     ok = alg === "MLDSA44-Ed25519"
       ? compositeVerify(sig, input, rec.public_key, SJ_CONTEXT)
-      : isHigherMlDsa(alg)
-      ? ML_DSA_LEVELS[alg].noble.verify(sig, input, rec.public_key, { context: SJ_CONTEXT })
+      : isHigherSig(alg)
+      ? SIG_LEVELS[alg].noble.verify(sig, input, rec.public_key, { context: SJ_CONTEXT })
       : ml_dsa44.verify(sig, input, rec.public_key, { context: SJ_CONTEXT });
   } catch { ok = false; }
   if (!ok) return fail("bad_signature", keyId);

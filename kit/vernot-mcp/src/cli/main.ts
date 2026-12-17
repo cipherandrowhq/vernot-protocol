@@ -8,8 +8,9 @@ import { startViewer } from "./viewer.js";
 import { checkTrace, listTrails, makeTrace, trailsDir, type Trace } from "./store.js";
 import { signingIdentity, publicKeyJson, vernotHome, type KeyOptions } from "./keys.js";
 import { keyId, unb64any } from "../vernot.js";
+import * as cloud from "../cloud.js";
 
-const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "help", "--help", "-h"]);
+const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "help", "--help", "-h"]);
 export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
 
 const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
@@ -23,7 +24,16 @@ const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
   npx @vernotprotocol/mcp key               show this machine's signing key
   npx @vernotprotocol/mcp peer add <key_id> <public_key> [--name <n>]
                                             pin a sender the vernot_verify tool may trust
+  npx @vernotprotocol/mcp peer remove <key_id>
+                                            stop trusting a pinned sender (lost or stolen key)
   npx @vernotprotocol/mcp peer list         show pinned senders
+  npx @vernotprotocol/mcp cloud signup <email>
+                                            email a person their VERNOT Cloud sign up link
+  npx @vernotprotocol/mcp cloud prices      plans and prices (--stamps/--agents/--support: Enterprise quote)
+  npx @vernotprotocol/mcp cloud upgrade <enterprise|payg|badge|review>
+                                            prepare a plan; the account's owners confirm and pay
+  npx @vernotprotocol/mcp cloud status      the prepared plan's status
+  npx @vernotprotocol/mcp cloud withdraw    withdraw the prepared plan
 
 run options
   --enforce          refuse tool calls without a valid signature from a trusted peer
@@ -38,13 +48,17 @@ trail options: [file or dir] --port <n>
 export options: [trail file] --with-values -o <out.json>
 verify options: <trace.json> --key-id <hex>   (pin the signer you expect)
 demo options: --fast --no-save
+cloud options: --name --company --building --agent-name (signup); --stamps <n> --agents <n>
+  --support std|pro|crit --billing card|invoice --cap <stamps> --note <text> (upgrade, prices).
+  upgrade, status and withdraw use VERNOT_API_KEY or .vernot/api-key. Agents never pay:
+  a person confirms in the dashboard.
 
 Your signing key is made on first use in ~/.vernot/identity.json (mode 0600) and is the
 same key the MCP tools sign with. Use --kms when the key must live in an HSM.`;
 
 interface Parsed { flags: Map<string, string | true>; rest: string[]; after: string[] }
 
-const VALUED = new Set(["--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
+const VALUED = new Set(["--company", "--building", "--agent-name", "--stamps", "--agents", "--support", "--billing", "--cap", "--note", "--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
 
 /** Flags, then positionals. With `stopAtCommand`, the first positional and everything after it is `after`. */
 function parse(argv: string[], stopAtCommand = false): Parsed {
@@ -135,7 +149,15 @@ export async function cli(argv: string[]): Promise<number> {
         const file = join(vernotHome(), "peers.json");
         const list = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Array<{ key_id: string; public_key: string; name?: string }> : [];
         if (p.rest[0] === "list") { console.log(JSON.stringify(list, null, 2)); return 0; }
-        if (p.rest[0] !== "add" || !p.rest[1] || !p.rest[2]) { console.error("vernot: usage: peer add <key_id> <public_key> [--name <n>] | peer list"); return 2; }
+        if (p.rest[0] === "remove" && p.rest[1] && !p.rest[2]) {
+          // Takes effect on the next vernot_verify call: the server reads peers.json on every call.
+          const next = list.filter((x) => x.key_id !== p.rest[1]);
+          if (next.length === list.length) { console.error(`vernot: ${p.rest[1]} is not pinned; see: peer list`); return 1; }
+          writeFileSync(file, JSON.stringify(next, null, 2), { mode: 0o600 });
+          console.log(`removed ${p.rest[1]} from ${file}; vernot_verify no longer trusts it`);
+          return 0;
+        }
+        if (p.rest[0] !== "add" || !p.rest[1] || !p.rest[2]) { console.error("vernot: usage: peer add <key_id> <public_key> [--name <n>] | peer remove <key_id> | peer list"); return 2; }
         const keyIdHex = p.rest[1], pk = unb64any(p.rest[2]);
         if (!/^[0-9a-f]{64}$/.test(keyIdHex) || (await keyId(pk)) !== keyIdHex) { console.error("vernot: that public key does not hash to that key_id; check both with the sender"); return 1; }
         const entry = { key_id: keyIdHex, public_key: Buffer.from(pk).toString("base64url"), ...(str(p, "--name") ? { name: str(p, "--name")! } : {}) };
@@ -144,6 +166,37 @@ export async function cli(argv: string[]): Promise<number> {
         writeFileSync(file, JSON.stringify(next, null, 2), { mode: 0o600 });
         console.log(`pinned ${keyIdHex}${entry.name ? ` (${entry.name})` : ""} in ${file}`);
         return 0;
+      }
+      case "cloud": {
+        const [sub, arg] = p.rest;
+        const n = (k: string) => { const v = str(p, k); return v === undefined ? undefined : Number(v); };
+        const ent = () => {
+          const e: Record<string, unknown> = {};
+          if (n("--stamps") !== undefined) e.expected_stamps = n("--stamps");
+          if (n("--agents") !== undefined) e.protected_agents = n("--agents");
+          if (str(p, "--support")) e.support = str(p, "--support");
+          return e;
+        };
+        const billing = str(p, "--billing") === "invoice" ? "invoice" as const : "card" as const;
+        let r: cloud.CloudResult;
+        if (sub === "signup" && arg) r = await cloud.signup({ email: arg, name: str(p, "--name"), company: str(p, "--company"), building: str(p, "--building"), agent_name: str(p, "--agent-name") });
+        else if (sub === "prices") r = Object.keys(ent()).length ? await cloud.quote(ent(), billing) : await cloud.prices();
+        else if (sub === "upgrade" && arg) {
+          if (!(cloud.PRODUCTS as readonly string[]).includes(arg)) { console.error(`vernot: upgrade takes ${cloud.PRODUCTS.join(", ")}`); return 2; }
+          const product = arg as cloud.Product;
+          r = await cloud.upgrade({
+            product, note: str(p, "--note"), agent_name: str(p, "--agent-name"),
+            ...(product === "enterprise" ? { input: ent(), billing } : {}),
+            ...(product === "payg" && n("--cap") !== undefined ? { monthly_cap: n("--cap") } : {}),
+          });
+        } else if (sub === "status") r = await cloud.upgradeStatus();
+        else if (sub === "withdraw") r = await cloud.withdraw();
+        else { console.error("vernot: usage: cloud signup <email> | cloud prices | cloud upgrade <enterprise|payg|badge|review> | cloud status | cloud withdraw"); return 2; }
+        const msg = typeof r.body.message === "string" ? r.body.message : typeof r.body.next === "string" ? r.body.next : null;
+        if (msg) console.error(msg);
+        if (typeof r.body.review_url === "string") console.error(`The person confirms and pays here: ${r.body.review_url}`);
+        console.log(JSON.stringify(r.body, null, 2));
+        return r.ok ? 0 : 1;
       }
       case "key": {
         const { id, source } = await signingIdentity(key);

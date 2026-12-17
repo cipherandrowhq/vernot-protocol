@@ -151,6 +151,10 @@ describe("vernot MCP server", () => {
       expect(lie.body.reject_reason).toBe("key_mismatch");
       // A pin whose key does not match its id is refused by the CLI.
       expect(() => execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", me.signing_key_id, them.signing_public_key_b64], { env: { ...process.env, VERNOT_HOME: home }, stdio: "pipe" })).toThrow();
+      // A lost or stolen key: removing the pin takes effect on the next call, no restart.
+      expect(execFileSync("npx", ["tsx", "src/server.ts", "peer", "remove", them.signing_key_id], { env: { ...process.env, VERNOT_HOME: home }, encoding: "utf8" })).toMatch(/removed/);
+      expect((await call(c, "vernot_verify", { wire_b64: signed.body.wire_b64, sender_key_id: them.signing_key_id })).body).toMatchObject({ verified: false, reject_reason: "key_unknown" });
+      expect(() => execFileSync("npx", ["tsx", "src/server.ts", "peer", "remove", them.signing_key_id], { env: { ...process.env, VERNOT_HOME: home }, stdio: "pipe" })).toThrow();
     } finally {
       await c.close(); await o.close();
     }

@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "ที่มาของโมเดล: โมเดลใดเขียนแต่ละข้อความของ agent",
+  "seoTitle": "ที่มาของโมเดลสำหรับ AI agent: ลงนามโมเดล เวอร์ชัน และแฮชของพรอมต์ในทุกข้อความ",
+  "description": "ตั้งแต่ VERNOT 0.2.0 agent ลงนามผู้ให้บริการ model ID เวอร์ชัน และ SHA-256 ของพรอมต์ในทุกข้อความได้ ผู้ตรวจสอบตรวจแต่ละระเบียนกับโมเดลและ system prompt ที่อนุมัติไว้ ไม่มีการส่งพรอมต์",
+  "summary": "โมเดลใด เวอร์ชันใด system prompt ใด ลงนามในทุกข้อความ ผู้ตรวจสอบตรวจได้ และไม่ส่งพรอมต์",
+  "tldr": "<p>เมื่อมีคำถามถึงพฤติกรรมของ agent คำถามแรกมักเป็นว่าโมเดลใดสร้างมันขึ้น และภายใต้คำสั่งใด ตั้งแต่ VERNOT 0.2.0 agent ลงนามระเบียนโมเดลขนาดเล็กลงในแต่ละข้อความ ได้แก่ผู้ให้บริการ model ID เวอร์ชัน และ SHA-256 ของพรอมต์และ system prompt ตัวพรอมต์เองไม่เคยถูกส่งไปด้วย ผู้ตรวจสอบระบุโมเดลและ system prompt ที่อนุมัติ และ <code>verifyTrail</code> จะปฏิเสธทุกระเบียนที่ไม่ตรง</p>",
+  "body": "\n<h2>อะไรที่ถูกลงนาม</h2>\n<p>แต่ละข้อความมีระเบียนภายใต้ <code>vernot.model</code> ได้แก่ผู้ให้บริการ model ID เวอร์ชัน (ไม่บังคับ) และ SHA-256 ของพรอมต์และ system prompt พรอมต์ที่เป็นรายการข้อความจะถูกแฮชใน JSON แบบ canonical (RFC 8785)</p>\n\n<h2>ลงนาม แล้วตรวจ</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>เมื่อ agent ทำงานบนโมเดลและ system prompt ที่อนุมัติ <code>report.ok</code> เป็น true และ <code>report.models</code> แสดงสิ่งที่พบ หากเปลี่ยน system prompt แม้คำเดียว การตรวจเดิมจะล้มเหลวด้วย <code>provenance_mismatch (system_prompt_sha256)</code> สำหรับข้อความเดี่ยว ผู้รับเรียก <code>checkProvenance(msg, approved)</code> หลังตรวจแล้ว</p>\n\n<h2>ช่วยได้ที่ไหน</h2>\n<ul>\n<li>agent ด้านการเงินหรือการเคลมที่ system prompt เก็บกฎไว้: แสดงว่าทุกการกระทำรันภายใต้พรอมต์ที่อนุมัติ</li>\n<li>การอัปเกรดโมเดล: trail แสดงว่าระเบียนใดมาจากเวอร์ชันใด</li>\n<li>ข้อพิพาท: คู่ค้าเห็นโมเดลและแฮชของพรอมต์ ไม่เห็นพรอมต์</li>\n</ul>\n\n<h2>ข้อจำกัด</h2>\n<ul>\n<li>มันบันทึกสิ่งที่ agent ประกาศ คีย์ของ agent ที่ถูกบุกรุกประกาศอะไรก็ได้ ปกป้องมันเหมือนคีย์ลงนามอื่น ๆ</li>\n<li>พรอมต์ที่สั้นหรือที่พบบ่อยเดาได้จากแฮช ทำ system prompt ให้เฉพาะเจาะจงกับคุณ</li>\n</ul>\n<p>ดูเพิ่ม: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">การอนุมัติโดยคน</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">พิสูจน์การกระทำให้คู่ค้า</a></p>",
+  "faq": [
+    [
+      "ส่งหรือเก็บพรอมต์ไหม",
+      "ไม่ ลงนามเฉพาะ SHA-256 ข้อความพรอมต์อยู่กับคุณ"
+    ],
+    [
+      "แก้ระเบียนโมเดลภายหลังได้ไหม",
+      "ไม่ได้ มันอยู่ในเมทาดาทาที่ลงนาม การแก้ เพิ่ม หรือลบจึงทำให้ลายเซ็นของ agent เสีย และใบรับที่ออกบนข้อความก็ครอบคลุมมันด้วย"
+    ],
+    [
+      "ความไม่ตรงกันหน้าตาเป็นอย่างไร",
+      "verifyTrail รายงาน provenance_mismatch และระบุฟิลด์ เช่น system_prompt_sha256 เมื่อ system prompt เปลี่ยน"
+    ],
+    [
+      "พิสูจน์ได้ไหมว่าโมเดลนั้นทำงานจริง",
+      "ไม่ได้ มันคือสิ่งที่คีย์ของ agent ลงนาม พิสูจน์ว่า agent ประกาศโมเดลใด และไม่มีใครแก้ระเบียนนั้นภายหลัง ไม่ได้พิสูจน์สิ่งที่ทำงานอยู่ภายในผู้ให้บริการ"
+    ],
+    [
+      "มีใน Python ไหม",
+      "มี: model_provenance, Vernot(model=...), check_provenance และ verify_trail(model=...)"
+    ]
+  ]
+}

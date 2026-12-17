@@ -1,0 +1,27 @@
+{
+  "src": "cf77156a3e61",
+  "title": "Conservez les reçus de vos agents IA jusqu'à 25 ans",
+  "seoTitle": "Conserver les reçus d'audit d'agents IA plus de 7 ans : archive verrouillée",
+  "description": "VERNOT Cloud conserve chaque reçu au moins 7 ans. Les comptes Enterprise peuvent aller jusqu'à 25 ans, dans une copie d'archive verrouillée que personne ne peut supprimer avant l'échéance. 2 $ par million de cachets par mois et par année supplémentaire.",
+  "summary": "Une copie verrouillée distincte de vos reçus pendant 8 à 25 ans, tarifée selon les cachets que vous posez et les années choisies.",
+  "tldr": "<p>Chaque compte VERNOT Cloud conserve ses reçus au moins 7 ans. Les comptes Enterprise peuvent porter ce délai à n'importe quel nombre entier d'années de 8 à 25. Nous copions vos reçus dans une seconde archive sous verrou pour les années choisies. Cela coûte 2 $ par million de cachets par mois et par année au-delà de 7, au minimum 50 $ par mois, facturés avec vos cachets. Le verrou ne peut être ni raccourci ni retiré avant l'échéance, pas même si vous supprimez votre compte.</p>",
+  "body": "\n<h2>Pourquoi plus de 7 ans</h2>\n<p>Certains enregistrements survivent aux sept ans par défaut : contrats de longue durée, litiges financiers et d'assurance, secteurs réglementés. Un reçu n'est utile que s'il est encore là quand le litige arrive.</p>\n\n<h2>Comment ça marche</h2>\n<ul>\n<li>Un propriétaire d'un compte Enterprise choisit de 8 à 25 ans dans le tableau de bord, sous « Keep receipts longer ».</li>\n<li>Chaque heure, les nouveaux reçus de votre compte sont copiés dans un dossier d'archive distinct, verrouillé pour ces années.</li>\n<li>Chaque mois, votre facture reçoit une ligne de conservation : cachets posés, multipliés par les années supplémentaires, multipliés par 2 $ par million, avec un minimum de 50 $.</li>\n</ul>\n\n<h2>Ce qui ne peut pas être défait</h2>\n<p>Un verrou posé pour 15 ans reste 15 ans. Si vous réduisez le réglage, les cachets suivants utilisent le nouveau nombre, et ceux déjà verrouillés restent verrouillés. Si vous supprimez votre compte, nous supprimons ce que nous pouvons, mais les reçus verrouillés restent jusqu'à leur date. Ils contiennent des empreintes, jamais le texte des messages.</p>\n<p>En langage courant, pas encore relu par un juriste.</p>\n<p class=\"small\">VERNOT n'est pas encore en 1.0 et n'a fait l'objet que de revues internes, sans audit externe. Il signe avec ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Qu'est-ce qui est conservé plus longtemps, exactement ?",
+      "Les reçus de vos cachets : empreintes, identifiants de clé, résultats et heures. Jamais le texte des messages, les noms ni les adresses e-mail. Ils sont copiés dans une archive verrouillée, hors de notre stockage principal."
+    ],
+    [
+      "Puis-je raccourcir la durée plus tard, ou supprimer les enregistrements ?",
+      "Non. Le verrou est un verrou en mode conformité : ni nous ni le propriétaire de notre compte cloud ne pouvons retirer les enregistrements avant la date. Réduire le réglage ne change que les cachets suivants, et supprimer votre compte ne supprime pas les reçus verrouillés. C'est tout l'intérêt du service."
+    ],
+    [
+      "Comment est-ce facturé ?",
+      "Une fois par mois, avec vos cachets, sur une ligne distincte : cachets posés dans le mois, multipliés par les années au-delà de 7, multipliés par 2 $ par million, avec un minimum mensuel de 50 $. Seuls les comptes Enterprise peuvent l'acheter."
+    ],
+    [
+      "Cela couvre-t-il les cachets posés avant l'activation ?",
+      "Non. Cela couvre les cachets posés à partir du jour où vous le réglez. Tout est de toute façon conservé 7 ans."
+    ]
+  ]
+}

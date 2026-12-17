@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: ختم الدفعات والتدفقات، وفحوص الشاهد، وتحقق أكثر صرامة",
+  "seoTitle": "إصدار VERNOT 0.3.0: ختم الدفعات والتدفقات، والشاهد والمراقب، والتحقق دون اتصال، وأربعة استدعاءات أكثر صرامة",
+  "description": "صدر VERNOT 0.3.0 على npm وPyPI. يضيف ختم رسالة واحدة من دفعة أو تدفق، وفحوصًا اختيارية للشاهد والمراقب على سجل الإيصالات، وأمر vernot verify في Python، وأختامًا آمنة عند إعادة المحاولة. وأربعة استدعاءات صارت ترفض مدخلات كان 0.2.x يقبلها.",
+  "summary": "لم يتغير أي تنسيق للرسائل أو الإيصالات. أربعة استدعاءات صارت أكثر صرامة، ويمكن الآن فحص سجل الإيصالات بحثًا عن عرض منقسم.",
+  "tldr": "<p>نُشر VERNOT 0.3.0 على npm (<code>@vernotprotocol/sdk</code> و<code>@vernotprotocol/mcp</code> و<code>create-vernot-app</code>) وعلى PyPI (<code>vernot</code>). لا يغيّر أي تنسيق للرسائل أو الإيصالات، وكل إيصال صدر قبله ما زال يُفحص. ويضيف ختم رسالة واحدة من دفعة أو تدفق، وفحوصًا اختيارية للشاهد والمراقب على سجل الإيصالات، وأمر <code>vernot verify</code> في Python، و<code>Idempotency-Key</code> كي يُحاسَب الختم المعاد محاولته مرة واحدة. وأربعة استدعاءات صارت ترفض مدخلات كان 0.2.x يقبلها، فاقرأ ملاحظات الترقية أولًا.</p>",
+  "body": "\n<h2>ما الجديد</h2>\n<ul>\n<li><b>ختم الدفعات والتدفقات.</b> اختم رسالة واحدة من دفعة أو تدفق بوصفها إيصالًا مستقلًا. انظر <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">ختم رسالة واحدة من دفعة أو تدفق</a>.</li>\n<li><b>فحوص الشاهد والمراقب، اختيارية.</b> يوقّع الشاهد نقاط تحقق سجل الإيصالات مشاركةً فقط إذا كانت كل نقطة امتدادًا للتي قبلها، ويُبلغ المراقب عن عرضين مختلفين لحجم السجل نفسه. انظر <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">اكتشاف العرض المنقسم لسجل الإيصالات</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> يفحص الإيصالات دون اتصال من ملفات حفظتها. انظر <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">التحقق دون VERNOT Cloud</a>.</li>\n<li><b>أختام آمنة عند إعادة المحاولة.</b> الختم الذي أُعيدت محاولته بعد ضياع الرد، أو وُقّع مرة أخرى بعد انهيار، يُحاسَب مرة واحدة.</li>\n<li><b>سجل wire وطابور في البوابة.</b> يُلحق <code>VERNOT_GATEWAY_WIRE_LOG</code> كل wire مختوم بملف تملكه، ويُعاد في الخلفية محاولة الختم الذي فشل لأن VERNOT Cloud مشغول.</li>\n</ul>\n\n<h2>ما الذي صار أكثر صرامة</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">الاستدعاء</th><th scope=\"col\">الآن</th></tr></thead><tbody>\n<tr><td>ختم أعمى لرسالة بمعرّف مضغوط من 48 بتًا</td><td>يُرفض بالخطأ <code>blind_low_entropy_id</code>. فالملخص الأعمى لرسالة يمكن تخمينها يمكن تخمينه. أما معرّفات حزم SDK نفسها فتحمل 128 بتًا عشوائيًا</td></tr>\n<tr><td>عدد صحيح في TypeScript يتجاوز 2^53 - 1</td><td>يُرفض بالخطأ <code>not_ijson</code> بدل أن يُقرَّب. أرسل الأعداد والمعرّفات ذات 64 بتًا كسلاسل عشرية</td></tr>\n<tr><td>سلاسل مشكلات المسار (trail)</td><td>تبدأ برمز (<code>bad_salt</code> و<code>digest_mismatch</code> و<code>not_ijson</code>). طابِق على الرمز</td></tr>\n<tr><td><code>verify</code> دون مرسل مسمّى</td><td>يعيد <code>verified: false</code> مع <code>sender_mismatch</code>. مرّر <code>from</code>، أو <code>anySender: true</code> لوسيط، فيكون موثَّقًا لكن لا يُعتمد عليه للتنفيذ أبدًا</td></tr>\n</tbody></table></div>\n<p>الخطوات في <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>، وكل تغيير في <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">سجل التغييرات</a>.</p>\n\n<h2>ما الذي لم يتغير</h2>\n<p>لم يتغير أي بايت في NQ أو SJ أو الإيصال، وبقيت متجهات التنسيق المجمَّدة كما هي. ما زالت الفوترة تحسب طلبات الختم، ووقت الختم هو حين رأى VERNOT Cloud الرسالة أول مرة، لا حين جرى العمل. انظر <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">ما الذي يثبته الختم</a>.</p>\n<p class=\"small\">لم يبلغ VERNOT الإصدار 1.0 بعد، ولم يخضع إلا لمراجعة داخلية، ولا يوجد تدقيق خارجي حتى الآن.</p>",
+  "faq": [
+    [
+      "هل يجب أن أرقّي؟",
+      "لا. لا يتوقف فحص أي شيء كان يُفحص، ولم يتغير أي تنسيق wire. رقِّ من أجل الميزات الجديدة، أو حين تريد الفحوص الأشد صرامة."
+    ],
+    [
+      "ما الذي ينكسر عند الترقية من 0.2.x؟",
+      "أربعة استدعاءات ترفض الآن مدخلات كانت تقبلها: ختم أعمى لرسالة بمعرّف مضغوط من 48 بتًا يمكن تخمينه (blind_low_entropy_id)، وعدد صحيح في TypeScript يتجاوز 2^53 - 1 (not_ijson)، وسلاسل مشكلات المسار التي تبدأ الآن برمز، وverify دون مرسل مسمّى (sender_mismatch). معظم الشيفرة لا تحتاج إلى تغيير."
+    ],
+    [
+      "هل يوجد أمر vernot في TypeScript؟",
+      "لا. أمر vernot verify في حزمة Python. وفي TypeScript تفحص verifyReceipt إيصالًا واحدًا."
+    ],
+    [
+      "هل VERNOT بلغ 1.0؟",
+      "لا. لم يبلغ VERNOT الإصدار 1.0 بعد، ولم يخضع إلا لمراجعة داخلية، ولا يوجد تدقيق خارجي حتى الآن."
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: razítkování dávek a streamů, kontroly svědka a přísnější verify",
+  "seoTitle": "Vydání VERNOT 0.3.0: razítkování dávek a streamů, svědek a monitor, offline kontrola, čtyři přísnější volání",
+  "description": "VERNOT 0.3.0 je na npm a PyPI. Přidává razítkování jedné zprávy z dávky nebo streamu, volitelné kontroly svědka a monitoru pro log dokladů, příkaz vernot verify v Pythonu a razítka bezpečná při opakování. Čtyři volání nyní odmítají vstup, který 0.2.x přijímala.",
+  "summary": "Žádný formát zprávy ani dokladu se nezměnil. Čtyři volání jsou přísnější a log dokladů lze nově zkontrolovat na rozdvojený pohled.",
+  "tldr": "<p>VERNOT 0.3.0 je vydán na npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) a PyPI (<code>vernot</code>). Nemění žádný formát zprávy ani dokladu a všechny dříve vydané doklady se dál ověřují. Přidává razítkování jedné zprávy z dávky nebo streamu, volitelné kontroly svědka a monitoru pro log dokladů, příkaz <code>vernot verify</code> v Pythonu a hlavičku <code>Idempotency-Key</code>, aby se opakované razítko účtovalo jednou. Čtyři volání nyní odmítají vstup, který 0.2.x přijímala, proto si nejdřív přečtěte poznámky k aktualizaci.</p>",
+  "body": "\n<h2>Co je nového</h2>\n<ul>\n<li><b>Razítkování dávek a streamů.</b> Orazítkujte jednu zprávu z dávky nebo streamu jako samostatný doklad. Viz <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">razítkování jedné zprávy z dávky nebo streamu</a>.</li>\n<li><b>Kontroly svědka a monitoru, na přání.</b> Svědek připojí svůj podpis ke checkpointům logu dokladů, jen když každý navazuje na předchozí, a monitor ohlásí dva různé pohledy na log téže velikosti. Viz <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">jak odhalit rozdvojený pohled na log dokladů</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Kontroluje doklady offline ze souborů, které jste uložili. Viz <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">kontrola bez VERNOT Cloud</a>.</li>\n<li><b>Razítka bezpečná při opakování.</b> Razítko zopakované po ztracené odpovědi nebo podepsané znovu po pádu se účtuje jednou.</li>\n<li><b>Log wire a fronta v bráně.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> připisuje každé orazítkované wire do souboru, který vlastníte, a razítko, které selže, protože VERNOT Cloud je vytížený, se na pozadí zopakuje.</li>\n</ul>\n\n<h2>Co je přísnější</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Volání</th><th scope=\"col\">Nyní</th></tr></thead><tbody>\n<tr><td>Slepé razítko zprávy s kompaktním 48bitovým id</td><td>Odmítnuto s chybou <code>blind_low_entropy_id</code>. Slepý digest uhodnutelné zprávy jde uhodnout. Vlastní id v SDK nesou 128 náhodných bitů</td></tr>\n<tr><td>Celé číslo v TypeScriptu nad 2^53 - 1</td><td>Odmítnuto s chybou <code>not_ijson</code> místo zaokrouhlení. 64bitové počty a id posílejte jako desítkové řetězce</td></tr>\n<tr><td>Řetězce problémů ve stopě</td><td>Začínají kódem (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Porovnávejte podle kódu</td></tr>\n<tr><td><code>verify</code> bez uvedeného odesílatele</td><td>Vrátí <code>verified: false</code> s <code>sender_mismatch</code>. Předejte <code>from</code> nebo u přeposílače <code>anySender: true</code>, který je ověřený, ale nikdy se podle něj nejedná</td></tr>\n</tbody></table></div>\n<p>Postup je v <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a> a všechny změny v <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">changelogu</a>.</p>\n\n<h2>Co se nezměnilo</h2>\n<p>Nezměnil se žádný bajt NQ, SJ ani dokladu a zmrazené vektory formátu zůstaly stejné. Účtování stále počítá žádosti o razítko a čas razítka je okamžik, kdy VERNOT Cloud zprávu poprvé uviděl, ne kdy práce proběhla. Viz <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">co razítko dokazuje</a>.</p>\n<p class=\"small\">VERNOT ještě není ve verzi 1.0 a prošel jen interní kontrolou, vnější audit zatím neproběhl.</p>",
+  "faq": [
+    [
+      "Musím aktualizovat?",
+      "Ne. Nic, co se už ověřuje, se přestane ověřovat, a žádný formát wire se nezměnil. Aktualizujte kvůli novým funkcím nebo když chcete přísnější kontroly."
+    ],
+    [
+      "Co se rozbije při přechodu z 0.2.x?",
+      "Čtyři volání odmítají vstup, který dřív přijímala: slepé razítko zprávy s uhodnutelným 48bitovým id (blind_low_entropy_id), celé číslo v TypeScriptu nad 2^53 - 1 (not_ijson), řetězce problémů ve stopě, které teď začínají kódem, a verify bez uvedeného odesílatele (sender_mismatch). Většina kódu změnu nepotřebuje."
+    ],
+    [
+      "Existuje příkaz vernot v TypeScriptu?",
+      "Ne. Příkaz vernot verify je v balíčku pro Python. V TypeScriptu zkontroluje jeden doklad verifyReceipt."
+    ],
+    [
+      "Je VERNOT ve verzi 1.0?",
+      "Ne. VERNOT ještě není ve verzi 1.0 a prošel jen interní kontrolou, vnější audit zatím neproběhl."
+    ]
+  ]
+}

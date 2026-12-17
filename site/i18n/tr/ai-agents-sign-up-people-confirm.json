@@ -1,0 +1,23 @@
+{
+ "src": "2665f0c518fd",
+ "title": "Ajanınız sizi kaydedebilir. Onayı yine siz verirsiniz.",
+ "seoTitle": "VERNOT Cloud için ajan kaydı: ajan hazırlar, bir kişi onaylar",
+ "description": "Bir yapay zekâ ajanı, açık bir API aracılığıyla bir kişi için VERNOT Cloud sandbox'ı isteyebilir ya da bir plan değişikliği hazırlayabilir. Asla koşulları kabul etmez ya da ödeme yapmaz: bir kişi e-postayla veya panelde onaylar.",
+ "summary": "Bir ajanın tek başına yapabilecekleri, her zaman bir kişi gerektiren iki adım ve imzalı bir isteğin hangi ajanın istediğini nasıl gösterdiği.",
+ "tldr": "<p>Ajanlardan artık kullandıkları araçları kurmaları isteniyor. VERNOT Cloud, bir ajanın hazırlık işini yapmasına izin verir: planları okumak, bir Enterprise teklifi almak, bir kişi için sandbox istemek ve bir hesap için plan değişikliği hazırlamak. İki adım her zaman bir kişi gerektirir: bir sözleşmeyi kabul etmek ve ödeme yapmak. Bir sandbox isteği ekibimize ancak kişi e-postayla onayladıktan sonra ulaşır ve hazırlanmış bir plan, bir sahip onaylayana ya da silene kadar panelde bekler. Bir ajan isteğini imzalayabilir ve bir yetki devri izniyle panel, kimin adına hareket ettiğini gösterir.</p>",
+ "body": "\n<h2>Bir ajan neler yapabilir</h2>\n<ul>\n<li>Planları ve planlanan fiyatları okumak ve panelin gösterdiği aynı Enterprise teklifini almak. Anahtar gerekmez.</li>\n<li>Bir kişi için, e-postasıyla birlikte bir sandbox istemek. Bir şey olmadan önce kişi e-postayla onaylar.</li>\n<li>Bir hesap API anahtarıyla, o hesap için bir plan değişikliği hazırlamak. Sahipler bir e-posta alır ve her panel sayfası \"Your agent prepared ...\" gösterir.</li>\n</ul>\n\n<h2>Her zaman bir kişi gerektirenler</h2>\n<ul>\n<li><b>Bir sözleşmeyi kabul etmek.</b> DPA ve SLA, panelde bir sahip tarafından kabul edilir.</li>\n<li><b>Ödeme yapmak.</b> Sahip onayla'ya basar ve normal ödeme akışıyla öder. Faturalar ve daha büyük siparişler ekibimizi bekler.</li>\n</ul>\n<p>Hazırlanmış bir değişiklik bir sahip tarafından silinebilir ve 7 gün sonra sona erer. İstekler IP, e-posta ve hesap başına hız sınırına tabidir.</p>\n\n<h2>İmzalı istekler</h2>\n<p>Bir ajan, düz JSON yerine taslağını hesabın kayıtlı anahtarlarından biriyle imzalanmış bir VERNOT mesajı olarak gönderebilir. Canlı olarak kontrol edilir ve tekrar oynatmaya karşı korunur. Bir <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">yetki devri izni</a> taşıyorsa, iznin sınırları içeriğe uygulanır; böylece bir izin, örneğin bir ajanın isteyebileceği koltuk sayısını sınırlayabilir.</p>\n<p>Rotalar <a href=\"/openapi.json\">OpenAPI açıklamasında</a> ve <a href=\"/llms.txt\">llms.txt</a> içinde \"For agents\" başlığı altında listelenir. VERNOT Cloud 2027'nin ilk çeyreğinde açılır; ücretli planlar o zamana kadar kapalı kalır.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. ML-DSA-44 ile imzalar.</p>",
+ "faq": [
+  [
+   "Bir yapay zekâ ajanı VERNOT Cloud'u tek başına satın alabilir mi?",
+   "Hayır. Bir ajan bir plan değişikliği hazırlayabilir, ama bunu panelde bir hesap sahibi onaylar ve ödeme normal ödeme akışından geçer. Bir ajan asla koşulları kabul etmez ya da ödeme yapmaz."
+  ],
+  [
+   "Bir ajan sandbox'ı nasıl ister?",
+   "Kişinin e-postasını sandbox isteği uç noktasına gönderir. Kişi bir onay e-postası alır. Yalnızca onayladıktan sonra istek, bir ajan tarafından istenmiş ve e-postayla onaylanmış olarak işaretlenerek ekibimize ulaşır."
+  ],
+  [
+   "Bir değişikliği hangi ajanın hazırladığını nasıl anlarım?",
+   "Ajan taslağını hesabın kayıtlı ajan anahtarlarından biriyle imzalanmış bir VERNOT mesajı olarak gönderirse panel ve e-posta o ajanı adlandırır. Bir yetki devri izniyle, kimin izni altında hareket ettiğini de gösterirler. Bu, hangi anahtarların imzaladığını kanıtlar; bir kişinin onayladığını kanıtlamaz."
+  ]
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Log tanda terima tanpa batas penyimpanan",
+  "seoTitle": "Log tanda terima VERNOT Cloud: tanpa batas penyimpanan, tanda terima disimpan minimal 7 tahun",
+  "description": "Log tanda terima VERNOT Cloud tidak lagi memiliki batas penyimpanan. Tanda terima dan buktinya tetap berfungsi dan disimpan minimal 7 tahun. Pesan yang sama dikirim ulang dalam 7 hari mengembalikan tanda terima yang sama dan tidak ditagih.",
+  "summary": "Stempel sebanyak yang Anda perlukan. Setiap tanda terima tetap dapat dibuktikan selama 7 tahun.",
+  "tldr": "<p>Log tanda terima di balik VERNOT Cloud kini tidak memiliki batas penyimpanan. Tidak ada yang berubah pada API atau SDK: tanda terima, bukti inklusi, dan checkpoint bekerja seperti sebelumnya, dan tanda terima disimpan minimal 7 tahun. Satu hal yang mungkin Anda lihat: mengirim ulang pesan bertanda tangan yang sama dalam 7 hari mengembalikan tanda terima yang sama dan tidak ditagih. Setelah 7 hari, pesan itu distempel lagi sebagai stempel baru yang ditagih.</p>",
+  "body": "\n<h2>Apa yang berubah</h2>\n<p>Dulu log menyimpan pohonnya di satu tempat dengan ukuran tetap. Kini pohon disimpan dalam tile di object storage, dengan perawatan setiap jam, sehingga log bisa terus tumbuh. Checkpoint, bukti inklusi, dan bukti konsistensi dihitung dengan cara yang sama, jadi tanda terima yang sudah Anda pegang tetap dapat diverifikasi.</p>\n<h2>Pengiriman ulang</h2>\n<p>Wire yang distempel dua kali dalam 7 hari mendapat tanda terima aslinya, bukan entri kedua, dan dihitung sekali.</p>\n<p>Selengkapnya: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">penjangkaran setiap jam</a> · <a href=\"https://cipherandrow.com/pricing.html\">harga</a>.</p>",
+  "faq": [
+    [
+      "Apakah saya perlu mengubah sesuatu?",
+      "Tidak. API dan SDK tetap sama."
+    ],
+    [
+      "Berapa lama tanda terima disimpan?",
+      "Minimal 7 tahun."
+    ],
+    [
+      "Apa yang terjadi jika saya mengirim pesan yang sama dua kali?",
+      "Dalam 7 hari Anda mendapat tanda terima yang sama dan tidak ditagih. Setelah itu menjadi stempel baru."
+    ]
+  ]
+}

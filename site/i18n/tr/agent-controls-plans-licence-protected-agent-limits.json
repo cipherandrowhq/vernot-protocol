@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Agent Controls planları: 3 korumalı ajanlık Free sınırı ve ağ geçidinizin doğruladığı imzalı lisans",
+  "seoTitle": "Agent Controls: planlar ve sınırlar, 3 ücretsiz korumalı ajan, ağ geçidinin doğruladığı imzalı lisans",
+  "description": "Plan Agent Controls'ü nasıl sınırlar: Free ayda 3 ajanı korur, ağ geçidiniz ajan üst sınırı, geri alma adaptörleri ve kendi anahtarlarınız için imzalı bir VERNOT Cloud lisansını doğrular.",
+  "summary": "Free ayda 3 ajanı korur. VERNOT Cloud'dan gelen imzalı lisans kendi ağ geçidinize planını bildirir ve ağ geçidi bunu çevrimdışı uygular.",
+  "tldr": "<p>Agent Controls kendi ağ geçidinizde çalışır, bu yüzden Cloud bir çağrıyı kendisi engelleyemez. Bunun yerine kabul edilen her rapor, 14 gün geçerli imzalı bir lisans döndürür. Lisans planı, ağ geçidinin ayda koruyabileceği ajan sayısını ve eklentilerinizi belirtir. Ağ geçidi imzayı sabitlediğiniz bir açık anahtarla doğrular ve sınırları kendisi uygular. Free ayda 3 ajanı korur; kullandıkça öde planında üst sınır yoktur; Enterprise 50 ajan içerir ve Control pack ile geri alma adaptörleri ile kendi anahtarlarınızı (BYOK) ekler.</p>",
+  "body": "\n<h2>Nasıl çalışır</h2>\n<p>Sidecar yapılandırmasında <code>cloud.licenceKey</code> değerini panonuzdaki Agent Controls sayfasında görünen açık lisans anahtarına ayarlayın. Ağ geçidinizin VERNOT Cloud'a gönderdiği her rapor imzalı bir lisansla geri gelir. Sidecar bunu o anahtarla çevrimdışı doğrular.</p>\n<h2>Neyi sınırlar</h2>\n<ul>\n<li><b>Korumalı ajanlar:</b> bir ayda en az bir denetlenen çağrı yapan ajan sayılır. Üst sınırı aşan yeni bir ajan <code>402 licence_agent_cap</code> ile reddedilir.</li>\n<li><b>Geri alma adaptörleri:</b> yalnızca lisansın verdiği kadar. Elinizdeki kayıtları geri sarmak, plan düşürmeden sonra bile her zaman çalışır.</li>\n<li><b>Kendi anahtarlarınız (BYOK):</b> kendi kök anahtarınızdan yetkilendirme planda olmalıdır. Kök anahtarlarınızdaki kill switch ücretsiz kalır.</li>\n</ul>\n<h2>Sınırlar</h2>\n<ul>\n<li>Sabitlenmiş anahtarı olmayan bir ağ geçidinin üst sınırı yoktur: bir plana bağlı değildir.</li>\n<li>Güvenlik duvarı uyarıları henüz yapılmadı.</li>\n<li>Yalnızca iç incelemeler var, henüz dış denetim yok.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Sidecar'ı edinin</a> ve <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">yapılandırma başvurusuna</a> bakın.</p>",
+  "faq": [
+    [
+      "Free'de dördüncü ajana ne olur?",
+      "Çağrıları 402 licence_agent_cap ile reddedilir ve Cloud yalnızca 3 ajanı kaydeder. Daha fazlasını korumak için kullandıkça öde planına geçin."
+    ],
+    [
+      "Ağ geçidi Cloud'a ulaşamazsa ne olur?",
+      "Geçerli lisans yoksa Free gibi çalışır ve yalnızca Cloud'a ulaşılamadığı için çağrıları asla engellemez. Sabitlenmiş lisans anahtarı olmadan başlatılan ağ geçidi açık ağ geçididir ve üst sınırı yoktur."
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "dd6adcd9ce19",
+  "title": "Phát hiện chế độ xem bị tách của log biên nhận: nhân chứng và bộ giám sát công khai miễn phí",
+  "seoTitle": "Phát hiện chế độ xem bị tách của một log minh bạch: đồng ký nhân chứng VERNOT và bộ giám sát checkpoint công khai miễn phí",
+  "description": "Một log có thể cho hai client thấy hai lịch sử khác nhau. VERNOT 0.3.0 thêm một nhân chứng chỉ đồng ký các checkpoint nhất quán, một bộ giám sát checkpoint báo cáo hai chế độ xem của cùng một kích thước, và các tùy chọn client để dùng chúng. Chúng phát hiện được gì và không phát hiện được gì.",
+  "summary": "Một checkpoint đã ký cho biết log đã cho bạn thấy gì. Nhân chứng và bộ giám sát kiểm tra rằng log đã cho mọi người thấy cùng một thứ.",
+  "tldr": "<p>Một log biên nhận ký các checkpoint. Một log không trung thực có thể ký hai checkpoint khác nhau có cùng kích thước và cho mỗi client thấy một cái. Nhân chứng chỉ đồng ký một checkpoint khi nó nối tiếp checkpoint cuối cùng mà nó đã đồng ký, và từ chối checkpoint thứ hai cùng kích thước nhưng khác root. Bộ giám sát nhận các checkpoint đã ký mà client được cho thấy, kể cả những checkpoint chưa bao giờ được neo, và báo <code>equivocation</code> khi hai chế độ xem của cùng một kích thước không khớp. VERNOT 0.3.0 có cả hai dưới dạng mã, và VERNOT Cloud chạy một bộ giám sát công khai miễn phí. Không có gì thay đổi với bạn trừ khi bạn bật các kiểm tra.</p>",
+  "body": "\n<h2>Vấn đề</h2>\n<p>Các checkpoint đã ký và bằng chứng bao gồm cho thấy một biên nhận nằm trong log mà bạn được cho thấy. Chúng không cho thấy mọi client khác được cho thấy cùng một log. Các bản neo theo giờ có ích, nhưng một chế độ xem chỉ phục vụ cho một client và chưa bao giờ được neo thì không thể nhìn thấy.</p>\n\n<h2>Một nhân chứng</h2>\n<p>Máy chủ nhân chứng (<code>WitnessService</code>, giao thức add-checkpoint của C2SP) chỉ đồng ký một checkpoint nếu nó nối tiếp checkpoint cuối cùng mà nó đã đồng ký. Nó từ chối checkpoint thứ hai cùng kích thước nhưng khác root, giữ cả hai ghi chú đã ký làm bằng chứng, và giữ trạng thái của mình qua các lần khởi động lại. Khi đó client có thể yêu cầu bắt buộc có chữ ký đồng ký trước khi tin cậy một biên nhận.</p>\n\n<h2>Một bộ giám sát</h2>\n<p>Bộ giám sát checkpoint nhận các checkpoint đã ký từ client, kể cả những checkpoint chưa bao giờ được neo. Nó kiểm tra chữ ký của log trước khi lưu bất cứ thứ gì, giữ một checkpoint cho mỗi log và kích thước, và trả lời <code>equivocation</code> nếu hai chế độ xem của cùng một kích thước không khớp. Mã của bộ giám sát là mã nguồn mở. VERNOT Cloud chạy một bộ giám sát công khai miễn phí tại <code>api.vernot.dev</code>, và <code>GET /api/vernot/trust-keys</code> liệt kê địa chỉ của nó là <code>monitor_url</code>.</p>\n\n<h2>Bật lên</h2>\n<ul>\n<li><b>Gateway:</b> tùy chọn <code>stamp.checkpoints</code>. <code>requireWitness</code> làm một dấu thất bại theo hướng đóng với <code>witness_missing</code>, <code>monitorUrl</code> chuyển từng checkpoint mới cho một bộ giám sát, và <code>onConflict: \"halt\"</code> dừng việc đóng dấu khi có chế độ xem bị tách.</li>\n<li><b>Python CLI:</b></li>\n</ul>\n<pre><code>vernot verify receipt 1234.json --trust trust.json --wire 1234.wire \\\n  --require-witness &lt;witness-vkey> --witness-quorum 1</code></pre>\n<ul>\n<li><b>MCP kit:</b> đặt <code>VERNOT_MONITOR_URL</code> và công cụ <code>vernot_report_checkpoint</code> sẽ xuất hiện.</li>\n</ul>\n\n<h2>Điều này không làm được gì</h2>\n<ul>\n<li>Một bộ giám sát chưa bao giờ được trao một checkpoint thì không thể so sánh nó. Càng nhiều client báo cáo, log càng có ít chỗ để nói dối.</li>\n<li>Một nhân chứng mất trạng thái phải trở thành một nhân chứng mới với khóa mới. Đó là nhiệm vụ của người vận hành, và mã không thể biết rằng trạng thái đã mất khi khóa vẫn giữ nguyên.</li>\n<li>VERNOT Cloud chưa chạy nhân chứng cho bên thứ ba, và dạng COSE và SCITT của một biên nhận mới chỉ là thiết kế.</li>\n</ul>\n<p>Xem thêm: <a href=\"/blog/receipt-log-outside-witnesses-cosign-checkpoints.html\">nhân chứng bên ngoài đồng ký checkpoint</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">xác minh khi không có VERNOT Cloud</a>.</p>",
+  "faq": [
+    [
+      "Chế độ xem bị tách là gì?",
+      "Log cho một client thấy một checkpoint với một root, và cho client khác thấy một checkpoint cùng kích thước nhưng khác root. Mỗi client thấy một chữ ký hợp lệ, nên không client nào tự mình nhận ra."
+    ],
+    [
+      "VERNOT Cloud có chạy nhân chứng cho người khác không?",
+      "Chưa. Máy chủ nhân chứng là mã nguồn mở mà bạn hoặc một bên khác có thể chạy. VERNOT Cloud chạy bộ giám sát công khai miễn phí."
+    ],
+    [
+      "Bộ giám sát thấy gì?",
+      "Chỉ các checkpoint đã ký mà client chọn gửi cho nó. Nó giữ một checkpoint cho mỗi log và kích thước, và giữ cả hai ghi chú làm bằng chứng nếu hai checkpoint không khớp. Nó không thấy các thông điệp."
+    ],
+    [
+      "Tính năng này có bật mặc định không?",
+      "Không. Không có gì thay đổi trừ khi bạn bật nó trong gateway, CLI hoặc MCP kit."
+    ],
+    [
+      "Bộ giám sát sạch có chứng minh log trung thực không?",
+      "Không. Nó chỉ chứng minh rằng không có hai checkpoint nào nó nhận được mâu thuẫn nhau. Một chế độ xem chưa bao giờ được trao cho bộ giám sát vẫn không thể nhìn thấy."
+    ]
+  ]
+}

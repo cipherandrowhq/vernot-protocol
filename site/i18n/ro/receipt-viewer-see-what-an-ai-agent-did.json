@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Vizualizatorul de chitanțe: vedeți ce a făcut un agent AI, fără cod",
+  "seoTitle": "Vizualizatorul de chitanțe VERNOT: deschideți în browser traseul semnat al unui agent AI",
+  "description": "Deschideți în browser un traseu VERNOT, o aprobare sau un mesaj semnat și citiți-l pe înțelesul tuturor: fiecare pas, cine l-a aprobat, ce model a rulat și dacă fiecare semnătură se verifică. Nu se încarcă nimic.",
+  "summary": "Pentru persoana care trebuie să citească traseul, nu să scrie codul.",
+  "tldr": "<p>Un traseu semnat este o dovadă, dar este un fișier cu înregistrări pe care majoritatea oamenilor nu le pot citi. <a href=\"/receipts.html\">Vizualizatorul de chitanțe</a> de pe vernot.dev deschide un traseu, o aprobare sau un singur mesaj semnat și îl explică: fiecare pas făcut de agent, aprobarea sau refuzul fiecărei persoane, modelul în care a semnat agentul și dacă semnăturile, ordinea și înregistrarea de închidere se verifică. Verifică în browserul dvs. și nu încarcă niciodată fișierul.</p>",
+  "body": "\n<h2>Ce arată</h2>\n<ul>\n<li><strong>Cine a făcut ce.</strong> Fiecare pas semnat, în ordine: instrumentele folosite, ce s-a întors și răspunsul.</li>\n<li><strong>Cine l-a aprobat.</strong> Fiecare da sau nu, cum a confirmat persoana și singura acțiune pe care o acoperă.</li>\n<li><strong>Ce model.</strong> Modelul și versiunea semnate în fiecare pas. Prompturile apar doar ca amprente.</li>\n<li><strong>Dacă se verifică.</strong> Fiecare semnătură, ordinea, o înregistrare de închidere ca să nu fi fost tăiat nimic și chitanțele, când sunt atașate.</li>\n</ul>\n\n<h2>Încercați exemplele</h2>\n<p>Pagina are cinci: o plată aprobată, un traseu editat după semnare, un instrument care a rulat după un nu, un traseu căruia îi lipsește finalul și o singură aprobare. Fiecare arată cum arată o reușită și o eșuare.</p>\n\n<h2>Pentru dezvoltatori</h2>\n<p>Vizualizatorul folosește aceleași verificări ca <code>verifyTrail</code> din SDK. Pentru un singur mesaj în detaliu, folosiți <a href=\"/checker.html\">verificatorul</a>.</p>",
+  "faq": [
+    [
+      "Este fișierul meu încărcat?",
+      "Nu. Verificarea rulează în browserul dvs. Se caută doar id-uri de chei, iar un link de partajare păstrează fișierul după #, pe care browserele nu îl trimit."
+    ],
+    [
+      "Ce poate deschide?",
+      "Un fișier de traseu (o înregistrare pe rând), un pachet JSON cu înregistrări și chei, o aprobare sau un mesaj semnat în hex sau base64."
+    ],
+    [
+      "Arată valorile ascunse?",
+      "Nu. Valorile pe care agentul le-a semnat doar ca amprente rămân ascunse."
+    ],
+    [
+      "Pot verifica față de propria cheie?",
+      "Da. Lipiți o cheie publică ML-DSA-44 ca să verificați un traseu înainte ca cheia lui să fie înregistrată. O cheie fixată nu are stare de revocare."
+    ]
+  ]
+}

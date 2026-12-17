@@ -1,0 +1,31 @@
+{
+ "src": "ad53b7a740ef",
+ "title": "为 Strands Agents 工具调用生成签名回执，按 AgentCore 会话分开",
+ "seoTitle": "带签名 VERNOT 回执的 Strands Agents 与 Bedrock AgentCore Runtime",
+ "description": "一个 Strands 钩子用 VERNOT 为每次工具调用和结果签名，把每份回执关联到 execute_tool span，并为每个 AgentCore Runtime 会话保留一条轨迹。",
+ "summary": "Strands 钩子在每次工具调用自己的 span 内为其签名。在 AgentCore 上，每个会话都有自己的签名轨迹。",
+ "tldr": "<p>Strands Agents 是 AWS 打造的智能体框架，AgentCore Runtime 是 AWS 托管智能体的地方。<code>VernotStrandsHooks</code> 是一个 Strands 钩子提供者：把它加入 <code>Agent(hooks=[...])</code>，智能体运行的每次工具调用和结果都会用智能体的密钥签入一条哈希链式轨迹，并可选择加盖戳记。<code>execute_tool</code> span 的 ID 写入签名，回执 ID 写回该 span。<code>VernotAgentCoreTrails</code> 为每个 AgentCore 会话保留一条轨迹，并把会话 ID 签入每条工具记录。目前仅支持 Python。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">每个已签名的调用和结果内部</th><td><code>vernot.trace_id</code>、<code>vernot.span_id</code>（Strands 的 <code>execute_tool</code> span）、<code>vernot.tool_use_id</code>，以及在 AgentCore 上的 <code>vernot.agentcore_session_id</code></td></tr>\n<tr><th scope=\"row\">execute_tool span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、<code>vernot.receipt_id</code>、<code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">尽力而为的戳记</th><td>工具从不等待；每份回执都以工具 span 下一个已结束的 <code>vernot.receipt</code> span 送达</td></tr>\n<tr><th scope=\"row\">发送到 VERNOT Cloud</th><td>盲戳记：密钥 ID、一个 64 字节摘要和签名。不含 trace id、会话 ID 或工具参数</td></tr>\n</tbody></table></div>",
+ "body": "\n<h2>为什么单靠一个钩子还不够</h2>\n<p>Strands 在工具运行前触发 <code>BeforeToolCallEvent</code>，运行后触发 <code>AfterToolCallEvent</code>。它的 <code>execute_tool &lt;name&gt;</code> span 在前一个事件之后打开、在后一个事件之前关闭，因此在那里签名的钩子无法指明 span。<code>VernotStrandsHooks</code> 用 before 钩子把 <code>selected_tool</code> 换成包裹同一工具的薄包装器。包装器在工具 span 内为调用签名、运行工具，并在 span 结束前为结果签名。从 span 可以找到回执；从回执可以找到 span。</p>\n\n<h2>Strands Agents</h2>\n<p class=\"note\">这些辅助函数已在 TypeScript 和 Python SDK 源码中，将随下一个 SDK 版本发布。它们尚未上架 npm 或 PyPI；已发布的版本是 0.3.0。</p>\n<pre><code>from strands import Agent, tool\nfrom vernot import Stamper, Vernot, create_identity\nfrom vernot.strands import VernotStrandsHooks\n\nme = create_identity()\nstamper = Stamper(&quot;https://cloud.example&quot;, &quot;API_KEY&quot;)\n\n@tool\ndef quote(lane: str, miles: float) -&gt; dict:\n    &quot;&quot;&quot;Price a freight lane.&quot;&quot;&quot;\n    return {&quot;price&quot;: round(2.15 * miles, 2)}\n\nhooks = VernotStrandsHooks(\n    Vernot(me, []), path=&quot;trail.jsonl&quot;,\n    stamper=stamper, stamp=&quot;required&quot;)\nagent = Agent(tools=[quote], hooks=[hooks])\nagent(&quot;Quote CHI-DAL, 100 miles&quot;)</code></pre>\n<p>使用 <code>stamp=\"required\"</code> 时，每条记录都会在智能体继续之前加盖戳记，无法加盖戳记的调用永远不会到达工具。使用默认的尽力而为戳记方式时，戳记在后台进行。并行运行的工具按 Strands 的 <code>toolUseId</code> 配对。智能体的最终回答作为每次调用的最后一条记录签名。</p>\n\n<h2>AgentCore Runtime</h2>\n<pre><code>from bedrock_agentcore.runtime import BedrockAgentCoreApp\nfrom vernot.agentcore import VernotAgentCoreTrails\n\napp = BedrockAgentCoreApp()\ntrails = VernotAgentCoreTrails(\n    Vernot(me, []), dir=&quot;/tmp/vernot&quot;, stamper=stamper)\n\n@app.entrypoint\ndef invoke(payload, context):\n    agent = Agent(tools=[quote],\n                  hooks=[trails.hooks(context)])\n    return {&quot;result&quot;: str(agent(payload[&quot;prompt&quot;]))}</code></pre>\n<p><code>trails.hooks(context)</code> 读取 AgentCore 在 <code>X-Amzn-Bedrock-AgentCore-Runtime-Session-Id</code> 请求头中传入的会话 ID，并返回绑定到该会话轨迹的钩子。一个会话中的每次调用都延续同一条链。使用 <code>dir=</code> 时，每个会话写入 <code>agentcore-&lt;session id&gt;.jsonl</code>，重启后的进程会从中断处接上这条链。没有会话 ID 的请求会获得自己的轨迹。对于用其他框架构建的智能体，<code>trails.trail(context)</code> 提供裸轨迹，可传给其他 VERNOT 包装器。</p>\n\n<h2>我们如何测试</h2>\n<p>测试运行真实的 Strands <code>Agent</code>（<code>strands-agents</code> 1.70.0），使用其真实的钩子注册表以及顺序和并发两种工具执行器、带内存导出器的真实 OpenTelemetry SDK（1.46.1）、一个脚本化模型和一个假的 VERNOT Cloud。测试检查每条签名记录中的 trace id 和 span id 与 <code>execute_tool</code> span 一致、回执 ID 位于该 span 上、尽力而为的回执作为子 span 落地、发送到 Cloud 的戳记是盲戳记、必需戳记失败时工具不会运行，以及失败的工具被签名为错误。AgentCore 测试在进程内运行来自 <code>bedrock-agentcore</code> 1.30.0 的 <code>BedrockAgentCoreApp</code>：两个会话、三次调用，然后模拟一次重启并恢复某个会话的轨迹。共 12 个测试，没有 AWS 凭证，没有调用 Bedrock。</p>\n\n<h2>局限</h2>\n<ul>\n<li>未部署到 AgentCore。我们运行的运行时代码路径是在进程内调用的同一个应用，而不是托管的 microVM。</li>\n<li>AgentCore 只在 microVM 存活期间保留会话文件。如果轨迹必须比会话保存得更久，请把轨迹文件传送到别处，或依赖已加盖戳记的回执。</li>\n<li>只有实际运行的工具会被签名。被其他钩子取消的工具或未知的工具名不会留下记录。Strands 在后台运行的工具（一项实验性功能）未经测试。</li>\n<li>请在任何替换 <code>selected_tool</code> 的钩子之后注册 VERNOT 钩子，这样它签名的是真正运行的工具。</li>\n<li>被签名的结果是工具返回的内容，在任何 after 钩子改写它之前。</li>\n<li>最终回答记录不含会话 ID；工具记录含有，并且它们都共享同一条链。</li>\n<li>完整戳记（非盲戳记）会被拒绝，除非您传入 <code>allow_trace_ids_to_cloud=True</code>，因为 trace id 会到达 VERNOT Cloud。</li>\n</ul>\n<p>上一篇：<a href=\"/blog/claude-api-managed-agents-opentelemetry-signed-tool-calls.html\">为 Claude 工具调用生成签名回执，并关联到 Claude 的追踪</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
+ "faq": [
+  [
+   "你们把它部署到 AgentCore 了吗？",
+   "没有。我们在进程内运行真实的 BedrockAgentCoreApp，通过 Starlette 的测试客户端带会话请求头向 /invocations 发送 POST。没有部署任何东西，也没有调用任何 AWS API。"
+  ],
+  [
+   "它支持 Bedrock 以外的模型吗？",
+   "支持。钩子位于工具调用上，而不是模型上。我们的测试使用一个从不离开进程的脚本化模型。"
+  ],
+  [
+   "使用 stamp=\"required\" 时戳记失败会怎样？",
+   "工具不会运行。模型会收到一个错误工具结果，说明该调用无法加盖戳记，原因保存在 hooks.blocked 中。"
+  ],
+  [
+   "有 TypeScript 版本吗？",
+   "还没有。npm 上有 TypeScript 版的 Strands SDK，但我们尚未为它构建或测试 VERNOT 钩子。"
+  ],
+  [
+   "我今天就能用吗？",
+   "这些模块已在 SDK 源码中，将随下一个版本发布；PyPI 上的版本还没有它们。"
+  ]
+ ]
+}

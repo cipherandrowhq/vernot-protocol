@@ -1,0 +1,27 @@
+{
+  "src": "31c51f4d1bca",
+  "title": "테스트 벡터: VERNOT 구현을 바이트 단위로 확인하기",
+  "seoTitle": "VERNOT 테스트 벡터: 구현을 바이트 단위로 확인",
+  "description": "결정적인 VERNOT 테스트 벡터: 메시지, ML-DSA-44 다이제스트, 서명, 영수증. 어디에 있고 TypeScript나 Python으로 어떻게 실행하는지 설명합니다.",
+  "summary": "고정된 입력과 알려진 답. 어떤 바이트는 정확히 일치해야 하고, 어떤 서명은 검증으로 확인하는지, Python과 TypeScript에서 실행하는 방법까지 다룹니다.",
+  "tldr": "<p>VERNOT 테스트 벡터는 오픈 저장소의 <code>test-vectors</code> 폴더에 있는 JSON 파일입니다. 키는 공개된 시드에서 나오므로 누구나 다시 만들 수 있습니다. 일부 답은 바이트 단위로 정확히 일치해야 합니다. VERNOT-N 바이트, J 체크섬, 64바이트 ML-DSA-44 다이제스트 mu, 2,518바이트 블라인드 스탬프 요청, 영수증이 담는 SHA-256입니다. ML-DSA-44 서명은 헤지 방식이므로 서명은 바이트를 맞추는 대신 검증으로 확인합니다. Must reject 파일은 깨진 입력마다 나와야 하는 정확한 오류 코드를 알려 줍니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>값</th><th>확인 방법</th><th>파일</th></tr></thead>\n<tbody>\n<tr><td>VERNOT-N 바이트, J 체크섬</td><td>정확히 일치</td><td><code>vernot-core.json</code></td></tr>\n<tr><td>mu, ML-DSA-44 다이제스트</td><td>정확히 일치</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>블라인드 스탬프 요청</td><td>정확히 일치, 2,518바이트</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>영수증 해시 (mu의 SHA-256)</td><td>정확히 일치</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>ML-DSA-44 서명</td><td>검증으로 확인, 서명할 때마다 바이트가 다름</td><td>모든 파일</td></tr>\n<tr><td>거부</td><td>나열된 오류 코드</td><td><code>vernot-negative.json</code>, <code>vernot-blind-negative.json</code></td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>위치</h2>\n<p>모두 오픈 저장소의 <code>test-vectors/</code> 아래에 만든 스크립트와 함께 있습니다. <a href=\"/test-vectors.html\">테스트 벡터 페이지</a>에 각 파일과 다루는 내용이 나열되어 있습니다. 핵심 메시지, 서명된 JSON과 하이브리드 키, X-Wing, 프리해시, MCP <code>_meta</code>, 배치와 스트림, 블라인드 스탬프 요청, 배치 중 메시지 하나의 스탬프입니다.</p>\n\n<h2>블라인드 벡터 실행하기</h2>\n<p>블라인드 스탬프 요청은 메시지, 다이제스트, 서명, 영수증이 담을 해시를 하나로 연결하므로 바이트 단위 확인으로 가장 알기 쉽습니다. 다음 두 스크립트는 서명된 와이어에서 각 요청을 다시 만들고 모든 부분을 비교합니다.</p>\n<h3>Python</h3>\n<pre><code># From the root of the open repo, with: pip install vernot\nimport json\nfrom vernot.blind import blind_stamp_request, blind_digest_hex, check_blind_request\n\nv = json.load(open(&quot;test-vectors/vernot-blind.json&quot;))\npk = bytes.fromhex(v[&quot;public_key&quot;])\nfor c in v[&quot;cases&quot;]:\n    req = blind_stamp_request(bytes.fromhex(c[&quot;wire&quot;]), pk)\n    mu = req[34:98]\n    print(c[&quot;name&quot;],\n          mu.hex() == c[&quot;mu&quot;],\n          req.hex() == c[&quot;request&quot;],\n          blind_digest_hex(req) == c[&quot;message_sha256&quot;],\n          check_blind_request(req, pk))</code></pre>\n<h3>TypeScript</h3>\n<pre><code>// From the root of the open repo: npx tsx check-vectors.mts\nimport { readFileSync } from &quot;node:fs&quot;;\nimport { sha256 } from &quot;@noble/hashes/sha2.js&quot;;\nimport { blindStampRequest, checkBlindRequest } from &quot;./src/vernot/index&quot;;\n\nconst v = JSON.parse(readFileSync(&quot;test-vectors/vernot-blind.json&quot;, &quot;utf8&quot;));\nconst hex = (b: Uint8Array) =&gt; Buffer.from(b).toString(&quot;hex&quot;);\nconst pk = Buffer.from(v.public_key, &quot;hex&quot;);\n\nfor (const c of v.cases) {\n  const req = blindStampRequest(Buffer.from(c.wire, &quot;hex&quot;), pk);\n  const mu = req.subarray(34, 98);\n  console.log(c.name, hex(mu) === c.mu, hex(req) === c.request,\n    hex(sha256(mu)) === c.message_sha256, checkBlindRequest(req, pk));\n}</code></pre>\n<p>둘 다 <code>NQ2 True True True ok</code>와 <code>NQ3 True True True ok</code>를 출력합니다(TypeScript에서는 소문자 <code>true</code>).</p>\n\n<h2>Must reject 벡터</h2>\n<p>검증기가 무언가를 거부한다고 하는 모든 규칙에는 그것을 깨뜨리는 입력이 있습니다. 예를 들어 <code>vernot-blind-negative.json</code>은 mu, 서명, 키 ID에서 비트 하나를 뒤집고, 다른 서명자의 키를 쓰고, 다른 mu로 만들어진 영수증을 확인합니다. 영수증 키를 교체하는 사이에 영수증을 넘기는 경우도 담겨 있습니다. 답은 단순한 \"invalid\"가 아니라 <a href=\"/spec.html\">사양</a> 14절의 해당 코드여야 합니다.</p>\n\n<h2>모든 벡터를 실행하는 방법</h2>\n<ul>\n<li>검증기의 시계를 벡터가 알려 주는 시각으로 맞추고 재전송 저장소를 비운 채 시작합니다.</li>\n<li>파일이 바이트를 주는 곳은 바이트를 맞추고, 서명을 주는 곳은 검증합니다.</li>\n<li>그다음 적합성 스위트를 실행합니다. <a href=\"/blog/vernot-conformance-suite-test-your-implementation.html\">VERNOT 공개 적합성 테스트 스위트</a>를 참고하세요.</li>\n</ul>\n<p>그 아래의 ML-DSA-44와 ML-KEM-768 코드는 NIST ACVP 데모 벡터도 통과합니다. 비공식 확인이며 인증서는 아닙니다. <a href=\"/blog/vernot-ml-dsa-ml-kem-pass-nist-acvp-demo-vectors.html\">ACVP 글</a>을 참고하세요.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
+  "faq": [
+    [
+      "왜 서명 바이트는 맞출 수 없나요?",
+      "VERNOT의 ML-DSA 서명은 헤지 방식입니다. 새로운 무작위성을 섞으므로 같은 바이트에 대한 두 서명이 다릅니다. 벡터의 공개 키로 검증해서 확인하세요. mu처럼 서명 앞에 오는 모든 것은 고정되어 있습니다."
+    ],
+    [
+      "벡터 키를 써도 안전한가요?",
+      "아니요. 각 시드는 ASCII 라벨을 32바이트로 채운 것이며 공개되어 있습니다. 실제 용도에는 절대 쓰지 마세요."
+    ],
+    [
+      "적합성 스위트와는 어떻게 다른가요?",
+      "벡터는 바이트를 고정합니다. 적합성 스위트는 재전송, 키 상태, 최신성 같은 판단을 어떤 언어로 만든 어댑터로든 확인합니다. 둘 다 사용하세요."
+    ],
+    [
+      "사양만으로 VERNOT을 만들어 본 사람이 있나요?",
+      "2026년 12월 4일에 한 번 시험했습니다. 사양과 기본 벡터만 받은 새 에이전트가 sealed 벡터 118개 중 118개를 통과하는 Python 버전을 작성했습니다. 한 번의 실행이며 <code>test-vectors/from-spec/README.md</code>에 기록되어 있고, 영수증과 레지스트리는 다루지 않았습니다."
+    ]
+  ]
+}

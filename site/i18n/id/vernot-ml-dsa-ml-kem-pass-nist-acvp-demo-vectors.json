@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "ML-DSA-44 dan ML-KEM-768 VERNOT lulus vektor uji demo NIST ACVP",
+  "seoTitle": "ML-DSA-44 dan ML-KEM-768 VERNOT lulus vektor uji NIST ACVP (server demo): artinya dan apa yang bukan",
+  "description": "Kami menjalankan ML-DSA-44 dan ML-KEM-768 VERNOT pada server demo ACVP milik NIST: 267 kasus, tanpa kegagalan. Apa yang dicakup pengujian ini dan mengapa ini bukan validasi FIPS.",
+  "summary": "Sebuah pengujian terhadap vektor milik NIST sendiri. Sifatnya informal: bukan sertifikat CAVP dan bukan validasi FIPS 140-3.",
+  "tldr": "<p>Pada 8 Desember 2026 kami menjalankan kode ML-DSA-44 dan ML-KEM-768 VERNOT pada server demo NIST ACVP. Pembangkitan kunci, pembuatan tanda tangan, dan verifikasi tanda tangan ML-DSA-44, serta pembangkitan kunci dan enkapsulasi/dekapsulasi ML-KEM-768, semuanya lulus: 267 kasus uji, 0 kegagalan. VERNOT lulus vektor uji NIST ACVP pada server demo. Ini bukan sertifikat validasi algoritma dan bukan validasi modul FIPS 140-3, dan tidak berarti seluruh produk telah tervalidasi.</p>",
+  "body": "\n<h2>Yang kami jalankan</h2>\n<p>Automated Cryptographic Validation Protocol (ACVP) milik NIST memungkinkan sebuah implementasi mengambil vektor uji dari server, menghitung jawabannya, dan mengirimkannya kembali. Server demo adalah lingkungan uji terbuka milik NIST. Pada 8 Desember 2026 kami menjalankan lima set vektor dari harness di repositori VERNOT:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Algoritma</th><th scope=\"col\">Diuji</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Pembangkitan kunci, pembuatan tanda tangan, verifikasi tanda tangan</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Pembangkitan kunci, enkapsulasi dan dekapsulasi</td></tr>\n</tbody></table></div>\n<p>Kelimanya lulus: 267 kasus uji dan tanpa kegagalan.</p>\n\n<h2>Yang bukan</h2>\n<ul>\n<li>Server demo bersifat informal. Ia tidak menerbitkan sertifikat.</li>\n<li>Ini bukan validasi algoritma CAVP, dan bukan validasi modul FIPS 140-3. VERNOT tidak bersertifikat atau tervalidasi oleh NIST.</li>\n<li>Pengujian ini menguji kode algoritma di SDK terbuka. Kunci penandatanganan produksi VERNOT Cloud berada di AWS KMS, yang merupakan kode AWS dan tidak termasuk dalam pengujian ini.</li>\n<li>ML-DSA-65, ML-DSA-87, dan HKDF tidak dicakup.</li>\n</ul>\n<p>Ukuran kunci ML-DSA-44 dan alasan memakai ML-DSA dijelaskan di <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">apa itu VERNOT</a>.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar.</p>",
+  "faq": [
+    [
+      "Apakah VERNOT bersertifikat NIST?",
+      "Tidak. Server demo adalah lingkungan uji informal. Kami tidak memiliki sertifikat CAVP maupun validasi modul FIPS 140-3, dan kami tidak menyatakan VERNOT bersertifikat atau tervalidasi."
+    ],
+    [
+      "Algoritma apa yang diuji?",
+      "ML-DSA-44 (pembangkitan kunci, pembuatan tanda tangan, verifikasi tanda tangan) dan ML-KEM-768 (pembangkitan kunci, enkapsulasi dan dekapsulasi), pada revisi uji NIST FIPS204-tr1 dan FIPS203-tr1."
+    ],
+    [
+      "Apakah ini mencakup kunci yang disimpan di AWS KMS?",
+      "Tidak. VERNOT Cloud menandatangani dengan AWS KMS untuk kunci produksinya, dan penandatanganan itu adalah kode AWS. Kami menguji kode di SDK terbuka."
+    ],
+    [
+      "Mengapa ini penting?",
+      "Ini menunjukkan implementasi kami sesuai dengan vektor NIST sendiri untuk algoritma yang dipakai VERNOT, dan pengujiannya dapat diulang dari harness terbuka."
+    ]
+  ]
+}

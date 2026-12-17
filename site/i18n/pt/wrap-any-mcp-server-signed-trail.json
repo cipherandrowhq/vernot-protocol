@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Envolva qualquer servidor MCP com um comando e obtenha uma trilha assinada",
+ "seoTitle": "Log de auditoria MCP em um comando: envolva qualquer servidor MCP com uma trilha assinada",
+ "description": "Coloque um comando na frente de qualquer servidor MCP stdio e cada chamada de ferramenta e cada resultado vão para uma trilha assinada, encadeada por hash, na sua máquina. Sem mudar código. Observe primeiro, exija assinaturas quando estiver pronto.",
+ "summary": "Sem mudar código e sem configurar chaves: um registro assinado de cada chamada de ferramenta, um visualizador local, traces compartilháveis e um modo enforce opcional.",
+ "tldr": "<p>Coloque <code>npx @vernotprotocol/mcp run --</code> na frente do comando que inicia qualquer servidor MCP stdio. O seu agente funciona como antes, e cada <code>tools/call</code> e cada resultado vão para uma trilha encadeada por hash na sua máquina, assinada com ML-DSA-44. Um visualizador local mostra a trilha e confere cada elo. Você pode compartilhar um trace com os valores removidos. Quando estiver pronto, o <code>--enforce</code> recusa qualquer chamada de ferramenta que não esteja assinada por uma chave que você listou.</p>",
+ "body": "\n<h2>Um comando</h2>\n<p>No Claude Code, adicionar um servidor de sistema de arquivos com uma trilha fica assim:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Outros clientes aceitam o mesmo comando na sua configuração de MCP. Uma chave de assinatura é criada no primeiro uso, e as trilhas vão para <code>~/.vernot/trails/</code> com permissões de arquivo restritas ao dono. As trilhas guardam os argumentos e as saídas das ferramentas, então trate-as como logs que contêm dados.</p>\n\n<h2>O que você recebe</h2>\n<ul>\n<li><b>Uma trilha assinada.</b> Cada chamada e cada resultado, cada registro assinado e encadeado ao anterior, de modo que um registro editado ou apagado aparece.</li>\n<li><b>Um visualizador.</b> O <code>npx @vernotprotocol/mcp trail</code> abre uma página em 127.0.0.1 com chamadas, resultados, erros e tempos, quais chamadas não estavam assinadas e uma verificação completa da cadeia.</li>\n<li><b>Traces compartilháveis.</b> O <code>export</code> grava um trace com os valores removidos; o <code>verify --key-id</code> o confere e fixa de quem é a chave que o assinou.</li>\n<li><b>Uma demonstração.</b> O <code>npx @vernotprotocol/mcp demo</code> roda em menos de um minuto: um argumento alterado, um bit invertido, um replay, uma resposta forjada, uma assinatura removida e uma trilha editada são todos detectados.</li>\n</ul>\n\n<h2>De observar a exigir</h2>\n<p>O modo observe não bloqueia nada. A trilha marca quais chamadas chegaram sem assinatura, que é o que o modo enforce teria recusado. Quando elas desaparecerem, acrescente <code>--enforce --peers peers.json</code>: uma chamada de ferramenta passa a precisar de uma assinatura VERNOT válida de uma chave listada, ou recebe um erro JSON-RPC e nunca chega ao servidor. O registro é gravado antes de a chamada ser efetuada. Se você guarda as chaves no AWS KMS, o <code>--kms aws:&lt;key&gt;</code> assina lá.</p>\n\n<h2>Relacionados</h2>\n<p>A assinatura da própria lista de ferramentas é tratada em <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Envenenamento de ferramentas e rug pulls no MCP</a>. Para servidores HTTP e A2A, veja <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Assine o tráfego MCP e A2A</a>.</p>\n<p class=\"small\">O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Preciso alterar o código do meu servidor ou cliente MCP?",
+   "Não. Você muda o comando na configuração de MCP do seu cliente. O wrapper fica entre o cliente e o servidor via stdio. No modo observe padrão, ele repassa o tráfego byte a byte."
+  ],
+  [
+   "De quem é a assinatura na trilha?",
+   "No modo observe, da chave do próprio wrapper, criada na primeira execução em ~/.vernot/identity.json. Isso prova o que passou pelo wrapper e que a trilha não foi editada depois. Não prova qual agente enviou cada chamada. Para isso, o agente assina as suas chamadas e você ativa o --enforce."
+  ],
+  [
+   "Posso compartilhar uma trilha sem compartilhar os meus dados?",
+   "Sim. A trilha assina um digest SHA-256 com salt de cada argumento e saída e guarda os valores ao lado. A exportação remove os valores por padrão, e as assinaturas continuam conferindo. O salt impede que alguém confirme um valor adivinhado contra um digest."
+  ],
+  [
+   "O que ainda não está coberto?",
+   "Apenas servidores stdio; os servidores HTTP (Streamable) passam pelo gateway. tools/call e o seu resultado são registrados e verificados, e um tools/list assinado recebe de volta uma lista assinada; os outros métodos passam sem assinatura. Uma versão em Python (uvx) do run e o carimbo dos registros da trilha no log de recibos ainda não foram construídos."
+  ]
+ ]
+}

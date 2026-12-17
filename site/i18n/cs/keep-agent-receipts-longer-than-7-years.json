@@ -1,0 +1,27 @@
+{
+  "src": "cf77156a3e61",
+  "title": "Uchovejte doklady svého AI agenta až 25 let",
+  "seoTitle": "Uchovejte auditní doklady AI agentů déle než 7 let: uzamčené archivní uchovávání",
+  "description": "VERNOT Cloud uchovává každý doklad nejméně 7 let. Účty Enterprise mohou své uchovávat až 25 let, v uzamčené archivní kopii, kterou nikdo nesmaže předčasně. 2 $ za 1M razítek měsíčně za každý další rok.",
+  "summary": "Samostatná uzamčená kopie vašich dokladů na 8 až 25 let, cena podle počtu vašich razítek a zvolených let.",
+  "tldr": "<p>Každý účet VERNOT Cloud uchovává své doklady nejméně 7 let. Účty Enterprise to mohou zvýšit na libovolný celý počet let od 8 do 25. Vaše doklady zkopírujeme do druhého archivu pod zámkem na zvolený počet let. Stojí to 2 $ za 1M razítek měsíčně za každý rok nad 7, nejméně 50 $ měsíčně, účtováno spolu s vašimi razítky. Zámek nelze předčasně zkrátit ani odstranit, ani když smažete svůj účet.</p>",
+  "body": "\n<h2>Proč víc než 7 let</h2>\n<p>Některé záznamy přežijí výchozích sedm let: dlouhé smlouvy, finanční a pojistné spory, regulovaná odvětví. Doklad je užitečný, jen když je stále k dispozici, až spor přijde.</p>\n\n<h2>Jak to funguje</h2>\n<ul>\n<li>Vlastník účtu Enterprise zvolí 8 až 25 let v panelu pod „Keep receipts longer“.</li>\n<li>Každou hodinu se nové doklady vašeho účtu zkopírují do samostatné archivní složky se zámkem na tolik let.</li>\n<li>Každý měsíc dostane vaše faktura jeden řádek za uchovávání: provedená razítka krát počet let navíc krát 2 $ za 1M, nejméně 50 $.</li>\n</ul>\n\n<h2>Co nelze vzít zpět</h2>\n<p>Zámek nastavený na 15 let zůstane 15 let. Pokud nastavení snížíte, pozdější razítka použijí nové číslo a ta, která už jsou zamčená, zůstanou zamčená. Pokud smažete svůj účet, smažeme, co můžeme, ale zamčené doklady zůstanou do svého data. Obsahují hashe, nikdy text zpráv.</p>\n<p>Prostou řečí, zatím neprověřeno právníkem.</p>\n<p class=\"small\">VERNOT zatím není ve verzi 1.0 a prošel jen interními revizemi, žádným vnějším auditem. Podepisuje pomocí ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Co přesně se uchovává déle?",
+      "Doklady o vašich razítkách: hashe, id klíčů, výsledky a časy. Nikdy text zpráv, jména ani e-mailové adresy. Kopírují se do uzamčeného archivu mimo naše hlavní úložiště."
+    ],
+    [
+      "Mohu to později zkrátit nebo záznamy smazat?",
+      "Ne. Zámek je zámek v režimu shody (compliance): ani my, ani vlastník našeho cloudového účtu nemůžeme záznamy před datem odstranit. Snížení nastavení mění jen pozdější razítka a smazání účtu zamčené doklady nesmaže. V tom je smysl služby."
+    ],
+    [
+      "Jak se účtuje?",
+      "Jednou měsíčně, spolu s vašimi razítky, jako samostatný řádek: razítka provedená v daném měsíci, krát roky nad 7, krát 2 $ za 1M, s měsíčním minimem 50 $. Koupit ji mohou jen účty Enterprise."
+    ],
+    [
+      "Kryje razítka, která jsem provedl před zapnutím?",
+      "Ne. Kryje razítka provedená ode dne, kdy to nastavíte. Vše se stále uchovává 7 let."
+    ]
+  ]
+}

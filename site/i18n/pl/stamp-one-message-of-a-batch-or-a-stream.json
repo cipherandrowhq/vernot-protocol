@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Ostempluj jedną wiadomość z batcha lub streamu",
+  "seoTitle": "Stemplowanie jednej wiadomości z batcha lub streamu VERNOT: wire stempla, stampMany i ile kosztuje każda wiadomość",
+  "description": "VERNOT 0.3.0 potrafi ostemplować jedną wiadomość z batcha (NB) lub streamu (NS) jako osobne potwierdzenie. Jak poświadcza się ramkę streamu, która nie ma własnego podpisu, i jak wysyłają ją stampMany oraz stamp_many.",
+  "summary": "Wiadomość z batcha już stoi sama. Ramka streamu potrzebuje wire stempla, który niesie łańcuch podpisywany przez checkpoint.",
+  "tldr": "<p>Potwierdzenie obejmuje jedną wiadomość. Wiadomość z batcha (NB) to jeden samodzielny wire, więc stempluje się ją jak każdą inną. Ramka streamu (NS) nie ma własnego podpisu, tylko łańcuch skrótów, który podpisuje późniejszy checkpoint, więc nadawca buduje wire stempla streamu (<code>0x15 0x04</code>), który niesie checkpoint, wartość łańcucha przed ramką, samą ramkę i skróty następnych ramek. Attester sprawdza łańcuch względem podpisu checkpointu. <code>stampMany</code> (TypeScript) i <code>stamp_many</code> (Python) wysyłają do 100 wire w jednym żądaniu. Każda zapisana w logu wiadomość to jeden rozliczany stempel.</p>",
+  "body": "\n<h2>Dlaczego ramka streamu potrzebuje własnego wire</h2>\n<p>Wiadomość z batcha (NB) niesie swój nagłówek, ścieżkę włączenia, podpis batcha i treść, więc stoi sama i jest poświadczana jak każdy wire. Ramka streamu (NS) nie. Nie ma własnego podpisu, tylko łańcuch skrótów, który podpisuje późniejszy checkpoint.</p>\n<p>Aby ostemplować ramkę, nadawca buduje wire stempla streamu, <code>0x15 0x04</code>: podpisany checkpoint, indeks ramki, wartość łańcucha przed nią, treść ramki i SHA-256 każdej późniejszej ramki aż do liczby ramek w checkpoincie. Ramkę obejmuje pierwszy checkpoint w jej miejscu lub po nim.</p>\n\n<h2>Co sprawdza attester</h2>\n<ol>\n<li>Klucz to ML-DSA-44, a jego rekord wymienia <code>NS</code> wśród formatów.</li>\n<li>SHA-256 klucza publicznego jest równy identyfikatorowi klucza w checkpoincie.</li>\n<li>Podpis checkpointu się weryfikuje.</li>\n<li>Łańcuch, przeliczony z wartości łańcucha przed ramką i późniejszych skrótów, jest równy łańcuchowi w checkpoincie.</li>\n<li>Ramka się dekoduje, nie jest typem akcji, a jej czas nie jest wcześniejszy niż początek streamu minus 30 sekund.</li>\n</ol>\n<p>Zmień ramkę, jej indeks, późniejszą ramkę lub checkpoint, a łańcuch albo podpis się nie powiedzie. Potwierdzenie zapisuje historię, nie pozwolenie na działanie: nie uruchamia kontroli powtórzeń ani stanu streamu.</p>\n\n<h2>Wyślij je</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Do 100 wire idzie w jednym żądaniu, a więcej idzie jako kilka żądań po kolei, z zatrzymaniem na pierwszym, które nie zostanie ostemplowane. Każda nowa wiadomość to jeden stempel, a powtórka wiadomości, którą VERNOT Cloud już ostemplował, zwraca jej oryginalne potwierdzenie.</p>\n\n<h2>Ograniczenia</h2>\n<ul>\n<li><code>stamp-many</code> to trasa VERNOT Cloud. Otwarty kod buduje wire i niczego nie sprawdza w kwestii rozliczeń.</li>\n<li>Zachowaj wire, które stemplujesz. Potwierdzenie zawiera skrót, a stempel streamu da się sprawdzić tylko z ramką.</li>\n<li>Wektory testowe są w <code>test-vectors/vernot-stream-stamp.json</code>. Specyfikacja to sekcja 10.4.4, która jest wciąż szkicem.</li>\n</ul>\n<p>Więcej: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">co dowodzi stempel</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">stemplowanie bez blokowania agenta</a>.</p>",
+  "faq": [
+    [
+      "Czy batch dostaje jedno potwierdzenie, czy po jednym na wiadomość?",
+      "Po jednym na wiadomość. Każda wiadomość z batcha lub streamu, którą stemplujesz, to osobne potwierdzenie, a każda zapisana w logu wiadomość to jeden rozliczany stempel."
+    ],
+    [
+      "Dlaczego ramka streamu potrzebuje specjalnego wire?",
+      "Ramka nie ma własnego podpisu. Jej autorytetem jest łańcuch skrótów, który obejmuje późniejszy podpisany checkpoint. Wire stempla niesie checkpoint i łańcuch, żeby attester mógł sprawdzić ramkę bez reszty streamu."
+    ],
+    [
+      "Ile ramek może objąć jeden wire stempla?",
+      "Indeks ramki i liczba ramek w checkpoincie mogą się różnić najwyżej o 256, czyli o limit pending formatu streamu."
+    ],
+    [
+      "Co jeśli jeden wire w żądaniu jest zły?",
+      "Najpierw sprawdzane jest całe żądanie. Jeden zły wire albo zbyt mało miesięcznego limitu dla wszystkich odrzuca żądanie i nic nie zostaje ostemplowane."
+    ],
+    [
+      "Czy stampMany jest kolejkowany w tle?",
+      "Nie. Jeśli VERNOT Cloud jest niedostępny, zgłasza unavailable, a ty wysyłasz te same wire jeszcze raz."
+    ]
+  ]
+}

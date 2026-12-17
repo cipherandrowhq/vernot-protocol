@@ -90,6 +90,39 @@ export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
         responses: { 200: { description: "Proof hashes", content: { "application/json": { schema: { type: "object", properties: { from: { type: "integer" }, to: { type: "integer" }, hashes: { type: "array", items: { type: "string" } } } } } } }, 400: ERR, 429: ERR, 503: ERR },
       },
     },
+    "/api/vernot/trust-keys": {
+      get: {
+        operationId: "getTrustKeys",
+        summary: "The public keys to check a receipt against, in one file",
+        description: `The attester, receipt log, registry, witness and revocation log public keys, and monitor_url (null when no monitor runs). Save it with your receipts: it is the trust file the offline vernot verify command reads. ${LIMIT}`,
+        responses: { 200: { description: "The trust keys", content: { "application/json": { schema: { type: "object", properties: { attester: { type: "object" }, receipt_log: { type: "object" }, witnesses: { type: "object" }, monitor_url: { type: ["string", "null"] }, registry: { type: "object" }, revocation_log: { type: "object" } } } } } }, 405: ERR, 429: ERR },
+      },
+    },
+    "/api/vernot/health": {
+      get: {
+        operationId: "getHealth",
+        summary: "Is each part of Vernot Cloud working? No key needed",
+        description: `Answers ok or degraded, the worker version, and ok, degraded or off for agent_controls, witness, monitor, receipt_log, revocation_log and registry. off means the part is not switched on. It never returns keys, settings or account data. ${LIMIT}`,
+        responses: { 200: { description: "Component health", content: { "application/json": { schema: { type: "object", properties: { status: { type: "string", enum: ["ok", "degraded"] }, version: { type: ["string", "null"] }, timestamp: { type: "string" }, components: { type: "object" } } } } } }, 405: ERR, 429: ERR },
+      },
+    },
+    "/api/vernot/monitor/checkpoint": {
+      post: {
+        operationId: "reportCheckpoint",
+        summary: "Hand the public checkpoint monitor a signed receipt log checkpoint you were shown",
+        description: `Body: one signed checkpoint note, text/plain, at most 64 KiB. Only notes signed by the log are stored. Answers new or known, or equivocation when two views of one log size disagree (both notes are kept as evidence). It does not see messages. ${LIMIT}`,
+        requestBody: { required: true, content: { "text/plain": { schema: { type: "string" } } } },
+        responses: { 200: { description: "{ status: new | known | equivocation }", content: { "application/json": { schema: { type: "object", properties: { status: { type: "string" } } } } } }, 400: ERR, 405: ERR, 413: ERR, 429: ERR, 503: ERR },
+      },
+    },
+    "/api/vernot/monitor/evidence": {
+      get: {
+        operationId: "listMonitorEvidence",
+        summary: "Pairs of checkpoints that disagree, held by the public monitor",
+        description: `An empty list means no two checkpoints it was given disagree. It does not prove the log is honest: a view never handed to the monitor stays invisible. ${LIMIT}`,
+        responses: { 200: { description: "{ evidence: [...] }", content: { "application/json": { schema: { type: "object", properties: { evidence: { type: "array", items: { type: "object" } } } } } } }, 405: ERR, 429: ERR, 503: ERR },
+      },
+    },
     ...agentSignup(),
     ...stamping(site, cloud),
   },
@@ -179,6 +212,8 @@ const agentSignup = () => ({
 // Stamping with a VERNOT Cloud API key: read the account id, register agent keys, stamp.
 // Guide: cipherandrow.com/stamping.html. Keep in step with src/index.ts and src/auth/vernotKeys.ts (scopes).
 export const STAMP_PATHS = ["/v1/account/usage", "/v1/keys", "/v1/stamp"];
+// Not under /v1 yet: served only at /api/vernot/stamp-many.
+export const STAMP_MANY_PATH = "/api/vernot/stamp-many";
 const stamping = (site, cloud) => ({
   "/v1/account/usage": {
     get: {
@@ -201,6 +236,15 @@ const stamping = (site, cloud) => ({
         expires_at: { type: "string", format: "date-time" },
       } } } } },
       responses: { 201: JSON_OBJ("The registered key record"), 400: ERR, 401: ERR, 403: ERR, 409: JSON_OBJ("Already registered") },
+    },
+  },
+  [STAMP_MANY_PATH]: {
+    post: {
+      operationId: "stampMany", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "Stamp up to 100 messages of a batch or stream, one receipt each",
+      description: "Body: { wires: [base64, ...] }, at most 100: batch messages (NB) or stream stamp wires (0x15 0x04, spec 10.4.4). The whole request is checked first: one bad wire, or too little monthly cap left for all of them, refuses it and nothing is stamped. Each new message is one billed stamp; a repeat returns its original receipt, not billed. SDK: stampMany / stamp_many. Guide: " + site + "/blog/stamp-one-message-of-a-batch-or-a-stream.html",
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["wires"], properties: { wires: { type: "array", maxItems: 100, items: { type: "string", description: "Standard base64 of one wire" } } } } } } },
+      responses: { 200: JSON_OBJ("{ stamped: true, receipts: [...], stamps_this_month }"), 400: ERR, 401: ERR, 402: JSON_OBJ("Monthly cap reached"), 422: JSON_OBJ("{ stamped: false, reject_reason, index }"), 429: ERR, 503: ERR },
     },
   },
   "/v1/stamp": {

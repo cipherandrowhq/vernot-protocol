@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Veřejná sada pro shodu s VERNOT",
+  "seoTitle": "Sada pro shodu s VERNOT: otestujte libovolnou implementaci v libovolném jazyce",
+  "description": "Jeden formát případů, jeden spouštěč, libovolný jazyk. Napište malý adaptér, spusťte sadu a získejte výsledek, který kdokoli zopakuje: které oblasti projdou, které selžou a proč. Reference v TypeScriptu i sada v Pythonu projdou každou povinnou oblastí.",
+  "summary": "Otevřený protokol potřebuje test, který může spustit kdokoli. Tady je.",
+  "tldr": "<p>Sada pro shodu VERNOT kontroluje chování, ne jen bajty: co rozhodne ověřovatel při těchto bajtech a těchto nastaveních? Pokrývá ověření zpráv, Merkleovy důkazy zahrnutí a konzistence, podepsané kontrolní body, hlavičku dokladu a podepsané stopy. Napište adaptér, který čte řádky JSON a odpovídá na ně, v libovolném jazyce, a spouštěč ohlásí každou oblast. Obě referenční implementace, TypeScript i Python, projdou každou povinnou oblastí.</p>",
+  "body": "\n<h2>Spusťte to</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Referenční implementace v TypeScriptu dnes:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Sada v Pythonu také projde každou povinnou oblastí a zatím nenabízí parser hlavičky dokladu.</p>\n\n<h2>Co pokrývá</h2>\n<ul>\n<li><strong>Verify</strong> (povinné): podepsané binární zprávy, podepsaný JSON a šifrované zprávy v živém režimu. Každé selhání musí jmenovat chybový kód z oddílu 14 specifikace.</li>\n<li><strong>Receipts</strong> (povinné): důkazy zahrnutí a konzistence podle RFC 9162 a podepsané kontrolní body.</li>\n<li><strong>Receipt header</strong> (doporučené): hlavička HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Trails</strong> (doporučené): vynechané, vyměněné, upravené a odříznuté záznamy.</li>\n</ul>\n\n<h2>Psaní adaptéru</h2>\n<p>Spouštěč spustí váš příkaz, zapíše jeden požadavek JSON na řádek a přečte jednu odpověď JSON na řádek. Odpovězte výsledkem, <code>unsupported</code> nebo chybou. Sada a spouštěč jsou v <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">otevřeném repozitáři</a> pod <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Co znamená prohlášení o shodě?",
+      "Pro danou verzi projdou všechny povinné oblasti. Doporučené oblasti se hlásí a adaptér u nich může odpovědět unsupported."
+    ],
+    [
+      "V jakém jazyce musí být moje implementace?",
+      "V libovolném. Spouštěč potřebuje Node 20 nebo novější; váš adaptér komunikuje řádky JSON přes stdin a stdout."
+    ],
+    [
+      "Čím se to liší od testovacích vektorů?",
+      "Testovací vektory připínají bajty. Sada kontroluje rozhodnutí: opakování, stav klíče, příjemce, čerstvost, pozměnění a rámování."
+    ],
+    [
+      "Jak poznám, že se případy nezměnily?",
+      "suite.json uvádí každý soubor s počtem případů a SHA-256, verzi protokolu a povolené chybové kódy."
+    ]
+  ]
+}

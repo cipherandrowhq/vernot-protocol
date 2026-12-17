@@ -10,7 +10,7 @@ export const FEATURE_POSTS = [
   title: "Blind stamping: a stamp time without sending your message",
   seoTitle: "Blind stamping for AI agent messages: only a fingerprint leaves your network",
   description: "With blind stamping, only a key id, a 64-byte ML-DSA digest and the signature leave your network. What the stamp still proves, and what it cannot check.",
-  summary: "Regulated teams want a neutral record without handing message content to anyone. Blind stamping sends a fingerprint, not the message.",
+  summary: "Regulated teams want an outside record without handing message content to anyone. Blind stamping sends a fingerprint, not the message.",
   date: d,
   tldr: `<p>A stamp from VERNOT Cloud gives a signed message the time VERNOT Cloud first saw it and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. From SDK 0.2.0, blind is the default for every stamp and every account.</p>`,
   faq: [
@@ -40,7 +40,7 @@ export const FEATURE_POSTS = [
 <li>Each account sets a policy: blind only (the default for a new account), allow both, or full only. Any plan can choose.</li>
 <li>Both modes count the same toward your quota.</li>
 </ul>
-<p>VERNOT Cloud opens ${SITE.cloudOpens}.${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+<p>${SITE.cloudOpen ? "VERNOT Cloud is open." : `VERNOT Cloud opens ${SITE.cloudOpens}.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
   slug: "sign-mcp-and-a2a-traffic",

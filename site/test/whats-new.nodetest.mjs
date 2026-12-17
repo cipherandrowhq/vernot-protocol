@@ -14,7 +14,7 @@ test("the 0.2.0 page and llms block are built exactly when SITE.v020 is on", asy
 test("the 0.2.0 page lists only merged features and carries no blocked claims", async () => {
   const { OPEN_ITEMS, CLOUD_ITEMS } = await import("../content/whats-new.mjs");
   const heads = OPEN_ITEMS.map(([h]) => h);
-  const root = f => existsSync(new URL(`../../../${f}`, import.meta.url));
+  const root = f => existsSync(new URL(`../../${f}`, import.meta.url));
   assert.equal(heads.includes("Signed human approvals"), root("src/vernot/approval.ts"));
   assert.equal(heads.includes("Signed model provenance"), root("src/vernot/provenance.ts"));
   assert.equal(CLOUD_ITEMS.some(([h]) => h === "Compliance audit pack"), root("src/vernot/portal/auditPack.ts"));

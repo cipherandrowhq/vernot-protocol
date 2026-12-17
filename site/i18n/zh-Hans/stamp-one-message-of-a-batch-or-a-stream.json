@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "为批次或流中的一条消息打戳记",
+  "seoTitle": "为 VERNOT 批次或流中的一条消息打戳记：戳记 wire、stampMany，以及每条消息的费用",
+  "description": "VERNOT 0.3.0 可以把批次（NB）或流（NS）中的一条消息作为它自己的回执来打戳记。没有自身签名的流帧如何被见证，以及 stampMany 和 stamp_many 如何发送它。",
+  "summary": "批次中的消息本身就是完整的。流帧则需要一个携带检查点所签名的链的戳记 wire。",
+  "tldr": "<p>一份回执只涵盖一条消息。批次消息（NB）是一个自包含的 wire，所以和其他 wire 一样打戳记。流帧（NS）没有自己的签名，只有由之后的检查点签名的哈希链，所以发送方要构造一个流戳记 wire（<code>0x15 0x04</code>），其中带有检查点、该帧之前的链值、该帧本身，以及其后各帧的哈希。见证方会对照检查点的签名检查这条链。<code>stampMany</code>（TypeScript）和 <code>stamp_many</code>（Python）每次请求最多发送 100 个 wire。每记录一条消息，计费一次戳记。</p>",
+  "body": "\n<h2>为什么流帧需要自己的 wire</h2>\n<p>批次消息（NB）带有头部、包含路径、批次签名和正文，所以它本身是完整的，可以像任何 wire 一样被见证。流帧（NS）则不然。它没有自己的签名，只有由之后的检查点签名的哈希链。</p>\n<p>要为一个帧打戳记，发送方构造一个流戳记 wire，<code>0x15 0x04</code>：其中包含已签名的检查点、该帧的索引、该帧之前的链值、帧正文，以及此后每一帧直到检查点帧数为止的 SHA-256。一个帧由在它之后（含）的第一个检查点覆盖。</p>\n\n<h2>见证方检查什么</h2>\n<ol>\n<li>密钥是 ML-DSA-44，并且它的记录在格式中列有 <code>NS</code>。</li>\n<li>公开密钥的 SHA-256 等于检查点的密钥 ID。</li>\n<li>检查点的签名验证通过。</li>\n<li>由该帧之前的链值和之后各帧的哈希重新计算出的链，等于检查点中的链。</li>\n<li>该帧可以解码，不是动作类型，并且它的时间不早于流开始时间减去 30 秒。</li>\n</ol>\n<p>改动该帧、它的索引、之后的某一帧或检查点，链或签名就会失败。回执记录的是历史，而不是行动的许可：它不会运行重放检查或流状态。</p>\n\n<h2>发送</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>每次请求最多放 100 个 wire，更多的则按顺序分成几次请求发送，遇到第一个未被打戳记的就停止。每条新消息算一次戳记，重复发送 VERNOT Cloud 已经打过戳记的消息，会返回它原来的回执。</p>\n\n<h2>限制</h2>\n<ul>\n<li><code>stamp-many</code> 是 VERNOT Cloud 的路由。开源代码负责构造 wire，不检查任何与计费有关的内容。</li>\n<li>请保留你打过戳记的 wire。回执中只有哈希，流戳记只有配合该帧才能核对。</li>\n<li>测试向量在 <code>test-vectors/vernot-stream-stamp.json</code>。规范是第 10.4.4 节，目前仍是草案。</li>\n</ul>\n<p>更多：<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳记证明什么</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">不阻塞智能体地打戳记</a>.</p>",
+  "faq": [
+    [
+      "一个批次是得到一份回执，还是每条消息一份？",
+      "每条消息一份。你打戳记的批次或流中的每条消息都是它自己的回执，每记录一条消息，计费一次戳记。"
+    ],
+    [
+      "为什么流帧需要特殊的 wire？",
+      "帧没有自己的签名。它的依据是之后已签名检查点所覆盖的哈希链。戳记 wire 携带检查点和链，所以见证方无需流的其余部分就能检查这个帧。"
+    ],
+    [
+      "一个戳记 wire 最多能跨多少帧？",
+      "帧索引与检查点帧数之间最多只能相差 256，这是流格式的待定（pending）上限。"
+    ],
+    [
+      "如果请求中有一个 wire 有问题怎么办？",
+      "整个请求会先被检查。只要有一个 wire 有问题，或者本月剩余额度不足以容纳全部，请求就会被拒绝，什么都不会被打戳记。"
+    ],
+    [
+      "stampMany 会在后台排队吗？",
+      "不会。如果 VERNOT Cloud 不可用，它会报告 unavailable，你再次发送同样的 wire 即可。"
+    ]
+  ]
+}

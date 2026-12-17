@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Ingen lagringsgräns för kvittologgen",
+  "seoTitle": "VERNOT Clouds kvittologg: inget lagringstak, kvitton sparas i minst 7 år",
+  "description": "VERNOT Clouds kvittologg har inte längre något lagringstak. Kvitton och deras bevis fortsätter fungera och sparas i minst 7 år. En upprepning av samma meddelande inom 7 dagar ger samma kvitto och faktureras inte.",
+  "summary": "Stämpla så mycket du behöver. Varje kvitto förblir bevisbart i 7 år.",
+  "tldr": "<p>Kvittologgen bakom VERNOT Cloud har nu inget lagringstak. Inget ändras i API:t eller SDK:erna: kvitton, inklusionsbevis och kontrollpunkter fungerar som förut, och kvitton sparas i minst 7 år. En sak kan du märka: att skicka samma signerade meddelande igen inom 7 dagar ger samma kvitto och faktureras inte. Efter 7 dagar stämplas det på nytt som en ny, fakturerad stämpel.</p>",
+  "body": "\n<h2>Vad som ändrades</h2>\n<p>Loggen höll tidigare sitt träd på ett ställe med en fast storlek. Nu lagrar den trädet i brickor i objektlagring, med underhåll varje timme, så att den kan fortsätta växa. Kontrollpunkter, inklusionsbevis och konsistensbevis beräknas på samma sätt, så kvitton som du redan har fortsätter att verifieras.</p>\n<h2>Upprepningar</h2>\n<p>En wire som stämplas två gånger inom 7 dagar får det ursprungliga kvittot, inte en andra post, och räknas en gång.</p>\n<p>Mer: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">ankring varje timme</a> · <a href=\"https://cipherandrow.com/pricing.html\">priser</a>.</p>",
+  "faq": [
+    [
+      "Behöver jag ändra något?",
+      "Nej. API:t och SDK:erna är desamma."
+    ],
+    [
+      "Hur länge sparas kvitton?",
+      "I minst 7 år."
+    ],
+    [
+      "Vad händer om jag skickar samma meddelande två gånger?",
+      "Inom 7 dagar får du samma kvitto tillbaka och det faktureras inte. Efter det är det en ny stämpel."
+    ]
+  ]
+}

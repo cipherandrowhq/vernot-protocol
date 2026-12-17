@@ -11,7 +11,7 @@
  */
 import { readFileSync, statSync } from "node:fs";
 import { loadOrCreateIdentity } from "../../../src/vernot/identityFile";
-import { createIdentity, publicRecord, type WireFormat } from "../../../src/vernot/sdk";
+import { createIdentity, publicRecord, vernot, type WireFormat } from "../../../src/vernot/sdk";
 import { Trail, verifyTrail, valueDigest, type TrailRecord } from "../../../src/vernot/trail";
 import { bytesToHex, hexToBytes } from "../../../src/vernot/codebook";
 import { generateMLDSA44KeyPair } from "../../../src/vernot/encoderNQ";
@@ -40,6 +40,32 @@ async function main(): Promise<void> {
     }
     const digest = await valueDigest({ amount: 2150.5, to: "café ✓" }, "00112233445566778899aabbccddeeff");
     console.log(JSON.stringify({ cases: out, digest }));
+  } else if (mode === "resume-sign") {
+    // Unsealed trails with one call still open, for Python to resume.
+    const out = [];
+    for (const c of cases) {
+      const me = await createIdentity({ hybrid: c.hybrid, seed: new Uint8Array(c.hybrid ? 64 : 32).fill(0x2a) });
+      const t = new Trail({ identity: me, peers: [], format: c.format });
+      await t.call("k", "quote", { lane: "CHI→DAL" });
+      await t.result("k", "ok");
+      await t.call("open", "pay", { amount: 5 });
+      out.push({ ...c, key_id: me.keyId, public_key: bytesToHex(me.publicKey), alg: me.alg, records: t.records });
+    }
+    console.log(JSON.stringify(out));
+  } else if (mode === "resume-continue") {
+    // Trails written by Python with one call open: resume, answer it, seal, verify.
+    const input = JSON.parse(readFileSync(file!, "utf8")) as { hybrid: boolean; format: WireFormat; records: TrailRecord[] }[];
+    const res = [];
+    for (const c of input) {
+      const me = await createIdentity({ hybrid: c.hybrid, seed: new Uint8Array(c.hybrid ? 64 : 32).fill(0x2b) });
+      const v = vernot({ identity: me, peers: [publicRecord(me)], format: c.format });
+      const t = await Trail.resume(v, c.records);
+      await t.result(t.openCalls()[0], "paid");
+      await t.seal();
+      const rep = await verifyTrail(t.records, [publicRecord(me)], { requireSealed: true });
+      res.push({ ok: rep.ok, records: rep.records, problems: rep.problems, unanswered: rep.unansweredCalls });
+    }
+    console.log(JSON.stringify(res));
   } else if (mode === "approved") {
     const out = [];
     for (const c of cases) {

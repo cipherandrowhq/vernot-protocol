@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Python and TypeScript verify each other's signatures (NQ2, NQ4, SJ1 with ML-DSA-44 and the composite key), TypeScript opens Python's BQE,
+"""Python and TypeScript verify each other's signatures (NQ2, NQ4, NQ5-7, SJ1 with ML-DSA-44, the composite key, ML-DSA-65/87 and SLH-DSA), TypeScript opens Python's BQE,
 verifies Python's NQ3 and BQE suite 0x04 (HashML-DSA-44), and verifies Python's NB batch and NS stream wires."""
 import json
 import os
@@ -19,8 +19,8 @@ pytestmark = pytest.mark.skipif(not TSX.exists() or shutil.which("node") is None
 NOW = lambda: 1796385601000  # 2026-12-04T12:00:01.000Z  # noqa: E731
 
 
-SEEDS = {"44": (0x11, 0x12), "hybrid": (0x31, 0x32), "65": (0x51, 0x52), "87": (0x71, 0x72)}
-ALG = {"65": "ML-DSA-65", "87": "ML-DSA-87"}
+SEEDS = {"44": (0x11, 0x12), "hybrid": (0x31, 0x32), "65": (0x51, 0x52), "87": (0x71, 0x72), "slh": (0x91, 0x92)}
+ALG = {"65": "ML-DSA-65", "87": "ML-DSA-87", "slh": "SLH-DSA-SHAKE-128f"}
 
 
 def ids(kind):
@@ -28,7 +28,7 @@ def ids(kind):
     if kind is True or kind is False:
         kind = "hybrid" if kind else "44"
     hybrid = kind == "hybrid"
-    n = 64 if hybrid else 32
+    n = 64 if hybrid else 48 if kind == "slh" else 32
     a, b = SEEDS[kind]
     alg = ALG.get(kind, "ML-DSA-44")
     return create_identity(hybrid, bytes([a]) * n, alg=alg), create_identity(hybrid, bytes([b]) * n, alg=alg)
@@ -48,7 +48,7 @@ def tsx(*args):
 
 def test_python_verifies_typescript():
     cases = tsx("sign")
-    assert [c["kind"] for c in cases] == ["44", "44", "hybrid", "hybrid", "65", "65", "87", "87"]
+    assert [c["kind"] for c in cases] == ["44", "44", "hybrid", "hybrid", "65", "65", "87", "87", "slh", "slh"]
     for c in cases:
         ts, py = ids(c["kind"])
         v = Vernot(py, [public_record(ts)], format=c["format"], now=NOW)
@@ -59,7 +59,7 @@ def test_python_verifies_typescript():
 
 def test_typescript_verifies_python(tmp_path):
     out = []
-    for kind in ("44", "hybrid", "65", "87"):
+    for kind in ("44", "hybrid", "65", "87", "slh"):
         for fmt in ("binary", "json"):
             ts, py = ids(kind)
             m = msg(py.alg, fmt)
@@ -70,7 +70,7 @@ def test_typescript_verifies_python(tmp_path):
     assert [(r["hybrid"], r["format"]) for r in res] == [(o["hybrid"], o["format"]) for o in out]
     for r in res:
         assert r["verified"] and r["same"], r
-    assert [r["envelopeFormat"] for r in res] == ["NQ2", "SJ1", "NQ4", "SJ1", "NQ5", "SJ1", "NQ6", "SJ1"]
+    assert [r["envelopeFormat"] for r in res] == ["NQ2", "SJ1", "NQ4", "SJ1", "NQ5", "SJ1", "NQ6", "SJ1", "NQ7", "SJ1"]
 
 
 def test_typescript_opens_python_bqe(tmp_path):

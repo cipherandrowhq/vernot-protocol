@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { SITE, PRICE, esc } from "./site.mjs";
 import { checker } from "./checker.mjs";
@@ -26,8 +27,14 @@ import { competitors } from "./competitors.mjs";
 import { whatsNew } from "./whats-new.mjs";
 import { standards } from "./standards.mjs";
 import { vercelAiSdk } from "./vercel-ai-sdk.mjs";
+import { claudeOtel } from "./claude-otel.mjs";
+import { twilioGuide } from "./twilio.mjs";
+import { recordsGuide, RECORDS_ON } from "./records.mjs";
+// The receipt link page (/r/): on unless RECEIPT_LINKS=0 (content/receipt-link.mjs).
+const receiptLinkPage = existsSync(new URL("./receipt-link.mjs", import.meta.url)) ? (await import("./receipt-link.mjs")).receiptLinkPage : null;
 import { byos } from "./byos.mjs";
 import { help } from "./help.mjs";
+import { integrations } from "./integrations.mjs";
 
 const n = x => x.toLocaleString("en-US");
 
@@ -103,137 +110,119 @@ export const home = {
   title: "VERNOT: prove what your AI agents said and did",
   description: "VERNOT signs every message an AI agent sends, so anyone can check who sent it and that nothing changed, today or years later. Open, free, quantum safe (NIST ML-DSA). Works with MCP, A2A, x402, AP2, UCP and ACP.",
   schema: ["org", "site", "software"],
-  scripts: ["/assets/checker.js", "/assets/hdemo.js", "/assets/explorer.js", "/assets/paper.js"],
+  scripts: ["/assets/checker.js", "/assets/bkhome.js", "/assets/explorer.js", "/assets/paper.js"],
   styles: ["/assets/home.css", "/assets/paper.css"],
-  paper: true,
+  blocks: true,
   body: `
-<section class="hm-hero"><div class="wrap">
-<h1>Prove what your AI agents said and did.</h1>
-<p class="hm-tag">${esc(SITE.tagline)}</p>
-<p class="hm-lede">VERNOT signs every message an agent sends. Anyone can check who sent it and that not one word changed, today or years from now.</p>
-<div class="actions"><a class="btn hm-big" href="#demo">Watch it catch a fake</a><a class="btn ghost hm-big" href="/quickstart.html">Start building</a><a class="btn ghost hm-big" href="/agent-setup.html">Set up with your agent</a></div>
-<p class="small">Open spec, free to use. <a href="/spec.html">Version 0.1</a>.</p>
-</div></section>
-
-<section class="hm-demo-band" id="demo"><div class="wrap">
-<div class="hd" data-hdemo data-state="idle" aria-label="Live demo: send a signed purchase order, tamper with it, or replay it">
-<p class="hd-intro">A buyer agent sends a purchase order to a supplier agent. Send it, then try to break it.</p>
-<div class="hd-lane" data-lane>
-<div class="hd-line"></div>
-<div class="hd-node" data-from><span class="hd-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16h5"/><circle cx="12" cy="3.5" r="1"/></g></svg></span><span class="hd-who"><b>buyer-agent</b><span>signs with its own key</span></span></div>
-<div class="hd-node" data-to><span class="hd-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16h5"/><circle cx="12" cy="3.5" r="1"/></g></svg></span><span class="hd-who"><b>supplier-agent</b><span>checks before it acts</span></span></div>
-<div class="hd-pkt" data-pkt aria-hidden="true"><span class="hd-pkt-ty mono"><span>task_request</span><span data-pid></span></span><p data-msg></p><span class="hd-bdg" data-bsig>Signed · ML-DSA-44</span></div>
-<div class="hd-thief" data-thief aria-hidden="true">Someone edits it in transit</div>
+<section class="hm-hero bk-hero"><div class="wrap">
+<div class="bk-hero-txt">
+<h1>Proof, down to the byte.</h1>
+<p class="hm-tag">Sign what your AI agents send, quantum safe. One changed byte and anyone can tell, offline, for years.</p>
+<div class="actions"><a class="btn" href="/quickstart.html">Sign your first message</a><a class="btn ghost" href="/spec.html">Read the spec</a></div>
 </div>
-<div class="hd-btns"><button type="button" class="hd-go" data-send>Send it</button><button type="button" class="hd-tamper" data-tamper>Tamper with it in flight</button><button type="button" class="hd-replay" data-replay>Replay an old copy</button></div>
-<div class="hd-out" data-out><div><p class="hd-vh" data-vh>Press a button to send the order.</p><p class="hd-vs" data-vs>supplier-agent checks the signature, the key and freshness before it acts.</p></div><ul class="hd-checks" data-checks></ul></div>
-<p class="small hd-foot">Real signatures, made and checked in your browser with demo keys. No account, no network call. <span class="hd-bytes"></span></p>
-<noscript><p class="small">The live demo needs JavaScript, because it signs and checks on your device.</p></noscript>
+<figure class="bk-v" data-bkv data-state="busy" aria-label="A real message signed in your browser. Each block of the V is one of its signed bytes.">
+<div class="bk-grid" data-grid aria-hidden="true"></div>
+<p class="bk-msg" data-text>Refund $48.20 to order 7731.</p>
+<div class="bk-cap mono"><span>refund-agent <span aria-hidden="true">&#8594;</span> payments-agent</span><span data-size>signing</span></div>
+<div class="bk-row"><p class="bk-out" data-out>Signing in this tab.</p><button type="button" class="btn ghost" data-edit disabled>Change one character</button><button type="button" class="btn ghost" data-reset hidden>Sign it again</button></div>
 <div class="sr" role="status" aria-live="polite"></div>
+<p class="bk-say" hidden><span data-say="ok">Each block is one signed byte. Checked in {ms} ms.</span><span data-say="bad">One byte changed. Refused in {ms} ms.</span><span data-say="fail">This browser blocked the in-page signing, so the V can't be drawn here.</span></p>
+<noscript><p class="small">The V signs and checks a real message on your device, so it needs JavaScript.</p></noscript>
+</figure>
+</div></section>
+
+<section class="bk-ruler" id="bytes"><div class="wrap">
+<h2>What you just signed, byte for byte.</h2>
+<div class="bk-bar" data-bar aria-hidden="true"><span class="h">header</span><span class="m">message</span><span class="s">ML-DSA-44 signature</span></div>
+<div class="bk-legend">
+<div><b data-l="h">&nbsp;</b><p>Who sent it, to whom, when, and a nonce so it can't be replayed.</p></div>
+<div><b data-l="m">&nbsp;</b><p>Your agent's words, exactly. Nothing trimmed or hashed away.</p></div>
+<div><b>2,420 B</b><p>A NIST post-quantum signature (FIPS 204) over every byte before it.</p></div>
 </div>
 </div></section>
 
-<section class="hm-band"><div class="wrap">
-<h2>What changes when every message is signed.</h2>
-<div class="hm-three">
-<details class="hm-o" data-fold open><summary><span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></svg></span><span class="hm-num">01</span><h3>Forged or changed messages get refused</h3></summary><p>Your agents act only on messages the real sender signed. A changed amount, a swapped account, a reordered step or a replayed order is turned away before anything moves.</p></details>
-<details class="hm-o" data-fold open><summary><span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></span><span class="hm-num">02</span><h3>Disputes end with evidence</h3></summary><p>Who approved it, and what exactly did they say? The signed message answers, and an auditor can check it offline without asking you or us.${SITE.features ? " When the content is private, a stamp can cover just a fingerprint of it." : ""}</p></details>
-<details class="hm-o" data-fold open><summary><span class="hm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/></svg></span><span class="hm-num">03</span><h3>Small, and built for the post-quantum switch</h3></summary><p>The same message is ${n(HV.n_bytes)} bytes in the compact binary form and ${n(HV.j_bytes)} as JSON, and logs and telemetry can share one signature. Signed with ML-DSA (FIPS 204)__TIP:mldsa__, one of NIST's 2024 post-quantum standards. NIST plans to deprecate RSA and elliptic curve signatures after 2030 and disallow them after 2035 (NIST IR 8547). A VERNOT signature is built to keep holding after that. <a href="/security.html">Why that matters, and the limits</a>.</p></details>
+<section class="bk-wait" id="wait"><div class="wrap">
+<div>
+<h2>A message can only be signed as it's sent.</h2>
+<p class="bk-big">Anything your agents send unsigned stays your word against someone else's. Forever.</p>
+<div class="bk-rate" role="group" aria-label="Messages your agents send a day"><button type="button" data-r="1000" aria-pressed="false">1k a day</button><button type="button" data-r="10000" aria-pressed="false">10k a day</button><button type="button" data-r="100000" aria-pressed="true">100k a day</button><button type="button" data-r="1000000" aria-pressed="false">1M a day</button></div>
 </div>
+<div><p class="bk-count" data-count>0</p><p class="bk-cnote">unsigned messages your agents have sent since you opened this page, at that rate</p></div>
 </div></section>
 
-<section class="hm-band hm-rule"><div class="wrap split">
-<div><h2>Proof of every handoff, not just a log of it.</h2></div>
-<div><p class="lede">When agents hand work to each other, each step is signed and chained to the one before. A changed, missing or reordered step is caught, and the key holder cannot later deny what it signed.</p>
-<ol class="hm-chain" aria-hidden="true">
-<li><b class="mono">orders-agent</b><i>✓</i></li>
-<li><b class="mono">planner-agent</b><i>✓</i></li>
-<li class="x"><b class="mono">pay-agent</b><i>✕</i><small>changed, refused</small></li>
+<section class="bk-build" id="build"><div class="wrap">
+<div>
+<h2>Two calls. Sign, then check.</h2>
+<p class="soft">No account, no API key, no call to us. Keys are made on your machine.</p>
+<div class="tabs" role="tablist" aria-label="Install">${TABS.map(([id, l], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="tp-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${l}</button>`).join("")}</div>
+${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${id}" aria-labelledby="tab-${id}"${i ? " hidden" : ""}>${body}</div>`).join("")}
+<div class="actions"><a class="btn ghost" href="/agent-setup.html">Set up with your agent</a><a class="btn ghost" href="/how-to-use.html">How to use it</a></div>
+</div>
+<ol class="bk-lines">
+<li><code><span class="k">const</span> me = <span class="k">await</span> createIdentity();</code><span>A key pair, made on this machine.</span></li>
+<li><code><span class="k">const</span> v = vernot({ identity: me, peers });</code><span>The agents you talk to.</span></li>
+<li><code><span class="k">await</span> v.sign(message, to.key_id);</code><span>Before it leaves.</span></li>
+<li><code><span class="k">const</span> r = <span class="k">await</span> v.verify(incoming, { from });</code><span>Before you act on it.</span></li>
 </ol>
-<details class="fold" data-fold open><summary>Why it matters</summary><p>That is non-repudiation for multi-agent work: a tamper-evident, post-quantum signed record of who asked for what, who handed it on and what came back. Banks, freight insurers and enterprises will need it before they let agents move real money. It proves what each agent signed, not that the content was true.</p></details>
-<div class="actions"><a class="btn" href="/handoff-chains.html">Signed handoff chains</a><a class="btn ghost" href="/handoff-chains.html#compare">Compare with JWS, MCP and A2A</a></div></div>
 </div></section>
 
-<section class="hm-band hm-dark"><div class="wrap">
-<h2>Three steps. No middleman.</h2>
-<ol class="hm-steps">
-<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><h3>Sign</h3><p>The sending agent signs with its own key, on its own machine. The key never leaves it.</p></li>
-<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg><h3>Send</h3><p>Over what you use today: MCP, A2A, webhooks or your own API. Private messages are encrypted too.</p></li>
-<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><h3>Check</h3><p>The receiver checks before acting. Anyone can check again years later, offline.</p></li>
+<section class="bk-hand" id="handoffs"><div class="wrap">
+<div>
+<h2>Proof of every handoff, not just a log of it.</h2>
+<p class="soft">When agents hand work on, each step is signed and chained to the last. A changed, missing or reordered step is caught, and nobody can deny what they signed.</p>
+<div class="actions"><a class="btn ghost" href="/handoff-chains.html">Signed handoff chains</a></div>
+</div>
+<ol class="bk-chain" aria-hidden="true">
+<li><b class="mono">orders-agent</b><i>&#10003;</i></li>
+<li><b class="mono">planner-agent</b><i>&#10003;</i></li>
+<li class="x"><b class="mono">pay-agent</b><i>&#10005;</i><small>changed, refused</small></li>
 </ol>
-<p class="hm-more"><a href="/how-it-works.html">The life of a message, step by step →</a></p>
 </div></section>
 
-<section class="hm-band"><div class="wrap">
+<section class="bk-ind" id="industries"><div class="wrap">
 <h2>Wherever agents act for you.</h2>
 <div class="hm-tabs" role="tablist" aria-label="Industry">${HOME_IND.map(([k, l], i) => `<button type="button" role="tab" id="ht-${k}" aria-controls="hp-${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${l}</button>`).join("")}</div>
 ${HOME_IND.map(([k, , t, d], i) => `<div class="hm-ind" role="tabpanel" id="hp-${k}" aria-labelledby="ht-${k}"${i ? " hidden" : ""}>
 <div><h3>${t}</h3><p>${d}</p><p><a href="/industries.html#${k}">The full ${k} example →</a></p></div>
 <figure class="hm-msg"><figcaption class="mono">${esc(indMsg(k).type)}</figcaption><p>${esc(indMsg(k).content)}</p><span class="hm-sig">Signed and checked on arrival</span></figure>
 </div>`).join("\n")}
-<p class="small">Real messages from our signed and tampered test run. More in <a href="/industries.html">examples by industry</a>.</p>
 </div></section>
 
-<section class="hm-band hm-rule"><div class="wrap h-build">
-<div>
-<h2>Sign on send. Check on arrival.</h2>
-<p class="soft">TypeScript and Python SDKs, plus a server for MCP clients. Keys are made on your machine. Checking needs no account and no network call to us.</p>
-<div class="tabs" role="tablist" aria-label="Install">${TABS.map(([id, l], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="tp-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${l}</button>`).join("")}</div>
-${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${id}" aria-labelledby="tab-${id}"${i ? " hidden" : ""}>${body}</div>`).join("")}
-<div class="actions"><a class="btn" href="/quickstart.html">Quickstart</a><a class="btn ghost" href="/spec.html">Read the spec</a></div>
-</div>
-<div class="win"><div class="win-bar"><span></span><span></span><span></span><b>agent.ts</b></div><pre class="h-code"><code><span class="c">// a key, made here</span>
-import { createIdentity, vernot } from "@vernotprotocol/sdk";
-const me = await createIdentity();
-const v = vernot({ identity: me, peers: [dockAgent] });
-
-<span class="c">// sign on send</span>
-const envelope = await v.sign(message, dockAgent.key_id);
-
-<span class="c">// check on arrival</span>
-const r = await v.verify(incoming, { from: dockAgent.key_id });
-if (!r.verified) refuse(r.rejectReason);</code></pre></div>
-</div></section>
-
-<div class="hm-eng">
+<div class="hm-eng bk-eng">
 ${foldExplorer(explorer)}
 </div>
 
-${foldLevels(levels({ cloud: SITE.cloud + "/pricing.html", band: "hm-band hm-rule" }))}
+${foldLevels(levels({ cloud: SITE.cloud + "/pricing.html", band: "hm-band bk-levels" }))}
 
-<section class="hm-band"><div class="wrap narrowish">
+<section class="bk-fit" id="fit"><div class="wrap narrowish">
 <h2>Where VERNOT fits</h2>
-<p class="lede">Protobuf, MCP and A2A do different jobs, and VERNOT rides inside MCP and A2A rather than replacing them. What each gives a message on its own:</p>
+<p class="soft">VERNOT rides inside MCP and A2A rather than replacing them. What each gives a message on its own:</p>
 ${cmpMatrix()}
 ${fold("Show the full table", cmpTable())}
 <p class="small">From each project's current spec: MCP 2026-07-28, A2A 1.0, JWS (RFC 7515, ML-DSA in RFC 9964), TLS 1.3. Read December 2026. Sizes next to Protobuf, CBOR and MessagePack: <a href="/format-comparison.html">format comparison</a>.</p>
 </div></section>
 
-<section class="hm-band hm-open"><div class="wrap hm-open-g">
-<div><h2>Open, and nobody's walled garden.</h2>
-<p class="soft">The spec, SDKs, test vectors and checker are free, offline, with no account and no cap. Anyone can run a key registry or a receipt log; conformance is passing the <a href="/test-vectors.html">test vectors</a>.</p></div>
-<div class="hm-open-r">
-<p>Works with ${WORKS.map(([n, , h]) => `<a href="${h}">${n}</a>`).join(", ")}. Bindings for other open protocols are independent work, not endorsed by their maintainers. <a href="/extensions.html">Status of each</a>.</p>
-<p>Want it hosted? Cipher &amp; Row runs <a href="${SITE.cloud}/">VERNOT Cloud</a>, one option among many, not part of the protocol.${SITE.cloudOpen ? "" : ` It opens in ${SITE.cloudOpens}; a free sandbox key is available on request.`}</p>
-</div>
-</div>
-<div class="wrap">
-<div class="hm-oc">
-<details class="fold hm-ocf" data-fold open><summary class="hm-oc-h">What is open, and what is VERNOT Cloud</summary>
-<p class="soft">Everything needed to sign and check is open source under Apache 2.0 and runs without us. VERNOT Cloud is the optional hosted part: the pieces that need a trusted third party.</p>
+<section class="bk-grow" id="open"><div class="wrap">
+<h2>Free while you build. A witness when it matters.</h2>
+<ol class="bk-stacks">
+<li><span class="bk-tower" aria-hidden="true"><i></i></span><h3>Sign and check</h3><p>SDKs, spec, checker and test vectors. Apache 2.0, no cap.</p><b>Free, always</b></li>
+<li><span class="bk-tower" aria-hidden="true"><i></i><i></i></span><h3>Your own registry</h3><p>Publish keys and keep receipts on your own servers. Conformance is passing the <a href="/test-vectors.html">test vectors</a>.</p><b>Free, on your servers</b></li>
+<li class="w"><span class="bk-tower" aria-hidden="true"><i></i><i></i><i class="g"></i></span><h3>An outside witness</h3><p><a href="${SITE.cloud}/">VERNOT Cloud</a> stamps when it first saw each message and keeps receipts 7 years.</p><b>${n(PRICE.free)} stamps a month free</b></li>
+</ol>
+<p class="small">${SITE.cloudOpen ? "" : `VERNOT Cloud opens in ${SITE.cloudOpens}; a free sandbox key is available on request. `}Works with ${WORKS.map(([nm, , h]) => `<a href="${h}">${nm}</a>`).join(", ")}. <a href="/extensions.html">Status of each</a>.${SITE.repo ? ` Source on <a href="${SITE.repo}">GitHub</a>.` : ""}</p>
+<details class="fold hm-ocf" data-fold><summary class="hm-oc-h">What is open, and what is VERNOT Cloud</summary>
 <div class="scroll"><table>
 <thead><tr><th></th><th>Open, Apache 2.0</th><th>VERNOT Cloud (Cipher &amp; Row, hosted)</th></tr></thead>
 <tbody>
 <tr><th scope="row">What it is</th><td>The spec, TypeScript and Python SDKs, MCP server, test vectors and checker. Signing, checking, batches and streams.</td><td>A key registry, stamps with the time VERNOT Cloud first saw each message, a receipt log kept 7 years, and optional message scoring.</td></tr>
 <tr><th scope="row">Where it runs</th><td>On your machines. No account, no network call to us, no cap.</td><td>On ours.</td></tr>
-<tr><th scope="row">Do you need it to check a message?</th><td>Yes, and it is all you need. A stamp or receipt can also be checked offline.</td><td>No. It adds a neutral third party for when someone else will need proof.</td></tr>
+<tr><th scope="row">Do you need it to check a message?</th><td>Yes, and it is all you need. A stamp or receipt can also be checked offline.</td><td>No. It adds a third party for when someone else will need proof.</td></tr>
 <tr><th scope="row">Price</th><td>Free</td><td>Registry lookups and the revocation feed are free. ${n(PRICE.free)} stamps a month are free, then paid.</td></tr>
 <tr><th scope="row">Run your own instead?</th><td colspan="2">Yes. Anyone can run a key registry or a receipt log, and conformance is passing the test vectors. Cloud is one option, not part of the protocol.</td></tr>
 </tbody></table></div>
 </details>
-</div>
-</div>
-</section>
+</div></section>
+
 `,
 };
 
@@ -550,34 +539,93 @@ export const spec = {
 ${next("/test-vectors.html", "Test vectors")}`,
 };
 
+// Conformance suite summary (cases per area), read from the suite the public repo carries.
+// site/vernot/content here, site/content in the public repo.
+const SUITE_URL = ["../../../conformance/suite.json", "../../conformance/suite.json"].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+const SUITE = JSON.parse(readFileSync(SUITE_URL, "utf8"));
+const VREPO = SITE.repo || "https://github.com/cipherandrowhq/vernot-protocol";
+const vfile = (f) => `<a href="${VREPO}/blob/main/test-vectors/${f}"><code>${f}</code></a>`;
+const AREA_NAMES = { verify: "Verify", "merkle.inclusion": "Merkle inclusion", "merkle.consistency": "Merkle consistency", "checkpoint.verify": "Signed checkpoints", "receipt_header.parse": "Receipt header", "trail.verify": "Agent trails" };
+const AREA_WHAT = {
+  verify: "NQ v2, SJ1 and BQE suite 0x03 in live mode: replay, key status, recipient, freshness, tampering, framing",
+  "merkle.inclusion": "RFC 9162 inclusion proofs, with wrong roots and short proofs",
+  "merkle.consistency": "RFC 9162 consistency proofs, including shrinking trees",
+  "checkpoint.verify": "C2SP signed notes under ML-DSA-44: right key, right origin, no edits",
+  "receipt_header.parse": "The <code>Vernot-Receipt</code> HTTP header (spec 10.4.2)",
+  "trail.verify": "Signed, hash chained trails: dropped, swapped, edited and cut records",
+};
+const SUITE_CASES = SUITE.files.reduce((n, f) => n + f.cases, 0);
+
 export const vectors = {
   path: "test-vectors.html", side: true,
-  title: "VERNOT test vectors: check a quantum safe implementation",
-  description: "VERNOT test vectors: fixed seed VERNOT-J, N, NQ and BQE messages, 76 negative vectors, X-Wing and pre-hash vectors.",
+  title: "VERNOT test vectors and conformance suite",
+  seoTitle: "VERNOT test vectors, must reject vectors and conformance suite",
+  description: `Open VERNOT test vectors, must reject vectors and a ${SUITE_CASES} case conformance suite for ML-DSA-44 agent message signing, receipts and trails. Run it in any language.`,
   schema: ["org", "techarticle"], crumbs: [["Test vectors"]],
   body: `
-<h1>Test vectors</h1>
-<p class="lede">Fixed inputs with known right answers. If your code gets the same results, it reads and writes VERNOT the same way everyone else does.</p>
-<p>${soon} Four files:</p>
+<h1>Test vectors and conformance</h1>
+<p class="lede">Fixed inputs with known right answers. Pass them and your code signs, checks and refuses VERNOT messages the same way every other implementation does.</p>
+<p>Everything here is open source in <a href="${VREPO}">cipherandrowhq/vernot-protocol</a> (Apache 2.0). Conformance is self declared and free: there is no fee and no certification mark.</p>
+<h2 id="run">Run the conformance suite</h2>
+<p>One case format, one runner, any language. The suite checks behaviour: given these bytes and these settings, what a verifier decides. Your adapter reads one JSON request per line and answers one per line.</p>
+<pre><code>git clone ${VREPO}
+cd vernot-protocol &amp;&amp; npm ci
+
+npm run conformance            # TypeScript reference
+pip install -e kit/vernot-py
+npm run conformance:py         # Python SDK
+
+node conformance/run.mjs -- &lt;command that starts your adapter&gt;
+node conformance/run.mjs --json report.json -- &lt;command&gt;</code></pre>
+<p class="small">The runner needs Node 20 or newer; the adapter can be in any language. How to write one: <a href="${VREPO}/blob/main/conformance/README.md">conformance/README.md</a> and <a href="/blog/vernot-conformance-suite-test-your-implementation.html">the conformance suite post</a>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Area</th><th>Cases</th><th>What a case checks</th></tr></thead>
+<tbody>
+${SUITE.files.map((f) => `<tr><td><a href="${VREPO}/blob/main/conformance/vectors/${f.file}">${AREA_NAMES[f.op] ?? f.op}</a><br><span class="small">${f.level}</span></td><td>${f.cases}</td><td>${AREA_WHAT[f.op] ?? ""}</td></tr>`).join("\n")}
+</tbody></table></div>
+<p>A conformance claim for a version means every required area passes; recommended areas may answer <code>unsupported</code>. These cases were made for protocol ${SUITE.protocol_version}, and every expected failure is a spec Section 14 <a href="/errors.html">error code</a>. <code>suite.json</code> pins each file's SHA-256, so a changed case is caught.</p>
+<h2 id="files">Wire format vectors</h2>
+<p>The byte level reference: messages from published seeds, the keys to check them, and the result each must give.</p>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>What it checks</th></tr></thead>
+<tbody>
+<tr><td>${vfile("vernot-core.json")}</td><td>VERNOT-N bytes and VERNOT-J <code>digest_v1</code> checksums, NQ v2 and BQE suite 0x03 messages, and tampered copies</td></tr>
+<tr><td>${vfile("vernot-sj-nq4.json")}</td><td>Canonical J, SJ1 (readable signed JSON) and NQ4 (hybrid ML-DSA-44 + Ed25519)</td></tr>
+<tr><td>${vfile("xwing-kem-11.json")}</td><td>X-Wing (X25519 + ML-KEM-768) draft 11 vectors</td></tr>
+<tr><td>${vfile("vernot-prehash.json")}</td><td>HashML-DSA-44 known answer, NQ v3 and suite 0x04; only if you offer pre-hash</td></tr>
+<tr><td>${vfile("vernot-mcp-meta.json")}</td><td>Signed <code>_meta</code> on an MCP <code>tools/call</code> (spec 6.4)</td></tr>
+<tr><td>${vfile("vernot-batch-stream.json")}</td><td>Signed batches and streams (spec 8.6, 8.7)</td></tr>
+<tr><td>${vfile("vernot-gaps.json")}</td><td>Points a build from the spec had to guess: JSON canonical numbers and objects, decode error precedence, envelope wire</td></tr>
+<tr><td>${vfile("vernot-blind.json")}</td><td>Blind stamp requests (spec 10.4.1, draft)</td></tr>
+<tr><td>${vfile("vernot-stream-stamp.json")}</td><td>Stamping one message of a batch or stream (spec 10.4.4, draft)</td></tr>
+</tbody></table></div>
+<h2 id="must-reject">Must reject vectors</h2>
+<p>Every rule that says a verifier refuses something has a vector that breaks it. The answer must be the listed error code, not just "invalid".</p>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>What must be refused</th></tr></thead>
+<tbody>
+<tr><td>${vfile("vernot-negative.json")}</td><td>Framing, version and suite dispatch, unknown types and metadata, key status (unknown, revoked, expired), bad signatures, wrong recipient, stale and future times, replays; plus boundary cases that must pass</td></tr>
+<tr><td>${vfile("vernot-blind-negative.json")}</td><td>Blind stamp requests and wires that must fail the stamp check, salted digests, receipt key rotation</td></tr>
+<tr><td>${vfile("composite-small-order.json")}</td><td>A hybrid signature whose Ed25519 key is small order: <code>bad_signature</code></td></tr>
+</tbody></table></div>
+<h2 id="rules">How to run a vector</h2>
 <ul>
-<li><code>vernot-core.json</code>: VERNOT-N wire bytes and VERNOT-J <code>digest_v1</code> checksums (integrity only, never a signature input), NQ v2 and BQE suite 0x03 messages from published seeds with the keys to check them, and tampered copies.</li>
-<li><code>vernot-negative.json</code>: 76 negative and boundary vectors, one or more for every must-reject rule: framing, version and suite dispatch, key status, signature, recipient, window edges and replay.</li>
-<li><code>xwing-kem-11.json</code>: the X-Wing draft-11 vectors.</li>
-<li><code>vernot-prehash.json</code>: a HashML-DSA-44 known answer, plus NQ v3 and suite 0x04 cases (only for implementations that offer pre-hash).</li>
+<li>Set the verifier clock to the time the vector gives and start with an empty replay store.</li>
+<li>Signing is hedged, so signatures are checked by verifying, not by matching bytes. J checksums and N byte strings must match exactly.</li>
+<li>Each signing seed is its ASCII label, zero padded to the 32 byte FIPS 204 seed. Seeds are public: never use vector keys for anything real.</li>
 </ul>
-<p>An implementation conforms to version 0.1 when it reproduces every J checksum and N byte string exactly, accepts every valid NQ and BQE vector, returns the listed result for every negative vector, and passes the X-Wing vectors. Signing is hedged, so signature bytes are checked by verifying, not by matching.</p>
 <pre><code>// excerpt from vernot-core.json
 { "keys": {
     "signer_seed_ascii": "vernot test signer key 1",
     "signer_public_key_b64": "89x1tWMHgphH6bq1mmEF…" } }</code></pre>
-<p class="small">Each signing seed is its ASCII label, zero padded to the 32 byte FIPS 204 seed ξ; each X-Wing recipient key is the 32 byte seed form given in its vector. Seeds are public: never use vector keys for anything real. Run each vector with the verifier clock set to its <code>sent_at</code> (NQ: its <code>timestamp</code>) and an empty seen-set.</p>
 ${next("/sdks.html", "SDKs and MCP")}`,
 };
 
 export const sdks = {
   path: "sdks.html", side: true,
   title: "SDKs and MCP server · VERNOT",
-  description: "VERNOT SDKs for TypeScript and Python and the VERNOT MCP server: sign, verify and encrypt quantum safe agent messages.",
+  seoTitle: "VERNOT SDKs and MCP server: post quantum signatures for AI agents",
+  description: "VERNOT SDKs for TypeScript and Python and the MCP server: post quantum signatures for AI agents, signed MCP tool calls and A2A message signing, plus encryption.",
   schema: ["org", "webpage"], crumbs: [["SDKs and MCP"]],
   body: `
 <h1>SDKs and MCP</h1>
@@ -652,7 +700,7 @@ ${next("/security.html", "Security")}`,
 export const security = {
   path: "security.html", side: true,
   title: "VERNOT security: threat model and limits",
-  description: "What VERNOT's quantum safe signatures protect against, what they don't, its audit status, and how to report a vulnerability.",
+  description: "What VERNOT's quantum safe signatures protect against, what they don't (non repudiation covers only what a key signed), its audit status, and how to report a vulnerability.",
   schema: ["org", "techarticle"], crumbs: [["Security"]],
   body: `
 <h1>Security</h1>
@@ -665,6 +713,18 @@ export const security = {
 <ul><li>Look up keys by <code>key_id</code> from a trusted source, never from the message.</li><li>Fail closed: refuse when the replay store or the registry is unreachable.</li><li>Check the recipient, and hash every attachment they use against the signed entry.</li><li>Act only on a verified live result; an archive result is historical. For queues, raise the window (at most 24 hours) with a durable seen-set, or have senders sign again on delivery.</li></ul>
 <h2 id="hybrid">Why isn't the signature hybrid by default?</h2>
 <p>By default VERNOT signs with ML-DSA-44 alone to keep messages small, so a break of ML-DSA would leave no fallback signature. For a fallback, choose the optional hybrid, ML-DSA-44 with Ed25519 (spec 8.5): it holds while either one is unbroken, and each signature is 64 bytes larger. Long term proof rests on a trusted receipt time, and attestations (ML-DSA too) must be attested again under a new scheme before any break. Encryption is always hybrid, because a recorded ciphertext must stay secret for years.</p>
+<h2 id="crypto-agility">Crypto-agility and post-quantum roadmap</h2>
+<p>Every signed VERNOT message names its algorithm in its version byte, and every key record names its key's algorithm, so a new algorithm is added beside the old ones and old messages keep verifying. The identifiers have been frozen since 0.2.0: a later version only adds (spec 18). <a href="/blog/crypto-agility-post-quantum-roadmap.html">The longer version</a>.</p>
+<table><thead><tr><th>Today</th><th>Roadmap (not built)</th></tr></thead><tbody>
+<tr><td>ML-DSA-44 by default; optional ML-DSA-65 and ML-DSA-87 keys (spec 8.8)</td><td>ML-DSA-65 plus Ed25519 composite (planned in spec 18)</td></tr>
+<tr><td>Optional ML-DSA-44 plus Ed25519 pair (spec 8.5)</td><td></td></tr>
+<tr><td>Optional SLH-DSA-SHAKE-128f key (FIPS 205, spec 8.9) in the TypeScript and Python SDKs from the release after 0.3.0: a hash-based backup, category 1, 17,088-byte signatures</td><td>SLH-DSA in the hosted registry, receipts and the browser checker; dual-signed log checkpoints</td></tr>
+<tr><td>Encryption with X-Wing (X25519 with ML-KEM-768)</td><td>ML-KEM-1024 option</td></tr>
+<tr><td>Merkle receipt log with signed checkpoints, anchored hourly to public timestamp services</td><td>Re-attesting old receipts under a new scheme before any break</td></tr>
+<tr><td>AWS KMS signing for ML-DSA-44 in the SDK; Cloud's own keys sit in AWS KMS</td><td></td></tr>
+<tr><td>Passes NIST ACVP test vectors (demo server)</td><td>A FIPS 140-3 validated module. None today.</td></tr>
+</tbody></table>
+<p>Roadmap items have no dates; they are added when a customer's policy asks for them. SLH-DSA is a different bet, not a stronger one: if lattice cryptography fell, every ML-DSA level would fall with it and SLH-DSA would not. A signature made before a break counts only with a receipt that fixes when it was made. VERNOT signs the messages your agents send; it does not make a company quantum safe.</p>
 <h2>Status</h2>
 <p>Not audited by an outside firm. We run internal blind reviews modelled on an outside audit, and one is in progress; they are not an outside audit. The reference code uses <code>@noble/post-quantum</code>, which has not had an independent audit and is not a FIPS 140-3 validated module. VERNOT uses ML-DSA-44 and ML-KEM-768, so it is not CNSA 2.0 compliant.</p>
 <h2 id="testing">How we test it</h2>
@@ -683,7 +743,7 @@ const gid = g => g.toLowerCase().replace(/\W+/g, "-");
 export const faqPage = {
   path: "faq.html", side: true,
   title: "VERNOT FAQ: quantum safe messaging for AI agents",
-  description: "Answers about quantum safe AI agents and VERNOT: what quantum safe means, ML-DSA, harvest now decrypt later, the hosted stamp and CNSA 2.0.",
+  description: "Answers about VERNOT: quantum safe signing, ML-DSA, audit trails and non repudiation for AI agents, MCP security, human approvals, the hosted stamp and CNSA 2.0.",
   schema: ["org", "faq"], faq: PROTO, crumbs: [["FAQ"]],
   body: `
 <h1>FAQ</h1>
@@ -697,9 +757,9 @@ ${GROUPS.map(g => `<h2 id="${gid(g)}">${g}</h2>${faqBlock(PROTO.filter(f => f.gr
 export const SIDE = [
   ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new in 0.2.0"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
-  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
+  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(process.env.TWILIO_PAGE === "1" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
   ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ["/how-vernot-compares.html", "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, security, faqPage, help, competitors, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), security, faqPage, help, competitors, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

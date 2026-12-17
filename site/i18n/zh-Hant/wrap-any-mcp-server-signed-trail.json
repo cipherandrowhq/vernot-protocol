@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "一行指令包裝任何 MCP 伺服器，取得簽章的軌跡",
+ "seoTitle": "一行指令的 MCP 稽核日誌：為任何 MCP 伺服器包上簽章軌跡",
+ "description": "在任何 stdio MCP 伺服器前面加上一行指令，每次工具呼叫與結果都會進入您機器上的簽章、雜湊串接軌跡。不必改程式碼。先觀察，準備好之後再強制要求簽章。",
+ "summary": "不必改程式碼，也不必設定金鑰：每次工具呼叫都有簽章紀錄、本機檢視器、可分享的軌跡，以及選擇啟用的強制模式。",
+ "tldr": "<p>把 <code>npx @vernotprotocol/mcp run --</code> 加在啟動任何 stdio MCP 伺服器的指令前面。您的代理照常運作，每次 <code>tools/call</code> 與結果都會進入您機器上以 ML-DSA-44 簽章的雜湊串接軌跡。本機檢視器會顯示軌跡並檢查每一環。您可以分享已移除數值的軌跡。準備好之後，<code>--enforce</code> 會拒絕任何不是由您列出的金鑰簽署的工具呼叫。</p>",
+ "body": "\n<h2>一行指令</h2>\n<p>在 Claude Code 中，加入一個帶有軌跡的檔案系統伺服器，寫法如下：</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>其他用戶端在它們的 MCP 設定中使用相同的指令。簽章金鑰會在首次使用時產生，軌跡存放在 <code>~/.vernot/trails/</code>，檔案權限僅限擁有者。軌跡中包含工具的引數與輸出，所以請把它當作含有資料的日誌來看待。</p>\n\n<h2>您會得到什麼</h2>\n<ul>\n<li><b>簽章的軌跡。</b>每次呼叫與結果都有簽章，且每筆紀錄都與前一筆串接，因此被編輯或刪除的紀錄一看便知。</li>\n<li><b>檢視器。</b><code>npx @vernotprotocol/mcp trail</code> 會在 127.0.0.1 開啟一個頁面，顯示呼叫、結果、錯誤與耗時、哪些呼叫未簽章，以及完整的串接檢查。</li>\n<li><b>可分享的軌跡。</b><code>export</code> 會輸出已移除數值的軌跡；<code>verify --key-id</code> 會檢查它，並確認是誰的金鑰簽署的。</li>\n<li><b>示範。</b><code>npx @vernotprotocol/mcp demo</code> 一分鐘內即可跑完：被更改的引數、翻轉的位元、重放、偽造的回覆、被移除的簽章與被編輯的軌跡，全都會被抓到。</li>\n</ul>\n\n<h2>從觀察到強制</h2>\n<p>觀察模式不會阻擋任何東西。軌跡會標出哪些呼叫是未簽章送達的，也就是強制模式會拒絕的那些。等這些都消失後，再加上 <code>--enforce --peers peers.json</code>：之後工具呼叫就必須帶有來自所列金鑰的有效 VERNOT 簽章，否則會得到 JSON-RPC 錯誤，永遠不會到達伺服器。紀錄會在呼叫放行之前寫入。如果您把金鑰放在 AWS KMS，可改用 <code>--kms aws:&lt;key&gt;</code> 在那裡簽章。</p>\n\n<h2>相關內容</h2>\n<p>為工具清單本身簽章的做法，請見 <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP 工具投毒與 rug pull</a>。HTTP 伺服器與 A2A，請見<a href=\"/blog/sign-mcp-and-a2a-traffic.html\">為 MCP 與 A2A 流量簽章</a>。</p>\n<p class=\"small\">VERNOT 尚未達到 1.0，只經過內部審查，沒有外部稽核。它使用 ML-DSA-44 簽章。</p>",
+ "faq": [
+  [
+   "我必須更改 MCP 伺服器或用戶端的程式碼嗎？",
+   "不必。您只需更改用戶端 MCP 設定中的指令。包裝器透過 stdio 位於用戶端與伺服器之間。在預設的觀察模式下，它會逐位元組原樣傳遞流量。"
+  ],
+  [
+   "軌跡上是誰的簽章？",
+   "在觀察模式下，是包裝器自己的金鑰，於首次執行時產生在 ~/.vernot/identity.json。這證明了經過包裝器的內容，以及軌跡之後沒有被編輯。它不能證明每次呼叫是哪個代理送出的。若要做到這一點，需要由代理為其呼叫簽章，並且您開啟 --enforce。"
+  ],
+  [
+   "我能在不分享資料的情況下分享軌跡嗎？",
+   "可以。軌跡簽署的是每個引數與輸出加鹽後的 SHA-256 摘要，並把數值保存在旁邊。匯出時預設會移除這些數值，而簽章仍然可以驗證。加鹽可以防止有人拿猜測的數值去對照摘要來確認。"
+  ],
+  [
+   "還有哪些尚未涵蓋？",
+   "僅支援 stdio 伺服器；HTTP（Streamable）伺服器請走閘道。tools/call 及其結果會被記錄與檢查，簽章的 tools/list 會得到簽章的清單回應；其他方法則以未簽章方式通過。run 的 Python（uvx）版本，以及把軌跡紀錄蓋戳寫入收據日誌的功能，尚未建置。"
+  ]
+ ]
+}

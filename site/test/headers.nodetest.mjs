@@ -40,6 +40,27 @@ test("scripts: no unsafe-inline or unsafe-eval, and every inline script is allow
 test("styles and fonts the pages load are allowed", () => {
   for (const [f, t] of html) {
     for (const m of t.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="(https?:\/\/[^/"]+)/g)) assert.ok(dir("style-src").includes(m[1]), `${f}: ${m[1]} not in style-src`);
-    if (t.includes("fonts.googleapis.com/css")) assert.ok(dir("font-src").includes("https://fonts.gstatic.com"), "font-src");
   }
+});
+
+test("fonts are self-hosted: no page or CSP directive reaches Google", () => {
+  assert.deepEqual(dir("font-src"), ["'self'"]);
+  assert.ok(!/googleapis|gstatic/.test(headers), "_headers still allows Google Fonts");
+  for (const [f, t] of html) assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(t), `${f}: loads Google Fonts`);
+});
+
+test("Paddle checkout origins are allowed on /account/ only, and the strict CSP stays on every other page", () => {
+  const blocks = headers.split(/\n(?=\S)/);
+  const accountBlock = blocks.find(b => b.startsWith("/account/*"));
+  assert.ok(accountBlock, "no /account/* block");
+  assert.match(accountBlock, /^\s*! Content-Security-Policy$/m, "must detach the inherited CSP");
+  const acct = (accountBlock.match(/^\s*Content-Security-Policy: (.+)$/m) || [])[1] || "";
+  const adir = name => (acct.split(";").map(s => s.trim().split(/\s+/)).find(([n]) => n === name) || []).slice(1);
+  assert.ok(adir("script-src").includes("https://cdn.paddle.com"), "script-src");
+  assert.ok(adir("frame-src").includes("https://buy.paddle.com"), "frame-src");
+  assert.ok(adir("connect-src").includes("https://checkout-service.paddle.com"), "connect-src");
+  assert.ok(adir("script-src").includes("'self'") && !adir("script-src").includes("'unsafe-inline'"), "still strict");
+  assert.deepEqual(adir("frame-ancestors"), ["'none'"]);
+  // the global CSP never mentions Paddle
+  assert.ok(!/paddle/i.test(csp), "global CSP must not allow Paddle");
 });

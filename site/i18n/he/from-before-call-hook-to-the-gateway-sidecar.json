@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "מה-hook של before_call ב-SDK ל-sidecar של השער: מתי לעבור",
+  "seoTitle": "before_call ב-VERNOT מול sidecar של השער: מתי הסוכן שלכם צריך החזקות, אישורים, kill ו-rollback",
+  "description": "התחילו עם ה-SDK החינמי וה-hook של before_call. עברו ל-sidecar של השער כשצריך החזקות, אישורים, kill switch או rollback. מה נשאר זהה ומה משתנה.",
+  "summary": "מסלול קצר מחתימה באפליקציה שלכם לאכיפה בשער.",
+  "tldr": "<p>התחילו ב-SDK: חתמו והחתימו כל קריאת כלי, והשתמשו ב-<code>before_call(name, args)</code> כדי לדחות קריאה עם הקוד שלכם. כשצריך החזקות, אישורים חתומים, kill switch או rollback, העבירו את האכיפה ל-sidecar של השער. הבקרות האלה חיות רק בשער, לא ב-SDK. המעבר משנה לאן הסוכן שולח את הקריאות שלו; המפתחות וההחתמות שלכם עוברים איתו.</p>",
+  "body": "\n<h2>1. התחילו עם ה-SDK</h2>\n<p>התקינו את העטיפה של הפריימוורק שלכם וחתמו כל קריאה. השתמשו ב-<code>before_call</code> לכללים שאפשר לכתוב בכמה שורות, כמו דחיית כלי לפי שם.</p>\n<h2>2. הריצו את ה-sidecar במצב watch</h2>\n<p>הורידו אותו מ-<b>Agent controls</b>, <b>Get the sidecar</b>, הפעילו אותו עם הפריסט <code>watch</code> ונתבו דרכו סוכן אחד. Watch מחליט ורושם אבל לא חוסם דבר, כך שרואים מה הבקרות היו עושות.</p>\n<h2>3. כוונו את הסוכן אל השער</h2>\n<p>הסוכן מתחבר ל-<code>/out/&lt;route&gt;</code> ב-sidecar עם האסימון שלו וכותרת <code>vernot-session</code>. לקוח MCP ששומר כותרות סטטיות יכול לשלוח את ה-session ואת מזהה האישור ב-<code>params._meta</code> במקום.</p>\n<h2>4. עברו ל-enforce</h2>\n<p>החליפו את הפריסט, פרטו את הכלים לפי מחלקת השפעה, ציינו את המאשרים, ובדקו kill עם <code>vernot-gateway revoke</code>. בקרות הליבה כלולות בכל תוכנית. מתאמי rollback, מפתחות משלכם וחתימת API הם החלקים בתשלום.</p>\n<h2>מגבלות</h2>\n<ul>\n<li>Rewind כבוי אלא אם הגדרתם <code>undo.rollback</code>, והוא מכסה רק כתיבות נתמכות ל-GitHub, Slack, Linear ו-HubSpot שמנותבות דרך ה-sidecar (Postgres בקוד). ההחזקה היא 10 עד 60 שניות. אין undo בלחיצה אחת.</li>\n<li>קריאות שעוקפות את השער אינן נשלטות.</li>\n<li>סקירות פנימיות בלבד, עדיין בלי ביקורת חיצונית.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">קבלו את ה-sidecar</a></p>",
+  "faq": [
+    [
+      "האם before_call יכול להחזיק קריאה לאישור?",
+      "לא. הוא מריץ את הקוד שלכם ויכול לדחות קריאה על ידי זריקת שגיאה או החזרת דחייה. החזקות, אישורים, kill ו-rollback הם יכולות של השער."
+    ],
+    [
+      "יש מתאם מוכן מ-before_call ל-sidecar?",
+      "לא. היום מכוונים את הסוכן או את הכלי שלו אל נתיב ה-/out של ה-sidecar. אל תצפו ש-before_call יקרא ל-sidecar בשבילכם."
+    ]
+  ]
+}

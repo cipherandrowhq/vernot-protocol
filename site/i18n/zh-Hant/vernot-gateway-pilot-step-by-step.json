@@ -1,0 +1,27 @@
+{
+  "src": "e8b3d843b561",
+  "title": "以共享狀態與回滾路由執行 VERNOT 閘道",
+  "seoTitle": "VERNOT 閘道試辦，逐步在您自己的機器上進行",
+  "description": "一行指令就在一台機器上執行兩個簽署閘道、10 分鐘的戳記中斷、不良流量與延遲測試，不需要 Docker，也不需要帳號。",
+  "summary": "一行指令就跑設計夥伴最先會跑的檢查。這裡說明它證明什麼、我們在本機量到什麼，以及執行不只一個副本需要什麼。",
+  "tldr": "<p><code>npm run pilot:gateway</code> 會啟動兩個閘道與一個本機的戳記服務替身，然後檢查金鑰註冊、簽章 JSON 與 MCP 流量、拒絕、10 分鐘的戳記中斷，以及閘道增加的延遲。它需要 Node 與儲存庫，不需要 Docker，也不需要帳號。開放閘道把它的重放視窗保存在記憶體中，所以請只執行一個副本。若要更多，代理管控版本會把重放、暫緩與復原紀錄保存在共享的 SQLite 或 Postgres 中，並且可以把本機路由上的工具呼叫送到回滾轉接器。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>檢查</th><th>它證明什麼</th></tr></thead>\n<tbody>\n<tr><td>註冊</td><td>每把金鑰註冊一次，並證明閘道持有它的密鑰；錯誤的證明會被拒絕</td></tr>\n<tr><td>簽章流量</td><td>JSON 與 MCP 呼叫從 A 到 B 再回來；每則簽章訊息都得到一份收據，並能對照它的線路訊息檢查</td></tr>\n<tr><td>拒絕</td><td>未簽章（401）、被竄改（403）、被重放（403 <code>replay</code>）與未列出的金鑰，永遠到不了您的服務</td></tr>\n<tr><td>中斷</td><td>流量持續流動，戳記跨越重新啟動在磁碟上排隊，然後排出，每個恰好一份收據</td></tr>\n<tr><td><code>required</code> 模式</td><td>中斷期間，無法加戳的東西都不會被送出（502 <code>stamp_failed</code>）</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>執行它</h2>\n<pre><code>npm ci\nnpm run pilot:gateway                 # gateways A, B and C, an echo service, an MCP server, a local stamp service\nnpm run pilot:gateway -- --calls 300  # calls per latency run (default 300)\nnpm run build:gateway-sea             # one executable for this machine, about 120 MB\nnpm run pilot:gateway -- --bin kit/vernot-gateway/dist/vernot-gateway-darwin-arm64</code></pre>\n<p>每一行都以 <code>PASS</code> 或 <code>FAIL</code> 開頭，只有全部通過時結束碼才是 0。執行資料夾保存金鑰、兩個閘道設定、收據與簽章線路訊息。中斷在快速時鐘上執行（重試延遲從 100 ms 開始，而不是 15 s），所以 10 分鐘只要幾秒；退避的形狀相同。在正式環境中請不要設定它。</p>\n\n<h2>我們在本機量到什麼</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">模式</th><th scope=\"col\">直連 p50</th><th scope=\"col\">直連 p95</th><th scope=\"col\">經閘道 p50</th><th scope=\"col\">經閘道 p95</th><th scope=\"col\">增加 p50</th><th scope=\"col\">增加 p95</th></tr></thead><tbody><tr><th scope=\"row\"><code>stamping off</code></th><td>0.58</td><td>1.00</td><td>21.15</td><td>34.51</td><td>20.57</td><td>33.51</td></tr><tr><th scope=\"row\"><code>best_effort blind</code></th><td>0.73</td><td>1.13</td><td>21.25</td><td>32.55</td><td>20.52</td><td>31.42</td></tr><tr><th scope=\"row\"><code>required blind (local stamp service)</code></th><td>0.69</td><td>1.06</td><td>52.77</td><td>70.07</td><td>52.07</td><td>69.02</td></tr></tbody></table></div>\n<p>單位為毫秒，來自 <code>kit/vernot-gateway/PILOT.md</code>：一次執行，每種模式 300 次呼叫，共用的 4 CPU Linux 機器，一切都在同一台機器上。<code>added</code> 是兩個閘道的成本：兩段路徑上的 ML-DSA-44 簽署與檢查，加上兩次本機 HTTP 跳轉。<code>best_effort</code> 與流量並行加戳，所以應該與關閉加戳相當。<code>required</code> 會等待每份收據。請看 p95，並且執行兩次；您的結果會不同。</p>\n\n<h2>不只一個副本</h2>\n<p>開放閘道的重放視窗存在於單一程序中。重新啟動會清空它，而兩個副本各自都會接受同一則簽章訊息一次。請只執行一個副本，或使用具有共享狀態的代理管控版本：</p>\n<pre><code>{\n  &quot;format&quot;: &quot;binary&quot;,\n  &quot;peers&quot;: [ { &quot;key_id&quot;: &quot;&lt;B key_id&gt;&quot;, &quot;public_key&quot;: &quot;&lt;B public key&gt;&quot;, &quot;owner&quot;: &quot;edge-b&quot; } ],\n  &quot;routes&quot;: [\n    { &quot;name&quot;: &quot;quote&quot;, &quot;kind&quot;: &quot;json&quot;, &quot;direction&quot;: &quot;out&quot;, &quot;url&quot;: &quot;https://edge-b.example/in/quote&quot;, &quot;peer&quot;: &quot;&lt;B key_id&gt;&quot; }\n  ],\n  &quot;state&quot;: { &quot;postgres&quot;: &quot;postgres://...&quot; }\n}</code></pre>\n<p>搭配 <code>\"state\": { \"sqlite\": \"&lt;file&gt;\" }</code>（同一主機上的副本）或 <code>{ \"postgres\": \"&lt;url&gt;\" }</code>，重放、護欄工作階段、暫緩、復原紀錄與支出計數器都存在那個資料庫中，而啟動行會顯示 <code>\"replay_state\": \"shared\"</code>。戳記重試佇列仍是每個副本各自的：請給每個副本自己的目錄。</p>\n\n<h2>回滾路由</h2>\n<p>在同一個版本中，且除非設定否則關閉，<code>local</code> 對外路由可以把工具呼叫送到回滾轉接器（GitHub、Slack、Linear 或 HubSpot）。閘道檢查護欄與暫緩，做快照，寫入簽章的復原紀錄，然後才進行寫入。轉接器無法復原的操作，會在寫入任何東西之前被拒絕（422 <code>not_run</code>）。限制不變：只有受支援的寫入操作、10 到 60 秒的暫緩，沒有一鍵復原。有共享狀態時，另一個副本可以倒回。代理管控版本是付費且閉源的；設計夥伴會以一個封存檔取得它。</p>\n\n<h2>限制</h2>\n<ul>\n<li>這是從儲存庫建置的 0.x 預覽版，不是已發布的映像。請以 commit 固定您的建置。</li>\n<li>只支援 MCP 請求與回應；經由 SSE 從伺服器到用戶端的請求不會被轉送。</li>\n<li>尚不支援加密路由。</li>\n<li>只對外開放 <code>/in/*</code> 與 <code>/.well-known/vernot-gateway</code>，並置於 TLS 之後。</li>\n<li>保存簽章線路訊息的時間要和收據一樣久：盲式收據必須搭配它的線路訊息才能證明某些事。</li>\n</ul>\n<p>設定與路由：請見<a href=\"/gateway.html\">自架閘道</a>頁面。閘道簽署什麼，定義於<a href=\"/spec.html\">規格</a>。戳記模式的背景：<a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">加戳而不阻擋您的代理</a>。</p>\n<h2>與我們合作</h2>\n<p>正在開發支付、貨運或醫療領域的代理？我們為 2027 年第一季招募少數設計夥伴。前 3 位設計夥伴可免費進行試辦整合審查（通常為 $4,900），以換取回饋與一段簡短推薦語。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申請試辦</a>。</p>",
+  "faq": [
+    [
+      "試辦檢查需要 Docker 或 VERNOT Cloud 帳號嗎？",
+      "不需要。第 1 部分只用 Node 與儲存庫，在一台機器上執行所有東西。第 2 部分用 Docker 與沙盒帳號重複一次。"
+    ],
+    [
+      "我能在負載平衡器後面執行兩個開放閘道的副本嗎？",
+      "不安全。它的重放視窗在記憶體中，所以一個副本接受過的訊息，會通過另一個副本。啟動行會顯示 <code>\"replay_state\": \"memory\"</code>，並向 stderr 輸出警告。具有共享狀態的代理管控版本則顯示 <code>\"replay_state\": \"shared\"</code>。"
+    ],
+    [
+      "單一檔案建置有發布嗎？",
+      "沒有。您要在它將要執行的機器上以 <code>npm run build:gateway-sea</code> 建置它。它無法跨平台建置，而且因為內含 Node，大小約 120 MB。"
+    ],
+    [
+      "延遲數字就是我會看到的嗎？",
+      "不是。它們是在共用的 4 CPU Linux 機器上，對 300 次呼叫做的一次本機執行，戳記服務在同一台機器上。對 VERNOT Cloud 而言，required 模式會為每個戳記加上您的網路往返時間。"
+    ]
+  ]
+}

@@ -7,7 +7,7 @@
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import type { VernotJ } from "./core";
 import { encodeVernotNQ2, encodeVernotNQ2With, encodeVernotNQ4, encodeVernotNQLevel, NQ2_BROADCAST } from "./encoderNQ";
-import { ML_DSA_LEVELS, isHigherMlDsa, type HigherMlDsa } from "./mlDsaLevels";
+import { SIG_LEVELS, isHigherSig, type HigherSig } from "./mlDsaLevels";
 import type { MlDsa44KeySigner } from "./kms/mlDsaSigner";
 import { compositeKeygen } from "./composite";
 import { signJ, verifySignedJ, isSignedJ, type SignedJ, type SjAlg } from "./signedJ";
@@ -41,11 +41,11 @@ async function sha256Hex(b: Uint8Array): Promise<string> {
  * A new signing identity. Default ML-DSA-44. `hybrid: true` gives an ML-DSA-44 + Ed25519
  * composite key (RFC 10073): it signs NQ4 on the binary wire and SJ1 as JSON.
  */
-export async function createIdentity(opts: { hybrid?: boolean; seed?: Uint8Array; alg?: "ML-DSA-44" | HigherMlDsa } = {}): Promise<VernotIdentity> {
+export async function createIdentity(opts: { hybrid?: boolean; seed?: Uint8Array; alg?: "ML-DSA-44" | HigherSig } = {}): Promise<VernotIdentity> {
   if (opts.alg !== undefined && opts.alg !== "ML-DSA-44") {
-    // Optional higher levels (spec 8.8): sign NQ5/NQ6 and SJ1 only.
-    if (opts.hybrid || !isHigherMlDsa(opts.alg)) throw new TypeError(`createIdentity: unknown alg ${String(opts.alg)}`);
-    const k = ML_DSA_LEVELS[opts.alg].noble.keygen(opts.seed);
+    // Optional higher levels (spec 8.8, 8.9): sign their own NQ version and SJ1 only.
+    if (opts.hybrid || !isHigherSig(opts.alg)) throw new TypeError(`createIdentity: unknown alg ${String(opts.alg)}`);
+    const k = SIG_LEVELS[opts.alg].noble.keygen(opts.seed);
     return { alg: opts.alg, keyId: await sha256Hex(k.publicKey), publicKey: k.publicKey, secretKey: k.secretKey };
   }
   if (opts.hybrid) {
@@ -180,7 +180,7 @@ export function vernot(config: VernotConfig): Vernot {
   const id = config.identity;
   // Batch and stream signing (spec 8.6, 8.7) are for ML-DSA-44 and composite keys only.
   const signer = { alg: id.alg as "ML-DSA-44" | "MLDSA44-Ed25519", secretKey: id.secretKey, publicKey: id.publicKey };
-  const higher = isHigherMlDsa(id.alg);
+  const higher = isHigherSig(id.alg);
   const batchCache = new Set<string>();
   return {
     config, resolver, replayGuard,
@@ -191,7 +191,7 @@ export function vernot(config: VernotConfig): Vernot {
           ? toEnvelope(await encodeVernotNQ2With(msg, id.keySigner, to))
           : signJ(msg, { alg: "ML-DSA-44", secretKey: id.secretKey, keySigner: id.keySigner }, to);
       }
-      if (format === "binary" && isHigherMlDsa(id.alg)) {
+      if (format === "binary" && isHigherSig(id.alg)) {
         return toEnvelope(await encodeVernotNQLevel(id.alg, msg, id.secretKey, id.publicKey, to));
       }
       if (format === "binary") {
@@ -203,7 +203,7 @@ export function vernot(config: VernotConfig): Vernot {
     async encrypt(msg0, recipientXwingPublicKey) {
       const msg = { ...msg0, metadata: JSON.parse(jcs(withDefaults(msg0.metadata, config))) as VernotJ["metadata"] };
       if (id.keySigner) throw kmsUnsupported("encrypt (BQE)");
-      if (isHigherMlDsa(id.alg)) throw levelUnsupported(id.alg, "encrypt (BQE)");
+      if (isHigherSig(id.alg)) throw levelUnsupported(id.alg, "encrypt (BQE)");
       const suite = id.alg === "MLDSA44-Ed25519" ? 0x05 : 0x03;
       return toEnvelope(await encodeVernotBQE(msg, id.secretKey, id.publicKey, recipientXwingPublicKey, { suite, nowMs: config.now?.() }));
     },

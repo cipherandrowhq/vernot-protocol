@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Herhangi bir MCP sunucusunu tek komutla sarın ve imzalı bir iz edinin",
+ "seoTitle": "Tek komutla MCP denetim logu: herhangi bir MCP sunucusunu imzalı bir izle sarın",
+ "description": "Herhangi bir stdio MCP sunucusunun önüne tek bir komut koyun; her araç çağrısı ve sonucu makinenizde imzalı, hash zincirli bir ize girsin. Kod değişikliği yok. Önce gözlemleyin, hazır olduğunuzda imzaları zorunlu kılın.",
+ "summary": "Kod değişikliği ve anahtar kurulumu yok: her araç çağrısının imzalı kaydı, yerel bir görüntüleyici, paylaşılabilir izler ve isteğe bağlı bir zorlama (enforce) modu.",
+ "tldr": "<p>Herhangi bir stdio MCP sunucusunu başlatan komutun önüne <code>npx @vernotprotocol/mcp run --</code> koyun. Ajanınız eskisi gibi çalışır ve her <code>tools/call</code> ile sonuç, makinenizde ML-DSA-44 ile imzalanmış hash zincirli bir ize girer. Yerel bir görüntüleyici izi gösterir ve her halkayı kontrol eder. Bir izi değerleri çıkarılmış olarak paylaşabilirsiniz. Hazır olduğunuzda <code>--enforce</code>, listelediğiniz bir anahtarla imzalanmamış her araç çağrısını reddeder.</p>",
+ "body": "\n<h2>Tek komut</h2>\n<p>Claude Code için, izli bir dosya sistemi sunucusu eklemek şöyle görünür:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Diğer istemciler aynı komutu MCP yapılandırmalarında alır. İlk kullanımda bir imza anahtarı üretilir ve izler yalnızca sahibin erişebildiği dosya izinleriyle <code>~/.vernot/trails/</code> dizinine gider. İzler araç argümanlarını ve çıktılarını içerir; bu yüzden onlara içinde veri olan loglar gibi davranın.</p>\n\n<h2>Ne elde edersiniz</h2>\n<ul>\n<li><b>İmzalı bir iz.</b> Her çağrı ve sonuç; her kayıt imzalı ve bir öncekine zincirli, böylece düzenlenmiş ya da silinmiş bir kayıt belli olur.</li>\n<li><b>Bir görüntüleyici.</b> <code>npx @vernotprotocol/mcp trail</code>, 127.0.0.1 üzerinde çağrıları, sonuçları, hataları ve süreleri, hangi çağrıların imzasız olduğunu ve tam bir zincir kontrolünü gösteren bir sayfa açar.</li>\n<li><b>Paylaşılabilir izler.</b> <code>export</code> değerleri çıkarılmış bir iz yazar; <code>verify --key-id</code> onu kontrol eder ve kimin anahtarıyla imzalandığını sabitler.</li>\n<li><b>Bir demo.</b> <code>npx @vernotprotocol/mcp demo</code> bir dakikadan kısa sürede çalışır: değiştirilmiş bir argüman, çevrilmiş bir bit, bir tekrar oynatma, sahte bir yanıt, sökülmüş bir imza ve düzenlenmiş bir iz yakalanır.</li>\n</ul>\n\n<h2>Gözlemlemeden zorlamaya</h2>\n<p>Gözlem modu hiçbir şeyi engellemez. İz, hangi çağrıların imzasız geldiğini işaretler; zorlama modunun reddedeceği çağrılar bunlardır. Bunlar ortadan kalktığında <code>--enforce --peers peers.json</code> ekleyin: bir araç çağrısı bundan sonra listelenmiş bir anahtardan geçerli bir VERNOT imzası gerektirir; aksi halde bir JSON-RPC hatası alır ve sunucuya hiç ulaşmaz. Kayıt, çağrı geçmeden önce yazılır. Anahtarlarınızı AWS KMS'de tutuyorsanız <code>--kms aws:&lt;key&gt;</code> imzayı orada atar.</p>\n\n<h2>İlgili</h2>\n<p>Araç listesinin kendisini imzalamak <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">MCP araç zehirleme ve rug pull</a> yazısında ele alınır. HTTP sunucuları ve A2A için bkz. <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">MCP ve A2A trafiğini imzalayın</a>.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. ML-DSA-44 ile imzalar.</p>",
+ "faq": [
+  [
+   "MCP sunucu veya istemci kodumu değiştirmem gerekir mi?",
+   "Hayır. İstemcinizin MCP yapılandırmasındaki komutu değiştirirsiniz. Sarmalayıcı (wrapper), stdio üzerinden istemci ile sunucu arasında durur. Varsayılan gözlem modunda trafiği bayt bayt aynen geçirir."
+  ],
+  [
+   "İzdeki imza kimin?",
+   "Gözlem modunda, ilk çalıştırmada ~/.vernot/identity.json içinde üretilen sarmalayıcının kendi anahtarı. Bu, sarmalayıcıdan neyin geçtiğini ve izin sonradan düzenlenmediğini kanıtlar. Her çağrıyı hangi ajanın gönderdiğini kanıtlamaz. Bunun için ajan çağrılarını imzalar ve siz --enforce'u açarsınız."
+  ],
+  [
+   "Verilerimi paylaşmadan bir izi paylaşabilir miyim?",
+   "Evet. İz, her argümanın ve çıktının tuzlanmış bir SHA-256 özetini imzalar ve değerleri yanında tutar. Dışa aktarma varsayılan olarak değerleri çıkarır ve imzalar yine de doğrulanır. Tuz, birinin tahmin ettiği bir değeri bir özete karşı doğrulamasını engeller."
+  ],
+  [
+   "Henüz neyi kapsamıyor?",
+   "Yalnızca stdio sunucularını; HTTP (Streamable) sunucuları ağ geçidinden geçer. tools/call ve sonucu kaydedilir ve kontrol edilir, imzalı bir tools/list'e imzalı bir liste döner; diğer yöntemler imzasız geçer. run'ın Python (uvx) sürümü ve iz kayıtlarının makbuz loguna damgalanması henüz yapılmadı."
+  ]
+ ]
+}

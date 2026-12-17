@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Planes de Agent Controls: el límite Free de 3 agentes protegidos y la licencia firmada que comprueba su pasarela",
+  "seoTitle": "Agent Controls: planes y límites, 3 agentes protegidos gratis, licencia firmada comprobada por la pasarela",
+  "description": "Cómo limita el plan los Agent Controls: Free protege 3 agentes al mes, y su pasarela comprueba una licencia firmada de VERNOT Cloud para el tope de agentes, los adaptadores de rollback y sus propias claves.",
+  "summary": "Free protege 3 agentes al mes. Una licencia firmada de VERNOT Cloud le dice a su propia pasarela cuál es su plan, y la pasarela lo aplica sin conexión.",
+  "tldr": "<p>Los Agent Controls se ejecutan en su propia pasarela, así que Cloud no puede bloquear una llamada por sí mismo. En su lugar, cada informe aceptado devuelve una licencia firmada que dura 14 días. Indica el plan, los agentes protegidos al mes que la pasarela puede vigilar y sus complementos. La pasarela comprueba la firma con una clave pública que usted fija y aplica los límites por sí misma. Free protege 3 agentes al mes; el pago por uso no tiene tope; Enterprise incluye 50 y, con el Control pack, añade adaptadores de rollback y sus propias claves (BYOK).</p>",
+  "body": "\n<h2>Cómo funciona</h2>\n<p>Ponga en <code>cloud.licenceKey</code>, en la configuración del sidecar, la clave pública de licencia que aparece en la página Agent Controls de su panel. Cada informe que su pasarela envía a VERNOT Cloud vuelve con una licencia firmada. El sidecar la verifica sin conexión con esa clave.</p>\n<h2>Qué limita</h2>\n<ul>\n<li><b>Agentes protegidos:</b> cuenta un agente que hace al menos una llamada controlada en el mes. Un agente nuevo por encima del tope se rechaza con <code>402 licence_agent_cap</code>.</li>\n<li><b>Adaptadores de rollback:</b> solo los que concede la licencia. Rebobinar registros que ya tiene funciona siempre, incluso tras un cambio a un plan inferior.</li>\n<li><b>Sus propias claves (BYOK):</b> la delegación desde su clave raíz debe estar en el plan. El kill switch sobre sus raíces sigue siendo gratis.</li>\n</ul>\n<h2>Límites</h2>\n<ul>\n<li>Una pasarela sin la clave fijada no tiene tope: no está vinculada a un plan.</li>\n<li>Las alertas del cortafuegos aún no están desarrolladas.</li>\n<li>Solo revisiones internas, todavía sin auditoría externa.</li>\n</ul>\n<p>Vea <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obtener el sidecar</a> y la <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">referencia de configuración</a>.</p>",
+  "faq": [
+    [
+      "¿Qué pasa con un cuarto agente en Free?",
+      "Sus llamadas se rechazan con 402 licence_agent_cap, y Cloud registra solo 3. Pase al pago por uso para proteger más."
+    ],
+    [
+      "¿Y si la pasarela no alcanza Cloud?",
+      "Sin una licencia válida funciona como Free y nunca bloquea llamadas solo porque Cloud no responda. Una pasarela iniciada sin la clave de licencia fijada es la pasarela abierta y no tiene tope."
+    ]
+  ]
+}

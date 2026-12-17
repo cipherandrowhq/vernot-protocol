@@ -16,12 +16,19 @@ const sign = { authorization: `Bearer ${SIGN_TOKEN}`, "content-type": "applicati
 
 /** Internal services behind gateway B. They record what they saw. */
 function services() {
-  const seen: { json: unknown[]; mcp: Json[]; a2a: Json[] } = { json: [], mcp: [], a2a: [] };
+  const seen: { json: unknown[]; mcp: Json[]; a2a: Json[]; paidHeaders: Record<string, string>[] } = { json: [], mcp: [], a2a: [], paidHeaders: [] };
   const handlers: Record<string, (req: Request) => Promise<Response>> = {
     "http://rates.internal/quote": async (req) => {
       const b = await req.json() as { lane: string };
       seen.json.push(b);
       return Response.json({ lane: b.lane, rate: 2.15 }, { status: 201 });
+    },
+    // An x402 style paid API: 402 without X-PAYMENT, the quote and X-PAYMENT-RESPONSE with it.
+    "http://rates.internal/paid": async (req) => {
+      seen.paidHeaders.push(Object.fromEntries(req.headers));
+      const pay = req.headers.get("x-payment");
+      if (!pay) return Response.json({ x402Version: 1, accepts: [{ scheme: "exact" }] }, { status: 402 });
+      return Response.json({ rate: 2.15 }, { headers: { "x-payment-response": `settled:${pay}`, "x-internal": "secret" } });
     },
     "http://tools.internal/mcp": async (req) => {
       const m = await req.json() as Json;
@@ -43,7 +50,7 @@ function services() {
   return { seen, handlers };
 }
 
-async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdentity) => string[]; pluginsA?: GatewayPlugin[]; pluginsB?: GatewayPlugin[] } = {}) {
+async function pair(opts: { paidHeadersA?: string[]; paidHeadersB?: string[]; aIdentity?: VernotIdentity; allow?: (a: VernotIdentity) => string[]; pluginsA?: GatewayPlugin[]; pluginsB?: GatewayPlugin[] } = {}) {
   const a = opts.aIdentity ?? await createIdentity();
   const b = await createIdentity();
   const { seen, handlers } = services();
@@ -62,6 +69,7 @@ async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdenti
     routes: [
       { name: "quote", kind: "json", direction: "in", url: "http://rates.internal/quote", allow: opts.allow?.(a) },
       { name: "other", kind: "json", direction: "in", url: "http://rates.internal/quote" },
+      { name: "paid", kind: "json", direction: "in", url: "http://rates.internal/paid", headers: opts.paidHeadersB },
       { name: "tools", kind: "mcp", direction: "in", url: "http://tools.internal/mcp" },
       { name: "agent", kind: "a2a", direction: "in", url: "http://agent.internal/a2a" },
     ],
@@ -71,6 +79,7 @@ async function pair(opts: { aIdentity?: VernotIdentity; allow?: (a: VernotIdenti
     identity: a, peers: [publicRecord(b)], localToken: TOKEN, signToken: SIGN_TOKEN, fetch: net, audit: (e) => auditA.push(e), plugins: opts.pluginsA,
     routes: [
       { name: "quote", kind: "json", direction: "out", url: "https://gw-b.example/in/quote", peer: b.keyId },
+      { name: "paid", kind: "json", direction: "out", url: "https://gw-b.example/in/paid", peer: b.keyId, headers: opts.paidHeadersA },
       { name: "tools", kind: "mcp", direction: "out", url: "https://gw-b.example/in/tools", peer: b.keyId },
       { name: "agent", kind: "a2a", direction: "out", url: "https://gw-b.example/in/agent", peer: b.keyId },
     ],
@@ -142,8 +151,41 @@ describe("gateway: plain JSON over signed VERNOT", () => {
     const t = await pair({ allow: () => ["ab".repeat(32)] });
     const res = await t.post(t.gwA, "/out/quote", { lane: "CHI-DAL" });
     expect(res.status).toBe(502);
+    // The caller learns why the partner refused, not a bare "reply_not_signed".
+    expect(await res.json()).toEqual({ error: "peer_refused", reason: "key_unknown", peer_status: 403 });
     expect(t.seen.json).toEqual([]);
     expect(t.auditB.at(-1)).toMatchObject({ outcome: "refused", reason: "key_unknown" });
+    expect(t.auditA.at(-1)).toMatchObject({ outcome: "refused", reason: "peer_refused:key_unknown", status: 403 });
+  });
+
+  it("carries listed headers signed both ways, so an x402 payment reaches the paid API", async () => {
+    const t = await pair({ paidHeadersA: ["x-payment", "x-payment-response"], paidHeadersB: ["x-payment", "x-payment-response"] });
+    const probe = await t.post(t.gwA, "/out/paid", { lane: "CHI-DAL" });
+    expect(probe.status).toBe(402);
+    const paid = await t.post(t.gwA, "/out/paid", { lane: "CHI-DAL" }, { ...auth, "x-payment": "tok123", "x-other": "dropped" });
+    expect(paid.status).toBe(200);
+    expect(await paid.json()).toEqual({ rate: 2.15 });
+    expect(paid.headers.get("x-payment-response")).toBe("settled:tok123");
+    expect(paid.headers.get("x-internal")).toBeNull();
+    const seen = t.seen.paidHeaders.at(-1)!;
+    expect(seen["x-payment"]).toBe("tok123");
+    expect(seen["x-other"]).toBeUndefined();
+    expect(seen.authorization).toBeUndefined(); // the local token never leaves gateway A
+  });
+
+  it("drops headers by default, and B passes on only the names its own route lists", async () => {
+    const none = await pair();
+    expect((await none.post(none.gwA, "/out/paid", { lane: "x" }, { ...auth, "x-payment": "tok" })).status).toBe(402);
+    const t = await pair({ paidHeadersA: ["x-payment"], paidHeadersB: [] });
+    expect((await t.post(t.gwA, "/out/paid", { lane: "x" }, { ...auth, "x-payment": "tok" })).status).toBe(402);
+    expect(t.seen.paidHeaders.at(-1)!["x-payment"]).toBeUndefined();
+  });
+
+  it("refuses a route that would carry the local token, cookies or framing headers", () => {
+    for (const h of ["authorization", "cookie", "content-length", "X-Payment", "vernot-stamp"]) {
+      expect(() => checkGatewayConfig({ identity: undefined as never, peers: [], routes: [{ name: "p", kind: "json", direction: "in", url: "http://x/", headers: [h] }] })).toThrow(/headers/);
+    }
+    expect(() => checkGatewayConfig({ identity: undefined as never, peers: [], routes: [{ name: "p", kind: "mcp", direction: "in", url: "http://x/", headers: ["x-payment"] }] })).toThrow(/headers/);
   });
 
   it("needs the local token for /out and /v1, and fails closed without one", async () => {

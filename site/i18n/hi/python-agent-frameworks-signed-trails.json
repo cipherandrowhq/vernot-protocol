@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen और Vercel AI SDK के लिए हस्ताक्षरित ट्रेल",
+  "seoTitle": "OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen और Vercel AI SDK में AI एजेंट टूल कॉल पर हस्ताक्षर करें",
+  "description": "हर फ़्रेमवर्क के लिए एक पंक्ति: हर टूल कॉल, टूल नतीजा और अंतिम उत्तर पर एजेंट की ML-DSA-44 कुंजी हस्ताक्षर करती है, उन्हें जोड़ती है, और चाहें तो स्टैम्प भी लगाती है। OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen और LangChain के लिए Python रैपर; Vercel AI SDK के लिए TypeScript।",
+  "summary": "अपना फ़्रेमवर्क रखें। एक पंक्ति जोड़ें और हर टूल कॉल पर हस्ताक्षर हो जाते हैं।",
+  "tldr": "<p>VERNOT 0.2.0 से Python SDK में OpenAI Agents SDK, CrewAI, Google के Agent Development Kit, LlamaIndex, AutoGen और LangChain के लिए एक-पंक्ति रैपर हैं, और TypeScript SDK में Vercel AI SDK जुड़ता है। हर एक हर टूल कॉल, टूल नतीजा और अंतिम उत्तर को हस्ताक्षरित, जुड़े हुए ट्रेल रिकॉर्ड के रूप में दर्ज करता है। <code>stamp=\"required\"</code> के साथ, इनमें से ज़्यादातर किसी टूल को चलने से रोकते हैं जब उसकी कॉल पर स्टैम्प नहीं लग सका।</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>हर एक वही हस्ताक्षरित ट्रेल फ़ॉर्मैट लिखता है, इसलिए किसी भी फ़्रेमवर्क का ट्रेल <code>verify_trail</code> से जाँचा जा सकता है। CrewAI के हुक पूरी प्रोसेस पर लागू होते हैं: इंस्टॉल रहते हुए वे प्रोसेस के हर क्रू को देखते हैं।</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>हर टूल का <code>execute</code> लपेटा जाता है, इसलिए टूल चलने से पहले कॉल पर हस्ताक्षर होता है। जिन टूल में <code>execute</code> नहीं है, वे सीधे निकल जाते हैं।</p>\n\n<h2>क्या हस्ताक्षरित होता है</h2>\n<ul>\n<li>हर टूल कॉल और उसके आर्ग्युमेंट, हर नतीजा या एरर, जहाँ फ़्रेमवर्क में हैं वहाँ हैंडऑफ़, और अंतिम उत्तर।</li>\n<li>हर रिकॉर्ड पिछले को हैश से नाम देता है, इसलिए छोड़ा या फेरबदल किया गया रिकॉर्ड दिख जाता है।</li>\n<li>मानों की जगह डाइजेस्ट पर हस्ताक्षर करने के लिए <code>redactable=True</code> जोड़ें, जैसा <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">PII के बिना ऑडिट</a> में है।</li>\n</ul>\n<p><code>pip install vernot</code> या <code>npx create-vernot-app my-agent --python</code> से शुरू करें।</p>",
+  "faq": [
+    [
+      "कौन-से फ़्रेमवर्क?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 और बाद के, तथा LangChain और LangGraph। TypeScript: Vercel AI SDK v5 और बाद के, LangChain.js और OpenAI Agents SDK।"
+    ],
+    [
+      "क्या मुझे अपना एजेंट कोड बदलना पड़ता है?",
+      "नहीं। हर रैपर हुक, प्लगइन, कॉलबैक या टूल रैपर है जिसे फ़्रेमवर्क पहले से सपोर्ट करता है।"
+    ],
+    [
+      "क्या यह टूल को चलने से रोक सकता है?",
+      "हाँ, stamp=\"required\" के साथ, AutoGen को छोड़कर हर रैपर के लिए। AutoGen उसकी संदेश स्ट्रीम से दर्ज होता है, जो टूल चलने से पहले उसे रोक नहीं सकती; उसके लिए टूल फ़ंक्शन को signed_tool से लपेटें।"
+    ],
+    [
+      "मैं ट्रेल कैसे जाँचूँ?",
+      "Python में verify_trail या TypeScript में verifyTrail, ऑफ़लाइन, एजेंट की सार्वजनिक कुंजी से।"
+    ]
+  ]
+}

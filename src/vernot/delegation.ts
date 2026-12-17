@@ -7,7 +7,7 @@
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { compositeSign, compositeVerify } from "./composite";
-import { ML_DSA_LEVELS, isHigherMlDsa } from "./mlDsaLevels";
+import { SIG_LEVELS, isHigherSig } from "./mlDsaLevels";
 import { signWith } from "./kms/mlDsaSigner";
 import { jcs } from "./jcs";
 import { b64url, fromB64url } from "./mcpEnvelope";
@@ -142,7 +142,7 @@ export async function issueGrant(issuer: VernotIdentity, p: {
 export async function signWithContext(id: VernotIdentity, bytes: Uint8Array, context: Uint8Array): Promise<Uint8Array> {
   if (id.keySigner) return signWith(id.keySigner, bytes, context);
   if (id.alg === "MLDSA44-Ed25519") return compositeSign(bytes, id.secretKey, context);
-  if (isHigherMlDsa(id.alg)) return ML_DSA_LEVELS[id.alg].noble.sign(bytes, id.secretKey, { context });
+  if (isHigherSig(id.alg)) return SIG_LEVELS[id.alg].noble.sign(bytes, id.secretKey, { context });
   return ml_dsa44.sign(bytes, id.secretKey, { context });
 }
 
@@ -153,7 +153,7 @@ export function verifyWithContext(rec: KeyRecord, sigB64: string, bytes: Uint8Ar
   try {
     if (rec.algorithm === "MLDSA44-Ed25519") return compositeVerify(sig, bytes, rec.public_key, context);
     if (rec.algorithm === "ML-DSA-44") return ml_dsa44.verify(sig, bytes, rec.public_key, { context });
-    if (isHigherMlDsa(rec.algorithm)) return ML_DSA_LEVELS[rec.algorithm].noble.verify(sig, bytes, rec.public_key, { context });
+    if (isHigherSig(rec.algorithm)) return SIG_LEVELS[rec.algorithm].noble.verify(sig, bytes, rec.public_key, { context });
   } catch { return false; }
   return false;
 }

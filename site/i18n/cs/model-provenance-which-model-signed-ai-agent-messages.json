@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "Původ modelu: který model napsal každou zprávu agenta",
+  "seoTitle": "Původ modelu u AI agentů: podepište model, verzi a hash promptu do každé zprávy",
+  "description": "Od VERNOT 0.2.0 může agent podepsat do každé zprávy poskytovatele, id modelu, verzi a SHA-256 svých promptů. Auditor zkontroluje každý záznam proti schválenému modelu a systémovému promptu. Prompty se nikdy nepřenášejí.",
+  "summary": "Který model, která verze, který systémový prompt. Podepsáno v každé zprávě, zkontrolováno auditorem, prompty se neposílají.",
+  "tldr": "<p>Když se zpochybní chování agenta, první otázka často zní, který model ho vytvořil a podle jakých instrukcí. Od VERNOT 0.2.0 agent podepisuje do každé zprávy malý záznam modelu: poskytovatele, id modelu, verzi a SHA-256 promptu a systémového promptu. Samotné prompty se nikdy nepřenášejí. Auditor pojmenuje schválený model a systémový prompt a <code>verifyTrail</code> odmítne každý záznam, který neodpovídá.</p>",
+  "body": "\n<h2>Co se podepisuje</h2>\n<p>Každá zpráva nese záznam pod <code>vernot.model</code>: poskytovatele, id modelu, volitelnou verzi a SHA-256 promptu a systémového promptu. Prompt, který je seznamem zpráv, se hashuje v kanonickém JSON (RFC 8785).</p>\n\n<h2>Podepište to, pak to zkontrolujte</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>Když agent běžel na schváleném modelu a systémovém promptu, <code>report.ok</code> je true a <code>report.models</code> uvádí, co se vidělo. Změňte jedno slovo v systémovém promptu a stejná kontrola selže s <code>provenance_mismatch (system_prompt_sha256)</code>. U jednotlivých zpráv příjemce po ověření zavolá <code>checkProvenance(msg, approved)</code>.</p>\n\n<h2>Kde to pomáhá</h2>\n<ul>\n<li>Finanční agent nebo agent pro pojistné události, jehož systémový prompt obsahuje pravidla: ukažte, že každá akce proběhla pod schváleným promptem.</li>\n<li>Upgrade modelu: stopa ukazuje, které záznamy pocházejí z které verze.</li>\n<li>Spor: partner vidí model a hashe promptů, ne prompty.</li>\n</ul>\n\n<h2>Omezení</h2>\n<ul>\n<li>Zaznamenává, co agent uvedl. Ohrožený klíč agenta by mohl uvést cokoli; chraňte ho jako každý podepisovací klíč.</li>\n<li>Krátký nebo běžný prompt lze z jeho hashe uhodnout. Systémové prompty mějte specifické pro sebe.</li>\n</ul>\n<p>Viz také: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">lidská schválení</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">dokažte akci partnerovi</a>.</p>",
+  "faq": [
+    [
+      "Posílají se nebo ukládají prompty?",
+      "Ne. Podepisuje se jen jejich SHA-256. Text promptu zůstává u vás."
+    ],
+    [
+      "Lze záznam modelu později změnit?",
+      "Ne. Je v podepsaných metadatech, takže jeho změna, přidání nebo odebrání zlomí podpis agenta a doklad nad zprávou ho také kryje."
+    ],
+    [
+      "Jak vypadá neshoda?",
+      "verifyTrail hlásí provenance_mismatch a jmenuje pole, například system_prompt_sha256, když se změnil systémový prompt."
+    ],
+    [
+      "Dokazuje to, že model skutečně běžel?",
+      "Ne. Je to to, co podepsal klíč agenta. Dokazuje, který model agent uvedl a že tento záznam nikdo následně nezměnil, ne co běželo uvnitř poskytovatele."
+    ],
+    [
+      "Je to v Pythonu?",
+      "Ano: model_provenance, Vernot(model=...), check_provenance a verify_trail(model=...)."
+    ]
+  ]
+}

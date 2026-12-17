@@ -10,9 +10,18 @@ export {
   type ToolCallParams, type ToolResult, type BindingResult, type ToolResultBinding, type EnvelopeFormat, type VernotEnvelope,
 } from "./mcpEnvelope";
 export { vernotFetch, withVernotA2A, SIGNER_HEADERS as A2A_SIGNER_HEADERS } from "./wrap/a2a";
-export { vernotCallbacks } from "./wrap/langchain";
-export { withVernotAgents } from "./wrap/openaiAgents";
+export { vernotCallbacks, TOOL_CALL_ID_META_KEY, LC_RUN_ID_META_KEY, LC_PARENT_RUN_ID_META_KEY, LC_TRACE_ID_META_KEY } from "./wrap/langchain";
+export type { VernotLangChainHandler, LangChainVernotOptions } from "./wrap/langchain";
+export { withVernotAgents, flushAgentsReceiptSpans, OPENAI_TRACE_ID_META_KEY, OPENAI_SPAN_ID_META_KEY, type AgentsTracingLike } from "./wrap/openaiAgents";
+export { vernotGeminiTool, runGeminiFunctionCalls, flushGeminiReceiptSpans, GEMINI_CALL_ID_META_KEY } from "./wrap/gemini";
+export type { GeminiFunctionCallLike, GeminiFunctionResponsePart, GeminiCallableToolLike, GeminiFunction, GeminiFunctionsTool, GeminiTraceOptions } from "./wrap/gemini";
+export { vernotMastraTools, flushMastraReceiptSpans, MASTRA_AGENT_META_KEY, MASTRA_RUN_META_KEY } from "./wrap/mastra";
+export type { MastraToolLike, MastraSpanLike, MastraTraceOptions } from "./wrap/mastra";
 export { vernotTools } from "./wrap/vercelAi";
+export { vernotClaudeTools, runClaudeToolUse, flushClaudeReceiptSpans, TOOL_USE_ID_META_KEY, CLAUDE_SESSION_META_KEY } from "./wrap/anthropic";
+export type { ClaudeToolUseLike, ClaudeRunnableToolLike, ClaudeTraceOptions, ClaudeToolResult } from "./wrap/anthropic";
+export { stampRecord, verifyRecord, resolveScope, stampScopeAllows, SCOPE_PRESETS, SCOPE_ITEMS, DEFAULT_SCOPE, RECORD_MAX_ITEMS } from "./record";
+export type { RecordItem, RecordKind, RecordFile, RecordBundle, RecordManifest, StampScope, ScopeItem, ScopePreset, ResolvedScope, StampRecordOptions, StampRecordResult, VerifyRecordOptions, RecordReport } from "./record";
 export { Trail, verifyTrail, parseTrail, redactTrail, valueDigest, checkValueDigest, SALTED_DIGEST, StampFailedError } from "./trail";
 export type { TrailRecord, TrailReport, TrailOptions, StampMode, VerifyTrailOptions, ValueDigestVerdict } from "./trail";
 export { canonicalJ, isCanonicalJ, parseJ } from "./canonicalJ";
@@ -32,7 +41,19 @@ export type { OwnerCheck, OwnerDoc } from "./ownerDomain";
 export { signBatch, verifyBatchMessage, StreamSigner, StreamReceiver, streamStampWires } from "./batchStream";
 export type { BatchResult, StreamStep } from "./batchStream";
 export { Stamper, memoryStampStore, STAMP_MANY_MAX } from "./stampQueue";
+export { ephemeralStamper } from "./ephemeralStamper";
+// OpenTelemetry link (optional): trace ids in signed metadata, receipt ids on the active span.
+export { readTraceContext, traceMetadata, parseTraceparent, stampTraced, recordStampOnSpan, receiptFacts, emitApprovalHoldSpan, setOtelApi, loadOtelApi, TRACE_ID_META_KEY, SPAN_ID_META_KEY } from "./otel";
+export type { TraceContext, PolicyDecision, StampTracedOptions, OtelApiLike, OtelSpanLike } from "./otel";
+export type { Ephemeral, EphemeralOptions } from "./ephemeralStamper";
 export { blindStampRequest, parseBlindRequest, isBlindRequest, checkBlindRequest, BLIND_RULE_SET } from "./receipts/blind";
+// Receipt links: share a stamped record with anyone; they check it and acknowledge it for free on vernot.dev/r/.
+export {
+  createReceiptLink, readReceiptLink, acknowledgeReceiptLink, listReceiptLinks, deleteReceiptLink, receiptLinkUrl, parseLinkFragment,
+  verifyAckWebhook, readAckWebhook, RECEIPT_LINK_PAGE, RECEIPT_LINK_DEFAULT_DAYS, RECEIPT_LINK_MAX_DAYS, ACK_WEBHOOK_TYPE,
+  type CreateReceiptLinkOptions, type CreatedReceiptLink, type ReceiptLinkPayload, type ReadAck, type ListedReceiptLink, type AckWebhookBody,
+} from "./receipts/link";
+export { receiptLinkFooter, type ReceiptLinkFooter } from "./receipts/linkFooter";
 export { formatReceiptHeader, parseReceiptHeader, pointerFor, RECEIPT_HEADER, type ReceiptPointer } from "./receipts/receiptHeader";
 // Receipt and log proof checks (spec 10.4): what the docs and the Python kit call verifyReceipt and friends.
 export {

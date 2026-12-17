@@ -1,0 +1,19 @@
+{
+  "title": "从 SDK 的 before_call 钩子到网关 sidecar：何时迁移",
+  "seoTitle": "VERNOT before_call 钩子与网关 sidecar：智能体何时需要暂缓、审批、停止和回滚",
+  "description": "先用免费 SDK 和它的 before_call 钩子。需要暂缓、审批、紧急停止开关或回滚时，再迁移到网关 sidecar。哪些保持不变，哪些需要更改。",
+  "summary": "从在应用中签名，到在网关中强制执行的一条简短路径。",
+  "tldr": "<p>先从 SDK 开始：为每次工具调用签名和盖戳，并用 <code>before_call(name, args)</code> 通过您自己的代码拒绝某个调用。当您需要暂缓、签名审批、紧急停止开关或回滚时，把强制执行迁移到网关 sidecar。这些管控只存在于网关中，不在 SDK 里。迁移改变的是智能体把调用发到哪里；您的密钥和戳记都会沿用。</p>",
+  "body": "\n<h2>1. 从 SDK 开始</h2>\n<p>安装适用于您框架的封装层，并为每个调用签名。对于几行就能写出的规则，例如按名称拒绝某个工具，请使用 <code>before_call</code>。</p>\n<h2>2. 在观察模式下运行 sidecar</h2>\n<p>从 <b>Agent controls</b>、<b>Get the sidecar</b> 下载它，用 <code>watch</code> 预设启动，并让一个智能体经由它路由。观察模式只做出判断并记录，不拦截任何东西，所以您能看到这些管控会做什么。</p>\n<h2>3. 让智能体指向网关</h2>\n<p>智能体连接到 sidecar 上的 <code>/out/&lt;route&gt;</code>，并带上它的令牌和一个 <code>vernot-session</code> 请求头。保持静态请求头的 MCP 客户端，也可以改为把会话和审批 id 放在 <code>params._meta</code> 中发送。</p>\n<h2>4. 切换到强制执行</h2>\n<p>更改预设，按作用类别列出您的工具，指定审批人，并用 <code>vernot-gateway revoke</code> 测试一次停止。核心管控包含在每个套餐中。回滚适配器、自有密钥和 API 签名是付费部分。</p>\n<h2>限制</h2>\n<ul>\n<li>除非您设置 <code>undo.rollback</code>，否则回退是关闭的，并且只覆盖经由 sidecar 路由的、受支持的 GitHub、Slack、Linear 和 HubSpot 写操作（Postgres 需要写代码）。暂缓时间为 10 到 60 秒。没有一键撤销。</li>\n<li>绕过网关的调用不受控制。</li>\n<li>仅有内部评审，暂无外部审计。</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">获取 sidecar</a></p>",
+  "faq": [
+    [
+      "before_call 能暂缓一个调用以等待审批吗？",
+      "不能。它运行的是您自己的代码，可以通过抛出异常或返回拒绝来拒绝调用。暂缓、审批、紧急停止和回滚是网关的功能。"
+    ],
+    [
+      "有没有从 before_call 到 sidecar 的现成适配器？",
+      "没有。目前您需要让智能体或它的工具指向 sidecar 的 /out 路由。不要指望 before_call 替您调用 sidecar。"
+    ]
+  ],
+  "src": "522bb7ba7277"
+}

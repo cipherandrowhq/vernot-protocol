@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Ștampilați un mesaj dintr-un lot sau flux",
+  "seoTitle": "Ștampilarea unui mesaj dintr-un lot sau flux VERNOT: stamp wire, stampMany și cât costă fiecare mesaj",
+  "description": "VERNOT 0.3.0 poate ștampila un mesaj dintr-un lot (NB) sau flux (NS) ca pe o chitanță separată. Cum este atestat un cadru de flux, care nu are semnătură proprie, și cum îl trimit stampMany și stamp_many.",
+  "summary": "Un mesaj dintr-un lot stă deja singur. Un cadru de flux are nevoie de un stamp wire care poartă lanțul semnat de un punct de control.",
+  "tldr": "<p>O chitanță acoperă un mesaj. Un mesaj dintr-un lot (NB) este un singur wire autonom, deci se ștampilează ca oricare altul. Un cadru de flux (NS) nu are semnătură proprie, doar lanțul de hash-uri pe care îl semnează un punct de control ulterior, așa că expeditorul construiește un stamp wire de flux (<code>0x15 0x04</code>) care poartă punctul de control, valoarea lanțului dinaintea cadrului, cadrul și hash-urile cadrelor de după el. Atestatorul verifică lanțul față de semnătura punctului de control. <code>stampMany</code> (TypeScript) și <code>stamp_many</code> (Python) trimit până la 100 de wire-uri pe cerere. Fiecare mesaj înregistrat în jurnal este o ștampilă facturată.</p>",
+  "body": "\n<h2>De ce un cadru de flux are nevoie de propriul wire</h2>\n<p>Un mesaj dintr-un lot (NB) poartă antetul, calea de includere, semnătura lotului și corpul, deci stă singur și este atestat ca orice wire. Un cadru de flux (NS) nu. Nu are semnătură proprie, doar lanțul de hash-uri pe care îl semnează un punct de control ulterior.</p>\n<p>Ca să ștampileze un cadru, expeditorul construiește un stamp wire de flux, <code>0x15 0x04</code>: punctul de control semnat, indexul cadrului, valoarea lanțului dinaintea lui, corpul cadrului și SHA-256 al fiecărui cadru următor până la numărul de cadre din punctul de control. Un cadru este acoperit de primul punct de control aflat la el sau după el.</p>\n\n<h2>Ce verifică atestatorul</h2>\n<ol>\n<li>Cheia este ML-DSA-44, iar înregistrarea ei listează <code>NS</code> printre formate.</li>\n<li>SHA-256 al cheii publice este egal cu id-ul cheii din punctul de control.</li>\n<li>Semnătura punctului de control se verifică.</li>\n<li>Lanțul, recalculat din valoarea dinaintea cadrului și din hash-urile ulterioare, este egal cu lanțul din punctul de control.</li>\n<li>Cadrul se decodifică, nu este un tip de acțiune, iar ora lui nu este mai devreme de începutul fluxului minus 30 de secunde.</li>\n</ol>\n<p>Schimbați cadrul, indexul lui, un cadru ulterior sau punctul de control și lanțul sau semnătura eșuează. Chitanța înregistrează istoria, nu permisiunea de a acționa: nu rulează verificările de reluare și nici starea fluxului.</p>\n\n<h2>Trimiteți-le</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Până la 100 de wire-uri merg într-o singură cerere, iar mai multe merg ca mai multe cereri, în ordine, oprindu-se la prima care nu este ștampilată. Fiecare mesaj nou este o ștampilă, iar repetarea unui mesaj pe care VERNOT Cloud l-a ștampilat deja returnează chitanța originală.</p>\n\n<h2>Limite</h2>\n<ul>\n<li><code>stamp-many</code> este o rută VERNOT Cloud. Codul deschis construiește wire-urile și nu verifică nimic despre facturare.</li>\n<li>Păstrați wire-urile pe care le ștampilați. O chitanță conține un hash, iar o ștampilă de flux se poate verifica doar cu cadrul.</li>\n<li>Vectorii de test sunt în <code>test-vectors/vernot-stream-stamp.json</code>. Specificația este secțiunea 10.4.4, care este încă o schiță.</li>\n</ul>\n<p>Mai mult: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">ce dovedește o ștampilă</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">ștampilare fără a bloca agentul</a>.</p>",
+  "faq": [
+    [
+      "Un lot primește o chitanță sau câte una pe mesaj?",
+      "Câte una pe mesaj. Fiecare mesaj al unui lot sau flux pe care îl ștampilați este o chitanță separată, iar fiecare mesaj înregistrat în jurnal este o ștampilă facturată."
+    ],
+    [
+      "De ce are nevoie un cadru de flux de un wire special?",
+      "Un cadru nu are semnătură proprie. Autoritatea lui este lanțul de hash-uri pe care îl acoperă un punct de control semnat ulterior. Stamp wire-ul poartă punctul de control și lanțul, ca atestatorul să poată verifica cadrul fără restul fluxului."
+    ],
+    [
+      "Câte cadre poate acoperi un stamp wire?",
+      "Indexul cadrului și numărul de cadre din punctul de control pot diferi cu cel mult 256, care este limita cadrelor în așteptare a formatului de flux."
+    ],
+    [
+      "Ce se întâmplă dacă un wire din cerere este greșit?",
+      "Întreaga cerere se verifică mai întâi. Un wire greșit sau o limită lunară rămasă prea mică pentru toate refuză cererea și nimic nu se ștampilează."
+    ],
+    [
+      "Este stampMany pus în coadă în fundal?",
+      "Nu. Dacă VERNOT Cloud este indisponibil, raportează că este indisponibil, iar dumneavoastră trimiteți din nou aceleași wire-uri."
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "d62cf7d34a0f",
+  "title": "VERNOTs ML-DSA-44 und ML-KEM-768 bestehen die NIST-ACVP-Demo-Testvektoren",
+  "seoTitle": "VERNOT ML-DSA-44 und ML-KEM-768 bestehen NIST-ACVP-Testvektoren (Demo-Server): was das bedeutet und was nicht",
+  "description": "Wir haben VERNOTs ML-DSA-44 und ML-KEM-768 über den ACVP-Demo-Server des NIST laufen lassen: 267 Fälle, keine Fehler. Was der Lauf abdeckte und warum er keine FIPS-Validierung ist.",
+  "summary": "Ein Testlauf mit den eigenen Vektoren des NIST. Er ist informell: kein CAVP-Zertifikat und keine FIPS-140-3-Validierung.",
+  "tldr": "<p>Am 8. Dezember 2026 haben wir den ML-DSA-44- und ML-KEM-768-Code von VERNOT gegen den ACVP-Demo-Server des NIST laufen lassen. ML-DSA-44-Schlüsselerzeugung, Signaturerzeugung und Signaturprüfung sowie ML-KEM-768-Schlüsselerzeugung und Kapselung/Entkapselung bestanden alle: 267 Testfälle, 0 Fehler. VERNOT besteht NIST-ACVP-Testvektoren auf dem Demo-Server. Das ist weder ein Zertifikat zur Algorithmen-Validierung noch eine FIPS-140-3-Modulvalidierung, und es sagt nicht, dass das ganze Produkt validiert ist.</p>",
+  "body": "\n<h2>Was wir getestet haben</h2>\n<p>Das Automated Cryptographic Validation Protocol (ACVP) des NIST lässt eine Implementierung Testvektoren von einem Server abrufen, die Antworten berechnen und zurücksenden. Der Demo-Server ist die offene Testumgebung des NIST. Am 8. Dezember 2026 haben wir fünf Vektorsätze mit einem Testaufbau aus dem VERNOT-Repository laufen lassen:</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Algorithmus</th><th scope=\"col\">Getestet</th></tr></thead><tbody>\n<tr><td>ML-DSA-44 (FIPS 204)</td><td>Schlüsselerzeugung, Signaturerzeugung, Signaturprüfung</td></tr>\n<tr><td>ML-KEM-768 (FIPS 203)</td><td>Schlüsselerzeugung, Kapselung und Entkapselung</td></tr>\n</tbody></table></div>\n<p>Alle fünf bestanden: 267 Testfälle und keine Fehler.</p>\n\n<h2>Was es nicht ist</h2>\n<ul>\n<li>Der Demo-Server ist informell. Er stellt kein Zertifikat aus.</li>\n<li>Es ist keine CAVP-Algorithmen-Validierung und keine FIPS-140-3-Modulvalidierung. VERNOT ist nicht vom NIST zertifiziert oder validiert.</li>\n<li>Getestet wird der Algorithmus-Code im offenen SDK. Die Produktions-Signierschlüssel von VERNOT Cloud liegen in AWS KMS, das ist Code von AWS und war nicht Teil dieses Laufs.</li>\n<li>ML-DSA-65, ML-DSA-87 und HKDF waren nicht abgedeckt.</li>\n</ul>\n<p>Die Schlüsselgröße ML-DSA-44 und die Verwendung von ML-DSA überhaupt werden unter <a href=\"/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html\">was VERNOT ist</a> erklärt.</p>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, noch nicht extern auditiert.</p>",
+  "faq": [
+    [
+      "Ist VERNOT vom NIST zertifiziert?",
+      "Nein. Der Demo-Server ist eine informelle Testumgebung. Wir haben kein CAVP-Zertifikat und keine FIPS-140-3-Modulvalidierung, und wir behaupten nicht, VERNOT sei zertifiziert oder validiert."
+    ],
+    [
+      "Welche Algorithmen wurden getestet?",
+      "ML-DSA-44 (Schlüsselerzeugung, Signaturerzeugung, Signaturprüfung) und ML-KEM-768 (Schlüsselerzeugung, Kapselung und Entkapselung), in den NIST-Testrevisionen FIPS204-tr1 und FIPS203-tr1."
+    ],
+    [
+      "Deckt es Schlüssel in AWS KMS ab?",
+      "Nein. VERNOT Cloud signiert die Produktionsschlüssel mit AWS KMS, und dieses Signieren ist Code von AWS. Wir haben den Code im offenen SDK getestet."
+    ],
+    [
+      "Warum ist das wichtig?",
+      "Es zeigt, dass unsere Implementierungen für die von VERNOT verwendeten Algorithmen mit den eigenen Vektoren des NIST übereinstimmen, und der Lauf ist mit dem offenen Testaufbau wiederholbar."
+    ]
+  ]
+}

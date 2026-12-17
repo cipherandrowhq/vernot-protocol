@@ -24,7 +24,7 @@ export const SITE = {
   // Items that landed with the 0.2.0 release (approval records, model provenance). On by default; VERNOT_V020=0 hides them.
   v020: (process.env.VERNOT_V020 ?? "1") === "1",
   // Agent controls (Phase 2, paid). Same env as site/cipherandrow; its pages there also need CLOUD_OPEN=1.
-  agentControls: process.env.AGENT_CONTROLS === "1",
+  agentControls: process.env.AGENT_CONTROLS !== "0",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
@@ -37,7 +37,9 @@ export const SITE = {
   // Posts carry the draft date in preview and the launch date in the launch build.
   // The launch build must name its day: a guessed default dated every post a week ahead.
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
-  updated: "2026-12-10",
+  updated: "2026-12-17",
+  // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
+  sdkPublished: "0.3.0",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
@@ -90,6 +92,7 @@ export const CTA = { href: SITE.cloud + (SITE.cloudOpen ? "/" : "/early-access.h
 export const NAV = [
   ["/quickstart.html", "Quickstart"],
   ["/spec.html", "Specification"],
+  ...(process.env.LAUNCH_FEATURES === "0" ? [] : [["/gateway.html", "Gateway"]]),
   ["/checker.html", "Checker"],
   ["/blog/index.html", "Blog"],
   ["/extensions.html", "Extensions"],

@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Od haka before_call w SDK do sidecara bramki: kiedy przejść",
+  "seoTitle": "Hak before_call VERNOT czy sidecar bramki: kiedy agent potrzebuje wstrzymań, zatwierdzeń, wyłącznika i wycofania zmian",
+  "description": "Zacznij od darmowego SDK i jego haka before_call. Przejdź na sidecar bramki, gdy potrzebujesz wstrzymań, zatwierdzeń, wyłącznika awaryjnego lub wycofania zmian. Co zostaje takie samo, a co zmieniasz.",
+  "summary": "Krótka droga od podpisywania w aplikacji do egzekwowania w bramce.",
+  "tldr": "<p>Zacznij w SDK: podpisuj i stempluj każde wywołanie narzędzia, a <code>before_call(name, args)</code> użyj do odrzucenia wywołania własnym kodem. Gdy potrzebujesz wstrzymań, podpisanych zatwierdzeń, wyłącznika awaryjnego lub wycofania zmian, przenieś egzekwowanie do sidecara bramki. Te kontrole istnieją tylko w bramce, nie w SDK. Przejście zmienia to, dokąd agent wysyła wywołania; Twoje klucze i stemple zostają.</p>",
+  "body": "\n<h2>1. Zacznij od SDK</h2>\n<p>Zainstaluj wrapper dla swojego frameworka i podpisuj każde wywołanie. Hak <code>before_call</code> stosuj do reguł, które da się napisać w kilku wierszach, na przykład odrzucenia narzędzia po nazwie.</p>\n<h2>2. Uruchom sidecar w trybie watch</h2>\n<p>Pobierz go z <b>Agent controls</b>, <b>Get the sidecar</b>, uruchom z presetem <code>watch</code> i przepuść przez niego jednego agenta. Watch decyduje i zapisuje, ale niczego nie blokuje, więc widzisz, co kontrole by zrobiły.</p>\n<h2>3. Skieruj agenta na bramkę</h2>\n<p>Agent łączy się z <code>/out/&lt;route&gt;</code> na sidecarze ze swoim tokenem i nagłówkiem <code>vernot-session</code>. Klient MCP, który trzyma statyczne nagłówki, może zamiast tego wysłać sesję i identyfikator zatwierdzenia w <code>params._meta</code>.</p>\n<h2>4. Przełącz na enforce</h2>\n<p>Zmień preset, wypisz swoje narzędzia według klasy skutków, wskaż osoby zatwierdzające i przetestuj wyłączenie poleceniem <code>vernot-gateway revoke</code>. Podstawowe kontrole są w każdym planie. Płatne są adaptery rollbacku, własne klucze i podpisywanie przez API.</p>\n<h2>Ograniczenia</h2>\n<ul>\n<li>Przewijanie jest wyłączone, dopóki nie ustawisz <code>undo.rollback</code>, i obejmuje tylko obsługiwane zapisy GitHub, Slack, Linear i HubSpot kierowane przez sidecar (Postgres w kodzie). Wstrzymanie trwa od 10 do 60 sekund. Nie ma cofania jednym kliknięciem.</li>\n<li>Wywołania, które omijają bramkę, nie są kontrolowane.</li>\n<li>Tylko przeglądy wewnętrzne, jeszcze bez audytu zewnętrznego.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Pobierz sidecar</a></p>",
+  "faq": [
+    [
+      "Czy before_call może wstrzymać wywołanie do zatwierdzenia?",
+      "Nie. Uruchamia Twój własny kod i może odrzucić wywołanie przez zgłoszenie wyjątku lub zwrócenie odmowy. Wstrzymania, zatwierdzenia, wyłącznik i wycofanie zmian to funkcje bramki."
+    ],
+    [
+      "Czy jest gotowy adapter z before_call do sidecara?",
+      "Nie. Dziś kierujesz agenta lub jego narzędzie na trasę /out sidecara. Nie oczekuj, że before_call wywoła sidecar za Ciebie."
+    ]
+  ]
+}

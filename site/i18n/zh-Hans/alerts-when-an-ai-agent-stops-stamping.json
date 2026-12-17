@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "智能体停止盖戳时收到提醒",
+  "seoTitle": "AI 智能体停止签名或盖戳时的告警 | VERNOT Cloud",
+  "description": "VERNOT Cloud 显示每个 API 密钥、网关和 SIEM 目标的状态，在其中任何一个沉默、失败或即将过期时，通过电子邮件、webhook、Slack 或 SIEM 向您告警。",
+  "summary": "VERNOT 集成的健康页面，以及出问题时的告警，让回执中的无声缺口不再是意外。",
+  "tldr": "<p>如果智能体不再发送戳记请求，不会有任何报错：回执只是停了。VERNOT Cloud 现在有一个集成健康（Integration health）页面，列出每个 API 密钥、智能体控制网关和 SIEM 目标及其状态，并提供一组告警：密钥沉默、戳记被拒绝、密钥即将过期、SIEM 投递失败、网关停止上报。告警会发送到电子邮件、签名的 webhook、Slack 或您的 SIEM，问题开始时发一次，恢复时再发一次。检查每小时运行一次，因此它不是实时呼叫器。所有人都可以查看该页面并发送测试邮件；保存规则和渠道则适用于按量付费和 Enterprise。</p>",
+  "body": "\n<h2>悄无声息的故障</h2>\n<p>签名记录只有持续生成才有用。智能体的密钥过期、某次部署丢了环境变量，或网关宕机时，智能体通常仍会继续运行。停下来的是记录。等到有人索要上周二的回执时，您才会发现。</p>\n<h2>页面显示什么</h2>\n<p>VERNOT Cloud 控制台中的<strong>Integration health</strong>页面为每个 API 密钥、每个智能体控制网关和您的 SIEM 目标各列一行，显示状态（正常、沉默、失败、尚未使用或已吊销）、最后一次看到的时间，以及我们看到的情况。</p>\n<h2>告警内容</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">告警</th><th scope=\"col\">触发条件</th><th scope=\"col\">默认值</th></tr></thead><tbody>\n<tr><td>密钥沉默</td><td>曾盖过戳的密钥在设定时间内没有再盖戳</td><td>24 小时</td></tr>\n<tr><td>戳记被拒绝</td><td>最近两小时内拒绝比例超过设定值，且戳记数达到 20 个或以上</td><td>20%</td></tr>\n<tr><td>密钥即将过期</td><td>曾盖过戳的密钥将在设定天数内过期，或已经过期</td><td>7 天</td></tr>\n<tr><td>SIEM 投递失败</td><td>最近一个审计事件未能送达</td><td>开启</td></tr>\n<tr><td>网关停止上报</td><td>智能体控制网关在设定时间内没有上报</td><td>6 小时</td></tr>\n</tbody></table></div>\n<h2>告警发往何处</h2>\n<p>可发送到账户所有者和管理员的电子邮件、任意 https URL 的 JSON POST、Slack incoming webhook，或以审计事件的形式发送到您的 SIEM。问题开始时您会收到一条消息，恢复时再收到一条，而不是每小时一条。每个渠道都有测试按钮，可发送示例。</p>\n<p>webhook 带有签名，方便您确认它来自我们：</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>正文为 JSON，包含 <code>type</code>、<code>company_id</code>、<code>at</code>、问题列表 <code>new</code> 和已恢复列表 <code>recovered</code>。</p>\n<h2>方案</h2>\n<p>每个账户（包括免费账户）都能看到该页面，并可以给自己发送测试邮件，让您先看到它是如何工作的。保存告警规则以及使用 webhook、Slack 和 SIEM 渠道，适用于按量付费和 Enterprise。详情：<a href=\"https://cipherandrow.com/integration-health.html\">VERNOT Cloud 的集成健康</a>。</p>\n<h2>它不做什么</h2>\n<ul>\n<li>它不是实时呼叫器。检查每小时运行一次。</li>\n<li>它只监视盖戳、网关上报和 SIEM 投递是否持续到达，不会判断您的智能体说了什么或做了什么。</li>\n<li>API 密钥在盖过戳之后才会被监视。从未盖过戳的密钥显示为尚未使用。</li>\n<li>网关版本过旧的检查尚未实现。</li>\n</ul>\n<p class=\"small\">VERNOT 尚未达到 1.0，仅经过内部审查，尚无外部审计。</p>",
+  "faq": [
+    [
+      "它会针对哪些问题告警？",
+      "曾盖过戳的密钥沉默达到设定的小时数；密钥被拒绝的戳记超过其最近两小时的设定百分比（至少 20 个戳记）；密钥将在设定天数内过期或已经过期；最近一次 SIEM 投递失败；智能体控制网关在设定的小时数内没有上报。每一项都有开关和阈值。"
+    ],
+    [
+      "它是实时的吗？",
+      "不是。检查每小时运行一次，因此告警大约会在一小时内到达。密钥的活动最多每 10 分钟记录一次，所以页面上的时间可能略有滞后。"
+    ],
+    [
+      "谁会收到电子邮件？",
+      "账户的所有者和管理员。只有所有者和管理员可以更改告警设置。"
+    ],
+    [
+      "如何验证 webhook？",
+      "每次调用都带有 X-Vernot-Signature: sha256=，后面是请求正文的 HMAC-SHA256，密钥为保存 webhook 时只显示一次的签名密钥。"
+    ],
+    [
+      "它不做什么？",
+      "它不判断智能体说了什么或做了什么，只看盖戳、网关上报和 SIEM 投递是否持续到达。密钥在盖过戳之后才会被监视。目前还没有网关版本检查。"
+    ]
+  ]
+}

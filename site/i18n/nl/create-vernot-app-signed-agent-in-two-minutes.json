@@ -1,0 +1,27 @@
+{
+  "src": "ff0d65f73849",
+  "title": "Een ondertekende agent in twee minuten: npx create-vernot-app",
+  "seoTitle": "npx create-vernot-app: een werkende VERNOT-agent met één commando, TypeScript of Python",
+  "description": "Eén commando maakt een kleine agent die een tool call, het resultaat en een sluitend record ondertekent met ML-DSA-44, het spoor offline controleert met alleen de publieke sleutel en een kopie met één gewijzigde waarde weigert. Geen account nodig.",
+  "summary": "Eén commando, één npm start, en u hebt een ondertekend, gecontroleerd agentspoor op uw machine.",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> schrijft een klein TypeScript-project (voeg <code>--python</code> toe voor Python). <code>npm start</code> maakt een sleutel voor de agent, ondertekent een tool call, het resultaat en een sluitend record, controleert het spoor offline met alleen de publieke sleutel en laat zien dat een kopie met één gewijzigd bedrag wordt geweigerd. Er is geen account en geen API key nodig. Met een gratis sandbox-sleutel stempelt het ook elk record met VERNOT Cloud.</p>",
+  "body": "\n<h2>Draai het</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>Wat u ziet:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>Wat de starter laat zien</h2>\n<ul>\n<li>Een sleutel die bij de eerste run wordt gemaakt en voor de volgende bewaard blijft.</li>\n<li>Een spoor van drie ondertekende records: de tool call, het resultaat en een sluitend record, zodat een ingekorte kopie wordt geweigerd.</li>\n<li>Een offline controle met alleen de publieke sleutel, zoals een partner of auditor die zou uitvoeren.</li>\n<li>Eén gewijzigde waarde die wordt betrapt.</li>\n</ul>\n<p>Pas de tool call in <code>agent.ts</code> (of <code>agent.py</code>) aan en draai opnieuw. Zet <code>VERNOT_API_KEY</code> op een <a href=\"https://cipherandrow.com/early-access.html\">gratis sandbox-sleutel</a> en de starter registreert de sleutel van de agent en stempelt elk record, zodat u een gehost receipt ziet.</p>\n<p>Verder: <a href=\"/quickstart.html\">quickstart</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">framework-wrappers</a> · <a href=\"/receipts.html\">receipt viewer</a>.</p>",
+  "faq": [
+    [
+      "Heb ik een account nodig?",
+      "Nee. Ondertekenen en controleren draaien op uw machine. Een sandbox-sleutel is alleen nodig voor gehoste stempels."
+    ],
+    [
+      "Wat installeert het?",
+      "De VERNOT SDK en verder niets. De sleutel van de agent staat in .vernot/identity.json."
+    ],
+    [
+      "Kan ik het proberen zonder iets te installeren?",
+      "Ja. De TypeScript-starter draait in StackBlitz en GitHub Codespaces vanaf de quickstart-pagina."
+    ],
+    [
+      "Is het open source?",
+      "Ja, Apache 2.0."
+    ]
+  ]
+}

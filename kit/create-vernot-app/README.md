@@ -18,7 +18,11 @@ ignored). Nothing to copy or paste. Or set `VERNOT_API_KEY` yourself. Free sandb
 https://cipherandrow.com/early-access.html?want=sandbox
 
 Options: `--python` for the Python starter, `--no-install` to write the files only, `--offline`
-to skip the browser sign in.
+to skip the browser sign in, `--no-browser` to print the link instead of opening it.
+
+An agent setting this up for a person: `npx create-vernot-app my-agent --email pat@acme.com --login`
+emails them a sign up link, then prints the sign in code. They click the link, type the code and
+press Approve; the key lands in `.vernot/api-key`. The agent never sees a password or pays.
 
 Try it in the browser: the TypeScript starter runs on StackBlitz and in GitHub Codespaces from
 https://vernot.dev/quickstart.html.

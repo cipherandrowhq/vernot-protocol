@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Vom before_call-Hook des SDK zum Gateway-Sidecar: wann Sie wechseln",
+  "seoTitle": "VERNOT before_call-Hook oder Gateway-Sidecar: wann Ihr Agent Halte, Freigaben, Kill und Rollback braucht",
+  "description": "Starten Sie mit dem kostenlosen SDK und seinem before_call-Hook. Wechseln Sie zum Gateway-Sidecar, wenn Sie Halte, Freigaben, einen Kill Switch oder Rollback brauchen. Was gleich bleibt und was Sie ändern.",
+  "summary": "Ein kurzer Weg vom Signieren in Ihrer App zum Durchsetzen in einem Gateway.",
+  "tldr": "<p>Starten Sie im SDK: Signieren und stempeln Sie jeden Tool-Aufruf und lehnen Sie mit <code>before_call(name, args)</code> einen Aufruf mit Ihrem eigenen Code ab. Wenn Sie Halte, signierte Freigaben, einen Kill Switch oder Rollback brauchen, verlegen Sie die Durchsetzung in den Gateway-Sidecar. Diese Controls gibt es nur im Gateway, nicht im SDK. Der Wechsel ändert, wohin der Agent seine Aufrufe sendet; Ihre Schlüssel und Ihre Stempel bleiben erhalten.</p>",
+  "body": "\n<h2>1. Mit dem SDK beginnen</h2>\n<p>Installieren Sie den Wrapper für Ihr Framework und signieren Sie jeden Aufruf. Nutzen Sie <code>before_call</code> für Regeln, die sich in wenigen Zeilen schreiben lassen, etwa ein Tool nach Namen abzulehnen.</p>\n<h2>2. Den Sidecar im Watch-Modus betreiben</h2>\n<p>Laden Sie ihn unter <b>Agent controls</b>, <b>Get the sidecar</b> herunter, starten Sie ihn mit dem Preset <code>watch</code> und leiten Sie einen Agenten darüber. Watch entscheidet und zeichnet auf, blockiert aber nichts, sodass Sie sehen, was die Controls tun würden.</p>\n<h2>3. Den Agenten auf das Gateway richten</h2>\n<p>Der Agent verbindet sich mit <code>/out/&lt;route&gt;</code> am Sidecar mit seinem Token und einem Header <code>vernot-session</code>. Ein MCP-Client, der statische Header behält, kann Sitzung und Freigabe-ID stattdessen in <code>params._meta</code> senden.</p>\n<h2>4. Auf Enforce umschalten</h2>\n<p>Ändern Sie das Preset, listen Sie Ihre Tools nach Effektklasse, benennen Sie die Freigebenden und testen Sie einen Kill mit <code>vernot-gateway revoke</code>. Die Kern-Controls sind in jedem Plan enthalten. Rollback-Adapter, eigene Schlüssel und API-Signierung sind die kostenpflichtigen Teile.</p>\n<h2>Grenzen</h2>\n<ul>\n<li>Rewind ist aus, solange Sie <code>undo.rollback</code> nicht setzen, und deckt nur unterstützte Schreibaktionen für GitHub, Slack, Linear und HubSpot ab, die über den Sidecar laufen (Postgres im Code). Der Halt dauert 10 bis 60 Sekunden. Kein Ein-Klick-Undo.</li>\n<li>Aufrufe, die das Gateway umgehen, werden nicht kontrolliert.</li>\n<li>Nur interne Reviews, noch kein externes Audit.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Sidecar herunterladen</a></p>",
+  "faq": [
+    [
+      "Kann before_call einen Aufruf zur Freigabe zurückhalten?",
+      "Nein. Es führt Ihren eigenen Code aus und kann einen Aufruf durch eine Exception oder Rückgabe einer Ablehnung verweigern. Halte, Freigaben, Kill und Rollback sind Gateway-Funktionen."
+    ],
+    [
+      "Gibt es einen fertigen Adapter von before_call zum Sidecar?",
+      "Nein. Heute richten Sie den Agenten oder sein Tool auf die /out-Route des Sidecars. Erwarten Sie nicht, dass before_call den Sidecar für Sie aufruft."
+    ]
+  ]
+}

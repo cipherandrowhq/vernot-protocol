@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Fără limită de stocare pentru jurnalul de chitanțe",
+  "seoTitle": "Jurnalul de chitanțe VERNOT Cloud: fără plafon de stocare, chitanțe păstrate cel puțin 7 ani",
+  "description": "Jurnalul de chitanțe al VERNOT Cloud nu mai are plafon de stocare. Chitanțele și dovezile lor continuă să funcționeze și sunt păstrate cel puțin 7 ani. O repetare a aceluiași mesaj în 7 zile returnează aceeași chitanță și nu este facturată.",
+  "summary": "Ștampilați cât aveți nevoie. Fiecare chitanță rămâne demonstrabilă 7 ani.",
+  "tldr": "<p>Jurnalul de chitanțe din spatele VERNOT Cloud nu mai are plafon de stocare. Nimic nu se schimbă în API sau în SDK-uri: chitanțele, dovezile de includere și checkpoint-urile funcționează ca înainte, iar chitanțele sunt păstrate cel puțin 7 ani. Un lucru poate fi observat: trimiterea din nou a aceluiași mesaj semnat în 7 zile returnează aceeași chitanță și nu este facturată. După 7 zile este ștampilat din nou ca o ștampilă nouă, facturată.</p>",
+  "body": "\n<h2>Ce s-a schimbat</h2>\n<p>Jurnalul își ținea arborele într-un singur loc, cu dimensiune fixă. Acum stochează arborele în dale, în stocare de obiecte, cu întreținere orară, deci poate continua să crească. Checkpoint-urile, dovezile de includere și dovezile de consistență sunt calculate la fel, așa că chitanțele pe care le dețineți deja continuă să se verifice.</p>\n<h2>Repetări</h2>\n<p>Un wire ștampilat de două ori în 7 zile primește chitanța originală, nu o a doua intrare, și se numără o singură dată.</p>\n<p>Mai multe: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">ancorare orară</a> · <a href=\"https://cipherandrow.com/pricing.html\">prețuri</a>.</p>",
+  "faq": [
+    [
+      "Trebuie să schimb ceva?",
+      "Nu. API-ul și SDK-urile sunt aceleași."
+    ],
+    [
+      "Cât timp sunt păstrate chitanțele?",
+      "Cel puțin 7 ani."
+    ],
+    [
+      "Ce se întâmplă dacă trimit același mesaj de două ori?",
+      "În 7 zile primiți înapoi aceeași chitanță și nu este facturată. După aceea este o ștampilă nouă."
+    ]
+  ]
+}

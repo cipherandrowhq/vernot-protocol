@@ -19,8 +19,8 @@ from .verify import COMPOSITE, ML_DSA_44
 
 __all__ = ["default_identity_path", "load_or_create_identity"]
 
-# ML-DSA (FIPS 204) keygen takes a 32 byte seed at every level.
-_SEED_SIZE = {ML_DSA_44: 32, COMPOSITE: 64, **{a: 32 for a in LEVELS}}
+# ML-DSA (FIPS 204) keygen takes a 32 byte seed at every level; SLH-DSA-SHAKE-128f takes 48.
+_SEED_SIZE = {ML_DSA_44: 32, COMPOSITE: 64, **{a: (48 if a == "SLH-DSA-SHAKE-128f" else 32) for a in LEVELS}}
 
 
 def default_identity_path() -> Path:
@@ -40,12 +40,12 @@ def _load(p: Path) -> Identity:
 
 def load_or_create_identity(path: Optional[Union[str, Path]] = None, hybrid: bool = False, alg: str = ML_DSA_44) -> Identity:
     """The identity in `path`, made and saved there on first use. `hybrid` and `alg` only apply when it
-    is made: alg="ML-DSA-65" or "ML-DSA-87" makes an optional higher-level key (spec 8.8)."""
+    is made: alg="ML-DSA-65", "ML-DSA-87" or "SLH-DSA-SHAKE-128f" makes an optional higher-level or hash-based key (spec 8.8, 8.9)."""
     p = Path(path) if path else default_identity_path()
     if p.exists():
         return _load(p)
     p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    seed = os.urandom(64 if hybrid else 32)
+    seed = os.urandom(64 if hybrid else 48 if alg == "SLH-DSA-SHAKE-128f" else 32)
     idt = create_identity(hybrid, seed, alg)
     body = json.dumps({"vernot_identity": 1, "alg": idt.alg, "key_id": idt.key_id, "seed": seed.hex()})
     try:

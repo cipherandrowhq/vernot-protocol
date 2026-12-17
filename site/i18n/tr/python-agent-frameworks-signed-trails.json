@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen ve Vercel AI SDK için imzalı izler",
+  "seoTitle": "OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen ve Vercel AI SDK'da yapay zekâ ajanı araç çağrılarını imzalayın",
+  "description": "Çerçeve başına tek satır: her araç çağrısı, araç sonucu ve nihai yanıt ajanın ML-DSA-44 anahtarıyla imzalanır, zincirlenir ve isteğe bağlı damgalanır. OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen ve LangChain için Python sarmalayıcıları; Vercel AI SDK için TypeScript.",
+  "summary": "Çerçevenizi koruyun. Tek satır ekleyin ve her araç çağrısı imzalansın.",
+  "tldr": "<p>VERNOT 0.2.0'dan itibaren Python SDK'sında OpenAI Agents SDK, CrewAI, Google'ın Agent Development Kit'i, LlamaIndex, AutoGen ve LangChain için tek satırlık sarmalayıcılar var; TypeScript SDK'sı Vercel AI SDK'yı ekler. Her biri her araç çağrısını, araç sonucunu ve nihai yanıtı imzalı, zincirli bir iz kaydı olarak tutar. <code>stamp=\"required\"</code> ile çoğu, çağrısı damgalanamadığında bir aracın çalışmasını durdurur.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Her biri aynı imzalı iz biçimini yazar; bu yüzden herhangi bir çerçeveden gelen iz <code>verify_trail</code> ile kontrol edilir. CrewAI'nin kancaları süreç geneline uygulanır: kurulu oldukları sürece süreçteki her ekibi görürler.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>Her aracın <code>execute</code> işlevi sarılır; böylece çağrı araç çalışmadan önce imzalanır. <code>execute</code> olmayan araçlar olduğu gibi geçer.</p>\n\n<h2>Ne imzalanır</h2>\n<ul>\n<li>Her araç çağrısı ve argümanları, her sonuç veya hata, çerçevede varsa devirler ve nihai yanıt.</li>\n<li>Her kayıt bir öncekini hash ile adlandırır; böylece atlanan veya yeri değişen bir kayıt belli olur.</li>\n<li>Değerler yerine özetleri imzalamak için <code>redactable=True</code> ekleyin; <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">PII olmadan denetim</a> yazısındaki gibi.</li>\n</ul>\n<p><code>pip install vernot</code> veya <code>npx create-vernot-app my-agent --python</code> ile başlayın.</p>",
+  "faq": [
+    [
+      "Hangi çerçeveler?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 ve sonrası, LangChain ve LangGraph. TypeScript: Vercel AI SDK v5 ve sonrası, LangChain.js ve OpenAI Agents SDK."
+    ],
+    [
+      "Ajan kodumu değiştiriyor muyum?",
+      "Hayır. Her sarmalayıcı, çerçevenin zaten desteklediği bir kanca, eklenti, geri çağrı veya araç sarmalayıcısıdır."
+    ],
+    [
+      "Bir aracın çalışmasını durdurabilir mi?",
+      "Evet, AutoGen dışındaki her sarmalayıcı için stamp=\"required\" ile. AutoGen mesaj akışından kaydedilir ve bu akış bir aracı çalışmadan önce durduramaz; bunun için araç işlevlerini signed_tool ile sarın."
+    ],
+    [
+      "Bir izi nasıl kontrol ederim?",
+      "Python'da verify_trail, TypeScript'te verifyTrail; çevrimdışı, ajanın açık anahtarıyla."
+    ]
+  ]
+}

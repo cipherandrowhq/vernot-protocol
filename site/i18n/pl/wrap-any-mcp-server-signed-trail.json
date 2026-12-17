@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Opakuj dowolny serwer MCP jednym poleceniem i uzyskaj podpisany ślad",
+ "seoTitle": "Log audytowy MCP jednym poleceniem: opakuj dowolny serwer MCP podpisanym śladem",
+ "description": "Umieść jedno polecenie przed dowolnym serwerem MCP przez stdio, a każde wywołanie narzędzia i wynik trafi do podpisanego, powiązanego skrótami śladu na Twojej maszynie. Bez zmian w kodzie. Najpierw obserwuj, wymuszaj podpisy, gdy będziesz gotowy.",
+ "summary": "Bez zmian w kodzie i bez konfiguracji kluczy: podpisany zapis każdego wywołania narzędzia, lokalny podgląd, ślady do udostępnienia i opcjonalny tryb wymuszania.",
+ "tldr": "<p>Umieść <code>npx @vernotprotocol/mcp run --</code> przed poleceniem, które uruchamia dowolny serwer MCP przez stdio. Agent działa jak dotąd, a każde <code>tools/call</code> i wynik trafia do powiązanego skrótami śladu na Twojej maszynie, podpisanego algorytmem ML-DSA-44. Lokalny podgląd pokazuje ślad i sprawdza każde ogniwo. Możesz udostępnić ślad z usuniętymi wartościami. Gdy będziesz gotowy, <code>--enforce</code> odrzuca każde wywołanie narzędzia, które nie jest podpisane kluczem z Twojej listy.</p>",
+ "body": "\n<h2>Jedno polecenie</h2>\n<p>Dla Claude Code dodanie serwera plików ze śladem wygląda tak:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Inni klienci przyjmują to samo polecenie w swojej konfiguracji MCP. Klucz podpisujący powstaje przy pierwszym użyciu, a ślady trafiają do <code>~/.vernot/trails/</code> z uprawnieniami do plików tylko dla właściciela. Ślady zawierają argumenty i wyniki narzędzi, więc traktuj je jak logi z danymi.</p>\n\n<h2>Co dostajesz</h2>\n<ul>\n<li><b>Podpisany ślad.</b> Każde wywołanie i wynik, każdy rekord podpisany i powiązany z poprzednim, więc edytowany lub usunięty rekord jest widoczny.</li>\n<li><b>Podgląd.</b> <code>npx @vernotprotocol/mcp trail</code> otwiera stronę na 127.0.0.1 z wywołaniami, wynikami, błędami i czasami, informacją, które wywołania były niepodpisane, i pełnym sprawdzeniem łańcucha.</li>\n<li><b>Ślady do udostępnienia.</b> <code>export</code> zapisuje ślad z usuniętymi wartościami; <code>verify --key-id</code> sprawdza go i przypina, czyim kluczem został podpisany.</li>\n<li><b>Demo.</b> <code>npx @vernotprotocol/mcp demo</code> działa w mniej niż minutę: zmieniony argument, odwrócony bit, powtórzenie, sfałszowana odpowiedź, usunięty podpis i edytowany ślad zostają wychwycone.</li>\n</ul>\n\n<h2>Od obserwowania do wymuszania</h2>\n<p>Tryb obserwacji niczego nie blokuje. Ślad oznacza, które wywołania przyszły niepodpisane, czyli te, które tryb wymuszania by odrzucił. Gdy znikną, dodaj <code>--enforce --peers peers.json</code>: wywołanie narzędzia potrzebuje wtedy ważnego podpisu VERNOT od klucza z listy albo dostaje błąd JSON-RPC i nigdy nie dociera do serwera. Zapis powstaje przed przepuszczeniem wywołania. Jeśli trzymasz klucze w AWS KMS, <code>--kms aws:&lt;key&gt;</code> podpisuje tam.</p>\n\n<h2>Powiązane</h2>\n<p>Podpisywanie samej listy narzędzi opisuje <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Zatruwanie narzędzi MCP i rug pull</a>. O serwerach HTTP i A2A przeczytasz w <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Podpisywanie ruchu MCP i A2A</a>.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Czy muszę zmieniać kod swojego serwera lub klienta MCP?",
+   "Nie. Zmieniasz polecenie w konfiguracji MCP klienta. Nakładka stoi między klientem a serwerem przez stdio. W domyślnym trybie obserwacji przepuszcza ruch bajt w bajt."
+  ],
+  [
+   "Czyj podpis jest na śladzie?",
+   "W trybie obserwacji klucz samej nakładki, utworzony przy pierwszym uruchomieniu w ~/.vernot/identity.json. Dowodzi to, co przeszło przez nakładkę, i że ślad nie został później edytowany. Nie dowodzi, który agent wysłał każde wywołanie. Do tego agent podpisuje swoje wywołania, a Ty włączasz --enforce."
+  ],
+  [
+   "Czy mogę udostępnić ślad bez udostępniania danych?",
+   "Tak. Ślad podpisuje solony skrót SHA-256 każdego argumentu i wyniku, a wartości trzyma obok. Eksport domyślnie usuwa wartości, a podpisy nadal się sprawdzają. Sól uniemożliwia komuś potwierdzenie zgadywanej wartości względem skrótu."
+  ],
+  [
+   "Czego jeszcze nie obejmuje?",
+   "Tylko serwery stdio; serwery HTTP (Streamable) przechodzą przez bramę. tools/call i jego wynik są rejestrowane i sprawdzane, a na podpisane tools/list wraca podpisana lista; inne metody przechodzą bez podpisu. Wersja run w Pythonie (uvx) i opatrywanie rekordów śladu znacznikami w logu potwierdzeń nie są jeszcze zbudowane."
+  ]
+ ]
+}

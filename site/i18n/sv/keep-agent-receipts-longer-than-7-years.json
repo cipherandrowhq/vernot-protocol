@@ -1,0 +1,27 @@
+{
+  "src": "cf77156a3e61",
+  "title": "Spara dina AI-agentkvitton i upp till 25 år",
+  "seoTitle": "Spara kvitton för AI-agentrevision längre än 7 år: lagring i ett låst arkiv",
+  "description": "VERNOT Cloud sparar varje kvitto i minst 7 år. Enterprise-konton kan spara sina i upp till 25, i en låst arkivkopia som ingen kan radera i förtid. $2 per 1M stämplar i månaden för varje extra år.",
+  "summary": "En separat låst kopia av dina kvitton i 8 till 25 år, prissatt efter de stämplar du gör och de år du väljer.",
+  "tldr": "<p>Varje VERNOT Cloud-konto sparar sina kvitton i minst 7 år. Enterprise-konton kan höja det till valfritt helt antal år från 8 till 25. Vi kopierar dina kvitton till ett andra arkiv under lås i de år du valde. Det kostar $2 per 1M stämplar i månaden för varje år utöver 7, minst $50 i månaden, fakturerat tillsammans med dina stämplar. Låset kan inte förkortas eller tas bort i förtid, inte ens om du raderar ditt konto.</p>",
+  "body": "\n<h2>Varför mer än 7 år</h2>\n<p>Vissa poster överlever standarden på sju år: långa avtal, tvister inom finans och försäkring, reglerade branscher. Ett kvitto är bara användbart om det fortfarande finns kvar när tvisten kommer.</p>\n\n<h2>Så fungerar det</h2>\n<ul>\n<li>En ägare av ett Enterprise-konto väljer 8 till 25 år i instrumentpanelen under \"Keep receipts longer\".</li>\n<li>Varje timme kopieras nya kvitton för ditt konto till en separat arkivmapp med ett lås för de åren.</li>\n<li>Varje månad får din faktura en retentionsrad: gjorda stämplar, gånger extra år, gånger $2 per 1M, minst $50.</li>\n</ul>\n\n<h2>Vad som inte kan ångras</h2>\n<p>Ett lås som är satt för 15 år står kvar i 15 år. Om du sänker inställningen använder senare stämplar det nya antalet, och de som redan är låsta förblir låsta. Om du raderar ditt konto raderar vi det vi kan, men låsta kvitton finns kvar till sitt datum. De innehåller hashar, aldrig meddelandetext.</p>\n<p>Vanlig svenska, ännu inte granskad av en jurist.</p>\n<p class=\"small\">VERNOT är inte på 1.0 än och har bara haft interna granskningar, ingen extern revision. Det signerar med ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Vad exakt sparas längre?",
+      "Kvittoposterna för dina stämplar: hashar, nyckel-id:n, resultat och tider. Aldrig meddelandetext, namn eller e-postadresser. De kopieras till ett låst arkiv utanför vår huvudlagring."
+    ],
+    [
+      "Kan jag förkorta det senare, eller radera posterna?",
+      "Nej. Låset är ett lås i efterlevnadsläge: varken vi eller vår molnkontoägare kan ta bort posterna före datumet. Att sänka inställningen ändrar bara senare stämplar, och att radera ditt konto raderar inte låsta kvitton. Det är poängen med tjänsten."
+    ],
+    [
+      "Hur faktureras det?",
+      "En gång i månaden, tillsammans med dina stämplar, som en egen rad: stämplar gjorda den månaden, gånger åren utöver 7, gånger $2 per 1M, med ett minimum på $50 i månaden. Bara Enterprise-konton kan köpa det."
+    ],
+    [
+      "Täcker det stämplar som jag gjorde innan jag slog på det?",
+      "Nej. Det täcker stämplar som görs från den dag du sätter det. Allt sparas fortfarande i 7 år."
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Przeglądarka potwierdzeń: zobacz, co zrobił agent AI, bez kodu",
+  "seoTitle": "Przeglądarka potwierdzeń VERNOT: otwórz podpisany ślad agenta AI w przeglądarce",
+  "description": "Otwórz w przeglądarce ślad VERNOT, zatwierdzenie lub podpisaną wiadomość i przeczytaj je prostymi słowami: każdy krok, kto zatwierdził, jaki model działał i czy każdy podpis jest ważny. Nic nie jest wysyłane.",
+  "summary": "Dla osoby, która musi przeczytać ślad, a nie napisać kod.",
+  "tldr": "<p>Podpisany ślad to dowód, ale to plik rekordów, którego większość ludzi nie przeczyta. <a href=\"/receipts.html\">Przeglądarka potwierdzeń</a> na vernot.dev otwiera ślad, zatwierdzenie lub pojedynczą podpisaną wiadomość i ją objaśnia: każdy krok agenta, zatwierdzenie lub odmowę każdej osoby, model, w którym agent podpisał, oraz to, czy podpisy, kolejność i rekord zamykający są ważne. Sprawdza w Twojej przeglądarce i nigdy nie wysyła pliku.</p>",
+  "body": "\n<h2>Co pokazuje</h2>\n<ul>\n<li><strong>Kto co zrobił.</strong> Każdy podpisany krok po kolei: użyte narzędzia, co wróciło i odpowiedź.</li>\n<li><strong>Kto zatwierdził.</strong> Każde tak lub nie, jak osoba to potwierdziła i jedną czynność, której dotyczy.</li>\n<li><strong>Który model.</strong> Model i wersja podpisane w każdym kroku. Prompty pojawiają się tylko jako odciski.</li>\n<li><strong>Czy jest ważne.</strong> Każdy podpis, kolejność, rekord zamykający, żeby nic nie wycięto, oraz potwierdzenia, gdy są dołączone.</li>\n</ul>\n\n<h2>Wypróbuj przykłady</h2>\n<p>Na stronie jest pięć: zatwierdzona płatność, ślad edytowany po podpisaniu, narzędzie, które uruchomiło się po odmowie, ślad bez końca i pojedyncze zatwierdzenie. Każdy pokazuje, jak wyglądają wynik pozytywny i negatywny.</p>\n\n<h2>Dla programistów</h2>\n<p>Przeglądarka używa tych samych sprawdzeń co <code>verifyTrail</code> w SDK. Dla jednej wiadomości ze szczegółami użyj <a href=\"/checker.html\">weryfikatora</a>.</p>",
+  "faq": [
+    [
+      "Czy mój plik jest wysyłany?",
+      "Nie. Sprawdzanie działa w Twojej przeglądarce. Wyszukiwane są tylko identyfikatory kluczy, a link do udostępnienia trzyma plik po znaku #, którego przeglądarki nie wysyłają."
+    ],
+    [
+      "Co może otworzyć?",
+      "Plik śladu (jeden rekord w wierszu), pakiet JSON z rekordami i kluczami, zatwierdzenie albo podpisaną wiadomość w hex lub base64."
+    ],
+    [
+      "Czy pokazuje ukryte wartości?",
+      "Nie. Wartości, które agent podpisał tylko jako odciski, pozostają ukryte."
+    ],
+    [
+      "Czy mogę sprawdzić względem własnego klucza?",
+      "Tak. Wklej klucz publiczny ML-DSA-44, aby sprawdzić ślad, zanim jego klucz zostanie zarejestrowany. Przypięty klucz nie ma statusu unieważnienia."
+    ]
+  ]
+}

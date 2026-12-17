@@ -1,0 +1,31 @@
+{
+  "title": "Aprovações humanas: uma autorização assinada para uma ação exata do agente",
+  "seoTitle": "Aprovações com humano no circuito para agentes de IA: assinadas, ligadas a uma chamada de ferramenta, verificadas offline",
+  "description": "A partir do VERNOT 0.2.0, uma pessoa pode assinar uma aprovação para uma chamada de ferramenta exata. Ela nomeia o agente, a ação e o hash dessa chamada, não guarda argumentos nem texto de nota e entra no histórico assinado do agente. Um auditor pode exigir uma para cada pagamento.",
+  "summary": "Uma aprovação que nomeia uma chamada exata, não pode ser movida para outra e que um auditor pode exigir.",
+  "tldr": "<p>\"Uma pessoa aprovou\" costuma ser uma linha em um log. A partir do VERNOT 0.2.0, pode ser uma assinatura. A chave do aprovador assina uma aprovação que nomeia o agente, a ação e o SHA-256 exato da chamada de ferramenta que lhe foi mostrada. Ela entra no histórico do agente ao lado da chamada. Um auditor roda <code>verifyTrail</code> com uma política, por exemplo \"toda transferência precisa de uma aprovação da Jane\", e uma chamada que rodou sem aprovação falha. Uma aprovação movida para outra chamada é recusada.</p>",
+  "body": "\n<h2>Como ela se encaixa em um histórico</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Com a aprovação no lugar, <code>report.ok</code> é verdadeiro e <code>report.approvals</code> lista quem aprovou qual chamada. Rode a mesma transferência sem uma e a auditoria relata <code>the tool ran without a verified human approval</code>. Tente anexar a aprovação da Jane a outra transferência e ela é recusada: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Aprovar por meio de um app</h2>\n<p>As pessoas raramente guardam chaves de assinatura diretamente. A Jane emite uma concessão (grant) ao seu app de aprovação com o escopo <code>approve:...</code>. O app assina por ela, a concessão viaja com a aprovação e o auditor verifica as duas. Uma concessão para agir não permite que uma chave aprove.</p>\n\n<h2>Fora de um histórico</h2>\n<p><code>verifyApproval</code> verifica uma única aprovação, e <code>actionTarget(action, args)</code> monta o hash a aprovar quando não há histórico. O Python tem o equivalente: <code>sign_approval</code>, <code>Trail.approval</code> e <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Limites</h2>\n<ul>\n<li>A assinatura prova que a chave do aprovador assinou, não que uma pessoa leu a tela. Guarde as chaves dos aprovadores atrás de uma passkey ou algo parecido.</li>\n<li>As aprovações são verificadas contra as chaves de aprovador que você nomeia. Mantenha essa lista na sua própria política, não no histórico.</li>\n</ul>",
+  "faq": [
+    [
+      "O que uma aprovação contém?",
+      "O id da chave do aprovador, o id da chave do agente, a ação, o SHA-256 da chamada aprovada, uma decisão, um horário, uma validade e, opcionalmente, um motivo e um método. Só hashes: nenhum argumento e nenhum texto de nota."
+    ],
+    [
+      "Uma aprovação pode ser reutilizada para outra chamada?",
+      "Não. Ela nomeia o hash de uma chamada. Anexá-la a qualquer outra chamada é recusado com approval_mismatch."
+    ],
+    [
+      "O agente pode aprovar as próprias ações?",
+      "Não com uma concessão para agir. Aprovar exige uma concessão cujo escopo comece com approve:, então uma chave autorizada a agir não pode aprovar."
+    ],
+    [
+      "Isso prova que uma pessoa apertou o botão?",
+      "Prova que a chave do aprovador assinou. Se havia uma pessoa por trás depende de como essa chave é guardada, por exemplo atrás de uma passkey no dispositivo da pessoa."
+    ],
+    [
+      "Por quanto tempo uma aprovação é válida?",
+      "Você define, normalmente alguns minutos. O máximo que uma aprovação pode durar é 7 dias."
+    ]
+  ],
+  "src": "20766b3e681a"
+}

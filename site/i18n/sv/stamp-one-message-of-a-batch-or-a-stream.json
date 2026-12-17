@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Stämpla ett meddelande ur en batch eller en ström",
+  "seoTitle": "Stämpla ett meddelande ur en VERNOT-batch eller -ström: stämpel-wires, stampMany och vad varje meddelande kostar",
+  "description": "VERNOT 0.3.0 kan stämpla ett meddelande ur en batch (NB) eller en ström (NS) som ett eget kvitto. Hur en strömram, som saknar egen signatur, attesteras, och hur stampMany och stamp_many skickar den.",
+  "summary": "Ett batchmeddelande står redan på egna ben. En strömram behöver en stämpel-wire som bär den kedja en checkpoint signerar.",
+  "tldr": "<p>Ett kvitto täcker ett meddelande. Ett batchmeddelande (NB) är en fristående wire och stämplas som vilken annan som helst. En strömram (NS) har ingen egen signatur, bara den hashkedja som en senare checkpoint signerar, så avsändaren bygger en strömstämpel-wire (<code>0x15 0x04</code>) som bär checkpointen, kedjevärdet före ramen, ramen och hasharna för ramarna efter den. Attestern kontrollerar kedjan mot checkpointens signatur. <code>stampMany</code> (TypeScript) och <code>stamp_many</code> (Python) skickar upp till 100 wires per förfrågan. Varje loggat meddelande är en fakturerad stämpel.</p>",
+  "body": "\n<h2>Varför en strömram behöver en egen wire</h2>\n<p>Ett batchmeddelande (NB) bär sin header, inklusionsväg, batchsignatur och innehåll, så det står på egna ben och attesteras som vilken wire som helst. En strömram (NS) gör inte det. Den har ingen egen signatur, bara den hashkedja som en senare checkpoint signerar.</p>\n<p>För att stämpla en ram bygger avsändaren en strömstämpel-wire, <code>0x15 0x04</code>: den signerade checkpointen, ramens index, kedjevärdet före den, ramens innehåll och SHA-256 för varje senare ram upp till checkpointens ramantal. En ram täcks av den första checkpointen vid eller efter den.</p>\n\n<h2>Vad attestern kontrollerar</h2>\n<ol>\n<li>Nyckeln är ML-DSA-44 och dess post listar <code>NS</code> bland formaten.</li>\n<li>SHA-256 av den publika nyckeln är lika med checkpointens nyckel-id.</li>\n<li>Checkpointens signatur verifierar.</li>\n<li>Kedjan, omräknad från kedjevärdet före ramen och de senare hasharna, är lika med kedjan i checkpointen.</li>\n<li>Ramen avkodas, är inte en åtgärdstyp, och dess tid är inte tidigare än strömmens start minus 30 sekunder.</li>\n</ol>\n<p>Ändra ramen, dess index, en senare ram eller checkpointen och kedjan eller signaturen misslyckas. Kvittot registrerar historik, inte tillåtelse att agera: det kör inte replaykontrollerna eller strömmens tillstånd.</p>\n\n<h2>Skicka dem</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Upp till 100 wires går i en förfrågan, och fler går som flera förfrågningar i ordning, och det stannar vid den första som inte stämplas. Varje nytt meddelande är en stämpel, och en upprepning av ett meddelande som VERNOT Cloud redan stämplat ger tillbaka det ursprungliga kvittot.</p>\n\n<h2>Begränsningar</h2>\n<ul>\n<li><code>stamp-many</code> är en VERNOT Cloud-rutt. Den öppna koden bygger wires och kontrollerar inget om fakturering.</li>\n<li>Spara de wires du stämplar. Ett kvitto innehåller en hash, och en strömstämpel går bara att kontrollera med ramen.</li>\n<li>Testvektorer finns i <code>test-vectors/vernot-stream-stamp.json</code>. Specifikationen är avsnitt 10.4.4, som fortfarande är ett utkast.</li>\n</ul>\n<p>Mer: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">vad en stämpel bevisar</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">stämpla utan att blockera agenten</a>.</p>",
+  "faq": [
+    [
+      "Får en batch ett kvitto eller ett per meddelande?",
+      "Ett per meddelande. Varje meddelande ur en batch eller ström som du stämplar är ett eget kvitto, och varje loggat meddelande är en fakturerad stämpel."
+    ],
+    [
+      "Varför behöver en strömram en särskild wire?",
+      "En ram har ingen egen signatur. Dess auktoritet är den hashkedja som en senare signerad checkpoint täcker. Stämpel-wiren bär checkpointen och kedjan så att attestern kan kontrollera ramen utan resten av strömmen."
+    ],
+    [
+      "Hur många ramar kan en stämpel-wire sträcka sig över?",
+      "Ramens index och checkpointens ramantal får skilja sig högst 256, som är strömformatets pending-gräns."
+    ],
+    [
+      "Vad händer om en wire i förfrågan är felaktig?",
+      "Hela förfrågan kontrolleras först. En felaktig wire, eller för lite månadstak kvar för alla, avvisar förfrågan och inget stämplas."
+    ],
+    [
+      "Köas stampMany i bakgrunden?",
+      "Nej. Om VERNOT Cloud inte är tillgängligt rapporterar det unavailable, och du skickar samma wires igen."
+    ]
+  ]
+}

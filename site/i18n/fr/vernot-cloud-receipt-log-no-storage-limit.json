@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Plus de limite de stockage pour le journal de reçus",
+  "seoTitle": "Journal de reçus VERNOT Cloud : sans plafond de stockage, reçus conservés au moins 7 ans",
+  "description": "Le journal de reçus de VERNOT Cloud n'a plus de plafond de stockage. Reçus et preuves restent valides, conservés au moins 7 ans. Un même message renvoyé sous 7 jours rend le même reçu, sans facturation.",
+  "summary": "Apposez autant de cachets que nécessaire. Chaque reçu reste prouvable pendant 7 ans.",
+  "tldr": "<p>Le journal de reçus derrière VERNOT Cloud n'a plus de plafond de stockage. Rien ne change dans l'API ni dans les SDK : les reçus, les preuves d'inclusion et les points de contrôle fonctionnent comme avant, et les reçus sont conservés au moins 7 ans. Un point peut se remarquer : renvoyer le même message signé sous 7 jours rend le même reçu, sans facturation. Passé ce délai, il reçoit de nouveau un cachet, un nouveau cachet facturé.</p>",
+  "body": "\n<h2>Ce qui a changé</h2>\n<p>Le journal gardait son arbre en un seul endroit, avec une taille fixe. Il le stocke désormais en tuiles dans un stockage d'objets, avec un entretien toutes les heures, et peut donc continuer à grandir. Les points de contrôle, les preuves d'inclusion et les preuves de cohérence sont calculés de la même façon : les reçus que vous détenez déjà continuent à se vérifier.</p>\n<h2>Les répétitions</h2>\n<p>Un message transmis ayant reçu un cachet deux fois sous 7 jours obtient le reçu d'origine, pas une seconde entrée, et compte une seule fois.</p>\n<p>Pour en savoir plus : <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">l'ancrage toutes les heures</a> · <a href=\"https://cipherandrow.com/pricing.html\">tarifs</a>.</p>",
+  "faq": [
+    [
+      "Dois-je changer quelque chose ?",
+      "Non. L'API et les SDK sont les mêmes."
+    ],
+    [
+      "Combien de temps les reçus sont-ils conservés ?",
+      "Au moins 7 ans."
+    ],
+    [
+      "Que se passe-t-il si j'envoie deux fois le même message ?",
+      "Sous 7 jours, vous récupérez le même reçu et rien n'est facturé. Passé ce délai, c'est un nouveau cachet."
+    ]
+  ]
+}

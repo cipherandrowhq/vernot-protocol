@@ -1,0 +1,23 @@
+{
+  "title": "Nunca en su ruta de red: adónde van las llamadas de su agente de IA con VERNOT",
+  "seoTitle": "Modelo de despliegue de VERNOT: SDK en proceso o su propia pasarela, nunca en su ruta de red",
+  "description": "Adónde va el tráfico en cada modo de VERNOT. Cipher & Row nunca está en su ruta de red. En modo ciego solo salen huellas de su red; en modo de sello completo el mensaje firmado llega a VERNOT Cloud.",
+  "summary": "Dos formas de ejecutar VERNOT, y exactamente qué sale de su red en cada una, para las revisiones de seguridad.",
+  "tldr": "<p>Cipher &amp; Row nunca está en su ruta de red. Las llamadas a herramientas de su agente no pasan por nuestros servidores en ninguno de los dos modos. El SDK se ejecuta dentro de su aplicación. El sidecar de la pasarela se ejecuta dentro de su propia red y habla directamente con sus herramientas. A VERNOT Cloud solo llega lo que usted decide sellar. En modo ciego, solo huellas. En modo de sello completo, el propio mensaje firmado se envía a Cloud, así que no use el modo completo para contenido que no deba salir.</p>",
+  "body": "\n<h2>Modo SDK: en su aplicación</h2>\n<p>Los wrappers (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI y los demás) se ejecutan en su proceso. Firman cada mensaje con su clave y piden a VERNOT Cloud que lo selle. Añaden un hook <code>before_call</code> donde su propio código puede rechazar una llamada. No retienen llamadas, no piden aprobaciones, no matan a un agente ni deshacen una escritura.</p>\n<h2>Modo sidecar de pasarela: en su red</h2>\n<p>El sidecar es un proceso que usted ejecuta junto a sus servicios, en su VPC. El agente envía sus llamadas a herramientas al sidecar, y el sidecar las reenvía a sus herramientas o a la pasarela de su socio. Las retenciones, las aprobaciones, el kill switch y el rollback viven aquí, y solo aquí. El tráfico de herramientas nunca cruza la infraestructura de Cipher &amp; Row.</p>\n<p>Para ver la parte abierta en una sola máquina, <code>kit/vernot-gateway/examples/compose.yaml</code> arranca dos pasarelas y un servicio de eco con un comando, sin necesidad de Cloud. <a href=\"/gateway.html#try\">Pruébelo</a></p>\n<h2>Qué llega a VERNOT Cloud</h2>\n<ul>\n<li><b>Modo ciego:</b> el id de clave del firmante, un resumen de 64 bytes del mensaje y la firma. El contenido del mensaje se queda en su red.</li>\n<li><b>Modo de sello completo:</b> el propio mensaje firmado. Úselo solo para contenido que no le importe enviar a Cloud.</li>\n<li><b>Sidecar vinculado:</b> un informe del agente (recuentos y decisiones) para que el panel pueda mostrar los agentes protegidos y ejecutar un kill. Añada <code>cloud</code> a la configuración para activarlo.</li>\n</ul>\n<h2>Límites</h2>\n<ul>\n<li>Los controles se aplican solo a las llamadas que pasan por la pasarela.</li>\n<li>Un sidecar vinculado informa de recuentos y, para las llamadas retenidas y bloqueadas, de la ruta, la herramienta y el motivo (con hash en modo ciego). Nunca un payload, un importe o un destinatario.</li>\n<li>Solo revisiones internas, todavía sin auditoría externa.</li>\n</ul>\n<p>Vea <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Modo ciego</a> y <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Obtener el sidecar</a>.</p>",
+  "faq": [
+    [
+      "¿Pasa algún tráfico de herramientas por Cipher & Row?",
+      "No. En ambos modos su agente llama directamente a sus herramientas o a la pasarela de su socio. Solo se llama a Cloud para sellar, para obtener recibos y, con el sidecar vinculado, para recibir sus informes."
+    ],
+    [
+      "¿Llega el contenido de los mensajes a VERNOT Cloud?",
+      "En modo ciego, no: solo salen el id de clave del firmante, un resumen y la firma. En modo de sello completo, el mensaje firmado se envía a Cloud. Elija el modo según lo que el mensaje pueda contener."
+    ],
+    [
+      "¿Hace un sidecar que mi empresa sea resistente a la computación cuántica?",
+      "No. Firma y comprueba las llamadas que pasan por él. Las llamadas que lo eluden no están cubiertas."
+    ]
+  ],
+  "src": "28223cd28398"
+}

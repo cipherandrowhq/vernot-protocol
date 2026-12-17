@@ -22,7 +22,8 @@ export function sourceOf(p) {
 export const fingerprint = p => createHash("sha256").update(JSON.stringify(sourceOf(p))).digest("hex").slice(0, 12);
 
 // vernot.dev pages that are translated (Jack, 6 Dec 2026: main pages; docs stay English).
-export const TRANSLATED_PAGES = ["index.html", "industries.html", "use-cases.html", "standards.html"];
+// r/index.html (receipt links) is skipped in a build with RECEIPT_LINKS=0.
+export const TRANSLATED_PAGES = ["index.html", "industries.html", "use-cases.html", "standards.html", "r/index.html"];
 
 // One language: i18n/<code>.mjs ({ ui, posts }) plus one i18n/<code>/<slug>.json per post.
 export async function loadLang(code) {

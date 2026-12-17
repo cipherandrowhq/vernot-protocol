@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Odznaka rejestru VERNOT wymaga teraz potwierdzonej strony, a możesz umieścić ją na własnej stronie",
+  "seoTitle": "Odznaka rejestru VERNOT: potwierdź swoją stronę, a potem osadź aktywną odznakę Verified",
+  "description": "Jak działa odznaka rejestru Cipher & Row: opublikuj jedną linię na swojej stronie, aby udowodnić, że ją kontrolujesz, a potem skopiuj aktywny obraz odznaki na swoją stronę. Robi się szara, jeśli cotygodniowe sprawdzenie zawiedzie.",
+  "summary": "Wpis w rejestrze Cipher & Row pokazuje odznakę Verified dopiero po tym, jak jego właściciel udowodni kontrolę nad wpisaną stroną. Wtedy aktywny obraz odznaki może trafić na tę stronę.",
+  "tldr": "<p>Każdy może wpisać organizację do rejestru Cipher &amp; Row, więc sama nazwa niczego nie dowodzi. Odznaka Verified wymaga teraz dwóch rzeczy więcej niż plan: publikujesz jednowierszowy plik pod <code>/.well-known/vernot-registry.txt</code> na wpisanej stronie, a cotygodniowe sprawdzenie, które znów szuka tego pliku, nadal przechodzi. Gdy odznaka się pokaże, panel daje Ci fragment kodu aktywnego obrazu odznaki, który linkuje do Twojego wpisu. Jeśli cotygodniowe sprawdzenie zawiedzie, obraz robi się szary także na Twojej stronie.</p>",
+  "body": "\n<h2>Po co dowód</h2>\n<p>Wpis to własny opis organizacji. Przed tą zmianą odznaka sprawdzała tylko, czy konto zapłaciło, jego klucze były aktywne i niedawno stemplowało. Nigdy nie sprawdzała, kto jest właścicielem nazwy ani strony. Teraz sprawdza.</p>\n<h2>Potwierdź swoją stronę</h2>\n<ol>\n<li>W panelu otwórz <b>Registry listing</b> i zapisz stronę.</li>\n<li>Opublikuj pokazaną tam linię, <code>vernot-registry-verify=&lt;token&gt;</code>, jako zwykły tekst pod <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Naciśnij <b>Check my website</b>. Pobieramy ten adres przez https, bez podążania za przekierowaniami, i szukamy tej linii.</li>\n</ol>\n<p>Strona musi być publiczną nazwą domeny na standardowym porcie https. Publiczne API pokazuje <code>website_verified</code> dla każdego wpisu, a odznaka pokazuje się tylko dla potwierdzonej strony.</p>\n<h2>Umieść odznakę na swojej stronie</h2>\n<p>Gdy odznaka jest włączona, strona wpisu pokazuje fragment w HTML i Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Obraz jest rysowany na żywo ze stanu wpisu. Pokazuje <b>Verified</b>, gdy odznaka jest włączona, i <b>Not verified</b> w każdym innym stanie, na przykład gdy cotygodniowe sprawdzenie zawiedzie. Przeglądarka trzyma go w pamięci podręcznej do pięciu minut.</p>\n<h2>Ograniczenia</h2>\n<ul>\n<li>Cotygodniowe sprawdzenie ponownie pobiera plik dowodu. Jeśli linii nie ma, sprawdzenie zawodzi, a odznaka robi się szara, aż późniejsze sprawdzenie ją znajdzie. Strona, która w danym tygodniu nie odpowiada, zachowuje ostatni wynik.</li>\n<li>Odznaka to produkt Cipher &amp; Row, a nie znak protokołu VERNOT.</li>\n<li>Nikt spoza Cipher &amp; Row tego nie audytował.</li>\n</ul>\n<p>Zobacz <a href=\"https://cipherandrow.com/badge.html\">stronę odznaki</a> i <a href=\"https://cipherandrow.com/agent-registry.html\">rejestr</a>.</p>",
+  "faq": [
+    [
+      "Co oznacza odznaka Verified?",
+      "Organizacja ma plan odznaki lub przeszła przegląd integracji, udowodniła, że kontroluje stronę z wpisu, a cotygodniowe sprawdzenie jej kluczy i ostatnich stempli przez Cipher & Row przechodzi. To nie jest certyfikacja ani audyt bezpieczeństwa."
+    ],
+    [
+      "Jak potwierdzić swoją stronę?",
+      "Zapisz wpis ze stroną. Panel pokaże linię: vernot-registry-verify= z tokenem. Opublikuj ją jako zwykły tekst pod /.well-known/vernot-registry.txt na tej stronie, a potem naciśnij Check my website. Zmiana strony oznacza ponowne potwierdzenie."
+    ],
+    [
+      "Czy ktoś może skopiować moją odznakę na inną stronę?",
+      "Może skopiować obraz, ale linkuje on do Twojego wpisu, który wskazuje potwierdzoną stronę, i robi się szary, gdy Twoje sprawdzenie zawiedzie. Odwiedzający może porównać stronę, na której jest, z hostem we wpisie."
+    ],
+    [
+      "Czy obraz odznaki pokazuje nazwę mojej organizacji?",
+      "Nie. Obraz to stały tekst, Verified lub Not verified, więc nic z wpisu nie może zostać do niego wstrzyknięte."
+    ]
+  ]
+}

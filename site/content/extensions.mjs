@@ -16,7 +16,8 @@ const ROWS = [
 export const extensions = {
   path: "extensions.html", side: true,
   title: "VERNOT extensions: MCP, A2A, x402, AP2, UCP, ACP and webhooks",
-  description: "How VERNOT rides inside other agent protocols: signed MCP tool calls, A2A messages, x402 paid requests, AP2, UCP and ACP evidence records, and signed webhooks. Status of each binding.",
+  seoTitle: "VERNOT extensions: signed MCP tool calls, A2A message signing, x402, AP2",
+  description: "How VERNOT rides inside other agent protocols: signed MCP tool calls and results, A2A message signing, x402 paid requests, AP2, UCP and ACP evidence records, and signed webhooks. Status of each binding.",
   schema: ["org", "techarticle"], crumbs: [["Extensions"]],
   body: `
 <p class="eyebrow">Ecosystem</p>

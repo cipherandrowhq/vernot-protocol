@@ -98,12 +98,44 @@ VERNOT SDK peer, or raw `wire_b64`. Reject reasons are the spec's codes (`key_un
 Only the holder of that key can read it, and `vernot_verify` on their side checks your
 signature as it decrypts.
 
+## Optional: VERNOT Cloud for your user
+
+Off by default; the four tools above never touch the network. Set `VERNOT_CLOUD=1` (or `VERNOT_API_KEY`) in the
+server's env and the Cloud tools appear. Four get an agent's user onto VERNOT Cloud:
+
+- `vernot_cloud_prices`: plans and prices, or an exact Enterprise quote.
+- `vernot_cloud_signup`: emails your user a sign up link. Only they can click it.
+- `vernot_cloud_upgrade`: prepares Enterprise, pay as you go, the badge or a review. The account's owners get an
+  email and confirm and pay in the dashboard. An agent never accepts terms or pays.
+- `vernot_cloud_upgrade_status`: what the owners did with it.
+
+The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no tool takes or returns
+one. The same steps as commands: `npx @vernotprotocol/mcp cloud signup|prices|upgrade|status|withdraw`.
+
+## Optional: receipt links
+
+The same opt in (`VERNOT_CLOUD=1` or `VERNOT_API_KEY`) also lists three tools so an agent can send a stamped record to a partner and see who got it:
+
+- `vernot_receipt_link_create`: takes a record bundle (the JSON `vernot stamp` writes, as a path or the object), with
+  `owner_domain`, `note` and `expires_days` if you want, and returns `url`, `id` and `expires_at`. With `footer: true`
+  it also returns an email footer (`html` and `text`). The bundle is encrypted on your machine; VERNOT Cloud stores
+  only ciphertext. The url carries the link key after the #, because it is meant to be shared.
+- `vernot_receipt_link_status`: who acknowledged a link and when, with the names they typed, decrypted with the key
+  in the url.
+- `vernot_receipt_link_list`: every link the account made, with acknowledgement counts.
+
+The partner opens the url on vernot.dev, checks their own copy in the browser and can click Acknowledge. That is free
+and needs no account. The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no
+tool takes or returns one.
+
 ## Limits today
 
 - `vernot_verify` trusts only senders you pinned yourself (and this machine's own key):
   `npx @vernotprotocol/mcp peer add <key_id> <public_key>`, with both values from the sender
   over a channel you trust. A key the model passes in only picks among the pinned ones, so a
   prompt-injected key gets `key_unknown`. Pinning is a command, not a tool, on purpose.
+  If a sender's key is lost or stolen, `npx @vernotprotocol/mcp peer remove <key_id>` drops
+  the pin; the next `vernot_verify` call refuses that key.
 - Seen message ids are kept in `~/.vernot/replay-tools.log` (mode 0600), so a restarted server
   still refuses a replay. Every server process on the same `VERNOT_HOME` (one per client
 session is normal) shares that file under a lock, so a message one session accepted is a

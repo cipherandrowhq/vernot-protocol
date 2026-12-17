@@ -9,6 +9,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { check, sign, encrypt, verify, loadKeys, publicKeys, pinnedSender, wireFrom } from "./vernot.js";
 import { cli, isCliCommand } from "./cli/main.js";
+import * as cloud from "./cloud.js";
+import * as links from "./receiptLinks.js";
 // Namespace import: the reference code is loaded as CommonJS by tsx.
 import * as policyNs from "../../../src/vernot/receipts/witnessPolicy";
 const { handOffCheckpoint } = ((policyNs as unknown as { default?: typeof policyNs }).default ?? policyNs) as typeof policyNs;
@@ -105,6 +107,80 @@ if (monitorUrl) {
       return out(r, !r.ok || r.status === "equivocation");
     } catch (e) { return out({ error: (e as Error).message }, true); }
   });
+}
+
+// Optional: only listed when the user sets VERNOT_CLOUD=1 or VERNOT_API_KEY. These reach api.vernot.dev.
+// An agent signs a person up and prepares a plan; the person clicks the emailed link and pays in the dashboard.
+// The API key is read from the environment, never taken as an argument or returned.
+if (cloud.cloudEnabled()) { // same opt in as links.linksEnabled()
+  const net = (readOnly: boolean) => ({ readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: true });
+  const res = async (p: Promise<cloud.CloudResult>) => { try { const r = await p; return out({ status: r.status, ...r.body }, !r.ok); } catch (e) { return out({ error: (e as Error).message }, true); } };
+  server.registerTool("vernot_cloud_prices", {
+    title: "VERNOT Cloud plans and prices",
+    description: "Lists VERNOT Cloud plans and prices (free, pay as you go, badge, integration review, Enterprise). Optionally quotes an Enterprise plan exactly as the dashboard would. No account needed.",
+    inputSchema: {
+      enterprise: z.object({ support: z.enum(["std", "pro", "crit"]).optional(), expected_stamps: z.number().int().min(0).optional(), protected_agents: z.number().int().min(0).optional() }).optional().describe("Give this to get an exact Enterprise quote"),
+      billing: z.enum(["card", "invoice"]).optional(),
+    },
+    annotations: net(true),
+  }, async ({ enterprise, billing }) => res(enterprise ? cloud.quote(enterprise, billing) : cloud.prices()));
+  server.registerTool("vernot_cloud_signup", {
+    title: "Sign a person up for VERNOT Cloud",
+    description: "Emails the person a link that opens their VERNOT Cloud account (free, no card). Use the person's own email, with their permission. You cannot click the link for them. After they sign in, they make an API key in the dashboard or approve `npx create-vernot-app --login`, and set VERNOT_API_KEY in their own environment. Limited to 2 a day per email.",
+    inputSchema: {
+      email: z.string().email().describe("The person's email"),
+      name: z.string().max(80).optional(), company: z.string().max(120).optional(),
+      building: z.string().max(300).optional().describe("What they are building, for our team"),
+      agent_name: z.string().max(80).optional().describe("What to call you"),
+    },
+    annotations: { ...net(false), idempotentHint: true },
+  }, async (s) => res(cloud.signup(s)));
+  server.registerTool("vernot_cloud_upgrade", {
+    title: "Prepare a VERNOT Cloud plan for the person to pay",
+    description: "Prepares a plan change for the account of VERNOT_API_KEY: enterprise, payg (pay as you go), badge or review. The account's owners get an email and confirm and pay in the dashboard (review_url). You cannot accept terms or pay. One draft per account; a new one replaces it. Then poll vernot_cloud_upgrade_status.",
+    inputSchema: {
+      product: z.enum(cloud.PRODUCTS),
+      enterprise: z.object({ support: z.enum(["std", "pro", "crit"]).optional(), expected_stamps: z.number().int().min(0).optional(), protected_agents: z.number().int().min(0).optional() }).optional().describe("Enterprise only: the order form fields"),
+      billing: z.enum(["card", "invoice"]).optional().describe("Enterprise only. Card goes straight to checkout; invoice waits for our team"),
+      monthly_cap: z.number().int().positive().optional().describe("Pay as you go only: a suggested monthly stamp limit (2,500 to 10,000,000)"),
+      note: z.string().max(500).optional(), agent_name: z.string().max(80).optional(),
+    },
+    annotations: net(false),
+  }, async ({ product, enterprise, ...rest }) => res(cloud.upgrade({ product, ...(enterprise ? { input: enterprise } : {}), ...rest })));
+  server.registerTool("vernot_cloud_upgrade_status", {
+    title: "Status of a prepared VERNOT Cloud plan",
+    description: "The account's current plan and the prepared plan's status: awaiting, confirmed, discarded or expired.",
+    inputSchema: {},
+    annotations: net(true),
+  }, async () => res(cloud.upgradeStatus()));
+
+  // Receipt links. The bundle is encrypted here; the returned url carries the link key on purpose (it is for sharing). The API key is read from the environment, never taken as an argument or returned.
+  const linkRes = async (p: Promise<links.LinkResult>) => { try { const r = await p; return out(r.body, !r.ok); } catch (e) { return out({ error: (e as Error).message }, true); } };
+  server.registerTool("vernot_receipt_link_create", {
+    title: "Share a stamped record as a receipt link",
+    description: "Makes a receipt link for a record bundle (the JSON `vernot stamp` writes): https://vernot.dev/r/#<id>.<key>. The bundle (file names, sizes, hashes and the receipt, never file content) is encrypted on this machine; VERNOT Cloud stores only ciphertext. Send the url to the partner in your own message: they check their copy and can acknowledge it, free with no account. Anyone holding the url can read the file names, so send it only to the partner. Returns url, id, expires_at, and with footer=true an email footer (html, text).",
+    inputSchema: {
+      bundle_path: z.string().max(4096).optional().describe("Path to the record bundle JSON, e.g. pod.pdf.vernot-record.json"),
+      bundle: z.union([z.record(z.unknown()), z.string()]).optional().describe("Or the bundle itself, as an object or JSON text"),
+      owner_domain: z.string().max(253).optional().describe("Your domain, e.g. acme.com. The page names it as the sender only when acme.com/.well-known/vernot-keys.json lists the signing key"),
+      note: z.string().max(500).optional().describe("A short plain text note to the partner"),
+      expires_days: z.number().int().min(1).max(400).optional().describe("Days until the link is deleted. Default 90"),
+      footer: z.boolean().optional().describe("Also return an email footer (html table and plain text) with the link"),
+    },
+    annotations: net(false),
+  }, async (i) => linkRes(links.createLink(i)));
+  server.registerTool("vernot_receipt_link_status", {
+    title: "Who acknowledged a receipt link",
+    description: "Reads a receipt link with the key in its url: the files it lists, when it expires and each acknowledgement (time and the name the person typed, decrypted here). Needs the whole url, not just the id.",
+    inputSchema: { url: z.string().max(2048).describe("The receipt link, https://vernot.dev/r/#<id>.<key>") },
+    annotations: net(true),
+  }, async ({ url }) => linkRes(links.linkStatus(url)));
+  server.registerTool("vernot_receipt_link_list", {
+    title: "List this account's receipt links",
+    description: "Lists the receipt links the account of VERNOT_API_KEY made: id, created_at, expires_at, the number of acknowledgements and the last one's time. Names stay encrypted: read them with vernot_receipt_link_status and the url.",
+    inputSchema: {},
+    annotations: net(true),
+  }, async () => linkRes(links.listLinks()));
 }
 
 server.registerResource("my-public-keys", "vernot://keys/public", {

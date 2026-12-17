@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Publiczny zestaw testów zgodności dla VERNOT",
+  "seoTitle": "Zestaw testów zgodności VERNOT: przetestuj dowolną implementację w dowolnym języku",
+  "description": "Jeden format przypadków, jeden runner, dowolny język. Napisz mały adapter, uruchom zestaw i uzyskaj wynik, który każdy może odtworzyć: które obszary przechodzą, które nie i dlaczego. Referencja TypeScript i zestaw Python przechodzą każdy wymagany obszar.",
+  "summary": "Otwarty protokół potrzebuje testu, który każdy może uruchomić. Oto on.",
+  "tldr": "<p>Zestaw testów zgodności VERNOT sprawdza zachowanie, nie tylko bajty: co weryfikator zdecyduje, mając te bajty i te ustawienia? Obejmuje weryfikację wiadomości, dowody włączenia i spójności Merkle'a, podpisane checkpointy, nagłówek potwierdzenia i podpisane ślady. Napisz adapter, który czyta wiersze JSON i na nie odpowiada, w dowolnym języku, a runner zgłosi każdy obszar. Obie implementacje referencyjne, TypeScript i Python, przechodzą każdy wymagany obszar.</p>",
+  "body": "\n<h2>Uruchom</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Referencja TypeScript dziś:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Zestaw Python też przechodzi każdy wymagany obszar i nie oferuje jeszcze parsera nagłówka potwierdzenia.</p>\n\n<h2>Co obejmuje</h2>\n<ul>\n<li><strong>Verify</strong> (wymagane): podpisane wiadomości binarne, podpisane JSON i zaszyfrowane w trybie na żywo. Każda porażka musi wskazać kod błędu z sekcji 14 specyfikacji.</li>\n<li><strong>Potwierdzenia</strong> (wymagane): dowody włączenia i spójności RFC 9162 oraz podpisane checkpointy.</li>\n<li><strong>Nagłówek potwierdzenia</strong> (zalecane): nagłówek HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Ślady</strong> (zalecane): pominięte, podmienione, edytowane i obcięte rekordy.</li>\n</ul>\n\n<h2>Pisanie adaptera</h2>\n<p>Runner uruchamia Twoje polecenie, zapisuje jedno żądanie JSON w wierszu i czyta jedną odpowiedź JSON w wierszu. Odpowiedz wynikiem, <code>unsupported</code> albo błędem. Zestaw i runner są w <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">otwartym repozytorium</a> w <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Co oznacza deklaracja zgodności?",
+      "Dla danej wersji przechodzi każdy wymagany obszar. Obszary zalecane są raportowane, a adapter może na nie odpowiadać unsupported."
+    ],
+    [
+      "W jakim języku musi być moja implementacja?",
+      "W dowolnym. Runner potrzebuje Node 20 lub nowszego; Twój adapter rozmawia wierszami JSON przez stdin i stdout."
+    ],
+    [
+      "Czym to się różni od wektorów testowych?",
+      "Wektory testowe przypinają bajty. Zestaw sprawdza decyzje: powtórzenie, status klucza, odbiorcę, świeżość, manipulację i ramkowanie."
+    ],
+    [
+      "Skąd wiem, że przypadki nie zostały zmienione?",
+      "suite.json wymienia każdy plik z liczbą przypadków i SHA-256, wersją protokołu i dozwolonymi kodami błędów."
+    ]
+  ]
+}

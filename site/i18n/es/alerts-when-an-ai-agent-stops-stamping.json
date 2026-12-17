@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Recibe una alerta cuando un agente de IA deja de sellar",
+  "seoTitle": "Alertas cuando un agente de IA deja de firmar o sellar | VERNOT Cloud",
+  "description": "VERNOT Cloud muestra cada API key, gateway y destino SIEM con su estado y le avisa por correo, webhook, Slack o SIEM cuando uno se queda en silencio, falla o está por caducar.",
+  "summary": "Una página de estado para sus integraciones de VERNOT y alertas cuando una falla, para que un hueco silencioso en sus recibos no sea una sorpresa.",
+  "tldr": "<p>Si un agente deja de enviar solicitudes de sellado, nada da error: los recibos simplemente se detienen. VERNOT Cloud ahora tiene una página Integration health que lista cada API key, gateway de agent controls y destino SIEM con un estado, y un conjunto de alertas: una clave se queda en silencio, se rechazan sellos, una clave está por caducar, falla la entrega al SIEM, un gateway deja de informar. Las alertas van por correo, webhook firmado, Slack o a su SIEM, una vez cuando empieza un problema y otra cuando se resuelve. Las comprobaciones se ejecutan cada hora, así que no es un buscapersonas en tiempo real. Todos ven la página y pueden enviar un correo de prueba; guardar reglas y canales está disponible en pago por uso y Enterprise.</p>",
+  "body": "\n<h2>El fallo que no hace ruido</h2>\n<p>Un registro firmado solo sirve si se sigue generando. Cuando caduca la clave de un agente, un despliegue pierde una variable de entorno o se cae un gateway, el agente suele seguir funcionando. Lo que se detiene es el rastro. Lo descubre cuando alguien le pide los recibos del martes pasado.</p>\n<h2>Qué muestra la página</h2>\n<p>La página <strong>Integration health</strong> del panel de VERNOT Cloud tiene una fila por cada API key, cada gateway de agent controls y su destino SIEM, con un estado (activo, en silencio, con fallos, aún sin usar o revocado), cuándo se vio por última vez y qué observamos.</p>\n<h2>Sobre qué alerta</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Alerta</th><th scope=\"col\">Se genera cuando</th><th scope=\"col\">Valor por defecto</th></tr></thead><tbody>\n<tr><td>Una clave se queda en silencio</td><td>Una clave que ya ha sellado no ha sellado durante el tiempo configurado</td><td>24 horas</td></tr>\n<tr><td>Sellos rechazados</td><td>Los rechazos superan el porcentaje configurado de las últimas dos horas, con 20 o más sellos</td><td>20 por ciento</td></tr>\n<tr><td>Clave a punto de caducar</td><td>Una clave que ya ha sellado caduca dentro de los días configurados, o ya ha caducado</td><td>7 días</td></tr>\n<tr><td>Falla la entrega al SIEM</td><td>El último evento de auditoría no se entregó</td><td>activado</td></tr>\n<tr><td>Un gateway deja de informar</td><td>Un gateway de agent controls no ha informado durante el tiempo configurado</td><td>6 horas</td></tr>\n</tbody></table></div>\n<h2>Adónde van las alertas</h2>\n<p>Correo a los propietarios y administradores de la cuenta, un POST JSON a cualquier URL https, un webhook entrante de Slack o su SIEM como evento de auditoría. Recibe un mensaje cuando empieza un problema y otro cuando se resuelve, no uno cada hora. Un botón de prueba para cada canal envía un ejemplo.</p>\n<p>El webhook va firmado para que pueda comprobar que viene de nosotros:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>El cuerpo es JSON con <code>type</code>, <code>company_id</code>, <code>at</code>, una lista <code>new</code> de problemas y una lista <code>recovered</code>.</p>\n<h2>Planes</h2>\n<p>Todas las cuentas, también la gratuita, ven la página y pueden enviarse un correo de prueba, para que vea primero que funciona. Guardar reglas de alerta y usar los canales de webhook, Slack y SIEM está disponible en pago por uso y Enterprise. Detalles: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health on VERNOT Cloud</a>.</p>\n<h2>Lo que no hace</h2>\n<ul>\n<li>No es un buscapersonas en tiempo real. Las comprobaciones se ejecutan cada hora.</li>\n<li>Vigila que sigan llegando los sellos, los informes de los gateways y la entrega al SIEM. No juzga lo que dicen o hacen sus agentes.</li>\n<li>Una API key se vigila una vez que ha sellado. Una clave que nunca ha sellado aparece como aún sin usar.</li>\n<li>Todavía no existe una comprobación de gateway desactualizado.</li>\n</ul>\n<p class=\"small\">VERNOT aún no está en la versión 1.0 y solo ha tenido revisión interna, todavía sin auditoría externa.</p>",
+  "faq": [
+    [
+      "¿Sobre qué problemas alerta?",
+      "Una clave que ya ha sellado se queda en silencio durante un número de horas configurado; los sellos rechazados de una clave superan un porcentaje configurado de sus últimas dos horas (al menos 20 sellos); una clave caduca dentro de un número de días configurado o ya ha caducado; la última entrega al SIEM falló; un gateway de agent controls no ha informado durante un número de horas configurado. Cada alerta tiene un interruptor y un umbral."
+    ],
+    [
+      "¿Es en tiempo real?",
+      "No. Las comprobaciones se ejecutan una vez por hora, así que espere una alerta en aproximadamente una hora. La actividad de una clave se registra como máximo cada 10 minutos, por lo que las horas de la página pueden ir algo retrasadas."
+    ],
+    [
+      "¿Quién recibe el correo?",
+      "Los propietarios y administradores de la cuenta. Solo los propietarios y administradores cambian la configuración de alertas."
+    ],
+    [
+      "¿Cómo verifico el webhook?",
+      "Cada llamada lleva X-Vernot-Signature: sha256= seguido del HMAC-SHA256 del cuerpo, calculado con el secreto de firma que se muestra una sola vez al guardar el webhook."
+    ],
+    [
+      "¿Qué no hace?",
+      "No juzga lo que dice o hace un agente, solo si siguen llegando los sellos, los informes de los gateways y la entrega al SIEM. Una clave se vigila una vez que ha sellado. Todavía no hay comprobación de la versión del gateway."
+    ]
+  ]
+}

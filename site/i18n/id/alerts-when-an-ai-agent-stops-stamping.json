@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "Dapatkan peringatan saat agen AI berhenti men-stamp",
+  "seoTitle": "Peringatan saat agen AI berhenti menandatangani atau men-stamp | VERNOT Cloud",
+  "description": "VERNOT Cloud menampilkan setiap API key, gateway, dan tujuan SIEM beserta statusnya, dan memperingatkan Anda lewat email, webhook, Slack, atau SIEM saat ada yang diam, gagal, atau akan kedaluwarsa.",
+  "summary": "Halaman kesehatan untuk integrasi VERNOT Anda dan peringatan saat ada yang rusak, agar celah diam-diam pada receipt Anda tidak menjadi kejutan.",
+  "tldr": "<p>Jika agen berhenti mengirim permintaan stamp, tidak ada error: receipt hanya berhenti dibuat. VERNOT Cloud kini punya halaman Integration health yang mencantumkan setiap API key, gateway agent controls, dan tujuan SIEM beserta statusnya, ditambah sejumlah peringatan: key menjadi diam, stamp ditolak, key akan kedaluwarsa, pengiriman SIEM gagal, gateway berhenti melapor. Peringatan dikirim ke email, webhook bertanda tangan, Slack, atau SIEM Anda, sekali saat masalah dimulai dan sekali saat masalah selesai. Pemeriksaan berjalan setiap jam, jadi ini bukan pager real time. Semua orang dapat melihat halaman dan mengirim email uji; menyimpan aturan dan channel tersedia di pay as you go dan Enterprise.</p>",
+  "body": "\n<h2>Kegagalan yang tidak menimbulkan suara</h2>\n<p>Catatan bertanda tangan hanya berguna jika terus dibuat. Saat key agen kedaluwarsa, deploy menghilangkan environment variable, atau gateway tumbang, agen biasanya tetap berjalan. Yang berhenti adalah jejaknya. Anda baru tahu saat seseorang meminta receipt dari Selasa lalu.</p>\n<h2>Apa yang ditampilkan halaman ini</h2>\n<p>Halaman <strong>Integration health</strong> di dasbor VERNOT Cloud memiliki satu baris untuk setiap API key, setiap gateway agent controls, dan tujuan SIEM Anda, dengan status (berfungsi, diam, gagal, belum digunakan, atau dicabut), kapan terakhir terlihat, dan apa yang kami lihat.</p>\n<h2>Hal yang diberi peringatan</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Peringatan</th><th scope=\"col\">Muncul saat</th><th scope=\"col\">Default</th></tr></thead><tbody>\n<tr><td>Key menjadi diam</td><td>Key yang pernah men-stamp tidak men-stamp selama waktu yang ditentukan</td><td>24 jam</td></tr>\n<tr><td>Stamp ditolak</td><td>Penolakan melewati porsi yang ditentukan dari dua jam terakhir, dengan 20 stamp atau lebih</td><td>20 persen</td></tr>\n<tr><td>Key akan kedaluwarsa</td><td>Key yang pernah men-stamp kedaluwarsa dalam jumlah hari yang ditentukan, atau sudah kedaluwarsa</td><td>7 hari</td></tr>\n<tr><td>Pengiriman SIEM gagal</td><td>Audit event terakhir tidak terkirim</td><td>aktif</td></tr>\n<tr><td>Gateway berhenti melapor</td><td>Gateway agent controls tidak melapor selama waktu yang ditentukan</td><td>6 jam</td></tr>\n</tbody></table></div>\n<h2>Ke mana peringatan dikirim</h2>\n<p>Email ke owner dan admin akun, JSON POST ke URL https mana pun, Slack incoming webhook, atau SIEM Anda sebagai audit event. Anda mendapat satu pesan saat masalah dimulai dan satu saat masalah selesai, bukan pesan setiap jam. Tombol uji untuk setiap channel mengirim contoh.</p>\n<p>Webhook ditandatangani agar Anda dapat memastikan bahwa itu berasal dari kami:</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>Body-nya JSON dengan <code>type</code>, <code>company_id</code>, <code>at</code>, daftar <code>new</code> berisi masalah, dan daftar <code>recovered</code>.</p>\n<h2>Paket</h2>\n<p>Setiap akun, termasuk yang gratis, dapat melihat halaman ini dan mengirim email uji ke diri sendiri, sehingga Anda bisa melihatnya bekerja lebih dulu. Menyimpan aturan peringatan dan memakai channel webhook, Slack, dan SIEM tersedia di pay as you go dan Enterprise. Detail: <a href=\"https://cipherandrow.com/integration-health.html\">Integration health di VERNOT Cloud</a>.</p>\n<h2>Yang tidak dilakukannya</h2>\n<ul>\n<li>Ini bukan pager real time. Pemeriksaan berjalan setiap jam.</li>\n<li>Ia memantau apakah stamping, laporan gateway, dan pengiriman SIEM terus datang. Ia tidak menilai apa yang dikatakan atau dilakukan agen Anda.</li>\n<li>API key dipantau setelah pernah men-stamp. Key yang belum pernah men-stamp tampil sebagai belum digunakan.</li>\n<li>Pemeriksaan gateway yang usang belum dibuat.</li>\n</ul>\n<p class=\"small\">VERNOT belum mencapai versi 1.0 dan baru ditinjau secara internal, belum ada audit eksternal.</p>",
+  "faq": [
+    [
+      "Masalah apa saja yang diberi peringatan?",
+      "Key yang pernah men-stamp menjadi diam selama sejumlah jam tertentu, stamp yang ditolak pada sebuah key melewati persentase tertentu dari dua jam terakhirnya (minimal 20 stamp), key kedaluwarsa dalam sejumlah hari tertentu atau sudah kedaluwarsa, pengiriman SIEM terakhir gagal, dan gateway agent controls tidak melapor selama sejumlah jam tertentu. Masing-masing memiliki sakelar aktif dan ambang batas."
+    ],
+    [
+      "Apakah real time?",
+      "Tidak. Pemeriksaan berjalan sekali per jam, jadi harapkan peringatan dalam kira-kira satu jam. Aktivitas key dicatat paling sering setiap 10 menit, sehingga waktu di halaman dapat sedikit tertinggal."
+    ],
+    [
+      "Siapa yang mendapat email?",
+      "Owner dan admin akun. Hanya owner dan admin yang dapat mengubah pengaturan peringatan."
+    ],
+    [
+      "Bagaimana cara memverifikasi webhook?",
+      "Setiap panggilan membawa X-Vernot-Signature: sha256= diikuti HMAC-SHA256 dari body, dengan kunci berupa signing secret yang ditampilkan sekali saat Anda menyimpan webhook."
+    ],
+    [
+      "Apa yang tidak dilakukannya?",
+      "Ia tidak menilai apa yang dikatakan atau dilakukan agen, hanya apakah stamping, laporan gateway, dan pengiriman SIEM terus datang. Key dipantau setelah pernah men-stamp. Belum ada pemeriksaan versi gateway."
+    ]
+  ]
+}

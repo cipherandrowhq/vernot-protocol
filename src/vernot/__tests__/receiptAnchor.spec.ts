@@ -1,5 +1,5 @@
 // Audit M2: a receipt's time comes from the operator's own keys unless an outside anchor dates it.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeVernotNQ2, generateMLDSA44KeyPair } from "../encoderNQ";
 import { StaticKeyResolver, type KeyRecord } from "../verifier";
 import { ReceiptLog, MemoryLogStore, LocalAttester } from "../receipts/log";
@@ -10,12 +10,13 @@ import type { VernotJ } from "../core";
 
 // Real TSA tokens are bound to fixed digests (anchor.spec.ts tests them); here the TSA check
 // is stubbed to report a time, so these tests cover only how the receipt uses it.
-const tsa = vi.hoisted(() => ({ at: "", ok: true }));
+const tsa = vi.hoisted(() => ({ at: "", ok: true, count: 2 }));
 vi.mock("../receipts/anchor", async (orig) => {
   const m = await orig<typeof import("../receipts/anchor")>();
-  return { ...m, verifyAnchor: async () => (tsa.ok ? { ok: true, anchored_at: tsa.at } : { ok: false, reason: "too_few_tsa" }) };
+  return { ...m, verifyAnchor: async (_r: unknown, _p: unknown, minTsa = 2) => (tsa.ok && tsa.count >= minTsa ? { ok: true, anchored_at: tsa.at } : { ok: false, reason: "too_few_tsa" }) };
 });
 
+afterEach(() => { tsa.count = 2; });
 const iso = (ms: number) => new Date(ms).toISOString();
 const rec = (k: { keyId: string; publicKey: Uint8Array }): KeyRecord => ({
   key_id: k.keyId, public_key: k.publicKey, algorithm: "ML-DSA-44", agent_id: "a", owner: "o",
@@ -73,5 +74,56 @@ describe("M2: requireAnchor dates a receipt by outside time-stamps, not the oper
     // An anchor dated before the attestation cannot have seen it.
     tsa.at = iso(real - 60_000);
     expect(await verifyReceipt(s.r, s.wire, opts(s.anchor([s.r.checkpoint])))).toEqual({ ok: false, reason: "anchor_before_attestation" });
+  });
+});
+
+describe("P2-2: an outside anchor dated before a key revocation keeps older receipts verifiable", () => {
+  it("attester key revoked later: a pre-revocation anchor rescues the receipt, a later one does not", async () => {
+    const real = Date.now();
+    const s = await setup(real);
+    const attested = Date.parse(s.r.attestation.attested_at);
+    const revokedAt = iso(attested + 2 * 3600_000);
+    const keys = await (s.verify.resolver as StaticKeyResolver).resolve(s.r.attestation.attester_key_id);
+    const revoked = { ...s.verify, resolver: new StaticKeyResolver([{ ...(keys as KeyRecord), revoked_at: revokedAt }]) };
+    // No pin, no anchor: refused, as before.
+    expect(await verifyReceipt(s.r, s.wire, revoked)).toEqual({ ok: false, reason: "unanchored_after_revocation" });
+    // TSAs dated the checkpoint an hour after the attestation, an hour before the revocation.
+    tsa.ok = true; tsa.at = iso(attested + 3600_000);
+    expect(await verifyReceipt(s.r, s.wire, { ...revoked, anchor: { record: s.anchor([s.r.checkpoint]) } })).toMatchObject({ ok: true, anchoredAt: iso(attested + 3600_000) });
+    // An anchor at or after the revocation proves nothing about before it.
+    tsa.at = revokedAt;
+    expect(await verifyReceipt(s.r, s.wire, { ...revoked, anchor: { record: s.anchor([s.r.checkpoint]) } })).toEqual({ ok: false, reason: "unanchored_after_revocation" });
+    // An anchor that fails its TSA checks never rescues.
+    tsa.ok = false; tsa.at = iso(attested + 3600_000);
+    expect(await verifyReceipt(s.r, s.wire, { ...revoked, anchor: { record: s.anchor([s.r.checkpoint]) } })).toEqual({ ok: false, reason: "unanchored_after_revocation" });
+    tsa.ok = true;
+  });
+
+  it("a rescue needs two TSAs whatever minTsa says, and reports the anchor's time as trustedTime", async () => {
+    const real = Date.now();
+    const s = await setup(real);
+    const attested = Date.parse(s.r.attestation.attested_at);
+    const keys = await (s.verify.resolver as StaticKeyResolver).resolve(s.r.attestation.attester_key_id);
+    const revoked = { ...s.verify, resolver: new StaticKeyResolver([{ ...(keys as KeyRecord), revoked_at: iso(attested + 2 * 3600_000) }]) };
+    const anchor = { record: s.anchor([s.r.checkpoint]) }, anchorTrust = { minTsa: 1 };
+    tsa.ok = true; tsa.at = iso(attested + 3600_000); tsa.count = 1;
+    // Ordinary dating keeps the configured minimum of one.
+    expect(await verifyReceipt(s.r, s.wire, { ...s.verify, requireAnchor: true, anchor, anchorTrust })).toMatchObject({ ok: true, anchoredAt: tsa.at });
+    expect(await verifyReceipt(s.r, s.wire, { ...revoked, anchor, anchorTrust })).toEqual({ ok: false, reason: "unanchored_after_revocation" });
+    tsa.count = 2;
+    expect(await verifyReceipt(s.r, s.wire, { ...revoked, anchor, anchorTrust })).toMatchObject({ ok: true, trustedTime: tsa.at, anchoredAt: tsa.at });
+  });
+
+  it("log key compromised: a receipt forged after compromise_since is refused even with a fresh anchor", async () => {
+    const real = Date.now();
+    const s = await setup(real);
+    const attested = Date.parse(s.r.attestation.attested_at);
+    // compromised_since lands before the anchor: TSAs saw the checkpoint only after the key could be misused.
+    const logs = [{ ...s.verify.logs[0], compromised_since: iso(attested + 30 * 60_000), revoked_at: iso(attested + 4 * 3600_000) }];
+    tsa.at = iso(attested + 3600_000);
+    expect(await verifyReceipt(s.r, s.wire, { ...s.verify, logs, anchor: { record: s.anchor([s.r.checkpoint]) } })).toEqual({ ok: false, reason: "unanchored_after_revocation" });
+    // The same receipt, compromise found to start later than the anchor: rescued.
+    const later = [{ ...s.verify.logs[0], compromised_since: iso(attested + 2 * 3600_000), revoked_at: iso(attested + 4 * 3600_000) }];
+    expect(await verifyReceipt(s.r, s.wire, { ...s.verify, logs: later, anchor: { record: s.anchor([s.r.checkpoint]) } })).toMatchObject({ ok: true });
   });
 });

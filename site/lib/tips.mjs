@@ -14,7 +14,6 @@ export const TIPS = {
   ruleset: { term: "Rule set", text: "The fixed checks we run before stamping: the signature, that the key is registered and was valid, and that it may sign this format. Every receipt names the set and its version.", more: "cloud:/vernot-cloud.html#stamps" },
   blind: { term: "Blind stamping", text: "You send only a fingerprint of the signed message and its signature, never the content. We still prove who signed it and when.", more: "cloud:/vernot-cloud.html#blind" },
   anchoring: { term: "Timestamp anchoring", text: "Every hour, a fingerprint of the whole receipt log is recorded with outside public timestamp services, so not even we could rewrite it without it showing.", more: "cloud:/vernot-cloud.html#log" },
-  scoring: { term: "Message scoring", text: "An optional 0 to 100 risk score for each stamped message: prompt injection phrases, risky promises, leaked reasoning and bad links. Rule based, no AI model, and kept apart from the signature checks.", more: "cloud:/faq.html#message-scoring" },
   witness: { term: "Independent witnesses", text: "Outside parties who also sign our log checkpoints, so you would not have to trust us alone. Planned, not live yet.", more: "cloud:/vernot-cloud.html#log" },
   checkpoint: { term: "Checkpoint", text: "Our signature over the whole receipt log at one moment. Once you have seen a checkpoint, no receipt under it can be removed or backdated without it showing.", more: "cloud:/vernot-cloud.html#log" },
   seat: { term: "Seat", text: "One person on your team who can sign in to the VERNOT Cloud dashboard. Agents and API keys do not use seats.", more: "" },
@@ -29,7 +28,6 @@ export const TIPS = {
 
 // Where the visible "Learn more" links go (faq.html anchors are the FAQ entry ids on cipherandrow.com).
 export const MORE = {
-  scoring: "cloud:/faq.html#message-scoring",
   sandbox: "cloud:/faq.html#sandbox",
   pilots: "cloud:/integration-review.html#pilots",
 };

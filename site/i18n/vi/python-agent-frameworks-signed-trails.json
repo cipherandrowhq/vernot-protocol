@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Trail có chữ ký cho OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen và Vercel AI SDK",
+  "seoTitle": "Ký các lệnh gọi công cụ của AI agent trong OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen và Vercel AI SDK",
+  "description": "Một dòng cho mỗi framework: mọi lệnh gọi công cụ, kết quả công cụ và câu trả lời cuối được ký bằng khóa ML-DSA-44 của agent, nối chuỗi và tùy chọn stamp. Lớp bọc Python cho OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen và LangChain; TypeScript cho Vercel AI SDK.",
+  "summary": "Giữ framework của bạn. Thêm một dòng và mọi lệnh gọi công cụ được ký.",
+  "tldr": "<p>Từ VERNOT 0.2.0, SDK Python có các lớp bọc một dòng cho OpenAI Agents SDK, CrewAI, Agent Development Kit của Google, LlamaIndex, AutoGen và LangChain, và SDK TypeScript thêm Vercel AI SDK. Mỗi cái ghi lại mọi lệnh gọi công cụ, kết quả công cụ và câu trả lời cuối thành một bản ghi trail có chữ ký, nối chuỗi. Với <code>stamp=\"required\"</code>, hầu hết chúng chặn một công cụ chạy khi lệnh gọi của nó không stamp được.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Mỗi cái ghi cùng định dạng trail có chữ ký, nên trail từ bất kỳ framework nào cũng kiểm tra được bằng <code>verify_trail</code>. Hook của CrewAI áp dụng trên toàn tiến trình: khi được cài, chúng thấy mọi crew trong tiến trình.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p><code>execute</code> của mỗi công cụ được bọc, nên lệnh gọi được ký trước khi công cụ chạy. Các công cụ không có <code>execute</code> đi qua nguyên trạng.</p>\n\n<h2>Cái gì được ký</h2>\n<ul>\n<li>Mọi lệnh gọi công cụ và đối số của nó, mọi kết quả hoặc lỗi, các lần bàn giao ở nơi framework có, và câu trả lời cuối.</li>\n<li>Mỗi bản ghi nêu bản ghi trước bằng hash, nên một bản ghi bị bỏ hoặc đổi thứ tự sẽ lộ ra.</li>\n<li>Thêm <code>redactable=True</code> để ký digest thay vì giá trị, như trong <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">kiểm toán không lộ PII</a>.</li>\n</ul>\n<p>Bắt đầu với <code>pip install vernot</code> hoặc <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Những framework nào?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 trở lên, và LangChain cùng LangGraph. TypeScript: Vercel AI SDK v5 trở lên, LangChain.js và OpenAI Agents SDK."
+    ],
+    [
+      "Tôi có phải đổi code agent không?",
+      "Không. Mỗi lớp bọc là một hook, plugin, callback hoặc lớp bọc công cụ mà framework đã hỗ trợ."
+    ],
+    [
+      "Nó có chặn được một công cụ chạy không?",
+      "Có, với stamp=\"required\", cho mọi lớp bọc trừ AutoGen. AutoGen được ghi từ luồng thông điệp của nó, vốn không thể chặn một công cụ trước khi chạy; hãy bọc các hàm công cụ bằng signed_tool cho việc đó."
+    ],
+    [
+      "Làm sao kiểm tra một trail?",
+      "verify_trail trong Python hoặc verifyTrail trong TypeScript, ngoại tuyến, với khóa công khai của agent."
+    ]
+  ]
+}

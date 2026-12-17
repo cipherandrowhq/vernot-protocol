@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "VERNOT 레지스트리 배지는 이제 증명된 웹사이트가 필요하며, 자기 사이트에 달 수 있습니다",
+  "seoTitle": "VERNOT 레지스트리 배지: 웹사이트를 증명하고 실시간 Verified 배지 삽입하기",
+  "description": "Cipher & Row 레지스트리 배지의 작동 방식: 웹사이트에 한 줄을 게시해 소유를 증명한 뒤 실시간 배지 이미지를 사이트에 복사해 넣습니다. 주간 확인에 실패하면 회색으로 바뀝니다.",
+  "summary": "Cipher & Row 레지스트리의 등록 항목은 소유자가 등록한 웹사이트를 제어한다는 것을 증명해야 Verified 배지를 표시합니다. 그러면 그 사이트에 실시간 배지 이미지를 달 수 있습니다.",
+  "tldr": "<p>누구나 Cipher &amp; Row 레지스트리에 조직을 등록할 수 있으므로 이름만으로는 아무것도 증명되지 않습니다. 이제 Verified 배지에는 요금제 외에 두 가지가 더 필요합니다. 등록한 웹사이트의 <code>/.well-known/vernot-registry.txt</code>에 한 줄짜리 파일을 게시하는 것, 그리고 그 파일을 다시 찾는 주간 확인이 계속 통과하는 것입니다. 배지가 표시되면 대시보드가 등록 항목으로 연결되는 실시간 배지 이미지용 스니펫을 제공합니다. 주간 확인에 실패하면 여러분 사이트의 이미지도 회색으로 바뀝니다.</p>",
+  "body": "\n<h2>증명이 필요한 이유</h2>\n<p>등록 항목은 조직 스스로 한 설명입니다. 이 변경 전에는 배지가 계정이 결제했는지, 키가 활성인지, 최근에 스탬프를 찍었는지만 확인했습니다. 이름이나 웹사이트의 소유자가 누구인지는 확인하지 않았습니다. 이제는 확인합니다.</p>\n<h2>웹사이트 증명하기</h2>\n<ol>\n<li>대시보드에서 <b>Registry listing</b>을 열고 웹사이트를 저장합니다.</li>\n<li>그곳에 표시된 줄 <code>vernot-registry-verify=&lt;token&gt;</code>을 <code>https://your-site/.well-known/vernot-registry.txt</code>에 일반 텍스트로 게시합니다.</li>\n<li><b>Check my website</b>를 누릅니다. 리디렉션을 따라가지 않고 https로 그 주소를 가져와 그 줄을 찾습니다.</li>\n</ol>\n<p>웹사이트는 표준 https 포트의 공개 도메인 이름이어야 합니다. 공개 API는 모든 등록 항목에 대해 <code>website_verified</code>를 보여 주며, 배지는 증명된 웹사이트에만 표시됩니다.</p>\n<h2>사이트에 배지 달기</h2>\n<p>배지가 켜지면 등록 항목 페이지에 HTML과 Markdown 스니펫이 표시됩니다.</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>이미지는 등록 항목의 상태에서 실시간으로 그려집니다. 배지가 켜져 있는 동안은 <b>Verified</b>, 그 밖의 상태(예: 주간 확인 실패)에서는 <b>Not verified</b>로 표시됩니다. 브라우저는 최대 5분간 캐시합니다.</p>\n<h2>한계</h2>\n<ul>\n<li>주간 확인은 증명 파일을 다시 가져옵니다. 그 줄이 사라졌다면 확인이 실패하고, 이후 확인에서 다시 찾을 때까지 배지는 회색이 됩니다. 그 주에 응답하지 않은 웹사이트는 마지막 결과를 유지합니다.</li>\n<li>배지는 Cipher &amp; Row의 제품이며 VERNOT 프로토콜 마크가 아닙니다.</li>\n<li>Cipher &amp; Row 외부의 누구도 이를 감사하지 않았습니다.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/badge.html\">배지 페이지</a>와 <a href=\"https://cipherandrow.com/agent-registry.html\">레지스트리</a>를 참고하세요.</p>",
+  "faq": [
+    [
+      "Verified 배지는 무엇을 뜻하나요?",
+      "조직이 배지 요금제를 가지고 있거나 통합 검토를 통과했고, 등록 항목의 웹사이트를 제어한다는 것을 증명했으며, Cipher & Row의 키와 최근 스탬프에 대한 주간 확인을 통과한다는 뜻입니다. 인증이 아니며 보안 감사도 아닙니다."
+    ],
+    [
+      "웹사이트는 어떻게 증명하나요?",
+      "웹사이트와 함께 등록 항목을 저장하세요. 대시보드에 vernot-registry-verify= 다음에 토큰이 붙은 줄이 표시됩니다. 그 웹사이트의 /.well-known/vernot-registry.txt에 일반 텍스트로 게시한 뒤 Check my website를 누르세요. 웹사이트를 바꾸면 다시 증명해야 합니다."
+    ],
+    [
+      "누가 내 배지를 다른 사이트에 복사할 수 있나요?",
+      "이미지를 복사할 수는 있지만 이미지는 증명된 웹사이트가 적힌 여러분의 등록 항목으로 연결되고, 확인이 실패하면 회색으로 바뀝니다. 방문자는 자신이 있는 사이트를 등록 항목의 호스트와 비교할 수 있습니다."
+    ],
+    [
+      "배지 이미지에 조직 이름이 표시되나요?",
+      "아니요. 이미지는 Verified 또는 Not verified라는 고정 텍스트이므로 등록 항목의 어떤 내용도 삽입될 수 없습니다."
+    ]
+  ]
+}

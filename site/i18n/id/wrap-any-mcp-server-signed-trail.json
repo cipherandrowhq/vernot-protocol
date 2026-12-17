@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Bungkus server MCP apa pun dengan satu perintah dan dapatkan jejak bertanda tangan",
+ "seoTitle": "Log audit MCP dengan satu perintah: bungkus server MCP apa pun dengan jejak bertanda tangan",
+ "description": "Letakkan satu perintah di depan server MCP stdio mana pun dan setiap pemanggilan serta hasil tool masuk ke jejak bertanda tangan berantai hash di mesin Anda. Tanpa perubahan kode. Amati dulu, wajibkan tanda tangan saat Anda siap.",
+ "summary": "Tanpa perubahan kode dan tanpa penyiapan key: catatan bertanda tangan untuk setiap pemanggilan tool, penampil lokal, trace yang dapat dibagikan, dan mode enforce opt-in.",
+ "tldr": "<p>Letakkan <code>npx @vernotprotocol/mcp run --</code> di depan perintah yang memulai server MCP stdio mana pun. Agen Anda bekerja seperti sebelumnya, dan setiap <code>tools/call</code> beserta hasilnya masuk ke jejak berantai hash di mesin Anda, ditandatangani dengan ML-DSA-44. Penampil lokal menampilkan jejak dan memeriksa setiap mata rantai. Anda dapat membagikan trace dengan nilai-nilainya dihapus. Saat Anda siap, <code>--enforce</code> menolak setiap pemanggilan tool yang tidak ditandatangani key yang Anda daftarkan.</p>",
+ "body": "\n<h2>Satu perintah</h2>\n<p>Untuk Claude Code, menambahkan server filesystem dengan jejak terlihat seperti ini:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Klien lain menerima perintah yang sama dalam konfigurasi MCP-nya. Key penandatangan dibuat saat pertama dipakai, dan jejak disimpan di <code>~/.vernot/trails/</code> dengan izin berkas khusus pemilik. Jejak memuat argumen dan keluaran tool, jadi perlakukan seperti log yang berisi data.</p>\n\n<h2>Yang Anda dapatkan</h2>\n<ul>\n<li><b>Jejak bertanda tangan.</b> Setiap pemanggilan dan hasil, setiap catatan ditandatangani dan dirantai ke catatan sebelumnya, sehingga catatan yang diedit atau dihapus terlihat.</li>\n<li><b>Penampil.</b> <code>npx @vernotprotocol/mcp trail</code> membuka halaman di 127.0.0.1 dengan pemanggilan, hasil, error, dan waktu, pemanggilan mana yang tidak bertanda tangan, dan pemeriksaan rantai penuh.</li>\n<li><b>Trace yang dapat dibagikan.</b> <code>export</code> menulis trace dengan nilai dihapus; <code>verify --key-id</code> memeriksanya dan mem-pin key siapa yang menandatanganinya.</li>\n<li><b>Demo.</b> <code>npx @vernotprotocol/mcp demo</code> berjalan kurang dari satu menit: argumen yang diubah, bit yang dibalik, replay, balasan palsu, tanda tangan yang dilucuti, dan jejak yang diedit semuanya tertangkap.</li>\n</ul>\n\n<h2>Dari mengamati ke menegakkan</h2>\n<p>Mode observe tidak memblokir apa pun. Jejak menandai pemanggilan mana yang tiba tanpa tanda tangan, yaitu yang akan ditolak mode enforce. Setelah semuanya hilang, tambahkan <code>--enforce --peers peers.json</code>: pemanggilan tool lalu memerlukan tanda tangan VERNOT yang valid dari key yang terdaftar, atau ia mendapat error JSON-RPC dan tidak pernah sampai ke server. Catatan ditulis sebelum pemanggilan diteruskan. Jika Anda menyimpan key di AWS KMS, <code>--kms aws:&lt;key&gt;</code> menandatangani di sana.</p>\n\n<h2>Terkait</h2>\n<p>Menandatangani daftar tool itu sendiri dibahas di <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Tool poisoning dan rug pull pada MCP</a>. Untuk server HTTP dan A2A, lihat <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Menandatangani lalu lintas MCP dan A2A</a>.</p>\n<p class=\"small\">VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. VERNOT menandatangani dengan ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Apakah saya harus mengubah kode server atau klien MCP saya?",
+   "Tidak. Anda mengubah perintah dalam konfigurasi MCP klien Anda. Wrapper berada di antara klien dan server melalui stdio. Pada mode observe default, ia meneruskan lalu lintas byte demi byte."
+  ],
+  [
+   "Tanda tangan siapa yang ada di jejak?",
+   "Pada mode observe, key milik wrapper sendiri, dibuat saat pertama dijalankan di ~/.vernot/identity.json. Itu membuktikan apa yang melewati wrapper dan bahwa jejak tidak diedit kemudian. Itu tidak membuktikan agen mana yang mengirim tiap pemanggilan. Untuk itu, agen menandatangani pemanggilannya dan Anda mengaktifkan --enforce."
+  ],
+  [
+   "Dapatkah saya membagikan jejak tanpa membagikan data saya?",
+   "Bisa. Jejak menandatangani digest SHA-256 bergaram dari setiap argumen dan keluaran, dan menyimpan nilainya di sampingnya. Export menghapus nilai secara default, dan tanda tangannya tetap lolos pemeriksaan. Garam mencegah seseorang mengonfirmasi nilai tebakan terhadap digest."
+  ],
+  [
+   "Apa yang belum dicakup?",
+   "Hanya server stdio; server HTTP (Streamable) melalui gateway. tools/call dan hasilnya dicatat dan diperiksa, dan tools/list yang bertanda tangan mendapat daftar bertanda tangan sebagai balasan; metode lain lewat tanpa tanda tangan. Build Python (uvx) dari run dan men-stamp catatan jejak ke log tanda terima belum dibuat."
+  ]
+ ]
+}

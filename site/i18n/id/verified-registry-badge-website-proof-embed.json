@@ -1,0 +1,27 @@
+{
+  "src": "ef095001dbd7",
+  "title": "Lencana registry VERNOT kini memerlukan website yang terbukti, dan Anda dapat memasangnya di situs sendiri",
+  "seoTitle": "Lencana registry VERNOT: buktikan website Anda, lalu pasang lencana Verified yang live",
+  "description": "Cara kerja lencana registry Cipher & Row: publikasikan satu baris di website Anda untuk membuktikan Anda mengendalikannya, lalu salin gambar lencana live ke situs Anda. Lencana menjadi abu-abu jika pemeriksaan mingguan gagal.",
+  "summary": "Listing di registry Cipher & Row hanya menampilkan lencana Verified setelah pemiliknya membuktikan kendali atas website yang didaftarkan. Setelah itu gambar lencana live dapat dipasang di situs itu.",
+  "tldr": "<p>Siapa pun dapat mendaftarkan organisasi di registry Cipher &amp; Row, jadi nama saja tidak membuktikan apa-apa. Lencana Verified kini memerlukan dua hal lagi selain paket: Anda mempublikasikan file satu baris di <code>/.well-known/vernot-registry.txt</code> pada website yang Anda daftarkan, dan pemeriksaan mingguan, yang mencari file itu lagi, terus lolos. Setelah lencana tampil, dasbor memberi Anda snippet untuk gambar lencana live yang tertaut ke listing Anda. Jika pemeriksaan mingguan gagal, gambar di situs Anda juga menjadi abu-abu.</p>",
+  "body": "\n<h2>Mengapa perlu bukti</h2>\n<p>Listing adalah deskripsi organisasi itu sendiri. Sebelum perubahan ini, lencana hanya menguji bahwa akun membayar, kuncinya aktif, dan baru-baru ini menstempel. Lencana tidak pernah menguji siapa pemilik nama atau websitenya. Sekarang menguji.</p>\n<h2>Buktikan website Anda</h2>\n<ol>\n<li>Di dasbor, buka <b>Registry listing</b> dan simpan sebuah website.</li>\n<li>Publikasikan baris yang ditampilkan di sana, <code>vernot-registry-verify=&lt;token&gt;</code>, sebagai teks biasa di <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Tekan <b>Check my website</b>. Kami mengambil alamat itu lewat https, tanpa mengikuti redirect, dan mencari barisnya.</li>\n</ol>\n<p>Website harus berupa nama domain publik pada port https standar. API publik menampilkan <code>website_verified</code> untuk setiap listing, dan lencana hanya tampil untuk website yang terbukti.</p>\n<h2>Pasang lencana di situs Anda</h2>\n<p>Saat lencana aktif, halaman listing menampilkan snippet dalam HTML dan Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Gambar digambar secara live dari status listing. Gambar bertuliskan <b>Verified</b> selama lencana aktif dan <b>Not verified</b> pada status lain, misalnya saat pemeriksaan mingguan gagal. Browser menyimpannya di cache hingga lima menit.</p>\n<h2>Batasan</h2>\n<ul>\n<li>Pemeriksaan mingguan mengambil file bukti lagi. Jika barisnya hilang, pemeriksaan gagal dan lencana menjadi abu-abu sampai pemeriksaan berikutnya menemukannya. Website yang tidak menjawab pada minggu itu mempertahankan hasil terakhirnya.</li>\n<li>Lencana adalah produk Cipher &amp; Row, bukan tanda protokol VERNOT.</li>\n<li>Tidak ada pihak di luar Cipher &amp; Row yang telah mengauditnya.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/badge.html\">halaman lencana</a> dan <a href=\"https://cipherandrow.com/agent-registry.html\">registry</a>.</p>",
+  "faq": [
+    [
+      "Apa arti lencana Verified?",
+      "Organisasi memegang paket lencana atau lolos tinjauan integrasi, telah membuktikan bahwa ia mengendalikan website di listing-nya, dan pemeriksaan mingguan Cipher & Row atas kunci dan stempel terbarunya lolos. Ini bukan sertifikasi dan bukan audit keamanan."
+    ],
+    [
+      "Bagaimana cara membuktikan website saya?",
+      "Simpan listing Anda dengan sebuah website. Dasbor menampilkan baris vernot-registry-verify= diikuti token. Publikasikan sebagai teks biasa di /.well-known/vernot-registry.txt pada website itu, lalu tekan Check my website. Mengganti website berarti membuktikannya lagi."
+    ],
+    [
+      "Bisakah seseorang menyalin lencana saya ke situs lain?",
+      "Mereka dapat menyalin gambarnya, tetapi gambar itu tertaut ke listing Anda, yang menyebut website yang terbukti, dan menjadi abu-abu setiap kali pemeriksaan Anda gagal. Pengunjung dapat membandingkan situs tempat mereka berada dengan host di listing."
+    ],
+    [
+      "Apakah gambar lencana menampilkan nama organisasi saya?",
+      "Tidak. Gambar berupa teks tetap, Verified atau Not verified, sehingga tidak ada yang berasal dari listing dapat disuntikkan ke dalamnya."
+    ]
+  ]
+}

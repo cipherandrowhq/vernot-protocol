@@ -1,0 +1,19 @@
+{
+  "src": "bf4e8c17641a",
+  "title": "Paket Agent Controls: batas Free 3 agen terlindungi dan lisensi bertanda tangan yang diperiksa gateway Anda",
+  "seoTitle": "Agent Controls: paket dan batas, 3 agen terlindungi gratis, lisensi bertanda tangan diperiksa gateway",
+  "description": "Cara paket membatasi Agent Controls: Free melindungi 3 agen per bulan, dan gateway Anda memeriksa lisensi VERNOT Cloud bertanda tangan untuk batas agen, adaptor rollback, dan kunci Anda sendiri.",
+  "summary": "Free melindungi 3 agen per bulan. Lisensi bertanda tangan dari VERNOT Cloud memberi tahu gateway Anda paketnya, dan gateway menegakkannya secara offline.",
+  "tldr": "<p>Agent Controls berjalan di gateway Anda sendiri, jadi Cloud tidak bisa memblokir panggilan sendiri. Sebagai gantinya, setiap laporan yang diterima mengembalikan lisensi bertanda tangan yang berlaku 14 hari. Lisensi itu memuat paket, jumlah agen terlindungi per bulan yang boleh dijaga gateway, dan add-on Anda. Gateway memeriksa tanda tangan terhadap kunci publik yang Anda sematkan dan menegakkan batasnya sendiri. Free melindungi 3 agen per bulan; bayar sesuai pemakaian tanpa batas; Enterprise mencakup 50 dan menambahkan adaptor rollback serta kunci Anda sendiri (BYOK) lewat Control pack.</p>",
+  "body": "\n<h2>Cara kerjanya</h2>\n<p>Setel <code>cloud.licenceKey</code> di konfigurasi sidecar ke kunci publik lisensi yang tampil di halaman Agent Controls pada dasbor Anda. Setiap laporan yang dikirim gateway Anda ke VERNOT Cloud kembali dengan lisensi bertanda tangan. Sidecar memeriksanya secara offline dengan kunci itu.</p>\n<h2>Apa yang dibatasi</h2>\n<ul>\n<li><b>Agen terlindungi:</b> agen yang melakukan setidaknya satu panggilan terkontrol dalam sebulan dihitung. Agen baru di atas batas ditolak dengan <code>402 licence_agent_cap</code>.</li>\n<li><b>Adaptor rollback:</b> hanya sebanyak yang diberikan lisensi. Memutar balik catatan yang sudah Anda miliki selalu berfungsi, bahkan setelah paket diturunkan.</li>\n<li><b>Kunci Anda sendiri (BYOK):</b> delegasi dari kunci root Anda harus ada dalam paket. Kill switch pada root Anda tetap gratis.</li>\n</ul>\n<h2>Batasan</h2>\n<ul>\n<li>Gateway tanpa kunci yang disematkan tidak memiliki batas: gateway itu tidak terhubung ke paket.</li>\n<li>Peringatan firewall belum dibuat.</li>\n<li>Hanya tinjauan internal, belum ada audit eksternal.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Dapatkan sidecar</a> dan <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">referensi konfigurasi</a>.</p>",
+  "faq": [
+    [
+      "Apa yang terjadi pada agen keempat di Free?",
+      "Panggilannya ditolak dengan 402 licence_agent_cap, dan Cloud hanya mencatat 3. Beralih ke bayar sesuai pemakaian untuk melindungi lebih banyak."
+    ],
+    [
+      "Bagaimana jika gateway tidak dapat menjangkau Cloud?",
+      "Tanpa lisensi yang valid, gateway berjalan sebagai Free dan tidak pernah memblokir panggilan hanya karena Cloud tidak terjangkau. Gateway yang dimulai tanpa kunci lisensi yang disematkan adalah gateway terbuka dan tidak memiliki batas."
+    ]
+  ]
+}

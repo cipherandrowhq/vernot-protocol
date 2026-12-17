@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Daripada cangkuk before_call SDK kepada sidecar gateway: bila perlu berpindah",
+  "seoTitle": "Cangkuk before_call VERNOT berbanding sidecar gateway: bila ejen anda memerlukan penahanan, kelulusan, pemati dan rollback",
+  "description": "Mulakan dengan SDK percuma dan cangkuk before_call. Pindah kepada sidecar gateway apabila anda memerlukan penahanan, kelulusan, suis pemati atau rollback. Apa yang kekal sama dan apa yang anda ubah.",
+  "summary": "Laluan pendek daripada menandatangani dalam aplikasi anda kepada menguatkuasakan dalam gateway.",
+  "tldr": "<p>Mulakan dalam SDK: tandatangani dan cop setiap panggilan alat, dan gunakan <code>before_call(name, args)</code> untuk menolak panggilan dengan kod anda sendiri. Apabila anda memerlukan penahanan, kelulusan bertandatangan, suis pemati atau rollback, pindahkan penguatkuasaan kepada sidecar gateway. Kawalan ini hanya berada dalam gateway, bukan dalam SDK. Perpindahan itu mengubah ke mana ejen menghantar panggilannya; kunci dan cop anda dibawa bersama.</p>",
+  "body": "\n<h2>1. Mulakan dengan SDK</h2>\n<p>Pasang pembungkus untuk rangka kerja anda dan tandatangani setiap panggilan. Gunakan <code>before_call</code> untuk peraturan yang boleh anda tulis dalam beberapa baris, seperti menolak alat mengikut nama.</p>\n<h2>2. Jalankan sidecar dalam mod pantau</h2>\n<p>Muat turun daripada <b>Agent controls</b>, <b>Get the sidecar</b>, mulakan dengan pratetap <code>watch</code> dan halakan satu ejen melaluinya. Watch memutuskan dan merekod tetapi tidak menyekat apa-apa, jadi anda melihat apa yang akan dilakukan kawalan.</p>\n<h2>3. Halakan ejen ke gateway</h2>\n<p>Ejen menyambung ke <code>/out/&lt;route&gt;</code> pada sidecar dengan tokennya dan pengepala <code>vernot-session</code>. Klien MCP yang mengekalkan pengepala statik boleh menghantar sesi dan id kelulusan dalam <code>params._meta</code> sebaliknya.</p>\n<h2>4. Tukar kepada enforce</h2>\n<p>Tukar pratetap, senaraikan alat anda mengikut kelas kesan, namakan pelulus, dan uji pemati dengan <code>vernot-gateway revoke</code>. Kawalan teras disertakan pada setiap pelan. Penyesuai rollback, bawa kunci anda sendiri dan penandatanganan API ialah bahagian berbayar.</p>\n<h2>Had</h2>\n<ul>\n<li>Pemutaran balik mati melainkan anda menetapkan <code>undo.rollback</code>, dan hanya meliputi tulisan GitHub, Slack, Linear dan HubSpot yang disokong dan dihalakan melalui sidecar (Postgres dalam kod). Penahanan ialah 10 hingga 60 saat. Tiada buat asal satu klik.</li>\n<li>Panggilan yang melangkau gateway tidak dikawal.</li>\n<li>Semakan dalaman sahaja, belum ada audit luar.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Dapatkan sidecar</a></p>",
+  "faq": [
+    [
+      "Bolehkah before_call menahan panggilan untuk kelulusan?",
+      "Tidak. Ia menjalankan kod anda sendiri dan boleh menolak panggilan dengan melempar atau memulangkan penolakan. Penahanan, kelulusan, pemati dan rollback ialah ciri gateway."
+    ],
+    [
+      "Adakah terdapat penyesuai siap pakai daripada before_call kepada sidecar?",
+      "Tidak. Hari ini anda menghalakan ejen atau alatnya kepada laluan /out sidecar. Jangan jangka before_call memanggil sidecar untuk anda."
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+ "src": "0e966d9d6823",
+ "title": "Live view: guardate rifiutare un messaggio falsificato nel vostro settore",
+ "seoTitle": "Vedere in diretta il controllo dei messaggi firmati degli agenti IA: messaggi falsificati, modificati e riproposti rifiutati",
+ "description": "Live view nella dashboard di VERNOT Cloud porta un messaggio firmato in una scena per il vostro settore: robotica, trasporto merci, finanza, assicurazioni o crypto. Falsificatelo, modificatelo o riproponetelo, e guardate i controlli reali rifiutarlo.",
+ "summary": "Un braccio robotico, un cancello, un trasferimento, un sinistro e un wallet, ciascuno si muove solo su un messaggio che supera veri controlli ML-DSA.",
+ "tldr": "<p>Live view è una pagina della dashboard di VERNOT Cloud. Scegliete il vostro settore e un messaggio firmato prende vita in una scena: un braccio robotico sposta una cassa, un carico viene rilasciato al vettore, un trasferimento di tesoreria va a buon fine, un sinistro viene timbrato come pagato, dei token escono da un caveau cold. Poi provate a romperlo: falsificate la firma, modificate il messaggio in transito o riproponete l'ultimo. Ogni messaggio è davvero firmato con ML-DSA-44 e davvero controllato nel vostro browser, e la scena mostra solo ciò che i controlli hanno deciso.</p>",
+ "body": "\n<h2>Quattro pulsanti in ogni scena</h2>\n<ul>\n<li><b>Inviare un messaggio firmato.</b> I controlli passano e la scena agisce.</li>\n<li><b>Falsificare la firma.</b> Rifiutato: la firma non corrisponde.</li>\n<li><b>Modificarlo in transito.</b> Rifiutato: un solo byte cambiato rompe la firma.</li>\n<li><b>Riproporre l'ultimo.</b> Rifiutato: il ricevente ha già visto quell'id di messaggio.</li>\n</ul>\n\n<h2>Perché mostrarlo così</h2>\n<p>«Messaggi firmati post-quantistici» è un concetto astratto. Un camion che non parte perché la sua consegna è stata modificata no. Le scene sono costruite in modo che un responsabile della sicurezza e un responsabile delle operazioni possano guardare la stessa cosa e concordare su ciò che è successo.</p>\n\n<h2>Dove trovarlo</h2>\n<p>Live view si trova nella dashboard di <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, che apre nel Q1 2027. Gli stessi controlli girano già oggi su questo sito nel <a href=\"/checker.html\">verificatore</a>. Gli esempi per ciascun settore sono in <a href=\"/industries.html\">Esempi per settore</a>.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Live view è una simulazione?",
+   "Le scene sono illustrazioni; la crittografia è reale. Ogni messaggio è firmato con ML-DSA-44 e controllato nel browser dallo stesso verificatore del sito pubblico. L'inspector elenca i risultati effettivi dei controlli."
+  ],
+  [
+   "Posso controllare lì i messaggi del mio agente?",
+   "Sì. Incollate un messaggio firmato dal vostro agente nella casella di controllo e passerà per gli stessi controlli."
+  ],
+  [
+   "Quali settori hanno scene?",
+   "Robotica, trasporto merci, finanza, assicurazioni e crypto, più un vassoio semplice accettato o rifiutato per qualsiasi altro agente."
+  ]
+ ]
+}

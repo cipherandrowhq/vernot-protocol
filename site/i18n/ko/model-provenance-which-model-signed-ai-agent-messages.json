@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "모델 출처: 에이전트 메시지를 작성한 모델은 무엇인가",
+  "seoTitle": "AI 에이전트의 모델 출처: 모델, 버전, 프롬프트 해시를 모든 메시지에 서명",
+  "description": "VERNOT 0.2.0부터 에이전트는 제공자, 모델 ID, 버전, 프롬프트의 SHA-256을 모든 메시지에 서명할 수 있습니다. 감사인은 각 기록을 승인된 모델과 시스템 프롬프트에 대조해 확인합니다. 프롬프트 자체는 전달되지 않습니다.",
+  "summary": "어떤 모델, 어떤 버전, 어떤 시스템 프롬프트인지를 모든 메시지에 서명하고 감사인이 확인합니다. 프롬프트는 보내지 않습니다.",
+  "tldr": "<p>에이전트의 행동이 문제가 되면 가장 먼저 나오는 질문은 어떤 모델이 어떤 지침으로 그것을 만들었느냐인 경우가 많습니다. VERNOT 0.2.0부터 에이전트는 각 메시지에 작은 모델 기록을 서명합니다. 제공자, 모델 ID, 버전, 그리고 프롬프트와 시스템 프롬프트의 SHA-256입니다. 프롬프트 자체는 전달되지 않습니다. 감사인이 승인된 모델과 시스템 프롬프트를 지정하면 <code>verifyTrail</code>은 일치하지 않는 기록을 거부합니다.</p>",
+  "body": "\n<h2>서명되는 것</h2>\n<p>각 메시지는 <code>vernot.model</code> 아래에 기록을 담습니다. 제공자, 모델 ID, 선택적인 버전, 프롬프트와 시스템 프롬프트의 SHA-256입니다. 메시지 목록인 프롬프트는 정규 JSON(RFC 8785)으로 해시됩니다.</p>\n\n<h2>서명하고 확인하기</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>에이전트가 승인된 모델과 시스템 프롬프트로 실행되었다면 <code>report.ok</code>가 true이고 <code>report.models</code>에 확인된 내용이 나열됩니다. 시스템 프롬프트의 단어 하나만 바꿔도 같은 확인이 <code>provenance_mismatch (system_prompt_sha256)</code>로 실패합니다. 메시지 하나씩 확인할 때는 수신자가 검증 후 <code>checkProvenance(msg, approved)</code>를 호출합니다.</p>\n\n<h2>도움이 되는 곳</h2>\n<ul>\n<li>시스템 프롬프트에 규칙이 담긴 금융 또는 보험금 청구 에이전트: 모든 작업이 승인된 프롬프트로 실행되었음을 보입니다.</li>\n<li>모델 업그레이드: 어느 기록이 어느 버전에서 나왔는지 트레일에 나타납니다.</li>\n<li>분쟁: 파트너는 프롬프트가 아니라 모델과 프롬프트 해시를 봅니다.</li>\n</ul>\n\n<h2>한계</h2>\n<ul>\n<li>에이전트가 선언한 내용을 기록합니다. 침해된 에이전트 키는 무엇이든 선언할 수 있으므로 다른 서명 키처럼 보호하세요.</li>\n<li>짧거나 흔한 프롬프트는 해시로 추측될 수 있습니다. 시스템 프롬프트는 여러분만의 구체적인 내용으로 쓰세요.</li>\n</ul>\n<p>함께 보기: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">사람의 승인</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">파트너에게 작업 증명하기</a>.</p>",
+  "faq": [
+    [
+      "프롬프트가 전송되거나 저장되나요?",
+      "아니요. SHA-256만 서명됩니다. 프롬프트 텍스트는 여러분에게 남습니다."
+    ],
+    [
+      "모델 기록을 나중에 바꿀 수 있나요?",
+      "아니요. 서명된 메타데이터 안에 있으므로 바꾸거나 추가하거나 제거하면 에이전트의 서명이 깨지고, 메시지에 대한 영수증도 이를 포함합니다."
+    ],
+    [
+      "불일치는 어떻게 보이나요?",
+      "verifyTrail이 provenance_mismatch를 보고하고 필드를 알려 줍니다. 시스템 프롬프트가 바뀌었다면 system_prompt_sha256입니다."
+    ],
+    [
+      "모델이 실제로 실행되었다는 것이 증명되나요?",
+      "아니요. 에이전트의 키가 서명한 내용입니다. 에이전트가 어떤 모델을 선언했는지, 그 기록이 이후에 바뀌지 않았는지를 증명할 뿐, 제공자 내부에서 무엇이 실행되었는지는 증명하지 않습니다."
+    ],
+    [
+      "Python에도 있나요?",
+      "네. model_provenance, Vernot(model=...), check_provenance, verify_trail(model=...)이 있습니다."
+    ]
+  ]
+}

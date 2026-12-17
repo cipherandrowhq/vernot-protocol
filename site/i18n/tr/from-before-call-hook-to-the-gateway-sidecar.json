@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "SDK before_call kancasından ağ geçidi sidecar'ına: ne zaman geçilir",
+  "seoTitle": "VERNOT before_call kancası ile ağ geçidi sidecar'ı: ajanınıza bekletmeler, onaylar, acil durdurma ve geri alma ne zaman gerekir",
+  "description": "Ücretsiz SDK ve before_call kancasıyla başlayın. Bekletmelere, onaylara, acil durdurma anahtarına veya geri almaya ihtiyaç duyunca ağ geçidi sidecar'ına geçin. Neyin aynı kaldığı ve neyin değiştiği.",
+  "summary": "Uygulamanızda imzalamadan bir ağ geçidinde uygulamaya kısa bir yol.",
+  "tldr": "<p>SDK'da başlayın: her araç çağrısını imzalayıp damgalayın ve kendi kodunuzla bir çağrıyı reddetmek için <code>before_call(name, args)</code> kullanın. Bekletmelere, imzalı onaylara, acil durdurma anahtarına veya geri almaya ihtiyaç duyduğunuzda uygulamayı ağ geçidi sidecar'ına taşıyın. Bu kontroller yalnızca ağ geçidindedir, SDK'da değil. Geçiş, ajanın çağrılarını nereye gönderdiğini değiştirir; anahtarlarınız ve damgalarınız aynen taşınır.</p>",
+  "body": "\n<h2>1. SDK ile başlayın</h2>\n<p>Çerçeveniz için sarmalayıcıyı kurun ve her çağrıyı imzalayın. Bir aracı adıyla reddetmek gibi birkaç satırda yazabileceğiniz kurallar için <code>before_call</code> kullanın.</p>\n<h2>2. Sidecar'ı izleme modunda çalıştırın</h2>\n<p><b>Agent controls</b>, <b>Get the sidecar</b> bölümünden indirin, <code>watch</code> ön ayarıyla başlatın ve bir ajanı onun üzerinden yönlendirin. İzleme karar verir ve kaydeder ama hiçbir şeyi engellemez; böylece kontrollerin ne yapacağını görürsünüz.</p>\n<h2>3. Ajanı ağ geçidine yönlendirin</h2>\n<p>Ajan, sidecar'daki <code>/out/&lt;route&gt;</code> adresine token'ı ve bir <code>vernot-session</code> başlığıyla bağlanır. Statik başlıkları koruyan bir MCP istemcisi oturumu ve onay kimliğini bunun yerine <code>params._meta</code> içinde gönderebilir.</p>\n<h2>4. Zorlamaya geçin</h2>\n<p>Ön ayarı değiştirin, araçlarınızı etki sınıfına göre listeleyin, onaylayıcıları adlandırın ve bir acil durdurmayı <code>vernot-gateway revoke</code> ile test edin. Çekirdek kontroller her planda dahildir. Geri alma adaptörleri, kendi anahtarlarınız ve API imzalama ücretli kısımlardır.</p>\n<h2>Sınırlar</h2>\n<ul>\n<li>Geri sarma, <code>undo.rollback</code> ayarlanmadıkça kapalıdır ve yalnızca sidecar üzerinden yönlendirilen desteklenen GitHub, Slack, Linear ve HubSpot yazmalarını kapsar (Postgres kodda). Bekletme 10 ile 60 saniyedir. Tek tıkla geri alma yoktur.</li>\n<li>Ağ geçidini atlayan çağrılar kontrol edilmez.</li>\n<li>Yalnızca iç incelemeler var, henüz dış denetim yok.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Sidecar'ı edinin</a></p>",
+  "faq": [
+    [
+      "before_call bir çağrıyı onay için bekletebilir mi?",
+      "Hayır. Kendi kodunuzu çalıştırır ve bir hata fırlatarak veya ret döndürerek bir çağrıyı reddedebilir. Bekletmeler, onaylar, acil durdurma ve geri alma ağ geçidi özellikleridir."
+    ],
+    [
+      "before_call'dan sidecar'a hazır bir adaptör var mı?",
+      "Hayır. Bugün ajanı veya aracını sidecar'ın /out rotasına yönlendirirsiniz. before_call'ın sidecar'ı sizin yerinize çağırmasını beklemeyin."
+    ]
+  ]
+}

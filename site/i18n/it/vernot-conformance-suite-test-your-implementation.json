@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "Una suite di conformità pubblica per VERNOT",
+  "seoTitle": "Suite di conformità VERNOT: testate qualsiasi implementazione in qualsiasi linguaggio",
+  "description": "Un formato di test, un runner, qualsiasi linguaggio. Scrivete un piccolo adattatore, eseguite la suite e ottenete un risultato che chiunque può riprodurre: quali aree passano, quali falliscono e perché. Il riferimento TypeScript e il kit Python superano ogni area richiesta.",
+  "summary": "Un protocollo aperto ha bisogno di un test che chiunque possa eseguire. Eccolo.",
+  "tldr": "<p>La suite di conformità VERNOT controlla il comportamento, non solo i byte: dati questi byte e queste impostazioni, che cosa decide un verificatore? Copre la verifica dei messaggi, le prove di inclusione e coerenza di Merkle, i checkpoint firmati, l'header della ricevuta e le tracce firmate. Scrivete un adattatore che legge righe JSON e risponde, in qualsiasi linguaggio, e il runner riporta ogni area. Entrambe le implementazioni di riferimento, TypeScript e Python, superano ogni area richiesta.</p>",
+  "body": "\n<h2>Eseguitela</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Il riferimento TypeScript oggi:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Anche il kit Python supera ogni area richiesta e non offre ancora il parser dell'header della ricevuta.</p>\n\n<h2>Che cosa copre</h2>\n<ul>\n<li><strong>Verify</strong> (richiesta): binario firmato, JSON firmato e messaggi cifrati in modalità live. Ogni errore deve indicare un codice di errore della sezione 14 della specifica.</li>\n<li><strong>Ricevute</strong> (richiesta): prove di inclusione e coerenza RFC 9162 e checkpoint firmati.</li>\n<li><strong>Header della ricevuta</strong> (consigliata): l'header HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Tracce</strong> (consigliata): record eliminati, scambiati, modificati e tagliati.</li>\n</ul>\n\n<h2>Scrivere un adattatore</h2>\n<p>Il runner avvia il vostro comando, scrive una richiesta JSON per riga e legge una risposta JSON per riga. Rispondete con un risultato, <code>unsupported</code> o un errore. La suite e il runner sono nel <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">repository aperto</a> sotto <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Che cosa significa dichiararsi conformi?",
+      "Per una data versione, ogni area richiesta passa. Le aree consigliate vengono riportate e un adattatore può rispondere unsupported."
+    ],
+    [
+      "In che linguaggio deve essere la mia implementazione?",
+      "In qualsiasi. Il runner richiede Node 20 o successivo; il vostro adattatore parla con righe JSON su stdin e stdout."
+    ],
+    [
+      "In che cosa si distingue dai vettori di test?",
+      "I vettori di test fissano i byte. La suite controlla le decisioni: replay, stato della chiave, destinatario, freschezza, manomissione e framing."
+    ],
+    [
+      "Come so che i casi non sono stati cambiati?",
+      "suite.json elenca ogni file con il numero dei suoi casi e il suo SHA-256, la versione del protocollo e i codici di errore ammessi."
+    ]
+  ]
+}

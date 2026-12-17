@@ -1,0 +1,23 @@
+{
+  "title": "绝不在您的网络路径中：使用 VERNOT 时您的 AI 智能体的调用去向",
+  "seoTitle": "VERNOT 部署模型：进程内 SDK 或您自己的网关，绝不在您的网络路径中",
+  "description": "各种 VERNOT 模式下流量去向何处。Cipher & Row 绝不在您的网络路径中。在盲模式下只有指纹离开您的网络；在完整戳记模式下，签名后的消息会到达 VERNOT Cloud。",
+  "summary": "运行 VERNOT 的两种方式，以及每种方式下究竟什么内容离开您的网络，供安全评审使用。",
+  "tldr": "<p>Cipher &amp; Row 绝不在您的网络路径中。无论哪种模式，您智能体的工具调用都不会经过我们的服务器。SDK 运行在您的应用内部。网关 sidecar 运行在您自己的网络内部，直接与您的工具通信。到达 VERNOT Cloud 的只有您选择盖戳的内容。在盲模式下，那只是指纹。在完整戳记模式下，签名后的消息本身会发送到 Cloud，所以对不得外发的内容，请不要使用完整模式。</p>",
+  "body": "\n<h2>SDK 模式：在您的应用中</h2>\n<p>各封装层（MCP、A2A、LangChain、OpenAI Agents、CrewAI、PydanticAI 等）在您的进程中运行。它们用您的密钥为每条消息签名，并请求 VERNOT Cloud 盖戳。它们添加一个 <code>before_call</code> 钩子，您自己的代码可以在那里拒绝调用。它们不会暂缓调用、请求审批、停止智能体或回滚写入。</p>\n<h2>网关 sidecar 模式：在您的网络中</h2>\n<p>sidecar 是您在自己的 VPC 中、紧挨着服务运行的进程。智能体把工具调用发送给 sidecar，sidecar 再把它们转发给您的工具或您伙伴的网关。暂缓、审批、紧急停止开关和回滚存在于这里，也只存在于这里。工具流量从不经过 Cipher &amp; Row 的基础设施。</p>\n<p>要在一台机器上看到开放的部分，<code>kit/vernot-gateway/examples/compose.yaml</code> 只用一条命令就能启动两个网关和一个回显服务，不需要 Cloud。<a href=\"/gateway.html#try\">试一试</a></p>\n<h2>什么内容到达 VERNOT Cloud</h2>\n<ul>\n<li><b>盲模式：</b>签名者密钥 ID、消息的 64 字节摘要和签名。消息内容留在您的网络内。</li>\n<li><b>完整戳记模式：</b>签名后的消息本身。只对您乐意发给 Cloud 的内容使用它。</li>\n<li><b>已关联的 sidecar：</b>一份智能体报告（计数和决定），让控制台可以显示受保护的智能体并发起停止。在配置中添加 <code>cloud</code> 即可开启。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>管控只适用于经由网关路由的调用。</li>\n<li>已关联的 sidecar 会报告计数，对被暂缓和被拦截的调用，还会报告路由、工具和原因（盲模式下经过哈希）。绝不含载荷、金额或收款方。</li>\n<li>仅有内部评审，暂无外部审计。</li>\n</ul>\n<p>请参阅<a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">盲模式</a>和<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">获取 sidecar</a>。</p>",
+  "faq": [
+    [
+      "有工具流量会经过 Cipher & Row 吗？",
+      "没有。在两种模式下，您的智能体都直接调用您的工具或您伙伴的网关。只有在盖戳、获取回执时，以及关联了 sidecar 后接收它的报告时，才会调用 Cloud。"
+    ],
+    [
+      "消息内容会到达 VERNOT Cloud 吗？",
+      "在盲模式下不会：只有签名者密钥 ID、一个摘要和签名会离开。在完整戳记模式下，签名后的消息会发送到 Cloud。请按消息可能包含的内容来选择模式。"
+    ],
+    [
+      "有了 sidecar 我的公司就具备抗量子能力了吗？",
+      "没有。它对经过它的调用签名和检查。绕过它的调用不在覆盖范围内。"
+    ]
+  ],
+  "src": "28223cd28398"
+}

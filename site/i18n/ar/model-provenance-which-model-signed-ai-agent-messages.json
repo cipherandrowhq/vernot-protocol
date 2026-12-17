@@ -1,0 +1,31 @@
+{
+  "src": "1da61ebaab9a",
+  "title": "أصل النموذج: أي نموذج كتب كل رسالة وكيل",
+  "seoTitle": "أصل النموذج لوكلاء الذكاء الاصطناعي: وقّع النموذج والإصدار وتجزئة الأوامر في كل رسالة",
+  "description": "منذ VERNOT 0.2.0 يستطيع الوكيل توقيع المزوّد ومعرّف النموذج والإصدار وSHA-256 لأوامره في كل رسالة. ويفحص المدقق كل سجل مقابل النموذج وأمر النظام المعتمدين. الأوامر لا تُنقل أبدًا.",
+  "summary": "أي نموذج، وأي إصدار، وأي أمر نظام. موقّعة في كل رسالة، ويفحصها المدقق، ولا تُرسل الأوامر أبدًا.",
+  "tldr": "<p>عندما يُشكّك في سلوك وكيل، يكون السؤال الأول غالبًا: أي نموذج أنتجه، وتحت أي تعليمات. منذ VERNOT 0.2.0 يوقّع الوكيل سجل نموذج صغيرًا في كل رسالة: المزوّد ومعرّف النموذج والإصدار وSHA-256 للأمر (prompt) ولأمر النظام. أما الأوامر نفسها فلا تُنقل أبدًا. يسمّي المدقق النموذج وأمر النظام المعتمدين، وترفض <code>verifyTrail</code> أي سجل لا يطابقهما.</p>",
+  "body": "\n<h2>ما الذي يُوقَّع</h2>\n<p>تحمل كل رسالة سجلًا تحت <code>vernot.model</code>: المزوّد ومعرّف النموذج وإصدارًا اختياريًا وSHA-256 للأمر ولأمر النظام. والأمر الذي هو قائمة رسائل يُجزَّأ بصيغة JSON القانونية (RFC 8785).</p>\n\n<h2>وقّعه ثم افحصه</h2>\n<pre><code>import { modelProvenance, promptHash, vernot, Trail, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// Hash the prompts here; only the hashes are signed.\nconst model = await modelProvenance({\n  provider: \"anthropic\", model: \"claude-opus-5-5\", version: \"2026-11-01\",\n  systemPrompt: SYSTEM_PROMPT,\n});\nconst trail = new Trail({ identity: agent, peers, model });   // or vernot({ identity, peers, model })\n\n// The auditor names the model and system prompt that were approved.\nconst approved = { required: true, provider: \"anthropic\", model: \"claude-opus-5-5\",\n  systemPromptSha256: await promptHash(SYSTEM_PROMPT) };\nconst report = await verifyTrail(trail.records, peers, { requireSealed: true, model: approved });</code></pre>\n<p>عندما يعمل الوكيل بالنموذج وأمر النظام المعتمدين، تكون <code>report.ok</code> صحيحة وتسرد <code>report.models</code> ما رُئي. غيّر كلمة واحدة في أمر النظام يفشل الفحص نفسه برمز <code>provenance_mismatch (system_prompt_sha256)</code>. وللرسائل المفردة يستدعي المستقبِل <code>checkProvenance(msg, approved)</code> بعد التحقق.</p>\n\n<h2>أين يفيد</h2>\n<ul>\n<li>وكيل مالي أو مطالبات يحمل أمر نظامه القواعد: أثبت أن كل إجراء جرى تحت الأمر المعتمد.</li>\n<li>ترقية نموذج: يُظهر المسار أي السجلات جاءت من أي إصدار.</li>\n<li>نزاع: يرى الشريك النموذج وتجزئات الأوامر، لا الأوامر نفسها.</li>\n</ul>\n\n<h2>الحدود</h2>\n<ul>\n<li>يسجّل ما أعلنه الوكيل. ومفتاح وكيل مخترق قد يعلن أي شيء؛ فاحمه كأي مفتاح توقيع.</li>\n<li>يمكن تخمين أمر قصير أو شائع من تجزئته. اجعل أوامر النظام خاصة بك.</li>\n</ul>\n<p>راجع أيضًا: <a href=\"/blog/human-approval-receipts-ai-agent-actions.html\">الموافقات البشرية</a> · <a href=\"/blog/prove-ai-agent-action-to-partner-offline.html\">أثبت إجراء لشريك</a>.</p>",
+  "faq": [
+    [
+      "هل تُرسل الأوامر أو تُخزَّن؟",
+      "لا. يُوقَّع SHA-256 الخاص بها فقط. ويبقى نص الأمر لديك."
+    ],
+    [
+      "هل يمكن تغيير سجل النموذج لاحقًا؟",
+      "لا. فهو في البيانات الوصفية الموقّعة، وتغييره أو إضافته أو إزالته يكسر توقيع الوكيل، والإيصال على الرسالة يغطيه أيضًا."
+    ],
+    [
+      "كيف يبدو عدم التطابق؟",
+      "تبلّغ verifyTrail عن provenance_mismatch وتسمّي الحقل، مثل system_prompt_sha256 عندما يتغير أمر النظام."
+    ],
+    [
+      "هل يثبت أن النموذج عمل فعلًا؟",
+      "لا. هو ما وقّع عليه مفتاح الوكيل. يثبت أي نموذج أعلنه الوكيل وأن أحدًا لم يغيّر ذلك السجل بعدها، لا ما جرى داخل المزوّد."
+    ],
+    [
+      "هل هو موجود في Python؟",
+      "نعم: model_provenance وVernot(model=...) وcheck_provenance وverify_trail(model=...)."
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "אישורי אדם: אישור חתום על פעולת סוכן אחת מדויקת",
+  "seoTitle": "אישורי human in the loop לסוכני AI: חתומים, קשורים לקריאת כלי אחת, נבדקים לא מקוון",
+  "description": "מ-VERNOT 0.2.0 אדם יכול לחתום אישור לקריאת כלי אחת מדויקת. הוא מציין את הסוכן, את הפעולה ואת הגיבוב של הקריאה, לא מכיל ארגומנטים או טקסט הערה, ונכנס לשביל החתום של הסוכן. מבקר יכול לדרוש אחד לכל תשלום.",
+  "summary": "אישור שמציין קריאה אחת מדויקת, אי אפשר להעביר אותו לאחרת, ומבקר יכול לדרוש אותו.",
+  "tldr": "<p>\"אדם אישר\" הוא בדרך כלל שורה ביומן. מ-VERNOT 0.2.0 זו יכולה להיות חתימה. מפתח המאשר חותם אישור שמציין את הסוכן, את הפעולה ואת ה-SHA-256 של קריאת הכלי המדויקת שהוצגה לו. הוא נכנס לשביל של הסוכן ליד הקריאה. מבקר מריץ <code>verifyTrail</code> עם מדיניות, למשל \"כל העברה דורשת אישור מ-Jane\", וקריאה שרצה בלי אישור נכשלת. אישור שהועבר לקריאה אחרת נדחה.</p>",
+  "body": "\n<h2>איך זה משתלב בשביל</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>עם האישור במקום, <code>report.ok</code> הוא true ו-<code>report.approvals</code> מפרט מי אישר איזו קריאה. הריצו את אותה העברה בלעדיו והביקורת מדווחת <code>the tool ran without a verified human approval</code>. נסו לצרף את האישור של Jane להעברה אחרת והוא נדחה: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>אישור דרך אפליקציה</h2>\n<p>אנשים כמעט אף פעם לא מחזיקים מפתחות חתימה ישירות. Jane מנפיקה הרשאה לאפליקציית האישורים שלה עם scope <code>approve:...</code>. האפליקציה חותמת בשמה, ההרשאה נוסעת עם האישור, והמבקר בודק את שניהם. הרשאה לפעול לא מאפשרת למפתח לאשר.</p>\n\n<h2>מחוץ לשביל</h2>\n<p><code>verifyApproval</code> בודק אישור בודד, ו-<code>actionTarget(action, args)</code> בונה את הגיבוב לאישור כשאין שביל. ל-Python יש אותו דבר: <code>sign_approval</code>, <code>Trail.approval</code> ו-<code>verify_trail(approvals=...)</code>.</p>\n\n<h2>מגבלות</h2>\n<ul>\n<li>החתימה מוכיחה שמפתח המאשר חתם, לא שאדם קרא את המסך. החזיקו מפתחות מאשרים מאחורי passkey או דומה.</li>\n<li>אישורים נבדקים מול מפתחות מאשרים שאתם מציינים. שמרו את הרשימה הזו במדיניות שלכם, לא בשביל.</li>\n</ul>",
+  "faq": [
+    [
+      "מה אישור מכיל?",
+      "את מזהה המפתח של המאשר, את מזהה המפתח של הסוכן, את הפעולה, את ה-SHA-256 של הקריאה המאושרת, החלטה, זמן, תפוגה, וסיבה ושיטה אופציונליות. גיבובים בלבד: בלי ארגומנטים ובלי טקסט הערה."
+    ],
+    [
+      "אפשר להשתמש באישור שוב לקריאה אחרת?",
+      "לא. הוא מציין את הגיבוב של קריאה אחת. צירוף שלו לכל קריאה אחרת נדחה עם approval_mismatch."
+    ],
+    [
+      "הסוכן יכול לאשר את הפעולות של עצמו?",
+      "לא עם הרשאה לפעול. אישור דורש הרשאה ש-scope שלה מתחיל ב-approve:, כך שמפתח שמורשה לפעול לא יכול לאשר."
+    ],
+    [
+      "האם זה מוכיח שאדם לחץ על הכפתור?",
+      "זה מוכיח שמפתח המאשר חתם. אם אדם עמד מאחורי זה תלוי באופן שבו המפתח מוחזק, למשל מאחורי passkey במכשיר של האדם."
+    ],
+    [
+      "כמה זמן אישור תקף?",
+      "אתם קובעים, בדרך כלל דקות. המקסימום שאישור יכול להימשך הוא 7 ימים."
+    ]
+  ]
+}

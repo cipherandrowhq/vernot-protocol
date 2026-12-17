@@ -224,7 +224,7 @@
 .pp-art .post blockquote{border-left:0;border-inline-start:2px solid var(--rule)}
 .pp-art .post-close{background:var(--pp-fig);border:0;border-radius:4px;padding:20px 24px;font-family:"Geist",system-ui,sans-serif}
 .pp-art .qa h3{font-size:19px}
-.pp-art .qa .a{max-width:none}
+.pp-art .qa .a{max-width:none;overflow-wrap:anywhere}
 .pp-post .pp-toc:empty{padding:0}
 
 /* tool pages, the blog list and 404 */
@@ -369,3 +369,12 @@ details[data-fold]>summary{cursor:default}
 /* Phones: a plain table with four or more columns scrolls sideways instead of squeezing to a word per line. */
 @media(max-width:600px){.scroll>table:not([class]):has(tr>:nth-child(4)){min-width:600px}}
 @media(max-width:900px){.dotm-v{grid-template-columns:minmax(0,2.8fr) repeat(var(--dotm-cols),minmax(0,1fr))}.dotm-v>b{font-size:12.5px}}
+
+/* Design review, 17 Dec 2026 */
+/* A note that opens with a status pill: the pill on its own line, the sentence below it. */
+.note>.tag:first-child{display:table;margin:0 0 6px}
+/* Contents numbers are one fixed column, right aligned, so 10 lines up with 1 to 9. */
+.toc-side a span,.pp-toc a span{flex:0 0 1.7em;min-width:0;text-align:end}
+.pp-n{width:1.45em}
+/* A code block that scrolls sideways fades its cut edge (paper.js sets .x-more until it is scrolled to the end). */
+pre.x-more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),rgb(0 0 0/.15));mask-image:linear-gradient(90deg,#000 calc(100% - 44px),rgb(0 0 0/.15))}

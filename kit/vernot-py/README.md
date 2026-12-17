@@ -140,11 +140,16 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | Google ADK | `Runner(..., plugins=[VernotAdkPlugin(v, path="trail.jsonl")])` | `vernot[adk]` |
 | CrewAI | `with VernotCrewHooks(v, path="trail.jsonl") as h: crew.kickoff(); h.output(out)` | `vernot[crewai]` |
 | LlamaIndex | `FunctionAgent(tools=vernot_tools(tools, trail), llm=llm)` | `vernot[llamaindex]` |
+| Claude Agent SDK | `ClaudeAgentOptions(hooks=VernotClaudeHooks(v, path="trail.jsonl").hooks())` | `vernot[claude-agent-sdk]` |
+| PydanticAI | `Agent(model, capabilities=[VernotCapability(v, path="trail.jsonl")])` | `vernot[pydantic-ai]` |
+| Any trail, across processes | `Trail.resume(v, "trail.jsonl")` then `trail.result(trail.open_calls[0], out)` (TypeScript: `await Trail.resume(v, records)`, `openCalls()`) | built in |
+| Claude Code, Cursor (local daemon) | `vernot hooks serve`, then HTTP hooks in `.claude/settings.json` / command hooks on `afterShellExecution`, `afterFileEdit` and `stop` in `.cursor/hooks.json` (see `vernot/hooks.py`; it never answers a permission) | built in |
+| LiteLLM (SDK or proxy) | `litellm.callbacks = [VernotLogger(v, path="llm-trail.jsonl")]` (signs each model call, any provider) | `vernot[litellm]` |
 | AutoGen AgentChat | `async for m in vernot_stream(agent.run_stream(task=...), trail): ...` | `vernot[autogen]` |
 | Any tool function | `@signed_tool(trail=trail)` on the function (Pydantic AI, smolagents, your own loop) | none |
 
 `trail` is `Trail(v, path="trail.jsonl")`. Imports: `vernot.adk`, `vernot.crewai`,
-`vernot.llamaindex`, `vernot.autogen`, `vernot.tools`. CrewAI's hooks are global while
+`vernot.llamaindex`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
 installed. AutoGen's stream is read after the fact, so for `stamp="required"` there wrap the
 tool functions with `signed_tool` too. In TypeScript the same comes for LangChain.js, the OpenAI
 Agents SDK and the Vercel AI SDK (`vernotTools(tools, trail)`).
@@ -244,6 +249,23 @@ Each receipt reads `ok`, `ok, wire missing` (valid, but you cannot show what was
 `wire mismatch`, or a failure code. With `--anchors`, a receipt is also dated by two or more
 RFC 3161 time-stamps under pinned TSA keys (and a Rekor entry when trust.json pins the anchor
 key). What to save and the trust.json format: `docs/vernot/VERIFY-WITHOUT-CLOUD.md`.
+
+### Stamp files as one record, and check them later
+
+```sh
+vernot stamp call.wav call.txt [--kind recording] [--subject "call CA1"] [--out call.vernot-record.json] [--no-stamp]
+vernot verify record call.vernot-record.json --files ./ --trust trust.json [--require-stamped] [--allow-missing] [--json]
+vernot snapshot pull --trust trust.json --signer <key_id> --out snapshot.json
+```
+
+`vernot stamp` hashes each file as a stream, signs one message listing every file's name, kind,
+size and SHA-256, and stamps it blind with `VERNOT_API_KEY` (Vernot Cloud sees a key id, a digest
+and a signature, never a file or its name). The key is `--identity` (default
+`~/.vernot/identity.json`, made on first use); `--no-stamp` only signs. It never overwrites `--out`.
+`vernot verify record` re-hashes the files in `--files`, opening only plain names the bundle lists.
+`vernot snapshot pull` saves the revocation feed and signed key records for air gapped checks with
+`vernot verify ... --snapshot snapshot.json --max-age 24h`; it writes nothing that fails the 1 hour
+freshness rule. Exit codes: 0 ok, 1 a check or the stamp failed, 2 bad usage.
 
 ## Check the caller's SPIFFE ID
 

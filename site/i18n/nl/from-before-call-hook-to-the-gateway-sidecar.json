@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Van de SDK-hook before_call naar de gateway-sidecar: wanneer overstappen",
+  "seoTitle": "VERNOT before_call-hook of gateway-sidecar: wanneer uw agent holds, goedkeuringen, kill en rollback nodig heeft",
+  "description": "Begin met de gratis SDK en de hook before_call. Stap over op de gateway-sidecar als u holds, goedkeuringen, een kill switch of rollback nodig hebt. Wat gelijk blijft en wat u wijzigt.",
+  "summary": "Een kort pad van ondertekenen in uw app naar afdwingen in een gateway.",
+  "tldr": "<p>Begin in de SDK: onderteken en stempel elke tool call en gebruik <code>before_call(name, args)</code> om een call met uw eigen code te weigeren. Als u holds, ondertekende goedkeuringen, een kill switch of rollback nodig hebt, verplaats het afdwingen dan naar de gateway-sidecar. Deze controls bestaan alleen in de gateway, niet in de SDK. De overstap verandert waarheen de agent zijn calls stuurt; uw sleutels en uw stempels gaan mee.</p>",
+  "body": "\n<h2>1. Begin met de SDK</h2>\n<p>Installeer de wrapper voor uw framework en onderteken elke call. Gebruik <code>before_call</code> voor regels die u in een paar regels code kwijt kunt, zoals een tool op naam weigeren.</p>\n<h2>2. Draai de sidecar in watch-modus</h2>\n<p>Download hem via <b>Agent controls</b>, <b>Get the sidecar</b>, start hem met de preset <code>watch</code> en leid één agent erdoorheen. Watch beslist en legt vast maar blokkeert niets, zodat u ziet wat de controls zouden doen.</p>\n<h2>3. Wijs de agent naar de gateway</h2>\n<p>De agent verbindt met <code>/out/&lt;route&gt;</code> op de sidecar met zijn token en een header <code>vernot-session</code>. Een MCP-client die statische headers bewaart, kan de sessie en het goedkeurings-id in plaats daarvan in <code>params._meta</code> meesturen.</p>\n<h2>4. Schakel over naar enforce</h2>\n<p>Wijzig de preset, deel uw tools in naar effectklasse, noem de goedkeurders en test een kill met <code>vernot-gateway revoke</code>. De kern-controls zitten in elk plan. Rollback-adapters, eigen sleutels (BYOK) en API-ondertekening zijn de betaalde onderdelen.</p>\n<h2>Beperkingen</h2>\n<ul>\n<li>Rewind staat uit tenzij u <code>undo.rollback</code> instelt, en dekt alleen ondersteunde schrijfacties naar GitHub, Slack, Linear en HubSpot die via de sidecar lopen (Postgres in code). De hold duurt 10 tot 60 seconden. Geen undo met één klik.</li>\n<li>Calls die de gateway overslaan, worden niet gecontroleerd.</li>\n<li>Alleen interne reviews, nog geen externe audit.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">De sidecar downloaden</a></p>",
+  "faq": [
+    [
+      "Kan before_call een call vasthouden voor goedkeuring?",
+      "Nee. Het draait uw eigen code en kan een call weigeren door een fout op te werpen of een weigering terug te geven. Holds, goedkeuringen, kill en rollback zijn functies van de gateway."
+    ],
+    [
+      "Is er een kant-en-klare adapter van before_call naar de sidecar?",
+      "Nee. Nu wijst u de agent of zijn tool naar de /out-route van de sidecar. Verwacht niet dat before_call de sidecar voor u aanroept."
+    ]
+  ]
+}

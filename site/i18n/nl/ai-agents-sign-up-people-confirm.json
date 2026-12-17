@@ -1,0 +1,23 @@
+{
+ "src": "2665f0c518fd",
+ "title": "Uw agent kan u aanmelden. U bevestigt nog steeds zelf.",
+ "seoTitle": "Aanmelding door een agent voor VERNOT Cloud: de agent bereidt voor, een persoon bevestigt",
+ "description": "Een AI-agent kan via een open API een VERNOT Cloud-sandbox voor een persoon aanvragen of een planwijziging voorbereiden. Hij accepteert nooit voorwaarden en betaalt nooit: een persoon bevestigt per e-mail of in het dashboard.",
+ "summary": "Wat een agent zelf kan, de twee stappen waarvoor altijd een persoon nodig is, en hoe een ondertekend verzoek laat zien welke agent erom vroeg.",
+ "tldr": "<p>Agents krijgen steeds vaker de opdracht de tools in te richten die ze gebruiken. VERNOT Cloud laat een agent het voorwerk doen: plannen lezen, een Enterprise-offerte opvragen, een sandbox voor een persoon aanvragen en een planwijziging voor een account voorbereiden. Twee stappen vragen altijd een persoon: een contract accepteren en betalen. Een sandboxaanvraag bereikt ons team pas nadat de persoon per e-mail bevestigt, en een voorbereid plan wacht in het dashboard tot een eigenaar het bevestigt of verwerpt. Een agent kan zijn verzoek ondertekenen, en met een delegatiegrant laat het dashboard zien voor wie hij handelde.</p>",
+ "body": "\n<h2>Wat een agent kan</h2>\n<ul>\n<li>Plannen en geplande prijzen lezen, en dezelfde Enterprise-offerte opvragen die het dashboard toont. Geen sleutel nodig.</li>\n<li>Een sandbox voor een persoon aanvragen, met hun e-mailadres. Zij bevestigen per e-mail voordat er iets gebeurt.</li>\n<li>Met een API-sleutel van het account één planwijziging voor dat account voorbereiden. Eigenaren krijgen een e-mail en elke dashboardpagina toont \"Uw agent heeft ... voorbereid\".</li>\n</ul>\n\n<h2>Wat altijd een persoon vraagt</h2>\n<ul>\n<li><b>Een contract accepteren.</b> De DPA en SLA worden door een eigenaar in het dashboard geaccepteerd.</li>\n<li><b>Betalen.</b> De eigenaar drukt op bevestigen en betaalt via de normale checkout. Facturen en grotere bestellingen wachten op ons team.</li>\n</ul>\n<p>Een voorbereide wijziging kan door een eigenaar worden verworpen en verloopt na 7 dagen. Verzoeken zijn begrensd per IP, per e-mailadres en per account.</p>\n\n<h2>Ondertekende verzoeken</h2>\n<p>In plaats van gewone JSON kan een agent zijn concept versturen als een ondertekend VERNOT-bericht van een van de geregistreerde sleutels van het account. Het wordt live gecontroleerd en beveiligd tegen replay. Als het een <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegatiegrant</a> bevat, gelden de limieten van de grant voor de inhoud, zodat een grant bijvoorbeeld het aantal seats kan begrenzen dat een agent mag aanvragen.</p>\n<p>De routes staan in de <a href=\"/openapi.json\">OpenAPI-beschrijving</a> en in <a href=\"/llms.txt\">llms.txt</a> onder \"For agents\". VERNOT Cloud opent in Q1 2027; betaalde plannen blijven tot dan gesloten.</p>\n<p class=\"small\">VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. Het ondertekent met ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Kan een AI-agent VERNOT Cloud zelfstandig kopen?",
+   "Nee. Een agent kan een planwijziging voorbereiden, maar een accounteigenaar bevestigt die in het dashboard, en de betaling loopt via de normale checkout. Een agent accepteert nooit voorwaarden en betaalt nooit."
+  ],
+  [
+   "Hoe vraagt een agent een sandbox aan?",
+   "Hij stuurt het e-mailadres van de persoon naar het endpoint voor sandboxaanvragen. De persoon krijgt een bevestigingsmail. Pas nadat die bevestigt, bereikt de aanvraag ons team, gemarkeerd als aangevraagd door een agent en bevestigd per e-mail."
+  ],
+  [
+   "Hoe weet ik welke agent een wijziging heeft voorbereid?",
+   "Als de agent zijn concept verstuurt als een ondertekend VERNOT-bericht van een van de geregistreerde agentsleutels van het account, noemen het dashboard en de e-mail die agent. Met een delegatiegrant tonen ze ook onder wiens grant hij handelde. Dat bewijst welke sleutels hebben ondertekend, niet dat een persoon het heeft goedgekeurd."
+  ]
+ ]
+}

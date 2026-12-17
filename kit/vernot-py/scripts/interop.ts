@@ -17,16 +17,17 @@ import { ReplayGuard } from "../../../src/vernot/replayGuard";
 import { verifyBatchMessage, StreamReceiver } from "../../../src/vernot/batchStream";
 
 const seed = (b: number, n: number) => new Uint8Array(n).fill(b);
-// kind: "44" (default ML-DSA-44), "hybrid" (composite), or an optional higher level "65" / "87".
-type Kind = "44" | "hybrid" | "65" | "87";
-const SEEDS: Record<Kind, [number, number]> = { "44": [0x11, 0x12], hybrid: [0x31, 0x32], "65": [0x51, 0x52], "87": [0x71, 0x72] };
+// kind: "44" (default ML-DSA-44), "hybrid" (composite), an optional higher level "65" / "87", or "slh" (SLH-DSA-SHAKE-128f, NQ7).
+type Kind = "44" | "hybrid" | "65" | "87" | "slh";
+const SEEDS: Record<Kind, [number, number]> = { "44": [0x11, 0x12], hybrid: [0x31, 0x32], "65": [0x51, 0x52], "87": [0x71, 0x72], slh: [0x91, 0x92] };
 const ids = async (kind: Kind) => {
   const hybrid = kind === "hybrid";
-  const alg = kind === "65" ? "ML-DSA-65" as const : kind === "87" ? "ML-DSA-87" as const : undefined;
+  const alg = kind === "65" ? "ML-DSA-65" as const : kind === "87" ? "ML-DSA-87" as const : kind === "slh" ? "SLH-DSA-SHAKE-128f" as const : undefined;
+  const n = hybrid ? 64 : kind === "slh" ? 48 : 32;
   const [a, b] = SEEDS[kind];
   return {
-    ts: await createIdentity({ hybrid, alg, seed: seed(a, hybrid ? 64 : 32) }),
-    py: await createIdentity({ hybrid, alg, seed: seed(b, hybrid ? 64 : 32) }),
+    ts: await createIdentity({ hybrid, alg, seed: seed(a, n) }),
+    py: await createIdentity({ hybrid, alg, seed: seed(b, n) }),
   };
 };
 const kindOf = (c: { hybrid?: boolean; kind?: Kind }): Kind => c.kind ?? (c.hybrid ? "hybrid" : "44");
@@ -34,7 +35,7 @@ const msg = (alg: string, format: string): VernotJ => ({
   id: `msg_interop_${alg}_${format}`, type: "deal_proposal", content: "Rate CHI→DAL: $2.15/mi, café ✓",
   confidence: 0.875, metadata: { rate_per_mile: "2.15", zeta: "last", alpha: "first" }, timestamp: "2026-12-04T12:00:00.000Z", signature: "",
 });
-const cases = (["44", "hybrid", "65", "87"] as Kind[]).flatMap((kind) => (["binary", "json"] as WireFormat[]).map((format) => ({ kind, hybrid: kind === "hybrid", format })));
+const cases = (["44", "hybrid", "65", "87", "slh"] as Kind[]).flatMap((kind) => (["binary", "json"] as WireFormat[]).map((format) => ({ kind, hybrid: kind === "hybrid", format })));
 const now = () => Date.parse("2026-12-04T12:00:01.000Z");
 
 async function main() {

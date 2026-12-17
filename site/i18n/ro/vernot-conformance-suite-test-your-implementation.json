@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "O suită publică de conformitate pentru VERNOT",
+  "seoTitle": "Suita de conformitate VERNOT: testați orice implementare, în orice limbaj",
+  "description": "Un singur format de caz, un singur runner, orice limbaj. Scrieți un adaptor mic, rulați suita și obțineți un rezultat pe care oricine îl poate reproduce: ce domenii trec, care eșuează și de ce. Referința TypeScript și kitul Python trec ambele toate domeniile obligatorii.",
+  "summary": "Un protocol deschis are nevoie de un test pe care oricine îl poate rula. Iată-l.",
+  "tldr": "<p>Suita de conformitate VERNOT verifică comportamentul, nu doar octeții: având acești octeți și aceste setări, ce decide un verificator? Acoperă verificarea mesajelor, dovezile Merkle de includere și de consistență, checkpoint-urile semnate, antetul chitanței și traseele semnate. Scrieți un adaptor care citește linii JSON și le răspunde, în orice limbaj, iar runnerul raportează fiecare domeniu. Ambele implementări de referință, TypeScript și Python, trec toate domeniile obligatorii.</p>",
+  "body": "\n<h2>Rulați-o</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>Referința TypeScript astăzi:</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Kitul Python trece și el toate domeniile obligatorii și nu oferă încă parserul antetului de chitanță.</p>\n\n<h2>Ce acoperă</h2>\n<ul>\n<li><strong>Verify</strong> (obligatoriu): mesaje binare semnate, JSON semnat și mesaje criptate în modul live. Fiecare eșec trebuie să numească un cod de eroare din secțiunea 14 a specificației.</li>\n<li><strong>Chitanțe</strong> (obligatoriu): dovezi RFC 9162 de includere și de consistență și checkpoint-uri semnate.</li>\n<li><strong>Antetul chitanței</strong> (recomandat): antetul HTTP <code>Vernot-Receipt</code>.</li>\n<li><strong>Trasee</strong> (recomandat): înregistrări omise, schimbate, editate și tăiate.</li>\n</ul>\n\n<h2>Scrierea unui adaptor</h2>\n<p>Runnerul pornește comanda dvs., scrie o cerere JSON pe linie și citește un răspuns JSON pe linie. Răspundeți cu un rezultat, <code>unsupported</code> sau o eroare. Suita și runnerul se află în <a href=\"https://github.com/cipherandrowhq/vernot-protocol\">depozitul deschis</a>, în <code>conformance/</code>.</p>",
+  "faq": [
+    [
+      "Ce înseamnă o declarație de conformitate?",
+      "Pentru o anumită versiune, fiecare domeniu obligatoriu trece. Domeniile recomandate sunt raportate, iar un adaptor poate răspunde unsupported pentru ele."
+    ],
+    [
+      "În ce limbaj trebuie să fie implementarea mea?",
+      "Oricare. Runnerul are nevoie de Node 20 sau mai nou; adaptorul dvs. vorbește linii JSON pe stdin și stdout."
+    ],
+    [
+      "Cu ce diferă de vectorii de test?",
+      "Vectorii de test fixează octeții. Suita verifică deciziile: reluare, starea cheii, destinatar, prospețime, manipulare și încadrare."
+    ],
+    [
+      "De unde știu că cazurile nu au fost schimbate?",
+      "suite.json listează fiecare fișier cu numărul lui de cazuri și SHA-256, versiunea protocolului și codurile de eroare permise."
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "每小时，外部时钟为我们的回执日志标注日期",
+  "seoTitle": "把 VERNOT 回执日志每小时锚定到 RFC 3161 时间戳机构和 OpenTimestamps",
+  "description": "VERNOT Cloud 每小时对回执日志的签名检查点做哈希，并让外部时间戳服务标注日期：两家 RFC 3161 机构和 OpenTimestamps。如何自行检查，以及锚定发现不了什么。",
+  "summary": "戳记的时间由 VERNOT Cloud 标注。每小时，外部时间戳服务会为它所在的日志标注日期，所以我们无法悄悄改写过去。",
+  "tldr": "<p>VERNOT Cloud 的戳记带有我们的时间。为了让这个时间不只靠我们的一面之词，每小时我们都会对回执日志当前的签名检查点以及吊销订阅源的检查点做哈希，并把这个哈希发送给两家公共 RFC 3161 时间戳机构和 OpenTimestamps，后者把它记录在比特币中。这些令牌是公开的。任何人都可以检查某个检查点在某个小时之前已经存在，这意味着我们之后无法改写它之前的历史。</p>",
+  "body": "\n<h2>为什么要锚定</h2>\n<p>戳记说明 VERNOT Cloud 何时看到一条签名消息，回执日志让之后的编辑可见。但两者仍然依赖我们的时钟和我们的密钥。锚定增加了不由我们运行的时钟。一旦外部机构为某个检查点标注了日期，它之下的回执就不能被倒填到那个小时之前，我们也无法在它之前换上另一段历史。</p>\n\n<h2>每小时发生什么</h2>\n<ul>\n<li>我们构建一条声明：回执日志的签名检查点和吊销订阅源的检查点。</li>\n<li>我们把它的 SHA-256 发送给两家 RFC 3161 时间戳机构，按固定的证书校验，如果一家失败还有备用。</li>\n<li>我们把同一个哈希发送给 OpenTimestamps 日历，由它们提交到比特币。</li>\n<li>我们保存这些令牌和 <code>.ots</code> 证明，并在 <code>/v1/anchors</code> 发布它们。</li>\n</ul>\n\n<h2>自行检查一个</h2>\n<pre><code># 1. The newest anchor\ncurl -s \"https://api.vernot.dev/v1/anchors?limit=1\" > anchor.json\n\n# 2. The digest is SHA-256 of the statement in canonical JSON (RFC 8785)\npython3 -c 'import json,hashlib; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\ns=json.dumps(a[\"statement\"],sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False).encode();\nprint(hashlib.sha256(s).hexdigest()==a[\"digest\"], a[\"digest\"])'\n\n# 3. An outside authority dated that digest\npython3 -c 'import json,base64; a=json.load(open(\"anchor.json\"))[\"anchors\"][0];\nopen(\"tsa.der\",\"wb\").write(base64.b64decode(a[\"tsa\"][0][\"token\"]))'\nopenssl ts -verify -in tsa.der -digest &lt;digest from step 2> -CApath /etc/ssl/certs</code></pre>\n<p>第 2 步会打印 <code>True</code>，第 3 步会打印 <code>Verification: OK</code>。令牌还会显示机构的时间，与检查点时间相差几秒之内。</p>\n\n<h2>限制</h2>\n<ul>\n<li>在同一小时锚定的两个分叉，仅靠锚定无法发现，因为时间戳机构不会公布它们盖了什么戳。由外部见证方对我们的检查点联署，才能弥补这一点。</li>\n<li>锚定是每小时一次。最近一小时内的回执由下一个锚覆盖，而不是上一个。</li>\n<li>RFC 3161 令牌的可信度只取决于机构的密钥。我们固定我们预期的证书，并在机构轮换之前添加新的证书。</li>\n</ul>\n<p>更多：<a href=\"https://cipherandrow.com/learn/signature-proves-who-not-when.html\">签名证明的是谁，而不是何时</a> · <a href=\"/blog/agent-receipts-proof-of-request-and-delivery.html\">回执</a>。</p>",
+  "faq": [
+    [
+      "锚定的是什么？",
+      "每小时一条声明，其中保存回执日志的签名检查点和吊销订阅源的检查点。只有它的 SHA-256 会发往外部服务。没有消息、回执或客户数据。"
+    ],
+    [
+      "谁来标注日期？",
+      "两家公共 RFC 3161 时间戳机构（一家失败时还有备用），以及把哈希记录在比特币中的 OpenTimestamps 日历。"
+    ],
+    [
+      "锚能证明什么？",
+      "这个确切的检查点在机构签名的时刻已经存在。该检查点之下的回执那时已在日志中，我们不可能在它之前让日志分叉而不暴露分叉。"
+    ],
+    [
+      "它发现不了什么？",
+      "时间戳机构不会公布它们盖了什么戳，所以在同一小时锚定的两个不同日志，仅靠锚定无法发现。由独立见证方对检查点联署，才能弥补这个缺口。"
+    ],
+    [
+      "检查锚需要 VERNOT Cloud 吗？",
+      "不需要。这些锚是公开的，openssl 可以离线检查 RFC 3161 令牌。"
+    ]
+  ],
+  "src": "d128a27ad9bc"
+}

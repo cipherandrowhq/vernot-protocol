@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Ağınızın yolunda asla: VERNOT ile yapay zekâ ajanınızın çağrıları nereye gider",
+  "seoTitle": "VERNOT dağıtım modeli: süreç içi SDK veya kendi ağ geçidiniz, ağınızın yolunda asla",
+  "description": "Her VERNOT modunda trafiğin nereye gittiği. Cipher & Row ağınızın yolunda asla yer almaz. Kör modda ağınızdan yalnızca parmak izleri çıkar; tam damga modunda imzalı mesaj VERNOT Cloud'a ulaşır.",
+  "summary": "VERNOT'u çalıştırmanın iki yolu ve güvenlik incelemeleri için her birinde ağınızdan tam olarak ne çıktığı.",
+  "tldr": "<p>Cipher &amp; Row ağınızın yolunda asla yer almaz. Ajanınızın araç çağrıları iki modda da sunucularımızdan geçmez. SDK uygulamanızın içinde çalışır. Ağ geçidi sidecar'ı kendi ağınızın içinde çalışır ve araçlarınızla doğrudan konuşur. VERNOT Cloud'a ulaşan yalnızca damgalamayı seçtiğiniz şeydir. Kör modda bu yalnızca parmak izleridir. Tam damga modunda imzalı mesajın kendisi Cloud'a gönderilir; bu yüzden dışarı çıkmaması gereken içerik için tam modu kullanmayın.</p>",
+  "body": "\n<h2>SDK modu: uygulamanızın içinde</h2>\n<p>Sarmalayıcılar (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI ve diğerleri) sürecinizde çalışır. Her mesajı anahtarınızla imzalar ve VERNOT Cloud'dan damgalamasını ister. Kendi kodunuzun bir çağrıyı reddedebileceği bir <code>before_call</code> kancası eklerler. Çağrı bekletmez, onay istemez, bir ajanı durdurmaz ve bir yazmayı geri almaz.</p>\n<h2>Ağ geçidi sidecar modu: ağınızda</h2>\n<p>Sidecar, servislerinizin yanında, VPC'nizde çalıştırdığınız bir süreçtir. Ajan araç çağrılarını sidecar'a gönderir ve sidecar bunları araçlarınıza veya iş ortağınızın ağ geçidine iletir. Bekletmeler, onaylar, acil durdurma anahtarı ve geri alma buradadır ve yalnızca buradadır. Araç trafiği Cipher &amp; Row altyapısından asla geçmez.</p>\n<p>Açık kısmı tek bir makinede görmek için <code>kit/vernot-gateway/examples/compose.yaml</code> tek komutla iki ağ geçidi ve bir yankı servisi başlatır; Cloud gerekmez. <a href=\"/gateway.html#try\">Deneyin</a></p>\n<h2>VERNOT Cloud'a ne ulaşır</h2>\n<ul>\n<li><b>Kör mod:</b> imzalayanın anahtar kimliği, mesajın 64 baytlık özeti ve imza. Mesaj içeriği ağınızda kalır.</li>\n<li><b>Tam damga modu:</b> imzalı mesajın kendisi. Yalnızca Cloud'a göndermekten memnun olacağınız içerik için kullanın.</li>\n<li><b>Bağlı sidecar:</b> panonun korunan ajanları gösterebilmesi ve bir acil durdurmayı çekebilmesi için bir ajan raporu (sayılar ve kararlar). Açmak için yapılandırmaya <code>cloud</code> ekleyin.</li>\n</ul>\n<h2>Sınırlar</h2>\n<ul>\n<li>Kontroller yalnızca ağ geçidi üzerinden yönlendirilen çağrılara uygulanır.</li>\n<li>Bağlı bir sidecar sayıları ve bekletilen ile engellenen çağrılar için rotayı, aracı ve nedeni bildirir (kör modda hash'lenmiş olarak). Asla bir yük, tutar veya alıcı bildirmez.</li>\n<li>Yalnızca iç incelemeler var, henüz dış denetim yok.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Kör mod</a> ve <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Sidecar'ı edinin</a> sayfalarına bakın.</p>",
+  "faq": [
+    [
+      "Herhangi bir araç trafiği Cipher & Row üzerinden geçer mi?",
+      "Hayır. İki modda da ajanınız araçlarınızı veya iş ortağınızın ağ geçidini doğrudan çağırır. Cloud yalnızca damgalamak, makbuzları almak ve sidecar bağlıysa raporlarını almak için çağrılır."
+    ],
+    [
+      "Mesaj içeriği VERNOT Cloud'a ulaşır mı?",
+      "Kör modda hayır: yalnızca imzalayan anahtar kimliği, bir özet ve imza çıkar. Tam damga modunda imzalı mesaj Cloud'a gönderilir. Modu, mesajın içerebileceklerine göre seçin."
+    ],
+    [
+      "Bir sidecar şirketimi kuantum güvenli yapar mı?",
+      "Hayır. Üzerinden geçen çağrıları imzalar ve kontrol eder. Onu atlayan çağrılar kapsanmaz."
+    ]
+  ]
+}

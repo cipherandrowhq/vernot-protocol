@@ -1,0 +1,23 @@
+{
+  "src": "3f54f2c22f65",
+  "title": "Geen opslaglimiet meer op het receipt-log",
+  "seoTitle": "VERNOT Cloud receipt-log: geen opslagplafond, receipts minstens 7 jaar bewaard",
+  "description": "Het receipt-log van VERNOT Cloud heeft geen opslagplafond meer. Receipts en hun bewijzen blijven werken en worden minstens 7 jaar bewaard. Hetzelfde bericht binnen 7 dagen opnieuw geeft hetzelfde receipt en wordt niet gefactureerd.",
+  "summary": "Stempel zoveel u nodig hebt. Elk receipt blijft 7 jaar aantoonbaar.",
+  "tldr": "<p>Het receipt-log achter VERNOT Cloud heeft nu geen opslagplafond meer. In de API en de SDK's verandert niets: receipts, inclusion proofs en checkpoints werken zoals voorheen, en receipts worden minstens 7 jaar bewaard. Eén ding kan u opvallen: hetzelfde ondertekende bericht binnen 7 dagen opnieuw sturen geeft hetzelfde receipt terug en wordt niet gefactureerd. Na 7 dagen wordt het opnieuw gestempeld als een nieuwe, gefactureerde stempel.</p>",
+  "body": "\n<h2>Wat er veranderd is</h2>\n<p>Het log bewaarde zijn boom vroeger op één plek met een vaste grootte. Nu staat de boom in tiles in objectopslag, met elk uur onderhoud, zodat hij kan blijven groeien. Checkpoints, inclusion proofs en consistency proofs worden op dezelfde manier berekend, dus receipts die u al hebt, blijven te verifiëren.</p>\n<h2>Herhalingen</h2>\n<p>Een wire die binnen 7 dagen twee keer wordt gestempeld, krijgt het oorspronkelijke receipt, geen tweede invoer, en telt één keer mee.</p>\n<p>Meer: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">ankering per uur</a> · <a href=\"https://cipherandrow.com/pricing.html\">prijzen</a>.</p>",
+  "faq": [
+    [
+      "Moet ik iets aanpassen?",
+      "Nee. De API en de SDK's blijven hetzelfde."
+    ],
+    [
+      "Hoe lang worden receipts bewaard?",
+      "Minstens 7 jaar."
+    ],
+    [
+      "Wat gebeurt er als ik hetzelfde bericht twee keer stuur?",
+      "Binnen 7 dagen krijgt u hetzelfde receipt terug en wordt het niet gefactureerd. Daarna is het een nieuwe stempel."
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+ "src": "baca2b868bf0",
+ "title": "Zabalte libovolný server MCP jedním příkazem a získejte podepsanou stopu",
+ "seoTitle": "Audit log MCP jedním příkazem: zabalte libovolný server MCP a získejte podepsanou stopu",
+ "description": "Dejte jeden příkaz před libovolný stdio server MCP a každé volání nástroje i výsledek skončí v podepsané, hashově řetězené stopě na vašem počítači. Bez změn kódu. Nejprve pozorujte, podpisy vynucujte, až budete připraveni.",
+ "summary": "Žádné změny kódu a žádné nastavování klíčů: podepsaný záznam každého volání nástroje, lokální prohlížeč, sdílitelné stopy a vynucovací režim, který si zapnete sami.",
+ "tldr": "<p>Dejte <code>npx @vernotprotocol/mcp run --</code> před příkaz, který spouští libovolný stdio server MCP. Váš agent funguje jako dřív a každé <code>tools/call</code> i výsledek skončí v hashově řetězené stopě na vašem počítači, podepsané pomocí ML-DSA-44. Lokální prohlížeč stopu zobrazí a zkontroluje každý článek. Stopu můžete sdílet s odstraněnými hodnotami. Až budete připraveni, <code>--enforce</code> odmítne každé volání nástroje, které není podepsáno klíčem, který jste uvedli.</p>",
+ "body": "\n<h2>Jeden příkaz</h2>\n<p>Pro Claude Code vypadá přidání souborového serveru se stopou takto:</p>\n<pre><code>claude mcp add files -- npx -y @vernotprotocol/mcp run -- npx -y @modelcontextprotocol/server-filesystem ~/Documents</code></pre>\n<p>Jiní klienti berou stejný příkaz v konfiguraci MCP. Podepisovací klíč se vytvoří při prvním použití a stopy jdou do <code>~/.vernot/trails/</code> se souborovými oprávněními jen pro vlastníka. Stopy obsahují argumenty a výstupy nástrojů, takže s nimi zacházejte jako s logy, které obsahují data.</p>\n\n<h2>Co získáte</h2>\n<ul>\n<li><b>Podepsanou stopu.</b> Každé volání a výsledek, každý záznam podepsaný a zřetězený s předchozím, takže upravený nebo smazaný záznam je vidět.</li>\n<li><b>Prohlížeč.</b> <code>npx @vernotprotocol/mcp trail</code> otevře stránku na 127.0.0.1 s voláními, výsledky, chybami a časováním, s informací, která volání nebyla podepsána, a s kontrolou celého řetězce.</li>\n<li><b>Sdílitelné stopy.</b> <code>export</code> zapíše stopu s odstraněnými hodnotami; <code>verify --key-id</code> ji zkontroluje a ukotví, čí klíč ji podepsal.</li>\n<li><b>Ukázku.</b> <code>npx @vernotprotocol/mcp demo</code> běží necelou minutu: změněný argument, převrácený bit, opakování, padělaná odpověď, odstraněný podpis i upravená stopa jsou zachyceny.</li>\n</ul>\n\n<h2>Od pozorování k vynucování</h2>\n<p>Režim pozorování nic neblokuje. Stopa označí, která volání dorazila nepodepsaná, což je to, co by vynucovací režim odmítl. Až zmizí, přidejte <code>--enforce --peers peers.json</code>: volání nástroje pak potřebuje platný podpis VERNOT od uvedeného klíče, jinak dostane chybu JSON-RPC a nikdy se k serveru nedostane. Záznam se zapíše dříve, než volání projde. Pokud držíte klíče v AWS KMS, <code>--kms aws:&lt;key&gt;</code> podepisuje tam.</p>\n\n<h2>Související</h2>\n<p>Podepisování samotného seznamu nástrojů je popsáno v článku <a href=\"/blog/mcp-tool-poisoning-signed-tool-lists.html\">Otrávení nástrojů MCP a rug pull</a>. Pro servery HTTP a A2A viz <a href=\"/blog/sign-mcp-and-a2a-traffic.html\">Podepisujte provoz MCP a A2A</a>.</p>\n<p class=\"small\">VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Podepisuje pomocí ML-DSA-44.</p>",
+ "faq": [
+  [
+   "Musím měnit kód svého serveru nebo klienta MCP?",
+   "Ne. Měníte příkaz v konfiguraci MCP svého klienta. Obálka sedí mezi klientem a serverem přes stdio. Ve výchozím režimu pozorování předává provoz bajt po bajtu."
+  ],
+  [
+   "Čí podpis je na stopě?",
+   "V režimu pozorování klíč samotné obálky, vytvořený při prvním spuštění v ~/.vernot/identity.json. To prokazuje, co obálkou prošlo a že stopa nebyla později upravena. Neprokazuje, který agent každé volání poslal. K tomu agent podepisuje svá volání a vy zapnete --enforce."
+  ],
+  [
+   "Mohu sdílet stopu, aniž bych sdílel svá data?",
+   "Ano. Stopa podepisuje solený digest SHA-256 každého argumentu a výstupu a hodnoty drží vedle. Export hodnoty ve výchozím stavu odstraní a podpisy se stále ověří. Sůl brání tomu, aby někdo potvrdil odhadnutou hodnotu proti digestu."
+  ],
+  [
+   "Co zatím nepokrývá?",
+   "Jen stdio servery; servery HTTP (Streamable) jdou přes gateway. tools/call a jeho výsledek se zaznamenávají a kontrolují a na podepsaný tools/list se vrací podepsaný seznam; jiné metody procházejí bez podpisu. Verze run v Pythonu (uvx) a razítkování záznamů stopy do logu dokladů zatím nejsou hotové."
+  ]
+ ]
+}

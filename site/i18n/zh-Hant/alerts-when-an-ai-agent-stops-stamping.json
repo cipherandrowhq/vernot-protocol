@@ -1,0 +1,31 @@
+{
+  "src": "dba5985ba520",
+  "title": "代理停止加蓋戳記時收到警示",
+  "seoTitle": "AI 代理停止簽署或加蓋戳記時的警示 | VERNOT Cloud",
+  "description": "VERNOT Cloud 顯示每個 API 金鑰、閘道和 SIEM 目的地的狀態，並在其中任何一個沉默、失敗或即將到期時，透過電子郵件、webhook、Slack 或 SIEM 向您發出警示。",
+  "summary": "VERNOT 整合的健康頁面，以及出問題時的警示，讓收據中的無聲缺口不再是意外。",
+  "tldr": "<p>如果代理不再發送戳記請求，不會有任何錯誤：收據只是停了。VERNOT Cloud 現在有一個整合健康（Integration health）頁面，列出每個 API 金鑰、代理控制閘道和 SIEM 目的地及其狀態，並提供一組警示：金鑰沉默、戳記被拒絕、金鑰即將到期、SIEM 傳送失敗、閘道停止回報。警示會送到電子郵件、已簽署的 webhook、Slack 或您的 SIEM，問題開始時發一次，恢復時再發一次。檢查每小時執行一次，因此它不是即時呼叫器。所有人都可以查看該頁面並發送測試郵件；儲存規則和管道則適用於按量付費和 Enterprise。</p>",
+  "body": "\n<h2>悄無聲息的故障</h2>\n<p>已簽署的紀錄只有持續產生才有用。代理的金鑰到期、某次部署遺失環境變數，或閘道當機時，代理通常仍會繼續運作。停下來的是紀錄。等到有人索取上週二的收據時，您才會發現。</p>\n<h2>頁面顯示什麼</h2>\n<p>VERNOT Cloud 儀表板中的<strong>Integration health</strong>頁面為每個 API 金鑰、每個代理控制閘道和您的 SIEM 目的地各列一列，顯示狀態（正常、沉默、失敗、尚未使用或已撤銷）、最後一次看到的時間，以及我們看到的情況。</p>\n<h2>警示內容</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">警示</th><th scope=\"col\">觸發條件</th><th scope=\"col\">預設值</th></tr></thead><tbody>\n<tr><td>金鑰沉默</td><td>曾加蓋過戳記的金鑰在設定時間內沒有再加蓋戳記</td><td>24 小時</td></tr>\n<tr><td>戳記被拒絕</td><td>最近兩小時內拒絕比例超過設定值，且戳記數達到 20 個或以上</td><td>20%</td></tr>\n<tr><td>金鑰即將到期</td><td>曾加蓋過戳記的金鑰將在設定天數內到期，或已經到期</td><td>7 天</td></tr>\n<tr><td>SIEM 傳送失敗</td><td>最近一個稽核事件未能送達</td><td>開啟</td></tr>\n<tr><td>閘道停止回報</td><td>代理控制閘道在設定時間內沒有回報</td><td>6 小時</td></tr>\n</tbody></table></div>\n<h2>警示發往何處</h2>\n<p>可發送到帳戶擁有者和管理員的電子郵件、任意 https URL 的 JSON POST、Slack incoming webhook，或以稽核事件的形式送到您的 SIEM。問題開始時您會收到一則訊息，恢復時再收到一則，而不是每小時一則。每個管道都有測試按鈕，可發送範例。</p>\n<p>webhook 帶有簽章，方便您確認它來自我們：</p>\n<pre><code>X-Vernot-Signature: sha256=&lt;hex HMAC-SHA256 of the request body&gt;\nX-Vernot-Event: vernot.health.alert</code></pre>\n<p>內容為 JSON，包含 <code>type</code>、<code>company_id</code>、<code>at</code>、問題清單 <code>new</code> 和已恢復清單 <code>recovered</code>。</p>\n<h2>方案</h2>\n<p>每個帳戶（包括免費帳戶）都能看到該頁面，並可以寄給自己測試郵件，讓您先看到它如何運作。儲存警示規則以及使用 webhook、Slack 和 SIEM 管道，適用於按量付費和 Enterprise。詳情：<a href=\"https://cipherandrow.com/integration-health.html\">VERNOT Cloud 的整合健康</a>。</p>\n<h2>它不做什麼</h2>\n<ul>\n<li>它不是即時呼叫器。檢查每小時執行一次。</li>\n<li>它只監看加蓋戳記、閘道回報和 SIEM 傳送是否持續到達，不會判斷您的代理說了什麼或做了什麼。</li>\n<li>API 金鑰在加蓋過戳記之後才會被監看。從未加蓋過戳記的金鑰顯示為尚未使用。</li>\n<li>閘道版本過舊的檢查尚未實作。</li>\n</ul>\n<p class=\"small\">VERNOT 尚未達到 1.0，僅經過內部審查，尚無外部稽核。</p>",
+  "faq": [
+    [
+      "它會針對哪些問題發出警示？",
+      "曾加蓋過戳記的金鑰沉默達到設定的小時數；金鑰被拒絕的戳記超過其最近兩小時的設定百分比（至少 20 個戳記）；金鑰將在設定天數內到期或已經到期；最近一次 SIEM 傳送失敗；代理控制閘道在設定的小時數內沒有回報。每一項都有開關和門檻值。"
+    ],
+    [
+      "它是即時的嗎？",
+      "不是。檢查每小時執行一次，因此警示大約會在一小時內送達。金鑰的活動最多每 10 分鐘記錄一次，所以頁面上的時間可能略有落後。"
+    ],
+    [
+      "誰會收到電子郵件？",
+      "帳戶的擁有者和管理員。只有擁有者和管理員可以變更警示設定。"
+    ],
+    [
+      "如何驗證 webhook？",
+      "每次呼叫都帶有 X-Vernot-Signature: sha256=，後面是請求內容的 HMAC-SHA256，金鑰為儲存 webhook 時只顯示一次的簽署密鑰。"
+    ],
+    [
+      "它不做什麼？",
+      "它不判斷代理說了什麼或做了什麼，只看加蓋戳記、閘道回報和 SIEM 傳送是否持續到達。金鑰在加蓋過戳記之後才會被監看。目前還沒有閘道版本檢查。"
+    ]
+  ]
+}

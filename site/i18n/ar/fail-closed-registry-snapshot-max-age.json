@@ -1,0 +1,27 @@
+{
+  "src": "ea8fc600d99c",
+  "title": "ارفض عند الإغلاق الآمن حين يتعذّر الوصول إلى سجل المفاتيح",
+  "seoTitle": "تحقق VERNOT دون اتصال بلقطات سجل المفاتيح",
+  "description": "يفحص vernot verify --snapshot --max-age رسائل الوكلاء بلقطة محفوظة من سجل المفاتيح، ويرفضها إذا كانت اللقطة أقدم من اللازم. فيه رموز الخروج.",
+  "summary": "يستطيع مدقق يعمل دون اتصال أن يحمل حالة المفاتيح عبر فترة الانقطاع. وعليه أيضًا أن يعرف متى تصبح هذه الحالة أقدم من أن يوثق بها.",
+  "tldr": "<p>المدقق الذي لا شبكة له لا يستطيع أن يسأل سجل المفاتيح هل أُلغي مفتاح. يحفظ <code>vernot snapshot pull</code> سجلات المفاتيح الموقّعة وخلاصة الإلغاء كاملة وأنت متصل، بعد فحصها بالمفاتيح التي ثبّتّها. ثم يستخدمها <code>vernot verify --snapshot snapshot.json --max-age 24h</code> دون اتصال، ويرفضها برمز الخروج 2 إذا كانت أقدم من الحد الأقصى للعمر، أو مؤرخة في المستقبل، أو لا تتحقق. وتُرفض اللقطة أيضًا إذا لم يُحدَّد لها حد أقصى للعمر.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>الحالة</th><th>رمز الخروج</th></tr></thead>\n<tbody>\n<tr><td>لقطة حديثة، والإيصال سليم</td><td>0</td></tr>\n<tr><td>لقطة أقدم من <code>--max-age</code>، أو مؤرخة في المستقبل</td><td>2، مرفوضة</td></tr>\n<tr><td>سجل موقّع أو صفحة خلاصة عُدّلت، أو وقّعها مفتاح لم تثبّته</td><td>2، مرفوضة</td></tr>\n<tr><td><code>--snapshot</code> دون <code>--max-age</code></td><td>2، مرفوضة</td></tr>\n<tr><td>مفتاح أُلغي في الخلاصة قبل الإيصال</td><td>1، <code>signer_key_revoked</code></td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>المشكلة</h2>\n<p>الفحوص دون اتصال وفي بيئات معزولة عن الشبكة شائعة في التدقيق وعلى الشبكات المعزولة. الرسالة الموقّعة وإيصالها يُفحصان دون اتصال أصلًا. الصعب هو حالة المفتاح: فمفتاح أُلغي الأسبوع الماضي يجب ألا يمرّ اليوم. ونسخة من خلاصة الإلغاء تحل ذلك ما دامت حديثة، ولا شيء يخبرك متى توقفت عن كونها حديثة ما لم تضع حدًا.</p>\n\n<h2>اسحب ثم تحقق</h2>\n<pre><code># While you can reach the service: save a snapshot of the revocation feed\n# and the signed records of the signers you care about.\nexport VERNOT_API_KEY=...\nvernot snapshot pull --trust trust.json --signer &lt;key_id&gt; --out snapshot.json\n\n# Later, on the offline machine: refuse anything older than 24 hours.\nvernot verify receipt 1234.json --wire 1234.wire \\\n  --trust trust.json --snapshot snapshot.json --max-age 24h</code></pre>\n<p>يجلب <code>snapshot pull</code> كل صفحات خلاصة الإلغاء والسجل الموقّع لكل <code>--signer</code>، ويفحصها بمفاتيح السجل وسجل الإلغاء المثبّتة في <code>trust.json</code>، ولا يكتب الملف إلا إذا نجح فحص جديد. ويرفض الكتابة فوق ملف موجود. ويقبل <code>--max-age</code> مدة مثل <code>90m</code> أو <code>24h</code> أو <code>7d</code>.</p>\n<h3>Python</h3>\n<pre><code>import json\nfrom vernot.offline_verify import load_trust, parse_max_age, TrustError\n\ntrust = json.load(open(&quot;trust.json&quot;))\nsnapshot = json.load(open(&quot;snapshot.json&quot;))\ntry:\n    t = load_trust(trust, snapshot=snapshot, max_age_ms=parse_max_age(&quot;24h&quot;))\n    print(&quot;revocations known up to&quot;, t.feed_checked_at)\nexcept TrustError as e:\n    print(&quot;refused:&quot;, e)  # e.g. snapshot: revocation_feed refused, older than the max age (stale_checkpoint)</code></pre>\n<p class=\"note\">هذه المساعدات موجودة في مصدر SDK لـ TypeScript وPython وتصدر مع الإصدار القادم من SDK. وهي ليست على npm أو PyPI بعد؛ الإصدار المنشور هو 0.3.0.</p>\n\n<h2>ما يفحصه المدقق</h2>\n<ul>\n<li>يتحقق كل سجل مفتاح موقّع بمفتاح السجل المثبّت. سجل واحد سيئ يرفض اللقطة كلها؛ ولا يُتخطى.</li>\n<li>تجتاز كل صفحة خلاصة فحوص الخلاصة: توقيع نقطة التحقق ومصدرها والاتساق والإدراج وترميز الإدخال.</li>\n<li>آخر نقطة تحقق ليست أقدم من الحد الأقصى للعمر، ولا تتقدم الساعة بأكثر من 5 دقائق.</li>\n<li>يسري كل إلغاء على مفاتيح الموقّعين والشهود؛ ويُعتمد أبكر وقت إلغاء.</li>\n</ul>\n<p>يعطي أمرا TypeScript وPython رمز الخروج نفسه والرسالة نفسها في الحالات نفسها؛ ويشغّلهما اختبار مشترك.</p>\n\n<h2>ما لا يستطيع معرفته</h2>\n<ul>\n<li>مفتاح أُلغي بعد تاريخ اللقطة. الحد الأقصى للعمر هو أطول مدة يمكن أن يمرّ فيها إلغاء دون أن يُرى.</li>\n<li>أي شيء عن مفاتيح لم تحفظها. الموقّع الغائب عن trust.json وعن اللقطة معًا يفشل كأنه مجهول.</li>\n</ul>\n<p>الصيغة في القسم 12.4.1 من <a href=\"/spec.html\">المواصفة</a>، وهي معلّمة كمسودة. وما يُحفظ للفحوص دون اتصال: <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">افحص إيصالاتك دوننا</a>.</p>\n<h2>اعمل معنا</h2>\n<p>هل تبني وكلاء في المدفوعات أو الشحن أو الرعاية الصحية؟ نقبل عددًا قليلًا من شركاء التصميم للربع الأول من 2027. مراجعة التكامل التجريبية مجانية لأول 3 شركاء تصميم (سعرها المعتاد $4,900)، مقابل ملاحظاتكم واقتباس قصير. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">قدّم طلب مشروع تجريبي</a>.</p>",
+  "faq": [
+    [
+      "لماذا يجب أن أحدد حدًا أقصى للعمر؟",
+      "بدونه تمرّ لقطة من العام الماضي. يحدّ الحد الأقصى للعمر المدة التي قد يمرّ فيها إلغاء لم تره دون أن يلاحظه أحد. واللقطة غير المؤرخة لا تستطيع الإغلاق الآمن، فيرفضها الأمر."
+    ],
+    [
+      "ما تاريخ اللقطة؟",
+      "الوقت في آخر نقطة تحقق من خلاصة الإلغاء فيها، وقد وقّعها مفتاح سجل الإلغاء. وليس تاريخ الملف على القرص."
+    ],
+    [
+      "من أين تأتي المفاتيح المثبّتة؟",
+      "من trust.json، الذي تعدّه خارج النطاق. اللقطة لا تقدّم مفتاح سجل أو سجل إلغاء من عندها أبدًا."
+    ],
+    [
+      "هل هذا في SDK المنشور؟",
+      "ليس بعد. <code>--snapshot</code> و<code>--max-age</code> في مصدر TypeScript وPython وسيصدران مع الإصدار القادم. أما <code>vernot verify</code> في Python بدونهما فهو في 0.3.0."
+    ]
+  ]
+}

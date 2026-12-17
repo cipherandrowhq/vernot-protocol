@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Persetujuan manusia: persetujuan bertanda tangan atas satu tindakan agen yang persis",
+  "seoTitle": "Persetujuan human in the loop untuk agen AI: bertanda tangan, terikat pada satu panggilan tool, diperiksa offline",
+  "description": "Sejak VERNOT 0.2.0, seseorang dapat menandatangani persetujuan untuk satu panggilan tool yang persis. Persetujuan menyebut agen, tindakan, dan hash panggilan itu, tidak memuat argumen atau teks catatan, dan masuk ke jejak bertanda tangan agen. Auditor dapat mewajibkannya untuk setiap pembayaran.",
+  "summary": "Persetujuan yang menyebut satu panggilan persis, tidak dapat dipindahkan ke panggilan lain, dan dapat diwajibkan auditor.",
+  "tldr": "<p>\"Seseorang menyetujuinya\" biasanya hanya satu baris di log. Sejak VERNOT 0.2.0 itu dapat berupa tanda tangan. Kunci penyetuju menandatangani persetujuan yang menyebut agen, tindakan, dan SHA-256 dari panggilan tool persis yang ditampilkan kepadanya. Persetujuan masuk ke jejak agen di samping panggilannya. Auditor menjalankan <code>verifyTrail</code> dengan kebijakan, misalnya \"setiap transfer butuh persetujuan dari Jane\", dan panggilan yang berjalan tanpa persetujuan gagal. Persetujuan yang dipindahkan ke panggilan lain ditolak.</p>",
+  "body": "\n<h2>Bagaimana ini masuk ke jejak</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Dengan persetujuan terpasang, <code>report.ok</code> bernilai true dan <code>report.approvals</code> mencantumkan siapa menyetujui panggilan mana. Jalankan transfer yang sama tanpa persetujuan dan audit melaporkan <code>the tool ran without a verified human approval</code>. Coba lampirkan persetujuan Jane ke transfer lain dan ditolak: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Menyetujui lewat aplikasi</h2>\n<p>Orang jarang memegang kunci penandatanganan secara langsung. Jane menerbitkan grant ke aplikasi persetujuannya dengan scope <code>approve:...</code>. Aplikasi menandatangani atas namanya, grant ikut bersama persetujuan, dan auditor memeriksa keduanya. Grant untuk bertindak tidak membuat sebuah kunci dapat menyetujui.</p>\n\n<h2>Di luar jejak</h2>\n<p><code>verifyApproval</code> memeriksa satu persetujuan, dan <code>actionTarget(action, args)</code> membuat hash yang disetujui bila tidak ada jejak. Python punya yang sama: <code>sign_approval</code>, <code>Trail.approval</code>, dan <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Batasan</h2>\n<ul>\n<li>Tanda tangan membuktikan kunci penyetuju menandatangani, bukan bahwa seseorang membaca layarnya. Simpan kunci penyetuju di balik passkey atau yang serupa.</li>\n<li>Persetujuan diperiksa terhadap kunci penyetuju yang Anda sebut. Simpan daftar itu di kebijakan Anda sendiri, bukan di jejak.</li>\n</ul>",
+  "faq": [
+    [
+      "Apa isi persetujuan?",
+      "Id kunci penyetuju, id kunci agen, tindakan, SHA-256 dari panggilan yang disetujui, keputusan, waktu, masa berlaku, serta alasan dan metode opsional. Hanya hash: tanpa argumen dan tanpa teks catatan."
+    ],
+    [
+      "Bisakah persetujuan dipakai ulang untuk panggilan lain?",
+      "Tidak. Persetujuan menyebut hash satu panggilan. Melampirkannya ke panggilan lain ditolak dengan approval_mismatch."
+    ],
+    [
+      "Bisakah agen menyetujui tindakannya sendiri?",
+      "Tidak dengan grant untuk bertindak. Menyetujui membutuhkan grant yang scope-nya diawali approve:, sehingga kunci yang boleh bertindak tidak dapat menyetujui."
+    ],
+    [
+      "Apakah ini membuktikan seseorang menekan tombolnya?",
+      "Ini membuktikan kunci penyetuju menandatangani. Apakah ada orang di baliknya bergantung pada cara kunci itu disimpan, misalnya di balik passkey pada perangkat orang tersebut."
+    ],
+    [
+      "Berapa lama persetujuan berlaku?",
+      "Anda yang menentukan, biasanya hitungan menit. Paling lama sebuah persetujuan dapat berlaku adalah 7 hari."
+    ]
+  ]
+}

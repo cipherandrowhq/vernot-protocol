@@ -1,0 +1,27 @@
+{
+  "src": "cf77156a3e61",
+  "title": "Giữ biên nhận AI agent của bạn tới 25 năm",
+  "seoTitle": "Giữ biên nhận kiểm toán AI agent lâu hơn 7 năm: lưu trữ có khóa",
+  "description": "VERNOT Cloud giữ mọi biên nhận ít nhất 7 năm. Tài khoản Enterprise có thể giữ tới 25 năm, trong một bản sao lưu trữ có khóa mà không ai xóa sớm được. $2 cho mỗi 1M stamp mỗi tháng cho mỗi năm thêm.",
+  "summary": "Một bản sao biên nhận riêng, có khóa, trong 8 đến 25 năm, tính giá theo số stamp bạn tạo và số năm bạn chọn.",
+  "tldr": "<p>Mọi tài khoản VERNOT Cloud giữ biên nhận ít nhất 7 năm. Tài khoản Enterprise có thể nâng lên bất kỳ số năm nguyên nào từ 8 đến 25. Chúng tôi sao chép biên nhận của bạn sang một kho lưu trữ thứ hai dưới một khóa trong số năm bạn chọn. Giá là $2 cho mỗi 1M stamp mỗi tháng cho mỗi năm vượt quá 7, tối thiểu $50 mỗi tháng, tính cùng với stamp của bạn. Khóa không thể bị rút ngắn hay gỡ bỏ sớm, kể cả khi bạn xóa tài khoản.</p>",
+  "body": "\n<h2>Vì sao hơn 7 năm</h2>\n<p>Một số hồ sơ sống lâu hơn mặc định bảy năm: hợp đồng dài hạn, tranh chấp tài chính và bảo hiểm, các ngành chịu quản lý. Một biên nhận chỉ có ích nếu nó vẫn còn đó khi tranh chấp xảy ra.</p>\n\n<h2>Cách hoạt động</h2>\n<ul>\n<li>Chủ một tài khoản Enterprise chọn 8 đến 25 năm trong bảng điều khiển, mục \"Keep receipts longer\".</li>\n<li>Mỗi giờ, các biên nhận mới của tài khoản bạn được sao chép sang một thư mục lưu trữ riêng có khóa trong chừng ấy năm.</li>\n<li>Mỗi tháng, hóa đơn của bạn có thêm một dòng lưu giữ: số stamp đã tạo, nhân số năm thêm, nhân $2 cho mỗi 1M, tối thiểu $50.</li>\n</ul>\n\n<h2>Những gì không thể hoàn tác</h2>\n<p>Một khóa đặt 15 năm sẽ giữ 15 năm. Nếu bạn hạ cài đặt, các stamp sau đó dùng số mới, còn những biên nhận đã khóa vẫn bị khóa. Nếu bạn xóa tài khoản, chúng tôi xóa những gì có thể xóa, nhưng các biên nhận đã khóa vẫn ở lại đến ngày hết hạn. Chúng chứa hash, không bao giờ chứa nội dung thông điệp.</p>\n<p>Viết bằng ngôn ngữ đơn giản, chưa được luật sư xem xét.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ có các đợt xem xét nội bộ, chưa có kiểm toán bên ngoài. Nó ký bằng ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Chính xác thì cái gì được giữ lâu hơn?",
+      "Phần biên nhận rời đi cho các stamp của bạn: hash, key id, kết quả và thời gian. Không bao giờ có nội dung thông điệp, tên hay địa chỉ email. Chúng được sao chép sang một kho lưu trữ có khóa nằm ngoài kho lưu trữ chính của chúng tôi."
+    ],
+    [
+      "Tôi có thể rút ngắn sau này hoặc xóa các bản ghi không?",
+      "Không. Khóa là khóa ở chế độ tuân thủ: cả chúng tôi lẫn chủ tài khoản đám mây của chúng tôi đều không gỡ được các bản ghi trước ngày đó. Hạ cài đặt chỉ thay đổi các stamp sau đó, và xóa tài khoản không xóa các biên nhận đã khóa. Đó chính là mục đích của dịch vụ."
+    ],
+    [
+      "Tính phí thế nào?",
+      "Mỗi tháng một lần, cùng với stamp của bạn, thành một dòng riêng: số stamp tạo trong tháng đó, nhân số năm vượt quá 7, nhân $2 cho mỗi 1M, với mức tối thiểu $50 mỗi tháng. Chỉ tài khoản Enterprise mới mua được."
+    ],
+    [
+      "Nó có áp dụng cho các stamp tôi đã tạo trước khi bật không?",
+      "Không. Nó áp dụng cho các stamp tạo từ ngày bạn đặt. Mọi thứ vẫn được giữ 7 năm."
+    ]
+  ]
+}

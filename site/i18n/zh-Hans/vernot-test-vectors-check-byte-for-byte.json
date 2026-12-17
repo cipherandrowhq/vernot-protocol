@@ -1,0 +1,27 @@
+{
+  "title": "测试向量：逐字节检查您的 VERNOT 实现",
+  "seoTitle": "VERNOT 测试向量：逐字节检查您的实现",
+  "description": "确定性的 VERNOT 测试向量：消息、ML-DSA-44 摘要、签名和回执。它们在哪里，以及如何用 TypeScript 或 Python 运行它们。",
+  "summary": "固定的输入，已知的答案。哪些字节必须完全一致，哪些签名要通过验证来检查，以及如何用 Python 和 TypeScript 运行它们。",
+  "tldr": "<p>VERNOT 测试向量是开放仓库 <code>test-vectors</code> 文件夹中的 JSON 文件。密钥来自公开的种子，所以任何人都可以重建它们。有些答案必须逐字节一致：VERNOT-N 字节、J 校验和、64 字节的 ML-DSA-44 摘要 mu、2,518 字节的盲戳请求，以及回执所保存的 SHA-256。ML-DSA-44 签名是带随机化的，所以签名要通过验证来检查，而不是比对字节。“必须拒绝”文件给出每个被破坏的输入必须产生的确切错误代码。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>值</th><th>如何检查</th><th>文件</th></tr></thead>\n<tbody>\n<tr><td>VERNOT-N 字节、J 校验和</td><td>完全一致</td><td><code>vernot-core.json</code></td></tr>\n<tr><td>mu，即 ML-DSA-44 摘要</td><td>完全一致</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>盲戳请求</td><td>完全一致，2,518 字节</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>回执哈希（mu 的 SHA-256）</td><td>完全一致</td><td><code>vernot-blind.json</code></td></tr>\n<tr><td>ML-DSA-44 签名</td><td>验证它；每次签名的字节都不同</td><td>每个文件</td></tr>\n<tr><td>拒绝</td><td>所列出的错误代码</td><td><code>vernot-negative.json</code>、<code>vernot-blind-negative.json</code></td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>它们在哪里</h2>\n<p>它们都在开放仓库的 <code>test-vectors/</code> 下，连同生成它们的脚本。<a href=\"/test-vectors.html\">测试向量页面</a>列出了每个文件及其涵盖的内容：核心消息、签名 JSON 和混合密钥、X-Wing、预哈希、MCP <code>_meta</code>、批次和流、盲戳请求，以及为批次中的一条消息盖戳。</p>\n\n<h2>运行盲向量</h2>\n<p>盲戳请求是最清楚的逐字节检查，因为它把一条消息、它的摘要、一个签名和回执将要保存的哈希串在一起。下面这两个脚本根据签名后的传输数据重建每个请求，并比对每个部分。</p>\n<h3>Python</h3>\n<pre><code># From the root of the open repo, with: pip install vernot\nimport json\nfrom vernot.blind import blind_stamp_request, blind_digest_hex, check_blind_request\n\nv = json.load(open(&quot;test-vectors/vernot-blind.json&quot;))\npk = bytes.fromhex(v[&quot;public_key&quot;])\nfor c in v[&quot;cases&quot;]:\n    req = blind_stamp_request(bytes.fromhex(c[&quot;wire&quot;]), pk)\n    mu = req[34:98]\n    print(c[&quot;name&quot;],\n          mu.hex() == c[&quot;mu&quot;],\n          req.hex() == c[&quot;request&quot;],\n          blind_digest_hex(req) == c[&quot;message_sha256&quot;],\n          check_blind_request(req, pk))</code></pre>\n<h3>TypeScript</h3>\n<pre><code>// From the root of the open repo: npx tsx check-vectors.mts\nimport { readFileSync } from &quot;node:fs&quot;;\nimport { sha256 } from &quot;@noble/hashes/sha2.js&quot;;\nimport { blindStampRequest, checkBlindRequest } from &quot;./src/vernot/index&quot;;\n\nconst v = JSON.parse(readFileSync(&quot;test-vectors/vernot-blind.json&quot;, &quot;utf8&quot;));\nconst hex = (b: Uint8Array) =&gt; Buffer.from(b).toString(&quot;hex&quot;);\nconst pk = Buffer.from(v.public_key, &quot;hex&quot;);\n\nfor (const c of v.cases) {\n  const req = blindStampRequest(Buffer.from(c.wire, &quot;hex&quot;), pk);\n  const mu = req.subarray(34, 98);\n  console.log(c.name, hex(mu) === c.mu, hex(req) === c.request,\n    hex(sha256(mu)) === c.message_sha256, checkBlindRequest(req, pk));\n}</code></pre>\n<p>两者都会打印 <code>NQ2 True True True ok</code> 和 <code>NQ3 True True True ok</code>（TypeScript 中是小写的 <code>true</code>）。</p>\n\n<h2>“必须拒绝”向量</h2>\n<p>每一条说明验证方会拒绝某件事的规则，都有一个会破坏它的输入。例如 <code>vernot-blind-negative.json</code> 会翻转 mu、签名和密钥 ID 中的一个比特，使用另一个签名者的密钥，并检查为不同 mu 生成的回执。它还会让回执跨越回执密钥的一次轮换。答案必须是<a href=\"/spec.html\">规范</a>第 14 节中所列的代码，而不能只是“无效”。</p>\n\n<h2>如何运行任何向量</h2>\n<ul>\n<li>把验证方的时钟设为向量给出的时间，并从空的重放存储开始。</li>\n<li>文件给出字节的地方，比对字节；给出签名的地方，验证它。</li>\n<li>然后运行一致性测试套件：<a href=\"/blog/vernot-conformance-suite-test-your-implementation.html\">VERNOT 的公开一致性测试套件</a>。</li>\n</ul>\n<p>底层的 ML-DSA-44 和 ML-KEM-768 代码也通过了 NIST ACVP 演示向量，这是一种非正式的检查，而不是证书：<a href=\"/blog/vernot-ml-dsa-ml-kem-pass-nist-acvp-demo-vectors.html\">ACVP 文章</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
+  "faq": [
+    [
+      "为什么我无法比对签名字节？",
+      "VERNOT 中的 ML-DSA 签名是带随机化的：它混入了新的随机数，所以对同样字节的两个签名并不相同。请用向量的公钥验证来检查它们。签名之前的一切，例如 mu，都是固定的。"
+    ],
+    [
+      "向量中的密钥可以放心使用吗？",
+      "不可以。每个种子都是它的 ASCII 标签填充到 32 字节，并且是公开的。绝不要把它们用于任何真实的用途。"
+    ],
+    [
+      "这与一致性测试套件有何不同？",
+      "向量固定的是字节。一致性测试套件通过任何语言的适配器，检查决定，例如重放、密钥状态和新鲜度。请两者都用。"
+    ],
+    [
+      "有人只凭规范构建过 VERNOT 吗？",
+      "我们在 2026 年 12 月 4 日做过一次这样的测试：一个全新的智能体只拿到规范和原语向量，写出了一个 Python 版本，通过了 118 个密封向量中的 118 个。这只是一次运行，记录在 <code>test-vectors/from-spec/README.md</code> 中，并且它没有涵盖回执或注册表。"
+    ]
+  ],
+  "src": "31c51f4d1bca"
+}

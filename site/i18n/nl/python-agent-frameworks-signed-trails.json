@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "Ondertekende sporen voor OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen en de Vercel AI SDK",
+  "seoTitle": "Onderteken tool calls van AI-agents in OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen en Vercel AI SDK",
+  "description": "Eén regel per framework: elke tool call, elk toolresultaat en het eindantwoord wordt ondertekend met de ML-DSA-44-sleutel van de agent, geketend en eventueel gestempeld. Python-wrappers voor OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen en LangChain; TypeScript voor de Vercel AI SDK.",
+  "summary": "Houd uw framework. Voeg één regel toe en elke tool call wordt ondertekend.",
+  "tldr": "<p>Vanaf VERNOT 0.2.0 heeft de Python-SDK wrappers van één regel voor de OpenAI Agents SDK, CrewAI, Google's Agent Development Kit, LlamaIndex, AutoGen en LangChain, en de TypeScript-SDK voegt de Vercel AI SDK toe. Elk legt elke tool call, elk toolresultaat en het eindantwoord vast als een ondertekend, geketend spoorrecord. Met <code>stamp=\"required\"</code> stoppen de meeste ervan een tool die niet mag draaien als de call niet gestempeld kon worden.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>Elk schrijft hetzelfde ondertekende spoorformaat, dus een spoor van elk framework controleert u met <code>verify_trail</code>. De hooks van CrewAI gelden voor het hele proces: zolang ze zijn geïnstalleerd, zien ze elke crew in het proces.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>De <code>execute</code> van elke tool wordt omwikkeld, dus de call wordt ondertekend voordat de tool draait. Tools zonder <code>execute</code> gaan ongewijzigd door.</p>\n\n<h2>Wat wordt ondertekend</h2>\n<ul>\n<li>Elke tool call met zijn argumenten, elk resultaat of elke fout, handoffs waar het framework ze heeft, en het eindantwoord.</li>\n<li>Elk record noemt het vorige met zijn hash, zodat een weggelaten of verwisseld record opvalt.</li>\n<li>Voeg <code>redactable=True</code> toe om digests in plaats van waarden te ondertekenen, zoals in <a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">auditen zonder PII</a>.</li>\n</ul>\n<p>Begin met <code>pip install vernot</code> of <code>npx create-vernot-app my-agent --python</code>.</p>",
+  "faq": [
+    [
+      "Welke frameworks?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 en later, en LangChain en LangGraph. TypeScript: Vercel AI SDK v5 en later, LangChain.js en de OpenAI Agents SDK."
+    ],
+    [
+      "Moet ik mijn agentcode aanpassen?",
+      "Nee. Elke wrapper is een hook, plugin, callback of toolwrapper die het framework al ondersteunt."
+    ],
+    [
+      "Kan het een tool tegenhouden?",
+      "Ja, met stamp=\"required\", voor elke wrapper behalve AutoGen. AutoGen wordt vastgelegd vanuit zijn berichtenstroom, die een tool niet kan stoppen voordat hij draait; wikkel daarvoor de toolfuncties met signed_tool."
+    ],
+    [
+      "Hoe controleer ik een spoor?",
+      "verify_trail in Python of verifyTrail in TypeScript, offline, met de publieke sleutel van de agent."
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "src": "9c34ca5929f0",
+  "title": "VERNOT の公開適合性スイート",
+  "seoTitle": "VERNOT 適合性スイート：どの言語の実装でもテストできます",
+  "description": "ケースの形式は 1 つ、ランナーも 1 つ、言語は問いません。小さなアダプターを書いてスイートを実行すれば、誰でも再現できる結果が得られます。どの領域が通り、どれが通らず、その理由は何か。TypeScript のリファレンスと Python キットは、必須のすべての領域に合格しています。",
+  "summary": "オープンなプロトコルには、誰でも実行できるテストが必要です。それがこれです。",
+  "tldr": "<p>VERNOT 適合性スイートが確認するのは、バイト列だけではなく振る舞いです。このバイト列とこの設定が与えられたとき、検証側は何を判断するか。対象は、メッセージの検証、Merkle の包含証明と整合性証明、署名付きチェックポイント、レシートヘッダー、署名付きトレイルです。JSON 行を読んで応答するアダプターを、好きな言語で書けば、ランナーが領域ごとに報告します。2 つのリファレンス実装、TypeScript と Python は、必須のすべての領域に合格しています。</p>",
+  "body": "\n<h2>実行する</h2>\n<pre><code># TypeScript reference\nnpm run conformance\n\n# Your implementation, in any language\nnode conformance/run.mjs -- &lt;command that starts your adapter></code></pre>\n<p>現在の TypeScript リファレンスの結果です。</p>\n<pre><code>  verify                 required     20/20  pass\n  merkle.inclusion       required     21/21  pass\n  merkle.consistency     required     13/13  pass\n  checkpoint.verify      required      6/6  pass\n  receipt_header.parse   recommended  12/12  pass\n  trail.verify           recommended   7/7  pass\n\nEvery required area passed.</code></pre>\n<p>Python キットも必須のすべての領域に合格していますが、レシートヘッダーのパーサーはまだ提供していません。</p>\n\n<h2>対象範囲</h2>\n<ul>\n<li><strong>検証</strong>（必須）：署名付きバイナリ、署名付き JSON、暗号化されたメッセージを、ライブモードで検証します。失敗はすべて、仕様のセクション 14 のエラーコードを示す必要があります。</li>\n<li><strong>レシート</strong>（必須）：RFC 9162 の包含証明と整合性証明、署名付きチェックポイントです。</li>\n<li><strong>レシートヘッダー</strong>（推奨）：<code>Vernot-Receipt</code> HTTP ヘッダーです。</li>\n<li><strong>トレイル</strong>（推奨）：欠落、入れ替え、編集、切り詰められたレコードです。</li>\n</ul>\n\n<h2>アダプターを書く</h2>\n<p>ランナーはお客様のコマンドを起動し、1 行に 1 つの JSON リクエストを書き込み、1 行に 1 つの JSON レスポンスを読み取ります。結果、<code>unsupported</code>、またはエラーで応答します。スイートとランナーは、<a href=\"https://github.com/cipherandrowhq/vernot-protocol\">公開リポジトリ</a>の <code>conformance/</code> にあります。</p>",
+  "faq": [
+    [
+      "適合しているという主張は、何を意味しますか？",
+      "あるバージョンについて、必須のすべての領域に合格していることです。推奨の領域は報告され、アダプターはそれらに unsupported と答えてもかまいません。"
+    ],
+    [
+      "実装はどの言語で書く必要がありますか？",
+      "どの言語でもかまいません。ランナーに必要なのは Node 20 以降だけで、アダプターは stdin と stdout で JSON 行をやり取りします。"
+    ],
+    [
+      "テストベクターとは何が違いますか？",
+      "テストベクターはバイト列を固定します。スイートは判断を確認します。リプレイ、鍵のステータス、受信者、新しさ、改ざん、フレーミングです。"
+    ],
+    [
+      "ケースが変更されていないことは、どう確認できますか？",
+      "suite.json に、すべてのファイルがケース数と SHA-256 とともに、プロトコルバージョンと許可されるエラーコードと併せて記載されています。"
+    ]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "src": "522bb7ba7277",
+  "title": "Från SDK:ts before_call-hook till gateway-sidecar: när du ska flytta",
+  "seoTitle": "VERNOT before_call-hook jämfört med gateway-sidecar: när din agent behöver kvarhållning, godkännanden, nödbrytare och rollback",
+  "description": "Börja med den kostnadsfria SDK:n och dess before_call-hook. Flytta till gateway-sidecar när du behöver kvarhållning, godkännanden, en nödbrytare eller rollback. Vad som förblir detsamma och vad du ändrar.",
+  "summary": "En kort väg från att signera i din app till att tillämpa regler i en gateway.",
+  "tldr": "<p>Börja i SDK:n: signera och stämpla varje verktygsanrop, och använd <code>before_call(name, args)</code> för att avvisa ett anrop med din egen kod. När du behöver kvarhållning, signerade godkännanden, en nödbrytare eller rollback flyttar du tillämpningen till gateway-sidecar. De här kontrollerna finns bara i gatewayen, inte i SDK:n. Flytten ändrar vart agenten skickar sina anrop; dina nycklar och dina stämplar följer med.</p>",
+  "body": "\n<h2>1. Börja med SDK:n</h2>\n<p>Installera omslaget för ditt ramverk och signera varje anrop. Använd <code>before_call</code> för regler som du kan skriva på några rader, till exempel att avvisa ett verktyg på namn.</p>\n<h2>2. Kör sidecar i watch-läge</h2>\n<p>Ladda ner den från <b>Agent controls</b>, <b>Get the sidecar</b>, starta den med förinställningen <code>watch</code> och dirigera en agent genom den. Watch fattar beslut och registrerar dem men blockerar ingenting, så att du ser vad kontrollerna skulle göra.</p>\n<h2>3. Peka agenten mot gatewayen</h2>\n<p>Agenten ansluter till <code>/out/&lt;route&gt;</code> på sidecar med sin token och ett <code>vernot-session</code>-huvud. En MCP-klient som har statiska huvuden kan i stället skicka sessionen och godkännande-id i <code>params._meta</code>.</p>\n<h2>4. Växla till enforce</h2>\n<p>Byt förinställning, lista dina verktyg efter effektklass, ange godkännarna och testa en nödbrytare med <code>vernot-gateway revoke</code>. Kärnkontrollerna ingår i varje plan. Rollback-adaptrar, egna nycklar (BYOK) och API-signering är de betalda delarna.</p>\n<h2>Begränsningar</h2>\n<ul>\n<li>Återspolning är avstängd om du inte sätter <code>undo.rollback</code>, och gäller bara skrivningar som stöds i GitHub, Slack, Linear och HubSpot och som dirigeras genom sidecar (Postgres i kod). Pausen är 10 till 60 sekunder. Ingen ångra med ett klick.</li>\n<li>Anrop som går förbi gatewayen kontrolleras inte.</li>\n<li>Endast interna granskningar, ingen extern revision än.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Skaffa sidecar</a></p>",
+  "faq": [
+    [
+      "Kan before_call hålla kvar ett anrop för godkännande?",
+      "Nej. Den kör din egen kod och kan avvisa ett anrop genom att kasta ett fel eller returnera ett nekande. Kvarhållning, godkännanden, nödbrytare och rollback är gatewayfunktioner."
+    ],
+    [
+      "Finns det en färdig adapter från before_call till sidecar?",
+      "Nej. I dag pekar du agenten eller dess verktyg mot sidecars /out-rutt. Förvänta dig inte att before_call anropar sidecar åt dig."
+    ]
+  ]
+}

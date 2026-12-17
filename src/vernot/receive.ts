@@ -14,7 +14,7 @@ import { parseIJson } from "./ijson";
 import { verifyVernot, type VerifyOptions, type VerifyResult } from "./verifier";
 import { verifySignedJ, isSignedJ } from "./signedJ";
 
-const SIGNED_FIRST_BYTES = new Set<number>([VERSION.NQ6, VERSION.NQ5, VERSION.NQ4, VERSION.NQ3, VERSION.NQ2, VERSION.NQ, VERSION.BQE]);
+const SIGNED_FIRST_BYTES = new Set<number>([VERSION.NQ7, VERSION.NQ6, VERSION.NQ5, VERSION.NQ4, VERSION.NQ3, VERSION.NQ2, VERSION.NQ, VERSION.BQE]);
 
 export type ReceiveOptions = VerifyOptions & {
   /**

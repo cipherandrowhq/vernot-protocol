@@ -1,0 +1,23 @@
+{
+  "src": "9f631d6c48a2",
+  "title": "Řízení agentů pro klienty MCP: id schválení přímo ve volání, příkaz revoke a jasnější důvod pro neuvedené nástroje",
+  "seoTitle": "Aktualizace Řízení agentů: schvalování z klientů MCP, vernot-gateway revoke, firewall v konfiguraci sidecaru",
+  "description": "Co se změnilo v sidecaru Řízení agentů VERNOT: id schválení a relace mohou jet v params._meta volání MCP, příkaz vernot-gateway revoke podepíše nouzový vypínač, neuvedené nástroje mají vlastní důvod a firewall je členem konfigurace.",
+  "summary": "Klienti MCP se statickými hlavičkami teď mohou zopakovat pozdržené volání, nouzový vypínač má příkaz a konfigurace sidecaru získala firewall.",
+  "tldr": "<p>Pět mezer z testování Řízení agentů v roli nového zákazníka je uzavřeno. Klient MCP, který drží statické hlavičky, může poslat relaci a id schválení v <code>params._meta</code> volání. <code>vernot-gateway revoke</code> podepíše a odešle zastavení z vašeho souboru kořenového klíče. Nástroj, který vaše politika nikdy nejmenuje, se pozdrží s <code>unlisted_tool_needs_approval</code>, takže překlep se čte jinak než nástroj, který jste zařadili jako nevratný. Konfigurace sidecaru má člena <code>firewall</code> pro kontroly odchozích volání a sidecar lze stáhnout z panelu.</p><p><b>Aktualizace, 17. 12. 2026:</b> sidecar teď umí i vracet, když to nastavíte. <code>undo.rollback</code> v konfiguračním souboru směruje volání na odchozí trase <code>local</code> přes adaptér GitHub, Slack, Linear nebo HubSpot, takže jejich podporované zápisy lze vrátit. Vypnuto, dokud to nenastavíte.</p>",
+  "body": "\n<h2>Schvalování z klienta MCP</h2>\n<p>Pozdržené volání odpoví s <code>approval_id</code> v těle. Knihovny jako oficiální SDK MCP drží své hlavičky pevné, takže opakování dříve vyžadovalo wrapper. Opakování teď může nést <code>{ \"vernot/approval\": \"&lt;id&gt;\", \"vernot/session\": \"&lt;session&gt;\" }</code> v <code>params._meta</code>. Id stále funguje jednou, pro stejnou relaci, nástroj a obsah.</p>\n<h2>Odvolání z příkazové řádky</h2>\n<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> přečte klíč brány, podepíše odvolání vaším kořenovým klíčem a odešle ho. Každý požadavek je odmítnut od následujícího. <a href=\"https://cipherandrow.com/agent-controls/kill-switch.html\">Nouzový vypínač</a></p>\n<h2>Důvod pro nástroje, které jste nejmenovali</h2>\n<p><code>unlisted_tool_needs_approval</code> znamená, že politika nástroj ani jeho trasu nikdy nejmenuje. <code>irreversible_needs_approval</code> znamená, že je jmenuje. Položka pro celou trasu jmenuje každý nástroj na té trase.</p>\n<h2>Stažení z panelu</h2>\n<p>Vlastníci a správci účtu s Řízením agentů mohou sidecar stáhnout z <b>Agent controls</b>, <b>Get the sidecar</b>, s jeho verzí a SHA-256. Je poskytován ze soukromého bucketu jen přihlášeným členům týmu a každé stažení se zaznamenává. <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Získejte sidecar</a></p>\n<h2>Firewall v konfiguračním souboru</h2>\n<p>Člen <code>firewall</code> přijímá politiku a volitelná nastavení oprávnění a podepisuje vlastním klíčem brány. <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">Reference konfigurace</a></p>\n<h2>Omezení</h2>\n<ul>\n<li>Rewind pokrývá jen podporované zápisy u volání směrovaných na adaptér a jen když je nastaveno <code>undo.rollback</code>. Vrácení jedním kliknutím neexistuje.</li>\n<li>Kontroly oprávnění na příchozích trasách se zatím nastavují v kódu.</li>\n<li>Řízení platí jen pro volání směrovaná přes bránu.</li>\n<li>Jen interní revize, zatím žádný vnější audit.</li>\n</ul>",
+  "faq": [
+    [
+      "Umí sidecar vracet zápisy?",
+      "Od 17. 12. 2026 ano, u podporovaných zápisů volání, která směruje na adaptér (GitHub, Slack, Linear, HubSpot) nastavený v undo.rollback. Bez toho jen pozdrží a zruší a POST /v1/undo/rewind odpoví 501 rollback_not_configured. Rollback Postgresu se nastavuje v kódu."
+    ],
+    [
+      "Kam klient MCP vloží id schválení?",
+      "Do params._meta volání jako vernot/approval, s vernot/session pro relaci. Hlavička vernot-approval stále funguje a při nastavení obojího vyhrává."
+    ],
+    [
+      "Zastaví firewall prompt injection?",
+      "Ne. Uplatní pravidla, která napsal člověk, na každé odchozí volání a zaznamená rozhodnutí. Unesený agent, který zůstane v mezích pravidel, projde."
+    ]
+  ]
+}

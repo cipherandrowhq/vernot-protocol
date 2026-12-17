@@ -1,0 +1,31 @@
+{
+  "src": "20766b3e681a",
+  "title": "Phê duyệt của con người: một xác nhận có chữ ký cho đúng một hành động của agent",
+  "seoTitle": "Phê duyệt human in the loop cho AI agent: có chữ ký, gắn với một lệnh gọi công cụ, kiểm tra ngoại tuyến",
+  "description": "Từ VERNOT 0.2.0, một người có thể ký phê duyệt cho đúng một lệnh gọi công cụ. Nó nêu tên agent, hành động và hash của lệnh gọi đó, không chứa đối số hay ghi chú, và đi vào trail có chữ ký của agent. Kiểm toán viên có thể yêu cầu một phê duyệt cho mọi khoản thanh toán.",
+  "summary": "Một phê duyệt nêu đúng một lệnh gọi, không thể chuyển sang lệnh gọi khác, và kiểm toán viên có thể yêu cầu.",
+  "tldr": "<p>\"Một người đã phê duyệt\" thường là một dòng trong nhật ký. Từ VERNOT 0.2.0 nó có thể là một chữ ký. Khóa của người duyệt ký một phê duyệt nêu agent, hành động và SHA-256 của đúng lệnh gọi công cụ đã hiển thị cho họ. Nó đi vào trail của agent cạnh lệnh gọi. Kiểm toán viên chạy <code>verifyTrail</code> với một chính sách, ví dụ \"mọi lệnh chuyển tiền cần một phê duyệt từ Jane\", và một lệnh gọi chạy mà không có phê duyệt sẽ không đạt. Một phê duyệt bị chuyển sang lệnh gọi khác sẽ bị từ chối.</p>",
+  "body": "\n<h2>Nó khớp vào trail thế nào</h2>\n<pre><code>import { signApproval, issueGrant, verifyTrail } from \"@vernotprotocol/sdk\";\n\n// 1. The agent records the call it wants to make.\nconst call = await trail.call(\"c1\", \"transfer_funds\", { to: \"acct_9\", amount: 900 });\n\n// 2. Jane's approval app signs for her, under a grant that lets it approve, not act.\nconst grant = await issueGrant(jane, { subject: janeApp.keyId, scope: [\"approve:mcp:tool:*\"],\n  principal: \"mailto:jane@acme.example\" });\nconst approval = await signApproval(janeApp, {\n  agent: agent.keyId, action: \"mcp:tool:transfer_funds\", target: call.wire_sha256,\n  reason: \"Vendor confirmed by phone\", method: \"passkey\", ttlMs: 15 * 60_000, chain: [grant],\n});\nawait trail.approval(\"c1\", approval);\n\n// 3. The auditor requires an approval from Jane for every transfer.\nconst report = await verifyTrail(trail.records, peers,\n  { requireSealed: true, approvals: { approvers: [jane.keyId], require: [\"transfer_funds\"] } });</code></pre>\n<p>Khi có phê duyệt, <code>report.ok</code> là true và <code>report.approvals</code> liệt kê ai đã phê duyệt lệnh gọi nào. Chạy cùng lệnh chuyển tiền đó mà không có phê duyệt và cuộc kiểm toán báo <code>the tool ran without a verified human approval</code>. Thử gắn phê duyệt của Jane vào một lệnh chuyển tiền khác và nó bị từ chối: <code>the approval's target is not this call's wire_sha256</code>.</p>\n\n<h2>Phê duyệt qua một ứng dụng</h2>\n<p>Con người hiếm khi giữ trực tiếp khóa ký. Jane cấp một grant cho ứng dụng phê duyệt của cô với scope <code>approve:...</code>. Ứng dụng ký thay cô, grant đi cùng phê duyệt, và kiểm toán viên kiểm tra cả hai. Một grant để hành động không cho phép một khóa phê duyệt.</p>\n\n<h2>Ngoài một trail</h2>\n<p><code>verifyApproval</code> kiểm tra một phê duyệt đơn lẻ, và <code>actionTarget(action, args)</code> dựng hash để phê duyệt khi không có trail. Python có tương tự: <code>sign_approval</code>, <code>Trail.approval</code> và <code>verify_trail(approvals=...)</code>.</p>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Chữ ký chứng minh khóa của người duyệt đã ký, không phải một người đã đọc màn hình. Hãy giữ khóa người duyệt sau một passkey hoặc thứ tương tự.</li>\n<li>Phê duyệt được kiểm tra với các khóa người duyệt bạn nêu tên. Giữ danh sách đó trong chính sách của riêng bạn, không phải trong trail.</li>\n</ul>",
+  "faq": [
+    [
+      "Một phê duyệt chứa gì?",
+      "Key id của người duyệt, key id của agent, hành động, SHA-256 của lệnh gọi được duyệt, một quyết định, thời gian, thời hạn hết hiệu lực và tùy chọn lý do cùng phương thức. Chỉ có hash: không có đối số và không có nội dung ghi chú."
+    ],
+    [
+      "Một phê duyệt có thể dùng lại cho lệnh gọi khác không?",
+      "Không. Nó nêu hash của một lệnh gọi. Gắn nó vào bất kỳ lệnh gọi nào khác đều bị từ chối với approval_mismatch."
+    ],
+    [
+      "Agent có thể tự phê duyệt hành động của mình không?",
+      "Không với một grant để hành động. Việc phê duyệt cần một grant có scope bắt đầu bằng approve:, nên một khóa được phép hành động không thể phê duyệt."
+    ],
+    [
+      "Nó có chứng minh một người đã bấm nút không?",
+      "Nó chứng minh khóa của người duyệt đã ký. Có người đứng sau hay không phụ thuộc vào cách khóa đó được giữ, ví dụ sau một passkey trên thiết bị của người đó."
+    ],
+    [
+      "Một phê duyệt có hiệu lực bao lâu?",
+      "Bạn đặt, thường là vài phút. Một phê duyệt kéo dài tối đa 7 ngày."
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Tidak pernah di jalur jaringan Anda: ke mana panggilan agen AI Anda pergi bersama VERNOT",
+  "seoTitle": "Model penerapan VERNOT: SDK dalam proses atau gateway Anda sendiri, tidak pernah di jalur jaringan Anda",
+  "description": "Ke mana lalu lintas pergi di setiap mode VERNOT. Cipher & Row tidak pernah berada di jalur jaringan Anda. Dalam blind mode hanya sidik jari yang keluar dari jaringan Anda; dalam mode full stamp pesan bertanda tangan sampai ke VERNOT Cloud.",
+  "summary": "Dua cara menjalankan VERNOT, dan persisnya apa yang keluar dari jaringan Anda di masing-masing, untuk tinjauan keamanan.",
+  "tldr": "<p>Cipher &amp; Row tidak pernah berada di jalur jaringan Anda. Panggilan tool agen Anda tidak melewati server kami di kedua mode. SDK berjalan di dalam aplikasi Anda. Sidecar gateway berjalan di dalam jaringan Anda sendiri dan berbicara langsung dengan tool Anda. Yang sampai ke VERNOT Cloud hanyalah yang Anda pilih untuk distempel. Dalam blind mode itu hanya sidik jari. Dalam mode full stamp pesan bertanda tangan itu sendiri dikirim ke Cloud, jadi jangan gunakan mode full untuk konten yang tidak boleh keluar.</p>",
+  "body": "\n<h2>Mode SDK: di dalam aplikasi Anda</h2>\n<p>Wrapper (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI, dan lainnya) berjalan di proses Anda. Wrapper menandatangani setiap pesan dengan kunci Anda dan meminta VERNOT Cloud menstempelnya. Wrapper menambahkan hook <code>before_call</code> tempat kode Anda sendiri dapat menolak panggilan. Wrapper tidak menahan panggilan, meminta persetujuan, mematikan agen, atau memutar balik penulisan.</p>\n<h2>Mode sidecar gateway: di jaringan Anda</h2>\n<p>Sidecar adalah proses yang Anda jalankan di samping layanan Anda, di VPC Anda. Agen mengirim panggilan tool-nya ke sidecar, dan sidecar meneruskannya ke tool Anda atau gateway mitra Anda. Penahanan, persetujuan, kill switch, dan rollback ada di sini, dan hanya di sini. Lalu lintas tool tidak pernah melewati infrastruktur Cipher &amp; Row.</p>\n<p>Untuk melihat bagian terbukanya di satu mesin, <code>kit/vernot-gateway/examples/compose.yaml</code> menjalankan dua gateway dan satu layanan echo dengan satu perintah, tanpa Cloud. <a href=\"/gateway.html#try\">Coba</a></p>\n<h2>Yang sampai ke VERNOT Cloud</h2>\n<ul>\n<li><b>Blind mode:</b> id kunci penanda tangan, digest 64 byte dari pesan, dan tanda tangan. Isi pesan tetap di jaringan Anda.</li>\n<li><b>Mode full stamp:</b> pesan bertanda tangan itu sendiri. Gunakan hanya untuk konten yang tidak masalah dikirim ke Cloud.</li>\n<li><b>Sidecar yang terhubung:</b> laporan agen (jumlah dan keputusan) agar dasbor dapat menampilkan agen yang dilindungi dan menarik kill. Tambahkan <code>cloud</code> ke konfigurasi untuk mengaktifkannya.</li>\n</ul>\n<h2>Batasan</h2>\n<ul>\n<li>Kontrol hanya berlaku untuk panggilan yang dirutekan melalui gateway.</li>\n<li>Sidecar yang terhubung melaporkan jumlah dan, untuk panggilan yang ditahan dan diblokir, rute, tool, dan alasannya (di-hash dalam blind mode). Tidak pernah payload, jumlah, atau penerima.</li>\n<li>Hanya tinjauan internal, belum ada audit pihak luar.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Blind mode</a> dan <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Dapatkan sidecar</a>.</p>",
+  "faq": [
+    [
+      "Apakah ada lalu lintas tool yang lewat Cipher & Row?",
+      "Tidak. Di kedua mode agen Anda memanggil tool Anda atau gateway mitra Anda secara langsung. Cloud hanya dipanggil untuk menstempel, mengambil tanda terima, dan, jika sidecar terhubung, menerima laporannya."
+    ],
+    [
+      "Apakah isi pesan sampai ke VERNOT Cloud?",
+      "Dalam blind mode, tidak: hanya id kunci penanda tangan, digest, dan tanda tangan yang keluar. Dalam mode full stamp pesan bertanda tangan dikirim ke Cloud. Pilih mode sesuai apa yang boleh dimuat pesan."
+    ],
+    [
+      "Apakah sidecar membuat perusahaan saya aman dari kuantum?",
+      "Tidak. Sidecar menandatangani dan memeriksa panggilan yang melewatinya. Panggilan yang menghindarinya tidak tercakup."
+    ]
+  ]
+}

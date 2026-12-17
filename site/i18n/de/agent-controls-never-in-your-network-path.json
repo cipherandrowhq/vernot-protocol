@@ -1,0 +1,23 @@
+{
+  "src": "28223cd28398",
+  "title": "Nie in Ihrem Netzwerkpfad: wohin die Aufrufe Ihres KI-Agenten mit VERNOT gehen",
+  "seoTitle": "VERNOT-Betriebsmodell: SDK im Prozess oder Ihr eigenes Gateway, nie in Ihrem Netzwerkpfad",
+  "description": "Wohin der Verkehr in jedem VERNOT-Modus geht. Cipher & Row liegt nie in Ihrem Netzwerkpfad. Im Blind-Modus verlassen nur Fingerabdrücke Ihr Netz; im vollen Stempelmodus erreicht die signierte Nachricht VERNOT Cloud.",
+  "summary": "Zwei Arten, VERNOT zu betreiben, und genau, was Ihr Netz in jeder verlässt, für Sicherheitsprüfungen.",
+  "tldr": "<p>Cipher &amp; Row liegt nie in Ihrem Netzwerkpfad. Die Tool-Aufrufe Ihres Agenten laufen in keinem der Modi über unsere Server. Das SDK läuft innerhalb Ihrer Anwendung. Der Gateway-Sidecar läuft innerhalb Ihres eigenen Netzes und spricht direkt mit Ihren Tools. Zu VERNOT Cloud gelangt nur, was Sie stempeln lassen. Im Blind-Modus sind das nur Fingerabdrücke. Im vollen Stempelmodus wird die signierte Nachricht selbst an Cloud gesendet, nutzen Sie den vollen Modus also nicht für Inhalte, die nicht hinausdürfen.</p>",
+  "body": "\n<h2>SDK-Modus: in Ihrer Anwendung</h2>\n<p>Die Wrapper (MCP, A2A, LangChain, OpenAI Agents, CrewAI, PydanticAI und die übrigen) laufen in Ihrem Prozess. Sie signieren jede Nachricht mit Ihrem Schlüssel und bitten VERNOT Cloud, sie zu stempeln. Sie fügen einen <code>before_call</code>-Hook hinzu, in dem Ihr eigener Code einen Aufruf ablehnen kann. Sie halten keine Aufrufe zurück, holen keine Freigaben ein, beenden keinen Agenten und spulen keine Schreibaktion zurück.</p>\n<h2>Gateway-Sidecar-Modus: in Ihrem Netz</h2>\n<p>Der Sidecar ist ein Prozess, den Sie neben Ihren Diensten in Ihrer VPC betreiben. Der Agent sendet seine Tool-Aufrufe an den Sidecar, und der Sidecar leitet sie an Ihre Tools oder das Gateway Ihres Partners weiter. Halte, Freigaben, der Kill Switch und Rollback leben hier und nur hier. Tool-Verkehr überquert nie die Infrastruktur von Cipher &amp; Row.</p>\n<p>Um den offenen Teil auf einer Maschine zu sehen, startet <code>kit/vernot-gateway/examples/compose.yaml</code> mit einem Befehl zwei Gateways und einen Echo-Dienst, ohne Cloud. <a href=\"/gateway.html#try\">Ausprobieren</a></p>\n<h2>Was VERNOT Cloud erreicht</h2>\n<ul>\n<li><b>Blind-Modus:</b> die Schlüssel-ID des Signierers, ein 64-Byte-Digest der Nachricht und die Signatur. Der Nachrichteninhalt bleibt in Ihrem Netz.</li>\n<li><b>Voller Stempelmodus:</b> die signierte Nachricht selbst. Nutzen Sie ihn nur für Inhalte, die Sie gern an Cloud senden.</li>\n<li><b>Verknüpfter Sidecar:</b> ein Agentenbericht (Zähler und Entscheidungen), damit das Dashboard geschützte Agenten zeigen und einen Kill ziehen kann. Fügen Sie <code>cloud</code> zur Konfiguration hinzu, um ihn einzuschalten.</li>\n</ul>\n<h2>Grenzen</h2>\n<ul>\n<li>Controls gelten nur für Aufrufe, die über das Gateway laufen.</li>\n<li>Ein verknüpfter Sidecar meldet Zähler und, für zurückgehaltene und blockierte Aufrufe, Route, Tool und Grund (im Blind-Modus gehasht). Nie eine Nutzlast, einen Betrag oder einen Empfänger.</li>\n<li>Nur interne Reviews, noch kein externes Audit.</li>\n</ul>\n<p>Siehe <a href=\"https://cipherandrow.com/agent-controls/blind-mode.html\">Blind-Modus</a> und <a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">Sidecar herunterladen</a>.</p>",
+  "faq": [
+    [
+      "Läuft Tool-Verkehr über Cipher & Row?",
+      "Nein. In beiden Modi ruft Ihr Agent Ihre Tools oder das Gateway Ihres Partners direkt auf. Cloud wird nur zum Stempeln, zum Abrufen von Quittungen und, bei verknüpftem Sidecar, zum Empfang seiner Berichte aufgerufen."
+    ],
+    [
+      "Erreicht der Nachrichteninhalt VERNOT Cloud?",
+      "Im Blind-Modus nein: Nur die Schlüssel-ID des Signierers, ein Digest und die Signatur verlassen das Haus. Im vollen Stempelmodus wird die signierte Nachricht an Cloud gesendet. Wählen Sie den Modus danach, was die Nachricht enthalten darf."
+    ],
+    [
+      "Macht ein Sidecar mein Unternehmen quantensicher?",
+      "Nein. Er signiert und prüft die Aufrufe, die durch ihn laufen. Aufrufe, die ihn umgehen, sind nicht abgedeckt."
+    ]
+  ]
+}

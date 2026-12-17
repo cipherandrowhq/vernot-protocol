@@ -1,0 +1,23 @@
+{
+  "title": "Sin límite de almacenamiento en el registro de recibos",
+  "seoTitle": "Registro de recibos de VERNOT Cloud: sin techo de almacenamiento, recibos conservados al menos 7 años",
+  "description": "El registro de recibos de VERNOT Cloud ya no tiene techo de almacenamiento. Los recibos y sus pruebas siguen funcionando y se conservan al menos 7 años. Repetir el mismo mensaje en 7 días devuelve el mismo recibo y no se factura.",
+  "summary": "Selle todo lo que necesite. Cada recibo sigue siendo demostrable durante 7 años.",
+  "tldr": "<p>El registro de recibos de VERNOT Cloud ya no tiene techo de almacenamiento. No cambia nada en la API ni en los SDK: los recibos, las pruebas de inclusión y los puntos de control funcionan como antes, y los recibos se conservan al menos 7 años. Algo que puede notar: enviar de nuevo el mismo mensaje firmado en 7 días devuelve el mismo recibo y no se factura. Pasados 7 días se sella otra vez como un sello nuevo, facturado.</p>",
+  "body": "\n<h2>Qué cambió</h2>\n<p>Antes el registro guardaba su árbol en un solo lugar de tamaño fijo. Ahora lo guarda en teselas en un almacenamiento de objetos, con mantenimiento cada hora, de modo que puede seguir creciendo. Los puntos de control, las pruebas de inclusión y las pruebas de consistencia se calculan igual, así que los recibos que ya tiene siguen verificándose.</p>\n<h2>Repeticiones</h2>\n<p>Una wire sellada dos veces en 7 días recibe el recibo original, no una segunda entrada, y cuenta una sola vez.</p>\n<p>Más: <a href=\"/blog/receipt-log-anchored-hourly-outside-timestamps.html\">anclaje cada hora</a> · <a href=\"https://cipherandrow.com/pricing.html\">precios</a>.</p>",
+  "faq": [
+    [
+      "¿Tengo que cambiar algo?",
+      "No. La API y los SDK son los mismos."
+    ],
+    [
+      "¿Cuánto tiempo se conservan los recibos?",
+      "Al menos 7 años."
+    ],
+    [
+      "¿Qué pasa si envío el mismo mensaje dos veces?",
+      "En 7 días recibe el mismo recibo y no se factura. Pasado ese tiempo es un sello nuevo."
+    ]
+  ],
+  "src": "3f54f2c22f65"
+}

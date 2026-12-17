@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0：批次与流戳记、见证人检查，以及更严格的 verify",
+  "seoTitle": "VERNOT 0.3.0 发布：批次与流戳记、见证人与监控方、离线 verify、四个更严格的调用",
+  "description": "VERNOT 0.3.0 已发布到 npm 和 PyPI。新增对批次或流中单条消息的戳记、针对回执日志的可选见证人与监控方检查、Python 的 vernot verify 命令，以及可安全重试的戳记。有四个调用现在会拒绝 0.2.x 曾接受的输入。",
+  "summary": "没有任何消息或回执格式发生变化。四个调用变得更严格，并且现在可以检查回执日志是否存在分裂视图。",
+  "tldr": "<p>VERNOT 0.3.0 已发布到 npm（<code>@vernotprotocol/sdk</code>、<code>@vernotprotocol/mcp</code>、<code>create-vernot-app</code>）和 PyPI（<code>vernot</code>）。它没有改变任何消息或回执格式，此前签发的每一份回执仍然可以验证。新增内容包括：对批次或流中单条消息的戳记、针对回执日志的可选见证人与监控方检查、Python 的 <code>vernot verify</code> 命令，以及让重试的戳记只计费一次的 <code>Idempotency-Key</code>。有四个调用现在会拒绝 0.2.x 曾接受的输入，请先阅读升级说明。</p>",
+  "body": "\n<h2>新增内容</h2>\n<ul>\n<li><b>批次与流戳记。</b>把批次或流中的单条消息作为它自己的回执来打戳记。参见<a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">为批次或流中的一条消息打戳记</a>。</li>\n<li><b>见证人与监控方检查，需主动开启。</b>见证人只对每个都延续上一个的回执日志检查点联署，监控方则报告同一日志大小下的两种不同视图。参见<a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">发现回执日志的分裂视图</a>。</li>\n<li><b><code>vernot verify</code>（Python）。</b>依据你保存的文件离线核对回执。参见<a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">不依赖 VERNOT Cloud 核对</a>。</li>\n<li><b>可安全重试的戳记。</b>应答丢失后重试的戳记，或崩溃后重新签名的戳记，只计费一次。</li>\n<li><b>网关 wire 日志与队列。</b><code>VERNOT_GATEWAY_WIRE_LOG</code> 会把每个已打戳记的 wire 追加到你自己的文件中；因 VERNOT Cloud 繁忙而失败的戳记会在后台重试。</li>\n</ul>\n\n<h2>变得更严格的地方</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">调用</th><th scope=\"col\">现在</th></tr></thead><tbody>\n<tr><td>对带有 48 位精简 ID 的消息做盲戳记</td><td>以 <code>blind_low_entropy_id</code> 拒绝。可猜测的消息，其盲摘要也是可猜测的。SDK 自己的 ID 带有 128 位随机数</td></tr>\n<tr><td>超过 2^53 - 1 的 TypeScript 整数</td><td>以 <code>not_ijson</code> 拒绝，而不是四舍五入。请把 64 位的计数和 ID 以十进制字符串发送</td></tr>\n<tr><td>轨迹（trail）问题字符串</td><td>以代码开头（<code>bad_salt</code>、<code>digest_mismatch</code>、<code>not_ijson</code>）。请按代码匹配</td></tr>\n<tr><td>未指定发送方的 <code>verify</code></td><td>返回 <code>verified: false</code> 和 <code>sender_mismatch</code>。请传入 <code>from</code>，对于中继则传入 <code>anySender: true</code>，这样会通过验证，但永远不能据此执行</td></tr>\n</tbody></table></div>\n<p>具体步骤见 <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>，所有变更见<a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">变更日志</a>。</p>\n\n<h2>没有变化的地方</h2>\n<p>NQ、SJ 和回执的任何字节都没有变化，冻结的格式测试向量也没有变化。计费仍然按戳记请求计数，戳记的时间是 VERNOT Cloud 首次看到消息的时间，而不是工作执行的时间。参见<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳记证明什么</a>。</p>\n<p class=\"small\">VERNOT 尚未达到 1.0，只经过内部审查，还没有外部审计。</p>",
+  "faq": [
+    [
+      "我必须升级吗？",
+      "不必。已经能通过验证的内容不会失效，wire 格式也没有变化。需要新功能，或想使用更严格的检查时再升级。"
+    ],
+    [
+      "从 0.2.x 升级会有什么问题？",
+      "有四个调用会拒绝它们以前接受的输入：对带有可猜测的 48 位 ID 的消息做盲戳记（blind_low_entropy_id）、超过 2^53 - 1 的 TypeScript 整数（not_ijson）、现在以代码开头的轨迹问题字符串，以及未指定发送方的 verify（sender_mismatch）。大多数代码无需修改。"
+    ],
+    [
+      "有 TypeScript 版的 vernot 命令吗？",
+      "没有。vernot verify 命令在 Python 包中。在 TypeScript 中，用 verifyReceipt 核对单个回执。"
+    ],
+    [
+      "VERNOT 是 1.0 吗？",
+      "不是。VERNOT 尚未达到 1.0，只经过内部审查，还没有外部审计。"
+    ]
+  ]
+}

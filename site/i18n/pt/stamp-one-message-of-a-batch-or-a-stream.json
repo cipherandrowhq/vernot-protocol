@@ -1,0 +1,31 @@
+{
+  "src": "b3446a13d630",
+  "title": "Carimbe uma mensagem de um lote ou de um stream",
+  "seoTitle": "Carimbar uma mensagem de um lote ou stream do VERNOT: wires de carimbo, stampMany e quanto custa cada mensagem",
+  "description": "O VERNOT 0.3.0 pode carimbar uma mensagem de um lote (NB) ou de um stream (NS) como um recibo próprio. Como um frame de stream, que não tem assinatura própria, é atestado, e como stampMany e stamp_many o enviam.",
+  "summary": "Uma mensagem de lote já se sustenta sozinha. Um frame de stream precisa de uma wire de carimbo que leve a cadeia que um checkpoint assina.",
+  "tldr": "<p>Um recibo cobre uma mensagem. Uma mensagem de lote (NB) é uma wire autocontida, então é carimbada como qualquer outra. Um frame de stream (NS) não tem assinatura própria, só a cadeia de hashes que um checkpoint posterior assina, então o remetente monta uma wire de carimbo de stream (<code>0x15 0x04</code>) que leva o checkpoint, o valor da cadeia antes do frame, o frame e os hashes dos frames seguintes. O atestador confere a cadeia com a assinatura do checkpoint. <code>stampMany</code> (TypeScript) e <code>stamp_many</code> (Python) enviam até 100 wires por requisição. Cada mensagem registrada é um carimbo cobrado.</p>",
+  "body": "\n<h2>Por que um frame de stream precisa de uma wire própria</h2>\n<p>Uma mensagem de lote (NB) leva seu cabeçalho, o caminho de inclusão, a assinatura do lote e o corpo, então se sustenta sozinha e é atestada como qualquer wire. Um frame de stream (NS) não. Ele não tem assinatura própria, só a cadeia de hashes que um checkpoint posterior assina.</p>\n<p>Para carimbar um frame, o remetente monta uma wire de carimbo de stream, <code>0x15 0x04</code>: o checkpoint assinado, o índice do frame, o valor da cadeia antes dele, o corpo do frame e o SHA-256 de cada frame posterior até a contagem de frames do checkpoint. Um frame é coberto pelo primeiro checkpoint a partir dele.</p>\n\n<h2>O que o atestador confere</h2>\n<ol>\n<li>A chave é ML-DSA-44 e seu registro lista <code>NS</code> entre os formatos.</li>\n<li>O SHA-256 da chave pública é igual ao id de chave do checkpoint.</li>\n<li>A assinatura do checkpoint verifica.</li>\n<li>A cadeia, recalculada a partir do valor da cadeia antes do frame e dos hashes posteriores, é igual à cadeia do checkpoint.</li>\n<li>O frame decodifica, não é um tipo de ação, e sua hora não é anterior ao início do stream menos 30 segundos.</li>\n</ol>\n<p>Mude o frame, seu índice, um frame posterior ou o checkpoint e a cadeia ou a assinatura falha. O recibo registra histórico, não permissão para agir: ele não executa as verificações de replay nem o estado do stream.</p>\n\n<h2>Envie</h2>\n<pre><code>import { streamStampWires } from \"@vernotprotocol/sdk\";\n\n// records: the stream's frames and checkpoints, in the order you sent them\nconst wires = streamStampWires(records);   // one stamp wire (0x15 0x04) per frame\nconst out = await stamper.stampMany(wires); // POST /api/vernot/stamp-many</code></pre>\n<pre><code>from vernot import stream_stamp_wires\n\nwires = stream_stamp_wires(records)   # one stamp wire (0x15 0x04) per frame\nout = stamper.stamp_many(wires)       # POST /api/vernot/stamp-many</code></pre>\n<p>Até 100 wires vão em uma requisição, e mais que isso vai em várias requisições em ordem, parando na primeira que não for carimbada. Cada mensagem nova é um carimbo, e a repetição de uma mensagem que o VERNOT Cloud já carimbou devolve o recibo original.</p>\n\n<h2>Limites</h2>\n<ul>\n<li><code>stamp-many</code> é uma rota do VERNOT Cloud. O código aberto monta as wires e não confere nada sobre cobrança.</li>\n<li>Guarde as wires que você carimba. Um recibo contém um hash, e um carimbo de stream só pode ser conferido com o frame.</li>\n<li>Os vetores de teste estão em <code>test-vectors/vernot-stream-stamp.json</code>. A especificação é a Seção 10.4.4, que ainda é um rascunho.</li>\n</ul>\n<p>Mais: <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">o que um carimbo comprova</a> · <a href=\"/blog/stamp-ai-agent-messages-without-blocking-the-agent.html\">carimbar sem bloquear o agente</a>.</p>",
+  "faq": [
+    [
+      "Um lote recebe um recibo ou um por mensagem?",
+      "Um por mensagem. Cada mensagem de um lote ou stream que você carimba é um recibo próprio, e cada mensagem registrada é um carimbo cobrado."
+    ],
+    [
+      "Por que um frame de stream precisa de uma wire especial?",
+      "Um frame não tem assinatura própria. Sua autoridade é a cadeia de hashes que um checkpoint assinado posterior cobre. A wire de carimbo leva o checkpoint e a cadeia para que o atestador confira o frame sem o resto do stream."
+    ],
+    [
+      "Quantos frames uma wire de carimbo pode abranger?",
+      "O índice do frame e a contagem de frames do checkpoint podem diferir no máximo em 256, que é o limite pendente do formato de stream."
+    ],
+    [
+      "E se uma wire da requisição for inválida?",
+      "A requisição inteira é conferida primeiro. Uma wire inválida, ou pouca cota mensal restante para todas, recusa a requisição e nada é carimbado."
+    ],
+    [
+      "O stampMany é enfileirado em segundo plano?",
+      "Não. Se o VERNOT Cloud estiver indisponível, ele informa unavailable, e você envia as mesmas wires de novo."
+    ]
+  ]
+}

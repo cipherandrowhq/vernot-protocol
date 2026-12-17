@@ -1,0 +1,27 @@
+{
+  "src": "b26ae10d7ece",
+  "title": "すべてのセキュリティの主張を、そのコードにリンクする",
+  "seoTitle": "VERNOT Cloud のコントロールマップ：すべての主張をコードにリンク",
+  "description": "VERNOT Cloud の各セキュリティコントロールと、それが現在稼働しているかどうか、その裏にあるファイル。マップがコードの実態より多くを主張すると、テストが失敗します。",
+  "summary": "セキュリティのページは書くのは簡単ですが、確かめるのは困難です。コントロールマップは各主張をコードにリンクし、テストが状態の正直さを保ちます。",
+  "tldr": "<p><a href=\"https://cipherandrow.com/control-map.html\">コントロールマップ</a>は、VERNOT Cloud の各セキュリティコントロールを、稼働中、草案、Cloud 公開時、未実施の 4 つの状態のいずれかで一覧にしています。オープンなコードは公開リポジトリにリンクし、クローズドのモジュールは名前だけを示してリンクしません。ある行が稼働中と書いているのに、私たちのローンチステータス一覧またはサイトのスイッチがそうではないと示している場合、テストがビルドを失敗させます。SOC 2 のような制限事項の行は「未実施」のままでなければなりません。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>コントロール（2026 年 12 月 17 日）</th><th>状態</th><th>コード</th></tr></thead>\n<tbody>\n<tr><td>本番環境の AWS KMS にある鍵レジストリの署名鍵</td><td>稼働中</td><td><code>src/vernot/kms/awsKms.ts</code></td></tr>\n<tr><td>AWS KMS にあるスタンプとログのチェックポイント鍵</td><td>Cloud 公開時</td><td><code>src/vernot/kms/mlDsaSigner.ts</code></td></tr>\n<tr><td>ブラインドスタンプ：鍵 ID、ダイジェスト、署名のみ</td><td>Cloud 公開時</td><td><code>src/vernot/receipts/blind.ts</code></td></tr>\n<tr><td>チェックポイントに連署する外部ウィットネス</td><td>未実施</td><td><code>src/vernot/receipts/witness.ts</code></td></tr>\n<tr><td>SOC 2 レポート、外部のペネトレーションテスト</td><td>未実施</td><td>なし</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>なぜマップなのか</h2>\n<p>ほとんどのセキュリティのページは文章です。審査する人は「鍵はハードウェアモジュールにあります」と読んで、どの鍵か、いつからか、コードはどこかを尋ねなければなりません。コントロールマップは、その答えを行の中に書いています。主張、状態、ファイルです。</p>\n\n<h2>載っているもの</h2>\n<p>7 つの領域です。アクセスと認証、暗号化、鍵管理、レシートログ、開発とサプライチェーン、法務と開示、制限事項。2026 年 12 月 17 日時点の行をいくつか挙げます。</p>\n<ul>\n<li>鍵レジストリの署名鍵は、2026 年 12 月 13 日から本番環境の AWS KMS にあり、失効ログの鍵は 12 月 14 日からです。KMS からの各署名は、使う前に公開されている公開鍵で確認されます。</li>\n<li>スタンプとログのチェックポイント鍵は、まだ KMS にありません。コードは作られてテスト済みですが、現在は Cloudflare の暗号化されたシークレットです。</li>\n<li>外部のタイムスタンプサービスへの毎時のアンカリングは、2026 年 12 月 13 日から本番環境で動いています。</li>\n<li>レシートアーカイブの 7 年ロックと、その 2 つ目のコピーは、まだ設定されていません。</li>\n<li>レビュー済みのマージは、ブランチ保護では強制されていません。</li>\n</ul>\n\n<h2>正直さを保つテスト</h2>\n<p>各行は、根拠とするローンチステータス一覧の行と、それを制御するサイトのスイッチを指定できます。テストは、Cipher &amp; Row サイトの <code>test/control-map.nodetest.mjs</code> にあります。</p>\n<pre><code>test(&quot;no row says live while LIVE-TODAY.md says it is not&quot;, () =&gt; {\n  const bad = rows.filter(r =&gt; r.live &amp;&amp; r.status === &quot;live&quot; &amp;&amp; NOT_LIVE.test(TABLE[r.live])).map(r =&gt; r.c);\n  assert.deepEqual(bad, []);\n});\n\ntest(&quot;no row says live while its site switch is off&quot;, () =&gt; {\n  for (const r of rows.filter(r =&gt; r.flag)) {\n    assert.ok(r.flag in FLAGS, `unknown switch ${r.flag}`);\n    if (!FLAGS[r.flag]) assert.notEqual(r.status, &quot;live&quot;, r.c);\n  }\n});\n\ntest(&quot;the limits stay limits&quot;, () =&gt; {\n  for (const r of rows.filter(r =&gt; r.area === &quot;Limits&quot;)) assert.equal(r.status, &quot;none&quot;, r.c);\n});</code></pre>\n<p>別のテストは、コードのリンクが、公開リポジトリで確認されていないパスを指していると失敗します。また、ビルドされたページは、内部ホストが含まれていないか検査されます。</p>\n\n<h2>制限事項</h2>\n<ul>\n<li>マップが示すのは動いているものです。監査ではありません。Cipher &amp; Row の外部でレビューした人はいません。</li>\n<li>状態は、ページに記載の日付時点のものです。</li>\n</ul>\n<p>あわせて、<a href=\"https://cipherandrow.com/live-today.html\">現在稼働しているもの</a>と<a href=\"https://cipherandrow.com/custody.html\">カストディとプライバシーのモード</a>もご覧ください。オープンなプロトコルは<a href=\"/spec.html\">仕様</a>にあり、その制限事項は<a href=\"/security.html\">セキュリティのページ</a>にあります。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
+  "faq": [
+    [
+      "コントロールマップの「稼働中」は何を意味しますか？",
+      "本番環境で現在動いており、ローンチステータス一覧の該当する行もそう示していることです。「Cloud 公開時」は、コードは作られていて、VERNOT Cloud の公開とともに動き始めることを意味します。"
+    ],
+    [
+      "リンクされていないモジュールがあるのはなぜですか？",
+      "VERNOT Cloud のサービスコードはクローズドソースです。マップはそれらのモジュールの名前を示すので質問できますが、リンクするのは公開リポジトリのファイルだけです。"
+    ],
+    [
+      "Cipher & Row には SOC 2 レポートがありますか？",
+      "いいえ。コントロールマップは、SOC 2、外部のペネトレーションテスト、自社コードの FIPS 140 検証を未実施としています。これまでのテストは、社内と AI によるものです。"
+    ],
+    [
+      "ページが主張しすぎないようにするには、どうしていますか？",
+      "マップは 1 つのデータ一覧です。テストがそれをローンチステータス一覧とサイトのスイッチと並べて読み、どちらかがそうではないと示している行が稼働中と書いていれば失敗します。"
+    ]
+  ]
+}

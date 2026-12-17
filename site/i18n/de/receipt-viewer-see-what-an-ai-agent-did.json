@@ -1,0 +1,27 @@
+{
+  "src": "f8feb83adeca",
+  "title": "Der Quittungs-Viewer: sehen, was ein KI-Agent getan hat, ohne Code",
+  "seoTitle": "VERNOT-Quittungs-Viewer: den signierten Trail eines KI-Agenten im Browser öffnen",
+  "description": "Öffnen Sie einen VERNOT-Trail, eine Freigabe oder eine signierte Nachricht im Browser und lesen Sie sie in klaren Worten: jeder Schritt, wer ihn freigegeben hat, welches Modell lief und ob jede Signatur hält. Nichts wird hochgeladen.",
+  "summary": "Für die Person, die den Trail lesen muss, nicht den Code schreiben.",
+  "tldr": "<p>Ein signierter Trail ist ein Nachweis, aber eine Datei voller Einträge, die die meisten nicht lesen können. Der <a href=\"/receipts.html\">Quittungs-Viewer</a> auf vernot.dev öffnet einen Trail, eine Freigabe oder eine einzelne signierte Nachricht und erklärt sie: jeden Schritt des Agenten, jede Freigabe oder Ablehnung einer Person, das Modell, in dem der Agent signiert hat, und ob Signaturen, Reihenfolge und Abschlusseintrag alle halten. Er prüft in Ihrem Browser und lädt die Datei nie hoch.</p>",
+  "body": "\n<h2>Was er zeigt</h2>\n<ul>\n<li><strong>Wer was getan hat.</strong> Jeden signierten Schritt der Reihe nach: die genutzten Tools, was zurückkam und die Antwort.</li>\n<li><strong>Wer es freigegeben hat.</strong> Jedes Ja oder Nein, wie die Person bestätigt hat, und die eine Aktion, die es abdeckt.</li>\n<li><strong>Welches Modell.</strong> Das Modell und die Version, in jeden Schritt signiert. Prompts erscheinen nur als Fingerabdrücke.</li>\n<li><strong>Ob es hält.</strong> Jede Signatur, die Reihenfolge, einen Abschlusseintrag, damit nichts abgeschnitten wurde, und Quittungen, wenn angehängt.</li>\n</ul>\n\n<h2>Die Beispiele ausprobieren</h2>\n<p>Die Seite hat fünf: eine freigegebene Zahlung, einen nach dem Signieren bearbeiteten Trail, ein Tool, das nach einem Nein lief, einen Trail ohne Ende und eine einzelne Freigabe. Jedes zeigt, wie ein Bestehen und ein Fehlschlag aussehen.</p>\n\n<h2>Für Entwickler</h2>\n<p>Der Viewer nutzt dieselben Prüfungen wie <code>verifyTrail</code> im SDK. Für eine einzelne Nachricht im Detail nutzen Sie den <a href=\"/checker.html\">Checker</a>.</p>",
+  "faq": [
+    [
+      "Wird meine Datei hochgeladen?",
+      "Nein. Die Prüfung läuft in Ihrem Browser. Nur Schlüssel-IDs werden nachgeschlagen, und ein Teilen-Link hält die Datei nach dem #, das Browser nicht senden."
+    ],
+    [
+      "Was kann er öffnen?",
+      "Eine Trail-Datei (ein Eintrag pro Zeile), ein JSON-Bundle mit Einträgen und Schlüsseln, eine Freigabe oder eine signierte Nachricht in Hex oder Base64."
+    ],
+    [
+      "Zeigt er verborgene Werte?",
+      "Nein. Werte, die der Agent nur als Fingerabdrücke signiert hat, bleiben verborgen."
+    ],
+    [
+      "Kann ich gegen meinen eigenen Schlüssel prüfen?",
+      "Ja. Fügen Sie einen öffentlichen ML-DSA-44-Schlüssel ein, um einen Trail zu prüfen, bevor sein Schlüssel registriert ist. Ein angehefteter Schlüssel hat keinen Widerrufsstatus."
+    ]
+  ]
+}

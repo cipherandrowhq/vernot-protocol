@@ -1,0 +1,27 @@
+{
+  "src": "7db20c2037dd",
+  "title": "VERNOT 0.3.0: đóng dấu theo lô và luồng, kiểm tra nhân chứng và verify chặt chẽ hơn",
+  "seoTitle": "Bản phát hành VERNOT 0.3.0: đóng dấu lô và luồng, nhân chứng và bộ giám sát, verify ngoại tuyến, bốn lệnh gọi chặt chẽ hơn",
+  "description": "VERNOT 0.3.0 đã có trên npm và PyPI. Bản này thêm việc đóng dấu một thông điệp của lô hoặc luồng, kiểm tra nhân chứng và bộ giám sát tùy chọn cho log biên nhận, lệnh Python vernot verify và dấu có thể thử lại an toàn. Bốn lệnh gọi nay từ chối đầu vào mà 0.2.x chấp nhận.",
+  "summary": "Không có định dạng thông điệp hay biên nhận nào thay đổi. Bốn lệnh gọi trở nên chặt chẽ hơn, và log biên nhận nay có thể được kiểm tra để phát hiện chế độ xem bị tách.",
+  "tldr": "<p>VERNOT 0.3.0 đã được phát hành trên npm (<code>@vernotprotocol/sdk</code>, <code>@vernotprotocol/mcp</code>, <code>create-vernot-app</code>) và PyPI (<code>vernot</code>). Bản này không thay đổi định dạng thông điệp hay biên nhận nào, và mọi biên nhận đã cấp trước đó vẫn xác minh được. Nó thêm việc đóng dấu một thông điệp của lô hoặc luồng, kiểm tra nhân chứng và bộ giám sát tùy chọn cho log biên nhận, lệnh Python <code>vernot verify</code> và <code>Idempotency-Key</code> để một dấu được thử lại chỉ bị tính phí một lần. Bốn lệnh gọi nay từ chối đầu vào mà 0.2.x chấp nhận, nên hãy đọc ghi chú nâng cấp trước.</p>",
+  "body": "\n<h2>Có gì mới</h2>\n<ul>\n<li><b>Đóng dấu lô và luồng.</b> Đóng dấu một thông điệp của lô hoặc luồng thành biên nhận riêng. Xem <a href=\"/blog/stamp-one-message-of-a-batch-or-a-stream.html\">đóng dấu một thông điệp của lô hoặc luồng</a>.</li>\n<li><b>Kiểm tra nhân chứng và bộ giám sát, tùy chọn.</b> Nhân chứng đồng ký các checkpoint của log biên nhận chỉ khi mỗi checkpoint nối tiếp checkpoint trước, và bộ giám sát báo cáo hai chế độ xem khác nhau của cùng một kích thước log. Xem <a href=\"/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html\">phát hiện chế độ xem bị tách của log biên nhận</a>.</li>\n<li><b><code>vernot verify</code> (Python).</b> Kiểm tra biên nhận ngoại tuyến từ các tệp bạn đã lưu. Xem <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">xác minh khi không có VERNOT Cloud</a>.</li>\n<li><b>Dấu thử lại an toàn.</b> Một dấu được thử lại sau khi mất phản hồi, hoặc được ký lại sau sự cố, chỉ bị tính phí một lần.</li>\n<li><b>Log wire và hàng đợi của gateway.</b> <code>VERNOT_GATEWAY_WIRE_LOG</code> ghi nối từng wire đã đóng dấu vào một tệp bạn sở hữu, và một dấu thất bại vì VERNOT Cloud đang bận sẽ được thử lại ở chế độ nền.</li>\n</ul>\n\n<h2>Điều gì trở nên chặt chẽ hơn</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Lệnh gọi</th><th scope=\"col\">Nay</th></tr></thead><tbody>\n<tr><td>Dấu mù của thông điệp có id gọn 48 bit</td><td>Bị từ chối với <code>blind_low_entropy_id</code>. Digest mù của một thông điệp dễ đoán thì cũng dễ đoán. Id của chính các SDK mang 128 bit ngẫu nhiên</td></tr>\n<tr><td>Số nguyên TypeScript vượt quá 2^53 - 1</td><td>Bị từ chối với <code>not_ijson</code> thay vì bị làm tròn. Hãy gửi số đếm và id 64 bit dưới dạng chuỗi thập phân</td></tr>\n<tr><td>Chuỗi mô tả lỗi của trail</td><td>Bắt đầu bằng một mã (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Hãy khớp theo mã</td></tr>\n<tr><td><code>verify</code> không nêu người gửi</td><td>Trả về <code>verified: false</code> với <code>sender_mismatch</code>. Hãy truyền <code>from</code>, hoặc <code>anySender: true</code> cho một relay, vốn được xác minh nhưng không bao giờ có thể hành động</td></tr>\n</tbody></table></div>\n<p>Các bước nằm trong <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/UPGRADING.md\">UPGRADING.md</a>, và mọi thay đổi nằm trong <a href=\"https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md\">changelog</a>.</p>\n\n<h2>Điều gì không thay đổi</h2>\n<p>Không có byte NQ, SJ hay biên nhận nào thay đổi, và các vector định dạng đã đóng băng giữ nguyên. Việc tính phí vẫn đếm các yêu cầu đóng dấu, và thời gian của một dấu là lúc VERNOT Cloud lần đầu thấy thông điệp, không phải lúc công việc chạy. Xem <a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">dấu chứng minh điều gì</a>.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua rà soát nội bộ, chưa có kiểm toán độc lập từ bên ngoài.</p>",
+  "faq": [
+    [
+      "Tôi có buộc phải nâng cấp không?",
+      "Không. Không có gì đã xác minh được sẽ ngừng xác minh được, và không có định dạng wire nào thay đổi. Hãy nâng cấp để dùng tính năng mới, hoặc khi bạn muốn các kiểm tra chặt chẽ hơn."
+    ],
+    [
+      "Điều gì hỏng khi nâng cấp từ 0.2.x?",
+      "Bốn lệnh gọi từ chối đầu vào mà trước đây chúng chấp nhận: dấu mù của thông điệp có id 48 bit dễ đoán (blind_low_entropy_id), số nguyên TypeScript vượt quá 2^53 - 1 (not_ijson), chuỗi mô tả lỗi của trail nay bắt đầu bằng một mã, và verify không nêu người gửi (sender_mismatch). Hầu hết mã không cần thay đổi."
+    ],
+    [
+      "Có lệnh vernot cho TypeScript không?",
+      "Không. Lệnh vernot verify nằm trong gói Python. Trong TypeScript, verifyReceipt kiểm tra một biên nhận."
+    ],
+    [
+      "VERNOT đã đạt 1.0 chưa?",
+      "Chưa. VERNOT chưa đạt 1.0 và mới chỉ qua rà soát nội bộ, chưa có kiểm toán độc lập từ bên ngoài."
+    ]
+  ]
+}

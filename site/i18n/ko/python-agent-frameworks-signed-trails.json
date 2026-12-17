@@ -1,0 +1,27 @@
+{
+  "src": "8a7a5c0d625e",
+  "title": "OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen, Vercel AI SDK를 위한 서명된 트레일",
+  "seoTitle": "OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen, Vercel AI SDK에서 AI 에이전트 도구 호출에 서명하기",
+  "description": "프레임워크마다 한 줄이면 모든 도구 호출, 도구 결과, 최종 답변이 에이전트의 ML-DSA-44 키로 서명되고, 체인으로 연결되며, 선택적으로 스탬프가 찍힙니다. OpenAI Agents, CrewAI, Google ADK, LlamaIndex, AutoGen, LangChain용 Python 래퍼와 Vercel AI SDK용 TypeScript를 제공합니다.",
+  "summary": "쓰던 프레임워크는 그대로 두세요. 한 줄만 추가하면 모든 도구 호출에 서명됩니다.",
+  "tldr": "<p>VERNOT 0.2.0부터 Python SDK에는 OpenAI Agents SDK, CrewAI, Google의 Agent Development Kit, LlamaIndex, AutoGen, LangChain용 한 줄 래퍼가 있고, TypeScript SDK에는 Vercel AI SDK가 추가되었습니다. 각 래퍼는 모든 도구 호출, 도구 결과, 최종 답변을 서명되고 연결된 트레일 기록으로 남깁니다. <code>stamp=\"required\"</code>를 쓰면 대부분의 래퍼는 호출에 스탬프를 찍지 못했을 때 도구 실행을 막습니다.</p>",
+  "body": "\n<h2>Python</h2>\n<pre><code>from vernot.openai_agents import VernotRunHooks\nresult = await Runner.run(agent, \"Quote Chicago to Dallas\", hooks=VernotRunHooks(v, path=\"trail.jsonl\"))\n\nfrom vernot.crewai import VernotCrewHooks\nwith VernotCrewHooks(v, path=\"trail.jsonl\") as hooks:\n    out = crew.kickoff(inputs={...})\n    hooks.output(out.raw)\n\nfrom vernot.adk import VernotAdkPlugin\nrunner = Runner(agent=agent, app_name=\"rates\", session_service=sessions,\n                plugins=[VernotAdkPlugin(v, path=\"trail.jsonl\")])\n\nfrom vernot.llamaindex import vernot_tools\nagent = FunctionAgent(tools=vernot_tools([quote_tool, search_tool], trail), llm=llm)\n\nfrom vernot.autogen import vernot_stream\nasync for m in vernot_stream(agent.run_stream(task=\"Quote Chicago to Dallas\"), trail):\n    ...</code></pre>\n<p>각 래퍼는 같은 서명된 트레일 형식을 쓰므로 어느 프레임워크의 트레일이든 <code>verify_trail</code>로 확인됩니다. CrewAI의 훅은 프로세스 전체에 적용됩니다. 설치된 동안에는 프로세스 안의 모든 crew를 봅니다.</p>\n\n<h2>TypeScript: Vercel AI SDK</h2>\n<pre><code>import { Trail, vernotTools } from \"@vernotprotocol/sdk\";\nconst trail = new Trail({ identity, peers: [] });\nconst result = await generateText({ model, tools: vernotTools({ quote, search }, trail), prompt });\nawait trail.output(result.text);</code></pre>\n<p>각 도구의 <code>execute</code>가 감싸지므로 도구가 실행되기 전에 호출에 서명됩니다. <code>execute</code>가 없는 도구는 그대로 통과합니다.</p>\n\n<h2>서명되는 것</h2>\n<ul>\n<li>모든 도구 호출과 인수, 모든 결과 또는 오류, 프레임워크에 있는 경우 핸드오프, 그리고 최종 답변.</li>\n<li>각 기록은 이전 기록을 해시로 지정하므로 빠졌거나 순서가 바뀐 기록이 드러납니다.</li>\n<li><a href=\"/blog/audit-ai-agents-without-exposing-pii-phi.html\">PII 없이 감사하기</a>에서처럼 값 대신 다이제스트에 서명하려면 <code>redactable=True</code>를 추가하세요.</li>\n</ul>\n<p><code>pip install vernot</code> 또는 <code>npx create-vernot-app my-agent --python</code>으로 시작하세요.</p>",
+  "faq": [
+    [
+      "어떤 프레임워크를 지원하나요?",
+      "Python: OpenAI Agents SDK, CrewAI, Google ADK, LlamaIndex, AutoGen AgentChat 0.4 이상, LangChain과 LangGraph. TypeScript: Vercel AI SDK v5 이상, LangChain.js, OpenAI Agents SDK."
+    ],
+    [
+      "에이전트 코드를 바꿔야 하나요?",
+      "아니요. 각 래퍼는 프레임워크가 이미 지원하는 훅, 플러그인, 콜백, 도구 래퍼입니다."
+    ],
+    [
+      "도구 실행을 막을 수 있나요?",
+      "네, AutoGen을 제외한 모든 래퍼에서 stamp=\"required\"로 가능합니다. AutoGen은 메시지 스트림에서 기록하므로 도구가 실행되기 전에 막을 수 없습니다. 그럴 때는 도구 함수를 signed_tool로 감싸세요."
+    ],
+    [
+      "트레일은 어떻게 확인하나요?",
+      "에이전트의 공개 키로 오프라인에서 Python은 verify_trail, TypeScript는 verifyTrail을 사용합니다."
+    ]
+  ]
+}
