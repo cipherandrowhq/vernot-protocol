@@ -30,7 +30,9 @@ describe("wire formats are frozen (from 0.2.0)", () => {
 
   it("every frozen signing context is used by the TypeScript implementation", () => {
     const src = tsSource("src/vernot");
-    expect(frozen.signing_contexts.filter((c) => !src.includes(`"${c}"`))).toEqual([]);
+    // The proof-of-possession context is used only by the hosted registry (src/vernot/registry.ts), which the open repo does not carry.
+    const hostedOnly = existsSync(join(root, "src/vernot/registry.ts")) ? [] : ["vernot-xwing-pop-v1"];
+    expect(frozen.signing_contexts.filter((c) => !hostedOnly.includes(c) && !src.includes(`"${c}"`))).toEqual([]);
     // The hosted registry's contexts, checked where its source is present (not in the open repo).
     if (existsSync(join(root, "src/vernot/registryAuthority.ts"))) {
       expect(frozen.service_contexts.filter((c) => !src.includes(`"${c}"`))).toEqual([]);
