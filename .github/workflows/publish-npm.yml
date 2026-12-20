@@ -63,6 +63,13 @@ jobs:
               exit 1
             fi
           done
+          # The MCP Registry listing (publish-mcp-registry.yml) must name the same version.
+          for v in "$(node -p "require('./kit/vernot-mcp/server.json').version")" "$(node -p "require('./kit/vernot-mcp/server.json').packages[0].version")"; do
+            if [ "$TAG" != "v$v" ]; then
+              echo "::error::release tag $TAG does not match kit/vernot-mcp/server.json version $v"
+              exit 1
+            fi
+          done
 
       # Trusted publishing checks that repository.url matches the repo running this workflow.
       - name: Point the packages at this repo
