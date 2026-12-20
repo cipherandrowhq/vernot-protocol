@@ -207,6 +207,15 @@ describe("vernot MCP server", () => {
     } finally { await c.close(); }
   }, 60_000);
 
+  it("peer add accepts a public key that starts with a dash (base64url can)", async () => {
+    const sdk = await import("../../../src/vernot/sdk");
+    let id = await sdk.createIdentity(), b64 = Buffer.from(id.publicKey).toString("base64url");
+    for (let i = 0; i < 2000 && !b64.startsWith("-"); i++) { id = await sdk.createIdentity(); b64 = Buffer.from(id.publicKey).toString("base64url"); }
+    expect(b64.startsWith("-")).toBe(true);
+    const home = mkdtempSync(join(tmpdir(), "vernot-dash-"));
+    expect(execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", id.keyId, b64], { env: { ...process.env, VERNOT_HOME: home }, encoding: "utf8" })).toMatch(/pinned/);
+  }, 120_000);
+
   it("interoperates with the SDK: MCP envelope verifies in the SDK, SDK envelope verifies in MCP", async () => {
     const sdk = await import("../../../src/vernot/sdk");
     const dir = mkdtempSync(join(tmpdir(), "vernot-interop-"));

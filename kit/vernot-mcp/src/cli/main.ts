@@ -66,7 +66,8 @@ function parse(argv: string[], stopAtCommand = false): Parsed {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--") return { flags, rest, after: argv.slice(i + 1) };
-    if (!a.startsWith("-") || a === "-") {
+    // A base64url public key can start with "-"; no flag is that long.
+    if (!a.startsWith("-") || a === "-" || (a.length > 32 && /^-[A-Za-z0-9_-]+$/.test(a))) {
       if (stopAtCommand) return { flags, rest, after: argv.slice(i) };
       rest.push(a);
     } else if (VALUED.has(a)) {
