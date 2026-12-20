@@ -30,7 +30,7 @@ const TOPICS = [
   ["Stamps and receipts", "receipts", [
     ["Stamp a message", "Register a key, stamp, keep the receipt.", C("stamping.html")],
     ["Receipt viewer", "Read a trail or approval in plain words.", "/receipts.html"],
-    SITE.cloudOpen ? ["Free API keys", "Sign up and stamp on the free plan, 2,500 stamps a month.", C("")] : ["Free sandbox key", "Test stamps before VERNOT Cloud opens.", C("early-access.html?want=sandbox")],
+    SITE.cloudOpen ? ["Free API keys", "Sign up and stamp on the free plan, 2,500 receipts a month.", C("")] : ["Free sandbox key", "Test stamps before VERNOT Cloud opens.", C("early-access.html?want=sandbox")],
   ]],
   ["Fix a problem", "fix", [
     ["Error codes", "Every API error, why it happens and what to do.", "/errors.html"],
@@ -38,7 +38,7 @@ const TOPICS = [
     ["FAQ", "Short answers on the protocol, keys and receipts.", "/faq.html"],
   ]],
   ["VERNOT Cloud account", "account", [
-    ["Pricing", "Free tier, stamp prices and plans.", C("pricing.html")],
+    ["Pricing", "Free tier, receipt prices and plans.", C("pricing.html")],
     ["Cloud FAQ", "Accounts, billing, data and limits.", C("faq.html")],
     ["Security and trust", "How VERNOT Cloud handles keys and data.", C("trust.html")],
   ]],

@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Buktikan apa yang dikatakan: setem rakaman panggilan, transkrip dan mesej",
+  "seoTitle": "Setem rakaman panggilan dan transkrip untuk menyelesaikan pertikaian",
+  "description": "Apabila pelanggan berkata “anda beritahu saya X”, log yang boleh anda ubah tidak menyelesaikan apa-apa. Setem transkrip, rakaman atau mesej semasa ia dirakam, dan tunjukkan kemudian bahawa salinan anda ialah asal yang tidak disentuh.",
+  "summary": "Satu berkas bertandatangan bagi setiap panggilan atau rekod, disetem secara buta. Anda pilih berapa banyak: panggilan alat sahaja, perbualan, atau semuanya.",
+  "tldr": "<p>Kira hash setiap fail di pihak anda, senaraikan hash dalam satu mesej yang ditandatangani dengan kunci ML-DSA-44 ejen anda, dan resit secara buta: satu resit bagi setiap berkas, dan VERNOT Cloud tidak pernah melihat fail atau namanya. Kemudian, kira semula hash fail yang anda simpan dan semak tandatangan serta resit secara luar talian. Ini menunjukkan salinan tidak berubah sejak disetem. Ini tidak menunjukkan transkrip itu betul.</p>",
+  "body": "\n<h2>Mengapa log biasa tidak cukup?</h2>\n<p>Apabila pelanggan mempertikaikan sesuatu panggilan, transkrip anda hanyalah kata-kata anda sendiri. Anda boleh mengubahnya, dan pelanggan tahu. Rekod yang boleh disemak oleh orang di luar syarikat anda memerlukan dua perkara: tandatangan yang menunjukkan siapa menyimpannya, dan masa daripada pihak selain anda.</p>\n\n<h2>Apa yang ditambah oleh setem?</h2>\n<p>Ejen anda menandatangani senarai hash SHA-256 fail dengan kunci ML-DSA-44 miliknya, dan VERNOT Cloud merekod senarai bertandatangan itu apabila pertama kali melihatnya. Ubah satu bait transkrip dan hash-nya tidak lagi sepadan. Undurkan tarikhnya dan masa resit akan mendedahkannya.</p>\n\n<h2>Apa yang dilihat VERNOT Cloud?</h2>\n<p>Satu id kunci, satu digest dan satu tandatangan. Setem itu buta: tiada rakaman, tiada transkrip, tiada nama fail, tiada hash fail. Berkas yang menyenaraikan nama dan hash kekal bersama anda.</p>\n\n<h2>Berapa banyak yang disetem?</h2>\n<p>Anda yang pilih. Lalainya ialah panggilan alat, hasil dan kelulusan, seperti dahulu. <code>conversation</code> menambah giliran yang dituturkan atau ditaip serta transkrip. <code>everything</code> menambah rakaman dan apa-apa fail. Satu berkas ialah satu resit, walau berapa banyak fail yang disenaraikan.</p>\n\n<h2>Apa yang tidak dibuktikannya?</h2>\n<p>Bahawa transkrip sepadan dengan audio, bahawa pertuturan ke teks itu betul, atau bahawa tiada perkara lain dikatakan. Dan fail yang disetem lewat hanya menunjukkan ia wujud ketika itu, jadi setem semasa rekod dirakam.</p>\n<p class=\"next\"><a href=\"/records.html\">Seterusnya: panduan →</a></p>",
+  "faq": [
+    [
+      "Rekod apa yang boleh disetem?",
+      "Apa-apa fail atau teks: rakaman panggilan, transkrip, mesej teks, nota CRM, log ejen."
+    ],
+    [
+      "Perlukah saya setem semuanya?",
+      "Tidak. Skop lalai hanya menyetem panggilan alat, seperti dahulu. conversation menambah giliran dan transkrip; everything menambah rakaman dan fail."
+    ]
+  ]
+}

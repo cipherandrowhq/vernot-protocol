@@ -31,7 +31,8 @@ beforeAll(async () => {
 });
 afterAll(() => srv.close());
 
-const deps = (env: Record<string, string> = { VERNOT_API_KEY: KEY }) => ({ env: { VERNOT_API_URL: "http://127.0.0.1:9", ...env } as NodeJS.ProcessEnv, fetch: cloud.fetch as typeof fetch, cwd: dir });
+const noUserKey = mkdtempSync(join(tmpdir(), "vernot-cfg-"));
+const deps = (env: Record<string, string> = { VERNOT_API_KEY: KEY }) => ({ env: { VERNOT_API_URL: "http://127.0.0.1:9", VERNOT_CONFIG_DIR: noUserKey, ...env } as NodeJS.ProcessEnv, fetch: cloud.fetch as typeof fetch, cwd: dir });
 
 describe("receipt link client for agents", () => {
   it("is off unless the user opts in", () => {
@@ -93,7 +94,7 @@ async function connect(env: Record<string, string>) {
   const client = new Client({ name: "links-test", version: "0" });
   await client.connect(new StdioClientTransport({
     command: "npx", args: ["tsx", "src/server.ts"],
-    env: { ...process.env, VERNOT_HOME: dir, ...env } as Record<string, string>,
+    env: { ...process.env, VERNOT_HOME: dir, VERNOT_CONFIG_DIR: noUserKey, ...env } as Record<string, string>,
   }));
   return client;
 }

@@ -1,7 +1,6 @@
 // Claims follow kit/vernot-py/vernot/pydantic_ai.py and kit/vernot-py/tests/test_pydantic_ai_otel.py
 // (and tests/test_pydantic_ai.py for the capability itself).
-import { SITE } from "../site.mjs";
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040_PY, rows } from "./_shared.mjs";
 
 const PY = `from pydantic_ai import Agent
 from pydantic_ai.capabilities.instrumentation import (
@@ -44,14 +43,14 @@ ${rows(ROWS)}`,
     ["Does it change trails I already write?", "The records gain vernot.tool_call_id and, with a span, the trace ids in their signed metadata. Trails still verify the same way and the constructor arguments you use keep working."],
     ["Do the trace ids reach VERNOT Cloud?", "Not with blind stamps, the default. With a Stamper that sends full messages the trace ids are left out of the records unless you pass allow_trace_ids_to_cloud=True."],
     ["Can I turn the span link off?", "Yes: VernotCapability(v, api=None). Records then carry only the tool call id."],
-    ["Can I use this today?", `The change is in the Python SDK source and ships in the next release; ${SITE.sdkPublished} on PyPI does not have it yet.`],
+    ["Can I use this today?", "Yes, in the Python package on PyPI since 0.4.0."],
   ],
   body: `
 <h2>What PydanticAI's traces show</h2>
 <p>An instrumented PydanticAI agent emits OpenTelemetry spans for the run, each model request and each tool, with the model's tool call id as <code>gen_ai.tool.call.id</code> on the tool span. That tells your engineers what ran. A customer or an auditor who cannot read your trace store has to take your word for it.</p>
 
 <h2>The capability, now linked both ways</h2>
-${NEXT_RELEASE}
+${IN_040_PY}
 ${pre(PY)}
 <p>PydanticAI runs <code>wrap_tool_execute</code> with the tool's <code>execute_tool</code> span current. The capability signs the call with that span's trace id and span id and the tool call id, runs the tool, signs the result or the error, and sets the trail id, both record hashes and the receipt ids on the span. From the span you can find the receipt; from the receipt you can find the span.</p>
 <p>With <code>stamp="required"</code> a call that cannot be stamped does not run and the model is told to retry, as before. With best effort stamping the tool never waits; each receipt arrives as a small <code>vernot.receipt</code> span under the tool span once VERNOT Cloud answers.</p>

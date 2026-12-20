@@ -48,7 +48,7 @@ export const RULE_FILES = [
 
 const docs = (site) => `${site}/llms.txt, then ${site}/quickstart.md`;
 
-function rules({ cloud, sandbox }) {
+function rules({ cloud, sandbox, shell = false }) {
   return [
     cloud
       ? (sandbox
@@ -57,8 +57,10 @@ function rules({ cloud, sandbox }) {
       : "Signing and verifying run locally and need no account and no API key. Do not ask me for one.",
     "Never print, log, commit or paste a secret signing key. Keep ~/.vernot out of the repo.",
     "Do not sign up for anything, accept terms or pay. If something needs an account, prepare it and let me confirm.",
-    "Put new code in new files. Ask before you change existing code.",
-    "If a package will not install, stop and show me the error. Do not swap in another library.",
+    "Put new code in new files. Ask before you change existing code (the install adding the package to package.json or requirements is fine).",
+    shell
+      ? "If a package will not install, stop and use the \"not working yet\" message from the last step, with the error in What happened. Do not swap in another library."
+      : "If a package will not install, stop and show me the error. Do not swap in another library.",
   ];
 }
 
@@ -113,16 +115,29 @@ ${list(rules({ cloud: false }))}`;
    - makes a second identity for a pretend receiver with createIdentity(),
    - signs a task_request to the receiver and verifies it as the receiver,
    - shows that a copy with one byte changed is refused (decode the envelope's wire from base64url, flip one byte in the middle, encode it again, and verify that), and that the same message delivered twice is refused as a replay.`,
-    "Run it and show me the output. A .ts file runs on Node 22.6+ with `node --experimental-strip-types vernot-hello.ts`; otherwise write it as .mjs.",
+    "Run it. A .ts file runs on Node 22.6+ with `node --experimental-strip-types vernot-hello.ts`; otherwise write it as .mjs.",
   ];
   if (cloud) {
     steps.push(`Register this agent's signing key with VERNOT Cloud. Write register-agent.mjs (Node, also in Python projects: proveRegistration is in the TypeScript SDK only for now). It loads the same key with loadOrCreateIdentity(), makes a proof with proveRegistration({ public_key, algorithm, agent_id, owner: "${owner}", secretKey }) and prints one line of JSON: {"agent_id","algorithm","public_key_b64","pop":{"issued_at","signature_b64"}}. Ask me for the agent_id. I paste the JSON on the Agents page of my dashboard myself; do not call the registry API.`);
     if (sandbox) steps.push(`If VERNOT_API_KEY is set in the environment, stamp the message signed in step 3: decode the envelope's wire (base64url) to bytes and pass them to the SDK's Stamper (apiUrl "${api}", apiKey read from VERNOT_API_KEY). Show me the outcome's status, and the receipt if it was stamped. If it is not set, skip this and tell me how to set it from my sandbox dashboard.`);
     else steps.push("Do not stamp. Stamping uses a live API key, so I wire it into my own deployment later.");
   }
-  if (a.rulesFile) steps.push(`Offer to save standing VERNOT rules for later sessions in ${a.rulesFile}. Show me the text from ${site}/agent-setup.md (section "Keep the rules in your repo") and write it only after I say yes.`);
-  steps.push(`Tell me the command to add the VERNOT MCP server here, so I can run it myself: ${a.mcp}`);
-  steps.push(`Finish with a few lines: what you added, and the next step that fits this project (MCP or A2A wrappers, LangChain or OpenAI Agents hooks: ${site}/sdks.md).`);
+  const optional = [
+    a.rulesFile ? `say "save the VERNOT rules" and I'll add them to ${a.rulesFile}` : "",
+    `say "add the VERNOT tools" and I'll give you the command to run`,
+  ].filter(Boolean).join(", or ");
+  steps.push(`End with ONE short message for someone who has never used VERNOT, and never end it with a question. Say "installed and working" only if every check above really passed.
+   If it worked, write exactly three lines:
+     VERNOT is installed and working. You don't need to do anything else.
+     I tested it: a real message was accepted, a changed copy was refused, and a repeated message was refused.
+     Optional, whenever you like: ${optional}. Next steps for real agents: ${site}/sdks.md
+   If anything failed, write:
+     VERNOT is not working yet.
+     What happened: <the cause in plain words, and why it matters>
+     What to do: <the exact step or command, for example "install Node 22 from https://nodejs.org" when Node is older than 20.19, or "install Python 3.12 from https://python.org" when Python is older than 3.10>, then tell me "try again".
+   If the cause is on VERNOT's side (the package is missing or a check gives the wrong result after a clean install), say so, say I don't need to change anything, and point me to https://github.com/cipherandrowhq/vernot-protocol/issues.
+   Do not list key ids, file sizes or other details unless I ask.
+   Later, if I say "save the VERNOT rules", add the text from ${site}/agent-setup.md (section "Keep the rules in your repo")${a.rulesFile ? ` to ${a.rulesFile}` : ""}. If I say "add the VERNOT tools", give me this command to run myself: ${a.mcp}`);
 
   return `Set up VERNOT in this project${cloud ? " and connect it to my VERNOT Cloud account" : ""}. You are working in ${a.name}. ${a.runNote}
 ${intro}
@@ -130,7 +145,7 @@ ${intro}
 ${numbered(steps)}${unpublished}
 
 Rules:
-${list(rules({ cloud, sandbox }))}`;
+${list(rules({ cloud, sandbox, shell: true }))}`;
 }
 
 /** The Cloud dashboard's prompts, keyed by agent id. `__OWNER__` is filled in by the dashboard. */

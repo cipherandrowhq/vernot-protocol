@@ -570,9 +570,9 @@ body{-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .pt h1+p,.pt-top p,.ad h1+p{color:var(--soft);font-size:16.5px;line-height:1.5;margin-top:6px}
 .panel p,.state p,.meter-band p{line-height:1.6}
 h2,.panel h2{letter-spacing:-.012em}
-/* side nav: soft green mark on the current page instead of a black block */
+/* side nav: soft green fill on the current page instead of a black block (no accent bar: it used to hide behind the clip) */
 .side nav a{min-height:38px;font-size:14.5px;border-radius:9px}
-.side nav a[aria-current=page],.side nav a[aria-current=page]:hover{background:color-mix(in srgb,var(--accent) 10%,var(--bg));color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.side nav a[aria-current=page],.side nav a[aria-current=page]:hover{background:color-mix(in srgb,var(--accent) 10%,var(--bg));color:var(--ink);font-weight:600;box-shadow:none}
 .side nav a[aria-current=page] .ic{color:var(--accent-ink)}
 .side nav a:focus-visible{outline-color:var(--accent)}
 .side .team{padding:6px 10px 18px}
@@ -618,7 +618,11 @@ input[type=radio],input[type=checkbox]{accent-color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.btn,.side nav a,.tabs button,tr.click td,.choice{transition:none}.btn:active{transform:none}}
 
 /* Sidebar taller than the window scrolls on its own, so the last items are never cut off. */
-@media(min-width:960px){.dash .side{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+@media(min-width:960px){.dash .side{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.dash .side::-webkit-scrollbar{display:none}}
+/* 18 Dec: a scroll box clips overflow on every side, so the links' -10px pull (style.css .side a) cut the
+   highlight flush with the icon. The box takes that 10px back as padding, so the highlight has room left of the icon.
+   portal.js (fitSide) parks it under the app bar and sizes it to the window it actually has. */
+@media(min-width:960px){.dash .side{margin-left:-10px;padding-left:10px;top:73px}}
 
 /* Styled select: our trigger and list over a hidden native select (portal.js, enhanceSelect). */
 span.sel{position:relative;display:block}
@@ -744,3 +748,8 @@ td .sel-btn,.demo .sel-btn{min-height:32px;padding:2px 10px;font-size:14px}
 @media (prefers-reduced-motion:reduce){.dash tr.pl-flash td{animation:none}}
 .dash .pl-page{display:flex;flex-direction:column}
 @media (max-width:640px){.dash .pl-page.has-links #plList{order:-1}.dash .plinks td[data-l]{text-align:right}}
+
+/* 18 Dec: a focused textarea drew the global outline on top of the field ring (two green lines), and the
+   help sheet's form, a scroll box with no padding, cut both off at the sides. One ring, nothing clipped. */
+textarea:focus-visible{outline:0}
+.help-wrap form{overflow:visible}

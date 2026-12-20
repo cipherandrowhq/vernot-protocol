@@ -12,7 +12,7 @@
     const outSum = document.getElementById("calc-sum");
     const fmtN = n => n.toLocaleString("en-US");
     const fmt$ = n => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    // Slider runs 0..100 on a log scale from 1,000 to 100,000,000 stamps.
+    // Slider runs 0..100 on a log scale from 1,000 to 100,000,000 receipts.
     const toVol = v => Math.round(10 ** (3 + v * 5 / 100) / 1000) * 1000;
     const toPos = n => (Math.log10(n) - 3) * 100 / 5;
     function cost(n) {
@@ -31,7 +31,7 @@
       const k = cost(n);
       const half = founding && founding.checked ? 0.5 : 1;
       const total = (k.verify + k.score) * half;
-      outVol.textContent = fmtN(n) + " stamps a month";
+      outVol.textContent = fmtN(n) + " receipts a month";
       outCost.textContent = fmt$(total);
       const parts = ["First " + fmtN(Math.min(n, FREE)) + " free"];
       if (k.atBase) parts.push(fmtN(k.atBase) + " at $" + BASE.toFixed(2) + " per 1,000");
@@ -42,7 +42,7 @@
       if (k.score) parts.push("scoring " + fmt$(k.score));
       if (half < 1) parts.push("founding price, 50% off");
       outSum.textContent = parts.join(" + ");
-      slider.setAttribute("aria-valuetext", fmtN(n) + " stamps, " + fmt$(total) + " a month");
+      slider.setAttribute("aria-valuetext", fmtN(n) + " receipts, " + fmt$(total) + " a month");
     }
     slider.addEventListener("input", render);
     scoring && scoring.addEventListener("change", render);

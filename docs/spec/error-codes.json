@@ -38,6 +38,8 @@
     "delegation_scope",
     "delegation_caveat",
     "delegation_caveat_unknown",
+    "delegation_revoked",
+    "delegation_exhausted",
     "provenance_required",
     "provenance_invalid",
     "provenance_mismatch",
@@ -45,7 +47,9 @@
     "approval_untrusted",
     "approval_signature",
     "approval_expired",
-    "approval_mismatch"
+    "approval_mismatch",
+    "acceptance_invalid",
+    "acceptance_mismatch"
   ],
   "caller_binding": [
     "not_verified",

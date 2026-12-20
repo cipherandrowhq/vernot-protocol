@@ -134,7 +134,7 @@ export async function registerRemote(keyFile: string, name: string, apiKeyFile: 
   }
   const keyId = identity.keyId;
   if (r.status === "registered") {
-    o.log(`Registered ${name} (key_id ${keyId.slice(0, 12)}...). Stamps from this gateway now count on this account.`);
+    o.log(`Registered ${name} (key_id ${keyId.slice(0, 12)}...). Receipts from this gateway now count on this account.`);
     return { ok: true, status: "registered", keyId, agentId: name };
   }
   if (r.status === "already_registered") {

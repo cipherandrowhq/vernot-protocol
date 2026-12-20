@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 // Site-wide settings. Contact is sales@cipherandrow.com; users with problems write to support@vernot.dev.
+// VERNOT Cloud access terms (stage, free plan, sandbox, key lifetimes): one file shared with the worker,
+// src/vernot/portal/cloud-terms.json. Pages read the numbers from here; never type them into copy.
+export const TERMS = JSON.parse(readFileSync(new URL("../../src/vernot/portal/cloud-terms.json", import.meta.url), "utf8"));
 export const SITE = {
   name: "VERNOT",
   longName: "VERNOT (Verified Notation)",
@@ -30,6 +33,8 @@ export const SITE = {
   apiLive: process.env.CLOUD_API_LIVE === "1",
   // VERNOT Cloud open for self sign up (see site/cipherandrow). Off = waitlist.
   cloudOpen: process.env.CLOUD_OPEN === "1",
+  // What open means today: "early beta" (John, 19 Dec 2026). From cloud-terms.json; CLOUD_STAGE overrides it, empty for none.
+  cloudStage: process.env.CLOUD_STAGE ?? TERMS.stage,
   // Target window for VERNOT Cloud while it is on a waitlist (Jack, 6 Dec 2026). Same env as site/cipherandrow.
   cloudOpens: process.env.CLOUD_OPENS || "Q1 2027",
   // "Patent pending": the US provisional is on file (Jack, 5 Dec 2026). PATENT_PENDING=0 turns the wording off.
@@ -39,7 +44,7 @@ export const SITE = {
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-17",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: "0.3.0",
+  sdkPublished: "0.4.0",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
@@ -50,8 +55,11 @@ export const SITE = {
     "VERNOT is an open protocol for post-quantum message authentication between AI agents: every message signed with NIST standard ML-DSA-44, optionally encrypted with X-Wing (ML-KEM-768), verified on arrival, with receipts and built in support for MCP, A2A and x402. Optional hosted stamps from Cipher & Row.",
 };
 
+// "open in early beta" (or plain "open" when CLOUD_STAGE is empty): how every page says VERNOT Cloud is open.
+export const OPEN_AS = SITE.cloudStage ? `open in ${SITE.cloudStage}` : "open";
+
 export const PRICE = {
-  free: 2_500,      // stamps a month, free
+  free: TERMS.free_plan.stamps_a_month, // receipts a month, free (cloud-terms.json)
   base: 1.0,         // $ per 1,000 after the free tier
   tier: 1_000_000,   // monthly volume where the bulk rate starts
   bulk: 0.5,         // $ per 1,000 from tier to tier2
@@ -69,7 +77,7 @@ export const PRICE = {
   pilots: 3,
   badge: 49,         // registry badge, a month; free for 12 months with an integration review
   enterprise: 1500,  // Enterprise from $1,500 a month, contact us (John, 4 Dec 2026)
-  enterpriseStamps: 1_000_000, // stamps a month included in Enterprise (John, 10 Dec 2026)
+  enterpriseStamps: 1_000_000, // receipts a month included in Enterprise (John, 10 Dec 2026)
   reviewAgents: 5,   // integration review scope: up to 5 agents
   retestDays: 60,    // one retest within 60 days
   founding: 10,      // first N paying customers
@@ -89,15 +97,15 @@ export const EARLY_BY = (([y, m, d]) => `${+d} ${MON[m - 1]} ${y}`)(PRICE.earlyB
 // While VERNOT Cloud is waitlist only (CLOUD_OPEN off), the button says so rather than offering to sell.
 export const CTA = { href: SITE.cloud + (SITE.cloudOpen ? "/" : "/early-access.html"), label: SITE.cloudOpen ? "Get VERNOT Cloud" : "VERNOT Cloud waitlist" };
 
+// The header button is the Quickstart; VERNOT Cloud is one plain link (audit 17 Dec: no pricing or waitlist in the protocol header).
 export const NAV = [
-  ["/quickstart.html", "Quickstart"],
   ["/spec.html", "Specification"],
   ...(process.env.LAUNCH_FEATURES === "0" ? [] : [["/gateway.html", "Gateway"]]),
   ["/checker.html", "Checker"],
   ["/blog/index.html", "Blog"],
   ["/extensions.html", "Extensions"],
   ["/help.html", "Help"],
-  [SITE.cloud + "/pricing.html", "Pricing"],
+  [SITE.cloud + "/", "VERNOT Cloud"],
 ];
 
 // Station drawings for the signing rail, reused on Home and How it works.

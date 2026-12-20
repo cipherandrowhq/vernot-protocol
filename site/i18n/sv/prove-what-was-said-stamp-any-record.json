@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Bevisa vad som sades: stämpla samtalsinspelningar, transkript och sms",
+  "seoTitle": "Stämpla samtalsinspelningar och transkript för att lösa tvister",
+  "description": "När en kund säger \"ni sa X till mig\" avgör en logg som du kan redigera ingenting. Stämpla transkriptet, inspelningen eller meddelandet när det fångas, och visa senare att din kopia är det orörda originalet.",
+  "summary": "Ett signerat paket per samtal eller post, stämplat blint. Du väljer hur mycket som stämplas: bara verktygsanrop, samtalet eller allt.",
+  "tldr": "<p>Hasha varje fil på din sida, lista hasharna i ett meddelande signerat med din agents ML-DSA-44-nyckel och stämpla det blint: ett kvitto per paket, och VERNOT Cloud ser aldrig en fil eller dess namn. Hasha senare de filer du sparat igen och kontrollera signaturen och kvittot offline. Det visar att kopian är oförändrad sedan stämplingen. Det visar inte att transkriptet stämmer.</p>",
+  "body": "\n<h2>Varför räcker inte en vanlig logg?</h2>\n<p>När en kund bestrider ett samtal är ditt transkript bara ditt eget ord. Du kunde ha ändrat det, och kunden vet det. En post som någon utanför ditt företag kan kontrollera behöver två saker: en signatur som visar vem som förde den, och en tid från någon annan än du.</p>\n\n<h2>Vad tillför en stämpel?</h2>\n<p>Din agent signerar en lista över filernas SHA-256-hashar med sin ML-DSA-44-nyckel, och VERNOT Cloud loggar den signerade listan när den först ser den. Ändra en byte i transkriptet så stämmer inte dess hash längre. Bakdatera det så avslöjar kvittots tid det.</p>\n\n<h2>Vad ser VERNOT Cloud?</h2>\n<p>Ett nyckel-id, en digest och en signatur. Stämpeln är blind: ingen inspelning, inget transkript, inget filnamn, ingen filhash. Paketet som listar namn och hashar stannar hos dig.</p>\n\n<h2>Hur mycket stämplas?</h2>\n<p>Du väljer. Standard är verktygsanrop, resultat och godkännanden, som förut. <code>conversation</code> lägger till talade eller skrivna repliker och transkript. <code>everything</code> lägger till inspelningar och alla andra filer. Ett paket är ett kvitto, hur många filer det än listar.</p>\n\n<h2>Vad bevisar den inte?</h2>\n<p>Att transkriptet stämmer med ljudet, att taligenkänningen hade rätt eller att inget annat sades. Och en fil som stämplas sent visar bara att den fanns då, så stämpla när posten fångas.</p>\n<p class=\"next\"><a href=\"/records.html\">Nästa: guiden →</a></p>",
+  "faq": [
+    [
+      "Vilka poster kan stämplas?",
+      "Vilken fil eller text som helst: samtalsinspelningar, transkript, sms, CRM-anteckningar, agentloggar."
+    ],
+    [
+      "Måste jag stämpla allt?",
+      "Nej. Standardomfånget stämplar bara verktygsanrop, som förut. conversation lägger till repliker och transkript; everything lägger till inspelningar och filer."
+    ]
+  ]
+}

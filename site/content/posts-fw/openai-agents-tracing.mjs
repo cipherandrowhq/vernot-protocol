@@ -1,7 +1,6 @@
 // Claims follow src/vernot/wrap/openaiAgents.ts, kit/vernot-py/vernot/openai_agents.py and their tests
 // src/vernot/__tests__/openaiAgentsTracing.node-test.ts, kit/vernot-py/tests/test_openai_agents_tracing.py.
-import { SITE } from "../site.mjs";
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040, rows } from "./_shared.mjs";
 
 const PY = `from agents import Runner
 from vernot import Stamper, Vernot
@@ -50,14 +49,14 @@ ${rows(ROWS)}`,
     ["Do the trace ids reach VERNOT Cloud?", "Not with blind stamps, the default. Both wrappers refuse a stamper that sends full messages unless you set allowTraceIdsToCloud (Python allow_trace_ids_to_cloud=True)."],
     ["What goes into the trace?", "Only the vernot.receipt spans: trail id, record kind, wire hash, tool call id, stamp status, receipt id and stamp hash. No tool arguments or results."],
     ["Does it work with other models?", "Yes. The wrappers read the runner, not the model. We test Grok through xAI's OpenAI compatible API; see the Grok post."],
-    ["Can I use this today?", `The wrappers are in the SDK source and ship in the next release; ${SITE.sdkPublished} on npm and PyPI does not have them yet.`],
+    ["Can I use this today?", "Yes. The helpers are in VERNOT 0.4.0 on npm and PyPI."],
   ],
   body: `
 <h2>What the SDK's trace already shows</h2>
 <p>Every <code>Runner.run</code> makes a trace, with an agent span, a generation span per model call and a function span per tool call. It tells your engineers what ran. It does not give a customer or an auditor anything to check without trusting your trace store.</p>
 
 <h2>Python</h2>
-${NEXT_RELEASE}
+${IN_040}
 ${pre(PY)}
 <p>The SDK runs <code>on_tool_start</code> and <code>on_tool_end</code> inside the tool's function span. The hooks read it with <code>get_current_span()</code>, sign its trace and span ids into the call and result records, and add a <code>vernot.receipt</code> custom span under it once each record is final. With <code>stamp="required"</code> a call that cannot be stamped stops the run before the tool runs. With best effort stamping, call <code>hooks.trail.flush()</code> so the last receipt spans land. Pass <code>link_trace=False</code> to turn the link off.</p>
 

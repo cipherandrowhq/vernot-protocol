@@ -6,6 +6,7 @@
  * VERNOT_API_URL (default https://api.vernot.dev).
  */
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const PRODUCTS = ["enterprise", "payg", "badge", "review"] as const;
@@ -20,15 +21,28 @@ export const apiUrl = (env: NodeJS.ProcessEnv = process.env) => {
   return u;
 };
 
-/** The account key: VERNOT_API_KEY, else .vernot/api-key in the working folder (where create-vernot-app saves it). */
+/** Where `npx create-vernot-app --cloud` keeps the API key, outside any project: VERNOT_CONFIG_DIR, else
+ * %APPDATA%\\vernot on Windows, else $XDG_CONFIG_HOME/vernot or ~/.config/vernot. */
+export function userConfigDir(env: Record<string, string | undefined> = process.env, platform: string = process.platform): string {
+  if (env.VERNOT_CONFIG_DIR) return env.VERNOT_CONFIG_DIR;
+  if (platform === "win32" && env.APPDATA) return join(env.APPDATA, "vernot");
+  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "vernot");
+}
+
+/**
+ * The account key: VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else
+ * .vernot/api-key in the working folder. The person's own key comes before the folder's, so a key
+ * file planted in a cloned repo cannot quietly send their stamps and links to another account.
+ */
 export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): string | null {
   if (env.VERNOT_API_KEY?.trim()) return env.VERNOT_API_KEY.trim();
-  const f = join(cwd, ".vernot", "api-key");
-  if (existsSync(f)) { const k = readFileSync(f, "utf8").trim(); if (k) return k; }
+  for (const f of [join(userConfigDir(env), "api-key"), join(cwd, ".vernot", "api-key")]) {
+    if (existsSync(f)) { const k = readFileSync(f, "utf8").trim(); if (k) return k; }
+  }
   return null;
 }
 
-const NO_KEY = "No VERNOT API key. Ask the person to sign in (npx create-vernot-app --login, or make a key in the dashboard) and set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
+const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
 
 async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };
@@ -45,7 +59,7 @@ export interface UpgradeInput {
   /** Enterprise: support std | pro | crit, expected_stamps, protected_agents (the dashboard form's fields). */
   input?: Record<string, unknown>;
   billing?: "card" | "invoice";
-  /** Pay as you go: the monthly stamp limit the agent suggests. The person sets it. */
+  /** Pay as you go: the monthly receipt limit the agent suggests. The person sets it. */
   monthly_cap?: number;
   note?: string;
   agent_name?: string;

@@ -18,10 +18,10 @@ const allowed = new Set([...frozen.verify, ...frozen.caller_binding, ...frozen.r
 // reason: "x", rejectReason: "x", and string unions of a reason type.
 const TS_FILES = [
   "verifier.ts", "signedJ.ts", "receive.ts", "sdk.ts", "mcpEnvelope.ts", "batchStream.ts", "encoderBQE.ts",
-  "spiffe.ts", "wag.ts", "a2aCard.ts", "receipts/attestation.ts", "receipts/blind.ts", "trail.ts", "delegation.ts", "approval.ts", "provenance.ts",
+  "spiffe.ts", "wag.ts", "a2aCard.ts", "receipts/attestation.ts", "receipts/blind.ts", "trail.ts", "delegation.ts", "approval.ts", "provenance.ts", "acceptance.ts",
 ].map((f) => `src/vernot/${f}`);
 const PY_DIR = "kit/vernot-py/vernot";
-const PY_FILES = ["verify.py", "sdk.py", "bqe.py", "a2a_card.py", "batch_stream.py", "receipts.py", "spiffe.py", "wag.py", "delegation.py", "approval.py", "provenance.py", "mcp.py", "blind.py", "trail.py"]
+const PY_FILES = ["verify.py", "sdk.py", "bqe.py", "a2a_card.py", "batch_stream.py", "receipts.py", "spiffe.py", "wag.py", "delegation.py", "approval.py", "provenance.py", "mcp.py", "blind.py", "trail.py", "acceptance.py"]
   .filter((f) => readdirSync(join(root, PY_DIR)).includes(f)).map((f) => `${PY_DIR}/${f}`);
 
 function emitted(files: string[], py: boolean): Map<string, string> {

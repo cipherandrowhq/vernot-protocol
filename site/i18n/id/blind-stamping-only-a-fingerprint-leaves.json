@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Blind stamping: waktu stamp tanpa mengirim pesan Anda",
   "seoTitle": "Blind stamping untuk pesan agen AI: hanya sidik jari yang keluar dari jaringan Anda",
   "description": "Dengan blind stamping, hanya id kunci, digest ML-DSA 64 byte, dan tanda tangan yang keluar dari jaringan Anda. Apa yang tetap dibuktikan stamp, dan apa yang tidak dapat diperiksanya.",
@@ -21,7 +21,7 @@
     ],
     [
       "Apakah blind stamping lebih mahal?",
-      "Tidak. Stamp blind dan penuh dihitung sama terhadap kuota stamp Anda, di setiap paket. Blind juga menjadi default sejak SDK 0.2.0: akun baru hanya menerima stamp blind sampai pemiliknya mengaktifkan stamp penuh."
+      "Tidak. Tanda terima blind dan penuh dihitung sama terhadap kuota tanda terima Anda, di setiap paket. Blind juga menjadi default sejak SDK 0.2.0: akun baru hanya menerima tanda terima blind sampai pemiliknya mengaktifkan tanda terima penuh."
     ]
   ]
 }

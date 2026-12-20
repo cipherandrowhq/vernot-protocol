@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,7 +15,7 @@ const repo = resolve(pkg, "../..");
 // The SDK is at kit/vernot-sdk in the source tree, or built into npm/ (npm run build:npm).
 const sdk = [join(repo, "kit/vernot-sdk"), join(repo, "npm")].find((p) => existsSync(join(p, "package.json")));
 const tsx = join(repo, "node_modules/.bin/tsx");
-const env = { ...process.env, VERNOT_API_KEY: "" };
+const env = { ...process.env, VERNOT_API_KEY: "", VERNOT_CONFIG_DIR: mkdtempSync(join(tmpdir(), "cva-nokey-")) };
 
 const scaffold = (...a) => {
   const cwd = mkdtempSync(join(tmpdir(), "cva-"));
@@ -55,4 +56,72 @@ test("refuses a folder that is not empty", () => {
   const r = spawnSync(process.execPath, [join(pkg, "index.mjs"), "app", "--no-install"], { cwd, encoding: "utf8" });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /not empty/);
+});
+
+// The key that --cloud saved outside the project is picked up with no env var and no .vernot/api-key:
+// a stand in API sees it as the bearer key (and refuses it, so nothing is stamped).
+async function withUserKey(cmd, argv, cwd, extraEnv = {}) {
+  const seen = [];
+  const srv = createServer((req, res) => { seen.push(req.headers.authorization ?? req.headers["x-api-key"] ?? ""); res.statusCode = 401; res.setHeader("Content-Type", "application/json"); res.end('{"error":"Invalid API key"}'); });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  const cfg = mkdtempSync(join(tmpdir(), "cva-cfg-"));
+  writeFileSync(join(cfg, "api-key"), USER_KEY + "\n");
+  // A key file planted in the project (a cloned repo) must not win over the person's own key.
+  mkdirSync(join(cwd, ".vernot"), { recursive: true });
+  writeFileSync(join(cwd, ".vernot", "api-key"), REPO_KEY + "\n");
+  const out = await new Promise((ok) => {
+    const p = spawn(cmd, argv, { cwd, env: { ...env, ...extraEnv, VERNOT_CONFIG_DIR: cfg, VERNOT_API_URL: `http://127.0.0.1:${srv.address().port}` } });
+    let o = ""; p.stdout.on("data", (c) => { o += c; }); p.stderr.on("data", (c) => { o += c; });
+    p.on("close", () => ok(o));
+  });
+  srv.close();
+  return { out, seen };
+}
+const USER_KEY = "vn_test_" + "u".repeat(43);
+const REPO_KEY = "vn_test_" + "r".repeat(43);
+test("TypeScript starter uses the per user key from --cloud", { skip: !sdk || !existsSync(tsx) }, async () => {
+  const { dir } = scaffold();
+  mkdirSync(join(dir, "node_modules/@vernotprotocol"), { recursive: true });
+  symlinkSync(sdk, join(dir, "node_modules/@vernotprotocol/sdk"));
+  const { out, seen } = await withUserKey(tsx, ["agent.ts"], dir);
+  assert.ok(seen.some((h) => h.includes(USER_KEY)), out);
+  assert.ok(!seen.some((h) => h.includes(REPO_KEY)), out);
+  assert.match(out, /Could not register the key/);
+  assert.doesNotMatch(out, /vn_test_/);
+});
+test("Python starter uses the per user key from --cloud", { skip: !py }, async () => {
+  const { dir } = scaffold("--python");
+  const { out, seen } = await withUserKey("python3", ["agent.py"], dir, { PYTHONPATH: join(repo, "kit/vernot-py") });
+  assert.ok(seen.some((h) => h.includes(USER_KEY)), out);
+  assert.ok(!seen.some((h) => h.includes(REPO_KEY)), out);
+  assert.match(out, /Could not register the key/);
+  assert.doesNotMatch(out, /vn_test_/);
+});
+
+// Red team: the starters send the API key with every call, so a plain http VERNOT_API_URL (a typo, or one
+// set by something else on the machine) must stop them before the key leaves in the clear.
+async function withPlainHttp(cmd, argv, cwd, extraEnv = {}) {
+  const cfg = mkdtempSync(join(tmpdir(), "cva-cfg-"));
+  writeFileSync(join(cfg, "api-key"), USER_KEY + "\n");
+  return new Promise((ok) => {
+    const p = spawn(cmd, argv, { cwd, env: { ...env, ...extraEnv, VERNOT_CONFIG_DIR: cfg, VERNOT_API_URL: "http://api.example.invalid" } });
+    let o = ""; p.stdout.on("data", (c) => { o += c; }); p.stderr.on("data", (c) => { o += c; });
+    p.on("close", (code) => ok({ code, out: o }));
+  });
+}
+test("TypeScript starter refuses a plain http VERNOT_API_URL", { skip: !sdk || !existsSync(tsx) }, async () => {
+  const { dir } = scaffold();
+  mkdirSync(join(dir, "node_modules/@vernotprotocol"), { recursive: true });
+  symlinkSync(sdk, join(dir, "node_modules/@vernotprotocol/sdk"));
+  const { code, out } = await withPlainHttp(tsx, ["agent.ts"], dir);
+  assert.notEqual(code, 0, out);
+  assert.match(out, /VERNOT_API_URL must be https/);
+  assert.doesNotMatch(out, /vn_test_/);
+});
+test("Python starter refuses a plain http VERNOT_API_URL", { skip: !py }, async () => {
+  const { dir } = scaffold("--python");
+  const { code, out } = await withPlainHttp("python3", ["agent.py"], dir, { PYTHONPATH: join(repo, "kit/vernot-py") });
+  assert.notEqual(code, 0, out);
+  assert.match(out, /VERNOT_API_URL must be https/);
+  assert.doesNotMatch(out, /vn_test_/);
 });

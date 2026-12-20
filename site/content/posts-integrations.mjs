@@ -1,6 +1,6 @@
 // Posts for the 0.4.0 integrations (frameworks, coding agents, voice agents). Facts follow kit/vernot-py and kit/vernot-voice.
 // Open wrappers only sign and stamp: no holds, approvals or kill here (those are Phase 2, paid gateway). Nothing was run against a live
-// voice platform; the framework hooks were tested with SDK-shaped events. Say "from 0.4.0", never "published" before it is.
+// voice platform; the framework hooks were tested with SDK-shaped events. The Python hooks shipped in 0.4.0; the voice kit is unpublished.
 import { SITE } from "./site.mjs";
 
 const d = SITE.postDate;
@@ -19,7 +19,7 @@ export const INTEGRATION_POSTS = [
     ["Do these hooks change what my agent does?", "No. They record each tool call and result and let the call go ahead. If signing fails the tool still runs; with stamping set to required, a call that could not be stamped is refused before the tool runs."],
     ["How does it work for Claude Code and Cursor?", "Both run hooks as short-lived separate processes, and a trail is a chain one process must keep writing. So one local daemon on 127.0.0.1 holds a trail for each session and the hooks only send it events. Run it with vernot hooks serve."],
     ["How much time does signing add?", "Measured on 4 cores with no network and stamping off: about 1.2 to 1.8 ms for a Python call plus its result, about 10 ms for the TypeScript SDK, and 2.7 ms for a hook round trip to the daemon. A required stamp adds a network round trip, which we have not measured yet."],
-    ["Are these released?", "They are in the open repository and ship in 0.4.0. Until 0.4.0 is on PyPI, install from the repository."],
+    ["Are these released?", "Yes. They are in VERNOT 0.4.0 on PyPI."],
   ],
   body: `
 <h2>What you get</h2>
@@ -29,14 +29,14 @@ export const INTEGRATION_POSTS = [
 <tr><td>PydanticAI</td><td><code>VernotCapability</code>, a capability that wraps tool execution</td></tr>
 <tr><td>LiteLLM</td><td><code>VernotLogger</code>, a callback that signs each model call and its result</td></tr>
 <tr><td>Claude Code</td><td>HTTP hooks in <code>.claude/settings.json</code> that point at the local daemon</td></tr>
-<tr><td>Cursor</td><td>A command hook in <code>.cursor/hooks.json</code> that talks to the same daemon</td></tr>
+<tr><td>Cursor</td><td>Command hooks on <code>afterShellExecution</code>, <code>afterFileEdit</code> and <code>stop</code> in <code>.cursor/hooks.json</code> that talk to the same daemon</td></tr>
 </tbody></table></div>
 
 <h2>Coding agents: one daemon, one chain per session</h2>
 <p>Claude Code and Cursor start a new process for every hook. A trail is a chain, so one process has to keep writing it. Start the daemon once:</p>
 <pre><code>vernot hooks serve --dir ~/.vernot/trails</code></pre>
-<p>It listens on 127.0.0.1 only, keeps a trail for each session and writes <code>&lt;session&gt;.jsonl</code>. Claude Code sends events with HTTP hooks, so no script is needed. Cursor runs <code>vernot hooks cursor</code>, which passes the event on and lets the action go ahead if the daemon is down. You can set a token with <code>VERNOT_HOOKS_TOKEN</code>. Check a session later with <code>verify_trail</code> and the daemon's public key.</p>
-<p>The daemon never blocks anything. Every reply it sends means "no opinion". Tool names, commands and edits are signed into the trail; with <code>--redactable</code>, the trail signs salted digests, and a copy without the values still verifies.</p>
+<p>It listens on 127.0.0.1 only, keeps a trail for each session and writes <code>&lt;session&gt;.jsonl</code>. Claude Code sends events with HTTP hooks, so no script is needed. Cursor runs <code>vernot hooks cursor</code> after a shell command, after a file edit and at stop, and it passes the event to the daemon. You can set a token with <code>VERNOT_HOOKS_TOKEN</code>. Check a session later with <code>verify_trail</code> and the daemon's public key.</p>
+<p>The daemon never blocks or approves anything. Claude Code gets an empty reply and Cursor gets <code>{}</code>, so your own permission settings decide. If you register it on <code>beforeShellExecution</code> anyway, <code>vernot hooks cursor</code> exits 1 and Cursor goes on. Tool names, commands and edits are signed into the trail; with <code>--redactable</code>, the trail signs salted digests, and a copy without the values still verifies.</p>
 
 <h2>Trails can be resumed</h2>
 <p>To make the daemon possible, the Python and TypeScript SDKs gained <code>Trail.resume</code>. It reads an existing trail, checks it, and carries on the chain from the last record, with the same sequence numbers. It refuses a trail that fails to verify or is already sealed. A trail started in TypeScript can be continued in Python and the other way round. The signed format did not change.</p>
@@ -44,7 +44,7 @@ export const INTEGRATION_POSTS = [
 <h2>What these do not do</h2>
 <ul>
 <li>They sign and stamp. Holds, approvals, a kill switch and undo are agent controls, which run in your own gateway.</li>
-<li>The framework hooks were tested with events shaped like each SDK's own, not by a live model run. The Cursor hook fields and its allow reply were checked against search snippets only, because we could not open Cursor's own docs.</li>
+<li>The framework hooks were tested with events shaped like each SDK's own, not by a live model run. The Cursor hook fields were checked against search snippets only, because we could not open Cursor's own docs.</li>
 <li>A hook that fails does not stop your agent. If you need a call refused unless it was stamped, set stamping to required.</li>
 </ul>
 <p>Source: <a href="${REPO}">the open repository</a>, <code>kit/vernot-py</code>. All integrations in one place: <a href="/integrations.html">Integrations</a>.</p>

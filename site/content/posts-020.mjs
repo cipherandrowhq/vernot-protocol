@@ -1,7 +1,7 @@
 // VERNOT 0.2.0 posts (John, 10 Dec 2026). One post per feature, added only once that feature is merged on
 // main. English first; the 25 language round runs once with the 0.2.0 release PR.
 import { existsSync } from "node:fs";
-import { SITE } from "./site.mjs";
+import { SITE, TERMS, OPEN_AS } from "./site.mjs";
 
 // A post goes in only when its feature's source is in the tree being built, so no post describes
 // code that has not merged.
@@ -349,7 +349,7 @@ const STORAGE_POST = {
   faq: [
     ["Do I need to change anything?", "No. The API and SDKs are the same."],
     ["How long are receipts kept?", "At least 7 years."],
-    ["What happens if I send the same message twice?", "Within 7 days you get the same receipt back and it is not billed. After that it is a new stamp."],
+    ["What happens if I send the same message twice?", "Within 7 days you get the same receipt back and it is not billed. After that it is a new receipt."],
   ],
   body: `
 <h2>What changed</h2>
@@ -400,7 +400,7 @@ const AUDIT_PACK_POST = {
 <li>Hashes only: to show what a record said, you disclose that record yourself, for example with a <a href="/blog/prove-ai-agent-action-to-partner-offline.html">redactable trail</a>.</li>
 <li>A very busy range comes in more than one pack.</li>
 </ul>
-<p>The audit pack is part of <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? "open for sign up" : `which opens ${SITE.cloudOpens}`}.</p>`,
+<p>The audit pack is part of <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? `${OPEN_AS} for sign up` : `which opens ${SITE.cloudOpens}`}.</p>`,
 };
 
 export const POSTS_020 = [
@@ -414,7 +414,7 @@ export const POSTS_020 = [
   tldr: `<p>Many teams run their own services with no A2A or MCP. The new <a href="/bring-your-own-stack.html">Bring your own stack</a> guide takes them from a sandbox key to a first checked receipt: the TypeScript and Python SDKs in process, or the self-hosted gateway over local HTTP for Java, Go, .NET and other languages. Every code sample was run against the 0.2.0 packages. The new <a href="/help.html">help center</a> searches every docs page and post in one box.</p>`,
   faq: [
     ["Do I need A2A or MCP to use VERNOT?", "No. Your code signs a message and the other side checks it. The signed envelope is plain JSON, so it goes over any HTTP call, queue or webhook you already use."],
-    ["Is the sandbox the same as testing VERNOT?", (SITE.cloudOpen ? "Not quite. Signing and checking need no account, so you can test them right away. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives 2,500 a month." : "Not quite. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist.")],
+    ["Is the sandbox the same as testing VERNOT?", (SITE.cloudOpen ? "Not quite. Signing and checking need no account, so you can test them right away. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives 2,500 a month." : `Not quite. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: ${TERMS.sandbox.stamps_a_month.toLocaleString("en-US")} a month for ${TERMS.sandbox.days} days, free while VERNOT Cloud is on a waitlist.`)],
     ["What if my system is not in TypeScript or Python?", "Run the self-hosted gateway beside it. The gateway holds the key and signs, checks and stamps. Your code calls it over local HTTP, so any language works."],
     ["What does the help center search?", "Every docs page, section by section, and every blog post on vernot.dev. Results link straight to the matching section."],
   ],

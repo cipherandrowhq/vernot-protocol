@@ -12,6 +12,10 @@ import { verifyInclusion, verifyConsistency } from "../../src/vernot/receipts/me
 import { verifyCheckpoint } from "../../src/vernot/receipts/checkpoint";
 import { parseReceiptHeader } from "../../src/vernot/receipts/receiptHeader";
 import { verifyTrail, type TrailRecord } from "../../src/vernot/trail";
+import { verifyDelegation, MemoryGrantLedger, type DelegatedAction, type DelegationGrant } from "../../src/vernot/delegation";
+import { staticGrantStatus } from "../../src/vernot/grantRevocation";
+import { checkAcceptance } from "../../src/vernot/acceptance";
+import type { VernotJ } from "../../src/vernot/core";
 
 export const b64 = (s: string): Uint8Array => Uint8Array.from(Buffer.from(s, "base64"));
 export const toB64 = (b: Uint8Array): string => Buffer.from(b).toString("base64");
@@ -61,6 +65,26 @@ async function verify(input: VerifyInput): Promise<VerifyOut[]> {
   return out;
 }
 
+interface DelegationInput {
+  keys: KeyInput[]; trusted_roots: string[]; chain: DelegationGrant[]; signer_key_id: string; at: string;
+  revoked_grants?: [string, string][]; ledger?: boolean; actions: DelegatedAction[];
+}
+
+async function delegation(input: DelegationInput): Promise<unknown[]> {
+  const at = Date.parse(input.at);
+  const opts = {
+    resolver: new StaticKeyResolver(input.keys.map(keyRecord)), trustedRoots: input.trusted_roots, at,
+    ...(input.revoked_grants ? { grantStatus: staticGrantStatus(input.revoked_grants) } : {}),
+    ...(input.ledger ? { ledger: new MemoryGrantLedger(() => at) } : {}),
+  };
+  const out: unknown[] = [];
+  for (const a of input.actions) {
+    const r = await verifyDelegation(input.chain, input.signer_key_id, a, opts);
+    out.push(r.ok ? { ok: true } : { ok: false, error: r.reason });
+  }
+  return out;
+}
+
 export async function handle(op: string, input: any): Promise<unknown> {
   switch (op) {
     case "verify":
@@ -80,6 +104,12 @@ export async function handle(op: string, input: any): Promise<unknown> {
         requireSealed: input.require_sealed === true, ...(input.head !== undefined ? { head: input.head } : {}),
       });
       return { ok: rep.ok, sealed: rep.sealed, records: rep.records };
+    }
+    case "delegation.verify":
+      return delegation(input);
+    case "acceptance.check": {
+      const r = await checkAcceptance(input.reply as VernotJ, input.original, input.expect ?? {});
+      return r.ok ? { ok: true, decision: r.acceptance.decision } : { ok: false, error: r.reason };
     }
     default:
       return undefined;

@@ -1,31 +1,31 @@
 {
- "src": "70e14bc71d11",
- "title": "不拖慢智能体的戳记：后台戳记与会话戳记",
- "seoTitle": "VERNOT 0.2.1 的后台戳记与会话戳记：无需等待网络，为 AI 智能体消息盖戳",
- "description": "VERNOT 0.2.1 新增后台戳记和会话戳记。stamp（） 立即返回，由重试队列发送，重试请求只计费一次。介绍故障时会发生什么，以及队列不作的承诺。",
- "summary": "签名和验证从不接触网络。从 0.2.1 起，盖戳也不再需要。出现故障时被延迟的是回执，而不是消息。",
- "tldr": "<p>VERNOT 0.2.1 为 <code>Stamper</code> 新增后台模式，并新增 <code>SessionStamper</code>。在后台模式下，<code>stamp（）</code> 只把戳记放入队列，不发起网络调用，直接返回 <code>pending</code>；由后台工作线程发送，并按退避策略重试。每次重试都携带相同的 <code>Idempotency-Key</code>，因此首次响应丢失的请求不会被重复计费。会话会为开头和结尾的消息盖戳，并把中间的所有消息用哈希链串起来。如果 VERNOT Cloud 宕机，消息照常发出，回执会晚到。</p>",
- "body": "\n<h2>后台模式</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>队列按指数退避加抖动的方式重试。拒绝（签名无效、密钥已吊销、已达上限）永远不会重试，因为它们不可能成功。关闭时，<code>close()</code>会发送已到期的戳记，并返回仍在等待的数量。</p>\n\n<h2>重试只计费一次</h2>\n<p>同一条消息的每次尝试都携带一个 <code>Idempotency-Key</code>：盲戳记使用 <code>mu</code> 的十六进制；完整的 NQ2 或 NQ3 戳记使用消息 ID 加签名者密钥 ID。ML-DSA 签名是对冲式（hedged）的，对相同内容再次签名会得到不同的字节，基于字节的键就无法匹配。服务会在与重试去重相同的时间窗口内保存该键，如果同一个键对应了不同的消息，则返回 <code>409 idempotency_key_reused</code>。</p>\n\n<h2>会话：整个运行过程只需两个戳记</h2>\n<p><code>SessionStamper</code> 会签署一条开头消息，把会话发送或接收的每条消息用哈希链串起来（<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>，在本地完成，不使用网络），然后签署一条结尾消息，写明数量和链头。只有这两条会发送到 VERNOT Cloud。<code>verifySession</code> 在任何消息被修改、删除、添加或重新排序时都会失败。轨迹上的 <code>stamp: \"ends\"</code> 同样适用：它会为第一条记录和封存的最后一条记录盖戳。一个会话计为两个戳记。</p>\n\n<h2>故障时会发生什么</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">情况</th><th scope=\"col\">响应</th><th scope=\"col\">重试</th></tr></thead><tbody>\n<tr><td>回执日志繁忙</td><td>503, Retry-After 1 s</td><td>是</td></tr>\n<tr><td>日志或见证方（attester）宕机</td><td>503, Retry-After 30 s</td><td>是</td></tr>\n<tr><td>超过每分钟频率限制</td><td>429</td><td>是</td></tr>\n<tr><td>已达月度上限</td><td>402</td><td>否</td></tr>\n<tr><td>消息被拒绝</td><td>422，并附原因</td><td>否</td></tr>\n</tbody></table></div>\n<p>签名和验证始终正常工作。在 <code>required</code> 模式下，消息会等待其回执，没有回执就不发送，因此故障会使这些消息停止。仅在未盖戳的消息绝不能发出的场景下使用，例如对方只在看到回执时才承认的付款。</p>\n\n<h2>把队列保存在磁盘上</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>自托管网关在设置了 <code>VERNOT_GATEWAY_RECEIPT_DIR</code> 时会把队列保存在磁盘上，重试间隔从 15 秒到最长 15 分钟。未设置时队列保存在内存中，启动日志会这样提示。</p>\n\n<h2>局限</h2>\n<ul>\n<li>迟到的戳记记录的是 VERNOT Cloud 首次看到消息的时间，可能远晚于签名时间。请参阅<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳记证明什么</a>。</li>\n<li>内存队列在退出时会丢失。队列已满（默认 10，000 条）时会丢弃新的戳记并报告。</li>\n<li>请自行保留你签名的每一个 wire 的副本。我们从不持有它。</li>\n</ul>\n<p>更多：<a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">回执日志</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">不依赖我们核对回执</a>.</p>",
- "faq": [
-  [
-   "盖戳会拖慢我的智能体循环吗?",
-   "后台模式下不会。stamp（） 入队后立即返回，在我们的 TypeScript 基准测试中约为 0.07 ms。签名和验证本来就不发起网络调用。"
-  ],
-  [
-   "如果 VERNOT Cloud 宕机会怎样?",
-   "在默认的 best_effort 模式下，消息已经发出，回执会在服务恢复后迟到。我们这一侧宕机表现为带 Retry-After 的 503，而不是拒绝，所以客户端会重试。"
-  ],
-  [
-   "重试会被重复计费吗?",
-   "不会。同一条消息的每次尝试都携带相同的 Idempotency-Key，因此首次响应丢失的重试会返回原来的回执。"
-  ],
-  [
-   "排队中的戳记仍可能丢失吗?",
-   "会，在某些情况下。默认队列在内存中，所以进程退出时仍在排队的戳记会丢失。请使用持久化存储来保留它们。被拒绝的戳记、已达月度上限或队列已满的情况都会计入 stats（）.dropped，并传给 onError。"
-  ],
-  [
-   "会话戳记证明什么?",
-   "证明这些消息按此顺序保存在两条已盖戳的消息之间。它不为每条消息标注时间。请照常验证每条消息自己的签名。"
+  "src": "e83b6e6e0fad",
+  "title": "不拖慢智能体的戳记：后台戳记与会话戳记",
+  "seoTitle": "VERNOT 0.2.1 的后台戳记与会话戳记：无需等待网络，为 AI 智能体消息盖戳",
+  "description": "VERNOT 0.2.1 新增后台戳记和会话戳记。stamp（） 立即返回，由重试队列发送，重试请求只计费一次。介绍故障时会发生什么，以及队列不作的承诺。",
+  "summary": "签名和验证从不接触网络。从 0.2.1 起，盖戳也不再需要。出现故障时被延迟的是回执，而不是消息。",
+  "tldr": "<p>VERNOT 0.2.1 为 <code>Stamper</code> 新增后台模式，并新增 <code>SessionStamper</code>。在后台模式下，<code>stamp（）</code> 只把戳记放入队列，不发起网络调用，直接返回 <code>pending</code>；由后台工作线程发送，并按退避策略重试。每次重试都携带相同的 <code>Idempotency-Key</code>，因此首次响应丢失的请求不会被重复计费。会话会为开头和结尾的消息盖戳，并把中间的所有消息用哈希链串起来。如果 VERNOT Cloud 宕机，消息照常发出，回执会晚到。</p>",
+  "body": "\n<h2>后台模式</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>队列按指数退避加抖动的方式重试。拒绝（签名无效、密钥已吊销、已达上限）永远不会重试，因为它们不可能成功。关闭时，<code>close()</code>会发送已到期的戳记，并返回仍在等待的数量。</p>\n\n<h2>重试只计费一次</h2>\n<p>同一条消息的每次尝试都携带一个 <code>Idempotency-Key</code>：盲戳记使用 <code>mu</code> 的十六进制；完整的 NQ2 或 NQ3 戳记使用消息 ID 加签名者密钥 ID。ML-DSA 签名是对冲式（hedged）的，对相同内容再次签名会得到不同的字节，基于字节的键就无法匹配。服务会在与重试去重相同的时间窗口内保存该键，如果同一个键对应了不同的消息，则返回 <code>409 idempotency_key_reused</code>。</p>\n\n<h2>会话：整个运行过程只需两个回执</h2>\n<p><code>SessionStamper</code> 会签署一条开头消息，把会话发送或接收的每条消息用哈希链串起来（<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>，在本地完成，不使用网络），然后签署一条结尾消息，写明数量和链头。只有这两条会发送到 VERNOT Cloud。<code>verifySession</code> 在任何消息被修改、删除、添加或重新排序时都会失败。轨迹上的 <code>stamp: \"ends\"</code> 同样适用：它会为第一条记录和封存的最后一条记录盖戳。一个会话计为两个回执。</p>\n\n<h2>故障时会发生什么</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">情况</th><th scope=\"col\">响应</th><th scope=\"col\">重试</th></tr></thead><tbody>\n<tr><td>回执日志繁忙</td><td>503, Retry-After 1 s</td><td>是</td></tr>\n<tr><td>日志或见证方（attester）宕机</td><td>503, Retry-After 30 s</td><td>是</td></tr>\n<tr><td>超过每分钟频率限制</td><td>429</td><td>是</td></tr>\n<tr><td>已达月度上限</td><td>402</td><td>否</td></tr>\n<tr><td>消息被拒绝</td><td>422，并附原因</td><td>否</td></tr>\n</tbody></table></div>\n<p>签名和验证始终正常工作。在 <code>required</code> 模式下，消息会等待其回执，没有回执就不发送，因此故障会使这些消息停止。仅在未盖戳的消息绝不能发出的场景下使用，例如对方只在看到回执时才承认的付款。</p>\n\n<h2>把队列保存在磁盘上</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>自托管网关在设置了 <code>VERNOT_GATEWAY_RECEIPT_DIR</code> 时会把队列保存在磁盘上，重试间隔从 15 秒到最长 15 分钟。未设置时队列保存在内存中，启动日志会这样提示。</p>\n\n<h2>局限</h2>\n<ul>\n<li>迟到的戳记记录的是 VERNOT Cloud 首次看到消息的时间，可能远晚于签名时间。请参阅<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳记证明什么</a>。</li>\n<li>内存队列在退出时会丢失。队列已满（默认 10，000 条）时会丢弃新的戳记并报告。</li>\n<li>请自行保留你签名的每一个 wire 的副本。我们从不持有它。</li>\n</ul>\n<p>更多：<a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">回执日志</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">不依赖我们核对回执</a>.</p>",
+  "faq": [
+    [
+      "盖戳会拖慢我的智能体循环吗?",
+      "后台模式下不会。stamp（） 入队后立即返回，在我们的 TypeScript 基准测试中约为 0.07 ms。签名和验证本来就不发起网络调用。"
+    ],
+    [
+      "如果 VERNOT Cloud 宕机会怎样?",
+      "在默认的 best_effort 模式下，消息已经发出，回执会在服务恢复后迟到。我们这一侧宕机表现为带 Retry-After 的 503，而不是拒绝，所以客户端会重试。"
+    ],
+    [
+      "重试会被重复计费吗?",
+      "不会。同一条消息的每次尝试都携带相同的 Idempotency-Key，因此首次响应丢失的重试会返回原来的回执。"
+    ],
+    [
+      "排队中的戳记仍可能丢失吗?",
+      "会，在某些情况下。默认队列在内存中，所以进程退出时仍在排队的戳记会丢失。请使用持久化存储来保留它们。被拒绝的戳记、已达月度上限或队列已满的情况都会计入 stats（）.dropped，并传给 onError。"
+    ],
+    [
+      "会话戳记证明什么?",
+      "证明这些消息按此顺序保存在两条已盖戳的消息之间。它不为每条消息标注时间。请照常验证每条消息自己的签名。"
+    ]
   ]
- ]
 }

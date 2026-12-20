@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Blind stamping: een stempeltijd zonder uw bericht te versturen",
   "seoTitle": "Blind stamping voor berichten van AI-agents: alleen een vingerafdruk verlaat uw netwerk",
   "description": "Bij blind stamping verlaten alleen een sleutel-id, een ML-DSA-digest van 64 bytes en de handtekening uw netwerk. Wat de stempel nog steeds bewijst, en wat hij niet kan controleren.",
@@ -21,7 +21,7 @@
     ],
     [
       "Kost blind stamping meer?",
-      "Nee. Blinde en volledige stempels tellen even zwaar mee voor uw stempelquotum, bij elk abonnement. Blind is bovendien de standaard vanaf SDK 0.2.0: een nieuw account accepteert alleen blinde stempels tot de eigenaar volledige stempels inschakelt."
+      "Nee. Blinde en volledige ontvangstbewijzen tellen even zwaar mee voor uw ontvangstbewijsquotum, bij elk abonnement. Blind is bovendien de standaard vanaf SDK 0.2.0: een nieuw account accepteert alleen blinde ontvangstbewijzen tot de eigenaar volledige ontvangstbewijzen inschakelt."
     ]
   ]
 }

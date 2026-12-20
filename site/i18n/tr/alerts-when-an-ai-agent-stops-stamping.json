@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Bir yapay zeka ajanı damgalamayı bıraktığında uyarı alın",
   "seoTitle": "Yapay zeka ajanı imzalamayı veya damgalamayı bırakınca uyarı | VERNOT Cloud",
   "description": "VERNOT Cloud her API anahtarını, ağ geçidini ve SIEM hedefini durumuyla gösterir; biri sustuğunda, hata verdiğinde ya da süresi dolmak üzereyken e-posta, webhook, Slack veya SIEM ile uyarır.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Hangi sorunlarda uyarı verir?",
-      "Damga basmış bir anahtar belirlenen saat sayısı kadar susar, bir anahtarın reddedilen damgaları son iki saatinin belirlenen yüzdesini aşar (en az 20 damga), bir anahtarın süresi belirlenen gün içinde dolar ya da zaten dolmuştur, son SIEM teslimi başarısız olur veya bir ajan kontrolleri ağ geçidi belirlenen saat sayısı kadar rapor vermez. Her birinin bir açma anahtarı ve bir eşiği vardır."
+      "Makbuz basmış bir anahtar belirlenen saat sayısı kadar susar, bir anahtarın reddedilen makbuzları son iki saatinin belirlenen yüzdesini aşar (en az 20 makbuz), bir anahtarın süresi belirlenen gün içinde dolar ya da zaten dolmuştur, son SIEM teslimi başarısız olur veya bir ajan kontrolleri ağ geçidi belirlenen saat sayısı kadar rapor vermez. Her birinin bir açma anahtarı ve bir eşiği vardır."
     ],
     [
       "Gerçek zamanlı mı?",

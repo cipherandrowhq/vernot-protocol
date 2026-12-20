@@ -7,10 +7,13 @@
 //
 //   node kit/vernot-gateway/pilot/refuse.mjs --listen 8790 --to http://localhost:8788
 //   then point A's out route at http://host.docker.internal:8790/in/<route> and send one call.
+// --host 127.0.0.1 keeps the tap off the local network when A runs on the same machine (not in Docker).
+// The default, all interfaces, is what a gateway in a container needs to reach it.
 import { createServer } from "node:http";
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const listen = Number(arg("listen", "8790"));
+const host = arg("host", undefined);
 const to = String(arg("to", "http://localhost:8788")).replace(/\/$/, "");
 const once = process.argv.includes("--once");
 const probed = new Set();
@@ -80,4 +83,4 @@ createServer(async (req, res) => {
   const pass = {};
   up.headers.forEach((v, k) => { if (!["content-length", "content-encoding", "transfer-encoding", "connection"].includes(k)) pass[k] = v; });
   res.writeHead(up.status, pass); res.end(out);
-}).listen(listen, () => console.log(`refusal tap on :${listen}, forwarding to ${to}. Send one call through gateway A (it gets 502 tap_held_for_check; that call is the test).`));
+}).listen(listen, host, () => console.log(`refusal tap on :${listen}, forwarding to ${to}. Send one call through gateway A (it gets 502 tap_held_for_check; that call is the test).`));

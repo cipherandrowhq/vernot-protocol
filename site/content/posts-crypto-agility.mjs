@@ -13,7 +13,7 @@ export const CRYPTO_AGILITY_POSTS = [
   description: "How VERNOT keeps old signed messages valid while the algorithms change: version bytes, key records, ML-DSA-65 and 87, the SLH-DSA backup, and what is not built yet.",
   summary: "Today versus roadmap: which algorithms VERNOT signs with, what an upgrade costs, and the parts that do not exist yet.",
   date: d,
-  tldr: `<p>Every VERNOT message names its algorithm in its version byte, and every key record names its key's algorithm, so a new algorithm is added next to the old ones and old messages keep verifying. Today the SDKs sign with ML-DSA-44 by default, optionally ML-DSA-65, ML-DSA-87 or an ML-DSA-44 plus Ed25519 pair, and, from the SDK release after 0.3.0, SLH-DSA-SHAKE-128f, a hash-based backup. SLH-DSA is not yet accepted by VERNOT Cloud's registry, receipts or the browser checker.</p>`,
+  tldr: `<p>Every VERNOT message names its algorithm in its version byte, and every key record names its key's algorithm, so a new algorithm is added next to the old ones and old messages keep verifying. Today the SDKs sign with ML-DSA-44 by default, optionally ML-DSA-65, ML-DSA-87 or an ML-DSA-44 plus Ed25519 pair, and, since 0.4.0, SLH-DSA-SHAKE-128f, a hash-based backup. SLH-DSA is not yet accepted by VERNOT Cloud's registry, receipts or the browser checker.</p>`,
   faq: [
     ["Can VERNOT switch signature algorithms without breaking old messages?", "Yes. The version byte of every signed message and the algorithm in every key record select the algorithm, so a verifier handles ML-DSA-44, -65, -87, the composite and SLH-DSA side by side. Since 0.2.0 the wire formats are frozen: a later version only adds."],
     ["What if ML-DSA is broken?", "Every ML-DSA level would fall together, because they share one assumption. The optional SLH-DSA key (FIPS 205) rests only on hash functions, so it is the backup. It is not built into VERNOT Cloud yet, and a signature made before a break would need a trusted time (a receipt) to still count."],
@@ -31,7 +31,7 @@ export const CRYPTO_AGILITY_POSTS = [
 <thead><tr><th>Layer</th><th>Built today</th></tr></thead>
 <tbody>
 <tr><td>Message signatures</td><td>ML-DSA-44 by default. Optional ML-DSA-65 and ML-DSA-87 keys (spec 8.8), and an ML-DSA-44 plus Ed25519 pair (8.5).</td></tr>
-<tr><td>Hash-based backup</td><td>Optional SLH-DSA-SHAKE-128f key, NQ version 7 (spec 8.9), in the TypeScript and Python SDKs from the release after 0.3.0. Tested against each other; the Python side needs the optional <code>slh-dsa</code> package.</td></tr>
+<tr><td>Hash-based backup</td><td>Optional SLH-DSA-SHAKE-128f key, NQ version 7 (spec 8.9), in the TypeScript and Python SDKs since 0.4.0. Tested against each other; the Python side needs the optional <code>slh-dsa</code> package.</td></tr>
 <tr><td>Encryption</td><td>X-Wing (X25519 with ML-KEM-768) and AES-256-GCM.</td></tr>
 <tr><td>Receipt log</td><td>An append-only Merkle log (RFC 9162 hashing) with signed checkpoints, anchored hourly to public timestamp services. A receipt fixes when a message was first seen, which is what lets an old signature count later.</td></tr>
 <tr><td>Keys</td><td>Software keys, or an AWS KMS signer for ML-DSA-44 in the SDK. VERNOT Cloud holds its own signing keys in AWS KMS.</td></tr>

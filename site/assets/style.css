@@ -32,7 +32,7 @@ pre{scrollbar-width:thin;scrollbar-color:var(--soft) transparent}
 pre::-webkit-scrollbar{height:8px}
 pre::-webkit-scrollbar-thumb{background:var(--soft);border-radius:4px}
 pre::-webkit-scrollbar-track{background:transparent}
-pre{direction:ltr;text-align:left;unicode-bidi:isolate}code{unicode-bidi:isolate}
+pre{direction:ltr;text-align:left;unicode-bidi:isolate}code{unicode-bidi:isolate;direction:ltr}
 .band{padding-block:clamp(36px,5vw,80px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 .narrow{max-width:760px}

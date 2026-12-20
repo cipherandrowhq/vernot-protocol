@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Doložte, co zaznělo: razítkujte nahrávky hovorů, přepisy a zprávy",
+  "seoTitle": "Razítkujte nahrávky hovorů a přepisy pro řešení sporů",
+  "description": "Když zákazník řekne „říkali jste mi X“, log, který můžete upravit, nic nevyřeší. Orazítkujte přepis, nahrávku nebo zprávu ve chvíli záznamu a později ukažte, že vaše kopie je nedotčený originál.",
+  "summary": "Jeden podepsaný balíček na hovor nebo záznam, orazítkovaný naslepo. Vyberte, kolik se razítkuje: jen volání nástrojů, konverzace, nebo všechno.",
+  "tldr": "<p>Spočítejte hash každého souboru u sebe, vypište hashe do jedné zprávy podepsané klíčem ML-DSA-44 vašeho agenta a orazítkujte ji naslepo: jeden doklad na balíček a VERNOT Cloud nikdy neuvidí soubor ani jeho název. Později spočítejte hash uschovaných souborů znovu a ověřte podpis a potvrzení offline. Ukáže to, že kopie se od orazítkování nezměnila. Neukáže to, že přepis je správný.</p>",
+  "body": "\n<h2>Proč nestačí běžný log?</h2>\n<p>Když zákazník zpochybní hovor, váš přepis je jen vaše slovo. Mohli jste ho upravit a zákazník to ví. Záznam, který může ověřit někdo mimo vaši firmu, potřebuje dvě věci: podpis, který ukazuje, kdo ho uchoval, a čas od někoho jiného než vy.</p>\n\n<h2>Co přidá razítko?</h2>\n<p>Váš agent podepíše seznam hashů SHA-256 souborů svým klíčem ML-DSA-44 a VERNOT Cloud ten podepsaný seznam zapíše do logu, jakmile ho poprvé uvidí. Změňte v přepisu jediný bajt a jeho hash už nesedí. Antedatujte ho a prozradí ho čas v potvrzení.</p>\n\n<h2>Co vidí VERNOT Cloud?</h2>\n<p>ID klíče, digest a podpis. Razítko je slepé: žádná nahrávka, žádný přepis, žádný název souboru, žádný hash souboru. Balíček s názvy a hashi zůstává u vás.</p>\n\n<h2>Kolik se razítkuje?</h2>\n<p>Vyberete si. Výchozí jsou volání nástrojů, výsledky a schválení, jako dřív. <code>conversation</code> přidá mluvené nebo psané repliky a přepisy. <code>everything</code> přidá nahrávky a jakýkoli soubor. Jeden balíček je jeden doklad, ať obsahuje kolik souborů chce.</p>\n\n<h2>Co to nedokazuje?</h2>\n<p>Že přepis odpovídá zvuku, že převod řeči na text byl správný, ani že nezaznělo nic dalšího. A soubor orazítkovaný pozdě ukazuje jen to, že tehdy existoval, takže razítkujte ve chvíli záznamu.</p>\n<p class=\"next\"><a href=\"/records.html\">Dál: návod →</a></p>",
+  "faq": [
+    [
+      "Které záznamy lze razítkovat?",
+      "Jakýkoli soubor nebo text: nahrávky hovorů, přepisy, textové zprávy, poznámky v CRM, logy agentů."
+    ],
+    [
+      "Musím razítkovat všechno?",
+      "Ne. Výchozí rozsah razítkuje jen volání nástrojů, jako dřív. Conversation přidá repliky a přepisy; everything přidá nahrávky a soubory."
+    ]
+  ]
+}

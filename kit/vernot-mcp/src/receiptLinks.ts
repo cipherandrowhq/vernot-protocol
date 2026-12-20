@@ -2,11 +2,12 @@
 /**
  * Receipt links for agents: share a record bundle (from `vernot stamp`) with a partner as a link, and see who
  * acknowledged it. The bundle is encrypted here; VERNOT Cloud stores only ciphertext, and the key rides in the
- * link after #. The link is meant to be shared. The API key is read from VERNOT_API_KEY (or .vernot/api-key)
+ * link after #. The link is meant to be shared. The API key is read from VERNOT_API_KEY (or the per user key from create-vernot-app --cloud, or .vernot/api-key)
  * and never taken as an argument, returned or logged.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { apiKey as cloudApiKey } from "./cloud.js";
 // Namespace imports: the reference code is loaded as CommonJS by tsx.
 import * as linkNs from "../../../src/vernot/receipts/link";
 import * as footerNs from "../../../src/vernot/receipts/linkFooter";
@@ -28,15 +29,10 @@ export function apiUrl(env: NodeJS.ProcessEnv = process.env): string {
   return u;
 }
 
-/** VERNOT_API_KEY, else .vernot/api-key in the working folder (where create-vernot-app saves it). */
-export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): string | null {
-  if (env.VERNOT_API_KEY?.trim()) return env.VERNOT_API_KEY.trim();
-  const f = join(cwd, ".vernot", "api-key");
-  if (existsSync(f)) { const k = readFileSync(f, "utf8").trim(); if (k) return k; }
-  return null;
-}
+/** VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else .vernot/api-key in the working folder. */
+export const apiKey = cloudApiKey;
 
-const NO_KEY = "No VERNOT API key. Ask the person to sign in (npx create-vernot-app --login, or make a key in the dashboard) and set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
+const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
 
 function fail(e: unknown, key?: string | null): LinkResult {
   const err = e as Error & { status?: number; code?: string };

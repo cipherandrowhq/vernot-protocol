@@ -205,7 +205,7 @@ considerations (Section 20); security considerations extended.
 9. VERNOT-BQE: signed and encrypted encoding
 10. Validation before signing
 11. Freshness and replay protection
-12. Keys: identifiers, registry, rotation, revocation, discovery, owner domains, delegation grants, model provenance and human approvals
+12. Keys: identifiers, registry, rotation, revocation, discovery, owner domains, delegation grants (with grant revocation and use limits), model provenance, human approvals and signed acceptance
 13. Verification procedure
 14. Error codes
 15. Security considerations
@@ -2885,11 +2885,108 @@ grant. It does not show that a person, rather than software holding that key,
 approved it: that depends on how the issuer key is held (for example a passkey
 or hardware key behind single sign-on). For a sign-off on one specific action,
 use a human approval (Section 12.10). It does not stop the issuer from
-granting too much. Caveats that need shared state, such as a total spend over
-many calls or a use count, are not in this draft.
+granting too much. Caveats that need state kept by the receiver (a use count,
+a total spend) are in Section 12.8.2.
 
 Archive checks (Section 11.4) use the trusted time of the message as the
 checking time.
+
+#### 12.8.1 Grant revocation (draft)
+
+A grant ends at its `expires_at`. Its issuer can also end it earlier, for
+every receiver at once, without revoking or rotating any key: the issuer signs
+a revocation and sends it to a registry, and receivers in any organization ask
+the registry for the grant's status before they act. Revoking a key (Section
+12.4) still ends every grant that key issued.
+
+**Revocation.** A JSON object signed by the grant's `issuer`:
+
+```json
+{
+  "vernot_grant_revocation": 1,
+  "issuer": "<key_id of the grant's issuer>",
+  "grant_id": "<the grant's id>",
+  "signed_at": "2027-01-15T14:05:00.000Z",
+  "reason_sha256": "<SHA256 hex of a note, optional>",
+  "sig": "<base64url>"
+}
+```
+
+`sig` is the issuer's signature over the UTF-8 JCS text of every other member,
+with context `vernot-grant-revocation-v1`, made as for grants. No other members
+are allowed. A grant is named by the pair (`issuer`, `grant_id`): a revocation
+signed by any other key does not affect it, so one party cannot revoke another
+party's grants by reusing their ids. A registry MUST accept a revocation only
+if it is well formed, `issuer` resolves to a record whose public key hashes to
+it, and `sig` verifies. The key's status does not matter: a revocation only
+takes authority away. The first accepted revocation of a pair is final; its
+time of record is the registry's own time, not `signed_at`. A registry MAY limit how
+many new pairs one issuer key records in a period, since anyone can sign
+revocations of made-up ids with their own key; it MUST still answer a
+revocation of a pair it already holds. The reference registry records at most
+1,000 new pairs per issuer key in any 24 hours and answers 429
+`revocation_limit` past that; to end every grant a key issued at once, revoke
+the key (Section 12.4).
+
+**Status.** The reference registry answers
+`GET /api/vernot/grant-revocations/<issuer>/<grant_id>` with
+`{ "status": S, "issued_at": T, "signature": G }`, where `S` is
+`{ "issuer", "grant_id", "revoked": true | false }` plus `revoked_at` when
+revoked, and `G` is base64url of `ML-DSA-44.Sign(registry_sk, UTF8(JCS({"status":
+S, "issued_at": T})), ctx = UTF8("vernot-grant-status-v1"))`. A client pins the
+registry key, checks that `S` names the pair it asked about, and treats an
+answer that fails any check as `unavailable`. A `revoked` answer stays true
+forever. An `active` answer MUST NOT be used once `T` is more than 5 minutes
+old, or more than 30 seconds in the future.
+
+**Checking.** A receiver configured with a status source checks every grant
+of the chain after steps 1 to 8 of Section 12.8 pass: a revoked grant fails
+with `delegation_revoked`, and a source that cannot answer gives
+`unavailable` (fail closed). Without a status source a receiver relies on
+`expires_at` and key revocation alone, so grants SHOULD stay short.
+
+**`live_status` caveat.** `{ "type": "live_status" }`, with no other members,
+makes a status check mandatory for the chain that carries it: a receiver with
+no status source fails it as `delegation_caveat_unknown`, and a receiver with
+one MUST use, for every grant of that chain, an `active` answer issued no more
+than 5 seconds before the check. Issuers SHOULD use it for grants that move
+money or that cannot be undone.
+
+#### 12.8.2 Use limits: `once` and `budget` (draft)
+
+Every caveat of Section 12.8 is judged from one message alone, so a `max` of
+5,000 lets an agent send ten requests of 4,900 each within the grant's window.
+Two caveats limit use across messages. Each one is judged by a receiver that
+keeps a ledger: a store of the uses it has accepted under each grant.
+
+| `type` | Members | Holds when |
+| --- | --- | --- |
+| `once` | none | the receiver has not yet accepted an action under this caveat |
+| `budget` | `field`, `value` (number, at least 0) | the field is a number from 0 to `value`, and the sum of that field over the actions the receiver has accepted under this caveat, this one included, is at most `value` |
+
+The ledger key of a caveat is the SHA-256 (hex) of the grant's signed text
+(the UTF-8 JCS text of every member except `sig`, as signed) followed by `:`
+and the caveat's index in `caveats`, so every grant of a chain that sets a
+budget keeps its own count, and actions taken by a sub-agent through a child
+grant count against the parent's budget. It is not the grant's hash (as in
+`parent`): that covers `sig`, and one signature has more than one base64url
+spelling (a decoder ignores the unused low bits of the last character), so a
+key over `sig` would let the grant's subject start a fresh count by
+re-spelling it. A receiver:
+
+- judges every other step of Sections 12.8 and 12.8.1 first, then records the
+  uses of the action in one atomic step: either every `once` and `budget`
+  caveat of the chain holds and all of them are recorded, or the action fails
+  with `delegation_exhausted` and none is recorded;
+- fails a chain with `once` or `budget` as `delegation_caveat_unknown` if it
+  keeps no ledger, and reports `unavailable` if its ledger cannot be reached;
+- MAY forget a ledger entry once the grant's `expires_at` has passed.
+
+Counts are per receiver, not global. A grant with a `budget` SHOULD also carry
+a `to` caveat naming one receiver key (or the keys of one gateway that shares
+its ledger), so the budget cannot be spent once at each of several receivers.
+An archive check (Section 11.4) cannot rebuild the ledger as it was, so it
+treats `once` and `budget` as holding and judges the rest.
 
 ### 12.9 Model provenance (draft)
 
@@ -3138,6 +3235,57 @@ unaffected.
 
 Test vectors: `test-vectors/vernot-norm.json`.
 
+### 12.12 Signed acceptance (draft)
+
+A signed message proves who asked. A signed acceptance proves who answered,
+and to exactly what: the receiver signs an ordinary message of its own that
+binds the message it accepted or rejected. When both are stamped (Section
+10.4, blind or not), each party holds a record that neither can change of who
+asked, under which grant, and who accepted, and the log never sees either
+text.
+
+The reply carries, in signed metadata under the literal key `vernot.accepts`,
+the JCS text of:
+
+```json
+{
+  "v": 1,
+  "wire_sha256": "<SHA256 hex of the accepted message's wire>",
+  "signer": "<key_id that signed the accepted message>",
+  "message_id": "<the accepted message's id>",
+  "decision": "accepted",
+  "receipt": "<stamp receipt id of the accepted message, optional>"
+}
+```
+
+| Member | Rules |
+| --- | --- |
+| `v` | The number `1`. |
+| `wire_sha256` | 64 lowercase hex. SHA-256 of the binary wire (Sections 7 to 9), or of the UTF-8 JCS text of an SJ1 envelope (Section 6.6), exactly as received. |
+| `signer` | 64 lowercase hex. |
+| `message_id` | 1 to 128 characters. Informational: `wire_sha256` is what binds. |
+| `decision` | `accepted` or `rejected`. |
+| `receipt` | Optional, 1 to 128 characters. Links the two stamp records. |
+
+No other members are allowed, and the value MUST be exactly the JCS text of
+the object. The reply SHOULD also carry `in_reply_to` set to the accepted
+message's id, and MAY use any message type (for example `deal_accept` or
+`deal_reject` from the commerce codebook, Section 5.1).
+
+**Checking.** A party that holds both messages verifies each one (Section 13),
+then parses the value (`acceptance_invalid` if it breaks a rule above) and
+checks that `wire_sha256` is the hash of the accepted message's wire and that
+`signer`, and `decision` if it expects one, are what it expects
+(`acceptance_mismatch`). Anyone who has seen a message can sign an acceptance
+of it, so the value alone does not say who accepted: a party that relies on an
+acceptance as coming from a given receiver MUST also check that the reply was
+signed by that receiver's key (normally the key the accepted message was
+addressed to), and fails it as `acceptance_mismatch` otherwise.
+
+An acceptance shows that the reply's key signed it. Like a grant, it does not
+show that a person read the message; for a person's sign-off use a human
+approval (Section 12.10).
+
 ## 13. Verification procedure
 
 A verifier that receives bytes `w` MUST take these steps in this order,
@@ -3255,6 +3403,8 @@ is presented as plain VERNOT-J or VERNOT-N.
 | `delegation_scope` | A grant's scope does not allow the action (Section 12.8) |
 | `delegation_caveat` | A caveat does not hold for the action (Section 12.8) |
 | `delegation_caveat_unknown` | A caveat type the verifier does not implement, or a malformed caveat (Section 12.8) |
+| `delegation_revoked` | The issuer revoked a grant of the chain (Section 12.8.1) |
+| `delegation_exhausted` | A `once` caveat was already used, or a `budget` caveat would be passed (Section 12.8.2) |
 | `provenance_required` | The receiver requires a model record and the message has none (Section 12.9) |
 | `provenance_invalid` | The `vernot.model` value is not a valid record in JCS form (Section 12.9) |
 | `provenance_mismatch` | The model record differs from what the receiver expects (Section 12.9) |
@@ -3263,6 +3413,8 @@ is presented as plain VERNOT-J or VERNOT-N.
 | `approval_signature` | An approval's signature does not verify (Section 12.10) |
 | `approval_expired` | An approval was signed in the future, or the action runs at or after its `expires_at` (Section 12.10) |
 | `approval_mismatch` | An approval names another agent, action, target, decision or trail than the verifier expects (Section 12.10) |
+| `acceptance_invalid` | A `vernot.accepts` value breaks a rule of Section 12.12, or the reply has none |
+| `acceptance_mismatch` | An acceptance binds another message, signer or decision than the verifier expects (Section 12.12) |
 
 Errors are local results; this version defines no wire form for them. The
 `error` message type carries an application error between agents and its body
@@ -3635,7 +3787,7 @@ This section follows [RFC7942] and will be removed before publication.
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.4.0.
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.5.0.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
   18). Internal review and several rounds of blind review; no independent
   audit yet. Witness cosigning was tested against a running `litewitness`
@@ -3653,7 +3805,7 @@ This section follows [RFC7942] and will be removed before publication.
   VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the `slh` extra), SJ1, the JSON envelope, the replay store,
   the MCP and A2A bindings (including streaming), BQE suites `0x03` and
   `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.4.0.
+  provenance and human approvals. Published as PyPI `vernot` 0.5.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites

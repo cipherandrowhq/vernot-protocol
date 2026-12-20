@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Prove o que foi dito: carimbe gravações de chamadas, transcrições e mensagens",
+  "seoTitle": "Carimbe gravações e transcrições de chamadas para resolver disputas",
+  "description": "Quando um cliente diz \"você me disse X\", um log que você pode editar não resolve nada. Carimbe a transcrição, a gravação ou a mensagem ao capturá-las e mostre depois que sua cópia é o original intacto.",
+  "summary": "Um pacote assinado por chamada ou registro, carimbado às cegas. Você escolhe quanto carimbar: só chamadas de ferramentas, a conversa ou tudo.",
+  "tldr": "<p>Calcule o hash de cada arquivo do seu lado, liste os hashes numa mensagem assinada com a chave ML-DSA-44 do seu agente e carimbe-a às cegas: um recibo por pacote, e a VERNOT Cloud nunca vê um arquivo nem o nome dele. Depois, calcule de novo o hash dos arquivos guardados e confira a assinatura e o recibo offline. Isso mostra que a cópia não mudou desde o recibo. Não mostra que a transcrição está certa.</p>",
+  "body": "\n<h2>Por que um log comum não basta?</h2>\n<p>Quando um cliente contesta uma chamada, sua transcrição é só a sua palavra. Você poderia tê-la editado, e o cliente sabe disso. Um registro que alguém de fora da sua empresa possa conferir precisa de duas coisas: uma assinatura que mostre quem o guardou e um horário vindo de alguém que não seja você.</p>\n\n<h2>O que um carimbo acrescenta?</h2>\n<p>Seu agente assina uma lista dos hashes SHA-256 dos arquivos com a chave ML-DSA-44 dele, e a VERNOT Cloud registra essa lista assinada na primeira vez que a vê. Mude um byte da transcrição e o hash dela deixa de bater. Coloque uma data anterior e o horário do recibo entrega.</p>\n\n<h2>O que a VERNOT Cloud vê?</h2>\n<p>Um ID de chave, um resumo e uma assinatura. O carimbo é cego: nenhuma gravação, nenhuma transcrição, nenhum nome de arquivo, nenhum hash de arquivo. O pacote que lista nomes e hashes fica com você.</p>\n\n<h2>Quanto é carimbado?</h2>\n<p>Você escolhe. O padrão são chamadas de ferramentas, resultados e aprovações, como antes. <code>conversation</code> acrescenta falas, faladas ou digitadas, e transcrições. <code>everything</code> acrescenta gravações e qualquer arquivo. Um pacote é um recibo, não importa quantos arquivos liste.</p>\n\n<h2>O que ele não prova?</h2>\n<p>Que a transcrição bate com o áudio, que o reconhecimento de fala acertou ou que nada mais foi dito. E um arquivo carimbado tarde só mostra que existia naquele momento, então carimbe quando o registro for capturado.</p>\n<p class=\"next\"><a href=\"/records.html\">Próximo: o guia →</a></p>",
+  "faq": [
+    [
+      "Quais registros podem ser carimbados?",
+      "Qualquer arquivo ou texto: gravações de chamadas, transcrições, mensagens de texto, notas de CRM, logs de agentes."
+    ],
+    [
+      "Preciso carimbar tudo?",
+      "Não. O escopo padrão carimba só chamadas de ferramentas, como antes. conversation acrescenta falas e transcrições; everything acrescenta gravações e arquivos."
+    ]
+  ]
+}

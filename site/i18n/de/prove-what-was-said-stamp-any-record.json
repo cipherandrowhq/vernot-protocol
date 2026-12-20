@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Belegen, was gesagt wurde: Anrufaufnahmen, Transkripte und Textnachrichten stempeln",
+  "seoTitle": "Anrufaufnahmen und Transkripte stempeln, um Streitfälle zu klären",
+  "description": "Sagt ein Kunde „Sie haben mir X gesagt“, klärt ein Log, das Sie ändern können, nichts. Stempeln Sie Transkript, Aufnahme oder Nachricht beim Erfassen und zeigen Sie später, dass Ihre Kopie das unveränderte Original ist.",
+  "summary": "Ein signiertes Bündel pro Anruf oder Datensatz, blind gestempelt. Sie wählen, wie viel gestempelt wird: nur Tool-Aufrufe, das Gespräch oder alles.",
+  "tldr": "<p>Hashen Sie jede Datei auf Ihrer Seite, listen Sie die Hashes in einer Nachricht auf, die mit dem ML-DSA-44-Schlüssel Ihres Agenten signiert ist, und stempeln Sie sie blind: ein Beleg pro Bündel, und VERNOT Cloud sieht nie eine Datei oder ihren Namen. Später hashen Sie die aufbewahrten Dateien erneut und prüfen Signatur und Quittung offline. Das zeigt, dass die Kopie seit dem Belege unverändert ist. Es zeigt nicht, dass das Transkript stimmt.</p>",
+  "body": "\n<h2>Warum reicht ein normales Log nicht?</h2>\n<p>Bestreitet ein Kunde einen Anruf, steht Ihr Transkript für Ihr eigenes Wort. Sie hätten es ändern können, und der Kunde weiß das. Ein Datensatz, den jemand außerhalb Ihres Unternehmens prüfen kann, braucht zwei Dinge: eine Signatur, die zeigt, wer ihn geführt hat, und eine Zeit von jemand anderem als Ihnen.</p>\n\n<h2>Was bringt ein Stempel?</h2>\n<p>Ihr Agent signiert eine Liste der SHA-256-Hashes der Dateien mit seinem ML-DSA-44-Schlüssel, und VERNOT Cloud protokolliert diese signierte Liste, wenn es sie zum ersten Mal sieht. Ändern Sie ein Byte des Transkripts, passt sein Hash nicht mehr. Datieren Sie es zurück, verrät es die Zeit der Quittung.</p>\n\n<h2>Was sieht VERNOT Cloud?</h2>\n<p>Eine Schlüssel-ID, einen Digest und eine Signatur. Der Stempel ist blind: keine Aufnahme, kein Transkript, kein Dateiname, kein Datei-Hash. Das Bündel mit Namen und Hashes bleibt bei Ihnen.</p>\n\n<h2>Wie viel wird gestempelt?</h2>\n<p>Sie entscheiden. Standard sind Tool-Aufrufe, Ergebnisse und Genehmigungen, wie bisher. <code>conversation</code> fügt gesprochene oder getippte Gesprächsbeiträge und Transkripte hinzu. <code>everything</code> fügt Aufnahmen und beliebige Dateien hinzu. Ein Bündel ist ein Beleg, egal wie viele Dateien es auflistet.</p>\n\n<h2>Was belegt er nicht?</h2>\n<p>Dass das Transkript zur Aufnahme passt, dass die Spracherkennung richtig lag oder dass nichts anderes gesagt wurde. Und eine spät gestempelte Datei zeigt nur, dass sie zu diesem Zeitpunkt existierte, also stempeln Sie beim Erfassen.</p>\n<p class=\"next\"><a href=\"/records.html\">Weiter: der Leitfaden →</a></p>",
+  "faq": [
+    [
+      "Welche Datensätze lassen sich stempeln?",
+      "Jede Datei und jeder Text: Anrufaufnahmen, Transkripte, Textnachrichten, CRM-Notizen, Agenten-Logs."
+    ],
+    [
+      "Muss ich alles stempeln?",
+      "Nein. Der Standardumfang stempelt nur Tool-Aufrufe, wie bisher. conversation fügt Gesprächsbeiträge und Transkripte hinzu; everything fügt Aufnahmen und Dateien hinzu."
+    ]
+  ]
+}

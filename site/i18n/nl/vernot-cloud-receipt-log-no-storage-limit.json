@@ -1,5 +1,5 @@
 {
-  "src": "3f54f2c22f65",
+  "src": "44f6dc5858f4",
   "title": "Geen opslaglimiet meer op het receipt-log",
   "seoTitle": "VERNOT Cloud receipt-log: geen opslagplafond, receipts minstens 7 jaar bewaard",
   "description": "Het receipt-log van VERNOT Cloud heeft geen opslagplafond meer. Receipts en hun bewijzen blijven werken en worden minstens 7 jaar bewaard. Hetzelfde bericht binnen 7 dagen opnieuw geeft hetzelfde receipt en wordt niet gefactureerd.",
@@ -17,7 +17,7 @@
     ],
     [
       "Wat gebeurt er als ik hetzelfde bericht twee keer stuur?",
-      "Binnen 7 dagen krijgt u hetzelfde receipt terug en wordt het niet gefactureerd. Daarna is het een nieuwe stempel."
+      "Binnen 7 dagen krijgt u hetzelfde receipt terug en wordt het niet gefactureerd. Daarna is het een nieuwe ontvangstbewijs."
     ]
   ]
 }

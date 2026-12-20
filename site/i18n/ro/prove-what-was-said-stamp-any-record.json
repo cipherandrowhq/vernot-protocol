@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Dovediți ce s-a spus: ștampilați înregistrări de apeluri, transcrieri și mesaje",
+  "seoTitle": "Ștampilați înregistrări de apeluri și transcrieri pentru a rezolva disputele",
+  "description": "Când un client spune „mi-ați spus X”, un jurnal pe care îl puteți modifica nu rezolvă nimic. Ștampilați transcrierea, înregistrarea sau mesajul la captură și arătați apoi că copia dvs. este originalul neatins.",
+  "summary": "Un pachet semnat pe apel sau înregistrare, ștampilat orb. Alegeți cât se ștampilează: doar apelurile de unelte, conversația sau totul.",
+  "tldr": "<p>Calculați hash-ul fiecărui fișier la dvs., listați hash-urile într-un mesaj semnat cu cheia ML-DSA-44 a agentului și ștampilați-l orb: o chitanță pe pachet, iar VERNOT Cloud nu vede niciodată un fișier sau numele lui. Mai târziu, recalculați hash-urile fișierelor păstrate și verificați semnătura și chitanța offline. Asta arată că, de la ștampilare, copia nu s-a schimbat. Nu arată că transcrierea este corectă.</p>",
+  "body": "\n<h2>De ce nu ajunge un jurnal obișnuit?</h2>\n<p>Când un client contestă un apel, transcrierea dvs. este doar cuvântul dvs. Ați fi putut s-o modificați, iar clientul știe asta. O înregistrare pe care o poate verifica cineva din afara firmei are nevoie de două lucruri: o semnătură care arată cine a păstrat-o și un timp dat de altcineva decât dvs.</p>\n\n<h2>Ce adaugă o ștampilă?</h2>\n<p>Agentul dvs. semnează cu cheia ML-DSA-44 o listă cu hash-urile SHA-256 ale fișierelor, iar VERNOT Cloud înregistrează lista semnată când o vede prima dată. Schimbați un octet din transcriere și hash-ul nu mai corespunde. Antedatați-o și timpul chitanței vă trădează.</p>\n\n<h2>Ce vede VERNOT Cloud?</h2>\n<p>Un id de cheie, un digest și o semnătură. Ștampila este oarbă: nicio înregistrare, nicio transcriere, niciun nume de fișier, niciun hash de fișier. Pachetul cu nume și hash-uri rămâne la dvs.</p>\n\n<h2>Cât se ștampilează?</h2>\n<p>Alegeți dvs. Implicit sunt apelurile de unelte, rezultatele și aprobările, ca înainte. <code>conversation</code> adaugă replicile vorbite sau scrise și transcrierile. <code>everything</code> adaugă înregistrările și orice fișier. Un pachet înseamnă o chitanță, oricâte fișiere ar lista.</p>\n\n<h2>Ce nu dovedește?</h2>\n<p>Că transcrierea corespunde sunetului, că recunoașterea vocală a fost corectă sau că nu s-a spus nimic altceva. Iar un fișier ștampilat târziu arată doar că exista atunci, așa că ștampilați la captură.</p>\n<p class=\"next\"><a href=\"/records.html\">Mai departe: ghidul →</a></p>",
+  "faq": [
+    [
+      "Ce înregistrări se pot ștampila?",
+      "Orice fișier sau text: înregistrări de apeluri, transcrieri, mesaje text, note CRM, jurnale de agent."
+    ],
+    [
+      "Trebuie să ștampilez totul?",
+      "Nu. Domeniul implicit ștampilează doar apelurile de unelte, ca înainte. conversation adaugă replicile și transcrierile; everything adaugă înregistrările și fișierele."
+    ]
+  ]
+}

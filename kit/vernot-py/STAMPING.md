@@ -7,8 +7,8 @@ hosted VERNOT Cloud service, which needs an API key.
 VERNOT Cloud opens in Q1 2027. Until then you can ask for a free sandbox key: join the early
 access list at https://cipherandrow.com/early-access.html?want=sandbox and tick the sandbox box. Once
 approved, we email you a sign-in link and you create the key yourself in the dashboard. A
-sandbox key allows 1,000 stamps a month (10 a minute, hard stop) for 60 days; after that,
-stamping stops and signing and verifying keep working. The 2,500 free stamps a month on the
+sandbox key allows 1,000 receipts a month (10 a minute, hard stop) for 60 days; after that,
+stamping stops and signing and verifying keep working. The 2,500 free receipts a month on the
 pricing page is the planned free tier once Cloud opens, not the sandbox.
 
 ## Stamp trail records
@@ -28,7 +28,7 @@ returns how many are still pending. Stamps that can never get a receipt (refused
 full) are counted in `stats()["dropped"]` and passed to `on_error`.
 
 `SessionStamper(v, stamper=...)` stamps only a session's start and its signed end. `add()` hash chains
-each message locally; the closing message names the count and the chain head, so two stamps cover
+each message locally; the closing message names the count and the chain head, so two receipts cover
 the session. `verify_session(proof, messages, peers, receipt_resolver=..., receipt_logs=...)` fails if a
 message was changed, removed, added or reordered. For trails, `stamp="ends"` stamps only the first
 record and the closing record (`seal()`), and `verify_trail(..., require_stamped_ends=True)` checks both.

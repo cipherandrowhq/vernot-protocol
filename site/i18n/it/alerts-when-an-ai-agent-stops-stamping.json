@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Ricevi un avviso quando un agente IA smette di timbrare",
   "seoTitle": "Avvisi quando un agente IA smette di firmare o timbrare | VERNOT Cloud",
   "description": "VERNOT Cloud mostra ogni chiave API, gateway e destinazione SIEM con il suo stato e ti avvisa via e-mail, webhook, Slack o SIEM quando una tace, fallisce o sta per scadere.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Su quali problemi avvisa?",
-      "Una chiave che ha timbrato tace per un numero di ore impostato, i timbri rifiutati di una chiave superano una percentuale impostata delle ultime due ore (con almeno 20 timbri), una chiave scade entro un numero di giorni impostato o è già scaduta, l'ultima consegna al SIEM è fallita, e un gateway dei controlli agente non invia report da un numero di ore impostato. Ognuno ha un interruttore e una soglia."
+      "Una chiave che ha timbrato tace per un numero di ore impostato, le ricevute rifiutati di una chiave superano una percentuale impostata delle ultime due ore (con almeno 20 ricevute), una chiave scade entro un numero di giorni impostato o è già scaduta, l'ultima consegna al SIEM è fallita, e un gateway dei controlli agente non invia report da un numero di ore impostato. Ognuno ha un interruttore e una soglia."
     ],
     [
       "È in tempo reale?",

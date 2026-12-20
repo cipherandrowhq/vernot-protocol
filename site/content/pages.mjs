@@ -23,11 +23,11 @@ import { industries } from "./industries.mjs";
 import { handoffs } from "./handoffs.mjs";
 import { gateway } from "./gateway.mjs";
 import { agentSetup } from "./agent-setup.mjs";
-import { competitors } from "./competitors.mjs";
 import { whatsNew } from "./whats-new.mjs";
 import { standards } from "./standards.mjs";
 import { vercelAiSdk } from "./vercel-ai-sdk.mjs";
 import { claudeOtel } from "./claude-otel.mjs";
+import { claudePage } from "./claude.mjs";
 import { twilioGuide } from "./twilio.mjs";
 import { recordsGuide, RECORDS_ON } from "./records.mjs";
 // The receipt link page (/r/): on unless RECEIPT_LINKS=0 (content/receipt-link.mjs).
@@ -192,7 +192,7 @@ ${HOME_IND.map(([k, , t, d], i) => `<div class="hm-ind" role="tabpanel" id="hp-$
 ${foldExplorer(explorer)}
 </div>
 
-${foldLevels(levels({ cloud: SITE.cloud + "/pricing.html", band: "hm-band bk-levels" }))}
+${foldLevels(levels({ cloud: SITE.cloud + "/", band: "hm-band bk-levels" }))}
 
 <section class="bk-fit" id="fit"><div class="wrap narrowish">
 <h2>Where VERNOT fits</h2>
@@ -207,9 +207,9 @@ ${fold("Show the full table", cmpTable())}
 <ol class="bk-stacks">
 <li><span class="bk-tower" aria-hidden="true"><i></i></span><h3>Sign and check</h3><p>SDKs, spec, checker and test vectors. Apache 2.0, no cap.</p><b>Free, always</b></li>
 <li><span class="bk-tower" aria-hidden="true"><i></i><i></i></span><h3>Your own registry</h3><p>Publish keys and keep receipts on your own servers. Conformance is passing the <a href="/test-vectors.html">test vectors</a>.</p><b>Free, on your servers</b></li>
-<li class="w"><span class="bk-tower" aria-hidden="true"><i></i><i></i><i class="g"></i></span><h3>An outside witness</h3><p><a href="${SITE.cloud}/">VERNOT Cloud</a> stamps when it first saw each message and keeps receipts 7 years.</p><b>${n(PRICE.free)} stamps a month free</b></li>
+<li class="w"><span class="bk-tower" aria-hidden="true"><i></i><i></i><i class="g"></i></span><h3>An outside witness</h3><p><a href="${SITE.cloud}/">VERNOT Cloud</a> stamps when it first saw each message and keeps receipts 7 years.</p><b>Optional, hosted</b></li>
 </ol>
-<p class="small">${SITE.cloudOpen ? "" : `VERNOT Cloud opens in ${SITE.cloudOpens}; a free sandbox key is available on request. `}Works with ${WORKS.map(([nm, , h]) => `<a href="${h}">${nm}</a>`).join(", ")}. <a href="/extensions.html">Status of each</a>.${SITE.repo ? ` Source on <a href="${SITE.repo}">GitHub</a>.` : ""}</p>
+<p class="small">Works with ${WORKS.map(([nm, , h]) => `<a href="${h}">${nm}</a>`).join(", ")}. <a href="/extensions.html">Status of each</a>.${SITE.repo ? ` Source on <a href="${SITE.repo}">GitHub</a>.` : ""}</p>
 <details class="fold hm-ocf" data-fold><summary class="hm-oc-h">What is open, and what is VERNOT Cloud</summary>
 <div class="scroll"><table>
 <thead><tr><th></th><th>Open, Apache 2.0</th><th>VERNOT Cloud (Cipher &amp; Row, hosted)</th></tr></thead>
@@ -217,7 +217,6 @@ ${fold("Show the full table", cmpTable())}
 <tr><th scope="row">What it is</th><td>The spec, TypeScript and Python SDKs, MCP server, test vectors and checker. Signing, checking, batches and streams.</td><td>A key registry, stamps with the time VERNOT Cloud first saw each message, a receipt log kept 7 years, and optional message scoring.</td></tr>
 <tr><th scope="row">Where it runs</th><td>On your machines. No account, no network call to us, no cap.</td><td>On ours.</td></tr>
 <tr><th scope="row">Do you need it to check a message?</th><td>Yes, and it is all you need. A stamp or receipt can also be checked offline.</td><td>No. It adds a third party for when someone else will need proof.</td></tr>
-<tr><th scope="row">Price</th><td>Free</td><td>Registry lookups and the revocation feed are free. ${n(PRICE.free)} stamps a month are free, then paid.</td></tr>
 <tr><th scope="row">Run your own instead?</th><td colspan="2">Yes. Anyone can run a key registry or a receipt log, and conformance is passing the test vectors. Cloud is one option, not part of the protocol.</td></tr>
 </tbody></table></div>
 </details>
@@ -686,9 +685,9 @@ r = v.verify(incoming, from_=dock_agent.key_id)
 <tbody>
 <tr><td>Web <a href="/checker.html">checker</a>: verify a signed message or receipt in your browser</td><td>${live}</td></tr>
 <tr><td><a href="/blog/sign-ai-agent-messages-ml-dsa.html">ML-DSA tutorial</a> with <code>@noble/post-quantum</code></td><td>${live}</td></tr>
-<tr><td><a href="/signed-webhooks.html">Signed webhook</a> verifiers for Node, Python and Go</td><td>${planned}</td></tr>
+<tr><td><a href="/signed-webhooks.html">Signed webhook</a> senders and verifiers for Node, Python and Go</td><td>${live}</td></tr>
 <tr><td>x402 <code>request-receipt</code> extension (draft): the agent signs the request it pays for, the server signs what it delivered</td><td>${planned}</td></tr>
-<tr><td>A stand alone conformance CLI</td><td>${planned}</td></tr>
+<tr><td>A <a href="/blog/vernot-conformance-suite-test-your-implementation.html">conformance suite</a> you run against your own implementation</td><td>${live}</td></tr>
 </tbody></table></div>
 <h2 id="claude-agents">Claude Managed Agents</h2>
 <p>Give the agent a custom tool, and have your own code call the MCP server through <code>withVernot</code>. The agent then sees only results that verified. Pointing the agent's MCP server setting straight at a URL works, but nothing on that path is signed or checked.</p>
@@ -718,7 +717,7 @@ export const security = {
 <table><thead><tr><th>Today</th><th>Roadmap (not built)</th></tr></thead><tbody>
 <tr><td>ML-DSA-44 by default; optional ML-DSA-65 and ML-DSA-87 keys (spec 8.8)</td><td>ML-DSA-65 plus Ed25519 composite (planned in spec 18)</td></tr>
 <tr><td>Optional ML-DSA-44 plus Ed25519 pair (spec 8.5)</td><td></td></tr>
-<tr><td>Optional SLH-DSA-SHAKE-128f key (FIPS 205, spec 8.9) in the TypeScript and Python SDKs from the release after 0.3.0: a hash-based backup, category 1, 17,088-byte signatures</td><td>SLH-DSA in the hosted registry, receipts and the browser checker; dual-signed log checkpoints</td></tr>
+<tr><td>Optional SLH-DSA-SHAKE-128f key (FIPS 205, spec 8.9) in the TypeScript and Python SDKs since 0.4.0: a hash-based backup, category 1, 17,088-byte signatures</td><td>SLH-DSA in the hosted registry, receipts and the browser checker; dual-signed log checkpoints</td></tr>
 <tr><td>Encryption with X-Wing (X25519 with ML-KEM-768)</td><td>ML-KEM-1024 option</td></tr>
 <tr><td>Merkle receipt log with signed checkpoints, anchored hourly to public timestamp services</td><td>Re-attesting old receipts under a new scheme before any break</td></tr>
 <tr><td>AWS KMS signing for ML-DSA-44 in the SDK; Cloud's own keys sit in AWS KMS</td><td></td></tr>
@@ -755,11 +754,11 @@ ${GROUPS.map(g => `<h2 id="${gid(g)}">${g}</h2>${faqBlock(PROTO.filter(f => f.gr
 
 // Docs sidebar, in reading order.
 export const SIDE = [
-  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new in 0.2.0"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
+  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
   ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(process.env.TWILIO_PAGE === "1" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
-  ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ["/how-vernot-compares.html", "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
+  ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], [`${SITE.cloud}/how-vernot-compares.html`, "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), security, faqPage, help, competitors, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, claudePage, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

@@ -12,6 +12,15 @@ your sandbox account.
 You need: an Apple Silicon Mac with OrbStack (or Docker Desktop), Node 22, `git`, `openssl`, and
 this repository (`npm ci` at its root).
 
+Using Colima instead (Homebrew)? Two things trip it up:
+
+- The build stops with `failed to parse platform` or `invalid OS component`: Docker has no BuildKit.
+  Run `brew install docker-buildx`, then add
+  `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`.
+- `keys/` stays empty, or you get `permission denied`: Colima cannot write to that folder. Start
+  Colima with it as a writable mount (`colima start --mount "$PWD:w"`), or keep keys and configs in
+  Docker volumes (`-v vernot-keys:/keys`) and copy files in with `docker cp`.
+
 ## Part 1: the pilot checks, local only
 
 ```bash
@@ -225,8 +234,8 @@ Then by hand:
 - When B refuses, A answers its caller `502` with `error: "peer_refused"` and B's reason
   (`key_unknown`, `replay`, `binding_mismatch`).
 - A sandbox stamps up to 10 messages a minute and 1,000 a month, with a hard stop, and is open for
-  60 days. This is the sandbox, not the free plan (2,500 stamps a month once VERNOT Cloud opens).
-  Each call through a pair is two signed messages (request and reply), so about two stamps per call;
+  60 days. This is the sandbox, not the free plan (2,500 receipts a month once VERNOT Cloud opens).
+  Each call through a pair is two signed messages (request and reply), so about two receipts per call;
   past the rate, best_effort queues and required answers 502.
 - The dashboard shows stamps, receipts and registered keys for this gateway. Gateway health charts
   (refusals, queue depth, per route counts) need the agent controls sidecar, which reports to Cloud.

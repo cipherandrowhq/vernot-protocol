@@ -1,6 +1,6 @@
 // How a receiver finds and trusts a sender's public key. Every claim here must match the spec
 // (sections 12.1 to 12.7) and the reference code (src/vernot/ownerDomain.ts, verifier.ts). Planned items say so.
-import { SITE } from "./site.mjs";
+import { SITE, OPEN_AS } from "./site.mjs";
 
 export const keysPage = {
   path: "keys.html", side: true,
@@ -56,7 +56,7 @@ if (o.owner_verified) { /* this key is listed by example.com */ }</code></pre>
 <li>an answer is a record signed with ML-DSA-44 by the registry, which the verifier refuses if the signature is wrong, the key id does not match, or the record is over 5 minutes old;</li>
 <li>every revocation is published in an append only feed (an RFC 9162 Merkle log with signed checkpoints), so offline and archive verifiers can catch up and check that nothing was dropped.</li>
 </ul>
-<p>How a verifier finds and authenticates a registry is its own choice: the verifier pins the registry's public key, the same way it pins any other key. The spec does not name one central registry, and none is needed to use VERNOT. The hosted registry from Cipher &amp; Row is part of VERNOT Cloud${SITE.cloudOpen ? ", which is open for sign up" : `, which is on a waitlist and opens in ${SITE.cloudOpens}`}. Anyone can run a registry that follows the spec.</p>
+<p>How a verifier finds and authenticates a registry is its own choice: the verifier pins the registry's public key, the same way it pins any other key. The spec does not name one central registry, and none is needed to use VERNOT. The hosted registry from Cipher &amp; Row is part of VERNOT Cloud${SITE.cloudOpen ? `, which is ${OPEN_AS} for sign up` : `, which is on a waitlist and opens in ${SITE.cloudOpens}`}. Anyone can run a registry that follows the spec.</p>
 
 <h2 id="discovery">MCP and A2A discovery</h2>
 <p>An agent can publish a key document: as the MCP resource <code>vernot://keys/public</code>, or in its A2A Agent Card under the extension <code>urn:vernot:ext:keys:v1</code>. A receiver checks that each <code>key_id</code> equals the SHA-256 of its public key. It still treats the key as unknown until a source above confirms it, because a key that travels on the same channel as the message can be the attacker's. An Agent Card signed with an ML-DSA-44 key the receiver already trusts for that agent is one such source.</p>

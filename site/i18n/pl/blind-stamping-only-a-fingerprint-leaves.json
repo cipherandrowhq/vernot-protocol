@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Stemplowanie ślepe: czas stempla bez wysyłania wiadomości",
   "seoTitle": "Stemplowanie ślepe dla wiadomości agentów AI: z Twojej sieci wychodzi tylko odcisk",
   "description": "Przy stemplowaniu ślepym z Twojej sieci wychodzą tylko identyfikator klucza, 64-bajtowy skrót ML-DSA i podpis. Co stempel nadal dowodzi, a czego nie może sprawdzić.",
@@ -21,7 +21,7 @@
     ],
     [
       "Czy stemplowanie ślepe kosztuje więcej?",
-      "Nie. Stemple ślepe i pełne liczą się tak samo do limitu stempli, w każdym planie. Tryb ślepy jest też domyślny od SDK 0.2.0: nowe konto przyjmuje tylko ślepe stemple, dopóki jego właściciel nie włączy pełnych stempli."
+      "Nie. Potwierdzenia ślepe i pełne liczą się tak samo do limitu potwierdzeń, w każdym planie. Tryb ślepy jest też domyślny od SDK 0.2.0: nowe konto przyjmuje tylko ślepe potwierdzenia, dopóki jego właściciel nie włączy pełnych potwierdzeń."
     ]
   ]
 }

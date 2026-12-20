@@ -1,0 +1,28 @@
+{
+  "_comment": "One source for VERNOT Cloud access terms. The worker (sandbox.ts, routes.ts, agentDrafts.ts) and both sites (site/vernot, site/cipherandrow) read this file. Change a number here and every page, email and API answer follows. Prices stay in usage.ts STAMP_PRICE and site PRICE.",
+  "stage": "early beta",
+  "api_url": "https://api.vernot.dev",
+  "dashboard_url": "https://dash.vernot.dev/account",
+  "free_plan": {
+    "stamps_a_month": 2500,
+    "card": false,
+    "key_prefix": "vn_live_",
+    "signup": "self serve: a person signs up at the dashboard with an email link, or confirms the link an agent asked for"
+  },
+  "sandbox": {
+    "stamps_a_month": 1000,
+    "per_minute": 10,
+    "days": 60,
+    "key_prefix": "vn_test_",
+    "approval": "staff",
+    "confirm_link_hours": 72
+  },
+  "terms": {
+    "version": "2026-12-15",
+    "url": "https://cipherandrow.com/vernot-terms.html",
+    "privacy_url": "https://cipherandrow.com/legal.html",
+    "note": "Bump version when the terms change in a way people must accept again: everyone sees the welcome box once more on their next dashboard visit."
+  },
+  "cli_key_days": 90,
+  "api_key_limit": 5
+}

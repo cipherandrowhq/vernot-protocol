@@ -53,7 +53,7 @@ STAMP_MANY_MAX = 100  # most messages the service takes in one stamp-many reques
 class StampManyOutcome:
     """status: stamped | rejected | cap_reached | unavailable. `receipts` holds one {"receipt", "duplicate"?} per message
     when stamped. rejected: nothing was logged or counted; `failures` names the refused messages. cap_reached: not
-    enough of the month's stamps left for all the new messages, nothing logged. unavailable: the service failed;
+    enough of the month's receipts left for all the new messages, nothing logged. unavailable: the service failed;
     `stamped` holds the messages already logged (counted); send the same messages again, they come back as duplicates."""
     status: str
     receipts: Optional[list] = None

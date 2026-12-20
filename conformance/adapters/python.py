@@ -15,6 +15,8 @@ import sys
 from vernot import bqe
 from vernot.receipts import verify_checkpoint, verify_consistency, verify_inclusion
 from vernot.trail import verify_trail
+from vernot.acceptance import check_acceptance
+from vernot.delegation import MemoryGrantLedger, static_grant_status, verify_delegation
 from vernot.verify import (BQE, KeyRecord, ReplayGuard, StaticKeyResolver, VerifyOptions, _parse_rfc3339,
                            verify_bqe, verify_envelope, verify_nq)
 
@@ -54,6 +56,25 @@ def verify(inp):
     return out
 
 
+def delegation(inp):
+    at = _parse_rfc3339(inp["at"])
+    res = StaticKeyResolver([key_record(k) for k in inp["keys"]])
+    status = static_grant_status([tuple(p) for p in inp["revoked_grants"]]) if "revoked_grants" in inp else None
+    ledger = MemoryGrantLedger(lambda: at) if inp.get("ledger") else None
+    out = []
+    for a in inp["actions"]:
+        r = verify_delegation(inp["chain"], inp["signer_key_id"], a, res, inp["trusted_roots"], at=at,
+                              grant_status=status, ledger=ledger)
+        out.append({"ok": True} if r["ok"] else {"ok": False, "error": r["reason"]})
+    return out
+
+
+def acceptance(inp):
+    e = inp.get("expect") or {}
+    r = check_acceptance(inp["reply"], inp["original"], signer=e.get("signer"), decision=e.get("decision"))
+    return {"ok": True, "decision": r["acceptance"]["decision"]} if r["ok"] else {"ok": False, "error": r["reason"]}
+
+
 def handle(op, inp):
     if op == "verify":
         return verify(inp)
@@ -75,6 +96,10 @@ def handle(op, inp):
             kw["head"] = inp["head"]
         rep = verify_trail(inp["records"], [key_record(k) for k in inp["keys"]], **kw)
         return {"ok": rep.ok, "sealed": rep.sealed, "records": rep.records}
+    if op == "delegation.verify":
+        return delegation(inp)
+    if op == "acceptance.check":
+        return acceptance(inp)
     return None  # receipt_header.parse: the Python kit has no header parser yet
 
 

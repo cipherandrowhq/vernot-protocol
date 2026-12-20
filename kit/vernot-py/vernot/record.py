@@ -2,7 +2,7 @@
 """Stamp any record: a call recording, a transcript, a text, a CRM note, any file.
 
 Each file is hashed here (SHA-256). One signed message lists every file's name, kind, size and hash;
-that message is what gets stamped, so a whole bundle costs one stamp. A blind stamp sends Vernot
+that message is what gets stamped, so a whole bundle costs one receipt. A blind stamp sends Vernot
 Cloud only a key id, a digest and a signature, never a file or its name. Later, verify_record
 re-hashes the files you hold and checks the signature and the receipt. Same bundle JSON as the
 TypeScript stampRecord / verifyRecord: each side verifies the other's.

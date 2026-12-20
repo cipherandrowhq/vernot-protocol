@@ -6,9 +6,11 @@ const dist = p => new URL("../dist/" + p, import.meta.url);
 test("/docs goes to the quickstart", () => {
   assert.match(readFileSync(dist("_redirects"), "utf8"), /^\/docs \/quickstart\.html 301$/m);
 });
-test("the nav has Pricing on the Cloud site, in every language", () => {
+test("the nav links VERNOT Cloud once, with no Pricing, in every language (John, 17 Dec audit)", () => {
   for (const f of ["index.html", "de/index.html", "ja/index.html"]) {
     if (!existsSync(dist(f))) continue;
-    assert.match(readFileSync(dist(f), "utf8"), /<a href="https:\/\/cipherandrow\.com\/pricing\.html">[^<]+<\/a>/, f);
+    const nav = readFileSync(dist(f), "utf8").match(/<nav class="nav" id="site-nav"[\s\S]*?<\/nav>/)[0];
+    assert.match(nav, /<a href="https:\/\/cipherandrow\.com\/">VERNOT Cloud<\/a>/, f);
+    assert.ok(!/pricing/i.test(nav), f);
   }
 });

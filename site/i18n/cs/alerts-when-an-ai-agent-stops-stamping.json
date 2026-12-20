@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Upozornění, když AI agent přestane razítkovat",
   "seoTitle": "Upozornění, když AI agent přestane podepisovat nebo razítkovat | VERNOT Cloud",
   "description": "VERNOT Cloud zobrazí každý klíč API, gateway i cíl SIEM se stavem a upozorní e-mailem, webhookem, ve Slacku nebo v SIEM, když některý ztichne, selže nebo brzy vyprší.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Na jaké problémy upozorňuje?",
-      "Klíč, který razítkoval, ztichne na nastavený počet hodin; odmítnutá razítka klíče překročí nastavené procento z jeho posledních dvou hodin (alespoň 20 razítek); klíči vyprší platnost během nastaveného počtu dnů nebo už vypršela; poslední doručení do SIEM selhalo; agent controls gateway nehlásila nastavený počet hodin. Každé upozornění má vypínač a práh."
+      "Klíč, který razítkoval, ztichne na nastavený počet hodin; odmítnutá doklady klíče překročí nastavené procento z jeho posledních dvou hodin (alespoň 20 dokladů); klíči vyprší platnost během nastaveného počtu dnů nebo už vypršela; poslední doručení do SIEM selhalo; agent controls gateway nehlásila nastavený počet hodin. Každé upozornění má vypínač a práh."
     ],
     [
       "Je to v reálném čase?",

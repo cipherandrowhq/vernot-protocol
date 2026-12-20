@@ -1,10 +1,10 @@
 {
   "title": "Guarde os recibos dos seus agentes de IA por até 25 anos",
   "seoTitle": "Guarde recibos de auditoria de agentes de IA por mais de 7 anos: retenção em arquivo bloqueado",
-  "description": "O VERNOT Cloud guarda todo recibo por pelo menos 7 anos. Contas Enterprise podem guardar os seus por até 25, em uma cópia de arquivo bloqueada que ninguém pode apagar antes do prazo. $2 por 1M de carimbos por mês para cada ano extra.",
-  "summary": "Uma cópia bloqueada e separada dos seus recibos por 8 a 25 anos, com preço pelos carimbos que você faz e pelos anos que escolhe.",
-  "tldr": "<p>Toda conta do VERNOT Cloud guarda os seus recibos por pelo menos 7 anos. Contas Enterprise podem aumentar isso para qualquer número inteiro de anos de 8 a 25. Copiamos os seus recibos para um segundo arquivo, sob bloqueio, pelos anos que você escolheu. Custa $2 por 1M de carimbos por mês para cada ano além de 7, no mínimo $50 por mês, cobrado junto com os seus carimbos. O bloqueio não pode ser encurtado nem removido antes do prazo, nem mesmo se você apagar a sua conta.</p>",
-  "body": "\n<h2>Por que mais de 7 anos</h2>\n<p>Alguns registros duram mais que o padrão de sete anos: contratos longos, disputas financeiras e de seguros, setores regulados. Um recibo só serve se ainda existir quando a disputa chegar.</p>\n\n<h2>Como funciona</h2>\n<ul>\n<li>Um proprietário de uma conta Enterprise escolhe de 8 a 25 anos no painel, em \"Guardar recibos por mais tempo\".</li>\n<li>A cada hora, os novos recibos da sua conta são copiados para uma pasta de arquivo separada, com um bloqueio por esses anos.</li>\n<li>A cada mês, a sua fatura recebe uma linha de retenção: carimbos feitos, vezes os anos extras, vezes $2 por 1M, no mínimo $50.</li>\n</ul>\n\n<h2>O que não pode ser desfeito</h2>\n<p>Um bloqueio definido para 15 anos fica 15 anos. Se você reduzir a configuração, os carimbos seguintes usam o novo número, e os que já foram bloqueados continuam bloqueados. Se você apagar a sua conta, apagamos o que for possível, mas os recibos bloqueados ficam até a data. Eles guardam hashes, nunca o texto das mensagens.</p>\n<p>Em linguagem simples, ainda não revisado por um advogado.</p>\n<p class=\"small\">O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
+  "description": "O VERNOT Cloud guarda todo recibo por pelo menos 7 anos. Contas Enterprise podem guardar os seus por até 25, em uma cópia de arquivo bloqueada que ninguém pode apagar antes do prazo. $2 por 1M de recibos por mês para cada ano extra.",
+  "summary": "Uma cópia bloqueada e separada dos seus recibos por 8 a 25 anos, com preço pelos recibos que você faz e pelos anos que escolhe.",
+  "tldr": "<p>Toda conta do VERNOT Cloud guarda os seus recibos por pelo menos 7 anos. Contas Enterprise podem aumentar isso para qualquer número inteiro de anos de 8 a 25. Copiamos os seus recibos para um segundo arquivo, sob bloqueio, pelos anos que você escolheu. Custa $2 por 1M de recibos por mês para cada ano além de 7, no mínimo $50 por mês, cobrado junto com os seus recibos. O bloqueio não pode ser encurtado nem removido antes do prazo, nem mesmo se você apagar a sua conta.</p>",
+  "body": "\n<h2>Por que mais de 7 anos</h2>\n<p>Alguns registros duram mais que o padrão de sete anos: contratos longos, disputas financeiras e de seguros, setores regulados. Um recibo só serve se ainda existir quando a disputa chegar.</p>\n\n<h2>Como funciona</h2>\n<ul>\n<li>Um proprietário de uma conta Enterprise escolhe de 8 a 25 anos no painel, em \"Guardar recibos por mais tempo\".</li>\n<li>A cada hora, os novos recibos da sua conta são copiados para uma pasta de arquivo separada, com um bloqueio por esses anos.</li>\n<li>A cada mês, a sua fatura recebe uma linha de retenção: recibos feitos, vezes os anos extras, vezes $2 por 1M, no mínimo $50.</li>\n</ul>\n\n<h2>O que não pode ser desfeito</h2>\n<p>Um bloqueio definido para 15 anos fica 15 anos. Se você reduzir a configuração, os carimbos seguintes usam o novo número, e os que já foram bloqueados continuam bloqueados. Se você apagar a sua conta, apagamos o que for possível, mas os recibos bloqueados ficam até a data. Eles guardam hashes, nunca o texto das mensagens.</p>\n<p>Em linguagem simples, ainda não revisado por um advogado.</p>\n<p class=\"small\">O VERNOT ainda não está na versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
   "faq": [
     [
       "O que exatamente é guardado por mais tempo?",
@@ -16,12 +16,12 @@
     ],
     [
       "Como é cobrado?",
-      "Uma vez por mês, junto com os seus carimbos, em uma linha própria: carimbos feitos no mês, vezes os anos além de 7, vezes $2 por 1M, com mínimo mensal de $50. Só contas Enterprise podem contratá-lo."
+      "Uma vez por mês, junto com os seus recibos, em uma linha própria: recibos feitos no mês, vezes os anos além de 7, vezes $2 por 1M, com mínimo mensal de $50. Só contas Enterprise podem contratá-lo."
     ],
     [
       "Ele cobre carimbos feitos antes de eu ativá-lo?",
       "Não. Ele cobre os carimbos feitos a partir do dia em que você o define. Tudo continua guardado por 7 anos."
     ]
   ],
-  "src": "cf77156a3e61"
+  "src": "e5b2beff6ca0"
 }

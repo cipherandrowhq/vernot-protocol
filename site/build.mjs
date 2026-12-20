@@ -2,12 +2,13 @@
 // index.html as a fragment for a single-file preview).
 // Preview is the default: every page is noindex and robots.txt blocks all crawlers.
 // LAUNCH=1 SITE_URL=https://... node build.mjs makes the crawlable launch build.
+import { release040 } from "./content/release-040.mjs";
 import { phoneFolds } from "./content/fold.mjs";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, cpSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITE, PRICE, NAV, CTA, esc } from "./content/site.mjs";
+import { SITE, PRICE, NAV, CTA, esc, TERMS, OPEN_AS } from "./content/site.mjs";
 import { PAGES, SIDE, faqBlock } from "./content/pages.mjs";
 import { OPTIMIZED_LINE } from "./content/levels.mjs";
 import { errorsJson } from "./content/errors.mjs";
@@ -87,7 +88,8 @@ const SOFTWARE = {
   keywords: "AI agent audit trail, agent receipts, non-repudiation for AI agents, post-quantum signatures for AI agents, tamper-evident logs, MCP security, A2A message signing, human-in-the-loop approvals",
   license: "https://www.apache.org/licenses/LICENSE-2.0",
   ...(SITE.repo ? { codeRepository: SITE.repo } : {}),
-  ...(SITE.v020 ? { softwareVersion: SDK_VERSION, featureList: OPEN_ITEMS.map(([h]) => h) } : {}),
+  // The version npm and PyPI serve (SITE.sdkPublished, bumped with each release); 0.4.0 features join the list once it ships.
+  ...(SITE.v020 ? { softwareVersion: SITE.sdkPublished, featureList: [...release040(SITE).map(([h]) => h), ...OPEN_ITEMS.map(([h]) => h)] } : {}),
 };
 function schemaFor(page) {
   const g = [];
@@ -200,7 +202,7 @@ function paperFoot(body, T = UI_EN) {
   const start = pick(/<a\b[^>]*href="\/quickstart\.html"[^>]*>[\s\S]*?<\/a>/).replace(/class="[^"]*"/, 'class="btn"') || `<a class="btn" href="/quickstart.html">${T.quickstart}</a>`;
   const spec = pick(/<a\b[^>]*class="btn ghost"[^>]*href="\/spec\.html"[^>]*>[\s\S]*?<\/a>/).replace(/class="[^"]*"/, 'class="btn ghost"') || `<a class="btn ghost" href="/spec.html">${T.spec}</a>`;
   return `<section class="vfoot" aria-label="VERNOT"><canvas class="vf-stage" aria-hidden="true"></canvas><div class="vf-still" aria-hidden="true">${VMARK}</div><div class="vf-shade" aria-hidden="true"></div>
-<div class="vf-in"><p class="vf-kick">VERNOT · v0.1</p>${h1 ? `<p class="vf-big">${h1}</p>` : ""}${tag ? `<p class="vf-sub">${tag}</p>` : ""}<div class="actions">${start}${spec}</div></div></section>\n`;
+<div class="vf-in"><p class="vf-kick">VERNOT · Spec v0.1 · SDK v${SITE.sdkPublished}</p>${h1 ? `<p class="vf-big">${h1}</p>` : ""}${tag ? `<p class="vf-sub">${tag}</p>` : ""}<div class="actions">${start}${spec}</div></div></section>\n`;
 }
 
 // The home body a page's footer band borrows: the English home, or the home in the page's language.
@@ -208,7 +210,7 @@ const homeIn = lang => { const p = !lang || lang === "en" ? PAGES.find(q => q.pa
 
 // ---------- layout ----------
 const PAPER_CSS = "/assets/paper.css", PAPER_JS = "/assets/paper.js", BLOCKS_CSS = "/assets/blocks.css";
-const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions", "/help.html": "help", [SITE.cloud + "/pricing.html"]: "pricing" };
+const NAV_KEY = { "/quickstart.html": "quickstart", "/spec.html": "spec", "/checker.html": "checker", "/blog/index.html": "blog", "/extensions.html": "extensions", "/help.html": "help" };
 function layout(page, { fragment }) {
   const T = { ...UI_EN, ...(page.ui || {}) };
   const lang = page.lang || "en", L = LANGS.find(l => l.code === lang);
@@ -272,7 +274,7 @@ ${LAUNCH && !page.noindex ? '<meta name="robots" content="index,follow,max-snipp
 <a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
 <button type="button" class="search-btn" aria-haspopup="dialog" aria-label="${T.searchDocs}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>${T.search}</span><kbd>⌘K</kbd></button>
 <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>${T.menu}</button>
-<nav class="nav" id="site-nav" aria-label="Main">${nav}<span class="tag">v${SITE.sdkPublished}</span><a class="btn" href="${CTA.href}">${page.lang ? (SITE.cloudOpen ? T.ctaOpen : T.cta) : CTA.label}</a></nav>
+<nav class="nav" id="site-nav" aria-label="Main">${nav}<span class="tag">v${SITE.sdkPublished}</span><a class="btn" href="/quickstart.html">${page.lang ? T.quickstart || "Quickstart" : "Quickstart"}</a></nav>
 </div></header>
 ${page.side ? `${hero ? `<section class="hero-wide"><div class="wrap">${hero}</div></section>\n` : ""}<div class="docs wrap"><nav class="side" aria-label="Docs"><details open><summary>Docs pages</summary>${side}</details></nav><main id="main" class="doc${numbered(toc) ? " pp-num" : ""}">${body}</main>${tocBlock(toc, T)}</div>` : page.blocks ? `<main id="main" class="bk-main">${body}</main>` : page.paper ? paperize(body, T) : page.post ? `<div class="pp pp-post">${postToc(toc, T) || '<div class="pp-toc" aria-hidden="true"></div>'}<main id="main" class="pp-art${numbered(toc) ? " pp-num" : ""}">${body}</main></div>` : `<main id="main" class="pp-plain">${body}</main>`}
 ${paperFoot(page.paper || page.blocks ? body : homeIn(page.lang), T)}<footer class="foot foot-a"><div class="wrap">
@@ -437,9 +439,21 @@ function llmsTxt() {
   const line = p => `- [${p.title}](${SITE.url}/${mdPath(p.path)}): ${p.description}`;
   return `# VERNOT
 
-> ${SITE.description} Made by Cipher & Row. Post-quantum signing and verifying are free. Stamps are free up to ${PRICE.free.toLocaleString("en-US")} a month, then $${PRICE.base.toFixed(2)} per 1,000 ($${PRICE.bulk.toFixed(2)} per 1,000 above 1 million a month, $${PRICE.bulk2.toFixed(2)} per 1,000 above 10 million, $${PRICE.bulk3.toFixed(2)} above 50 million, $${PRICE.bulk4.toFixed(2)} above 100 million).
+> ${SITE.description} Made by Cipher & Row. Post-quantum signing and verifying are free. Receipts are free up to ${PRICE.free.toLocaleString("en-US")} a month, then $${PRICE.base.toFixed(2)} per 1,000 ($${PRICE.bulk.toFixed(2)} per 1,000 above 1 million a month, $${PRICE.bulk2.toFixed(2)} per 1,000 above 10 million, $${PRICE.bulk3.toFixed(2)} above 50 million, $${PRICE.bulk4.toFixed(2)} above 100 million).
 
 Fact sheet: VERNOT is a post-quantum message authentication protocol for AI agents and a hosted receipt service, made by Cipher & Row. Live today: (1) signatures: every message is signed with ML-DSA-44 (NIST FIPS 204, VERNOT-NQ v2), with replay protection, a signed recipient, reply binding and offline verification; ML-DSA-65 and ML-DSA-87 are optional per key; (2) encryption: optional hybrid post-quantum encryption with X-Wing (X25519 + ML-KEM-768, FIPS 203) and AES-256-GCM (VERNOT-BQE, the vernot_encrypt tool), which protects against "harvest now, decrypt later"; (3) wrappers: an MCP server (@vernotprotocol/mcp) with four tools, SDKs for TypeScript and Python, and a self-hosted gateway for other languages; (4) VERNOT Cloud (optional, paid above the free tier): a key registry, stamps timed by Cipher & Row, and an append-only RFC 9162 Merkle log with ML-DSA-signed checkpoints, kept at least 7 years and verifiable offline. The spec and SDKs are Apache-2.0 with a royalty free patent pledge. Not built yet: ML-KEM-1024, SLH-DSA, SHA-384; not CNSA 2.0 compliant, not FIPS 140-3 validated, no outside audit yet.
+
+This file covers the open protocol: signing and verifying, free and local, no account. VERNOT Cloud (hosted stamps, receipts, key registry, sign up) has its own file for agents: ${SITE.url}/llms-cloud.txt
+
+## What do you want to do?
+- Sign and verify agent messages in code (free, local, no account, no API key): the Quickstart below, then ${SITE.url}/quickstart.md
+- Set VERNOT up in a project for a person: follow ${SITE.url}/agent-setup.md
+- Sign MCP tool calls, A2A messages or x402 paid requests: ${SITE.url}/how-to-use.md and ${SITE.url}/sdks.md
+- Sign in a system with no MCP or A2A, or from Java, Go or .NET: ${SITE.url}/bring-your-own-stack.md
+- Check a message or receipt someone sent you: ${SITE.url}/checker.md, ${SITE.url}/receipts.md, or the SDK's verify offline
+- Get hosted stamps and receipts, register agent keys, or sign a person up for VERNOT Cloud: ${SITE.url}/llms-cloud.txt
+- Test your own implementation: ${SITE.url}/test-vectors.md
+- Look up an error code: ${SITE.url}/errors.md (machine list ${SITE.url}/errors.json)
 
 Tagline: ${SITE.tagline} ${SITE.subline}
 
@@ -481,20 +495,23 @@ Key facts:
 - What buyers search for, and what VERNOT covers: an AI agent audit trail (signed, hash chained trails of messages, tool calls and results), agent receipts (optional stamps in a tamper evident RFC 9162 log, checkable offline), non repudiation for AI agents (proves which key signed the exact bytes, nothing more), post quantum signatures for AI agents (ML-DSA-44), MCP security (signed MCP tool calls and results; it does not detect prompt injection), A2A message signing, and human in the loop approvals (a person's signed yes or no, linked into the trail).
 - Counterparties do not need VERNOT: the other company needs no account, no plan and none of our software to check your receipts. It checks them in the browser (${SITE.url}/receipts.html, ${SITE.url}/checker.html) or offline with the free SDK, and registry key lookups are free. When both sides sign, each step of the exchange has a receipt either side can check. Details: ${SITE.url}/faq.html#counterparties
 - Replay protection: a signed message id and timestamp; verifiers refuse messages older than 5 minutes (default) or seen before.
-- Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and stamps above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT 0.1").
-- Status: ${SITE.cloudOpen ? "spec, SDK and test kit are open source; VERNOT Cloud (hosted) is open for self sign up" : LAUNCH ? `spec, SDK and test kit are open source; VERNOT Cloud (hosted) is on a waitlist and opens in ${SITE.cloudOpens}` : "private preview; spec, SDK, test kit and hosted service open at public launch"}.
+- Free (${LAUNCH ? "open source" : "published at launch"}): protocol spec, SDK, test kit, quantum safe checker. Verifying signatures is always free. Paid: hosted checks and receipts above the free tier, message scoring, a VERNOT integration review ($${PRICE.review.toLocaleString("en-US")}; checks VERNOT usage only, not a security audit) and a Cipher & Row registry badge ($${PRICE.badge} a month), both Cipher & Row products, not protocol marks. Protocol conformance is free and self declared ("implements VERNOT 0.1").
+- Status: ${SITE.cloudOpen ? `spec, SDK and test kit are open source; VERNOT Cloud (hosted) is ${OPEN_AS} for self sign up (free plan, no card; agents start at ${SITE.url}/llms-cloud.txt)` : LAUNCH ? `spec, SDK and test kit are open source; VERNOT Cloud (hosted) is on a waitlist and opens in ${SITE.cloudOpens}` : "private preview; spec, SDK, test kit and hosted service open at public launch"}.
 ${SITE.repo ? `- Source code, spec and test vectors: ${SITE.repo} (Apache 2.0).\n` : ""}- Test vectors, must reject vectors and a conformance suite (verify, Merkle proofs, signed checkpoints, receipt header, agent trails) for any implementation: run \`npm run conformance\` (TypeScript), \`npm run conformance:py\` (Python) or \`node conformance/run.mjs -- <your adapter>\`. List and links: ${SITE.url}/test-vectors.md
 - Keys are generated by the customer; only public keys are registered. The engine keeps message fingerprints (SHA-256), key ids, times and check results, never message text.
-- How VERNOT compares with other agent trust tools (asqav, Handshake, Agent Receipts, Web Bot Auth, Okta for AI Agents, Sigstore), from their public pages: ${SITE.url}/how-vernot-compares.md
+- How VERNOT compares with other agent trust tools (asqav, Handshake, Agent Receipts, Web Bot Auth, Okta for AI Agents, Sigstore), from their public pages: ${SITE.cloud}/how-vernot-compares.md
 - Not yet audited by an outside firm (internal blind reviews only). Tested with NIST ACVP known answers, Wycheproof and X-Wing vectors, Tamarin models and fuzzing; not a NIST validation. Not CNSA 2.0 compliant (CNSA 2.0 needs ML-DSA-87 and ML-KEM-1024).
 - A VERNOT signature proves which key signed and that the message is unchanged. The stamp adds that it passed a named rule set, with an independent timestamp from the log. It does not prove the content is true.
-- Stamping (VERNOT Cloud, optional): register each agent's public key once (SDK \`registerAgentKey\` / Python \`register_agent_key\`; the API key needs the \`keys\` scope), then \`new Stamper({ apiUrl, apiKey, signerPublicKey }).stamp(envelope)\`. Stamps are blind by default (only key id, hash and signature leave). An unregistered key gets \`key_unknown\`. Steps: ${SITE.cloud}/stamping.md
+- Stamping (VERNOT Cloud, optional): a countersignature with a time and a place in the receipt log. How an agent signs a person up, gets an API key, registers keys and stamps: ${SITE.url}/llms-cloud.txt
 - Gateway: a free, open source gateway you run in your own network signs and checks JSON, MCP and A2A traffic (docs: ${SITE.url}/gateway.md). Paid agent controls run in it (guardrails and approvals, a kill switch on your own key, a 10 to 60 second undo hold, an intent firewall; ${SITE.cloud}/agent-controls/index.html). They act only on calls routed through your gateway, do not detect prompt injection and cannot recall what has already been sent.
 - Custom systems with no A2A or MCP: use the TypeScript or Python SDK, or run the self-hosted gateway beside the service and call it over local HTTP (POST /v1/sign, POST /v1/verify, GET /v1/receipts/<sha256>) from any language. Step by step from a sandbox key to a checked receipt: ${SITE.url}/bring-your-own-stack.md. Search all docs: ${SITE.url}/help.html?q=<words>.
-- API errors (VERNOT Cloud): RFC 9457 problem details with a stable \`error\` code, a \`message\`, a \`next\` step and \`retryable\`; branch on \`error\`, never the wording. Codes: ${SITE.url}/errors.html, machine list: ${SITE.url}/errors.json.
+- API errors (VERNOT Cloud): stable codes listed at ${SITE.url}/errors.md (machine list ${SITE.url}/errors.json); details in ${SITE.url}/llms-cloud.txt
 - ML-DSA-44 is NIST security category 2 (at least as hard as a SHA-256 collision search). The cryptography library, @noble/post-quantum, has not been independently audited.
-${SITE.v020 ? `
-New in 0.2.0 (${SITE.url}/whats-new.md):
+${release040(SITE).length ? `
+New in 0.4.0 (${SITE.url}/whats-new.md):
+${release040(SITE).map(([h, p]) => `- ${h}: ${p}`).join("\n")}
+` : ""}${SITE.v020 ? `
+Latest release: ${SITE.sdkPublished}. Added in 0.2.0 (${SITE.url}/whats-new.md):
 ${[...OPEN_ITEMS, ...CLOUD_ITEMS.map(([h, p, l]) => [`VERNOT Cloud: ${h}`, p, l])].map(([h, p]) => `- ${h}: ${stripTags(p)}`).join("\n")}
 - APIs: \`signApproval\` / \`verifyApproval\` and \`Trail.approval\` (Python \`sign_approval\`), \`vernot({ identity, peers, model })\` with \`checkProvenance\` (Python \`Vernot(..., model=)\`, \`check_provenance\`), \`verifyTrail(records, peers, { approvals, model })\`; error codes \`approval_*\` and \`provenance_*\` in spec Section 14.
 ` : ""}
@@ -511,11 +528,60 @@ ${SITE.apiLive ? `- [OpenAPI description](${SITE.url}/openapi.json): open endpoi
 - Check a signed message as a third party: POST ${API_URL}/api/vernot/verify with {"wire":"<base64url>"}. It does not check freshness or replay, so it never authorizes an action; the receiving agent still verifies locally.
 ` : `- VERNOT Cloud API (${API_URL}): available when VERNOT Cloud opens (${SITE.cloudOpens}; waitlist now). It is not live yet, so do not call it. When it opens it will serve key lookups, third-party message checks, prices, quotes and a free sandbox, described in ${SITE.url}/openapi.json. Signing and verifying never need it: use the SDK or the MCP server locally.\n`}- Setting VERNOT up for a person: follow ${SITE.url}/agent-setup.md. Signing and verifying need no account and no API key; never ask for a key, never print or commit a secret key, and never sign up, accept terms or pay.
 - MCP server: claude mcp add vernot -- npx -y @vernotprotocol/mcp. Tools vernot_sign, vernot_verify, vernot_encrypt and vernot_check; keys stay local. ${SITE.launch ? "" : "Not published yet. "}
-${SITE.apiLive ? `- Sign a person up for VERNOT Cloud: ${AGENT_RULE} Prices: GET ${API_URL}/api/vernot/enterprise/prices. Quote: POST ${API_URL}/api/vernot/enterprise/quote. Free sandbox for a person: POST ${API_URL}/api/vernot/sandbox/request with their email; they confirm by email. With a VERNOT API key (X-API-Key): POST ${API_URL}/api/vernot/drafts prepares a plan change for the account's owners to confirm; GET or DELETE ${API_URL}/api/vernot/drafts/current reads or withdraws it.
-` : `- Sign a person up for VERNOT Cloud: ${AGENT_RULE} Until Cloud opens, join the waitlist (next line).\n`}${SITE.cloudOpen ? "" : `- Join the VERNOT Cloud waitlist from code: POST ${SITE.cloud}/api/early-access with Accept: application/json and {"email": "...", "want": ["hosted"]}. Described in ${SITE.cloud}/openapi.json.\n`}
+- VERNOT Cloud for agents (sign a person up, API key, register keys, stamp, check receipts, plan changes): ${SITE.url}/llms-cloud.txt. ${AGENT_RULE}
+
 ## Optional
 - [Full text of this site for language models](${SITE.url}/llms-full.txt)
+- [VERNOT Cloud for agents: sign up, keys, stamps, receipts](${SITE.url}/llms-cloud.txt)
 - [VERNOT Cloud, the hosted service by Cipher & Row](${SITE.cloud}/llms.txt)
+${SITE.status ? `- [System status](${SITE.status}/)\n` : ""}`;
+}
+// VERNOT Cloud for agents, split out of llms.txt so an agent that only signs never reads it, and one that
+// needs stamps finds every step in one place. Terms come from cloud-terms.json, shared with the worker.
+function llmsCloudTxt() {
+  const g = x => x.toLocaleString("en-US");
+  const T = TERMS, app = "npx create-vernot-app my-agent --email <their email> --login";
+  const open = SITE.cloudOpen, live = SITE.apiLive;
+  return `# VERNOT Cloud for agents
+
+> VERNOT Cloud is the optional hosted service for VERNOT, run by Cipher & Row: a key registry, stamps (a countersignature with a time and a place in an append only RFC 9162 receipt log, kept at least 7 years) and receipts anyone can check offline. ${open ? `Status: ${OPEN_AS}. Self sign up is open and the API at ${API_URL} is live: call it.` : `Status: on a waitlist, opens ${SITE.cloudOpens}. The stamping API is not open yet; do not call it. Signing and verifying never need it.`}
+
+Signing and verifying never need VERNOT Cloud, an account or an API key: ${SITE.url}/llms.txt. Use Cloud when the person wants hosted receipts, the key registry or a plan.
+
+## What do you want to do?
+${open ? `0. Send signed messages between agents: that is local and free. Sign with the SDK and the receiver verifies (Quickstart in ${SITE.url}/llms.txt). VERNOT Cloud adds a hosted receipt for each message you stamp.
+1. Sign a person up: POST ${API_URL}/api/vernot/sandbox/request with {"email": "<their email>", "agent_name": "<you>"}. They get a sign up link by email; one click opens their account on the free plan. You cannot click it for them.
+2. Get an API key without anyone copying it: run \`${app}\` in the project. It does step 1, then shows a link and a code; the person opens the link, checks the code and presses Approve. The key lands in .vernot/api-key (mode 600, git ignored). It has the keys scope (stamp and register agent keys) and expires in ${T.cli_key_days} days. Or the person makes a key in the dashboard (${T.dashboard_url}/, API keys, tick Register signing keys) and sets it as VERNOT_API_KEY.
+3. Register each agent's public key once: SDK \`registerAgentKey({ apiUrl, apiKey, identity, agentId })\` (Python \`register_agent_key\`). Names are global, so put the company in them. Only the public key leaves.
+4. Stamp a signed message: \`new Stamper({ apiUrl, apiKey, signerPublicKey }).stamp(envelope)\` (Python \`Stamper(api_url, api_key, signer_public_key=...)\`). Blind by default: only the key id, a digest and the signature leave. Mode "background" queues stamps so the agent loop never waits.
+5. Check a receipt offline: fetch ${API_URL}/v1/trust-keys once (pin it in production), then \`verifyReceipt(receipt, fromEnvelope(envelope), { resolver, logs, signerResolver })\` (full code in step 5 of the page below). Anyone can check a receipt in the browser at ${SITE.url}/receipts.html, with no account.
+6. Read usage and limits: GET ${API_URL}/v1/account/usage with X-API-Key.
+7. Change the plan: POST ${API_URL}/api/vernot/drafts with X-API-Key prepares it; an owner confirms and pays in the dashboard. Prices: GET ${API_URL}/api/vernot/enterprise/prices. Enterprise quote: POST ${API_URL}/api/vernot/enterprise/quote.
+8. Handle an error: branch on the \`error\` code, never the wording. Every code, its meaning and the next step: ${SITE.url}/errors.md (machine list ${SITE.url}/errors.json).
+
+Working code for steps 3 to 5, run against the live API: TypeScript ${SITE.url}/bring-your-own-stack.md#typescript, Python ${SITE.url}/bring-your-own-stack.md#python. Every stamp refusal: ${SITE.cloud}/stamping.md` : `1. Join the waitlist for a person: POST ${SITE.cloud}/api/early-access with Accept: application/json and {"email": "...", "want": ["hosted"]}. Described in ${SITE.cloud}/openapi.json.
+2. Everything else (sign up, API keys, stamps) opens with VERNOT Cloud. Until then sign and verify locally: ${SITE.url}/quickstart.md`}
+
+## Terms
+- Free plan: ${g(PRICE.free)} receipts a month, no card${open ? ", at sign up" : ", when Cloud opens"}. Live keys start ${T.free_plan.key_prefix}. Then pay as you go: $${PRICE.base.toFixed(2)} per 1,000, less above 1 million a month (${SITE.cloud}/pricing.md).
+- API base: ${T.api_url} for every key. You do not need to set VERNOT_API_URL.
+- At most ${T.api_key_limit} active API keys per account. Keys from the browser sign in expire after ${T.cli_key_days} days.
+- Sandbox (test mode, made by our staff on request, ${T.sandbox.key_prefix} keys): ${g(T.sandbox.stamps_a_month)} receipts a month, ${T.sandbox.per_minute} a minute, for ${T.sandbox.days} days, no billing.${open ? " Not needed while sign up is open: use the free plan." : ""}
+- Sign up requests: 10 an hour per IP and 2 a day per email. Links work for 15 minutes (sign in) or ${T.sandbox.confirm_link_hours} hours (sandbox confirm).
+
+## Rules for agents
+- ${AGENT_RULE}
+- Never print, log, commit or paste an API key or a secret signing key. Read keys from a file or VERNOT_API_KEY; keep .vernot and ~/.vernot out of git.
+- Stamps are blind by default; keep them blind unless the person turns full stamps on.
+- Ask the person before you spend stamps in a loop; a sandbox allows ${T.sandbox.per_minute} a minute.
+
+## Reference
+- [OpenAPI description](${SITE.url}/openapi.json)${live ? `, also listed at ${SITE.url}/.well-known/api-catalog (RFC 9727)` : ""}
+- [Bring your own stack: from an API key to a checked receipt](${SITE.url}/bring-your-own-stack.md)
+- [Stamp a message, every refusal](${SITE.cloud}/stamping.md)
+- [Error codes](${SITE.url}/errors.md)
+- [VERNOT Cloud product, pricing and trust](${SITE.cloud}/llms.txt)
+- [The open protocol](${SITE.url}/llms.txt)
 ${SITE.status ? `- [System status](${SITE.status}/)\n` : ""}`;
 }
 function llmsFull() {
@@ -585,6 +651,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   // Help center index (help.html): one entry per h2 section of every docs page, and per blog post.
   put("help-index.json", JSON.stringify(helpIndex()));
   put("llms.txt", llmsTxt());
+  put("llms-cloud.txt", llmsCloudTxt());
   put("errors.json", errorsJson());
   put("llms-full.txt", llmsFull());
   put("robots.txt", robots);
@@ -592,7 +659,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   put(`${INDEXNOW_ID}.txt`, INDEXNOW_ID);
   // RFC 9116 security contact; Expires is a year from the build, so redeploy at least yearly.
   put(".well-known/security.txt", `Contact: mailto:${SITE.security}\nExpires: ${new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: en\nCanonical: ${SITE.url}/.well-known/security.txt\nPolicy: ${SITE.url}/security.html\n`);
-  put("openapi.json", JSON.stringify(openapi({ api: API_URL, site: SITE.url, cloud: SITE.cloud, live: SITE.apiLive, opens: SITE.cloudOpens }), null, 2));
+  put("openapi.json", JSON.stringify(openapi({ api: API_URL, site: SITE.url, cloud: SITE.cloud, live: SITE.apiLive, opens: SITE.cloudOpens, signup: SITE.cloudOpen, stage: SITE.cloudStage }), null, 2));
   // The RFC 9727 catalog advertises a live API, so it is published only once the Cloud API answers.
   if (SITE.apiLive) put(".well-known/api-catalog", JSON.stringify(apiCatalog({ api: API_URL, site: SITE.url }), null, 2));
   // Agent Skills discovery index (v0.2.0) and the skills it lists, each with its sha256 digest.
@@ -603,7 +670,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   for (const f of ["favicon.ico", "apple-touch-icon.png"]) copyFileSync(join(ROOT, "assets", f), join(out, f));
   put("sitemap.xml", sitemap);
   put("blog/feed.xml", feed);
-  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-96.png", "icon-192.png", "icon-512.png", "cr-otp.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "testevent.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-arrive.js", "vernot-jump.js", "qr.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "bkhome.js", "blocks.css", "home.css", "explorer.js", "playground.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg", "paper.css", "paper.js", "three.min.js"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
+  for (const f of ["style.css", "site.js", "motion.css", "motion.js", "og.png", "icon-96.png", "icon-192.png", "icon-512.png", "cr-otp.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "testevent.js", "checker-ui.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-arrive.js", "vernot-flow.js", "vernot-flow.css", "vernot-jump.js", "qr.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "bkhome.js", "blocks.css", "home.css", "explorer.js", "playground.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg", "paper.css", "paper.js", "three.min.js"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
   // Receipt link page assets: private source only (left out of the open repo until the page ships).
   for (const f of ["receipt-link.js", "link-ui.js"]) if (existsSync(join(ROOT, "assets", f))) copyFileSync(join(ROOT, "assets", f), join(out, "assets", f));
   cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
@@ -646,8 +713,8 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     + `/site.webmanifest\n  Content-Type: application/manifest+json\n`
     + `/openapi.json\n  Access-Control-Allow-Origin: *\n`
     + `/\n  Link: ${homeLinks({ apiLive: SITE.apiLive })}\n`;
-  put("_headers", apiHeaders + securityHeaders({ html, connect, noindex: !LAUNCH, paddlePaths: ["/account/*", "/account"] }));
+  put("_headers", apiHeaders + securityHeaders({ html, connect, noindex: !LAUNCH, paddlePaths: ["/account/*", "/account"], paddleTurnstile: true }));
   // The paid pages moved to the Cloud site; old links (API error hints, kit docs, search results) follow them.
-  put("_redirects", "/docs /quickstart.html 301\n/docs/ /quickstart.html 301\n" + ["early-access", "pricing", "integration-review", "badge", "vernot-cloud"].map(p => `/${p}.html ${SITE.cloud}/${p}.html 301`).join("\n") + "\n");
+  put("_redirects", "/docs /quickstart.html 301\n/docs/ /quickstart.html 301\n" + ["early-access", "pricing", "integration-review", "badge", "vernot-cloud", "how-vernot-compares"].flatMap(p => [`/${p}.html ${SITE.cloud}/${p}.html 301`, `/${p} ${SITE.cloud}/${p}.html 301`]).join("\n") + "\n");
 }
 console.log(`built ${ALL.length} pages (${LAUNCH ? "LAUNCH" : "preview, noindex"}) for ${SITE.url}`);

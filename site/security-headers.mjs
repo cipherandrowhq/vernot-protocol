@@ -45,13 +45,14 @@ function buildCsp({ html, connect, turnstile, paddle }) {
 }
 
 /**
- * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[] }} o
+ * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[], paddleTurnstile?: boolean }} o
  *   turnstile: allow the Cloudflare challenge script and frame (sign up forms);
+ *   paddleTurnstile: allow them on the paddlePaths only (the dashboard's email sign in, src/vernot/portal/turnstile.ts);
  *   html: every built page; connect: extra origins the pages call with fetch (API, Rekor);
  *   paddlePaths: path patterns (e.g. "/account/*") that also get Paddle's origins. Everything else keeps the
  *   strict CSP. Cloudflare merges every matching rule's headers, so those paths first detach the inherited CSP.
  */
-export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [] }) {
+export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [], paddleTurnstile = false }) {
   const csp = buildCsp({ html, connect, turnstile, paddle: false });
   const lines = [
     "/*",
@@ -65,7 +66,7 @@ export function securityHeaders({ html, connect = [], noindex = false, turnstile
   ];
   if (noindex) lines.push("  X-Robots-Tag: noindex, nofollow");
   let out = lines.join("\n") + "\n";
-  const paddleCsp = buildCsp({ html, connect, turnstile, paddle: true });
+  const paddleCsp = buildCsp({ html, connect, turnstile: turnstile || paddleTurnstile, paddle: true });
   for (const path of paddlePaths) out += `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${paddleCsp}\n`;
   return out;
 }

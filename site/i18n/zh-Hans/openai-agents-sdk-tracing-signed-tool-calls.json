@@ -1,31 +1,31 @@
 {
- "src": "cac0607948e3",
- "title": "为 OpenAI Agents SDK 工具调用生成签名回执，并关联到 SDK 自己的追踪",
- "seoTitle": "OpenAI Agents SDK 追踪与签名的 VERNOT 回执",
- "description": "OpenAI Agents SDK 为每次运行生成追踪，每个工具一个 function span。VERNOT 现在把 trace id 和 span id 签入每条工具记录，并把回执放回追踪中。",
- "summary": "Agents SDK 的追踪显示运行了什么。每个工具 span 旁边的签名回执，让无法读取您追踪的人也能看到这一点。",
- "tldr": "<p>OpenAI Agents SDK 会自行追踪每次运行，为每次工具调用生成一个 function span。<code>VernotRunHooks</code>（Python）和 <code>withVernotAgents</code>（TypeScript）已经把每次工具调用、结果、handoff 和最终回答签入一条哈希链式轨迹。现在，每条工具记录还会签入 SDK 的 trace id 和 function span id，并且每条记录都会在该 function span 下向追踪添加一个 <code>vernot.receipt</code> span。从 span 可以找到回执；从回执可以找到 span。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">每个已签名的调用和结果内部</th><td><code>vernot.openai_trace_id</code> 和 <code>vernot.openai_span_id</code>（SDK 的追踪和工具的 function span），以及 <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">SDK 的追踪中</th><td>function span 下每条记录一个已结束的自定义 span <code>vernot.receipt</code>：trail id、记录的 wire hash、tool call id，以及加盖戳记后的回执 ID 和戳记哈希</td></tr>\n<tr><th scope=\"row\">Python，必须加盖戳记</th><td>调用未加盖戳记时工具不会运行；调用的回执 span 在工具运行之前就已进入追踪</td></tr>\n<tr><th scope=\"row\">发送到 VERNOT Cloud</th><td>盲戳记：不含 trace id，不含工具参数</td></tr>\n</tbody></table></div>",
- "body": "\n<h2>SDK 的追踪已经显示了什么</h2>\n<p>每次 <code>Runner.run</code> 都会生成一个追踪，其中有一个 agent span、每次模型调用一个 generation span、每次工具调用一个 function span。它告诉您的工程师运行了什么。但如果不信任您的追踪存储，客户或审计人员就没有任何可以核对的东西。</p>\n\n<h2>Python</h2>\n<p class=\"note\">这些辅助函数已在 TypeScript 和 Python SDK 源码中，将随下一个 SDK 版本发布。它们尚未上架 npm 或 PyPI；已发布的版本是 0.3.0。</p>\n<pre><code>from agents import Runner\nfrom vernot import Stamper, Vernot\nfrom vernot.openai_agents import VernotRunHooks\n\nv = Vernot(identity, peers)\nhooks = VernotRunHooks(\n    v, stamper=Stamper(api_url, api_key),\n    stamp=&quot;required&quot;,\n)\nresult = await Runner.run(\n    agent, &quot;Quote CHI to DAL&quot;, hooks=hooks)</code></pre>\n<p>SDK 在工具的 function span 内运行 <code>on_tool_start</code> 和 <code>on_tool_end</code>。钩子用 <code>get_current_span()</code> 读取该 span，把它的 trace id 和 span id 签入调用记录和结果记录，并在每条记录最终确定后在其下添加一个 <code>vernot.receipt</code> 自定义 span。使用 <code>stamp=\"required\"</code> 时，无法加盖戳记的调用会在工具运行前停止本次运行。使用尽力而为的戳记方式时，请调用 <code>hooks.trail.flush()</code>，让最后的回执 span 写入。传入 <code>link_trace=False</code> 可关闭关联。</p>\n\n<h2>TypeScript</h2>\n<pre><code>import * as agents from &quot;@openai/agents-core&quot;;\nimport { Runner } from &quot;@openai/agents-core&quot;;\nimport {\n  withVernotAgents, flushAgentsReceiptSpans,\n} from &quot;@vernotprotocol/sdk&quot;;\n\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();\nawait flushAgentsReceiptSpans();</code></pre>\n<p>Runner 在 function span 内发出工具事件，因此包装器用您作为 <code>tracing</code> 传入的模块中的 <code>getCurrentSpan()</code> 读取该 span，并用 <code>createCustomSpan</code> 添加每个回执 span。不传 <code>tracing</code> 时，它的行为与以前相同。JS SDK 不会等待事件监听器，因此这里无法使用 <code>stamp: \"required\"</code>。</p>\n\n<h2>我们如何测试</h2>\n<p>测试运行真实的 Runner、<code>@openai/agents-core</code> 和 <code>@openai/agents-openai</code> 0.23.2，以及 Python 的 <code>openai-agents</code> 0.27.0，配合脚本化模型和模拟的 VERNOT Cloud。一个收集型追踪处理器替代了默认导出器，因此没有任何内容发送到 OpenAI，也没有调用任何模型。测试检查每条签名记录中的 ID 与 function span 一致、每个回执 span 的父 span 就是该 span、回执 ID 与记录的戳记一致，以及发送到 Cloud 的戳记是盲戳记且不含 trace id。</p>\n\n<h2>局限</h2>\n<ul>\n<li>span 不是证明。签名记录及其回执才是；span 只是指向它们。</li>\n<li>只有工具调用和结果携带这些 ID。handoff 和最终回答签名时不含这些 ID。</li>\n<li>追踪发送到哪里由 SDK 设置决定。其默认导出器会把追踪发送到 OpenAI，包括回执 span。</li>\n<li>禁用追踪时，记录仍会签名，但不含 ID，也不会添加 span。</li>\n</ul>\n<p>上一篇：<a href=\"/blog/claude-api-managed-agents-opentelemetry-signed-tool-calls.html\">为 Claude 工具调用生成签名回执，并关联到 Claude 的追踪</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
- "faq": [
-  [
-   "为什么用新键，而不用 vernot.trace_id？",
-   "vernot.trace_id 和 vernot.span_id 存放 W3C OpenTelemetry ID（32 位和 16 位十六进制）。Agents SDK 有自己的 ID（trace_... 和 span_...），所以它们使用自己的键，同时拥有两种 ID 的应用会两者都保留。"
-  ],
-  [
-   "trace id 会到达 VERNOT Cloud 吗？",
-   "使用默认的盲戳记时不会。两个包装器都会拒绝发送完整消息的 stamper，除非您设置 allowTraceIdsToCloud（Python 为 allow_trace_ids_to_cloud=True）。"
-  ],
-  [
-   "追踪中会放入什么？",
-   "只有 vernot.receipt span：trail id、记录类型、wire hash、tool call id、戳记状态、回执 ID 和戳记哈希。不含工具参数或结果。"
-  ],
-  [
-   "它支持其他模型吗？",
-   "支持。包装器读取的是 runner，而不是模型。我们通过 xAI 的 OpenAI 兼容 API 测试 Grok；请参阅 Grok 那篇文章。"
-  ],
-  [
-   "我今天就能用吗？",
-   "包装器已在 SDK 源码中，将随下一个版本发布；npm 和 PyPI 上的 0.3.0 还没有它们。"
+  "src": "8f853ad374ae",
+  "title": "为 OpenAI Agents SDK 工具调用生成签名回执，并关联到 SDK 自己的追踪",
+  "seoTitle": "OpenAI Agents SDK 追踪与签名的 VERNOT 回执",
+  "description": "OpenAI Agents SDK 为每次运行生成追踪，每个工具一个 function span。VERNOT 现在把 trace id 和 span id 签入每条工具记录，并把回执放回追踪中。",
+  "summary": "Agents SDK 的追踪显示运行了什么。每个工具 span 旁边的签名回执，让无法读取您追踪的人也能看到这一点。",
+  "tldr": "<p>OpenAI Agents SDK 会自行追踪每次运行，为每次工具调用生成一个 function span。<code>VernotRunHooks</code>（Python）和 <code>withVernotAgents</code>（TypeScript）已经把每次工具调用、结果、handoff 和最终回答签入一条哈希链式轨迹。现在，每条工具记录还会签入 SDK 的 trace id 和 function span id，并且每条记录都会在该 function span 下向追踪添加一个 <code>vernot.receipt</code> span。从 span 可以找到回执；从回执可以找到 span。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">每个已签名的调用和结果内部</th><td><code>vernot.openai_trace_id</code> 和 <code>vernot.openai_span_id</code>（SDK 的追踪和工具的 function span），以及 <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">SDK 的追踪中</th><td>function span 下每条记录一个已结束的自定义 span <code>vernot.receipt</code>：trail id、记录的 wire hash、tool call id，以及加盖戳记后的回执 ID 和戳记哈希</td></tr>\n<tr><th scope=\"row\">Python，必须加盖戳记</th><td>调用未加盖戳记时工具不会运行；调用的回执 span 在工具运行之前就已进入追踪</td></tr>\n<tr><th scope=\"row\">发送到 VERNOT Cloud</th><td>盲戳记：不含 trace id，不含工具参数</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>SDK 的追踪已经显示了什么</h2>\n<p>每次 <code>Runner.run</code> 都会生成一个追踪，其中有一个 agent span、每次模型调用一个 generation span、每次工具调用一个 function span。它告诉您的工程师运行了什么。但如果不信任您的追踪存储，客户或审计人员就没有任何可以核对的东西。</p>\n\n<h2>Python</h2>\n<p class=\"note\">这些辅助函数自 0.4.0 起已在 npm 和 PyPI 上的 TypeScript 和 Python SDK 中提供。</p>\n<pre><code>from agents import Runner\nfrom vernot import Stamper, Vernot\nfrom vernot.openai_agents import VernotRunHooks\n\nv = Vernot(identity, peers)\nhooks = VernotRunHooks(\n    v, stamper=Stamper(api_url, api_key),\n    stamp=&quot;required&quot;,\n)\nresult = await Runner.run(\n    agent, &quot;Quote CHI to DAL&quot;, hooks=hooks)</code></pre>\n<p>SDK 在工具的 function span 内运行 <code>on_tool_start</code> 和 <code>on_tool_end</code>。钩子用 <code>get_current_span()</code> 读取该 span，把它的 trace id 和 span id 签入调用记录和结果记录，并在每条记录最终确定后在其下添加一个 <code>vernot.receipt</code> 自定义 span。使用 <code>stamp=\"required\"</code> 时，无法加盖戳记的调用会在工具运行前停止本次运行。使用尽力而为的戳记方式时，请调用 <code>hooks.trail.flush()</code>，让最后的回执 span 写入。传入 <code>link_trace=False</code> 可关闭关联。</p>\n\n<h2>TypeScript</h2>\n<pre><code>import * as agents from &quot;@openai/agents-core&quot;;\nimport { Runner } from &quot;@openai/agents-core&quot;;\nimport {\n  withVernotAgents, flushAgentsReceiptSpans,\n} from &quot;@vernotprotocol/sdk&quot;;\n\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();\nawait flushAgentsReceiptSpans();</code></pre>\n<p>Runner 在 function span 内发出工具事件，因此包装器用您作为 <code>tracing</code> 传入的模块中的 <code>getCurrentSpan()</code> 读取该 span，并用 <code>createCustomSpan</code> 添加每个回执 span。不传 <code>tracing</code> 时，它的行为与以前相同。JS SDK 不会等待事件监听器，因此这里无法使用 <code>stamp: \"required\"</code>。</p>\n\n<h2>我们如何测试</h2>\n<p>测试运行真实的 Runner、<code>@openai/agents-core</code> 和 <code>@openai/agents-openai</code> 0.23.2，以及 Python 的 <code>openai-agents</code> 0.27.0，配合脚本化模型和模拟的 VERNOT Cloud。一个收集型追踪处理器替代了默认导出器，因此没有任何内容发送到 OpenAI，也没有调用任何模型。测试检查每条签名记录中的 ID 与 function span 一致、每个回执 span 的父 span 就是该 span、回执 ID 与记录的戳记一致，以及发送到 Cloud 的戳记是盲戳记且不含 trace id。</p>\n\n<h2>局限</h2>\n<ul>\n<li>span 不是证明。签名记录及其回执才是；span 只是指向它们。</li>\n<li>只有工具调用和结果携带这些 ID。handoff 和最终回答签名时不含这些 ID。</li>\n<li>追踪发送到哪里由 SDK 设置决定。其默认导出器会把追踪发送到 OpenAI，包括回执 span。</li>\n<li>禁用追踪时，记录仍会签名，但不含 ID，也不会添加 span。</li>\n</ul>\n<p>上一篇：<a href=\"/blog/claude-api-managed-agents-opentelemetry-signed-tool-calls.html\">为 Claude 工具调用生成签名回执，并关联到 Claude 的追踪</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
+  "faq": [
+    [
+      "为什么用新键，而不用 vernot.trace_id？",
+      "vernot.trace_id 和 vernot.span_id 存放 W3C OpenTelemetry ID（32 位和 16 位十六进制）。Agents SDK 有自己的 ID（trace_... 和 span_...），所以它们使用自己的键，同时拥有两种 ID 的应用会两者都保留。"
+    ],
+    [
+      "trace id 会到达 VERNOT Cloud 吗？",
+      "使用默认的盲戳记时不会。两个包装器都会拒绝发送完整消息的 stamper，除非您设置 allowTraceIdsToCloud（Python 为 allow_trace_ids_to_cloud=True）。"
+    ],
+    [
+      "追踪中会放入什么？",
+      "只有 vernot.receipt span：trail id、记录类型、wire hash、tool call id、戳记状态、回执 ID 和戳记哈希。不含工具参数或结果。"
+    ],
+    [
+      "它支持其他模型吗？",
+      "支持。包装器读取的是 runner，而不是模型。我们通过 xAI 的 OpenAI 兼容 API 测试 Grok；请参阅 Grok 那篇文章。"
+    ],
+    [
+      "我今天就能用吗？",
+      "是的。这些辅助函数在 npm 和 PyPI 上的 VERNOT 0.4.0 中。"
+    ]
   ]
- ]
 }

@@ -36,8 +36,32 @@ beforeAll(async () => {
 });
 afterAll(() => srv.close());
 
-const env = (extra: Record<string, string> = {}) => ({ VERNOT_API_URL: url, ...extra }) as NodeJS.ProcessEnv;
+// VERNOT_CONFIG_DIR points at an empty folder so a key saved on this machine (create-vernot-app --cloud) never leaks in.
+const env = (extra: Record<string, string> = {}) => ({ VERNOT_API_URL: url, VERNOT_CONFIG_DIR: empty, ...extra }) as NodeJS.ProcessEnv;
 const empty = mkdtempSync(join(tmpdir(), "vernot-cloud-"));
+
+describe("API key lookup", () => {
+  it("VERNOT_API_KEY, then the per user key from create-vernot-app --cloud, then .vernot/api-key in the folder", () => {
+    const cfg = mkdtempSync(join(tmpdir(), "vernot-cfg-")), proj = mkdtempSync(join(tmpdir(), "vernot-proj-"));
+    const e = { VERNOT_CONFIG_DIR: cfg } as NodeJS.ProcessEnv;
+    expect(cloud.apiKey(e, proj)).toBeNull();
+    mkdirSync(join(proj, ".vernot"));
+    writeFileSync(join(proj, ".vernot", "api-key"), "vk_project\n");
+    expect(cloud.apiKey(e, proj)).toBe("vk_project");
+    // Red team: a cloned repo can carry its own .vernot/api-key. The person's own key wins, so a
+    // planted key cannot quietly send their stamps and links to someone else's account.
+    writeFileSync(join(cfg, "api-key"), "vk_user\n");
+    expect(cloud.apiKey(e, proj)).toBe("vk_user");
+    expect(cloud.apiKey({ ...e, VERNOT_API_KEY: " vk_env " }, proj)).toBe("vk_env");
+  });
+
+  it("finds the per user folder the same way create-vernot-app saves it", () => {
+    expect(cloud.userConfigDir({ VERNOT_CONFIG_DIR: "/x" }, "linux")).toBe("/x");
+    expect(cloud.userConfigDir({ XDG_CONFIG_HOME: "/xdg" }, "linux")).toBe(join("/xdg", "vernot"));
+    expect(cloud.userConfigDir({ APPDATA: "C:\\Users\\pat\\AppData\\Roaming" }, "win32")).toBe(join("C:\\Users\\pat\\AppData\\Roaming", "vernot"));
+    expect(cloud.userConfigDir({}, "darwin")).toMatch(/\.config[\\/]vernot$/);
+  });
+});
 
 describe("cloud client", () => {
   it("refuses a plain http API URL that is not localhost", () => {

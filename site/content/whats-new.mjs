@@ -1,4 +1,4 @@
-// What's new in 0.2.0: one page that names every 0.2.0 feature for people and crawlers.
+// What's new: 0.4.0 on top, then 0.3.0, then every 0.2.0 feature, for people and crawlers.
 // Built only with SITE.v020 (VERNOT_V020=1, set with the 0.2.0 release and its translation round).
 // Each item also needs its source on main; Cloud items carry their own flags. Facts from the code, not plans.
 import { existsSync } from "node:fs";
@@ -63,26 +63,38 @@ const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`)
 
 export const whatsNew = {
   path: "whats-new.html",
-  title: "What's new in VERNOT 0.2.0: approvals, provenance, wrappers and more",
-  description: "VERNOT 0.2.0 adds signed human approvals, signed model provenance, a receipt viewer, framework wrappers, a conformance suite and a one command starter.",
+  title: "What's new in VERNOT: 0.4.0, 0.3.0 and 0.2.0",
+  description: "VERNOT 0.4.0 adds record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
-<h1>What's new in VERNOT 0.2.0</h1>
-<p class="lede">Proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-<h2>In the open protocol (free)</h2>
-${list(OPEN_ITEMS)}
-<h2>In VERNOT Cloud</h2>
-${list(CLOUD_ITEMS)}
-<h2>Also published: 0.3.0 (14 December 2026)</h2>
-<p>0.3.0 is on npm and PyPI. It changes no wire format and no existing error code, but three calls now refuse input that 0.2.x accepted:</p>
+<h1>What's new in VERNOT</h1>
+<p class="lede">The latest release is 0.4.0. Below it are 0.3.0 and the 0.2.0 features: proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+<h2>Latest: 0.4.0 (17 December 2026)</h2>
+<p>0.4.0 is on npm and PyPI. It changes no wire format, signing context or error code, and receipts made with 0.3.x verify unchanged. It adds:</p>
+<ul>
+<li><b>Stamp any record.</b> One signed bundle of file names, sizes and hashes, stamped blind as one stamp: <a href="/records.html">stamp any record</a>.</li>
+<li><b>OpenTelemetry links and Claude API tool runs.</b> Trace ids inside the signed message, receipt ids on the span: <a href="/claude-opentelemetry.html">Claude and OpenTelemetry</a>.</li>
+<li><b>Signed trails for coding agents</b> (Python): one trail per Claude Code or Cursor session, plus hooks for the Claude Agent SDK, PydanticAI and LiteLLM: <a href="/blog/signed-trails-claude-agent-sdk-pydanticai-litellm-claude-code-cursor.html">read the post</a>.</li>
+<li><b>Optional SLH-DSA-SHAKE-128f keys</b>, a hash-based signature: <a href="/blog/crypto-agility-post-quantum-roadmap.html">crypto agility</a>.</li>
+<li><b>Offline verify with a registry snapshot</b> (Python, draft): <a href="/blog/fail-closed-registry-snapshot-max-age.html">fail closed</a>.</li>
+<li><b>Receipt links</b> (TypeScript): mail a record and let the reader check and acknowledge it: <a href="/records.html#link">send it to a partner</a>.</li>
+<li><b>Gateway pilot checks</b> with no Docker and no account: <a href="/blog/vernot-gateway-pilot-step-by-step.html">the gateway pilot</a>.</li>
+</ul>
+<p>Two defaults got safer: <code>stampTraced</code> refuses a full stamp that carries trace ids unless you opt in (<code>trace_ids_need_blind</code>), and the Cursor hooks only record. Release notes: <a href="/blog/vernot-0-4-0-release.html">VERNOT 0.4.0</a>.</p>
+<h2>Previous release: 0.3.0 (14 December 2026)</h2>
+<p>0.3.0 changes no wire format and no existing error code, but three calls refuse input that 0.2.x accepted:</p>
 <ul>
 <li><b>Blind stamps need a random message id.</b> A message with a guessable 48 bit id is refused with <code>blind_low_entropy_id</code> when you stamp it blind. The SDKs' own ids (128 random bits) are not affected.</li>
 <li><b>Integers beyond 2^53 - 1 are refused in TypeScript</b> with <code>not_ijson</code>, instead of being rounded. Send 64 bit counts and ids as decimal strings.</li>
 <li><b>Trail problems start with a code</b> (<code>bad_salt</code>, <code>digest_mismatch</code>, <code>not_ijson</code>). Match on the code, not the old wording.</li>
 </ul>
 <p>It also adds <a href="/blog/stamp-one-message-of-a-batch-or-a-stream.html">batch and stream stamping</a>, a <a href="/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html">checkpoint monitor and witness support</a>, and <code>vernot verify</code> (Python), which checks receipts offline from files you saved: <a href="/blog/verify-vernot-receipts-without-vernot-cloud.html">verify without VERNOT Cloud</a>. Its ML-DSA-44 and ML-KEM-768 code also passes the <a href="/blog/vernot-ml-dsa-ml-kem-pass-nist-acvp-demo-vectors.html">NIST ACVP demo test vectors</a>, an informal check and not a certificate. Release notes: <a href="/blog/vernot-0-3-0-release.html">VERNOT 0.3.0</a>.${SITE.repo ? ` Upgrade steps are in <a href="${SITE.repo}/blob/main/UPGRADING.md">UPGRADING.md</a>.` : ""}</p>
+<h2>0.2.0: in the open protocol (free)</h2>
+${list(OPEN_ITEMS)}
+<h2>0.2.0: in VERNOT Cloud</h2>
+${list(CLOUD_ITEMS)}
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.${SITE.repo ? ` Every change is in the <a href="${SITE.repo}/blob/main/CHANGELOG.md">changelog</a>.` : ""}</p>
 <div class="actions"><a class="btn hot" href="/quickstart.html">Start building</a><a class="btn ghost" href="${SITE.cloud}/">VERNOT Cloud</a></div>
 </div></section>`,

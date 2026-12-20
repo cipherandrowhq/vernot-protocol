@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Alert, gdy agent AI przestaje stemplować",
   "seoTitle": "Alerty, gdy agent AI przestaje podpisywać lub stemplować | VERNOT Cloud",
   "description": "VERNOT Cloud pokazuje każdy klucz API, gateway i odbiorcę SIEM ze statusem oraz wysyła alert e-mailem, webhookiem, na Slacka lub do SIEM, gdy któryś zamilknie, zawiedzie lub wkrótce wygaśnie.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "O jakich problemach wysyła alerty?",
-      "Klucz, który stemplował, milczy przez ustaloną liczbę godzin; odrzucone stemple klucza przekraczają ustalony procent z jego ostatnich dwóch godzin (co najmniej 20 stempli); klucz wygasa w ciągu ustalonej liczby dni lub już wygasł; ostatnie dostarczenie do SIEM zakończyło się błędem; agent controls gateway nie raportował przez ustaloną liczbę godzin. Każdy alert ma przełącznik i próg."
+      "Klucz, który stemplował, milczy przez ustaloną liczbę godzin; odrzucone potwierdzenia klucza przekraczają ustalony procent z jego ostatnich dwóch godzin (co najmniej 20 potwierdzeń); klucz wygasa w ciągu ustalonej liczby dni lub już wygasł; ostatnie dostarczenie do SIEM zakończyło się błędem; agent controls gateway nie raportował przez ustaloną liczbę godzin. Każdy alert ma przełącznik i próg."
     ],
     [
       "Czy działa w czasie rzeczywistym?",

@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Blind stamping: thời gian stamp mà không cần gửi thông điệp của bạn",
   "seoTitle": "Blind stamping cho thông điệp AI agent: chỉ dấu vân tay rời khỏi mạng của bạn",
   "description": "Với blind stamping, chỉ key id, digest ML-DSA 64 byte và chữ ký rời khỏi mạng của bạn. Stamp vẫn chứng minh được gì, và không thể kiểm tra được gì.",
@@ -21,7 +21,7 @@
     ],
     [
       "Blind stamping có tốn thêm chi phí không?",
-      "Không. Stamp blind và stamp đầy đủ được tính như nhau vào hạn mức stamp của bạn, trên mọi gói. Blind cũng là mặc định từ SDK 0.2.0: một tài khoản mới chỉ nhận blind stamp cho đến khi chủ sở hữu bật stamp đầy đủ."
+      "Không. Stamp blind và biên nhận đầy đủ được tính như nhau vào hạn mức biên nhận của bạn, trên mọi gói. Blind cũng là mặc định từ SDK 0.2.0: một tài khoản mới chỉ nhận blind biên nhận cho đến khi chủ sở hữu bật biên nhận đầy đủ."
     ]
   ]
 }

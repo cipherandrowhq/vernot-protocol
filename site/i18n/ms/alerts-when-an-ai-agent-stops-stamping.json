@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Dapatkan makluman apabila ejen AI berhenti mencap",
   "seoTitle": "Makluman apabila ejen AI berhenti menandatangani atau mencap | VERNOT Cloud",
   "description": "VERNOT Cloud memaparkan setiap API key, gateway dan destinasi SIEM beserta statusnya, dan memaklumkan anda melalui e-mel, webhook, Slack atau SIEM apabila ada yang senyap, gagal atau hampir tamat tempoh.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Masalah apa yang dimaklumkan?",
-      "Key yang pernah mencap menjadi senyap selama beberapa jam yang ditetapkan, cap ditolak bagi sesuatu key melebihi peratusan yang ditetapkan daripada dua jam terakhirnya (sekurang-kurangnya 20 cap), key tamat tempoh dalam beberapa hari yang ditetapkan atau sudah tamat, penghantaran SIEM terakhir gagal, dan gateway agent controls tidak melapor selama beberapa jam yang ditetapkan. Setiap satu mempunyai suis hidup dan ambang."
+      "Key yang pernah mencap menjadi senyap selama beberapa jam yang ditetapkan, resit ditolak bagi sesuatu key melebihi peratusan yang ditetapkan daripada dua jam terakhirnya (sekurang-kurangnya 20 resit), key tamat tempoh dalam beberapa hari yang ditetapkan atau sudah tamat, penghantaran SIEM terakhir gagal, dan gateway agent controls tidak melapor selama beberapa jam yang ditetapkan. Setiap satu mempunyai suis hidup dan ambang."
     ],
     [
       "Adakah ia masa nyata?",

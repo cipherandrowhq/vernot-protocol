@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Pruebe lo que se dijo: selle grabaciones de llamadas, transcripciones y mensajes",
+  "seoTitle": "Sellar grabaciones y transcripciones de llamadas para resolver disputas",
+  "description": "Cuando un cliente dice «usted me dijo X», un registro que usted puede editar no resuelve nada. Selle la transcripción, la grabación o el mensaje al capturarlos y muestre después que su copia es el original intacto.",
+  "summary": "Un paquete firmado por llamada o registro, sellado a ciegas. Usted elige cuánto se sella: solo llamadas a herramientas, la conversación o todo.",
+  "tldr": "<p>Calcule el hash de cada archivo en su lado, liste los hashes en un mensaje firmado con la clave ML-DSA-44 de su agente y séllelo a ciegas: un recibo por paquete, y VERNOT Cloud nunca ve un archivo ni su nombre. Después, vuelva a calcular el hash de los archivos guardados y compruebe la firma y el recibo sin conexión. Eso muestra que la copia no ha cambiado desde que se selló. No muestra que la transcripción sea correcta.</p>",
+  "body": "\n<h2>¿Por qué no basta un registro normal?</h2>\n<p>Cuando un cliente disputa una llamada, su transcripción es solo su palabra. Podría haberla editado, y el cliente lo sabe. Un registro que alguien ajeno a su empresa pueda comprobar necesita dos cosas: una firma que muestre quién lo guardó y una hora que venga de alguien distinto de usted.</p>\n\n<h2>¿Qué aporta un sello?</h2>\n<p>Su agente firma una lista de los hashes SHA-256 de los archivos con su clave ML-DSA-44, y VERNOT Cloud registra esa lista firmada la primera vez que la ve. Cambie un byte de la transcripción y su hash ya no coincide. Póngale una fecha anterior y la hora del recibo lo delata.</p>\n\n<h2>¿Qué ve VERNOT Cloud?</h2>\n<p>Un identificador de clave, un resumen y una firma. El sello es ciego: ni grabación, ni transcripción, ni nombre de archivo, ni hash de archivo. El paquete que lista nombres y hashes se queda con usted.</p>\n\n<h2>¿Cuánto se sella?</h2>\n<p>Usted elige. Por defecto son las llamadas a herramientas, los resultados y las aprobaciones, como antes. <code>conversation</code> añade los turnos hablados o escritos y las transcripciones. <code>everything</code> añade las grabaciones y cualquier archivo. Un paquete es un recibo, liste los archivos que liste.</p>\n\n<h2>¿Qué no prueba?</h2>\n<p>Que la transcripción coincida con el audio, que el reconocimiento de voz acertara o que no se dijera nada más. Y un archivo sellado tarde solo muestra que existía entonces, así que selle al capturar el registro.</p>\n<p class=\"next\"><a href=\"/records.html\">Siguiente: la guía →</a></p>",
+  "faq": [
+    [
+      "¿Qué registros se pueden sellar?",
+      "Cualquier archivo o texto: grabaciones de llamadas, transcripciones, mensajes de texto, notas de CRM, registros de agentes."
+    ],
+    [
+      "¿Tengo que sellarlo todo?",
+      "No. El alcance por defecto solo sella llamadas a herramientas, como antes. conversation añade turnos y transcripciones; everything añade grabaciones y archivos."
+    ]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Bewijs wat er gezegd is: stempel gespreksopnames, transcripties en sms'jes",
+  "seoTitle": "Gespreksopnames en transcripties stempelen om geschillen te beslechten",
+  "description": "Als een klant zegt \"u zei X tegen mij\", beslecht een log dat u kunt bewerken niets. Stempel de transcriptie, opname of het bericht bij het vastleggen en laat later zien dat uw kopie het onaangeroerde origineel is.",
+  "summary": "Eén ondertekende bundel per gesprek of record, blind gestempeld. U kiest hoeveel er gestempeld wordt: alleen toolaanroepen, het gesprek of alles.",
+  "tldr": "<p>Hash elk bestand aan uw kant, zet de hashes in één bericht dat is ondertekend met de ML-DSA-44-sleutel van uw agent, en ontvangstbewijs het blind: één ontvangstbewijs per bundel, en VERNOT Cloud ziet nooit een bestand of de naam ervan. Hash later de bewaarde bestanden opnieuw en controleer de handtekening en het ontvangstbewijs offline. Dat toont dat de kopie sinds het stempelen ongewijzigd is. Het toont niet dat de transcriptie klopt.</p>",
+  "body": "\n<h2>Waarom is een gewoon log niet genoeg?</h2>\n<p>Als een klant een gesprek betwist, is uw transcriptie uw eigen woord. U had haar kunnen bewerken, en de klant weet dat. Een record dat iemand buiten uw bedrijf kan controleren, heeft twee dingen nodig: een handtekening die laat zien wie het bijhield, en een tijd van iemand anders dan u.</p>\n\n<h2>Wat voegt een stempel toe?</h2>\n<p>Uw agent ondertekent een lijst met de SHA-256-hashes van de bestanden met zijn ML-DSA-44-sleutel, en VERNOT Cloud legt die ondertekende lijst vast zodra het die voor het eerst ziet. Verander één byte van de transcriptie en de hash klopt niet meer. Antedateer haar en de tijd van het ontvangstbewijs verraadt het.</p>\n\n<h2>Wat ziet VERNOT Cloud?</h2>\n<p>Een sleutel-id, een digest en een handtekening. De stempel is blind: geen opname, geen transcriptie, geen bestandsnaam, geen bestandshash. De bundel met namen en hashes blijft bij u.</p>\n\n<h2>Hoeveel wordt er gestempeld?</h2>\n<p>U kiest. Standaard zijn dat toolaanroepen, resultaten en goedkeuringen, zoals voorheen. <code>conversation</code> voegt gesproken of getypte beurten en transcripties toe. <code>everything</code> voegt opnames en elk ander bestand toe. Eén bundel is één ontvangstbewijs, hoeveel bestanden er ook in staan.</p>\n\n<h2>Wat bewijst het niet?</h2>\n<p>Dat de transcriptie bij de audio past, dat de spraakherkenning klopte of dat er niets anders gezegd is. En een bestand dat laat gestempeld is, toont alleen dat het toen bestond, dus stempel bij het vastleggen.</p>\n<p class=\"next\"><a href=\"/records.html\">Volgende: de handleiding →</a></p>",
+  "faq": [
+    [
+      "Welke records kunnen gestempeld worden?",
+      "Elk bestand of elke tekst: gespreksopnames, transcripties, sms'jes, CRM-notities, agentlogs."
+    ],
+    [
+      "Moet ik alles stempelen?",
+      "Nee. Standaard worden alleen toolaanroepen gestempeld, zoals voorheen. conversation voegt beurten en transcripties toe; everything voegt opnames en bestanden toe."
+    ]
+  ]
+}

@@ -505,6 +505,7 @@ export function withVernotA2A(handler: (req: Request) => Promise<Response> | Res
     if (opts.checkDelegation) {
       const d = await checkMessageDelegation(r.msg, r.keyId, { action: `a2a:${r.msg.type}`, args: { parts: b.parts }, recipient: v.config.identity.keyId }, {
         resolver: v.resolver, trustedRoots: opts.checkDelegation.trustedRoots, required: opts.checkDelegation.required !== false, at: (opts.now ?? Date.now)(),
+        grantStatus: opts.checkDelegation.grantStatus, ledger: opts.checkDelegation.ledger,
       });
       if (!d.ok) return jsonResponse(rpcError(req.id, d.reason));
     }

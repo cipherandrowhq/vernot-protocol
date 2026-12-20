@@ -13,8 +13,9 @@ What it does, in `agent.ts`:
 2. Signs a tool call, its result and a closing record into `trail.jsonl`.
 3. Checks `trail.jsonl` offline with only the public key.
 4. Changes one value in a copy and shows the check refuse it.
-5. With `VERNOT_API_KEY` set, registers the key and stamps each record, so you get a hosted
-   receipt too. A free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox
+5. With an API key, registers the key and stamps each record, so you get a hosted receipt too.
+   It uses `VERNOT_API_KEY`, else the key that `npx create-vernot-app --cloud` saved
+   for you outside the project, else `.vernot/api-key`. A free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox
 
 Signing and checking need no account. Keep `.vernot/` out of git: it holds the private key.
 

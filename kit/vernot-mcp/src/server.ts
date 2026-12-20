@@ -126,7 +126,7 @@ if (cloud.cloudEnabled()) { // same opt in as links.linksEnabled()
   }, async ({ enterprise, billing }) => res(enterprise ? cloud.quote(enterprise, billing) : cloud.prices()));
   server.registerTool("vernot_cloud_signup", {
     title: "Sign a person up for VERNOT Cloud",
-    description: "Emails the person a link that opens their VERNOT Cloud account (free, no card). Use the person's own email, with their permission. You cannot click the link for them. After they sign in, they make an API key in the dashboard or approve `npx create-vernot-app --login`, and set VERNOT_API_KEY in their own environment. Limited to 2 a day per email.",
+    description: "Emails the person a link that opens their VERNOT Cloud account (free, no card). Use the person's own email, with their permission. You cannot click the link for them. After they sign in, run `npx create-vernot-app --cloud` and have them approve the code it shows: the key is saved outside the project and every VERNOT tool finds it, so you never need to copy or paste it (do not read that file). Limited to 2 a day per email.",
     inputSchema: {
       email: z.string().email().describe("The person's email"),
       name: z.string().max(80).optional(), company: z.string().max(120).optional(),
@@ -142,7 +142,7 @@ if (cloud.cloudEnabled()) { // same opt in as links.linksEnabled()
       product: z.enum(cloud.PRODUCTS),
       enterprise: z.object({ support: z.enum(["std", "pro", "crit"]).optional(), expected_stamps: z.number().int().min(0).optional(), protected_agents: z.number().int().min(0).optional() }).optional().describe("Enterprise only: the order form fields"),
       billing: z.enum(["card", "invoice"]).optional().describe("Enterprise only. Card goes straight to checkout; invoice waits for our team"),
-      monthly_cap: z.number().int().positive().optional().describe("Pay as you go only: a suggested monthly stamp limit (2,500 to 10,000,000)"),
+      monthly_cap: z.number().int().positive().optional().describe("Pay as you go only: a suggested monthly receipt limit (2,500 to 10,000,000)"),
       note: z.string().max(500).optional(), agent_name: z.string().max(80).optional(),
     },
     annotations: net(false),

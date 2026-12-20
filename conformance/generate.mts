@@ -16,11 +16,16 @@ import { MerkleTree, MemoryNodeStore, leafHash } from "../src/vernot/receipts/me
 import { signCheckpoint } from "../src/vernot/receipts/checkpoint";
 import { formatReceiptHeader } from "../src/vernot/receipts/receiptHeader";
 import { Trail, type TrailRecord } from "../src/vernot/trail";
+import { issueGrant, type Caveat, type DelegationGrant } from "../src/vernot/delegation";
+import { acceptanceMessage, ACCEPT_META_KEY } from "../src/vernot/acceptance";
+import { jcs } from "../src/vernot/jcs";
 import { handle, toB64, type KeyInput } from "./adapters/ts.mts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const CHECK = process.argv.includes("--check");
+/** --only=op1,op2: regenerate only these files and keep the others as they are on disk. */
+const ONLY = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 
 interface Case { id: string; description: string; spec: string; input: unknown; expect: unknown }
 interface VectorFile { op: string; area: string; level: "required" | "recommended"; note: string; cases: Case[] }
@@ -235,6 +240,81 @@ async function trailCases(): Promise<VectorFile> {
     ] };
 }
 
+async function delegationCases(): Promise<VectorFile> {
+  const alice = await createIdentity({ seed: seed(0x51) });   // a person at Acme: the root
+  const bot = await createIdentity({ seed: seed(0x52) });     // Acme's agent
+  const sub = await createIdentity({ seed: seed(0x53) });     // a sub-agent
+  const vendor = await createIdentity({ seed: seed(0x54) });  // VendorCorp's gateway
+  const other = await createIdentity({ seed: seed(0x55) });   // a competitor
+  const keys = [alice, bot, sub, vendor, other].map((k) => keyInput(k));
+  const now = () => Date.parse(T0);
+  const grant = (issuer: VernotIdentity, subject: VernotIdentity, scope: string[], caveats: Caveat[] = [], parent?: DelegationGrant, ttlMs = 900_000) =>
+    issueGrant(issuer, { subject: subject.keyId, scope, caveats, parent, ttlMs, principal: issuer === alice ? "did:web:acme.example:users:alice" : undefined, now });
+  const po = (amount: number, recipient = vendor.keyId) => ({ action: "a2a:purchase_order", args: { amount, currency: "USD" }, recipient });
+  const toVendor: Caveat = { type: "to", key_ids: [vendor.keyId] };
+  const capped = await grant(alice, bot, ["a2a:purchase_order"], [{ type: "max", field: "/amount", value: 5000 }, toVendor]);
+  const once = await grant(alice, bot, ["a2a:purchase_order"], [{ type: "once" }, toVendor]);
+  const budget = await grant(alice, bot, ["a2a:purchase_order"], [{ type: "budget", field: "/amount", value: 5000 }, toVendor]);
+  const live = await grant(alice, bot, ["a2a:purchase_order"], [{ type: "live_status" }]);
+  const parent = await grant(alice, bot, ["a2a:*"], [{ type: "budget", field: "/amount", value: 1000 }]);
+  const child = await grant(bot, sub, ["a2a:purchase_order"], [], parent);
+  const c = (id: string, description: string, spec: string, chain: DelegationGrant[], signer: VernotIdentity, actions: unknown[], expect: unknown[], extra: Record<string, unknown> = {}): Case =>
+    ({ id, description, spec, input: { keys, trusted_roots: [alice.keyId], chain, signer_key_id: signer.keyId, at: at(60_000), actions, ...extra }, expect });
+  const OK = { ok: true };
+  const no = (error: string) => ({ ok: false, error });
+  return { op: "delegation.verify", area: "delegation", level: "recommended",
+    note: "A grant chain (spec 12.8) checked for each action in order, with one ledger for the whole case when `ledger` is true, and a grant status source that knows exactly `revoked_grants` when that member is present. Only ok and the error code are compared.",
+    cases: [
+      c("grant-valid", "A person lets an agent send purchase orders up to $5,000 to one vendor", "12.8", [capped], bot, [po(4800)], [OK]),
+      c("grant-over-max", "An order above the max caveat", "12.8", [capped], bot, [po(5000.01)], [no("delegation_caveat")]),
+      c("grant-wrong-audience", "The chain is replayed to another company's key", "12.8", [capped], bot, [po(10, other.keyId)], [no("delegation_caveat")]),
+      c("grant-expired", "Checked after the grant ended", "12.8", [capped], bot, [po(10)], [no("delegation_expired")], { at: at(900_000) }),
+      c("grant-scope", "An action outside the scope", "12.8", [capped], bot, [{ ...po(10), action: "a2a:deal_accept" }], [no("delegation_scope")]),
+      c("grant-wrong-signer", "The chain is used by a key it was not issued to", "12.8", [capped], sub, [po(10)], [no("delegation_invalid")]),
+      c("grant-untrusted-root", "The receiver does not trust the first issuer", "12.8", [capped], bot, [po(10)], [no("delegation_untrusted")], { trusted_roots: [vendor.keyId] }),
+      c("grant-edited", "The max caveat raised after signing", "12.8", [{ ...capped, caveats: [{ type: "max", field: "/amount", value: 50000 }, toVendor] }], bot, [po(10)], [no("delegation_signature")]),
+      c("revoked", "The issuer revoked the grant", "12.8.1", [capped], bot, [po(10)], [no("delegation_revoked")], { revoked_grants: [[alice.keyId, capped.id]] }),
+      c("revoked-other-issuer", "A revocation of the same grant id by another key does not count", "12.8.1", [capped], bot, [po(10)], [OK], { revoked_grants: [[vendor.keyId, capped.id]] }),
+      c("revoked-parent", "The first grant of a chain is revoked: the sub-agent is refused", "12.8.1", [parent, child], sub, [po(10)], [no("delegation_revoked")], { revoked_grants: [[alice.keyId, parent.id]], ledger: true }),
+      c("live-status-no-source", "A live_status grant checked without a status source", "12.8.1", [live], bot, [po(10)], [no("delegation_caveat_unknown")]),
+      c("live-status-active", "A live_status grant checked with a status source", "12.8.1", [live], bot, [po(10)], [OK], { revoked_grants: [] }),
+      c("once-no-ledger", "A once grant checked without a ledger", "12.8.2", [once], bot, [po(10)], [no("delegation_caveat_unknown")]),
+      c("once", "A once grant used twice", "12.8.2", [once], bot, [po(10), po(10)], [OK, no("delegation_exhausted")], { ledger: true }),
+      c("once-refused-first", "A refused use of a once grant spends nothing", "12.8.2", [once], bot, [po(10, other.keyId), po(10)], [no("delegation_caveat"), OK], { ledger: true }),
+      c("budget", "Orders of $4,900, $100 and $0.01 against a $5,000 budget", "12.8.2", [budget], bot, [po(4900), po(4900), po(100), po(0.01)], [OK, no("delegation_exhausted"), OK, no("delegation_exhausted")], { ledger: true }),
+      c("budget-negative", "A negative amount does not refill a budget", "12.8.2", [budget], bot, [po(-100)], [no("delegation_caveat")], { ledger: true }),
+      c("budget-chain", "A sub-agent spends from the budget its parent grant set", "12.8.2", [parent, child], sub, [po(600), po(600), po(400)], [OK, no("delegation_exhausted"), OK], { ledger: true }),
+    ] };
+}
+
+async function acceptanceCases(): Promise<VectorFile> {
+  const a = await createIdentity({ seed: seed(0x61) });
+  const b = await createIdentity({ seed: seed(0x62) });
+  const peers = [publicRecord(a), publicRecord(b)];
+  const now = () => Date.parse(T0);
+  const offer: VernotJ = { id: "deal_0001", type: "deal_proposal", content: "CHI to DAL, dry van, $2.41 per mile", confidence: null, metadata: {}, timestamp: T0, signature: "" };
+  const env = await vernot({ identity: a, peers, now }).sign(offer, b.keyId);
+  const sj = await vernot({ identity: a, peers, format: "json", now }).sign({ ...offer, id: "deal_0002" }, b.keyId);
+  const changed = await vernot({ identity: a, peers, now }).sign({ ...offer, content: "CHI to DAL, dry van, $2.49 per mile" }, b.keyId);
+  const reply = await acceptanceMessage({ envelope: env, msg: offer, keyId: a.keyId }, "accepted", { type: "deal_accept", id: "resp_0001", receipt: "rcpt_0001", now });
+  const replySj = await acceptanceMessage({ envelope: sj, msg: { ...offer, id: "deal_0002" }, keyId: a.keyId }, "rejected", { type: "deal_reject", id: "resp_0002", now });
+  const meta = (r: VernotJ) => ({ metadata: r.metadata });
+  const c = (id: string, description: string, input: Record<string, unknown>, expect: unknown): Case => ({ id, description, spec: "12.12", input, expect });
+  const v = JSON.parse(reply.metadata[ACCEPT_META_KEY] as string);
+  return { op: "acceptance.check", area: "delegation", level: "recommended",
+    note: "Whether a reply's vernot.accepts value binds exactly `original` (spec 12.12). Both signatures are assumed verified: only the binding is checked. Only ok, decision and the error code are compared.",
+    cases: [
+      c("accept-nq2", "B accepts A's NQ2 offer", { reply: meta(reply), original: env, expect: { signer: a.keyId, decision: "accepted" } }, { ok: true, decision: "accepted" }),
+      c("reject-sj1", "B rejects A's SJ1 offer", { reply: meta(replySj), original: sj }, { ok: true, decision: "rejected" }),
+      c("other-message", "The acceptance is shown against a different offer", { reply: meta(reply), original: changed }, { ok: false, error: "acceptance_mismatch" }),
+      c("wrong-signer", "The verifier expects another signer of the offer", { reply: meta(reply), original: env, expect: { signer: b.keyId } }, { ok: false, error: "acceptance_mismatch" }),
+      c("wrong-decision", "The verifier expects a rejection", { reply: meta(reply), original: env, expect: { decision: "rejected" } }, { ok: false, error: "acceptance_mismatch" }),
+      c("not-jcs", "The value is not in JCS form", { reply: { metadata: { [ACCEPT_META_KEY]: JSON.stringify(v, null, 1) } }, original: env }, { ok: false, error: "acceptance_invalid" }),
+      c("extra-member", "The value has a member the spec does not define", { reply: { metadata: { [ACCEPT_META_KEY]: jcs({ ...v, amount: 1 }) } }, original: env }, { ok: false, error: "acceptance_invalid" }),
+      c("missing", "The reply carries no acceptance", { reply: { metadata: {} }, original: env }, { ok: false, error: "acceptance_invalid" }),
+    ] };
+}
+
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const fileName = (f: VectorFile) => `${f.op.replace(/\./g, "-")}.json`;
 
@@ -251,7 +331,13 @@ async function main() {
     }
     if (JSON.stringify(suite.spec_error_codes) !== JSON.stringify(codes)) throw new Error("spec Section 14 changed since the vectors were made (regenerate)");
   } else {
-    files = [await verifyCases(), ...merkleCases(), checkpointCases(), headerCases(), await trailCases()];
+    const fresh = async () => [await verifyCases(), ...merkleCases(), checkpointCases(), headerCases(), await trailCases(), await delegationCases(), await acceptanceCases()];
+    files = await fresh();
+    if (ONLY) {
+      const suite = JSON.parse(readFileSync(suitePath, "utf8"));
+      const onDisk = new Map<string, VectorFile>(suite.files.map((f: { file: string; op: string }) => [f.op, JSON.parse(readFileSync(join(here, "vectors", f.file), "utf8"))]));
+      files = files.map((f) => (ONLY.includes(f.op) || !onDisk.has(f.op) ? f : (({ suite: _s, ...rest }) => rest as VectorFile)(onDisk.get(f.op) as VectorFile & { suite?: string })));
+    }
   }
   // Every expectation must hold for the reference implementation, and every error must be a spec code.
   for (const f of files) {

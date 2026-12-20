@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Blind stamping: masa cop tanpa menghantar mesej anda",
   "seoTitle": "Blind stamping untuk mesej ejen AI: hanya cap jari yang meninggalkan rangkaian anda",
   "description": "Dengan blind stamping, hanya id kunci, digest ML-DSA 64 bait dan tandatangan yang meninggalkan rangkaian anda. Apa yang masih dibuktikan cop, dan apa yang tidak dapat disemaknya.",
@@ -21,7 +21,7 @@
     ],
     [
       "Adakah blind stamping lebih mahal?",
-      "Tidak. Cop blind dan penuh dikira sama terhadap kuota cop anda, pada setiap pelan. Blind juga menjadi lalai mulai SDK 0.2.0: akaun baharu hanya menerima cop blind sehingga pemiliknya menghidupkan cop penuh."
+      "Tidak. Resit blind dan penuh dikira sama terhadap kuota resit anda, pada setiap pelan. Blind juga menjadi lalai mulai SDK 0.2.0: akaun baharu hanya menerima resit blind sehingga pemiliknya menghidupkan resit penuh."
     ]
   ]
 }

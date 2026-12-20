@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vernot": {
+      "type": "http",
+      "url": "https://api.vernot.dev/mcp"
+    }
+  }
+}

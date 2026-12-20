@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Få en avisering när en AI-agent slutar stämpla",
   "seoTitle": "Avisering när en AI-agent slutar signera eller stämpla | VERNOT Cloud",
   "description": "VERNOT Cloud visar varje API-nyckel, gateway och SIEM-mottagare med status och aviserar via e-post, webhook, Slack eller SIEM när en tystnar, fallerar eller snart går ut.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Vilka problem aviseras?",
-      "En nyckel som har stämplat tystnar under ett visst antal timmar, en nyckels nekade stämplar överstiger en viss procent av de senaste två timmarna (minst 20 stämplar), en nyckel går ut inom ett visst antal dagar eller har redan gått ut, den senaste SIEM-leveransen misslyckades och en agent controls gateway har inte rapporterat under ett visst antal timmar. Varje avisering har en på-knapp och ett tröskelvärde."
+      "En nyckel som har stämplat tystnar under ett visst antal timmar, en nyckels nekade kvitton överstiger en viss procent av de senaste två timmarna (minst 20 kvitton), en nyckel går ut inom ett visst antal dagar eller har redan gått ut, den senaste SIEM-leveransen misslyckades och en agent controls gateway har inte rapporterat under ett visst antal timmar. Varje avisering har en på-knapp och ett tröskelvärde."
     ],
     [
       "Går det i realtid?",

@@ -27,6 +27,8 @@ The runner needs Node 20 or newer; your adapter can be in any language.
 | Receipts | `checkpoint.verify` | required | Signed checkpoints (C2SP signed note, ML-DSA-44): right key, right origin, no edits. |
 | Receipts | `receipt_header.parse` | recommended | The `Vernot-Receipt` HTTP header (spec 10.4.2). |
 | Trails | `trail.verify` | recommended | Signed, hash chained agent trails: dropped, swapped, edited and cut records. |
+| Delegation | `delegation.verify` | recommended | Grant chains (spec 12.8): limits, audience, expiry, edits, untrusted roots; grant revocation and `live_status` (12.8.1); `once` and `budget` use limits, including parallel spend and a sub-agent spending a parent's budget (12.8.2). |
+| Delegation | `acceptance.check` | recommended | Signed acceptance (spec 12.12): the reply binds exactly the accepted message, its signer and the decision. |
 
 A conformance claim for a version means every **required** area passes. Recommended areas are
 reported, and an adapter may answer `unsupported` for them. The wire format vectors in
@@ -108,3 +110,18 @@ signature bytes but never an expected result.
 
 Run the suite with `--json`, and open an issue with the "List my implementation" form,
 pasting the summary.
+
+### `delegation.verify`
+
+Input: `keys` (as for `verify`), `trusted_roots` (key ids), `chain` (grants), `signer_key_id`, `at`
+(the checking time, RFC 3339), `actions` (each `{"action", "args", "recipient"}`), and optionally
+`revoked_grants` (a list of `[issuer, grant_id]` pairs: when present, the verifier has a grant
+status source that knows exactly these revocations) and `ledger` (`true`: one empty ledger for the
+whole case). Check the chain for each action in order. Result: an array with one entry per
+action, `{"ok": true}` or `{"ok": false, "error": "<spec Section 14 code>"}`.
+
+### `acceptance.check`
+
+Input: `reply` (a verified message; only its `metadata` is read), `original` (the accepted
+message's envelope, as received) and optionally `expect` (`signer`, `decision`). Result:
+`{"ok": true, "decision": "accepted" | "rejected"}` or `{"ok": false, "error": "<code>"}`.

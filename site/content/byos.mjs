@@ -2,7 +2,7 @@
 // Code blocks are cut from content/code/byos-*.{mjs,py}. Both first-receipt files were run against
 // @vernotprotocol/sdk 0.2.0, PyPI vernot 0.2.0 and the VERNOT Cloud worker (stamp, register, trust-keys);
 // the gateway commands and byos-gateway.go were run with the kit/vernot-gateway bundle the Docker image wraps.
-import { PRICE, SITE } from "./site.mjs";
+import { PRICE, SITE, TERMS } from "./site.mjs";
 
 const n = x => x.toLocaleString("en-US");
 
@@ -78,11 +78,11 @@ export const byos = {
   path: "bring-your-own-stack.html", side: true,
   title: "Bring your own stack: VERNOT in custom systems, no A2A or MCP needed",
   seoTitle: "Add VERNOT to custom internal systems: any language, plain HTTP | VERNOT",
-  description: "Step by step from a sandbox key to your first checked receipt, in your own code: the TypeScript or Python SDK, or the gateway over local HTTP for Java, Go, .NET and any other language.",
+  description: `Step by step from a ${SITE.cloudOpen ? "free API" : "sandbox"} key to your first checked receipt, in your own code: the TypeScript or Python SDK, or the gateway over local HTTP for Java, Go, .NET and any other language.`,
   schema: ["org", "techarticle"], crumbs: [["Bring your own stack"]],
   body: `
 <h1>Bring your own stack</h1>
-<p class="lede">VERNOT works in the systems you already run. You do not need A2A, MCP or an agent framework. Your code signs a message, the other side checks it, and a stamp adds an outside receipt. This page goes from a sandbox key to your first checked receipt.</p>
+<p class="lede">VERNOT works in the systems you already run. You do not need A2A, MCP or an agent framework. Your code signs a message, the other side checks it, and a stamp adds an outside receipt. This page goes from ${SITE.cloudOpen ? "a free API" : "a sandbox"} key to your first checked receipt.</p>
 
 <h2 id="paths">Pick your path</h2>
 ${SITE.features ? `<p>Using Java, Go, .NET or another language? <a href="#any-language">Go to the gateway steps</a>.</p>` : ""}
@@ -96,14 +96,14 @@ ${SITE.features ? `<tr><td data-l="Your system">Java, Go, .NET, Ruby, PHP or any
 ` : ""}<tr><td data-l="Your system">You only check what others send you</td><td data-l="Use">The SDK's <code>verify</code>, or any ML-DSA-44 (NIST FIPS 204) library with the sender's public key. Try one in the <a href="/checker.html">checker</a>.</td></tr>
 </tbody></table></div>
 
-<h2 id="sandbox">Do I need the sandbox?</h2>
-<p>Not to start. Signing and checking run in your code and need no account and no API key. The sandbox is for stamps only: VERNOT Cloud countersigns a message, gives it a time and a place in the receipt log, and you keep the receipt.</p>
+<h2 id="sandbox">Do I need ${SITE.cloudOpen ? "an account" : "the sandbox"}?</h2>
+<p>Not to start. Signing and checking run in your code and need no account and no API key. ${SITE.cloudOpen ? "An account" : "The sandbox"} is for stamps only: VERNOT Cloud countersigns a message, gives it a time and a place in the receipt log, and you keep the receipt.</p>
 <ol>
 ${SITE.cloudOpen
-  ? `<li><a href="${SITE.cloud}/">Sign up for VERNOT Cloud</a> and get API keys at once: 2,500 free stamps a month, no card.</li>`
-  : `<li><a href="${SANDBOX}">Ask for a free sandbox key</a> while VERNOT Cloud is on a waitlist: 1,000 stamps a month for 60 days. A person approves each request.</li>`}
+  ? `<li><a href="${TERMS.dashboard_url}/">Sign up for VERNOT Cloud</a>${SITE.cloudStage ? ` (${SITE.cloudStage})` : ""} and get API keys at once: ${n(PRICE.free)} free receipts a month, no card. An agent can do this for you: <code>npx create-vernot-app my-agent --email you@example.com --login</code> emails you the sign up link, then shows a code you approve in the dashboard.</li>`
+  : `<li><a href="${SANDBOX}">Ask for a free sandbox key</a> while VERNOT Cloud is on a waitlist: ${n(TERMS.sandbox.stamps_a_month)} receipts a month for ${TERMS.sandbox.days} days. A person approves each request.</li>`}
 <li>In the dashboard, under API keys, create a key and tick <b>Register signing keys</b>.</li>
-<li>Set it as <code>VERNOT_API_KEY</code>. Until VERNOT Cloud opens, sandbox keys use the sandbox API: set <code>VERNOT_API_URL</code> to the address in the code snippet on your dashboard. Paid keys will use <code>https://api.vernot.dev</code>, the default.</li>
+<li>Set it as <code>VERNOT_API_KEY</code>. Every key, ${TERMS.free_plan.key_prefix} and ${TERMS.sandbox.key_prefix} alike, uses <code>${TERMS.api_url}</code>, the default, so you do not need to set <code>VERNOT_API_URL</code>.</li>
 </ol>
 
 <h2 id="typescript">TypeScript, step by step</h2>
@@ -154,7 +154,7 @@ ${SITE.features ? GATEWAY : ""}<h2 id="test">Test it</h2>
 <li>A signature proves which key signed and that the message is unchanged. A receipt adds that it passed VERNOT Cloud's checks at a time. Neither proves the content is true.</li>
 <li>The examples fetch VERNOT Cloud's public keys from <code>/v1/trust-keys</code>. In production, pin them in your config instead.</li>
 <li>Private keys stay with you. Only public keys are registered.</li>
-<li>Signing and checking are always free. The sandbox gives 1,000 stamps a month, 10 a minute, for 60 days. The free plan (${n(PRICE.free)} stamps a month) and paid plans start when VERNOT Cloud opens.</li>
+<li>Signing and checking are always free. ${SITE.cloudOpen ? `The free plan gives ${n(PRICE.free)} receipts a month with no card; pay as you go starts when you choose it in the dashboard. A staff made sandbox (${TERMS.sandbox.key_prefix} keys) gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days.` : `The sandbox gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days. The free plan (${n(PRICE.free)} receipts a month) and paid plans start when VERNOT Cloud opens.`}</li>
 </ul>
 <p class="next"><a href="/checker.html">Next: check a message in the Checker →</a></p>`,
 };

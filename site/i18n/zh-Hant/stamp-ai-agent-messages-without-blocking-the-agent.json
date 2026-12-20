@@ -1,31 +1,31 @@
 {
- "src": "70e14bc71d11",
- "title": "不拖慢代理的戳記：背景戳記與工作階段戳記",
- "seoTitle": "VERNOT 0.2.1 的背景戳記與工作階段戳記：無需等待網路，為 AI 代理訊息蓋戳",
- "description": "VERNOT 0.2.1 新增背景戳記和工作階段戳記。stamp（） 立即回傳，由重試佇列傳送，重試的請求只計費一次。介紹故障時會發生什麼，以及佇列不作的承諾。",
- "summary": "簽署和驗證從不接觸網路。從 0.2.1 起，蓋戳也不再需要。發生故障時被延遲的是收據，而不是訊息。",
- "tldr": "<p>VERNOT 0.2.1 為 <code>Stamper</code> 新增背景模式，並新增 <code>SessionStamper</code>。在背景模式下，<code>stamp（）</code> 只把戳記放入佇列，不發起網路呼叫，直接回傳 <code>pending</code>；由背景工作程序傳送，並依退避策略重試。每次重試都帶有相同的 <code>Idempotency-Key</code>，因此首次回應遺失的請求不會被重複計費。工作階段會為開頭和結尾的訊息蓋戳，並把中間的所有訊息用雜湊鏈串起來。如果 VERNOT Cloud 當機，訊息照常送出，收據會晚到。</p>",
- "body": "\n<h2>背景模式</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>佇列依指數退避加抖動的方式重試。拒絕（簽章無效、金鑰已撤銷、已達上限）永遠不會重試，因為它們不可能成功。關閉時，<code>close()</code>會傳送已到期的戳記，並回傳仍在等待的數量。</p>\n\n<h2>重試只計費一次</h2>\n<p>同一則訊息的每次嘗試都帶有一個 <code>Idempotency-Key</code>：盲戳記使用 <code>mu</code> 的十六進位；完整的 NQ2 或 NQ3 戳記使用訊息 ID 加簽署者金鑰 ID。ML-DSA 簽章是對沖式（hedged）的，對相同內容再次簽署會得到不同的位元組，以位元組為基礎的鍵就無法比對。服務會在與重試去重相同的時間窗內保存該鍵，如果同一個鍵對應了不同的訊息，則回傳 <code>409 idempotency_key_reused</code>。</p>\n\n<h2>工作階段：整個執行過程只需兩個戳記</h2>\n<p><code>SessionStamper</code> 會簽署一則開頭訊息，把工作階段傳送或接收的每則訊息用雜湊鏈串起來（<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>，在本機完成，不使用網路），然後簽署一則結尾訊息，寫明數量和鏈頭。只有這兩則會傳送到 VERNOT Cloud。<code>verifySession</code> 在任何訊息被修改、刪除、新增或重新排序時都會失敗。軌跡上的 <code>stamp: \"ends\"</code> 同樣適用：它會為第一筆記錄和封存的最後一筆記錄蓋戳。一個工作階段計為兩個戳記。</p>\n\n<h2>故障時會發生什麼</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">情況</th><th scope=\"col\">回應</th><th scope=\"col\">重試</th></tr></thead><tbody>\n<tr><td>收據日誌忙碌</td><td>503, Retry-After 1 s</td><td>是</td></tr>\n<tr><td>日誌或見證方（attester）當機</td><td>503, Retry-After 30 s</td><td>是</td></tr>\n<tr><td>超過每分鐘頻率限制</td><td>429</td><td>是</td></tr>\n<tr><td>已達每月上限</td><td>402</td><td>否</td></tr>\n<tr><td>訊息被拒絕</td><td>422，並附原因</td><td>否</td></tr>\n</tbody></table></div>\n<p>簽署和驗證始終正常運作。在 <code>required</code> 模式下，訊息會等待其收據，沒有收據就不傳送，因此故障會使這些訊息停止。僅在未蓋戳的訊息絕不能送出的情境下使用，例如對方只在看到收據時才承認的付款。</p>\n\n<h2>把佇列保存在磁碟上</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>自行代管的閘道在設定了 <code>VERNOT_GATEWAY_RECEIPT_DIR</code> 時會把佇列保存在磁碟上，重試間隔從 15 秒到最長 15 分鐘。未設定時佇列保存在記憶體中，啟動日誌會這樣提示。</p>\n\n<h2>限制</h2>\n<ul>\n<li>遲到的戳記記錄的是 VERNOT Cloud 首次看到訊息的時間，可能遠晚於簽署時間。請參閱<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳記證明什麼</a>。</li>\n<li>記憶體佇列在結束時會遺失。佇列已滿（預設 10，000 筆）時會丟棄新的戳記並回報。</li>\n<li>請自行保留你簽署的每一個 wire 的副本。我們從不持有它。</li>\n</ul>\n<p>更多：<a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">收據日誌</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">不依賴我們核對收據</a>.</p>",
- "faq": [
-  [
-   "蓋戳會拖慢我的代理迴圈嗎?",
-   "背景模式下不會。stamp（） 入列後立即回傳，在我們的 TypeScript 基準測試中約為 0.07 ms。簽署和驗證本來就不發起網路呼叫。"
-  ],
-  [
-   "如果 VERNOT Cloud 當機會怎樣?",
-   "在預設的 best_effort 模式下，訊息已經送出，收據會在服務恢復後遲到。我們這一側當機表現為帶 Retry-After 的 503，而不是拒絕，所以用戶端會重試。"
-  ],
-  [
-   "重試會被重複計費嗎?",
-   "不會。同一則訊息的每次嘗試都帶有相同的 Idempotency-Key，因此首次回應遺失的重試會回傳原來的收據。"
-  ],
-  [
-   "排隊中的戳記仍可能遺失嗎?",
-   "會，在某些情況下。預設佇列在記憶體中，所以程序結束時仍在排隊的戳記會遺失。請使用持久化儲存來保留它們。被拒絕的戳記、已達每月上限或佇列已滿的情況都會計入 stats（）.dropped，並傳給 onError。"
-  ],
-  [
-   "工作階段戳記證明什麼?",
-   "證明這些訊息依此順序保存在兩則已蓋戳的訊息之間。它不為每則訊息標註時間。請照常驗證每則訊息自己的簽章。"
+  "src": "e83b6e6e0fad",
+  "title": "不拖慢代理的戳記：背景戳記與工作階段戳記",
+  "seoTitle": "VERNOT 0.2.1 的背景戳記與工作階段戳記：無需等待網路，為 AI 代理訊息蓋戳",
+  "description": "VERNOT 0.2.1 新增背景戳記和工作階段戳記。stamp（） 立即回傳，由重試佇列傳送，重試的請求只計費一次。介紹故障時會發生什麼，以及佇列不作的承諾。",
+  "summary": "簽署和驗證從不接觸網路。從 0.2.1 起，蓋戳也不再需要。發生故障時被延遲的是收據，而不是訊息。",
+  "tldr": "<p>VERNOT 0.2.1 為 <code>Stamper</code> 新增背景模式，並新增 <code>SessionStamper</code>。在背景模式下，<code>stamp（）</code> 只把戳記放入佇列，不發起網路呼叫，直接回傳 <code>pending</code>；由背景工作程序傳送，並依退避策略重試。每次重試都帶有相同的 <code>Idempotency-Key</code>，因此首次回應遺失的請求不會被重複計費。工作階段會為開頭和結尾的訊息蓋戳，並把中間的所有訊息用雜湊鏈串起來。如果 VERNOT Cloud 當機，訊息照常送出，收據會晚到。</p>",
+  "body": "\n<h2>背景模式</h2>\n<pre><code>import { Stamper, SessionStamper } from \"@vernotprotocol/sdk\";\n\nconst stamper = new Stamper({ apiUrl: \"https://api.vernot.dev\", apiKey, signerPublicKey: me.publicKey,\n                              mode: \"background\", onError: (id, why) => log.warn(\"no receipt\", id, why) });\n\nconst out = await stamper.stamp(envelope);   // { status: \"pending\" } at once, no network call\n\nconst session = new SessionStamper(v, { stamper });\nawait session.start();                       // signs the opening message\nfor (const env of messages) session.add(env); // hash chain, local only\nawait session.end();                         // signs the count and the chain head\nconst proof = await session.flush();         // both receipts, once they land\nawait stamper.close();                       // at shutdown: send what is due, report what is left</code></pre>\n<p>佇列依指數退避加抖動的方式重試。拒絕（簽章無效、金鑰已撤銷、已達上限）永遠不會重試，因為它們不可能成功。關閉時，<code>close()</code>會傳送已到期的戳記，並回傳仍在等待的數量。</p>\n\n<h2>重試只計費一次</h2>\n<p>同一則訊息的每次嘗試都帶有一個 <code>Idempotency-Key</code>：盲戳記使用 <code>mu</code> 的十六進位；完整的 NQ2 或 NQ3 戳記使用訊息 ID 加簽署者金鑰 ID。ML-DSA 簽章是對沖式（hedged）的，對相同內容再次簽署會得到不同的位元組，以位元組為基礎的鍵就無法比對。服務會在與重試去重相同的時間窗內保存該鍵，如果同一個鍵對應了不同的訊息，則回傳 <code>409 idempotency_key_reused</code>。</p>\n\n<h2>工作階段：整個執行過程只需兩個收據</h2>\n<p><code>SessionStamper</code> 會簽署一則開頭訊息，把工作階段傳送或接收的每則訊息用雜湊鏈串起來（<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>，在本機完成，不使用網路），然後簽署一則結尾訊息，寫明數量和鏈頭。只有這兩則會傳送到 VERNOT Cloud。<code>verifySession</code> 在任何訊息被修改、刪除、新增或重新排序時都會失敗。軌跡上的 <code>stamp: \"ends\"</code> 同樣適用：它會為第一筆記錄和封存的最後一筆記錄蓋戳。一個工作階段計為兩個收據。</p>\n\n<h2>故障時會發生什麼</h2>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">情況</th><th scope=\"col\">回應</th><th scope=\"col\">重試</th></tr></thead><tbody>\n<tr><td>收據日誌忙碌</td><td>503, Retry-After 1 s</td><td>是</td></tr>\n<tr><td>日誌或見證方（attester）當機</td><td>503, Retry-After 30 s</td><td>是</td></tr>\n<tr><td>超過每分鐘頻率限制</td><td>429</td><td>是</td></tr>\n<tr><td>已達每月上限</td><td>402</td><td>否</td></tr>\n<tr><td>訊息被拒絕</td><td>422，並附原因</td><td>否</td></tr>\n</tbody></table></div>\n<p>簽署和驗證始終正常運作。在 <code>required</code> 模式下，訊息會等待其收據，沒有收據就不傳送，因此故障會使這些訊息停止。僅在未蓋戳的訊息絕不能送出的情境下使用，例如對方只在看到收據時才承認的付款。</p>\n\n<h2>把佇列保存在磁碟上</h2>\n<pre><code>from vernot import Stamper, JsonFileStampStore\n\nstamper = Stamper(\"https://api.vernot.dev\", api_key, signer_public_key=me.public_key,\n                  store=JsonFileStampStore(\"stamps.json\"), mode=\"background\")\nstamper.start()   # retries queued stamps in the background</code></pre>\n<p>自行代管的閘道在設定了 <code>VERNOT_GATEWAY_RECEIPT_DIR</code> 時會把佇列保存在磁碟上，重試間隔從 15 秒到最長 15 分鐘。未設定時佇列保存在記憶體中，啟動日誌會這樣提示。</p>\n\n<h2>限制</h2>\n<ul>\n<li>遲到的戳記記錄的是 VERNOT Cloud 首次看到訊息的時間，可能遠晚於簽署時間。請參閱<a href=\"/blog/what-a-vernot-stamp-proves-and-what-it-does-not.html\">戳記證明什麼</a>。</li>\n<li>記憶體佇列在結束時會遺失。佇列已滿（預設 10，000 筆）時會丟棄新的戳記並回報。</li>\n<li>請自行保留你簽署的每一個 wire 的副本。我們從不持有它。</li>\n</ul>\n<p>更多：<a href=\"/blog/vernot-cloud-receipt-log-no-storage-limit.html\">收據日誌</a> · <a href=\"/blog/verify-vernot-receipts-without-vernot-cloud.html\">不依賴我們核對收據</a>.</p>",
+  "faq": [
+    [
+      "蓋戳會拖慢我的代理迴圈嗎?",
+      "背景模式下不會。stamp（） 入列後立即回傳，在我們的 TypeScript 基準測試中約為 0.07 ms。簽署和驗證本來就不發起網路呼叫。"
+    ],
+    [
+      "如果 VERNOT Cloud 當機會怎樣?",
+      "在預設的 best_effort 模式下，訊息已經送出，收據會在服務恢復後遲到。我們這一側當機表現為帶 Retry-After 的 503，而不是拒絕，所以用戶端會重試。"
+    ],
+    [
+      "重試會被重複計費嗎?",
+      "不會。同一則訊息的每次嘗試都帶有相同的 Idempotency-Key，因此首次回應遺失的重試會回傳原來的收據。"
+    ],
+    [
+      "排隊中的戳記仍可能遺失嗎?",
+      "會，在某些情況下。預設佇列在記憶體中，所以程序結束時仍在排隊的戳記會遺失。請使用持久化儲存來保留它們。被拒絕的戳記、已達每月上限或佇列已滿的情況都會計入 stats（）.dropped，並傳給 onError。"
+    ],
+    [
+      "工作階段戳記證明什麼?",
+      "證明這些訊息依此順序保存在兩則已蓋戳的訊息之間。它不為每則訊息標註時間。請照常驗證每則訊息自己的簽章。"
+    ]
   ]
- ]
 }

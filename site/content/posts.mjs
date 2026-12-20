@@ -15,6 +15,7 @@ import { POSTS_020 } from "./posts-020.mjs";
 import { GAP_POSTS } from "./posts-gaps.mjs";
 import { STAMP_POSTS } from "./posts-stamps.mjs";
 import { POSTS_030 } from "./posts-030.mjs";
+import { POSTS_040 } from "./posts-040.mjs";
 import { INTEGRATION_POSTS } from "./posts-integrations.mjs";
 import { HEALTH_POSTS } from "./posts-health.mjs";
 import { REGISTRY_BADGE_POSTS } from "./posts-registry-badge.mjs";
@@ -101,7 +102,7 @@ const BASE = [
 <p>Without the stamp, "it passed the checks" is only the signer's word. With it, a third party can check.</p>
 
 <h2>What it costs, and what we have not done yet</h2>
-<p>Signing and verifying are free. Stamps are free up to 2,500 a month, then usage priced; see <a href="/hosted.html#pricing">Pricing</a>.</p>
+<p>Signing and verifying are free. Receipts are free up to 2,500 a month, then usage priced; see <a href="/hosted.html#pricing">Pricing</a>.</p>
 <p>VERNOT has not had an outside security audit yet, and neither has the <code>@noble/post-quantum</code> library it uses. We test against NIST, Wycheproof and X-Wing vectors, model the protocol in Tamarin, fuzz the decoders and run internal blind reviews. None of that replaces an outside audit. One is planned, and its report will be published here. It is also not CNSA 2.0 compliant: it uses ML-DSA-44 and ML-KEM-768 to keep messages small, where CNSA 2.0 requires ML-DSA-87 and ML-KEM-1024.</p>
 
 <h2>What to do this week, with or without us</h2>
@@ -280,4 +281,4 @@ refused: banned:guaranteed</code></pre>
 
 // The NSA post leads; the launch set follows it, then the original guides.
 // The ROS 2 post waits until the vernot_ros2 package is released.
-export const POSTS = [...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...REGISTRY_BADGE_POSTS, ...INTEGRATION_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];
+export const POSTS = [...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...REGISTRY_BADGE_POSTS, ...INTEGRATION_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];

@@ -1,31 +1,31 @@
 {
- "src": "2466bc026d96",
- "title": "为 LangChain 和 LangGraph 工具调用生成签名回执，并关联到 LangSmith run id",
- "seoTitle": "带签名 VERNOT 回执的 LangChain 和 LangGraph 智能体，支持 TypeScript 与 Python",
- "description": "一个回调处理器用 VERNOT 为 LangChain 和 LangGraph 的每次工具调用和结果签名，按 tool call id 配对，并把 LangSmith 的 run id 和 trace id 放进签名。",
- "summary": "LangSmith 显示您的图做了什么。每次工具调用一份签名回执，携带相同的 run id，让无法读取您 LangSmith 项目的人也能看到这一点。",
- "tldr": "<p>在 <code>callbacks</code> 中传入 <code>vernotCallbacks</code>（Python 为 <code>VernotCallbackHandler</code>），LangChain 或 LangGraph 运行中的每次工具调用和结果都会用智能体的密钥签入一条哈希链式轨迹，最终回答也一并签名。每条记录携带模型的 tool call id、LangChain run id，以及 LangSmith 用作 trace id 的根 run id，因此回执指向 LangSmith 中确切的那次运行。当存在当前 OpenTelemetry span 时，它的 ID 也会被签名，每份回执都会落在一个 <code>vernot.receipt</code> span 上。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">vernot.tool_call_id</th><td>模型的 tool call id，与 ToolMessage 的 <code>tool_call_id</code> 相同。在调用及其结果上签名。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.run_id</th><td>工具运行的 LangChain run id，与 LangSmith 显示的一致。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.parent_run_id</th><td>启动该工具的运行，对 LangGraph 智能体而言是 <code>tools</code> 节点。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.trace_id</th><td>根 run id。LangSmith 把它用作 trace id。</td></tr>\n<tr><th scope=\"row\">vernot.langgraph.*</th><td>LangGraph 传入时的 <code>thread_id</code>、<code>node</code> 和 <code>step</code>。</td></tr>\n<tr><th scope=\"row\">vernot.trace_id, vernot.span_id</th><td>工具运行时的当前 OTel span，否则为 <code>TRACEPARENT</code>。</td></tr>\n</tbody></table></div>",
- "body": "\n<h2>LangSmith 能显示什么，不能显示什么</h2>\n<p>LangChain 为每一步分配 run id：图、每个节点、每次模型调用、每个工具。LangSmith 把它们存为一个追踪下的一棵树，并可导出为 OpenTelemetry。这让您的工程师知道运行了什么。无法读取您 LangSmith 项目的客户或审计人员，只能相信您的说法。</p>\n\n<h2>TypeScript：LangChain.js 和 LangGraph.js</h2>\n<p class=\"note\">这些辅助函数已在 TypeScript 和 Python SDK 源码中，将随下一个 SDK 版本发布。它们尚未上架 npm 或 PyPI；已发布的版本是 0.3.0。</p>\n<pre><code>import { createReactAgent }\n  from &quot;@langchain/langgraph/prebuilt&quot;;\nimport { Stamper, vernotCallbacks }\n  from &quot;@vernotprotocol/sdk&quot;;\n\nconst stamper = new Stamper({\n  apiUrl: &quot;https://api.vernot.dev&quot;,\n  apiKey: process.env.VERNOT_API_KEY!,\n});\nconst h = vernotCallbacks(\n  { identity, peers: [] },\n  { stamper, stamp: &quot;required&quot; });\n\nconst agent = createReactAgent({ llm, tools });\nawait agent.invoke(\n  { messages: [{ role: &quot;user&quot;,\n                 content: &quot;Quote CHI to DAL&quot; }] },\n  { callbacks: [h],\n    configurable: { thread_id: &quot;t7&quot; } });\nawait h.flush();</code></pre>\n<p>处理器是一个普通的 callbacks 对象，因此 SDK 不会 import LangChain。工具运行前，它为调用签名；运行后，为结果或错误签名；顶层运行结束时，为回答签名。记录按 LangChain 报告的顺序链接。使用尽力而为的戳记方式时，工具从不等待 VERNOT Cloud；<code>h.flush()</code> 会等待戳记完成。</p>\n\n<h2>Python：LangChain 和 LangGraph</h2>\n<pre><code>from langgraph.prebuilt import create_react_agent\nfrom vernot import Stamper, Vernot\nfrom vernot.langchain import VernotCallbackHandler\n\nh = VernotCallbackHandler(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = create_react_agent(llm, tools)\nagent.invoke(\n    {&quot;messages&quot;: [(&quot;user&quot;, &quot;Quote CHI to DAL&quot;)]},\n    config={&quot;callbacks&quot;: [h],\n            &quot;configurable&quot;: {&quot;thread_id&quot;: &quot;t7&quot;}})\nh.flush()</code></pre>\n<p>在同步和异步图中，记录和 ID 都相同。处理器在运行工具的线程上内联执行。在异步图中使用 <code>stamp=\"required\"</code> 时，加盖戳记是事件循环上的一次阻塞调用。</p>\n\n<h2>我们如何测试</h2>\n<p>TypeScript：<code>@langchain/core</code> 1.5.6 和 <code>@langchain/langgraph</code> 1.8.1，使用 <code>createReactAgent</code> 以及带 <code>ToolNode</code> 的 <code>StateGraph</code>。Python：<code>langchain-core</code> 1.9.5 和 <code>langgraph</code> 1.3.4，同步和异步。一个脚本化聊天模型请求两次工具调用，其中一次抛出异常；没有调用任何模型。一个假的 VERNOT Cloud 响应戳记请求，真实的 OpenTelemetry SDK 记录 span。测试检查每次调用和结果都能验证并按 tool call id 配对、每条记录中的根 run id 属于该图本身、span ID 与包裹运行的 span 一致、每份回执都落在其下的一个 <code>vernot.receipt</code> span 上、戳记是盲戳记且既不含 trace id 也不含 run id，以及被拒绝的戳记会阻止工具运行。</p>\n\n<h2>局限</h2>\n<ul>\n<li>run id 或 span 不是证明。签名记录及其回执才是；这些 ID 只是指向它们。</li>\n<li>只有工具按调用签名。模型调用不签名；最终回答会签名，但不含 run id。</li>\n<li><code>vernot.langchain.trace_id</code> 是处理器看到的最高层运行。请在顶层调用传入处理器，而不是只传给某个工具，否则它会指向更低层的运行。</li>\n<li>回执不会写回 LangSmith 的 run。回执 span 位于工具运行时的当前 span 之下，通常是您自己的 span。</li>\n</ul>\n<p>上一篇：<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">为什么可观测性日志在争议中站不住脚</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
- "faq": [
-  [
-   "我需要 LangSmith 吗？",
-   "不需要。无论是否开启 LangSmith 追踪，LangChain 都会生成 run id。开启时，每份回执中的 ID 就是 LangSmith 显示的那些。"
-  ],
-  [
-   "回执 ID 会写回 LangSmith 的 run 吗？",
-   "不会。LangChain 没有受支持的方式让回调处理器在 run 开始后为其添加元数据。关联是从回执指向 run，并在存在当前 span 时指向 OTel span。"
-  ],
-  [
-   "必须加盖戳记真的会阻止工具运行吗？",
-   "会：LangChain 会等待处理器并抛出它的错误（在 TypeScript 中即使设置了 LANGCHAIN_CALLBACKS_BACKGROUND=true 也是如此），因此调用未加盖戳记的工具不会运行。ToolNode 可能把该错误转为一条错误 ToolMessage 并让智能体继续；此时最终回答无法加盖戳记，运行会抛出错误。在 TypeScript 中，传入 handleToolErrors: false 可在工具处停止。"
-  ],
-  [
-   "run id 会到达 VERNOT Cloud 吗？",
-   "使用默认的盲戳记时不会。处理器会拒绝发送完整消息的 stamper，除非您设置 allowTraceIdsToCloud（Python 为 allow_trace_ids_to_cloud=True）。"
-  ],
-  [
-   "我今天就能用吗？",
-   "处理器已在 SDK 源码中，将随下一个版本发布；npm 和 PyPI 上的 0.3.0 还没有 run id。"
+  "src": "685d3a5df4e8",
+  "title": "为 LangChain 和 LangGraph 工具调用生成签名回执，并关联到 LangSmith run id",
+  "seoTitle": "带签名 VERNOT 回执的 LangChain 和 LangGraph 智能体，支持 TypeScript 与 Python",
+  "description": "一个回调处理器用 VERNOT 为 LangChain 和 LangGraph 的每次工具调用和结果签名，按 tool call id 配对，并把 LangSmith 的 run id 和 trace id 放进签名。",
+  "summary": "LangSmith 显示您的图做了什么。每次工具调用一份签名回执，携带相同的 run id，让无法读取您 LangSmith 项目的人也能看到这一点。",
+  "tldr": "<p>在 <code>callbacks</code> 中传入 <code>vernotCallbacks</code>（Python 为 <code>VernotCallbackHandler</code>），LangChain 或 LangGraph 运行中的每次工具调用和结果都会用智能体的密钥签入一条哈希链式轨迹，最终回答也一并签名。每条记录携带模型的 tool call id、LangChain run id，以及 LangSmith 用作 trace id 的根 run id，因此回执指向 LangSmith 中确切的那次运行。当存在当前 OpenTelemetry span 时，它的 ID 也会被签名，每份回执都会落在一个 <code>vernot.receipt</code> span 上。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">vernot.tool_call_id</th><td>模型的 tool call id，与 ToolMessage 的 <code>tool_call_id</code> 相同。在调用及其结果上签名。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.run_id</th><td>工具运行的 LangChain run id，与 LangSmith 显示的一致。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.parent_run_id</th><td>启动该工具的运行，对 LangGraph 智能体而言是 <code>tools</code> 节点。</td></tr>\n<tr><th scope=\"row\">vernot.langchain.trace_id</th><td>根 run id。LangSmith 把它用作 trace id。</td></tr>\n<tr><th scope=\"row\">vernot.langgraph.*</th><td>LangGraph 传入时的 <code>thread_id</code>、<code>node</code> 和 <code>step</code>。</td></tr>\n<tr><th scope=\"row\">vernot.trace_id, vernot.span_id</th><td>工具运行时的当前 OTel span，否则为 <code>TRACEPARENT</code>。</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>LangSmith 能显示什么，不能显示什么</h2>\n<p>LangChain 为每一步分配 run id：图、每个节点、每次模型调用、每个工具。LangSmith 把它们存为一个追踪下的一棵树，并可导出为 OpenTelemetry。这让您的工程师知道运行了什么。无法读取您 LangSmith 项目的客户或审计人员，只能相信您的说法。</p>\n\n<h2>TypeScript：LangChain.js 和 LangGraph.js</h2>\n<p class=\"note\">这些辅助函数自 0.4.0 起已在 npm 和 PyPI 上的 TypeScript 和 Python SDK 中提供。</p>\n<pre><code>import { createReactAgent }\n  from &quot;@langchain/langgraph/prebuilt&quot;;\nimport { Stamper, vernotCallbacks }\n  from &quot;@vernotprotocol/sdk&quot;;\n\nconst stamper = new Stamper({\n  apiUrl: &quot;https://api.vernot.dev&quot;,\n  apiKey: process.env.VERNOT_API_KEY!,\n});\nconst h = vernotCallbacks(\n  { identity, peers: [] },\n  { stamper, stamp: &quot;required&quot; });\n\nconst agent = createReactAgent({ llm, tools });\nawait agent.invoke(\n  { messages: [{ role: &quot;user&quot;,\n                 content: &quot;Quote CHI to DAL&quot; }] },\n  { callbacks: [h],\n    configurable: { thread_id: &quot;t7&quot; } });\nawait h.flush();</code></pre>\n<p>处理器是一个普通的 callbacks 对象，因此 SDK 不会 import LangChain。工具运行前，它为调用签名；运行后，为结果或错误签名；顶层运行结束时，为回答签名。记录按 LangChain 报告的顺序链接。使用尽力而为的戳记方式时，工具从不等待 VERNOT Cloud；<code>h.flush()</code> 会等待戳记完成。</p>\n\n<h2>Python：LangChain 和 LangGraph</h2>\n<pre><code>from langgraph.prebuilt import create_react_agent\nfrom vernot import Stamper, Vernot\nfrom vernot.langchain import VernotCallbackHandler\n\nh = VernotCallbackHandler(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = create_react_agent(llm, tools)\nagent.invoke(\n    {&quot;messages&quot;: [(&quot;user&quot;, &quot;Quote CHI to DAL&quot;)]},\n    config={&quot;callbacks&quot;: [h],\n            &quot;configurable&quot;: {&quot;thread_id&quot;: &quot;t7&quot;}})\nh.flush()</code></pre>\n<p>在同步和异步图中，记录和 ID 都相同。处理器在运行工具的线程上内联执行。在异步图中使用 <code>stamp=\"required\"</code> 时，加盖戳记是事件循环上的一次阻塞调用。</p>\n\n<h2>我们如何测试</h2>\n<p>TypeScript：<code>@langchain/core</code> 1.5.6 和 <code>@langchain/langgraph</code> 1.8.1，使用 <code>createReactAgent</code> 以及带 <code>ToolNode</code> 的 <code>StateGraph</code>。Python：<code>langchain-core</code> 1.9.5 和 <code>langgraph</code> 1.3.4，同步和异步。一个脚本化聊天模型请求两次工具调用，其中一次抛出异常；没有调用任何模型。一个假的 VERNOT Cloud 响应戳记请求，真实的 OpenTelemetry SDK 记录 span。测试检查每次调用和结果都能验证并按 tool call id 配对、每条记录中的根 run id 属于该图本身、span ID 与包裹运行的 span 一致、每份回执都落在其下的一个 <code>vernot.receipt</code> span 上、戳记是盲戳记且既不含 trace id 也不含 run id，以及被拒绝的戳记会阻止工具运行。</p>\n\n<h2>局限</h2>\n<ul>\n<li>run id 或 span 不是证明。签名记录及其回执才是；这些 ID 只是指向它们。</li>\n<li>只有工具按调用签名。模型调用不签名；最终回答会签名，但不含 run id。</li>\n<li><code>vernot.langchain.trace_id</code> 是处理器看到的最高层运行。请在顶层调用传入处理器，而不是只传给某个工具，否则它会指向更低层的运行。</li>\n<li>回执不会写回 LangSmith 的 run。回执 span 位于工具运行时的当前 span 之下，通常是您自己的 span。</li>\n</ul>\n<p>上一篇：<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">为什么可观测性日志在争议中站不住脚</a>。</p>\n<h2>与我们合作</h2>\n<p>您在支付、货运或医疗领域构建智能体吗？我们正在为 2027 年第一季度招募少量设计合作伙伴。前 3 位设计合作伙伴的试点集成评审免费（通常为 $4,900），换取反馈和一段简短的引述。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申请试点</a>。</p>",
+  "faq": [
+    [
+      "我需要 LangSmith 吗？",
+      "不需要。无论是否开启 LangSmith 追踪，LangChain 都会生成 run id。开启时，每份回执中的 ID 就是 LangSmith 显示的那些。"
+    ],
+    [
+      "回执 ID 会写回 LangSmith 的 run 吗？",
+      "不会。LangChain 没有受支持的方式让回调处理器在 run 开始后为其添加元数据。关联是从回执指向 run，并在存在当前 span 时指向 OTel span。"
+    ],
+    [
+      "必须加盖戳记真的会阻止工具运行吗？",
+      "会：LangChain 会等待处理器并抛出它的错误（在 TypeScript 中即使设置了 LANGCHAIN_CALLBACKS_BACKGROUND=true 也是如此），因此调用未加盖戳记的工具不会运行。ToolNode 可能把该错误转为一条错误 ToolMessage 并让智能体继续；此时最终回答无法加盖戳记，运行会抛出错误。在 TypeScript 中，传入 handleToolErrors: false 可在工具处停止。"
+    ],
+    [
+      "run id 会到达 VERNOT Cloud 吗？",
+      "使用默认的盲戳记时不会。处理器会拒绝发送完整消息的 stamper，除非您设置 allowTraceIdsToCloud（Python 为 allow_trace_ids_to_cloud=True）。"
+    ],
+    [
+      "我今天就能用吗？",
+      "是的。这些辅助函数在 npm 和 PyPI 上的 VERNOT 0.4.0 中。"
+    ]
   ]
- ]
 }

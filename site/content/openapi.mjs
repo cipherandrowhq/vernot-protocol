@@ -9,14 +9,15 @@ const ERR = { description: "Error", content: { "application/json": { schema: { t
 
 // live = false (VERNOT Cloud on a waitlist): same routes, labelled as not live yet, so agents don't call them.
 const NOT_LIVE = opens => `Not live yet: this is the VERNOT Cloud API, available when VERNOT Cloud opens (${opens}; waitlist now). Do not call these endpoints until then. `;
-export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
+// signup: VERNOT Cloud is open for self sign up (CLOUD_OPEN); stage: how open, e.g. "early beta" (cloud-terms.json).
+export const openapi = ({ api, site, cloud, live = true, opens = "", signup = false, stage = "" }) => ({
   openapi: "3.1.0",
   ...(live ? {} : { "x-status": "not-live" }),
   info: {
     title: live ? "VERNOT open API" : "VERNOT Cloud API (available when VERNOT Cloud opens)",
     version: "0.1.0",
     summary: "Look up registered agent keys, check a signed VERNOT message as a third party, and read the receipt log.",
-    description: `${live ? "" : NOT_LIVE(opens)}Verifying a VERNOT message needs no service: any FIPS 204 (ML-DSA-44) library can do it with the signer's public key. These endpoints help agents that do not hold the key yet. ${LIMIT} Full docs: ${site}/spec.html.`,
+    description: `${live ? "" : NOT_LIVE(opens)}${live && signup ? `VERNOT Cloud is open${stage ? ` in ${stage}` : ""}: call these endpoints. A person signs up with an email link (agents can ask for the link with requestSandbox) and gets the free plan at once; stamping needs their API key (X-API-Key). Steps for agents: ${site}/llms-cloud.txt. ` : ""}Verifying a VERNOT message needs no service: any FIPS 204 (ML-DSA-44) library can do it with the signer's public key. These endpoints help agents that do not hold the key yet. ${LIMIT} Full docs: ${site}/spec.html.`,
     contact: { email: "security@cipherandrow.com" },
     license: { name: "Spec terms", url: `${site}/spec.html#ipr` },
   },
@@ -123,11 +124,11 @@ export const openapi = ({ api, site, cloud, live = true, opens = "" }) => ({
         responses: { 200: { description: "{ evidence: [...] }", content: { "application/json": { schema: { type: "object", properties: { evidence: { type: "array", items: { type: "object" } } } } } } }, 405: ERR, 429: ERR, 503: ERR },
       },
     },
-    ...agentSignup(),
+    ...agentSignup(signup),
     ...stamping(site, cloud),
   },
   components: { securitySchemes: { apiKey: { type: "apiKey", in: "header", name: "X-API-Key", description: "A VERNOT Cloud API key of the account the plan is for." } } },
-  "x-vernot-waitlist": `${cloud}/openapi.json`,
+  ...(signup ? {} : { "x-vernot-waitlist": `${cloud}/openapi.json` }),
 });
 
 // RFC 9727 api-catalog: a linkset pointing at the description and the docs.
@@ -146,7 +147,7 @@ export const AGENT_RULE = "Agents prepare, people confirm: an agent never accept
 export const AGENT_KEY_PATHS = ["/api/vernot/drafts", "/api/vernot/drafts/current"];
 const OBJ = { type: "object" };
 const JSON_OBJ = d => ({ description: d, content: { "application/json": { schema: OBJ } } });
-const agentSignup = () => ({
+const agentSignup = (signup = false) => ({
   "/api/vernot/enterprise/prices": {
     get: {
       operationId: "enterprisePrices", tags: ["agent sign-up"],
@@ -170,13 +171,15 @@ const agentSignup = () => ({
   "/api/vernot/sandbox/request": {
     post: {
       operationId: "requestSandbox", tags: ["agent sign-up"],
-      summary: "Ask for a free sandbox for a person",
-      description: "The person gets an email with a link to confirm. The request counts only after they confirm it; then our team reviews it. Agents cannot confirm for them. 10 requests an hour per IP and 2 a day per email.",
+      summary: signup ? "Email a person a link to open their free VERNOT Cloud account" : "Ask for a free sandbox for a person",
+      description: signup
+        ? "Self sign up is open: the person gets an email with a sign up (or sign in) link at once, no staff step. One click opens their account on the free plan, no card. Then they make an API key in the dashboard, or approve the browser sign in that npx create-vernot-app --login starts, which saves the key for the agent. Agents cannot click the link for them. 10 requests an hour per IP and 2 a day per email."
+        : "The person gets an email with a link to confirm. The request counts only after they confirm it; then our team reviews it. Agents cannot confirm for them. 10 requests an hour per IP and 2 a day per email.",
       requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email"], properties: {
         email: { type: "string", format: "email" }, name: { type: "string", maxLength: 80 }, company: { type: "string", maxLength: 120 },
         building: { type: "string", maxLength: 300 }, agent_name: { type: "string", maxLength: 80 },
       } } } } },
-      responses: { 202: JSON_OBJ("Confirmation email sent to the person"), 400: ERR, 429: ERR, 502: ERR },
+      responses: { 202: JSON_OBJ(signup ? "Sign up link sent to the person: { requested: true, signup: \"open\", message }" : "Confirmation email sent to the person"), 400: ERR, 429: ERR, 502: ERR },
     },
   },
   "/api/vernot/drafts": {
@@ -218,7 +221,7 @@ const stamping = (site, cloud) => ({
   "/v1/account/usage": {
     get: {
       operationId: "accountUsage", tags: ["stamping"], security: [{ apiKey: [] }],
-      summary: "Your plan, stamps used this month, and company_id (the owner a key registration proof names)",
+      summary: "Your plan, receipts used this month, and company_id (the owner a key registration proof names)",
       description: "stamps counts billed stamps; duplicates counts repeats of a message already stamped this window, answered with the original receipt and never billed.",
       responses: { 200: JSON_OBJ("{ month, company_id, plan, stamps, duplicates, cap, remaining, ... }"), 401: ERR },
     },

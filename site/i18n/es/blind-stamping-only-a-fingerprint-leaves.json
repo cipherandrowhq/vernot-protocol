@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Sellado ciego: una hora de sello sin enviar su mensaje",
   "seoTitle": "Sellado ciego para mensajes de agentes de IA: solo una huella sale de su red",
   "description": "Con el sellado ciego, solo salen de su red un identificador de clave, un resumen ML-DSA de 64 bytes y la firma. Qué sigue demostrando el sello y qué no puede comprobar.",
@@ -21,7 +21,7 @@
     ],
     [
       "¿Cuesta más el sellado ciego?",
-      "No. Los sellos ciegos y completos cuentan igual para su cuota de sellos, en todos los planes. Además, el modo ciego es el predeterminado desde el SDK 0.2.0: una cuenta nueva acepta solo sellos ciegos hasta que su propietario activa los sellos completos."
+      "No. Los recibos ciegos y completos cuentan igual para su cuota de recibos, en todos los planes. Además, el modo ciego es el predeterminado desde el SDK 0.2.0: una cuenta nueva acepta solo recibos ciegos hasta que su propietario activa los recibos completos."
     ]
   ]
 }

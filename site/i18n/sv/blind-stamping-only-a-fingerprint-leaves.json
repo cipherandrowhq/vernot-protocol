@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Blind stamping: en stämpeltid utan att skicka ditt meddelande",
   "seoTitle": "Blind stamping för AI-agentmeddelanden: bara ett fingeravtryck lämnar ditt nätverk",
   "description": "Med blind stamping lämnar bara ett nyckel-id, en ML-DSA-sammanfattning på 64 byte och signaturen ditt nätverk. Vad stämpeln fortfarande bevisar, och vad den inte kan kontrollera.",
@@ -21,7 +21,7 @@
     ],
     [
       "Kostar blind stamping mer?",
-      "Nej. Blinda och fulla stämplar räknas lika mot din stämpelkvot, i alla planer. Blind är också standard från SDK 0.2.0: ett nytt konto tar bara emot blinda stämplar tills dess ägare slår på fulla stämplar."
+      "Nej. Blinda och fulla kvitton räknas lika mot din kvittokvot, i alla planer. Blind är också standard från SDK 0.2.0: ett nytt konto tar bara emot blinda kvitton tills dess ägare slår på fulla kvitton."
     ]
   ]
 }

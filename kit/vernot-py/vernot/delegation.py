@@ -31,6 +31,7 @@ from .verify import COMPOSITE, ML_DSA_44, UNAVAILABLE, KeyRecord, KeyResolver, b
 __all__ = [
     "GRANT_CONTEXT", "DELEGATION_META_KEY", "MAX_CHAIN", "issue_grant", "verify_delegation", "check_message_delegation",
     "encode_chain", "parse_chain", "grant_hash", "scope_allows", "DelegationPolicy", "check_policy",
+    "MemoryGrantLedger", "ARCHIVE_LEDGER", "ledger_key", "static_grant_status",
 ]
 
 GRANT_CONTEXT = b"vernot-grant-v1"
@@ -270,6 +271,88 @@ def check_caveat(c: dict, action: dict) -> str:
     return "unknown"
 
 
+# Caveats that need more than the message to judge (spec 12.8.1, 12.8.2). check_caveat calls them unknown.
+_STATEFUL = {"once", "budget", "live_status"}
+
+# grant_status(issuer, grant_id, fresh) -> "active" | "revoked" | "unavailable" (spec 12.8.1)
+GrantStatusCheck = Callable[[str, str, bool], str]
+
+
+def ledger_key(g: Grant, index: int) -> str:
+    """The ledger key of caveat `index` of a grant: SHA-256 of its signed text (no `sig`) and the index.
+
+    Not the grant hash: one signature has several base64url spellings, so a key over `sig` would let
+    the subject reset a `once` or `budget` by re-spelling it. Same as TS ledgerKey.
+    """
+    return f"{hashlib.sha256(_signing_bytes(g)).hexdigest()}:{index}"
+
+
+class MemoryGrantLedger:
+    """Receiver state for `once` and `budget` caveats (spec 12.8.2), in memory for one process.
+
+    reserve() is all or nothing: every entry fits and all are recorded, or none is. Same as TS MemoryGrantLedger.
+    """
+
+    def __init__(self, now: Optional[Callable[[], int]] = None):
+        import threading
+        self._now = now or (lambda: int(time.time() * 1000))
+        self._used: dict[str, tuple[float, int]] = {}
+        self._lock = threading.Lock()
+
+    def reserve(self, entries: list[dict]) -> str:
+        with self._lock:
+            t = self._now()
+            for k in [k for k, (_, exp) in self._used.items() if exp <= t]:
+                del self._used[k]
+            nxt: dict[str, float] = {}
+            for e in entries:
+                cur = nxt.get(e["key"], self._used.get(e["key"], (0, 0))[0])
+                if e["kind"] == "once":
+                    if cur > 0:
+                        return "exhausted"
+                    nxt[e["key"]] = 1
+                else:
+                    total = cur + e["amount"]
+                    if total > e["limit"]:
+                        return "exhausted"
+                    nxt[e["key"]] = total
+            for e in entries:
+                self._used[e["key"]] = (nxt[e["key"]], e["expires_at"])
+            return "ok"
+
+
+class _ArchiveLedger:
+    """For archive checks (spec 11.4): once and budget were judged when the action was taken."""
+
+    def reserve(self, entries: list[dict]) -> str:
+        return "ok"
+
+
+ARCHIVE_LEDGER = _ArchiveLedger()
+
+
+def static_grant_status(revoked: Iterable[tuple[str, str]]) -> GrantStatusCheck:
+    """A grant status check from a fixed list of revoked (issuer, grant_id) pairs."""
+    s = {f"{i}/{g}" for i, g in revoked}
+    return lambda issuer, grant_id, fresh: "revoked" if f"{issuer}/{grant_id}" in s else "active"
+
+
+def _stateful_entry(g: Grant, j: int, action: dict) -> Any:
+    c = g["caveats"][j]
+    exp = parse_ts(g["expires_at"])
+    if c.get("type") == "live_status":
+        return "live" if len(c) == 1 else "unknown"
+    if c.get("type") == "once":
+        return {"key": ledger_key(g, j), "kind": "once", "expires_at": exp} if len(c) == 1 else "unknown"
+    f, lim = c.get("field"), c.get("value")
+    if not _is_str(f) or not _num(lim) or lim < 0:
+        return "unknown"
+    v = _pointer(action.get("args"), f)
+    if not _num(v) or v < 0 or v > lim:
+        return "fail"
+    return {"key": ledger_key(g, j), "kind": "budget", "limit": lim, "amount": v, "expires_at": exp}
+
+
 def _trusted_at(rec: KeyRecord, at: int) -> bool:
     cuts = [parse_ts(x) if _ts_ms(x) is not None else _rfc3339(x) for x in (rec.revoked_at, rec.compromised_since) if x]
     if cuts and not at < min(cuts):
@@ -299,8 +382,12 @@ def _fail(reason: str, detail: str = "") -> dict:
 
 
 def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, resolver: KeyResolver, trusted_roots: Roots,
-                      at: Optional[int] = None) -> dict:
-    """Spec 12.8: whether `chain` lets `signer_key_id` take `action` ({"action", "args", "recipient"})."""
+                      at: Optional[int] = None, grant_status: Optional[GrantStatusCheck] = None, ledger: Any = None) -> dict:
+    """Spec 12.8: whether `chain` lets `signer_key_id` take `action` ({"action", "args", "recipient"}).
+
+    `grant_status` checks every grant for revocation (12.8.1); `ledger` records `once` and `budget` uses (12.8.2).
+    Without them, a `live_status`, `once` or `budget` caveat fails closed.
+    """
     at = int(time.time() * 1000) if at is None else at
     if not 1 <= len(chain) <= MAX_CHAIN:
         return _fail("delegation_invalid", "chain length")
@@ -327,6 +414,8 @@ def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, reso
     if chain[-1]["subject"] != signer_key_id:
         return _fail("delegation_invalid", "last grant is not for the signer")
     expires = math.inf
+    fresh = False
+    uses: list[dict] = []
     for i, g in enumerate(chain):
         rec = resolve_key(resolver, g["issuer"])
         if rec is UNAVAILABLE:
@@ -346,12 +435,46 @@ def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, reso
         expires = min(expires, parse_ts(g["expires_at"]))
         if not scope_allows(g["scope"], action["action"]):
             return _fail("delegation_scope", f"grant {i}")
-        for c in g["caveats"]:
+        for j, c in enumerate(g["caveats"]):
+            if c.get("type") in _STATEFUL:
+                e = _stateful_entry(g, j, action)
+                if e == "unknown":
+                    return _fail("delegation_caveat_unknown", f"grant {i}: {c.get('type')}")
+                if e == "fail":
+                    return _fail("delegation_caveat", f"grant {i}: {c.get('type')}")
+                if e == "live":
+                    fresh = True
+                    if grant_status is None:
+                        return _fail("delegation_caveat_unknown", f"grant {i}: live_status needs a status source")
+                    continue
+                if ledger is None:
+                    return _fail("delegation_caveat_unknown", f"grant {i}: {c.get('type')} needs a ledger")
+                uses.append(e)
+                continue
             r = check_caveat(c, action)
             if r == "unknown":
                 return _fail("delegation_caveat_unknown", f"grant {i}: {c.get('type')}")
             if r == "fail":
                 return _fail("delegation_caveat", f"grant {i}: {c.get('type')}")
+    if grant_status is not None:
+        for i, g in enumerate(chain):
+            try:
+                st = grant_status(g["issuer"], g["id"], fresh)
+            except Exception:
+                st = "unavailable"
+            if st == "revoked":
+                return _fail("delegation_revoked", f"grant {i}")
+            if st != "active":
+                return _fail("unavailable", f"grant {i}: status")
+    if uses:
+        try:
+            r = ledger.reserve(uses)
+        except Exception:
+            r = "unavailable"
+        if r == "exhausted":
+            return _fail("delegation_exhausted")
+        if r != "ok":
+            return _fail("unavailable", "ledger")
     out = {"ok": True, "root_key_id": chain[0]["issuer"], "grant_ids": [g["id"] for g in chain], "expires_at": iso_ms(int(expires))}
     if "principal" in chain[0]:
         out["principal"] = chain[0]["principal"]
@@ -359,7 +482,8 @@ def verify_delegation(chain: list[Grant], signer_key_id: str, action: dict, reso
 
 
 def check_message_delegation(msg: dict, signer_key_id: str, action: dict, resolver: KeyResolver, trusted_roots: Roots,
-                             required: bool = False, at: Optional[int] = None) -> dict:
+                             required: bool = False, at: Optional[int] = None, grant_status: Optional[GrantStatusCheck] = None,
+                             ledger: Any = None) -> dict:
     """Checks the chain a verified message carries. With required=True a message without one fails."""
     meta = msg.get("metadata") or {}
     if DELEGATION_META_KEY not in meta:  # present but null is malformed, as in TypeScript
@@ -370,7 +494,7 @@ def check_message_delegation(msg: dict, signer_key_id: str, action: dict, resolv
     chain = parse_chain(raw)
     if chain is None:
         return _fail("delegation_invalid", "metadata is not a grant chain")
-    return verify_delegation(chain, signer_key_id, action, resolver, trusted_roots, at)
+    return verify_delegation(chain, signer_key_id, action, resolver, trusted_roots, at, grant_status, ledger)
 
 
 @dataclass(frozen=True)
@@ -378,11 +502,14 @@ class DelegationPolicy:
     """What a wrapper (MCP, A2A) asks of incoming messages: a grant from one of `trusted_roots`. Same as TS DelegationPolicy."""
     trusted_roots: Roots
     required: bool = True  # refuse a message that carries no chain
+    grant_status: Optional[GrantStatusCheck] = None  # spec 12.8.1
+    ledger: Any = None  # spec 12.8.2
 
 
 def check_policy(policy: DelegationPolicy, msg: dict, signer_key_id: str, action: str, args: Any, recipient: str,
                  resolver: KeyResolver, at: int) -> Optional[str]:
     """None when the message passes the policy, else the refusal reason."""
     d = check_message_delegation(msg, signer_key_id, {"action": action, "args": args, "recipient": recipient}, resolver,
-                                 policy.trusted_roots, required=policy.required, at=at)
+                                 policy.trusted_roots, required=policy.required, at=at,
+                                 grant_status=policy.grant_status, ledger=policy.ledger)
     return None if d.get("ok") else d.get("reason", "delegation_invalid")

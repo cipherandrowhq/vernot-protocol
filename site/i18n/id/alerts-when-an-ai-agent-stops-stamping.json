@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Dapatkan peringatan saat agen AI berhenti men-stamp",
   "seoTitle": "Peringatan saat agen AI berhenti menandatangani atau men-stamp | VERNOT Cloud",
   "description": "VERNOT Cloud menampilkan setiap API key, gateway, dan tujuan SIEM beserta statusnya, dan memperingatkan Anda lewat email, webhook, Slack, atau SIEM saat ada yang diam, gagal, atau akan kedaluwarsa.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Masalah apa saja yang diberi peringatan?",
-      "Key yang pernah men-stamp menjadi diam selama sejumlah jam tertentu, stamp yang ditolak pada sebuah key melewati persentase tertentu dari dua jam terakhirnya (minimal 20 stamp), key kedaluwarsa dalam sejumlah hari tertentu atau sudah kedaluwarsa, pengiriman SIEM terakhir gagal, dan gateway agent controls tidak melapor selama sejumlah jam tertentu. Masing-masing memiliki sakelar aktif dan ambang batas."
+      "Key yang pernah men-tanda terima menjadi diam selama sejumlah jam tertentu, tanda terima yang ditolak pada sebuah key melewati persentase tertentu dari dua jam terakhirnya (minimal 20 tanda terima), key kedaluwarsa dalam sejumlah hari tertentu atau sudah kedaluwarsa, pengiriman SIEM terakhir gagal, dan gateway agent controls tidak melapor selama sejumlah jam tertentu. Masing-masing memiliki sakelar aktif dan ambang batas."
     ],
     [
       "Apakah real time?",

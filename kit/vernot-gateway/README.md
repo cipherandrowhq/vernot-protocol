@@ -133,7 +133,7 @@ FAIL  Cloud API key and key registration: This gateway's key_id 8c70877c... is n
 | `token` | `VERNOT_GATEWAY_TOKEN` is set, at least 32 characters, and the running gateway accepts it. |
 | `running` | The gateway at `--url` answers `/.well-known/vernot-gateway` with the key in the key file, and runs the routes in the config file. |
 | `cloud_url` | The stamp URL is https (http only for localhost), and DNS, TCP and TLS reach it. It names the host and says which step failed. |
-| `cloud_key_and_registration` | Sends one real blind test stamp signed by the gateway's key (it uses 1 stamp from your allowance; `--no-stamp` skips it). A wrong API key, a key not registered on that account, the monthly cap, the rate limit or a paused account each get their own fix. |
+| `cloud_key_and_registration` | Sends one real blind test stamp signed by the gateway's key (it uses 1 receipt from your allowance; `--no-stamp` skips it). A wrong API key, a key not registered on that account, the monthly cap, the rate limit or a paused account each get their own fix. |
 | `stamp_mode` | `best_effort` or `required`, blind or full, and where the retry queue is; warns when stamps waited in the queue over 15 minutes. |
 | `inbound_refusals` | For each `in` route on the running gateway: an unsigned request must get 401 `signature_required` and one signed by an unknown key 403. For tamper and replay too, run `pilot/refuse.mjs` (PILOT.md). |
 | `peers` | For each out route, the peer gateway's `/.well-known/vernot-gateway` answers with the key_id the route expects. |

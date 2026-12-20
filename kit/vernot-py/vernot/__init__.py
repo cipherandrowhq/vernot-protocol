@@ -18,7 +18,9 @@ from .session import SessionReport, SessionStamper, session_head, verify_session
 from .identity_file import default_identity_path, load_or_create_identity
 from .blind import BLIND_RULE_SET, blind_digest_hex, blind_stamp_request, check_blind_request
 from .a2a_card import sign_agent_card, verify_agent_card
-from .delegation import check_message_delegation, issue_grant, verify_delegation
+from .delegation import ARCHIVE_LEDGER, MemoryGrantLedger, check_message_delegation, issue_grant, verify_delegation
+from .grant_revocation import read_grant_status, registry_grant_status, revoke_grant, verify_grant_revocation
+from .acceptance import ACCEPT_META_KEY, acceptance_message, check_acceptance, parse_acceptance
 from .tools import signed_tool
 from .wag import WAG_ATH_KEY, WagCheck, check_wag_caller, wag_token_hash
 from .approval import action_target, approval_hash, note_hash, parse_approval, sign_approval, verify_approval
@@ -35,9 +37,11 @@ __all__ = [
     "SessionStamper", "SessionReport", "verify_session", "session_head", "default_identity_path", "load_or_create_identity",
     "BLIND_RULE_SET", "blind_digest_hex", "blind_stamp_request", "check_blind_request",
     "sign_agent_card", "verify_agent_card",
-    "issue_grant", "verify_delegation", "check_message_delegation",
+    "issue_grant", "verify_delegation", "check_message_delegation", "MemoryGrantLedger", "ARCHIVE_LEDGER",
+    "revoke_grant", "verify_grant_revocation", "read_grant_status", "registry_grant_status",
+    "acceptance_message", "check_acceptance", "parse_acceptance", "ACCEPT_META_KEY",
     "signed_tool", "WAG_ATH_KEY", "WagCheck", "check_wag_caller", "wag_token_hash",
     "sign_approval", "verify_approval", "parse_approval", "approval_hash", "action_target", "note_hash",
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"

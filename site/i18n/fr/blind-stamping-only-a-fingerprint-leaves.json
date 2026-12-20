@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Cachet à l'aveugle : une heure de cachet sans envoyer votre message",
   "seoTitle": "Cachet à l'aveugle pour les messages d'agents d'IA : seule une empreinte quitte votre réseau",
   "description": "Avec le cachet à l'aveugle, seuls un identifiant de clé, une empreinte ML-DSA de 64 octets et la signature quittent votre réseau. Ce qu'il prouve encore, et ce qu'il ne peut pas contrôler.",
@@ -21,7 +21,7 @@
     ],
     [
       "Le cachet à l'aveugle coûte-t-il plus cher ?",
-      "Non. Les cachets à l'aveugle et complets comptent de la même façon dans votre quota de cachets, quelle que soit l'offre. Le mode aveugle est aussi le mode par défaut depuis le SDK 0.2.0 : un nouveau compte n'accepte que les cachets à l'aveugle jusqu'à ce que son propriétaire active les cachets complets."
+      "Non. Les reçus à l'aveugle et complets comptent de la même façon dans votre quota de reçus, quelle que soit l'offre. Le mode aveugle est aussi le mode par défaut depuis le SDK 0.2.0 : un nouveau compte n'accepte que les reçus à l'aveugle jusqu'à ce que son propriétaire active les reçus complets."
     ]
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "name": "vernot-protocol",
+  "owner": { "name": "Cipher & Row", "url": "https://vernot.dev" },
+  "description": "VERNOT plugins for Claude, from Cipher & Row.",
+  "plugins": [
+    {
+      "name": "vernot",
+      "source": "./kit/vernot-claude-plugin",
+      "description": "Check quantum safe signed messages from AI agents, look up agent keys and the VERNOT registry, review your VERNOT Cloud usage and activity, and add VERNOT signing to your own agent code.",
+      "category": "security",
+      "homepage": "https://vernot.dev/claude.html"
+    }
+  ]
+}

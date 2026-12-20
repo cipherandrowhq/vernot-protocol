@@ -86,7 +86,7 @@ ${C("46-49")}
 <p class="small">From each project's public docs, read 4 December 2026.</p>
 
 <h2>What does it cost?</h2>
-<p>The library, the receiver kits and key sets are free and open source, like the rest of VERNOT. Receipts are stamps on the hosted service; see <a href="/hosted.html">Pricing</a>.</p>
+<p>The library, the receiver kits and key sets are free and open source, like the rest of VERNOT. Receipts come from stamps on the hosted service; see <a href="/hosted.html">Pricing</a>.</p>
 
 <h2>Which languages are covered?</h2>
 <p>Senders and receivers in Node, Python and Go, all checked against the same test cases, and every receiver checks every sender. They are in <code>kit/vernot-webhooks</code> with the full rules in its <code>SPEC.md</code>.</p>

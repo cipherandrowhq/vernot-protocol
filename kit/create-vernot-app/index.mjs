@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
-// npx create-vernot-app [folder] [--python] [--no-install] [--offline] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+// npx create-vernot-app [folder] [--python] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) {
-  console.log("Usage: npx create-vernot-app [folder] [--python] [--no-install] [--offline] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --no-install  write the files only\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
+  console.log("Usage: npx create-vernot-app [folder] [--python] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --no-install  write the files only\n  --cloud       sign in to VERNOT Cloud in the browser and save the API key for this user, outside the project\n                (reused by later projects; never printed). Works without a terminal, so agents can run it\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
   process.exit(0);
 }
 const emailAt = args.indexOf("--email");
@@ -18,7 +19,22 @@ if (emailAt >= 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email ?? "")) {
   console.error("create-vernot-app: --email needs an address, e.g. --email you@company.com");
   process.exit(1);
 }
+// The sign in hands back an API key, so the API must be https (plain http only on this machine, for tests).
+function httpsOnly(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  return u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname));
+}
+if (process.env.VERNOT_API_URL && !httpsOnly(process.env.VERNOT_API_URL)) {
+  console.error("create-vernot-app: VERNOT_API_URL must be https (http only for localhost). Unset it to use https://api.vernot.dev.");
+  process.exit(1);
+}
 const python = args.includes("--python");
+const cloud = args.includes("--cloud");
+if (cloud && args.includes("--offline")) {
+  console.error("create-vernot-app: --cloud signs in and --offline skips signing in. Pick one.");
+  process.exit(1);
+}
 const install = !args.includes("--no-install");
 const name = args.find((a, i) => !a.startsWith("-") && !(emailAt >= 0 && i === emailAt + 1)) ?? "vernot-quickstart";
 const dir = resolve(name);
@@ -32,12 +48,26 @@ cpSync(join(here, "templates", python ? "python" : "ts"), dir, { recursive: true
 renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops .gitignore from packages
 console.log(`Made ${relative(process.cwd(), dir) || "."} (${python ? "Python" : "TypeScript"}).`);
 
-// Sign in when someone is at the keyboard (or --login), unless a key is already set or --offline.
-const wantLogin = !process.env.VERNOT_API_KEY && !args.includes("--offline") && (args.includes("--login") || Boolean(process.stdin.isTTY && process.stdout.isTTY));
+// --cloud keeps the key for this user, outside any project, so no repo ever holds it and an agent
+// has no need to copy it (one with shell access as the user can still read the file): VERNOT_CONFIG_DIR, else %APPDATA%\vernot on Windows, else
+// $XDG_CONFIG_HOME/vernot or ~/.config/vernot. The SDK starters, vernot-mcp and `vernot link` read it.
+function userKeyFile(env = process.env) {
+  const base = env.VERNOT_CONFIG_DIR
+    || (process.platform === "win32" && env.APPDATA ? join(env.APPDATA, "vernot") : join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "vernot"));
+  return join(base, "api-key");
+}
+const savedUserKey = () => { try { return readFileSync(userKeyFile(), "utf8").trim(); } catch { return ""; } };
+const home = homedir();
+const shown = (f) => (home && f.startsWith(home + sep) ? "~" + f.slice(home.length) : f);
+
+// Sign in when someone is at the keyboard (or --login / --cloud), unless a key is already set or --offline.
+const wantLogin = !process.env.VERNOT_API_KEY && !args.includes("--offline") && (cloud || args.includes("--login") || Boolean(process.stdin.isTTY && process.stdout.isTTY));
+if (cloud && process.env.VERNOT_API_KEY) console.log("VERNOT_API_KEY is set, so no sign in: the starter uses that key.");
 const run = (cmd, argv, env = process.env) => spawnSync(cmd, argv, { cwd: dir, stdio: "inherit", env, shell: process.platform === "win32" }).status === 0;
 
 // Browser sign in (device code): the dashboard makes an API key for this project, so nothing is
-// copied or pasted. The key goes in .vernot/api-key (git ignored) and never on the command line.
+// copied or pasted. The key goes in .vernot/api-key (git ignored), or with --cloud in the user's
+// config folder (userKeyFile), and never on the command line or in the output.
 const API_URL = (process.env.VERNOT_API_URL || "https://api.vernot.dev").replace(/\/+$/, "");
 const { version } = createRequire(import.meta.url)("./package.json");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +86,18 @@ async function emailSignup() {
   if (res && res.ok) console.log(`\nEmailed ${email} a VERNOT Cloud sign up link. They click it to open their account (free, no card).`);
   else console.log(`\nCould not email ${email} a sign up link${body.message ? `: ${body.message}` : "."} They can sign up at https://dash.vernot.dev/account instead.`);
 }
+function saveKey(key) {
+  const f = cloud ? userKeyFile() : join(dir, ".vernot", "api-key");
+  mkdirSync(dirname(f), { recursive: true, mode: 0o700 });
+  writeFileSync(f, key + "\n", { mode: 0o600 });
+  try { chmodSync(f, 0o600); } catch {}
+  return cloud ? `Key saved for this user in ${shown(f)}, outside the project. Later projects reuse it.` : "Key saved in .vernot/api-key (git ignored).";
+}
 async function signIn() {
+  if (cloud) {
+    const saved = savedUserKey();
+    if (saved) { console.log(`\nUsing your VERNOT Cloud key in ${shown(userKeyFile())}. Delete that file to sign in again.`); return saved; }
+  }
   const start = await portal("cli/device", { client: `create-vernot-app ${version}`, os: { darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform] ?? process.platform }).catch(() => null);
   if (!start || start.status !== 200 || !start.body.device_code) { console.log("\nCould not reach VERNOT Cloud. Carrying on offline: signing and checking still work."); return ""; }
   const { device_code, user_code, verification_uri_complete: url, interval = 5, expires_in = 600 } = start.body;
@@ -69,11 +110,7 @@ async function signIn() {
     const r = await portal("cli/token", { device_code }).catch(() => null);
     if (!r) continue;
     if (r.body.api_key) {
-      mkdirSync(join(dir, ".vernot"), { recursive: true });
-      const f = join(dir, ".vernot", "api-key");
-      writeFileSync(f, r.body.api_key + "\n", { mode: 0o600 });
-      try { chmodSync(f, 0o600); } catch {}
-      console.log(`Signed in${r.body.team ? ` to ${r.body.team}` : ""}. Key saved in .vernot/api-key (git ignored).`);
+      console.log(`Signed in${r.body.team ? ` to ${r.body.team}` : ""}. ${saveKey(r.body.api_key)}`);
       return r.body.api_key;
     }
     if (r.body.error === "slow_down") wait += 5000;
@@ -86,6 +123,7 @@ async function signIn() {
 if (email) await emailSignup();
 const cd = `cd ${relative(process.cwd(), dir) || "."}`;
 if (python) {
+  if (wantLogin && (cloud || args.includes("--login"))) await signIn();
   console.log(`\nNext:\n  ${cd}\n  python -m venv .venv && . .venv/bin/activate\n  pip install -r requirements.txt\n  python agent.py\n`);
 } else if (install && run("npm", ["install", "--no-fund", "--no-audit"])) {
   const key = wantLogin ? await signIn() : "";
@@ -93,6 +131,6 @@ if (python) {
   run("npm", ["start", "--silent"], key ? { ...process.env, VERNOT_API_KEY: key } : process.env);
   console.log(`Run it again: ${cd} && npm start`);
 } else {
-  if (!install && args.includes("--login")) await signIn();
+  if (wantLogin && (cloud || args.includes("--login"))) await signIn();
   console.log(`\nNext:\n  ${cd}\n  npm install\n  npm start\n`);
 }
