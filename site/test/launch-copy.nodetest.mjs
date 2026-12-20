@@ -26,9 +26,12 @@ test("no unbacked fuzz count or stale proofs line", () => {
 });
 test("no vernot_ros2 until it ships", () => assert.deepEqual(hits(/vernot_ros2|signed-ros2-commands/), []));
 test("no 'private preview' line in the launch build", () => assert.deepEqual(hits(/private preview/i), []));
-test("the header waitlist button opens the waitlist form", () => {
+test("the header button is the Quickstart and VERNOT Cloud is one plain link (John, 17 Dec audit)", () => {
   const home = text.find(([p]) => p === "/index.html")[1];
-  assert.match(home, /class="btn" href="[^"]*\/early-access\.html">VERNOT Cloud waitlist</);
+  const nav = home.match(/<nav class="nav" id="site-nav"[\s\S]*?<\/nav>/)[0];
+  assert.match(nav, /class="btn" href="\/?quickstart\.html">Quickstart</);
+  assert.match(nav, /<a href="https:\/\/\S+\/">VERNOT Cloud<\/a>/);
+  assert.ok(!/pricing|early-access|waitlist/i.test(nav), "no pricing or waitlist in the protocol header");
 });
 test("no status link while the status page does not exist", () => {
   if (process.env.STATUS_URL) return;

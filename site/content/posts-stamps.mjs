@@ -156,8 +156,8 @@ ${pre(BG_CODE)}
 <h2>Retries are billed once</h2>
 <p>Every attempt for one message carries an <code>Idempotency-Key</code>: the hex of <code>mu</code> for a blind stamp, the message id plus the signer key id for a full NQ2 or NQ3 stamp. ML-DSA signing is hedged, so signing the same content again gives new bytes, and a key based on the bytes would not match. The service keeps the key for the same window as its retry dedupe, and answers <code>409 idempotency_key_reused</code> if one key arrives with a different message.</p>
 
-<h2>Sessions: two stamps for a whole run</h2>
-<p>A <code>SessionStamper</code> signs an opening message, hash chains each message the session sends or receives (<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>, locally and with no network), then signs a closing message naming the count and the chain head. Only those two go to VERNOT Cloud. <code>verifySession</code> fails if any message was changed, removed, added or reordered. The same applies to <code>stamp: "ends"</code> on a trail, which stamps the first record and the sealed last one. A session counts as two stamps.</p>
+<h2>Sessions: two receipts for a whole run</h2>
+<p>A <code>SessionStamper</code> signs an opening message, hash chains each message the session sends or receives (<code>h(i) = SHA-256(h(i-1) || SHA-256(message i))</code>, locally and with no network), then signs a closing message naming the count and the chain head. Only those two go to VERNOT Cloud. <code>verifySession</code> fails if any message was changed, removed, added or reordered. The same applies to <code>stamp: "ends"</code> on a trail, which stamps the first record and the sealed last one. A session counts as two receipts.</p>
 
 <h2>What happens in an outage</h2>
 <div class="scroll"><table><thead><tr><th scope="col">Situation</th><th scope="col">Answer</th><th scope="col">Retry</th></tr></thead><tbody>

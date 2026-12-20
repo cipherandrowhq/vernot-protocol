@@ -1,7 +1,7 @@
 // Strands Agents and AgentCore Runtime post. Claims follow kit/vernot-py/vernot/strands.py, kit/vernot-py/vernot/agentcore.py
 // and their tests kit/vernot-py/tests/test_strands.py, test_agentcore.py (strands-agents 1.70.0, bedrock-agentcore 1.30.0,
 // opentelemetry-sdk 1.46.1; scripted model, fake Cloud, no AWS). The code blocks were run against that source on 17 Dec 2026.
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040_PY, rows } from "./_shared.mjs";
 
 const STRANDS_PY = `from strands import Agent, tool
 from vernot import Stamper, Vernot, create_identity
@@ -53,14 +53,14 @@ ${rows([
     ["Does it work with a model other than Bedrock?", "Yes. The hook sits on the tool calls, not the model. Our tests use a scripted model that never leaves the process."],
     ["What happens when a stamp fails with stamp=\"required\"?", "The tool does not run. The model gets an error tool result saying the call could not be stamped, and the reason is kept in hooks.blocked."],
     ["Is there a TypeScript version?", "Not yet. A TypeScript Strands SDK exists on npm, but we have not built or tested a VERNOT hook for it."],
-    ["Can I use this today?", "The modules are in the SDK source and ship in the next release; they are not in the version on PyPI yet."],
+    ["Can I use this today?", `Yes, in the Python package on PyPI since 0.4.0. Install: <code>pip install "vernot[strands]"</code> or <code>pip install "vernot[agentcore]"</code>.`],
   ],
   body: `
 <h2>Why a hook is not enough by itself</h2>
 <p>Strands fires <code>BeforeToolCallEvent</code> before a tool and <code>AfterToolCallEvent</code> after it. Its <code>execute_tool &lt;name&gt;</code> span opens after the first and closes before the second, so a hook that signed there could not name the span. <code>VernotStrandsHooks</code> uses the before hook to swap <code>selected_tool</code> for a thin wrapper around the same tool. The wrapper signs the call inside the tool span, runs the tool, and signs the result before the span ends. From a span you can find the receipt; from a receipt you can find the span.</p>
 
 <h2>Strands Agents</h2>
-${NEXT_RELEASE}
+${IN_040_PY}
 ${pre(STRANDS_PY)}
 <p>With <code>stamp="required"</code> each record is stamped before the agent moves on, and a call that cannot be stamped never reaches the tool. With best effort stamping, the default, stamps run in the background. Tools that run in parallel are paired by Strands' <code>toolUseId</code>. The agent's final answer is signed as the last record of each invocation.</p>
 

@@ -1,5 +1,5 @@
 {
-  "src": "3f54f2c22f65",
+  "src": "44f6dc5858f4",
   "title": "Nessun limite di spazio per il log delle ricevute",
   "seoTitle": "Log delle ricevute di VERNOT Cloud: nessun tetto di spazio, ricevute conservate almeno 7 anni",
   "description": "Il log delle ricevute di VERNOT Cloud non ha più un tetto di spazio. Ricevute e prove continuano a funzionare e sono conservate almeno 7 anni. Un messaggio ripetuto entro 7 giorni restituisce la stessa ricevuta e non viene fatturato.",
@@ -17,7 +17,7 @@
     ],
     [
       "Che cosa succede se invio due volte lo stesso messaggio?",
-      "Entro 7 giorni riceverete la stessa ricevuta e non verrà fatturato. Dopo, è un nuovo timbro."
+      "Entro 7 giorni riceverete la stessa ricevuta e non verrà fatturato. Dopo, è un nuovo ricevuta."
     ]
   ]
 }

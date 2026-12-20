@@ -1,7 +1,7 @@
 // Short question-and-answer blocks for pages that had none, for answer engines and AI assistants.
 // Each answer's first sentence stands alone so it can be quoted. Rendered as a "Questions" section
 // at the end of the page and emitted as FAQPage JSON-LD. Claims mirror the page they sit on.
-import { PRICE, SITE } from "./site.mjs";
+import { PRICE, SITE, TERMS, OPEN_AS } from "./site.mjs";
 
 const n = x => x.toLocaleString("en-US");
 
@@ -14,16 +14,11 @@ export const PAGE_QA = {
   "bring-your-own-stack.html": [
     ["Do I need A2A or MCP to use VERNOT?", "No. VERNOT signs and checks messages in your own code, and the signed envelope is plain JSON you can send over any HTTP call, queue or webhook. A2A and MCP bindings are optional."],
     ["Can I use VERNOT from Java, Go or .NET?", "Yes, through the self-hosted gateway. It runs beside your service, holds the agent's key, and signs, checks and stamps for you over local HTTP. The TypeScript and Python SDKs run in process."],
-    ["Is the sandbox needed to test VERNOT?", (SITE.cloudOpen ? `No. Signing and checking need no account. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives ${n(PRICE.free)} a month.` : `No. Signing and checking need no account. A sandbox key is only for VERNOT Cloud stamps: 1,000 a month for 60 days, free while VERNOT Cloud is on a waitlist. It is separate from the free plan, ${n(PRICE.free)} stamps a month, which starts when VERNOT Cloud opens.`)],
+    ["Is the sandbox needed to test VERNOT?", (SITE.cloudOpen ? `No. Signing and checking need no account. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives ${n(PRICE.free)} a month.` : `No. Signing and checking need no account. A sandbox key is only for VERNOT Cloud stamps: ${TERMS.sandbox.stamps_a_month.toLocaleString("en-US")} a month for ${TERMS.sandbox.days} days, free while VERNOT Cloud is on a waitlist. It is separate from the free plan, ${n(PRICE.free)} receipts a month, which starts when VERNOT Cloud opens.`)],
   ],
   "help.html": [
     ["Where do I start with VERNOT?", "With the Quickstart, which signs and checks a first message in a few minutes. For a custom system with no A2A or MCP, follow Bring your own stack."],
     ["How do I get help with VERNOT?", "Search this page first, then write to support@vernot.dev with what you ran and the error code. Never send a private key or an API key."],
-  ],
-  "how-vernot-compares.html": [
-    ["Is VERNOT the only quantum safe receipt system for AI agents?", "No. asqav also signs agent receipts with ML-DSA, on its own service. VERNOT signs locally with ML-DSA-44, offers an optional hybrid with Ed25519, and keeps receipts in a public log with inclusion proofs."],
-    ["How is VERNOT different from Web Bot Auth?", "Web Bot Auth signs each HTTP request from an agent with Ed25519 so a site can recognise it; Visa and Mastercard agent payments build on it. VERNOT signs the agent's messages and tool calls with ML-DSA-44 for one recipient and keeps a verifiable record of them. The two can be used together."],
-    ["Does VERNOT replace an identity provider like Okta?", "No. An identity provider controls which agents may reach which systems. VERNOT proves what an agent sent and did, in a record a third party can check later without your systems."],
   ],
   "quickstart.html": [
     ["How do I sign an AI agent message with VERNOT?", "Give the agent an ML-DSA-44 key pair, then sign the message with the recipient's key id inside the signature. The result is a small JSON envelope you send over MCP, A2A or HTTP; the receiver verifies it against your public key, looked up by key id."],
@@ -69,14 +64,14 @@ export const PAGE_QA = {
   ],
   "cipher-and-row.html": [
     ["Who makes VERNOT?", "Cipher & Row, a US software company that builds trust infrastructure, wrote VERNOT and runs its optional hosted service."],
-    ["Is VERNOT free?", `Yes: the spec, SDK, test kit, signing and verifying are free. Cipher & Row charges only for the hosted stamps, key registry and receipt log above ${n(PRICE.free)} stamps a month, the integration review and the registry badge.`],
+    ["Is VERNOT free?", `Yes: the spec, SDK, test kit, signing and verifying are free. Cipher & Row charges only for hosted receipts, the key registry and the receipt log above ${n(PRICE.free)} receipts a month, the integration review and the registry badge.`],
   ],
   "integration-review.html": [
     ["What is a VERNOT integration review?", `A $${n(PRICE.review)} check by Cipher & Row that your agents use VERNOT correctly: keys, replay protection, reply binding, revocation, the published test vectors and the checker. You get a written report, a fix list and one retest. The first ${PRICE.pilots} reviews are free pilots.`],
     ["Is the integration review a security audit?", "No. It covers how you use VERNOT only. It is not a security audit of your systems, a penetration test, a certification or a VERNOT mark. The badge means you are listed with Cipher & Row and pass our weekly check."],
   ],
   "early-access.html": [
-    ["When does VERNOT launch?", SITE.cloudOpen ? `The open protocol and SDKs are out now, and VERNOT Cloud, the hosted service, is open: sign up at ${SITE.cloud}/ and get API keys at once.` : SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list and we will write when they open.`],
+    ["When does VERNOT launch?", SITE.cloudOpen ? `The open protocol and SDKs are out now, and VERNOT Cloud, the hosted service, is ${OPEN_AS}: sign up at ${SITE.cloud}/ and get API keys at once.` : SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list and we will write when they open.`],
     ["Is there a discount for early customers?", `Yes. The first ${PRICE.founding} paying customers get ${PRICE.foundingPct}% off for 12 months, in return for a logo or a short quote. Then list price, with ${PRICE.noticeDays} days' notice.`],
   ],
 };

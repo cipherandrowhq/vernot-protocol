@@ -1,11 +1,11 @@
 {
-  "src": "cf77156a3e61",
+  "src": "e5b2beff6ca0",
   "title": "Păstrați chitanțele agenților AI până la 25 de ani",
   "seoTitle": "Păstrați chitanțele de audit ale agenților AI mai mult de 7 ani: retenție în arhivă blocată",
-  "description": "VERNOT Cloud păstrează fiecare chitanță cel puțin 7 ani. Conturile Enterprise le pot păstra până la 25, într-o copie de arhivă blocată pe care nimeni nu o poate șterge mai devreme. $2 per 1M ștampile pe lună pentru fiecare an în plus.",
-  "summary": "O copie separată și blocată a chitanțelor dvs. pentru 8 până la 25 de ani, cu preț în funcție de ștampilele pe care le faceți și de anii aleși.",
-  "tldr": "<p>Fiecare cont VERNOT Cloud își păstrează chitanțele cel puțin 7 ani. Conturile Enterprise pot ridica această durată la orice număr întreg de ani, de la 8 la 25. Copiem chitanțele dvs. într-o a doua arhivă, sub blocare, pentru anii aleși. Costă $2 per 1M ștampile pe lună pentru fiecare an peste 7, cel puțin $50 pe lună, facturat odată cu ștampilele dvs. Blocarea nu poate fi scurtată sau eliminată mai devreme, nici dacă vă ștergeți contul.</p>",
-  "body": "\n<h2>De ce mai mult de 7 ani</h2>\n<p>Unele înregistrări trăiesc mai mult decât valoarea implicită de șapte ani: contracte lungi, dispute financiare și de asigurări, industrii reglementate. O chitanță este utilă doar dacă încă există când vine disputa.</p>\n\n<h2>Cum funcționează</h2>\n<ul>\n<li>Un proprietar al unui cont Enterprise alege 8 până la 25 de ani în tabloul de bord, la „Keep receipts longer”.</li>\n<li>În fiecare oră, chitanțele noi ale contului dvs. sunt copiate într-un dosar de arhivă separat, cu o blocare pentru acei ani.</li>\n<li>În fiecare lună, factura dvs. primește o singură linie de retenție: ștampilele făcute, înmulțite cu anii în plus, înmulțite cu $2 per 1M, cel puțin $50.</li>\n</ul>\n\n<h2>Ce nu se poate anula</h2>\n<p>O blocare setată pentru 15 ani rămâne 15 ani. Dacă micșorați setarea, ștampilele ulterioare folosesc numărul nou, iar cele deja blocate rămân blocate. Dacă vă ștergeți contul, ștergem ce putem, dar chitanțele blocate rămân până la data lor. Conțin hash-uri, niciodată text de mesaj.</p>\n<p>Limbaj simplu, încă nerevizuit de un jurist.</p>\n<p class=\"small\">VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
+  "description": "VERNOT Cloud păstrează fiecare chitanță cel puțin 7 ani. Conturile Enterprise le pot păstra până la 25, într-o copie de arhivă blocată pe care nimeni nu o poate șterge mai devreme. $2 per 1M chitanțe pe lună pentru fiecare an în plus.",
+  "summary": "O copie separată și blocată a chitanțelor dvs. pentru 8 până la 25 de ani, cu preț în funcție de chitanțele pe care le faceți și de anii aleși.",
+  "tldr": "<p>Fiecare cont VERNOT Cloud își păstrează chitanțele cel puțin 7 ani. Conturile Enterprise pot ridica această durată la orice număr întreg de ani, de la 8 la 25. Copiem chitanțele dvs. într-o a doua arhivă, sub blocare, pentru anii aleși. Costă $2 per 1M chitanțe pe lună pentru fiecare an peste 7, cel puțin $50 pe lună, facturat odată cu chitanțele dvs. Blocarea nu poate fi scurtată sau eliminată mai devreme, nici dacă vă ștergeți contul.</p>",
+  "body": "\n<h2>De ce mai mult de 7 ani</h2>\n<p>Unele înregistrări trăiesc mai mult decât valoarea implicită de șapte ani: contracte lungi, dispute financiare și de asigurări, industrii reglementate. O chitanță este utilă doar dacă încă există când vine disputa.</p>\n\n<h2>Cum funcționează</h2>\n<ul>\n<li>Un proprietar al unui cont Enterprise alege 8 până la 25 de ani în tabloul de bord, la „Keep receipts longer”.</li>\n<li>În fiecare oră, chitanțele noi ale contului dvs. sunt copiate într-un dosar de arhivă separat, cu o blocare pentru acei ani.</li>\n<li>În fiecare lună, factura dvs. primește o singură linie de retenție: chitanțele făcute, înmulțite cu anii în plus, înmulțite cu $2 per 1M, cel puțin $50.</li>\n</ul>\n\n<h2>Ce nu se poate anula</h2>\n<p>O blocare setată pentru 15 ani rămâne 15 ani. Dacă micșorați setarea, ștampilele ulterioare folosesc numărul nou, iar cele deja blocate rămân blocate. Dacă vă ștergeți contul, ștergem ce putem, dar chitanțele blocate rămân până la data lor. Conțin hash-uri, niciodată text de mesaj.</p>\n<p>Limbaj simplu, încă nerevizuit de un jurist.</p>\n<p class=\"small\">VERNOT nu este încă la versiunea 1.0 și a avut doar revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
   "faq": [
     [
       "Ce anume se păstrează mai mult?",
@@ -17,7 +17,7 @@
     ],
     [
       "Cum se facturează?",
-      "O dată pe lună, odată cu ștampilele dvs., ca linie separată: ștampilele făcute în acea lună, înmulțite cu anii peste 7, înmulțite cu $2 per 1M, cu un minim lunar de $50. Îl pot cumpăra doar conturile Enterprise."
+      "O dată pe lună, odată cu chitanțele dvs., ca linie separată: chitanțele făcute în acea lună, înmulțite cu anii peste 7, înmulțite cu $2 per 1M, cu un minim lunar de $50. Îl pot cumpăra doar conturile Enterprise."
     ],
     [
       "Acoperă ștampilele făcute înainte să îl activez?",

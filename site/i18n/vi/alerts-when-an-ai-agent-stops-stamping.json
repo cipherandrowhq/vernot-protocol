@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Nhận cảnh báo khi một AI agent ngừng đóng dấu",
   "seoTitle": "Cảnh báo khi AI agent ngừng ký hoặc đóng dấu | VERNOT Cloud",
   "description": "VERNOT Cloud hiển thị từng API key, gateway và đích SIEM kèm trạng thái, rồi cảnh báo qua email, webhook, Slack hoặc SIEM khi một mục im lặng, lỗi hoặc sắp hết hạn.",

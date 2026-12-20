@@ -40,6 +40,8 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | WAG binding (`checkWagCaller` / `check_wag_caller`) | WAG draft | ✅ | ✅ | `tests/test_x402_wag.py`: same token hash, each side checks the other's bound message |
 | Commerce evidence: AP2 mandates and receipts, UCP checkout cosigning, ACP request signatures, x402 evidence, witnessed records (`vernot.commerce`) | commerce | ✅ | ✅ | `tests/test_commerce_interop.py`: each language verifies the other's AP2 chains, receipts, UCP checkouts (ES256 + VERNOT cosignature), ACP signatures and witnessed records, and both write byte-identical evidence for the same artifact |
 | Delegation grants | 12.8 | ✅ | ✅ | `scripts/delegation-interop.ts` |
+| Grant revocation, `once`, `budget` and `live_status` caveats | 12.8.1, 12.8.2 | ✅ | ✅ | `conformance/vectors/delegation-verify.json` (both languages); `tests/test_delegation_cross_org.py` |
+| Signed acceptance (`vernot.accepts`) | 12.12 | ✅ | ✅ | `conformance/vectors/acceptance-check.json` (both languages); `tests/test_delegation_cross_org.py` |
 | SPIFFE caller check, owner domain document | 12.7 | ✅ | ✅ | Unit tests in each language |
 | Stamper (queued stamping) and blind stamp request, blind by default | — | ✅ | ✅ | `vernot-blind.json` |
 | Background stamping (`mode: "background"`), session stamps (`SessionStamper`, `verifySession` / `verify_session`), trail `stamp: "ends"` | — | ✅ | ✅ | Same session chain; shared head vector in `tests/test_latency_stamp.py` and `src/vernot/__tests__/latencyStamp.spec.ts` |
@@ -51,6 +53,7 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | Remote-key signing (AWS KMS, `externalMu`, `kmsIdentity`) | — | ✅ | ❌ | No test yet. `cryptography` ≥ 50 has `sign_mu`, so it can be built. Not in 0.2.0. |
 | OpenTelemetry link (trace ids in signed metadata, `vernot.*` span attributes) | — | ✅ | ✅ | Same metadata keys (`vernot.trace_id`, `vernot.span_id`) and attribute names; `src/vernot/__tests__/otel.node-test.ts` and `tests/test_otel.py`. Not an interop test: both are plain metadata on a signed message. |
 | Self-hosted gateway (`createGateway`) | — | ✅ | — | It's a service (Docker image) that any language talks to over HTTP. A Python port adds nothing. |
+| Twilio voice-agent plug-in (`vernot.twilio` / `@vernotprotocol/twilio`) | — | ✅ | ✅ | `tests/test_twilio.py` mirrors `kit/vernot-twilio/test/line.spec.ts` (signed calls, approval gating, forged trail fails, no number or values in the shareable copy). Both sides build on `Trail`, whose records each language verifies in the other (`tests/test_trail_interop.py`, redactable too); there is no separate Twilio interop test. The Twilio Agent Connect adapter (`withCall`, `vernotTool`) is TypeScript only; Python has `with_call` / `active_call`. |
 | Webhooks kit (`kit/vernot-webhooks`) | — | ✅ | — | Not compared here. Out of scope for this check. |
 | Legacy VERNOT-B and NQ version 1 | — | legacy | — | Read-only legacy formats. `test-vectors/verify_vectors.py` already checks B independently. |
 

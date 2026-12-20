@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Timbro cieco: l'ora del timbro senza inviare il messaggio",
   "seoTitle": "Timbro cieco per i messaggi degli agenti IA: dalla vostra rete esce solo un'impronta",
   "description": "Con il timbro cieco, dalla vostra rete escono solo un id della chiave, un digest ML-DSA di 64 byte e la firma. Cosa dimostra ancora il timbro e cosa non può controllare.",
@@ -21,7 +21,7 @@
     ],
     [
       "Il timbro cieco costa di più?",
-      "No. I timbri ciechi e completi contano allo stesso modo ai fini della vostra quota di timbri, su ogni piano. Il cieco è anche l'impostazione predefinita dall'SDK 0.2.0: un nuovo account accetta solo timbri ciechi finché il suo titolare non attiva i timbri completi."
+      "No. Le ricevute ciechi e completi contano allo stesso modo ai fini della vostra quota di ricevute, su ogni piano. Il cieco è anche l'impostazione predefinita dall'SDK 0.2.0: un nuovo account accetta solo ricevute ciechi finché il suo titolare non attiva le ricevute completi."
     ]
   ]
 }

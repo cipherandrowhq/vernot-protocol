@@ -1,6 +1,6 @@
 // Launch feature posts. Built only with LAUNCH_FEATURES=1: they describe features that may be new
 // inventions, so they stay off every public preview until they are switched on for launch.
-import { SITE } from "./site.mjs";
+import { SITE, OPEN_AS } from "./site.mjs";
 
 const d = SITE.postDate;
 
@@ -17,7 +17,7 @@ export const FEATURE_POSTS = [
     ["What leaves my network with blind stamping?", "The agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. No message content."],
     ["What does a blind stamp still prove?", `Which key signed the message, that the key was valid at that moment, and when VERNOT Cloud first saw it${SITE.anchoring ? ", backed hourly by outside timestamp services" : ""}. It does not prove when the work ran: the time inside the message is the signer's own claim, and a message signed Monday can be stamped Friday. Anyone can later check the stamp against the full message you kept.`],
     ["What can a blind stamp not do?", "We never see the content, so we cannot check it against any rules. A stamp checks the signature and the key, not the content, so a full stamp does not either."],
-    ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your stamp quota, on every plan. Blind is also the default from SDK 0.2.0: a new account accepts blind stamps only until its owner turns full stamps on."],
+    ["Does blind stamping cost more?", "No. Blind and full stamps count the same toward your receipt quota, on every plan. Blind is also the default from SDK 0.2.0: a new account accepts blind stamps only until its owner turns full stamps on."],
   ],
   body: `
 <h2>Why blind</h2>
@@ -40,7 +40,7 @@ export const FEATURE_POSTS = [
 <li>Each account sets a policy: blind only (the default for a new account), allow both, or full only. Any plan can choose.</li>
 <li>Both modes count the same toward your quota.</li>
 </ul>
-<p>${SITE.cloudOpen ? "VERNOT Cloud is open." : `VERNOT Cloud opens ${SITE.cloudOpens}.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+<p>${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}.` : `VERNOT Cloud opens ${SITE.cloudOpens}.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
   slug: "sign-mcp-and-a2a-traffic",

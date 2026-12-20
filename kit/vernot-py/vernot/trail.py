@@ -94,7 +94,7 @@ class Trail:
     the agent; stamp="required" waits, and raises VernotError("stamp_failed") when a record could
     not be stamped, so the framework stops before the tool runs. stamp="ends" stamps only the first
     record and the closing record (seal), in the background: the closing record chains to every
-    record before it, so two stamps cover the whole trail. Stamps are blind by default; the
+    record before it, so two receipts cover the whole trail. Stamps are blind by default; the
     trail gives the Stamper the agent's public key.
     redactable: sign salted digests of arguments and outputs instead of the values (see redact_trail).
     """

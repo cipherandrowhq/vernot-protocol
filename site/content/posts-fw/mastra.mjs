@@ -1,6 +1,5 @@
 // Claims follow src/vernot/wrap/mastra.ts and src/vernot/__tests__/mastra.node-test.ts.
-import { SITE } from "../site.mjs";
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040_TS, rows } from "./_shared.mjs";
 
 const TS = `import { Agent } from "@mastra/core/agent";
 import { Mastra } from "@mastra/core/mastra";
@@ -52,14 +51,14 @@ ${rows(ROWS)}`,
     ["Does stamp required stop the tool?", "Yes. If the call cannot be stamped, execute throws before your tool runs, and Mastra hands the model a tool error."],
     ["Do the trace ids reach VERNOT Cloud?", "Not with blind stamps, the default. The wrapper refuses a trail whose stamper sends full messages unless you set allowTraceIdsToCloud."],
     ["Does it import Mastra?", "No. It reads the tool's execute and the context Mastra passes, so the SDK has no Mastra dependency. The wrapped tools keep Mastra's Tool class."],
-    ["Can I use this today?", `The wrapper is in the SDK source and ships in the next release; ${SITE.sdkPublished} on npm does not have it yet.`],
+    ["Can I use this today?", `Yes, in the TypeScript SDK on npm since 0.4.0. Install: <code>npm i @vernotprotocol/sdk</code>.`],
   ],
   body: `
 <h2>What Mastra's traces show</h2>
 <p>With observability configured, Mastra records a span tree for each agent run: the run, each model step, and a <code>tool_call</code> span for each tool, with the model's tool call id. It hands that span to the tool as <code>context.tracingContext.currentSpan</code>. That tells your engineers what ran. A customer or an auditor who cannot read your trace store has to take your word for it.</p>
 
 <h2>One wrapper, both directions</h2>
-${NEXT_RELEASE}
+${IN_040_TS}
 ${pre(TS)}
 <p>Mastra calls each tool's <code>execute(input, context)</code>. The wrapper reads the tool call id from <code>context.agent.toolCallId</code> and the span from <code>context.tracingContext.currentSpan</code>. It signs the call with the span's trace id and span id, runs the tool, signs the result or the error, and writes the trail id, both record hashes and the receipt ids into the span's metadata. From the span you can find the receipt; from the receipt you can find the span.</p>
 <p>With best effort stamping the tool span has usually ended by the time VERNOT Cloud answers, so each receipt arrives as a small <code>vernot.receipt</code> event span under it. Call <code>flushMastraReceiptSpans()</code> after <code>trail.flush()</code> in short scripts.</p>

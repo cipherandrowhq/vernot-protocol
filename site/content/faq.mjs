@@ -1,4 +1,4 @@
-import { SAY_BTN, SITE } from "./site.mjs";
+import { SAY_BTN, SITE, OPEN_AS } from "./site.mjs";
 // Questions people ask AI assistants about quantum safe agent messages.
 // The first sentence of every answer stands alone, so an assistant can quote it.
 // `home: true` shows the question on Home too; `pricing: true` on Pricing. The FAQPage
@@ -11,7 +11,7 @@ export const FAQ = hideFaq([
     a: `<p>Say it ver·NOH. The T is silent. ${SAY_BTN}</p>` },
   { group: "Basics", id: "available-now", home: true, q: "Is VERNOT available now?",
     a: SITE.launch
-      ? `<p>Yes. The spec, the SDK, the test vectors and the <a href="/checker.html">checker</a> are free to use, with no account. Start with the <a href="/quickstart.html">Quickstart</a>. VERNOT Cloud, the optional hosted service, ${SITE.cloudOpen ? `is open: <a href="${SITE.cloud}/">sign up</a> and get keys at once` : "has a waitlist"}.</p>`
+      ? `<p>Yes. The spec, the SDK, the test vectors and the <a href="/checker.html">checker</a> are free to use, with no account. Start with the <a href="/quickstart.html">Quickstart</a>. VERNOT Cloud, the optional hosted service, ${SITE.cloudOpen ? `is ${OPEN_AS}: <a href="${SITE.cloud}/">sign up</a> and get keys at once` : "has a waitlist"}.</p>`
       : `<p>Not yet: VERNOT is in private preview. <a href="/early-access.html">Join the early access list</a>, or try the core idea today with our <a href="/blog/sign-ai-agent-messages-ml-dsa.html">ML-DSA tutorial</a>.</p>` },
   { group: "Basics", id: "quantum-safe-agent", home: true, q: "What does quantum safe mean for an AI agent?",
     a: `<p>A quantum safe agent signs and encrypts with algorithms designed to resist large quantum computers, such as NIST's ML-DSA and ML-KEM. On a large enough quantum computer, Shor's algorithm breaks today's signatures (RSA, ECDSA, Ed25519), so they could be forged, and today's key exchange (X25519), so recorded traffic could be read.</p>` },
@@ -79,7 +79,7 @@ export const FAQ = hideFaq([
     a: `<p>Signing and verifying never call VERNOT Cloud, so they keep working. Only stamps wait. In the default <code>best_effort</code> mode messages go out at once and their receipts arrive late: the Python <code>Stamper</code> with <code>JsonFileStampStore</code>, and the gateway with a receipt directory, keep failed stamps on disk and retry them with backoff until they are stamped or refused. In <code>required</code> mode a message waits for its receipt, so an outage stops it; use it only where an unstamped message must never leave. During an outage the stamp endpoint answers 503 with a <code>Retry-After</code> header.</p>` },
 
   { group: "Pricing", id: "cost", home: true, pricing: true, q: "How much does VERNOT cost?",
-    a: `<p>The protocol is free, and so are signing and verifying. The optional hosted stamp (with registry and receipt log) is free up to 2,500 a month, then $1 per 1,000, $0.50 per 1,000 above 1 million, $0.20 above 10 million, $0.10 above 50 million, and $0.05 above 100 million.</p>` },
+    a: `<p>The protocol is free, and so are signing and verifying. Optional hosted receipts (a stamp, the registry and the receipt log) are free up to 2,500 a month, then $1 per 1,000, $0.50 per 1,000 above 1 million, $0.20 above 10 million, $0.10 above 50 million, and $0.05 above 100 million.</p>` },
   { group: "Pricing", id: "message-scoring", pricing: true, q: "What is message scoring?",
-    a: `<p>A 0 to 100 risk score per message, with reasons, instead of a plain pass or fail. It is heuristic, and costs $0.50 per 1,000, billed only after your free 2,500 stamps.</p>` },
+    a: `<p>A 0 to 100 risk score per message, with reasons, instead of a plain pass or fail. It is heuristic, and costs $0.50 per 1,000, billed only after your free 2,500 receipts.</p>` },
 ]);

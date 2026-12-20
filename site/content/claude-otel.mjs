@@ -206,7 +206,7 @@ export const claudeOtel = {
   body: `
 <h1>VERNOT with Claude and OpenTelemetry</h1>
 <p class="lede">Keep the tracing tools you have. VERNOT signs the trace id into each agent message and puts the receipt id back on the span, so an engineer can jump from a trace to its proof and an auditor from a receipt to the trace. Works with the Claude API, Managed Agents, Claude Code and MCP servers.</p>
-<p class="note"><span class="tag soon">Next SDK release</span> The helpers below are in the TypeScript and Python SDK source and ship in the next release. They are not on npm or PyPI yet.</p>
+<p class="note"><span class="tag live">0.4.0</span> The helpers below are in the TypeScript and Python SDKs on npm and PyPI since 0.4.0 (17 December 2026).</p>
 
 <h2 id="what-lands">What lands where</h2>
 <div class="scroll"><table>

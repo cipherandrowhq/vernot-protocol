@@ -1,11 +1,11 @@
 {
-  "src": "cf77156a3e61",
+  "src": "e5b2beff6ca0",
   "title": "Bewaar uw receipts van AI-agents tot 25 jaar",
   "seoTitle": "Bewaar auditreceipts van AI-agents langer dan 7 jaar: bewaartermijn in vergrendeld archief",
-  "description": "VERNOT Cloud bewaart elk receipt minstens 7 jaar. Enterprise-accounts kunnen het tot 25 jaar bewaren, in een vergrendelde archiefkopie die niemand eerder kan verwijderen. $2 per 1M stempels per maand voor elk extra jaar.",
-  "summary": "Een aparte, vergrendelde kopie van uw receipts voor 8 tot 25 jaar, geprijsd naar het aantal stempels en de gekozen jaren.",
-  "tldr": "<p>Elk VERNOT Cloud-account bewaart zijn receipts minstens 7 jaar. Enterprise-accounts kunnen dat verhogen tot een willekeurig geheel aantal jaren van 8 tot 25. Wij kopiëren uw receipts naar een tweede archief onder een slot voor de gekozen jaren. Het kost $2 per 1M stempels per maand voor elk jaar boven de 7, minimaal $50 per maand, gefactureerd samen met uw stempels. Het slot kan niet worden verkort of vroeg verwijderd, ook niet als u uw account verwijdert.</p>",
-  "body": "\n<h2>Waarom langer dan 7 jaar</h2>\n<p>Sommige records overleven de standaard van zeven jaar: lange contracten, financiële en verzekeringsgeschillen, gereguleerde sectoren. Een receipt is alleen nuttig als het er nog is wanneer het geschil komt.</p>\n\n<h2>Hoe het werkt</h2>\n<ul>\n<li>Een eigenaar van een Enterprise-account kiest in het dashboard onder \"Keep receipts longer\" 8 tot 25 jaar.</li>\n<li>Elk uur worden nieuwe receipts van uw account gekopieerd naar een aparte archiefmap met een slot voor die jaren.</li>\n<li>Elke maand krijgt uw factuur één bewaarregel: gemaakte stempels, keer de extra jaren, keer $2 per 1M, minimaal $50.</li>\n</ul>\n\n<h2>Wat niet ongedaan kan</h2>\n<p>Een slot van 15 jaar blijft 15 jaar. Als u de instelling verlaagt, gebruiken latere stempels het nieuwe getal, en de al vergrendelde blijven vergrendeld. Als u uw account verwijdert, verwijderen wij wat we kunnen, maar vergrendelde receipts blijven tot hun datum. Ze bevatten hashes, nooit berichttekst.</p>\n<p>Gewone taal, nog niet beoordeeld door een jurist.</p>\n<p class=\"small\">VERNOT is nog niet op 1.0 en heeft alleen interne reviews gehad, geen externe audit. Het ondertekent met ML-DSA-44.</p>",
+  "description": "VERNOT Cloud bewaart elk receipt minstens 7 jaar. Enterprise-accounts kunnen het tot 25 jaar bewaren, in een vergrendelde archiefkopie die niemand eerder kan verwijderen. $2 per 1M ontvangstbewijzen per maand voor elk extra jaar.",
+  "summary": "Een aparte, vergrendelde kopie van uw receipts voor 8 tot 25 jaar, geprijsd naar het aantal ontvangstbewijzen en de gekozen jaren.",
+  "tldr": "<p>Elk VERNOT Cloud-account bewaart zijn receipts minstens 7 jaar. Enterprise-accounts kunnen dat verhogen tot een willekeurig geheel aantal jaren van 8 tot 25. Wij kopiëren uw receipts naar een tweede archief onder een slot voor de gekozen jaren. Het kost $2 per 1M ontvangstbewijzen per maand voor elk jaar boven de 7, minimaal $50 per maand, gefactureerd samen met uw ontvangstbewijzen. Het slot kan niet worden verkort of vroeg verwijderd, ook niet als u uw account verwijdert.</p>",
+  "body": "\n<h2>Waarom langer dan 7 jaar</h2>\n<p>Sommige records overleven de standaard van zeven jaar: lange contracten, financiële en verzekeringsgeschillen, gereguleerde sectoren. Een receipt is alleen nuttig als het er nog is wanneer het geschil komt.</p>\n\n<h2>Hoe het werkt</h2>\n<ul>\n<li>Een eigenaar van een Enterprise-account kiest in het dashboard onder \"Keep receipts longer\" 8 tot 25 jaar.</li>\n<li>Elk uur worden nieuwe receipts van uw account gekopieerd naar een aparte archiefmap met een slot voor die jaren.</li>\n<li>Elke maand krijgt uw factuur één bewaarregel: gemaakte ontvangstbewijzen, keer de extra jaren, keer $2 per 1M, minimaal $50.</li>\n</ul>\n\n<h2>Wat niet ongedaan kan</h2>\n<p>Een slot van 15 jaar blijft 15 jaar. Als u de instelling verlaagt, gebruiken latere stempels het nieuwe getal, en de al vergrendelde blijven vergrendeld. Als u uw account verwijdert, verwijderen wij wat we kunnen, maar vergrendelde receipts blijven tot hun datum. Ze bevatten hashes, nooit berichttekst.</p>\n<p>Gewone taal, nog niet beoordeeld door een jurist.</p>\n<p class=\"small\">VERNOT is nog niet op 1.0 en heeft alleen interne reviews gehad, geen externe audit. Het ondertekent met ML-DSA-44.</p>",
   "faq": [
     [
       "Wat wordt precies langer bewaard?",
@@ -17,7 +17,7 @@
     ],
     [
       "Hoe wordt het gefactureerd?",
-      "Eén keer per maand, samen met uw stempels, als aparte regel: stempels van die maand, keer de jaren boven de 7, keer $2 per 1M, met een minimum van $50 per maand. Alleen Enterprise-accounts kunnen het kopen."
+      "Eén keer per maand, samen met uw ontvangstbewijzen, als aparte regel: ontvangstbewijzen van die maand, keer de jaren boven de 7, keer $2 per 1M, met een minimum van $50 per maand. Alleen Enterprise-accounts kunnen het kopen."
     ],
     [
       "Dekt het stempels van voordat ik het aanzette?",

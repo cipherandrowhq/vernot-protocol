@@ -1,11 +1,11 @@
 {
-  "src": "cf77156a3e61",
+  "src": "e5b2beff6ca0",
   "title": "Przechowuj potwierdzenia swoich agentów AI do 25 lat",
   "seoTitle": "Przechowuj potwierdzenia audytowe agentów AI dłużej niż 7 lat: archiwum z blokadą retencji",
-  "description": "VERNOT Cloud przechowuje każde potwierdzenie co najmniej 7 lat. Konta Enterprise mogą trzymać swoje do 25 lat, w zablokowanej kopii archiwalnej, której nikt nie usunie wcześniej. $2 za 1M stempli miesięcznie za każdy dodatkowy rok.",
-  "summary": "Osobna zablokowana kopia Twoich potwierdzeń na 8 do 25 lat, wyceniana według liczby stempli i wybranej liczby lat.",
-  "tldr": "<p>Każde konto VERNOT Cloud przechowuje potwierdzenia co najmniej 7 lat. Konta Enterprise mogą to podnieść do dowolnej pełnej liczby lat od 8 do 25. Kopiujemy Twoje potwierdzenia do drugiego archiwum pod blokadą na wybraną liczbę lat. Kosztuje to $2 za 1M stempli miesięcznie za każdy rok ponad 7, co najmniej $50 miesięcznie, rozliczane razem ze stemplami. Blokady nie można skrócić ani zdjąć wcześniej, nawet jeśli usuniesz konto.</p>",
-  "body": "\n<h2>Dlaczego więcej niż 7 lat</h2>\n<p>Niektóre zapisy żyją dłużej niż siedmioletnia domyślna retencja: długie umowy, spory finansowe i ubezpieczeniowe, branże regulowane. Potwierdzenie jest przydatne tylko wtedy, gdy nadal istnieje, kiedy nadejdzie spór.</p>\n\n<h2>Jak to działa</h2>\n<ul>\n<li>Właściciel konta Enterprise wybiera od 8 do 25 lat w panelu, w sekcji „Keep receipts longer”.</li>\n<li>Co godzinę nowe potwierdzenia Twojego konta są kopiowane do osobnego folderu archiwum z blokadą na te lata.</li>\n<li>Co miesiąc Twoja faktura dostaje jedną pozycję retencji: wykonane stemple, razy dodatkowe lata, razy $2 za 1M, co najmniej $50.</li>\n</ul>\n\n<h2>Czego nie da się cofnąć</h2>\n<p>Blokada ustawiona na 15 lat trwa 15 lat. Jeśli obniżysz ustawienie, późniejsze stemple użyją nowej liczby, a te już zablokowane pozostaną zablokowane. Jeśli usuniesz konto, usuniemy to, co możemy, ale zablokowane potwierdzenia zostają do swojej daty. Zawierają skróty, nigdy tekst wiadomości.</p>\n<p>Prostym językiem, jeszcze nieprzejrzane przez prawnika.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez audytu zewnętrznego. Podpisuje algorytmem ML-DSA-44.</p>",
+  "description": "VERNOT Cloud przechowuje każde potwierdzenie co najmniej 7 lat. Konta Enterprise mogą trzymać swoje do 25 lat, w zablokowanej kopii archiwalnej, której nikt nie usunie wcześniej. $2 za 1M potwierdzeń miesięcznie za każdy dodatkowy rok.",
+  "summary": "Osobna zablokowana kopia Twoich potwierdzeń na 8 do 25 lat, wyceniana według liczby potwierdzeń i wybranej liczby lat.",
+  "tldr": "<p>Każde konto VERNOT Cloud przechowuje potwierdzenia co najmniej 7 lat. Konta Enterprise mogą to podnieść do dowolnej pełnej liczby lat od 8 do 25. Kopiujemy Twoje potwierdzenia do drugiego archiwum pod blokadą na wybraną liczbę lat. Kosztuje to $2 za 1M potwierdzeń miesięcznie za każdy rok ponad 7, co najmniej $50 miesięcznie, rozliczane razem ze potwierdzeniami. Blokady nie można skrócić ani zdjąć wcześniej, nawet jeśli usuniesz konto.</p>",
+  "body": "\n<h2>Dlaczego więcej niż 7 lat</h2>\n<p>Niektóre zapisy żyją dłużej niż siedmioletnia domyślna retencja: długie umowy, spory finansowe i ubezpieczeniowe, branże regulowane. Potwierdzenie jest przydatne tylko wtedy, gdy nadal istnieje, kiedy nadejdzie spór.</p>\n\n<h2>Jak to działa</h2>\n<ul>\n<li>Właściciel konta Enterprise wybiera od 8 do 25 lat w panelu, w sekcji „Keep receipts longer”.</li>\n<li>Co godzinę nowe potwierdzenia Twojego konta są kopiowane do osobnego folderu archiwum z blokadą na te lata.</li>\n<li>Co miesiąc Twoja faktura dostaje jedną pozycję retencji: wykonane potwierdzenia, razy dodatkowe lata, razy $2 za 1M, co najmniej $50.</li>\n</ul>\n\n<h2>Czego nie da się cofnąć</h2>\n<p>Blokada ustawiona na 15 lat trwa 15 lat. Jeśli obniżysz ustawienie, późniejsze stemple użyją nowej liczby, a te już zablokowane pozostaną zablokowane. Jeśli usuniesz konto, usuniemy to, co możemy, ale zablokowane potwierdzenia zostają do swojej daty. Zawierają skróty, nigdy tekst wiadomości.</p>\n<p>Prostym językiem, jeszcze nieprzejrzane przez prawnika.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez audytu zewnętrznego. Podpisuje algorytmem ML-DSA-44.</p>",
   "faq": [
     [
       "Co dokładnie jest przechowywane dłużej?",
@@ -17,7 +17,7 @@
     ],
     [
       "Jak jest rozliczana?",
-      "Raz w miesiącu, razem ze stemplami, jako osobna pozycja: stemple wykonane w tym miesiącu, razy lata ponad 7, razy $2 za 1M, z miesięcznym minimum $50. Mogą ją kupić tylko konta Enterprise."
+      "Raz w miesiącu, razem ze potwierdzeniami, jako osobna pozycja: potwierdzenia wykonane w tym miesiącu, razy lata ponad 7, razy $2 za 1M, z miesięcznym minimum $50. Mogą ją kupić tylko konta Enterprise."
     ],
     [
       "Czy obejmuje stemple wykonane, zanim ją włączyłem?",

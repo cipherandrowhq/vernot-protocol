@@ -3,7 +3,7 @@
 // test_semantic_kernel.py (agent-framework-core 1.28.0 with agent-framework-openai 1.19.0, semantic-kernel 1.48.0,
 // openai 3.72.0, opentelemetry-sdk 1.46.1; mocked OpenAI HTTP API, fake Cloud). The code blocks were run against that
 // source on 17 Dec 2026 with the OpenAI API and VERNOT Cloud mocked.
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040_PY, rows } from "./_shared.mjs";
 
 const AF_PY = `import asyncio
 from agent_framework import Agent, tool
@@ -82,11 +82,11 @@ ${rows([
     ["What happens when a stamp fails with stamp=\"required\"?", "The function does not run. Agent Framework: the middleware raises MiddlewareTermination, the run stops, and the blocked text is that call's result. Semantic Kernel: the call's result is the blocked text and the auto invocation loop terminates. Called through kernel.invoke, it raises. The reason is kept in blocked."],
     ["Is there a TypeScript or .NET version?", "No. Both frameworks are Python and .NET. On npm, @microsoft/agent-framework is a single 0.0.1 beta and the semantic-kernel package is a community port, so there is no supported TypeScript SDK to wrap. We have not built a .NET version."],
     ["Does it need a particular model provider?", "No. It sits on the function calls, not the model. Our tests use each framework's OpenAI chat completion client against a mocked API."],
-    ["Can I use this today?", "The modules are in the SDK source and ship in the next release; they are not in the version on PyPI yet."],
+    ["Can I use this today?", `Yes, in the Python package on PyPI since 0.4.0. Install: <code>pip install "vernot[agent-framework]"</code> or <code>pip install "vernot[semantic-kernel]"</code>.`],
   ],
   body: `
 <h2>Microsoft Agent Framework</h2>
-${NEXT_RELEASE}
+${IN_040_PY}
 ${pre(AF_PY)}
 <p><code>VernotFunctionMiddleware</code> signs the call before <code>call_next()</code> and the result after it, paired by the call id Agent Framework gives each function call. Calls the model makes in parallel stay paired. A function that raises is signed as an error result. Put the middleware last in the list, after any middleware that repairs arguments, so it signs what the function really gets.</p>
 <p>Agent Framework opens its <code>execute_tool &lt;name&gt;</code> span around the function body, inside <code>call_next()</code>. Middleware cannot run in that span, so the signed records carry the ids of the span around the call (<code>invoke_agent</code> when the Agent is traced) and the call id, which is the same value as <code>gen_ai.tool.call.id</code> on the <code>execute_tool</code> span. Each receipt lands as a small finished <code>vernot.receipt</code> span under that span, with the same call id. With best effort stamping these arrive after the run, once Cloud answers.</p>

@@ -73,7 +73,7 @@ test("unknown paths get a real 404 page, kept out of search", () => {
 test("post-launch copy: the spec is version 0.1, not draft-00, in the English site", () => {
   // The header badge is the published SDK version (design review, 17 Dec 2026); the spec's own version stays in the footer.
   assert.match(home, new RegExp(`<span class="tag">v${SITE.sdkPublished.replace(/\./g, "\\.")}</span>`));
-  assert.match(home, /VERNOT · v0\.1</);
+  assert.match(home, /VERNOT · Spec v0\.1 · SDK v/);
   const own = readdirSync(at("")).filter(f => /\.(html|md|txt)$/.test(f)).concat(readdirSync(at("blog")).map(f => "blog/" + f).filter(f => /\.(html|md)$/.test(f)));
   for (const f of own) assert.doesNotMatch(dist(f).replace(/draft-cipherandrow-vernot-00/g, ""), /draft-00/i, f);
   assert.ok(!LANGS.some(l => dist(`${l.code}/industries.html`).includes("draft-00")), "translated industries pages");

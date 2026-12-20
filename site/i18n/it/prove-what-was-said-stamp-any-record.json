@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Provare cosa è stato detto: timbrare registrazioni di chiamate, trascrizioni e messaggi",
+  "seoTitle": "Timbrare registrazioni e trascrizioni di chiamate per risolvere le contestazioni",
+  "description": "Quando un cliente dice \"mi avete detto X\", un log che potete modificare non risolve nulla. Timbrate trascrizione, registrazione o messaggio al momento dell'acquisizione e mostrate poi che la vostra copia è l'originale intatto.",
+  "summary": "Un pacchetto firmato per chiamata o record, timbrato alla cieca. Scegliete quanto timbrare: solo le chiamate agli strumenti, la conversazione o tutto.",
+  "tldr": "<p>Calcolate l'hash di ogni file dalla vostra parte, elencate gli hash in un messaggio firmato con la chiave ML-DSA-44 del vostro agente e timbratelo alla cieca: una ricevuta per pacchetto, e VERNOT Cloud non vede mai un file né il suo nome. In seguito ricalcolate l'hash dei file conservati e verificate firma e ricevuta offline. Questo mostra che la copia non è cambiata dalla timbratura. Non mostra che la trascrizione sia corretta.</p>",
+  "body": "\n<h2>Perché un normale log non basta?</h2>\n<p>Quando un cliente contesta una chiamata, la vostra trascrizione è solo la vostra parola. Potreste averla modificata, e il cliente lo sa. Un record che qualcuno esterno alla vostra azienda possa verificare richiede due cose: una firma che mostri chi lo ha tenuto e un orario che venga da qualcuno diverso da voi.</p>\n\n<h2>Cosa aggiunge un timbro?</h2>\n<p>Il vostro agente firma un elenco degli hash SHA-256 dei file con la sua chiave ML-DSA-44, e VERNOT Cloud registra quell'elenco firmato la prima volta che lo vede. Cambiate un byte della trascrizione e il suo hash non corrisponde più. Retrodatatela e l'orario della ricevuta lo rivela.</p>\n\n<h2>Cosa vede VERNOT Cloud?</h2>\n<p>Un ID di chiave, un digest e una firma. Il timbro è cieco: nessuna registrazione, nessuna trascrizione, nessun nome di file, nessun hash di file. Il pacchetto che elenca nomi e hash resta a voi.</p>\n\n<h2>Quanto viene timbrato?</h2>\n<p>Scegliete voi. Il valore predefinito sono chiamate agli strumenti, risultati e approvazioni, come prima. <code>conversation</code> aggiunge i turni parlati o scritti e le trascrizioni. <code>everything</code> aggiunge le registrazioni e qualsiasi file. Un pacchetto è una ricevuta, quanti che siano i file elencati.</p>\n\n<h2>Cosa non prova?</h2>\n<p>Che la trascrizione corrisponda all'audio, che il riconoscimento vocale fosse giusto o che non sia stato detto altro. E un file timbrato tardi mostra solo che esisteva in quel momento, quindi timbrate quando il record viene acquisito.</p>\n<p class=\"next\"><a href=\"/records.html\">Avanti: la guida →</a></p>",
+  "faq": [
+    [
+      "Quali record si possono timbrare?",
+      "Qualsiasi file o testo: registrazioni di chiamate, trascrizioni, messaggi di testo, note CRM, log degli agenti."
+    ],
+    [
+      "Devo timbrare tutto?",
+      "No. L'ambito predefinito timbra solo le chiamate agli strumenti, come prima. conversation aggiunge turni e trascrizioni; everything aggiunge registrazioni e file."
+    ]
+  ]
+}

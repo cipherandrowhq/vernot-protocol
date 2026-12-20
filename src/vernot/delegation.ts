@@ -65,12 +65,38 @@ export interface DelegatedAction {
   recipient?: string;
 }
 
+/** Live status of one grant (spec 12.8.1): "unavailable" when the status source cannot be reached. */
+export type GrantStatus = "active" | "revoked" | "unavailable";
+/**
+ * Looks up whether the grant `grantId` from `issuer` was revoked. `fresh` is true when the chain
+ * carries a `live_status` caveat: the answer must then be at most 5 seconds old, not a cached one.
+ */
+export type GrantStatusCheck = (issuer: string, grantId: string, opts: { fresh: boolean }) => GrantStatus | Promise<GrantStatus>;
+
+/** One use to record for a `once` or `budget` caveat. `key` is ledgerKey(grant, caveat index). */
+export type LedgerEntry =
+  | { key: string; kind: "once"; expiresAt: number }
+  | { key: string; kind: "budget"; limit: number; amount: number; expiresAt: number };
+
+/**
+ * Receiver state for `once` and `budget` caveats (spec 12.8.2). reserve() must be atomic: either
+ * every entry fits (nothing used twice, no budget passed) and all are recorded, or none is.
+ * Entries may be dropped after their expiresAt, when the grant can no longer be used.
+ */
+export interface GrantLedger {
+  reserve(entries: LedgerEntry[]): "ok" | "exhausted" | "unavailable" | Promise<"ok" | "exhausted" | "unavailable">;
+}
+
 export interface DelegationCheckOptions {
   resolver: KeyResolver;
   /** Key ids allowed to start a chain, or a test on the root issuer's record. Required: no default trust. */
   trustedRoots: string[] | ((rec: KeyRecord) => boolean);
   /** Time to judge at: now for live use, a trusted time for archive checks. */
   at?: number;
+  /** Revocation lookup (spec 12.8.1), for example registryGrantStatus(). Without it a `live_status` caveat fails closed. */
+  grantStatus?: GrantStatusCheck;
+  /** Use counter for `once` and `budget` caveats (spec 12.8.2). Without it they fail closed. Archive checks pass ARCHIVE_LEDGER. */
+  ledger?: GrantLedger;
 }
 
 /** Receiver policy for the MCP and A2A wrappers. */
@@ -78,6 +104,8 @@ export interface DelegationPolicy {
   trustedRoots: DelegationCheckOptions["trustedRoots"];
   /** Refuse a message that carries no chain. Default true. */
   required?: boolean;
+  grantStatus?: GrantStatusCheck;
+  ledger?: GrantLedger;
 }
 
 export type DelegationResult =
@@ -86,7 +114,8 @@ export type DelegationResult =
 
 export type DelegationReason =
   | "delegation_required" | "delegation_invalid" | "delegation_untrusted" | "delegation_signature"
-  | "delegation_expired" | "delegation_scope" | "delegation_caveat" | "delegation_caveat_unknown" | "unavailable";
+  | "delegation_expired" | "delegation_scope" | "delegation_caveat" | "delegation_caveat_unknown"
+  | "delegation_revoked" | "delegation_exhausted" | "unavailable";
 
 const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -253,6 +282,58 @@ export function checkCaveat(c: Caveat, a: DelegatedAction): "ok" | "fail" | "unk
   }
 }
 
+/** Caveats that need more than the message to judge (spec 12.8.1, 12.8.2). checkCaveat calls them unknown. */
+const STATEFUL = new Set(["once", "budget", "live_status"]);
+
+/**
+ * The ledger key of caveat `index` of a grant: the SHA-256 of the grant's signed text (every
+ * member but `sig`) and the index. Not the grant hash: the same signature has more than one
+ * base64url spelling (unused low bits of the last character), so a key over `sig` would let the
+ * subject reset a `once` or `budget` by re-spelling it.
+ */
+export const ledgerKey = async (g: DelegationGrant, index: number): Promise<string> =>
+  `${bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", signingBytes(g))))}:${index}`;
+
+async function statefulEntry(g: DelegationGrant, j: number, a: DelegatedAction): Promise<LedgerEntry | "live" | "fail" | "unknown"> {
+  const c = g.caveats[j] as Record<string, unknown>;
+  const expiresAt = Date.parse(g.expires_at);
+  if (c.type === "live_status") return Object.keys(c).length === 1 ? "live" : "unknown";
+  if (c.type === "once") return Object.keys(c).length === 1 ? { key: await ledgerKey(g, j), kind: "once", expiresAt } : "unknown";
+  // budget
+  const f = c.field, lim = c.value;
+  if (typeof f !== "string" || typeof lim !== "number" || !Number.isFinite(lim) || lim < 0) return "unknown";
+  const v = pointer(a.args, f);
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > lim) return "fail";
+  return { key: await ledgerKey(g, j), kind: "budget", limit: lim, amount: v, expiresAt };
+}
+
+/**
+ * A GrantLedger in memory, for one process (a gateway with several replicas needs a shared one).
+ * `now` drops entries whose grant has ended.
+ */
+export class MemoryGrantLedger implements GrantLedger {
+  private used = new Map<string, { total: number; expiresAt: number }>();
+  constructor(private now: () => number = Date.now) {}
+  reserve(entries: LedgerEntry[]): "ok" | "exhausted" {
+    const t = this.now();
+    for (const [k, v] of this.used) if (v.expiresAt <= t) this.used.delete(k);
+    const next = new Map<string, number>();
+    for (const e of entries) {
+      const cur = next.get(e.key) ?? this.used.get(e.key)?.total ?? 0;
+      if (e.kind === "once") { if (cur > 0) return "exhausted"; next.set(e.key, 1); }
+      else { const total = cur + e.amount; if (total > e.limit) return "exhausted"; next.set(e.key, total); }
+    }
+    for (const e of entries) this.used.set(e.key, { total: next.get(e.key)!, expiresAt: e.expiresAt });
+    return "ok";
+  }
+}
+
+/**
+ * For archive checks (spec 11.4): once and budget caveats are judged when the action is taken,
+ * and cannot be judged again later, so an archive verifier accepts them as they stand.
+ */
+export const ARCHIVE_LEDGER: GrantLedger = { reserve: () => "ok" };
+
 function sigOk(rec: KeyRecord, g: DelegationGrant): boolean {
   return verifyWithContext(rec, g.sig, signingBytes(g), GRANT_CONTEXT);
 }
@@ -286,6 +367,8 @@ export async function verifyDelegation(
   }
   if (chain[chain.length - 1].subject !== signerKeyId) return { ok: false, reason: "delegation_invalid", detail: "last grant is not for the signer" };
   let expiresAt = Infinity;
+  let fresh = false;
+  const uses: LedgerEntry[] = [];
   for (let i = 0; i < chain.length; i++) {
     const g = chain[i];
     const rec = await resolveKey(opts.resolver, g.issuer);
@@ -306,11 +389,37 @@ export async function verifyDelegation(
     }
     expiresAt = Math.min(expiresAt, Date.parse(g.expires_at));
     if (!scopeAllows(g.scope, action.action)) return { ok: false, reason: "delegation_scope", detail: `grant ${i}` };
-    for (const c of g.caveats) {
+    for (let j = 0; j < g.caveats.length; j++) {
+      const c = g.caveats[j];
+      if (STATEFUL.has(c.type)) {
+        const e = await statefulEntry(g, j, action);
+        if (e === "unknown") return { ok: false, reason: "delegation_caveat_unknown", detail: `grant ${i}: ${c.type}` };
+        if (e === "fail") return { ok: false, reason: "delegation_caveat", detail: `grant ${i}: ${c.type}` };
+        if (e === "live") { fresh = true; if (!opts.grantStatus) return { ok: false, reason: "delegation_caveat_unknown", detail: `grant ${i}: live_status needs a status source` }; continue; }
+        if (!opts.ledger) return { ok: false, reason: "delegation_caveat_unknown", detail: `grant ${i}: ${c.type} needs a ledger` };
+        uses.push(e);
+        continue;
+      }
       const r = checkCaveat(c, action);
       if (r === "unknown") return { ok: false, reason: "delegation_caveat_unknown", detail: `grant ${i}: ${c.type}` };
       if (r === "fail") return { ok: false, reason: "delegation_caveat", detail: `grant ${i}: ${c.type}` };
     }
+  }
+  // Spec 12.8.1: with a status source, every grant of the chain is checked, not only those marked live_status.
+  if (opts.grantStatus) {
+    for (let i = 0; i < chain.length; i++) {
+      let s: GrantStatus;
+      try { s = await opts.grantStatus(chain[i].issuer, chain[i].id, { fresh }); } catch { s = "unavailable"; }
+      if (s === "revoked") return { ok: false, reason: "delegation_revoked", detail: `grant ${i}` };
+      if (s !== "active") return { ok: false, reason: "unavailable", detail: `grant ${i}: status` };
+    }
+  }
+  // Spec 12.8.2: uses are recorded last, once everything else holds, so a refused message spends nothing.
+  if (uses.length) {
+    let r: "ok" | "exhausted" | "unavailable";
+    try { r = await opts.ledger!.reserve(uses); } catch { r = "unavailable"; }
+    if (r === "exhausted") return { ok: false, reason: "delegation_exhausted" };
+    if (r !== "ok") return { ok: false, reason: "unavailable", detail: "ledger" };
   }
   return { ok: true, principal: chain[0].principal, rootKeyId: chain[0].issuer, grantIds: chain.map((g) => g.id), expiresAt: iso(expiresAt) };
 }

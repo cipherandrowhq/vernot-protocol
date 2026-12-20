@@ -221,6 +221,7 @@ export class VernotMcpTransport implements McpTransport {
       if (this.opts.checkDelegation) {
         const d = await checkMessageDelegation(r.msg, r.keyId, { action: `mcp:tool:${b.name}`, args: b.arguments, recipient: this.v.config.identity.keyId }, {
           resolver: this.v.resolver, trustedRoots: this.opts.checkDelegation.trustedRoots, required: this.opts.checkDelegation.required !== false, at: this.now(),
+          grantStatus: this.opts.checkDelegation.grantStatus, ledger: this.opts.checkDelegation.ledger,
         });
         if (!d.ok) return this.inner.send(this.refuse(m.id!, d.reason));
       }

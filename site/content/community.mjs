@@ -29,6 +29,7 @@ export const community = {
 <tr><td>Public source repository and issue tracker</td><td>${TAG}</td></tr>
 <tr><td>x402, AP2, UCP and ACP bindings (<a href="/extensions.html">status</a>)</td><td><span class="tag">Draft</span></td></tr>
 <tr><td>Composite ML-DSA-65 + Ed25519 signatures</td><td><span class="tag">Planned</span></td></tr>
+<tr><td>Checkpoint monitor and witness checks in the SDKs (0.3.0)</td><td><span class="tag live">Available</span></td></tr>
 <tr><td>Outside witnesses cosigning log checkpoints</td><td><span class="tag">Planned</span></td></tr>
 <tr><td>Agent names proven by DNS</td><td><span class="tag">Planned</span></td></tr>
 </tbody></table></div>

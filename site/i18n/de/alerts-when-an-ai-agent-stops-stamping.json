@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Alarm erhalten, wenn ein KI-Agent nicht mehr stempelt",
   "seoTitle": "Alarme, wenn ein KI-Agent nicht mehr signiert oder stempelt | VERNOT Cloud",
   "description": "VERNOT Cloud zeigt jeden API-Key, jedes Gateway und jedes SIEM-Ziel mit Status und alarmiert per E-Mail, Webhook, Slack oder SIEM, wenn eines verstummt, ausfällt oder abläuft.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Bei welchen Problemen wird alarmiert?",
-      "Ein Key, der schon gestempelt hat, verstummt für eine eingestellte Zahl Stunden; die abgelehnten Stempel eines Keys übersteigen einen eingestellten Prozentsatz seiner letzten zwei Stunden (mindestens 20 Stempel); ein Key läuft innerhalb einer eingestellten Zahl Tage ab oder ist schon abgelaufen; die letzte SIEM-Zustellung ist fehlgeschlagen; ein Agent-Controls-Gateway hat sich für eine eingestellte Zahl Stunden nicht gemeldet. Jeder Alarm hat einen Schalter und einen Schwellenwert."
+      "Ein Key, der schon gestempelt hat, verstummt für eine eingestellte Zahl Stunden; die abgelehnten Belege eines Keys übersteigen einen eingestellten Prozentsatz seiner letzten zwei Stunden (mindestens 20 Belege); ein Key läuft innerhalb einer eingestellten Zahl Tage ab oder ist schon abgelaufen; die letzte SIEM-Zustellung ist fehlgeschlagen; ein Agent-Controls-Gateway hat sich für eine eingestellte Zahl Stunden nicht gemeldet. Jeder Alarm hat einen Schalter und einen Schwellenwert."
     ],
     [
       "Läuft das in Echtzeit?",

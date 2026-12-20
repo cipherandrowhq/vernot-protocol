@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Buktikan apa yang dikatakan: stempel rekaman panggilan, transkrip, dan pesan",
+  "seoTitle": "Stempel rekaman panggilan dan transkrip untuk menyelesaikan sengketa",
+  "description": "Saat pelanggan berkata “Anda bilang X”, log yang bisa Anda ubah tidak menyelesaikan apa pun. Stempel transkrip, rekaman, atau pesan saat direkam, lalu tunjukkan nanti bahwa salinan Anda adalah aslinya yang utuh.",
+  "summary": "Satu bundel bertanda tangan per panggilan atau catatan, distempel secara buta. Anda memilih seberapa banyak: hanya panggilan alat, percakapan, atau semuanya.",
+  "tldr": "<p>Hitung hash setiap file di sisi Anda, cantumkan hash itu dalam satu pesan yang ditandatangani dengan kunci ML-DSA-44 agen Anda, lalu tanda terima secara buta: satu tanda terima per bundel, dan VERNOT Cloud tidak pernah melihat file atau namanya. Nanti, hitung ulang hash file yang Anda simpan dan periksa tanda tangan serta tanda terimanya secara offline. Ini menunjukkan salinan tidak berubah sejak distempel. Ini tidak menunjukkan transkripnya benar.</p>",
+  "body": "\n<h2>Mengapa log biasa tidak cukup?</h2>\n<p>Saat pelanggan membantah sebuah panggilan, transkrip Anda hanyalah kata Anda sendiri. Anda bisa saja mengubahnya, dan pelanggan tahu itu. Catatan yang bisa diperiksa orang di luar perusahaan Anda butuh dua hal: tanda tangan yang menunjukkan siapa yang menyimpannya, dan waktu dari pihak selain Anda.</p>\n\n<h2>Apa yang ditambahkan stempel?</h2>\n<p>Agen Anda menandatangani daftar hash SHA-256 file dengan kunci ML-DSA-44 miliknya, dan VERNOT Cloud mencatat daftar bertanda tangan itu saat pertama melihatnya. Ubah satu byte transkrip dan hash-nya tidak lagi cocok. Mundurkan tanggalnya dan waktu tanda terima akan membongkarnya.</p>\n\n<h2>Apa yang dilihat VERNOT Cloud?</h2>\n<p>Sebuah id kunci, sebuah digest, dan sebuah tanda tangan. Stempelnya buta: tanpa rekaman, tanpa transkrip, tanpa nama file, tanpa hash file. Bundel yang mencantumkan nama dan hash tetap pada Anda.</p>\n\n<h2>Seberapa banyak yang distempel?</h2>\n<p>Anda yang memilih. Bawaannya adalah panggilan alat, hasil, dan persetujuan, seperti sebelumnya. <code>conversation</code> menambahkan giliran bicara atau ketik dan transkrip. <code>everything</code> menambahkan rekaman dan file apa pun. Satu bundel adalah satu tanda terima, berapa pun file di dalamnya.</p>\n\n<h2>Apa yang tidak dibuktikannya?</h2>\n<p>Bahwa transkrip cocok dengan audio, bahwa ucapan ke teks sudah benar, atau bahwa tidak ada hal lain yang dikatakan. Dan file yang distempel terlambat hanya menunjukkan bahwa file itu ada saat itu, jadi stempel saat catatan direkam.</p>\n<p class=\"next\"><a href=\"/records.html\">Berikutnya: panduan →</a></p>",
+  "faq": [
+    [
+      "Catatan apa saja yang bisa distempel?",
+      "File atau teks apa pun: rekaman panggilan, transkrip, pesan teks, catatan CRM, log agen."
+    ],
+    [
+      "Apakah saya harus menstempel semuanya?",
+      "Tidak. Cakupan bawaan hanya menstempel panggilan alat, seperti sebelumnya. conversation menambahkan giliran dan transkrip; everything menambahkan rekaman dan file."
+    ]
+  ]
+}

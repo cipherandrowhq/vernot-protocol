@@ -1,6 +1,6 @@
 // Phase 2 feature posts (Jack, 6 Dec 2026). Built only with LAUNCH_FEATURES=1, like posts-features.mjs.
 // Each describes only what its PR builds; posts on unmerged PRs carry a draft note that blocks a launch build.
-import { SITE } from "./site.mjs";
+import { SITE, OPEN_AS } from "./site.mjs";
 
 const d = SITE.postDate;
 const LIMITS = `<p class="small">VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. It signs with ML-DSA-44.</p>`;
@@ -71,7 +71,7 @@ ${LIMITS}`,
 
 <h2>Signed requests</h2>
 <p>Instead of plain JSON, an agent can send its draft as a signed VERNOT message from one of the account's registered keys. It is checked live and guarded against replay. If it carries a <a href="/blog/delegation-grants-signed-limits-for-agents.html">delegation grant</a>, the grant's limits apply to the content, so a grant can cap, say, the number of seats an agent may ask for.</p>
-<p>The routes are listed in the <a href="/openapi.json">OpenAPI description</a> and in <a href="/llms.txt">llms.txt</a> under "For agents". ${SITE.cloudOpen ? "VERNOT Cloud is open, paid plans included." : `VERNOT Cloud opens ${SITE.cloudOpens}; paid plans stay closed until then.`}</p>
+<p>The routes are listed in the <a href="/openapi.json">OpenAPI description</a> and in <a href="/llms.txt">llms.txt</a> under "For agents". ${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}, paid plans included.` : `VERNOT Cloud opens ${SITE.cloudOpens}; paid plans stay closed until then.`}</p>
 ${LIMITS}`,
 },
 {
@@ -107,14 +107,14 @@ ${LIMITS}`,
   slug: "keep-agent-receipts-longer-than-7-years",
   title: "Keep your AI agent receipts for up to 25 years",
   seoTitle: "Keep AI agent audit receipts longer than 7 years: locked archive retention",
-  description: "VERNOT Cloud keeps every receipt at least 7 years. Enterprise accounts can keep theirs up to 25, in a locked archive copy that nobody can delete early. $2 per 1M stamps a month for each extra year.",
-  summary: "A separate locked copy of your receipts for 8 to 25 years, priced by the stamps you make and the years you pick.",
+  description: "VERNOT Cloud keeps every receipt at least 7 years. Enterprise accounts can keep theirs up to 25, in a locked archive copy that nobody can delete early. $2 per 1M receipts a month for each extra year.",
+  summary: "A separate locked copy of your receipts for 8 to 25 years, priced by the receipts you make and the years you pick.",
   date: d,
-  tldr: `<p>Every VERNOT Cloud account keeps its receipts at least 7 years. Enterprise accounts can raise that to any whole number of years from 8 to 25. We copy your receipts to a second archive under a lock for the years you chose. It costs $2 per 1M stamps a month for each year past 7, at least $50 a month, billed with your stamps. The lock cannot be shortened or removed early, not even if you delete your account.</p>`,
+  tldr: `<p>Every VERNOT Cloud account keeps its receipts at least 7 years. Enterprise accounts can raise that to any whole number of years from 8 to 25. We copy your receipts to a second archive under a lock for the years you chose. It costs $2 per 1M receipts a month for each year past 7, at least $50 a month, billed with your stamps. The lock cannot be shortened or removed early, not even if you delete your account.</p>`,
   faq: [
     ["What exactly is kept for longer?", "The receipt records for your stamps: hashes, key ids, results and times. Never message text, names or email addresses. They are copied to a locked archive outside our main storage."],
     ["Can I shorten it later, or delete the records?", "No. The lock is a compliance mode lock: neither we nor our cloud account owner can remove the records before the date. Lowering the setting changes later stamps only, and deleting your account does not delete locked receipts. This is the point of the service."],
-    ["How is it billed?", "Once a month, with your stamps, as its own line: stamps made that month, times the years past 7, times $2 per 1M, with a $50 monthly minimum. Only Enterprise accounts can buy it."],
+    ["How is it billed?", "Once a month, with your receipts, as its own line: receipts made that month, times the years past 7, times $2 per 1M, with a $50 monthly minimum. Only Enterprise accounts can buy it."],
     ["Does it cover stamps I made before I turned it on?", "No. It covers stamps made from the day you set it. Everything is still kept 7 years."],
   ],
   body: `
@@ -125,7 +125,7 @@ ${LIMITS}`,
 <ul>
 <li>An owner of an Enterprise account picks 8 to 25 years in the dashboard under "Keep receipts longer".</li>
 <li>Each hour, new receipts for your account are copied to a separate archive folder with a lock for those years.</li>
-<li>Each month, your bill gets one retention line: stamps made, times extra years, times $2 per 1M, at least $50.</li>
+<li>Each month, your bill gets one retention line: receipts made, times extra years, times $2 per 1M, at least $50.</li>
 </ul>
 
 <h2>What cannot be undone</h2>

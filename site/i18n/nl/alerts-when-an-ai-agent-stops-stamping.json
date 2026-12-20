@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Krijg een melding wanneer een AI-agent stopt met stempelen",
   "seoTitle": "Meldingen wanneer een AI-agent stopt met ondertekenen of stempelen | VERNOT Cloud",
   "description": "VERNOT Cloud toont elke API-sleutel, gateway en SIEM-bestemming met de status en meldt per e-mail, webhook, Slack of SIEM wanneer er een stilvalt, faalt of bijna verloopt.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Waarop meldt het?",
-      "Een sleutel die heeft gestempeld valt een ingesteld aantal uren stil, de geweigerde stempels van een sleutel overschrijden een ingesteld percentage van de laatste twee uur (bij minstens 20 stempels), een sleutel verloopt binnen een ingesteld aantal dagen of is al verlopen, de laatste SIEM-aflevering is mislukt, en een agent controls gateway heeft een ingesteld aantal uren niet gerapporteerd. Elk heeft een aan-schakelaar en een drempel."
+      "Een sleutel die heeft gestempeld valt een ingesteld aantal uren stil, de geweigerde ontvangstbewijzen van een sleutel overschrijden een ingesteld percentage van de laatste twee uur (bij minstens 20 ontvangstbewijzen), een sleutel verloopt binnen een ingesteld aantal dagen of is al verlopen, de laatste SIEM-aflevering is mislukt, en een agent controls gateway heeft een ingesteld aantal uren niet gerapporteerd. Elk heeft een aan-schakelaar en een drempel."
     ],
     [
       "Is het realtime?",

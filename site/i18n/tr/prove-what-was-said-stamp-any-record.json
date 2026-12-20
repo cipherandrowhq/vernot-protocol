@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Ne söylendiğini kanıtlayın: arama kayıtlarını, transkriptleri ve mesajları damgalayın",
+  "seoTitle": "Anlaşmazlıkları çözmek için arama kayıtlarını ve transkriptleri damgalayın",
+  "description": "Bir müşteri “bana X dediniz” dediğinde, değiştirebileceğiniz bir kayıt hiçbir şeyi çözmez. Transkripti, kaydı veya mesajı alındığı anda damgalayın ve daha sonra kopyanızın dokunulmamış orijinal olduğunu gösterin.",
+  "summary": "Her arama veya kayıt için kör damgalanmış tek bir imzalı paket. Ne kadarının damgalanacağını siz seçersiniz: yalnızca araç çağrıları, konuşma ya da her şey.",
+  "tldr": "<p>Her dosyanın hash'ini kendi tarafınızda alın, hash'leri ajanınızın ML-DSA-44 anahtarıyla imzalanmış tek bir mesajda listeleyin ve kör damgalayın: paket başına bir makbuz, VERNOT Cloud ise hiçbir dosyayı ya da adını görmez. Sonra sakladığınız dosyaların hash'ini yeniden alın, imzayı ve makbuzu çevrimdışı doğrulayın. Bu, kopyanın damgadan beri değişmediğini gösterir. Transkriptin doğru olduğunu göstermez.</p>",
+  "body": "\n<h2>Neden normal bir kayıt yetmez?</h2>\n<p>Bir müşteri bir aramaya itiraz ettiğinde, transkriptiniz yalnızca sizin sözünüzdür. Onu değiştirmiş olabilirsiniz ve müşteri bunu bilir. Şirketiniz dışındaki birinin doğrulayabileceği bir kayıt iki şey ister: onu kimin tuttuğunu gösteren bir imza ve sizden başka birinden gelen bir zaman.</p>\n\n<h2>Damga ne ekler?</h2>\n<p>Ajanınız dosyaların SHA-256 hash listesini ML-DSA-44 anahtarıyla imzalar ve VERNOT Cloud bu imzalı listeyi ilk gördüğünde kaydeder. Transkriptin tek bir baytını değiştirin, hash'i artık eşleşmez. Tarihi geriye alın, makbuzun zamanı bunu ele verir.</p>\n\n<h2>VERNOT Cloud ne görür?</h2>\n<p>Bir anahtar kimliği, bir özet ve bir imza. Damga kördür: kayıt yok, transkript yok, dosya adı yok, dosya hash'i yok. Adları ve hash'leri listeleyen paket sizde kalır.</p>\n\n<h2>Ne kadarı damgalanır?</h2>\n<p>Siz seçersiniz. Varsayılan, eskisi gibi araç çağrıları, sonuçlar ve onaylardır. <code>conversation</code> sözlü veya yazılı konuşma sıralarını ve transkriptleri ekler. <code>everything</code> kayıtları ve her dosyayı ekler. Kaç dosya listelerse listelesin, bir paket bir makbuzdur.</p>\n\n<h2>Neyi kanıtlamaz?</h2>\n<p>Transkriptin sesle eşleştiğini, konuşmanın metne doğru çevrildiğini ya da başka bir şey söylenmediğini. Geç damgalanan bir dosya da yalnızca o anda var olduğunu gösterir, bu yüzden kayıt alındığında damgalayın.</p>\n<p class=\"next\"><a href=\"/records.html\">Sıradaki: kılavuz →</a></p>",
+  "faq": [
+    [
+      "Hangi kayıtlar damgalanabilir?",
+      "Her dosya veya metin: arama kayıtları, transkriptler, metin mesajları, CRM notları, ajan kayıtları."
+    ],
+    [
+      "Her şeyi damgalamak zorunda mıyım?",
+      "Hayır. Varsayılan kapsam, eskisi gibi yalnızca araç çağrılarını damgalar. conversation konuşma sıralarını ve transkriptleri ekler; everything kayıtları ve dosyaları ekler."
+    ]
+  ]
+}

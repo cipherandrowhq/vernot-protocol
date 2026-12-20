@@ -21,7 +21,8 @@ const n = x => x.toLocaleString("en-US");
 const PILOT = `<h2>Work with us</h2>
 <p>Building agents in payments, freight or healthcare? We are taking a few design partners for ${SITE.cloudOpens}. The pilot integration review is free for our first ${PRICE.pilots} design partners (usually $${n(PRICE.review)}), in return for feedback and a short quote. <a href="${SITE.cloud}/integration-review.html#pilots">Apply for a pilot</a>.</p>`;
 
-const NEXT_RELEASE = `<p class="note">These helpers are in the TypeScript and Python SDK source and ship in the next SDK release. They are not on npm or PyPI yet; ${SITE.sdkPublished} is the published version.</p>`;
+const IN_040 = `<p class="note">These helpers are in the TypeScript and Python SDKs on npm and PyPI since 0.4.0.</p>`;
+const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0. The TypeScript SDK does not have it.</p>`;
 
 // ---------- 1. Observability traces vs signed receipts ----------
 
@@ -90,7 +91,7 @@ ${OTEL_ROWS.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${
     ["Do the trace ids reach VERNOT Cloud?", "Not with blind stamps, the default: only a key id, a 64 byte digest and the signature leave. stampTraced refuses a full stamp of a message that carries trace ids unless you set allowTraceIdsToCloud (Python allow_trace_ids_to_cloud=True)."],
     ["Do Claude Code hooks get TRACEPARENT?", "Claude Code documents TRACEPARENT for Bash and PowerShell commands, not for hooks. The reliable link from a hook is tool_use_id, which is also on Claude's own tool span. The VERNOT hook daemon signs it into each trail record."],
     ["Is a span with vernot.receipt_id proof?", "No. The span only points at the receipt. The receipt, checked against public keys, is the proof."],
-    ["Can I use this today?", `The helpers are in the SDK source and ship in the next release; ${SITE.sdkPublished} on npm and PyPI does not have them yet.`],
+    ["Can I use this today?", "Yes. The helpers are in VERNOT 0.4.0 on npm and PyPI."],
   ],
   body: `
 <h2>What a trace is good for, and where it stops</h2>
@@ -99,7 +100,7 @@ ${OTEL_ROWS.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${
 
 <h2>Link the two</h2>
 <p><code>readTraceContext</code> reads the active OpenTelemetry span, else a <code>traceparent</code> you pass in, else the <code>TRACEPARENT</code> variable. <code>traceMetadata</code> puts <code>vernot.trace_id</code> and <code>vernot.span_id</code> into the message metadata, which the signature covers. <code>stampTraced</code> stamps the message and sets <code>vernot.receipt_id</code>, <code>vernot.stamp_hash</code> and <code>vernot.stamp_status</code> on the span. <code>@opentelemetry/api</code> is optional: without it the helpers fall back to <code>TRACEPARENT</code> and never break signing.</p>
-${NEXT_RELEASE}
+${IN_040}
 <h3>TypeScript</h3>
 ${pre(OTEL_TS)}
 <h3>Python</h3>
@@ -437,7 +438,7 @@ const SNAP_POST = {
     ["Why must I give a max age?", "Without one, a snapshot from last year would pass. The max age bounds how long a revocation you have not seen can go unnoticed. An undated snapshot cannot fail closed, so the command refuses it."],
     ["What is the snapshot's date?", "The time in its last revocation feed checkpoint, which the revocation log key signed. It is not the file's date on disk."],
     ["Where do the pinned keys come from?", "From trust.json, which you set up out of band. The snapshot never supplies its own registry or revocation log key."],
-    ["Is this in the published SDK?", `Not yet. <code>--snapshot</code> and <code>--max-age</code> are in the TypeScript and Python source and ship in the next release. Python's <code>vernot verify</code> without them is in ${SITE.sdkPublished}.`],
+    ["Is this in the published SDK?", "Yes, in the Python package since 0.4.0: <code>vernot snapshot pull</code>, <code>--snapshot</code>, <code>--max-age</code> and <code>load_trust</code>. The TypeScript SDK does not have it."],
   ],
   body: `
 <h2>The problem</h2>
@@ -448,7 +449,7 @@ ${pre(SNAP_CLI)}
 <p><code>snapshot pull</code> fetches every page of the revocation feed and the signed record of each <code>--signer</code>, checks them against the registry and revocation log keys pinned in <code>trust.json</code>, and writes the file only if a fresh check passes. It refuses to overwrite an existing file. <code>--max-age</code> takes a duration such as <code>90m</code>, <code>24h</code> or <code>7d</code>.</p>
 <h3>Python</h3>
 ${pre(SNAP_PY)}
-${NEXT_RELEASE}
+${IN_040_PY}
 
 <h2>What the verifier checks</h2>
 <ul>
@@ -457,7 +458,6 @@ ${NEXT_RELEASE}
 <li>The last checkpoint is no older than the max age and no more than 5 minutes ahead of the clock.</li>
 <li>Every revocation applies to signer and attester keys; the earliest revocation time wins.</li>
 </ul>
-<p>The TypeScript and Python commands give the same exit code and the same message on the same cases; a shared test runs both.</p>
 
 <h2>What it cannot know</h2>
 <ul>
@@ -652,14 +652,14 @@ ${CLAUDE_ROWS.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`)
     ["Does it sign tools that run in Anthropic's cloud?", "No. It signs tools your own code runs: tool runner tools and Managed Agents custom tools. Built in agent toolset and MCP tools that run in Anthropic's cloud are not run by your code."],
     ["Do the trace ids reach VERNOT Cloud?", "Not with blind stamps, the default. The wrapper refuses a trail whose stamper sends full messages unless you set allowTraceIdsToCloud (Python allow_trace_ids_to_cloud=True)."],
     ["What if I write my own loop?", "runClaudeToolUse (Python run_claude_tool_use) takes one tool_use block or agent.custom_tool_use event, runs your function in an execute_tool span, and returns the result to send back."],
-    ["Can I use this today?", `The wrappers are in the SDK source and ship in the next release; ${SITE.sdkPublished} on npm and PyPI does not have them yet.`],
+    ["Can I use this today?", "Yes. The helpers are in VERNOT 0.4.0 on npm and PyPI."],
   ],
   body: `
 <h2>What Claude's traces now show</h2>
 <p>With a tracer provider registered, the Anthropic SDK emits <code>anthropic.messages.create</code> for each request and <code>anthropic.custom_tool_use &lt;name&gt;</code> for each tool its tool runner runs, with the tool use id as <code>gen_ai.tool.call.id</code>. It sends your trace context to the API in a <code>traceparent</code> header, so with API tracing on, Anthropic's own spans for a Managed Agents turn land in the same trace. That tells your engineers what ran. It does not give a customer, a partner or an auditor anything they can check without trusting your trace store.</p>
 
 <h2>One wrapper, both directions</h2>
-${NEXT_RELEASE}
+${IN_040}
 ${pre(CLAUDE_TS)}
 <p>Both tool runners call each tool with their tool span current. The wrapper signs the call into a hash chained trail before the tool runs and the result after it, with the span's trace id, span id and tool use id in the signed metadata. Then it sets the trail id, both records' hashes and the receipt ids on that span. From a span you can find the receipt; from a receipt you can find the span.</p>
 <p>With <code>stamp: "required"</code> a call that cannot be stamped does not run, and the runner tells Claude the tool failed. With best effort stamping the tool never waits for VERNOT Cloud, and each receipt arrives as a small <code>vernot.receipt</code> span under the tool span once Cloud answers.</p>

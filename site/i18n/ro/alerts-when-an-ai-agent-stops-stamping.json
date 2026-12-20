@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Primiți o alertă când un agent AI nu mai ștampilează",
   "seoTitle": "Alerte când un agent AI nu mai semnează sau ștampilează | VERNOT Cloud",
   "description": "VERNOT Cloud arată fiecare cheie API, gateway și destinație SIEM cu starea ei și vă alertează prin e-mail, webhook, Slack sau SIEM când una tace, eșuează sau expiră curând.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Pentru ce probleme alertează?",
-      "O cheie care a ștampilat tace un număr setat de ore, ștampilele refuzate ale unei chei depășesc un procent setat din ultimele sale două ore (cel puțin 20 de ștampile), o cheie expiră într-un număr setat de zile sau a expirat deja, ultima livrare către SIEM a eșuat, iar un gateway de control al agenților nu a raportat un număr setat de ore. Fiecare are un comutator și un prag."
+      "O cheie care a ștampilat tace un număr setat de ore, chitanțele refuzate ale unei chei depășesc un procent setat din ultimele sale două ore (cel puțin 20 de chitanțe), o cheie expiră într-un număr setat de zile sau a expirat deja, ultima livrare către SIEM a eșuat, iar un gateway de control al agenților nu a raportat un număr setat de ore. Fiecare are un comutator și un prag."
     ],
     [
       "Este în timp real?",

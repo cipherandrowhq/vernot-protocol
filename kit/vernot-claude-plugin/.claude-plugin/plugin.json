@@ -1,0 +1,24 @@
+{
+  "name": "vernot",
+  "displayName": "VERNOT",
+  "version": "1.0.0",
+  "description": "Check quantum safe signed messages from AI agents, look up agent keys and the VERNOT registry, review your VERNOT Cloud usage and activity, and add VERNOT signing to your own agent code.",
+  "author": {
+    "name": "Cipher & Row",
+    "url": "https://vernot.dev"
+  },
+  "homepage": "https://vernot.dev/claude.html",
+  "repository": "https://github.com/cipherandrowhq/vernot-protocol",
+  "license": "Apache-2.0",
+  "icon": ".claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://cipherandrow.com/legal",
+  "keywords": [
+    "vernot",
+    "agents",
+    "signing",
+    "post-quantum",
+    "ml-dsa",
+    "mcp",
+    "audit"
+  ]
+}

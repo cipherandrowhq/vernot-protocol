@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Slepé razítkování: čas razítka bez odeslání vaší zprávy",
   "seoTitle": "Slepé razítkování zpráv AI agentů: z vaší sítě odchází jen otisk",
   "description": "Při slepém razítkování z vaší sítě odchází jen identifikátor klíče, 64bajtový digest ML-DSA a podpis. Co razítko stále prokazuje a co zkontrolovat nedokáže.",
@@ -21,7 +21,7 @@
     ],
     [
       "Stojí slepé razítkování víc?",
-      "Ne. Slepá i úplná razítka se počítají do vaší kvóty razítek stejně, v každém tarifu. Slepý režim je navíc od SDK 0.2.0 výchozí: nový účet přijímá jen slepá razítka, dokud jeho vlastník nezapne úplná razítka."
+      "Ne. Slepá i úplná doklady se počítají do vaší kvóty dokladů stejně, v každém tarifu. Slepý režim je navíc od SDK 0.2.0 výchozí: nový účet přijímá jen slepá doklady, dokud jeho vlastník nezapne úplná doklady."
     ]
   ]
 }

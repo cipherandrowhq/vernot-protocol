@@ -1,5 +1,5 @@
 {
-  "src": "3f54f2c22f65",
+  "src": "44f6dc5858f4",
   "title": "Kein Speicherlimit im Quittungslog",
   "seoTitle": "VERNOT-Cloud-Quittungslog: keine Speichergrenze, Quittungen mindestens 7 Jahre aufbewahrt",
   "description": "Das Quittungslog von VERNOT Cloud hat keine Speichergrenze mehr. Quittungen und ihre Beweise funktionieren weiter und werden mindestens 7 Jahre aufbewahrt. Dieselbe Nachricht innerhalb von 7 Tagen erneut gibt dieselbe Quittung zurück und wird nicht berechnet.",
@@ -17,7 +17,7 @@
     ],
     [
       "Was passiert, wenn ich dieselbe Nachricht zweimal sende?",
-      "Innerhalb von 7 Tagen erhalten Sie dieselbe Quittung zurück, und sie wird nicht berechnet. Danach ist es ein neuer Stempel."
+      "Innerhalb von 7 Tagen erhalten Sie dieselbe Quittung zurück, und sie wird nicht berechnet. Danach ist es ein neuer Belege."
     ]
   ]
 }

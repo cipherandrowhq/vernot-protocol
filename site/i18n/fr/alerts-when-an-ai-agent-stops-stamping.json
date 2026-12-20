@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Recevoir une alerte quand un agent IA cesse d’horodater",
   "seoTitle": "Alertes quand un agent IA cesse de signer ou d’horodater | VERNOT Cloud",
   "description": "VERNOT Cloud affiche chaque clé API, passerelle et destination SIEM avec son statut, et vous alerte par e-mail, webhook, Slack ou SIEM quand l’une se tait, échoue ou va expirer.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Sur quels problèmes alerte-t-elle ?",
-      "Une clé qui a déjà horodaté se tait pendant un nombre d’heures défini ; les horodatages refusés d’une clé dépassent un pourcentage défini de ses deux dernières heures (au moins 20 horodatages) ; une clé expire dans un nombre de jours défini ou a déjà expiré ; la dernière livraison SIEM a échoué ; une passerelle agent controls n’a pas envoyé de rapport pendant un nombre d’heures défini. Chaque alerte a un interrupteur et un seuil."
+      "Une clé qui a déjà horodaté se tait pendant un nombre d’heures défini ; les reçus refusés d’une clé dépassent un pourcentage défini de ses deux dernières heures (au moins 20 reçus) ; une clé expire dans un nombre de jours défini ou a déjà expiré ; la dernière livraison SIEM a échoué ; une passerelle agent controls n’a pas envoyé de rapport pendant un nombre d’heures défini. Chaque alerte a un interrupteur et un seuil."
     ],
     [
       "Est-ce en temps réel ?",

@@ -1,7 +1,6 @@
 // Claims follow src/vernot/wrap/langchain.ts, kit/vernot-py/vernot/langchain.py and their tests:
 // src/vernot/__tests__/langgraph.node-test.ts and kit/vernot-py/tests/test_langgraph_trace.py.
-import { SITE } from "../site.mjs";
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040, rows } from "./_shared.mjs";
 
 const TS = `import { createReactAgent }
   from "@langchain/langgraph/prebuilt";
@@ -62,14 +61,14 @@ ${rows(ROWS)}`,
     ["Are receipt ids written back to the LangSmith run?", "No. LangChain has no supported way for a callback handler to add metadata to a run after it started. The link runs from the receipt to the run, and to an OTel span when one is current."],
     ["Does stamp required really stop a tool?", "Yes: LangChain awaits the handler and raises its error (in TypeScript even with LANGCHAIN_CALLBACKS_BACKGROUND=true), so a tool whose call was not stamped does not run. ToolNode may turn that error into an error ToolMessage and let the agent go on; the final answer then fails to stamp and the run raises. In TypeScript, pass handleToolErrors: false to stop at the tool."],
     ["Do the run ids reach VERNOT Cloud?", "Not with blind stamps, the default. The handler refuses a stamper that sends full messages unless you set allowTraceIdsToCloud (Python allow_trace_ids_to_cloud=True)."],
-    ["Can I use this today?", `The handlers are in the SDK source and ship in the next release; ${SITE.sdkPublished} on npm and PyPI does not have the run ids yet.`],
+    ["Can I use this today?", "Yes. The helpers are in VERNOT 0.4.0 on npm and PyPI."],
   ],
   body: `
 <h2>What LangSmith shows, and what it cannot</h2>
 <p>LangChain gives every step a run id: the graph, each node, each model call, each tool. LangSmith stores them as a tree under one trace, and can export it as OpenTelemetry. That tells your engineers what ran. A customer or an auditor who cannot read your LangSmith project has to take your word for it.</p>
 
 <h2>TypeScript: LangChain.js and LangGraph.js</h2>
-${NEXT_RELEASE}
+${IN_040}
 ${pre(TS)}
 <p>The handler is a plain callbacks object, so the SDK does not import LangChain. Before a tool runs it signs the call; after, it signs the result or the error; when the top run ends it signs the answer. Records chain in the order LangChain reports them. With best effort stamping the tool never waits for VERNOT Cloud; <code>h.flush()</code> waits for the stamps.</p>
 

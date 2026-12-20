@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Ștampilarea oarbă: o oră de ștampilare fără a trimite mesajul dumneavoastră",
   "seoTitle": "Ștampilarea oarbă pentru mesajele agenților AI: doar o amprentă părăsește rețeaua dumneavoastră",
   "description": "Cu ștampilarea oarbă, doar un id de cheie, un digest ML-DSA de 64 de octeți și semnătura părăsesc rețeaua dumneavoastră. Ce dovedește totuși ștampila și ce nu poate verifica.",
@@ -21,7 +21,7 @@
     ],
     [
       "Costă mai mult ștampilarea oarbă?",
-      "Nu. Ștampilele oarbe și cele complete se numără la fel în cota dumneavoastră de ștampile, în orice plan. Începând cu SDK 0.2.0, modul orb este și cel implicit: un cont nou acceptă doar ștampile oarbe până când proprietarul lui activează ștampilele complete."
+      "Nu. Chitanțele oarbe și cele complete se numără la fel în cota dumneavoastră de chitanțe, în orice plan. Începând cu SDK 0.2.0, modul orb este și cel implicit: un cont nou acceptă doar chitanțe oarbe până când proprietarul lui activează chitanțele complete."
     ]
   ]
 }

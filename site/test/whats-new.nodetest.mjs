@@ -8,7 +8,7 @@ const dist = new URL("../dist/", import.meta.url);
 test("the 0.2.0 page and llms block are built exactly when SITE.v020 is on", async () => {
   const { SITE } = await import("../content/site.mjs");
   assert.equal(existsSync(new URL("whats-new.html", dist)), SITE.v020);
-  assert.equal(/New in 0\.2\.0/.test(readFileSync(new URL("llms.txt", dist), "utf8")), SITE.v020);
+  assert.equal(/Added in 0\.2\.0/.test(readFileSync(new URL("llms.txt", dist), "utf8")), SITE.v020);
 });
 
 test("the 0.2.0 page lists only merged features and carries no blocked claims", async () => {

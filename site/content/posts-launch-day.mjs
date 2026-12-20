@@ -17,7 +17,7 @@ export const LAUNCH_DAY_POSTS = [
   tldr: `<p>VERNOT (Verified Notation) is an open protocol for proving what AI agents said and did. Every message an agent sends is signed with ML-DSA-44 (NIST FIPS 204) on the agent's own machine, and the receiver checks the sender, the recipient, the time and replay before it acts. ${L ? "Today" : "At launch"} the spec (v0.1), the TypeScript and Python SDKs, an MCP server, the test vectors and an in-browser checker are open and free to use. VERNOT Cloud, the optional hosted service that adds stamp times and a receipt log, opens in ${SITE.cloudOpens}.</p>`,
   faq: [
     ["What is VERNOT?", "VERNOT (Verified Notation) is an open protocol that signs every message an AI agent sends with ML-DSA-44, the post-quantum signature in NIST FIPS 204, so the receiver can check who sent it, that nothing changed and that it is not a replay. It works with MCP, A2A and x402."],
-    ["Is VERNOT free?", `Yes. The spec, SDKs, test kit and checker are free, and signing and verifying are free with no cap. VERNOT Cloud charges only for hosted stamps above ${n(PRICE.free)} a month.`],
+    ["Is VERNOT free?", `Yes. The spec, SDKs, test kit and checker are free, and signing and verifying are free with no cap. VERNOT Cloud charges only for hosted receipts above ${n(PRICE.free)} a month.`],
     ["How do I start with VERNOT?", L ? "Install the TypeScript SDK with npm install @vernotprotocol/sdk or the Python SDK with pip install vernot, then follow the Quickstart. For Claude Code or another MCP client, add the server with claude mcp add vernot -- npx -y @vernotprotocol/mcp." : "Read the Quickstart. The SDKs and the MCP server are published at launch; until then you can sign with ML-DSA directly using the open source @noble/post-quantum library."],
     ["Has VERNOT been audited?", "Not by an outside firm yet. It has had internal blind reviews, known answer and Wycheproof vector tests, formal models and fuzzing. An outside audit is planned and its report will be published."],
     ["Who makes VERNOT?", "Cipher & Row, a two person US company founded by John Nowlan and Louis Gendron. It writes the spec and runs VERNOT Cloud, the optional hosted service."],
@@ -46,7 +46,7 @@ export const LAUNCH_DAY_POSTS = [
 <p>Signed handoffs chain together, so a multi-agent job leaves a record of who asked for what, who passed it on and what came back. That is <a href="/blog/non-repudiation-for-ai-agents.html">non-repudiation for what each agent signed</a>.</p>
 
 <h2>What it costs</h2>
-<p>Signing and verifying are free, with no cap, and need no network call. VERNOT Cloud, the optional hosted service from Cipher &amp; Row, adds stamps (the time it first saw each message), a key registry and a receipt log. Stamps are free up to ${n(PRICE.free)} a month, then $${PRICE.base.toFixed(2)} per 1,000. VERNOT Cloud opens in ${SITE.cloudOpens}; <a href="${SITE.cloud}/early-access.html">join the waitlist</a> for a free sandbox key before then.</p>
+<p>Signing and verifying are free, with no cap, and need no network call. VERNOT Cloud, the optional hosted service from Cipher &amp; Row, adds stamps (the time it first saw each message), a key registry and a receipt log. Receipts are free up to ${n(PRICE.free)} a month, then $${PRICE.base.toFixed(2)} per 1,000. VERNOT Cloud opens in ${SITE.cloudOpens}; <a href="${SITE.cloud}/early-access.html">join the waitlist</a> for a free sandbox key before then.</p>
 
 <h2>What it does not do yet</h2>
 <ul>

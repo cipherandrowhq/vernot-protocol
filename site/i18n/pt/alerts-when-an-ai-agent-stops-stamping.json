@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Receba um alerta quando um agente de IA para de carimbar",
   "seoTitle": "Alertas quando um agente de IA para de assinar ou carimbar | VERNOT Cloud",
   "description": "O VERNOT Cloud mostra cada chave de API, gateway e destino SIEM com seu status e avisa por e-mail, webhook, Slack ou SIEM quando um fica em silêncio, falha ou está para expirar.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "Sobre quais problemas ele alerta?",
-      "Uma chave que já carimbou fica em silêncio por um número de horas definido, os carimbos recusados de uma chave passam um percentual definido das suas últimas duas horas (com pelo menos 20 carimbos), uma chave expira dentro de um número de dias definido ou já expirou, a última entrega ao SIEM falhou, e um gateway de controles de agentes não reporta há um número de horas definido. Cada um tem um interruptor e um limite."
+      "Uma chave que já carimbou fica em silêncio por um número de horas definido, os recibos recusados de uma chave passam um percentual definido das suas últimas duas horas (com pelo menos 20 recibos), uma chave expira dentro de um número de dias definido ou já expirou, a última entrega ao SIEM falhou, e um gateway de controles de agentes não reporta há um número de horas definido. Cada um tem um interruptor e um limite."
     ],
     [
       "É em tempo real?",

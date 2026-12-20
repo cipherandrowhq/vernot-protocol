@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Kör damgalama: mesajınızı göndermeden bir damga zamanı",
   "seoTitle": "Yapay zeka ajanı mesajları için kör damgalama: ağınızdan yalnızca bir parmak izi çıkar",
   "description": "Kör damgalamada ağınızdan yalnızca bir anahtar kimliği, 64 baytlık bir ML-DSA özeti ve imza çıkar. Damganın yine de neyi kanıtladığı ve neyi denetleyemediği.",
@@ -21,7 +21,7 @@
     ],
     [
       "Kör damgalama daha pahalı mı?",
-      "Hayır. Kör ve tam damgalar, her planda damga kotanıza aynı şekilde sayılır. SDK 0.2.0'dan itibaren kör aynı zamanda varsayılandır: yeni bir hesap, sahibi tam damgaları açana kadar yalnızca kör damgaları kabul eder."
+      "Hayır. Kör ve tam makbuzlar, her planda makbuz kotanıza aynı şekilde sayılır. SDK 0.2.0'dan itibaren kör aynı zamanda varsayılandır: yeni bir hesap, sahibi tam makbuzları açana kadar yalnızca kör makbuzları kabul eder."
     ]
   ]
 }

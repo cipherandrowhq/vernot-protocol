@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Prouver ce qui a été dit : horodater enregistrements d'appels, transcriptions et SMS",
+  "seoTitle": "Horodater enregistrements d'appels et transcriptions pour régler les litiges",
+  "description": "Quand un client dit « vous m'avez dit X », un journal modifiable ne règle rien. Horodatez la transcription, l'enregistrement ou le message dès sa capture, et montrez ensuite que votre copie est l'original intact.",
+  "summary": "Un lot signé par appel ou par enregistrement, horodaté en aveugle. Vous choisissez ce qui est horodaté : les appels d'outils seuls, la conversation ou tout.",
+  "tldr": "<p>Hachez chaque fichier chez vous, listez les empreintes dans un message signé avec la clé ML-DSA-44 de votre agent, et horodatez-le en aveugle : un reçu par lot, et VERNOT Cloud ne voit jamais un fichier ni son nom. Plus tard, hachez à nouveau les fichiers conservés et vérifiez la signature et le reçu hors ligne. Cela montre que la copie n'a pas changé depuis le reçu. Cela ne montre pas que la transcription est juste.</p>",
+  "body": "\n<h2>Pourquoi un journal ordinaire ne suffit-il pas ?</h2>\n<p>Quand un client conteste un appel, votre transcription n'est que votre parole. Vous auriez pu la modifier, et le client le sait. Un enregistrement qu'une personne extérieure à votre entreprise peut vérifier demande deux choses : une signature qui montre qui l'a tenu, et une heure venant de quelqu'un d'autre que vous.</p>\n\n<h2>Qu'apporte un tampon ?</h2>\n<p>Votre agent signe la liste des empreintes SHA-256 des fichiers avec sa clé ML-DSA-44, et VERNOT Cloud consigne cette liste signée la première fois qu'il la voit. Changez un octet de la transcription et son empreinte ne correspond plus. Antidatez-la et l'heure du reçu la trahit.</p>\n\n<h2>Que voit VERNOT Cloud ?</h2>\n<p>Un identifiant de clé, un condensat et une signature. Le tampon est aveugle : aucun enregistrement, aucune transcription, aucun nom de fichier, aucune empreinte de fichier. Le lot qui liste noms et empreintes reste chez vous.</p>\n\n<h2>Que faut-il horodater ?</h2>\n<p>Vous choisissez. Par défaut, ce sont les appels d'outils, les résultats et les approbations, comme avant. <code>conversation</code> ajoute les tours de parole, oraux ou écrits, et les transcriptions. <code>everything</code> ajoute les enregistrements et tout fichier. Un lot vaut un reçu, quel que soit le nombre de fichiers listés.</p>\n\n<h2>Que ne prouve-t-il pas ?</h2>\n<p>Que la transcription correspond à l'audio, que la reconnaissance vocale était juste, ou que rien d'autre n'a été dit. Et un fichier horodaté tard montre seulement qu'il existait à ce moment, alors horodatez dès la capture.</p>\n<p class=\"next\"><a href=\"/records.html\">Suite : le guide →</a></p>",
+  "faq": [
+    [
+      "Quels enregistrements peut-on horodater ?",
+      "Tout fichier ou texte : enregistrements d'appels, transcriptions, SMS, notes CRM, journaux d'agents."
+    ],
+    [
+      "Dois-je tout horodater ?",
+      "Non. La portée par défaut n'horodate que les appels d'outils, comme avant. conversation ajoute les tours de parole et les transcriptions ; everything ajoute les enregistrements et les fichiers."
+    ]
+  ]
+}

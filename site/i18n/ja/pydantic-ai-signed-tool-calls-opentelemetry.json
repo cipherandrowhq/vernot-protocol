@@ -1,31 +1,31 @@
 {
- "src": "e413676bcd71",
- "title": "PydanticAI のツール呼び出しに署名付きレシートを、PydanticAI の OpenTelemetry span にリンクして",
- "seoTitle": "署名付き VERNOT レシートと OpenTelemetry ツール span を備えた PydanticAI エージェント",
- "description": "VernotCapability は、署名された PydanticAI の各ツール呼び出しを PydanticAI が出力する execute_tool span にリンクし、レシート ID をその span に戻すようになりました。",
- "summary": "PydanticAI のツール span は、どのツールが実行されたかを示します。その横の署名付きレシートは、それをあなたのトレースを読めない相手にも示します。",
- "tldr": "<p><code>VernotCapability</code> は、すでにすべての PydanticAI のツール呼び出しと結果をハッシュチェーンのトレイルに署名していました。今回から、エージェントがインストルメントされている場合は、PydanticAI が各ツールに開く <code>execute_tool</code> span の ID にも署名し、trail id、記録のハッシュ、レシート ID をその span に書き込みます。これまでと同じ 1 行で、ツールを変更する必要はありません。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>場所</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">署名された各呼び出しと結果の中</th><td><code>vernot.trace_id</code> と <code>vernot.span_id</code>(<code>execute_tool</code> span)、および span の <code>gen_ai.tool.call.id</code> と同じ ID である <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">execute_tool span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、<code>vernot.receipt_id</code>、<code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">ベストエフォートのスタンプ</th><td>ツールが待つことはありません。各レシートはツール span の下の <code>vernot.receipt</code> span として届きます</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud に送られるもの</th><td>ブラインドスタンプ:鍵 ID、64 バイトのダイジェスト、署名。trace id やツール引数は含みません</td></tr>\n</tbody></table></div>",
- "body": "\n<h2>PydanticAI のトレースが示すこと</h2>\n<p>インストルメントされた PydanticAI エージェントは、実行、各モデルリクエスト、各ツールについて OpenTelemetry の span を出力し、ツール span にはモデルの tool call id が <code>gen_ai.tool.call.id</code> として入ります。エンジニアには何が実行されたかが分かります。しかしトレースストアを読めない顧客や監査人は、あなたの言葉を信じるしかありません。</p>\n\n<h2>双方向にリンクするようになった capability</h2>\n<p class=\"note\">これらのヘルパーは TypeScript と Python の SDK ソースにあり、次の SDK リリースで提供されます。npm と PyPI にはまだありません。公開済みのバージョンは 0.3.0 です。</p>\n<pre><code>from pydantic_ai import Agent\nfrom pydantic_ai.capabilities.instrumentation import (\n    Instrumentation)\nfrom pydantic_ai.models.instrumented import (\n    InstrumentationSettings)\nfrom vernot import Stamper, Vernot\nfrom vernot.pydantic_ai import VernotCapability\n\ncap = VernotCapability(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = Agent(model, capabilities=[\n    Instrumentation(settings=InstrumentationSettings()),\n    cap])\n\nresult = await agent.run(&quot;Quote CHI to DAL&quot;)\ncap.output(result.output)\ncap.trail.flush()</code></pre>\n<p>PydanticAI は、ツールの <code>execute_tool</code> span がアクティブな状態で <code>wrap_tool_execute</code> を実行します。capability はその span の trace id と span id、tool call id とともに呼び出しに署名し、ツールを実行し、結果またはエラーに署名し、trail id、両方の記録のハッシュ、レシート ID を span に設定します。span からレシートを、レシートから span をたどれます。</p>\n<p><code>stamp=\"required\"</code> の場合、これまでどおり、スタンプできない呼び出しは実行されず、モデルには再試行が指示されます。ベストエフォートのスタンプでは、ツールが待つことはありません。各レシートは、VERNOT Cloud が応答した時点で、ツール span の下の小さな <code>vernot.receipt</code> span として届きます。</p>\n\n<h2>テスト方法</h2>\n<p>テストでは、実際の PydanticAI エージェント <code>pydantic-ai-slim</code> 2.82.0 を、<code>TestModel</code> とスクリプト化した <code>FunctionModel</code> で実行し、Instrumentation capability と <code>agent.instrument</code> の両方でインストルメントし、<code>opentelemetry-sdk</code> 1.46.1 とインメモリの span exporter を使います。モデルは呼び出していません。偽の VERNOT Cloud がスタンプに応答します。署名された trace id と span id が <code>execute_tool</code> span と一致すること、tool call id がその <code>gen_ai.tool.call.id</code> と一致すること、レシート ID が span 上(スタンプ必須)または <code>vernot.receipt</code> 子 span 上(ベストエフォート)に置かれること、失敗したツールがエラーとして署名されること、ブラインドスタンプが trace id を含まないこと、フルスタンプでは許可しない限り trace id が除外されることを確認します。以前の capability のテストも変更なしで引き続き合格します。</p>\n\n<h2>制限</h2>\n<ul>\n<li>span は証明ではありません。証明は署名付き記録とそのレシートであり、span はそれを指し示すだけです。</li>\n<li>呼び出しごとに署名されるのはツールだけです。モデルリクエストは署名されません。最終回答は <code>cap.output</code> を呼んだときに署名されます。</li>\n<li>Instrumentation capability と <code>agent.instrument</code> でテストしました。Logfire と durable execution はテストしていません。</li>\n<li>遅延された、または承認待ちのツールは、その時点では結果のない署名済みの呼び出しを残します。この経路は span ではテストしていません。</li>\n</ul>\n<p>以前の記事:<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">オブザーバビリティのログが紛争で通用しない理由</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
- "faq": [
-  [
-   "インストルメンテーションを有効にする必要がありますか？",
-   "いいえ。span がなくても各記録には tool call id が入り、環境変数 TRACEPARENT が設定されていればそれも入ります。Instrumentation capability か agent.instrument を使えば、ツール span がリンクされます。"
-  ],
-  [
-   "すでに書き出しているトレイルは変わりますか？",
-   "記録の署名済みメタデータに vernot.tool_call_id が加わり、span がある場合は trace id も加わります。トレイルはこれまでと同じ方法で検証でき、使っているコンストラクター引数もそのまま動作します。"
-  ],
-  [
-   "trace id は VERNOT Cloud に届きますか？",
-   "デフォルトのブラインドスタンプでは届きません。メッセージ全体を送る Stamper では、allow_trace_ids_to_cloud=True を渡さない限り、trace id は記録から除外されます。"
-  ],
-  [
-   "span のリンクを無効にできますか？",
-   "はい。VernotCapability(v, api=None) とします。その場合、記録には tool call id だけが入ります。"
-  ],
-  [
-   "今日から使えますか？",
-   "この変更は Python SDK のソースにあり、次のリリースで提供されます。PyPI の 0.3.0 にはまだ含まれていません。"
+  "src": "9b225695ddbb",
+  "title": "PydanticAI のツール呼び出しに署名付きレシートを、PydanticAI の OpenTelemetry span にリンクして",
+  "seoTitle": "署名付き VERNOT レシートと OpenTelemetry ツール span を備えた PydanticAI エージェント",
+  "description": "VernotCapability は、署名された PydanticAI の各ツール呼び出しを PydanticAI が出力する execute_tool span にリンクし、レシート ID をその span に戻すようになりました。",
+  "summary": "PydanticAI のツール span は、どのツールが実行されたかを示します。その横の署名付きレシートは、それをあなたのトレースを読めない相手にも示します。",
+  "tldr": "<p><code>VernotCapability</code> は、すでにすべての PydanticAI のツール呼び出しと結果をハッシュチェーンのトレイルに署名していました。今回から、エージェントがインストルメントされている場合は、PydanticAI が各ツールに開く <code>execute_tool</code> span の ID にも署名し、trail id、記録のハッシュ、レシート ID をその span に書き込みます。これまでと同じ 1 行で、ツールを変更する必要はありません。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>場所</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">署名された各呼び出しと結果の中</th><td><code>vernot.trace_id</code> と <code>vernot.span_id</code>(<code>execute_tool</code> span)、および span の <code>gen_ai.tool.call.id</code> と同じ ID である <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">execute_tool span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、<code>vernot.receipt_id</code>、<code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">ベストエフォートのスタンプ</th><td>ツールが待つことはありません。各レシートはツール span の下の <code>vernot.receipt</code> span として届きます</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud に送られるもの</th><td>ブラインドスタンプ:鍵 ID、64 バイトのダイジェスト、署名。trace id やツール引数は含みません</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>PydanticAI のトレースが示すこと</h2>\n<p>インストルメントされた PydanticAI エージェントは、実行、各モデルリクエスト、各ツールについて OpenTelemetry の span を出力し、ツール span にはモデルの tool call id が <code>gen_ai.tool.call.id</code> として入ります。エンジニアには何が実行されたかが分かります。しかしトレースストアを読めない顧客や監査人は、あなたの言葉を信じるしかありません。</p>\n\n<h2>双方向にリンクするようになった capability</h2>\n<p class=\"note\">これは 0.4.0 から PyPI の Python パッケージに入っています。TypeScript SDK にはありません。</p>\n<pre><code>from pydantic_ai import Agent\nfrom pydantic_ai.capabilities.instrumentation import (\n    Instrumentation)\nfrom pydantic_ai.models.instrumented import (\n    InstrumentationSettings)\nfrom vernot import Stamper, Vernot\nfrom vernot.pydantic_ai import VernotCapability\n\ncap = VernotCapability(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = Agent(model, capabilities=[\n    Instrumentation(settings=InstrumentationSettings()),\n    cap])\n\nresult = await agent.run(&quot;Quote CHI to DAL&quot;)\ncap.output(result.output)\ncap.trail.flush()</code></pre>\n<p>PydanticAI は、ツールの <code>execute_tool</code> span がアクティブな状態で <code>wrap_tool_execute</code> を実行します。capability はその span の trace id と span id、tool call id とともに呼び出しに署名し、ツールを実行し、結果またはエラーに署名し、trail id、両方の記録のハッシュ、レシート ID を span に設定します。span からレシートを、レシートから span をたどれます。</p>\n<p><code>stamp=\"required\"</code> の場合、これまでどおり、スタンプできない呼び出しは実行されず、モデルには再試行が指示されます。ベストエフォートのスタンプでは、ツールが待つことはありません。各レシートは、VERNOT Cloud が応答した時点で、ツール span の下の小さな <code>vernot.receipt</code> span として届きます。</p>\n\n<h2>テスト方法</h2>\n<p>テストでは、実際の PydanticAI エージェント <code>pydantic-ai-slim</code> 2.82.0 を、<code>TestModel</code> とスクリプト化した <code>FunctionModel</code> で実行し、Instrumentation capability と <code>agent.instrument</code> の両方でインストルメントし、<code>opentelemetry-sdk</code> 1.46.1 とインメモリの span exporter を使います。モデルは呼び出していません。偽の VERNOT Cloud がスタンプに応答します。署名された trace id と span id が <code>execute_tool</code> span と一致すること、tool call id がその <code>gen_ai.tool.call.id</code> と一致すること、レシート ID が span 上(スタンプ必須)または <code>vernot.receipt</code> 子 span 上(ベストエフォート)に置かれること、失敗したツールがエラーとして署名されること、ブラインドスタンプが trace id を含まないこと、フルスタンプでは許可しない限り trace id が除外されることを確認します。以前の capability のテストも変更なしで引き続き合格します。</p>\n\n<h2>制限</h2>\n<ul>\n<li>span は証明ではありません。証明は署名付き記録とそのレシートであり、span はそれを指し示すだけです。</li>\n<li>呼び出しごとに署名されるのはツールだけです。モデルリクエストは署名されません。最終回答は <code>cap.output</code> を呼んだときに署名されます。</li>\n<li>Instrumentation capability と <code>agent.instrument</code> でテストしました。Logfire と durable execution はテストしていません。</li>\n<li>遅延された、または承認待ちのツールは、その時点では結果のない署名済みの呼び出しを残します。この経路は span ではテストしていません。</li>\n</ul>\n<p>以前の記事:<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">オブザーバビリティのログが紛争で通用しない理由</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
+  "faq": [
+    [
+      "インストルメンテーションを有効にする必要がありますか？",
+      "いいえ。span がなくても各記録には tool call id が入り、環境変数 TRACEPARENT が設定されていればそれも入ります。Instrumentation capability か agent.instrument を使えば、ツール span がリンクされます。"
+    ],
+    [
+      "すでに書き出しているトレイルは変わりますか？",
+      "記録の署名済みメタデータに vernot.tool_call_id が加わり、span がある場合は trace id も加わります。トレイルはこれまでと同じ方法で検証でき、使っているコンストラクター引数もそのまま動作します。"
+    ],
+    [
+      "trace id は VERNOT Cloud に届きますか？",
+      "デフォルトのブラインドスタンプでは届きません。メッセージ全体を送る Stamper では、allow_trace_ids_to_cloud=True を渡さない限り、trace id は記録から除外されます。"
+    ],
+    [
+      "span のリンクを無効にできますか？",
+      "はい。VernotCapability(v, api=None) とします。その場合、記録には tool call id だけが入ります。"
+    ],
+    [
+      "今日から使えますか？",
+      "はい。0.4.0 から PyPI の Python パッケージに入っています。"
+    ]
   ]
- ]
 }

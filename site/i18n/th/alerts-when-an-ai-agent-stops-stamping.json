@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "รับการแจ้งเตือนเมื่อ AI agent หยุดประทับตรา",
   "seoTitle": "แจ้งเตือนเมื่อ AI agent หยุดลงนามหรือประทับตรา | VERNOT Cloud",
   "description": "VERNOT Cloud แสดง API key, gateway และปลายทาง SIEM พร้อมสถานะ และแจ้งเตือนทางอีเมล webhook Slack หรือ SIEM เมื่อรายการใดเงียบ ล้มเหลว หรือใกล้หมดอายุ",

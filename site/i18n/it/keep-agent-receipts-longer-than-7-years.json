@@ -1,11 +1,11 @@
 {
-  "src": "cf77156a3e61",
+  "src": "e5b2beff6ca0",
   "title": "Conservate le ricevute dei vostri agenti IA fino a 25 anni",
   "seoTitle": "Conservare le ricevute di audit degli agenti IA oltre 7 anni: archivio bloccato",
-  "description": "VERNOT Cloud conserva ogni ricevuta almeno 7 anni. Gli account Enterprise possono arrivare a 25, in una copia d'archivio bloccata che nessuno può cancellare prima. $2 per 1M di timbri al mese per ogni anno in più.",
-  "summary": "Una copia separata e bloccata delle vostre ricevute per 8-25 anni, con prezzo in base ai timbri che fate e agli anni che scegliete.",
-  "tldr": "<p>Ogni account VERNOT Cloud conserva le sue ricevute almeno 7 anni. Gli account Enterprise possono portare questo valore a un numero intero qualsiasi di anni da 8 a 25. Copiamo le vostre ricevute in un secondo archivio sotto blocco per gli anni scelti. Costa $2 per 1M di timbri al mese per ogni anno oltre il settimo, almeno $50 al mese, fatturati insieme ai vostri timbri. Il blocco non può essere accorciato né rimosso prima, nemmeno se cancellate l'account.</p>",
-  "body": "\n<h2>Perché più di 7 anni</h2>\n<p>Alcuni record sopravvivono al valore predefinito di sette anni: contratti lunghi, controversie finanziarie e assicurative, settori regolamentati. Una ricevuta serve solo se è ancora lì quando arriva la controversia.</p>\n\n<h2>Come funziona</h2>\n<ul>\n<li>Un titolare di un account Enterprise sceglie da 8 a 25 anni nella dashboard, sotto \"Keep receipts longer\".</li>\n<li>Ogni ora le nuove ricevute del vostro account vengono copiate in una cartella d'archivio separata con un blocco per quegli anni.</li>\n<li>Ogni mese la fattura riceve una riga di conservazione: timbri fatti, per gli anni in più, per $2 ogni 1M, almeno $50.</li>\n</ul>\n\n<h2>Che cosa non si può annullare</h2>\n<p>Un blocco impostato per 15 anni resta di 15 anni. Se abbassate l'impostazione, i timbri successivi usano il nuovo numero, mentre quelli già bloccati restano bloccati. Se cancellate l'account, cancelliamo ciò che possiamo, ma le ricevute bloccate restano fino alla loro data. Contengono hash, mai il testo dei messaggi.</p>\n<p>In parole semplici, non ancora controllato da un avvocato.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
+  "description": "VERNOT Cloud conserva ogni ricevuta almeno 7 anni. Gli account Enterprise possono arrivare a 25, in una copia d'archivio bloccata che nessuno può cancellare prima. $2 per 1M di ricevute al mese per ogni anno in più.",
+  "summary": "Una copia separata e bloccata delle vostre ricevute per 8-25 anni, con prezzo in base alle ricevute che fate e agli anni che scegliete.",
+  "tldr": "<p>Ogni account VERNOT Cloud conserva le sue ricevute almeno 7 anni. Gli account Enterprise possono portare questo valore a un numero intero qualsiasi di anni da 8 a 25. Copiamo le vostre ricevute in un secondo archivio sotto blocco per gli anni scelti. Costa $2 per 1M di ricevute al mese per ogni anno oltre il settimo, almeno $50 al mese, fatturati insieme ai vostri ricevute. Il blocco non può essere accorciato né rimosso prima, nemmeno se cancellate l'account.</p>",
+  "body": "\n<h2>Perché più di 7 anni</h2>\n<p>Alcuni record sopravvivono al valore predefinito di sette anni: contratti lunghi, controversie finanziarie e assicurative, settori regolamentati. Una ricevuta serve solo se è ancora lì quando arriva la controversia.</p>\n\n<h2>Come funziona</h2>\n<ul>\n<li>Un titolare di un account Enterprise sceglie da 8 a 25 anni nella dashboard, sotto \"Keep receipts longer\".</li>\n<li>Ogni ora le nuove ricevute del vostro account vengono copiate in una cartella d'archivio separata con un blocco per quegli anni.</li>\n<li>Ogni mese la fattura riceve una riga di conservazione: ricevute fatti, per gli anni in più, per $2 ogni 1M, almeno $50.</li>\n</ul>\n\n<h2>Che cosa non si può annullare</h2>\n<p>Un blocco impostato per 15 anni resta di 15 anni. Se abbassate l'impostazione, i timbri successivi usano il nuovo numero, mentre quelli già bloccati restano bloccati. Se cancellate l'account, cancelliamo ciò che possiamo, ma le ricevute bloccate restano fino alla loro data. Contengono hash, mai il testo dei messaggi.</p>\n<p>In parole semplici, non ancora controllato da un avvocato.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
   "faq": [
     [
       "Che cosa viene conservato più a lungo, esattamente?",
@@ -17,7 +17,7 @@
     ],
     [
       "Come viene fatturato?",
-      "Una volta al mese, insieme ai vostri timbri, come riga a sé: timbri fatti in quel mese, per gli anni oltre il settimo, per $2 ogni 1M, con un minimo mensile di $50. Possono acquistarlo solo gli account Enterprise."
+      "Una volta al mese, insieme ai vostri ricevute, come riga a sé: ricevute fatti in quel mese, per gli anni oltre il settimo, per $2 ogni 1M, con un minimo mensile di $50. Possono acquistarlo solo gli account Enterprise."
     ],
     [
       "Copre i timbri fatti prima di attivarlo?",

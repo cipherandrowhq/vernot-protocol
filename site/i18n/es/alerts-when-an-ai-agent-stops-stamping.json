@@ -1,5 +1,5 @@
 {
-  "src": "dba5985ba520",
+  "src": "881d8492fb6a",
   "title": "Recibe una alerta cuando un agente de IA deja de sellar",
   "seoTitle": "Alertas cuando un agente de IA deja de firmar o sellar | VERNOT Cloud",
   "description": "VERNOT Cloud muestra cada API key, gateway y destino SIEM con su estado y le avisa por correo, webhook, Slack o SIEM cuando uno se queda en silencio, falla o está por caducar.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "¿Sobre qué problemas alerta?",
-      "Una clave que ya ha sellado se queda en silencio durante un número de horas configurado; los sellos rechazados de una clave superan un porcentaje configurado de sus últimas dos horas (al menos 20 sellos); una clave caduca dentro de un número de días configurado o ya ha caducado; la última entrega al SIEM falló; un gateway de agent controls no ha informado durante un número de horas configurado. Cada alerta tiene un interruptor y un umbral."
+      "Una clave que ya ha sellado se queda en silencio durante un número de horas configurado; los recibos rechazados de una clave superan un porcentaje configurado de sus últimas dos horas (al menos 20 recibos); una clave caduca dentro de un número de días configurado o ya ha caducado; la última entrega al SIEM falló; un gateway de agent controls no ha informado durante un número de horas configurado. Cada alerta tiene un interruptor y un umbral."
     ],
     [
       "¿Es en tiempo real?",

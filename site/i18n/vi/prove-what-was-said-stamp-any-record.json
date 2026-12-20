@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Chứng minh điều đã nói: đóng dấu ghi âm cuộc gọi, bản chép lời và tin nhắn",
+  "seoTitle": "Đóng dấu ghi âm cuộc gọi và bản chép lời để giải quyết tranh chấp",
+  "description": "Khi khách hàng nói “anh đã bảo tôi X”, một nhật ký bạn có thể sửa không giải quyết được gì. Hãy đóng dấu bản chép lời, bản ghi âm hoặc tin nhắn ngay khi ghi lại, và sau này chứng minh bản của bạn là bản gốc chưa bị đụng tới.",
+  "summary": "Mỗi cuộc gọi hoặc bản ghi là một gói có chữ ký, được đóng dấu mù. Bạn chọn đóng dấu bao nhiêu: chỉ lệnh gọi công cụ, cuộc trò chuyện, hoặc tất cả.",
+  "tldr": "<p>Băm từng tệp ở phía bạn, liệt kê các mã băm trong một thông điệp ký bằng khóa ML-DSA-44 của tác tử, rồi đóng dấu mù: mỗi gói một con biên nhận, và VERNOT Cloud không bao giờ thấy tệp hay tên tệp. Sau đó, băm lại các tệp bạn giữ và kiểm tra chữ ký cùng biên nhận ngoại tuyến. Điều này cho thấy bản sao không đổi kể từ khi đóng dấu. Nó không cho thấy bản chép lời là đúng.</p>",
+  "body": "\n<h2>Vì sao một nhật ký thông thường là chưa đủ?</h2>\n<p>Khi khách hàng phản đối một cuộc gọi, bản chép lời của bạn chỉ là lời của chính bạn. Bạn có thể đã sửa nó, và khách hàng biết điều đó. Một bản ghi mà người ngoài công ty có thể kiểm tra cần hai thứ: chữ ký cho thấy ai đã lưu giữ nó, và thời gian từ một bên không phải bạn.</p>\n\n<h2>Con dấu thêm được gì?</h2>\n<p>Tác tử của bạn ký danh sách mã băm SHA-256 của các tệp bằng khóa ML-DSA-44, và VERNOT Cloud ghi nhận danh sách đã ký đó khi thấy lần đầu. Đổi một byte trong bản chép lời là mã băm không còn khớp. Ghi lùi ngày thì thời gian trên biên nhận sẽ tố cáo.</p>\n\n<h2>VERNOT Cloud thấy gì?</h2>\n<p>Một id khóa, một digest và một chữ ký. Con dấu là mù: không bản ghi âm, không bản chép lời, không tên tệp, không mã băm tệp. Gói liệt kê tên và mã băm vẫn ở chỗ bạn.</p>\n\n<h2>Đóng dấu bao nhiêu?</h2>\n<p>Bạn chọn. Mặc định là lệnh gọi công cụ, kết quả và phê duyệt, như trước. <code>conversation</code> thêm các lượt nói hoặc gõ và bản chép lời. <code>everything</code> thêm bản ghi âm và mọi tệp. Một gói là một con biên nhận, dù có bao nhiêu tệp.</p>\n\n<h2>Nó không chứng minh điều gì?</h2>\n<p>Rằng bản chép lời khớp với âm thanh, rằng chuyển giọng nói thành văn bản là đúng, hay rằng không có gì khác được nói. Và một tệp đóng dấu muộn chỉ cho thấy nó đã tồn tại lúc đó, nên hãy đóng dấu ngay khi ghi lại.</p>\n<p class=\"next\"><a href=\"/records.html\">Tiếp theo: hướng dẫn →</a></p>",
+  "faq": [
+    [
+      "Những bản ghi nào có thể đóng dấu?",
+      "Mọi tệp hoặc văn bản: ghi âm cuộc gọi, bản chép lời, tin nhắn, ghi chú CRM, nhật ký tác tử."
+    ],
+    [
+      "Tôi có phải đóng dấu mọi thứ không?",
+      "Không. Phạm vi mặc định chỉ đóng dấu lệnh gọi công cụ, như trước. conversation thêm các lượt và bản chép lời; everything thêm bản ghi âm và tệp."
+    ]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "src": "f3a4f426baed",
+  "title": "Udowodnij, co zostało powiedziane: stempluj nagrania rozmów, transkrypcje i SMS-y",
+  "seoTitle": "Stemplowanie nagrań i transkrypcji rozmów do rozstrzygania sporów",
+  "description": "Gdy klient mówi „powiedzieliście mi X”, log, który możesz edytować, niczego nie rozstrzyga. Ostempluj transkrypcję, nagranie lub wiadomość przy zapisie, a później pokaż, że Twoja kopia to nienaruszony oryginał.",
+  "summary": "Jeden podpisany pakiet na rozmowę lub rekord, stemplowany na ślepo. Wybierasz, ile stemplować: tylko wywołania narzędzi, rozmowę albo wszystko.",
+  "tldr": "<p>Policz hash każdego pliku po swojej stronie, wypisz hashe w jednej wiadomości podpisanej kluczem ML-DSA-44 Twojego agenta i ostempluj ją na ślepo: jeden potwierdzenie na pakiet, a VERNOT Cloud nigdy nie widzi pliku ani jego nazwy. Później policz ponownie hashe zachowanych plików i sprawdź podpis oraz potwierdzenie offline. To pokazuje, że kopia nie zmieniła się od stemplowania. Nie pokazuje, że transkrypcja jest poprawna.</p>",
+  "body": "\n<h2>Dlaczego zwykły log nie wystarcza?</h2>\n<p>Gdy klient kwestionuje rozmowę, Twoja transkrypcja to tylko Twoje słowo. Mogłeś ją zmienić, a klient o tym wie. Rekord, który ktoś spoza Twojej firmy może sprawdzić, potrzebuje dwóch rzeczy: podpisu, który pokazuje, kto go prowadził, i czasu od kogoś innego niż Ty.</p>\n\n<h2>Co daje stempel?</h2>\n<p>Twój agent podpisuje listę hashy SHA-256 plików swoim kluczem ML-DSA-44, a VERNOT Cloud zapisuje tę podpisaną listę, gdy zobaczy ją po raz pierwszy. Zmień jeden bajt transkrypcji, a jej hash przestanie się zgadzać. Antydatuj ją, a zdradzi to czas potwierdzenia.</p>\n\n<h2>Co widzi VERNOT Cloud?</h2>\n<p>Identyfikator klucza, skrót i podpis. Stempel jest ślepy: bez nagrania, bez transkrypcji, bez nazwy pliku, bez hasha pliku. Pakiet z nazwami i hashami zostaje u Ciebie.</p>\n\n<h2>Ile jest stemplowane?</h2>\n<p>Ty wybierasz. Domyślnie są to wywołania narzędzi, wyniki i zatwierdzenia, jak wcześniej. <code>conversation</code> dodaje wypowiedzi mówione lub pisane oraz transkrypcje. <code>everything</code> dodaje nagrania i dowolne pliki. Jeden pakiet to jeden potwierdzenie, niezależnie od liczby plików na liście.</p>\n\n<h2>Czego nie dowodzi?</h2>\n<p>Że transkrypcja zgadza się z nagraniem, że rozpoznawanie mowy było poprawne ani że nic więcej nie zostało powiedziane. A plik ostemplowany późno pokazuje tylko, że wtedy istniał, więc stempluj przy zapisie rekordu.</p>\n<p class=\"next\"><a href=\"/records.html\">Dalej: przewodnik →</a></p>",
+  "faq": [
+    [
+      "Jakie rekordy można stemplować?",
+      "Dowolny plik lub tekst: nagrania rozmów, transkrypcje, SMS-y, notatki z CRM, logi agentów."
+    ],
+    [
+      "Czy muszę stemplować wszystko?",
+      "Nie. Domyślny zakres stempluje tylko wywołania narzędzi, jak wcześniej. conversation dodaje wypowiedzi i transkrypcje; everything dodaje nagrania i pliki."
+    ]
+  ]
+}

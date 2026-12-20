@@ -1,31 +1,31 @@
 {
- "src": "e413676bcd71",
- "title": "PydanticAI 도구 호출을 위한 서명된 영수증, PydanticAI의 OpenTelemetry 스팬과 연결",
- "seoTitle": "서명된 VERNOT 영수증과 OpenTelemetry 도구 스팬을 갖춘 PydanticAI 에이전트",
- "description": "이제 VernotCapability는 서명된 각 PydanticAI 도구 호출을 PydanticAI가 내보내는 execute_tool 스팬과 연결하고, receipt id를 그 스팬에 다시 기록합니다.",
- "summary": "PydanticAI의 도구 스팬은 어떤 도구가 실행되었는지 알려 줍니다. 각 스팬 옆의 서명된 영수증은 이를 여러분의 트레이스를 읽을 수 없는 사람에게도 보여 줍니다.",
- "tldr": "<p><code>VernotCapability</code>는 이미 모든 PydanticAI 도구 호출과 결과를 해시 체인 트레일에 서명했습니다. 이제 에이전트가 계측되어 있으면 PydanticAI가 각 도구마다 여는 <code>execute_tool</code> 스팬의 ID에도 서명하고, trail id, 기록 해시, receipt id를 그 스팬에 기록합니다. 이전과 같은 한 줄이며, 도구는 바꿀 필요가 없습니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>위치</th><th>내용</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">서명된 각 호출과 결과 안</th><td><code>vernot.trace_id</code>와 <code>vernot.span_id</code>(<code>execute_tool</code> 스팬), 그리고 스팬의 <code>gen_ai.tool.call.id</code>와 같은 ID인 <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">execute_tool 스팬 위</th><td><code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, <code>vernot.receipt_id</code>, <code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">최선 노력 스탬프</th><td>도구는 기다리지 않습니다. 각 영수증은 도구 스팬 아래의 <code>vernot.receipt</code> 스팬으로 도착합니다</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud로 전송되는 것</th><td>블라인드 스탬프: 키 ID, 64바이트 다이제스트, 서명. trace id와 도구 인수는 없습니다</td></tr>\n</tbody></table></div>",
- "body": "\n<h2>PydanticAI 트레이스가 보여 주는 것</h2>\n<p>계측된 PydanticAI 에이전트는 실행, 각 모델 요청, 각 도구에 대해 OpenTelemetry 스팬을 내보내며, 도구 스팬에는 모델의 tool call id가 <code>gen_ai.tool.call.id</code>로 들어갑니다. 엔지니어는 이것으로 무엇이 실행되었는지 압니다. 하지만 트레이스 저장소를 읽을 수 없는 고객이나 감사인은 여러분의 말을 믿을 수밖에 없습니다.</p>\n\n<h2>이제 양방향으로 연결되는 capability</h2>\n<p class=\"note\">이 헬퍼들은 TypeScript와 Python SDK 소스에 있으며 다음 SDK 릴리스에 포함됩니다. 아직 npm이나 PyPI에는 없으며, 배포된 버전은 0.3.0입니다.</p>\n<pre><code>from pydantic_ai import Agent\nfrom pydantic_ai.capabilities.instrumentation import (\n    Instrumentation)\nfrom pydantic_ai.models.instrumented import (\n    InstrumentationSettings)\nfrom vernot import Stamper, Vernot\nfrom vernot.pydantic_ai import VernotCapability\n\ncap = VernotCapability(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = Agent(model, capabilities=[\n    Instrumentation(settings=InstrumentationSettings()),\n    cap])\n\nresult = await agent.run(&quot;Quote CHI to DAL&quot;)\ncap.output(result.output)\ncap.trail.flush()</code></pre>\n<p>PydanticAI는 도구의 <code>execute_tool</code> 스팬이 현재 스팬인 상태에서 <code>wrap_tool_execute</code>를 실행합니다. capability는 그 스팬의 trace id와 span id, tool call id로 호출에 서명하고, 도구를 실행하고, 결과나 오류에 서명한 다음, trail id, 두 기록의 해시, receipt id를 스팬에 설정합니다. 스팬에서 영수증을 찾을 수 있고, 영수증에서 스팬을 찾을 수 있습니다.</p>\n<p><code>stamp=\"required\"</code>이면 이전처럼 스탬프할 수 없는 호출은 실행되지 않고 모델에 재시도하라고 알립니다. 최선 노력 스탬프에서는 도구가 기다리지 않으며, 각 영수증은 VERNOT Cloud가 응답하면 도구 스팬 아래의 작은 <code>vernot.receipt</code> 스팬으로 도착합니다.</p>\n\n<h2>테스트 방법</h2>\n<p>테스트는 실제 PydanticAI 에이전트인 <code>pydantic-ai-slim</code> 2.82.0을 <code>TestModel</code>과 스크립트된 <code>FunctionModel</code>로 실행하며, Instrumentation capability와 <code>agent.instrument</code> 두 방식으로 계측하고, <code>opentelemetry-sdk</code> 1.46.1과 인메모리 span exporter를 사용합니다. 모델은 호출하지 않았습니다. 가짜 VERNOT Cloud가 스탬프에 응답합니다. 서명된 trace id와 span id가 <code>execute_tool</code> 스팬과 일치하는지, tool call id가 그 <code>gen_ai.tool.call.id</code>와 일치하는지, receipt id가 스팬(스탬프 필수) 또는 <code>vernot.receipt</code> 자식 스팬(최선 노력)에 기록되는지, 실패한 도구가 오류로 서명되는지, 블라인드 스탬프에 trace id가 없는지, 전체 스탬프는 허용하지 않으면 trace id를 빼는지 확인합니다. 이전 capability 테스트도 변경 없이 그대로 통과합니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li>스팬은 증명이 아닙니다. 증명은 서명된 기록과 그 영수증이며, 스팬은 그것을 가리킬 뿐입니다.</li>\n<li>호출마다 서명되는 것은 도구뿐입니다. 모델 요청은 서명되지 않으며, 최종 답변은 <code>cap.output</code>을 호출할 때 서명됩니다.</li>\n<li>Instrumentation capability와 <code>agent.instrument</code>로 테스트했습니다. Logfire와 durable execution은 테스트하지 않았습니다.</li>\n<li>지연되거나 승인을 기다리는 도구는 그 시점에 결과 없는 서명된 호출을 남깁니다. 이 경로는 스팬과 함께 테스트하지 않았습니다.</li>\n</ul>\n<p>이전 글: <a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">관측성 로그가 분쟁에서 버티지 못하는 이유</a>.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
- "faq": [
-  [
-   "계측을 켜야 하나요?",
-   "아니요. 스팬이 없어도 각 기록에는 tool call id가 들어가고, 환경에 TRACEPARENT가 설정되어 있으면 그것도 들어갑니다. Instrumentation capability나 agent.instrument를 쓰면 도구 스팬이 연결됩니다."
-  ],
-  [
-   "이미 기록 중인 트레일이 바뀌나요?",
-   "기록의 서명된 메타데이터에 vernot.tool_call_id가, 스팬이 있으면 trace id도 추가됩니다. 트레일은 여전히 같은 방식으로 검증되며, 사용 중인 생성자 인수도 그대로 동작합니다."
-  ],
-  [
-   "trace id가 VERNOT Cloud에 전달되나요?",
-   "기본값인 블라인드 스탬프에서는 전달되지 않습니다. 전체 메시지를 보내는 Stamper를 쓰면 allow_trace_ids_to_cloud=True를 전달하지 않는 한 trace id가 기록에서 빠집니다."
-  ],
-  [
-   "스팬 연결을 끌 수 있나요?",
-   "네: VernotCapability(v, api=None). 그러면 기록에는 tool call id만 담깁니다."
-  ],
-  [
-   "지금 바로 쓸 수 있나요?",
-   "이 변경은 Python SDK 소스에 있으며 다음 릴리스에 포함됩니다. PyPI의 0.3.0에는 아직 없습니다."
+  "src": "9b225695ddbb",
+  "title": "PydanticAI 도구 호출을 위한 서명된 영수증, PydanticAI의 OpenTelemetry 스팬과 연결",
+  "seoTitle": "서명된 VERNOT 영수증과 OpenTelemetry 도구 스팬을 갖춘 PydanticAI 에이전트",
+  "description": "이제 VernotCapability는 서명된 각 PydanticAI 도구 호출을 PydanticAI가 내보내는 execute_tool 스팬과 연결하고, receipt id를 그 스팬에 다시 기록합니다.",
+  "summary": "PydanticAI의 도구 스팬은 어떤 도구가 실행되었는지 알려 줍니다. 각 스팬 옆의 서명된 영수증은 이를 여러분의 트레이스를 읽을 수 없는 사람에게도 보여 줍니다.",
+  "tldr": "<p><code>VernotCapability</code>는 이미 모든 PydanticAI 도구 호출과 결과를 해시 체인 트레일에 서명했습니다. 이제 에이전트가 계측되어 있으면 PydanticAI가 각 도구마다 여는 <code>execute_tool</code> 스팬의 ID에도 서명하고, trail id, 기록 해시, receipt id를 그 스팬에 기록합니다. 이전과 같은 한 줄이며, 도구는 바꿀 필요가 없습니다.</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>위치</th><th>내용</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">서명된 각 호출과 결과 안</th><td><code>vernot.trace_id</code>와 <code>vernot.span_id</code>(<code>execute_tool</code> 스팬), 그리고 스팬의 <code>gen_ai.tool.call.id</code>와 같은 ID인 <code>vernot.tool_call_id</code></td></tr>\n<tr><th scope=\"row\">execute_tool 스팬 위</th><td><code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, <code>vernot.receipt_id</code>, <code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">최선 노력 스탬프</th><td>도구는 기다리지 않습니다. 각 영수증은 도구 스팬 아래의 <code>vernot.receipt</code> 스팬으로 도착합니다</td></tr>\n<tr><th scope=\"row\">VERNOT Cloud로 전송되는 것</th><td>블라인드 스탬프: 키 ID, 64바이트 다이제스트, 서명. trace id와 도구 인수는 없습니다</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>PydanticAI 트레이스가 보여 주는 것</h2>\n<p>계측된 PydanticAI 에이전트는 실행, 각 모델 요청, 각 도구에 대해 OpenTelemetry 스팬을 내보내며, 도구 스팬에는 모델의 tool call id가 <code>gen_ai.tool.call.id</code>로 들어갑니다. 엔지니어는 이것으로 무엇이 실행되었는지 압니다. 하지만 트레이스 저장소를 읽을 수 없는 고객이나 감사인은 여러분의 말을 믿을 수밖에 없습니다.</p>\n\n<h2>이제 양방향으로 연결되는 capability</h2>\n<p class=\"note\">이 기능은 0.4.0부터 PyPI의 Python 패키지에 들어 있습니다. TypeScript SDK에는 없습니다.</p>\n<pre><code>from pydantic_ai import Agent\nfrom pydantic_ai.capabilities.instrumentation import (\n    Instrumentation)\nfrom pydantic_ai.models.instrumented import (\n    InstrumentationSettings)\nfrom vernot import Stamper, Vernot\nfrom vernot.pydantic_ai import VernotCapability\n\ncap = VernotCapability(\n    Vernot(identity, []), path=&quot;trail.jsonl&quot;,\n    stamper=Stamper(url, api_key),\n    stamp=&quot;required&quot;)\nagent = Agent(model, capabilities=[\n    Instrumentation(settings=InstrumentationSettings()),\n    cap])\n\nresult = await agent.run(&quot;Quote CHI to DAL&quot;)\ncap.output(result.output)\ncap.trail.flush()</code></pre>\n<p>PydanticAI는 도구의 <code>execute_tool</code> 스팬이 현재 스팬인 상태에서 <code>wrap_tool_execute</code>를 실행합니다. capability는 그 스팬의 trace id와 span id, tool call id로 호출에 서명하고, 도구를 실행하고, 결과나 오류에 서명한 다음, trail id, 두 기록의 해시, receipt id를 스팬에 설정합니다. 스팬에서 영수증을 찾을 수 있고, 영수증에서 스팬을 찾을 수 있습니다.</p>\n<p><code>stamp=\"required\"</code>이면 이전처럼 스탬프할 수 없는 호출은 실행되지 않고 모델에 재시도하라고 알립니다. 최선 노력 스탬프에서는 도구가 기다리지 않으며, 각 영수증은 VERNOT Cloud가 응답하면 도구 스팬 아래의 작은 <code>vernot.receipt</code> 스팬으로 도착합니다.</p>\n\n<h2>테스트 방법</h2>\n<p>테스트는 실제 PydanticAI 에이전트인 <code>pydantic-ai-slim</code> 2.82.0을 <code>TestModel</code>과 스크립트된 <code>FunctionModel</code>로 실행하며, Instrumentation capability와 <code>agent.instrument</code> 두 방식으로 계측하고, <code>opentelemetry-sdk</code> 1.46.1과 인메모리 span exporter를 사용합니다. 모델은 호출하지 않았습니다. 가짜 VERNOT Cloud가 스탬프에 응답합니다. 서명된 trace id와 span id가 <code>execute_tool</code> 스팬과 일치하는지, tool call id가 그 <code>gen_ai.tool.call.id</code>와 일치하는지, receipt id가 스팬(스탬프 필수) 또는 <code>vernot.receipt</code> 자식 스팬(최선 노력)에 기록되는지, 실패한 도구가 오류로 서명되는지, 블라인드 스탬프에 trace id가 없는지, 전체 스탬프는 허용하지 않으면 trace id를 빼는지 확인합니다. 이전 capability 테스트도 변경 없이 그대로 통과합니다.</p>\n\n<h2>한계</h2>\n<ul>\n<li>스팬은 증명이 아닙니다. 증명은 서명된 기록과 그 영수증이며, 스팬은 그것을 가리킬 뿐입니다.</li>\n<li>호출마다 서명되는 것은 도구뿐입니다. 모델 요청은 서명되지 않으며, 최종 답변은 <code>cap.output</code>을 호출할 때 서명됩니다.</li>\n<li>Instrumentation capability와 <code>agent.instrument</code>로 테스트했습니다. Logfire와 durable execution은 테스트하지 않았습니다.</li>\n<li>지연되거나 승인을 기다리는 도구는 그 시점에 결과 없는 서명된 호출을 남깁니다. 이 경로는 스팬과 함께 테스트하지 않았습니다.</li>\n</ul>\n<p>이전 글: <a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">관측성 로그가 분쟁에서 버티지 못하는 이유</a>.</p>\n<h2>함께 일해요</h2>\n<p>결제, 화물, 의료 분야에서 에이전트를 만들고 계신가요? 2027년 1분기에 디자인 파트너 몇 곳을 받습니다. 파일럿 통합 검토는 처음 3개 디자인 파트너에게 무료이며(보통 $4,900), 피드백과 짧은 인용문을 받는 조건입니다. <a href=\"https://cipherandrow.com/integration-review.html#pilots\">파일럿 신청</a>.</p>",
+  "faq": [
+    [
+      "계측을 켜야 하나요?",
+      "아니요. 스팬이 없어도 각 기록에는 tool call id가 들어가고, 환경에 TRACEPARENT가 설정되어 있으면 그것도 들어갑니다. Instrumentation capability나 agent.instrument를 쓰면 도구 스팬이 연결됩니다."
+    ],
+    [
+      "이미 기록 중인 트레일이 바뀌나요?",
+      "기록의 서명된 메타데이터에 vernot.tool_call_id가, 스팬이 있으면 trace id도 추가됩니다. 트레일은 여전히 같은 방식으로 검증되며, 사용 중인 생성자 인수도 그대로 동작합니다."
+    ],
+    [
+      "trace id가 VERNOT Cloud에 전달되나요?",
+      "기본값인 블라인드 스탬프에서는 전달되지 않습니다. 전체 메시지를 보내는 Stamper를 쓰면 allow_trace_ids_to_cloud=True를 전달하지 않는 한 trace id가 기록에서 빠집니다."
+    ],
+    [
+      "스팬 연결을 끌 수 있나요?",
+      "네: VernotCapability(v, api=None). 그러면 기록에는 tool call id만 담깁니다."
+    ],
+    [
+      "지금 바로 쓸 수 있나요?",
+      "네. 0.4.0부터 PyPI의 Python 패키지에 들어 있습니다."
+    ]
   ]
- ]
 }

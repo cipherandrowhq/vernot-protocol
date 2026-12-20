@@ -1,7 +1,6 @@
 // Claims follow src/vernot/wrap/openaiAgents.ts, kit/vernot-py/vernot/openai_agents.py and the Grok tests in
 // src/vernot/__tests__/openaiAgentsTracing.node-test.ts and kit/vernot-py/tests/test_openai_agents_tracing.py.
-import { SITE } from "../site.mjs";
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040, rows } from "./_shared.mjs";
 
 const PY = `import os
 from openai import AsyncOpenAI
@@ -64,11 +63,11 @@ ${rows(ROWS)}`,
     ["Is there a separate Grok wrapper?", "No. Grok support here is the Agents SDK wrappers, through xAI's OpenAI compatible API."],
     ["Does VERNOT call xAI?", "No. Your agent calls xAI. VERNOT signs the tool calls your code runs and, if you set a stamper, sends a blind stamp to VERNOT Cloud."],
     ["Do traces still link?", "Yes. The Agents SDK traces a Grok run like any other, and the receipt spans land under each tool's function span. Where those traces are exported is the SDK's setting."],
-    ["Can I use this today?", `The wrappers are in the SDK source and ship in the next release; ${SITE.sdkPublished} on npm and PyPI does not have them yet.`],
+    ["Can I use this today?", "Yes. The helpers are in VERNOT 0.4.0 on npm and PyPI."],
   ],
   body: `
 <h2>Python</h2>
-${NEXT_RELEASE}
+${IN_040}
 ${pre(PY)}
 <p><code>quote</code> is your <code>@function_tool</code> and <code>v</code> your <code>Vernot</code>. Use any Grok model id xAI lists; <code>grok-4</code> is the one in our tests. With <code>stamp="required"</code> a tool does not run unless its call was stamped.</p>
 

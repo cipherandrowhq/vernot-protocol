@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Session stamps: two stamps cover a whole session or stream. Same chain as the TypeScript SDK.
+"""Session stamps: two receipts cover a whole session or stream. Same chain as the TypeScript SDK.
 
 start() signs an opening message; add() hash chains each message the session sends or receives,
 locally and with no network; end() signs a closing message naming the message count and the

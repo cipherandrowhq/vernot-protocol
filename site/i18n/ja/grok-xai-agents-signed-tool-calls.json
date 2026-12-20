@@ -1,27 +1,27 @@
 {
- "src": "ccf57c1f339a",
- "title": "Grok のツール呼び出しに署名付きレシートを、xAI の OpenAI 互換 API 経由で",
- "seoTitle": "OpenAI Agents SDK で Grok エージェントに署名付き VERNOT レシート",
- "description": "xAI は Grok を OpenAI 互換 API で提供しているため、OpenAI Agents SDK で Grok エージェントを実行できます。Agents SDK 向けの VERNOT ラッパーは、そのツール呼び出しにも同じ方法で署名します。",
- "summary": "Agents SDK を xAI のエンドポイントに向けるだけで、VERNOT ラッパーが新しいコードなしに Grok のツール呼び出しに署名します。",
- "tldr": "<p>xAI は Grok を OpenAI 互換 API で提供しています。OpenAI Agents SDK は、chat completions モデルと <code>https://api.x.ai/v1</code> に向けた OpenAI クライアントで、その上でエージェントを実行できます。VERNOT ラッパーはモデルではなく Runner を読み取るため、<code>VernotRunHooks</code>(Python)と <code>withVernotAgents</code>(TypeScript)は、OpenAI のモデルの場合とまったく同じように Grok エージェントのツール呼び出しに署名します。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>場所</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">Grok への接続方法</th><td>xAI の OpenAI 互換 API 経由:ベース URL <code>https://api.x.ai/v1</code> の OpenAI クライアント上で Agents SDK の chat completions モデルを使用</td></tr>\n<tr><th scope=\"row\">署名されるもの</th><td>エージェントのコードが実行するすべてのツール呼び出しと結果、各 handoff、最終回答。ハッシュチェーンでつながり、必要に応じてスタンプされます</td></tr>\n<tr><th scope=\"row\">各ツール記録の中</th><td><code>vernot.tool_call_id</code>(Grok が呼び出しに付けた ID)、そしてトレーシングが有効なら Agents SDK の trace id と function span id</td></tr>\n<tr><th scope=\"row\">新しいコード</th><td>ありません:OpenAI のモデルと同じ <code>VernotRunHooks</code> と <code>withVernotAgents</code> です</td></tr>\n</tbody></table></div>",
- "body": "\n<h2>Python</h2>\n<p class=\"note\">これらのヘルパーは TypeScript と Python の SDK ソースにあり、次の SDK リリースで提供されます。npm と PyPI にはまだありません。公開済みのバージョンは 0.3.0 です。</p>\n<pre><code>import os\nfrom openai import AsyncOpenAI\nfrom agents import (\n    Agent, OpenAIChatCompletionsModel, Runner)\nfrom vernot.openai_agents import VernotRunHooks\n\nxai = AsyncOpenAI(\n    base_url=&quot;https://api.x.ai/v1&quot;,\n    api_key=os.environ[&quot;XAI_API_KEY&quot;])\nagent = Agent(\n    name=&quot;pricing&quot;, tools=[quote],\n    model=OpenAIChatCompletionsModel(\n        model=&quot;grok-4&quot;, openai_client=xai))\nhooks = VernotRunHooks(v, stamper=stamper,\n                       stamp=&quot;required&quot;)\nawait Runner.run(agent, &quot;Quote CHI to DAL&quot;,\n                 hooks=hooks)</code></pre>\n<p><code>quote</code> はあなたの <code>@function_tool</code>、<code>v</code> はあなたの <code>Vernot</code> です。xAI が掲載している任意の Grok モデル ID を使えます。テストでは <code>grok-4</code> を使いました。<code>stamp=\"required\"</code> の場合、呼び出しがスタンプされない限りツールは実行されません。</p>\n\n<h2>TypeScript</h2>\n<pre><code>import OpenAI from &quot;openai&quot;;\nimport { Agent, Runner } from &quot;@openai/agents-core&quot;;\nimport * as agents from &quot;@openai/agents-core&quot;;\nimport {\n  OpenAIChatCompletionsModel,\n} from &quot;@openai/agents-openai&quot;;\nimport { withVernotAgents } from &quot;@vernotprotocol/sdk&quot;;\n\nconst xai = new OpenAI({\n  baseURL: &quot;https://api.x.ai/v1&quot;,\n  apiKey: process.env.XAI_API_KEY,\n});\nconst model = new OpenAIChatCompletionsModel(xai, &quot;grok-4&quot;);\nconst agent = new Agent({\n  name: &quot;pricing&quot;, tools: [quote], model,\n});\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();</code></pre>\n<p>記録は実行と並行して、順番どおりに署名されます。SDK がイベントリスナーを待たないため、JS ラッパーでは <code>stamp: \"required\"</code> は使えません。</p>\n\n<h2>テスト方法</h2>\n<p>テストでは、実際の Runner を実際の chat completions モデルと OpenAI クライアントで実行します(<code>@openai/agents-core</code> と <code>@openai/agents-openai</code> 0.23.2 に <code>openai</code> 7.77.0、Python は <code>openai-agents</code> 0.27.0 に <code>openai</code> 3.72.0)。xAI のエンドポイントは HTTP 層でモックしているため、リクエストはマシンの外に出ていません。両方のリクエストが Grok のモデル ID 付きで <code>https://api.x.ai/v1/chat/completions</code> に送られたこと、ツールが 1 回だけ実行されたこと、結果が Grok の付けた call id で返されたこと、署名付き記録がその ID と function span id を持ち検証できることを確認します。</p>\n\n<h2>制限</h2>\n<ul>\n<li>テストはモックのエンドポイントに対するもので、xAI の本番サービスではありません。私たちがカバーしていないケースで xAI の API が OpenAI の chat completions 形式と異なる場合、それは SDK と xAI の間の問題です。</li>\n<li>署名されるのは、あなたのコードが実行するツールだけです。Grok 自身のメッセージや、xAI 側で実行されるツールは署名されません。</li>\n<li>Agents SDK のデフォルトのトレース exporter はトレースを OpenAI に送ります。それを望まない場合は、独自のトレースプロセッサーを設定してください。</li>\n</ul>\n<p>トレースリンクの仕組み:<a href=\"/blog/openai-agents-sdk-tracing-signed-tool-calls.html\">OpenAI Agents SDK のツール呼び出しに署名付きレシートを、SDK のトレースにリンクして</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
- "faq": [
-  [
-   "Grok 専用のラッパーはありますか？",
-   "いいえ。ここでの Grok 対応は、xAI の OpenAI 互換 API を通じた Agents SDK のラッパーです。"
-  ],
-  [
-   "VERNOT は xAI を呼び出しますか？",
-   "いいえ。xAI を呼び出すのはあなたのエージェントです。VERNOT はあなたのコードが実行するツール呼び出しに署名し、stamper を設定していれば VERNOT Cloud にブラインドスタンプを送ります。"
-  ],
-  [
-   "トレースは引き続きリンクされますか？",
-   "はい。Agents SDK は Grok の実行も他の実行と同じようにトレースし、レシート span は各ツールの function span の下に置かれます。トレースのエクスポート先は SDK の設定です。"
-  ],
-  [
-   "今日から使えますか？",
-   "ラッパーは SDK のソースにあり、次のリリースで提供されます。npm と PyPI の 0.3.0 にはまだ含まれていません。"
+  "src": "5d6c2312b2ac",
+  "title": "Grok のツール呼び出しに署名付きレシートを、xAI の OpenAI 互換 API 経由で",
+  "seoTitle": "OpenAI Agents SDK で Grok エージェントに署名付き VERNOT レシート",
+  "description": "xAI は Grok を OpenAI 互換 API で提供しているため、OpenAI Agents SDK で Grok エージェントを実行できます。Agents SDK 向けの VERNOT ラッパーは、そのツール呼び出しにも同じ方法で署名します。",
+  "summary": "Agents SDK を xAI のエンドポイントに向けるだけで、VERNOT ラッパーが新しいコードなしに Grok のツール呼び出しに署名します。",
+  "tldr": "<p>xAI は Grok を OpenAI 互換 API で提供しています。OpenAI Agents SDK は、chat completions モデルと <code>https://api.x.ai/v1</code> に向けた OpenAI クライアントで、その上でエージェントを実行できます。VERNOT ラッパーはモデルではなく Runner を読み取るため、<code>VernotRunHooks</code>(Python)と <code>withVernotAgents</code>(TypeScript)は、OpenAI のモデルの場合とまったく同じように Grok エージェントのツール呼び出しに署名します。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>場所</th><th>内容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">Grok への接続方法</th><td>xAI の OpenAI 互換 API 経由:ベース URL <code>https://api.x.ai/v1</code> の OpenAI クライアント上で Agents SDK の chat completions モデルを使用</td></tr>\n<tr><th scope=\"row\">署名されるもの</th><td>エージェントのコードが実行するすべてのツール呼び出しと結果、各 handoff、最終回答。ハッシュチェーンでつながり、必要に応じてスタンプされます</td></tr>\n<tr><th scope=\"row\">各ツール記録の中</th><td><code>vernot.tool_call_id</code>(Grok が呼び出しに付けた ID)、そしてトレーシングが有効なら Agents SDK の trace id と function span id</td></tr>\n<tr><th scope=\"row\">新しいコード</th><td>ありません:OpenAI のモデルと同じ <code>VernotRunHooks</code> と <code>withVernotAgents</code> です</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>Python</h2>\n<p class=\"note\">これらのヘルパーは、0.4.0 から npm と PyPI の TypeScript と Python の SDK に入っています。</p>\n<pre><code>import os\nfrom openai import AsyncOpenAI\nfrom agents import (\n    Agent, OpenAIChatCompletionsModel, Runner)\nfrom vernot.openai_agents import VernotRunHooks\n\nxai = AsyncOpenAI(\n    base_url=&quot;https://api.x.ai/v1&quot;,\n    api_key=os.environ[&quot;XAI_API_KEY&quot;])\nagent = Agent(\n    name=&quot;pricing&quot;, tools=[quote],\n    model=OpenAIChatCompletionsModel(\n        model=&quot;grok-4&quot;, openai_client=xai))\nhooks = VernotRunHooks(v, stamper=stamper,\n                       stamp=&quot;required&quot;)\nawait Runner.run(agent, &quot;Quote CHI to DAL&quot;,\n                 hooks=hooks)</code></pre>\n<p><code>quote</code> はあなたの <code>@function_tool</code>、<code>v</code> はあなたの <code>Vernot</code> です。xAI が掲載している任意の Grok モデル ID を使えます。テストでは <code>grok-4</code> を使いました。<code>stamp=\"required\"</code> の場合、呼び出しがスタンプされない限りツールは実行されません。</p>\n\n<h2>TypeScript</h2>\n<pre><code>import OpenAI from &quot;openai&quot;;\nimport { Agent, Runner } from &quot;@openai/agents-core&quot;;\nimport * as agents from &quot;@openai/agents-core&quot;;\nimport {\n  OpenAIChatCompletionsModel,\n} from &quot;@openai/agents-openai&quot;;\nimport { withVernotAgents } from &quot;@vernotprotocol/sdk&quot;;\n\nconst xai = new OpenAI({\n  baseURL: &quot;https://api.x.ai/v1&quot;,\n  apiKey: process.env.XAI_API_KEY,\n});\nconst model = new OpenAIChatCompletionsModel(xai, &quot;grok-4&quot;);\nconst agent = new Agent({\n  name: &quot;pricing&quot;, tools: [quote], model,\n});\nconst runner = new Runner();\nconst trail = withVernotAgents(runner, v, {\n  stamper, tracing: agents,\n});\nawait runner.run(agent, &quot;Quote CHI to DAL&quot;);\nawait trail.flush();</code></pre>\n<p>記録は実行と並行して、順番どおりに署名されます。SDK がイベントリスナーを待たないため、JS ラッパーでは <code>stamp: \"required\"</code> は使えません。</p>\n\n<h2>テスト方法</h2>\n<p>テストでは、実際の Runner を実際の chat completions モデルと OpenAI クライアントで実行します(<code>@openai/agents-core</code> と <code>@openai/agents-openai</code> 0.23.2 に <code>openai</code> 7.77.0、Python は <code>openai-agents</code> 0.27.0 に <code>openai</code> 3.72.0)。xAI のエンドポイントは HTTP 層でモックしているため、リクエストはマシンの外に出ていません。両方のリクエストが Grok のモデル ID 付きで <code>https://api.x.ai/v1/chat/completions</code> に送られたこと、ツールが 1 回だけ実行されたこと、結果が Grok の付けた call id で返されたこと、署名付き記録がその ID と function span id を持ち検証できることを確認します。</p>\n\n<h2>制限</h2>\n<ul>\n<li>テストはモックのエンドポイントに対するもので、xAI の本番サービスではありません。私たちがカバーしていないケースで xAI の API が OpenAI の chat completions 形式と異なる場合、それは SDK と xAI の間の問題です。</li>\n<li>署名されるのは、あなたのコードが実行するツールだけです。Grok 自身のメッセージや、xAI 側で実行されるツールは署名されません。</li>\n<li>Agents SDK のデフォルトのトレース exporter はトレースを OpenAI に送ります。それを望まない場合は、独自のトレースプロセッサーを設定してください。</li>\n</ul>\n<p>トレースリンクの仕組み:<a href=\"/blog/openai-agents-sdk-tracing-signed-tool-calls.html\">OpenAI Agents SDK のツール呼び出しに署名付きレシートを、SDK のトレースにリンクして</a>。</p>\n<h2>私たちと一緒に</h2>\n<p>決済、貨物、ヘルスケアでエージェントを作っていますか？ 2027 年第 1 四半期に向けて、数社のデザインパートナーを募集しています。パイロット統合レビューは、最初の 3 社のデザインパートナーには無料です（通常 $4,900）。代わりに、フィードバックと短いコメントをいただきます。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">パイロットに応募する</a></p>",
+  "faq": [
+    [
+      "Grok 専用のラッパーはありますか？",
+      "いいえ。ここでの Grok 対応は、xAI の OpenAI 互換 API を通じた Agents SDK のラッパーです。"
+    ],
+    [
+      "VERNOT は xAI を呼び出しますか？",
+      "いいえ。xAI を呼び出すのはあなたのエージェントです。VERNOT はあなたのコードが実行するツール呼び出しに署名し、stamper を設定していれば VERNOT Cloud にブラインドスタンプを送ります。"
+    ],
+    [
+      "トレースは引き続きリンクされますか？",
+      "はい。Agents SDK は Grok の実行も他の実行と同じようにトレースし、レシート span は各ツールの function span の下に置かれます。トレースのエクスポート先は SDK の設定です。"
+    ],
+    [
+      "今日から使えますか？",
+      "はい。ヘルパーは npm と PyPI の VERNOT 0.4.0 に入っています。"
+    ]
   ]
- ]
 }

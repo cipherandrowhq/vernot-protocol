@@ -3,6 +3,57 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.5.0
+
+Cross-company delegation and a key-safe sign in for agents. No existing wire format, signing context
+or error code changed: every NQ, SJ and receipt byte is as in 0.4.x, and receipts and grants made
+with 0.4.x verify unchanged. `error-codes.json` gains four codes and `formats-frozen.json` two
+signing contexts (see Added). Nothing was removed from the API.
+
+### Added
+
+- **Grant revocation across companies** (spec 12.8.1, TypeScript and Python): the issuer of a
+  delegation grant signs a revocation (`revokeGrant` / `revoke_grant`, context
+  `vernot-grant-revocation-v1`). VERNOT Cloud records it and answers registry-signed status lookups
+  (context `vernot-grant-status-v1`); `registryGrantStatus` / `registry_grant_status` read them, and
+  `staticGrantStatus` serves a fixed list offline. A receiver checks every grant in a chain and refuses
+  a revoked one with `delegation_revoked`. No key is rotated. A new `live_status` caveat makes a fresh
+  (5 second) check mandatory. A cached "active" answer is never used past its `issued_at` plus 5 minutes.
+- **Use limits** (spec 12.8.2): `once` and `budget` caveats, judged against a receiver ledger
+  (`MemoryGrantLedger`, or the gateway's shared SQL ledger). The ledger is reserved last and
+  atomically, so a refused call spends nothing, and a sub-agent spends from its parent grant's budget.
+  An exhausted grant is refused with `delegation_exhausted`.
+- **Signed acceptance** (spec 12.12): `acceptanceMessage` / `acceptance_message` sign an ordinary
+  message that binds the SHA-256 of the exact wire accepted or rejected (and optionally a receipt id);
+  `checkAcceptance` / `check_acceptance` check it and can require that the expected party signed it.
+  New codes `acceptance_invalid` and `acceptance_mismatch`.
+- **Gateway**: enforces grant revocation, `once` and `budget` on inbound calls (`control.grantStatus`,
+  `control.ledger`). Its kill switch now also covers the MCP and A2A wrappers.
+- 27 new conformance cases (`delegation.verify`, `acceptance.check`), passing in TypeScript and Python.
+- **`create-vernot-app --cloud`**: runs the browser sign in even with no terminal, so an agent can run
+  it and show the person the code, and saves the API key for the user outside the project
+  (`~/.config/vernot/api-key`, `%APPDATA%\vernot\api-key` on Windows, or `$VERNOT_CONFIG_DIR`), mode 600,
+  never printed. Later projects reuse it.
+- **Python**: `vernot.twilio`, signed tool calls and approvals for Twilio voice agents
+  (ConversationRelay, Agent Connect).
+
+### Changed
+
+- Older verifiers refuse the new caveat types with `delegation_caveat_unknown` rather than ignore
+  them, so a 0.4.x receiver never fails open on a 0.5.0 grant.
+- API key lookup in the starters, `@vernotprotocol/mcp` and `vernot link`: `VERNOT_API_KEY`, then the
+  user's saved key from `--cloud`, then `.vernot/api-key` in the working folder. The Python starter now
+  reads saved keys too (before, only the environment variable).
+- create-vernot-app and its starters refuse a plain http `VERNOT_API_URL` (localhost excepted).
+- The "no API key" messages for agents point at `npx create-vernot-app --cloud`.
+
+### Fixed
+
+- create-vernot-app 0.4.0 registered every project as `quickstart-agent`, so only the first account
+  to run it could stamp. Each project now gets its own agent name, and a failed registration says why.
+- The starters report every receipt, not only the first.
+- Approvals say what to do when the approver's key is not in `peers`.
+
 ## 0.4.0
 
 Mostly additions, plus two safer defaults (see Changed). No wire format, signing context or error code changed: every NQ, SJ and receipt byte

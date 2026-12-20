@@ -364,6 +364,14 @@ export function fileStampQueue(dir: string, max = 100_000): StampQueue {
   };
 }
 
+// A pasted key with a stray space, line break or extra text used to start fine and fail on the first call.
+// Other stamp services may use other key shapes, so only VERNOT Cloud's vn_live_/vn_test_ shape is checked in full.
+function checkStampKey(key: string): string {
+  if (!key || /\s/.test(key)) die("VERNOT_GATEWAY_STAMP_KEY has a space or line break in it: paste only the key, e.g. vn_test_...");
+  if (/^vn_(live|test)_/.test(key) && !/^vn_(live|test)_[A-Za-z0-9_-]{43}$/.test(key)) die("VERNOT_GATEWAY_STAMP_KEY looks cut short or has extra text after it: a VERNOT Cloud key is vn_live_ or vn_test_ followed by 43 characters. Copy it again from the API keys page");
+  return key;
+}
+
 function stampConfig(): StampConfig | undefined {
   if (!env.VERNOT_GATEWAY_STAMP_URL) return undefined;
   const mode = env.VERNOT_GATEWAY_STAMP_MODE ?? "best_effort";
@@ -374,7 +382,7 @@ function stampConfig(): StampConfig | undefined {
   return {
     ...(retryBase !== undefined ? { retryBaseMs: Number(retryBase) } : {}),
     url: env.VERNOT_GATEWAY_STAMP_URL,
-    apiKey: env.VERNOT_GATEWAY_STAMP_KEY ?? die("VERNOT_GATEWAY_STAMP_KEY is not set"),
+    apiKey: checkStampKey(env.VERNOT_GATEWAY_STAMP_KEY ?? die("VERNOT_GATEWAY_STAMP_KEY is not set")),
     mode: mode as StampConfig["mode"],
     // Blind unless set to 0 or false. Unset stays unset (the stamper's default is blind), so a plugin can decide.
     blind: env.VERNOT_GATEWAY_STAMP_BLIND === undefined ? undefined : !/^(0|false)$/.test(env.VERNOT_GATEWAY_STAMP_BLIND),

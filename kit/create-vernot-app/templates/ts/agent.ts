@@ -1,6 +1,7 @@
 // VERNOT quickstart: sign what your agent does, then check it anywhere.
 // npm start runs this file. Edit the tool call below and run it again.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   loadOrCreateIdentity, publicRecord, vernot, Trail, verifyTrail, parseTrail,
@@ -8,10 +9,24 @@ import {
 } from "@vernotprotocol/sdk";
 
 const API_URL = process.env.VERNOT_API_URL ?? "https://api.vernot.dev";
+// Every call below carries the API key, so it only goes over https (plain http only on this machine).
+{
+  let u: URL | null = null;
+  try { u = new URL(API_URL); } catch { /* refused below */ }
+  if (!u || !(u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)))) {
+    console.error("VERNOT_API_URL must be https (http only for localhost). Unset it to use https://api.vernot.dev.");
+    process.exit(1);
+  }
+}
 const DASH_URL = process.env.VERNOT_DASH_URL ?? "https://dash.vernot.dev/account/";
-// The key from the browser sign in (npx create-vernot-app) lives in .vernot/api-key; the env wins.
-const keyFile = join(process.cwd(), ".vernot", "api-key");
-const API_KEY = process.env.VERNOT_API_KEY || (existsSync(keyFile) ? readFileSync(keyFile, "utf8").trim() : "");
+// The key from the browser sign in (npx create-vernot-app): VERNOT_API_KEY wins, then the key that
+// --cloud saved for this user outside the project, then .vernot/api-key in this folder. Your own key
+// comes before the folder's, so a key file in a repo you cloned cannot send your records elsewhere.
+const env = process.env;
+const userKeyDir = env.VERNOT_CONFIG_DIR
+  || (process.platform === "win32" && env.APPDATA ? join(env.APPDATA, "vernot") : join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "vernot"));
+const readKey = (f: string) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
+const API_KEY = env.VERNOT_API_KEY || readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key"));
 const short = (s: string) => (s.length > 20 ? `${s.slice(0, 12)}...${s.slice(-6)}` : s);
 
 // 1. The agent's key. Made on the first run, kept in .vernot/identity.json after that.
@@ -21,7 +36,9 @@ console.log(`\n1. Agent key ${me.alg}, key_id ${short(me.keyId)}`);
 // 2. Optional: with an API key, register the key once and stamp each record (hosted receipts).
 let stamper: Stamper | undefined;
 if (API_KEY) {
-  const reg = await registerAgentKey({ apiUrl: API_URL, apiKey: API_KEY, identity: me, agentId: "quickstart-agent" });
+  // Agent names are global across every VERNOT account, so each project gets its own: a fixed name
+  // would belong to whoever ran the starter first and fail for everyone else.
+  const reg = await registerAgentKey({ apiUrl: API_URL, apiKey: API_KEY, identity: me, agentId: `quickstart-${me.keyId.slice(0, 12)}` });
   if (reg.status === "failed") {
     console.log(`   Could not register the key: ${reg.error}${reg.next ? `\n   ${reg.next}` : ""}`);
   } else {
@@ -56,18 +73,20 @@ if (at >= 0) wire[at] = "9".charCodeAt(0);
 const bad = await verifyTrail(forged, [publicRecord(me)], { requireSealed: true });
 console.log(`4. Changed the amount 1200 to 9200 in a copy: ${bad.ok ? "NOT caught" : "rejected, as it should be (" + bad.problems[0] + ")"}`);
 
-// 6. Hosted receipt, when an API key was set.
-const stamp = records[0].stamp;
-if (stamp?.status === "stamped") {
-  const a = (stamp.receipt as { attestation?: Record<string, unknown> }).attestation ?? {};
-  const results = (a.results ?? {}) as Record<string, string>;
-  const failed = Object.keys(results).filter((k) => results[k] !== "pass");
-  console.log(`5. Stamped. Receipt #${a.log_index}: ${failed.length ? "failed " + failed.join(", ") : "all " + Object.keys(results).length + " checks passed"} (saved in ${file}).`);
-  console.log(`   Open it: ${DASH_URL}#receipt=${a.log_index}`);
-} else if (stamp) {
-  console.log(`5. Stamp ${stamp.status}: ${stamp.reason ?? ""}`);
+// 6. Hosted receipts, when an API key was set: one per record (tool call, result, close).
+const stamps = records.map((r) => r.stamp).filter(Boolean) as NonNullable<TrailRecord["stamp"]>[];
+const stamped = stamps.filter((s) => s.status === "stamped").map((s) => (s.receipt as { attestation?: Record<string, unknown> }).attestation ?? {});
+if (stamped.length) {
+  const failed = stamped.flatMap((a) => Object.entries((a.results ?? {}) as Record<string, string>).filter(([, v]) => v !== "pass").map(([k]) => `#${a.log_index} ${k}`));
+  console.log(`5. Stamped ${stamped.length} of ${records.length} records. Receipts ${stamped.map((a) => "#" + a.log_index).join(", ")}: ${failed.length ? "failed " + failed.join(", ") : "every check passed"} (saved in ${file}).`);
+  console.log(`   Open the first: ${DASH_URL}#receipt=${stamped[0].log_index}`);
+  for (const s of stamps.filter((x) => x.status !== "stamped")) console.log(`   Not stamped: ${s.status} ${s.reason ?? ""}`);
+} else if (stamps.length) {
+  console.log(`5. Stamp ${stamps[0].status}: ${stamps[0].reason ?? ""}`);
+} else if (API_KEY) {
+  console.log("5. No hosted receipt: you are signed in, but the agent key was not registered (see step 1).");
 } else {
-  console.log("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or run npx create-vernot-app again to sign in.\n   Free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox");
+  console.log("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n   Free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox");
 }
 console.log("\nNext: https://vernot.dev/quickstart.html\n");
 if (!report.ok || bad.ok) process.exit(1);

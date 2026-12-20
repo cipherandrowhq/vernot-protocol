@@ -1,31 +1,31 @@
 {
- "src": "cf9a325ea213",
- "title": "為 Claude 工具呼叫產生簽章收據，並連結到 Claude 的 OpenTelemetry 追蹤",
- "seoTitle": "Claude API 與 Managed Agents 追蹤，搭配簽章的 VERNOT 收據",
- "description": "Anthropic SDK 現在會為每個請求與每次工具執行發出 OpenTelemetry span。一個包裝器以 VERNOT 為每次 Claude 工具呼叫簽章，並把收據與 span 雙向連結。",
- "summary": "Claude 的工具 span 現在會說明執行了什麼。每個 span 旁的簽章收據，讓無法讀取您追蹤的人也能看到這一點。",
- "tldr": "<p>Anthropic SDK 可以為 Claude API 與 Managed Agents 工作階段發出 OpenTelemetry span，涵蓋它送出的每個請求與其工具執行器執行的每個工具，並把追蹤內容傳送給 API。<code>vernotClaudeTools</code>（Python 為 <code>vernot_claude_tools</code>）包裝您交給任一工具執行器的工具。每次呼叫與結果都以代理的金鑰簽章，工具 span 的 ID 寫入簽章，收據 ID 寫回工具 span。每個工具執行器只需一行；您的工具不需改動。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>內容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">每個已簽章的呼叫與結果內部</th><td><code>vernot.trace_id</code>、<code>vernot.span_id</code>（Claude 的工具 span）、<code>vernot.tool_use_id</code>，以及您傳入時的 <code>vernot.claude_session_id</code></td></tr>\n<tr><th scope=\"row\">Claude 的工具 span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、<code>vernot.receipt_id</code>、<code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">盡力而為的戳記</th><td>工具從不等待；每份收據都以工具 span 下一個已結束的 <code>vernot.receipt</code> span 送達</td></tr>\n<tr><th scope=\"row\">送往 VERNOT Cloud</th><td>盲戳記：金鑰 ID、一個 64 位元組摘要與簽章。不含 trace id，不含工具參數</td></tr>\n</tbody></table></div>",
- "body": "\n<h2>Claude 的追蹤現在顯示什麼</h2>\n<p>註冊 tracer provider 後，Anthropic SDK 會為每個請求發出 <code>anthropic.messages.create</code>，為其工具執行器執行的每個工具發出 <code>anthropic.custom_tool_use &lt;name&gt;</code>，並以 <code>gen_ai.tool.call.id</code> 記錄 tool use id。它會在 <code>traceparent</code> 標頭中把您的追蹤內容傳送給 API，因此開啟 API 追蹤時，Anthropic 自己為 Managed Agents 某一輪產生的 span 也會落在同一個追蹤中。這讓您的工程師知道執行了什麼。但若不信任您的追蹤儲存區，客戶、合作夥伴或稽核人員就沒有任何可以查核的東西。</p>\n\n<h2>一個包裝器，雙向連結</h2>\n<p class=\"note\">這些輔助函式已在 TypeScript 與 Python SDK 原始碼中，將隨下一個 SDK 版本發布。它們尚未上架 npm 或 PyPI；已發布的版本是 0.3.0。</p>\n<pre><code>import { Trail, Stamper, vernotClaudeTools } from &quot;@vernotprotocol/sdk&quot;;\n\nconst trail = new Trail(v, { stamper, stamp: &quot;required&quot; });\n\n// Messages API\nawait client.beta.messages.toolRunner({\n  model: &quot;claude-opus-5-5&quot;, max_tokens: 1024, messages,\n  tools: vernotClaudeTools([getWeather], trail),\n});\n\n// Managed Agents: the tools your code runs for a session\nconst tools = vernotClaudeTools([lookup], trail, {\n  sessionId: session.id,\n});\nfor await (const call of client.beta.sessions.events.toolRunner(\n  session.id, { tools },\n)) {}</code></pre>\n<p>兩個工具執行器都在其工具 span 為目前 span 時呼叫每個工具。包裝器在工具執行前把呼叫、執行後把結果簽入一條以雜湊串接的軌跡，並把該 span 的 trace id、span id 與 tool use id 放入簽章中繼資料。接著它在該 span 上設定 trail id、兩筆紀錄的雜湊與收據 ID。從 span 可以找到收據；從收據可以找到 span。</p>\n<p>使用 <code>stamp: \"required\"</code> 時，無法加蓋戳記的呼叫不會執行，執行器會告訴 Claude 工具執行失敗。採用盡力而為的戳記方式時，工具從不等待 VERNOT Cloud，Cloud 回應後，每份收據都以工具 span 下一個小的 <code>vernot.receipt</code> span 送達。</p>\n\n<h2>Python</h2>\n<pre><code>from vernot.anthropic import vernot_claude_tools, run_claude_tool_use</code></pre>\n<p>它為 <code>client.beta.messages.tool_runner</code> 與 <code>client.beta.sessions.events.tool_runner</code> 包裝 <code>@beta_tool</code> 與 <code>@beta_async_tool</code> 工具，並從 SDK 建立的 span 中讀取 tool use id。</p>\n\n<h2>我們如何測試</h2>\n<p>測試執行真實的 SDK 工具執行器——<code>@anthropic-ai/sdk</code> 1.22.0 與 <code>anthropic</code> 2.22.0——以及真實的 OpenTelemetry SDK，對接模擬的 Claude API 與模擬的 VERNOT Cloud。沒有呼叫任何模型。測試檢查每筆簽章紀錄中的 trace id 與 SDK 的工具 span 相符、收據 ID 位於該 span 上、送往 Claude 的下一個請求帶有同一追蹤中的 <code>traceparent</code>，以及送往 Cloud 的戳記是盲戳記且不含 trace id。</p>\n\n<h2>限制</h2>\n<ul>\n<li>span 不是證明。簽章紀錄及其收據才是；span 只是指向它們。</li>\n<li>只有您的程式碼執行的工具會被簽章。Claude 自己的訊息不由這個包裝器簽章。</li>\n<li>VERNOT 不會把任何工具參數或結果放到 span 上。若您開啟了 Anthropic 的內容模式，那是另一回事。</li>\n<li>在 Python 中，tool use id 來自正在記錄的 span，因此需要 <code>opentelemetry-sdk</code>；沒有它時，紀錄仍會簽章，但不含這些 ID。</li>\n</ul>\n<p>完整指南：<a href=\"/claude-opentelemetry.html#claude-api\">在 Claude 與 OpenTelemetry 中使用 VERNOT</a>。前一篇：<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">為什麼可觀測性日誌在爭議中站不住腳</a>。</p>\n<h2>與我們合作</h2>\n<p>正在開發支付、貨運或醫療領域的代理？我們為 2027 年第一季招募少數設計夥伴。前 3 位設計夥伴可免費進行試辦整合審查（通常為 $4,900），以換取回饋與一段簡短推薦語。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申請試辦</a>。</p>",
- "faq": [
-  [
-   "我需要在 Console 中開啟 Claude API 追蹤嗎？",
-   "不需要。包裝器使用您程序中 SDK 自己的工具 span。由組織管理員開啟的 API 追蹤，會把 Anthropic 的伺服器 span 加入同一個追蹤。"
-  ],
-  [
-   "它會為在 Anthropic 雲端執行的工具簽章嗎？",
-   "不會。它為您自己的程式碼執行的工具簽章：工具執行器的工具與 Managed Agents 的自訂工具。在 Anthropic 雲端執行的內建代理工具組與 MCP 工具並非由您的程式碼執行。"
-  ],
-  [
-   "trace id 會送到 VERNOT Cloud 嗎？",
-   "使用預設的盲戳記時不會。包裝器會拒絕 stamper 傳送完整訊息的軌跡，除非您設定 allowTraceIdsToCloud（Python 為 allow_trace_ids_to_cloud=True）。"
-  ],
-  [
-   "如果我自己撰寫迴圈呢？",
-   "runClaudeToolUse（Python 為 run_claude_tool_use）接收一個 tool_use 區塊或一個 agent.custom_tool_use 事件，在 execute_tool span 中執行您的函式，並回傳要送回的結果。"
-  ],
-  [
-   "我今天就能用嗎？",
-   "包裝器已在 SDK 原始碼中，將隨下一個版本發布；npm 與 PyPI 上的 0.3.0 還沒有它們。"
+  "src": "45a5ae5e73f2",
+  "title": "為 Claude 工具呼叫產生簽章收據，並連結到 Claude 的 OpenTelemetry 追蹤",
+  "seoTitle": "Claude API 與 Managed Agents 追蹤，搭配簽章的 VERNOT 收據",
+  "description": "Anthropic SDK 現在會為每個請求與每次工具執行發出 OpenTelemetry span。一個包裝器以 VERNOT 為每次 Claude 工具呼叫簽章，並把收據與 span 雙向連結。",
+  "summary": "Claude 的工具 span 現在會說明執行了什麼。每個 span 旁的簽章收據，讓無法讀取您追蹤的人也能看到這一點。",
+  "tldr": "<p>Anthropic SDK 可以為 Claude API 與 Managed Agents 工作階段發出 OpenTelemetry span，涵蓋它送出的每個請求與其工具執行器執行的每個工具，並把追蹤內容傳送給 API。<code>vernotClaudeTools</code>（Python 為 <code>vernot_claude_tools</code>）包裝您交給任一工具執行器的工具。每次呼叫與結果都以代理的金鑰簽章，工具 span 的 ID 寫入簽章，收據 ID 寫回工具 span。每個工具執行器只需一行；您的工具不需改動。</p>\n<div class=\"scroll\"><table>\n<thead><tr><th>位置</th><th>內容</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">每個已簽章的呼叫與結果內部</th><td><code>vernot.trace_id</code>、<code>vernot.span_id</code>（Claude 的工具 span）、<code>vernot.tool_use_id</code>，以及您傳入時的 <code>vernot.claude_session_id</code></td></tr>\n<tr><th scope=\"row\">Claude 的工具 span 上</th><td><code>vernot.trail_id</code>、<code>vernot.call_sha256</code>、<code>vernot.result_sha256</code>、<code>vernot.receipt_id</code>、<code>vernot.result_receipt_id</code></td></tr>\n<tr><th scope=\"row\">盡力而為的戳記</th><td>工具從不等待；每份收據都以工具 span 下一個已結束的 <code>vernot.receipt</code> span 送達</td></tr>\n<tr><th scope=\"row\">送往 VERNOT Cloud</th><td>盲戳記：金鑰 ID、一個 64 位元組摘要與簽章。不含 trace id，不含工具參數</td></tr>\n</tbody></table></div>",
+  "body": "\n<h2>Claude 的追蹤現在顯示什麼</h2>\n<p>註冊 tracer provider 後，Anthropic SDK 會為每個請求發出 <code>anthropic.messages.create</code>，為其工具執行器執行的每個工具發出 <code>anthropic.custom_tool_use &lt;name&gt;</code>，並以 <code>gen_ai.tool.call.id</code> 記錄 tool use id。它會在 <code>traceparent</code> 標頭中把您的追蹤內容傳送給 API，因此開啟 API 追蹤時，Anthropic 自己為 Managed Agents 某一輪產生的 span 也會落在同一個追蹤中。這讓您的工程師知道執行了什麼。但若不信任您的追蹤儲存區，客戶、合作夥伴或稽核人員就沒有任何可以查核的東西。</p>\n\n<h2>一個包裝器，雙向連結</h2>\n<p class=\"note\">這些輔助函式自 0.4.0 起已在 npm 與 PyPI 上的 TypeScript 和 Python SDK 中提供。</p>\n<pre><code>import { Trail, Stamper, vernotClaudeTools } from &quot;@vernotprotocol/sdk&quot;;\n\nconst trail = new Trail(v, { stamper, stamp: &quot;required&quot; });\n\n// Messages API\nawait client.beta.messages.toolRunner({\n  model: &quot;claude-opus-5-5&quot;, max_tokens: 1024, messages,\n  tools: vernotClaudeTools([getWeather], trail),\n});\n\n// Managed Agents: the tools your code runs for a session\nconst tools = vernotClaudeTools([lookup], trail, {\n  sessionId: session.id,\n});\nfor await (const call of client.beta.sessions.events.toolRunner(\n  session.id, { tools },\n)) {}</code></pre>\n<p>兩個工具執行器都在其工具 span 為目前 span 時呼叫每個工具。包裝器在工具執行前把呼叫、執行後把結果簽入一條以雜湊串接的軌跡，並把該 span 的 trace id、span id 與 tool use id 放入簽章中繼資料。接著它在該 span 上設定 trail id、兩筆紀錄的雜湊與收據 ID。從 span 可以找到收據；從收據可以找到 span。</p>\n<p>使用 <code>stamp: \"required\"</code> 時，無法加蓋戳記的呼叫不會執行，執行器會告訴 Claude 工具執行失敗。採用盡力而為的戳記方式時，工具從不等待 VERNOT Cloud，Cloud 回應後，每份收據都以工具 span 下一個小的 <code>vernot.receipt</code> span 送達。</p>\n\n<h2>Python</h2>\n<pre><code>from vernot.anthropic import vernot_claude_tools, run_claude_tool_use</code></pre>\n<p>它為 <code>client.beta.messages.tool_runner</code> 與 <code>client.beta.sessions.events.tool_runner</code> 包裝 <code>@beta_tool</code> 與 <code>@beta_async_tool</code> 工具，並從 SDK 建立的 span 中讀取 tool use id。</p>\n\n<h2>我們如何測試</h2>\n<p>測試執行真實的 SDK 工具執行器——<code>@anthropic-ai/sdk</code> 1.22.0 與 <code>anthropic</code> 2.22.0——以及真實的 OpenTelemetry SDK，對接模擬的 Claude API 與模擬的 VERNOT Cloud。沒有呼叫任何模型。測試檢查每筆簽章紀錄中的 trace id 與 SDK 的工具 span 相符、收據 ID 位於該 span 上、送往 Claude 的下一個請求帶有同一追蹤中的 <code>traceparent</code>，以及送往 Cloud 的戳記是盲戳記且不含 trace id。</p>\n\n<h2>限制</h2>\n<ul>\n<li>span 不是證明。簽章紀錄及其收據才是；span 只是指向它們。</li>\n<li>只有您的程式碼執行的工具會被簽章。Claude 自己的訊息不由這個包裝器簽章。</li>\n<li>VERNOT 不會把任何工具參數或結果放到 span 上。若您開啟了 Anthropic 的內容模式，那是另一回事。</li>\n<li>在 Python 中，tool use id 來自正在記錄的 span，因此需要 <code>opentelemetry-sdk</code>；沒有它時，紀錄仍會簽章，但不含這些 ID。</li>\n</ul>\n<p>完整指南：<a href=\"/claude-opentelemetry.html#claude-api\">在 Claude 與 OpenTelemetry 中使用 VERNOT</a>。前一篇：<a href=\"/blog/ai-agent-observability-logs-dispute-signed-receipts.html\">為什麼可觀測性日誌在爭議中站不住腳</a>。</p>\n<h2>與我們合作</h2>\n<p>正在開發支付、貨運或醫療領域的代理？我們為 2027 年第一季招募少數設計夥伴。前 3 位設計夥伴可免費進行試辦整合審查（通常為 $4,900），以換取回饋與一段簡短推薦語。<a href=\"https://cipherandrow.com/integration-review.html#pilots\">申請試辦</a>。</p>",
+  "faq": [
+    [
+      "我需要在 Console 中開啟 Claude API 追蹤嗎？",
+      "不需要。包裝器使用您程序中 SDK 自己的工具 span。由組織管理員開啟的 API 追蹤，會把 Anthropic 的伺服器 span 加入同一個追蹤。"
+    ],
+    [
+      "它會為在 Anthropic 雲端執行的工具簽章嗎？",
+      "不會。它為您自己的程式碼執行的工具簽章：工具執行器的工具與 Managed Agents 的自訂工具。在 Anthropic 雲端執行的內建代理工具組與 MCP 工具並非由您的程式碼執行。"
+    ],
+    [
+      "trace id 會送到 VERNOT Cloud 嗎？",
+      "使用預設的盲戳記時不會。包裝器會拒絕 stamper 傳送完整訊息的軌跡，除非您設定 allowTraceIdsToCloud（Python 為 allow_trace_ids_to_cloud=True）。"
+    ],
+    [
+      "如果我自己撰寫迴圈呢？",
+      "runClaudeToolUse（Python 為 run_claude_tool_use）接收一個 tool_use 區塊或一個 agent.custom_tool_use 事件，在 execute_tool span 中執行您的函式，並回傳要送回的結果。"
+    ],
+    [
+      "我今天就能用嗎？",
+      "是的。這些輔助函式在 npm 與 PyPI 上的 VERNOT 0.4.0 中。"
+    ]
   ]
- ]
 }

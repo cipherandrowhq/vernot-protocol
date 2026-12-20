@@ -8,13 +8,37 @@ import json
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 from vernot import (Stamper, Trail, Vernot, load_or_create_identity, load_trail, public_record,
                     register_agent_key, verify_trail)
 
 API_URL = os.environ.get("VERNOT_API_URL", "https://api.vernot.dev")
+# Every call below carries the API key, so it only goes over https (plain http only on this machine).
+_u = urlparse(API_URL)
+if not (_u.scheme == "https" or (_u.scheme == "http" and _u.hostname in ("localhost", "127.0.0.1", "::1"))):
+    sys.exit("VERNOT_API_URL must be https (http only for localhost). Unset it to use https://api.vernot.dev.")
 DASH_URL = os.environ.get("VERNOT_DASH_URL", "https://dash.vernot.dev/account/")
-API_KEY = os.environ.get("VERNOT_API_KEY", "")
+
+
+def saved_key() -> str:
+    """The key from the browser sign in (npx create-vernot-app): the key that --cloud saved for this
+    user outside the project, then .vernot/api-key in this folder. Your own key comes first, so a key
+    file in a repo you cloned cannot send your records to another account."""
+    env = os.environ
+    if env.get("VERNOT_CONFIG_DIR"):
+        user_dir = Path(env["VERNOT_CONFIG_DIR"])
+    elif sys.platform == "win32" and env.get("APPDATA"):
+        user_dir = Path(env["APPDATA"]) / "vernot"
+    else:
+        user_dir = Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "vernot"
+    for f in (user_dir / "api-key", Path.cwd() / ".vernot" / "api-key"):
+        if f.is_file() and f.read_text().strip():
+            return f.read_text().strip()
+    return ""
+
+
+API_KEY = os.environ.get("VERNOT_API_KEY") or saved_key()
 
 
 def short(s: str) -> str:
@@ -28,7 +52,9 @@ print(f"\n1. Agent key {me.alg}, key_id {short(me.key_id)}")
 # 2. Optional: with an API key, register the key once and stamp each record (hosted receipts).
 stamper = None
 if API_KEY:
-    reg = register_agent_key(API_URL, API_KEY, me, "quickstart-agent")
+    # Agent names are global across every VERNOT account, so each project gets its own: a fixed name
+    # would belong to whoever ran the starter first and fail for everyone else.
+    reg = register_agent_key(API_URL, API_KEY, me, f"quickstart-{me.key_id[:12]}")
     if reg["status"] == "failed":
         print(f"   Could not register the key: {reg['error']}" + (f"\n   {reg['next']}" if reg.get("next") else ""))
     else:
@@ -61,19 +87,24 @@ env["wire"] = base64.urlsafe_b64encode(bytes(wire)).decode().rstrip("=")
 bad = verify_trail(forged, [public_record(me)], require_sealed=True)
 print("4. Changed the amount 1200 to 9200 in a copy: " + ("NOT caught" if bad.ok else f"rejected, as it should be ({bad.problems[0]})"))
 
-# 6. Hosted receipt, when an API key was set.
-stamp = records[0].get("stamp")
-if stamp and stamp.get("status") == "stamped":
-    a = (stamp["receipt"] or {}).get("attestation", {})
-    results = a.get("results") or {}
-    failed = [k for k, v in results.items() if v != "pass"]
-    verdict = f"failed {', '.join(failed)}" if failed else f"all {len(results)} checks passed"
-    print(f"5. Stamped. Receipt #{a.get('log_index')}: {verdict} (saved in {path}).")
-    print(f"   Open it: {DASH_URL}#receipt={a.get('log_index')}")
-elif stamp:
-    print(f"5. Stamp {stamp.get('status')}: {stamp.get('reason') or ''}")
+# 6. Hosted receipts, when an API key was set: one per record (tool call, result, close).
+stamps = [r.get("stamp") for r in records if r.get("stamp")]
+stamped = [(s.get("receipt") or {}).get("attestation", {}) for s in stamps if s.get("status") == "stamped"]
+if stamped:
+    failed = [f"#{a.get('log_index')} {k}" for a in stamped for k, v in (a.get("results") or {}).items() if v != "pass"]
+    verdict = f"failed {', '.join(failed)}" if failed else "every check passed"
+    ids = ", ".join(f"#{a.get('log_index')}" for a in stamped)
+    print(f"5. Stamped {len(stamped)} of {len(records)} records. Receipts {ids}: {verdict} (saved in {path}).")
+    print(f"   Open the first: {DASH_URL}#receipt={stamped[0].get('log_index')}")
+    for s in stamps:
+        if s.get("status") != "stamped":
+            print(f"   Not stamped: {s.get('status')} {s.get('reason') or ''}")
+elif stamps:
+    print(f"5. Stamp {stamps[0].get('status')}: {stamps[0].get('reason') or ''}")
+elif API_KEY:
+    print("5. No hosted receipt: the API key is set, but the agent key was not registered (see step 1).")
 else:
-    print("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record.\n"
+    print("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n"
           "   Free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox")
 print("\nNext: https://vernot.dev/quickstart.html\n")
 sys.exit(0 if report.ok and not bad.ok else 1)

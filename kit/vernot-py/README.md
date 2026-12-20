@@ -146,6 +146,7 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | Claude Code, Cursor (local daemon) | `vernot hooks serve`, then HTTP hooks in `.claude/settings.json` / command hooks on `afterShellExecution`, `afterFileEdit` and `stop` in `.cursor/hooks.json` (see `vernot/hooks.py`; it never answers a permission) | built in |
 | LiteLLM (SDK or proxy) | `litellm.callbacks = [VernotLogger(v, path="llm-trail.jsonl")]` (signs each model call, any provider) | `vernot[litellm]` |
 | AutoGen AgentChat | `async for m in vernot_stream(agent.run_stream(task=...), trail): ...` | `vernot[autogen]` |
+| Twilio voice agents (ConversationRelay, Agent Connect) | `call = VernotLine(agent, approver).call(setup)`, then `call.tool("name", fn, approval=True)` (see `vernot/twilio.py`) | built in |
 | Any tool function | `@signed_tool(trail=trail)` on the function (Pydantic AI, smolagents, your own loop) | none |
 
 `trail` is `Trail(v, path="trail.jsonl")`. Imports: `vernot.adk`, `vernot.crewai`,

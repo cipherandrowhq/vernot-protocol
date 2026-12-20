@@ -1,5 +1,5 @@
 {
-  "src": "3f54f2c22f65",
+  "src": "44f6dc5858f4",
   "title": "Plus de limite de stockage pour le journal de reçus",
   "seoTitle": "Journal de reçus VERNOT Cloud : sans plafond de stockage, reçus conservés au moins 7 ans",
   "description": "Le journal de reçus de VERNOT Cloud n'a plus de plafond de stockage. Reçus et preuves restent valides, conservés au moins 7 ans. Un même message renvoyé sous 7 jours rend le même reçu, sans facturation.",
@@ -17,7 +17,7 @@
     ],
     [
       "Que se passe-t-il si j'envoie deux fois le même message ?",
-      "Sous 7 jours, vous récupérez le même reçu et rien n'est facturé. Passé ce délai, c'est un nouveau cachet."
+      "Sous 7 jours, vous récupérez le même reçu et rien n'est facturé. Passé ce délai, c'est un nouveau reçu."
     ]
   ]
 }

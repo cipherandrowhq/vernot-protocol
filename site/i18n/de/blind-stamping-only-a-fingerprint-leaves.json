@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Blind Stamping: eine Stempelzeit, ohne Ihre Nachricht zu senden",
   "seoTitle": "Blind Stamping für Nachrichten von KI-Agenten: nur ein Fingerabdruck verlässt Ihr Netz",
   "description": "Beim Blind Stamping verlassen nur eine Schlüssel-ID, ein 64-Byte-ML-DSA-Digest und die Signatur Ihr Netz. Was der Stempel weiterhin belegt und was er nicht prüfen kann.",
@@ -21,7 +21,7 @@
     ],
     [
       "Kostet Blind Stamping mehr?",
-      "Nein. Blinde und vollständige Stempel zählen in jedem Tarif gleich auf Ihr Stempelkontingent. Blind ist ab SDK 0.2.0 außerdem der Standard: Ein neues Konto nimmt nur blinde Stempel an, bis sein Inhaber vollständige Stempel einschaltet."
+      "Nein. Blinde und vollständige Belege zählen in jedem Tarif gleich auf Ihr Belegkontingent. Blind ist ab SDK 0.2.0 außerdem der Standard: Ein neues Konto nimmt nur blinde Belege an, bis sein Inhaber vollständige Belege einschaltet."
     ]
   ]
 }

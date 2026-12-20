@@ -38,6 +38,23 @@ const confirm = vernotConfirmTool(defineTool); // the model calls it after the c
 tac.onMessageReady(({ conversationId }) =>
   withCall(callFor(conversationId), () => runYourLlmLoop()));`;
 
+const PY = `from vernot import create_identity
+from vernot.twilio import VernotLine, cloud_stamper, is_relay_setup
+
+agent, approver = create_identity(), create_identity()
+stamper, note = cloud_stamper(agent, "my-voice-agent")  # reads VERNOT_API_KEY; none = signed, not stamped
+line = VernotLine(agent, approver, stamper=stamper)
+
+# In your ConversationRelay WebSocket handler, on the first ("setup") message:
+call = line.call(setup)  # the phone number becomes a one-way label
+transfer = call.tool("transfer_funds", do_transfer, approval=True)  # sync or async function
+lookup = call.tool("lookup_balance", do_lookup)
+
+# Your LLM loop calls transfer(args) or lookup(args). Each returns an Outcome.
+# When the caller clearly says yes: call.confirm()   (async tool: await call.confirm_async())
+# At hang-up:
+closed = call.close()  # sealed and checked; closed.report.ok says whether it checks out`;
+
 export const twilioGuide = {
   path: "twilio.html", side: true,
   title: "VERNOT for Twilio voice agents: a signed record of every call",
@@ -53,6 +70,10 @@ ${pre("npm install @vernotprotocol/twilio @vernotprotocol/sdk")}
 <h2 id="relay">ConversationRelay</h2>
 ${pre(RELAY)}
 <p>A tool marked <code>approval: true</code> is recorded and then waits. It runs only after <code>call.confirm()</code> signs an approval that names that one call. A trail where it ran without one fails the check.</p>
+<h2 id="python">Python</h2>
+${pre("pip install vernot")}
+${pre(PY)}
+<p>Same wire format and same names (snake_case) as the TypeScript package, so a record made in one language checks in the other. The Twilio Agent Connect adapter is TypeScript only for now; in Python, <code>with_call(call)</code> and <code>active_call()</code> find the active call from inside a tool loop.</p>
 <h2 id="tac">Twilio Agent Connect</h2>
 ${pre(TAC)}
 <p>Agent Connect runs a tool as <code>implementation(args)</code> and gives it no conversation id, so the active call is found through <code>withCall</code>. This covers LLM loops your own code runs. Tools that the model provider runs itself (GPT Live, OpenAI Realtime) are not covered yet.</p>

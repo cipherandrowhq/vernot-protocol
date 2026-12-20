@@ -24,7 +24,7 @@ Content-Type: application/json
 
 {
   "type": "${SITE.url}/errors.html#monthly_cap_reached",
-  "title": "Monthly stamp limit reached",
+  "title": "Monthly receipt limit reached",
   "status": 402,
   "error": "monthly_cap_reached",
   "message": "Monthly limit reached. Raise it in the dashboard. Signing and verifying still work.",

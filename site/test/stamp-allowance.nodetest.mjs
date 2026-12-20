@@ -10,6 +10,9 @@ const ROOT = new URL("../../../", import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), "utf8");
 const num = (text, re) => Number(text.match(re)[1].replace(/[_,]/g, ""));
 const codeThere = existsSync(new URL("src/vernot/portal/sandbox.ts", ROOT)) && existsSync(new URL("src/vernot/usage.ts", ROOT));
+// The numbers live in one file that the worker and both sites read (src/vernot/portal/cloud-terms.json).
+// Read only with the Cloud source: the open repo has the site at another depth and skips both tests.
+const TERMS = codeThere ? JSON.parse(read("src/vernot/portal/cloud-terms.json")) : null;
 
 // English sources that state the sandbox numbers by hand. Translations copy them, so fix them here first.
 const FILES = [
@@ -27,24 +30,28 @@ const FILES = [
 const chunks = (path, text) => path.endsWith(".md")
   ? text.split(/\n\s*\n|\n(?=\s*[-*] )|\n(?=\d+\. )/).map(s => s.replace(/\s+/g, " "))
   : text.split("\n");
-const AMOUNT = /(\d[\d,]*) (?:free )?(?:test )?(?:stamps )?a month/gi;
+const AMOUNT = /(\d[\d,]*) (?:free )?(?:test )?(?:stamps |receipts )?a month/gi;
 const RATE = /(\d[\d,]*) (?:stamps |messages )?a minute/gi;
 
 test("site prices match the billing code", { skip: !codeThere && "no Cloud source" }, () => {
-  const usage = read("src/vernot/usage.ts");
-  assert.equal(num(read("site/vernot/content/site.mjs"), /free: ([\d_]+),/), num(usage, /free: ([\d_]+),/));
+  // Both read the free plan from cloud-terms.json, so they cannot drift.
+  assert.match(read("src/vernot/usage.ts"), /free: TERMS\.free_plan\.stamps_a_month/);
+  assert.match(read("site/vernot/content/site.mjs"), /free: TERMS\.free_plan\.stamps_a_month/);
+  assert.match(read("site/cipherandrow/content/site.mjs"), /free: TERMS\.free_plan\.stamps_a_month/);
 });
 
 test("every sandbox allowance matches sandbox.ts and says how long it lasts", { skip: !codeThere && "no Cloud source" }, () => {
   const ts = read("src/vernot/portal/sandbox.ts");
-  const k = name => num(ts, new RegExp(`export const ${name} = ([\\d_]+)`));
-  const [stamps, rate, days] = [k("SANDBOX_STAMPS"), k("SANDBOX_RATE"), k("SANDBOX_DAYS")];
-  const free = num(read("src/vernot/usage.ts"), /free: ([\d_]+),/);
+  for (const k of ["stamps_a_month", "per_minute", "days"]) assert.match(ts, new RegExp(`TERMS\\.sandbox\\.${k}`), `sandbox.ts reads ${k} from cloud-terms.json`);
+  const [stamps, rate, days] = [TERMS.sandbox.stamps_a_month, TERMS.sandbox.per_minute, TERMS.sandbox.days];
+  const free = TERMS.free_plan.stamps_a_month;
   const bad = [];
   let seen = 0;
   for (const f of FILES) {
     for (const c of chunks(f, read(f))) {
       if (!/sandbox/i.test(c)) continue;
+      // Built from cloud-terms.json: right by construction, as long as it also says how long it lasts.
+      if (/TERMS\.sandbox\.stamps_a_month/.test(c)) { seen++; if (!/TERMS\.sandbox\.days/.test(c)) bad.push(`${f}: sandbox allowance without its days: ${c.trim().slice(0, 160)}`); continue; }
       const amounts = [...c.matchAll(AMOUNT)].map(m => Number(m[1].replace(/,/g, "")));
       const sandboxAmounts = amounts.filter(a => a !== free || !/free (plan|tier)/i.test(c));
       if (!sandboxAmounts.length) continue;
@@ -56,7 +63,6 @@ test("every sandbox allowance matches sandbox.ts and says how long it lasts", { 
   }
   assert.ok(seen >= FILES.length, `expected a sandbox allowance in each file, found ${seen}`);
   // cipherandrow.com's sandbox guide builds its copy from this object.
-  const sbx = read("site/cipherandrow/content/guides-more.mjs");
-  assert.deepEqual([num(sbx, /SBX = \{ stamps: ([\d_]+)/), num(sbx, /days: ([\d_]+), perMinute/), num(sbx, /perMinute: ([\d_]+) \}/)], [stamps, days, rate]);
+  assert.match(read("site/cipherandrow/content/guides-more.mjs"), /SBX = \{ stamps: SANDBOX\.stamps, days: SANDBOX\.days, perMinute: SANDBOX\.rate \}/);
   assert.deepEqual(bad, []);
 });

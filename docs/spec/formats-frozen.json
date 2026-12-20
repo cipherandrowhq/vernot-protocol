@@ -39,6 +39,7 @@
     "vernot-bqe-v4",
     "vernot-bqe-v5",
     "vernot-checkpoint-v1",
+    "vernot-grant-revocation-v1",
     "vernot-grant-v1",
     "vernot-nb-v1",
     "vernot-nq-v2",
@@ -83,6 +84,7 @@
     "vernot-nq-v10"
   ],
   "service_contexts": [
+    "vernot-grant-status-v1",
     "vernot-registry-v1",
     "vernot-xwing-pop-v1"
   ]

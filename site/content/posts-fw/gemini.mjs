@@ -1,7 +1,6 @@
 // Claims follow src/vernot/wrap/gemini.ts, kit/vernot-py/vernot/gemini.py and their tests
 // src/vernot/__tests__/gemini.node-test.ts and kit/vernot-py/tests/test_gemini.py.
-import { SITE } from "../site.mjs";
-import { d, pre, post, PILOT, NEXT_RELEASE, rows } from "./_shared.mjs";
+import { d, pre, post, PILOT, IN_040, rows } from "./_shared.mjs";
 
 const PY = `from google import genai
 from google.genai import types
@@ -72,11 +71,11 @@ ${rows(ROWS)}`,
     ["Does Gemini see different tools?", "No. In Python the wrapper keeps the function's name, docstring, signature and annotations, and our tests check that the SDK sends the same function declarations as for the bare function."],
     ["Where do the spans come from?", "The SDK makes none. The wrapper starts an execute_tool span under your current span when OpenTelemetry is set up. In Python, if Google's OpenTelemetry instrumentation for the SDK is on, the wrapper uses its execute_tool span instead of making a second one."],
     ["Do the trace ids reach VERNOT Cloud?", "Not with blind stamps, the default. A trail whose stamper sends full messages is refused unless you set allowTraceIdsToCloud (Python allow_trace_ids_to_cloud=True)."],
-    ["Can I use this today?", `The wrappers are in the SDK source and ship in the next release; ${SITE.sdkPublished} on npm and PyPI does not have them yet.`],
+    ["Can I use this today?", `Yes. The helpers are in VERNOT 0.4.0 on npm and PyPI. Install: <code>npm i @vernotprotocol/sdk</code> or <code>pip install "vernot[gemini]"</code>.`],
   ],
   body: `
 <h2>Python</h2>
-${NEXT_RELEASE}
+${IN_040}
 ${pre(PY)}
 <p><code>v</code> is your <code>Vernot</code> and <code>stamper</code> your <code>Stamper</code>. Async functions work with <code>client.aio</code>; plain functions run there in a worker thread and keep your span. Entries that are not functions, such as a <code>types.Tool</code> for Google Search, pass through unchanged.</p>
 <p>The SDK passes no call id to your function, so the wrapper pairs a call with its result under its own key: the function name and a counter. In the signed trail the result names its call, so the pairing is checkable.</p>

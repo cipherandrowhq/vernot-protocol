@@ -1,5 +1,5 @@
 {
-  "src": "ec25c5778cd9",
+  "src": "2b0f916bc0fe",
   "title": "Carimbo cego: um horário de carimbo sem enviar a sua mensagem",
   "seoTitle": "Carimbo cego para mensagens de agentes de IA: só uma impressão digital sai da sua rede",
   "description": "Com o carimbo cego, apenas um id de chave, um digest ML-DSA de 64 bytes e a assinatura saem da sua rede. O que o carimbo ainda prova e o que ele não consegue verificar.",
@@ -21,7 +21,7 @@
     ],
     [
       "O carimbo cego custa mais?",
-      "Não. Os carimbos cegos e completos contam igualmente para a sua cota de carimbos, em todos os planos. O modo cego também é o padrão a partir do SDK 0.2.0: uma conta nova aceita apenas carimbos cegos até que o proprietário ative os carimbos completos."
+      "Não. Os recibos cegos e completos contam igualmente para a sua cota de recibos, em todos os planos. O modo cego também é o padrão a partir do SDK 0.2.0: uma conta nova aceita apenas recibos cegos até que o proprietário ative os recibos completos."
     ]
   ]
 }

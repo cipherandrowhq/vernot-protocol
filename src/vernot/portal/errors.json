@@ -9,6 +9,11 @@
   "title": "The body is not valid JSON",
   "next": "Send a JSON object with Content-Type: application/json."
  },
+ "challenge_failed": {
+  "status": 400,
+  "title": "The anti-abuse check did not pass",
+  "next": "Complete the check on the sign in form, then send it again."
+ },
  "terms_required": {
   "status": 400,
   "title": "Terms not accepted",
@@ -51,7 +56,7 @@
  },
  "monthly_cap_reached": {
   "status": 402,
-  "title": "Monthly stamp limit reached",
+  "title": "Monthly receipt limit reached",
   "next": "Raise the monthly limit or move to pay as you go in the dashboard. Signing and verifying still work; stamps resume on the 1st."
  },
  "enterprise_feature": {
