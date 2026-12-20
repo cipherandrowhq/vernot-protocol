@@ -19,6 +19,21 @@
   "title": "Terms not accepted",
   "next": "A person on the account must accept the DPA and SLA in the dashboard. Agents cannot accept terms."
  },
+ "invalid_idempotency_key": {
+  "status": 400,
+  "title": "Idempotency-Key not valid",
+  "next": "Send 1 to 255 printable ASCII characters with no spaces, or leave the header out."
+ },
+ "batch_size": {
+  "status": 400,
+  "title": "Batch size out of range",
+  "next": "Send between 1 and the number in max wires in one request."
+ },
+ "invalid_report": {
+  "status": 400,
+  "title": "Report not valid",
+  "next": "Send the JSON report that gateway.mjs doctor prints with --json."
+ },
  "not_signed_in": {
   "status": 401,
   "title": "Not signed in",
@@ -49,6 +64,11 @@
   "title": "Authenticator code needed",
   "next": "Enter the 6 digit code from your authenticator app."
  },
+ "missing_api_key": {
+  "status": 401,
+  "title": "API key missing",
+  "next": "Send your key as Authorization: Bearer vn_live_... or in the X-API-Key header. Make one in the dashboard under API keys."
+ },
  "payment_required": {
   "status": 402,
   "title": "Payment needed",
@@ -63,6 +83,11 @@
   "status": 402,
   "title": "Part of Enterprise",
   "next": "Compliance exports are part of Enterprise. An owner can order it in the dashboard under Enterprise, or write to sales@cipherandrow.com."
+ },
+ "payment_overdue": {
+  "status": 402,
+  "title": "Payment overdue: stamps paused",
+  "next": "A payment has been overdue for more than 7 days. Update your card in Manage billing; stamps resume once it is paid. Signing and verifying still work."
  },
  "forbidden": {
   "status": 403,
@@ -89,11 +114,6 @@
   "title": "Sandbox ended",
   "next": "Write to support@vernot.dev to extend it. Signing and verifying still work."
  },
- "payment_overdue": {
-  "status": 402,
-  "title": "Payment overdue: stamps paused",
-  "next": "A payment has been overdue for more than 7 days. Update your card in Manage billing; stamps resume once it is paid. Signing and verifying still work."
- },
  "account_paused": {
   "status": 403,
   "title": "Stamps paused on this account",
@@ -118,6 +138,26 @@
   "status": 403,
   "title": "Missing X-Vernot-Portal header",
   "next": "Send X-Vernot-Portal: 1 on every write."
+ },
+ "key_disabled": {
+  "status": 403,
+  "title": "API key disabled",
+  "next": "Make a new key in the dashboard under API keys, or ask an account owner to turn this one back on."
+ },
+ "ip_not_allowed": {
+  "status": 403,
+  "title": "Request IP not allowed for this key",
+  "next": "Call from an IP on the key's allowlist, or change the allowlist in the dashboard under API keys."
+ },
+ "scope_required": {
+  "status": 403,
+  "title": "API key lacks the scope",
+  "next": "Make a key with the scope named in scope (keys or admin) in the dashboard under API keys."
+ },
+ "account_suspended": {
+  "status": 403,
+  "title": "Account suspended",
+  "next": "Write to support@vernot.dev to appeal. The dashboard still works so you can see why."
  },
  "not_found": {
   "status": 404,
@@ -149,10 +189,40 @@
   "title": "Overage is not available",
   "next": "Move to pay as you go first. Overage is off until Vernot Cloud opens."
  },
+ "idempotency_key_reused": {
+  "status": 409,
+  "title": "Idempotency-Key already used",
+  "next": "Use a new Idempotency-Key for a new message. Nothing was stamped or billed."
+ },
+ "gone": {
+  "status": 410,
+  "title": "Gone",
+  "next": "This no longer exists. Make a new one."
+ },
  "payload_too_large": {
   "status": 413,
   "title": "Body too large",
   "next": "Send a smaller body."
+ },
+ "report_too_large": {
+  "status": 413,
+  "title": "Report too large",
+  "next": "Send a smaller report. The limit is in message."
+ },
+ "unsupported_media_type": {
+  "status": 415,
+  "title": "Content type not supported",
+  "next": "Send Content-Type: application/json, or application/octet-stream for raw wire bytes."
+ },
+ "stamp_rule": {
+  "status": 422,
+  "title": "Refused by your stamp rules",
+  "next": "Change the message to meet the rule named in rule, or change your stamp rules in the dashboard."
+ },
+ "stamp_rejected": {
+  "status": 422,
+  "title": "Message not stamped",
+  "next": "Read reject_reason, fix the signed message and send it again. Nothing was billed."
  },
  "rate_limited": {
   "status": 429,
@@ -170,6 +240,24 @@
   "status": 429,
   "title": "Registry limit reached",
   "next": "Revoke keys you no longer use, rotate keys on an agent name you already have, or ask support@vernot.dev to raise the limit."
+ },
+ "stamp_rule_rate": {
+  "status": 429,
+  "title": "Signer key over your stamp rule rate",
+  "next": "Wait the seconds in Retry-After, or raise per_key_per_minute in your stamp rules.",
+  "retry": true
+ },
+ "doctor_rate_limited": {
+  "status": 429,
+  "title": "Too many self check reports",
+  "next": "Wait the seconds in Retry-After, then send the report again.",
+  "retry": true
+ },
+ "watch_limit": {
+  "status": 429,
+  "title": "Daily watch limit reached",
+  "next": "Wait until resets_at, or move to a plan with more watch calls.",
+  "retry": true
  },
  "internal_error": {
   "status": 500,
@@ -198,6 +286,18 @@
   "status": 503,
   "title": "Service busy",
   "next": "Retry in a second.",
+  "retry": true
+ },
+ "key_service_unavailable": {
+  "status": 503,
+  "title": "Key service unavailable",
+  "next": "Retry after the seconds in Retry-After.",
+  "retry": true
+ },
+ "registry_signing_unavailable": {
+  "status": 503,
+  "title": "Registry signing unavailable",
+  "next": "Retry after the seconds in Retry-After.",
   "retry": true
  }
 }

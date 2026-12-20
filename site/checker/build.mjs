@@ -24,6 +24,8 @@ const BUNDLES = [
   ["testevent-entry.ts", "testevent.js", "VernotTestEvent", "VERNOT dashboard test event"],
   // The receipt link page (Cloud) stays in the private source until it ships; the open repo has no link-entry.ts.
   ...(existsSync(join(HERE, "link-entry.ts")) ? [["link-entry.ts", "receipt-link.js", "VernotLink", "VERNOT receipt link"]] : []),
+  // The dashboard's Partner access signer is VERNOT Cloud: the open repo has no access-entry.ts either.
+  ...(existsSync(join(HERE, "access-entry.ts")) ? [["access-entry.ts", "partner-access.js", "VernotAccess", "VERNOT Cloud Partner access signer"]] : []),
 ];
 const tmp = CHECK ? mkdtempSync(join(tmpdir(), "vernot-checker-")) : null;
 let stale = 0;

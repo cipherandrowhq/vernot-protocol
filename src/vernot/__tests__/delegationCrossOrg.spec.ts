@@ -54,15 +54,18 @@ describe("grant revocation across companies (spec 12.8.1)", () => {
     expect(await verifyDelegation([extra], bot.keyId, po(1), { ...base, grantStatus: () => "active" })).toMatchObject({ ok: false, reason: "delegation_caveat_unknown" });
   });
 
-  it("a revocation is signed by the issuer and nobody else", async () => {
-    const { alice, bot, resolver } = await cast();
+  it("a revocation is signed by the issuer, or by another key of the same owner", async () => {
+    const { alice, bot, vendor, resolver } = await cast();
     const g = await issueGrant(alice, { subject: bot.keyId, scope: ["*"], now: clock() });
     const rev = await revokeGrant(alice, g, { reason: "agent misbehaved", now: clock(5) });
     expect(rev).toMatchObject({ vernot_grant_revocation: 1, issuer: alice.keyId, grant_id: g.id });
     expect(JSON.stringify(rev)).not.toContain("misbehaved");
     expect(await verifyGrantRevocation(rev, resolver)).toMatchObject({ ok: true });
-    await expect(revokeGrant(bot, g)).rejects.toThrow(/issuer/);
-    // The bot signs a revocation that claims to be Alice's: the signature fails.
+    // Another Acme key may revoke Alice's grant; it is named in revoked_by.
+    expect(await verifyGrantRevocation(await revokeGrant(bot, g), resolver)).toMatchObject({ ok: true });
+    // VendorCorp's key may not, even when it names Alice as the issuer.
+    expect(await verifyGrantRevocation(await revokeGrant(vendor, g), resolver)).toMatchObject({ ok: false, reason: "not_same_owner" });
+    // The bot signs a revocation that claims to be Alice's own: the signature fails.
     const forged = { ...(await revokeGrant(bot, g.id)), issuer: alice.keyId };
     expect(await verifyGrantRevocation(forged, resolver)).toMatchObject({ ok: false, reason: "bad_signature" });
     expect(await verifyGrantRevocation({ ...rev, extra: 1 }, resolver)).toMatchObject({ ok: false, reason: "invalid" });

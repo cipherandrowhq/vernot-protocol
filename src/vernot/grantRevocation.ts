@@ -36,9 +36,14 @@ const okId = (v: unknown): v is string => typeof v === "string" && v.length >= 1
 /** What the grant's issuer signs. */
 export interface GrantRevocation {
   vernot_grant_revocation: 1;
-  /** key_id of the grant's issuer: the only key whose revocation counts. */
+  /** key_id of the grant's issuer. */
   issuer: string;
   grant_id: string;
+  /**
+   * key_id that signed, when it is not the issuer: another key the registry lists under the same owner,
+   * not revoked (spec 12.8.1). Lets a teammate stop an agent when the person who allowed it is away.
+   */
+  revoked_by?: string;
   /** The issuer's own time. The registry's time of record is what status answers carry. */
   signed_at: string;
   /** SHA-256 (hex) of a note on why. The note itself is never sent. */
@@ -65,27 +70,30 @@ const revocationBytes = (r: Omit<GrantRevocation, "sig">) => {
 };
 
 /** Signs a revocation of `grant` (or a grant id) with its issuer's identity. */
-export async function revokeGrant(issuer: VernotIdentity, grant: DelegationGrant | string, p: { reason?: string; now?: () => number } = {}): Promise<GrantRevocation> {
+export async function revokeGrant(signer: VernotIdentity, grant: DelegationGrant | string, p: { reason?: string; now?: () => number; issuer?: string } = {}): Promise<GrantRevocation> {
   const g = typeof grant === "string" ? null : grant;
-  if (g && g.issuer !== issuer.keyId) throw new TypeError("revokeGrant: only the grant's issuer can revoke it");
+  const issuer = g ? g.issuer : (p.issuer ?? signer.keyId);
+  if (p.issuer !== undefined && g && p.issuer !== g.issuer) throw new TypeError("revokeGrant: issuer does not match the grant");
   const body: Omit<GrantRevocation, "sig"> = {
     vernot_grant_revocation: 1,
-    issuer: issuer.keyId,
+    issuer,
     grant_id: g ? g.id : (grant as string),
+    ...(issuer !== signer.keyId ? { revoked_by: signer.keyId } : {}),
     signed_at: new Date((p.now ?? Date.now)()).toISOString(),
     ...(p.reason !== undefined ? { reason_sha256: bytesToHex(sha256(te.encode(p.reason))) } : {}),
   };
   if (revocationShapeProblem({ ...body, sig: "" })) throw new TypeError(`revokeGrant: ${revocationShapeProblem({ ...body, sig: "" })}`);
-  return { ...body, sig: b64url(await signWithContext(issuer, revocationBytes(body), GRANT_REVOCATION_CONTEXT)) };
+  return { ...body, sig: b64url(await signWithContext(signer, revocationBytes(body), GRANT_REVOCATION_CONTEXT)) };
 }
 
 export function revocationShapeProblem(v: unknown): string | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return "not an object";
   const o = v as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!["vernot_grant_revocation", "issuer", "grant_id", "signed_at", "reason_sha256", "sig"].includes(k)) return `unknown field ${k}`;
+  for (const k of Object.keys(o)) if (!["vernot_grant_revocation", "issuer", "grant_id", "revoked_by", "signed_at", "reason_sha256", "sig"].includes(k)) return `unknown field ${k}`;
   if (o.vernot_grant_revocation !== 1) return "vernot_grant_revocation must be 1";
   if (typeof o.issuer !== "string" || !HEX64.test(o.issuer)) return "bad issuer";
   if (!okId(o.grant_id)) return "bad grant_id";
+  if (o.revoked_by !== undefined && (typeof o.revoked_by !== "string" || !HEX64.test(o.revoked_by) || o.revoked_by === o.issuer)) return "bad revoked_by";
   if (!okTs(o.signed_at)) return "bad signed_at";
   if (o.reason_sha256 !== undefined && (typeof o.reason_sha256 !== "string" || !HEX64.test(o.reason_sha256))) return "bad reason_sha256";
   if (typeof o.sig !== "string" || o.sig.length > 8192) return "bad sig";
@@ -94,18 +102,28 @@ export function revocationShapeProblem(v: unknown): string | null {
 
 /**
  * Checks a revocation: well formed, the issuer key resolves to a record that is really that key,
- * and the signature verifies. The key's status does not matter: revoking only takes authority
- * away, and a grant from a revoked key is refused anyway.
+ * and the signature verifies. The issuer key's status does not matter: revoking only takes authority
+ * away, and a grant from a revoked key is refused anyway. When `revoked_by` is set, that key signed:
+ * it must resolve, list the same owner as the issuer, and not be revoked.
  */
 export async function verifyGrantRevocation(v: unknown, resolver: KeyResolver):
-  Promise<{ ok: true; revocation: GrantRevocation; record: KeyRecord } | { ok: false; reason: "invalid" | "unknown_key" | "bad_signature" | "unavailable"; detail?: string }> {
+  Promise<{ ok: true; revocation: GrantRevocation; record: KeyRecord } | { ok: false; reason: "invalid" | "unknown_key" | "bad_signature" | "not_same_owner" | "unavailable"; detail?: string }> {
   const problem = revocationShapeProblem(v);
   if (problem) return { ok: false, reason: "invalid", detail: problem };
   const r = v as GrantRevocation;
   const rec = await resolveKey(resolver, r.issuer);
   if (rec === "unavailable") return { ok: false, reason: "unavailable" };
   if (!rec || rec.key_id !== r.issuer || bytesToHex(sha256(rec.public_key)) !== r.issuer) return { ok: false, reason: "unknown_key" };
-  if (!verifyWithContext(rec, r.sig, revocationBytes(r), GRANT_REVOCATION_CONTEXT)) return { ok: false, reason: "bad_signature" };
+  let by = rec;
+  if (r.revoked_by !== undefined) {
+    const t = await resolveKey(resolver, r.revoked_by);
+    if (t === "unavailable") return { ok: false, reason: "unavailable" };
+    if (!t || t.key_id !== r.revoked_by || bytesToHex(sha256(t.public_key)) !== r.revoked_by) return { ok: false, reason: "unknown_key", detail: "revoked_by" };
+    if (t.revoked_at) return { ok: false, reason: "unknown_key", detail: "revoked_by key is revoked" };
+    if (!t.owner || t.owner !== rec.owner) return { ok: false, reason: "not_same_owner" };
+    by = t;
+  }
+  if (!verifyWithContext(by, r.sig, revocationBytes(r), GRANT_REVOCATION_CONTEXT)) return { ok: false, reason: "bad_signature" };
   return { ok: true, revocation: r, record: rec };
 }
 

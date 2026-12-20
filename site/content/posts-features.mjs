@@ -120,4 +120,51 @@ await mcpServer.connect(withVernot(transport, {
 <p>It proves that the issuer key signed the grant and that the message stayed inside it. It does not prove that a person approved the action, that the person meant it, or that their key was not stolen. Tying a key to a person, and protecting that key, happens outside VERNOT.</p>
 <p><a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
+{
+  slug: "revoke-a-delegation-grant-before-it-expires",
+  title: "Revoke an agent's delegation grant before it expires",
+  seoTitle: "Revoke an AI agent's delegation grant mid-task, across companies, without rotating keys",
+  description: "How the issuer of a delegation grant ends it early: one signed revocation, a registry status other companies check before acting, and what a receiver does when the registry is down.",
+  summary: "Short grants end themselves. For the rest, the issuer signs a revocation and every receiver that checks the registry refuses the agent's next request.",
+  date: d,
+  tldr: `<p>A delegation grant ends at its expiry, at most 7 days after it starts. To end one sooner, its issuer signs a revocation and posts it to the VERNOT registry. Receivers in any company ask the registry for the grant's status before they act, so the agent's own key and its other grants keep working. It is a draft part of the spec (section 12.8.1). It stops requests that go through a receiver that checks; it does not undo what the agent already did.</p>`,
+  faq: [
+    ["Do I have to rotate the agent's key to revoke a grant?", "No. A revocation names one grant, by its issuer and id. The agent's key and every other grant stay as they are. To end everything a key issued at once, revoke the key."],
+    ["What if the registry cannot be reached?", "A receiver configured with a status source fails closed: it refuses the action. A receiver with no status source relies on the expiry alone, so keep grants short."],
+    ["Does revoking cost anything?", "No. Posting a revocation needs no API key and is never charged. Each issuer key can record up to 1,000 new revocations in 24 hours."],
+  ],
+  body: `
+<h2>Why a short grant is not always short enough</h2>
+<p>A <a href="/blog/delegation-grants-signed-limits-for-agents.html">delegation grant</a> lasts at most 7 days, and an hour or less is the intended use. If an agent starts doing something wrong in minute ten, you want to stop it now, in every company that deals with it, without breaking the agent's other work.</p>
+
+<h2>How revocation works</h2>
+<ol>
+<li>The issuer signs a revocation: its key id, the grant id, a time and an optional hash of a note. The grant's issuer signs it, or another registered key of the same owner, so a teammate can stop an agent when the person who allowed it is away.</li>
+<li>It posts the revocation to the registry. No API key is needed and it is never charged. The issuer key must be registered, and the first accepted revocation of a grant is final. The recorded time is the registry's own.</li>
+<li>Before acting on a message, a receiver asks the registry for the status of each grant in the chain. The answer is signed by the registry key the receiver has pinned. A revoked answer is permanent. An active answer is only good for 5 minutes at most.</li>
+<li>A grant with the <code>live_status</code> caveat makes the check mandatory, and needs an answer issued no more than 5 seconds earlier. Use it for grants that move money or cannot be undone.</li>
+</ol>
+
+<h2>In code</h2>
+<pre><code>import { revokeGrant, registryGrantStatus, verifyDelegation } from "@vernotprotocol/sdk";
+
+// Issuer: end one grant now.
+const revocation = await revokeGrant(owner, grant, { reason: "agent loop" });
+await fetch("https://api.vernot.dev/api/vernot/grant-revocations", {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(revocation) });
+
+// Receiver: ask the registry before acting. registryPublicKey is the pinned registry key.
+const grantStatus = registryGrantStatus({ baseUrl: "https://api.vernot.dev", registryPublicKey });
+const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pay_invoice", args },
+  { resolver, trustedRoots: [owner.keyId], grantStatus });
+// result.reason is "delegation_revoked" once the registry has the revocation.</code></pre>
+
+<h2>What it does not do</h2>
+<ul>
+<li>It cannot recall a message already sent, or undo an action a receiver already took.</li>
+<li>It only reaches receivers that check status. A receiver without a status source sees the grant until it expires.</li>
+<li>A registry that is down makes a checking receiver refuse, not accept.</li>
+<li>It is a draft, so the details may change before 1.0.</li>
+</ul>`,
+},
 ];

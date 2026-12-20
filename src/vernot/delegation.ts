@@ -73,10 +73,13 @@ export type GrantStatus = "active" | "revoked" | "unavailable";
  */
 export type GrantStatusCheck = (issuer: string, grantId: string, opts: { fresh: boolean }) => GrantStatus | Promise<GrantStatus>;
 
-/** One use to record for a `once` or `budget` caveat. `key` is ledgerKey(grant, caveat index). */
+/**
+ * One use to record for a `once` or `budget` caveat. `key` is ledgerKey(grant, caveat index).
+ * `grant` and `caveat` name where it came from, for use reports (spec 12.8.3); a ledger keys on `key` alone.
+ */
 export type LedgerEntry =
-  | { key: string; kind: "once"; expiresAt: number }
-  | { key: string; kind: "budget"; limit: number; amount: number; expiresAt: number };
+  | { key: string; kind: "once"; expiresAt: number; grant?: { issuer: string; id: string }; caveat?: number }
+  | { key: string; kind: "budget"; limit: number; amount: number; expiresAt: number; grant?: { issuer: string; id: string }; caveat?: number };
 
 /**
  * Receiver state for `once` and `budget` caveats (spec 12.8.2). reserve() must be atomic: either
@@ -85,6 +88,8 @@ export type LedgerEntry =
  */
 export interface GrantLedger {
   reserve(entries: LedgerEntry[]): "ok" | "exhausted" | "unavailable" | Promise<"ok" | "exhausted" | "unavailable">;
+  /** Optional: what is recorded under `key` (0 when nothing is). For use reports (spec 12.8.3). */
+  used?(key: string): number | Promise<number>;
 }
 
 export interface DelegationCheckOptions {
@@ -298,13 +303,14 @@ async function statefulEntry(g: DelegationGrant, j: number, a: DelegatedAction):
   const c = g.caveats[j] as Record<string, unknown>;
   const expiresAt = Date.parse(g.expires_at);
   if (c.type === "live_status") return Object.keys(c).length === 1 ? "live" : "unknown";
-  if (c.type === "once") return Object.keys(c).length === 1 ? { key: await ledgerKey(g, j), kind: "once", expiresAt } : "unknown";
+  const from = { grant: { issuer: g.issuer, id: g.id }, caveat: j };
+  if (c.type === "once") return Object.keys(c).length === 1 ? { key: await ledgerKey(g, j), kind: "once", expiresAt, ...from } : "unknown";
   // budget
   const f = c.field, lim = c.value;
   if (typeof f !== "string" || typeof lim !== "number" || !Number.isFinite(lim) || lim < 0) return "unknown";
   const v = pointer(a.args, f);
   if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > lim) return "fail";
-  return { key: await ledgerKey(g, j), kind: "budget", limit: lim, amount: v, expiresAt };
+  return { key: await ledgerKey(g, j), kind: "budget", limit: lim, amount: v, expiresAt, ...from };
 }
 
 /**
@@ -312,19 +318,23 @@ async function statefulEntry(g: DelegationGrant, j: number, a: DelegatedAction):
  * `now` drops entries whose grant has ended.
  */
 export class MemoryGrantLedger implements GrantLedger {
-  private used = new Map<string, { total: number; expiresAt: number }>();
+  private counts = new Map<string, { total: number; expiresAt: number }>();
   constructor(private now: () => number = Date.now) {}
   reserve(entries: LedgerEntry[]): "ok" | "exhausted" {
     const t = this.now();
-    for (const [k, v] of this.used) if (v.expiresAt <= t) this.used.delete(k);
+    for (const [k, v] of this.counts) if (v.expiresAt <= t) this.counts.delete(k);
     const next = new Map<string, number>();
     for (const e of entries) {
-      const cur = next.get(e.key) ?? this.used.get(e.key)?.total ?? 0;
+      const cur = next.get(e.key) ?? this.counts.get(e.key)?.total ?? 0;
       if (e.kind === "once") { if (cur > 0) return "exhausted"; next.set(e.key, 1); }
       else { const total = cur + e.amount; if (total > e.limit) return "exhausted"; next.set(e.key, total); }
     }
-    for (const e of entries) this.used.set(e.key, { total: next.get(e.key)!, expiresAt: e.expiresAt });
+    for (const e of entries) this.counts.set(e.key, { total: next.get(e.key)!, expiresAt: e.expiresAt });
     return "ok";
+  }
+  used(key: string): number {
+    const v = this.counts.get(key);
+    return v && v.expiresAt > this.now() ? v.total : 0;
   }
 }
 
@@ -337,6 +347,11 @@ export const ARCHIVE_LEDGER: GrantLedger = { reserve: () => "ok" };
 function sigOk(rec: KeyRecord, g: DelegationGrant): boolean {
   return verifyWithContext(rec, g.sig, signingBytes(g), GRANT_CONTEXT);
 }
+
+/** One grant on its own: why its shape is wrong, or null. For services that store grants (Partner access). */
+export const grantShapeProblem = (g: unknown): string | null => shapeProblem(g);
+/** Whether `rec` (the issuer's key) signed this grant. */
+export const grantSignatureOk = (rec: KeyRecord, g: DelegationGrant): boolean => sigOk(rec, g);
 
 /**
  * Spec 12.8: checks that `chain` lets the key `signerKeyId` take `action`. Every grant must

@@ -1,0 +1,72 @@
+// Everything VERNOT does, on one page: the protocol, the gateway and agent controls, and VERNOT Cloud.
+// Each row names a feature that ships in this repository and links to the page or post that explains it.
+// Keep it to shipped features. Planned work stays off this page.
+import { SITE } from "./site.mjs";
+
+const live = `<span class="tag live">Available</span>`;
+const soon = `<span class="tag soon">Coming</span>`;
+// The hosted MCP connector (src/vernot/mcp/hosted.ts) answers only where the worker has VERNOT_MCP_HOSTED=on.
+const MCP_HOSTED = process.env.MCP_HOSTED_LIVE === "1";
+const post = slug => `/blog/${slug}.html`;
+const row = ([name, what, href, tag = live]) => `<tr><th scope="row">${href ? `<a href="${href}">${name}</a>` : name}</th><td>${what}</td><td>${tag}</td></tr>`;
+const table = rows => `<div class="scroll"><table><thead><tr><th>Feature</th><th>What it does</th><th>Status</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div>`;
+
+const PROTOCOL = [
+  ["Signed messages", "Every agent message carries a post-quantum signature (ML-DSA-44) that anyone with the sender's public key can check, offline, years later.", "/how-it-works.html"],
+  ["Replay refusal", "A captured message sent a second time is refused by the verifier.", "/security.html"],
+  ["Delegation grants", "A signed grant says who allowed an agent to act, and how far: caps, allowed values, chains of up to 8 hops.", post("delegation-grants-signed-limits-for-agents")],
+  ["Human approval receipts", "A person's approval is signed into the message it approves, so the receiver can check it was really given.", post("human-approval-receipts-ai-agent-actions")],
+  ["Signed handoff chains", "Each agent in a chain signs its step and the one before it, so a dropped or edited step shows.", "/handoff-chains.html"],
+  ["Model provenance", "The model that produced a message is signed into it. Prompts are never carried, only their hash.", post("model-provenance-which-model-signed-ai-agent-messages")],
+  ["Signed agent trails", "Every tool call, result, handoff and final answer becomes a signed, hash-chained record, with drop-ins for LangChain, OpenAI Agents, PydanticAI and the Claude Agent SDK.", post("signed-trails-claude-agent-sdk-pydanticai-litellm-claude-code-cursor")],
+  ["MCP and A2A signing", "One line wrappers sign MCP tool calls and A2A messages, including the tool list, so a poisoned tool list is caught.", post("sign-mcp-and-a2a-traffic")],
+  ["SPIFFE and WAG binding", "A message is accepted only when the mTLS workload or the access token names the same agent as the signing key.", post("spiffe-mtls-signed-agent-messages")],
+  ["Agentic commerce evidence", "Signed x402 requests, AP2 mandate chains (SD-JWT) checked hop by hop, and evidence for ACP and UCP checkouts.", post("ap2-mandate-receipts")],
+  ["Signed webhooks", "Public key webhooks in the Standard Webhooks headers, bound to one endpoint, with no shared secret.", "/signed-webhooks.html"],
+];
+
+const GATEWAY = [
+  ["Self-hosted gateway", "A sidecar that signs what your agents send and refuses unsigned or tampered calls coming in. One Docker command to try.", "/gateway.html"],
+  ["Blind stamping", "Only a signature and a fingerprint leave your network. VERNOT Cloud never sees the message.", post("blind-stamping-only-a-fingerprint-leaves")],
+  ["Per-agent tokens", "Each agent reaches the gateway with its own token, so \"the procurement agent sent this\" means exactly that.", `${SITE.cloud}/agent-controls/`],
+  ["Guardrails and holds", "Rules hold a risky call until a person approves it, from the console, an MCP client or Slack.", post("agent-controls-approve-from-mcp-clients-revoke-command-firewall-config")],
+  ["Intent firewall", "Refuses calls that do not match what the agent was started to do, with a shadow mode to try rules first.", post("agent-controls-guardrails-kill-switch-undo-firewall")],
+  ["Undo and rewind", "Holds or reverses agent actions in Slack, GitHub, Linear, HubSpot, Postgres, S3 or any HTTP API.", post("agent-controls-guardrails-kill-switch-undo-firewall")],
+  ["Flight recorder", "A signed, hash-chained log of every allow, hold and deny decision. Editing or deleting an entry breaks it.", `${SITE.cloud}/agent-controls/`],
+  ["Kill switch", "Stops a key or a delegation grant on your own gateways at once.", post("agent-controls-guardrails-kill-switch-undo-firewall")],
+  ["Keys in AWS KMS", "The gateway signs with a key held in AWS KMS instead of a file.", "/gateway.html"],
+];
+
+const CLOUD = [
+  ["Receipts", "A neutral, timestamped receipt for each stamped message, with a link a partner can open.", "/receipts.html"],
+  ["Outside anchors and witnesses", "The receipt log is anchored hourly with outside timestamps (RFC 3161, Sigstore Rekor) and cosigned by outside witnesses.", post("receipt-log-anchored-hourly-outside-timestamps")],
+  ["Checkpoint watch", "Hand VERNOT Cloud the log checkpoints you received and it warns you if anyone was shown a different log.", post("catch-a-split-view-of-the-receipt-log-witness-and-monitor")],
+  ["Verify without VERNOT Cloud", "The <code>vernot verify</code> command checks a receipt from saved files, even if the service is gone.", post("prove-ai-agent-action-to-partner-offline")],
+  ["Audit pack", "One zip for a date range: a PDF summary, every receipt with its proofs, and a README on checking it offline.", post("ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence")],
+  ["SIEM export", "Streams your account's audit log to Splunk, Datadog or any signed https webhook.", `${SITE.cloud}/vernot-cloud.html`],
+  ["Serverless stamping", "<code>ephemeralStamper</code> in the TypeScript SDK stamps from short-lived functions, CI jobs and sandboxes, sends only a fingerprint, and flushes before the process stops.", "/sdks.html"],
+  ["Claude and ChatGPT connector", "A hosted MCP server at <code>api.vernot.dev/mcp</code>. Add it as a custom connector and sign in with OAuth, then check signed messages, look up agents and read your usage and receipts from chat. Every tool only reads.", "", MCP_HOSTED ? live : soon],
+];
+
+export const capabilities = {
+  path: "capabilities.html", side: true,
+  title: "Everything VERNOT does: protocol, gateway and VERNOT Cloud",
+  description: "Every VERNOT feature on one page: signed messages, delegation grants, approvals, model provenance and signed trails; the gateway's holds, firewall, undo, flight recorder and kill switch; and VERNOT Cloud receipts, anchors, audit packs and SIEM export.",
+  schema: ["org", "techarticle"], crumbs: [["Everything VERNOT does"]],
+  body: `
+<h1>Everything VERNOT does</h1>
+<p class="lede">VERNOT does more than sign a message. This page lists every feature that ships today, in three parts: the open protocol, the gateway that runs next to your agents, and VERNOT Cloud, the hosted service.</p>
+
+<h2>The protocol</h2>
+<p>Open, free, and in the SDKs for TypeScript and Python.</p>
+${table(PROTOCOL)}
+
+<h2>The gateway and agent controls</h2>
+<p>The gateway is open source. Holds, the firewall, undo, the flight recorder and per-agent tokens are part of agent controls, an add-on on VERNOT Cloud plans.</p>
+${table(GATEWAY)}
+
+<h2>VERNOT Cloud</h2>
+<p>The hosted service from Cipher &amp; Row: a neutral witness for what your agents sent. <a href="${SITE.cloud}/vernot-cloud.html">Plans and prices</a>.</p>
+${table(CLOUD)}
+`,
+};

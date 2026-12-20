@@ -180,6 +180,36 @@ temporary credentials). Set `VERNOT_GATEWAY_PUBLIC_KEY` to pin the public key. T
 secret key never leaves the HSM. The IAM principal needs `kms:Sign` and `kms:GetPublicKey`
 on that key only.
 
+## One token per agent
+
+By default every agent on your side calls `/out/*` with the same local token
+(`VERNOT_GATEWAY_TOKEN`). If one agent leaks it, you have to rotate it for all of them, and the
+audit log cannot say which agent made a call. Give each agent its own token instead:
+
+```bash
+node gateway.mjs agent-token procurement
+```
+
+This prints the token once (put it in that agent's secret store; it is not saved anywhere) and
+a line to add to the config. The config holds only the SHA-256 of each token, so it is safe to
+commit:
+
+```json
+"agents": {
+  "tokens": [
+    { "name": "procurement", "token_sha256": "<64 hex, from agent-token>" },
+    { "name": "support", "token_sha256": "<64 hex>" }
+  ]
+}
+```
+
+With `agents` set, `/out/*` takes only an agent token. The shared token is refused there with
+`agent_token_required`, and still works for `/v1/verify`, `/v1/receipts/*` and the operator
+routes. Signed requests carry the agent's name as `vernot.agent`. To revoke one agent, delete
+its line and restart. While moving agents over, `"allowSharedToken": true` lets the shared
+token keep working on `/out/*` (those calls name no agent). An agent token that equals the
+local or sign token stops the gateway at start.
+
 ## Stamping (VERNOT Cloud receipts)
 
 Set these and the gateway also sends every message it signs (requests it sends and answers

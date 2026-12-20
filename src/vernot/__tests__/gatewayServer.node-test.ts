@@ -300,3 +300,32 @@ describe("open paths (P2-08)", () => {
     expect(createGateway({ identity: id, peers: [], routes: [], plugins: [p, p] }).openPaths).toEqual(["/v1/open"]);
   });
 });
+
+describe("kit gateway: per-agent tokens (the open build)", () => {
+  it("reads the config's agents member; absent means none", async () => {
+    const { agentsFromConfig } = await import("../../../kit/vernot-gateway/src/run");
+    const { agentTokenSha256 } = await import("../gateway/agentTokens");
+    expect(agentsFromConfig(undefined)).toBeUndefined();
+    const h = agentTokenSha256("vat_x");
+    expect(agentsFromConfig({ tokens: [{ name: "procurement", token_sha256: h }] })).toEqual({ agents: [{ name: "procurement", token_sha256: h }] });
+    expect(agentsFromConfig({ tokens: [{ name: "a", token_sha256: h }], allowSharedToken: true })?.allowSharedToken).toBe(true);
+  });
+
+  it("the server's early check admits an agent token on /out and refuses the shared one", async () => {
+    const { agentTokensPlugin, agentTokenSha256, newAgentToken } = await import("../gateway/agentTokens");
+    const id = await createIdentity();
+    const agent = newAgentToken();
+    const plugin = agentTokensPlugin({ agents: [{ name: "procurement", token_sha256: agentTokenSha256(agent) }] });
+    const g = createGateway({ identity: id, peers: [], routes: [], localToken: TOKEN, plugins: [plugin] });
+    let called = 0;
+    const port = await start(async () => { called++; return ok(); }, { authorize: g.authorize });
+    const send = (token: string) => rawSocket(port, `POST /out/crm HTTP/1.1\r\nhost: x\r\nauthorization: Bearer ${token}\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}`).closed;
+    const shared = await send(TOKEN);
+    expect(shared.text).toMatch(/^HTTP\/1\.1 401/);
+    expect(shared.text).toContain("agent_token_required");
+    expect((await send("wrong")).text).toMatch(/^HTTP\/1\.1 401/);
+    expect(called).toBe(0);
+    expect((await send(agent)).text).toMatch(/^HTTP\/1\.1 200/);
+    expect(called).toBe(1);
+  });
+});

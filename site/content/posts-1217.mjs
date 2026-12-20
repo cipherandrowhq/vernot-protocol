@@ -175,16 +175,17 @@ const CUSTODY_POST = {
   slug: "custody-modes-what-vernot-cloud-sees",
   title: "Custody modes: choose exactly what VERNOT Cloud sees",
   seoTitle: "Custody modes: what VERNOT Cloud receives from your agents",
-  description: "Blind Witness, Encrypted Relay and Gateway Guarded: the exact request VERNOT Cloud receives in each mode, and what never leaves your network.",
+  description: "Blind Witness, full stamps, Encrypted Relay and Gateway Guarded: the exact request VERNOT Cloud receives in each mode, and what never leaves your network.",
   summary: "Healthcare and finance teams want proof of what agents did, without handing customer text to another company. Pick what leaves, byte by byte.",
   date: d,
-  tldr: `<p>VERNOT Cloud can be used in ${CONTROLS ? "three" : "two"} ways, and each one sends us something different. Blind Witness, the default, sends a key id, a 64 byte digest and the signature: 2,518 bytes, no message. Encrypted Relay stamps a message sealed with X-Wing and AES-256-GCM, which we cannot open.${CONTROLS ? " Gateway Guarded runs guardrails and approvals in your own gateway and, with blind mode on, sends us counts and hashes." : ""} An auditor can then check each receipt against the full message you kept.</p>
+  tldr: `<p>VERNOT Cloud can be used in ${CONTROLS ? "four" : "three"} ways, and each one sends us something different. Blind Witness, the default, sends a key id, a 64 byte digest and the signature: 2,518 bytes, no message. Full stamps, an opt in, send the whole signed message, which we check and then keep only as a hash. Encrypted Relay stamps a message sealed with X-Wing and AES-256-GCM, which we cannot open.${CONTROLS ? " Gateway Guarded runs guardrails and approvals in your own gateway and, with blind mode on, sends us counts and hashes." : ""} An auditor can then check each receipt against the full message you kept.</p>
 <div class="scroll"><table>
 <thead><tr><th>Mode</th><th>We receive</th><th>We never receive</th></tr></thead>
 <tbody>
 <tr><td>Blind Witness (default)</td><td>Key id, 64 byte digest (mu), ML-DSA-44 signature</td><td>The message, prompt or tool call; your private key</td></tr>
+<tr><td>Full stamps (opt in)</td><td>The signed message, checked and then kept only as a hash</td><td>Your private key</td></tr>
 <tr><td>Encrypted Relay (opt in)</td><td>The sealed message: a clear header with both key ids, type, nonce and time, the encrypted body, the signature</td><td>The X-Wing secret key, so not the text</td></tr>
-${CONTROLS ? `<tr><td>Gateway Guarded (paid controls)</td><td>Blind stamps, and if you link the dashboard a signed report each minute with counts and hashed routes, tools and reasons</td><td>Any payload, amount or recipient</td></tr>` : ""}
+${CONTROLS ? `<tr><td>Gateway Guarded (in your gateway)</td><td>Blind stamps, and if you link the dashboard a signed report each minute with counts and hashed routes, tools and reasons</td><td>Any payload, amount or recipient</td></tr>` : ""}
 </tbody></table></div>`,
   faq: [
     ["Can an auditor check a blind receipt without us sending them anything else?", "They need the signed message you kept and the public keys. The receipt holds SHA-256 of the digest, so they rebuild the digest from your message and compare, offline."],
