@@ -1,11 +1,14 @@
 name: Publish to the MCP Registry
 
 # Lists @vernotprotocol/mcp on registry.modelcontextprotocol.io from kit/vernot-mcp/server.json.
-# Run by hand only after that version is live on npm: the registry checks the npm package's
-# mcpName. Auth is DNS: the vernot.dev TXT record holds the public key, and the Ed25519
+# Runs by itself when a GitHub release is published: it waits (up to 5 hours) for a maintainer to approve
+# the npm publish, then lists the new version. Run it by hand if that window passed. The registry checks
+# the npm package's mcpName. Auth is DNS: the vernot.dev TXT record holds the public key, and the Ed25519
 # private key is the MCP_REGISTRY_KEY secret in the mcp-registry environment.
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +17,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 340
     environment: mcp-registry
     env:
       MCP_PUBLISHER_VERSION: v1.8.23
@@ -33,7 +36,14 @@ jobs:
           mcp="$(node -p "require('./package.json').mcpName")"
           [ "$(node -p "require('./server.json').name")" = "$mcp" ]
           [ "$(node -p "require('./server.json').version")" = "$version" ]
-          live="$(npm view "$name@$version" mcpName)"
+          [ "$(node -p "require('./server.json').packages[0].version")" = "$version" ]
+          # After a release, wait for the maintainer to approve the npm publish (checked every minute).
+          limit=1; [ "${{ github.event_name }}" = "release" ] && limit=300
+          for i in $(seq 1 "$limit"); do
+            live="$(npm view "$name@$version" mcpName 2>/dev/null || true)"
+            [ "$live" = "$mcp" ] && break
+            [ "$i" -lt "$limit" ] && sleep 60
+          done
           if [ "$live" != "$mcp" ]; then
             echo "::error::$name@$version is not live on npm with mcpName $mcp. Approve the npm release first."
             exit 1

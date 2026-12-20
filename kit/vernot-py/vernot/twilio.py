@@ -49,6 +49,7 @@ from .approval import sign_approval
 from .sdk import Identity, Vernot, public_record
 from .stamp import Stamper, register_agent_key
 from .trail import Trail, TrailReport, redact_trail, verify_trail
+from .twilio_proof import Challenge, ProofContext
 
 __all__ = [
     "VernotLine", "VernotCall", "Outcome", "Closed", "FinishedCall", "RecordStore", "MemoryRecordStore",
@@ -164,10 +165,13 @@ def record_route(store: RecordStore, path: str, title: str = "", base_path: str 
 
 @dataclass
 class Outcome:
-    """status: "done" (result), "needs_confirmation", or "error" (error)."""
+    """status: "done" (result), "needs_confirmation" (challenge, when the line has a proof), "waiting" (passkey not tapped
+    yet), "refused" (wrong code; reason), "denied" (no tries left or expired; recorded as declined, never ran) or "error" (error)."""
     status: str
     result: Any = None
     error: Optional[str] = None
+    challenge: Optional[Challenge] = None
+    reason: Optional[str] = None
 
 
 @dataclass
@@ -177,6 +181,7 @@ class Closed:
     url: Optional[str]                       # link to the record page, when public_url is set
     shareable: list[dict] = field(default_factory=list)  # no values, no salts; still verifies
     keys: list[dict] = field(default_factory=list)       # public keys needed to verify it
+    evidence: list[dict] = field(default_factory=list)   # passkey evidence per approved call, for your own archive (not in the shareable copy)
 
 
 def _key_json(k: Any) -> dict:
@@ -188,8 +193,9 @@ class VernotLine:
 
     def __init__(self, agent: Identity, approver: Identity, *, stamper: Optional[Stamper] = None,
                  approval_ttl_ms: int = DEFAULT_APPROVAL_TTL_MS, principal_secret: Optional[str] = None,
-                 store: Optional[RecordStore] = None, public_url: Optional[str] = None, base_path: str = "/r"):
-        self.agent, self.approver, self.stamper = agent, approver, stamper
+                 store: Optional[RecordStore] = None, public_url: Optional[str] = None, base_path: str = "/r", proof: Any = None):
+        # proof: OneTimeCode or PasskeyProof (vernot.twilio_proof). Without it confirm() signs whenever your code calls it (the demo setup).
+        self.agent, self.approver, self.stamper, self.proof = agent, approver, stamper, proof
         self.approval_ttl_ms = approval_ttl_ms
         self.store = store or MemoryRecordStore()
         # A bare hash of a phone number can be reversed by trying every number; a keyed one cannot without the secret.
@@ -233,6 +239,7 @@ class _Pending:
     name: str
     run: Callable[[], Any]
     is_async: bool = False
+    challenge: Optional[Challenge] = None
 
 
 class VernotCall:
@@ -247,6 +254,7 @@ class VernotCall:
         self._pending: Optional[_Pending] = None
         self._closed: Optional[Closed] = None
         self._gated: set[str] = set()
+        self._evidence: list[dict] = []
 
     def tool(self, name: str, fn: Callable[[Any], Any], approval: bool = False) -> Callable[[Any], Any]:
         """Wraps a tool (one parameter, sync or async) so every call and result is signed into this call's trail.
@@ -258,8 +266,7 @@ class VernotCall:
                 if isinstance(key, Outcome):
                     return key
                 if approval:
-                    self._hold(key, name, params, fn)
-                    return Outcome("needs_confirmation")
+                    return self._hold(key, name, params, fn)
                 return await self._afinish(key, fn(params))
             return awrapped
 
@@ -268,8 +275,7 @@ class VernotCall:
             if isinstance(key, Outcome):
                 return key
             if approval:
-                self._hold(key, name, params, fn)
-                return Outcome("needs_confirmation")
+                return self._hold(key, name, params, fn)
             return self._finish(key, lambda: fn(params))
         return wrapped
 
@@ -280,9 +286,19 @@ class VernotCall:
         self._rec_wire, self._rec_key = rec["wire_sha256"], key
         return key
 
-    def _hold(self, key: str, name: str, params: Any, fn: Callable[[Any], Any]) -> None:
+    def _hold(self, key: str, name: str, params: Any, fn: Callable[[Any], Any]) -> Outcome:
         self._gated.add(name)
-        self._pending = _Pending(key, self._rec_wire, name, lambda: fn(params), inspect.iscoroutinefunction(fn))
+        p = self._pending = _Pending(key, self._rec_wire, name, lambda: fn(params), inspect.iscoroutinefunction(fn))
+        proof = self.line.proof
+        if proof is None:
+            return Outcome("needs_confirmation")
+        try:
+            p.challenge = proof.begin(ProofContext(self.principal, name, p.wire, self.trail.trail_id))
+        except Exception as e:  # noqa: BLE001 - no passkey on file, or the code or link could not be sent
+            self._pending = None
+            self._sign(p, "denied", proof.method)
+            return Outcome("error", error=str(e))
+        return Outcome("needs_confirmation", challenge=p.challenge)
 
     def _record_ok(self, key: str, result: Any) -> Outcome:
         self.trail.result(key, result)
@@ -307,19 +323,20 @@ class VernotCall:
             return self._record_err(key, e)
         return self._record_ok(key, result)
 
-    def confirm(self) -> Outcome:
-        """The caller said yes: sign an approval naming the one pending call, then run it.
+    def confirm(self, answer: Any = None) -> Outcome:
+        """The caller said yes: sign an approval naming the one pending call, then run it. With a `proof` on the line,
+        pass what the caller said (the code) and the proof is checked first; a passkey needs no answer.
         If the held tool is async, use `await confirm_async()`."""
         if self._pending is not None and self._pending.is_async:
-            raise TypeError("the held tool is async: use `await call.confirm_async()`")
-        p = self._take()
+            raise TypeError("the held tool is async: use `await call.confirm_async(answer)`")
+        p = self._decide(answer)
         if isinstance(p, Outcome):
             return p
         return self._finish(p.key, p.run)
 
-    async def confirm_async(self) -> Outcome:
+    async def confirm_async(self, answer: Any = None) -> Outcome:
         """Like confirm(), for a held tool that is async (a sync one works too)."""
-        p = self._take()
+        p = self._decide(answer)
         if isinstance(p, Outcome):
             return p
         try:
@@ -330,17 +347,32 @@ class VernotCall:
             return self._record_err(p.key, e)
         return self._record_ok(p.key, r)
 
-    def _take(self) -> Any:
+    def _decide(self, answer: Any) -> Any:
         p = self._pending
         if p is None:
             return Outcome("error", error="nothing_pending")
+        proof, reason_sha = self.line.proof, None
+        if proof is not None and p.challenge is not None:
+            r = proof.check(p.challenge.id, answer)
+            if not r.ok:
+                if not r.final:
+                    return Outcome("waiting" if r.reason == "waiting" else "refused", challenge=p.challenge, reason=r.reason)
+                self._pending = None
+                self._sign(p, "denied", proof.method)  # a signed denial; the call stays unanswered, so it can never show as run
+                return Outcome("denied", reason=r.reason)
+            reason_sha = r.evidence_sha256
+            if r.evidence is not None:
+                self._evidence.append({"call": p.key, "method": proof.method, "evidence": r.evidence})
         self._pending = None
+        self._sign(p, "approved", proof.method if proof is not None else "voice_confirmation", reason_sha)
+        return p
+
+    def _sign(self, p: _Pending, decision: str, method: str, reason_sha256: Optional[str] = None) -> None:
         approval = sign_approval(
-            self.line.approver, agent=self.line.agent.key_id, action="mcp:tool:" + p.name, target=p.wire,
-            trail=self.trail.trail_id, method="voice_confirmation", principal=self.principal,
+            self.line.approver, agent=self.line.agent.key_id, action="mcp:tool:" + p.name, target=p.wire, decision=decision,
+            trail=self.trail.trail_id, method=method, principal=self.principal, reason_sha256=reason_sha256,
             ttl_ms=self.line.approval_ttl_ms)
         self.trail.approval(p.key, approval)
-        return p
 
     def deny(self) -> None:
         """The caller said no, or hung up on the question: the pending call is dropped and never runs."""
@@ -357,7 +389,7 @@ class VernotCall:
         shareable, keys = redact_trail(self.trail.records), self.line.keys
         id = self.line.store.put(FinishedCall(report, shareable, keys, time.time()))
         url = f"{self.line.public_url.rstrip('/')}{self.line.base_path}/{id}" if self.line.public_url else None
-        self._closed = Closed(report, id, url, shareable, keys)
+        self._closed = Closed(report, id, url, shareable, keys, self._evidence)
         return self._closed
 
 

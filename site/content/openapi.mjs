@@ -99,6 +99,31 @@ export const openapi = ({ api, site, cloud, live = true, opens = "", signup = fa
         responses: { 200: { description: "The trust keys", content: { "application/json": { schema: { type: "object", properties: { attester: { type: "object" }, receipt_log: { type: "object" }, witnesses: { type: "object" }, monitor_url: { type: ["string", "null"] }, registry: { type: "object" }, revocation_log: { type: "object" } } } } } }, 405: ERR, 429: ERR },
       },
     },
+    "/api/vernot/grant-revocations": {
+      post: {
+        operationId: "revokeGrant",
+        summary: "Record the revocation of one delegation grant (spec 12.8.1)",
+        description: `Body: a revocation signed by the grant's issuer key, or by another registered key of the same owner (SDK revokeGrant). The issuer key must be registered. The first accepted revocation of a grant is final; sending it again answers 200 with already: true. Never charged. At most 1,000 new revocations per issuer key in 24 hours, then 429 revocation_limit; to end every grant a key issued, revoke the key. ${LIMIT}`,
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["vernot_grant_revocation", "issuer", "grant_id", "signed_at", "sig"], properties: { vernot_grant_revocation: { const: 1 }, issuer: HEX64, grant_id: { type: "string" }, revoked_by: HEX64, signed_at: { type: "string", format: "date-time" }, reason_sha256: HEX64, sig: { type: "string" } } } } } },
+        responses: {
+          201: { description: "Revoked now", content: { "application/json": { schema: { type: "object", properties: { revoked: { const: true }, issuer: HEX64, grant_id: { type: "string" }, revoked_at: { type: "string", format: "date-time" }, already: { const: false } } } } } },
+          200: { description: "Already revoked; the original time is returned" },
+          400: ERR, 403: ERR, 413: ERR, 429: ERR, 503: ERR,
+        },
+      },
+    },
+    "/api/vernot/grant-revocations/{issuer}/{grant_id}": {
+      get: {
+        operationId: "getGrantStatus",
+        summary: "Is a delegation grant active or revoked? Signed by the registry",
+        description: `Answers { status: { issuer, grant_id, revoked, revoked_at? }, issued_at, signature } signed with the registry key (ML-DSA-44, context vernot-grant-status-v1). Never cached. Pin the registry key and check that the status names the pair you asked about. An active answer older than 5 minutes must not be used. ${LIMIT}`,
+        parameters: [
+          { name: "issuer", in: "path", required: true, schema: HEX64 },
+          { name: "grant_id", in: "path", required: true, schema: { type: "string", minLength: 1, maxLength: 128 } },
+        ],
+        responses: { 200: { description: "The signed status", content: { "application/json": { schema: { type: "object", properties: { status: { type: "object" }, issued_at: { type: "string" }, signature: { type: "string" } } } } } }, 400: ERR, 429: ERR, 503: ERR },
+      },
+    },
     "/api/vernot/health": {
       get: {
         operationId: "getHealth",

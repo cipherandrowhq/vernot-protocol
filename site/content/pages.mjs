@@ -35,6 +35,7 @@ const receiptLinkPage = existsSync(new URL("./receipt-link.mjs", import.meta.url
 import { byos } from "./byos.mjs";
 import { help } from "./help.mjs";
 import { integrations } from "./integrations.mjs";
+import { capabilities } from "./capabilities.mjs";
 
 const n = x => x.toLocaleString("en-US");
 
@@ -754,11 +755,11 @@ ${GROUPS.map(g => `<h2 id="${gid(g)}">${g}</h2>${faqBlock(PROTO.filter(f => f.gr
 
 // Docs sidebar, in reading order.
 export const SIDE = [
-  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/handoff-chains.html", "Signed handoff chains"]]],
+  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/capabilities.html", "Everything VERNOT does"], ["/handoff-chains.html", "Signed handoff chains"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
   ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(process.env.TWILIO_PAGE === "1" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
   ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], [`${SITE.cloud}/how-vernot-compares.html`, "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, claudePage, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, capabilities, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, claudePage, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

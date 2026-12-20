@@ -11,6 +11,7 @@
  *   node gateway.mjs register --remote <key file> gateway:<name> <api key file>
  *   node gateway.mjs doctor [--json] [--url <gateway url>] [--no-stamp] [--no-share]
  *                                      check the setup: what is wrong and the exact fix
+ *   node gateway.mjs agent-token <name>  a new token for one agent, and its config entry (agents.tokens)
  *   node gateway.mjs                   serve, configured from env
  */
 import { runGateway } from "./run";

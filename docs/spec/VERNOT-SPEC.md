@@ -2899,27 +2899,39 @@ a revocation and sends it to a registry, and receivers in any organization ask
 the registry for the grant's status before they act. Revoking a key (Section
 12.4) still ends every grant that key issued.
 
-**Revocation.** A JSON object signed by the grant's `issuer`:
+**Revocation.** A JSON object signed by the grant's `issuer`, or by another key
+of the same owner (below):
 
 ```json
 {
   "vernot_grant_revocation": 1,
   "issuer": "<key_id of the grant's issuer>",
   "grant_id": "<the grant's id>",
+  "revoked_by": "<key_id that signed, optional>",
   "signed_at": "2027-01-15T14:05:00.000Z",
   "reason_sha256": "<SHA256 hex of a note, optional>",
   "sig": "<base64url>"
 }
 ```
 
-`sig` is the issuer's signature over the UTF-8 JCS text of every other member,
-with context `vernot-grant-revocation-v1`, made as for grants. No other members
-are allowed. A grant is named by the pair (`issuer`, `grant_id`): a revocation
-signed by any other key does not affect it, so one party cannot revoke another
-party's grants by reusing their ids. A registry MUST accept a revocation only
-if it is well formed, `issuer` resolves to a record whose public key hashes to
-it, and `sig` verifies. The key's status does not matter: a revocation only
-takes authority away. The first accepted revocation of a pair is final; its
+`sig` is the signature of the signing key over the UTF-8 JCS text of every
+other member, with context `vernot-grant-revocation-v1`, made as for grants.
+The signing key is `issuer`, or `revoked_by` when present. No other members are
+allowed. A grant is named by the pair (`issuer`, `grant_id`): a revocation
+signed by a key of another owner does not affect it, so one party cannot revoke
+another party's grants by reusing their ids. A registry MUST accept a
+revocation only if it is well formed, `issuer` resolves to a record whose
+public key hashes to it, and `sig` verifies. The issuer key's status does not
+matter: a revocation only takes authority away.
+
+Same owner. `revoked_by`, when present, differs from `issuer` and names the key
+that signed. The registry MUST also check that `revoked_by` resolves to a
+record whose public key hashes to it, that the record is not revoked, and that
+both records list the same `owner`; otherwise it refuses with
+`revocation_not_same_owner` or `revocation_unknown_key`. This lets anyone on a
+team stop an agent when the person who allowed it is away. Only the registry
+that holds both records can make this check, so a receiver relies on the
+registry's signed status, as for every revocation. The first accepted revocation of a pair is final; its
 time of record is the registry's own time, not `signed_at`. A registry MAY limit how
 many new pairs one issuer key records in a period, since anyone can sign
 revocations of made-up ids with their own key; it MUST still answer a
@@ -2987,6 +2999,37 @@ a `to` caveat naming one receiver key (or the keys of one gateway that shares
 its ledger), so the budget cannot be spent once at each of several receivers.
 An archive check (Section 11.4) cannot rebuild the ledger as it was, so it
 treats `once` and `budget` as holding and judges the rest.
+
+#### 12.8.3 Use reports (draft, optional)
+
+The issuer of a grant cannot see its `once` and `budget` counts: the receiver
+keeps them (Section 12.8.2). A receiver MAY report what its ledger holds for
+one grant, so the issuer can show how much of a budget is spent. A report is
+the receiver's own statement, signed with a registered key; it never changes
+what any receiver accepts.
+
+```json
+{ "vernot_grant_usage": 1, "issuer": "<key_id>", "grant_id": "grt_...",
+  "reporter": "<key_id of the receiver key that signs>",
+  "uses": [ { "caveat": 0, "kind": "budget", "used": 3100, "limit": 5000 },
+            { "caveat": 2, "kind": "once", "used": 1 } ],
+  "at": "2027-01-15T14:00:00.000Z", "sig": "<base64url>" }
+```
+
+`sig` is the reporter's signature over the JCS text of every other member,
+with context `vernot-grant-usage-v1`. `caveat` is the index in the grant's
+`caveats`; `limit` is that `budget` caveat's `value`. A registry that accepts
+reports:
+
+- checks the signature against the reporter's registered, unrevoked key;
+- keeps reports only for grants a customer asked it to track, and refuses a
+  report whose `uses` do not match that grant (wrong index, kind or limit, or
+  `used` above the limit);
+- keeps the report with the latest `at` per reporter, and shows the reporter
+  beside the figures, since several receivers may each hold a count.
+
+VERNOT Cloud takes reports at `POST /api/vernot/grant-usage` for grants kept in
+the dashboard's Partner access, open and never charged.
 
 ### 12.9 Model provenance (draft)
 

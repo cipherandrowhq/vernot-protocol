@@ -30,6 +30,20 @@ signing contexts (see Added). Nothing was removed from the API.
 - **Gateway**: enforces grant revocation, `once` and `budget` on inbound calls (`control.grantStatus`,
   `control.ledger`). Its kill switch now also covers the MCP and A2A wrappers.
 - 27 new conformance cases (`delegation.verify`, `acceptance.check`), passing in TypeScript and Python.
+- **Run your own key registry and revocation feed** (`docs/vernot/SELF-HOSTED-REGISTRY.md`):
+  `SelfRegistry` and the `vernot registry init|add|rotate|revoke|list|snapshot|serve` command add,
+  rotate and revoke keys with the hosted rules (180 day keys, at most 7 days of overlap, one feed
+  entry per revocation), sign records, serve the feed and the snapshot (spec 12.4.1), and answer the
+  same read routes as VERNOT Cloud. `SignedRegistryResolver` and `RevocationFeedClient` read it.
+- **Per agent tokens in the gateway**: an `agents` config member gives each agent its own token, and
+  `vernot-gateway agent-token <name>` makes one.
+- **Twilio approvals by passkey or one time code** (TypeScript and Python): a line can take a `proof`,
+  `OneTimeCode` (a code texted to a number on file, 3 tries) or `PasskeyProof` (WebAuthn, the held call's
+  hash is the challenge). The signed approval records the method; a failed or expired proof is a signed
+  denial and the tool never runs.
+- **Another key of the same owner may revoke a grant** (`revoked_by`, spec 12.8.1), so anyone on a team
+  can stop an agent when the person who allowed it is away. `grantShapeProblem` and `grantSignatureOk`
+  are exported for services that store grants.
 - **`create-vernot-app --cloud`**: runs the browser sign in even with no terminal, so an agent can run
   it and show the person the code, and saves the API key for the user outside the project
   (`~/.config/vernot/api-key`, `%APPDATA%\vernot\api-key` on Windows, or `$VERNOT_CONFIG_DIR`), mode 600,
@@ -46,6 +60,9 @@ signing contexts (see Added). Nothing was removed from the API.
   reads saved keys too (before, only the environment variable).
 - create-vernot-app and its starters refuse a plain http `VERNOT_API_URL` (localhost excepted).
 - The "no API key" messages for agents point at `npx create-vernot-app --cloud`.
+- VERNOT Cloud API errors all use the RFC 9457 problem shape (`type`, `title`, `status`, `detail`, plus
+  `error`, `message`, `next` and `retryable`), and a failed key check names which check failed
+  (`missing_api_key`, `invalid_api_key`, ...).
 
 ### Fixed
 

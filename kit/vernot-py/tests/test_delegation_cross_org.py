@@ -54,14 +54,16 @@ def test_live_status_needs_a_fresh_answer():
     assert seen == [True]
 
 
-def test_revocation_signed_by_the_issuer_only():
-    alice, bot, _, _, _, res = cast()
+def test_revocation_signed_by_the_issuer_or_same_owner():
+    alice, bot, _, vendor, _, res = cast()
     g = issue_grant(alice, bot.key_id, ["*"], now=clock())
     rev = revoke_grant(alice, g, reason="agent misbehaved", now=clock(5))
     assert "misbehaved" not in jcs(rev)
     assert verify_grant_revocation(rev, res)["ok"]
-    with pytest.raises(ValueError, match="issuer"):
-        revoke_grant(bot, g)
+    team = revoke_grant(bot, g)
+    assert team["revoked_by"] == bot.key_id and team["issuer"] == alice.key_id
+    assert verify_grant_revocation(team, res)["ok"]
+    assert verify_grant_revocation(revoke_grant(vendor, g), res)["reason"] == "not_same_owner"
     forged = {**revoke_grant(bot, g["id"]), "issuer": alice.key_id}
     assert verify_grant_revocation(forged, res)["reason"] == "bad_signature"
     assert verify_grant_revocation({**rev, "x": 1}, res)["reason"] == "invalid"

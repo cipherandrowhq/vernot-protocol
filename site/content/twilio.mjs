@@ -29,6 +29,19 @@ ws.on("close", async () => {
   // Serve { records: shareable, keys } as the record page. report.ok says whether it checks out.
 });`;
 
+const PROOF = `import { OneTimeCode, PasskeyProof, MemoryPasskeyStore, twilioSms } from "@vernotprotocol/twilio";
+
+const sms = twilioSms({ accountSid, authToken, from: "+18449602980" });
+// Either a code texted to the number on file...
+const proof = new OneTimeCode({ deliver: (code, ctx) => sms(numberOnFile(ctx.principal), \`Your approval code: \${code}\`) });
+// ...or a passkey tapped on their phone (serve proof.route(...) from your web server):
+// const proof = new PasskeyProof({ rpId: "voice.example.com", origin: "https://voice.example.com", store: new MemoryPasskeyStore(),
+//   deliver: (url, ctx) => sms(numberOnFile(ctx.principal), \`Approve on your phone: \${url}\`) });
+
+const line = new VernotLine({ agent, approver, proof });
+const held = await transfer({ amount: 900 });          // needs_confirmation, with what to tell the caller
+const done = await call.confirm("one two three four five six"); // code checked, approval signed, tool runs`;
+
 const TAC = `import { defineTool } from "twilio-agent-connect";
 import { withCall, vernotTool, vernotConfirmTool } from "@vernotprotocol/twilio";
 
@@ -77,6 +90,15 @@ ${pre(PY)}
 <h2 id="tac">Twilio Agent Connect</h2>
 ${pre(TAC)}
 <p>Agent Connect runs a tool as <code>implementation(args)</code> and gives it no conversation id, so the active call is found through <code>withCall</code>. This covers LLM loops your own code runs. Tools that the model provider runs itself (GPT Live, OpenAI Realtime) are not covered yet.</p>
+<h2 id="proof">Check who approved: one-time code or passkey</h2>
+<p>By default <code>call.confirm()</code> signs whenever your code calls it. Give the line a <code>proof</code> and the approval depends on the person on the call:</p>
+<ul>
+<li><b>One-time code.</b> A 6-digit code is texted to a number you already have on file. The caller reads it back; three wrong tries, or five minutes, and the call is denied. Spoken digits ("one two three") work.</li>
+<li><b>Passkey.</b> A link goes to the caller's phone. They approve with Face ID, a fingerprint or their screen lock. The held call's hash is the passkey challenge, so one tap approves one action, and it cannot be moved to another call.</li>
+</ul>
+${pre(PROOF)}
+<p>The signed approval records the method. For a passkey it also carries the SHA-256 of the assertion; you keep the assertion, and an auditor can check the passkey signature offline. A denied or timed-out approval is recorded as a signed denial and the tool never runs. Python has the same classes in <code>vernot.twilio_proof</code>.</p>
+<p class="small">Not an identity check: it shows someone who controls that phone, or that passkey, approved. A code can be phished in real time; a passkey cannot. Checked against a software authenticator, not yet a real phone. Texting needs a Twilio number approved to send.</p>
 <h2 id="leaves">What leaves your server</h2>
 <ul>
 <li>The signed messages hold salted SHA-256 digests of arguments and results, not the values.</li>
@@ -86,7 +108,7 @@ ${pre(TAC)}
 </ul>
 <h2 id="limits">Good to know</h2>
 <ul>
-<li>The approval is signed by a key your server holds. It proves your agent recorded a confirmation, not who the caller was. For that, use a passkey or a one-time code as the approver.</li>
+<li>The approval is signed by a key your server holds. It proves your agent recorded a confirmation, not who the caller was. For that, give the line a passkey or one-time-code proof (see below).</li>
 <li>A trail proves who signed each step and in what order. It does not prove a tool's result is true.</li>
 <li>Seal the trail at hang-up (<code>close()</code> does). Without a seal, steps cut from the end are not caught.</li>
 </ul>

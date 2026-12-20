@@ -36,7 +36,7 @@ GRANT_STATUS_FRESH_MS = 5_000
 _FUTURE_SKEW_MS = 30_000
 _TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z\Z")
 _HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
-_FIELDS = {"vernot_grant_revocation", "issuer", "grant_id", "signed_at", "reason_sha256", "sig"}
+_FIELDS = {"vernot_grant_revocation", "issuer", "grant_id", "revoked_by", "signed_at", "reason_sha256", "sig"}
 
 
 def _ok_ts(v: Any) -> bool:
@@ -53,20 +53,25 @@ def _bytes(r: dict) -> bytes:
     return jcs({k: v for k, v in r.items() if k != "sig"}).encode("utf-8")
 
 
-def revoke_grant(issuer, grant: Union[dict, str], reason: Optional[str] = None,
-                 now: Optional[Callable[[], int]] = None) -> dict:
-    """Signs a revocation of `grant` (a grant or its id) with the issuer's identity."""
-    if isinstance(grant, dict) and grant.get("issuer") != issuer.key_id:
-        raise ValueError("revoke_grant: only the grant's issuer can revoke it")
-    body: dict = {"vernot_grant_revocation": 1, "issuer": issuer.key_id,
-                  "grant_id": grant["id"] if isinstance(grant, dict) else grant,
-                  "signed_at": iso_ms(now() if now else int(time.time() * 1000))}
+def revoke_grant(signer, grant: Union[dict, str], reason: Optional[str] = None,
+                 now: Optional[Callable[[], int]] = None, issuer: Optional[str] = None) -> dict:
+    """Signs a revocation of `grant` (a grant or its id). The signer is the issuer, or another key
+    of the same registered owner (then `revoked_by` names it, spec 12.8.1)."""
+    g_issuer = grant.get("issuer") if isinstance(grant, dict) else None
+    if issuer is not None and g_issuer is not None and issuer != g_issuer:
+        raise ValueError("revoke_grant: issuer does not match the grant")
+    who = g_issuer or issuer or signer.key_id
+    body: dict = {"vernot_grant_revocation": 1, "issuer": who,
+                  "grant_id": grant["id"] if isinstance(grant, dict) else grant}
+    if who != signer.key_id:
+        body["revoked_by"] = signer.key_id
+    body["signed_at"] = iso_ms(now() if now else int(time.time() * 1000))
     if reason is not None:
         body["reason_sha256"] = hashlib.sha256(reason.encode("utf-8")).hexdigest()
     problem = revocation_shape_problem({**body, "sig": ""})
     if problem:
         raise ValueError(f"revoke_grant: {problem}")
-    return {**body, "sig": b64url(sign_with_context(issuer, _bytes(body), GRANT_REVOCATION_CONTEXT))}
+    return {**body, "sig": b64url(sign_with_context(signer, _bytes(body), GRANT_REVOCATION_CONTEXT))}
 
 
 def revocation_shape_problem(v: Any) -> Optional[str]:
@@ -81,6 +86,9 @@ def revocation_shape_problem(v: Any) -> Optional[str]:
         return "bad issuer"
     if not isinstance(v.get("grant_id"), str) or not 1 <= len(v["grant_id"]) <= 128:
         return "bad grant_id"
+    if "revoked_by" in v and (not isinstance(v["revoked_by"], str) or not _HEX64.match(v["revoked_by"])
+                              or v["revoked_by"] == v["issuer"]):
+        return "bad revoked_by"
     if not _ok_ts(v.get("signed_at")):
         return "bad signed_at"
     if "reason_sha256" in v and (not isinstance(v["reason_sha256"], str) or not _HEX64.match(v["reason_sha256"])):
@@ -91,7 +99,7 @@ def revocation_shape_problem(v: Any) -> Optional[str]:
 
 
 def verify_grant_revocation(v: Any, resolver: KeyResolver) -> dict:
-    """{"ok": True, "revocation", "record"} or {"ok": False, "reason": invalid|unknown_key|bad_signature|unavailable}."""
+    """{"ok": True, "revocation", "record"} or {"ok": False, "reason": invalid|unknown_key|bad_signature|not_same_owner|unavailable}."""
     problem = revocation_shape_problem(v)
     if problem:
         return {"ok": False, "reason": "invalid", "detail": problem}
@@ -100,7 +108,19 @@ def verify_grant_revocation(v: Any, resolver: KeyResolver) -> dict:
         return {"ok": False, "reason": "unavailable"}
     if rec is None or rec.key_id != v["issuer"] or hashlib.sha256(rec.public_key).hexdigest() != v["issuer"]:
         return {"ok": False, "reason": "unknown_key"}
-    if not verify_with_context(rec, v["sig"], _bytes(v), GRANT_REVOCATION_CONTEXT):
+    by = rec
+    if "revoked_by" in v:
+        t = resolve_key(resolver, v["revoked_by"])
+        if t is UNAVAILABLE:
+            return {"ok": False, "reason": "unavailable"}
+        if t is None or t.key_id != v["revoked_by"] or hashlib.sha256(t.public_key).hexdigest() != v["revoked_by"]:
+            return {"ok": False, "reason": "unknown_key", "detail": "revoked_by"}
+        if getattr(t, "revoked_at", None):
+            return {"ok": False, "reason": "unknown_key", "detail": "revoked_by key is revoked"}
+        if not getattr(t, "owner", None) or t.owner != getattr(rec, "owner", None):
+            return {"ok": False, "reason": "not_same_owner"}
+        by = t
+    if not verify_with_context(by, v["sig"], _bytes(v), GRANT_REVOCATION_CONTEXT):
         return {"ok": False, "reason": "bad_signature"}
     return {"ok": True, "revocation": v, "record": rec}
 

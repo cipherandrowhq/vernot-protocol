@@ -8,6 +8,8 @@ import { isIP } from "node:net";
 import { createGateway, type GatewayHandler, type GatewayPlugin, type GatewayRoute } from "../../../src/vernot/gateway/gateway";
 import { memoryReceiptStore, memoryStampQueue, type QueuedStamp, type ReceiptStore, type StampConfig, type StampQueue, type StampRecord } from "../../../src/vernot/gateway/stamp";
 import { createIdentity, kmsIdentity, type VernotIdentity } from "../../../src/vernot/sdk";
+import { agentNameProblem } from "../../../src/vernot/gateway/agentName";
+import { agentTokenSha256, agentTokensPlugin, checkAgentTokens, newAgentToken, type AgentTokensOptions } from "../../../src/vernot/gateway/agentTokens";
 import { proveRegistration } from "../../../src/vernot/registrationProof";
 import { awsKmsSigner } from "../../../src/vernot/kms/awsKms";
 import { b64url, fromB64url } from "../../../src/vernot/mcpEnvelope";
@@ -32,6 +34,31 @@ async function keygen(path: string) {
   // `peer` is the entry to paste into your partner's config under "peers".
   const peer = { key_id: id.keyId, public_key: b64url(id.publicKey), owner: "" };
   console.log(JSON.stringify({ key_id: id.keyId, public_key: peer.public_key, peer }));
+}
+
+/** `agent-token <name>`: a new per-agent token (stdout, once) and the hash entry for "agents.tokens". */
+function agentToken(name: string) {
+  const bad = agentNameProblem(name);
+  if (bad) die(`agent-token <name>: ${bad}`);
+  const token = newAgentToken();
+  // The token goes to stdout only, once: put it in that agent's secret store. The entry is safe to commit.
+  console.log(`token (give it to "${name}" only; it is not stored anywhere):\n  ${token}\n`);
+  console.log(`add to "agents": { "tokens": [ ... ] } in the gateway config:\n  ${JSON.stringify({ name, token_sha256: agentTokenSha256(token) })}`);
+}
+
+/**
+ * The config's "agents" member: { "tokens": [{ "name", "token_sha256" }], "allowSharedToken"?: false }.
+ * Undefined when absent. Stops the gateway with the bad member's name otherwise.
+ */
+export function agentsFromConfig(v: unknown): AgentTokensOptions | undefined {
+  if (v === undefined) return undefined;
+  if (!v || typeof v !== "object" || Array.isArray(v)) die("agents: must be { \"tokens\": [...], \"allowSharedToken\"?: false }");
+  const o = v as Record<string, unknown>;
+  const extra = Object.keys(o).find((k) => k !== "tokens" && k !== "allowSharedToken");
+  if (extra !== undefined) die(`agents: unknown member "${extra}"`);
+  const out = { agents: o.tokens, ...(o.allowSharedToken !== undefined ? { allowSharedToken: o.allowSharedToken } : {}) } as AgentTokensOptions;
+  try { checkAgentTokens(out); } catch (e) { die((e as Error).message.replace(/^agentTokens: agents/, "agents.tokens").replace(/^agentTokens: /, "agents: ")); }
+  return out;
 }
 
 /** Registration JSON for the key in `path`: the public key and a proof of possession (spec 12.2). */
@@ -398,12 +425,16 @@ export async function runGateway(opts: RunOptions = {}) {
   if (process.argv[2] === "keygen") return keygen(process.argv[3] ?? die("usage: keygen <file>"));
   if (process.argv[2] === "login") { if (!(await login(process.argv.slice(3))).ok) process.exitCode = 1; return; }
   if (process.argv[2] === "register" && process.argv[3] === "--remote") { if (!(await registerRemote(process.argv[4] ?? "", process.argv[5] ?? "", process.argv[6] ?? "")).ok) process.exitCode = 1; return; }
+  if (process.argv[2] === "agent-token") return agentToken(process.argv[3] ?? "");
   if (process.argv[2] === "doctor") { process.exitCode = await doctorMain(process.argv.slice(3)); return; }
   if (process.argv[2] === "register") return register(process.argv[3] ?? die("usage: register <key file> <owner> [agent_id]"), process.argv[4] ?? "", process.argv[5] ?? "gateway:edge-1");
   const cfgPath = env.VERNOT_GATEWAY_CONFIG ?? die("VERNOT_GATEWAY_CONFIG is not set");
   const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as ConfigFile;
   const id = await identity();
-  const plugins = (await opts.plugins?.(cfg, { identity: id })) ?? [];
+  let plugins = (await opts.plugins?.(cfg, { identity: id })) ?? [];
+  // Per-agent tokens on /out, unless the caller's plugins already brought their own (the sidecar does).
+  const agents = agentsFromConfig(cfg.agents);
+  if (agents && !plugins.some((p) => p.name === "agent_tokens")) plugins = [agentTokensPlugin(agents), ...plugins];
   const handler = createGateway({
     identity: id, peers: peers(cfg.peers ?? []), routes: cfg.routes ?? [], format: cfg.format,
     localToken: env.VERNOT_GATEWAY_TOKEN,

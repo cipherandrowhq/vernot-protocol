@@ -68,6 +68,10 @@ export type { SessionProof, SessionReport, SessionMessage, SessionStamp, Session
 export { kmsIdentity } from "./sdk";
 export { loadOrCreateIdentity, defaultIdentityPath } from "./identityFile";
 export { proveRegistration } from "./registrationProof";
+export { SelfRegistry, SelfRegistryError, SELF_MAX_LIFETIME_DAYS, SELF_MAX_OVERLAP_DAYS } from "./selfRegistry";
+export type { SelfRegistryState, SelfRegistryKeys, AddKeyInput } from "./selfRegistry";
+export { SignedRegistryResolver, RevocationFeedClient, verifySignedRecord, REGISTRY_SIG_CONTEXT } from "./registryAuthority";
+export type { SignedRecord, FeedResponse, RevocationEntry } from "./registryAuthority";
 export { registerAgentKey } from "./cloudRegister";
 export type { RegisterAgentKeyOptions, RegisterAgentKeyResult } from "./cloudRegister";
 export { localKeySigner, externalMu, KeySignerError } from "./kms/mlDsaSigner";
@@ -82,6 +86,8 @@ export type { SignedAgentCard, AgentCardSignature, AgentCardCheck } from "./a2aC
 export { issueGrant, verifyDelegation, checkMessageDelegation, encodeChain, parseChain, grantHash, scopeAllows, signWithContext, verifyWithContext, DELEGATION_META_KEY, MemoryGrantLedger, ARCHIVE_LEDGER, ledgerKey } from "./delegation";
 export { revokeGrant, verifyGrantRevocation, signGrantStatus, readGrantStatus, registryGrantStatus, staticGrantStatus, GRANT_REVOCATION_CONTEXT, GRANT_STATUS_CONTEXT } from "./grantRevocation";
 export type { GrantRevocation, GrantStatusAnswer, GrantStatusBody } from "./grantRevocation";
+export { signGrantUsage, verifyGrantUsage, reportingLedger, GRANT_USAGE_CONTEXT } from "./grantUsage";
+export type { GrantUsageReport, CaveatUse } from "./grantUsage";
 export { acceptanceMessage, checkAcceptance, parseAcceptance, ACCEPT_META_KEY } from "./acceptance";
 export type { Acceptance, AcceptanceResult } from "./acceptance";
 export { signApproval, verifyApproval, parseApproval, approvalHash, actionTarget, noteHash, APPROVAL_CONTEXT, APPROVE_SCOPE_PREFIX } from "./approval";

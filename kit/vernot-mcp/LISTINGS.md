@@ -8,8 +8,9 @@ first. A maintainer submits each one by hand.
 `server.json` is the listing. Version 0.1.0 is live as `dev.vernot/mcp`.
 
 1. Release: `version` in `server.json` (top level and in `packages`) must equal `package.json`.
-2. After the version is live on npm, run the "Publish to the MCP Registry" workflow by hand. It
-   checks the npm package's `mcpName`, signs in with the vernot.dev DNS key and publishes.
+2. Publishing a GitHub release runs the "Publish to the MCP Registry" workflow by itself: it waits up to
+   5 hours for the npm publish to be approved, checks the npm package's `mcpName`, signs in with the
+   vernot.dev DNS key and publishes. If approval took longer, run it by hand. See `RELEASING.md`.
 3. Check: `curl "https://registry.modelcontextprotocol.io/v0/servers?search=dev.vernot"`.
 
 ## Smithery
