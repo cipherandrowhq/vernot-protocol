@@ -3,6 +3,21 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.6.1
+
+### Fixed
+
+- **Python: calls to VERNOT Cloud name the SDK.** They went out under Python's default name
+  (`Python-urllib/3.x`), which Cloudflare's browser check can refuse with a 403 before the request arrives.
+  The SDK now sends `vernot-python/<version>` unless you set a User-Agent.
+- **Queued stamps are retried on their own in the default mode.** `Stamper.stamp()` returned `pending`
+  when VERNOT Cloud was busy or out of reach, but only `mode: "background"` or `start()` sent it again, so
+  a short outage could cost the receipt. Both SDKs now retry with backoff while the process runs; call
+  `close()` before it exits.
+- An `onReceipt` / `on_receipt` callback that throws no longer stops the queue or resends other stamps:
+  that one receipt is delivered again, and it is not billed twice.
+- Python `JsonFileStampStore` swaps the file in whole, so a crash part way through a write keeps the queue.
+
 ## 0.6.0
 
 New signing kits for places agents act that had no record, and more checks on what the SDK reads. No

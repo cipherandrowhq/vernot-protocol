@@ -41,11 +41,13 @@ from vernot import Stamper, JsonFileStampStore
 stamper = Stamper("https://api.vernot.dev", api_key, signer_public_key=me.public_key,
                   store=JsonFileStampStore("stamps.json"),
                   on_receipt=lambda wire_id, receipt: save(wire_id, receipt))
-stamper.start()                     # retries queued stamps every 15 s
+stamper.start()                     # sends what an earlier run left in stamps.json
 r = stamper.stamp(wire_bytes)       # r.status: stamped, pending, rejected or cap_reached
 ```
 
-The message is valid the moment it is signed; only the receipt is late. Refusals are never retried.
+The message is valid the moment it is signed; only the receipt is late. A pending stamp is
+retried on its own while the process runs; call `close()` before it exits. Refusals are never retried.
+If `on_receipt` raises, the stamp stays queued and its receipt is delivered again, not billed twice.
 
 Blind by default (spec 10.4.1): the Stamper sends the signer's key id, a 64 byte digest of the
 signed message and the signature, never the message. VERNOT Cloud accounts take only these

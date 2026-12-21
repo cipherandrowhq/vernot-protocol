@@ -140,6 +140,7 @@ export class Stamper {
   private flushing: Promise<number> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wake: ReturnType<typeof setTimeout> | null = null;
+  private wakeAt = 0;
   private closed = false;
   private counts = { stamped: 0, dropped: 0 };
   private lastRunDown = false;
@@ -156,7 +157,8 @@ export class Stamper {
   get blindDefault(): boolean { return this.cfg.blind ?? true; }
 
   /**
-   * Stamps now, or queues and returns `pending` when the service is unreachable.
+   * Stamps now, or queues and returns `pending` when the service is unreachable. A queued stamp is
+   * retried on its own while the process runs; call `close()` before it exits.
    * `blind` overrides the configured default for this call; `signerPublicKey` the configured key.
    */
   async stamp(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: { blind?: boolean; signerPublicKey?: Uint8Array } = {}): Promise<StampOutcome> {
@@ -172,15 +174,17 @@ export class Stamper {
       if (this.closed) { this.drop(id, "stamper_closed"); return { status: "queue_full", id }; }
       const out = await this.enqueue(id, wire, "queued", 0);
       if (out.status === "queue_full") this.drop(id, "queue_full");
-      else this.kick(0);
+      else this.kick(this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0);
       return out;
     }
     const r = await this.send(wire);
     if (r.kind === "ok") { this.counts.stamped++; return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth }; }
     if (r.kind === "refused") { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
     if (r.kind === "cap") { this.drop(id, "monthly_cap_reached"); return { status: "cap_reached", message: r.message }; }
-    const out = await this.enqueue(id, wire, r.reason, this.delay(1));
+    const wait = this.delay(1);
+    const out = await this.enqueue(id, wire, r.reason, wait);
     if (out.status === "queue_full") this.drop(id, "queue_full");
+    else this.kick(wait);
     return out;
   }
 
@@ -228,12 +232,19 @@ export class Stamper {
 
   private drop(id: string, reason: string): void {
     this.counts.dropped++;
-    this.cfg.onError?.(id, reason);
+    try { this.cfg.onError?.(id, reason); } catch { /* the caller's error must not stop the queue */ }
   }
 
-  /** Background mode: runs a flush after `ms`, then again when the next queued stamp is due. */
+  /** Runs a flush after `ms`, then again when the next queued stamp is due. A sooner time replaces a later one. */
   private kick(ms: number): void {
-    if (this.closed || this.wake) return;
+    if (this.closed) return;
+    const at = Date.now() + ms;
+    if (this.wake) {
+      // A timer more than a second overdue will never fire (a Worker request that ended), so it is replaced.
+      if (this.wakeAt <= at && this.wakeAt > Date.now() - 1_000) return;
+      clearTimeout(this.wake);
+    }
+    this.wakeAt = at;
     this.wake = setTimeout(() => {
       this.wake = null;
       void this.flush().then(async () => {
@@ -241,7 +252,7 @@ export class Stamper {
         // When the service was unreachable, wait before trying the stamps that run skipped.
         const floor = this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0;
         if (Number.isFinite(next)) this.kick(Math.max(floor, next - this.now()));
-      }).catch(() => {});
+      }).catch(() => this.kick(this.cfg.maxDelayMs)); // the store failed: try again later
     }, ms);
     (this.wake as { unref?: () => void }).unref?.();
   }
@@ -319,11 +330,23 @@ export class Stamper {
       // After one unreachable answer in this run, push the rest back without calling again.
       if (down || (!force && it.nextAttemptAt > this.now())) { keep.push(it); continue; }
       const r = await this.send(unb64(it.wire));
-      if (r.kind === "ok") { this.counts.stamped++; this.cfg.onReceipt?.(it.id, r.receipt); continue; }
-      if (r.kind === "refused") { this.cfg.onRejected?.(it.id, r.reason); this.drop(it.id, r.reason); continue; }
-      if (r.kind === "cap") { this.cfg.onRejected?.(it.id, "monthly_cap_reached"); this.drop(it.id, "monthly_cap_reached"); continue; }
-      const attempts = it.attempts + 1;
-      keep.push({ ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError: r.reason });
+      const again = (lastError: string) => {
+        const attempts = it.attempts + 1;
+        keep.push({ ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
+      };
+      if (r.kind === "ok") {
+        // The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
+        try { this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
+        this.counts.stamped++;
+        continue;
+      }
+      if (r.kind === "refused" || r.kind === "cap") {
+        const reason = r.kind === "cap" ? "monthly_cap_reached" : r.reason;
+        try { this.cfg.onRejected?.(it.id, reason); } catch { /* the caller's error must not stop the queue */ }
+        this.drop(it.id, reason);
+        continue;
+      }
+      again(r.reason);
       down = true;
     }
     this.lastRunDown = down;
