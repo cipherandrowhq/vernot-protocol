@@ -38,6 +38,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Union
 
+from ._http import with_user_agent
 from .witness import parse_witness_key
 from .stamp_policy import parse_rules
 from .offline_verify import Anchors, TrustError, WireIndex, format_line, load_anchors, load_trust, parse_max_age, verify_folder, verify_one
@@ -68,7 +69,7 @@ class CliDeps:
 
 
 def _default_fetch(url: str, headers: dict) -> "tuple[int, bytes]":
-    req = urllib.request.Request(url, headers=headers, method="GET")
+    req = urllib.request.Request(url, headers=with_user_agent(headers), method="GET")
     try:
         with urllib.request.urlopen(req, timeout=30) as res:
             return res.status, res.read()

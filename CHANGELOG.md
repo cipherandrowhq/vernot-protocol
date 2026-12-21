@@ -19,6 +19,9 @@ until 1.0 a minor version may change the API.
 
 ### Fixed
 
+- **Python: calls to VERNOT Cloud name the SDK.** They went out under Python's default name
+  (`Python-urllib/3.x`), which Cloudflare's browser check can refuse with a 403 before the request arrives.
+  The SDK now sends `vernot-python/<version>` unless you set a User-Agent.
 - **Queued stamps are retried on their own in the default mode.** `Stamper.stamp()` returned `pending`
   when VERNOT Cloud was busy or out of reach, but only `mode: "background"` or `start()` sent it again, so
   a short outage could cost the receipt. Both SDKs now retry with backoff while the process runs; call
