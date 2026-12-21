@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
-// npx create-vernot-app [folder] [--python] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
+// npx create-vernot-app [folder] [--python] [--grok] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) {
-  console.log("Usage: npx create-vernot-app [folder] [--python] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --no-install  write the files only\n  --cloud       sign in to VERNOT Cloud in the browser and save the API key for this user, outside the project\n                (reused by later projects; never printed). Works without a terminal, so agents can run it\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
+  console.log("Usage: npx create-vernot-app [folder] [--python] [--grok] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --grok        starter for an agent on the xAI / Grok API (signs model calls and tool calls; runs without a key)\n  --no-install  write the files only\n  --cloud       sign in to VERNOT Cloud in the browser and save the API key for this user, outside the project\n                (reused by later projects; never printed). Works without a terminal, so agents can run it\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
   process.exit(0);
 }
 const emailAt = args.indexOf("--email");
@@ -30,6 +30,7 @@ if (process.env.VERNOT_API_URL && !httpsOnly(process.env.VERNOT_API_URL)) {
   process.exit(1);
 }
 const python = args.includes("--python");
+const grok = args.includes("--grok");
 const cloud = args.includes("--cloud");
 if (cloud && args.includes("--offline")) {
   console.error("create-vernot-app: --cloud signs in and --offline skips signing in. Pick one.");
@@ -44,9 +45,9 @@ if (existsSync(dir) && readdirSync(dir).length) {
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
-cpSync(join(here, "templates", python ? "python" : "ts"), dir, { recursive: true });
+cpSync(join(here, "templates", `${grok ? "grok-" : ""}${python ? "python" : "ts"}`), dir, { recursive: true });
 renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops .gitignore from packages
-console.log(`Made ${relative(process.cwd(), dir) || "."} (${python ? "Python" : "TypeScript"}).`);
+console.log(`Made ${relative(process.cwd(), dir) || "."} (${grok ? "Grok, " : ""}${python ? "Python" : "TypeScript"}).`);
 
 // --cloud keeps the key for this user, outside any project, so no repo ever holds it and an agent
 // has no need to copy it (one with shell access as the user can still read the file): VERNOT_CONFIG_DIR, else %APPDATA%\vernot on Windows, else

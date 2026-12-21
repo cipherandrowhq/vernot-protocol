@@ -148,7 +148,7 @@ export const LAUNCH_POSTS = [
 <ul>
 <li><strong>The time rests on trust in our clock.</strong> Cipher &amp; Row holds the attester and log keys, and no outside witness cosigns our checkpoints yet. The log stops us changing history you've already seen; it does not prove our clock was right.</li>
 <li><strong>A receipt is historical.</strong> It proves a message existed and was checked. It never authorizes acting on that message now. Live messages still go through the live checks for freshness and replay.</li>
-<li><strong>Not deployed yet.</strong> The receipt log is built and tested in the reference code. The hosted log opens with VERNOT Cloud${SITE.cloudOpen ? "" : `, which opens in ${SITE.cloudOpens}`}. We will keep receipts and the log at least 7 years, and the log never deletes entries.</li>
+<li><strong>Not deployed yet.</strong> The receipt log is built and tested in the reference code. The hosted log opens with VERNOT Cloud${SITE.cloudOpen ? "" : `, which opens soon`}. We will keep receipts and the log at least 7 years, and the log never deletes entries.</li>
 </ul>
 <p>You can run a local log today in the <a href="/blog/getting-started-vernot.html">getting-started guide</a>, which signs a message, gets a receipt and checks it offline. The hosted version and pricing are on <a href="/hosted.html">Hosted service</a>.</p>`,
 },

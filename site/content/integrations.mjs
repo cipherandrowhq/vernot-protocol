@@ -14,7 +14,7 @@ export const integrations = {
   body: `
 <h1>Integrations</h1>
 <p class="lede">Most of the time you do not change your agent. You wrap its tools, add a hook, or put a small proxy in front of its server, and every call and result is signed with ML-DSA-44 into a trail that anyone can check offline.</p>
-<p class="small">Status on 17 December 2026: everything marked 0.4.0 is on npm and PyPI. The voice kit is a private draft, not published, and none of it has been run against a live voice platform. These pieces sign and stamp. They do not block, hold or approve a call: that is the job of agent controls, which run in your own gateway.</p>
+<p class="small">Status on 21 December 2026: everything marked 0.4.0, 0.5.0 or 0.6.0 is on npm and PyPI. The voice kit is a private draft, not published, and none of it has been run against a live voice platform. These pieces sign and stamp. They do not block, hold or approve a call: that is the job of agent controls, which run in your own gateway.</p>
 
 <h2 id="table">At a glance</h2>
 <div class="scroll"><table><thead><tr><th scope="col">Where your agent runs</th><th scope="col">How it plugs in</th><th scope="col">Since</th></tr></thead><tbody>
@@ -22,7 +22,7 @@ export const integrations = {
 <tr><td>n8n workflows</td><td><a href="/blog/n8n-ai-agent-signed-tool-calls-vernot-cloud.html">A community node that signs and stamps a tool call</a> (private draft, not yet run in n8n)</td><td>Draft</td></tr>
 <tr><td>OpenAI Agents SDK tracing (TypeScript and Python)</td><td><code>withVernotAgents</code> / <code>VernotRunHooks</code>, <a href="/blog/openai-agents-sdk-tracing-signed-tool-calls.html">trace and span ids signed, a <code>vernot.receipt</code> span in the SDK trace</a></td><td>0.4.0</td></tr>
 <tr><td>Grok (xAI)</td><td>The OpenAI Agents wrappers <a href="/blog/grok-xai-agents-signed-tool-calls.html">through xAI's OpenAI compatible API</a></td><td>0.4.0</td></tr>
-<tr><td>Google Gen AI SDK (Gemini), outside ADK</td><td><code>vernotGeminiTool</code> / <code>vernot_gemini_tools</code>, <a href="/blog/gemini-google-genai-sdk-signed-function-calls.html">linked to OTel tool spans</a></td><td>0.4.0</td></tr>
+${SITE.v070Grok ? `<tr><td>Grok on the xAI API, no framework (chat completions, Responses, Grok Voice events)</td><td><a href="/grok.html"><code>withVernotGrok</code> / <code>with_vernot_grok</code></a>: signs each model call and each tool call; <code>npx create-vernot-app --grok</code></td><td>0.7.0 (not yet published)</td></tr>\n` : ""}<tr><td>Google Gen AI SDK (Gemini), outside ADK</td><td><code>vernotGeminiTool</code> / <code>vernot_gemini_tools</code>, <a href="/blog/gemini-google-genai-sdk-signed-function-calls.html">linked to OTel tool spans</a></td><td>0.4.0</td></tr>
 <tr><td>LangChain and LangGraph (TypeScript and Python), <a href="/langchain.html">guide</a></td><td><code>vernotCallbacks</code> / <code>VernotCallbackHandler</code>, <a href="/blog/langchain-langgraph-signed-tool-calls-langsmith-run-ids.html">LangSmith run ids and OTel ids signed</a></td><td>0.4.0</td></tr>
 <tr><td>CrewAI (Python), <a href="/crewai.html">guide</a></td><td><code>VernotCrewHooks</code>, <a href="/blog/crewai-agent-signed-receipts-vernot-cloud.html">one example file with Cloud receipts</a></td><td>0.2.0</td></tr>
 <tr><td>LlamaIndex (Python), <a href="/llamaindex.html">guide</a></td><td><code>vernot_tools</code>, <a href="/blog/llamaindex-agent-signed-receipts-vernot-cloud.html">one example file with Cloud receipts</a></td><td>0.2.0</td></tr>
@@ -32,8 +32,8 @@ export const integrations = {
 <tr><td>MCP servers, A2A agents</td><td>Signed tool calls and cards; <code>vernot-mcp run -- &lt;server&gt;</code> for zero code</td><td>0.1.0</td></tr>
 <tr><td>Claude Agent SDK</td><td><code>VernotClaudeHooks</code></td><td>0.4.0</td></tr>
 <tr><td>PydanticAI</td><td><code>VernotCapability</code>, <a href="/blog/pydantic-ai-signed-tool-calls-opentelemetry.html">linked to its execute_tool spans</a></td><td>0.4.0</td></tr>
-<tr><td>LiveKit Agents (Python voice agents)</td><td><code>VernotLiveKit</code>, <a href="/blog/livekit-agents-signed-tool-calls.html">signs each tool call and result, optional Cloud stamps</a></td><td>0.6.0 (not yet published)</td></tr>
-<tr><td>LiteLLM</td><td><code>VernotLogger</code></td><td>0.4.0</td></tr>
+<tr><td>LiveKit Agents (Python voice agents)</td><td><code>VernotLiveKit</code>, <a href="/blog/livekit-agents-signed-tool-calls.html">signs each tool call and result, optional Cloud stamps</a></td><td>0.6.0</td></tr>
+${process.env.PIPECAT_PAGE === "1" ? `<tr><td>Pipecat (Python voice agents)</td><td><code>VernotPipecat</code>, <a href="/pipecat.html">signs each function call and result, optional stamps for spoken turns</a>; tested in a running pipeline, not on a live call</td><td>0.6.0</td></tr>\n` : ""}<tr><td>LiteLLM</td><td><code>VernotLogger</code></td><td>0.4.0</td></tr>
 <tr><td>Claude Code, Cursor</td><td>Local daemon <code>vernot hooks serve</code> and hooks</td><td>0.4.0</td></tr>
 <tr><td>Claude API and Managed Agents (Anthropic SDK tool runners)</td><td><code>vernotClaudeTools</code> and <code>runClaudeToolUse</code>, <a href="/claude-opentelemetry.html#claude-api">linked to Claude's tool spans</a></td><td>0.4.0</td></tr>
 <tr><td>OpenTelemetry traces (Claude Code, Agent SDK, MCP)</td><td><a href="/claude-opentelemetry.html">Trace ids in signed messages, receipt ids on spans</a></td><td>0.4.0</td></tr>

@@ -1,0 +1,35 @@
+{
+  "src": "db0f600ee854",
+  "title": "ใบรับที่ลงนามสำหรับ Grok บน xAI API: การเรียกโมเดล การเรียกเครื่องมือ และ Grok Voice",
+  "seoTitle": "agent ของ Grok / xAI API: ใบรับที่ลงนามแบบ tamper-evident สำหรับการเรียกโมเดลและเครื่องมือ | VERNOT",
+  "description": "ห่อ client ที่เข้ากันได้กับ OpenAI ชี้ไป xAI แล้วทุก request คำตอบ และการเรียกเครื่องมือของ Grok ถูกลงนามใน hash chain ตรวจแบบออฟไลน์ได้ npx create-vernot-app --grok",
+  "summary": "การเปลี่ยนสองบรรทัดสำหรับ agent ที่เรียก Grok ตรงบน xAI API โดยไม่ใช้เฟรมเวิร์ก agent พร้อมสิ่งที่ลงนาม ทดสอบ และข้อจำกัด",
+  "tldr": "<p>xAI ให้บริการ Grok ผ่าน API ที่เข้ากันได้กับ OpenAI นักพัฒนาส่วนใหญ่จึงเรียกด้วย client <code>openai</code> ที่ชี้ไปที่ <code>https://api.x.ai/v1</code> <code>withVernotGrok</code> (TypeScript) และ <code>with_vernot_grok</code> (Python) ห่อ client นั้นเพื่อให้ทุก request และคำตอบถูกลงนามด้วยคีย์ ML-DSA-44 ของ agent ลงใน hash chain และ <code>runGrokToolCalls</code> จะลงนามการเรียกเครื่องมือแต่ละครั้งก่อนที่ฟังก์ชันของคุณจะทำงาน และลงนามผลลัพธ์หลังจากนั้น ครอบคลุมทั้ง chat completions และ Responses API และคำตอบแบบ stream จะถูกลงนามเมื่อ stream จบ <code>VernotGrokVoice</code> ทำเช่นเดียวกันกับการเรียกฟังก์ชันในเซสชัน Grok Voice ผู้ที่มี public key สามารถตรวจสอบ trail แบบออฟไลน์ได้ และค่าที่ถูกเปลี่ยนจะถูกปฏิเสธ <code>npx create-vernot-app my-agent --grok</code> สร้าง starter ที่ใช้งานได้โดยไม่ต้องมีคีย์ เราทดสอบด้วย client <code>openai</code> ตัวจริงผ่าน transport จำลอง ยังไม่ได้รันกับ API จริงของ xAI และ WebSocket ของ Voice จริง</p>",
+  "body": "\n<h2>ช่องโหว่</h2>\n<p>บันทึกของ agent Grok มักอยู่กับผู้ที่รันมัน หากมีการโต้แย้งเรื่องการเรียกเครื่องมือ (Grok ถูกถามว่าอะไร ขอเครื่องมือตัวไหน ด้วยอาร์กิวเมนต์อะไร และโค้ดของคุณส่งอะไรกลับไป) คำตอบคือไฟล์ที่ฝ่ายเดียวกันนั้นแก้ไขได้ trail ที่ลงนามและเชื่อมด้วย hash เปลี่ยนสิ่งนี้ได้ โดยจะแสดงให้เห็นระเบียนที่ถูกแก้ ถูกตัดออก หรือถูกสลับลำดับ และ stamp ของ VERNOT Cloud ที่เป็นทางเลือกจะเพิ่มข้อมูลว่าแต่ละระเบียนมีอยู่ตั้งแต่เมื่อใด</p>\n\n<h2>สองบรรทัด</h2>\n<pre><code>const grok = withVernotGrok(new OpenAI({ baseURL: XAI_BASE_URL, apiKey: process.env.XAI_API_KEY }), trail);\n...\nmessages.push(res.choices[0].message, ...await runGrokToolCalls(trail, res, { lookup }));</code></pre>\n<p>client ที่ถูกห่อจะลงนามทุกการเรียกโมเดล ได้แก่ request ก่อนส่ง (model, messages, ชื่อเครื่องมือ) และคำตอบหลังจากนั้น รวมถึงการเรียกเครื่องมือที่ Grok ขอ <code>runGrokToolCalls</code> ลงนามการเรียกเครื่องมือแต่ละรายการก่อนที่ฟังก์ชันของคุณจะทำงาน พร้อม call id ที่ Grok ให้มา (<code>vernot.grok_call_id</code>) จากนั้นลงนามผลลัพธ์หรือข้อผิดพลาด และคืน messages ที่ต้องส่งกลับในรูปแบบที่คุณเรียกใช้ (<code>role: \"tool\"</code> สำหรับ chat completions, <code>function_call_output</code> สำหรับ Responses) การเรียกจะถูกลงนามตามลำดับก่อนที่ฟังก์ชันใดจะทำงาน ฟังก์ชันที่ throw เครื่องมือที่ไม่รู้จัก และอาร์กิวเมนต์ที่ไม่ใช่ JSON จะถูกลงนามเป็นข้อผิดพลาดและส่งกลับให้ Grok เป็นข้อความ เมื่อเปิด redactable ข้อความและอาร์กิวเมนต์จะถูกลงนามเป็น digest ที่มี salt และค่าจริงยังคงอยู่ในไฟล์ของคุณเอง สำเนาที่แชร์จึงไม่มีค่าเหล่านั้นแต่ยังตรวจสอบผ่าน</p>\n<p>ชื่อใน Python คือ <code>with_vernot_grok</code>, <code>run_grok_tool_calls</code> และสำหรับ handler แบบ async คือ <code>arun_grok_tool_calls</code></p>\n\n<h2>Grok Voice</h2>\n<pre><code>ws.on(\"message\", async (raw) => { for (const e of await voice.handle(JSON.parse(String(raw)))) ws.send(JSON.stringify(e)); });</code></pre>\n<p>WebSocket เป็นของคุณ <code>VernotGrokVoice</code> รับแต่ละ event จากเซิร์ฟเวอร์ event <code>response.function_call_arguments.done</code> จะถูกลงนาม ส่งผ่าน handler ของคุณ ลงนามอีกครั้งพร้อมผลลัพธ์ และตอบกลับด้วย <code>conversation.item.create</code> ที่มี <code>function_call_output</code> <code>response.done</code> ถัดไปจะตอบด้วย <code>response.create</code> หนึ่งรายการ ดังนั้นการเรียกแบบขนานจะได้รับ output ครบทุกรายการก่อน ตามที่เอกสารของ xAI อธิบายไว้ มันลงนามเฉพาะการเรียกเครื่องมือ</p>\n\n<h2>ลองใช้</h2>\n<pre><code>npx create-vernot-app my-grok-agent --grok</code></pre>\n<p>starter ทำงานได้โดยไม่ต้องมีคีย์ โดยใช้ตัวแทน xAI ที่มีมาในตัว ลงนามการเรียกโมเดลและการเรียกเครื่องมือ ตรวจสอบ trail แบบออฟไลน์ และแสดงให้เห็นว่าค่าที่ถูกเปลี่ยนจะถูกปฏิเสธ ตั้งค่า <code>XAI_API_KEY</code> เพื่อใช้ API จริง <code>--python</code> ให้เวอร์ชัน Python</p>\n\n<h2>เราทดสอบอย่างไร</h2>\n<p>การทดสอบใช้ client <code>openai</code> ตัวจริง ทั้ง TypeScript และ Python (sync และ async) ผ่าน HTTP transport จำลอง จึงไม่มีสิ่งใดออกจากเครื่อง การทดสอบตรวจสอบว่า request ไปที่ <code>https://api.x.ai/v1/chat/completions</code> หรือ <code>/responses</code> พร้อม bearer key, tool loop แบบครบวงจร, streaming ที่การเรียกเครื่องมือมาเป็นชิ้น ๆ, request ที่ล้มเหลว, stamp แบบ \"required\" ที่หยุด request, การแก้ไขค่าหนึ่งค่า และ event ของ Grok Voice ในรูปแบบที่ xAI ระบุไว้ ทุก trail ตรวจสอบผ่านและถูกปิดผนึก</p>\n\n<h2>ข้อจำกัด</h2>\n<ul>\n<li>ยังไม่ได้รันกับ API จริงของ xAI หรือ WebSocket ของ Grok Voice จริง หากการตอบกลับจริงต่างจากรูปแบบที่ระบุไว้ในกรณีที่เรายังไม่ได้ครอบคลุม wrapper อาจต้องแก้ไข ชื่อโมเดลเปลี่ยนได้ starter อ่านค่า <code>XAI_MODEL</code></li>\n<li>ลงนามเฉพาะการเรียกโมเดลผ่าน client ที่ถูกห่อและเครื่องมือที่โค้ดของคุณรัน เครื่องมือที่ xAI รันฝั่งของตนไม่ถูกลงนาม</li>\n<li>stream จะถูกลงนามเมื่อจบ stream ที่ขาดกลางคันจะถูกลงนามเป็นข้อผิดพลาดพร้อมส่วนที่ได้รับมาแล้ว</li>\n<li>มันลงนามและ stamp แต่ไม่บล็อก มันแสดงสิ่งที่โปรเซสของคุณส่งและรับ ไม่ได้แสดงว่าคำตอบของ Grok ถูกต้อง</li>\n<li>xAI ไม่ได้ตรวจสอบหรือรับรองสิ่งนี้ \"ลายเซ็นหลังควอนตัม\" หมายถึง ML-DSA-44 (FIPS 204) นี่ไม่ใช่ผลิตภัณฑ์ที่ได้รับการรับรอง</li>\n</ul>\n<p>ที่เกี่ยวข้อง: <a href=\"/blog/grok-xai-agents-signed-tool-calls.html\">Grok ผ่าน OpenAI Agents SDK</a> และ <a href=\"/grok.html\">หน้า Grok</a></p>",
+  "faq": [
+    [
+      "นี่เป็นผลิตภัณฑ์ของ xAI หรือ Grok หรือไม่",
+      "ไม่ใช่ เป็นแพ็กเกจจาก Cipher & Row xAI ไม่ได้ตรวจสอบหรือรับรอง"
+    ],
+    [
+      "VERNOT เรียก xAI หรือเห็น prompt ของฉันหรือไม่",
+      "ไม่ โค้ดของคุณเป็นผู้เรียก xAI VERNOT ลงนามสิ่งที่ผ่านโปรเซสของคุณเอง หากคุณเพิ่มคีย์ VERNOT Cloud แต่ละระเบียนจะถูก stamp แบบ blind คือ key id, digest และลายเซ็น ไม่มีตัวข้อความ"
+    ],
+    [
+      "บล็อกการเรียกเครื่องมือของ Grok ได้หรือไม่",
+      "แพ็กเกจแบบเปิดลงนามและ stamp เท่านั้น hook เดียวของมัน คือ beforeCall ทำงานหลังจากการเรียกถูกลงนามและก่อนฟังก์ชันของคุณ และสิ่งที่มัน throw จะหยุดฟังก์ชัน การ hold การอนุมัติ และ kill เป็นฟีเจอร์เกตเวย์ของ VERNOT Cloud"
+    ],
+    [
+      "ลงนามเสียงของ Grok Voice หรือสิ่งที่พูดหรือไม่",
+      "ไม่ มันลงนามการเรียกฟังก์ชันที่ Grok Voice ทำและผลลัพธ์ ไม่บันทึกเสียงและทรานสคริปต์"
+    ],
+    [
+      "ฉันใช้ OpenAI Agents SDK กับ Grok อยู่แล้ว",
+      "wrapper ของ Agents SDK ครอบคลุมกรณีนั้นแล้ว อันนี้สำหรับโค้ดที่เรียก xAI API โดยตรง"
+    ],
+    [
+      "ใช้กับ Responses และ streaming ได้หรือไม่",
+      "ได้ทั้งสองอย่าง ในการทดสอบด้วย client ตัวจริงผ่าน transport จำลอง เครื่องมือที่ xAI รันบนเซิร์ฟเวอร์ของตนเอง (web search, X search) ไม่ถูกลงนาม"
+    ]
+  ]
+}

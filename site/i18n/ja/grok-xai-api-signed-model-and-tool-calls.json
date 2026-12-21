@@ -1,0 +1,35 @@
+{
+  "src": "db0f600ee854",
+  "title": "xAI API 上の Grok に署名付きレシートを:モデル呼び出し、ツール呼び出し、Grok Voice",
+  "seoTitle": "Grok / xAI API エージェント:モデル・ツール呼び出しの改ざん検知署名付きレシート | VERNOT",
+  "description": "xAI に向けた OpenAI 互換クライアントをラップするだけで、Grok へのリクエスト・応答・ツール呼び出しがハッシュ連鎖の記録に署名され、オフラインで検証できます。TypeScript と Python 対応。",
+  "summary": "agent フレームワークを使わず xAI API で Grok を直接呼び出すエージェント向けの 2 行の変更と、署名の対象・テスト内容・制限事項。",
+  "tldr": "<p>xAI は Grok を OpenAI 互換 API で提供しているため、多くの開発者は <code>https://api.x.ai/v1</code> に向けた <code>openai</code> クライアントで呼び出します。<code>withVernotGrok</code>(TypeScript)と <code>with_vernot_grok</code>(Python)はそのクライアントをラップし、各リクエストと応答をエージェントの ML-DSA-44 鍵でハッシュ連鎖の記録に署名します。<code>runGrokToolCalls</code> は、関数の実行前に各ツール呼び出しへ、実行後にその結果へ署名します。chat completions と Responses API の両方に対応し、ストリーミング応答はストリームの終了時に署名されます。<code>VernotGrokVoice</code> は Grok Voice セッション内の関数呼び出しに対して同じ処理を行います。公開鍵があれば誰でもオフラインで記録を検証でき、値が変更されていれば拒否されます。<code>npx create-vernot-app my-agent --grok</code> を実行すると、キーなしで動作するスターターが作成されます。テストは、モックしたトランスポート上で実際の <code>openai</code> クライアントを使って行いました。xAI の本番 API と本番の Voice WebSocket では実行していません。</p>",
+  "body": "\n<h2>課題</h2>\n<p>Grok エージェントのログは、たいていそれを運用する側が保管しています。ツール呼び出しに争いが生じた場合(Grok に何が尋ねられ、どのツールがどの引数で要求され、あなたのコードが何を返したのか)、その答えは同じ当事者が編集できるファイルです。署名付きでハッシュ連鎖した記録なら、編集・欠落・順序の入れ替えがあったことが分かります。さらに VERNOT Cloud のスタンプ(任意)を付けると、各記録がいつ存在していたかも示せます。</p>\n\n<h2>2 行で導入</h2>\n<pre><code>const grok = withVernotGrok(new OpenAI({ baseURL: XAI_BASE_URL, apiKey: process.env.XAI_API_KEY }), trail);\n...\nmessages.push(res.choices[0].message, ...await runGrokToolCalls(trail, res, { lookup }));</code></pre>\n<p>ラップしたクライアントはすべてのモデル呼び出しに署名します。送信前のリクエスト(モデル、メッセージ、ツール名)と、送信後の応答(Grok が要求するツール呼び出しを含む)です。<code>runGrokToolCalls</code> は、それらのツール呼び出しを関数の実行前に Grok が付けた call id(<code>vernot.grok_call_id</code>)とともに署名し、その後に結果またはエラーを署名して、呼び出した形式に合わせた返送用メッセージを返します(chat completions では <code>role: \"tool\"</code>、Responses では <code>function_call_output</code>)。呼び出しは、どの関数が実行されるよりも前に、順番どおり署名されます。例外を投げた関数、未知のツール、JSON ではない引数は、それぞれエラーとして署名され、テキストとして Grok に返されます。redactable を有効にすると、メッセージと引数はソルト付きダイジェストとして署名され、値はお手元のファイルにだけ残るため、共有したコピーには値が含まれませんが、検証は通ります。</p>\n<p>Python の名前は <code>with_vernot_grok</code>、<code>run_grok_tool_calls</code>、非同期ハンドラ向けの <code>arun_grok_tool_calls</code> です。</p>\n\n<h2>Grok Voice</h2>\n<pre><code>ws.on(\"message\", async (raw) => { for (const e of await voice.handle(JSON.parse(String(raw)))) ws.send(JSON.stringify(e)); });</code></pre>\n<p>WebSocket はお客様側で管理します。<code>VernotGrokVoice</code> はサーバーイベントを 1 件ずつ受け取ります。<code>response.function_call_arguments.done</code> イベントは署名され、お客様のハンドラで実行され、結果とともに再度署名され、<code>function_call_output</code> を含む <code>conversation.item.create</code> で応答されます。次の <code>response.done</code> には <code>response.create</code> を 1 回だけ返すため、並列呼び出しでは xAI のドキュメントのとおり、すべての出力が先に返されます。署名するのはツール呼び出しのみです。</p>\n\n<h2>試してみる</h2>\n<pre><code>npx create-vernot-app my-grok-agent --grok</code></pre>\n<p>このスターターはキーなしで動作します。xAI の代わりに組み込みの代用品を使い、モデル呼び出しとツール呼び出しに署名し、記録をオフラインで検証し、値を変更すると拒否されることを示します。本物の API を使うには <code>XAI_API_KEY</code> を設定してください。<code>--python</code> を付けると Python 版になります。</p>\n\n<h2>テスト方法</h2>\n<p>テストは、実際の <code>openai</code> クライアント(TypeScript と Python、同期・非同期)を、モックした HTTP トランスポート上で使用しており、マシンの外には何も送信されていません。確認した内容は、リクエストが Bearer キー付きで <code>https://api.x.ai/v1/chat/completions</code> または <code>/responses</code> に送られたこと、ツールループの全体、ツール呼び出しが断片的に届くストリーミング、失敗したリクエスト、スタンプが \"required\" の場合にリクエストが止まること、1 つの値の改ざん、そして xAI が文書化している形式の Grok Voice イベントです。すべての記録が検証に通り、封印されています。</p>\n\n<h2>制限事項</h2>\n<ul>\n<li>xAI の本番 API および本番の Grok Voice WebSocket に対しては実行していません。テストで扱っていないケースで本番の応答がドキュメントの形式と異なる場合、ラッパーの修正が必要になることがあります。モデル名は変わるため、スターターは <code>XAI_MODEL</code> を読み取ります。</li>\n<li>署名されるのは、ラップしたクライアント経由のモデル呼び出しと、お客様のコードが実行するツールだけです。xAI 側で実行されるツールは署名されません。</li>\n<li>ストリームは終了時に署名されます。途中で切断されたストリームは、届いていた内容とともにエラーとして署名されます。</li>\n<li>署名とスタンプを行うもので、ブロックはしません。お客様のプロセスが送受信した内容を示すものであり、Grok の回答が正しいことを示すものではありません。</li>\n<li>xAI はこれを確認・承認していません。「ポスト量子署名」とは ML-DSA-44(FIPS 204)を指します。認証済みの製品ではありません。</li>\n</ul>\n<p>関連記事: <a href=\"/blog/grok-xai-agents-signed-tool-calls.html\">OpenAI Agents SDK 経由の Grok</a>、および <a href=\"/grok.html\">Grok のページ</a>。</p>",
+  "faq": [
+    [
+      "これは xAI または Grok の製品ですか?",
+      "いいえ。Cipher & Row のパッケージです。xAI はこれを確認・承認していません。"
+    ],
+    [
+      "VERNOT は xAI を呼び出したり、プロンプトを見たりしますか?",
+      "いいえ。xAI を呼び出すのはお客様のコードです。VERNOT はお客様自身のプロセスを通過する内容に署名します。VERNOT Cloud キーを追加した場合、各記録はブラインドでスタンプされます。送られるのは鍵 ID、ダイジェスト、署名だけで、メッセージは送られません。"
+    ],
+    [
+      "Grok のツール呼び出しをブロックできますか?",
+      "オープンなパッケージは署名とスタンプを行います。唯一のフック beforeCall は、呼び出しの署名後、関数の実行前に動作し、そこで例外を投げると関数は実行されません。保留、承認、キルスイッチは VERNOT Cloud ゲートウェイの機能です。"
+    ],
+    [
+      "Grok Voice の音声や発話内容にも署名しますか?",
+      "いいえ。署名するのは Grok Voice が行う関数呼び出しとその結果だけです。音声と書き起こしは記録されません。"
+    ],
+    [
+      "すでに Grok で OpenAI Agents SDK を使っています。",
+      "Agents SDK 向けのラッパーが既に対応しています。こちらは xAI API を直接呼び出すコード向けです。"
+    ],
+    [
+      "Responses とストリーミングに対応していますか?",
+      "どちらも対応しています。モックしたトランスポート上で実際のクライアントを使ったテストで確認しました。xAI が自社サーバーで実行するツール(Web 検索、X 検索)は署名されません。"
+    ]
+  ]
+}

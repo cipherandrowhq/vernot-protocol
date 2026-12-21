@@ -4,6 +4,8 @@ import { encodeVernotNQ2, generateMLDSA44KeyPair } from "../encoderNQ";
 import type { KeyRecord, KeyResolver } from "../verifier";
 import type { VernotJ } from "../core";
 import { b64url } from "../mcpEnvelope";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "../../lib/hex";
 import { ReceiptLog, MemoryLogStore, LocalAttester, type Attester } from "../receipts/log";
 import { verifyReceipt, type Receipt } from "../receipts/attestation";
 import { blindStampRequest } from "../receipts/blind";
@@ -45,6 +47,8 @@ describe("policy fingerprint", () => {
     expect(policyHash({ signer_keys: ["a".repeat(64), "b".repeat(64)], max_bytes: 9001 })).not.toBe(a);
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(policyDocument({ max_bytes: 5, formats: null }).rules).toEqual({ max_bytes: 5 });
+    // The Python kit hashes the same bytes (tests/test_offline_verify.py).
+    expect(policyHash({ max_bytes: 5 })).toBe(bytesToHex(sha256(new TextEncoder().encode('{"rules":{"max_bytes":5},"v":1}'))));
   });
   it("gives no ext for an account without rules", () => {
     expect(policyExt(null)).toBeUndefined();

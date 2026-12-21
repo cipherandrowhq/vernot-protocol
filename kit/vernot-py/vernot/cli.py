@@ -4,7 +4,7 @@ Only `vernot stamp` (to send the stamp) and `vernot snapshot pull` use the netwo
 
     vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
     vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
-    vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--json]
+    vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
     vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
     vernot snapshot pull --trust <trust.json> [--signer <key_id>]... [--out <snapshot.json>]
     vernot hooks ...
@@ -39,13 +39,14 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional, Union
 
 from .witness import parse_witness_key
+from .stamp_policy import parse_rules
 from .offline_verify import Anchors, TrustError, WireIndex, format_line, load_anchors, load_trust, parse_max_age, verify_folder, verify_one
 
 USAGE = """usage:
   vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
-  vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--json]
-  vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
+  vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
+  vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--policy <rules.json>] [--json]
   vernot snapshot pull --trust <trust.json> [--signer <key_id>]... [--out <snapshot.json>]"""
 
 DEFAULT_API_URL = "https://api.vernot.dev"
@@ -74,10 +75,10 @@ def _default_fetch(url: str, headers: dict) -> "tuple[int, bytes]":
     except urllib.error.HTTPError as x:
         return x.code, x.read()
 
-_VALUE_FLAGS = {"trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age"}
+_VALUE_FLAGS = {"trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy"}
 _REPEAT_FLAGS = {"require-witness", "signer"}
 _BOOL_FLAGS = {"json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing"}
-_RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "json", "require-anchor", "warn-missing-wires", "help"]
+_RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "policy", "json", "require-anchor", "warn-missing-wires", "help"]
 # Options each command takes; any other is refused as unknown.
 _ALLOWED = {
     "stamp": ["kind", "subject", "scope", "identity", "out", "no-stamp", "help"],
@@ -208,6 +209,16 @@ def main(argv: list[str], out: Optional[Callable[[str], None]] = None, err: Opti
         except Exception as x:
             e(f"cannot read snapshot file: {x}")
             return 2
+    policy = None
+    if isinstance(flags.get("policy"), str):
+        try:
+            policy = parse_rules(_read_json(flags["policy"]))  # type: ignore[arg-type]
+        except ValueError as x:
+            e(f"--policy: {x}")
+            return 2
+        except Exception as x:
+            e(f"cannot read policy file: {x}")
+            return 2
     try:
         trust = load_trust(_read_json(trust_path), snapshot=snapshot, max_age_ms=max_age_ms)
     except TrustError as x:
@@ -241,7 +252,7 @@ def main(argv: list[str], out: Optional[Callable[[str], None]] = None, err: Opti
             except Exception as x:
                 e(f"cannot read wire: {x}")
                 return 2
-        r = {"file": os.path.basename(target), **verify_one(receipt, wire, trust, anchors=anchors, require_anchor=require_anchor, require_witness=require_witness)}
+        r = {"file": os.path.basename(target), **verify_one(receipt, wire, trust, anchors=anchors, require_anchor=require_anchor, require_witness=require_witness, policy=policy)}
         if as_json:
             o(_dump({**r, "feed_checked_at": trust.feed_checked_at, "warnings": trust.warnings}))
         else:
@@ -274,7 +285,7 @@ def main(argv: list[str], out: Optional[Callable[[str], None]] = None, err: Opti
             receipts.append((f, _read_json(os.path.join(target, f))))
         except Exception:
             receipts.append((f, None))
-    results, summary = verify_folder(receipts, WireIndex(blobs), trust, anchors=anchors, require_anchor=require_anchor, require_witness=require_witness)
+    results, summary = verify_folder(receipts, WireIndex(blobs), trust, anchors=anchors, require_anchor=require_anchor, require_witness=require_witness, policy=policy)
     if as_json:
         o(_dump({"results": results, "summary": summary, "feed_checked_at": trust.feed_checked_at, "warnings": trust.warnings}))
     else:

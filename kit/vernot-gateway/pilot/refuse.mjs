@@ -52,7 +52,7 @@ async function probe(path, text) {
     ["replay  (the same signed wire, id already seen)", text, [403], ["replay"]],
   ];
   const oneLine = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 120); // a reply must not forge log lines
-  console.log(`\nrefusal check on ${path}`);
+  console.log(`\nrefusal check on ${oneLine(path)}`);
   for (const [label, body, codes, errors] of checks) {
     const r = await post(path, body);
     const ok = codes.includes(r.status) && (errors === null || errors.includes(r.error));

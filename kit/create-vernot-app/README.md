@@ -5,6 +5,7 @@ A working VERNOT agent in one command.
 ```sh
 npx create-vernot-app my-agent            # TypeScript, Node 20.19+
 npx create-vernot-app my-agent --python   # Python 3.10+
+npx create-vernot-app my-agent --grok     # an agent on the xAI / Grok API (add --python for Python)
 ```
 
 The starter signs a tool call, its result and a closing record with the agent's ML-DSA-44 key,
@@ -17,9 +18,17 @@ matches): the dashboard makes an API key for the project, saved in `.vernot/api-
 ignored). Nothing to copy or paste. Or set `VERNOT_API_KEY` yourself. Free sandbox key:
 https://cipherandrow.com/early-access.html?want=sandbox
 
-Options: `--python` for the Python starter, `--no-install` to write the files only, `--cloud`
+Options: `--python` for the Python starter, `--grok` for the Grok starter (below), `--no-install` to write the files only, `--cloud`
 to sign in and keep the key for your user outside the project, `--offline` to skip the browser
 sign in, `--no-browser` to print the link instead of opening it.
+
+## `--grok`: an agent on the xAI / Grok API
+
+Signs every model call and every tool call of a Grok agent (the OpenAI compatible API at
+`https://api.x.ai/v1`, chat completions or Responses) and checks the trail offline. Runs with no key, using a
+built-in stand-in for xAI; set `XAI_API_KEY` for the real API. The change to your own code is the wrapped
+client and one line per tool round. This is a VERNOT starter, not an xAI product; xAI has not reviewed it.
+Needs SDK 0.7.0 (`@vernotprotocol/sdk`, `vernot[xai]`).
 
 ## `--cloud`: one sign in, no key in any repo
 

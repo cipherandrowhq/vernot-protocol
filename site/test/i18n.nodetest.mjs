@@ -6,6 +6,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.env.LAUNCH ??= "1";
 process.env.LAUNCH_FEATURES ??= "1";
+// Translations of posts that ship behind a release flag exist before the flag is switched on: check them against the flag-on English.
+process.env.VERNOT_V070_GROK ??= "1";
 // The live build has launch features off and VERNOT Cloud open (CLOUD_OPEN=1 since 20 Dec 2026), so a
 // translation may be made from that English instead.
 // Each translation is checked against the English whose fingerprint it carries.

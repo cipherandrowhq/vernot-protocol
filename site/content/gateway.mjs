@@ -87,7 +87,7 @@ docker run -p 8787:8787 --user "$(id -u):$(id -g)" \\
 <p>One JSON line per decision: route, direction, partner key id, message id, the SHA-256 of the body, outcome and reason. Message content is never logged.</p>
 
 <h2 id="stamps">Stamps</h2>
-<p>Add <a href="${SITE.cloud}/">VERNOT Cloud</a> to stamp what the gateway signs and keep the receipts, in full or blind mode (only a digest leaves your network).${SITE.cloudOpen ? "" : ` Cloud opens in ${SITE.cloudOpens}.`}</p>
+<p>Add <a href="${SITE.cloud}/">VERNOT Cloud</a> to stamp what the gateway signs and keep the receipts, in full or blind mode (only a digest leaves your network).${SITE.cloudOpen ? "" : ` Cloud opens soon.`}</p>
 
 <h2 id="limits">Limits</h2>
 <ul>

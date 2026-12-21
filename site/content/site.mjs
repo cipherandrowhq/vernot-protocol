@@ -32,18 +32,22 @@ export const SITE = {
   agentControls: process.env.AGENT_CONTROLS !== "0",
   // Items that ship with SDK 0.6.0 (Robots, drones and field systems page and posts). On from the 0.6.0 release; VERNOT_V060=0 turns it off.
   v060: process.env.VERNOT_V060 !== "0",
+  // Grok / xAI API adapter (vernot.xai, withVernotGrok, create-vernot-app --grok): its page and post. Ships with SDK 0.7.0; off until the
+  // release build sets VERNOT_V070_GROK=1.
+  v070Grok: process.env.VERNOT_V070_GROK === "1",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
   // VERNOT Cloud open for self sign up (see site/cipherandrow). Off = waitlist.
-  cloudOpen: process.env.CLOUD_OPEN === "1",
+  // A launch build is open unless CLOUD_OPEN=0 (John, 20 Dec 2026), same rule as site/cipherandrow.
+  cloudOpen: (process.env.CLOUD_OPEN ?? (process.env.LAUNCH === "1" ? "1" : "0")) === "1",
   // Sign in link in the header, to the Cloud dashboard. Off unless PORTAL_LINKS=1, as on cipherandrow.com
   // (John, 20 Dec 2026: no sign up or sign in links; customers go to dash.vernot.dev directly).
-  portalLinks: process.env.CLOUD_OPEN === "1" && process.env.PORTAL_LINKS === "1",
+  portalLinks: (process.env.CLOUD_OPEN ?? (process.env.LAUNCH === "1" ? "1" : "0")) === "1" && process.env.PORTAL_LINKS === "1",
   // What open means today: "early beta" (John, 19 Dec 2026). From cloud-terms.json; CLOUD_STAGE overrides it, empty for none.
   cloudStage: process.env.CLOUD_STAGE ?? TERMS.stage,
   // Target window for VERNOT Cloud while it is on a waitlist (Jack, 6 Dec 2026). Same env as site/cipherandrow.
-  cloudOpens: process.env.CLOUD_OPENS || "Q1 2027",
+  cloudOpens: process.env.CLOUD_OPENS || "",
   // "Patent pending": the US provisional is on file (Jack, 5 Dec 2026). PATENT_PENDING=0 turns the wording off.
   patentPending: process.env.PATENT_PENDING !== "0",
   // Posts carry the draft date in preview and the launch date in the launch build.
@@ -51,7 +55,7 @@ export const SITE = {
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-17",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: "0.5.0",
+  sdkPublished: "0.6.0",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },

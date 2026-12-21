@@ -64,6 +64,6 @@ export function checkReceiptPolicy(receipt: Pick<Receipt, "attestation">, wire: 
     if (stampRuleRefusal(rules, wire, t - ATTEST_CLOCK_SKEW_MS).refusal === null || stampRuleRefusal(rules, wire, t + ATTEST_CLOCK_SKEW_MS).refusal === null) refusal = null;
   }
   if (refusal) return { policy: "rule_broken", sha256: h, rule: refusal.rule, message: refusal.message };
-  const set = Object.keys(policyDocument(rules).rules);
+  const set = Object.keys(policyDocument(rules).rules).sort();
   return { policy: "ok", sha256: h, checked: set.filter((k) => k !== "per_key_per_minute"), unchecked: set.filter((k) => k === "per_key_per_minute") };
 }

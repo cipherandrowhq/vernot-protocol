@@ -40,7 +40,7 @@ export const FEATURE_POSTS = [
 <li>Each account sets a policy: blind only (the default for a new account), allow both, or full only. Any plan can choose.</li>
 <li>Both modes count the same toward your quota.</li>
 </ul>
-<p>${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}.` : `VERNOT Cloud opens ${SITE.cloudOpens}.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+<p>${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}.` : `VERNOT Cloud opens soon.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
   slug: "sign-mcp-and-a2a-traffic",

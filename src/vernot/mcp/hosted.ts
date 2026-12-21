@@ -24,7 +24,7 @@ export interface ToolCall { method: "GET" | "POST"; path: string; body?: unknown
 export function oauthTokenMayCall(method: string, path: string, askTools = false): boolean {
   if (method === "POST") return path === "/api/vernot/verify" || (askTools && (path === "/api/vernot/account/fleets/requests" || path === "/api/vernot/account/limit-requests"));
   if (method !== "GET") return false;
-  return path === "/api/vernot/registry" || path === "/api/vernot/account/fleets" || path === "/api/vernot/receipts/shards" || /^\/api\/vernot\/receipts\/(s[1-6]\/)?\d{1,15}$/.test(path) || path === "/api/vernot/account/usage" || path === "/api/vernot/receipt-links" || path === "/api/vernot/account/audit"
+  return path === "/api/vernot/registry" || path === "/api/vernot/account/fleets" || path === "/api/vernot/receipts/shards" || /^\/api\/vernot\/receipts\/(s[1-9]\d?\/)?\d{1,15}$/.test(path) || path === "/api/vernot/account/usage" || path === "/api/vernot/receipt-links" || path === "/api/vernot/account/audit"
     || /^\/api\/vernot\/public-keys\/[0-9a-f]{64}$/.test(path) || /^\/api\/vernot\/registry\/[a-z0-9-]{1,80}$/.test(path);
 }
 export interface HostedTool {
@@ -134,7 +134,7 @@ export const TOOLS: HostedTool[] = [
     inputSchema: { type: "object", properties: { ref: { type: "string", description: "\"17\" or \"s2/17\"." } }, required: ["ref"], additionalProperties: false },
     build(a) {
       const ref = str(a.ref);
-      return /^(s[1-6]\/)?\d{1,15}$/.test(ref) ? { method: "GET", path: `/api/vernot/receipts/${ref}` } : "ref must look like 17 or s2/17";
+      return /^(s[1-9]\d?\/)?\d{1,15}$/.test(ref) ? { method: "GET", path: `/api/vernot/receipts/${ref}` } : "ref must look like 17 or s2/17";
     },
   },
   {

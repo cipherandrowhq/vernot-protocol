@@ -1,0 +1,6 @@
+node_modules/
+.vernot/
+trail.jsonl
+.env
+.venv/
+__pycache__/

@@ -167,6 +167,31 @@ def test_every_case_matches_the_typescript_command(ts):
 
 
 @needs_ts
+def test_stamp_rules_policy_cases_match_the_typescript_command(ts):
+    """Stamp rules v2: the signed rules fingerprint is checked the same way in both languages."""
+    cases = {n: c for n, c in ts["cases"].items() if n.startswith("policy_")}
+    assert len(cases) >= 8
+    for name, c in cases.items():
+        code, out, err = run(c["args"])
+        assert (code, out, err) == (c["code"], c["out"], c["err"]), name
+    assert cases["policy_ok_json"]["code"] == 0 and '"policy": "ok"' in cases["policy_ok_json"]["out"]
+    assert cases["policy_mismatch"]["code"] == 1 and "policy_mismatch" in cases["policy_mismatch"]["out"]
+    assert cases["policy_broken"]["code"] == 1 and "policy_rule_broken" in cases["policy_broken"]["out"]
+    assert cases["policy_bad_file"]["code"] == 2
+
+
+def test_policy_hash_is_order_independent_and_matches_the_typescript_form():
+    from vernot.stamp_policy import policy_hash, policy_document
+    a = {"signer_keys": ["b" * 64, "a" * 64], "max_bytes": 9000}
+    assert policy_hash(a) == policy_hash({"max_bytes": 9000, "signer_keys": ["a" * 64, "b" * 64]})
+    assert policy_hash(a) != policy_hash({**a, "max_bytes": 9001})
+    assert policy_document({"max_bytes": 5, "formats": None}) == {"v": 1, "rules": {"max_bytes": 5}}
+    # The bytes hashed: {"rules":{"max_bytes":5},"v":1} (JCS sorts keys). Value pinned from the TypeScript policyHash.
+    import hashlib
+    assert policy_hash({"max_bytes": 5}) == hashlib.sha256(b'{"rules":{"max_bytes":5},"v":1}').hexdigest()
+
+
+@needs_ts
 def test_verify_anchor_matches_typescript_on_recorded_anchors(ts):
     rk = RekorTrust(base64.b64decode(ts["anchor_spki"]), ts["rekor_staging_key"])
     for name, c in ts["anchor_checks"].items():

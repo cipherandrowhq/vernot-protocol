@@ -125,3 +125,31 @@ test("Python starter refuses a plain http VERNOT_API_URL", { skip: !py }, async 
   assert.match(out, /VERNOT_API_URL must be https/);
   assert.doesNotMatch(out, /vn_test_/);
 });
+
+const grokOutput = (out) => {
+  assert.match(out, /Asking Grok \(built-in stand-in, no XAI_API_KEY set\)/);
+  assert.match(out, /Signed 7 records/);
+  assert.match(out, /Checked offline: OK, 7 records/);
+  assert.match(out, /1000 miles to 9000 in a copy: rejected, as it should be/);
+};
+
+test("--grok TypeScript starter: runs with no key, signs the model and tool calls, refuses a change", { skip: !sdk || !existsSync(tsx) || !existsSync(join(repo, "node_modules/openai")) }, () => {
+  const { dir, r } = scaffold("--grok");
+  assert.equal(r.status, 0, r.stderr);
+  for (const f of ["agent.ts", "package.json", "README.md", ".gitignore", ".stackblitzrc"]) assert.ok(existsSync(join(dir, f)), f);
+  mkdirSync(join(dir, "node_modules/@vernotprotocol"), { recursive: true });
+  symlinkSync(sdk, join(dir, "node_modules/@vernotprotocol/sdk"));
+  symlinkSync(join(repo, "node_modules/openai"), join(dir, "node_modules/openai"));
+  const run = spawnSync(tsx, ["agent.ts"], { cwd: dir, env, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  grokOutput(run.stdout);
+});
+
+const pyGrok = spawnSync("python3", ["-c", "import vernot.xai, openai, httpx"], { env: { ...env, PYTHONPATH: join(repo, "kit/vernot-py") } }).status === 0;
+test("--grok --python starter: runs with no key, signs the model and tool calls, refuses a change", { skip: !pyGrok }, () => {
+  const { dir, r } = scaffold("--grok", "--python");
+  assert.equal(r.status, 0, r.stderr);
+  const run = spawnSync("python3", ["agent.py"], { cwd: dir, env: { ...env, PYTHONPATH: join(repo, "kit/vernot-py") }, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  grokOutput(run.stdout);
+});

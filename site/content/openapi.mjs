@@ -8,7 +8,7 @@ const ANCHORING = process.env.ANCHORING !== "0";
 const ERR = { description: "Error", content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } };
 
 // live = false (VERNOT Cloud on a waitlist): same routes, labelled as not live yet, so agents don't call them.
-const NOT_LIVE = opens => `Not live yet: this is the VERNOT Cloud API, available when VERNOT Cloud opens (${opens}; waitlist now). Do not call these endpoints until then. `;
+const NOT_LIVE = () => `Not live yet: this is the VERNOT Cloud API, available when VERNOT Cloud opens. Do not call these endpoints until then. `;
 // signup: VERNOT Cloud is open for self sign up (CLOUD_OPEN); stage: how open, e.g. "early beta" (cloud-terms.json).
 export const openapi = ({ api, site, cloud, live = true, opens = "", signup = false, stage = "" }) => ({
   openapi: "3.1.0",
@@ -17,11 +17,11 @@ export const openapi = ({ api, site, cloud, live = true, opens = "", signup = fa
     title: live ? "VERNOT open API" : "VERNOT Cloud API (available when VERNOT Cloud opens)",
     version: "0.1.0",
     summary: "Look up registered agent keys, check a signed VERNOT message as a third party, and read the receipt log.",
-    description: `${live ? "" : NOT_LIVE(opens)}${live && signup ? `VERNOT Cloud is open${stage ? ` in ${stage}` : ""}: call these endpoints. A person signs up with an email link (agents can ask for the link with requestSandbox) and gets the free plan at once; stamping needs their API key (X-API-Key). Steps for agents: ${site}/llms-cloud.txt. ` : ""}Verifying a VERNOT message needs no service: any FIPS 204 (ML-DSA-44) library can do it with the signer's public key. These endpoints help agents that do not hold the key yet. ${LIMIT} Full docs: ${site}/spec.html.`,
+    description: `${live ? "" : NOT_LIVE()}${live && signup ? `VERNOT Cloud is open${stage ? ` in ${stage}` : ""}: call these endpoints. A person signs up with an email link (agents can ask for the link with requestSandbox) and gets the free plan at once; stamping needs their API key (X-API-Key). Steps for agents: ${site}/llms-cloud.txt. ` : ""}Verifying a VERNOT message needs no service: any FIPS 204 (ML-DSA-44) library can do it with the signer's public key. These endpoints help agents that do not hold the key yet. ${LIMIT} Full docs: ${site}/spec.html.`,
     contact: { email: "security@cipherandrow.com" },
     license: { name: "Spec terms", url: `${site}/spec.html#ipr` },
   },
-  servers: [{ url: api, description: live ? "VERNOT engine" : "VERNOT Cloud API, available when VERNOT Cloud opens (waitlist)" }],
+  servers: [{ url: api, description: live ? "VERNOT engine" : "VERNOT Cloud API, available when VERNOT Cloud opens" }],
   externalDocs: { url: `${site}/llms.txt`, description: "Summary for language models" },
   paths: {
     "/api/vernot/public-keys/{key_id}": {
@@ -75,8 +75,9 @@ export const openapi = ({ api, site, cloud, live = true, opens = "", signup = fa
         parameters: [
           { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 48, default: 24 } },
           { name: "before", in: "query", schema: { type: "integer" } },
+          { name: "shard", in: "query", description: "Only anchors that hold this receipt log shard's checkpoint.", schema: { type: "integer", minimum: 0, maximum: 31 } },
         ],
-        responses: { 200: { description: "Newest first", content: { "application/json": { schema: { type: "object", properties: { anchors: { type: "array", items: { type: "object" } } } } } } }, 400: ERR, 429: ERR, 503: ERR },
+        responses: { 200: { description: "Newest first", content: { "application/json": { schema: { type: "object", properties: { anchors: { type: "array", items: { type: "object" } }, next_before: { type: ["integer", "null"], description: "With shard: the id to pass as before for older records, or null at the end." } } } } } }, 400: ERR, 429: ERR, 503: ERR },
       },
     },
     "/api/vernot/revocations/consistency": {

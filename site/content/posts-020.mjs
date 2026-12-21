@@ -400,7 +400,7 @@ const AUDIT_PACK_POST = {
 <li>Hashes only: to show what a record said, you disclose that record yourself, for example with a <a href="/blog/prove-ai-agent-action-to-partner-offline.html">redactable trail</a>.</li>
 <li>A very busy range comes in more than one pack.</li>
 </ul>
-<p>The audit pack is part of <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? `${OPEN_AS} for sign up` : `which opens ${SITE.cloudOpens}`}.</p>`,
+<p>The audit pack is part of <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? `${OPEN_AS} for sign up` : `which opens soon`}.</p>`,
 };
 
 export const POSTS_020 = [

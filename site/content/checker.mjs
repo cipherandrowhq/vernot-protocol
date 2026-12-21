@@ -78,6 +78,18 @@ ${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data
 <div><h3>Receipt</h3><p>If attached, proves when the message was logged, so it can be trusted later as a record.</p></div>
 </div>
 <p class="small">Only the signer's key ID is looked up; the message stays on your device. To check messages in code, use the <a href="/sdks.html">SDK</a>. The verifier reads NQ2 and NQ3 (signed), BQE (signed and encrypted: signature only), N (unsigned) and old NQ v1 messages.</p>
+<h2 class="ck-h2" id="api">Check from code, free</h2>
+<p>Verifying never needs an account or a key. Three ways, from least to most trust in us:</p>
+<ul>
+<li><b>This page:</b> runs in your browser. The message is not uploaded.</li>
+<li><b>The SDK or the <code>vernot verify</code> command:</b> checks offline with the keys you saved. We are not in the loop.</li>
+<li><b>The open API:</b> one request, no key, 60 requests a minute per IP.</li>
+</ul>
+<pre><code>curl -s https://api.vernot.dev/api/vernot/verify \\
+  -H "content-type: application/json" \\
+  -d '{"wire":"&lt;the signed wire, base64&gt;"}'
+# {"verified":true,"signature_valid":true,"signer":{"key_id":"…","status":"active"},"freshness_checked":false,"replay_checked":false,…}</code></pre>
+<p class="small">The API says whether the signature matches a registered key that is active. It does not check freshness or repeats, so <code>"verified": true</code> never authorizes an action: the receiving agent checks those locally. When it fails, <code>reason</code> says why (for example <code>bad_signature</code>, <code>key_unknown</code>, <code>key_revoked</code>). See the <a href="/sdks.html">SDKs</a> and <a href="/errors.html">error codes</a>.</p>
 <noscript><p class="ck-err">The checker needs JavaScript, because it verifies on your device.</p></noscript>
 </div></section>`,
 };

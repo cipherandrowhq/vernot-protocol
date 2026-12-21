@@ -143,7 +143,8 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | Claude Agent SDK | `ClaudeAgentOptions(hooks=VernotClaudeHooks(v, path="trail.jsonl").hooks())` | `vernot[claude-agent-sdk]` |
 | PydanticAI | `Agent(model, capabilities=[VernotCapability(v, path="trail.jsonl")])` | `vernot[pydantic-ai]` |
 | LiveKit Agents (voice) | `Agent(tools=VernotLiveKit(v, path="call.jsonl").wrap_all(tools))`, or `@vk.tool` in place of `@function_tool`; add `stamp_scope="conversation"` and `vk.attach(session)` to stamp spoken turns | `vernot[livekit]` |
-| Pipecat (voice) | `vp = VernotPipecat(v, path="call.jsonl")`, then `vp.register(llm, {"tool": handler})` in place of `llm.register_function`; `vp.close()` when the call ends | `vernot[pipecat]` |
+| Pipecat (voice) | `vp = VernotPipecat(v, path="call.jsonl")`, then `vp.register(llm, {"tool": handler})` in place of `llm.register_function`; `vp.close()` when the call ends. For the words: `stamp_scope="conversation"` and `observers=[vp.observer()]` on the PipelineTask | `vernot[pipecat]` |
+| Grok (xAI API, no framework) | `grok = with_vernot_grok(OpenAI(base_url=XAI_BASE_URL, api_key=...), trail)`, then `run_grok_tool_calls(trail, res, {"tool": fn})` returns the messages to send back; `VernotGrokVoice(trail, handlers).handle(event)` for Grok Voice | `vernot[xai]` |
 | Any trail, across processes | `Trail.resume(v, "trail.jsonl")` then `trail.result(trail.open_calls[0], out)` (TypeScript: `await Trail.resume(v, records)`, `openCalls()`) | built in |
 | Claude Code, Cursor (local daemon) | `vernot hooks serve`, then HTTP hooks in `.claude/settings.json` / command hooks on `afterShellExecution`, `afterFileEdit` and `stop` in `.cursor/hooks.json` (see `vernot/hooks.py`; it never answers a permission) | built in |
 | LiteLLM (SDK or proxy) | `litellm.callbacks = [VernotLogger(v, path="llm-trail.jsonl")]` (signs each model call, any provider) | `vernot[litellm]` |
@@ -152,7 +153,7 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | Any tool function | `@signed_tool(trail=trail)` on the function (Pydantic AI, smolagents, your own loop) | none |
 
 `trail` is `Trail(v, path="trail.jsonl")`. Imports: `vernot.adk`, `vernot.crewai`,
-`vernot.llamaindex`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.livekit`, `vernot.pipecat`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
+`vernot.llamaindex`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.livekit`, `vernot.pipecat`, `vernot.xai`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
 installed. AutoGen's stream is read after the fact, so for `stamp="required"` there wrap the
 tool functions with `signed_tool` too. In TypeScript the same comes for LangChain.js, the OpenAI
 Agents SDK and the Vercel AI SDK (`vernotTools(tools, trail)`).

@@ -27,6 +27,7 @@ from typing import Any, Optional
 
 from .witness import Witness, meets_witness_quorum, now_seconds
 from .anchor import ANCHOR_MAX_AGE_MS, DEFAULT_TSA_PINS, AnchorCheck, RekorTrust, anchored_checkpoint, verify_anchor
+from .stamp_policy import check_receipt_policy
 from .blind import BLIND_REQUEST, BLIND_RULE_SET, blind_digest_hex, blind_request_of
 from .receipts import (
     ATTEST_MMD_MS, Checkpoint, TrustedLog, _key_trusted_at, _ms, _revocation_cutoff, attestation_leaf,
@@ -410,7 +411,7 @@ def _rescue_by_anchor(receipt: dict[str, Any], trust: Trust, anchors: Optional[A
 
 def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Optional[Anchors] = None,
                require_anchor: bool = False, anchor_cache: Optional[dict[Any, AnchorCheck]] = None,
-               require_witness: Optional[tuple[list[Witness], int]] = None) -> dict[str, Any]:
+               require_witness: Optional[tuple[list[Witness], int]] = None, policy: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Checks one receipt. With a wire: the full check of verify_receipt (the wire must be the one
     attested). Without one: everything except the message, reported as "ok, wire missing".
     Returns the report as a dict (the JSON the command prints)."""
@@ -448,6 +449,23 @@ def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Op
         assert isinstance(a, dict)
         cp, status, all_passed = cpo, "ok, wire missing", all(r == "pass" for r in a["results"].values())
     out: dict[str, Any] = {"status": status, **base, "trusted_time": trusted_time, "all_checks_passed": all_passed}
+    ph = (a.get("ext") or {}).get("vernot.policy_sha256") if isinstance(a.get("ext"), dict) else None
+    if isinstance(ph, str):
+        if wire is not None:
+            # A blind stamp's rules were judged on the blind request, so a full wire is turned into one first.
+            pw = wire
+            if a["rule_set"] == BLIND_RULE_SET and wire[:1] != bytes([BLIND_REQUEST]):
+                srec = trust.signers.get(a["signer_key_id"])
+                try:
+                    pw = blind_request_of(wire, srec.public_key) if srec else wire
+                except Exception:
+                    pw = wire
+            out["policy"] = check_receipt_policy(receipt, pw, policy)
+            if out["policy"]["policy"] in ("mismatch", "rule_broken"):
+                code = f"policy_{out['policy']['policy']}"
+                return {**out, "status": code, "code": code}
+        else:
+            out["policy"] = {"policy": "needs_wire", "sha256": ph}
     if require_witness is not None and not meets_witness_quorum(receipt["checkpoint"], require_witness[0], require_witness[1], now_seconds()):
         return {**out, "status": "witness_missing", "code": "witness_missing"}
     if anchors is not None and anchors.records:
@@ -518,7 +536,8 @@ class WireIndex:
 
 
 def verify_folder(receipts: list[tuple[str, Any]], wires: WireIndex, trust: Trust, *, anchors: Optional[Anchors] = None,
-                  require_anchor: bool = False, require_witness: Optional[tuple[list[Witness], int]] = None) -> tuple[list[dict[str, Any]], dict[str, int]]:
+                  require_anchor: bool = False, require_witness: Optional[tuple[list[Witness], int]] = None,
+                  policy: Optional[dict[str, Any]] = None) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Checks every (file name, parsed receipt or None) pair. A wire whose file name matches the
     receipt's (stem before the first dot, e.g. 42.receipt.json and 42.wire) is checked against it;
     otherwise wires match by digest. Returns (results, summary)."""
@@ -534,7 +553,7 @@ def verify_folder(receipts: list[tuple[str, Any]], wires: WireIndex, trust: Trus
             results.append({"file": file, "status": "invalid_receipt_file", "code": "invalid_receipt_file"})
             continue
         name = wires.find(receipt, trust) or by_stem.get(stem(file))  # a same-named wire that does not match: wire mismatch
-        rep = verify_one(receipt, wires.bytes(name) if name else None, trust, anchors=anchors, require_anchor=require_anchor, anchor_cache=cache, require_witness=require_witness)
+        rep = verify_one(receipt, wires.bytes(name) if name else None, trust, anchors=anchors, require_anchor=require_anchor, anchor_cache=cache, require_witness=require_witness, policy=policy)
         results.append({"file": file, **rep, **({"wire": name} if name else {})})
     summary = {"total": len(results), "ok": 0, "wire_missing": 0, "wire_mismatch": 0, "failed": 0, "anchored": 0}
     for x in results:
@@ -557,6 +576,12 @@ def format_line(r: dict[str, Any]) -> str:
         bits.append(f"anchored {anc.get('anchored_at')}")
     elif anc and r["status"].startswith("ok"):
         bits.append(f"anchor not checked: {anc.get('reason')}")
+    pol = r.get("policy")
+    if pol and pol["policy"] != "none":
+        extra = ""
+        if "checked" in pol:
+            extra = f" (re-ran {', '.join(pol['checked'])}" + (f"; not re-run: {', '.join(pol['unchecked'])}" if pol["unchecked"] else "") + ")"
+        bits.append(f"stamp rules {pol['policy']}{extra}")
     if r.get("all_checks_passed") is False:
         bits.append("note: the stamp recorded a failed check")
     return "  ".join(bits)
