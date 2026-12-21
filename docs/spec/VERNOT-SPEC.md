@@ -3847,7 +3847,7 @@ This section follows [RFC7942] and will be removed before publication.
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.6.0.
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.6.1.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
   18). Internal review and several rounds of blind review; no independent
   audit yet. Witness cosigning was tested against a running `litewitness`
@@ -3865,7 +3865,7 @@ This section follows [RFC7942] and will be removed before publication.
   VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the `slh` extra), SJ1, the JSON envelope, the replay store,
   the MCP and A2A bindings (including streaming), BQE suites `0x03` and
   `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.6.0.
+  provenance and human approvals. Published as PyPI `vernot` 0.6.1.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
