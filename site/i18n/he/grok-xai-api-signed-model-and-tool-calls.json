@@ -1,0 +1,35 @@
+{
+  "src": "db0f600ee854",
+  "title": "קבלות חתומות ל-Grok ב-xAI API: קריאות למודל, קריאות לכלים ו-Grok Voice",
+  "seoTitle": "סוכני Grok / xAI API: קבלות חתומות עמידות לחבלה (tamper-evident) לקריאות מודל וכלים | VERNOT",
+  "description": "עטפו את לקוח ה-OpenAI התואם שמכוון ל-xAI, וכל בקשה, תשובה וקריאה לכלי של Grok נחתמות ברשומה משורשרת בגיבוב שאפשר לבדוק במצב לא מקוון. npx create-vernot-app --grok",
+  "summary": "שינוי של שתי שורות לסוכנים שקוראים ל-Grok ישירות ב-xAI API, בלי מסגרת סוכנים, ומה הוא חותם, איך נבדק ומה גבולותיו.",
+  "tldr": "<p>xAI מגישה את Grok דרך API תואם OpenAI, ולכן רוב המפתחים קוראים לו עם הלקוח <code>openai</code> שמכוון אל <code>https://api.x.ai/v1</code>. הפונקציות <code>withVernotGrok</code> (TypeScript) ו-<code>with_vernot_grok</code> (Python) עוטפות את הלקוח הזה, כך שכל בקשה ותשובה נחתמות במפתח ML-DSA-44 של הסוכן ברשומה משורשרת בגיבוב, ו-<code>runGrokToolCalls</code> חותמת כל קריאה לכלי לפני שהפונקציה שלכם רצה ואת התוצאה שלה אחרי. גם chat completions וגם Responses API מכוסים, ותשובות בסטרימינג נחתמות בסיום הסטרים. <code>VernotGrokVoice</code> עושה אותו דבר לקריאות לפונקציות בסשן Grok Voice. כל מי שמחזיק במפתח הציבורי יכול לבדוק את הרשומה במצב לא מקוון, וערך ששונה נדחה. הפקודה <code>npx create-vernot-app my-agent --grok</code> יוצרת פרויקט התחלתי שרץ בלי מפתח. בדקנו עם לקוחות <code>openai</code> אמיתיים מעל שכבת תעבורה מדומה (mock); ה-API החי של xAI וה-WebSocket החי של Voice לא הורצו.</p>",
+  "body": "\n<h2>הפער</h2>\n<p>היומן של סוכן Grok נמצא בדרך כלל אצל מי שמריץ אותו. אם קריאה לכלי שנויה במחלוקת (מה נשאל Grok, באיזה כלי ביקש להשתמש, באילו ארגומנטים, ומה הקוד שלכם החזיר?), התשובה היא קובץ שאותו צד יכול לערוך. רשומה חתומה ומשורשרת בגיבוב משנה זאת: היא מראה רשומה שנערכה, הושמטה או סודרה מחדש, וחותמת VERNOT Cloud אופציונלית מוסיפה מתי כל רשומה הייתה קיימת.</p>\n\n<h2>שתי שורות</h2>\n<pre><code>const grok = withVernotGrok(new OpenAI({ baseURL: XAI_BASE_URL, apiKey: process.env.XAI_API_KEY }), trail);\n...\nmessages.push(res.choices[0].message, ...await runGrokToolCalls(trail, res, { lookup }));</code></pre>\n<p>הלקוח העטוף חותם על כל קריאה למודל: את הבקשה לפני שליחתה (מודל, הודעות, שמות כלים) ואת התשובה אחריה, כולל הקריאות לכלים ש-Grok מבקש. <code>runGrokToolCalls</code> חותמת כל אחת מהקריאות האלה לפני שהפונקציה שלכם רצה, עם מזהה הקריאה ש-Grok נתן (<code>vernot.grok_call_id</code>), ואחר כך את התוצאה או השגיאה שלה, ומחזירה את ההודעות לשליחה חזרה בצורה שבה קראתם (<code>role: \"tool\"</code> עבור chat completions, <code>function_call_output</code> עבור Responses). הקריאות נחתמות לפי הסדר לפני שאיזושהי פונקציה רצה. פונקציה שזורקת חריגה, כלי לא מוכר וארגומנטים שאינם JSON נחתמים כל אחד כשגיאה ונשלחים חזרה ל-Grok כטקסט. כשהאפשרות redactable פעילה, הודעות וארגומנטים נחתמים כתקצירים (digest) מומלחים והערכים נשארים בקובץ שלכם, כך שלעותק משותף אין ערכים והוא עדיין עובר אימות.</p>\n<p>השמות ב-Python הם <code>with_vernot_grok</code>, <code>run_grok_tool_calls</code> ועבור מטפלים אסינכרוניים <code>arun_grok_tool_calls</code>.</p>\n\n<h2>Grok Voice</h2>\n<pre><code>ws.on(\"message\", async (raw) => { for (const e of await voice.handle(JSON.parse(String(raw)))) ws.send(JSON.stringify(e)); });</code></pre>\n<p>ה-WebSocket בבעלותכם. <code>VernotGrokVoice</code> מקבל כל אירוע מהשרת; אירוע <code>response.function_call_arguments.done</code> נחתם, מועבר למטפל שלכם, נחתם שוב עם התוצאה, ונענה באירוע <code>conversation.item.create</code> שמחזיק את <code>function_call_output</code>. אירוע <code>response.done</code> הבא נענה ב-<code>response.create</code> אחד, כך שקריאות מקבילות מקבלות קודם את כל הפלטים שלהן, כפי שמתארת התיעוד של xAI. הוא חותם על קריאות לכלים בלבד.</p>\n\n<h2>נסו</h2>\n<pre><code>npx create-vernot-app my-grok-agent --grok</code></pre>\n<p>הפרויקט ההתחלתי רץ בלי מפתח, עם תחליף מובנה ל-xAI, חותם על קריאות המודל ועל הקריאה לכלי, בודק את הרשומה במצב לא מקוון ומראה ערך ששונה שנדחה. הגדירו <code>XAI_API_KEY</code> כדי להשתמש ב-API האמיתי. <code>--python</code> נותן את גרסת Python.</p>\n\n<h2>איך בדקנו</h2>\n<p>הבדיקות משתמשות בלקוח <code>openai</code> האמיתי, ב-TypeScript וב-Python (סינכרוני ואסינכרוני), מעל שכבת תעבורת HTTP מדומה, כך ששום דבר לא יצא מהמחשב. הן בודקות שהבקשות הגיעו אל <code>https://api.x.ai/v1/chat/completions</code> או אל <code>/responses</code> עם מפתח bearer, לולאת כלים מלאה, סטרימינג שבו הקריאה לכלי מגיעה בחלקים, בקשה שנכשלה, חותמת במצב \"required\" שעוצרת בקשה, חבלה בערך אחד, ואירועי Grok Voice בצורה ש-xAI מתעדת. כל רשומה עוברת אימות ונחתמת בסגירה.</p>\n\n<h2>גבולות</h2>\n<ul>\n<li>לא הורץ מול ה-API החי של xAI או מול ה-WebSocket החי של Grok Voice. אם תשובה חיה שונה מהפורמט המתועד במקרה שלא כיסינו, ייתכן שהעטיפה תצטרך תיקון. שמות מודלים משתנים; הפרויקט ההתחלתי קורא את <code>XAI_MODEL</code>.</li>\n<li>נחתמות רק קריאות מודל דרך הלקוח העטוף וכלים שהקוד שלכם מריץ. כלים ש-xAI מריצה בצד שלה אינם נחתמים.</li>\n<li>סטרימים נחתמים כשהם מסתיימים. סטרים שנקטע באמצע נחתם כשגיאה, עם מה שהגיע עד אז.</li>\n<li>החבילה חותמת וחותמת בזמן (stamp); היא לא חוסמת. היא מראה מה התהליך שלכם שלח וקיבל, לא שהתשובה של Grok הייתה נכונה.</li>\n<li>xAI לא סקרה ולא אישרה זאת. \"חתימה פוסט-קוונטית\" משמעה ML-DSA-44 (FIPS 204); זה אינו מוצר מוסמך.</li>\n</ul>\n<p>קשור: <a href=\"/blog/grok-xai-agents-signed-tool-calls.html\">Grok דרך OpenAI Agents SDK</a>, ו<a href=\"/grok.html\">עמוד Grok</a>.</p>",
+  "faq": [
+    [
+      "האם זה מוצר של xAI או של Grok?",
+      "לא. זו חבילה של Cipher & Row. xAI לא סקרה ולא אישרה אותה."
+    ],
+    [
+      "האם VERNOT קורא ל-xAI או רואה את הפרומפטים שלי?",
+      "לא. הקוד שלכם קורא ל-xAI. VERNOT חותם על מה שעובר בתהליך שלכם. אם תוסיפו מפתח VERNOT Cloud, כל רשומה נחתמת בזמן באופן עיוור: מזהה מפתח, תקציר (digest) וחתימה, אף פעם לא ההודעות."
+    ],
+    [
+      "האם הוא יכול לחסום קריאה לכלי של Grok?",
+      "החבילה הפתוחה חותמת ומחתימה בזמן. ה-hook היחיד שלה, beforeCall, רץ אחרי שהקריאה נחתמה ולפני הפונקציה שלכם, ומה שהוא זורק עוצר את הפונקציה. השהיות, אישורים ו-kill הם יכולות של שער VERNOT Cloud."
+    ],
+    [
+      "האם הוא חותם על האודיו של Grok Voice או על מה שנאמר?",
+      "לא. הוא חותם על הקריאות לפונקציות ש-Grok Voice מבצע ועל התוצאות שלהן. אודיו ותמלולים אינם נרשמים."
+    ],
+    [
+      "אני כבר משתמש ב-OpenAI Agents SDK עם Grok.",
+      "העטיפות ל-Agents SDK כבר מכסות זאת. החבילה הזו מיועדת לקוד שקורא ל-xAI API ישירות."
+    ],
+    [
+      "האם זה עובד עם Responses ועם סטרימינג?",
+      "כן, עם שניהם, בבדיקות עם הלקוח האמיתי מעל שכבת תעבורה מדומה. כלים ש-xAI מריצה בשרתים שלה (חיפוש אינטרנט, חיפוש ב-X) אינם נחתמים."
+    ]
+  ]
+}

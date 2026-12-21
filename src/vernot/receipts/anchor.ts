@@ -169,6 +169,46 @@ async function post(f: Fetcher, url: string, body: Uint8Array, type: string, acc
  * Stamps the statement with two TSAs (falling back to the spares) and the OTS calendars.
  * Each TSA token is verified before it is kept. Throws if fewer than two TSAs answer.
  */
+/** The anchor store returns at most this many records a call (SqlAnchorStore.list). */
+export const ANCHOR_PAGE = 48;
+
+/** True when the record holds a checkpoint of the log with this origin (the note's first line). Not a signature check. */
+export function anchorHolds(rec: { statement?: { checkpoints?: unknown } } | null | undefined, origin: string): boolean {
+  const cps = rec?.statement?.checkpoints;
+  return origin !== "" && Array.isArray(cps) && cps.some((n) => typeof n === "string" && n.split("\n")[0] === origin);
+}
+
+/**
+ * created_at of the newest of these records (newest first) that holds the log with this origin. When none
+ * does, the oldest one's: that log's last anchor is at least that old, so a stale check still fires.
+ */
+export function latestAnchorAt(recs: Array<{ created_at?: unknown; statement?: { checkpoints?: unknown } }>, origin: string): string | null {
+  const at = (recs.find((r) => anchorHolds(r, origin)) ?? recs[recs.length - 1])?.created_at;
+  return typeof at === "string" ? at : null;
+}
+
+/**
+ * Newest first, the records that hold a checkpoint of the log with this origin: at most `limit`, walking at
+ * most `scanMax` stored records. next_before is the id to continue from, or null at the end of the records.
+ */
+export async function anchorsHolding(
+  list: (limit: number, before?: number) => Promise<Array<{ id: number; record: string }>>,
+  origin: string, limit: number, before?: number, scanMax = 480,
+): Promise<{ anchors: Array<Record<string, unknown>>; next_before: number | null }> {
+  const anchors: Array<Record<string, unknown>> = [];
+  let walked = 0;
+  for (;;) {
+    const page = await list(ANCHOR_PAGE, before);
+    for (const r of page) {
+      walked++; before = r.id;
+      const rec = JSON.parse(r.record) as AnchorRecord;
+      if (anchorHolds(rec, origin)) anchors.push({ id: r.id, ...rec });
+      if (anchors.length >= limit || walked >= scanMax) return { anchors, next_before: r.id };
+    }
+    if (page.length < ANCHOR_PAGE) return { anchors, next_before: null };
+  }
+}
+
 export async function makeAnchor(st: AnchorStatement, cfg: AnchorConfig = {}): Promise<AnchorRecord> {
   const f = cfg.fetch ?? ((u, i) => fetch(u, i));
   const pins = cfg.pins ?? DEFAULT_TSA_PINS.map((p) => p.spki_sha256);

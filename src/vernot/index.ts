@@ -100,3 +100,5 @@ export { normalizePayload, commitPayload, encodeNorm, parseNorm, checkNorm, argu
 export type { NormalizedRecord, NormCommitment, NormProvider, NormToolCall, NormResult, NormReason } from "./normalize";
 /** Signed webhooks (Standard Webhooks layout with an ML-DSA-44 `vn1` token) and RFC 9421 signed HTTP requests. */
 export * from "./webhooks";
+export { withVernotGrok, runGrokToolCalls, grokToolCalls, VernotGrokVoice, XAI_BASE_URL, GROK_CALL_ID_META_KEY } from "./wrap/xai";
+export type { GrokOptions, GrokClientLike, GrokHandlers, GrokToolCall, GrokToolOutput } from "./wrap/xai";

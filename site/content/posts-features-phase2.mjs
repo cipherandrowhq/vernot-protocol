@@ -71,7 +71,7 @@ ${LIMITS}`,
 
 <h2>Signed requests</h2>
 <p>Instead of plain JSON, an agent can send its draft as a signed VERNOT message from one of the account's registered keys. It is checked live and guarded against replay. If it carries a <a href="/blog/delegation-grants-signed-limits-for-agents.html">delegation grant</a>, the grant's limits apply to the content, so a grant can cap, say, the number of seats an agent may ask for.</p>
-<p>The routes are listed in the <a href="/openapi.json">OpenAPI description</a> and in <a href="/llms.txt">llms.txt</a> under "For agents". ${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}, paid plans included.` : `VERNOT Cloud opens ${SITE.cloudOpens}; paid plans stay closed until then.`}</p>
+<p>The routes are listed in the <a href="/openapi.json">OpenAPI description</a> and in <a href="/llms.txt">llms.txt</a> under "For agents". ${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}, paid plans included.` : `VERNOT Cloud opens soon; paid plans stay closed until then.`}</p>
 ${LIMITS}`,
 },
 {
@@ -100,7 +100,7 @@ ${LIMITS}`,
 <p>"Post-quantum signed messages" is abstract. A truck that does not leave because its handoff was edited is not. The scenes are built so a security lead and an operations lead can watch the same thing and agree on what happened.</p>
 
 <h2>Where to find it</h2>
-<p>Live view is in the <a href="${SITE.cloud}/">VERNOT Cloud</a> dashboard${SITE.cloudOpen ? "" : `, which opens ${SITE.cloudOpens}`}. The same checks run on this site in the <a href="/verify.html">checker</a> today. Examples for each industry are on <a href="/industries.html">Examples by industry</a>.</p>
+<p>Live view is in the <a href="${SITE.cloud}/">VERNOT Cloud</a> dashboard${SITE.cloudOpen ? "" : `, which opens soon`}. The same checks run on this site in the <a href="/verify.html">checker</a> today. Examples for each industry are on <a href="/industries.html">Examples by industry</a>.</p>
 ${LIMITS}`,
 },
 {

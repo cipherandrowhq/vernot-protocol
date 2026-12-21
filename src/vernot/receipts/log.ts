@@ -21,7 +21,7 @@ import {
   type Attestation, type ExtValue, type Receipt, type SignedAttestation,
 } from "./attestation";
 import {
-  AttestError, checkReturnedAttestation, checkAttestationBinding, logSideSignerCheck, attestedAtFault, isRemoteKey,
+  AttestError, checkReturnedAttestation, checkAttestationBinding, logSideSignerCheck, keyCheckFresh, attestedAtFault, isRemoteKey,
   type Attester, type AttestContext, type AttesterTiming, type SigningKey,
 } from "./attester";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
@@ -143,6 +143,10 @@ export interface BatchTiming {
   total_ms: number;
   /** The attester's own split of attest_ms, when it reports one. */
   attester?: AttesterTiming;
+  /** Stamps of this batch whose key the log checked itself (no batcher check, or one too old). */
+  rechecked?: number;
+  /** Age of the oldest batcher key check in this batch when the batch started, if any stamp carried one. */
+  key_age_ms?: number;
 }
 
 /** Batch timings kept for timingAt and recentTimings. */
@@ -195,8 +199,8 @@ export class ReceiptLog {
    * attestation that fails checkReturnedAttestation: nothing is logged then.
    * `instant` skips the batch window: the stamp gets its own signature at once (Enterprise, founding).
    */
-  attest(wire: Uint8Array, opts?: { instant?: boolean; signatureChecked?: boolean; ext?: Record<string, ExtValue> }): Promise<Receipt> {
-    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true, opts?.ext);
+  attest(wire: Uint8Array, opts?: { instant?: boolean; signatureChecked?: boolean; keyCheckedAt?: number; ext?: Record<string, ExtValue> }): Promise<Receipt> {
+    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true, opts?.signatureChecked === true ? opts.keyCheckedAt : undefined, opts?.ext);
     this.pending++;
     const done = () => { this.pending--; };
     const p = this.serial(async () => {
@@ -237,7 +241,7 @@ export class ReceiptLog {
 
   // ─── Batched receipts ─────────────────────────────────────────────────────
 
-  private waiting: { wire: Uint8Array; at: number; checked: boolean; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
+  private waiting: { wire: Uint8Array; at: number; checked: boolean; checkedAt?: number; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
   private timings: BatchTiming[] = [];
 
   /** Timing of the batch that appended `logIndex`, if it is one of the last few. */
@@ -249,10 +253,10 @@ export class ReceiptLog {
   recentTimings(): BatchTiming[] { return [...this.timings]; }
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  private enqueue(wire: Uint8Array, checked = false, ext?: Record<string, ExtValue>): Promise<Receipt> {
+  private enqueue(wire: Uint8Array, checked = false, checkedAt?: number, ext?: Record<string, ExtValue>): Promise<Receipt> {
     const b = this.o.batch!;
     this.pending++;
-    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, ...(ext ? { ext } : {}), resolve, reject }); });
+    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, checkedAt, ...(ext ? { ext } : {}), resolve, reject }); });
     const done = () => { this.pending--; };
     p.then(done, done);
     if (this.waiting.length >= Math.min(b.maxSize, ATTEST_BATCH_MAX)) this.flush();
@@ -260,23 +264,44 @@ export class ReceiptLog {
     return p;
   }
 
-  /** Sends what is waiting as one batch now. Called by the window timer and when a batch fills. */
+  /** The batch being appended now, and the one flush that waits for it to end. */
+  private batchRun: Promise<void> | null = null;
+  private afterRun: Promise<void> | null = null;
+
+  /**
+   * Sends what is waiting as one batch. Called by the window timer, when a batch fills, and by callers
+   * that have queued their stamps (stamp batchers). While a batch is being appended, every flush asked
+   * for becomes one flush when it ends, so stamps that arrive meanwhile share the next batch instead of
+   * each caller getting a small batch of its own (group commit).
+   */
   flush(): Promise<void> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (this.batchRun) return this.afterRun ??= this.batchRun.then(() => { this.afterRun = null; return this.flush(); });
     const take = this.waiting.splice(0, Math.min(this.o.batch?.maxSize ?? ATTEST_BATCH_MAX, ATTEST_BATCH_MAX));
     if (this.waiting.length) this.timer = setTimeout(() => this.flush(), 0);
     if (!take.length) return Promise.resolve();
-    return this.serial(() => this.appendBatch(take)).catch((e) => { for (const t of take) t.reject(e); });
+    const run: Promise<void> = this.serial(() => this.appendBatch(take)).catch((e) => { for (const t of take) t.reject(e); })
+      .then(() => { if (this.batchRun === run) this.batchRun = null; });
+    this.batchRun = run;
+    return run;
   }
 
-  private async appendBatch(take: { wire: Uint8Array; at: number; checked: boolean; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
-    const t0 = this.now();
+  private async appendBatch(take: { wire: Uint8Array; at: number; checked: boolean; checkedAt?: number; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
+    // A batch with batcher-checked stamps needs a current clock to age those checks. Date.now() here can be
+    // the time of an older request's last I/O, so wait one timer tick and never read earlier than the newest arrival.
+    if (take.some((t) => t.checked)) await new Promise<void>((r) => setTimeout(r, 0));
+    const t0 = Math.max(this.now(), ...take.map((t) => t.at));
     // The log's own checks first (R3S-01); refused wires never reach the attester.
     const live: typeof take = [];
-    const resolver = await this.batchResolver(take.map((t) => t.wire));
+    // A stamp whose key and signature a batcher of this worker checked a moment ago is not checked again
+    // (attester.ts KEY_STATUS_FRESH_MS); the rest get one registry read between them.
+    const fresh = (t: (typeof take)[number]) => t.checked && keyCheckFresh(t.checkedAt, t0);
+    const stale = take.filter((t) => !fresh(t));
+    const resolver = stale.length ? await this.batchResolver(stale.map((t) => t.wire)) : undefined;
+    const ages = take.filter((t) => t.checked && typeof t.checkedAt === "number").map((t) => Math.max(0, t0 - t.checkedAt!));
     for (const t of take) {
       let fault: string | null;
-      try { inspectWire(t.wire); fault = await logSideSignerCheck(t.wire, resolver, this.now(), t.checked); } catch (e) { fault = (e as Error).message.split(":")[0]; }
+      try { inspectWire(t.wire); fault = fresh(t) ? null : await logSideSignerCheck(t.wire, resolver, this.now(), t.checked); } catch (e) { fault = (e as Error).message.split(":")[0]; }
       if (fault) t.reject(new AttestError(fault)); else live.push(t);
     }
     if (!live.length) return;
@@ -335,6 +360,7 @@ export class ReceiptLog {
       first_index: first, size: accepted.length, queue_ms: t0 - Math.min(...accepted.map((x) => x.t.at)),
       precheck_ms: t1 - t0, attest_ms: t2 - t1, write_ms: t3 - t2, checkpoint_ms: t4 - t3, total_ms: t4 - t0,
       ...(attesterTiming ? { attester: attesterTiming } : {}),
+      rechecked: stale.length, ...(ages.length ? { key_age_ms: Math.max(...ages) } : {}),
     });
     if (this.timings.length > TIMINGS_KEPT) this.timings.shift();
     signed.forEach((sa, i) => accepted[i].t.resolve({

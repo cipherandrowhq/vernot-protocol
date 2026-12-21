@@ -71,7 +71,7 @@ export const PAGE_QA = {
     ["Is the integration review a security audit?", "No. It covers how you use VERNOT only. It is not a security audit of your systems, a penetration test, a certification or a VERNOT mark. The badge means you are listed with Cipher & Row and pass our weekly check."],
   ],
   "early-access.html": [
-    ["When does VERNOT launch?", SITE.cloudOpen ? `The open protocol and SDKs are out now, and VERNOT Cloud, the hosted service, is ${OPEN_AS}: sign up at ${SITE.cloud}/ and get API keys at once.` : SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens in ${SITE.cloudOpens}. Join the early access list and we will write when they open.`],
+    ["When does VERNOT launch?", SITE.cloudOpen ? `The open protocol and SDKs are out now, and VERNOT Cloud, the hosted service, is ${OPEN_AS}: sign up at ${SITE.cloud}/ and get API keys at once.` : SITE.launch ? `The open protocol and SDKs are out now. VERNOT Cloud, the hosted service, opens soon. Join the early access list for a free sandbox key.` : `No date is set yet for the SDK. VERNOT Cloud, the hosted service, opens soon. Join the early access list and we will write when they open.`],
     ["Is there a discount for early customers?", `Yes. The first ${PRICE.founding} paying customers get ${PRICE.foundingPct}% off for 12 months, in return for a logo or a short quote. Then list price, with ${PRICE.noticeDays} days' notice.`],
   ],
 };

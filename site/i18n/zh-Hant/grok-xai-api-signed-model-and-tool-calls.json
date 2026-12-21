@@ -1,0 +1,35 @@
+{
+  "src": "db0f600ee854",
+  "title": "為 xAI API 上的 Grok 簽發簽章收據:模型呼叫、工具呼叫與 Grok Voice",
+  "seoTitle": "Grok / xAI API 代理程式:模型與工具呼叫的防竄改簽章收據 | VERNOT",
+  "description": "包裝指向 xAI 的 OpenAI 相容用戶端,Grok 的每次請求、回覆和工具呼叫都會簽章並寫入雜湊鏈紀錄,可離線驗證。支援 TypeScript 和 Python。",
+  "summary": "適用於在 xAI API 上直接呼叫 Grok、不使用代理程式框架的程式的兩行變更,以及它簽署什麼、如何測試、有哪些限制。",
+  "tldr": "<p>xAI 透過 OpenAI 相容 API 提供 Grok,因此多數開發者使用指向 <code>https://api.x.ai/v1</code> 的 <code>openai</code> 用戶端來呼叫。<code>withVernotGrok</code>(TypeScript)與 <code>with_vernot_grok</code>(Python)會包裝該用戶端,以代理程式的 ML-DSA-44 金鑰為每次請求和回覆簽章,寫入雜湊鏈紀錄;<code>runGrokToolCalls</code> 會在您的函式執行前為每個工具呼叫簽章,執行後為其結果簽章。chat completions 與 Responses API 皆已涵蓋,串流回覆在串流結束時簽章。<code>VernotGrokVoice</code> 對 Grok Voice 工作階段中的函式呼叫做同樣的處理。任何持有公鑰的人都可以離線驗證紀錄,被更動的值會被拒絕。執行 <code>npx create-vernot-app my-agent --grok</code> 會產生一個不需金鑰即可執行的入門專案。我們使用真實的 <code>openai</code> 用戶端,在模擬的傳輸層上進行測試;尚未針對 xAI 的線上 API 與線上 Voice WebSocket 執行過。</p>",
+  "body": "\n<h2>問題所在</h2>\n<p>Grok 代理程式的日誌通常由執行它的一方保管。如果工具呼叫出現爭議(向 Grok 問了什麼、它要求了哪個工具、參數是什麼、您的程式碼回傳了什麼),答案是同一方可以編輯的一個檔案。附有簽章的雜湊鏈紀錄改變了這一點:被編輯、遺失或調換順序的紀錄會被發現。選用的 VERNOT Cloud 時間戳記還能證明每筆紀錄在何時已經存在。</p>\n\n<h2>兩行程式碼</h2>\n<pre><code>const grok = withVernotGrok(new OpenAI({ baseURL: XAI_BASE_URL, apiKey: process.env.XAI_API_KEY }), trail);\n...\nmessages.push(res.choices[0].message, ...await runGrokToolCalls(trail, res, { lookup }));</code></pre>\n<p>包裝後的用戶端會為每次模型呼叫簽章:送出前的請求(模型、訊息、工具名稱)和之後的回覆,包括 Grok 要求的工具呼叫。<code>runGrokToolCalls</code> 會在您的函式執行前,連同 Grok 給出的呼叫 id(<code>vernot.grok_call_id</code>)為每個工具呼叫簽章,然後為其結果或錯誤簽章,並依您所呼叫的格式回傳要送回的訊息(chat completions 使用 <code>role: \"tool\"</code>,Responses 使用 <code>function_call_output</code>)。所有呼叫都會在任何函式執行之前依序簽章。拋出例外的函式、未知的工具,以及不是 JSON 的參數,都會分別以錯誤簽章,並以文字形式送回給 Grok。開啟 redactable 後,訊息和參數以加鹽摘要的形式簽章,原值只保留在您自己的檔案中,因此分享的副本不含原值,仍可通過驗證。</p>\n<p>Python 中的名稱是 <code>with_vernot_grok</code>、<code>run_grok_tool_calls</code>,以及用於非同步處理函式的 <code>arun_grok_tool_calls</code>。</p>\n\n<h2>Grok Voice</h2>\n<pre><code>ws.on(\"message\", async (raw) => { for (const e of await voice.handle(JSON.parse(String(raw)))) ws.send(JSON.stringify(e)); });</code></pre>\n<p>WebSocket 由您自行掌控。<code>VernotGrokVoice</code> 接收每個伺服器事件:<code>response.function_call_arguments.done</code> 事件會被簽章,交給您的處理函式執行,帶著結果再次簽章,並以包含 <code>function_call_output</code> 的 <code>conversation.item.create</code> 作答。下一個 <code>response.done</code> 只回覆一次 <code>response.create</code>,因此平行呼叫會先回傳全部輸出,與 xAI 文件所述一致。它只為工具呼叫簽章。</p>\n\n<h2>立即試用</h2>\n<pre><code>npx create-vernot-app my-grok-agent --grok</code></pre>\n<p>入門專案不需金鑰即可執行,使用內建的 xAI 替身,為模型呼叫和工具呼叫簽章,離線驗證紀錄,並展示被更動的值如何被拒絕。設定 <code>XAI_API_KEY</code> 即可使用真實 API。<code>--python</code> 會產生 Python 版本。</p>\n\n<h2>我們如何測試</h2>\n<p>測試使用真實的 <code>openai</code> 用戶端(TypeScript 和 Python,同步與非同步),執行在模擬的 HTTP 傳輸層上,因此沒有任何資料離開本機。測試檢查了:請求是否攜帶 Bearer 金鑰送往 <code>https://api.x.ai/v1/chat/completions</code> 或 <code>/responses</code>、完整的工具迴圈、工具呼叫分片到達的串流情境、失敗的請求、時間戳記設為 \"required\" 時請求被中止、竄改其中一個值,以及符合 xAI 文件格式的 Grok Voice 事件。每筆紀錄都能通過驗證並已封存。</p>\n\n<h2>限制</h2>\n<ul>\n<li>尚未針對 xAI 的線上 API 或線上 Grok Voice WebSocket 執行。如果在我們未涵蓋的情形下,線上回應與文件格式不同,包裝器可能需要修正。模型名稱會變動,入門專案讀取 <code>XAI_MODEL</code>。</li>\n<li>只有透過包裝後用戶端發出的模型呼叫,以及您的程式碼執行的工具會被簽章。xAI 在其伺服器端執行的工具不會被簽章。</li>\n<li>串流在結束時簽章。中途中斷的串流,會連同已收到的內容一起以錯誤簽章。</li>\n<li>它只負責簽章和加時間戳記,不做攔截。它顯示的是您的處理程序送出和收到了什麼,而不是 Grok 的回答是否正確。</li>\n<li>xAI 未審閱或背書此專案。「後量子簽章」指 ML-DSA-44(FIPS 204);這不是經過認證的產品。</li>\n</ul>\n<p>相關閱讀:<a href=\"/blog/grok-xai-agents-signed-tool-calls.html\">透過 OpenAI Agents SDK 使用 Grok</a>,以及 <a href=\"/grok.html\">Grok 頁面</a>。</p>",
+  "faq": [
+    [
+      "這是 xAI 或 Grok 的產品嗎?",
+      "不是。它是 Cipher & Row 的套件。xAI 未審閱或背書它。"
+    ],
+    [
+      "VERNOT 會呼叫 xAI 或看到我的提示詞嗎?",
+      "不會。呼叫 xAI 的是您的程式碼。VERNOT 只為經過您自己處理程序的內容簽章。如果您加入 VERNOT Cloud 金鑰,每筆紀錄會以盲式方式加蓋時間戳記:只含金鑰 id、摘要和簽章,絕不含訊息內容。"
+    ],
+    [
+      "它能攔截 Grok 的工具呼叫嗎?",
+      "開放原始碼套件只負責簽章和加時間戳記。它唯一的掛鉤 beforeCall 在呼叫被簽章之後、您的函式執行之前運作,它拋出的例外會阻止函式執行。暫扣、核准和終止是 VERNOT Cloud 閘道的功能。"
+    ],
+    [
+      "它會為 Grok Voice 的音訊或說話內容簽章嗎?",
+      "不會。它只為 Grok Voice 發出的函式呼叫及其結果簽章。音訊和逐字稿不會被記錄。"
+    ],
+    [
+      "我已經在用 OpenAI Agents SDK 搭配 Grok。",
+      "Agents SDK 的包裝器已經涵蓋這種情況。本套件適用於直接呼叫 xAI API 的程式碼。"
+    ],
+    [
+      "支援 Responses 和串流嗎?",
+      "支援,兩者都已用真實用戶端在模擬傳輸層上測試。xAI 在自己伺服器上執行的工具(網頁搜尋、X 搜尋)不會被簽章。"
+    ]
+  ]
+}

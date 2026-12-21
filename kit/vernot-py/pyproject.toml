@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
 authors = [{ name = "Cipher & Row" }]
-keywords = ["ai-agents", "signatures", "post-quantum", "ml-dsa", "mcp", "a2a", "x402", "langchain", "crewai", "autogen", "llamaindex", "google-adk"]
+keywords = ["ai-agents", "signatures", "post-quantum", "ml-dsa", "mcp", "a2a", "x402", "langchain", "crewai", "autogen", "llamaindex", "google-adk", "voice-agents", "twilio", "livekit", "pipecat", "tamper-evident", "audit-trail", "drones", "mavlink", "ros2"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -43,6 +43,7 @@ claude-agent-sdk = ["claude-agent-sdk>=0.2"]
 pydantic-ai = ["pydantic-ai-slim>=2"]
 livekit = ["livekit-agents>=1.9"]
 pipecat = ["pipecat-ai>=1.0"]
+xai = ["openai>=1.50"]
 litellm = ["litellm>=1.50"]
 adk = ["google-adk>=2"]
 crewai = ["crewai>=1.10"]

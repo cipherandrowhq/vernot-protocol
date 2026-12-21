@@ -17,7 +17,7 @@ export const keysPage = {
 <tbody>
 <tr><td data-l="Way"><b>Pinned keys</b></td><td data-l="You use it when">You know your counterparties and can exchange keys over a channel you trust.</td><td data-l="Status">In the SDK today (<code>StaticKeyResolver</code>).</td></tr>
 <tr><td data-l="Way"><b>Owner domain file</b></td><td data-l="You use it when">You want to check that a key speaks for <code>example.com</code>, without a registry.</td><td data-l="Status">In the spec (section 12.7) and in the TypeScript and Python SDKs today.</td></tr>
-<tr><td data-l="Way"><b>Key registry</b></td><td data-l="You use it when">You want one place that answers "is this key active or revoked?" for many senders.</td><td data-l="Status">Defined in the spec (sections 12.2 to 12.4). ${SITE.cloudOpen ? "The hosted registry is live in VERNOT Cloud." : `The hosted registry opens with VERNOT Cloud in ${SITE.cloudOpens}; the waitlist is open.`}</td></tr>
+<tr><td data-l="Way"><b>Key registry</b></td><td data-l="You use it when">You want one place that answers "is this key active or revoked?" for many senders.</td><td data-l="Status">Defined in the spec (sections 12.2 to 12.4). ${SITE.cloudOpen ? "The hosted registry is live in VERNOT Cloud." : `The hosted registry opens with VERNOT Cloud soon; the waitlist is open.`}</td></tr>
 <tr><td data-l="Way"><b>MCP and A2A discovery</b></td><td data-l="You use it when">You want an agent to say which keys it claims.</td><td data-l="Status">A hint only. It never makes a key trusted.</td></tr>
 </tbody></table></div>
 
@@ -56,7 +56,7 @@ if (o.owner_verified) { /* this key is listed by example.com */ }</code></pre>
 <li>an answer is a record signed with ML-DSA-44 by the registry, which the verifier refuses if the signature is wrong, the key id does not match, or the record is over 5 minutes old;</li>
 <li>every revocation is published in an append only feed (an RFC 9162 Merkle log with signed checkpoints), so offline and archive verifiers can catch up and check that nothing was dropped.</li>
 </ul>
-<p>How a verifier finds and authenticates a registry is its own choice: the verifier pins the registry's public key, the same way it pins any other key. The spec does not name one central registry, and none is needed to use VERNOT. The hosted registry from Cipher &amp; Row is part of VERNOT Cloud${SITE.cloudOpen ? `, which is ${OPEN_AS} for sign up` : `, which is on a waitlist and opens in ${SITE.cloudOpens}`}. Anyone can run a registry that follows the spec.</p>
+<p>How a verifier finds and authenticates a registry is its own choice: the verifier pins the registry's public key, the same way it pins any other key. The spec does not name one central registry, and none is needed to use VERNOT. The hosted registry from Cipher &amp; Row is part of VERNOT Cloud${SITE.cloudOpen ? `, which is ${OPEN_AS} for sign up` : `, which is on a waitlist and opens soon`}. Anyone can run a registry that follows the spec.</p>
 
 <h2 id="discovery">MCP and A2A discovery</h2>
 <p>An agent can publish a key document: as the MCP resource <code>vernot://keys/public</code>, or in its A2A Agent Card under the extension <code>urn:vernot:ext:keys:v1</code>. A receiver checks that each <code>key_id</code> equals the SHA-256 of its public key. It still treats the key as unknown until a source above confirms it, because a key that travels on the same channel as the message can be the attacker's. An Agent Card signed with an ML-DSA-44 key the receiver already trusts for that agent is one such source.</p>

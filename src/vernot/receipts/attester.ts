@@ -224,6 +224,26 @@ export function checkAttestationBinding(a: Attestation, wire: Uint8Array, ctx: A
 }
 
 /**
+ * How long the log accepts a key check a stamp batcher of its own worker just made, in ms. Within it
+ * the log does not read the key again; past it (a busy queue) the log reads the key itself. So a
+ * revocation takes hold in the log about this long after the registry has it, plus any difference
+ * between the two objects' clocks (not bounded here; Cloudflare keeps them within a few ms). 0 turns the reuse off.
+ */
+export const KEY_STATUS_FRESH_MS = 500;
+
+/**
+ * How far ahead of the log's clock a batcher's check may read and still count. On Cloudflare Date.now()
+ * is the time of the last I/O of the request the code runs for, so the log's clock can lag a batcher's
+ * by the length of a batch (preview run 5). A time further ahead than this is not believed.
+ */
+export const KEY_CLOCK_LAG_MS = 2_000;
+
+/** True when a batcher's check, made at `checkedAt` (ms), may stand in for the log's own at `nowMs`. */
+export function keyCheckFresh(checkedAt: number | undefined, nowMs: number): boolean {
+  return typeof checkedAt === "number" && Number.isFinite(checkedAt) && checkedAt <= nowMs + KEY_CLOCK_LAG_MS && nowMs - checkedAt <= KEY_STATUS_FRESH_MS;
+}
+
+/**
  * The log's own check of the wire (R3S-01): it resolves the signer key itself and
  * verifies the signature and key status, so it never relies on the attester's "pass".
  */
@@ -238,7 +258,7 @@ export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver
   const status = keyRecordStatus(rec, nowMs);
   if (status !== "active") return status === "revoked" ? "key_revoked" : "key_expired";
   // signatureChecked: a stamp batcher of this same worker already verified the signature under this
-  // key id (the id is the hash of the public key, so the result cannot differ). Key status stays fresh.
+  // key id (the id is the hash of the public key, so the result cannot differ). Key status is read here.
   return signatureChecked ? null : thirdPartySignatureCheck(wire, facts, rec.public_key);
 }
 

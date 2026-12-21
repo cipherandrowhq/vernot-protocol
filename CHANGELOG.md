@@ -3,6 +3,18 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.0 (unreleased)
+
+### Added
+
+- **Grok on the xAI API** (`withVernotGrok`, `runGrokToolCalls`, `VernotGrokVoice` in TypeScript;
+  `vernot.xai` in Python, extra `vernot[xai]`): signs each model call and each tool call of an agent
+  that calls Grok directly through xAI's OpenAI compatible API (chat completions, Responses, streaming),
+  and the function calls in Grok Voice events. `npx create-vernot-app my-agent --grok` makes a starter
+  that runs with no key. Tested with the real `openai` clients over a mocked transport; not yet run
+  against xAI's live API or the live Grok Voice connection. No wire format, signing context or error
+  code changed.
+
 ## 0.6.0
 
 New signing kits for places agents act that had no record, and more checks on what the SDK reads. No

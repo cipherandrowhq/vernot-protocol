@@ -99,6 +99,26 @@ describe("batched receipts", () => {
     expect(await t.verify(r2, w2)).toMatchObject({ ok: true, treeSize: 3 });
   });
 
+  it("flushes that arrive while a batch is being signed join one next batch, not one batch each", async () => {
+    const slow = (a: LocalAttester): Attester => ({
+      publicKey: a.publicKey, signerResolver: a.signerResolver, attest: (w, c) => a.attest(w, c),
+      attestBatch: async (w, c) => { await new Promise((r) => setTimeout(r, 60)); return a.attestBatch(w, c); },
+    });
+    const t = await setup({ windowMs: 500, maxSize: 64 }, slow);
+    const wires = await Promise.all(Array.from({ length: 8 }, () => t.wire()));
+    // Four callers (stamp batchers), 5 ms apart, each queue two stamps and ask for a flush.
+    const all: Promise<Receipt>[] = [];
+    for (let g = 0; g < 4; g++) {
+      all.push(t.log.attest(wires[2 * g]), t.log.attest(wires[2 * g + 1]));
+      void t.log.flush();
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    const receipts = await Promise.all(all);
+    expect(receipts.map((r) => r.batch!.size)).toEqual([2, 2, 6, 6, 6, 6, 6, 6]);
+    expect(receipts.map((r) => r.attestation.log_index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    for (const [i, r] of receipts.entries()) expect(await t.verify(r, wires[i])).toMatchObject({ ok: true });
+  });
+
   it("a full batch goes at once; the rest wait for the next window", async () => {
     const t = await setup({ windowMs: 50, maxSize: 3 });
     // Sign all four first, then attest in one tick: signing inside the map let the 50 ms

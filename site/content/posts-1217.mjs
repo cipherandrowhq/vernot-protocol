@@ -19,7 +19,7 @@ const n = x => x.toLocaleString("en-US");
 
 // The design partner call to action every post ends with. Pilot terms follow cipherandrow.com/integration-review.html#pilots.
 const PILOT = `<h2>Work with us</h2>
-<p>Building agents in payments, freight or healthcare? We are taking a few design partners for ${SITE.cloudOpens}. The pilot integration review is free for our first ${PRICE.pilots} design partners (usually $${n(PRICE.review)}), in return for feedback and a short quote. <a href="${SITE.cloud}/integration-review.html#pilots">Apply for a pilot</a>.</p>`;
+<p>Building agents in payments, freight or healthcare? We are taking a few design partners for early access. The pilot integration review is free for our first ${PRICE.pilots} design partners (usually $${n(PRICE.review)}), in return for feedback and a short quote. <a href="${SITE.cloud}/integration-review.html#pilots">Apply for a pilot</a>.</p>`;
 
 const IN_040 = `<p class="note">These helpers are in the TypeScript and Python SDKs on npm and PyPI since 0.4.0.</p>`;
 const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0. The TypeScript SDK does not have it.</p>`;
@@ -218,7 +218,7 @@ ${pre(CUSTODY_PY)}
 <ul>
 <li>We do not keep your ciphertext for you or let you choose the region it sits in.</li>
 <li>A blind stamp checks the signature and the key, not the content. Content rules run in your own gateway before you sign.</li>
-<li>VERNOT Cloud opens in ${SITE.cloudOpens}; a free sandbox key is available on request.</li>
+<li>VERNOT Cloud is open in early access; a free sandbox key is available on request.</li>
 </ul>
 <p>Every request in full, with links to the code: <a href="${SITE.cloud}/custody.html">custody and privacy modes</a>. Related: ${post("audit-ai-agents-without-exposing-pii-phi", "audit AI agents without sending out PII or PHI")}. Blind requests are defined in Section 10.4.1 of <a href="/spec.html">the spec</a>.</p>
 ${PILOT}`,

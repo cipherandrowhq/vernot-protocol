@@ -18,8 +18,9 @@ This signs and stamps. It holds, approves or blocks nothing: `before_call(name, 
 runs after the call is signed and before the handler, and whatever it raises stops the handler (the error is
 signed as the result and handed to the model). With stamp="required" a handler does not run unless its call was
 stamped. Signed messages hold salted digests of arguments and results (redactable=True by default).
-It does not sign spoken turns or audio: `vp.say("caller" | "agent", text)` keeps a turn only when stamp_scope
-includes them.
+It does not sign audio. Spoken turns are kept only when stamp_scope includes them (`stamp_scope="conversation"`):
+pass `observers=[vp.observer()]` to the PipelineTask, and each finished caller turn and agent turn is hashed
+into one blind record bundle when the call closes (`vp.record`); or call `vp.say("caller" | "agent", text)` yourself.
 """
 from __future__ import annotations
 
@@ -117,6 +118,43 @@ class VernotPipecat:
         """`llm.register_function(name, signed handler, **opts)` for each tool."""
         for name, h in handlers.items():
             llm.register_function(name, self.wrap(name, h), **opts)
+
+    def observer(self) -> Any:
+        """A pipeline observer that records finished spoken turns: `PipelineTask(pipeline, observers=[vp.observer()])`.
+        Caller turns come from final transcriptions, agent turns from the text the TTS service spoke (a turn cut off
+        by an interruption keeps the words spoken so far). It sees frames, changes none and sits nowhere in the
+        pipeline. Does nothing unless stamp_scope allows turns."""
+        from pipecat.frames.frames import (CancelFrame, EndFrame, InterruptionFrame, TranscriptionFrame, TTSStoppedFrame,
+                                           TTSTextFrame)
+        from pipecat.observers.base_observer import BaseObserver, FramePushed
+        from pipecat.processors.frame_processor import FrameDirection
+
+        outer = self
+
+        class _Turns(BaseObserver):
+            def __init__(self) -> None:
+                super().__init__()
+                self._agent: list[str] = []
+
+            def _flush(self) -> None:
+                text = "".join(self._agent).strip()
+                self._agent = []
+                if text:
+                    outer.say("agent", text)
+
+            async def on_push_frame(self, data: FramePushed) -> None:
+                if not data.first_push or data.direction != FrameDirection.DOWNSTREAM:
+                    return
+                f = data.frame
+                if isinstance(f, TranscriptionFrame):
+                    outer.say("caller", f.text)
+                elif isinstance(f, TTSTextFrame):
+                    t = f.text
+                    self._agent.append(t if not self._agent or t[:1].isspace() or self._agent[-1][-1:].isspace() else " " + t)
+                elif isinstance(f, (TTSStoppedFrame, InterruptionFrame, EndFrame, CancelFrame)):
+                    self._flush()
+
+        return _Turns()
 
     def say(self, speaker: str, text: str) -> None:
         """One finished spoken turn, `speaker` "caller" or "agent". Kept only when stamp_scope includes turns."""
