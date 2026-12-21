@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import random as _random
 import re
 import threading
@@ -105,8 +106,17 @@ class JsonFileStampStore:
             return []
 
     def save(self, items: list[QueuedStamp]) -> None:
-        with open(self.path, "w", encoding="utf-8") as f:
-            json.dump([asdict(x) for x in items], f)
+        # Written beside the file and swapped in, so a crash part way keeps the old queue.
+        path = os.path.realpath(self.path)
+        tmp = f"{path}.{os.getpid()}.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump([asdict(x) for x in items], f)
+            os.replace(tmp, path)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
 
 
 # post(url, headers, body, timeout) -> (status, body bytes); raises OSError on network failure.
@@ -156,7 +166,8 @@ class Stamper:
         self._worker: Optional[threading.Thread] = None
 
     def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None) -> StampOutcome:
-        """Stamps now, or queues and returns "pending" when the service is unreachable.
+        """Stamps now, or queues and returns "pending" when the service is unreachable. A queued stamp is
+        retried on a background thread while the process runs; call close() before it exits.
         wire is the signed wire bytes, an envelope's base64url "wire" string, or the envelope dict.
         blind and signer_public_key override the Stamper's settings for this call."""
         wire = _wire_bytes(wire)
@@ -174,8 +185,7 @@ class Stamper:
             if out.status == "queue_full":
                 self._drop(wid, "queue_full")
             else:
-                self._ensure_worker()
-                self._wake.set()
+                self._start_retries()
             return out
         kind, a, b = self._send(wire)
         if kind == "ok":
@@ -190,6 +200,8 @@ class Stamper:
         out = self._enqueue(wid, wire, a, self._delay(1), 1)
         if out.status == "queue_full":
             self._drop(wid, "queue_full")
+        elif not self._closed:
+            self._start_retries()
         return out
 
     def stats(self) -> dict[str, int]:
@@ -238,23 +250,24 @@ class Stamper:
             except Exception:
                 pass
 
-    def _ensure_worker(self) -> None:
+    def _start_retries(self) -> None:
         with self._lock:
-            if self._worker and self._worker.is_alive():
-                return
-            self._worker = threading.Thread(target=self._run, name="vernot-stamper", daemon=True)
-            self._worker.start()
+            if not (self._worker and self._worker.is_alive()):
+                self._worker = threading.Thread(target=self._run, name="vernot-stamper", daemon=True)
+                self._worker.start()
+        self._wake.set()
 
     def _run(self) -> None:
-        """Background mode: sends due stamps, then sleeps until the next is due or a new one arrives."""
+        """Sends due stamps, then sleeps until the next is due or a new one arrives."""
         while not self._closed:
             self._wake.clear()
             try:
                 self.flush()
-            except Exception:
-                pass
-            with self._lock:
-                items = self.store.load()
+                with self._lock:
+                    items = self.store.load()
+            except Exception:  # the store failed: try again later
+                self._wake.wait(self.max_delay_s)
+                continue
             if not items:
                 self._wake.wait()
                 continue
@@ -359,19 +372,27 @@ class Stamper:
                     continue
                 kind, a, _ = self._send(base64.b64decode(it.wire))
                 if kind == "ok":
-                    self._bump("stamped")
-                    if self.on_receipt:
-                        self.on_receipt(it.id, a)
-                    continue
-                if kind in ("refused", "cap"):
+                    try:
+                        if self.on_receipt:
+                            self.on_receipt(it.id, a)
+                        self._bump("stamped")
+                        continue
+                    except Exception as e:
+                        # The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
+                        a = f"on_receipt: {e}"
+                elif kind in ("refused", "cap"):
                     reason = a if kind == "refused" else "monthly_cap_reached"
-                    if self.on_rejected:
-                        self.on_rejected(it.id, reason)
+                    try:
+                        if self.on_rejected:
+                            self.on_rejected(it.id, reason)
+                    except Exception:
+                        pass  # the caller's error must not stop the queue
                     self._drop(it.id, reason)
                     continue
+                else:
+                    down = True
                 n = it.attempts + 1
                 keep.append(replace(it, attempts=n, next_attempt_at=self._now() + self._delay(n), last_error=a))
-                down = True
             self._last_run_down = down
             # Stamps queued while this run was sending are kept too.
             with self._lock:

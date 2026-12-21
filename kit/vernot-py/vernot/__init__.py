@@ -44,4 +44,4 @@ __all__ = [
     "sign_approval", "verify_approval", "parse_approval", "approval_hash", "action_target", "note_hash",
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
 ]
-__version__ = "0.6.0"
+__version__ = "0.6.1"

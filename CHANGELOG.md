@@ -15,6 +15,18 @@ until 1.0 a minor version may change the API.
   against xAI's live API or the live Grok Voice connection. No wire format, signing context or error
   code changed.
 
+## 0.6.1
+
+### Fixed
+
+- **Queued stamps are retried on their own in the default mode.** `Stamper.stamp()` returned `pending`
+  when VERNOT Cloud was busy or out of reach, but only `mode: "background"` or `start()` sent it again, so
+  a short outage could cost the receipt. Both SDKs now retry with backoff while the process runs; call
+  `close()` before it exits.
+- An `onReceipt` / `on_receipt` callback that throws no longer stops the queue or resends other stamps:
+  that one receipt is delivered again, and it is not billed twice.
+- Python `JsonFileStampStore` swaps the file in whole, so a crash part way through a write keeps the queue.
+
 ## 0.6.0
 
 New signing kits for places agents act that had no record, and more checks on what the SDK reads. No
