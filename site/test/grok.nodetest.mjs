@@ -21,7 +21,7 @@ test("page and post appear only with VERNOT_V070_GROK=1, and are in the crawler 
 test("no overclaiming words, structured data present, says what was and was not tested, internal links resolve", { skip: !on }, () => {
   for (const f of files) {
     const html = readFileSync(dist + f, "utf8");
-    const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const text = html.replace(/<script[\s\S]*?<\/script\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     assert.doesNotMatch(text, /military[- ]grade|\bunforgeable\b|\bnotarized\b|\bimmutable\b|battle[- ]tested|\bblack box\b/i, f);
     assert.doesNotMatch(text, /\bthe first\b|\bfirst (to|post|ever)\b/i, f);
     assert.doesNotMatch(text, /\bis (certified|audited|approved)\b/i, f);

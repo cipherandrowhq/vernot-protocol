@@ -14,7 +14,7 @@ test("page is in llms.txt, llms-full.txt and the sitemap only when built", () =>
 
 test("seven kits, honest status, no overclaiming, links resolve", { skip: !on }, () => {
   const html = readFileSync(dist + "kits.html", "utf8");
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const text = html.replace(/<script[\s\S]*?<\/script\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   for (const id of ["voice", "files", "browser", "chat", "email", "drones", "robots"]) assert.match(html, new RegExp(`<tr id="${id}"`), id);
   assert.match(text, /simulation only/i);
   assert.match(text, /not on npm or PyPI/i);

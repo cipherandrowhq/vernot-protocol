@@ -51,7 +51,7 @@ async function probe(path, text) {
     ["tamper  (body changed after signing)", JSON.stringify(tamper(wire)), [403], ["binding_mismatch"]],
     ["replay  (the same signed wire, id already seen)", text, [403], ["replay"]],
   ];
-  const oneLine = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 120); // a reply must not forge log lines
+  const oneLine = (v) => String(v ?? "").replace(/\r?\n|\r/g, " ").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 120); // a reply must not forge log lines
   console.log(`\nrefusal check on ${oneLine(path)}`);
   for (const [label, body, codes, errors] of checks) {
     const r = await post(path, body);
