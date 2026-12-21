@@ -97,6 +97,13 @@ button.btn{font-family:inherit}
 .ck-tech pre{font-size:13px;max-height:320px}
 .ck-after{margin-top:20px}
 
+.ck-start{margin-top:24px;border:1px solid var(--rule);border-radius:14px;padding:18px 20px;background:var(--bg)}
+.ck-start[hidden]{display:none}
+.ck-start h3{font-size:18px;margin:0 0 6px}
+.ck-start p{margin:0 0 12px;color:var(--soft)}
+.ck-start-cmd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
+.ck-start-cmd code{padding:8px 12px;border:1px solid var(--rule);border-radius:8px;overflow-wrap:anywhere}
+.ck-start-links{display:flex;flex-wrap:wrap;gap:10px;margin:0}
 .ck-h2{margin-top:56px}
 .ck-explain{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin:8px 0 18px}
 .ck-explain h3{font-size:17px;margin:0 0 4px}
@@ -116,6 +123,7 @@ button.btn{font-family:inherit}
   .ck-out.is-in .ck-badge{animation:ck-pop .5s cubic-bezier(.3,1.4,.5,1) .08s both}
   .ck-out.is-in .ck-panel{animation:ck-rise .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.12s + var(--i,0)*60ms)}
   .ck-out.is-in .ck-check{animation:ck-rise .35s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.2s + var(--i,0)*45ms)}
+  .ck-start.is-in{animation:ck-rise .4s cubic-bezier(.2,.7,.2,1) .5s both}
   .ck-chip,.ck-copy,.ck-drop{transition:background-color .15s,border-color .15s,transform .15s,box-shadow .15s}
   .ck-chip:active{transform:scale(.97)}
   .ck-drop.is-over{transition:box-shadow .15s}

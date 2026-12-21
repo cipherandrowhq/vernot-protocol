@@ -1828,7 +1828,24 @@ name matching `[a-z][a-z0-9_.]{0,63}` and each value a string, finite number,
 boolean or null, and it is signed with the rest of the
 statement. Its members are defined by later versions or registered rule sets
 (Section 18.3); a verifier MUST ignore members it does not know and MUST reject
-any other member not listed above. `recipient_key_id` is the NQ version 2 or 3 `to` or
+any other member not listed above.
+
+An attester that enforces an account's stamp rules (a signer allowlist, a recipient
+allowlist, allowed formats, a size limit, allowed hours) MAY sign these members, which
+are the only `vernot.` names `ext` defines so far:
+
+| Member | Value |
+| --- | --- |
+| `vernot.policy_sha256` | Lower-case hex SHA-256 of the UTF-8 JCS form of `{"v":1,"rules":R}`, where R holds the set rules, omits unset ones and lists every array sorted. |
+| `vernot.policy_v` | The number 1, the version of that form. |
+
+They say which rules the attester states it applied to this stamp. A reader who holds
+the rules MAY check the hash and re-run the rules that need only the wire and
+`attested_at` (a clock rule is judged at `attested_at`, allowing the attester clock skew);
+a rate rule cannot be re-run from a receipt. The hash covers the rules, not what the
+stamped message means. A receipt without the members says nothing about rules. A log
+that asked its attester for these members MUST refuse an attestation that carries
+others, or none. `recipient_key_id` is the NQ version 2 or 3 `to` or
 the BQE suite `0x03` or `0x04` recipient key ID, and null for formats without
 one. A log that attests signed formats MUST accept NQ version 3 and suite
 `0x04` from a key whose record lists them (Section 8.4), and check them with
@@ -3942,7 +3959,7 @@ described.
 | --- | --- | --- |
 | Metadata keys (Section 7.4) | Every literal key that starts with `vernot.` | Preserves and verifies it like any key, and MAY ignore its meaning |
 | Message type codes (Section 5.1) | `0x40`–`0x4F`, for protocol messages | Rejects with `unknown_type` |
-| Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.` | Ignores it |
+| Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.`, except `vernot.policy_sha256` and `vernot.policy_v` (defined in 10.4) | Ignores it |
 | Key record fields (Section 12.2) | Every field that starts with `vernot_` | Ignores it |
 
 The reference operator's agent controls (a closed product built on this

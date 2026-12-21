@@ -18,7 +18,7 @@ import { MerkleTree, bytesEqual, leafHash, type NodeStore } from "./merkle";
 import { signCheckpoint, signCheckpointWith, logIdOf } from "./checkpoint";
 import {
   inspectWire, attestationLeaf, batchStatement, batchStatementBytes, batchTree, checkAttestationShape, ATTEST_BATCH_CONTEXT, ATTEST_BATCH_MAX,
-  type Attestation, type Receipt, type SignedAttestation,
+  type Attestation, type ExtValue, type Receipt, type SignedAttestation,
 } from "./attestation";
 import {
   AttestError, checkReturnedAttestation, checkAttestationBinding, logSideSignerCheck, attestedAtFault, isRemoteKey,
@@ -195,8 +195,8 @@ export class ReceiptLog {
    * attestation that fails checkReturnedAttestation: nothing is logged then.
    * `instant` skips the batch window: the stamp gets its own signature at once (Enterprise, founding).
    */
-  attest(wire: Uint8Array, opts?: { instant?: boolean; signatureChecked?: boolean }): Promise<Receipt> {
-    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true);
+  attest(wire: Uint8Array, opts?: { instant?: boolean; signatureChecked?: boolean; ext?: Record<string, ExtValue> }): Promise<Receipt> {
+    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true, opts?.ext);
     this.pending++;
     const done = () => { this.pending--; };
     const p = this.serial(async () => {
@@ -204,8 +204,8 @@ export class ReceiptLog {
       await this.o.guard?.ready(this.replicaHandle());
       const index = this.tree.size();
       const ctx: AttestContext = { logId: this.logId, logIndex: index, notBefore: this.o.store.getLastTime() };
-      const signed = await this.o.attester.attest(wire, ctx);
-      const fault = checkReturnedAttestation(signed, wire, ctx, this.o.attester.publicKey, this.o.logKey.publicKey);
+      const signed = await this.o.attester.attest(wire, ctx, opts?.ext);
+      const fault = checkReturnedAttestation(signed, wire, ctx, this.o.attester.publicKey, this.o.logKey.publicKey, opts?.ext);
       if (fault) throw new AttestError(fault);
       const t = signed.attestation.attested_at;
       const timeFault = attestedAtFault(t, ctx.notBefore, this.now());
@@ -237,7 +237,7 @@ export class ReceiptLog {
 
   // ─── Batched receipts ─────────────────────────────────────────────────────
 
-  private waiting: { wire: Uint8Array; at: number; checked: boolean; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
+  private waiting: { wire: Uint8Array; at: number; checked: boolean; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
   private timings: BatchTiming[] = [];
 
   /** Timing of the batch that appended `logIndex`, if it is one of the last few. */
@@ -249,10 +249,10 @@ export class ReceiptLog {
   recentTimings(): BatchTiming[] { return [...this.timings]; }
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  private enqueue(wire: Uint8Array, checked = false): Promise<Receipt> {
+  private enqueue(wire: Uint8Array, checked = false, ext?: Record<string, ExtValue>): Promise<Receipt> {
     const b = this.o.batch!;
     this.pending++;
-    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, resolve, reject }); });
+    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, ...(ext ? { ext } : {}), resolve, reject }); });
     const done = () => { this.pending--; };
     p.then(done, done);
     if (this.waiting.length >= Math.min(b.maxSize, ATTEST_BATCH_MAX)) this.flush();
@@ -269,7 +269,7 @@ export class ReceiptLog {
     return this.serial(() => this.appendBatch(take)).catch((e) => { for (const t of take) t.reject(e); });
   }
 
-  private async appendBatch(take: { wire: Uint8Array; at: number; checked: boolean; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
+  private async appendBatch(take: { wire: Uint8Array; at: number; checked: boolean; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
     const t0 = this.now();
     // The log's own checks first (R3S-01); refused wires never reach the attester.
     const live: typeof take = [];
@@ -284,7 +284,7 @@ export class ReceiptLog {
     const first = this.tree.size();
     const notBefore = this.o.store.getLastTime();
     const t1 = this.now();
-    const res = await this.o.attester.attestBatch!(live.map((t) => t.wire), { logId: this.logId, firstIndex: first, notBefore });
+    const res = await this.o.attester.attestBatch!(live.map((t) => t.wire), { logId: this.logId, firstIndex: first, notBefore }, live.map((t) => t.ext));
     const t2 = this.now();
     const attesterTiming = this.o.attester.lastBatchTiming;
     const fail = (code: string) => { for (const t of live) t.reject(new AttestError(code)); };
@@ -298,7 +298,7 @@ export class ReceiptLog {
       const a = it.attestation;
       const ctx: AttestContext = { logId: this.logId, logIndex: first + accepted.length, notBefore };
       const fault = !checkAttestationShape(a) || a.attester_key_id !== this.attesterKeyId ? "attester_bad_attestation"
-        : checkAttestationBinding(a, live[i].wire, ctx) ?? attestedAtFault(a.attested_at, notBefore, this.now());
+        : checkAttestationBinding(a, live[i].wire, ctx, live[i].ext) ?? attestedAtFault(a.attested_at, notBefore, this.now());
       if (fault) return fail(fault);
       if (accepted.length && a.attested_at !== accepted[0].a.attested_at) return fail("attester_time");
       accepted.push({ t: live[i], a });
