@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const slug = "verify-signed-agent-message-free-no-account";
-const strip = h => h.replace(/<script[\s\S]*?<\/script\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const strip = h => h.replace(/<script[\s\S]*?<\/script[^>]*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 test("Verify page has the open API section with the limits", () => {
   const t = strip(readFileSync(dist + "verify.html", "utf8"));

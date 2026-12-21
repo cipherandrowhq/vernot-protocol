@@ -21,7 +21,7 @@ test("page and post appear only with PIPECAT_PAGE=1, and are in the crawler file
 test("no overclaiming words, structured data, says what was not tested, links resolve", { skip: !on }, () => {
   for (const f of files) {
     const html = readFileSync(dist + f, "utf8");
-    const text = html.replace(/<script[\s\S]*?<\/script\s*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const text = html.replace(/<script[\s\S]*?<\/script[^>]*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     assert.doesNotMatch(text, /\bnotarized\b|\bunforgeable\b|\bimmutable\b|military[- ]grade/i, f);
     assert.doesNotMatch(text, /\bthe first\b|\bfirst (to|post|ever)\b/i, f);
     assert.doesNotMatch(text, /\bis (certified|audited|approved)\b/i, f);
