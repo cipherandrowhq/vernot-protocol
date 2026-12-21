@@ -20,7 +20,7 @@ export type { MastraToolLike, MastraSpanLike, MastraTraceOptions } from "./wrap/
 export { vernotTools } from "./wrap/vercelAi";
 export { vernotClaudeTools, runClaudeToolUse, flushClaudeReceiptSpans, TOOL_USE_ID_META_KEY, CLAUDE_SESSION_META_KEY } from "./wrap/anthropic";
 export type { ClaudeToolUseLike, ClaudeRunnableToolLike, ClaudeTraceOptions, ClaudeToolResult } from "./wrap/anthropic";
-export { stampRecord, verifyRecord, resolveScope, stampScopeAllows, SCOPE_PRESETS, SCOPE_ITEMS, DEFAULT_SCOPE, RECORD_MAX_ITEMS } from "./record";
+export { stampRecord, verifyRecord, inferRecordKind, resolveScope, stampScopeAllows, SCOPE_PRESETS, SCOPE_ITEMS, DEFAULT_SCOPE, RECORD_MAX_ITEMS } from "./record";
 export type { RecordItem, RecordKind, RecordFile, RecordBundle, RecordManifest, StampScope, ScopeItem, ScopePreset, ResolvedScope, StampRecordOptions, StampRecordResult, VerifyRecordOptions, RecordReport } from "./record";
 export { Trail, verifyTrail, parseTrail, redactTrail, valueDigest, checkValueDigest, SALTED_DIGEST, StampFailedError } from "./trail";
 export type { TrailRecord, TrailReport, TrailOptions, StampMode, VerifyTrailOptions, ValueDigestVerdict } from "./trail";
@@ -67,6 +67,7 @@ export { SessionStamper, verifySession, sessionHead, SESSION_KEY } from "./sessi
 export type { SessionProof, SessionReport, SessionMessage, SessionStamp, SessionStamperOptions, VerifySessionOptions } from "./session";
 export { kmsIdentity } from "./sdk";
 export { loadOrCreateIdentity, defaultIdentityPath } from "./identityFile";
+export { hashFile } from "./recordFile";
 export { proveRegistration } from "./registrationProof";
 export { SelfRegistry, SelfRegistryError, SELF_MAX_LIFETIME_DAYS, SELF_MAX_OVERLAP_DAYS } from "./selfRegistry";
 export type { SelfRegistryState, SelfRegistryKeys, AddKeyInput } from "./selfRegistry";

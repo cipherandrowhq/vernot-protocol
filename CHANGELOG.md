@@ -3,6 +3,38 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.6.0
+
+New signing kits for places agents act that had no record, and more checks on what the SDK reads. No
+wire format, signing context or error code changed: everything signed with 0.5.x verifies unchanged.
+
+### Added
+
+- **Stamp any record**: `vernot stamp` (and the TypeScript and Python equivalents) infers a file's kind
+  from its extension, so a `.wav` is a recording and a `.txt` a transcript. `--kind` overrides it. The
+  TypeScript SDK exports `hashFile` and `inferRecordKind`, as Python already had.
+- **Voice calls** (`vernot.twilio`, `vernot.livekit`, and the TypeScript voice and Twilio kits): sign the
+  spoken turns of both sides of a call, the transcript and a hash of the recording, for Twilio, Vapi,
+  Retell, Deepgram, ElevenLabs and LiveKit. Each turn and the transcript carry a random salt, so a short
+  answer cannot be guessed from its hash. Recordings are hashed and never kept. LiveKit takes a
+  `stamp_scope` option.
+- **Pipecat** (`vernot.pipecat`): signs function calls and their results in Pipecat voice pipelines.
+- **Kits in the source tree** (not yet on npm or PyPI): email, Slack and Teams agents (draft, approval,
+  send), browser and computer-use agents, chat and support agents (what the model was given and what it
+  answered), robot and vehicle evidence (`vernot-evidence`, ROS 2 and MCAP), and a signed MAVLink flight
+  log (`vernot-mavlink`, tested in simulation only).
+
+### Changed
+
+- Voice and Twilio webhook handlers refuse a request they cannot verify (fail closed). A retried
+  end-of-call webhook no longer reopens an ended call.
+- The voice kits refuse redirects when auth headers are sent.
+
+### Fixed
+
+- Red-team fixes across the new kits: replay, SSRF, size caps, late calls, a file-stamp CLI that now
+  refuses FIFOs, devices and files changed while hashed, and terminal output escaping.
+
 ## 0.5.0
 
 Cross-company delegation and a key-safe sign in for agents. No existing wire format, signing context

@@ -68,6 +68,25 @@ lookup = call.tool("lookup_balance", do_lookup)
 # At hang-up:
 closed = call.close()  # sealed and checked; closed.report.ok says whether it checks out`;
 
+const SAY = `const line = new VernotLine({ agent, approver, stamper, stamp: { scope: "conversation" } }); // default "tools"
+
+// In the WebSocket handler: pass every ConversationRelay message, and report the agent's words yourself.
+call.relay(m);                     // a final caller prompt is kept as a caller turn
+call.say("agent", replyText);      // ConversationRelay only sees the agent's words as streamed tokens
+call.transcript(finalTranscript);  // optional: your speech-to-text transcript; else the turns joined
+
+// At hang-up, one bundle for the spoken turns and the transcript:
+const { report, record } = await call.close(); // record.bundle + record.files: save them together
+
+// scope "everything": Twilio's recording status callback arrives after hang-up
+const rec = await line.recording(req.body, { accountSid, authToken, twilioSignature: { url: callbackUrl, signature: req.headers["x-twilio-signature"] } }); // checked against X-Twilio-Signature; its own bundle`;
+
+const SAY_PY = `line = VernotLine(agent, approver, stamper=stamper, stamp_scope="conversation")  # default "tools"
+call.relay(m)                      # a final caller prompt is kept as a caller turn
+call.say("agent", reply_text)
+closed = call.close()              # closed.record.bundle + closed.record.files: save them together
+rec = line.recording(request_form, account_sid, auth_token, callback_url=callback_url, signature=request.headers.get("X-Twilio-Signature"))  # scope "everything": the recording, its own bundle`;
+
 export const twilioGuide = {
   path: "twilio.html", side: true,
   title: "VERNOT for Twilio voice agents: a signed record of every call",
@@ -99,9 +118,20 @@ ${pre(TAC)}
 ${pre(PROOF)}
 <p>The signed approval records the method. For a passkey it also carries the SHA-256 of the assertion; you keep the assertion, and an auditor can check the passkey signature offline. A denied or timed-out approval is recorded as a signed denial and the tool never runs. Python has the same classes in <code>vernot.twilio_proof</code>.</p>
 <p class="small">Not an identity check: it shows someone who controls that phone, or that passkey, approved. A code can be phished in real time; a passkey cannot. Checked against a software authenticator, not yet a real phone. Texting needs a Twilio number approved to send.</p>
+<h2 id="words">Sign what was said, and the recording</h2>
+<p>By default a call stamps its tool trail only. Choose more with the stamp scope. <code>"conversation"</code> adds every finished spoken turn and the transcript; <code>"everything"</code> also adds Twilio's recording. Each item is hashed, one signed message lists every name and hash, and that one message is what gets stamped.</p>
+${pre(SAY)}
+${pre(SAY_PY)}
+<ul>
+<li>Turns carry the speaker, the text and a timestamp. Turn names include the call id, so each file is tied to one call.</li>
+<li>The bundle holds names and SHA-256 hashes, never the words. Keep <code>record.files</code> (the exact text that was hashed) with the bundle: a check later re-hashes it. Edit one word and the check fails.</li>
+<li>The recording callback is checked against Twilio's <code>X-Twilio-Signature</code> before anything is downloaded or stamped. Without the callback URL and signature the call throws, and a wrong signature is refused.</li>
+<li>Twilio sends the recording status callback after hang-up, so the recording is its own bundle and a recorded call costs two receipts. The audio is hashed as it downloads and is not kept: keep the recording in Twilio or your own storage, or a later check has nothing to hash.</li>
+</ul>
+<p class="small">What this proves: this text and this audio existed, signed by your agent's key, at the stamp's time, and are unchanged since. It does not prove the transcript matches the audio, or that speech-to-text heard the caller correctly. Stamping an old file later proves only that it existed then. Not yet run on a live Twilio call.</p>
 <h2 id="leaves">What leaves your server</h2>
 <ul>
-<li>The signed messages hold salted SHA-256 digests of arguments and results, not the values.</li>
+<li>The signed messages hold salted SHA-256 digests of arguments and results, not the values. A stamped transcript bundle holds hashes of the text, not the text.</li>
 <li>A blind stamp sends VERNOT Cloud only the signing key id, a hash of the signed bytes and the signature.</li>
 <li>The caller's phone number is never signed or stored. Only a short one-way label is.</li>
 <li>The shareable copy has no values and no salts and still verifies.</li>

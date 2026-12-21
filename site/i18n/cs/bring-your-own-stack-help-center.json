@@ -1,5 +1,5 @@
 {
-  "src": "fc23bc77ddb1",
+  "src": "052cd486f200",
   "title": "VERNOT ve vašich vlastních systémech bez A2A nebo MCP, a k tomu centrum nápovědy",
   "seoTitle": "Jak přidat VERNOT do vlastních interních systémů v libovolném jazyce a prohledat všechny dokumenty",
   "description": "Nový návod: od sandbox klíče k prvnímu ověřenému dokladu v TypeScriptu, Pythonu nebo libovolném jazyce přes bránu. Plus jedno hledání ve všech dokumentech.",
@@ -13,7 +13,7 @@
     ],
     [
       "Je sandbox totéž co testování VERNOT?",
-      "Ne tak úplně. Podepisování a ověřování nepotřebují účet, takže je můžete vyzkoušet hned. Sandbox klíč slouží jen k razítkům VERNOT Cloud: 1,000 za měsíc po dobu 60 dnů, zdarma, dokud je VERNOT Cloud na čekací listině."
+      "Ne tak docela. Podepisování a ověřování nevyžadují účet, takže je můžete hned vyzkoušet. Klíč pro Cloud je potřeba jen pro razítka VERNOT Cloud: zaregistrujte se a bezplatný tarif vám dá 2,500 měsíčně."
     ],
     [
       "Co když můj systém není v TypeScriptu ani v Pythonu?",

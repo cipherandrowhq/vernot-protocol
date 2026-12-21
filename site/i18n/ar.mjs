@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "انتقل إلى المحتوى", search: "بحث", searchDocs: "ابحث في الوثائق", menu: "القائمة",
     preview: "معاينة خاصة، لم يُطلق بعد.", home: "الرئيسية", blog: "المدونة",
-    quickstart: "البدء السريع", spec: "المواصفة", checker: "أداة التحقق", extensions: "الإضافات", help: "المساعدة", pricing: "الأسعار",
+    signIn: "تسجيل الدخول",
+    quickstart: "البدء السريع", spec: "المواصفة", checker: "تحقق", extensions: "الإضافات", help: "المساعدة", pricing: "الأسعار",
     cta: "قائمة انتظار VERNOT Cloud", ctaOpen: "احصل على VERNOT Cloud",
     footAbout: "Verified Notation، تُنطق ver·NOH: بروتوكول مفتوح لمراسلة آمنة كمّيًا بين وكلاء الذكاء الاصطناعي.",
     footStewarded: "كتبه ويشرف عليه",

@@ -110,6 +110,18 @@ button.btn{font-family:inherit}
   .ck-actions .btn{flex:1 1 auto;justify-content:center}
   .ck-dl{grid-template-columns:minmax(84px,max-content) minmax(0,1fr);gap:8px 12px;font-size:14.5px}
 }
+/* Result reveal: verdict rises in, badge settles, checks cascade. Skipped for reduced motion. */
+@media (prefers-reduced-motion:no-preference){
+  .ck-out.is-in .ck-verdict{animation:ck-rise .42s cubic-bezier(.2,.7,.2,1) both}
+  .ck-out.is-in .ck-badge{animation:ck-pop .5s cubic-bezier(.3,1.4,.5,1) .08s both}
+  .ck-out.is-in .ck-panel{animation:ck-rise .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.12s + var(--i,0)*60ms)}
+  .ck-out.is-in .ck-check{animation:ck-rise .35s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.2s + var(--i,0)*45ms)}
+  .ck-chip,.ck-copy,.ck-drop{transition:background-color .15s,border-color .15s,transform .15s,box-shadow .15s}
+  .ck-chip:active{transform:scale(.97)}
+  .ck-drop.is-over{transition:box-shadow .15s}
+}
+@keyframes ck-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ck-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ck-dropmsg{transition:none}}
 @media (forced-colors:active){.ck-badge,.ck-ci{border:1px solid CanvasText}}
 @media(max-width:600px){.ck-more>summary{min-height:44px;padding-top:0;padding-bottom:0;display:flex;align-items:center}}

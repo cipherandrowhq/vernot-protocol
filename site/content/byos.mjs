@@ -93,7 +93,7 @@ ${SITE.features ? `<p>Using Java, Go, .NET or another language? <a href="#any-la
 <tr><td data-l="Your system">Python</td><td data-l="Use">The SDK, <code>pip install vernot</code>. <a href="#python">Steps</a></td></tr>
 ${SITE.features ? `<tr><td data-l="Your system">Java, Go, .NET, Ruby, PHP or anything that speaks HTTP</td><td data-l="Use">The gateway, run beside your service. Your code calls it over local HTTP. <a href="#any-language">Steps</a></td></tr>
 <tr><td data-l="Your system">A tool you cannot change</td><td data-l="Use">The gateway in front of it, so traffic is signed on the way out and checked on the way in. <a href="${GW}">Gateway guide</a></td></tr>
-` : ""}<tr><td data-l="Your system">You only check what others send you</td><td data-l="Use">The SDK's <code>verify</code>, or any ML-DSA-44 (NIST FIPS 204) library with the sender's public key. Try one in the <a href="/checker.html">checker</a>.</td></tr>
+` : ""}<tr><td data-l="Your system">You only check what others send you</td><td data-l="Use">The SDK's <code>verify</code>, or any ML-DSA-44 (NIST FIPS 204) library with the sender's public key. Try one in the <a href="/verify.html">checker</a>.</td></tr>
 </tbody></table></div>
 
 <h2 id="sandbox">Do I need ${SITE.cloudOpen ? "an account" : "the sandbox"}?</h2>
@@ -131,7 +131,7 @@ ${C("byos-own-http", "9-24")}
 ${SITE.features ? GATEWAY : ""}<h2 id="test">Test it</h2>
 <ul>
 <li><a href="/playground.html">Playground</a>: sign and check a message in the browser, no install.</li>
-<li><a href="/checker.html">Checker</a>: paste an envelope your system made and see each check.</li>
+<li><a href="/verify.html">Verify</a>: paste an envelope your system made and see each check.</li>
 <li><a href="/receipts.html">Receipt viewer</a>: open a saved trail or approval and read it in plain words.</li>
 <li><a href="/test-vectors.html">Test vectors</a>: if you write your own implementation, match these first.</li>
 </ul>
@@ -156,5 +156,5 @@ ${SITE.features ? GATEWAY : ""}<h2 id="test">Test it</h2>
 <li>Private keys stay with you. Only public keys are registered.</li>
 <li>Signing and checking are always free. ${SITE.cloudOpen ? `The free plan gives ${n(PRICE.free)} receipts a month with no card; pay as you go starts when you choose it in the dashboard. A staff made sandbox (${TERMS.sandbox.key_prefix} keys) gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days.` : `The sandbox gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days. The free plan (${n(PRICE.free)} receipts a month) and paid plans start when VERNOT Cloud opens.`}</li>
 </ul>
-<p class="next"><a href="/checker.html">Next: check a message in the Checker →</a></p>`,
+<p class="next"><a href="/verify.html">Next: verify a message →</a></p>`,
 };

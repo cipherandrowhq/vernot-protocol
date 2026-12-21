@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "Zum Inhalt springen", search: "Suche", searchDocs: "Doku durchsuchen", menu: "Menü",
     preview: "Private Vorschau, nicht veröffentlicht.", home: "Start", blog: "Blog",
-    quickstart: "Schnellstart", spec: "Spezifikation", checker: "Prüfer", extensions: "Erweiterungen", help: "Hilfe", pricing: "Preise",
+    signIn: "Anmelden",
+    quickstart: "Schnellstart", spec: "Spezifikation", checker: "Verifizieren", extensions: "Erweiterungen", help: "Hilfe", pricing: "Preise",
     cta: "Warteliste für VERNOT Cloud", ctaOpen: "VERNOT Cloud holen",
     footAbout: "Verified Notation, gesprochen ver·NOH: ein offenes Protokoll für quantensichere Nachrichten zwischen KI-Agenten.",
     footStewarded: "Geschrieben und betreut von",

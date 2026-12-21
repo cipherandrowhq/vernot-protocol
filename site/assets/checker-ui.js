@@ -1,4 +1,4 @@
-// Drives checker.html. Verification itself is VernotChecker (assets/checker.js); this file only reads input and renders.
+// Drives verify.html. Verification itself is VernotChecker (assets/checker.js); this file only reads input and renders.
 (() => {
   const C = window.VernotChecker;
   const $ = id => document.getElementById(id);
@@ -175,7 +175,9 @@
       body.append(d);
     }
 
+    body.querySelectorAll(".ck-panel,.ck-check").forEach((n, i) => n.style.setProperty("--i", i % 12));
     out.hidden = false;
+    out.classList.remove("is-in"); void out.offsetWidth; out.classList.add("is-in");
     live.textContent = `${KICKER[r.verdict] || ""}. ${r.headline}. ${r.summary}`;
     if (focus) {
       out.focus({ preventScroll: true });
@@ -270,7 +272,7 @@
     setTimeout(() => (b.textContent = "Copy result"), 1600);
   });
 
-  // A link like checker.html#m=<base64url> checks that message on load (it stays in the address bar, never sent to a server).
+  // A link like verify.html#m=<base64url> checks that message on load (it stays in the address bar, never sent to a server).
   const m = new URLSearchParams(location.hash.slice(1)).get("m");
   if (m) { input.value = m; run(undefined, { focus: false, source: "link" }); }
 })();

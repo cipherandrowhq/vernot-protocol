@@ -23,7 +23,7 @@ import secrets
 import time
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from html import escape
 from typing import Any, Callable, Optional, Protocol
 

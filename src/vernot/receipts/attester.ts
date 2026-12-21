@@ -66,8 +66,13 @@ export interface BatchAttestation {
   signature: string | null;
 }
 
+/** An attester's split of its last attestBatch, in ms: fetching signer records, then the call itself. */
+export interface AttesterTiming { records_ms: number; call_ms: number }
+
 export interface Attester {
   readonly publicKey: Uint8Array;
+  /** Set by attestBatch, for the log's batch timing. */
+  readonly lastBatchTiming?: AttesterTiming;
   /** Log-side source of signer keys, used when the log has no signerResolver of its own. */
   readonly signerResolver?: KeyResolver;
   /** Runs the checks and signs. Throws AttestError when the wire is refused. */
@@ -217,7 +222,7 @@ export function checkAttestationBinding(a: Attestation, wire: Uint8Array, ctx: A
  * The log's own check of the wire (R3S-01): it resolves the signer key itself and
  * verifies the signature and key status, so it never relies on the attester's "pass".
  */
-export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver | undefined, nowMs: number): Promise<string | null> {
+export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver | undefined, nowMs: number, signatureChecked = false): Promise<string | null> {
   if (!resolver) return "signer_unresolved";
   let facts: WireFacts;
   try { facts = inspectWire(wire); } catch { return "invalid_message"; }
@@ -227,7 +232,9 @@ export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver
   if (!keyAllowsFormat(rec, facts.formatName)) return "format_not_allowed";
   const status = keyRecordStatus(rec, nowMs);
   if (status !== "active") return status === "revoked" ? "key_revoked" : "key_expired";
-  return thirdPartySignatureCheck(wire, facts, rec.public_key);
+  // signatureChecked: a stamp batcher of this same worker already verified the signature under this
+  // key id (the id is the hash of the public key, so the result cannot differ). Key status stays fresh.
+  return signatureChecked ? null : thirdPartySignatureCheck(wire, facts, rec.public_key);
 }
 
 /** attested_at must lie in [max(last, now - skew), max(last, now + skew)] on the log's clock (R3S-01). */

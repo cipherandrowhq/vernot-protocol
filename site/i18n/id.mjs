@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "Langsung ke konten", search: "Cari", searchDocs: "Cari dokumentasi", menu: "Menu",
     preview: "Pratinjau pribadi, belum diluncurkan.", home: "Beranda", blog: "Blog",
-    quickstart: "Panduan cepat", spec: "Spesifikasi", checker: "Pemeriksa", extensions: "Ekstensi", help: "Bantuan", pricing: "Harga",
+    signIn: "Masuk",
+    quickstart: "Panduan cepat", spec: "Spesifikasi", checker: "Verifikasi", extensions: "Ekstensi", help: "Bantuan", pricing: "Harga",
     cta: "Daftar tunggu VERNOT Cloud", ctaOpen: "Dapatkan VERNOT Cloud",
     footAbout: "Verified Notation, dibaca ver·NOH: protokol terbuka untuk pesan tahan kuantum antar agen AI.",
     footStewarded: "Ditulis dan dikelola oleh",

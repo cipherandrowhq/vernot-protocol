@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { signBatch } from "../../../src/vernot/batchStream";
 import { signingKey } from "../src/vernot";
@@ -214,6 +214,19 @@ describe("vernot MCP server", () => {
     expect(b64.startsWith("-")).toBe(true);
     const home = mkdtempSync(join(tmpdir(), "vernot-dash-"));
     expect(execFileSync("npx", ["tsx", "src/server.ts", "peer", "add", id.keyId, b64], { env: { ...process.env, VERNOT_HOME: home }, encoding: "utf8" })).toMatch(/pinned/);
+  }, 120_000);
+
+  it("peer add and remove replace peers.json in one step and leave no temp file", async () => {
+    const sdk = await import("../../../src/vernot/sdk");
+    const a = await sdk.createIdentity(), b = await sdk.createIdentity();
+    const home = mkdtempSync(join(tmpdir(), "vernot-atomic-"));
+    const run = (...args: string[]) => execFileSync("npx", ["tsx", "src/server.ts", "peer", ...args], { env: { ...process.env, VERNOT_HOME: home }, encoding: "utf8" });
+    run("add", a.keyId, Buffer.from(a.publicKey).toString("base64url"));
+    run("add", b.keyId, Buffer.from(b.publicKey).toString("base64url"));
+    run("remove", a.keyId);
+    expect(readdirSync(home).sort()).toEqual(["peers.json"]);
+    expect((JSON.parse(readFileSync(join(home, "peers.json"), "utf8")) as Array<{ key_id: string }>).map((x) => x.key_id)).toEqual([b.keyId]);
+    expect(statSync(join(home, "peers.json")).mode & 0o777).toBe(0o600);
   }, 120_000);
 
   it("interoperates with the SDK: MCP envelope verifies in the SDK, SDK envelope verifies in MCP", async () => {

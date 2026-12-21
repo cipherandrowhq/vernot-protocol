@@ -1,5 +1,5 @@
 {
-  "src": "fc23bc77ddb1",
+  "src": "052cd486f200",
   "title": "VERNOT in eigenen Systemen, ohne A2A oder MCP, dazu ein Hilfecenter",
   "seoTitle": "VERNOT in eigene interne Systeme einbinden, in jeder Sprache, und alle Docs durchsuchen",
   "description": "Neuer Leitfaden: vom Sandbox-Schlüssel zur ersten geprüften Quittung, in TypeScript, Python oder jeder Sprache über das Gateway. Dazu eine Suche für alle Docs.",
@@ -13,7 +13,7 @@
     ],
     [
       "Ist die Sandbox dasselbe wie VERNOT testen?",
-      "Nicht ganz. Signieren und Prüfen brauchen kein Konto, Sie können sie also sofort testen. Ein Sandbox-Schlüssel ist nur für Stempel von VERNOT Cloud: 1,000 pro Monat für 60 Tage, kostenlos, solange VERNOT Cloud auf einer Warteliste ist."
+      "Nicht ganz. Signieren und Prüfen brauchen kein Konto, Sie können sie also sofort testen. Ein Cloud-Schlüssel ist nur für Stempel von VERNOT Cloud nötig: Registrieren Sie sich, und der kostenlose Plan bietet 2,500 pro Monat."
     ],
     [
       "Was, wenn mein System nicht in TypeScript oder Python geschrieben ist?",

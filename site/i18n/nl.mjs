@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "Direct naar de inhoud", search: "Zoeken", searchDocs: "Documentatie doorzoeken", menu: "Menu",
     preview: "Privévoorbeeld, niet gepubliceerd.", home: "Home", blog: "Blog",
-    quickstart: "Snelstart", spec: "Specificatie", checker: "Controle", extensions: "Extensies", help: "Help", pricing: "Prijzen",
+    signIn: "Inloggen",
+    quickstart: "Snelstart", spec: "Specificatie", checker: "Verifiëren", extensions: "Extensies", help: "Help", pricing: "Prijzen",
     cta: "Wachtlijst voor VERNOT Cloud", ctaOpen: "VERNOT Cloud aanvragen",
     footAbout: "Verified Notation, uitgesproken als ver·NOH: een open protocol voor kwantumveilige berichten tussen AI-agents.",
     footStewarded: "Geschreven en beheerd door",

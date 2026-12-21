@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "Przejdź do treści", search: "Szukaj", searchDocs: "Szukaj w dokumentacji", menu: "Menu",
     preview: "Prywatny podgląd, jeszcze nie opublikowano.", home: "Strona główna", blog: "Blog",
-    quickstart: "Szybki start", spec: "Specyfikacja", checker: "Weryfikator", extensions: "Rozszerzenia", help: "Pomoc", pricing: "Cennik",
+    signIn: "Zaloguj się",
+    quickstart: "Szybki start", spec: "Specyfikacja", checker: "Weryfikuj", extensions: "Rozszerzenia", help: "Pomoc", pricing: "Cennik",
     cta: "Lista oczekujących na VERNOT Cloud", ctaOpen: "Zdobądź VERNOT Cloud",
     footAbout: "Verified Notation, czyt. wer·NOH: otwarty protokół bezpiecznej kwantowo komunikacji między agentami AI.",
     footStewarded: "Napisane i prowadzone przez",

@@ -1,7 +1,8 @@
 // node --test test/translated-homes.nodetest.mjs: the live build publishes every translated main page and
 // every translated post in every language. A translation made from other English is stale there and its
 // page 404s (vernot.dev/de/ was down this way on 10 Dec 2026). From the 0.2.0 release the live build is
-// LAUNCH=1 LAUNCH_FEATURES=1 VERNOT_V020=1 (set on the Pages project in the same step as this merge).
+// LAUNCH=1 LAUNCH_FEATURES=1 VERNOT_V020=1 (set on the Pages project in the same step as this merge), and since
+// VERNOT Cloud opened (20 Dec 2026) also CLOUD_OPEN=1 CLOUD_API_LIVE=1 CLOUD_PAGES=1.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -19,7 +20,7 @@ const live = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "
     pages: Object.fromEntries(PAGES.filter(p => TRANSLATED_PAGES.includes(p.path)).map(p => [pageKey(p.path), pageFingerprint(p)])),
     posts: Object.fromEntries(POSTS.map(p => [p.slug, fingerprint(p)])),
   }));
-`], { env: { ...process.env, LAUNCH: "1", LAUNCH_FEATURES: "1", VERNOT_V020: "1" }, encoding: "utf8", maxBuffer: 1 << 28 }));
+`], { env: { ...process.env, LAUNCH: "1", LAUNCH_FEATURES: "1", VERNOT_V020: "1", CLOUD_OPEN: "1", CLOUD_API_LIVE: "1", CLOUD_PAGES: "1" }, encoding: "utf8", maxBuffer: 1 << 28 }));
 
 const langs = readdirSync(root + "i18n", { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(`${root}i18n/${d.name}/pages`)).map(d => d.name);
 

@@ -1,7 +1,8 @@
 # Security
 
 VERNOT is cryptographic software, so we take reports seriously and want to
-hear about anything that looks wrong, even if you are not sure.
+hear about anything that looks wrong, even if you are not sure. The threat model and the
+scope we would give an outside auditor are in [docs/vernot/security](docs/vernot/security/README.md).
 
 ## Reporting a problem
 
@@ -21,7 +22,8 @@ yours. Research done in good faith under this policy is welcome and we will not
 take legal action over it.
 
 We aim to reply within 3 working days and to publish a fix within 90 days. We
-will credit you in the fix unless you ask us not to.
+will credit you in the fix and in [the hall of fame](docs/vernot/security/HALL-OF-FAME.md)
+unless you ask us not to. There is no cash bounty at present.
 
 ## What counts
 

@@ -39,6 +39,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // LAUNCH_FEATURES=1 is set, as on the live site. Translating launch-features English makes every
   // translated page stale (404) in the live build.
   process.env.LAUNCH ??= "1";
+  // VERNOT Cloud is open on the live site (20 Dec 2026): translate the open English.
+  process.env.CLOUD_OPEN ??= "1"; process.env.CLOUD_API_LIVE ??= "1"; process.env.CLOUD_PAGES ??= "1";
   const { POSTS } = await import("../content/posts.mjs");
   const [a, b] = process.argv.slice(2);
   const { PAGES } = await import("../content/pages.mjs");

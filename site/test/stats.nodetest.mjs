@@ -13,14 +13,14 @@ test("page groups", () => {
 
 test("drops unknown events and every field not on the list", () => {
   assert.equal(clean({ event: "identify", props: { email: "a@b.c" } }), null);
-  const [e, p] = clean({ event: "checker_run", path: "/checker.html", props: { verdict: "valid", source: "paste", message: "SECRET", email: "a@b.c" } });
+  const [e, p] = clean({ event: "checker_run", path: "/verify.html", props: { verdict: "valid", source: "paste", message: "SECRET", email: "a@b.c" } });
   assert.equal(e, "checker_run");
-  assert.deepEqual(p, { path: "/checker.html", page: "checker", verdict: "valid", source: "paste" });
+  assert.deepEqual(p, { path: "/verify.html", page: "checker", verdict: "valid", source: "paste" });
   const [, w] = clean({ event: "waitlist_signup", path: "/early-access.html", props: { want: ["hosted", "x<script>"], email: "a@b.c" } });
   assert.deepEqual(w.want, ["hosted"]);
   assert.ok(!JSON.stringify(w).includes("@"));
-  const [, pv] = clean({ event: "pageview", path: "/checker.html?m=abc#m=xyz", props: { ref: "News.YCombinator.com/item?id=1" } });
-  assert.equal(pv.path, "/checker.html");
+  const [, pv] = clean({ event: "pageview", path: "/verify.html?m=abc#m=xyz", props: { ref: "News.YCombinator.com/item?id=1" } });
+  assert.equal(pv.path, "/verify.html");
   assert.equal(pv.ref_host, "news.ycombinator.com");
 });
 

@@ -1,5 +1,5 @@
 {
-  "src": "fc23bc77ddb1",
+  "src": "052cd486f200",
   "title": "VERNOT i egna system, utan A2A eller MCP, plus ett hjälpcenter",
   "seoTitle": "Lägg till VERNOT i egna interna system i valfritt språk och sök i all dokumentation",
   "description": "En ny guide tar egna system från sandbox-nyckel till första kontrollerade kvitto, i TypeScript, Python eller valfritt språk via gatewayn. Och en sökning.",
@@ -13,7 +13,7 @@
     ],
     [
       "Är sandboxen samma sak som att testa VERNOT?",
-      "Inte riktigt. Signering och kontroll kräver inget konto, så du kan testa dem direkt. En sandbox-nyckel är bara för stämplar från VERNOT Cloud: 1,000 i månaden i 60 dagar, gratis medan VERNOT Cloud har en väntelista."
+      "Inte riktigt. Signering och kontroll kräver inget konto, så du kan testa dem direkt. En Cloud-nyckel behövs bara för stämplar från VERNOT Cloud: registrera dig, så ger gratisplanen 2,500 i månaden."
     ],
     [
       "Vad händer om mitt system inte är skrivet i TypeScript eller Python?",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /** Subcommands of the vernot-mcp binary. With no subcommand the binary is the MCP server. */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { run } from "./run.js";
 import { demo } from "./demo.js";
@@ -9,6 +9,25 @@ import { checkTrace, listTrails, makeTrace, trailsDir, type Trace } from "./stor
 import { signingIdentity, publicKeyJson, vernotHome, type KeyOptions } from "./keys.js";
 import { keyId, unb64any } from "../vernot.js";
 import * as cloud from "../cloud.js";
+
+/** Reads a JSON file, or returns `fallback` when it does not exist (no exists-then-read gap). */
+function readJsonOr<T>(file: string, fallback: T): T {
+  try { return JSON.parse(readFileSync(file, "utf8")) as T; }
+  catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return fallback; throw e; }
+}
+
+/** Replaces `file` in one step: a private temp file in the same folder, then a rename. */
+function writeJsonAtomic(file: string, value: unknown): void {
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(value, null, 2), { mode: 0o600, flag: "wx" });
+  renameSync(tmp, file);
+}
+
+/** Creates a new private file and fails with EEXIST if anything is already there. */
+function writeJsonNew(file: string, text: string): void {
+  const fd = openSync(file, "wx", 0o600);
+  try { writeFileSync(fd, text); } finally { closeSync(fd); }
+}
 
 const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "help", "--help", "-h"]);
 export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
@@ -113,7 +132,7 @@ export async function cli(argv: string[]): Promise<number> {
         const dir = target.endsWith(".jsonl") ? dirname(target) : target;
         const { id } = await signingIdentity(key);
         const peersFile = join(vernotHome(), "peers.json");
-        const pinned = existsSync(peersFile) ? (JSON.parse(readFileSync(peersFile, "utf8")) as Array<{ key_id: string }>).map((x) => x.key_id) : [];
+        const pinned = readJsonOr<Array<{ key_id: string }>>(peersFile, []).map((x) => x.key_id);
         const { url } = await startViewer({ dir, port: Number(str(p, "--port") ?? 4321), trustedKeyIds: [publicKeyJson(id).key_id, ...pinned] });
         const open = target.endsWith(".jsonl") ? `${url}?trail=${encodeURIComponent(basename(target))}` : url;
         console.log(`VERNOT trail viewer: ${open}  (local only; Ctrl+C to stop)`);
@@ -126,8 +145,8 @@ export async function cli(argv: string[]): Promise<number> {
         const check = await checkTrace(trace);
         if (!check.ok) { console.error(`vernot: ${basename(file)} does not verify, not exported: ${check.problems.join("; ")}`); return 1; }
         const out = str(p, "-o") ?? str(p, "--out") ?? basename(file).replace(/\.jsonl$/, withValues ? ".trace-full.json" : ".trace.json");
-        if (existsSync(out)) { console.error(`vernot: ${out} exists`); return 1; }
-        writeFileSync(out, JSON.stringify(trace, null, 2), { mode: 0o600 });
+        try { writeJsonNew(out, JSON.stringify(trace, null, 2)); }
+        catch (e) { if ((e as NodeJS.ErrnoException).code === "EEXIST") { console.error(`vernot: ${out} exists`); return 1; } throw e; }
         console.log(`wrote ${out}: ${trace.records.length} signed records${withValues ? " with argument and output values" : ", values removed (tool names, order, errors and timing stay)"}`);
         console.log(`check it: npx @vernotprotocol/mcp verify ${out} --key-id ${trace.signer.key_id}`);
         return 0;
@@ -148,13 +167,13 @@ export async function cli(argv: string[]): Promise<number> {
       case "peer": {
         // Pinning is a person's decision, so it is a command, never an MCP tool a model could call.
         const file = join(vernotHome(), "peers.json");
-        const list = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Array<{ key_id: string; public_key: string; name?: string }> : [];
+        const list = readJsonOr<Array<{ key_id: string; public_key: string; name?: string }>>(file, []);
         if (p.rest[0] === "list") { console.log(JSON.stringify(list, null, 2)); return 0; }
         if (p.rest[0] === "remove" && p.rest[1] && !p.rest[2]) {
           // Takes effect on the next vernot_verify call: the server reads peers.json on every call.
           const next = list.filter((x) => x.key_id !== p.rest[1]);
           if (next.length === list.length) { console.error(`vernot: ${p.rest[1]} is not pinned; see: peer list`); return 1; }
-          writeFileSync(file, JSON.stringify(next, null, 2), { mode: 0o600 });
+          writeJsonAtomic(file, next);
           console.log(`removed ${p.rest[1]} from ${file}; vernot_verify no longer trusts it`);
           return 0;
         }
@@ -164,7 +183,7 @@ export async function cli(argv: string[]): Promise<number> {
         const entry = { key_id: keyIdHex, public_key: Buffer.from(pk).toString("base64url"), ...(str(p, "--name") ? { name: str(p, "--name")! } : {}) };
         const next = [...list.filter((x) => x.key_id !== keyIdHex), entry];
         mkdirSync(vernotHome(), { recursive: true, mode: 0o700 });
-        writeFileSync(file, JSON.stringify(next, null, 2), { mode: 0o600 });
+        writeJsonAtomic(file, next);
         console.log(`pinned ${keyIdHex}${entry.name ? ` (${entry.name})` : ""} in ${file}`);
         return 0;
       }

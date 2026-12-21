@@ -65,4 +65,36 @@ export const TWILIO_POSTS = process.env.TWILIO_PAGE === "1" ? [
 <p>It is not an identity check. It shows that whoever controls that phone, or that passkey, approved. It has been tested against a software authenticator, not a real phone yet.</p>
 <p class="next"><a href="/twilio.html#proof">Next: the code and the setup →</a></p>`,
 },
+{
+  slug: "sign-voice-agent-transcripts-and-recordings",
+  title: "Prove what was said on the call: signed transcripts and recording hashes",
+  seoTitle: "Tamper-evident transcripts and call recordings for voice agents",
+  description: "A caller says the agent promised something it never said. Sign each spoken turn and the transcript, hash the recording, and stamp one bundle per call so an edit shows.",
+  summary: "Tool calls are only half of a disputed call. The words and the audio are the other half. Hash them, sign one list, and an edited transcript fails the check.",
+  date: d,
+  tldr: `<p>Signing a voice agent's tool calls shows what it did, not what it said. Choose a stamp scope on <code>@vernotprotocol/twilio</code> or <code>vernot.twilio</code> and each finished spoken turn, the transcript and the recording are hashed, listed in one signed message and stamped. Change a word later and the check fails. It proves the text and audio are unchanged since the stamp. It does not prove the transcript is accurate.</p>`,
+  faq: [
+    ["Does it prove the transcript is correct?", "No. It proves the transcript you stamped is the one you hold now. If the speech-to-text misheard the caller, the record shows the misheard text, signed."],
+    ["Does it prove the recording is genuine?", "It proves the audio file is byte for byte what was hashed at stamp time. A fake recording stamped later would only prove it existed then. Stamp at hang-up."],
+    ["Does the wording or audio leave my server?", "No. A blind stamp sends VERNOT Cloud a key id, a hash and a signature. The bundle holds names and SHA-256 hashes, never the words or the audio."],
+    ["Why are there two receipts for a recorded call?", "Twilio sends the recording status callback after hang-up, so the recording cannot be in the bundle stamped at hang-up."],
+    ["Which platforms?", "Twilio (Node and Python) and the Vapi, Retell, Deepgram and ElevenLabs hub in kit/vernot-voice, which keeps the end-of-call transcript when the platform sends one. Only the Node and Python Twilio paths are described here; none has been run on a live call yet."],
+  ],
+  body: `
+<h2>What does a tool-call trail miss?</h2>
+<p>A caller says the agent promised a refund. The trail shows no refund tool ran. It does not show what the agent said. The words and the audio are the other half of the dispute.</p>
+
+<h2>What gets signed?</h2>
+<p>Pick a scope. <code>"conversation"</code> adds each finished spoken turn (speaker, text, time) and the transcript. <code>"everything"</code> adds the recording. Each file is hashed with SHA-256. One signed message lists every name and hash, and that message is stamped, so a whole call is one receipt (two with a recording).</p>
+
+<h2>What does a later check do?</h2>
+<p>You keep the exact text next to the bundle. The check hashes it again and compares. One changed word, one swapped turn or one trimmed recording fails.</p>
+
+<h2>What leaves your server?</h2>
+<p>Only a key id, a hash and a signature, with a blind stamp. The bundle lists names and hashes and never the words or the audio.</p>
+
+<h2>What does it not do?</h2>
+<p>It does not prove the transcript matches the audio or that speech-to-text was right. Stamping a file long after the call proves only that it existed at stamp time. It has not been run on a live Twilio call yet, and we make no speed claim.</p>
+<p class="next"><a href="/twilio.html#words">Next: the code →</a></p>`,
+},
 ] : [];

@@ -12,7 +12,7 @@ import { fromB64url } from "../mcpEnvelope";
 import { verifySignedRecord, type SignedRecord } from "../registryAuthority";
 import type { KeyRecord, KeyResolver } from "../verifier";
 import { inspectWire, type SignedAttestation } from "./attestation";
-import { AttestError, attestCore, attestBatchCore, type AttestContext, type Attester, type BatchAttestation, type BatchContext, type SigningKey } from "./attester";
+import { AttestError, attestCore, attestBatchCore, type AttestContext, type Attester, type AttesterTiming, type BatchAttestation, type BatchContext, type SigningKey } from "./attester";
 import { ATTEST_BATCH_MAX } from "./attestation";
 
 /** Largest wire the attester accepts. */
@@ -89,8 +89,15 @@ export async function handleAttestBatchRequest(req: AttestBatchRequest, env: Att
     if (!req.items.every((it) => it && it.wire instanceof Uint8Array && it.wire.length <= ATTEST_WIRE_MAX_BYTES)) return { ok: false, code: "invalid_request" };
     if (req.not_before !== null && typeof req.not_before !== "string") return { ok: false, code: "invalid_request" };
     const registryPk = fromB64url(env.VERNOT_REGISTRY_PK!);
-    // Each wire is judged only against its own signed record.
-    const resolvers: KeyResolver[] = req.items.map((it) => ({ resolve: (id) => (it.signer_record ? verifySignedRecord(it.signer_record, registryPk, id, nowMs) : null) }));
+    // Each wire is judged only against its own signed record. A record many wires share is verified once.
+    const verified = new Map<string, Promise<KeyRecord | null>>();
+    const verifyOnce = (sr: SignedRecord, id: string) => {
+      const k = `${id}|${sr.issued_at}|${sr.signature}`;
+      let p = verified.get(k);
+      if (!p) verified.set(k, p = verifySignedRecord(sr, registryPk, id, nowMs));
+      return p;
+    };
+    const resolvers: KeyResolver[] = req.items.map((it) => ({ resolve: (id) => (it.signer_record ? verifyOnce(it.signer_record, id) : null) }));
     const batch = await attestBatchCore(req.items.map((it) => it.wire), { logId: req.log_id, firstIndex: req.first_index, notBefore: req.not_before },
       { resolver: { resolve: () => null }, keyPair, nowMs }, resolvers);
     return { ok: true, batch };
@@ -112,6 +119,7 @@ export interface AttesterBinding {
 export class ServiceAttester implements Attester {
   /** Signer keys from the log side's own signed records, for the log's signature check (R3S-01). */
   readonly signerResolver: KeyResolver = { resolve: async (id) => keyRecordOf(await this.signedRecord(id).catch(() => null)) };
+  lastBatchTiming?: AttesterTiming;
 
   constructor(
     private binding: AttesterBinding | undefined,
@@ -135,16 +143,19 @@ export class ServiceAttester implements Attester {
 
   async attestBatch(wires: Uint8Array[], ctx: BatchContext): Promise<BatchAttestation> {
     if (!this.binding?.attestBatch) throw new AttestError("attester_unavailable");
+    const t0 = Date.now();
     const items = await Promise.all(wires.map(async (wire) => {
       let id: string | null = null;
       try { id = inspectWire(wire).signerKeyId; } catch { id = null; }
       // An unknown key refuses that item only; our own signing outage refuses the batch as retryable.
       return { wire, signer_record: id ? await this.signedRecord(id).catch((e) => { if (e instanceof AttestError) throw e; return null; }) : null };
     }));
+    const t1 = Date.now();
     let res: AttestBatchResponse;
     try {
       res = await this.binding.attestBatch({ items, log_id: ctx.logId, first_index: ctx.firstIndex, not_before: ctx.notBefore });
     } catch { throw new AttestError("attester_unavailable"); }
+    this.lastBatchTiming = { records_ms: t1 - t0, call_ms: Date.now() - t1 };
     if (!res || res.ok !== true) throw new AttestError(typeof res?.code === "string" ? res.code : "attester_error");
     return res.batch;
   }

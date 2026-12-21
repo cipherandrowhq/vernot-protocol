@@ -285,6 +285,7 @@ article.post .tldr h2{font-size:15px;margin:0 0 6px;letter-spacing:0;color:var(-
 .preview-flag a{color:inherit}
 .nav .ver{font-size:14px;color:var(--soft)}
 .nav .tag{margin:0;font-size:12px}
+.nav .signin{white-space:nowrap}
 .fig-num{font-size:clamp(26px,2.4vw,34px)}
 .nw{white-space:nowrap}
 .std{table-layout:fixed;width:100%}
@@ -1110,3 +1111,21 @@ article.post .tldr{border-left:1px solid var(--rule);border-inline-start:4px sol
 /* A post table wider than the phone scrolls, with a soft edge showing there is more. */
 article.post .scroll{background:linear-gradient(to right,var(--bg) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(to left,var(--bg) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.14),transparent) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.14),transparent) right/12px 100% no-repeat scroll}
 article.post .scroll table{min-width:520px}
+
+/* Robots, drones and field systems: the five steps from an order to a stamp, one line each. Reveals in turn; still under reduced motion. */
+.fs-chain{list-style:none;margin:28px 0;padding:0;counter-reset:fs}
+.fs-chain li{position:relative;padding:0 0 18px 46px;counter-increment:fs}
+.fs-chain li::before{content:counter(fs);position:absolute;inset-inline-start:0;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:600 14px/1 "Geist",system-ui,sans-serif}
+.fs-chain li::after{content:"";position:absolute;inset-inline-start:14px;top:34px;bottom:4px;width:2px;background:var(--accent);opacity:.35}
+.fs-chain li:last-child{padding-bottom:0}
+.fs-chain li:last-child::after{display:none}
+.fs-chain b{display:block;line-height:30px}
+.fs-chain span{display:block;color:var(--soft)}
+@media(prefers-reduced-motion:no-preference){
+.fs-chain li{animation:fs-in .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 110ms)}
+@keyframes fs-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+.fs-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:16px 0 24px}
+.fs-cols>div{padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+.fs-cols h3{margin:0 0 6px;font-size:17px}
+.fs-cols p{margin:0;font-size:15px;color:var(--soft)}

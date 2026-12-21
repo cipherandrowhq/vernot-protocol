@@ -1,23 +1,23 @@
 {
- "src": "2665f0c518fd",
- "title": "Il vostro agente può iscrivervi. La conferma resta vostra.",
- "seoTitle": "Iscrizione tramite agente a VERNOT Cloud: l'agente prepara, una persona conferma",
- "description": "Un agente IA può richiedere una sandbox VERNOT Cloud per una persona o preparare un cambio di piano, tramite un'API aperta. Non accetta mai i termini e non paga: una persona conferma via e-mail o nella dashboard.",
- "summary": "Che cosa può fare un agente da solo, i due passaggi che richiedono sempre una persona e come una richiesta firmata mostra quale agente l'ha fatta.",
- "tldr": "<p>Agli agenti viene ormai chiesto di configurare gli strumenti che usano. VERNOT Cloud permette a un agente di fare il lavoro preparatorio: leggere i piani, ottenere un preventivo Enterprise, richiedere una sandbox per una persona e preparare un cambio di piano per un account. Due passaggi richiedono sempre una persona: accettare un contratto e pagare. Una richiesta di sandbox raggiunge il nostro team solo dopo che la persona ha confermato via e-mail, e un piano preparato resta in attesa nella dashboard finché un titolare lo conferma o lo scarta. Un agente può firmare la propria richiesta e, con un delegation grant, la dashboard mostra per conto di chi ha agito.</p>",
- "body": "\n<h2>Che cosa può fare un agente</h2>\n<ul>\n<li>Leggere i piani e i prezzi previsti e ottenere lo stesso preventivo Enterprise che mostra la dashboard. Non serve alcuna chiave.</li>\n<li>Richiedere una sandbox per una persona, con il suo indirizzo e-mail. La persona conferma via e-mail prima che accada qualsiasi cosa.</li>\n<li>Con una chiave API dell'account, preparare un cambio di piano per quell'account. I titolari ricevono un'e-mail e ogni pagina della dashboard mostra «Your agent prepared ...».</li>\n</ul>\n\n<h2>Che cosa richiede sempre una persona</h2>\n<ul>\n<li><b>Accettare un contratto.</b> Il DPA e lo SLA vengono accettati da un titolare nella dashboard.</li>\n<li><b>Pagare.</b> Il titolare preme conferma e paga tramite il normale checkout. Fatture e ordini più grandi attendono il nostro team.</li>\n</ul>\n<p>Un cambio preparato può essere scartato da un titolare e scade dopo 7 giorni. Le richieste hanno un limite di frequenza per IP, per indirizzo e-mail e per account.</p>\n\n<h2>Richieste firmate</h2>\n<p>Invece di un semplice JSON, un agente può inviare la propria bozza come messaggio VERNOT firmato con una delle chiavi registrate dell'account. Viene controllato in tempo reale e protetto dal replay. Se contiene un <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegation grant</a>, i limiti del grant si applicano al contenuto, quindi un grant può limitare, per esempio, il numero di postazioni che un agente può richiedere.</p>\n<p>I percorsi sono elencati nella <a href=\"/openapi.json\">descrizione OpenAPI</a> e in <a href=\"/llms.txt\">llms.txt</a> sotto «For agents». VERNOT Cloud apre nel Q1 2027; i piani a pagamento restano chiusi fino ad allora.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
- "faq": [
-  [
-   "Un agente IA può acquistare VERNOT Cloud da solo?",
-   "No. Un agente può preparare un cambio di piano, ma un titolare dell'account lo conferma nella dashboard, e il pagamento passa dal normale checkout. Un agente non accetta mai i termini e non paga."
-  ],
-  [
-   "Come richiede una sandbox un agente?",
-   "Invia l'indirizzo e-mail della persona all'endpoint di richiesta della sandbox. La persona riceve un'e-mail di conferma. Solo dopo la sua conferma la richiesta raggiunge il nostro team, contrassegnata come richiesta da un agente e confermata via e-mail."
-  ],
-  [
-   "Come faccio a sapere quale agente ha preparato un cambio?",
-   "Se l'agente invia la propria bozza come messaggio VERNOT firmato con una delle chiavi di agente registrate dell'account, la dashboard e l'e-mail indicano quell'agente. Con un delegation grant mostrano anche sotto il grant di chi ha agito. Questo prova quali chiavi hanno firmato, non che una persona abbia approvato."
+  "src": "00bffef63193",
+  "title": "Il vostro agente può iscrivervi. La conferma resta vostra.",
+  "seoTitle": "Iscrizione tramite agente a VERNOT Cloud: l'agente prepara, una persona conferma",
+  "description": "Un agente IA può richiedere una sandbox VERNOT Cloud per una persona o preparare un cambio di piano, tramite un'API aperta. Non accetta mai i termini e non paga: una persona conferma via e-mail o nella dashboard.",
+  "summary": "Che cosa può fare un agente da solo, i due passaggi che richiedono sempre una persona e come una richiesta firmata mostra quale agente l'ha fatta.",
+  "tldr": "<p>Agli agenti viene ormai chiesto di configurare gli strumenti che usano. VERNOT Cloud permette a un agente di fare il lavoro preparatorio: leggere i piani, ottenere un preventivo Enterprise, richiedere una sandbox per una persona e preparare un cambio di piano per un account. Due passaggi richiedono sempre una persona: accettare un contratto e pagare. Una richiesta di sandbox raggiunge il nostro team solo dopo che la persona ha confermato via e-mail, e un piano preparato resta in attesa nella dashboard finché un titolare lo conferma o lo scarta. Un agente può firmare la propria richiesta e, con un delegation grant, la dashboard mostra per conto di chi ha agito.</p>",
+  "body": "\n<h2>Che cosa può fare un agente</h2>\n<ul>\n<li>Leggere i piani e i prezzi previsti e ottenere lo stesso preventivo Enterprise che mostra la dashboard. Non serve alcuna chiave.</li>\n<li>Richiedere una sandbox per una persona, con il suo indirizzo e-mail. La persona conferma via e-mail prima che accada qualsiasi cosa.</li>\n<li>Con una chiave API dell'account, preparare un cambio di piano per quell'account. I titolari ricevono un'e-mail e ogni pagina della dashboard mostra «Your agent prepared ...».</li>\n</ul>\n\n<h2>Che cosa richiede sempre una persona</h2>\n<ul>\n<li><b>Accettare un contratto.</b> Il DPA e lo SLA vengono accettati da un titolare nella dashboard.</li>\n<li><b>Pagare.</b> Il titolare preme conferma e paga tramite il normale checkout. Fatture e ordini più grandi attendono il nostro team.</li>\n</ul>\n<p>Un cambio preparato può essere scartato da un titolare e scade dopo 7 giorni. Le richieste hanno un limite di frequenza per IP, per indirizzo e-mail e per account.</p>\n\n<h2>Richieste firmate</h2>\n<p>Invece di un semplice JSON, un agente può inviare la propria bozza come messaggio VERNOT firmato con una delle chiavi registrate dell'account. Viene controllato in tempo reale e protetto dal replay. Se contiene un <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegation grant</a>, i limiti del grant si applicano al contenuto, quindi un grant può limitare, per esempio, il numero di postazioni che un agente può richiedere.</p>\n<p>I percorsi sono elencati nella <a href=\"/openapi.json\">descrizione OpenAPI</a> e in <a href=\"/llms.txt\">llms.txt</a> sotto \"For agents\". VERNOT Cloud è aperto in beta iniziale, piani a pagamento inclusi.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Un agente IA può acquistare VERNOT Cloud da solo?",
+      "No. Un agente può preparare un cambio di piano, ma un titolare dell'account lo conferma nella dashboard, e il pagamento passa dal normale checkout. Un agente non accetta mai i termini e non paga."
+    ],
+    [
+      "Come richiede una sandbox un agente?",
+      "Invia l'indirizzo e-mail della persona all'endpoint di richiesta della sandbox. La persona riceve un'e-mail di conferma. Solo dopo la sua conferma la richiesta raggiunge il nostro team, contrassegnata come richiesta da un agente e confermata via e-mail."
+    ],
+    [
+      "Come faccio a sapere quale agente ha preparato un cambio?",
+      "Se l'agente invia la propria bozza come messaggio VERNOT firmato con una delle chiavi di agente registrate dell'account, la dashboard e l'e-mail indicano quell'agente. Con un delegation grant mostrano anche sotto il grant di chi ha agito. Questo prova quali chiavi hanno firmato, non che una persona abbia approvato."
+    ]
   ]
- ]
 }

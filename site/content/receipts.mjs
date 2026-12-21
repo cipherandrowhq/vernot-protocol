@@ -74,7 +74,7 @@ ${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data
 <div><h3>Which model</h3><p>The model and version the agent signed into each step. Prompts are only fingerprinted.</p></div>
 <div><h3>Whether it holds</h3><p>Every signature, the order, a closing record so nothing was cut, and receipts when attached.</p></div>
 </div>
-<p class="small">Only key IDs are looked up; the file stays on your device. Values signed only as fingerprints stay hidden. To check trails in code, use <code>verifyTrail</code> in the <a href="/sdks.html">SDK</a>. For one message, the <a href="/checker.html">checker</a> shows more detail.</p>
+<p class="small">Only key IDs are looked up; the file stays on your device. Values signed only as fingerprints stay hidden. To check trails in code, use <code>verifyTrail</code> in the <a href="/sdks.html">SDK</a>. For one message, the <a href="/verify.html">checker</a> shows more detail.</p>
 <noscript><p class="ck-err">The viewer needs JavaScript, because it checks on your device.</p></noscript>
 </div></section>`,
 };

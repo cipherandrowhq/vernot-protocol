@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from vernot import Vernot, create_identity, public_record, verify_trail
+from vernot import create_identity, public_record, verify_trail
 from vernot.stamp import Stamper
-from vernot.twilio import (VernotLine, MemoryRecordStore, active_call, caller_number, cloud_stamper, is_relay_setup,
+from vernot.twilio import (VernotLine, active_call, caller_number, cloud_stamper, is_relay_setup,
                            record_route, with_call)
 from _trail_helpers import FakeStampService
 

@@ -753,3 +753,72 @@ td .sel-btn,.demo .sel-btn{min-height:32px;padding:2px 10px;font-size:14px}
    help sheet's form, a scroll box with no padding, cut both off at the sides. One ring, nothing clipped. */
 textarea:focus-visible{outline:0}
 .help-wrap form{overflow:visible}
+
+/* Polish pass (20 Dec 2026) */
+/* Amount chips: the site-wide pill style drew a second border around the box. */
+.dash .chips .chip{display:block;min-height:0;padding:0;border:0;border-radius:0;background:none}
+.dash .chips .chip:hover{color:inherit}
+/* Tabs already draw the rule; the first panel under them should not add another. */
+.pg-tabs+.panel,.pg-tabs+.stack>.panel:first-child,.pg-tabs+.grid2>.panel:first-child{border-top:0;padding-top:4px}
+/* Gateway flow fits one row; setup progress as four even cards. */
+.dash .gw-flow{gap:8px 22px}
+.dash .gw-flow li{padding:8px 10px;font-size:13.5px}
+.dash .gw-flow li+li::before{left:-17px}
+.dash ol.gw-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 0;padding:0}
+.dash ol.gw-steps li{display:flex;align-items:center;gap:10px;border:1px solid var(--rule);border-top:1px solid var(--rule);border-radius:10px;padding:12px 14px;min-height:56px;background:var(--bg);font-size:14.5px}
+.dash ol.gw-steps li.done{border-color:color-mix(in srgb,var(--accent) 45%,var(--rule));background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+@media(max-width:640px){.dash ol.gw-steps{grid-template-columns:minmax(0,1fr)}}
+/* Large accounts: fleet summary, filters and a compact agent table. */
+.fleet{margin:4px 0 18px;display:grid;gap:14px}
+.fl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.fl-stat{font:inherit;text-align:left;display:grid;gap:2px;padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}
+button.fl-stat{cursor:pointer;transition:border-color .12s,background-color .12s}
+button.fl-stat:hover{border-color:var(--ink)}
+.fl-stat.on{border-color:var(--ink);background:var(--panel)}
+.fl-stat b{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.fl-stat span{font-size:13px;color:var(--soft)}
+.fleet .filters{margin:0}
+.fleet .filters .field:first-child{flex:1 1 260px}
+.fleet input[type=search]{width:100%}
+.dash .tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.ag-t td.acts{white-space:nowrap;text-align:right}
+.ag-t td.acts .btn.small{min-height:32px;padding:0 10px;font-size:13px}
+.ag-t td:first-child{max-width:260px;overflow-wrap:anywhere}
+@media(min-width:721px){.ag-t td.acts{display:table-cell}}
+.ag-t td small{display:block;color:var(--soft);font-size:12.5px;font-family:inherit;margin-top:2px}
+.rowmenu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center}
+.rowmenu summary::-webkit-details-marker{display:none}
+.rowmenu summary::after{content:"▾";margin-left:6px;font-size:11px;color:var(--soft)}
+.rowmenu[open] summary::after{content:"▴"}
+.rowmenu>div{display:grid;gap:6px;margin-top:8px}
+.rowmenu>div .btn{justify-content:center;width:100%}
+.ag-t td.acts{vertical-align:top}
+.rc-split .filters{flex-wrap:wrap;align-items:flex-end;gap:10px 12px}
+.rc-split .filters .field{flex:1 1 150px;min-width:0}
+.rc-split .filters .field:first-child{flex-basis:100%}
+.rc-split .filters label{white-space:nowrap}
+.rc-split .filters .btn{flex:0 0 auto}
+@media(max-width:720px){.ag-t td:first-child small{display:none}}
+
+/* Page and tab changes in the dashboard (20 Dec 2026): one View Transition per switch.
+   Same numbers as the sites: 150 to 250 ms, ease-out. Reduced motion never starts one. */
+@media(prefers-reduced-motion:no-preference){
+.dash .main{view-transition-name:dash-main}
+.pg-tabs a{position:relative}
+.pg-tabs a[aria-current=page]{border-bottom-color:transparent}
+.pg-tabs a[aria-current=page]::after{content:"";position:absolute;left:14px;right:14px;bottom:-2px;height:2px;background:var(--ink);view-transition-name:tab-underline}
+html.vt-page::view-transition-old(root),html.vt-page::view-transition-new(root){animation:none}
+::view-transition-old(dash-main){animation:vt-out .1s ease-in both}
+::view-transition-new(dash-main){animation:vt-in .22s cubic-bezier(.2,.7,.2,1) .08s both}
+::view-transition-group(tab-underline){animation-duration:.26s;animation-timing-function:cubic-bezier(.3,.7,.2,1)}
+}
+/* Free integration check: setup bar, errors, needs-a-person list. */
+.chk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.chk-head>div{min-width:0}.chk-pct{flex:none}
+.chk-head h2{margin:0 0 4px}.chk-sub{margin:0;color:var(--soft)}.chk-pct{font-size:28px;line-height:1}
+.chk-bar{height:8px;border-radius:99px;background:var(--rule);overflow:hidden;margin:14px 0}
+.chk-bar span{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .4s}
+.chk-errs{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}
+.chk-errs li{display:flex;gap:10px;align-items:flex-start}.chk-errs li>div{display:grid;gap:2px}.chk-errs li span:not(.tag){color:var(--soft);font-size:14px}
+.chk-errs .tag{margin-left:0;flex:none}
+.chk-person{margin-top:10px}.chk-person ul{margin:6px 0 0;padding-left:18px;color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){.chk-bar span{transition:none}}

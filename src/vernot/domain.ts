@@ -19,3 +19,13 @@ export const revocationLogOrigin = (domain: string) => `${domain}/revocations`;
 
 /** Browser origins of the VERNOT site (apex and www), for CORS. */
 export const siteOrigins = (domain: string) => [`https://${domain}`, `https://www.${domain}`];
+
+/**
+ * Where clients hand a checkpoint this log showed them. VERNOT_MONITOR_URL (an https URL) overrides
+ * the default https://api.<domain><path>, so a preview can publish its own monitor instead of production's.
+ */
+export function monitorSubmitUrl(domain: string, override: string | undefined, path: string): string {
+  const o = override?.trim();
+  if (o) { try { const u = new URL(o); if (u.protocol === "https:") return u.toString(); } catch { /* fall through */ } }
+  return `https://api.${domain}${path}`;
+}

@@ -15,7 +15,7 @@ const tag = (html, n) => html.match(new RegExp(`<meta name="${n}" content="([^"]
 
 test("launch build pins the registry URL and a 1,312-byte ML-DSA-44 key on checker and receipts only", () => {
   const out = build({ LAUNCH: "1", LAUNCH_DATE: "2026-12-13" });
-  for (const f of ["checker.html", "receipts.html"]) {
+  for (const f of ["verify.html", "receipts.html"]) {
     const html = readFileSync(join(out, f), "utf8");
     assert.match(tag(html, "vernot-registry"), /^https:\/\/api\.[^/]+\/api\/vernot$/);
     assert.equal(Buffer.from(tag(html, "vernot-registry-pk"), "base64url").length, 1312);
@@ -25,5 +25,5 @@ test("launch build pins the registry URL and a 1,312-byte ML-DSA-44 key on check
 
 test("preview build carries no registry pin", () => {
   const out = build({ LAUNCH: "" });
-  assert.equal(tag(readFileSync(join(out, "checker.html"), "utf8"), "vernot-registry-pk"), undefined);
+  assert.equal(tag(readFileSync(join(out, "verify.html"), "utf8"), "vernot-registry-pk"), undefined);
 });

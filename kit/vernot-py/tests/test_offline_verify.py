@@ -140,8 +140,8 @@ def test_verify_anchor_rules():
 
 
 def _ts_only_lines_out(text):
-    # `vernot link` makes receipt links on VERNOT Cloud and is in the TypeScript command only.
-    return "\n".join(l for l in text.split("\n") if not l.startswith("  vernot link"))
+    # `vernot link` (receipt links on VERNOT Cloud) and `vernot registry` (run your own key registry) are in the TypeScript command only.
+    return "\n".join(l for l in text.split("\n") if not l.startswith(("  vernot link", "  vernot registry")))
 
 
 @pytest.fixture(scope="module")

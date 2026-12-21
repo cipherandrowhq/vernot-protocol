@@ -23,7 +23,7 @@ const TOPICS = [
   ["Keys and checking", "keys", [
     ["How keys are found", "Registries, pinned keys and owner domain files.", "/keys.html"],
     ["How it works", "What is signed, how it is checked, what is refused.", "/how-it-works.html"],
-    ["Checker", "Paste a message and see every check.", "/checker.html"],
+    ["Verify", "Paste a message and see every check.", "/verify.html"],
     ["Security", "What VERNOT protects against, and what it does not.", "/security.html"],
     ["Test vectors and conformance", "Must reject vectors and the conformance suite for your own implementation.", "/test-vectors.html"],
   ]],

@@ -53,6 +53,23 @@ describe("batched receipts", () => {
     expect(await t.verify(receipts[0], wires[1])).toEqual({ ok: false, reason: "message_mismatch" });
   });
 
+  it("records how long each phase of a batch waited", async () => {
+    const slow = (a: LocalAttester): Attester => ({
+      publicKey: a.publicKey, signerResolver: a.signerResolver, attest: (w, c) => a.attest(w, c),
+      attestBatch: async (w, c) => { await new Promise((r) => setTimeout(r, 40)); return a.attestBatch(w, c); },
+    });
+    const t = await setup({ windowMs: 20, maxSize: 8 }, slow);
+    const wires = await Promise.all([1, 2, 3].map(() => t.wire()));
+    await Promise.all(wires.map((w) => t.log.attest(w)));
+    const timing = t.log.timingAt(1)!;
+    expect(timing).toMatchObject({ first_index: 0, size: 3 });
+    expect(timing.queue_ms).toBeGreaterThanOrEqual(15);
+    expect(timing.attest_ms).toBeGreaterThanOrEqual(35);
+    expect(timing.total_ms).toBeGreaterThanOrEqual(timing.precheck_ms + timing.attest_ms + timing.write_ms + timing.checkpoint_ms);
+    expect(t.log.timingAt(3)).toBeUndefined();
+    expect(t.log.recentTimings()).toHaveLength(1);
+  });
+
   it("blind and full stamps share a batch; each verifies against its wire", async () => {
     const t = await setup();
     const wires = await Promise.all([1, 2, 3].map(() => t.wire()));

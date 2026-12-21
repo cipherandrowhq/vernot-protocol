@@ -35,7 +35,7 @@ from .verify import KeyRecord, KeyResolver, ReplayGuard, StaticKeyResolver, Veri
 
 __all__ = [
     "RECORD_KEY", "RECORD_VERSION", "RECORD_MAX_ITEMS", "SCOPE_ITEMS", "SCOPE_PRESETS", "DEFAULT_SCOPE",
-    "resolve_scope", "stamp_scope_allows", "stamp_record", "verify_record", "hash_file", "StampRecordResult", "RecordReport",
+    "resolve_scope", "stamp_scope_allows", "infer_kind", "stamp_record", "verify_record", "hash_file", "StampRecordResult", "RecordReport",
 ]
 
 RECORD_KEY = "vernot_record"
@@ -82,17 +82,45 @@ def stamp_scope_allows(scope: Union[str, dict, None], kind: str) -> bool:
     return resolve_scope(scope).get(_KIND_ITEM.get(kind, kind), False) is True
 
 
+_KIND_BY_EXT = {**{e: "recording" for e in ("wav", "mp3", "m4a", "mp4", "ogg", "opus", "flac", "aac", "amr", "webm", "mov")},
+                **{e: "transcript" for e in ("txt", "vtt", "srt")}, "eml": "message"}
+
+
+def infer_kind(name: str) -> str:
+    """The record kind a file name suggests (.wav is a recording, .txt a transcript, .eml a message); anything else is "file"."""
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    return _KIND_BY_EXT.get(ext, "file")
+
+
 def hash_file(path: str, chunk: int = 1 << 20) -> dict[str, Any]:
-    """{"sha256", "size"} of a file, read in chunks: a large recording is never loaded whole."""
-    h, size = hashlib.sha256(), 0
-    with open(path, "rb") as f:
+    """{"sha256", "size"} of a regular file, read in chunks: a large recording is never loaded whole.
+
+    Refuses a FIFO, device or directory (never blocks on one) and a file written to while it is read."""
+    import os
+    import stat
+    # O_NONBLOCK: opening a FIFO with no writer returns at once, so the check below can refuse it.
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode):
+            raise OSError("not a regular file")
+        fixed = before.st_size > 0  # size 0 on a non-empty file is a pseudo file such as /proc
+        h, size = hashlib.sha256(), 0
         while True:
-            b = f.read(chunk)
+            b = os.read(fd, chunk)
             if not b:
                 break
             size += len(b)
+            if fixed and size > before.st_size:
+                raise OSError("file changed while it was being hashed (it grew)")
             h.update(b)
-    return {"sha256": h.hexdigest(), "size": size}
+        if fixed:
+            after = os.fstat(fd)
+            if size != before.st_size or after.st_size != before.st_size or after.st_mtime_ns != before.st_mtime_ns or after.st_ino != before.st_ino:
+                raise OSError("file changed while it was being hashed")
+        return {"sha256": h.hexdigest(), "size": size}
+    finally:
+        os.close(fd)
 
 
 def _bytes(x: Union[bytes, str]) -> bytes:

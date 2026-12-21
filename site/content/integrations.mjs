@@ -18,26 +18,33 @@ export const integrations = {
 
 <h2 id="table">At a glance</h2>
 <div class="scroll"><table><thead><tr><th scope="col">Where your agent runs</th><th scope="col">How it plugs in</th><th scope="col">Since</th></tr></thead><tbody>
-<tr><td>Vercel AI SDK, LangChain.js, OpenAI Agents SDK</td><td><a href="/vercel-ai-sdk.html">Wrappers in the SDK</a></td><td>0.2.0</td></tr>
+<tr><td>Vercel AI SDK, LangChain.js, OpenAI Agents SDK</td><td><a href="/vercel-ai-sdk.html">Wrappers in the SDK</a>; <a href="/blog/vercel-ai-sdk-agent-example-signed-tool-calls-vernot-cloud.html">a runnable Vercel AI SDK example with Vernot Cloud stamps</a></td><td>0.2.0</td></tr>
+<tr><td>n8n workflows</td><td><a href="/blog/n8n-ai-agent-signed-tool-calls-vernot-cloud.html">A community node that signs and stamps a tool call</a> (private draft, not yet run in n8n)</td><td>Draft</td></tr>
 <tr><td>OpenAI Agents SDK tracing (TypeScript and Python)</td><td><code>withVernotAgents</code> / <code>VernotRunHooks</code>, <a href="/blog/openai-agents-sdk-tracing-signed-tool-calls.html">trace and span ids signed, a <code>vernot.receipt</code> span in the SDK trace</a></td><td>0.4.0</td></tr>
 <tr><td>Grok (xAI)</td><td>The OpenAI Agents wrappers <a href="/blog/grok-xai-agents-signed-tool-calls.html">through xAI's OpenAI compatible API</a></td><td>0.4.0</td></tr>
 <tr><td>Google Gen AI SDK (Gemini), outside ADK</td><td><code>vernotGeminiTool</code> / <code>vernot_gemini_tools</code>, <a href="/blog/gemini-google-genai-sdk-signed-function-calls.html">linked to OTel tool spans</a></td><td>0.4.0</td></tr>
-<tr><td>LangChain and LangGraph (TypeScript and Python)</td><td><code>vernotCallbacks</code> / <code>VernotCallbackHandler</code>, <a href="/blog/langchain-langgraph-signed-tool-calls-langsmith-run-ids.html">LangSmith run ids and OTel ids signed</a></td><td>0.4.0</td></tr>
+<tr><td>LangChain and LangGraph (TypeScript and Python), <a href="/langchain.html">guide</a></td><td><code>vernotCallbacks</code> / <code>VernotCallbackHandler</code>, <a href="/blog/langchain-langgraph-signed-tool-calls-langsmith-run-ids.html">LangSmith run ids and OTel ids signed</a></td><td>0.4.0</td></tr>
+<tr><td>CrewAI (Python), <a href="/crewai.html">guide</a></td><td><code>VernotCrewHooks</code>, <a href="/blog/crewai-agent-signed-receipts-vernot-cloud.html">one example file with Cloud receipts</a></td><td>0.2.0</td></tr>
+<tr><td>LlamaIndex (Python), <a href="/llamaindex.html">guide</a></td><td><code>vernot_tools</code>, <a href="/blog/llamaindex-agent-signed-receipts-vernot-cloud.html">one example file with Cloud receipts</a></td><td>0.2.0</td></tr>
 <tr><td>Strands Agents, AWS Bedrock AgentCore (Python)</td><td><code>VernotStrandsHooks</code>, <code>VernotAgentCoreTrails</code>, <a href="/blog/strands-agents-bedrock-agentcore-signed-tool-calls.html">one trail per AgentCore session</a></td><td>0.4.0</td></tr>
 <tr><td>Microsoft Agent Framework, Semantic Kernel (Python)</td><td><code>VernotFunctionMiddleware</code>, <code>VernotKernelFilter</code>, <a href="/blog/microsoft-agent-framework-semantic-kernel-signed-tool-calls.html">linked to the tool trace</a></td><td>0.4.0</td></tr>
 <tr><td>Mastra</td><td><code>vernotMastraTools</code>, <a href="/blog/mastra-agents-signed-tool-calls-tracing.html">linked to Mastra's tool_call span or an OTel span</a></td><td>0.4.0</td></tr>
 <tr><td>MCP servers, A2A agents</td><td>Signed tool calls and cards; <code>vernot-mcp run -- &lt;server&gt;</code> for zero code</td><td>0.1.0</td></tr>
 <tr><td>Claude Agent SDK</td><td><code>VernotClaudeHooks</code></td><td>0.4.0</td></tr>
 <tr><td>PydanticAI</td><td><code>VernotCapability</code>, <a href="/blog/pydantic-ai-signed-tool-calls-opentelemetry.html">linked to its execute_tool spans</a></td><td>0.4.0</td></tr>
+<tr><td>LiveKit Agents (Python voice agents)</td><td><code>VernotLiveKit</code>, <a href="/blog/livekit-agents-signed-tool-calls.html">signs each tool call and result, optional Cloud stamps</a></td><td>0.6.0 (not yet published)</td></tr>
 <tr><td>LiteLLM</td><td><code>VernotLogger</code></td><td>0.4.0</td></tr>
 <tr><td>Claude Code, Cursor</td><td>Local daemon <code>vernot hooks serve</code> and hooks</td><td>0.4.0</td></tr>
 <tr><td>Claude API and Managed Agents (Anthropic SDK tool runners)</td><td><code>vernotClaudeTools</code> and <code>runClaudeToolUse</code>, <a href="/claude-opentelemetry.html#claude-api">linked to Claude's tool spans</a></td><td>0.4.0</td></tr>
 <tr><td>OpenTelemetry traces (Claude Code, Agent SDK, MCP)</td><td><a href="/claude-opentelemetry.html">Trace ids in signed messages, receipt ids on spans</a></td><td>0.4.0</td></tr>
 <tr><td>Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents</td><td><code>@vernotprotocol/voice</code> (private draft)</td><td>Draft</td></tr>
-<tr><td>Browser and computer-use agents</td><td>Playwright MCP behind <code>vernot-mcp run --</code></td><td>Docs</td></tr>
+<tr><td>AgentJam agent network</td><td><code>@vernotprotocol/agentjam</code> (private draft): <a href="/blog/agentjam-signed-delegation-grants-receipts.html">signed grants, spend limits and receipts</a> around task delegation. Tested offline only</td><td>Draft</td></tr>
+<tr><td>Chat and support agents (Vercel AI SDK, help desk webhooks)</td><td><code>@vernotprotocol/chat</code> (private draft), <a href="/blog/signed-chat-agent-conversations-customer-support.html">what the agent was given and what it said</a></td><td>Draft</td></tr>
+<tr><td>Browser and computer-use agents</td><td><code>@vernotprotocol/browser</code> (private draft): Playwright pages and computer-use loops, <a href="/blog/signed-browser-agent-actions-playwright-computer-use.html">every action, the agent's why and screenshot hashes</a>; or Playwright MCP behind <code>vernot-mcp run --</code></td><td>Draft</td></tr>
 <tr><td>Payments and procurement</td><td>Example agent with a redacted shareable trail</td><td>Example</td></tr>
 <tr><td>ROS 2 robots</td><td>Signed ROS 2 topics, optional robot trail</td><td>Draft</td></tr>
-</tbody></table></div>
+<tr><td>Robots and self-driving vehicles (ROS 2, MCAP)</td><td><a href="/blog/signed-sensor-and-decision-evidence-robots-self-driving.html">Signed sensor and decision evidence</a>: hash-chained log, signed checkpoints, occasional stamps</td><td>Draft</td></tr>
+${SITE.v060 ? `<tr><td>Drones (MAVLink; ArduPilot tested, PX4 not yet)</td><td><a href="/blog/signed-flight-log-mavlink-drones-ardupilot-px4.html">Signed flight log</a>: a proxy that records every order and all telemetry; tested on the ArduCopter simulator only</td><td>Draft</td></tr>\n` : ""}</tbody></table></div>
 
 <h2 id="frameworks">Agent frameworks (Python)</h2>
 ${pre(`from vernot import Vernot, load_or_create_identity
@@ -56,8 +63,13 @@ ${pre(`vernot hooks serve --dir ~/.vernot/trails`)}
 <h2 id="voice">Voice agents</h2>
 <p>The voice kit gives each phone call its own signed trail for Vapi, Retell, Deepgram Voice Agent and ElevenLabs Agents, and keeps salted digests rather than the values. A required stamp is optional. It has one hook, <code>beforeTool</code>. It is a private draft that we have not run against a live agent: read <a href="/blog/signed-voice-agent-calls-vapi-retell-deepgram-elevenlabs.html">the post</a> for the limits.</p>
 
+<h2 id="chat">Chat and support agents</h2>
+<p>The chat kit signs a customer conversation as one trail: before each model call, what the agent was given (the customer's message, the system prompt's hash, retrieved documents with source and hash, pages and tool results), then its answer. It plugs into the Vercel AI SDK as a model middleware, and a webhook handler signs customer and human agent messages from help desks such as Intercom or Zendesk. A copy with the text removed still verifies, and one turn can be shown alone. It is a private draft, tested with the AI SDK's mock models and not run against a live model or help desk. <a href="/blog/signed-chat-agent-conversations-customer-support.html">Read how it works</a>.</p>
+
 <h2 id="browser">Browser and computer-use agents</h2>
 <p>Put <code>vernot-mcp run --</code> in front of a browser MCP server such as Playwright MCP and each tool call and result is signed, with no change to the agent. We ran it end to end with <code>@playwright/mcp</code> and headless Chromium: initialize, list tools, open a page and take a snapshot gave 4 signed records that export and verify. We have not tested a model driving it, real websites or forms.</p>
+
+<p>For a page object or a computer-use loop, <code>@vernotprotocol/browser</code> signs each navigate, click, typed value and form submit, the reason the agent gave, and a SHA-256 of the screen before and after. Passwords, one-time codes and card numbers are never signed or kept. With Vernot Cloud the trail is stamped. It is a private draft; we ran it on Playwright with headless Chromium, not with a model on a real site. Read <a href="/blog/signed-browser-agent-actions-playwright-computer-use.html">the post</a> for the limits.</p>
 
 <h2 id="procurement">Payments and procurement</h2>
 <p>The example agent requests a quote and places an order. It records both in a redactable trail, seals it, and makes a copy for the vendor that has no SKU, quantity, price or purchase order number and still verifies. There is a place in the code for a spend cap or approval; those checks are agent controls and are not in the open kit.</p>

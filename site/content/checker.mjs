@@ -12,17 +12,17 @@ const SAMPLES = [
 ];
 
 export const checker = {
-  path: "checker.html",
-  title: "VERNOT checker: verify a signed agent message",
-  seoTitle: "VERNOT checker: verify a signed AI agent message in your browser",
+  path: "verify.html",
+  title: "Verify a message: VERNOT",
+  seoTitle: "Verify a signed AI agent message in your browser: VERNOT",
   description: "Paste a signed VERNOT message to see who signed it, whether it changed, if the key is revoked, and if it is fresh. Runs in your browser; nothing is uploaded.",
   schema: ["org", "webpage"],
-  crumbs: [["Checker"]],
+  crumbs: [["Verify"]],
   styles: ["/assets/checker.css"],
   scripts: ["/assets/checker.js", "/assets/vernot-stamp.js", "/assets/checker-ui.js"],
   body: `<section class="band ck"><div class="wrap ck-wrap">
 __CRUMBS__
-<h1>Check a VERNOT message</h1>
+<h1>Verify a message</h1>
 <p class="lede">Paste a signed message. See who signed it, whether it changed, and whether to trust it now.</p>
 <p class="ck-private"><svg class="ck-i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1v11H5V10zm2 0h8V8a4 4 0 1 0-8 0z" fill="currentColor"/></svg>Runs in your browser. The message is never uploaded.</p>
 <p class="ck-preview" id="ck-nolive" role="note" hidden><strong>Live registry not connected yet.</strong> The samples use sample keys built into this page. A message you paste is checked only against a key you add under "Check against your own key".</p>
@@ -70,14 +70,14 @@ ${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data
 </section>
 <div id="ck-live" class="ck-sr" role="status" aria-live="polite"></div>
 
-<h2 class="ck-h2">What the checker looks at</h2>
+<h2 class="ck-h2">What the verifier looks at</h2>
 <div class="ck-explain">
 <div><h3>Signature</h3><p>Proves the message is unchanged since it was signed, with quantum safe ML-DSA-44.</p></div>
 <div><h3>Signer</h3><p>Looks up the key ID in the registry: which agent, which owner, and whether the key is active or revoked.</p></div>
 <div><h3>Freshness and repeats</h3><p>A message older than 5 minutes, or a second copy, is a record, not an instruction. Agents refuse both.</p></div>
 <div><h3>Receipt</h3><p>If attached, proves when the message was logged, so it can be trusted later as a record.</p></div>
 </div>
-<p class="small">Only the signer's key ID is looked up; the message stays on your device. To check messages in code, use the <a href="/sdks.html">SDK</a>. The checker reads NQ2 and NQ3 (signed), BQE (signed and encrypted: signature only), N (unsigned) and old NQ v1 messages.</p>
+<p class="small">Only the signer's key ID is looked up; the message stays on your device. To check messages in code, use the <a href="/sdks.html">SDK</a>. The verifier reads NQ2 and NQ3 (signed), BQE (signed and encrypted: signature only), N (unsigned) and old NQ v1 messages.</p>
 <noscript><p class="ck-err">The checker needs JavaScript, because it verifies on your device.</p></noscript>
 </div></section>`,
 };

@@ -14,6 +14,8 @@ export const SITE = {
   status: (process.env.STATUS_URL || "").replace(/\/$/, ""),
   // The open repo. Linked only in the launch build: it stays private until launch.
   repo: process.env.LAUNCH === "1" ? (process.env.REPO_URL || "https://github.com/cipherandrowhq/vernot-protocol").replace(/\/$/, "") : "",
+  // The VERNOT Cloud dashboard: sign in and sign up (email link or Google). Linked from the header.
+  portal: (process.env.PORTAL_URL || "https://dash.vernot.dev/account").replace(/\/$/, ""),
   // VERNOT Cloud, the paid service, lives on the Cipher & Row site (site/cipherandrow).
   cloud: (process.env.CLOUD_URL || "https://cipherandrow.com").replace(/\/$/, ""),
   // Press goes to the sales inbox.
@@ -28,11 +30,16 @@ export const SITE = {
   v020: (process.env.VERNOT_V020 ?? "1") === "1",
   // Agent controls (Phase 2, paid). Same env as site/cipherandrow; its pages there also need CLOUD_OPEN=1.
   agentControls: process.env.AGENT_CONTROLS !== "0",
+  // Items that ship with SDK 0.6.0 (Robots, drones and field systems page and posts). On from the 0.6.0 release; VERNOT_V060=0 turns it off.
+  v060: process.env.VERNOT_V060 !== "0",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
   // VERNOT Cloud open for self sign up (see site/cipherandrow). Off = waitlist.
   cloudOpen: process.env.CLOUD_OPEN === "1",
+  // Sign in link in the header, to the Cloud dashboard. Off unless PORTAL_LINKS=1, as on cipherandrow.com
+  // (John, 20 Dec 2026: no sign up or sign in links; customers go to dash.vernot.dev directly).
+  portalLinks: process.env.CLOUD_OPEN === "1" && process.env.PORTAL_LINKS === "1",
   // What open means today: "early beta" (John, 19 Dec 2026). From cloud-terms.json; CLOUD_STAGE overrides it, empty for none.
   cloudStage: process.env.CLOUD_STAGE ?? TERMS.stage,
   // Target window for VERNOT Cloud while it is on a waitlist (Jack, 6 Dec 2026). Same env as site/cipherandrow.
@@ -44,7 +51,7 @@ export const SITE = {
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-17",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: "0.4.0",
+  sdkPublished: "0.5.0",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
@@ -101,7 +108,7 @@ export const CTA = { href: SITE.cloud + (SITE.cloudOpen ? "/" : "/early-access.h
 export const NAV = [
   ["/spec.html", "Specification"],
   ...(process.env.LAUNCH_FEATURES === "0" ? [] : [["/gateway.html", "Gateway"]]),
-  ["/checker.html", "Checker"],
+  ["/verify.html", "Verify"],
   ["/blog/index.html", "Blog"],
   ["/extensions.html", "Extensions"],
   ["/help.html", "Help"],

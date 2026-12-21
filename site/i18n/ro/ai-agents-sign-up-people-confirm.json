@@ -1,23 +1,23 @@
 {
- "src": "2665f0c518fd",
- "title": "Agentul dumneavoastră vă poate înscrie. Dumneavoastră confirmați.",
- "seoTitle": "Înscrierea prin agent la VERNOT Cloud: agentul pregătește, o persoană confirmă",
- "description": "Un agent AI poate cere un sandbox VERNOT Cloud pentru o persoană sau poate pregăti o schimbare de plan, printr-un API deschis. Nu acceptă niciodată termeni și nu plătește: o persoană confirmă prin e-mail sau în panou.",
- "summary": "Ce poate face un agent singur, cei doi pași care cer mereu o persoană și cum arată o cerere semnată ce agent a cerut.",
- "tldr": "<p>Agenților li se cere acum să configureze instrumentele pe care le folosesc. VERNOT Cloud permite unui agent să facă munca pregătitoare: să citească planurile, să obțină o ofertă Enterprise, să ceară un sandbox pentru o persoană și să pregătească o schimbare de plan pentru un cont. Doi pași cer mereu o persoană: acceptarea unui contract și plata. O cerere de sandbox ajunge la echipa noastră abia după ce persoana confirmă prin e-mail, iar un plan pregătit așteaptă în panou până când un proprietar îl confirmă sau îl respinge. Un agent își poate semna cererea, iar cu o delegare (delegation grant), panoul arată pentru cine a acționat.</p>",
- "body": "\n<h2>Ce poate face un agent</h2>\n<ul>\n<li>Să citească planurile și prețurile planificate și să obțină aceeași ofertă Enterprise pe care o arată panoul. Nu e nevoie de cheie.</li>\n<li>Să ceară un sandbox pentru o persoană, cu e-mailul ei. Persoana confirmă prin e-mail înainte să se întâmple ceva.</li>\n<li>Cu o cheie API de cont, să pregătească o singură schimbare de plan pentru acel cont. Proprietarii primesc un e-mail, iar fiecare pagină din panou arată „Your agent prepared ...”.</li>\n</ul>\n\n<h2>Ce cere mereu o persoană</h2>\n<ul>\n<li><b>Acceptarea unui contract.</b> DPA și SLA sunt acceptate de un proprietar în panou.</li>\n<li><b>Plata.</b> Proprietarul apasă confirmarea și plătește prin fluxul obișnuit de plată. Facturile și comenzile mai mari așteaptă echipa noastră.</li>\n</ul>\n<p>O schimbare pregătită poate fi respinsă de un proprietar și expiră după 7 zile. Cererile au limită de rată per IP, per e-mail și per cont.</p>\n\n<h2>Cereri semnate</h2>\n<p>În loc de JSON simplu, un agent își poate trimite ciorna ca mesaj VERNOT semnat, cu una dintre cheile înregistrate ale contului. Este verificat live și protejat împotriva reluării. Dacă poartă o <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegare (delegation grant)</a>, limitele delegării se aplică conținutului, astfel încât o delegare poate plafona, de exemplu, numărul de locuri pe care le poate cere un agent.</p>\n<p>Rutele sunt listate în <a href=\"/openapi.json\">descrierea OpenAPI</a> și în <a href=\"/llms.txt\">llms.txt</a>, la „For agents”. VERNOT Cloud se deschide în T1 2027; planurile plătite rămân închise până atunci.</p>\n<p class=\"small\">VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
- "faq": [
-  [
-   "Poate un agent AI să cumpere singur VERNOT Cloud?",
-   "Nu. Un agent poate pregăti o schimbare de plan, dar un proprietar de cont o confirmă în panou, iar plata trece prin fluxul obișnuit de plată. Un agent nu acceptă niciodată termeni și nu plătește."
-  ],
-  [
-   "Cum cere un agent un sandbox?",
-   "Trimite e-mailul persoanei la endpoint-ul de cerere de sandbox. Persoana primește un e-mail de confirmare. Abia după ce confirmă, cererea ajunge la echipa noastră, marcată ca fiind cerută de un agent și confirmată prin e-mail."
-  ],
-  [
-   "De unde știu ce agent a pregătit o schimbare?",
-   "Dacă agentul își trimite ciorna ca mesaj VERNOT semnat, cu una dintre cheile de agent înregistrate ale contului, panoul și e-mailul numesc acel agent. Cu o delegare, arată și sub delegarea cui a acționat. Aceasta dovedește ce chei au semnat, nu că o persoană a aprobat."
+  "src": "00bffef63193",
+  "title": "Agentul dumneavoastră vă poate înscrie. Dumneavoastră confirmați.",
+  "seoTitle": "Înscrierea prin agent la VERNOT Cloud: agentul pregătește, o persoană confirmă",
+  "description": "Un agent AI poate cere un sandbox VERNOT Cloud pentru o persoană sau poate pregăti o schimbare de plan, printr-un API deschis. Nu acceptă niciodată termeni și nu plătește: o persoană confirmă prin e-mail sau în panou.",
+  "summary": "Ce poate face un agent singur, cei doi pași care cer mereu o persoană și cum arată o cerere semnată ce agent a cerut.",
+  "tldr": "<p>Agenților li se cere acum să configureze instrumentele pe care le folosesc. VERNOT Cloud permite unui agent să facă munca pregătitoare: să citească planurile, să obțină o ofertă Enterprise, să ceară un sandbox pentru o persoană și să pregătească o schimbare de plan pentru un cont. Doi pași cer mereu o persoană: acceptarea unui contract și plata. O cerere de sandbox ajunge la echipa noastră abia după ce persoana confirmă prin e-mail, iar un plan pregătit așteaptă în panou până când un proprietar îl confirmă sau îl respinge. Un agent își poate semna cererea, iar cu o delegare (delegation grant), panoul arată pentru cine a acționat.</p>",
+  "body": "\n<h2>Ce poate face un agent</h2>\n<ul>\n<li>Să citească planurile și prețurile planificate și să obțină aceeași ofertă Enterprise pe care o arată panoul. Nu e nevoie de cheie.</li>\n<li>Să ceară un sandbox pentru o persoană, cu e-mailul ei. Persoana confirmă prin e-mail înainte să se întâmple ceva.</li>\n<li>Cu o cheie API de cont, să pregătească o singură schimbare de plan pentru acel cont. Proprietarii primesc un e-mail, iar fiecare pagină din panou arată „Your agent prepared ...”.</li>\n</ul>\n\n<h2>Ce cere mereu o persoană</h2>\n<ul>\n<li><b>Acceptarea unui contract.</b> DPA și SLA sunt acceptate de un proprietar în panou.</li>\n<li><b>Plata.</b> Proprietarul apasă confirmarea și plătește prin fluxul obișnuit de plată. Facturile și comenzile mai mari așteaptă echipa noastră.</li>\n</ul>\n<p>O schimbare pregătită poate fi respinsă de un proprietar și expiră după 7 zile. Cererile au limită de rată per IP, per e-mail și per cont.</p>\n\n<h2>Cereri semnate</h2>\n<p>În loc de JSON simplu, un agent își poate trimite ciorna ca mesaj VERNOT semnat, cu una dintre cheile înregistrate ale contului. Este verificat live și protejat împotriva reluării. Dacă poartă o <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegare (delegation grant)</a>, limitele delegării se aplică conținutului, astfel încât o delegare poate plafona, de exemplu, numărul de locuri pe care le poate cere un agent.</p>\n<p>Rutele sunt listate în <a href=\"/openapi.json\">descrierea OpenAPI</a> și în <a href=\"/llms.txt\">llms.txt</a> la \"For agents\". VERNOT Cloud este deschis în beta timpurie, inclusiv planurile plătite.</p>\n<p class=\"small\">VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Poate un agent AI să cumpere singur VERNOT Cloud?",
+      "Nu. Un agent poate pregăti o schimbare de plan, dar un proprietar de cont o confirmă în panou, iar plata trece prin fluxul obișnuit de plată. Un agent nu acceptă niciodată termeni și nu plătește."
+    ],
+    [
+      "Cum cere un agent un sandbox?",
+      "Trimite e-mailul persoanei la endpoint-ul de cerere de sandbox. Persoana primește un e-mail de confirmare. Abia după ce confirmă, cererea ajunge la echipa noastră, marcată ca fiind cerută de un agent și confirmată prin e-mail."
+    ],
+    [
+      "De unde știu ce agent a pregătit o schimbare?",
+      "Dacă agentul își trimite ciorna ca mesaj VERNOT semnat, cu una dintre cheile de agent înregistrate ale contului, panoul și e-mailul numesc acel agent. Cu o delegare, arată și sub delegarea cui a acționat. Aceasta dovedește ce chei au semnat, nu că o persoană a aprobat."
+    ]
   ]
- ]
 }

@@ -2,7 +2,6 @@
 """Python and TypeScript verify each other's signatures (NQ2, NQ4, NQ5-7, SJ1 with ML-DSA-44, the composite key, ML-DSA-65/87 and SLH-DSA), TypeScript opens Python's BQE,
 verifies Python's NQ3 and BQE suite 0x04 (HashML-DSA-44), and verifies Python's NB batch and NS stream wires."""
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
