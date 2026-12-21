@@ -17,6 +17,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+from ._http import with_user_agent
+
 OWNER_DOC_PATH = "/.well-known/vernot-keys.json"
 MAX_DOC_BYTES = 64 * 1024
 MAX_KEYS = 1000
@@ -97,7 +99,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def _default_fetch(url: str, timeout: float) -> tuple[int, bytes]:
     opener = urllib.request.build_opener(_NoRedirect)
-    req = urllib.request.Request(url, headers={"accept": "application/json"})
+    req = urllib.request.Request(url, headers=with_user_agent({"accept": "application/json"}))
     try:
         with opener.open(req, timeout=timeout) as res:
             return res.status, res.read(MAX_DOC_BYTES + 1)

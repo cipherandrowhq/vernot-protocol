@@ -19,6 +19,7 @@ import urllib.request
 from typing import Any, Callable, Optional, Union
 
 from . import mldsa44
+from ._http import with_user_agent
 from .delegation import GrantStatusCheck, sign_with_context, verify_with_context
 from .jcs import jcs
 from .message import iso_ms, parse_ts
@@ -166,7 +167,7 @@ def registry_grant_status(base_url: str, registry_public_key: bytes, fetch: Opti
     cache: dict[str, tuple[str, float]] = {}
 
     def _get(url: str) -> Any:
-        req = urllib.request.Request(url, headers={"accept": "application/json"})
+        req = urllib.request.Request(url, headers=with_user_agent({"accept": "application/json"}))
         with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 (https URL from configuration)
             return json.loads(r.read().decode("utf-8"))
 

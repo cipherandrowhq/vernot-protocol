@@ -33,6 +33,7 @@ import urllib.request
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Callable, Optional, Protocol
 
+from ._http import with_user_agent
 from .n import decode_body
 from .blind import BLIND_REQUEST, BLIND_REQUEST_SIZE, KEY_ID_SIZE, MU_SIZE, SIG_SIZE, blind_stamp_request
 
@@ -124,7 +125,7 @@ Post = Callable[[str, dict, bytes, float], "tuple[int, bytes]"]
 
 
 def _default_post(url: str, headers: dict, body: bytes, timeout: float) -> tuple[int, bytes]:
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    req = urllib.request.Request(url, data=body, headers=with_user_agent(headers), method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
             return res.status, res.read()
@@ -498,7 +499,7 @@ def register_agent_key(api_url: str, api_key: str, identity: Any, agent_id: str,
     base = api_url.rstrip("/")
     if identity.alg != "ML-DSA-44":
         raise ValueError("register_agent_key: ML-DSA-44 keys only here; register others with the TypeScript SDK or the dashboard")
-    req = urllib.request.Request(f"{base}/v1/account/usage", headers={"X-API-Key": api_key})
+    req = urllib.request.Request(f"{base}/v1/account/usage", headers=with_user_agent({"X-API-Key": api_key}))
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as res:
             status, raw = res.status, res.read()
