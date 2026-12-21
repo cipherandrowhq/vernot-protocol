@@ -15,7 +15,7 @@ import { keyRecordStatus, keyAllowsFormat, resolveKey, type KeyResolver } from "
 import {
   inspectWire, thirdPartySignatureCheck, signerAlgorithmFor, signAttestation, signAttestationWith, checkAttestationShape, attestationSignatureOk,
   batchStatement, batchStatementBytes, batchTree, ATTEST_BATCH_CONTEXT, ATTEST_BATCH_MAX,
-  type Attestation, type CheckResult, type SignedAttestation, type WireFacts,
+  type Attestation, type CheckResult, type ExtValue, type SignedAttestation, type WireFacts, checkAttestationExt,
 } from "./attestation";
 import { BLIND_RULE_SET } from "./blind";
 
@@ -66,14 +66,20 @@ export interface BatchAttestation {
   signature: string | null;
 }
 
+/** An attester's split of its last attestBatch, in ms: fetching signer records, then the call itself. */
+export interface AttesterTiming { records_ms: number; call_ms: number }
+
 export interface Attester {
   readonly publicKey: Uint8Array;
+  /** Set by attestBatch, for the log's batch timing. */
+  readonly lastBatchTiming?: AttesterTiming;
   /** Log-side source of signer keys, used when the log has no signerResolver of its own. */
   readonly signerResolver?: KeyResolver;
   /** Runs the checks and signs. Throws AttestError when the wire is refused. */
-  attest(wire: Uint8Array, ctx: AttestContext): Promise<SignedAttestation>;
+  /** `ext`: members the caller asks the attester to sign into the attestation (spec 10.4). */
+  attest(wire: Uint8Array, ctx: AttestContext, ext?: Record<string, ExtValue>): Promise<SignedAttestation>;
   /** Checks many wires and signs once over their batch root. Optional; the log falls back to attest(). */
-  attestBatch?(wires: Uint8Array[], ctx: BatchContext): Promise<BatchAttestation>;
+  attestBatch?(wires: Uint8Array[], ctx: BatchContext, exts?: (Record<string, ExtValue> | undefined)[]): Promise<BatchAttestation>;
 }
 
 export interface AttestCoreOptions {
@@ -95,9 +101,9 @@ function attestTime(notBefore: string | null, nowMs: number): string {
 }
 
 /** The attester's checks and signature. Shared by LocalAttester and the attester worker. */
-export async function attestCore(wire: Uint8Array, ctx: AttestContext, o: AttestCoreOptions): Promise<SignedAttestation> {
+export async function attestCore(wire: Uint8Array, ctx: AttestContext, o: AttestCoreOptions, ext?: Record<string, ExtValue>): Promise<SignedAttestation> {
   if (!/^[0-9a-f]{64}$/.test(ctx.logId) || !Number.isSafeInteger(ctx.logIndex) || ctx.logIndex < 0) throw new AttestError("invalid_request");
-  const attestation = await buildAttestation(wire, ctx.logId, ctx.logIndex, attestTime(ctx.notBefore, o.nowMs), o);
+  const attestation = await buildAttestation(wire, ctx.logId, ctx.logIndex, attestTime(ctx.notBefore, o.nowMs), o, ext);
   return isRemoteKey(o.keyPair) ? signAttestationWith(attestation, o.keyPair.signer) : signAttestation(attestation, o.keyPair.secretKey);
 }
 
@@ -105,7 +111,7 @@ export async function attestCore(wire: Uint8Array, ctx: AttestContext, o: Attest
  * Batched attestation (spec 10.4): checks each wire, gives the accepted ones consecutive
  * log indices and one shared attested_at, and signs their batch root once.
  */
-export async function attestBatchCore(wires: Uint8Array[], ctx: BatchContext, o: AttestCoreOptions, itemResolvers?: KeyResolver[]): Promise<BatchAttestation> {
+export async function attestBatchCore(wires: Uint8Array[], ctx: BatchContext, o: AttestCoreOptions, itemResolvers?: KeyResolver[], exts?: (Record<string, ExtValue> | undefined)[]): Promise<BatchAttestation> {
   if (!/^[0-9a-f]{64}$/.test(ctx.logId) || !Number.isSafeInteger(ctx.firstIndex) || ctx.firstIndex < 0) throw new AttestError("invalid_request");
   if (!Array.isArray(wires) || wires.length < 1 || wires.length > ATTEST_BATCH_MAX) throw new AttestError("invalid_request");
   const at = attestTime(ctx.notBefore, o.nowMs);
@@ -113,7 +119,7 @@ export async function attestBatchCore(wires: Uint8Array[], ctx: BatchContext, o:
   const accepted: Attestation[] = [];
   for (const [k, wire] of wires.entries()) {
     try {
-      const a = await buildAttestation(wire, ctx.logId, ctx.firstIndex + accepted.length, at, itemResolvers ? { ...o, resolver: itemResolvers[k] } : o);
+      const a = await buildAttestation(wire, ctx.logId, ctx.firstIndex + accepted.length, at, itemResolvers ? { ...o, resolver: itemResolvers[k] } : o, exts?.[k]);
       accepted.push(a);
       items.push({ ok: true, attestation: a });
     } catch (e) {
@@ -130,7 +136,8 @@ export async function attestBatchCore(wires: Uint8Array[], ctx: BatchContext, o:
   return { items, signature: b64url(sig) };
 }
 
-async function buildAttestation(wire: Uint8Array, logId: string, logIndex: number, attestedAt: string, o: AttestCoreOptions): Promise<Attestation> {
+async function buildAttestation(wire: Uint8Array, logId: string, logIndex: number, attestedAt: string, o: AttestCoreOptions, ext?: Record<string, ExtValue>): Promise<Attestation> {
+  if (ext !== undefined && !checkAttestationExt(ext)) throw new AttestError("invalid_request");
   const attesterKeyId = bytesToHex(sha256(o.keyPair.publicKey));
   let facts: WireFacts;
   try { facts = inspectWire(wire); } catch (e) { throw new AttestError((e as Error).message.split(":")[0]); }
@@ -165,6 +172,7 @@ async function buildAttestation(wire: Uint8Array, logId: string, logIndex: numbe
     attested_at: attestedAt,
     log_id: logId,
     log_index: logIndex,
+    ...(ext !== undefined ? { ext } : {}),
   };
 }
 
@@ -176,11 +184,11 @@ export class LocalAttester implements Attester {
     this.publicKey = o.keyPair.publicKey;
     this.signerResolver = o.resolver;
   }
-  attest(wire: Uint8Array, ctx: AttestContext): Promise<SignedAttestation> {
-    return attestCore(wire, ctx, { ...this.o, nowMs: (this.o.now ?? Date.now)() });
+  attest(wire: Uint8Array, ctx: AttestContext, ext?: Record<string, ExtValue>): Promise<SignedAttestation> {
+    return attestCore(wire, ctx, { ...this.o, nowMs: (this.o.now ?? Date.now)() }, ext);
   }
-  attestBatch(wires: Uint8Array[], ctx: BatchContext): Promise<BatchAttestation> {
-    return attestBatchCore(wires, ctx, { ...this.o, nowMs: (this.o.now ?? Date.now)() });
+  attestBatch(wires: Uint8Array[], ctx: BatchContext, exts?: (Record<string, ExtValue> | undefined)[]): Promise<BatchAttestation> {
+    return attestBatchCore(wires, ctx, { ...this.o, nowMs: (this.o.now ?? Date.now)() }, undefined, exts);
   }
 }
 
@@ -190,18 +198,20 @@ export class LocalAttester implements Attester {
  * Returns an error code, or null when it may be appended.
  */
 export function checkReturnedAttestation(
-  s: SignedAttestation, wire: Uint8Array, ctx: AttestContext, attesterPk: Uint8Array, logPk: Uint8Array,
+  s: SignedAttestation, wire: Uint8Array, ctx: AttestContext, attesterPk: Uint8Array, logPk: Uint8Array, ext?: Record<string, ExtValue>,
 ): string | null {
   const a = s?.attestation;
   if (!checkAttestationShape(a) || typeof s.signature !== "string" || s.batch !== undefined) return "attester_bad_attestation";
   const attesterKeyId = bytesToHex(sha256(attesterPk));
   if (attesterKeyId === bytesToHex(sha256(logPk)) || a.attester_key_id !== attesterKeyId) return "attester_bad_attestation";
   if (!attestationSignatureOk(s, attesterPk)) return "attester_bad_signature";
-  return checkAttestationBinding(a, wire, ctx);
+  return checkAttestationBinding(a, wire, ctx, ext);
 }
 
 /** The non-signature half of checkReturnedAttestation: wire, position, core results, time order. */
-export function checkAttestationBinding(a: Attestation, wire: Uint8Array, ctx: AttestContext): string | null {
+/** `ext` is what the log asked the attester to sign: the attestation must carry exactly that, nothing else. */
+export function checkAttestationBinding(a: Attestation, wire: Uint8Array, ctx: AttestContext, ext?: Record<string, ExtValue>): string | null {
+  if (jcs(a.ext ?? null) !== jcs(ext ?? null)) return "attester_bad_attestation";
   let facts: WireFacts;
   try { facts = inspectWire(wire); } catch { return "attester_message_mismatch"; }
   if (a.message_sha256 !== facts.sha256 || a.signer_key_id !== facts.signerKeyId ||
@@ -217,7 +227,7 @@ export function checkAttestationBinding(a: Attestation, wire: Uint8Array, ctx: A
  * The log's own check of the wire (R3S-01): it resolves the signer key itself and
  * verifies the signature and key status, so it never relies on the attester's "pass".
  */
-export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver | undefined, nowMs: number): Promise<string | null> {
+export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver | undefined, nowMs: number, signatureChecked = false): Promise<string | null> {
   if (!resolver) return "signer_unresolved";
   let facts: WireFacts;
   try { facts = inspectWire(wire); } catch { return "invalid_message"; }
@@ -227,7 +237,9 @@ export async function logSideSignerCheck(wire: Uint8Array, resolver: KeyResolver
   if (!keyAllowsFormat(rec, facts.formatName)) return "format_not_allowed";
   const status = keyRecordStatus(rec, nowMs);
   if (status !== "active") return status === "revoked" ? "key_revoked" : "key_expired";
-  return thirdPartySignatureCheck(wire, facts, rec.public_key);
+  // signatureChecked: a stamp batcher of this same worker already verified the signature under this
+  // key id (the id is the hash of the public key, so the result cannot differ). Key status stays fresh.
+  return signatureChecked ? null : thirdPartySignatureCheck(wire, facts, rec.public_key);
 }
 
 /** attested_at must lie in [max(last, now - skew), max(last, now + skew)] on the log's clock (R3S-01). */

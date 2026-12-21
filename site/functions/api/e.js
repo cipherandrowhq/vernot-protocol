@@ -9,7 +9,7 @@ const HOST = "https://us.i.posthog.com";
 // A project key is public by design (it can only send events). POSTHOG_KEY overrides it.
 export const POSTHOG_PROJECT_KEY = "phc_CYGLW3MXjfwJ7U3MMczkph6agWAMmG8mxrjrgj2BzVNL";
 const PAGES = [
-  ["quickstart", /^\/quickstart\.html$/], ["how-to", /^\/how-to-use\.html$/], ["checker", /^\/checker\.html$/],
+  ["quickstart", /^\/quickstart\.html$/], ["how-to", /^\/how-to-use\.html$/], ["checker", /^\/(verify|checker)\.html$/],
   ["pricing", /^\/hosted\.html$/], ["early-access", /^\/early-access\.html$/], ["blog", /^\/blog\//],
   ["docs", /^\/(how-it-works|spec|test-vectors|sdks|security|faq|format-comparison|use-cases)\.html$/],
   ["home", /^\/(index\.html)?$/],

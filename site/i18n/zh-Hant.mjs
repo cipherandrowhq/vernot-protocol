@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "跳到主要內容", search: "搜尋", searchDocs: "搜尋文件", menu: "選單",
     preview: "私人預覽，尚未發布。", home: "首頁", blog: "部落格",
-    quickstart: "快速入門", spec: "規格", checker: "驗證工具", extensions: "擴充", help: "說明", pricing: "價格",
+    signIn: "登入",
+    quickstart: "快速入門", spec: "規格", checker: "驗證", extensions: "擴充", help: "說明", pricing: "價格",
     cta: "加入 VERNOT Cloud 候補名單", ctaOpen: "取得 VERNOT Cloud",
     footAbout: "Verified Notation，讀作 ver·NOH：一個開放協定，用於 AI 代理之間的抗量子訊息傳遞。",
     footStewarded: "撰寫與維護者",

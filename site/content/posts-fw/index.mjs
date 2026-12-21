@@ -7,5 +7,11 @@ import AGENTCORE from "./bedrock-agentcore.mjs";
 import MICROSOFT from "./microsoft-agent-framework.mjs";
 import MASTRA from "./mastra.mjs";
 import PYDANTIC from "./pydantic-ai.mjs";
+import LANGCHAIN_CLOUD from "./langchain-cloud-receipts.mjs";
+import CREWAI_CLOUD from "./crewai-cloud-receipts.mjs";
+import LLAMAINDEX_CLOUD from "./llamaindex-cloud-receipts.mjs";
+import VERCEL_EXAMPLE from "./vercel-ai-example.mjs";
+import N8N from "./n8n.mjs";
+import LIVEKIT from "./livekit.mjs";
 
-export const FRAMEWORK_POSTS = [OPENAI, LANGGRAPH, GEMINI, AGENTCORE, MICROSOFT, GROK, MASTRA, PYDANTIC];
+export const FRAMEWORK_POSTS = [OPENAI, LANGGRAPH, GEMINI, AGENTCORE, MICROSOFT, GROK, MASTRA, PYDANTIC, LANGCHAIN_CLOUD, CREWAI_CLOUD, LLAMAINDEX_CLOUD, VERCEL_EXAMPLE, N8N, LIVEKIT];

@@ -28,7 +28,7 @@ def test_timestamps_must_be_ascii_digits_and_end_exactly():
 def test_expired_grant_cannot_back_a_backdated_approval():
     jane, app, agent = vernot.create_identity(), vernot.create_identity(), vernot.create_identity()
     res = V.StaticKeyResolver([vernot.public_record(jane), vernot.public_record(app)])
-    day, t0 = 86_400_000, int(time.time() * 1000) - 30 * 86_400_000
+    t0 = int(time.time() * 1000) - 30 * 86_400_000
     grant = delegation.issue_grant(jane, app.key_id, ["approve:mcp:tool:*"], ttl_ms=3_600_000, now=lambda: t0)
     target = approval.action_target("mcp:tool:transfer_funds", {})
     late = approval.sign_approval(app, agent.key_id, "mcp:tool:transfer_funds", target, chain=[grant], now=lambda: t0 + 60_000)

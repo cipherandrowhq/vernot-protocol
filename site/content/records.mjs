@@ -10,7 +10,7 @@ import { SITE } from "./site.mjs";
 const on = process.env.RECORDS_PAGE !== "0";
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 
-const TS = `import { loadOrCreateIdentity, Stamper, stampRecord, verifyRecord, publicRecord } from "@vernotprotocol/sdk";
+const TS = `import { loadOrCreateIdentity, Stamper, stampRecord, verifyRecord, publicRecord, hashFile } from "@vernotprotocol/sdk";
 
 const me = await loadOrCreateIdentity();
 const stamper = new Stamper({ apiUrl: "https://api.vernot.dev", apiKey: process.env.VERNOT_API_KEY!, signerPublicKey: me.publicKey });
@@ -19,14 +19,14 @@ const { bundle, skipped } = await stampRecord({
   v: { identity: me, peers: [] },
   items: [
     { name: "CA1.txt", kind: "transcript", bytes: transcriptText },
-    { name: "CA1.wav", kind: "recording", sha256, size },   // hashed as a stream, never loaded
+    { name: "CA1.wav", kind: "recording", ...(await hashFile("CA1.wav")) },   // hashed as a stream, never loaded
   ],
   scope: "everything", subject: "call CA1", stamper,
 });
 // Save bundle (JSON) next to the files. It holds names and hashes, never content.
 
 // Later, when a customer disputes the call:
-const report = await verifyRecord(bundle, { "CA1.txt": transcriptText, "CA1.wav": { sha256, size } }, [publicRecord(me)]);
+const report = await verifyRecord(bundle, { "CA1.txt": transcriptText, "CA1.wav": await hashFile("CA1.wav") }, [publicRecord(me)]);
 // report.ok, report.items[i].ok per file, report.stampedAt when you pass receipts settings`;
 
 const PY = `from vernot import Vernot, Stamper, load_or_create_identity, public_record, stamp_record, verify_record, hash_file
@@ -39,6 +39,7 @@ res = stamp_record(Vernot(me, []), [
 report = verify_record(res.bundle, {"CA1.txt": transcript_text, "CA1.wav": hash_file("CA1.wav")}, [public_record(me)])`;
 
 const CLI = `# one bundle, one receipt (VERNOT_API_KEY set; --no-stamp only signs)
+# kinds come from the extensions (.wav recording, .txt transcript); --kind sets one kind for every file
 vernot stamp CA1.wav CA1.txt --subject "call CA1" --out CA1.record.json
 
 # check it later, offline, against the files you kept
@@ -102,6 +103,7 @@ ${pre(LINK)}
 <li>It proves these exact bytes existed when VERNOT Cloud first saw the stamp, signed by your key, and are unchanged since.</li>
 <li>It does not prove a transcript matches the audio, that speech-to-text was right, or that nothing unrecorded was said.</li>
 <li>Stamp at capture time. A file stamped a week later is only shown to have existed a week later.</li>
+<li>The hashes are plain SHA-256, so a short or predictable file (a yes/no, a PIN) can be checked against a guess by anyone who holds the bundle. Share the bundle only with people who may learn such a file's content.</li>
 <li>Keep the files. A bundle holds hashes, so a check needs the same bytes back. Keeping recordings, and recording consent (some places need every party to agree), are your responsibility.</li>
 <li>Blind stamps need an ML-DSA-44 key signing binary wires. A composite key can stamp with <code>blind: false</code>, and VERNOT Cloud then sees the file names and hashes, never the files.</li>
 </ul>

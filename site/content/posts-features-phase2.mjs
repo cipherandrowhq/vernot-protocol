@@ -100,7 +100,7 @@ ${LIMITS}`,
 <p>"Post-quantum signed messages" is abstract. A truck that does not leave because its handoff was edited is not. The scenes are built so a security lead and an operations lead can watch the same thing and agree on what happened.</p>
 
 <h2>Where to find it</h2>
-<p>Live view is in the <a href="${SITE.cloud}/">VERNOT Cloud</a> dashboard${SITE.cloudOpen ? "" : `, which opens ${SITE.cloudOpens}`}. The same checks run on this site in the <a href="/checker.html">checker</a> today. Examples for each industry are on <a href="/industries.html">Examples by industry</a>.</p>
+<p>Live view is in the <a href="${SITE.cloud}/">VERNOT Cloud</a> dashboard${SITE.cloudOpen ? "" : `, which opens ${SITE.cloudOpens}`}. The same checks run on this site in the <a href="/verify.html">checker</a> today. Examples for each industry are on <a href="/industries.html">Examples by industry</a>.</p>
 ${LIMITS}`,
 },
 {

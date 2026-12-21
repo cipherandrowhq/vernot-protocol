@@ -13,7 +13,7 @@ from .stamp import STAMP_MANY_MAX, JsonFileStampStore, MemoryStampStore, QueuedS
 from .batch_stream import stream_stamp_wires
 from .ephemeral import Ephemeral, ephemeral_stamper
 from .trail import Trail, TrailReport, check_value_digest, load_trail, redact_trail, verify_trail
-from .record import RecordReport, StampRecordResult, hash_file, resolve_scope, stamp_record, stamp_scope_allows, verify_record
+from .record import RecordReport, StampRecordResult, hash_file, infer_kind, resolve_scope, stamp_record, stamp_scope_allows, verify_record
 from .session import SessionReport, SessionStamper, session_head, verify_session
 from .identity_file import default_identity_path, load_or_create_identity
 from .blind import BLIND_RULE_SET, blind_digest_hex, blind_stamp_request, check_blind_request
@@ -33,7 +33,7 @@ __all__ = [
     "SpiffeCheck", "check_spiffe_caller", "parse_spiffe_id", "OWNER_DOC_PATH", "OwnerCheck", "OwnerDomainChecker",
     "owner_document", "JsonFileStampStore", "MemoryStampStore", "QueuedStamp", "StampOutcome", "Stamper", "register_agent_key",
     "Trail", "TrailReport", "check_value_digest", "load_trail", "redact_trail", "verify_trail",
-    "stamp_record", "verify_record", "hash_file", "resolve_scope", "stamp_scope_allows", "StampRecordResult", "RecordReport",
+    "stamp_record", "verify_record", "hash_file", "infer_kind", "resolve_scope", "stamp_scope_allows", "StampRecordResult", "RecordReport",
     "SessionStamper", "SessionReport", "verify_session", "session_head", "default_identity_path", "load_or_create_identity",
     "BLIND_RULE_SET", "blind_digest_hex", "blind_stamp_request", "check_blind_request",
     "sign_agent_card", "verify_agent_card",
@@ -44,4 +44,4 @@ __all__ = [
     "sign_approval", "verify_approval", "parse_approval", "approval_hash", "action_target", "note_hash",
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
 ]
-__version__ = "0.5.0"
+__version__ = "0.6.0"

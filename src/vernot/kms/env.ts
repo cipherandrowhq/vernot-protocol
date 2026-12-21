@@ -8,6 +8,8 @@ import type { MlDsa44KeySigner } from "./mlDsaSigner";
 export interface KmsEnv {
   /** AWS region of the keys, e.g. "us-east-1". */
   VERNOT_KMS_REGION?: string;
+  /** Optional, comma separated: regions to try when VERNOT_KMS_REGION is down (multi-Region keys only), e.g. "us-west-2". */
+  VERNOT_KMS_FALLBACK_REGIONS?: string;
   /** IAM credentials allowed only kms:Sign (and kms:GetPublicKey) on the Vernot keys. */
   VERNOT_KMS_ACCESS_KEY_ID?: string;
   VERNOT_KMS_SECRET_ACCESS_KEY?: string;
@@ -26,6 +28,7 @@ export function kmsSignerFromEnv(keyId: string | undefined, pinnedPublicKey: Uin
   if (!region || !id || !secret) throw new Error("kms: key id set but VERNOT_KMS_REGION / VERNOT_KMS_ACCESS_KEY_ID / VERNOT_KMS_SECRET_ACCESS_KEY missing");
   return new AwsKmsMlDsa44Signer({
     keyId, region, credentials: { accessKeyId: id, secretAccessKey: secret }, publicKey: pinnedPublicKey,
+    fallbackRegions: (env.VERNOT_KMS_FALLBACK_REGIONS ?? "").split(",").map((r) => r.trim()).filter(Boolean),
     endpoint: env.VERNOT_KMS_ENDPOINT, fetch: fetchImpl,
   });
 }

@@ -9,7 +9,6 @@ import json
 import os
 import time
 
-import pytest
 
 from vernot import create_identity, mldsa44
 from vernot.cli import CliDeps, main
@@ -90,6 +89,7 @@ def test_stamp_stamped_blind_by_default(tmp_path):
     b = json.loads(bundle_path.read_text())
     assert b["stamp"] == {"status": "stamped", "receipt": {"r": 1}}
     assert [i["name"] for i in b["manifest"]["items"]] == ["call.wav", "call.txt"]
+    assert [i["kind"] for i in b["manifest"]["items"]] == ["recording", "transcript"]
     assert b["manifest"]["items"][0]["sha256"] == hashlib.sha256(b"\x01\x02\x03").hexdigest()
     assert len(fake.calls) == 1 and fake.calls[0][1] is True and fake.closed
     assert fake.cfg == ("https://api.vernot.dev", API_KEY)
@@ -213,8 +213,8 @@ def test_verify_record_allow_missing_and_json(tmp_path):
     j = json.loads(out)
     assert code == 0 and list(j) == ["ok", "problems", "signer", "signedAt", "stamped", "items", "feed_checked_at", "warnings"]
     assert j["ok"] is True and j["signer"] == me.key_id and j["stamped"] is False
-    assert j["items"] == [{"name": "a.txt", "kind": "file", "ok": True},
-                          {"name": "b.txt", "kind": "file", "ok": False, "reason": "file not provided"}]
+    assert j["items"] == [{"name": "a.txt", "kind": "transcript", "ok": True},
+                          {"name": "b.txt", "kind": "transcript", "ok": False, "reason": "file not provided"}]
     assert run(["verify", "record", str(b), "--files", str(d)])[0] == 2
     assert run(["verify", "record", str(b), "--files", str(d), "--trust", str(tmp_path / "none.json")])[0] == 2
 
@@ -360,3 +360,9 @@ def test_usage_lists_the_new_commands():
     assert code == 2
     for line in ["vernot stamp <file>...", "vernot verify record <bundle.json>", "vernot snapshot pull --trust <trust.json>"]:
         assert line in err
+
+
+def test_infer_kind_from_extension():
+    from vernot import infer_kind
+    assert [infer_kind(n) for n in ["a.WAV", "a.mp3", "a.txt", "a.vtt", "a.eml", "a.pdf", "noext"]] == \
+        ["recording", "recording", "transcript", "transcript", "message", "file", "file"]

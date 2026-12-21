@@ -114,6 +114,11 @@ export interface CheckpointWatch {
 export interface StampConfig {
   /** Full stamp endpoint, e.g. https://<vernot cloud>/v1/stamp. */
   url: string;
+  /**
+   * The same endpoint on a second domain and DNS provider (docs/vernot/STANDBY.md). Tried when `url` does not answer
+   * (network error, timeout, 502/503/504); a working fallback stays first for 60 s. Same https rule as `url`.
+   */
+  fallbackUrl?: string;
   /** VERNOT Cloud API key, sent as x-api-key. */
   apiKey: string;
   mode?: StampMode;
@@ -213,6 +218,11 @@ export class GatewayStamper {
     if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) {
       throw new Error("gateway: stamp.url must be https (http only for localhost)");
     }
+    if (cfg.fallbackUrl) {
+      let f: URL;
+      try { f = new URL(cfg.fallbackUrl); } catch { throw new Error("gateway: stamp.fallbackUrl is not a URL"); }
+      if (f.protocol !== "https:" && !(f.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(f.hostname))) throw new Error("gateway: stamp.fallbackUrl must be https (http only for localhost)");
+    }
     if (!cfg.apiKey) throw new Error("gateway: stamp.apiKey is not set");
     if (cfg.mode && cfg.mode !== "best_effort" && cfg.mode !== "required") throw new Error("gateway: stamp.mode must be best_effort or required");
     this.mode = cfg.mode ?? "best_effort";
@@ -300,16 +310,37 @@ export class GatewayStamper {
     return this.finish({ ...base, status: "queued", reason: last.reason, at: this.nowIso() });
   }
 
+  private stickyUntil = 0;
+
+  /** One POST to `url`, then to `fallbackUrl` if the first did not answer. The first failure is what is returned when both fail. */
+  private async post(send: Uint8Array, idem?: string, route?: string): Promise<Response> {
+    const bases = this.cfg.fallbackUrl ? (this.nowMs() < this.stickyUntil ? [this.cfg.fallbackUrl, this.cfg.url] : [this.cfg.url, this.cfg.fallbackUrl]) : [this.cfg.url];
+    let first: { res?: Response; err?: unknown } | null = null;
+    for (const [i, url] of bases.entries()) {
+      try {
+        const res = await this.doFetch(url, {
+          method: "POST", body: send,
+          headers: { "content-type": "application/octet-stream", "x-api-key": this.cfg.apiKey, ...(idem ? { "idempotency-key": idem } : {}), ...(route ? { "vernot-route": route } : {}) },
+          signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 10_000),
+        });
+        if (res.status !== 502 && res.status !== 503 && res.status !== 504) {
+          if (url === this.cfg.fallbackUrl && i > 0) this.stickyUntil = this.nowMs() + 60_000;
+          else if (url === this.cfg.url) this.stickyUntil = 0;
+          return res;
+        }
+        first ??= { res };
+      } catch (err) { first ??= { err }; }
+    }
+    if (first?.res) return first.res;
+    throw first?.err ?? new Error("no address");
+  }
+
   /** One POST. "retry" only for a network error, a timeout, 429 or 5xx: anything else is final. */
   private async attempt(send: Uint8Array, expect: string, idem?: string, route?: string): Promise<Attempt> {
     if (this.halted) return { kind: "failed", reason: "split_view_detected" };
     let res: Response;
     try {
-      res = await this.doFetch(this.cfg.url, {
-        method: "POST", body: send,
-        headers: { "content-type": "application/octet-stream", "x-api-key": this.cfg.apiKey, ...(idem ? { "idempotency-key": idem } : {}), ...(route ? { "vernot-route": route } : {}) },
-        signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 10_000),
-      });
+      res = await this.post(send, idem, route);
     } catch { return { kind: "retry", reason: "stamp_unreachable" }; }
     let body: { stamped?: boolean; receipt?: Receipt; reject_reason?: string; error?: string } = {};
     try { body = (await res.json()) as typeof body; } catch { /* handled below */ }

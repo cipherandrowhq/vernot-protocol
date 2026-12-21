@@ -1,4 +1,4 @@
-// Drives checker.html. Verification itself is VernotChecker (assets/checker.js); this file only reads input and renders.
+// Drives verify.html. Verification itself is VernotChecker (assets/checker.js); this file only reads input and renders.
 (() => {
   const C = window.VernotChecker;
   const $ = id => document.getElementById(id);
@@ -175,7 +175,10 @@
       body.append(d);
     }
 
+    body.querySelectorAll(".ck-panel,.ck-check").forEach((n, i) => n.style.setProperty("--i", i % 12));
     out.hidden = false;
+    out.classList.remove("is-in"); void out.offsetWidth; out.classList.add("is-in");
+    startPanel(r.verdict === "valid");
     live.textContent = `${KICKER[r.verdict] || ""}. ${r.headline}. ${r.summary}`;
     if (focus) {
       out.focus({ preventScroll: true });
@@ -184,6 +187,31 @@
       const top = out.getBoundingClientRect().top + scrollY - (head && /sticky|fixed/.test(getComputedStyle(head).position) ? Math.max(0, head.getBoundingClientRect().bottom) : 0) - 12;
       scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
+  }
+
+  // After a valid result: point a developer at the free open kit. Built here, not in the page, so the
+  // translated copies of verify.html stay valid. Not shown for failed, unsigned or review results.
+  function startPanel(show) {
+    let p = $("ck-start");
+    if (!show) { if (p) p.hidden = true; return; }
+    if (!p) {
+      p = el("section", "ck-start");
+      p.id = "ck-start";
+      p.setAttribute("aria-labelledby", "ck-start-h");
+      const h = el("h3", null, "Want your own agents to do this?");
+      h.id = "ck-start-h";
+      const cmd = "npx create-vernot-app my-agent";
+      const row = el("div", "ck-start-cmd");
+      row.append(el("code", null, cmd), copyBtn(cmd, "command"));
+      const links = el("p", "ck-start-links");
+      const a1 = el("a", "btn", "Quickstart, 5 steps"); a1.href = "/quickstart.html";
+      const a2 = el("a", "btn ghost", "Read the spec"); a2.href = "/spec.html";
+      links.append(a1, a2);
+      p.append(h, el("p", null, "Sign what your agent does, in about two minutes. The open kit is free and needs no account. Anyone can check the result here or offline."), row, links);
+      out.append(p);
+    }
+    p.hidden = false;
+    p.classList.remove("is-in"); void p.offsetWidth; p.classList.add("is-in");
   }
 
   function showError(msg) {
@@ -270,7 +298,7 @@
     setTimeout(() => (b.textContent = "Copy result"), 1600);
   });
 
-  // A link like checker.html#m=<base64url> checks that message on load (it stays in the address bar, never sent to a server).
+  // A link like verify.html#m=<base64url> checks that message on load (it stays in the address bar, never sent to a server).
   const m = new URLSearchParams(location.hash.slice(1)).get("m");
   if (m) { input.value = m; run(undefined, { focus: false, source: "link" }); }
 })();

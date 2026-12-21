@@ -74,6 +74,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev,slh]" build twine
+      - name: Lint (syntax errors and pyflakes)
+        run: ruff check .
       - run: pytest
       - run: python -m build
       - run: twine check --strict dist/*

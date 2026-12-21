@@ -6,14 +6,15 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.env.LAUNCH ??= "1";
 process.env.LAUNCH_FEATURES ??= "1";
-// The live build has launch features off, so a translation may be made from that English instead.
+// The live build has launch features off and VERNOT Cloud open (CLOUD_OPEN=1 since 20 Dec 2026), so a
+// translation may be made from that English instead.
 // Each translation is checked against the English whose fingerprint it carries.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const LIVE = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
   const { POSTS } = await import(${JSON.stringify(root + "content/posts.mjs")});
   const { PAGES } = await import(${JSON.stringify(root + "content/pages.mjs")});
   console.log(JSON.stringify({ posts: POSTS, pages: PAGES }));
-`], { env: { ...process.env, LAUNCH: "1", LAUNCH_FEATURES: "" }, encoding: "utf8", maxBuffer: 1 << 28 }));
+`], { env: { ...process.env, LAUNCH: "1", LAUNCH_FEATURES: "", CLOUD_OPEN: "1", CLOUD_API_LIVE: "1", CLOUD_PAGES: "1" }, encoding: "utf8", maxBuffer: 1 << 28 }));
 const { POSTS } = await import("../content/posts.mjs");
 const { LANGS } = await import("../i18n/langs.mjs");
 const { UI_EN } = await import("../i18n/ui.mjs");

@@ -76,8 +76,8 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
 
 <h2>How each platform plugs in</h2>
 <div class="scroll"><table><thead><tr><th scope="col">Platform</th><th scope="col">Hook</th><th scope="col">Call ends on</th></tr></thead><tbody>
-<tr><td>Vapi</td><td><code>vapiHandler(hub)</code> on your server URL</td><td><code>end-of-call-report</code></td></tr>
-<tr><td>Retell</td><td><code>retellFunction(hub)</code> as the custom function, <code>retellWebhook(hub)</code> as the agent webhook</td><td><code>call_ended</code></td></tr>
+<tr><td>Vapi</td><td><code>vapiHandler(hub, { verify })</code> on your server URL</td><td><code>end-of-call-report</code></td></tr>
+<tr><td>Retell</td><td><code>retellFunction(hub, { verify })</code> as the custom function, <code>retellWebhook(hub, { verify })</code> as the agent webhook</td><td><code>call_ended</code></td></tr>
 <tr><td>Deepgram Voice Agent</td><td><code>deepgramSession(hub, id).handle(msg)</code> for each socket message</td><td><code>session.end()</code></td></tr>
 <tr><td>ElevenLabs Agents</td><td><code>elevenLabsClientTools(hub, id)</code> or a webhook tool</td><td>your call to <code>hub.end(id)</code></td></tr>
 </tbody></table></div>
@@ -88,12 +88,67 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
 <h2>Honest limits</h2>
 <ul>
 <li>Not run against a live agent on any of the four platforms. Each handler follows that platform's documentation as read on 14 December 2026.</li>
-<li>Retell and Vapi sign or authenticate their requests in ways you configure, so pass a <code>verify</code> function. Retell signs the raw body.</li>
+<li>Retell and Vapi sign or authenticate their requests in ways you configure, so a <code>verify</code> function is required: building a handler without one throws, and a request that fails it gets 401. Retell signs the raw body.</li>
 <li>ElevenLabs warns that client tools can be seen and changed by the user. For them the trail is a record, not a control.</li>
 <li>A trail shows what your server was asked and what it answered. It does not show what the caller said, and it does not prove a tool's answer was true.</li>
 <li>The package is private for now. It borrows the record page from the Twilio plug-in, and the two will share a core package before either is published.</li>
 </ul>
 <p>All integrations in one place: <a href="/integrations.html">Integrations</a>.</p>
+<p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
+},
+{
+  slug: "signed-chat-agent-conversations-customer-support",
+  title: "A signed record of every support chat: what the agent was given, and what it said",
+  seoTitle: "Sign chatbot and support agent conversations: inputs, answers, redactable | VERNOT",
+  description: "Sign each turn of a chat or support agent with ML-DSA-44: the customer's message, retrieved documents, tool results and the answer, in one redactable trail. Vercel AI SDK and help desk webhooks.",
+  summary: "When a customer says the bot promised something, you can show what it was given and what it answered, and show it without showing the rest of the chat.",
+  date: d,
+  tldr: `<p>A support bot tells a customer something, and later the customer, a regulator or your own team asks what it said and why. The new <code>@vernotprotocol/chat</code> kit signs one hash-chained trail per conversation. Before each model call it signs what the agent is given: the customer's message, the system prompt's hash, retrieved documents with their source and hash, fetched pages and tool results. Then it signs the answer. Redactable: a copy with no text still verifies, and one turn can be shown on its own. It is a private draft and has not been run against a live model or help desk.</p>`,
+  faq: [
+    ["Does this prove the answer was right?", "No. It proves what was sent to the model and what came back, in order, and that none of it was edited, dropped or reordered afterwards. A wrong answer stays wrong; you can now show exactly what produced it."],
+    ["Is the time in a record trustworthy?", "The time inside a record is the agent's own clock. A Vernot Cloud receipt, from stamping, gives a time a third party witnessed. By default the kit stamps the first and the closing record, so two receipts cover the conversation."],
+    ["Do I have to keep customer text and retrieved documents?", "No. Customer messages and tool results are kept in the record by default, retrieved documents and web pages are kept as source, SHA-256 and size only, and the system prompt is only hashed. You choose which kinds keep their text. A copy without any text still verifies."],
+    ["Can I show one message to a customer or regulator without the rest of the chat?", "Yes. discloseTurns keeps the text of the records you name and removes it from the others, and the copy still verifies. The hidden records still show who spoke, when, and which model."],
+    ["Which platforms does it work with?", "The Vercel AI SDK through a language model middleware, tested with the real ai package's mock models. For help desks such as Intercom or Zendesk there is a webhook handler where you supply the parsing and signature check for the platform's payload. It has not been run against a live model, Intercom or Zendesk."],
+  ],
+  body: `
+<h2>What gets signed</h2>
+<p>Per model call, two records. The first is signed <em>before</em> the model answers and holds everything it was given. The second is the answer, paired to the first. Messages from people outside the model loop (the customer, a human agent who takes over) are signed as they arrive.</p>
+<div class="scroll"><table><thead><tr><th scope="col">What the agent was given</th><th scope="col">What the record holds</th></tr></thead><tbody>
+<tr><td>Customer message</td><td>Text (kept by default), SHA-256, size</td></tr>
+<tr><td>System prompt</td><td>SHA-256 only. The text is never signed.</td></tr>
+<tr><td>Retrieved documents (RAG chunks)</td><td>Source, SHA-256, size; text only if you choose</td></tr>
+<tr><td>Web pages it fetched</td><td>URL, SHA-256, size; text only if you choose</td></tr>
+<tr><td>Tool results</td><td>Tool name, SHA-256, size, text (kept by default)</td></tr>
+</tbody></table></div>
+<p>The model's provider and name, and the hash of the full prompt, are signed in the clear on every record, so even a copy with all text removed shows which model answered what it was given.</p>
+
+<h2>Vercel AI SDK</h2>
+<pre><code>const chat = new ChatRecorder({ agent, conversationId: "conv-1042", model: { provider: "anthropic", model: "claude-sonnet-5-5" } });
+const model = wrapLanguageModel({ model: anthropic("claude-sonnet-5-5"), middleware: vernotChat(chat) });
+chat.attach({ kind: "document", source: "kb/returns-2", text });   // goes into the next model call's record
+const { text } = await generateText({ model, system, prompt });
+const { report, records } = await chat.end();                       // seal and check</code></pre>
+<p>The middleware never changes the request or the response. If signing fails the model call goes ahead and you are told through <code>onError</code>. Streaming is recorded when the stream ends. A model error is signed as that turn's answer and rethrown.</p>
+
+<h2>Help desk webhooks</h2>
+<p>For Intercom, Zendesk and similar, <code>chatWebhook</code> signs each customer and human agent message as the platform sends it, keeps one trail per conversation in your store, ignores repeat deliveries, and seals the conversation when you tell it the conversation closed. You write the parser that checks the platform's request signature and maps its payload, because the payload is the platform's, not ours.</p>
+
+<h2>Check it, redact it, show one turn</h2>
+<ul>
+<li><code>verifyConversation</code> checks every signature, the chain, the pairing of inputs to answers, and that the conversation was sealed.</li>
+<li>An edited answer, a removed turn or a cut-off end each fail the check. The tests cover all three.</li>
+<li><code>redactConversation</code> removes all text and still verifies. <code>discloseTurns</code> keeps text for the records you name.</li>
+</ul>
+
+<h2>Honest limits</h2>
+<ul>
+<li>Only what you hand to the kit is signed. Retrieval you do not attach, anything the model fetches on its own, and what the customer saw on screen are not in it.</li>
+<li>Stamping a record later proves only that it existed then.</li>
+<li>Not run against a live model, Intercom or Zendesk. The webhook example payload is illustrative.</li>
+<li>Voice calls are a separate kit and do not record the audio. The kit signs and stamps; it does not hold, approve or block anything. The package is private for now.</li>
+</ul>
+<p>Source: <a href="${REPO}">the open repository</a>, <code>kit/vernot-chat</code>. All integrations: <a href="/integrations.html">Integrations</a>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
 },
 ];

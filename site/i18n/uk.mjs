@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "Перейти до вмісту", search: "Пошук", searchDocs: "Пошук у документації", menu: "Меню",
     preview: "Закритий попередній перегляд, не опубліковано.", home: "Головна", blog: "Блог",
-    quickstart: "Швидкий старт", spec: "Специфікація", checker: "Перевірка", extensions: "Розширення", help: "Допомога", pricing: "Ціни",
+    signIn: "Увійти",
+    quickstart: "Швидкий старт", spec: "Специфікація", checker: "Перевірити", extensions: "Розширення", help: "Допомога", pricing: "Ціни",
     cta: "Список очікування VERNOT Cloud", ctaOpen: "Отримати VERNOT Cloud",
     footAbout: "Verified Notation, вимовляється ver·NOH: відкритий протокол для квантово безпечного обміну повідомленнями між ШІ-агентами.",
     footStewarded: "Автор і куратор:",

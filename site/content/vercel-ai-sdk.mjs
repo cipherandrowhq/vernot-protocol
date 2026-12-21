@@ -1,5 +1,5 @@
 // Vercel AI SDK guide: vernotTools from @vernotprotocol/sdk (src/vernot/wrap/vercelAi.ts).
-// The example was run against ai 7.1.4 and @vernotprotocol/sdk 0.2.0 with a mock model (generateText and
+// The example was run against ai 7.1.15 and @vernotprotocol/sdk 0.5.0 with a mock model (generateText and
 // streamText): 3 records, verifyTrail ok; the page code itself was rerun with a mock model. Say only what the wrapper does.
 import { SITE } from "./site.mjs";
 
@@ -83,7 +83,7 @@ export const vercelAiSdk = {
   body: `
 <h1>VERNOT for the Vercel AI SDK</h1>
 <p class="lede">Keep a record of what your agent did that nobody can quietly change. <code>vernotTools</code> wraps the tools you pass to <code>generateText</code> or <code>streamText</code>: each call is signed with the agent's ML-DSA-44 key (NIST FIPS 204) before the tool runs, and each result after it. Every record carries the hash of the one before, so anyone with the agent's public key can check the run offline.</p>
-<p class="small">AI SDK 5 and later. Tested with <code>ai</code> 7.1 and <code>@vernotprotocol/sdk</code> 0.2.0. Signing needs no account and no API key; your model provider needs its usual key.</p>
+<p class="small">AI SDK 5 and later. Tested with <code>ai</code> 7.1.15 and <code>@vernotprotocol/sdk</code> 0.5.0, with a scripted model. Signing needs no account and no API key; your model provider needs its usual key.</p>
 <h2 id="install">Install</h2>
 ${pre("npm install @vernotprotocol/sdk ai @ai-sdk/openai zod")}
 <h2 id="use">Use</h2>

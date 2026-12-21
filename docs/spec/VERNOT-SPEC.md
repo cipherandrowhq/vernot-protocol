@@ -1828,7 +1828,24 @@ name matching `[a-z][a-z0-9_.]{0,63}` and each value a string, finite number,
 boolean or null, and it is signed with the rest of the
 statement. Its members are defined by later versions or registered rule sets
 (Section 18.3); a verifier MUST ignore members it does not know and MUST reject
-any other member not listed above. `recipient_key_id` is the NQ version 2 or 3 `to` or
+any other member not listed above.
+
+An attester that enforces an account's stamp rules (a signer allowlist, a recipient
+allowlist, allowed formats, a size limit, allowed hours) MAY sign these members, which
+are the only `vernot.` names `ext` defines so far:
+
+| Member | Value |
+| --- | --- |
+| `vernot.policy_sha256` | Lower-case hex SHA-256 of the UTF-8 JCS form of `{"v":1,"rules":R}`, where R holds the set rules, omits unset ones and lists every array sorted. |
+| `vernot.policy_v` | The number 1, the version of that form. |
+
+They say which rules the attester states it applied to this stamp. A reader who holds
+the rules MAY check the hash and re-run the rules that need only the wire and
+`attested_at` (a clock rule is judged at `attested_at`, allowing the attester clock skew);
+a rate rule cannot be re-run from a receipt. The hash covers the rules, not what the
+stamped message means. A receipt without the members says nothing about rules. A log
+that asked its attester for these members MUST refuse an attestation that carries
+others, or none. `recipient_key_id` is the NQ version 2 or 3 `to` or
 the BQE suite `0x03` or `0x04` recipient key ID, and null for formats without
 one. A log that attests signed formats MUST accept NQ version 3 and suite
 `0x04` from a key whose record lists them (Section 8.4), and check them with
@@ -3830,7 +3847,7 @@ This section follows [RFC7942] and will be removed before publication.
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.5.0.
+  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.6.0.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
   18). Internal review and several rounds of blind review; no independent
   audit yet. Witness cosigning was tested against a running `litewitness`
@@ -3848,7 +3865,7 @@ This section follows [RFC7942] and will be removed before publication.
   VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the `slh` extra), SJ1, the JSON envelope, the replay store,
   the MCP and A2A bindings (including streaming), BQE suites `0x03` and
   `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.5.0.
+  provenance and human approvals. Published as PyPI `vernot` 0.6.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
@@ -3942,7 +3959,7 @@ described.
 | --- | --- | --- |
 | Metadata keys (Section 7.4) | Every literal key that starts with `vernot.` | Preserves and verifies it like any key, and MAY ignore its meaning |
 | Message type codes (Section 5.1) | `0x40`–`0x4F`, for protocol messages | Rejects with `unknown_type` |
-| Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.` | Ignores it |
+| Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.`, except `vernot.policy_sha256` and `vernot.policy_v` (defined in 10.4) | Ignores it |
 | Key record fields (Section 12.2) | Every field that starts with `vernot_` | Ignores it |
 
 The reference operator's agent controls (a closed product built on this

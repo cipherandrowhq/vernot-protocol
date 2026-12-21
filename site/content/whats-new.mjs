@@ -63,16 +63,28 @@ const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`)
 
 export const whatsNew = {
   path: "whats-new.html",
-  title: "What's new in VERNOT: 0.4.0, 0.3.0 and 0.2.0",
-  description: "VERNOT 0.4.0 adds record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
+  title: "What's new in VERNOT: 0.5.0, 0.4.0, 0.3.0 and 0.2.0",
+  description: "VERNOT 0.5.0 adds grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is 0.4.0. Below it are 0.3.0 and the 0.2.0 features: proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-<h2>Latest: 0.4.0 (17 December 2026)</h2>
-<p>0.4.0 is on npm and PyPI. It changes no wire format, signing context or error code, and receipts made with 0.3.x verify unchanged. It adds:</p>
+<p class="lede">The latest release is 0.5.0. Below it are 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+<h2>Latest: 0.5.0 (December 2026)</h2>
+<p>0.5.0 is on npm and PyPI. It changes no wire format, signing context or error code that existed before, and receipts and grants made with 0.4.x verify unchanged. A 0.4.x receiver refuses the new grant caveats instead of ignoring them. It adds:</p>
+<ul>
+<li><b>Revoke a delegation grant.</b> The issuer signs a revocation; VERNOT Cloud records it and answers signed status lookups, and a receiver refuses a revoked grant. Another key of the same owner can revoke too. Open and never charged.</li>
+<li><b>Use limits on grants.</b> <code>once</code> and <code>budget</code> caveats, judged against a receiver ledger.</li>
+<li><b>Signed acceptance.</b> Sign that you accepted or rejected the exact wire you received.</li>
+<li><b>Run your own key registry</b> and revocation feed, with a <code>vernot registry</code> command.</li>
+<li><b>Per agent tokens</b> in the open gateway.</li>
+<li><b><code>create-vernot-app --cloud</code></b> signs in to VERNOT Cloud and saves the API key outside the project, so an agent can set it up.</li>
+<li><b>Twilio approvals</b> by passkey or one time code (Python and TypeScript).</li>
+</ul>
+<p>Every VERNOT Cloud API error now uses the RFC 9457 problem shape. Full list: <a href="https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md">the changelog</a>.</p>
+<h2>Previous release: 0.4.0 (17 December 2026)</h2>
+<p>0.4.0 was on npm and PyPI from 17 December. It changes no wire format, signing context or error code, and receipts made with 0.3.x verify unchanged. It adds:</p>
 <ul>
 <li><b>Stamp any record.</b> One signed bundle of file names, sizes and hashes, stamped blind as one stamp: <a href="/records.html">stamp any record</a>.</li>
 <li><b>OpenTelemetry links and Claude API tool runs.</b> Trace ids inside the signed message, receipt ids on the span: <a href="/claude-opentelemetry.html">Claude and OpenTelemetry</a>.</li>

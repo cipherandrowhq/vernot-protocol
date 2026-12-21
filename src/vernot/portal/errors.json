@@ -230,6 +230,66 @@
   "next": "Wait the seconds in Retry-After, then try again.",
   "retry": true
  },
+ "fleet_unknown": {
+  "status": 403,
+  "title": "Unknown fleet",
+  "next": "Make a new API key for a fleet that exists on the account (dashboard, Fleets), or use a key without a fleet.",
+  "retry": false
+ },
+ "fleet_retired": {
+  "status": 403,
+  "title": "Fleet retired",
+  "next": "Make a key for a live fleet. Receipts already stamped stay readable.",
+  "retry": false
+ },
+ "fleet_exists": {
+  "status": 409,
+  "title": "Fleet already exists",
+  "next": "Pick another id or name.",
+  "retry": false
+ },
+ "fleet_limit": {
+  "status": 409,
+  "title": "Fleet limit reached",
+  "next": "Ask for a higher limit: POST /api/vernot/account/limit-requests.",
+  "retry": false
+ },
+ "fleets_not_enabled": {
+  "status": 403,
+  "title": "Fleets are off for this account",
+  "next": "Ask for a higher limit with max_fleets: POST /api/vernot/account/limit-requests. Staff decide.",
+  "retry": false
+ },
+ "sharding_off": {
+  "status": 409,
+  "title": "Receipt log shards are not on",
+  "next": "Fleets need receipt log shards. Write to support@vernot.dev.",
+  "retry": false
+ },
+ "bad_fleet": {
+  "status": 400,
+  "title": "Fleet details not accepted",
+  "next": "Send a name up to 60 characters and, if you set one, an id of lowercase letters, digits and hyphens.",
+  "retry": false
+ },
+ "bad_limit": {
+  "status": 400,
+  "title": "Limit not accepted",
+  "next": "stamps_per_minute is 1 to 60000; max_fleets is 1 to 12.",
+  "retry": false
+ },
+ "reason_required": {
+  "status": 400,
+  "title": "Say why",
+  "next": "Add a reason: what the agents do and the traffic you expect.",
+  "retry": false
+ },
+ "too_many_requests": {
+  "status": 429,
+  "title": "Too many open requests",
+  "next": "Wait for the open requests to be decided, or withdraw some in the dashboard.",
+  "retry": false
+ },
  "stamp_rate_limited": {
   "status": 429,
   "title": "Too many stamps a minute",

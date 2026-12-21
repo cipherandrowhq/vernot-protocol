@@ -1,23 +1,23 @@
 {
- "src": "0e966d9d6823",
- "title": "Živý náhled: sledujte, jak je odmítnuta padělaná zpráva ve vašem oboru",
- "seoTitle": "Podepsané zprávy AI agentů kontrolované živě: padělané, upravené a opakované zprávy odmítnuty",
- "description": "Živý náhled v dashboardu VERNOT Cloud přehraje podepsanou zprávu ve scéně pro váš obor: robotika, doprava, finance, pojištění nebo krypto. Padělejte, měňte nebo opakujte ji a sledujte, jak ji skutečné kontroly odmítnou.",
- "summary": "Robotické rameno, brána, převod, pojistná událost a peněženka, každé se pohne jen na zprávu, která projde skutečnými kontrolami ML-DSA.",
- "tldr": "<p>Živý náhled (Live view) je stránka v dashboardu VERNOT Cloud. Vyberte svůj obor a podepsaná zpráva se přehraje ve scéně: robotické rameno přenese přepravku, náklad je uvolněn dopravci, proběhne převod z treasury, pojistná událost je označena jako zaplacená, tokeny opouštějí studený trezor. Pak zkuste scénu rozbít: padělejte podpis, změňte zprávu cestou nebo opakujte tu poslední. Každá zpráva je skutečně podepsána pomocí ML-DSA-44 a skutečně zkontrolována ve vašem prohlížeči a scéna ukazuje jen to, co kontroly rozhodly.</p>",
- "body": "\n<h2>Čtyři tlačítka v každé scéně</h2>\n<ul>\n<li><b>Odeslat podepsanou zprávu.</b> Kontroly projdou a scéna jedná.</li>\n<li><b>Padělat podpis.</b> Odmítnuto: podpis nesouhlasí.</li>\n<li><b>Změnit ji cestou.</b> Odmítnuto: jediný změněný bajt podpis rozbije.</li>\n<li><b>Opakovat poslední.</b> Odmítnuto: příjemce už toto id zprávy viděl.</li>\n</ul>\n\n<h2>Proč to ukazovat takto</h2>\n<p>„Postkvantově podepsané zprávy“ jsou abstraktní. Kamion, který neodjede, protože jeho předávací dokument byl upraven, abstraktní není. Scény jsou postavené tak, aby se bezpečnostní vedoucí a provozní vedoucí mohli dívat na totéž a shodnout se na tom, co se stalo.</p>\n\n<h2>Kde to najdete</h2>\n<p>Živý náhled je v dashboardu <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, který se otevírá v Q1 2027. Stejné kontroly dnes běží na tomto webu v <a href=\"/checker.html\">ověřovači</a>. Příklady pro jednotlivé obory jsou na stránce <a href=\"/industries.html\">Příklady podle odvětví</a>.</p>\n<p class=\"small\">VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Podepisuje pomocí ML-DSA-44.</p>",
- "faq": [
-  [
-   "Je Živý náhled simulace?",
-   "Scény jsou ilustrace; kryptografie je skutečná. Každá zpráva je podepsána pomocí ML-DSA-44 a zkontrolována v prohlížeči stejným ověřovačem jako veřejný web. Inspektor uvádí skutečné výsledky kontrol."
-  ],
-  [
-   "Mohu tam zkontrolovat zprávy vlastního agenta?",
-   "Ano. Vložte zprávu, kterou váš agent podepsal, do kontrolního pole a projde stejnými kontrolami."
-  ],
-  [
-   "Pro které obory jsou scény?",
-   "Robotika, doprava, finance, pojištění a krypto, a navíc prostý podnos přijato či odmítnuto pro jakékoli jiné agenty."
+  "src": "a0de7776737b",
+  "title": "Živý náhled: sledujte, jak je odmítnuta padělaná zpráva ve vašem oboru",
+  "seoTitle": "Podepsané zprávy AI agentů kontrolované živě: padělané, upravené a opakované zprávy odmítnuty",
+  "description": "Živý náhled v dashboardu VERNOT Cloud přehraje podepsanou zprávu ve scéně pro váš obor: robotika, doprava, finance, pojištění nebo krypto. Padělejte, měňte nebo opakujte ji a sledujte, jak ji skutečné kontroly odmítnou.",
+  "summary": "Robotické rameno, brána, převod, pojistná událost a peněženka, každé se pohne jen na zprávu, která projde skutečnými kontrolami ML-DSA.",
+  "tldr": "<p>Živý náhled (Live view) je stránka v dashboardu VERNOT Cloud. Vyberte svůj obor a podepsaná zpráva se přehraje ve scéně: robotické rameno přenese přepravku, náklad je uvolněn dopravci, proběhne převod z treasury, pojistná událost je označena jako zaplacená, tokeny opouštějí studený trezor. Pak zkuste scénu rozbít: padělejte podpis, změňte zprávu cestou nebo opakujte tu poslední. Každá zpráva je skutečně podepsána pomocí ML-DSA-44 a skutečně zkontrolována ve vašem prohlížeči a scéna ukazuje jen to, co kontroly rozhodly.</p>",
+  "body": "\n<h2>Čtyři tlačítka v každé scéně</h2>\n<ul>\n<li><b>Odeslat podepsanou zprávu.</b> Kontroly projdou a scéna jedná.</li>\n<li><b>Padělat podpis.</b> Odmítnuto: podpis nesouhlasí.</li>\n<li><b>Změnit ji cestou.</b> Odmítnuto: jediný změněný bajt podpis rozbije.</li>\n<li><b>Opakovat poslední.</b> Odmítnuto: příjemce už toto id zprávy viděl.</li>\n</ul>\n\n<h2>Proč to ukazovat takto</h2>\n<p>„Postkvantově podepsané zprávy“ jsou abstraktní. Kamion, který neodjede, protože jeho předávací dokument byl upraven, abstraktní není. Scény jsou postavené tak, aby se bezpečnostní vedoucí a provozní vedoucí mohli dívat na totéž a shodnout se na tom, co se stalo.</p>\n\n<h2>Kde to najdete</h2>\n<p>Živý náhled je v dashboardu <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Stejné kontroly běží na tomto webu v <a href=\"/verify.html\">ověřovači</a>. Příklady pro jednotlivé obory jsou na stránce <a href=\"/industries.html\">Příklady podle odvětví</a>.</p>\n<p class=\"small\">VERNOT zatím nemá verzi 1.0 a prošel pouze interními kontrolami, bez externího auditu. Podepisuje pomocí ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Je Živý náhled simulace?",
+      "Scény jsou ilustrace; kryptografie je skutečná. Každá zpráva je podepsána pomocí ML-DSA-44 a zkontrolována v prohlížeči stejným ověřovačem jako veřejný web. Inspektor uvádí skutečné výsledky kontrol."
+    ],
+    [
+      "Mohu tam zkontrolovat zprávy vlastního agenta?",
+      "Ano. Vložte zprávu, kterou váš agent podepsal, do kontrolního pole a projde stejnými kontrolami."
+    ],
+    [
+      "Pro které obory jsou scény?",
+      "Robotika, doprava, finance, pojištění a krypto, a navíc prostý podnos přijato či odmítnuto pro jakékoli jiné agenty."
+    ]
   ]
- ]
 }

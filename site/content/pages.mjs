@@ -16,6 +16,9 @@ import { webhooks } from "./webhooks.mjs";
 import { errorsPage } from "./errors.mjs";
 import { highVolume } from "./high-volume.mjs";
 import { robots } from "./robots.mjs";
+import { droneFlightLog } from "./drone-flight-log.mjs";
+import { quickstartsHub, quickstartMcp, quickstartVoice, quickstartDrone } from "./quickstarts.mjs";
+import { fieldSystems } from "./field-systems.mjs";
 import { explorer } from "./explorer.mjs";
 import { fold, dotMatrix } from "./fold.mjs";
 import { levels, HV } from "./levels.mjs";
@@ -26,16 +29,21 @@ import { agentSetup } from "./agent-setup.mjs";
 import { whatsNew } from "./whats-new.mjs";
 import { standards } from "./standards.mjs";
 import { vercelAiSdk } from "./vercel-ai-sdk.mjs";
+import { langchainPage } from "./langchain.mjs";
+import { crewaiPage } from "./crewai.mjs";
+import { llamaindexPage } from "./llamaindex.mjs";
 import { claudeOtel } from "./claude-otel.mjs";
 import { claudePage } from "./claude.mjs";
 import { twilioGuide } from "./twilio.mjs";
 import { recordsGuide, RECORDS_ON } from "./records.mjs";
+import { emailGuide, EMAIL_ON } from "./email.mjs";
 // The receipt link page (/r/): on unless RECEIPT_LINKS=0 (content/receipt-link.mjs).
 const receiptLinkPage = existsSync(new URL("./receipt-link.mjs", import.meta.url)) ? (await import("./receipt-link.mjs")).receiptLinkPage : null;
 import { byos } from "./byos.mjs";
 import { help } from "./help.mjs";
 import { integrations } from "./integrations.mjs";
 import { capabilities } from "./capabilities.mjs";
+import { delegationGuide } from "./delegation.mjs";
 
 const n = x => x.toLocaleString("en-US");
 
@@ -60,14 +68,14 @@ const WORKS = [
 ];
 
 // Home comparison: what each protocol gives one message on its own. Sources and date are in the note under the table.
-const CMP_COLS = ["What it is", "Signs each message", "Proof outlives delivery", "Post-quantum signatures", "Refuses replays"];
+const CMP_COLS = ["What it is", "Signs each message", "Proof outlives delivery", "Post-quantum signatures", "Refuses replays", "Carries who allowed it"];
 const CMP = [
-  ["Protobuf", "Serialization format", "no:No", "no:No", "no:No", "no:No"],
-  ["JWS / JOSE", "General signing format", "yes:Yes", "yes:Yes", "part:Optional (RFC 9964)", "no:You build it"],
-  ["mTLS", "Secure connection", "no:No, the connection", "no:Ends with the session", "part:Key exchange often; certificates rarely", "part:Within a session"],
-  ["MCP", "Agent to tool protocol", "no:No, OAuth on the transport", "no:No", "no:No", "no:No"],
-  ["A2A", "Agent to agent protocol", "part:Agent Cards only", "part:Agent Cards only", "no:No", "no:No"],
-  ["VERNOT", "Signed messages for agents", "yes:Yes", "yes:Yes, verifies offline", "yes:Yes, ML-DSA-44 by default", "yes:Yes, built in"],
+  ["Protobuf", "Serialization format", "no:No", "no:No", "no:No", "no:No", "no:No"],
+  ["JWS / JOSE", "General signing format", "yes:Yes", "yes:Yes", "part:Optional (RFC 9964)", "no:You build it", "no:You build it"],
+  ["mTLS", "Secure connection", "no:No, the connection", "no:Ends with the session", "part:Key exchange often; certificates rarely", "part:Within a session", "no:No"],
+  ["MCP", "Agent to tool protocol", "no:No, OAuth on the transport", "no:No", "no:No", "no:No", "part:OAuth, on the transport"],
+  ["A2A", "Agent to agent protocol", "part:Agent Cards only", "part:Agent Cards only", "no:No", "no:No", "no:No"],
+  ["VERNOT", "Signed messages for agents", "yes:Yes", "yes:Yes, verifies offline", "yes:Yes, ML-DSA-44 by default", "yes:Yes, built in", "yes:Yes, signed grant chains"],
 ];
 const cmpTable = () => `<div class="cmp-wrap"><table class="cmp">
 <thead><tr><th></th>${CMP_COLS.map(c => `<th>${c}</th>`).join("")}</tr></thead>
@@ -108,8 +116,8 @@ const indMsg = k => IND_EX.find(e => e.key === k).message;
 
 export const home = {
   path: "index.html",
-  title: "VERNOT: prove what your AI agents said and did",
-  description: "VERNOT signs every message an AI agent sends, so anyone can check who sent it and that nothing changed, today or years later. Open, free, quantum safe (NIST ML-DSA). Works with MCP, A2A, x402, AP2, UCP and ACP.",
+  title: "VERNOT: signed proof of what AI agents say, and who let them",
+  description: "VERNOT signs every message an AI agent sends, with who allowed it and within what limits, so anyone can check it, today or years later. Open, free, quantum safe (NIST ML-DSA). Works with MCP, A2A, x402, AP2, UCP and ACP.",
   schema: ["org", "site", "software"],
   scripts: ["/assets/checker.js", "/assets/bkhome.js", "/assets/explorer.js", "/assets/paper.js"],
   styles: ["/assets/home.css", "/assets/paper.css"],
@@ -117,8 +125,8 @@ export const home = {
   body: `
 <section class="hm-hero bk-hero"><div class="wrap">
 <div class="bk-hero-txt">
-<h1>Proof, down to the byte.</h1>
-<p class="hm-tag">Sign what your AI agents send, quantum safe. One changed byte and anyone can tell, offline, for years.</p>
+<h1>Signed proof of what AI agents say, and who let them.</h1>
+<p class="hm-tag">Sign what your AI agents send, quantum safe, with who allowed it and how far. One changed byte and anyone can tell, offline, for years.</p>
 <div class="actions"><a class="btn" href="/quickstart.html">Sign your first message</a><a class="btn ghost" href="/spec.html">Read the spec</a></div>
 </div>
 <figure class="bk-v" data-bkv data-state="busy" aria-label="A real message signed in your browser. Each block of the V is one of its signed bytes.">
@@ -167,6 +175,19 @@ ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${
 </ol>
 </div></section>
 
+<section class="bk-hand bk-deleg" id="delegation"><div class="wrap">
+<div>
+<h2>Carry who allowed it, across company lines.</h2>
+<p class="soft">A person signs a grant that lets an agent act, with limits: an amount, a recipient, an end time. Each agent it hands work to gets the same limits or narrower. The chain rides inside the signed message, so another company checks it offline, with no shared login.</p>
+<div class="actions"><a class="btn ghost" href="/delegation.html">How delegation works</a></div>
+</div>
+<ol class="bk-chain" aria-hidden="true">
+<li><b class="mono">jane@acme</b><span>up to $50,000, Globex only</span><i>&#10003;</i></li>
+<li><b class="mono">procurement-agent</b><span>up to $10,000</span><i>&#10003;</i></li>
+<li class="x"><b class="mono">invoice-bot</b><small>asks for $12,400, refused</small><i>&#10005;</i></li>
+</ol>
+</div></section>
+
 <section class="bk-hand" id="handoffs"><div class="wrap">
 <div>
 <h2>Proof of every handoff, not just a log of it.</h2>
@@ -177,6 +198,19 @@ ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${
 <li><b class="mono">orders-agent</b><i>&#10003;</i></li>
 <li><b class="mono">planner-agent</b><i>&#10003;</i></li>
 <li class="x"><b class="mono">pay-agent</b><i>&#10005;</i><small>changed, refused</small></li>
+</ol>
+</div></section>
+
+<section class="bk-hand" id="controls"><div class="wrap">
+<div>
+<h2>Hold, refuse or undo what an agent does.</h2>
+<p class="soft">With agent controls, the VERNOT gateway next to your agents holds a risky call until a person approves it, refuses a call the agent was not started to make, undoes writes in tools like Slack, GitHub and Postgres, and stops a key at once. Each decision goes into a signed log, so an edit shows.</p>
+<div class="actions"><a class="btn ghost" href="/capabilities.html">Everything VERNOT does</a><a class="btn ghost" href="/gateway.html">The gateway</a></div>
+</div>
+<ol class="bk-chain" aria-hidden="true">
+<li><b class="mono">refund $40</b><span>allowed</span><i>&#10003;</i></li>
+<li><b class="mono">refund $4,000</b><span>held for a person</span><i>&#8230;</i></li>
+<li class="x"><b class="mono">delete repo</b><small>not its job, refused</small><i>&#10005;</i></li>
 </ol>
 </div></section>
 
@@ -684,7 +718,7 @@ r = v.verify(incoming, from_=dock_agent.key_id)
 <div class="scroll"><table>
 <thead><tr><th>Tool</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>Web <a href="/checker.html">checker</a>: verify a signed message or receipt in your browser</td><td>${live}</td></tr>
+<tr><td>Web <a href="/verify.html">verifier</a>: verify a signed message or receipt in your browser</td><td>${live}</td></tr>
 <tr><td><a href="/blog/sign-ai-agent-messages-ml-dsa.html">ML-DSA tutorial</a> with <code>@noble/post-quantum</code></td><td>${live}</td></tr>
 <tr><td><a href="/signed-webhooks.html">Signed webhook</a> senders and verifiers for Node, Python and Go</td><td>${live}</td></tr>
 <tr><td>x402 <code>request-receipt</code> extension (draft): the agent signs the request it pays for, the server signs what it delivered</td><td>${planned}</td></tr>
@@ -727,6 +761,17 @@ export const security = {
 <p>Roadmap items have no dates; they are added when a customer's policy asks for them. SLH-DSA is a different bet, not a stronger one: if lattice cryptography fell, every ML-DSA level would fall with it and SLH-DSA would not. A signature made before a break counts only with a receipt that fixes when it was made. VERNOT signs the messages your agents send; it does not make a company quantum safe.</p>
 <h2>Status</h2>
 <p>Not audited by an outside firm. We run internal blind reviews modelled on an outside audit, and one is in progress; they are not an outside audit. The reference code uses <code>@noble/post-quantum</code>, which has not had an independent audit and is not a FIPS 140-3 validated module. VERNOT uses ML-DSA-44 and ML-KEM-768, so it is not CNSA 2.0 compliant.</p>
+<h2 id="evidence">Checks you can run yourself</h2>
+<p>Everything here points at a public source, so you do not have to take our word for it. None of it is an outside audit.</p>
+<table><thead><tr><th>Check</th><th>Where it stands</th><th>See it</th></tr></thead><tbody>
+<tr><td>OpenSSF Scorecard</td><td>7.3 out of 10 on 21 December 2026, rerun weekly. The low marks are code review (two maintainers, no required second approver), project age and branch protection, which we are tightening.</td><td><a href="https://scorecard.dev/viewer/?uri=github.com/cipherandrowhq/vernot-protocol">Live score</a></td></tr>
+<tr><td>OpenSSF Best Practices badge</td><td>Application in progress; not earned yet. We will show it here when the project passes.</td><td><a href="https://www.bestpractices.dev/en/projects/18455">Application</a></td></tr>
+<tr><td>Code scanning</td><td>CodeQL runs on every pull request and weekly. Alerts were reviewed on 21 December 2026: the real ones are fixed and the rest are dismissed with a written reason.</td><td><a href="https://github.com/cipherandrowhq/vernot-protocol/security/code-scanning">Security tab</a></td></tr>
+<tr><td>Signed release files</td><td>From the next release, each GitHub release carries its source archive and a SHA256SUMS file signed with Sigstore (keyless, tied to the release workflow). Check one with <code>cosign verify-blob</code>; the command is in RELEASING.md. Packages on npm already carry build provenance.</td><td><a href="https://github.com/cipherandrowhq/vernot-protocol/blob/main/RELEASING.md">RELEASING.md</a></td></tr>
+<tr><td>Threat model and audit scope</td><td>What we defend against, the assumptions, and the scope we would hand an outside auditor. An outside audit has been requested; none has happened.</td><td><a href="https://github.com/cipherandrowhq/vernot-protocol/tree/main/docs/vernot/security">Security pack</a></td></tr>
+<tr><td>NIST test vectors</td><td>Passes NIST ACVP test vectors (demo server). Informal; not a CAVP certificate or a FIPS 140-3 module.</td><td><a href="#testing">How we test it</a></td></tr>
+<tr><td>Reporting</td><td>Private reporting on GitHub or by email, a reply within 3 working days, a fix within 90. No cash bounty at present; reporters are credited if they wish.</td><td><a href="/.well-known/security.txt">security.txt</a></td></tr>
+</tbody></table>
 <h2 id="testing">How we test it</h2>
 <ul><li>NIST ACVP known answer tests for ML-DSA-44 and ML-KEM-768, from NIST's published vectors. This is not a NIST validation: no CAVP certificate, no FIPS 140-3 module.</li><li>NIST's free ACVP demo server graded our live answers on 8 December 2026: 16 of 16 test sets passed (ML-DSA-44, ML-KEM-768, SHA-256/384/512, HMAC-SHA256, Ed25519, ECDSA P-256/384/521 and AES-GCM, the WebCrypto ones computed in the Workers runtime). Demo results are informal: not a CAVP certificate.</li><li>Wycheproof vectors for ML-KEM-768, ML-DSA-44, X25519, AES-GCM, HKDF-SHA256 and Ed25519.</li><li>The X-Wing draft-11 vectors, and 76 negative vectors for the spec's must-reject rules.</li><li>Tamarin models of replay, downgrade, recipient binding and hybrid secrecy (all lemmas hold; deliberately broken models fail, as they should). Proofs v2 cover NQ v1, v2 and v3 and BQE suites 0x02, 0x03 and 0x04. These are symbolic models, not proofs of the code.</li><li>Fuzzing with fixed seeds (<code>npm run harness:fuzz</code>): decoders on random bytes and the verifier on mutated wires, 500 to 3,000 cases per target by default.</li></ul>
 <p>Fixed after our own reviews: small order Ed25519 keys are refused, and a carried BQE sender key must match the resolved key. Revoked API and agent keys stop working at once, and a registry outage refuses messages rather than allowing them.</p>
@@ -755,11 +800,11 @@ ${GROUPS.map(g => `<h2 id="${gid(g)}">${g}</h2>${faqBlock(PROTO.filter(f => f.gr
 
 // Docs sidebar, in reading order.
 export const SIDE = [
-  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/capabilities.html", "Everything VERNOT does"], ["/handoff-chains.html", "Signed handoff chains"]]],
+  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/capabilities.html", "Everything VERNOT does"], ["/handoff-chains.html", "Signed handoff chains"], ["/delegation.html", "Delegation"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
-  ["Tools", [["/playground.html", "Playground"], ["/checker.html", "Checker"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(process.env.TWILIO_PAGE === "1" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
-  ["Learn", [["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], [`${SITE.cloud}/how-vernot-compares.html`, "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
+  ["Tools", [["/playground.html", "Playground"], ["/verify.html", "Verify"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/langchain.html", "LangChain and LangGraph"], ["/crewai.html", "CrewAI"], ["/llamaindex.html", "LlamaIndex"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(process.env.TWILIO_PAGE === "1" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ...(EMAIL_ON ? [["/email.html", "Email agents"]] : []), ["/high-volume.html", "High volume"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
+  ["Learn", [["/quickstarts.html", "60-second quickstarts"], ["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ...(SITE.v060 ? [["/field-systems.html", "Robots, drones and field systems"]] : []), ...(SITE.v060 ? [["/drone-flight-log.html", "Signed drone flight log"]] : []), ...(SITE.v060 ? [["/field-systems.html", "Robots, drones and field systems"]] : []), [`${SITE.cloud}/how-vernot-compares.html`, "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, agentSetup, byos, howToUse, how, capabilities, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, claudePage, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, robots, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, quickstartsHub, quickstartMcp, ...(SITE.v060 ? [quickstartVoice, quickstartDrone] : []), agentSetup, byos, howToUse, how, capabilities, delegationGuide, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, langchainPage, crewaiPage, llamaindexPage, claudePage, claudeOtel, integrations, ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), ...(EMAIL_ON ? [emailGuide] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, robots, ...(SITE.v060 ? [droneFlightLog] : []), ...(SITE.v060 ? [fieldSystems] : []), webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

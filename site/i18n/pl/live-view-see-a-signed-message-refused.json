@@ -1,23 +1,23 @@
 {
- "src": "0e966d9d6823",
- "title": "Live view: zobacz, jak sfałszowana wiadomość zostaje odrzucona w Twojej branży",
- "seoTitle": "Zobacz na żywo sprawdzanie podpisanych wiadomości agentów AI: odrzucone wiadomości sfałszowane, edytowane i powtórzone",
- "description": "Live view w panelu VERNOT Cloud odgrywa podpisaną wiadomość w scenie dla Twojej branży: robotyka, transport towarowy, finanse, ubezpieczenia lub krypto. Sfałszuj ją, zmień lub powtórz i zobacz, jak prawdziwe kontrole ją odrzucają.",
- "summary": "Ramię robota, brama, przelew, szkoda i portfel, każde porusza się tylko na wiadomość, która przechodzi prawdziwe kontrole ML-DSA.",
- "tldr": "<p>Live view to strona w panelu VERNOT Cloud. Wybierz swoją branżę, a podpisana wiadomość odegra się w scenie: ramię robota przenosi pojemnik, ładunek zostaje wydany przewoźnikowi, przelew skarbowy przechodzi, szkoda zostaje oznaczona jako wypłacona, tokeny opuszczają zimny skarbiec. Potem spróbuj to zepsuć: sfałszuj podpis, zmień wiadomość w tranzycie albo powtórz ostatnią. Każda wiadomość jest naprawdę podpisana algorytmem ML-DSA-44 i naprawdę sprawdzana w Twojej przeglądarce, a scena pokazuje tylko to, co zdecydowały kontrole.</p>",
- "body": "\n<h2>Cztery przyciski w każdej scenie</h2>\n<ul>\n<li><b>Send a signed message.</b> Kontrole przechodzą, a scena działa.</li>\n<li><b>Forge the signature.</b> Odrzucone: podpis się nie zgadza.</li>\n<li><b>Change it in transit.</b> Odrzucone: jeden zmieniony bajt psuje podpis.</li>\n<li><b>Replay the last one.</b> Odrzucone: odbiorca widział już ten identyfikator wiadomości.</li>\n</ul>\n\n<h2>Dlaczego pokazujemy to w ten sposób</h2>\n<p>„Podpisane wiadomości postkwantowe” brzmi abstrakcyjnie. Ciężarówka, która nie wyjeżdża, bo jej przekazanie zostało zmienione, już nie. Sceny są zbudowane tak, żeby szef bezpieczeństwa i szef operacji mogli patrzeć na to samo i zgadzać się co do tego, co się stało.</p>\n\n<h2>Gdzie to znaleźć</h2>\n<p>Live view jest w panelu <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, który otwiera się w Q1 2027. Te same kontrole działają dziś na tej stronie w <a href=\"/checker.html\">weryfikatorze</a>. Przykłady dla każdej branży są na stronie <a href=\"/industries.html\">Przykłady według branż</a>.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
- "faq": [
-  [
-   "Czy Live view to symulacja?",
-   "Sceny są ilustracjami; kryptografia jest prawdziwa. Każda wiadomość jest podpisana algorytmem ML-DSA-44 i sprawdzana w przeglądarce tym samym weryfikatorem co na publicznej stronie. Inspektor wymienia rzeczywiste wyniki kontroli."
-  ],
-  [
-   "Czy mogę tam sprawdzić wiadomości własnego agenta?",
-   "Tak. Wklej wiadomość podpisaną przez agenta w pole sprawdzania, a przejdzie przez te same kontrole."
-  ],
-  [
-   "Które branże mają sceny?",
-   "Robotyka, transport towarowy, finanse, ubezpieczenia i krypto, plus zwykła taca zaakceptowane lub odrzucone dla pozostałych agentów."
+  "src": "a0de7776737b",
+  "title": "Live view: zobacz, jak sfałszowana wiadomość zostaje odrzucona w Twojej branży",
+  "seoTitle": "Zobacz na żywo sprawdzanie podpisanych wiadomości agentów AI: odrzucone wiadomości sfałszowane, edytowane i powtórzone",
+  "description": "Live view w panelu VERNOT Cloud odgrywa podpisaną wiadomość w scenie dla Twojej branży: robotyka, transport towarowy, finanse, ubezpieczenia lub krypto. Sfałszuj ją, zmień lub powtórz i zobacz, jak prawdziwe kontrole ją odrzucają.",
+  "summary": "Ramię robota, brama, przelew, szkoda i portfel, każde porusza się tylko na wiadomość, która przechodzi prawdziwe kontrole ML-DSA.",
+  "tldr": "<p>Live view to strona w panelu VERNOT Cloud. Wybierz swoją branżę, a podpisana wiadomość odegra się w scenie: ramię robota przenosi pojemnik, ładunek zostaje wydany przewoźnikowi, przelew skarbowy przechodzi, szkoda zostaje oznaczona jako wypłacona, tokeny opuszczają zimny skarbiec. Potem spróbuj to zepsuć: sfałszuj podpis, zmień wiadomość w tranzycie albo powtórz ostatnią. Każda wiadomość jest naprawdę podpisana algorytmem ML-DSA-44 i naprawdę sprawdzana w Twojej przeglądarce, a scena pokazuje tylko to, co zdecydowały kontrole.</p>",
+  "body": "\n<h2>Cztery przyciski w każdej scenie</h2>\n<ul>\n<li><b>Send a signed message.</b> Kontrole przechodzą, a scena działa.</li>\n<li><b>Forge the signature.</b> Odrzucone: podpis się nie zgadza.</li>\n<li><b>Change it in transit.</b> Odrzucone: jeden zmieniony bajt psuje podpis.</li>\n<li><b>Replay the last one.</b> Odrzucone: odbiorca widział już ten identyfikator wiadomości.</li>\n</ul>\n\n<h2>Dlaczego pokazujemy to w ten sposób</h2>\n<p>„Podpisane wiadomości postkwantowe” brzmi abstrakcyjnie. Ciężarówka, która nie wyjeżdża, bo jej przekazanie zostało zmienione, już nie. Sceny są zbudowane tak, żeby szef bezpieczeństwa i szef operacji mogli patrzeć na to samo i zgadzać się co do tego, co się stało.</p>\n\n<h2>Gdzie to znaleźć</h2>\n<p>Live view jest w panelu <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). Te same kontrole działają na tej stronie w <a href=\"/verify.html\">weryfikatorze</a>. Przykłady dla każdej branży są na stronie <a href=\"/industries.html\">Przykłady według branż</a>.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Czy Live view to symulacja?",
+      "Sceny są ilustracjami; kryptografia jest prawdziwa. Każda wiadomość jest podpisana algorytmem ML-DSA-44 i sprawdzana w przeglądarce tym samym weryfikatorem co na publicznej stronie. Inspektor wymienia rzeczywiste wyniki kontroli."
+    ],
+    [
+      "Czy mogę tam sprawdzić wiadomości własnego agenta?",
+      "Tak. Wklej wiadomość podpisaną przez agenta w pole sprawdzania, a przejdzie przez te same kontrole."
+    ],
+    [
+      "Które branże mają sceny?",
+      "Robotyka, transport towarowy, finanse, ubezpieczenia i krypto, plus zwykła taca zaakceptowane lub odrzucone dla pozostałych agentów."
+    ]
   ]
- ]
 }

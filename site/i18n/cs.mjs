@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "Přeskočit na obsah", search: "Hledat", searchDocs: "Hledat v dokumentaci", menu: "Nabídka",
     preview: "Soukromý náhled, zatím nezveřejněno.", home: "Úvod", blog: "Blog",
-    quickstart: "Rychlý start", spec: "Specifikace", checker: "Ověřovač", extensions: "Rozšíření", help: "Nápověda", pricing: "Ceník",
+    signIn: "Přihlásit se",
+    quickstart: "Rychlý start", spec: "Specifikace", checker: "Ověřit", extensions: "Rozšíření", help: "Nápověda", pricing: "Ceník",
     cta: "Čekací listina VERNOT Cloud", ctaOpen: "Získat VERNOT Cloud",
     footAbout: "Verified Notation, čti ver·NOH: otevřený protokol pro kvantově bezpečné zasílání zpráv mezi AI agenty.",
     footStewarded: "Napsal a spravuje",

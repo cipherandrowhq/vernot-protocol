@@ -1,23 +1,23 @@
 {
- "src": "2665f0c518fd",
- "title": "Twój agent może Cię zarejestrować. Potwierdzasz nadal Ty.",
- "seoTitle": "Rejestracja przez agenta w VERNOT Cloud: agent przygotowuje, człowiek potwierdza",
- "description": "Agent AI może przez otwarte API poprosić o sandbox VERNOT Cloud dla osoby albo przygotować zmianę planu. Nigdy nie akceptuje warunków ani nie płaci: człowiek potwierdza e-mailem lub w panelu.",
- "summary": "Co agent może zrobić sam, dwa kroki, które zawsze wymagają człowieka, i jak podpisane żądanie pokazuje, który agent o to poprosił.",
- "tldr": "<p>Od agentów coraz częściej wymaga się konfigurowania narzędzi, z których korzystają. VERNOT Cloud pozwala agentowi wykonać pracę przygotowawczą: przeczytać plany, uzyskać wycenę Enterprise, poprosić o sandbox dla osoby i przygotować zmianę planu dla konta. Dwa kroki zawsze wymagają człowieka: zaakceptowanie umowy i zapłata. Prośba o sandbox trafia do naszego zespołu dopiero po tym, jak osoba potwierdzi e-mailem, a przygotowany plan czeka w panelu, aż właściciel go potwierdzi lub odrzuci. Agent może podpisać swoje żądanie, a z delegation grant panel pokazuje, w czyim imieniu działał.</p>",
- "body": "\n<h2>Co agent może zrobić</h2>\n<ul>\n<li>Przeczytać plany i planowane ceny oraz uzyskać tę samą wycenę Enterprise, którą pokazuje panel. Klucz nie jest potrzebny.</li>\n<li>Poprosić o sandbox dla osoby, podając jej e-mail. Osoba potwierdza e-mailem, zanim cokolwiek się wydarzy.</li>\n<li>Z kluczem API konta przygotować jedną zmianę planu dla tego konta. Właściciele dostają e-mail, a każda strona panelu pokazuje \"Your agent prepared ...\".</li>\n</ul>\n\n<h2>Co zawsze wymaga człowieka</h2>\n<ul>\n<li><b>Zaakceptowanie umowy.</b> DPA i SLA akceptuje właściciel w panelu.</li>\n<li><b>Zapłata.</b> Właściciel naciska potwierdzenie i płaci w zwykłym procesie zakupu. Faktury i większe zamówienia czekają na nasz zespół.</li>\n</ul>\n<p>Przygotowaną zmianę właściciel może odrzucić, a wygasa po 7 dniach. Żądania mają limit liczby na IP, na e-mail i na konto.</p>\n\n<h2>Podpisane żądania</h2>\n<p>Zamiast zwykłego JSON agent może wysłać swój szkic jako podpisaną wiadomość VERNOT z jednego z zarejestrowanych kluczy konta. Jest sprawdzana na żywo i chroniona przed powtórzeniem. Jeśli niesie <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegation grant</a>, limity grantu dotyczą treści, więc grant może ograniczyć na przykład liczbę miejsc, o które agent może prosić.</p>\n<p>Trasy są wymienione w <a href=\"/openapi.json\">opisie OpenAPI</a> i w <a href=\"/llms.txt\">llms.txt</a> w sekcji \"For agents\". VERNOT Cloud otwiera się w Q1 2027; płatne plany pozostają zamknięte do tego czasu.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
- "faq": [
-  [
-   "Czy agent AI może sam kupić VERNOT Cloud?",
-   "Nie. Agent może przygotować zmianę planu, ale właściciel konta potwierdza ją w panelu, a płatność odbywa się w zwykłym procesie zakupu. Agent nigdy nie akceptuje warunków ani nie płaci."
-  ],
-  [
-   "Jak agent prosi o sandbox?",
-   "Wysyła e-mail osoby do punktu końcowego prośby o sandbox. Osoba dostaje e-mail z potwierdzeniem. Dopiero po jej potwierdzeniu prośba trafia do naszego zespołu, oznaczona jako zgłoszona przez agenta i potwierdzona e-mailem."
-  ],
-  [
-   "Skąd wiem, który agent przygotował zmianę?",
-   "Jeśli agent wyśle swój szkic jako podpisaną wiadomość VERNOT z jednego z zarejestrowanych kluczy agenta konta, panel i e-mail wskazują tego agenta. Z delegation grant pokazują też, w ramach czyjego grantu działał. Dowodzi to, które klucze podpisały, a nie że osoba zatwierdziła."
+  "src": "00bffef63193",
+  "title": "Twój agent może Cię zarejestrować. Potwierdzasz nadal Ty.",
+  "seoTitle": "Rejestracja przez agenta w VERNOT Cloud: agent przygotowuje, człowiek potwierdza",
+  "description": "Agent AI może przez otwarte API poprosić o sandbox VERNOT Cloud dla osoby albo przygotować zmianę planu. Nigdy nie akceptuje warunków ani nie płaci: człowiek potwierdza e-mailem lub w panelu.",
+  "summary": "Co agent może zrobić sam, dwa kroki, które zawsze wymagają człowieka, i jak podpisane żądanie pokazuje, który agent o to poprosił.",
+  "tldr": "<p>Od agentów coraz częściej wymaga się konfigurowania narzędzi, z których korzystają. VERNOT Cloud pozwala agentowi wykonać pracę przygotowawczą: przeczytać plany, uzyskać wycenę Enterprise, poprosić o sandbox dla osoby i przygotować zmianę planu dla konta. Dwa kroki zawsze wymagają człowieka: zaakceptowanie umowy i zapłata. Prośba o sandbox trafia do naszego zespołu dopiero po tym, jak osoba potwierdzi e-mailem, a przygotowany plan czeka w panelu, aż właściciel go potwierdzi lub odrzuci. Agent może podpisać swoje żądanie, a z delegation grant panel pokazuje, w czyim imieniu działał.</p>",
+  "body": "\n<h2>Co agent może zrobić</h2>\n<ul>\n<li>Przeczytać plany i planowane ceny oraz uzyskać tę samą wycenę Enterprise, którą pokazuje panel. Klucz nie jest potrzebny.</li>\n<li>Poprosić o sandbox dla osoby, podając jej e-mail. Osoba potwierdza e-mailem, zanim cokolwiek się wydarzy.</li>\n<li>Z kluczem API konta przygotować jedną zmianę planu dla tego konta. Właściciele dostają e-mail, a każda strona panelu pokazuje \"Your agent prepared ...\".</li>\n</ul>\n\n<h2>Co zawsze wymaga człowieka</h2>\n<ul>\n<li><b>Zaakceptowanie umowy.</b> DPA i SLA akceptuje właściciel w panelu.</li>\n<li><b>Zapłata.</b> Właściciel naciska potwierdzenie i płaci w zwykłym procesie zakupu. Faktury i większe zamówienia czekają na nasz zespół.</li>\n</ul>\n<p>Przygotowaną zmianę właściciel może odrzucić, a wygasa po 7 dniach. Żądania mają limit liczby na IP, na e-mail i na konto.</p>\n\n<h2>Podpisane żądania</h2>\n<p>Zamiast zwykłego JSON agent może wysłać swój szkic jako podpisaną wiadomość VERNOT z jednego z zarejestrowanych kluczy konta. Jest sprawdzana na żywo i chroniona przed powtórzeniem. Jeśli niesie <a href=\"/blog/delegation-grants-signed-limits-for-agents.html\">delegation grant</a>, limity grantu dotyczą treści, więc grant może ograniczyć na przykład liczbę miejsc, o które agent może prosić.</p>\n<p>Trasy są wymienione w <a href=\"/openapi.json\">opisie OpenAPI</a> i w <a href=\"/llms.txt\">llms.txt</a> w sekcji \"For agents\". VERNOT Cloud jest otwarty we wczesnej becie, łącznie z płatnymi planami.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
+  "faq": [
+    [
+      "Czy agent AI może sam kupić VERNOT Cloud?",
+      "Nie. Agent może przygotować zmianę planu, ale właściciel konta potwierdza ją w panelu, a płatność odbywa się w zwykłym procesie zakupu. Agent nigdy nie akceptuje warunków ani nie płaci."
+    ],
+    [
+      "Jak agent prosi o sandbox?",
+      "Wysyła e-mail osoby do punktu końcowego prośby o sandbox. Osoba dostaje e-mail z potwierdzeniem. Dopiero po jej potwierdzeniu prośba trafia do naszego zespołu, oznaczona jako zgłoszona przez agenta i potwierdzona e-mailem."
+    ],
+    [
+      "Skąd wiem, który agent przygotował zmianę?",
+      "Jeśli agent wyśle swój szkic jako podpisaną wiadomość VERNOT z jednego z zarejestrowanych kluczy agenta konta, panel i e-mail wskazują tego agenta. Z delegation grant pokazują też, w ramach czyjego grantu działał. Dowodzi to, które klucze podpisały, a nie że osoba zatwierdziła."
+    ]
   ]
- ]
 }

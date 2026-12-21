@@ -15,6 +15,8 @@ What runs by itself, and what a maintainer still does by hand.
 ## Runs by itself after that
 - `publish-npm.yml` stages `@vernotprotocol/sdk`, `@vernotprotocol/mcp` and `create-vernot-app` on npm.
 - `publish-pypi.yml` builds `vernot` and waits for the `pypi` environment.
+- `sign-release-assets.yml` attaches a source archive, `SHA256SUMS` and Sigstore signatures (`*.sigstore.json`) to the
+  release. For an older release, run it by hand with the tag.
 - `publish-mcp-registry.yml` waits (up to 5 hours) for the npm publish to go live, then lists the new
   version on the official MCP Registry.
 
@@ -27,3 +29,14 @@ What runs by itself, and what a maintainer still does by hand.
 - Other directories and awesome lists: update the version or description by hand where they show one.
 - Websites: bump the published version on vernot.dev and cipherandrow.com after npm and PyPI serve it.
 - Check: `curl "https://registry.modelcontextprotocol.io/v0/servers?search=dev.vernot"` shows the new version.
+
+## Check a signed release asset
+```bash
+cosign verify-blob \
+  --bundle vernot-protocol-vX.Y.Z.tar.gz.sigstore.json \
+  --certificate-identity "https://github.com/cipherandrowhq/vernot-protocol/.github/workflows/sign-release-assets.yml@refs/tags/vX.Y.Z" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  vernot-protocol-vX.Y.Z.tar.gz
+sha256sum --check SHA256SUMS   # after verifying SHA256SUMS the same way
+```
+For a release signed by hand with workflow_dispatch the identity ends in `@refs/heads/main` instead of the tag.

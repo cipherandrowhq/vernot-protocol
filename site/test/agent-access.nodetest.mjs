@@ -23,6 +23,7 @@ test("OpenAPI lists only open routes the worker rate limits", () => {
     if (p === "/api/vernot/trust-keys") { assert.match(open, /TRUST_KEYS_PATH/); assert.match(src, /TRUST_KEYS_PATH = "\/api\/vernot\/trust-keys"/); continue; }
     if (p === "/api/vernot/health") { assert.match(open, /HEALTH_PATH/); assert.match(src, /HEALTH_PATH = "\/api\/vernot\/health"/); continue; }
     if (p === "/api/vernot/verify") { assert.match(open, /PUBLIC_VERIFY_PATH/); assert.match(src, /PUBLIC_VERIFY_PATH = "\/api\/vernot\/verify"/); continue; }
+    if (p.startsWith("/api/vernot/grant-revocations")) { assert.match(src, /path === GRANT_REVOCATIONS_PATH \|\| path\.startsWith\(GRANT_REVOCATIONS_PATH \+ "\/"\)/); assert.match(src, /GRANT_REVOCATIONS_PATH = "\/api\/vernot\/grant-revocations"|GRANT_REVOCATIONS_PATH.*grantRevocationRoutes/); continue; }
     assert.ok(open.includes(`"${p}"`), `${p} is not an open, rate limited route`);
   }
 });

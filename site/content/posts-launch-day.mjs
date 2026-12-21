@@ -33,7 +33,7 @@ export const LAUNCH_DAY_POSTS = [
 <li><b>SDKs</b> for TypeScript (<code>@vernotprotocol/sdk</code>) and Python (<code>vernot</code>), with the same wire, so each verifies the other. See <a href="/sdks.html">SDKs and MCP</a>.</li>
 <li><b>An MCP server</b> (<code>@vernotprotocol/mcp</code>) with four tools: sign, verify, encrypt and check. Keys stay on your machine.</li>
 <li><b>Test vectors</b>, including 76 negative vectors, so another implementation can prove it matches. See <a href="/test-vectors.html">Test vectors</a>.</li>
-<li><b>A checker</b> that verifies a signed message in your browser, with no upload. See <a href="/checker.html">Checker</a>.</li>
+<li><b>A verifier</b> that checks a signed message in your browser, with no upload. See <a href="/verify.html">Verify</a>.</li>
 <li><b>A royalty free patent pledge</b> for anyone who implements the spec.</li>
 </ul>
 
@@ -114,6 +114,6 @@ export const LAUNCH_DAY_POSTS = [
 <p>When agents hand work to each other, each handoff is a signed message that points to the one before it. The chain shows who asked for what, who passed it on and what came back, in order, and no one can quietly drop or reorder a step. See <a href="/handoff-chains.html">Signed handoff chains</a>.</p>
 
 <h2>Try it</h2>
-<p>The <a href="/quickstart.html">Quickstart</a> signs and verifies a message in a few lines. The <a href="/checker.html">checker</a> verifies a signed message in your browser, and shows exactly what fails when one byte changes.</p>`,
+<p>The <a href="/quickstart.html">Quickstart</a> signs and verifies a message in a few lines. The <a href="/verify.html">checker</a> verifies a signed message in your browser, and shows exactly what fails when one byte changes.</p>`,
 },
 ];

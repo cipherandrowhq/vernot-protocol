@@ -36,7 +36,7 @@ cipherandrow.com. Old links to them are rewritten to `CLOUD_URL` at build time.
 
 ## Checker
 
-`checker.html` verifies a pasted or dropped message in the browser: format,
+`verify.html` verifies a pasted or dropped message in the browser: format,
 signer key, signature, key status, recipient, freshness, repeats and an
 optional receipt. Only the key ID is looked up; the message is never uploaded.
 

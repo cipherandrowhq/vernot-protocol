@@ -1,10 +1,11 @@
 {
+  "src": "25f5d42ef789",
   "title": "Un agente firmado en dos minutos: npx create-vernot-app",
   "seoTitle": "npx create-vernot-app: un agente VERNOT funcionando con un comando, TypeScript o Python",
   "description": "Un comando crea un pequeño agente que firma una llamada a herramienta, su resultado y un registro de cierre con ML-DSA-44, comprueba el rastro sin conexión solo con la clave pública y rechaza una copia con un valor cambiado. Sin cuenta.",
   "summary": "Un comando, un npm start, y tiene en su máquina un rastro de agente firmado y comprobado.",
   "tldr": "<p><code>npx create-vernot-app my-agent</code> escribe un pequeño proyecto TypeScript (añada <code>--python</code> para Python). <code>npm start</code> crea una clave para el agente, firma una llamada a herramienta, su resultado y un registro de cierre, comprueba el rastro sin conexión solo con la clave pública y muestra cómo se rechaza una copia con un importe cambiado. No necesita cuenta ni clave de API. Añada una clave sandbox gratuita y también sellará cada registro con VERNOT Cloud.</p>",
-  "body": "\n<h2>Ejecútelo</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>Lo que verá:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>Qué muestra el proyecto inicial</h2>\n<ul>\n<li>Una clave creada en la primera ejecución y conservada para la siguiente.</li>\n<li>Un rastro de tres registros firmados: la llamada a herramienta, su resultado y un registro de cierre, para que una copia acortada se rechace.</li>\n<li>Una comprobación sin conexión solo con la clave pública, como la haría un socio o un auditor.</li>\n<li>Un valor cambiado detectado.</li>\n</ul>\n<p>Edite la llamada a herramienta en <code>agent.ts</code> (o <code>agent.py</code>) y vuelva a ejecutarlo. Defina <code>VERNOT_API_KEY</code> con una <a href=\"https://cipherandrow.com/early-access.html\">clave sandbox gratuita</a> y el proyecto registra la clave del agente y sella cada registro, así verá un recibo alojado.</p>\n<p>Siguiente: <a href=\"/quickstart.html\">inicio rápido</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">wrappers para frameworks</a> · <a href=\"/receipts.html\">visor de recibos</a>.</p>",
+  "body": "\n<h2>Ejecútelo</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>Lo que verá:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>Qué muestra el proyecto inicial</h2>\n<ul>\n<li>Una clave creada en la primera ejecución y conservada para la siguiente.</li>\n<li>Un rastro de tres registros firmados: la llamada a herramienta, su resultado y un registro de cierre, para que una copia acortada se rechace.</li>\n<li>Una comprobación sin conexión solo con la clave pública, como la haría un socio o un auditor.</li>\n<li>Un valor cambiado detectado.</li>\n</ul>\n<p>Edite la llamada a herramienta en <code>agent.ts</code> (o <code>agent.py</code>) y vuelva a ejecutarlo. Defina <code>VERNOT_API_KEY</code> con una <a href=\"https://cipherandrow.com/\">clave de API gratuita</a> y el proyecto registra la clave del agente y sella cada registro, así verá un recibo alojado.</p>\n<p>Siguiente: <a href=\"/quickstart.html\">inicio rápido</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">wrappers para frameworks</a> · <a href=\"/receipts.html\">visor de recibos</a>.</p>",
   "faq": [
     [
       "¿Necesito una cuenta?",
@@ -22,6 +23,5 @@
       "¿Es de código abierto?",
       "Sí, Apache 2.0."
     ]
-  ],
-  "src": "ff0d65f73849"
+  ]
 }

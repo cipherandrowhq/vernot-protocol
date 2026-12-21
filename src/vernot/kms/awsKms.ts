@@ -15,6 +15,13 @@ export interface AwsKmsSignerOptions {
   /** Key id, key ARN, alias name ("alias/vernot-attester") or alias ARN. */
   keyId: string;
   region: string;
+  /**
+   * Regions to try, in order, when `region` is unreachable (kms_unavailable only: never after a
+   * denial or a bad signature). Needs a multi-Region key; a key ARN has its region swapped.
+   */
+  fallbackRegions?: string[];
+  /** After a region fails, skip it for this long (ms). Default 30,000, so an outage costs one timeout, not one per call. */
+  regionCooldownMs?: number;
   credentials: AwsCredentials | (() => Promise<AwsCredentials>);
   /**
    * The key's 1,312-byte public key, pinned from config. Strongly recommended in production:
@@ -94,15 +101,22 @@ export class AwsKmsClient {
   }
 }
 
+/** The key id for another region: a key ARN has its region swapped, an id or alias is the same. */
+const keyIdIn = (keyId: string, region: string) => keyId.replace(/^(arn:aws[a-z-]*:kms:)[a-z0-9-]+:/, `$1${region}:`);
+
 /** An ML-DSA-44 signer backed by one AWS KMS key. Call `init` before use (fetches or checks the public key). */
 export class AwsKmsMlDsa44Signer implements MlDsa44KeySigner {
   readonly label: string;
-  private client: AwsKmsClient;
+  private targets: { region: string; keyId: string; client: AwsKmsClient; downUntil: number }[];
   private pk: Uint8Array | null;
 
   constructor(private o: AwsKmsSignerOptions) {
     this.label = `aws-kms:${o.keyId}`;
-    this.client = new AwsKmsClient(o);
+    const regions = [o.region, ...(o.fallbackRegions ?? []).filter((r) => r !== o.region)];
+    this.targets = regions.map((region) => ({
+      region, keyId: keyIdIn(o.keyId, region), downUntil: 0,
+      client: new AwsKmsClient({ ...o, region, endpoint: region === o.region ? o.endpoint : undefined }),
+    }));
     this.pk = o.publicKey ?? null;
   }
 
@@ -111,10 +125,25 @@ export class AwsKmsMlDsa44Signer implements MlDsa44KeySigner {
     return this.pk;
   }
 
+  /** Runs `fn` on the first region that answers. Only an unreachable region moves on; every other error stops. */
+  private async inRegions<T>(fn: (t: { keyId: string; client: AwsKmsClient }) => Promise<T>): Promise<T> {
+    const now = (this.o.now ?? (() => new Date()))().getTime();
+    const live = this.targets.filter((t) => t.downUntil <= now);
+    let last: unknown = new KeySignerError("kms_unavailable", `${this.label}: no region available`);
+    for (const t of live.length ? live : this.targets) {
+      try { return await fn(t); } catch (e) {
+        if (!(e instanceof KeySignerError) || e.code !== "kms_unavailable") throw e;
+        t.downUntil = now + (this.o.regionCooldownMs ?? 30_000);
+        last = e;
+      }
+    }
+    throw last;
+  }
+
   /** Reads the key from KMS and checks its spec, use and (if pinned) public key. */
   async init(): Promise<this> {
-    const r = await this.client.call<{ PublicKey?: string; KeySpec?: string; KeyUsage?: string; SigningAlgorithms?: string[] }>(
-      "GetPublicKey", { KeyId: this.o.keyId });
+    const r = await this.inRegions((t) => t.client.call<{ PublicKey?: string; KeySpec?: string; KeyUsage?: string; SigningAlgorithms?: string[] }>(
+      "GetPublicKey", { KeyId: t.keyId }));
     if (r.KeySpec !== "ML_DSA_44" || r.KeyUsage !== "SIGN_VERIFY" || typeof r.PublicKey !== "string") {
       throw new KeySignerError("kms_misconfigured", `${this.label}: key must be ML_DSA_44 with usage SIGN_VERIFY`);
     }
@@ -130,9 +159,9 @@ export class AwsKmsMlDsa44Signer implements MlDsa44KeySigner {
   async signMu(m: Uint8Array): Promise<Uint8Array> {
     if (m.length !== MU_BYTES) throw new Error("ml-dsa: mu must be 64 bytes");
     const pk = this.publicKey;
-    const r = await this.client.call<{ Signature?: string; SigningAlgorithm?: string }>("Sign", {
-      KeyId: this.o.keyId, Message: b64(m), MessageType: "EXTERNAL_MU", SigningAlgorithm: "ML_DSA_SHAKE_256",
-    });
+    const r = await this.inRegions((t) => t.client.call<{ Signature?: string; SigningAlgorithm?: string }>("Sign", {
+      KeyId: t.keyId, Message: b64(m), MessageType: "EXTERNAL_MU", SigningAlgorithm: "ML_DSA_SHAKE_256",
+    }));
     if (typeof r.Signature !== "string") throw new KeySignerError("kms_bad_response", `${this.label}: no Signature`);
     let sig: Uint8Array;
     try { sig = unb64(r.Signature); } catch { throw new KeySignerError("kms_bad_response", `${this.label}: Signature is not base64`); }

@@ -38,6 +38,26 @@ pytest
   put that in the pull request so anyone can replay it.
 - Never loosen, skip or delete a test to make a change pass.
 
+## Code style and what a change must pass
+
+- **TypeScript:** `strict` mode, checked by `npm run typecheck` (`tsc`). No `any` that hides an unchecked wire value.
+- **Python:** `ruff check .` in `kit/vernot-py` (syntax errors and pyflakes findings fail CI).
+- Both run in CI on every pull request, with the tests, the conformance suite and CodeQL. A pull
+  request is not merged while a required check is red.
+
+## Secure development
+
+The people who merge changes here apply these rules, and a reviewer may ask you to follow them:
+
+- **Fail closed.** A verifier refuses when a key, a replay store or a registry cannot be reached.
+- **Check before you trust.** Verify the signature and the binding before reading any field of the message.
+- **Keys come from a trusted source by key id, never from the message.**
+- **No home-made cryptography.** Use the audited libraries already in `package.json` and `pyproject.toml`; a new primitive needs a spec change.
+- **Secrets stay out of logs, errors and test fixtures.** Files that hold keys are created private (mode 0600) and replaced in one step.
+- **Untrusted input** (wire bytes, JSON, file names from a bundle) gets a size limit and strict parsing. Known classes of mistake we review for: injection, path traversal, unsafe deserialization, replay, downgrade, and timing leaks (the OWASP Top 10 and the CWE Top 25, read for a library).
+
+The threat model is in [docs/vernot/security/THREAT-MODEL.md](docs/vernot/security/THREAT-MODEL.md).
+
 ## Pull requests
 
 1. Keep each pull request to one change, with a test that fails before it.

@@ -18,11 +18,11 @@ import { MerkleTree, bytesEqual, leafHash, type NodeStore } from "./merkle";
 import { signCheckpoint, signCheckpointWith, logIdOf } from "./checkpoint";
 import {
   inspectWire, attestationLeaf, batchStatement, batchStatementBytes, batchTree, checkAttestationShape, ATTEST_BATCH_CONTEXT, ATTEST_BATCH_MAX,
-  type Attestation, type Receipt, type SignedAttestation,
+  type Attestation, type ExtValue, type Receipt, type SignedAttestation,
 } from "./attestation";
 import {
   AttestError, checkReturnedAttestation, checkAttestationBinding, logSideSignerCheck, attestedAtFault, isRemoteKey,
-  type Attester, type AttestContext, type SigningKey,
+  type Attester, type AttestContext, type AttesterTiming, type SigningKey,
 } from "./attester";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { fromB64url } from "../mcpEnvelope";
@@ -79,8 +79,28 @@ export class MemoryLogStore implements LogStore {
   setLastTime(t: string) { this.last = t; }
 }
 
+/** What a guard may do to the log from inside the append queue (log.ts `replicaHandle`). */
+export interface ReplicaHandle {
+  size(): number;
+  /** Appends leaves another writer already committed. Each must be a well-formed attestation leaf; the tree and last time follow. */
+  appendReplayed(leaves: Uint8Array[]): void;
+}
+
+/**
+ * Standby hook (docs/vernot/STANDBY.md). Runs inside the append queue, so nothing else appends meanwhile.
+ * Both methods throw to refuse the stamp: nothing is written locally and the caller sees a 503 "unavailable".
+ */
+export interface WriteGuard {
+  /** Before an append is built: bring the local log level with the shared head (catch up) or refuse. */
+  ready(h: ReplicaHandle): Promise<void>;
+  /** After the leaves are built, before they are written locally and before any receipt returns: copy them off-site and claim the new head. */
+  commit(from: number, leaves: Uint8Array[]): Promise<void>;
+}
+
 export interface ReceiptLogOptions {
   store: LogStore;
+  /** Optional write guard (leaf mirror and head fence). Unset = the log behaves exactly as before. */
+  guard?: WriteGuard;
   /** Checkpoint origin, for example "<host>/vernot/receipts/v1". */
   origin: string;
   /** Checks and signs each wire. Its publicKey is the pinned attester key. */
@@ -89,6 +109,11 @@ export interface ReceiptLogOptions {
   logKey: SigningKey;
   /** Signer keys, resolved by the log itself (R3S-01). Defaults to attester.signerResolver; none = every attest refused. */
   signerResolver?: KeyResolver;
+  /**
+   * Batched receipts: reads the signer keys of one batch in a single call, when the batch starts,
+   * and returns the resolver for that batch. Unset = signerResolver, one read per stamp.
+   */
+  batchSigners?: (keyIds: string[]) => Promise<KeyResolver>;
   now?: () => number;
   /** checkpoint() returns the latest signed checkpoint if it is younger than this (it may trail the tree by a few entries, like a CT log's merge delay). 0 = sign every time. */
   checkpointReuseMs?: number;
@@ -98,6 +123,30 @@ export interface ReceiptLogOptions {
    */
   batch?: { windowMs: number; maxSize: number };
 }
+
+/**
+ * How long one batch waited in each phase, in ms. On Cloudflare the clock only moves across
+ * I/O, so these show waiting (calls to other objects, signing in a KMS), not CPU.
+ */
+export interface BatchTiming {
+  first_index: number;
+  /** Stamps appended. */
+  size: number;
+  /** Longest wait of a stamp in this batch before the batch started. */
+  queue_ms: number;
+  /** The log's own signer lookups and signature checks. */
+  precheck_ms: number;
+  /** The attester call, records and signature included. */
+  attest_ms: number;
+  write_ms: number;
+  checkpoint_ms: number;
+  total_ms: number;
+  /** The attester's own split of attest_ms, when it reports one. */
+  attester?: AttesterTiming;
+}
+
+/** Batch timings kept for timingAt and recentTimings. */
+const TIMINGS_KEPT = 32;
 
 /** Default for checkpointReuseMs: a polled checkpoint costs one ML-DSA signature, in the same queue as stamps. */
 export const CHECKPOINT_REUSE_MS = 5_000;
@@ -146,16 +195,17 @@ export class ReceiptLog {
    * attestation that fails checkReturnedAttestation: nothing is logged then.
    * `instant` skips the batch window: the stamp gets its own signature at once (Enterprise, founding).
    */
-  attest(wire: Uint8Array, opts?: { instant?: boolean }): Promise<Receipt> {
-    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire);
+  attest(wire: Uint8Array, opts?: { instant?: boolean; signatureChecked?: boolean; ext?: Record<string, ExtValue> }): Promise<Receipt> {
+    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true, opts?.ext);
     this.pending++;
     const done = () => { this.pending--; };
     const p = this.serial(async () => {
       try { inspectWire(wire); } catch (e) { throw new AttestError((e as Error).message.split(":")[0]); }
+      await this.o.guard?.ready(this.replicaHandle());
       const index = this.tree.size();
       const ctx: AttestContext = { logId: this.logId, logIndex: index, notBefore: this.o.store.getLastTime() };
-      const signed = await this.o.attester.attest(wire, ctx);
-      const fault = checkReturnedAttestation(signed, wire, ctx, this.o.attester.publicKey, this.o.logKey.publicKey);
+      const signed = await this.o.attester.attest(wire, ctx, opts?.ext);
+      const fault = checkReturnedAttestation(signed, wire, ctx, this.o.attester.publicKey, this.o.logKey.publicKey, opts?.ext);
       if (fault) throw new AttestError(fault);
       const t = signed.attestation.attested_at;
       const timeFault = attestedAtFault(t, ctx.notBefore, this.now());
@@ -163,6 +213,7 @@ export class ReceiptLog {
       const sigFault = await logSideSignerCheck(wire, this.o.signerResolver ?? this.o.attester.signerResolver, this.now());
       if (sigFault) throw new AttestError(sigFault);
       const leaf = attestationLeaf(signed);
+      await this.o.guard?.commit(index, [leaf]);
       const write = () => {
         this.o.store.putLeaf(index, leaf);
         this.tree.appendLeafHash(leafHash(leaf));
@@ -186,13 +237,22 @@ export class ReceiptLog {
 
   // ─── Batched receipts ─────────────────────────────────────────────────────
 
-  private waiting: { wire: Uint8Array; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
+  private waiting: { wire: Uint8Array; at: number; checked: boolean; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
+  private timings: BatchTiming[] = [];
+
+  /** Timing of the batch that appended `logIndex`, if it is one of the last few. */
+  timingAt(logIndex: number): BatchTiming | undefined {
+    return this.timings.find((t) => logIndex >= t.first_index && logIndex < t.first_index + t.size);
+  }
+
+  /** The last few batch timings, oldest first. */
+  recentTimings(): BatchTiming[] { return [...this.timings]; }
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  private enqueue(wire: Uint8Array): Promise<Receipt> {
+  private enqueue(wire: Uint8Array, checked = false, ext?: Record<string, ExtValue>): Promise<Receipt> {
     const b = this.o.batch!;
     this.pending++;
-    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, resolve, reject }); });
+    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, ...(ext ? { ext } : {}), resolve, reject }); });
     const done = () => { this.pending--; };
     p.then(done, done);
     if (this.waiting.length >= Math.min(b.maxSize, ATTEST_BATCH_MAX)) this.flush();
@@ -209,18 +269,24 @@ export class ReceiptLog {
     return this.serial(() => this.appendBatch(take)).catch((e) => { for (const t of take) t.reject(e); });
   }
 
-  private async appendBatch(take: { wire: Uint8Array; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
+  private async appendBatch(take: { wire: Uint8Array; at: number; checked: boolean; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
+    const t0 = this.now();
     // The log's own checks first (R3S-01); refused wires never reach the attester.
     const live: typeof take = [];
+    const resolver = await this.batchResolver(take.map((t) => t.wire));
     for (const t of take) {
       let fault: string | null;
-      try { inspectWire(t.wire); fault = await logSideSignerCheck(t.wire, this.o.signerResolver ?? this.o.attester.signerResolver, this.now()); } catch (e) { fault = (e as Error).message.split(":")[0]; }
+      try { inspectWire(t.wire); fault = await logSideSignerCheck(t.wire, resolver, this.now(), t.checked); } catch (e) { fault = (e as Error).message.split(":")[0]; }
       if (fault) t.reject(new AttestError(fault)); else live.push(t);
     }
     if (!live.length) return;
+    try { await this.o.guard?.ready(this.replicaHandle()); } catch (e) { for (const t of live) t.reject(e); return; }
     const first = this.tree.size();
     const notBefore = this.o.store.getLastTime();
-    const res = await this.o.attester.attestBatch!(live.map((t) => t.wire), { logId: this.logId, firstIndex: first, notBefore });
+    const t1 = this.now();
+    const res = await this.o.attester.attestBatch!(live.map((t) => t.wire), { logId: this.logId, firstIndex: first, notBefore }, live.map((t) => t.ext));
+    const t2 = this.now();
+    const attesterTiming = this.o.attester.lastBatchTiming;
     const fail = (code: string) => { for (const t of live) t.reject(new AttestError(code)); };
     if (!res || !Array.isArray(res.items) || res.items.length !== live.length) return fail("attester_bad_attestation");
 
@@ -232,7 +298,7 @@ export class ReceiptLog {
       const a = it.attestation;
       const ctx: AttestContext = { logId: this.logId, logIndex: first + accepted.length, notBefore };
       const fault = !checkAttestationShape(a) || a.attester_key_id !== this.attesterKeyId ? "attester_bad_attestation"
-        : checkAttestationBinding(a, live[i].wire, ctx) ?? attestedAtFault(a.attested_at, notBefore, this.now());
+        : checkAttestationBinding(a, live[i].wire, ctx, live[i].ext) ?? attestedAtFault(a.attested_at, notBefore, this.now());
       if (fault) return fail(fault);
       if (accepted.length && a.attested_at !== accepted[0].a.attested_at) return fail("attester_time");
       accepted.push({ t: live[i], a });
@@ -248,6 +314,9 @@ export class ReceiptLog {
       attestation: x.a, batch: { first_index: first, size: accepted.length, root: b64url(root), path: paths[i].map(b64url), signature: res.signature! },
     }));
     const t = accepted[0].a.attested_at;
+    if (this.o.guard) {
+      try { await this.o.guard.commit(first, signed.map((sa) => attestationLeaf(sa))); } catch (e) { for (const x of accepted) x.t.reject(e); return; }
+    }
     const write = () => {
       signed.forEach((sa, i) => {
         const leaf = attestationLeaf(sa);
@@ -259,10 +328,50 @@ export class ReceiptLog {
     if (this.o.store.transaction) this.o.store.transaction(write); else write();
     // One checkpoint for the whole batch.
     const size = first + accepted.length;
+    const t3 = this.now();
     const checkpoint = await this.checkpointAt(size, t);
+    const t4 = this.now();
+    this.timings.push({
+      first_index: first, size: accepted.length, queue_ms: t0 - Math.min(...accepted.map((x) => x.t.at)),
+      precheck_ms: t1 - t0, attest_ms: t2 - t1, write_ms: t3 - t2, checkpoint_ms: t4 - t3, total_ms: t4 - t0,
+      ...(attesterTiming ? { attester: attesterTiming } : {}),
+    });
+    if (this.timings.length > TIMINGS_KEPT) this.timings.shift();
     signed.forEach((sa, i) => accepted[i].t.resolve({
       ...sa, inclusion: { tree_size: size, hashes: this.tree.inclusionProof(first + i, size).map(b64url) }, checkpoint,
     }));
+  }
+
+  /** The signer resolver for one batch: its keys read once, fresh, when the batch starts (R3S-01). */
+  private async batchResolver(wires: Uint8Array[]): Promise<KeyResolver | undefined> {
+    if (!this.o.batchSigners) return this.o.signerResolver ?? this.o.attester.signerResolver;
+    const ids = new Set<string>();
+    for (const w of wires) { try { ids.add(inspectWire(w).signerKeyId); } catch { /* refused below */ } }
+    try { return await this.o.batchSigners([...ids]); } catch { return { resolve: () => { throw new Error("unavailable"); } }; }
+  }
+
+  /** For a WriteGuard: the log's size and a way to append leaves committed elsewhere. Call only inside the append queue. */
+  private replicaHandle(): ReplicaHandle {
+    return {
+      size: () => this.tree.size(),
+      appendReplayed: (leaves) => {
+        const first = this.tree.size();
+        const times = leaves.map((l) => (JSON.parse(new TextDecoder().decode(l)) as SignedAttestation).attestation.attested_at);
+        const write = () => {
+          leaves.forEach((leaf, i) => { this.o.store.putLeaf(first + i, leaf); this.tree.appendLeafHash(leafHash(leaf)); });
+          this.o.store.setLastTime(times[times.length - 1]);
+        };
+        if (this.o.store.transaction) this.o.store.transaction(write); else write();
+        this.lastCheckpoint = null;
+      },
+    };
+  }
+
+  /** Brings this log level with the guard's shared head (a standby follower calls this on a timer). Needs a guard. */
+  catchUp(): Promise<number> {
+    const g = this.o.guard;
+    if (!g) return Promise.resolve(this.tree.size());
+    return this.serial(async () => { await g.ready(this.replicaHandle()); return this.tree.size(); });
   }
 
   private async receiptFor(signed: SignedAttestation, treeSize: number, time: string): Promise<Receipt> {

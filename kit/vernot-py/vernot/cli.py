@@ -305,15 +305,29 @@ def _write_new(path: str, text: str) -> None:
         f.write(text)
 
 
+# Control, bidi and invisible characters. Newline stays when asked.
+_UNSAFE = frozenset(
+    [*range(0x00, 0x20), *range(0x7F, 0xA0), 0x2028, 0x2029, *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0x200B, 0x200E, 0x200F, 0xFEFF]
+)
+
+
+def clean_text(s: str, keep_newlines: bool = False) -> str:
+    """Escapes control, bidi and invisible characters so a file name or a server message cannot drive the terminal."""
+    return "".join("\\u%04x" % ord(c) if ord(c) in _UNSAFE and not (keep_newlines and c == "\n") else c for c in s)
+
+
 def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: Callable[[str], None], deps: CliDeps) -> int:
+    o_raw, e_raw = o, e
+    o = lambda s: o_raw(clean_text(s))  # noqa: E731
+    e = lambda s: e_raw(clean_text(s))  # noqa: E731
     from .identity_file import default_identity_path, load_or_create_identity
-    from .record import hash_file, resolve_scope, stamp_record
+    from .record import hash_file, infer_kind, resolve_scope, stamp_record
     from .sdk import Vernot
     if not files:
         e("usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]")
         return 2
-    kind = flags["kind"] if isinstance(flags.get("kind"), str) else "file"
-    if kind not in _KINDS:
+    kind = flags["kind"] if isinstance(flags.get("kind"), str) else None
+    if kind is not None and kind not in _KINDS:
         e(f"--kind must be one of {', '.join(_KINDS)}")
         return 2
     scope = "everything"
@@ -340,7 +354,7 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
         try:
             if not os.path.isfile(f):
                 raise OSError("not a file")
-            items.append({"name": os.path.basename(f), "kind": kind, **hash_file(f)})
+            items.append({"name": os.path.basename(f), "kind": kind or infer_kind(os.path.basename(f)), **hash_file(f)})
         except OSError as x:
             e(f"cannot read {f}: {x}")
             return 2
@@ -396,6 +410,9 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
 
 
 def verify_record_command(pos: list[str], flags: Flags, o: Callable[[str], None], e: Callable[[str], None]) -> int:
+    o_raw, e_raw, nl = o, e, flags.get("json") is True
+    o = lambda s: o_raw(clean_text(s, nl))  # noqa: E731
+    e = lambda s: e_raw(clean_text(s))  # noqa: E731
     from .record import hash_file, verify_record
     from .verify import StaticKeyResolver
     files_dir, trust_path = flags.get("files"), flags.get("trust")

@@ -1,5 +1,5 @@
 {
-  "src": "fc23bc77ddb1",
+  "src": "052cd486f200",
   "title": "VERNOT in uw eigen systemen, zonder A2A of MCP, plus een helpcentrum",
   "seoTitle": "VERNOT toevoegen aan eigen interne systemen in elke taal, en alle docs doorzoeken",
   "description": "Nieuwe gids: van sandboxsleutel naar eerste gecontroleerd ontvangstbewijs, in TypeScript, Python of elke taal via de gateway. Plus één zoekvak voor alle docs.",
@@ -13,7 +13,7 @@
     ],
     [
       "Is de sandbox hetzelfde als VERNOT testen?",
-      "Niet helemaal. Ondertekenen en controleren hebben geen account nodig, dus u kunt ze meteen testen. Een sandboxsleutel is alleen voor stempels van VERNOT Cloud: 1,000 per maand gedurende 60 dagen, gratis zolang VERNOT Cloud op een wachtlijst staat."
+      "Niet helemaal. Ondertekenen en controleren vereisen geen account, dus u kunt ze meteen testen. Een Cloud-sleutel is alleen voor stempels van VERNOT Cloud: meld u aan en het gratis abonnement geeft er 2,500 per maand."
     ],
     [
       "En als mijn systeem niet in TypeScript of Python is geschreven?",

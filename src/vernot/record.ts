@@ -70,6 +70,17 @@ export function resolveScope(s: StampScope | undefined = DEFAULT_SCOPE): Resolve
 
 const KIND_ITEM: Record<RecordKind, ScopeItem> = { message: "messages", transcript: "transcripts", recording: "recordings", file: "files" };
 
+const KIND_BY_EXT: Record<string, RecordKind> = {
+  wav: "recording", mp3: "recording", m4a: "recording", mp4: "recording", ogg: "recording", opus: "recording", flac: "recording",
+  aac: "recording", amr: "recording", webm: "recording", mov: "recording",
+  txt: "transcript", vtt: "transcript", srt: "transcript", eml: "message",
+};
+/** The record kind a file name suggests (.wav is a recording, .txt a transcript, .eml a message); anything else is "file". */
+export function inferRecordKind(name: string): RecordKind {
+  const ext = /\.([A-Za-z0-9]+)$/.exec(name)?.[1]?.toLowerCase();
+  return (ext && KIND_BY_EXT[ext]) || "file";
+}
+
 /** True when the scope lets a file of this kind be stamped. */
 export function stampScopeAllows(scope: StampScope | ResolvedScope | undefined, kind: RecordKind | ScopeItem): boolean {
   const r = resolveScope(scope as StampScope);
@@ -140,7 +151,7 @@ const hex = async (b: Uint8Array) => bytesToHex(new Uint8Array(await crypto.subt
 const toBytes = (b: Uint8Array | string) => (typeof b === "string" ? te.encode(b) : b);
 
 async function describe(it: RecordItem): Promise<RecordManifestItem> {
-  if (!it || typeof it.name !== "string" || it.name.length < 1 || it.name.length > NAME_MAX) throw new TypeError(`record: name must be 1 to ${NAME_MAX} characters`);
+  if (!it || typeof it.name !== "string" || [...it.name].length < 1 || [...it.name].length > NAME_MAX) throw new TypeError(`record: name must be 1 to ${NAME_MAX} characters`);
   if (!(it.kind in KIND_ITEM)) throw new TypeError(`record: "${it.name}" has an unknown kind "${String(it.kind)}" (one of ${Object.keys(KIND_ITEM).join(", ")})`);
   let sha256: string, size: number;
   if (it.bytes !== undefined) {

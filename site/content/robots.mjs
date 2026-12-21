@@ -1,6 +1,8 @@
 // Robots: signed ROS 2 commands. The clip is re-labelled from
 // vernot-epuck-demo.mp4, the 3D scene is the Webots web export. The 3D viewer loads on request from cyberbotics.com.
 
+import { SITE } from "./site.mjs";
+
 export const robots = {
   path: "robots.html", side: true,
   title: "Signed commands for robots: VERNOT on ROS 2",
@@ -19,6 +21,9 @@ export const robots = {
 <p class="eyebrow"><span class="pv">Draft</span> ROS 2 package in review, recorded in simulation</p>
 <h2 style="margin-top:0">Signed commands for robots</h2>
 <p>A robot should move only when its operator says so. With VERNOT, the operator signs each command and the robot checks the signature, the sender, the recipient and freshness before it moves.</p>
+
+<h2>What the robot saw, and why it acted</h2>
+<p>Signed commands say who told the robot what to do. The other half is a record of what it sensed and decided. The draft evidence kit hashes and chains each camera, lidar and IMU chunk and each decision, signs a checkpoint about once a second, and stamps one now and then. It shows the log is unchanged since capture. It does not show the sensors were right or explain the model beyond what is logged. <a href="/blog/signed-sensor-and-decision-evidence-robots-self-driving.html">Read how it works and what it costs</a>.</p>
 
 <h2>What each attack runs into</h2>
 <div class="scroll"><table>
@@ -74,7 +79,9 @@ export const robots = {
 <li><strong>Next to SROS2.</strong> DDS Security protects the link. VERNOT proves who wrote each command, and the proof still holds after it is logged.</li>
 </ul>
 
-<h2>Status</h2>
+${SITE.v060 ? `<p>For drones, field systems and signed sensor and decision records, see <a href="/field-systems.html">Robots, drones and field systems</a>.</p>
+
+` : ""}<h2>Status</h2>
 <p>The lab above runs in your browser with real signatures. A ROS 2 package is in development and is not released yet; until then, sign and verify commands with the <a href="/sdks.html">Python or TypeScript SDK</a>.</p>
 `,
 };

@@ -13,7 +13,7 @@ export const SERVER_INFO = { name: "vernot-cloud", title: "VERNOT Cloud", versio
 /** Stateless MCP: version and client info ride in _meta on every request; no initialize. */
 export const MODERN_VERSION = "2026-07-28";
 const ALL_VERSIONS = [MODERN_VERSION, ...PROTOCOL_VERSIONS];
-const INSTRUCTIONS = "VERNOT Cloud: check signed agent messages, look up agent keys and registry entries, and read this account's usage, receipt links and audit log. All tools only read.";
+const INSTRUCTIONS = "VERNOT Cloud: check signed agent messages, look up agent keys and registry entries, and read this account's usage, receipt links, audit log, fleets and receipts. Two tools ask for something (a fleet, higher limits); they change nothing until an account owner or VERNOT staff decide. Signing stays on the person's own machine.";
 const MAX_BODY = 64 * 1024;
 const MAX_TEXT = 24_000;
 
@@ -21,10 +21,10 @@ type Json = Record<string, unknown>;
 export interface ToolCall { method: "GET" | "POST"; path: string; body?: unknown }
 
 /** The only routes an OAuth access token (vn_oat_) may call: those the read only tools below use. */
-export function oauthTokenMayCall(method: string, path: string): boolean {
-  if (method === "POST") return path === "/api/vernot/verify";
+export function oauthTokenMayCall(method: string, path: string, askTools = false): boolean {
+  if (method === "POST") return path === "/api/vernot/verify" || (askTools && (path === "/api/vernot/account/fleets/requests" || path === "/api/vernot/account/limit-requests"));
   if (method !== "GET") return false;
-  return path === "/api/vernot/registry" || path === "/api/vernot/account/usage" || path === "/api/vernot/receipt-links" || path === "/api/vernot/account/audit"
+  return path === "/api/vernot/registry" || path === "/api/vernot/account/fleets" || path === "/api/vernot/receipts/shards" || /^\/api\/vernot\/receipts\/(s[1-6]\/)?\d{1,15}$/.test(path) || path === "/api/vernot/account/usage" || path === "/api/vernot/receipt-links" || path === "/api/vernot/account/audit"
     || /^\/api\/vernot\/public-keys\/[0-9a-f]{64}$/.test(path) || /^\/api\/vernot\/registry\/[a-z0-9-]{1,80}$/.test(path);
 }
 export interface HostedTool {
@@ -36,7 +36,13 @@ export interface HostedTool {
   build(args: Json): ToolCall | string;
   /** Trims a large answer to what fits in a chat. */
   shape?(body: unknown): unknown;
+  /** Overrides the read only annotations. A tool that writes must say so (readOnlyHint false). */
+  annotations?: Partial<ToolAnnotations>;
 }
+export interface ToolAnnotations { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean }
+const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+/** ChatGPT reads the sign in rule of each tool from here. Every tool needs the connected account's OAuth token. */
+const SECURITY_SCHEMES = [{ type: "oauth2", scopes: ["vernot"] }];
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -108,6 +114,30 @@ export const TOOLS: HostedTool[] = [
     build: () => ({ method: "GET", path: "/api/vernot/receipt-links" }),
   },
   {
+    name: "vernot_list_fleets",
+    title: "List receipt fleets",
+    description: "Lists the connected account's fleets (named groups of API keys, each with its own receipt log shard), how many fleets it may have, its stamp limit per minute and the requests still waiting for a decision.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    build: () => ({ method: "GET", path: "/api/vernot/account/fleets" }),
+  },
+  {
+    name: "vernot_receipt_shards",
+    title: "Receipt log shard index",
+    description: "Shows which receipt logs hold the connected account's receipts: for each shard its origin (put every origin in your trust file to verify offline), where to read receipts and the checkpoint, and this month's stamps.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    build: () => ({ method: "GET", path: "/api/vernot/receipts/shards" }),
+  },
+  {
+    name: "vernot_get_receipt",
+    title: "Read one receipt",
+    description: "Reads one receipt of the connected account with its inclusion proof. ref is the log index (\"17\") or, for a receipt on another shard, \"s2/17\". Only receipts this account stamped or may read.",
+    inputSchema: { type: "object", properties: { ref: { type: "string", description: "\"17\" or \"s2/17\"." } }, required: ["ref"], additionalProperties: false },
+    build(a) {
+      const ref = str(a.ref);
+      return /^(s[1-6]\/)?\d{1,15}$/.test(ref) ? { method: "GET", path: `/api/vernot/receipts/${ref}` } : "ref must look like 17 or s2/17";
+    },
+  },
+  {
     name: "vernot_recent_activity",
     title: "Recent account activity",
     description: "Reads the newest entries of the connected account's audit log: who did what and when (sign ins, keys, agents, plan changes).",
@@ -120,16 +150,50 @@ export const TOOLS: HostedTool[] = [
   },
 ];
 
-export function toolList() {
-  return TOOLS.map((t) => ({
+/**
+ * Tools that ask for something. Off unless the worker sets VERNOT_MCP_ASK_TOOLS=1, so the connector stays
+ * read only until an operator decides otherwise. They change nothing: an owner or staff decide the ask.
+ */
+export const ASK_TOOLS: HostedTool[] = [
+  {
+    name: "vernot_request_fleet",
+    title: "Ask for a new receipt fleet",
+    description: "Asks for a new fleet (a group of API keys with its own receipt log shard) on the connected account. Nothing is made yet: an account owner or admin confirms it in the dashboard, which emails nobody on its own and shows who asked. Use it to set up a large agent group.",
+    inputSchema: { type: "object", properties: { name: { type: "string", description: "Fleet name, up to 60 characters, e.g. \"EU dispatch agents\"." }, id: { type: "string", description: "Optional short id: lowercase letters, digits, hyphens." }, note: { type: "string", description: "Optional note, up to 200 characters." }, reason: { type: "string", description: "Why: what the agents do and the traffic you expect." } }, required: ["name"], additionalProperties: false },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+    build(a) {
+      const name = str(a.name);
+      return name ? { method: "POST", path: "/api/vernot/account/fleets/requests", body: { name, id: str(a.id) || undefined, note: str(a.note) || undefined, reason: str(a.reason) || undefined } } : "name is required";
+    },
+  },
+  {
+    name: "vernot_request_higher_limits",
+    title: "Ask for higher stamp limits",
+    description: "Asks VERNOT staff to raise the connected account's stamp limit per minute and/or the number of fleets it may have. Staff decide; the asker never grants itself anything. Say why in a sentence, with the traffic you expect.",
+    inputSchema: { type: "object", properties: { stamps_per_minute: { type: "integer", minimum: 1, maximum: 60000 }, max_fleets: { type: "integer", minimum: 1, maximum: 12 }, reason: { type: "string", description: "What the agents do and the traffic you expect." } }, required: ["reason"], additionalProperties: false },
+    annotations: { readOnlyHint: false, idempotentHint: false },
+    build(a) {
+      const body: Record<string, unknown> = { reason: str(a.reason) };
+      if (a.stamps_per_minute !== undefined) body.stamps_per_minute = a.stamps_per_minute;
+      if (a.max_fleets !== undefined) body.max_fleets = a.max_fleets;
+      return { method: "POST", path: "/api/vernot/account/limit-requests", body };
+    },
+  }
+];
+
+export function toolList(askTools = false) {
+  return (askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS).map((t) => ({
     name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
-    annotations: { title: t.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: t.title, ...READ_ONLY, ...t.annotations },
+    _meta: { securitySchemes: SECURITY_SCHEMES },
   }));
 }
 
 export interface HostedDeps {
   /** Runs an /api/vernot route in process with the caller's own credential. */
   call(c: ToolCall): Promise<Response>;
+  /** Offer ASK_TOOLS too (VERNOT_MCP_ASK_TOOLS=1). */
+  askTools?: boolean;
 }
 
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
@@ -174,9 +238,9 @@ async function handleLegacy(method: string, id: unknown, params: Json, deps: Hos
       });
     }
     case "ping": return rpc(id, {});
-    case "tools/list": return rpc(id, { tools: toolList() });
+    case "tools/list": return rpc(id, { tools: toolList(deps.askTools) });
     case "tools/call": {
-      const tool = TOOLS.find((t) => t.name === params.name);
+      const tool = (deps.askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS).find((t) => t.name === params.name);
       if (!tool) return rpcErr(id, -32602, `Unknown tool: ${String(params.name)}`);
       const args = (params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}) as Json;
       const built = tool.build(args);

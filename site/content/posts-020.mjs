@@ -231,7 +231,7 @@ const VIEWER_POST = {
 <p>The page has five: an approved payment, a trail edited after signing, a tool that ran after a no, a trail missing its end, and a single approval. Each shows what a pass and a failure look like.</p>
 
 <h2>For developers</h2>
-<p>The viewer uses the same checks as <code>verifyTrail</code> in the SDK. For one message in detail, use the <a href="/checker.html">checker</a>.</p>`,
+<p>The viewer uses the same checks as <code>verifyTrail</code> in the SDK. For one message in detail, use the <a href="/verify.html">checker</a>.</p>`,
 };
 
 const CONFORMANCE_CODE = `# TypeScript reference

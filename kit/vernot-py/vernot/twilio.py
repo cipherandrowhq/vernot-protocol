@@ -25,12 +25,16 @@ hash-chained trail per phone call. The caller's number becomes a one-way label a
 The tool functions take one argument (the parameters), like a Twilio Agent Connect tool implementation.
 Use `with_call(call)` to find the active call from inside a tool loop that does not pass it along.
 
+By default a call stamps its tool trail only. VernotLine(stamp_scope="conversation") also stamps each spoken turn
+(call.relay(msg), call.say("agent", text)) and the transcript as one bundle at close(); "everything" adds the
+recording via line.recording(callback_form, sid, token). That proves the text and audio are unchanged since the
+stamp, not that the transcript is accurate.
+
 This module signs and stamps. The demo approver is a second key on your server: it proves your agent
 recorded a confirmation, not who the caller was.
 """
 from __future__ import annotations
 
-import asyncio
 import base64
 import contextvars
 import hashlib
@@ -43,16 +47,19 @@ import os
 import secrets
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Optional
 
 from .approval import sign_approval
 from .sdk import Identity, Vernot, public_record
 from .stamp import Stamper, register_agent_key
 from .trail import Trail, TrailReport, redact_trail, verify_trail
+from .twilio_stamp import CallRecord, CallRecorder, stamp_recording
+from .twilio_signature import TwilioSignatureError, twilio_signature, verify_twilio_signature
 from .twilio_proof import Challenge, ProofContext
 
 __all__ = [
     "VernotLine", "VernotCall", "Outcome", "Closed", "FinishedCall", "RecordStore", "MemoryRecordStore",
+    "recording_callback", "TwilioSignatureError", "twilio_signature", "verify_twilio_signature",
     "cloud_stamper", "is_relay_setup", "caller_number", "with_call", "active_call", "record_page", "record_route",
 ]
 
@@ -182,6 +189,7 @@ class Closed:
     shareable: list[dict] = field(default_factory=list)  # no values, no salts; still verifies
     keys: list[dict] = field(default_factory=list)       # public keys needed to verify it
     evidence: list[dict] = field(default_factory=list)   # passkey evidence per approved call, for your own archive (not in the shareable copy)
+    record: Optional[CallRecord] = None      # the turns and transcript bundle, when the stamp scope keeps them; save bundle and files together
 
 
 def _key_json(k: Any) -> dict:
@@ -193,7 +201,8 @@ class VernotLine:
 
     def __init__(self, agent: Identity, approver: Identity, *, stamper: Optional[Stamper] = None,
                  approval_ttl_ms: int = DEFAULT_APPROVAL_TTL_MS, principal_secret: Optional[str] = None,
-                 store: Optional[RecordStore] = None, public_url: Optional[str] = None, base_path: str = "/r", proof: Any = None):
+                 store: Optional[RecordStore] = None, public_url: Optional[str] = None, base_path: str = "/r", proof: Any = None,
+                 stamp_scope: Any = None):
         # proof: OneTimeCode or PasskeyProof (vernot.twilio_proof). Without it confirm() signs whenever your code calls it (the demo setup).
         self.agent, self.approver, self.stamper, self.proof = agent, approver, stamper, proof
         self.approval_ttl_ms = approval_ttl_ms
@@ -201,6 +210,8 @@ class VernotLine:
         # A bare hash of a phone number can be reversed by trying every number; a keyed one cannot without the secret.
         self._secret = (principal_secret or secrets.token_hex(24)).encode()
         self.public_url, self.base_path = public_url, base_path
+        # What a call stamps besides its tool trail: "tools" (default), "conversation" (+ turns, transcript), "everything" (+ recordings).
+        self.stamp_scope = stamp_scope
 
     def label(self, s: str) -> str:
         """Keyed one-way label for a caller."""
@@ -216,7 +227,38 @@ class VernotLine:
 
     def call(self, setup: dict, on_record: Optional[Callable[[dict], None]] = None) -> "VernotCall":
         """Call this with the ConversationRelay `setup` message."""
-        return VernotCall(self, self.label(caller_number(setup) or str(setup.get("callSid", ""))))
+        return VernotCall(self, self.label(caller_number(setup) or str(setup.get("callSid", ""))), str(setup.get("callSid", "call")))
+
+    def recording(self, status: dict, account_sid: str, auth_token: str, format: str = "wav", opener: Any = None, max_bytes: Optional[int] = None,
+                  callback_url: Optional[str] = None, signature: Optional[str] = None, unsafe_skip_verify: bool = False) -> Optional[CallRecord]:
+        """Stamps a finished recording from Twilio's recording status callback as its own bundle. Only with
+        stamp_scope "everything"; otherwise returns None. Twilio sends it after hang-up: a second stamp for the call.
+        Required: `callback_url` (the URL Twilio called) and `signature` (its X-Twilio-Signature), or the dev-only
+        `unsafe_skip_verify=True`. Or use `recording_callback(line, ...)`, which answers 401 for you."""
+        return stamp_recording(status, agent=self.agent, account_sid=account_sid, auth_token=auth_token, stamper=self.stamper,
+                               scope=self.stamp_scope, format=format, opener=opener, callback_url=callback_url, signature=signature,
+                               unsafe_skip_verify=unsafe_skip_verify, **({"max_bytes": max_bytes} if max_bytes else {}))
+
+
+def recording_callback(line: "VernotLine", account_sid: str, auth_token: str, *, url: Optional[str] = None, unsafe_skip_verify: bool = False,
+                       format: str = "wav", opener: Any = None, max_bytes: Optional[int] = None) -> Callable[[dict, Optional[str]], tuple[int, dict]]:
+    """Handler for Twilio's recording status callback: `handler(params, signature) -> (http_status, body)`. Needs `url`, the
+    exact public URL you gave Twilio, so the signature can be checked (or the dev-only `unsafe_skip_verify=True`); without
+    either this raises at construction. A missing or wrong signature gets 401 and nothing is downloaded or stamped."""
+    if not url and unsafe_skip_verify is not True:
+        raise TypeError("recording_callback: url is required, so the X-Twilio-Signature can be checked. Pass url=..., or unsafe_skip_verify=True for local development only.")
+
+    def handle(params: dict, signature: Optional[str] = None) -> tuple[int, dict]:
+        if url and not verify_twilio_signature(auth_token, url, params, signature):
+            return 401, {"error": "unauthorized"}
+        try:
+            r = line.recording(params, account_sid, auth_token, format=format, opener=opener, max_bytes=max_bytes, unsafe_skip_verify=True)
+            return 200, {"stamped": r is not None}
+        except (TypeError, ValueError, KeyError):
+            return 400, {"error": "bad_request"}
+        except Exception:
+            return 502, {"error": "download_failed"}
+    return handle
 
 
 def cloud_stamper(agent: Identity, agent_id: str, env: Optional[dict] = None) -> tuple[Optional[Stamper], str]:
@@ -245,8 +287,9 @@ class _Pending:
 class VernotCall:
     """One per phone call."""
 
-    def __init__(self, line: VernotLine, principal: str):
+    def __init__(self, line: VernotLine, principal: str, call_sid: str = "call"):
         self.line, self.principal = line, principal
+        self._recorder = CallRecorder(call_sid, line.agent, line.stamper, line.stamp_scope)
         v = Vernot(line.agent, line.peers, format="binary")
         # Redactable: the signed messages hold salted digests of arguments and results, not the values.
         self.trail = Trail(v, stamper=line.stamper, stamp="best_effort", redactable=True)
@@ -255,6 +298,20 @@ class VernotCall:
         self._closed: Optional[Closed] = None
         self._gated: set[str] = set()
         self._evidence: list[dict] = []
+
+    def say(self, speaker: str, text: str) -> None:
+        """One finished spoken turn ("caller" or "agent"). Kept only when the stamp scope includes messages or transcripts."""
+        self._recorder.say(speaker, text)
+
+    def transcript(self, text: str) -> None:
+        """The final transcript from your speech-to-text. Without one, the turns joined in order are used."""
+        self._recorder.transcript(text)
+
+    def relay(self, message: Any) -> None:
+        """Pass every ConversationRelay message here. A final caller `prompt` (`last` not false) is kept as a caller turn.
+        The agent's words are yours to report with say("agent", reply)."""
+        if isinstance(message, dict) and message.get("type") == "prompt" and isinstance(message.get("voicePrompt"), str) and message.get("last") is not False:
+            self.say("caller", message["voicePrompt"])
 
     def tool(self, name: str, fn: Callable[[Any], Any], approval: bool = False) -> Callable[[Any], Any]:
         """Wraps a tool (one parameter, sync or async) so every call and result is signed into this call's trail.
@@ -389,7 +446,8 @@ class VernotCall:
         shareable, keys = redact_trail(self.trail.records), self.line.keys
         id = self.line.store.put(FinishedCall(report, shareable, keys, time.time()))
         url = f"{self.line.public_url.rstrip('/')}{self.line.base_path}/{id}" if self.line.public_url else None
-        self._closed = Closed(report, id, url, shareable, keys, self._evidence)
+        record = self._recorder.close() if self._recorder.records_conversation else None
+        self._closed = Closed(report, id, url, shareable, keys, self._evidence, record)
         return self._closed
 
 

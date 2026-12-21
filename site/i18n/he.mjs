@@ -4,7 +4,8 @@ export default {
   ui: {
     skip: "דלגו לתוכן", search: "חיפוש", searchDocs: "חיפוש בתיעוד", menu: "תפריט",
     preview: "תצוגה מקדימה פרטית, טרם הושקה.", home: "דף הבית", blog: "בלוג",
-    quickstart: "התחלה מהירה", spec: "מפרט", checker: "בודק", extensions: "הרחבות", help: "עזרה", pricing: "מחירים",
+    signIn: "כניסה",
+    quickstart: "התחלה מהירה", spec: "מפרט", checker: "אימות", extensions: "הרחבות", help: "עזרה", pricing: "מחירים",
     cta: "רשימת המתנה ל-VERNOT Cloud", ctaOpen: "קבלו את VERNOT Cloud",
     footAbout: "Verified Notation, נהגה ver·NOH: פרוטוקול פתוח להעברת הודעות עמידות בפני מחשוב קוונטי בין סוכני בינה מלאכותית.",
     footStewarded: "נכתב ומנוהל על ידי",

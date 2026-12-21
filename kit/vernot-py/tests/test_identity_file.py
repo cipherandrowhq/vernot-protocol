@@ -52,7 +52,6 @@ def test_one_file_for_python_and_typescript(tmp_path, hybrid):
 
 @pytest.mark.parametrize("alg", ["ML-DSA-65", "ML-DSA-87"])
 def test_higher_level_keys_round_trip(tmp_path, alg):
-    from vernot import Vernot
     p = tmp_path / "identity.json"
     a = load_or_create_identity(p, alg=alg)
     b = load_or_create_identity(p)

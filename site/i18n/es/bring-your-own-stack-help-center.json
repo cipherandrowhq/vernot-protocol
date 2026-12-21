@@ -1,5 +1,5 @@
 {
-  "src": "fc23bc77ddb1",
+  "src": "052cd486f200",
   "title": "VERNOT en sus propios sistemas, sin A2A ni MCP, y un centro de ayuda",
   "seoTitle": "Integre VERNOT en sistemas internos propios en cualquier lenguaje y busque en toda la documentación",
   "description": "Una guía lleva sus sistemas de una clave de sandbox a un primer recibo comprobado, en TypeScript, Python o cualquier lenguaje con el gateway. Y un buscador.",
@@ -13,7 +13,7 @@
     ],
     [
       "¿El sandbox es lo mismo que probar VERNOT?",
-      "No exactamente. La firma y la comprobación no necesitan cuenta, así que puede probarlas de inmediato. Una clave de sandbox es solo para sellos de VERNOT Cloud: 1,000 al mes durante 60 días, gratis mientras VERNOT Cloud esté en lista de espera."
+      "No exactamente. Firmar y comprobar no requieren cuenta, así que puede probarlos ya mismo. Una clave de Cloud solo es necesaria para los sellos de VERNOT Cloud: regístrese y el plan gratuito le da 2,500 al mes."
     ],
     [
       "¿Y si mi sistema no está en TypeScript ni en Python?",

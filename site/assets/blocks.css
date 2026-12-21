@@ -305,3 +305,6 @@ html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
 .lang-pick .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:900px){.foot-a .fa-top{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-a .foot-brand{grid-column:1/-1}.foot-a li a{display:inline-block;padding-block:5px}.lang-pick .read-in{right:auto;left:0}}
 .foot-a .foot-cr{flex-wrap:wrap;gap:6px 10px}.foot-a .foot-cr span{white-space:nowrap}.foot-a .foot-cr img{height:30px}
+/* Delegation chain on the home page: the limit each grant sets, under the key that holds it. */
+.bk-deleg .bk-chain span{color:var(--soft);font-size:13px}
+.bk-main .bk-deleg{background:none}

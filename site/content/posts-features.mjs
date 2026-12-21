@@ -167,4 +167,35 @@ const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pa
 <li>It is a draft, so the details may change before 1.0.</li>
 </ul>`,
 },
+{
+  slug: "free-integration-check-in-the-vernot-cloud-dashboard",
+  title: "A free integration check in the VERNOT Cloud dashboard",
+  seoTitle: "Free VERNOT integration check: a setup bar and an error list for your agents, keys and gateways",
+  description: "Run one button in the VERNOT Cloud dashboard to see how complete your integration is: registered keys, expiry, last stamp, API key scopes, custody mode and gateway reports. What it checks and what still needs a person.",
+  summary: "A Setup complete bar and an error list in the Cloud dashboard, from what your account data shows. It never claims a passed review.",
+  date: d,
+  tldr: `<p>Owners and admins can press <b>Run integration check</b> on Overview or Integration health. It reads your registered agent keys, latest stamp, API keys and gateway reports, and shows a Setup complete bar with what to fix. It is free on every plan. Checks that need your code or test messages are listed as needing a person, and a full bar does not mean your integration passed review.</p>`,
+  faq: [
+    ["Does it cost anything?", "No. It runs on every plan, for owners and admins, up to 10 times an hour."],
+    ["Does a full bar mean my integration is correct?", "No. It means no problem was found in what your account data can show. Whether your code signs every message, verifies before acting and stops replays needs your code or test messages, and those checks are listed as needing a person."],
+    ["Does it read my messages?", "No. It reads key records, the time of your latest stamp, API key labels, scopes and ages, your stamp policy and what your gateways report. No message content is read."],
+  ],
+  body: `
+<h2>What it looks at</h2>
+<ul>
+<li>Agent keys: one active key per agent, rotation done at least once, keys expired or expiring within 30 days, old message formats still accepted.</li>
+<li>API keys: live keys that can register or manage keys, and keys over a year old with no expiry.</li>
+<li>Stamps: whether the account has stamped in the last 30 days.</li>
+<li>Custody mode: whether your stamp policy lets message content reach Cloud.</li>
+<li>Gateways, when agent controls are on: gateways that stopped reporting, reports in clear instead of blind mode, shadow decisions, kill requests that were never applied.</li>
+</ul>
+<h2>What it leaves to a person</h2>
+<p>It lists the checks that need your code, live traffic or test messages, such as signing every message, verifying before acting, replay protection and key storage. They are shown apart and do not count toward the bar. The same list is the <a href="${SITE.cloud}/integration-review.html">integration review</a> checklist.</p>
+<h2>What it is not</h2>
+<ul>
+<li>It is not a security audit, a penetration test or a certification.</li>
+<li>It does not look at your code or your messages.</li>
+<li>A run is a snapshot. Integration health alerts watch for changes between runs.</li>
+</ul>`,
+},
 ];

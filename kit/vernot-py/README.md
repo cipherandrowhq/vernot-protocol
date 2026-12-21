@@ -142,15 +142,17 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | LlamaIndex | `FunctionAgent(tools=vernot_tools(tools, trail), llm=llm)` | `vernot[llamaindex]` |
 | Claude Agent SDK | `ClaudeAgentOptions(hooks=VernotClaudeHooks(v, path="trail.jsonl").hooks())` | `vernot[claude-agent-sdk]` |
 | PydanticAI | `Agent(model, capabilities=[VernotCapability(v, path="trail.jsonl")])` | `vernot[pydantic-ai]` |
+| LiveKit Agents (voice) | `Agent(tools=VernotLiveKit(v, path="call.jsonl").wrap_all(tools))`, or `@vk.tool` in place of `@function_tool`; add `stamp_scope="conversation"` and `vk.attach(session)` to stamp spoken turns | `vernot[livekit]` |
+| Pipecat (voice) | `vp = VernotPipecat(v, path="call.jsonl")`, then `vp.register(llm, {"tool": handler})` in place of `llm.register_function`; `vp.close()` when the call ends | `vernot[pipecat]` |
 | Any trail, across processes | `Trail.resume(v, "trail.jsonl")` then `trail.result(trail.open_calls[0], out)` (TypeScript: `await Trail.resume(v, records)`, `openCalls()`) | built in |
 | Claude Code, Cursor (local daemon) | `vernot hooks serve`, then HTTP hooks in `.claude/settings.json` / command hooks on `afterShellExecution`, `afterFileEdit` and `stop` in `.cursor/hooks.json` (see `vernot/hooks.py`; it never answers a permission) | built in |
 | LiteLLM (SDK or proxy) | `litellm.callbacks = [VernotLogger(v, path="llm-trail.jsonl")]` (signs each model call, any provider) | `vernot[litellm]` |
 | AutoGen AgentChat | `async for m in vernot_stream(agent.run_stream(task=...), trail): ...` | `vernot[autogen]` |
-| Twilio voice agents (ConversationRelay, Agent Connect) | `call = VernotLine(agent, approver).call(setup)`, then `call.tool("name", fn, approval=True)` (see `vernot/twilio.py`; code or passkey approval in `vernot/twilio_proof.py`) | built in |
+| Twilio voice agents (ConversationRelay, Agent Connect) | `call = VernotLine(agent, approver).call(setup)`, then `call.tool("name", fn, approval=True)` (see `vernot/twilio.py`; code or passkey approval in `vernot/twilio_proof.py`; `stamp_scope="conversation"` also stamps spoken turns and the transcript, `"everything"` the recording, which needs the callback's `X-Twilio-Signature` checked: `recording_callback(line, ...)` or `callback_url=`/`signature=`, see `vernot/twilio_stamp.py` and `vernot/twilio_signature.py`) | built in |
 | Any tool function | `@signed_tool(trail=trail)` on the function (Pydantic AI, smolagents, your own loop) | none |
 
 `trail` is `Trail(v, path="trail.jsonl")`. Imports: `vernot.adk`, `vernot.crewai`,
-`vernot.llamaindex`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
+`vernot.llamaindex`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.livekit`, `vernot.pipecat`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
 installed. AutoGen's stream is read after the fact, so for `stamp="required"` there wrap the
 tool functions with `signed_tool` too. In TypeScript the same comes for LangChain.js, the OpenAI
 Agents SDK and the Vercel AI SDK (`vernotTools(tools, trail)`).

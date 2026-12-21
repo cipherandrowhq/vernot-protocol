@@ -35,7 +35,7 @@ test("posts use the home layout and every page ends on the footer band", () => {
   const post = read(`blog/${POSTS.find(p => p.tldr).slug}.html`);
   assert.match(post, /<div class="pp pp-post">/);
   assert.match(post, /<h2 class="nonum"/);
-  for (const p of ["quickstart.html", "checker.html", "blog/index.html", "404.html", "de/blog/index.html"]) {
+  for (const p of ["quickstart.html", "verify.html", "blog/index.html", "404.html", "de/blog/index.html"]) {
     const h = read(p);
     assert.match(h, /<section class="vfoot"[\s\S]*?<canvas class="vf-stage"/, `${p} footer V`);
     assert.match(h, /assets\/paper\.css/, `${p} paper.css`);

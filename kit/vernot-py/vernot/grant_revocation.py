@@ -16,7 +16,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from typing import Any, Callable, Iterable, Optional, Union
+from typing import Any, Callable, Optional, Union
 
 from . import mldsa44
 from .delegation import GrantStatusCheck, sign_with_context, verify_with_context

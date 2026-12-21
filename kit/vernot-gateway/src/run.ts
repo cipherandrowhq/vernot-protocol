@@ -409,6 +409,8 @@ function stampConfig(): StampConfig | undefined {
   return {
     ...(retryBase !== undefined ? { retryBaseMs: Number(retryBase) } : {}),
     url: env.VERNOT_GATEWAY_STAMP_URL,
+    // The same endpoint on a second domain (docs/vernot/STANDBY.md); tried only when the first does not answer.
+    ...(env.VERNOT_GATEWAY_STAMP_FALLBACK_URL ? { fallbackUrl: env.VERNOT_GATEWAY_STAMP_FALLBACK_URL } : {}),
     apiKey: checkStampKey(env.VERNOT_GATEWAY_STAMP_KEY ?? die("VERNOT_GATEWAY_STAMP_KEY is not set")),
     mode: mode as StampConfig["mode"],
     // Blind unless set to 0 or false. Unset stays unset (the stamper's default is blind), so a plugin can decide.

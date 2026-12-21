@@ -63,6 +63,14 @@ export const STAMP_MANY_MAX = 100;
 export interface StamperConfig {
   /** API base, e.g. https://api.vernot.dev */
   apiUrl: string;
+  /**
+   * Second address for the same API, on another domain and DNS provider (docs/vernot/STANDBY.md). Tried when the first
+   * does not answer (network error, timeout, 502/503/504). After it answers, it is used first for `fallbackStickyMs`.
+   * Unset = one address, as before.
+   */
+  fallbackUrl?: string;
+  /** How long a working fallback stays first. Default 60 s. */
+  fallbackStickyMs?: number;
   apiKey: string;
   store?: StampQueueStore;
   fetch?: typeof fetch;
@@ -259,21 +267,15 @@ export class Stamper {
   }
 
   private async sendMany(wires: Uint8Array[], offset: number): Promise<StampManyOutcome> {
-    const f = this.cfg.fetch ?? fetch;
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), this.cfg.timeoutMs * 3);
     let res: Response;
     try {
-      res = await f(`${this.cfg.apiUrl.replace(/\/+$/, "")}/api/vernot/stamp-many`, {
+      res = await this.fetchApi("/api/vernot/stamp-many", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-API-Key": this.cfg.apiKey },
         body: JSON.stringify({ wires: wires.map(b64) }),
-        signal: ctl.signal,
-      });
+      }, this.cfg.timeoutMs * 3);
     } catch (e) {
-      return { status: "unavailable", reason: ctl.signal.aborted ? "timeout" : `network: ${(e as Error).message}`, stamped: [] };
-    } finally {
-      clearTimeout(t);
+      return { status: "unavailable", reason: (e as Error).name === "TimeoutError" ? "timeout" : `network: ${(e as Error).message}`, stamped: [] };
     }
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (res.ok && body?.stamped === true) return { status: "stamped", receipts: body.receipts as never, stampsThisMonth: body.stamps_this_month as number | undefined };
@@ -341,24 +343,61 @@ export class Stamper {
     return Math.max(this.cfg.baseDelayMs / 2, Math.floor(this.random() * ceiling));
   }
 
-  private async send(wire: Uint8Array): Promise<Sent> {
+  private stickyUntil = 0;
+
+  /** The address to try first: the fallback while a recent answer from it is still fresh, else the primary. */
+  private bases(): string[] {
+    const a = this.cfg.apiUrl.replace(/\/+$/, ""), b = this.cfg.fallbackUrl?.replace(/\/+$/, "");
+    if (!b) return [a];
+    return this.now() < this.stickyUntil ? [b, a] : [a, b];
+  }
+
+  /**
+   * POSTs to the API with the optional fallback address. The second address is tried only when the first did not answer
+   * (network error, timeout, 502/503/504); a 4xx, 402 or 429 is the account's answer and is final. When both fail, the first
+   * failure is what the caller sees. Throws an Error named TimeoutError when the request timed out.
+   */
+  private async fetchApi(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
     const f = this.cfg.fetch ?? fetch;
+    const bases = this.bases();
+    const primary = this.cfg.apiUrl.replace(/\/+$/, ""), fallback = this.cfg.fallbackUrl?.replace(/\/+$/, "");
+    let firstFail: { res?: Response; err?: Error } | null = null;
+    for (const [i, base] of bases.entries()) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), timeoutMs);
+      try {
+        const res = await f(`${base}${path}`, { ...init, signal: ctl.signal });
+        const down = res.status === 502 || res.status === 503 || res.status === 504;
+        if (!down) {
+          // The fallback answered after the first address failed: it stays first for a while. Its own window running out is left alone.
+          if (base === fallback && i > 0) this.stickyUntil = this.now() + (this.cfg.fallbackStickyMs ?? 60_000);
+          else if (base === primary) this.stickyUntil = 0;
+          return res;
+        }
+        firstFail ??= { res };
+      } catch (e) {
+        const err = ctl.signal.aborted ? Object.assign(new Error("timeout"), { name: "TimeoutError" }) : (e as Error);
+        firstFail ??= { err };
+      } finally {
+        clearTimeout(t);
+      }
+    }
+    if (firstFail?.res) return firstFail.res;
+    throw firstFail?.err ?? new Error("no address");
+  }
+
+  private async send(wire: Uint8Array): Promise<Sent> {
     const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey);
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), this.cfg.timeoutMs);
     let res: Response;
     try {
-      res = await f(`${this.cfg.apiUrl.replace(/\/+$/, "")}/v1/stamp`, {
+      res = await this.fetchApi("/v1/stamp", {
         method: "POST",
         // Same key on every retry of this message, so a re-signed or retried stamp is billed once.
         headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}) },
         body: wire,
-        signal: ctl.signal,
-      });
+      }, this.cfg.timeoutMs);
     } catch (e) {
-      return { kind: "retry", reason: ctl.signal.aborted ? "timeout" : `network: ${(e as Error).message}` };
-    } finally {
-      clearTimeout(t);
+      return { kind: "retry", reason: (e as Error).name === "TimeoutError" ? "timeout" : `network: ${(e as Error).message}` };
     }
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (res.ok && body?.stamped === true) {

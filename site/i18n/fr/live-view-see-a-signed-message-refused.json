@@ -1,23 +1,23 @@
 {
- "src": "0e966d9d6823",
- "title": "Vue en direct : voyez un message falsifié refusé dans votre propre secteur",
- "seoTitle": "Messages d'agents d'IA signés vérifiés en direct : messages falsifiés, modifiés et rejoués refusés",
- "description": "La vue en direct du tableau de bord VERNOT Cloud met en scène un message signé pour votre secteur : robotique, fret, finance, assurance ou crypto. Falsifiez-le, modifiez-le ou rejouez-le, et regardez les vraies vérifications le refuser.",
- "summary": "Un bras robotisé, une barrière, un virement, une indemnisation et un portefeuille, qui n'agissent que sur un message qui passe de vraies vérifications ML-DSA.",
- "tldr": "<p>La vue en direct est une page du tableau de bord VERNOT Cloud. Choisissez votre secteur et un message signé se déroule dans une scène : un bras robotisé déplace un bac, une cargaison est libérée au transporteur, un virement de trésorerie passe, une indemnisation est marquée payée, des jetons quittent un coffre hors ligne. Essayez ensuite de la casser : falsifiez la signature, modifiez le message en transit ou rejouez le précédent. Chaque message est réellement signé avec ML-DSA-44 et réellement vérifié dans votre navigateur, et la scène ne montre que ce que les vérifications ont décidé.</p>",
- "body": "\n<h2>Quatre boutons dans chaque scène</h2>\n<ul>\n<li><b>Envoyer un message signé.</b> Les vérifications passent et la scène agit.</li>\n<li><b>Falsifier la signature.</b> Refusé : la signature ne correspond pas.</li>\n<li><b>La modifier en transit.</b> Refusé : un seul octet modifié casse la signature.</li>\n<li><b>Rejouer le dernier message.</b> Refusé : le destinataire a déjà vu cet identifiant de message.</li>\n</ul>\n\n<h2>Pourquoi le montrer ainsi</h2>\n<p>« Messages signés post-quantiques » reste abstrait. Un camion qui ne part pas parce que sa transmission a été modifiée, beaucoup moins. Les scènes sont construites pour qu'un responsable sécurité et un responsable des opérations regardent la même chose et s'accordent sur ce qui s'est passé.</p>\n\n<h2>Où la trouver</h2>\n<p>La vue en direct se trouve dans le tableau de bord <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, qui ouvre au T1 2027. Les mêmes vérifications tournent dès aujourd'hui sur ce site, dans le <a href=\"/checker.html\">vérificateur</a>. Des exemples pour chaque secteur sont sur la page <a href=\"/industries.html\">Exemples par secteur</a>.</p>\n<p class=\"small\">VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. Il signe avec ML-DSA-44.</p>",
- "faq": [
-  [
-   "La vue en direct est-elle une simulation ?",
-   "Les scènes sont des illustrations ; la cryptographie est réelle. Chaque message est signé avec ML-DSA-44 et vérifié dans le navigateur par le même vérificateur que le site public. L'inspecteur liste les résultats réels des vérifications."
-  ],
-  [
-   "Puis-je y vérifier les messages de mon propre agent ?",
-   "Oui. Collez un message signé par votre agent dans la zone de vérification et il passe par les mêmes contrôles."
-  ],
-  [
-   "Quels secteurs ont des scènes ?",
-   "La robotique, le fret, la finance, l'assurance et la crypto, plus un simple plateau « accepté ou refusé » pour tous les autres agents.\n"
+  "src": "a0de7776737b",
+  "title": "Vue en direct : voyez un message falsifié refusé dans votre propre secteur",
+  "seoTitle": "Messages d'agents d'IA signés vérifiés en direct : messages falsifiés, modifiés et rejoués refusés",
+  "description": "La vue en direct du tableau de bord VERNOT Cloud met en scène un message signé pour votre secteur : robotique, fret, finance, assurance ou crypto. Falsifiez-le, modifiez-le ou rejouez-le, et regardez les vraies vérifications le refuser.",
+  "summary": "Un bras robotisé, une barrière, un virement, une indemnisation et un portefeuille, qui n'agissent que sur un message qui passe de vraies vérifications ML-DSA.",
+  "tldr": "<p>La vue en direct est une page du tableau de bord VERNOT Cloud. Choisissez votre secteur et un message signé se déroule dans une scène : un bras robotisé déplace un bac, une cargaison est libérée au transporteur, un virement de trésorerie passe, une indemnisation est marquée payée, des jetons quittent un coffre hors ligne. Essayez ensuite de la casser : falsifiez la signature, modifiez le message en transit ou rejouez le précédent. Chaque message est réellement signé avec ML-DSA-44 et réellement vérifié dans votre navigateur, et la scène ne montre que ce que les vérifications ont décidé.</p>",
+  "body": "\n<h2>Quatre boutons dans chaque scène</h2>\n<ul>\n<li><b>Envoyer un message signé.</b> Les vérifications passent et la scène agit.</li>\n<li><b>Falsifier la signature.</b> Refusé : la signature ne correspond pas.</li>\n<li><b>La modifier en transit.</b> Refusé : un seul octet modifié casse la signature.</li>\n<li><b>Rejouer le dernier message.</b> Refusé : le destinataire a déjà vu cet identifiant de message.</li>\n</ul>\n\n<h2>Pourquoi le montrer ainsi</h2>\n<p>« Messages signés post-quantiques » reste abstrait. Un camion qui ne part pas parce que sa transmission a été modifiée, beaucoup moins. Les scènes sont construites pour qu'un responsable sécurité et un responsable des opérations regardent la même chose et s'accordent sur ce qui s'est passé.</p>\n\n<h2>Où la trouver</h2>\n<p>La vue en direct se trouve dans le tableau de bord <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Les mêmes contrôles s'exécutent sur ce site dans le <a href=\"/verify.html\">vérificateur</a>. Des exemples pour chaque secteur sont sur la page <a href=\"/industries.html\">Exemples par secteur</a>.</p>\n<p class=\"small\">VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que de revues internes, sans audit externe. Il signe avec ML-DSA-44.</p>",
+  "faq": [
+    [
+      "La vue en direct est-elle une simulation ?",
+      "Les scènes sont des illustrations ; la cryptographie est réelle. Chaque message est signé avec ML-DSA-44 et vérifié dans le navigateur par le même vérificateur que le site public. L'inspecteur liste les résultats réels des vérifications."
+    ],
+    [
+      "Puis-je y vérifier les messages de mon propre agent ?",
+      "Oui. Collez un message signé par votre agent dans la zone de vérification et il passe par les mêmes contrôles."
+    ],
+    [
+      "Quels secteurs ont des scènes ?",
+      "La robotique, le fret, la finance, l'assurance et la crypto, plus un simple plateau « accepté ou refusé » pour tous les autres agents.\n"
+    ]
   ]
- ]
 }

@@ -1,23 +1,23 @@
 {
- "src": "0e966d9d6823",
- "title": "Live view: vea cómo se rechaza un mensaje falsificado en su propio sector",
- "seoTitle": "Mensajes firmados de agentes de IA comprobados en vivo: mensajes falsificados, editados y repetidos rechazados",
- "description": "Live view, en el panel de VERNOT Cloud, reproduce un mensaje firmado en una escena de su sector: robótica, transporte de carga, finanzas, seguros o cripto. Fálselo, cámbielo o repítalo, y vea cómo lo rechazan las comprobaciones reales.",
- "summary": "Un brazo robótico, una barrera, una transferencia, un siniestro y una billetera, cada uno se mueve solo con un mensaje que supera las comprobaciones reales de ML-DSA.",
- "tldr": "<p>Live view es una página del panel de VERNOT Cloud. Elija su sector y un mensaje firmado se reproduce en una escena: un brazo robótico mueve una caja, una carga se libera al transportista, sale una transferencia de tesorería, un siniestro se sella como pagado, unos tokens salen de una bóveda fría. Después intente romperlo: falsifique la firma, cambie el mensaje en tránsito o repita el último. Cada mensaje se firma de verdad con ML-DSA-44 y se comprueba de verdad en su navegador, y la escena solo muestra lo que decidieron las comprobaciones.</p>",
- "body": "\n<h2>Cuatro botones en cada escena</h2>\n<ul>\n<li><b>Enviar un mensaje firmado.</b> Las comprobaciones pasan y la escena actúa.</li>\n<li><b>Falsificar la firma.</b> Rechazado: la firma no coincide.</li>\n<li><b>Cambiarlo en tránsito.</b> Rechazado: un byte cambiado rompe la firma.</li>\n<li><b>Repetir el último.</b> Rechazado: el receptor ya ha visto ese id de mensaje.</li>\n</ul>\n\n<h2>Por qué mostrarlo así</h2>\n<p>«Mensajes firmados poscuánticos» es abstracto. Un camión que no sale porque su traspaso fue editado, no. Las escenas están hechas para que un responsable de seguridad y un responsable de operaciones puedan ver lo mismo y ponerse de acuerdo sobre lo ocurrido.</p>\n\n<h2>Dónde encontrarlo</h2>\n<p>Live view está en el panel de <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>, que abre en el primer trimestre de 2027. Las mismas comprobaciones se ejecutan hoy en este sitio, en el <a href=\"/checker.html\">verificador</a>. Hay ejemplos para cada sector en <a href=\"/industries.html\">Ejemplos por sector</a>.</p>\n<p class=\"small\">VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44.</p>",
- "faq": [
-  [
-   "¿Es Live view una simulación?",
-   "Las escenas son ilustraciones; la criptografía es real. Cada mensaje se firma con ML-DSA-44 y se comprueba en el navegador con el mismo verificador que el sitio público. El inspector muestra los resultados reales de las comprobaciones."
-  ],
-  [
-   "¿Puedo comprobar ahí los mensajes de mi propio agente?",
-   "Sí. Pegue en el cuadro de comprobación un mensaje que su agente haya firmado y pasará por las mismas comprobaciones."
-  ],
-  [
-   "¿Qué sectores tienen escenas?",
-   "Robótica, transporte de carga, finanzas, seguros y cripto, además de una bandeja sencilla de aceptado o rechazado para cualquier otro agente."
+  "src": "a0de7776737b",
+  "title": "Live view: vea cómo se rechaza un mensaje falsificado en su propio sector",
+  "seoTitle": "Mensajes firmados de agentes de IA comprobados en vivo: mensajes falsificados, editados y repetidos rechazados",
+  "description": "Live view, en el panel de VERNOT Cloud, reproduce un mensaje firmado en una escena de su sector: robótica, transporte de carga, finanzas, seguros o cripto. Fálselo, cámbielo o repítalo, y vea cómo lo rechazan las comprobaciones reales.",
+  "summary": "Un brazo robótico, una barrera, una transferencia, un siniestro y una billetera, cada uno se mueve solo con un mensaje que supera las comprobaciones reales de ML-DSA.",
+  "tldr": "<p>Live view es una página del panel de VERNOT Cloud. Elija su sector y un mensaje firmado se reproduce en una escena: un brazo robótico mueve una caja, una carga se libera al transportista, sale una transferencia de tesorería, un siniestro se sella como pagado, unos tokens salen de una bóveda fría. Después intente romperlo: falsifique la firma, cambie el mensaje en tránsito o repita el último. Cada mensaje se firma de verdad con ML-DSA-44 y se comprueba de verdad en su navegador, y la escena solo muestra lo que decidieron las comprobaciones.</p>",
+  "body": "\n<h2>Cuatro botones en cada escena</h2>\n<ul>\n<li><b>Enviar un mensaje firmado.</b> Las comprobaciones pasan y la escena actúa.</li>\n<li><b>Falsificar la firma.</b> Rechazado: la firma no coincide.</li>\n<li><b>Cambiarlo en tránsito.</b> Rechazado: un byte cambiado rompe la firma.</li>\n<li><b>Repetir el último.</b> Rechazado: el receptor ya ha visto ese id de mensaje.</li>\n</ul>\n\n<h2>Por qué mostrarlo así</h2>\n<p>«Mensajes firmados poscuánticos» es abstracto. Un camión que no sale porque su traspaso fue editado, no. Las escenas están hechas para que un responsable de seguridad y un responsable de operaciones puedan ver lo mismo y ponerse de acuerdo sobre lo ocurrido.</p>\n\n<h2>Dónde encontrarlo</h2>\n<p>Live view está en el panel de <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Las mismas comprobaciones se ejecutan en este sitio en el <a href=\"/verify.html\">verificador</a>. Hay ejemplos para cada sector en <a href=\"/industries.html\">Ejemplos por sector</a>.</p>\n<p class=\"small\">VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44.</p>",
+  "faq": [
+    [
+      "¿Es Live view una simulación?",
+      "Las escenas son ilustraciones; la criptografía es real. Cada mensaje se firma con ML-DSA-44 y se comprueba en el navegador con el mismo verificador que el sitio público. El inspector muestra los resultados reales de las comprobaciones."
+    ],
+    [
+      "¿Puedo comprobar ahí los mensajes de mi propio agente?",
+      "Sí. Pegue en el cuadro de comprobación un mensaje que su agente haya firmado y pasará por las mismas comprobaciones."
+    ],
+    [
+      "¿Qué sectores tienen escenas?",
+      "Robótica, transporte de carga, finanzas, seguros y cripto, además de una bandeja sencilla de aceptado o rechazado para cualquier otro agente."
+    ]
   ]
- ]
 }

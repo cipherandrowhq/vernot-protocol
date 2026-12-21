@@ -130,10 +130,15 @@ class Stamper:
                  on_receipt: Optional[Callable[[str, Any], None]] = None,
                  on_rejected: Optional[Callable[[str, str], None]] = None,
                  blind: bool = True, signer_public_key: Optional[bytes] = None,
-                 mode: str = "inline", on_error: Optional[Callable[[str, str], None]] = None) -> None:
+                 mode: str = "inline", on_error: Optional[Callable[[str, str], None]] = None,
+                 fallback_url: Optional[str] = None, fallback_sticky_s: float = 60.0) -> None:
         if mode not in ("inline", "background"):
             raise ValueError("mode must be 'inline' or 'background'")
         self.api_url, self.api_key = api_url.rstrip("/"), api_key
+        # A second address for the same API on another domain and DNS provider (docs/vernot/STANDBY.md): tried when the first does not answer.
+        self.fallback_url = fallback_url.rstrip("/") if fallback_url else None
+        self.fallback_sticky_s = fallback_sticky_s
+        self._sticky_until = 0.0
         self.store = store or MemoryStampStore()
         self._post, self._now, self._random = post or _default_post, now, random
         self.base_delay_s, self.max_delay_s, self.timeout_s, self.max_queue = base_delay_s, max_delay_s, timeout_s, max_queue
@@ -279,11 +284,41 @@ class Stamper:
             month = r.stamps_this_month
         return StampManyOutcome("stamped", receipts=receipts, stamps_this_month=month)
 
+    def _post_api(self, path: str, headers: dict, body: bytes, timeout: float) -> "tuple[int, bytes]":
+        """POST to the API, then to the fallback address if the first did not answer (network error, timeout, 502/503/504).
+
+        A 4xx, 402 or 429 is the account's answer and is final. When both fail the first failure is what the caller sees.
+        A fallback that answered after the first failed stays first for fallback_sticky_s.
+        """
+        primary, fallback = self.api_url, self.fallback_url
+        bases = [primary]
+        if fallback:
+            bases = [fallback, primary] if self._now() < self._sticky_until else [primary, fallback]
+        first_fail: "Optional[tuple[str, Any]]" = None
+        for i, base in enumerate(bases):
+            try:
+                status, raw = self._post(f"{base}{path}", headers, body, timeout)
+            except OSError as e:  # TimeoutError is an OSError
+                first_fail = first_fail or ("err", e)
+                continue
+            if status in (502, 503, 504):
+                first_fail = first_fail or ("res", (status, raw))
+                continue
+            if fallback and base == fallback and i > 0:
+                self._sticky_until = self._now() + self.fallback_sticky_s
+            elif base == primary:
+                self._sticky_until = 0.0
+            return status, raw
+        assert first_fail is not None
+        if first_fail[0] == "res":
+            return first_fail[1]
+        raise first_fail[1]
+
     def _send_many(self, wires: list[bytes], offset: int) -> StampManyOutcome:
         headers = {"Content-Type": "application/json", "X-API-Key": self.api_key}
         body = json.dumps({"wires": [base64.b64encode(w).decode() for w in wires]}).encode()
         try:
-            status, raw = self._post(f"{self.api_url}/api/vernot/stamp-many", headers, body, self.timeout_s * 3)
+            status, raw = self._post_api("/api/vernot/stamp-many", headers, body, self.timeout_s * 3)
         except TimeoutError:
             return StampManyOutcome("unavailable", reason="timeout", stamped=[])
         except OSError as e:
@@ -375,7 +410,7 @@ class Stamper:
         if idem:
             headers["Idempotency-Key"] = idem
         try:
-            status, raw = self._post(f"{self.api_url}/v1/stamp", headers, wire, self.timeout_s)
+            status, raw = self._post_api("/v1/stamp", headers, wire, self.timeout_s)
         except TimeoutError:
             return "retry", "timeout", None
         except OSError as e:
