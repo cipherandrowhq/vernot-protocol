@@ -22,16 +22,24 @@ import { INTEGRATION_POSTS } from "./posts-integrations.mjs";
 import { EVIDENCE_POSTS } from "./posts-evidence.mjs";
 import { FLIGHTLOG_POSTS } from "./posts-flightlog.mjs";
 import { GROK_POSTS } from "./posts-grok.mjs";
+import { VERCEL_POSTS } from "./posts-vercel.mjs";
 import { BROWSER_POSTS } from "./posts-browser.mjs";
 import { HEALTH_POSTS } from "./posts-health.mjs";
+import { BENCHMARK_POSTS } from "./posts-benchmarks.mjs";
+import { CLAUDE_DIRECTORY_POSTS } from "./posts-claude-directory.mjs";
+import { POSTS_060 } from "./posts-060.mjs";
+import { POSTS_070 } from "./posts-070.mjs";
 import { REGISTRY_BADGE_POSTS } from "./posts-registry-badge.mjs";
 import { POSTS_1217 } from "./posts-1217.mjs";
 import { FRAMEWORK_POSTS } from "./posts-fw/index.mjs";
 import { PIPECAT_POSTS } from "./pipecat.mjs";
+import { REALTIME_POSTS } from "./openai-realtime.mjs";
 import { FIELD_POSTS } from "./posts-field.mjs";
 import { FLEET_POSTS } from "./posts-fleets.mjs";
 import { VERIFY_POSTS } from "./posts-verify.mjs";
+import { AEO_POSTS } from "./posts-aeo.mjs";
 import { STARTUP_POSTS } from "./posts-startups.mjs";
+import { COMPLIANCE_POSTS } from "./posts-compliance.mjs";
 import { existsSync } from "node:fs";
 
 // Unreleased posts (Phase 2 features, RFC 9421 API signing). They stay out of the open export
@@ -293,4 +301,4 @@ refused: banned:guaranteed</code></pre>
 // The NSA post leads; the launch set follows it, then the original guides.
 // The ROS 2 post waits until the vernot_ros2 package is released.
 // VERNOT Cloud for Startups posts: in previews, and in the launch build with STARTUPS=1.
-export const POSTS = [...(!SITE.launch || process.env.STARTUPS === "1" ? STARTUP_POSTS : []), ...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...REGISTRY_BADGE_POSTS, ...FLIGHTLOG_POSTS, ...GROK_POSTS, ...EVIDENCE_POSTS, ...FIELD_POSTS, ...FLEET_POSTS, ...INTEGRATION_POSTS, ...BROWSER_POSTS, ...VERIFY_POSTS, ...AGENTJAM_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...EMAIL_POSTS, ...PIPECAT_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];
+export const POSTS = [...POSTS_070, ...COMPLIANCE_POSTS, ...POSTS_060, ...BENCHMARK_POSTS, ...(!SITE.launch || process.env.STARTUPS === "1" ? STARTUP_POSTS : []), ...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...CLAUDE_DIRECTORY_POSTS, ...REGISTRY_BADGE_POSTS, ...FLIGHTLOG_POSTS, ...GROK_POSTS, ...VERCEL_POSTS, ...EVIDENCE_POSTS, ...FIELD_POSTS, ...FLEET_POSTS, ...INTEGRATION_POSTS, ...BROWSER_POSTS, ...VERIFY_POSTS, ...AEO_POSTS, ...AGENTJAM_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...EMAIL_POSTS, ...PIPECAT_POSTS, ...REALTIME_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];

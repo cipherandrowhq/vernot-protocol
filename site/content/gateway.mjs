@@ -17,13 +17,11 @@ export const gateway = {
 <p class="lede">Put VERNOT signatures on traffic from tools you cannot change. Your services keep speaking plain JSON, MCP or A2A. Between two gateways, every request and answer is signed (ML-DSA-44) and checked against an allow list and a replay window. Free and open source.</p>
 
 <h2 id="traffic">Where your traffic goes</h2>
-<pre><code>your service     your network
-  │ plain JSON, MCP or A2A
-gateway A        your network
-  │ signed VERNOT, both ways
-gateway B        partner's network
-  │ plain
-their service    partner's network</code></pre>
+<figure class="gwf" aria-label="Your service talks to your gateway in plain JSON. Your gateway and your partner's exchange signed VERNOT. Their gateway talks to their service in plain JSON.">
+<div class="gwf-net"><p>Your network</p><div class="gwf-row"><span class="gwf-box">Your service</span> <i>plain JSON, MCP or A2A</i> <span class="gwf-box on">Gateway A</span></div></div>
+<div class="gwf-wire"><i>signed VERNOT, both ways</i></div>
+<div class="gwf-net"><p>Partner's network</p><div class="gwf-row"><span class="gwf-box on">Gateway B</span> <i>plain JSON, MCP or A2A</i> <span class="gwf-box">Their service</span></div></div>
+</figure>
 <p>Both gateways run in your networks. Traffic goes from your gateway straight to your partner's. Nothing passes through Cipher &amp; Row. VERNOT Cloud is only called if you turn on stamping, and then by default only a key id, a digest and the signature leave (blind mode).</p>
 
 <h2 id="try">Try it in one command</h2>

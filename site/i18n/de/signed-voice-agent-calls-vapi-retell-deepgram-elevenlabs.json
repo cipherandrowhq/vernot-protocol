@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Ein signierter Nachweis für jeden Anruf Ihres Voice-Agenten: Vapi, Retell, Deepgram und ElevenLabs",
  "seoTitle": "Signierte Nachweise für Voice-Agenten: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Tools Ihres Voice-Agenten umschließen, pro Anruf eine signierte, hashverkettete Spur erhalten. Für Vapi, Retell, Deepgram und ElevenLabs.",
@@ -21,7 +21,7 @@
   ],
   [
    "Kann es einen Aufruf blockieren oder genehmigen?",
-   "Nicht im offenen Kit. Es hat einen Hook, beforeTool, der nach dem Signieren des Aufrufs und vor dem Tool läuft. Wirft Ihr Code dort einen Fehler, läuft das Tool nicht, und der Fehler wird als Ergebnis signiert. Holds und Genehmigungen gehören zum kostenpflichtigen Gateway."
+   "Nicht im offenen Kit. Es hat einen Hook, beforeTool, der nach dem Signieren des Aufrufs und vor dem Tool läuft. Wirft Ihr Code dort einen Fehler, läuft das Tool nicht, und der Fehler wird als Ergebnis signiert. Holds und Genehmigungen gehören zum Gateway."
   ]
  ]
 }

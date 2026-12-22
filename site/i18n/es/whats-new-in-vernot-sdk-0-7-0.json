@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Novedades de VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: paquetes de prueba, custodia de claves, sellado de archivos, varios aprobadores",
+  "description": "VERNOT 0.7.0 añade paquetes de prueba para disputas, custodia de claves comprobada con las pruebas de los fabricantes de hardware, sellado de tiempo de archivos sin cuenta y aprobaciones de varias personas. Nada de lo ya firmado cambia.",
+  "summary": "Entregue pruebas a un abogado, muestre dónde se guarda una clave, feche un archivo usted mismo y pida dos aprobaciones.",
+  "tldr": "<p>0.7.0 trata de lo que ocurre después de firmar un mensaje. Puede entregar pruebas a alguien que nunca ha oído hablar de VERNOT, mostrar dónde se guarda una clave de firma, fechar cualquier archivo con servicios externos y pedir más de una aprobación. Ningún formato ha cambiado, así que todo lo firmado con una versión anterior se sigue verificando.</p>",
+  "body": "\n<h2>Paquetes de prueba</h2>\n<p><code>vernot pack</code> reúne recibos, los mensajes firmados que usted guardó, archivos, claves y sellos de tiempo externos en un solo zip con una portada en lenguaje claro. La otra parte lo suelta en la página Verify o lo comprueba sin conexión. También puede crear uno en el panel de VERNOT Cloud. Vea <a href=\"/proof-package.html\">paquetes de prueba</a>.</p>\n\n<h2>Exportaciones de auditoría programadas</h2>\n<p>En Enterprise, cada día, semana o mes terminado de recibos puede ir directo a un bucket o una dirección que controle su auditor. Un comando comprueba que llegaron todos los archivos y que todos los recibos son auténticos. Vea <a href=\"/audit-exports.html\">exportaciones de auditoría</a>.</p>\n\n<h2>Custodia de claves</h2>\n<p>Una clave registrada puede indicar que está en un KMS, un HSM, el chip seguro de un teléfono o un TPM. Para Android StrongBox, Apple App Attest y TPM 2.0 comprobamos la prueba del fabricante. Para el resto, el registro dice que es su propia declaración. Cada prueba comprobada deja además una entrada en el registro público, que no nombra a nadie y muestra si el dato cambia después. Vea <a href=\"/key-custody.html\">custodia de claves</a>.</p>\n\n<h2>Sellado de tiempo de archivos</h2>\n<p><code>vernot anchor</code> fecha cualquier archivo con autoridades públicas de sellado de tiempo y Bitcoin. Solo el hash sale de su equipo y no interviene ningún servidor de VERNOT. Vea <a href=\"/file-timestamps.html\">sellado de archivos</a>.</p>\n\n<h2>Varios aprobadores</h2>\n<p>Una acción puede necesitar el sí de dos o más personas distintas de un grupo que usted nombre. Compruébelo en el código o deje que el gateway retenga la llamada. Vea <a href=\"/several-approvers.html\">varios aprobadores</a>.</p>\n\n<h2>Más lugares donde firmar</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> firma cada respuesta del modelo, además de las llamadas a herramientas. Vea <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> llamadas al modelo y a herramientas hechas directamente con la API de xAI. Vea <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> cada llamada a función que hace un agente de voz y lo que devolvió. Vea <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robots y drones:</b> una grabación dice ahora qué mensajes se perdieron, o que no puede saberlo. Vea <a href=\"/field-systems.html\">sistemas de campo</a>.</li>\n</ul>\n\n<h2>Correcciones que conviene conocer</h2>\n<ul>\n<li>Los trails, sesiones y registros conservan ahora su recibo cuando el sellado se hace en segundo plano. Antes el registro decía <code>pending</code> para siempre aunque el sello existía.</li>\n<li><code>Stamper.submit()</code> pone un sello en cola y le da su resultado.</li>\n<li><code>stamp: \"required\"</code> sin un Stamper se rechaza al crear el trail.</li>\n<li>Python lee y escribe la cabecera HTTP <code>Vernot-Receipt</code>, igual que TypeScript.</li>\n</ul>\n\n<h2>Límites</h2>\n<ul>\n<li>Crear un paquete de prueba o sellar un archivo solo se puede hacer en TypeScript. Python puede comprobar ambos.</li>\n<li>VERNOT aún no ha llegado a la versión 1.0 y solo ha tenido revisión interna, todavía sin auditoría externa.</li>\n</ul>",
+  "faq": [
+    [
+      "¿Tengo que cambiar algo para actualizar?",
+      "En un caso. Si puso stamp en \"required\" en un trail y no le dio un Stamper, ahora el trail se niega a iniciar. Antes la herramienta se ejecutaba y no se sellaba nada."
+    ],
+    [
+      "¿Qué planes tienen las funciones nuevas?",
+      "Todos los planes tienen paquetes de prueba, la insignia de custodia, sellado de archivos y aprobaciones de varias personas. El sellado de archivos no necesita ninguna cuenta. Las exportaciones de auditoría programadas son parte de Enterprise."
+    ],
+    [
+      "¿Puede un agente usar todo esto sin una persona?",
+      "Sí, con la API, la línea de comandos o el servidor MCP. Hace falta una persona para aceptar los términos, pagar y ser aprobador."
+    ],
+    [
+      "¿Cambió el formato de los mensajes?",
+      "No. Los mensajes, recibos y aprobaciones de versiones anteriores se verifican como antes."
+    ]
+  ]
+}

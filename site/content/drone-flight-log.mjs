@@ -1,5 +1,5 @@
 // Page: the signed flight log for MAVLink drones (kit/vernot-mavlink, draft). Ships with SDK 0.6.0 (SITE.v060).
-// Facts follow kit/vernot-mavlink: tests, bench/bench.py and sitl/run_sitl.py (ArduPilot ArduCopter SITL). Not PX4, not a real drone.
+// Facts follow kit/vernot-mavlink: tests, bench/bench.py and sitl/run_sitl.py (ArduPilot ArduCopter SITL), plus a run on PX4 SIH. Not a real drone.
 export const droneFlightLog = {
   path: "drone-flight-log.html", side: true,
   title: "Signed flight log for MAVLink drones, tested on ArduPilot",
@@ -31,7 +31,7 @@ vernot-mavlink show flight --peers keys.json</code></pre>
 <ul>
 <li><strong>Tested:</strong> a simulated ArduPilot ArduCopter flown through the proxy (arm, take off, fly north, land). The flight verified complete, and seven kinds of tampering were each caught. 13 of 13 checks passed on each of the last two runs, and 44 unit tests pass.</li>
 <li><strong>Cost:</strong> 2 to 3% of one cloud core at about 1,050 frames a second, and about half a millisecond added to an order's round trip on loopback.</li>
-<li><strong>Not tested:</strong> PX4 (it speaks the same MAVLink, so it should work, but we have not tried it), a real drone or radio, and live VERNOT Cloud. It is a draft kit and is not published.</li>
+<li><strong>Not tested:</strong> a real drone or radio, and live VERNOT Cloud. ArduCopter and PX4 were both run in simulation. It is a draft kit and is not published.</li>
 </ul>
 <p>Read <a href="/blog/signed-flight-log-mavlink-drones-ardupilot-px4.html">how it works, the numbers and the limits</a>. It shows what crossed the link, not which person typed it, and it is a tamper-evident record, not a certified flight recorder.</p>
 <p class="small">By John Nowlan, Cipher &amp; Row. VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>

@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Perkara baharu dalam VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: pakej bukti, simpanan kunci, cap masa fail, beberapa pelulus",
+  "description": "VERNOT 0.7.0 menambah pakej bukti untuk pertikaian, simpanan kunci yang disemak dengan bukti pembuat perkakasan, cap masa fail tanpa akaun dan kelulusan daripada beberapa orang. Tiada apa-apa yang telah ditandatangani berubah.",
+  "summary": "Serahkan bukti kepada peguam, tunjukkan di mana kunci disimpan, tarikhkan fail sendiri dan minta dua kelulusan.",
+  "tldr": "<p>0.7.0 adalah tentang apa yang berlaku selepas mesej ditandatangani. Anda boleh menyerahkan bukti kepada seseorang yang tidak pernah mendengar tentang VERNOT, menunjukkan di mana kunci tandatangan disimpan, menarikhkan sebarang fail dengan perkhidmatan luar dan meminta lebih daripada satu kelulusan. Tiada format yang berubah, jadi semua yang ditandatangani dengan versi terdahulu masih boleh disahkan.</p>",
+  "body": "\n<h2>Pakej bukti</h2>\n<p><code>vernot pack</code> mengumpulkan resit, mesej bertandatangan yang anda simpan, fail, kunci dan cap masa luar ke dalam satu zip dengan muka depan dalam bahasa mudah. Pihak lain meletakkannya di halaman Verify atau menyemaknya di luar talian. Anda juga boleh membuatnya di papan pemuka VERNOT Cloud. Lihat <a href=\"/proof-package.html\">pakej bukti</a>.</p>\n\n<h2>Eksport audit berjadual</h2>\n<p>Dengan Enterprise, setiap hari, minggu atau bulan resit yang telah selesai boleh terus dihantar ke bucket atau alamat yang dikawal oleh juruaudit anda. Satu arahan menyemak bahawa setiap fail sampai dan setiap resit tulen. Lihat <a href=\"/audit-exports.html\">eksport audit</a>.</p>\n\n<h2>Simpanan kunci</h2>\n<p>Kunci berdaftar boleh menyatakan bahawa ia disimpan dalam KMS, HSM, cip selamat telefon atau TPM. Untuk Android StrongBox, Apple App Attest dan TPM 2.0, kami menyemak bukti pembuatnya. Untuk yang lain, rekod menyatakan bahawa itu kenyataan anda sendiri. Setiap bukti yang disemak juga meninggalkan entri dalam log awam, yang tidak menamakan sesiapa dan menunjukkan jika rekod berubah kemudian. Lihat <a href=\"/key-custody.html\">simpanan kunci</a>.</p>\n\n<h2>Cap masa fail</h2>\n<p><code>vernot anchor</code> menarikhkan sebarang fail dengan pihak berkuasa cap masa awam dan Bitcoin. Hanya hash keluar dari komputer anda dan tiada pelayan VERNOT terlibat. Lihat <a href=\"/file-timestamps.html\">cap masa fail</a>.</p>\n\n<h2>Beberapa pelulus</h2>\n<p>Sesuatu tindakan boleh memerlukan persetujuan dua orang berlainan atau lebih daripada kumpulan yang anda namakan. Semak dalam kod, atau biarkan get laluan menahan panggilan. Lihat <a href=\"/several-approvers.html\">beberapa pelulus</a>.</p>\n\n<h2>Lebih banyak tempat untuk menandatangani</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> menandatangani setiap jawapan model, selain panggilan alat. Lihat <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> panggilan model dan alat yang dibuat terus dengan xAI API. Lihat <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> setiap panggilan fungsi oleh ejen suara dan apa yang dikembalikannya. Lihat <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robot dan dron:</b> rakaman kini menyatakan mesej mana yang hilang, atau bahawa ia tidak dapat mengetahuinya. Lihat <a href=\"/field-systems.html\">sistem lapangan</a>.</li>\n</ul>\n\n<h2>Pembetulan yang patut diketahui</h2>\n<ul>\n<li>Trail, sesi dan rekod kini mengekalkan resitnya apabila pengecapan berjalan di latar belakang. Sebelum ini rekod sentiasa menunjukkan <code>pending</code> walaupun cap itu wujud.</li>\n<li><code>Stamper.submit()</code> meletakkan cap dalam baris gilir dan memberikan hasilnya kepada anda.</li>\n<li><code>stamp: \"required\"</code> tanpa Stamper ditolak semasa trail dibuat.</li>\n<li>Python membaca dan menulis pengepala HTTP <code>Vernot-Receipt</code>, sama seperti TypeScript.</li>\n</ul>\n\n<h2>Had</h2>\n<ul>\n<li>Membuat pakej bukti atau cap masa fail hanya boleh dilakukan dalam TypeScript. Python boleh menyemak kedua-duanya.</li>\n<li>VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, belum ada audit luar.</li>\n</ul>",
+  "faq": [
+    [
+      "Adakah saya perlu mengubah apa-apa untuk menaik taraf?",
+      "Dalam satu kes. Jika anda menetapkan stamp kepada \"required\" pada trail tanpa memberikannya Stamper, trail kini enggan bermula. Sebelum ini alat tetap berjalan dan tiada apa-apa dicap."
+    ],
+    [
+      "Pelan mana yang mempunyai ciri baharu?",
+      "Setiap pelan mempunyai pakej bukti, lencana simpanan, cap masa fail dan kelulusan daripada beberapa orang. Cap masa fail tidak memerlukan akaun langsung. Eksport audit berjadual ialah sebahagian daripada Enterprise."
+    ],
+    [
+      "Bolehkah ejen menggunakan semua ini tanpa manusia?",
+      "Ya, dengan API, baris arahan atau pelayan MCP. Manusia diperlukan untuk menerima terma, membayar dan menjadi pelulus."
+    ],
+    [
+      "Adakah format mesej berubah?",
+      "Tidak. Mesej, resit dan kelulusan daripada versi terdahulu disahkan seperti biasa."
+    ]
+  ]
+}

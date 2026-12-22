@@ -218,7 +218,7 @@ ${pre(CUSTODY_PY)}
 <ul>
 <li>We do not keep your ciphertext for you or let you choose the region it sits in.</li>
 <li>A blind stamp checks the signature and the key, not the content. Content rules run in your own gateway before you sign.</li>
-<li>VERNOT Cloud is open in early access; a free sandbox key is available on request.</li>
+<li>VERNOT Cloud is open for sign up; the free plan needs no card.</li>
 </ul>
 <p>Every request in full, with links to the code: <a href="${SITE.cloud}/custody.html">custody and privacy modes</a>. Related: ${post("audit-ai-agents-without-exposing-pii-phi", "audit AI agents without sending out PII or PHI")}. Blind requests are defined in Section 10.4.1 of <a href="/spec.html">the spec</a>.</p>
 ${PILOT}`,
@@ -494,18 +494,18 @@ const CMAP_POST = {
   description: "Each VERNOT Cloud security control, whether it is live today, and the file behind it. A test fails if the map claims more than the code does.",
   summary: "A security page is easy to write and hard to check. The control map links each claim to code, and a test keeps the statuses honest.",
   date: d,
-  tldr: `<p>The <a href="${SITE.cloud}/control-map.html">control map</a> lists each VERNOT Cloud security control with one of four statuses: Live, Draft, When Cloud opens, or Not yet. Open code links to the public repository; closed modules are named but not linked. A test fails the build if a row says live while our launch status list or a site switch says it is not, and the Limits rows, such as SOC 2, must stay "Not yet".</p>
+  tldr: `<p>The <a href="${SITE.cloud}/control-map.html">control map</a> lists each VERNOT Cloud security control with one of three statuses: Live, Draft, or Not yet. Open code links to the public repository; closed modules are named but not linked. A test fails the build if a row says live while our launch status list or a site switch says it is not, and the Limits rows, such as SOC 2, must stay "Not yet".</p>
 <div class="scroll"><table>
 <thead><tr><th>Control (17 Dec 2026)</th><th>Status</th><th>Code</th></tr></thead>
 <tbody>
 <tr><td>Key registry signing key in AWS KMS on production</td><td>Live</td><td><code>src/vernot/kms/awsKms.ts</code></td></tr>
-<tr><td>Stamp and log checkpoint keys in AWS KMS</td><td>When Cloud opens</td><td><code>src/vernot/kms/mlDsaSigner.ts</code></td></tr>
-<tr><td>Blind stamps: key id, digest and signature only</td><td>When Cloud opens</td><td><code>src/vernot/receipts/blind.ts</code></td></tr>
+<tr><td>Stamp and log checkpoint keys in AWS KMS</td><td>Live</td><td><code>src/vernot/kms/mlDsaSigner.ts</code></td></tr>
+<tr><td>Blind stamps: key id, digest and signature only</td><td>Live</td><td><code>src/vernot/receipts/blind.ts</code></td></tr>
 <tr><td>Outside witnesses cosigning checkpoints</td><td>Not yet</td><td><code>src/vernot/receipts/witness.ts</code></td></tr>
 <tr><td>SOC 2 report, outside pen test</td><td>Not yet</td><td>None</td></tr>
 </tbody></table></div>`,
   faq: [
-    ["What does Live mean on the control map?", "It runs today on production, and the matching row of our launch status list says so. When Cloud opens means the code is built and starts when VERNOT Cloud opens."],
+    ["What does Live mean on the control map?", "It runs today on production, and the matching row of our launch status list says so."],
     ["Why are some modules not linked?", "VERNOT Cloud's service code is closed source. The map names those modules so you can ask about them, and links only files in the public repository."],
     ["Does Cipher & Row have a SOC 2 report?", "No. The control map lists SOC 2, an outside penetration test and FIPS 140 validation of our own code as not yet. Our tests so far are internal and AI run."],
     ["How do you stop a page from overclaiming?", "The map is one data list. A test reads it beside our launch status list and the site switches, and fails if a row says live while either says it is not."],
@@ -594,7 +594,7 @@ ${CONTROLS ? `${pre(GW_STATE)}
 <p>With <code>"state": { "sqlite": "&lt;file&gt;" }</code> (replicas on one host) or <code>{ "postgres": "&lt;url&gt;" }</code>, replay, guard sessions, holds, undo records and spend counters live in that database, and the start up line says <code>"replay_state": "shared"</code>. The stamp retry queue stays per replica: give each its own directory.</p>
 
 <h2>Rollback routes</h2>
-<p>In the same build, and off unless configured, a <code>local</code> out route can send a tool call to a rollback adapter (GitHub, Slack, Linear or HubSpot). The gateway checks the guard and the hold, takes a snapshot, writes a signed undo record and then makes the write. An operation the adapter cannot undo is refused before anything is written (422 <code>not_run</code>). Limits stay: only supported writes, a hold of 10 to 60 seconds, and no one click undo. With a shared state, another replica can rewind. The agent controls build is paid and closed source; design partners get it as one archive.</p>` : ""}
+<p>In the same build, and off unless configured, a <code>local</code> out route can send a tool call to a rollback adapter (GitHub, Slack, Linear or HubSpot). The gateway checks the guard and the hold, takes a snapshot, writes a signed undo record and then makes the write. An operation the adapter cannot undo is refused before anything is written (422 <code>not_run</code>). Limits stay: only supported writes, a hold of 10 to 60 seconds, and no one click undo. With a shared state, another replica can rewind. The agent controls build is closed source and comes as one archive.</p>` : ""}
 
 <h2>Limits</h2>
 <ul>

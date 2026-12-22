@@ -226,3 +226,44 @@ def verify_approval(a: Any, resolver: KeyResolver, approvers: Approvers, *, at: 
     if "expires_at" in a:
         out["expires_at"] = a["expires_at"]
     return out
+
+
+MAX_QUORUM_RECORDS = 64
+
+
+def check_approval_quorum(records: Any, rule: Any, resolver: KeyResolver, *, expect: dict, at: Optional[int] = None,
+                          action_at: Optional[int] = None) -> dict:
+    """Spec 12.10: an action that needs rule["n"] different people out of the key ids in rule["of"].
+    Two records are two people only when they share no key (trusted key, signer or grant holder). Records that fail a check are ignored; a
+    trusted approver's "denied" fails the quorum, and so does a record whose key cannot be looked up.
+    expect must name agent, action and target."""
+    n, of = (rule.get("n"), rule.get("of")) if isinstance(rule, dict) else (None, None)
+    ok_rule = (isinstance(n, int) and not isinstance(n, bool) and isinstance(of, list) and 1 <= n <= len(of) <= 64
+               and all(isinstance(k, str) and re.match(r"^[0-9a-f]{64}\Z", k) for k in of) and len(set(of)) == len(of))
+    if not ok_rule or not isinstance(records, list):
+        return {"ok": False, "reason": "quorum_rule_invalid"}
+    if len(records) > MAX_QUORUM_RECORDS:
+        return {"ok": False, "reason": "quorum_too_many_records"}
+    if not all((expect or {}).get(k) for k in ("agent", "action", "target")):
+        return {"ok": False, "reason": "quorum_target_missing"}
+    want = {k: v for k, v in expect.items() if k != "decision"}
+    approved: list[list[str]] = []
+    for a in records:
+        r = verify_approval(a, resolver, of, at=at, action_at=action_at, expect=want)
+        if not r["ok"]:
+            if r["reason"] == "unavailable":
+                return {"ok": False, "reason": "unavailable"}
+            continue
+        if r["decision"] == "denied":
+            return {"ok": False, "reason": "quorum_denied", "denied_by": r["root_key_id"]}
+        approved.append(list(dict.fromkeys([r["root_key_id"], *(g["subject"] for g in a.get("chain") or []), r["approver"]])))
+    # Shortest chain first, so a person's own approval always counts before one made under a grant.
+    used: set[str] = set()
+    people: list[str] = []
+    for keys in sorted(approved, key=lambda k: (len(k), k)):
+        if used.isdisjoint(keys):
+            used.update(keys)
+            people.append(keys[0])
+    if len(people) < n:
+        return {"ok": False, "reason": "quorum_not_met", "have": len(people), "need": n}
+    return {"ok": True, "approvers": sorted(people)}

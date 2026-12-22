@@ -72,6 +72,7 @@ class KeyRecord:
     revoked_at: Optional[str] = None
     formats: Optional[list[str]] = None
     compromised_since: Optional[str] = None  # spec 12.4: treated as revoked
+    vernot_custody: Optional[dict[str, Any]] = None  # spec 12.2.1: where the key is held; informational
 
     def to_json(self) -> dict[str, Any]:
         d = {"key_id": self.key_id, "public_key": b64url(self.public_key), "algorithm": self.algorithm,
@@ -81,6 +82,8 @@ class KeyRecord:
             d["formats"] = list(self.formats)
         if self.compromised_since is not None:
             d["compromised_since"] = self.compromised_since
+        if self.vernot_custody is not None:
+            d["vernot_custody"] = dict(self.vernot_custody)
         return d
 
     @staticmethod

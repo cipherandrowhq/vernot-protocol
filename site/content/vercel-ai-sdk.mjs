@@ -3,6 +3,8 @@
 // streamText): 3 records, verifyTrail ok; the page code itself was rerun with a mock model. Say only what the wrapper does.
 import { SITE } from "./site.mjs";
 
+const MODEL = SITE.v070Vercel;
+
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 
 const EXAMPLE = `import { generateText, stepCountIs, tool } from "ai";
@@ -62,6 +64,19 @@ const report = await verifyTrail(
   [publicRecord(me)],
 );`;
 
+const MODEL_CODE = `import { wrapLanguageModel } from "ai";
+import { vernotModel } from "@vernotprotocol/sdk";
+
+const result = await generateText({
+  model: wrapLanguageModel({
+    model: openai("gpt-5-mini"),
+    middleware: vernotModel(trail),   // signs each model step's answer
+  }),
+  tools: vernotTools({ getRate }, trail),
+  prompt: "Quote Chicago to Dallas",
+  stopWhen: stepCountIs(3),
+});`;
+
 const STAMP = `import { Stamper } from "@vernotprotocol/sdk";
 
 const stamper = new Stamper({
@@ -89,6 +104,10 @@ ${pre("npm install @vernotprotocol/sdk ai @ai-sdk/openai zod")}
 <h2 id="use">Use</h2>
 ${pre(EXAMPLE)}
 <p>For one tool call, the trail holds four signed records: the call, the result, the final answer and the closing record from <code>seal()</code>. Tool names, schemas and results do not change, and the model sees the same tools. <code>peers</code> lists other agents' public records, for runs that hand off between agents; leave it empty for one agent.</p>
+${MODEL ? `<h2 id="model">Sign what the model answered too</h2>
+${pre(MODEL_CODE)}
+<p><code>vernotModel</code> is a language model middleware. After each model step it signs one <code>agent_output</code> record into the same trail: the answer text, any tool calls the model asked for, the finish reason, the model id, and <code>promptSha256</code>, a digest of the exact prompt the model was given. The prompt itself is not stored unless you pass <code>includePrompt: true</code>, because prompts hold customer data. Streamed answers are signed once, when the stream ends; a reader that leaves early, or a stream that breaks, is signed as incomplete. A model error is signed and then thrown again as before.</p>
+<p>The model's request and its response are not changed. If a record cannot be made, the call goes ahead and <code>onError</code> hears about it. With <code>stamp: "required"</code> on the trail (or <code>failClosed: true</code>), the answer is withheld instead. It adds no new record kind and does not change the format. It needs SDK 0.7.0 or later, and has not been run against a live model provider. <a href="/blog/vercel-ai-sdk-signed-model-answers-vernot.html">How it works and how we tested it</a>.</p>` : ""}
 <h2 id="save">Save records and check them later</h2>
 ${pre(SAVE)}
 <p>Share the agent's public record, <code>publicRecord(me)</code>, with whoever checks the trail. It holds only the public key.</p>
@@ -101,7 +120,7 @@ ${pre(STAMP)}
 <li>A streaming tool (an <code>async function*</code> execute) is recorded with its last value, the one the SDK uses.</li>
 <li>With <code>redactable: true</code>, records sign salted digests of inputs and outputs. <code>redactTrail</code> then makes a copy without the values that still verifies.</li>
 <li>Without <code>seal()</code>, records cut from the end of a trail are not caught. Seal when the run ends.</li>
-<li>A trail proves who signed each record and in what order. It does not prove a tool's result is true.</li>
+${MODEL ? `<li>Without <code>vernotModel</code>, only tools are signed, and the answer only if you call <code>trail.output</code>.</li>\n` : ""}<li>A trail proves who signed each record and in what order. It does not prove a tool's result is true.</li>
 </ul>
 <h2 id="more">More</h2>
 <p>Source: <code>src/vernot/wrap/vercelAi.ts</code> in the <a href="${SITE.repo || "/sdks.html"}">open repo</a>. Wrappers for LangChain.js, the OpenAI Agents SDK, MCP and A2A: <a href="/sdks.html">SDKs and MCP</a>.</p>

@@ -1,7 +1,8 @@
 name: Publish to npm
 
 # Stages the npm packages for release: the SDK in npm/ (@vernotprotocol/sdk), the starter in kit/create-vernot-app/ and the
-# MCP server in kit/vernot-mcp/ (@vernotprotocol/mcp), with the same version. Nothing goes live until a maintainer approves
+# MCP server in kit/vernot-mcp/ (@vernotprotocol/mcp), with the same version, and the signing kits in kit/vernot-twilio, -voice,
+# -email, -chat and -browser (@vernotprotocol/twilio and so on), each with its own version. Nothing goes live until a maintainer approves
 # the staged version on npmjs.com (or `npm stage approve <id>`) with 2FA.
 # Auth is npm trusted publishing (OIDC): no npm token is stored in this repo.
 # Setup and the first release are in npm/PUBLISHING.md.
@@ -18,6 +19,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # Publish order matters: the voice kit depends on the Twilio kit.
+  KITS: kit/vernot-twilio kit/vernot-voice kit/vernot-email kit/vernot-chat kit/vernot-browser
 
 concurrency:
   group: publish-npm
@@ -50,6 +55,8 @@ jobs:
       - run: npm run build:mcp
       - run: npm run test:mcp
       - run: npm run smoke:mcp
+      # The kits: build each, pack it, install the tarball in an empty project, run its README snippet.
+      - run: npm run smoke:kits
 
       - name: Release tag matches every package version
         if: github.event_name == 'release'
@@ -63,6 +70,7 @@ jobs:
               exit 1
             fi
           done
+          # The kits version on their own; the tag names the SDK, the MCP server and the starter.
           # The MCP Registry listing (publish-mcp-registry.yml) must name the same version.
           for v in "$(node -p "require('./kit/vernot-mcp/server.json').version")" "$(node -p "require('./kit/vernot-mcp/server.json').packages[0].version")"; do
             if [ "$TAG" != "v$v" ]; then
@@ -75,12 +83,17 @@ jobs:
       - name: Point the packages at this repo
         env:
           REPO: ${{ github.repository }}
+          KITS: ${{ env.KITS }}
         run: |
           (cd npm && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" "bugs.url=https://github.com/$REPO/issues")
           (cd kit/vernot-mcp && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" \
             repository.directory=kit/vernot-mcp "bugs.url=https://github.com/$REPO/issues")
           (cd kit/create-vernot-app && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" \
             repository.directory=kit/create-vernot-app "bugs.url=https://github.com/$REPO/issues")
+          for dir in $KITS; do
+            (cd "$dir" && npm pkg set repository.type=git "repository.url=git+https://github.com/$REPO.git" \
+              "repository.directory=$dir" "bugs.url=https://github.com/$REPO/issues")
+          done
 
       - name: Dry run
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run
@@ -88,6 +101,7 @@ jobs:
           (cd npm && npm publish --dry-run)
           (cd kit/vernot-mcp && npm publish --dry-run)
           (cd kit/create-vernot-app && npm publish --dry-run)
+          for dir in $KITS; do (cd "$dir" && npm publish --dry-run); done
 
       - name: Stage on npm (live only after a maintainer approves)
         if: github.event_name == 'release' || !inputs.dry_run
@@ -100,11 +114,17 @@ jobs:
           fi
           # Skip a package whose version is already on npm, so a re-run or a hand-published
           # version does not turn the release red. The other package still stages.
-          for dir in npm kit/vernot-mcp kit/create-vernot-app; do
+          for dir in npm kit/vernot-mcp kit/create-vernot-app $KITS; do
             name="$(node -p "require('./$dir/package.json').name")"
             version="$(node -p "require('./$dir/package.json').version")"
             if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
               echo "::notice::$name@$version is already on npm; skipping"
+              continue
+            fi
+            # npm trusted publishing cannot create a package. A maintainer stages the first version by hand
+            # (kit/stage-new-kits.sh); every later version goes through here.
+            if [ -z "$(npm view "$name" name 2>/dev/null)" ]; then
+              echo "::warning::$name is not on npm yet; stage its first version with kit/stage-new-kits.sh"
               continue
             fi
             (cd "$dir" && npm stage publish)

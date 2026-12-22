@@ -13,7 +13,7 @@ const POST = {
   description: "Rules your own gateway applies to an agent's tool calls before it signs and sends them: effect classes and caps, held calls for a signed approval, a kill switch on your own root key, a short undo window and an intent firewall. Deterministic, no model in the loop.",
   summary: "Deterministic rules in your own gateway that decide whether an agent's tool call may go, before it is signed and sent.",
   date: SITE.postDate,
-  tldr: `<p>Agent controls are paid extensions to the open VERNOT gateway. They run in your network and check each outbound tool call before it is signed: guardrails cap calls, writes and spend per session and hold irreversible calls for a signed approval; a kill switch lets your own root key revoke the gateway; soft undo holds a call for 10 to 60 seconds and can rewind supported writes; an intent firewall checks written rules on every call. Every control starts off, and each has a shadow mode that records what it would do without blocking.</p>`,
+  tldr: `<p>Agent controls are extensions to the open VERNOT gateway. They run in your network and check each outbound tool call before it is signed: guardrails cap calls, writes and spend per session and hold irreversible calls for a signed approval; a kill switch lets your own root key revoke the gateway; soft undo holds a call for 10 to 60 seconds and can rewind supported writes; an intent firewall checks written rules on every call. Every control starts off, and each has a shadow mode that records what it would do without blocking.</p>`,
   faq: [
     ["Does it stop prompt injection?", "No. A hijacked agent that stays inside your rules gets through. The controls limit what any agent can do, hijacked or not."],
     ["Can it undo a payment or a sent email?", "No. Nothing that has already left can be called back. Mark those tools irreversible so they wait for a signed approval."],
@@ -46,7 +46,7 @@ const POST = {
 <li>You decide what each tool does; the gateway cannot tell.</li>
 <li>Internal reviews only, no outside audit yet.</li>
 </ul>
-<p>Agent controls come with paid <a href="${SITE.cloud}/">VERNOT Cloud</a> plans. <a href="${C}/index.html">All agent controls</a>.</p>`,
+<p>The core controls come with every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan. <a href="${C}/index.html">All agent controls</a>.</p>`,
 };
 
 const LICENCE_POST = {

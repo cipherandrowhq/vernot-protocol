@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud 已上架 Claude 目录",
+  "seoTitle": "VERNOT Cloud 上架 Claude 目录：在 Claude 中验证已签名的智能体消息 | VERNOT",
+  "description": "从 Claude 目录将 VERNOT Cloud 添加到 Claude。七个只读工具可验证已签名的智能体消息、查询智能体密钥和注册表，并读取您的回执与用量。",
+  "summary": "只需点几下，即可把 VERNOT 连接器添加到 Claude，然后让它验证已签名的消息、读取您的账户信息。它只读取，不修改。",
+  "tldr": "<p>VERNOT Cloud 现已在 Claude 目录中上架。添加后，使用您的 VERNOT Cloud 账户登录，Claude 就能检查一条已签名的智能体消息是否真实，查询智能体密钥或注册表条目，并读取您的回执链接、用量和账户活动。目前它只读。VERNOT Cloud 处于抢先体验阶段，现按申请开放。</p>",
+  "body": "\n<h2>您可以向 Claude 询问什么</h2>\n<p>连接之后，您可以直接用日常语言提问。Claude 会选择合适的工具，读取 VERNOT Cloud，并告诉您结果。</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">工具</th><th scope=\"col\">读取内容</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>对照密钥注册表检查已签名消息：是否有效、由哪个密钥签名、该密钥是否仍处于启用状态</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>单个智能体密钥的公开记录：算法、智能体 ID、状态、有效期</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>公开注册表，可按名称、网站或简介搜索</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>某个组织的公开注册表条目及徽章状态</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>您的回执、套餐、每月上限以及目前已产生的费用</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>您与合作伙伴共享的回执链接、有效期和确认情况（绝不包含链接密钥）</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>您账户的审计日志：登录、密钥、智能体、套餐变更</td></tr>\n</tbody></table></div>\n<p>例如：“这条已签名的消息是真的吗？”“我们本月用了多少份回执？”或“本周谁登录过我们的 VERNOT 账户？”</p>\n\n<h2>如何添加</h2>\n<ol>\n<li>打开 <a href=\"https://claude.ai/directory/vernot-cloud\">Claude 目录中的 VERNOT Cloud</a>，选择 Add。</li>\n<li>Claude 会打开 VERNOT Cloud 登录页。请登录，核对应用名称和授权后的返回地址，然后批准。</li>\n<li>向 Claude 询问有关已签名消息或您账户的问题。</li>\n</ol>\n<p>想手动添加，或使用 Claude Code？服务器地址为 <code>https://api.vernot.dev/mcp</code>，具体步骤见 <a href=\"/claude.html\">VERNOT in Claude</a>。</p>\n\n<h2>它的设计能做什么，不能做什么</h2>\n<ul>\n<li><b>它只读取。</b>每个工具都标记为只读。它无法盖章、创建或吊销密钥、邀请他人，也无法更改限额或计费。</li>\n<li><b>控制权仍在您手中。</b>登录使用带 PKCE 的 OAuth。访问令牌有效期为一小时。连接或断开应用时，会向您的团队发送安全提醒，并记入审计日志。</li>\n<li><b>验证有效不等于获得授权。</b>消息检查不涵盖时效性和重放问题，因此“有效”的结果本身绝不能授权任何操作。收到消息的智能体在行动之前，须先用 SDK 自行验证。</li>\n</ul>\n\n<h2>后续计划</h2>\n<p>我们正在开发可选启用的盖章工具，让 Claude 可以把一条已签名的消息发送到 VERNOT Cloud 以生成回执。这些工具尚未上线，目前也不在目录上架内容之内。上线后，除非您在批准应用时勾选相应选项，否则它们将保持关闭。</p>\n<p class=\"small\">VERNOT 尚未达到 1.0 版本，目前只经过内部审查，尚无外部审计。</p>",
+  "faq": [
+    [
+      "在哪里可以找到它？",
+      "在 Claude 目录中，地址为 claude.ai/directory/vernot-cloud。您也可以把服务器作为自定义连接器手动添加：https://api.vernot.dev/mcp。"
+    ],
+    [
+      "需要 VERNOT Cloud 账户吗？",
+      "需要。Claude 会把您带到 VERNOT Cloud 登录页，并由所有者或管理员批准该应用。VERNOT Cloud 处于抢先体验阶段，现按申请开放。"
+    ],
+    [
+      "Claude 能更改我账户里的内容吗？",
+      "不能。七个工具都只读取，并且每个都为 Claude 标记为只读。连接器无法盖章、创建或吊销密钥、邀请他人或更改计费。盖章工具计划在以后推出，不属于本次上架内容。"
+    ],
+    [
+      "它会看到我的私钥吗？",
+      "不会。它从不接触您的 API 密钥或私密签名密钥。"
+    ],
+    [
+      "如何移除？",
+      "在 VERNOT 控制台中打开 API keys，再进入 Connected apps，选择 Disconnect。Claude 会立即失去访问权限。您也可以在 Claude 的设置中移除该连接器。"
+    ]
+  ]
+}

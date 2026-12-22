@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud finns nu i Claude-katalogen",
+  "seoTitle": "VERNOT Cloud i Claude-katalogen: kontrollera signerade agentmeddelanden från Claude | VERNOT",
+  "description": "Lägg till VERNOT Cloud i Claude. Sju skrivskyddade verktyg kontrollerar signerade agentmeddelanden, agentnycklar och registret samt läser kvitton och användning.",
+  "summary": "Lägg till VERNOT-kopplingen i Claude med några klick och be den kontrollera signerade meddelanden och läsa ditt konto. Den läser bara.",
+  "tldr": "<p>VERNOT Cloud har nu en plats i Claude-katalogen. Lägg till den, logga in med ditt VERNOT Cloud-konto, så kan Claude kontrollera om ett signerat agentmeddelande är äkta, slå upp en agentnyckel eller en registerpost och läsa dina kvittolänkar, din användning och kontots aktivitet. Den läser bara i dag. VERNOT Cloud är i tidig åtkomst, öppen nu på begäran.</p>",
+  "body": "\n<h2>Vad du kan fråga Claude</h2>\n<p>När kopplingen är på plats kan du fråga med vanliga ord. Claude väljer rätt verktyg, läser VERNOT Cloud och berättar vad som kom tillbaka.</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Verktyg</th><th scope=\"col\">Vad det läser</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>Kontrollerar ett signerat meddelande mot nyckelregistret: giltigt eller inte, vilken nyckel som signerade det och om nyckeln är aktiv</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>En agentnyckels offentliga post: algoritm, agent-id, status, giltighetsdatum</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>Det offentliga registret, på namn, webbplats eller sammanfattning</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>En organisations offentliga registerpost och status för märket</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>Dina kvitton, din plan, ditt månadstak och kostnaden hittills</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>Kvittolänkar som du delat med partner, deras utgångsdatum och bekräftelser (aldrig länknycklarna)</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>Ditt kontos granskningslogg: inloggningar, nycklar, agenter, planändringar</td></tr>\n</tbody></table></div>\n<p>Till exempel: ”Är det här signerade meddelandet äkta?”, ”Hur många kvitton har vi använt den här månaden?” eller ”Vem har loggat in på vårt VERNOT-konto den här veckan?”</p>\n\n<h2>Så lägger du till den</h2>\n<ol>\n<li>Öppna <a href=\"https://claude.ai/directory/vernot-cloud\">VERNOT Cloud i Claude-katalogen</a> och välj Add.</li>\n<li>Claude öppnar inloggningen till VERNOT Cloud. Logga in, kontrollera appens namn och vart du skickas tillbaka, och godkänn.</li>\n<li>Ställ en fråga till Claude om ett signerat meddelande eller om ditt konto.</li>\n</ol>\n<p>Vill du lägga till den manuellt, eller använda Claude Code? Serveradressen är <code>https://api.vernot.dev/mcp</code>, och stegen finns på <a href=\"/claude.html\">VERNOT i Claude</a>.</p>\n\n<h2>Vad den är byggd för att göra, och inte göra</h2>\n<ul>\n<li><b>Den läser bara.</b> Varje verktyg är markerat som skrivskyddat. Den kan inte stämpla, skapa eller återkalla nycklar, bjuda in personer eller ändra gränser eller fakturering.</li>\n<li><b>Du behåller kontrollen.</b> Inloggningen använder OAuth med PKCE. Åtkomsttoken gäller i en timme. När en app kopplas in eller bort får ditt team en säkerhetsavisering och händelsen hamnar i din granskningslogg.</li>\n<li><b>En giltig kontroll är inte ett tillstånd.</b> En meddelandekontroll omfattar inte aktualitet eller återuppspelning, så ett giltigt resultat godkänner aldrig en åtgärd i sig. Agenten som tar emot ett meddelande verifierar det med SDK:t innan den agerar.</li>\n</ul>\n\n<h2>Vad som kommer senare</h2>\n<p>Vi arbetar på stämpelverktyg som man väljer till, så att Claude skulle kunna skicka ett redan signerat meddelande till VERNOT Cloud för att få ett kvitto. De är inte aktiva och ingår inte i katalogposten i dag. När de lanseras är de avstängda om du inte kryssar i en ruta när du godkänner appen.</p>\n<p class=\"small\">VERNOT har ännu inte nått 1.0 och har bara granskats internt, ingen extern granskning ännu.</p>",
+  "faq": [
+    [
+      "Var hittar jag den?",
+      "I Claude-katalogen på claude.ai/directory/vernot-cloud. Du kan också lägga till servern manuellt som en egen koppling: https://api.vernot.dev/mcp."
+    ],
+    [
+      "Behöver jag ett VERNOT Cloud-konto?",
+      "Ja. Claude skickar dig till inloggningen för VERNOT Cloud, och en ägare eller administratör godkänner appen. VERNOT Cloud är i tidig åtkomst, öppen nu på begäran."
+    ],
+    [
+      "Kan Claude ändra något i mitt konto?",
+      "Nej. Alla sju verktyg läser bara, och vart och ett är markerat som skrivskyddat för Claude. Kopplingen kan inte stämpla, skapa eller återkalla nycklar, bjuda in personer eller ändra fakturering. Stämpelverktyg är planerade till senare och ingår inte i den här katalogposten."
+    ],
+    [
+      "Ser den mina privata nycklar?",
+      "Nej. Den ser aldrig dina API-nycklar eller hemliga signeringsnycklar."
+    ],
+    [
+      "Hur tar jag bort den?",
+      "Öppna API keys i din VERNOT-instrumentpanel, sedan Connected apps, och välj Disconnect. Claude förlorar åtkomsten direkt. Du kan också ta bort kopplingen i Claudes inställningar."
+    ]
+  ]
+}

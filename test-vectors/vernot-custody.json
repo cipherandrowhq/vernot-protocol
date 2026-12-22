@@ -1,0 +1,209 @@
+{
+  "note": "Section 12.2.1. challenge_hex is SHA-256 of text (UTF-8). A record with valid false is ignored by a verifier; ext is what an attester adds, null for nothing.",
+  "challenges": [
+    {
+      "name": "bound names the key",
+      "binding": {
+        "class": "bound",
+        "owner": "acct-1",
+        "agent_id": "robot-7",
+        "key_id": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      },
+      "text": "vernot-custody-v1\n{\"agent_id\":\"robot-7\",\"class\":\"bound\",\"key_id\":\"4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a\",\"owner\":\"acct-1\"}",
+      "challenge_hex": "323369e33ab7a60690860f8e751e863b4b4c3da89120a219a05eec09921a765e"
+    },
+    {
+      "name": "resident leaves the key id out",
+      "binding": {
+        "class": "resident",
+        "owner": "acct-1",
+        "agent_id": "robot-7",
+        "key_id": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      },
+      "text": "vernot-custody-v1\n{\"agent_id\":\"robot-7\",\"class\":\"resident\",\"owner\":\"acct-1\"}",
+      "challenge_hex": "5a47545ee47c741c3b057360a814eb92a7a470aa4e635e6d89431c0e64ea266e"
+    },
+    {
+      "name": "resident gives the same challenge for another key",
+      "binding": {
+        "class": "resident",
+        "owner": "acct-1",
+        "agent_id": "robot-7",
+        "key_id": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+      },
+      "text": "vernot-custody-v1\n{\"agent_id\":\"robot-7\",\"class\":\"resident\",\"owner\":\"acct-1\"}",
+      "challenge_hex": "5a47545ee47c741c3b057360a814eb92a7a470aa4e635e6d89431c0e64ea266e"
+    },
+    {
+      "name": "another agent",
+      "binding": {
+        "class": "bound",
+        "owner": "acct-1",
+        "agent_id": "robot-8",
+        "key_id": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      },
+      "text": "vernot-custody-v1\n{\"agent_id\":\"robot-8\",\"class\":\"bound\",\"key_id\":\"4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a\",\"owner\":\"acct-1\"}",
+      "challenge_hex": "44d4227047e2bf0afe0a4fc599e15813aa4c14236496d791d0db3a8d74fdfbb8"
+    },
+    {
+      "name": "another owner",
+      "binding": {
+        "class": "bound",
+        "owner": "acct-2",
+        "agent_id": "robot-7",
+        "key_id": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      },
+      "text": "vernot-custody-v1\n{\"agent_id\":\"robot-7\",\"class\":\"bound\",\"key_id\":\"4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a\",\"owner\":\"acct-2\"}",
+      "challenge_hex": "34918e17539c7ccf09306bda6b6203f0f24684d159618386ed5f65af384432a0"
+    },
+    {
+      "name": "text outside ASCII is hashed as UTF-8",
+      "binding": {
+        "class": "bound",
+        "owner": "acct-é",
+        "agent_id": "机器人/7",
+        "key_id": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      },
+      "text": "vernot-custody-v1\n{\"agent_id\":\"机器人/7\",\"class\":\"bound\",\"key_id\":\"4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a\",\"owner\":\"acct-é\"}",
+      "challenge_hex": "bfd49321d65f4909185682cfefc184435488101f6e4419116f0d13f4aecc30c1"
+    }
+  ],
+  "records": [
+    {
+      "name": "own statement",
+      "custody": {
+        "class": "resident",
+        "kind": "kms",
+        "verified": false
+      },
+      "valid": true,
+      "ext": {
+        "vernot.custody_class": "resident",
+        "vernot.custody_kind": "kms",
+        "vernot.custody_verified": false
+      }
+    },
+    {
+      "name": "checked proof",
+      "custody": {
+        "class": "bound",
+        "kind": "tpm2",
+        "verified": true,
+        "verified_at": "2026-12-21T00:00:00.000Z",
+        "evidence_format": "tpm2-certify",
+        "evidence_sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+      },
+      "valid": true,
+      "ext": {
+        "vernot.custody_class": "bound",
+        "vernot.custody_kind": "tpm2",
+        "vernot.custody_verified": true
+      }
+    },
+    {
+      "name": "software",
+      "custody": {
+        "class": "software",
+        "verified": false
+      },
+      "valid": true,
+      "ext": null
+    },
+    {
+      "name": "hidden from receipts",
+      "custody": {
+        "class": "bound",
+        "kind": "tpm2",
+        "verified": true,
+        "verified_at": "2026-12-21T00:00:00.000Z",
+        "evidence_format": "tpm2-certify",
+        "evidence_sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5",
+        "hide_in_receipts": true
+      },
+      "valid": true,
+      "ext": null
+    },
+    {
+      "name": "verified without the evidence hash",
+      "custody": {
+        "class": "bound",
+        "kind": "tpm2",
+        "verified": true,
+        "verified_at": "2026-12-21T00:00:00.000Z",
+        "evidence_format": "tpm2-certify"
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "verified without a time",
+      "custody": {
+        "class": "bound",
+        "kind": "tpm2",
+        "verified": true,
+        "evidence_format": "tpm2-certify",
+        "evidence_sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "software with a kind",
+      "custody": {
+        "class": "software",
+        "kind": "tpm2",
+        "verified": false
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "software said to be verified",
+      "custody": {
+        "class": "software",
+        "verified": true
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "hardware without a kind",
+      "custody": {
+        "class": "bound",
+        "verified": false
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "unknown kind",
+      "custody": {
+        "class": "bound",
+        "kind": "toaster",
+        "verified": false
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "extra member",
+      "custody": {
+        "class": "bound",
+        "kind": "tpm2",
+        "verified": true,
+        "verified_at": "2026-12-21T00:00:00.000Z",
+        "evidence_format": "tpm2-certify",
+        "evidence_sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5",
+        "note": "x"
+      },
+      "valid": false,
+      "ext": null
+    },
+    {
+      "name": "not an object",
+      "custody": "resident",
+      "valid": false,
+      "ext": null
+    }
+  ]
+}

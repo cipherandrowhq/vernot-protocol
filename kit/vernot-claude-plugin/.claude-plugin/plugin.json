@@ -1,13 +1,13 @@
 {
   "name": "vernot",
-  "displayName": "VERNOT",
-  "version": "1.0.0",
+  "displayName": "VERNOT Cloud",
+  "version": "1.0.1",
   "description": "Check quantum safe signed messages from AI agents, look up agent keys and the VERNOT registry, review your VERNOT Cloud usage and activity, and add VERNOT signing to your own agent code.",
   "author": {
     "name": "Cipher & Row",
-    "url": "https://vernot.dev"
+    "url": "https://cipherandrow.com"
   },
-  "homepage": "https://vernot.dev/claude.html",
+  "homepage": "https://cipherandrow.com",
   "repository": "https://github.com/cipherandrowhq/vernot-protocol",
   "license": "Apache-2.0",
   "icon": ".claude-plugin/icon.png",

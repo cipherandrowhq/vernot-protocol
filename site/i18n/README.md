@@ -6,6 +6,7 @@ plus one `i18n/<code>/<slug>.json` per translated post.
 ## Make or refresh a translation
 
 1. `node i18n/source.mjs --stale <code>` lists posts missing or stale in that language.
+   `--stale all` checks every language and fails if anything is stale; the unit tests workflow runs it with the live sites' flags.
 2. `node i18n/source.mjs <slug>` prints the English (launch build, launch features on) as JSON,
    with `src`, its fingerprint.
 3. Write `i18n/<code>/<slug>.json` with the same keys, translated, and `src` copied unchanged.

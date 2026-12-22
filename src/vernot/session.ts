@@ -16,7 +16,7 @@ import { jcs, fromEnvelope, fromB64url } from "./mcpEnvelope";
 import { isSignedJ, verifySignedJ } from "./signedJ";
 import { verifyVernot, StaticKeyResolver, type KeyRecord, type KeyResolver } from "./verifier";
 import { bytesToHex } from "./codebook";
-import type { Stamper, StampOutcome } from "./stampQueue";
+import { stampAndWait, type Stamper, type StampOutcome } from "./stampQueue";
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
 
 export const SESSION_KEY = "vernot_session";
@@ -147,7 +147,7 @@ export class SessionStamper {
   private stampBg(env: AnyEnvelope): Promise<SessionStamp> | undefined {
     if (!this.stamper) return undefined;
     // Not awaited here: the caller's loop goes on while the stamp is sent.
-    return this.stamper.stamp(messageBytes(env), { signerPublicKey: this.v.config.identity.publicKey })
+    return stampAndWait(this.stamper, messageBytes(env), { signerPublicKey: this.v.config.identity.publicKey })
       .then(stampJson, (e: Error) => ({ status: "error", reason: e.message }));
   }
 }

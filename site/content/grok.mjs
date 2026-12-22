@@ -1,5 +1,5 @@
 // Page: VERNOT for Grok on the xAI API (src/vernot/wrap/xai.ts, kit/vernot-py/vernot/xai.py, create-vernot-app --grok). Ships with SDK 0.7.0 (SITE.v070Grok).
-// Facts follow src/vernot/__tests__/xai.spec.ts and kit/vernot-py/tests/test_xai.py: the real openai clients over a mocked transport. Not run against xAI's live API.
+// Facts follow src/vernot/__tests__/xai.spec.ts and kit/vernot-py/tests/test_xai.py: the real openai clients over a mocked transport. Live run: kit/live-tests/grok.ts, 21 Dec 2026.
 export const grokPage = {
   path: "grok.html", side: true,
   title: "VERNOT for Grok: signed model calls and tool calls on the xAI API",
@@ -46,7 +46,7 @@ messages += [res.choices[0].message, *run_grok_tool_calls(trail, res, {"lookup":
 <h2>Tested, and not tested</h2>
 <ul>
 <li><strong>Tested:</strong> the real <code>openai</code> client (TypeScript and Python, sync and async) over a mocked HTTP transport: a full tool loop on chat completions, the Responses API, streaming with tool calls arriving in pieces, a failed request, required stamping, tampering, and Grok Voice events in the shape xAI documents. Each trail verifies and a changed value is refused.</li>
-<li><strong>Not tested:</strong> xAI's live API, and the live Grok Voice WebSocket. If xAI's responses differ from the documented OpenAI compatible format in a case we did not cover, the wrapper may need a fix. Model names change, so the starter reads <code>XAI_MODEL</code>.</li>
+<li><strong>Live:</strong> one run on xAI's API passed: chat completions, the Responses API, a streamed reply and one Grok Voice turn, from TypeScript. Not tested on the live API: the Python wrapper. If xAI's responses differ from the documented OpenAI compatible format in a case we did not cover, the wrapper may need a fix. Model names change, so the starter reads <code>XAI_MODEL</code>.</li>
 <li><strong>Not covered:</strong> tools xAI runs on its side (web search, X search); Grok's own text beyond what is in the signed reply.</li>
 </ul>
 <p>This is a VERNOT package. It is not an xAI product, and xAI has not reviewed or endorsed it. See <a href="/integrations.html">all integrations</a>.</p>

@@ -4,6 +4,7 @@
  * replay window. The lower-level decodeVernotNQ / decodeVernotBQE take a raw public
  * key and only check the signature; they are not conforming verifiers on their own.
  */
+import type { KeyCustody } from "./custody";
 import type { VernotJ } from "./core";
 import { VERSION, bytesToHex } from "./codebook";
 import { decodeVernotNQ, decodeVernotNQ2, decodeVernotNQ3, decodeVernotNQ4, decodeVernotNQLevel, nqSigSize, KEY_ID_SIZE } from "./encoderNQ";
@@ -34,6 +35,8 @@ export interface KeyRecord {
   suites?: number[];
   /** Highest codebook version (spec 5.4) the holder decodes. Absent means 1. */
   codebook_version?: number;
+  /** Where the key is held (spec 12.2). Says nothing about the agent; no verdict depends on it. */
+  vernot_custody?: KeyCustody;
 }
 
 /** Spec 12.2: codebook_version is a whole number from 1 to 255. */

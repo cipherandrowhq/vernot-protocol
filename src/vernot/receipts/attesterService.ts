@@ -6,6 +6,7 @@
  * It resolves the signer from a signed registry record (registryAuthority.ts)
  * that the caller passes in, fresh within 5 minutes, so it needs no binding back.
  */
+import { checkKeyCustody, custodyExt, CUSTODY_MEMBER_PREFIX } from "../custody";
 import { kmsSignerFromEnv, type KmsEnv } from "../kms/env";
 import { KeySignerError } from "../kms/mlDsaSigner";
 import { fromB64url } from "../mcpEnvelope";
@@ -68,6 +69,17 @@ function errorCode(e: unknown): string {
   return e instanceof AttestError ? e.code : "attester_error";
 }
 
+/**
+ * The attester signs custody members only as the registry signed them: a log that asks for others gets the
+ * key treated as unknown. Leaving them out is allowed, because an owner may hide them.
+ */
+function custodyChecked(rec: KeyRecord | null, ext: Record<string, ExtValue> | undefined): KeyRecord | null {
+  const asked = Object.entries(ext ?? {}).filter(([k]) => k.startsWith(CUSTODY_MEMBER_PREFIX));
+  if (!asked.length) return rec;
+  const real = custodyExt(rec?.vernot_custody) ?? {};
+  return asked.length === Object.keys(real).length && asked.every(([k, v]) => real[k] === v) ? rec : null;
+}
+
 /** The attester worker's single-wire operation. Never throws: refusals come back as codes. */
 export async function handleAttestRequest(req: AttestRequest, env: AttesterWorkerEnv, nowMs = Date.now(), fetchImpl?: typeof fetch): Promise<AttestResponse> {
   try {
@@ -76,7 +88,7 @@ export async function handleAttestRequest(req: AttestRequest, env: AttesterWorke
     if (req.not_before !== null && typeof req.not_before !== "string") return { ok: false, code: "invalid_request" };
     const registryPk = fromB64url(env.VERNOT_REGISTRY_PK!);
     const sr = req.signer_record;
-    const resolver: KeyResolver = { resolve: (id) => (sr ? verifySignedRecord(sr, registryPk, id, nowMs) : null) };
+    const resolver: KeyResolver = { resolve: async (id) => custodyChecked(sr ? await verifySignedRecord(sr, registryPk, id, nowMs) : null, req.ext) };
     const ctx: AttestContext = { logId: req.log_id, logIndex: req.log_index, notBefore: req.not_before };
     return { ok: true, signed: await attestCore(req.wire, ctx, { resolver, keyPair, nowMs }, req.ext) };
   } catch (e) {
@@ -100,7 +112,7 @@ export async function handleAttestBatchRequest(req: AttestBatchRequest, env: Att
       if (!p) verified.set(k, p = verifySignedRecord(sr, registryPk, id, nowMs));
       return p;
     };
-    const resolvers: KeyResolver[] = req.items.map((it) => ({ resolve: (id) => (it.signer_record ? verifyOnce(it.signer_record, id) : null) }));
+    const resolvers: KeyResolver[] = req.items.map((it) => ({ resolve: async (id) => custodyChecked(it.signer_record ? await verifyOnce(it.signer_record, id) : null, it.ext) }));
     const batch = await attestBatchCore(req.items.map((it) => it.wire), { logId: req.log_id, firstIndex: req.first_index, notBefore: req.not_before },
       { resolver: { resolve: () => null }, keyPair, nowMs }, resolvers, req.items.map((it) => it.ext));
     return { ok: true, batch };
@@ -130,6 +142,15 @@ export class ServiceAttester implements Attester {
     /** Fresh signed registry record for a signer key, or null if unknown. */
     private signedRecord: (keyId: string) => Promise<SignedRecord | null>,
   ) {}
+
+  /** The members to ask for: the caller's, plus where the signer key is held when its record says so. */
+  async extFor(wire: Uint8Array, ext?: Record<string, ExtValue>): Promise<Record<string, ExtValue> | undefined> {
+    let id: string;
+    try { id = inspectWire(wire).signerKeyId; } catch { return ext; }
+    const c = (await this.signedRecord(id).catch(() => null))?.record.vernot_custody;
+    const own = checkKeyCustody(c) ? custodyExt(c) : undefined;
+    return own ? { ...ext, ...own } : ext;
+  }
 
   async attest(wire: Uint8Array, ctx: AttestContext, ext?: Record<string, ExtValue>): Promise<SignedAttestation> {
     if (!this.binding) throw new AttestError("attester_unavailable");

@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "O înregistrare semnată pentru fiecare apel al unui agent vocal: Vapi, Retell, Deepgram și ElevenLabs",
  "seoTitle": "Înregistrări semnate pentru agenți vocali: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Un traseu semnat și înlănțuit pentru fiecare apel al agentului vocal. Merge cu Vapi, Retell, Deepgram Voice Agent și ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Poate bloca sau aproba un apel?",
-   "Nu în kitul deschis. Are un singur hook, beforeTool, care rulează după ce apelul este semnat și înainte de unealtă. Dacă propriul tău cod aruncă o excepție acolo, unealta nu rulează, iar eroarea este semnată ca rezultat. Reținerile și aprobările fac parte din gateway-ul plătit."
+   "Nu în kitul deschis. Are un singur hook, beforeTool, care rulează după ce apelul este semnat și înainte de unealtă. Dacă propriul tău cod aruncă o excepție acolo, unealta nu rulează, iar eroarea este semnată ca rezultat. Reținerile și aprobările fac parte din gateway."
   ]
  ]
 }

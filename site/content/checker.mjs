@@ -1,6 +1,8 @@
 // The free VERNOT checker page. Verification runs in the browser (assets/checker.js, built by
 // checker/build.mjs from the VERNOT library); assets/checker-ui.js drives the page.
 
+import { SITE } from "./site.mjs";
+
 const SAMPLES = [
   ["valid", "Valid", "ok"],
   ["tampered", "Tampered", "bad"],
@@ -30,10 +32,12 @@ __CRUMBS__
 <form id="ck-form" class="ck-card" novalidate>
 <div class="ck-samples" role="group" aria-labelledby="ck-samples-l">
 <span id="ck-samples-l" class="ck-samples-l">Try a sample</span>
-${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data-sample="${id}" data-tone="${tone}">${label}</button>`).join("")}
+${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data-sample="${id}" data-tone="${tone}">${label}</button>`).join("")}${SITE.v070 ? `
+<button type="button" class="ck-chip" data-pack="proof-package" data-tone="ok">Proof package</button>
+<button type="button" class="ck-chip" data-pack="proof-package-changed" data-tone="bad">Changed package</button>` : ""}
 </div>
 <label for="ck-in" class="ck-label">Signed message</label>
-<p id="ck-hint" class="ck-hint">Hex, base64, or a JSON bundle with <code>wire</code> and <code>receipt</code>. You can also drop a file here.</p>
+<p id="ck-hint" class="ck-hint">Hex, base64, or a JSON bundle with <code>wire</code> and <code>receipt</code>. You can also drop a file here${SITE.v070 ? ", or a proof package zip" : ""}.</p>
 <div class="ck-drop" id="ck-drop">
 <textarea id="ck-in" name="message" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ck-hint ck-err" placeholder="Paste here, e.g. EQAAA…"></textarea>
 <div class="ck-dropmsg" aria-hidden="true">Drop to check</div>

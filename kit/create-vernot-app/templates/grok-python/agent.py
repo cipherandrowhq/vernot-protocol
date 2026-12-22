@@ -114,5 +114,5 @@ print("4. Changed 1000 miles to 9000 in a copy: " + ("NOT caught" if bad.ok else
 stamped = sum(1 for r in records if (r.get("stamp") or {}).get("status") == "stamped")
 print(f"5. Stamped {stamped} of {len(records)} records with VERNOT Cloud." if stamped else
       "5. No hosted receipts: set VERNOT_API_KEY (free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox).")
-print("\nNext: https://vernot.dev/grok.html\n")
+print("\nNext: https://vernot.dev/blog/grok-xai-agents-signed-tool-calls.html\n")
 sys.exit(0 if report.ok and not bad.ok else 1)

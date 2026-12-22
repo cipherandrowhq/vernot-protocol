@@ -92,6 +92,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The switches vernot.dev builds with; the translations follow the pages they produce.
+    env: { LAUNCH: "1", LAUNCH_DATE: "2026-12-22", CLOUD_OPEN: "1", CLOUD_API_LIVE: "1", PORTAL_LINKS: "1", STARTUPS: "1", VERNOT_V070: "1" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud jest w katalogu Claude",
+  "seoTitle": "VERNOT Cloud w katalogu Claude: sprawdzanie podpisanych wiadomości agentów z poziomu Claude | VERNOT",
+  "description": "Dodaj VERNOT Cloud do Claude z katalogu Claude. Siedem narzędzi tylko do odczytu sprawdza podpisane wiadomości agentów, wyszukuje klucze agentów i rejestr oraz odczytuje Państwa potwierdzenia i zużycie.",
+  "summary": "Dodaj konektor VERNOT do Claude kilkoma kliknięciami i poproś o sprawdzenie podpisanych wiadomości oraz odczyt konta. Konektor tylko czyta.",
+  "tldr": "<p>VERNOT Cloud ma teraz wpis w katalogu Claude. Dodaj konektor, zaloguj się kontem VERNOT Cloud, a Claude sprawdzi, czy podpisana wiadomość agenta jest prawdziwa, wyszuka klucz agenta lub wpis w rejestrze oraz odczyta linki do potwierdzeń (receipts), zużycie i aktywność konta. Dziś tylko czyta. VERNOT Cloud jest w early access i jest teraz otwarty na zgłoszenie.</p>",
+  "body": "\n<h2>O co możecie Państwo zapytać Claude</h2>\n<p>Po połączeniu pytają Państwo zwykłymi słowami. Claude wybiera właściwe narzędzie, odczytuje VERNOT Cloud i podaje, co zwróciło.</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Narzędzie</th><th scope=\"col\">Co odczytuje</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>Sprawdza podpisaną wiadomość względem rejestru kluczy: ważna lub nie, który klucz ją podpisał i czy ten klucz jest aktywny</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>Publiczny rekord jednego klucza agenta: algorytm, identyfikator agenta, status, daty ważności</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>Publiczny rejestr, wg nazwy, strony internetowej lub opisu</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>Publiczny wpis jednej organizacji w rejestrze i stan odznaki</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>Państwa potwierdzenia (receipts), plan, miesięczny limit i dotychczasowa opłata</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>Linki do potwierdzeń udostępnione partnerom, ich wygaśnięcie i przyjęcia do wiadomości (nigdy klucze linków)</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>Dziennik audytu konta: logowania, klucze, agenci, zmiany planu</td></tr>\n</tbody></table></div>\n<p>Na przykład: „Czy ta podpisana wiadomość jest prawdziwa?”, „Ile potwierdzeń zużyliśmy w tym miesiącu?” albo „Kto logował się w tym tygodniu do naszego konta VERNOT?”</p>\n\n<h2>Jak to dodać</h2>\n<ol>\n<li>Otwórz <a href=\"https://claude.ai/directory/vernot-cloud\">VERNOT Cloud w katalogu Claude</a> i wybierz Add.</li>\n<li>Claude otworzy logowanie do VERNOT Cloud. Zaloguj się, sprawdź nazwę aplikacji i adres, na który nastąpi powrót, a następnie zatwierdź.</li>\n<li>Zadaj Claude pytanie o podpisaną wiadomość lub o swoje konto.</li>\n</ol>\n<p>Wolą Państwo dodać konektor ręcznie albo użyć Claude Code? Adres serwera to <code>https://api.vernot.dev/mcp</code>, a kroki znajdą Państwo na stronie <a href=\"/claude.html\">VERNOT w Claude</a>.</p>\n\n<h2>Co robi, a czego nie robi</h2>\n<ul>\n<li><b>Tylko czyta.</b> Każde narzędzie jest oznaczone jako tylko do odczytu. Nie może stemplować, tworzyć ani unieważniać kluczy, zapraszać osób ani zmieniać limitów czy rozliczeń.</li>\n<li><b>Kontrola pozostaje po Państwa stronie.</b> Logowanie używa OAuth z PKCE. Tokeny dostępu ważne są jedną godzinę. Połączenie lub odłączenie aplikacji wysyła Państwa zespołowi alert bezpieczeństwa i trafia do dziennika audytu.</li>\n<li><b>Pozytywny wynik sprawdzenia nie jest zezwoleniem.</b> Sprawdzenie wiadomości nie obejmuje aktualności (freshness) ani ponownego odtworzenia (replay), więc ważny wynik sam nigdy nie uprawnia do działania. Agent, który odbiera wiadomość, weryfikuje ją za pomocą SDK, zanim zadziała.</li>\n</ul>\n\n<h2>Co dojdzie później</h2>\n<p>Pracujemy nad opcjonalnymi narzędziami stemplowania, dzięki którym Claude mógłby wysłać już podpisaną wiadomość do VERNOT Cloud po potwierdzenie (receipt). Nie są jeszcze dostępne i dziś nie wchodzą w skład wpisu w katalogu. Gdy się pojawią, będą wyłączone, dopóki nie zaznaczą Państwo pola przy zatwierdzaniu aplikacji.</p>\n<p class=\"small\">VERNOT nie osiągnął jeszcze wersji 1.0 i przeszedł tylko wewnętrzny przegląd, bez zewnętrznego audytu.</p>",
+  "faq": [
+    [
+      "Gdzie to znajdę?",
+      "W katalogu Claude pod adresem claude.ai/directory/vernot-cloud. Serwer można też dodać ręcznie jako własny konektor: https://api.vernot.dev/mcp."
+    ],
+    [
+      "Czy potrzebne jest konto VERNOT Cloud?",
+      "Tak. Claude przekieruje Państwa do logowania VERNOT Cloud, a właściciel lub administrator zatwierdza aplikację. VERNOT Cloud jest w early access i jest teraz otwarty na zgłoszenie."
+    ],
+    [
+      "Czy Claude może coś zmienić na moim koncie?",
+      "Nie. Wszystkie siedem narzędzi tylko czyta, a każde jest dla Claude oznaczone jako tylko do odczytu. Konektor nie może stemplować, tworzyć ani unieważniać kluczy, zapraszać osób ani zmieniać rozliczeń. Narzędzia stemplowania są planowane na później i nie wchodzą w skład tego wpisu."
+    ],
+    [
+      "Czy widzi moje klucze prywatne?",
+      "Nie. Nigdy nie widzi Państwa kluczy API ani tajnych kluczy podpisu."
+    ],
+    [
+      "Jak to usunąć?",
+      "W panelu VERNOT otwórz API keys, następnie Connected apps i wybierz Disconnect. Claude natychmiast traci dostęp. Konektor można też usunąć w ustawieniach Claude."
+    ]
+  ]
+}

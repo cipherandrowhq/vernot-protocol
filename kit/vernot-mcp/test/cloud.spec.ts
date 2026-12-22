@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createServer, type Server } from "node:http";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import * as cloud from "../src/cloud";
+import { custodyChallenge, custodyCheck, registerKey } from "../src/registerKey";
+import { custody as evidence } from "../src/cli/ref";
 
 // A stand-in for api.vernot.dev that records every request.
 interface Hit { method: string; url: string; key: string | null; body: any }
@@ -21,6 +23,8 @@ beforeAll(async () => {
       hits.push({ method: req.method!, url: req.url!, key: (req.headers["x-api-key"] as string) ?? null, body });
       res.setHeader("content-type", "application/json");
       if (req.url === "/api/vernot/sandbox/request") { res.statusCode = 202; return res.end(JSON.stringify({ requested: true, signup: "open", message: "We emailed the person a link." })); }
+      if (req.url === "/v1/account/usage") { if (req.headers["x-api-key"] !== "vk_test_good") { res.statusCode = 401; return res.end(JSON.stringify({ error: "unauthorized" })); } return res.end(JSON.stringify({ company_id: "co_1" })); }
+      if (req.url === "/v1/keys") { res.statusCode = body.agent_id === "again" ? 409 : body.custody?.evidence ? 400 : 201; return res.end(JSON.stringify(res.statusCode === 400 ? { error: "custody_invalid", next: "Fix the proof" } : { key_id: "k", vernot_custody: body.custody })); }
       if (req.url === "/api/vernot/enterprise/prices") return res.end(JSON.stringify({ plans: ["free"] }));
       if (req.url === "/api/vernot/enterprise/quote") return res.end(JSON.stringify({ monthly_cents: 150000, review_reasons: [] }));
       if (req.url?.startsWith("/api/vernot/drafts")) {
@@ -28,6 +32,8 @@ beforeAll(async () => {
         if (req.method === "POST") { res.statusCode = 202; return res.end(JSON.stringify({ draft: { status: "awaiting" }, review_url: "https://dash.vernot.dev/account/#enterprise", next: "The owners got an email." })); }
         return res.end(JSON.stringify({ draft: { status: req.method === "DELETE" ? "discarded" : "awaiting" }, plan: "free" }));
       }
+      if (req.url === "/api/vernot/account/exports") return res.end(JSON.stringify({ exports: { every: "week", status: "ok", destination: { label: "s3://acme-audit/vernot/" } } }));
+      if (req.url === "/api/vernot/account/exports/run") { res.statusCode = 409; return res.end(JSON.stringify({ error: "no_destination", message: "An owner or admin sets the destination in the dashboard first." })); }
       res.statusCode = 404; res.end("{}");
     });
   });
@@ -115,6 +121,41 @@ describe("cloud client", () => {
   });
 });
 
+describe("registering this machine's key", () => {
+  const home = mkdtempSync(join(tmpdir(), "vernot-home-"));
+  const d = () => ({ env: env({ VERNOT_API_KEY: "vk_test_good", VERNOT_HOME: home }), cwd: empty });
+  it("sends the public key, the proof and where the key is held", async () => {
+    hits.length = 0;
+    const r = await registerKey({ agent_name: "robot-7", custody: { class: "resident", kind: "hsm" } }, d());
+    expect(r).toMatchObject({ ok: true, status: 201, body: { registered: true, record: { vernot_custody: { class: "resident", kind: "hsm" } } } });
+    expect(hits.map((h) => h.url)).toEqual(["/v1/account/usage", "/v1/keys"]);
+    expect(hits[1].body).toMatchObject({ agent_id: "robot-7", algorithm: "ML-DSA-44", custody: { class: "resident", kind: "hsm" } });
+  });
+  it("says when the key was there already, passes on a refused proof, and needs an API key", async () => {
+    expect(await registerKey({ agent_name: "again", custody: { class: "software" } }, d())).toMatchObject({ ok: true, body: { already: true, message: expect.stringContaining("custody was not changed") } });
+    expect(await registerKey({ agent_name: "robot-7", custody: { class: "bound", kind: "strongbox", evidence: { format: "android-key", x5c: [] } } }, d())).toMatchObject({ ok: false, status: 400, body: { error: "custody_invalid", message: "Fix the proof" } });
+    expect(await registerKey({ agent_name: "robot-7" }, { env: env({ VERNOT_HOME: home }), cwd: empty })).toMatchObject({ ok: false, status: 401 });
+  });
+  it("gives the same challenge the registry checks", async () => {
+    const r = await custodyChallenge({ agent_name: "robot-7", class: "bound" }, d());
+    const want = evidence.custodyChallenge({ class: "bound", owner: "co_1", agent_id: "robot-7", key_id: String(r.body.key_id) });
+    expect(r.body.challenge_hex).toBe(Buffer.from(want).toString("hex"));
+    expect((await custodyChallenge({ agent_name: "robot-7", class: "resident" }, d())).body).not.toHaveProperty("key_id");
+  });
+});
+
+describe("checking where a key is held", () => {
+  const V = JSON.parse(readFileSync(new URL("../../../test-vectors/vernot-custody-log.json", import.meta.url), "utf8"));
+  it("needs no API key, asks only for the key, and reports what it could not find", async () => {
+    const asked: string[] = [];
+    const f = (async (u: string, i: RequestInit) => { asked.push(u); expect(JSON.stringify(i.headers)).not.toMatch(/key/i); return u.endsWith("trust-keys") ? Response.json({ registry: { public_key: V.log.public_key } }) : new Response("{}", { status: 404 }); }) as unknown as typeof fetch;
+    const r = await custodyCheck({ key_id: "AB".repeat(32) }, { env: env(), cwd: empty, fetch: f });
+    expect(r).toMatchObject({ ok: false, status: 404, body: { error: "key_unknown", key_id: "ab".repeat(32) } });
+    expect(asked.map((u) => new URL(u).pathname)).toEqual(["/api/vernot/trust-keys", `/api/vernot/public-keys/${"ab".repeat(32)}`]);
+    expect((await custodyCheck({ key_id: "ab".repeat(32) }, { env: env(), cwd: empty, fetch: (async () => Response.json({})) as unknown as typeof fetch })).body.error).toBe("no_trust_keys");
+  });
+});
+
 describe("cloud command", () => {
   // Async: the stand-in API runs in this process, so a sync spawn would deadlock.
   const run = (args: string[], extra: Record<string, string> = {}) => new Promise<{ code: number | null; out: string; err: string }>((done) => {
@@ -130,6 +171,17 @@ describe("cloud command", () => {
     expect(r.code).toBe(0);
     expect(r.err).toContain("We emailed the person a link.");
     expect(hits[0].body).toMatchObject({ email: "pat@example.com", company: "Acme" });
+  });
+
+  it("register and challenge", async () => {
+    hits.length = 0;
+    const home = { VERNOT_API_KEY: "vk_test_good", VERNOT_HOME: mkdtempSync(join(tmpdir(), "vernot-home-")) };
+    const r = await run(["register", "robot-7", "--custody", "resident", "--custody-kind", "tpm2"], home);
+    expect(r.code, r.err).toBe(0);
+    expect(hits[1].body.custody).toEqual({ class: "resident", kind: "tpm2" });
+    const c = await run(["challenge", "robot-7"], home);
+    expect(JSON.parse(c.out).challenge_hex).toMatch(/^[0-9a-f]{64}$/);
+    expect((await run(["register", "robot-7", "--proof", "x.json"], home)).code).toBe(2);
   });
 
   it("upgrade enterprise sends the form fields and prints where the person pays", async () => {
@@ -190,6 +242,20 @@ describe("cloud MCP tools", () => {
       expect(hits[1]).toMatchObject({ url: "/api/vernot/drafts", key: "vk_test_good", body: { product: "enterprise", input: { expected_stamps: 2000000 } } });
       const st: any = await c.callTool({ name: "vernot_cloud_upgrade_status", arguments: {} });
       expect(JSON.parse(st.content[0].text).draft).toEqual({ status: "awaiting" });
+    } finally { await c.close(); }
+  });
+
+  it("audit exports: read the status, ask for past days, no argument for where they go", async () => {
+    const c = await connect({ VERNOT_API_KEY: "vk_test_good" });
+    try {
+      const send = (await c.listTools()).tools.find((t) => t.name === "vernot_audit_export_send")!;
+      expect(Object.keys((send.inputSchema as any).properties).sort()).toEqual(["from", "to"]);
+      hits.length = 0;
+      const s: any = await c.callTool({ name: "vernot_audit_exports_status", arguments: {} });
+      expect(JSON.parse(s.content[0].text)).toMatchObject({ status: 200, exports: { every: "week", status: "ok" } });
+      const r: any = await c.callTool({ name: "vernot_audit_export_send", arguments: { from: "2026-11-01", to: "2026-11-30" } });
+      expect([r.isError, JSON.parse(r.content[0].text).error]).toEqual([true, "no_destination"]);
+      expect(hits[1]).toMatchObject({ method: "POST", url: "/api/vernot/account/exports/run", key: "vk_test_good", body: { from: "2026-11-01", to: "2026-11-30" } });
     } finally { await c.close(); }
   });
 

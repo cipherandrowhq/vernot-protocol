@@ -356,10 +356,10 @@ def test_snapshot_pull_usage_and_api_key(tmp_path):
 
 
 def test_usage_lists_the_new_commands():
-    code, _, err = run(["--help"])
-    assert code == 2
+    code, out, err = run(["--help"])
+    assert code == 0 and not err
     for line in ["vernot stamp <file>...", "vernot verify record <bundle.json>", "vernot snapshot pull --trust <trust.json>"]:
-        assert line in err
+        assert line in out
 
 
 def test_infer_kind_from_extension():

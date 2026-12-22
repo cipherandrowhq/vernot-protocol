@@ -4,12 +4,15 @@
  *
  * - A lookup answer is { record, issued_at } in JCS form, ML-DSA-44 signed by
  *   the registry key under context "vernot-registry-v1".
- * - Every revocation is appended to the log as a "revocation" entry. A feed
+ * - Every revocation is appended to the log as a "revocation" entry, and every
+ *   checked custody proof as a "custody" entry (custodyLog.ts). A feed
  *   response carries the entries since the client's last size, each with an
  *   inclusion proof, a checkpoint (C2SP signed note, same format as the
  *   receipt log) and a consistency proof from the client's last checkpoint.
  *   RevocationFeedClient checks all of it.
  */
+import { checkKeyCustody, type KeyCustody } from "./custody";
+import { parseCustodyLogEntry } from "./custodyLog";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex } from "./codebook";
 import { signWith, type MlDsa44KeySigner } from "./kms/mlDsaSigner";
@@ -41,6 +44,8 @@ export interface RecordJson {
   formats?: string[];
   /** Highest codebook version the holder decodes (spec 5.4, 12.2). Absent means 1. Signed with the rest. */
   codebook_version?: number;
+  /** Where the key is held (spec 12.2). Signed with the rest. */
+  vernot_custody?: KeyCustody;
 }
 
 /** Every signed format name spec 12.2 defines. */
@@ -64,6 +69,7 @@ export function recordJson(r: StoredKeyRecord): RecordJson {
     ...(r.suites ? { suites: r.suites } : {}),
     ...(r.formats ? { formats: [...r.formats] } : {}),
     ...(r.codebook_version !== undefined ? { codebook_version: r.codebook_version } : {}),
+    ...(r.vernot_custody ? { vernot_custody: r.vernot_custody } : {}),
   };
 }
 
@@ -101,7 +107,7 @@ export async function signPublicRecordWith(r: StoredKeyRecord, signer: MlDsa44Ke
 export async function verifySignedRecord(
   sr: SignedRecord, registryPk: Uint8Array, expectKeyId: string, nowMs = Date.now(), maxAgeMs = SIGNED_RECORD_MAX_AGE_MS,
 ): Promise<KeyRecord | null> {
-  if (!sr?.record || typeof sr.issued_at !== "string" || typeof sr.signature !== "string") return null;
+  if (!sr?.record || typeof sr.issued_at !== "string" || typeof sr.signature !== "string" || !/^[A-Za-z0-9_-]*$/.test(sr.signature)) return null;
   let ok = false;
   try {
     ok = ml_dsa44.verify(fromB64url(sr.signature), te.encode(jcs({ record: sr.record, issued_at: sr.issued_at })), registryPk, { context: REGISTRY_SIG_CONTEXT });
@@ -131,6 +137,8 @@ export async function verifySignedRecord(
     ...(r.formats ? { formats: [...r.formats] } : {}),
     ...(r.suites ? { suites: [...r.suites] } : {}),
     ...(r.codebook_version !== undefined ? { codebook_version: r.codebook_version } : {}),
+    // Informational (spec 18.3): a shape this version does not know is ignored, never a refusal.
+    ...(checkKeyCustody(r.vernot_custody) ? { vernot_custody: r.vernot_custody } : {}),
   };
 }
 
@@ -217,6 +225,8 @@ export class RevocationFeedClient {
   readonly revoked = new Map<string, string>();
   /** key_id to compromised_since, for entries that carry one. */
   readonly compromised = new Map<string, string>();
+  /** Checked custody proofs in the log: custody_sha256 to its first logged_at (custodyLog.ts checkCustodyInFeed). */
+  readonly custody = new Map<string, string>();
   constructor(
     private logPk: Uint8Array,
     private origin: string = DEFAULT_REVOCATION_LOG_ORIGIN,
@@ -263,7 +273,9 @@ export class RevocationFeedClient {
       if (jcs(v) !== e.entry) return { ok: false, reason: "bad_entry" };
       parsed.push(v);
     }
-    for (const v of parsed) {
+    for (const [i, v] of parsed.entries()) {
+      const c = parseCustodyLogEntry(feed.entries[i].entry);
+      if (c && !this.custody.has(c.custody_sha256)) this.custody.set(c.custody_sha256, c.logged_at);
       if (v.type !== "revocation") continue;
       if (!this.revoked.has(v.key_id)) this.revoked.set(v.key_id, v.revoked_at);
       // A later entry for a revoked key can only move compromised_since earlier (R3S-03): keep the earliest.

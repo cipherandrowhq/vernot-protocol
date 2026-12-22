@@ -26,7 +26,7 @@ const ROWS = [
   ["Chained", "Each record carries its position and the hash of the one before; the closing record names the count, so cut-off records show"],
   ["Kept out of the record", "Arguments and results are signed as salted digests, not values. The shareable copy has no values and no salts and still verifies"],
   ["Stamped (optional)", "With a Stamper, VERNOT Cloud stamps each record blind: a key id, a digest and the signature"],
-  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where the paid gateway plugs in"],
+  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where the gateway plugs in"],
 ];
 
 export default {
@@ -67,8 +67,8 @@ ${pre(PY)}
 
 <h2>Limits</h2>
 <ul>
-<li>Not run in a live LiveKit room with a speech model. The tests call the tools the way LiveKit's executor does, not through a session.</li>
-<li>By default only tool calls are signed. Turns and the transcript are stamped with <code>stamp_scope</code>; audio only if you save a recording yourself (for example with LiveKit Egress) and pass it to <code>vk.add_recording(path)</code>. Turns come from the session's <code>conversation_item_added</code> event: not run in a live room.</li>
+<li>On 21 December 2026 one run in a real LiveKit Cloud room, with a live speech model, passed: the tool call was signed, the conversation was stamped and changed copies were refused. The agent and the caller joined from one test process. A deployed agent worker is not tested yet.</li>
+<li>By default only tool calls are signed. Turns and the transcript are stamped with <code>stamp_scope</code>; audio only if you save a recording yourself (for example with LiveKit Egress) and pass it to <code>vk.add_recording(path)</code>. Turns come from the session's <code>conversation_item_added</code> event.</li>
 <li>Python only. No latency number: not measured for this package.</li>
 <li>A tool that updates progress through <code>RunContext</code> or runs in the background was not tested.</li>
 <li>"Post-quantum signature" means ML-DSA-44 (FIPS 204). It is not a certified product.</li>

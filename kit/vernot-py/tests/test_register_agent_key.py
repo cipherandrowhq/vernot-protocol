@@ -39,6 +39,8 @@ def test_register_existing_and_denied(monkeypatch):
     assert register_agent_key("https://a", "k", me, "a", post=lambda *a: (409, b"{}"))["status"] == "already_registered"
     out = register_agent_key("https://a", "k", me, "a", post=lambda *a: (403, b'{"error":"scope_required","next":"use keys"}'))
     assert out["status"] == "failed" and out["error"] == "scope_required" and out["next"] == "use keys"
+    out = register_agent_key("https://a", "k", me, "a", post=lambda *a: (400, b'{"error":"custody_invalid","reason":"chain_untrusted","message":"The proof does not chain to the maker."}'))
+    assert (out["error"], out["reason"], out["message"], out["next"]) == ("custody_invalid", "chain_untrusted", "The proof does not chain to the maker.", None)
 
 
 def test_stamp_accepts_envelope_str_and_bytes():

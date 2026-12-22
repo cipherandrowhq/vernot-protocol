@@ -65,7 +65,7 @@ rec.close()</code></pre>
 <li>Anything never recorded is not covered. Records written after the last signed checkpoint are reported as unsigned if the vehicle loses power.</li>
 <li>A stamp proves the log existed, and was checked, by the time on the receipt. Stamping an old file later proves only that it existed then.</li>
 <li>Keep the vehicle's key where the owner provisions it. A key held in software on the vehicle can be read by whoever controls that software.</li>
-<li>Draft kit. Tested with generated data, a real MCAP file and a stand-in ROS 2 node. Not tested on a robot, a real vehicle or against live VERNOT Cloud, and not published.</li>
+<li>Draft kit. Tested with generated data, a real MCAP file and ROS 2 Jazzy on one computer (Fast DDS and Cyclone DDS). Cyclone DDS does not number its messages, so a recording over it says it cannot rule out a loss. Not tested on a robot, a real vehicle or against live VERNOT Cloud, and not published.</li>
 <li>It does not make a vehicle safe or compliant with any rule, and it is not a safety certification.</li>
 </ul>
 <p>Related: <a href="/robots.html">Robots</a> for signed commands, and <a href="/integrations.html">Integrations</a>.</p>

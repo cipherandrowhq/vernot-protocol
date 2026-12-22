@@ -208,8 +208,9 @@ export class ReceiptLog {
       await this.o.guard?.ready(this.replicaHandle());
       const index = this.tree.size();
       const ctx: AttestContext = { logId: this.logId, logIndex: index, notBefore: this.o.store.getLastTime() };
-      const signed = await this.o.attester.attest(wire, ctx, opts?.ext);
-      const fault = checkReturnedAttestation(signed, wire, ctx, this.o.attester.publicKey, this.o.logKey.publicKey, opts?.ext);
+      const ext = this.o.attester.extFor ? await this.o.attester.extFor(wire, opts?.ext) : opts?.ext;
+      const signed = await this.o.attester.attest(wire, ctx, ext);
+      const fault = checkReturnedAttestation(signed, wire, ctx, this.o.attester.publicKey, this.o.logKey.publicKey, ext);
       if (fault) throw new AttestError(fault);
       const t = signed.attestation.attested_at;
       const timeFault = attestedAtFault(t, ctx.notBefore, this.now());
@@ -309,7 +310,9 @@ export class ReceiptLog {
     const first = this.tree.size();
     const notBefore = this.o.store.getLastTime();
     const t1 = this.now();
-    const res = await this.o.attester.attestBatch!(live.map((t) => t.wire), { logId: this.logId, firstIndex: first, notBefore }, live.map((t) => t.ext));
+    const attester = this.o.attester;
+    const exts = attester.extFor ? await Promise.all(live.map((t) => attester.extFor!(t.wire, t.ext))) : live.map((t) => t.ext);
+    const res = await attester.attestBatch!(live.map((t) => t.wire), { logId: this.logId, firstIndex: first, notBefore }, exts);
     const t2 = this.now();
     const attesterTiming = this.o.attester.lastBatchTiming;
     const fail = (code: string) => { for (const t of live) t.reject(new AttestError(code)); };
@@ -323,7 +326,7 @@ export class ReceiptLog {
       const a = it.attestation;
       const ctx: AttestContext = { logId: this.logId, logIndex: first + accepted.length, notBefore };
       const fault = !checkAttestationShape(a) || a.attester_key_id !== this.attesterKeyId ? "attester_bad_attestation"
-        : checkAttestationBinding(a, live[i].wire, ctx, live[i].ext) ?? attestedAtFault(a.attested_at, notBefore, this.now());
+        : checkAttestationBinding(a, live[i].wire, ctx, exts[i]) ?? attestedAtFault(a.attested_at, notBefore, this.now());
       if (fault) return fail(fault);
       if (accepted.length && a.attested_at !== accepted[0].a.attested_at) return fail("attester_time");
       accepted.push({ t: live[i], a });
@@ -433,18 +436,33 @@ export class ReceiptLog {
   }
 
   private async receiptOnce(index: number): Promise<Receipt> {
+    const signed = await this.leafOnce(index);
+    return this.serial(async () => {
+      const last = this.o.store.getLastTime();
+      const t = new Date(Math.max(this.now(), last ? Date.parse(last) : 0)).toISOString();
+      return this.receiptFor(signed, this.tree.size(), t);
+    });
+  }
+
+  private async leafOnce(index: number): Promise<SignedAttestation> {
     if (!Number.isInteger(index) || index < 0 || index >= this.tree.size()) throw new AttestError("not_found");
     // Leaves never change, so a slow read (R2) runs outside the append queue.
     const leaf = await this.o.store.getLeaf(index);
     if (!leaf) throw new AttestError("leaf_missing");
     // Tamper check: the stored bytes must hash to the leaf the tree committed to.
     if (!bytesEqual(leafHash(leaf), this.tree.leafHashAt(index))) throw new AttestError("leaf_corrupt");
-    return this.serial(async () => {
-      const signed = JSON.parse(new TextDecoder().decode(leaf)) as SignedAttestation;
-      const last = this.o.store.getLastTime();
-      const t = new Date(Math.max(this.now(), last ? Date.parse(last) : 0)).toISOString();
-      return this.receiptFor(signed, this.tree.size(), t);
-    });
+    return JSON.parse(new TextDecoder().decode(leaf)) as SignedAttestation;
+  }
+
+  /** The signed attestation of an entry, without a proof. */
+  signedAttestation(index: number): Promise<SignedAttestation> {
+    return withStoreReads(this.o.store, () => this.leafOnce(index));
+  }
+
+  /** Inclusion proof of an entry in the tree of `treeSize` leaves: for a checkpoint signed earlier. */
+  inclusionAt(index: number, treeSize: number): Promise<string[]> {
+    if (!Number.isInteger(index) || !Number.isInteger(treeSize) || index < 0 || index >= treeSize || treeSize > this.tree.size()) return Promise.reject(new AttestError("not_found"));
+    return withStoreReads(this.o.store, () => this.tree.inclusionProof(index, treeSize).map(b64url));
   }
 
   /** RFC 9162 consistency proof, for monitors that hold an older checkpoint. */

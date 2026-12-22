@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud 已上架 Claude 目錄",
+  "seoTitle": "VERNOT Cloud 上架 Claude 目錄：在 Claude 中驗證已簽署的代理訊息 | VERNOT",
+  "description": "從 Claude 目錄將 VERNOT Cloud 加入 Claude。七個唯讀工具可驗證已簽署的代理訊息、查詢代理金鑰與登錄表，並讀取您的收據與用量。",
+  "summary": "只需點幾下，即可把 VERNOT 連接器加入 Claude，然後請它驗證已簽署的訊息、讀取您的帳戶資訊。它只讀取，不修改。",
+  "tldr": "<p>VERNOT Cloud 現已在 Claude 目錄中上架。加入後，使用您的 VERNOT Cloud 帳戶登入，Claude 就能檢查一則已簽署的代理訊息是否真實，查詢代理金鑰或登錄表項目，並讀取您的收據連結、用量與帳戶活動。目前它只讀取。VERNOT Cloud 處於搶先體驗階段，現依申請開放。</p>",
+  "body": "\n<h2>您可以向 Claude 詢問什麼</h2>\n<p>連接之後，您可以直接用日常語言提問。Claude 會選擇合適的工具，讀取 VERNOT Cloud，並告訴您結果。</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">工具</th><th scope=\"col\">讀取內容</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>對照金鑰登錄表檢查已簽署訊息：是否有效、由哪把金鑰簽署、該金鑰是否仍啟用</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>單一代理金鑰的公開紀錄：演算法、代理 ID、狀態、有效期間</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>公開登錄表，可依名稱、網站或簡介搜尋</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>某個組織的公開登錄表項目及徽章狀態</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>您的收據、方案、每月上限以及目前已產生的費用</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>您與合作夥伴分享的收據連結、有效期限與確認情形（絕不包含連結金鑰）</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>您帳戶的稽核紀錄：登入、金鑰、代理、方案變更</td></tr>\n</tbody></table></div>\n<p>例如：「這則已簽署的訊息是真的嗎？」「我們這個月用了多少份收據？」或「本週誰登入過我們的 VERNOT 帳戶？」</p>\n\n<h2>如何加入</h2>\n<ol>\n<li>開啟 <a href=\"https://claude.ai/directory/vernot-cloud\">Claude 目錄中的 VERNOT Cloud</a>，選擇 Add。</li>\n<li>Claude 會開啟 VERNOT Cloud 登入頁。請登入，核對應用程式名稱與授權後的返回位址，然後核准。</li>\n<li>向 Claude 詢問有關已簽署訊息或您帳戶的問題。</li>\n</ol>\n<p>想手動加入，或使用 Claude Code？伺服器位址為 <code>https://api.vernot.dev/mcp</code>，詳細步驟請見 <a href=\"/claude.html\">VERNOT in Claude</a>。</p>\n\n<h2>它的設計能做什麼，不能做什麼</h2>\n<ul>\n<li><b>它只讀取。</b>每個工具都標示為唯讀。它無法蓋章、建立或撤銷金鑰、邀請他人，也無法變更額度或計費。</li>\n<li><b>控制權仍在您手中。</b>登入使用帶 PKCE 的 OAuth。存取權杖有效期為一小時。連接或中斷應用程式時，會向您的團隊發送安全提醒，並記入稽核紀錄。</li>\n<li><b>驗證有效不等於獲得授權。</b>訊息檢查不涵蓋時效性與重放問題，因此「有效」的結果本身絕不能授權任何操作。收到訊息的代理在行動之前，須先以 SDK 自行驗證。</li>\n</ul>\n\n<h2>後續計畫</h2>\n<p>我們正在開發可選擇啟用的蓋章工具，讓 Claude 可以把一則已簽署的訊息傳送到 VERNOT Cloud 以產生收據。這些工具尚未上線，目前也不在目錄上架內容之內。上線後，除非您在核准應用程式時勾選相應選項，否則它們將保持關閉。</p>\n<p class=\"small\">VERNOT 尚未達到 1.0 版本，目前只經過內部審查，尚無外部稽核。</p>",
+  "faq": [
+    [
+      "在哪裡可以找到它？",
+      "在 Claude 目錄中，網址為 claude.ai/directory/vernot-cloud。您也可以把伺服器作為自訂連接器手動加入：https://api.vernot.dev/mcp。"
+    ],
+    [
+      "需要 VERNOT Cloud 帳戶嗎？",
+      "需要。Claude 會把您帶到 VERNOT Cloud 登入頁，並由擁有者或管理員核准該應用程式。VERNOT Cloud 處於搶先體驗階段，現依申請開放。"
+    ],
+    [
+      "Claude 能變更我帳戶裡的內容嗎？",
+      "不能。七個工具都只讀取，且每個都為 Claude 標示為唯讀。連接器無法蓋章、建立或撤銷金鑰、邀請他人或變更計費。蓋章工具計畫日後推出，不屬於本次上架內容。"
+    ],
+    [
+      "它會看到我的私密金鑰嗎？",
+      "不會。它從不接觸您的 API 金鑰或私密簽署金鑰。"
+    ],
+    [
+      "如何移除？",
+      "在 VERNOT 主控台中開啟 API keys，再進入 Connected apps，選擇 Disconnect。Claude 會立即失去存取權。您也可以在 Claude 的設定中移除該連接器。"
+    ]
+  ]
+}

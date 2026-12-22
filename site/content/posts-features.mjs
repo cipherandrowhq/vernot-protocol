@@ -198,4 +198,38 @@ const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pa
 <li>A run is a snapshot. Integration health alerts watch for changes between runs.</li>
 </ul>`,
 },
+{
+  slug: "fix-prompts-for-the-vernot-integration-check",
+  title: "Fix prompts: hand an integration check finding to your coding agent",
+  seoTitle: "Copy a fix prompt from the VERNOT integration check into Claude Code, Cursor or Codex",
+  description: "Each finding in the free VERNOT Cloud integration check now has a prompt you copy in one click and paste into a coding agent. What the prompt holds, what it leaves out and what still needs a person.",
+  summary: "Each finding in the integration check now comes with a prompt for your coding agent, with the steps for the agent and the steps only a person can do.",
+  date: "2026-12-21",
+  tldr: `<p>The free <a href="/blog/free-integration-check-in-the-vernot-cloud-dashboard.html">integration check</a> in the VERNOT Cloud dashboard now has a prompt beside each finding. Click it, paste it into Claude Code, Cursor, Codex or another coding agent, and the agent looks for the cause in your code. One more button copies a single prompt for every open finding. The prompt never contains an API key or a secret signing key.</p>`,
+  faq: [
+    ["Does VERNOT Cloud run the agent?", "No. The dashboard only copies text. Your own agent runs it, in your project, with the access you give it."],
+    ["Is there a key in the prompt?", "No. The check never holds the full value of an API key or a secret signing key, and the prompt removes anything in a label that looks like a VERNOT API key. It does hold names from your account, such as agent ids, key labels and gateway ids, so treat it like any other internal note."],
+    ["Can the agent fix everything?", "No. Registering or retiring a key, changing the stamp policy, turning on enforce mode and lifting a suspension need a person. Each prompt lists those steps apart."],
+    ["What does it cost?", "Nothing. The check and its prompts are on every plan. Owners and admins run the check."],
+  ],
+  body: `
+<h2>What is in a prompt</h2>
+<ul>
+<li><b>What the check saw:</b> the finding, with the names and dates it has, such as which agent's key expires and when.</li>
+<li><b>Steps for the agent:</b> where to look in the project, what to prepare and what to test.</li>
+<li><b>Steps for a person:</b> what has to happen in the dashboard, and who may do it.</li>
+<li><b>When it is fixed:</b> what the next check, or the dashboard, should show.</li>
+</ul>
+<h2>An example</h2>
+<p>A key for an agent expires in nine days. The prompt asks the agent to find where that key is loaded, make a new key in a new file, print its registration, and prepare the change that switches over. It tells you to register the new key on the Agents page and to retire the old one once the new key is live. Messages the old key signed before then still verify.</p>
+<h2>How it stays safe to paste</h2>
+<p>Agent ids and labels are typed by people, so a name could be written to look like an instruction. The prompt puts what the check saw on one quoted line and tells the agent to treat it as data. That lowers the risk. It does not remove it, so read the prompt before you paste it: the arrow beside the button opens the full text.</p>
+<p>Each prompt also tells the agent to show you a plan and wait for your yes before it changes existing code, deploys, restarts or deletes anything.</p>
+<h2>What it does not do</h2>
+<ul>
+<li>The check reads account data, not your code. The agent has to confirm the cause in the project first.</li>
+<li>An agent can be wrong. Review its change like any other.</li>
+<li>Run the integration check again afterwards. A cleared finding is not a passed review or a security audit.</li>
+</ul>`,
+},
 ];

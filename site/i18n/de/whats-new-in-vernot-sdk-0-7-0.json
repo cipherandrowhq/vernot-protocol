@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Neu in VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: Nachweispakete, Schlüsselverwahrung, Datei-Zeitstempel, mehrere Freigebende",
+  "description": "VERNOT 0.7.0 bringt Nachweispakete für Streitfälle, Schlüsselverwahrung, die gegen Nachweise der Hardwarehersteller geprüft wird, Datei-Zeitstempel ohne Konto und Freigaben durch mehrere Personen. An bereits Signiertem ändert sich nichts.",
+  "summary": "Nachweise an eine Anwältin übergeben, zeigen, wo ein Schlüssel liegt, eine Datei selbst datieren und zwei Freigaben verlangen.",
+  "tldr": "<p>Bei 0.7.0 geht es darum, was nach dem Signieren einer Nachricht passiert. Sie können Nachweise an Menschen übergeben, die noch nie von VERNOT gehört haben, zeigen, wo ein Signaturschlüssel verwahrt wird, jede Datei mit externen Diensten datieren und mehr als eine Freigabe verlangen. Kein Wire-Format hat sich geändert, also wird alles, was mit einer früheren Version signiert wurde, weiterhin verifiziert.</p>",
+  "body": "\n<h2>Nachweispakete</h2>\n<p><code>vernot pack</code> packt Quittungen, die von Ihnen aufbewahrten signierten Nachrichten, Dateien, Schlüssel und externe Zeitstempel in ein Zip mit einem Deckblatt in klarer Sprache. Die Gegenseite zieht es auf die Verify-Seite oder prüft es offline. Sie können es auch im Dashboard von VERNOT Cloud erstellen. Siehe <a href=\"/proof-package.html\">Nachweispakete</a>.</p>\n\n<h2>Geplante Audit-Exporte</h2>\n<p>Bei Enterprise kann jeder abgeschlossene Tag, jede Woche oder jeder Monat an Quittungen direkt in einen Bucket oder an eine Adresse gehen, die Ihr Prüfer kontrolliert. Ein Befehl prüft, dass jede Datei angekommen und jede Quittung echt ist. Siehe <a href=\"/audit-exports.html\">Audit-Exporte</a>.</p>\n\n<h2>Schlüsselverwahrung</h2>\n<p>Ein registrierter Schlüssel kann angeben, dass er in einem KMS, einem HSM, dem Sicherheitschip eines Telefons oder einem TPM liegt. Bei Android StrongBox, Apple App Attest und TPM 2.0 prüfen wir den Nachweis des Herstellers. Bei allen anderen steht im Eintrag, dass es Ihre eigene Angabe ist. Jeder geprüfte Nachweis hinterlässt außerdem einen Eintrag im öffentlichen Log, der niemanden nennt und zeigt, ob der Eintrag später geändert wurde. Siehe <a href=\"/key-custody.html\">Schlüsselverwahrung</a>.</p>\n\n<h2>Datei-Zeitstempel</h2>\n<p><code>vernot anchor</code> datiert jede Datei mit öffentlichen Zeitstempeldiensten und Bitcoin. Nur der Hash verlässt Ihren Rechner, und kein VERNOT-Server ist beteiligt. Siehe <a href=\"/file-timestamps.html\">Datei-Zeitstempel</a>.</p>\n\n<h2>Mehrere Freigebende</h2>\n<p>Eine Aktion kann ein Ja von zwei oder mehr verschiedenen Personen aus einer von Ihnen benannten Gruppe verlangen. Prüfen Sie das im Code oder lassen Sie das Gateway den Aufruf anhalten. Siehe <a href=\"/several-approvers.html\">mehrere Freigebende</a>.</p>\n\n<h2>Mehr Orte zum Signieren</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> signiert jede Antwort des Modells, zusätzlich zu den Tool-Aufrufen. Siehe <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> Modell- und Tool-Aufrufe, die direkt über die xAI API laufen. Siehe <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> jeder Funktionsaufruf eines Sprach-Agenten und was er zurückgab. Siehe <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Roboter und Drohnen:</b> Eine Aufzeichnung sagt jetzt, welche Nachrichten verloren gingen, oder dass sie es nicht sagen kann. Siehe <a href=\"/field-systems.html\">Feldsysteme</a>.</li>\n</ul>\n\n<h2>Wissenswerte Korrekturen</h2>\n<ul>\n<li>Trails, Sitzungen und Datensätze behalten jetzt ihre Quittung, wenn das Stempeln im Hintergrund läuft. Vorher stand im Datensatz dauerhaft <code>pending</code>, obwohl der Stempel gesetzt war.</li>\n<li><code>Stamper.submit()</code> reiht einen Stempel ein und gibt Ihnen sein Ergebnis.</li>\n<li><code>stamp: \"required\"</code> ohne Stamper wird abgelehnt, sobald der Trail angelegt wird.</li>\n<li>Python liest und schreibt den HTTP-Header <code>Vernot-Receipt</code> wie TypeScript.</li>\n</ul>\n\n<h2>Grenzen</h2>\n<ul>\n<li>Nachweispakete und Datei-Zeitstempel lassen sich nur mit TypeScript erstellen. Python kann beide prüfen.</li>\n<li>VERNOT hat noch nicht Version 1.0 erreicht und wurde bisher nur intern geprüft, es gibt noch kein externes Audit.</li>\n</ul>",
+  "faq": [
+    [
+      "Muss ich für das Update etwas ändern?",
+      "In einem Fall. Wenn Sie stamp bei einem Trail auf \"required\" gesetzt und keinen Stamper angegeben haben, startet der Trail jetzt nicht mehr. Vorher lief das Tool, und nichts wurde gestempelt."
+    ],
+    [
+      "Welche Tarife haben die neuen Funktionen?",
+      "Jeder Tarif hat Nachweispakete, das Verwahrungs-Badge, Datei-Zeitstempel und Freigaben durch mehrere Personen. Datei-Zeitstempel brauchen gar kein Konto. Geplante Audit-Exporte gehören zu Enterprise."
+    ],
+    [
+      "Kann ein Agent das alles ohne einen Menschen nutzen?",
+      "Ja, über die API, die Kommandozeile oder den MCP-Server. Ein Mensch ist nötig, um Bedingungen anzunehmen, zu bezahlen und freizugeben."
+    ],
+    [
+      "Hat sich das Nachrichtenformat geändert?",
+      "Nein. Nachrichten, Quittungen und Freigaben aus früheren Versionen werden wie bisher verifiziert."
+    ]
+  ]
+}

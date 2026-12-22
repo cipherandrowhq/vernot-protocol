@@ -6,6 +6,7 @@
 //   node i18n/source.mjs              fingerprint of every post
 //   node i18n/source.mjs <slug>       that post's English, as JSON, in the shape a translation has
 //   node i18n/source.mjs --stale <code>  posts and pages missing or stale in that language
+//   node i18n/source.mjs --stale all    everything stale, in every language; fails if there is any (CI)
 //   node i18n/source.mjs --page <path>   a site page's English (pages in TRANSLATED_PAGES), as JSON
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -46,11 +47,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { PAGES } = await import("../content/pages.mjs");
   const { pageKey, pageSource, pageFingerprint, loadPages } = await import("./pages.mjs");
   const pages = PAGES.filter(p => TRANSLATED_PAGES.includes(p.path));
-  if (a === "--stale") {
-    const t = await loadLang(b);
-    for (const p of POSTS) { const have = t.posts[p.slug]; if (!have || have.src !== fingerprint(p)) console.log(p.slug, have ? "stale" : "missing"); }
-    const tp = loadPages(fileURLToPath(new URL(`./${b}/pages`, import.meta.url)));
-    for (const p of pages) { const have = tp[pageKey(p.path)]; if (!have || have.src !== pageFingerprint(p)) console.log(`page:${p.path}`, have ? "stale" : "missing"); }
+  const list = async code => {
+    const t = await loadLang(code), tp = loadPages(fileURLToPath(new URL(`./${code}/pages`, import.meta.url)));
+    const state = (have, src) => !have ? "missing" : have.src !== src ? "stale" : "";
+    return [...POSTS.map(p => [p.slug, state(t.posts[p.slug], fingerprint(p))]), ...pages.map(p => [`page:${p.path}`, state(tp[pageKey(p.path)], pageFingerprint(p))])]
+      .filter(([, s]) => s).map(l => l.join(" "));
+  };
+  if (a === "--stale" && b === "all") {
+    const codes = readdirSync(new URL(".", import.meta.url)).filter(c => existsSync(new URL(`./${c}/pages`, import.meta.url)));
+    const stale = [];
+    for (const c of codes) stale.push(...(await list(c)).filter(l => l.endsWith(" stale")).map(l => `${c} ${l}`));
+    console.log(stale.length ? stale.join("\n") : `vernot: no stale translation in ${codes.length} languages`);
+    if (stale.length) process.exitCode = 1;
+  } else if (a === "--stale") {
+    for (const l of await list(b)) console.log(l);
   } else if (a === "--page") {
     const p = pages.find(x => x.path === b);
     if (!p) throw new Error(`not a translated page: ${b}`);

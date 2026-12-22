@@ -14,8 +14,10 @@ import sys
 
 from vernot import bqe
 from vernot.receipts import verify_checkpoint, verify_consistency, verify_inclusion
+from vernot.receipt_header import parse_receipt_header
 from vernot.trail import verify_trail
 from vernot.acceptance import check_acceptance
+from vernot.approval import check_approval_quorum
 from vernot.delegation import MemoryGrantLedger, static_grant_status, verify_delegation
 from vernot.verify import (BQE, KeyRecord, ReplayGuard, StaticKeyResolver, VerifyOptions, _parse_rfc3339,
                            verify_bqe, verify_envelope, verify_nq)
@@ -100,7 +102,17 @@ def handle(op, inp):
         return delegation(inp)
     if op == "acceptance.check":
         return acceptance(inp)
-    return None  # receipt_header.parse: the Python kit has no header parser yet
+    if op == "approval_quorum.check":
+        return check_approval_quorum(inp["approvals"], inp["rule"], StaticKeyResolver([key_record(k) for k in inp["keys"]]),
+                                     expect=inp["expect"], at=_parse_rfc3339(inp["at"]))
+    if op == "receipt_header.parse":
+        try:
+            items = parse_receipt_header(inp["value"])
+        except ValueError:
+            return {"valid": False}
+        return {"valid": True, "items": [{"message_sha256": p.message_sha256, "log_id": p.log_id, "log_index": p.log_index,
+                                          **({"blind": True} if p.blind else {})} for p in items]}
+    return None
 
 
 def main():

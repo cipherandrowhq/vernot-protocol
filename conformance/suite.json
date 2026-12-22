@@ -1,6 +1,6 @@
 {
   "suite": "vernot-conformance",
-  "protocol_version": "0.4.0",
+  "protocol_version": "0.7.0",
   "spec": "docs/spec/VERNOT-SPEC.md",
   "spec_error_codes": [
     "unknown_version",
@@ -116,6 +116,14 @@
       "level": "recommended",
       "cases": 8,
       "sha256": "17503b4dec37deefe9e9e8020bbb8abb5740148b03a14e659e33548937ed6803"
+    },
+    {
+      "file": "approval_quorum-check.json",
+      "op": "approval_quorum.check",
+      "area": "approvals",
+      "level": "recommended",
+      "cases": 22,
+      "sha256": "cf1e904b14f9415bde19349ab1d970f223a5eae631005062ca8d8c2ee7aa5318"
     }
   ]
 }

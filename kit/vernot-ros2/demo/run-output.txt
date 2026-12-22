@@ -1,0 +1,12 @@
+1796389259.8 operator: forward (signed)                 moved  30.4 cm
+1796389263.9 replay of that command                     moved   0.0 cm
+1796389267.9 intruder key: spin (not allowed)           moved   0.0 cm
+1796389271.9 unknown key: forward                       moved   0.0 cm
+1796389275.9 altered in transit                         moved   0.0 cm
+1796389279.9 operator: turn left (signed)               moved   5.5 cm
+[INFO] [1796389255.850112402] [epuck_guard]: RUN {'linear': 0.1, 'angular': 0.0, 'seconds': 3} from fleet-operator
+[WARN] [1796389259.852260357] [epuck_guard]: REFUSED replay
+[WARN] [1796389263.857729815] [epuck_guard]: REFUSED sender_not_allowed
+[WARN] [1796389267.890059608] [epuck_guard]: REFUSED key_unknown
+[WARN] [1796389271.912062061] [epuck_guard]: REFUSED bad_signature
+[INFO] [1796389275.932718449] [epuck_guard]: RUN {'linear': 0.05, 'angular': 1.5, 'seconds': 3} from fleet-operator

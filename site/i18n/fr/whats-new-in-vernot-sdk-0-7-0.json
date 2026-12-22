@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Nouveautés de VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0 : dossiers de preuve, garde des clés, horodatage de fichiers, plusieurs approbateurs",
+  "description": "VERNOT 0.7.0 ajoute des dossiers de preuve pour les litiges, une garde des clés vérifiée avec les preuves des fabricants de matériel, l'horodatage de fichiers sans compte et des approbations par plusieurs personnes. Rien de ce qui a déjà été signé ne change.",
+  "summary": "Remettez des preuves à un avocat, montrez où une clé est gardée, datez vous-même un fichier et demandez deux approbations.",
+  "tldr": "<p>0.7.0 porte sur ce qui se passe après la signature d'un message. Vous pouvez remettre des preuves à quelqu'un qui n'a jamais entendu parler de VERNOT, montrer où une clé de signature est gardée, dater n'importe quel fichier avec des services externes et demander plus d'une approbation. Aucun format n'a changé, donc tout ce qui a été signé avec une version antérieure se vérifie toujours.</p>",
+  "body": "\n<h2>Dossiers de preuve</h2>\n<p><code>vernot pack</code> réunit les reçus, les messages signés que vous avez gardés, les fichiers, les clés et les horodatages externes dans un seul zip, avec une page de garde en langage clair. L'autre partie le dépose sur la page Verify ou le vérifie hors ligne. Vous pouvez aussi en créer un dans le tableau de bord VERNOT Cloud. Voir <a href=\"/proof-package.html\">dossiers de preuve</a>.</p>\n\n<h2>Exports d'audit planifiés</h2>\n<p>Avec Enterprise, chaque jour, semaine ou mois terminé de reçus peut partir directement vers un bucket ou une adresse que votre auditeur contrôle. Une commande vérifie que chaque fichier est arrivé et que chaque reçu est authentique. Voir <a href=\"/audit-exports.html\">exports d'audit</a>.</p>\n\n<h2>Garde des clés</h2>\n<p>Une clé enregistrée peut indiquer qu'elle est gardée dans un KMS, un HSM, la puce sécurisée d'un téléphone ou un TPM. Pour Android StrongBox, Apple App Attest et TPM 2.0, nous vérifions la preuve du fabricant. Pour le reste, l'enregistrement dit qu'il s'agit de votre propre déclaration. Chaque preuve vérifiée laisse aussi une entrée dans le journal public, qui ne nomme personne et montre si l'enregistrement change ensuite. Voir <a href=\"/key-custody.html\">garde des clés</a>.</p>\n\n<h2>Horodatage de fichiers</h2>\n<p><code>vernot anchor</code> date n'importe quel fichier avec des autorités d'horodatage publiques et Bitcoin. Seul le hash quitte votre machine et aucun serveur VERNOT n'intervient. Voir <a href=\"/file-timestamps.html\">horodatage de fichiers</a>.</p>\n\n<h2>Plusieurs approbateurs</h2>\n<p>Une action peut exiger le oui d'au moins deux personnes différentes parmi celles que vous désignez. Vérifiez-le dans le code ou laissez la passerelle retenir l'appel. Voir <a href=\"/several-approvers.html\">plusieurs approbateurs</a>.</p>\n\n<h2>Signer à plus d'endroits</h2>\n<ul>\n<li><b>Vercel AI SDK :</b> <code>vernotModel</code> signe chaque réponse du modèle, en plus des appels d'outils. Voir <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok :</b> les appels au modèle et aux outils faits directement par l'API xAI. Voir <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime :</b> chaque appel de fonction d'un agent vocal, et ce qu'il a renvoyé. Voir <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robots et drones :</b> un enregistrement dit maintenant quels messages ont été perdus, ou qu'il ne peut pas le savoir. Voir <a href=\"/field-systems.html\">systèmes de terrain</a>.</li>\n</ul>\n\n<h2>Corrections à connaître</h2>\n<ul>\n<li>Les trails, sessions et enregistrements gardent maintenant leur reçu quand l'horodatage se fait en arrière-plan. Avant, l'enregistrement restait à <code>pending</code> alors que le reçu existait.</li>\n<li><code>Stamper.submit()</code> met un horodatage en file d'attente et vous donne son résultat.</li>\n<li><code>stamp: \"required\"</code> sans Stamper est refusé dès la création du trail.</li>\n<li>Python lit et écrit l'en-tête HTTP <code>Vernot-Receipt</code>, comme TypeScript.</li>\n</ul>\n\n<h2>Limites</h2>\n<ul>\n<li>Créer un dossier de preuve ou horodater un fichier se fait seulement en TypeScript. Python peut vérifier les deux.</li>\n<li>VERNOT n'est pas encore en version 1.0 et n'a fait l'objet que d'une revue interne, sans audit externe à ce jour.</li>\n</ul>",
+  "faq": [
+    [
+      "Dois-je changer quelque chose pour la mise à jour ?",
+      "Dans un cas. Si vous avez mis stamp à \"required\" sur un trail sans lui donner de Stamper, le trail refuse maintenant de démarrer. Avant, l'outil s'exécutait et rien n'était horodaté."
+    ],
+    [
+      "Quelles offres ont les nouvelles fonctions ?",
+      "Toutes les offres ont les dossiers de preuve, le badge de garde, l'horodatage de fichiers et les approbations par plusieurs personnes. L'horodatage de fichiers ne demande aucun compte. Les exports d'audit planifiés font partie d'Enterprise."
+    ],
+    [
+      "Un agent peut-il utiliser tout cela sans personne ?",
+      "Oui, par l'API, la ligne de commande ou le serveur MCP. Il faut une personne pour accepter les conditions, payer et approuver."
+    ],
+    [
+      "Le format des messages a-t-il changé ?",
+      "Non. Les messages, reçus et approbations des versions antérieures se vérifient comme avant."
+    ]
+  ]
+}

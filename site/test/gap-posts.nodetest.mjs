@@ -39,3 +39,13 @@ test("sitemap lists each page's language versions", { skip: !existsSync(new URL(
   assert.match(sm, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(sm, /<xhtml:link rel="alternate" hreflang="x-default" href="[^"]+\/blog\/"\/>/);
 });
+
+// Agents read the .md copy of a page, so a <placeholder> in its code must still be there.
+test("code in the .md pages keeps its <placeholders>", { skip: !existsSync(new URL("../dist/agent-setup.md", import.meta.url)) }, () => {
+  const read = (f) => readFileSync(new URL(`../dist/${f}`, import.meta.url), "utf8");
+  const decode = (t) => t.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
+  const main = read("agent-setup.html").match(/<main[\s\S]*<\/main>/)[0], md = read("agent-setup.md");
+  const held = [...main.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)].map((m) => decode(m[1])).filter((t) => /<[a-z]/.test(t));
+  assert.ok(held.length > 0);
+  for (const t of held) assert.ok(md.includes(t.split("\n").find((l) => /<[a-z]/.test(l)).trimEnd()), t.slice(0, 80));
+});

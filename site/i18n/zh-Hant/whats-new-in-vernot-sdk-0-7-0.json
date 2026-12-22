@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "VERNOT 0.7.0 新功能",
+  "seoTitle": "VERNOT SDK 0.7.0：證明包、金鑰保管、檔案時間戳記、多人核准",
+  "description": "VERNOT 0.7.0 新增用於爭議的證明包、依硬體廠商證明查核的金鑰保管紀錄、不需帳戶的檔案時間戳記，以及多人核准。已經簽署的內容不會有任何變化。",
+  "summary": "把證據交給律師，說明金鑰保管在哪裡，自行為檔案標註日期，並要求兩次核准。",
+  "tldr": "<p>0.7.0 著重於訊息簽署之後的事。您可以把證據交給從未聽過 VERNOT 的人，說明簽署金鑰保管在哪裡，用外部服務為任何檔案標註日期，並要求不只一次核准。所有格式都沒有改變，因此用舊版本簽署的內容仍可驗證。</p>",
+  "body": "\n<h2>證明包</h2>\n<p><code>vernot pack</code> 把收據、您保存的已簽署訊息、檔案、金鑰和外部時間戳記放進一個 zip，並附上淺顯易懂的封面頁。對方可以把它拖到 Verify 頁面，或離線檢查。您也可以在 VERNOT Cloud 儀表板中建立。請參閱<a href=\"/proof-package.html\">證明包</a>。</p>\n\n<h2>定期稽核匯出</h2>\n<p>在 Enterprise 中，每個結束的日、週或月的收據都可以直接傳送到由您的稽核人員控制的儲存貯體或位址。一個指令即可檢查每個檔案是否送達、每張收據是否真實。請參閱<a href=\"/audit-exports.html\">稽核匯出</a>。</p>\n\n<h2>金鑰保管</h2>\n<p>已註冊的金鑰可以說明它保管在 KMS、HSM、手機安全晶片或 TPM 中。對於 Android StrongBox、Apple App Attest 和 TPM 2.0，我們會查核廠商的證明。對於其他情況，紀錄會註明這是您自己的聲明。每份查核過的證明還會在公開記錄檔中留下一筆項目，其中不含任何人的名字，並能顯示該紀錄之後是否遭到變更。請參閱<a href=\"/key-custody.html\">金鑰保管</a>。</p>\n\n<h2>檔案時間戳記</h2>\n<p><code>vernot anchor</code> 使用公開的時間戳記機構和 Bitcoin 為任何檔案標註日期。只有雜湊會離開您的電腦，不涉及任何 VERNOT 伺服器。請參閱<a href=\"/file-timestamps.html\">檔案時間戳記</a>。</p>\n\n<h2>多人核准</h2>\n<p>一項動作可以要求您指定的人員中有兩位以上不同的人同意。您可以在程式碼中檢查，也可以讓閘道暫停呼叫。請參閱<a href=\"/several-approvers.html\">多人核准</a>。</p>\n\n<h2>更多可簽署的地方</h2>\n<ul>\n<li><b>Vercel AI SDK：</b>除了工具呼叫，<code>vernotModel</code> 還會為模型的每個回答簽署。請參閱 <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>。</li>\n<li><b>Grok：</b>直接透過 xAI API 進行的模型和工具呼叫。請參閱 <a href=\"/grok.html\">Grok</a>。</li>\n<li><b>OpenAI Realtime：</b>語音代理的每次函式呼叫及其傳回結果。請參閱 <a href=\"/openai-realtime.html\">OpenAI Realtime</a>。</li>\n<li><b>機器人和無人機：</b>錄製內容現在會說明哪些訊息遺失了，或說明無法判斷。請參閱<a href=\"/field-systems.html\">現場系統</a>。</li>\n</ul>\n\n<h2>值得了解的修正</h2>\n<ul>\n<li>在背景蓋章時，軌跡、工作階段和紀錄現在會保留其收據。以前即使已經蓋章，紀錄也會一直顯示 <code>pending</code>。</li>\n<li><code>Stamper.submit()</code> 將蓋章加入佇列，並把結果傳回給您。</li>\n<li>沒有 Stamper 的 <code>stamp: \"required\"</code> 會在建立軌跡時遭到拒絕。</li>\n<li>Python 與 TypeScript 一樣讀寫 HTTP 標頭 <code>Vernot-Receipt</code>。</li>\n</ul>\n\n<h2>限制</h2>\n<ul>\n<li>只能用 TypeScript 建立證明包或檔案時間戳記。Python 可以檢查這兩者。</li>\n<li>VERNOT 尚未達到 1.0,僅經過內部審查,尚無外部稽核。</li>\n</ul>",
+  "faq": [
+    [
+      "升級需要變更什麼嗎？",
+      "只有一種情況。如果您在軌跡上把 stamp 設為 \"required\" 卻沒有提供 Stamper，該軌跡現在會拒絕啟動。以前工具會照常執行，但什麼都不會蓋章。"
+    ],
+    [
+      "哪些方案有這些新功能？",
+      "每個方案都有證明包、保管徽章、檔案時間戳記和多人核准。檔案時間戳記完全不需要帳戶。定期稽核匯出屬於 Enterprise。"
+    ],
+    [
+      "代理可以在沒有人參與的情況下使用這一切嗎？",
+      "可以，透過 API、命令列或 MCP 伺服器。接受條款、付款和擔任核准人需要由人來完成。"
+    ],
+    [
+      "訊息格式變了嗎？",
+      "沒有。舊版本的訊息、收據和核准仍像以前一樣驗證。"
+    ]
+  ]
+}

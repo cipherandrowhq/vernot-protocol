@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud staat in de Claude-directory",
+  "seoTitle": "VERNOT Cloud in de Claude-directory: ondertekende agentberichten controleren vanuit Claude | VERNOT",
+  "description": "Voeg VERNOT Cloud toe aan Claude via de Claude-directory. Zeven alleen-lezen tools controleren ondertekende agentberichten, zoeken agentsleutels en het register op en lezen uw bonnen en verbruik.",
+  "summary": "Voeg de VERNOT-connector met een paar klikken toe aan Claude en laat ondertekende berichten controleren en uw account uitlezen. Hij leest alleen.",
+  "tldr": "<p>VERNOT Cloud heeft nu een vermelding in de Claude-directory. Voeg de connector toe, meld u aan met uw VERNOT Cloud-account en Claude kan controleren of een ondertekend agentbericht echt is, een agentsleutel of registervermelding opzoeken en uw bonlinks (receipts), verbruik en accountactiviteit lezen. Vandaag leest hij alleen. VERNOT Cloud zit in early access en is nu open op aanvraag.</p>",
+  "body": "\n<h2>Wat u aan Claude kunt vragen</h2>\n<p>Na het koppelen stelt u uw vraag in gewone woorden. Claude kiest de juiste tool, leest VERNOT Cloud uit en vertelt wat er terugkwam.</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Tool</th><th scope=\"col\">Wat hij leest</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>Controleert een ondertekend bericht tegen het sleutelregister: geldig of niet, welke sleutel het ondertekende en of die sleutel actief is</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>Het openbare record van één agentsleutel: algoritme, agent-id, status, geldigheidsdata</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>Het openbare register, op naam, website of samenvatting</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>De openbare registervermelding van één organisatie en de status van de badge</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>Uw bonnen (receipts), abonnement, maandlimiet en de kosten tot nu toe</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>Bonlinks die u met partners hebt gedeeld, hun vervaldatum en bevestigingen (nooit de linksleutels)</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>Het auditlog van uw account: aanmeldingen, sleutels, agents, abonnementswijzigingen</td></tr>\n</tbody></table></div>\n<p>Bijvoorbeeld: \"Is dit ondertekende bericht echt?\", \"Hoeveel bonnen hebben we deze maand gebruikt?\" of \"Wie heeft zich deze week aangemeld bij ons VERNOT-account?\"</p>\n\n<h2>Toevoegen</h2>\n<ol>\n<li>Open <a href=\"https://claude.ai/directory/vernot-cloud\">VERNOT Cloud in de Claude-directory</a> en kies Add.</li>\n<li>Claude opent de VERNOT Cloud-aanmelding. Meld u aan, controleer de naam van de app en waar u naartoe wordt teruggestuurd, en keur goed.</li>\n<li>Stel Claude een vraag over een ondertekend bericht of over uw account.</li>\n</ol>\n<p>Liever met de hand toevoegen, of Claude Code gebruiken? Het serveradres is <code>https://api.vernot.dev/mcp</code>, en de stappen staan op <a href=\"/claude.html\">VERNOT in Claude</a>.</p>\n\n<h2>Wat hij wel en niet kan</h2>\n<ul>\n<li><b>Hij leest alleen.</b> Elke tool is als alleen-lezen gemarkeerd. Hij kan niet stempelen, sleutels maken of intrekken, mensen uitnodigen of limieten en facturatie wijzigen.</li>\n<li><b>U houdt de controle.</b> De aanmelding gebruikt OAuth met PKCE. Toegangstokens gelden één uur. Het koppelen of ontkoppelen van een app stuurt uw team een beveiligingsmelding en komt in uw auditlog.</li>\n<li><b>Een geldige controle is geen toestemming.</b> Een berichtcontrole dekt geen actualiteit (freshness) of replay, dus een geldig resultaat machtigt nooit zelf een handeling. De agent die een bericht ontvangt, verifieert het met de SDK voordat hij handelt.</li>\n</ul>\n\n<h2>Wat later komt</h2>\n<p>We werken aan opt-in stempeltools, zodat Claude een al ondertekend bericht naar VERNOT Cloud zou kunnen sturen voor een bon (receipt). Ze zijn niet live en maken vandaag geen deel uit van de vermelding in de directory. Wanneer ze verschijnen, staan ze uit tenzij u bij het goedkeuren van de app een vakje aanvinkt.</p>\n<p class=\"small\">VERNOT is nog niet op 1.0 en is alleen intern beoordeeld, nog niet door een externe audit.</p>",
+  "faq": [
+    [
+      "Waar vind ik het?",
+      "In de Claude-directory op claude.ai/directory/vernot-cloud. U kunt de server ook met de hand toevoegen als aangepaste connector: https://api.vernot.dev/mcp."
+    ],
+    [
+      "Heb ik een VERNOT Cloud-account nodig?",
+      "Ja. Claude stuurt u naar de VERNOT Cloud-aanmelding en een eigenaar of beheerder keurt de app goed. VERNOT Cloud zit in early access en is nu open op aanvraag."
+    ],
+    [
+      "Kan Claude iets in mijn account wijzigen?",
+      "Nee. Alle zeven tools lezen alleen en elk is voor Claude als alleen-lezen gemarkeerd. De connector kan niet stempelen, sleutels maken of intrekken, mensen uitnodigen of de facturatie wijzigen. Stempeltools zijn voor later gepland en maken geen deel uit van deze vermelding."
+    ],
+    [
+      "Ziet het mijn privésleutels?",
+      "Nee. Het ziet nooit uw API-sleutels of geheime ondertekeningssleutels."
+    ],
+    [
+      "Hoe verwijder ik het?",
+      "Open in uw VERNOT-dashboard API keys, dan Connected apps, en kies Disconnect. Claude verliest direct toegang. U kunt de connector ook verwijderen in de instellingen van Claude."
+    ]
+  ]
+}

@@ -34,6 +34,7 @@ from .receipts import (
     attestation_signature_ok, check_attestation_shape, inspect_wire, leaf_hash, log_id_of, verify_checkpoint,
     verify_consistency, verify_inclusion, verify_receipt,
 )
+from .custody_log import CUSTODY_LOG_REASONS, check_custody_in_feed
 from .registry_feed import DEFAULT_REVOCATION_LOG_ORIGIN, RevocationFeedClient, verify_signed_record
 from .verify import KeyRecord, StaticKeyResolver, sha256_hex
 
@@ -104,6 +105,8 @@ def load_trust(j: Any, *, snapshot: Any = None, max_age_ms: Optional[float] = No
     revocation feed whose checkpoint is older than that is refused (fail closed)."""
     if not isinstance(j, dict):
         raise TrustError("trust.json: not a JSON object")
+    if j.get("signers") is not None and not isinstance(j["signers"], list):
+        raise TrustError("trust.json: signers is not a list")
     if max_age_ms is not None and not (math.isfinite(max_age_ms) and max_age_ms > 0):
         raise TrustError("max age must be a positive duration")
     if snapshot is not None:
@@ -170,7 +173,7 @@ def load_trust(j: Any, *, snapshot: Any = None, max_age_ms: Optional[float] = No
     signers: dict[str, KeyRecord] = {}
     for i, s in enumerate(j.get("signers") or []):
         try:
-            if isinstance(s, dict) and s.get("record") and isinstance(s.get("signature"), str):
+            if isinstance(s, dict) and (s.get("record") or isinstance(s.get("record"), (dict, list))) and isinstance(s.get("signature"), str):
                 if registry_pk is None:
                     warnings.append(f"signer {i}: signed record but trust.json has no registry key; skipped")
                     continue
@@ -212,6 +215,11 @@ def load_trust(j: Any, *, snapshot: Any = None, max_age_ms: Optional[float] = No
                     raise TrustError(f"{where}: revocation_feed refused, {_FEED_REASONS[reason]} ({reason})")
                 raise TrustError(f"{where}: revocation_feed does not check out ({reason})")
         feed_checked_at = client.last_synced_at
+        # Custody never changes a verdict (spec 12.2.1), so a proof the public log does not hold is a warning.
+        for rec in signers.values():
+            c = check_custody_in_feed(rec.key_id, rec.vernot_custody, client.custody, feed_checked_at)
+            if c is not None and not c.ok and c.reason != "custody_not_checked":
+                warnings.append(f"signer {rec.key_id[:16]}: {CUSTODY_LOG_REASONS[c.reason or '']} ({c.reason})")
         # The attester key is a registry record too (spec 10.4): its revocation is in the same feed.
         for rec in [*signers.values(), *attesters]:
             rev = client.revoked.get(rec.key_id)
@@ -256,7 +264,7 @@ def _receipt_leaf(r: dict[str, Any]) -> bytes:
     return leaf_hash(attestation_leaf(r["attestation"], r["batch"] if "batch" in r else r["signature"]))
 
 
-def _check_without_wire(receipt: Any, trust: Trust) -> tuple[Optional[Checkpoint], str]:
+def _check_without_wire(receipt: Any, trust: Trust, audit_record: bool = False) -> tuple[Optional[Checkpoint], str]:
     """Everything verify_receipt checks except the message itself: (checkpoint, "") or (None, reason)."""
     a = receipt.get("attestation") if isinstance(receipt, dict) else None
     if not check_attestation_shape(a) or isinstance(receipt.get("signature"), str) == ("batch" in receipt):
@@ -291,14 +299,15 @@ def _check_without_wire(receipt: Any, trust: Trust) -> tuple[Optional[Checkpoint
     cp_ms = _ms(cp.time)
     if at > cp_ms:
         return None, "bad_inclusion"
-    if cp_ms - at > ATTEST_MMD_MS:
-        return None, "bad_timestamp"
-    srec = trust.signers.get(a["signer_key_id"])
-    if srec is None:
-        return None, "signer_key_unknown"
-    ss = _key_trusted_at(srec, cp_ms)
-    if ss != "active":
-        return None, f"signer_key_{ss}"
+    if not audit_record:
+        if cp_ms - at > ATTEST_MMD_MS:
+            return None, "bad_timestamp"
+        srec = trust.signers.get(a["signer_key_id"])
+        if srec is None:
+            return None, "signer_key_unknown"
+        ss = _key_trusted_at(srec, cp_ms)
+        if ss != "active":
+            return None, f"signer_key_{ss}"
     # A checkpoint at or after the log key's revocation is refused, as verify_receipt does (spec 10.4).
     log_cut = _revocation_cutoff(log.revoked_at, log.compromised_since)
     if log_cut is not None and not cp_ms < log_cut:
@@ -317,13 +326,16 @@ def _holds_leaf(receipt: dict[str, Any], cp: Checkpoint, acp: Checkpoint, proofs
     if acp.size == cp.size:
         return acp.root == cp.root
     small, big = (acp, cp) if acp.size < cp.size else (cp, acp)
-    p = next((x for x in proofs if isinstance(x, dict) and x.get("from") == small.size and x.get("to") == big.size), None)
-    if p is None or not isinstance(p.get("hashes"), list):
-        return False
-    try:
-        return verify_consistency(small.size, big.size, small.root, big.root, [_b64any(h) for h in p["hashes"]])
-    except Exception:
-        return False
+    # Logs of different shards can share sizes, so any proof with these sizes may be the one.
+    for p in proofs:
+        if not isinstance(p, dict) or p.get("from") != small.size or p.get("to") != big.size or not isinstance(p.get("hashes"), list):
+            continue
+        try:
+            if verify_consistency(small.size, big.size, small.root, big.root, [_b64any(h) for h in p["hashes"]]):
+                return True
+        except Exception:
+            continue
+    return False
 
 
 def _date_by_anchors(receipt: dict[str, Any], cp: Checkpoint, trust: Trust, anchors: Anchors, cache: dict[Any, AnchorCheck],
@@ -411,9 +423,13 @@ def _rescue_by_anchor(receipt: dict[str, Any], trust: Trust, anchors: Optional[A
 
 def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Optional[Anchors] = None,
                require_anchor: bool = False, anchor_cache: Optional[dict[Any, AnchorCheck]] = None,
-               require_witness: Optional[tuple[list[Witness], int]] = None, policy: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+               require_witness: Optional[tuple[list[Witness], int]] = None, policy: Optional[dict[str, Any]] = None,
+               audit_record: bool = False) -> dict[str, Any]:
     """Checks one receipt. With a wire: the full check of verify_receipt (the wire must be the one
     attested). Without one: everything except the message, reported as "ok, wire missing".
+    With audit_record (and no wire) the receipt is judged as an entry in an audit record: the signer key's status
+    is the one the attester signed at the time, and a checkpoint from over 24 hours after the stamp is reported
+    as "late_checkpoint" instead of refused.
     Returns the report as a dict (the JSON the command prints)."""
     a = receipt.get("attestation") if isinstance(receipt, dict) else None
     base: dict[str, Any] = {}
@@ -438,7 +454,7 @@ def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Op
         status = "ok"
         all_passed = v.all_passed if v.ok else all(r == "pass" for r in a["results"].values())
     else:
-        cpo, reason = _check_without_wire(receipt, trust)
+        cpo, reason = _check_without_wire(receipt, trust, audit_record)
         trusted_time = cpo.time if cpo is not None else None
         if cpo is None and reason == "unanchored_after_revocation":
             rescued = _rescue_by_anchor(receipt, trust, anchors, anchor_cache)
@@ -449,6 +465,8 @@ def verify_one(receipt: Any, wire: Optional[bytes], trust: Trust, *, anchors: Op
         assert isinstance(a, dict)
         cp, status, all_passed = cpo, "ok, wire missing", all(r == "pass" for r in a["results"].values())
     out: dict[str, Any] = {"status": status, **base, "trusted_time": trusted_time, "all_checks_passed": all_passed}
+    if wire is None and audit_record and _ms(cp.time) - _ms(a["attested_at"]) > ATTEST_MMD_MS:
+        out["late_checkpoint"] = True
     ph = (a.get("ext") or {}).get("vernot.policy_sha256") if isinstance(a.get("ext"), dict) else None
     if isinstance(ph, str):
         if wire is not None:

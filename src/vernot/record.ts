@@ -16,7 +16,7 @@ import { jcs, fromEnvelope } from "./mcpEnvelope";
 import { isSignedJ, verifySignedJ } from "./signedJ";
 import { verifyVernot, StaticKeyResolver, type KeyRecord, type KeyResolver } from "./verifier";
 import { bytesToHex } from "./codebook";
-import type { Stamper, StampOutcome } from "./stampQueue";
+import { stampAndWait, type Stamper, type StampOutcome } from "./stampQueue";
 import type { AnyEnvelope } from "./sdk";
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
 import { blindStampRequest } from "./receipts/blind";
@@ -197,7 +197,7 @@ export async function stampRecord(opts: StampRecordOptions): Promise<StampRecord
       }
     }
     if (!blind && isSignedJ(env)) throw new TypeError("record: a readable signed JSON (SJ1) bundle has no wire to stamp; sign with format \"binary\"");
-    stamp = await opts.stamper.stamp(fromEnvelope(env), { blind, signerPublicKey: v.config.identity.publicKey });
+    stamp = await stampAndWait(opts.stamper, fromEnvelope(env), { blind, signerPublicKey: v.config.identity.publicKey });
     bundle.stamp = stampJson(stamp);
   }
   return { bundle, skipped: skipped.map(({ name, kind }) => ({ name, kind })), ...(stamp ? { stamp } : {}) };

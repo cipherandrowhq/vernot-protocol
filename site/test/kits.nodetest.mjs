@@ -25,3 +25,10 @@ test("seven kits, honest status, no overclaiming, links resolve", { skip: !on },
     assert.ok(existsSync(fileURLToPath(new URL(h, new URL(dist + "kits.html", "file:///")))), `broken link ${h}`);
   }
 });
+
+test("no page offers an unpublished 0.6.0 kit as installable without saying so", { skip: !on }, () => {
+  const kits = readFileSync(dist + "kits.html", "utf8"), post = readFileSync(dist + "blog/whats-new-in-vernot-sdk-0-6-0.html", "utf8");
+  assert.ok(!kits.includes("npm install @vernotprotocol/voice"));
+  assert.match(post, /not on npm or PyPI yet/);
+  assert.match(readFileSync(dist + "quickstart-voice.html", "utf8"), /not on npm yet/);
+});

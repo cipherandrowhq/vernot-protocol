@@ -7,7 +7,7 @@ import time
 import pytest
 
 from vernot import Vernot, create_identity, public_record
-from vernot.approval import action_target, approval_hash, note_hash, sign_approval, verify_approval
+from vernot.approval import action_target, approval_hash, check_approval_quorum, note_hash, sign_approval, verify_approval
 from vernot.delegation import issue_grant
 from vernot.message import VernotError
 from vernot.trail import Trail, verify_trail
@@ -118,3 +118,24 @@ def test_trail_approval_refuses_wrong_call_agent_or_trail():
         t.approval("nope", for_c1)
     t.approval("c1", for_c1)
     assert verify_trail(t.records, PEERS, approvals={"approvers": [JANE.key_id]}).ok
+
+
+def test_quorum_counts_people_and_fails_closed():
+    act, target = "mcp:tool:transfer_funds", action_target("mcp:tool:transfer_funds", {"amount": 900})
+    want = {"agent": AGENT.key_id, "action": act, "target": target}
+    say = lambda who, decision="approved", t=target: sign_approval(who, AGENT.key_id, act, t, decision)  # noqa: E731
+    rule = {"n": 2, "of": [JANE.key_id, APP.key_id]}
+    jane, app = say(JANE), say(APP)
+    assert check_approval_quorum([jane, app], rule, RES, expect=want) == {"ok": True, "approvers": sorted([JANE.key_id, APP.key_id])}
+    short = {"ok": False, "reason": "quorum_not_met", "have": 1, "need": 2}
+    assert check_approval_quorum([jane, say(JANE), say(MALLORY), say(APP, t="0" * 64), None], rule, RES, expect=want) == short
+    r = check_approval_quorum([jane, app, say(JANE, "denied")], rule, RES, expect=want)
+    assert r["reason"] == "quorum_denied" and r["denied_by"] == JANE.key_id
+    assert check_approval_quorum([jane] * 65, rule, RES, expect=want)["reason"] == "quorum_too_many_records"
+    assert check_approval_quorum([jane, app], rule, RES, expect={"agent": AGENT.key_id})["reason"] == "quorum_target_missing"
+    for bad in (None, {}, {"n": 3, "of": rule["of"]}, {"n": True, "of": rule["of"]}, {"n": 1, "of": [JANE.key_id] * 2}):
+        assert check_approval_quorum([jane, app], bad, RES, expect=want)["reason"] == "quorum_rule_invalid"
+    # Two keys holding a grant from Jane are Jane, once.
+    chain = [issue_grant(JANE, k.key_id, ["approve:mcp:tool:*"], ttl_ms=600_000) for k in (APP, MALLORY)]
+    both = [sign_approval(k, AGENT.key_id, act, target, chain=[g], ttl_ms=60_000) for k, g in zip((APP, MALLORY), chain)]
+    assert check_approval_quorum(both, {"n": 2, "of": [JANE.key_id, AGENT.key_id]}, RES, expect=want) == short

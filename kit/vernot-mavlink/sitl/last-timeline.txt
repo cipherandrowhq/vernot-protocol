@@ -1,0 +1,54 @@
+     0.0 s  vehicle says: RCInput: decoding UDP (Pulses)
+     0.0 s  vehicle says: Calibrating barometer
+     0.3 s  vehicle says: Barometer 1 calibration complete
+     0.3 s  vehicle says: Barometer 2 calibration complete
+     0.4 s  vehicle says: ArduPilot Ready
+     0.4 s  vehicle says: AHRS: DCM active
+     0.4 s  vehicle says: RC7: SaveWaypoint LOW
+     0.8 s  vehicle says: EKF3 IMU0 initialised
+     0.8 s  vehicle says: EKF3 IMU1 initialised
+     0.8 s  vehicle says: AHRS: EKF3 active
+     1.0 s  vehicle says: EKF3 IMU0 tilt alignment complete
+     1.1 s  vehicle says: EKF3 IMU1 tilt alignment complete
+     1.1 s  vehicle says: No ap_message for mavlink id (77)
+     1.1 s  vehicle says: EKF3 IMU0 MAG0 initial yaw alignment complete
+     1.1 s  vehicle says: EKF3 IMU1 MAG0 initial yaw alignment complete
+     1.8 s  vehicle says: GPS 1: probing for u-blox at 230400 baud
+     1.8 s  vehicle says: GPS 1: detected u-blox
+     3.1 s  order   PARAM_SET to 1 from 255/190
+     3.9 s  vehicle says: EKF3 IMU0 origin set
+     3.9 s  vehicle says: Field Elevation Set: 584m
+     3.9 s  vehicle says: EKF3 IMU1 origin set
+     4.1 s  order   COMMAND_LONG MAV_CMD_DO_SET_MODE to 1/0 from 255/190 (1, 4, 0, 0, 0, 0, 0)
+     4.1 s  vehicle ack MAV_CMD_DO_SET_MODE: MAV_RESULT_ACCEPTED
+     4.1 s  vehicle mode GUIDED
+     5.1 s  order   COMMAND_LONG MAV_CMD_COMPONENT_ARM_DISARM to 1/1 from 255/190 (1, 0, 0, 0, 0, 0, 0)
+     5.1 s  vehicle ack MAV_CMD_COMPONENT_ARM_DISARM: MAV_RESULT_FAILED
+     5.1 s  vehicle says: Arm: Need Position Estimate
+     6.0 s  vehicle says: PreArm: Need Position Estimate
+     6.1 s  order   COMMAND_LONG MAV_CMD_COMPONENT_ARM_DISARM to 1/1 from 255/190 (1, 0, 0, 0, 0, 0, 0)
+     6.1 s  vehicle ack MAV_CMD_COMPONENT_ARM_DISARM: MAV_RESULT_FAILED
+     6.1 s  vehicle says: Arm: Need Position Estimate
+     7.1 s  order   COMMAND_LONG MAV_CMD_COMPONENT_ARM_DISARM to 1/1 from 255/190 (1, 0, 0, 0, 0, 0, 0)
+     7.1 s  vehicle ack MAV_CMD_COMPONENT_ARM_DISARM: MAV_RESULT_FAILED
+     7.1 s  vehicle says: Arm: Need Position Estimate
+     8.1 s  order   COMMAND_LONG MAV_CMD_COMPONENT_ARM_DISARM to 1/1 from 255/190 (1, 0, 0, 0, 0, 0, 0)
+     8.2 s  vehicle ack MAV_CMD_COMPONENT_ARM_DISARM: MAV_RESULT_FAILED
+     8.2 s  vehicle says: Arm: Need Position Estimate
+     8.2 s  vehicle says: EKF3 IMU0 is using GPS
+     8.2 s  vehicle says: EKF3 IMU1 is using GPS
+     9.2 s  order   COMMAND_LONG MAV_CMD_COMPONENT_ARM_DISARM to 1/1 from 255/190 (1, 0, 0, 0, 0, 0, 0)
+     9.2 s  vehicle ack MAV_CMD_COMPONENT_ARM_DISARM: MAV_RESULT_ACCEPTED
+     9.2 s  vehicle says: Arming motors
+     9.2 s  vehicle armed
+    10.2 s  order   COMMAND_LONG MAV_CMD_NAV_TAKEOFF to 1/1 from 255/190 (0, 0, 0, 0, 0, 0, 15)
+    10.2 s  vehicle ack MAV_CMD_NAV_TAKEOFF: MAV_RESULT_ACCEPTED
+    10.9 s  vehicle says: EKF3 IMU0 MAG0 in-flight yaw alignment complete
+    10.9 s  vehicle says: EKF3 IMU1 MAG0 in-flight yaw alignment complete
+    12.1 s  order   SET_POSITION_TARGET_LOCAL_NED stream started from 255/190
+    13.3 s  order   COMMAND_LONG MAV_CMD_DO_SET_MODE to 1/0 from 255/190 (1, 9, 0, 0, 0, 0, 0)
+    13.3 s  vehicle ack MAV_CMD_DO_SET_MODE: MAV_RESULT_ACCEPTED
+    13.3 s  vehicle mode LAND
+    18.3 s  vehicle says: SIM Hit ground at 0.499408 m/s
+    18.7 s  vehicle says: Disarming motors
+    18.8 s  vehicle disarmed

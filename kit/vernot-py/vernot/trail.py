@@ -35,7 +35,7 @@ from .bindings import signed_content
 from .jcs import jcs
 from .message import VernotError, iso_ms, parse_ts
 from .sdk import Vernot, fresh_id
-from .stamp import StampOutcome, Stamper
+from .stamp import StampOutcome, Stamper, queue_stamp
 from .approval import approval_hash, parse_approval, verify_approval
 from .provenance import check_provenance
 from .receipts import TrustedLog, verify_receipt
@@ -92,7 +92,7 @@ class Trail:
     path: a JSONL file to append records to. Records are also kept in `records`.
     stamper: stamp every record. stamp="best_effort" stamps in the background and never holds up
     the agent; stamp="required" waits, and raises VernotError("stamp_failed") when a record could
-    not be stamped, so the framework stops before the tool runs. stamp="ends" stamps only the first
+    not be stamped, so the framework stops before the tool runs; it needs a stamper. stamp="ends" stamps only the first
     record and the closing record (seal), in the background: the closing record chains to every
     record before it, so two receipts cover the whole trail. Stamps are blind by default; the
     trail gives the Stamper the agent's public key.
@@ -104,6 +104,8 @@ class Trail:
                  keep: bool = True, redactable: bool = False):
         if stamp not in ("best_effort", "required", "ends"):
             raise ValueError("stamp must be 'best_effort', 'required' or 'ends'")
+        if stamp == "required" and stamper is None:  # fail closed: "required" promises nothing goes on unstamped
+            raise ValueError("stamp='required' needs a stamper")
         if stamper is not None and v.format != "binary":
             raise ValueError("stamping needs the binary format (Vernot(..., format='binary'))")
         self.v, self.to = v, to or v.identity.key_id
@@ -296,7 +298,7 @@ class Trail:
             if kind == "tool_call":
                 self._call_wire[vid] = wire_hash
             if self.stamper and self.stamp_mode == "required":
-                out = self.stamper.stamp(from_envelope(env), signer_public_key=self.v.identity.public_key)
+                out = self._send_stamp(env)()
                 rec["stamp"] = _stamp_json(out)
                 if out.status != "stamped":
                     # The chain already moved on, so a retry starts from this record's hash.
@@ -306,17 +308,26 @@ class Trail:
             elif self._pool:
                 stamp_it = self.stamp_mode != "ends" or seq == 0 or end
                 self._settle[id(rec)] = []
-                self._futures.append(self._pool.submit(self._stamp_then_write, rec, stamp_it))
+                # A background Stamper takes the stamp into its queue now, so one that saves its queue loses none on exit.
+                send: Optional[Callable[[], StampOutcome]] = None
+                if stamp_it:
+                    try:
+                        send = self._send_stamp(env)
+                    except Exception as e:
+                        send = _raises(e)
+                self._futures.append(self._pool.submit(self._stamp_then_write, rec, send))
             else:
                 self._write(rec)
             return rec
 
-    def _stamp_then_write(self, rec: dict[str, Any], stamp_it: bool = True) -> None:
+    def _send_stamp(self, env: Any) -> Callable[[], StampOutcome]:
+        return queue_stamp(self.stamper, from_envelope(env), signer_public_key=self.v.identity.public_key)
+
+    def _stamp_then_write(self, rec: dict[str, Any], send: Optional[Callable[[], StampOutcome]] = None) -> None:
         try:
-            if stamp_it:
+            if send is not None:
                 try:
-                    out = self.stamper.stamp(from_envelope(rec["envelope"]), signer_public_key=self.v.identity.public_key)  # type: ignore[union-attr]
-                    rec["stamp"] = _stamp_json(out)
+                    rec["stamp"] = _stamp_json(send())
                 except Exception as e:  # best effort: a stamp problem never stops the agent
                     rec["stamp"] = {"status": "error", "reason": str(e)}
             with self._lock:
@@ -355,6 +366,12 @@ def _wire_bytes(env: dict[str, Any]) -> bytes:
     if env.get("format") == "SJ1":
         return jcs(env).encode("utf-8")
     return from_envelope(env)
+
+
+def _raises(e: Exception) -> Callable[[], StampOutcome]:
+    def fn() -> StampOutcome:
+        raise e
+    return fn
 
 
 def _stamp_json(out: StampOutcome) -> dict[str, Any]:

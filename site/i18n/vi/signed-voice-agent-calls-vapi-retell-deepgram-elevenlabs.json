@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Bản ghi đã ký cho mọi cuộc gọi của voice agent: Vapi, Retell, Deepgram và ElevenLabs",
  "seoTitle": "Bản ghi ký số cho voice agent: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Bọc tool của voice agent và nhận một chuỗi ký số nối hash cho mỗi cuộc gọi. Dùng được với Vapi, Retell, Deepgram Voice Agent và ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Nó có thể chặn hoặc phê duyệt một call không?",
-   "Không có trong bộ kit mở. Kit có một hook, beforeTool, chạy sau khi call được ký và trước tool. Nếu mã của bạn ném lỗi ở đó, tool không chạy và lỗi được ký làm kết quả. Giữ lại và phê duyệt là một phần của gateway trả phí."
+   "Không có trong bộ kit mở. Kit có một hook, beforeTool, chạy sau khi call được ký và trước tool. Nếu mã của bạn ném lỗi ở đó, tool không chạy và lỗi được ký làm kết quả. Giữ lại và phê duyệt là một phần của gateway."
   ]
  ]
 }

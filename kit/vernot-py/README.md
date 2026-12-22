@@ -254,6 +254,40 @@ Each receipt reads `ok`, `ok, wire missing` (valid, but you cannot show what was
 RFC 3161 time-stamps under pinned TSA keys (and a Rekor entry when trust.json pins the anchor
 key). What to save and the trust.json format: `docs/vernot/VERIFY-WITHOUT-CLOUD.md`.
 
+### Check a proof package
+
+```sh
+vernot verify-pack package.zip [--trust my-trust.json] [--json]
+```
+
+A proof package is one zip (or folder) with receipts, signed messages, files, keys and a cover page, made
+by `vernot pack`, an agent or the dashboard. This checks it offline and rebuilds the cover pages, so a page that
+says something the receipts do not is refused. Pass `--trust` with keys you saved yourself from
+https://api.vernot.dev/api/vernot/trust-keys: without it the keys inside the package are used, and the answer
+says so. In code: `verify_proof_package(read_proof_package("package.zip"), trust=...)`.
+
+### Check an audit pack or a folder of scheduled exports
+
+```sh
+vernot verify-pack ./exports --trust my-trust.json
+```
+
+The same command takes an audit pack from the VERNOT Cloud dashboard, or the folder that scheduled exports arrive in.
+It checks every receipt, that no listed file is missing or changed, and names days no export covers. In code:
+`verify_export_folder("exports", trust=...)`, `verify_audit_exports(names, read)` when the files are not on disk, and
+`verify_audit_pack(read_proof_package("pack.zip"))` for one pack. Every failure code:
+[docs/vernot/TOOL-ERROR-CODES.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/docs/vernot/TOOL-ERROR-CODES.md).
+
+### Check when a file existed
+
+```sh
+vernot verify-anchor report.pdf [--anchor report.pdf.anchor.json] [--min-tsa 2] [--json]
+```
+
+`vernot anchor` (TypeScript command) sends only a file's SHA-256 to public time-stamp authorities and to
+OpenTimestamps, and writes `report.pdf.anchor.json`. This checks the file against that record offline. It shows that
+this exact file existed by then, not who made it or that it is true. In code: `check_file_anchor(record, "report.pdf")`.
+
 ### Stamp files as one record, and check them later
 
 ```sh

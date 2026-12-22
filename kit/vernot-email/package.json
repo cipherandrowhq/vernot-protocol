@@ -1,0 +1,63 @@
+{
+  "name": "@vernotprotocol/email",
+  "version": "0.1.0",
+  "description": "Did the AI send that email, and did anyone approve it? Signs what the agent drafted, who approved or edited it, and what was sent, as one tamper-evident trail. Gmail API and SMTP adapters.",
+  "keywords": [
+    "email-agent",
+    "gmail",
+    "smtp",
+    "slack",
+    "teams",
+    "approval",
+    "audit-trail",
+    "tamper-evident",
+    "post-quantum",
+    "ml-dsa",
+    "ai-agents"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/quickstarts.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-email"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.7.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

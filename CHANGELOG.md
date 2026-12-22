@@ -3,17 +3,129 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
-## 0.7.0 (unreleased)
+## 0.7.0
+
+**Before you upgrade:** `stamp: "required"` on a trail without a Stamper is now refused when the trail is made (see
+Changed). Before, the tool ran and nothing was stamped.
+
+**What follows this release:** VERNOT Cloud and vernot.dev are updated after the packages. Until then VERNOT Cloud does not
+record key custody, collect receipts for `vernot pack --from/--receipts`, or run scheduled exports; each says so when you try.
 
 ### Added
 
+- **Self-run anchoring** (`vernot anchor`, `vernot verify-anchor`; MCP tools `vernot_file_anchor_make` and
+  `vernot_file_anchor_check`): date any file with outside services from your own machine. Only its SHA-256 is sent, to
+  public RFC 3161 time-stamp authorities (or your own, with `--tsa` and `--tsa-cert`) and to OpenTimestamps. The check
+  is offline. The Bitcoin proof rests on hashes alone, so it does not depend on an authority's RSA key; tokens signed
+  with ML-DSA or SLH-DSA are accepted too, tested with tokens we made, since no public authority offers them yet. A
+  record dates a file; it does not show who made it. Records are made in TypeScript; Python checks them too
+  (`vernot verify-anchor`, `check_file_anchor`), with the same verdict on `test-vectors/vernot-file-anchor.json`.
+- **Proof package** (`vernot pack`, `vernot verify-pack`): one zip to hand to the other side of a dispute.
+  It holds receipts, the signed messages you kept, the files a stamped record lists, the keys and the
+  outside timestamps, with a plain-English cover page (HTML and PDF). A message you leave out shows as a
+  fingerprint only. The zip is built on your machine, and anyone can check it offline with the command.
+  https://vernot.dev/verify takes it too once the site update that follows this release is live. The MCP server gets `vernot_proof_package_make` and
+  `vernot_proof_package_check` (same opt in as the other VERNOT Cloud tools). Packages are made in TypeScript;
+  Python checks them too (`vernot verify-pack`, `verify_proof_package`), with the same verdict on the 53 shared cases in
+  `test-vectors/vernot-proof-package.json`.
+- Key custody (spec 12.2.1): a registered key can say where it is held, in a KMS, an HSM, a phone's secure chip or a
+  TPM, and VERNOT Cloud checks the hardware maker's proof for Android StrongBox, Apple App Attest and TPM 2.0. The
+  result is signed into the key record and into receipts. `registerAgentKey({ custody })` sends it and now takes KMS
+  identities too; `custodyChallenge`, `verifyAndroidCustody`, `verifyAppleCustody` and `verifyTpmCustody` check a proof
+  yourself. In the MCP package: `vernot_key_register`, `vernot_key_custody_challenge`, `cloud register` and
+  `cloud challenge`.
+- **Checked custody in the public log** (spec 12.2.1): when a registry checks a hardware maker's proof, it adds a hash
+  of the result to the log that carries its revocations, so a later change to the record shows. The entry names no key,
+  agent, account or device. `lookupCustody` looks a key up and checks the record and the entry; `checkCustodyLog` and
+  `checkCustodyInFeed` do it from data you hold (`check_custody_log`, `check_custody_in_feed` in Python, with the same
+  result on `test-vectors/vernot-custody-log.json`). In the MCP package: `vernot_key_custody_check` and
+  `cloud custody [key_id]`, no API key needed. The offline verifiers warn when a signer's checked proof is not in the
+  feed; no verdict changes. Older versions skip the new entries: 0.6.0 from npm and PyPI were run against them.
+- **Several approvers** (`checkApprovalQuorum`; `check_approval_quorum` in Python; spec 12.10): checks that an action
+  has approvals from enough different people out of a set you name. A person counts once, whatever keys they used, one
+  key with grants from several people counts once, and one denial ends it. It works on the approvals of 0.6.0; no wire format changed.
+- **Python reads and writes the `Vernot-Receipt` HTTP header** (`parse_receipt_header`, `format_receipt_header`,
+  `pointer_for`), as TypeScript does. The Python kit now runs every case of the conformance suite.
+- 22 conformance cases for approvals by several people (`approval_quorum.check`), and `test-vectors/vernot-custody.json`
+  for the key custody challenge and record.
+- **Audit exports**: `vernot verify-pack` also checks an audit pack from the VERNOT Cloud dashboard, or a folder of
+  scheduled exports: every receipt, and that no listed file is missing or changed. After the same site
+  update, https://vernot.dev/verify takes a single audit pack too. Python does the same check (`verify_audit_pack`, `verify_audit_exports`), with the same verdict
+  on the 44 shared cases in `test-vectors/vernot-audit-pack.json`. `vernot exports` and the MCP tools
+  `vernot_audit_exports_status` and `vernot_audit_export_send` show how scheduled exports (Enterprise) are going and
+  send past days once.
+- **The checks and builders above are also functions in the npm package**, and the package now installs the `vernot`
+  command (`npx -p @vernotprotocol/sdk vernot --help`): `buildProofPackage`, `verifyProofPackage`, `verifyAuditPack`,
+  `verifyAuditExports`, `anchorFile`, `checkFileAnchor`, `finishFileAnchor`, and `zipStore` and `unzip` for the zip itself.
+- `vernot --help` prints to standard output and exits 0, in both languages. It used to exit 2.
+- The codes of the checking tools are listed in `docs/vernot/TOOL-ERROR-CODES.md`, the same in TypeScript and Python.
 - **Grok on the xAI API** (`withVernotGrok`, `runGrokToolCalls`, `VernotGrokVoice` in TypeScript;
   `vernot.xai` in Python, extra `vernot[xai]`): signs each model call and each tool call of an agent
   that calls Grok directly through xAI's OpenAI compatible API (chat completions, Responses, streaming),
   and the function calls in Grok Voice events. `npx create-vernot-app my-agent --grok` makes a starter
-  that runs with no key. Tested with the real `openai` clients over a mocked transport; not yet run
-  against xAI's live API or the live Grok Voice connection. No wire format, signing context or error
+  that runs with no key. Tested with the real `openai` clients over a mocked transport, and
+  from TypeScript once on xAI's live API and Grok Voice. No wire format, signing context or error
   code changed.
+- **OpenAI Realtime** in the voice kit (`openaiRealtimeSession`): signs each function call and result of a Realtime voice
+  agent, runs a repeated call once, and can stamp the spoken turns and audio. Tested with scripted events in the documented
+  shapes and one session on the live API over WebSocket.
+- **Vercel AI SDK model middleware** (`vernotModel`, TypeScript): `wrapLanguageModel({ model, middleware:
+  vernotModel(trail) })` signs each model step's answer, the tool calls it asked for and a SHA-256 digest
+  of the prompt into the same trail as `vernotTools`, for `generateText` and `streamText`. It is an
+  ordinary `agent_output` record: no new record kind, wire format, signing context or error code. Tested
+  with 11 unit tests and the real `ai` 7.1.15 mock models, and once with a live model.
+- **LangChain package** (`langchain-vernot`, Python, its own version 0.1.0): `VernotMiddleware` for LangChain
+  1.x agents signs each tool call before the tool runs and each result after it. With `stamp="required"` a
+  call that cannot be stamped does not run. `sign_tools` covers tools handed to someone else's agent. Tested
+  with a scripted model and a stand-in stamp service, and once with a live model and the VERNOT Cloud sandbox.
+- **`Stamper.submit()`** in both SDKs: queues a stamp like `stamp()` in background mode, and gives you its
+  outcome (the receipt, a refusal, or `pending` when the service is down) once it has been tried.
+
+### Changed
+
+- **A robot or drone recording that lost messages is no longer `complete`** (`vernot-evidence`, `vernot-mavlink`; kits in
+  the source tree). `report.status` is `incomplete`, and `report.clean` is false, when messages were lost or a loss
+  could not be ruled out. `report.intact` answers the old question: signed to the end and nothing changed.
+- **The drone proxy opens a dropped link again** instead of ending the flight, and writes the outage into the log.
+  `--no-reconnect` keeps the old behaviour.
+- `registerAgentKey` and `register_agent_key` pass on the service's reason and what to do next when a key is refused.
+- **A 401 no longer loses stamps for an API key that was working.** They stay queued and are retried, `stamp()` returns
+  `pending` with reason `invalid_api_key`, and the new `onKeyRefused` (`on_key_refused`) is called once; `onError` is
+  not. Stamps for a revoked API key now wait until a new key uses the same store. A key that never worked is still refused.
+- Scheduled audit exports carry a run id in their file names, so sending a day again never overwrites what is there.
+- **`stamp: "required"` without a Stamper is now refused** when the trail is made (`TypeError` in TypeScript,
+  `ValueError` in Python). Before, the tool ran and nothing was stamped.
+
+### Fixed
+
+- **The ROS 2 recorder counts messages it never received.** It reads each publisher's sequence numbers and what is left in
+  the queue at close. Where the middleware or rclpy does not say (Cyclone DDS, several publishers on a topic, a
+  publisher that restarted), the log says it cannot tell. Quality-of-service settings now match each topic's
+  publishers. Tested on ROS 2 Jazzy with Fast DDS and Cyclone DDS.
+- A clock corrected while recording (GPS or network time) is written into the log and no longer reads as tampering.
+- Drone flight log: a power cut leaves an `unfinished` flight whose orders can still be listed; an order names the
+  telemetry of its own vehicle when several share a link; `udp:` links take host names; `record` leaves the public
+  key in `keys.json`. Also run on the PX4 simulator.
+- Trails, session stamps, stamped records and the evidence log now keep the receipt when their Stamper runs in
+  background mode. Before, their records said `pending` for good, although the stamps were made. With
+  `stamp: "required"`, a background Stamper now waits for the receipt instead of refusing every call.
+- A robot recording that joins a sensor already running reads `started_late`, with the time each topic begins. A loss
+  after that still reads `incomplete`.
+- Python names itself in its web requests. Python's default name is refused by some bot filters before the request
+  reaches the service.
+- The voice and Twilio kits wait for their stamps at hang-up, so the closing record is in the report.
+
+## 0.6.1
+
+### Fixed
+
+- **Queued stamps are retried on their own in the default mode.** `Stamper.stamp()` returned `pending`
+  when VERNOT Cloud was busy or out of reach, but only `mode: "background"` or `start()` sent it again, so
+  a short outage could cost the receipt. Both SDKs now retry with backoff while the process runs; call
+  `close()` before it exits.
+- An `onReceipt` / `on_receipt` callback that throws no longer stops the queue or resends other stamps:
+  that one receipt is delivered again, and it is not billed twice.
+- Python `JsonFileStampStore` swaps the file in whole, so a crash part way through a write keeps the queue.
 
 ## 0.6.0
 

@@ -24,6 +24,7 @@ openai, and xAI has not reviewed or endorsed this.
 """
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
 import itertools
@@ -355,6 +356,7 @@ class VernotGrokVoice:
         self.trail, self._h, self._before = trail, handlers, before_call
         self._seen: set[str] = set()
         self._pending = 0
+        self._running: set[asyncio.Future] = set()
 
     def _call(self, event: dict) -> Optional[dict[str, str]]:
         c = {"id": str(event.get("call_id")), "name": str(event.get("name") or ""), "arguments": str(event.get("arguments") or "")}
@@ -387,6 +389,17 @@ class VernotGrokVoice:
             c = self._call(event)
             if c is None:
                 return []
-            (args, bad), = _prepare(self.trail, [c])
-            return self._reply(c, await _arun_one(self.trail, c, args, bad, self._h, self._before))
+            ended = asyncio.get_running_loop().create_future()
+            self._running.add(ended)
+            try:
+                (args, bad), = _prepare(self.trail, [c])
+                return self._reply(c, await _arun_one(self.trail, c, args, bad, self._h, self._before))
+            finally:
+                self._running.discard(ended)
+                ended.set_result(None)
+        if event.get("type") == "response.done" and self._running:
+            # Events handled as separate tasks: a tool still runs. Its output has to go out before the answer is asked for,
+            # and the short sleep lets the caller send it first.
+            await asyncio.wait(set(self._running))
+            await asyncio.sleep(0.001)
         return self._done() if event.get("type") == "response.done" else []

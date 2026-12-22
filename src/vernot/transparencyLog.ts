@@ -34,6 +34,8 @@ export interface LogStore {
   entries(from: number, to: number): Promise<string[]>;
   /** Optional: a page computed from stored Merkle nodes, reading only entries [from, to). */
   page?(from: number, to: number): Promise<LogPage>;
+  /** Optional: one entry with its proof in the tree of the first `size` entries, without reading the others. */
+  prove?(index: number, size: number): Promise<{ entry: string; root: string; proof: string[] }>;
 }
 
 export function leafHash(entry: string): Uint8Array {
@@ -57,7 +59,12 @@ export class MemoryLogStore implements LogStore {
   async size() { return this.rows.length; }
   async entries(from: number, to: number) { return this.rows.slice(from, to); }
   async page(from: number, to: number) { return pageOf(this.tree, await this.entries(from, to), from, to); }
+  async prove(index: number, size: number) { return proofOf(this.tree, this.rows[index], index, size); }
 }
+
+/** One entry's proof (shared by every store). */
+export const proofOf = (t: MerkleTree, entry: string, index: number, size: number) =>
+  ({ entry, root: bytesToHex(t.root(size)), proof: t.inclusionProof(index, size).map(bytesToHex) });
 
 export const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
 export const logHexToBytes = (h: string) => new Uint8Array((h.match(/../g) ?? []).map((x) => parseInt(x, 16)));
@@ -132,6 +139,13 @@ export class TransparencyLog {
     const root = new Uint8Array((p.root.match(/../g) ?? []).map((x) => parseInt(x, 16)));
     const checkpoint = await this.sign({ origin: this.origin, size: to, root, time: new Date(this.now()).toISOString() });
     return { checkpoint, entries: p.entries, proofs: p.proofs, consistency: p.consistency };
+  }
+
+  /** One entry, its inclusion proof at `size`, and a checkpoint of that size. */
+  async prove(index: number, size: number): Promise<{ index: number; entry: string; proof: string[]; checkpoint: string }> {
+    const p = this.store.prove ? await this.store.prove(index, size) : proofOf(await this.tree(size), (await this.store.entries(index, index + 1))[0], index, size);
+    const checkpoint = await this.sign({ origin: this.origin, size, root: logHexToBytes(p.root), time: new Date(this.now()).toISOString() });
+    return { index, entry: p.entry, proof: p.proof, checkpoint };
   }
 
   async inclusionProof(index: number, size: number): Promise<string[]> {

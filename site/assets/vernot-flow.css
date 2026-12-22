@@ -17,8 +17,10 @@
 .vf-wires{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .vf-wire{fill:none;stroke:var(--vf-line);stroke-width:1.5}
 .vf-wire.dashed{stroke-dasharray:4 5}
-.vf-wire.vf-lit{stroke:var(--vf-acc);stroke-width:2.5;stroke-dasharray:none;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--vf-acc) 45%,transparent))}
-.vf-wire.vf-lit.vf-bad{stroke:var(--vf-bad)}.vf-wire.vf-lit.vf-hold{stroke:var(--vf-hold)}
+.vf-wire.vf-full{stroke:var(--vf-acc);stroke-width:2.5;stroke-dasharray:none}
+.vf-wire.vf-full.vf-bad{stroke:var(--vf-bad)}.vf-wire.vf-full.vf-hold{stroke:var(--vf-hold)}
+.vf-trail path{fill:none;stroke:var(--vf-acc);stroke-width:2.5;opacity:.45}
+.vf-trail.vf-bad path{stroke:var(--vf-bad)}.vf-trail.vf-hold path{stroke:var(--vf-hold)}
 @keyframes vfMarch{to{stroke-dashoffset:-12}}
 .vf-elab{position:absolute;z-index:1;transform:translate(-50%,-50%);font-family:inherit;font-size:11px;font-weight:500;line-height:1;color:var(--vf-soft);background:var(--vf-bg);border:1px solid var(--vf-line);padding:3px 7px;border-radius:999px;white-space:nowrap;pointer-events:none;letter-spacing:.01em}
 
@@ -45,6 +47,10 @@
 .vf-node.vf-to[data-tone=bad]{border-color:var(--vf-bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--vf-bad) 16%,transparent)}.vf-node.vf-to[data-tone=hold]{border-color:var(--vf-hold);box-shadow:0 0 0 3px color-mix(in srgb,var(--vf-hold) 20%,transparent)}
 .vf-node.vf-ring.vf-sign{--vf-ring:var(--vf-acc)}.vf-node.vf-ring.vf-bad{--vf-ring:var(--vf-bad)}.vf-node.vf-ring.vf-hold{--vf-ring:var(--vf-hold)}
 @keyframes vfRing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--vf-ring) 45%,transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+.vf-node.vf-pick{border-color:var(--vf-ink);box-shadow:0 0 0 1px var(--vf-ink),0 8px 22px -14px rgb(15 20 25/.4)}
+.vf-map:has(>.vf-slot){grid-auto-rows:auto}
+.vf-slot{position:relative;z-index:1;grid-column:var(--c);grid-row:var(--r);min-width:0;display:grid}
 
 .vf-pkt{position:absolute;left:0;top:0;z-index:3;pointer-events:none;font:600 11px/1 var(--vf-mono);padding:5px 8px;border-radius:999px;background:var(--vf-acc);color:var(--on-accent,#fff);box-shadow:0 4px 14px -4px color-mix(in srgb,var(--vf-acc) 70%,transparent);white-space:nowrap;transition:opacity .25s}
 .vf-pkt{width:11px;height:11px;padding:0;border:2px solid var(--vf-bg)}
@@ -98,9 +104,15 @@
 .vf-sum{font-size:13.5px;color:var(--vf-acc)}.vf-sum.bad{color:var(--vf-bad)}
 .vf-head .vf-rerun{margin-left:auto}
 
+/* medium: four narrow columns, so the icon sits above the words and titles keep their full width */
+@container (max-width:860px){
+  .vf-node{flex-direction:column;gap:9px}
+  .vf-nt{width:100%}
+}
 /* narrow: the map takes its phone grid */
 @container (max-width:620px){
   .vf-map{grid-auto-rows:auto;grid-template-columns:repeat(var(--vf-pcols),minmax(0,1fr));gap:50px 44px}
+  .vf-slot{grid-column:1/-1;grid-row:auto}
   .vf-elab.vf-short{font-size:10.5px;padding:2px 5px}
   .vf-node{grid-column:var(--pc);grid-row:var(--pr);padding:10px;gap:8px;flex-direction:column}
   .vf-icw{width:28px;height:28px}
@@ -109,7 +121,7 @@
 }
 /* a moving dot's tag sits still at its wire's middle: above a level wire, beside an upright one */
 .vf-tag{position:absolute;z-index:2;translate:-50% calc(-100% - 6px);pointer-events:none;font:600 10.5px/1 var(--vf-mono);white-space:nowrap;padding:3px 6px;border-radius:999px;background:var(--vf-bg);color:light-dark(var(--vf-acc),color-mix(in srgb,var(--vf-acc) 55%,#fff));border:1px solid color-mix(in srgb,var(--vf-acc) 40%,transparent);box-shadow:0 2px 6px -3px rgb(0 0 0/.2)}
-.vf-tag.vf-v{translate:8px -50%}
+.vf-tag.vf-v{translate:8px -50%}.vf-tag.vf-on{translate:-50% -50%;z-index:4}
 .vf-tag.vf-bad{background:var(--vf-bad);color:light-dark(#fff,#1a0800);border-color:transparent}
 .vf-tag.vf-hold{background:var(--vf-hold);color:light-dark(#fff,#1c1500);border-color:transparent}
 .vf-pkt.vf-drop{transition:opacity .4s ease-in;opacity:0}
@@ -117,39 +129,92 @@
 /* a refused card shows why, for a moment */
 .vf-node[data-deny]::after{content:attr(data-deny);position:absolute;top:calc(100% + 5px);left:12px;z-index:2;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;padding:4px 9px;border-radius:999px;background:var(--vf-bad);color:light-dark(#fff,#1a0800)}
 .vf-elab{transition:opacity .2s .15s}
-/* live run: the map stays on screen while the steps play below it; the moving tags replace the wire chips */
-.vf.vf-live .vf-map .vf-elab,.vf.vf-swap .vf-map .vf-elab{opacity:0;transition:none}
-/* The space under the pinned map is page colored, so no half row shows in it. */
-.vf.vf-live .vf-map::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--vf-gap,0px);background:var(--vf-page,var(--vf-bg));pointer-events:none}
-.vf.vf-live .vf-map::after{transition:opacity .15s}
-.vf.vf-live.vf-swap .vf-map::after{opacity:0}
-.vf.vf-live .vf-map{position:sticky;top:var(--vf-stick,0px);z-index:4;background:var(--vf-page,var(--vf-bg));box-shadow:0 1px 0 var(--vf-rule,var(--vf-line))}
+/* live run: the moving tags replace the wire chips */
+.vf.vf-live .vf-map .vf-elab{opacity:0;transition:none}
 .vf-legend{transition:opacity .2s ease}
-.vf-map{transition:padding .32s cubic-bezier(.4,0,.2,1)}
-.vf.vf-live .vf-legend{opacity:0}
+.vf.vf-live:not(.vf-beside) .vf-legend{opacity:0}
 @keyframes vfFade{from{opacity:0}}
 .vf-node{transition:box-shadow .2s,transform .2s}
 .vf-map>*{transition:opacity .3s ease}
-.vf.vf-swap .vf-map>*{opacity:.94}
 @container (max-width:620px){
-  /* compact while a run plays: the sub line folds away and the card tightens, all eased, so nothing snaps */
-  .vf-map{transition:row-gap .32s cubic-bezier(.4,0,.2,1),padding .32s cubic-bezier(.4,0,.2,1)}
-  .vf-node{transition:padding .32s cubic-bezier(.4,0,.2,1),gap .32s cubic-bezier(.4,0,.2,1),box-shadow .2s}
-  .vf-icw{transition:width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1)}
-  .vf-nt em{max-height:3.2em;transition:max-height .32s cubic-bezier(.4,0,.2,1),opacity .2s ease}
-  .vf.vf-live .vf-map{row-gap:28px}
+  /* compact while a run plays: the sub line folds away and the card tightens, so the map and the docked step share one screen */
+  .vf.vf-live .vf-map{row-gap:24px}
   .vf.vf-live .vf-legend{display:none}
   .vf.vf-live .vf-node{padding:7px 9px;gap:4px}
-  .vf.vf-live .vf-nt em{max-height:0;opacity:0}
+  .vf.vf-live .vf-nt em{display:none}
   .vf.vf-live .vf-nt small{font-size:10.5px}
   .vf.vf-live .vf-icw{width:22px;height:22px}
   .vf.vf-live .vf-ic{width:14px;height:14px}
   .vf-tag{font-size:9.5px;padding:2px 5px}
 }
-@media (prefers-reduced-motion:reduce){.vf.vf-live .vf-log,.vf-wire.vf-lit,.vf-spin,.vf-step,.vf-node[data-deny]::after{animation:none}.vf-node,.vf-elab,.vf-map>*,.vf-map,.vf-icw,.vf-nt em,.vf-legend{transition:none}.vf-tag{animation:none}}
+@media (prefers-reduced-motion:reduce){.vf.vf-live .vf-log,.vf-wire.vf-lit,.vf-spin,.vf-step,.vf-node[data-deny]::after{animation:none}.vf-node,.vf-elab,.vf-map>*,.vf-legend,.vf-more,.vf-bar i{transition:none}.vf-tag{animation:none}}
 
 /* Name badges in place of an icon: one fills the tile, two overlap corner to corner. */
 .vf-icw.vf-avs,.vf-node[data-state] .vf-icw.vf-avs{position:relative;background:none;border:0}
 .vf-av{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;font-size:12.5px;font-weight:650;letter-spacing:.02em;line-height:1;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--av) 78%,#fff),var(--av));box-shadow:0 0 0 2px var(--vf-bg)}
 .vf-av:nth-child(1):not(:only-child){inset:-2px auto auto -2px;width:72%;height:72%;font-size:9.5px}
 .vf-av:nth-child(2){inset:auto -2px -2px auto;width:72%;height:72%;font-size:9.5px}
+
+/* Step rail (spec.rail): beside the map when the block is wide, docked at the foot of the window during a run on a
+   narrow screen, a plain list under the map after it. vernot-flow.js arrange() picks which. */
+.vf-rail{box-sizing:border-box;min-width:0;color:var(--vf-ink);font:inherit}
+.vf-rail[hidden]{display:none}
+.vf-rhead{display:flex;align-items:center;gap:10px;min-height:32px}
+.vf-rhead>b{font-size:15px;font-weight:600}
+.vf-count{font-size:13px;color:var(--vf-soft);font-variant-numeric:tabular-nums}
+.vf-x{display:none;margin-left:auto;width:32px;height:32px;place-items:center;border:0;border-radius:8px;background:none;color:var(--vf-soft);font:22px/1 inherit;font-size:22px;cursor:pointer}
+.vf-railed:not(.vf-live) .vf-x{display:grid}
+.vf-x:hover{background:var(--vf-panel);color:var(--vf-ink)}
+.vf-bar{height:3px;border-radius:3px;margin:8px 0 6px;background:var(--vf-rule);overflow:hidden}
+.vf-bar i{display:block;height:100%;border-radius:3px;background:var(--vf-acc);transform-origin:0 50%;scale:0 1;transition:scale .5s cubic-bezier(.2,.7,.2,1)}
+.vf-rail[data-end=warn] .vf-bar i{background:var(--vf-hold)}.vf-rail[data-end=bad] .vf-bar i{background:var(--vf-bad)}
+.vf-rail .vf-step{grid-template-columns:20px minmax(0,1fr);gap:9px;padding:0 6px;border:0;border-radius:9px;transition:background .25s ease}
+.vf-rail .vf-dot{width:18px;height:18px;margin-top:8px}
+.vf-rail .vf-mk{width:12px;height:12px}.vf-rail .is-refused .vf-mk{width:19px;height:19px}
+.vf-rail .vf-spin{width:10px;height:10px;box-sizing:border-box}
+.vf-rail .vf-t{width:100%;min-height:34px;padding:6px 0;flex-wrap:nowrap;gap:8px;border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1.35;text-align:left;cursor:pointer}
+.vf-rail .vf-t:disabled{cursor:default}
+.vf-rail .vf-t:focus-visible{outline:2px solid var(--vf-acc);outline-offset:-2px;border-radius:7px}
+.vf-rail .vf-t b{font-weight:500;min-width:0}
+.vf-rail .is-run .vf-t b,.vf-rail [data-open=true] .vf-t b{font-weight:600}
+.vf-rail .vf-word{flex:none;padding:3px 6px;font-size:11px}.vf-rail .vf-word[hidden]{display:none}
+.vf-rail .vf-ms{margin-left:auto;flex:none;font-size:11.5px}
+.vf-rail .is-pass[data-open=true],.vf-rail .is-refused[data-open=true],.vf-rail .is-sample[data-open=true],.vf-rail .is-warn[data-open=true],.vf-rail .is-fail[data-open=true]{background:var(--vf-panel)}
+.vf-more{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.3,.7,.2,1),visibility .3s}
+.vf-more>div{min-height:0;overflow:hidden}
+[data-open=true]>.vf-body>.vf-more{grid-template-rows:1fr;visibility:visible}
+.vf-rail .vf-more .vf-d{margin:0;padding-bottom:10px;font-size:13px;line-height:1.45}
+.vf-rail .vf-link{font-size:13px}
+
+.vf.vf-beside{grid-template-columns:minmax(0,1fr) clamp(280px,31%,330px);grid-template-rows:minmax(0,1fr) auto;column-gap:28px;row-gap:12px}
+.vf-beside .vf-map{grid-area:1/1;column-gap:36px;row-gap:34px;padding-top:26px;align-content:space-between;grid-auto-rows:auto}
+.vf-beside .vf-legend{grid-area:2/1}
+.vf-beside .vf-rail{grid-area:1/2/3/3;display:flex;flex-direction:column;height:min(500px,calc(100dvh - var(--vf-stick,64px) - 32px));padding:12px 10px 10px 14px;border:1px solid var(--vf-rule);border-radius:16px;background:var(--vf-bg);box-shadow:0 12px 32px -24px rgb(15 20 25/.35)}
+.vf-beside .vf-log{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;position:relative;margin:0 -4px;scrollbar-width:thin}
+.vf-beside .vf-rhead,.vf-beside .vf-bar{margin-right:4px}
+.vf-beside .vf-node{flex-direction:column;gap:9px;padding:11px 12px}
+.vf-beside .vf-nt{width:100%}
+.vf-beside .vf-nt b{font-size:13.5px}.vf-beside .vf-nt em{font-size:12px}
+
+.vf-dock .vf-rail{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;width:auto;max-width:640px;height:auto;margin:0 auto;padding:10px 14px 6px;overflow:hidden;border:1px solid var(--vf-rule);border-radius:16px;background:var(--vf-bg);box-shadow:0 18px 44px -14px rgb(15 20 25/.4),0 2px 8px rgb(15 20 25/.08)}
+.vf-dock .vf-rhead{min-height:22px}.vf-dock .vf-rhead>b{font-size:13.5px}
+.vf-dock .vf-step{display:none;background:none;padding:0;min-height:84px}
+.vf-dock .vf-step[data-open=true]{display:grid;background:none;animation:vfIn .28s ease-out}
+.vf-dock .vf-ms{display:none}
+.vf-dock .vf-more{transition:none}
+/* A panel or dialog opened over the map covers the docked step too. */
+body:has(.lv-panel,dialog[open]) .vf-dock .vf-rail{display:none}
+
+/* Layout change (morph): named parts travel, the rest of the page takes its new place at once. */
+@media (prefers-reduced-motion:no-preference){
+  html.vf-morph::view-transition-group(*){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,.7,.1,1)}
+  html.vf-morph::view-transition-old(root),html.vf-morph::view-transition-old(dash-main){animation:none;opacity:0}
+  html.vf-morph::view-transition-new(root),html.vf-morph::view-transition-new(dash-main){animation:none}
+  html.vf-morph::view-transition-old(vf-wires){animation:vfOut .12s ease both}
+  html.vf-morph::view-transition-new(vf-wires){animation:vfFade .24s ease .26s both}
+  html.vf-morph::view-transition-new(vf-rail):only-child{animation:vfRail .42s cubic-bezier(.2,.8,.2,1) .06s both}
+  html.vf-morph::view-transition-old(vf-rail):only-child{animation:vfOut .16s ease both}
+}
+@keyframes vfOut{to{opacity:0}}
+@keyframes vfRail{from{opacity:0;translate:24px 0}}
+@media (prefers-reduced-motion:reduce){.vf-dock .vf-step[data-open=true]{animation:none}.vf-rail .vf-step{transition:none}}

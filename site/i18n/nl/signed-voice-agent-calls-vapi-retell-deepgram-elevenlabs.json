@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Een ondertekend record van elk gesprek van uw voice agent: Vapi, Retell, Deepgram en ElevenLabs",
  "seoTitle": "Ondertekende records voor voice agents: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Omhul de tools van uw voice agent: één ondertekende, hash-gekoppelde trail per gesprek. Voor Vapi, Retell, Deepgram Voice Agent en ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Kan het een aanroep blokkeren of goedkeuren?",
-   "Niet in de open kit. Hij heeft één hook, beforeTool, die draait nadat de aanroep is ondertekend en voordat de tool draait. Als uw code daar een fout gooit, draait de tool niet en wordt de fout als resultaat ondertekend. Holds en goedkeuringen horen bij de betaalde gateway."
+   "Niet in de open kit. Hij heeft één hook, beforeTool, die draait nadat de aanroep is ondertekend en voordat de tool draait. Als uw code daar een fout gooit, draait de tool niet en wordt de fout als resultaat ondertekend. Holds en goedkeuringen horen bij de gateway."
   ]
  ]
 }

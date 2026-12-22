@@ -115,6 +115,52 @@ reported as `wire mismatch`.
 Exit code: 0 when every receipt is ok, 1 when any fails or does not match, or a wire is missing
 (add `--warn-missing-wires` to only warn), 2 on bad usage or an unusable trust.json.
 
+## Handing evidence to someone else: a proof package
+
+```
+vernot pack receipts/ --messages wires/ --files files/ --trust trust.json --anchors anchors.json \
+  --title "Purchase order 4471" --out proof.zip
+vernot verify-pack proof.zip
+```
+
+`vernot pack` puts the receipts, the signed messages you kept, the files a stamped record lists, the
+keys and the outside timestamps into one zip, with a cover page a lawyer or a business partner can read
+(HTML and PDF). It runs on your machine and uploads nothing. With `VERNOT_API_KEY` set you can name
+receipts or dates instead of a folder (`--receipts 17,s2/8`, or `--from` and `--to`), and it fetches
+the receipts, keys and timestamps from VERNOT Cloud first.
+
+A receipt covers the signed message, not a loose file. A file is tied to a receipt only when a signed
+record (`vernot stamp`) lists it. A receipt whose message is not in the package shows as
+"fingerprint only": it proves when something was stamped and by which key, not what it said.
+
+`vernot verify-pack` checks every signature, log proof and timestamp offline, and that the cover says
+what the evidence says. The keys inside a package are the sender's copy: pass your own `--trust` file
+when you need to be sure whose they are.
+
+## For an auditor: an audit pack or a folder of scheduled exports
+
+```
+curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys
+vernot verify-pack ./exports --trust trust.json
+```
+
+The folder is where scheduled exports arrive: `vernot-audit-pack-...-part-001.zip` files and one
+`vernot-audit-export-....json` index for each period. The command also takes a single audit pack downloaded from the
+dashboard; a single pack can also be dropped on https://vernot.dev/verify. The command checks, offline:
+
+- every file an index lists is there, with the right SHA-256, and no pack is left that no index lists
+- every receipt: the attester's signature, its place in the log and the signed checkpoint
+- every checkpoint in a pack is an earlier state of the newest one, so the log was only added to
+- the counts add up, and it names any days between exports that nothing covers
+
+What it does not show: which receipts belong to the account is what VERNOT Cloud says, so it cannot prove that one was
+left off the list. A receipt with no signed checkpoint from its first day is counted apart, because only the service
+vouches for its time. `summary.pdf` is a copy to read: the check covers `bundle.json`.
+
+Exit code: 0 when everything checks out, 1 when anything fails, 2 on bad usage. `--json` gives the whole result, with a
+code for each failure (`export_part_missing`, `export_part_changed`, `audit_receipt_failed` and so on), all listed in
+[TOOL-ERROR-CODES.md](TOOL-ERROR-CODES.md). The Python command (`pip install vernot`) gives the same answers.
+
 ## Air gapped: refuse an old registry snapshot (fail closed)
 
 A registry snapshot is the signed key records of the signers you check plus the whole revocation

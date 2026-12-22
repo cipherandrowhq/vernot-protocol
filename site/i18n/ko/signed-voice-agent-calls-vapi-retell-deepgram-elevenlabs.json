@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "모든 음성 에이전트 통화의 서명된 기록: Vapi, Retell, Deepgram, ElevenLabs",
  "seoTitle": "음성 에이전트 서명 기록: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "음성 에이전트의 툴을 감싸 통화마다 해시 체인 서명 트레일 하나를 만드세요. Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents 지원.",
@@ -21,7 +21,7 @@
   ],
   [
    "통화를 차단하거나 승인할 수 있나요?",
-   "공개 키트에서는 안 됩니다. 훅은 beforeTool 하나이며, 호출에 서명한 뒤 툴을 실행하기 전에 동작합니다. 여기서 코드가 예외를 던지면 툴은 실행되지 않고, 그 오류가 결과로 서명됩니다. 보류와 승인은 유료 게이트웨이의 기능입니다."
+   "공개 키트에서는 안 됩니다. 훅은 beforeTool 하나이며, 호출에 서명한 뒤 툴을 실행하기 전에 동작합니다. 여기서 코드가 예외를 던지면 툴은 실행되지 않고, 그 오류가 결과로 서명됩니다. 보류와 승인은 게이트웨이의 기능입니다."
   ]
  ]
 }

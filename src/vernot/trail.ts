@@ -16,7 +16,7 @@ import { jcs, signedContent, fromEnvelope, type VernotEnvelope } from "./mcpEnve
 import { isSignedJ, verifySignedJ } from "./signedJ";
 import { verifyVernot, StaticKeyResolver, type KeyRecord, type KeyResolver } from "./verifier";
 import { bytesToHex } from "./codebook";
-import type { Stamper, StampOutcome } from "./stampQueue";
+import { stampAndWait, type Stamper, type StampOutcome } from "./stampQueue";
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
 import { approvalHash, parseApproval, verifyApproval, type ApprovalCheckOptions, type ApprovalDecision, type HumanApproval } from "./approval";
 import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
@@ -147,6 +147,8 @@ export class Trail {
     this.stampMode = opts.stamp ?? "best_effort";
     this.stamper = opts.stamper;
     if (!["best_effort", "required", "ends"].includes(this.stampMode)) throw new TypeError("stamp must be best_effort, required or ends");
+    // Fail closed: "required" promises that nothing goes on unstamped.
+    if (this.stampMode === "required" && !opts.stamper) throw new TypeError('stamp: "required" needs a stamper');
     if (opts.stamper && (this.v.config.format ?? "binary") !== "binary") throw new TypeError("stamping needs the binary format");
   }
 
@@ -314,7 +316,7 @@ export class Trail {
         ...(values ? { values, salts } : {}), ...(approval ? { approval } : {}),
       };
       if (this.stamper && this.stampMode === "required") {
-        const out = await this.stamper.stamp(wireBytes(env), this.stampOpts());
+        const out = await this.sendStamp(env);
         rec.stamp = stampJson(out);
         await this.keep(rec);
         if (out.status !== "stamped") throw new StampFailedError(rec.stamp.reason ?? out.status);
@@ -322,11 +324,13 @@ export class Trail {
         // Stamps finish in order, then each record is kept.
         const prevBg = this.background[this.background.length - 1] ?? Promise.resolve();
         const stampIt = this.stampMode !== "ends" || seq === 0 || end;
+        const send = async () => {
+          try { return stampJson(await this.sendStamp(env)); } catch (e) { return { status: "error" as const, reason: (e as Error).message }; }
+        };
+        // A background Stamper takes each stamp into its queue at once, so one that saves its queue loses none on exit.
+        const queued = stampIt && this.stamper.background ? send() : null;
         const bg = prevBg.then(async () => {
-          if (stampIt) {
-            try { rec.stamp = stampJson(await this.stamper!.stamp(wireBytes(env as VernotEnvelope), this.stampOpts())); }
-            catch (e) { rec.stamp = { status: "error", reason: (e as Error).message }; }
-          }
+          if (stampIt) rec.stamp = await (queued ?? send());
           await this.keep(rec);
         });
         this.background.push(bg);
@@ -338,6 +342,11 @@ export class Trail {
     });
     this.chain = run;
     return run;
+  }
+
+  /** Sends one record's stamp and waits for its outcome, also when the Stamper runs in background mode. */
+  private sendStamp(env: AnyEnvelope): Promise<StampOutcome> {
+    return stampAndWait(this.stamper!, wireBytes(env as VernotEnvelope), this.stampOpts());
   }
 
   /** Blind stamps (the default) need the agent's public key; the trail supplies it. */

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>vernot_ros2</name>
+  <version>0.2.0</version>
+  <description>Signed ROS 2 topics with VERNOT: ML-DSA-44 signatures on commands and events, refused when forged, altered, replayed or from the wrong sender. Tamper-evident robot command log.</description>
+  <url type="website">https://vernot.dev/robots.html</url>
+  <url type="repository">https://github.com/cipherandrowhq/vernot-protocol</url>
+  <url type="bugtracker">https://github.com/cipherandrowhq/vernot-protocol/issues</url>
+  <maintainer email="founder@cipherandrow.com">Cipher and Row</maintainer>
+  <license>Apache-2.0</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

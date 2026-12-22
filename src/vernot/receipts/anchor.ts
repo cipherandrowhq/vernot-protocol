@@ -17,14 +17,15 @@
 import { jcs } from "../jcs";
 import { verifyCheckpoint, type Checkpoint } from "./checkpoint";
 import { verifyConsistency } from "./merkle";
-import { buildTimeStampReq, verifyTimeStamp, type TsaToken } from "./rfc3161";
+import { buildTimeStampReq, verifyTimeStamp, type ExtraSig, type TsaToken } from "./rfc3161";
 import { postToRekor, verifyRekorEntry, REKOR_KEYS, REKOR_PUBLIC, type RekorEntry } from "./rekor";
 
 export const ANCHOR_TYPE = "vernot-anchor-v1";
 /** Anchors are made hourly; a client accepts one up to this old. */
 export const ANCHOR_MAX_AGE_MS = 2 * 3600_000;
 /** Size caps for a stored record's parts (R3U-05). */
-const MAX_TOKEN_BYTES = 65_536, MAX_OTS_BYTES = 16_384, MAX_TSA = 4, MAX_CHECKPOINTS = 8;
+const MAX_TOKEN_BYTES = 65_536, MAX_CHECKPOINTS = 8;
+export const MAX_OTS_BYTES = 16_384, MAX_TSA = 4;
 
 /** RFC 3161 TSAs used by default. A pin is the SHA-256 of an SPKI: the signer's or its issuing CA's. */
 export const DEFAULT_TSAS = [
@@ -72,12 +73,12 @@ export async function anchorDigest(st: AnchorStatement): Promise<Uint8Array> {
 
 // ── OpenTimestamps ────────────────────────────────────────────────────────────
 
-const OTS_MAGIC = new Uint8Array([
+export const OTS_MAGIC = new Uint8Array([
   0x00, 0x4f, 0x70, 0x65, 0x6e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x73, 0x00,
   0x00, 0x50, 0x72, 0x6f, 0x6f, 0x66, 0x00, 0xbf, 0x89, 0xe2, 0xe8, 0x84, 0xe8, 0x92, 0x94,
 ]);
-const OTS_PENDING = "83dfe30d2ef90c8e";
-const OTS_BITCOIN = "0588960d73d71901";
+export const OTS_PENDING = "83dfe30d2ef90c8e";
+export const OTS_BITCOIN = "0588960d73d71901";
 
 /** Detached .ots file over `digest` from calendar responses (each a serialized timestamp). */
 export function buildOtsFile(digest: Uint8Array, calendarResponses: Uint8Array[]): Uint8Array {
@@ -152,6 +153,8 @@ export interface AnchorConfig {
   /** Anchor key (rekor.ts importAnchorKey); without it nothing is posted to Rekor. */
   anchorKey?: { sign: (d: Uint8Array) => Promise<Uint8Array>; spki: Uint8Array };
   rekorBase?: string;
+  /** Checks token signatures Web Crypto can't, such as ML-DSA (selfAnchor.ts pqTokenSig). */
+  extraSig?: ExtraSig;
 }
 
 const TIMEOUT_MS = 15_000;
@@ -209,26 +212,34 @@ export async function anchorsHolding(
   }
 }
 
-export async function makeAnchor(st: AnchorStatement, cfg: AnchorConfig = {}): Promise<AnchorRecord> {
+/** What outside services said about one digest: RFC 3161 tokens and a .ots file. */
+export interface DigestStamps { tsa: AnchorRecord["tsa"]; ots: string | null }
+
+/** Asks TSAs in order until `want` of them answered with a token that verifies, each under its own pinned key. */
+export async function stampWithTsas(digest: Uint8Array, cfg: AnchorConfig = {}, want = 2): Promise<DigestStamps["tsa"]> {
   const f = cfg.fetch ?? ((u, i) => fetch(u, i));
   const pins = cfg.pins ?? DEFAULT_TSA_PINS.map((p) => p.spki_sha256);
-  const digest = await anchorDigest(st);
-  const tsa: AnchorRecord["tsa"] = [];
+  const tsa: DigestStamps["tsa"] = [];
   const seenPins = new Set<string>();
   for (const t of [...(cfg.tsas ?? DEFAULT_TSAS), ...(cfg.backupTsas ?? BACKUP_TSAS)]) {
-    if (tsa.length >= 2) break;
+    if (tsa.length >= want) break;
     const nonce = cfg.nonce ? cfg.nonce() : crypto.getRandomValues(new Uint8Array(8));
     nonce[0] |= 0x01;
     const resp = await post(f, t.url, buildTimeStampReq(digest, nonce), "application/timestamp-query", "application/timestamp-reply");
     if (!resp) continue;
     try {
-      const ok = await verifyTimeStamp(resp, digest, pins, nonce);
+      const ok = await verifyTimeStamp(resp, digest, pins, nonce, cfg.extraSig);
       if (seenPins.has(ok.anchor_spki_sha256)) continue;
       seenPins.add(ok.anchor_spki_sha256);
       tsa.push({ name: t.name, url: t.url, nonce: hex(nonce), token: b64(resp) });
     } catch { /* a bad token is dropped, the next TSA is tried */ }
   }
-  if (tsa.length < 2) throw new Error("anchor: fewer than two TSAs answered");
+  return tsa;
+}
+
+/** Sends the digest to the OpenTimestamps calendars. Base64 .ots file, or null when none answered. */
+export async function stampWithCalendars(digest: Uint8Array, cfg: AnchorConfig = {}): Promise<string | null> {
+  const f = cfg.fetch ?? ((u, i) => fetch(u, i));
   const cal: Uint8Array[] = [];
   for (const c of cfg.calendars ?? DEFAULT_OTS_CALENDARS) {
     const r = await post(f, `${c}/digest`, digest, "application/octet-stream", "application/vnd.opentimestamps.v1");
@@ -236,10 +247,17 @@ export async function makeAnchor(st: AnchorStatement, cfg: AnchorConfig = {}): P
     // Keep each calendar's answer only if it parses on its own, so one bad answer does not drop the others.
     try { await readOtsFile(buildOtsFile(digest, [r]), digest); cal.push(r); } catch { /* dropped */ }
   }
-  const ots = cal.length ? b64(buildOtsFile(digest, cal)) : null;
+  return cal.length ? b64(buildOtsFile(digest, cal)) : null;
+}
+
+export async function makeAnchor(st: AnchorStatement, cfg: AnchorConfig = {}): Promise<AnchorRecord> {
+  const digest = await anchorDigest(st);
+  const tsa = await stampWithTsas(digest, cfg);
+  if (tsa.length < 2) throw new Error("anchor: fewer than two TSAs answered");
+  const ots = await stampWithCalendars(digest, cfg);
   let rekor: RekorEntry | null = null;
   if (cfg.anchorKey) {
-    try { rekor = await postToRekor(te.encode(jcs(st)), cfg.anchorKey, { base: cfg.rekorBase, fetch: f }); } catch { rekor = null; }
+    try { rekor = await postToRekor(te.encode(jcs(st)), cfg.anchorKey, { base: cfg.rekorBase, fetch: cfg.fetch ?? ((u, i) => fetch(u, i)) }); } catch { rekor = null; }
   }
   return { statement: st, digest: hex(digest), tsa, ots, rekor, created_at: new Date((cfg.now ?? Date.now)()).toISOString() };
 }
@@ -255,6 +273,24 @@ export interface AnchorCheck {
   ots?: OtsSummary | null;
 }
 
+/** The tokens in `list` that verify over `digest` under distinct pins. Bad ones are left out; never throws. */
+export async function goodTokens(list: unknown[], digest: Uint8Array, pins: string[], extraSig?: ExtraSig): Promise<TsaToken[]> {
+  const good: TsaToken[] = [];
+  const anchors = new Set<string>();
+  for (const t of list as Array<Partial<AnchorRecord["tsa"][number]> | null>) {
+    try {
+      if (typeof t?.token !== "string" || typeof t?.nonce !== "string" || !/^[0-9a-f]{2,64}$/.test(t.nonce)) continue;
+      const tok = unb64(t.token);
+      if (tok.length > MAX_TOKEN_BYTES) continue;
+      const v = await verifyTimeStamp(tok, digest, pins, unhex(t.nonce), extraSig);
+      if (anchors.has(v.anchor_spki_sha256)) continue;
+      anchors.add(v.anchor_spki_sha256);
+      good.push(v);
+    } catch { /* a bad token does not count */ }
+  }
+  return good;
+}
+
 /** Verifies digest, at least `minTsa` TSA tokens under distinct pins, and the .ots file if present. */
 export interface RekorTrust { anchorSpki: Uint8Array; rekorKey?: string }
 
@@ -266,19 +302,7 @@ export async function verifyAnchor(rec: AnchorRecord, pins: string[] = DEFAULT_T
   if (!Array.isArray(rec.tsa) || rec.tsa.length > MAX_TSA) return { ok: false, reason: "bad_tsa_list" };
   const digest = await anchorDigest(st);
   if (hex(digest) !== rec.digest) return { ok: false, reason: "wrong_digest" };
-  const good: TsaToken[] = [];
-  const anchors = new Set<string>();
-  for (const t of rec.tsa) {
-    try {
-      if (typeof t?.token !== "string" || typeof t?.nonce !== "string" || !/^[0-9a-f]{2,64}$/.test(t.nonce)) continue;
-      const tok = unb64(t.token);
-      if (tok.length > MAX_TOKEN_BYTES) continue;
-      const v = await verifyTimeStamp(tok, digest, pins, unhex(t.nonce));
-      if (anchors.has(v.anchor_spki_sha256)) continue;
-      anchors.add(v.anchor_spki_sha256);
-      good.push(v);
-    } catch { /* a bad token does not count */ }
-  }
+  const good = await goodTokens(rec.tsa, digest, pins);
   if (good.length < minTsa) return { ok: false, reason: "too_few_tsa", tsa: good };
   let ots: OtsSummary | null = null;
   if (rec.ots != null) {

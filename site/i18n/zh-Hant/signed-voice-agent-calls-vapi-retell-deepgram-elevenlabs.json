@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "為每通語音代理程式通話留下簽章紀錄:Vapi、Retell、Deepgram 與 ElevenLabs",
  "seoTitle": "語音代理程式簽章紀錄:Vapi、Retell、Deepgram、ElevenLabs | VERNOT",
  "description": "包裝語音代理程式的工具,每通電話取得一條簽章的雜湊鏈軌跡。支援 Vapi、Retell、Deepgram Voice Agent 與 ElevenLabs Agents。",
@@ -21,7 +21,7 @@
   ],
   [
    "它能攔截或核准某次呼叫嗎?",
-   "開源套件不能。它只有一個 hook beforeTool,在呼叫被簽章之後、工具執行之前運行。如果你的程式碼在這裡拋出例外,工具不會執行,該錯誤會作為結果被簽章。擱置與核准屬於付費閘道。"
+   "開源套件不能。它只有一個 hook beforeTool,在呼叫被簽章之後、工具執行之前運行。如果你的程式碼在這裡拋出例外,工具不會執行,該錯誤會作為結果被簽章。擱置與核准屬於閘道。"
   ]
  ]
 }

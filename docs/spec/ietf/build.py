@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "VERNOT-SPEC.md"
 DOCNAME = "draft-cipherandrow-vernot-02"
-DATE = os.environ.get("DRAFT_DATE", "2026-12-13")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
+DATE = os.environ.get("DRAFT_DATE", "2026-12-21")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
 
 FRONT = f"""---
 title: "VERNOT: Verified Notation for AI Agent Messages"
@@ -65,7 +65,7 @@ submission intended for the Independent Submission stream, not for working
 group adoption.
 
 Cipher & Row has a US patent pending that may cover parts of this document and
-will file an IPR disclosure under BCP 79 before submission. Licensing terms
+has filed an IPR disclosure under BCP 79. Licensing terms
 for implementers: royalty-free. Cipher & Row will not assert any patent claim
 necessarily infringed by implementing this specification against any party
 that implements, uses or distributes an implementation of it. This pledge is
@@ -85,6 +85,7 @@ EXTRA_REFS = {
     "FIPS202": ("SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions", "NIST", "2015", "https://doi.org/10.6028/NIST.FIPS.202", "FIPS 202"),
     "FIPS203": ("Module-Lattice-Based Key-Encapsulation Mechanism Standard", "NIST", "2024", "https://doi.org/10.6028/NIST.FIPS.203", "FIPS 203"),
     "FIPS204": ("Module-Lattice-Based Digital Signature Standard", "NIST", "2024", "https://doi.org/10.6028/NIST.FIPS.204", "FIPS 204"),
+    "FIPS205": ("Stateless Hash-Based Digital Signature Standard", "NIST", "2024", "https://doi.org/10.6028/NIST.FIPS.205", "FIPS 205"),
     "SP800-38D": ("Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC", "NIST", "2007", "https://doi.org/10.6028/NIST.SP.800-38D", "SP 800-38D"),
     "XWING": ("X-Wing: general-purpose hybrid post-quantum KEM", None, "2026-09-23", "https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/11/", "Internet-Draft draft-connolly-cfrg-xwing-kem-11"),
     "A2A": ("Agent2Agent (A2A) Protocol Specification, version 1.0", "Linux Foundation", "2026", "https://a2a-protocol.org/", None),

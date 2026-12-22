@@ -56,13 +56,13 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
   const full = readFileSync(join(DIST, "llms-full.txt"), "utf8");
   // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead.
   const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")));
-  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
+  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
 });
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {
   const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
   // The receipt link page (r/) only opens private links, so it is noindex and never listed.
-  for (const p of pages.filter(p => !/(^|\/)r\/index\.html$/.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/index\.html$/, "").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
+  for (const p of pages.filter(p => !/(^|\/)r\/index\.html$/.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
   for (const p of pages) {
     const blocks = [...readFileSync(join(DIST, p), "utf8").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(blocks.length, `${p} has no JSON-LD`);

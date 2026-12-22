@@ -1,0 +1,158 @@
+// `vernot stamp` and `vernot verify record` (kit/vernot-sdk/bin/vernot.ts), from files on disk.
+import { describe, expect, it, beforeAll } from "vitest";
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { generateMLDSA44KeyPair } from "../encoderNQ";
+import { ReceiptLog, LocalAttester, MemoryLogStore } from "../receipts/log";
+import { blindStampRequest } from "../receipts/blind";
+import { StaticKeyResolver } from "../verifier";
+import { loadOrCreateIdentity } from "../identityFile";
+import { publicRecord } from "../sdk";
+import { stampRecord } from "../record";
+import { main, type CliDeps } from "../../../kit/vernot-sdk/bin/vernot";
+
+const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+let S: Awaited<ReturnType<typeof setup>>;
+
+async function setup() {
+  const dir = mkdtempSync(join(tmpdir(), "vernot-record-"));
+  const idPath = join(dir, "identity.json");
+  const id = await loadOrCreateIdentity(idPath);
+  const [attester, logKey] = await Promise.all([generateMLDSA44KeyPair(), generateMLDSA44KeyPair()]);
+  const log = new ReceiptLog({ store: new MemoryLogStore(), origin: "cli.test/vernot/v1",
+    attester: new LocalAttester({ keyPair: attester, resolver: new StaticKeyResolver([publicRecord(id)]) }), logKey });
+  const sent: Uint8Array[] = [];
+  const deps: CliDeps = {
+    env: { VERNOT_API_KEY: "vk_test" },
+    stamper: () => ({
+      stamp: async (w: Uint8Array, o: { signerPublicKey?: Uint8Array } = {}) => {
+        const req = blindStampRequest(w, o.signerPublicKey!);
+        sent.push(req);
+        return { status: "stamped" as const, receipt: await log.attest(req) };
+      },
+    }),
+  };
+  const trust = {
+    attester: { public_key: b64(attester.publicKey) },
+    receipt_log: { public_key: b64(logKey.publicKey), origin: "cli.test/vernot/v1" },
+    signers: [{ public_key: b64(id.publicKey) }],
+  };
+  const files = join(dir, "call");
+  mkdirSync(files);
+  writeFileSync(join(files, "CA7.wav"), Buffer.from([1, 2, 3, 4, 5, 6]));
+  writeFileSync(join(files, "CA7.txt"), "Agent: the refund is 30 days.");
+  const trustPath = join(dir, "trust.json");
+  writeFileSync(trustPath, JSON.stringify(trust));
+  return { dir, idPath, id, deps, sent, files, trustPath };
+}
+
+async function run(args: string[], deps: CliDeps = S.deps) {
+  const out: string[] = [], err: string[] = [];
+  const code = await main(args, { out: (s) => out.push(s), err: (s) => err.push(s) }, deps);
+  return { code, out: out.join("\n"), err: err.join("\n") };
+}
+
+beforeAll(async () => { S = await setup(); });
+
+describe("vernot stamp", () => {
+  it("stamps files as one bundle, then verify record checks them", async () => {
+    const bundle = join(S.dir, "CA7.bundle.json");
+    const s = await run(["stamp", join(S.files, "CA7.wav"), join(S.files, "CA7.txt"), "--subject", "call CA7", "--identity", S.idPath, "--out", bundle]);
+    expect(s.err).toBe("");
+    expect(s.code).toBe(0);
+    expect(s.out).toMatch(/stamped 2 files as one bundle/);
+    expect(S.sent).toHaveLength(1);
+    const saved = JSON.parse(readFileSync(bundle, "utf8"));
+    expect(saved.vernot_record).toBe(1);
+    expect(saved.stamp.status).toBe("stamped");
+    expect(saved.manifest).toMatchObject({ subject: "call CA7", items: [{ name: "CA7.wav", kind: "recording", size: 6 }, { name: "CA7.txt", kind: "transcript" }] });
+    // The kinds come from the extensions, so the conversation scope would keep both.
+    // It holds no file content.
+    expect(readFileSync(bundle, "utf8")).not.toContain("refund is 30 days");
+
+    const v = await run(["verify", "record", bundle, "--files", S.files, "--trust", S.trustPath, "--require-stamped"]);
+    expect(v.code).toBe(0);
+    expect(v.out).toMatch(/CA7\.wav {2}ok/);
+    expect(v.out).toMatch(/record ok: signed by [0-9a-f]+/);
+    expect(v.out).toMatch(/stamped at /);
+    const j = await run(["verify", "record", bundle, "--files", S.files, "--trust", S.trustPath, "--json"]);
+    expect(JSON.parse(j.out)).toMatchObject({ ok: true, stamped: true });
+  });
+
+  it("an edited file, a missing file, and --allow-missing", async () => {
+    const bundle = join(S.dir, "edit.bundle.json");
+    expect((await run(["stamp", join(S.files, "CA7.wav"), join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", bundle])).code).toBe(0);
+    const edited = join(S.dir, "edited");
+    mkdirSync(edited);
+    writeFileSync(join(edited, "CA7.wav"), Buffer.from([1, 2, 3, 4, 5, 6]));
+    writeFileSync(join(edited, "CA7.txt"), "Agent: the refund is 90 days.");
+    const bad = await run(["verify", "record", bundle, "--files", edited, "--trust", S.trustPath]);
+    expect(bad.code).toBe(1);
+    expect(bad.out).toMatch(/CA7\.txt {2}content differs from the stamped file/);
+    const only = join(S.dir, "only-wav");
+    mkdirSync(only);
+    writeFileSync(join(only, "CA7.wav"), Buffer.from([1, 2, 3, 4, 5, 6]));
+    expect((await run(["verify", "record", bundle, "--files", only, "--trust", S.trustPath])).code).toBe(1);
+    const allow = await run(["verify", "record", bundle, "--files", only, "--trust", S.trustPath, "--allow-missing"]);
+    expect(allow.code).toBe(0);
+    expect(allow.out).toMatch(/CA7\.txt {2}file not provided/);
+  });
+
+  it("--kind and --scope: a kind the scope leaves out is skipped, and nothing left is an error", async () => {
+    const out = join(S.dir, "t.bundle.json");
+    const t = await run(["stamp", join(S.files, "CA7.txt"), "--kind", "transcript", "--scope", "conversation", "--identity", S.idPath, "--out", out]);
+    expect(t.code).toBe(0);
+    expect(JSON.parse(readFileSync(out, "utf8")).manifest.items[0].kind).toBe("transcript");
+    const none = await run(["stamp", join(S.files, "CA7.wav"), "--kind", "recording", "--scope", "tools", "--identity", S.idPath, "--out", join(S.dir, "none.json")]);
+    expect(none.code).toBe(1);
+    expect(none.err).toMatch(/scope "tools" leaves out/);
+    expect(existsSync(join(S.dir, "none.json"))).toBe(false);
+  });
+
+  it("refuses bad usage, an existing --out, no API key, and two files with the same name", async () => {
+    expect((await run(["stamp"])).code).toBe(2);
+    expect((await run(["stamp", join(S.files, "CA7.txt"), "--kind", "audio", "--identity", S.idPath])).code).toBe(2);
+    const exists = join(S.dir, "exists.json");
+    writeFileSync(exists, "{}");
+    const ow = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", exists]);
+    expect(ow.code).toBe(2);
+    expect(ow.err).toMatch(/already exists/);
+    const noKey = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", join(S.dir, "nokey.json")], { ...S.deps, env: {} });
+    expect(noKey.code).toBe(2);
+    expect(noKey.err).toMatch(/VERNOT_API_KEY/);
+    // --no-stamp signs without a key; the bundle says it is not stamped.
+    const ns = join(S.dir, "nostamp.json");
+    const signed = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", ns, "--no-stamp"], { ...S.deps, env: {} });
+    expect(signed.code).toBe(0);
+    expect(JSON.parse(readFileSync(ns, "utf8")).stamp).toBeUndefined();
+    const v = await run(["verify", "record", ns, "--files", S.files, "--trust", S.trustPath, "--require-stamped"]);
+    expect(v.code).toBe(1);
+    const other = join(S.dir, "other");
+    mkdirSync(other);
+    writeFileSync(join(other, "CA7.txt"), "x");
+    expect((await run(["stamp", join(S.files, "CA7.txt"), join(other, "CA7.txt"), "--identity", S.idPath, "--no-stamp", "--out", join(S.dir, "dup.json")])).code).toBe(2);
+  });
+
+  it("a stamp that is not stamped writes the bundle and exits 1", async () => {
+    const out = join(S.dir, "pending.json");
+    const deps: CliDeps = { env: { VERNOT_API_KEY: "vk" }, stamper: () => ({ stamp: async () => ({ status: "pending" as const, id: "x", reason: "network" }) }) };
+    const r = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", out], deps);
+    expect(r.code).toBe(1);
+    expect(r.err).toMatch(/not stamped \(pending/);
+    expect(JSON.parse(readFileSync(out, "utf8")).stamp.status).toBe("pending");
+  });
+
+  it("verify record never reads outside --files, whatever names the bundle holds", async () => {
+    // A signer can put any name in a manifest. One with a folder in it is never opened, even with --allow-missing.
+    const { bundle } = await stampRecord({ v: { identity: S.id, peers: [] }, scope: "everything",
+      items: [{ name: "../trust.json", kind: "file", bytes: readFileSync(S.trustPath) }, { name: "CA7.txt", kind: "file", bytes: "Agent: the refund is 30 days." }] });
+    const out = join(S.dir, "evil.json");
+    writeFileSync(out, JSON.stringify(bundle));
+    const r = await run(["verify", "record", out, "--files", S.files, "--trust", S.trustPath, "--allow-missing", "--json"]);
+    expect(r.code).toBe(1);
+    const rep = JSON.parse(r.out);
+    expect(rep.items).toContainEqual({ name: "../trust.json", kind: "file", ok: false, reason: "unsafe name, not opened" });
+    expect(rep.items).toContainEqual({ name: "CA7.txt", kind: "file", ok: true });
+  });
+});

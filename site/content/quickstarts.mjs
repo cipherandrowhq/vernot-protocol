@@ -1,8 +1,8 @@
 // Three 60-second quickstarts, one per workflow with the most immediate liability: a customer-facing voice agent,
 // a Claude or other MCP agent, and a drone or ROS 2 fleet. Facts follow kit/vernot-voice/README.md, kit/vernot-mcp
-// (WRAP-ANY-SERVER.md) and kit/vernot-mavlink/README.md. Voice and drone ship with SDK 0.6.0 (SITE.v060); the MCP one
+// (WRAP-ANY-SERVER.md) and kit/vernot-mavlink/README.md. The voice and drone kits are unpublished (checked on npm, 21 Dec 2026); the MCP one
 // uses the published @vernotprotocol/mcp. Wording: "tamper-evident"; "evidence for ... reviews", never "satisfies" or
-// "compliant"; nothing here was run on a live call or a real aircraft.
+// "compliant"; the voice kit has run once on each live platform; nothing here was run on a real aircraft.
 import { SITE } from "./site.mjs";
 import { existsSync } from "node:fs";
 
@@ -22,9 +22,9 @@ export const quickstartVoice = {
   body: `
 <h1>Quickstart: a voice agent with a record you can hand over</h1>
 <p class="lede">A customer says your agent promised a refund. Your own log is your own word. This signs what the agent did on each call, so you can show the customer, a bank partner or an auditor a record that was not edited afterwards. Written for Vapi; Retell, Deepgram and ElevenLabs take the same four steps.</p>
-<p class="note">Status: in SDK 0.6.0. Run against simulated calls and test servers, not yet against a live Vapi, Retell, Deepgram or ElevenLabs agent. It records; it does not block anything. Holds and approvals are a VERNOT Cloud gateway feature.</p>
+<p class="note">Status: written and tested, not on npm yet, so step 1 fails until <code>@vernotprotocol/voice</code> is published. Voice agents you can sign today: Twilio, LiveKit and Pipecat with <code>pip install vernot</code> (<a href="/blog/livekit-agents-signed-tool-calls.html">LiveKit guide</a>). Tested on simulated calls, and with one live agent session each on Vapi, Retell, Deepgram and ElevenLabs (December 2026). It records; it does not block anything. Holds and approvals are a VERNOT Cloud gateway feature.</p>
 
-<h2>1. Install</h2>
+<h2>1. Install (once published)</h2>
 <pre><code>npm install @vernotprotocol/sdk @vernotprotocol/voice</code></pre>
 
 <h2>2. Wrap your tools and answer Vapi</h2>
@@ -104,7 +104,7 @@ export const quickstartDrone = {
   body: `
 <h1>Quickstart: a tamper-evident flight log for a drone</h1>
 <p class="lede">After an incident the questions are who ordered it to take off, what it reported just before, and whether the log was changed. This sits between the ground station and the autopilot, records both, and lets anyone check the log later.</p>
-<p class="note">Status: in SDK 0.6.0 source, not yet published to PyPI. Tested on the ArduPilot ArduCopter simulator only. Not tested on PX4 or on a real aircraft. VERNOT does not make a flight safe: keep your own safety controller, geofence and stop logic.</p>
+<p class="note">Status: installed from source, not on PyPI yet. Tested on the ArduPilot ArduCopter and PX4 simulators only. Not tested on a real aircraft. VERNOT does not make a flight safe: keep your own safety controller, geofence and stop logic.</p>
 
 <h2>1. Install</h2>
 <pre><code>git clone ${SITE.repo || "https://github.com/cipherandrowhq/vernot-protocol"} &amp;&amp; cd vernot-protocol
@@ -118,6 +118,8 @@ pip install ./kit/vernot-py ./kit/vernot-evidence ./kit/vernot-mavlink</code></p
 <h2>3. Check the flight</h2>
 <pre><code>vernot-mavlink verify flight --peers keys.json --run "$CHALLENGE"   # exit 0 only for a complete, unedited flight
 vernot-mavlink show   flight --peers keys.json                      # orders and the drone's answers</code></pre>
+
+<p><code>record</code> writes its public key to <code>keys.json</code> beside the flight. Give that file to whoever checks before the flight, not with it: a key that arrives with the log proves only that the two match.</p>
 
 <h2>4. Open it like any log</h2>
 <p><code>flight.tlog</code> is written beside the signed log, so QGroundControl and Mission Planner open it as usual. To see the check fail, change one byte of <code>flight.jsonl</code> and run <code>verify</code> again.</p>
@@ -133,7 +135,7 @@ ${done([
 `,
 };
 
-const card = (p, who, line) => `<li><a href="/${p.path}"><strong>${who}</strong></a><br>${line}</li>`;
+const card = (p, who, line) => `<li><a href="/${p.path}"><strong>${who}</strong> <span>${line}</span></a></li>`;
 
 export const quickstartsHub = {
   path: "quickstarts.html", side: true,

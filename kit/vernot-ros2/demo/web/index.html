@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>VERNOT signed commands on an e-puck</title>
+    <link rel="stylesheet" href="index.css">
+    <script type="module" src="https://cyberbotics.com/wwi/R2025a/WebotsView.js"></script>
+  </head>
+  <body>
+    <div class="title-container">
+      <h1><strong>VERNOT signed commands</strong>: e-puck in Webots, ROS 2 Jazzy</h1>
+    </div>
+    <div class="webots-view-container">
+      <webots-view data-thumbnail=index.jpg data-scene=index.w3d data-animation=index.json></webots-view>
+    </div>
+    <div class="description-container">
+      <p>The robot runs only commands signed by the fleet operator. In this recording it drives forward on a signed command, then ignores a replay of that command, a command from another fleet key, one from an unknown key and one altered in transit, then turns left on the next signed command. Draft, recorded in simulation.</p>
+    </div>
+    <div class="bottom-container">
+      <p>If the animation is not loading correctly, please refer to the <a target='_blank'
+          href='https://cyberbotics.com/doc/guide/web-scene#remarks-on-the-used-technologies-and-their-limitations'>User
+          Guide</a> it could be that your browser prevents local files CORS requests.</p>
+    </div>
+  </body>
+</html>

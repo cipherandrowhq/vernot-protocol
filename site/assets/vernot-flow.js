@@ -12,6 +12,14 @@
 //      word: overrides the badge text (for example "Paused"); `backticks` in detail show as code
 //      state: "wait" | "run" | "pass" | "refused" (refused as it should be) | "held" | "fail" | "warn" | "skip" | "sample"
 //   f.clear()  f.destroy()
+//   spec.rail: { title }   put the steps in a rail: beside the map when there is room, docked at the foot of the
+//      window (current step only) while a run plays on a narrow screen, and a plain list under the map after it
+//   await f.morph(change)                   run change() and ease every card to its new place (View Transitions)
+//   f.rail(on)   f.say(kind, text)          show or hide the rail; its one line summary ("ok" | "warn" | "bad")
+//   f.onClose = fn                          the rail's close button was pressed
+//   spec.panel: { el, at: [col,row], span }   an element of the caller's that fills empty cells of the map
+//   edge.elbow: true                         a wire between two rows that runs level through the gap, clear of the cards
+//   f.pick(id)   f.names(on)   f.relayout()  mark one card as open; name the cards for a page's own View Transition
 //   await VernotFlow.play(f, script)        scripted run for simulated site demos (see play below)
 //   VernotFlow.checklist(el, rowsOrDoctorJson, { title, onRerun })  the same rows on their own (gateway self check)
 // Reduced motion: packets arrive at once and nothing pulses.
@@ -60,15 +68,46 @@
     });
   }
 
+  // A rail row keeps its parts in place, so opening one and closing another can ease. Only one is open at a time.
+  function railRow(id, s, onOpen) {
+    const li = document.createElement("li"), key = `vf-more-${id}`;
+    li.dataset.id = id;
+    li.innerHTML = `<span class="vf-dot"></span><div class="vf-body"><button type="button" class="vf-t" aria-expanded="false" aria-controls="${esc(key)}"><b></b><span class="vf-word" hidden></span><span class="vf-ms"></span></button><div class="vf-more" id="${esc(key)}"><div></div></div></div>`;
+    li.querySelector(".vf-t").addEventListener("click", () => onOpen(li.dataset.open === "true" ? null : id));
+    paintRail(li, s);
+    return li;
+  }
+  function paintRail(li, s) {
+    const state = s.state || "wait", word = state === "wait" || state === "run" ? "" : s.word ?? STATE_WORD[state] ?? "";
+    li.className = `vf-step is-${state}`;
+    li.querySelector(".vf-dot").innerHTML = mark(s.state);
+    li.querySelector(".vf-t b").textContent = s.title ?? "";
+    const w = li.querySelector(".vf-word"); w.textContent = word; w.hidden = !word;
+    li.querySelector(".vf-ms").textContent = s.ms != null ? `${s.ms < 1 ? "<1" : Math.round(s.ms)} ms` : "";
+    // The detail is drawn by the same code as the plain list, without its title line.
+    const full = document.createElement("li"); paintRow(full, s); full.querySelector(".vf-t").remove();
+    li.querySelector(".vf-more > div").replaceChildren(...full.querySelector(".vf-body").childNodes);
+    li.querySelector(".vf-t").disabled = !s.detail;
+  }
+
+  // The rail sits beside the map from this width of the whole block.
+  const BESIDE = 860;
+  let morphs = 0;
+
   function mount(el, spec) {
     const nodes = new Map(), edges = new Map(), rows = new Map();
-    let frozen = false;
+    let frozen = false, railOn = false;
+    const api = {};
     el.classList.add("vf");
-    el.innerHTML = `<div class="vf-map" role="group" aria-label="${esc(spec.label || "System map")}"><svg class="vf-wires" aria-hidden="true"></svg></div>${spec.legend === false ? "" : `<p class="vf-legend" aria-hidden="true"></p>`}<ol class="vf-log" aria-live="polite"></ol>`;
+    if (spec.rail) el.classList.add("vf-railed");
+    const railHtml = spec.rail ? `<section class="vf-rail" hidden aria-label="${esc(spec.rail.title)}"><div class="vf-rhead"><b>${esc(spec.rail.title)}</b><span class="vf-count" role="status"></span><button type="button" class="vf-x" aria-label="Close the steps">×</button></div><div class="vf-bar" aria-hidden="true"><i></i></div><ol class="vf-log"></ol></section>` : `<ol class="vf-log" aria-live="polite"></ol>`;
+    el.innerHTML = `<div class="vf-map" role="group" aria-label="${esc(spec.label || "System map")}"><svg class="vf-wires" aria-hidden="true"></svg></div>${spec.legend === false ? "" : `<p class="vf-legend" aria-hidden="true"></p>`}${railHtml}`;
     const map = el.querySelector(".vf-map"), svg = el.querySelector(".vf-wires"), log = el.querySelector(".vf-log");
     const cols = Math.max(...spec.nodes.map((n) => n.at[0])), phoneCols = Math.max(...spec.nodes.map((n) => (n.atPhone ?? n.at)[0]));
     map.style.setProperty("--vf-cols", cols);
     map.style.setProperty("--vf-pcols", phoneCols);
+    const rail = el.querySelector(".vf-rail");
+    rail?.querySelector(".vf-x").addEventListener("click", () => api.onClose?.());
 
     for (const n of spec.nodes) {
       const tag = n.href ? "a" : "div";
@@ -77,9 +116,15 @@
       d.className = "vf-node";
       d.style.setProperty("--c", n.at[0]); d.style.setProperty("--r", n.at[1]);
       d.style.setProperty("--pc", (n.atPhone ?? n.at)[0]); d.style.setProperty("--pr", (n.atPhone ?? n.at)[1]);
+      if (spec.panel?.at[1] === n.at[1]) d.style.alignSelf = "start";
       map.appendChild(d);
       nodes.set(n.id, { el: d, spec: { ...n } });
       paintNode(n.id);
+    }
+    if (spec.panel) {
+      const w = document.createElement("div"); w.className = "vf-slot"; w.append(spec.panel.el);
+      w.style.setProperty("--c", `${spec.panel.at[0]} / span ${spec.panel.span ?? 1}`); w.style.setProperty("--r", spec.panel.at[1]);
+      map.appendChild(w);
     }
     paintLegend();
     for (const e of spec.edges) {
@@ -112,7 +157,8 @@
       if (!box.width) return;
       svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
       svg.setAttribute("width", box.width); svg.setAttribute("height", box.height);
-      const narrow = box.width < 620;
+      // The phone grid follows the whole block (a container query), so the wires do too.
+      const narrow = el.clientWidth <= 620;
       for (const [, e] of edges) {
         // A wire to a part that is not set up is drawn dashed, like the part itself.
         const off = [e.spec.from, e.spec.to].some((id) => nodes.get(id)?.spec.state === "off");
@@ -128,7 +174,13 @@
         const sameRow = Math.abs(acy - bcy) < Math.min(a.height, b.height) / 2, sameCol = Math.abs(acx - bcx) < Math.min(a.width, b.width) / 2;
         // On a narrow map diagonals bend through the gap between rows, so they never cross a card.
         let d, mid;
-        if (sameRow || (!narrow && !sameCol && Math.abs(bcx - acx) > Math.abs(bcy - acy) * 1.6)) {
+        const gapY = bcy > acy ? by - (ay + a.height) : ay - (by + b.height);
+        if (e.spec.elbow && !narrow && !sameRow && !sameCol && gapY >= 28) {
+          // Down (or up) out of the first card, level through the middle of the gap, then into the second off its center.
+          const dir = bcy > acy ? 1 : -1, side = bcx > acx ? 1 : -1, r = Math.min(10, gapY / 3);
+          const x1 = acx + side * a.width * 0.24, x2 = bcx - side * b.width * 0.24, y1 = dir > 0 ? ay + a.height : ay, y2 = dir > 0 ? by : by + b.height, y = (y1 + y2) / 2;
+          d = `M${x1} ${y1}V${y - dir * r}Q${x1} ${y} ${x1 + side * r} ${y}H${x2 - side * r}Q${x2} ${y} ${x2} ${y + dir * r}V${y2}`; mid = [(x1 + x2) / 2, y];
+        } else if (sameRow || (!narrow && !sameCol && Math.abs(bcx - acx) > Math.abs(bcy - acy) * 1.6)) {
           const right = bcx > acx, x1 = right ? ax + a.width : ax, x2 = right ? bx : bx + b.width, k = (x2 - x1) / 2;
           const y = sameRow ? (acy + bcy) / 2 : null;
           // A bent wire leaves its card below or above the middle, so its start is never under a straight wire's label.
@@ -142,13 +194,53 @@
           d = x != null ? `M${x} ${y1}L${x} ${y2}` : `M${sx} ${y1}C${sx} ${y1 + k} ${bcx} ${y2 - k} ${bcx} ${y2}`; mid = [x ?? (sx + bcx) / 2, (y1 + y2) / 2];
         }
         e.path.setAttribute("d", d);
+        // Between two close cards a level wire has no room for a chip; the moving tag then rides above the cards.
+        e.top = sameRow ? Math.min(ay, by) : null; e.gap = sameRow ? Math.abs(acx - bcx) - (a.width + b.width) / 2 : null;
+        if (e.lab && !narrow) e.lab.style.display = sameRow && e.gap < 60 ? "none" : "";
         // Labels sit on their wire as a small chip. A narrow side to side gap has no room for one.
         // A narrow side to side gap shows the edge's short label when it has one.
         if (e.lab) { e.lab.style.left = `${mid[0]}px`; e.lab.style.top = `${mid[1]}px`; const tight = narrow && sameRow && e.spec.short; e.lab.textContent = tight ? e.spec.short : e.spec.label; e.lab.classList.toggle("vf-short", Boolean(tight)); }
       }
     }
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => layout()) : null;
-    ro?.observe(map);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { arrange(); layout(); }) : null;
+    ro?.observe(map); ro?.observe(el);
+    // Where the rail goes: beside the map, docked at the foot of the window during a run, or under the map.
+    function arrange() {
+      if (!rail) return;
+      const beside = railOn && el.clientWidth >= BESIDE, dock = railOn && !beside && frozen;
+      rail.hidden = !railOn;
+      el.classList.toggle("vf-beside", beside);
+      if (el.classList.contains("vf-dock") === dock) return;
+      el.classList.toggle("vf-dock", dock);
+      // The top layer keeps the dock on the window whatever clips or transforms the page around it.
+      if (!rail.showPopover) return;
+      if (dock) { rail.setAttribute("popover", "manual"); rail.showPopover(); } else rail.removeAttribute("popover");
+    }
+    function showRail(on) { railOn = Boolean(on); arrange(); layout(); }
+    function names(on) {
+      for (const [id, n] of nodes) n.el.style.viewTransitionName = on ? `vf-n-${id}` : "";
+      svg.style.viewTransitionName = on ? "vf-wires" : "";
+      const slot = map.querySelector(".vf-slot");
+      if (slot) slot.style.viewTransitionName = on ? "vf-slot" : "";
+      if (rail) rail.style.viewTransitionName = on && railOn ? "vf-rail" : "";
+      for (const b of spec.below?.() ?? []) b.style.viewTransitionName = on ? "vf-below" : "";
+    }
+    // The card whose page is open next to the map.
+    function pick(id) { for (const [k, n] of nodes) { n.el.classList.toggle("vf-pick", k === id); if (k === id) n.el.setAttribute("aria-current", "true"); else n.el.removeAttribute("aria-current"); } }
+    // One eased change of layout: every card, the rail and what sits below travel from the old place to the new one.
+    async function morph(change) {
+      const all = () => { change(); arrange(); layout(); };
+      if (reduced() || !document.startViewTransition || document.hidden) { all(); return; }
+      const mine = ++morphs, root = document.documentElement;
+      root.classList.add("vf-morph");
+      names(true);
+      try {
+        const vt = document.startViewTransition(() => { all(); names(true); });
+        vt.ready.catch(() => {});
+        await vt.finished;
+      } catch { /* a newer transition took over; the change itself is already in */ }
+      if (mine === morphs) { names(false); root.classList.remove("vf-morph"); }
+    }
     requestAnimationFrame(layout);
     document.fonts?.ready?.then(layout);
 
@@ -164,11 +256,64 @@
       return pointed;
     }
     const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const CROSS = 110;
+    // Marks a wire as in use. With reduced motion the whole wire lights instead of a signal moving along it.
+    function light(e, tone, full = false) {
+      const cls = `vf-${tone}`;
+      e.riding = (e.riding ?? 0) + 1; e.path.classList.add("vf-lit", cls); if (full) e.path.classList.add("vf-full");
+      return () => { if (!--e.riding) e.path.classList.remove("vf-lit", "vf-full", "vf-sign", "vf-bad", "vf-hold"); };
+    }
+    // One signal on one wire: a dot with light flowing behind it. The light grows out of the first card, follows the dot and
+    // runs out into the next one, so a wire never switches on or off all at once. soft: ease away at the start, ease in at the end;
+    // a signal that carries on keeps its speed instead. The promise resolves as the dot arrives; the light drains on its own.
+    function ride(e, { tone = "sign", reverse = false, from = 0, until = 1, soft = [true, true], keep = false, dot = null, tail = true } = {}) {
+      const len = e.path.getTotalLength(), span = Math.abs(until - from) * len, ms = 300 + span * 2.3;
+      const a = soft[0] ? 0.4 : 0, b = soft[1] ? 0.4 : 0, v = 1 / (1 - (a + b) / 2);
+      const pace = (k) => k < a ? v * k * k / (2 * a) : k > 1 - b ? 1 - v * (1 - k) ** 2 / (2 * b) : v * (k - a / 2);
+      const d = dot ?? map.appendChild(Object.assign(document.createElement("span"), { className: `vf-pkt vf-${tone}` }));
+      d.setAttribute("aria-hidden", "true");
+      // Three strokes of falling length make the tail fade away from the dot.
+      const glow = tail ? svg.appendChild(document.createElementNS(NS, "g")) : null, long = Math.min(96, Math.max(34, len * 0.6)), parts = [];
+      if (glow) { glow.setAttribute("class", `vf-trail vf-${tone}`); for (const k of [1, 0.6, 0.28]) { const p = glow.appendChild(document.createElementNS(NS, "path")); parts.push([p, k * long]); } }
+      const free = light(e, tone), cap = until * len;
+      const draw = (head) => {
+        const line = e.path.getAttribute("d");
+        for (const [p, l] of parts) {
+          const lo = Math.max(from * len, head - l), hi = Math.min(cap, head), w = Math.max(0, hi - lo);
+          if (p.getAttribute("d") !== line) p.setAttribute("d", line);
+          p.style.visibility = w > 0.2 ? "" : "hidden";
+          p.style.strokeDasharray = `${w} ${len * 2 + 10}`; p.style.strokeDashoffset = `${-(reverse ? len - hi : lo)}`;
+        }
+      };
+      const put = (x) => {
+        const p = e.path.getPointAtLength(reverse ? len - x : x);
+        // It swells out of the card it leaves and sinks into the one it reaches.
+        const s = dot ? 1 : Math.min(1, 0.25 + x / 14, until === 1 ? 0.25 + (len - x) / 14 : 1);
+        d.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%) scale(${s})`;
+      };
+      put(from * len); draw(from * len);
+      return new Promise((ok) => {
+        let last = 0, t = 0, there = false, head = from * len;
+        const frame = (now) => {
+          // A busy page may drop frames: the signal then runs a little later instead of leaping ahead.
+          if (!map.isConnected) { free(); ok(d); return; }
+          const dt = last ? Math.min(34, now - last) : 0; last = now; t += dt;
+          if (!there) {
+            const k = Math.min(1, t / ms); head = (from + (until - from) * pace(k)) * len; put(head); draw(head);
+            if (k >= 1) { there = true; if (!keep) d.remove(); if (!glow) { free(); ok(d); return; } ok(d); }
+          } else { head += dt * Math.max(0.16, len / ms); draw(head); if (head - long >= cap) { glow.remove(); free(); return; } }
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+    }
+    const touch = (id, tone) => { if (!reduced()) nodes.get(id)?.el.animate([{}, { borderColor: `var(--vf-${tone === "bad" ? "bad" : tone === "hold" ? "hold" : "acc"})`, boxShadow: `0 0 0 3px color-mix(in srgb,var(--vf-${tone === "bad" ? "bad" : tone === "hold" ? "hold" : "acc"}) 13%,transparent)`, offset: 0.3 }, {}], { duration: 820, easing: "ease-in-out" }); };
     // A dot rides one wire; its tag sits still at the wire's middle, clear of the cards.
+    // moving: it is already under way; through: it carries on to another wire, so it does not stop at the card.
     // refuse: the dot stops short, the card shows `refuse` as a chip and the dot falls back.
     // ghost: a faint copy of the earlier good message reaches the card first (a replay).
     // land: called as the dot reaches the card, so a card update shows while it is outlined.
-    function travel(id, { tag = "", tone = "sign", reverse = false, ms = 900, refuse = "", ghost = false, land = null } = {}) {
+    function travel(id, { tag = "", tone = "sign", reverse = false, moving = false, through = false, refuse = "", ghost = false, land = null } = {}) {
       const e = edges.get(id);
       if (!e) return Promise.resolve();
       layout();
@@ -178,52 +323,33 @@
       for (const [, n] of nodes) n.el.classList.remove("vf-ring", "vf-sign", "vf-bad", "vf-hold");
       // The card lights when the dot arrives and stays outlined for a beat; the hop ends when it lets go.
       const arrive = async () => { land?.(); const k = point(to, tone, refuse); if (!refuse) flash(to, tone); await sleep(refuse ? 750 : 380); if (k === pointed) point(null); };
-      const finish = () => e.path.classList.remove("vf-lit", "vf-sign", "vf-bad", "vf-hold");
-      e.path.classList.add("vf-lit", `vf-${tone}`);
-      if (e.hidden || !e.path.getTotalLength) { finish(); return arrive(); }
-      const len = e.path.getTotalLength(), edge = Math.min(9, len / 4);
-      // Short wires get short hops, so a dot never crawls.
-      ms = Math.min(ms, Math.max(420, len * 7));
-      const at = (k) => e.path.getPointAtLength(edge + (len - 2 * edge) * (reverse ? 1 - k : k));
-      const p0 = at(0), p1 = at(1), mid = e.path.getPointAtLength(len / 2), upright = Math.abs(p1.y - p0.y) > Math.abs(p1.x - p0.x);
+      if (e.hidden || !e.path.getTotalLength) return arrive();
+      const len = e.path.getTotalLength(), at = (k) => e.path.getPointAtLength(len * (reverse ? 1 - k : k));
+      const p0 = at(0), p1 = at(1), mid = e.path.getPointAtLength(len / 2), elbow = e.path.getAttribute("d").includes("Q"), upright = !elbow && Math.abs(p1.y - p0.y) > Math.abs(p1.x - p0.x);
       // A replay first shows the earlier good copy, then its own tag.
-      const label = tag ? Object.assign(document.createElement("span"), { className: `vf-tag vf-${ghost ? "sign" : tone}${upright ? " vf-v" : ""}`, textContent: ghost ? "copy" : tag }) : null;
-      if (label) { label.setAttribute("aria-hidden", "true"); label.style.left = `${mid.x}px`; label.style.top = `${mid.y}px`; map.appendChild(label); }
-      const cleanup = () => { finish(); label?.remove(); };
+      const label = tag ? Object.assign(document.createElement("span"), { className: `vf-tag vf-${ghost ? "sign" : tone}${upright ? " vf-v" : elbow ? " vf-on" : ""}`, textContent: ghost ? "copy" : tag }) : null;
+      if (label) { label.setAttribute("aria-hidden", "true"); label.style.left = `${mid.x}px`; map.appendChild(label);
+        // It rides above the cards when the gap between them is too narrow to show the signal beside it.
+        const tight = e.gap != null && el.clientWidth > 620 && label.offsetWidth + 40 > e.gap;
+        label.classList.toggle("vf-on", elbow || (e.gap != null && !tight)); label.style.top = `${tight ? e.top : mid.y}px`; }
+      const cleanup = () => { if (!label) return; if (reduced()) label.remove(); else label.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }).onfinish = () => label.remove(); };
       // Reduced motion: no moving dot, but the wire, its tag and the card it reaches stay lit long enough to read.
-      if (reduced()) { if (label && ghost) { label.textContent = tag; label.className = `vf-tag vf-${tone}${upright ? " vf-v" : ""}`; } land?.(); const k = point(to, tone, refuse); return sleep(refuse ? 1100 : 800).then(() => { cleanup(); if (k === pointed) point(null); }); }
-      const dot = (cls) => {
-        const d = Object.assign(document.createElement("span"), { className: `vf-pkt ${cls}` });
-        d.setAttribute("aria-hidden", "true");
-        // Placed on its wire before it shows, so it never flashes in the corner.
-        d.style.transform = `translate(${p0.x}px,${p0.y}px) translate(-50%,-50%)`;
-        map.appendChild(d);
-        return d;
-      };
-      const ease = (k) => k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      const run = (d, from, until, dur) => new Promise((ok) => {
-        const t0 = performance.now();
-        const frame = (t) => {
-          const k = Math.min(1, (t - t0) / dur), p = at(from + (until - from) * ease(k));
-          d.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`;
-          if (k < 1) requestAnimationFrame(frame); else ok();
-        };
-        requestAnimationFrame(frame);
+      if (reduced()) { const lit = light(e, tone, true); if (label && ghost) { label.textContent = tag; label.className = `vf-tag vf-${tone}${upright ? " vf-v" : elbow ? " vf-on" : ""}`; } land?.(); const k = point(to, tone, refuse); return sleep(refuse ? 1100 : 800).then(() => { lit(); cleanup(); if (k === pointed) point(null); }); }
+      if (!refuse) return ride(e, { tone, reverse, soft: [!moving, !through] }).then(() => {
+        cleanup();
+        if (!through) return arrive();
+        // On its way further: the card glows as the signal passes, and the next wire picks it up without a stop.
+        land?.(); touch(to, tone); return sleep(CROSS);
       });
-      const pkt = dot(`vf-${tone}`);
-      if (!refuse) { pkt.remove(); const p = dot(`vf-${tone}`); return run(p, 0, 1, ms).then(() => { p.remove(); cleanup(); return arrive(); }); }
-      pkt.remove();
       // Replay: the earlier good copy arrives and the card holds a green outline, then the tag turns red for the replay.
       const first = ghost ? (async () => {
-        e.path.classList.replace("vf-bad", "vf-sign");
-        const g = dot("vf-sign"); await run(g, 0, 1, ms * 0.75); g.remove();
+        await ride(e, { tone: "sign", reverse });
         const k = point(to, "sign"); flash(to, "sign"); await sleep(400); if (k === pointed) point(null);
-        if (label) { label.textContent = tag; label.className = `vf-tag vf-${tone}${upright ? " vf-v" : ""}`; }
-        e.path.classList.replace("vf-sign", `vf-${tone}`);
+        if (label) { label.textContent = tag; label.className = `vf-tag vf-${tone}${upright ? " vf-v" : elbow ? " vf-on" : ""}`; }
       })() : Promise.resolve();
       // The refused dot stops well short, pauses so the gap reads, then falls back and fades.
-      return first.then(() => { const p = dot(`vf-${tone}`); return run(p, 0, 0.75, ms * 0.75).then(() => p); })
-        .then((p) => { const done = arrive(); return sleep(260).then(() => { p.classList.add("vf-drop"); return Promise.all([done, run(p, 0.75, 0.35, 420)]); }).then(() => p.remove()); })
+      return first.then(() => ride(e, { tone, reverse, until: 0.75, keep: true, soft: [!moving, true] }))
+        .then((p) => { const done = arrive(); return sleep(260).then(() => { p.classList.add("vf-drop"); return Promise.all([done, ride(e, { tone, reverse, from: 0.75, until: 0.35, dot: p, tail: false })]); }); })
         .then(() => cleanup());
     }
     function flash(id, tone = "sign") {
@@ -236,18 +362,43 @@
     }
     function node(id, patch) { const n = nodes.get(id); if (!n) return; Object.assign(n.spec, patch); paintNode(id); paintLegend(); requestAnimationFrame(layout); }
     function step(id, s) {
-      const prev = rows.get(id);
-      const next = { ...(prev?.s ?? {}), ...s };
-      if (prev) paintRow(prev.li, next);
-      else { const li = stepRow(id, next); log.appendChild(li); rows.set(id, { li, s: next }); return; }
-      prev.s = next;
+      const prev = rows.get(id), next = { ...(prev?.s ?? {}), ...s };
+      if (prev) (rail ? paintRail : paintRow)(prev.li, next);
+      else { const li = rail ? railRow(id, next, open) : stepRow(id, next); log.appendChild(li); rows.set(id, { li, s: next }); }
+      if (prev) prev.s = next;
+      if (!rail) return;
+      if (s.state && s.state !== "wait" && s.state !== "skip") open(id);
+      progress();
     }
-    // While a run plays the map stays in view (sticky, compact on phones) and the legend holds still.
-    // While a run plays the map stays in view (sticky, compact on phones, eased by CSS) and the legend holds still.
-    function live(on) { frozen = Boolean(on); el.classList.toggle("vf-live", frozen); if (!frozen) paintLegend(); requestAnimationFrame(layout); }
+    // Opens one row and closes the rest; a tall list scrolls inside the rail, never the page.
+    function open(id) {
+      for (const [k, r] of rows) {
+        const on = k === id;
+        r.li.dataset.open = on;
+        r.li.querySelector(".vf-t").setAttribute("aria-expanded", String(on && Boolean(r.s.detail)));
+      }
+      const li = rows.get(id)?.li;
+      if (!li || !el.classList.contains("vf-beside")) return;
+      const want = li.offsetTop - log.offsetTop + 96 - log.clientHeight;
+      if (want > log.scrollTop) log.scrollTo({ top: want, behavior: reduced() ? "instant" : "smooth" });
+      else if (li.offsetTop - log.offsetTop < log.scrollTop) log.scrollTo({ top: li.offsetTop - log.offsetTop, behavior: reduced() ? "instant" : "smooth" });
+    }
+    function progress() {
+      const list = [...rows.values()], done = list.filter((r) => !["wait", "run", undefined].includes(r.s.state)).length, i = list.findIndex((r) => r.s.state === "run");
+      rail.querySelector(".vf-bar i").style.scale = `${list.length ? done / list.length : 0} 1`;
+      if (i >= 0) say("", `Step ${i + 1} of ${list.length}`);
+    }
+    function say(kind, text) {
+      if (!rail) return;
+      const c = rail.querySelector(".vf-count");
+      if (c.textContent !== text) c.textContent = text;
+      rail.dataset.end = kind;
+    }
+    // While a run plays the map takes its compact form on a phone and the legend holds still.
+    function live(on) { frozen = Boolean(on); el.classList.toggle("vf-live", frozen); if (!frozen) paintLegend(); arrange(); requestAnimationFrame(layout); }
     function clear() { log.innerHTML = ""; rows.clear(); for (const [, n] of nodes) n.el.classList.remove("vf-ring"); }
-    function destroy() { ro?.disconnect(); el.innerHTML = ""; el.classList.remove("vf"); }
-    return { node, travel, flash, point, step, clear, destroy, layout, live, el };
+    function destroy() { ro?.disconnect(); el.innerHTML = ""; el.classList.remove("vf", "vf-railed", "vf-beside", "vf-dock", "vf-live"); }
+    return Object.assign(api, { node, travel, flash, point, step, clear, destroy, layout, live, morph, rail: showRail, railOn: () => railOn, say, el, names, pick, relayout: () => { arrange(); layout(); } });
   }
 
   // A gateway doctor check ({ id, title, status, detail, fix: { text, command, env, docs } }) as a step row.

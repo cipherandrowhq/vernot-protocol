@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "为每通语音智能体通话留下签名记录:Vapi、Retell、Deepgram 和 ElevenLabs",
  "seoTitle": "语音智能体签名记录:Vapi、Retell、Deepgram、ElevenLabs | VERNOT",
  "description": "包装语音智能体的工具,每通电话得到一条签名的哈希链轨迹。支持 Vapi、Retell、Deepgram Voice Agent 和 ElevenLabs Agents。",
@@ -21,7 +21,7 @@
   ],
   [
    "它能拦截或批准某次调用吗?",
-   "开源套件不能。它只有一个钩子 beforeTool,在调用被签名之后、工具运行之前执行。如果你的代码在这里抛出异常,工具不会运行,该错误会作为结果被签名。挂起和审批属于付费网关。"
+   "开源套件不能。它只有一个钩子 beforeTool,在调用被签名之后、工具运行之前执行。如果你的代码在这里抛出异常,工具不会运行,该错误会作为结果被签名。挂起和审批属于网关。"
   ]
  ]
 }

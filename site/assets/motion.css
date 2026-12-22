@@ -21,3 +21,14 @@
 @keyframes btn-spin{to{transform:rotate(360deg)}}
 /* Reduced motion: the label stays, with a small still ring at its cap height beside it. */
 @media(prefers-reduced-motion:reduce){#signup button[type=submit]:disabled{color:var(--on-accent,#fff)!important;display:inline-flex;align-items:center;justify-content:center;gap:.5em}#signup button[type=submit]:disabled::after{position:static;inset:auto;margin:0;width:.72em;height:.72em;border-width:2px;border-right-color:var(--on-accent,#fff);opacity:.55;flex:none}}
+
+/* Tabs and segmented switches (assets/motion.js): a highlight that glides to the chosen tab, panels that ease in. 150 to 260 ms, ease-out.
+   Same numbers as the dashboard's tab changes. The script adds .tab-glide only when the visitor allows motion. */
+@media(prefers-reduced-motion:no-preference){
+.tab-glide{position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;transition:left .26s cubic-bezier(.3,.7,.2,1),width .26s cubic-bezier(.3,.7,.2,1),top .26s cubic-bezier(.3,.7,.2,1),height .26s cubic-bezier(.3,.7,.2,1)}
+.tg-on>:is([role=tab],button){position:relative;z-index:1;transition-property:color,opacity,transform!important}
+.tg-on>:is([role=tab],button):is([aria-selected=true],[aria-pressed=true]){background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.tg-measure>:is([role=tab],button){transition:none!important}
+.tp-in{animation:tp-in .22s cubic-bezier(.2,.7,.2,1) both}
+@keyframes tp-in{from{opacity:0;transform:translateY(6px)}}
+}

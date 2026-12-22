@@ -18,6 +18,7 @@ import { formatReceiptHeader } from "../src/vernot/receipts/receiptHeader";
 import { Trail, type TrailRecord } from "../src/vernot/trail";
 import { issueGrant, type Caveat, type DelegationGrant } from "../src/vernot/delegation";
 import { acceptanceMessage, ACCEPT_META_KEY } from "../src/vernot/acceptance";
+import { actionTarget, signApproval } from "../src/vernot/approval";
 import { jcs } from "../src/vernot/jcs";
 import { handle, toB64, type KeyInput } from "./adapters/ts.mts";
 
@@ -315,6 +316,62 @@ async function acceptanceCases(): Promise<VectorFile> {
     ] };
 }
 
+async function quorumCases(): Promise<VectorFile> {
+  const agent = await createIdentity({ seed: seed(0x71) });
+  const jane = await createIdentity({ seed: seed(0x72) });
+  const omar = await createIdentity({ seed: seed(0x73) });
+  const lee = await createIdentity({ seed: seed(0x74) });
+  const outsider = await createIdentity({ seed: seed(0x75) });
+  const phone = await createIdentity({ seed: seed(0x76) });   // Jane's second key, under her grant
+  const laptop = await createIdentity({ seed: seed(0x77) });  // Jane's third key, under her grant
+  const keys = [agent, jane, omar, lee, outsider, phone, laptop].map((k) => keyInput(k));
+  const now = () => Date.parse(T0);
+  const action = "mcp:tool:wire_transfer";
+  const target = actionTarget(action, { amount: 9000, currency: "USD" });
+  const sign = (who: VernotIdentity, p: Partial<Parameters<typeof signApproval>[1]> = {}) =>
+    signApproval(who, { agent: agent.keyId, action, target, ttlMs: 900_000, now, ...p });
+  const grantTo = async (k: VernotIdentity) => [await issueGrant(jane, { subject: k.keyId, scope: [`approve:${action}`], ttlMs: 900_000, now })];
+  const viaPhone = await sign(phone, { chain: await grantTo(phone) }), viaLaptop = await sign(laptop, { chain: await grantTo(laptop) });
+  // One key that holds grants from two people, and a chain that passes a grant on to a second key.
+  const allow = [`approve:${action}`];
+  const from = (who: VernotIdentity, k: VernotIdentity) => issueGrant(who, { subject: k.keyId, scope: allow, ttlMs: 900_000, now });
+  const omarAsJane = await sign(omar, { chain: [await from(jane, omar)] });
+  const bothAs = async (who: VernotIdentity) => sign(outsider, { chain: [await from(who, outsider)] });
+  const toOmar = await from(jane, omar);
+  const phoneViaOmar = await sign(phone, { chain: [toOmar, await issueGrant(omar, { subject: phone.keyId, scope: allow, ttlMs: 600_000, now, parent: toOmar })], ttlMs: 600_000 });
+  const [j, o, denied] = [await sign(jane), await sign(omar), await sign(lee, { decision: "denied" })];
+  const of = [jane.keyId, omar.keyId, lee.keyId];
+  const c = (id: string, description: string, approvals: unknown[], expect: unknown, extra: Record<string, unknown> = {}): Case =>
+    ({ id, description, spec: "12.10", input: { keys, approvals, rule: { n: 2, of }, expect: { agent: agent.keyId, action, target }, at: at(60_000), ...extra }, expect });
+  const met = (...who: VernotIdentity[]) => ({ ok: true, approvers: who.map((w) => w.keyId).sort() });
+  const short = (have: number, need = 2) => ({ ok: false, reason: "quorum_not_met", have, need });
+  return { op: "approval_quorum.check", area: "approvals", level: "recommended",
+    note: "Whether enough different people out of a named set approved one action (spec 12.10, several approvers). `reason` is the verifier's own result, not a Section 14 code.", cases: [
+      c("two-of-three", "Two people out of three approved", [j, o], met(jane, omar)),
+      c("one-short", "Only one approved", [j], short(1)),
+      c("none", "No approvals at all", [], short(0)),
+      c("same-person-twice", "The same person signed two approvals", [j, await sign(jane)], short(1)),
+      c("one-person-two-keys", "Two keys that both hold Jane's grant are one person", [viaPhone, viaLaptop], short(1)),
+      c("grant-counts-for-person", "A key under Jane's grant counts as Jane", [viaPhone, o], met(jane, omar)),
+      c("one-key-two-people", "Omar signs for himself and again with Jane's grant: one key is one person", [o, omarAsJane], short(1)),
+      c("one-helper-two-grants", "One key holds grants from Jane and from Omar: it is one person", [await bothAs(jane), await bothAs(omar)], short(1)),
+      c("grant-passed-on", "Omar passes Jane's grant to a second key and signs with both", [phoneViaOmar, o], short(1)),
+      c("own-approvals-first", "Jane and Omar both signed; Omar's extra approval under Jane's grant takes nothing away", [omarAsJane, o, j], met(jane, omar)),
+      c("denied", "One trusted denial fails it, though two approved", [j, o, denied], { ok: false, reason: "quorum_denied", denied_by: lee.keyId }),
+      c("outsider", "An approver outside the set is not counted", [j, await sign(outsider)], short(1)),
+      c("outsider-denies", "A denial from outside the set changes nothing", [j, o, await sign(outsider, { decision: "denied" })], met(jane, omar)),
+      c("other-target", "An approval of other arguments is not counted", [j, await sign(omar, { target: actionTarget(action, { amount: 1, currency: "USD" }) })], short(1)),
+      c("other-agent", "An approval for another agent is not counted", [j, await sign(omar, { agent: outsider.keyId })], short(1)),
+      c("expired", "An approval that ran out is not counted", [j, await sign(omar, { ttlMs: 30_000 })], short(1)),
+      c("edited", "An approval edited after signing is not counted", [j, { ...o, method: "passkey" }], short(1)),
+      c("denial-turned-approval", "A denial with its decision changed is not counted", [j, { ...denied, decision: "approved" }], short(1)),
+      c("not-an-approval", "Values that are not approvals are not counted", [j, null, "yes", { ok: true }], short(1)),
+      c("rule-too-high", "The rule asks for more people than it names", [j, o], { ok: false, reason: "quorum_rule_invalid" }, { rule: { n: 4, of } }),
+      c("rule-repeats", "The rule names a person twice", [j, o], { ok: false, reason: "quorum_rule_invalid" }, { rule: { n: 2, of: [jane.keyId, jane.keyId, omar.keyId] } }),
+      c("no-target", "The verifier does not say what was approved", [j, o], { ok: false, reason: "quorum_target_missing" }, { expect: { agent: agent.keyId, action } }),
+    ] };
+}
+
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const fileName = (f: VectorFile) => `${f.op.replace(/\./g, "-")}.json`;
 
@@ -331,7 +388,7 @@ async function main() {
     }
     if (JSON.stringify(suite.spec_error_codes) !== JSON.stringify(codes)) throw new Error("spec Section 14 changed since the vectors were made (regenerate)");
   } else {
-    const fresh = async () => [await verifyCases(), ...merkleCases(), checkpointCases(), headerCases(), await trailCases(), await delegationCases(), await acceptanceCases()];
+    const fresh = async () => [await verifyCases(), ...merkleCases(), checkpointCases(), headerCases(), await trailCases(), await delegationCases(), await acceptanceCases(), await quorumCases()];
     files = await fresh();
     if (ONLY) {
       const suite = JSON.parse(readFileSync(suitePath, "utf8"));

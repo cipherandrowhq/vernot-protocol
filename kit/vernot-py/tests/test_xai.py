@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Grok on the xAI API: the real openai client (sync and async) over a mocked HTTP transport."""
+import asyncio
 import json
 
 import httpx
@@ -170,3 +171,25 @@ def test_async_handler_in_sync_runner_is_signed_as_an_error_not_left_unawaited()
     msg = {"tool_calls": [{"id": "a", "type": "function", "function": {"name": "h", "arguments": "{}"}}]}
     out = run_grok_tool_calls(trail, msg, {"h": h})
     assert "use arun_grok_tool_calls" in out[0]["content"]
+
+
+async def test_voice_still_asks_for_the_answer_when_response_done_arrives_while_the_tool_runs():
+    trail, finish, sent = Trail(json_v()), asyncio.Event(), []
+
+    async def lookup(_):
+        await finish.wait()
+        return 120
+
+    voice = VernotGrokVoice(trail, {"lookup": lookup})
+
+    async def on_message(event):
+        sent.extend(await voice.ahandle(event))
+
+    call = asyncio.create_task(on_message({"type": "response.function_call_arguments.done", "name": "lookup", "call_id": "v1", "arguments": "{}"}))
+    await asyncio.sleep(0.05)
+    done = asyncio.create_task(on_message({"type": "response.done"}))
+    await asyncio.sleep(0.05)
+    assert sent == []
+    finish.set()
+    await asyncio.gather(call, done)
+    assert [e["type"] for e in sent] == ["conversation.item.create", "response.create"]

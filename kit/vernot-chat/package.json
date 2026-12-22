@@ -1,0 +1,64 @@
+{
+  "name": "@vernotprotocol/chat",
+  "version": "0.1.0",
+  "description": "A customer says your support chatbot promised a refund. Signs each turn, what the agent was given before it answered, and what it said, into a redactable, tamper-evident trail. Vercel AI SDK middleware.",
+  "keywords": [
+    "chatbot",
+    "support-agent",
+    "vercel-ai-sdk",
+    "audit-trail",
+    "conversation-record",
+    "redaction",
+    "tamper-evident",
+    "post-quantum",
+    "ml-dsa",
+    "ai-agents"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/blog/signed-chat-agent-conversations-customer-support.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-chat"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.7.0",
+    "@noble/hashes": "2.4.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

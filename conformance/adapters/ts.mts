@@ -15,6 +15,7 @@ import { verifyTrail, type TrailRecord } from "../../src/vernot/trail";
 import { verifyDelegation, MemoryGrantLedger, type DelegatedAction, type DelegationGrant } from "../../src/vernot/delegation";
 import { staticGrantStatus } from "../../src/vernot/grantRevocation";
 import { checkAcceptance } from "../../src/vernot/acceptance";
+import { checkApprovalQuorum } from "../../src/vernot/approvalQuorum";
 import type { VernotJ } from "../../src/vernot/core";
 
 export const b64 = (s: string): Uint8Array => Uint8Array.from(Buffer.from(s, "base64"));
@@ -111,6 +112,8 @@ export async function handle(op: string, input: any): Promise<unknown> {
       const r = await checkAcceptance(input.reply as VernotJ, input.original, input.expect ?? {});
       return r.ok ? { ok: true, decision: r.acceptance.decision } : { ok: false, error: r.reason };
     }
+    case "approval_quorum.check":
+      return checkApprovalQuorum(input.approvals, input.rule, { resolver: new StaticKeyResolver(input.keys.map(keyRecord)), expect: input.expect, at: Date.parse(input.at) });
     default:
       return undefined;
   }

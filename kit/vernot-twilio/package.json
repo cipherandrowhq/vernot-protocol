@@ -1,0 +1,70 @@
+{
+  "name": "@vernotprotocol/twilio",
+  "version": "0.1.0",
+  "description": "A caller says your Twilio voice agent never asked them to confirm. Signs each tool call, result and caller approval of a ConversationRelay call into a tamper-evident, post-quantum trail.",
+  "keywords": [
+    "twilio",
+    "conversationrelay",
+    "voice-agent",
+    "audit-trail",
+    "call-record",
+    "tamper-evident",
+    "post-quantum",
+    "ml-dsa",
+    "ai-agents"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/quickstart-voice.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-twilio"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.7.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "twilio-agent-connect": "2.7.0"
+  },
+  "peerDependencies": {
+    "twilio-agent-connect": ">=2.4.0"
+  },
+  "peerDependenciesMeta": {
+    "twilio-agent-connect": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

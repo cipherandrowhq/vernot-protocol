@@ -140,8 +140,9 @@ def test_verify_anchor_rules():
 
 
 def _ts_only_lines_out(text):
-    # `vernot link` (receipt links on VERNOT Cloud) and `vernot registry` (run your own key registry) are in the TypeScript command only.
-    return "\n".join(l for l in text.split("\n") if not l.startswith(("  vernot link", "  vernot registry")))
+    # `vernot link` (receipt links on VERNOT Cloud) and `vernot registry` (run your own key registry) are in the TypeScript command only,
+    # and so are `vernot pack` (making a proof package), `vernot anchor` (making a file anchor) and `vernot exports` for now (PARITY.md).
+    return "\n".join(l for l in text.split("\n") if not l.startswith(("  vernot link", "  vernot registry", "  vernot pack", "  vernot anchor", "  vernot exports")))
 
 
 @pytest.fixture(scope="module")

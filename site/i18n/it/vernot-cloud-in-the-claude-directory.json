@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud è nella directory di Claude",
+  "seoTitle": "VERNOT Cloud nella directory di Claude: verificare da Claude i messaggi firmati degli agenti | VERNOT",
+  "description": "Aggiungete VERNOT Cloud a Claude dalla directory di Claude. Sette strumenti di sola lettura verificano messaggi firmati, chiavi degli agenti, registro, ricevute e utilizzo.",
+  "summary": "Aggiungete il connettore VERNOT a Claude in pochi clic e chiedetegli di verificare messaggi firmati e di leggere il vostro account. Legge soltanto.",
+  "tldr": "<p>VERNOT Cloud ha ora una scheda nella directory di Claude. Aggiungetelo, accedete con il vostro account VERNOT Cloud e Claude potrà verificare se un messaggio firmato da un agente è autentico, cercare una chiave di agente o una voce del registro e leggere i link delle ricevute, l’utilizzo e l’attività dell’account. Oggi legge soltanto. VERNOT Cloud è in accesso anticipato, aperto ora su richiesta.</p>",
+  "body": "\n<h2>Che cosa potete chiedere a Claude</h2>\n<p>Una volta collegato, potete chiedere con parole semplici. Claude sceglie lo strumento giusto, legge VERNOT Cloud e vi riferisce il risultato.</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Strumento</th><th scope=\"col\">Che cosa legge</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>Verifica un messaggio firmato rispetto al registro delle chiavi: valido o no, quale chiave l’ha firmato, se quella chiave è attiva</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>Il record pubblico di una chiave di agente: algoritmo, ID dell’agente, stato, date di validità</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>Il registro pubblico, per nome, sito web o descrizione</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>La voce del registro pubblico di una organizzazione e lo stato del badge</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>Le vostre ricevute, il piano, il limite mensile e l’addebito finora</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>I link alle ricevute condivisi con i partner, la loro scadenza e le conferme di lettura (mai le chiavi dei link)</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>Il registro di audit del vostro account: accessi, chiavi, agenti, cambi di piano</td></tr>\n</tbody></table></div>\n<p>Ad esempio: «Questo messaggio firmato è autentico?», «Quante ricevute abbiamo usato questo mese?» oppure «Chi ha effettuato l’accesso al nostro account VERNOT questa settimana?»</p>\n\n<h2>Come aggiungerlo</h2>\n<ol>\n<li>Aprite <a href=\"https://claude.ai/directory/vernot-cloud\">VERNOT Cloud nella directory di Claude</a> e scegliete Add.</li>\n<li>Claude apre l’accesso a VERNOT Cloud. Accedete, controllate il nome dell’app e dove vi riporta, poi approvate.</li>\n<li>Fate a Claude una domanda su un messaggio firmato o sul vostro account.</li>\n</ol>\n<p>Preferite aggiungerlo a mano, o usate Claude Code? L’indirizzo del server è <code>https://api.vernot.dev/mcp</code> e i passaggi sono su <a href=\"/claude.html\">VERNOT in Claude</a>.</p>\n\n<h2>Che cosa è progettato per fare, e che cosa no</h2>\n<ul>\n<li><b>Legge soltanto.</b> Ogni strumento è contrassegnato come di sola lettura. Non può timbrare, creare o revocare chiavi, invitare persone né modificare limiti o fatturazione.</li>\n<li><b>Il controllo resta a voi.</b> L’accesso usa OAuth con PKCE. I token di accesso durano un’ora. Collegare o scollegare un’app invia un avviso di sicurezza al vostro team e viene registrato nel vostro registro di audit.</li>\n<li><b>Un controllo valido non è un permesso.</b> La verifica di un messaggio non copre freschezza né replay, quindi un esito valido non autorizza mai da solo un’azione. L’agente che riceve un messaggio lo verifica con l’SDK prima di agire.</li>\n</ul>\n\n<h2>Che cosa verrà dopo</h2>\n<p>Stiamo lavorando a strumenti di timbratura su adesione volontaria, così Claude potrebbe inviare a VERNOT Cloud un messaggio già firmato per ottenere una ricevuta. Non sono attivi e oggi non fanno parte della scheda nella directory. Quando saranno disponibili, resteranno disattivati a meno che non spuntiate una casella al momento di approvare l’app.</p>\n<p class=\"small\">VERNOT non è ancora alla versione 1.0 e ha avuto solo una revisione interna, nessun audit esterno finora.</p>",
+  "faq": [
+    [
+      "Dove lo trovo?",
+      "Nella directory di Claude, su claude.ai/directory/vernot-cloud. Potete anche aggiungere il server a mano come connettore personalizzato: https://api.vernot.dev/mcp."
+    ],
+    [
+      "Serve un account VERNOT Cloud?",
+      "Sì. Claude vi porta all’accesso a VERNOT Cloud e un proprietario o amministratore approva l’app. VERNOT Cloud è in accesso anticipato, aperto ora su richiesta."
+    ],
+    [
+      "Claude può modificare qualcosa nel mio account?",
+      "No. Tutti e sette gli strumenti leggono soltanto e ciascuno è contrassegnato come di sola lettura per Claude. Il connettore non può timbrare, creare o revocare chiavi, invitare persone né modificare la fatturazione. Gli strumenti di timbratura sono pianificati per più avanti e non fanno parte di questa scheda."
+    ],
+    [
+      "Vede le mie chiavi private?",
+      "No. Non vede mai le vostre chiavi API né le chiavi segrete di firma."
+    ],
+    [
+      "Come lo rimuovo?",
+      "Nella dashboard VERNOT aprite API keys, poi Connected apps, e scegliete Disconnect. Claude perde l’accesso subito. Potete anche rimuovere il connettore nelle impostazioni di Claude."
+    ]
+  ]
+}

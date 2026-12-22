@@ -109,8 +109,20 @@ server's env and the Cloud tools appear. Four get an agent's user onto VERNOT Cl
   email and confirm and pay in the dashboard. An agent never accepts terms or pays.
 - `vernot_cloud_upgrade_status`: what the owners did with it.
 
+Two register this machine's signing key, so its messages can be stamped. No person is needed: the API key must have
+the keys permission.
+
+- `vernot_key_register`: sends the public key and a signed proof. `custody` says where the key is held (a KMS, an HSM,
+  a phone's secure chip or a TPM). Without the maker's proof it is recorded as your own statement; with one it is checked.
+- `vernot_key_custody_challenge`: the 32 bytes to give the phone or TPM before you register.
+
+One checks anyone's key, and needs no API key:
+
+- `vernot_key_custody_check`: where a key is held, whether the maker's proof was checked, and whether the public log
+  holds that check. The registry's signature and the log's proof are verified on your machine.
+
 The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no tool takes or returns
-one. The same steps as commands: `npx @vernotprotocol/mcp cloud signup|prices|upgrade|status|withdraw`.
+one. The same steps as commands: `npx @vernotprotocol/mcp cloud signup|register|challenge|custody|prices|upgrade|status|withdraw`.
 
 ## Optional: receipt links
 
@@ -127,6 +139,38 @@ The same opt in (`VERNOT_CLOUD=1` or `VERNOT_API_KEY`) also lists three tools so
 The partner opens the url on vernot.dev, checks their own copy in the browser and can click Acknowledge. That is free
 and needs no account. The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no
 tool takes or returns one.
+
+## Optional: proof packages
+
+The same opt in lists two tools for a dispute, so an agent can put the evidence together without a person:
+
+- `vernot_proof_package_make`: asks VERNOT Cloud for the receipts you name (or a date range), the keys and the outside
+  timestamps, adds the signed messages and files from folders you point it at, and writes one zip with a plain-English
+  cover page. Your messages and files stay on your machine. A receipt with no message beside it shows as a fingerprint
+  only.
+- `vernot_proof_package_check`: checks such a zip and says what it shows. It also takes an audit pack from the
+  dashboard, or the folder where scheduled audit exports arrive.
+
+The other side needs no account: they run
+`npx -p @vernotprotocol/sdk vernot verify-pack package.zip`.
+
+Two more date any file from this machine, with no VERNOT account:
+
+- `vernot_file_anchor_make`: sends only the file's SHA-256 to public time-stamp authorities and to OpenTimestamps
+  (Bitcoin), and writes `<file>.anchor.json` next to it. Call it again with `finish: true` some hours later for the
+  finished Bitcoin proof.
+- `vernot_file_anchor_check`: checks a file against its record, offline, and says when it existed.
+
+The date shows the file existed by then. It does not show who made it. The same from a terminal:
+`npx -p @vernotprotocol/sdk vernot anchor report.pdf`.
+
+## Optional: scheduled audit exports (Enterprise)
+
+The same opt in lists two more tools:
+
+- `vernot_audit_exports_status`: how often exports go, where, whether the last one worked and what is next.
+- `vernot_audit_export_send`: sends past days once, to the destination an owner or admin set in the dashboard. An agent
+  cannot choose or change where exports go.
 
 ## Limits today
 

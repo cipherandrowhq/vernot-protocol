@@ -6,6 +6,8 @@ Only `vernot stamp` (to send the stamp) and `vernot snapshot pull` use the netwo
     vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
     vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
     vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
+    vernot verify-pack <proof package, audit pack or folder of scheduled exports> [--trust <trust.json>] [--max-age 24h] [--manifest-sha256 <hex>] [--ignore-cover] [--json]
+    vernot verify-anchor <file> [--anchor <file.anchor.json>] [--tsa-cert <cert.pem>] [--min-tsa 2] [--ots-out <file.ots>] [--json]
     vernot snapshot pull --trust <trust.json> [--signer <key_id>]... [--out <snapshot.json>]
     vernot hooks ...
 
@@ -38,6 +40,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Union
 
+from ._http import with_user_agent
 from .witness import parse_witness_key
 from .stamp_policy import parse_rules
 from .offline_verify import Anchors, TrustError, WireIndex, format_line, load_anchors, load_trust, parse_max_age, verify_folder, verify_one
@@ -47,6 +50,8 @@ USAGE = """usage:
   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--policy <rules.json>] [--json]
+  vernot verify-pack <proof package, audit pack or folder of scheduled exports> [--trust <trust.json>] [--max-age 24h] [--manifest-sha256 <hex>] [--ignore-cover] [--json]
+  vernot verify-anchor <file> [--anchor <file.anchor.json>] [--tsa-cert <cert.pem>] [--min-tsa 2] [--ots-out <file.ots>] [--json]
   vernot snapshot pull --trust <trust.json> [--signer <key_id>]... [--out <snapshot.json>]"""
 
 DEFAULT_API_URL = "https://api.vernot.dev"
@@ -68,16 +73,16 @@ class CliDeps:
 
 
 def _default_fetch(url: str, headers: dict) -> "tuple[int, bytes]":
-    req = urllib.request.Request(url, headers=headers, method="GET")
+    req = urllib.request.Request(url, headers=with_user_agent(headers), method="GET")
     try:
         with urllib.request.urlopen(req, timeout=30) as res:
             return res.status, res.read()
     except urllib.error.HTTPError as x:
         return x.code, x.read()
 
-_VALUE_FLAGS = {"trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy"}
+_VALUE_FLAGS = {"trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "manifest-sha256", "anchor", "tsa-cert", "min-tsa", "ots-out"}
 _REPEAT_FLAGS = {"require-witness", "signer"}
-_BOOL_FLAGS = {"json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing"}
+_BOOL_FLAGS = {"json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing", "ignore-cover"}
 _RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "policy", "json", "require-anchor", "warn-missing-wires", "help"]
 # Options each command takes; any other is refused as unknown.
 _ALLOWED = {
@@ -85,6 +90,8 @@ _ALLOWED = {
     "record": ["files", "trust", "require-stamped", "allow-missing", "json", "help"],
     "receipt": _RECEIPT_FLAGS,
     "dir": _RECEIPT_FLAGS,
+    "verify-pack": ["trust", "max-age", "manifest-sha256", "ignore-cover", "json", "help"],
+    "verify-anchor": ["anchor", "tsa-cert", "min-tsa", "ots-out", "json", "help"],
     "pull": ["trust", "signer", "out", "help"],
 }
 Flags = dict[str, Union[str, bool]]
@@ -146,21 +153,28 @@ def main(argv: list[str], out: Optional[Callable[[str], None]] = None, err: Opti
         e(f"{p}\n{USAGE}")
         return 2
     pos, flags, wkeys, signers = p
+    if flags.get("help"):
+        o(USAGE)
+        return 0
     cmd, what, target = (pos + [None, None, None])[:3]
-    which = "stamp" if cmd == "stamp" else what if cmd == "verify" else "pull" if cmd == "snapshot" and what == "pull" else None
+    which = cmd if cmd in ("stamp", "verify-pack", "verify-anchor") else what if cmd == "verify" else "pull" if cmd == "snapshot" and what == "pull" else None
     used = [*flags, *(["require-witness"] if wkeys else []), *(["signer"] if signers else [])]
     bad = next((f for f in used if f not in _ALLOWED[which]), None) if which in _ALLOWED else None
     if bad:
-        label = "stamp" if which == "stamp" else "snapshot pull" if which == "pull" else f"verify {which}"
+        label = which if which in ("stamp", "verify-pack", "verify-anchor") else "snapshot pull" if which == "pull" else f"verify {which}"
         e(f"unknown option --{bad} for {label}\n{USAGE}")
         return 2
-    if which == "pull" and not flags.get("help"):
+    if which == "pull":
         return snapshot_pull_command(pos[2:], flags, signers, o, e, d)
-    if cmd == "stamp" and not flags.get("help"):
+    if cmd == "stamp":
         return stamp_command(pos[1:], flags, o, e, d)
-    if cmd == "verify" and what == "record" and not flags.get("help"):
+    if cmd == "verify-pack":
+        return verify_pack_command(pos[1:], flags, o, e)
+    if cmd == "verify-anchor":
+        return verify_anchor_command(pos[1:], flags, o, e)
+    if cmd == "verify" and what == "record":
         return verify_record_command(pos[2:], flags, o, e)
-    if flags.get("help") or cmd != "verify" or what not in ("receipt", "dir") or not target:
+    if cmd != "verify" or what not in ("receipt", "dir") or not target:
         e(USAGE)
         return 2
     trust_path = flags.get("trust")
@@ -486,6 +500,187 @@ def verify_record_command(pos: list[str], flags: Flags, o: Callable[[str], None]
     return 0 if r.ok else 1
 
 
+def verify_anchor_command(pos: list[str], flags: Flags, o: Callable[[str], None], e: Callable[[str], None]) -> int:
+    """Checks a file against its anchor record, offline: exit 0 ok, 1 a check failed, 2 bad usage or unreadable."""
+    from .file_anchor import FILE_ANCHOR_REASONS, FILE_ANCHOR_SUFFIX, check_digest, read_anchor_record, sha256_file, tsa_pin
+    from .anchor import _unb64
+    from .mldsa_levels import SlhDsaUnavailable
+    o_raw, e_raw, as_json = o, e, flags.get("json") is True
+    o = lambda s: o_raw(clean_text(s, as_json))  # noqa: E731
+    e = lambda s: e_raw(clean_text(s))  # noqa: E731
+    if len(pos) != 1:
+        e("usage: vernot verify-anchor <file> [--anchor <file.anchor.json>] [--tsa-cert <cert.pem>] [--min-tsa 2] [--ots-out <file.ots>] [--json]")
+        return 2
+    least = str(flags.get("min-tsa", "1"))
+    if least not in ("1", "2", "3", "4"):
+        e("--min-tsa must be a whole number from 1 to 4")
+        return 2
+    cert, ots_out = flags.get("tsa-cert"), flags.get("ots-out")
+    try:
+        rec = read_anchor_record(str(flags.get("anchor") or pos[0] + FILE_ANCHOR_SUFFIX))
+        fingerprint, pins = sha256_file(pos[0]), []
+        if isinstance(cert, str):
+            with open(cert, "rb") as f:
+                pins = [tsa_pin(f.read())]
+        v = check_digest(rec, fingerprint, pins=pins, min_tsa=int(least))
+    except (OSError, ValueError, SlhDsaUnavailable) as x:
+        e(f"cannot read: {x}")
+        return 2
+    if v.ok and isinstance(ots_out, str):
+        if rec["ots"] is None:
+            e("this record has no Bitcoin proof to save")
+            return 2
+        try:
+            with open(ots_out, "xb") as f:
+                f.write(_unb64(rec["ots"]))
+        except OSError as x:
+            e(f"cannot write {ots_out}: {x}")
+            return 2
+    if as_json:
+        o(_dump({**v.to_json(), "sha256": fingerprint}))
+        return 0 if v.ok else 1
+    if not v.ok:
+        o(f"FAILED: {FILE_ANCHOR_REASONS[v.reason or 'bad_record']} [{v.reason}]")
+        return 1
+    n = len(v.tokens)
+    o(f"OK: this exact file existed by {v.existed_by}, signed by {n} time-stamp {'authority' if n == 1 else 'authorities'}")
+    if v.bitcoin_state == "in_block":
+        for h, m in v.bitcoin_blocks:
+            o(f"Bitcoin: leads to block {h}, Merkle root {m}")
+        o("Look that block up in any block explorer: the Merkle root must be the same. Or save the proof with --ots-out and use the ots tool.")
+    elif v.bitcoin_state == "pending":
+        o("Bitcoin: sent, not finished yet. Run vernot anchor --finish on the record.")
+    else:
+        o("Bitcoin: no proof in this record.")
+    o("This dates the file. It does not say who made it or that it is true.")
+    return 0
+
+
+def verify_pack_command(pos: list[str], flags: Flags, o: Callable[[str], None], e: Callable[[str], None]) -> int:
+    """Checks a proof package, an audit pack or a folder of audit exports, offline: exit 0 ok, 1 a check failed, 2 bad usage or unreadable."""
+    from .audit_check import _folder_names, audit_kind, verify_audit_pack, verify_export_folder
+    from .proof_package import PACK_REASONS, read_proof_package, verify_proof_package
+    o_raw, e_raw, as_json = o, e, flags.get("json") is True
+    o = lambda s: o_raw(clean_text(s, as_json))  # noqa: E731
+    e = lambda s: e_raw(clean_text(s))  # noqa: E731
+    if len(pos) != 1:
+        e("usage: vernot verify-pack <proof package, audit pack or folder of scheduled exports> [--trust <trust.json>] [--max-age 24h] [--manifest-sha256 <hex>] [--ignore-cover] [--json]")
+        return 2
+    max_age_ms = None
+    if isinstance(flags.get("max-age"), str):
+        max_age_ms = parse_max_age(flags["max-age"])  # type: ignore[arg-type]
+        if max_age_ms is None:
+            e("--max-age must be a positive duration such as 90m, 24h or 7d")
+            return 2
+    only = next((k for k in ("manifest-sha256", "ignore-cover") if k in flags), None)
+    try:
+        trust = _read_json(flags["trust"]) if isinstance(flags.get("trust"), str) else None  # type: ignore[arg-type]
+        if "trust" in flags and not isinstance(trust, dict):
+            raise ValueError("the trust file is not a JSON object")
+        # Exports can be large: list the folder first, and read one part at a time.
+        if os.path.isdir(pos[0]) and audit_kind(_folder_names(pos[0])) == "export":
+            if only:
+                e(f"--{only} is for proof packages, not audit exports")
+                return 2
+            return _export_report(verify_export_folder(pos[0], trust=trust, max_age_ms=max_age_ms), as_json, o, e)
+        files = read_proof_package(pos[0])
+        if audit_kind(files) == "pack":
+            if only:
+                e(f"--{only} is for proof packages, not audit packs")
+                return 2
+            return _audit_report(verify_audit_pack(files, trust=trust, max_age_ms=max_age_ms), as_json, o, e)
+    except (OSError, ValueError) as x:
+        e(f"cannot read: {x}")
+        return 2
+    sealed = flags.get("manifest-sha256")
+    v = verify_proof_package(files, trust=trust, max_age_ms=max_age_ms, expected_manifest_sha256=sealed.lower() if isinstance(sealed, str) else None,
+                             ignore_cover=flags.get("ignore-cover") is True)
+    if as_json:
+        o(_dump(v))
+        return 0 if v["ok"] else 1
+    for w in v["warnings"]:
+        e(f"warning: {w}")
+    if not v["ok"]:
+        o(f"FAILED: {PACK_REASONS.get(v['reason'], v['reason'])}{' (' + v['name'] + ')' if v.get('name') else ''} [{v['reason']}]")
+        for f in v["failures"][:20]:
+            o(f"  {f['name']}: {f['reason']}")
+        return 1
+    r, n = v["receipts"], v["files_matched"]
+    o(f"OK: {r['total']} receipt{'' if r['total'] == 1 else 's'} checked, {r['with_message']} with the signed message, {r['fingerprint_only']} fingerprint only, {r['anchored']} with an outside timestamp")
+    if n:
+        o(f"{n} file{' is' if n == 1 else 's are'} listed in a stamped record")
+    o("The cover pages match the receipts." if v["pages_checked"] else "The cover pages were not checked.")
+    if v["keys_from"] == "package":
+        _keys_used("package", v["key_ids"], o)
+    return 0
+
+
+def _keys_used(what: str, ids: dict[str, list[str]], o: Callable[[str], None]) -> None:
+    o(f"Keys used (from the {what}):")
+    for k in ids["attesters"]:
+        o(f"  attester {k}")
+    for k in ids["logs"]:
+        o(f"  log {k}")
+    o("To check against VERNOT's published keys, save https://api.vernot.dev/api/vernot/trust-keys and pass it with --trust.")
+
+
+def _many(n: Any, w: str) -> str:
+    return f"{n} {w}{'' if n == 1 else 's'}"
+
+
+def _audit_why(r: str) -> str:
+    from .audit_check import AUDIT_REASONS
+    return f"{AUDIT_REASONS[r]} [{r}]" if r in AUDIT_REASONS else r
+
+
+def _audit_end(v: dict[str, Any], o: Callable[[str], None], between: list[str]) -> None:
+    r = v["receipts"]
+    o(f"{_many(r['total'], 'receipt')} checked, {r['anchored']} with an outside timestamp")
+    if r["undated"]:
+        o(f"{r['undated']} in the log with no signed checkpoint from the first day, so the time on {'it' if r['undated'] == 1 else 'them'} is only the service's word")
+    if r["recorded_failures"]:
+        o(f"{_many(r['recorded_failures'], 'receipt')} {'records' if r['recorded_failures'] == 1 else 'record'} a message that failed a check when it was stamped")
+    for line in between:
+        o(line)
+    o("Which receipts belong to the account is what VERNOT Cloud says. summary.pdf is a copy to read; this checked bundle.json, not the PDF.")
+    if v["keys_from"] == "pack":
+        _keys_used("pack", v["key_ids"], o)
+
+
+def _audit_report(v: dict[str, Any], as_json: bool, o: Callable[[str], None], e: Callable[[str], None]) -> int:
+    if as_json:
+        o(_dump(v))
+        return 0 if v["ok"] else 1
+    for w in v["warnings"]:
+        e(f"warning: {w}")
+    if not v["ok"]:
+        o(f"FAILED: {_audit_why(v['reason'])}{' (' + v['name'] + ')' if v.get('name') else ''}")
+        for f in v["failures"][:20]:
+            o(f"  {f['name']}: {f['reason']}")
+        return 1
+    o(f"OK: audit pack for account {v['company_id']}, {v['range']['from']} to {v['range']['to']}")
+    _audit_end(v, o, [] if v["whole"] else ["This is one part. Check the folder that holds every part and the index to see that none is missing."])
+    return 0
+
+
+def _export_report(v: dict[str, Any], as_json: bool, o: Callable[[str], None], e: Callable[[str], None]) -> int:
+    if as_json:
+        o(_dump(v))
+        return 0 if v["ok"] else 1
+    for w in v["warnings"]:
+        e(f"warning: {w}")
+    for x in v["exports"]:
+        o(f"{'ok    ' if x['ok'] else 'FAILED'} {x['from']} to {x['to']}: {_many(x['receipts'], 'receipt')} in {_many(x['parts'], 'file')}")
+    if not v["ok"]:
+        o(f"FAILED: {_audit_why(v['reason'])} ({v['name']})")
+        for f in v["failures"][:20]:
+            o(f"  {f['name']}: {f['reason']}{', ' + f['detail'] if f.get('detail') else ''}")
+        return 1
+    o(f"OK: {_many(len(v['exports']), 'export')} for account {v['company_id']}, every listed file is here and unchanged")
+    _audit_end(v, o, [f"No export here covers {g['from'] if g['from'] == g['to'] else g['from'] + ' to ' + g['to']}" for g in v["gaps"]])
+    return 0
+
+
 def snapshot_pull_command(pos: list[str], flags: Flags, signer_ids: list[str], o: Callable[[str], None], e: Callable[[str], None], deps: CliDeps) -> int:
     from .registry_feed import FEED_CHECKPOINT_MAX_AGE_MS
     usage = "usage: vernot snapshot pull --trust <trust.json> [--signer <key_id>]... [--out <snapshot.json>]"
@@ -561,7 +756,9 @@ def snapshot_pull_command(pos: list[str], flags: Flags, signer_ids: list[str], o
     except OSError as x:
         e(f"cannot write {out_path}: {x}")
         return 2
-    total = sum(len(pg["entries"]) for pg in pages)
+    # The feed also carries custody entries (spec 12.2.1); load_trust has checked every entry is JSON.
+    kinds = [json.loads(en["entry"]) for pg in pages for en in pg["entries"]]
+    total = sum(1 for k in kinds if isinstance(k, dict) and k.get("type") == "revocation")
     o(f"saved registry snapshot dated {checked.feed_checked_at}: {total} revocations, {len(signers)} signer record{'' if len(signers) == 1 else 's'}: {out_path}")
     return 0
 

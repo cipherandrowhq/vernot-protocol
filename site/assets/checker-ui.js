@@ -107,8 +107,8 @@
       grid.append(c);
     }
 
-    // The message
-    {
+    // The message (a proof package lists its own below)
+    if (!r.pack) {
       const c = card("The message"), m = r.message;
       if (m) {
         const dl = el("dl", "ck-dl");
@@ -143,7 +143,7 @@
       grid.append(c);
     }
     // A failed check is the answer, so it leads; otherwise the signer and message lead.
-    if (r.verdict !== "invalid") body.append(grid);
+    if (r.verdict !== "invalid" && !r.pack) body.append(grid);
 
     // Checks
     const h = el("h3", "ck-sub", "Every check");
@@ -153,13 +153,13 @@
       const ic = el("span", "ck-ci"); ic.innerHTML = svg(k.state);
       const txt = el("div");
       const top = el("p", "ck-cl");
-      top.append(el("strong", null, k.label), " ", el("span", "ck-state", STATE[k.state]));
+      top.append(el("strong", null, k.label), " ", el("span", "ck-state", k.stateText || STATE[k.state]));
       txt.append(top, el("p", "ck-cd", k.detail));
       li.append(ic, txt);
       ol.append(li);
     }
     body.append(h, ol);
-    if (r.verdict === "invalid") { grid.style.marginTop = "22px"; body.append(grid); }
+    if (r.verdict === "invalid" && !r.pack) { grid.style.marginTop = "22px"; body.append(grid); }
 
     // Technical details
     if (r.wire) {
@@ -256,7 +256,7 @@
   input.addEventListener("paste", () => setTimeout(() => run(undefined, { focus: false, source: "paste" }), 0));
 
   // Samples are signed fresh on every click, so "Valid" is always inside the 5 minute window.
-  document.querySelectorAll(".ck-chip").forEach(b => b.addEventListener("click", async () => {
+  document.querySelectorAll(".ck-chip[data-sample]").forEach(b => b.addEventListener("click", async () => {
     await ready;
     const all = await demo.samples();
     const s = all[b.dataset.sample];
@@ -269,22 +269,136 @@
     run(undefined, { source: "sample" });
   }));
 
+  // ---------- proof packages (a zip from `vernot pack` or the VERNOT Cloud dashboard) ----------
+  // Checked in a worker (assets/pack-check.js) with the published keys. Messages inside are other people's text, so
+  // everything is set as text, and the cover opens in a frame with no scripts and no origin.
+  let packRun = 0;
+  // The sample packages (assets/samples/) are checked with the sample keys next to them, and the result says so.
+  async function samplePack(name) {
+    document.querySelectorAll(".ck-chip").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.pack === name)));
+    try {
+      const [zip, keys] = await Promise.all([`${name}.zip`, "trust.json"].map(async f => { const q = await fetch(`/assets/samples/${f}`); if (!q.ok) throw new Error(f); return f === "trust.json" ? q.json() : q.blob(); }));
+      await takePack(zip, keys);
+    } catch { showError("The sample could not be loaded. Check your connection and try again."); }
+  }
+  document.querySelectorAll(".ck-chip[data-pack]").forEach(b => b.addEventListener("click", () => samplePack(b.dataset.pack)));
+  async function takePack(f, sampleKeys) {
+    if (f.size > 256 * 1024 * 1024) { showError("That package is over 256 MB. Check it with vernot verify-pack on the command line."); return; }
+    const mine = ++packRun, t0 = performance.now();
+    input.value = ""; receiptIn.value = ""; clearError();
+    form.setAttribute("aria-busy", "true"); $("ck-go").textContent = "Checking…";
+    let w;
+    try {
+      let trust = sampleKeys;
+      if (!trust) try { const u = meta("vernot-registry"); if (u) { const q = await fetch(`${u}/trust-keys`); if (q.ok) trust = await q.json(); } } catch { trust = undefined; }
+      const r = await new Promise((ok, bad) => {
+        w = new Worker("/assets/pack-check.js");
+        w.onmessage = e => e.data.ok ? ok(e.data.result) : bad(new Error(e.data.message));
+        w.onerror = e => { e.preventDefault(); bad(new Error("not loaded")); };
+        w.postMessage({ file: f, trust });
+      });
+      if (mine !== packRun) return;
+      if (!r.readable) { showError("That zip is damaged, or it is not a VERNOT proof package or audit pack."); return; }
+      (r.audit ? renderAudit : renderPack)(r, Math.round(performance.now() - t0), Boolean(sampleKeys));
+    } catch { if (mine === packRun) showError("Something went wrong while checking. Nothing was sent anywhere. Try again."); }
+    finally { w?.terminate(); if (mine === packRun) { form.removeAttribute("aria-busy"); $("ck-go").textContent = "Check message"; } }
+  }
+  function renderPack(r, ms, sample) {
+    const n = (k, one, many) => `${k.toLocaleString()} ${k === 1 ? one : many || one + "s"}`, c = r.receipts;
+    const verdict = !r.ok ? "invalid" : r.published ? "valid" : "review";
+    const check = (state, label, detail) => ({ id: label, state, label, detail, ...(state === "skip" ? { stateText: "None" } : {}) });
+    const res = {
+      verdict, ms, pack: true,
+      headline: !r.ok ? "This proof package does not check out" : r.published ? "This proof package checks out" : "It agrees with itself, using the sender's own keys",
+      summary: !r.ok ? `The reason: ${r.why}${r.about ? ` (${r.about})` : ""}. Do not rely on it, and ask the sender for a new copy.`
+        : sample ? "This is a sample, made with sample keys. Every receipt was signed with them, and every message and file inside is the one that was stamped."
+        : r.published ? "Every receipt was signed with VERNOT Cloud's published keys, and every message and file inside is the one that was stamped."
+        : "The published keys could not be fetched, so this used the keys inside the package. Compare them with the published ones before you rely on it.",
+      checks: !r.ok ? r.failures.map(f => check("fail", f.name, f.reason)) : [
+        check(r.published ? "pass" : "warn", "Receipts", `${n(c.total, "receipt")}, each signed and in the log.`),
+        check(c.with_message ? "pass" : "skip", "Messages", c.with_message ? `${n(c.with_message, "signed message")} included, and each is the one that was stamped.` : "No messages are included, only fingerprints."),
+        ...(c.fingerprint_only ? [check("skip", "Fingerprint only", `${n(c.fingerprint_only, "receipt")} without the message. A message with that fingerprint was signed and stamped. What it said is not shown.`)].map(x => ({ ...x, stateText: "Message left out" })) : []),
+        ...(r.files_matched ? [check("pass", "Files", `${n(r.files_matched, "file")}, each listed in a stamped record.`)] : []),
+        check(c.anchored ? "pass" : "skip", "Outside timestamps", c.anchored ? `${n(c.anchored, "receipt")} also dated by a timestamp service that VERNOT does not run.` : "None of these receipts has one."),
+        check("pass", "Cover page", "It says what the receipts say."),
+      ],
+    };
+    render(res, { focus: true });
+    const body = $("ck-body");
+    const p = card("What this does not show");
+    p.append(el("p", "ck-note", "That what a message says is true, that these are all the messages there were, or which person was behind a key."));
+    p.style.marginTop = "16px";
+    const d = el("details", "ck-more ck-tech"), dl = el("dl", "ck-dl");
+    d.append(el("summary", null, "Technical details"), dl);
+    if (r.title) row(dl, "Title, by the sender", r.title);
+    if (r.manifest_sha256) row(dl, "Package fingerprint", shortHex(r.manifest_sha256), { mono: true, copy: r.manifest_sha256 });
+    r.key_ids.attesters.forEach(k => row(dl, "Attester key", shortHex(k), { mono: true, copy: k }));
+    r.key_ids.logs.forEach(k => row(dl, "Log key", shortHex(k), { mono: true, copy: k }));
+    if (r.cover) {
+      const b = el("button", "btn", "Read the cover page"); b.type = "button";
+      const at = el("div", "ck-cover"), inner = el("div"); at.append(inner);
+      b.addEventListener("click", () => {
+        if (!inner.firstChild) { const fr = document.createElement("iframe"); fr.setAttribute("sandbox", ""); fr.title = "Cover page"; fr.srcdoc = r.cover; inner.append(fr); void at.offsetWidth; }
+        const open = at.classList.toggle("is-open"); b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "Close the cover page" : "Read the cover page";
+      });
+      b.setAttribute("aria-expanded", "false");
+      const line = el("div", "ck-actions"); line.append(b);
+      body.prepend(line, at);
+    }
+    body.append(...(r.ok ? [p] : []), d);
+  }
+
+  // An audit pack: the dashboard's download, or one part of a scheduled export.
+  function renderAudit(r, ms) {
+    const n = (k, one) => `${k.toLocaleString()} ${one}${k === 1 ? "" : "s"}`, c = r.receipts;
+    const check = (state, label, detail, stateText) => ({ id: label, state, label, detail, ...(stateText ? { stateText } : {}) });
+    render({
+      verdict: !r.ok ? "invalid" : r.published ? "valid" : "review", ms, pack: true,
+      headline: !r.ok ? "This audit pack does not check out" : r.published ? "This audit pack checks out" : "It agrees with itself, using the keys inside it",
+      summary: !r.ok ? `The reason: ${r.why}${r.about ? ` (${r.about})` : ""}. Do not rely on it, and ask for a new copy.`
+        : r.published ? "Every receipt in it was signed with VERNOT Cloud's published keys, and none of them was changed."
+        : "The published keys could not be fetched, so this used the keys inside the pack. Compare them with the published ones before you rely on it.",
+      checks: !r.ok ? r.failures.map(f => check("fail", f.name, f.reason)) : [
+        check(r.published ? "pass" : "warn", "Receipts", `${n(c.total, "receipt")}, each signed and in the log.`),
+        check("pass", "The log", "Every checkpoint in the pack is an earlier state of the newest one, so the log was only added to."),
+        check(c.anchored ? "pass" : "skip", "Outside timestamps", c.anchored ? `${n(c.anchored, "receipt")} also dated by a timestamp service that VERNOT does not run.` : "None of these receipts has one.", c.anchored ? "" : "None"),
+        ...(c.undated ? [check("warn", "Time not backed", `${n(c.undated, "receipt")} in the log with no signed checkpoint from the first day. Only the service vouches for the time.`)] : []),
+        ...(c.recorded_failures ? [check("skip", "Failed checks on record", `${n(c.recorded_failures, "receipt")} of a message that failed a check when it was stamped. The receipt itself is real.`, "On record")] : []),
+        ...(r.whole ? [] : [check("skip", "One part", "This file is part of a longer export. To see that no part is missing, run vernot verify-pack on the folder that holds them all.", "Not checked")]),
+      ],
+    }, { focus: true });
+    const body = $("ck-body"), p = card("What this does not show");
+    p.append(el("p", "ck-note", "That no receipt was left off the list: which receipts belong to the account is what VERNOT Cloud says. summary.pdf is a copy to read, and only the data next to it was checked."));
+    p.style.marginTop = "16px";
+    const d = el("details", "ck-more ck-tech"), dl = el("dl", "ck-dl");
+    d.append(el("summary", null, "Technical details"), dl);
+    if (r.range) row(dl, "Days (UTC)", `${r.range.from} to ${r.range.to}`);
+    if (r.company_id) row(dl, "Account", r.company_id, { mono: true });
+    r.key_ids.attesters.forEach(k => row(dl, "Attester key", shortHex(k), { mono: true, copy: k }));
+    r.key_ids.logs.forEach(k => row(dl, "Log key", shortHex(k), { mono: true, copy: k }));
+    body.append(...(r.ok ? [p] : []), d);
+  }
+
   // Files: dropped or picked. Bytes are shown as hex so you can see what was checked.
   async function takeFile(f) {
     if (!f) return;
     fromSample = false;
+    document.querySelectorAll(".ck-chip").forEach(x => x.removeAttribute("aria-pressed"));
+    const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+    if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4) return takePack(f);
     if (f.size > 4 * 1024 * 1024) { showError("That file is over 4 MB. The checker reads messages up to 2 MB."); return; }
     const bytes = new Uint8Array(await f.arrayBuffer());
     const parsed = (() => { try { return C.parseInput(bytes); } catch { return null; } })();
     input.value = parsed && parsed.encoding === "raw bytes" ? Array.from(bytes, x => x.toString(16).padStart(2, "0")).join("") : new TextDecoder().decode(bytes);
     run(undefined, { source: "file" });
   }
-  $("ck-file").addEventListener("change", e => takeFile(e.target.files[0]));
+  $("ck-file").addEventListener("change", e => { takeFile(e.target.files[0]); e.target.value = ""; });
   ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("is-over"); }));
   ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("is-over"); }));
   drop.addEventListener("drop", e => takeFile(e.dataTransfer.files[0]));
 
   $("ck-clear").addEventListener("click", () => {
+    packRun++; form.removeAttribute("aria-busy"); $("ck-go").textContent = "Check message";
     input.value = ""; receiptIn.value = ""; pkIn.value = ""; out.hidden = true; clearError(); fromSample = false;
     document.querySelectorAll(".ck-chip").forEach(x => x.removeAttribute("aria-pressed"));
     input.focus();
@@ -293,12 +407,15 @@
   $("ck-copy").addEventListener("click", async () => {
     if (!last) return;
     const b = $("ck-copy");
-    const text = [`VERNOT check: ${KICKER[last.verdict]}. ${last.headline}.`, last.summary, "", ...last.checks.map(c => `${STATE[c.state]}: ${c.label}. ${c.detail}`)].join("\n");
+    const text = [`VERNOT check: ${KICKER[last.verdict]}. ${last.headline}.`, last.summary, "", ...last.checks.map(c => `${c.stateText || STATE[c.state]}: ${c.label}. ${c.detail}`)].join("\n");
     try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Copy failed"; }
     setTimeout(() => (b.textContent = "Copy result"), 1600);
   });
 
   // A link like verify.html#m=<base64url> checks that message on load (it stays in the address bar, never sent to a server).
+  // verify.html?sample=proof-package opens a sample package.
   const m = new URLSearchParams(location.hash.slice(1)).get("m");
+  const named = document.querySelector(`.ck-chip[data-pack="${CSS.escape(new URLSearchParams(location.search).get("sample") || "")}"]`);
+  if (named) samplePack(named.dataset.pack);
   if (m) { input.value = m; run(undefined, { focus: false, source: "link" }); }
 })();

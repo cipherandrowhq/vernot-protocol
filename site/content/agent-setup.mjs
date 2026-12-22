@@ -35,7 +35,8 @@ Read ${site}/llms.txt before changing VERNOT code. Use it, not memory: the API i
 - A refused message stays refused. Never fall back to an unsigned path, and never resend a message refused as a replay.
 - MCP and A2A: use withVernot, vernotFetch and withVernotA2A, not hand built envelopes.
 - Records of what an agent did: Trail and verifyTrail() (Python: Trail and verify_trail()). Call seal() at the end.
-- Stamping is optional and needs a VERNOT Cloud API key from the VERNOT_API_KEY environment variable. Register each agent key once first with registerAgentKey() (Python: register_agent_key()). Never write an API key into code.`;
+- Stamping is optional and needs a VERNOT Cloud API key from the VERNOT_API_KEY environment variable. Register each agent key once first with registerAgentKey() (Python: register_agent_key()). Never write an API key into code.${SITE.v070 ? `
+- Proof for someone else (a dispute, an audit): vernot pack makes one zip, vernot verify-pack checks it. Guide: ${site}/proof-package.md` : ""}`;
 }
 
 /** Where each tool reads standing project instructions. */

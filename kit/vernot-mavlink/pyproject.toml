@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vernot-mavlink"
+version = "0.1.0"
+description = "Prove what a drone was ordered and told: a MAVLink proxy that writes a signed, tamper-evident flight log of every order and all telemetry, with a normal .tlog beside it. Tested on ArduPilot SITL. Post-quantum ML-DSA-44."
+keywords = ["mavlink", "drone", "uav", "ardupilot", "flight-log", "tlog", "pymavlink", "audit-trail", "tamper-evident", "post-quantum", "ml-dsa"]
+authors = [{ name = "Cipher & Row" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["vernot>=0.6.0", "vernot-evidence>=0.1.0", "pymavlink>=2.4.41"]
+
+[project.optional-dependencies]
+serial = ["pyserial>=3.5"]
+
+[project.scripts]
+vernot-mavlink = "vernot_mavlink.cli:main"
+
+[project.urls]
+Homepage = "https://vernot.dev/quickstart-drone.html"
+Documentation = "https://vernot.dev/drone-flight-log.html"
+Source = "https://github.com/cipherandrowhq/vernot-protocol"
+Issues = "https://github.com/cipherandrowhq/vernot-protocol/issues"
+
+[tool.setuptools]
+packages = ["vernot_mavlink"]
+
+[tool.setuptools.package-data]
+vernot_mavlink = ["py.typed"]

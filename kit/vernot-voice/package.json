@@ -1,0 +1,65 @@
+{
+  "name": "@vernotprotocol/voice",
+  "version": "0.1.0",
+  "description": "Voice agent says one thing, customer remembers another? Signs every tool call, result and spoken turn of a Vapi, Retell, Deepgram or ElevenLabs call into one tamper-evident, post-quantum trail you can hand over as evidence.",
+  "keywords": [
+    "voice-agent",
+    "vapi",
+    "retell",
+    "deepgram",
+    "elevenlabs",
+    "audit-trail",
+    "call-record",
+    "tamper-evident",
+    "post-quantum",
+    "ml-dsa",
+    "ai-agents",
+    "dispute-evidence"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/quickstart-voice.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-voice"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.7.0",
+    "@vernotprotocol/twilio": "^0.1.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

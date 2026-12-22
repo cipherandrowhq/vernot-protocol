@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Podpisany zapis każdej rozmowy agenta głosowego: Vapi, Retell, Deepgram i ElevenLabs",
  "seoTitle": "Podpisane zapisy dla agentów głosowych: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Owiń narzędzia agenta głosowego i dostań jeden podpisany ślad powiązany hashami na każdą rozmowę telefoniczną. Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Czy może zablokować lub zatwierdzić wywołanie?",
-   "Nie w otwartym pakiecie. Ma jeden hook, beforeTool, który działa po podpisaniu wywołania i przed narzędziem. Jeśli Twój kod rzuci tam wyjątek, narzędzie się nie uruchomi, a błąd zostanie podpisany jako wynik. Wstrzymania i zatwierdzenia są częścią płatnej bramki (gateway)."
+   "Nie w otwartym pakiecie. Ma jeden hook, beforeTool, który działa po podpisaniu wywołania i przed narzędziem. Jeśli Twój kod rzuci tam wyjątek, narzędzie się nie uruchomi, a błąd zostanie podpisany jako wynik. Wstrzymania i zatwierdzenia są częścią bramki (gateway)."
   ]
  ]
 }

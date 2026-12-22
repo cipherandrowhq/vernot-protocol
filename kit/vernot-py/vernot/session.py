@@ -32,7 +32,7 @@ from .jcs import jcs
 from .message import VernotError, iso_ms, parse_ts
 from .receipts import TrustedLog, verify_receipt
 from .sdk import Vernot, fresh_id
-from .stamp import Stamper
+from .stamp import Stamper, queue_stamp
 from .verify import KeyRecord, KeyResolver, StaticKeyResolver, VerifyOptions, from_envelope, verify_envelope
 
 __all__ = ["SessionStamper", "SessionReport", "verify_session", "session_head", "SESSION_KEY"]
@@ -152,7 +152,7 @@ class SessionStamper:
 
         def run() -> dict[str, Any]:
             try:
-                return _stamp_json(self.stamper.stamp(_bytes(env), signer_public_key=self.v.identity.public_key))  # type: ignore[union-attr]
+                return _stamp_json(queue_stamp(self.stamper, _bytes(env), signer_public_key=self.v.identity.public_key)())
             except Exception as e:  # a stamp problem never stops the agent
                 return {"status": "error", "reason": str(e)}
 
