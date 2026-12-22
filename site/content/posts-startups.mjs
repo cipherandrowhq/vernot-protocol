@@ -1,13 +1,13 @@
 // VERNOT Cloud for Startups: the launch post and a comparison of startup credit programs (19 Dec 2026).
 // Our facts follow src/vernot/portal/startups.ts and site/cipherandrow/content/startups.mjs. The amounts were
-// approved by John on 19 Dec 2026 (docs/launch/STARTUPS-PROGRAM.md); on 21 Dec 2026 the same totals became one grant given at once.
+// approved on 19 Dec 2026; on 21 Dec 2026 the same totals became one grant given at once.
 // Other programs: read from their own pages and announcements on 19 Dec 2026 (links in the post). Where their
 // pages disagree with each other we say so instead of picking a number. Re-check before publishing.
 // Published only in previews, or in the launch build with STARTUPS=1 (posts.mjs).
 import { SITE } from "./site.mjs";
 
 const n = (x) => x.toLocaleString("en-US");
-// Total receipts granted at once, who it is for, list value over 12 months. No monthly limit (John, 21 Dec 2026).
+// Total receipts granted at once, who it is for, list value over 12 months. No monthly limit.
 const TIERS = [["Starter", 3_000_000, "Bootstrapped or pre-seed", 3_000], ["Seed", 12_000_000, "Seed, or raised up to $3M", 11_985], ["Growth", 36_000_000, "Series A, or raised up to $15M", 23_985]];
 const page = `${SITE.cloud}/startups.html`;
 const apply = `<p><a href="${page}">Read the program page and terms</a>, or sign up free and open <b>Startups program</b> in the VERNOT Cloud dashboard to apply.</p>`;
