@@ -16,6 +16,9 @@ export const delegationGuide = {
 <p class="lede">A signature says which agent sent a message. A grant says who allowed it, and within what limits. The grant rides inside the signed message, so a receiver at another company checks it offline, with no shared login and no call to anyone.</p>
 
 <h2>The idea in one example</h2>
+<figure class="gwf gwc" aria-label="Jane Park allows up to $50,000. procurement-agent passes on up to $10,000. invoice-bot asks for $12,400 and Globex refuses it.">
+<div class="gwf-row"><span class="gwf-box">Jane Park<b>up to $50,000</b></span> <span class="gwf-box">procurement-agent<b>up to $10,000</b></span> <span class="gwf-box">invoice-bot<b>asks for $12,400</b></span> <span class="gwf-box on">Globex<b>refuses it</b></span></div>
+</figure>
 <ol>
 <li>Jane Park at Acme signs a grant to ${c("procurement-agent")}: the action ${c("mcp:tool:pay_invoice")}, at most $50,000, only to Globex's billing agent, for one hour.</li>
 <li>${c("procurement-agent")} signs a narrower grant to ${c("invoice-bot")}: at most $10,000. It cannot widen anything Jane allowed.</li>

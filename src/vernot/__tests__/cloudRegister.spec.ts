@@ -2,7 +2,9 @@
 // Stamper.stamp: takes the envelope, its base64url wire, or the bytes.
 import { describe, expect, it } from "vitest";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
-import { createIdentity, newMessage, publicRecord, vernot } from "../sdk";
+import { localKeySigner } from "../kms/mlDsaSigner";
+import { custodyChallenge } from "../custodyEvidence";
+import { createIdentity, kmsIdentity, newMessage, publicRecord, vernot } from "../sdk";
 import { registerAgentKey } from "../cloudRegister";
 import { registrationClaimBytes, REGISTER_POP_CONTEXT } from "../registrationProof";
 import { Stamper } from "../stampQueue";
@@ -38,11 +40,43 @@ describe("registerAgentKey", () => {
     expect((calls[1].init?.headers as Record<string, string>)["X-API-Key"]).toBe("vn_live_x");
   });
 
+  it("registers a KMS key, and gives the custody function the bytes the device must sign", async () => {
+    const local = await createIdentity(), id = await kmsIdentity(localKeySigner(local.secretKey, local.publicKey));
+    const { f, calls } = fakeCloud();
+    let seen: Uint8Array | undefined;
+    const out = await registerAgentKey({ apiUrl: "https://api.test", apiKey: "k", identity: id, agentId: "broker", fetch: f,
+      custody: (r) => { seen = r.challenge("bound"); return { class: "resident", kind: "kms" }; } });
+    expect(out.status).toBe("registered");
+    expect(seen).toEqual(custodyChallenge({ class: "bound", owner: "co_123", agent_id: "broker", key_id: id.keyId }));
+    const body = JSON.parse(String(calls[1].init?.body));
+    expect(body.custody).toEqual({ class: "resident", kind: "kms" });
+    const claim = registrationClaimBytes({ owner: "co_123", agent_id: "broker", key_id: id.keyId, algorithm: "ML-DSA-44", issued_at: body.pop.issued_at });
+    expect(ml_dsa44.verify(unb64(body.pop.signature_b64), claim, id.publicKey, { context: REGISTER_POP_CONTEXT })).toBe(true);
+  });
+
+  it("says so when the service registers the key but does not record the custody it was sent", async () => {
+    const id = await createIdentity(), custody = { class: "resident", kind: "hsm" } as const, base = { apiUrl: "https://api.test", apiKey: "k", identity: id, agentId: "a" };
+    expect(await registerAgentKey({ ...base, custody, fetch: fakeCloud().f })).toMatchObject({ status: "registered", warning: expect.stringContaining("did not record where it is held") });
+    expect(await registerAgentKey({ ...base, fetch: fakeCloud().f })).not.toHaveProperty("warning");
+    const { f } = fakeCloud();
+    const records = (async (u: string, i?: RequestInit) => (u.endsWith("/v1/keys") ? new Response(JSON.stringify({ key_id: "x", vernot_custody: custody }), { status: 201 }) : f(u, i))) as typeof fetch;
+    expect(await registerAgentKey({ ...base, custody, fetch: records })).not.toHaveProperty("warning");
+  });
+
   it("treats an existing registration as done and passes on the server's next step", async () => {
     const id = await createIdentity();
     expect((await registerAgentKey({ apiUrl: "https://api.test", apiKey: "k", identity: id, agentId: "a", fetch: fakeCloud(409).f })).status).toBe("already_registered");
     const denied = await registerAgentKey({ apiUrl: "https://api.test", apiKey: "k", identity: id, agentId: "a", fetch: fakeCloud(403).f });
     expect(denied).toMatchObject({ status: "failed", httpStatus: 403, error: "scope_required", next: "use a key with keys" });
+  });
+
+  it("passes on why a proof was refused, and drops a field that is not text", async () => {
+    const id = await createIdentity();
+    const f = (async (u: string) => String(u).endsWith("/v1/keys")
+      ? new Response(JSON.stringify({ error: "custody_invalid", reason: "chain_untrusted", message: "The proof does not chain to the maker.", next: 7 }), { status: 400 })
+      : new Response(JSON.stringify({ company_id: "co_123" }))) as typeof fetch;
+    expect(await registerAgentKey({ apiUrl: "https://api.test", apiKey: "k", identity: id, agentId: "a", fetch: f })).toEqual(
+      { status: "failed", keyId: id.keyId, httpStatus: 400, error: "custody_invalid", reason: "chain_untrusted", message: "The proof does not chain to the maker." });
   });
 });
 

@@ -1,0 +1,94 @@
+{
+ "passed": 13,
+ "total": 13,
+ "speedup": 5,
+ "wall_seconds": 19.5,
+ "records": 6639,
+ "checkpoints": 20,
+ "frames_checked": 6622,
+ "frames_up": 968,
+ "frames_down": 5648,
+ "orders": 10,
+ "log_bytes": 1199944,
+ "tlog_bytes": 286181,
+ "checks": [
+  {
+   "check": "the drone obeyed orders sent through the proxy: armed, climbed, flew north, landed",
+   "pass": true,
+   "detail": {
+    "north_m": 62.2,
+    "alt_m": 0.0
+   }
+  },
+  {
+   "check": "no recording errors, and no order was dropped (telemetry sent before the ground station connected has no one to go to)",
+   "pass": true,
+   "detail": {
+    "up": 0,
+    "down": 41
+   }
+  },
+  {
+   "check": "verify: flight is complete, signed to the end, and the .tlog matches it frame for frame",
+   "pass": true,
+   "detail": {
+    "status": "complete",
+    "problems": []
+   }
+  },
+  {
+   "check": "the log names the take-off order and the autopilot's accepted answer",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "the log shows arming, the arm order, a mode change and the position-setpoint stream",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "every order has a decision record naming the telemetry it was sent against",
+   "pass": true,
+   "detail": {
+    "orders": 10,
+    "frames_up": 968,
+    "frames_down": 5648
+   }
+  },
+  {
+   "check": "tampered: one byte of the take-off order changed in the .tlog is caught",
+   "pass": true,
+   "detail": "invalid"
+  },
+  {
+   "check": "tampered: a block of frames removed from the .tlog is caught",
+   "pass": true,
+   "detail": "invalid"
+  },
+  {
+   "check": "tampered: the .tlog cut short is caught",
+   "pass": true,
+   "detail": "invalid"
+  },
+  {
+   "check": "tampered: the evidence log cut in half is caught",
+   "pass": true,
+   "detail": "invalid"
+  },
+  {
+   "check": "tampered: a decision record removed from the log is caught",
+   "pass": true,
+   "detail": "invalid"
+  },
+  {
+   "check": "an old flight cannot pass as a new one (wrong run challenge)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "a flight signed by another key is not trusted",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

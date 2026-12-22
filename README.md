@@ -4,6 +4,7 @@
 [![npm](https://img.shields.io/npm/v/@vernotprotocol/sdk)](https://www.npmjs.com/package/@vernotprotocol/sdk)
 [![PyPI](https://img.shields.io/pypi/v/vernot)](https://pypi.org/project/vernot/)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cipherandrowhq/vernot-protocol/badge)](https://scorecard.dev/viewer/?uri=github.com/cipherandrowhq/vernot-protocol)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18455/badge)](https://www.bestpractices.dev/projects/18455)
 [![npm provenance](https://img.shields.io/badge/npm-provenance-brightgreen)](https://www.npmjs.com/package/@vernotprotocol/sdk#provenance)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
@@ -364,9 +365,8 @@ hosted service for that:
   signed checkpoints, so a message can be proven years later. It keeps message
   hashes and results, not message text.
 
-VERNOT Cloud is on a waitlist and opens in Q1 2027. Join it, or see prices, at
-[vernot.dev](https://vernot.dev) (the Cloud site is
-[cipherandrow.com](https://cipherandrow.com)). Nothing in this repo needs it.
+VERNOT Cloud is open in early access, with a free plan. Sign up, or see prices, at
+[cipherandrow.com](https://cipherandrow.com). Nothing in this repo needs it.
 
 ## Writing your own implementation
 
@@ -384,6 +384,7 @@ Which test vector files a conforming implementation must pass (spec Section 19):
 | `vernot-prehash.json` | Required if you offer the pre-hash formats |
 | `vernot-bqe5-stream.json` | Required for the parts you offer: suite `0x05`, signed A2A streams |
 | `vernot-sj-nq4.json`, `rfc10073-mldsa44-ed25519.json`, `composite-small-order.json`, `vernot-batch-stream.json`, `vernot-gaps.json`, `vernot-blind.json` | Recommended tests for SJ1, the hybrid key, batch and stream signing, edge cases and blind stamps; not part of a version 0.1 conformance claim |
+| `vernot-custody.json`, `vernot-custody-log.json`, `vernot-proof-package.json`, `vernot-audit-pack.json`, `vernot-file-anchor.json` | Recommended tests if you make custody proofs or read proof packages, audit packs or file anchors; not part of a version 0.1 conformance claim |
 | `vernot-b.json` | Covers an encoding outside the spec; ignore it |
 
 Then run the conformance suite in `conformance/`: write a small stdin/stdout adapter in your

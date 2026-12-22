@@ -42,7 +42,7 @@ export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()
   return null;
 }
 
-const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
+export const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
 
 async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };
@@ -81,6 +81,12 @@ function keyed(d: CloudDeps): string | CloudResult {
   return k ?? { ok: false, status: 401, body: { error: "no_api_key", message: NO_KEY } };
 }
 
+/** The account behind the API key: its id, plan and usage. */
+export async function accountUsage(d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? call("/v1/account/usage", { key: k }, d.fetch, d.env) : k;
+}
+
 /** Prepares a plan for the account's owners. They get an email, confirm in the dashboard and pay there. */
 export async function upgrade(u: UpgradeInput, d: CloudDeps = {}): Promise<CloudResult> {
   const k = keyed(d);
@@ -97,6 +103,18 @@ export async function upgradeStatus(d: CloudDeps = {}): Promise<CloudResult> {
 export async function withdraw(d: CloudDeps = {}): Promise<CloudResult> {
   const k = keyed(d);
   return typeof k === "string" ? call("/api/vernot/drafts/current", { method: "DELETE", key: k }, d.fetch, d.env) : k;
+}
+
+/** How the account's scheduled audit exports are going (Enterprise). */
+export async function exportsStatus(d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? call("/api/vernot/account/exports", { key: k }, d.fetch, d.env) : k;
+}
+
+/** Sends past days once, to the destination an owner or admin set. A key cannot change where exports go. */
+export async function sendExport(r: { from: string; to: string }, d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? call("/api/vernot/account/exports/run", { body: { from: r.from, to: r.to }, key: k }, d.fetch, d.env) : k;
 }
 
 /** Cloud tools and commands are off unless the user opts in, so the default server never reaches the network. */

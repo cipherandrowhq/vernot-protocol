@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud je v adresáři Claude",
+  "seoTitle": "VERNOT Cloud v adresáři Claude: ověřování podepsaných zpráv agentů přímo z Claude | VERNOT",
+  "description": "Přidejte VERNOT Cloud do Claude z adresáře Claude. Sedm nástrojů jen pro čtení ověřuje podepsané zprávy agentů, hledá klíče a registr a čte vaše potvrzenky a využití.",
+  "summary": "Přidejte konektor VERNOT do Claude na pár kliknutí a nechte ho ověřovat podepsané zprávy a číst váš účet. Jen čte.",
+  "tldr": "<p>VERNOT Cloud má nyní záznam v adresáři Claude. Přidejte ho, přihlaste se účtem VERNOT Cloud a Claude pak umí ověřit, zda je podepsaná zpráva agenta pravá, vyhledat klíč agenta nebo záznam v registru a přečíst vaše odkazy na potvrzenky, využití a aktivitu účtu. Dnes jen čte. VERNOT Cloud je v předběžném přístupu (early access), nyní otevřeném na vyžádání.</p>",
+  "body": "\n<h2>Na co se můžete Clauda ptát</h2>\n<p>Po připojení se můžete ptát běžnými slovy. Claude vybere správný nástroj, přečte data z VERNOT Cloud a řekne vám, co vrátily.</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Nástroj</th><th scope=\"col\">Co čte</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>Ověří podepsanou zprávu proti registru klíčů: platná, či ne, který klíč ji podepsal a zda je tento klíč aktivní</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>Veřejný záznam jednoho klíče agenta: algoritmus, ID agenta, stav, data platnosti</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>Veřejný registr podle názvu, webu nebo shrnutí</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>Veřejný záznam jedné organizace v registru a stav jejího odznaku</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>Vaše potvrzenky, tarif, měsíční limit a dosavadní poplatek</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>Odkazy na potvrzenky, které jste sdíleli s partnery, jejich platnost a potvrzení o přijetí (nikdy ne klíče odkazů)</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>Auditní log vašeho účtu: přihlášení, klíče, agenti, změny tarifu</td></tr>\n</tbody></table></div>\n<p>Například: „Je tato podepsaná zpráva pravá?“, „Kolik potvrzenek jsme tento měsíc spotřebovali?“ nebo „Kdo se tento týden přihlásil do našeho účtu VERNOT?“</p>\n\n<h2>Jak ho přidat</h2>\n<ol>\n<li>Otevřete <a href=\"https://claude.ai/directory/vernot-cloud\">VERNOT Cloud v adresáři Claude</a> a zvolte Add.</li>\n<li>Claude otevře přihlášení do VERNOT Cloud. Přihlaste se, zkontrolujte název aplikace a adresu, kam vás vrátí, a schvalte.</li>\n<li>Položte Claude otázku o podepsané zprávě nebo o svém účtu.</li>\n</ol>\n<p>Chcete ho přidat ručně, nebo používáte Claude Code? Adresa serveru je <code>https://api.vernot.dev/mcp</code> a postup najdete na stránce <a href=\"/claude.html\">VERNOT v Claude</a>.</p>\n\n<h2>Co má dělat a co ne</h2>\n<ul>\n<li><b>Jen čte.</b> Každý nástroj je označen jako určený jen pro čtení (read only). Nemůže razítkovat, vytvářet ani rušit klíče, zvát lidi ani měnit limity či fakturaci.</li>\n<li><b>Kontrolu máte vy.</b> Přihlášení používá OAuth s PKCE. Přístupové tokeny platí jednu hodinu. Připojení nebo odpojení aplikace pošle vašemu týmu bezpečnostní upozornění a zapíše se do vašeho auditního logu.</li>\n<li><b>Platná kontrola není oprávnění.</b> Kontrola zprávy nepokrývá aktuálnost ani opakované přehrání (replay), takže platný výsledek sám o sobě nikdy neopravňuje k žádné akci. Agent, který zprávu přijme, ji před jednáním ověří pomocí SDK.</li>\n</ul>\n\n<h2>Co přijde později</h2>\n<p>Pracujeme na volitelných nástrojích pro razítkování (stamp), díky nimž by Claude mohl poslat už podepsanou zprávu do VERNOT Cloud pro vydání potvrzenky. Zatím nejsou v provozu a dnes nejsou součástí záznamu v adresáři. Až vyjdou, budou vypnuté, dokud při schvalování aplikace nezaškrtnete políčko.</p>\n<p class=\"small\">VERNOT zatím není ve verzi 1.0 a prošel jen interní kontrolou, zatím bez externího auditu.</p>",
+  "faq": [
+    [
+      "Kde ho najdu?",
+      "V adresáři Claude na claude.ai/directory/vernot-cloud. Server můžete přidat i ručně jako vlastní konektor: https://api.vernot.dev/mcp."
+    ],
+    [
+      "Potřebuji účet VERNOT Cloud?",
+      "Ano. Claude vás přesměruje na přihlášení do VERNOT Cloud a aplikaci schválí vlastník nebo správce. VERNOT Cloud je v předběžném přístupu (early access), nyní otevřeném na vyžádání."
+    ],
+    [
+      "Může Claude v mém účtu něco změnit?",
+      "Ne. Všech sedm nástrojů jen čte a každý je pro Claude označen jako určený jen pro čtení (read only). Konektor nemůže razítkovat, vytvářet ani rušit klíče, zvát lidi ani měnit fakturaci. Nástroje pro razítkování jsou plánované na později a součástí tohoto záznamu nejsou."
+    ],
+    [
+      "Vidí moje soukromé klíče?",
+      "Ne. Nikdy nevidí vaše API klíče ani tajné podpisové klíče."
+    ],
+    [
+      "Jak ho odeberu?",
+      "Ve svém dashboardu VERNOT otevřete API keys, potom Connected apps a zvolte Disconnect. Claude okamžitě ztratí přístup. Konektor můžete odebrat také v nastavení Claude."
+    ]
+  ]
+}

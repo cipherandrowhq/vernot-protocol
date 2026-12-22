@@ -63,16 +63,30 @@ const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`)
 
 export const whatsNew = {
   path: "whats-new.html",
-  title: "What's new in VERNOT: 0.5.0, 0.4.0, 0.3.0 and 0.2.0",
-  description: "VERNOT 0.5.0 adds grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
+  title: SITE.v070 ? "What's new in VERNOT: 0.7.0, 0.6.0 and earlier releases" : "What's new in VERNOT: 0.6.0, 0.5.0 and earlier releases",
+  description: "VERNOT 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is 0.5.0. Below it are 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-<h2>Latest: 0.5.0 (December 2026)</h2>
-<p>0.5.0 is on npm and PyPI. It changes no wire format, signing context or error code that existed before, and receipts and grants made with 0.4.x verify unchanged. A 0.4.x receiver refuses the new grant caveats instead of ignoring them. It adds:</p>
+<p class="lede">The latest release is ${SITE.v070 ? "0.7.0. Below it are 0.6.0, 0.5.0," : "0.6.0. Below it are 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+${SITE.v070 ? `<h2>Latest: 0.7.0</h2>
+<p>0.7.0 changes no wire format, and everything signed with an earlier version still verifies. It adds:</p>
+<ul>
+<li><b>Proof packages.</b> Receipts, messages, files and keys in one zip the other side can check: <a href="/proof-package.html">proof packages</a>.</li>
+<li><b>Scheduled audit exports</b> to a place your auditor controls (Enterprise): <a href="/audit-exports.html">audit exports</a>.</li>
+<li><b>Key custody.</b> A key's record says where the key is held, and whether we checked it: <a href="/key-custody.html">key custody</a>.</li>
+<li><b>File timestamps</b> with no account: <a href="/file-timestamps.html">vernot anchor</a>.</li>
+<li><b>Several approvers</b> for one action: <a href="/several-approvers.html">require two people</a>.</li>
+<li><b>More places to sign:</b> the model's answers in the <a href="/vercel-ai-sdk.html">Vercel AI SDK</a>, <a href="/grok.html">Grok</a> on the xAI API, and <a href="/openai-realtime.html">OpenAI Realtime</a> voice agents.</li>
+<li><b>Robot and drone recordings say what was lost</b>, or that they cannot tell: <a href="/field-systems.html">field systems</a>.</li>
+</ul>
+<p>Release notes: <a href="/blog/whats-new-in-vernot-sdk-0-7-0.html">VERNOT 0.7.0</a>.</p>
+` : ""}<h2>${SITE.v070 ? "Previous release" : "Latest"}: 0.6.0 (21 December 2026)</h2>
+<p>0.6.0 changes no wire format. It adds file and record stamping that knows what kind of file it has, and signed voice calls with Twilio, LiveKit and Pipecat in the Python SDK. Release notes: <a href="/blog/whats-new-in-vernot-sdk-0-6-0.html">VERNOT 0.6.0</a>.</p>
+<h2>Previous release: 0.5.0 (20 December 2026)</h2>
+<p>0.5.0 changes no wire format, signing context or error code that existed before, and receipts and grants made with 0.4.x verify unchanged. A 0.4.x receiver refuses the new grant caveats instead of ignoring them. It adds:</p>
 <ul>
 <li><b>Revoke a delegation grant.</b> The issuer signs a revocation; VERNOT Cloud records it and answers signed status lookups, and a receiver refuses a revoked grant. Another key of the same owner can revoke too. Open and never charged.</li>
 <li><b>Use limits on grants.</b> <code>once</code> and <code>budget</code> caveats, judged against a receiver ledger.</li>

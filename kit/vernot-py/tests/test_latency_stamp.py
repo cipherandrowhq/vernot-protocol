@@ -118,6 +118,77 @@ def test_trail_stamp_ends_stamps_only_first_and_closing_record():
     t.close()
 
 
+def test_submit_resolves_with_the_receipt_a_refusal_or_pending():
+    api = SlowApi("up")
+    st = bg(api)
+    st.base_delay_s = 2.0
+    got = st.submit(W(1)).result(5)
+    assert (got.status, got.receipt) == ("stamped", {"n": 4})
+    api.mode = "refuse"
+    got = st.submit(W(2)).result(5)
+    assert (got.status, got.reason, got.http_status) == ("rejected", "bad_signature", 422)
+    api.mode = "down"
+    assert st.submit(W(3)).result(5).status == "pending"
+    api.mode = "hang"
+    assert st.submit(W(4)).result(1).status == "pending"  # known to be down: no wait for another timeout
+    api.mode = "up"
+    api.gate.set()
+    assert st.close(timeout_s=5) == 0
+    assert st.stats() == {"stamped": 3, "dropped": 1, "pending": 0}
+    assert st.submit(W(5)).result(1).status == "queue_full"
+
+
+def test_submit_answers_everyone_with_the_same_bytes_and_never_hangs():
+    st = bg(SlowApi("up"))
+    for _ in range(200):  # the same bytes again, at every point of the run that sends them
+        assert st.submit(W(1)).result(5).status in ("stamped", "pending")
+    assert not st._waiting
+
+    class Broken(MemoryStampStore):
+        def load(self):
+            raise OSError("disk full")
+
+    with pytest.raises(OSError):
+        bg(SlowApi("up"), store=Broken()).submit(W(1))
+
+
+@pytest.mark.parametrize("mode", ["best_effort", "required", "ends"])
+def test_trail_on_a_background_stamper_keeps_the_receipts(mode):
+    t = Trail(Vernot(ME, PEERS), stamper=bg(SlowApi("up")), stamp=mode)
+    t.call("k", "lookup", {})
+    t.result("k", "ok")
+    t.seal()
+    t.close()
+    assert [r.get("stamp", {}).get("status") for r in t.records] == ["stamped", None if mode == "ends" else "stamped", "stamped"]
+    assert t.records[0]["stamp"]["receipt"]
+
+
+def test_best_effort_trail_queues_each_stamp_at_once():
+    api, store = SlowApi("hang"), MemoryStampStore()
+    t = Trail(Vernot(ME, PEERS), stamper=bg(api, store=store))
+    for i in range(3):
+        t.call(f"k{i}", "lookup", {"i": i})
+    assert len(store.load()) == 3
+    api.gate.set()
+    t.close()
+    assert [(r["seq"], r["stamp"]["status"]) for r in t.records] == [(0, "stamped"), (1, "stamped"), (2, "stamped")]
+
+
+def test_required_fails_closed():
+    with pytest.raises(ValueError, match="needs a stamper"):
+        Trail(Vernot(ME, PEERS), stamp="required")
+    t = Trail(Vernot(ME, PEERS), stamper=bg(SlowApi("down")), stamp="required")
+    with pytest.raises(VernotError):
+        t.call("k", "pay", {})
+    assert t.records[0]["stamp"]["status"] == "pending"
+
+
+def test_session_on_a_background_stamper_keeps_both_receipts():
+    s, _, _ = session(bg(SlowApi("up")))
+    proof = s.flush(5)
+    assert proof["start_stamp"]["status"] == proof["end_stamp"]["status"] == "stamped"
+
+
 def session(stamper=None):
     v, p = Vernot(ME, PEERS), Vernot(PEER, [])
     s = SessionStamper(v, stamper=stamper)

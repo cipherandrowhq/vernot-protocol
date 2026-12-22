@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "En signerad post för varje samtal med din röstagent: Vapi, Retell, Deepgram och ElevenLabs",
  "seoTitle": "Signerade poster för röstagenter: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Omslut röstagentens verktyg och få ett signerat, hashkedjat spår per telefonsamtal. Fungerar med Vapi, Retell, Deepgram Voice Agent och ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Kan det blockera eller godkänna ett anrop?",
-   "Inte i det öppna paketet. Det har en hook, beforeTool, som körs efter att anropet signerats och före verktyget. Om din kod kastar ett fel där körs inte verktyget och felet signeras som resultat. Spärrar och godkännanden ingår i den betalda gatewayen."
+   "Inte i det öppna paketet. Det har en hook, beforeTool, som körs efter att anropet signerats och före verktyget. Om din kod kastar ett fel där körs inte verktyget och felet signeras som resultat. Spärrar och godkännanden ingår i gatewayen."
   ]
  ]
 }

@@ -30,7 +30,7 @@ from .jcs import jcs
 from .message import iso_ms, parse_ts
 from .receipts import TrustedLog, verify_receipt
 from .sdk import Vernot, fresh_id
-from .stamp import StampOutcome, Stamper
+from .stamp import StampOutcome, Stamper, queue_stamp
 from .verify import KeyRecord, KeyResolver, ReplayGuard, StaticKeyResolver, VerifyOptions, from_envelope, verify_envelope
 
 __all__ = [
@@ -220,7 +220,7 @@ def stamp_record(v: Vernot, items: Iterable[dict[str, Any]], *, scope: Union[str
             except Exception:
                 raise ValueError("record: blind stamps need an ML-DSA-44 key signing binary wires; this key cannot be stamped blind. "
                                  "Pass blind=False to stamp the whole bundle (Vernot Cloud then sees file names and hashes, never the files).") from None
-        out = stamper.stamp(wire, blind=blind, signer_public_key=v.identity.public_key)
+        out = queue_stamp(stamper, wire, blind=blind, signer_public_key=v.identity.public_key)()
         bundle["stamp"] = _stamp_json(out)
     return StampRecordResult(bundle, skipped_out, out)
 

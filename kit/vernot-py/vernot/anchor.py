@@ -19,7 +19,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
@@ -171,6 +171,8 @@ _SIG: dict[str, tuple[str, Optional[str]]] = {
     "1.2.840.10045.4.3.4": ("ecdsa", "SHA-512"),
 }
 _CURVES = ("secp256r1", "secp384r1", "secp521r1")
+#: Checks a signature algorithm this module does not know: (spki, sig_alg, data, sig) -> True, False, or None for unknown.
+ExtraSig = Callable[[bytes, str, bytes, bytes], Optional[bool]]
 
 
 @dataclass
@@ -209,7 +211,10 @@ def _parse_cert(raw: bytes) -> _Cert:
                  _oid(raw, _kids(raw, alg_e)[0]), _body(raw, sig_e)[1:], _time(raw, nb), _time(raw, na), eku)
 
 
-def _verify_sig(spki: bytes, sig_alg: str, digest_alg: Optional[str], data: bytes, sig: bytes) -> bool:
+def _verify_sig(spki: bytes, sig_alg: str, digest_alg: Optional[str], data: bytes, sig: bytes, extra: Optional[ExtraSig] = None) -> bool:
+    x = extra(spki, sig_alg, data, sig) if extra else None
+    if x is not None:
+        return x
     s = _SIG.get(sig_alg)
     h = (s[1] or digest_alg) if s else None
     if not s or not h or h not in _HASH_OBJ:
@@ -248,19 +253,19 @@ class TsaToken:
     anchor_spki_sha256: str
 
 
-def verify_timestamp(resp: bytes, digest: bytes, pins: list[str], nonce: Optional[bytes] = None) -> TsaToken:
+def verify_timestamp(resp: bytes, digest: bytes, pins: list[str], nonce: Optional[bytes] = None, extra_sig: Optional[ExtraSig] = None) -> TsaToken:
     """Verifies a TimeStampResp (or a bare token ContentInfo) over `digest`. `pins` are hex SHA-256
     hashes of SubjectPublicKeyInfo DER: the signer's, or an issuer's carried in the token.
     Raises TimestampError."""
     try:
-        return _verify_ts(bytes(resp), bytes(digest), [p.lower() for p in pins], nonce)
+        return _verify_ts(bytes(resp), bytes(digest), [p.lower() for p in pins], nonce, extra_sig)
     except TimestampError:
         raise
     except Exception as e:  # anything malformed
         raise TimestampError("malformed", str(e)) from None
 
 
-def _verify_ts(resp: bytes, digest: bytes, pins: list[str], nonce: Optional[bytes]) -> TsaToken:
+def _verify_ts(resp: bytes, digest: bytes, pins: list[str], nonce: Optional[bytes], extra: Optional[ExtraSig]) -> TsaToken:
     top = _der(resp)
     if top.end != len(resp):
         raise TimestampError("malformed", "trailing bytes")
@@ -325,7 +330,7 @@ def _verify_ts(resp: bytes, digest: bytes, pins: list[str], nonce: Optional[byte
     signer = next((c for c in certs if c.issuer == _raw(resp, sid_issuer) and c.serial == _body(resp, sid_serial)), None)
     if signer is None:
         raise TimestampError("untrusted", "signer certificate not in token")
-    if not _verify_sig(signer.spki, sig_alg, digest_alg, signed_attrs, signature):
+    if not _verify_sig(signer.spki, sig_alg, digest_alg, signed_attrs, signature, extra):
         raise TimestampError("bad_signature")
     if "1.3.6.1.5.5.7.3.8" not in signer.eku:
         raise TimestampError("untrusted", "signer lacks timeStamping EKU")
@@ -341,7 +346,7 @@ def _verify_ts(resp: bytes, digest: bytes, pins: list[str], nonce: Optional[byte
         ca_pin = hashlib.sha256(ca.spki).hexdigest()
         if ca_pin not in pins or gen_time < ca.not_before or gen_time > ca.not_after:
             continue
-        if _verify_sig(ca.spki, signer.sig_alg, None, signer.tbs, signer.sig):
+        if _verify_sig(ca.spki, signer.sig_alg, None, signer.tbs, signer.sig, extra):
             return TsaToken(_iso(gen_time), serial, signer_pin, ca_pin)
     raise TimestampError("untrusted", "no pinned key")
 
@@ -360,6 +365,8 @@ _OTS_BITCOIN = "0588960d73d71901"
 class OtsSummary:
     pending: list[str] = field(default_factory=list)
     bitcoin: list[int] = field(default_factory=list)
+    #: (height, merkle_root) for each Bitcoin attestation: the root that block must have, as block explorers write it.
+    blocks: list[tuple[int, str]] = field(default_factory=list)
 
 
 def read_ots_file(file: bytes, digest: bytes) -> OtsSummary:
@@ -430,6 +437,7 @@ def read_ots_file(file: bytes, digest: bytes) -> OtsSummary:
                     if not b & 0x80:
                         break
                 out.bitcoin.append(h)
+                out.blocks.append((h, msg[::-1].hex()))
             return
         if tag == 0x08:
             nxt = hashlib.sha256(msg).digest()
@@ -534,6 +542,30 @@ def anchor_digest(statement: dict[str, Any]) -> bytes:
     return hashlib.sha256(jcs(statement).encode("utf-8")).digest()
 
 
+def good_tokens(tsa: list[Any], digest: bytes, pins: list[str], extra_sig: Optional[ExtraSig] = None) -> list[TsaToken]:
+    """The tokens over `digest` that verify, one for each pin. A bad token does not count."""
+    good: list[TsaToken] = []
+    seen: set[str] = set()
+    for t in tsa:
+        try:
+            if not isinstance(t, dict) or not isinstance(t.get("token"), str) or not isinstance(t.get("nonce"), str):
+                continue
+            n = t["nonce"]
+            if not re.fullmatch(r"[0-9a-f]{2,64}", n):
+                continue
+            tok = _unb64(t["token"])
+            if len(tok) > _MAX_TOKEN_BYTES:
+                continue
+            v = verify_timestamp(tok, digest, pins, bytes.fromhex(n[:len(n) // 2 * 2]), extra_sig)
+            if v.anchor_spki_sha256 in seen:
+                continue
+            seen.add(v.anchor_spki_sha256)
+            good.append(v)
+        except (TimestampError, ValueError, binascii.Error):
+            continue  # a bad token does not count
+    return good
+
+
 def verify_anchor(rec: Any, pins: Optional[list[str]] = None, min_tsa: int = 2, rekor: Optional[RekorTrust] = None) -> AnchorCheck:
     """Verifies the digest, at least `min_tsa` TSA tokens under distinct pins, the .ots file if
     present, and the Rekor entry when `rekor` pins an anchor key. Never raises on a malformed record."""
@@ -553,25 +585,7 @@ def verify_anchor(rec: Any, pins: Optional[list[str]] = None, min_tsa: int = 2, 
         return AnchorCheck(False, "bad_statement")
     if digest.hex() != rec.get("digest"):
         return AnchorCheck(False, "wrong_digest")
-    good: list[TsaToken] = []
-    seen: set[str] = set()
-    for t in tsa:
-        try:
-            if not isinstance(t, dict) or not isinstance(t.get("token"), str) or not isinstance(t.get("nonce"), str):
-                continue
-            n = t["nonce"]
-            if not re.fullmatch(r"[0-9a-f]{2,64}", n):
-                continue
-            tok = _unb64(t["token"])
-            if len(tok) > _MAX_TOKEN_BYTES:
-                continue
-            v = verify_timestamp(tok, digest, pins, bytes.fromhex(n[:len(n) // 2 * 2]))
-            if v.anchor_spki_sha256 in seen:
-                continue
-            seen.add(v.anchor_spki_sha256)
-            good.append(v)
-        except (TimestampError, ValueError, binascii.Error):
-            continue  # a bad token does not count
+    good = good_tokens(tsa, digest, pins)
     if len(good) < min_tsa:
         return AnchorCheck(False, "too_few_tsa", tsa=good)
     ots: Optional[OtsSummary] = None

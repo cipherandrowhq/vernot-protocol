@@ -124,6 +124,7 @@ def test_stamp_queue_and_flush():
     api, got, t = FakeApi(), [], [1000.0]
     s = Stamper("https://api.example", "k", post=api.post, blind=False, now=lambda: t[0], random=lambda: 1.0,
                 on_receipt=lambda i, r: got.append((i, r)))
+    s._start_retries = lambda: None  # flush() by hand only: the retry thread would race the fake clock below
     r1, r2 = s.stamp(b"one"), s.stamp(b"two")
     assert r1.status == r2.status == "pending"
     assert s.stamp(b"one").status == "pending" and len(s.pending()) == 2  # no duplicate

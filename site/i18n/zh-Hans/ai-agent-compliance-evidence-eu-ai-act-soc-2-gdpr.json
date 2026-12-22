@@ -1,0 +1,27 @@
+{
+  "src": "34b3a28ff029",
+  "title": "VERNOT 为 EU AI Act、SOC 2 和 GDPR 提供哪些证据",
+  "seoTitle": "AI 智能体合规证据：将签名回执对应到 EU AI Act、SOC 2、GDPR 和 ISO 控制项",
+  "description": "VERNOT Cloud 的哪项功能支持哪项控制的证据：EU AI Act 第 12、14、19 和 26 条、GDPR、SOC 2、ISO 27001 和 42001、NIST AI RMF、DORA。并说明每一项不能说明什么。",
+  "summary": "逐项控制的对照表，将签名回执、日志、外部时间戳和智能体控制对应到审计师询问的规则。它支持证据，不会使任何人合规。",
+  "tldr": "<p>关于 AI 智能体，审计师和监管机构会问同样的三件事：智能体做了什么、谁批准的、记录是否可信。VERNOT 的回答是签名消息、带有证明的仅追加回执日志、付费方案中的外部时间戳，以及记录每次暂停和批准的智能体控制。我们将每项功能对应到它可以支持的控制项，并注明它不能说明什么。VERNOT 支持证据。它不会使系统合规，也不是认证，Cipher &amp; Row 没有 SOC 2 报告。<a href=\"https://cipherandrow.com/compliance.html\">完整对照表见 cipherandrow.com</a>。</p>",
+  "body": "\n<h2>三个问题</h2>\n<p>无论采用哪种框架，对 AI 智能体的证据要求归结起来都是：它做了什么、谁批准的、我们能否依赖这份记录。日志文件可以回答第一个问题，有时也能回答第二个，但任何有写入权限的人都可以编辑它。第三方可以核验的签名仅追加记录回答了第三个问题。</p>\n\n<h2>对应关系</h2>\n<table><thead><tr><th>规则</th><th>VERNOT 可以支持什么</th><th>不能说明什么</th></tr></thead><tbody>\n<tr><td><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12\">EU AI Act Art. 12</a></td><td>每条盖戳的智能体消息都连同其哈希、签名者密钥 ID、核验结果和时间写入能显示编辑的日志。</td><td>模型内部做了什么，或从未盖戳的事件。</td></tr>\n<tr><td><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14\">EU AI Act Art. 14(4)(d), (e)</a></td><td>被暂停的调用等待您所列批准者密钥的签名答复；紧急停止开关会停止经由您网关的调用；每项决定都会被记录。</td><td>您的监督设计是否充分。</td></tr>\n<tr><td><a href=\"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19\">EU AI Act Art. 19 和 26(6)</a></td><td>回执保存 7 年；审计包是由您持有、可离线核验的副本。</td><td>您的消息内容。内容由您保管。</td></tr>\n<tr><td>GDPR Art. 5(1)(c), 17</td><td>盲戳发送摘要，从不发送消息，因此删除您的副本即可移除内容。</td><td>留在仅追加日志中的摘要和密钥 ID 是否匿名。监管机构可能将其视为个人数据。</td></tr>\n<tr><td>SOC 2 CC6.1, CC6.7, CC7.2, CC7.3, PI1.5</td><td>盖戳时检查密钥状态；核验签名；记录失败的核验；日志证明可揭示检查点之间的编辑或移除。</td><td>对我们的任何鉴证。</td></tr>\n<tr><td>ISO 27001 A.8.15, ISO 42001 A.6.2.8</td><td>智能体系统收发内容的签名仅追加记录。</td><td>您决定记录哪些生命周期阶段。</td></tr>\n<tr><td>DORA Art. 9, 10, 17, 28</td><td>完整性、异常记录、事故时间线，以及在您离开某个提供商后仍可离线核验的记录。</td><td>您的 ICT 风险框架。</td></tr>\n</tbody></table>\n<p>该页面还涵盖 NIST AI RMF、Colorado SB 26-189 和 HIPAA 164.312(b)。<a href=\"https://cipherandrow.com/compliance.html\">查看所有行及官方来源</a>，并在浏览器中试用其中三项控制。</p>\n\n<h2>变动的日期</h2>\n<ul>\n<li>Digital Omnibus on AI（条例 (EU) 2026/1744，2026 年 7 月 27 日生效）将 EU AI Act 的高风险义务推迟到 2027 年 12 月 2 日（附件 III）和 2028 年 8 月 2 日（附件 I）。请通过欧盟委员会的 AI Act Service Desk 查阅现行文本。</li>\n<li>Colorado 废除了其 AI Act，并以 2026 年 5 月 14 日签署的 SB 26-189 取而代之。新法范围更窄，核心是消费者通知、在 30 天内说明不利结果、应请求进行人工复核，以及 3 年的记录，详见<a href=\"https://leg.colorado.gov/bills/sb26-189\">法案页面</a>。</li>\n</ul>\n\n<h2>与其他工具的对比</h2>\n<p>这些工具解决的是相邻的问题，大多数都能与 VERNOT 很好地结合。以下是截至 2026 年 12 月 21 日，各项目在其公开页面上的说法。我们没有测试过它们。</p>\n<ul>\n<li><b>日志与审计轨迹</b>：<a href=\"https://docs.datadoghq.com/account_management/audit_trail/\">Datadog Audit Trail</a> 和 <a href=\"https://workos.com/docs/audit-logs\">WorkOS Audit Logs</a> 记录您的应用程序事件和管理员事件。其文档没有说明这些记录经过签名或可检测篡改。</li>\n<li><b>治理平台</b>：<a href=\"https://www.credo.ai/\">Credo AI</a> 管理策略包、风险评估和 AI 系统目录。VERNOT 不做这些；它记录智能体做了什么。</li>\n<li><b>智能体回执</b>：<a href=\"https://agentlair.dev\">AgentLair</a> 签发 Ed25519 智能体令牌并显示 SCITT 回执。一份 <a href=\"https://datatracker.ietf.org/doc/html/draft-noa-scitt-ai-agent-receipt-01\">IETF 草案</a>（个人，-01，2026 年 8 月）为智能体操作回执定义了使用 Ed25519 的 SCITT 配置文件。</li>\n<li><b>撤销</b>：<a href=\"https://www.rubrik.com/blog/company/26/11/agent-rewind-undo-agent-action-keep-everyones-work\">Rubrik Agent Rewind</a> 自 2026 年 10 月 28 日起处于抢先体验阶段，可撤销智能体在 Salesforce、Microsoft 365 和 Google Workspace 中所做的更改。VERNOT 不是备份产品，其软撤销只涵盖受支持的写入操作。</li>\n<li><b>透明日志</b>：<a href=\"https://docs.sigstore.dev/logging/overview/\">Sigstore Rekor</a> 是面向软件制品的公开仅追加日志。</li>\n</ul>\n<p>VERNOT 在一份记录中结合了：ML-DSA-44 签名、无需账户即可用公钥离线核验的回执、默认不进入日志的内容，以及在调用执行之前起作用的控制。其他产品领先之处：治理工作流、数据恢复和多年的生产使用。如需智能体信任工具的功能对照表，请参阅 <a href=\"https://cipherandrow.com/how-vernot-compares.html\">VERNOT 对比</a>。</p>\n\n<h2>局限</h2>\n<ul>\n<li>VERNOT 记录盖过戳的内容。它无法显示智能体做过但从未盖戳的事情，也无法说明原因。</li>\n<li>使用盲戳时，Cloud 只保存摘要。按规则要求的时长保存内容是您的责任。</li>\n<li>控制只作用于经由您网关路由的调用。Cloud 本身不会停止智能体。</li>\n<li>审计包目前是 Enterprise 的一部分。</li>\n<li>Cipher and Row 没有 SOC 2 报告，没有外部渗透测试，其自身代码也没有 FIPS 140 验证。这三项都列在信任页面上。</li>\n</ul>\n<p>相关内容：<a href=\"/blog/eu-ai-act-logging-agent-receipts.html\">EU AI Act 日志记录</a>和<a href=\"/blog/ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence.html\">审计包</a>。不是法律意见。</p>\n",
+  "faq": [
+    [
+      "VERNOT 能让我们合规吗？",
+      "不能。它提供可支持特定控制项的记录。是否合规取决于您的整个系统以及您的审计师或监管机构。这不是法律意见。"
+    ],
+    [
+      "Cipher & Row 有 SOC 2 报告吗？",
+      "没有。我们没有 SOC 2 报告，没有外部渗透测试，自身代码也没有 FIPS 140 验证。SOC 2 行描述的是您自己的审计师可能认为有用的证据。我们的目标是在 2027 年第一季度启动 Type 1 审计，现在就很乐意分享我们的安全文档。"
+    ],
+    [
+      "EU AI Act 的高风险义务何时适用？",
+      "根据自 2026 年 7 月 27 日起生效的条例 (EU) 2026/1744，附件 III 系统为 2027 年 12 月 2 日，附件 I 系统为 2028 年 8 月 2 日。"
+    ],
+    [
+      "VERNOT 会存储我们的消息吗？",
+      "默认不会。新账户发送盲戳：日志保存密钥 ID、摘要和签名。内容由您保管，按规则要求的时长保存内容的义务也由您承担。"
+    ]
+  ]
+}

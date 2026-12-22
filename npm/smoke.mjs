@@ -16,7 +16,7 @@ const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: "utf8",
 const packed = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", tmpdir()], here))[0];
 const files = packed.files.map((f) => f.path).sort();
 console.log(`packed ${packed.filename}: ${files.length} files, ${packed.size} bytes`);
-for (const need of ["dist/index.js", "dist/index.d.ts", "LICENSE", "NOTICE", "PATENTS.md", "README.md", "package.json"]) {
+for (const need of ["dist/index.js", "dist/index.d.ts", "dist/vernot.js", "LICENSE", "NOTICE", "PATENTS.md", "README.md", "package.json"]) {
   if (!files.includes(need)) throw new Error(`tarball is missing ${need}`);
 }
 const stray = files.filter((f) => !/^(dist\/|LICENSE$|NOTICE$|PATENTS\.md$|README\.md$|package\.json$)/.test(f));
@@ -53,6 +53,17 @@ run("npx", ["tsc", "-p", "."], app);
 console.log("smoke: NodeNext type-check passed");
 writeFileSync(join(app, "smoke.mjs"), body);
 process.stdout.write(run("node", ["smoke.mjs"], app));
+
+// The `vernot` command, as the docs run it: from the installed package, by name.
+const cli = (...args) => run("npx", ["--no-install", "vernot", ...args], app);
+const help = cli("--help");
+for (const c of ["pack", "verify-pack", "anchor", "verify-anchor", "exports"]) {
+  if (!help.includes(`vernot ${c} `)) throw new Error(`smoke: vernot --help does not list ${c}`);
+}
+writeFileSync(join(app, "report.txt"), "smoke");
+cli("stamp", "report.txt", "--no-stamp", "--identity", "smoke-identity.json", "--out", "report.bundle.json");
+if (JSON.parse(readFileSync(join(app, "report.bundle.json"), "utf8")) === null) throw new Error("smoke: vernot stamp wrote nothing");
+console.log("smoke: the vernot command runs from the installed package");
 
 // Browser bundle: the SDK must bundle for the web with no Node built-ins.
 writeFileSync(join(app, "browser.mjs"), `import * as sdk from "${pkg.name}";\nconsole.log(Object.keys(sdk).length);\n`);

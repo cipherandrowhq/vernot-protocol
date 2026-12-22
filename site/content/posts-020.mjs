@@ -386,7 +386,7 @@ const AUDIT_PACK_POST = {
 <h2>What it maps to</h2>
 <p>Each row starts with "Supports evidence for" and also lists what the records do not show.</p>
 <ul>
-<li>EU AI Act: Articles 12, 19, 26(6) and 50(2).</li>
+<li>EU AI Act: Articles 12, 19 and 26(6).</li>
 <li>DORA: Articles 9, 10, 17 and 28.</li>
 <li>SOC 2: CC6.1, CC6.7, CC7.2, CC7.3 and PI1.5.</li>
 </ul>
@@ -517,7 +517,7 @@ ${pre(ANCHOR_CHECK)}
 
 <h2>Limits</h2>
 <ul>
-<li>Two forks anchored in the same hour are not caught by anchoring alone, because timestamp authorities do not publish what they stamp. Outside witnesses cosigning our checkpoints close that.</li>
+<li>Two forks anchored in the same hour are not caught by anchoring alone, because timestamp authorities do not publish what they stamp. Outside witnesses cosigning our checkpoints close that. No outside witness cosigns them yet.</li>
 <li>Anchors are hourly. A receipt from the last hour is covered by the next anchor, not the last one.</li>
 <li>An RFC 3161 token is only as good as the authority's key. We pin the certificates we expect and add the new one before an authority rotates.</li>
 </ul>

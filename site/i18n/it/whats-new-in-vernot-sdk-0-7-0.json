@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Novità di VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: pacchetti di prova, custodia delle chiavi, marcature temporali dei file, più approvatori",
+  "description": "VERNOT 0.7.0 aggiunge pacchetti di prova per le controversie, custodia delle chiavi verificata con le prove dei produttori di hardware, marcature temporali dei file senza account e approvazioni di più persone. Nulla di quanto già firmato cambia.",
+  "summary": "Consegnate prove a un avvocato, mostrate dove è custodita una chiave, datate un file da soli e chiedete due approvazioni.",
+  "tldr": "<p>0.7.0 riguarda ciò che accade dopo la firma di un messaggio. Potete consegnare prove a chi non ha mai sentito parlare di VERNOT, mostrare dove è custodita una chiave di firma, datare qualsiasi file con servizi esterni e chiedere più di un'approvazione. Nessun formato è cambiato, quindi tutto ciò che è stato firmato con una versione precedente si verifica ancora.</p>",
+  "body": "\n<h2>Pacchetti di prova</h2>\n<p><code>vernot pack</code> riunisce ricevute, i messaggi firmati che avete conservato, file, chiavi e marcature temporali esterne in un unico zip con una copertina in linguaggio semplice. L'altra parte lo trascina sulla pagina Verify o lo controlla offline. Potete crearne uno anche nella dashboard di VERNOT Cloud. Vedere <a href=\"/proof-package.html\">pacchetti di prova</a>.</p>\n\n<h2>Esportazioni di audit programmate</h2>\n<p>Con Enterprise, ogni giorno, settimana o mese concluso di ricevute può andare direttamente a un bucket o a un indirizzo controllato dal vostro auditor. Un comando controlla che ogni file sia arrivato e che ogni ricevuta sia autentica. Vedere <a href=\"/audit-exports.html\">esportazioni di audit</a>.</p>\n\n<h2>Custodia delle chiavi</h2>\n<p>Una chiave registrata può dichiarare di essere custodita in un KMS, un HSM, il chip sicuro di un telefono o un TPM. Per Android StrongBox, Apple App Attest e TPM 2.0 controlliamo la prova del produttore. Per il resto il record dice che è una vostra dichiarazione. Ogni prova controllata lascia anche una voce nel log pubblico, che non nomina nessuno e mostra se il record cambia in seguito. Vedere <a href=\"/key-custody.html\">custodia delle chiavi</a>.</p>\n\n<h2>Marcature temporali dei file</h2>\n<p><code>vernot anchor</code> data qualsiasi file con autorità pubbliche di marcatura temporale e Bitcoin. Solo l'hash lascia il vostro computer e nessun server VERNOT è coinvolto. Vedere <a href=\"/file-timestamps.html\">marcature temporali dei file</a>.</p>\n\n<h2>Più approvatori</h2>\n<p>Un'azione può richiedere il sì di due o più persone diverse tra quelle che indicate. Controllatelo nel codice o lasciate che il gateway trattenga la chiamata. Vedere <a href=\"/several-approvers.html\">più approvatori</a>.</p>\n\n<h2>Più punti in cui firmare</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> firma ogni risposta del modello, oltre alle chiamate agli strumenti. Vedere <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> chiamate al modello e agli strumenti fatte direttamente con l'API di xAI. Vedere <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> ogni chiamata di funzione di un agente vocale e ciò che ha restituito. Vedere <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robot e droni:</b> una registrazione ora dice quali messaggi sono andati persi, o che non può saperlo. Vedere <a href=\"/field-systems.html\">sistemi sul campo</a>.</li>\n</ul>\n\n<h2>Correzioni da conoscere</h2>\n<ul>\n<li>Trail, sessioni e record ora conservano la ricevuta quando il timbro avviene in background. Prima il record diceva <code>pending</code> per sempre, anche se il timbro esisteva.</li>\n<li><code>Stamper.submit()</code> mette in coda un timbro e vi dà il suo esito.</li>\n<li><code>stamp: \"required\"</code> senza uno Stamper viene rifiutato alla creazione del trail.</li>\n<li>Python legge e scrive l'header HTTP <code>Vernot-Receipt</code>, come TypeScript.</li>\n</ul>\n\n<h2>Limiti</h2>\n<ul>\n<li>Creare un pacchetto di prova o una marcatura temporale è possibile solo in TypeScript. Python può controllare entrambi.</li>\n<li>VERNOT non è ancora alla versione 1.0 e ha ricevuto solo una revisione interna, senza ancora alcun audit esterno.</li>\n</ul>",
+  "faq": [
+    [
+      "Devo cambiare qualcosa per aggiornare?",
+      "In un caso. Se avete impostato stamp su \"required\" in un trail senza dargli uno Stamper, ora il trail si rifiuta di partire. Prima lo strumento veniva eseguito e nulla veniva timbrato."
+    ],
+    [
+      "Quali piani hanno le nuove funzioni?",
+      "Ogni piano ha i pacchetti di prova, il badge di custodia, le marcature temporali dei file e le approvazioni di più persone. Le marcature temporali non richiedono alcun account. Le esportazioni di audit programmate fanno parte di Enterprise."
+    ],
+    [
+      "Un agente può usare tutto questo senza una persona?",
+      "Sì, con l'API, la riga di comando o il server MCP. Serve una persona per accettare i termini, pagare e fare da approvatore."
+    ],
+    [
+      "Il formato dei messaggi è cambiato?",
+      "No. Messaggi, ricevute e approvazioni delle versioni precedenti si verificano come prima."
+    ]
+  ]
+}

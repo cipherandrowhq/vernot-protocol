@@ -29,6 +29,7 @@ The runner needs Node 20 or newer; your adapter can be in any language.
 | Trails | `trail.verify` | recommended | Signed, hash chained agent trails: dropped, swapped, edited and cut records. |
 | Delegation | `delegation.verify` | recommended | Grant chains (spec 12.8): limits, audience, expiry, edits, untrusted roots; grant revocation and `live_status` (12.8.1); `once` and `budget` use limits, including parallel spend and a sub-agent spending a parent's budget (12.8.2). |
 | Delegation | `acceptance.check` | recommended | Signed acceptance (spec 12.12): the reply binds exactly the accepted message, its signer and the decision. |
+| Approvals | `approval_quorum.check` | recommended | Several approvers (spec 12.10): enough different people out of a named set approved one action. One person's two keys, one key with two people's grants, denials, edited, expired and mismatched approvals. |
 
 A conformance claim for a version means every **required** area passes. Recommended areas are
 reported, and an adapter may answer `unsupported` for them. The wire format vectors in
@@ -125,3 +126,12 @@ action, `{"ok": true}` or `{"ok": false, "error": "<spec Section 14 code>"}`.
 Input: `reply` (a verified message; only its `metadata` is read), `original` (the accepted
 message's envelope, as received) and optionally `expect` (`signer`, `decision`). Result:
 `{"ok": true, "decision": "accepted" | "rejected"}` or `{"ok": false, "error": "<code>"}`.
+
+### `approval_quorum.check`
+
+Input: `keys` (as for `verify`), `approvals` (what was sent as approvals; some are not), `rule`
+(`n` people out of the key ids in `of`), `expect` (`agent`, `action`, `target`) and `at` (the
+checking time and the time the action runs, RFC 3339). Result: `{"ok": true, "approvers": [...]}`,
+the trusted key ids in ascending order, or `{"ok": false, "reason": "..."}`: `quorum_not_met` (with
+`have` and `need`), `quorum_denied` (with `denied_by`), `quorum_rule_invalid` or
+`quorum_target_missing`. These are results of this check, not Section 14 codes.

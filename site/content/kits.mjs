@@ -14,9 +14,9 @@ const links = (...l) => l.filter(Boolean).join(" · ");
 // [id, name, what it signs, how to get it, status, where to read more]
 const kits = () => [
   ["voice", "Voice calls",
-    "Both sides of a call: each spoken turn, the transcript and a hash of the recording. Twilio, Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents and LiveKit. Each turn carries a random salt, so a short answer cannot be guessed from its hash. Recordings are hashed and never kept.",
-    "<code>npm install @vernotprotocol/voice @vernotprotocol/twilio</code> or <code>pip install vernot</code> (<code>vernot.twilio</code>, <code>vernot.livekit</code>)",
-    "In SDK 0.6.0. Run against recorded events and test servers. Not yet run against a live phone call on each provider.",
+    "Both sides of a call: each spoken turn, the transcript and a hash of the recording. Twilio, Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents, LiveKit and Pipecat. Each turn carries a random salt, so a short answer cannot be guessed from its hash. Recordings are hashed and never kept.",
+    "Python: <code>pip install vernot</code> (<code>vernot.twilio</code>, <code>vernot.livekit</code>, <code>vernot.pipecat</code>). The TypeScript kits, <code>@vernotprotocol/voice</code> for Vapi, Retell, Deepgram and ElevenLabs and <code>@vernotprotocol/twilio</code>, are not on npm yet.",
+    "Twilio, LiveKit and Pipecat are in the Python SDK 0.6.0. The TypeScript kits are source tree only, unpublished. Run against recorded events and test servers. Not yet run against a live phone call on each provider.",
     links(blog("signed-voice-agent-calls-vapi-retell-deepgram-elevenlabs", "Vapi, Retell, Deepgram, ElevenLabs"), blog("signed-call-records-twilio-voice-agents", "Twilio"), blog("livekit-agents-signed-tool-calls", "LiveKit"), blog("sign-voice-agent-transcripts-and-recordings", "Transcripts and recordings"), blog("passkey-or-code-approve-voice-agent-actions", "Approvals by passkey or code"))],
   ["files", "Any file or record",
     "A recording, a transcript, a PDF, a CRM note: its name, kind and SHA-256 in one signed bundle. The file stays where you keep it. Files are hashed as a stream, and the command refuses devices and files that change while being hashed.",
@@ -41,7 +41,7 @@ const kits = () => [
   ["drones", "Drones (MAVLink)",
     "A proxy between the ground station and the autopilot records each order (arm, take off, change mode, upload a mission or geofence, set a parameter) and every telemetry message, and writes a standard .tlog beside the signed log so QGroundControl and Mission Planner still open it.",
     "<code>vernot-mavlink</code>. Not published yet.",
-    "Tested in simulation only (ArduPilot ArduCopter SITL). PX4 and real airframes are not tested.",
+    "Tested in simulation only (ArduPilot ArduCopter and PX4). Real airframes are not tested.",
     links(`<a href="/drone-flight-log.html">Signed drone flight log</a>`, blog("signed-flight-log-mavlink-drones-ardupilot-px4", "The post"))],
   ["robots", "Robots and vehicles (ROS 2, MCAP)",
     "The operator signs each command for one robot, and the robot runs only commands that verify, come from an allowed key, are fresh and have not been seen. A separate evidence log records every sensor chunk and decision, with a signed checkpoint about once a second.",
@@ -71,7 +71,7 @@ export const kitsPage = {
 <p><b>What no kit does:</b> hold, approve or block an action. It signs and records. Holds, approvals, kill and rollback are <a href="${SITE.cloud}/agent-controls/">agent controls</a> in VERNOT Cloud. A signature shows who signed and what; it does not show the agent was right.</p>
 
 <h2 id="kits">The kits</h2>
-<div class="scroll"><table>
+<div class="scroll"><table class="kit-t">
 <thead><tr><th scope="col">Kit</th><th scope="col">What it signs</th><th scope="col">Get it</th><th scope="col">Status</th><th scope="col">Read more</th></tr></thead>
 <tbody>
 ${kits().map(([id, name, what, get, status, more]) => `<tr id="${id}"><th scope="row">${name}</th><td>${what}</td><td>${get}</td><td>${status}</td><td>${more}</td></tr>`).join("\n")}

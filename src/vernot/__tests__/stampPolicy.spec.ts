@@ -159,8 +159,11 @@ describe("checkReceiptPolicy", () => {
     expect(checkReceiptPolicy(r, w, { max_bytes: 9001 })).toMatchObject({ policy: "mismatch" });
   });
   it("ok: re-runs the wire-and-clock rules, and says per-key rate was not re-run", async () => {
-    const { t, w, r } = await stampAt({ max_bytes: 9000, formats: ["NQ2"], hours_utc: { from: 0, to: 23 }, per_key_per_minute: 5 });
-    const res = checkReceiptPolicy(r, w, { max_bytes: 9000, formats: ["NQ2"], hours_utc: { from: 0, to: 23 }, per_key_per_minute: 5 });
+    // Open from this hour, for two hours: `to` is exclusive, so 0 to 23 is shut from 23:00 UTC.
+    const h = new Date().getUTCHours();
+    const rules: StampRules = { max_bytes: 9000, formats: ["NQ2"], hours_utc: { from: h, to: (h + 2) % 24 }, per_key_per_minute: 5 };
+    const { t, w, r } = await stampAt(rules);
+    const res = checkReceiptPolicy(r, w, rules);
     expect(res).toMatchObject({ policy: "ok", checked: expect.arrayContaining(["max_bytes", "formats", "hours_utc"]), unchecked: ["per_key_per_minute"] });
     expect(t.sender.keyId).toBeTruthy();
   });

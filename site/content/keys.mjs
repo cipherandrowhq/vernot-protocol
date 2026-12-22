@@ -73,7 +73,7 @@ if (o.owner_verified) { /* this key is listed by example.com */ }</code></pre>
 <ul>
 <li>Agent names like <code>planner@example.com</code>, proven by a DNS TXT record, are planned for the registry and are not part of this version.</li>
 <li>There is no automatic discovery by DNS, and no global directory of keys. Across organizations, today you pin keys or use the owner domain file, or a registry both sides trust.</li>
-<li>The hosted registry is not open yet, and key discovery between many unrelated organizations has not been proven at scale.</li>
+<li>Key discovery between many unrelated organizations has not been proven at scale.</li>
 </ul>
 <p>The full rules are in <a href="/spec.html">section 12 of the specification</a>. ${SITE.cloudOpen ? `To use the hosted registry, <a href="${SITE.cloud}/">sign up for VERNOT Cloud</a> and get keys at once.` : `To get an early sandbox key for the hosted registry, <a href="${SITE.cloud}/early-access.html">join the VERNOT Cloud waitlist</a>.`}</p>
 <p class="next"><a href="/spec.html">Next: Specification →</a></p>`,

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Builds the npm package in npm/: one ESM bundle of src/vernot/index.ts plus bundled
+// Builds the npm package in npm/: one ESM bundle of src/vernot/index.ts, the `vernot` command, plus bundled
 // type declarations, with the licence files beside them. Run from the repo root:
 //   npm run build:npm
 import { build } from "tsup";
-import { copyFileSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,5 +42,19 @@ await build({
   clean: true,
   silent: true,
 });
+// The `vernot` command: one Node file beside the library.
+await build({
+  entry: { vernot: join(root, "kit/vernot-sdk/bin/vernot.ts") },
+  outDir: join(here, "dist"),
+  format: ["esm"],
+  platform: "node",
+  target: "node20",
+  tsconfig: join(root, "tsconfig.json"),
+  external: Object.keys(pkg.dependencies).map((d) => new RegExp(`^${d}(/|$)`)),
+  clean: false,
+  silent: true,
+});
+const cli = join(here, "dist", "vernot.js");
+writeFileSync(cli, readFileSync(cli, "utf8").replace(/^(#!.*\n)?/, "#!/usr/bin/env node\n"), { mode: 0o755 });
 for (const f of ["LICENSE", "NOTICE", "PATENTS.md"]) copyFileSync(join(root, f), join(here, f));
 console.error(`built ${pkg.name}@${pkg.version} in npm/dist`);

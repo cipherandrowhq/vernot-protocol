@@ -20,4 +20,4 @@ It signs and stamps; it holds or blocks nothing. With a VERNOT API key (`VERNOT_
 git: it holds the private key. Model names change: set `XAI_MODEL` (see https://docs.x.ai).
 This is not an xAI product and xAI has not reviewed it.
 
-Docs: https://vernot.dev/grok.html
+Docs: https://vernot.dev/blog/grok-xai-agents-signed-tool-calls.html

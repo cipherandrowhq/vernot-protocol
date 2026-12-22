@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langchain-vernot"
+version = "0.1.0"
+description = "VERNOT for LangChain: tamper-evident, post-quantum signed records of every tool call and result (middleware and callback handler)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Cipher & Row" }]
+keywords = ["langchain", "langgraph", "ai-agents", "signatures", "audit", "post-quantum", "ml-dsa", "vernot"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+dependencies = ["vernot>=0.6.0", "langchain>=1.0", "langchain-core>=1.0", "langgraph>=1.0"]
+
+[project.urls]
+Homepage = "https://vernot.dev/langchain.html"
+Documentation = "https://vernot.dev/langchain.html"
+Source = "https://github.com/cipherandrowhq/vernot-protocol"
+Issues = "https://github.com/cipherandrowhq/vernot-protocol/issues"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[tool.setuptools]
+packages = ["langchain_vernot"]
+
+[tool.setuptools.package-data]
+langchain_vernot = ["py.typed"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

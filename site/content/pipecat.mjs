@@ -33,7 +33,7 @@ const ROWS = [
   ["Kept out of the record", "Arguments and results are signed as salted digests, not values. The shareable copy has no values and no salts and still verifies"],
   ["Stamped (optional)", "With a stamper, VERNOT Cloud stamps each record blind: a key id, a digest and a signature"],
   ["Spoken turns (optional)", "With <code>stamp_scope=\"conversation\"</code>, each finished caller and agent turn is hashed into one stamped bundle when the call closes. Hashes and names only, never the words"],
-  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where the paid gateway plugs in. Audio is not signed"],
+  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where the gateway plugs in. Audio is not signed"],
 ];
 const table = list => `<div class="scroll"><table>
 <thead><tr><th>Where</th><th>What</th></tr></thead>

@@ -117,6 +117,12 @@ button.btn{font-family:inherit}
   .ck-actions .btn{flex:1 1 auto;justify-content:center}
   .ck-dl{grid-template-columns:minmax(84px,max-content) minmax(0,1fr);gap:8px 12px;font-size:14.5px}
 }
+/* The cover page of a proof package, opened in place */
+.ck-cover{display:grid;grid-template-rows:0fr;transition:grid-template-rows .36s cubic-bezier(.2,.7,.2,1)}
+.ck-cover.is-open{grid-template-rows:1fr}
+.ck-cover>div{min-height:0;overflow:hidden}
+.ck-cover iframe{display:block;width:100%;height:min(72vh,760px);margin-top:14px;border:1px solid var(--rule);border-radius:14px;background:#fff;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.ck-cover{transition:none}}
 /* Result reveal: verdict rises in, badge settles, checks cascade. Skipped for reduced motion. */
 @media (prefers-reduced-motion:no-preference){
   .ck-out.is-in .ck-verdict{animation:ck-rise .42s cubic-bezier(.2,.7,.2,1) both}

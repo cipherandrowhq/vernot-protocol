@@ -63,8 +63,8 @@ an Internet-Draft.
 
 **Intellectual property**:
 
-> Cipher & Row has a US patent pending that may cover parts of this document.
-> Before submission Cipher & Row will file an IPR disclosure under BCP 79
+> Cipher & Row has a US patent pending that may cover parts of this document,
+> and has filed an IPR disclosure under BCP 79
 > [RFC8179] at https://datatracker.ietf.org/ipr/. Licensing terms for
 > implementers: royalty-free. Cipher & Row will not assert any patent claim
 > necessarily infringed by implementing this specification against any party
@@ -79,9 +79,10 @@ Submitting to the IETF grants the IETF Trust the rights in BCP 78. If the
 document goes to another venue (Section 18.2), these blocks are replaced by that
 venue's terms.
 
-Changes from draft -01 (review by Laurent Lemonnier on the SCITT list, 13
-December 2026). Text only; wire formats, error codes and the reference
-implementations are unchanged:
+Changes from draft -01. Wire formats and existing error codes are unchanged.
+The first four items below answer a review by Laurent Lemonnier on the SCITT
+list (13 December 2026); the comparison in Section 1.1 answers questions from
+Paul Wouters on the DISPATCH list.
 
 - Blind attestation (Section 10.4.1): states the exact bytes that
   `message_sha256` covers (SHA-256 of the 64-byte `mu`), what `mu` commits to,
@@ -98,7 +99,22 @@ implementations are unchanged:
 - Timestamp anchors (Section 15.14): the two-hour detection claim is now
   conditional on a monitor being able to retrieve both checkpoints, and says
   that a checkpoint served to one client and never anchored is not detected by
-  this draft. Section 17.3 lists the missing checkpoint hand-off to a monitor.
+  this draft unless the client hands it to a monitor, which the reference
+  implementation now supports.
+- New Section 1.1: how this document relates to TLS, OAuth, COSE and SCITT.
+- Signature with SLH-DSA-SHAKE-128f [FIPS205] as an optional NQ version 7
+  (Section 8.9).
+- Attestations can carry a fingerprint of the stamp rules that were applied,
+  in `vernot.policy_sha256` (Section 10.4).
+- Delegation grants: revocation before expiry (Section 12.8.1), the `once` and
+  `budget` caveats (Section 12.8.2) and optional use reports (Section 12.8.3).
+- New Section 12.12: a receiver signs that it accepted or rejected the exact
+  message it got.
+- New Section 12.2.1: a key record can say where its secret key is held, with
+  the hardware maker's proof, and an attestation can carry the result. A
+  registry logs each proof it checked, as a new entry type in the feed log of
+  Section 12.4; a feed client skips entry types it does not know.
+- Human approvals (Section 12.10): the rule for approvals from several people.
 
 Changes from draft -00:
 
@@ -241,6 +257,25 @@ VERNOT does not replace transport security, agent-to-agent session protocols
 (such as A2A [A2A] or MCP [MCP]) or identity systems. It is designed to be
 carried inside them: a VERNOT-NQ or VERNOT-BQE message can travel as an opaque
 part of an A2A message or an MCP tool call or result.
+
+### 1.1. Relation to TLS, OAuth, COSE and SCITT (informative)
+
+- **TLS** protects a message between two endpoints. Once the message is stored,
+  forwarded or given to another agent, that protection is gone. A signature here
+  stays with the message, so somebody who never saw the connection can check it
+  later. Parts this document does not sign still need TLS.
+- **OAuth tokens** say whether a caller may act. A signed message says what was
+  said and by which key. They are used together: the token authorizes the
+  request, and the signed message is the record of it. Delegation grants
+  (Section 12.8) narrow what an agent key may do. They do not replace an
+  authorization server.
+- **COSE and JOSE** sign a payload. This document also fixes the data model, the
+  signature context of each format, the recipient, the replay rules and the
+  receipt log, so that two implementations agree on what a valid message is.
+  The binary form could be carried as a COSE_Sign1 with ML-DSA [JOSE-MLDSA].
+  Whether it should be is an open question on which review is asked for.
+- **SCITT** defines transparency for signed statements. Section 10.4.3 sketches
+  how a receipt maps to it.
 
 ## 2. Conventions and terminology
 
@@ -1831,8 +1866,8 @@ statement. Its members are defined by later versions or registered rule sets
 any other member not listed above.
 
 An attester that enforces an account's stamp rules (a signer allowlist, a recipient
-allowlist, allowed formats, a size limit, allowed hours) MAY sign these members, which
-are the only `vernot.` names `ext` defines so far:
+allowlist, allowed formats, a size limit, allowed hours) MAY sign these members (Section
+12.2.1 defines three more, for key custody):
 
 | Member | Value |
 | --- | --- |
@@ -2330,8 +2365,9 @@ Restart test. Configure one independent witness and have it cosign a
 checkpoint. Restart it. Present a second checkpoint for the same origin and
 size with a different root, signed by the log's Ed25519 witness key. The
 witness passes if it refuses to cosign and holds both checkpoints afterwards.
-Repeat after restoring the witness from its last backup. No such test has been
-run against a deployed witness (Section 17.3).
+Repeat after restoring the witness from its last backup. The reference
+witness passes this in its own tests; it has not been run against a witness
+that somebody else operates (Section 17.3).
 
 A verifier that requires a witness. If a verifier is configured to require a
 cosignature from a named witness and the checkpoint it receives has none that
@@ -2479,6 +2515,7 @@ A registry maps `key_id` to a record:
 | `algorithm` | `ML-DSA-44`, `MLDSA44-Ed25519` (composite, Section 8.5), `ML-DSA-65` or `ML-DSA-87` (Section 8.8) for signing keys, or `X-Wing` for encryption keys |
 | `suites` | X-Wing keys only: the BQE suites the holder accepts, for example `[3]`, `[3, 4]` or `[3, 5]` |
 | `codebook_version` | The highest codebook version (Section 5.4) the holder decodes. Absent means 1 |
+| `vernot_custody` | Optional, signing keys: where the key is held (Section 12.2.1) |
 | `formats` | Signing keys only: the signed formats this key signs and its holder accepts, from `NQ`, `NQ2`, `NQ3`, `NQ4`, `NQ5`, `NQ6`, `NB`, `NS`, `BQE2`, `BQE3`, `BQE4`, `BQE5`, `SJ1`. `NB` and `NS` are signed by either algorithm and must be listed. For ML-DSA-44 keys, absent means every pure ML-DSA format (`NQ`, `NQ2`, `BQE2`, `BQE3`, `SJ1`); pre-hash formats must be listed (Section 8.4). A composite key signs only `NQ4`, `SJ1` and `BQE5`, and absent means all three. An ML-DSA-65 key signs only `NQ5` and `SJ1`, an ML-DSA-87 key only `NQ6` and `SJ1` (Section 8.8). A composite key presented with any other format, or an ML-DSA-44 key with `NQ4` or `BQE5`, is `key_mismatch` (Section 13 step 4.2), not `format_not_allowed` |
 | `agent_id` | The agent the key belongs to |
 | `owner` | The registry account responsible for the agent. It is an account identifier, not a checked organisation name (Section 12.7) |
@@ -2562,6 +2599,99 @@ draft. A conforming verifier MUST provide a key resolver that returns, for a
 MUST obtain a recipient's X-Wing key the same way and check its status.
 Section 12.4 defines signed registry records.
 
+#### 12.2.1 Key custody
+
+`vernot_custody` in a key record says where the secret key is held. It is
+informational: no verification verdict in this document depends on it, and a
+verifier that does not know it, or finds a shape it does not know, ignores it.
+
+| Member | Value |
+| --- | --- |
+| `class` | `resident`: the key was made in, and signs inside, the hardware. `bound`: the hardware holds another key, made for this key ID. `software`: no hardware claim |
+| `kind` | `kms`, `hsm`, `secure_enclave`, `strongbox` or `tpm2`. Absent for `software` |
+| `verified` | `true` only when the registry checked the hardware maker's proof. Otherwise it is the owner's own statement |
+| `verified_at`, `evidence_format`, `evidence_sha256` | When it was checked, the kind of proof, and the hex SHA-256 of the stored proof as JCS. Required when `verified` is `true` |
+| `hide_in_receipts` | Optional. `true` keeps the receipt members below out of receipts |
+
+A proof MUST name the key it is for. The challenge given to the hardware is
+SHA-256 of the UTF-8 bytes of `vernot-custody-v1`, a line feed (0x0A) and the
+JCS form of `{"agent_id","class","owner"}`, with `key_id` added for `bound`. For
+`resident` the attested public key itself MUST hash to the key ID. A registry
+MUST refuse a registration whose proof fails, and MUST NOT record `verified` as
+`true` on a caller's word.
+
+A registry MAY check these proofs, named by `evidence_format`. All byte values
+are base64.
+
+`android-key`, for kind `strongbox`, `resident` or `bound`. Member `x5c`: the
+attestation chain with its root. The challenge goes in
+`setAttestationChallenge`. The registry checks Google's roots and revocation
+list, StrongBox level, a signing key made in the chip, and a locked device
+with verified boot.
+
+`apple`, for kind `secure_enclave`, `bound` only because these keys are P-256.
+Member `attestation_object`. The challenge is the App Attest `clientDataHash`.
+The registry checks Apple's App Attestation root, the nonce, a production app
+on an iPhone or iPad, and a key not used before.
+
+`tpm2-certify`, for kind `tpm2`, `bound` only. Members `x5c` (the attestation
+key's chain), `cert_info` (TPMS_ATTEST), `pub_area` (TPMT_PUBLIC) and
+`signature` (TPMT_SIGNATURE). The challenge is the `qualifyingData` of
+TPM2_Certify. The registry checks a root it trusts, a TPM attestation key
+certificate from a chip and not a virtual TPM, SHA-256 or stronger, and a
+signing key made in the TPM that cannot leave it.
+
+These proofs rest on the maker's own signatures, which today are mostly RSA or
+ECDSA. They add to a VERNOT key's record; no VERNOT signature depends on them.
+
+An attester copies the record into the attestation's `ext` (Section 10.4) as
+`vernot.custody_class`, `vernot.custody_kind` and `vernot.custody_verified`
+(a boolean), all three or none, exactly as the registry signed them. It leaves
+them out for `software` and when `hide_in_receipts` is `true`.
+
+Public log. A registry that records `verified` as `true` MUST append one entry
+to its feed log (Section 12.4), atomically with the key record, and MUST NOT
+append one for an unchecked statement. The leaf is the UTF-8 JCS form of:
+
+```
+{ "v": 1, "type": "custody", "custody_sha256": "<hex>",
+  "logged_at": "<timestamp>" }
+```
+
+`custody_sha256` is the lowercase hex SHA-256 of the UTF-8 bytes of
+`vernot-custody-log-v1`, a line feed (0x0A) and the JCS form of `{"class",
+"evidence_format","evidence_sha256","key_id","kind","verified_at"}`, with the
+values of the key record. The entry MUST NOT hold the key ID or anything else
+that names a key, agent, owner or device, so reading the log does not list
+who uses secure hardware. Someone who already has the signed key record can
+recompute the hash.
+
+A checker that has a verified signed key record (Section 12.4), with the feed
+log key and origin pinned, accepts the entry only if:
+
+1. the record says `verified` is `true` and the hash of its members equals
+   `custody_sha256`;
+2. the checkpoint verifies and the entry is included at that checkpoint;
+3. `logged_at` is not before `verified_at` and at most 5 minutes after it, and
+   the checkpoint's `vernot-time` is not before `logged_at` and at most 5
+   minutes in the future. All are Section 4 timestamps.
+
+A registry SHOULD serve the entry, its index, its inclusion proof and a
+checkpoint for a `key_id`, also at an older tree size, so the proof can be made
+for a checkpoint the checker holds from an anchor or a witness. `logged_at` is
+the log's own statement. Only a checkpoint that outsiders dated or cosigned
+(Section 10.5) shows that the entry existed by a time the operator could not
+choose. The entry shows that the registry said it checked this proof, by when,
+and that a later change to the record can be seen. It does not repeat the
+check: the maker's proof stays with the registry and the key's owner.
+
+As with the rest of this section, a missing or refused entry changes no
+verification verdict. A verifier MAY warn about it.
+
+Custody shows where a key is held. It does not show that the agent behaved, that
+its software is unmodified, or that nobody misused the device. A `bound` key can
+still be read from memory while the agent runs.
+
 ### 12.3 Rotation
 
 A key's lifetime SHOULD be at most 180 days. Registries enforce it by setting
@@ -2603,7 +2733,8 @@ A registry:
 - answers a lookup by `key_id` with a signed record (below);
 - publishes a revocation feed: every revocation, in order, as an entry in an
   append-only log, so an offline or archive verifier can fetch everything since
-  the last entry it saw and check it against a signed checkpoint.
+  the last entry it saw and check it against a signed checkpoint. The same log
+  can hold the custody entries of Section 12.2.1.
 
 Signed record. The answer is `{ "record": R, "issued_at": T, "signature": S }`.
 `R` is the record of Section 12.2 as JSON, with `public_key` in base64url
@@ -2618,7 +2749,7 @@ treats the key as unknown (fail closed) unless the signature verifies,
 Feed log. The revocation feed is a log of the kind defined in Section 10.4:
 [RFC9162] hashing and the same signed checkpoint (C2SP layout, context
 `vernot-checkpoint-v1`, `vernot-time` line), under its own origin, distinct
-from any receipt log. Each leaf is the UTF-8 JCS form of:
+from any receipt log. The leaf of a revocation is the UTF-8 JCS form of:
 
 ```
 { "v": 1, "type": "revocation", "key_id": "<hex>",
@@ -2626,7 +2757,12 @@ from any receipt log. Each leaf is the UTF-8 JCS form of:
   "logged_at": "<timestamp>" }
 ```
 
-An entry without `compromised_since` (written before this member existed)
+The log can hold entries of other `type` values, such as `custody` (Section
+12.2.1). A feed client MUST check the inclusion of every entry it reads,
+whatever its type, and MUST then ignore an entry whose `type` it does not
+know. Such an entry is not an encoding failure and revokes nothing.
+
+A revocation entry without `compromised_since` (written before this member existed)
 means `compromised_since` = `revoked_at`. The same key may appear more than
 once; a verifier takes the earliest `revoked_at` and the earliest
 `compromised_since`. A feed client checks the checkpoint signature and origin, a
@@ -3183,6 +3319,32 @@ trusted time for archive use, Section 11.4) and the time the action runs:
 5. `signed_at` is not more than 30 seconds after the checking time, and the
    action runs before `expires_at` (`approval_expired`).
 
+**Several approvers.** A verifier may ask for approvals from `n` different
+people out of a set of trusted key IDs. This is a rule of the verifier over
+ordinary approvals; nothing on the wire changes. Every approval MUST be
+checked as above against the same `agent`, `action` and `target`. The keys of
+an approval are its trusted key (the first issuer of its `chain`, or the
+approver itself), the subject of every grant in its `chain`, and its approver.
+Two approvals count as two people only when they have no key in common. So two
+keys that both hold a grant from one person are one person, and so is one key
+that holds grants from two people. The verifier MUST count like this, so that
+every verifier gets the same number: sort the approvals by how many keys they
+have, fewest first, then by their list of keys (in the order above, without
+repeats) as lower-case hex; go through them in that order; count an approval,
+by its trusted key, when none of its keys was in an approval counted before.
+An approval that fails a check is not counted. A `denied` approval from a
+trusted key that passes every check fails the whole, whoever else approved,
+and so does an approval whose key cannot be looked up (`unavailable`), since
+it may be a denial. Whether the people are independent of each other depends
+on who is in the set; the rule does not show it.
+
+**Using an approval again.** An approval is valid for its `action`, `agent` and
+`target` until `expires_at`, so the same approval can release the same action
+with the same arguments more than once. A receiver that must act only once
+MUST remember the `id` of each approval it used until that approval expires,
+and refuse it the second time. An approval with no `expires_at` never runs
+out, so its `id` MUST be kept for as long as the action could be asked again.
+
 A trusted `denied` approval is a valid result; a receiver that is about to
 act MUST require `decision` to be `approved`.
 
@@ -3543,6 +3705,9 @@ in Section 14 when the attested wire itself fails to decode.
 All three tables are frozen from version 0.2.0: a code is never renamed, removed or
 given a new meaning. A later version may add codes.
 
+Tools built on the protocol (proof packages, audit packs, file timestamps) have
+their own codes, listed in `docs/vernot/TOOL-ERROR-CODES.md`.
+
 ## 15. Security considerations
 
 ### 15.1 Algorithms
@@ -3783,9 +3948,9 @@ nothing; the conflict appears only when two signed views are compared.
 Residual risks:
 
 - A view the operator serves to one client and never anchors does not appear in
-  Rekor, so no monitor finds it by listing Rekor. This draft defines no way for
-  a client to give a checkpoint it received to a monitor, so such a view is not
-  detected by the mechanism in this section (Section 17.3). A client that
+  Rekor, so no monitor finds it by listing Rekor. It is found only if the client
+  gives the checkpoint it received to a monitor that also holds the other view.
+  This draft defines no format for that hand-off (Section 17.3). A client that
   requires a recent anchor (Section 10.5) at least refuses a checkpoint the
   operator has not anchored.
 
@@ -3847,7 +4012,7 @@ This section follows [RFC7942] and will be removed before publication.
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10). Published as npm `@vernotprotocol/sdk` 0.6.0.
+  (Sections 12.8 to 12.10), and key custody (Section 12.2.1). Published as npm `@vernotprotocol/sdk` 0.7.0.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
   18). Internal review and several rounds of blind review; no independent
   audit yet. Witness cosigning was tested against a running `litewitness`
@@ -3865,7 +4030,7 @@ This section follows [RFC7942] and will be removed before publication.
   VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the `slh` extra), SJ1, the JSON envelope, the replay store,
   the MCP and A2A bindings (including streaming), BQE suites `0x03` and
   `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.6.0.
+  provenance and human approvals. Published as PyPI `vernot` 0.7.0.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
@@ -3878,13 +4043,16 @@ This section follows [RFC7942] and will be removed before publication.
 - The revocation feed has no witness cosigning, and the receipt log's (Section
   10.5.1) is optional, so without a witness quorum a log operator could show
   different clients different views (Section 10.4).
-- No witness has been tested for conflict refusal across a restart (Section
-  10.5.1). The reference library has a witness quorum check
-  (`receipts/witness.ts`); no client policy that fails closed on a missing
-  required witness has been tested.
-- There is no defined way for a client to give a checkpoint it received to a
-  monitor, so a view served to one client and never anchored is not detected
-  (Section 15.14).
+- The reference witness keeps its state and refuses a conflict across a
+  restart in its own tests (Section 10.5.1). No independently operated witness
+  has been tested. The offline verifier can require named witnesses and fails
+  closed without them.
+- The reference implementation has a monitor that takes a checkpoint from any
+  client over HTTP and publishes conflicts. The request format is not defined
+  here, so another implementation has nothing to conform to (Section 15.14).
+- Key custody proofs (Section 12.2.1) were tested with the makers' own sample
+  proofs and constructed ones, not with a device under the editor's control.
+  Only the TypeScript implementation checks them. Both check the log entries.
 - The SCITT mapping (Section 10.4.3) is a sketch; nothing implements it.
 
 ## 18. Versioning and extensibility
@@ -3942,7 +4110,7 @@ To keep the protocol neutral:
   the Independent Submission stream, and a proposal to the Linux Foundation
   A2A and MCP communities as an extension.
 - Patents: Cipher & Row has a US patent pending that may cover this document.
-  It will file an IPR disclosure under BCP 79 before submission. Licensing terms for implementers are
+  It has filed an IPR disclosure under BCP 79. Licensing terms for implementers are
   royalty-free and irrevocable, binding on future owners of the patents, and
   ending only for a party that sues over patents (see the
   intellectual property note at the start of this document).
@@ -3959,8 +4127,8 @@ described.
 | --- | --- | --- |
 | Metadata keys (Section 7.4) | Every literal key that starts with `vernot.` | Preserves and verifies it like any key, and MAY ignore its meaning |
 | Message type codes (Section 5.1) | `0x40`–`0x4F`, for protocol messages | Rejects with `unknown_type` |
-| Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.`, except `vernot.policy_sha256` and `vernot.policy_v` (defined in 10.4) | Ignores it |
-| Key record fields (Section 12.2) | Every field that starts with `vernot_` | Ignores it |
+| Attestation `ext` members (Section 10.4) | Every name that starts with `vernot.`, except `vernot.policy_sha256` and `vernot.policy_v` (defined in 10.4) and the three `vernot.custody_` names (defined in 12.2.1) | Ignores it |
+| Key record fields (Section 12.2) | Every field that starts with `vernot_`, except `vernot_custody` (defined in 12.2.1) | Ignores it |
 
 The reference operator's agent controls (a closed product built on this
 protocol, not part of it) already sign messages that carry these metadata keys:
@@ -4000,6 +4168,23 @@ Test vectors live in `test-vectors/` in the reference repository:
   framing, key status, signature, recipient, decoded body, inner timestamp,
   the freshness window edges and replay.
 - `xwing-kem-11.json`: the [XWING] Appendix C vectors (Section 15.1).
+- `vernot-custody.json` (generator `generate-custody-vectors.ts`): the
+  challenge of Section 12.2.1 for given owners, agents and keys, with the text
+  that is hashed, well-formed and malformed `vernot_custody` records, and the
+  `ext` members each gives. `custody/` holds real proofs from Android, Apple
+  and a TPM, for a registry that checks them.
+- `vernot-custody-log.json` (generator `generate-custody-log-vectors.mts`): the
+  log entries of Section 12.2.1: hashes, single proofs that verify and ones that
+  are tampered, missing, backdated or replayed for another key, and feeds that
+  mix custody entries with revocations, each with the result.
+- `vernot-proof-package.json`: packages of receipts, messages and keys for a
+  third party, with the verdict for each. The package is a tool of the
+  reference implementations and not part of this protocol.
+- `vernot-audit-pack.json`: audit packs and a folder of scheduled exports, with
+  the verdict for each. Also a tool, not part of this protocol.
+- `vernot-file-anchor.json` (generator `generate-file-anchor-vectors.mts`):
+  records that date a file with [RFC3161] tokens and an OpenTimestamps proof,
+  with the verdict for each. Also a tool, not part of this protocol.
 - `rfc10073-mldsa44-ed25519.json`: the id-MLDSA44-Ed25519-SHA512 key pair and
   signatures of [RFC10073] Appendix E (Section 8.5), with and without context.
 - `vernot-sj-nq4.json`: canonical VERNOT-J texts (Section 6.1), SJ1 envelopes

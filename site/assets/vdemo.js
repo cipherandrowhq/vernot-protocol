@@ -59,16 +59,22 @@
   const stage = q(".vd-stage"), verdict = q(".vd-verdict"), live = q("[role=status]"), receiptBox = q(".vd-receipt");
   let demo, cur, wire, receipt, at = -1, signedAt = 0, text = "", run = 0, rest;
 
+  // A tab change eases the example in (220 ms, off for reduced motion) instead of swapping it in a frame.
+  const ease = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const n of root.querySelectorAll(".vd-stage, .vd-doc, .vd-tamper")) n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.7,.2,1)" });
+  };
+
   S.forEach((s, i) => {
     const b = el("button", "vd-tab", s.tab);
     b.type = "button"; b.setAttribute("role", "tab"); b.dataset.i = i;
-    b.addEventListener("click", () => pick(i));
+    b.addEventListener("click", () => { if (cur !== S[i]) { pick(i); ease(); } });
     q(".vd-tabs").append(b);
   });
   q(".vd-tabs").addEventListener("keydown", e => {
     if (!/Arrow(Left|Right)/.test(e.key)) return;
     const i = (S.indexOf(cur) + (e.key === "ArrowRight" ? 1 : S.length - 1)) % S.length;
-    pick(i); q(`.vd-tab[data-i="${i}"]`).focus();
+    pick(i); ease(); q(`.vd-tab[data-i="${i}"]`).focus();
   });
   q(".vd-reset").addEventListener("click", () => { text = cur.text; signedAt = 0; play(); });
 

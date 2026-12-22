@@ -243,6 +243,78 @@ const agentSignup = (signup = false) => ({
 export const STAMP_PATHS = ["/v1/account/usage", "/v1/keys", "/v1/stamp"];
 // Not under /v1 yet: served only at /api/vernot/stamp-many.
 export const STAMP_MANY_PATH = "/api/vernot/stamp-many";
+// SDK 0.7.0: shown only with VERNOT_V070=1. Keep in step with src/vernot/custodyRequest.ts and src/vernot/portal/proofInputs.ts.
+const V070 = process.env.VERNOT_V070 === "1";
+export const PROOF_INPUTS_PATH = "/api/vernot/account/proof-inputs";
+export const CUSTODY_EVIDENCE_PATH = "/api/vernot/keys/{key_id}/custody-evidence";
+export const EXPORTS_PATH = "/api/vernot/account/exports";
+export const CUSTODY_LOG_PATH = "/api/vernot/public-keys/{key_id}/custody-log";
+export const PATHS_070 = [CUSTODY_LOG_PATH, PROOF_INPUTS_PATH, EXPORTS_PATH, `${EXPORTS_PATH}/run`, CUSTODY_EVIDENCE_PATH];
+const B64 = { type: "string", description: "Standard base64" };
+const X5C = { type: "array", maxItems: 8, items: B64 };
+const proof = (format, members) => ({ type: "object", additionalProperties: false, required: ["format", ...Object.keys(members)], properties: { format: { const: format }, ...members } });
+const CUSTODY = {
+  type: "object", additionalProperties: false, required: ["class"],
+  description: "Optional: where the key is held. Without evidence it is recorded as your own statement (verified: false). With evidence, the hardware maker's proof is checked, and a proof that fails refuses the registration. It covers where the key is kept, not what the agent does with it.",
+  properties: {
+    class: { type: "string", enum: ["resident", "bound", "software"], description: "resident: the key was made in the hardware and signs there. bound: the hardware holds another key, made for this key ID. software: no hardware claim." },
+    kind: { type: "string", enum: ["kms", "hsm", "secure_enclave", "strongbox", "tpm2"], description: "Left out for software" },
+    hide_in_receipts: { type: "boolean", description: "true keeps custody out of your receipts" },
+    evidence: { oneOf: [proof("android-key", { x5c: X5C }), proof("apple", { attestation_object: B64 }), proof("tpm2-certify", { x5c: X5C, cert_info: B64, pub_area: B64, signature: B64 })], description: "android-key goes with strongbox, apple with secure_enclave, tpm2-certify with tpm2" },
+  },
+};
+const paths070 = site => ({
+  [CUSTODY_LOG_PATH]: {
+    get: {
+      operationId: "keyCustodyLog", security: [],
+      summary: "Where the public log holds a key's checked custody proof",
+      description: `Open, no API key. Check it against the signed key record with checkCustodyLog, or use lookupCustody, which does every step. The entry holds a hash and a time, never the key or device. Guide: ${site}/key-custody.html.`,
+      parameters: [
+        { name: "key_id", in: "path", required: true, schema: { type: "string", pattern: "^[0-9a-f]{64}$" } },
+        { name: "size", in: "query", schema: { type: "integer", minimum: 1 }, description: "Prove it at an older tree size, for a checkpoint you hold from an anchor or a witness" },
+      ],
+      responses: { 200: JSON_OBJ("{ index, entry, proof: [hex], checkpoint }"), 400: ERR, 404: JSON_OBJ("custody_log_missing: no proof was checked for this key") },
+    },
+  },
+  [CUSTODY_EVIDENCE_PATH]: {
+    get: {
+      operationId: "keyCustodyEvidence", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "The hardware maker's proof stored with one of your keys, to check it again yourself",
+      description: `Its SHA-256 is evidence_sha256 in the key record. Guide: ${site}/key-custody.html.`,
+      parameters: [{ name: "key_id", in: "path", required: true, schema: { type: "string", pattern: "^[0-9a-f]{64}$" } }],
+      responses: { 200: JSON_OBJ("The evidence object sent at registration"), 401: ERR, 404: ERR },
+    },
+  },
+  [EXPORTS_PATH]: {
+    get: {
+      operationId: "auditExports", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "How the account's scheduled audit exports are going (Enterprise)",
+      description: `exports is null when none are set up. An owner or admin sets the schedule and the destination in the dashboard; an API key cannot change them, and the destination's secret is never returned. Guide: ${site}/audit-exports.html.`,
+      responses: { 200: JSON_OBJ("{ exports: { every, destination, status: ok | sending | failing | paused, error, next, once, history } | null }"), 401: ERR },
+    },
+  },
+  [`${EXPORTS_PATH}/run`]: {
+    post: {
+      operationId: "sendAuditExport", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "Send past days once, to the destination already set in the dashboard (Enterprise)",
+      description: `At most 366 days, ending yesterday or earlier (UTC). One at a time; it leaves within the hour. The receiver checks the folder with vernot verify-pack. Guide: ${site}/audit-exports.html.`,
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["from", "to"], properties: { from: { type: "string", format: "date" }, to: { type: "string", format: "date" } } } } } },
+      responses: { 202: JSON_OBJ("The same answer as GET /api/vernot/account/exports"), 400: JSON_OBJ("The dates are wrong, with why"), 401: ERR, 402: JSON_OBJ("enterprise_feature"), 409: JSON_OBJ("no_destination, or export_running") },
+    },
+  },
+  [PROOF_INPUTS_PATH]: {
+    post: {
+      operationId: "proofInputs", tags: ["stamping"], security: [{ apiKey: [] }],
+      summary: "What a proof package needs from VERNOT Cloud: your receipts, the keys to check them and their outside timestamps",
+      description: `Send a list of receipts, or a date range. At most 500 receipts an answer; continue a range by sending next_before as before. Cloud never has your signed messages or files, so the package is built on your side: vernot pack, or the MCP tool vernot_proof_package_make. undated lists receipts with no checkpoint on file from within 24 hours of the stamp. Guide: ${site}/proof-package.html.`,
+      requestBody: { required: true, content: { "application/json": { schema: { oneOf: [
+        { type: "object", required: ["receipts"], properties: { receipts: { type: "array", minItems: 1, maxItems: 500, items: { type: "string" }, examples: [["17", "s2/8"]] } } },
+        { type: "object", required: ["from", "to"], properties: { from: { type: "string" }, to: { type: "string" }, before: { type: "integer", minimum: 0, description: "next_before from the last answer" } } },
+      ] } } } },
+      responses: { 200: JSON_OBJ("{ receipts, trust, anchors, not_found, undated, next_before }"), 400: JSON_OBJ("bad_selection, with what to send instead"), 401: ERR, 503: ERR },
+    },
+  },
+});
 const stamping = (site, cloud) => ({
   "/v1/account/usage": {
     get: {
@@ -260,9 +332,11 @@ const stamping = (site, cloud) => ({
       requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["public_key_b64", "algorithm", "agent_id", "pop"], properties: {
         public_key_b64: { type: "string", description: "Standard base64 of the public key" },
         algorithm: { type: "string", enum: ["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87", "X-Wing"] },
-        agent_id: { type: "string", pattern: "^[A-Za-z0-9._:@/-]{1,128}$" },
+        agent_id: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$" },
         pop: { type: "object", required: ["issued_at", "signature_b64"], properties: { issued_at: { type: "string", format: "date-time" }, signature_b64: { type: "string" } } },
         expires_at: { type: "string", format: "date-time" },
+        ...(V070 ? { custody: CUSTODY } : {}),
+        formats: { type: "array", minItems: 1, items: { type: "string" }, description: "Signing keys only: the message formats this key may sign, such as NQ2 and SJ1 (NQ4 and SJ1 for MLDSA44-Ed25519). Without a list the key accepts the default formats, which for ML-DSA-44 include the old NQ and BQE2. The record in the answer repeats the list." },
       } } } } },
       responses: { 201: JSON_OBJ("The registered key record"), 400: ERR, 401: ERR, 403: ERR, 409: JSON_OBJ("Already registered") },
     },
@@ -293,4 +367,5 @@ const stamping = (site, cloud) => ({
       },
     },
   },
+  ...(V070 ? paths070(site) : {}),
 });

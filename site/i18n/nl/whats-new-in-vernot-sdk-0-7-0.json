@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Nieuw in VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: bewijspakketten, sleutelbewaring, tijdstempels voor bestanden, meerdere goedkeurders",
+  "description": "VERNOT 0.7.0 voegt bewijspakketten voor geschillen toe, sleutelbewaring die wordt gecontroleerd met bewijzen van hardwaremakers, tijdstempels voor bestanden zonder account en goedkeuring door meerdere mensen. Aan wat al ondertekend is verandert niets.",
+  "summary": "Geef bewijs aan een advocaat, laat zien waar een sleutel wordt bewaard, dateer zelf een bestand en vraag om twee goedkeuringen.",
+  "tldr": "<p>0.7.0 gaat over wat er gebeurt nadat een bericht is ondertekend. U kunt bewijs geven aan iemand die nog nooit van VERNOT heeft gehoord, laten zien waar een ondertekeningssleutel wordt bewaard, elk bestand dateren met externe diensten en om meer dan één goedkeuring vragen. Geen enkel formaat is veranderd, dus alles wat met een eerdere versie is ondertekend blijft verifieerbaar.</p>",
+  "body": "\n<h2>Bewijspakketten</h2>\n<p><code>vernot pack</code> zet receipts, de ondertekende berichten die u hebt bewaard, bestanden, sleutels en externe tijdstempels in één zip met een voorblad in gewone taal. De andere partij sleept het naar de Verify-pagina of controleert het offline. U kunt er ook een maken in het dashboard van VERNOT Cloud. Zie <a href=\"/proof-package.html\">bewijspakketten</a>.</p>\n\n<h2>Geplande auditexports</h2>\n<p>Met Enterprise kan elke afgeronde dag, week of maand aan receipts direct naar een bucket of adres dat uw auditor beheert. Eén opdracht controleert of elk bestand is aangekomen en elke receipt echt is. Zie <a href=\"/audit-exports.html\">auditexports</a>.</p>\n\n<h2>Sleutelbewaring</h2>\n<p>Een geregistreerde sleutel kan aangeven dat hij in een KMS, een HSM, de beveiligde chip van een telefoon of een TPM zit. Voor Android StrongBox, Apple App Attest en TPM 2.0 controleren we het bewijs van de maker. Voor de rest staat in de registratie dat het uw eigen verklaring is. Elk gecontroleerd bewijs laat ook een regel achter in het openbare log, die niemand noemt en toont of de registratie later verandert. Zie <a href=\"/key-custody.html\">sleutelbewaring</a>.</p>\n\n<h2>Tijdstempels voor bestanden</h2>\n<p><code>vernot anchor</code> dateert elk bestand met openbare tijdstempelautoriteiten en Bitcoin. Alleen de hash verlaat uw computer en er komt geen VERNOT-server aan te pas. Zie <a href=\"/file-timestamps.html\">tijdstempels voor bestanden</a>.</p>\n\n<h2>Meerdere goedkeurders</h2>\n<p>Een actie kan een ja nodig hebben van twee of meer verschillende mensen uit een groep die u aanwijst. Controleer het in code of laat de gateway de aanroep vasthouden. Zie <a href=\"/several-approvers.html\">meerdere goedkeurders</a>.</p>\n\n<h2>Meer plekken om te ondertekenen</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> ondertekent elk antwoord van het model, naast de toolaanroepen. Zie <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> model- en toolaanroepen die direct via de xAI API gaan. Zie <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> elke functieaanroep van een spraakagent en wat die teruggaf. Zie <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robots en drones:</b> een opname zegt nu welke berichten verloren gingen, of dat dit niet te zeggen is. Zie <a href=\"/field-systems.html\">veldsystemen</a>.</li>\n</ul>\n\n<h2>Verbeteringen die u moet kennen</h2>\n<ul>\n<li>Trails, sessies en records houden nu hun receipt als het stempelen op de achtergrond gebeurt. Eerder bleef het record op <code>pending</code> staan, terwijl de stempel wel was gezet.</li>\n<li><code>Stamper.submit()</code> zet een stempel in de wachtrij en geeft u de uitkomst.</li>\n<li><code>stamp: \"required\"</code> zonder Stamper wordt geweigerd bij het maken van de trail.</li>\n<li>Python leest en schrijft de HTTP-header <code>Vernot-Receipt</code>, net als TypeScript.</li>\n</ul>\n\n<h2>Beperkingen</h2>\n<ul>\n<li>Een bewijspakket of een bestandstijdstempel maken kan alleen in TypeScript. Python kan beide controleren.</li>\n<li>VERNOT is nog niet op 1.0 en heeft alleen interne review gehad, nog geen externe audit.</li>\n</ul>",
+  "faq": [
+    [
+      "Moet ik iets veranderen om te upgraden?",
+      "In één geval. Als u stamp op \"required\" had gezet bij een trail zonder Stamper, weigert de trail nu te starten. Eerder draaide de tool en werd er niets gestempeld."
+    ],
+    [
+      "Welke abonnementen hebben de nieuwe functies?",
+      "Elk abonnement heeft bewijspakketten, de bewaringsbadge, tijdstempels voor bestanden en goedkeuring door meerdere mensen. Voor bestandstijdstempels is geen account nodig. Geplande auditexports horen bij Enterprise."
+    ],
+    [
+      "Kan een agent dit alles gebruiken zonder mens?",
+      "Ja, via de API, de opdrachtregel of de MCP-server. Een mens is nodig om voorwaarden te accepteren, te betalen en goed te keuren."
+    ],
+    [
+      "Is het berichtformaat veranderd?",
+      "Nee. Berichten, receipts en goedkeuringen uit eerdere versies worden geverifieerd zoals voorheen."
+    ]
+  ]
+}

@@ -6,6 +6,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.env.LAUNCH ??= "1";
 process.env.LAUNCH_FEATURES ??= "1";
+// The startups program is live with STARTUPS=1, so its pages are checked against that English.
+process.env.STARTUPS ??= "1";
 // Translations of posts that ship behind a release flag exist before the flag is switched on: check them against the flag-on English.
 process.env.VERNOT_V070_GROK ??= "1";
 // The live build has launch features off and VERNOT Cloud open (CLOUD_OPEN=1 since 20 Dec 2026), so a
@@ -18,6 +20,8 @@ const LIVE = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "
   console.log(JSON.stringify({ posts: POSTS, pages: PAGES }));
 `], { env: { ...process.env, LAUNCH: "1", LAUNCH_FEATURES: "", CLOUD_OPEN: "1", CLOUD_API_LIVE: "1", CLOUD_PAGES: "1" }, encoding: "utf8", maxBuffer: 1 << 28 }));
 const { POSTS } = await import("../content/posts.mjs");
+// Written and translated, but held back until Anthropic lists VERNOT Cloud. Not in POSTS, so the site does not publish it.
+const { CLAUDE_DIRECTORY_POSTS: HELD } = await import("../content/posts-claude-directory.mjs");
 const { LANGS } = await import("../i18n/langs.mjs");
 const { UI_EN } = await import("../i18n/ui.mjs");
 const { FIELDS, fingerprint, loadLang } = await import("../i18n/source.mjs");
@@ -26,7 +30,7 @@ const { KEEP, IMMUTABLE } = await import("../i18n/glossary.mjs");
 const file = c => fileURLToPath(new URL(`../i18n/${c}.mjs`, import.meta.url));
 const langs = [];
 for (const l of LANGS) if (existsSync(file(l.code))) langs.push([l.code, await loadLang(l.code)]);
-const bySlug = Object.fromEntries(POSTS.map(p => [p.slug, p]));
+const bySlug = Object.fromEntries([...HELD, ...POSTS].map(p => [p.slug, p]));
 const liveBySlug = Object.fromEntries(LIVE.posts.map(p => [p.slug, p]));
 const enFor = (slug, src) => liveBySlug[slug] && fingerprint(liveBySlug[slug]) === src ? liveBySlug[slug] : bySlug[slug];
 const text = p => [p.tldr, p.body, ...(p.faq || []).flat()].join("\n");

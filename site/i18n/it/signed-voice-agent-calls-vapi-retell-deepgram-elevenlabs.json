@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Un registro firmato di ogni chiamata di un voice agent: Vapi, Retell, Deepgram ed ElevenLabs",
  "seoTitle": "Registri firmati per voice agent: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Avvolgete gli strumenti del voice agent: una traccia firmata a catena di hash per ogni telefonata. Con Vapi, Retell, Deepgram Voice Agent ed ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Può bloccare o approvare una chiamata?",
-   "Non nel kit aperto. Ha un solo hook, beforeTool, che gira dopo che la chiamata è stata firmata e prima dello strumento. Se il vostro codice lancia un'eccezione lì, lo strumento non gira e l'errore viene firmato come risultato. Blocchi e approvazioni fanno parte del gateway a pagamento."
+   "Non nel kit aperto. Ha un solo hook, beforeTool, che gira dopo che la chiamata è stata firmata e prima dello strumento. Se il vostro codice lancia un'eccezione lì, lo strumento non gira e l'errore viene firmato come risultato. Blocchi e approvazioni fanno parte del gateway."
   ]
  ]
 }

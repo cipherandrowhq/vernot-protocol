@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Podepsaný záznam každého hovoru hlasového agenta: Vapi, Retell, Deepgram a ElevenLabs",
  "seoTitle": "Podepsané záznamy pro hlasové agenty: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Jedna podepsaná řetězená stopa na každý hovor hlasového agenta. Funguje s Vapi, Retell, Deepgram Voice Agent a ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Umí hovor zablokovat nebo schválit?",
-   "Ne v otevřené sadě. Má jediný hook, beforeTool, který běží po podepsání volání a před nástrojem. Pokud váš kód v něm vyhodí výjimku, nástroj se nespustí a chyba se podepíše jako výsledek. Pozastavení a schvalování jsou součástí placené brány (gateway)."
+   "Ne v otevřené sadě. Má jediný hook, beforeTool, který běží po podepsání volání a před nástrojem. Pokud váš kód v něm vyhodí výjimku, nástroj se nespustí a chyba se podepíše jako výsledek. Pozastavení a schvalování jsou součástí brány (gateway)."
   ]
  ]
 }

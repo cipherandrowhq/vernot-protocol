@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "VERNOT 0.7.0 ile gelen yenilikler",
+  "seoTitle": "VERNOT SDK 0.7.0: kanıt paketleri, anahtar saklama, dosya zaman damgaları, birden çok onaylayan",
+  "description": "VERNOT 0.7.0, anlaşmazlıklar için kanıt paketleri, donanım üreticilerinin kanıtlarıyla denetlenen anahtar saklama, hesap gerektirmeyen dosya zaman damgaları ve birden çok kişiden onay ekler. Daha önce imzalanan her şey aynı kalır.",
+  "summary": "Kanıtı bir avukata verin, anahtarın nerede tutulduğunu gösterin, bir dosyayı kendiniz tarihleyin ve iki onay isteyin.",
+  "tldr": "<p>0.7.0, bir ileti imzalandıktan sonra olanlarla ilgilidir. VERNOT adını hiç duymamış birine kanıt verebilir, bir imza anahtarının nerede tutulduğunu gösterebilir, herhangi bir dosyayı dış hizmetlerle tarihleyebilir ve birden fazla onay isteyebilirsiniz. Hiçbir biçim değişmedi, bu yüzden önceki sürümlerle imzalanan her şey hâlâ doğrulanır.</p>",
+  "body": "\n<h2>Kanıt paketleri</h2>\n<p><code>vernot pack</code>, makbuzları, sakladığınız imzalı iletileri, dosyaları, anahtarları ve dış zaman damgalarını, sade dille yazılmış bir kapak sayfasıyla tek bir zip içinde toplar. Karşı taraf bunu Verify sayfasına bırakır veya çevrimdışı denetler. VERNOT Cloud panelinde de oluşturabilirsiniz. Bkz. <a href=\"/proof-package.html\">kanıt paketleri</a>.</p>\n\n<h2>Zamanlanmış denetim dışa aktarımları</h2>\n<p>Enterprise ile makbuzların tamamlanan her günü, haftası veya ayı doğrudan denetçinizin yönettiği bir bucket'a veya adrese gidebilir. Tek bir komut, her dosyanın ulaştığını ve her makbuzun gerçek olduğunu denetler. Bkz. <a href=\"/audit-exports.html\">denetim dışa aktarımları</a>.</p>\n\n<h2>Anahtar saklama</h2>\n<p>Kayıtlı bir anahtar, bir KMS'te, HSM'de, telefonun güvenli çipinde veya TPM'de tutulduğunu belirtebilir. Android StrongBox, Apple App Attest ve TPM 2.0 için üreticinin kanıtını denetleriz. Diğerlerinde kayıt, bunun sizin kendi beyanınız olduğunu söyler. Denetlenen her kanıt ayrıca herkese açık günlükte bir kayıt bırakır; bu kayıt kimsenin adını vermez ve bilginin sonradan değişip değişmediğini gösterir. Bkz. <a href=\"/key-custody.html\">anahtar saklama</a>.</p>\n\n<h2>Dosya zaman damgaları</h2>\n<p><code>vernot anchor</code>, herhangi bir dosyayı herkese açık zaman damgası kurumları ve Bitcoin ile tarihler. Bilgisayarınızdan yalnızca hash çıkar ve hiçbir VERNOT sunucusu devreye girmez. Bkz. <a href=\"/file-timestamps.html\">dosya zaman damgaları</a>.</p>\n\n<h2>Birden çok onaylayan</h2>\n<p>Bir işlem, belirlediğiniz gruptan iki veya daha fazla farklı kişinin evet demesini gerektirebilir. Bunu kodda denetleyin veya çağrıyı ağ geçidinin bekletmesine izin verin. Bkz. <a href=\"/several-approvers.html\">birden çok onaylayan</a>.</p>\n\n<h2>İmzalamak için daha çok yer</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code>, araç çağrılarına ek olarak modelin her yanıtını imzalar. Bkz. <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> doğrudan xAI API ile yapılan model ve araç çağrıları. Bkz. <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> bir sesli ajanın yaptığı her işlev çağrısı ve döndürdüğü sonuç. Bkz. <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robotlar ve dronlar:</b> bir kayıt artık hangi iletilerin kaybolduğunu veya bunu bilemediğini söyler. Bkz. <a href=\"/field-systems.html\">saha sistemleri</a>.</li>\n</ul>\n\n<h2>Bilmeye değer düzeltmeler</h2>\n<ul>\n<li>Trail'ler, oturumlar ve kayıtlar, damgalama arka planda çalışırken artık makbuzlarını koruyor. Önceden damga var olsa da kayıtta hep <code>pending</code> yazıyordu.</li>\n<li><code>Stamper.submit()</code> bir damgayı sıraya koyar ve sonucunu size verir.</li>\n<li>Stamper olmadan <code>stamp: \"required\"</code>, trail oluşturulurken reddedilir.</li>\n<li>Python, <code>Vernot-Receipt</code> HTTP başlığını TypeScript gibi okur ve yazar.</li>\n</ul>\n\n<h2>Sınırlar</h2>\n<ul>\n<li>Kanıt paketi veya dosya zaman damgası yalnızca TypeScript ile oluşturulur. Python ikisini de denetleyebilir.</li>\n<li>VERNOT henüz 1.0 sürümünde değildir ve yalnızca dahili incelemeden geçmiştir; henüz dış denetim yoktur.</li>\n</ul>",
+  "faq": [
+    [
+      "Yükseltmek için bir şeyi değiştirmem gerekiyor mu?",
+      "Tek bir durumda. Bir trail'de stamp değerini \"required\" yapıp Stamper vermediyseniz, trail artık başlamayı reddeder. Önceden araç çalışıyor, hiçbir şey damgalanmıyordu."
+    ],
+    [
+      "Yeni özellikler hangi planlarda var?",
+      "Her planda kanıt paketleri, saklama rozeti, dosya zaman damgaları ve birden çok kişiden onay var. Dosya zaman damgaları hiç hesap gerektirmez. Zamanlanmış denetim dışa aktarımları Enterprise planına dahildir."
+    ],
+    [
+      "Bir ajan bunların hepsini insan olmadan kullanabilir mi?",
+      "Evet; API, komut satırı veya MCP sunucusu ile. Koşulları kabul etmek, ödeme yapmak ve onay vermek için bir insan gerekir."
+    ],
+    [
+      "İleti biçimi değişti mi?",
+      "Hayır. Önceki sürümlerin iletileri, makbuzları ve onayları eskisi gibi doğrulanır."
+    ]
+  ]
+}

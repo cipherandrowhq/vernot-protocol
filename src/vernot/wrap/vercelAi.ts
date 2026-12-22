@@ -18,17 +18,16 @@ import { Trail, type TrailOptions } from "../trail";
 
 /** The part of an AI SDK tool the wrapper uses. Everything else is kept as it is. */
 export interface AiSdkToolLike {
-  execute?: (input: any, options: { toolCallId?: string; [k: string]: unknown }) => unknown;
-  [k: string]: unknown;
+  execute?: (input: any, options: any) => any;
 }
 
 const errorText = (e: unknown) => `${(e as Error)?.name ?? "Error"}: ${(e as Error)?.message ?? String(e)}`;
 const isAsyncGenFn = (f: unknown) => typeof f === "function" && f.constructor?.name === "AsyncGeneratorFunction";
 
-export function vernotTools<T extends Record<string, AiSdkToolLike>>(tools: T, v: Vernot | VernotConfig | Trail, opts: TrailOptions = {}): T {
+export function vernotTools<T extends Record<string, object>>(tools: T, v: Vernot | VernotConfig | Trail, opts: TrailOptions = {}): T {
   const trail = v instanceof Trail ? v : new Trail(v, opts);
   const out: Record<string, AiSdkToolLike> = {};
-  for (const [name, tool] of Object.entries(tools)) {
+  for (const [name, tool] of Object.entries(tools as Record<string, AiSdkToolLike>)) {
     const execute = tool.execute;
     if (typeof execute !== "function") { out[name] = tool; continue; }
     const keyOf = (options?: { toolCallId?: string }) => options?.toolCallId ?? Symbol(name);

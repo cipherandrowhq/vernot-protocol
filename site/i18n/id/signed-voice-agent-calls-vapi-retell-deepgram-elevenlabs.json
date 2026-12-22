@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Catatan bertanda tangan untuk setiap panggilan voice agent: Vapi, Retell, Deepgram, dan ElevenLabs",
  "seoTitle": "Catatan bertanda tangan untuk voice agent: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Bungkus tool voice agent Anda dan dapatkan satu jejak bertanda tangan berantai hash per panggilan telepon. Untuk Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Bisakah memblokir atau menyetujui sebuah call?",
-   "Tidak di kit terbuka. Kit ini punya satu hook, beforeTool, yang berjalan setelah call ditandatangani dan sebelum tool. Jika kode Anda melempar error di sana, tool tidak berjalan dan errornya ditandatangani sebagai hasil. Penahanan dan persetujuan adalah bagian dari gateway berbayar."
+   "Tidak di kit terbuka. Kit ini punya satu hook, beforeTool, yang berjalan setelah call ditandatangani dan sebelum tool. Jika kode Anda melempar error di sana, tool tidak berjalan dan errornya ditandatangani sebagai hasil. Penahanan dan persetujuan adalah bagian dari gateway."
   ]
  ]
 }

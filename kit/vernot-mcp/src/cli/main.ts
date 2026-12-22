@@ -9,6 +9,8 @@ import { checkTrace, listTrails, makeTrace, trailsDir, type Trace } from "./stor
 import { signingIdentity, publicKeyJson, vernotHome, type KeyOptions } from "./keys.js";
 import { keyId, unb64any } from "../vernot.js";
 import * as cloud from "../cloud.js";
+import { custodyChallenge, custodyCheck, registerKey } from "../registerKey.js";
+import type { CustodyClaim } from "./ref.js";
 
 /** Reads a JSON file, or returns `fallback` when it does not exist (no exists-then-read gap). */
 function readJsonOr<T>(file: string, fallback: T): T {
@@ -48,6 +50,12 @@ const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
   npx @vernotprotocol/mcp peer list         show pinned senders
   npx @vernotprotocol/mcp cloud signup <email>
                                             email a person their VERNOT Cloud sign up link
+  npx @vernotprotocol/mcp cloud register <agent-name>
+                                            register this machine's signing key, so it can be stamped
+  npx @vernotprotocol/mcp cloud challenge <agent-name>
+                                            the bytes a phone or TPM must sign to prove it holds the key
+  npx @vernotprotocol/mcp cloud custody [key_id]
+                                            where a key is held, checked against the public log
   npx @vernotprotocol/mcp cloud prices      plans and prices (--stamps/--agents/--support: Enterprise quote)
   npx @vernotprotocol/mcp cloud upgrade <enterprise|payg|badge|review>
                                             prepare a plan; the account's owners confirm and pay
@@ -67,6 +75,8 @@ trail options: [file or dir] --port <n>
 export options: [trail file] --with-values -o <out.json>
 verify options: <trace.json> --key-id <hex>   (pin the signer you expect)
 demo options: --fast --no-save
+register options: --custody resident|bound|software --custody-kind kms|hsm|secure_enclave|strongbox|tpm2
+  --proof <file.json> (the hardware maker's proof), --kms aws:<key>; challenge takes --custody too
 cloud options: --name --company --building --agent-name (signup); --stamps <n> --agents <n>
   --support std|pro|crit --billing card|invoice --cap <stamps> --note <text> (upgrade, prices).
   upgrade, status and withdraw use VERNOT_API_KEY or .vernot/api-key. Agents never pay:
@@ -77,7 +87,7 @@ same key the MCP tools sign with. Use --kms when the key must live in an HSM.`;
 
 interface Parsed { flags: Map<string, string | true>; rest: string[]; after: string[] }
 
-const VALUED = new Set(["--company", "--building", "--agent-name", "--stamps", "--agents", "--support", "--billing", "--cap", "--note", "--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
+const VALUED = new Set(["--custody", "--custody-kind", "--proof", "--company", "--building", "--agent-name", "--stamps", "--agents", "--support", "--billing", "--cap", "--note", "--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
 
 /** Flags, then positionals. With `stopAtCommand`, the first positional and everything after it is `after`. */
 function parse(argv: string[], stopAtCommand = false): Parsed {
@@ -209,9 +219,21 @@ export async function cli(argv: string[]): Promise<number> {
             ...(product === "enterprise" ? { input: ent(), billing } : {}),
             ...(product === "payg" && n("--cap") !== undefined ? { monthly_cap: n("--cap") } : {}),
           });
+        } else if (sub === "register" && arg) {
+          const cls = str(p, "--custody"), proof = str(p, "--proof");
+          if (!cls && (proof || str(p, "--custody-kind"))) { console.error("vernot: --proof and --custody-kind need --custody"); return 2; }
+          const custody = cls ? { class: cls, ...(str(p, "--custody-kind") ? { kind: str(p, "--custody-kind") } : {}), ...(proof ? { evidence: JSON.parse(readFileSync(proof, "utf8")) } : {}) } as CustodyClaim : undefined;
+          r = await registerKey({ agent_name: arg, kms: str(p, "--kms"), ...(custody ? { custody } : {}) });
+        } else if (sub === "challenge" && arg) {
+          const cls = str(p, "--custody") ?? "bound";
+          if (cls !== "bound" && cls !== "resident") { console.error("vernot: challenge takes --custody bound or resident"); return 2; }
+          r = await custodyChallenge({ agent_name: arg, class: cls, kms: str(p, "--kms") });
+        } else if (sub === "custody") {
+          if (arg && !/^[0-9a-f]{64}$/i.test(arg)) { console.error("vernot: a key_id is 64 hex characters"); return 2; }
+          r = await custodyCheck({ key_id: arg, kms: str(p, "--kms") });
         } else if (sub === "status") r = await cloud.upgradeStatus();
         else if (sub === "withdraw") r = await cloud.withdraw();
-        else { console.error("vernot: usage: cloud signup <email> | cloud prices | cloud upgrade <enterprise|payg|badge|review> | cloud status | cloud withdraw"); return 2; }
+        else { console.error("vernot: usage: cloud signup <email> | cloud register <agent-name> | cloud challenge <agent-name> | cloud custody [key_id] | cloud prices | cloud upgrade <enterprise|payg|badge|review> | cloud status | cloud withdraw"); return 2; }
         const msg = typeof r.body.message === "string" ? r.body.message : typeof r.body.next === "string" ? r.body.next : null;
         if (msg) console.error(msg);
         if (typeof r.body.review_url === "string") console.error(`The person confirms and pays here: ${r.body.review_url}`);

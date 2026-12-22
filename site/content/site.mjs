@@ -33,8 +33,17 @@ export const SITE = {
   // Items that ship with SDK 0.6.0 (Robots, drones and field systems page and posts). On from the 0.6.0 release; VERNOT_V060=0 turns it off.
   v060: process.env.VERNOT_V060 !== "0",
   // Grok / xAI API adapter (vernot.xai, withVernotGrok, create-vernot-app --grok): its page and post. Ships with SDK 0.7.0; off until the
-  // release build sets VERNOT_V070_GROK=1.
-  v070Grok: process.env.VERNOT_V070_GROK === "1",
+  // release build sets VERNOT_V070=1 (or VERNOT_V070_GROK=1 alone).
+  v070Grok: process.env.VERNOT_V070 === "1" || process.env.VERNOT_V070_GROK === "1",
+  // What ships with SDK 0.7.0: proof packages, key custody, file timestamps, several approvers, CNSA 2.0 mapping (sdk-070.mjs,
+  // posts-070.mjs). Off until the release build sets VERNOT_V070=1.
+  v070: process.env.VERNOT_V070 === "1",
+  // Vercel AI SDK model middleware (vernotModel: signs each model step's answer): its section on /vercel-ai-sdk.html and its post. Ships with
+  // SDK 0.7.0; off until the release build sets VERNOT_V070=1 (or VERNOT_V070_VERCEL=1 alone).
+  v070Vercel: process.env.VERNOT_V070 === "1" || process.env.VERNOT_V070_VERCEL === "1",
+  // langchain-vernot package (kit/langchain-vernot): its guide at /langchain.html, its post and its integrations row. Ships with SDK 0.7.0;
+  // off until the package is on PyPI and the release build sets VERNOT_V070_LANGCHAIN=1.
+  v070Langchain: process.env.VERNOT_V070_LANGCHAIN === "1",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
@@ -55,7 +64,7 @@ export const SITE = {
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-17",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: "0.6.0",
+  sdkPublished: process.env.VERNOT_V070 === "1" ? "0.7.0" : "0.6.1",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },

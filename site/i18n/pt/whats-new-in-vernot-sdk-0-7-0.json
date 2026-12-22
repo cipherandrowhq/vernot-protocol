@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Novidades do VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: pacotes de prova, custódia de chaves, carimbo de arquivos, vários aprovadores",
+  "description": "O VERNOT 0.7.0 traz pacotes de prova para disputas, custódia de chaves conferida com as provas dos fabricantes de hardware, carimbo de tempo de arquivos sem conta e aprovações por várias pessoas. Nada do que já foi assinado muda.",
+  "summary": "Entregue provas a um advogado, mostre onde uma chave é guardada, date um arquivo você mesmo e peça duas aprovações.",
+  "tldr": "<p>O 0.7.0 trata do que acontece depois que uma mensagem é assinada. Você pode entregar provas a alguém que nunca ouviu falar do VERNOT, mostrar onde uma chave de assinatura é guardada, datar qualquer arquivo com serviços externos e pedir mais de uma aprovação. Nenhum formato mudou, então tudo o que foi assinado com uma versão anterior continua sendo verificado.</p>",
+  "body": "\n<h2>Pacotes de prova</h2>\n<p><code>vernot pack</code> reúne recibos, as mensagens assinadas que você guardou, arquivos, chaves e carimbos de tempo externos em um único zip com uma capa em linguagem simples. A outra parte solta o zip na página Verify ou confere offline. Você também pode criar um no painel do VERNOT Cloud. Veja <a href=\"/proof-package.html\">pacotes de prova</a>.</p>\n\n<h2>Exportações de auditoria agendadas</h2>\n<p>No Enterprise, cada dia, semana ou mês encerrado de recibos pode ir direto para um bucket ou endereço que seu auditor controla. Um comando confere se todos os arquivos chegaram e se todos os recibos são autênticos. Veja <a href=\"/audit-exports.html\">exportações de auditoria</a>.</p>\n\n<h2>Custódia de chaves</h2>\n<p>Uma chave registrada pode dizer que está em um KMS, um HSM, no chip seguro de um telefone ou em um TPM. Para Android StrongBox, Apple App Attest e TPM 2.0, conferimos a prova do fabricante. Para o resto, o registro diz que é a sua própria declaração. Cada prova conferida também deixa uma entrada no log público, que não identifica ninguém e mostra se o registro mudar depois. Veja <a href=\"/key-custody.html\">custódia de chaves</a>.</p>\n\n<h2>Carimbo de tempo de arquivos</h2>\n<p><code>vernot anchor</code> data qualquer arquivo com autoridades públicas de carimbo de tempo e Bitcoin. Só o hash sai da sua máquina e nenhum servidor do VERNOT participa. Veja <a href=\"/file-timestamps.html\">carimbo de arquivos</a>.</p>\n\n<h2>Vários aprovadores</h2>\n<p>Uma ação pode exigir o sim de duas ou mais pessoas diferentes de um grupo que você define. Confira no código ou deixe o gateway reter a chamada. Veja <a href=\"/several-approvers.html\">vários aprovadores</a>.</p>\n\n<h2>Mais lugares para assinar</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> assina cada resposta do modelo, além das chamadas de ferramentas. Veja <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> chamadas ao modelo e a ferramentas feitas direto pela API da xAI. Veja <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> cada chamada de função feita por um agente de voz e o que ela retornou. Veja <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robôs e drones:</b> uma gravação agora diz quais mensagens foram perdidas, ou que não consegue saber. Veja <a href=\"/field-systems.html\">sistemas de campo</a>.</li>\n</ul>\n\n<h2>Correções que vale conhecer</h2>\n<ul>\n<li>Trails, sessões e registros agora mantêm o recibo quando o carimbo roda em segundo plano. Antes, o registro dizia <code>pending</code> para sempre, embora o carimbo existisse.</li>\n<li><code>Stamper.submit()</code> põe um carimbo na fila e devolve o resultado.</li>\n<li><code>stamp: \"required\"</code> sem um Stamper é recusado na criação do trail.</li>\n<li>Python lê e escreve o cabeçalho HTTP <code>Vernot-Receipt</code>, como o TypeScript.</li>\n</ul>\n\n<h2>Limites</h2>\n<ul>\n<li>Criar um pacote de prova ou carimbar um arquivo só é possível em TypeScript. Python confere os dois.</li>\n<li>O VERNOT ainda não está na 1.0 e passou apenas por revisão interna, sem auditoria externa até agora.</li>\n</ul>",
+  "faq": [
+    [
+      "Preciso mudar algo para atualizar?",
+      "Em um caso. Se você definiu stamp como \"required\" em um trail e não deu a ele um Stamper, o trail agora se recusa a iniciar. Antes, a ferramenta rodava e nada era carimbado."
+    ],
+    [
+      "Quais planos têm os novos recursos?",
+      "Todos os planos têm pacotes de prova, o selo de custódia, carimbo de arquivos e aprovações por várias pessoas. O carimbo de arquivos não exige conta nenhuma. As exportações de auditoria agendadas fazem parte do Enterprise."
+    ],
+    [
+      "Um agente pode usar tudo isso sem uma pessoa?",
+      "Sim, pela API, pela linha de comando ou pelo servidor MCP. É preciso uma pessoa para aceitar os termos, pagar e ser aprovador."
+    ],
+    [
+      "O formato das mensagens mudou?",
+      "Não. Mensagens, recibos e aprovações de versões anteriores são verificados como antes."
+    ]
+  ]
+}

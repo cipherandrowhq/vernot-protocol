@@ -75,6 +75,8 @@ export interface Attester {
   readonly lastBatchTiming?: AttesterTiming;
   /** Log-side source of signer keys, used when the log has no signerResolver of its own. */
   readonly signerResolver?: KeyResolver;
+  /** The members to sign for this wire: the caller's, plus any the signer's key record adds (custody). The log checks for exactly these. */
+  extFor?(wire: Uint8Array, ext?: Record<string, ExtValue>): Promise<Record<string, ExtValue> | undefined>;
   /** Runs the checks and signs. Throws AttestError when the wire is refused. */
   /** `ext`: members the caller asks the attester to sign into the attestation (spec 10.4). */
   attest(wire: Uint8Array, ctx: AttestContext, ext?: Record<string, ExtValue>): Promise<SignedAttestation>;

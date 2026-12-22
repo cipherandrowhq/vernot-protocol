@@ -13,6 +13,8 @@ import { ReplayGuard, MemoryReplayStore } from "vernot/replayGuard";
 import { inspectWire, thirdPartySignatureCheck, verifyReceipt, type Receipt, type WireFacts } from "vernot/receipts/attestation";
 import { ReceiptLog, MemoryLogStore, LocalAttester, RECEIPT_ORIGIN_PLACEHOLDER } from "vernot/receipts/log";
 import { verifySignedRecord, type SignedRecord } from "vernot/registryAuthority";
+import { describeCustody, lookupCustody } from "vernot/custodyLookup";
+import type { CustodyLogCheck } from "vernot/custodyLog";
 import { verifyAnchor, anchoredCheckpoint, type AnchorRecord, type RekorTrust } from "vernot/receipts/anchor";
 
 export type CheckState = "pass" | "warn" | "fail" | "skip";
@@ -105,7 +107,11 @@ export function parseInput(input: string | Uint8Array): Parsed {
 
 // ---------- key lookup ----------
 
-export interface KeySource { name: string; resolver: KeyResolver; pinnedKeyId?: string }
+export interface KeySource {
+  name: string; resolver: KeyResolver; pinnedKeyId?: string;
+  /** Whether the public log holds this key's checked custody proof. Asked only for a key whose record says one was checked. */
+  custodyLog?: (keyId: string) => Promise<CustodyLogCheck | undefined>;
+}
 
 /** Looks up a key_id at a registry that serves signed records (baseUrl like https://api.<domain>/api/vernot, so the call is GET /api/vernot/public-keys/<id>?signed=1, the open route from PR 89), checked against the pinned registry key. Only the key_id leaves the page. */
 export function remoteRegistry(baseUrl: string, registryPk: Uint8Array): KeyResolver {
@@ -123,7 +129,13 @@ export function remoteRegistry(baseUrl: string, registryPk: Uint8Array): KeyReso
 export function registryKeys(baseUrl: string, registryPkB64: string): KeySource {
   const pk = b64ToBytes(registryPkB64.replace(/\s+/g, ""));
   if (pk.length !== 1312) throw new Error("registry key must be a 1,312 byte ML-DSA-44 public key");
-  return { name: "the VERNOT registry", resolver: remoteRegistry(baseUrl, pk) };
+  return {
+    name: "the VERNOT registry", resolver: remoteRegistry(baseUrl, pk),
+    custodyLog: async (keyId) => {
+      const r = await lookupCustody({ base: baseUrl.replace(/\/api\/vernot\/?$/, ""), keyId });
+      return r.ok ? r.log : undefined;
+    },
+  };
 }
 
 // ---------- the check ----------
@@ -279,6 +291,13 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
     add("status", "Key status", "pass", `Active${rec.expires_at ? ", valid until " + fmtTime(rec.expires_at) : ""}.`);
   }
 
+  // Where the key is held. Shown only when its owner said; it never changes the verdict (spec 18.3).
+  if (rec.vernot_custody && o.keys.pinnedKeyId !== rec.key_id) {
+    const c = rec.vernot_custody;
+    const log = c.verified && o.keys.custodyLog ? await o.keys.custodyLog(rec.key_id).catch(() => undefined) : undefined;
+    add("custody", "Key custody", c.verified && log?.ok ? "pass" : "skip", describeCustody(c, log));
+  }
+
   // Recipient.
   if (facts.recipientKeyId) {
     let to: KeyRecord | null = null;
@@ -426,6 +445,7 @@ export async function makeDemo(nowFn: () => number = Date.now): Promise<Demo> {
     ["carrier-agent", "Example Carrier"], ["broker-agent", "Example Freight Broker"],
     ["treasury-agent", "Example Bank"], ["claims-agent", "Example Insurer"], ["payout-agent", "Example Insurer"],
     ["custody-agent", "Example Custody"], ["wallet-signer", "Example Custody"],
+    ["referral-agent", "Example Clinic"], ["records-agent", "Example Hospital"],
   ];
   const cast = new Map(await Promise.all(CAST.map(async ([id, owner], i) => [id, { ...(await mk(20 + i)), owner }] as const)));
   const record = (k: { publicKey: Uint8Array; keyId: string }, agent: string, owner: string, extra: Partial<KeyRecord> = {}): KeyRecord => ({

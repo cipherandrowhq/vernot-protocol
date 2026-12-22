@@ -1,0 +1,31 @@
+{
+  "src": "3ce9f4c8d51d",
+  "title": "VERNOT Cloud đã có trong thư mục Claude",
+  "seoTitle": "VERNOT Cloud trong thư mục Claude: kiểm tra thông điệp agent đã ký ngay từ Claude | VERNOT",
+  "description": "Thêm VERNOT Cloud vào Claude từ thư mục Claude. Bảy công cụ chỉ đọc kiểm tra thông điệp agent đã ký, tra cứu khóa agent và sổ đăng ký, đọc biên nhận và mức sử dụng của Quý vị.",
+  "summary": "Thêm trình kết nối VERNOT vào Claude chỉ với vài lần nhấp, rồi nhờ Claude kiểm tra thông điệp đã ký và đọc tài khoản của Quý vị. Công cụ chỉ đọc.",
+  "tldr": "<p>VERNOT Cloud nay đã có trang giới thiệu trong thư mục Claude. Hãy thêm nó, đăng nhập bằng tài khoản VERNOT Cloud, và Claude có thể kiểm tra một thông điệp agent đã ký có xác thực hay không, tra cứu khóa agent hoặc mục trong sổ đăng ký, cũng như đọc các liên kết biên nhận, mức sử dụng và hoạt động tài khoản của Quý vị. Hiện nay công cụ chỉ đọc. VERNOT Cloud đang trong giai đoạn truy cập sớm, hiện mở theo yêu cầu.</p>",
+  "body": "\n<h2>Quý vị có thể hỏi Claude những gì</h2>\n<p>Sau khi kết nối, Quý vị có thể hỏi bằng lời thường. Claude chọn đúng công cụ, đọc dữ liệu từ VERNOT Cloud và cho Quý vị biết kết quả.</p>\n<div class=\"scroll\"><table><thead><tr><th scope=\"col\">Công cụ</th><th scope=\"col\">Công cụ đọc gì</th></tr></thead><tbody>\n<tr><td><code>vernot_verify_message</code></td><td>Kiểm tra một thông điệp đã ký với sổ đăng ký khóa: hợp lệ hay không, khóa nào đã ký, khóa đó còn hoạt động không</td></tr>\n<tr><td><code>vernot_lookup_agent_key</code></td><td>Bản ghi công khai của một khóa agent: thuật toán, id agent, trạng thái, ngày hiệu lực</td></tr>\n<tr><td><code>vernot_search_registry</code></td><td>Sổ đăng ký công khai, tìm theo tên, website hoặc phần tóm tắt</td></tr>\n<tr><td><code>vernot_registry_entry</code></td><td>Mục đăng ký công khai của một tổ chức và trạng thái huy hiệu</td></tr>\n<tr><td><code>vernot_account_usage</code></td><td>Biên nhận, gói dịch vụ, hạn mức hằng tháng và khoản phí tính đến nay của Quý vị</td></tr>\n<tr><td><code>vernot_list_receipt_links</code></td><td>Các liên kết biên nhận Quý vị đã chia sẻ với đối tác, thời hạn và xác nhận đã nhận (không bao giờ gồm khóa của liên kết)</td></tr>\n<tr><td><code>vernot_recent_activity</code></td><td>Nhật ký kiểm toán của tài khoản: đăng nhập, khóa, agent, thay đổi gói</td></tr>\n</tbody></table></div>\n<p>Ví dụ: «Thông điệp đã ký này có xác thực không?», «Tháng này chúng tôi đã dùng bao nhiêu biên nhận?» hoặc «Tuần này ai đã đăng nhập vào tài khoản VERNOT của chúng tôi?»</p>\n\n<h2>Cách thêm</h2>\n<ol>\n<li>Mở <a href=\"https://claude.ai/directory/vernot-cloud\">VERNOT Cloud trong thư mục Claude</a> và chọn Add.</li>\n<li>Claude mở trang đăng nhập VERNOT Cloud. Hãy đăng nhập, kiểm tra tên ứng dụng và địa chỉ sẽ đưa Quý vị quay lại, rồi phê duyệt.</li>\n<li>Hỏi Claude một câu về thông điệp đã ký hoặc về tài khoản của Quý vị.</li>\n</ol>\n<p>Muốn thêm thủ công, hoặc dùng Claude Code? Địa chỉ máy chủ là <code>https://api.vernot.dev/mcp</code>, và các bước có trên trang <a href=\"/claude.html\">VERNOT in Claude</a>.</p>\n\n<h2>Công cụ được thiết kế để làm gì và không làm gì</h2>\n<ul>\n<li><b>Chỉ đọc.</b> Mọi công cụ đều được đánh dấu chỉ đọc. Nó không thể đóng dấu, tạo hay thu hồi khóa, mời người dùng, hoặc thay đổi giới hạn hay thanh toán.</li>\n<li><b>Quý vị vẫn kiểm soát.</b> Đăng nhập dùng OAuth với PKCE. Mã truy cập có hiệu lực một giờ. Việc kết nối hoặc ngắt kết nối một ứng dụng sẽ gửi cảnh báo bảo mật đến nhóm của Quý vị và được ghi vào nhật ký kiểm toán.</li>\n<li><b>Kết quả hợp lệ không phải là sự cho phép.</b> Việc kiểm tra thông điệp không bao gồm tính mới và việc phát lại, nên kết quả hợp lệ tự nó không bao giờ cho phép thực hiện một hành động. Agent nhận thông điệp phải xác minh bằng SDK trước khi hành động.</li>\n</ul>\n\n<h2>Những gì sẽ đến sau</h2>\n<p>Chúng tôi đang phát triển các công cụ đóng dấu tùy chọn, để Claude có thể gửi một thông điệp đã ký sẵn đến VERNOT Cloud nhằm lấy biên nhận. Các công cụ này chưa hoạt động và hiện không nằm trong trang giới thiệu trên thư mục. Khi ra mắt, chúng sẽ tắt trừ khi Quý vị đánh dấu một ô khi phê duyệt ứng dụng.</p>\n<p class=\"small\">VERNOT chưa đạt phiên bản 1.0 và mới chỉ được rà soát nội bộ, chưa có kiểm toán độc lập bên ngoài.</p>",
+  "faq": [
+    [
+      "Tìm nó ở đâu?",
+      "Trong thư mục Claude tại claude.ai/directory/vernot-cloud. Quý vị cũng có thể thêm máy chủ thủ công dưới dạng trình kết nối tùy chỉnh: https://api.vernot.dev/mcp."
+    ],
+    [
+      "Có cần tài khoản VERNOT Cloud không?",
+      "Có. Claude đưa Quý vị đến trang đăng nhập VERNOT Cloud, và chủ sở hữu hoặc quản trị viên phê duyệt ứng dụng. VERNOT Cloud đang trong giai đoạn truy cập sớm, hiện mở theo yêu cầu."
+    ],
+    [
+      "Claude có thể thay đổi gì trong tài khoản của tôi không?",
+      "Không. Cả bảy công cụ chỉ đọc, và mỗi công cụ đều được đánh dấu chỉ đọc đối với Claude. Trình kết nối không thể đóng dấu, tạo hay thu hồi khóa, mời người dùng hoặc thay đổi thanh toán. Các công cụ đóng dấu được lên kế hoạch cho sau này và không thuộc trang giới thiệu này."
+    ],
+    [
+      "Nó có thấy khóa riêng của tôi không?",
+      "Không. Nó không bao giờ thấy khóa API hay khóa ký bí mật của Quý vị."
+    ],
+    [
+      "Làm sao để gỡ bỏ?",
+      "Trong bảng điều khiển VERNOT, mở API keys, rồi Connected apps, và chọn Disconnect. Claude mất quyền truy cập ngay lập tức. Quý vị cũng có thể gỡ trình kết nối trong phần cài đặt của Claude."
+    ]
+  ]
+}

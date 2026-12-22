@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Điểm mới trong VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: gói bằng chứng, nơi giữ khóa, dấu thời gian cho tệp, nhiều người phê duyệt",
+  "description": "VERNOT 0.7.0 bổ sung gói bằng chứng cho tranh chấp, thông tin nơi giữ khóa được kiểm tra bằng chứng thực của nhà sản xuất phần cứng, dấu thời gian cho tệp không cần tài khoản và phê duyệt từ nhiều người. Những gì đã ký không thay đổi.",
+  "summary": "Giao bằng chứng cho luật sư, cho thấy khóa được giữ ở đâu, tự ghi ngày cho tệp và yêu cầu hai phê duyệt.",
+  "tldr": "<p>0.7.0 nói về những gì xảy ra sau khi một tin nhắn được ký. Bạn có thể giao bằng chứng cho người chưa từng nghe đến VERNOT, cho thấy khóa ký được giữ ở đâu, ghi ngày cho bất kỳ tệp nào bằng dịch vụ bên ngoài và yêu cầu nhiều hơn một phê duyệt. Không định dạng nào thay đổi, nên mọi thứ đã ký bằng phiên bản trước vẫn xác minh được.</p>",
+  "body": "\n<h2>Gói bằng chứng</h2>\n<p><code>vernot pack</code> gom biên nhận, các tin nhắn đã ký mà bạn lưu giữ, tệp, khóa và dấu thời gian bên ngoài vào một tệp zip với trang bìa bằng ngôn ngữ dễ hiểu. Bên kia thả tệp vào trang Verify hoặc kiểm tra ngoại tuyến. Bạn cũng có thể tạo gói trong bảng điều khiển VERNOT Cloud. Xem <a href=\"/proof-package.html\">gói bằng chứng</a>.</p>\n\n<h2>Xuất dữ liệu kiểm toán theo lịch</h2>\n<p>Với Enterprise, mỗi ngày, tuần hoặc tháng biên nhận đã kết thúc có thể được gửi thẳng đến bucket hoặc địa chỉ do kiểm toán viên của bạn kiểm soát. Một lệnh kiểm tra rằng mọi tệp đã đến nơi và mọi biên nhận là thật. Xem <a href=\"/audit-exports.html\">xuất dữ liệu kiểm toán</a>.</p>\n\n<h2>Nơi giữ khóa</h2>\n<p>Khóa đã đăng ký có thể cho biết nó được giữ trong KMS, HSM, chip bảo mật của điện thoại hoặc TPM. Với Android StrongBox, Apple App Attest và TPM 2.0, chúng tôi kiểm tra chứng thực của nhà sản xuất. Với các loại còn lại, bản ghi nói rõ đó là lời khai của chính bạn. Mỗi chứng thực đã kiểm tra cũng để lại một mục trong nhật ký công khai, không nêu tên ai và cho thấy nếu bản ghi thay đổi về sau. Xem <a href=\"/key-custody.html\">nơi giữ khóa</a>.</p>\n\n<h2>Dấu thời gian cho tệp</h2>\n<p><code>vernot anchor</code> ghi ngày cho bất kỳ tệp nào bằng các cơ quan cấp dấu thời gian công khai và Bitcoin. Chỉ có hash rời khỏi máy của bạn và không máy chủ VERNOT nào tham gia. Xem <a href=\"/file-timestamps.html\">dấu thời gian cho tệp</a>.</p>\n\n<h2>Nhiều người phê duyệt</h2>\n<p>Một hành động có thể cần sự đồng ý của hai người khác nhau trở lên trong nhóm bạn chỉ định. Hãy kiểm tra trong mã hoặc để cổng giữ lại lệnh gọi. Xem <a href=\"/several-approvers.html\">nhiều người phê duyệt</a>.</p>\n\n<h2>Thêm nơi để ký</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> ký mọi câu trả lời của mô hình, bên cạnh các lệnh gọi công cụ. Xem <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> lệnh gọi mô hình và công cụ thực hiện trực tiếp qua xAI API. Xem <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> mọi lệnh gọi hàm của tác nhân thoại và kết quả trả về. Xem <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robot và máy bay không người lái:</b> bản ghi giờ cho biết tin nhắn nào đã mất, hoặc rằng nó không thể biết. Xem <a href=\"/field-systems.html\">hệ thống thực địa</a>.</li>\n</ul>\n\n<h2>Các bản sửa lỗi nên biết</h2>\n<ul>\n<li>Trail, phiên và bản ghi giờ giữ được biên nhận khi việc đóng dấu chạy nền. Trước đây bản ghi luôn hiện <code>pending</code> dù dấu đã có.</li>\n<li><code>Stamper.submit()</code> đưa một dấu vào hàng đợi và trả kết quả cho bạn.</li>\n<li><code>stamp: \"required\"</code> mà không có Stamper bị từ chối ngay khi tạo trail.</li>\n<li>Python đọc và ghi tiêu đề HTTP <code>Vernot-Receipt</code>, giống như TypeScript.</li>\n</ul>\n\n<h2>Giới hạn</h2>\n<ul>\n<li>Chỉ có thể tạo gói bằng chứng hoặc dấu thời gian cho tệp bằng TypeScript. Python có thể kiểm tra cả hai.</li>\n<li>VERNOT chưa đạt phiên bản 1.0 và mới chỉ qua đánh giá nội bộ, chưa có kiểm toán độc lập bên ngoài.</li>\n</ul>",
+  "faq": [
+    [
+      "Tôi có cần thay đổi gì để nâng cấp không?",
+      "Có một trường hợp. Nếu bạn đặt stamp là \"required\" cho một trail mà không đưa Stamper, trail giờ sẽ từ chối khởi động. Trước đây công cụ vẫn chạy và không có gì được đóng dấu."
+    ],
+    [
+      "Gói cước nào có các tính năng mới?",
+      "Mọi gói cước đều có gói bằng chứng, huy hiệu nơi giữ khóa, dấu thời gian cho tệp và phê duyệt từ nhiều người. Dấu thời gian cho tệp không cần tài khoản nào. Xuất dữ liệu kiểm toán theo lịch thuộc Enterprise."
+    ],
+    [
+      "Tác nhân có thể dùng tất cả mà không cần con người không?",
+      "Có, qua API, dòng lệnh hoặc máy chủ MCP. Cần có người để chấp nhận điều khoản, thanh toán và phê duyệt."
+    ],
+    [
+      "Định dạng tin nhắn có thay đổi không?",
+      "Không. Tin nhắn, biên nhận và phê duyệt từ các phiên bản trước vẫn được xác minh như cũ."
+    ]
+  ]
+}

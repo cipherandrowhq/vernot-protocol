@@ -1,0 +1,71 @@
+{
+  "name": "@vernotprotocol/browser",
+  "version": "0.1.0",
+  "description": "Browser or computer-use agent clicked the wrong thing? Signs every navigate, click, typed value and form submit, with the agent's reason and a screenshot hash before and after, into one tamper-evident trail. Playwright, Stagehand, Browserbase, computer use.",
+  "keywords": [
+    "browser-agent",
+    "computer-use",
+    "playwright",
+    "stagehand",
+    "browserbase",
+    "audit-trail",
+    "tamper-evident",
+    "post-quantum",
+    "ml-dsa",
+    "ai-agents"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/blog/signed-browser-agent-actions-playwright-computer-use.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-browser"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.7.0"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.40"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

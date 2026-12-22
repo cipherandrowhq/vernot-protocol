@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Novinky ve VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: důkazní balíky, uložení klíčů, časová razítka souborů, více schvalovatelů",
+  "description": "VERNOT 0.7.0 přidává důkazní balíky pro spory, uložení klíčů ověřené důkazy výrobců hardwaru, časová razítka souborů bez účtu a schválení od více lidí. Na tom, co už je podepsané, se nic nemění.",
+  "summary": "Předejte důkazy právníkovi, ukažte, kde je klíč uložen, sami datujte soubor a vyžádejte si dvě schválení.",
+  "tldr": "<p>Verze 0.7.0 je o tom, co se děje po podepsání zprávy. Můžete předat důkazy někomu, kdo o VERNOT nikdy neslyšel, ukázat, kde je uložen podpisový klíč, datovat libovolný soubor pomocí externích služeb a vyžádat si víc než jedno schválení. Žádný formát se nezměnil, takže vše podepsané dřívější verzí jde stále ověřit.</p>",
+  "body": "\n<h2>Důkazní balíky</h2>\n<p><code>vernot pack</code> spojí doklady, podepsané zprávy, které jste si uložili, soubory, klíče a externí časová razítka do jednoho zipu s titulní stranou v srozumitelném jazyce. Druhá strana ho přetáhne na stránku Verify nebo ho zkontroluje offline. Můžete ho vytvořit i v panelu VERNOT Cloud. Viz <a href=\"/proof-package.html\">důkazní balíky</a>.</p>\n\n<h2>Plánované exporty pro audit</h2>\n<p>V plánu Enterprise může každý ukončený den, týden nebo měsíc dokladů jít přímo do bucketu nebo na adresu, kterou má pod kontrolou váš auditor. Jeden příkaz ověří, že dorazil každý soubor a že je každý doklad pravý. Viz <a href=\"/audit-exports.html\">exporty pro audit</a>.</p>\n\n<h2>Uložení klíčů</h2>\n<p>Registrovaný klíč může uvádět, že je uložen v KMS, HSM, v bezpečném čipu telefonu nebo v TPM. U Android StrongBox, Apple App Attest a TPM 2.0 kontrolujeme důkaz výrobce. U ostatních záznam říká, že jde o vaše vlastní prohlášení. Každý ověřený důkaz také zanechá záznam ve veřejném logu, který nikoho nejmenuje a ukáže, zda se údaj později změnil. Viz <a href=\"/key-custody.html\">uložení klíčů</a>.</p>\n\n<h2>Časová razítka souborů</h2>\n<p><code>vernot anchor</code> datuje libovolný soubor pomocí veřejných autorit časových razítek a Bitcoin. Váš počítač opustí jen hash a žádný server VERNOT se neúčastní. Viz <a href=\"/file-timestamps.html\">časová razítka souborů</a>.</p>\n\n<h2>Více schvalovatelů</h2>\n<p>Akce může vyžadovat souhlas dvou nebo více různých lidí ze skupiny, kterou určíte. Zkontrolujte to v kódu, nebo nechte bránu volání pozdržet. Viz <a href=\"/several-approvers.html\">více schvalovatelů</a>.</p>\n\n<h2>Více míst pro podepisování</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> podepisuje každou odpověď modelu, vedle volání nástrojů. Viz <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> volání modelu a nástrojů přímo přes xAI API. Viz <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> každé volání funkce hlasovým agentem a co vrátilo. Viz <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Roboti a drony:</b> záznam nyní říká, které zprávy se ztratily, nebo že to nelze určit. Viz <a href=\"/field-systems.html\">terénní systémy</a>.</li>\n</ul>\n\n<h2>Opravy, o kterých je dobré vědět</h2>\n<ul>\n<li>Traily, relace a záznamy si nyní ponechají doklad, i když razítkování běží na pozadí. Dříve v záznamu navždy zůstalo <code>pending</code>, přestože razítko existovalo.</li>\n<li><code>Stamper.submit()</code> zařadí razítko do fronty a vrátí vám jeho výsledek.</li>\n<li><code>stamp: \"required\"</code> bez objektu Stamper je odmítnuto už při vytvoření trailu.</li>\n<li>Python čte a zapisuje HTTP hlavičku <code>Vernot-Receipt</code> stejně jako TypeScript.</li>\n</ul>\n\n<h2>Omezení</h2>\n<ul>\n<li>Vytvořit důkazní balík nebo časové razítko souboru lze jen v TypeScript. Python umí zkontrolovat obojí.</li>\n<li>VERNOT ještě nedosáhl verze 1.0 a prošel pouze interní kontrolou, zatím bez externího auditu.</li>\n</ul>",
+  "faq": [
+    [
+      "Musím kvůli aktualizaci něco měnit?",
+      "V jednom případě. Pokud jste u trailu nastavili stamp na \"required\" a nedali mu Stamper, trail se nyní odmítne spustit. Dříve nástroj proběhl a nic se neorazítkovalo."
+    ],
+    [
+      "Které plány mají nové funkce?",
+      "Každý plán má důkazní balíky, odznak uložení, časová razítka souborů a schválení od více lidí. Časová razítka souborů nepotřebují vůbec žádný účet. Plánované exporty pro audit jsou součástí Enterprise."
+    ],
+    [
+      "Může to vše agent používat bez člověka?",
+      "Ano, přes API, příkazový řádek nebo server MCP. Člověk je potřeba k přijetí podmínek, placení a schvalování."
+    ],
+    [
+      "Změnil se formát zpráv?",
+      "Ne. Zprávy, doklady a schválení z dřívějších verzí se ověřují jako dosud."
+    ]
+  ]
+}

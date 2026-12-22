@@ -144,7 +144,7 @@ ${pre(VERIFY_WITNESS)}
 <li>A witness that loses its state must be a new witness with a new key. That is an operator duty, and the code cannot tell that state was lost while the key stayed the same.</li>
 <li>VERNOT Cloud does not yet run a witness for third parties, and the COSE and SCITT form of a receipt is design only.</li>
 </ul>
-<p>More: <a href="/blog/receipt-log-outside-witnesses-cosign-checkpoints.html">outside witnesses cosign checkpoints</a> · <a href="/blog/verify-vernot-receipts-without-vernot-cloud.html">verifying without VERNOT Cloud</a>.</p>`,
+<p>More: <a href="/blog/verify-vernot-receipts-without-vernot-cloud.html">verifying without VERNOT Cloud</a>.</p>`,
 },
 {
   slug: "vernot-ml-dsa-ml-kem-pass-nist-acvp-demo-vectors",

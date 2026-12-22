@@ -65,4 +65,6 @@
   $("pg-sign").addEventListener("click", sign);
   $("pg-reset").addEventListener("click", () => { $("pg-msg").value = start; err(""); $("pg-out").hidden = true; played = null; });
   document.querySelectorAll(".pg-tamper button").forEach(b => b.addEventListener("click", () => verify(b.dataset.t)));
+  // Open with the sample already signed, so there is something to break straight away.
+  if ($("pg-msg").value === start) sign();
 })();

@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Um registro assinado de cada chamada do seu agente de voz: Vapi, Retell, Deepgram e ElevenLabs",
  "seoTitle": "Registros assinados para agentes de voz: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Envolva as ferramentas do seu agente de voz: uma trilha assinada e encadeada por chamada. Para Vapi, Retell, Deepgram e ElevenLabs.",
@@ -21,7 +21,7 @@
   ],
   [
    "Ele pode bloquear ou aprovar uma chamada?",
-   "Não no kit aberto. Ele tem um hook, beforeTool, que roda depois que a chamada é assinada e antes da ferramenta. Se o seu código lançar um erro ali, a ferramenta não roda e o erro é assinado como resultado. Retenções e aprovações fazem parte do gateway pago."
+   "Não no kit aberto. Ele tem um hook, beforeTool, que roda depois que a chamada é assinada e antes da ferramenta. Se o seu código lançar um erro ali, a ferramenta não roda e o erro é assinado como resultado. Retenções e aprovações fazem parte do gateway."
   ]
  ]
 }

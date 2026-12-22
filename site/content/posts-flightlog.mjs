@@ -1,5 +1,5 @@
 // Post on the signed flight log for MAVLink drones. Facts follow kit/vernot-mavlink (draft, unpublished): its tests, bench/bench.py and
-// sitl/run_sitl.py (ArduPilot ArduCopter SITL, 21 Dec 2026). Run in simulation only, against ArduPilot only: not PX4, not a real
+// sitl/run_sitl.py (ArduPilot ArduCopter SITL, 21 Dec 2026). Also run on PX4 SIH, 22 Dec 2026. Simulation only, not a real
 // drone. Ships with SDK 0.6.0 (SITL flag SITE.v060). No claim of military use, customers or certification.
 import { SITE } from "./site.mjs";
 
@@ -10,14 +10,14 @@ export const FLIGHTLOG_POSTS = SITE.v060 ? [
   slug: "signed-flight-log-mavlink-drones-ardupilot-px4",
   title: "A signed flight log for MAVLink drones, tested on ArduPilot",
   seoTitle: "Signed, tamper-evident flight log for MAVLink drones (tested on ArduPilot) | VERNOT",
-  description: "A small proxy between the ground station and the drone records every MAVLink order and all telemetry into a signed, hash-chained log. Anyone can check later that nothing was edited or removed. Tested on the ArduPilot ArduCopter simulator; PX4 not yet.",
+  description: "A small proxy between the ground station and the drone records every MAVLink order and all telemetry into a signed, hash-chained log. Anyone can check later that nothing was edited or removed. Tested on the ArduPilot ArduCopter and PX4 simulators.",
   summary: "How a MAVLink proxy turns the orders a drone received and what it sent back into a tamper-evident record, with the commands, the numbers and the limits.",
   date: d,
   tldr: `<p>When a drone does something it should not, the question that comes up every time is who ordered it. The flight controller's own log lives on the drone, and the ground station's lives on the operator's laptop; either side can change theirs. The <code>vernot-mavlink</code> proxy sits between the ground station and the drone, passes every byte through unchanged, and writes a VERNOT evidence log of what crossed: each order (arm, take off, change mode, upload a mission or a geofence, set a parameter) and each telemetry message the drone sent back. Records are hash-chained, a checkpoint is signed about once a second with ML-DSA-44, and VERNOT Cloud can stamp one now and then. It also writes a standard <code>.tlog</code> that QGroundControl and Mission Planner can open. Anyone with the public key can check that the log is complete and unchanged. We flew a simulated ArduPilot quadcopter through it and every check passed, including seven kinds of tampering. It has not run against PX4 or on a real drone, and it shows what crossed the link, not which person typed it.</p>`,
   faq: [
     ["What does the signed flight log prove?", "That the orders and telemetry in the log are the ones that crossed the proxy, unedited, in order and with none removed, and that the proxy's key signed them. A stamp from VERNOT Cloud adds that the log existed, and was checked, at the time on the receipt."],
     ["Does it prove who gave an order?", "Not a person. It records the MAVLink system and component id that sent each order, the link it came in on, and an operator label you give the proxy. A ground station that nobody signs in to cannot tell two people apart, and neither can the proxy."],
-    ["Does it work with PX4?", "It reads MAVLink frames, which PX4 and ArduPilot both speak, so it should. We have only tested it against the ArduPilot ArduCopter simulator. PX4 is not tested yet."],
+    ["Does it work with PX4?", "It reads MAVLink frames, which PX4 and ArduPilot both speak, so yes. It is tested against the ArduPilot ArduCopter simulator and the PX4 simulator, not yet on a real airframe."],
     ["Does it change or delay the flight link?", "It does not edit, drop or reorder anything, and MAVLink 2 signing still works through it. An order is written to the log before it is forwarded, which added about half a millisecond to a round trip on a loopback test in Python. Telemetry is forwarded first and recorded after. By default a recording failure never cuts the link; you can choose the opposite."],
     ["What does it miss?", "Anything that does not cross the proxy: a second link to the drone, an RC transmitter, a companion computer talking to the autopilot directly, and the flight controller's own onboard log. Radio packets lost before the proxy are not seen."],
     ["Is this a certified or approved flight recorder?", "No. It is a tamper-evident record. It is not a safety certification, an aviation approval or a legal flight data recorder, and it makes no vehicle compliant with any rule."],
@@ -104,7 +104,7 @@ vernot-mavlink show flight --peers keys.json</code></pre>
 <li>The log and <code>.tlog</code> hold positions and commands in the clear (only the evidence log's hashes are salted). Keep them as you keep flight data, and keep the salt file with them.</li>
 <li>A recording failure, such as a full disk, does not cut the link by default and the log is reported as unfinished; only the commands on the hold list (high-risk ones such as payload release) wait until they can be recorded.</li>
 <li>Keep the signing key where its owner provisions it. A key held in software on the machine running the proxy can be read by whoever controls that machine.</li>
-<li>Draft kit, not published. Tested in the ArduCopter simulator only. Not tested with PX4, on a real drone or radio, or against live VERNOT Cloud.</li>
+<li>Draft kit, not published. Tested in the ArduCopter and PX4 simulators only. Not tested on a real drone or radio, or against live VERNOT Cloud.</li>
 <li>It is a tamper-evident record. It is not a certified flight recorder, an airworthiness approval or a safety case.</li>
 </ul>
 <p>Related: <a href="/drone-flight-log.html">the flight log page</a>, <a href="/robots.html">Robots</a> for signed commands, and <a href="/integrations.html">Integrations</a>.</p>

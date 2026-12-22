@@ -35,9 +35,10 @@ export function kids(buf: Uint8Array, e: Der): Der[] {
   return out;
 }
 
-const body = (buf: Uint8Array, e: Der) => buf.subarray(e.start + e.hdr, e.end);
+/** The content bytes of an element. */
+export const body = (buf: Uint8Array, e: Der) => buf.subarray(e.start + e.hdr, e.end);
 
-function oid(buf: Uint8Array, e: Der): string {
+export function oid(buf: Uint8Array, e: Der): string {
   if (e.tag !== 0x06) throw new Error("der: expected OID");
   const b = body(buf, e);
   const parts = [Math.floor(b[0] / 40), b[0] % 40];
@@ -52,7 +53,7 @@ function encLen(n: number): number[] {
   for (let x = n; x > 0; x = Math.floor(x / 256)) out.unshift(x & 0xff);
   return [0x80 | out.length, ...out];
 }
-function tlv(tag: number, ...parts: Uint8Array[]): Uint8Array {
+export function tlv(tag: number, ...parts: Uint8Array[]): Uint8Array {
   const len = parts.reduce((a, p) => a + p.length, 0);
   const out = new Uint8Array([tag, ...encLen(len)].length + len);
   const h = [tag, ...encLen(len)];
@@ -97,7 +98,7 @@ async function digestOf(alg: string, data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest(alg, data as BufferSource));
 }
 
-interface Cert { raw: Uint8Array; tbs: Uint8Array; issuer: Uint8Array; serial: Uint8Array; subject: Uint8Array; spki: Uint8Array; sigAlg: string; sig: Uint8Array; notBefore: number; notAfter: number; eku: string[] }
+export interface Cert { raw: Uint8Array; tbs: Uint8Array; issuer: Uint8Array; serial: Uint8Array; subject: Uint8Array; spki: Uint8Array; sigAlg: string; sig: Uint8Array; notBefore: number; notAfter: number; eku: string[]; /** Extension values by OID (the content of extnValue). */ exts: Map<string, Uint8Array> }
 
 function time(buf: Uint8Array, e: Der): number {
   const s = new TextDecoder().decode(body(buf, e));
@@ -108,7 +109,7 @@ function time(buf: Uint8Array, e: Der): number {
   return Date.UTC(y, Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
 }
 
-function parseCert(raw: Uint8Array): Cert {
+export function parseCert(raw: Uint8Array): Cert {
   const top = der(raw);
   const [tbsE, algE, sigE] = kids(raw, top);
   let t = kids(raw, tbsE);
@@ -116,19 +117,22 @@ function parseCert(raw: Uint8Array): Cert {
   const [serialE, , issuerE, validityE, subjectE, spkiE] = t;
   const [nb, na] = kids(raw, validityE);
   const eku: string[] = [];
+  const exts = new Map<string, Uint8Array>();
   const extsE = t.find((x) => x.tag === 0xa3);
   if (extsE) {
     for (const ext of kids(raw, kids(raw, extsE)[0])) {
       const f = kids(raw, ext);
-      if (oid(raw, f[0]) !== "2.5.29.37") continue;
-      const val = body(raw, f[f.length - 1]);
+      const id = oid(raw, f[0]), val = body(raw, f[f.length - 1]);
+      if (exts.has(id)) throw new Error("der: repeated extension");
+      exts.set(id, val);
+      if (id !== "2.5.29.37") continue;
       for (const o of kids(val, der(val))) eku.push(oid(val, o));
     }
   }
   const sigBits = body(raw, sigE);
   return {
     raw, tbs: tbsE.bytes, issuer: issuerE.bytes, serial: body(raw, serialE), subject: subjectE.bytes, spki: spkiE.bytes,
-    sigAlg: oid(raw, kids(raw, algE)[0]), sig: sigBits.subarray(1), notBefore: time(raw, nb), notAfter: time(raw, na), eku,
+    sigAlg: oid(raw, kids(raw, algE)[0]), sig: sigBits.subarray(1), notBefore: time(raw, nb), notAfter: time(raw, na), eku, exts,
   };
 }
 
@@ -141,8 +145,9 @@ function ecdsaRaw(sig: Uint8Array, size: number): Uint8Array {
   return out;
 }
 
-async function verifySig(spki: Uint8Array, sigAlg: string, digestAlg: string | undefined, data: Uint8Array, sig: Uint8Array): Promise<boolean> {
+export async function verifySig(spki: Uint8Array, sigAlg: string, digestAlg: string | undefined, data: Uint8Array, sig: Uint8Array, extra?: ExtraSig): Promise<boolean> {
   const s = SIG[sigAlg];
+  if (!s && extra) { try { return extra(spki, sigAlg, data, sig) === true; } catch { return false; } }
   const hash = s?.hash ?? digestAlg;
   if (!s || !hash) return false;
   try {
@@ -161,6 +166,9 @@ async function verifySig(spki: Uint8Array, sigAlg: string, digestAlg: string | u
 
 export interface TsaToken { genTime: string; serial: string; signer_spki_sha256: string; anchor_spki_sha256: string }
 
+/** Checks a signature by an algorithm Web Crypto lacks, by OID. null when it does not know the algorithm. */
+export type ExtraSig = (spki: Uint8Array, sigAlg: string, data: Uint8Array, sig: Uint8Array) => boolean | null;
+
 export class TimestampError extends Error {
   constructor(public code: string, msg?: string) { super(msg ?? code); }
 }
@@ -169,16 +177,16 @@ export class TimestampError extends Error {
  * Verifies a TimeStampResp (or a bare token ContentInfo) over `digest`.
  * `pins` are hex SHA-256 hashes of SubjectPublicKeyInfo DER: the signer's, or an issuer's in the token.
  */
-export async function verifyTimeStamp(resp: Uint8Array, digest: Uint8Array, pins: string[], nonce?: Uint8Array): Promise<TsaToken> {
+export async function verifyTimeStamp(resp: Uint8Array, digest: Uint8Array, pins: string[], nonce?: Uint8Array, extraSig?: ExtraSig): Promise<TsaToken> {
   try {
-    return await verifyInner(resp, digest, pins.map((p) => p.toLowerCase()), nonce);
+    return await verifyInner(resp, digest, pins.map((p) => p.toLowerCase()), nonce, extraSig);
   } catch (e) {
     if (e instanceof TimestampError) throw e;
     throw new TimestampError("malformed", (e as Error).message);
   }
 }
 
-async function verifyInner(resp: Uint8Array, digest: Uint8Array, pins: string[], nonce?: Uint8Array): Promise<TsaToken> {
+async function verifyInner(resp: Uint8Array, digest: Uint8Array, pins: string[], nonce?: Uint8Array, extraSig?: ExtraSig): Promise<TsaToken> {
   let top = der(resp);
   if (top.end !== resp.length) throw new TimestampError("malformed", "trailing bytes");
   let parts = kids(resp, top);
@@ -239,7 +247,7 @@ async function verifyInner(resp: Uint8Array, digest: Uint8Array, pins: string[],
   const [sidIssuer, sidSerial] = kids(resp, sid);
   const signer = certs.find((c) => eq(c.issuer, sidIssuer.bytes) && eq(c.serial, body(resp, sidSerial)));
   if (!signer) throw new TimestampError("untrusted", "signer certificate not in token");
-  if (!(await verifySig(signer.spki, sigAlg, digestAlg, signedAttrs, signature))) throw new TimestampError("bad_signature");
+  if (!(await verifySig(signer.spki, sigAlg, digestAlg, signedAttrs, signature, extraSig))) throw new TimestampError("bad_signature");
   if (!signer.eku.includes("1.3.6.1.5.5.7.3.8")) throw new TimestampError("untrusted", "signer lacks timeStamping EKU");
   if (genTime < signer.notBefore || genTime > signer.notAfter) throw new TimestampError("untrusted", "genTime outside signer validity");
 
@@ -253,7 +261,7 @@ async function verifyInner(resp: Uint8Array, digest: Uint8Array, pins: string[],
     const caPin = hex(await digestOf("SHA-256", ca.spki));
     if (!pins.includes(caPin)) continue;
     if (genTime < ca.notBefore || genTime > ca.notAfter) continue;
-    if (await verifySig(ca.spki, signer.sigAlg, undefined, signer.tbs, signer.sig)) {
+    if (await verifySig(ca.spki, signer.sigAlg, undefined, signer.tbs, signer.sig, extraSig)) {
       return { genTime: new Date(genTime).toISOString(), serial, signer_spki_sha256: signerPin, anchor_spki_sha256: caPin };
     }
   }

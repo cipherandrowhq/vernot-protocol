@@ -997,6 +997,7 @@ summary::after{transition:transform .2s ease}
 .pg-d{grid-column:1/-1;margin-top:-4px}
 .pg-v-h{padding:10px 12px;border-radius:8px;margin:8px 0}.pg-v-h.ok{background:color-mix(in srgb,#087f5b 14%,transparent)}.pg-v-h.bad{background:color-mix(in srgb,#c0392b 14%,transparent)}
 .pg-checks{list-style:none;padding:0;margin:0;font-size:14px}.pg-checks li{padding:4px 0 4px 22px;position:relative}
+.pg-checks .skip{position:relative;top:0;left:0}
 .pg-checks li::before{position:absolute;left:0;font-family:"Geist Mono",ui-monospace,monospace}.pg-checks li.pass::before{content:"✓";color:#087f5b}.pg-checks li.fail::before{content:"✗";color:#c0392b}.pg-checks li.warn::before{content:"!";color:#b7791f}.pg-checks li.skip::before{content:"·"}
 .pg-wire pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:180px;overflow:auto}
 @media(max-width:860px){.pg-grid{grid-template-columns:minmax(0,1fr)}}
@@ -1026,8 +1027,10 @@ summary::after{transition:transform .2s ease}
 }
 .hc-table td:nth-child(2),.hc-table th:nth-child(2){background:color-mix(in srgb,var(--ok) 6%,transparent)}
 .ind-handoffs{border:1px solid var(--rule);border-radius:10px;padding:20px 24px;margin:28px 0}
-.ind-handoffs .cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-@media (max-width:760px){.ind-handoffs .cols3{grid-template-columns:1fr}}
+.ind-handoffs>h2{margin-top:4px}
+.ind-handoffs .cols3{display:grid;gap:0;margin-top:18px}
+.ind-handoffs .cols3>div{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);column-gap:24px;padding:14px 0;border-top:1px solid var(--rule)}.ind-handoffs .cols3 :is(h3,p){margin:0}
+@media (max-width:760px){.ind-handoffs .cols3>div{display:block}.ind-handoffs .cols3 h3{margin-bottom:6px}}
 
 /* Review fixes, 6 Dec: brand green for every main button (as on the Cloud site), the volume table as stacked rows on phones,
    keyboard focus ring on scrollable code blocks, a gap under the "Where VERNOT fits" title. */
@@ -1129,3 +1132,10 @@ article.post .scroll table{min-width:520px}
 .fs-cols>div{padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
 .fs-cols h3{margin:0 0 6px;font-size:17px}
 .fs-cols p{margin:0;font-size:15px;color:var(--soft)}
+
+/* the signing kits: one block per kit, because four columns of prose are too narrow beside the menu */
+.kit-t,.kit-t tbody{display:block}.kit-t thead{display:none}
+.kit-t tr{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr);column-gap:28px;padding:22px 0;border-top:1px solid var(--rule)}
+.kit-t td,.kit-t th{display:block;border:0;padding:0 0 12px;grid-column:2;font-size:15.5px;line-height:1.55}.kit-t tr>:first-child{grid-column:1;grid-row:1/span 5;font-size:17px;font-weight:600;color:var(--ink);padding:0}
+.kit-t tr>:nth-child(3)::before,.kit-t tr>:nth-child(4)::before{display:block;margin-bottom:2px;font-size:13px;font-weight:600;color:var(--soft)}.kit-t tr>:nth-child(3)::before{content:"Get it"}.kit-t tr>:nth-child(4)::before{content:"Status"}.kit-t tr>:last-child{padding-bottom:0}
+@media (max-width:760px){.kit-t tr{display:block}.kit-t tr>:first-child{padding-bottom:6px}}

@@ -4,8 +4,8 @@
 
 Network Working Group                                     J. Nowlan, Ed.
 Internet-Draft                                              Cipher & Row
-Intended status: Informational                          13 December 2026
-Expires: 16 June 2027
+Intended status: Informational                          21 December 2026
+Expires: 24 June 2027
 
 
             VERNOT: Verified Notation for AI Agent Messages
@@ -34,16 +34,16 @@ Note on this draft
    not for working group adoption.
 
    Cipher & Row has a US patent pending that may cover parts of this
-   document and will file an IPR disclosure under BCP 79 before
-   submission.  Licensing terms for implementers: royalty-free.  Cipher
-   & Row will not assert any patent claim necessarily infringed by
-   implementing this specification against any party that implements,
-   uses or distributes an implementation of it.  This pledge is
-   irrevocable and binds Cipher & Row's successors and anyone who later
-   owns or exclusively licenses the patents.  It ends only for a party
-   that brings a patent claim against Cipher & Row, or against any
-   implementation of this specification, other than as a counterclaim.
-   The full terms are in PATENTS.md in the reference repository.
+   document and has filed an IPR disclosure under BCP 79.  Licensing
+   terms for implementers: royalty-free.  Cipher & Row will not assert
+   any patent claim necessarily infringed by implementing this
+   specification against any party that implements, uses or distributes
+   an implementation of it.  This pledge is irrevocable and binds Cipher
+   & Row's successors and anyone who later owns or exclusively licenses
+   the patents.  It ends only for a party that brings a patent claim
+   against Cipher & Row, or against any implementation of this
+   specification, other than as a counterclaim.  The full terms are in
+   PATENTS.md in the reference repository.
 
 Status of This Memo
 
@@ -53,7 +53,7 @@ Status of This Memo
 
 
 
-Nowlan                    Expires 16 June 2027                  [Page 1]
+Nowlan                    Expires 24 June 2027                  [Page 1]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -68,7 +68,7 @@ Internet-Draft                   VERNOT                    December 2026
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 16 June 2027.
+   This Internet-Draft will expire on 24 June 2027.
 
 Copyright Notice
 
@@ -88,143 +88,148 @@ Copyright Notice
 Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   5
-   2.  Conventions and terminology . . . . . . . . . . . . . . . . .   5
-   3.  Protocol overview . . . . . . . . . . . . . . . . . . . . . .   6
-   4.  Message data model  . . . . . . . . . . . . . . . . . . . . .   8
-   5.  Registries  . . . . . . . . . . . . . . . . . . . . . . . . .  10
+     1.1.  Relation to TLS, OAuth, COSE and SCITT (informative)  . .   5
+   2.  Conventions and terminology . . . . . . . . . . . . . . . . .   6
+   3.  Protocol overview . . . . . . . . . . . . . . . . . . . . . .   7
+   4.  Message data model  . . . . . . . . . . . . . . . . . . . . .   9
+   5.  Registries  . . . . . . . . . . . . . . . . . . . . . . . . .  11
      5.1.  Message types . . . . . . . . . . . . . . . . . . . . . .  11
      5.2.  ID prefixes (VERNOT-N compact IDs)  . . . . . . . . . . .  13
      5.3.  Metadata key codebook . . . . . . . . . . . . . . . . . .  14
      5.4.  Metadata value codebook . . . . . . . . . . . . . . . . .  15
      5.5.  Version bytes . . . . . . . . . . . . . . . . . . . . . .  16
      5.6.  VERNOT-BQE suites . . . . . . . . . . . . . . . . . . . .  17
-   6.  VERNOT-J: text encoding . . . . . . . . . . . . . . . . . . .  17
-     6.1.  Format  . . . . . . . . . . . . . . . . . . . . . . . . .  17
+   6.  VERNOT-J: text encoding . . . . . . . . . . . . . . . . . . .  18
+     6.1.  Format  . . . . . . . . . . . . . . . . . . . . . . . . .  18
      6.2.  Integrity digest  . . . . . . . . . . . . . . . . . . . .  18
      6.3.  Carrying signed messages in JSON  . . . . . . . . . . . .  19
-     6.4.  MCP tool calls, tool lists and resource reads . . . . . .  19
+     6.4.  MCP tool calls, tool lists and resource reads . . . . . .  20
      6.5.  A2A messages and artifacts  . . . . . . . . . . . . . . .  23
      6.6.  Signed VERNOT-J (SJ1) . . . . . . . . . . . . . . . . . .  27
-   7.  VERNOT-N: binary encoding . . . . . . . . . . . . . . . . . .  29
 
 
 
-Nowlan                    Expires 16 June 2027                  [Page 2]
+Nowlan                    Expires 24 June 2027                  [Page 2]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
+   7.  VERNOT-N: binary encoding . . . . . . . . . . . . . . . . . .  29
      7.1.  Layout  . . . . . . . . . . . . . . . . . . . . . . . . .  29
      7.2.  Message ID  . . . . . . . . . . . . . . . . . . . . . . .  30
      7.3.  Integrity digest  . . . . . . . . . . . . . . . . . . . .  30
      7.4.  Metadata  . . . . . . . . . . . . . . . . . . . . . . . .  30
    8.  VERNOT-NQ: signed binary encoding . . . . . . . . . . . . . .  32
      8.1.  Layout  . . . . . . . . . . . . . . . . . . . . . . . . .  32
-     8.2.  Verifying . . . . . . . . . . . . . . . . . . . . . . . .  32
+     8.2.  Verifying . . . . . . . . . . . . . . . . . . . . . . . .  33
      8.3.  Version 2 (current) . . . . . . . . . . . . . . . . . . .  33
      8.4.  Version 3: pre-hashed signature (optional)  . . . . . . .  34
-     8.5.  Version 4: hybrid signature (optional)  . . . . . . . . .  34
+     8.5.  Version 4: hybrid signature (optional)  . . . . . . . . .  35
      8.6.  Batch signing (optional)  . . . . . . . . . . . . . . . .  36
-     8.7.  Stream signing (optional) . . . . . . . . . . . . . . . .  37
+     8.7.  Stream signing (optional) . . . . . . . . . . . . . . . .  38
      8.8.  Versions 5 and 6: higher ML-DSA levels (optional) . . . .  40
-   9.  VERNOT-BQE: signed and encrypted encoding . . . . . . . . . .  41
-     9.1.  Suite 0x02 layout (supported) . . . . . . . . . . . . . .  41
-     9.2.  Sending (suite 0x02)  . . . . . . . . . . . . . . . . . .  42
-     9.3.  Receiving (suite 0x02)  . . . . . . . . . . . . . . . . .  42
-     9.4.  Suite 0x01 (legacy) . . . . . . . . . . . . . . . . . . .  43
-     9.5.  Suite 0x03 (current)  . . . . . . . . . . . . . . . . . .  44
-     9.6.  What the BQE signature covers . . . . . . . . . . . . . .  46
-     9.7.  Suite 0x04: pre-hashed signature (optional) . . . . . . .  48
-     9.8.  Suite 0x05: hybrid signature (optional) . . . . . . . . .  48
-   10. Validation before signing . . . . . . . . . . . . . . . . . .  49
-     10.1.  Validation profile . . . . . . . . . . . . . . . . . . .  49
-     10.2.  On failure . . . . . . . . . . . . . . . . . . . . . . .  50
-     10.3.  What a verifier learns . . . . . . . . . . . . . . . . .  50
-     10.4.  Attestation and receipt log (draft)  . . . . . . . . . .  51
-       10.4.1.  Blind attestation (draft)  . . . . . . . . . . . . .  54
-       10.4.2.  Receipt header for HTTP (draft)  . . . . . . . . . .  56
-       10.4.3.  Relationship to SCITT (draft, informative) . . . . .  57
-     10.5.  Public timestamp anchors (draft) . . . . . . . . . . . .  58
-       10.5.1.  Witness cosignatures (draft) . . . . . . . . . . . .  61
-   11. Freshness and replay protection . . . . . . . . . . . . . . .  62
-     11.1.  Inputs . . . . . . . . . . . . . . . . . . . . . . . . .  62
-     11.2.  Rules  . . . . . . . . . . . . . . . . . . . . . . . . .  63
-     11.3.  Signer duties  . . . . . . . . . . . . . . . . . . . . .  64
-     11.4.  Archive verification . . . . . . . . . . . . . . . . . .  64
-   12. Keys  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  65
-     12.1.  Key identifiers  . . . . . . . . . . . . . . . . . . . .  65
-     12.2.  Registry . . . . . . . . . . . . . . . . . . . . . . . .  65
-     12.3.  Rotation . . . . . . . . . . . . . . . . . . . . . . . .  68
-     12.4.  Revocation . . . . . . . . . . . . . . . . . . . . . . .  69
-     12.5.  Discovery over MCP and A2A . . . . . . . . . . . . . . .  70
-     12.6.  Unknown keys . . . . . . . . . . . . . . . . . . . . . .  72
-     12.7.  Owner domains  . . . . . . . . . . . . . . . . . . . . .  72
-     12.8.  Delegation grants (draft)  . . . . . . . . . . . . . . .  73
-     12.9.  Model provenance (draft) . . . . . . . . . . . . . . . .  76
-     12.10. Human approvals (draft)  . . . . . . . . . . . . . . . .  78
+     8.9.  Version 7: SLH-DSA, a hash-based backup (optional)  . . .  41
+       8.9.1.  Reserved codes for other SLH-DSA sets . . . . . . . .  42
+   9.  VERNOT-BQE: signed and encrypted encoding . . . . . . . . . .  43
+     9.1.  Suite 0x02 layout (supported) . . . . . . . . . . . . . .  43
+     9.2.  Sending (suite 0x02)  . . . . . . . . . . . . . . . . . .  44
+     9.3.  Receiving (suite 0x02)  . . . . . . . . . . . . . . . . .  44
+     9.4.  Suite 0x01 (legacy) . . . . . . . . . . . . . . . . . . .  45
+     9.5.  Suite 0x03 (current)  . . . . . . . . . . . . . . . . . .  46
+     9.6.  What the BQE signature covers . . . . . . . . . . . . . .  48
+     9.7.  Suite 0x04: pre-hashed signature (optional) . . . . . . .  50
+     9.8.  Suite 0x05: hybrid signature (optional) . . . . . . . . .  50
+   10. Validation before signing . . . . . . . . . . . . . . . . . .  51
+     10.1.  Validation profile . . . . . . . . . . . . . . . . . . .  51
+     10.2.  On failure . . . . . . . . . . . . . . . . . . . . . . .  52
+     10.3.  What a verifier learns . . . . . . . . . . . . . . . . .  52
+     10.4.  Attestation and receipt log (draft)  . . . . . . . . . .  53
+       10.4.1.  Blind attestation (draft)  . . . . . . . . . . . . .  57
+       10.4.2.  Receipt header for HTTP (draft)  . . . . . . . . . .  60
+       10.4.3.  Attesting one message of a batch or stream
+               (draft) . . . . . . . . . . . . . . . . . . . . . . .  60
+       10.4.4.  Relationship to SCITT (draft, informative) . . . . .  61
+     10.5.  Public timestamp anchors (draft) . . . . . . . . . . . .  62
+       10.5.1.  Witness cosignatures (draft) . . . . . . . . . . . .  65
+   11. Freshness and replay protection . . . . . . . . . . . . . . .  66
+     11.1.  Inputs . . . . . . . . . . . . . . . . . . . . . . . . .  66
+     11.2.  Rules  . . . . . . . . . . . . . . . . . . . . . . . . .  67
+     11.3.  Signer duties  . . . . . . . . . . . . . . . . . . . . .  68
+     11.4.  Archive verification . . . . . . . . . . . . . . . . . .  68
+   12. Keys  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  69
+     12.1.  Key identifiers  . . . . . . . . . . . . . . . . . . . .  69
+     12.2.  Registry . . . . . . . . . . . . . . . . . . . . . . . .  69
+       12.2.1.  Key custody  . . . . . . . . . . . . . . . . . . . .  72
+     12.3.  Rotation . . . . . . . . . . . . . . . . . . . . . . . .  75
+     12.4.  Revocation . . . . . . . . . . . . . . . . . . . . . . .  75
 
 
 
-Nowlan                    Expires 16 June 2027                  [Page 3]
+Nowlan                    Expires 24 June 2027                  [Page 3]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
-     12.11. Provider normalization (draft) . . . . . . . . . . . . .  81
-   13. Verification procedure  . . . . . . . . . . . . . . . . . . .  84
-   14. Error codes . . . . . . . . . . . . . . . . . . . . . . . . .  86
-     14.1.  Caller binding results . . . . . . . . . . . . . . . . .  90
-     14.2.  Receipt verdicts . . . . . . . . . . . . . . . . . . . .  91
-   15. Security considerations . . . . . . . . . . . . . . . . . . .  94
-     15.1.  Algorithms . . . . . . . . . . . . . . . . . . . . . . .  94
-     15.2.  Key derivation . . . . . . . . . . . . . . . . . . . . .  95
-     15.3.  What is and is not protected . . . . . . . . . . . . . .  95
-     15.4.  Carried public keys  . . . . . . . . . . . . . . . . . .  96
-     15.5.  Signature binding  . . . . . . . . . . . . . . . . . . .  96
-     15.6.  Replay across recipients . . . . . . . . . . . . . . . .  96
-     15.7.  Forward secrecy  . . . . . . . . . . . . . . . . . . . .  97
-     15.8.  Downgrade and stripping  . . . . . . . . . . . . . . . .  97
-     15.9.  Denial of service  . . . . . . . . . . . . . . . . . . .  98
-     15.10. Side channels  . . . . . . . . . . . . . . . . . . . . .  98
-     15.11. Validation is policy . . . . . . . . . . . . . . . . . .  98
-     15.12. Attachments  . . . . . . . . . . . . . . . . . . . . . .  98
-     15.13. Formal analysis  . . . . . . . . . . . . . . . . . . . .  99
-     15.14. Timestamp anchors  . . . . . . . . . . . . . . . . . . .  99
-   16. Privacy considerations  . . . . . . . . . . . . . . . . . . . 100
-   17. Implementation status . . . . . . . . . . . . . . . . . . . . 100
-     17.1.  TypeScript reference implementation  . . . . . . . . . . 100
-     17.2.  Python implementation  . . . . . . . . . . . . . . . . . 101
-     17.3.  Known open items . . . . . . . . . . . . . . . . . . . . 102
-   18. Versioning and extensibility  . . . . . . . . . . . . . . . . 102
-     18.1.  Why this draft describes legacy forms  . . . . . . . . . 103
-     18.2.  Governance . . . . . . . . . . . . . . . . . . . . . . . 103
-     18.3.  Reserved extension points  . . . . . . . . . . . . . . . 104
-   19. Test vectors  . . . . . . . . . . . . . . . . . . . . . . . . 105
-   20. IANA considerations . . . . . . . . . . . . . . . . . . . . . 108
-     20.1.  VERNOT registries  . . . . . . . . . . . . . . . . . . . 108
-     20.2.  Media types  . . . . . . . . . . . . . . . . . . . . . . 109
-     20.3.  Names outside IANA . . . . . . . . . . . . . . . . . . . 110
-   21. References  . . . . . . . . . . . . . . . . . . . . . . . . . 110
-     21.1.  Normative References . . . . . . . . . . . . . . . . . . 110
-     21.2.  Informative References . . . . . . . . . . . . . . . . . 113
-   Appendix A.  Worked example: NQ version 2 . . . . . . . . . . . . 113
-   Appendix B.  Document history . . . . . . . . . . . . . . . . . . 116
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 120
+       12.4.1.  Registry snapshot (draft)  . . . . . . . . . . . . .  77
+     12.5.  Discovery over MCP and A2A . . . . . . . . . . . . . . .  78
+     12.6.  Unknown keys . . . . . . . . . . . . . . . . . . . . . .  80
+     12.7.  Owner domains  . . . . . . . . . . . . . . . . . . . . .  80
+     12.8.  Delegation grants (draft)  . . . . . . . . . . . . . . .  81
+       12.8.1.  Grant revocation (draft) . . . . . . . . . . . . . .  85
+       12.8.2.  Use limits: once and budget (draft)  . . . . . . . .  87
+       12.8.3.  Use reports (draft, optional)  . . . . . . . . . . .  88
+     12.9.  Model provenance (draft) . . . . . . . . . . . . . . . .  89
+     12.10. Human approvals (draft)  . . . . . . . . . . . . . . . .  90
+     12.11. Provider normalization (draft) . . . . . . . . . . . . .  95
+     12.12. Signed acceptance (draft)  . . . . . . . . . . . . . . .  97
+   13. Verification procedure  . . . . . . . . . . . . . . . . . . .  98
+   14. Error codes . . . . . . . . . . . . . . . . . . . . . . . . . 101
+     14.1.  Caller binding results . . . . . . . . . . . . . . . . . 105
+     14.2.  Receipt verdicts . . . . . . . . . . . . . . . . . . . . 106
+   15. Security considerations . . . . . . . . . . . . . . . . . . . 109
+     15.1.  Algorithms . . . . . . . . . . . . . . . . . . . . . . . 109
+     15.2.  Key derivation . . . . . . . . . . . . . . . . . . . . . 110
+     15.3.  What is and is not protected . . . . . . . . . . . . . . 110
+     15.4.  Carried public keys  . . . . . . . . . . . . . . . . . . 111
+     15.5.  Signature binding  . . . . . . . . . . . . . . . . . . . 111
+     15.6.  Replay across recipients . . . . . . . . . . . . . . . . 112
+     15.7.  Forward secrecy  . . . . . . . . . . . . . . . . . . . . 112
+     15.8.  Downgrade and stripping  . . . . . . . . . . . . . . . . 112
+     15.9.  Denial of service  . . . . . . . . . . . . . . . . . . . 113
+     15.10. Side channels  . . . . . . . . . . . . . . . . . . . . . 113
+     15.11. Validation is policy . . . . . . . . . . . . . . . . . . 113
+     15.12. Attachments  . . . . . . . . . . . . . . . . . . . . . . 114
+     15.13. Formal analysis  . . . . . . . . . . . . . . . . . . . . 114
+     15.14. Timestamp anchors  . . . . . . . . . . . . . . . . . . . 115
+     15.15. Receipt link acknowledgements (informative)  . . . . . . 115
+   16. Privacy considerations  . . . . . . . . . . . . . . . . . . . 116
+   17. Implementation status . . . . . . . . . . . . . . . . . . . . 116
+     17.1.  TypeScript reference implementation  . . . . . . . . . . 116
+     17.2.  Python implementation  . . . . . . . . . . . . . . . . . 117
+     17.3.  Known open items . . . . . . . . . . . . . . . . . . . . 117
+   18. Versioning and extensibility  . . . . . . . . . . . . . . . . 118
+     18.1.  Why this draft describes legacy forms  . . . . . . . . . 119
+     18.2.  Governance . . . . . . . . . . . . . . . . . . . . . . . 119
+     18.3.  Reserved extension points  . . . . . . . . . . . . . . . 120
+   19. Test vectors  . . . . . . . . . . . . . . . . . . . . . . . . 121
+   20. IANA considerations . . . . . . . . . . . . . . . . . . . . . 125
+     20.1.  VERNOT registries  . . . . . . . . . . . . . . . . . . . 125
+     20.2.  Media types  . . . . . . . . . . . . . . . . . . . . . . 126
+     20.3.  Names outside IANA . . . . . . . . . . . . . . . . . . . 127
+   21. References  . . . . . . . . . . . . . . . . . . . . . . . . . 127
+     21.1.  Normative References . . . . . . . . . . . . . . . . . . 127
 
 
 
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                  [Page 4]
+Nowlan                    Expires 24 June 2027                  [Page 4]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+     21.2.  Informative References . . . . . . . . . . . . . . . . . 129
+   Appendix A.  Worked example: NQ version 2 . . . . . . . . . . . . 130
+   Appendix B.  Document history . . . . . . . . . . . . . . . . . . 133
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 137
 
 1.  Introduction
 
@@ -255,6 +260,38 @@ Internet-Draft                   VERNOT                    December 2026
    message can travel as an opaque part of an A2A message or an MCP tool
    call or result.
 
+1.1.  Relation to TLS, OAuth, COSE and SCITT (informative)
+
+   *  *TLS* protects a message between two endpoints.  Once the message
+      is stored, forwarded or given to another agent, that protection is
+      gone.  A signature here stays with the message, so somebody who
+      never saw the connection can check it later.  Parts this document
+      does not sign still need TLS.
+
+   *  *OAuth tokens* say whether a caller may act.  A signed message
+      says what was said and by which key.  They are used together: the
+      token authorizes the request, and the signed message is the record
+      of it.  Delegation grants (Section 12.8) narrow what an agent key
+      may do.  They do not replace an authorization server.
+
+
+
+
+Nowlan                    Expires 24 June 2027                  [Page 5]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   *  *COSE and JOSE* sign a payload.  This document also fixes the data
+      model, the signature context of each format, the recipient, the
+      replay rules and the receipt log, so that two implementations
+      agree on what a valid message is.  The binary form could be
+      carried as a COSE_Sign1 with ML-DSA [JOSE-MLDSA].  Whether it
+      should be is an open question on which review is asked for.
+
+   *  *SCITT* defines transparency for signed statements.
+      Section 10.4.3 sketches how a receipt maps to it.
+
 2.  Conventions and terminology
 
    The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
@@ -275,13 +312,6 @@ Internet-Draft                   VERNOT                    December 2026
 
    *Terms.*
 
-
-
-Nowlan                    Expires 16 June 2027                  [Page 5]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    *  _Agent:_ software that sends or receives VERNOT messages for a
       principal.
 
@@ -298,101 +328,105 @@ Internet-Draft                   VERNOT                    December 2026
       VERNOT-N.  It detects accidental change only.  It is not a
       signature.
 
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                  [Page 6]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 3.  Protocol overview
 
-   +==========+======+================+==============+=================+
-   | Encoding |Byte  | Signature      | Encryption   | Use             |
-   +==========+======+================+==============+=================+
-   | VERNOT-J |none  | none (digest)  | none         | Model input     |
-   |          |      |                |              | and output,     |
-   |          |      |                |              | logs            |
-   +----------+------+----------------+--------------+-----------------+
-   | VERNOT-N |0x0E  | none (digest)  | none         | Inside one      |
-   |          |      |                |              | trusted         |
-   |          |      |                |              | system          |
-   +----------+------+----------------+--------------+-----------------+
-   | NQ       |0x11  | ML-DSA-44, to  | none         | Signed          |
-   | version  |      | one recipient  |              | messages        |
-   | 2        |      |                |              |                 |
-   +----------+------+----------------+--------------+-----------------+
-   | BQE      |0x08  | ML-DSA-44, to  | X-Wing, AES- | Signed and      |
-   | suite    |      | one recipient  | 256-GCM,     | encrypted       |
-   | 0x03     |      |                | padded       | messages        |
-   +----------+------+----------------+--------------+-----------------+
-   | NQ       |0x12  | HashML-DSA-44, | none         | Optional,       |
-   | version  |      | to one         |              | large           |
-   | 3        |      | recipient      |              | messages        |
-   |          |      |                |              | (Section 8.4)   |
-   +----------+------+----------------+--------------+-----------------+
-   | NQ       |0x13  | Composite ML-  | none         | Optional,       |
-   | version  |      | DSA-44 +       |              | hybrid          |
-   | 4        |      | Ed25519, to    |              | (Section 8.5)   |
-   |          |      | one recipient  |              |                 |
-   +----------+------+----------------+--------------+-----------------+
-   | NQ       |0x16, | ML-DSA-65, ML- | none         | Optional,       |
+   +========+======+=====================+============+===============+
+   |Encoding|Byte  | Signature           |Encryption  | Use           |
+   +========+======+=====================+============+===============+
+   |VERNOT-J|none  | none (digest)       |none        | Model input   |
+   |        |      |                     |            | and output,   |
+   |        |      |                     |            | logs          |
+   +--------+------+---------------------+------------+---------------+
+   |VERNOT-N|0x0E  | none (digest)       |none        | Inside one    |
+   |        |      |                     |            | trusted       |
+   |        |      |                     |            | system        |
+   +--------+------+---------------------+------------+---------------+
+   |NQ      |0x11  | ML-DSA-44, to one   |none        | Signed        |
+   |version |      | recipient           |            | messages      |
+   |2       |      |                     |            |               |
+   +--------+------+---------------------+------------+---------------+
+   |BQE     |0x08  | ML-DSA-44, to one   |X-Wing, AES-| Signed and    |
+   |suite   |      | recipient           |256-GCM,    | encrypted     |
+   |0x03    |      |                     |padded      | messages      |
+   +--------+------+---------------------+------------+---------------+
+   |NQ      |0x12  | HashML-DSA-44, to   |none        | Optional,     |
+   |version |      | one recipient       |            | large         |
+   |3       |      |                     |            | messages      |
+   |        |      |                     |            | (Section 8.4) |
+   +--------+------+---------------------+------------+---------------+
+   |NQ      |0x13  | Composite ML-DSA-44 |none        | Optional,     |
+   |version |      | + Ed25519, to one   |            | hybrid        |
+   |4       |      | recipient           |            | (Section 8.5) |
+   +--------+------+---------------------+------------+---------------+
+   |NQ      |0x16, | ML-DSA-65, ML-DSA-  |none        | Optional,     |
+   |versions|0x17  | 87, to one          |            | higher        |
+   |5, 6    |      | recipient           |            | security      |
+   |        |      |                     |            | levels        |
+   |        |      |                     |            | (Section 8.8) |
+   +--------+------+---------------------+------------+---------------+
+   |NQ      |0x18  | SLH-DSA-SHAKE-128f, |none        | Optional,     |
+   |version |      | to one recipient    |            | hash-based    |
+   |7       |      |                     |            | backup        |
+   |        |      |                     |            | (Section 8.9) |
+   +--------+------+---------------------+------------+---------------+
+   |Signed  |{     | ML-DSA-44 or        |none        | Signed        |
+   |VERNOT-J|(JSON)| composite, to one   |            | messages      |
+   |(SJ1)   |      | recipient           |            | people and    |
+   |        |      |                     |            | models read   |
+   |        |      |                     |            | (Section 6.6) |
+   +--------+------+---------------------+------------+---------------+
+   |BQE     |0x08  | HashML-DSA-44, to   |X-Wing, AES-| Optional,     |
 
 
 
-Nowlan                    Expires 16 June 2027                  [Page 6]
+Nowlan                    Expires 24 June 2027                  [Page 7]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
-   | versions |0x17  | DSA-87, to one |              | higher          |
-   | 5, 6     |      | recipient      |              | security        |
-   |          |      |                |              | levels          |
-   |          |      |                |              | (Section 8.8)   |
-   +----------+------+----------------+--------------+-----------------+
-   | Signed   |{     | ML-DSA-44 or   | none         | Signed          |
-   | VERNOT-J |(JSON)| composite, to  |              | messages        |
-   | (SJ1)    |      | one recipient  |              | people and      |
-   |          |      |                |              | models read     |
-   |          |      |                |              | (Section 6.6)   |
-   +----------+------+----------------+--------------+-----------------+
-   | BQE      |0x08  | HashML-DSA-44, | X-Wing, AES- | Optional,       |
-   | suite    |      | to one         | 256-GCM,     | large           |
-   | 0x04     |      | recipient      | padded       | messages        |
-   |          |      |                |              | (Section 9.7)   |
-   +----------+------+----------------+--------------+-----------------+
-   | BQE      |0x08  | Composite ML-  | X-Wing, AES- | Optional,       |
-   | suite    |      | DSA-44 +       | 256-GCM,     | hybrid          |
-   | 0x05     |      | Ed25519, to    | padded       | (Section 9.8)   |
-   |          |      | one recipient  |              |                 |
-   +----------+------+----------------+--------------+-----------------+
-   | Batch    |0x14  | ML-DSA-44 or   | none         | Optional,       |
-   | (NB)     |      | composite, one |              | logs at high    |
-   |          |      | per batch      |              | volume          |
-   |          |      |                |              | (Section 8.6)   |
-   +----------+------+----------------+--------------+-----------------+
-   | Stream   |0x15  | ML-DSA-44 or   | none         | Optional,       |
-   | (NS)     |      | composite, at  |              | telemetry and   |
-   |          |      | checkpoints    |              | teleoperation   |
-   |          |      |                |              | (Section 8.7)   |
-   +----------+------+----------------+--------------+-----------------+
-   | NQ       |0x0F  | ML-DSA-44      | none         | Legacy, by      |
-   | version  |      |                |              | policy only     |
-   | 1        |      |                |              |                 |
-   +----------+------+----------------+--------------+-----------------+
-   | BQE      |0x08  | ML-DSA-44      | X-Wing, AES- | Legacy, by      |
-   | suite    |      |                | 256-GCM      | policy only     |
-   | 0x02     |      |                |              |                 |
-   +----------+------+----------------+--------------+-----------------+
-   | BQE      |0x08  | ML-DSA-44      | ML-KEM-768,  | Legacy,         |
-   | suite    |      |                | AES-256-GCM  | archive mode    |
-   | 0x01     |      |                |              | only            |
-   |          |      |                |              | (Section 9.4)   |
-   +----------+------+----------------+--------------+-----------------+
+   |suite   |      | one recipient       |256-GCM,    | large         |
+   |0x04    |      |                     |padded      | messages      |
+   |        |      |                     |            | (Section 9.7) |
+   +--------+------+---------------------+------------+---------------+
+   |BQE     |0x08  | Composite ML-DSA-44 |X-Wing, AES-| Optional,     |
+   |suite   |      | + Ed25519, to one   |256-GCM,    | hybrid        |
+   |0x05    |      | recipient           |padded      | (Section 9.8) |
+   +--------+------+---------------------+------------+---------------+
+   |Batch   |0x14  | ML-DSA-44 or        |none        | Optional,     |
+   |(NB)    |      | composite, one per  |            | logs at high  |
+   |        |      | batch               |            | volume        |
+   |        |      |                     |            | (Section 8.6) |
+   +--------+------+---------------------+------------+---------------+
+   |Stream  |0x15  | ML-DSA-44 or        |none        | Optional,     |
+   |(NS)    |      | composite, at       |            | telemetry and |
+   |        |      | checkpoints         |            | teleoperation |
+   |        |      |                     |            | (Section 8.7) |
+   +--------+------+---------------------+------------+---------------+
+   |NQ      |0x0F  | ML-DSA-44           |none        | Legacy, by    |
+   |version |      |                     |            | policy only   |
+   |1       |      |                     |            |               |
+   +--------+------+---------------------+------------+---------------+
+   |BQE     |0x08  | ML-DSA-44           |X-Wing, AES-| Legacy, by    |
+   |suite   |      |                     |256-GCM     | policy only   |
+   |0x02    |      |                     |            |               |
+   +--------+------+---------------------+------------+---------------+
+   |BQE     |0x08  | ML-DSA-44           |ML-KEM-768, | Legacy,       |
+   |suite   |      |                     |AES-256-GCM | archive mode  |
+   |0x01    |      |                     |            | only          |
+   |        |      |                     |            | (Section 9.4) |
+   +--------+------+---------------------+------------+---------------+
 
-                                  Table 1
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                  [Page 7]
-
-Internet-Draft                   VERNOT                    December 2026
-
+                                 Table 1
 
    VERNOT-J and VERNOT-N carry an unkeyed SHA-256 digest, which detects
    accidental change only.  Every signed encoding except BQE suite 0x01
@@ -404,6 +438,17 @@ Internet-Draft                   VERNOT                    December 2026
    uses SJ1.  Both carry the same message and give the receiver VERNOT-
    J.  A sender that encrypts uses BQE suite 0x03, or 0x05 with a
    composite key.
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                  [Page 8]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    Hybrid.  X-Wing is already a hybrid KEM (ML-KEM-768 with X25519), so
    every current BQE suite is hybrid for confidentiality.  NQ version 4,
@@ -440,16 +485,6 @@ Internet-Draft                   VERNOT                    December 2026
 
    A VERNOT message is an object with these fields:
 
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                  [Page 8]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    +===========+======+========+======================================+
    |Field      |Type  |Required|Rules                                 |
    +===========+======+========+======================================+
@@ -463,6 +498,14 @@ Internet-Draft                   VERNOT                    December 2026
    |           |      |        |Signers SHOULD draw at least 96 random|
    |           |      |        |bits per ID or use a counter.  The    |
    |           |      |        |7-byte compact form of Section 7.2    |
+
+
+
+Nowlan                    Expires 24 June 2027                  [Page 9]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    |           |      |        |(<prefix>_<12 hex digits>) carries    |
    |           |      |        |only 48 bits and is for low-volume    |
    |           |      |        |use; receivers MUST still accept it.  |
@@ -498,14 +541,6 @@ Internet-Draft                   VERNOT                    December 2026
    |           |      |        |no leap second (:60).                 |
    +-----------+------+--------+--------------------------------------+
    |signature  |string|Yes     |In VERNOT-J and VERNOT-N: the         |
-
-
-
-Nowlan                    Expires 16 June 2027                  [Page 9]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    |           |      |        |integrity digest, 64 lowercase hex    |
    |           |      |        |characters (Section 6.2).  In a       |
    |           |      |        |message decoded from VERNOT-NQ or     |
@@ -519,6 +554,14 @@ Internet-Draft                   VERNOT                    December 2026
    |           |      |        |(integer), mime_type, filename,       |
    |           |      |        |size_bytes (integer), sha256 (64 hex),|
    |           |      |        |storage_uri, uploaded_at (RFC 3339).  |
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 10]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    |           |      |        |Not carried by binary encodings and   |
    |           |      |        |not signed: see Section 15.12 for how |
    |           |      |        |to authenticate an attachment.        |
@@ -554,14 +597,6 @@ Internet-Draft                   VERNOT                    December 2026
 
 5.  Registries
 
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 10]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
 5.1.  Message types
 
    The type registry is open: codes are added by later documents, never
@@ -578,42 +613,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 11]
+Nowlan                    Expires 24 June 2027                 [Page 11]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 12]
+Nowlan                    Expires 24 June 2027                 [Page 12]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 13]
+Nowlan                    Expires 24 June 2027                 [Page 13]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 14]
+Nowlan                    Expires 24 June 2027                 [Page 14]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 15]
+Nowlan                    Expires 24 June 2027                 [Page 15]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -849,40 +849,56 @@ Internet-Draft                   VERNOT                    December 2026
 
 5.5.  Version bytes
 
-      +=============+==============================================+
-      | Byte        | Encoding                                     |
-      +=============+==============================================+
-      | 0x08        | VERNOT-BQE                                   |
-      +-------------+----------------------------------------------+
-      | 0x0E        | VERNOT-N                                     |
-      +-------------+----------------------------------------------+
-      | 0x0F        | VERNOT-NQ version 1 (supported, Section 8.1) |
-      +-------------+----------------------------------------------+
-      | 0x11        | VERNOT-NQ version 2 (current, Section 8.3)   |
-      +-------------+----------------------------------------------+
-      | 0x12        | VERNOT-NQ version 3 (optional pre-hash,      |
-      |             | Section 8.4)                                 |
-      +-------------+----------------------------------------------+
-      | 0x13        | VERNOT-NQ version 4 (optional hybrid,        |
-      |             | Section 8.5)                                 |
-      +-------------+----------------------------------------------+
-      | 0x14        | VERNOT-NB, batch signed (optional,           |
-      |             | Section 8.6)                                 |
-      +-------------+----------------------------------------------+
-      | 0x15        | VERNOT-NS, stream signed (optional,          |
-      |             | Section 8.7)                                 |
-      +-------------+----------------------------------------------+
-      | 0x16        | VERNOT-NQ version 5, ML-DSA-65 (optional,    |
-      |             | Section 8.8)                                 |
-      +-------------+----------------------------------------------+
-      | 0x17        | VERNOT-NQ version 6, ML-DSA-87 (optional,    |
-      |             | Section 8.8)                                 |
-      +-------------+----------------------------------------------+
-      | 0x02, 0x03, | Used by encodings outside this document      |
-      | 0x0A, 0x10  |                                              |
-      +-------------+----------------------------------------------+
+        +============+============================================+
+        | Byte       | Encoding                                   |
+        +============+============================================+
+        | 0x08       | VERNOT-BQE                                 |
+        +------------+--------------------------------------------+
+        | 0x0E       | VERNOT-N                                   |
+        +------------+--------------------------------------------+
+        | 0x0F       | VERNOT-NQ version 1 (supported,            |
+        |            | Section 8.1)                               |
+        +------------+--------------------------------------------+
+        | 0x11       | VERNOT-NQ version 2 (current, Section 8.3) |
+        +------------+--------------------------------------------+
+        | 0x12       | VERNOT-NQ version 3 (optional pre-hash,    |
+        |            | Section 8.4)                               |
+        +------------+--------------------------------------------+
+        | 0x13       | VERNOT-NQ version 4 (optional hybrid,      |
+        |            | Section 8.5)                               |
+        +------------+--------------------------------------------+
+        | 0x14       | VERNOT-NB, batch signed (optional,         |
+        |            | Section 8.6)                               |
+        +------------+--------------------------------------------+
+        | 0x15       | VERNOT-NS, stream signed (optional,        |
+        |            | Section 8.7)                               |
+        +------------+--------------------------------------------+
+        | 0x16       | VERNOT-NQ version 5, ML-DSA-65 (optional,  |
+        |            | Section 8.8)                               |
+        +------------+--------------------------------------------+
+        | 0x17       | VERNOT-NQ version 6, ML-DSA-87 (optional,  |
+        |            | Section 8.8)                               |
+        +------------+--------------------------------------------+
+        | 0x18       | VERNOT-NQ version 7, SLH-DSA-SHAKE-128f    |
+        |            | (optional, Section 8.9)                    |
+        +------------+--------------------------------------------+
+        | 0x19,      | Reserved for NQ versions 8 to 10, other    |
+        | 0x1A, 0x1B | SLH-DSA sets (Section 8.9).  Not defined:  |
+        |            | a verifier refuses them as unknown_version |
+        +------------+--------------------------------------------+
+        | 0x02,      | Used by encodings outside this document    |
+        | 0x03,      |                                            |
+        | 0x0A, 0x10 |                                            |
+        +------------+--------------------------------------------+
 
-                                 Table 7
+
+
+Nowlan                    Expires 24 June 2027                 [Page 16]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+                                  Table 7
 
    A binary VERNOT message starts with its version byte.  A VERNOT-J
    message is a JSON object whose first byte MUST be { (0x7B), with no
@@ -890,13 +906,6 @@ Internet-Draft                   VERNOT                    December 2026
    with a version byte (0x0A, line feed, is one).  A receiver that gets
    VERNOT-J inside a JSON or HTTP body where white space is normal MUST
    strip it before dispatch (Section 13).
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 16]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 5.6.  VERNOT-BQE suites
 
@@ -937,6 +946,14 @@ Internet-Draft                   VERNOT                    December 2026
    Other suite values are reserved.  A decoder MUST reject them with
    unknown_suite.
 
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 17]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 6.  VERNOT-J: text encoding
 
 6.1.  Format
@@ -946,13 +963,6 @@ Internet-Draft                   VERNOT                    December 2026
    byte order mark.  Receivers MUST ignore unknown top-level members.
    Senders MUST NOT produce unknown members except as defined by a later
    version of this document (Section 18).
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 17]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    Canonical form.  The canonical VERNOT-J text of a message is its JCS
    [RFC8785] serialisation: members sorted by UTF-16 code units at every
@@ -991,6 +1001,15 @@ Internet-Draft                   VERNOT                    December 2026
                             lp(id) || lp(type) ||
                             lp(content) || lp(timestamp) ) )
 
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 18]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    Each field is length-prefixed, so two different messages cannot share
    an input.  The fields are the Section 4 values as UTF-8, with no
    normalisation.
@@ -999,16 +1018,6 @@ Internet-Draft                   VERNOT                    December 2026
    reference verifier leaves it off).  It applies only to VERNOT-J and
    VERNOT-N.  A verifier that relies on either for integrity MUST turn
    it on.
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 18]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    Both versions cover id, type, content and timestamp only.  VERNOT-NQ
    and VERNOT-BQE carry no digest; their signature covers every field.
@@ -1049,22 +1058,18 @@ Internet-Draft                   VERNOT                    December 2026
    attestation (Section 10.4) MAY travel beside it as a member named
    attestation.
 
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 19]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 6.4.  MCP tool calls, tool lists and resource reads
 
    A signed MCP [MCP] tools/call carries the envelope of Section 6.3 in
    params._meta["vernot/envelope"].  The signed message is:
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 19]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
       +==========+==================================================+
       | Field    | Value                                            |
@@ -1107,20 +1112,20 @@ Internet-Draft                   VERNOT                    December 2026
    1.  Decodes the envelope and verifies wire (Section 13), in live
        mode.
 
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 20]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    2.  Checks type is tool_call and that content is the JCS form of an
        object with exactly a string name, an object arguments and,
        optionally, a _meta object that is not empty and whose member
        names all start with vernot. (invalid_message).
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 20]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    3.  Checks the signed name equals params.name.  For NQ, checks the
        JCS form built from the plain params (name, arguments, and _meta
@@ -1165,18 +1170,18 @@ Internet-Draft                   VERNOT                    December 2026
    name.  Its message has type tool_result, metadata.in_reply_to set to
    the call's id, and content = JCS({"content": result.content,
    "isError": <boolean, false when absent>, "structuredContent": ...})
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 21]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    with structuredContent present only when the result has it.  The
    client checks in_reply_to equals the id it sent, and for NQ that
    content matches the plain result.  Members of a result's _meta other
    than the envelope are not signed.
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 21]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    Reply signer.  The client MUST check the reply was signed by the
    party it sent the request to: the key the request was addressed to,
@@ -1221,18 +1226,17 @@ Internet-Draft                   VERNOT                    December 2026
    mcp_method is signed and the bodies differ, a signed read cannot pass
    as a tool call or the reverse.  Reads are NQ or SJ1 only in this
    draft; a reader MUST refuse VERNOT-BQE here (invalid_message).  A
-   server that requires signatures MAY still answer an unsigned read of
-   the key document vernot://keys/public (Section 12.5), since trust in
-   that document never comes from the channel.
 
 
 
-
-
-Nowlan                    Expires 16 June 2027                 [Page 22]
+Nowlan                    Expires 24 June 2027                 [Page 22]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   server that requires signatures MAY still answer an unsigned read of
+   the key document vernot://keys/public (Section 12.5), since trust in
+   that document never comes from the channel.
 
    Tool lists.  Tool names, descriptions and schemas steer what a model
    calls, so a tools/list result is signed the same way.  The request's
@@ -1281,11 +1285,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 23]
+Nowlan                    Expires 24 June 2027                 [Page 23]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 24]
+Nowlan                    Expires 24 June 2027                 [Page 24]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -1397,7 +1397,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 25]
+Nowlan                    Expires 24 June 2027                 [Page 25]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -1453,7 +1453,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 26]
+Nowlan                    Expires 24 June 2027                 [Page 26]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -1509,7 +1509,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 27]
+Nowlan                    Expires 24 June 2027                 [Page 27]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -1517,8 +1517,9 @@ Internet-Draft                   VERNOT                    December 2026
    message has exactly the members id, type, content, confidence,
    metadata and timestamp of Section 4: no signature (digest) and no
    attachments (Section 15.12). alg is "ML-DSA-44", "MLDSA44-Ed25519",
-   "ML-DSA-65" or "ML-DSA-87" (Section 8.8), and MUST equal the signer
-   record's algorithm (key_mismatch).
+   "ML-DSA-65", "ML-DSA-87" (Section 8.8) or "SLH-DSA-SHAKE-128f"
+   (Section 8.9), and MUST equal the signer record's algorithm
+   (key_mismatch).
 
    NOTE: '\' line wrapping per RFC 8792
 
@@ -1532,6 +1533,8 @@ Internet-Draft                   VERNOT                    December 2026
     ML-DSA-65, 3,309 bytes)
    sig = ML-DSA-87.Sign(sk, S, ctx = UTF8("vernot-sj-v1"))         (alg\
     ML-DSA-87, 4,627 bytes)
+   sig = SLH-DSA-SHAKE-128f.Sign(sk, S, ctx = UTF8("vernot-sj-v1")) (al\
+   g SLH-DSA-SHAKE-128f, 17,088 bytes)
 
    S is the JCS [RFC8785] form of the six members above, whatever order
    or white space they arrived in.  Members other than sig and those six
@@ -1560,15 +1563,14 @@ Internet-Draft                   VERNOT                    December 2026
 
    5.  Checks to as in Section 8.3 (recipient_mismatch).
 
-   6.  Checks message against Section 4 (invalid_message).
 
 
-
-
-Nowlan                    Expires 16 June 2027                 [Page 28]
+Nowlan                    Expires 24 June 2027                 [Page 28]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   6.  Checks message against Section 4 (invalid_message).
 
    7.  In live mode, applies Section 11 with sender key_id, identifier
        message.id and time message.timestamp, in the same seen-set
@@ -1614,18 +1616,20 @@ Internet-Draft                   VERNOT                    December 2026
 
    *Content.* An encoder MUST refuse content longer than 65,535 bytes.
 
-   *Which error wins.* A wire shorter than 36 bytes (4 header bytes and
-   the digest) is truncated.  Otherwise a decoder reads the fields in
-   wire order and returns the first fault: version, type (unknown_type),
-   confidence, ID, timestamp, content, then each metadata key before its
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 29]
+
+
+Nowlan                    Expires 24 June 2027                 [Page 29]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
+   *Which error wins.* A wire shorter than 36 bytes (4 header bytes and
+   the digest) is truncated.  Otherwise a decoder reads the fields in
+   wire order and returns the first fault: version, type (unknown_type),
+   confidence, ID, timestamp, content, then each metadata key before its
    value, then leftover bytes.  The Section 4 checks (for example empty
    content) come after the whole body has been read. vernot-gaps.json
    (n_decode_precedence) has the cases.
@@ -1664,6 +1668,20 @@ Internet-Draft                   VERNOT                    December 2026
 
    *Key.*
 
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 30]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
       +=============+============================+=================+
       | First byte  | Meaning                    | Following bytes |
       +=============+============================+=================+
@@ -1674,13 +1692,6 @@ Internet-Draft                   VERNOT                    December 2026
       +-------------+----------------------------+-----------------+
 
                                  Table 12
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 30]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    Other first bytes (0x01-0x7F) are reserved and MUST cause
    invalid_message.
@@ -1716,6 +1727,17 @@ Internet-Draft                   VERNOT                    December 2026
    metadata that contains an array (invalid_message).  Version 1.0 is
    expected to assign tag 0x04 to arrays.
 
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 31]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    Numbers are float64.  Encoders MUST NOT narrow them.  Decimal values
    that have no exact binary64 form (for example 2.10) are carried as
    the nearest binary64 value, as JSON parsers already do.  Numbers MUST
@@ -1727,16 +1749,6 @@ Internet-Draft                   VERNOT                    December 2026
    unique within its object; a decoder MUST reject duplicates with
    invalid_message.  An object holds at most 65,535 entries, and an
    encoder MUST refuse more.
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 31]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *Entry order.* Entries are written in the order their members appear
    in the VERNOT-J text, at every level.  An encoder whose JSON parser
@@ -1774,6 +1786,14 @@ Internet-Draft                   VERNOT                    December 2026
    ML-DSA-44 is used in its pure mode with an empty context string
    [FIPS204].  A signing key used for VERNOT-NQ version 1 MUST NOT sign
    anything else with an empty context.  Version 1 has no recipient and
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 32]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    is kept for compatibility: new signers MUST produce version 2
    (Section 8.3), and a verifier accepts version 1 only if its policy
    allows it, otherwise legacy_version.  The reference signer uses
@@ -1785,14 +1805,6 @@ Internet-Draft                   VERNOT                    December 2026
    1.  Check wire[0] == 0x0F and the minimum length.
 
    2.  Split P, key_id, sig as above.
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 32]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    3.  Resolve the signer's public key pk by key_id (Section 12) and
        check its status (Section 12.4).  If the verifier was given pk
@@ -1828,6 +1840,16 @@ Internet-Draft                   VERNOT                    December 2026
 
    wire    = P || to || key_id || sig
 
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 33]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    to is the key_id of the recipient agent's signing key.  The signature
    covers to and key_id, so neither can be changed or moved to another
    message.
@@ -1839,16 +1861,6 @@ Internet-Draft                   VERNOT                    December 2026
    and the verifier's policy accepts messages for any recipient (off by
    default).  Otherwise recipient_mismatch.  The decoded message MUST
    pass Section 4 (invalid_message).
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 33]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 8.4.  Version 3: pre-hashed signature (optional)
 
@@ -1886,6 +1898,14 @@ Internet-Draft                   VERNOT                    December 2026
    own record MUST list NQ3 (or BQE4) in formats before it signs in pre-
    hash mode, and a verifier MUST reject a version 3 or suite 0x04
    message whose signer record does not list that format, with
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 34]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    format_not_allowed.  So a key whose owner never opted in cannot be
    held to a pre-hash signature.  Senders SHOULD use version 3 only when
    P is over 16 KB.
@@ -1898,13 +1918,6 @@ Internet-Draft                   VERNOT                    December 2026
    Ed25519 is unbroken.  It is for parties that want a classical
    signature alongside the post-quantum one, for example during a
    migration or under a policy that requires both.
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 34]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    NOTE: '\' line wrapping per RFC 8792
 
@@ -1941,6 +1954,14 @@ Internet-Draft                   VERNOT                    December 2026
    MLDSA44-Ed25519 (key_mismatch).  Recipient, freshness and replay are
    unchanged.
 
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 35]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    Downgrade.  A composite key is not an ML-DSA-44 key: its key_id
    hashes a 1,344-byte key, and its record names MLDSA44-Ed25519, so a
    verifier never checks a version 2 or 3 message against it, nor a
@@ -1949,18 +1970,6 @@ Internet-Draft                   VERNOT                    December 2026
    byte and the context are signed.  A version 4 signature with its
    Ed25519 half removed is the wrong length and is refused.  A verifier
    MUST NOT accept the ML-DSA-44 component alone.
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 35]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 8.6.  Batch signing (optional)
 
@@ -1998,6 +2007,17 @@ Internet-Draft                   VERNOT                    December 2026
 
    Verifying, stopping at the first failure:
 
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 36]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    1.  Framing, in wire order: under 99 bytes (truncated); alg not 0x01
        or 0x02, n = 0 or above 65,536, i >= n, or k not the proof length
        RFC 9162 gives for i and n (invalid_message); too short for the
@@ -2008,15 +2028,6 @@ Internet-Draft                   VERNOT                    December 2026
 
    3.  Recompute root from leaf_i, i, n and path_i [RFC9162]
        Section 2.1.3.2, rebuild BH, and verify sig (bad_signature).
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 36]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    4.  Recipient (recipient_mismatch), decode P_i and check Section 4,
        then Section 11 with key_id and the message's own id and
@@ -2050,29 +2061,25 @@ Internet-Draft                   VERNOT                    December 2026
    content, but they reveal the batch size and that the messages share a
    signer.
 
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 37]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 8.7.  Stream signing (optional)
 
    For telemetry and teleoperation: many small messages from one signer
    to one recipient over an ordered channel.  The signer signs the
    stream once at the start and then at checkpoints.  Each frame is
    hash-chained to the one before.
-
-
-
-
-
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 37]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    NOTE: '\' line wrapping per RFC 8792
 
@@ -2113,6 +2120,16 @@ Internet-Draft                   VERNOT                    December 2026
        signature verifies and its c_j equals the chain the receiver
        computed (bad_signature otherwise, which ends the stream).
 
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 38]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    4.  Limits.  A signer MUST send a checkpoint at least every 256
        frames and every 1 second while frames are pending.  A receiver
        MUST end the stream with truncated if more than 256 frames are
@@ -2121,14 +2138,6 @@ Internet-Draft                   VERNOT                    December 2026
    5.  End. A stream that closes without a verified checkpoint with
        flags bit 0 ends with truncated; its pending frames are dropped.
        Frames after the end checkpoint are invalid_message.
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 38]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    6.  Each frame's P_j MUST decode and pass Section 4, with a timestamp
        no earlier than started_at minus K and no later than the
@@ -2169,22 +2178,17 @@ Internet-Draft                   VERNOT                    December 2026
    Security.  The chain alone authenticates nothing: anyone who sees
    c_{j-1} can compute c_j for a frame of their choosing.  Authenticity
    comes only from the checkpoint signature, which is why pending frames
-   MUST NOT be acted on.  Dropping the end checkpoint is detected as
-   truncated.  A path attacker can delay a stream but not reorder,
-   insert, change or remove a covered frame.
 
 
 
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 39]
+Nowlan                    Expires 24 June 2027                 [Page 39]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   MUST NOT be acted on.  Dropping the end checkpoint is detected as
+   truncated.  A path attacker can delay a stream but not reorder,
+   insert, change or remove a covered frame.
 
 8.8.  Versions 5 and 6: higher ML-DSA levels (optional)
 
@@ -2230,17 +2234,128 @@ Internet-Draft                   VERNOT                    December 2026
    for these keys; an implementation refuses to make them.  Registration
    (Section 12.2) signs the claim with the key's own algorithm and the
    vernot-register-v1 context.  On a 4-core server, pure JavaScript
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 40]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    (noble) signs in about 3.8, 6.8 and 8.1 ms and verifies in about 1.2,
    1.7 and 2.8 ms for ML-DSA-44, -65 and -87 respectively; native code
    is faster.
 
+8.9.  Version 7: SLH-DSA, a hash-based backup (optional)
+
+   ML-DSA, at every level, rests on lattice problems.  If those were
+   ever broken, every ML-DSA key would fall together.  SLH-DSA [FIPS205]
+   is a signature whose security rests only on hash functions, so it is
+   a second, unrelated assumption.  A party that wants that backup MAY
+   use an SLH-DSA-SHAKE-128f key.  It is not a stronger level: it is
+   NIST category 1, below ML-DSA-44's category 2.  Its value is that it
+   would still stand if the lattice assumption did not.  The layout is
+   Section 8.3 with:
+
+    +=======+====+====================+==============+======+=========+
+    |Version|Byte| Algorithm          | Context      |Public|Signature|
+    |       |    |                    |              |key   |         |
+    +=======+====+====================+==============+======+=========+
+    |7      |0x18| SLH-DSA-SHAKE-128f | vernot-nq-v7 |32    |17,088   |
+    |       |    |                    |              |bytes |bytes    |
+    +-------+----+--------------------+--------------+------+---------+
+
+                                  Table 15
+
+   NOTE: '\' line wrapping per RFC 8792
+
+   P       = VERNOT-N encoding of the message without its last 32 bytes\
+   , with P[0] = 0x18
+   key_id  = SHA256(signer public key)                       32 bytes
+   sig     = SLH-DSA-SHAKE-128f.Sign(sk, P || to || key_id, ctx = UTF8(\
+   "vernot-nq-v7"))
+   wire    = P || to || key_id || sig
+
+   The signature is the pure (not pre-hash) SLH-DSA signature of FIPS
+   205 with the context string above.  A signer MAY use hedged
+   (randomized) signing; a verifier cannot tell and does not need to.
+   The secret key is a 48-byte seed (SK.seed || SK.prf || PK.seed) from
+   which the key pair is derived.  The signer's record MUST have
+   algorithm "SLH-DSA-SHAKE-128f" for version 7 (key_mismatch).  As in
+   Section 8.8, the key signs only its own version and SJ1 (a registry
+   gives it ["NQ7", "SJ1"]), a verifier MUST refuse any other format
+   under it (format_not_allowed), and no BQE suite, batch (8.6) or
+   stream (8.7) signing is defined for it.
+
+   The cost is size and signing time.  A signature is 17,088 bytes,
+   seven times an ML-DSA-44 signature.  On a 4-core server, pure
+   JavaScript (noble) signs in about 0.45 s and verifies in about 27 ms,
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 40]
+Nowlan                    Expires 24 June 2027                 [Page 41]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   against 3.8 ms and 1.2 ms for ML-DSA-44.  A slower, smaller parameter
+   set (SLH-DSA-SHAKE-128s, 7,856 bytes, several seconds to sign) is not
+   defined here.  The hosted registry does not register SLH-DSA keys in
+   this draft; a verifier with the key pinned (Section 12.1) can verify
+   NQ7 and SJ1.
+
+8.9.1.  Reserved codes for other SLH-DSA sets
+
+   The version bytes below are reserved so that a later draft can define
+   the other FIPS 205 SHAKE sets without taking a byte that something
+   else has used.  Nothing is defined for them: no layout, no key record
+   algorithm value and no signing context in force.  Their contexts are
+   listed as planned in formats-frozen.json.  A sender MUST NOT produce
+   them and a verifier refuses them as unknown_version until a draft
+   defines them.
+
+   +=========+====+======+=========+========+===========+=============+
+   | Version |Byte|Set   | Planned | Public | Signature | Why it may  |
+   |         |    |      | context | key    |           | be wanted   |
+   +=========+====+======+=========+========+===========+=============+
+   | 8       |0x19|SLH-  | vernot- | 32     | 7,856     | Smaller     |
+   |         |    |DSA-  | nq-v8   | bytes  | bytes     | signatures, |
+   |         |    |SHAKE-|         |        |           | where a     |
+   |         |    |128s  |         |        |           | signature   |
+   |         |    |      |         |        |           | may take    |
+   |         |    |      |         |        |           | seconds.    |
+   |         |    |      |         |        |           | About 9 s   |
+   |         |    |      |         |        |           | in the      |
+   |         |    |      |         |        |           | JavaScript  |
+   |         |    |      |         |        |           | reference   |
+   |         |    |      |         |        |           | code.       |
+   +---------+----+------+---------+--------+-----------+-------------+
+   | 9       |0x1A|SLH-  | vernot- | 48     | 35,664    | Category 3, |
+   |         |    |DSA-  | nq-v9   | bytes  | bytes     | to match    |
+   |         |    |SHAKE-|         |        |           | ML-DSA-65   |
+   |         |    |192f  |         |        |           | policies.   |
+   +---------+----+------+---------+--------+-----------+-------------+
+   | 10      |0x1B|SLH-  | vernot- | 64     | 49,856    | Category 5, |
+   |         |    |DSA-  | nq-v10  | bytes  | bytes     | to match    |
+   |         |    |SHAKE-|         |        |           | ML-DSA-87   |
+   |         |    |256f  |         |        |           | and CNSA    |
+   |         |    |      |         |        |           | 2.0 style   |
+   |         |    |      |         |        |           | policies.   |
+   +---------+----+------+---------+--------+-----------+-------------+
+
+                                 Table 16
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 42]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   Only SLH-DSA-SHAKE-128f (Section 8.9) is built.  The others are
+   defined when a party's policy asks for them.
 
 9.  VERNOT-BQE: signed and encrypted encoding
 
@@ -2290,10 +2405,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 41]
+Nowlan                    Expires 24 June 2027                 [Page 43]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2349,7 +2461,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 42]
+Nowlan                    Expires 24 June 2027                 [Page 44]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2405,7 +2517,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 43]
+Nowlan                    Expires 24 June 2027                 [Page 45]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2461,7 +2573,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 44]
+Nowlan                    Expires 24 June 2027                 [Page 46]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2517,7 +2629,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 45]
+Nowlan                    Expires 24 June 2027                 [Page 47]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2573,7 +2685,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 46]
+Nowlan                    Expires 24 June 2027                 [Page 48]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2613,7 +2725,7 @@ Internet-Draft                   VERNOT                    December 2026
    | and padding            | encrypted    |             | ciphertext  |
    +------------------------+--------------+-------------+-------------+
 
-                                  Table 15
+                                  Table 17
 
    So an observer learns the type, confidence, the key IDs, the send
    time and the size (rounded up to 256 bytes in suite 0x03), and can
@@ -2629,7 +2741,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 47]
+Nowlan                    Expires 24 June 2027                 [Page 49]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2685,7 +2797,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 48]
+Nowlan                    Expires 24 June 2027                 [Page 50]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2741,7 +2853,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 49]
+Nowlan                    Expires 24 June 2027                 [Page 51]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2772,7 +2884,7 @@ Internet-Draft                   VERNOT                    December 2026
     |                      | same field in metadata.                 |
     +----------------------+-----------------------------------------+
 
-                                 Table 16
+                                 Table 18
 
    Only schema is fully defined by this document.  The term lists,
    patterns and thresholds of the other checks are signer policy.  A
@@ -2797,7 +2909,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 50]
+Nowlan                    Expires 24 June 2027                 [Page 52]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -2835,36 +2947,84 @@ Internet-Draft                   VERNOT                    December 2026
    rest of the statement.  Its members are defined by later versions or
    registered rule sets (Section 18.3); a verifier MUST ignore members
    it does not know and MUST reject any other member not listed above.
-   recipient_key_id is the NQ version 2 or 3 to or the BQE suite 0x03 or
-   0x04 recipient key ID, and null for formats without one.  A log that
-   attests signed formats MUST accept NQ version 3 and suite 0x04 from a
-   key whose record lists them (Section 8.4), and check them with the
-   same formats rule as any verifier.  The attester key is an ordinary
-   registry record (Section 12.2) with algorithm ML-DSA-44; a verifier
-   resolves attester_key_id through the same resolver and status checks
-   as any signing key.  A verifier checks, in order: the attester key
-   status at attested_at (not at the time of checking, so a later
-   revocation does not undo an earlier attestation, Section 11.4), the
-   signature, that message_sha256 is the hash of the wire it holds, that
-   the format, signer and recipient match that wire, and the log
-   inclusion proof for log_index under a signed checkpoint from a log it
-   trusts. attested_at MUST NOT be later than that checkpoint's time,
-   and the earliest checkpoint that includes the leaf MUST NOT be more
+
+   An attester that enforces an account's stamp rules (a signer
+   allowlist, a recipient allowlist, allowed formats, a size limit,
+   allowed hours) MAY sign these members (Section 12.2.1 defines three
+   more, for key custody):
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 51]
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 53]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
-   than the log's maximum merge delay (MMD) after attested_at; otherwise
-   the verifier rejects the receipt with bad_timestamp.  The MMD is at
-   most 24 hours.  Since one operator may hold both the attester and the
-   log keys, archive and key-status decisions (Sections 11.4, 12.4) MUST
-   use the time of the earliest checkpoint that includes the leaf as the
-   trusted time, not attested_at.  An attester key MUST NOT also sign
-   messages.
+      +======================+======================================+
+      | Member               | Value                                |
+      +======================+======================================+
+      | vernot.policy_sha256 | Lower-case hex SHA-256 of the UTF-8  |
+      |                      | JCS form of {"v":1,"rules":R}, where |
+      |                      | R holds the set rules, omits unset   |
+      |                      | ones and lists every array sorted.   |
+      +----------------------+--------------------------------------+
+      | vernot.policy_v      | The number 1, the version of that    |
+      |                      | form.                                |
+      +----------------------+--------------------------------------+
+
+                                  Table 19
+
+   They say which rules the attester states it applied to this stamp.  A
+   reader who holds the rules MAY check the hash and re-run the rules
+   that need only the wire and attested_at (a clock rule is judged at
+   attested_at, allowing the attester clock skew); a rate rule cannot be
+   re-run from a receipt.  The hash covers the rules, not what the
+   stamped message means.  A receipt without the members says nothing
+   about rules.  A log that asked its attester for these members MUST
+   refuse an attestation that carries others, or none. recipient_key_id
+   is the NQ version 2 or 3 to or the BQE suite 0x03 or 0x04 recipient
+   key ID, and null for formats without one.  A log that attests signed
+   formats MUST accept NQ version 3 and suite 0x04 from a key whose
+   record lists them (Section 8.4), and check them with the same formats
+   rule as any verifier.  The attester key is an ordinary registry
+   record (Section 12.2) with algorithm ML-DSA-44; a verifier resolves
+   attester_key_id through the same resolver and status checks as any
+   signing key.  A verifier checks, in order: the attester key status at
+   attested_at (not at the time of checking, so a later revocation does
+   not undo an earlier attestation, Section 11.4), the signature, that
+   message_sha256 is the hash of the wire it holds, that the format,
+   signer and recipient match that wire, and the log inclusion proof for
+   log_index under a signed checkpoint from a log it trusts. attested_at
+   MUST NOT be later than that checkpoint's time, and the earliest
+   checkpoint that includes the leaf MUST NOT be more than the log's
+   maximum merge delay (MMD) after attested_at; otherwise the verifier
+   rejects the receipt with bad_timestamp.  The MMD is at most 24 hours.
+   Since one operator may hold both the attester and the log keys,
+   archive and key-status decisions (Sections 11.4, 12.4) MUST use the
+   time of the earliest checkpoint that includes the leaf as the trusted
+   time, not attested_at.  An attester key MUST NOT also sign messages.
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 54]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    Batched form.  An attester MAY sign many attestations with one
    signature.  It takes up to 4,096 attestations with consecutive
@@ -2900,19 +3060,37 @@ Internet-Draft                   VERNOT                    December 2026
    the whole batch if the batch signature does not verify.
 
    Receipts after revocation.  Once the attester key or the log key is
-   revoked, a verifier MUST NOT rely on the log's own signed time.  It
-   accepts a receipt only with an inclusion proof under a checkpoint it
-   pinned earlier (or got from a monitor) dated before the revocation,
-   and it refuses any checkpoint dated at or after the log key's
-   revocation.  A receipt attested at or after the signer key's
-   compromised_since (Section 12.4) proves nothing about that message.
+   revoked, a verifier MUST NOT rely on the log's own signed time.  Let
+   the cutoff be the earliest compromised_since or revoked_at of the two
+   keys.  It accepts a receipt only with one of:
+
+   1.  an inclusion proof under a checkpoint it pinned earlier (or got
+       from a monitor) dated before the cutoff; or
+
+   2.  a public timestamp anchor (Section 10.5), valid under the
+       verifier's own TSA pins, whose earliest accepted TSA genTime is
+       before the cutoff, over a checkpoint verified under the log's key
+       that holds the receipt's leaf (directly, or through a consistency
+       proof from the receipt's tree), and that meets the dating rules
+       of Section 10.5.
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 52]
+
+Nowlan                    Expires 24 June 2027                 [Page 55]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   The anchor's time comes from at least two independent TSAs, not from
+   the operator's keys, so it shows the leaf existed before the keys
+   could be misused.  A verifier MUST NOT accept the log's checkpoint
+   time, attested_at, or an anchor dated at or after the cutoff for
+   this.  It refuses any checkpoint dated at or after the log key's
+   revocation.  Operators SHOULD set compromised_since conservatively:
+   an anchor is only as good as that time.  A receipt attested at or
+   after the signer key's compromised_since (Section 12.4) proves
+   nothing about that message.
 
    Custody.  The attester and the log MUST hold separate keys, and
    SHOULD run as separate services so that neither key can be used
@@ -2951,6 +3129,15 @@ Internet-Draft                   VERNOT                    December 2026
    hash is the first 4 bytes of log_id.  The origin is log.<domain>,
    where <domain> is the VERNOT domain, to be fixed before publication.
 
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 56]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    Retention.  A log operator MUST keep every leaf, checkpoint and proof
    it has served for at least 7 years from attested_at.  Leaves hold
    hashes, key IDs, results and times, never message text.
@@ -2959,16 +3146,6 @@ Internet-Draft                   VERNOT                    December 2026
    identical requests from the same account, unbilled.  A re-signed
    message is a new request: ML-DSA signing is hedged, so the same
    content signed again gives different bytes and a new receipt.
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 53]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    Hash algorithms.  The hash functions are fixed per version byte (NQ
    version 2 or 3, the 0xB1 request) and by the attestation's "v": 1;
@@ -3010,6 +3187,13 @@ Internet-Draft                   VERNOT                    December 2026
    uses only mu, the attester verifies the signature over mu with the
    registered key.
 
+
+
+Nowlan                    Expires 24 June 2027                 [Page 57]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    The attestation has the same members as in Section 10.4, with these
    values:
 
@@ -3018,13 +3202,6 @@ Internet-Draft                   VERNOT                    December 2026
    *  message_format is NQ2 or NQ3, from the request's version byte.
 
    *  recipient_key_id is null.
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 54]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *  rule_set is vernot-blind@1, with the two checks of vernot-core@1:
       signature (the key signed mu) and key_status.
@@ -3065,22 +3242,17 @@ Internet-Draft                   VERNOT                    December 2026
    the request's key_id, and the log MUST check that it is SHA256 of the
    registered public key it used to check the signature over mu before
    it signs.  Since mu already binds the public key, a verifier that
-   recomputes mu from the wire and the resolved key gets signer_key_id
-   and message_sha256 from the same inputs, and checks that both match
-   (Section 10.4).
 
 
 
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 55]
+Nowlan                    Expires 24 June 2027                 [Page 58]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   recomputes mu from the wire and the resolved key gets signer_key_id
+   and message_sha256 from the same inputs, and checks that both match
+   (Section 10.4).
 
    Two results.  A blind receipt supports two separate statements, and a
    relying party SHOULD report them separately.  Inclusion: the attester
@@ -3125,18 +3297,20 @@ Internet-Draft                   VERNOT                    December 2026
    negative cases for blind requests, salted value digests and receipt
    key rotation are in test-vectors/vernot-blind-negative.json.
 
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 59]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 10.4.2.  Receipt header for HTTP (draft)
 
    An HTTP request or response that carries one or more VERNOT wires MAY
    point to their receipts with the Vernot-Receipt header, an [RFC9651]
    List of Strings, one item per wire:
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 56]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    NOTE: '\' line wrapping per RFC 8792
 
@@ -3169,7 +3343,62 @@ Internet-Draft                   VERNOT                    December 2026
    changes nothing a verifier decides; it only saves a lookup.
    Intermediaries MAY drop it.
 
-10.4.3.  Relationship to SCITT (draft, informative)
+10.4.3.  Attesting one message of a batch or stream (draft)
+
+   A receipt covers one message.  A batch message (NB, Section 8.6) is
+   already a single wire: its header, inclusion path, batch signature
+   and body stand alone, so it is attested as any wire.  A stream frame
+   (NS, Section 8.7) is not: it has no signature of its own, only the
+   hash chain that a later checkpoint signs.  To attest one frame, the
+   sender builds a stream stamp wire:
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 60]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   NOTE: '\' line wrapping per RFC 8792
+
+   [0x15][0x04]
+   [checkpoint record]            128 bytes + signature (ML-DSA-44: 2,4\
+   20), as in 8.7
+   [u32 j]                        index of the frame, 1 <= j <= J
+   [32 bytes c(j-1)]              chain value before the frame
+   [u32 len][P]                   the frame body, first byte 0x15
+   [32 bytes sha256(P_i)]         for each later frame i = j+1 .. J
+
+   J is the checkpoint's frame count.  J - j MUST NOT exceed 256 (the
+   pending limit of 8.7).  A frame is covered by the first checkpoint at
+   or after it.
+
+   An attester checks, in order: the key (ML-DSA-44 only) lists NS in
+   formats (format_not_allowed); sha256(public key) equals the
+   checkpoint's key ID (key_mismatch); the checkpoint signature verifies
+   under context vernot-ns-v1 (bad_signature); the chain computed from
+   c(j-1), c_j = SHA-256(c_{j-1} || u32(j) || SHA-256(P)), then forward
+   through the later hashes with c_i = SHA-256(c_{i-1} || u32(i) ||
+   h_i), equals the chain value in the checkpoint (bad_signature); P
+   decodes as a VERNOT-N body and its type is not an action type
+   (format_not_allowed); and its timestamp is not earlier than
+   started_at minus 30 seconds (invalid_message).  Any change to the
+   frame, its index, the frames after it, or the checkpoint fails the
+   chain or the signature.
+
+   The attestation's message_format is NS (or NB for a batch message),
+   its message_sha256 is the SHA-256 of the whole wire, signer_key_id is
+   the checkpoint's (or batch's) key ID and recipient_key_id its to.
+   Like any attestation it records history, not permission to act: it
+   does not run the replay checks of Section 11 or the stream state of
+   8.7.  A key signs NB or NS only if its formats lists it (Section 12).
+
+   Test vectors: test-vectors/vernot-stream-stamp.json.
+
+10.4.4.  Relationship to SCITT (draft, informative)
 
    The IETF SCITT architecture has Issuers sign Statements, a
    Transparency Service register them, and Receipts prove registration.
@@ -3184,12 +3413,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 57]
+Nowlan                    Expires 24 June 2027                 [Page 61]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -3209,7 +3433,7 @@ Internet-Draft                   VERNOT                    December 2026
     |                      | a signed checkpoint                     |
     +----------------------+-----------------------------------------+
 
-                                 Table 17
+                                 Table 20
 
    Known differences.  VERNOT signs the attestation with ML-DSA-44 and
    ctx = "vernot-attest-v1", not COSE; a mapping needs a COSE_Sign1 form
@@ -3245,7 +3469,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 58]
+Nowlan                    Expires 24 June 2027                 [Page 62]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -3301,7 +3525,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 59]
+Nowlan                    Expires 24 June 2027                 [Page 63]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -3357,7 +3581,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 60]
+Nowlan                    Expires 24 June 2027                 [Page 64]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -3413,7 +3637,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 61]
+Nowlan                    Expires 24 June 2027                 [Page 65]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -3434,8 +3658,9 @@ Internet-Draft                   VERNOT                    December 2026
    origin and size with a different root, signed by the log's Ed25519
    witness key.  The witness passes if it refuses to cosign and holds
    both checkpoints afterwards.  Repeat after restoring the witness from
-   its last backup.  No such test has been run against a deployed
-   witness (Section 17.3).
+   its last backup.  The reference witness passes this in its own tests;
+   it has not been run against a witness that somebody else operates
+   (Section 17.3).
 
    A verifier that requires a witness.  If a verifier is configured to
    require a cosignature from a named witness and the checkpoint it
@@ -3465,14 +3690,15 @@ Internet-Draft                   VERNOT                    December 2026
     | 0x02 to 0x05       |        | nonce)      |                    |
     +--------------------+--------+-------------+--------------------+
 
-                                 Table 18
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 62]
+Nowlan                    Expires 24 June 2027                 [Page 66]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+                                 Table 21
 
    All come from signed bytes, so they cannot be changed without
    breaking the signature.  NQ identifiers and BQE nonces are kept in
@@ -3520,16 +3746,16 @@ Internet-Draft                   VERNOT                    December 2026
    insert-if-absent operation (for example an eventually consistent
    cache) does not meet this rule.  A verifier that runs on more than
    one machine MUST share the seen-set (for example a database or a
-   single coordinating process), or route each sender to one machine.
-   Otherwise the same message can be accepted once per machine.  A
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 63]
+Nowlan                    Expires 24 June 2027                 [Page 67]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
+   single coordinating process), or route each sender to one machine.
+   Otherwise the same message can be accepted once per machine.  A
    shared seen-set MUST keep each pair for W plus the largest clock
    difference between the verifiers that use it (K by default), because
    each verifier evicts by its own clock.
@@ -3576,15 +3802,16 @@ Internet-Draft                   VERNOT                    December 2026
    current, and MUST NOT authorize an action: it shows who signed a
    message, not that the message may be acted on now.  Because archive
    mode keeps no seen-set, the same message can pass it any number of
-   times.  The reference verifier returns actionable: true only for a
-   verified live result checked against an expected sender.
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 64]
+Nowlan                    Expires 24 June 2027                 [Page 68]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   times.  The reference verifier returns actionable: true only for a
+   verified live result checked against an expected sender.
 
    Expected sender.  A registered key proves which key signed, not that
    the key belongs to a party the receiver acts for: any registrant can
@@ -3631,17 +3858,17 @@ Internet-Draft                   VERNOT                    December 2026
    | public_key         | Raw public key bytes                         |
    +--------------------+----------------------------------------------+
    | algorithm          | ML-DSA-44, MLDSA44-Ed25519 (composite,       |
-   |                    | Section 8.5), ML-DSA-65 or ML-DSA-87         |
-   |                    | (Section 8.8) for signing keys, or X-Wing    |
-   |                    | for encryption keys                          |
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 65]
+Nowlan                    Expires 24 June 2027                 [Page 69]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
+   |                    | Section 8.5), ML-DSA-65 or ML-DSA-87         |
+   |                    | (Section 8.8) for signing keys, or X-Wing    |
+   |                    | for encryption keys                          |
    +--------------------+----------------------------------------------+
    | suites             | X-Wing keys only: the BQE suites the         |
    |                    | holder accepts, for example [3], [3, 4]      |
@@ -3650,6 +3877,9 @@ Internet-Draft                   VERNOT                    December 2026
    | codebook_version   | The highest codebook version                 |
    |                    | (Section 5.4) the holder decodes.  Absent    |
    |                    | means 1                                      |
+   +--------------------+----------------------------------------------+
+   | vernot_custody     | Optional, signing keys: where the key is     |
+   |                    | held (Section 12.2.1)                        |
    +--------------------+----------------------------------------------+
    | formats            | Signing keys only: the signed formats        |
    |                    | this key signs and its holder accepts,       |
@@ -3684,19 +3914,17 @@ Internet-Draft                   VERNOT                    December 2026
    | expires_at         | RFC 3339                                     |
    +--------------------+----------------------------------------------+
    | revoked_at         | RFC 3339, or null                            |
-   +--------------------+----------------------------------------------+
-
-                                  Table 19
 
 
 
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 66]
+Nowlan                    Expires 24 June 2027                 [Page 70]
 
 Internet-Draft                   VERNOT                    December 2026
 
+
+   +--------------------+----------------------------------------------+
+
+                                  Table 22
 
    Status is derived when read: revoked if revoked_at is set, otherwise
    expired if expires_at has passed, otherwise active.  A cached record
@@ -3745,11 +3973,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 67]
+Nowlan                    Expires 24 June 2027                 [Page 71]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -3791,6 +4015,155 @@ Internet-Draft                   VERNOT                    December 2026
    way and check its status.  Section 12.4 defines signed registry
    records.
 
+12.2.1.  Key custody
+
+   vernot_custody in a key record says where the secret key is held.  It
+   is informational: no verification verdict in this document depends on
+   it, and a verifier that does not know it, or finds a shape it does
+   not know, ignores it.
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 72]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+      +==================+==========================================+
+      | Member           | Value                                    |
+      +==================+==========================================+
+      | class            | resident: the key was made in, and signs |
+      |                  | inside, the hardware. bound: the         |
+      |                  | hardware holds another key, made for     |
+      |                  | this key ID. software: no hardware claim |
+      +------------------+------------------------------------------+
+      | kind             | kms, hsm, secure_enclave, strongbox or   |
+      |                  | tpm2.  Absent for software               |
+      +------------------+------------------------------------------+
+      | verified         | true only when the registry checked the  |
+      |                  | hardware maker's proof.  Otherwise it is |
+      |                  | the owner's own statement                |
+      +------------------+------------------------------------------+
+      | verified_at,     | When it was checked, the kind of proof,  |
+      | evidence_format, | and the hex SHA-256 of the stored proof  |
+      | evidence_sha256  | as JCS.  Required when verified is true  |
+      +------------------+------------------------------------------+
+      | hide_in_receipts | Optional. true keeps the receipt members |
+      |                  | below out of receipts                    |
+      +------------------+------------------------------------------+
+
+                                  Table 23
+
+   A proof MUST name the key it is for.  The challenge given to the
+   hardware is SHA-256 of the UTF-8 bytes of vernot-custody-v1, a line
+   feed (0x0A) and the JCS form of {"agent_id","class","owner"}, with
+   key_id added for bound.  For resident the attested public key itself
+   MUST hash to the key ID.  A registry MUST refuse a registration whose
+   proof fails, and MUST NOT record verified as true on a caller's word.
+
+   A registry MAY check these proofs, named by evidence_format.  All
+   byte values are base64.
+
+   android-key, for kind strongbox, resident or bound.  Member x5c: the
+   attestation chain with its root.  The challenge goes in
+   setAttestationChallenge.  The registry checks Google's roots and
+   revocation list, StrongBox level, a signing key made in the chip, and
+   a locked device with verified boot.
+
+   apple, for kind secure_enclave, bound only because these keys are
+   P-256.  Member attestation_object.  The challenge is the App Attest
+   clientDataHash.  The registry checks Apple's App Attestation root,
+   the nonce, a production app on an iPhone or iPad, and a key not used
+   before.
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 73]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   tpm2-certify, for kind tpm2, bound only.  Members x5c (the
+   attestation key's chain), cert_info (TPMS_ATTEST), pub_area
+   (TPMT_PUBLIC) and signature (TPMT_SIGNATURE).  The challenge is the
+   qualifyingData of TPM2_Certify.  The registry checks a root it
+   trusts, a TPM attestation key certificate from a chip and not a
+   virtual TPM, SHA-256 or stronger, and a signing key made in the TPM
+   that cannot leave it.
+
+   These proofs rest on the maker's own signatures, which today are
+   mostly RSA or ECDSA.  They add to a VERNOT key's record; no VERNOT
+   signature depends on them.
+
+   An attester copies the record into the attestation's ext
+   (Section 10.4) as vernot.custody_class, vernot.custody_kind and
+   vernot.custody_verified (a boolean), all three or none, exactly as
+   the registry signed them.  It leaves them out for software and when
+   hide_in_receipts is true.
+
+   Public log.  A registry that records verified as true MUST append one
+   entry to its feed log (Section 12.4), atomically with the key record,
+   and MUST NOT append one for an unchecked statement.  The leaf is the
+   UTF-8 JCS form of:
+
+   { "v": 1, "type": "custody", "custody_sha256": "<hex>",
+     "logged_at": "<timestamp>" }
+
+   custody_sha256 is the lowercase hex SHA-256 of the UTF-8 bytes of
+   vernot-custody-log-v1, a line feed (0x0A) and the JCS form of
+   {"class",
+   "evidence_format","evidence_sha256","key_id","kind","verified_at"},
+   with the values of the key record.  The entry MUST NOT hold the key
+   ID or anything else that names a key, agent, owner or device, so
+   reading the log does not list who uses secure hardware.  Someone who
+   already has the signed key record can recompute the hash.
+
+   A checker that has a verified signed key record (Section 12.4), with
+   the feed log key and origin pinned, accepts the entry only if:
+
+   1.  the record says verified is true and the hash of its members
+       equals custody_sha256;
+
+   2.  the checkpoint verifies and the entry is included at that
+       checkpoint;
+
+   3.  logged_at is not before verified_at and at most 5 minutes after
+       it, and the checkpoint's vernot-time is not before logged_at and
+       at most 5 minutes in the future.  All are Section 4 timestamps.
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 74]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   A registry SHOULD serve the entry, its index, its inclusion proof and
+   a checkpoint for a key_id, also at an older tree size, so the proof
+   can be made for a checkpoint the checker holds from an anchor or a
+   witness. logged_at is the log's own statement.  Only a checkpoint
+   that outsiders dated or cosigned (Section 10.5) shows that the entry
+   existed by a time the operator could not choose.  The entry shows
+   that the registry said it checked this proof, by when, and that a
+   later change to the record can be seen.  It does not repeat the
+   check: the maker's proof stays with the registry and the key's owner.
+
+   As with the rest of this section, a missing or refused entry changes
+   no verification verdict.  A verifier MAY warn about it.
+
+   Custody shows where a key is held.  It does not show that the agent
+   behaved, that its software is unmodified, or that nobody misused the
+   device.  A bound key can still be read from memory while the agent
+   runs.
+
 12.3.  Rotation
 
    A key's lifetime SHOULD be at most 180 days.  Registries enforce it
@@ -3798,17 +4171,6 @@ Internet-Draft                   VERNOT                    December 2026
    To rotate, the owner registers the new key, then the agent starts
    signing with it, then the owner revokes or lets expire the old key.
    Both keys MAY be active for an overlap of up to 7 days.
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 68]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 12.4.  Revocation
 
@@ -3832,6 +4194,14 @@ Internet-Draft                   VERNOT                    December 2026
    signed since then, while a signer cannot disown its whole history
    long after the fact.
 
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 75]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    A verifier that caches registry records MUST NOT cache them for
    longer than 5 minutes, so a revocation reaches it within that time.
    For a signed record the age is counted from its issued_at, not from
@@ -3848,7 +4218,8 @@ Internet-Draft                   VERNOT                    December 2026
    *  publishes a revocation feed: every revocation, in order, as an
       entry in an append-only log, so an offline or archive verifier can
       fetch everything since the last entry it saw and check it against
-      a signed checkpoint.
+      a signed checkpoint.  The same log can hold the custody entries of
+      Section 12.2.1.
 
    Signed record.  The answer is { "record": R, "issued_at": T,
    "signature": S }. R is the record of Section 12.2 as JSON, with
@@ -3858,14 +4229,6 @@ Internet-Draft                   VERNOT                    December 2026
    UTF8(JCS({"record": R, "issued_at": T})), ctx = UTF8("vernot-
    registry-v1")).  A verifier pins the registry public key and treats
    the key as unknown (fail closed) unless the signature verifies,
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 69]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    SHA256(public_key) equals both R.key_id and the key_id it asked for,
    and T is no more than 5 minutes old and no more than 30 seconds in
    the future.
@@ -3873,22 +4236,37 @@ Internet-Draft                   VERNOT                    December 2026
    Feed log.  The revocation feed is a log of the kind defined in
    Section 10.4: [RFC9162] hashing and the same signed checkpoint (C2SP
    layout, context vernot-checkpoint-v1, vernot-time line), under its
-   own origin, distinct from any receipt log.  Each leaf is the UTF-8
-   JCS form of:
+   own origin, distinct from any receipt log.  The leaf of a revocation
+   is the UTF-8 JCS form of:
 
    { "v": 1, "type": "revocation", "key_id": "<hex>",
      "revoked_at": "<timestamp>", "compromised_since": "<timestamp>",
      "logged_at": "<timestamp>" }
 
-   An entry without compromised_since (written before this member
-   existed) means compromised_since = revoked_at.  The same key may
-   appear more than once; a verifier takes the earliest revoked_at and
-   the earliest compromised_since.  A feed client checks the checkpoint
-   signature and origin, a consistency proof from the last size it
-   trusted, and an inclusion proof for each entry it reads.  It MUST
-   refuse a checkpoint more than 1 hour old, more than 5 minutes in the
-   future, or older than the last one it accepted.  While its feed is
-   stale, an archive verifier treats every key as unknown.
+   The log can hold entries of other type values, such as custody
+   (Section 12.2.1).  A feed client MUST check the inclusion of every
+   entry it reads, whatever its type, and MUST then ignore an entry
+   whose type it does not know.  Such an entry is not an encoding
+   failure and revokes nothing.
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 76]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   A revocation entry without compromised_since (written before this
+   member existed) means compromised_since = revoked_at.  The same key
+   may appear more than once; a verifier takes the earliest revoked_at
+   and the earliest compromised_since.  A feed client checks the
+   checkpoint signature and origin, a consistency proof from the last
+   size it trusted, and an inclusion proof for each entry it reads.  It
+   MUST refuse a checkpoint more than 1 hour old, more than 5 minutes in
+   the future, or older than the last one it accepted.  While its feed
+   is stale, an archive verifier treats every key as unknown.
 
    A revocation yields exactly one feed entry per key.  The registry
    writes the revocation and its feed entry atomically, or appends to
@@ -3902,6 +4280,66 @@ Internet-Draft                   VERNOT                    December 2026
    in archive mode.  Webhooks or other push notices are optional and
    never replace the pull check.
 
+12.4.1.  Registry snapshot (draft)
+
+   This subsection is a draft.  It adds no new signed input: it bundles
+   signed objects defined above so an offline or air gapped verifier can
+   carry key status across a gap and refuse it once it is too old.
+
+   A registry snapshot is a JSON object:
+
+   { "v": 1,
+     "signers": [ <signed record>, ... ],
+     "revocation_feed": [ <feed page>, ... ] }
+
+   *  signers: signed records as a lookup answers them (Section 12.4),
+      each signed by the registry key under vernot-registry-v1.
+
+   *  revocation_feed: the revocation feed from since 0, every page in
+      order, each with its checkpoint signed by the revocation log key
+      under vernot-checkpoint-v1.
+
+   The snapshot's date is the vernot-time of its last feed checkpoint.
+   A verifier that uses a snapshot:
+
+   1.  pins the registry key and the revocation log key (and origin) out
+       of band; it never takes them from the snapshot;
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 77]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   2.  is configured with a maximum age M, and MUST refuse the snapshot
+       if the date is more than M before its clock or more than 5
+       minutes after it;
+
+   3.  MUST refuse the whole snapshot, not skip the entry, if a signed
+       record does not verify under the pinned registry key, a member of
+       signers is not a signed record, or any feed page fails the feed
+       client checks of Section 12.4 (checkpoint signature and origin,
+       consistency, inclusion, entry encoding);
+
+   4.  applies every revocation in the feed to signer and attester keys
+       (the earliest revoked_at and compromised_since win) and judges
+       each key at the trusted time of Section 10.4, as in archive mode.
+
+   A signed record in a snapshot is judged as of its issued_at; its 5
+   minute freshness rule does not apply, because revocations after
+   issued_at reach the verifier through the feed, and the feed is what M
+   dates.  A key revoked after the snapshot's date is not known to the
+   verifier; M bounds how long that can last.  Refusal is fail closed:
+   the verifier treats every key as unknown.
+
+   The reference CLI writes one with vernot snapshot pull --trust
+   <trust.json> --signer <key_id> and checks receipts with vernot verify
+   receipt|dir ... --snapshot <file> --max-age <age> (TypeScript and
+   Python give the same results).
+
 12.5.  Discovery over MCP and A2A
 
    Discovery tells an agent which key an agent claims.  It never makes
@@ -3909,18 +4347,6 @@ Internet-Draft                   VERNOT                    December 2026
    message can be the attacker's.
 
    An agent publishes a key document:
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 70]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    {
      "vernot": 1,
@@ -3934,6 +4360,15 @@ Internet-Draft                   VERNOT                    December 2026
      ],
      "registry": "<optional URL of the registry that holds these keys>"
    }
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 78]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    *  *MCP* [MCP]: the server exposes the key document as the resource
       vernot://keys/public with media type application/json.
@@ -3970,14 +4405,6 @@ Internet-Draft                   VERNOT                    December 2026
    equals kid, and verifies.  A valid signature by a key the verifier
    already trusts for that agent is source 3 in the list above.  A card
    that fails, or has no such signature, gives no trust.  A verifier
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 71]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    MUST say which signer it expects (a key_id, or the record's agent_id
    or owner) and MUST refuse a signature by any other known key with
    wrong_signer, since a valid signature only shows that some known key
@@ -3990,6 +4417,14 @@ Internet-Draft                   VERNOT                    December 2026
    empty context (Section 8.1 forbids NQ version 1 for a key that signs
    cards), and a JWS signing input is printable ASCII of the form
    base64url "." base64url, which no VERNOT binary format can equal.
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 79]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    Otherwise the key is unknown (Section 12.6).  Agent names of the form
    name@domain, proven by a DNS TXT record, are planned for the registry
@@ -4025,15 +4460,6 @@ Internet-Draft                   VERNOT                    December 2026
      "keys": [ { "key_id": "<64 lowercase hex>", "agent_id": "planner" \
    } ] }
 
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 72]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    A key's owner is verified for that domain only when all of these
    hold: the file is fetched over HTTPS with status 200 and no redirect;
    it is at most 64 KB and parses as above; its domain equals the domain
@@ -4047,6 +4473,14 @@ Internet-Draft                   VERNOT                    December 2026
    A verifier that reports results SHOULD report owner_verified (true or
    false) and the domain checked.  When the caller named a domain and
    the check fails, the message is not actionable.
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 80]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
 12.8.  Delegation grants (draft)
 
@@ -4085,7 +4519,21 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 73]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 81]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4123,7 +4571,7 @@ Internet-Draft                   VERNOT                    December 2026
      |              | signature of Section 8.5 for a composite key. |
      +--------------+-----------------------------------------------+
 
-                                 Table 20
+                                 Table 24
 
    No other members are allowed.  A verifier MUST reject a grant that
    breaks a rule of this table.
@@ -4141,7 +4589,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 74]
+Nowlan                    Expires 24 June 2027                 [Page 82]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4197,7 +4645,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 75]
+Nowlan                    Expires 24 June 2027                 [Page 83]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4224,7 +4672,7 @@ Internet-Draft                   VERNOT                    December 2026
       |      | IDs)                     | to one of them           |
       +------+--------------------------+--------------------------+
 
-                                 Table 21
+                                 Table 25
 
    A caveat whose type the verifier does not implement, or whose members
    are malformed, fails closed (delegation_caveat_unknown).  New caveat
@@ -4237,11 +4685,250 @@ Internet-Draft                   VERNOT                    December 2026
    held (for example a passkey or hardware key behind single sign-on).
    For a sign-off on one specific action, use a human approval
    (Section 12.10).  It does not stop the issuer from granting too much.
-   Caveats that need shared state, such as a total spend over many calls
-   or a use count, are not in this draft.
+   Caveats that need state kept by the receiver (a use count, a total
+   spend) are in Section 12.8.2.
 
    Archive checks (Section 11.4) use the trusted time of the message as
    the checking time.
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 84]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+12.8.1.  Grant revocation (draft)
+
+   A grant ends at its expires_at.  Its issuer can also end it earlier,
+   for every receiver at once, without revoking or rotating any key: the
+   issuer signs a revocation and sends it to a registry, and receivers
+   in any organization ask the registry for the grant's status before
+   they act.  Revoking a key (Section 12.4) still ends every grant that
+   key issued.
+
+   *Revocation.* A JSON object signed by the grant's issuer, or by
+   another key of the same owner (below):
+
+   {
+     "vernot_grant_revocation": 1,
+     "issuer": "<key_id of the grant's issuer>",
+     "grant_id": "<the grant's id>",
+     "revoked_by": "<key_id that signed, optional>",
+     "signed_at": "2027-01-15T14:05:00.000Z",
+     "reason_sha256": "<SHA256 hex of a note, optional>",
+     "sig": "<base64url>"
+   }
+
+   sig is the signature of the signing key over the UTF-8 JCS text of
+   every other member, with context vernot-grant-revocation-v1, made as
+   for grants.  The signing key is issuer, or revoked_by when present.
+   No other members are allowed.  A grant is named by the pair (issuer,
+   grant_id): a revocation signed by a key of another owner does not
+   affect it, so one party cannot revoke another party's grants by
+   reusing their ids.  A registry MUST accept a revocation only if it is
+   well formed, issuer resolves to a record whose public key hashes to
+   it, and sig verifies.  The issuer key's status does not matter: a
+   revocation only takes authority away.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 85]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   Same owner. revoked_by, when present, differs from issuer and names
+   the key that signed.  The registry MUST also check that revoked_by
+   resolves to a record whose public key hashes to it, that the record
+   is not revoked, and that both records list the same owner; otherwise
+   it refuses with revocation_not_same_owner or revocation_unknown_key.
+   This lets anyone on a team stop an agent when the person who allowed
+   it is away.  Only the registry that holds both records can make this
+   check, so a receiver relies on the registry's signed status, as for
+   every revocation.  The first accepted revocation of a pair is final;
+   its time of record is the registry's own time, not signed_at.  A
+   registry MAY limit how many new pairs one issuer key records in a
+   period, since anyone can sign revocations of made-up ids with their
+   own key; it MUST still answer a revocation of a pair it already
+   holds.  The reference registry records at most 1,000 new pairs per
+   issuer key in any 24 hours and answers 429 revocation_limit past
+   that; to end every grant a key issued at once, revoke the key
+   (Section 12.4).
+
+   *Status.* The reference registry answers GET /api/vernot/grant-
+   revocations/<issuer>/<grant_id> with { "status": S, "issued_at": T,
+   "signature": G }, where S is { "issuer", "grant_id", "revoked":
+   true | false } plus revoked_at when revoked, and G is base64url of
+   ML-DSA-44.Sign(registry_sk, UTF8(JCS({"status": S, "issued_at": T})),
+   ctx = UTF8("vernot-grant-status-v1")).  A client pins the registry
+   key, checks that S names the pair it asked about, and treats an
+   answer that fails any check as unavailable.  A revoked answer stays
+   true forever.  An active answer MUST NOT be used once T is more than
+   5 minutes old, or more than 30 seconds in the future.
+
+   *Checking.* A receiver configured with a status source checks every
+   grant of the chain after steps 1 to 8 of Section 12.8 pass: a revoked
+   grant fails with delegation_revoked, and a source that cannot answer
+   gives unavailable (fail closed).  Without a status source a receiver
+   relies on expires_at and key revocation alone, so grants SHOULD stay
+   short.
+
+   *live_status caveat.* { "type": "live_status" }, with no other
+   members, makes a status check mandatory for the chain that carries
+   it: a receiver with no status source fails it as
+   delegation_caveat_unknown, and a receiver with one MUST use, for
+   every grant of that chain, an active answer issued no more than 5
+   seconds before the check.  Issuers SHOULD use it for grants that move
+   money or that cannot be undone.
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 86]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+12.8.2.  Use limits: once and budget (draft)
+
+   Every caveat of Section 12.8 is judged from one message alone, so a
+   max of 5,000 lets an agent send ten requests of 4,900 each within the
+   grant's window.  Two caveats limit use across messages.  Each one is
+   judged by a receiver that keeps a ledger: a store of the uses it has
+   accepted under each grant.
+
+   +========+=============+============================================+
+   | type   | Members     | Holds when                                 |
+   +========+=============+============================================+
+   | once   | none        | the receiver has not yet accepted          |
+   |        |             | an action under this caveat                |
+   +--------+-------------+--------------------------------------------+
+   | budget | field,      | the field is a number from 0 to            |
+   |        | value       | value, and the sum of that field           |
+   |        | (number, at | over the actions the receiver has          |
+   |        | least 0)    | accepted under this caveat, this           |
+   |        |             | one included, is at most value             |
+   +--------+-------------+--------------------------------------------+
+
+                                  Table 26
+
+   The ledger key of a caveat is the SHA-256 (hex) of the grant's signed
+   text (the UTF-8 JCS text of every member except sig, as signed)
+   followed by : and the caveat's index in caveats, so every grant of a
+   chain that sets a budget keeps its own count, and actions taken by a
+   sub-agent through a child grant count against the parent's budget.
+   It is not the grant's hash (as in parent): that covers sig, and one
+   signature has more than one base64url spelling (a decoder ignores the
+   unused low bits of the last character), so a key over sig would let
+   the grant's subject start a fresh count by re-spelling it.  A
+   receiver:
+
+   *  judges every other step of Sections 12.8 and 12.8.1 first, then
+      records the uses of the action in one atomic step: either every
+      once and budget caveat of the chain holds and all of them are
+      recorded, or the action fails with delegation_exhausted and none
+      is recorded;
+
+   *  fails a chain with once or budget as delegation_caveat_unknown if
+      it keeps no ledger, and reports unavailable if its ledger cannot
+      be reached;
+
+   *  MAY forget a ledger entry once the grant's expires_at has passed.
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 87]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   Counts are per receiver, not global.  A grant with a budget SHOULD
+   also carry a to caveat naming one receiver key (or the keys of one
+   gateway that shares its ledger), so the budget cannot be spent once
+   at each of several receivers.  An archive check (Section 11.4) cannot
+   rebuild the ledger as it was, so it treats once and budget as holding
+   and judges the rest.
+
+12.8.3.  Use reports (draft, optional)
+
+   The issuer of a grant cannot see its once and budget counts: the
+   receiver keeps them (Section 12.8.2).  A receiver MAY report what its
+   ledger holds for one grant, so the issuer can show how much of a
+   budget is spent.  A report is the receiver's own statement, signed
+   with a registered key; it never changes what any receiver accepts.
+
+   NOTE: '\' line wrapping per RFC 8792
+
+   { "vernot_grant_usage": 1, "issuer": "<key_id>", "grant_id": "grt_..\
+   .",
+     "reporter": "<key_id of the receiver key that signs>",
+     "uses": [ { "caveat": 0, "kind": "budget", "used": 3100, "limit": \
+   5000 },
+               { "caveat": 2, "kind": "once", "used": 1 } ],
+     "at": "2027-01-15T14:00:00.000Z", "sig": "<base64url>" }
+
+   sig is the reporter's signature over the JCS text of every other
+   member, with context vernot-grant-usage-v1. caveat is the index in
+   the grant's caveats; limit is that budget caveat's value.  A registry
+   that accepts reports:
+
+   *  checks the signature against the reporter's registered, unrevoked
+      key;
+
+   *  keeps reports only for grants a customer asked it to track, and
+      refuses a report whose uses do not match that grant (wrong index,
+      kind or limit, or used above the limit);
+
+   *  keeps the report with the latest at per reporter, and shows the
+      reporter beside the figures, since several receivers may each hold
+      a count.
+
+   VERNOT Cloud takes reports at POST /api/vernot/grant-usage for grants
+   kept in the dashboard's Partner access, open and never charged.
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 88]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
 12.9.  Model provenance (draft)
 
@@ -4250,13 +4937,6 @@ Internet-Draft                   VERNOT                    December 2026
    a claim by the signer: the signature binds the claim to the message,
    so it cannot be added, removed or changed later, but it does not
    prove the signer told the truth.
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 76]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *Record.*
 
@@ -4292,27 +4972,25 @@ Internet-Draft                   VERNOT                    December 2026
      |                      | prompt.                                |
      +----------------------+----------------------------------------+
 
-                                  Table 22
+                                  Table 27
 
    No other members are allowed.  A verifier MUST reject a record that
    breaks a rule of this table (provenance_invalid).  A later version of
    the record changes vernot_model.
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 89]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    *Hashes only.* The record never carries a prompt.  A signer MUST NOT
    put prompt text in metadata for this purpose.  A short or predictable
    prompt can be recovered from its hash by guessing; a signer that must
    hide one adds a private random line to it before hashing, and keeps
    that line with its own records.
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 77]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *Carrying.* The signer puts the record in its message's metadata
    under the literal key vernot.model, as the JCS text of the object.
@@ -4343,6 +5021,27 @@ Internet-Draft                   VERNOT                    December 2026
 
    *Approval.* All times are in the timestamp form of Section 4.
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 90]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    {
      "vernot_approval": 1,
      "id": "apv_<32 lowercase hex>",
@@ -4365,7 +5064,36 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 78]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 91]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4414,14 +5142,14 @@ Internet-Draft                   VERNOT                    December 2026
      |                 | context vernot-approval-v1, as for grants. |
      +-----------------+--------------------------------------------+
 
-                                 Table 23
+                                 Table 28
 
    No other members are allowed.  A verifier MUST reject an approval
    that breaks a rule of this table (approval_invalid).
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 79]
+Nowlan                    Expires 24 June 2027                 [Page 92]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4463,6 +5191,43 @@ Internet-Draft                   VERNOT                    December 2026
    5.  signed_at is not more than 30 seconds after the checking time,
        and the action runs before expires_at (approval_expired).
 
+   *Several approvers.* A verifier may ask for approvals from n
+   different people out of a set of trusted key IDs.  This is a rule of
+   the verifier over ordinary approvals; nothing on the wire changes.
+   Every approval MUST be checked as above against the same agent,
+   action and target.  The keys of an approval are its trusted key (the
+   first issuer of its chain, or the approver itself), the subject of
+   every grant in its chain, and its approver.  Two approvals count as
+   two people only when they have no key in common.  So two keys that
+   both hold a grant from one person are one person, and so is one key
+   that holds grants from two people.  The verifier MUST count like
+   this, so that every verifier gets the same number: sort the approvals
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 93]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   by how many keys they have, fewest first, then by their list of keys
+   (in the order above, without repeats) as lower-case hex; go through
+   them in that order; count an approval, by its trusted key, when none
+   of its keys was in an approval counted before.  An approval that
+   fails a check is not counted.  A denied approval from a trusted key
+   that passes every check fails the whole, whoever else approved, and
+   so does an approval whose key cannot be looked up (unavailable),
+   since it may be a denial.  Whether the people are independent of each
+   other depends on who is in the set; the rule does not show it.
+
+   *Using an approval again.* An approval is valid for its action, agent
+   and target until expires_at, so the same approval can release the
+   same action with the same arguments more than once.  A receiver that
+   must act only once MUST remember the id of each approval it used
+   until that approval expires, and refuse it the second time.  An
+   approval with no expires_at never runs out, so its id MUST be kept
+   for as long as the action could be asked again.
+
    A trusted denied approval is a valid result; a receiver that is about
    to act MUST require decision to be approved.
 
@@ -4470,17 +5235,6 @@ Internet-Draft                   VERNOT                    December 2026
    answers, as a message of type approval_granted or approval_denied
    whose metadata has in_reply_to set to the call's message ID and whose
    content is the JCS text of:
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 80]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    NOTE: '\' line wrapping per RFC 8792
 
@@ -4503,6 +5257,14 @@ Internet-Draft                   VERNOT                    December 2026
 
    *  A tool result after a denied approval for its call is a problem,
       whether or not the denial was checked against approvers.
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 94]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    *  For tools the verifier requires approval for, a result is a
       problem unless a verified approved approval came before it and the
@@ -4528,15 +5290,6 @@ Internet-Draft                   VERNOT                    December 2026
    model record (Section 12.9) it is a claim by the signer: the
    signature binds it to the message, but it does not prove the provider
    sent those bytes.
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 81]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *Record.* Members other than vernot_norm, schema, provider and
    operation are omitted when the payload has no such value.
@@ -4564,32 +5317,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 82]
+Nowlan                    Expires 24 June 2027                 [Page 95]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4627,7 +5355,7 @@ Internet-Draft                   VERNOT                    December 2026
     | is_error       | MCP results only.                              |
     +----------------+------------------------------------------------+
 
-                                  Table 24
+                                  Table 29
 
    Field names follow the OpenTelemetry GenAI attributes
    (gen_ai.operation.name, gen_ai.provider.name, gen_ai.response.model,
@@ -4645,7 +5373,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 83]
+Nowlan                    Expires 24 June 2027                 [Page 96]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -4675,10 +5403,92 @@ Internet-Draft                   VERNOT                    December 2026
 
    Test vectors: test-vectors/vernot-norm.json.
 
+12.12.  Signed acceptance (draft)
+
+   A signed message proves who asked.  A signed acceptance proves who
+   answered, and to exactly what: the receiver signs an ordinary message
+   of its own that binds the message it accepted or rejected.  When both
+   are stamped (Section 10.4, blind or not), each party holds a record
+   that neither can change of who asked, under which grant, and who
+   accepted, and the log never sees either text.
+
+   The reply carries, in signed metadata under the literal key
+   vernot.accepts, the JCS text of:
+
+   {
+     "v": 1,
+     "wire_sha256": "<SHA256 hex of the accepted message's wire>",
+     "signer": "<key_id that signed the accepted message>",
+     "message_id": "<the accepted message's id>",
+     "decision": "accepted",
+     "receipt": "<stamp receipt id of the accepted message, optional>"
+   }
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 97]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+    +=============+===================================================+
+    | Member      | Rules                                             |
+    +=============+===================================================+
+    | v           | The number 1.                                     |
+    +-------------+---------------------------------------------------+
+    | wire_sha256 | 64 lowercase hex.  SHA-256 of the binary wire     |
+    |             | (Sections 7 to 9), or of the UTF-8 JCS text of an |
+    |             | SJ1 envelope (Section 6.6), exactly as received.  |
+    +-------------+---------------------------------------------------+
+    | signer      | 64 lowercase hex.                                 |
+    +-------------+---------------------------------------------------+
+    | message_id  | 1 to 128 characters.  Informational: wire_sha256  |
+    |             | is what binds.                                    |
+    +-------------+---------------------------------------------------+
+    | decision    | accepted or rejected.                             |
+    +-------------+---------------------------------------------------+
+    | receipt     | Optional, 1 to 128 characters.  Links the two     |
+    |             | stamp records.                                    |
+    +-------------+---------------------------------------------------+
+
+                                  Table 30
+
+   No other members are allowed, and the value MUST be exactly the JCS
+   text of the object.  The reply SHOULD also carry in_reply_to set to
+   the accepted message's id, and MAY use any message type (for example
+   deal_accept or deal_reject from the commerce codebook, Section 5.1).
+
+   *Checking.* A party that holds both messages verifies each one
+   (Section 13), then parses the value (acceptance_invalid if it breaks
+   a rule above) and checks that wire_sha256 is the hash of the accepted
+   message's wire and that signer, and decision if it expects one, are
+   what it expects (acceptance_mismatch).  Anyone who has seen a message
+   can sign an acceptance of it, so the value alone does not say who
+   accepted: a party that relies on an acceptance as coming from a given
+   receiver MUST also check that the reply was signed by that receiver's
+   key (normally the key the accepted message was addressed to), and
+   fails it as acceptance_mismatch otherwise.
+
+   An acceptance shows that the reply's key signed it.  Like a grant, it
+   does not show that a person read the message; for a person's sign-off
+   use a human approval (Section 12.10).
+
 13.  Verification procedure
 
    A verifier that receives bytes w MUST take these steps in this order,
    stopping at the first failure and returning its code:
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 98]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    1.  Policy.  If the verifier requires a signed encoding (the setting
        require_signed; the reference verifier defaults it to on) for the
@@ -4697,14 +5507,6 @@ Internet-Draft                   VERNOT                    December 2026
        _unverified_, or bad_digest if check_digest is on (Section 6.2)
        and the digest differs.  NQ, SJ1 and BQE carry no digest, so the
        setting never applies to them.
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 84]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    3.  Otherwise switch on w[0]:
 
@@ -4736,6 +5538,14 @@ Internet-Draft                   VERNOT                    December 2026
           legacy_suite unless in archive mode; other values
           unknown_suite.  These checks come before any key lookup.
 
+
+
+
+Nowlan                    Expires 24 June 2027                 [Page 99]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
        *  anything else: unknown_version.
 
    4.  For a signed encoding, in this order (the steps of Sections 8.2,
@@ -4754,14 +5564,6 @@ Internet-Draft                   VERNOT                    December 2026
             (format_not_allowed): NQ version 3 or suite 0x04 not listed
             (Section 8.4), or NQ version 4, suite 0x05 or SJ1 not in the
             record's formats (Section 12.2).  A signing key record whose
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 85]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
             algorithm does not fit the format is key_mismatch at step 2.
             An X-Wing record is not a signing key at all, so a key_id
             that resolves to one is key_unknown.
@@ -4793,6 +5595,13 @@ Internet-Draft                   VERNOT                    December 2026
    5.  Return exactly one result: verified, unverified, or the error
        code of the first step that failed.
 
+
+
+Nowlan                    Expires 24 June 2027                [Page 100]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    A verifier MUST NOT return decoded content together with a failure
    result.  Step 1 lets a verifier refuse a message whose signature was
    stripped and which is presented as plain VERNOT-J or VERNOT-N.
@@ -4810,14 +5619,6 @@ Internet-Draft                   VERNOT                    December 2026
    +---------------------------+---------------------------------------+
    | legacy_suite              | Suite 0x01, or suite 0x02             |
    |                           | without a policy that allows it       |
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 86]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    +---------------------------+---------------------------------------+
    | truncated                 | A length runs past the end of         |
    |                           | the buffer, or a signed A2A           |
@@ -4849,6 +5650,14 @@ Internet-Draft                   VERNOT                    December 2026
    +---------------------------+---------------------------------------+
    | key_mismatch              | SHA256(pk) != key_id, or the key      |
    |                           | record's algorithm does not fit       |
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 101]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    |                           | the format (Sections 6.6, 8.5)        |
    +---------------------------+---------------------------------------+
    | key_unknown               | key_id not in the registry            |
@@ -4866,14 +5675,6 @@ Internet-Draft                   VERNOT                    December 2026
    +---------------------------+---------------------------------------+
    | bad_trusted_time          | An archive check was given a          |
    |                           | trusted time that is not a valid      |
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 87]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    |                           | time, or that is ahead of the         |
    |                           | verifier's clock by more than 30      |
    |                           | seconds (Section 11.4)                |
@@ -4905,6 +5706,14 @@ Internet-Draft                   VERNOT                    December 2026
    |                           | (Section 8.4), or NQ version 4,       |
    |                           | BQE suite 0x05 or SJ1 outside         |
    |                           | formats (Section 12.2)                |
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 102]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    +---------------------------+---------------------------------------+
    | signature_required        | Unsigned encoding where the           |
    |                           | verifier's policy requires a          |
@@ -4922,14 +5731,6 @@ Internet-Draft                   VERNOT                    December 2026
    |                           | reached; the verifier fails           |
    |                           | closed and the sender may retry       |
    +---------------------------+---------------------------------------+
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 88]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    | delegation_required       | The receiver requires a               |
    |                           | delegation chain and the message      |
    |                           | has none (Section 12.8)               |
@@ -4961,6 +5762,21 @@ Internet-Draft                   VERNOT                    December 2026
    |                           | not implement, or a malformed         |
    |                           | caveat (Section 12.8)                 |
    +---------------------------+---------------------------------------+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 103]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   | delegation_revoked        | The issuer revoked a grant of         |
+   |                           | the chain (Section 12.8.1)            |
+   +---------------------------+---------------------------------------+
+   | delegation_exhausted      | A once caveat was already used,       |
+   |                           | or a budget caveat would be           |
+   |                           | passed (Section 12.8.2)               |
+   +---------------------------+---------------------------------------+
    | provenance_required       | The receiver requires a model         |
    |                           | record and the message has none       |
    |                           | (Section 12.9)                        |
@@ -4978,14 +5794,6 @@ Internet-Draft                   VERNOT                    December 2026
    +---------------------------+---------------------------------------+
    | approval_untrusted        | The approver key is unknown, not      |
    |                           | active or not trusted, or its         |
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 89]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    |                           | grant chain does not allow            |
    |                           | approve:<action> (Section 12.10)      |
    +---------------------------+---------------------------------------+
@@ -5002,8 +5810,25 @@ Internet-Draft                   VERNOT                    December 2026
    |                           | trail than the verifier expects       |
    |                           | (Section 12.10)                       |
    +---------------------------+---------------------------------------+
+   | acceptance_invalid        | A vernot.accepts value breaks a       |
+   |                           | rule of Section 12.12, or the         |
+   |                           | reply has none                        |
+   +---------------------------+---------------------------------------+
+   | acceptance_mismatch       | An acceptance binds another           |
+   |                           | message, signer or decision than      |
+   |                           | the verifier expects                  |
+   |                           | (Section 12.12)                       |
 
-                                  Table 25
+
+
+Nowlan                    Expires 24 June 2027                [Page 104]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   +---------------------------+---------------------------------------+
+
+                                  Table 31
 
    Errors are local results; this version defines no wire form for them.
    The error message type carries an application error between agents
@@ -5037,7 +5862,22 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 90]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 105]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -5083,7 +5923,7 @@ Internet-Draft                   VERNOT                    December 2026
     |                   | this access token    |                     |
     +-------------------+----------------------+---------------------+
 
-                                 Table 26
+                                 Table 32
 
 14.2.  Receipt verdicts
 
@@ -5093,7 +5933,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 91]
+Nowlan                    Expires 24 June 2027                [Page 106]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -5149,7 +5989,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 92]
+Nowlan                    Expires 24 June 2027                [Page 107]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -5177,9 +6017,10 @@ Internet-Draft                   VERNOT                    December 2026
    | log_revoked                 | The log key was revoked at or       |
    |                             | before the checkpoint time          |
    +-----------------------------+-------------------------------------+
-   | unanchored_after_revocation | After a log revocation, no          |
-   |                             | pinned checkpoint from before       |
-   |                             | it holds the entry                  |
+   | unanchored_after_revocation | After an attester or log key        |
+   |                             | revocation, neither a pinned        |
+   |                             | checkpoint nor a TSA anchor         |
+   |                             | from before it holds the entry      |
    +-----------------------------+-------------------------------------+
    | unanchored                  | An outside anchor was required      |
    |                             | and none was given                  |
@@ -5201,15 +6042,15 @@ Internet-Draft                   VERNOT                    December 2026
    |                             | malformed                           |
    +-----------------------------+-------------------------------------+
    | anchor_bad_tsa_list         | The anchor's time stamp list is     |
-   |                             | malformed or too long               |
 
 
 
-Nowlan                    Expires 16 June 2027                 [Page 93]
+Nowlan                    Expires 24 June 2027                [Page 108]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
+   |                             | malformed or too long               |
    +-----------------------------+-------------------------------------+
    | anchor_wrong_digest         | The anchor's digest does not        |
    |                             | match its statement                 |
@@ -5227,11 +6068,15 @@ Internet-Draft                   VERNOT                    December 2026
    |                             | reason                              |
    +-----------------------------+-------------------------------------+
 
-                                  Table 27
+                                  Table 33
 
    All three tables are frozen from version 0.2.0: a code is never
    renamed, removed or given a new meaning.  A later version may add
    codes.
+
+   Tools built on the protocol (proof packages, audit packs, file
+   timestamps) have their own codes, listed in docs/vernot/TOOL-ERROR-
+   CODES.md.
 
 15.  Security considerations
 
@@ -5253,18 +6098,18 @@ Internet-Draft                   VERNOT                    December 2026
    Hybrid signatures.  NQ version 4 and SJ1 with alg MLDSA44-Ed25519 use
    the composite of [RFC10073]: a forger must break both ML-DSA-44 and
    Ed25519.  The composite hashes the message with SHA-512 before both
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 109]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    components sign, so it also relies on SHA-512 collision resistance.
    The reference implementation uses @noble/curves (2.4.0) for Ed25519,
    with strict (RFC 8032, not ZIP 215) verification, and passes the
    [RFC10073] vectors.
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 94]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    X-Wing in this document is the KEM of [XWING], revision -11: 32-byte
    seed secret keys expanded with SHAKE256, 1,216-byte public keys,
@@ -5308,19 +6153,19 @@ Internet-Draft                   VERNOT                    December 2026
    should use a neutral type such as agent_message; a later suite may
    move type and confidence inside the ciphertext.
 
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 110]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    VERNOT-J and VERNOT-N give no authenticity.  Their digest is unkeyed
    and anyone can recompute it after changing a message.
 
    VERNOT-NQ gives no confidentiality.
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 95]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 15.4.  Carried public keys
 
@@ -5360,6 +6205,19 @@ Internet-Draft                   VERNOT                    December 2026
    is sent, so a short or guessable message cannot be confirmed by
    anyone who lacks k.
 
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 111]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 15.6.  Replay across recipients
 
    VERNOT-NQ version 2 and BQE suite 0x03 sign the recipient, and a
@@ -5367,16 +6225,6 @@ Internet-Draft                   VERNOT                    December 2026
    (recipient_mismatch).  A VERNOT-NQ version 1 message is not bound to
    a recipient and is valid at any verifier, which is why version 1 is
    accepted only by policy.
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 96]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 15.7.  Forward secrecy
 
@@ -5411,6 +6259,21 @@ Internet-Draft                   VERNOT                    December 2026
    as VERNOT-N, or strip an SJ1 envelope and resend its message as
    VERNOT-J; Section 13 step 1 lets receivers refuse both.
 
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 112]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
    A path attacker cannot turn a composite signature into a pure one:
    the composite key and the pure key have different key_ids and record
    algorithms (Section 8.5).  A verifier that requires hybrid signatures
@@ -5426,14 +6289,6 @@ Internet-Draft                   VERNOT                    December 2026
    key may sign.  A verifier MUST refuse a key record whose algorithm is
    not listed in Section 12.2, and MUST NOT accept a composite signature
    unless both components verify (Section 8.5), so dropping or
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 97]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    corrupting the ML-DSA half of a hybrid signature never leaves a valid
    classic signature behind.  Outside timestamps and transparency log
    anchors that use classic algorithms (for example RFC 3161 or Rekor)
@@ -5468,6 +6323,13 @@ Internet-Draft                   VERNOT                    December 2026
    able to change what gets signed.  A check that fetches URLs
    (fabricated_reference) reveals content to third parties (Section 16).
 
+
+
+Nowlan                    Expires 24 June 2027                [Page 113]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 15.12.  Attachments
 
    No signature covers attachment bytes, and no encoding carries them;
@@ -5481,14 +6343,6 @@ Internet-Draft                   VERNOT                    December 2026
                    "media_type": "<type/subtype>" }
      }
    }
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 98]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    A receiver MUST hash each attachment it uses and compare the hash and
    size with the signed entry, and MUST treat any attachment without a
@@ -5522,6 +6376,16 @@ Internet-Draft                   VERNOT                    December 2026
    symbolic proof assumes ideal primitives and says nothing about
    implementation bugs, side channels or parsing.
 
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 114]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
 15.14.  Timestamp anchors
 
    Anchoring (Section 10.5) proves that a checkpoint existed by a time,
@@ -5537,21 +6401,12 @@ Internet-Draft                   VERNOT                    December 2026
    sibling hash on a path, shows nothing; the conflict appears only when
    two signed views are compared.  Residual risks:
 
-
-
-
-
-Nowlan                    Expires 16 June 2027                 [Page 99]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    *  A view the operator serves to one client and never anchors does
-      not appear in Rekor, so no monitor finds it by listing Rekor.
-      This draft defines no way for a client to give a checkpoint it
-      received to a monitor, so such a view is not detected by the
-      mechanism in this section (Section 17.3).  A client that requires
-      a recent anchor (Section 10.5) at least refuses a checkpoint the
+      not appear in Rekor, so no monitor finds it by listing Rekor.  It
+      is found only if the client gives the checkpoint it received to a
+      monitor that also holds the other view.  This draft defines no
+      format for that hand-off (Section 17.3).  A client that requires a
+      recent anchor (Section 10.5) at least refuses a checkpoint the
       operator has not anchored.
 
    *  The Rekor search index is a service, not part of Rekor's signed
@@ -5566,6 +6421,44 @@ Internet-Draft                   VERNOT                    December 2026
 
    The pins trust the named TSAs to keep their keys and clocks;
    requiring two distinct pins limits the damage of one TSA failing.
+
+15.15.  Receipt link acknowledgements (informative)
+
+   Receipt links are a feature of the reference operator (a closed
+   product built on this protocol, not part of it), described here only
+   so that readers do not take an acknowledgement for more than it is.
+   A sender shares a link to a stamped record, and whoever holds the
+   link can acknowledge it.  An acknowledgement is not a VERNOT message
+   and is not defined by this document.
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 115]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   *  It shows only that someone holding the link asked the operator to
+      record an acknowledgement, and the time the operator recorded.  It
+      is not a signature and does not identify the person; anyone the
+      link was forwarded to can acknowledge it.
+
+   *  The key after # in the link never reaches the operator.  An
+      acknowledgement secret is derived from it with HKDF-SHA-256.  When
+      the link is made, the operator stores only the SHA-256 of that
+      secret, and it records an acknowledgement only when the secret
+      presented hashes to that value.
+
+   *  An optional name is encrypted (AES-256-GCM) under a key derived
+      from the link key before it is sent, so the operator stores a time
+      and ciphertext, not the name.
+
+   *  A link keeps at most 20 acknowledgements.  Acknowledging needs no
+      account or API key and is not charged.
 
 16.  Privacy considerations
 
@@ -5591,23 +6484,23 @@ Internet-Draft                   VERNOT                    December 2026
    *  Organization: Cipher & Row.
 
    *  Description: src/vernot/ in the VERNOT open repository.  VERNOT-J
-      and canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4, BQE
-      suites 0x02 to 0x05, the JSON envelope, the replay store,
+      and canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4 and 7,
+      BQE suites 0x02 to 0x05, the JSON envelope, the replay store,
       receiveVernot (Section 13), the MCP and A2A bindings including
+      signed A2A streaming (Sections 6.4 and 6.5), attestation and the
+      receipt log with blind attestation and the receipt header
+      (Section 10.4), public timestamp anchors and witness cosignatures
 
 
 
-Nowlan                    Expires 16 June 2027                [Page 100]
+Nowlan                    Expires 24 June 2027                [Page 116]
 
 Internet-Draft                   VERNOT                    December 2026
 
 
-      signed A2A streaming (Sections 6.4 and 6.5), attestation and the
-      receipt log with blind attestation and the receipt header
-      (Section 10.4), public timestamp anchors and witness cosignatures
       (Section 10.5), delegation grants, model provenance and human
-      approvals (Sections 12.8 to 12.10).  Published as npm
-      @vernotprotocol/sdk 0.3.0.
+      approvals (Sections 12.8 to 12.10), and key custody
+      (Section 12.2.1).  Published as npm @vernotprotocol/sdk 0.7.0.
 
    *  Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0
       (Section 18).  Internal review and several rounds of blind review;
@@ -5629,11 +6522,11 @@ Internet-Draft                   VERNOT                    December 2026
    *  Organization: Cipher & Row.
 
    *  Description: kit/vernot-py/ in the same repository.  VERNOT-J,
-      canonical VERNOT-J, N, NQ versions 2 and 4, SJ1, the JSON
-      envelope, the replay store, the MCP and A2A bindings (including
-      streaming), BQE suites 0x03 and 0x05, receipt checks, blind
-      attestation, delegation grants, model provenance and human
-      approvals.  Published as PyPI vernot 0.3.0.
+      canonical VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the slh
+      extra), SJ1, the JSON envelope, the replay store, the MCP and A2A
+      bindings (including streaming), BQE suites 0x03 and 0x05, receipt
+      checks, blind attestation, delegation grants, model provenance and
+      human approvals.  Published as PyPI vernot 0.7.0.
 
    *  Maturity: pre-1.0, as 17.1.
 
@@ -5645,19 +6538,6 @@ Internet-Draft                   VERNOT                    December 2026
 
    *  Contact: the editor.
 
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 101]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
 17.3.  Known open items
 
    *  The revocation feed has no witness cosigning, and the receipt
@@ -5665,14 +6545,30 @@ Internet-Draft                   VERNOT                    December 2026
       log operator could show different clients different views
       (Section 10.4).
 
-   *  No witness has been tested for conflict refusal across a restart
-      (Section 10.5.1).  The reference library has a witness quorum
-      check (receipts/witness.ts); no client policy that fails closed on
-      a missing required witness has been tested.
 
-   *  There is no defined way for a client to give a checkpoint it
-      received to a monitor, so a view served to one client and never
-      anchored is not detected (Section 15.14).
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 117]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   *  The reference witness keeps its state and refuses a conflict
+      across a restart in its own tests (Section 10.5.1).  No
+      independently operated witness has been tested.  The offline
+      verifier can require named witnesses and fails closed without
+      them.
+
+   *  The reference implementation has a monitor that takes a checkpoint
+      from any client over HTTP and publishes conflicts.  The request
+      format is not defined here, so another implementation has nothing
+      to conform to (Section 15.14).
+
+   *  Key custody proofs (Section 12.2.1) were tested with the makers'
+      own sample proofs and constructed ones, not with a device under
+      the editor's control.  Only the TypeScript implementation checks
+      them.  Both check the log entries.
 
    *  The SCITT mapping (Section 10.4.3) is a sketch; nothing implements
       it.
@@ -5687,7 +6583,9 @@ Internet-Draft                   VERNOT                    December 2026
    version 3 (0x12, Section 8.4) and suite 0x04 (Section 9.7).  Done in
    this draft: canonical VERNOT-J (Section 6.1), signed VERNOT-J (SJ1,
    Section 6.6), the hybrid NQ version 4 (0x13, Section 8.5) and the
-   hybrid BQE suite 0x05 (Section 9.8).  Planned:
+   hybrid BQE suite 0x05 (Section 9.8).  Done in this draft: NQ version
+   7 (0x18), the optional hash-based SLH-DSA-SHAKE-128f key
+   (Section 8.9).  Planned:
 
    *  *N version 2:* an array tag; digest_v2 (Section 6.2).
 
@@ -5707,9 +6605,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-
-
-Nowlan                    Expires 16 June 2027                [Page 102]
+Nowlan                    Expires 24 June 2027                [Page 118]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -5753,11 +6649,11 @@ Internet-Draft                   VERNOT                    December 2026
       the Linux Foundation A2A and MCP communities as an extension.
 
    *  Patents: Cipher & Row has a US patent pending that may cover this
-      document.  It will file an IPR disclosure under BCP 79 before
-      submission.  Licensing terms for implementers are royalty-free and
-      irrevocable, binding on future owners of the patents, and ending
-      only for a party that sues over patents (see the intellectual
-      property note at the start of this document).
+      document.  It has filed an IPR disclosure under BCP 79.  Licensing
+      terms for implementers are royalty-free and irrevocable, binding
+      on future owners of the patents, and ending only for a party that
+      sues over patents (see the intellectual property note at the start
+      of this document).
 
 
 
@@ -5765,7 +6661,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                [Page 103]
+Nowlan                    Expires 24 June 2027                [Page 119]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -5778,53 +6674,57 @@ Internet-Draft                   VERNOT                    December 2026
    meaning.  Until a later version defines the rest, senders MUST NOT
    use them and receivers treat them as described.
 
-   +================+========================+========================+
-   | Point          | Reserved               | A receiver today       |
-   +================+========================+========================+
-   | Metadata keys  | Every literal key that | Preserves and verifies |
-   | (Section 7.4)  | starts with vernot.    | it like any key, and   |
-   |                |                        | MAY ignore its meaning |
-   +----------------+------------------------+------------------------+
-   | Message type   | 0x40-0x4F, for         | Rejects with           |
-   | codes          | protocol messages      | unknown_type           |
-   | (Section 5.1)  |                        |                        |
-   +----------------+------------------------+------------------------+
-   | Attestation    | Every name that starts | Ignores it             |
-   | ext members    | with vernot.           |                        |
-   | (Section 10.4) |                        |                        |
-   +----------------+------------------------+------------------------+
-   | Key record     | Every field that       | Ignores it             |
-   | fields         | starts with vernot_    |                        |
-   | (Section 12.2) |                        |                        |
-   +----------------+------------------------+------------------------+
+   +=============+===================================+================+
+   | Point       | Reserved                          | A receiver     |
+   |             |                                   | today          |
+   +=============+===================================+================+
+   | Metadata    | Every literal key that starts     | Preserves and  |
+   | keys        | with vernot.                      | verifies it    |
+   | (Section    |                                   | like any key,  |
+   | 7.4)        |                                   | and MAY ignore |
+   |             |                                   | its meaning    |
+   +-------------+-----------------------------------+----------------+
+   | Message     | 0x40-0x4F, for protocol messages  | Rejects with   |
+   | type codes  |                                   | unknown_type   |
+   | (Section    |                                   |                |
+   | 5.1)        |                                   |                |
+   +-------------+-----------------------------------+----------------+
+   | Attestation | Every name that starts with       | Ignores it     |
+   | ext members | vernot., except                   |                |
+   | (Section    | vernot.policy_sha256 and          |                |
+   | 10.4)       | vernot.policy_v (defined in 10.4) |                |
+   |             | and the three vernot.custody_     |                |
+   |             | names (defined in 12.2.1)         |                |
+   +-------------+-----------------------------------+----------------+
+   | Key record  | Every field that starts with      | Ignores it     |
+   | fields      | vernot_, except vernot_custody    |                |
+   | (Section    | (defined in 12.2.1)               |                |
+   | 12.2)       |                                   |                |
+   +-------------+-----------------------------------+----------------+
 
-                                 Table 28
+                                 Table 34
 
    The reference operator's agent controls (a closed product built on
    this protocol, not part of it) already sign messages that carry these
    metadata keys: vernot.effect, vernot.payload_sha256, vernot.approval,
    vernot.approval_via, vernot.decision, vernot.reason, vernot.flight,
    vernot.revoke, vernot.root_intent, vernot.event, vernot.tool_key,
-   vernot.adapter, vernot.agent_report and vernot.plan_draft.  This
-   document does not define their values.  Other senders MUST NOT use
-   these names; a receiver handles them like any reserved key above.  A
-   later version that defines one of them keeps the meaning it has
-   today.
+   vernot.adapter, vernot.agent_report, vernot.plan_draft and
+   vernot.agent.  This document does not define their values.  Other
+   senders MUST NOT use these names; a receiver handles them like any
+   reserved key above.  A later version that defines one of them keeps
+   the meaning it has today.
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 120]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    Parties MUST NOT give their own meaning to a reserved name.  Private
    extensions use another prefix, for example a reverse domain name
    (com.example.flag).
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 104]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
 19.  Test vectors
 
@@ -5855,6 +6755,43 @@ Internet-Draft                   VERNOT                    December 2026
 
    *  xwing-kem-11.json: the [XWING] Appendix C vectors (Section 15.1).
 
+   *  vernot-custody.json (generator generate-custody-vectors.ts): the
+      challenge of Section 12.2.1 for given owners, agents and keys,
+      with the text that is hashed, well-formed and malformed
+      vernot_custody records, and the ext members each gives. custody/
+      holds real proofs from Android, Apple and a TPM, for a registry
+      that checks them.
+
+   *  vernot-custody-log.json (generator generate-custody-log-
+      vectors.mts): the log entries of Section 12.2.1: hashes, single
+      proofs that verify and ones that are tampered, missing, backdated
+      or replayed for another key, and feeds that mix custody entries
+      with revocations, each with the result.
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 121]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
+   *  vernot-proof-package.json: packages of receipts, messages and keys
+      for a third party, with the verdict for each.  The package is a
+      tool of the reference implementations and not part of this
+      protocol.
+
+   *  vernot-audit-pack.json: audit packs and a folder of scheduled
+      exports, with the verdict for each.  Also a tool, not part of this
+      protocol.
+
+   *  vernot-file-anchor.json (generator generate-file-anchor-
+      vectors.mts): records that date a file with [RFC3161] tokens and
+      an OpenTimestamps proof, with the verdict for each.  Also a tool,
+      not part of this protocol.
+
    *  rfc10073-mldsa44-ed25519.json: the id-MLDSA44-Ed25519-SHA512 key
       pair and signatures of [RFC10073] Appendix E (Section 8.5), with
       and without context.
@@ -5864,23 +6801,6 @@ Internet-Draft                   VERNOT                    December 2026
       (Section 8.5), with tampered copies and their expected results.
       Its verifier member gives the clock, window, recipient and trusted
       keys; each vector starts with an empty seen-set.
-
-
-
-
-
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 105]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *  vernot-bqe5-stream.json: BQE suite 0x05 (Section 9.8) wires from
       fixed seeds with the record each is judged against (algorithm,
@@ -5900,6 +6820,19 @@ Internet-Draft                   VERNOT                    December 2026
       signatures with M' written out (Section 8.4), N decode and BQE
       framing error precedence (Sections 7.1, 9.5), and the envelope
       wire alphabet (Section 6.3).
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 122]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    *  vernot-batch-stream.json (generator generate-batch-stream-
       vectors.mjs, deterministic signatures): a batch of five messages
@@ -5930,14 +6863,6 @@ Internet-Draft                   VERNOT                    December 2026
       blind stamp requests (Section 10.4.1).  The negative file has ten
       request cases (flipped mu, signature or key_id, another signer's
       key, an NQ version 1 wire, a wrong tag, a truncated request, a
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 106]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
       receipt for a different mu, a changed kept wire), nine salted
       value digest cases (re-serialization, flipped salt, changed value,
       upper-case or short salt, an integer above 2^53 - 1) and receipt
@@ -5957,6 +6882,13 @@ Internet-Draft                   VERNOT                    December 2026
    *  key_mode: direct (the signer public key is passed in, Section 8.2)
       or registry (resolved by key_id, Section 12; signer_status sets
       the record's status, and unknown means no record);
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 123]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    *  own_key_ids: the verifier's own signing key IDs, for NQ to;
 
@@ -5986,14 +6918,6 @@ Internet-Draft                   VERNOT                    December 2026
    accepts every valid NQ and BQE vector, returns the listed result for
    every vector in vernot-negative.json, and passes the X-Wing vectors.
    An implementation that offers the pre-hash formats also returns the
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 107]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    listed result for every vector in vernot-prehash.json; one that
    offers suite 0x05 or signed A2A streaming, for the matching part of
    vernot-bqe5-stream.json.  Decoded messages are compared with the
@@ -6004,6 +6928,23 @@ Internet-Draft                   VERNOT                    December 2026
    revision).  This document defines no certification, badge, mark or
    paid tier.  Hosted services such as attestation (Section 10.4) are
    products built on the protocol, not part of it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 124]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    Still to add before 1.0: BQE intermediate values (ss, k, kc, A, T)
    from derandomised encapsulation, so a second implementation can check
@@ -6042,14 +6983,6 @@ Internet-Draft                   VERNOT                    December 2026
     | prefixes   |                             | Required; 0x00 raw  |
     |            |                             | ID                  |
     +------------+-----------------------------+---------------------+
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 108]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
     | Metadata   | Section 5.3                 | Specification       |
     | keys       |                             | Required; each      |
     |            |                             | entry names its     |
@@ -6061,6 +6994,14 @@ Internet-Draft                   VERNOT                    December 2026
     |            |                             | codebook version    |
     +------------+-----------------------------+---------------------+
     | Version    | Section 5.5                 | Specification       |
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 125]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
     | bytes      |                             | Required            |
     +------------+-----------------------------+---------------------+
     | BQE suites | Section 5.6                 | Specification       |
@@ -6085,7 +7026,7 @@ Internet-Draft                   VERNOT                    December 2026
     | profiles   | (Section 10.4)              | Served              |
     +------------+-----------------------------+---------------------+
 
-                                 Table 29
+                                 Table 35
 
    The designated expert checks that a request does not redefine an
    existing value and, for version bytes and suites, that it comes with
@@ -6094,17 +7035,6 @@ Internet-Draft                   VERNOT                    December 2026
 20.2.  Media types
 
    IANA is asked to register two media types in the "application" tree:
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 109]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *  application/vernot+json: a VERNOT-J message (Section 6.1).
       Encoding: UTF-8 JSON, no parameters.  Security considerations:
@@ -6118,6 +7048,15 @@ Internet-Draft                   VERNOT                    December 2026
 
    Both: published specification, this document; applications, AI agent
    messaging; contact and change controller, the document editor.
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 126]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
 20.3.  Names outside IANA
 
@@ -6155,18 +7094,25 @@ Internet-Draft                   VERNOT                    December 2026
    [FIPS204]  NIST, "Module-Lattice-Based Digital Signature Standard",
               FIPS 204, 2024, <https://doi.org/10.6028/NIST.FIPS.204>.
 
-
-
-Nowlan                    Expires 16 June 2027                [Page 110]
-
-Internet-Draft                   VERNOT                    December 2026
-
+   [FIPS205]  NIST, "Stateless Hash-Based Digital Signature Standard",
+              FIPS 205, 2024, <https://doi.org/10.6028/NIST.FIPS.205>.
 
    [JOSE-MLDSA]
               Prorock, M. and O. Steele, "ML-DSA for JSON Object Signing
               and Encryption (JOSE) and CBOR Object Signing and
               Encryption (COSE)", RFC 9964, May 2026,
               <https://www.rfc-editor.org/info/rfc9964>.
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 127]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    [MCP]      Model Context Protocol, "Model Context Protocol
               Specification, revision 2026-07-28", 28 July 2026,
@@ -6209,19 +7155,20 @@ Internet-Draft                   VERNOT                    December 2026
               Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
               2015, <https://www.rfc-editor.org/rfc/rfc7515>.
 
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 111]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    [RFC8032]  Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital
               Signature Algorithm (EdDSA)", RFC 8032,
               DOI 10.17487/RFC8032, January 2017,
               <https://www.rfc-editor.org/rfc/rfc8032>.
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 128]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
               Writing an IANA Considerations Section in RFCs", BCP 26,
@@ -6267,17 +7214,17 @@ Internet-Draft                   VERNOT                    December 2026
               11, 23 September 2026, <https://datatracker.ietf.org/doc/
               draft-connolly-cfrg-xwing-kem/11/>.
 
-
-
-Nowlan                    Expires 16 June 2027                [Page 112]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
 21.2.  Informative References
 
    [OTS]      OpenTimestamps, "OpenTimestamps", 2016,
               <https://opentimestamps.org/>.
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 129]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    [REKOR]    Sigstore, "Rekor transparency log", 2026,
               <https://docs.sigstore.dev/logging/overview/>.
@@ -6325,7 +7272,12 @@ Appendix A.  Worked example: NQ version 2
 
 
 
-Nowlan                    Expires 16 June 2027                [Page 113]
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 130]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -6381,7 +7333,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                [Page 114]
+Nowlan                    Expires 24 June 2027                [Page 131]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -6437,7 +7389,7 @@ Internet-Draft                   VERNOT                    December 2026
 
 
 
-Nowlan                    Expires 16 June 2027                [Page 115]
+Nowlan                    Expires 24 June 2027                [Page 132]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -6478,9 +7430,10 @@ Appendix B.  Document history
    This is the third Internet-Draft. -00 was posted on 10 December 2026;
    -01 was posted on 13 December 2026.
 
-   Changes from draft -01 (review by Laurent Lemonnier on the SCITT
-   list, 13 December 2026).  Text only; wire formats, error codes and
-   the reference implementations are unchanged:
+   Changes from draft -01.  Wire formats and existing error codes are
+   unchanged.  The first four items below answer a review by Laurent
+   Lemonnier on the SCITT list (13 December 2026); the comparison in
+   Section 1.1 answers questions from Paul Wouters on the DISPATCH list.
 
    *  Blind attestation (Section 10.4.1): states the exact bytes that
       message_sha256 covers (SHA-256 of the 64-byte mu), what mu commits
@@ -6492,8 +7445,7 @@ Appendix B.  Document history
 
 
 
-
-Nowlan                    Expires 16 June 2027                [Page 116]
+Nowlan                    Expires 24 June 2027                [Page 133]
 
 Internet-Draft                   VERNOT                    December 2026
 
@@ -6510,8 +7462,34 @@ Internet-Draft                   VERNOT                    December 2026
    *  Timestamp anchors (Section 15.14): the two-hour detection claim is
       now conditional on a monitor being able to retrieve both
       checkpoints, and says that a checkpoint served to one client and
-      never anchored is not detected by this draft.  Section 17.3 lists
-      the missing checkpoint hand-off to a monitor.
+      never anchored is not detected by this draft unless the client
+      hands it to a monitor, which the reference implementation now
+      supports.
+
+   *  New Section 1.1: how this document relates to TLS, OAuth, COSE and
+      SCITT.
+
+   *  Signature with SLH-DSA-SHAKE-128f [FIPS205] as an optional NQ
+      version 7 (Section 8.9).
+
+   *  Attestations can carry a fingerprint of the stamp rules that were
+      applied, in vernot.policy_sha256 (Section 10.4).
+
+   *  Delegation grants: revocation before expiry (Section 12.8.1), the
+      once and budget caveats (Section 12.8.2) and optional use reports
+      (Section 12.8.3).
+
+   *  New Section 12.12: a receiver signs that it accepted or rejected
+      the exact message it got.
+
+   *  New Section 12.2.1: a key record can say where its secret key is
+      held, with the hardware maker's proof, and an attestation can
+      carry the result.  A registry logs each proof it checked, as a new
+      entry type in the feed log of Section 12.4; a feed client skips
+      entry types it does not know.
+
+   *  Human approvals (Section 12.10): the rule for approvals from
+      several people.
 
    Changes from draft -00:
 
@@ -6520,6 +7498,14 @@ Internet-Draft                   VERNOT                    December 2026
       96 CSPRNG bits (the SDKs use 128); counter, derived and 7-byte
       compact ids (Section 7.2) MUST NOT be stamped blind, and a client
       SHOULD refuse with blind_low_entropy_id.  Receivers still accept
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 134]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
       compact ids, so old receipts still verify.  Also stated: a blind
       stamp is not a blind signature (the log sees mu); mu is guessable
       when the message is, so a guessable message can be confirmed by
@@ -6543,16 +7529,6 @@ Internet-Draft                   VERNOT                    December 2026
    *  Test vectors (Section 19): vernot-blind-negative.json adds
       negative cases for blind requests, salted value digests and
       receipt key rotation.
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 117]
-
-Internet-Draft                   VERNOT                    December 2026
-
 
    *  Section 17: reference implementations 0.3.0.  Wire formats and
       error codes are unchanged from 0.2.0 and stay frozen (Section 18).
@@ -6578,6 +7554,14 @@ Internet-Draft                   VERNOT                    December 2026
    *  Fourteen points a reader building from this document alone had to
       guess are now stated, with vectors in vernot-gaps.json: X-Wing
       combiner order (15.1), error precedence (7.1, 9.5), NQ minimum
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 135]
+
+Internet-Draft                   VERNOT                    December 2026
+
+
       length (8.1), metadata key codes (5.3), padding (9.5), base64url
       only (6.3), composite formats (12.2), pinned keys (8.2), clock
       step back (11.2), require_signed and check_digest (13), archive
@@ -6602,14 +7586,6 @@ Internet-Draft                   VERNOT                    December 2026
 
    *  New error codes bad_digest and signature_required (Section 14).
 
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 118]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
    *  Reply signer check for MCP and A2A replies, with new codes
       wrong_signer and unavailable (fail closed when the replay store is
       down) (Sections 6.4, 6.5, 11.2, 14).
@@ -6630,6 +7606,17 @@ Internet-Draft                   VERNOT                    December 2026
    *  A2A messages and artifacts (new Section 6.5): bound fields, the
       placeholder part for BQE, and the urn:vernot:ext:sign:v1
       extension.
+
+
+
+
+
+
+
+Nowlan                    Expires 24 June 2027                [Page 136]
+
+Internet-Draft                   VERNOT                    December 2026
+
 
    *  Revocation distribution defined (Section 12.4): signed record,
       feed entry and checkpoint.  Carried BQE keys must equal the
@@ -6659,13 +7646,6 @@ Internet-Draft                   VERNOT                    December 2026
    attestation (Section 10.4); versioning (Section 18); IANA
    considerations (Section 20); security considerations extended.
 
-
-
-Nowlan                    Expires 16 June 2027                [Page 119]
-
-Internet-Draft                   VERNOT                    December 2026
-
-
 Author's Address
 
    John Nowlan (editor)
@@ -6689,32 +7669,4 @@ Author's Address
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Nowlan                    Expires 16 June 2027                [Page 120]
+Nowlan                    Expires 24 June 2027                [Page 137]

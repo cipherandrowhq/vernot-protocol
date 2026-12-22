@@ -2,6 +2,7 @@
 // Facts follow kit/vernot-py/vernot/langchain.py, kit/vernot-py/examples/frameworks/langchain_agent.py (run on vernot 0.4.0 and 0.5.0, scripted model, trail ok)
 // and the existing LangGraph post. The Cloud stamping path is not yet run against the live service.
 import { SITE, CTA } from "./site.mjs";
+import { langchainVernotPage } from "./langchain-vernot.mjs";
 
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 
@@ -27,7 +28,7 @@ stamper = Stamper(url, key, signer_public_key=me.public_key, mode="background")
 
 handler = VernotCallbackHandler(Vernot(me, [public_record(me)]), path="trail.jsonl", stamper=stamper)`;
 
-export const langchainPage = {
+const currentPage = {
   path: "langchain.html", side: true,
   title: "VERNOT for LangChain and LangGraph: signed tool calls, receipts with VERNOT Cloud",
   seoTitle: "Signed tool calls for LangChain and LangGraph agents | VERNOT",
@@ -60,3 +61,6 @@ ${pre(PY)}
 <p>Other frameworks: <a href="/integrations.html">Integrations</a>. <a href="/vercel-ai-sdk.html">Vercel AI SDK</a>.</p>
 <p class="next"><a href="/handoff-chains.html">Next: Signed handoff chains →</a></p>`,
 };
+
+// The langchain-vernot package page takes over this URL once the package is on PyPI.
+export const langchainPage = SITE.v070Langchain ? langchainVernotPage : currentPage;

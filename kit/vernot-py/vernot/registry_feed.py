@@ -14,6 +14,7 @@ import time
 from typing import Any, Callable, Optional
 
 from . import mldsa44
+from .custody_log import check_key_custody, parse_custody_log_entry
 from .jcs import jcs
 from .receipts import Checkpoint, _ms, leaf_hash, verify_checkpoint, verify_consistency, verify_inclusion
 from .verify import KeyRecord, from_b64url, sha256_hex
@@ -89,7 +90,9 @@ def verify_signed_record(sr: Any, registry_pk: bytes, expect_key_id: Optional[st
     if "codebook_version" in r and not (type(cv) is int and 1 <= cv <= 255):
         return None
     return KeyRecord(kid, pk, alg, r.get("agent_id", ""), r.get("owner", ""), r.get("registered_at", ""), r.get("expires_at"),
-                     r.get("revoked_at"), list(fm) if isinstance(fm, list) else None, r.get("compromised_since"))
+                     r.get("revoked_at"), list(fm) if isinstance(fm, list) else None, r.get("compromised_since"),
+                     # Informational: a shape this version does not know is ignored, never a refusal.
+                     r["vernot_custody"] if check_key_custody(r.get("vernot_custody")) else None)
 
 
 def _hex(h: Any) -> bytes:
@@ -110,6 +113,8 @@ class RevocationFeedClient:
         self._last: Optional[Checkpoint] = None
         self.revoked: dict[str, str] = {}
         self.compromised: dict[str, str] = {}
+        #: Checked custody proofs in the log: custody_sha256 to its first logged_at (custody_log.check_custody_in_feed).
+        self.custody: dict[str, str] = {}
 
     @property
     def size(self) -> int:
@@ -160,7 +165,10 @@ class RevocationFeedClient:
                 parsed.append(v)
         except ValueError:
             return False, "inconsistent"
-        for v in parsed:
+        for e, v in zip(entries, parsed):
+            c = parse_custody_log_entry(e["entry"])
+            if c is not None:
+                self.custody.setdefault(c["custody_sha256"], c["logged_at"])
             if not isinstance(v, dict) or v.get("type") != "revocation":
                 continue
             kid = v.get("key_id")

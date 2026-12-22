@@ -76,7 +76,7 @@
 .bk-bar .m{background:var(--ink);color:var(--bg)}
 .bk-main .bk-bar .h,.bk-main .bk-bar .m{flex-shrink:0;min-width:max-content}
 .bk-main [data-size]{direction:ltr;unicode-bidi:isolate}
-.bk-bar .s{background:var(--accent);color:#16110e;flex-grow:3}
+.bk-bar .s{background:var(--accent);color:light-dark(#fff,#16110e);flex-grow:3}
 .bk-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:18px}
 .bk-legend b{display:block;font:650 28px "Geist",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .bk-legend p{font-size:15px;color:var(--soft);margin-top:4px}
@@ -308,3 +308,5 @@ html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
 /* Delegation chain on the home page: the limit each grant sets, under the key that holds it. */
 .bk-deleg .bk-chain span{color:var(--soft);font-size:13px}
 .bk-main .bk-deleg{background:none}
+/* Long Russian and Ukrainian words fit a phone */
+@media (max-width:480px){h1:is(:lang(ru),:lang(uk)){font-size:clamp(27px,8.6vw,36px)}.h-copy h1:is(:lang(ru),:lang(uk)){font-size:clamp(26px,7.6vw,34px)}}

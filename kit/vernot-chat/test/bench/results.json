@@ -1,0 +1,37 @@
+{
+  "machine": {
+    "cpus": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "ramGB": 17,
+    "node": "v22.23.5"
+  },
+  "perCallMs": {
+    "withoutKit": 0.002,
+    "withKit": 9.31,
+    "overhead": 9.31,
+    "medianWithKit": 8.91,
+    "turnsPerSecond": 107.4
+  },
+  "concurrent50Ms": 509,
+  "rag100x4KB": {
+    "turnMs": 10.6,
+    "extraMsOverSmallTurn": 3.7,
+    "approxMBps": 110
+  },
+  "doc1MB": {
+    "turnMs": 11,
+    "extraMsOverSmallTurn": 4.4,
+    "approxMBps": 237
+  },
+  "rawSha256MBps": 382,
+  "conv500": {
+    "ok": true,
+    "records": 1001,
+    "buildMs": 4601,
+    "verifyMs": 1607,
+    "verifyRedactedMs": 1577,
+    "jsonKB": 4567,
+    "heapDeltaMB": 9.3
+  },
+  "rssMB": 164
+}

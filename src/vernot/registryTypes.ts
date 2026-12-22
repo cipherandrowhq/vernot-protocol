@@ -5,6 +5,7 @@
  * registry a self-hoster runs). Kept apart from registry.ts so the open kit carries no storage code.
  */
 import type { KeyAlgorithm } from "./registrationProof";
+import type { KeyCustody } from "./custody";
 
 export interface StoredKeyRecord {
   key_id: string;
@@ -31,6 +32,10 @@ export interface StoredKeyRecord {
   formats?: SignedFormat[];
   /** Highest codebook version (spec 5.4) the holder decodes. Absent means 1. */
   codebook_version?: number;
+  /** Where the key is held (spec 12.2, custody.ts). */
+  vernot_custody?: KeyCustody;
+  /** Where the public log holds the hash of a checked custody proof (custodyLog.ts). Not part of the signed record. */
+  custody_log_index?: number;
 }
 
 export const SIGNED_FORMATS = ["NQ", "NQ2", "NQ3", "NQ4", "BQE2", "BQE3", "BQE4", "BQE5", "SJ1", "NQ5", "NQ6"] as const;

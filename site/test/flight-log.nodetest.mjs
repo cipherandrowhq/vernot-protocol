@@ -28,7 +28,8 @@ test("no overclaiming words, structured data present, says what was and was not 
     assert.match(html, /application\/ld\+json/, f);
     assert.match(text, /John Nowlan/, f);
     assert.match(text, /tamper-evident/i, f);
-    assert.match(text, /PX4[^.]*(not tested|not run)|(Not tested|not tested)[^.]*PX4/, f);
+    assert.match(text, /ArduCopter and PX4[^.]*(simulat)/, f); // both were run in simulation, 22 Dec 2026
+    assert.match(text, /not tested[^.]*real (drone|aircraft|airframe)|not yet on a real airframe/i, f);
     for (const [, h] of html.matchAll(/href="([^"#:]*)(?:#[^"]*)?"/g)) {
       if (!/\.(html|md|txt|xml)$/.test(h)) continue;
       const base = new URL(dist + f, "file:///");

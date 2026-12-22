@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Co nowego w VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: pakiety dowodowe, przechowywanie kluczy, znaczniki czasu plików, wielu zatwierdzających",
+  "description": "VERNOT 0.7.0 dodaje pakiety dowodowe na wypadek sporów, przechowywanie kluczy sprawdzane z dowodami producentów sprzętu, znaczniki czasu plików bez konta i zatwierdzanie przez kilka osób. Nic, co zostało już podpisane, się nie zmienia.",
+  "summary": "Przekaż dowody prawnikowi, pokaż, gdzie jest klucz, samodzielnie oznacz plik datą i poproś o dwa zatwierdzenia.",
+  "tldr": "<p>Wersja 0.7.0 dotyczy tego, co dzieje się po podpisaniu wiadomości. Możesz przekazać dowody komuś, kto nigdy nie słyszał o VERNOT, pokazać, gdzie przechowywany jest klucz podpisu, oznaczyć datą dowolny plik za pomocą zewnętrznych usług i poprosić o więcej niż jedno zatwierdzenie. Żaden format się nie zmienił, więc wszystko podpisane wcześniejszą wersją nadal przechodzi weryfikację.</p>",
+  "body": "\n<h2>Pakiety dowodowe</h2>\n<p><code>vernot pack</code> zbiera potwierdzenia, zachowane przez Ciebie podpisane wiadomości, pliki, klucze i zewnętrzne znaczniki czasu w jednym zipie ze stroną tytułową napisaną prostym językiem. Druga strona upuszcza go na stronie Verify albo sprawdza offline. Możesz go też utworzyć w panelu VERNOT Cloud. Zobacz <a href=\"/proof-package.html\">pakiety dowodowe</a>.</p>\n\n<h2>Zaplanowane eksporty audytowe</h2>\n<p>W planie Enterprise każdy zakończony dzień, tydzień lub miesiąc potwierdzeń może trafiać prosto do bucketu lub pod adres, który kontroluje Twój audytor. Jedno polecenie sprawdza, czy dotarł każdy plik i czy każde potwierdzenie jest autentyczne. Zobacz <a href=\"/audit-exports.html\">eksporty audytowe</a>.</p>\n\n<h2>Przechowywanie kluczy</h2>\n<p>Zarejestrowany klucz może podawać, że znajduje się w KMS, HSM, bezpiecznym układzie telefonu lub TPM. Dla Android StrongBox, Apple App Attest i TPM 2.0 sprawdzamy dowód producenta. W pozostałych przypadkach wpis mówi, że to Twoje własne oświadczenie. Każdy sprawdzony dowód zostawia też wpis w publicznym logu, który nikogo nie wymienia i pokazuje, czy dane później się zmieniły. Zobacz <a href=\"/key-custody.html\">przechowywanie kluczy</a>.</p>\n\n<h2>Znaczniki czasu plików</h2>\n<p><code>vernot anchor</code> oznacza datą dowolny plik za pomocą publicznych urzędów znacznika czasu i Bitcoin. Tylko hash opuszcza Twój komputer i nie bierze w tym udziału żaden serwer VERNOT. Zobacz <a href=\"/file-timestamps.html\">znaczniki czasu plików</a>.</p>\n\n<h2>Wielu zatwierdzających</h2>\n<p>Działanie może wymagać zgody dwóch lub więcej różnych osób z grupy, którą wskażesz. Sprawdź to w kodzie albo pozwól bramie wstrzymać wywołanie. Zobacz <a href=\"/several-approvers.html\">wielu zatwierdzających</a>.</p>\n\n<h2>Więcej miejsc do podpisywania</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> podpisuje każdą odpowiedź modelu, oprócz wywołań narzędzi. Zobacz <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> wywołania modelu i narzędzi wykonywane bezpośrednio przez xAI API. Zobacz <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> każde wywołanie funkcji przez agenta głosowego i to, co zwróciło. Zobacz <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Roboty i drony:</b> nagranie mówi teraz, które wiadomości zostały utracone, albo że nie można tego stwierdzić. Zobacz <a href=\"/field-systems.html\">systemy terenowe</a>.</li>\n</ul>\n\n<h2>Poprawki, o których warto wiedzieć</h2>\n<ul>\n<li>Traile, sesje i zapisy zachowują teraz potwierdzenie, gdy stemplowanie działa w tle. Wcześniej zapis na zawsze pokazywał <code>pending</code>, choć stempel istniał.</li>\n<li><code>Stamper.submit()</code> dodaje stempel do kolejki i zwraca jego wynik.</li>\n<li><code>stamp: \"required\"</code> bez Stampera jest odrzucane przy tworzeniu traila.</li>\n<li>Python odczytuje i zapisuje nagłówek HTTP <code>Vernot-Receipt</code>, tak jak TypeScript.</li>\n</ul>\n\n<h2>Ograniczenia</h2>\n<ul>\n<li>Pakiet dowodowy i znacznik czasu pliku można utworzyć tylko w TypeScript. Python może sprawdzić oba.</li>\n<li>VERNOT nie osiągnął jeszcze wersji 1.0 i przeszedł wyłącznie przegląd wewnętrzny, bez zewnętrznego audytu.</li>\n</ul>",
+  "faq": [
+    [
+      "Czy muszę coś zmienić przy aktualizacji?",
+      "W jednym przypadku. Jeśli w trailu ustawiono stamp na \"required\" bez podania obiektu Stamper, trail nie wystartuje. Wcześniej narzędzie się uruchamiało i nic nie było stemplowane."
+    ],
+    [
+      "Które plany mają nowe funkcje?",
+      "Każdy plan ma pakiety dowodowe, odznakę przechowywania, znaczniki czasu plików i zatwierdzanie przez kilka osób. Znaczniki czasu plików nie wymagają żadnego konta. Zaplanowane eksporty audytowe są częścią Enterprise."
+    ],
+    [
+      "Czy agent może używać tego wszystkiego bez człowieka?",
+      "Tak, przez API, wiersz poleceń lub serwer MCP. Człowiek jest potrzebny, aby zaakceptować warunki, zapłacić i zatwierdzać."
+    ],
+    [
+      "Czy zmienił się format wiadomości?",
+      "Nie. Wiadomości, potwierdzenia i zatwierdzenia z wcześniejszych wersji są weryfikowane jak dotąd."
+    ]
+  ]
+}

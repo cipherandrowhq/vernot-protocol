@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Her sesli ajan görüşmesi için imzalı kayıt: Vapi, Retell, Deepgram ve ElevenLabs",
  "seoTitle": "Sesli ajanlar için imzalı kayıtlar: Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Sesli ajanınızın araçlarını sarın, her telefon görüşmesi için imzalı, hash zincirli bir iz alın: Vapi, Retell, Deepgram Voice Agent ve ElevenLabs Agents.",
@@ -21,7 +21,7 @@
   ],
   [
    "Bir çağrıyı engelleyebilir veya onaylayabilir mi?",
-   "Açık kitte hayır. Tek bir hook'u var: beforeTool; çağrı imzalandıktan sonra, araçtan önce çalışır. Kodunuz orada hata fırlatırsa araç çalışmaz ve hata sonuç olarak imzalanır. Bekletme ve onaylar ücretli gateway'in parçasıdır."
+   "Açık kitte hayır. Tek bir hook'u var: beforeTool; çağrı imzalandıktan sonra, araçtan önce çalışır. Kodunuz orada hata fırlatırsa araç çalışmaz ve hata sonuç olarak imzalanır. Bekletme ve onaylar gateway'in parçasıdır."
   ]
  ]
 }

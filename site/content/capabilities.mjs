@@ -39,7 +39,7 @@ const GATEWAY = [
 
 const CLOUD = [
   ["Receipts", "A neutral, timestamped receipt for each stamped message, with a link a partner can open.", "/receipts.html"],
-  ["Outside anchors and witnesses", "The receipt log is anchored hourly with outside timestamps (RFC 3161, Sigstore Rekor) and cosigned by outside witnesses.", post("receipt-log-anchored-hourly-outside-timestamps")],
+  ["Outside timestamps", "Every hour the receipt log is anchored with outside timestamp services (RFC 3161, Sigstore Rekor). No outside witness cosigns the log yet.", post("receipt-log-anchored-hourly-outside-timestamps")],
   ["Checkpoint watch", "Hand VERNOT Cloud the log checkpoints you received and it warns you if anyone was shown a different log.", post("catch-a-split-view-of-the-receipt-log-witness-and-monitor")],
   ["Verify without VERNOT Cloud", "The <code>vernot verify</code> command checks a receipt from saved files, even if the service is gone.", post("prove-ai-agent-action-to-partner-offline")],
   ["Audit pack", "One zip for a date range: a PDF summary, every receipt with its proofs, and a README on checking it offline.", post("ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence")],
@@ -62,7 +62,7 @@ export const capabilities = {
 ${table(PROTOCOL)}
 
 <h2>The gateway and agent controls</h2>
-<p>The gateway is open source. Holds, the firewall, undo, the flight recorder and per-agent tokens are part of agent controls, an add-on on VERNOT Cloud plans.</p>
+<p>The gateway is open source. Holds, the firewall, undo, the flight recorder and per-agent tokens are part of agent controls, which are closed source. The core controls come with every VERNOT Cloud plan.</p>
 ${table(GATEWAY)}
 
 <h2>VERNOT Cloud</h2>

@@ -4,7 +4,9 @@
  * timeout, 5xx, 429) the wire is queued and the call returns `pending` at once:
  * the signed message is already valid, only its receipt arrives later. Queued
  * stamps are retried with exponential backoff and jitter; `onReceipt` fires when
- * one lands. Refusals (4xx, cap reached) are never retried.
+ * one lands. Refusals (4xx, cap reached) are never retried, with one exception: a 401 for an API key
+ * that has already worked. The key may come back (a fault on our side, or a rotation), so the stamp is
+ * kept and retried, and onKeyRefused tells the app. A key that never worked is refused at once.
  *
  * Stamping has no replay window, so a late stamp is accepted. A retry of a wire
  * that did land returns the original receipt, billed once (server side dedupe).
@@ -94,6 +96,8 @@ export interface StamperConfig {
   mode?: "inline" | "background";
   /** Called once for each stamp that will never get a receipt: refused, cap reached or queue full. */
   onError?: (id: string, reason: string) => void;
+  /** Called once when the service starts refusing an API key while stamps are kept for it. Fires again only after the key has worked. */
+  onKeyRefused?: (reason: string) => void;
 }
 
 export interface StamperStats {
@@ -114,6 +118,11 @@ export function wireBytes(x: Uint8Array | string | AnyEnvelope | { wire: string 
   return Uint8Array.from(atob(t + "=".repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
 }
 
+/** Stamps and waits for the outcome, whatever the Stamper's mode: a background one goes through submit(). */
+export function stampAndWait(s: Stamper, signed: Uint8Array, opts: { blind?: boolean; signerPublicKey?: Uint8Array }): Promise<StampOutcome> {
+  return s.background ? s.submit(signed, opts) : s.stamp(signed, opts);
+}
+
 export function memoryStampStore(): StampQueueStore {
   let items: QueuedStamp[] = [];
   return { load: () => items.map((x) => ({ ...x })), save: (next) => { items = next.map((x) => ({ ...x })); } };
@@ -129,7 +138,7 @@ async function wireId(w: Uint8Array): Promise<string> {
 type Sent =
   | { kind: "ok"; receipt: unknown; stampsThisMonth?: number }
   | { kind: "retry"; reason: string }
-  | { kind: "refused"; reason: string; httpStatus: number; next?: string }
+  | { kind: "refused"; reason: string; httpStatus: number; next?: string; /** 401: the API key itself was refused. */ key?: true }
   | { kind: "cap"; message?: string };
 
 export class Stamper {
@@ -140,10 +149,16 @@ export class Stamper {
   private flushing: Promise<number> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wake: ReturnType<typeof setTimeout> | null = null;
+  private wakeAt = 0;
   private closed = false;
   private counts = { stamped: 0, dropped: 0 };
   private lastRunDown = false;
+  /** The service has accepted this API key since the Stamper was made. */
+  private keyWorked = false;
+  private keyRefusalTold = false;
   private storeLock: Promise<unknown> = Promise.resolve();
+  /** submit() calls waiting for their stamp's next attempt, by stamp id. */
+  private readonly waiting = new Map<string, Array<(o: StampOutcome) => void>>();
 
   constructor(cfg: StamperConfig) {
     this.cfg = { baseDelayMs: 2_000, maxDelayMs: 300_000, timeoutMs: 10_000, maxQueue: 10_000, ...cfg };
@@ -156,32 +171,56 @@ export class Stamper {
   get blindDefault(): boolean { return this.cfg.blind ?? true; }
 
   /**
-   * Stamps now, or queues and returns `pending` when the service is unreachable.
+   * Stamps now, or queues and returns `pending` when the service is unreachable. A queued stamp is
+   * retried on its own while the process runs; call `close()` before it exits.
    * `blind` overrides the configured default for this call; `signerPublicKey` the configured key.
    */
   async stamp(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: { blind?: boolean; signerPublicKey?: Uint8Array } = {}): Promise<StampOutcome> {
-    const signedWire = wireBytes(signed);
-    let wire = signedWire;
-    if (opts.blind ?? this.cfg.blind ?? true) {
-      const pk = opts.signerPublicKey ?? this.cfg.signerPublicKey;
-      if (!pk) throw new Error("stamp: blind stamps (the default) need signerPublicKey; pass blind: false to send the full wire");
-      wire = blindStampRequest(signedWire, pk);
-    }
-    const id = await wireId(wire);
-    if (this.cfg.mode === "background") {
-      if (this.closed) { this.drop(id, "stamper_closed"); return { status: "queue_full", id }; }
-      const out = await this.enqueue(id, wire, "queued", 0);
-      if (out.status === "queue_full") this.drop(id, "queue_full");
-      else this.kick(0);
-      return out;
-    }
+    const wire = this.bytesToSend(signed, opts), id = await wireId(wire);
+    if (this.background) return this.queue(id, wire);
     const r = await this.send(wire);
     if (r.kind === "ok") { this.counts.stamped++; return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth }; }
-    if (r.kind === "refused") { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
+    if (r.kind === "refused" && !(r.key && this.keyWorked)) { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
     if (r.kind === "cap") { this.drop(id, "monthly_cap_reached"); return { status: "cap_reached", message: r.message }; }
-    const out = await this.enqueue(id, wire, r.reason, this.delay(1));
+    if (r.kind === "refused") this.tellKeyRefused(r.reason);
+    const wait = this.delay(1);
+    const out = await this.enqueue(id, wire, r.reason, wait);
     if (out.status === "queue_full") this.drop(id, "queue_full");
+    else this.kick(wait);
     return out;
+  }
+
+  /** True when stamp() only queues and returns `pending` at once. */
+  get background(): boolean { return this.cfg.mode === "background"; }
+
+  /**
+   * As stamp(), but in background mode it resolves after the queued stamp's first attempt: `stamped` with its
+   * receipt, refused, or `pending` when the service cannot be reached (the queue keeps trying). The stamp is
+   * queued before the first network call, so close() still sends it.
+   */
+  async submit(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: { blind?: boolean; signerPublicKey?: Uint8Array } = {}): Promise<StampOutcome> {
+    if (!this.background) return this.stamp(signed, opts);
+    const wire = this.bytesToSend(signed, opts), id = await wireId(wire);
+    const down = this.lastRunDown;
+    let settled: Promise<StampOutcome> | undefined;
+    // Registered under the queue's lock, so the run that sends this stamp always finds the waiter.
+    const queued = await this.queue(id, wire, () => {
+      settled = new Promise((resolve) => { this.waiting.set(id, [...(this.waiting.get(id) ?? []), resolve]); });
+    });
+    // Not queued, or the service did not answer last time: do not make the caller wait out another timeout.
+    if (!settled) return queued;
+    if (down) this.settle(id, queued);
+    return settled;
+  }
+
+  private settle(id: string, outcome: StampOutcome): void {
+    const fns = this.waiting.get(id) ?? [];
+    this.waiting.delete(id);
+    for (const fn of fns) fn(outcome);
+  }
+
+  private settleAll(reason: string): void {
+    for (const id of [...this.waiting.keys()]) this.settle(id, { status: "pending", id, reason });
   }
 
   /** Receipts received, stamps dropped and stamps still queued. */
@@ -204,6 +243,7 @@ export class Stamper {
       await new Promise((r) => setTimeout(r, Math.min(this.cfg.baseDelayMs, Math.max(0, end - this.now()))));
       left = await this.flush({ force: true });
     }
+    this.settleAll("stamper_closed");
     return left;
   }
 
@@ -214,26 +254,58 @@ export class Stamper {
     return run;
   }
 
-  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number): Promise<StampOutcome> {
+  /** The wire, or its blind request (the default). */
+  private bytesToSend(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: { blind?: boolean; signerPublicKey?: Uint8Array }): Uint8Array {
+    const wire = wireBytes(signed);
+    if (!(opts.blind ?? this.cfg.blind ?? true)) return wire;
+    const pk = opts.signerPublicKey ?? this.cfg.signerPublicKey;
+    if (!pk) throw new Error("stamp: blind stamps (the default) need signerPublicKey; pass blind: false to send the full wire");
+    return blindStampRequest(wire, pk);
+  }
+
+  /** Background mode: queues and wakes the sender. */
+  private async queue(id: string, wire: Uint8Array, onQueued?: () => void): Promise<StampOutcome> {
+    if (this.closed) { this.drop(id, "stamper_closed"); return { status: "queue_full", id }; }
+    const out = await this.enqueue(id, wire, "queued", 0, onQueued);
+    if (out.status === "queue_full") this.drop(id, "queue_full");
+    else this.kick(this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0);
+    return out;
+  }
+
+  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number, onQueued?: () => void): Promise<StampOutcome> {
     return this.withStore(async () => {
       const items = await this.store.load();
-      if (items.some((x) => x.id === id)) return { status: "pending", id, reason };
+      if (items.some((x) => x.id === id)) { onQueued?.(); return { status: "pending", id, reason }; }
       if (items.length >= this.cfg.maxQueue) return { status: "queue_full", id };
       const t = this.now();
       items.push({ id, wire: b64(wire), queuedAt: t, attempts: wait === 0 ? 0 : 1, nextAttemptAt: t + wait, lastError: reason });
       await this.store.save(items);
+      onQueued?.();
       return { status: "pending", id, reason };
     });
   }
 
-  private drop(id: string, reason: string): void {
-    this.counts.dropped++;
-    this.cfg.onError?.(id, reason);
+  private tellKeyRefused(reason: string): void {
+    if (this.keyRefusalTold) return;
+    this.keyRefusalTold = true;
+    try { this.cfg.onKeyRefused?.(reason); } catch { /* the caller's error must not stop the queue */ }
   }
 
-  /** Background mode: runs a flush after `ms`, then again when the next queued stamp is due. */
+  private drop(id: string, reason: string): void {
+    this.counts.dropped++;
+    try { this.cfg.onError?.(id, reason); } catch { /* the caller's error must not stop the queue */ }
+  }
+
+  /** Runs a flush after `ms`, then again when the next queued stamp is due. A sooner time replaces a later one. */
   private kick(ms: number): void {
-    if (this.closed || this.wake) return;
+    if (this.closed) return;
+    const at = Date.now() + ms;
+    if (this.wake) {
+      // A timer more than a second overdue will never fire (a Worker request that ended), so it is replaced.
+      if (this.wakeAt <= at && this.wakeAt > Date.now() - 1_000) return;
+      clearTimeout(this.wake);
+    }
+    this.wakeAt = at;
     this.wake = setTimeout(() => {
       this.wake = null;
       void this.flush().then(async () => {
@@ -241,7 +313,7 @@ export class Stamper {
         // When the service was unreachable, wait before trying the stamps that run skipped.
         const floor = this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0;
         if (Number.isFinite(next)) this.kick(Math.max(floor, next - this.now()));
-      }).catch(() => {});
+      }).catch(() => this.kick(this.cfg.maxDelayMs)); // the store failed: try again later
     }, ms);
     (this.wake as { unref?: () => void }).unref?.();
   }
@@ -295,7 +367,9 @@ export class Stamper {
 
   /** Retries every due stamp once. Returns how many are still pending. Concurrent calls share one run. */
   flush(opts: { force?: boolean } = {}): Promise<number> {
-    this.flushing ??= this.runFlush(opts.force === true).finally(() => { this.flushing = null; });
+    this.flushing ??= this.runFlush(opts.force === true)
+      .catch((e) => { this.settleAll(`flush failed: ${(e as Error).message}`); throw e; })
+      .finally(() => { this.flushing = null; });
     return this.flushing;
   }
 
@@ -317,14 +391,37 @@ export class Stamper {
     let down = false;
     for (const it of items) {
       // After one unreachable answer in this run, push the rest back without calling again.
-      if (down || (!force && it.nextAttemptAt > this.now())) { keep.push(it); continue; }
+      if (down || (!force && it.nextAttemptAt > this.now())) {
+        keep.push(it);
+        this.settle(it.id, { status: "pending", id: it.id, reason: it.lastError });
+        continue;
+      }
       const r = await this.send(unb64(it.wire));
-      if (r.kind === "ok") { this.counts.stamped++; this.cfg.onReceipt?.(it.id, r.receipt); continue; }
-      if (r.kind === "refused") { this.cfg.onRejected?.(it.id, r.reason); this.drop(it.id, r.reason); continue; }
-      if (r.kind === "cap") { this.cfg.onRejected?.(it.id, "monthly_cap_reached"); this.drop(it.id, "monthly_cap_reached"); continue; }
-      const attempts = it.attempts + 1;
-      keep.push({ ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError: r.reason });
+      const again = (lastError: string) => {
+        const attempts = it.attempts + 1;
+        keep.push({ ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
+      };
+      if (r.kind === "ok") {
+        this.settle(it.id, { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth });
+        // The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
+        try { this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
+        this.counts.stamped++;
+        continue;
+      }
+      // Kept: the key worked before, or this stamp was already waiting out an earlier failure.
+      const keep401 = r.kind === "refused" && r.key === true && (this.keyWorked || it.attempts > 0);
+      if (keep401) this.tellKeyRefused(r.reason);
+      if ((r.kind === "refused" && !keep401) || r.kind === "cap") {
+        this.settle(it.id, r.kind === "cap" ? { status: "cap_reached", message: r.message }
+          : { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) });
+        const reason = r.kind === "cap" ? "monthly_cap_reached" : r.reason;
+        try { this.cfg.onRejected?.(it.id, reason); } catch { /* the caller's error must not stop the queue */ }
+        this.drop(it.id, reason);
+        continue;
+      }
+      again(r.reason);
       down = true;
+      this.settleAll(r.reason);
     }
     this.lastRunDown = down;
     // Stamps queued while this run was sending are kept too.
@@ -333,6 +430,9 @@ export class Stamper {
       const seen = new Set(items.map((x) => x.id));
       const added = now.filter((x) => !seen.has(x.id));
       await this.store.save([...keep, ...added]);
+      // The same bytes submitted again while this run was finishing them: they are in the log already.
+      const left = new Set([...keep, ...added].map((x) => x.id));
+      for (const id of [...this.waiting.keys()]) if (!left.has(id)) this.settle(id, { status: "pending", id, reason: "already_sent" });
       return keep.length + added.length;
     });
   }
@@ -387,6 +487,13 @@ export class Stamper {
   }
 
   private async send(wire: Uint8Array): Promise<Sent> {
+    const r = await this.sendOnce(wire);
+    // Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
+    if (r.kind === "ok" || r.kind === "cap" || (r.kind === "refused" && r.httpStatus === 422)) { this.keyWorked = true; this.keyRefusalTold = false; }
+    return r;
+  }
+
+  private async sendOnce(wire: Uint8Array): Promise<Sent> {
     const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey);
     let res: Response;
     try {
@@ -406,6 +513,6 @@ export class Stamper {
     if (res.status === 402) return { kind: "cap", message: body?.message as string | undefined };
     if (res.status === 429 || res.status >= 500) return { kind: "retry", reason: `http ${res.status}` };
     const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}`) as string;
-    return { kind: "refused", reason: String(reason), httpStatus: res.status, ...(typeof body?.next === "string" ? { next: body.next } : {}) };
+    return { kind: "refused", reason: String(reason), httpStatus: res.status, ...(res.status === 401 ? { key: true as const } : {}), ...(typeof body?.next === "string" ? { next: body.next } : {}) };
   }
 }

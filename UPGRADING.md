@@ -1,4 +1,34 @@
-# Upgrading from 0.2.x to 0.3.0
+# Upgrading from 0.6.x to 0.7.0
+
+0.7.0 changes no wire format, and receipts, keys, grants and approvals you already have still verify. Two things
+behave differently.
+
+## 1. `stamp: "required"` needs a Stamper
+
+A trail or wrapper made with `stamp: "required"` and no Stamper now throws when you make it (`TypeError` in
+TypeScript, `ValueError` in Python). Before, the tool ran and nothing was stamped, although you had asked for it.
+Pass a Stamper, or leave `stamp` out if a missing stamp is fine.
+
+```ts
+// before: ran, but stamped nothing
+new Trail(v, { stamp: "required" });
+// after
+new Trail(v, { stamp: "required", stamper });
+```
+
+With `stamp: "required"`, a Stamper in background mode now waits for each receipt instead of refusing every call.
+
+## 2. `vernot --help` exits 0
+
+It prints to standard output. It used to print to standard error and exit 2, so a script that expected 2 needs a change.
+
+The npm package now installs the `vernot` command itself: `npx -p @vernotprotocol/sdk vernot --help`. Name the
+package as shown. The plain name `vernot` on npm is not ours.
+
+From 0.3.x, 0.4.x or 0.5.x there is nothing more to change, unless you use the voice or Twilio kits: from 0.6.1
+their webhook handlers refuse a request they cannot verify.
+
+# Earlier: upgrading from 0.2.x to 0.3.0
 
 0.3.0 changes no wire format and no existing error code. Four calls now refuse input that 0.2.x
 accepted. Most code needs no change: if you sign with the SDKs' own ids (128 random bits) and keep

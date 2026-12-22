@@ -1,13 +1,14 @@
 // VERNOT Cloud for Startups: the launch post and a comparison of startup credit programs (19 Dec 2026).
 // Our facts follow src/vernot/portal/startups.ts and site/cipherandrow/content/startups.mjs. The amounts were
-// approved by John on 19 Dec 2026 (docs/launch/STARTUPS-PROGRAM.md).
+// approved on 19 Dec 2026; on 21 Dec 2026 the same totals became one grant given at once.
 // Other programs: read from their own pages and announcements on 19 Dec 2026 (links in the post). Where their
 // pages disagree with each other we say so instead of picking a number. Re-check before publishing.
 // Published only in previews, or in the launch build with STARTUPS=1 (posts.mjs).
 import { SITE } from "./site.mjs";
 
 const n = (x) => x.toLocaleString("en-US");
-const TIERS = [["Starter", 250_000, "Bootstrapped or pre-seed", 3_000], ["Seed", 1_000_000, "Seed, or raised up to $3M", 11_985], ["Growth", 3_000_000, "Series A, or raised up to $15M", 23_985]];
+// Total receipts granted at once, who it is for, list value over 12 months. No monthly limit.
+const TIERS = [["Starter", 3_000_000, "Bootstrapped or pre-seed", 3_000], ["Seed", 12_000_000, "Seed, or raised up to $3M", 11_985], ["Growth", 36_000_000, "Series A, or raised up to $15M", 23_985]];
 const page = `${SITE.cloud}/startups.html`;
 const apply = `<p><a href="${page}">Read the program page and terms</a>, or sign up free and open <b>Startups program</b> in the VERNOT Cloud dashboard to apply.</p>`;
 
@@ -15,15 +16,15 @@ export const STARTUP_POSTS = [
 {
   slug: "vernot-cloud-for-startups",
   title: "Introducing VERNOT Cloud for Startups: free receipts for a year",
-  seoTitle: "VERNOT Cloud for Startups: up to 3M free receipts a month for 12 months",
-  description: `Early stage teams building with AI agents can get up to ${n(TIERS[2][1])} free VERNOT Cloud receipts a month for 12 months. Who can apply, how the tiers work, and what we ask in return.`,
-  summary: "A startup program for teams building with AI agents: free receipts every month for a year, picked from your stage, in return for a badge on your website.",
+  seoTitle: "VERNOT Cloud for Startups: up to 36M free receipts, all at once",
+  description: `Early stage teams building with AI agents can get up to ${n(TIERS[2][1])} free VERNOT Cloud receipts, granted at once for 12 months. Who can apply, how the tiers work, and what we ask in return.`,
+  summary: "A startup program for teams building with AI agents: a grant of free receipts, given at once and good for a year, picked from your stage, in return for a badge on your website.",
   date: SITE.postDate,
-  tldr: `<p>VERNOT Cloud for Startups gives early stage teams ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts a month for 12 months. Your plan's 2,500 free receipts a month still apply, in addition to the grant. You apply from your dashboard with an account you already have, free or paid. A person reads every application and replies within 5 business days. In return you put a small "Backed by VERNOT Cloud for Startups" badge on your website.</p>`,
+  tldr: `<p>VERNOT Cloud for Startups gives early stage teams ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts, granted at once and good for 12 months, to use as fast or as slowly as you like. Your plan's 2,500 free receipts a month still apply, in addition to the grant. You apply from your dashboard with an account you already have, free or paid. A person reads every application and replies within 5 business days. In return you put a small "Backed by VERNOT Cloud for Startups" badge on your website.</p>`,
   faq: [
     ["Who can apply?", "Companies founded in the last 5 years that have raised $15M or less, have 50 people or fewer, and are live or launching within 6 months."],
     ["Do we need an account first?", "Yes. Sign up free, add a card by switching to pay as you go (no monthly fee), then apply from the Startups program page in the dashboard."],
-    ["Do unused receipts roll over?", "No. Each month's receipts are for that month, so a quiet month never shortens your year."],
+    ["Do unused receipts roll over?", "Yes: what you do not use stays in the grant. After 12 months what is left expires. There is no monthly limit, so you can use it all in one month if you need to."],
     ["What happens after 12 months?", "Your account carries on as it is, with the 2,500 free receipts every month that every account gets."],
   ],
   body: `
@@ -31,14 +32,15 @@ export const STARTUP_POSTS = [
 <p>The teams that need signed records most are often the smallest. A three person company selling an agent to a bank or a clinic gets asked the same question as a large vendor: can you prove what your agent did? VERNOT answers that with a signature on every message and a stamp from VERNOT Cloud that anyone can check later. We would rather those teams build the habit now than bolt it on after the first audit.</p>
 
 <h2>What you get</h2>
-<table><thead><tr><th>Tier</th><th>Free receipts a month</th><th>Who it is for</th><th>Worth over 12 months, at list price</th></tr></thead><tbody>
+<table><thead><tr><th>Tier</th><th>Free receipts, granted at once</th><th>Who it is for</th><th>Worth over 12 months, at list price</th></tr></thead><tbody>
 ${TIERS.map(([name, stamps, who, usd]) => `<tr><td>${name}</td><td>${n(stamps)}</td><td>${who}</td><td>up to $${n(usd)}</td></tr>`).join("")}
 </tbody></table>
-<p>The receipts go straight onto your account each month for 12 months. There are no codes to redeem. The program runs on pay as you go, which has no monthly fee: the free receipts come off your bill first, and anything past them bills at the normal rate, so a busy month never takes your agents offline. When the grant ends you are already on pay as you go, with nothing to switch.</p>
+<p>The whole grant goes onto your account at once and lasts 12 months. There are no codes to redeem. There is no monthly limit: use it as fast or as slowly as you like, and the normal rate limits still apply. What is left after 12 months expires. We email you at 75% and 90% used, and when it is all used. The program runs on pay as you go, which has no monthly fee: the free receipts come off your bill first, and anything past them bills at the normal rate, so a busy month never takes your agents offline. When the grant is used up or ends you are already on pay as you go, with nothing to switch.</p>
+<p><b>The first 10 startups set up with a founder.</b> John Nowlan or Louis Gendron joins a call and works through your first integration with your team. It is free, and it goes to the first 10 startups we accept.</p>
 
 <h2>How we pick a tier</h2>
 <p>Your stage and the money you have raised each point at a tier, and the higher one wins. A team of 16 or more moves up one. That is a starting point: a person reads every application and can adjust it.</p>
-<p>We chose the amounts by simulation. For each stage we modelled how many receipts a startup might need a year in, growing month by month, and picked the smallest amount that covers about three in four of them. For bootstrapped teams we went one step higher because the extra costs us very little. The model is in our repository, so we can rerun it once we have real numbers from the program.</p>
+<p>We chose the amounts by simulation, as monthly amounts first. For each stage we modelled how many receipts a startup might need a year in, growing month by month, and picked the smallest amount that covers about three in four of them. The program now gives the same totals as one grant (12 months of the monthly figure). For bootstrapped teams we went one step higher because the extra costs us very little. The model is in our repository, so we can rerun it once we have real numbers from the program.</p>
 
 <h2>What we ask</h2>
 <ul>
@@ -81,7 +83,7 @@ ${apply}`,
 <p><b>Why it is first:</b> compute, storage, databases and model hosting all draw on the same credits, so it pays for the widest part of an agent stack. <a href="https://aws.amazon.com/startups/credits/" rel="noopener">AWS Activate</a></p>
 
 <h2>2. VERNOT Cloud for Startups</h2>
-<p><b>What you get:</b> ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts a month for 12 months, picked from your stage, money raised and team size. Worth up to $${n(TIERS[2][3])} at list price for the largest tier. Every account also keeps the 2,500 free receipts a month everyone gets.</p>
+<p><b>What you get:</b> ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts granted at once for 12 months, picked from your stage, money raised and team size. Worth up to $${n(TIERS[2][3])} at list price for the largest tier. Every account also keeps the 2,500 free receipts a month everyone gets.</p>
 <p><b>Who qualifies:</b> founded in the last 5 years, $15M or less raised, 50 people or fewer, live or launching within 6 months. You apply from an account you already have.</p>
 <p><b>What it asks:</b> a "Backed by VERNOT Cloud for Startups" badge on your website within 30 days.</p>
 <p><b>Why it is here:</b> it pays for the part of an agent product that tends to come up in the first enterprise deal: proof of what your agents said and did, checkable without trusting you. <a href="${page}">Program page</a></p>
@@ -108,7 +110,7 @@ ${apply}`,
 <h2>At a glance</h2>
 <table><thead><tr><th>Program</th><th>How much</th><th>How long</th><th>In return</th></tr></thead><tbody>
 <tr><td>AWS Activate</td><td>$1,000 to $5,000 (Founders); up to $200,000 through a partner (Portfolio)</td><td>Not stated</td><td>Nothing beyond the terms</td></tr>
-<tr><td>VERNOT Cloud for Startups</td><td>${n(TIERS[0][1])} to ${n(TIERS[2][1])} receipts a month</td><td>12 months</td><td>Badge on your website, card on file</td></tr>
+<tr><td>VERNOT Cloud for Startups</td><td>${n(TIERS[0][1])} to ${n(TIERS[2][1])} receipts, granted at once</td><td>12 months</td><td>Badge on your website, card on file</td></tr>
 <tr><td>Cloudflare for Startups</td><td>$10,000; $100,000 and $350,000 through a partner</td><td>1 year or until used</td><td>Card on file; Cloudflare may use your name and logo</td></tr>
 <tr><td>Claude for Startups</td><td>Perks up to $45,000; up to $100K more via a partner VC</td><td>Not stated</td><td>Nothing beyond the terms</td></tr>
 <tr><td>ElevenLabs Startup Grants</td><td>33M characters</td><td>12 months</td><td>Nothing beyond the terms</td></tr>

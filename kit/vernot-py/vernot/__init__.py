@@ -23,8 +23,13 @@ from .grant_revocation import read_grant_status, registry_grant_status, revoke_g
 from .acceptance import ACCEPT_META_KEY, acceptance_message, check_acceptance, parse_acceptance
 from .tools import signed_tool
 from .wag import WAG_ATH_KEY, WagCheck, check_wag_caller, wag_token_hash
-from .approval import action_target, approval_hash, note_hash, parse_approval, sign_approval, verify_approval
+from .approval import action_target, approval_hash, check_approval_quorum, note_hash, parse_approval, sign_approval, verify_approval
+from .receipt_header import ReceiptPointer, format_receipt_header, parse_receipt_header, pointer_for
 from .provenance import MODEL_META_KEY, check_provenance, encode_provenance, model_provenance, parse_provenance, prompt_hash
+from .audit_check import verify_audit_exports, verify_audit_pack, verify_export_folder
+from .proof_package import read_proof_package, verify_proof_package
+from .custody_log import check_custody_in_feed, check_custody_log, custody_log_hash
+from .file_anchor import check_file_anchor, tsa_pin
 
 __all__ = [
     "stream_stamp_wires", "Ephemeral", "ephemeral_stamper", "STAMP_MANY_MAX", "StampManyOutcome",
@@ -41,7 +46,9 @@ __all__ = [
     "revoke_grant", "verify_grant_revocation", "read_grant_status", "registry_grant_status",
     "acceptance_message", "check_acceptance", "parse_acceptance", "ACCEPT_META_KEY",
     "signed_tool", "WAG_ATH_KEY", "WagCheck", "check_wag_caller", "wag_token_hash",
-    "sign_approval", "verify_approval", "parse_approval", "approval_hash", "action_target", "note_hash",
+    "sign_approval", "verify_approval", "check_approval_quorum", "parse_approval", "approval_hash", "action_target", "note_hash",
+    "ReceiptPointer", "format_receipt_header", "parse_receipt_header", "pointer_for",
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
+    "read_proof_package", "verify_proof_package", "verify_audit_pack", "verify_audit_exports", "verify_export_folder", "check_file_anchor", "tsa_pin", "check_custody_log", "check_custody_in_feed", "custody_log_hash",
 ]
-__version__ = "0.6.0"
+__version__ = "0.7.0"

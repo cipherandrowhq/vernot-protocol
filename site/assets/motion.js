@@ -59,4 +59,77 @@
     });
     b.addEventListener("pointerleave", () => { cancelAnimationFrame(raf); b.style.removeProperty("--mx"); b.style.removeProperty("--my"); });
   });
+
+  // Tabs and segmented switches: the highlight slides from the old tab to the new one and the new panel eases in.
+  // Works from the aria-selected / aria-pressed change itself, so every switcher on the site gets it without its own code.
+  // The first change on a list builds the glide from the tab's own computed look; reduced motion changes nothing.
+  const SW = '[role="tablist"], .bk-rate, .mx-seg';
+  const tabState = el => el.getAttribute("aria-selected") ?? el.getAttribute("aria-pressed");
+  const clear = c => !c || c === "transparent" || /^rgba?\(.*[ ,]0\)$/.test(c) || /^rgb\(.*\/ ?0\)$/.test(c);
+  const glides = new WeakMap();
+  const place = (g, tab, snap) => {
+    if (!tab.offsetParent) return;
+    if (snap) g.el.style.transition = "none";
+    const h = g.line ? g.line : tab.offsetHeight;
+    g.el.style.left = tab.offsetLeft + "px";
+    g.el.style.width = tab.offsetWidth + "px";
+    g.el.style.height = h + "px";
+    g.el.style.top = (g.line ? tab.offsetTop + tab.offsetHeight - h : tab.offsetTop) + "px";
+    if (snap) { g.el.offsetWidth; g.el.style.transition = ""; }
+  };
+  const look = (g, tab) => {
+    // Read the selected look with the tab's own transitions off, so a half-faded colour is never copied.
+    g.list.classList.add("tg-measure");
+    const cs = getComputedStyle(tab), s = g.el.style;
+    const bg = cs.backgroundColor, line = parseFloat(cs.borderBottomWidth) || 0, lc = cs.borderBottomColor;
+    let ok = true;
+    if (!clear(bg)) {
+      g.line = 0; s.background = bg; s.borderRadius = cs.borderRadius; s.boxShadow = cs.boxShadow;
+      s.border = (parseFloat(cs.borderTopWidth) ? `${cs.borderTopWidth} solid ${cs.borderTopColor}` : "0");
+    } else if (line && !clear(lc)) {
+      g.line = line; s.background = lc; s.borderRadius = "0"; s.boxShadow = "none"; s.border = "0";
+    } else ok = false;
+    g.list.classList.remove("tg-measure");
+    return ok;
+  };
+  const glide = (list, from, to) => {
+    let g = glides.get(list);
+    if (g === false) return;
+    if (!g) {
+      g = { list, line: 0, el: document.createElement("span") };
+      g.el.className = "tab-glide"; g.el.setAttribute("aria-hidden", "true");
+      if (getComputedStyle(list).position === "static") list.style.position = "relative";
+      list.prepend(g.el);
+      glides.set(list, g);
+      new ResizeObserver(() => { const t = list.querySelector('[aria-selected="true"],[aria-pressed="true"]'); if (t && list.classList.contains("tg-on")) place(g, t, true); }).observe(list);
+      if (!look(g, to)) { g.el.remove(); glides.set(list, false); return; }
+      place(g, from, true);
+    } else if (!look(g, to)) { return; }
+    list.classList.add("tg-on");
+    g.el.offsetWidth;
+    place(g, to);
+  };
+  const panelIn = tab => {
+    const p = tab.getAttribute("aria-controls") && document.getElementById(tab.getAttribute("aria-controls"));
+    if (!p || p.hidden) return;
+    p.classList.remove("tp-in"); p.offsetWidth; p.classList.add("tp-in");
+    p.addEventListener("animationend", () => p.classList.remove("tp-in"), { once: true });
+  };
+  new MutationObserver(recs => {
+    if (reduce.matches) return;
+    const by = new Map();
+    for (const r of recs) {
+      const el = r.target, list = el.closest(SW);
+      if (!list) continue;
+      const now = tabState(el), was = r.oldValue;
+      const rec = by.get(list) || {}; by.set(list, rec);
+      if (now === "true" && was !== "true") rec.to = el;
+      if (now === "false" && was === "true") rec.from = el;
+    }
+    for (const [list, { from, to }] of by) {
+      if (!to || !from || !list.offsetParent) continue;
+      glide(list, from, to);
+      panelIn(to);
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["aria-selected", "aria-pressed"] });
 })();

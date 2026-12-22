@@ -225,6 +225,7 @@ export async function runGrokToolCalls(v: Vernot | VernotConfig | Trail, src: un
 export class VernotGrokVoice {
   private seen = new Set<string>();
   private pending = 0;
+  private running = new Set<Promise<unknown>>();
   readonly trail: Trail;
   constructor(v: Vernot | VernotConfig | Trail, private readonly handlers: GrokHandlers, private readonly opts: GrokOptions = {}) {
     this.trail = trailOf(v, opts);
@@ -235,17 +236,31 @@ export class VernotGrokVoice {
       const call: GrokToolCall = { id: String(event.call_id), name: String(event.name ?? ""), arguments: String(event.arguments ?? "") };
       if (this.seen.has(call.id)) return [];
       this.seen.add(call.id);
-      let args: unknown, bad = false;
-      try { args = JSON.parse(call.arguments || "{}"); } catch { args = { input: call.arguments }; bad = true; }
-      await this.trail.call(call.id, call.name, args, { [GROK_CALL_ID_META_KEY]: call.id });
-      const { out } = await runOne(this.trail, call, args, bad, this.handlers, this.opts.beforeCall);
-      this.pending++;
-      return [{ type: "conversation.item.create", item: { type: "function_call_output", call_id: call.id, output: asText(out) } }];
+      const work = this.run(call);
+      this.running.add(work);
+      try { return await work; } finally { this.running.delete(work); }
     }
-    if (event?.type === "response.done" && this.pending > 0) {
-      this.pending = 0;
-      return [{ type: "response.create" }];
+    if (event?.type === "response.done") {
+      // Sockets do not wait for a handler, so this can arrive while a tool still runs: its output has to go out before the
+      // answer is asked for. The timer lets the caller send that output first.
+      if (this.running.size) {
+        await Promise.allSettled([...this.running]);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      if (this.pending > 0) {
+        this.pending = 0;
+        return [{ type: "response.create" }];
+      }
     }
     return [];
+  }
+
+  private async run(call: GrokToolCall): Promise<unknown[]> {
+    let args: unknown, bad = false;
+    try { args = JSON.parse(call.arguments || "{}"); } catch { args = { input: call.arguments }; bad = true; }
+    await this.trail.call(call.id, call.name, args, { [GROK_CALL_ID_META_KEY]: call.id });
+    const { out } = await runOne(this.trail, call, args, bad, this.handlers, this.opts.beforeCall);
+    this.pending++;
+    return [{ type: "conversation.item.create", item: { type: "function_call_output", call_id: call.id, output: asText(out) } }];
   }
 }

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { AGENT_KEY_PATHS, STAMP_PATHS, STAMP_MANY_PATH } from "../content/openapi.mjs";
+import { AGENT_KEY_PATHS, STAMP_PATHS, STAMP_MANY_PATH, PATHS_070, PROOF_INPUTS_PATH } from "../content/openapi.mjs";
 
 const dist = p => readFileSync(new URL(`../dist/${p}`, import.meta.url), "utf8");
 const spec = JSON.parse(dist("openapi.json"));
@@ -17,6 +17,7 @@ test("OpenAPI lists only open routes the worker rate limits", () => {
     if (p.startsWith("/api/vernot/public-keys/")) { assert.match(src, /PUBLIC_KEY_LOOKUP_PREFIX = "\/api\/vernot\/public-keys\/"/); continue; }
     if (STAMP_PATHS.includes(p)) { const legacy = p.replace(/^\/v1\//, "/api/vernot/"); assert.ok(src.includes(`path === "${legacy}"`), `${p} is not a worker route`); assert.match(readFileSync(new URL("../../../src/vernot/apiVersion.ts", import.meta.url), "utf8"), new RegExp(`"${p.split("/")[2]}"`), `${p} is not a public /v1 segment`); continue; }
     if (AGENT_KEY_PATHS.includes(p) || p.startsWith("/api/vernot/enterprise/") || p.startsWith("/api/vernot/sandbox/")) continue; // checked below
+    if (PATHS_070.includes(p)) { assert.ok(src.includes(p === PROOF_INPUTS_PATH ? `path === "${p}"` : "\\/custody-evidence$/.exec(path)"), `${p} is not a worker route`); continue; }
     if (p === STAMP_MANY_PATH) { assert.ok(src.includes(`path === "${p}"`), `${p} is not a worker route`); continue; }
     if (p === "/api/vernot/monitor/checkpoint") { assert.match(open, /MONITOR_SUBMIT_PATH/); assert.match(src, /MONITOR_SUBMIT_PATH = "\/api\/vernot\/monitor\/checkpoint"/); continue; }
     if (p === "/api/vernot/monitor/evidence") { assert.match(open, /MONITOR_EVIDENCE_PATH/); assert.match(src, /MONITOR_EVIDENCE_PATH = "\/api\/vernot\/monitor\/evidence"/); continue; }

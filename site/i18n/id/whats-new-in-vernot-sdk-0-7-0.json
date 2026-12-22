@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Yang baru di VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: paket bukti, penyimpanan kunci, stempel waktu file, beberapa pemberi persetujuan",
+  "description": "VERNOT 0.7.0 menambahkan paket bukti untuk sengketa, penyimpanan kunci yang diperiksa dengan bukti dari pembuat perangkat keras, stempel waktu file tanpa akun, dan persetujuan dari beberapa orang. Tidak ada yang berubah pada apa pun yang sudah ditandatangani.",
+  "summary": "Serahkan bukti kepada pengacara, tunjukkan di mana kunci disimpan, beri tanggal pada file sendiri, dan minta dua persetujuan.",
+  "tldr": "<p>0.7.0 adalah tentang apa yang terjadi setelah pesan ditandatangani. Anda dapat menyerahkan bukti kepada orang yang belum pernah mendengar VERNOT, menunjukkan di mana kunci penandatanganan disimpan, memberi tanggal pada file apa pun dengan layanan luar, dan meminta lebih dari satu persetujuan. Tidak ada format yang berubah, jadi semua yang ditandatangani dengan versi sebelumnya tetap dapat diverifikasi.</p>",
+  "body": "\n<h2>Paket bukti</h2>\n<p><code>vernot pack</code> mengumpulkan tanda terima, pesan bertanda tangan yang Anda simpan, file, kunci, dan stempel waktu dari luar ke dalam satu zip dengan halaman sampul berbahasa sederhana. Pihak lain menaruhnya di halaman Verify atau memeriksanya secara offline. Anda juga dapat membuatnya di dasbor VERNOT Cloud. Lihat <a href=\"/proof-package.html\">paket bukti</a>.</p>\n\n<h2>Ekspor audit terjadwal</h2>\n<p>Dengan Enterprise, setiap hari, minggu, atau bulan tanda terima yang sudah selesai dapat langsung dikirim ke bucket atau alamat yang dikendalikan auditor Anda. Satu perintah memeriksa bahwa setiap file sampai dan setiap tanda terima asli. Lihat <a href=\"/audit-exports.html\">ekspor audit</a>.</p>\n\n<h2>Penyimpanan kunci</h2>\n<p>Kunci terdaftar dapat menyatakan bahwa ia disimpan di KMS, HSM, chip aman ponsel, atau TPM. Untuk Android StrongBox, Apple App Attest, dan TPM 2.0, kami memeriksa bukti dari pembuatnya. Untuk yang lain, catatan menyebutkan bahwa itu pernyataan Anda sendiri. Setiap bukti yang diperiksa juga meninggalkan entri di log publik, yang tidak menyebut nama siapa pun dan menunjukkan jika catatan itu berubah kemudian. Lihat <a href=\"/key-custody.html\">penyimpanan kunci</a>.</p>\n\n<h2>Stempel waktu file</h2>\n<p><code>vernot anchor</code> memberi tanggal pada file apa pun dengan otoritas stempel waktu publik dan Bitcoin. Hanya hash yang keluar dari komputer Anda dan tidak ada server VERNOT yang terlibat. Lihat <a href=\"/file-timestamps.html\">stempel waktu file</a>.</p>\n\n<h2>Beberapa pemberi persetujuan</h2>\n<p>Sebuah tindakan dapat memerlukan persetujuan dua orang berbeda atau lebih dari kelompok yang Anda sebutkan. Periksa dalam kode, atau biarkan gateway menahan panggilan. Lihat <a href=\"/several-approvers.html\">beberapa pemberi persetujuan</a>.</p>\n\n<h2>Lebih banyak tempat untuk menandatangani</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> menandatangani setiap jawaban model, selain panggilan alat. Lihat <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> panggilan model dan alat yang dilakukan langsung dengan xAI API. Lihat <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> setiap panggilan fungsi oleh agen suara dan apa yang dikembalikannya. Lihat <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robot dan drone:</b> rekaman kini menyebutkan pesan mana yang hilang, atau bahwa ia tidak dapat memastikannya. Lihat <a href=\"/field-systems.html\">sistem lapangan</a>.</li>\n</ul>\n\n<h2>Perbaikan yang perlu diketahui</h2>\n<ul>\n<li>Trail, sesi, dan catatan kini menyimpan tanda terimanya saat pemberian stempel berjalan di latar belakang. Sebelumnya catatan selalu berisi <code>pending</code>, padahal stempelnya ada.</li>\n<li><code>Stamper.submit()</code> memasukkan stempel ke antrean dan memberi Anda hasilnya.</li>\n<li><code>stamp: \"required\"</code> tanpa Stamper ditolak saat trail dibuat.</li>\n<li>Python membaca dan menulis header HTTP <code>Vernot-Receipt</code>, sama seperti TypeScript.</li>\n</ul>\n\n<h2>Batasan</h2>\n<ul>\n<li>Membuat paket bukti atau stempel waktu file hanya bisa di TypeScript. Python dapat memeriksa keduanya.</li>\n<li>VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar.</li>\n</ul>",
+  "faq": [
+    [
+      "Apakah saya perlu mengubah sesuatu untuk memperbarui?",
+      "Dalam satu kasus. Jika Anda mengatur stamp ke \"required\" pada trail dan tidak memberinya Stamper, trail kini menolak untuk mulai. Sebelumnya alat tetap berjalan dan tidak ada yang diberi stempel."
+    ],
+    [
+      "Paket langganan mana yang memiliki fitur baru?",
+      "Setiap paket langganan memiliki paket bukti, lencana penyimpanan, stempel waktu file, dan persetujuan dari beberapa orang. Stempel waktu file tidak memerlukan akun sama sekali. Ekspor audit terjadwal adalah bagian dari Enterprise."
+    ],
+    [
+      "Dapatkah agen memakai semua ini tanpa manusia?",
+      "Ya, melalui API, baris perintah, atau server MCP. Manusia diperlukan untuk menerima ketentuan, membayar, dan memberi persetujuan."
+    ],
+    [
+      "Apakah format pesan berubah?",
+      "Tidak. Pesan, tanda terima, dan persetujuan dari versi sebelumnya diverifikasi seperti biasa."
+    ]
+  ]
+}

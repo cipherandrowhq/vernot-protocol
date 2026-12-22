@@ -1,5 +1,5 @@
 {
- "src": "a7f9f318ceb4",
+ "src": "6fe248dee345",
  "title": "Une trace signée de chaque appel de votre agent vocal : Vapi, Retell, Deepgram et ElevenLabs",
  "seoTitle": "Traces signées pour agents vocaux : Vapi, Retell, Deepgram, ElevenLabs | VERNOT",
  "description": "Enveloppez les outils de votre agent vocal : une trace signée et chaînée par appel. Pour Vapi, Retell, Deepgram et ElevenLabs.",
@@ -21,7 +21,7 @@
   ],
   [
    "Peut-il bloquer ou approuver un appel ?",
-   "Pas dans le kit ouvert. Il a un hook, beforeTool, qui s'exécute après la signature de l'appel et avant l'outil. Si votre code lève une erreur à cet endroit, l'outil ne s'exécute pas et l'erreur est signée comme résultat. Les mises en attente et les approbations font partie de la passerelle payante."
+   "Pas dans le kit ouvert. Il a un hook, beforeTool, qui s'exécute après la signature de l'appel et avant l'outil. Si votre code lève une erreur à cet endroit, l'outil ne s'exécute pas et l'erreur est signée comme résultat. Les mises en attente et les approbations font partie de la passerelle."
   ]
  ]
 }

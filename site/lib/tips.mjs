@@ -28,7 +28,8 @@ export const TIPS = {
 
 // Where the visible "Learn more" links go (faq.html anchors are the FAQ entry ids on cipherandrow.com).
 export const MORE = {
-  sandbox: "cloud:/faq.html#sandbox",
+  // The sandbox question leaves the FAQ once sign up is open.
+  sandbox: process.env.PORTAL_LINKS === "1" ? "cloud:/faq.html#is-it-live" : "cloud:/faq.html#sandbox",
   pilots: "cloud:/integration-review.html#pilots",
 };
 

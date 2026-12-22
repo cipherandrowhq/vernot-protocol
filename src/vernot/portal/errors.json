@@ -272,6 +272,30 @@
   "next": "Send a name up to 60 characters and, if you set one, an id of lowercase letters, digits and hyphens.",
   "retry": false
  },
+ "custody_not_available": {
+  "status": 400,
+  "title": "Key custody is not available yet",
+  "next": "Register the key without the custody member.",
+  "retry": false
+ },
+ "custody_invalid": {
+  "status": 400,
+  "title": "Key custody not accepted",
+  "next": "Read reason and message, then attest a new key on the device, or send class and kind without evidence to register it as not checked.",
+  "retry": false
+ },
+ "custody_unavailable": {
+  "status": 503,
+  "title": "Key custody could not be checked",
+  "next": "Send the same request again in a moment. Nothing was registered.",
+  "retry": true
+ },
+ "bad_selection": {
+  "status": 400,
+  "title": "Choice of receipts not accepted",
+  "next": "Send receipts as a list of receipt numbers such as [\"17\", \"s2/8\"], or from and to as dates.",
+  "retry": false
+ },
  "bad_limit": {
   "status": 400,
   "title": "Limit not accepted",

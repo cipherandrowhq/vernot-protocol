@@ -85,6 +85,8 @@
     "vernot-nq-v10"
   ],
   "service_contexts": [
+    "vernot-custody-log-v1",
+    "vernot-custody-v1",
     "vernot-grant-status-v1",
     "vernot-registry-v1",
     "vernot-xwing-pop-v1"

@@ -87,6 +87,90 @@ describe("Stamper mode background", () => {
   });
 });
 
+describe("Stamper submit() and trails on a background Stamper", () => {
+  it("resolves with the receipt, a refusal, or pending when the service is down", async () => {
+    const api = slowApi();
+    api.s.mode = "up";
+    const st = bg(api.f, { baseDelayMs: 2_000 });
+    expect(await st.submit(W(1))).toMatchObject({ status: "stamped", receipt: { bytes: 4 } });
+    api.s.mode = "refuse";
+    expect(await st.submit(W(2))).toMatchObject({ status: "rejected", reason: "bad_signature", httpStatus: 422 });
+    api.s.mode = "down";
+    const both = await Promise.all([st.submit(W(3)), st.submit(W(4))]);
+    expect(both.map((o) => o.status)).toEqual(["pending", "pending"]);
+    const calls = api.s.calls;
+    expect((await st.submit(W(5))).status).toBe("pending"); // known to be down: no wait for another timeout
+    expect(api.s.calls).toBe(calls);
+    api.s.mode = "up";
+    expect(await st.close({ timeoutMs: 1_000 })).toBe(0);
+    expect(await st.stats()).toEqual({ stamped: 4, dropped: 1, pending: 0 });
+    expect((await st.submit(W(6))).status).toBe("queue_full");
+  });
+
+  it("answers every caller that submits the same bytes, and a new stamp does not wait for an older retry", async () => {
+    const api = slowApi();
+    api.s.mode = "up";
+    const st = bg(api.f);
+    const same = await Promise.all([1, 1, 1].map((n) => st.submit(W(n))));
+    expect(same.every((o) => o.status === "stamped")).toBe(true);
+    expect(api.s.calls).toBe(1);
+    const store = memoryStampStore();
+    store.save([{ id: "00", wire: "EQ==", queuedAt: 0, attempts: 3, nextAttemptAt: Date.now() + 60_000, lastError: "http 503" }]);
+    const st2 = bg(api.f, { store });
+    expect((await st2.submit(W(2))).status).toBe("stamped");
+    expect((await st2.submit(W(3))).status).toBe("stamped");
+  });
+
+  it("a store that fails rejects the caller instead of leaving it waiting", async () => {
+    const st = bg(slowApi().f, { store: { load: () => { throw new Error("disk full"); }, save: () => {} } });
+    await expect(st.submit(W(1))).rejects.toThrow("disk full");
+  });
+
+  it("trail records, session stamps and required stamps carry the receipt, not pending", async () => {
+    const id = await createIdentity();
+    const api = slowApi();
+    api.s.mode = "up";
+    for (const stamp of ["best_effort", "required", "ends"] as const) {
+      const t = new Trail({ identity: id, peers: [] }, { stamper: bg(api.f), stamp });
+      await t.call("k", "lookup", {});
+      await t.result("k", "ok");
+      await t.seal();
+      await t.flush();
+      expect(t.records.map((r) => r.stamp?.status)).toEqual(["stamped", stamp === "ends" ? undefined : "stamped", "stamped"]);
+      expect(t.records[0].stamp?.receipt).toBeTruthy();
+    }
+    const s = new SessionStamper(vernot({ identity: id, peers: [] }), { stamper: bg(api.f) });
+    await s.start();
+    await s.end();
+    expect(await s.flush()).toMatchObject({ startStamp: { status: "stamped" }, endStamp: { status: "stamped" } });
+  });
+
+  it("a best effort trail puts each stamp in the queue at once, even while the service hangs", async () => {
+    const id = await createIdentity();
+    const api = slowApi();
+    const store = memoryStampStore();
+    const st = bg(api.f, { store });
+    const t = new Trail({ identity: id, peers: [] }, { stamper: st });
+    for (let i = 0; i < 3; i++) await t.call(`k${i}`, "lookup", { i });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await store.load()).length).toBe(3);
+    api.s.mode = "up";
+    for (const r of api.s.release.splice(0)) r();
+    await t.flush();
+    expect(t.records.map((r) => [r.seq, r.stamp?.status])).toEqual([[0, "stamped"], [1, "stamped"], [2, "stamped"]]);
+  });
+
+  it("required fails closed: no Stamper is refused, and a service that is down stops the call", async () => {
+    const id = await createIdentity();
+    expect(() => new Trail({ identity: id, peers: [] }, { stamp: "required" })).toThrow(/needs a stamper/);
+    const api = slowApi();
+    api.s.mode = "down";
+    const t = new Trail({ identity: id, peers: [] }, { stamper: bg(api.f), stamp: "required" });
+    await expect(t.call("k", "pay", {})).rejects.toThrow();
+    expect(t.records[0].stamp?.status).toBe("pending");
+  });
+});
+
 async function receiptSetup(id: Awaited<ReturnType<typeof createIdentity>>) {
   const [attester, logKey] = await Promise.all([generateMLDSA44KeyPair(), generateMLDSA44KeyPair()]);
   const signers = new StaticKeyResolver([publicRecord(id, "agent", "owner")]);

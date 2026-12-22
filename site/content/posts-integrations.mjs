@@ -62,7 +62,7 @@ export const INTEGRATION_POSTS = [
     ["Which voice platforms does it support?", "Vapi, Retell, Deepgram Voice Agent and ElevenLabs Agents. Each has a small handler that reads the platform's own tool-call message, runs your tool and returns the reply in the shape the platform expects."],
     ["Does it store the phone number or what was said?", "No. Signed messages hold salted digests of arguments and results. The caller label is an HMAC keyed with a secret you hold, and the number is never signed or stored. A shareable copy has no values and no salts and still verifies."],
     ["Has it been tested on real calls?", "Not yet. It is tested against each platform's documented message shapes. The ElevenLabs docs do not say what id a webhook tool sends, so you add one yourself."],
-    ["Can it block or approve a call?", "Not in the open kit. It has one hook, beforeTool, which runs after the call is signed and before the tool. If your code throws there, the tool does not run and the error is signed as the result. Holds and approvals are part of the paid gateway."],
+    ["Can it block or approve a call?", "Not in the open kit. It has one hook, beforeTool, which runs after the call is signed and before the tool. If your code throws there, the tool does not run and the error is signed as the result. Holds and approvals are part of the gateway with agent controls."],
   ],
   body: `
 <h2>One trail for each call</h2>

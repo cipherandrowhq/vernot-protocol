@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Noutăți în VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: pachete de dovezi, custodia cheilor, marcaje temporale pentru fișiere, mai mulți aprobatori",
+  "description": "VERNOT 0.7.0 aduce pachete de dovezi pentru litigii, custodia cheilor verificată cu dovezile producătorilor de hardware, marcaje temporale pentru fișiere fără cont și aprobări de la mai multe persoane. Nimic din ce este deja semnat nu se schimbă.",
+  "summary": "Predați dovezi unui avocat, arătați unde este păstrată o cheie, datați singuri un fișier și cereți două aprobări.",
+  "tldr": "<p>0.7.0 este despre ce se întâmplă după semnarea unui mesaj. Puteți preda dovezi cuiva care nu a auzit niciodată de VERNOT, puteți arăta unde este păstrată o cheie de semnare, data orice fișier cu servicii externe și cere mai mult de o aprobare. Niciun format nu s-a schimbat, așa că tot ce a fost semnat cu o versiune anterioară se verifică în continuare.</p>",
+  "body": "\n<h2>Pachete de dovezi</h2>\n<p><code>vernot pack</code> adună chitanțe, mesajele semnate pe care le-ați păstrat, fișiere, chei și marcaje temporale externe într-un singur zip cu o copertă în limbaj simplu. Cealaltă parte îl trage pe pagina Verify sau îl verifică offline. Puteți crea unul și în panoul VERNOT Cloud. Vedeți <a href=\"/proof-package.html\">pachete de dovezi</a>.</p>\n\n<h2>Exporturi de audit programate</h2>\n<p>Cu Enterprise, fiecare zi, săptămână sau lună încheiată de chitanțe poate merge direct într-un bucket sau la o adresă controlată de auditorul dvs. O singură comandă verifică dacă a ajuns fiecare fișier și dacă fiecare chitanță este autentică. Vedeți <a href=\"/audit-exports.html\">exporturi de audit</a>.</p>\n\n<h2>Custodia cheilor</h2>\n<p>O cheie înregistrată poate declara că este păstrată într-un KMS, un HSM, cipul securizat al unui telefon sau un TPM. Pentru Android StrongBox, Apple App Attest și TPM 2.0 verificăm dovada producătorului. Pentru restul, înregistrarea spune că este propria dvs. declarație. Fiecare dovadă verificată lasă și o intrare în jurnalul public, care nu numește pe nimeni și arată dacă datele se schimbă ulterior. Vedeți <a href=\"/key-custody.html\">custodia cheilor</a>.</p>\n\n<h2>Marcaje temporale pentru fișiere</h2>\n<p><code>vernot anchor</code> datează orice fișier cu autorități publice de marcare temporală și Bitcoin. Doar hash-ul părăsește computerul dvs. și niciun server VERNOT nu este implicat. Vedeți <a href=\"/file-timestamps.html\">marcaje temporale pentru fișiere</a>.</p>\n\n<h2>Mai mulți aprobatori</h2>\n<p>O acțiune poate cere acordul a două sau mai multe persoane diferite dintr-un grup pe care îl stabiliți. Verificați în cod sau lăsați gateway-ul să rețină apelul. Vedeți <a href=\"/several-approvers.html\">mai mulți aprobatori</a>.</p>\n\n<h2>Mai multe locuri în care puteți semna</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> semnează fiecare răspuns al modelului, pe lângă apelurile de instrumente. Vedeți <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> apeluri către model și instrumente făcute direct prin xAI API. Vedeți <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> fiecare apel de funcție făcut de un agent vocal și ce a returnat. Vedeți <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Roboți și drone:</b> o înregistrare spune acum ce mesaje s-au pierdut sau că nu poate ști. Vedeți <a href=\"/field-systems.html\">sisteme de teren</a>.</li>\n</ul>\n\n<h2>Corecții de știut</h2>\n<ul>\n<li>Trailurile, sesiunile și înregistrările își păstrează acum chitanța când ștampilarea rulează în fundal. Înainte, înregistrarea rămânea mereu pe <code>pending</code>, deși ștampila exista.</li>\n<li><code>Stamper.submit()</code> pune o ștampilă în coadă și vă dă rezultatul ei.</li>\n<li><code>stamp: \"required\"</code> fără un Stamper este refuzat la crearea trailului.</li>\n<li>Python citește și scrie antetul HTTP <code>Vernot-Receipt</code>, la fel ca TypeScript.</li>\n</ul>\n\n<h2>Limite</h2>\n<ul>\n<li>Crearea unui pachet de dovezi sau a unui marcaj temporal se face doar în TypeScript. Python le poate verifica pe ambele.</li>\n<li>VERNOT nu a ajuns încă la 1.0 și a avut doar revizuire internă, fără audit extern până acum.</li>\n</ul>",
+  "faq": [
+    [
+      "Trebuie să schimb ceva pentru actualizare?",
+      "Într-un singur caz. Dacă ați setat stamp la \"required\" pe un trail fără să îi dați un Stamper, trailul refuză acum să pornească. Înainte, instrumentul rula și nimic nu era ștampilat."
+    ],
+    [
+      "Ce planuri au funcțiile noi?",
+      "Toate planurile au pachete de dovezi, insigna de custodie, marcaje temporale pentru fișiere și aprobări de la mai multe persoane. Marcajele temporale nu au nevoie de niciun cont. Exporturile de audit programate fac parte din Enterprise."
+    ],
+    [
+      "Poate un agent să folosească toate acestea fără un om?",
+      "Da, prin API, linia de comandă sau serverul MCP. Este nevoie de o persoană pentru a accepta termenii, a plăti și a fi aprobator."
+    ],
+    [
+      "S-a schimbat formatul mesajelor?",
+      "Nu. Mesajele, chitanțele și aprobările din versiunile anterioare se verifică la fel ca înainte."
+    ]
+  ]
+}

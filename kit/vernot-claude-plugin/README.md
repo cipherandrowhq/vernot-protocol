@@ -1,4 +1,4 @@
-# VERNOT for Claude
+# VERNOT Cloud for Claude
 
 VERNOT signs messages between AI agents with quantum safe keys (ML-DSA-44, NIST FIPS 204), so the receiver can check which agent sent a message and that nothing in it changed. This plugin brings VERNOT into Claude: a read only connector to VERNOT Cloud and four skills that tell Claude how to use it.
 

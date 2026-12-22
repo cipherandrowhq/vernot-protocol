@@ -1,0 +1,27 @@
+{
+  "src": "8dd898b480d5",
+  "title": "Nyheter i VERNOT 0.7.0",
+  "seoTitle": "VERNOT SDK 0.7.0: bevispaket, nyckelförvaring, tidsstämplar för filer, flera godkännare",
+  "description": "VERNOT 0.7.0 ger bevispaket för tvister, nyckelförvaring som kontrolleras mot hårdvarutillverkarnas bevis, tidsstämplar för filer utan konto och godkännanden från flera personer. Inget som redan är signerat ändras.",
+  "summary": "Lämna bevis till en jurist, visa var en nyckel förvaras, datera en fil själv och be om två godkännanden.",
+  "tldr": "<p>0.7.0 handlar om vad som händer efter att ett meddelande har signerats. Du kan lämna bevis till någon som aldrig har hört talas om VERNOT, visa var en signeringsnyckel förvaras, datera vilken fil som helst med externa tjänster och be om mer än ett godkännande. Inget format har ändrats, så allt som signerats med en tidigare version går fortfarande att verifiera.</p>",
+  "body": "\n<h2>Bevispaket</h2>\n<p><code>vernot pack</code> samlar kvitton, de signerade meddelanden du har sparat, filer, nycklar och externa tidsstämplar i en enda zip med ett försättsblad på klarspråk. Motparten släpper den på Verify-sidan eller kontrollerar den offline. Du kan också skapa ett i VERNOT Clouds dashboard. Se <a href=\"/proof-package.html\">bevispaket</a>.</p>\n\n<h2>Schemalagda revisionsexporter</h2>\n<p>Med Enterprise kan varje avslutad dag, vecka eller månad av kvitton gå direkt till en bucket eller adress som din revisor styr över. Ett kommando kontrollerar att varje fil kom fram och att varje kvitto är äkta. Se <a href=\"/audit-exports.html\">revisionsexporter</a>.</p>\n\n<h2>Nyckelförvaring</h2>\n<p>En registrerad nyckel kan ange att den förvaras i ett KMS, en HSM, en telefons säkra chip eller en TPM. För Android StrongBox, Apple App Attest och TPM 2.0 kontrollerar vi tillverkarens bevis. För övriga står det i posten att det är din egen uppgift. Varje kontrollerat bevis lämnar också en rad i den publika loggen, som inte namnger någon och visar om posten ändras senare. Se <a href=\"/key-custody.html\">nyckelförvaring</a>.</p>\n\n<h2>Tidsstämplar för filer</h2>\n<p><code>vernot anchor</code> daterar vilken fil som helst med publika tidsstämplingstjänster och Bitcoin. Bara hashen lämnar din dator och ingen VERNOT-server är inblandad. Se <a href=\"/file-timestamps.html\">tidsstämplar för filer</a>.</p>\n\n<h2>Flera godkännare</h2>\n<p>En åtgärd kan kräva ett ja från två eller fler olika personer ur en grupp som du anger. Kontrollera det i koden eller låt gatewayen hålla kvar anropet. Se <a href=\"/several-approvers.html\">flera godkännare</a>.</p>\n\n<h2>Fler platser att signera på</h2>\n<ul>\n<li><b>Vercel AI SDK:</b> <code>vernotModel</code> signerar varje svar från modellen, utöver verktygsanropen. Se <a href=\"/vercel-ai-sdk.html\">Vercel AI SDK</a>.</li>\n<li><b>Grok:</b> modell- och verktygsanrop som görs direkt med xAI API. Se <a href=\"/grok.html\">Grok</a>.</li>\n<li><b>OpenAI Realtime:</b> varje funktionsanrop som en röstagent gör, och vad det returnerade. Se <a href=\"/openai-realtime.html\">OpenAI Realtime</a>.</li>\n<li><b>Robotar och drönare:</b> en inspelning säger nu vilka meddelanden som gick förlorade, eller att den inte kan avgöra det. Se <a href=\"/field-systems.html\">fältsystem</a>.</li>\n</ul>\n\n<h2>Rättningar värda att känna till</h2>\n<ul>\n<li>Trails, sessioner och poster behåller nu sitt kvitto när stämplingen körs i bakgrunden. Tidigare stod det <code>pending</code> i posten för alltid, trots att stämpeln fanns.</li>\n<li><code>Stamper.submit()</code> köar en stämpel och ger dig resultatet.</li>\n<li><code>stamp: \"required\"</code> utan Stamper avvisas när trailen skapas.</li>\n<li>Python läser och skriver HTTP-headern <code>Vernot-Receipt</code>, precis som TypeScript.</li>\n</ul>\n\n<h2>Begränsningar</h2>\n<ul>\n<li>Att skapa ett bevispaket eller tidsstämpla en fil går bara i TypeScript. Python kan kontrollera båda.</li>\n<li>VERNOT har ännu inte nått 1.0 och har enbart genomgått intern granskning, ingen extern granskning ännu.</li>\n</ul>",
+  "faq": [
+    [
+      "Behöver jag ändra något för att uppgradera?",
+      "I ett fall. Om du satte stamp till \"required\" på en trail utan att ge den en Stamper vägrar trailen nu att starta. Tidigare kördes verktyget och inget stämplades."
+    ],
+    [
+      "Vilka planer har de nya funktionerna?",
+      "Alla planer har bevispaket, förvaringsmärket, tidsstämplar för filer och godkännanden från flera personer. Tidsstämplar för filer kräver inget konto alls. Schemalagda revisionsexporter ingår i Enterprise."
+    ],
+    [
+      "Kan en agent använda allt detta utan en människa?",
+      "Ja, via API, kommandoraden eller MCP-servern. Det behövs en person för att godta villkor, betala och vara godkännare."
+    ],
+    [
+      "Ändrades meddelandeformatet?",
+      "Nej. Meddelanden, kvitton och godkännanden från tidigare versioner verifieras som förut."
+    ]
+  ]
+}
