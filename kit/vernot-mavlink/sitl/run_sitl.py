@@ -56,7 +56,7 @@ def fetch(url: str, dest: str) -> None:
 def start_sitl(speedup: int, work: str) -> subprocess.Popen:
     exe, parm = os.path.join(CACHE, "arducopter"), os.path.join(CACHE, "copter.parm")
     fetch(SITL_URL, exe), fetch(PARM_URL, parm)
-    os.chmod(exe, 0o755)
+    os.chmod(exe, 0o700)
     p = subprocess.Popen([exe, "--model", "+", "--speedup", str(speedup), "--home", HOME, "--defaults", parm, "-I0"],
                          cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):

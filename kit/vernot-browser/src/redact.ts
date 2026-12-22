@@ -93,12 +93,14 @@ export function redactUrl(u: string, known: Iterable<string> = []): string {
     for (const k of [...url.searchParams.keys()]) {
       const v = url.searchParams.get(k) ?? "";
       if (SECRET_QUERY.test(k) || looksSecretValue(v)) url.searchParams.set(k, "[redacted]");
-      else if (/[?&#][^=&]*=|^[a-z][a-z0-9+.-]*:\/\//i.test(v)) url.searchParams.set(k, redactUrl(v, known));
+      else if (/[?&#][^=?&#]*=|^[a-z][a-z0-9+.-]*:\/\//i.test(v)) url.searchParams.set(k, redactUrl(v, known));
     }
     if (url.hash) url.hash = "#[redacted]";
     return cut(url.toString(), MAX_URL);
   } catch {
-    return cut(scrubText(s.replace(/\/\/[^/@\s]*@/, "//")), MAX_URL);
+    // A relative address (?next=/cb?token=...) does not parse, so its parameters are read here.
+    const q = s.replace(/([?&#])([^=?&#]*)=([^&#]*)/g, (m, d, k, v) => (SECRET_QUERY.test(k) || looksSecretValue(v) ? `${d}${k}=[redacted]` : m));
+    return cut(scrubText(q.replace(/\/\/[^/@\s]*@/, "//")), MAX_URL);
   }
 }
 

@@ -202,6 +202,17 @@ describe("secrets never land in the signed trail or the kept values", () => {
   ])("redactUrl hides the secret in %s", (u) => {
     expect(redactUrl(u)).not.toMatch(/SECRETVAL\d+|a1b2c3d4e5f6a7b8|sk-ant/);
   });
+  it("redactUrl stays fast on a huge crafted query", () => {
+    const u = "https://a.example/?q=" + encodeURIComponent("#".repeat(100_000)), t = performance.now();
+    redactUrl(u);
+    expect(performance.now() - t).toBeLessThan(2_000);
+  });
+  it.each(["/cb?token=SECRETVAL1", "/cb?a=1&token=SECRETVAL1", "/cb?x#token=SECRETVAL1", "/cb?x#y?token=SECRETVAL1", "cb?a&token=SECRETVAL1"])("redactUrl hides a token in a relative redirect %s", (next) => {
+    const out = redactUrl("https://a.example/login?next=" + encodeURIComponent(next));
+    expect(out).not.toContain("SECRETVAL1");
+    expect(redactUrl(next)).not.toContain("SECRETVAL1");
+    expect(decodeURIComponent(redactUrl("https://a.example/login?next=" + encodeURIComponent("/cb?page=2")))).toContain("/cb?page=2");
+  });
   it("a secret typed earlier is scrubbed from the agent's why and from error text", async () => {
     const { sp, f } = await mk({ attrs: { "#pw": { type: "password" } } });
     f.page.fill = async () => { throw new Error(`could not type ${PW} into #pw`); };
