@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vernot-evidence"
-version = "0.1.0"
-description = "Prove what your robot or self-driving vehicle sensed and decided: a signed, hash-chained, tamper-evident log of every sensor chunk and decision (MCAP, ROS 2). Post-quantum ML-DSA-44."
-keywords = ["robotics", "ros2", "mcap", "self-driving", "autonomous-vehicles", "sensor-data", "audit-trail", "tamper-evident", "post-quantum", "ml-dsa", "evidence"]
+version = "0.2.0"
+description = "Prove what your robot or self-driving vehicle sensed and decided: a signed, hash-chained, tamper-evident log of every sensor chunk and decision (MCAP, ROS 2, LeRobot, Isaac Lab, Viam, Formant, DJI Cloud API). Post-quantum ML-DSA-44."
+keywords = ["robotics", "ros2", "mcap", "lerobot", "isaac-lab", "viam", "formant", "dji", "self-driving", "autonomous-vehicles", "sensor-data", "audit-trail", "tamper-evident", "post-quantum", "ml-dsa", "evidence"]
 authors = [{ name = "Cipher & Row" }]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -24,6 +24,11 @@ dependencies = ["vernot>=0.6.0"]
 
 [project.optional-dependencies]
 mcap = ["mcap>=1.1"]
+dji = ["paho-mqtt>=2.0", "mcap>=1.1"]
+
+[project.scripts]
+vernot-lerobot = "vernot_evidence.lerobot:main"
+vernot-dji = "vernot_evidence.dji:main"
 
 [project.urls]
 Homepage = "https://vernot.dev/blog/signed-sensor-and-decision-evidence-robots-self-driving.html"

@@ -3,6 +3,24 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## vernot-evidence 0.2.0 (Python kit)
+
+A kit release on its own: the SDK stays at 0.7.0 and the evidence log format is unchanged.
+
+### Added
+
+- **Adapters for five robot platforms:** Hugging Face LeRobot (`vernot-lerobot`), NVIDIA Isaac Lab (`EvidenceEnv`), Viam
+  (`ViamRecorder` and a module), Formant (`attach`) and DJI's Cloud API (`vernot-dji`). How to add each and what it cannot
+  see is in `kit/vernot-evidence/PLATFORMS.md`. LeRobot, Isaac Lab and Viam were tested on their own software with
+  simulated robots, Formant's SDK with a stand-in agent, and DJI on the message samples in its documents. None has run on
+  a physical robot or drone.
+- `seal_files` and `check_files` sign any set of files into a log and compare them with it later.
+
+### Changed
+
+- `EvidenceMcapWriter.add_message` returns the reference of the sample it recorded, so a decision can name it.
+- `check_mcap` accepts an MCAP file cut short by a power cut when the log is `unfinished`. Everything signed must still be there.
+
 ## 0.7.0
 
 **Before you upgrade:** `stamp: "required"` on a trail without a Stamper is now refused when the trail is made (see
