@@ -51,4 +51,4 @@ __all__ = [
     "model_provenance", "encode_provenance", "parse_provenance", "check_provenance", "prompt_hash", "MODEL_META_KEY",
     "read_proof_package", "verify_proof_package", "verify_audit_pack", "verify_audit_exports", "verify_export_folder", "check_file_anchor", "tsa_pin", "check_custody_log", "check_custody_in_feed", "custody_log_hash",
 ]
-__version__ = "0.7.0"
+__version__ = "0.7.1"

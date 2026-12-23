@@ -3,6 +3,32 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.1
+
+**Upgrade if you use `vernot hooks cursor` or `vernot hooks claude-code`** (Python, 0.4.0 to 0.7.0) on a computer with a
+web proxy. No wire format or signed record changes.
+
+### Security
+
+- **Command hooks no longer go through a web proxy.** These two hooks pass what the agent did (commands, their output,
+  file edits) to the recorder on your own computer. If a proxy was set, by `HTTP_PROXY` or in the macOS or Windows
+  network settings, and `127.0.0.1` was not excluded, that data went to the proxy over plain HTTP, with
+  `VERNOT_HOOKS_TOKEN` if you set one, and was usually missing from the trail. They now always connect directly. If this
+  was you: upgrade, change that token, and treat anything secret in those commands or their output as seen by whoever
+  runs the proxy. Claude Code's HTTP hooks are set up in Claude Code itself and do not use this code.
+
+### Added
+
+- **`vernot stamp --register <agent name>`** (TypeScript and Python commands): adds the signing key to your
+  VERNOT Cloud account, then stamps. Before, a new key was refused with `key_unknown` and the command did not
+  say what to do. It now names the next step for every refusal.
+
+### Fixed
+
+- **A stamp whose answer is cut off is sent again** (TypeScript and Python). Before, TypeScript reported it as refused and
+  Python raised an error into the agent, so a stamp that was made could be billed without its receipt arriving. The
+  retry returns the same receipt and is not billed again.
+
 ## vernot-evidence 0.2.0 (Python kit)
 
 A kit release on its own: the SDK stays at 0.7.0 and the evidence log format is unchanged.

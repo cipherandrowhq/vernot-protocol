@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import os
 import random as _random
@@ -131,10 +132,13 @@ Post = Callable[[str, dict, bytes, float], "tuple[int, bytes]"]
 def _default_post(url: str, headers: dict, body: bytes, timeout: float) -> tuple[int, bytes]:
     req = urllib.request.Request(url, data=body, headers=with_user_agent(headers), method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.status, res.read()
-    except urllib.error.HTTPError as e:
-        return e.code, e.read()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                return res.status, res.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+    except http.client.HTTPException as e:  # the connection was lost halfway through the answer; not an OSError
+        raise ConnectionError(str(e) or type(e).__name__) from e
 
 
 class Stamper:
@@ -418,6 +422,8 @@ class Stamper:
         if status == 429 or status >= 500:
             items = [{"index": x["index"] + offset, "receipt": x.get("receipt")} for x in data.get("stamped_items") or []]
             return StampManyOutcome("unavailable", reason=f"http {status}", http_status=status, stamped=items)
+        if 200 <= status < 300 and not data:
+            return StampManyOutcome("unavailable", reason=f"http {status}, unreadable answer", http_status=status, stamped=[])
         failures = [{"index": x["index"] + offset, "code": x["code"]} for x in data.get("failures") or []]
         return StampManyOutcome("rejected", reason=str(data.get("reject_reason") or data.get("error") or f"http {status}"),
                                 http_status=status, failures=failures)
@@ -547,6 +553,9 @@ class Stamper:
             return "cap", body.get("message"), None
         if status == 429 or status >= 500:
             return "retry", f"http {status}", None
+        if 200 <= status < 300 and not body:
+            # A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.
+            return "retry", f"http {status}, unreadable answer", None
         self._last_next = str(body.get("next") or "")
         return "refused", str(body.get("reject_reason") or body.get("error") or f"http {status}"), status
 

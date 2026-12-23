@@ -2,7 +2,7 @@
 """vernot: check VERNOT receipts offline, from files you saved, and stamp files as one record.
 Only `vernot stamp` (to send the stamp) and `vernot snapshot pull` use the network; every verify command is offline.
 
-    vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
+    vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
     vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
     vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
     vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
@@ -46,7 +46,7 @@ from .stamp_policy import parse_rules
 from .offline_verify import Anchors, TrustError, WireIndex, format_line, load_anchors, load_trust, parse_max_age, verify_folder, verify_one
 
 USAGE = """usage:
-  vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
+  vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--policy <rules.json>] [--json]
@@ -68,6 +68,8 @@ class CliDeps:
     env: Optional[dict] = None
     #: stamper(api_url, api_key) makes the stamper. Default a Stamper sending blind stamps.
     stamper: Optional[Callable[[str, str], Any]] = None
+    #: register(api_url, api_key, identity, agent_id) for --register. Default register_agent_key.
+    register: Optional[Callable[..., dict]] = None
     #: fetch(url, headers) -> (status, body) for `snapshot pull`. Default urllib.
     fetch: Optional[Fetch] = None
 
@@ -80,13 +82,13 @@ def _default_fetch(url: str, headers: dict) -> "tuple[int, bytes]":
     except urllib.error.HTTPError as x:
         return x.code, x.read()
 
-_VALUE_FLAGS = {"trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "manifest-sha256", "anchor", "tsa-cert", "min-tsa", "ots-out"}
+_VALUE_FLAGS = {"register", "trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "manifest-sha256", "anchor", "tsa-cert", "min-tsa", "ots-out"}
 _REPEAT_FLAGS = {"require-witness", "signer"}
 _BOOL_FLAGS = {"json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing", "ignore-cover"}
 _RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "policy", "json", "require-anchor", "warn-missing-wires", "help"]
 # Options each command takes; any other is refused as unknown.
 _ALLOWED = {
-    "stamp": ["kind", "subject", "scope", "identity", "out", "no-stamp", "help"],
+    "stamp": ["kind", "subject", "scope", "identity", "out", "register", "no-stamp", "help"],
     "record": ["files", "trust", "require-stamped", "allow-missing", "json", "help"],
     "receipt": _RECEIPT_FLAGS,
     "dir": _RECEIPT_FLAGS,
@@ -349,7 +351,7 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
     from .record import hash_file, infer_kind, resolve_scope, stamp_record
     from .sdk import Vernot
     if not files:
-        e("usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]")
+        e("usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]")
         return 2
     kind = flags["kind"] if isinstance(flags.get("kind"), str) else None
     if kind is not None and kind not in _KINDS:
@@ -364,8 +366,13 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
             e(str(x))
             return 2
     no_stamp = flags.get("no-stamp") is True
+    register_as = flags["register"] if isinstance(flags.get("register"), str) else None
+    if no_stamp and register_as is not None:
+        e("--register is for stamping; leave out --no-stamp")
+        return 2
     env = deps.env if deps.env is not None else os.environ
     api_key = env.get("VERNOT_API_KEY")
+    api_url = env.get("VERNOT_API_URL") or DEFAULT_API_URL
     if not no_stamp and not api_key:
         e("set VERNOT_API_KEY to stamp, or pass --no-stamp to sign without stamping")
         return 2
@@ -392,11 +399,23 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
     except Exception as x:
         e(f"cannot load the signing key: {x}")
         return 2
+    if register_as is not None:
+        from .stamp import register_agent_key
+        try:
+            r = (deps.register or register_agent_key)(api_url, api_key, identity, register_as)
+        except Exception as x:
+            e(f"could not register the signing key: {x}; nothing was signed or stamped")
+            return 1
+        if r["status"] == "failed":
+            e(f"could not register the signing key ({r.get('error')}); nothing was signed or stamped.{' ' + r['next'] if r.get('next') else ''}")
+            return 1
+        if r["status"] == "registered":
+            o(f"registered key {identity.key_id} as {register_as}")
     stamper = None
     if not no_stamp:
         from .stamp import Stamper
         make = deps.stamper or (lambda url, key: Stamper(url, key, blind=True))
-        stamper = make(env.get("VERNOT_API_URL") or DEFAULT_API_URL, api_key)  # type: ignore[arg-type]
+        stamper = make(api_url, api_key)  # type: ignore[arg-type]
     try:
         res = stamp_record(Vernot(identity, []), items, scope=scope, stamper=stamper,
                            subject=flags["subject"] if isinstance(flags.get("subject"), str) else None)  # type: ignore[arg-type]
@@ -431,6 +450,10 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
         return 0
     why = f", {st.reason}" if st.reason else ""
     e(f"signed {what} but not stamped ({st.status}{why}); the bundle is saved at {out_path} with no receipt")
+    if st.reason == "key_unknown":
+        e(f"VERNOT Cloud stamps only keys your account registered. Delete {out_path}, then run the same command with --register and a name for this key, for example --register my-agent. The API key needs the keys scope.")
+    elif getattr(st, "next", None):
+        e(st.next)
     return 1
 
 

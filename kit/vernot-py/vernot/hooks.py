@@ -236,6 +236,13 @@ def _forward(port: int, path: str, data: bytes) -> urllib.request.Request:
     return urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers=headers)
 
 
+def _post(port: int, path: str, data: bytes) -> bytes:
+    """Straight to the daemon: a proxy (HTTP_PROXY or the system's settings) must never see what a tool did."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(_forward(port, path, data), timeout=2) as resp:
+        return resp.read()
+
+
 def main(argv: list[str]) -> int:
     from .identity_file import load_or_create_identity
     cmd = argv[0] if argv else ""
@@ -257,7 +264,7 @@ def main(argv: list[str]) -> int:
         # Command hook form: forwards the event, and TRACEPARENT when this process has one. Never blocks.
         data = sys.stdin.buffer.read()
         try:
-            urllib.request.urlopen(_forward(port, "/claude-code", data), timeout=2).read()
+            _post(port, "/claude-code", data)
         except Exception:
             pass
         return 0
@@ -268,7 +275,7 @@ def main(argv: list[str]) -> int:
         except Exception:
             ev = ""
         try:
-            out = urllib.request.urlopen(_forward(port, "/cursor", data), timeout=2).read().decode()
+            out = _post(port, "/cursor", data).decode()
         except Exception:
             out = "{}"
         if ev.startswith("before"):
