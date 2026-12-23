@@ -28,7 +28,7 @@ D, PORT = tempfile.mkdtemp(), 18083
 MODULE = D + "/vernot.sh"
 with open(MODULE, "w") as f:
     f.write(f'#!/bin/sh\ncd {D} && PYTHONPATH="{os.environ.get("PYTHONPATH", "")}" exec {sys.executable} -m vernot_evidence.viam "$@"\n')
-os.chmod(MODULE, 0o755)
+os.chmod(MODULE, 0o700)
 capture = [{"type": "data_manager", "attributes": {"capture_methods": [{"method": "Readings", "capture_frequency_hz": 10}]}}]
 fake = [{"name": n, "api": f"rdk:component:{k}", "model": "rdk:builtin:fake", "attributes": x} for n, k, x in
         (("s1", "sensor", {}), ("base", "base", {}), ("board", "board", {}), ("arm", "arm", {"arm-model": "ur5e"}))]

@@ -1,6 +1,7 @@
 """vernot-dji's listener on a real Mosquitto broker. With --docs, also every message sample in DJI's Cloud API documents
 (git clone https://github.com/dji-sdk/Cloud-API-Doc; not copied here)."""
 import glob
+import getpass
 import json
 import os
 import re
@@ -21,9 +22,8 @@ NO_SEQ = {"dji:messages": "no_sequence_numbers"}
 
 def broker(port, *lines):
     d = tempfile.mkdtemp()
-    os.chmod(d, 0o755)
     with open(d + "/c", "w") as f:
-        f.write("\n".join([f"listener {port} 127.0.0.1", *(lines or ["allow_anonymous true"])]) + "\n")
+        f.write("\n".join([f"user {getpass.getuser()}", f"listener {port} 127.0.0.1", *(lines or ["allow_anonymous true"])]) + "\n")
     start = lambda: (subprocess.Popen(["mosquitto", "-c", d + "/c"], stderr=subprocess.DEVNULL), time.sleep(0.5))[0]  # noqa: E731
     return start(), start
 
@@ -106,7 +106,6 @@ def refused(port):
 
 def silent(port):
     d = tempfile.mkdtemp()
-    os.chmod(d, 0o755)
     with open(d + "/acl", "w") as f:
         f.write("topic read other/#\n")
     p, _ = broker(port, "allow_anonymous true", f"acl_file {d}/acl")
