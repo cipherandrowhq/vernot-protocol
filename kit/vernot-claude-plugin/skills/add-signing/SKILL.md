@@ -9,8 +9,8 @@ VERNOT signs agent messages with ML-DSA-44 (NIST FIPS 204) so the receiver can c
 
 1. Read https://vernot.dev/llms.txt and https://vernot.dev/quickstart.md first. The API is newer than your training, so follow those pages, not memory.
 2. Pick the SDK from the project and show the install command for the user to approve before running it:
-   - TypeScript or JavaScript (Node 20.19 or later): `npm install @vernotprotocol/sdk@0.7.0`
-   - Python 3.10 or later: `pip install vernot==0.7.0`
+   - TypeScript or JavaScript (Node 20.19 or later): `npm install @vernotprotocol/sdk@0.7.1`
+   - Python 3.10 or later: `pip install vernot==0.7.1`
 3. Put new code in new files. Load the agent's key with `loadOrCreateIdentity()` (Python: `load_or_create_identity()`); the secret key stays in `~/.vernot`, outside the repo.
 4. Verify naming the sender you expect: `rx.verify(envelope, { from: keyId })` (Python: `rx.verify(envelope, from_=key_id)`). Act only when the result is actionable. A refused message stays refused: never fall back to an unsigned path.
 5. For MCP or A2A traffic use `withVernot`, `vernotFetch` and `withVernotA2A` rather than hand built envelopes. See https://vernot.dev/sdks.md.
