@@ -6,7 +6,7 @@
     {
       "name": "vernot",
       "source": "./kit/vernot-claude-plugin",
-      "description": "Check quantum safe signed messages from AI agents, look up agent keys and the VERNOT registry, review your VERNOT Cloud usage and activity, and add VERNOT signing to your own agent code.",
+      "description": "How companies trust each other's AI agents: delegation, limits, approvals and signed receipts. Check signed messages, read your receipts, fleets and usage, and add VERNOT signing to your agent code.",
       "category": "security",
       "homepage": "https://vernot.dev/claude.html"
     }
