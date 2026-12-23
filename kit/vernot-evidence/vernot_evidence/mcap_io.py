@@ -68,9 +68,10 @@ class EvidenceMcapWriter:
         self._r.sample(CHANNEL, _blob(topic, message_encoding, self._schema_sha.get(schema_id, "?"), _meta_json(metadata)), kind="mcap-meta")
         return cid
 
-    def add_message(self, channel_id: int, log_time: int, data: bytes, publish_time: int, sequence: int = 0) -> None:
+    def add_message(self, channel_id: int, log_time: int, data: bytes, publish_time: int, sequence: int = 0) -> dict[str, Any]:
+        """Returns the message's reference, for recorder.decision(inputs)."""
         self._w.add_message(channel_id, log_time, data, publish_time, sequence)
-        self._r.sample(self._topic[channel_id], data, t_ns=log_time, kind="mcap")
+        return self._r.sample(self._topic[channel_id], data, t_ns=log_time, kind="mcap")
 
     def add_attachment(self, create_time: int, log_time: int, name: str, media_type: str, data: bytes) -> None:
         self._w.add_attachment(create_time, log_time, name, media_type, data)
@@ -89,6 +90,8 @@ def check_mcap(path: str, report: EvidenceReport, salt: Any = None) -> list[str]
     exactly the messages (and schemas, channels, attachments, metadata) the log signed: same bytes, same
     log times, nothing more, nothing missing, a footer, and a statistics record that agrees with the data.
     Not checked: chunk-index offsets and other summary details a viewer may use to seek.
+    For a recording that was cut off (report.status "unfinished") a file that ends abruptly is expected, and so are
+    messages after the last signature. Everything signed must still be there.
     A salted log (the default) needs salt= (bytes or the `.salt` sidecar path) to compare bytes."""
     problems: list[str] = []
     try:
@@ -104,7 +107,12 @@ def check_mcap(path: str, report: EvidenceReport, salt: Any = None) -> list[str]
         if len(problems) < 100:
             problems.append(m)
 
+    cut = report.status == "unfinished"
     seen: dict[str, int] = {}
+    last: dict[str, int] = {}  # the newest signed message on each stream
+    for (s, q), smp in report.samples.items():
+        if smp.index < report.signed_count and q > last.get(s, -1):
+            last[s] = q
     topics: dict[int, str] = {}
     schema_sha: dict[int, str] = {0: ""}
 
@@ -112,6 +120,8 @@ def check_mcap(path: str, report: EvidenceReport, salt: Any = None) -> list[str]
         q = seen.get(stream, 0)
         seen[stream] = q + 1
         rec = report.samples.get((stream, q))
+        if cut and (rec is None and q > last.get(stream, -1) or rec is not None and rec.index >= report.signed_count):
+            return
         if rec is None:
             prob(f"{label}#{q}: in the file but not in the signed log")
         elif _digest(data, key) != rec["sha256"] or len(data) != rec["size"]:
@@ -153,12 +163,13 @@ def check_mcap(path: str, report: EvidenceReport, salt: Any = None) -> list[str]
                 elif n == "Footer":
                     footer = True
     except Exception as e:  # corrupt chunk, bad CRC, unknown compression, truncation
-        prob(f"file unreadable after record: {type(e).__name__}: {_s(e, 120)}")
-    if not problems and not footer:
+        if not cut:
+            prob(f"file unreadable after record: {type(e).__name__}: {_s(e, 120)}")
+    if not problems and not footer and not cut:
         prob("file has no footer (truncated)")
     if stats is not None and stats != nmsg:
         prob(f"index disagrees with the data: statistics say {stats} messages, the data holds {nmsg}")
     for (s, q), rec in report.samples.items():
-        if rec.get("kind") in ("mcap", "mcap-meta") and q >= seen.get(s, 0):
+        if rec.get("kind") in ("mcap", "mcap-meta") and q >= seen.get(s, 0) and not (cut and rec.index >= report.signed_count):
             prob(f"{_s(s)}#{q}: signed in the log but missing from the file")
     return problems

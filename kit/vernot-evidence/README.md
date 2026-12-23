@@ -56,6 +56,10 @@ assert report.clean   # signed to the end, nothing changed, and no message known
 - Defaults: checkpoint every 1 s or 5,000 records, one stamp per 30 s plus one at close. Stamps are blind.
 - `python bench/bench.py` measures speed and size; `python bench/bench_redteam.py all` adds CPU per vehicle, RSS, MCAP wrapper overhead and a one-hour verify. Tests: `PYTHONPATH=../vernot-py:. python -m pytest tests` (run from this folder; `tests/test_adversarial.py` is the red-team suite, `tests/sim/` its simulators).
 
+## LeRobot, Isaac Lab, Viam, Formant and DJI
+
+Adapters for five more robot platforms: see [PLATFORMS.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-evidence/PLATFORMS.md) for how to add each, what it was tested against and what it cannot see.
+
 ## ROS 2
 
 ROS 2 Jazzy uses the system Python, and `pip install` outside a virtual environment is refused there. Make one that can see ROS:
@@ -98,4 +102,4 @@ rec.close()                                                            # before 
 
 Proves the recorded data and decision log are unchanged since capture. Does not prove the sensors were right, and does
 not explain a model's reasoning beyond what a decision record names. Records after the last signed checkpoint are
-reported as `unsigned_tail`. Check limits: `check_mcap` does not check MCAP chunk-index offsets, message indexes or the header profile string. Run on real ROS 2 Jazzy on one computer, with Fast DDS and Cyclone DDS. Not run on a robot or vehicle, not run against live Cloud.
+reported as `unsigned_tail`. Check limits: `check_mcap` does not check MCAP chunk-index offsets, message indexes or the header profile string. Run on real ROS 2 Jazzy on one computer, with Fast DDS and Cyclone DDS. The platform adapters ran against each platform's own software in simulation, except Formant (a stand-in agent) and DJI (documented messages only). Not run on a robot or vehicle, not run against live Cloud.

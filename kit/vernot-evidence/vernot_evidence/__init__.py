@@ -3,4 +3,4 @@
 from .core import EVIDENCE_KEY, EvidenceRecorder, EvidenceReport, load_salt, read_log, verify_evidence
 
 __all__ = ["EvidenceRecorder", "EvidenceReport", "verify_evidence", "read_log", "load_salt", "EVIDENCE_KEY"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
