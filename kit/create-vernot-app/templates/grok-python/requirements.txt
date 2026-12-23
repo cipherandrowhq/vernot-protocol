@@ -1,1 +1,1 @@
-vernot[xai]>=0.7.0
+vernot[xai]>=0.7.1

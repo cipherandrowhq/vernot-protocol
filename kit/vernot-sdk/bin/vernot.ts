@@ -5,7 +5,7 @@
  * Every verify command is offline.
  *
  *   vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools]
- *                [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
+ *                [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
  *   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
  *   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--json]
  *   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
@@ -53,7 +53,7 @@ export type { CliDeps } from "./record";
 export interface Io { out: (s: string) => void; err: (s: string) => void }
 
 const USAGE = `usage:
-  vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
+  vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--policy <rules.json>] [--json]
@@ -69,13 +69,13 @@ const USAGE = `usage:
   vernot link delete <id|url> [--json]
   vernot registry init|add|rotate|revoke|list|snapshot|serve ...   (run your own key registry; vernot registry --help)`;
 
-const VALUE_FLAGS = new Set(["trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "owner-domain", "note", "days", "notify-url", "title", "prepared-by", "messages", "manifest-sha256", "receipts", "from", "to", "tsa", "tsa-cert", "anchor", "min-tsa", "ots-out"]);
+const VALUE_FLAGS = new Set(["register", "trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "owner-domain", "note", "days", "notify-url", "title", "prepared-by", "messages", "manifest-sha256", "receipts", "from", "to", "tsa", "tsa-cert", "anchor", "min-tsa", "ots-out"]);
 const REPEAT_FLAGS = new Set(["require-witness", "signer"]);
 const BOOL_FLAGS = new Set(["json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing", "footer", "ignore-cover", "finish"]);
 /** Options each command takes; any other is refused as unknown. */
 const RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "policy", "json", "require-anchor", "warn-missing-wires", "help"];
 const ALLOWED: Record<string, string[]> = {
-  stamp: ["kind", "subject", "scope", "identity", "out", "no-stamp", "help"],
+  stamp: ["kind", "subject", "scope", "identity", "out", "register", "no-stamp", "help"],
   record: ["files", "trust", "require-stamped", "allow-missing", "json", "help"],
   receipt: RECEIPT_FLAGS,
   dir: RECEIPT_FLAGS,

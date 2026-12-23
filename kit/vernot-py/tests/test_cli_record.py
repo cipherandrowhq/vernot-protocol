@@ -104,7 +104,9 @@ def test_stamp_not_stamped_saves_the_bundle_and_exits_1(tmp_path):
                            env={"VERNOT_API_KEY": API_KEY, "VERNOT_API_URL": "https://example.test"})
     code, out, err = run(["stamp", str(d / "a.txt"), "--identity", str(tmp_path / "id.json"), "--out", str(out_path)], deps)
     assert code == 1 and out == ""
-    assert err == f"signed 1 file as one bundle but not stamped (rejected, key_unknown); the bundle is saved at {out_path} with no receipt"
+    assert err == f"signed 1 file as one bundle but not stamped (rejected, key_unknown); the bundle is saved at {out_path} with no receipt\n" \
+                  f"VERNOT Cloud stamps only keys your account registered. Delete {out_path}, then run the same command with --register and a name for this key, " \
+                  "for example --register my-agent. The API key needs the keys scope."
     assert json.loads(out_path.read_text())["stamp"]["status"] == "rejected"
 
 
@@ -366,3 +368,38 @@ def test_infer_kind_from_extension():
     from vernot import infer_kind
     assert [infer_kind(n) for n in ["a.WAV", "a.mp3", "a.txt", "a.vtt", "a.eml", "a.pdf", "noext"]] == \
         ["recording", "recording", "transcript", "transcript", "message", "file", "file"]
+
+
+def _register_args(tmp_path, *extra):
+    d = files(tmp_path, **{"CA7.txt": b"hello"})
+    return ["stamp", str(d / "CA7.txt"), "--identity", str(tmp_path / "id.json"), "--out", str(tmp_path / "reg.json"), *extra]
+
+
+def test_stamp_names_the_next_step_for_an_unregistered_key(tmp_path):
+    _, deps = stamper_deps(StampOutcome(status="rejected", reason="key_unknown"))
+    code, _, err = run(_register_args(tmp_path), deps)
+    assert code == 1 and "--register my-agent" in err and "keys scope" in err
+
+
+def test_stamp_register_adds_the_key_first(tmp_path):
+    fake, deps = stamper_deps(StampOutcome(status="stamped"))
+    calls = []
+
+    def register(api_url, api_key, identity, agent_id):
+        calls.append((api_key, agent_id, len(fake.calls)))
+        return {"status": "registered", "key_id": identity.key_id, "record": {}}
+    deps.register = register
+    code, out, _ = run(_register_args(tmp_path, "--register", "front-desk"), deps)
+    assert code == 0 and calls == [(API_KEY, "front-desk", 0)] and "as front-desk" in out
+
+
+def test_stamp_register_failure_signs_nothing(tmp_path):
+    fake, deps = stamper_deps(StampOutcome(status="stamped"))
+    deps.register = lambda *a: {"status": "failed", "key_id": "x", "http_status": 403, "error": "scope_required", "next": "Make a key with the keys scope."}
+    code, _, err = run(_register_args(tmp_path, "--register", "front-desk"), deps)
+    assert code == 1 and "scope_required" in err and fake.calls == [] and not os.path.exists(tmp_path / "reg.json")
+
+
+def test_register_needs_a_stamp(tmp_path):
+    code, _, _ = run(_register_args(tmp_path, "--register", "x", "--no-stamp"))
+    assert code == 2

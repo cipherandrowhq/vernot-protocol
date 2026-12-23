@@ -3,14 +3,15 @@
  * `vernot stamp` and `vernot verify record`: stamp files as one record, and check them later.
  *
  *   vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools]
- *                [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]
+ *                [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
  *   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
  *
  * stamp hashes each file as a stream (a large recording is never loaded), signs one message that lists every
  * file's name, kind, size and SHA-256, and stamps it blind: one stamp for the whole bundle, and Vernot Cloud sees
  * a key id, a digest and a signature, never a file or its name. The bundle JSON holds no file content.
  * The key is --identity (default ~/.vernot/identity.json, made on first use). The stamp uses VERNOT_API_KEY
- * and VERNOT_API_URL (default https://api.vernot.dev); --no-stamp only signs.
+ * and VERNOT_API_URL (default https://api.vernot.dev); --no-stamp only signs. VERNOT Cloud stamps only keys your
+ * account registered: --register adds this key under the name you give, then stamps (safe to repeat).
  *
  * Without --kind each file's kind comes from its extension (.wav recording, .txt/.vtt/.srt transcript, .eml message,
  * anything else file), so a call recording and its transcript can sit in one bundle. --kind sets every file to one kind.
@@ -26,6 +27,7 @@ import { hashFile } from "../../../src/vernot/recordFile";
 import { stampRecord, verifyRecord, resolveScope, inferRecordKind, type RecordItem, type RecordKind, type RecordBundle, type RecordFile, type StampScope } from "../../../src/vernot/record";
 import { loadOrCreateIdentity, defaultIdentityPath } from "../../../src/vernot/identityFile";
 import { Stamper, type StampOutcome } from "../../../src/vernot/stampQueue";
+import { registerAgentKey } from "../../../src/vernot/cloudRegister";
 import { loadTrust, TrustError } from "../../../src/vernot/receipts/offlineVerify";
 import { StaticKeyResolver } from "../../../src/vernot/verifier";
 import type { Io } from "./vernot";
@@ -40,6 +42,8 @@ export interface CliDeps {
   env?: Record<string, string | undefined>;
   /** Makes the stamper. Default a Stamper sending blind stamps. */
   stamper?: (cfg: { apiUrl: string; apiKey: string }) => StamperLike;
+  /** Registers the signing key for --register. Default registerAgentKey. */
+  register?: typeof registerAgentKey;
   /** HTTP client for `vernot snapshot pull` and `vernot link`. Default the global fetch. */
   fetch?: typeof fetch;
   /** Folder to look for .vernot/api-key in (`vernot link`). Default the working folder. */
@@ -64,7 +68,7 @@ const safeIo = (io: Io, keepNewlines = false): Io => ({ out: (s) => io.out(clean
 
 export async function stampCommand(files: string[], flags: Flags, rawIo: Io, deps: CliDeps = {}): Promise<number> {
   const io = safeIo(rawIo);
-  const usage = "usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--no-stamp]";
+  const usage = "usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]";
   if (files.length === 0) { io.err(usage); return 2; }
   const given = typeof flags.kind === "string" ? (flags.kind as RecordKind) : undefined;
   if (given && !KINDS.includes(given)) { io.err(`--kind must be one of ${KINDS.join(", ")}`); return 2; }
@@ -73,8 +77,11 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
     try { resolveScope(flags.scope as StampScope); scope = flags.scope as StampScope; } catch (e) { io.err((e as Error).message); return 2; }
   }
   const noStamp = flags["no-stamp"] === true;
+  const registerAs = typeof flags.register === "string" ? flags.register : undefined;
+  if (noStamp && registerAs !== undefined) { io.err("--register is for stamping; leave out --no-stamp"); return 2; }
   const env = deps.env ?? process.env;
   const apiKey = env.VERNOT_API_KEY;
+  const apiUrl = env.VERNOT_API_URL ?? "https://api.vernot.dev";
   if (!noStamp && !apiKey) { io.err("set VERNOT_API_KEY to stamp, or pass --no-stamp to sign without stamping"); return 2; }
 
   const names = files.map((f) => basename(f));
@@ -94,7 +101,15 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
   try { identity = await loadOrCreateIdentity(typeof flags.identity === "string" ? flags.identity : defaultIdentityPath()); } catch (e) {
     io.err(`cannot load the signing key: ${(e as Error).message}`); return 2;
   }
-  const stamper = noStamp ? undefined : (deps.stamper ?? ((c) => new Stamper({ ...c, blind: true })))({ apiUrl: env.VERNOT_API_URL ?? "https://api.vernot.dev", apiKey: apiKey! });
+  if (registerAs !== undefined) {
+    let r;
+    try { r = await (deps.register ?? registerAgentKey)({ apiUrl, apiKey: apiKey!, identity, agentId: registerAs }); } catch (e) {
+      io.err(`could not register the signing key: ${(e as Error).message}; nothing was signed or stamped`); return 1;
+    }
+    if (r.status === "failed") { io.err(`could not register the signing key (${r.error}); nothing was signed or stamped.${r.next ? ` ${r.next}` : ""}`); return 1; }
+    if (r.status === "registered") io.out(`registered key ${identity.keyId} as ${registerAs}`);
+  }
+  const stamper = noStamp ? undefined : (deps.stamper ?? ((c) => new Stamper({ ...c, blind: true })))({ apiUrl, apiKey: apiKey! });
   let res;
   try {
     res = await stampRecord({ v: { identity, peers: [] }, items, scope, ...(typeof flags.subject === "string" ? { subject: flags.subject } : {}),
@@ -114,6 +129,8 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
   if (st.status === "stamped") { io.out(`stamped ${what}, key ${identity.keyId}: ${out}`); return 0; }
   const why = "reason" in st && st.reason ? `, ${st.reason}` : "message" in st && st.message ? `, ${st.message}` : "";
   io.err(`signed ${what} but not stamped (${st.status}${why}); the bundle is saved at ${out} with no receipt`);
+  if ("reason" in st && st.reason === "key_unknown") io.err(`VERNOT Cloud stamps only keys your account registered. Delete ${out}, then run the same command with --register and a name for this key, for example --register my-agent. The API key needs the keys scope.`);
+  else if ("next" in st && st.next) io.err(st.next);
   return 1;
 }
 

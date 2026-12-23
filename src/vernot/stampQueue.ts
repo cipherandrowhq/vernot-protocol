@@ -141,6 +141,9 @@ type Sent =
   | { kind: "refused"; reason: string; httpStatus: number; next?: string; /** 401: the API key itself was refused. */ key?: true }
   | { kind: "cap"; message?: string };
 
+/** One answer from the API; body is null when it was not JSON. */
+type Answer = { status: number; ok: boolean; body: Record<string, unknown> | null };
+
 export class Stamper {
   private readonly cfg: Required<Pick<StamperConfig, "baseDelayMs" | "maxDelayMs" | "timeoutMs" | "maxQueue">> & StamperConfig;
   private readonly store: StampQueueStore;
@@ -339,7 +342,7 @@ export class Stamper {
   }
 
   private async sendMany(wires: Uint8Array[], offset: number): Promise<StampManyOutcome> {
-    let res: Response;
+    let res: Answer;
     try {
       res = await this.fetchApi("/api/vernot/stamp-many", {
         method: "POST",
@@ -349,13 +352,14 @@ export class Stamper {
     } catch (e) {
       return { status: "unavailable", reason: (e as Error).name === "TimeoutError" ? "timeout" : `network: ${(e as Error).message}`, stamped: [] };
     }
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const body = res.body;
     if (res.ok && body?.stamped === true) return { status: "stamped", receipts: body.receipts as never, stampsThisMonth: body.stamps_this_month as number | undefined };
     if (res.status === 402) return { status: "cap_reached", message: body?.message as string | undefined };
     if (res.status === 429 || res.status >= 500) {
       const items = ((body?.stamped_items ?? []) as Array<{ index: number; receipt: unknown }>).map((x) => ({ index: x.index + offset, receipt: x.receipt }));
       return { status: "unavailable", reason: `http ${res.status}`, stamped: items };
     }
+    if (res.ok && body === null) return { status: "unavailable", reason: `http ${res.status}, unreadable answer`, stamped: [] };
     const failures = ((body?.failures ?? []) as Array<{ index: number; code: string }>).map((x) => ({ index: x.index + offset, code: x.code }));
     return { status: "rejected", reason: String(body?.reject_reason ?? body?.error ?? `http ${res.status}`), httpStatus: res.status, failures };
   }
@@ -456,17 +460,20 @@ export class Stamper {
    * POSTs to the API with the optional fallback address. The second address is tried only when the first did not answer
    * (network error, timeout, 502/503/504); a 4xx, 402 or 429 is the account's answer and is final. When both fail, the first
    * failure is what the caller sees. Throws an Error named TimeoutError when the request timed out.
+   * The answer is read here too, so a connection lost or stalled halfway through it counts as no answer.
    */
-  private async fetchApi(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  private async fetchApi(path: string, init: RequestInit, timeoutMs: number): Promise<Answer> {
     const f = this.cfg.fetch ?? fetch;
     const bases = this.bases();
     const primary = this.cfg.apiUrl.replace(/\/+$/, ""), fallback = this.cfg.fallbackUrl?.replace(/\/+$/, "");
-    let firstFail: { res?: Response; err?: Error } | null = null;
+    let firstFail: { res?: Answer; err?: Error } | null = null;
     for (const [i, base] of bases.entries()) {
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), timeoutMs);
       try {
-        const res = await f(`${base}${path}`, { ...init, signal: ctl.signal });
+        const r = await f(`${base}${path}`, { ...init, signal: ctl.signal });
+        const body = (await r.json().catch((e: unknown) => { if (e instanceof SyntaxError) return null; throw e; })) as Answer["body"];
+        const res: Answer = { status: r.status, ok: r.ok, body };
         const down = res.status === 502 || res.status === 503 || res.status === 504;
         if (!down) {
           // The fallback answered after the first address failed: it stays first for a while. Its own window running out is left alone.
@@ -495,7 +502,7 @@ export class Stamper {
 
   private async sendOnce(wire: Uint8Array): Promise<Sent> {
     const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey);
-    let res: Response;
+    let res: Answer;
     try {
       res = await this.fetchApi("/v1/stamp", {
         method: "POST",
@@ -506,12 +513,14 @@ export class Stamper {
     } catch (e) {
       return { kind: "retry", reason: (e as Error).name === "TimeoutError" ? "timeout" : `network: ${(e as Error).message}` };
     }
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const body = res.body;
     if (res.ok && body?.stamped === true) {
       return { kind: "ok", receipt: body.receipt, stampsThisMonth: body.stamps_this_month as number | undefined };
     }
     if (res.status === 402) return { kind: "cap", message: body?.message as string | undefined };
     if (res.status === 429 || res.status >= 500) return { kind: "retry", reason: `http ${res.status}` };
+    // A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.
+    if (res.ok && body === null) return { kind: "retry", reason: `http ${res.status}, unreadable answer` };
     const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}`) as string;
     return { kind: "refused", reason: String(reason), httpStatus: res.status, ...(res.status === 401 ? { key: true as const } : {}), ...(typeof body?.next === "string" ? { next: body.next } : {}) };
   }

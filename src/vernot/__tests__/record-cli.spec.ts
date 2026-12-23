@@ -156,3 +156,37 @@ describe("vernot stamp", () => {
     expect(rep.items).toContainEqual({ name: "CA7.txt", kind: "file", ok: true });
   });
 });
+
+describe("vernot stamp --register", () => {
+  const refused = (reason: string, next?: string): CliDeps => ({ ...S.deps, stamper: () => ({ stamp: async () => ({ status: "rejected" as const, reason, httpStatus: 403, ...(next ? { next } : {}) }) }) });
+  const base = (out: string) => ["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", join(S.dir, out)];
+
+  it("names the next step when the account has not registered the key", async () => {
+    const s = await run(base("reg1.json"), refused("key_unknown"));
+    expect(s.code).toBe(1);
+    expect(s.err).toMatch(/--register my-agent/);
+    expect(s.err).toMatch(/keys scope/);
+  });
+  it("passes on the service's own next step for other refusals", async () => {
+    const s = await run(base("reg2.json"), refused("blind_required", "Ask an owner to allow full stamps."));
+    expect(s.err).toMatch(/Ask an owner to allow full stamps\./);
+  });
+  it("registers the key under the given name, then stamps", async () => {
+    const calls: Array<{ agentId: string; keyId: string }> = [];
+    const register = (async (o: { agentId: string; identity: { keyId: string } }) => { calls.push({ agentId: o.agentId, keyId: o.identity.keyId }); return { status: "registered", keyId: o.identity.keyId, record: {} }; }) as unknown as NonNullable<CliDeps["register"]>;
+    const s = await run([...base("reg3.json"), "--register", "front-desk"], { ...S.deps, register });
+    expect(s.code).toBe(0);
+    expect(calls).toEqual([{ agentId: "front-desk", keyId: S.id.keyId }]);
+    expect(s.out).toMatch(/registered key .* as front-desk\nstamped 1 file/);
+  });
+  it("signs and saves nothing when registering fails", async () => {
+    const register = (async () => ({ status: "failed", keyId: S.id.keyId, httpStatus: 403, error: "scope_required", next: "Make a key with the keys scope." })) as unknown as NonNullable<CliDeps["register"]>;
+    const s = await run([...base("reg4.json"), "--register", "front-desk"], { ...S.deps, register });
+    expect(s.code).toBe(1);
+    expect(s.err).toMatch(/scope_required.*Make a key with the keys scope\./);
+    expect(existsSync(join(S.dir, "reg4.json"))).toBe(false);
+  });
+  it("refuses --register with --no-stamp", async () => {
+    expect((await run([...base("reg5.json"), "--register", "x", "--no-stamp"])).code).toBe(2);
+  });
+});
