@@ -1,8 +1,8 @@
 {
   "name": "vernot",
   "displayName": "VERNOT Cloud",
-  "version": "1.0.2",
-  "description": "Check quantum safe signed messages from AI agents, look up agent keys and the VERNOT registry, review your VERNOT Cloud usage and activity, and add VERNOT signing to your own agent code.",
+  "version": "1.0.3",
+  "description": "How companies trust each other's AI agents: delegation, limits, approvals and signed receipts. Check signed messages, read your receipts, fleets and usage, and add VERNOT signing to your agent code.",
   "author": {
     "name": "Cipher & Row",
     "url": "https://cipherandrow.com"

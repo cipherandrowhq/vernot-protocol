@@ -365,7 +365,7 @@ hosted service for that:
   signed checkpoints, so a message can be proven years later. It keeps message
   hashes and results, not message text.
 
-VERNOT Cloud is open in early access, with a free plan. Sign up, or see prices, at
+VERNOT Cloud is open, with a free plan. Sign up, or see prices, at
 [cipherandrow.com](https://cipherandrow.com). Nothing in this repo needs it.
 
 ## Writing your own implementation

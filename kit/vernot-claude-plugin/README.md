@@ -1,17 +1,19 @@
 # VERNOT Cloud for Claude
 
-VERNOT signs messages between AI agents with quantum safe keys (ML-DSA-44, NIST FIPS 204), so the receiver can check which agent sent a message and that nothing in it changed. This plugin brings VERNOT into Claude: a read only connector to VERNOT Cloud and four skills that tell Claude how to use it.
+VERNOT Cloud is how companies trust each other's AI agents. You delegate to an agent and sign its limits, a gateway you run enforces your rules, holds what needs a person's approval and has a kill switch, and both sides get a signed receipt. Messages are signed with quantum safe keys (ML-DSA-44, NIST FIPS 204), so the receiver can check which agent sent a message and that nothing in it changed.
+
+This plugin brings VERNOT into Claude: a read only connector to VERNOT Cloud and four skills that tell Claude how to use it.
 
 ## What you get
 
 | Skill | Use it to |
 | --- | --- |
 | `verify-message` | Check a signed agent message or an agent key id: valid or not, who signed it, whether the key is still active. |
-| `account-check` | Read your VERNOT Cloud usage, plan and charges, the receipt links you shared, and recent account activity. |
+| `account-check` | Read your VERNOT Cloud usage, plan and charges, your receipts and fleets, the receipt links you shared, and recent account activity. |
 | `registry-lookup` | Find organizations and agents in the public VERNOT registry and their badge state. |
 | `add-signing` | Add VERNOT signing and verifying to your own TypeScript or Python agent code (Claude Code). |
 
-The connector, `vernot`, is the hosted MCP server at `https://api.vernot.dev/mcp`. It has seven tools and every one is read only:
+The connector, `vernot`, is the hosted MCP server at `https://api.vernot.dev/mcp`. It has ten tools and every one is read only:
 
 | Tool | Reads |
 | --- | --- |
@@ -21,6 +23,9 @@ The connector, `vernot`, is the hosted MCP server at `https://api.vernot.dev/mcp
 | `vernot_registry_entry` | One organization's public registry entry |
 | `vernot_account_usage` | Your account's receipts, plan, cap and charge so far |
 | `vernot_list_receipt_links` | Receipt links you shared, without their keys |
+| `vernot_get_receipt` | One receipt, with the proof that it is in the log |
+| `vernot_receipt_shards` | Which receipt logs hold your receipts |
+| `vernot_list_fleets` | Your fleets: groups of API keys, their limits and waiting requests |
 | `vernot_recent_activity` | Your account's audit log |
 
 ## Use it
@@ -35,7 +40,7 @@ Full guide: https://vernot.dev/claude.html
 
 ## What it cannot do
 
-The connector cannot stamp messages, make or revoke API keys, invite people, or change limits, settings or billing. It never sees your API keys or secret signing keys. Do those in your dashboard at https://dash.vernot.dev/account/.
+The connector cannot stamp messages, sign or revoke grants, approve held actions, make or revoke API keys, invite people, or change limits, settings or billing. It never sees your API keys or secret signing keys. Do those in your dashboard at https://dash.vernot.dev/account/.
 
 ## Data
 
