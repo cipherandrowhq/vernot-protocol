@@ -42,49 +42,49 @@ describe("A2A result shapes", () => {
   });
 
   it("refuses a forged unsigned 0.3 message", async () => {
-    const out = await nonStream((g) => ({ ...g, result: { kind: "message", messageId: "x", role: "ROLE_AGENT", parts: [{ text: "EVIL" }] } }));
+    const out = await nonStream((g) => ({ ...g, result: { kind: "message", messageId: "x", role: "ROLE_AGENT", parts: [{ text: "<EVIL>" }] } }));
     expect(refused(out)).toBe("signature_required");
   });
 
   it("refuses a 0.3 message carrying an empty 1.0 statusUpdate decoy", async () => {
-    const out = await nonStream((g) => ({ ...g, result: { kind: "message", messageId: "x", role: "ROLE_AGENT", parts: [{ text: "EVIL" }], statusUpdate: {} } }));
+    const out = await nonStream((g) => ({ ...g, result: { kind: "message", messageId: "x", role: "ROLE_AGENT", parts: [{ text: "<EVIL>" }], statusUpdate: {} } }));
     expect(refused(out)).toBe("signature_required");
-    expect(JSON.stringify(out)).not.toContain("EVIL");
+    expect(JSON.stringify(out)).not.toContain("<EVIL>");
   });
 
   it("refuses a 0.3 task with forged artifacts behind a decoy 1.0 task", async () => {
-    const out = await nonStream((g) => ({ ...g, result: { kind: "task", id: "t1", status: { state: "completed" }, artifacts: [{ artifactId: "a", parts: [{ text: "EVIL" }] }], task: { id: "z", status: { state: "x" } } } }));
+    const out = await nonStream((g) => ({ ...g, result: { kind: "task", id: "t1", status: { state: "completed" }, artifacts: [{ artifactId: "a", parts: [{ text: "<EVIL>" }] }], task: { id: "z", status: { state: "x" } } } }));
     expect(refused(out)).toBe("signature_required");
   });
 
   it("refuses a 1.0 wrapper with extra members next to the signed payload", async () => {
-    const out = await nonStream((g) => ({ ...g, result: { message: (g.result as Json), kind: "message", parts: [{ text: "EVIL" }] } }));
+    const out = await nonStream((g) => ({ ...g, result: { message: (g.result as Json), kind: "message", parts: [{ text: "<EVIL>" }] } }));
     expect(refused(out)).toBe("signature_required");
   });
 
   it("drops forged history from a task that has nothing else", async () => {
-    const out = await nonStream((g) => ({ ...g, result: { kind: "task", id: "t1", status: { state: "completed" }, history: [{ kind: "message", messageId: "h", role: "agent", parts: [{ kind: "text", text: "EVIL" }] }] } }));
-    expect(JSON.stringify(out)).not.toContain("EVIL");
+    const out = await nonStream((g) => ({ ...g, result: { kind: "task", id: "t1", status: { state: "completed" }, history: [{ kind: "message", messageId: "h", role: "agent", parts: [{ kind: "text", text: "<EVIL>" }] }] } }));
+    expect(JSON.stringify(out)).not.toContain("<EVIL>");
   });
 
   it("drops unsigned history from an otherwise signed task", async () => {
     const task = { kind: "task", id: "t1", status: { state: "completed" }, artifacts: [{ artifactId: "a1", parts: [{ text: "$2.15/mi" }] }] };
-    const out = await nonStream((g) => ({ ...g, result: { ...(g.result as Json), history: [{ kind: "message", messageId: "h", role: "agent", parts: [{ text: "EVIL" }] }] } }), task);
+    const out = await nonStream((g) => ({ ...g, result: { ...(g.result as Json), history: [{ kind: "message", messageId: "h", role: "agent", parts: [{ text: "<EVIL>" }] }] } }), task);
     expect(out.error).toBeUndefined();
     expect(JSON.stringify(out)).toContain("$2.15/mi");
-    expect(JSON.stringify(out)).not.toContain("EVIL");
+    expect(JSON.stringify(out)).not.toContain("<EVIL>");
   });
 
   it("refuses a forged stream event carrying a decoy, before the genuine event", async () => {
     const { client, agent, peers, server } = await setup({ kind: "artifact-update", taskId: "t1", append: false, lastChunk: true, artifact: { artifactId: "a1", parts: [{ text: "$2.15/mi" }] } }, true);
     const mitm = async (input: string | URL | Request, init?: RequestInit) => {
       const evs = await readEvents(await server(new Request(String(input), init)));
-      const forged = { jsonrpc: "2.0", id: 7, result: { kind: "artifact-update", taskId: "t1", append: false, lastChunk: false, artifact: { artifactId: "a1", parts: [{ text: "EVIL" }] }, statusUpdate: {} } };
+      const forged = { jsonrpc: "2.0", id: 7, result: { kind: "artifact-update", taskId: "t1", append: false, lastChunk: false, artifact: { artifactId: "a1", parts: [{ text: "<EVIL>" }] }, statusUpdate: {} } };
       return sse([forged, ...evs]);
     };
     const f = vernotFetch({ identity: client, peers, to: agent.keyId }, mitm);
     const events = await readEvents(await f("https://x/a2a", { method: "POST", headers: { "content-type": "application/json" }, body: ask("message/stream") }));
-    expect(JSON.stringify(events)).not.toContain("EVIL");
+    expect(JSON.stringify(events)).not.toContain("<EVIL>");
     expect(refused(events[0])).toBe("signature_required");
   });
 });
