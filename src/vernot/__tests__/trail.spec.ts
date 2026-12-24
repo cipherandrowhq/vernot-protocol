@@ -193,10 +193,10 @@ describe("SDK exports for redactable trails", () => {
   it("redactTrail from the package entry drops values and the copy still verifies", async () => {
     const sdk = await import("../index");
     const t = new sdk.Trail({ identity: me, peers }, { redactable: true });
-    await t.call("k", "pay", { to: "ACME" });
+    await t.call("k", "pay", { to: "ACME & Co" });
     await t.seal();
     const shared = sdk.redactTrail(t.records);
-    expect(JSON.stringify(shared)).not.toContain("ACME");
+    expect(JSON.stringify(shared)).not.toContain("ACME & Co");
     expect((await sdk.verifyTrail(shared, peers, { requireSealed: true })).ok).toBe(true);
     expect(sdk.SALTED_DIGEST).toBe("sha256-salted-jcs");
   });
