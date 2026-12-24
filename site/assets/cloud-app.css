@@ -853,7 +853,12 @@ html.vt-page{view-transition-name:none}
 .fixp-full pre,.fixp-all{margin:8px 0 0;padding:14px 16px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;border-radius:10px}
 @media(max-width:560px){.chk-errs li{display:block}.chk-errs li>.tag{display:inline-block;margin-bottom:6px}.fixp-t span{display:none}}
 @media(prefers-reduced-motion:reduce){.fixp-row,.fixp-do,.fixp-open .ic,.fixp-full{transition:none!important}}
-.chk-person{margin-top:10px}.chk-person ul{margin:6px 0 0;padding-left:18px;color:var(--soft);font-size:14px}
+.chk .btns{margin-top:20px}.chk .chk-test{margin:12px 0 0;max-width:68ch}
+/* Notes and "needs a person" open smoothly where the browser can size the content. */
+@supports selector(::details-content){.chk-person{interpolate-size:allow-keywords}.chk-person::details-content{height:0;opacity:0;overflow:clip;transition:height .24s cubic-bezier(.2,.7,.2,1),opacity .18s,content-visibility .24s allow-discrete}.chk-person[open]::details-content{height:auto;opacity:1}
+@media(prefers-reduced-motion:reduce){.chk-person::details-content{transition:none}}}
+.chk-person{margin-top:10px}.chk-notes ul{list-style:none;padding:0!important;display:grid;gap:14px}.chk-notes li b,.chk-notes li>span{display:block}.chk-notes li b{color:var(--ink);font-weight:600}
+.chk-person ul{margin:6px 0 0;padding-left:18px;color:var(--soft);font-size:14px}
 @media (prefers-reduced-motion:reduce){.chk-bar span{transition:none}}
 
 /* Overview: needs you, four numbers, usage against the plan, then what agents did. */

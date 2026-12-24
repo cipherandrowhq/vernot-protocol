@@ -44,6 +44,7 @@ Trace ids stay local with blind stamps (the default); a full-stamping Stamper dr
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sys
@@ -92,6 +93,12 @@ class HookRecorder:
     def _load(self, session: str, create: bool) -> Optional[Trail]:
         """Resumes the session's newest unsealed file, so a daemon restart continues the chain. A sealed file,
         or one that does not verify against this daemon's key, is never appended to: the next is <session>~N.jsonl."""
+        t = self._open_file(session, create)
+        if t is not None:
+            t.keep_large = True
+        return t
+
+    def _open_file(self, session: str, create: bool) -> Optional[Trail]:
         kw: dict[str, Any] = {"stamper": self.stamper, "stamp": self.stamp, "redactable": self.redactable}
         if not self.dir:
             return Trail(self.v, **kw) if create else None
@@ -166,6 +173,21 @@ class HookRecorder:
         return {}  # no permission field: Cursor's own settings decide
 
 
+def _clean(x: Any) -> Any:
+    """What can be signed: half an emoji (tools cut long output) and numbers JSON cannot carry exactly would be refused."""
+    if isinstance(x, str):
+        return x.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+    if isinstance(x, dict):
+        return {_clean(k): _clean(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_clean(v) for v in x]
+    if isinstance(x, int) and abs(x) > 2**53 - 1:  # before isfinite, which cannot take a very long integer
+        return str(x)
+    if isinstance(x, float) and (not math.isfinite(x) or (abs(x) > 2**53 - 1 and x == int(x))):
+        return str(x)
+    return x
+
+
 def _handler(rec: HookRecorder, token: Optional[str]):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a: Any) -> None:  # quiet
@@ -180,7 +202,7 @@ def _handler(rec: HookRecorder, token: Optional[str]):
                 return self._send(401, {"error": "unauthorized"})
             try:
                 n = int(self.headers["Content-Length"])
-                body = json.loads(self.rfile.read(n) or b"{}")
+                body = _clean(json.loads(self.rfile.read(n) or b"{}"))
                 if self.path == "/claude-code":
                     return self._send(200, rec.claude_code(body, self.headers.get("traceparent")))
                 if self.path == "/cursor":

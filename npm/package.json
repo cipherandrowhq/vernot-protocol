@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/sdk",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "How companies trust each other's AI agents: signed delegation limits, MCP tool calls and A2A messages, with a tamper-evident audit trail (post-quantum ML-DSA-44).",
   "license": "Apache-2.0",
   "author": "Cipher & Row",

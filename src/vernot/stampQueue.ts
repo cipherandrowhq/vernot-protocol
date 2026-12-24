@@ -17,7 +17,9 @@
  *
  * mode "background": stamp() only queues and returns `pending` at once, with no network call,
  * so an agent loop never waits on the service. The queue is sent beside the loop; flush() sends
- * what is due, close() sends everything it can before shutdown. A stamp that will never get a
+ * what is due, close() sends everything it can before shutdown. A Node script that ends on its own stays up
+ * until each queued stamp has been tried once, or one is turned away (no answer, a server error, a rate limit).
+ * Waiting to try again never holds it open, so call close() when receipts matter. A stamp that will never get a
  * receipt (refused, cap reached, queue full) is counted in stats().dropped and passed to onError.
  */
 import { blindStampRequest } from "./receipts/blind";
@@ -141,6 +143,8 @@ type Sent =
   | { kind: "refused"; reason: string; httpStatus: number; next?: string; /** 401: the API key itself was refused. */ key?: true }
   | { kind: "cap"; message?: string };
 
+/** "http 429: Over 600 requests a minute for this API key. Retry in 12 s." The server's words for a rate limit, when it sent any. */
+const retryReason = (status: number, body: Record<string, unknown> | null) => `http ${status}${status === 429 && typeof body?.message === "string" && body.message ? `: ${body.message}` : ""}`;
 /** One answer from the API; body is null when it was not JSON. */
 type Answer = { status: number; ok: boolean; body: Record<string, unknown> | null };
 
@@ -153,6 +157,7 @@ export class Stamper {
   private timer: ReturnType<typeof setInterval> | null = null;
   private wake: ReturnType<typeof setTimeout> | null = null;
   private wakeAt = 0;
+  private wakeHeld = false;
   private closed = false;
   private counts = { stamped: 0, dropped: 0 };
   private lastRunDown = false;
@@ -271,7 +276,7 @@ export class Stamper {
     if (this.closed) { this.drop(id, "stamper_closed"); return { status: "queue_full", id }; }
     const out = await this.enqueue(id, wire, "queued", 0, onQueued);
     if (out.status === "queue_full") this.drop(id, "queue_full");
-    else this.kick(this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0);
+    else this.kick(this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0, !this.lastRunDown || this.waiting.size > 0);
     return out;
   }
 
@@ -299,26 +304,33 @@ export class Stamper {
     try { this.cfg.onError?.(id, reason); } catch { /* the caller's error must not stop the queue */ }
   }
 
-  /** Runs a flush after `ms`, then again when the next queued stamp is due. A sooner time replaces a later one. */
-  private kick(ms: number): void {
+  /** Runs a flush after `ms`, then again when the next queued stamp is due. A sooner time replaces a later one.
+   *  `hold` keeps Node running until then: for a stamp not tried yet, or one a submit() is waiting on. */
+  private kick(ms: number, hold = false): void {
     if (this.closed) return;
     const at = Date.now() + ms;
     if (this.wake) {
       // A timer more than a second overdue will never fire (a Worker request that ended), so it is replaced.
-      if (this.wakeAt <= at && this.wakeAt > Date.now() - 1_000) return;
+      if (this.wakeAt <= at && this.wakeAt > Date.now() - 1_000) {
+        if (hold) { this.wakeHeld = true; (this.wake as { ref?: () => void }).ref?.(); }
+        return;
+      }
+      hold ||= this.wakeHeld;
       clearTimeout(this.wake);
     }
     this.wakeAt = at;
+    this.wakeHeld = hold;
     this.wake = setTimeout(() => {
       this.wake = null;
       void this.flush().then(async () => {
-        const next = (await this.store.load()).reduce((m, x) => Math.min(m, x.nextAttemptAt), Infinity);
+        const items = await this.store.load();
+        const next = items.reduce((m, x) => Math.min(m, x.nextAttemptAt), Infinity);
         // When the service was unreachable, wait before trying the stamps that run skipped.
         const floor = this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0;
-        if (Number.isFinite(next)) this.kick(Math.max(floor, next - this.now()));
+        if (Number.isFinite(next)) this.kick(Math.max(floor, next - this.now()), this.waiting.size > 0 || (!this.lastRunDown && items.some((x) => x.attempts === 0)));
       }).catch(() => this.kick(this.cfg.maxDelayMs)); // the store failed: try again later
     }, ms);
-    (this.wake as { unref?: () => void }).unref?.();
+    if (!hold) (this.wake as { unref?: () => void }).unref?.();
   }
 
   /**
@@ -357,7 +369,7 @@ export class Stamper {
     if (res.status === 402) return { status: "cap_reached", message: body?.message as string | undefined };
     if (res.status === 429 || res.status >= 500) {
       const items = ((body?.stamped_items ?? []) as Array<{ index: number; receipt: unknown }>).map((x) => ({ index: x.index + offset, receipt: x.receipt }));
-      return { status: "unavailable", reason: `http ${res.status}`, stamped: items };
+      return { status: "unavailable", reason: retryReason(res.status, body), stamped: items };
     }
     if (res.ok && body === null) return { status: "unavailable", reason: `http ${res.status}, unreadable answer`, stamped: [] };
     const failures = ((body?.failures ?? []) as Array<{ index: number; code: string }>).map((x) => ({ index: x.index + offset, code: x.code }));
@@ -518,7 +530,7 @@ export class Stamper {
       return { kind: "ok", receipt: body.receipt, stampsThisMonth: body.stamps_this_month as number | undefined };
     }
     if (res.status === 402) return { kind: "cap", message: body?.message as string | undefined };
-    if (res.status === 429 || res.status >= 500) return { kind: "retry", reason: `http ${res.status}` };
+    if (res.status === 429 || res.status >= 500) return { kind: "retry", reason: retryReason(res.status, body) };
     // A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.
     if (res.ok && body === null) return { kind: "retry", reason: `http ${res.status}, unreadable answer` };
     const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}`) as string;

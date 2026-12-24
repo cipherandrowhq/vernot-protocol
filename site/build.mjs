@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, PRICE, NAV, CTA, esc, TERMS, OPEN_AS } from "./content/site.mjs";
 import { PAGES, SIDE, faqBlock } from "./content/pages.mjs";
+import { COMMERCE_SCHEMAS, commerceHeaders, readSchema } from "./content/commerce-evidence.mjs";
 import { OPTIMIZED_LINE } from "./content/levels.mjs";
 import { errorsJson } from "./content/errors.mjs";
 import { blogIndexBody } from "./content/blog-index.mjs";
@@ -522,7 +523,7 @@ Key facts:
 - x402: a draft extension, request-receipt, has the buying agent sign the request it pays for (method, URL, body hash) bound to one payment, and the server sign a hash of what it delivered bound to the settlement. Private draft with a tested prototype; not submitted to the x402 Foundation.
 - Optional receipt log: attestations in an RFC 9162 Merkle log with ML-DSA signed checkpoints, kept at least 7 years. Revocations are published in a signed append only feed.
 - Spec: version 0.1 (published 8 December 2026), also published as an individual IETF Internet-Draft (draft-cipherandrow-vernot, ${SITE.ietf}, 10 December 2026); not an IETF standard or RFC. Royalty free for implementers, with defensive termination.
-- Free integration check (VERNOT Cloud dashboard, every plan, owners and admins): a Setup complete bar and an error list from account data only: registered keys and expiry, latest stamp, API key scopes and age, custody mode and gateway reports. Checks that need the customer's code or test messages are listed as needing a person and never counted; a full bar is not a passed review or a security audit. Each flagged item has a fix prompt to copy into a coding agent (Claude Code, Cursor, Codex and others), and one button copies a single prompt for every open item; prompts name the steps for the agent and what only a person can do, and never contain an API key or secret key. How they work: ${SITE.url}/blog/fix-prompts-for-the-vernot-integration-check.html Post: ${SITE.url}/blog/free-integration-check-in-the-vernot-cloud-dashboard.html
+- Free integration check (VERNOT Cloud dashboard, every plan, owners and admins): a Setup complete bar and an error list from account data only: registered keys and expiry, latest stamp, refused stamps and their reason, agents that stamp with a missing, cut short or unknown API key (found by the agent key that signed the message), API keys that no longer work but are still called, API key scopes and age, the monthly limit, custody mode, gateway reports, gateway clocks, agent clocks on full stamps and each gateway's own self check. Choices and routine states are listed as good to know and do not lower the score. A Send a test message button signs one message with a throwaway key and stamps it for real; it uses one receipt. It cannot see a slow agent clock on blind stamps. Checks that need the customer's code or test messages are listed as needing a person and never counted; a full bar is not a passed review or a security audit. Each flagged item has a fix prompt to copy into a coding agent (Claude Code, Cursor, Codex and others), and one button copies a single prompt for every open item; prompts name the steps for the agent and what only a person can do, and never contain an API key or secret key. How they work: ${SITE.url}/blog/fix-prompts-for-the-vernot-integration-check.html What it reads: ${SITE.url}/blog/vernot-integration-check-reads-refused-stamps-and-sends-a-test-message.html Post: ${SITE.url}/blog/free-integration-check-in-the-vernot-cloud-dashboard.html
 - Delegation across companies (draft, spec 12.8): a grant is a statement signed by an issuer key naming an agent key, the actions it may take (scope), limits (caveats: max, min, eq, in, to, once, budget, live_status) and an expiry of at most 7 days. Grants chain, each link only narrows the one before, and travel in a signed message's metadata as vernot.delegation_chain. The receiver checks the chain against roots it trusts. It proves the issuer key signed the grant, not that a person meant it. SDK: issueGrant, verifyDelegation (Python: issue_grant, verify_delegation).${SITE.features ? ` ${SITE.url}/blog/delegation-grants-signed-limits-for-agents.md` : ""}
 - Revoking a grant before it expires (draft, spec 12.8.1): the issuer signs a revocation (SDK revokeGrant) and posts it to the registry (${SITE.apiLive ? `POST ${API_URL}/api/vernot/grant-revocations` : "POST /api/vernot/grant-revocations, once VERNOT Cloud opens"}); receivers ask GET /api/vernot/grant-revocations/{issuer}/{grant_id} for a registry-signed status (registryGrantStatus). Open, no API key, never charged, up to 1,000 new revocations per issuer key in 24 hours, the issuer key must be registered. A receiver with no status source relies on expiry alone.${SITE.features ? ` ${SITE.url}/blog/revoke-a-delegation-grant-before-it-expires.md` : ""}
 - Signed webhooks: ML-DSA-44 token vn1 in the Standard Webhooks webhook-signature header, beside optional Ed25519 (v2a) and HMAC (v1); signs SHA-256 of endpoint_id.msg_id.timestamp.body; public key, no shared secret, verifiable by third parties, bound to one endpoint, optional receipts. Signed API calls use RFC 9421 with alg ml-dsa-44; signed responses are bound to the request they answer; signed streams chain chunks and sign checkpoint and final marks. Senders and receivers for Node, Python and Go. May change before 1.0.
@@ -717,6 +718,8 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   const skills = agentSkills({ site: SITE.url, launch: SITE.launch });
   for (const sk of skills.files) put(sk.path, sk.body);
   put(".well-known/agent-skills/index.json", JSON.stringify(skills.index, null, 2));
+  // UCP and ACP fetch these by the $id they carry.
+  for (const p of Object.keys(COMMERCE_SCHEMAS)) put(p, readSchema(p));
   put("site.webmanifest", JSON.stringify(webManifest(), null, 2));
   for (const f of ["favicon.ico", "apple-touch-icon.png"]) copyFileSync(join(ROOT, "assets", f), join(out, f));
   put("sitemap.xml", sitemap);
@@ -749,7 +752,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     put("account/index.html", verApp(toCloud(readFileSync(join(ROOT, "portal/index.html"), "utf8")).replace("__VERNOT_API__", api)));
     // VERNOT Cloud for Startups badge files: startups put them on their own websites (src/vernot/portal/startups.ts BADGE_FILES).
     mkdirSync(join(out, "account", "startups"), { recursive: true });
-    for (const f of ["backed-by-vernot-cloud.svg", "backed-by-vernot-cloud-dark.svg"]) copyFileSync(join(ROOT, "portal", "startups", f), join(out, "account", "startups", f));
+    for (const f of ["backed-by-vernot-cloud.svg", "backed-by-vernot-cloud-dark.svg", "backed-by-vernot-cloud-mono.svg"]) copyFileSync(join(ROOT, "portal", "startups", f), join(out, "account", "startups", f));
   }
   // Staff console (/admin/): same API host, /api/vernot/admin/* routes, staff sign in. ADMIN_DEMO=1 runs it on sample data.
   if (cloudPages && existsSync(join(ROOT, "admin"))) {
@@ -774,7 +777,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     + `/site.webmanifest\n  Content-Type: application/manifest+json\n`
     + `/openapi.json\n  Access-Control-Allow-Origin: *\n`
     + `/\n  Link: ${homeLinks({ apiLive: SITE.apiLive })}\n`;
-  put("_headers", apiHeaders + securityHeaders({ html, connect, noindex: !INDEX, paddlePaths: ["/account/*", "/account"], paddleTurnstile: true })
+  put("_headers", apiHeaders + commerceHeaders() + securityHeaders({ html, connect, noindex: !INDEX, paddlePaths: ["/account/*", "/account"], paddleTurnstile: true })
     // Signed-in pages on dash.vernot.dev: no-transform stops Cloudflare adding scripts of its own to them. HTML only, because
     // it also stops compression.
     + (DASHBOARD ? ["/account/", "/admin/"].map(p => `${p}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`).join("") : ""));

@@ -152,7 +152,7 @@
  "scope_required": {
   "status": 403,
   "title": "API key lacks the scope",
-  "next": "Make a key with the scope named in scope (keys or admin) in the dashboard under API keys."
+  "next": "In the dashboard under API keys, make a new key with the box for the scope named here ticked: Register signing keys (keys) or Admin (admin)."
  },
  "account_suspended": {
   "status": 403,

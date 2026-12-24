@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vernot.dev/ucp/schemas/commerce_evidence.json",
+  "name": "dev.vernot.commerce.evidence",
+  "version": "2026-12-24",
+  "title": "VERNOT Commerce Evidence",
+  "description": "Adds a VERNOT cosignature over the checkout, and optionally where its evidence record is logged.",
+  "requires": {
+    "protocol": { "min": "2026-08-25" },
+    "capabilities": { "dev.ucp.shopping.checkout": { "min": "2026-08-25" } }
+  },
+  "$defs": {
+    "cosignature": {
+      "title": "VERNOT Cosignature",
+      "description": "SJ1 envelope (VERNOT specification 6.6) signed over the JCS of the checkout without `ap2` and `vernot`.",
+      "type": "object",
+      "required": ["vernot", "format", "alg", "key_id", "to", "message", "sig"],
+      "properties": {
+        "vernot": { "const": 1 },
+        "format": { "const": "SJ1" },
+        "alg": { "enum": ["ML-DSA-44", "MLDSA44-Ed25519"] },
+        "key_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "to": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "message": { "type": "object" },
+        "sig": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+      }
+    },
+    "vernot": {
+      "title": "VERNOT Evidence",
+      "type": "object",
+      "required": ["version", "cosignature"],
+      "properties": {
+        "version": { "const": 1 },
+        "cosignature": { "$ref": "#/$defs/cosignature" },
+        "receipt": { "type": "string", "description": "Where the evidence record for this checkout is logged: `<log>#<index>`." }
+      }
+    },
+    "dev.ucp.shopping.checkout": {
+      "title": "Checkout with VERNOT Evidence",
+      "allOf": [
+        { "$ref": "https://ucp.dev/2026-08-25/schemas/shopping/checkout.json" },
+        {
+          "type": "object",
+          "properties": { "vernot": { "$ref": "#/$defs/vernot", "ucp_request": "omit" } }
+        }
+      ]
+    }
+  }
+}

@@ -109,6 +109,6 @@ elif API_KEY:
     print("5. No hosted receipt: the API key is set, but the agent key was not registered (see step 1).")
 else:
     print("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n"
-          "   Free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox")
+          "   Free account, no card: https://dash.vernot.dev/account/")
 print("\nNext: https://vernot.dev/quickstart.html\n")
 sys.exit(0 if report.ok and not bad.ok else 1)

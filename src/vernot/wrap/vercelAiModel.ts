@@ -23,7 +23,7 @@ import { jcs } from "../jcs";
 import { bytesToHex } from "../codebook";
 
 interface Part { type: string; text?: string; delta?: string; id?: string; toolCallId?: string; toolName?: string; input?: unknown; [k: string]: unknown }
-interface CallParams { prompt: unknown; [k: string]: unknown }
+interface CallParams { prompt: unknown }
 interface GenResult { content?: Part[]; text?: string; finishReason?: unknown; usage?: unknown; [k: string]: unknown }
 interface StreamResult { stream: ReadableStream<Part>; [k: string]: unknown }
 interface ModelLike { modelId?: string; provider?: string }
@@ -82,26 +82,28 @@ export function vernotModel(trail: Trail, opts: VernotModelOptions = {}) {
 
   const toolCallOf = (p: Part) => ({ toolCallId: p.toolCallId, toolName: p.toolName, input: parsed(p.input) });
 
+  // Generic, so the result keeps the AI SDK's own type whichever version calls it.
   return {
-    async wrapGenerate({ doGenerate, params, model }: { doGenerate: () => Promise<GenResult>; params: CallParams; model?: ModelLike }): Promise<GenResult> {
-      let res: GenResult;
+    async wrapGenerate<R extends object>({ doGenerate, params, model }: { doGenerate: () => PromiseLike<R>; params: CallParams; model?: ModelLike }): Promise<R> {
+      let res: R;
       try { res = await doGenerate(); } catch (e) {
         try { await record(model, params, { text: "", toolCalls: [], finishReason: "error", error: errorText(e) }); } catch (re) { opts.onError?.(re); }
         throw e;
       }
-      const content = res.content ?? [];
+      const { text, finishReason, ...rest } = res as GenResult;
+      const content = rest.content ?? [];
       try {
         await record(model, params, {
-          text: res.text ?? content.filter((p) => p.type === "text").map((p) => p.text ?? "").join(""),
+          text: text ?? content.filter((p) => p.type === "text").map((p) => p.text ?? "").join(""),
           toolCalls: content.filter((p) => p.type === "tool-call").map(toolCallOf),
-          finishReason: res.finishReason,
+          finishReason,
         });
       } catch (e) { fail(e); }
       return res;
     },
 
-    async wrapStream({ doStream, params, model }: { doStream: () => Promise<StreamResult>; params: CallParams; model?: ModelLike }): Promise<StreamResult> {
-      let res: StreamResult;
+    async wrapStream<R extends { stream: ReadableStream }>({ doStream, params, model }: { doStream: () => PromiseLike<R>; params: CallParams; model?: ModelLike }): Promise<R> {
+      let res: R;
       try { res = await doStream(); } catch (e) {
         try { await record(model, params, { text: "", toolCalls: [], finishReason: "error", error: errorText(e) }); } catch (re) { opts.onError?.(re); }
         throw e;
@@ -116,7 +118,7 @@ export function vernotModel(trail: Trail, opts: VernotModelOptions = {}) {
         const a = { text: chunks.join(""), toolCalls, finishReason: how.error !== undefined ? "error" : how.aborted !== undefined ? "aborted" : finishReason };
         await record(model, params, how.error !== undefined ? { ...a, incomplete: "error", error: errorText(how.error) } : how.aborted !== undefined ? { ...a, incomplete: "aborted" } : a);
       };
-      const reader = res.stream.getReader();
+      const reader = (res as StreamResult).stream.getReader();
       const stream = new ReadableStream<Part>({
         async pull(ctl) {
           let r: Awaited<ReturnType<typeof reader.read>>;

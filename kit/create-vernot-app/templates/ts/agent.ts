@@ -88,7 +88,7 @@ if (stamped.length) {
 } else if (API_KEY) {
   console.log("5. No hosted receipt: you are signed in, but the agent key was not registered (see step 1).");
 } else {
-  console.log("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n   Free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox");
+  console.log("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n   Free account, no card: https://dash.vernot.dev/account/");
 }
 console.log("\nNext: https://vernot.dev/quickstart.html\n");
 if (!report.ok || bad.ok) process.exit(1);

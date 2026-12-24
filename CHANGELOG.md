@@ -3,6 +3,27 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.3
+
+### Fixed
+
+- **Receipts lost when a short script ended.** With `mode: "background"`, a script that ended on its own could exit with
+  code 0 before its last stamps were sent, even while `trail.flush()` was waiting for them. Node and Python now stay up
+  until each queued stamp has been tried once. If one is turned away (no answer, a server error, a rate limit, a key
+  that stopped working) the script still ends, with the rest unsent. Call `close()` to wait for retries; it returns how
+  many are left. Signed records were never affected: stamp them again to get a receipt.
+- **Python: a forked process could hang** when the parent was sending a stamp as it forked. It now starts clean.
+- **The Grok starter in Python failed on a fresh install** with `No module named 'httpx'`, because version 3 of the
+  `openai` package uses `httpx2` instead. It now runs with both.
+- **`vernotModel(trail)` failed type checking** as middleware for `wrapLanguageModel` in the current Vercel AI SDK. It ran
+  correctly; only its types were wrong.
+- **`create-vernot-app --cloud` inside a starter you already made** signs you in there, instead of making a second project
+  in it. When it cannot sign in, it now says why.
+- **Python hooks for Claude Code and Cursor** no longer refuse a record that is too large to sign whole, or that holds
+  half an emoji or a number JSON cannot carry exactly.
+- **`vernot-gateway doctor`** now warns when this machine's clock is wrong, since partners refuse messages with a time
+  that is far off.
+
 ## 0.7.2
 
 ### Added

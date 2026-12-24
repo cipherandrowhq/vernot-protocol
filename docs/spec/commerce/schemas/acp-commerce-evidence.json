@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vernot.dev/acp/schemas/commerce_evidence.json",
+  "title": "VERNOT Commerce Evidence (ACP extension)",
+  "description": "The `vernot` field that the dev.vernot.commerce.evidence extension adds to CheckoutSession: where the evidence records for this session are logged.",
+  "$defs": {
+    "record": {
+      "type": "object",
+      "required": ["artifact", "log", "index"],
+      "properties": {
+        "artifact": { "enum": ["checkout_create", "checkout_update", "checkout_complete", "delegate_payment", "delegate_payment_response"] },
+        "log": { "type": "string", "description": "Receipt log origin." },
+        "index": { "type": "integer", "minimum": 0, "description": "Entry in that log." }
+      },
+      "additionalProperties": false
+    },
+    "vernot": {
+      "type": "object",
+      "required": ["version", "records"],
+      "properties": {
+        "version": { "const": 1 },
+        "records": { "type": "array", "items": { "$ref": "#/$defs/record" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": { "vernot": { "$ref": "#/$defs/vernot" } }
+}

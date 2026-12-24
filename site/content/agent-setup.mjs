@@ -147,9 +147,10 @@ export function cloudPrompt({ site = SITE.url } = {}) {
 
 1. Run this in the background, so you can read its output while it waits (needs Node 20.19 or later):
    ${CLOUD_CMD}
+   If my project is in Python, add --python, then run the commands it prints under Next.
 2. It prints a sign in code and opens my browser. Show me the code and the link right away. I type the code in and press Approve. That part is mine.
 3. When it finishes, tell me in two lines if the receipts landed, with the link to the first one.
-4. Then ask which of my agents to add VERNOT to. Read ${site}/llms-cloud.txt first, start from my-agent/agent.ts, and show me the change before you edit my code.
+4. Then ask which of my agents to add VERNOT to. Read ${site}/llms-cloud.txt first, start from the agent file in my-agent, and show me the change before you edit my code.
 
 Rules:
 - Never print, copy, commit or ask me for an API key or a secret signing key. The command saves them itself.

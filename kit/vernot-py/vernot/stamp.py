@@ -17,12 +17,15 @@ wire, which the VERNOT Cloud account must allow.
 
 mode="background": stamp() only queues and returns "pending" at once, with no network call, so
 an agent loop never waits on the service. A worker thread sends the queue; flush() sends what is
-due, close() sends everything it can before shutdown. A stamp that will never get a receipt
+due, close() sends everything it can before shutdown. A program that ends on its own waits until each
+queued stamp has been tried once, or one is turned away (no answer, a server error, a rate limit). It does not wait to
+try again, so call close() when receipts matter. A stamp that will never get a receipt
 (refused, cap reached, queue full) is counted in stats()["dropped"] and passed to on_error.
 submit() queues the same way and returns a Future of that stamp's outcome.
 """
 from __future__ import annotations
 
+import atexit
 import base64
 import hashlib
 import http.client
@@ -34,6 +37,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import weakref
 from concurrent.futures import Future
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Callable, Optional, Protocol
@@ -141,6 +145,24 @@ def _default_post(url: str, headers: dict, body: bytes, timeout: float) -> tuple
         raise ConnectionError(str(e) or type(e).__name__) from e
 
 
+def _retry_reason(status: int, body: dict) -> str:
+    """"http 429: Over 600 requests a minute for this API key. Retry in 12 s." The server's words for a rate limit, when it sent any."""
+    said = body.get("message")
+    return f"http {status}: {said}" if status == 429 and isinstance(said, str) and said else f"http {status}"
+
+
+_background: "weakref.WeakSet[Stamper]" = weakref.WeakSet()
+
+
+def _reset_after_fork() -> None:
+    for s in list(_background):
+        s._after_fork()
+
+
+if hasattr(os, "register_at_fork"):  # runs while the child still has only one thread
+    os.register_at_fork(after_in_child=_reset_after_fork)
+
+
 class Stamper:
     def __init__(self, api_url: str, api_key: str, store: Optional[StampQueueStore] = None,
                  post: Optional[Post] = None, now: Callable[[], float] = time.time,
@@ -177,8 +199,27 @@ class Stamper:
         self._count_lock = threading.Lock()  # caller and worker thread both count
         self._closed = False
         self._wake = threading.Event()
+        self._exiting = False  # the exit hook has run, or is running
+        self._exit_down = False  # the service turned a stamp away during exit: later ones only queue
+        self._forked = False  # copied by a fork, and no stamp made since
+        self._flusher: Optional[int] = None  # the thread a run is on, while there is one
+        self._skipped: "set[str]" = set()  # not tried by the last run, because the service turned an earlier stamp away
         self._worker: Optional[threading.Thread] = None
         self._waiting: "dict[str, list[Future[StampOutcome]]]" = {}  # submit() futures by stamp id; guarded by _lock
+        if mode == "background":
+            _background.add(self)
+            ref = weakref.ref(self)
+
+            def at_exit() -> None:
+                me = ref()
+                if me is not None:
+                    me._exiting = True
+                    if not me._forked:
+                        me._exit_flush()
+
+            # Registered here, not at the first stamp: exit handlers added later run first, so what they stamp is sent too.
+            atexit.register(at_exit)
+            self._at_exit = at_exit
 
     def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None) -> StampOutcome:
         """Stamps now, or queues and returns "pending" when the service is unreachable. A queued stamp is
@@ -239,6 +280,7 @@ class Stamper:
 
     def _queue(self, wid: str, wire: bytes, waiter: "Optional[Future[StampOutcome]]" = None) -> StampOutcome:
         """Background mode: queues the stamp and wakes the worker."""
+        self._forked = False
         if self._closed:
             self._drop(wid, "stamper_closed")
             return StampOutcome("queue_full", id=wid)
@@ -246,8 +288,34 @@ class Stamper:
         if out.status == "queue_full":
             self._drop(wid, "queue_full")
         else:
-            self._start_retries()
+            if not self._exiting:
+                self._start_retries()
+            if self._exiting and self._flusher != threading.get_ident():  # queued by another exit handler, after the hook ran
+                self._exit_flush()
+                self._settle(wid, out)  # nothing else will: the worker is gone
         return out
+
+    def _exit_flush(self) -> None:
+        """At exit: tries once each queued stamp that no run has tried yet, unless the service turns one away. The worker
+        is a daemon thread, which Python stops without a word. Repeats for stamps a callback makes meanwhile, ten times at most."""
+        for _ in range(10):
+            if self._closed or self._exit_down:
+                return
+            try:
+                left = self._run_flush(untried_only=True)
+                self._exit_down = self._last_run_down
+                if not left:
+                    return
+            except Exception as e:  # the store failed; there is nobody left to tell
+                self._settle_all(f"flush failed: {e}")
+                return
+
+    def _after_fork(self) -> None:
+        """In a forked child: the worker thread is gone, and a lock it held would stay locked. The child's copy of the
+        queue still holds the parent's stamps, so its exit waits for them only once it has made one of its own."""
+        self._lock, self._flush_lock, self._count_lock = threading.Lock(), threading.Lock(), threading.Lock()
+        self._wake, self._worker, self._waiting = threading.Event(), None, {}
+        self._flusher, self._last_run_down, self._skipped, self._forked = None, False, set(), True
 
     def _settle(self, wid: str, out: StampOutcome) -> None:
         with self._lock:
@@ -282,6 +350,8 @@ class Stamper:
             time.sleep(min(self.base_delay_s, max(0.0, end - self._now())))
             left = self.flush(force=True)
         self._settle_all("stamper_closed")
+        if self.mode == "background":
+            atexit.unregister(self._at_exit)
         return left
 
     def _enqueue(self, wid: str, wire: bytes, reason: str, wait: float, attempts: int,
@@ -327,13 +397,19 @@ class Stamper:
     def _start_retries(self) -> None:
         with self._lock:
             if not (self._worker and self._worker.is_alive()):
-                self._worker = threading.Thread(target=self._run, name="vernot-stamper", daemon=True)
-                self._worker.start()
+                worker = threading.Thread(target=self._run, name="vernot-stamper", daemon=True)
+                try:
+                    worker.start()
+                    self._worker = worker
+                except RuntimeError as e:  # Python 3.12 and later start no thread once the program is ending: _queue sends
+                    if "shutdown" not in str(e):
+                        raise
+                    self._exiting = True
         self._wake.set()
 
     def _run(self) -> None:
         """Sends due stamps, then sleeps until the next is due or a new one arrives."""
-        while not self._closed:
+        while not self._closed and not self._exiting:  # at exit the hook takes over after the run in progress
             self._wake.clear()
             try:
                 self.flush()
@@ -421,7 +497,7 @@ class Stamper:
             return StampManyOutcome("cap_reached", reason=data.get("message") or "", http_status=402)
         if status == 429 or status >= 500:
             items = [{"index": x["index"] + offset, "receipt": x.get("receipt")} for x in data.get("stamped_items") or []]
-            return StampManyOutcome("unavailable", reason=f"http {status}", http_status=status, stamped=items)
+            return StampManyOutcome("unavailable", reason=_retry_reason(status, data), http_status=status, stamped=items)
         if 200 <= status < 300 and not data:
             return StampManyOutcome("unavailable", reason=f"http {status}, unreadable answer", http_status=status, stamped=[])
         failures = [{"index": x["index"] + offset, "code": x["code"]} for x in data.get("failures") or []]
@@ -435,66 +511,79 @@ class Stamper:
     _last_run_down = False
 
     def flush(self, force: bool = False) -> int:
-        """Retries every due stamp once. Returns how many are still pending."""
+        """Retries every due stamp once. Returns how many are still pending. Called from inside a run (a callback, or a
+        signal handler that interrupted one), it sends nothing: that run holds the queue."""
+        if self._flusher == threading.get_ident():
+            return len(self.pending())
         try:
             return self._run_flush(force)
         except Exception as e:
             self._settle_all(f"flush failed: {e}")
             raise
 
-    def _run_flush(self, force: bool) -> int:
+    def _run_flush(self, force: bool = False, untried_only: bool = False) -> int:
         with self._flush_lock:
-            with self._lock:
-                items = self.pending()
-            keep: list[QueuedStamp] = []
-            down = False
-            for it in items:
-                # After one unreachable answer in this run, keep the rest without calling again.
-                if down or (not force and it.next_attempt_at > self._now()):
-                    keep.append(it)
-                    self._settle(it.id, StampOutcome("pending", id=it.id, reason=it.last_error))
+            self._flusher = threading.get_ident()
+            try:
+                return self._run_locked(force, untried_only)
+            finally:
+                self._flusher = None
+
+    def _run_locked(self, force: bool, untried_only: bool) -> int:
+        with self._lock:
+            items = self.pending()
+        if untried_only and not any(x.attempts == 0 and x.id not in self._skipped for x in items):
+            return 0
+        keep: list[QueuedStamp] = []
+        down = False
+        for it in items:
+            # After one unreachable answer in this run, keep the rest without calling again.
+            if down or (not force and it.next_attempt_at > self._now()):
+                keep.append(it)
+                self._settle(it.id, StampOutcome("pending", id=it.id, reason=it.last_error))
+                continue
+            kind, a, b = self._send(base64.b64decode(it.wire))
+            if kind == "ok":
+                self._settle(it.id, StampOutcome("stamped", receipt=a, stamps_this_month=b))
+                try:
+                    if self.on_receipt:
+                        self.on_receipt(it.id, a)
+                    self._bump("stamped")
                     continue
-                kind, a, b = self._send(base64.b64decode(it.wire))
-                if kind == "ok":
-                    self._settle(it.id, StampOutcome("stamped", receipt=a, stamps_this_month=b))
-                    try:
-                        if self.on_receipt:
-                            self.on_receipt(it.id, a)
-                        self._bump("stamped")
-                        continue
-                    except Exception as e:
-                        # The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
-                        a = f"on_receipt: {e}"
-                elif kind == "refused" and b == 401 and (self._key_worked or it.attempts > 0):
-                    # Kept: the key worked before, or this stamp was already waiting out an earlier failure.
-                    self._tell_key_refused(a)
-                    down = True
-                elif kind in ("refused", "cap"):
-                    reason = a if kind == "refused" else "monthly_cap_reached"
-                    self._settle(it.id, StampOutcome("rejected", reason=a, http_status=b, next=self._last_next)
-                                 if kind == "refused" else StampOutcome("cap_reached", reason=a or ""))
-                    try:
-                        if self.on_rejected:
-                            self.on_rejected(it.id, reason)
-                    except Exception:
-                        pass  # the caller's error must not stop the queue
-                    self._drop(it.id, reason)
-                    continue
-                else:
-                    down = True
-                n = it.attempts + 1
-                keep.append(replace(it, attempts=n, next_attempt_at=self._now() + self._delay(n), last_error=a))
-                if down:
-                    self._last_run_down = True
-                    self._settle_all(a)
-            self._last_run_down = down
-            # Stamps queued while this run was sending are kept too.
-            with self._lock:
-                seen = {x.id for x in items}
-                added = [x for x in self.store.load() if x.id not in seen]
-                self.store.save(keep + added)
-                left = {x.id for x in keep + added}
-                again = [w for w in self._waiting if w not in left]
+                except Exception as e:
+                    # The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
+                    a = f"on_receipt: {e}"
+            elif kind == "refused" and b == 401 and (self._key_worked or it.attempts > 0):
+                # Kept: the key worked before, or this stamp was already waiting out an earlier failure.
+                self._tell_key_refused(a)
+                down = True
+            elif kind in ("refused", "cap"):
+                reason = a if kind == "refused" else "monthly_cap_reached"
+                self._settle(it.id, StampOutcome("rejected", reason=a, http_status=b, next=self._last_next)
+                             if kind == "refused" else StampOutcome("cap_reached", reason=a or ""))
+                try:
+                    if self.on_rejected:
+                        self.on_rejected(it.id, reason)
+                except Exception:
+                    pass  # the caller's error must not stop the queue
+                self._drop(it.id, reason)
+                continue
+            else:
+                down = True
+            n = it.attempts + 1
+            keep.append(replace(it, attempts=n, next_attempt_at=self._now() + self._delay(n), last_error=a))
+            if down:
+                self._last_run_down = True
+                self._settle_all(a)
+        self._last_run_down = down
+        # Stamps queued while this run was sending are kept too.
+        with self._lock:
+            seen = {x.id for x in items}
+            added = [x for x in self.store.load() if x.id not in seen]
+            self.store.save(keep + added)
+            self._skipped = {x.id for x in keep + added if x.attempts == 0} if down else set()
+            left = {x.id for x in keep + added}
+            again = [w for w in self._waiting if w not in left]
         # The same bytes submitted again while this run was finishing them: they are in the log already.
         for wid in again:
             self._settle(wid, StampOutcome("pending", id=wid, reason="already_sent"))
@@ -552,7 +641,7 @@ class Stamper:
         if status == 402:
             return "cap", body.get("message"), None
         if status == 429 or status >= 500:
-            return "retry", f"http {status}", None
+            return "retry", _retry_reason(status, body), None
         if 200 <= status < 300 and not body:
             # A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.
             return "retry", f"http {status}, unreadable answer", None

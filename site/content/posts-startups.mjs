@@ -17,15 +17,16 @@ export const STARTUP_POSTS = [
   slug: "vernot-cloud-for-startups",
   title: "Introducing VERNOT Cloud for Startups: free receipts for a year",
   seoTitle: "VERNOT Cloud for Startups: up to 36M free receipts, all at once",
-  description: `Early stage teams building with AI agents can get up to ${n(TIERS[2][1])} free VERNOT Cloud receipts, granted at once for 12 months. Who can apply, how the tiers work, and what we ask in return.`,
-  summary: "A startup program for teams building with AI agents: a grant of free receipts, given at once and good for a year, picked from your stage, in return for a badge on your website.",
+  description: `Early stage teams building with AI agents can get up to ${n(TIERS[2][1])} free VERNOT Cloud receipts, granted at once and good for 12 months. No card needed. You apply from your dashboard, and a person replies within 5 business days.`,
+  summary: `Early stage teams building with AI agents can get up to ${n(TIERS[2][1])} free VERNOT Cloud receipts, granted at once and good for 12 months. No card needed. You apply from your dashboard, and a person replies within 5 business days.`,
   date: SITE.postDate,
-  tldr: `<p>VERNOT Cloud for Startups gives early stage teams ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts, granted at once and good for 12 months, to use as fast or as slowly as you like. Your plan's 2,500 free receipts a month still apply, in addition to the grant. You apply from your dashboard with an account you already have, free or paid. A person reads every application and replies within 5 business days. In return you put a small "Backed by VERNOT Cloud for Startups" badge on your website.</p>`,
+  tldr: `<p>Early stage teams building with AI agents can get up to ${n(TIERS[2][1])} free VERNOT Cloud receipts, granted at once and good for 12 months. No card needed. You apply from your dashboard, and a person replies within 5 business days.</p>`,
   faq: [
     ["Who can apply?", "Companies founded in the last 5 years that have raised $15M or less, have 50 people or fewer, and are live or launching within 6 months."],
-    ["Do we need an account first?", "Yes. Sign up free, add a card by switching to pay as you go (no monthly fee), then apply from the Startups program page in the dashboard."],
+    ["Do we need an account first?", "Yes. Sign up free, then apply from the Startups program page in the dashboard."],
+    ["Do we need a credit card?", "No. You can apply, be accepted and use the whole grant with no card on file. Add one only if you want to keep stamping past the grant."],
     ["Do unused receipts roll over?", "Yes: what you do not use stays in the grant. After 12 months what is left expires. There is no monthly limit, so you can use it all in one month if you need to."],
-    ["What happens after 12 months?", "Your account carries on as it is, with the 2,500 free receipts every month that every account gets."],
+    ["What happens after 12 months?", "Your account keeps the 2,500 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged."],
   ],
   body: `
 <h2>Why we are doing this</h2>
@@ -35,7 +36,8 @@ export const STARTUP_POSTS = [
 <table><thead><tr><th>Tier</th><th>Free receipts, granted at once</th><th>Who it is for</th><th>Worth over 12 months, at list price</th></tr></thead><tbody>
 ${TIERS.map(([name, stamps, who, usd]) => `<tr><td>${name}</td><td>${n(stamps)}</td><td>${who}</td><td>up to $${n(usd)}</td></tr>`).join("")}
 </tbody></table>
-<p>The whole grant goes onto your account at once and lasts 12 months. There are no codes to redeem. There is no monthly limit: use it as fast or as slowly as you like, and the normal rate limits still apply. What is left after 12 months expires. We email you at 75% and 90% used, and when it is all used. The program runs on pay as you go, which has no monthly fee: the free receipts come off your bill first, and anything past them bills at the normal rate, so a busy month never takes your agents offline. When the grant is used up or ends you are already on pay as you go, with nothing to switch.</p>
+<p>The whole grant goes onto your account at once and lasts 12 months. There is no monthly limit, and what is left after 12 months expires. We email you at 75% and 90% used, and when it is all used.</p>
+<p>Your account keeps the 2,500 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged.</p>
 <p><b>The first 10 startups set up with a founder.</b> John Nowlan or Louis Gendron joins a call and works through your first integration with your team. It is free, and it goes to the first 10 startups we accept.</p>
 
 <h2>How we pick a tier</h2>
@@ -45,15 +47,13 @@ ${TIERS.map(([name, stamps, who, usd]) => `<tr><td>${name}</td><td>${n(stamps)}<
 <h2>What we ask</h2>
 <ul>
 <li>You started in the last 5 years, have raised $15M or less, and are live or launching within 6 months.</li>
-<li>Within 30 days of being accepted you put the badge on your website, linked to the program page. The dashboard gives you the files, for light and dark backgrounds, and a snippet to paste.</li>
-<li>You keep a card on file on pay as you go while the grant runs.</li>
 <li>You stay within our terms of service.</li>
 </ul>
 <p>If we can't accept you, we email the reason. Nothing changes on your account and you can apply again after 90 days.</p>
 
 <h2>How to apply</h2>
 <ol>
-<li>Sign up for VERNOT Cloud, or sign in, and switch to pay as you go in Plan and billing (no monthly fee).</li>
+<li>Sign up for VERNOT Cloud, or sign in. No card needed.</li>
 <li>Open <b>Startups program</b> in the dashboard and answer the questions: your company, what you are building and how you plan to use VERNOT. It takes about 5 minutes.</li>
 <li>We reply by email within 5 business days.</li>
 </ol>
@@ -70,7 +70,7 @@ ${apply}`,
   faq: [
     ["Can I join more than one program?", "Yes. These programs cover different services, and none of the ones listed here asks you to drop another provider."],
     ["Do startup credits expire?", "Almost always. Twelve months is the most common term. Anthropic's page does not state an expiry, so ask before you plan around it. Some programs refill on a schedule and some give one pool."],
-    ["Why do some programs ask for a logo on my website?", "It is one way a free program pays for itself. VERNOT Cloud asks for a badge while the free receipts run, and Cloudflare asks for the right to use your company name and logo in its marketing."],
+    ["Why do some programs ask for a logo on my website?", "It is one way a free program pays for itself. Cloudflare, for example, asks for the right to use your company name and logo in its marketing. VERNOT Cloud offers a badge, and showing it is optional."],
   ],
   body: `
 <p class="note">We run VERNOT Cloud, so we are not neutral. We put ourselves second, not first, because a cloud credit pays for more of your stack than any single service can. Figures are from each program's own page or announcement in December 2026. Programs change often: check the linked page before you apply.</p>
@@ -85,7 +85,7 @@ ${apply}`,
 <h2>2. VERNOT Cloud for Startups</h2>
 <p><b>What you get:</b> ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts granted at once for 12 months, picked from your stage, money raised and team size. Worth up to $${n(TIERS[2][3])} at list price for the largest tier. Every account also keeps the 2,500 free receipts a month everyone gets.</p>
 <p><b>Who qualifies:</b> founded in the last 5 years, $15M or less raised, 50 people or fewer, live or launching within 6 months. You apply from an account you already have.</p>
-<p><b>What it asks:</b> a "Backed by VERNOT Cloud for Startups" badge on your website within 30 days.</p>
+<p><b>What it asks:</b> nothing beyond the terms. No card needed.</p>
 <p><b>Why it is here:</b> it pays for the part of an agent product that tends to come up in the first enterprise deal: proof of what your agents said and did, checkable without trusting you. <a href="${page}">Program page</a></p>
 
 <h2>3. Cloudflare for Startups</h2>
@@ -110,7 +110,7 @@ ${apply}`,
 <h2>At a glance</h2>
 <table><thead><tr><th>Program</th><th>How much</th><th>How long</th><th>In return</th></tr></thead><tbody>
 <tr><td>AWS Activate</td><td>$1,000 to $5,000 (Founders); up to $200,000 through a partner (Portfolio)</td><td>Not stated</td><td>Nothing beyond the terms</td></tr>
-<tr><td>VERNOT Cloud for Startups</td><td>${n(TIERS[0][1])} to ${n(TIERS[2][1])} receipts, granted at once</td><td>12 months</td><td>Badge on your website, card on file</td></tr>
+<tr><td>VERNOT Cloud for Startups</td><td>${n(TIERS[0][1])} to ${n(TIERS[2][1])} receipts, granted at once</td><td>12 months</td><td>Nothing beyond the terms</td></tr>
 <tr><td>Cloudflare for Startups</td><td>$10,000; $100,000 and $350,000 through a partner</td><td>1 year or until used</td><td>Card on file; Cloudflare may use your name and logo</td></tr>
 <tr><td>Claude for Startups</td><td>Perks up to $45,000; up to $100K more via a partner VC</td><td>Not stated</td><td>Nothing beyond the terms</td></tr>
 <tr><td>ElevenLabs Startup Grants</td><td>33M characters</td><td>12 months</td><td>Nothing beyond the terms</td></tr>
