@@ -1,0 +1,61 @@
+{
+  "name": "@vernotprotocol/actions",
+  "version": "0.1.0",
+  "description": "Signs what a hosted chatbot or CRM asked your server to do: a handler for Chatbase custom actions and one for Attio webhooks, each leaving tamper-evident records.",
+  "keywords": [
+    "chatbase",
+    "attio",
+    "webhook",
+    "custom-action",
+    "audit-trail",
+    "tamper-evident",
+    "post-quantum",
+    "ml-dsa",
+    "ai-agents"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/integrations.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-actions"
+  },
+  "bugs": {
+    "url": "https://github.com/cipherandrowhq/vernot-protocol/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": {
+    "@vernotprotocol/sdk": "^0.7.2"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

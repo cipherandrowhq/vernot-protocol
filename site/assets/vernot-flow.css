@@ -58,6 +58,14 @@
 .vf-pkt.vf-hold{background:var(--vf-hold);color:#1c1500}
 .vf-pkt.vf-out{opacity:0}
 
+.vf-water{position:absolute;z-index:0;pointer-events:none}
+.vf-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.vf-note{--t:var(--vf-acc);position:absolute;z-index:5;margin:0;display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;padding:5px 12px 5px 6px;border-radius:11px;background:var(--vf-bg);color:var(--vf-ink);border:1px solid var(--vf-line);box-shadow:0 10px 26px -12px rgb(15 20 25/.35);font-size:13.5px;font-weight:500;line-height:1.35;pointer-events:none}
+.vf-note.vf-hold{--t:var(--vf-hold)}.vf-note.vf-bad{--t:var(--vf-bad)}
+.vf-note svg{flex:none;box-sizing:border-box;width:21px;height:21px;padding:4px;border-radius:50%;fill:none;stroke:var(--t);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;background:color-mix(in srgb,var(--t) 13%,transparent)}
+.vf-note span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vf-note.vf-tight{gap:6px;padding:1px 9px 1px 3px;border-radius:9px;font-size:12px}.vf-note.vf-tight svg{width:16px;height:16px;padding:3px}
+
 /* step log */
 .vf-log{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .vf-step{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 2px;border-top:1px solid var(--vf-rule)}

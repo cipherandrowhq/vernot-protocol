@@ -39,22 +39,22 @@ ${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data
 <label for="ck-in" class="ck-label">Signed message</label>
 <p id="ck-hint" class="ck-hint">Hex, base64, or a JSON bundle with <code>wire</code> and <code>receipt</code>. You can also drop a file here${SITE.v070 ? ", or a proof package zip" : ""}.</p>
 <div class="ck-drop" id="ck-drop">
-<textarea id="ck-in" name="message" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ck-hint ck-err" placeholder="Paste here, e.g. EQAAA…"></textarea>
+<textarea id="ck-in" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ck-hint ck-err" placeholder="Paste here, e.g. EQAAA…"></textarea>
 <div class="ck-dropmsg" aria-hidden="true">Drop to check</div>
 </div>
 <p id="ck-err" class="ck-err" role="alert" hidden></p>
 <details class="ck-more" id="ck-receipt-box"><summary>Add a receipt <span class="ck-opt">optional</span></summary>
 <label for="ck-receipt" class="ck-label">Receipt (JSON)</label>
 <p class="ck-hint">A receipt from a VERNOT log proves when the message existed.</p>
-<textarea id="ck-receipt" name="receipt" rows="4" spellcheck="false" autocomplete="off"></textarea>
+<textarea id="ck-receipt" rows="4" spellcheck="false" autocomplete="off"></textarea>
 </details>
 <details class="ck-more"><summary>Check against your own key <span class="ck-opt">for developers</span></summary>
 <label for="ck-pk" class="ck-label">ML-DSA-44 public key (base64)</label>
 <p class="ck-hint">For testing before your key is registered. A pinned key has no revocation status.</p>
-<textarea id="ck-pk" name="pk" rows="3" spellcheck="false" autocomplete="off"></textarea>
+<textarea id="ck-pk" rows="3" spellcheck="false" autocomplete="off"></textarea>
 </details>
 <div class="ck-actions">
-<button type="submit" class="btn" id="ck-go">Check message</button>
+<button type="submit" class="btn" id="ck-go" disabled>Check message</button>
 <label class="btn ghost ck-file">Open a file<input type="file" id="ck-file" class="ck-sr"></label>
 <button type="button" class="btn ghost" id="ck-clear">Clear</button>
 </div>

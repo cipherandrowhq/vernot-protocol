@@ -33,6 +33,17 @@ def test_register_sends_public_key_and_valid_proof(monkeypatch):
     assert b["pop"]["issued_at"].endswith("Z") and len(b["pop"]["issued_at"]) == 24
 
 
+def test_register_sends_formats_only_when_asked(monkeypatch):
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: _Res(json.dumps({"company_id": "co_9"}).encode()))
+    sent = []
+    def post(url, headers, body, timeout):
+        sent.append(json.loads(body))
+        return 201, b'{"key_id":"x"}'
+    register_agent_key("https://a", "k", create_identity(), "a", post=post)
+    register_agent_key("https://a", "k", create_identity(), "a", post=post, formats=["NQ2", "SJ1", "NB", "NS"])
+    assert "formats" not in sent[0] and sent[1]["formats"] == ["NQ2", "SJ1", "NB", "NS"]
+
+
 def test_register_existing_and_denied(monkeypatch):
     me = create_identity()
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: _Res(json.dumps({"company_id": "co_9"}).encode()))

@@ -1,6 +1,6 @@
-// Twilio voice agents guide (draft, 13 Dec 2026). Built only with TWILIO_PAGE=1: set it once
+// Twilio voice agents guide (draft, 13 Dec 2026). Left out with TWILIO_PAGE=0. Package:
 // @vernotprotocol/twilio (kit/vernot-twilio). Code mirrors kit/vernot-twilio/README.md.
-// Not yet run on a live Twilio call: say only what the wrapper does. No latency numbers.
+// One live Twilio call passed (22 Dec 2026): say only what the wrapper does. No latency numbers.
 import { SITE } from "./site.mjs";
 
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
@@ -128,7 +128,7 @@ ${pre(SAY_PY)}
 <li>The recording callback is checked against Twilio's <code>X-Twilio-Signature</code> before anything is downloaded or stamped. Without the callback URL and signature the call throws, and a wrong signature is refused.</li>
 <li>Twilio sends the recording status callback after hang-up, so the recording is its own bundle and a recorded call costs two receipts. The audio is hashed as it downloads and is not kept: keep the recording in Twilio or your own storage, or a later check has nothing to hash.</li>
 </ul>
-<p class="small">What this proves: this text and this audio existed, signed by your agent's key, at the stamp's time, and are unchanged since. It does not prove the transcript matches the audio, or that speech-to-text heard the caller correctly. Stamping an old file later proves only that it existed then. Not yet run on a live Twilio call.</p>
+<p class="small">What this proves: this text and this audio existed, signed by your agent's key, at the stamp's time, and are unchanged since. It does not prove the transcript matches the audio, or that speech-to-text heard the caller correctly. Stamping an old file later proves only that it existed then. One live test call passed in December 2026.</p>
 <h2 id="leaves">What leaves your server</h2>
 <ul>
 <li>The signed messages hold salted SHA-256 digests of arguments and results, not the values. A stamped transcript bundle holds hashes of the text, not the text.</li>

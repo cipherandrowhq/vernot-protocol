@@ -85,8 +85,7 @@ const chart = (key, val, unit, caption, note) => {
 };
 
 export const explorer = `<section class="band mx" id="see-it" aria-labelledby="see-it-h"><div class="wrap">
-<p class="kicker">See it</p>
-<h2 id="see-it-h">What a VERNOT message looks like</h2>
+<h3 id="see-it-h">What a VERNOT message looks like</h3>
 <p class="lede mx-lede">One real approval, <q>${esc(S.message.content)}</q>, in each form. Pick a format to see its bytes, and compare it with the formats you use today.</p>
 <div class="mx-pick" role="group" aria-label="Format">
 <span class="mx-g">VERNOT</span>${FORMATS.filter(f => f.group === "vernot").map((f, i) => `<button type="button" data-fmt="${f.id}" aria-pressed="${i === 0}">${lab(f)}${f.flag ? `<small>${f.flag}</small>` : ""}</button>`).join("")}

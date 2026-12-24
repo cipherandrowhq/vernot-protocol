@@ -112,5 +112,5 @@ copy has no values and no salts and still verifies. A blind stamp sends Vernot C
 
 ## Honest limits
 
-- No latency numbers: unmeasured. No live-call test. "Post-quantum signature" means ML-DSA-44 (FIPS 204); not a certified product.
-- Needs `@vernotprotocol/twilio` for the record page and store only. Moving those into a shared core package comes before publishing either.
+- No latency numbers: unmeasured. One live test session passed on each platform in December 2026; no customer calls. "Post-quantum signature" means ML-DSA-44 (FIPS 204); not a certified product.
+- Needs `@vernotprotocol/twilio` for the record page and store only.

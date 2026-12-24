@@ -1,11 +1,11 @@
 {
-  "src": "bf4e8c17641a",
+  "src": "008caa23939b",
   "title": "Agent Controls のプラン：Free の保護エージェント 3 件の上限と、ゲートウェイが検証する署名付きライセンス",
   "seoTitle": "Agent Controls のプランと上限：保護エージェント 3 件まで無料、ゲートウェイが検証する署名付きライセンス",
   "description": "プランによる Agent Controls の制限：Free は月 3 エージェントを保護し、ゲートウェイは署名付き VERNOT Cloud ライセンスでエージェント上限、ロールバックアダプター、独自キーを検証します。",
   "summary": "Free は月 3 エージェントを保護します。VERNOT Cloud の署名付きライセンスが自社ゲートウェイにプランを伝え、ゲートウェイがオフラインで適用します。",
   "tldr": "<p>Agent Controls は自社のゲートウェイで動くため、Cloud 自身が呼び出しをブロックすることはできません。代わりに、受理された各レポートに 14 日間有効な署名付きライセンスが返されます。ライセンスにはプラン、ゲートウェイが月に保護できるエージェント数、追加機能が記されています。ゲートウェイは固定した公開鍵で署名を検証し、上限を自分で適用します。Free は月 3 エージェントを保護、従量課金に上限はなく、Enterprise は 50 を含み、Control pack でロールバックアダプターと独自キー（BYOK）が加わります。</p>",
-  "body": "\n<h2>仕組み</h2>\n<p>sidecar の設定で <code>cloud.licenceKey</code> を、ダッシュボードの Agent Controls ページに表示されるライセンス公開鍵に設定します。ゲートウェイが VERNOT Cloud に送る各レポートには署名付きライセンスが返ります。sidecar はその鍵でオフライン検証します。</p>\n<h2>何を制限するか</h2>\n<ul>\n<li><b>保護エージェント：</b>月に 1 回以上、制御対象の呼び出しを行ったエージェントが数えられます。上限を超える新しいエージェントは <code>402 licence_agent_cap</code> で拒否されます。</li>\n<li><b>ロールバックアダプター：</b>ライセンスが許可する数だけです。すでにあるレコードの巻き戻しは、ダウングレード後も常に動作します。</li>\n<li><b>独自キー（BYOK）：</b>自分のルートキーからの委任はプランに含まれている必要があります。ルートキーのキルスイッチは引き続き無料です。</li>\n</ul>\n<h2>制限事項</h2>\n<ul>\n<li>固定した鍵のないゲートウェイには上限がありません。プランに紐づいていないためです。</li>\n<li>ファイアウォールのアラートはまだ作られていません。</li>\n<li>社内レビューのみで、外部監査はまだありません。</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">sidecar の入手</a>と<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">設定リファレンス</a>を参照してください。</p>",
+  "body": "\n<h2>仕組み</h2>\n<p>sidecar の設定で <code>cloud.licenceKey</code> を、ダッシュボードの Agent Controls ページに表示されるライセンス公開鍵に設定します。ゲートウェイが VERNOT Cloud に送る各レポートには署名付きライセンスが返ります。sidecar はその鍵でオフライン検証します。</p>\n<h2>何を制限するか</h2>\n<ul>\n<li><b>保護エージェント：</b>月に 1 回以上、制御対象の呼び出しを行ったエージェントが数えられます。上限を超える新しいエージェントは <code>402 licence_agent_cap</code> で拒否されます。shadow モードで監視しているだけのエージェントは無料です。</li>\n<li><b>ロールバックアダプター：</b>ライセンスが許可する数だけです。すでにあるレコードの巻き戻しは、ダウングレード後も常に動作します。</li>\n<li><b>独自キー（BYOK）：</b>自分のルートキーからの委任はプランに含まれている必要があります。ルートキーのキルスイッチは引き続き無料です。</li>\n</ul>\n<h2>制限事項</h2>\n<ul>\n<li>固定した鍵のないゲートウェイには上限がありません。プランに紐づいていないためです。</li>\n<li>ファイアウォールのアラートはまだ作られていません。</li>\n<li>社内レビューのみで、外部監査はまだありません。</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">sidecar の入手</a>と<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">設定リファレンス</a>を参照してください。</p>",
   "faq": [
     [
       "Free で 4 番目のエージェントはどうなりますか？",

@@ -28,7 +28,7 @@ const POST = {
 <p>You give each tool a class: read only, reversible write or irreversible commit. A tool you have not listed counts as irreversible. Caps limit calls, writes and spend per session. Irreversible calls wait for a signed approval from a key you named. A circuit breaker freezes a runaway session, and only the operator can unfreeze it. <a href="${C}/guardrails.html">Guardrails</a></p>
 
 <h2>Kill switch</h2>
-<p>Your root key stays in your own KMS or HSM and grants the gateway a short delegation. One signed revocation stops the gateway from signing, sending or accepting anything, except an operator rewind of what the agent did. There is no un-revoke: the way back is a new key and a new delegation. <a href="${C}/kill-switch.html">Kill switch</a></p>
+<p>Your root key stays in your own KMS or HSM and grants the gateway a short delegation. One signed revocation stops the gateway from signing, sending or accepting anything, except an operator rewind of what the agent did. There is no un-revoke: the way back is a new key and a new delegation. The revocation survives a restart only if the gateway saves its state (<code>state</code>). <a href="${C}/kill-switch.html">Kill switch</a></p>
 
 <h2>Soft undo</h2>
 <p>A hold queue gives an operator 10 to 60 seconds to cancel a call before it leaves. Rollback rewinds a session's supported writes, newest first, and stops rather than overwrite a later change. It covers calls the gateway routes to an adapter (GitHub, Slack, Linear, HubSpot in the config file; Postgres in code), off unless you set it. There is no one click undo. <a href="${C}/undo.html">Soft undo</a></p>
@@ -66,7 +66,7 @@ const LICENCE_POST = {
 <p>Set <code>cloud.licenceKey</code> in the sidecar config to the licence public key shown on the Agent controls page of your dashboard. Each report your gateway sends to VERNOT Cloud comes back with a signed licence. The sidecar verifies it offline against that key.</p>
 <h2>What it limits</h2>
 <ul>
-<li><b>Protected agents:</b> an agent that makes at least one guarded call in a month counts. A new agent past the cap is refused with <code>402 licence_agent_cap</code>.</li>
+<li><b>Protected agents:</b> an agent that makes at least one guarded call in a month counts. A new agent past the cap is refused with <code>402 licence_agent_cap</code>. An agent only watched in shadow mode is free.</li>
 <li><b>Rollback adapters:</b> only as many as the licence grants. Rewinding records you already have always works, even after a downgrade.</li>
 <li><b>Bring your own keys:</b> delegation from your own root key needs it in the plan. The kill switch on your roots stays free.</li>
 </ul>
@@ -97,7 +97,7 @@ const SETUP_POST = {
 <h2>Approve from an MCP client</h2>
 <p>A held call answers with an <code>approval_id</code> in its body. Libraries such as the official MCP SDKs keep their headers fixed, so the retry used to need a wrapper. The retry can now carry <code>{ "vernot/approval": "&lt;id&gt;", "vernot/session": "&lt;session&gt;" }</code> in <code>params._meta</code>. The id still works once, for the same session, tool and payload.</p>
 <h2>Revoke from the command line</h2>
-<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> reads the gateway's key, signs the revocation with your root key and posts it. Every request is refused from the next one on. <a href="${C}/kill-switch.html">Kill switch</a></p>
+<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> reads the gateway's key, signs the revocation with your root key and posts it. Every request is refused from the next one on. The revocation survives a restart only if the gateway saves its state (<code>state</code>). <a href="${C}/kill-switch.html">Kill switch</a></p>
 <h2>A reason for tools you have not named</h2>
 <p><code>unlisted_tool_needs_approval</code> means the policy never names the tool or its route. <code>irreversible_needs_approval</code> means it does. A route-wide entry names every tool on that route.</p>
 <h2>Download from the dashboard</h2>
@@ -177,4 +177,128 @@ const HOOK_POST = {
 <p><a href="${C}/get-the-sidecar.html">Get the sidecar</a></p>`,
 };
 
-export const AGENT_CONTROLS_POSTS = on ? [POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];
+const REPEATS_POST = {
+  slug: "stop-ai-agent-paying-same-invoice-twice",
+  title: "How to stop an AI agent paying the same invoice twice",
+  seoTitle: "Stop an AI agent paying twice: duplicate payment protection in the VERNOT gateway",
+  description: "A timeout does not tell an agent whether its payment went through, so it tries again. How the VERNOT gateway sends an action once, what it does when the result is unknown, and what it cannot catch.",
+  summary: "A payment call times out and the agent tries again. The gateway now remembers the first call and stops the second.",
+  date: "2026-12-23",
+  tldr: `<p>Tell the VERNOT gateway which fields identify an action, such as the vendor and the invoice number. It records the action in saved state before it sends the call, then settles the record from the other side's signed answer. A repeat is refused with HTTP 409, whether it comes from a retry, a second agent, another gateway on the same database or a gateway that has just restarted. If nobody can tell how the first call ended, the repeat stays stopped until a person checks.</p>`,
+  faq: [
+    ["How do I stop an AI agent paying the same invoice twice?", "Route its payment calls through a gateway that remembers which invoices were already sent. In the VERNOT gateway you name the fields that identify the payment, and a second call with the same values is refused."],
+    ["Will it block two real payments of the same amount?", "No, as long as you name fields that differ between them, such as the invoice number. Do not use the amount alone."],
+    ["What happens after a timeout?", "The gateway cannot know whether the payment went through, so it refuses the repeat. An operator checks with the bank or the supplier and marks the first one done or not done."],
+    ["Do I still need idempotency keys?", "Yes, if your payment provider accepts them. They also cover calls that do not go through the gateway."],
+  ],
+  body: `
+<h2>Why agents pay twice</h2>
+<p>An agent asks a tool to pay invoice INV-1042. The bank takes the payment, but the answer is lost on the way back. The agent sees a timeout, which looks like a failure, so it does what it was built to do and tries again. The same thing happens when two agents pick up one task, or when a process restarts halfway through.</p>
+<p>An idempotency key fixes this when the provider supports one and the agent sends the same key both times. A model that writes a fresh call often makes a fresh key, and many internal tools have no such key at all. If you want to build the check into your own code, here is <a href="/blog/ai-agent-idempotency-stop-paying-twice.html">how to do it in Python</a>. The rest of this post is about doing it in the gateway, with no change to the agent.</p>
+<h2>Name the action, not the call</h2>
+<p>The gateway looks at what the call is about. You list the fields that identify the action:</p>
+<pre><code>"guard": {
+  "mode": "enforce",
+  "once": { "payments": { "key": ["/vendor", "/invoice"] } }
+},
+"state": { "sqlite": "/var/lib/vernot/state.db" }</code></pre>
+<p>Or write the rule in plain English: <code>Send calls to payments only once for each /vendor and /invoice</code>.</p>
+<p>Capitals, spaces and dash styles do not matter, so <code>INV-1042</code> and <code>inv – 1042</code> are one invoice. A new invoice for the same amount goes through.</p>
+<h2>Record first, then send</h2>
+<p>The order matters. The gateway saves the record before the call leaves. If it saved it afterwards, a crash between the two would forget a payment that had already gone out. Two calls racing for one invoice both try to save the same record, and the database lets only one of them win.</p>
+<h2>When it does not know, it stops</h2>
+<p>The other side of a VERNOT route signs its answers, so the gateway settles the record from a signed answer and nothing else:</p>
+<ul>
+<li><b>A signed success:</b> the action is done, and a repeat is refused.</li>
+<li><b>A signed refusal, or a call that never left:</b> nothing happened, so a retry goes through.</li>
+<li><b>Anything else</b>, such as a timeout, a crash or a server error: the result is unknown, and a repeat is refused until a person has checked.</li>
+</ul>
+<p>That last case has a cost. Now and then someone has to look up a payment that never went out. We chose that over paying it twice. The operator console lists these calls, and one command settles each: <code>node gateway.mjs settle &lt;id&gt; done</code> or <code>not-done</code>.</p>
+<p>If you sometimes do need to repeat an action, set <code>onRepeat</code> to <code>approve</code>. The repeat then waits for a signed approval, and the approver sees when the first one was sent.</p>
+<h2>How we tested it</h2>
+<p>We killed the gateway process while a payment was on its way, started it again and sent the payment a second time: it was refused. We ran two gateway processes on one database file and sent 20 copies of one payment at the same moment: one went out. These were our own tests with a test payment service, not a real bank.</p>
+<h2>Limits</h2>
+<ul>
+<li>Only calls through the gateway are covered. An agent with another way to pay is not stopped.</li>
+<li>An agent that changes the invoice number, or splits one payment over several numbers, gets through.</li>
+<li>Several gateways are covered together only when they share one database.</li>
+<li>The gateway reads whether the other side signed a success or a refusal, not what the answer says.</li>
+<li>It works on JSON and MCP routes, not on A2A routes.</li>
+<li>A finished action is remembered for 365 days unless you set another number.</li>
+<li>Internal reviews only, no outside audit yet.</li>
+</ul>
+<p>Setup and every option: <a href="${C}/stop-repeats.html">Stop repeats</a>. It comes with the core agent controls on every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan.</p>`,
+};
+
+const SHADOW_POST = {
+  slug: "shadow-mode-test-ai-agent-guardrails-without-blocking",
+  title: "Shadow mode: see what your AI agent guardrails would stop, before they stop anything",
+  seoTitle: "Test AI agent guardrails in shadow mode before you enforce them",
+  description: "Run AI agent guardrails on real traffic without blocking a call. The VERNOT gateway's shadow mode records what it would hold or refuse and why, agents it only watches are free, and a kill now lasts through a restart.",
+  summary: "Every call goes through, and your dashboard lists the ones your rules would have stopped, with the reason. Agents you only watch are free.",
+  date: "2026-12-22",
+  tldr: `<p>The new release of the VERNOT gateway with agent controls has a full shadow mode. Every tool call goes through, and the gateway records each one it would have held or refused, with the reason. VERNOT Cloud shows those calls on the Agent controls page. An agent you only watch is free. The same release keeps a kill in force after the gateway restarts. It went live on 22 December 2026.</p>`,
+  faq: [
+    ["Does shadow mode block anything?", "The controls in shadow mode do not: they record a decision and the call goes through. The kill switch still works. If you revoke the gateway's key, it stops, whatever mode the other controls are in."],
+    ["Is shadow mode free?", "Yes. An agent counts as a protected agent only once a control in enforce mode decides one of its calls. From then on it counts for the rest of that month."],
+    ["Can I switch from shadow to enforce in the dashboard?", "No. The mode is in your gateway's own config file, so VERNOT Cloud cannot change it. The dashboard shows the lines to set. You save the file and restart the gateway."],
+    ["Will enforce mode stop exactly the calls shadow mode listed?", "Close, but not always. A blocked agent may retry, stop or try something else, and two refused calls freeze its session by default. Shadow mode shows you what the rules make of the calls your agent makes when nothing stops it."],
+  ],
+  body: `
+<h2>Why watch first</h2>
+<p>Guardrails that are too loose miss the bad call. Guardrails that are too strict stop the work, and someone turns them off by lunch. You cannot tell which you have written until real calls run through them. Shadow mode lets you find out while your agent keeps working.</p>
+
+<h2>The same nine calls, twice</h2>
+<p>We sent nine tool calls through the gateway in shadow mode, then the same nine in enforce mode. The rules were identical. Only the mode changed. The session could make two writes, and sending email after reading a web page needed a person.</p>
+<div class="scroll"><table class="stack"><thead><tr><th scope="col">Call</th><th scope="col">Shadow</th><th scope="col">Enforce</th></tr></thead><tbody>
+<tr><td data-l="Call">Read a contact</td><td data-l="Shadow">Sent</td><td data-l="Enforce">Sent</td></tr>
+<tr><td data-l="Call">Update a contact</td><td data-l="Shadow">Sent</td><td data-l="Enforce">Sent</td></tr>
+<tr><td data-l="Call">Send an invoice (not in the rules)</td><td data-l="Shadow">Sent. Would hold</td><td data-l="Enforce">Held</td></tr>
+<tr><td data-l="Call">Drop a table (not in the rules)</td><td data-l="Shadow">Sent. Would hold</td><td data-l="Enforce">Held</td></tr>
+<tr><td data-l="Call">Read a contact, with no session</td><td data-l="Shadow">Sent. Would refuse</td><td data-l="Enforce">Refused</td></tr>
+<tr><td data-l="Call">Update a contact, second time</td><td data-l="Shadow">Sent</td><td data-l="Enforce">Sent</td></tr>
+<tr><td data-l="Call">Update a contact, third time (over the limit)</td><td data-l="Shadow">Sent. Would refuse</td><td data-l="Enforce">Refused</td></tr>
+<tr><td data-l="Call">Read a web page</td><td data-l="Shadow">Sent</td><td data-l="Enforce">Sent</td></tr>
+<tr><td data-l="Call">Send an email after reading it</td><td data-l="Shadow">Sent. Would hold</td><td data-l="Enforce">Held</td></tr>
+</tbody></table></div>
+<p>In shadow mode all nine reached the tool, and the record named five that should not have. In enforce mode those five were stopped and four got through.</p>
+<p>The dropped table is the one to look at. Nobody had written a rule about it. A tool you have not listed counts as one that cannot be undone, so it waits for a person.</p>
+
+<h2>Turn it on</h2>
+<p>An owner or admin downloads the gateway from the dashboard, under Agent controls (<a href="${C}/get-the-sidecar.html">how to get it</a>). It is one file and needs Node 22.13 or newer. Then:</p>
+<pre><code>node gateway.mjs init --preset watch --out gateway.json</code></pre>
+<p>Fill in your routes and start it. The <a href="${C}/quick-start.html">quick start</a> takes about ten minutes. Link it to VERNOT Cloud and the Agent controls page gets a <b>Shadow mode</b> panel, with how many calls would have been blocked, how many would have waited for approval, and the latest ones with the agent, the tool and the reason.</p>
+
+<h2>Go from watching to enforcing</h2>
+<ol>
+<li><b>Read the list.</b> If a call on it should go through, change its rule.</li>
+<li><b>Name an approver.</b> Without one, nobody can release a held call.</li>
+<li><b>Give every agent a session your gateway issued.</b> Calls without one are refused in enforce mode.</li>
+<li><b>Set <code>guard.mode</code> to <code>"enforce"</code> and restart the gateway.</b> Each control has its own mode, so you can enforce the guardrails and keep watching the firewall.</li>
+</ol>
+
+<h2>A kill now lasts through a restart</h2>
+<p>A gateway keeps a revocation in its saved state. Before this release the starter config did not set that up, so a killed gateway could come back after a restart. Now <code>init</code> sets it, and the gateway, its console and the dashboard all tell you when state is not being saved.</p>
+<p>We tested it the hard way: revoke the key, end the process without warning, start it again. It still refused every call.</p>
+<p><b>Already running a gateway?</b> Download the new version, then add this to your config yourself, because an update does not edit your file:</p>
+<pre><code>"state": { "sqlite": "./state.db" }</code></pre>
+
+<h2>Also in this release</h2>
+<ul>
+<li>Before the first call on an MCP route, the gateway checks that a VERNOT gateway is on the other end. If not, it says so and sends nothing.</li>
+<li>When an answer is refused after the call was sent, the error says the tool may have run, so your agent knows not to simply try again.</li>
+<li><code>revoke --to</code> prints a revocation you can paste straight into the dashboard.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>Shadow mode does not protect you. A bad call goes through while you watch.</li>
+<li>The controls see only calls routed through your gateway.</li>
+<li>They apply rules people wrote. They do not detect prompt injection.</li>
+<li>The check on the other end covers MCP routes, not plain JSON or A2A routes.</li>
+<li>Internal reviews only, no outside audit yet.</li>
+</ul>
+<p>Agent controls come with every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan. <a href="${C}/guardrails.html">Read how guardrails work</a>.</p>`,
+};
+
+export const AGENT_CONTROLS_POSTS = on ? [REPEATS_POST, SHADOW_POST, POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];

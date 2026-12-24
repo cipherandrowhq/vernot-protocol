@@ -13,7 +13,8 @@ import LLAMAINDEX_CLOUD from "./llamaindex-cloud-receipts.mjs";
 import VERCEL_EXAMPLE from "./vercel-ai-example.mjs";
 import N8N from "./n8n.mjs";
 import LIVEKIT from "./livekit.mjs";
+import MORE_TOOLS from "./more-tools.mjs";
 import { SITE } from "../site.mjs";
 import LANGCHAIN_VERNOT from "./langchain-vernot.mjs";
 
-export const FRAMEWORK_POSTS = [OPENAI, LANGGRAPH, GEMINI, AGENTCORE, MICROSOFT, GROK, MASTRA, PYDANTIC, LANGCHAIN_CLOUD, CREWAI_CLOUD, LLAMAINDEX_CLOUD, VERCEL_EXAMPLE, N8N, LIVEKIT, ...(SITE.v070Langchain ? [LANGCHAIN_VERNOT] : [])];
+export const FRAMEWORK_POSTS = [OPENAI, LANGGRAPH, GEMINI, AGENTCORE, MICROSOFT, GROK, MASTRA, PYDANTIC, LANGCHAIN_CLOUD, CREWAI_CLOUD, LLAMAINDEX_CLOUD, VERCEL_EXAMPLE, N8N, LIVEKIT, ...(SITE.moreTools ? [MORE_TOOLS] : []), ...(SITE.v070Langchain ? [LANGCHAIN_VERNOT] : [])];

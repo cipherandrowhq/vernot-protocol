@@ -32,18 +32,21 @@ export const SITE = {
   agentControls: process.env.AGENT_CONTROLS !== "0",
   // Items that ship with SDK 0.6.0 (Robots, drones and field systems page and posts). On from the 0.6.0 release; VERNOT_V060=0 turns it off.
   v060: process.env.VERNOT_V060 !== "0",
-  // Grok / xAI API adapter (vernot.xai, withVernotGrok, create-vernot-app --grok): its page and post. Ships with SDK 0.7.0; off until the
-  // release build sets VERNOT_V070=1 (or VERNOT_V070_GROK=1 alone).
-  v070Grok: process.env.VERNOT_V070 === "1" || process.env.VERNOT_V070_GROK === "1",
+  // Grok / xAI API adapter (vernot.xai, withVernotGrok, create-vernot-app --grok): its page and post. On from the
+  // 0.7.0 release; VERNOT_V070=0 turns it off (VERNOT_V070_GROK=1 keeps it alone).
+  v070Grok: process.env.VERNOT_V070 !== "0" || process.env.VERNOT_V070_GROK === "1",
   // What ships with SDK 0.7.0: proof packages, key custody, file timestamps, several approvers, CNSA 2.0 mapping (sdk-070.mjs,
-  // posts-070.mjs). Off until the release build sets VERNOT_V070=1.
-  v070: process.env.VERNOT_V070 === "1",
-  // Vercel AI SDK model middleware (vernotModel: signs each model step's answer): its section on /vercel-ai-sdk.html and its post. Ships with
-  // SDK 0.7.0; off until the release build sets VERNOT_V070=1 (or VERNOT_V070_VERCEL=1 alone).
-  v070Vercel: process.env.VERNOT_V070 === "1" || process.env.VERNOT_V070_VERCEL === "1",
-  // langchain-vernot package (kit/langchain-vernot): its guide at /langchain.html, its post and its integrations row. Ships with SDK 0.7.0;
-  // off until the package is on PyPI and the release build sets VERNOT_V070_LANGCHAIN=1.
-  v070Langchain: process.env.VERNOT_V070_LANGCHAIN === "1",
+  // posts-070.mjs). On from the 0.7.0 release; VERNOT_V070=0 turns it off.
+  v070: process.env.VERNOT_V070 !== "0",
+  // Vercel AI SDK model middleware (vernotModel: signs each model step's answer): its section on /vercel-ai-sdk.html and its post. On from
+  // the 0.7.0 release; VERNOT_V070=0 turns it off (VERNOT_V070_VERCEL=1 keeps it alone).
+  v070Vercel: process.env.VERNOT_V070 !== "0" || process.env.VERNOT_V070_VERCEL === "1",
+  // langchain-vernot package (kit/langchain-vernot): its guide at /langchain.html, its post and its integrations row. On from
+  // langchain-vernot 0.1.0; VERNOT_V070_LANGCHAIN=0 turns it off.
+  v070Langchain: process.env.VERNOT_V070_LANGCHAIN !== "0",
+  // Haystack, Dify, Flowise, Langflow, Pi and the rest (posts-fw/more-tools.mjs): their post and integrations cards. Off until
+  // the packages are published; VERNOT_MORE_TOOLS=1 turns it on.
+  moreTools: process.env.VERNOT_MORE_TOOLS === "1",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
@@ -53,7 +56,7 @@ export const SITE = {
   // Sign in link in the header, to the Cloud dashboard. Off unless PORTAL_LINKS=1, as on cipherandrow.com
   // (John, 20 Dec 2026: no sign up or sign in links; customers go to dash.vernot.dev directly).
   portalLinks: (process.env.CLOUD_OPEN ?? (process.env.LAUNCH === "1" ? "1" : "0")) === "1" && process.env.PORTAL_LINKS === "1",
-  // What open means today: "early beta" (John, 19 Dec 2026). From cloud-terms.json; CLOUD_STAGE overrides it, empty for none.
+  // A word for how open Cloud is, such as "early beta". Empty since launch on 22 Dec 2026: pages just say "open". From cloud-terms.json; CLOUD_STAGE overrides it.
   cloudStage: process.env.CLOUD_STAGE ?? TERMS.stage,
   // Target window for VERNOT Cloud while it is on a waitlist (Jack, 6 Dec 2026). Same env as site/cipherandrow.
   cloudOpens: process.env.CLOUD_OPENS || "",
@@ -64,7 +67,7 @@ export const SITE = {
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-17",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: process.env.VERNOT_V070 === "1" ? "0.7.0" : "0.6.1",
+  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.0" : "0.6.1",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
@@ -75,7 +78,7 @@ export const SITE = {
     "VERNOT is an open protocol for post-quantum message authentication between AI agents: every message signed with NIST standard ML-DSA-44, optionally encrypted with X-Wing (ML-KEM-768), verified on arrival, with receipts and built in support for MCP, A2A and x402. Optional hosted stamps from Cipher & Row.",
 };
 
-// "open in early beta" (or plain "open" when CLOUD_STAGE is empty): how every page says VERNOT Cloud is open.
+// Plain "open", or "open in <stage>" when a stage is set: how every page says VERNOT Cloud is open.
 export const OPEN_AS = SITE.cloudStage ? `open in ${SITE.cloudStage}` : "open";
 
 export const PRICE = {

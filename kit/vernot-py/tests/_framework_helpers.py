@@ -3,7 +3,8 @@
 import json
 
 from vernot import Stamper, Vernot, create_identity, public_record
-from vernot.trail import verify_trail
+from vernot.stamp import StampOutcome
+from vernot.trail import Trail, verify_trail
 
 from _trail_helpers import FakeStampService
 
@@ -32,3 +33,18 @@ def assert_ok(records):
     assert rep.ok, rep.problems
     assert rep.unanswered_calls == []
     return rep
+
+
+class StampsOnce:
+    """Stamps the first record (the call) and refuses every later one (its result)."""
+
+    def __init__(self):
+        self.left = 1
+
+    def stamp(self, *a, **kw):
+        self.left -= 1
+        return StampOutcome("stamped", receipt={"id": "r"}) if self.left >= 0 else StampOutcome("rejected", reason="no")
+
+
+def required_once():
+    return Trail(Vernot(ME, PEERS), stamper=StampsOnce(), stamp="required")

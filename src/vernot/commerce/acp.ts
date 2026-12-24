@@ -13,10 +13,11 @@
  */
 import { jcs } from "../jcs";
 import { fromB64url, sha256b64, verifyJose, jwkThumbprint, QUANTUM_VULNERABLE, type Jwk } from "./jose";
-import { idRef, VERNOT_DOMAIN, type Evidence } from "./evidence";
+import { idRef, reverseDomain, VERNOT_DOMAIN, type Evidence } from "./evidence";
 
 export const ACP_EXTENSION = {
-  name: "vernot_evidence",
+  /** Third party extensions carry a reverse domain name (rfc.extensions.md). Same name as the UCP capability. */
+  name: `${reverseDomain()}.commerce.evidence`,
   extends: ["$.CheckoutSession.vernot"],
   schema: `https://${VERNOT_DOMAIN}/acp/schemas/commerce_evidence.json`,
   spec: `https://${VERNOT_DOMAIN}/acp/commerce-evidence`,
@@ -77,11 +78,13 @@ export function acpEvidence(artifact: AcpArtifact, o: {
   merchant: string; apiVersion: string; body: unknown; verdict?: Extract<AcpVerdict, { ok: true }>;
   sessionId?: string; tokenId?: string; outcome?: string | null; role?: string;
 }): Evidence {
-  const b = (o.body ?? {}) as { allowance?: { checkout_session_id?: unknown }; id?: unknown; payment_data?: { token?: unknown } };
+  const b = (o.body ?? {}) as { allowance?: { checkout_session_id?: unknown }; id?: unknown; payment_data?: { token?: unknown; instrument?: { credential?: { token?: unknown } } } };
+  // 2026-04-17 carries the token in instrument.credential; older releases had it directly on payment_data.
+  const paid = b.payment_data?.instrument?.credential?.token ?? b.payment_data?.token;
   const session = o.sessionId ?? (typeof b.allowance?.checkout_session_id === "string" ? b.allowance.checkout_session_id : undefined);
   const token = o.tokenId
     ?? (artifact === "delegate_payment_response" && typeof b.id === "string" ? b.id : undefined)
-    ?? (artifact === "checkout_complete" && typeof b.payment_data?.token === "string" ? b.payment_data.token : undefined);
+    ?? (artifact === "checkout_complete" && typeof paid === "string" ? paid : undefined);
   return {
     v: 1, protocol: "acp", protocol_version: o.apiVersion, artifact,
     digest: sha256b64(jcs(o.body)),

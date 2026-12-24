@@ -603,11 +603,14 @@ def _wire_bytes(x: "bytes | str | dict") -> bytes:
 
 
 def register_agent_key(api_url: str, api_key: str, identity: Any, agent_id: str,
-                       post: Optional[Post] = None, timeout_s: float = 10.0) -> dict:
+                       post: Optional[Post] = None, timeout_s: float = 10.0,
+                       formats: Optional[list[str]] = None) -> dict:
     """Registers an agent's public key with VERNOT Cloud, so its messages can be stamped (a stamp
     for an unregistered key is refused with key_unknown). Reads the account id the proof must name
     from GET /v1/account/usage, signs the proof of possession (spec 12.2) here and sends only
     the public key and the proof. The API key needs the "keys" permission. ML-DSA-44 keys only.
+    To stamp batches or streams, pass formats, for example ["NQ2", "SJ1", "NB", "NS"]: a key keeps the
+    formats it was registered with.
     Returns {"status": "registered"|"already_registered"|"failed", "key_id", ...}."""
     from datetime import datetime, timezone
     from . import mldsa44
@@ -641,6 +644,7 @@ def register_agent_key(api_url: str, api_key: str, identity: Any, agent_id: str,
     claim = jcs({"owner": owner, "agent_id": agent_id, "key_id": identity.key_id, "algorithm": "ML-DSA-44", "issued_at": issued_at}).encode()
     sig = mldsa44.sign(claim, identity.secret_key, b"vernot-register-v1")
     body = json.dumps({"public_key_b64": base64.b64encode(identity.public_key).decode(), "algorithm": "ML-DSA-44", "agent_id": agent_id,
+                       **({"formats": list(formats)} if formats is not None else {}),
                        "pop": {"issued_at": issued_at, "signature_b64": base64.b64encode(sig).decode()}}).encode()
     st, raw = (post or _default_post)(f"{base}/v1/keys", {"Content-Type": "application/json", "X-API-Key": api_key}, body, timeout_s)
     if st == 201:

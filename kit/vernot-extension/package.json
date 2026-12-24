@@ -1,0 +1,9 @@
+{
+  "name": "@vernotprotocol/browser-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Chrome extension that signs the text of an AI chat, or any page, so a later edit to your copy shows.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": { "build": "node build.mjs", "test": "vitest run", "test:live": "node build.mjs && node test/live/run.mjs" }
+}

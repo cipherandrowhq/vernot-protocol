@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: guardate rifiutare un messaggio falsificato nel vostro settore",
-  "seoTitle": "Vedere in diretta il controllo dei messaggi firmati degli agenti IA: messaggi falsificati, modificati e riproposti rifiutati",
-  "description": "Live view nella dashboard di VERNOT Cloud porta un messaggio firmato in una scena per il vostro settore: robotica, trasporto merci, finanza, assicurazioni o crypto. Falsificatelo, modificatelo o riproponetelo, e guardate i controlli reali rifiutarlo.",
-  "summary": "Un braccio robotico, un cancello, un trasferimento, un sinistro e un wallet, ciascuno si muove solo su un messaggio che supera veri controlli ML-DSA.",
-  "tldr": "<p>Live view è una pagina della dashboard di VERNOT Cloud. Scegliete il vostro settore e un messaggio firmato prende vita in una scena: un braccio robotico sposta una cassa, un carico viene rilasciato al vettore, un trasferimento di tesoreria va a buon fine, un sinistro viene timbrato come pagato, dei token escono da un caveau cold. Poi provate a romperlo: falsificate la firma, modificate il messaggio in transito o riproponete l'ultimo. Ogni messaggio è davvero firmato con ML-DSA-44 e davvero controllato nel vostro browser, e la scena mostra solo ciò che i controlli hanno deciso.</p>",
-  "body": "\n<h2>Quattro pulsanti in ogni scena</h2>\n<ul>\n<li><b>Inviare un messaggio firmato.</b> I controlli passano e la scena agisce.</li>\n<li><b>Falsificare la firma.</b> Rifiutato: la firma non corrisponde.</li>\n<li><b>Modificarlo in transito.</b> Rifiutato: un solo byte cambiato rompe la firma.</li>\n<li><b>Riproporre l'ultimo.</b> Rifiutato: il ricevente ha già visto quell'id di messaggio.</li>\n</ul>\n\n<h2>Perché mostrarlo così</h2>\n<p>«Messaggi firmati post-quantistici» è un concetto astratto. Un camion che non parte perché la sua consegna è stata modificata no. Le scene sono costruite in modo che un responsabile della sicurezza e un responsabile delle operazioni possano guardare la stessa cosa e concordare su ciò che è successo.</p>\n\n<h2>Dove trovarlo</h2>\n<p>Live view si trova nella dashboard di <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Gli stessi controlli girano su questo sito nel <a href=\"/verify.html\">verificatore</a>. Gli esempi per ciascun settore sono in <a href=\"/industries.html\">Esempi per settore</a>.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: guardate rifiutare un messaggio modificato sulla vostra mappa",
+  "seoTitle": "Messaggi firmati degli agenti IA controllati dal vivo: quelli modificati e ripetuti sono rifiutati",
+  "description": "Live view, nella dashboard di VERNOT Cloud, è una mappa dei vostri agenti, gateway e ricevute. Avviate un test: un messaggio firmato passa, una copia modificata e una ripetizione sono rifiutate.",
+  "summary": "Una mappa dal vivo della vostra configurazione e un test che mostra che cosa un controllo reale accetta e che cosa rifiuta.",
+  "tldr": "<p>Live view è una pagina della dashboard di VERNOT Cloud. Disegna i vostri agenti, gateway, partner e il registro delle ricevute in un'unica mappa e mostra le nuove attività mentre avvengono. Premete «Run a test» e un messaggio viene firmato, timbrato e controllato sotto i vostri occhi. Poi vengono provate una copia modificata e una ripetizione, ed entrambe sono rifiutate. Le firme sono vere firme ML-DSA-44 e i controlli sono gli stessi del sito pubblico.</p>",
+  "body": "\n<h2>Che cosa mostra il test</h2>\n<ul>\n<li><b>Un messaggio firmato passa.</b> L'altra parte controlla chi lo ha firmato, che nulla sia cambiato e che sia recente.</li>\n<li><b>Una copia modificata è rifiutata.</b> «Dock 6» diventa «dock 9» lungo il percorso. Un solo byte modificato rompe la firma.</li>\n<li><b>Una ripetizione è rifiutata.</b> Lo stesso messaggio valido, inviato di nuovo, risulta già visto.</li>\n<li><b>La ricevuta si può controllare.</b> L'ultimo passaggio la recupera dal registro, come farebbe una persona esterna.</li>\n</ul>\n\n<h2>Perché mostrarlo sulla vostra mappa</h2>\n<p>«Messaggi firmati post-quantistici» è un concetto astratto. I vostri agenti e gateway non lo sono. Un responsabile della sicurezza e uno delle operazioni possono guardare la stessa cosa e concordare su che cosa è successo. Fate clic su un riquadro per vedere che cosa fa e che cosa potete configurare lì.</p>\n\n<h2>Dove trovarlo</h2>\n<p>Live view si trova nella dashboard di <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Gli stessi controlli girano su questo sito nel <a href=\"/verify.html\">verificatore</a>. Gli esempi per ciascun settore sono in <a href=\"/industries.html\">Esempi per settore</a>.</p>\n<p class=\"small\">VERNOT non è ancora alla 1.0 e ha avuto solo revisioni interne, nessun audit esterno. Firma con ML-DSA-44.</p>",
   "faq": [
     [
-      "Live view è una simulazione?",
-      "Le scene sono illustrazioni; la crittografia è reale. Ogni messaggio è firmato con ML-DSA-44 e controllato nel browser dallo stesso verificatore del sito pubblico. L'inspector elenca i risultati effettivi dei controlli."
+      "Il test è una simulazione?",
+      "La firma, il timbro e i controlli sono reali. Il test usa una chiave usa e getta creata nel vostro browser e la ritira alla fine. Un passaggio è un esempio indicato come tale: una chiamata in attesa di una persona, che avviene solo in un gateway con i controlli degli agenti attivi."
     ],
     [
-      "Posso controllare lì i messaggi del mio agente?",
-      "Sì. Incollate un messaggio firmato dal vostro agente nella casella di controllo e passerà per gli stessi controlli."
+      "Un test costa qualcosa?",
+      "Ogni test usa una ricevuta della vostra quota mensile. In una sandbox le ricevute sono gratuite. Un account può eseguire 5 test all'ora."
     ],
     [
-      "Quali settori hanno scene?",
-      "Robotica, trasporto merci, finanza, assicurazioni e crypto, più un vassoio semplice accettato o rifiutato per qualsiasi altro agente."
+      "Posso controllare i messaggi del mio agente?",
+      "Sì. Incollate un messaggio nel verificatore pubblico di questo sito. Esegue gli stessi controlli nel vostro browser."
     ]
   ]
 }

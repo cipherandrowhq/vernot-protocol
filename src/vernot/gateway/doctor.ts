@@ -13,7 +13,7 @@ import { checkGatewayConfig, type GatewayRoute } from "./gateway";
 import { createIdentity, freshId, vernot, type VernotIdentity } from "../sdk";
 import { fromB64url, jcs, signedContent } from "../mcpEnvelope";
 import { blindDigestHex, blindStampRequest, parseBlindRequest } from "../receipts/blind";
-import { bytesToHex } from "../codebook";
+import { bytesToHex, hexToBytes } from "../codebook";
 import { VernotMcpTransport, type JsonRpcMessage } from "../wrap/mcp";
 import { vernotFetch } from "../wrap/a2a";
 
@@ -294,12 +294,16 @@ async function checkKey(c: Ctx): Promise<Out> {
       command: `node gateway.mjs keygen ${shellQuote(file)}`, docs: DOCS.run,
     });
   }
-  let k: { alg?: unknown; key_id?: unknown; public_key?: unknown; secret_key?: unknown };
+  let k: { alg?: unknown; key_id?: unknown; public_key?: unknown; secret_key?: unknown; vernot_identity?: unknown; seed?: unknown };
   try { k = JSON.parse(text) as typeof k; } catch { return fail(`${file} is not a key file (not JSON).`, { text: "Point VERNOT_GATEWAY_KEY_FILE at the file keygen wrote, not at the keygen output.", command: `node gateway.mjs keygen ${shellQuote(file + ".new")}` }); }
   if (typeof k.secret_key === "string") c.secrets.push(k.secret_key);
   if (k.alg !== "ML-DSA-44") return fail(`${file}: alg is ${JSON.stringify(k.alg)}; only ML-DSA-44 keys are supported.`, { text: "Make a new key with keygen.", command: `node gateway.mjs keygen ${shellQuote(file + ".new")}` });
   let pk: Uint8Array, sk: Uint8Array;
-  try { pk = fromB64url(String(k.public_key)); sk = fromB64url(String(k.secret_key)); } catch { pk = sk = new Uint8Array(0); }
+  try {
+    // A file from the SDK holds the key's seed; one from keygen holds the pair.
+    if (k.vernot_identity === 1) { c.secrets.push(String(k.seed)); ({ publicKey: pk, secretKey: sk } = await createIdentity({ seed: hexToBytes(String(k.seed)) }) as { publicKey: Uint8Array; secretKey: Uint8Array }); }
+    else { pk = fromB64url(String(k.public_key)); sk = fromB64url(String(k.secret_key)); }
+  } catch { pk = sk = new Uint8Array(0); }
   const derived = pk.length ? await sha256Hex(pk) : "";
   if (pk.length !== 1312 || !sk.length || derived !== k.key_id) {
     return fail(`${file} is damaged: its key_id does not match its public key, or a key is missing.`, { text: "Restore the key file from a backup, or make a new key and register it again.", command: `node gateway.mjs keygen ${shellQuote(file + ".new")}` });

@@ -140,6 +140,13 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | Google ADK | `Runner(..., plugins=[VernotAdkPlugin(v, path="trail.jsonl")])` | `vernot[adk]` |
 | CrewAI | `with VernotCrewHooks(v, path="trail.jsonl") as h: crew.kickoff(); h.output(out)` | `vernot[crewai]` |
 | LlamaIndex | `FunctionAgent(tools=vernot_tools(tools, trail), llm=llm)` | `vernot[llamaindex]` |
+| Haystack | `Agent(chat_generator=llm, tools=vernot_tools(tools, trail))` | `vernot[haystack]` |
+| smolagents | `vernot_agent(CodeAgent(tools=tools, model=model), trail)` (local executor only; remote ones are refused) | `vernot[smolagents]` |
+| DSPy | `dspy.ReAct(signature, tools=vernot_tools(tools, trail))` | `vernot[dspy]` |
+| Upsonic | `Agent(model, tools=vernot_tools(tools, trail))` | `vernot[upsonic]` |
+| Instructor | `client = vernot_instructor(instructor.from_provider(...), trail)` (signs each request and its validated answer) | `vernot[instructor]` |
+| Langflow | the "VERNOT signed tools" component from `vernot.langflow`, between your tools and the Agent | `vernot[langflow]` |
+| Letta | `VernotLetta(trail).record(client.agents.messages.create(...))`; `run_client_tools` for tools your process runs | `vernot[letta]` |
 | Claude Agent SDK | `ClaudeAgentOptions(hooks=VernotClaudeHooks(v, path="trail.jsonl").hooks())` | `vernot[claude-agent-sdk]` |
 | PydanticAI | `Agent(model, capabilities=[VernotCapability(v, path="trail.jsonl")])` | `vernot[pydantic-ai]` |
 | LiveKit Agents (voice) | `Agent(tools=VernotLiveKit(v, path="call.jsonl").wrap_all(tools))`, or `@vk.tool` in place of `@function_tool`; add `stamp_scope="conversation"` and `vk.attach(session)` to stamp spoken turns | `vernot[livekit]` |
@@ -150,13 +157,19 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | LiteLLM (SDK or proxy) | `litellm.callbacks = [VernotLogger(v, path="llm-trail.jsonl")]` (signs each model call, any provider) | `vernot[litellm]` |
 | AutoGen AgentChat | `async for m in vernot_stream(agent.run_stream(task=...), trail): ...` | `vernot[autogen]` |
 | Twilio voice agents (ConversationRelay, Agent Connect) | `call = VernotLine(agent, approver).call(setup)`, then `call.tool("name", fn, approval=True)` (see `vernot/twilio.py`; code or passkey approval in `vernot/twilio_proof.py`; `stamp_scope="conversation"` also stamps spoken turns and the transcript, `"everything"` the recording, which needs the callback's `X-Twilio-Signature` checked: `recording_callback(line, ...)` or `callback_url=`/`signature=`, see `vernot/twilio_stamp.py` and `vernot/twilio_signature.py`) | built in |
-| Any tool function | `@signed_tool(trail=trail)` on the function (Pydantic AI, smolagents, your own loop) | none |
+| Any tool function | `@signed_tool(trail=trail)` on the function (your own loop, or a framework not listed here) | none |
 
 `trail` is `Trail(v, path="trail.jsonl")`. Imports: `vernot.adk`, `vernot.crewai`,
-`vernot.llamaindex`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.livekit`, `vernot.pipecat`, `vernot.xai`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
+`vernot.llamaindex`, `vernot.haystack`, `vernot.smolagents`, `vernot.dspy`, `vernot.upsonic`, `vernot.instructor`, `vernot.letta`, `vernot.langflow`, `vernot.autogen`, `vernot.claude_agent_sdk`, `vernot.pydantic_ai`, `vernot.livekit`, `vernot.pipecat`, `vernot.xai`, `vernot.litellm`, `vernot.tools`. CrewAI's hooks are global while
 installed. AutoGen's stream is read after the fact, so for `stamp="required"` there wrap the
-tool functions with `signed_tool` too. In TypeScript the same comes for LangChain.js, the OpenAI
+tool functions with `signed_tool` too. Letta runs its tools on the Letta server, so those are signed from its
+reply and cannot be stopped here; its client tools can. In TypeScript the same comes for LangChain.js, the OpenAI
 Agents SDK and the Vercel AI SDK (`vernotTools(tools, trail)`).
+
+OpenAI's newest models (GPT-6 Luna, for one) refuse tools over Chat Completions unless reasoning is off. LangGraph, CrewAI, Strands and
+the OpenAI Agents SDK work as they are. With these four, set it yourself: LlamaIndex `OpenAI(..., additional_kwargs={"reasoning_effort": "none"})`,
+AutoGen `OpenAIChatCompletionClient(..., reasoning_effort="none")`, Semantic Kernel `OpenAIChatPromptExecutionSettings(extra_body={"reasoning_effort": "none"})`,
+Pipecat `OpenAILLMService.Settings(..., extra={"reasoning_effort": "none"})`. Semantic Kernel also needs `pip install httpx`.
 
 Each line of `trail.jsonl` holds one signed record. Check a whole trail later, by anyone with
 your public record:
@@ -191,7 +204,8 @@ refusal: https://cipherandrow.com/stamping.html
 
 ```python
 from vernot import Stamper, register_agent_key
-register_agent_key("https://api.vernot.dev", api_key, me, "claims-agent")   # once per key
+# Agent names are shared by every account, so make yours unique: here, part of the key id.
+register_agent_key("https://api.vernot.dev", api_key, me, f"claims-agent-{me.key_id[:8]}")   # once per key
 out = Stamper("https://api.vernot.dev", api_key, signer_public_key=me.public_key).stamp(envelope)
 ```
 
@@ -342,6 +356,7 @@ pytest
 each language on one side), `tests/test_mcp_interop.py` and `tests/test_a2a_interop.py` (delegation, task reads,
 signer headers), `tests/test_commerce_interop.py` (AP2, UCP, ACP evidence) and `tests/test_x402_wag.py` check Python and TypeScript against each other; they need the
 TypeScript checkout (`npm ci` at the repo root) and are skipped without it. The framework tests
-(`test_adk.py`, `test_crewai.py`, `test_llamaindex.py`, `test_autogen.py`) run the real framework with a scripted
+(`test_adk.py`, `test_crewai.py`, `test_llamaindex.py`, `test_haystack.py`, `test_smolagents.py`, `test_dspy.py`,
+`test_upsonic.py`, `test_instructor.py`, `test_letta.py`, `test_langflow.py`, `test_autogen.py`) run the real framework with a scripted
 model and are skipped when it is not installed. CrewAI pins `mcp<2`, so install it in its own environment:
 `pip install -e ".[crewai]" pytest pytest-asyncio && pytest tests/test_crewai.py`.

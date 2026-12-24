@@ -17,9 +17,10 @@ from __future__ import annotations
 
 import functools
 import inspect
+import logging
 from typing import Any, Callable, Optional, TypeVar
 
-from .trail import Trail
+from .trail import Trail, error_text
 
 __all__ = ["signed_tool"]
 
@@ -45,8 +46,30 @@ def _arguments(sig: Optional[inspect.Signature], args: tuple, kwargs: dict) -> d
     return {"args": list(args), **kwargs} if args else dict(kwargs)
 
 
-def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = None) -> Any:
-    """Decorator (or wrapper: signed_tool(fn, trail=t)) that records every call and its result in `trail`."""
+def record_result(trail: Trail, key: object, out: Any, is_error: bool = False) -> None:
+    """Records a result, and logs a failure to do so: the tool has already run, so its outcome comes first."""
+    try:
+        trail.result(key, out, is_error=is_error)
+    except Exception as e:
+        logging.getLogger("vernot").error("the result of a tool call was not fully recorded: %s", e)
+
+
+def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = None, keep_output: bool = False) -> Any:
+    """Decorator (or wrapper: signed_tool(fn, trail=t)) that records every call and its result in `trail`.
+
+    A tool's own error always reaches the caller. When the tool worked but its result cannot be signed, stamped or
+    saved, the call raises; with keep_output=True that is logged and the output returned, for frameworks that would tell
+    the model the tool failed, so it runs twice."""
+
+    def signed_result(key: object, out: Any) -> Any:
+        if keep_output:
+            record_result(trail, key, out)
+        else:
+            trail.result(key, out)
+        return out
+
+    def signed_error(key: object, e: BaseException) -> None:
+        record_result(trail, key, error_text(e), is_error=True)
 
     def wrap(f: F) -> F:
         tool_name = name or getattr(f, "__name__", "tool")
@@ -55,7 +78,7 @@ def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = N
         except (TypeError, ValueError):
             sig = None
 
-        if inspect.iscoroutinefunction(f):
+        if inspect.iscoroutinefunction(f) or inspect.iscoroutinefunction(getattr(f, "__call__", None)):
             @functools.wraps(f)
             async def awrapper(*args: Any, **kwargs: Any) -> Any:
                 key = object()
@@ -63,11 +86,18 @@ def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = N
                 try:
                     out = await f(*args, **kwargs)
                 except BaseException as e:
-                    trail.result(key, f"{type(e).__name__}: {e}", is_error=True)
+                    signed_error(key, e)
                     raise
-                trail.result(key, out)
-                return out
+                return signed_result(key, out)
             return awrapper  # type: ignore[return-value]
+
+        async def finish(key: object, coro: Any) -> Any:
+            try:
+                out = await coro
+            except BaseException as e:
+                signed_error(key, e)
+                raise
+            return signed_result(key, out)
 
         @functools.wraps(f)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -76,10 +106,11 @@ def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = N
             try:
                 out = f(*args, **kwargs)
             except BaseException as e:
-                trail.result(key, f"{type(e).__name__}: {e}", is_error=True)
+                signed_error(key, e)
                 raise
-            trail.result(key, out)
-            return out
+            if inspect.iscoroutine(out):  # a plain function that hands back a coroutine
+                return finish(key, out)
+            return signed_result(key, out)
         return wrapper  # type: ignore[return-value]
 
     return wrap(fn) if fn is not None else wrap

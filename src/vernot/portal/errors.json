@@ -184,10 +184,35 @@
   "title": "Already active",
   "next": "Nothing to do. Manage it under Plan and billing."
  },
+ "checkout_opening": {
+  "status": 409,
+  "title": "Checkout already opening",
+  "next": "Finish the checkout that is open, or try again in a minute."
+ },
+ "payment_pending": {
+  "status": 409,
+  "title": "Payment going through",
+  "next": "Wait a minute, then read the account (GET /api/vernot/portal/me)."
+ },
+ "busy_renewing": {
+  "status": 409,
+  "title": "Paddle is taking a payment for this subscription right now",
+  "next": "Try again in an hour."
+ },
+ "no_badge": {
+  "status": 409,
+  "title": "There is no active registry badge on this account",
+  "next": "Reload the page to see your current plan."
+ },
+ "payment_stuck": {
+  "status": 409,
+  "title": "An earlier payment has not finished",
+  "next": "Write to support@vernot.dev. Do not pay again until we answer."
+ },
  "overage_unavailable": {
   "status": 409,
   "title": "Overage is not available",
-  "next": "Move to pay as you go first. Overage is off until Vernot Cloud opens."
+  "next": "Start pay as you go under Plan and billing first. Overage needs an active pay as you go plan."
  },
  "idempotency_key_reused": {
   "status": 409,
@@ -319,6 +344,11 @@
   "title": "Too many stamps a minute",
   "next": "Wait the seconds in Retry-After, or ask support@vernot.dev for a higher rate.",
   "retry": true
+ },
+ "api_key_limit": {
+  "status": 409,
+  "title": "Most API keys in use",
+  "next": "Revoke a key you no longer use (API keys in the dashboard), then make the new one."
  },
  "registry_limit_reached": {
   "status": 429,

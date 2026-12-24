@@ -26,7 +26,7 @@ import { StaticKeyResolver, type KeyRecord, type KeyResolver } from "../verifier
 import type { DelegationGrant, DelegationPolicy } from "../delegation";
 import { ReplayGuard } from "../replayGuard";
 import { jcs, signedContent, contentSigns, b64url, fromB64url } from "../mcpEnvelope";
-import { parseIJson } from "../ijson";
+import { isIJsonValue, parseIJson } from "../ijson";
 import { bytesToHex } from "../codebook";
 import { VernotMcpTransport, type JsonRpcMessage, type McpTransport } from "../wrap/mcp";
 import { vernotFetch, withVernotA2A, SIGNER_HEADERS } from "../wrap/a2a";
@@ -129,6 +129,11 @@ export interface GatewayConfig {
   stamp?: StampConfig;
   /** Largest request body read. Default 1 MiB. */
   maxBodyBytes?: number;
+  /**
+   * Check, before the first tool call on an MCP out route, that the far end refuses unsigned calls or signs its answers, so an
+   * ordinary MCP server behind that address never runs a tool whose answer is then refused. Default false; runGateway sets it.
+   */
+  checkPeers?: boolean;
   now?: () => number;
   /** Extra checks, run in order. Unset or empty = none. */
   plugins?: GatewayPlugin[];
@@ -164,6 +169,16 @@ export interface GatewayPluginKeys {
    */
   localAuth?: (req: Request, path: string) => Response | null | undefined;
 }
+
+/**
+ * How an outbound call ended, for plugins (`settled`). Only a signed answer counts as one:
+ *   not_sent  it never left this gateway
+ *   done      a signed success (JSON: a 2xx status; MCP: a result without isError)
+ *   refused   a signed 4xx that says the service did not act (JSON only)
+ *   failed    any other signed error: the service may have acted before it failed
+ *   unknown   it was sent, and there is no signed answer
+ */
+export type SendOutcome = "not_sent" | "done" | "refused" | "failed" | "unknown";
 
 /** An outbound call before it is signed. */
 export interface GatewayOutboundCall {
@@ -223,6 +238,8 @@ export interface GatewayPlugin {
   /** Runs before every POST is handled. A response refuses the request. */
   gate?(req: Request, path: string): Promise<Response | null>;
   outbound?(call: GatewayOutboundCall): Promise<GatewayOutboundResult | void>;
+  /** Runs once for every call this plugin's `outbound` saw, after the call ended however it ended. A sent A2A call is always `unknown`. */
+  settled?(call: GatewayOutboundCall, outcome: SendOutcome): Promise<void>;
   inbound?(call: GatewayInboundCall): Promise<GatewayInboundResult | void>;
   /** Sees a route's response before it is returned, and may replace it (for example to end a stream early). */
   response?(res: Response, route: GatewayRoute): Response | Promise<Response>;
@@ -248,6 +265,32 @@ const te = new TextEncoder();
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 const problem = (status: number, code: string) => json({ error: code }, status);
+/** A refusal after the call was sent: the far end may already have acted on it. */
+const mayHaveRun = (status: number, code: string) => json({ error: code, may_have_run: true }, status);
+const ANSWER_NOT_IJSON = "answer_not_ijson";
+/** The service acted, but its answer cannot be signed as written. */
+const answerUnsignable = (id: unknown): JsonRpcMessage => ({ jsonrpc: "2.0", id: id ?? null, error: { code: -32050, message: `vernot: ${ANSWER_NOT_IJSON}. The call ran. Its answer holds a whole number above 9007199254740991 or broken text, so it could not be signed: the service must send that number as text. Do not retry.`, data: { vernot: ANSWER_NOT_IJSON, may_have_run: true } } }) as JsonRpcMessage;
+/** Connection failures from before anything was sent. Any other failure may have come after the far end acted. */
+const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT",
+  // The far end's certificate was refused in the handshake, before the request was written.
+  "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "CERT_REVOKED", "CERT_UNTRUSTED", "CERT_REJECTED", "DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_GET_ISSUER_CERT", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "ERR_TLS_CERT_ALTNAME_INVALID"]);
+/** These two can also break a connection that was open, so they count only when connecting failed. */
+const NOT_SENT_CONNECTING = new Set(["ENETUNREACH", "EHOSTUNREACH"]);
+const neverSent = (e: unknown): boolean => {
+  const failed = (x: { code?: unknown; syscall?: unknown; errors?: unknown } | null | undefined): boolean =>
+    // A host with several addresses fails with one error for each address tried.
+    Array.isArray(x?.errors) ? x.errors.length > 0 && x.errors.every(failed)
+      : typeof x?.code === "string" && (NOT_SENT.has(x.code) || (NOT_SENT_CONNECTING.has(x.code) && x.syscall === "connect"));
+  return failed((e as { cause?: Record<string, unknown> } | null)?.cause);
+};
+/** Signed statuses that say the service turned the request down. 408, 409 and 425 are left out: they can follow an attempt. */
+const TURNED_DOWN = new Set([400, 401, 402, 403, 404, 405, 406, 413, 415, 422, 429]);
+/** Where a route writes how its call ended. */
+interface Sent { outcome: SendOutcome }
+const unreachable = (e: unknown) => {
+  return neverSent(e) ? problem(502, "peer_unreachable") : mayHaveRun(502, "peer_unreachable");
+};
 
 async function sha256Bytes(b: Uint8Array): Promise<string> {
   return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
@@ -354,6 +397,14 @@ async function rpcMessages(res: Response): Promise<JsonRpcMessage[]> {
   return Array.isArray(v) ? v : [v];
 }
 
+/** What will be signed or hashed: an MCP call without its unsigned _meta members, or an A2A send's params. Plugins hash all of an MCP call that names no tool. */
+function signedPart(r: GatewayRoute, call: GatewayOutboundCall, plugins: boolean): unknown {
+  const params = (call.body as JsonRpcMessage).params ?? null;
+  if (r.kind !== "mcp" || (plugins && call.tool === undefined) || !params || typeof params !== "object" || Array.isArray(params)) return params;
+  const { _meta, ...rest } = params as Record<string, unknown>;
+  return [rest, _meta && typeof _meta === "object" ? Object.entries(_meta).filter(([k]) => k.startsWith("vernot.")) : null];
+}
+
 /** The parts of an outbound request plugins look at. Null when the body is not one JSON object or value. */
 function outboundCall(r: GatewayRoute, req: Request, text: string): GatewayOutboundCall | null {
   let body: unknown;
@@ -457,8 +508,8 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   /** True when an inbound route lets this method through without a signature. */
   const unsignedOk = (r: GatewayRoute, method: unknown): boolean =>
     typeof method === "string" && ((r.kind === "mcp" && MCP_UNSIGNED_DEFAULT.includes(method)) || (r.allowUnsigned ?? []).includes(method));
-  const rpcRefusal = (id: unknown, reason: string) =>
-    json({ jsonrpc: "2.0", id: id ?? null, error: { code: -32050, message: `vernot: ${reason}`, data: { vernot: reason } } });
+  const rpcRefusal = (id: unknown, reason: string, detail?: string) =>
+    json({ jsonrpc: "2.0", id: id ?? null, error: { code: -32050, message: `vernot: ${reason}${detail ? `. ${detail}` : ""}`, data: { vernot: reason } } });
   const stampRefusal = (rec: StampRecord) => json({ error: "stamp_failed", reason: rec.reason ?? rec.status }, 502);
 
   /** A fetch that stamps our envelopes in a JSON request body before sending it. */
@@ -524,7 +575,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   // Wire between gateways: { "vernot": <envelope>, "body": <JSON> }. The envelope signs the
   // JCS form of body (or its digest when over 64 KiB) plus the route name.
 
-  async function jsonOut(r: GatewayRoute, req: Request, text: string, extraMeta: Record<string, string> = {}): Promise<Response> {
+  async function jsonOut(r: GatewayRoute, req: Request, text: string, extraMeta: Record<string, string> = {}, sent: Sent = { outcome: "not_sent" }): Promise<Response> {
     let body: unknown;
     try { body = parseIJson(text); } catch { return problem(400, "body_not_json"); }
     const canon = jcs(body);
@@ -537,20 +588,22 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const refused = await stampOut(r.name, envelope);
     if (refused) { audit({ ...ev, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(refused); }
     let res: Response;
+    sent.outcome = "unknown";
     try {
       res = await doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vernot: envelope, body }) });
-    } catch { audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return problem(502, "peer_unreachable"); }
+    } catch (e) { if (neverSent(e)) sent.outcome = "not_sent"; audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return unreachable(e); }
     let wire: { vernot?: unknown; body?: unknown };
-    try { wire = parseIJson(await res.text()) as typeof wire; } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply", status: res.status }); return problem(502, "bad_reply"); }
+    try { wire = parseIJson(await res.text()) as typeof wire; } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply", status: res.status }); return mayHaveRun(502, "bad_reply"); }
     if (wire?.vernot === undefined) {
       // An unsigned error from the peer is its refusal ({ "error": code }): pass the code on, it is not trusted beyond that.
       const said = (wire as { error?: unknown })?.error;
       if (res.status >= 400 && typeof said === "string" && /^[a-z0-9_.:-]{1,64}$/.test(said)) {
         audit({ ...ev, outcome: "refused", reason: `peer_refused:${said}`, status: res.status });
-        return json({ error: "peer_refused", reason: said, peer_status: res.status }, 502);
+        // A 5xx can follow the call reaching the service; only this one is known to come before it.
+        return json({ error: "peer_refused", reason: said, peer_status: res.status, ...(res.status >= 500 && said !== "revocations_unavailable" ? { may_have_run: true } : {}) }, 502);
       }
       audit({ ...ev, outcome: "refused", reason: "signature_required", status: res.status });
-      return problem(502, "reply_not_signed");
+      return mayHaveRun(502, "reply_not_signed");
     }
     const vr = await v.verify(wire.vernot, { from: r.peer! });
     const reason = !vr.verified ? vr.rejectReason ?? "bad_signature"
@@ -558,9 +611,10 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
         : vr.msg.type !== "task_result" || vr.msg.metadata.in_reply_to !== id || vr.msg.metadata.vernot_route !== r.name ? "binding_mismatch"
           : !(await contentSigns(vr.msg.content, jcs(wire.body ?? null))) ? "binding_mismatch" : null;
     const back = carriedHeaders(vr.msg.metadata, r.headers);
-    if (reason || !back) { audit({ ...ev, outcome: "refused", reason: reason ?? "bad_headers" }); return problem(502, `reply_refused:${reason ?? "bad_headers"}`); }
+    if (reason || !back) { audit({ ...ev, outcome: "refused", reason: reason ?? "bad_headers" }); return mayHaveRun(502, `reply_refused:${reason ?? "bad_headers"}`); }
     const status = vr.msg.metadata.vernot_status;
     const code = typeof status === "number" && Number.isInteger(status) && status >= 200 && status <= 599 ? status : 200;
+    sent.outcome = code < 300 ? "done" : TURNED_DOWN.has(code) ? "refused" : "failed";
     audit({ ...ev, outcome: "ok", status: code });
     return json(wire.body, code, { ...back, ...(await stampHeader(envelope)) });
   }
@@ -607,10 +661,52 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   // ─── MCP routes (Streamable HTTP, request/response) ─────────────────────────
   // tools/call and its result are signed by the stock MCP wrapper; other methods pass through.
 
-  async function mcpOut(r: GatewayRoute, req: Request, text: string, rewrite?: (m: JsonRpcMessage) => JsonRpcMessage, meta: Record<string, string> = {}): Promise<Response> {
+  /** Out routes whose far end has answered as a VERNOT server. */
+  const checkedPeers = new Set<string>();
+  /**
+   * Before the first tool call on a route: does the far end check and sign calls? An ordinary MCP server would run
+   * the tool, and only its unsigned answer would be refused. Neither question runs a tool: an unsigned call to a tool
+   * that does not exist, which a VERNOT server refuses, then a signed tools/list, which it signs.
+   */
+  async function peerCheck(r: GatewayRoute, req: Request, id: unknown): Promise<Response | null> {
+    if (checkedPeers.has(r.name)) return null;
+    const ev = { route: r.name, direction: "out" as const, kind: "mcp" as const, peer: r.peer };
+    const refuse = (reason: string, res: Response) => { audit({ ...ev, outcome: "error", reason }); return res; };
+    const ask = async (m: JsonRpcMessage): Promise<JsonRpcMessage | undefined> => {
+      const res = await doFetch(r.url, {
+        method: "POST", body: JSON.stringify(m),
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...pick(req.headers, MCP_HEADERS) },
+      });
+      return (await rpcMessages(res).catch(() => [])).find((x) => x?.id === m.id && x.method === undefined);
+    };
+    try {
+      const probe = freshId("chk");
+      const a = await ask({ jsonrpc: "2.0", id: probe, method: "tools/call", params: { name: "vernot.peer_check", arguments: {} } });
+      if (!a) return refuse("no_reply", problem(502, "no_reply"));
+      if (typeof (a.error?.data as { vernot?: unknown } | undefined)?.vernot === "string") { checkedPeers.add(r.name); return null; }
+      let signed!: JsonRpcMessage;
+      let list: JsonRpcMessage | undefined;
+      const w = new VernotMcpTransport({ start: async () => {}, close: async () => {}, send: async (x) => { signed = x; } }, { ...common, peers: base, to: r.peer });
+      const settled = new Promise<void>((done) => { w.onmessage = (x) => { list = x; done(); }; });
+      w.onerror = () => {};
+      await w.send({ jsonrpc: "2.0", id: freshId("chk"), method: "tools/list", params: {} });
+      const b = await ask(signed);
+      if (b) { (w as unknown as { inner: McpTransport }).inner.onmessage!(b); await settled; }
+      if (list?.result) { checkedPeers.add(r.name); return null; }
+    } catch { return refuse("peer_unreachable", problem(502, "peer_unreachable")); }
+    audit({ ...ev, outcome: "refused", reason: "peer_not_vernot" });
+    return rpcRefusal(id, "peer_not_vernot", "Not sent, so the tool did not run. The address of this route does not answer as a VERNOT gateway or a server that signs with VERNOT.");
+  }
+
+  async function mcpOut(r: GatewayRoute, req: Request, text: string, rewrite?: (m: JsonRpcMessage) => JsonRpcMessage, meta: Record<string, string> = {}, sent: Sent = { outcome: "not_sent" }): Promise<Response> {
     let m: JsonRpcMessage;
     try { m = JSON.parse(text) as JsonRpcMessage; } catch { return problem(400, "body_not_json"); }
     if (Array.isArray(m)) return problem(400, "batch_not_supported");
+    // After every plugin, so a refused call still sends nothing at all.
+    if (config.checkPeers && m?.method === "tools/call") {
+      const stop = await peerCheck(r, req, m.id);
+      if (stop) return stop;
+    }
     let signed: JsonRpcMessage | null = null;
     const inner: McpTransport = { start: async () => {}, close: async () => {}, send: async (x) => { signed = x; } };
     const w = new VernotMcpTransport(inner, { ...common, peers: base, to: r.peer, ...(Object.keys(meta).length ? { metadata: meta } : {}) });
@@ -619,27 +715,36 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     w.onmessage = (x) => { if (m.id !== undefined && x.id === m.id) settle(x); };
     w.onerror = () => {};
     if (rewrite) m = rewrite(m);
+    const ran = m.method === "tools/call";
     await w.send(m);
     const ev = { route: r.name, direction: "out" as const, kind: "mcp" as const, peer: r.peer };
     const refused = await stampOut(r.name, signed);
     if (refused) { audit({ ...ev, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(refused); }
     let res: Response;
+    sent.outcome = "unknown";
     try {
       res = await doFetch(r.url, {
         method: "POST", body: JSON.stringify(signed),
         headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...pick(req.headers, MCP_HEADERS) },
       });
-    } catch { audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return problem(502, "peer_unreachable"); }
+    } catch (e) { if (neverSent(e)) sent.outcome = "not_sent"; audit({ ...ev, outcome: "error", reason: "peer_unreachable" }); return ran ? unreachable(e) : problem(502, "peer_unreachable"); }
     const passHeaders = pick(res.headers, MCP_HEADERS);
     if (m.id === undefined) return new Response(null, { status: res.status === 200 ? 202 : res.status, headers: passHeaders });
     let msgs: JsonRpcMessage[];
-    try { msgs = await rpcMessages(res); } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply" }); return problem(502, "bad_reply"); }
+    try { msgs = await rpcMessages(res); } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply" }); return ran ? mayHaveRun(502, "bad_reply") : problem(502, "bad_reply"); }
     const mine = msgs.find((x) => x.id === m.id && x.method === undefined);
-    if (!mine) { audit({ ...ev, outcome: "error", reason: "no_reply", status: res.status }); return problem(502, "no_reply"); }
+    if (!mine) { audit({ ...ev, outcome: "error", reason: "no_reply", status: res.status }); return ran && res.status < 400 ? mayHaveRun(502, "no_reply") : problem(502, "no_reply"); }
     inner.onmessage!(mine);
     const out = await answer;
     const reason = (out.error?.data as { vernot?: string } | undefined)?.vernot;
+    // MCP protocol errors are not signed, so they settle nothing.
+    if (out.result) sent.outcome = (out.result as { isError?: unknown }).isError === true ? "failed" : "done";
     audit({ ...ev, outcome: reason ? "refused" : "ok", ...(reason ? { reason } : {}) });
+    // The far end answered with a result and only the answer was refused: say the tool may have run, so the agent does not just retry.
+    if (reason && mine.result !== undefined && ran && out.error) {
+      checkedPeers.delete(r.name);
+      out.error = { ...out.error, message: `${out.error.message}. The tool may have run: only its answer was refused. Check before you retry.`, data: { vernot: reason, may_have_run: true } };
+    }
     return json(out, 200, { ...passHeaders, ...(await stampHeader(signed)) });
   }
 
@@ -680,6 +785,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     const w = new VernotMcpTransport(inner, { ...inCommon, peers: restrict(base, inAllow(r)) });
     w.onerror = () => {};
     w.onmessage = (verified) => {
+      let reached = false;
       void (async () => {
         let plain = verified;
         if (plugins.length) {
@@ -692,9 +798,13 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
           plain = a.rpc ?? verified;
         }
         let reply: JsonRpcMessage | null = null;
-        try { reply = await forward(plain); } catch { reply = null; }
-        await w.send(reply ?? { jsonrpc: "2.0", id: plain.id, error: { code: -32603, message: "gateway: upstream unreachable" } });
-      })().catch(() => settle({ jsonrpc: "2.0", id: m.id, error: { code: -32603, message: "gateway: signing failed" } }));
+        // A signed call gets a signed answer; anything else passes as the server wrote it.
+        const signs = w.signerOf(m.id!) !== undefined;
+        reached = true;
+        try { reply = await forward(plain); } catch (e) { reached = !neverSent(e); }
+        if (reply && signs && !isIJsonValue(reply.result ?? null)) { settle(answerUnsignable(m.id)); return; }
+        await w.send(reply ?? { jsonrpc: "2.0", id: plain.id, error: { code: -32603, message: "gateway: upstream unreachable", ...(reached ? { data: { may_have_run: true } } : {}) } });
+      })().catch(() => settle({ jsonrpc: "2.0", id: m.id, error: { code: -32603, message: "gateway: signing failed", ...(reached ? { data: { may_have_run: true } } : {}) } }));
     };
     inner.onmessage!(m);
     const out = await answer;
@@ -707,7 +817,9 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
 
   // ─── A2A routes ─────────────────────────────────────────────────────────────
 
-  async function a2aOut(r: GatewayRoute, req: Request, text: string, meta: Record<string, string> = {}): Promise<Response> {
+  async function a2aOut(r: GatewayRoute, req: Request, text: string, meta: Record<string, string> = {}, sent: Sent = { outcome: "not_sent" }): Promise<Response> {
+    // Whether the agent acted is not read from an A2A answer: once it may have gone out, nobody here knows.
+    sent.outcome = "unknown";
     // One client per route, so its task map (taskId -> signed send) outlives each call.
     const send = a2aOutFetch.get(r.name)!;
     try {
@@ -716,13 +828,16 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "ok", status: res.status });
       return res;
     } catch (e) {
+      if (e instanceof StampRefused || neverSent(e)) sent.outcome = "not_sent";
       if (e instanceof StampRefused) { audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(e.rec); }
-      audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "error", reason: "peer_unreachable" }); return problem(502, "peer_unreachable");
+      audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "error", reason: "peer_unreachable" }); return unreachable(e);
     }
   }
 
   /** Inbound A2A calls a plugin refused, by the id a2aIn gives each call (never sent upstream). */
   const a2aRefused = new Set<string>();
+  /** Inbound A2A calls that went on to the agent, by the same id. */
+  const a2aReached = new Set<string>();
   /**
    * What an inbound A2A route sends on to the agent, after the wrapper has checked it. The
    * wrapper sets the signer header only on a verified send (and strips a caller's copy).
@@ -742,6 +857,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       }
       if (a.rpc && a.rpc !== rpc) body = JSON.stringify(a.rpc);
     }
+    a2aReached.add(callId);
     return doFetch(r.url, { method: "POST", headers: { "content-type": "application/json" }, body });
   }
 
@@ -758,7 +874,15 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       return rpcRefusal((body as { id?: unknown }).id, "method_not_allowed");
     }
     const callId = crypto.randomUUID();
-    const res = await a2aInHandler.get(r.name)!(new Request(req.url, { method: "POST", headers: { "content-type": "application/json", [A2A_CALL_HEADER]: callId }, body: text }));
+    let res: Response;
+    try {
+      res = await a2aInHandler.get(r.name)!(new Request(req.url, { method: "POST", headers: { "content-type": "application/json", [A2A_CALL_HEADER]: callId }, body: text }));
+    } catch (e) {
+      const id = (body as { id?: unknown }).id;
+      const unsignable = e instanceof RangeError && e.message.startsWith("not_ijson");
+      audit({ route: r.name, direction: "in", kind: "a2a", outcome: "error", reason: unsignable ? ANSWER_NOT_IJSON : "upstream_unreachable" });
+      return json(unsignable ? answerUnsignable(id) : { jsonrpc: "2.0", id: id ?? null, error: { code: -32603, message: "gateway: upstream unreachable", ...(a2aReached.has(callId) && !neverSent(e) ? { data: { may_have_run: true } } : {}) } });
+    } finally { a2aReached.delete(callId); }
     // A plugin refusal was logged where it happened.
     if (a2aRefused.delete(callId)) return res;
     audit({ route: r.name, direction: "in", kind: "a2a", outcome: "ok", status: res.status });
@@ -836,21 +960,36 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       if (denied) return denied;
       let meta: Record<string, string> = {};
       const rewrites: ((m: JsonRpcMessage) => JsonRpcMessage)[] = [];
-      const call = plugins.length ? outboundCall(r, req, text) : null;
+      const call = plugins.length || r.kind !== "json" ? outboundCall(r, req, text) : null;
+      // It cannot be signed as written, so say why before any check counts it. JSON routes refuse it when they parse the body.
+      if (call && r.kind !== "json" && SIGNED_METHODS.has(call.method ?? "") && !isIJsonValue(signedPart(r, call, plugins.length > 0))) {
+        audit({ route: r.name, direction: "out", kind: r.kind, peer: r.peer, outcome: "refused", reason: "not_ijson" });
+        return rpcRefusal(call.rpcId, "not_ijson", "Nothing was sent. Send whole numbers above 9007199254740991 as text, and check the text for broken characters.");
+      }
       // With plugins, a body they cannot read (a batch, a bare value) is refused, never sent unchecked.
       if (plugins.length && !call) return problem(400, "body_not_readable");
-      if (call) {
-        for (const p of plugins) {
-          const out = await p.outbound?.(call);
-          if (out?.response) return out.response;
-          if (out?.metadata) meta = { ...meta, ...out.metadata };
-          if (out?.rewrite) rewrites.push(out.rewrite);
+      const sent: Sent = { outcome: "not_sent" };
+      const seen: GatewayPlugin[] = [];
+      try {
+        if (call) {
+          for (const p of plugins) {
+            if (p.settled) seen.push(p);
+            const out = await p.outbound?.(call);
+            if (out?.response) return out.response;
+            if (out?.metadata) meta = { ...meta, ...out.metadata };
+            if (out?.rewrite) rewrites.push(out.rewrite);
+          }
+        }
+        if (r.local) return problem(501, "route_not_served");
+        if (r.kind === "json") return await jsonOut(r, req, text, meta, sent);
+        if (r.kind === "mcp") return await mcpOut(r, req, text, rewrites.length ? (m) => rewrites.reduce((x, f) => f(x), m) : undefined, meta, sent);
+        return await a2aOut(r, req, text, meta, sent);
+      } finally {
+        // Before the answer goes back, so an agent that retries on it finds the outcome settled.
+        for (const p of seen) {
+          try { await p.settled!(call!, sent.outcome); } catch { audit({ route: r.name, direction: "out", kind: r.kind, outcome: "error", reason: `${p.name}_settle_failed` }); }
         }
       }
-      if (r.local) return problem(501, "route_not_served");
-      if (r.kind === "json") return jsonOut(r, req, text, meta);
-      if (r.kind === "mcp") return mcpOut(r, req, text, rewrites.length ? (m) => rewrites.reduce((x, f) => f(x), m) : undefined, meta);
-      return a2aOut(r, req, text, meta);
     }
     if (r.kind === "json") return jsonIn(r, text);
     if (r.kind === "mcp") return mcpIn(r, req, text);

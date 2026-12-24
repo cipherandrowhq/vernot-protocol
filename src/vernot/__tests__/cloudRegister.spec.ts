@@ -24,6 +24,16 @@ function fakeCloud(status = 201) {
 }
 
 describe("registerAgentKey", () => {
+  it("sends the formats list only when asked, so batches and streams can be stamped", async () => {
+    const id = await createIdentity();
+    const { f, calls } = fakeCloud();
+    const base = { apiUrl: "https://api.test", apiKey: "vn_live_x", identity: id, agentId: "telemetry", fetch: f };
+    await registerAgentKey(base);
+    expect(JSON.parse(String(calls[1].init?.body))).not.toHaveProperty("formats");
+    await registerAgentKey({ ...base, formats: ["NQ2", "SJ1", "NB", "NS"] });
+    expect(JSON.parse(String(calls[3].init?.body)).formats).toEqual(["NQ2", "SJ1", "NB", "NS"]);
+  });
+
   it("sends the public key and a proof that names the account", async () => {
     const id = await createIdentity();
     const { f, calls } = fakeCloud();

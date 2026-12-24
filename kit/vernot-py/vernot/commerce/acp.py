@@ -12,12 +12,12 @@ from typing import Any, Callable, Optional, Union
 
 from ..jcs import jcs
 from ..message import parse_ts
-from .evidence import VERNOT_DOMAIN, id_ref
+from .evidence import VERNOT_DOMAIN, id_ref, reverse_domain
 from .jose import QUANTUM_VULNERABLE, from_b64url, jwk_thumbprint, sha256b64, verify_jose
 
 __all__ = ["ACP_EXTENSION", "verify_acp_request", "acp_evidence"]
 
-ACP_EXTENSION = {"name": "vernot_evidence", "extends": ["$.CheckoutSession.vernot"],
+ACP_EXTENSION = {"name": f"{reverse_domain()}.commerce.evidence", "extends": ["$.CheckoutSession.vernot"],
                  "schema": f"https://{VERNOT_DOMAIN}/acp/schemas/commerce_evidence.json",
                  "spec": f"https://{VERNOT_DOMAIN}/acp/commerce-evidence"}
 
@@ -83,8 +83,12 @@ def acp_evidence(artifact: str, merchant: str, api_version: str, body: Any, verd
     token = token_id
     if token is None and artifact == "delegate_payment_response" and isinstance(b.get("id"), str):
         token = b["id"]
-    if token is None and artifact == "checkout_complete" and isinstance(pd.get("token"), str):
-        token = pd["token"]
+    if token is None and artifact == "checkout_complete":
+        # 2026-04-17 carries the token in instrument.credential; older releases had it directly on payment_data.
+        instrument = pd.get("instrument") if isinstance(pd.get("instrument"), dict) else {}
+        credential = instrument.get("credential") if isinstance(instrument.get("credential"), dict) else {}
+        paid = credential.get("token") if credential.get("token") is not None else pd.get("token")
+        token = paid if isinstance(paid, str) else None
     links = {}
     if session:
         links["session_ref"] = id_ref(f"acp:{merchant}:checkout_session", session)

@@ -117,6 +117,8 @@ export interface ReceiptLogOptions {
   now?: () => number;
   /** checkpoint() returns the latest signed checkpoint if it is younger than this (it may trail the tree by a few entries, like a CT log's merge delay). 0 = sign every time. */
   checkpointReuseMs?: number;
+  /** Waits before each further try of a checkpoint signature for stamps already written. Default 150 ms, then 600 ms. */
+  checkpointRetryMs?: number[];
   /**
    * Batched receipts (spec 10.4): stamps that arrive within windowMs (or until maxSize) share
    * one attester signature and one checkpoint. Needs attester.attestBatch. Unset = one each.
@@ -164,6 +166,26 @@ export const RECEIPT_RETENTION_YEARS = 7;
  */
 export const RECEIPT_ORIGIN_PLACEHOLDER = "log.vernot.invalid/receipts/v1";
 
+/** Runs inside the write that appends the stamp, so what it records lands with the leaf or not at all. */
+export type OnCommitted = (a: Attestation) => void;
+export interface AttestOptions { instant?: boolean; signatureChecked?: boolean; keyCheckedAt?: number; ext?: Record<string, ExtValue>; onCommitted?: OnCommitted }
+interface Ticket { wire: Uint8Array; at: number; checked: boolean; checkedAt?: number; ext?: Record<string, ExtValue>; onCommitted?: OnCommitted; resolve: (r: Receipt) => void; reject: (e: unknown) => void }
+const CHECKPOINT_RETRY_MS = [150, 600];
+// A hook that throws must not undo the append: the tree in memory has already moved.
+const noteCommitted = (f: OnCommitted | undefined, a: Attestation) => { if (f) { try { f(a); } catch { /* callers record again once the log has answered */ } } };
+
+/**
+ * The stamp is in the log at `logIndex`, but its checkpoint could not be signed, so there is no receipt
+ * to hand back yet. It is not a refusal: asking for the receipt of that index later gives it.
+ */
+export class CommittedError extends Error {
+  readonly code = "unavailable";
+  constructor(readonly logIndex: number, cause?: unknown) {
+    super(`stamp written at ${logIndex}, checkpoint not signed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = "CommittedError";
+  }
+}
+
 export class ReceiptLog {
   private tree: MerkleTree;
   private queue: Promise<unknown> = Promise.resolve();
@@ -199,8 +221,8 @@ export class ReceiptLog {
    * attestation that fails checkReturnedAttestation: nothing is logged then.
    * `instant` skips the batch window: the stamp gets its own signature at once (Enterprise, founding).
    */
-  attest(wire: Uint8Array, opts?: { instant?: boolean; signatureChecked?: boolean; keyCheckedAt?: number; ext?: Record<string, ExtValue> }): Promise<Receipt> {
-    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true, opts?.signatureChecked === true ? opts.keyCheckedAt : undefined, opts?.ext);
+  attest(wire: Uint8Array, opts?: AttestOptions): Promise<Receipt> {
+    if (this.o.batch && this.o.attester.attestBatch && !opts?.instant) return this.enqueue(wire, opts?.signatureChecked === true, opts?.signatureChecked === true ? opts.keyCheckedAt : undefined, opts?.ext, opts?.onCommitted);
     this.pending++;
     const done = () => { this.pending--; };
     const p = this.serial(async () => {
@@ -223,9 +245,10 @@ export class ReceiptLog {
         this.o.store.putLeaf(index, leaf);
         this.tree.appendLeafHash(leafHash(leaf));
         this.o.store.setLastTime(t);
+        noteCommitted(opts?.onCommitted, signed.attestation);
       };
       if (this.o.store.transaction) this.o.store.transaction(write); else write();
-      return this.receiptFor(signed, index + 1, t);
+      try { return await this.receiptFor(signed, index + 1, t, true); } catch (e) { throw new CommittedError(index, e); }
     });
     p.then(done, done);
     return p;
@@ -242,7 +265,7 @@ export class ReceiptLog {
 
   // ─── Batched receipts ─────────────────────────────────────────────────────
 
-  private waiting: { wire: Uint8Array; at: number; checked: boolean; checkedAt?: number; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[] = [];
+  private waiting: Ticket[] = [];
   private timings: BatchTiming[] = [];
 
   /** Timing of the batch that appended `logIndex`, if it is one of the last few. */
@@ -254,10 +277,10 @@ export class ReceiptLog {
   recentTimings(): BatchTiming[] { return [...this.timings]; }
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  private enqueue(wire: Uint8Array, checked = false, checkedAt?: number, ext?: Record<string, ExtValue>): Promise<Receipt> {
+  private enqueue(wire: Uint8Array, checked = false, checkedAt?: number, ext?: Record<string, ExtValue>, onCommitted?: OnCommitted): Promise<Receipt> {
     const b = this.o.batch!;
     this.pending++;
-    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, checkedAt, ...(ext ? { ext } : {}), resolve, reject }); });
+    const p = new Promise<Receipt>((resolve, reject) => { this.waiting.push({ wire, at: this.now(), checked, checkedAt, ...(ext ? { ext } : {}), ...(onCommitted ? { onCommitted } : {}), resolve, reject }); });
     const done = () => { this.pending--; };
     p.then(done, done);
     if (this.waiting.length >= Math.min(b.maxSize, ATTEST_BATCH_MAX)) this.flush();
@@ -287,7 +310,7 @@ export class ReceiptLog {
     return run;
   }
 
-  private async appendBatch(take: { wire: Uint8Array; at: number; checked: boolean; checkedAt?: number; ext?: Record<string, ExtValue>; resolve: (r: Receipt) => void; reject: (e: unknown) => void }[]): Promise<void> {
+  private async appendBatch(take: Ticket[]): Promise<void> {
     // A batch with batcher-checked stamps needs a current clock to age those checks. Date.now() here can be
     // the time of an older request's last I/O, so wait one timer tick and never read earlier than the newest arrival.
     if (take.some((t) => t.checked)) await new Promise<void>((r) => setTimeout(r, 0));
@@ -352,12 +375,18 @@ export class ReceiptLog {
         this.tree.appendLeafHash(leafHash(leaf));
       });
       this.o.store.setLastTime(t);
+      signed.forEach((sa, i) => noteCommitted(accepted[i].t.onCommitted, sa.attestation));
     };
     if (this.o.store.transaction) this.o.store.transaction(write); else write();
     // One checkpoint for the whole batch.
     const size = first + accepted.length;
     const t3 = this.now();
-    const checkpoint = await this.checkpointAt(size, t);
+    // The stamps are in the log now. A failed signature here must not look like a stamp that never happened.
+    let checkpoint: string;
+    try { checkpoint = await this.checkpointRetried(size, t); } catch (e) {
+      accepted.forEach((x, i) => x.t.reject(new CommittedError(first + i, e)));
+      return;
+    }
     const t4 = this.now();
     this.timings.push({
       first_index: first, size: accepted.length, queue_ms: t0 - Math.min(...accepted.map((x) => x.t.at)),
@@ -403,9 +432,20 @@ export class ReceiptLog {
     return this.serial(async () => { await g.ready(this.replicaHandle()); return this.tree.size(); });
   }
 
-  private async receiptFor(signed: SignedAttestation, treeSize: number, time: string): Promise<Receipt> {
+  private async receiptFor(signed: SignedAttestation, treeSize: number, time: string, retry = false): Promise<Receipt> {
     const inclusion = { tree_size: treeSize, hashes: this.tree.inclusionProof(signed.attestation.log_index, treeSize).map(b64url) };
-    return { ...signed, inclusion, checkpoint: await this.checkpointAt(treeSize, time) };
+    return { ...signed, inclusion, checkpoint: retry ? await this.checkpointRetried(treeSize, time) : await this.checkpointAt(treeSize, time) };
+  }
+
+  /** checkpointAt for stamps already written: a signature that fails is tried again after each wait. */
+  private async checkpointRetried(size: number, time: string): Promise<string> {
+    const waits = this.o.checkpointRetryMs ?? CHECKPOINT_RETRY_MS;
+    for (let n = 0; ; n++) {
+      try { return await this.checkpointAt(size, time); } catch (e) {
+        if (n >= waits.length) throw e;
+        await new Promise((r) => setTimeout(r, waits[n]));
+      }
+    }
   }
 
   private async checkpointAt(size: number, time: string): Promise<string> {

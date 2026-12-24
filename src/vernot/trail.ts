@@ -114,7 +114,27 @@ export function wireBytes(env: AnyEnvelope): Uint8Array {
 /** A JSON value for x: objects with toJSON become their JSON form, everything else plain JSON. */
 export function jsonable(x: unknown): unknown {
   if (x === undefined) return null;
-  return JSON.parse(JSON.stringify(x, (_k, v) => (typeof v === "bigint" ? v.toString() : v)) ?? "null");
+  return JSON.parse(JSON.stringify(x, bigintText) ?? "null");
+}
+
+const bigintText = (_k: string, v: unknown) => (typeof v === "bigint" ? v.toString() : v);
+
+/**
+ * jsonable, or the value's text when it has no exact JSON form (an integer beyond 2^53 - 1, a loop, a lone surrogate). A
+ * tool has run by the time its output is signed, so its output must never be a reason not to sign.
+ */
+function signable(x: unknown): unknown {
+  try {
+    const y = jsonable(x);
+    jcs(y);
+    return y;
+  } catch {
+    // Where the value cannot be read (a loop, a toJSON that throws), the text says so and names its fields.
+    try { return JSON.stringify(x, bigintText) ?? String(x); } catch (e) {
+      const keys = x && typeof x === "object" ? Object.keys(x).join(", ") : "";
+      return `[no JSON form: ${(e as Error)?.message ?? "unknown error"}; fields: ${keys || "none"}]`;
+    }
+  }
 }
 
 export class StampFailedError extends Error {
@@ -213,7 +233,7 @@ export class Trail {
   result(key: unknown, output: unknown, isError = false, meta: Record<string, unknown> = {}): Promise<TrailRecord> {
     const callId = this.open.get(key);
     this.open.delete(key);
-    return this.append("tool_result", { output: jsonable(output), isError }, ["output"], { ...meta, ...(callId ? { in_reply_to: callId } : {}) }, freshId("res"));
+    return this.append("tool_result", { output: signable(output), isError }, ["output"], { ...meta, ...(callId ? { in_reply_to: callId } : {}) }, freshId("res"));
   }
 
   /**
@@ -242,7 +262,7 @@ export class Trail {
 
   /** Records an agent's final answer. */
   output(output: unknown, agent = ""): Promise<TrailRecord> {
-    const body: Record<string, unknown> = { output: jsonable(output) };
+    const body: Record<string, unknown> = { output: signable(output) };
     if (agent) body.agent = agent;
     return this.append("agent_output", body, ["output"], {}, freshId("out"));
   }
@@ -316,7 +336,13 @@ export class Trail {
         ...(values ? { values, salts } : {}), ...(approval ? { approval } : {}),
       };
       if (this.stamper && this.stampMode === "required") {
-        const out = await this.sendStamp(env);
+        let out: StampOutcome;
+        try { out = await this.sendStamp(env); } catch (e) {
+          const reason = (e as Error)?.message ?? String(e);
+          rec.stamp = { status: "error", reason }; // keep the record: the chain has moved on
+          await this.keep(rec);
+          throw new StampFailedError(reason);
+        }
         rec.stamp = stampJson(out);
         await this.keep(rec);
         if (out.status !== "stamped") throw new StampFailedError(rec.stamp.reason ?? out.status);
@@ -329,7 +355,7 @@ export class Trail {
         };
         // A background Stamper takes each stamp into its queue at once, so one that saves its queue loses none on exit.
         const queued = stampIt && this.stamper.background ? send() : null;
-        const bg = prevBg.then(async () => {
+        const bg = prevBg.catch(() => {}).then(async () => { // one failed onRecord must not lose the records after it
           if (stampIt) rec.stamp = await (queued ?? send());
           await this.keep(rec);
         });

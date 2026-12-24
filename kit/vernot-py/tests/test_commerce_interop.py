@@ -12,7 +12,7 @@ import pytest
 
 from vernot import Vernot, create_identity, public_record
 from vernot.commerce import EvidenceIndex, check_evidence, witness, x402_evidence
-from vernot.commerce.acp import acp_evidence, verify_acp_request
+from vernot.commerce.acp import ACP_EXTENSION, acp_evidence, verify_acp_request
 from vernot.commerce.ap2 import AP2_DEFAULT_ALGS, closed_mandate_refs, mandate_evidence, receipt_evidence
 from vernot.commerce.jose import b64url, generate_jose_signer, hash_ascii, sign_compact_jws
 from vernot.commerce.sdjwt import parse_sd_token, sd_hash
@@ -93,7 +93,7 @@ def py_ap2():
 
 
 def sample_checkout(cid="chk_abc123", total=19900):
-    return {"ucp": {"version": "2026-11-01"}, "id": cid, "status": "ready_for_complete", "currency": "USD",
+    return {"ucp": {"version": "2026-08-25"}, "id": cid, "status": "ready_for_complete", "currency": "USD",
             "line_items": [{"id": "li_1", "item": {"id": "supershoe_gold_9", "title": "SuperShoe Gold", "price": total}, "quantity": 1,
                             "totals": [{"type": "total", "amount": total}]}],
             "totals": [{"type": "subtotal", "amount": total}, {"type": "total", "amount": total}], "links": []}
@@ -143,6 +143,16 @@ def test_ucp_sign_and_verify(hybrid):
     assert not verify_checkout(stripped, [es.public_jwk], res, negotiated=True)["ok"]
 
 
+def test_acp_complete_links_the_payment_token():
+    """The token in the 2026-04-17 shape (instrument.credential) and in the older flat one give the same payment link."""
+    new = {"payment_data": {"handler_id": "card_tokenized", "instrument": {"type": "card", "credential": {"type": "spt", "token": "spt_123"}}}}
+    a = acp_evidence("checkout_complete", "m", "2026-04-17", new, session_id="cs_1")["links"]
+    b = acp_evidence("checkout_complete", "m", "2025-09-29", {"payment_data": {"token": "spt_123"}}, session_id="cs_1")["links"]
+    r = acp_evidence("delegate_payment_response", "m", "2026-04-17", {"id": "spt_123"}, session_id="cs_1")["links"]
+    assert a["payment_ref"] == b["payment_ref"] == r["payment_ref"]
+    assert ACP_EXTENSION["name"] == "dev.vernot.commerce.evidence"
+
+
 def test_acp_and_witness():
     s = generate_jose_signer("ES256")
     ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -153,7 +163,7 @@ def test_acp_and_witness():
     assert verify_acp_request({"Signature": sig, "Timestamp": "2020-01-01T00:00:00Z"}, ACP_BODY, s.public_jwk, "ES256", ["ES256"])["reason"] == "stale"
     assert verify_acp_request({"Signature": sig, "Timestamp": ts}, ACP_BODY, s.public_jwk, "ES256", ["EdDSA"])["reason"] == "alg_not_allowed"
     me = create_identity()
-    w = witness(acp_evidence("checkout_create", "m", "2026-09-30", ACP_BODY, v, session_id="cs_1"), Vernot(me, []))
+    w = witness(acp_evidence("checkout_create", "m", "2026-04-17", ACP_BODY, v, session_id="cs_1"), Vernot(me, []))
     res = StaticKeyResolver([public_record(me)])
     got = check_evidence(w["envelope"], None, res, artifact=jcs(ACP_BODY))
     assert got["ok"] and got["evidence"] == w["evidence"]
@@ -178,13 +188,13 @@ def test_python_checks_typescript_artifacts_and_writes_the_same_evidence():
     res = StaticKeyResolver([public_record(ts, "merchant.example", "Merchant")])
     u = verify_checkout(a["ucp"]["checkout"], a["ucp"]["keys"], res, negotiated=True)
     assert u["ok"] and a["ucp"]["ok"]
-    same(checkout_evidence(a["ucp"]["checkout"], "https://merchant.example", "2026-11-01", u["merchant"], u["cosign"]), a["ucp"]["evidence"])
+    same(checkout_evidence(a["ucp"]["checkout"], "https://merchant.example", "2026-08-25", u["merchant"], u["cosign"]), a["ucp"]["evidence"])
     assert not verify_checkout({**a["ucp"]["checkout"], "status": "canceled"}, a["ucp"]["keys"], res, negotiated=True)["ok"]
 
     acp = a["acp"]
     v = verify_acp_request(acp["headers"], acp["body"], acp["key"], "EdDSA", ["EdDSA", "ES256"])
     assert v["ok"]
-    same(acp_evidence("checkout_create", "merchant.example", "2026-09-30", acp["body"], v, session_id="cs_1"), acp["evidence"])
+    same(acp_evidence("checkout_create", "merchant.example", "2026-04-17", acp["body"], v, session_id="cs_1"), acp["evidence"])
     same(x402_evidence(a["x402"]["payment"], "eip155:84532", checkout_hash="abc"), a["x402"]["evidence"])
 
     env = {"vernot": 1, "format": "NQ2", "key_id": a["witnessed"]["key_id"], "wire": a["witnessed"]["wire"]}
@@ -220,10 +230,10 @@ def test_typescript_checks_python_artifacts_and_writes_the_same_evidence(tmp_pat
     res = StaticKeyResolver([public_record(me, "merchant.example", "Merchant")])
     u = verify_checkout(checkout, [es.public_jwk], res, negotiated=True)
     assert t["ucp"]["ok"] and t["ucp"]["cosign"]["ok"] and t["ucp"]["edited"] is False
-    same(t["ucp"]["evidence"], checkout_evidence(checkout, "https://merchant.example", "2026-11-01", u["merchant"], u["cosign"]))
+    same(t["ucp"]["evidence"], checkout_evidence(checkout, "https://merchant.example", "2026-08-25", u["merchant"], u["cosign"]))
     v = verify_acp_request(headers, ACP_BODY, acp_s.public_jwk, "ES256", ["EdDSA", "ES256"])
     assert t["acp"]["verdict"]["ok"]
-    same(t["acp"]["evidence"], acp_evidence("checkout_create", "merchant.example", "2026-09-30", ACP_BODY, v, session_id="cs_1"))
+    same(t["acp"]["evidence"], acp_evidence("checkout_create", "merchant.example", "2026-04-17", ACP_BODY, v, session_id="cs_1"))
     same(t["x402"], x402_evidence(PAYMENT, "eip155:84532", checkout_hash="abc"))
     assert t["witnessed"]["ok"] and t["witnessed"]["signer"] == me.key_id
     same(t["witnessed"]["evidence"], m["evidence"])

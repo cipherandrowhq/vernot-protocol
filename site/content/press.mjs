@@ -111,7 +111,7 @@ ${FOUNDERS.map(f => `<div class="card"><img class="headshot" src="/assets/press/
 <p>Cipher &amp; Row writes and stewards the VERNOT protocol and runs VERNOT Cloud, the optional hosted registry, stamp and receipt log, at <a href="${SITE.cloud}/">${SITE.cloud.replace(/^https?:\/\//, "")}</a>. More on <a href="${SITE.cloud}/company.html">About us</a>.</p>
 
 <h2 id="reviewing">Writing about VERNOT?</h2>
-<p>Press and analysts can get early access to the SDK and the hosted service on request. Write to us with your name and outlet.</p>
+<p>The SDK and VERNOT Cloud are open to everyone. For a walkthrough or an answer for a story, write to us with your name and outlet.</p>
 
 <h2 id="contact">Press contact</h2>
 <div class="card">

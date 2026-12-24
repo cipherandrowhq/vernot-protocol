@@ -27,7 +27,7 @@
  "Jane approves": "Jane schválí",
  "Jane refuses": "Jane odmítne",
  "Nobody asked": "Nikdo se nezeptal",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "Otevřené SDK běží na této kartě s ukázkovými klíči. Nic se neodesílá. Chcete-li zadržet volání před spuštěním, vrátit zápis nebo zastavit agenta, přidejte řízení agentů, placený doplněk, do <a href=\"/gateway.html\">brány</a>.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "Otevřené SDK běží na této kartě s ukázkovými klíči. Nic se neodesílá. Chcete-li zadržet volání před spuštěním nebo zastavit agenta, přidejte řízení agentů do <a href=\"/gateway.html\">brány</a>. Je součástí každého tarifu VERNOT Cloud, se 3 chráněnými agenty zdarma každý měsíc.",
  "How delegation works": "Jak funguje delegování",
  "Signed handoff chains": "Podepsané řetězce předání",
  "Everything VERNOT does": "Vše, co VERNOT umí"

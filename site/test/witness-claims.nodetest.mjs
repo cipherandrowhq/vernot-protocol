@@ -12,3 +12,14 @@ for (const site of ["vernot", "cipherandrow"]) {
     assert.deepEqual(files.filter(f => claim.test(readFileSync(new URL(f, dist), "utf8").replace(/<[^>]+>/g, ""))), []);
   });
 }
+
+// Outside timestamp services date the log every hour (src/vernot/receipts/anchor.ts), so no English page may say the time
+// rests on our clock alone, or that the hosted log is not running.
+for (const site of ["vernot", "cipherandrow"]) {
+  const dist = new URL(`../../${site}/dist/`, import.meta.url);
+  test(`${site}: no page says the time rests only on our clock`, { skip: process.env.ANCHORING === "0" || process.env.CLOUD_OPEN !== "1" || !existsSync(dist) }, () => {
+    const claim = /time rests on trust in our clock|Not deployed yet\. The receipt log/i;
+    const files = readdirSync(dist, { recursive: true }).filter(f => /\.(html|txt|md|json)$/.test(f));
+    assert.deepEqual(files.filter(f => claim.test(readFileSync(new URL(f, dist), "utf8").replace(/<[^>]+>/g, ""))), []);
+  });
+}

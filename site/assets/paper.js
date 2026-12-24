@@ -38,16 +38,16 @@
   // Folds ([data-fold] details): open in the HTML, so no-JS readers and wide screens see everything.
   // Below 900px they close, so a phone reads headlines first and opens what it wants. On wide screens
   // the summary is not a control. A link or find-in-page into a closed fold opens it.
-  // The Blocks home marks its long tables data-shut (bkhome.js): those stay closed at every width.
+  // The home page's "Read more" folds are data-shut (content/fold.mjs): closed at every width until opened.
   const folds = [...document.querySelectorAll("details[data-fold]:not([data-shut])")];
   if (folds.length) {
     const fmq = matchMedia("(max-width:900px)");
     const set = () => folds.forEach(d => { d.open = !fmq.matches; const s = d.querySelector(":scope>summary"); if (s) s.tabIndex = fmq.matches ? 0 : -1; });
     set(); fmq.addEventListener?.("change", set);
     folds.forEach(d => d.addEventListener("toggle", () => { if (!fmq.matches && !d.open) d.open = true; }));
-    const reveal = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); const d = t && t.closest("details[data-fold]"); if (d && !d.open) { d.open = true; t.scrollIntoView(); } };
-    reveal(); addEventListener("hashchange", reveal);
   }
+  const reveal = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); const d = t && t.closest("details[data-fold]"); if (d && !d.open) { d.open = true; t.scrollIntoView(); } };
+  reveal(); addEventListener("hashchange", reveal);
 
   // A link to an answer lands just under the header: folds and fonts change the page after the browser's
   // own jump, so line it up again once they have settled (unless the reader has scrolled since).

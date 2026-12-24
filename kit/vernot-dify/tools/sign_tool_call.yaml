@@ -1,0 +1,58 @@
+identity:
+  name: sign_tool_call
+  author: cipherandrow
+  label:
+    en_US: Sign tool call
+description:
+  human:
+    en_US: Sign a tool call, and its result if it has run, as tamper-evident records.
+  llm: Signs a tamper-evident record of a tool call. Call it with the name and arguments of a tool before using that tool, or with the result as well after using it.
+parameters:
+  - name: tool_name
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: Tool name
+    human_description:
+      en_US: The tool the agent called, for example issue_refund.
+    llm_description: The name of the tool being called.
+  - name: tool_arguments
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: Arguments
+    human_description:
+      en_US: What was passed to the tool, as JSON.
+    llm_description: The arguments of the tool call, as a JSON object.
+  - name: tool_result
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: Result
+    human_description:
+      en_US: What the tool returned. Leave empty to sign the call before the tool runs.
+    llm_description: What the tool returned. Leave empty if it has not run yet.
+  - name: is_error
+    type: boolean
+    required: false
+    default: false
+    form: form
+    label:
+      en_US: Result is an error
+    human_description:
+      en_US: Turn on when the tool failed.
+  - name: require_stamp
+    type: boolean
+    required: false
+    default: false
+    form: form
+    label:
+      en_US: Stop if stamping fails
+    human_description:
+      en_US: Fail this step when VERNOT Cloud cannot stamp the call, so the steps after it do not run. Needs an API key.
+extra:
+  python:
+    source: tools/sign_tool_call.py

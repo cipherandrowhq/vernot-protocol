@@ -10,16 +10,18 @@ api_key = os.environ["VERNOT_API_KEY"]  # your sandbox key
 
 # 1. Your agent's ML-DSA-44 key. Made once, kept in ~/.vernot/identity.json.
 me = load_or_create_identity()
+# Agent names are shared by every account, so make yours unique: here, part of the key id.
+agent_id = f"billing-bot-{me.key_id[:8]}"
 partner = create_identity()  # stands in for the system you talk to
 
 # 2. Sign a message to the partner, and check it as the partner would.
-peers = [public_record(me, "billing-bot"), public_record(partner, "erp")]
+peers = [public_record(me, agent_id), public_record(partner, "erp")]
 envelope = Vernot(me, peers).sign(new_message("task_request", "Pay invoice INV-2209, $4,180.00"), partner.key_id)
 check = Vernot(partner, peers).verify(envelope, from_=me.key_id)
 print("1. verified:", check.actionable)
 
 # 3. Register the agent's public key with your account. Once per key.
-reg = register_agent_key(api_url, api_key, me, "billing-bot")
+reg = register_agent_key(api_url, api_key, me, agent_id)
 assert reg["status"] != "failed", reg
 print("2. key:", reg["status"])
 

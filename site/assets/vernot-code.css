@@ -1,0 +1,26 @@
+/* The authenticator code field (vernot-code.js): six boxes over one real input. */
+.vcode{position:relative;width:min(100%,336px);height:56px}
+.vcode-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 10px repeat(3,minmax(0,1fr));gap:8px;pointer-events:none}
+.vcode-cells i:nth-child(4){grid-column:5}
+.vcode-cells i{display:grid;place-items:center;border:1px solid var(--line,var(--rule));border-radius:10px;background:var(--panel,var(--bg));color:var(--ink);font:500 24px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;font-style:normal;transition:border-color .16s,box-shadow .16s,background-color .16s}
+.vcode-cells i.at{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.vcode-cells i.at:not(.full)::after{content:"";width:2px;height:22px;background:var(--accent);animation:vcodeCaret 1.1s steps(1) infinite}
+.vcode[data-state=busy] .vcode-cells i{border-color:color-mix(in srgb,var(--accent) 50%,var(--rule));animation:vcodeWait .9s ease-in-out infinite}
+.vcode[data-state=busy] .vcode-cells i:nth-child(2){animation-delay:.07s}.vcode[data-state=busy] .vcode-cells i:nth-child(3){animation-delay:.14s}.vcode[data-state=busy] .vcode-cells i:nth-child(4){animation-delay:.21s}.vcode[data-state=busy] .vcode-cells i:nth-child(5){animation-delay:.28s}.vcode[data-state=busy] .vcode-cells i:nth-child(6){animation-delay:.35s}
+.vcode[data-state=ok] .vcode-cells i{border-color:var(--ok,var(--accent));background:color-mix(in srgb,var(--ok,var(--accent)) 10%,var(--bg));color:var(--ok,var(--accent))}
+.vcode[data-state=bad] .vcode-cells i{border-color:var(--stop)}
+.vcode[data-state=bad] .vcode-cells i.at{box-shadow:0 0 0 3px color-mix(in srgb,var(--stop) 18%,transparent)}
+/* The real input sits on top, see-through: taps, the keyboard and autofill all reach it. */
+.vcode[data-mode=code]>input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:transparent;font-size:24px;cursor:text}
+.vcode[data-mode=code]>input::selection{background:transparent}
+.vcode[data-mode=code]>input:is(:autofill,:-webkit-autofill){transition:background-color 99999s}
+.vcode[data-mode=recovery] .vcode-cells{display:none}
+.vcode[data-mode=recovery]>input{width:100%;height:56px;min-height:56px;max-width:none;font:500 20px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-align:center;border-radius:10px}
+.vcode[data-mode=recovery][data-state=bad]>input{border-color:var(--stop)}
+.vcode.no{animation:vcodeNo .34s ease}
+@keyframes vcodeNo{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes vcodeWait{50%{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}}
+@keyframes vcodeCaret{50%{opacity:0}}
+@media(max-width:360px){.vcode-cells{gap:5px}}
+@media(forced-colors:active){.vcode-cells i.at{outline:2px solid}}
+@media(prefers-reduced-motion:reduce){.vcode.no,.vcode-cells i,.vcode[data-state=busy] .vcode-cells i,.vcode-cells i.at::after{animation:none;transition:none}}

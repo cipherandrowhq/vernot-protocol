@@ -1,7 +1,6 @@
 // "Prove what was said": stamp any record (calls, transcripts, texts, CRM notes, agent logs), SDK 0.4.0.
 // On since SDK 0.4.0 (17 Dec 2026); RECORDS_PAGE=0 builds the site without it. Code mirrors
 // src/vernot/record.ts, kit/vernot-py/vernot/record.py, src/vernot/receipts/link.ts and the Python vernot command.
-// The Twilio and voice kits are not published: leave them out until they are.
 // Not run on a live call yet: say only what the code does. No latency numbers.
 // Wording: "tamper-evident record", stamp time is "when VERNOT Cloud first saw it". Never certified, notarized,
 // independent or zero-knowledge.

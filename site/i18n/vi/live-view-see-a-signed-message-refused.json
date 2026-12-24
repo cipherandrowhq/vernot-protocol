@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: xem một thông điệp giả mạo bị từ chối ngay trong ngành của bạn",
-  "seoTitle": "Xem thông điệp AI agent có chữ ký được kiểm tra trực tiếp: thông điệp giả mạo, bị sửa và bị replay đều bị từ chối",
-  "description": "Live view trong dashboard VERNOT Cloud diễn một thông điệp có chữ ký thành một cảnh theo ngành của bạn: robot, vận tải, tài chính, bảo hiểm hoặc tiền mã hóa. Giả mạo, sửa hoặc replay nó, và xem các bước kiểm tra thật từ chối nó.",
-  "summary": "Một cánh tay robot, một cổng, một khoản chuyển tiền, một yêu cầu bồi thường và một ví, mỗi thứ chỉ chuyển động khi có thông điệp qua được các bước kiểm tra ML-DSA thật.",
-  "tldr": "<p>Live view là một trang trong dashboard VERNOT Cloud. Chọn ngành của bạn và một thông điệp có chữ ký được diễn ra trong một cảnh: cánh tay robot di chuyển một thùng hàng, một lô hàng được giao cho nhà vận chuyển, một khoản chuyển tiền kho bạc được thực hiện, một yêu cầu bồi thường được đóng dấu đã chi trả, token rời khỏi một kho lạnh. Sau đó hãy thử phá nó: giả mạo chữ ký, sửa thông điệp trên đường truyền hoặc replay thông điệp cuối cùng. Mọi thông điệp đều thật sự được ký bằng ML-DSA-44 và thật sự được kiểm tra trong trình duyệt của bạn, và cảnh chỉ hiển thị những gì các bước kiểm tra đã quyết định.</p>",
-  "body": "\n<h2>Bốn nút trong mỗi cảnh</h2>\n<ul>\n<li><b>Gửi một thông điệp có chữ ký.</b> Các bước kiểm tra qua và cảnh hành động.</li>\n<li><b>Giả mạo chữ ký.</b> Bị từ chối: chữ ký không khớp.</li>\n<li><b>Sửa nó trên đường truyền.</b> Bị từ chối: một byte bị đổi làm hỏng chữ ký.</li>\n<li><b>Replay thông điệp cuối.</b> Bị từ chối: bên nhận đã thấy message id đó.</li>\n</ul>\n\n<h2>Vì sao trình bày theo cách này</h2>\n<p>\"Thông điệp có chữ ký hậu lượng tử\" nghe trừu tượng. Một chiếc xe tải không xuất bến vì bản bàn giao của nó bị sửa thì không trừu tượng. Các cảnh được xây dựng để một trưởng nhóm bảo mật và một trưởng nhóm vận hành có thể cùng xem một thứ và đồng ý về những gì đã xảy ra.</p>\n\n<h2>Tìm ở đâu</h2>\n<p>Live view nằm trong dashboard <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Các bước kiểm tra tương tự cũng chạy trên trang này trong <a href=\"/verify.html\">công cụ kiểm tra</a>. Ví dụ cho từng ngành có tại <a href=\"/industries.html\">Ví dụ theo ngành</a>.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Nó ký bằng ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: xem một thông điệp bị sửa bị từ chối ngay trên bản đồ của chính bạn",
+  "seoTitle": "Thông điệp có chữ ký của AI agent được kiểm tra trực tiếp: bản bị sửa và bản gửi lặp bị từ chối",
+  "description": "Live view trong dashboard VERNOT Cloud là bản đồ các agent, gateway và biên nhận của bạn. Chạy thử: thông điệp có chữ ký đi qua, bản sao bị sửa và bản gửi lặp bị từ chối.",
+  "summary": "Bản đồ trực tiếp về hệ thống của chính bạn, và một bài thử cho thấy phép kiểm tra thật chấp nhận gì và từ chối gì.",
+  "tldr": "<p>Live view là một trang trong dashboard VERNOT Cloud. Trang này vẽ các agent, gateway, đối tác và nhật ký biên nhận của bạn thành một bản đồ và hiển thị hoạt động mới ngay khi diễn ra. Nhấn \"Run a test\", một thông điệp sẽ được ký, đóng dấu và kiểm tra ngay trước mắt bạn. Sau đó một bản sao bị sửa và một bản gửi lặp được thử, và cả hai đều bị từ chối. Chữ ký là ML-DSA-44 thật, và các bước kiểm tra giống hệt trên trang công khai.</p>",
+  "body": "\n<h2>Bài thử cho thấy điều gì</h2>\n<ul>\n<li><b>Thông điệp có chữ ký đi qua.</b> Bên kia kiểm tra ai đã ký, không có gì bị thay đổi và thông điệp còn mới.</li>\n<li><b>Bản sao bị sửa bị từ chối.</b> \"Dock 6\" trở thành \"dock 9\" trên đường đi. Chỉ một byte thay đổi là chữ ký hỏng.</li>\n<li><b>Bản gửi lặp bị từ chối.</b> Cùng một thông điệp hợp lệ, nếu gửi lại, sẽ bị tính là đã thấy.</li>\n<li><b>Có thể kiểm tra biên nhận.</b> Bước cuối lấy biên nhận trở lại từ nhật ký, như một người ngoài sẽ làm.</li>\n</ul>\n\n<h2>Vì sao trình bày trên bản đồ của chính bạn</h2>\n<p>\"Thông điệp có chữ ký hậu lượng tử\" nghe trừu tượng. Agent và gateway của chính bạn thì không. Người phụ trách bảo mật và người phụ trách vận hành có thể cùng xem một thứ và thống nhất về điều đã xảy ra. Nhấp vào bất kỳ ô nào để xem ô đó làm gì và bạn có thể thiết lập gì ở đó.</p>\n\n<h2>Tìm ở đâu</h2>\n<p>Live view nằm trong dashboard <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Các bước kiểm tra tương tự cũng chạy trên trang này trong <a href=\"/verify.html\">công cụ kiểm tra</a>. Ví dụ cho từng ngành có tại <a href=\"/industries.html\">Ví dụ theo ngành</a>.</p>\n<p class=\"small\">VERNOT chưa đạt 1.0 và mới chỉ qua các đợt rà soát nội bộ, chưa có kiểm toán độc lập. Nó ký bằng ML-DSA-44.</p>",
   "faq": [
     [
-      "Live view có phải là mô phỏng không?",
-      "Các cảnh là minh họa; phần mật mã là thật. Mỗi thông điệp được ký bằng ML-DSA-44 và được kiểm tra trong trình duyệt bởi cùng công cụ kiểm tra của trang công khai. Bảng inspector liệt kê kết quả kiểm tra thực tế."
+      "Bài thử có phải là mô phỏng không?",
+      "Việc ký, con dấu và các bước kiểm tra đều là thật. Bài thử dùng một khóa dùng một lần được tạo trong trình duyệt của bạn và ngừng dùng khóa đó khi kết thúc. Một bước là ví dụ được ghi nhãn rõ ràng: một lệnh gọi đang chờ con người, điều chỉ xảy ra trong gateway có chạy tính năng kiểm soát agent."
     ],
     [
-      "Tôi có thể kiểm tra thông điệp của agent của chính mình ở đó không?",
-      "Có. Dán một thông điệp mà agent của bạn đã ký vào ô kiểm tra và nó chạy qua cùng các bước kiểm tra."
+      "Chạy thử có tốn phí không?",
+      "Mỗi lần thử dùng một biên nhận trong hạn mức hằng tháng của bạn. Trong sandbox, biên nhận miễn phí. Một tài khoản có thể chạy 5 lần thử mỗi giờ."
     ],
     [
-      "Những ngành nào có cảnh?",
-      "Robot, vận tải, tài chính, bảo hiểm và tiền mã hóa, cùng một khay chấp nhận hoặc từ chối đơn giản cho mọi agent khác."
+      "Tôi có thể kiểm tra thông điệp của agent của mình không?",
+      "Có. Dán một thông điệp vào công cụ kiểm tra công khai trên trang này. Công cụ chạy các bước kiểm tra tương tự trong trình duyệt của bạn."
     ]
   ]
 }

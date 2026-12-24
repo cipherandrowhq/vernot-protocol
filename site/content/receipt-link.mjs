@@ -3,6 +3,8 @@
 // On by default since Jack's OK (17 Dec 2026). RECEIPT_LINKS=0 builds the site without it.
 // assets/receipt-link.js is built by checker/build.mjs; assets/link-ui.js drives the page.
 
+import { SITE } from "./site.mjs";
+
 const on = process.env.RECEIPT_LINKS !== "0";
 
 export const receiptLinkPage = on ? {
@@ -58,7 +60,12 @@ __CRUMBS__
 <ul id="rl-acks" class="rl-files" aria-labelledby="rl-acks-h"><li class="ck-hint">Nobody yet.</li></ul></div>
 </form>
 
-<p id="rl-own" class="rl-next">Want signed records for your own work? <a href="https://cipherandrow.com/?from=receipt-link">See VERNOT Cloud.</a></p>
+<section id="rl-own" class="ck-start" aria-labelledby="rl-own-h">
+<h3 id="rl-own-h">Send records like this yourself</h3>
+<p>Make your own keys, free. Your partners can check what you send, the way you just did.</p>
+<p class="ck-start-links"><a class="btn ghost" href="${SITE.portal}/#from=receipt">Get your free keys</a></p>
+<p class="small">Opens dash.vernot.dev. You never need an account to check a record here.</p>
+</section>
 </section>
 
 <h2 class="ck-h2">What this proves, and what it doesn't</h2>
@@ -82,6 +89,10 @@ __CRUMBS__
 <span data-k="kBad">Does not hold</span>
 <span data-k="hBad">This record does not check out</span>
 <span data-k="sBad">Do not rely on it. The signature or the record does not hold ({problems}).</span>
+<span data-k="hTheft">Key reported stolen after this was stamped</span>
+<span data-k="sTheft">Stamped on {stamped}. The signing key was revoked later, on {reported}, and the sender says it was stolen since {since}. This page can't tell who used the key, so settle it with the sender.</span>
+<span data-k="clockSlow">This device's clock seems to be slow, so the page can't check the record. Set the clock and reload. The record is neither confirmed nor refused.</span>
+<span data-k="clockFast">This device's clock seems to be fast, so the page can't check the record. Set the clock and reload. The record is neither confirmed nor refused.</span>
 <span data-k="hNoKeys">The signature could not be checked</span>
 <span data-k="sNoKeys">This page could not reach the key registry, so it cannot tell who signed this record.</span>
 <span data-k="hSent">Sent by {domain}</span>

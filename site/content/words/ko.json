@@ -27,7 +27,7 @@
  "Jane approves": "Jane이 승인",
  "Jane refuses": "Jane이 거부",
  "Nobody asked": "아무도 묻지 않음",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "공개 SDK가 샘플 키로 이 탭에서 실행 중입니다. 전송되는 것은 없습니다. 실행 전에 호출을 보류하거나, 쓰기를 되돌리거나, 에이전트를 중지하려면 유료 추가 기능인 에이전트 제어를 <a href=\"/gateway.html\">게이트웨이</a>에 추가하세요.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "공개 SDK가 샘플 키로 이 탭에서 실행 중입니다. 전송되는 것은 없습니다. 실행 전에 호출을 보류하거나 에이전트를 중지하려면 에이전트 제어를 <a href=\"/gateway.html\">게이트웨이</a>에 추가하세요. 모든 VERNOT Cloud 요금제에 포함되며, 매월 보호 에이전트 3개가 무료입니다.",
  "How delegation works": "위임이 작동하는 방식",
  "Signed handoff chains": "서명된 인계 사슬",
  "Everything VERNOT does": "VERNOT의 모든 기능"

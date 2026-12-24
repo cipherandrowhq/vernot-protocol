@@ -1,5 +1,5 @@
 // Post on signed sensor and decision evidence for robots and self-driving vehicles. Facts follow kit/vernot-evidence
-// (draft, unpublished) and its bench/bench.py. Not run on a robot or a vehicle; the ROS 2 adapter is tested with a stand-in node.
+// (0.1.0) and its bench/bench.py. Not run on a robot or a vehicle; the ROS 2 adapter is tested with a stand-in node.
 import { SITE } from "./site.mjs";
 
 const d = SITE.postDate;
@@ -12,7 +12,7 @@ export const EVIDENCE_POSTS = [
   description: "Hash and chain camera, lidar and IMU data and every decision record at capture, sign checkpoints with ML-DSA-44, stamp one in a while. What it proves, what it does not, and what it costs.",
   summary: "A way to show, later, that what a robot recorded and why it acted have not been changed since capture.",
   date: d,
-  tldr: `<p>When a robot or a self-driving car does something wrong, the questions are what it saw and why it acted. VERNOT can sign the answer as it is recorded. Each sensor chunk (a camera frame, a lidar sweep, an IMU batch, an MCAP message) and each decision (the inputs it read, the model and version, a hash of the planner output, a hash of the command sent) becomes one record in a hash-chained log. About once a second a checkpoint signs the chain head with ML-DSA-44, and every so often one checkpoint is stamped by VERNOT Cloud, so one receipt covers everything before it. This proves the recorded data and the decision log are unchanged since capture. It does not prove the sensors were right, and it does not explain a model's reasoning beyond what the decision record names. This is a draft kit, not yet published, and it has not run on a robot.</p>`,
+  tldr: `<p>When a robot or a self-driving car does something wrong, the questions are what it saw and why it acted. VERNOT can sign the answer as it is recorded. Each sensor chunk (a camera frame, a lidar sweep, an IMU batch, an MCAP message) and each decision (the inputs it read, the model and version, a hash of the planner output, a hash of the command sent) becomes one record in a hash-chained log. About once a second a checkpoint signs the chain head with ML-DSA-44, and every so often one checkpoint is stamped by VERNOT Cloud, so one receipt covers everything before it. This proves the recorded data and the decision log are unchanged since capture. It does not prove the sensors were right, and it does not explain a model's reasoning beyond what the decision record names. The kit is new (<code>pip install vernot-evidence</code>, version 0.1.0), and it has not run on a robot.</p>`,
   faq: [
     ["What does it prove?", "That each recorded chunk and each decision record is the one written at capture time: not edited, not removed, not reordered, and signed by the vehicle's key. A stamp adds that the log existed, and was checked, at the time on the receipt."],
     ["What does it not prove?", "That the sensors were working or pointed the right way, that the model's choice was sound, or that anything unrecorded did not happen. A decision record shows which inputs and model produced a command; it does not explain why the model chose it."],
@@ -65,7 +65,7 @@ rec.close()</code></pre>
 <li>Anything never recorded is not covered. Records written after the last signed checkpoint are reported as unsigned if the vehicle loses power.</li>
 <li>A stamp proves the log existed, and was checked, by the time on the receipt. Stamping an old file later proves only that it existed then.</li>
 <li>Keep the vehicle's key where the owner provisions it. A key held in software on the vehicle can be read by whoever controls that software.</li>
-<li>Draft kit. Tested with generated data, a real MCAP file and ROS 2 Jazzy on one computer (Fast DDS and Cyclone DDS). Cyclone DDS does not number its messages, so a recording over it says it cannot rule out a loss. Not tested on a robot, a real vehicle or against live VERNOT Cloud, and not published.</li>
+<li>Version 0.1.0, new. Tested with generated data, a real MCAP file and ROS 2 Jazzy on one computer (Fast DDS and Cyclone DDS). Cyclone DDS does not number its messages, so a recording over it says it cannot rule out a loss. Not tested on a robot, a real vehicle or against live VERNOT Cloud.</li>
 <li>It does not make a vehicle safe or compliant with any rule, and it is not a safety certification.</li>
 </ul>
 <p>Related: <a href="/robots.html">Robots</a> for signed commands, and <a href="/integrations.html">Integrations</a>.</p>

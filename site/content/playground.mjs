@@ -48,6 +48,6 @@ __CRUMBS__
 <details class="pg-wire"><summary>VERNOT-N bytes (hex)</summary><pre><code id="pg-n"></code></pre></details>
 </div>
 </div>
-<p class="small">Want to check a message from somewhere else? Use the <a href="/verify.html">checker</a>. Sizes for every format and at volume: <a href="/format-comparison.html">format comparison</a> and <a href="/index.html#optimized">optimized for volume</a>.</p>
+<p class="small">Want to check a message from somewhere else? Use the <a href="/verify.html">checker</a>. Sizes for every format and at volume: <a href="/format-comparison.html">format comparison</a> and <a href="/high-volume.html">optimized for volume</a>.</p>
 </div></section>`,
 };

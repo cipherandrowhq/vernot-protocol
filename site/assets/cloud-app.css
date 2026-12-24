@@ -65,7 +65,7 @@ input:focus-visible,select:focus-visible{outline:0;border-color:var(--accent);bo
 .choice:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
 .tag.on{background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .toast{border-radius:12px;box-shadow:0 12px 32px -12px rgb(0 0 0/.35);animation:toast-in .22s cubic-bezier(.2,.7,.2,1)}
-@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}}
 
 /* sign in: a centred card */
 .signin{background:var(--bg);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--card-shadow);padding:clamp(22px,4vw,36px)}
@@ -186,10 +186,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:col
 .quote td{white-space:normal}
 .quote td:first-child{overflow-wrap:anywhere}
 .quote td.num{white-space:nowrap}
+.quote+.hint{margin-top:12px}
 .codebox pre{padding-top:44px}
 .codebox .btn{background:var(--code)!important}
 td.acts{text-align:right}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch}
 td.acts,td:last-child .btn{white-space:nowrap}
 
 /* Page switches: only the content fades in; the shell stays put */
@@ -203,14 +204,6 @@ td.acts,td:last-child .btn{white-space:nowrap}
 .ad>#view.enter{animation:pg-in .2s cubic-bezier(.2,.7,.2,1)}
 .ad.busy>#view{opacity:.6;transition:opacity .2s .15s}
 }
-/* the press before the dust: a short shake */
-@media(prefers-reduced-motion:no-preference){
-/* Before the dust: a short forward "charge" (press in, swell, glow), never a side to side "no" shake. */
-.btn.charge{animation:btn-charge .34s cubic-bezier(.2,.8,.2,1)}
-@keyframes btn-charge{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent)}35%{transform:scale(.96)}70%{transform:scale(1.03);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent)}100%{transform:scale(1);box-shadow:0 0 0 10px color-mix(in srgb,var(--accent) 0%,transparent)}}
-@media(prefers-reduced-motion:reduce){.btn.charge{animation:none}}
-}
-
 /* ── Calm structure (design review, 10 Dec): sections, not boxes ─────────────────────────
    Sections sit on the page divided by hairlines. One card at most (the usage band). */
 .dash .panel{background:transparent;border:0;border-top:1px solid var(--rule);border-radius:0;padding:26px 0 6px;box-shadow:none}
@@ -326,7 +319,10 @@ td.acts,td:last-child .btn{white-space:nowrap}
 .state-line{display:flex;align-items:center;gap:8px;color:var(--soft);margin:-6px 0 14px}
 .state-line i{width:8px;height:8px;border-radius:50%;background:var(--grace)}
 .state-line i.on{background:var(--ok)}
-@media(max-width:560px){.dash section.page[data-page=team] table th:nth-child(3),.dash section.page[data-page=team] table td:nth-child(3){display:none}}
+/* Page tabs wider than the screen fade at the cut edge too. */
+.dash :is(.pg-tabs,.sec-tabs).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.dash :is(.pg-tabs,.sec-tabs).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
+.dash :is(.pg-tabs,.sec-tabs).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 /* phone tab strip fades at the edge so cut labels read as scrollable */
 @media(max-width:900px){
   .dash .side nav a{margin-left:0}
@@ -406,13 +402,7 @@ td.acts,td:last-child .btn{white-space:nowrap}
   .dash table.keys-t td:last-child{text-align:right}
   .demo select{min-width:96px}
 }
-.dash .addons{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;border-top:1px solid var(--rule);padding-top:24px;margin-top:8px}
-.dash .addons-h{grid-column:1/-1;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin:0 0 4px}
-.dash .addon{border:0!important;padding:8px 0!important}
-.dash .addon .price{font-size:18px;font-weight:600}
-.dash .addon p{font-size:14px;color:var(--soft);margin:6px 0 12px}
 .dash .inline .field:has(#ovCap){max-width:160px}
-@media(max-width:640px){.dash .addons{grid-template-columns:1fr}}
 /* Review round 7: phone list rows use the sans label, actions trail right */
 .dash .stack td::before{font:500 13px/1.4 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;color:var(--soft)}
 @media(max-width:640px){
@@ -444,7 +434,6 @@ td.acts,td:last-child .btn{white-space:nowrap}
 .dash .filters{flex-wrap:nowrap}
 .dash .filters .field{flex:0 1 240px;margin-bottom:0}
 .dash .filters #rcsv{margin-left:auto}
-.dash .addons-h{font-size:15px;font-weight:600;text-transform:none;letter-spacing:-.005em;color:var(--ink)}
 @media(max-width:640px){
   .dash .filters{flex-wrap:wrap}
   .dash .filters .field{flex:1 1 100%}
@@ -475,17 +464,18 @@ td.acts,td:last-child .btn{white-space:nowrap}
   .acct-menu .acct-item,.acct-menu .status-pill{min-height:44px}
   .dash .link-btn{min-height:44px;padding:0 2px}
   .app-brand{min-height:44px}
-  .dash label.choice{min-height:44px;align-items:center}
+  .dash label.choice{min-height:44px;align-items:flex-start}.dash label.choice>input{margin-top:1px}
   .dash .steps-done>summary,.dash details.again>summary{min-height:44px;display:flex;align-items:center}
   .dash input[type=checkbox],.dash input[type=radio]{width:20px;height:20px}
 }
 @media (max-width:640px),(pointer:coarse){
-  .dash .vs-tab{min-height:44px}
   .dash .tip-b{position:relative}
   .dash .tip-b::after{content:"";position:absolute;inset:-10px}
   .app-bar nav a{min-height:44px;display:inline-flex;align-items:center}
   .dash summary{min-height:44px;display:flex;align-items:center}
   .dash .page a:not(.btn){padding-block:12px;margin-block:-12px;display:inline-block}
+  /* Tabs are full height already; the negative margins above would clip their underline. */
+  .dash .page .pg-tabs a{display:flex;padding-block:0;margin-block:0 -1px}
 }
 
 /* Prepaid balance panel */
@@ -537,7 +527,7 @@ td.acts,td:last-child .btn{white-space:nowrap}
 #liveSheet .live-list{margin-bottom:18px}
 @media(max-width:640px){.golive .golive-cols{gap:20px}}
 @media(max-width:640px){.ad-keys td{padding-left:4px;padding-right:4px}.ad-keys .tag.test{margin-left:4px}}
-.keys-t tr.off td,.keys-t tr.off .kpill{color:var(--soft);opacity:.75}
+.keys-t tr.off td,.keys-t tr.off .kpill{color:var(--soft)}
 .mfa-qr{margin:16px 0 10px;width:200px;height:200px;padding:0;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:#fff}
 .mfa-qr svg{display:block;width:100%;height:100%}
 .mfa-key{margin:6px 0 16px}
@@ -659,12 +649,15 @@ td .sel-btn,.demo .sel-btn{min-height:32px;padding:2px 10px;font-size:14px}
 .pp-steps li.now .pp-dot{border-color:var(--ink);border-top-color:transparent;animation:spin .8s linear infinite}
 .pp-steps li.slow .pp-dot{border-color:#b7791f;color:#b7791f}
 .pp-bar{height:3px;margin-top:14px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
-.pp-bar i{display:block;height:100%;width:40%;border-radius:3px;background:var(--ink);animation:ppBar 1.4s var(--ease) infinite}
+.pp-bar i{display:block;height:100%;border-radius:3px;background:var(--ink);transform-origin:0 50%;animation:ppFill 40s cubic-bezier(.06,.75,.2,1) forwards}
+.pp-bar i.full{animation:none;background:var(--ok);transition:transform .45s var(--ease),background .3s}
+.pp-dot,.pp-steps li{transition:color .25s,background .25s,border-color .25s}
+.pp-act[hidden]{display:none}
 .pp-note{margin:12px 0 0;font-size:14px;color:var(--soft);line-height:1.45}
 .pp-act{display:flex;gap:8px;margin-top:12px}
 @keyframes ppIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%)}}
-@keyframes ppBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
-@media(prefers-reduced-motion:reduce){.paypanel{animation:none}.pp-bar i{animation:none;width:100%;opacity:.35}.pp-steps li.now .pp-dot{animation:none;border-top-color:var(--ink)}}
+@keyframes ppFill{from{transform:scaleX(.04)}to{transform:scaleX(.92)}}
+@media(prefers-reduced-motion:reduce){.paypanel{animation:none}.pp-bar i{animation-timing-function:steps(8);transition:none}.pp-steps li.now .pp-dot{animation:none;border-top-color:var(--ink)}}
 /* The brand never shrinks into itself; on a narrow phone with the Test badge, "Cloud" gives way. */
 .app-brand,.app-brand .cloud-name,.app-brand .cloud-name b,.app-brand .cloud-name em{flex:none}
 @media(max-width:440px){.app-bar .wrap{gap:12px}.app-brand img.cr-lockup{width:76px}.app-brand:has(+ .test-pill) .cloud-name em{display:none}}
@@ -761,11 +754,13 @@ textarea:focus-visible{outline:0}
 .dash .chips .chip{display:block;min-height:0;padding:0;border:0;border-radius:0;background:none}
 .dash .chips .chip:hover{color:inherit}
 /* Tabs already draw the rule; the first panel under them should not add another. */
-.pg-tabs+.panel,.pg-tabs+.stack>.panel:first-child,.pg-tabs+.grid2>.panel:first-child{border-top:0;padding-top:4px}
+.dash :is(.pg-tabs,.sec-tabs)+.panel,.dash :is(.pg-tabs,.sec-tabs)+:is(.stack,.grid2)>.panel:first-child,.dash .sec-tabs~.sec-panel>.panel:first-child,.dash .pg-tabs+.lv-body>.panel:first-child,.dash .pg-tabs+.lv-body>:first-child>.panel:first-child{border-top:0;padding-top:4px}
+@media(min-width:901px){.dash .pg-tabs+.grid2.ent>.panel:nth-child(2){border-top:0;padding-top:4px}}
 /* Gateway flow fits one row; setup progress as four even cards. */
 .dash .gw-flow{gap:8px 22px}
 .dash .gw-flow li{padding:8px 10px;font-size:13.5px}
-.dash .gw-flow li+li::before{left:-17px}
+@media(min-width:721px){.dash .gw-flow li+li::before{left:-17px}}
+@media(max-width:720px){.dash .gw-flow{gap:22px}.dash .gw-flow li+li::before{top:-11px;transform:translate(-50%,-50%)}}
 .dash ol.gw-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 0;padding:0}
 .dash ol.gw-steps li{display:flex;align-items:center;gap:10px;border:1px solid var(--rule);border-top:1px solid var(--rule);border-radius:10px;padding:12px 14px;min-height:56px;background:var(--bg);font-size:14.5px}
 .dash ol.gw-steps li.done{border-color:color-mix(in srgb,var(--accent) 45%,var(--rule));background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
@@ -783,6 +778,8 @@ button.fl-stat:hover{border-color:var(--ink)}
 .fleet .filters .field:first-child{flex:1 1 260px}
 .fleet input[type=search]{width:100%}
 .dash .tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.dash .tag.bad,.dash td .tag.bad{color:var(--stop);background:var(--stop-bg);border-color:transparent}
+.dash td :is(.tag.warn,.tag.bad){padding:1px 8px;border-radius:999px;font-weight:600}
 .ag-t td.acts{white-space:nowrap;text-align:right}
 .ag-t td.acts .btn.small{min-height:32px;padding:0 10px;font-size:13px}
 .ag-t td:first-child{max-width:260px;overflow-wrap:anywhere}
@@ -801,15 +798,27 @@ button.fl-stat:hover{border-color:var(--ink)}
 .rc-split .filters label{white-space:nowrap}
 .rc-split .filters .btn{flex:0 0 auto}
 @media(max-width:720px){.ag-t td:first-child small{display:none}}
+@media(max-width:600px){.dash .ag-t td:first-child{max-width:none}.dash .ag-t td.mono{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px}.dash .ag-t td.mono small{grid-column:2}}
 
 /* Page and tab changes in the dashboard (20 Dec 2026): one View Transition per switch.
    Same numbers as the sites: 150 to 250 ms, ease-out. Reduced motion never starts one. */
 @media(prefers-reduced-motion:no-preference){
-.dash .main{view-transition-name:dash-main}
+/* Named only while something moves: a name at rest makes the page body one layer, so a panel inside it could not rise over the bar without taking the page along. */
+html:is(.vt-page,.vf-morph) .dash .main{view-transition-name:dash-main}
+/* What floats over the page keeps floating over it during a change. */
+html:is(.vt-page,.vf-morph){& .app-bar{view-transition-name:app-bar}& #toasts:not(:empty){view-transition-name:toasts}& .tour{view-transition-name:tour}& .paypanel{view-transition-name:paypanel}}
+html.vf-morph .lv-panel:not([inert]){view-transition-name:lv-panel}
+/* A page change never swallows the next click. A captured element cannot be clicked, so only the page body is captured and the sidebar stays live. */
+html.vt-page{view-transition-name:none}
+::view-transition{pointer-events:none}
+::view-transition-group(lv-panel){z-index:1}
+::view-transition-group(app-bar){z-index:2}
+::view-transition-group(paypanel),::view-transition-group(tour),::view-transition-group(toasts){z-index:3}
+::view-transition-old(app-bar),::view-transition-old(toasts),::view-transition-old(tour),::view-transition-old(paypanel),::view-transition-old(lv-panel){display:none}
+::view-transition-new(app-bar),::view-transition-new(toasts),::view-transition-new(tour),::view-transition-new(paypanel),::view-transition-new(lv-panel){animation:none}
 .pg-tabs a{position:relative}
 .pg-tabs a[aria-current=page]{border-bottom-color:transparent}
 .pg-tabs a[aria-current=page]::after{content:"";position:absolute;left:14px;right:14px;bottom:-2px;height:2px;background:var(--ink);view-transition-name:tab-underline}
-html.vt-page::view-transition-old(root),html.vt-page::view-transition-new(root){animation:none}
 ::view-transition-old(dash-main){animation:vt-out .1s ease-in both}
 ::view-transition-new(dash-main){animation:vt-in .22s cubic-bezier(.2,.7,.2,1) .08s both}
 ::view-transition-group(tab-underline){animation-duration:.26s;animation-timing-function:cubic-bezier(.3,.7,.2,1)}
@@ -847,14 +856,479 @@ html.vt-page::view-transition-old(root),html.vt-page::view-transition-new(root){
 .chk-person{margin-top:10px}.chk-person ul{margin:6px 0 0;padding-left:18px;color:var(--soft);font-size:14px}
 @media (prefers-reduced-motion:reduce){.chk-bar span{transition:none}}
 
+/* Overview: needs you, four numbers, usage against the plan, then what agents did. */
+.dash section.page[data-page=overview]>*{margin-block:0}
+.dash section.page[data-page=overview]>*+*:not(:empty){margin-top:32px}
+.out{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;line-height:20px;white-space:nowrap;color:var(--ink)}
+.out::before,.out-dot{content:"";flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--soft)}
+.out.held::before,.out-dot.held{background:var(--grace)}
+.out.blocked::before,.out-dot.blocked{background:var(--stop)}
+.out.approved::before,.out-dot.approved{background:var(--ok)}
+.ov-needs{border:1px solid var(--rule);border-radius:var(--r);background:var(--bg);overflow:hidden}
+.dash .ov-needs h2{display:flex;align-items:center;gap:8px;margin:0;padding:16px 20px 12px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ov-n{min-width:22px;padding:0 7px;border-radius:99px;background:var(--panel);color:var(--soft);font-size:13px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}
+.ov-needs ul{list-style:none;margin:0;padding:0}
+.ov-needs li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:4px 14px;align-items:center;margin:0;padding:12px 20px;border-top:1px solid var(--rule)}
+.ov-needs li b{font-weight:600;overflow-wrap:anywhere}
+.dash .ov-needs li p{margin:1px 0 0;color:var(--soft);font-size:14px;line-height:1.45}
+.ov-needs li .btn{margin:0;white-space:nowrap}
+.dash .ov-ok{display:flex;align-items:center;gap:10px;color:var(--soft);line-height:1.5}
+.ov-ok .ic{flex:none;color:var(--ok)}.ov-ok b{color:var(--ink);font-weight:600}
+.ov-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--rule)}
+.dash .page .ov-tiles a.ov-tile{display:block;min-width:0;margin:0;padding:18px 20px;border-left:1px solid var(--rule);color:inherit;text-decoration:none;transition:background-color .16s}
+.dash .page .ov-tiles a.ov-tile:first-child{border-left:0}
+.ov-tile span{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:14px}
+.ov-tile b{display:block;margin:6px 0 2px;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.ov-tile em{display:block;font-style:normal;color:var(--soft);font-size:13px;line-height:1.4}
+.ov-tile:focus-visible{outline-offset:-3px}
+.ov-use{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);border:1px solid var(--rule);border-radius:var(--r);background:var(--bg);padding:clamp(20px,2.6vw,32px)}
+.ov-use.one{grid-template-columns:minmax(0,1fr)}
+.ov-use>*,.ov-use p{margin:0}
+.ov-now{display:flex;flex-direction:column}.ov-now .scale{margin-top:auto}.ov-use .scale .used{border-radius:99px 0 0 99px}
+.ov-use .reading{font-size:clamp(40px,5vw,60px);font-variant-numeric:normal;overflow-wrap:anywhere}
+.ov-use.one .reading{font-size:24px}
+.ov-use .ov-unit{margin:6px 0 24px;color:var(--soft)}
+.ov-use .sub{margin:14px 0 0;font-size:14px;line-height:1.5}.ov-use .sub+.sub{margin-top:6px}
+.ov-chart-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:28px}
+.dash .ov-chart h2{margin:0;font-size:15px;font-weight:600}
+.ov-pace{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:13px}
+.ov-pace i{width:10px;height:10px;border:1.5px dashed var(--accent);border-radius:3px}
+.cols{--h:168px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+.cols-y{display:flex;flex-direction:column;justify-content:space-between;height:var(--h);margin-block:-8px;box-sizing:content-box;padding-bottom:16px;color:var(--soft);font-size:12px;line-height:16px;text-align:right;font-variant-numeric:tabular-nums}
+.cols-y{height:calc(var(--h) + 16px);padding:0}
+.cols-x{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none;margin:0;padding:0;height:calc(var(--h) + 28px);background:linear-gradient(var(--rule),var(--rule)) 0 0/100% 1px no-repeat,linear-gradient(var(--rule),var(--rule)) 0 calc(var(--h)/2)/100% 1px no-repeat,linear-gradient(var(--soft),var(--soft)) 0 var(--h)/100% 1px no-repeat}
+.col{position:relative;height:var(--h);margin:0;border-radius:6px;outline-offset:2px}
+.col>i{position:absolute;left:50%;bottom:0;width:min(24px,56%);translate:-50% 0;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--ink) 30%,var(--bg));transition:background-color .16s}
+.col.now>i{background:var(--accent)}.col.over>i{background:var(--grace)}
+.col>i.pace{background:none;border:1.5px dashed var(--accent);border-bottom:0;box-sizing:border-box}
+.col>em{position:absolute;top:calc(var(--h) + 8px);left:0;right:0;text-align:center;font-style:normal;font-size:13px;line-height:18px;color:var(--soft)}
+.col.now>em{color:var(--ink);font-weight:600}
+.col-tip{position:absolute;z-index:3;bottom:calc(100% + 6px);left:50%;translate:-50% 4px;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;line-height:18px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .14s,translate .14s}
+.col:last-child .col-tip,.col:nth-last-child(2) .col-tip{left:auto;right:0;translate:0 4px}
+.col:hover .col-tip,.col:focus .col-tip{opacity:1;translate:-50% 0}
+.col:last-child:hover .col-tip,.col:last-child:focus .col-tip,.col:nth-last-child(2):hover .col-tip,.col:nth-last-child(2):focus .col-tip{translate:0 0}
+.cols-plan{position:absolute;z-index:1;left:0;right:0;margin:0;border-top:1.5px dashed var(--soft);pointer-events:none}
+.cols-plan span{position:absolute;left:0;bottom:3px;padding:0 4px 0 0;background:var(--bg);color:var(--soft);font-size:12px;line-height:16px}
+.ov-col{display:flex;flex-direction:column;min-width:0}
+.dash .ov-grid .ov-col .panel:first-child{border-top:0;padding-top:0}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:6px}
+.dash .panel-head h2{margin:0}.panel-head a{font-size:14px;white-space:nowrap}
+.ov-feed{list-style:none;margin:0;padding:0}
+.ov-feed li{margin:0;border-top:1px solid var(--rule)}.ov-feed li:first-child{border-top:0}
+.ov-feed li:not(:has(>a)),.dash .page .ov-feed li>a{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 0;box-sizing:border-box}
+.dash .page .ov-feed li>a{margin:0 -10px;padding-inline:10px;border-radius:8px;color:inherit;text-decoration:none;transition:background-color .16s}
+.ov-feed .out{flex:0 0 92px}
+.ov-what{flex:1;min-width:0}.ov-what b,.ov-what em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-what b{font-weight:500;line-height:1.4}.ov-what em{font-style:normal;font-size:13px;line-height:1.45;color:var(--soft)}
+.ov-feed time{flex:none;color:var(--soft);font-size:13px;white-space:nowrap}
+.ov-bill{margin:0}.ov-bill div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:15px}
+.ov-bill dt{color:var(--soft)}.ov-bill dd{margin:0;font-variant-numeric:tabular-nums}
+.ov-bill .sum{border-top:1px solid var(--rule);font-weight:600}.ov-bill .sum dt{color:var(--ink)}
+@media(hover:hover){.dash .page .ov-tiles a.ov-tile:hover,.ov-feed li>a:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}.col:hover>i:not(.pace){background:var(--ink)}.col.now:hover>i:not(.pace){background:var(--accent-ink)}}
+@media(max-width:1080px){.ov-use{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dash .page .ov-tiles a.ov-tile{padding:14px 16px}.dash .page .ov-tiles a.ov-tile:nth-child(odd){border-left:0;padding-left:0}.dash .page .ov-tiles a.ov-tile:nth-child(n+3){border-top:1px solid var(--rule)}
+.dash .ov-grid .ov-col+.ov-col .panel:first-child{border-top:1px solid var(--rule);padding-top:28px}}
+@media(max-width:560px){.ov-needs li{grid-template-columns:8px minmax(0,1fr);padding:14px 16px}.ov-needs li .btn{grid-column:2;justify-self:start;margin-top:8px}.dash .ov-needs h2{padding-inline:16px}.ov-tile b{font-size:24px}.cols{--h:140px;gap:8px}.ov-feed .out{flex-basis:84px}}
+@media(prefers-reduced-motion:reduce){.col-tip,.col>i,.ov-tile,.ov-feed li>a{transition:none!important}}
+
+/* Settings pages: the section's name on the left, what you can change on the right. */
+.dash input[type=date]{font:inherit;font-size:15px;min-height:38px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.dash .page td.acts,.dash .page td:last-child:has(>.btn){text-align:right}
+.dash .page .msg:empty{margin:0;padding:0;min-height:0}
+.dash .sec-tabs~* .panel:first-child,.dash .pg-tabs~section .panel:first-child{border-top:0}
+.dash .panel.set{padding:28px 0;margin:0}
+.set-h h2{margin:0;font-size:16px;font-weight:600;line-height:1.45}
+.dash .set-h p{margin:4px 0 0;color:var(--soft);font-size:14px;line-height:1.5;max-width:52ch}
+.set-b{min-width:0;border:1px solid var(--rule);border-radius:var(--r);background:var(--bg);padding:20px 24px;margin-top:16px}
+.set-b.flush{padding:4px 24px}
+.dash .set-b>*{margin-block:0}.dash .set-b>*+*:not(:empty){margin-top:16px}
+.dash .set-b p{max-width:62ch;line-height:1.5}.dash .set-b .hint{font-size:14px}
+.dash .set-b .choice{margin:0;padding:14px 0;gap:12px}.dash .set-b>.choice:first-child,.dash .set-b form>.choice:first-child,.dash .set-b legend+.choice{padding-top:0}.dash .set-b .choice:last-of-type{padding-bottom:0}
+.dash .set-b .choice>span>span{font-size:14px;line-height:1.5}
+.dash .set-b fieldset{border:0;padding:0;margin-inline:0;min-width:0}.dash .set-b legend{padding:0;margin:0 0 12px;font-size:14px;font-weight:500;color:var(--soft)}
+.dash .set-b form>*{margin-block:0}.dash .set-b .choice+.choice{margin-top:0!important}.dash .set-b form>*+*{margin-top:16px}.dash .set-b form.inline>*+*{margin-top:0}
+.dash .set-b .field{margin-bottom:0}
+.set-b .price{margin:0;font-size:30px;font-variant-numeric:tabular-nums}.set-b .price small{display:inline;font-size:15px}
+.set-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 32px;flex-wrap:wrap}
+.set-top>:first-child{flex:1 1 260px;min-width:0}.set-top>.btns,.set-top>.btn{flex:none;max-width:100%;margin:0}
+.set-aside{text-align:right}.set-aside b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.dash .plan-n{margin:0 0 4px;font-size:22px;font-weight:600;letter-spacing:-.015em}
+.dash .set-top p{margin:2px 0 0;color:var(--soft)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px 24px}
+.set-row>:first-child{flex:1 1 auto;min-width:0}.set-row>div>b{font-weight:600}.set-row .btns{margin:0;justify-content:flex-end}
+.dash .set-row>.btn{flex:none;margin:0;white-space:nowrap}
+.dash .set-row .hint{margin:2px 0 0}
+.dash .set-b>.set-row~:is(.set-row,form),.rc-tools>.set-row~.set-row{border-top:1px solid var(--rule);padding-top:16px}
+.set-row.addon{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,226px)}
+.set-row.addon>:last-child:not(.addon-p){justify-self:end}
+.set-row.addon .out{margin-left:8px}.set-row.addon .btns{flex-direction:column;align-items:flex-end}
+.addon-p{text-align:right;font-variant-numeric:tabular-nums}.addon-p b{display:block;font-weight:600}.addon-p span{color:var(--soft);font-size:13px}.addon-p s{color:var(--soft);font-weight:400}
+.lines{margin:0}.lines>div{display:flex;justify-content:space-between;align-items:baseline;gap:4px 24px;padding:10px 0;border-top:1px solid var(--rule)}
+.lines dt{min-width:0;overflow-wrap:anywhere}.lines dt small{display:block;color:var(--soft);font-size:13px;line-height:1.45}
+.lines dd{margin:0;flex:none;max-width:60%;text-align:right;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.set-b .lines>div:last-child{padding-bottom:0}.set-b>.lines:first-child>div:first-child{border-top:0;padding-top:0}
+.rates{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.rates li{margin:0;padding:10px 14px;border-left:1px solid var(--rule)}.rates li:first-child{border-left:0}
+.rates span{display:block;color:var(--soft);font-size:13px}.rates b{font-weight:600;font-variant-numeric:tabular-nums}
+.dash .set-b>.rates+.hint{margin-top:10px}
+.unit{position:relative;display:inline-block}.unit i{position:absolute;left:12px;top:50%;translate:0 -50%;font-style:normal;color:var(--soft)}.dash .page .set-b .unit input{padding-left:26px;width:150px;min-width:0}
+.dash input[type=number]{appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.dash input[type=number]::-webkit-inner-spin-button,.dash input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+.set-f{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:14px 0}.dash .set-b>.scroll+.set-f{margin-top:0}
+.set-f .btns{margin:0}.dash .set-f .hint{max-width:none;margin:0}.set-f code{white-space:nowrap}
+.dash .set-end{margin:8px 0 0;padding-top:20px;border-top:1px solid var(--rule)}.dash .set-end .cancel-link{margin:0}
+.dash .set-b table{margin:0;width:100%}.dash .set-b.flush table tr:last-child :is(td,th[scope=row]){border-bottom:0}
+.dash .set-b table .num{text-align:right;font-variant-numeric:tabular-nums}
+.dash .set-b td small{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.dash .roles :is(th,td){text-align:center;padding-block:11px}.dash .roles tbody th{text-align:left;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink);border-bottom:1px solid var(--rule)}.dash .roles thead th:first-child{text-align:left}.dash .roles thead th:first-child{color:var(--soft)}
+.roles .ic{color:var(--ok)}.roles .no{display:inline-block;width:9px;height:1.5px;opacity:.45;background:var(--soft);vertical-align:middle}
+.dash .audit-t td{vertical-align:top}.audit-t td b{font-weight:500}
+.plain-ul{margin:8px 0 0;padding-left:18px;color:var(--soft);font-size:14px;line-height:1.5}.plain-ul li{margin:6px 0}
+.dash .set-b .codebox{margin:12px 0}
+.ft-count .ft-bar{display:flex;gap:3px;max-width:340px;margin:12px 0 8px}.ft-bar i{flex:1;height:8px;border-radius:2px;background:var(--rule)}.ft-bar i.on{background:var(--ok)}.ft-bar i.locked{background:color-mix(in srgb,var(--ink) 28%,var(--bg))}
+.ft-count .price small{margin:0}
+.dash .pfeats.rows{display:block;margin:0}
+.dash .pfeats.rows .pfeat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;border:0;border-top:1px solid var(--rule);border-radius:0;background:none;padding:18px 0}.dash .pfeats.rows .pfeat:first-child{border-top:0}
+.pfeats.rows .pfh b{flex:0 1 auto;font-weight:600}.pfeats.rows .pfplan{font-size:14px}
+.dash .pfeats.rows .pfeat p{margin:6px 0 0}.dash .pfeats.rows .btns{margin:12px 0 0;padding:0}.pfeats.rows .pfeat>*{grid-column:1}.pfeats.rows .pfeat>.pfh{grid-column:1/-1}.dash .pfeats.rows .pfeat>.btns{grid-column:2;grid-row:2/span 2;align-self:start;margin:10px 0 0}
+@media(max-width:640px){.dash .pfeats.rows .pfeat{display:block}}
+.out.lock{color:var(--soft);font-weight:400}.out.lock::before{content:none}.out.lock .ic{width:13px;height:13px}
+@media(min-width:1000px){
+.dash .panel.set{display:grid;grid-template-columns:minmax(180px,232px) minmax(0,1fr);gap:0 44px;align-items:start}
+.set-b{margin-top:0}
+}
+@media(max-width:640px){
+.set-b{padding:16px}.set-b.flush{padding:4px 16px}.set-aside{text-align:left}
+.set-row{align-items:flex-start;flex-direction:column}.set-row.addon{grid-template-columns:minmax(0,1fr) auto}.set-row.addon>:nth-child(3){grid-column:1/-1;justify-self:start!important}.set-row.addon .btns{flex-direction:row;flex-wrap:wrap;justify-content:flex-start}
+.rates{grid-template-columns:1fr 1fr}.rates li:nth-child(3){border-left:0}.rates li:nth-child(n+3){border-top:1px solid var(--rule)}
+}
+.dash .page .panel>form+.hint,.dash .page .panel>.field+.hint{margin-top:10px}
+.dash .page #inviteForm{max-width:680px}.dash .page #inviteForm .field:first-child{flex:1 1 260px}.dash .page #inviteForm .field{flex:1 1 220px;margin:0}
+.dash .set-b table :is(th,td):first-child{padding-left:0}.dash .set-b table :is(th,td):last-child{padding-right:0}
+.dash .page #packForm .field{flex:0 0 170px}
+.dash .inline .field:has(#ovCap){flex:0 0 200px;max-width:200px}
+.dash .page .set-b .field:has(#ovCap) .unit input{width:160px;max-width:160px}
+.dash .page #inviteForm :is(input,select),.dash .page #inviteForm .btn{height:40px;min-height:40px}
+
+/* Enterprise, Get started and Receipts. */
+.ent-inc{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px 16px;margin:10px 0 22px;padding:0;font-size:14px;line-height:1.45}
+.ent-inc li{display:flex;gap:8px;margin:0}.ent-inc .ic{flex:none;margin-top:2px;color:var(--ok)}
+.dash section.page[data-page=enterprise] .grid2>.panel{border-top:0}
+.dash section.page[data-page=enterprise] .grid2+.grid2{border-top:1px solid var(--rule);margin-top:16px}
+.dash .firststamp{padding:0;overflow:hidden;border-color:var(--rule);border-radius:var(--r);background:var(--bg)}
+.dash .firststamp>*{margin-inline:24px}
+.dash .firststamp>.fs-h{margin:0;padding:20px 24px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--ok) 6%,var(--bg))}
+.dash .firststamp>.btns{margin-block:18px 0}.dash .firststamp>h3{margin-top:26px}.dash .firststamp>.hint{margin-block:14px 22px}.dash .firststamp>#ownCode{margin-block:18px 22px}
+@media(max-width:560px){.dash .firststamp>*{margin-inline:16px}.dash .firststamp>.fs-h{padding:16px}}
+@media(min-width:721px){
+.rc-split .filters{display:flex;max-width:none}
+.rc-split .filters .field:first-child{flex:1.6 1 180px}.rc-split .filters .field{flex:1 1 130px;max-width:none}
+.rc-split .filters #rcsv{margin-left:0}
+.dash table.rcpt td{padding-block:7px}.dash table.rcpt td .btn.small{min-height:32px;padding-block:4px}
+.rc-split .rcpt+*,.rc-split .scroll~.hint{margin-top:14px}
+}
+.dash section.page[data-page=enterprise] .grid2.ent>.panel{padding-top:16px}
+.pfeats{grid-template-columns:repeat(auto-fill,minmax(min(100%,18em),1fr))}
+.pfeat{display:flex;flex-direction:column;padding:18px}.pfeat .pfh b{flex:1 0 100%;line-height:1.4}
+.pfeat>.btns{margin-top:auto;padding-top:14px}
+.dash .page .panel .mono{overflow-wrap:anywhere}
+@media(max-width:820px){.dash .page .ov-feed li>a{margin-inline:0;padding-inline:0}}
+.dash .page #inviteForm :is(input,select){box-sizing:border-box;margin:0;max-height:40px}
+
+/* Change plan: the plans side by side, then what a move changes. */
+.planbox{width:min(94vw,980px)}
+.sheet.swap::backdrop{animation:none}
+.planbox .cp-in{padding:22px 26px 26px;overflow:auto;max-height:92vh;max-height:92dvh;box-sizing:border-box}
+.planbox .cp-lead{margin:2px 0 20px}.planbox .cp-lead b{color:var(--ink);font-weight:600}
+.planbox h2:focus{outline:0}
+.cp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cp-card{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;padding:20px}
+.cp-card.now{border-color:color-mix(in srgb,var(--accent) 55%,var(--rule));background:color-mix(in srgb,var(--accent) 5%,var(--bg))}
+.cp-card h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;min-height:28px;margin:0;font-size:16px;font-weight:600}
+.cp-card h3 .tag{margin:0}
+.cp-card .cp-price{margin:12px 0 0}.cp-price b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+.cp-price span{font-size:13.5px}
+.cp-card .ent-inc{grid-template-columns:1fr;margin:16px 0 20px}
+.cp-card .cp-pace{margin:auto 0 0;padding-top:14px;border-top:1px solid var(--rule);font-size:13px}
+.cp-pace b{display:block;margin-top:2px;font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cp-card .btns{margin:16px 0 0}.cp-card .btns .btn{width:100%;justify-content:center;text-align:center;box-sizing:border-box}
+.cp-card>.ent-inc+.btns{margin-top:auto}
+.cp-diff{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15px}
+.cp-diff :is(th,td){padding:11px 12px 11px 0;border-bottom:1px solid var(--rule);text-align:left;font-variant-numeric:tabular-nums}
+.cp-diff thead th,.cp-diff tbody th{color:var(--soft);font-weight:500}.cp-diff td:last-child{font-weight:600}
+.planbox .banner{margin:0 0 16px}
+@media(max-width:760px){.cp-cards{grid-template-columns:1fr}.planbox .cp-in{padding:18px 16px 22px}.cp-card{padding:16px}}
+@media(max-width:560px){.planbox{width:100vw}.cp-diff{font-size:14px}.cp-diff :is(th,td){white-space:normal;padding-right:8px}.planbox #planBody>.btns .btn{width:100%;justify-content:center}}
+.presets .preset{align-content:start}
+.dash .page .panel>.btns+.hint{margin-top:12px}
+@media(max-width:340px){.app-bar .wrap{gap:8px}.app-brand{gap:4px}.app-brand .cloud-name{font-size:13px;letter-spacing:0;padding-left:7px;margin-left:0}}
+
+/* Overview: the plan in lines beside the chart, and who was stopped as bars. */
+.ov-now .lines{margin-top:22px;font-size:14.5px}.ov-now .lines dt small{display:none}
+.dash .ov-now .scale{margin-top:0}
+.ov-stops{flex:0 0 44%;max-width:240px}.ov-stops em{display:block;margin-top:5px;font-style:normal;font-size:13px;color:var(--soft);text-align:right}
+.ov-bar{display:flex;gap:2px;height:8px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}.ov-bar i.held{background:var(--grace)}.ov-bar i.blocked{background:var(--stop)}
+/* Receipts: the list, then what you can do with it. */
+.rc-more{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:16px}.dash .rc-more>*{margin:0}
+.rc-tools{margin-top:24px;border:1px solid var(--rule);border-radius:var(--r);background:var(--bg);padding:16px 20px}.rc-tools>.set-row~.set-row{margin-top:16px}
+.dash table.rcpt td small{display:block;color:var(--soft);font-size:12.5px}
+.dash .rc-more #rmore{margin:0}
+.dash .chip span{font-family:inherit}
+.dash .set-b .autotop{padding-top:18px;max-width:none}
+/* The side nav, the bar and the footer share one left edge. */
+@media(min-width:960px){.dash .side .team{padding-left:0}.dash .side nav .nav-h{margin-left:0}}
+@media(min-width:960px){.app-foot{box-sizing:border-box;padding-inline:0;max-width:min(1320px,calc(100vw - 2*max(3vw,16px)))}}
+/* Get started: one command, then the other ways in as one list. */
+.dash .starthere{margin:0}.ways{border:1px solid var(--rule);border-radius:var(--r);background:var(--bg);margin:0;padding:22px 24px}
+.dash .starthere h2,.dash .ways h2{margin:0 0 6px;font-size:17px}
+
+.dash .setup>*+*{margin-top:20px}
+.dash .ways{padding-block:6px}
+.dash .ways>.way{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0;background:none;padding:16px 0}.dash .ways>h2+.way,.dash .ways>.way:first-child{border-top:0}
+.dash .ways .es-ic{display:inline-grid;flex:none;width:36px;height:36px;border-radius:10px;border:0;background:color-mix(in srgb,var(--accent) 9%,var(--bg));box-shadow:none}.ways .es-ic .ic{width:18px;height:18px}
+.dash .ways summary{display:flex;align-items:center;gap:14px;padding:0;margin:0;color:inherit;font-size:15px;text-decoration:none;cursor:pointer}
+.dash .ways summary::before{content:none}.ways summary>span:nth-child(2){flex:1;min-width:0}
+.ways summary::after{content:"";flex:none;width:7px;height:7px;margin-right:6px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;rotate:45deg;transition:rotate .2s}.ways details[open]>summary::after{rotate:225deg}
+.dash .ways details[open]>summary{margin-bottom:16px}
+.dash .ways :is(b,h3){font-size:15px;font-weight:600;margin:0}.dash .ways :is(summary small,.tryit-h p,.set-row p){display:block;margin:1px 0 0;color:var(--soft);font-size:14px;line-height:1.5}
+.dash .ways .tryit-h{gap:14px;flex-wrap:nowrap}.dash .ways .set-row{justify-content:flex-start;gap:14px}.dash .ways :is(.set-row,.tryit-h)>.btn{margin-left:auto}
+.dash .ways .steps{margin:0}.dash .steps-open .setup-head{align-items:baseline}.dash .setup-end{margin:16px 0 0}
+@media(max-width:640px){.ways{padding-inline:16px}.dash .ways .tryit-h{flex-wrap:wrap}.dash .ways .set-row{flex-direction:row;flex-wrap:wrap}.dash .ways .set-row>div,.dash .ways .tryit-h>div{flex:1 1 60%}.dash .ways :is(.set-row,.tryit-h)>.btn{margin-left:50px}}
+@media(prefers-reduced-motion:reduce){.ways summary::after{transition:none}}
+/* Enterprise: build on the left, the price stays in sight on the right. */
+.ent-build{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px;align-items:start;margin:0 0 12px}
+.ent-build .set-b{margin:0}.ent-form{display:grid;gap:20px;max-width:none!important;min-width:0}
+.dash .ent-build h2{margin:0;font-size:16px;font-weight:600}.dash .ent-build .set-b>h2+.hint{margin-top:4px}
+.dash .ent-build .ent-inc{margin-bottom:0}
+@media(min-width:960px){.ent-price{position:sticky;top:76px}}
+.ent-price h3{margin:20px 0 8px;font-size:14px;font-weight:500;color:var(--soft)}
+.ent-price .rates li{padding:8px 10px}.ent-price .rates b{font-size:15px}.ent-price .rates+.hint{margin-top:12px}
+.ent-price .quote tr.sum:last-child td{border-bottom:0;font-size:17px;padding-top:12px}
+@media(max-width:1180px){.ent-build{grid-template-columns:minmax(0,1fr)}.ent-price{position:static}}
+.dash .receipt-card .rc-cols .rc-facts{grid-template-columns:max-content minmax(0,1fr)}.dash .receipt-card .rc-facts dt{font-variant-caps:normal;font-size:12px;letter-spacing:0;text-transform:none}
+.dash .ov-col .chk{border-top:1px solid var(--rule);padding-top:20px}
+.dash .set-b fieldset.field{max-width:none}
+.dash textarea::placeholder{font-family:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
+.ent-build+.panel.set{border-top:1px solid var(--rule);margin-top:28px}
+/* One caret for every "show more". */
+.dash :is(.set-b,.panel,.pfeat,.receipt-card) details:not(.way,.rowmenu)>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:500}
+.dash :is(.set-b,.panel,.pfeat,.receipt-card) details:not(.way,.rowmenu)>summary::-webkit-details-marker{display:none}
+.dash :is(.set-b,.panel,.pfeat,.receipt-card) details:not(.way,.rowmenu)>summary::before{content:"";flex:none;width:6px;height:6px;margin:0 1px 0 2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:-45deg;transition:rotate .18s}
+.dash :is(.set-b,.panel,.pfeat,.receipt-card) details:not(.way,.rowmenu)[open]>summary::before{rotate:45deg}
+@media(prefers-reduced-motion:reduce){.dash details>summary::before{transition:none!important}}
+/* First run on the overview: the four steps, not a sentence about them. */
+.dash section.page>.panel.firstup{display:block;border:1px solid var(--rule);border-radius:var(--r);background:var(--bg);padding:20px 24px}
+.firstup ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--rule)}
+.firstup li{display:flex;align-items:center;gap:10px;margin:0;color:var(--soft);font-size:14px;line-height:1.35}
+.firstup li i{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--rule);border-radius:50%;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
+.firstup li a{color:inherit;text-decoration-color:var(--rule)}.firstup li a:hover{color:var(--ink);text-decoration-color:currentColor}
+.firstup li.now{color:var(--ink);font-weight:500}.firstup li.now i{border-color:var(--ok);color:var(--ok)}.firstup li.done i{border-color:var(--ok);background:var(--ok);color:var(--bg)}
+@media(max-width:760px){.firstup ol{grid-template-columns:1fr 1fr}}@media(max-width:440px){.dash section.page>.panel.firstup{padding:16px}}
+.dash .panel.st-hero h2{max-width:26ch}
+.st-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 40px;flex-wrap:wrap}.st-row .st-lede{flex:1 1 380px;margin:0}.st-row .btns{flex:none;margin:0}
+.dash .st-how .st-list+.hint{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+/* Phone: tables that stay tables, and one line per receipt. */
+@media(max-width:640px){
+.dash .set-b .roles{table-layout:fixed}.dash .roles thead th{padding-inline:0;font-size:12px;letter-spacing:0;text-transform:none}.dash .roles :is(th,td):first-child{width:42%;white-space:normal}.dash .roles tbody th{font-size:14px;line-height:1.35;padding-right:8px}.dash .roles td{padding-inline:0}
+.dash table.rcpt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border-bottom:1px solid var(--rule)}
+.dash table.rcpt tr:has(.rc-by){grid-template-columns:max-content minmax(0,1fr) auto}
+.dash table.rcpt tr:has(.rc-by) td:nth-child(1){grid-row:2;grid-column:1;color:var(--soft);font-size:13px}.dash table.rcpt td.rc-by{grid-row:1;grid-column:1/3;font-weight:500}.dash table.rcpt tr:has(.rc-by) td:nth-child(2){grid-row:2;grid-column:2}
+.dash table.rcpt tr:has(.rc-by) td.acts{grid-column:3;grid-row:1/3;align-self:center}
+.dash table.rcpt .rc-by small{display:inline;margin-left:8px}
+.dash .set-b table tbody tr:last-child,.dash .set-b table:has([data-invoice]) tbody tr:last-child td{border-bottom:0!important}
+.dash .codebox code,.dash .codebox pre{overflow-wrap:anywhere}
+}
+@media(max-width:1180px){.ent-form{display:contents}.ent-build{gap:20px}.ent-form>*{order:1}.ent-price{order:2}.ent-form>:last-child{order:3}}
+.dash .panel.st-tier:hover{border-color:var(--rule)}
+.dash .golive .golive-cols{margin:0}.dash .golive h3{font-size:14px;font-weight:500}.dash .golive .btns,.dash .golive .gl-why{margin-top:20px}.dash .set-b>.lines+.btns:not(:empty){margin-top:18px}.dash .set-b>.btns:empty{display:none}
+.dash .set-top .plan-n{color:var(--ink)}
+
+.dash #inviteForm .field>span{display:flex}.dash #inviteForm .field select,.dash #inviteForm .sel-btn{height:40px;min-height:40px}
+.dash .st-form .field{max-width:none}
+/* Help answers read as one list. */
+.help-q{border:0;border-top:1px solid var(--rule);border-radius:0;padding:0;margin:0}.help-q:last-child{border-bottom:1px solid var(--rule)}
+.help-q summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-weight:500}.help-q summary::-webkit-details-marker{display:none}
+.help-q summary::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;rotate:45deg;transition:rotate .18s}.help-q[open] summary::after{rotate:225deg}
+.help-q p{margin:0 0 12px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.help-q summary::after{transition:none}}
+/* Live view side panels: everything fits the panel's width, nothing hides past its edge. */
+.dash :is(.set-b,.panel) .rl-i:not(.way)>summary{display:grid;font-weight:400}
+.dash .rl-i>summary::before{content:none!important}
+.dash .steps details>summary::after{content:none!important}
+.lv-panel table :is(th,td){padding-inline:7px}.lv-panel table :is(th,td):first-child{padding-left:0}.lv-panel table :is(th,td):last-child{padding-right:0}
+.lv-panel .ag-t :is(td,td small){font-size:13.5px}.lv-panel .ag-t td small{font-size:12px}.lv-panel .ag-t td.acts .btn.small{padding:0}
+.lv-panel .panel>.scroll+:is(p,.hint){margin-top:14px}.lv-panel .btn+.hint,.lv-panel form+.hint{margin-top:12px}
+.lv-panel h3{font-size:15px;font-weight:600;margin:22px 0 8px}
+.lv-panel .codebox pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:92px}
+.dash .lv-panel .gh{align-items:center}.lv-panel .gh .tag,.lv-panel .choice .tag,.lv-panel .ac-mode .tag,.lv-panel .ac-gw .tag{margin:0;vertical-align:middle}
+.dash .lv-panel ol.gw-steps{grid-template-columns:1fr 1fr}
+.prefixed>span{flex:none;max-width:none!important;overflow:visible!important}
+@media(min-width:721px){.lv-panel .gw-flow{flex-wrap:nowrap;align-items:stretch;gap:20px}.dash .lv-panel .gw-flow li{flex:1 1 0;min-width:0;display:grid;place-items:center;text-align:center;padding:8px 4px;font-size:13px;line-height:1.3;font-family:inherit}.dash .lv-panel .gw-flow li+li::before{left:-16px}}
+@media(max-width:480px){.dash .lv-panel ol.gw-steps{grid-template-columns:1fr}}
+@media(min-width:721px){.lv-panel .acc-t :is(th,td):nth-child(4){display:none}.lv-panel .acc-t td:first-child{white-space:normal}
+.lv-panel :is(.int-t,.rec-t,.al-t) td{white-space:normal;overflow-wrap:anywhere}.lv-panel :is(.int-t,.rec-t) td{font-size:13.5px}.lv-panel .rec-t td:first-child{white-space:nowrap}}
+/* The steps, one under the other. */
+.dash .setup ol.steps{display:block}
+.dash .setup .steps>li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 14px;align-items:start;padding:18px 0;color:inherit}
+.dash .setup .steps>li:first-child{border-top:0}.dash .setup .steps h3{margin:3px 0 4px;font-size:15px}
+.dash :is(.rec-t,.int-t,.own-t) td small{display:block;color:var(--soft);font-size:12px}
+.lv-panel .pfh:not(:has(.out)) .pfplan{margin-left:0;flex-basis:100%;text-align:left}
+.lv-panel table td:last-child{white-space:normal}.lv-panel table .btn{white-space:nowrap}
+.lv-panel table:is(.ag-t,.ap-t,.int-t,.own-t,.acc-t) td:first-child{white-space:normal;overflow-wrap:anywhere}
+.lv-panel :is(.ap-t,.acc-t,.own-t) td:not(:first-child){white-space:nowrap}
+.dash table.rcpt .rc-by{overflow:hidden;text-overflow:ellipsis}
+/* Phone: a stacked row is a small card, its first cell the title. */
+@media(max-width:640px){
+.dash .lv-panel table:not(.gw-t) td[data-l]{overflow-wrap:anywhere;white-space:normal;padding-inline:0}
+.dash .lv-panel table td[data-l]:first-child{display:block;text-align:left;font-weight:600;font-size:15px;padding-top:12px}
+.dash .lv-panel table td[data-l]:first-child::before{content:none}
+.dash .lv-panel table td[data-l]:first-child :is(small,.small){display:inline;font-weight:400;font-size:13px}
+.dash .lv-panel table td[data-l]:first-child small{display:block!important}
+.dash .lv-panel table td[data-l]::before{white-space:nowrap}
+.dash .lv-panel .al-t td[data-l]:not(:first-child){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;text-align:left;padding:0 0 12px 28px}.dash .lv-panel .al-t td[data-l]:not(:first-child)::before{content:none}
+.dash .lv-panel .codebox :is(pre,pre code){white-space:pre-wrap;overflow-wrap:anywhere}
+.dash .lv-panel table td[data-l]{border-bottom:0}
+.dash .members td.wrap,.dash .members td.wrap *{overflow-wrap:anywhere;word-break:break-word}
+}
+.demo>span{white-space:nowrap;flex:none}.demo #scenario{min-width:0;flex:0 1 auto}
+@media(max-width:600px){.dash .agentset :is(pre,pre code){white-space:pre-wrap;overflow-wrap:anywhere}}
+.lv-panel .choice{border-bottom:0}
+.lv-panel .fl-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:480px){.lv-panel .fl-stats{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.dash .lv-panel .ap-t tr{border-top:0}}
+.ent-form h2{max-width:none}
+.loadfail h2{margin:0 0 6px}.loadfail p{margin:0 0 16px;color:var(--soft)}
+.rc-tools .btn.small{min-height:38px}
+@media(max-width:480px){.dash .pfeat .pfh .pfplan{margin-left:0;flex-basis:100%;text-align:left}}
+
+/* Close the left sidebar to icons. The column's real width eases, so everything beside it follows frame by frame.
+   Icons keep their place; only the words fade. */
+.side-tog,#sideTip{display:none}
+@media(min-width:960px){
+  .dash{grid-template-columns:var(--side-w,232px) minmax(0,1fr);transition:grid-template-columns .25s var(--ease)}
+  .dash .side{overflow-x:hidden;padding-right:10px}
+  .dash .side .team{position:relative;padding-right:36px;min-height:44px;box-sizing:border-box;transition:padding .25s var(--ease)}
+  .dash .side .team>*,.dash .side nav a>span,.dash .side .nav-h,.dash .side-sbx{transition:opacity .16s var(--ease)}
+  .dash .side nav a,.dash .side .nav-h{white-space:nowrap}
+  .side-tog{display:grid;place-items:center;position:absolute;right:1px;top:4px;width:36px;height:36px;padding:0;border:0;border-radius:9px;background:none;color:var(--soft);cursor:pointer}
+  .side-tog .ic{width:19px;height:19px}
+  .side-tog:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+  .side-tog:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .side-slim .dash{--side-w:38px}
+  .side-slim .dash .side .team{padding-right:0}
+  .side-slim .dash .side .team>:not(.side-tog),.side-slim .dash .side nav a>span:not(.dot),.side-slim .dash .side .nav-h,.side-slim .dash .side-sbx{opacity:0}
+  .side-slim .dash .side .team>div,.side-slim .dash .side-sbx{height:0;overflow:hidden;pointer-events:none;visibility:hidden}
+  .side-slim .dash .side nav a{position:relative}
+  .side-slim .dash .side nav a>.dot{position:absolute;left:25px;top:7px;width:7px;height:7px;box-shadow:0 0 0 2px var(--bg)}
+  #sideTip{display:block;position:fixed;z-index:70;translate:-4px -50%;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.3;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s,translate .12s var(--ease)}
+  #sideTip.on{opacity:1;translate:0 -50%}
+}
+@media(prefers-reduced-motion:reduce){.dash,.dash .side .team,.dash .side .team>*,.dash .side nav a>span,.dash .side .nav-h,.dash .side-sbx,#sideTip{transition:none}}
+/* A long team name stays two lines; the full name is in its tooltip and the account menu. */
+.side .team>div>b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* A long agent name ends in dots instead of pushing Open proof out of view. */
+@media(min-width:721px){.dash table.rcpt .rc-by{width:99%;max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* Read more: the longer explanation, one quiet line until someone opens it. It eases open with the rule in style.css. */
+.dash details.more{margin:8px 0 0;padding:0;border:0;background:none}
+.dash :is(.set-b,.panel,.pfeat,.receipt-card) details.more>summary{gap:7px;padding:2px 0;color:var(--soft);font-size:14px;font-weight:400;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px;transition:color .16s ease}
+.dash details.more>summary:hover{color:var(--ink);text-decoration-color:currentColor}
+.dash details.more>div{padding:6px 0 2px;color:var(--soft);font-size:14px;line-height:1.55;max-width:62ch}
+.dash details.more>div p{margin:0;color:inherit;font-size:inherit;line-height:inherit;max-width:none}.dash details.more>div p+p{margin-top:8px}
+.dash details.more code{overflow-wrap:anywhere;white-space:normal}
+.dash .choice+details.more{margin:0 0 6px 28px}
+.dash .set-f>.btns:only-child{margin-left:auto}
+@media(max-width:960px){.dash details.more>summary{min-height:32px}}
+/* First sign in: agree to the terms. One calm card over a blank page. */
+.terms-sheet{width:min(94vw,460px);border:1px solid var(--rule);box-shadow:0 24px 70px -20px rgb(0 0 0/.28)}
+.terms-sheet::backdrop{background:var(--panel,var(--bg))}
+.terms-sheet form{padding:32px}
+.t-mark{display:block;margin:0 0 20px}@media(prefers-color-scheme:dark){html:not([data-theme=light]) .t-mark{filter:invert(1)}}html[data-theme=dark] .t-mark{filter:invert(1)}
+.terms-sheet h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.01em}.terms-sheet h2:focus{outline:none}
+.terms-sheet #termsP{margin:6px 0 0;font-size:15px;line-height:1.5}.terms-sheet #termsP b{color:var(--ink);font-weight:600}
+.t-docs{list-style:none;margin:24px 0 0;padding:0;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.t-docs li{margin:0}.t-docs li+li{border-top:1px solid var(--rule)}
+.t-docs a{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px;color:var(--ink);text-decoration:none;transition:background-color .16s ease}
+.t-docs a:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}.t-docs a:focus-visible{outline-offset:-3px;border-radius:12px}
+.t-docs svg{width:20px;height:20px;color:var(--soft)}
+.terms-sheet b{display:block;font-size:15px;font-weight:600;line-height:1.4}.terms-sheet #termsP b{display:inline}
+.terms-sheet small{display:block;margin-top:2px;color:var(--soft);font-size:13.5px;line-height:1.45}
+.t-out{transition:translate .16s ease}.t-docs a:hover .t-out{translate:2px -2px}
+.t-ok{display:grid;grid-template-columns:22px minmax(0,1fr);gap:13px;margin:22px 0 0;padding:0 16px 0 15px;cursor:pointer}
+.t-ok input{appearance:none;box-sizing:border-box;width:22px;height:22px;margin:0;border:1.5px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:6px;background:var(--bg);display:grid;place-items:center;cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+.t-ok:hover input{border-color:var(--ink)}.t-ok input:checked{background:var(--ok);border-color:var(--ok)}
+.t-ok input::after{content:"";width:5px;height:10px;margin-top:-3px;border:solid var(--bg);border-width:0 2px 2px 0;rotate:45deg;scale:0;transition:scale .18s cubic-bezier(.3,1.4,.6,1)}
+.t-ok input:checked::after{scale:1}.t-ok input:focus-visible{outline:2px solid var(--ok);outline-offset:3px}
+.terms-sheet:has(.msg.err) .t-ok:not(.t-tips) input{border-color:var(--stop)}
+.t-ok.t-tips{margin-top:14px}
+.terms-sheet .msg{min-height:0;margin:0;padding:0 16px 0 50px}.terms-sheet .msg:not(:empty){margin-top:8px}
+.dash .t-go,.t-go{width:100%;min-height:48px;margin:22px 0 0;justify-content:center;font-size:16px}
+.terms-sheet .t-foot{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:16px 0 0;color:var(--soft);font-size:13px;line-height:1.45}
+.t-foot button{flex:none;font-size:13px}
+.terms-sheet.leaving{animation:none;opacity:0;translate:0 -6px;transition:opacity .2s ease,translate .2s ease}
+@media(max-width:560px){.terms-sheet{width:100vw}.terms-sheet form{padding:28px 20px calc(24px + env(safe-area-inset-bottom))}.t-ok input{width:24px;height:24px}.t-ok{grid-template-columns:24px minmax(0,1fr)}.t-foot button{min-height:44px;margin:-12px 0}}
+@media(forced-colors:active){.t-ok input{appearance:auto}}
+@media(prefers-reduced-motion:reduce){.t-ok input,.t-ok input::after,.t-out,.terms-sheet.leaving{transition:none}}
+/* An example of a feature: a panel from the right, a sheet from the bottom on a phone. */
+.ex-sheet{position:fixed;inset:0 0 0 auto;width:min(100vw,520px);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-left:1px solid var(--rule);background:var(--bg);color:var(--ink);box-shadow:-24px 0 60px rgb(0 0 0/.14);overflow:auto;overscroll-behavior:contain}
+.ex-sheet::backdrop{background:rgb(0 0 0/.28)}
+.ex-in{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;padding:20px 32px 28px}
+.ex-in header{display:flex;align-items:center;justify-content:space-between;margin:0 -12px 20px 0}.ex-in .tag{margin:0}
+.ex-in .x{font:inherit;font-size:26px;line-height:1;background:none;border:0;color:var(--soft);cursor:pointer;min-width:44px;min-height:44px}
+.ex-in p{margin:0;color:var(--soft);line-height:1.5}.ex-in .ex-feat{font-size:14px}.ex-in h2{margin:4px 0 0;font-size:24px;line-height:1.25;letter-spacing:-.01em}.ex-in h2:focus{outline:none}.ex-in .ex-line{margin-top:8px;font-size:15px}
+.ex-in .ex-art h3{margin:28px 0 0;padding-bottom:10px;font-size:14px;font-weight:500;color:var(--soft)}
+.ex-art{margin:28px 0;padding:22px;border:1px solid var(--rule);border-radius:14px;background:var(--panel)}.ex-art>:last-child{margin-bottom:0}
+.ex-art b{font-size:15px;font-weight:600;overflow-wrap:anywhere}.ex-art small{display:block;margin-top:2px;color:var(--soft);font-size:13.5px;line-height:1.45}.ex-art .hint{margin-top:18px;font-size:13.5px}.ex-art .out{flex:none;font-size:14px}
+.ex-in footer{display:flex;flex-wrap:wrap;gap:8px}
+.ex-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ex-chain{list-style:none;margin:0;padding:0}.ex-step{position:relative;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 14px;align-items:start;margin:0;padding:0 0 24px}.ex-step:last-child{padding-bottom:0}
+.ex-dot{width:12px;height:12px;margin-top:5px;border-radius:50%;background:var(--soft);box-shadow:0 0 0 4px var(--panel);z-index:1}.ex-dot.approved{background:var(--ok)}.ex-dot.held{background:var(--grace)}.ex-dot.blocked{background:var(--stop)}
+.ex-step:not(:last-child)::before{content:"";position:absolute;left:5.25px;top:12px;bottom:-6px;width:1.5px;background:var(--rule)}
+#exRevoke{margin-top:22px;background:var(--bg)}
+.ex-beat+.ex-beat{margin-top:24px;padding-top:22px;border-top:1px solid var(--rule)}
+.ex-bars{display:flex;align-items:flex-end;gap:3px;height:32px;margin:12px 0 8px}.ex-bars i{flex:1;height:100%;border-radius:2px;background:var(--ok);transform-origin:bottom}.ex-bars i.gap{height:3px;background:var(--rule)}
+.ex-slide b{font-size:17px}.ex-slide input{display:block;width:100%;margin:14px 0 22px;accent-color:var(--ok);min-height:28px}
+.ex-art .price{margin-bottom:12px}.ex-art .price small{display:inline;font-size:15px}
+.ex-files{list-style:none;margin:0;padding:0}.ex-files li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:14px;margin:0;padding:14px 0;border-top:1px solid var(--rule)}.ex-files li:first-child{padding-top:0;border-top:0}.ex-files .ic{width:20px;height:20px;color:var(--soft);margin-top:2px}
+.ex-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.ex-pair>div{padding:14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg)}.ex-pair b{display:block;margin:4px 0 8px}.ex-pair code{background:none;padding:0;font-size:13px}.ex-pair .bad code{color:var(--stop)}.ex-verdict{margin-top:18px}
+@media(max-width:560px){.ex-sheet{inset:auto 0 0;width:100vw;height:auto;max-height:92dvh;border-left:0;border-radius:16px 16px 0 0}.ex-in{min-height:0;padding:12px 20px calc(24px + env(safe-area-inset-bottom))}.ex-in header{margin-bottom:8px}.ex-art{margin:20px 0;padding:18px}.ex-in footer .btn{flex:1 1 auto;min-height:44px}}
+@media(prefers-reduced-motion:no-preference){
+.ex-sheet[open]{animation:ex-in .32s cubic-bezier(.2,.8,.2,1)}.ex-sheet[open]::backdrop{animation:fade .24s ease-out}
+.ex-sheet.leaving{animation:ex-out .2s ease-in forwards}.ex-sheet.leaving::backdrop{animation:fade .2s ease-in reverse forwards}
+@keyframes ex-in{from{transform:translateX(100%)}}@keyframes ex-out{to{transform:translateX(100%)}}
+@media(max-width:560px){@keyframes ex-in{from{transform:translateY(100%)}}@keyframes ex-out{to{transform:translateY(100%)}}}
+.ex-step,.ex-files li,.ex-pair>div{animation:ex-up .34s cubic-bezier(.2,.8,.2,1) backwards}:is(.ex-step,.ex-files li,.ex-pair>div):nth-child(1){animation-delay:.16s}:is(.ex-step,.ex-files li,.ex-pair>div):nth-child(2){animation-delay:.3s}:is(.ex-step,.ex-files li,.ex-pair>div):nth-child(n+3){animation-delay:.44s}
+.ex-bars i{animation:ex-bar .3s ease-out backwards;animation-delay:calc(.14s + var(--k)*12ms)}
+@keyframes ex-up{from{opacity:0;transform:translateY(8px)}}@keyframes ex-bar{from{transform:scaleY(0)}}
+}
+
+/* Enterprise plan builder: optional extras. Ticking one opens its amount below it. */
+.ent-x{padding:14px 0;border-top:1px solid var(--rule)}.dash .set-b.ent-extras>.ent-x{margin:0}.dash .set-b.ent-extras>.hint+.ent-x{margin-top:6px}.ent-extras>.hint+.ent-x{border-top:0}.ent-extras .ent-x:last-child{padding-bottom:0}
+.ent-x-l{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:start;cursor:pointer;margin:0;min-height:44px}
+.dash .ent-x-l>input{margin:3px 0 0}.ent-x-l b{display:block;font-weight:600;color:var(--ink)}.ent-x-l span>span{display:block;color:var(--soft);font-size:14px;line-height:1.5}
+.ent-x-l em{font-style:normal;font-weight:500;font-size:14px;color:var(--ink);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:22px}.ent-x-l em small{color:var(--soft);font-size:13px;font-weight:400}
+.ent-amt{display:grid;grid-template-rows:0fr;opacity:0;margin-left:28px;transition:grid-template-rows .24s cubic-bezier(.2,.7,.2,1),opacity .18s}.ent-x.on .ent-amt{grid-template-rows:1fr;opacity:1}
+.ent-amt>div{min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.ent-amt label{margin:0;font-size:14px;font-weight:500}.dash .ent-build .ent-amt>div>:is(input,select){width:auto;min-width:92px;max-width:140px;margin-inline:3px}.ent-amt .hint{flex:1 0 100%;margin:0 0 6px}
+.ent-x-m{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 18px;margin-left:28px}.dash .ent-x-m details.more{margin:4px 0 0;min-height:0}.dash .ent-x-m details.more[open]{flex:1 0 100%}
+.ent-x-m .linkish{margin-top:4px;padding:2px 0;border:0;background:none;color:var(--soft);font:inherit;font-size:14px;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px;cursor:pointer;transition:color .16s ease}.ent-x-m .linkish:hover{color:var(--ink);text-decoration-color:currentColor}
+.ent-q{font-weight:500}.ent-price .quote~.banner{margin:16px 0 0}.ent-once{display:flex;justify-content:space-between;gap:12px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:14px}.ent-once b{font-variant-numeric:tabular-nums}
+.quote tr.fresh{animation:ent-in .28s cubic-bezier(.2,.7,.2,1)}@keyframes ent-in{from{opacity:0;transform:translateY(-4px)}}
+.dash .ent-build .ent-amt>div>:not(.hint){margin-block:10px 6px}
+@media(max-width:560px){.ent-x-l{grid-template-columns:16px minmax(0,1fr)}.ent-x-l em{grid-column:2;text-align:left;margin-top:-6px}.dash .ent-x-m :is(summary,.linkish){min-height:32px}}
+@media(prefers-reduced-motion:reduce){.ent-amt{transition:none}.quote tr.fresh{animation:none}}
+/* The one command stays on one line on a phone, also in a wider stand-in font while ours loads. */
+@media(max-width:560px){.dash .firstrun .codebox pre code{font-size:12px}.dash .firstrun .codebox pre{padding-inline:10px!important}}
+/* Long key names and scopes wrap, so Revoke is never pushed out of view; on a narrow desktop the table goes below its heading. */
+@media(min-width:641px){.dash table.keys-t td:is(:first-child,:nth-child(3)){white-space:normal;overflow-wrap:break-word;min-width:11ch}}
+@media(min-width:901px) and (max-width:1320px){.dash .panel.set:has(table.keys-t){grid-template-columns:minmax(0,1fr);row-gap:16px}}
+@media(min-width:641px) and (max-width:1060px){.dash table.keys-t :is(th,td):nth-child(3){display:none}}
+
 /* Proof package (Audit log page) */
-.dash .pk{margin-bottom:20px;scroll-margin-top:80px}
-.dash input[type=date]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px;box-sizing:border-box}
-.dash .pk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 28px}
-.dash .pk-head p{margin:0;max-width:62ch}
-.dash .pk-head h2{margin:0 0 6px}
-.dash .pk-head .btn{flex:0 0 auto;white-space:nowrap}
-.dash .pk-head .pk-dated{display:flex;gap:10px;align-items:baseline;margin-top:12px;font-size:14px;color:var(--soft)}
+.dash .pk{scroll-margin-top:80px}
+.dash .pk .field input[type=date]{width:100%;min-height:44px;font-size:16px}
+.dash .pk-dated{display:flex;gap:10px;align-items:baseline;margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--soft)}
+.dash .set-b>.pk-fold:not(.open){margin-top:0}
+.dash :is(#pkForm,#sxForm) .grid2.tight{gap:14px 16px}
+.dash .sx-now dd small{display:block;color:var(--soft);font-size:13px;font-weight:400}
 .dash .pk-dated::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok,currentColor);transform:translateY(-1px)}
 .dash .pk-dated.late::before{background:var(--warn)}
 .dash .pk-fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .32s var(--ease),opacity .24s var(--ease),visibility 0s .32s}
@@ -891,13 +1365,8 @@ html.vt-page::view-transition-old(root),html.vt-page::view-transition-new(root){
 .dash .pk-hash{display:block;overflow-wrap:anywhere;font-size:13px}
 .dash .rc-pack{margin:12px 0 0}
 /* Scheduled exports (Audit log page) */
-.dash .sx{margin:20px 0 0}
-.dash .sx-now{margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
-.dash .sx-facts{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0 0 16px}
-.dash .sx-facts div{display:block;padding:0;border:0}
-.dash .sx-facts dt{color:var(--soft);font-size:14px}
-.dash .sx-facts dd{margin:2px 0 0;font-size:15px;font-weight:500;text-align:left;overflow-wrap:anywhere}
-.dash .sx .msg:empty{display:none}
+.dash .sx-now{margin-top:16px}.dash .sx-now .lines+*{margin-top:10px}
+.dash .sx-p .msg:empty{display:none}
 @media(max-width:560px){.dash .sx-t{min-width:0;width:100%}.dash .sx-t th,.dash .sx-t td{white-space:normal;padding-left:0;padding-right:10px}.dash .sx-t th:last-child,.dash .sx-t td:last-child{display:none}.dash .sx-t .num{padding-right:0}}
 .dash .sx-t .num{text-align:right;font-variant-numeric:tabular-nums}
 .dash .sx-now .btns{margin-top:16px}
@@ -908,5 +1377,217 @@ html.vt-page::view-transition-old(root),html.vt-page::view-transition-new(root){
 .pk-sheet .sheet-head{padding:8px 10px 8px 22px;border-bottom:1px solid var(--rule)}
 .pk-sheet iframe{display:block;width:100%;height:min(76vh,900px);border:0;background:#fff}
 @keyframes pkIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (max-width:640px){.dash .pk-head{flex-direction:column}.dash .pk-sum{grid-template-columns:1fr 1fr;gap:14px 20px}.dash .pk-by .field{flex:1 1 130px}}
+@media (max-width:640px){.dash .pk-sum{grid-template-columns:1fr 1fr;gap:14px 20px}.dash .pk-by .field{flex:1 1 130px}}
 @media (prefers-reduced-motion:reduce){.dash .pk-fold,.dash .pk-fold.open{transition:none}.dash .pk-files li,.dash .pk-done{animation:none}}
+/* The sample data line keeps the width of the dashboard under it. */
+.demo{max-width:1320px;margin-inline:auto}
+.keep-note{position:sticky;bottom:0;margin:0;padding:12px 20px;border-top:1px solid var(--rule);background:var(--panel);color:var(--ink);font-size:14px;animation:toast-in .2s ease-out}
+/* In a panel an agent's name keeps a line it can be read on, and every cell in a row starts at the same height. */
+@media(min-width:721px){.lv-panel .ag-t td:first-child{min-width:9em}.lv-panel .ag-t :is(th,td):not(:first-child,:last-child){padding-inline:5px}.lv-panel .ag-t td:nth-child(3){white-space:normal;min-width:7.4em}.lv-panel .ag-t td{vertical-align:top}.lv-panel .ag-t td.acts summary.btn.small{min-height:0;line-height:inherit}}
+@media(min-width:1180px) and (max-width:1440px){.lv-panel .ag-t td.mono{max-width:104px;overflow:hidden;text-overflow:ellipsis}}
+@media(prefers-reduced-motion:no-preference){.try-card .checklist li{animation:fade .3s ease-out both;animation-delay:calc(.12s + var(--i,0)*.07s)}}
+@media(prefers-reduced-motion:reduce){.keep-note{animation:none}}
+
+@media(hover:none){.btn.ghost:hover{background:transparent}.dash td .btn.small:not(.ac-yes):hover{background:transparent;border-color:transparent;color:var(--soft)}}
+/* ── Under the pointer ── One soft shade for everything that can be clicked, and nothing that cannot. Links inside a
+   sentence keep their underline instead. Touch screens have no pointer, so a tap leaves nothing shaded. Test: portal-hover. */
+:root{--hov:color-mix(in srgb,var(--ink) 5%,transparent)}
+:is(.dash,dialog) :is(summary:not(.btn),.choice,.pg-tabs a,.sec-tabs button,.lv-mode button,.sel-btn,select),.app-bar .vj-btn,.demo select,.side nav a,.app-bar nav a,.dash tr.click td,.acc-t tr[data-acc] td{transition:background-color var(--wash,.2s) ease-out,box-shadow var(--wash,.2s) ease-out,color var(--wash,.2s) ease-out,border-color .2s ease-out}
+.dash a.vf-node{transition:background-color var(--wash,.2s) ease-out,border-color .16s var(--ease),box-shadow .2s,transform .2s}
+@media(hover:hover) and (pointer:fine){
+:is(a,button,summary,label,select,tr):hover{--wash:.06s} /* on almost at once, off slowly */
+.btn.ghost:hover:not(:disabled),.dash td .btn.small:not(.danger):hover{background:var(--hov)}
+.side nav a:not([aria-current=page]):hover,.app-bar nav a:hover,.tabs button:not([aria-selected=true]):hover,.dash .page .ov-tiles a.ov-tile:hover,.dash .ov-feed li>a:hover,.fixp-open:hover,.act button:hover{background:var(--hov)}
+.dash tr.click:hover td,.acc-t tr[data-acc]:not(.acc-sel):hover td{background:var(--hov)}
+.acc-t tr.acc-sel:hover td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+/* Folds and options have no edge of their own, so the shade reaches a little past the words. */
+:is(.dash,dialog) summary:not(.btn,.acct>summary):hover{background-color:var(--hov);box-shadow:0 0 0 6px var(--hov);border-radius:4px}
+.dash label.choice:hover{background-color:var(--hov);box-shadow:0 0 0 8px var(--hov);border-radius:2px;border-color:transparent}
+dialog .choice:hover{background-color:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+:is(.sheet,.ex-in) .x:hover{background:var(--hov);border-radius:8px;color:var(--ink)}
+.fb-kind:hover input:not(:checked)+span{background:var(--hov)}
+.acct>summary:hover .mono-av{box-shadow:0 0 0 4px var(--hov)}
+.dash :is(.pg-tabs a,.sec-tabs button):hover{background-color:var(--hov);border-radius:8px 8px 0 0;color:var(--ink)}
+.acc .lv-mode button[aria-pressed=false]:hover{background:var(--hov);color:var(--ink)}
+:is(.sel-btn,.dash select,dialog select,.demo select,.app-bar .vj-btn,button.fl-stat):hover:not(:disabled){background-color:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+.dash a.vf-node:hover{background-color:color-mix(in srgb,var(--ink) 4%,var(--vf-bg))}
+.dash .lv-pan:hover{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.codebox .btn:hover{background:color-mix(in srgb,var(--code-ink) 14%,var(--code))!important}
+:is(.linkbtn,.link-btn):hover{text-decoration-thickness:2px}
+}
+@media(prefers-reduced-motion:reduce){:is(.dash,dialog) :is(summary:not(.btn),.choice,.pg-tabs a,.sec-tabs button,.lv-mode button,.sel-btn,select),.app-bar .vj-btn,.demo select,.dash a.vf-node,.side nav a,.app-bar nav a,.dash tr.click td,.acc-t tr[data-acc] td{transition:none}}
+/* Inline code keeps the full ink, so it stays readable on its grey chip inside quiet text. */
+.dash :is(p,.hint,small,li) code:not(pre code){color:var(--ink)}
+/* Receipts: on a phone the proof sits below the list, so it carries its own way back. */
+.proof-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+@media(min-width:901px){#proofBack{display:none}}
+@media(max-width:900px){#proofBack{min-height:44px}}
+
+/* ── Phone: a bar at the bottom, and a menu with every page (portal.js, phoneBar) ───────────── */
+.ph-bar{display:none}
+.ph-menu .ph-in,.call-sheet .ph-in{padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;max-height:88dvh;box-sizing:border-box}
+.ph-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.ph-top h2{margin:0;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph-top h2:focus,.call-sheet h2:focus{outline:none}
+.ph-top p{margin:2px 0 0;font-size:14px}
+.ph-top .x{margin-right:-12px}
+.ph-find{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:16px 0 4px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--soft);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.ph-find .ic{width:18px;height:18px;flex:none}
+.ph-menu h3{margin:18px 0 6px;font-size:13px;font-weight:600;color:var(--soft)}
+.ph-menu section>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+.ph-menu section a{display:flex;align-items:center;gap:10px;min-height:46px;margin-left:-8px;padding:0 8px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.25}
+.ph-menu section a .ic{width:20px;height:20px;flex:none;color:var(--soft)}
+.ph-menu section a[aria-current]{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:600}
+.ph-menu section a[aria-current] .ic{color:var(--accent-ink,var(--accent))}
+.ph-menu section a:active,.ph-find:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.ph-foot{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:16px;padding-top:6px;border-top:1px solid var(--rule)}
+.ph-foot button{min-height:44px;padding:0;border:0;background:none;color:var(--soft);font:inherit;font-size:14px;cursor:pointer}
+/* One call, opened from a list */
+.call-sheet{width:min(94vw,480px)}
+.call-l{margin:12px 0 16px;border-top:1px solid var(--rule)}
+.call-l>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.45}
+.call-l dt{color:var(--soft)}.call-l dd{margin:0;overflow-wrap:anywhere}
+.call-sheet .btns{margin-top:16px}
+.call-b{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
+.call-b:hover{text-decoration-color:currentColor}
+.dash .page .ov-feed li:has(>.ov-call){display:block;min-height:0;padding:0}
+.ov-feed .ov-call{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 0;box-sizing:border-box;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px;transition:background-color .16s}
+@media(hover:hover){.ov-feed .ov-call:hover{background:var(--hov)}}
+.dash .ac-find{max-width:360px;margin:12px 0 16px}
+.dash .ac-kill .ac-cmd pre,.dash .ac-kill .ac-cmd code{white-space:pre-wrap;overflow-wrap:anywhere}
+.dash .ac-cmd .copy-ic{position:static;display:flex;margin:0 0 8px 8px}
+#controlsMount tr[data-agent]{scroll-margin-top:72px}
+#controlsMount tr[data-agent]:focus{outline:none}
+@media(max-width:900px){
+  .rc-split>#proofPanel{display:none}
+  .rc-split.show-proof>#proofPanel{display:block;position:fixed;z-index:21;inset:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:8px max(16px,3vw) 32px;background:var(--bg);border:0;animation:ph-up .26s cubic-bezier(.2,.8,.2,1)}
+  .rc-split.show-proof .proof-h{position:sticky;top:-8px;z-index:2;margin:0 0 8px;padding:10px 0;background:var(--bg)}
+  html:has(.rc-split.show-proof){overflow:hidden}
+}
+@media(max-width:560px){.call-sheet{width:100vw}.call-sheet .btn{width:100%}.dash .lv-panel .facts:has(>:nth-child(4):last-child){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.dash .ac-kill :is(p,label){font-weight:400}.dash .ac-kill p{color:var(--ink)}.dash .ac-kill label{display:block;margin:14px 0 6px}.dash .ac-kill .ac-cmd pre{padding:12px!important}
+/* Phone: long tables of agents and calls become short rows, so a held call or a kill switch is one glance away. */
+@media(max-width:640px){
+  .dash table.ac-agents tr[data-agent]:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px;align-items:center;padding:14px 0}
+  .dash table.ac-agents tr[data-agent] td{display:block;padding:0;border:0;text-align:left;font-size:14px;color:var(--soft)}
+  .dash table.ac-agents tr[data-agent] td::before{content:none}
+  .dash table.ac-agents tr[data-agent] td:first-child{grid-column:1/4;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+  .dash table.ac-agents tr[data-agent] td.ac-act{grid-area:1/4/3/5;justify-self:end}
+  .dash table.ac-agents tr[data-agent] td:nth-child(2){grid-area:2/1}
+  .dash table.ac-agents tr[data-agent] td:nth-child(3){grid-area:2/2}
+  .dash table.ac-agents tr[data-agent] td:nth-child(4){grid-area:2/3;white-space:nowrap}
+  .dash table.ac-agents tr[data-agent]:has(.ac-why) td:nth-child(3){grid-area:3/1/4/5}
+  .dash table.ac-agents tr[data-agent] td.num{margin-top:6px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .dash table.ac-agents tr[data-agent] td.num::before{content:attr(data-l);display:block;font-size:12px}
+  .dash table.ac-agents .ac-act .btn{min-height:44px;white-space:normal}
+  .dash table.ac-agents tr.ac-confirm,.dash table.ac-agents tr.ac-confirm td{display:block;padding:0 0 14px}
+  .dash table.ap-t:has(.call-b) thead,.dash table.rec-t thead{display:none}
+  .dash table.ap-t:has(.call-b) tr,.dash table.rec-t tr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .dash table:is(.ap-t:has(.call-b),.rec-t) td{display:block;padding:0;border:0;text-align:left;font-size:14px}
+  .dash table:is(.ap-t:has(.call-b),.rec-t) td::before{content:none}
+  .dash table.ap-t:has(.call-b) td:nth-child(2){grid-area:2/1;color:var(--soft)}
+  .dash table.ap-t:has(.call-b) td:nth-child(3){grid-area:1/2;text-align:right}
+  .dash table.ap-t:has(.call-b) td:nth-child(4){grid-area:2/2;color:var(--soft);text-align:right}
+  .dash table.rec-t td:nth-child(1){grid-area:2/2;color:var(--soft);text-align:right}
+  .dash table.rec-t td:nth-child(2){grid-area:1/1}
+  .dash table.rec-t td:nth-child(2) small{display:none}
+  .dash table.rec-t td:nth-child(3){grid-area:1/2;text-align:right}
+  .dash table.rec-t td:nth-child(4){grid-area:2/1;color:var(--soft)}
+  .dash table.rec-t td:nth-child(5){display:none}
+  .dash :is(.ap-t,.rec-t) .call-b{text-decoration:none;font-size:16px}
+  .dash :is(.ap-t,.rec-t) .call-b::after{content:"";position:absolute;inset:0}
+  .dash .stack td.acts:has(.rowmenu){display:block}
+  .dash .stack td.acts .rowmenu summary{display:flex;width:max-content;min-height:44px;margin-left:auto}
+  .dash .stack td.acts .rowmenu>div{gap:8px;margin:4px 0 8px}
+  .dash .stack td.acts .rowmenu>div .btn{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:10px;font-size:15px}
+  .dash .stack td.acts .rowmenu>div .btn.danger{color:var(--stop);border-color:color-mix(in srgb,var(--stop) 40%,transparent)}
+  .dash table:is(.ap-t:has(.call-b),.rec-t) td{align-self:center}
+}
+@keyframes ph-up{from{opacity:0;transform:translateY(14px)}}
+@media(max-width:760px){
+  .dash .side{display:none}
+  body:has(.ph-bar){padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  .ph-bar{position:fixed;z-index:22;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 4px env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--rule)}
+  .ph-bar :is(a,button){position:relative;display:grid;justify-items:center;align-content:center;gap:3px;height:60px;padding:0;border:0;background:none;color:var(--soft);font:inherit;font-size:12px;line-height:1.2;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .16s}
+  .ph-bar .ic{width:22px;height:22px;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+  .ph-bar :is(a[aria-current],button.on){color:var(--accent-ink,var(--accent));font-weight:600}
+  .ph-bar :is(a,button):active .ic{transform:scale(.9)}
+  .ph-bar :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:12px}
+  .ph-bar .ph-n{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#b45309;color:#fff;font-size:12px;font-weight:600;line-height:18px;text-align:center}
+  /* A page from the bar or the menu fills the space between the header and the bar, so both stay in reach. */
+  html .lv-panel{top:57px;bottom:calc(60px + env(safe-area-inset-bottom));border-left:0;box-shadow:none;padding-top:20px;animation:ph-up .24s cubic-bezier(.2,.8,.2,1)}
+  .lv-panel :is(.lv-from,.lv-x){display:none!important}
+  .lv-dim{display:none!important}
+  .lv-panel[inert]{animation:none;display:none}
+  .rc-split.show-proof>#proofPanel{inset:57px 0 calc(60px + env(safe-area-inset-bottom))}
+  #toasts,.paypanel{bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.ph-bar .ic,.ph-bar :is(a,button){transition:none}.lv-panel,.rc-split.show-proof>#proofPanel{animation:none!important}}
+html:is(.vt-page,.vf-morph) .ph-bar{view-transition-name:ph-bar}
+
+/* Signed out, a phone keeps the Help link. */
+@media(max-width:640px){body:has(#app>.signin) .app-bar nav[aria-label="Help"]{display:flex}body:has(#app>.signin) .app-bar nav[aria-label="Help"] a:last-child{display:inline-flex}}
+.signin #otherWays>details{margin:14px 0 0 4px}
+.signin .sent .btn{margin-top:14px}
+.terms-sheet .t-name{margin:20px 0 0}
+.tour.docked .tour-arrow{display:none}
+.tour :is(.tour-do,p):last-child{margin-bottom:0}
+.rc-num{display:block;margin-top:2px;color:var(--soft);font:400 12.5px/1.4 "Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
+/* On a phone the test message shows the four checks that matter, so the verdict and the signature fit on one screen. */
+@media(max-width:640px){#tryOut .try-card .checklist li:nth-child(-n+2){display:none}}
+
+/* A press away from final: solid red, with or without a mouse, and wide enough from the start that the row does not move. */
+.dash .btn.danger[data-sure="1"],.dash td .btn.danger.small[data-sure="1"]{background:var(--stop);border-color:var(--stop);color:light-dark(#fff,#1a0800)}
+.dash td .btn.danger.small[data-revoke]{min-width:112px;white-space:nowrap}
+@media(max-width:640px){.dash td .btn.danger.small[data-revoke]:not([data-sure]){justify-content:flex-end;text-align:right;padding-right:0}}
+/* The payment button, and anything that went wrong with it, stay in view while the plan sheet scrolls. */
+.sheet-end{position:sticky;bottom:-22px;z-index:1;margin:16px -22px -22px;padding:14px 22px 20px;background:var(--bg);border-top:1px solid var(--rule)}
+.sheet-end .btns{margin:0;padding:0}.sheet-end .sheet-sum{background:none;padding:0;margin:0 0 12px;font-size:14px}.sheet-end .msg{min-height:0;margin:0}
+#paygSheet .preset:last-child{grid-column:span 2}
+.sheet-end .msg:not(:empty){margin:0 0 12px}
+.found{margin:16px 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:14px;line-height:1.45}
+.found p{margin:4px 0 0}
+.jumps{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 20px;font-size:14px;color:var(--soft)}
+.jumps .linklike{min-height:28px}
+.dash .set{scroll-margin-top:84px}
+@media(min-width:761px){.mfa-qr{width:160px;height:160px;margin:10px 0 8px}.mfa-key{margin-bottom:10px}}
+.sk-card i{background-image:linear-gradient(90deg,var(--rule) 0,color-mix(in srgb,var(--rule) 45%,var(--bg)) 40%,var(--rule) 80%)}
+@media(max-width:760px){
+  .jumps{gap:0 18px}.jumps .linklike{min-height:44px}
+  .app-foot nav a{display:inline-flex;align-items:center;min-height:44px}
+  .rc-pack .linkbtn{min-height:44px}
+  .dash :is(.tag,.tag.test),.receipt-card .rc-facts .tag,.receipt-card :is(.rc-cols,.rc-offline) h3{font-size:12px}
+}
+@media(max-width:760px){
+  .dash :is(p,.ac-root) .linkbtn,.dash td .linkbtn{position:relative}
+  .dash :is(p,.ac-root) .linkbtn::after,.dash td .linkbtn::after{content:"";position:absolute;inset:-9px 0}
+  /* The latest log entries read as one line each. */
+  .dash table.ap-t.log-t thead{display:none}
+  .dash table.ap-t.log-t tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:48px;padding:0;border-bottom:1px solid var(--rule)}
+  .dash table.ap-t.log-t td{display:block;padding:0;border:0;font-size:14px}
+  .dash table.ap-t.log-t td::before{content:none}
+}
+.dash tr.rv-note td{font-size:14px;color:var(--soft);white-space:normal;padding-top:0}.dash tr.rv-note b{color:var(--ink)}
+#offKeys{margin-top:14px}
+.mfa-key .codebox pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.dash table.rcpt tbody tr{cursor:pointer}
+@media(max-width:760px){.dash table.keys-t tr.rv-note{display:block}.dash table.keys-t tr.rv-note td{display:block!important;font-weight:400;text-align:left!important}.dash .more>summary,.dash details.more summary{min-height:44px;display:inline-flex;align-items:center}}
+/* The tour takes as little of a phone screen as it can, so what it explains stays in view. */
+@media(max-width:760px){
+  .tour{padding:12px 14px;width:calc(100vw - 24px)}.tour h2{font-size:16px;margin-bottom:4px}.tour p{font-size:14px;line-height:1.4;margin-bottom:8px}
+  .tour .tour-n{position:absolute;top:14px;right:14px;margin:0}.tour .tour-n span{display:none}.tour .tour-n+h2{padding-right:44px}
+  .tour:has(#tourGo) #tourP{display:none}
+}
+@media(hover:hover){.jumps .linklike:hover{color:var(--accent)}}
+
+/* Phone sheets move with the finger (portal.js, openSheet): the script places them, so nothing here animates them. */
+@media(max-width:560px){
+  .glide[open]{animation:none;box-shadow:0 80px 0 var(--bg),0 -10px 40px rgb(0 0 0/.16);will-change:transform}
+  .glide::backdrop,.glide[open]::backdrop{animation:none;background:rgb(0 0 0/calc(.42*var(--up,1)))}
+  .glide::before{content:"";position:absolute;z-index:2;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent);pointer-events:none}
+  .glide :is(form,.ph-in,.cp-in,.help-wrap,.cx-in){overscroll-behavior:contain}
+  html:has(dialog[open]:is(.sheet,.ex-sheet)){overflow:hidden}
+  /* A receipt arrives as one piece with its page. */
+  .rc-split.show-proof .receipt-card{animation:none}
+}
+:is(.dash,.ph-bar,dialog) :is(a,button,summary,label,[role=button]){-webkit-tap-highlight-color:transparent}
+@media(hover:none){.dash table.rcpt tbody tr{-webkit-tap-highlight-color:transparent}.dash table.rcpt tbody tr:active{background:var(--hov)}.dash :is(.ap-t,.rec-t) tr:has(.call-b):active{background:var(--hov)}}

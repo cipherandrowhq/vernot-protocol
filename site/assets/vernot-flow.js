@@ -8,6 +8,11 @@
 //   f.node(id, patch)                       update a node (title, sub, state; avatars: [names] shows name badges instead of the icon)
 //   await f.travel(edgeId, { tag, tone })   move a packet along an edge; tone "sign" | "bad" | "hold"; reverse: true
 //   f.flash(nodeId, tone)                   ring a node once
+//   f.ripple(nodeId, tone)                  one drop on the water: a group of fine rings spreads from the card and fades
+//   f.toast(nodeId, { text, tone, say })    a small note under a card, one at a time; say: also read it to screen readers
+//   await f.trip([edgeId | [edgeId, true]], { tone, land })   one message riding several wires in a row (true: backwards).
+//      Trips can overlap, so a burst shows as traffic; land(nodeId) is called at each card.
+//   f.quiet()                               stop trips after their current wire and put the note away
 //   f.step(id, { state, title, detail, ms, fix, link })   add or update a step row
 //      word: overrides the badge text (for example "Paused"); `backticks` in detail show as code
 //      state: "wait" | "run" | "pass" | "refused" (refused as it should be) | "held" | "fail" | "warn" | "skip" | "sample"
@@ -19,6 +24,7 @@
 //   f.onClose = fn                          the rail's close button was pressed
 //   spec.panel: { el, at: [col,row], span }   an element of the caller's that fills empty cells of the map
 //   edge.elbow: true                         a wire between two rows that runs level through the gap, clear of the cards
+//   f.view(from, to)                       the part of the map a panel leaves in sight (px); notes stay inside it
 //   f.pick(id)   f.names(on)   f.relayout()  mark one card as open; name the cards for a page's own View Transition
 //   await VernotFlow.play(f, script)        scripted run for simulated site demos (see play below)
 //   VernotFlow.checklist(el, rowsOrDoctorJson, { title, onRerun })  the same rows on their own (gateway self check)
@@ -186,6 +192,11 @@
           // A bent wire leaves its card below or above the middle, so its start is never under a straight wire's label.
           const sy = acy + (bcy > acy ? 1 : -1) * a.height * 0.26;
           d = y != null ? `M${x1} ${y}L${x2} ${y}` : `M${x1} ${sy}C${x1 + k} ${sy} ${x2 - k} ${bcy} ${x2} ${bcy}`; mid = [(x1 + x2) / 2, y ?? (sy + bcy) / 2];
+        } else if (narrow && !sameCol && bcy > acy && by - ay - a.height > a.height) {
+          // More than one row apart: the wire runs down the gap between the columns, and its label sits in the last row gap.
+          const right = bcx > acx, gx = right ? (ax + a.width + bx) / 2 : (bx + b.width + ax) / 2;
+          const sx = acx + (right ? 1 : -1) * a.width * 0.28, y1 = ay + a.height, r = 24;
+          d = `M${sx} ${y1}C${sx} ${y1 + r} ${gx} ${y1} ${gx} ${y1 + r}L${gx} ${by - r}C${gx} ${by} ${bcx} ${by - r} ${bcx} ${by}`; mid = [gx, by - r];
         } else {
           const down = bcy > acy, y1 = down ? ay + a.height : ay, y2 = down ? by : by + b.height, k = (y2 - y1) / 2;
           const x = sameCol ? (acx + bcx) / 2 : null;
@@ -227,10 +238,12 @@
     }
     // The card whose page is open next to the map.
     function pick(id) { for (const [k, n] of nodes) { n.el.classList.toggle("vf-pick", k === id); if (k === id) n.el.setAttribute("aria-current", "true"); else n.el.removeAttribute("aria-current"); } }
+    // A dialog, or a panel that is not beside the map, covers it: moving cards would paint over that, and nobody sees them anyway.
+    const covered = () => document.querySelector("dialog[open]") || (document.querySelector(".lv-panel:not([inert])") && !document.documentElement.classList.contains("lv-docked"));
     // One eased change of layout: every card, the rail and what sits below travel from the old place to the new one.
     async function morph(change) {
       const all = () => { change(); arrange(); layout(); };
-      if (reduced() || !document.startViewTransition || document.hidden) { all(); return; }
+      if (reduced() || !document.startViewTransition || document.hidden || covered()) { all(); return; }
       const mine = ++morphs, root = document.documentElement;
       root.classList.add("vf-morph");
       names(true);
@@ -312,8 +325,9 @@
     // moving: it is already under way; through: it carries on to another wire, so it does not stop at the card.
     // refuse: the dot stops short, the card shows `refuse` as a chip and the dot falls back.
     // ghost: a faint copy of the earlier good message reaches the card first (a replay).
+    // calm: no quick ring on arrival (the caller ripples the card instead).
     // land: called as the dot reaches the card, so a card update shows while it is outlined.
-    function travel(id, { tag = "", tone = "sign", reverse = false, moving = false, through = false, refuse = "", ghost = false, land = null } = {}) {
+    function travel(id, { tag = "", tone = "sign", reverse = false, moving = false, through = false, refuse = "", ghost = false, land = null, calm = false } = {}) {
       const e = edges.get(id);
       if (!e) return Promise.resolve();
       layout();
@@ -322,7 +336,7 @@
       point(null);
       for (const [, n] of nodes) n.el.classList.remove("vf-ring", "vf-sign", "vf-bad", "vf-hold");
       // The card lights when the dot arrives and stays outlined for a beat; the hop ends when it lets go.
-      const arrive = async () => { land?.(); const k = point(to, tone, refuse); if (!refuse) flash(to, tone); await sleep(refuse ? 750 : 380); if (k === pointed) point(null); };
+      const arrive = async () => { land?.(); const k = point(to, tone, refuse); if (!refuse && !calm) flash(to, tone); await sleep(refuse ? 750 : 380); if (k === pointed) point(null); };
       if (e.hidden || !e.path.getTotalLength) return arrive();
       const len = e.path.getTotalLength(), at = (k) => e.path.getPointAtLength(len * (reverse ? 1 - k : k));
       const p0 = at(0), p1 = at(1), mid = e.path.getPointAtLength(len / 2), elbow = e.path.getAttribute("d").includes("Q"), upright = !elbow && Math.abs(p1.y - p0.y) > Math.abs(p1.x - p0.x);
@@ -339,7 +353,7 @@
         cleanup();
         if (!through) return arrive();
         // On its way further: the card glows as the signal passes, and the next wire picks it up without a stop.
-        land?.(); touch(to, tone); return sleep(CROSS);
+        land?.(); if (!calm) touch(to, tone); return sleep(CROSS);
       });
       // Replay: the earlier good copy arrives and the card holds a green outline, then the tag turns red for the replay.
       const first = ghost ? (async () => {
@@ -352,6 +366,103 @@
         .then((p) => { const done = arrive(); return sleep(260).then(() => { p.classList.add("vf-drop"); return Promise.all([done, ride(e, { tone, reverse, from: 0.75, until: 0.35, dot: p, tail: false })]); }); })
         .then(() => cleanup());
     }
+    // ── Water ──
+    // One drop makes one group of rings, as on a real pond: fine and close together at the front, wider apart
+    // behind, each a different weight, leaving calm water in the middle. [gap behind the front, thickness, strength]
+    const RINGS = [[0, 0.5, 0.5], [2.8, 0.8, 0.8], [6, 1.4, 1], [11.5, 0.6, 0.65], [20, 1, 0.5]], LIFE = 4000, SPILL = 48;
+    let water = null, waves = [], drawing = 0, pool = null;
+    function fill() {
+      water ??= map.insertBefore(Object.assign(document.createElement("canvas"), { className: "vf-water" }), map.firstChild);
+      water.setAttribute("aria-hidden", "true");
+      // It reaches a little past the map, but never past the window, so it cannot make the page scroll sideways.
+      const m = map.getBoundingClientRect(), wide = document.documentElement.clientWidth, q = Math.min(devicePixelRatio || 1, 2);
+      const l = Math.max(0, Math.min(SPILL, m.left)), w = l + m.width + Math.max(0, Math.min(SPILL, wide - m.right)), h = m.height + 2 * SPILL;
+      if (pool && pool.l === l && pool.w === w && pool.h === h && pool.q === q) return;
+      pool = { l, w, h, q };
+      water.style.cssText = `left:${-l}px;top:${-SPILL}px;width:${w}px;height:${h}px`;
+      water.width = Math.round(w * q); water.height = Math.round(h * q);
+    }
+    function ripple(id, tone = "sign") {
+      const n = nodes.get(id);
+      if (!n || reduced() || document.hidden) return;
+      fill();
+      water.style.color = `var(--vf-${tone === "bad" ? "bad" : tone === "hold" ? "hold" : "acc"})`;
+      const c = getComputedStyle(water).color, small = el.clientWidth <= 620;
+      waves.push({ t: performance.now(), n: n.el, at: (o) => /^rgb\(/.test(c) ? c.replace("rgb(", "rgba(").replace(")", `,${o})`) : c, far: small ? 28 : 46, s: small ? 0.62 : 1, j: RINGS.map(() => 0.88 + 0.24 * Math.random()) });
+      drawing ||= requestAnimationFrame(draw);
+    }
+    function draw(t) {
+      drawing = 0;
+      const cx = water.getContext("2d");
+      cx.setTransform(pool.q, 0, 0, pool.q, 0, 0); cx.clearRect(0, 0, pool.w, pool.h);
+      waves = waves.filter((w) => t - w.t < LIFE && w.n.isConnected);
+      for (const w of waves) {
+        const u = Math.max(0, (t - w.t) / LIFE), front = w.far * (1 - (1 - u) ** 1.9), fade = (1 - u) ** 1.25;
+        const x = w.n.offsetLeft + pool.l, y = w.n.offsetTop + SPILL, W = w.n.offsetWidth, H = w.n.offsetHeight;
+        // Light catches one side of the rings more than the other.
+        const g = cx.createLinearGradient(x - front, y - front, x + W + front, y + H + front);
+        for (const [p, o] of [[0, 1], [0.45, 0.4], [0.7, 0.75], [1, 0.45]]) g.addColorStop(p, w.at(o));
+        cx.strokeStyle = g;
+        RINGS.forEach(([gap, thick, strength], i) => {
+          const d = front - gap * w.s * w.j[i] * (0.55 + 0.45 * u);
+          if (d <= 0) return;
+          cx.globalAlpha = 0.5 * strength * fade * Math.min(1, d / 5); cx.lineWidth = thick * (1 - 0.35 * u);
+          cx.beginPath(); cx.roundRect(x - d, y - d, W + 2 * d, H + 2 * d, 12 + d); cx.stroke();
+        });
+      }
+      cx.globalAlpha = 1;
+      if (waves.length) drawing = requestAnimationFrame(draw);
+    }
+    // ── The note under a card ──
+    const NOTE = { sign: '<path d="M4 8.5l2.6 2.5L12 5.5"/>', hold: '<path d="M6 4.5v7M10 4.5v7"/>', bad: '<path d="M5 5l6 6M11 5l-6 6"/>' };
+    let note = null, noteOff = 0;
+    const spoken = map.appendChild(Object.assign(document.createElement("span"), { className: "vf-say" }));
+    spoken.setAttribute("role", "status");
+    // The part of the map in sight while a panel covers the rest; notes stay inside it.
+    let seen = [0, Infinity];
+    function view(from = 0, to = Infinity) { seen = [from, to]; }
+    function toast(id, { text, tone = "sign", say: aloud = false }) {
+      const n = nodes.get(id);
+      if (!n) return;
+      clearTimeout(noteOff); note?.remove();
+      note = map.appendChild(Object.assign(document.createElement("p"), { className: `vf-note vf-${tone}`, innerHTML: `<svg viewBox="0 0 16 16">${NOTE[tone] ?? NOTE.sign}</svg><span>${esc(text)}</span>` }));
+      note.setAttribute("aria-hidden", "true");
+      if (aloud) spoken.textContent = text;
+      // Rows sit close together beside an open panel: a smaller note, centred in the gap, so it never covers the next card.
+      const c = n.el, foot = c.offsetTop + c.offsetHeight, below = [...map.querySelectorAll(".vf-node")].map((k) => k.offsetTop).filter((y) => y >= foot), gap = Math.min(...below) - foot;
+      note.classList.toggle("vf-tight", gap < 40);
+      const x = c.offsetLeft + c.offsetWidth / 2 - note.offsetWidth / 2;
+      note.style.left = `${Math.max(seen[0], Math.min(x, Math.min(seen[1], map.clientWidth) - note.offsetWidth))}px`;
+      note.style.top = `${foot + (gap < 40 ? Math.max(2, (gap - note.offsetHeight) / 2) : 6)}px`;
+      if (!reduced()) note.animate([{ opacity: 0, transform: "translateY(-7px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 120, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
+      noteOff = setTimeout(hush, 3600);
+    }
+    function hush() {
+      clearTimeout(noteOff);
+      const old = note; note = null;
+      if (!old) return;
+      if (reduced() || !old.isConnected) { old.remove(); return; }
+      old.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(4px)" }], { duration: 380, easing: "ease-in-out", fill: "forwards" }).onfinish = () => old.remove();
+    }
+    // ── Trips ──
+    let traffic = 0;
+    async function trip(route, { tone = "sign", land = null } = {}) {
+      const mine = traffic, hops = route.map((hop) => { const [id, back = false] = Array.isArray(hop) ? hop : [hop]; return { e: edges.get(id), back }; }).filter((h) => h.e);
+      const seen = (h) => !reduced() && !h.e.hidden && h.e.path.getTotalLength && h.e.path.getAttribute("d"), shown = hops.filter(seen);
+      for (const h of hops) {
+        const { e, back } = h, to = back ? e.spec.from : e.spec.to;
+        if (shown.includes(h)) {
+          // One steady run from the first card to the last: it only eases away at the start and in at the end.
+          await ride(e, { tone, reverse: back, soft: [h === shown[0], h === shown.at(-1)] });
+          if (mine !== traffic) return false;
+          touch(to, tone);
+        }
+        land?.(to);
+        if (shown.includes(h) && h !== shown.at(-1)) { await sleep(CROSS); if (mine !== traffic) return false; }
+      }
+      return true;
+    }
+    function quiet() { traffic++; hush(); }
     function flash(id, tone = "sign") {
       const n = nodes.get(id);
       if (!n || reduced()) return;
@@ -395,10 +506,10 @@
       rail.dataset.end = kind;
     }
     // While a run plays the map takes its compact form on a phone and the legend holds still.
-    function live(on) { frozen = Boolean(on); el.classList.toggle("vf-live", frozen); if (!frozen) paintLegend(); arrange(); requestAnimationFrame(layout); }
+    function live(on) { if (on) quiet(); frozen = Boolean(on); el.classList.toggle("vf-live", frozen); if (!frozen) paintLegend(); arrange(); requestAnimationFrame(layout); }
     function clear() { log.innerHTML = ""; rows.clear(); for (const [, n] of nodes) n.el.classList.remove("vf-ring"); }
-    function destroy() { ro?.disconnect(); el.innerHTML = ""; el.classList.remove("vf", "vf-railed", "vf-beside", "vf-dock", "vf-live"); }
-    return Object.assign(api, { node, travel, flash, point, step, clear, destroy, layout, live, morph, rail: showRail, railOn: () => railOn, say, el, names, pick, relayout: () => { arrange(); layout(); } });
+    function destroy() { traffic++; clearTimeout(noteOff); ro?.disconnect(); el.innerHTML = ""; el.classList.remove("vf", "vf-railed", "vf-beside", "vf-dock", "vf-live"); }
+    return Object.assign(api, { node, travel, trip, ripple, toast, quiet, flash, point, step, clear, destroy, layout, live, morph, rail: showRail, railOn: () => railOn, say, el, names, pick, view, relayout: () => { arrange(); layout(); } });
   }
 
   // A gateway doctor check ({ id, title, status, detail, fix: { text, command, env, docs } }) as a step row.

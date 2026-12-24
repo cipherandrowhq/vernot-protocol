@@ -24,7 +24,7 @@ curl -s "$VERNOT_API_URL/v1/account/usage" -H "X-API-Key: $VERNOT_API_KEY"
 
 # Print the registration, then send it
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/keys:/keys:ro" \\
-  vernot-gateway register /keys/gateway.key <company_id> gateway:billing > reg.json
+  vernot-gateway register /keys/gateway.key <company_id> gateway:YOUR-COMPANY-billing > reg.json
 curl -s "$VERNOT_API_URL/v1/keys" -H "X-API-Key: $VERNOT_API_KEY" \\
   -H "Content-Type: application/json" --data @reg.json`;
 
@@ -109,7 +109,7 @@ ${SITE.cloudOpen
 <h2 id="typescript">TypeScript, step by step</h2>
 <p>Node 20.19 or later. One file, five steps: make a key, sign and check, register the key, stamp, check the receipt.</p>
 ${pre("npm install @vernotprotocol/sdk")}
-${C("byos-first-receipt", "3-44")}
+${C("byos-first-receipt", "3-46")}
 <p>It prints:</p>
 ${pre(`1. verified: true
 2. key: registered
@@ -120,7 +120,7 @@ ${pre(`1. verified: true
 <h2 id="python">Python, step by step</h2>
 <p>Python 3.10 or later. The same five steps.</p>
 ${pre("pip install vernot")}
-${C("byos-first-receipt-py", "3-39")}
+${C("byos-first-receipt-py", "3-41")}
 <p>Python registers ML-DSA-44 keys, the default. Register hybrid and higher level keys with the TypeScript SDK or in the dashboard.</p>
 
 <h2 id="own-http">Send it over your own HTTP</h2>

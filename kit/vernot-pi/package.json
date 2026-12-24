@@ -1,0 +1,34 @@
+{
+  "name": "@vernotprotocol/pi",
+  "version": "0.1.0",
+  "description": "Signs every tool call the Pi coding agent makes, before it runs, into one tamper-evident trail per session. With VERNOT Cloud it can refuse a call that could not be stamped.",
+  "keywords": ["pi-package", "pi-extension", "coding-agent", "audit-trail", "tamper-evident", "post-quantum", "ml-dsa", "ai-agents"],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/integrations.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-pi"
+  },
+  "bugs": { "url": "https://github.com/cipherandrowhq/vernot-protocol/issues" },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "pi": { "extensions": ["./dist/index.js"] },
+  "files": ["dist", "README.md", "LICENSE", "NOTICE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node ../build-kit.mjs .",
+    "prepack": "node ../build-kit.mjs ."
+  },
+  "dependencies": { "@vernotprotocol/sdk": "^0.7.2" },
+  "devDependencies": { "vitest": "5.1.2" },
+  "publishConfig": { "access": "public" }
+}

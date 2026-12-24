@@ -1,0 +1,40 @@
+identity:
+  author: cipherandrow
+  name: vernot
+  label:
+    en_US: VERNOT
+  description:
+    en_US: Tamper-evident records of the tool calls in your agents and workflows.
+  icon: icon.svg
+  tags:
+    - utilities
+credentials_for_provider:
+  agent_key:
+    type: secret-input
+    required: true
+    label:
+      en_US: Agent key
+    placeholder:
+      en_US: '{"vernot_identity":1,"alg":"ML-DSA-44",...}'
+    help:
+      en_US: The text of a VERNOT identity file. The README shows how to make one.
+    url: https://vernot.dev/quickstarts.html
+  api_key:
+    type: secret-input
+    required: false
+    label:
+      en_US: VERNOT Cloud API key (optional)
+    help:
+      en_US: Adds a receipt to each record. Leave empty to sign only.
+    url: https://cipherandrow.com
+  api_url:
+    type: text-input
+    required: false
+    default: https://api.vernot.dev
+    label:
+      en_US: API URL
+tools:
+  - tools/sign_tool_call.yaml
+extra:
+  python:
+    source: provider/vernot.py

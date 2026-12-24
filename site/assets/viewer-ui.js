@@ -266,6 +266,7 @@
   }
 
   form.addEventListener("submit", e => { e.preventDefault(); run(); });
+  $("vw-go").disabled = false;
   input.addEventListener("input", () => { fromSample = false; if (!err.hidden) clearError(); });
   input.addEventListener("paste", () => setTimeout(() => run(undefined, { focus: false, source: "paste" }), 0));
 

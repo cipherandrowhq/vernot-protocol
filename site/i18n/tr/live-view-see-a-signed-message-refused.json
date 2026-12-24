@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: sahte bir mesajın kendi sektörünüzde reddedilişini izleyin",
-  "seoTitle": "İmzalı yapay zekâ ajanı mesajlarının canlı kontrolünü görün: sahte, düzenlenmiş ve tekrar oynatılmış mesajlar reddedilir",
-  "description": "VERNOT Cloud panelindeki Live view, imzalı bir mesajı sektörünüze uygun bir sahnede oynatır: robotik, nakliyat, finans, sigorta veya kripto. Sahtesini yapın, değiştirin ya da tekrar oynatın ve gerçek kontrollerin onu reddedişini izleyin.",
-  "summary": "Bir robot kol, bir bariyer, bir transfer, bir hasar dosyası ve bir cüzdan; her biri yalnızca gerçek ML-DSA kontrollerinden geçen bir mesajla hareket eder.",
-  "tldr": "<p>Live view, VERNOT Cloud panelinde bir sayfadır. Sektörünüzü seçin ve imzalı bir mesaj bir sahnede oynatılır: bir robot kol bir kutuyu taşır, bir yük taşıyıcıya serbest bırakılır, bir hazine transferi gerçekleşir, bir hasar dosyası ödendi diye damgalanır, token'lar bir soğuk kasadan çıkar. Sonra bozmayı deneyin: imzayı taklit edin, mesajı yolda değiştirin ya da bir öncekini tekrar oynatın. Her mesaj gerçekten ML-DSA-44 ile imzalanır ve tarayıcınızda gerçekten kontrol edilir; sahne yalnızca kontrollerin karar verdiğini gösterir.</p>",
-  "body": "\n<h2>Her sahnede dört düğme</h2>\n<ul>\n<li><b>İmzalı bir mesaj gönder.</b> Kontroller geçer ve sahne harekete geçer.</li>\n<li><b>İmzayı taklit et.</b> Reddedilir: imza eşleşmez.</li>\n<li><b>Yolda değiştir.</b> Reddedilir: değişen tek bir bayt imzayı bozar.</li>\n<li><b>Sonuncuyu tekrar oynat.</b> Reddedilir: alıcı o mesaj kimliğini görmüş.</li>\n</ul>\n\n<h2>Neden bu şekilde gösteriyoruz</h2>\n<p>\"Kuantum sonrası imzalı mesajlar\" soyuttur. Devri düzenlendiği için çıkmayan bir kamyon öyle değildir. Sahneler, bir güvenlik sorumlusu ile bir operasyon sorumlusu aynı şeyi izleyip ne olduğu konusunda anlaşabilsin diye kurulmuştur.</p>\n\n<h2>Nerede bulunur</h2>\n<p>Live view, 2027'nin ilk çeyreğinde açılan <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> panosundadır. Aynı denetimler bu sitede <a href=\"/verify.html\">doğrulayıcıda</a> çalışır. Her sektör için örnekler <a href=\"/industries.html\">Sektöre göre örnekler</a> sayfasındadır.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. ML-DSA-44 ile imzalar.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: değiştirilmiş bir mesajın kendi haritanızda reddedilişini izleyin",
+  "seoTitle": "İmzalı yapay zekâ ajanı mesajları canlı denetlenir: değiştirilen ve tekrarlananlar reddedilir",
+  "description": "VERNOT Cloud panelindeki Live view; ajanlarınızın, ağ geçitlerinizin ve makbuzlarınızın haritasıdır. Bir test çalıştırın: imzalı mesaj geçer, değiştirilmiş kopya ve tekrar reddedilir.",
+  "summary": "Kendi kurulumunuzun canlı haritası ve gerçek bir denetimin neyi kabul edip neyi reddettiğini gösteren bir test.",
+  "tldr": "<p>Live view, VERNOT Cloud panelinde bir sayfadır. Ajanlarınızı, ağ geçitlerinizi, iş ortaklarınızı ve makbuz günlüğünü tek bir harita olarak çizer ve yeni etkinliği gerçekleştikçe gösterir. \"Run a test\" düğmesine basın; bir mesaj gözünüzün önünde imzalanır, damgalanır ve denetlenir. Ardından değiştirilmiş bir kopya ve bir tekrar denenir, ikisi de reddedilir. İmzalar gerçek ML-DSA-44'tür ve denetimler herkese açık sitedekilerle aynıdır.</p>",
+  "body": "\n<h2>Test neyi gösterir</h2>\n<ul>\n<li><b>İmzalı bir mesaj geçer.</b> Karşı taraf mesajı kimin imzaladığını, hiçbir şeyin değişmediğini ve mesajın güncel olduğunu denetler.</li>\n<li><b>Değiştirilmiş kopya reddedilir.</b> \"Dock 6\" yolda \"dock 9\" olur. Değişen tek bir bayt imzayı bozar.</li>\n<li><b>Tekrar reddedilir.</b> Aynı geçerli mesaj yeniden gönderildiğinde zaten görülmüş sayılır.</li>\n<li><b>Makbuz denetlenebilir.</b> Son adım, dışarıdan birinin yapacağı gibi makbuzu günlükten geri alır.</li>\n</ul>\n\n<h2>Neden kendi haritanızda gösteriyoruz</h2>\n<p>\"Kuantum sonrası imzalı mesajlar\" soyuttur. Kendi ajanlarınız ve ağ geçitleriniz öyle değildir. Bir güvenlik sorumlusu ile bir operasyon sorumlusu aynı şeye bakıp ne olduğu konusunda anlaşabilir. Ne yaptığını ve orada neler kurabileceğinizi görmek için herhangi bir kutuya tıklayın.</p>\n\n<h2>Nerede bulunur</h2>\n<p>Live view, <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> panosundadır. Aynı denetimler bu sitede <a href=\"/verify.html\">doğrulayıcıda</a> çalışır. Her sektör için örnekler <a href=\"/industries.html\">Sektöre göre örnekler</a> sayfasındadır.</p>\n<p class=\"small\">VERNOT henüz 1.0'da değildir ve yalnızca iç incelemeden geçmiştir, dış denetim yoktur. ML-DSA-44 ile imzalar.</p>",
   "faq": [
     [
-      "Live view bir simülasyon mu?",
-      "Sahneler çizimlerdir; kriptografi gerçektir. Her mesaj ML-DSA-44 ile imzalanır ve tarayıcıda herkese açık sitedeki doğrulayıcıyla aynı doğrulayıcı tarafından kontrol edilir. İnceleyici (inspector) gerçek kontrol sonuçlarını listeler."
+      "Test bir simülasyon mu?",
+      "İmzalama, damga ve denetimler gerçektir. Test, tarayıcınızda oluşturulan tek kullanımlık bir anahtar kullanır ve sonunda onu devre dışı bırakır. Bir adım, örnek olarak etiketlenmiştir: bir insanı bekleyen çağrı. Bu yalnızca ajan denetimlerinin çalıştığı bir ağ geçidinde olur."
     ],
     [
-      "Orada kendi ajanımın mesajlarını kontrol edebilir miyim?",
-      "Evet. Ajanınızın imzaladığı bir mesajı kontrol kutusuna yapıştırın; aynı kontrollerden geçer."
+      "Testin bir maliyeti var mı?",
+      "Her test aylık hakkınızdan bir makbuz kullanır. Sandbox'ta makbuzlar ücretsizdir. Bir hesap saatte 5 test çalıştırabilir."
     ],
     [
-      "Hangi sektörlerin sahneleri var?",
-      "Robotik, nakliyat, finans, sigorta ve kripto; ayrıca diğer ajanlar için sade bir kabul edildi ya da reddedildi tepsisi."
+      "Kendi ajanımın mesajlarını denetleyebilir miyim?",
+      "Evet. Bir mesajı bu sitedeki herkese açık doğrulayıcıya yapıştırın. Aynı denetimleri tarayıcınızda çalıştırır."
     ]
   ]
 }

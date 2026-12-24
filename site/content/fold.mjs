@@ -5,12 +5,8 @@
 // wants; on wider screens its summary is hidden and not a control. Links into it open it.
 export const fold = (label, html, cls = "") => `<details class="fold${cls ? " " + cls : ""}" data-fold open><summary>${label}</summary>\n${html}\n</details>`;
 
-// dotMatrix(): a phone-only yes / partly / no grid (hidden at 901px and up, where the full table
-// shows). Decorative: aria-hidden, because the full table next to it carries the same facts.
-// heads: column labels. rows: [name, [level...], highlight?] with level yes | part | no | unk.
-const MARK = { yes: "✓", part: "<i></i>", no: "–", unk: "?" };
-export const dotMatrix = (heads, rows, { vertical = false } = {}) => `<div class="dotm${vertical ? " dotm-v" : ""}" style="--dotm-cols:${heads.length}" aria-hidden="true"><span></span>${heads.map(h => `<span class="dotm-h"><span>${h}</span></span>`).join("")}
-${rows.map(([name, levels, hl]) => `<b${hl ? ' class="hl"' : ""}>${name}</b>${levels.map(k => `<span class="dotm-${k}${hl ? " hl" : ""}">${MARK[k]}</span>`).join("")}`).join("\n")}</div>`;
+// readMore(): the home page's "Read more". Closed at every width; `about` says what opens, for screen readers.
+export const readMore = (about, html) => `<details class="fold" data-fold data-shut><summary>Read more<span class="sr">: ${about}</span></summary>\n${html}\n</details>`;
 
 // phoneFolds(): markup-only folds applied at render time to English AND translated pages, using
 // only text the page already has, so translations need no new strings and keep their fingerprint.

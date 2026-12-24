@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: priviți cum un mesaj falsificat este refuzat în propria dumneavoastră industrie",
-  "seoTitle": "Vedeți verificarea în direct a mesajelor semnate ale agenților AI: mesaje falsificate, modificate și retrimise, refuzate",
-  "description": "Live view din panoul VERNOT Cloud redă un mesaj semnat într-o scenă pentru industria dumneavoastră: robotică, transport de marfă, finanțe, asigurări sau cripto. Falsificați-l, modificați-l sau retrimiteți-l și urmăriți cum îl refuză verificările reale.",
-  "summary": "Un braț robotic, o barieră, un transfer, o daună și un portofel, fiecare mișcându-se doar la un mesaj care trece verificările reale ML-DSA.",
-  "tldr": "<p>Live view este o pagină din panoul VERNOT Cloud. Alegeți industria și un mesaj semnat se desfășoară într-o scenă: un braț robotic mută o ladă, o încărcătură este eliberată către transportator, un transfer de trezorerie se efectuează, o daună este ștampilată ca plătită, token-uri ies dintr-un seif rece. Apoi încercați să-l stricați: falsificați semnătura, schimbați mesajul pe drum sau retrimiteți-l pe ultimul. Fiecare mesaj este într-adevăr semnat cu ML-DSA-44 și într-adevăr verificat în browserul dumneavoastră, iar scena arată doar ce au hotărât verificările.</p>",
-  "body": "\n<h2>Patru butoane în fiecare scenă</h2>\n<ul>\n<li><b>Trimiteți un mesaj semnat.</b> Verificările trec și scena acționează.</li>\n<li><b>Falsificați semnătura.</b> Refuzat: semnătura nu se potrivește.</li>\n<li><b>Schimbați-l pe drum.</b> Refuzat: un singur octet schimbat strică semnătura.</li>\n<li><b>Retrimiteți ultimul mesaj.</b> Refuzat: receptorul a mai văzut acel id de mesaj.</li>\n</ul>\n\n<h2>De ce îl arătăm așa</h2>\n<p>„Mesaje semnate post-cuantic” sună abstract. Un camion care nu pleacă pentru că predarea lui a fost editată nu este abstract. Scenele sunt făcute astfel încât un responsabil de securitate și un responsabil de operațiuni să poată privi același lucru și să cadă de acord asupra a ce s-a întâmplat.</p>\n\n<h2>Unde îl găsiți</h2>\n<p>Live view se află în panoul <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). Aceleași verificări rulează pe acest site în <a href=\"/verify.html\">verificator</a>. Exemple pentru fiecare industrie găsiți la <a href=\"/industries.html\">Exemple pe industrii</a>.</p>\n<p class=\"small\">VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: priviți cum un mesaj modificat este refuzat pe propria hartă",
+  "seoTitle": "Mesaje semnate ale agenților AI verificate în direct: cele modificate și repetate sunt refuzate",
+  "description": "Live view, din panoul VERNOT Cloud, este o hartă a agenților, gateway-urilor și chitanțelor dumneavoastră. Rulați un test: un mesaj semnat trece, o copie modificată și o repetare sunt refuzate.",
+  "summary": "O hartă în direct a propriei configurații și un test care arată ce acceptă și ce refuză o verificare reală.",
+  "tldr": "<p>Live view este o pagină din panoul VERNOT Cloud. Desenează agenții, gateway-urile, partenerii și jurnalul de chitanțe pe o singură hartă și arată activitatea nouă pe măsură ce apare. Apăsați „Run a test” și un mesaj este semnat, ștampilat și verificat sub ochii dumneavoastră. Apoi se încearcă o copie modificată și o repetare, iar ambele sunt refuzate. Semnăturile sunt ML-DSA-44 reale, iar verificările sunt aceleași ca pe site-ul public.</p>",
+  "body": "\n<h2>Ce arată testul</h2>\n<ul>\n<li><b>Un mesaj semnat trece.</b> Cealaltă parte verifică cine l-a semnat, că nimic nu s-a schimbat și că este recent.</li>\n<li><b>O copie modificată este refuzată.</b> „Dock 6” devine „dock 9” pe drum. Un singur octet modificat strică semnătura.</li>\n<li><b>O repetare este refuzată.</b> Același mesaj valid, trimis din nou, contează ca deja văzut.</li>\n<li><b>Chitanța poate fi verificată.</b> Ultimul pas o aduce înapoi din jurnal, așa cum ar face cineva din afară.</li>\n</ul>\n\n<h2>De ce pe propria hartă</h2>\n<p>„Mesaje semnate post-cuantic” sună abstract. Propriii agenți și propriile gateway-uri nu sunt. Un responsabil de securitate și unul de operațiuni pot privi același lucru și pot cădea de acord asupra a ceea ce s-a întâmplat. Faceți clic pe orice casetă ca să vedeți ce face și ce puteți configura acolo.</p>\n\n<h2>Unde îl găsiți</h2>\n<p>Live view se află în panoul <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). Aceleași verificări rulează pe acest site în <a href=\"/verify.html\">verificator</a>. Exemple pentru fiecare industrie găsiți la <a href=\"/industries.html\">Exemple pe industrii</a>.</p>\n<p class=\"small\">VERNOT nu a ajuns încă la versiunea 1.0 și a trecut doar prin revizuiri interne, fără audit extern. Semnează cu ML-DSA-44.</p>",
   "faq": [
     [
-      "Este Live view o simulare?",
-      "Scenele sunt ilustrații; criptografia este reală. Fiecare mesaj este semnat cu ML-DSA-44 și verificat în browser de același verificator ca pe site-ul public. Inspectorul listează rezultatele reale ale verificărilor."
+      "Este testul o simulare?",
+      "Semnarea, ștampila și verificările sunt reale. Testul folosește o cheie de unică folosință creată în browserul dumneavoastră și o retrage la final. Un pas este un exemplu marcat ca atare: un apel care așteaptă o persoană, lucru care se întâmplă doar într-un gateway în care rulează controalele pentru agenți."
     ],
     [
-      "Pot verifica acolo mesajele propriului agent?",
-      "Da. Lipiți în caseta de verificare un mesaj semnat de agentul dumneavoastră și el trece prin aceleași verificări."
+      "Costă ceva un test?",
+      "Fiecare test folosește o chitanță din cota lunară. Într-un sandbox, chitanțele sunt gratuite. Un cont poate rula 5 teste pe oră."
     ],
     [
-      "Pentru ce industrii există scene?",
-      "Robotică, transport de marfă, finanțe, asigurări și cripto, plus o tavă simplă de acceptat sau refuzat pentru oricare alți agenți."
+      "Pot verifica mesajele propriului agent?",
+      "Da. Lipiți un mesaj în verificatorul public de pe acest site. Rulează aceleași verificări în browserul dumneavoastră."
     ]
   ]
 }

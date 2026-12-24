@@ -3,7 +3,7 @@
 **Problem:** a robot or vehicle does something unexpected and nobody can show which sensor data and decision led to it, or that the recording was not changed.
 **What this does:** a hash-chained, ML-DSA-44 signed log of every sensor chunk and decision, written as the robot runs, optionally wrapping an MCAP writer.
 
-Status: SDK 0.6.0 (`vernot-evidence`). Simulation only (Webots and a simulated quadcopter); the ROS 2 attach helper is tested with a stand-in node. Not run on a real robot or vehicle.
+Status: `vernot-evidence` 0.1.0 on PyPI. Simulation only (Webots and a simulated quadcopter); the ROS 2 attach helper is tested with a stand-in node. Not run on a real robot or vehicle.
 
 ```python
 from vernot import Vernot, create_identity, public_record

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>VERNOT</title><link rel="stylesheet" href="style.css"></head>
+<body class="popup">
+<header><img src="icon-48.png" alt="" width="22" height="22"><b>VERNOT</b><button class="link" data-records>Saved pages</button></header>
+<main>
+  <section id="ready" data-view hidden>
+    <h1 id="title"></h1>
+    <p class="soft" id="host"></p>
+    <fieldset class="pick">
+      <legend class="sr">What to sign</legend>
+      <label><input type="radio" name="what" id="whole"><span>Whole page</span></label>
+      <label><input type="radio" name="what" id="sel"><span>Selected text</span></label>
+    </fieldset>
+    <pre id="preview" tabindex="0" aria-label="Text to sign"></pre>
+    <p class="soft row"><span id="count"></span><span>Stays on this computer</span></p>
+    <button class="main" id="sign">Sign and save</button>
+    <p id="error" role="alert"></p>
+  </section>
+  <section id="done" data-view hidden role="status">
+    <svg class="tick" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6.5 6.5L33.5 18"/></svg>
+    <h1>Signed and saved</h1>
+    <p class="soft" id="when"></p>
+    <p>If one word of this copy changes, the check fails.</p>
+    <button class="main" id="download">Download the file</button>
+  </section>
+  <section id="blocked" data-view hidden>
+    <h1>Nothing to sign here</h1>
+    <p>Open an AI chat or any web page, then click VERNOT again. Browser settings and the Chrome Web Store can't be read.</p>
+    <button class="main" data-records>See saved pages</button>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

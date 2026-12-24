@@ -2,7 +2,7 @@
 // The hero V is 9 logo blocks, each a 4x4 cluster of cells on a 20x20 grid. Every cell is one byte of a real
 // message signed in this tab with VernotChecker (checker.js, ML-DSA-44); its shade is the byte's value.
 // "Change one character" edits the signed copy the way an attacker would and checks it again: refused.
-// Also: the byte ruler under the hero, and the "unsigned since you opened this page" counter.
+// Also: the byte ruler under the hero.
 (() => {
   const C = window.VernotChecker, root = document.querySelector("[data-bkv]");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -90,20 +90,6 @@
   } else if (root) {
     root.dataset.state = "bad";
     const o = root.querySelector("[data-out]"); if (o) o.textContent = "The signing code did not load.";
-  }
-
-  // Long tables on the home start closed at every width; the headline and the open/close control stay.
-  // (Open in the HTML, so readers without JavaScript still see them.)
-  document.querySelectorAll(".bk-levels details.fold,.bk-grow details.fold").forEach(d => { d.dataset.shut = ""; d.open = false; });
-
-  // The reader picks a rate; the page counts from when it opened.
-  const cnt = document.querySelector("[data-count]");
-  if (cnt) {
-    const t0 = performance.now(); let rate = 100000;
-    const btns = document.querySelectorAll("[data-r]");
-    btns.forEach(b => b.addEventListener("click", () => { rate = +b.dataset.r; btns.forEach(x => x.setAttribute("aria-pressed", String(x === b))); tick(); }));
-    const tick = () => { cnt.textContent = fmt(Math.floor((performance.now() - t0) / 1000 * rate / 86400)); };
-    tick(); setInterval(tick, reduce.matches ? 1000 : 100);
   }
 
   // Block towers grow in when they reach the screen.

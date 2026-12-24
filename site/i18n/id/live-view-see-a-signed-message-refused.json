@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: saksikan pesan palsu ditolak langsung di industri Anda sendiri",
-  "seoTitle": "Lihat pemeriksaan pesan agen AI bertanda tangan secara langsung: pesan palsu, diedit, dan di-replay ditolak",
-  "description": "Live view di dasbor VERNOT Cloud memainkan pesan bertanda tangan dalam adegan untuk industri Anda: robotika, angkutan barang, keuangan, asuransi, atau kripto. Palsukan, ubah, atau replay, dan saksikan pemeriksaan sungguhan menolaknya.",
-  "summary": "Lengan robot, gerbang, transfer, klaim, dan dompet, masing-masing hanya bergerak pada pesan yang lolos pemeriksaan ML-DSA sungguhan.",
-  "tldr": "<p>Live view adalah halaman di dasbor VERNOT Cloud. Pilih industri Anda dan pesan bertanda tangan dimainkan dalam sebuah adegan: lengan robot memindahkan tote, muatan dilepas ke pengangkut, transfer kas berjalan, klaim dicap lunas, token keluar dari vault dingin. Lalu coba rusak: palsukan tanda tangan, ubah pesan di tengah jalan, atau replay pesan terakhir. Setiap pesan benar-benar ditandatangani dengan ML-DSA-44 dan benar-benar diperiksa di browser Anda, dan adegan hanya menampilkan apa yang diputuskan oleh pemeriksaan itu.</p>",
-  "body": "\n<h2>Empat tombol di setiap adegan</h2>\n<ul>\n<li><b>Kirim pesan bertanda tangan.</b> Pemeriksaan lolos dan adegan bergerak.</li>\n<li><b>Palsukan tanda tangan.</b> Ditolak: tanda tangan tidak cocok.</li>\n<li><b>Ubah di tengah jalan.</b> Ditolak: satu byte yang berubah merusak tanda tangan.</li>\n<li><b>Replay pesan terakhir.</b> Ditolak: penerima sudah pernah melihat id pesan itu.</li>\n</ul>\n\n<h2>Mengapa ditampilkan seperti ini</h2>\n<p>\"Pesan bertanda tangan pasca-kuantum\" itu abstrak. Truk yang tidak berangkat karena serah terimanya diedit tidaklah abstrak. Adegan-adegan ini dibuat agar pemimpin keamanan dan pemimpin operasional dapat menyaksikan hal yang sama dan sepakat tentang apa yang terjadi.</p>\n\n<h2>Di mana menemukannya</h2>\n<p>Live view ada di dasbor <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Pemeriksaan yang sama berjalan di situs ini dalam <a href=\"/verify.html\">pemeriksa</a> sejak sekarang. Contoh untuk setiap industri ada di <a href=\"/industries.html\">Contoh per industri</a>.</p>\n<p class=\"small\">VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. VERNOT menandatangani dengan ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: saksikan pesan yang diubah ditolak di peta Anda sendiri",
+  "seoTitle": "Pesan agen AI bertanda tangan diperiksa langsung: yang diubah dan yang diulang ditolak",
+  "description": "Live view di dasbor VERNOT Cloud adalah peta agen, gateway, dan tanda terima Anda. Jalankan pengujian: pesan bertanda tangan lolos, salinan yang diubah dan pengulangan ditolak.",
+  "summary": "Peta langsung dari penyiapan Anda sendiri, dan pengujian yang menunjukkan apa yang diterima dan ditolak oleh pemeriksaan nyata.",
+  "tldr": "<p>Live view adalah halaman di dasbor VERNOT Cloud. Halaman ini menggambarkan agen, gateway, mitra, dan log tanda terima Anda sebagai satu peta dan menampilkan aktivitas baru saat terjadi. Tekan \"Run a test\", lalu satu pesan ditandatangani, dicap, dan diperiksa di depan mata Anda. Setelah itu salinan yang diubah dan pengulangan dicoba, dan keduanya ditolak. Tanda tangannya adalah ML-DSA-44 asli, dan pemeriksaannya sama dengan yang ada di situs publik.</p>",
+  "body": "\n<h2>Apa yang ditunjukkan pengujian ini</h2>\n<ul>\n<li><b>Pesan bertanda tangan lolos.</b> Pihak lain memeriksa siapa yang menandatanganinya, bahwa tidak ada yang berubah, dan bahwa pesan itu masih baru.</li>\n<li><b>Salinan yang diubah ditolak.</b> \"Dock 6\" menjadi \"dock 9\" di tengah jalan. Satu byte yang berubah merusak tanda tangan.</li>\n<li><b>Pengulangan ditolak.</b> Pesan sah yang sama, jika dikirim lagi, dianggap sudah pernah dilihat.</li>\n<li><b>Tanda terimanya dapat diperiksa.</b> Langkah terakhir mengambilnya kembali dari log, seperti yang akan dilakukan orang luar.</li>\n</ul>\n\n<h2>Mengapa ditampilkan di peta Anda sendiri</h2>\n<p>\"Pesan bertanda tangan pasca-kuantum\" itu abstrak. Agen dan gateway Anda sendiri tidak. Penanggung jawab keamanan dan penanggung jawab operasional dapat melihat hal yang sama dan sepakat tentang apa yang terjadi. Klik kotak mana pun untuk melihat fungsinya dan apa yang bisa Anda siapkan di sana.</p>\n\n<h2>Di mana menemukannya</h2>\n<p>Live view ada di dasbor <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Pemeriksaan yang sama berjalan di situs ini dalam <a href=\"/verify.html\">pemeriksa</a>. Contoh untuk setiap industri ada di <a href=\"/industries.html\">Contoh per industri</a>.</p>\n<p class=\"small\">VERNOT belum mencapai versi 1.0 dan baru melalui tinjauan internal, belum ada audit dari pihak luar. VERNOT menandatangani dengan ML-DSA-44.</p>",
   "faq": [
     [
-      "Apakah Live view sebuah simulasi?",
-      "Adegannya adalah ilustrasi; kriptografinya nyata. Setiap pesan ditandatangani dengan ML-DSA-44 dan diperiksa di browser oleh pemeriksa yang sama dengan situs publik. Inspektur menampilkan hasil pemeriksaan yang sebenarnya."
+      "Apakah pengujian ini simulasi?",
+      "Penandatanganan, cap, dan pemeriksaannya nyata. Pengujian ini memakai kunci sekali pakai yang dibuat di browser Anda dan menonaktifkannya di akhir. Satu langkah adalah contoh yang diberi label: panggilan yang menunggu keputusan orang, yang hanya terjadi di gateway yang menjalankan kontrol agen."
     ],
     [
-      "Bisakah saya memeriksa pesan agen saya sendiri di sana?",
-      "Bisa. Tempelkan pesan yang ditandatangani agen Anda ke kotak pemeriksaan dan pesan itu akan melewati pemeriksaan yang sama."
+      "Apakah pengujian memerlukan biaya?",
+      "Setiap pengujian memakai satu tanda terima dari jatah bulanan Anda. Di sandbox, tanda terima gratis. Satu akun dapat menjalankan 5 pengujian per jam."
     ],
     [
-      "Industri apa saja yang memiliki adegan?",
-      "Robotika, angkutan barang, keuangan, asuransi, dan kripto, ditambah baki diterima atau ditolak yang polos untuk agen lainnya."
+      "Bisakah saya memeriksa pesan agen saya sendiri?",
+      "Bisa. Tempelkan pesan ke pemeriksa publik di situs ini. Pemeriksaan yang sama dijalankan di browser Anda."
     ]
   ]
 }

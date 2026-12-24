@@ -17,6 +17,8 @@ export { vernotGeminiTool, runGeminiFunctionCalls, flushGeminiReceiptSpans, GEMI
 export type { GeminiFunctionCallLike, GeminiFunctionResponsePart, GeminiCallableToolLike, GeminiFunction, GeminiFunctionsTool, GeminiTraceOptions } from "./wrap/gemini";
 export { vernotMastraTools, flushMastraReceiptSpans, MASTRA_AGENT_META_KEY, MASTRA_RUN_META_KEY } from "./wrap/mastra";
 export type { MastraToolLike, MastraSpanLike, MastraTraceOptions } from "./wrap/mastra";
+export { vernotKaibanTools } from "./wrap/kaiban";
+export type { KaibanToolLike } from "./wrap/kaiban";
 export { vernotTools } from "./wrap/vercelAi";
 export { vernotModel, type VernotModelOptions } from "./wrap/vercelAiModel";
 export { vernotClaudeTools, runClaudeToolUse, flushClaudeReceiptSpans, TOOL_USE_ID_META_KEY, CLAUDE_SESSION_META_KEY } from "./wrap/anthropic";

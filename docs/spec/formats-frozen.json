@@ -16,6 +16,10 @@
     "NQ7": 24,
     "S": 16
   },
+  "batch_stream_version_bytes": {
+    "NB": 20,
+    "NS": 21
+  },
   "reserved_version_bytes": {
     "NQ8_SLH_DSA_SHAKE_128s": 25,
     "NQ9_SLH_DSA_SHAKE_192f": 26,
@@ -28,7 +32,70 @@
     "HYBRID_XWING_V4_PREHASH": 4,
     "HYBRID_XWING_V5_COMPOSITE": 5
   },
+  "reserved_bqe_suites": {
+    "CNSA_2_0_MLKEM1024_MLDSA87": 6
+  },
   "codebook_version": 1,
+  "stability": {
+    "note": "Decided 24 Dec 2026 for 1.0 (spec 18.4), binding once 1.0 is published. stable: never withdrawn. experimental: bytes never redefined, may be withdrawn by a later version. archive: verify only, by policy. outside: not in the spec.",
+    "version_bytes": {
+      "BQE": "stable",
+      "N": "stable",
+      "NQ2": "stable",
+      "NQ3": "experimental",
+      "NQ4": "experimental",
+      "NQ5": "experimental",
+      "NQ6": "experimental",
+      "NQ7": "experimental",
+      "NQ": "archive",
+      "B": "outside",
+      "B3": "outside",
+      "BC": "outside",
+      "S": "outside",
+      "NB": "experimental",
+      "NS": "experimental"
+    },
+    "bqe_suites": {
+      "HYBRID_XWING_V3": "stable",
+      "HYBRID_XWING_V4_PREHASH": "experimental",
+      "HYBRID_XWING_V5_COMPOSITE": "experimental",
+      "HYBRID_XWING": "archive",
+      "LEGACY_MLKEM768": "archive"
+    },
+    "contexts": {
+      "vernot-anchor-v1": "experimental",
+      "vernot-approval-v1": "experimental",
+      "vernot-attest-batch-v1": "experimental",
+      "vernot-attest-v1": "experimental",
+      "vernot-bqe-v2": "archive",
+      "vernot-bqe-v3": "stable",
+      "vernot-bqe-v4": "experimental",
+      "vernot-bqe-v5": "experimental",
+      "vernot-checkpoint-v1": "experimental",
+      "vernot-custody-log-v1": "experimental",
+      "vernot-custody-v1": "experimental",
+      "vernot-digest-v2": "experimental",
+      "vernot-grant-revocation-v1": "experimental",
+      "vernot-grant-status-v1": "experimental",
+      "vernot-grant-usage-v1": "experimental",
+      "vernot-grant-v1": "experimental",
+      "vernot-nb-v1": "experimental",
+      "vernot-nq-v10": "experimental",
+      "vernot-nq-v2": "stable",
+      "vernot-nq-v3": "experimental",
+      "vernot-nq-v4": "experimental",
+      "vernot-nq-v5": "experimental",
+      "vernot-nq-v6": "experimental",
+      "vernot-nq-v7": "experimental",
+      "vernot-nq-v8": "experimental",
+      "vernot-nq-v9": "experimental",
+      "vernot-ns-v1": "experimental",
+      "vernot-register-v1": "stable",
+      "vernot-registry-v1": "stable",
+      "vernot-sj-v1": "experimental",
+      "vernot-xwing-pop-v1": "stable"
+    }
+  },
   "signing_contexts": [
     "vernot-anchor-v1",
     "vernot-approval-v1",
@@ -54,6 +121,12 @@
     "vernot-sj-v1"
   ],
   "vectors_sha256": {
+    "conformance/vectors/checkpoint-verify.json": "b5504fe272511199b1fefdad0074ffb1dc0577771a9d3866791151411109018d",
+    "conformance/vectors/merkle-consistency.json": "51e7d3b5eff4a5525b225c4b208651b865f8427ffd5456273be9d92fb5fe60e4",
+    "conformance/vectors/merkle-inclusion.json": "2419d36b11cb434ce2c501607fd677f5faf7001c8edb408827c46385550ba289",
+    "conformance/vectors/receipt_header-parse.json": "6b36cf19217e0e3ccb04010bdc9c5cdb4f323d8348e82fdd0f39778e19b2431a",
+    "conformance/vectors/trail-verify.json": "b038f69cfa23053317fe507f3ec918c3684e4f187f4cc3936d4123e37b907f84",
+    "conformance/vectors/verify.json": "51940a496d41ce531dc65e8a72c4c2774ddb32a3474cce89b98e3aaa0fab2ef0",
     "test-vectors/anchor/rekor.json": "0cf4ddef49965579f4cfe70c0f0db2edf78c80524b3c3a63c124193d77b8a398",
     "test-vectors/anchor/vectors.json": "56dea5b83b414a4f34f60f46cbebced91ef5be96e4726bf61d2161cf87c9a66d",
     "test-vectors/ap2-v0.2-doc-mandates.json": "f6c2afd1a19ff308d2852ae02cfc62a00f8974c5e5338d1cdf2db984b1267558",
@@ -70,13 +143,8 @@
     "test-vectors/vernot-prehash.json": "1885160f166831420861b1482f4b1516f231e09fb4d553a4b89650fdc2bddf28",
     "test-vectors/vernot-provenance.json": "6a09f98adee541205962b119970270daed9cf53596a7b63543383e6d21c1cb9e",
     "test-vectors/vernot-sj-nq4.json": "c4df3eee43f917fe2dafb6fbb4a9f68c6585f76f39baffa709b338ed18968fab",
-    "test-vectors/xwing-kem-11.json": "047a39a27aaa3403af006c777264cef2fcfeb1a2e051bbbc61861c46388342b4",
-    "conformance/vectors/checkpoint-verify.json": "b5504fe272511199b1fefdad0074ffb1dc0577771a9d3866791151411109018d",
-    "conformance/vectors/merkle-consistency.json": "51e7d3b5eff4a5525b225c4b208651b865f8427ffd5456273be9d92fb5fe60e4",
-    "conformance/vectors/merkle-inclusion.json": "2419d36b11cb434ce2c501607fd677f5faf7001c8edb408827c46385550ba289",
-    "conformance/vectors/receipt_header-parse.json": "6b36cf19217e0e3ccb04010bdc9c5cdb4f323d8348e82fdd0f39778e19b2431a",
-    "conformance/vectors/trail-verify.json": "b038f69cfa23053317fe507f3ec918c3684e4f187f4cc3936d4123e37b907f84",
-    "conformance/vectors/verify.json": "51940a496d41ce531dc65e8a72c4c2774ddb32a3474cce89b98e3aaa0fab2ef0"
+    "test-vectors/vernot-v1.json": "910cd6fbd70a57a2eb979f77bdd5549819667ef22a5fa5131ce410638b892999",
+    "test-vectors/xwing-kem-11.json": "047a39a27aaa3403af006c777264cef2fcfeb1a2e051bbbc61861c46388342b4"
   },
   "planned_contexts": [
     "vernot-digest-v2",

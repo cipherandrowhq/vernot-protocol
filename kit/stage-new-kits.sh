@@ -15,8 +15,8 @@ npm ci
 npm run build:npm
 npm run smoke:kits
 # The voice kit depends on the Twilio kit, so Twilio goes first.
-for kit in twilio voice email chat browser; do
-  dir="kit/vernot-$kit" name="@vernotprotocol/$kit"
+for kit in twilio voice email chat browser pi actions n8n flowise activepieces; do
+  dir="kit/vernot-$kit" name="$(node -p "require('./kit/vernot-$kit/package.json').name")"
   if [ -n "$(npm view "$name" name 2>/dev/null)" ]; then echo "$name is already on npm; skipping"; continue; fi
   if [ "$mode" = "--stage" ]; then (cd "$dir" && npm stage publish --access public); else (cd "$dir" && npm publish --dry-run --access public); fi
 done

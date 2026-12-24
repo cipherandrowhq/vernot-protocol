@@ -54,3 +54,38 @@ def test_required_stamping_stops_the_tool():
     with pytest.raises(Exception, match="stamp_failed"):
         act(1)
     assert ran == []
+
+
+def test_the_tools_own_error_wins_over_a_failed_recording():
+    import asyncio
+
+    from _framework_helpers import required_once
+
+    def boom():
+        raise KeyError("mine")
+
+    async def slow():
+        await asyncio.sleep(9)
+
+    async def cancel():
+        t = asyncio.ensure_future(signed_tool(slow, trail=required_once())())
+        await asyncio.sleep(0.05)
+        t.cancel()
+        await asyncio.gather(t, return_exceptions=True)
+        return t.cancelled()
+    with pytest.raises(KeyError, match="mine"):
+        signed_tool(boom, trail=required_once())()
+    assert asyncio.run(cancel())
+
+
+def test_an_error_with_no_text_reaches_the_caller():
+    class Odd(Exception):
+        def __str__(self):
+            raise KeyError("no text")
+
+    def boom():
+        raise Odd
+    trail = Trail(json_v())
+    with pytest.raises(Odd):
+        signed_tool(boom, trail=trail)()
+    assert_ok(trail.records)

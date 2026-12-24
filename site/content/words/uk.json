@@ -27,7 +27,7 @@
  "Jane approves": "Jane схвалює",
  "Jane refuses": "Jane відхиляє",
  "Nobody asked": "Ніхто не питав",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "Відкритий SDK працює в цій вкладці з прикладами ключів. Нічого не надсилається. Щоб затримати виклик до виконання, скасувати запис або зупинити агента, додайте Agent Controls, платне доповнення, до <a href=\"/gateway.html\">шлюзу</a>.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "Відкритий SDK працює в цій вкладці з прикладами ключів. Нічого не надсилається. Щоб затримати виклик до виконання або зупинити агента, додайте Agent Controls до <a href=\"/gateway.html\">шлюзу</a>. Вони входять у кожен тариф VERNOT Cloud, 3 захищені агенти на місяць безкоштовно.",
  "How delegation works": "Як працює делегування",
  "Signed handoff chains": "Підписані ланцюги передач",
  "Everything VERNOT does": "Усе, що вміє VERNOT"

@@ -76,31 +76,31 @@ ${LIMITS}`,
 },
 {
   slug: "live-view-see-a-signed-message-refused",
-  title: "Live view: watch a forged message get refused in your own industry",
-  seoTitle: "See signed AI agent messages checked live: forged, edited and replayed messages refused",
-  description: "Live view in the VERNOT Cloud dashboard plays a signed message out in a scene for your industry: robotics, freight, finance, insurance or crypto. Forge it, change it or replay it, and watch the real checks refuse it.",
-  summary: "A robot arm, a gate, a transfer, a claim and a wallet, each moving only on a message that passes real ML-DSA checks.",
+  title: "Live view: watch a changed message get refused on your own map",
+  seoTitle: "Signed AI agent messages checked live: changed and repeated ones refused",
+  description: "Live view in the VERNOT Cloud dashboard is a map of your agents, gateways and receipts. Run a test: a signed message passes, a changed copy and a repeat are refused.",
+  summary: "A live map of your own setup, and a test that shows what a real check accepts and what it refuses.",
   date: d,
-  tldr: `<p>Live view is a page in the VERNOT Cloud dashboard. Pick your industry and a signed message plays out in a scene: a robot arm moves a tote, a load is released to the carrier, a treasury transfer goes through, a claim is stamped paid, tokens leave a cold vault. Then try to break it: forge the signature, change the message in transit or replay the last one. Every message is really signed with ML-DSA-44 and really checked in your browser, and the scene only shows what the checks decided.</p>`,
+  tldr: `<p>Live view is a page in the VERNOT Cloud dashboard. It draws your agents, gateways, partners and receipt log as one map and shows new activity as it happens. Press Run a test, and one message is signed, stamped and checked while you watch. Then a changed copy and a repeat are tried, and both are refused. The signatures are real ML-DSA-44, and the checks are the same as on the public site.</p>`,
   faq: [
-    ["Is Live view a simulation?", "The scenes are illustrations; the cryptography is real. Each message is signed with ML-DSA-44 and checked in the browser by the same checker as the public site. The inspector lists the actual check results."],
-    ["Can I check my own agent's messages there?", "Yes. Paste a message your agent signed into the check box and it runs through the same checks."],
-    ["Which industries have scenes?", "Robotics, freight, finance, insurance and crypto, plus a plain accepted or refused tray for any other agents."],
+    ["Is the test a simulation?", "The signing, the stamp and the checks are real. The test uses a throwaway key made in your browser and retires it at the end. One step is a labelled sample: a call waiting for a person, which only happens in a gateway that runs agent controls."],
+    ["Does a test cost anything?", "Each test uses one receipt from your monthly allowance. In a sandbox, receipts are free. An account can run 5 tests an hour."],
+    ["Can I check my own agent's messages?", "Yes. Paste a message into the public checker on this site. It runs the same checks in your browser."],
   ],
   body: `
-<h2>Four buttons in each scene</h2>
+<h2>What the test shows</h2>
 <ul>
-<li><b>Send a signed message.</b> The checks pass and the scene acts.</li>
-<li><b>Forge the signature.</b> Refused: the signature does not match.</li>
-<li><b>Change it in transit.</b> Refused: one changed byte breaks the signature.</li>
-<li><b>Replay the last one.</b> Refused: the receiver has seen that message id.</li>
+<li><b>A signed message goes through.</b> The other side checks who signed it, that nothing changed and that it is fresh.</li>
+<li><b>A changed copy is refused.</b> "Dock 6" becomes "dock 9" on the way. One changed byte breaks the signature.</li>
+<li><b>A repeat is refused.</b> The same good message sent again counts as already seen.</li>
+<li><b>The receipt can be checked.</b> The last step fetches it back from the log, as an outsider would.</li>
 </ul>
 
-<h2>Why show it this way</h2>
-<p>"Post-quantum signed messages" is abstract. A truck that does not leave because its handoff was edited is not. The scenes are built so a security lead and an operations lead can watch the same thing and agree on what happened.</p>
+<h2>Why show it on your own map</h2>
+<p>"Post-quantum signed messages" is abstract. Your own agents and gateways are not. A security lead and an operations lead can watch the same thing and agree on what happened. Click any box to see what it does and what you can set up there.</p>
 
 <h2>Where to find it</h2>
-<p>Live view is in the <a href="${SITE.cloud}/">VERNOT Cloud</a> dashboard${SITE.cloudOpen ? "" : `, which opens soon`}. The same checks run on this site in the <a href="/verify.html">checker</a> today. Examples for each industry are on <a href="/industries.html">Examples by industry</a>.</p>
+<p>Live view is in the <a href="${SITE.cloud}/">VERNOT Cloud</a> dashboard${SITE.cloudOpen ? "" : `, which opens soon`}. The same checks run on this site in the <a href="/verify.html">checker</a>. Examples for each industry are on <a href="/industries.html">Examples by industry</a>.</p>
 ${LIMITS}`,
 },
 {

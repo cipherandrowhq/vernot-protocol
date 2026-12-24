@@ -82,8 +82,13 @@ async function signArtifact(v: Vernot, a: A2AArtifact, taskId: string, to: strin
   return { ...a, extensions, metadata: { ...(a.metadata ?? {}), [A2A_META_KEY]: env } };
 }
 
-const rpcError = (id: unknown, reason: string) =>
-  ({ jsonrpc: "2.0", id: id ?? null, error: { code: VERNOT_ERROR_CODE, message: `vernot: ${reason}`, data: { vernot: reason } } });
+/** `answered`: the refusal is of a reply, so the other agent has already acted on the request. */
+const rpcError = (id: unknown, reason: string, answered = false) =>
+  ({ jsonrpc: "2.0", id: id ?? null, error: {
+    code: VERNOT_ERROR_CODE,
+    message: `vernot: ${reason}${answered ? ". The request may have run: only its answer was refused. Check before you retry." : ""}`,
+    data: { vernot: reason, ...(answered ? { may_have_run: true } : {}) },
+  } });
 
 const jsonResponse = (body: unknown, like?: Response) =>
   new Response(JSON.stringify(body), { status: like?.status ?? 200, headers: { "content-type": "application/json" } });
@@ -389,25 +394,25 @@ export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch):
         const result = await mapResult(body.result, { ...hooks, dropHistory: require });
         return { out: { ...body, result } };
       } catch (e) {
-        if (e instanceof Refused) return { out: rpcError(body.id, e.reason), stop: true };
-        return { out: rpcError(body.id, "invalid_message"), stop: true };
+        if (e instanceof Refused) return { out: rpcError(body.id, e.reason, true), stop: true };
+        return { out: rpcError(body.id, "invalid_message", true), stop: true };
       }
     };
 
     if (streaming && isSse(res) && res.body) {
       return sseResponse(toStream(checkSse(res.body, async (json) => {
-        if (!isObj(json)) return { out: rpcError(req!.id, "invalid_message"), stop: true };
+        if (!isObj(json)) return { out: rpcError(req!.id, "invalid_message", true), stop: true };
         return walk(json);
       }, () => {
         // A signed stream must end with its end mark: otherwise it was cut short.
         if (ended) return undefined;
-        if (signedSeen) return rpcError(req!.id, "truncated");
-        return require ? rpcError(req!.id, "signature_required") : undefined;
+        if (signedSeen) return rpcError(req!.id, "truncated", true);
+        return require ? rpcError(req!.id, "signature_required", true) : undefined;
       })), res);
     }
     if (!isJson(res)) {
       // A send reply that is neither JSON nor a stream cannot be checked.
-      return require ? jsonResponse(rpcError(req.id, "signature_required"), res) : res;
+      return require ? jsonResponse(rpcError(req.id, "signature_required", true), res) : res;
     }
     const body = (await res.json()) as Json;
     return jsonResponse((await walk(body)).out, res);

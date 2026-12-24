@@ -1,10 +1,10 @@
-// "Prove what your voice agent did" post (draft, 13 Dec 2026). Built only with TWILIO_PAGE=1 (see twilio.mjs).
+// "Prove what your voice agent did" post (draft, 13 Dec 2026). Left out with TWILIO_PAGE=0 (see twilio.mjs).
 // Describes the wrapper in kit/vernot-twilio. Not run on a live Twilio call yet; no latency claims.
 import { SITE } from "./site.mjs";
 
 const d = SITE.postDate;
 
-export const TWILIO_POSTS = process.env.TWILIO_PAGE === "1" ? [
+export const TWILIO_POSTS = process.env.TWILIO_PAGE !== "0" ? [
 {
   slug: "signed-call-records-twilio-voice-agents",
   title: "Prove what your voice agent did: signed call records for Twilio",
@@ -94,7 +94,7 @@ export const TWILIO_POSTS = process.env.TWILIO_PAGE === "1" ? [
 <p>Only a key id, a hash and a signature, with a blind stamp. The bundle lists names and hashes and never the words or the audio.</p>
 
 <h2>What does it not do?</h2>
-<p>It does not prove the transcript matches the audio or that speech-to-text was right. Stamping a file long after the call proves only that it existed at stamp time. It has not been run on a live Twilio call yet, and we make no speed claim.</p>
+<p>It does not prove the transcript matches the audio or that speech-to-text was right. Stamping a file long after the call proves only that it existed at stamp time. One live test call passed in December 2026. We make no speed claim.</p>
 <p class="next"><a href="/twilio.html#words">Next: the code →</a></p>`,
 },
 ] : [];

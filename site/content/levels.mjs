@@ -2,6 +2,7 @@
 // Spec names (NQ v2, BQE, attestation) stay in the spec and are only footnoted here.
 import { readFileSync } from "node:fs";
 import { PRICE } from "./site.mjs";
+import { readMore } from "./fold.mjs";
 // Bytes and signing time per message, from content/code/high-volume-sizes.mts.
 export const HV = JSON.parse(readFileSync(new URL("./data/high-volume.json", import.meta.url), "utf8"));
 const n = x => x.toLocaleString("en-US");
@@ -14,33 +15,29 @@ const ENCODINGS = [
   ["J", "Readable JSON", "What your code, your model, your logs and people read."],
   ["N", "Compact binary", "What goes on the wire and into storage. Converts to and from J with nothing lost."],
 ];
+// name, default, the line on the card, the full line behind "Read more", cost
 const LEVELS = [
-  ["Signed", true, "An ML-DSA-44 signature with the recipient inside it. Proves who sent the message, that nothing changed and who it was for.", "Free"],
-  ["Signed + stamped", false, "A third party, such as VERNOT Cloud, checks the message, countersigns it with the time it first saw it and keeps a receipt in a Merkle log.", "Verifying is free. Hosted stamps: VERNOT Cloud"],
-  ["Signed + encrypted", false, "Also encrypted for that one recipient with X-Wing (X25519 + ML-KEM-768), so only they can read it.", "Free"],
+  ["Signed", true, "Proves who sent the message, that nothing changed and who it was for.", "An ML-DSA-44 signature with the recipient inside it. Proves who sent the message, that nothing changed and who it was for.", "Free"],
+  ["Signed + stamped", false, "A third party countersigns it with the time it first saw it.", "A third party, such as VERNOT Cloud, checks the message, countersigns it with the time it first saw it and keeps a receipt in a Merkle log.", "Verifying is free. Hosted stamps: VERNOT Cloud"],
+  ["Signed + encrypted", false, "Only that one recipient can read it.", "Also encrypted for that one recipient with X-Wing (X25519 + ML-KEM-768), so only they can read it.", "Free"],
 ];
 
 export function levels({ cloud = "", band = "band" } = {}) {
   return `<section class="${band}" id="formats"><div class="wrap">
-<p class="kicker">Pick a format</p>
-<h2>Two encodings. Three levels of protection.</h2>
-<p class="soft lv-lede">Every VERNOT message uses one of two encodings and one of three protection levels. The rest of the spec is detail the SDK handles for you.</p>
+<h2>Three levels of protection.</h2>
+<div class="lv">
+<div class="lv-lev"><div class="lv-list">${LEVELS.map(([n, def, d, , c], i) => `<div class="lv-card lv-row${def ? " lv-def" : ""}"><span class="lv-meter" aria-hidden="true">${[0, 1, 2].map((j) => `<i${j <= i ? ' class="on"' : ""}></i>`).join("")}</span><div><div class="lv-h"><h4>${n}${n === "Signed + stamped" ? "__TIP:stamp__" : ""}</h4>${def ? '<span class="lv-tag">Start here</span>' : ""}</div><p>${d}</p><p class="lv-cost">${n === "Signed + stamped" && cloud ? `<a href="${cloud}">${c}</a>` : c}</p></div></div>`).join("")}</div></div>
+</div>
+${readMore("The default, and modes for high volume", `<p class="soft lv-lede">Every VERNOT message uses one of two encodings and one of three protection levels. The rest of the spec is detail the SDK handles for you.</p>
 <div class="lv">
 <div class="lv-enc"><h3>Encodings</h3><div class="lv-list">${ENCODINGS.map(([k, n, d]) => `<div class="lv-card"><b class="lv-k">${k}</b><div><h4>${n}</h4><p>${d}</p></div></div>`).join("")}</div></div>
-<div class="lv-lev"><h3>Protection, from least to most</h3><div class="lv-list">${LEVELS.map(([n, def, d, c], i) => `<div class="lv-card lv-row${def ? " lv-def" : ""}"><span class="lv-meter" aria-hidden="true">${[0, 1, 2].map((j) => `<i${j <= i ? ' class="on"' : ""}></i>`).join("")}</span><div><div class="lv-h"><h4>${n}${n === "Signed + stamped" ? "__TIP:stamp__" : ""}</h4>${def ? '<span class="lv-tag">Start here</span>' : ""}</div><p>${d}</p><p class="lv-cost">${n === "Signed + stamped" && cloud ? `<a href="${cloud}">${c}</a>` : c}</p></div></div>`).join("")}</div></div>
 </div>
+<dl class="lv-full">${LEVELS.map(([n, , , d]) => `<div><dt>${n}</dt><dd>${d}</dd></div>`).join("")}</dl>
 <p class="note"><b>${DEFAULT_LINE}</b> Add a stamp when someone else will need proof later, and encryption when the content is private.</p>
 <h3 class="lv-opt-h" id="optimized">Optimized for volume</h3>
 <p class="soft lv-lede">Signed one by one is right for most traffic. Stream and batch are opt in on both sides (spec 8.6 and 8.7).</p>
-<div class="scroll"><table class="lv-opt">
-<thead><tr><th>Traffic</th><th>Mode</th><th>Bytes per message</th><th>Signing per message</th></tr></thead>
-<tbody>
-<tr><td data-l="Traffic">Actions: tool calls, approvals, payments, deals</td><td data-l="Mode"><b>Signed, one by one</b> (always)</td><td data-l="Bytes per message">${n(HV.single.bytes_per_msg)}</td><td data-l="Signing per message">${ms(HV.single.sign_ms_per_msg)} ms</td></tr>
-<tr><td data-l="Traffic">Live channel to one receiver: telemetry, teleoperation</td><td data-l="Mode"><b>Stream</b>: N frames, a signed checkpoint every second or 256 frames</td><td data-l="Bytes per message">${n(s4k.bytes_per_msg)} to ${n(s256.bytes_per_msg)}</td><td data-l="Signing per message">${ms(s4k.sign_ms_per_msg)} to ${ms(s256.sign_ms_per_msg)} ms</td></tr>
-<tr><td data-l="Traffic">Records kept for later: logs, audit events</td><td data-l="Mode"><b>Batch</b>: one signature over up to 65,536 messages</td><td data-l="Bytes per message">${n(b256.bytes_per_msg)} to ${n(b4k.bytes_per_msg)}, each still carries the signature and its proof</td><td data-l="Signing per message">${ms(b4k.sign_ms_per_msg)} to ${ms(b256.sign_ms_per_msg)} ms</td></tr>
-</tbody></table></div>
-<p class="small">Measured with one ${n(HV.n_bytes)} byte N log message (${n(HV.j_bytes)} bytes as J) on Node ${HV.node.replace(/^v/, "")}, ML-DSA-44 in JavaScript; stream rows are 4,096 and 256 frames at one frame every ${s256.frame_ms} ms, batch rows 256 and 4,096 messages. Batches save signing time, not bytes; streams save both, at the cost of up to a second's wait. <a href="/high-volume.html">How batch and stream work</a>.</p>
+<p><a href="/high-volume.html">How batch and stream work</a></p>
 <div class="lv-end"><p><a class="btn ghost" href="/playground.html">Try your own message in the playground</a></p>
-<p class="small">In the spec: signed is NQ v2, encrypted is BQE suite 0x03, and a stamp is an attestation in the receipt log. <a href="/spec.html#versioning">Versions and suites</a>.</p></div>
+<p class="small">In the spec: signed is NQ v2, encrypted is BQE suite 0x03, and a stamp is an attestation in the receipt log. <a href="/spec.html#versioning">Versions and suites</a>.</p></div>`)}
 </div></section>`;
 }

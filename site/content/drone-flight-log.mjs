@@ -18,7 +18,8 @@ export const droneFlightLog = {
 </tbody></table></div>
 
 <h2>Use it</h2>
-<pre><code>vernot-mavlink record --ground udpin:127.0.0.1:14551 --vehicle tcp:127.0.0.1:5760 \\
+<pre><code>pip install vernot-mavlink
+vernot-mavlink record --ground udpin:127.0.0.1:14551 --vehicle tcp:127.0.0.1:5760 \\
     --vehicle-id drone-1 --out flight --run "$CHALLENGE"
 vernot-mavlink verify flight --peers keys.json --run "$CHALLENGE"
 vernot-mavlink show flight --peers keys.json</code></pre>
@@ -31,7 +32,7 @@ vernot-mavlink show flight --peers keys.json</code></pre>
 <ul>
 <li><strong>Tested:</strong> a simulated ArduPilot ArduCopter flown through the proxy (arm, take off, fly north, land). The flight verified complete, and seven kinds of tampering were each caught. 13 of 13 checks passed on each of the last two runs, and 44 unit tests pass.</li>
 <li><strong>Cost:</strong> 2 to 3% of one cloud core at about 1,050 frames a second, and about half a millisecond added to an order's round trip on loopback.</li>
-<li><strong>Not tested:</strong> a real drone or radio, and live VERNOT Cloud. ArduCopter and PX4 were both run in simulation. It is a draft kit and is not published.</li>
+<li><strong>Not tested:</strong> a real drone or radio, and live VERNOT Cloud. ArduCopter and PX4 were both run in simulation. Version 0.1.0: treat it as new.</li>
 </ul>
 <p>Read <a href="/blog/signed-flight-log-mavlink-drones-ardupilot-px4.html">how it works, the numbers and the limits</a>. It shows what crossed the link, not which person typed it, and it is a tamper-evident record, not a certified flight recorder.</p>
 <p class="small">By John Nowlan, Cipher &amp; Row. VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>

@@ -1,8 +1,8 @@
 {
   "name": "@vernotprotocol/mcp",
   "mcpName": "dev.vernot/mcp",
-  "version": "0.7.1",
-  "description": "VERNOT MCP server: post-quantum sign, verify, encrypt and check for AI agent messages. Keys stay on your machine.",
+  "version": "0.7.2",
+  "description": "MCP server that signs and verifies AI agent messages with post-quantum ML-DSA-44, for signed receipts and audit trails. Keys stay on your machine.",
   "license": "Apache-2.0",
   "author": "Cipher & Row",
   "homepage": "https://vernot.dev",

@@ -2,14 +2,18 @@
 """The signed, chained agent trail behind the framework drop-ins."""
 import copy
 import json
+import os
 import threading
+import time
 
 import pytest
 
 from vernot import Stamper, Vernot, create_identity, public_record
 from vernot.message import VernotError
+from vernot.stamp import StampOutcome
 from vernot.trail import Trail, load_trail, verify_trail
 
+from _framework_helpers import assert_ok, by_kind, json_v
 from _trail_helpers import FakeStampService
 
 ME = create_identity(seed=bytes(range(32)))
@@ -164,3 +168,150 @@ def test_an_old_trail_still_verifies():
 def test_a_trail_file_with_a_line_that_is_not_a_record_is_reported_not_raised(bad):
     rep = verify_trail(bad, PEERS, require_sealed=True)
     assert not rep.ok and "not a trail record" in rep.problems[0]
+
+
+def test_an_output_with_no_json_form_is_signed_as_its_text():
+    loop = []
+    loop.append(loop)
+    odd = [2**60, {"id": 2**60}, float("nan"), {(1, 2): 3}, "\ud800", loop]
+    trail = Trail(json_v())
+    for i, x in enumerate(odd):
+        trail.call(i, "t", {})
+        trail.result(i, x)
+    trail.output({"id": 2**60})
+    assert_ok(trail.records)
+    assert [r["output"] for r in by_kind(trail.records)["tool_result"]] == [repr(x) for x in odd]
+
+
+def test_a_failed_write_is_written_later_and_leaves_no_torn_line(tmp_path, monkeypatch):
+    path = tmp_path / "t.jsonl"
+    trail = Trail(json_v(), path=str(path))
+    trail.call("a", "t", {})
+    real = os.fsync
+
+    def full(fd):
+        raise OSError(28, "disk full")
+    monkeypatch.setattr(os, "fsync", full)
+    with pytest.raises(OSError):
+        trail.result("a", "x")
+    assert len(load_trail(str(path))) == 1  # nothing half written
+    with pytest.raises(OSError):
+        trail.save()
+    monkeypatch.setattr(os, "fsync", real)
+    trail.save()
+    trail.seal()
+    assert [r["kind"] for r in load_trail(str(path))] == ["tool_call", "tool_result", "task_result"]
+    assert_ok(load_trail(str(path)))
+
+
+def test_a_stamp_attempt_that_raises_leaves_a_trail_that_still_verifies():
+    class Cut:
+        left = [KeyboardInterrupt(), RuntimeError("response cut off")]
+
+        def stamp(self, *a, **kw):
+            if self.left:
+                raise self.left.pop()
+            return StampOutcome("stamped", receipt={"id": "r"})
+    trail = Trail(Vernot(ME, PEERS), stamper=Cut(), stamp="required")
+    with pytest.raises(VernotError, match="response cut off"):
+        trail.call("a", "t", {})
+    with pytest.raises(KeyboardInterrupt):
+        trail.call("b", "t", {})
+    trail.call("c", "t", {})
+    rep = verify_trail(trail.records, PEERS)
+    assert rep.ok, rep.problems
+    assert [r["stamp"]["status"] for r in trail.records] == ["error", "error", "stamped"]
+
+
+def test_a_call_is_refused_while_a_background_trail_cannot_be_saved(tmp_path):
+    trail = Trail(Vernot(ME, PEERS), path=str(tmp_path / "gone" / "t.jsonl"), stamper=Stamper("https://stamp.test", "k", post=FakeStampService()))
+    with pytest.raises(OSError):
+        trail.call("a", "t", {})
+    assert trail.records == []
+
+
+@pytest.mark.parametrize("background", [False, True])
+def test_close_writes_what_an_earlier_failure_left_behind(tmp_path, monkeypatch, background):
+    path = str(tmp_path / "t.jsonl")
+    kw = {"stamper": Stamper("https://stamp.test", "k", post=FakeStampService())} if background else {}
+    trail = Trail(Vernot(ME, PEERS), path=path, **kw)
+    trail.call("a", "t", {})
+    trail.flush()
+    real = os.fsync
+
+    def full(fd):
+        raise OSError(28, "disk full")
+    monkeypatch.setattr(os, "fsync", full)
+    if background:
+        trail.result("a", "x")
+        trail._futures[-1].exception()
+    else:
+        with pytest.raises(OSError):
+            trail.result("a", "x")
+    monkeypatch.setattr(os, "fsync", real)
+    trail.close()
+    assert len(load_trail(path)) == 2
+
+
+def test_an_output_with_no_text_form_is_still_signed():
+    class Bad:
+        def __str__(self):
+            raise ValueError("no")
+        __repr__ = __str__
+    deep = []
+    for _ in range(200_000):
+        deep = [deep]
+    trail = Trail(json_v())
+    for x in (Bad(), deep):
+        trail.call(1, "t", {})
+        trail.result(1, x)
+    assert_ok(trail.records)
+    while deep:  # freed one level at a time
+        deep = deep[0]
+
+
+class SlowStamp:
+    def stamp(self, *a, **kw):
+        time.sleep(0.1)
+        return StampOutcome("stamped", receipt={"id": "r"})
+
+
+def test_flush_waits_only_for_what_was_recorded_before_it():
+    trail, stop = Trail(Vernot(ME, PEERS), stamper=SlowStamp()), threading.Event()
+
+    def work():
+        while not stop.is_set():
+            trail.call("k", "t", {})
+            time.sleep(0.05)
+    t = threading.Thread(target=work)
+    t.start()
+    time.sleep(0.2)
+    began = time.monotonic()
+    done = threading.Event()
+    threading.Thread(target=lambda: (trail.flush(), done.set()), daemon=True).start()
+    ok = done.wait(4)
+    stop.set()
+    t.join()
+    assert ok and time.monotonic() - began < 4
+    trail.close()
+    assert verify_trail(trail.records, PEERS).ok
+
+
+def test_a_flush_timeout_covers_the_whole_wait():
+    trail = Trail(Vernot(ME, PEERS), stamper=SlowStamp())
+    for i in range(10):
+        trail.call(i, "t", {})
+    with pytest.raises(TimeoutError):
+        trail.flush(timeout=0.25)
+    trail.close()
+    assert len(trail.records) == 10
+
+
+def test_a_result_after_close_is_still_recorded():
+    trail = Trail(Vernot(ME, PEERS), stamper=SlowStamp())
+    trail.call("a", "t", {})
+    trail.close()
+    trail.result("a", "late")
+    rep = verify_trail(trail.records, PEERS)
+    assert rep.ok and rep.unanswered_calls == [], rep.problems
+    assert trail.records[1]["stamp"]["status"] == "error"

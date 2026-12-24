@@ -1,4 +1,4 @@
-// Post for the browser and computer-use kit (kit/vernot-browser, private draft, 20 Dec 2026).
+// Post for the browser and computer-use kit (kit/vernot-browser, 0.1.0).
 // Open wrapper: signs and stamps only. Tested with a fake page and headless Chromium on a data: page; no model run on a real site.
 import { SITE } from "./site.mjs";
 
@@ -20,7 +20,7 @@ export const BROWSER_POSTS = [
     ["What is the screenshot hash good for?", "It is the SHA-256 of the screenshot taken just before and just after each action. If you keep the image you can show it matches what was signed; the trail does not store images. It does not prove the page was genuine, and the same screen can render to different bytes, so keep the image you hashed."],
     ["Is the agent's reason true?", "Not necessarily. The why is what the agent said, signed in the clear, cut to 500 characters. The signature proves it was said at that point in the trail, not that it was the real cause."],
     ["Does it work with Claude computer use, Stagehand and Browserbase?", "It signs around a page object (Playwright, and Stagehand or Browserbase pages that expose the same calls) or around the executor of a computer-use loop. We ran it on Playwright with headless Chromium. The Stagehand and computer-use examples are written but were not run against those services."],
-    ["Is this published?", "Not yet. It is a private draft in the repository."],
+    ["Is this published?", "Yes, on npm as @vernotprotocol/browser, version 0.1.0. Treat it as new."],
   ],
   body: `
 <h2>What gets signed</h2>
@@ -66,7 +66,7 @@ await c.run(toolUse.input, { why: modelTextBeforeTheCall });</code></pre>
 <li>Secret detection reads field attributes. It will miss a password in a plain text box with an innocent name. Mark it secret.</li>
 <li>Anthropic's and OpenAI's computer-use tools run inside the model API. This signs what your side executed, not what the model decided internally.</li>
 <li>A trail proves what your code was asked to do and when. It does not prove the page content was true or that a click had the effect the agent wanted.</li>
-<li>The package is private for now.</li>
+<li>The package is new, at version 0.1.0.</li>
 </ul>
 <p>Source: <a href="${REPO}">the open repository</a>, <code>kit/vernot-browser</code>. All integrations in one place: <a href="/integrations.html#browser">Integrations</a>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,

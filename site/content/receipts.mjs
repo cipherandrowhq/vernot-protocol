@@ -34,17 +34,17 @@ ${SAMPLES.map(([id, label, tone]) => `<button type="button" class="ck-chip" data
 <label for="vw-in" class="ck-label">Trail, approval or message</label>
 <p id="vw-hint" class="ck-hint">A trail file (one record per line), a JSON bundle with <code>records</code> and <code>keys</code>, an approval, or a signed message in hex or base64. You can also drop a file here.</p>
 <div class="ck-drop" id="vw-drop">
-<textarea id="vw-in" name="trail" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="vw-hint vw-err" placeholder="Paste here, or open a file"></textarea>
+<textarea id="vw-in" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="vw-hint vw-err" placeholder="Paste here, or open a file"></textarea>
 <div class="ck-dropmsg" aria-hidden="true">Drop to open</div>
 </div>
 <p id="vw-err" class="ck-err" role="alert" hidden></p>
 <details class="ck-more"><summary>Check against your own key <span class="ck-opt">for developers</span></summary>
 <label for="vw-pk" class="ck-label">ML-DSA-44 public key (base64)</label>
 <p class="ck-hint">For testing before the key is registered. A pinned key has no revocation status.</p>
-<textarea id="vw-pk" name="pk" rows="3" spellcheck="false" autocomplete="off"></textarea>
+<textarea id="vw-pk" rows="3" spellcheck="false" autocomplete="off"></textarea>
 </details>
 <div class="ck-actions">
-<button type="submit" class="btn" id="vw-go">Open</button>
+<button type="submit" class="btn" id="vw-go" disabled>Open</button>
 <label class="btn ghost ck-file">Open a file<input type="file" id="vw-file" class="ck-sr" accept=".jsonl,.json,.txt,.bin,application/json,text/plain"></label>
 <button type="button" class="btn ghost" id="vw-clear">Clear</button>
 </div>

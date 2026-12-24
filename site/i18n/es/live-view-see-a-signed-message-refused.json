@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: vea cómo se rechaza un mensaje falsificado en su propio sector",
-  "seoTitle": "Mensajes firmados de agentes de IA comprobados en vivo: mensajes falsificados, editados y repetidos rechazados",
-  "description": "Live view, en el panel de VERNOT Cloud, reproduce un mensaje firmado en una escena de su sector: robótica, transporte de carga, finanzas, seguros o cripto. Fálselo, cámbielo o repítalo, y vea cómo lo rechazan las comprobaciones reales.",
-  "summary": "Un brazo robótico, una barrera, una transferencia, un siniestro y una billetera, cada uno se mueve solo con un mensaje que supera las comprobaciones reales de ML-DSA.",
-  "tldr": "<p>Live view es una página del panel de VERNOT Cloud. Elija su sector y un mensaje firmado se reproduce en una escena: un brazo robótico mueve una caja, una carga se libera al transportista, sale una transferencia de tesorería, un siniestro se sella como pagado, unos tokens salen de una bóveda fría. Después intente romperlo: falsifique la firma, cambie el mensaje en tránsito o repita el último. Cada mensaje se firma de verdad con ML-DSA-44 y se comprueba de verdad en su navegador, y la escena solo muestra lo que decidieron las comprobaciones.</p>",
-  "body": "\n<h2>Cuatro botones en cada escena</h2>\n<ul>\n<li><b>Enviar un mensaje firmado.</b> Las comprobaciones pasan y la escena actúa.</li>\n<li><b>Falsificar la firma.</b> Rechazado: la firma no coincide.</li>\n<li><b>Cambiarlo en tránsito.</b> Rechazado: un byte cambiado rompe la firma.</li>\n<li><b>Repetir el último.</b> Rechazado: el receptor ya ha visto ese id de mensaje.</li>\n</ul>\n\n<h2>Por qué mostrarlo así</h2>\n<p>«Mensajes firmados poscuánticos» es abstracto. Un camión que no sale porque su traspaso fue editado, no. Las escenas están hechas para que un responsable de seguridad y un responsable de operaciones puedan ver lo mismo y ponerse de acuerdo sobre lo ocurrido.</p>\n\n<h2>Dónde encontrarlo</h2>\n<p>Live view está en el panel de <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Las mismas comprobaciones se ejecutan en este sitio en el <a href=\"/verify.html\">verificador</a>. Hay ejemplos para cada sector en <a href=\"/industries.html\">Ejemplos por sector</a>.</p>\n<p class=\"small\">VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: vea cómo se rechaza un mensaje modificado en su propio mapa",
+  "seoTitle": "Mensajes firmados de agentes de IA verificados en directo: los modificados y repetidos se rechazan",
+  "description": "Live view, en el panel de VERNOT Cloud, es un mapa de sus agentes, gateways y recibos. Ejecute una prueba: un mensaje firmado pasa; una copia modificada y una repetición se rechazan.",
+  "summary": "Un mapa en directo de su propia configuración y una prueba que muestra qué acepta y qué rechaza una comprobación real.",
+  "tldr": "<p>Live view es una página del panel de VERNOT Cloud. Dibuja sus agentes, gateways, socios y el registro de recibos en un solo mapa y muestra la actividad nueva a medida que ocurre. Pulse «Run a test» y un mensaje se firma, se sella y se comprueba ante sus ojos. Después se intentan una copia modificada y una repetición, y ambas se rechazan. Las firmas son ML-DSA-44 reales y las comprobaciones son las mismas que en el sitio público.</p>",
+  "body": "\n<h2>Qué muestra la prueba</h2>\n<ul>\n<li><b>Un mensaje firmado pasa.</b> La otra parte comprueba quién lo firmó, que nada ha cambiado y que es reciente.</li>\n<li><b>Una copia modificada se rechaza.</b> «Dock 6» se convierte en «dock 9» por el camino. Un solo byte modificado rompe la firma.</li>\n<li><b>Una repetición se rechaza.</b> El mismo mensaje válido, enviado otra vez, cuenta como ya visto.</li>\n<li><b>El recibo se puede comprobar.</b> El último paso lo recupera del registro, como lo haría alguien externo.</li>\n</ul>\n\n<h2>Por qué mostrarlo en su propio mapa</h2>\n<p>«Mensajes firmados poscuánticos» es abstracto. Sus propios agentes y gateways no lo son. Un responsable de seguridad y uno de operaciones pueden ver lo mismo y ponerse de acuerdo sobre lo ocurrido. Haga clic en cualquier recuadro para ver qué hace y qué puede configurar allí.</p>\n\n<h2>Dónde encontrarlo</h2>\n<p>Live view está en el panel de <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Las mismas comprobaciones se ejecutan en este sitio en el <a href=\"/verify.html\">verificador</a>. Hay ejemplos para cada sector en <a href=\"/industries.html\">Ejemplos por sector</a>.</p>\n<p class=\"small\">VERNOT aún no está en la versión 1.0 y solo ha tenido revisiones internas, sin auditoría externa. Firma con ML-DSA-44.</p>",
   "faq": [
     [
-      "¿Es Live view una simulación?",
-      "Las escenas son ilustraciones; la criptografía es real. Cada mensaje se firma con ML-DSA-44 y se comprueba en el navegador con el mismo verificador que el sitio público. El inspector muestra los resultados reales de las comprobaciones."
+      "¿La prueba es una simulación?",
+      "La firma, el sello y las comprobaciones son reales. La prueba usa una clave desechable creada en su navegador y la retira al final. Un paso es un ejemplo señalado como tal: una llamada que espera a una persona, algo que solo ocurre en un gateway con los controles de agentes activos."
     ],
     [
-      "¿Puedo comprobar ahí los mensajes de mi propio agente?",
-      "Sí. Pegue en el cuadro de comprobación un mensaje que su agente haya firmado y pasará por las mismas comprobaciones."
+      "¿Cuesta algo una prueba?",
+      "Cada prueba usa un recibo de su cupo mensual. En un sandbox, los recibos son gratuitos. Una cuenta puede ejecutar 5 pruebas por hora."
     ],
     [
-      "¿Qué sectores tienen escenas?",
-      "Robótica, transporte de carga, finanzas, seguros y cripto, además de una bandeja sencilla de aceptado o rechazado para cualquier otro agente."
+      "¿Puedo comprobar los mensajes de mi propio agente?",
+      "Sí. Pegue un mensaje en el verificador público de este sitio. Ejecuta las mismas comprobaciones en su navegador."
     ]
   ]
 }

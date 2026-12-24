@@ -25,7 +25,7 @@
 .bk-main{font-size:17px;line-height:1.55}
 .bk-main .wrap{padding-inline:max(5vw,16px,env(safe-area-inset-left,0px))}
 @media (min-width:1340px){.bk-main .wrap{padding-inline:0}}
-.bk-main section{padding-block:clamp(72px,9vw,120px)}
+.bk-main section{padding-block:clamp(56px,6.4vw,88px)}
 .bk-main h1,.bk-main h2,.bk-main h3{font-family:"Geist",ui-sans-serif,system-ui,sans-serif;font-weight:750;letter-spacing:-.035em;margin:0}
 .bk-main h2{font-size:clamp(32px,4.2vw,56px);line-height:1;max-width:16ch}
 .bk-main h3{font-size:18px;letter-spacing:-.01em;font-weight:650}
@@ -81,18 +81,6 @@
 .bk-legend b{display:block;font:650 28px "Geist",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .bk-legend p{font-size:15px;color:var(--soft);margin-top:4px}
 
-/* the wait: one dark band, both themes */
-.bk-main .bk-wait{background:light-dark(#111214,#1c1d21);color:#ececee}
-.bk-wait .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px;align-items:center}
-.bk-wait h2{color:#ececee}
-.bk-big{font-size:22px;line-height:1.35;max-width:20em;margin-top:22px!important;color:#a3a6ad}
-.bk-rate{display:flex;gap:6px;flex-wrap:wrap;margin-top:26px}
-.bk-rate button{cursor:pointer;font:500 14px var(--mono);padding:9px 14px;min-height:40px;border-radius:999px;border:1px solid #3a3c40;background:none;color:#ececee}
-.bk-rate button[aria-pressed=true]{background:#ececee;color:#111214;border-color:#ececee}
-.bk-rate button:focus-visible{outline:2px solid #ececee;outline-offset:2px}
-.bk-count{font:750 clamp(56px,9vw,128px)/1 "Geist",sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.bk-cnote{color:#a3a6ad;margin-top:14px!important;max-width:28em}
-
 /* build */
 .bk-build .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px;align-items:start}
 .bk-build .tabs{margin-top:28px}
@@ -119,26 +107,20 @@
 .bk-chain li:nth-child(2){transition-delay:.15s}.bk-chain li:nth-child(3){transition-delay:.3s}
 .bk-chain.in li,html:not(.js) .bk-chain li{opacity:1;transform:none}
 
-/* industries */
-.bk-ind .hm-tabs{margin:36px 0 20px}
-.bk-ind .hm-tabs button{border-radius:999px;font-family:var(--mono);font-size:14px}
-.bk-ind .hm-tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.bk-ind .hm-ind{border-radius:14px}
-.bk-ind .hm-ind h3{font-size:26px;letter-spacing:-.02em}
-.bk-ind .hm-msg{border-radius:var(--bk-r)}
-
 .bk-main .band,.bk-main .hm-hero,.bk-main .hm-band{padding-inline:0}
 .bk-build [role=tablist]{flex-wrap:wrap}
-/* the explorer and format levels keep their own components; they just sit in the page rhythm */
-.bk-main .bk-eng{border-top:1px solid var(--rule)}
-.bk-main .bk-eng .band,.bk-main .bk-levels{padding-block:clamp(72px,9vw,120px)}
+/* the format explorer opens inside the byte section */
+.bk-main .bk-ruler .mx{padding-block:16px 0}
+.bk-main .bk-ruler .mx .wrap{padding-inline:0;max-width:none}
+.bk-main .bk-ruler .mx h3{font-size:clamp(22px,2.4vw,28px);letter-spacing:-.025em}
+.bk-main .bk-ruler .mx-lede{margin-top:10px}
 .bk-main .bk-levels{border-top:1px solid var(--rule)}
-.bk-main .bk-levels h2,.bk-main .bk-eng h2{max-width:18ch}
+.bk-main .bk-levels h2{max-width:none}
 
 /* "Two encodings. Three levels of protection." Same markup as every translated home, so this is CSS only.
-   Encodings: two tiles with a lossless swap between them. Protection: three columns, each with a glyph built
+   Encodings (behind "Read more"): two tiles with a lossless swap between them. Protection: three columns, each with a glyph built
    from what the message carries (core = signed, round seal = stamp, closed box = encrypted). Ink only. */
-.bk-levels .lv{grid-template-columns:minmax(0,1fr);gap:clamp(48px,6vw,72px);margin:clamp(40px,5vw,56px) 0 0}
+.bk-levels .lv{grid-template-columns:minmax(0,1fr);gap:clamp(48px,6vw,72px);margin:clamp(28px,3.4vw,40px) 0 0}
 .bk-levels .lv h3{font:500 13px/1 var(--mono);letter-spacing:.02em;text-transform:none;color:var(--soft);margin:0 0 18px;display:flex;align-items:center;gap:14px}
 .bk-levels .lv h3::after{content:"";flex:1;height:1px;background:var(--rule)}
 .bk-levels .lv-list{border:0;border-radius:0;background:none;display:grid;gap:16px}
@@ -177,27 +159,19 @@
 .bk-levels .lv-row:nth-child(3) .lv-meter i:nth-child(1){inset:24px}
 .bk-levels .lv-row:hover .lv-meter i:nth-child(2){transform:rotate(90deg)}
 .bk-levels .lv-row:hover .lv-meter i:nth-child(1){transform:scale(.86)}
-.bk-main .bk-levels details[data-fold]{margin-top:clamp(32px,4vw,48px)}
 /* inside the fold: the default as one card, then "Optimized for volume" with room to breathe */
 .bk-levels details[data-fold]>.note{margin:8px 0 0;padding:22px 26px;border:0;border-radius:14px;background:var(--bk-tint);font-size:16px;line-height:1.55;color:var(--soft);max-width:none}
 .bk-levels details[data-fold]>.note b{display:block;margin-bottom:6px;font:650 18px/1.3 "Geist",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink)}
+.bk-levels .lv-full{margin:32px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 32px}
+.bk-levels .lv-full dt{font-weight:650;font-size:16px}
+.bk-levels .lv-full dd{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--soft)}
 .bk-levels .lv-opt-h{margin:clamp(48px,6vw,72px) 0 0;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.03em}
 .bk-levels .lv-opt-h+.lv-lede{margin-top:12px;font-size:17px;max-width:46em}
-.bk-levels .lv-opt-h~.scroll{margin-top:28px}
-.bk-levels table.lv-opt{font-size:15.5px}
-.bk-levels .lv-opt th{font:500 12.5px/1.3 var(--mono);color:var(--soft);padding:0 16px 12px 0;border-bottom:1px solid var(--ink)}
-.bk-levels .lv-opt td{padding:18px 16px 18px 0;line-height:1.5}
-.bk-levels .lv-opt td:nth-child(3),.bk-levels .lv-opt td:nth-child(4){font:500 14px/1.5 var(--mono);color:var(--ink)}
-.bk-levels .lv-opt td:nth-child(3){max-width:18em}
-.bk-levels .lv-opt td:nth-child(4){white-space:nowrap}
-.bk-levels .scroll+.small{margin-top:18px;max-width:62em;line-height:1.6}
 .bk-levels .small a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .bk-levels .small a:hover{text-decoration-color:var(--ink)}
 .bk-levels .lv-end{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:40px;padding-top:28px;border-top:1px solid var(--rule)}
 .bk-levels .lv-end .small{flex:1 1 24em;margin:0}
 @media (max-width:860px){
-  .bk-levels .lv-opt td,.bk-levels .lv-opt td:nth-child(n){padding:4px 0 4px 132px;white-space:normal;max-width:none}
-  .bk-levels .lv-opt tr{padding:16px 0}
   .bk-levels details[data-fold]>.note{padding:18px 20px}
 }
 @media (prefers-reduced-motion:reduce){.bk-levels .lv-card,.bk-levels .lv-meter i{transition:none}}
@@ -219,21 +193,36 @@
   .bk-levels .lv-card h4{font-size:18px}
 }
 
-/* long tables: closed at every width, a plain control to open them */
+/* "Read more": closed at every width, a plain control to open it */
 .bk-main details[data-shut]>summary{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:24px 0 0;padding:0 16px;border:1px solid var(--rule);border-radius:var(--bk-r);font:500 15px "Geist",sans-serif;color:var(--ink);cursor:pointer}
 .bk-main details[data-shut]>summary::after{display:block;content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
 .bk-main details[data-shut][open]>summary::after{transform:translateY(2px) rotate(-135deg)}
-.bk-main details[data-shut][open]>summary{margin-bottom:16px}
+.bk-main details[data-shut][open]>summary{margin-bottom:24px}
+.bk-main details[data-shut]>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .bk-main details[data-shut]>summary:hover{border-color:var(--ink)}
 
 /* fit */
 .bk-main .bk-fit{border-top:1px solid var(--rule)}
 .bk-fit h2{max-width:none}
 .bk-fit .small{margin-top:18px}
+/* the comparison at a glance: one mark a cell */
+.cm{width:100%;table-layout:fixed;border-collapse:collapse;margin:28px 0 0;font-size:15px}
+.cm th,.cm td{padding:13px 8px;border:0;border-top:1px solid var(--rule);text-align:center;vertical-align:middle}
+.cm thead th,.cm thead td{border-top:0;padding-top:0;font:500 13.5px/1.3 "Geist",ui-sans-serif,system-ui,sans-serif;color:var(--soft);vertical-align:bottom;text-transform:none;letter-spacing:0}
+.cm tbody th{text-align:start;font-weight:600;color:var(--ink);padding-inline-start:14px}
+.cm tr.hl>*{background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.cm tr.hl th{border-start-start-radius:var(--bk-r);border-end-start-radius:var(--bk-r)}
+.cm tr.hl td:last-child{border-start-end-radius:var(--bk-r);border-end-end-radius:var(--bk-r)}
+.cm td{position:relative}
+.cm-yes{color:var(--ok);font-weight:800;font-size:17px}
+.cm-no{color:var(--soft)}
+.cm-part i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.6px solid var(--soft);background:linear-gradient(90deg,var(--soft) 50%,transparent 50%);vertical-align:middle}
+.cm-key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:16px!important;font-size:14px;color:var(--soft)}
+.cm-key>span{display:inline-flex;align-items:center;gap:7px}
 
 /* grow */
 .bk-main .bk-grow{border-top:1px solid var(--rule)}
-.bk-stacks{list-style:none;padding:0;margin:56px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:end}
+.bk-stacks{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:end}
 .bk-stacks li{display:flex;flex-direction:column;gap:12px}
 .bk-tower{display:flex;flex-direction:column-reverse;gap:6px}
 .bk-tower i{display:block;height:46px;border-radius:9px;background:var(--ink);transform-origin:bottom;transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
@@ -243,7 +232,6 @@ html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
 .bk-stacks p{font-size:15.5px;color:var(--soft)}
 .bk-stacks b{font:600 15px var(--mono)}
 .bk-grow>.wrap>.small{margin-top:32px}
-.bk-grow .hm-ocf{margin-top:40px}
 
 @media (prefers-reduced-motion:reduce){
   .bk-grid.in i{animation:none!important}.bk-grid i,.bk-bar span{transition:none}
@@ -251,13 +239,14 @@ html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
   .bk-chain li{opacity:1;transform:none;transition:none}
 }
 @media (max-width:900px){
-  .bk-hero .wrap,.bk-wait .wrap,.bk-build .wrap,.bk-hand .wrap{grid-template-columns:minmax(0,1fr)}
+  .bk-hero .wrap,.bk-build .wrap,.bk-hand .wrap{grid-template-columns:minmax(0,1fr)}
   .bk-hero .wrap{gap:36px}
   .bk-v{justify-self:start;max-width:340px}
   .bk-legend{grid-template-columns:minmax(0,1fr);gap:14px}
   .bk-lines li{grid-template-columns:minmax(0,1fr);gap:4px}
   .bk-stacks{grid-template-columns:minmax(0,1fr);gap:28px}
-  .bk-wait .wrap{gap:36px}
+  .bk-levels .lv-full{grid-template-columns:minmax(0,1fr)}
+  .cm{font-size:14px}.cm th,.cm td{padding:12px 3px}.cm thead td{width:21%}.cm thead th{font-size:11px;letter-spacing:-.01em;padding-inline:1px;hyphens:auto;overflow-wrap:break-word}.cm tbody th{padding-inline-start:8px}
   .bk-chain li:nth-child(2){margin-inline-start:16px}.bk-chain li:nth-child(3){margin-inline-start:32px}
 }
 @media (max-width:520px){
@@ -310,3 +299,4 @@ html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
 .bk-main .bk-deleg{background:none}
 /* Long Russian and Ukrainian words fit a phone */
 @media (max-width:480px){h1:is(:lang(ru),:lang(uk)){font-size:clamp(27px,8.6vw,36px)}.h-copy h1:is(:lang(ru),:lang(uk)){font-size:clamp(26px,7.6vw,34px)}}
+.bk-grow>.wrap>.vs-cloud{margin-top:10px}

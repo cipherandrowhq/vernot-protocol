@@ -27,7 +27,7 @@
  "Jane approves": "Jane מאשרת",
  "Jane refuses": "Jane דוחה",
  "Nobody asked": "איש לא שאל",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "ה-SDK הפתוח פועל בלשונית הזאת עם מפתחות לדוגמה. דבר אינו נשלח. כדי להחזיק קריאה לפני שהיא פועלת, לבטל כתיבה או לעצור סוכן, הוסיפו agent controls, תוספת בתשלום, אל <a href=\"/gateway.html\">השער</a>.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "ה-SDK הפתוח פועל בלשונית הזאת עם מפתחות לדוגמה. דבר אינו נשלח. כדי להחזיק קריאה לפני שהיא פועלת או לעצור סוכן, הוסיפו agent controls אל <a href=\"/gateway.html\">השער</a>. הם כלולים בכל תוכנית של VERNOT Cloud, עם 3 סוכנים מוגנים בחינם בכל חודש.",
  "How delegation works": "איך האצלה עובדת",
  "Signed handoff chains": "שרשראות מסירה חתומות",
  "Everything VERNOT does": "כל מה ש-VERNOT עושה"

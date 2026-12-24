@@ -7,6 +7,8 @@ import { hideFaq } from "../lib/scoring.mjs";
 export const FAQ = hideFaq([
   { group: "Basics", id: "what-is-vernot", home: true, q: "What is VERNOT?",
     a: `<p>VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. Agents sign each message with ML-DSA (NIST FIPS 204), and anyone with the public key can check which agent key signed it and that nothing changed.</p>` },
+  { group: "Basics", id: "vernot-vs-cloud", q: "What is the difference between VERNOT and VERNOT Cloud?",
+    a: `<p>VERNOT is the free, open protocol: agents sign and check messages on your own machines, with no account. VERNOT Cloud is the hosted service, by Cipher &amp; Row, that records when it first saw each message and keeps the receipt for 7 years. See <a href="/blog/vernot-vs-vernot-cloud.html">VERNOT vs VERNOT Cloud</a>.</p>` },
   { group: "Basics", id: "delegation", q: "Can an AI agent act for a person or another company, with proof of who allowed it?",
     a: `<p>Yes. A person or service signs a delegation grant to the agent's key, with limits such as a maximum amount, the recipients it may send to and an end time. The agent can hand on narrower grants, up to 8 links. The chain travels inside each signed message, so a receiver at another company checks it offline before acting, with no shared login. You can revoke one grant without revoking a key, limit a grant to one use or a spending budget, and have the receiver sign what it accepted. See <a href="/delegation.html">Delegation</a>.</p>` },
   { group: "Basics", id: "how-to-say-vernot", q: "How do you say VERNOT?",

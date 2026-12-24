@@ -3,7 +3,7 @@
 **Problem:** a caller says your voice agent promised a refund, and your own log is your own word.
 **What this does:** signs each tool call, result and spoken turn of a call into one tamper-evident, hash-chained trail (ML-DSA-44), and gives you a record link you can hand over. The shareable copy holds no argument values and still verifies.
 
-Status: ships with SDK 0.6.0 (`@vernotprotocol/voice`, `@vernotprotocol/twilio`; Python `vernot.twilio`). Tested on simulated calls, and with one live session each on Vapi, Retell, Deepgram, ElevenLabs and Twilio (December 2026). It records; it does not block a call. Holds and approvals are VERNOT Cloud features.
+Status: `@vernotprotocol/voice` and `@vernotprotocol/twilio` 0.1.0 on npm; Python `vernot.twilio` in the SDK. Tested on simulated calls, and with one live session each on Vapi, Retell, Deepgram, ElevenLabs and Twilio (December 2026). It records; it does not block a call. Holds and approvals are VERNOT Cloud features.
 
 ```sh
 npm install @vernotprotocol/sdk @vernotprotocol/voice

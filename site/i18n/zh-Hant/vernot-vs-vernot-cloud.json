@@ -1,0 +1,31 @@
+{
+ "src": "e34e40ce9394",
+ "title": "VERNOT 與 VERNOT Cloud：有什麼不同？",
+ "seoTitle": "VERNOT 與 VERNOT Cloud：哪些免費，哪些由我們代管，您需要哪個",
+ "description": "VERNOT 是 AI 代理簽署訊息的免費開放方式。VERNOT Cloud 是代管服務，記錄每則訊息首次被看到的時間。本文說明兩者各做什麼、費用多少，以及您離開後還能保留什麼。",
+ "summary": "VERNOT 在您的機器上免費簽署。VERNOT Cloud 從外部記錄時間。當別人需要證據時，再加上它。",
+ "tldr": "<p><strong>VERNOT</strong> 是免費開放的部分。您的代理在您自己的機器上簽署訊息，任何持有其公鑰的人都可以查驗，不需要帳戶。<strong>VERNOT Cloud</strong> 是我們的代管服務。它獨立記錄每則訊息首次被看到的時間，將收據保存 7 年，並為您的團隊提供儀表板。您可以只用 VERNOT，不用 VERNOT Cloud。VERNOT Cloud 處理的一律是用 VERNOT 簽署的訊息。</p>",
+ "body": "\n<h2>並排比較</h2>\n<div class=\"scroll fit\"><table><thead><tr><th scope=\"col\"><span class=\"sr\">問題</span></th><th scope=\"col\">VERNOT</th><th scope=\"col\">VERNOT Cloud</th></tr></thead><tbody>\n<tr><th scope=\"row\">它是什麼</th><td>開放協定，提供 TypeScript 和 Python 的 SDK</td><td>由我們代管、建立在 VERNOT 之上的服務</td></tr>\n<tr><th scope=\"row\">它做什麼</th><td>簽署訊息並查驗訊息</td><td>補上它首次看到每則訊息的時間，並保存收據</td></tr>\n<tr><th scope=\"row\">在哪裡執行</th><td>在您的機器上</td><td>在我們的機器上</td></tr>\n<tr><th scope=\"row\">帳戶</th><td>不需要</td><td>需要，僅限想要收據的公司</td></tr>\n<tr><th scope=\"row\">簽署金鑰</th><td>屬於您，並留在您那裡</td><td>仍屬於您。我們只拿到公開的部分</td></tr>\n<tr><th scope=\"row\">價格</th><td>免費，沒有上限</td><td>每月 2,500 份收據免費，之後每 1,000 份 $1.00，用量越大越便宜</td></tr>\n<tr><th scope=\"row\">在哪裡找到</th><td><a href=\"/\">vernot.dev</a></td><td><a href=\"https://cipherandrow.com/\">cipherandrow.com</a></td></tr>\n</tbody></table></div>\n<p>我們是 Cipher &amp; Row。我們撰寫並維護 VERNOT，也營運 VERNOT Cloud。</p>\n\n<h2>同一則訊息，有無 VERNOT Cloud 的差別</h2>\n<p>假設您的代理同意以 $48,200 向供應商購買 40 棧板的貨物。</p>\n<p><strong>使用 VERNOT</strong> 時，您的代理簽署這則訊息。供應商在自己的機器上查驗，並知道兩件事：它由您的代理的金鑰簽署，而且途中沒有人更動金額。這一步不需要我們。</p>\n<p>三個月後，雙方對訂單是<em>何時</em>下的有歧見。訊息裡有時間，但那是您的代理寫的。供應商沒有理由相信它。</p>\n<p><strong>使用 VERNOT Cloud</strong> 時，我們在簽章產生時就看到了它。您手上有一份帶有我們時間的收據，它來自雙方都無法編輯的日誌。您把訊息和收據交給供應商，他們不必詢問您或我們，就能查驗這兩樣東西。</p>\n\n<h2>什麼時候只用 VERNOT 就夠了</h2>\n<ul>\n<li>您正在開發或測試。</li>\n<li>兩個代理都是您的，只有您的團隊會看這份紀錄。</li>\n<li>接收方此刻只需要知道是誰傳送了訊息，以及訊息沒有被更動。</li>\n<li>您想為幾個檔案加上外部日期。免費的<a href=\"/file-timestamps.html\">檔案時間戳記</a>使用公開的時間戳記服務即可做到，不需要帳戶。</li>\n</ul>\n\n<h2>什麼時候加上 VERNOT Cloud</h2>\n<ul>\n<li>金錢、貨物或承諾在兩家公司之間往來。</li>\n<li>稽核人員、客戶或法院日後可能會問，您的代理說了什麼、什麼時候說的。</li>\n<li>合作夥伴需要一個地方查詢您的代理的金鑰，並查看某把金鑰何時被撤銷。</li>\n<li>您的團隊想在一個畫面上查看金鑰、收據、用量和警示。</li>\n</ul>\n<p>第一步不花錢：免費方案不需要信用卡。<a href=\"https://cipherandrow.com/pricing.html\">查看各方案包含的內容</a>。</p>\n\n<h2>閘道處在什麼位置</h2>\n<p>還有第三個部分，它可能讓界線變得模糊。<a href=\"/gateway.html\">VERNOT 閘道</a>在您自己的網路中執行，為您無法更動的工具簽署流量。它和 SDK 一樣免費且開放原始碼。</p>\n<p><a href=\"https://cipherandrow.com/agent-controls/index.html\">代理管控</a>是可以阻止或暫緩呼叫的規則，例如超出您限額的付款。它們同樣在您自己的閘道中執行，但並非開放原始碼，而是包含在 VERNOT Cloud 方案中。免費方案每月涵蓋 3 個代理。</p>\n\n<h2>離開 VERNOT Cloud 後您還保留什麼</h2>\n<div class=\"scroll fit\"><table><thead><tr><th scope=\"col\">繼續可用</th><th scope=\"col\">停止</th></tr></thead><tbody>\n<tr><td>簽署和查驗訊息</td><td>新的收據</td></tr>\n<tr><td>離線查驗您保存的每份收據</td><td>您的儀表板和警示</td></tr>\n<tr><td>您的代理的金鑰，它們一直在您這邊</td><td>在我們的登錄庫新增金鑰</td></tr>\n</tbody></table></div>\n<p>關閉帳戶之前，請保存四樣東西：您已簽署的訊息、對應的收據、我們的公鑰，以及您的代理的金鑰紀錄。除非您選擇傳送，否則我們從未持有這些訊息，所以您手上的可能是僅有的一份。<a href=\"https://cipherandrow.com/learn/leave-vernot-cloud-receipts-still-verify.html\">完整清單在這裡</a>。</p>\n\n<h2>兩者都做不到的事</h2>\n<p>簽章顯示是哪把金鑰簽署了訊息。收據顯示我們首次看到它的時間。兩者都不能顯示訊息所說的內容屬實。</p>\n<p>對於收據上的時間，您也需要信任我們的時鐘和金鑰。我們每小時請外部時間戳記服務為日誌標註日期，但目前還沒有外部見證方為它共同簽署。VERNOT 尚未達到 1.0 版本，也沒有外部公司對它進行過稽核。VERNOT Cloud 已開放。</p>\n\n<h2>從哪裡開始</h2>\n<p>依照<a href=\"/quickstart.html\">快速入門</a>簽署您的第一則訊息，不需要帳戶。當別人需要信任這份紀錄時，<a href=\"https://cipherandrow.com/\">加上 VERNOT Cloud</a>；您的金鑰和程式碼保持不變，只多一次蓋戳呼叫。</p>",
+ "faq": [
+  [
+   "VERNOT 免費嗎？",
+   "是的。TypeScript 和 Python 的 SDK、規格、查驗工具和測試向量都以 Apache 2.0 開放原始碼，不需要帳戶，也沒有用量限制。"
+  ],
+  [
+   "使用 VERNOT 需要 VERNOT Cloud 嗎？",
+   "不需要。簽署和查驗在您自己的機器上執行，從不呼叫我們。當別人必須信任時間和紀錄時，您才需要 VERNOT Cloud 或其他第三方。"
+  ],
+  [
+   "VERNOT Cloud 能讀取我的訊息嗎？",
+   "預設不能。我們收到的是金鑰 ID、64 位元組的摘要和簽章，從不包括訊息本身。帳戶擁有者可以選擇改為傳送完整訊息。<a href=\"https://cipherandrow.com/custody.html\">查看每種模式下的確切請求</a>。"
+  ],
+  [
+   "與我往來的公司需要 VERNOT Cloud 嗎？",
+   "不需要。他們可以在瀏覽器中或離線免費查驗您的訊息和收據，不需要帳戶。"
+  ],
+  [
+   "我可以執行自己的 VERNOT Cloud 嗎？",
+   "您可以依據開放規格執行自己的金鑰登錄庫和收據日誌。這樣一來，對方就必須信任您的時鐘和紀錄，而這正是外部服務所解決的問題。"
+  ]
+ ]
+}
