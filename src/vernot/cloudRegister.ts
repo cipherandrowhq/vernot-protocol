@@ -9,6 +9,7 @@ import { signWith } from "./kms/mlDsaSigner";
 import { custodyChallenge, type CustodyBinding } from "./custodyEvidence";
 import type { CustodyKind } from "./custody";
 import type { VernotIdentity } from "./sdk";
+import { cleanApiKey } from "./stampQueue";
 
 /** The hardware maker's proof, all values base64. Spec 12.2.1 says how to make each one. */
 export type CustodyEvidence =
@@ -56,6 +57,7 @@ export async function registerAgentKey(o: RegisterAgentKeyOptions): Promise<Regi
   const f = o.fetch ?? fetch;
   const base = o.apiUrl.replace(/\/+$/, "");
   const keyId = o.identity.keyId;
+  const apiKey = cleanApiKey(o.apiKey);
   const signer = o.identity.keySigner;
   if (!signer && !o.identity.secretKey?.length) throw new Error("registerAgentKey: this identity has no secret key and no key signer");
   const fail = async (r: Response): Promise<RegisterAgentKeyResult> => {
@@ -63,7 +65,7 @@ export async function registerAgentKey(o: RegisterAgentKeyOptions): Promise<Regi
     const text = (k: "reason" | "message" | "next") => (typeof body[k] === "string" ? { [k]: body[k] as string } : {});
     return { status: "failed", keyId, httpStatus: r.status, error: String(body.error ?? body.message ?? `http ${r.status}`), ...text("reason"), ...text("message"), ...text("next") };
   };
-  const who = await f(`${base}/v1/account/usage`, { headers: { "X-API-Key": o.apiKey } });
+  const who = await f(`${base}/v1/account/usage`, { headers: { "X-API-Key": apiKey } });
   if (!who.ok) return fail(who);
   const owner = ((await who.json()) as { company_id?: string }).company_id;
   if (!owner) return { status: "failed", keyId, httpStatus: 0, error: "account id missing from /v1/account/usage (server older than 0.2.0)" };
@@ -78,7 +80,7 @@ export async function registerAgentKey(o: RegisterAgentKeyOptions): Promise<Regi
   } else pop = await proveRegistration({ public_key: o.identity.publicKey, algorithm, agent_id: o.agentId, owner, secretKey: o.identity.secretKey });
   const r = await f(`${base}/v1/keys`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-API-Key": o.apiKey },
+    headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
     body: JSON.stringify({ public_key_b64: b64(o.identity.publicKey), algorithm, agent_id: o.agentId, ...(o.formats ? { formats: o.formats } : {}), pop: { issued_at: pop.issued_at, signature_b64: b64(pop.signature) }, ...(custody ? { custody } : {}) }),
   });
   if (r.status === 201) {

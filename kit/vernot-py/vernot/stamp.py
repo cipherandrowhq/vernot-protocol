@@ -163,6 +163,14 @@ if hasattr(os, "register_at_fork"):  # runs while the child still has only one t
     os.register_at_fork(after_in_child=_reset_after_fork)
 
 
+def clean_api_key(key: str) -> str:
+    """The key without the line break a copy or a file leaves around it. One inside it raises here: the HTTP client's own error prints the key."""
+    k = key.strip() if isinstance(key, str) else key
+    if isinstance(k, str) and any(not "!" <= c <= "~" for c in k):
+        raise ValueError("The API key has a space, a line break or another character inside it that no key has. Copy the key again.")
+    return k
+
+
 class Stamper:
     def __init__(self, api_url: str, api_key: str, store: Optional[StampQueueStore] = None,
                  post: Optional[Post] = None, now: Callable[[], float] = time.time,
@@ -176,7 +184,7 @@ class Stamper:
                  on_key_refused: Optional[Callable[[str], None]] = None) -> None:
         if mode not in ("inline", "background"):
             raise ValueError("mode must be 'inline' or 'background'")
-        self.api_url, self.api_key = api_url.rstrip("/"), api_key
+        self.api_url, self.api_key = api_url.rstrip("/"), clean_api_key(api_key)
         # A second address for the same API on another domain and DNS provider (docs/vernot/STANDBY.md): tried when the first does not answer.
         self.fallback_url = fallback_url.rstrip("/") if fallback_url else None
         self.fallback_sticky_s = fallback_sticky_s
@@ -707,6 +715,7 @@ def register_agent_key(api_url: str, api_key: str, identity: Any, agent_id: str,
     base = api_url.rstrip("/")
     if identity.alg != "ML-DSA-44":
         raise ValueError("register_agent_key: ML-DSA-44 keys only here; register others with the TypeScript SDK or the dashboard")
+    api_key = clean_api_key(api_key)
     req = urllib.request.Request(f"{base}/v1/account/usage", headers=with_user_agent({"X-API-Key": api_key}))
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as res:

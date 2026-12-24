@@ -28,8 +28,11 @@ def default_identity_path() -> Path:
 
 
 def _load(p: Path) -> Identity:
-    d = json.loads(p.read_text("utf-8"))
-    alg, seed = d.get("alg"), bytes.fromhex(d.get("seed", ""))
+    try:
+        d = json.loads(p.read_bytes().decode("utf-8"))
+        alg, seed = d.get("alg"), bytes.fromhex(d.get("seed", ""))
+    except (ValueError, AttributeError, TypeError):  # said without the cause, which holds the file's text and the seed with it
+        raise ValueError(f"{p}: not a VERNOT identity file") from None
     if d.get("vernot_identity") != 1 or alg not in _SEED_SIZE or len(seed) != _SEED_SIZE[alg]:
         raise ValueError(f"{p}: not a VERNOT identity file")
     idt = create_identity(seed=seed, alg=alg) if alg in LEVELS else create_identity(alg == COMPOSITE, seed)

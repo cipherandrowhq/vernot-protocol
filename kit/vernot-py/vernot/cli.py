@@ -371,7 +371,12 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
         e("--register is for stamping; leave out --no-stamp")
         return 2
     env = deps.env if deps.env is not None else os.environ
-    api_key = env.get("VERNOT_API_KEY")
+    from .stamp import clean_api_key
+    try:
+        api_key = clean_api_key(env.get("VERNOT_API_KEY") or "")
+    except ValueError as x:
+        e(f"VERNOT_API_KEY: {x}")
+        return 2
     api_url = env.get("VERNOT_API_URL") or DEFAULT_API_URL
     if not no_stamp and not api_key:
         e("set VERNOT_API_KEY to stamp, or pass --no-stamp to sign without stamping")
@@ -716,7 +721,12 @@ def snapshot_pull_command(pos: list[str], flags: Flags, signer_ids: list[str], o
         e(f"--signer must be a key_id (64 lowercase hex characters): {bad}")
         return 2
     env = deps.env if deps.env is not None else os.environ
-    api_key = env.get("VERNOT_API_KEY")
+    from .stamp import clean_api_key
+    try:
+        api_key = clean_api_key(env.get("VERNOT_API_KEY") or "")
+    except ValueError as x:
+        e(f"VERNOT_API_KEY: {x}")
+        return 2
     if not api_key:
         e("set VERNOT_API_KEY: the revocation feed needs an API key")
         return 2

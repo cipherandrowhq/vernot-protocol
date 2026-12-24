@@ -26,6 +26,13 @@ import { blindStampRequest } from "./receipts/blind";
 import { stampIdempotencyKey } from "./receipts/idempotency";
 import type { AnyEnvelope } from "./sdk";
 
+/** The key without the line break a copy or a file leaves around it. One inside it throws here: the HTTP client's own error prints the key. */
+export function cleanApiKey(key: string): string {
+  const k = typeof key === "string" ? key.trim() : key;
+  if (typeof k === "string" && /[^\x21-\x7e]/.test(k)) throw new Error("The API key has a space, a line break or another character inside it that no key has. Copy the key again.");
+  return k;
+}
+
 
 export interface QueuedStamp {
   /** Local id: hex SHA-256 of the bytes sent (the wire, or its blind request). */
@@ -169,7 +176,7 @@ export class Stamper {
   private readonly waiting = new Map<string, Array<(o: StampOutcome) => void>>();
 
   constructor(cfg: StamperConfig) {
-    this.cfg = { baseDelayMs: 2_000, maxDelayMs: 300_000, timeoutMs: 10_000, maxQueue: 10_000, ...cfg };
+    this.cfg = { baseDelayMs: 2_000, maxDelayMs: 300_000, timeoutMs: 10_000, maxQueue: 10_000, ...cfg, apiKey: cleanApiKey(cfg.apiKey) };
     this.store = cfg.store ?? memoryStampStore();
     this.now = cfg.now ?? Date.now;
     this.random = cfg.random ?? Math.random;

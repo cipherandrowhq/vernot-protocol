@@ -13,6 +13,9 @@ until 1.0 a minor version may change the API.
   that stopped working) the script still ends, with the rest unsent. Call `close()` to wait for retries; it returns how
   many are left. Signed records were never affected: stamp them again to get a receipt.
 - **Python: a forked process could hang** when the parent was sending a stamp as it forked. It now starts clean.
+- **An error could print a secret.** A damaged identity file (TypeScript) could put the signing seed in the error, and an
+  API key with a line break inside it (TypeScript and Python) could put the key there. Errors no longer hold either, and
+  a line break around an API key is now ignored. If you have seen such an error in a log, make a new key.
 - **The Grok starter in Python failed on a fresh install** with `No module named 'httpx'`, because version 3 of the
   `openai` package uses `httpx2` instead. It now runs with both.
 - **`vernotModel(trail)` failed type checking** as middleware for `wrapLanguageModel` in the current Vercel AI SDK. It ran
