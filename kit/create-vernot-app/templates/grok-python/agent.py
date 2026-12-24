@@ -8,6 +8,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
 from openai import OpenAI
@@ -21,6 +22,10 @@ MODEL = os.environ.get("XAI_MODEL", "grok-4.7")  # current names: https://docs.x
 
 
 def saved_key() -> str:
+    # A saved key goes only to VERNOT Cloud or this computer. For any other address, set VERNOT_API_KEY.
+    u = urlparse(API_URL)
+    if (u.scheme, u.netloc) != ("https", "api.vernot.dev") and u.hostname not in ("localhost", "127.0.0.1", "::1"):
+        return ""
     env = os.environ
     if env.get("VERNOT_CONFIG_DIR"):
         user_dir = Path(env["VERNOT_CONFIG_DIR"])

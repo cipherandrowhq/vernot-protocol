@@ -66,6 +66,15 @@ test("--cloud reuses a saved key without calling the portal", async () => {
   assert.equal(f.seen.length, 0);
 });
 
+test("--cloud does not use a saved key for another address", async () => {
+  const cfg = tmp("cva-cfg-");
+  writeFileSync(join(cfg, "api-key"), KEY + "\n");
+  const r = await runCli(tmp("cva-cloud-"), { VERNOT_API_URL: "https://api.example.invalid", VERNOT_CONFIG_DIR: cfg }, "--cloud");
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /your saved key is not used\. Set VERNOT_API_KEY for that address/);
+  assert.doesNotMatch(r.out, /vn_live_|Using your VERNOT Cloud key/);
+});
+
 test("--cloud falls back to ~/.config/vernot when XDG_CONFIG_HOME is unset", { skip: process.platform === "win32" }, async () => {
   const f = await fakePortal([{ api_key: KEY }]);
   const home = tmp("cva-home-");

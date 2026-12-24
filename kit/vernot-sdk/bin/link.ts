@@ -34,7 +34,7 @@ export const LINK_USAGE = `usage:
   vernot link status <url> [--json]
   vernot link delete <id|url> [--json]`;
 
-export const NO_KEY = "no API key: run npx create-vernot-app --cloud to sign in (it saves the key outside the project), or set VERNOT_API_KEY";
+export const NO_KEY = "no API key: run npx create-vernot-app --cloud to sign in (it saves the key outside the project), or set VERNOT_API_KEY. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 /** VERNOT_API_URL (default https://api.vernot.dev). https only, except localhost for tests. */
 export function linkApiUrl(env: Record<string, string | undefined>): string {
@@ -52,12 +52,18 @@ export function userConfigDir(env: Record<string, string | undefined> = process.
   return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "vernot");
 }
 
+/** A key saved in a file goes only to VERNOT Cloud or this computer. For any other address, pass VERNOT_API_KEY. */
+export function savedKeyMayGo(env: Record<string, string | undefined>): boolean {
+  try { const u = new URL(env.VERNOT_API_URL || "https://api.vernot.dev"); return u.origin === "https://api.vernot.dev" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); } catch { return false; }
+}
+
 /**
  * VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else .vernot/api-key in the
  * working folder. The person's own key comes first, so a key file planted in a cloned repo cannot win.
  */
 export function linkApiKey(env: Record<string, string | undefined>, cwd: string): string | null {
   if (env.VERNOT_API_KEY?.trim()) return env.VERNOT_API_KEY.trim();
+  if (!savedKeyMayGo(env)) return null;
   for (const f of [join(userConfigDir(env), "api-key"), join(cwd, ".vernot", "api-key")]) {
     if (existsSync(f)) { const k = readFileSync(f, "utf8").trim(); if (k) return k; }
   }
