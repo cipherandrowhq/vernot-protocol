@@ -27,6 +27,22 @@ async function run(args: string[], deps: CliDeps) {
 }
 
 describe("vernot link", () => {
+  it("uses a saved key only for VERNOT Cloud and this computer; another address needs VERNOT_API_KEY", async () => {
+    for (const [url, sent] of [["https://api.vernot.dev", true], [API, true], ["https://preview.example.com", false], ["https://api.vernot.dev@example.com", false]] as const) {
+      const s = setup({ VERNOT_API_URL: url });
+      writeFileSync(join(s.deps.env!.VERNOT_CONFIG_DIR!, "api-key"), "vk_test_good\n");
+      for (const cmd of [["link", "list"], ["exports"], ["pack", "--out", join(s.dir, "p.zip"), "--title", "t", "--receipts", "1"]]) {
+        const before = s.cloud.hits.length, r = await run(cmd, s.deps);
+        if (sent) expect(s.cloud.hits.length, `${cmd[0]} ${url}`).toBeGreaterThan(before);
+        else { expect(r.code, cmd[0]).toBe(2); expect(r.err).toContain("set VERNOT_API_KEY for that address"); expect(s.cloud.hits.length).toBe(before); }
+      }
+      if (!sent) {
+        const r = await run(["link", "list"], { ...s.deps, env: { ...s.deps.env, VERNOT_API_KEY: "vk_test_good" } });
+        expect(r.code, r.err).toBe(0);
+      }
+    }
+  });
+
   it("makes a link that opens on vernot.dev/r/ and decrypts to the bundle", async () => {
     const s = setup();
     const r = await run(["link", s.file, "--owner-domain", "Acme.com", "--note", "POD for load 4471", "--days", "30"], s.deps);

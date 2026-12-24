@@ -32,7 +32,7 @@ export function apiUrl(env: NodeJS.ProcessEnv = process.env): string {
 /** VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else .vernot/api-key in the working folder. */
 export const apiKey = cloudApiKey;
 
-const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
+const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 function fail(e: unknown, key?: string | null): LinkResult {
   const err = e as Error & { status?: number; code?: string };

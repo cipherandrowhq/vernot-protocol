@@ -29,6 +29,11 @@ export function userConfigDir(env: Record<string, string | undefined> = process.
   return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "vernot");
 }
 
+/** A key saved in a file goes only to VERNOT Cloud or this computer. For any other address, pass VERNOT_API_KEY. */
+export function savedKeyMayGo(env: Record<string, string | undefined>): boolean {
+  try { const u = new URL(env.VERNOT_API_URL || "https://api.vernot.dev"); return u.origin === "https://api.vernot.dev" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); } catch { return false; }
+}
+
 /**
  * The account key: VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else
  * .vernot/api-key in the working folder. The person's own key comes before the folder's, so a key
@@ -36,13 +41,14 @@ export function userConfigDir(env: Record<string, string | undefined> = process.
  */
 export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): string | null {
   if (env.VERNOT_API_KEY?.trim()) return env.VERNOT_API_KEY.trim();
+  if (!savedKeyMayGo(env)) return null;
   for (const f of [join(userConfigDir(env), "api-key"), join(cwd, ".vernot", "api-key")]) {
     if (existsSync(f)) { const k = readFileSync(f, "utf8").trim(); if (k) return k; }
   }
   return null;
 }
 
-export const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat.";
+export const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };

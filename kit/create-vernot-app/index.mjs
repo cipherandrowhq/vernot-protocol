@@ -70,6 +70,7 @@ const run = (cmd, argv, env = process.env) => spawnSync(cmd, argv, { cwd: dir, s
 // copied or pasted. The key goes in .vernot/api-key (git ignored), or with --cloud in the user's
 // config folder (userKeyFile), and never on the command line or in the output.
 const API_URL = (process.env.VERNOT_API_URL || "https://api.vernot.dev").replace(/\/+$/, "");
+const savedKeyOk = new URL(API_URL).origin === "https://api.vernot.dev" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(API_URL).hostname);
 const { version } = createRequire(import.meta.url)("./package.json");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function portal(route, body) {
@@ -97,6 +98,8 @@ function saveKey(key) {
 async function signIn() {
   if (cloud) {
     const saved = savedUserKey();
+    // A saved key goes only to VERNOT Cloud or this computer.
+    if (saved && !savedKeyOk) { console.log("\nVERNOT_API_URL is set to another address, so your saved key is not used. Set VERNOT_API_KEY for that address, or unset VERNOT_API_URL."); return ""; }
     if (saved) { console.log(`\nUsing your VERNOT Cloud key in ${shown(userKeyFile())}. Delete that file to sign in again.`); return saved; }
   }
   const start = await portal("cli/device", { client: `create-vernot-app ${version}`, os: { darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform] ?? process.platform }).catch(() => null);

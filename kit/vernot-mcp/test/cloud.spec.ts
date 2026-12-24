@@ -61,6 +61,18 @@ describe("API key lookup", () => {
     expect(cloud.apiKey({ ...e, VERNOT_API_KEY: " vk_env " }, proj)).toBe("vk_env");
   });
 
+  it("uses a saved key only for VERNOT Cloud and this computer; another address needs VERNOT_API_KEY", () => {
+    const cfg = mkdtempSync(join(tmpdir(), "vernot-cfg-")), proj = mkdtempSync(join(tmpdir(), "vernot-proj-"));
+    writeFileSync(join(cfg, "api-key"), "vk_user\n");
+    mkdirSync(join(proj, ".vernot")); writeFileSync(join(proj, ".vernot", "api-key"), "vk_project\n");
+    const at = (u: string, k = "") => cloud.apiKey({ VERNOT_CONFIG_DIR: cfg, VERNOT_API_URL: u, VERNOT_API_KEY: k } as unknown as NodeJS.ProcessEnv, proj);
+    for (const u of ["", "https://api.vernot.dev", "https://api.vernot.dev/", "http://127.0.0.1:9", "http://localhost:9"]) expect(at(u), u).toBe("vk_user");
+    for (const u of ["https://preview.example.com", "https://api.vernot.dev.example.com", "https://api.vernot.dev@example.com", "https://api.vernot.dev:8443", "http://api.vernot.dev", "https://localhost.example.com", "not a url"]) {
+      expect(at(u), u).toBeNull();
+      expect(at(u, "vk_env"), u).toBe("vk_env");
+    }
+  });
+
   it("finds the per user folder the same way create-vernot-app saves it", () => {
     expect(cloud.userConfigDir({ VERNOT_CONFIG_DIR: "/x" }, "linux")).toBe("/x");
     expect(cloud.userConfigDir({ XDG_CONFIG_HOME: "/xdg" }, "linux")).toBe(join("/xdg", "vernot"));

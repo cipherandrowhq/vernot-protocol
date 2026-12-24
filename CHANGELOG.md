@@ -31,6 +31,8 @@ until 1.0 a minor version may change the API.
 - **The ACP extension has a new name**: `ACP_EXTENSION.name` is now `dev.vernot.commerce.evidence` (was
   `vernot_evidence`), because ACP asks third party extensions for a reverse domain name. If you list the old name in a
   checkout session, change it. Payment tokens are also read from where ACP 2026-04-17 puts them.
+- **A saved API key is used only with VERNOT Cloud** (or a server on your own computer). If you set `VERNOT_API_URL` to
+  another address, such as a test server, set `VERNOT_API_KEY` for it too.
 - **A tool's own outcome comes first.** Python's `signed_tool` now passes on a tool's own error even when recording that
   error fails; the recording problem is logged. Pass `keep_output=True` to also keep the output of a tool that worked
   when its result cannot be stamped or saved.
@@ -42,6 +44,7 @@ until 1.0 a minor version may change the API.
 
 ### Fixed
 
+- **`npx create-vernot-app --grok`** (TypeScript) now includes `agent.ts`. It was missing from the package.
 - **Receipt log**: a stamp whose checkpoint could not be signed is never logged twice.
 - **Receipts still check offline after the log's signing key is retired.**
 

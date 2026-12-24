@@ -25,6 +25,10 @@ def saved_key() -> str:
     """The key from the browser sign in (npx create-vernot-app): the key that --cloud saved for this
     user outside the project, then .vernot/api-key in this folder. Your own key comes first, so a key
     file in a repo you cloned cannot send your records to another account."""
+    # A saved key goes only to VERNOT Cloud or this computer. For any other address, set VERNOT_API_KEY.
+    u = urlparse(API_URL)
+    if (u.scheme, u.netloc) != ("https", "api.vernot.dev") and u.hostname not in ("localhost", "127.0.0.1", "::1"):
+        return ""
     env = os.environ
     if env.get("VERNOT_CONFIG_DIR"):
         user_dir = Path(env["VERNOT_CONFIG_DIR"])

@@ -26,7 +26,9 @@ const env = process.env;
 const userKeyDir = env.VERNOT_CONFIG_DIR
   || (process.platform === "win32" && env.APPDATA ? join(env.APPDATA, "vernot") : join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "vernot"));
 const readKey = (f: string) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
-const API_KEY = env.VERNOT_API_KEY || readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key"));
+// A saved key goes only to VERNOT Cloud or this computer. For any other address, set VERNOT_API_KEY.
+const savedKeyOk = new URL(API_URL).origin === "https://api.vernot.dev" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(API_URL).hostname);
+const API_KEY = env.VERNOT_API_KEY || (savedKeyOk ? readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key")) : "");
 const short = (s: string) => (s.length > 20 ? `${s.slice(0, 12)}...${s.slice(-6)}` : s);
 
 // 1. The agent's key. Made on the first run, kept in .vernot/identity.json after that.

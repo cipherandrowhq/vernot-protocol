@@ -2,7 +2,7 @@
 // Scaffolds each starter and runs it against this checkout's SDK: it must sign, check and refuse a change.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -153,3 +153,26 @@ test("--grok --python starter: runs with no key, signs the model and tool calls,
   assert.equal(run.status, 0, run.stdout + run.stderr);
   grokOutput(run.stdout);
 });
+
+// A key saved for this user is not used when VERNOT_API_URL is another address.
+for (const f of ["ts", "python", "grok-ts", "grok-python"]) {
+  test(`${f} template uses a saved key only for VERNOT Cloud and this computer`, { skip: f.endsWith("python") ? !py : false }, () => {
+    const cfg = mkdtempSync(join(tmpdir(), "cva-cfg-")), python = f.endsWith("python");
+    writeFileSync(join(cfg, "api-key"), USER_KEY + "\n");
+    const src = readFileSync(join(pkg, "templates", f, python ? "agent.py" : "agent.ts"), "utf8");
+    // Only the lines that choose the key, so no framework package is needed.
+    const part = python
+      ? "import os, sys\nfrom pathlib import Path\nfrom urllib.parse import urlparse\n" + src.match(/^API_URL = .*$/m)[0] + "\n" + src.slice(src.indexOf("def saved_key"), src.indexOf("API_KEY = ")) + src.match(/^API_KEY = .*$/m)[0] + "\nprint('KEY=' + API_KEY)\n"
+      : "import { existsSync, readFileSync } from 'node:fs'; import { homedir } from 'node:os'; import { join } from 'node:path';\nconst env = process.env;\n" + src.match(/^const API_URL = .*$/m)[0] + "\n" + src.slice(src.indexOf("const userKeyDir"), src.indexOf("const API_KEY")).replace(/\(f: string\)/, "(f)") + src.match(/^const API_KEY = .*$/m)[0] + "\nconsole.log('KEY=' + API_KEY);\n";
+    const key = (url, extra = {}) => {
+      const r = spawnSync(python ? "python3" : process.execPath, python ? ["-c", part] : ["--input-type=module", "-e", part], { env: { ...env, VERNOT_CONFIG_DIR: cfg, ...(url ? { VERNOT_API_URL: url } : {}), ...extra }, cwd: cfg, encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout.trim().slice(4);
+    };
+    for (const u of ["", "https://api.vernot.dev", "http://127.0.0.1:9"]) assert.equal(key(u), USER_KEY, u);
+    for (const u of ["https://api.example.invalid", "https://api.vernot.dev@example.invalid", "https://api.vernot.dev.example.invalid"]) {
+      assert.equal(key(u), "", u);
+      assert.equal(key(u, { VERNOT_API_KEY: "vk_env" }), "vk_env", u);
+    }
+  });
+}
