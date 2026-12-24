@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {
-  ICredentialsDecrypted, ICredentialTestFunctions, IDataObject, IExecuteFunctions, INodeCredentialTestResult, INodeExecutionData, INodeType,
-  INodeTypeDescription,
+  IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription,
 } from "n8n-workflow";
 import { NodeConnectionTypes, NodeOperationError } from "n8n-workflow";
 import { cloudStamper, identityFromText, readJson, signStep } from "../../../shared/signStep";
@@ -21,7 +20,7 @@ export class Vernot implements INodeType {
     usableAsTool: true,
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
-    credentials: [{ name: "vernotApi", required: true, testedBy: "vernotKeyTest" }],
+    credentials: [{ name: "vernotApi", required: true }],
     properties: [
       {
         displayName: "Operation",
@@ -74,21 +73,6 @@ export class Vernot implements INodeType {
         description: "Whether to fail the item when VERNOT Cloud cannot stamp the call, so nothing after this node runs unstamped. Needs an API key.",
       },
     ],
-  };
-
-  methods = {
-    credentialTest: {
-      async vernotKeyTest(this: ICredentialTestFunctions, credential: ICredentialsDecrypted): Promise<INodeCredentialTestResult> {
-        try {
-          const cred = (credential.data ?? {}) as VernotCredential;
-          const identity = await identityFromText(cred.agentKey ?? "");
-          await cloudStamper(identity, { apiKey: cred.apiKey, apiUrl: cred.apiUrl, agentId: "n8n", required: true });
-          return { status: "OK", message: `Signs as ${identity.keyId}` };
-        } catch (error) {
-          return { status: "Error", message: (error as Error).message };
-        }
-      },
-    },
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
