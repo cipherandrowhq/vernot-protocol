@@ -33,7 +33,7 @@ export const signToolCall = createAction({
   async run({ auth, propsValue: p }) {
     const cred = ((auth as { props?: unknown }).props ?? auth) as { agentKey: string; apiKey?: string; apiUrl?: string };
     const identity = await readIdentity({ text: cred.agentKey });
-    const stamper = await cloudStamper(identity, { apiKey: cred.apiKey, apiUrl: cred.apiUrl, agentId: "activepieces", required: p.requireStamp });
+    const stamper = await cloudStamper(identity, { apiKey: cred.apiKey, apiUrl: cred.apiUrl, agentId: "activepieces", required: p.requireStamp, warn: (m) => console.warn(m) });
     let result: unknown;
     if (p.toolResult) { try { result = JSON.parse(p.toolResult); } catch { result = p.toolResult; } }
     return signStep(identity, stamper, {

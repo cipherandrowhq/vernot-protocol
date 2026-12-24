@@ -12,6 +12,8 @@ export interface CloudOptions {
   apiKey?: string; apiUrl?: string; agentId: string; fetch?: typeof fetch;
   /** Without it, a service that is down does not stop the flow: the stamps say what happened. */
   required?: boolean;
+  /** Told when the key or address cannot work and the calls are signed without stamps. n8n bans the console in nodes. */
+  warn?: (message: string) => void;
 }
 
 /** Reads the text of a VERNOT identity file (what `loadOrCreateIdentity` writes), for hosts with no lasting disk. */
@@ -38,7 +40,7 @@ export async function cloudStamper(identity: VernotIdentity, o: CloudOptions): P
     .then((r) => (r.status === "failed" ? r.error : ""), (e: Error) => e.message || "no answer");
   if (error && o.required) throw new Error(`Could not register the agent key with VERNOT Cloud: ${error}`);
   try { return new Stamper({ apiUrl, apiKey: o.apiKey, signerPublicKey: identity.publicKey, ...f }); } catch (e) {
-    console.warn(`VERNOT: signing without stamping. ${(e as Error).message}`); // a key that cannot work does not stop the flow either
+    o.warn?.(`VERNOT: signing without stamping. ${(e as Error).message}`); // a key that cannot work does not stop the flow either
     return undefined;
   }
 }

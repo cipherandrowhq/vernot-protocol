@@ -30,6 +30,8 @@ for (const need of ["README.md", "LICENSE", ...entries]) if (!files.includes(nee
 if (files.some((f) => /^(src|test|nodes|credentials|node_modules)\//.test(f))) throw new Error("tarball ships source or test files");
 const license = readFileSync(join(root, "LICENSE"), "utf8");
 if (!(pkg.license === "MIT" ? /^MIT License/ : /Apache License/).test(license)) throw new Error(`LICENSE does not match "${pkg.license}"`);
+// n8n's scanner refuses a node that writes to the console.
+if (pkg.n8n) for (const f of entries) if (/\bconsole\b/.test(readFileSync(join(root, f), "utf8"))) throw new Error(`${f} uses the console, which n8n refuses`);
 // A package that needs nothing from its host must load on its own.
 if (pkg.main) createRequire(import.meta.url)(join(root, pkg.main));
 console.log(`ok: ${pkg.name}@${pkg.version}, ${pkg.license}, ${files.length} files, nothing to install`);

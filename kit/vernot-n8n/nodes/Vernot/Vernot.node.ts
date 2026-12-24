@@ -99,7 +99,7 @@ export class Vernot implements INodeType {
     let notRegistered = "";
     const cloud = { apiKey: cred.apiKey, apiUrl: cred.apiUrl, agentId: `n8n-${this.getWorkflow().id ?? "workflow"}` };
     const stamper = await cloudStamper(identity, { ...cloud, required: true })
-      .catch((e: Error) => { notRegistered = e.message; return cloudStamper(identity, cloud); }); // only stops items that must be stamped
+      .catch((e: Error) => { notRegistered = e.message; return cloudStamper(identity, { ...cloud, warn: (m) => this.logger.warn(m) }); }); // only stops items that must be stamped
 
     // Tries a stamp that is still waiting once more, then stops: nothing may keep running after the node ends.
     const done = async () => { await stamper?.close({ timeoutMs: 0 }).catch(() => undefined); };
