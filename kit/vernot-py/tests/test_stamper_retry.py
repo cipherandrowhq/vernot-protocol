@@ -105,3 +105,10 @@ def test_the_json_store_keeps_the_old_queue_when_a_write_fails_part_way(tmp_path
         store.save([first, QueuedStamp("b", object(), 1.0, 1, 2.0, "x")])  # fails after the first item is written
     assert store.load() == [first]
     assert os.listdir(tmp_path) == ["q.json"]
+
+
+def test_a_rate_limit_answer_says_why_and_when_to_retry():
+    said = "Over 600 requests a minute for this API key. Retry in 12 s."
+    st = make(lambda *a: (429, json.dumps({"error": "rate_limited", "message": said}).encode()), base_delay_s=60, max_delay_s=60)
+    assert st.stamp(W(1)).reason == f"http 429: {said}"
+    st.close(timeout_s=0.01)

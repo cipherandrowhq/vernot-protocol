@@ -19,14 +19,27 @@ with VernotCrewHooks(Vernot(me, peers), path="trail.jsonl") as hooks:
 print(verify_trail(hooks.trail.records, peers).ok)   # True`;
 
 const CLOUD = `import os
-from vernot import Stamper, register_agent_key
+from vernot import Stamper, Vernot, load_or_create_identity, public_record, register_agent_key
+from vernot.crewai import VernotCrewHooks
+from vernot.trail import verify_trail
+
+me = load_or_create_identity()           # the agent's ML-DSA-44 key, made on the first run
+peers = [public_record(me)]
 
 url, key = "https://api.vernot.dev", os.environ["VERNOT_API_KEY"]
 # Once per agent key. Agent names are shared by every account, so make yours unique.
-register_agent_key(url, key, me, f"my-crewai-agent-{me.key_id[:8]}")
+reg = register_agent_key(url, key, me, f"my-crewai-agent-{me.key_id[:8]}")
+if reg["status"] == "failed":
+    raise SystemExit(reg.get("next") or reg["error"])
 stamper = Stamper(url, key, signer_public_key=me.public_key, mode="background")
 
-hooks = VernotCrewHooks(Vernot(me, peers), path="trail.jsonl", stamper=stamper)`;
+with VernotCrewHooks(Vernot(me, peers), path="trail.jsonl", stamper=stamper) as hooks:
+    out = crew.kickoff()
+    hooks.output(out.raw)                # the crew's final answer, signed
+
+# After the block, never inside it: leaving it waits for the receipts and fills in the records.
+records = hooks.trail.records
+print(len(records), verify_trail(records, peers).ok)`;
 
 export const crewaiPage = {
   path: "crewai.html", side: true,
@@ -54,6 +67,7 @@ ${pre(PY)}
 <h2 id="notes">Good to know</h2>
 <ul>
 <li>CrewAI's tool hooks are process wide: while the hooks are installed they see every crew in the process. Use the <code>with</code> block so they are removed afterwards.</li>
+<li>Read <code>hooks.trail.records</code> after the <code>with</code> block. Inside it, records still waiting for a receipt are not in the list yet, and an empty list passes the check because there is nothing in it to fail.</li>
 <li>A trail proves who signed each record and in what order. It does not prove a tool's result is true.</li>
 <li>With <code>stamp="required"</code> a call that could not be stamped is blocked, and CrewAI hands the agent a blocked result, which is recorded as an error.</li>
 <li>Only tool calls are signed one by one; the crew's final answer is signed when you pass it to <code>hooks.output</code>.</li>

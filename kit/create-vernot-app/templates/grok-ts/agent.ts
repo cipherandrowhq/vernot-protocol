@@ -73,7 +73,7 @@ const bad = await verifyTrail(forged, [publicRecord(me)], { requireSealed: true 
 console.log(`4. Changed 1000 miles to 9000 in a copy: ${bad.ok ? "NOT caught" : "rejected, as it should be (" + bad.problems[0] + ")"}`);
 
 const stamped = records.filter((r) => r.stamp?.status === "stamped").length;
-console.log(stamped ? `5. Stamped ${stamped} of ${records.length} records with VERNOT Cloud.` : "5. No hosted receipts: set VERNOT_API_KEY (free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox).");
+console.log(stamped ? `5. Stamped ${stamped} of ${records.length} records with VERNOT Cloud.` : "5. No hosted receipts: set VERNOT_API_KEY (free account, no card: https://dash.vernot.dev/account/).");
 console.log("\nNext: https://vernot.dev/blog/grok-xai-agents-signed-tool-calls.html\n");
 if (!report.ok || bad.ok) process.exit(1);
 

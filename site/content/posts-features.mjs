@@ -232,4 +232,39 @@ const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pa
 <li>Run the integration check again afterwards. A cleared finding is not a passed review or a security audit.</li>
 </ul>`,
 },
+{
+  slug: "vernot-integration-check-reads-refused-stamps-and-sends-a-test-message",
+  title: "The integration check now looks at what happened, not only what is set up",
+  seoTitle: "VERNOT integration check: refused stamps, gateway self checks and a one click test message",
+  description: "The free VERNOT Cloud integration check now reads refused stamps, dead API keys, the monthly limit and each gateway's own self check, and can send a real test message. What it finds, what it cannot see and what a test costs.",
+  summary: "The free integration check now reads refused stamps, dead API keys, limits and gateway self checks, and one button sends a real test message.",
+  date: "2026-12-22",
+  tldr: `<p>The free <a href="/blog/free-integration-check-in-the-vernot-cloud-dashboard.html">integration check</a> used to look mostly at how an account was set up. It now also reads what happened on it: stamps that were refused and why, API keys that no longer work but are still called, the monthly limit, silence that is unusual for your account, and what each gateway's own self check found. A new button sends one real test message. Routine states, such as a rotation in progress, moved to a <b>good to know</b> list that does not lower the score.</p>`,
+  faq: [
+    ["Does the test message touch my agents or my messages?", "No. The dashboard makes a throwaway key in your browser, signs one message with it, stamps it, then retires the key. Your agents and their keys are not used."],
+    ["Does a test message cost anything?", "It uses one of the month's receipts, and the page says so before you press the button. Running the check on its own uses none."],
+    ["Can it see a wrong API key?", "Yes, when the message is signed by an agent key registered on your account. The key it was sent with belongs to nobody, but the signature shows whose agent it is, so the check can name the agent. The refused call also says what is wrong with the key: not set, cut short, unknown or revoked."],
+    ["Does it read message content?", "No. It reads the result of each stamp request, key records, receipt times and gateway reports. The words in your messages are not used."],
+  ],
+  body: `
+<h2>What it reads now</h2>
+<ul>
+<li><b>Refused stamps:</b> which API key, how recently, and the reason in plain words: an unregistered or retired signing key, a signature that does not match, an account that takes hashes only.</li>
+<li><b>API keys:</b> an agent that sends no key, half a key or one we never made, no working key left, a revoked or expired key that something still calls, a key in use that is about to expire, a registration that was refused.</li>
+<li><b>The account:</b> the monthly receipt limit used up or close, a payment overdue, stamps paused, a sandbox that has ended.</li>
+<li><b>Silence:</b> how long is too long depends on how often your account usually stamps. A weekly job is not flagged after six days. An hourly one is flagged after three. One agent that goes quiet while the others carry on is named.</li>
+<li><b>Clocks:</b> an agent that sends full stamps and whose clock is off. Partners refuse a message signed over five minutes ago, even when the signature is good.</li>
+<li><b>Gateways:</b> failures from the gateway's own self check, and a gateway clock that is off by two minutes or more. Past five minutes a gateway refuses a kill sent from the dashboard.</li>
+</ul>
+<h2>Send a test message</h2>
+<p>Press <b>Send a test message</b> and the dashboard signs one message with a throwaway key, registers that key, stamps the message for real and retires the key. Then the check runs again. If the stamp was refused, the check says why, and the cause is in the account and not in your code. It works up to five times an hour.</p>
+<h2>What no longer lowers the score</h2>
+<p>A rotation that is under way, a key that lapsed after it was replaced, or full stamps chosen on purpose are not faults. They are listed under good to know. An old key that you retire after a rotation is no longer reported as compromised.</p>
+<h2>What it still cannot see</h2>
+<ul>
+<li>A slow clock on an agent that sends hashes only. A blind stamp carries no signed time.</li>
+<li>Your code. Signing every message, verifying before acting and stopping replays still need a person, and they are listed apart.</li>
+</ul>
+<p>A full bar means no problem was found in what your account shows. It is not a passed review or a security audit.</p>`,
+},
 ];

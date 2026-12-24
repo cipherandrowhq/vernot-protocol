@@ -31,7 +31,7 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from typing import Any, Callable, Hashable, Iterable, Literal, Optional, Union
 
-from .bindings import signed_content
+from .bindings import CONTENT_MAX, signed_content
 from .jcs import jcs
 from .message import VernotError, iso_ms, parse_ts
 from .sdk import Vernot, fresh_id
@@ -145,6 +145,8 @@ class Trail:
         self._open: dict[Hashable, str] = {}  # framework call key -> signed id of the call
         self._call_wire: dict[str, str] = {}  # signed id of each call -> its wire_sha256
         self._sealed = False
+        # True: a record too large to sign whole is written the way redactable does it, so its values stay in the file
+        self.keep_large = False
         self._unsaved = b""  # records a failed write left behind
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp in ("best_effort", "ends") else None
         self._futures: list[Future] = []
@@ -321,7 +323,7 @@ class Trail:
                 self._sealed = True
             values: Optional[dict[str, Any]] = None
             salts: Optional[dict[str, str]] = None
-            if self.redactable and secret:
+            if secret and (self.redactable or (self.keep_large and len(jcs(body).encode("utf-8")) > CONTENT_MAX)):
                 signed = dict(body)
                 values, salts = {}, {}
                 for k in secret:

@@ -10,12 +10,18 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
-import httpx
+import openai
 from openai import OpenAI
 
 from vernot import (Stamper, Trail, Vernot, load_or_create_identity, load_trail, public_record, register_agent_key,
                     verify_trail)
 from vernot.xai import XAI_BASE_URL, run_grok_tool_calls, with_vernot_grok
+
+# The stand-in needs the HTTP library the openai package itself uses: httpx2 from openai 3, httpx before that.
+if int(openai.__version__.split(".")[0]) >= 3:
+    import httpx2 as httpx
+else:
+    import httpx
 
 API_URL = os.environ.get("VERNOT_API_URL", "https://api.vernot.dev")
 MODEL = os.environ.get("XAI_MODEL", "grok-4.7")  # current names: https://docs.x.ai
@@ -118,6 +124,6 @@ print("4. Changed 1000 miles to 9000 in a copy: " + ("NOT caught" if bad.ok else
 
 stamped = sum(1 for r in records if (r.get("stamp") or {}).get("status") == "stamped")
 print(f"5. Stamped {stamped} of {len(records)} records with VERNOT Cloud." if stamped else
-      "5. No hosted receipts: set VERNOT_API_KEY (free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox).")
+      "5. No hosted receipts: set VERNOT_API_KEY (free account, no card: https://dash.vernot.dev/account/).")
 print("\nNext: https://vernot.dev/blog/grok-xai-agents-signed-tool-calls.html\n")
 sys.exit(0 if report.ok and not bad.ok else 1)

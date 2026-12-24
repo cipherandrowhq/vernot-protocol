@@ -145,7 +145,7 @@ test("--grok TypeScript starter: runs with no key, signs the model and tool call
   grokOutput(run.stdout);
 });
 
-const pyGrok = spawnSync("python3", ["-c", "import vernot.xai, openai, httpx"], { env: { ...env, PYTHONPATH: join(repo, "kit/vernot-py") } }).status === 0;
+const pyGrok = spawnSync("python3", ["-c", "import vernot.xai, openai"], { env: { ...env, PYTHONPATH: join(repo, "kit/vernot-py") } }).status === 0;
 test("--grok --python starter: runs with no key, signs the model and tool calls, refuses a change", { skip: !pyGrok }, () => {
   const { dir, r } = scaffold("--grok", "--python");
   assert.equal(r.status, 0, r.stderr);

@@ -23,7 +23,9 @@ stops the run (`stamp_failed`); a trail that asks for it without a Stamper is re
 
 `Stamper(..., mode="background")` makes `stamp()` only queue the stamp and return `pending`; a worker
 thread sends it, with retries. `flush()` sends what is due, `close()` sends the rest at shutdown and
-returns how many are still pending. Stamps that can never get a receipt (refused, cap reached, queue
+returns how many are still pending. A program that ends on its own waits until each queued stamp has been tried
+once, or one is turned away (no answer, a server error, a rate limit, a key that stopped working). It does not wait to
+try again, so call `close()` when receipts matter. Stamps that can never get a receipt (refused, cap reached, queue
 full) are counted in `stats()["dropped"]` and passed to `on_error`. `submit()` queues the same way and
 returns a `Future` with the stamp's outcome after its first try. Trails and session stamps use it, so their
 records carry the receipt; a record says `pending` only when the service could not be reached in time.

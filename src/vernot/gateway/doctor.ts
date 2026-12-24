@@ -496,6 +496,11 @@ async function checkCloudStamp(c: Ctx, wantStamp: boolean, name: string): Promis
     if (receipt.attestation?.message_sha256 !== expect) {
       return fail(`VERNOT Cloud answered with a receipt for another message (receipt_mismatch). ${usesOne}`, { text: "Check that VERNOT_GATEWAY_STAMP_URL is the VERNOT Cloud stamp endpoint, not a proxy or another service.", docs: DOCS.stamping });
     }
+    // Every message this gateway signs carries this machine's time, and partners refuse one that is far off.
+    const off = c.deps.now() - Date.parse(res.headers.get("date") ?? "");
+    if (Math.abs(off) >= 2 * 60_000) {
+      return (off > 0 || off <= -5 * 60_000 ? fail : warn)(`The test stamp worked, but this machine's clock is about ${minutes(Math.abs(off))} ${off > 0 ? "fast" : "slow"} (VERNOT Cloud answered at ${new Date(c.deps.now() - off).toISOString()}). By default partners refuse messages signed over 5 minutes ago or 30 seconds in the future. ${usesOne}`, { text: "Turn on time sync on this machine (a container uses its host's clock), then run doctor again.", command: "date -u" });
+    }
     return pass(`Test stamp signed by key_id ${short(id.keyId)} was stamped (log index ${receipt.attestation?.log_index ?? "?"}): API key ${keyShown} works and this key is registered on its account. ${usesOne}`);
   }
   const reg = registerFix(c, name);

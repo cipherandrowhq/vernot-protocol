@@ -137,3 +137,17 @@ test("red team: --cloud refuses a plain http VERNOT_API_URL before asking for a 
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /VERNOT_API_URL must be https/);
 });
+
+test("--cloud with no name inside a starter signs in there and makes no second project", async () => {
+  const f = await fakePortal([{ api_key: KEY, team: "Northwind" }]);
+  const cwd = tmp("cva-cloud-"), cfg = tmp("cva-cfg-");
+  await runCli(cwd, {}, "--offline");
+  const out = await new Promise((ok) => {
+    const p = spawn(process.execPath, [join(pkg, "index.mjs"), "--cloud"], { cwd: join(cwd, "app"), env: { ...process.env, VERNOT_API_KEY: "", XDG_CONFIG_HOME: "", PATH: "", VERNOT_API_URL: f.url, VERNOT_CONFIG_DIR: cfg } });
+    let o = ""; p.stdout.on("data", (c) => { o += c; }); p.stderr.on("data", (c) => { o += c; }); p.on("close", () => ok(o));
+  });
+  f.srv.close();
+  assert.match(out, /only signs you in/); assert.match(out, /Next: npm start/);
+  assert.equal(readFileSync(join(cfg, "api-key"), "utf8").trim(), KEY);
+  assert.ok(!existsSync(join(cwd, "app", "vernot-quickstart")), "no nested project");
+});

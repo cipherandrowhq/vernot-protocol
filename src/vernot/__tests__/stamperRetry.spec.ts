@@ -33,6 +33,13 @@ describe("Stamper retries on its own", () => {
     expect(await st.stats()).toEqual({ stamped: 1, dropped: 0, pending: 0 });
   });
 
+  it("a rate limit answer says why and when to retry", async () => {
+    const message = "Over 600 requests a minute for this API key. Retry in 12 s.";
+    const st = make((async () => Response.json({ error: "rate_limited", message }, { status: 429 })) as unknown as typeof fetch, { baseDelayMs: 60_000, maxDelayMs: 60_000 });
+    expect(await st.stamp(W(1))).toMatchObject({ status: "pending", reason: `http 429: ${message}` });
+    await st.close({ timeoutMs: 0 });
+  });
+
   it("keeps trying through a longer outage, and close() ends the retries", async () => {
     const { s, f } = api();
     s.status = 429;

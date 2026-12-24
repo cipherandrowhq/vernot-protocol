@@ -15,8 +15,8 @@ refused. Signing and checking need no account and no API key.
 With a VERNOT Cloud account it also registers the agent's key and stamps each record, so you see
 a hosted receipt. Run it in a terminal and it opens your dashboard to approve (check the code
 matches): the dashboard makes an API key for the project, saved in `.vernot/api-key` (git
-ignored). Nothing to copy or paste. Or set `VERNOT_API_KEY` yourself. Free sandbox key:
-https://cipherandrow.com/early-access.html?want=sandbox
+ignored). Nothing to copy or paste. Or set `VERNOT_API_KEY` yourself. A free account needs no card:
+https://dash.vernot.dev/account/
 
 Options: `--python` for the Python starter, `--grok` for the Grok starter (below), `--no-install` to write the files only, `--cloud`
 to sign in and keep the key for your user outside the project, `--offline` to skip the browser
@@ -44,7 +44,8 @@ for your user, outside the project:
 - anywhere: `$VERNOT_CONFIG_DIR/api-key` if you set it
 
 The file is readable only by you (mode 600) and the key is never printed. Later projects made with
-`--cloud` reuse it without a new sign in; delete the file to sign in again. The starters,
+`--cloud` reuse it without a new sign in; delete the file to sign in again. Run it inside a
+starter you already made, with no folder name, and it only signs in. The starters,
 `vernot-mcp` and `vernot link` look for a key in this order: `VERNOT_API_KEY`, then this file,
 then `.vernot/api-key` in the working folder. Your own key comes before the folder's, so a key
 file committed to a repo you clone cannot quietly send your records to someone else's account.

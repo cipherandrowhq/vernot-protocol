@@ -17,7 +17,7 @@ What it does, in `agent.py`:
 4. Changes one value in a copy and shows the check refuse it.
 5. With an API key, registers the key and stamps each record, so you get a hosted receipt too.
    It uses `VERNOT_API_KEY`, else the key that `npx create-vernot-app --cloud` saved
-   for you outside the project, else `.vernot/api-key`. A free sandbox key: https://cipherandrow.com/early-access.html?want=sandbox
+   for you outside the project, else `.vernot/api-key`. A free account, no card: https://dash.vernot.dev/account/
 
 Signing and checking need no account. Keep `.vernot/` out of git: it holds the private key.
 

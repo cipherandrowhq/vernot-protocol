@@ -349,6 +349,17 @@ describe("gateway doctor: VERNOT Cloud", () => {
     expect(c.detail).toBe("VERNOT Cloud refused API key ****9Z7Q (HTTP 401 unauthorized): the key is wrong, revoked or from another environment.");
     expect(c.fix).toMatchObject({ env: { VERNOT_GATEWAY_STAMP_KEY: "<new API key>" }, docs: "https://dash.vernot.dev/account/#keys" });
   });
+  it("a stamp that works from a machine whose clock is off: the check says so", async () => {
+    const at = async (min: number) => {
+      const w = await world(), good = w.stampAnswer;
+      w.stampAnswer = async (b) => { const r = await good(b); return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", date: new Date(NOW - min * 60_000).toUTCString() } }); };
+      return byId(await run(w), "cloud_key_and_registration");
+    };
+    expect((await at(0)).status).toBe("pass");
+    expect((await at(-3)).status).toBe("warn");
+    expect(await at(-60)).toMatchObject({ status: "fail", detail: expect.stringContaining("clock is about 60 min slow"), fix: { command: "date -u" } });
+    expect(await at(3)).toMatchObject({ status: "fail", detail: expect.stringContaining("fast") });
+  });
   it("422 key_unknown: this key is not registered, fix with the register command and the Gateways page", async () => {
     const w = await world();
     w.stampAnswer = () => Response.json({ stamped: false, reject_reason: "key_unknown" }, { status: 422 });

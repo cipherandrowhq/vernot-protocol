@@ -285,3 +285,31 @@ def test_daemon_refuses_browser_shaped_requests(tmp_path):
     assert req(ctype="application/json; charset=utf-8", host=f"localhost:{port}") == 200
     assert req() == 200
     srv.shutdown()
+
+
+def test_large_values_stay_in_the_file_and_are_checked(tmp_path):
+    r, big = rec(tmp_path), "x" * 100_000
+    r.claude_code(cc("PreToolUse", tool_use_id="1", tool_name="Write", tool_input={"path": "/a", "text": big}))
+    r.claude_code(cc("PostToolUse", tool_use_id="1", tool_name="Write", tool_input={"path": "/a", "text": big}, tool_response=big))
+    r.claude_code(cc("SessionEnd"))
+    path = next(tmp_path.glob("*.jsonl"))
+    recs = load_trail(str(path))
+    assert verify_trail(recs, PEERS).ok
+    assert recs[0]["values"]["arguments"]["text"] == big and recs[1]["values"]["output"] == big
+    recs[1]["values"]["output"] = big + "y"
+    assert not verify_trail(recs, PEERS).ok
+
+
+def test_values_json_cannot_sign_are_recorded_in_a_readable_form(tmp_path):
+    srv = serve(rec(tmp_path), port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        call = cc("PostToolUse", tool_use_id="1", tool_name="t", tool_input={"n": 10**30, "far": 10**400, "ok": 5}, tool_response="abc\ud83d")
+        for e in ({**call, "hook_event_name": "PreToolUse"}, call):
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}/claude-code", data=json.dumps(e).encode(),
+                                                          headers={"Content-Type": "application/json"}), timeout=5).read()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    text = next(tmp_path.glob("*.jsonl")).read_text(encoding="utf-8")
+    assert len(text.splitlines()) == 2 and str(10**30) in text and str(10**400) in text and "abc\ufffd" in text

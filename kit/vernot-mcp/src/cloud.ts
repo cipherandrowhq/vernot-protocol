@@ -53,6 +53,8 @@ export const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the
 async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  // Checked here because fetch's own error prints the key.
+  if (init.key && /[^\x21-\x7e]/.test(init.key)) throw new Error("The API key has a space, a line break or another character inside it that no key has. Copy the key again.");
   if (init.key) headers["X-API-Key"] = init.key;
   const res = await fetchFn(`${apiUrl(env)}${path}`, { method: init.method ?? (init.body === undefined ? "GET" : "POST"), headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;

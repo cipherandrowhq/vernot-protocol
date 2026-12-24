@@ -129,3 +129,17 @@ describe("vernotModel (Vercel AI SDK middleware)", () => {
     expect(trail.records[0].values).toBeDefined();
   });
 });
+
+/** The shape `wrapLanguageModel` asks for: PromiseLike results, and types without an index signature. Checked by tsc. */
+interface SdkResult { content: { type: "text"; text: string }[]; warnings: string[] }
+interface SdkStream { stream: ReadableStream<{ type: "text-delta"; id: string; delta: string } | { type: "error"; error: unknown }>; request?: { body?: unknown } }
+interface SdkOptions { doGenerate: () => PromiseLike<SdkResult>; doStream: () => PromiseLike<SdkStream>; params: { prompt: { role: "user" }[]; maxOutputTokens?: number }; model: { readonly modelId: string; readonly provider: string } }
+interface SdkMiddleware { wrapGenerate?: (o: SdkOptions) => PromiseLike<SdkResult>; wrapStream?: (o: SdkOptions) => PromiseLike<SdkStream> }
+
+it("fits the AI SDK's middleware type and returns its result unchanged", async () => {
+  const trail = new Trail({ identity: me, peers });
+  const mw: SdkMiddleware = vernotModel(trail);
+  const res: SdkResult = { content: [{ type: "text", text: "hi" }], warnings: [] };
+  const got = await mw.wrapGenerate!({ doGenerate: () => ({ then: (ok) => Promise.resolve(res).then(ok) }), doStream: () => Promise.reject(new Error("unused")), params: { prompt: [{ role: "user" }] }, model: { modelId: "m", provider: "p" } });
+  expect(got).toBe(res);
+});

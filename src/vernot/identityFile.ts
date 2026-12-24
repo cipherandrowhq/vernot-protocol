@@ -31,7 +31,9 @@ export function defaultIdentityPath(): string {
 }
 
 async function load(path: string): Promise<VernotIdentity> {
-  const d = JSON.parse(node().fs.readFileSync(path, "utf8")) as { vernot_identity?: number; alg?: string; key_id?: string; seed?: string };
+  const text = node().fs.readFileSync(path, "utf8");
+  let d: { vernot_identity?: number; alg?: string; key_id?: string; seed?: string } = {};
+  try { d = JSON.parse(text) ?? {}; } catch { /* the parser's own error prints the file's text, and the seed with it */ }
   const size = SEED_SIZE[d.alg ?? ""];
   if (d.vernot_identity !== 1 || !size || typeof d.seed !== "string" || !/^[0-9a-f]*$/.test(d.seed) || d.seed.length !== size * 2) {
     throw new Error(`${path}: not a VERNOT identity file`);
