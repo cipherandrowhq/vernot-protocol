@@ -124,15 +124,6 @@ One checks anyone's key, and needs no API key:
 The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no tool takes or returns
 one. The same steps as commands: `npx @vernotprotocol/mcp cloud signup|register|challenge|custody|prices|upgrade|status|withdraw`.
 
-### Set up by your coding agent
-
-When you ask your coding agent to set up agents through VERNOT Cloud, it gives you one command to run:
-
-- `npx @vernotprotocol/mcp setup <code>` makes one signing key per agent on this machine, registers the public keys, and saves an API key if the setup comes with one. It says whose account it is first. Live agents wait until a person approves them in the dashboard.
-- `npx @vernotprotocol/mcp receipt` sends one test receipt (`--agent <name>` picks which agent). Only a hash of the message is sent, unless your account asks for full messages.
-
-Keys are kept in `~/.vernot/agents` and never printed. The code works for 30 minutes, for the names you agreed to and no others.
-
 ## Optional: receipt links
 
 The same opt in (`VERNOT_CLOUD=1` or `VERNOT_API_KEY`) also lists three tools so an agent can send a stamped record to a partner and see who got it:

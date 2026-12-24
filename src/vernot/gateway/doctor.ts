@@ -300,7 +300,7 @@ async function checkKey(c: Ctx): Promise<Out> {
   if (k.alg !== "ML-DSA-44") return fail(`${file}: alg is ${JSON.stringify(k.alg)}; only ML-DSA-44 keys are supported.`, { text: "Make a new key with keygen.", command: `node gateway.mjs keygen ${shellQuote(file + ".new")}` });
   let pk: Uint8Array, sk: Uint8Array;
   try {
-    // A file from setup or the SDK holds the key's seed; one from keygen holds the pair.
+    // A file from the SDK holds the key's seed; one from keygen holds the pair.
     if (k.vernot_identity === 1) { c.secrets.push(String(k.seed)); ({ publicKey: pk, secretKey: sk } = await createIdentity({ seed: hexToBytes(String(k.seed)) }) as { publicKey: Uint8Array; secretKey: Uint8Array }); }
     else { pk = fromB64url(String(k.public_key)); sk = fromB64url(String(k.secret_key)); }
   } catch { pk = sk = new Uint8Array(0); }

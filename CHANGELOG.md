@@ -19,9 +19,7 @@ until 1.0 a minor version may change the API.
 - **Register a key for batches and streams**: `registerAgentKey` takes `formats` (Python: `register_agent_key(...,
   formats=[...])`), for example `["NQ2", "SJ1", "NB", "NS"]`. Leave it out for ordinary messages.
 
-- **`setup` and `receipt` commands** in `@vernotprotocol/mcp`, for a coding agent setup in VERNOT Cloud that is still in
-  testing. VERNOT Cloud does not give out setup codes yet, so there is nothing to run them with today. The gateway accepts
-  the key file `setup` makes, and the SDK's own.
+- **The gateway accepts the key file the SDK makes**, not only the one from its own `keygen`.
 - **The gateway checks the far end first.** Before the first tool call on an outgoing MCP route it confirms the other
   side checks and signs calls, so an ordinary server never runs a tool whose answer is then refused.
 - **Test vectors for the core formats** in `test-vectors/vernot-v1.json`, checked by the TypeScript and Python tests.

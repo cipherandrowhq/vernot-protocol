@@ -27,7 +27,7 @@ import os
 import re
 import secrets
 import threading
-from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout, wait
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from typing import Any, Callable, Hashable, Iterable, Literal, Optional, Union
 
@@ -281,7 +281,7 @@ class Trail:
         with self._lock:
             waiting = list(self._futures)
         if waiting and wait(waiting, timeout).not_done:
-            raise FutureTimeout("background stamps are still running")
+            raise TimeoutError("background stamps are still running")
         with self._lock:
             self._futures = [f for f in self._futures if f not in waiting]
         # A failed write is tried again below, so only other errors count.

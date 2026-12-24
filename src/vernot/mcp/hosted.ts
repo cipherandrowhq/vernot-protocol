@@ -41,6 +41,8 @@ export interface HostedTool {
 }
 export interface ToolAnnotations { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean }
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+/** ChatGPT reads the sign in rule of each tool from here. Every tool needs the connected account's OAuth token. */
+const SECURITY_SCHEMES = [{ type: "oauth2", scopes: ["vernot"] }];
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -180,14 +182,10 @@ export const ASK_TOOLS: HostedTool[] = [
 ];
 
 export function toolList(askTools = false) {
-  return describe(askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS, "vernot");
-}
-/** ChatGPT reads the sign in rule of each tool from _meta. Every tool needs the connected account's OAuth token. */
-function describe(tools: HostedTool[], scope: string) {
-  return tools.map((t) => ({
+  return (askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS).map((t) => ({
     name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
     annotations: { title: t.title, ...READ_ONLY, ...t.annotations },
-    _meta: { securitySchemes: [{ type: "oauth2", scopes: [scope] }] },
+    _meta: { securitySchemes: SECURITY_SCHEMES },
   }));
 }
 
@@ -196,8 +194,6 @@ export interface HostedDeps {
   call(c: ToolCall): Promise<Response>;
   /** Offer ASK_TOOLS too (VERNOT_MCP_ASK_TOOLS=1). */
   askTools?: boolean;
-  /** Another endpoint on the same handler (/mcp/setup): its own name, instructions, tools and sign in scope. */
-  server?: { info: typeof SERVER_INFO; instructions: string; tools: HostedTool[]; scope: string };
 }
 
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
@@ -221,7 +217,7 @@ export async function handleRpc(msg: unknown, deps: HostedDeps): Promise<unknown
   if (modern) {
     const out = await handleLegacy(m.method, id, params, deps) as { result?: Json };
     if (out.result) {
-      out.result = { resultType: "complete", ...out.result, _meta: { "io.modelcontextprotocol/serverInfo": { name: (deps.server?.info ?? SERVER_INFO).name, version: (deps.server?.info ?? SERVER_INFO).version } } };
+      out.result = { resultType: "complete", ...out.result, _meta: { "io.modelcontextprotocol/serverInfo": { name: SERVER_INFO.name, version: SERVER_INFO.version } } };
       if (m.method === "tools/list") Object.assign(out.result, { ttlMs: 300_000, cacheScope: "private" });
     }
     return out;
@@ -230,22 +226,21 @@ export async function handleRpc(msg: unknown, deps: HostedDeps): Promise<unknown
 }
 
 async function handleLegacy(method: string, id: unknown, params: Json, deps: HostedDeps): Promise<unknown> {
-  const info = deps.server?.info ?? SERVER_INFO, instructions = deps.server?.instructions ?? INSTRUCTIONS;
   switch (method) {
     case "server/discover":
-      return rpc(id, { supportedVersions: ALL_VERSIONS, capabilities: { tools: {} }, instructions, ttlMs: 3_600_000, cacheScope: "public" });
+      return rpc(id, { supportedVersions: ALL_VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS, ttlMs: 3_600_000, cacheScope: "public" });
     case "initialize": {
       const asked = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
       const version = (PROTOCOL_VERSIONS as readonly string[]).includes(asked) ? asked : PROTOCOL_VERSIONS[0];
       return rpc(id, {
-        protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: info,
-        instructions,
+        protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO,
+        instructions: INSTRUCTIONS,
       });
     }
     case "ping": return rpc(id, {});
-    case "tools/list": return rpc(id, { tools: deps.server ? describe(deps.server.tools, deps.server.scope) : toolList(deps.askTools) });
+    case "tools/list": return rpc(id, { tools: toolList(deps.askTools) });
     case "tools/call": {
-      const tool = (deps.server?.tools ?? (deps.askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS)).find((t) => t.name === params.name);
+      const tool = (deps.askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS).find((t) => t.name === params.name);
       if (!tool) return rpcErr(id, -32602, `Unknown tool: ${String(params.name)}`);
       const args = (params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}) as Json;
       const built = tool.build(args);

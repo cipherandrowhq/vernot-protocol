@@ -89,9 +89,9 @@ async function identity(): Promise<VernotIdentity> {
   const file = env.VERNOT_GATEWAY_KEY_FILE ?? die("set VERNOT_GATEWAY_KEY_FILE or VERNOT_GATEWAY_KMS_KEY_ID");
   const k = JSON.parse(readFileSync(file, "utf8")) as { alg: "ML-DSA-44"; key_id: string; public_key: string; secret_key: string; vernot_identity?: number };
   if (k.alg !== "ML-DSA-44") die("key file: only ML-DSA-44 keys are supported");
-  // The file `npx @vernotprotocol/mcp setup` or the SDK made: a seed, not a key pair.
+  // The file the SDK made: a seed, not a key pair.
   if (k.vernot_identity) return loadOrCreateIdentity(file);
-  if (!k.key_id || !k.public_key || !k.secret_key) die(`${file} is not a key file from keygen or setup`);
+  if (!k.key_id || !k.public_key || !k.secret_key) die(`${file} is not a key file from keygen or the SDK`);
   return { alg: k.alg, keyId: k.key_id, publicKey: fromB64url(k.public_key), secretKey: fromB64url(k.secret_key) };
 }
 
