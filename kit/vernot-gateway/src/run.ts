@@ -62,11 +62,17 @@ export function agentsFromConfig(v: unknown): AgentTokensOptions | undefined {
   return out;
 }
 
+/** A key file's JSON. The parser's own error quotes the file, and the secret key with it. */
+function readKeyFile(path: string): unknown {
+  const text = readFileSync(path, "utf8");
+  try { return JSON.parse(text) ?? {}; } catch { return die(`${path} is not a VERNOT key file`); }
+}
+
 /** Registration JSON for the key in `path`: the public key and a proof of possession (spec 12.2). */
 async function register(path: string, owner: string, agentId: string) {
   if (!owner) die("usage: register <key file> <owner id from the dashboard> [agent_id]");
   if (!/^[A-Za-z0-9._:@\/-]{1,128}$/.test(agentId)) die("agent_id: 1 to 128 letters, digits or . _ : @ / -");
-  const k = JSON.parse(readFileSync(path, "utf8")) as { alg: string; public_key: string; secret_key: string };
+  const k = readKeyFile(path) as { alg: string; public_key: string; secret_key: string };
   if (k.alg !== "ML-DSA-44") die("key file: only ML-DSA-44 keys are supported");
   const publicKey = fromB64url(k.public_key);
   const pop = await proveRegistration({ public_key: publicKey, algorithm: "ML-DSA-44", agent_id: agentId, owner, secretKey: fromB64url(k.secret_key) });
@@ -87,7 +93,7 @@ async function identity(): Promise<VernotIdentity> {
     return kmsIdentity(signer);
   }
   const file = env.VERNOT_GATEWAY_KEY_FILE ?? die("set VERNOT_GATEWAY_KEY_FILE or VERNOT_GATEWAY_KMS_KEY_ID");
-  const k = JSON.parse(readFileSync(file, "utf8")) as { alg: "ML-DSA-44"; key_id: string; public_key: string; secret_key: string; vernot_identity?: number };
+  const k = readKeyFile(file) as { alg: "ML-DSA-44"; key_id: string; public_key: string; secret_key: string; vernot_identity?: number };
   if (k.alg !== "ML-DSA-44") die("key file: only ML-DSA-44 keys are supported");
   // The file the SDK made: a seed, not a key pair.
   if (k.vernot_identity) return loadOrCreateIdentity(file);
@@ -435,7 +441,9 @@ export async function runGateway(opts: RunOptions = {}) {
   if (process.argv[2] === "doctor") { process.exitCode = await doctorMain(process.argv.slice(3)); return; }
   if (process.argv[2] === "register") return register(process.argv[3] ?? die("usage: register <key file> <owner> [agent_id]"), process.argv[4] ?? "", process.argv[5] ?? "gateway:edge-1");
   const cfgPath = env.VERNOT_GATEWAY_CONFIG ?? die("VERNOT_GATEWAY_CONFIG is not set");
-  const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as ConfigFile;
+  const cfgText = readFileSync(cfgPath, "utf8");
+  let cfg: ConfigFile;
+  try { cfg = JSON.parse(cfgText) as ConfigFile; } catch { return die(`${cfgPath} is not valid JSON`); } // the parser's error quotes the file, which can hold agent tokens
   const id = await identity();
   let plugins = (await opts.plugins?.(cfg, { identity: id })) ?? [];
   // Per-agent tokens on /out, unless the caller's plugins already brought their own (the sidecar does).

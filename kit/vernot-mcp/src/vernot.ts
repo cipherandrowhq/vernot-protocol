@@ -51,7 +51,7 @@ export function home(): string {
 export async function signingKey(dir = home()): Promise<{ publicKey: Uint8Array; secretKey: Uint8Array; keyId: string; source: string; alg: "ML-DSA-44" }> {
   const idPath = join(dir, "identity.json"), legacy = join(dir, "keys.json");
   if (!existsSync(idPath) && existsSync(legacy)) {
-    const j = JSON.parse(readFileSync(legacy, "utf8"));
+    const j = readJsonIfPresent(legacy);
     if (typeof j.sign_public === "string" && typeof j.sign_secret === "string") {
       const publicKey = unb64(j.sign_public);
       return { publicKey, secretKey: unb64(j.sign_secret), keyId: await keyId(publicKey), source: legacy, alg: "ML-DSA-44" };
@@ -65,7 +65,12 @@ export async function signingKey(dir = home()): Promise<{ publicKey: Uint8Array;
 /** This agent's keys, made on first use: the signing key (see signingKey) and the X-Wing encryption key in keys.json. */
 /** The parsed file, or {} when it does not exist (one read, no separate exists check). */
 function readJsonIfPresent(file: string): Record<string, string> {
-  try { return JSON.parse(readFileSync(file, "utf8")); } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return {}; throw e; }
+  let text: string;
+  try { text = readFileSync(file, "utf8"); } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return {}; throw e; }
+  let j: unknown;
+  try { j = JSON.parse(text); } catch { /* the parser's error quotes the file, which holds secret keys */ }
+  if (!j || typeof j !== "object") throw new Error(`${file}: not a VERNOT key file`);
+  return j as Record<string, string>;
 }
 
 export async function loadKeys(dir = home()): Promise<Keys> {

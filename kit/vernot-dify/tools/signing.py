@@ -2,6 +2,7 @@
 """Signs one tool call, and its result when there is one, as its own trail. Plugins have no lasting disk, so the
 agent key comes from the plugin's credential."""
 import json
+import warnings
 from typing import Any, Optional
 
 from vernot import Identity, Stamper, Trail, Vernot, create_identity, public_record, register_agent_key, verify_trail
@@ -34,7 +35,13 @@ def connect(credentials: dict[str, Any], require_stamp: bool = True) -> tuple[Id
         error = str(e) or "no answer"
     if error and require_stamp:  # else the stamps in the output say what happened
         raise ValueError(f"Could not register the agent key with VERNOT Cloud: {error}")
-    return me, Stamper(url, api_key, signer_public_key=me.public_key)
+    try:
+        return me, Stamper(url, api_key, signer_public_key=me.public_key)
+    except ValueError as e:  # a key that cannot work does not stop the flow either
+        if require_stamp:
+            raise
+        warnings.warn(f"VERNOT: signing without stamping. {e}", RuntimeWarning, stacklevel=2)
+        return me, None
 
 
 def as_json(text: Any) -> Any:

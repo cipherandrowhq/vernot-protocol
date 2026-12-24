@@ -15,6 +15,7 @@
  *   link key, so Cloud stores a time and ciphertext. An acknowledgement is what VERNOT Cloud recorded, not
  *   a signature: it does not say who the person is, only that someone holding the link clicked at that time.
  */
+import { cleanApiKey } from "../apiKey";
 import { bytesToHex } from "../codebook";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -224,7 +225,7 @@ export async function createReceiptLink(o: CreateReceiptLinkOptions): Promise<Cr
   const f = o.fetch ?? fetch;
   const r = await call<{ id: string; expires_at: string; webhook_secret?: string }>(f, o.apiUrl.replace(/\/$/, "") + RECEIPT_LINK_API_PATH, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${o.apiKey}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${cleanApiKey(o.apiKey)}` },
     body: JSON.stringify({ ct, ack_hash: await ackSecretHash(await ackSecret(key)), expires_days: o.expiresDays ?? RECEIPT_LINK_DEFAULT_DAYS, ...(o.notifyUrl ? { notify_url: o.notifyUrl } : {}) }),
   });
   if (!isLinkId(r.id)) throw new Error("receipt link: Cloud returned a bad id");
@@ -248,7 +249,7 @@ export interface ListedReceiptLink { id: string; created_at: string; expires_at:
 export async function listReceiptLinks(o: { apiUrl: string; apiKey: string; fetch?: Fetch }): Promise<{ links: ListedReceiptLink[] }> {
   const r = await call<{ links?: unknown }>(o.fetch ?? fetch, o.apiUrl.replace(/\/$/, "") + RECEIPT_LINK_API_PATH, {
     method: "GET",
-    headers: { Authorization: `Bearer ${o.apiKey}` },
+    headers: { Authorization: `Bearer ${cleanApiKey(o.apiKey)}` },
   });
   if (!Array.isArray(r.links)) throw new Error("receipt link: Cloud returned no list");
   const links = (r.links as Array<Partial<ListedReceiptLink>>).filter((l) => isLinkId(l?.id)).map((l) => ({
@@ -263,7 +264,7 @@ export async function deleteReceiptLink(o: { apiUrl: string; apiKey: string; id:
   if (!isLinkId(o.id)) throw new TypeError("receipt link: bad id");
   await call<unknown>(o.fetch ?? fetch, `${o.apiUrl.replace(/\/$/, "")}${RECEIPT_LINK_API_PATH}/${o.id}`, {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${o.apiKey}` },
+    headers: { Authorization: `Bearer ${cleanApiKey(o.apiKey)}` },
   });
   return { deleted: true };
 }

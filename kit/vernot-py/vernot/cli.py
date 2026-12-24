@@ -373,7 +373,7 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
     env = deps.env if deps.env is not None else os.environ
     from .stamp import clean_api_key
     try:
-        api_key = clean_api_key(env.get("VERNOT_API_KEY") or "")
+        api_key = "" if no_stamp else clean_api_key(env.get("VERNOT_API_KEY") or "")
     except ValueError as x:
         e(f"VERNOT_API_KEY: {x}")
         return 2

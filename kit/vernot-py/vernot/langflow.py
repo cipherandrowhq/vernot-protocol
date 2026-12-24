@@ -13,6 +13,7 @@ its result after. With Stop If Stamping Fails on, a tool whose call could not be
 from __future__ import annotations
 
 import functools
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -109,7 +110,12 @@ class VernotSignedTools(Component):
                 error = str(e) or "no answer"
             if error and self.require_stamp:  # else the stamps in the trail say what happened
                 raise ValueError(f"Could not register the agent key with VERNOT Cloud: {error}")
-            stamper = Stamper(self.api_url, self.vernot_api_key, signer_public_key=me.public_key)
+            try:
+                stamper = Stamper(self.api_url, self.vernot_api_key, signer_public_key=me.public_key)
+            except ValueError as e:  # a key that cannot work does not stop the flow either
+                if self.require_stamp:
+                    raise
+                warnings.warn(f"VERNOT: signing without stamping. {e}", RuntimeWarning, stacklevel=2)
         elif self.require_stamp:
             raise ValueError("Stop If Stamping Fails needs a VERNOT Cloud API key")
         base = Path(self.trail_path or "vernot-trails/langflow.jsonl")

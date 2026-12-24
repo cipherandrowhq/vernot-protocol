@@ -81,3 +81,13 @@ def test_a_stamping_service_that_is_down_only_stops_a_required_stamp(plugin):
     assert out["verified"] and "stamped" not in out["stamps"]
     with pytest.raises(Exception, match="Could not register the agent key"):
         invoke(plugin, credentials=down, tool_name="issue_refund", require_stamp=True)
+
+
+def test_a_key_that_cannot_work_only_stops_a_required_stamp(plugin):
+    bad = {"agent_key": plugin[2], "api_key": "vn_live_SECRET\nX", "api_url": "http://127.0.0.1:9"}
+    msgs = invoke(plugin, credentials=bad, tool_name="issue_refund", tool_result="refunded")
+    out = next(m.message.json_object for m in msgs if m.type == ToolInvokeMessage.MessageType.JSON)
+    assert out["verified"] and "stamped" not in out["stamps"]
+    with pytest.raises(Exception, match="API key") as e:
+        invoke(plugin, credentials=bad, tool_name="issue_refund", require_stamp=True)
+    assert "SECRET" not in str(e.value)

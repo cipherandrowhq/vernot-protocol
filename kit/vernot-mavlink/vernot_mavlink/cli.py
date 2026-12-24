@@ -68,7 +68,10 @@ def _record(a: argparse.Namespace) -> int:
     key = os.environ.get("VERNOT_API_KEY")
     if key and not a.no_stamp:
         from vernot.stamp import Stamper
-        stamper = Stamper(os.environ.get("VERNOT_API_URL") or DEFAULT_API_URL, key)
+        try:
+            stamper = Stamper(os.environ.get("VERNOT_API_URL") or DEFAULT_API_URL, key)
+        except ValueError as e:  # never a reason not to record
+            print(f"recording without stamps. VERNOT_API_KEY: {e}", file=sys.stderr)
     log = a.out + ".jsonl"
     for f in (log, a.out + ".tlog", log + ".salt"):
         if os.path.exists(f):

@@ -10,6 +10,7 @@
 import { readFileSync, openSync, writeSync, closeSync, statSync } from "node:fs";
 import type { CliDeps } from "./record";
 import type { Io } from "./vernot";
+import { cleanApiKey } from "../../../src/vernot/apiKey";
 import { loadTrust, TrustError, type RegistrySnapshotJson } from "../../../src/vernot/receipts/offlineVerify";
 import { FEED_CHECKPOINT_MAX_AGE_MS, type FeedResponse, type SignedRecord } from "../../../src/vernot/registryAuthority";
 
@@ -24,7 +25,8 @@ export async function snapshotPullCommand(
   const bad = signerIds.find((k) => !/^[0-9a-f]{64}$/.test(k));
   if (bad) { io.err(`--signer must be a key_id (64 lowercase hex characters): ${bad}`); return 2; }
   const env = deps.env ?? process.env;
-  const apiKey = env.VERNOT_API_KEY;
+  let apiKey: string | undefined;
+  try { apiKey = cleanApiKey(env.VERNOT_API_KEY ?? ""); } catch (e) { io.err(`VERNOT_API_KEY: ${(e as Error).message}`); return 2; }
   if (!apiKey) { io.err("set VERNOT_API_KEY: the revocation feed needs an API key"); return 2; }
   const api = (env.VERNOT_API_URL ?? "https://api.vernot.dev").replace(/\/+$/, "");
   const doFetch = deps.fetch ?? fetch;

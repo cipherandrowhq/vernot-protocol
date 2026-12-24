@@ -9,7 +9,7 @@ import { signWith } from "./kms/mlDsaSigner";
 import { custodyChallenge, type CustodyBinding } from "./custodyEvidence";
 import type { CustodyKind } from "./custody";
 import type { VernotIdentity } from "./sdk";
-import { cleanApiKey } from "./stampQueue";
+import { cleanApiKey } from "./apiKey";
 
 /** The hardware maker's proof, all values base64. Spec 12.2.1 says how to make each one. */
 export type CustodyEvidence =

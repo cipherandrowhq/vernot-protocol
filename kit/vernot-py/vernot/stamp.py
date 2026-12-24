@@ -165,8 +165,12 @@ if hasattr(os, "register_at_fork"):  # runs while the child still has only one t
 
 def clean_api_key(key: str) -> str:
     """The key without the line break a copy or a file leaves around it. One inside it raises here: the HTTP client's own error prints the key."""
-    k = key.strip() if isinstance(key, str) else key
-    if isinstance(k, str) and any(not "!" <= c <= "~" for c in k):
+    if key is None:
+        return key
+    if isinstance(key, bytes):
+        key = key.decode("latin-1")
+    k = key.strip() if isinstance(key, str) else ""
+    if not isinstance(key, str) or any(not "!" <= c <= "~" for c in k):
         raise ValueError("The API key has a space, a line break or another character inside it that no key has. Copy the key again.")
     return k
 

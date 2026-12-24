@@ -266,6 +266,19 @@ describe("stamp scope", () => {
     expect(got.el2.error).toMatch(/not allowed/);
     expect(got.el2.bundle).not.toBeNull();
   });
+  it("a line break inside a key never puts the key in the record", async () => {
+    const { hub } = await setup({ stamp: { scope: "everything" }, recording: { hosts: ["good.example"], headers: { "xi-api-key": "SECRET\nSECRET2" } } });
+    hub.say("r1", "caller", "hi"); await hub.recording("r1", "https://good.example/a");
+    const error = (await hub.end("r1"))!.record!.error;
+    expect(error).toMatch(/recording header/);
+    expect(error).not.toContain("SECRET");
+    // One after it is dropped by fetch, so it still works.
+    const got: string[] = [];
+    const b = await setup({ stamp: { scope: "everything" }, recording: { hosts: ["good.example"], headers: { "xi-api-key": "k\n" }, fetch: (async (_u: string, i: RequestInit) => { got.push(new Headers(i.headers).get("xi-api-key")!); return new Response("x"); }) as unknown as typeof fetch } });
+    b.hub.say("r2", "caller", "hi"); await b.hub.recording("r2", "https://good.example/a");
+    expect((await b.hub.end("r2"))!.record!.error).toBeUndefined();
+    expect(got).toEqual(["k"]);
+  });
   it("a redirect is refused while auth headers are sent, and a hop off the allowed hosts is refused without them", async () => {
     const calls: string[] = [];
     const redirect = (to: string) => (async (u: string) => { calls.push(u); return u.includes("evil") ? new Response("x") : new Response(null, { status: 302, headers: { location: to } }); }) as unknown as typeof fetch;

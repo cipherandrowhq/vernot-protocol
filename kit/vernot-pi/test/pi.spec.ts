@@ -2,7 +2,7 @@
 import { appendFileSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createIdentity, parseTrail, publicRecord, verifyTrail } from "@vernotprotocol/sdk";
 import { vernotPi, type VernotPiOptions } from "../src/index";
 import { TrailFile } from "../src/trailFile";
@@ -51,6 +51,18 @@ describe("the Pi extension", () => {
     await on.tool_execution_end(end("a"));
     await on.session_shutdown({});
     expect((await verifyTrail(trails()[0], peers)).ok).toBe(true);
+  });
+
+  it("an API key that cannot work only blocks calls that need a stamp", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const o = { apiKey: "vn_live_SECRET\nX", fetch: cloud(true) };
+    expect(await load(o).on.tool_call(call("a"))).toBeUndefined();
+    expect(String(warn.mock.calls[0])).toContain("without stamping");
+    expect(String(warn.mock.calls)).not.toContain("SECRET");
+    warn.mockRestore();
+    const out = await load({ ...o, stamp: "required" }).on.tool_call(call("a"));
+    expect(out.block).toBe(true);
+    expect(out.reason).not.toContain("SECRET");
   });
 
   it("blocks a call whose required stamp is refused, and lets a stamped one through", async () => {
