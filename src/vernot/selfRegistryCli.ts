@@ -69,7 +69,8 @@ function writeAtomic(path: string, text: string, mode = 0o644) {
 function load(dir: string, now?: () => number): SelfRegistry {
   if (!existsSync(statePath(dir)) || !existsSync(keysPath(dir))) throw new SelfRegistryError("not_found", `no registry in ${dir}; run vernot registry init first`);
   const state = JSON.parse(readFileSync(statePath(dir), "utf8")) as SelfRegistryState;
-  const keys = JSON.parse(readFileSync(keysPath(dir), "utf8")) as SelfRegistryKeys;
+  let keys: SelfRegistryKeys;
+  try { keys = JSON.parse(readFileSync(keysPath(dir), "utf8")) as SelfRegistryKeys; } catch { throw new Error(`${keysPath(dir)}: not a registry key file`); } // the parser's error quotes the secret keys
   return new SelfRegistry(state, keys, now);
 }
 const save = (dir: string, reg: SelfRegistry) => writeAtomic(statePath(dir), JSON.stringify(reg.state, null, 2) + "\n");

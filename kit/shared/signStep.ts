@@ -37,7 +37,10 @@ export async function cloudStamper(identity: VernotIdentity, o: CloudOptions): P
   const error = await registerAgentKey({ apiUrl, apiKey: o.apiKey, identity, agentId: o.agentId, ...f })
     .then((r) => (r.status === "failed" ? r.error : ""), (e: Error) => e.message || "no answer");
   if (error && o.required) throw new Error(`Could not register the agent key with VERNOT Cloud: ${error}`);
-  return new Stamper({ apiUrl, apiKey: o.apiKey, signerPublicKey: identity.publicKey, ...f });
+  try { return new Stamper({ apiUrl, apiKey: o.apiKey, signerPublicKey: identity.publicKey, ...f }); } catch (e) {
+    console.warn(`VERNOT: signing without stamping. ${(e as Error).message}`); // a key that cannot work does not stop the flow either
+    return undefined;
+  }
 }
 
 export interface StepInput {

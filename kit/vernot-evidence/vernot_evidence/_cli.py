@@ -66,7 +66,10 @@ def open_recording(log: str, vehicle: str, *, key: Optional[str] = None, run: Op
     if api_key and stamp:
         from vernot.stamp import Stamper
 
-        stamper = Stamper(os.environ.get("VERNOT_API_URL") or DEFAULT_API_URL, api_key)
+        try:
+            stamper = Stamper(os.environ.get("VERNOT_API_URL") or DEFAULT_API_URL, api_key)
+        except ValueError as e:  # never a reason not to record
+            print(f"vernot: recording without stamps. VERNOT_API_KEY: {e}", file=sys.stderr)
     rec = EvidenceRecorder(Vernot(idt, [], format="binary"), log, vehicle, stamper=stamper, run=run)
     leave_unsealed(rec, peers)  # a later recording may add its key to it
     print(f"vernot: recording to {log}; signer {idt.key_id} (public key in {peers}); run {rec.run}; "

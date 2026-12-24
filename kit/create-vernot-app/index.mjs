@@ -65,6 +65,8 @@ function userKeyFile(env = process.env) {
   return join(base, "api-key");
 }
 const savedUserKey = () => { try { return readFileSync(userKeyFile(), "utf8").trim(); } catch { return ""; } };
+// A damaged key would be printed by the error of whatever uses it next.
+const badKey = (k) => /[^\x21-\x7e]/.test(k);
 const home = homedir();
 const shown = (f) => (home && f.startsWith(home + sep) ? "~" + f.slice(home.length) : f);
 
@@ -105,6 +107,7 @@ function saveKey(key) {
 async function signIn() {
   if (cloud) {
     const saved = savedUserKey();
+    if (saved && badKey(saved)) { console.log(`\nThe key file ${shown(userKeyFile())} is damaged. Delete it and sign in again: npx create-vernot-app --cloud, from this project's folder.`); return ""; }
     // A saved key goes only to VERNOT Cloud or this computer.
     if (saved && !savedKeyOk) { console.log("\nVERNOT_API_URL is set to another address, so your saved key is not used. Set VERNOT_API_KEY for that address, or unset VERNOT_API_URL."); return ""; }
     if (saved) { console.log(`\nUsing your VERNOT Cloud key in ${shown(userKeyFile())}. Delete that file to sign in again.`); return saved; }

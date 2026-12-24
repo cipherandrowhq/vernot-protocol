@@ -13,6 +13,7 @@ BAD = "vn_live_SECRET\nSECRET2"
 def said(f):
     with pytest.raises(ValueError) as e:
         f()
+    assert e.value.__context__ is None  # error trackers send this too
     return "".join(traceback.format_exception(e.value)) + repr(e.value)
 
 
@@ -23,7 +24,7 @@ def test_an_api_key_with_a_line_break_inside_it(f):
     assert "API key" in text and "SECRET2" not in text
 
 
-@pytest.mark.parametrize("raw", [b'{"seed":"5ec2e7', b"5ec2e7\xff", b'{"vernot_identity":1,"alg":"ML-DSA-44","seed":"5ec2e7zz"}', b"[]"])
+@pytest.mark.parametrize("raw", [b'{"seed":"5ec2e7', b'{"vernot_identity":1,"alg":[],"seed":"5ec2e7"}', b"5ec2e7\xff", b'{"vernot_identity":1,"alg":"ML-DSA-44","seed":"5ec2e7zz"}', b"[]"])
 def test_a_damaged_identity_file(tmp_path, raw):
     p = tmp_path / "identity.json"
     p.write_bytes(raw)
@@ -47,3 +48,23 @@ def test_the_command_line_says_so_without_the_key(tmp_path):
     p = subprocess.run([sys.executable, "-m", "vernot.cli", "stamp", str(f)], capture_output=True, text=True, timeout=60,
                        env={**os.environ, "VERNOT_API_KEY": BAD, "VERNOT_HOME": str(tmp_path / "home")})
     assert p.returncode == 2 and "VERNOT_API_KEY" in p.stderr and "SECRET" not in p.stderr + p.stdout
+
+
+def test_signing_without_stamping_never_looks_at_the_key(tmp_path):
+    from vernot.cli import CliDeps, stamp_command
+    f = tmp_path / "a.txt"
+    f.write_text("x")
+    said = []
+    code = stamp_command([str(f)], {"no-stamp": True, "identity": str(tmp_path / "identity.json")}, said.append, said.append, CliDeps(env={"VERNOT_API_KEY": BAD}))
+    assert code == 0, said
+
+
+def test_an_identity_that_is_logged_has_no_secret_in_it():
+    i = create_identity(seed=b"SECRET".ljust(32, b"!"))
+    assert "SECRET" not in repr(i) and i.key_id in repr(i)
+
+
+def test_a_key_given_as_bytes():
+    assert Stamper("http://x", b"vn_k\n").api_key == "vn_k"
+    with pytest.raises(ValueError):
+        Stamper("http://x", ["vn_live_SECRET"])

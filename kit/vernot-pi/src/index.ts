@@ -51,7 +51,10 @@ export function vernotPi(opts: VernotPiOptions = {}): (pi: PiLike) => void {
         const error = await registerAgentKey({ apiUrl, apiKey, identity, agentId: "pi", ...(opts.fetch ? { fetch: opts.fetch } : {}) })
           .then((r) => (r.status === "failed" ? r.error : ""), (e: unknown) => text(e) || "no answer");
         if (error && stamp === "required") throw new Error(`could not register the agent key: ${error}`);
-        stamper = new Stamper({ apiUrl, apiKey, signerPublicKey: identity.publicKey, ...(opts.fetch ? { fetch: opts.fetch } : {}) });
+        try { stamper = new Stamper({ apiUrl, apiKey, signerPublicKey: identity.publicKey, ...(opts.fetch ? { fetch: opts.fetch } : {}) }); } catch (e) {
+          if (stamp === "required") throw e;
+          console.warn(`VERNOT: signing without stamping. ${text(e)}`); // a key that cannot work does not block the tools either
+        }
       }
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       const file = new TrailFile();

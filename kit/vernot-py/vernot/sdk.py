@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Iterable, Literal, Optional, Union
 
@@ -31,7 +31,7 @@ class Identity:
     alg: str
     key_id: str
     public_key: bytes
-    secret_key: bytes  # ML-DSA-44/65/87: 32-byte seed. Composite: 64 bytes (ML-DSA seed || Ed25519 key).
+    secret_key: bytes = field(repr=False)  # ML-DSA-44/65/87: 32-byte seed. Composite: 64 bytes (ML-DSA seed || Ed25519 key).
 
 
 def create_identity(hybrid: bool = False, seed: Optional[bytes] = None, alg: str = ML_DSA_44) -> Identity:

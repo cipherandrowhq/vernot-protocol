@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Trail, createIdentity, publicRecord, verifyTrail } from "@vernotprotocol/sdk";
 import { signTool } from "../src/signTool";
+import { cloudStamper } from "../../shared/signStep";
 
 const identity = await createIdentity(), peers = [publicRecord(identity)];
 
@@ -44,5 +45,17 @@ describe("signTool", () => {
   });
   it("refuses something that is not a tool", () => {
     expect(() => signTool({ name: "x" }, new Trail({ identity, peers }))).toThrow("tools with a name");
+  });
+});
+
+describe("cloudStamper with a line break inside the API key", () => {
+  const o = { apiKey: "vn_live_SECRET\nSECRET2", apiUrl: "http://127.0.0.1:9", agentId: "a" };
+  it("goes on without stamping, unless the stamp is required", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await cloudStamper(identity, o)).toBeUndefined();
+    const said = String(warn.mock.calls[0]);
+    warn.mockRestore();
+    const error = await cloudStamper(identity, { ...o, required: true }).then(() => "", (e: Error) => e.message);
+    for (const m of [said, error]) { expect(m).toContain("API key"); expect(m).not.toContain("SECRET"); }
   });
 });

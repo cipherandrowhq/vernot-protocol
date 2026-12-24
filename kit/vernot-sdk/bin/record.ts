@@ -21,6 +21,7 @@
  * Exit codes. stamp: 0 stamped (or signed with --no-stamp), 1 nothing in scope or the stamp did not come back
  * (the bundle is still written, with its stamp status), 2 bad usage. verify record: 0 ok, 1 a check failed, 2 bad usage.
  */
+import { cleanApiKey } from "../../../src/vernot/apiKey";
 import { readFileSync, openSync, writeSync, closeSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashFile } from "../../../src/vernot/recordFile";
@@ -80,7 +81,8 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
   const registerAs = typeof flags.register === "string" ? flags.register : undefined;
   if (noStamp && registerAs !== undefined) { io.err("--register is for stamping; leave out --no-stamp"); return 2; }
   const env = deps.env ?? process.env;
-  const apiKey = env.VERNOT_API_KEY;
+  let apiKey: string | undefined;
+  if (!noStamp) try { apiKey = cleanApiKey(env.VERNOT_API_KEY ?? ""); } catch (e) { io.err(`VERNOT_API_KEY: ${(e as Error).message}`); return 2; }
   const apiUrl = env.VERNOT_API_URL ?? "https://api.vernot.dev";
   if (!noStamp && !apiKey) { io.err("set VERNOT_API_KEY to stamp, or pass --no-stamp to sign without stamping"); return 2; }
 

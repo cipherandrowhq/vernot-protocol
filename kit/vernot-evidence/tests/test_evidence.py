@@ -181,3 +181,11 @@ def test_ros2_attach_standin(tmp_path):
     rec.close()
     r = verify_evidence(str(p), [public_record(me, "car-2", "acme")], data=lambda s, q: b"sweep%d" % q, salt=str(p) + ".salt")
     assert r.ok and r.data_checked == 2
+
+
+def test_a_key_that_cannot_work_never_stops_a_recording(tmp_path, monkeypatch, capsys):
+    from vernot_evidence._cli import open_recording
+    monkeypatch.setenv("VERNOT_API_KEY", "vn_live_SECRET\nX")
+    open_recording(str(tmp_path / "log.jsonl"), "robot-1", key=str(tmp_path / "identity.json")).close()
+    err = capsys.readouterr().err
+    assert "recording without stamps" in err and "SECRET" not in err

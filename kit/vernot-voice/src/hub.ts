@@ -141,6 +141,8 @@ export class VoiceHub {
       if (u.protocol !== "https:" || !hosts.some((h) => u.hostname === h || u.hostname.endsWith("." + h))) throw new Error(`recording host not allowed: ${u.hostname}`);
       // Auth headers never leave the first allowed host: with `recording.headers` a redirect is refused, `via.headers` are dropped at it. Each hop is re-checked.
       const allowed = (x: URL) => x.protocol === "https:" && !x.username && !x.password && !privateHost(x.hostname) && hosts.some((h) => x.hostname === h || x.hostname.endsWith("." + h));
+      // fetch's own error for such a header prints its value, and this message ends up in the record.
+      if (Object.values(via?.headers ?? o?.headers ?? {}).some((v) => /[^\t\x20-\x7e\x80-\xff]/.test(String(v).trim()))) throw new Error("a recording header has a line break or another character no header has: copy the key again");
       let cur = u, res: Response;
       for (let hop = 0; ; hop++) {
         res = await (o?.fetch ?? fetch)(cur.href, { headers: via ? (hop === 0 ? via.headers : {}) : o?.headers ?? {}, redirect: "manual" });

@@ -151,3 +151,14 @@ test("--cloud with no name inside a starter signs in there and makes no second p
   assert.equal(readFileSync(join(cfg, "api-key"), "utf8").trim(), KEY);
   assert.ok(!existsSync(join(cwd, "app", "vernot-quickstart")), "no nested project");
 });
+
+test("a damaged saved key (a UTF-16 file) is named, not used and never printed", async () => {
+  const f = await fakePortal([]);
+  const cwd = tmp("cva-bad-"), cfg = tmp("cva-cfg-");
+  writeFileSync(join(cfg, "api-key"), Buffer.from("\ufeffvn_live_SECRET\r\n", "utf16le"));
+  const r = await runCli(cwd, { VERNOT_API_URL: f.url, VERNOT_CONFIG_DIR: cfg }, "--cloud");
+  f.srv.close();
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /is damaged/);
+  assert.ok(!r.out.replaceAll("\0", "").includes("SECRET"), "printed the key");
+});

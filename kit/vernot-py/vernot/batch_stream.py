@@ -52,7 +52,7 @@ def _now_ms() -> int:
 @dataclass
 class Signer:
     alg: str  # "ML-DSA-44" or "MLDSA44-Ed25519"
-    secret_key: bytes
+    secret_key: bytes = field(repr=False)
     public_key: bytes
 
 

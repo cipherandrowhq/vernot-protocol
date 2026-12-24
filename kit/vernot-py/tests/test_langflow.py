@@ -144,6 +144,12 @@ def test_a_stamping_service_that_is_down_only_stops_a_required_stamp(tmp_path):
     assert len(VernotSignedTools().set(**opts, require_stamp=False).build_signed_tools()) == 1
     with pytest.raises(ValueError, match="Could not register the agent key"):
         VernotSignedTools().set(**opts, require_stamp=True).build_signed_tools()
+    opts["vernot_api_key"] = "vn_live_SECRET\nX"  # a key that cannot work is the same
+    with pytest.warns(RuntimeWarning, match="without stamping") as w:
+        assert len(VernotSignedTools().set(**opts, require_stamp=False).build_signed_tools()) == 1
+    assert "SECRET" not in str(w[0].message)
+    with pytest.raises(ValueError, match="API key"):
+        VernotSignedTools().set(**opts, require_stamp=True).build_signed_tools()
 
 
 def test_a_result_that_cannot_be_stamped_still_returns_the_output():
