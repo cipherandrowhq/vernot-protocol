@@ -20,7 +20,9 @@ In n8n, open **Settings**, **Community nodes**, choose **Install** and enter `n8
    ```
 
 2. In n8n, add a **VERNOT API** credential and paste the text of `agent-key.json` into **Agent Key**.
-3. Optional: add your VERNOT Cloud API key to get receipts. The **Test** button checks both keys.
+3. Optional: add your VERNOT Cloud API key to get receipts. The **Test** button asks
+   VERNOT Cloud whether that key works, and checks that the agent key has the right form. It never sends the agent key.
+   Without internet access the test fails, but signing still works.
 
 ## Use it
 
@@ -50,7 +52,7 @@ and a signature per record, never your arguments or results. The node reads no e
 ## Tested
 
 Installed in n8n 1.123.112 and 2.50.19: both example workflows run as described, and in 2.50.19 the node, its credential
-and the connection test work in the editor. 16 offline tests cover signing, bad keys, expressions and a stamping service
+and the connection test work in the editor. 17 offline tests cover signing, bad keys, expressions and a stamping service
 that is down. n8n's own package checker passes. Not tested: n8n Cloud, and stamping with the live VERNOT Cloud from n8n.
 
 ## License
