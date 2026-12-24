@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-vernot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "n8n community node that signs an AI agent's tool calls and results as tamper-evident records, with optional VERNOT Cloud receipts.",
   "keywords": ["n8n-community-node-package", "ai-agents", "audit-trail", "tamper-evident", "signed-receipts", "post-quantum"],
   "license": "MIT",
