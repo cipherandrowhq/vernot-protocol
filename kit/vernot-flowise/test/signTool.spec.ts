@@ -51,10 +51,9 @@ describe("signTool", () => {
 describe("cloudStamper with a line break inside the API key", () => {
   const o = { apiKey: "vn_live_SECRET\nSECRET2", apiUrl: "http://127.0.0.1:9", agentId: "a" };
   it("goes on without stamping, unless the stamp is required", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await cloudStamper(identity, o)).toBeUndefined();
+    const warn = vi.fn();
+    expect(await cloudStamper(identity, { ...o, warn })).toBeUndefined();
     const said = String(warn.mock.calls[0]);
-    warn.mockRestore();
     const error = await cloudStamper(identity, { ...o, required: true }).then(() => "", (e: Error) => e.message);
     for (const m of [said, error]) { expect(m).toContain("API key"); expect(m).not.toContain("SECRET"); }
   });
