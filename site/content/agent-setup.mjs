@@ -1,7 +1,7 @@
 // "Set up with your agent": copy-paste prompts that let a coding agent or chat assistant do the VERNOT setup.
 // One source for the vernot.dev page, llms.txt and the Cloud dashboard's Get started page (build.mjs injects
-// the Cloud prompts into portal.js). Agents never get a live API key: open setup needs no key at all, and the
-// Cloud prompt stamps only on a sandbox account, from a key the person puts in the environment themselves.
+// the Cloud prompt into portal.js). No prompt carries or asks for an API key: open setup needs no key at all, and
+// the Cloud prompt runs a command the person approves in their browser, which saves its own key and never prints it.
 import { SITE, esc } from "./site.mjs";
 
 const MCP_PKG = "@vernotprotocol/mcp";
@@ -49,13 +49,9 @@ export const RULE_FILES = [
 
 const docs = (site) => `${site}/llms.txt, then ${site}/quickstart.md`;
 
-function rules({ cloud, sandbox, shell = false }) {
+function rules({ shell = false } = {}) {
   return [
-    cloud
-      ? (sandbox
-        ? "The only VERNOT API key you may use is the sandbox key I put in the VERNOT_API_KEY environment variable. Never ask me to paste a key into this chat. Never print it, log it or write it to a file."
-        : "Do not use or ask for a VERNOT API key. Live keys stay in my own deployment secrets.")
-      : "Signing and verifying run locally and need no account and no API key. Do not ask me for one.",
+    "Signing and verifying run locally and need no account and no API key. Do not ask me for one.",
     "Never print, log, commit or paste a secret signing key. Keep ~/.vernot out of the repo.",
     "Do not sign up for anything, accept terms or pay. If something needs an account, prepare it and let me confirm.",
     "Put new code in new files. Ask before you change existing code (the install adding the package to package.json or requirements is fine).",
@@ -68,11 +64,8 @@ function rules({ cloud, sandbox, shell = false }) {
 const list = (xs) => xs.map((x) => `- ${x}`).join("\n");
 const numbered = (xs) => xs.map((x, i) => `${i + 1}. ${x}`).join("\n");
 
-/**
- * The prompt for one agent. `cloud` adds VERNOT Cloud steps for the dashboard: `owner` is the account's owner id,
- * `api` the API base, and `sandbox` allows the stamp step (paid accounts never hand an agent a key).
- */
-export function agentPrompt(id, { site = SITE.url, launch = SITE.launch, cloud = false, sandbox = false, owner = "", api = "" } = {}) {
+/** The prompt for one agent: open setup, no account. */
+export function agentPrompt(id, { site = SITE.url, launch = SITE.launch } = {}) {
   const a = AGENTS.find((x) => x.id === id);
   if (!a) throw new Error(`unknown agent ${id}`);
   const intro = "VERNOT signs AI agent messages with post-quantum keys (ML-DSA-44, NIST FIPS 204), so the receiver can check which agent sent a message and that nothing in it changed.";
@@ -90,7 +83,7 @@ ${intro}
 6. Tell me in two lines what each check showed, then point me to ${site}/sdks.md for signing in my own code.
 
 Rules:
-${list(rules({ cloud: false }).slice(0, 3))}`;
+${list(rules().slice(0, 3))}`;
   }
 
   if (!a.shell) {
@@ -105,7 +98,7 @@ ${intro}
 To try VERNOT before installing anything, I can use ${site}/playground.html.${unpublished}
 
 Rules:
-${list(rules({ cloud: false }))}`;
+${list(rules())}`;
   }
 
   const steps = [
@@ -118,11 +111,6 @@ ${list(rules({ cloud: false }))}`;
    - shows that a copy with one byte changed is refused (decode the envelope's wire from base64url, flip one byte in the middle, encode it again, and verify that), and that the same message delivered twice is refused as a replay.`,
     "Run it. A .ts file runs on Node 22.6+ with `node --experimental-strip-types vernot-hello.ts`; otherwise write it as .mjs.",
   ];
-  if (cloud) {
-    steps.push(`Register this agent's signing key with VERNOT Cloud. Write register-agent.mjs (Node, also in Python projects: proveRegistration is in the TypeScript SDK only for now). It loads the same key with loadOrCreateIdentity(), makes a proof with proveRegistration({ public_key, algorithm, agent_id, owner: "${owner}", secretKey }) and prints one line of JSON: {"agent_id","algorithm","public_key_b64","pop":{"issued_at","signature_b64"}}. Ask me for the agent_id. I paste the JSON on the Agents page of my dashboard myself; do not call the registry API.`);
-    if (sandbox) steps.push(`If VERNOT_API_KEY is set in the environment, stamp the message signed in step 3: decode the envelope's wire (base64url) to bytes and pass them to the SDK's Stamper (apiUrl "${api}", apiKey read from VERNOT_API_KEY). Show me the outcome's status, and the receipt if it was stamped. If it is not set, skip this and tell me how to set it from my sandbox dashboard.`);
-    else steps.push("Do not stamp. Stamping uses a live API key, so I wire it into my own deployment later.");
-  }
   const optional = [
     a.rulesFile ? `say "save the VERNOT rules" and I'll add them to ${a.rulesFile}` : "",
     `say "add the VERNOT tools" and I'll give you the command to run`,
@@ -140,24 +128,34 @@ ${list(rules({ cloud: false }))}`;
    Do not list key ids, file sizes or other details unless I ask.
    Later, if I say "save the VERNOT rules", add the text from ${site}/agent-setup.md (section "Keep the rules in your repo")${a.rulesFile ? ` to ${a.rulesFile}` : ""}. If I say "add the VERNOT tools", give me this command to run myself: ${a.mcp}`);
 
-  return `Set up VERNOT in this project${cloud ? " and connect it to my VERNOT Cloud account" : ""}. You are working in ${a.name}. ${a.runNote}
+  return `Set up VERNOT in this project. You are working in ${a.name}. ${a.runNote}
 ${intro}
 
 ${numbered(steps)}${unpublished}
 
 Rules:
-${list(rules({ cloud, sandbox, shell: true }))}`;
+${list(rules({ shell: true }))}`;
 }
 
-/** The Cloud dashboard's prompts, keyed by agent id. `__OWNER__` is filled in by the dashboard. */
-export function cloudPrompts({ site = SITE.url, launch = SITE.launch, api }) {
-  const out = {};
-  for (const a of AGENTS.filter((x) => x.shell)) {
-    out[a.id] = { name: a.name, covers: a.covers,
-      sandbox: agentPrompt(a.id, { site, launch, cloud: true, sandbox: true, owner: "__OWNER__", api }),
-      live: agentPrompt(a.id, { site, launch, cloud: true, sandbox: false, owner: "__OWNER__", api }) };
-  }
-  return out;
+/**
+ * The prompt on the Cloud dashboard's Get started page, the same for every coding agent. The command does the work:
+ * the person approves it in their browser, it saves its own key outside the project and never prints it.
+ */
+export const CLOUD_CMD = "npx -y create-vernot-app@latest my-agent --cloud";
+export function cloudPrompt({ site = SITE.url } = {}) {
+  return `Set up VERNOT Cloud for me. VERNOT signs what an AI agent does and gives each step a receipt anyone can check.
+
+1. Run this in the background, so you can read its output while it waits (needs Node 20.19 or later):
+   ${CLOUD_CMD}
+2. It prints a sign in code and opens my browser. Show me the code and the link right away. I type the code in and press Approve. That part is mine.
+3. When it finishes, tell me in two lines if the receipts landed, with the link to the first one.
+4. Then ask which of my agents to add VERNOT to. Read ${site}/llms-cloud.txt first, start from my-agent/agent.ts, and show me the change before you edit my code.
+
+Rules:
+- Never print, copy, commit or ask me for an API key or a secret signing key. The command saves them itself.
+- Keep the .vernot folder out of git: add it to .gitignore before you make a signing key in my project.
+- Do not sign up for anything, accept terms or pay.
+- If something fails or your sandbox has no network, stop, show me the error and give me the command to run myself.`;
 }
 
 export const agentSetup = {
@@ -187,7 +185,7 @@ ${RULE_FILES.map(([t, f]) => `<tr><td>${esc(t)}</td><td><code>${esc(f)}</code></
 <ul>
 <li><b>Will:</b> read <a href="/llms.txt">llms.txt</a> and the <a href="/quickstart.html">quickstart</a>, install <code>@vernotprotocol/sdk</code> or <code>vernot</code>, write one new script and run it.</li>
 <li><b>Will not:</b> ask for an API key, print a secret key, sign you up, accept terms or pay. Keys are made on your machine and stay in <code>~/.vernot</code>.</li>
-<li><b>VERNOT Cloud:</b> the dashboard's Get started page has its own prompt that also registers your agent's key. An agent only ever gets a sandbox key, from an environment variable you set; live keys stay with you.</li>
+<li><b>VERNOT Cloud:</b> the dashboard's Get started page has its own short prompt. It carries no key: you approve the sign in in your browser, and the command saves its key outside the project without printing it.</li>
 </ul>
 <p class="small">Prefer to do it yourself? <code>npx create-vernot-app my-agent</code> makes a working example in one command, and the <a href="/quickstart.html">quickstart</a> is five steps.</p>`,
 };

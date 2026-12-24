@@ -17,12 +17,15 @@ const TOOLS = [
   ["vernot_registry_entry", "One organization's public registry entry and badge state", "Which agents does northwind-agents list?"],
   ["vernot_account_usage", "Your account's receipts, plan, monthly cap and charge so far", "How many receipts have we used this month?"],
   ["vernot_list_receipt_links", "Receipt links you shared with partners, their expiry and acknowledgements. Never the link keys", "Which partners acknowledged our receipt links?"],
+  ["vernot_get_receipt", "One of your receipts, with the proof that it is in the log", "Show receipt 17 and its proof."],
+  ["vernot_receipt_shards", "Which receipt logs hold your receipts, and where to read each checkpoint", "Which logs hold our receipts?"],
+  ["vernot_list_fleets", "Your fleets (groups of API keys), their limits and waiting requests", "Are any fleet requests waiting for a decision?"],
   ["vernot_recent_activity", "Your account's audit log: sign ins, keys, agents, plan changes", "Who signed in to our VERNOT account this week?"],
 ];
 
 const SKILLS = [
   ["verify-message", "Checks a signed message or key id and says plainly what the check does not prove (freshness and replay)."],
-  ["account-check", "Usage, receipt links and activity, with a short health check that flags only what needs attention."],
+  ["account-check", "Usage, receipts, fleets, receipt links and activity, with a short health check that flags only what needs attention."],
   ["registry-lookup", "Finds organizations and agents in the registry and explains badge and unclaimed states."],
   ["add-signing", "In Claude Code: adds VERNOT signing and verifying to your TypeScript or Python agent code, asking before it installs anything."],
 ];
@@ -61,7 +64,7 @@ ${SKILLS.map(([n, d]) => `<tr><td><code>${n}</code></td><td>${d}</td></tr>`).joi
 <p>The plugin's source is in <a href="https://github.com/cipherandrowhq/vernot-protocol/tree/main/kit/vernot-claude-plugin">kit/vernot-claude-plugin</a>. It runs no scripts or hooks of its own.</p>
 
 <h2 id="tools">Tools</h2>
-<p>All seven tools only read. Each is marked read only for Claude.</p>
+<p>All ten tools only read. Each is marked read only for Claude.</p>
 <div class="scroll"><table>
 <thead><tr><th>Tool</th><th>Reads</th></tr></thead>
 <tbody>

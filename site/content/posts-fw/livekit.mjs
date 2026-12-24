@@ -42,7 +42,7 @@ ${rows(ROWS)}`,
     ["Does it change how my LiveKit agent behaves?", "No. The tool keeps its name, description and parameters, so the model sees the same schema. The call is signed, the tool runs, the result is signed."],
     ["Can it block a tool call?", "The open package only signs and stamps. It has one hook, before_call, that runs after the call is signed and before the tool; anything it raises stops the tool and the error is signed as the result. Holds, approvals and kill are VERNOT Cloud gateway features."],
     ["Does it store what the caller said?", "No. It records tool calls and results as salted digests. It does not record audio or the transcript."],
-    ["Do I need VERNOT Cloud?", "No. Signing and checking work offline with your own key. Cloud adds stamping with a trusted time and a receipt log, and is open in early access."],
+    ["Do I need VERNOT Cloud?", "No. Signing and checking work offline with your own key. Cloud adds stamping with a trusted time and a receipt log, and is open for sign up."],
     ["Is this an official LiveKit plugin?", "No. It is a package from Cipher & Row that works with LiveKit Agents. It is not part of livekit-agents and LiveKit has not reviewed or endorsed it."],
     ["Does it work with Node?", "Not yet. This is the Python package only."],
   ],
@@ -51,7 +51,7 @@ ${rows(ROWS)}`,
 <p>A LiveKit voice agent can look up an account, move a booking or issue a refund while the caller is still talking. The room recording shows what was said. It does not show which tools ran with which arguments, and a log your own server wrote is something you could have changed.</p>
 
 <h2>One wrapper around the tools</h2>
-<p>This is coming in the Python package in 0.6.0 (install <code>vernot[livekit]</code>). It is not on PyPI yet: 0.5.0, the current release, does not have it.</p>
+<p>It is in the Python package on PyPI since 0.6.0: install <code>vernot[livekit]</code>.</p>
 ${pre(PY)}
 <p>LiveKit runs a function tool with the arguments the model chose and, if the tool asks for it, a <code>RunContext</code>. The wrapper reads the call id from that context, signs the call, runs your function, and signs what came back. If your function raises, the error is signed and then raised as before. Tools you already defined can be wrapped: <code>tools=vk.wrap_all([lookup_balance, book_slot])</code>, including methods on an <code>Agent</code> subclass. Provider tools, which run on the model provider's side, are left alone; they are not signed.</p>
 <p>Check the trail later with <code>vernot.trail.verify_trail</code> and the agent's public record. With <code>stamp="required"</code> and a <code>Stamper</code>, a call that could not be stamped does not run and the model is told.</p>

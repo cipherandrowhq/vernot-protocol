@@ -1,4 +1,4 @@
-// What 0.7.0 adds, for llms.txt on both sites and the structured data. Shown only with VERNOT_V070=1.
+// What 0.7.0 adds, for llms.txt on both sites and the structured data. VERNOT_V070=0 hides it.
 export const RELEASE_070 = [
   ["Proof packages", "`vernot pack` puts receipts, the signed messages you kept, files, keys and outside timestamps in one zip with a plain-English cover page (HTML and PDF). `vernot verify-pack` (TypeScript and Python) or vernot.dev/verify checks it with no account. Also in the VERNOT Cloud dashboard and as MCP tools `vernot_proof_package_make` and `vernot_proof_package_check`."],
   ["Scheduled audit exports", "VERNOT Cloud Enterprise sends each finished day, week or month of receipts to an S3-compatible bucket or a signed https address, with an index of every file and its SHA-256. `vernot verify-pack <folder>` checks that nothing is missing or changed, offline and with no account. `vernot exports` and the MCP tools `vernot_audit_exports_status` and `vernot_audit_export_send` show how exports are going and send past dates."],
@@ -7,4 +7,4 @@ export const RELEASE_070 = [
   ["Several approvers", "`checkApprovalQuorum` (Python `check_approval_quorum`) passes only when enough different people out of a set you name approved one action. One denial ends it. The gateway can hold a call until that many people said yes."],
   ["Receipts kept with background stamping", "`Stamper.submit()` returns a queued stamp's outcome, and trails, sessions and records now keep the receipt when stamping runs in the background."],
 ];
-export const release070 = () => (process.env.VERNOT_V070 === "1" ? RELEASE_070 : []);
+export const release070 = () => (process.env.VERNOT_V070 !== "0" ? RELEASE_070 : []);

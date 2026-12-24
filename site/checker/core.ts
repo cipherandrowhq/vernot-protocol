@@ -23,7 +23,7 @@ export type Verdict = "valid" | "review" | "invalid" | "unsigned" | "unreadable"
 
 export interface Signer {
   keyId: string; agentId?: string; owner?: string; status?: "active" | "revoked" | "expired" | "unknown";
-  registeredAt?: string; expiresAt?: string | null; revokedAt?: string | null; source?: string;
+  registeredAt?: string; expiresAt?: string | null; revokedAt?: string | null; /** Set when the owner says the key was stolen before the day it was revoked. */ stolenSince?: string; source?: string;
 }
 
 export interface Report {
@@ -113,6 +113,9 @@ export interface KeySource {
   custodyLog?: (keyId: string) => Promise<CustodyLogCheck | undefined>;
 }
 
+/** The registry's signed answer is good, but this device's clock is too far off to accept it. */
+export class ClockError extends Error { constructor(readonly offMs: number) { super("clock_off"); } }
+
 /** Looks up a key_id at a registry that serves signed records (baseUrl like https://api.<domain>/api/vernot, so the call is GET /api/vernot/public-keys/<id>?signed=1, the open route from PR 89), checked against the pinned registry key. Only the key_id leaves the page. */
 export function remoteRegistry(baseUrl: string, registryPk: Uint8Array): KeyResolver {
   return {
@@ -120,7 +123,11 @@ export function remoteRegistry(baseUrl: string, registryPk: Uint8Array): KeyReso
       const r = await fetch(`${baseUrl.replace(/\/$/, "")}/public-keys/${encodeURIComponent(keyId)}?signed=1`, { headers: { accept: "application/json" } });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error("registry_unavailable");
-      return verifySignedRecord(await r.json() as SignedRecord, registryPk, keyId);
+      const sr = await r.json() as SignedRecord;
+      const rec = await verifySignedRecord(sr, registryPk, keyId);
+      const issued = Date.parse(sr?.issued_at);
+      if (!rec && Number.isFinite(issued) && await verifySignedRecord(sr, registryPk, keyId, issued)) throw new ClockError(Date.now() - issued);
+      return rec;
     },
   };
 }
@@ -157,6 +164,9 @@ const reason = (code: string) => REASON[code] ?? `Refused (${code}).`;
 
 const fmtTime = (t: string | number) => new Date(t).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
 
+/** The public registry hides who owns an account: owner is "anon:" and a hash. A short form of that hash, or null for a named owner. */
+const anonRef = (owner: string): string | null => (/^anon:[0-9a-f]{32}$/.test(owner) ? short(owner.slice(5)) : null);
+const nameOf = (r: KeyRecord): string => (anonRef(r.owner) ? r.agent_id : `${r.agent_id} (${r.owner})`);
 function ago(ms: number): string {
   const s = Math.round(Math.abs(ms) / 1000);
   if (s < 60) return `${s} second${s === 1 ? "" : "s"}`;
@@ -241,9 +251,10 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
 
   // Key lookup. Only the key ID is looked up; the message stays here.
   let rec: KeyRecord | null = null;
-  try { rec = await o.keys.resolver.resolve(facts.signerKeyId); } catch {
-    add("key", "Signer's key", "fail", "The key registry did not answer, so the signature cannot be checked. Try again shortly.");
-    return done({ verdict: "invalid", headline: "Can't check right now", summary: "The registry did not answer. A checker that can't look up the key must refuse.", wire: wireInfo, signer: { keyId: facts.signerKeyId, status: "unknown" } });
+  try { rec = await o.keys.resolver.resolve(facts.signerKeyId); } catch (e) {
+    const why = e instanceof ClockError ? `This device's clock seems to be ${ago(e.offMs)} ${e.offMs > 0 ? "ahead" : "behind"}, so the registry's answer can't be trusted. Check the clock and try again.` : "The key registry did not answer. Try again shortly.";
+    add("key", "Signer's key", "fail", why);
+    return done({ verdict: "unreadable", headline: "Can't check right now", summary: `Can't check right now. ${why} The message is neither confirmed nor refused.`, wire: wireInfo, signer: { keyId: facts.signerKeyId, status: "unknown" } });
   }
   // NQ4 is signed only by a composite ML-DSA-44 + Ed25519 key; every other format by a pure ML-DSA-44 key.
   const hybrid = facts.format === "NQ4";
@@ -252,12 +263,12 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
     return done({ verdict: "invalid", headline: "Unknown signer", summary: "This key is not registered, so the message could come from anyone. Don't trust it.", wire: wireInfo, signer: { keyId: facts.signerKeyId, status: "unknown", source: o.keys.name } });
   }
   const status = keyRecordStatus(rec, now);
-  const signer: Signer = { keyId: rec.key_id, agentId: rec.agent_id, owner: rec.owner, status, registeredAt: rec.registered_at, expiresAt: rec.expires_at, revokedAt: rec.compromised_since ?? rec.revoked_at, source: o.keys.name };
+  const signer: Signer = { keyId: rec.key_id, agentId: rec.agent_id, owner: anonRef(rec.owner) ? `Not shown (account ${anonRef(rec.owner)})` : rec.owner, status, registeredAt: rec.registered_at, expiresAt: rec.expires_at, revokedAt: rec.revoked_at ?? rec.compromised_since, ...(claimedTheft(rec) ? { stolenSince: rec.compromised_since! } : {}), source: o.keys.name };
   if ((await sha256Hex(rec.public_key)) !== rec.key_id) {
     add("key", "Signer's key", "fail", reason("key_mismatch"));
     return done({ verdict: "invalid", headline: "Key mismatch", summary: reason("key_mismatch"), wire: wireInfo, signer });
   }
-  add("key", "Signer's key", "pass", `Found in ${o.keys.name}: ${rec.agent_id}, owned by ${rec.owner}.`);
+  add("key", "Signer's key", "pass", `Found in ${o.keys.name}: ${rec.agent_id}, ${anonRef(rec.owner) ? `account ${anonRef(rec.owner)}. Whoever registered the key chose that name` : `owned by ${rec.owner}`}.`);
 
   // Signature, as a third party: no recipient secret, no decryption.
   const sigFault = hybrid ? await nq4SignatureCheck(wire, facts, rec.public_key) : await thirdPartySignatureCheck(wire, facts, rec.public_key);
@@ -284,7 +295,9 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
   if (o.keys.pinnedKeyId === rec.key_id) {
     add("status", "Key status", "warn", "Pinned by you, so not checked against the registry. A revoked key would still pass here.");
   } else if (status === "revoked") {
-    add("status", "Key status", "fail", `Revoked ${signer.revokedAt ? "on " + fmtTime(signer.revokedAt) : ""}. Signatures from then on are not trusted.`);
+    add("status", "Key status", "fail", signer.stolenSince
+      ? `Revoked on ${fmtTime(signer.revokedAt!)}. Its owner says it was stolen since ${fmtTime(signer.stolenSince)}. Signatures from that earlier time on are not trusted.`
+      : `Revoked ${signer.revokedAt ? "on " + fmtTime(signer.revokedAt) : ""}. Signatures from then on are not trusted.`);
   } else if (status === "expired") {
     add("status", "Key status", "fail", `Expired ${rec.expires_at ? "on " + fmtTime(rec.expires_at) : ""}.`);
   } else {
@@ -302,9 +315,9 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
   if (facts.recipientKeyId) {
     let to: KeyRecord | null = null;
     if (facts.recipientKeyId !== NQ2_BROADCAST) { try { to = await o.keys.resolver.resolve(facts.recipientKeyId); } catch { to = null; } }
-    wireInfo.recipientName = to ? `${to.agent_id} (${to.owner})` : undefined;
+    wireInfo.recipientName = to ? nameOf(to) : undefined;
     add("recipient", "Addressed to", facts.recipientKeyId === NQ2_BROADCAST ? "warn" : "pass",
-      facts.recipientKeyId === NQ2_BROADCAST ? "Everyone (broadcast). Most agents refuse broadcast messages unless they opt in." : `Only ${to ? to.agent_id + " (" + to.owner + ")" : "key " + short(facts.recipientKeyId)}. Any other agent must refuse it.`);
+      facts.recipientKeyId === NQ2_BROADCAST ? "Everyone (broadcast). Most agents refuse broadcast messages unless they opt in." : `Only ${to ? nameOf(to) : "key " + short(facts.recipientKeyId)}. Any other agent must refuse it.`);
   }
 
   // Freshness and repeats (only when the content is readable).
@@ -328,6 +341,7 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
 
   // Receipt.
   let receipt: Report["receipt"] = null;
+  let theftReportedLater: { trustedTime: string; logIndex: number } | null = null;
   if (receiptObj !== undefined) {
     if (receiptObj === "unparseable" || !o.receiptTrust) {
       add("receipt", "Receipt", "fail", receiptObj === "unparseable" ? "The receipt is not valid JSON." : "No receipt log is set up on this page.");
@@ -337,10 +351,14 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
       });
       if (rv.ok) {
         receipt = { attestedAt: rv.attestedAt, trustedTime: rv.trustedTime, logIndex: rv.logIndex, treeSize: rv.treeSize, rules: rv.results };
-        add("receipt", "Receipt", rv.allPassed ? "pass" : "warn", `Logged as entry ${rv.logIndex + 1} of ${rv.treeSize} on ${fmtTime(rv.trustedTime)}.${rv.allPassed ? " Every rule passed." : " Some rules failed at logging time."}`);
+        add("receipt", "Receipt", rv.allPassed ? "pass" : "warn", `Logged as entry #${rv.logIndex} on ${fmtTime(rv.trustedTime)}.${rv.allPassed ? " Every rule passed." : " Some rules failed at logging time."}`);
       } else {
         const why: Record<string, string> = { message_mismatch: "The receipt is for a different message.", bad_signature: "The receipt's signature does not match.", bad_inclusion: "The receipt's log proof does not hold.", bad_checkpoint: "The log checkpoint is not signed by a trusted log.", log_unknown: "The receipt is from a log this page does not trust." };
-        add("receipt", "Receipt", "fail", why[rv.reason] ?? `Refused (${rv.reason}).`);
+        const early = rv.reason === "signer_key_revoked" ? await loggedBeforeReport(receiptObj as Receipt, wire, rec, o.keys.resolver, o.receiptTrust) : null;
+        if (early) theftReportedLater = early;
+        add("receipt", "Receipt", "fail", early
+          ? `Logged as entry #${early.logIndex} on ${fmtTime(early.trustedTime)}. That was before the key was revoked, but after the time its owner now gives for the theft.`
+          : why[rv.reason] ?? (rv.reason === "signer_key_revoked" ? "The signer's key was no longer trusted when this was logged." : `Refused (${rv.reason}).`));
       }
     }
   } else {
@@ -365,8 +383,10 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
   if (fails.length) {
     verdict = "invalid";
     const f = fails[0];
-    headline = f.id === "status" ? (status === "revoked" ? "Signer's key is revoked" : "Signer's key has expired") : f.id === "fresh" ? "Time is wrong" : f.id === "receipt" ? "Receipt does not hold" : "Not valid";
-    summary = f.id === "status" ? "The signature matches, but the key is no longer trusted. Don't act on this message." : f.detail;
+    headline = f.id === "status" ? (theftReportedLater ? "Key reported stolen after this was logged" : status === "revoked" ? "Signer's key is revoked" : "Signer's key has expired") : f.id === "fresh" ? "Time is wrong" : f.id === "receipt" ? "Receipt does not hold" : "Not valid";
+    summary = theftReportedLater
+      ? `The signature matches and the message was logged on ${fmtTime(theftReportedLater.trustedTime)}. The key was revoked later, on ${fmtTime(signer.revokedAt!)}, and its owner says it was already stolen by then. This page can't tell who used the key.`
+      : f.id === "status" ? "The signature matches, but the key is no longer trusted. Don't act on this message." : f.detail;
   } else if (warns.length) {
     verdict = "review";
     const w = warns[0];
@@ -375,7 +395,7 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
   } else {
     verdict = "valid";
     headline = "Valid message";
-    summary = `Signed by ${rec.agent_id} (${rec.owner}), unchanged, and fresh.${receipt ? " A receipt proves when it was logged." : ""}`;
+    summary = `Signed by ${nameOf(rec)}, unchanged, and fresh.${anonRef(rec.owner) ? " The name is the one its owner chose when registering the key, so confirm the key with them once." : ""}${receipt ? " A receipt proves when it was logged." : ""}`;
   }
   return done({ verdict, headline, summary, wire: wireInfo, signer, signerVerified, message: msg, receipt });
 }
@@ -386,6 +406,24 @@ function inspectNQ4(wire: Uint8Array): WireFacts {
   const kid = sigStart - KEY_ID_SIZE, to = kid - KEY_ID_SIZE;
   if (to < 4) throw new Error("truncated");
   return { format: "NQ4", formatName: "NQ4", signerKeyId: bytesToHex(wire.slice(kid, sigStart)), recipientKeyId: bytesToHex(wire.slice(to, kid)), sha256: bytesToHex(sha256(wire)) } as unknown as WireFacts;
+}
+
+/** The owner dated the theft before the day it was reported. */
+const claimedTheft = (r: KeyRecord): boolean => !!r.revoked_at && !!r.compromised_since && Date.parse(r.compromised_since) < Date.parse(r.revoked_at);
+
+/** The registry as it stood without the owner's later claim of an earlier theft. */
+export function atReport(rec: KeyRecord, keys: KeyResolver): KeyResolver {
+  const { compromised_since: _claimed, ...rest } = rec;
+  return { resolve: async (id) => (id === rec.key_id ? rest : keys.resolve(id)) };
+}
+
+/** When only the later theft report stands against a receipt: when it was logged. Null if anything else is wrong with it. */
+export async function loggedBeforeReport(receipt: Receipt, wire: Uint8Array, rec: KeyRecord, keys: KeyResolver, trust: NonNullable<CheckOptions["receiptTrust"]>): Promise<{ trustedTime: string; logIndex: number } | null> {
+  if (!claimedTheft(rec)) return null;
+  const rv = await verifyReceipt(receipt, wire, {
+    resolver: trust.attester, logs: [{ publicKey: trust.logPk, origin: trust.origin }], signerResolver: atReport(rec, keys),
+  });
+  return rv.ok && rv.allPassed && Date.parse(rv.trustedTime) < Date.parse(rec.revoked_at!) ? { trustedTime: rv.trustedTime, logIndex: rv.logIndex } : null;
 }
 
 async function nq4SignatureCheck(wire: Uint8Array, facts: WireFacts, pk: Uint8Array): Promise<string | null> {

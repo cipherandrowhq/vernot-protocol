@@ -1,0 +1,38 @@
+{
+  "name": "@vernotprotocol/piece-vernot",
+  "version": "0.1.0",
+  "description": "Activepieces piece: sign an AI agent's tool call and result as tamper-evident records.",
+  "keywords": [
+    "activepieces",
+    "ai-agents",
+    "audit-trail",
+    "tamper-evident",
+    "post-quantum"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/integrations.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-activepieces"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@activepieces/pieces-framework": "0.32.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

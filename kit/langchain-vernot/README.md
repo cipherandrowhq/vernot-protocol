@@ -81,7 +81,8 @@ import os
 from vernot import Stamper, register_agent_key
 
 url, key = "https://api.vernot.dev", os.environ["VERNOT_API_KEY"]
-register_agent_key(url, key, me, "my-agent")  # once per agent key
+# Agent names are shared by every account, so make yours unique: here, part of the key id.
+register_agent_key(url, key, me, f"my-agent-{me.key_id[:8]}")  # once per agent key
 mw = VernotMiddleware(Vernot(me, []), stamper=Stamper(url, key), stamp="required")
 ```
 

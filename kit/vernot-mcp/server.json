@@ -2,20 +2,20 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.vernot/mcp",
   "title": "VERNOT",
-  "description": "Post-quantum sign, verify and encrypt for AI agent messages. Keys stay on your machine.",
+  "description": "Sign and verify AI agent messages for a tamper-evident record. Post-quantum. Keys stay local.",
   "websiteUrl": "https://vernot.dev",
   "repository": {
     "url": "https://github.com/cipherandrowhq/vernot-protocol",
     "source": "github",
     "subfolder": "kit/vernot-mcp"
   },
-  "version": "0.7.1",
+  "version": "0.7.2",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@vernotprotocol/mcp",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "transport": {
         "type": "stdio"
       },

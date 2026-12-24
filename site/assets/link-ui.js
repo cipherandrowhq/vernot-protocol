@@ -66,6 +66,7 @@
     } catch (e) {
       if (e && e.status === 404) return fail(t("gone"));
       if (/wrong_key_or_tampered|bad_payload/.test(String(e && e.message))) return fail(t("damaged"));
+      if (e && e.message === "clock_off") return fail(t(e.offMs > 0 ? "clockFast" : "clockSlow"));
       if (e && e.status === 429) return fail(t("busy"));
       return fail(t("netErr", { code: (e && (e.status || e.message)) || "network" }));
     }
@@ -73,7 +74,7 @@
   }
 
   function render() {
-    const { payload, report, owner } = opened;
+    const { payload, report, owner, theft } = opened;
     const hasStamp = !!payload.bundle.stamp && payload.bundle.stamp.status === "stamped";
     sigOk = report.problems.length === 0 && !!report.signer;
     const verdict = !sigOk ? "invalid" : owner && !owner.verified ? "review" : "valid";
@@ -83,8 +84,8 @@
     $("rl-kicker").textContent = t({ valid: "kOk", review: "kReview", invalid: "kBad" }[verdict]);
     let head, sum;
     if (!sigOk) {
-      head = t(keys ? "hBad" : "hNoKeys");
-      sum = keys ? t("sBad", { problems: report.problems.join("; ") }) : t("sNoKeys");
+      head = t(theft ? "hTheft" : keys ? "hBad" : "hNoKeys");
+      sum = theft ? t("sTheft", { stamped: localTime(theft.stampedAt), reported: localTime(theft.reportedAt), since: localTime(theft.since) }) : keys ? t("sBad", { problems: report.problems.join("; ") }) : t("sNoKeys");
     } else {
       const d = owner?.domain;
       head = owner?.verified ? t("hSent", { domain: d }) : owner ? t("hUnverified") : t("hSigned");

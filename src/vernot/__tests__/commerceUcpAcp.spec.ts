@@ -3,7 +3,7 @@ import { createIdentity, publicRecord } from "../sdk";
 import { StaticKeyResolver } from "../verifier";
 import { generateJoseSigner, hashAscii, b64url, signCompactJws } from "../commerce/jose";
 import { signCheckout, verifyCheckout, verifyMerchantAuthorization, verifyCosignature, checkoutEvidence, ucpCheckoutJwt, merchantPayload, ucpCapability, UCP_CAPABILITY } from "../commerce/ucp";
-import { verifyAcpRequest, acpEvidence } from "../commerce/acp";
+import { verifyAcpRequest, acpEvidence, ACP_EXTENSION } from "../commerce/acp";
 import { mandateEvidence, AP2_DEFAULT_ALGS } from "../commerce/ap2";
 import { EvidenceIndex } from "../commerce/evidence";
 import { x402Evidence } from "../commerce";
@@ -21,7 +21,7 @@ async function merchant(hybrid = false) {
 
 describe("UCP: dev.vernot.commerce.evidence", () => {
   it("declares a vendor capability that extends checkout", () => {
-    const cap = ucpCapability("2026-11-01", { log: "log.vernot.invalid/receipts/v1" })[UCP_CAPABILITY][0];
+    const cap = ucpCapability("2026-12-24", { log: "log.vernot.invalid/receipts/v1" })[UCP_CAPABILITY][0];
     expect(cap.extends).toBe("dev.ucp.shopping.checkout");
     expect(UCP_CAPABILITY).toBe("dev.vernot.commerce.evidence");
     // UCP namespace rule: the spec URL origin must match the namespace authority.
@@ -84,7 +84,7 @@ describe("one purchase across UCP, AP2, x402 and ACP", () => {
     const signed = await signCheckout(sampleCheckout(), { merchant: m.es, vernot: m.vernot });
     const v = await verifyCheckout(signed, { keys: m.keys, resolver: m.resolver, negotiated: true });
     if (!v.merchant.ok) throw new Error("setup");
-    const ucpEv = checkoutEvidence(signed, "merchant.example", "2026-11-01", v.merchant, v.cosign);
+    const ucpEv = checkoutEvidence(signed, "merchant.example", "2026-08-25", v.merchant, v.cosign);
 
     // AP2 inside UCP: the Checkout JWT is the merchant_authorization with its payload put back.
     const jwt = ucpCheckoutJwt(signed);
@@ -108,6 +108,10 @@ describe("one purchase across UCP, AP2, x402 and ACP", () => {
     expect(ucpEv.signatures.map((s) => s.quantum_safe)).toEqual([false, true]);
   });
 
+  it("ACP: the extension carries a reverse domain name, as rfc.extensions.md asks of third parties", () => {
+    expect(ACP_EXTENSION.name).toBe("dev.vernot.commerce.evidence");
+  });
+
   it("ACP: verifies the Signature header (Ed25519 and ES256) and joins delegate_payment to checkout_complete", async () => {
     const now = Date.parse("2026-12-04T08:00:00Z");
     for (const alg of ["EdDSA", "ES256"] as const) {
@@ -126,9 +130,12 @@ describe("one purchase across UCP, AP2, x402 and ACP", () => {
       const idx = new EvidenceIndex();
       const dp = acpEvidence("delegate_payment", { merchant: "acme", apiVersion: "2026-04-17", body, verdict: ok });
       const dpr = acpEvidence("delegate_payment_response", { merchant: "acme", apiVersion: "2026-04-17", body: { id: "vt_01J", created: "2026-12-04T08:00:00Z" }, sessionId: "cs_123" });
-      const done = acpEvidence("checkout_complete", { merchant: "acme", apiVersion: "2026-04-17", body: { payment_data: { token: "vt_01J", provider: "stripe" } }, sessionId: "cs_123", outcome: "completed" });
-      const other = acpEvidence("checkout_complete", { merchant: "acme", apiVersion: "2026-04-17", body: { payment_data: { token: "vt_99" } }, sessionId: "cs_999" });
+      const done = acpEvidence("checkout_complete", { merchant: "acme", apiVersion: "2026-04-17", body: { payment_data: { handler_id: "seller_pm_123", instrument: { type: "seller_backed_saved_card", credential: { type: "spt", token: "vt_01J" } } } }, sessionId: "cs_123", outcome: "completed" });
+      const other = acpEvidence("checkout_complete", { merchant: "acme", apiVersion: "2026-04-17", body: { payment_data: { handler_id: "card_tokenized", instrument: { type: "card", credential: { type: "spt", token: "vt_99" } } } }, sessionId: "cs_999" });
       [dp, dpr, done, other].forEach((e) => idx.add(e));
+      // The token alone joins the payment to the checkout it paid for, in the 2026-04-17 shape and the older flat one.
+      expect(done.links.payment_ref).toBe(dpr.links.payment_ref);
+      expect(acpEvidence("checkout_complete", { merchant: "acme", apiVersion: "2025-09-29", body: { payment_data: { token: "vt_01J", provider: "stripe" } }, sessionId: "cs_123" }).links.payment_ref).toBe(dpr.links.payment_ref);
       expect(idx.trail(dp.links.session_ref!).map((e) => e.artifact).sort()).toEqual(["checkout_complete", "delegate_payment", "delegate_payment_response"]);
       expect(JSON.stringify(idx.trail(dp.links.session_ref!))).not.toContain("cs_123");
     }

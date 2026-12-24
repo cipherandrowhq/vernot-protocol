@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "VERNOT: sign what this page says",
+  "short_name": "VERNOT",
+  "version": "0.1.0",
+  "description": "Keep a signed copy of an AI chat or any page. If one word of your copy changes later, it shows.",
+  "homepage_url": "https://cipherandrow.com",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_popup": "popup.html", "default_title": "Sign this page" },
+  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+V" } } }
+}

@@ -115,6 +115,12 @@ Paul Wouters on the DISPATCH list.
   registry logs each proof it checked, as a new entry type in the feed log of
   Section 12.4; a feed client skips entry types it does not know.
 - Human approvals (Section 12.10): the rule for approvals from several people.
+- Suite `0x06` is reserved for the CNSA 2.0 algorithms (Section 5.6). It is not defined here.
+- New Section 18.4: a stability label for every format, for version 1.0.
+- Section 19: `vernot-v1.json` adds the vectors this document listed as missing
+  before 1.0: the suite `0x03` key schedule, signed messages that each break one
+  rule, the JSON envelope, `signature_required`, `bad_digest`, `unavailable` and
+  `wrong_signer`. No rule changed.
 
 Changes from draft -00:
 
@@ -555,6 +561,7 @@ where white space is normal MUST strip it before dispatch (Section 13).
 | `0x03` | X-Wing (X25519 + ML-KEM-768), HKDF-SHA256, key commitment | `vernot-bqe-v3` | Yes, plus recipient key ID | Current (Section 9.5) |
 | `0x04` | As `0x03`, signed with HashML-DSA-44 (SHA-256) | `vernot-bqe-v4` | Yes, plus recipient key ID | Optional (Section 9.7) |
 | `0x05` | As `0x03`, signed with composite ML-DSA-44 + Ed25519 | `vernot-bqe-v5` | Yes, plus recipient key ID | Optional (Section 9.8) |
+| `0x06` | Reserved for ML-KEM-1024 with HKDF-SHA384, signed with ML-DSA-87 (the CNSA 2.0 algorithms) | None assigned | | Reserved. Not defined and not built: a decoder refuses it as `unknown_suite` |
 
 Other suite values are reserved. A decoder MUST reject them with `unknown_suite`.
 
@@ -4018,8 +4025,7 @@ This section follows [RFC7942] and will be removed before publication.
   audit yet. Witness cosigning was tested against a running `litewitness`
   server (Section 10.5.1); no public witness cosigns the log yet.
 - Coverage: passes every vector in Section 19, the [XWING] vectors and the
-  [RFC10073] Appendix E vectors. Not built: a signed-encoding policy for
-  `bad_digest` and `signature_required`.
+  [RFC10073] Appendix E vectors.
 - Licensing: Apache-2.0, with the royalty-free patent pledge in `PATENTS.md`.
 - Contact: the editor.
 
@@ -4050,6 +4056,8 @@ This section follows [RFC7942] and will be removed before publication.
 - The reference implementation has a monitor that takes a checkpoint from any
   client over HTTP and publishes conflicts. The request format is not defined
   here, so another implementation has nothing to conform to (Section 15.14).
+- No independent audit has been done. The 1.0 freeze does not wait for one; a
+  finding that changes the protocol would lead to version 1.1.
 - Key custody proofs (Section 12.2.1) were tested with the makers' own sample
   proofs and constructed ones, not with a device under the editor's control.
   Only the TypeScript implementation checks them. Both check the log entries.
@@ -4090,8 +4098,7 @@ implementation before this draft and exist in stored records and audit trails.
 They are described so those records can still be checked, not so new systems
 use them: suite `0x01` is decode-only and refused by default, NQ version 1 and
 suite `0x02` are accepted only by policy, and no encoder defaults to them.
-Version 1.0 will move suite `0x01` and NQ version 1 to an archive-only
-appendix, and keep suite `0x02` only if a deployed peer still needs it.
+Version 1.0 will move all three to an archive-only appendix (Section 18.4).
 
 ### 18.2 Governance
 
@@ -4144,6 +4151,31 @@ Parties MUST NOT give their own meaning to a reserved name. Private
 extensions use another prefix, for example a reverse domain name
 (`com.example.flag`).
 
+### 18.4 Stability labels
+
+Decided on 24 December 2026 for version 1.0. The labels become a promise when
+1.0 is published, planned for January 2027.
+
+| Label | Formats | Promise from 1.0 |
+| --- | --- | --- |
+| Stable | Message model and registries (Sections 4, 5), VERNOT-J and its digest (Sections 6.1, 6.2), the JSON envelope and the MCP and A2A bindings (Sections 6.3 to 6.5), VERNOT-N (byte `0x0E`), NQ version 2 (byte `0x11`), VERNOT-BQE (byte `0x08`) with suite `0x03`, validation before signing (Sections 10.1 to 10.3), freshness and replay (Section 11), keys (Sections 12.1 to 12.7, except 12.2.1 and 12.4.1), verification and error codes (Sections 13, 14) | Never withdrawn or redefined. The text changes only to fix errors |
+| Experimental | SJ1 (Section 6.6), NQ version 3 (byte `0x12`), version 4 (byte `0x13`), version 5 (byte `0x16`), version 6 (byte `0x17`) and version 7 (byte `0x18`), batch signing (byte `0x14`, Section 8.6) and stream signing (byte `0x15`, Section 8.7), BQE suite `0x04` and suite `0x05`, attestation and the receipt log (Section 10.4), anchors and witnesses (Section 10.5), key custody (Section 12.2.1), the registry snapshot (Section 12.4.1), grants, provenance, approvals, provider formats and signed acceptance (Sections 12.8 to 12.12) | Optional. Never redefined, but a later version may withdraw one. Conformance does not require any |
+| Archive | NQ version 1 (byte `0x0F`), BQE suite `0x01` and suite `0x02` | Not produced from 1.0. Read by policy, for stored records (Section 18.1) |
+
+An implementation that does not carry messages over MCP or A2A need not
+implement that binding. An Experimental feature becomes Stable after two
+independent implementations interoperate on it and it is covered by the formal
+models (Section 15.13) or an outside review.
+
+Until 1.0 the rules elsewhere in this document stand, including the `0x02`
+fallback of Section 15.8. Version 1.0 removes that
+fallback, and makes the NQ
+version 1 and suite `0x02` vectors of Section 19 apply only to implementations
+that read Archive formats.
+
+The labels by version byte, suite and signing context are in
+`docs/spec/formats-frozen.json`.
+
 ## 19. Test vectors
 
 Test vectors live in `test-vectors/` in the reference repository:
@@ -4155,6 +4187,19 @@ Test vectors live in `test-vectors/` in the reference repository:
   addressed to the key ID `recipient_signing_key_id_hex`. Its `verifier`
   member gives the settings (below); the signer key is given directly, so a
   changed `key_id` gives `key_mismatch`.
+- `vernot-v1.json` (generator `generate-v1-vectors.mjs`, deterministic, built
+  from this text and not from the reference code). `bqe3_key_schedule` is one
+  suite `0x03` message with every value of Section 9.5: the derandomised
+  encapsulation seed, `ct`, `ss`, `k`, `kc`, `A`, `T`, `Pt`, `C`, the tag and
+  `SHA256(U)`. `bqe3` are signed suite `0x03` messages from a sender that
+  breaks one rule at a time (padding, length, commitment, tag, the members of
+  `T`, its timestamp). `envelope` covers Section 6.3; `policy` covers
+  `signature_required`, `bad_digest` and `unavailable` (Section 13);
+  `reply_signer` covers `wrong_signer` (Section 6.4): `signer` is the record of
+  the key that signed a reply, `expected` what the client knows of the server.
+  Its `verifier` gives the settings, changed by each `policy` vector's own
+  (`registry` or `replay_store` set to `unreachable` means it cannot be
+  reached). Each vector starts with an empty seen-set.
 - `vernot-negative.json`: negative and boundary vectors, each tagged with its
   section. `n_decode_reject` are VERNOT-N bytes a decoder MUST
   reject with the listed code; `n_decode_accept` are boundaries it MUST accept.
@@ -4265,9 +4310,10 @@ the X-Wing secret key is the 32-byte seed form of [XWING].
 
 `src/vernot/__tests__/coreVectors.spec.ts` checks the reference code against
 the vectors. `negativeVectors.spec.ts`, `xwingPinned.spec.ts`,
-`prehash.spec.ts`, `bqe5StreamVectors.spec.ts` and `mcpMetaVectors.spec.ts` check the other files. A second implementation is conformant to this draft when it produces the
+`prehash.spec.ts`, `bqe5StreamVectors.spec.ts`, `mcpMetaVectors.spec.ts` and `v1Vectors.spec.ts` check the other files. A second implementation is conformant to this draft when it produces the
 same VERNOT-J digests and VERNOT-N bytes, accepts every valid NQ and BQE
-vector, returns the listed result for every vector in `vernot-negative.json`,
+vector, returns the listed result for every vector in `vernot-negative.json` and for
+the `bqe3` and `envelope` vectors in `vernot-v1.json`,
 and passes the X-Wing vectors. An implementation that offers the pre-hash
 formats also returns the listed result for every vector in
 `vernot-prehash.json`; one that offers suite `0x05` or signed A2A streaming,
@@ -4279,16 +4325,9 @@ vectors may say it implements draft-cipherandrow-vernot (any revision). This doc
 certification, badge, mark or paid tier. Hosted services such as attestation
 (Section 10.4) are products built on the protocol, not part of it.
 
-Still to add before 1.0: BQE intermediate values (`ss`, `k`, `kc`, `A`, `T`)
-from derandomised encapsulation, so a second implementation can check its key
-schedule, not only decryption; signed-by-hand BQE vectors for `E` not a
-multiple of 256, a wrong `kc`, non-zero padding and a `T` with the wrong
-members (these need a test signer that builds bad plaintext); the JSON
-envelope and MCP binding rules (Sections 6.3, 6.4); attestation and
-registry-record vectors once those are built; and `bad_digest` and
-`signature_required`. Codes with no vector yet: `decrypt_failed`,
-`binding_mismatch`, `bad_timestamp` (unreachable from binary encodings),
-`bad_digest`, `signature_required`, `wrong_signer`, `unavailable`.
+No vector gives `bad_timestamp`: a binary encoding cannot carry one, and
+VERNOT-J is unsigned. The registry record of Section 12.2 has no vector file of
+its own yet.
 
 All key material in the vectors is generated from published seeds and is for
 testing only.

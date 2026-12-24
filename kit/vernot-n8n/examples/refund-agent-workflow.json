@@ -1,0 +1,44 @@
+{
+  "name": "VERNOT: sign and stamp an AI agent's tool call",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1", "name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "assignments": { "assignments": [
+          { "id": "1", "name": "toolInput", "type": "object", "value": "={{ { \"orderId\": \"A-1042\", \"amountCents\": 1800 } }}" }
+        ] }
+      },
+      "id": "a2", "name": "Agent decided to call a tool", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [220, 0],
+      "notes": "Stands in for your AI Agent node's tool call. Replace it with the agent's real tool arguments."
+    },
+    {
+      "parameters": {
+        "assignments": { "assignments": [
+          { "id": "1", "name": "result", "type": "string", "value": "refunded 1800 cents on A-1042" }
+        ] },
+        "includeOtherFields": true
+      },
+      "id": "a3", "name": "Run the tool", "type": "n8n-nodes-base.set", "typeVersion": 3.4, "position": [440, 0],
+      "notes": "Stands in for the tool itself (an HTTP Request to your refund API, for example)."
+    },
+    {
+      "parameters": {
+        "toolName": "issue_refund",
+        "toolArguments": "={{ JSON.stringify($json.toolInput) }}",
+        "toolResult": "={{ JSON.stringify($json.result) }}"
+      },
+      "id": "a4", "name": "Vernot", "type": "n8n-nodes-vernot.vernot", "typeVersion": 1, "position": [660, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Agent decided to call a tool", "type": "main", "index": 0 }]] },
+    "Agent decided to call a tool": { "main": [[{ "node": "Run the tool", "type": "main", "index": 0 }]] },
+    "Run the tool": { "main": [[{ "node": "Vernot", "type": "main", "index": 0 }]] }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

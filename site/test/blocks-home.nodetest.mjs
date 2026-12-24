@@ -21,7 +21,9 @@ test("home and every translated home get the Blocks hero, full-width sections an
     assert.match(h, /assets\/checker\.js[\s\S]*assets\/bkhome\.js/, `${p} bkhome.js after checker.js`);
     assert.match(h, /<section class="vfoot"[\s\S]*?<canvas class="vf-stage"/, `${p} footer V`);
     assert.match(h, /assets\/paper\.js/, `${p} paper.js`);
-    assert.ok([...h.matchAll(/<section\b[^>]*>[\s\S]*?<h2\b/g)].length >= 8, `${p} section headings`);
+    const main = h.slice(h.indexOf('<main id="main"'), h.indexOf("</main>"));
+    assert.deepEqual([...main.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map(m => m[1]), ["bytes", "see-it", "build", "live", "formats", "fit", "open"], `${p} sections in order`);
+    assert.equal((main.match(/<h2\b/g) || []).length, 6, `${p} one heading a section`);
   }
 });
 
@@ -29,6 +31,18 @@ test("the byte ruler, explorer and format section keep their ids, and the signed
   const h = read("index.html");
   for (const id of ["bytes", "see-it", "formats"]) assert.match(h, new RegExp(`<section[^>]*\\sid="${id}"`), id);
   assert.ok(h.indexOf("data-bkv") < h.indexOf('id="see-it"'));
+});
+
+// John, 22 Dec 2026: the home page was too long. The detail sits behind "Read more", closed until opened, and what a
+// visitor reads before opening anything stays short. Put longer explanations on their own page.
+test("the detail is behind Read more, and the home stays short", () => {
+  for (const p of homes) assert.equal((read(p).match(/<details class="fold" data-fold data-shut><summary>/g) || []).length, 4, `${p} four closed folds`);
+  const h = read("index.html");
+  let m = h.slice(h.indexOf('<main id="main"'), h.indexOf("</main>")).replace(/<(script|style|svg|noscript)\b[\s\S]*?<\/\1>/g, " ");
+  m = m.replace(/<details\b[\s\S]*?<\/details>/g, " ").replace(/<div class="tabpanel"[^>]* hidden>[\s\S]*?<\/div>/g, " ").replace(/<div class="lc-p" [\s\S]*?(?=<div class="lc-p"|<p class="small lc-foot")/g, " ")
+    .replace(/<p class="bk-say" hidden>[\s\S]*?<\/p>/g, " ").replace(/<span class="sr">[^<]*<\/span>/g, " ");
+  const words = m.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+  assert.ok(words <= 750, `${words} words before opening anything (limit 750)`);
 });
 
 test("blocks.css loads last on every page, after paper.css", () => {

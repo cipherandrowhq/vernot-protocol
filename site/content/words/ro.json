@@ -27,7 +27,7 @@
  "Jane approves": "Jane aprobă",
  "Jane refuses": "Jane refuză",
  "Nobody asked": "Nimeni nu a întrebat",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "SDK-ul deschis rulează în această filă cu chei de exemplu. Nu se trimite nimic. Ca să reții un apel înainte să ruleze, să anulezi o scriere sau să oprești un agent, adaugă agent controls la <a href=\"/gateway.html\">gateway</a>, un modul cu plată.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "SDK-ul deschis rulează în această filă cu chei de exemplu. Nu se trimite nimic. Ca să reții un apel înainte să ruleze sau să oprești un agent, adaugă agent controls la <a href=\"/gateway.html\">gateway</a>. Sunt incluse în fiecare plan VERNOT Cloud, cu 3 agenți protejați gratuit în fiecare lună.",
  "How delegation works": "Cum funcționează delegarea",
  "Signed handoff chains": "Lanțuri de predare semnate",
  "Everything VERNOT does": "Tot ce face VERNOT"

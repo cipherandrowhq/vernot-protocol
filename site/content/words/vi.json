@@ -27,7 +27,7 @@
  "Jane approves": "Jane phê duyệt",
  "Jane refuses": "Jane từ chối",
  "Nobody asked": "Không ai hỏi",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "SDK mở đang chạy trong thẻ này với khóa mẫu. Không gì được gửi đi. Để giữ một lệnh gọi trước khi chạy, hoàn tác một thao tác ghi hoặc dừng tác nhân, hãy thêm agent controls vào <a href=\"/gateway.html\">gateway</a>, một tiện ích trả phí.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "SDK mở đang chạy trong thẻ này với khóa mẫu. Không gì được gửi đi. Để giữ một lệnh gọi trước khi chạy hoặc dừng tác nhân, hãy thêm agent controls vào <a href=\"/gateway.html\">gateway</a>. Mọi gói VERNOT Cloud đều bao gồm, với 3 tác nhân được bảo vệ miễn phí mỗi tháng.",
  "How delegation works": "Ủy quyền hoạt động thế nào",
  "Signed handoff chains": "Chuỗi bàn giao có chữ ký",
  "Everything VERNOT does": "Mọi điều VERNOT làm"

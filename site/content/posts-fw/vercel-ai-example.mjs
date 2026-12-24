@@ -3,17 +3,18 @@ import { SITE } from "../site.mjs";
 import { d, pre, post, PILOT } from "./_shared.mjs";
 
 const CODE = `import { generateText, tool, stepCountIs } from "ai";
-import { Trail, Stamper, createIdentity, publicRecord,
+import { Trail, Stamper, loadOrCreateIdentity, publicRecord,
   registerAgentKey, verifyTrail, vernotTools }
   from "@vernotprotocol/sdk";
 
-const identity = await createIdentity();
+const identity = await loadOrCreateIdentity();
 const peers = [publicRecord(identity)];
 
 // Vernot Cloud: register the agent key once, then stamp every record.
+// Agent names are shared by every account, so make yours unique.
 await registerAgentKey({ apiUrl: "https://api.vernot.dev",
   apiKey: process.env.VERNOT_API_KEY!, identity,
-  agentId: "refund-agent" });
+  agentId: \`refund-agent-\${identity.keyId.slice(0, 8)}\` });
 const stamper = new Stamper({ apiUrl: "https://api.vernot.dev",
   apiKey: process.env.VERNOT_API_KEY!,
   signerPublicKey: identity.publicKey, mode: "background" });

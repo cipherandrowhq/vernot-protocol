@@ -19,7 +19,7 @@ const n = x => x.toLocaleString("en-US");
 
 // The design partner call to action every post ends with. Pilot terms follow cipherandrow.com/integration-review.html#pilots.
 const PILOT = `<h2>Work with us</h2>
-<p>Building agents in payments, freight or healthcare? We are taking a few design partners for early access. The pilot integration review is free for our first ${PRICE.pilots} design partners (usually $${n(PRICE.review)}), in return for feedback and a short quote. <a href="${SITE.cloud}/integration-review.html#pilots">Apply for a pilot</a>.</p>`;
+<p>Building agents in payments, freight or healthcare? We are taking a few design partners. The pilot integration review is free for our first ${PRICE.pilots} design partners (usually $${n(PRICE.review)}), in return for feedback and a short quote. <a href="${SITE.cloud}/integration-review.html#pilots">Apply for a pilot</a>.</p>`;
 
 const IN_040 = `<p class="note">These helpers are in the TypeScript and Python SDKs on npm and PyPI since 0.4.0.</p>`;
 const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0. The TypeScript SDK does not have it.</p>`;

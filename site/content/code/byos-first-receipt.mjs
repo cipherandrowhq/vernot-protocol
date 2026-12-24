@@ -11,17 +11,19 @@ const apiKey = process.env.VERNOT_API_KEY; // your sandbox key
 
 // 1. Your agent's ML-DSA-44 key. Made once, kept in ~/.vernot/identity.json.
 const me = await loadOrCreateIdentity();
+// Agent names are shared by every account, so make yours unique: here, part of the key id.
+const agentId = `billing-bot-${me.keyId.slice(0, 8)}`;
 const partner = await createIdentity(); // stands in for the system you talk to
 
 // 2. Sign a message to the partner, and check it as the partner would.
-const peers = [publicRecord(me, "billing-bot"), publicRecord(partner, "erp")];
+const peers = [publicRecord(me, agentId), publicRecord(partner, "erp")];
 const envelope = await vernot({ identity: me, peers })
   .sign(newMessage("task_request", "Pay invoice INV-2209, $4,180.00"), partner.keyId);
 const check = await vernot({ identity: partner, peers }).verify(envelope, { from: me.keyId });
 console.log("1. verified:", check.actionable);
 
 // 3. Register the agent's public key with your account. Once per key.
-const reg = await registerAgentKey({ apiUrl, apiKey, identity: me, agentId: "billing-bot" });
+const reg = await registerAgentKey({ apiUrl, apiKey, identity: me, agentId });
 if (reg.status === "failed") throw new Error(`${reg.error}: ${reg.next}`);
 console.log("2. key:", reg.status);
 

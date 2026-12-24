@@ -67,7 +67,7 @@ export const industries = {
 <nav class="ind-jump" aria-label="Industries">${INDUSTRIES.map(i => `<a href="#${i.key}">${i.name}</a>`).join("")}</nav>
 <section class="ind-handoffs" id="handoffs">
 <h2>Finance, freight and insurance: proof of every handoff</h2>
-<p>In these three, one job passes through several agents and several companies before money moves. When a payment, a load or a claim is disputed, the question is always the same: which agent did what, in what order, with what numbers. A <a href="/handoff-chains.html">signed handoff chain</a> answers it with evidence the key holder cannot later deny, and that any outsider can check offline.</p>
+<p>In these three, one job passes through several agents and several companies before money moves. When a payment, a load or a claim is disputed, the question is always the same: which agent did what, in what order, with what numbers. A <a href="/handoff-chains.html">signed handoff chain</a> answers it with evidence tied to the signer's key, that any outsider can check offline.</p>
 <div class="cols3">
 <div><h3>Finance and payments</h3><p>Every step from invoice intake to payment release is signed and chained: who prepared it, who approved it, what amount and payee were approved. A changed amount or a skipped approval is caught.</p></div>
 <div><h3>Freight and logistics</h3><p>Rate offers, counters, tenders and handoffs between shipper, broker and carrier agents form one signed thread. The rate the carrier accepted is the rate the shipper's agent signed.</p></div>

@@ -1,0 +1,34 @@
+{
+  "name": "@vernotprotocol/flowise",
+  "version": "0.1.0",
+  "description": "Flowise nodes that sign what an AI agent's tools were asked to do and what they returned.",
+  "keywords": [
+    "flowise",
+    "ai-agents",
+    "audit-trail",
+    "tamper-evident",
+    "post-quantum"
+  ],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/integrations.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-flowise"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "test": "vitest run"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -49,7 +49,7 @@ export interface RecordJson {
 }
 
 /** Every signed format name spec 12.2 defines. */
-export const SIGNED_FORMATS = ["NQ", "NQ2", "NQ3", "NQ4", "BQE2", "BQE3", "BQE4", "BQE5", "SJ1", "NQ5", "NQ6"] as const;
+export const SIGNED_FORMATS = ["NQ", "NQ2", "NQ3", "NQ4", "BQE2", "BQE3", "BQE4", "BQE5", "SJ1", "NQ5", "NQ6", "NB", "NS"] as const;
 /** A composite (MLDSA44-Ed25519) key signs only these (spec 8.5, 12.2). */
 const COMPOSITE_ONLY = ["NQ4", "SJ1", "BQE5"];
 /** Formats each key algorithm may list (spec 8.8, 12.2). */

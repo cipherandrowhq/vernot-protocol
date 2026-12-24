@@ -1,11 +1,11 @@
-// "Sign what your email agent drafts and sends": kit/vernot-email (draft, 20 Dec 2026). Built only with EMAIL_PAGE=1,
-// like the Twilio page: the kit is not published yet. Code mirrors kit/vernot-email/src and its tests.
+// "Sign what your email agent drafts and sends": kit/vernot-email 0.1.0. Left out with EMAIL_PAGE=0,
+// like the Twilio page. Code mirrors kit/vernot-email/src and its tests.
 // Not run against a live Gmail account or SMTP server: say only what the code and tests do.
 // Wording: "tamper-evident record of what was drafted, approved and sent". Never proof of delivery or of truth,
 // never certified, notarized or independent.
 import { SITE } from "./site.mjs";
 
-export const EMAIL_ON = process.env.EMAIL_PAGE === "1";
+export const EMAIL_ON = process.env.EMAIL_PAGE !== "0";
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 
 const CODE = `import { createIdentity } from "@vernotprotocol/sdk";
@@ -46,7 +46,7 @@ export const emailGuide = {
   body: `
 <h1>Sign what your email agent drafts, approves and sends</h1>
 <p class="lede">An AI wrote the email, someone changed a line, and it went out. Later a customer, a regulator or your own team asks who wrote what. Your inbox has the sent message and nothing that ties it to the draft or the person who approved it.</p>
-<p class="small">Draft kit, <code>@vernotprotocol/email</code>, in this repository. Not published yet, and not run against a live Gmail account or SMTP server: it is tested against stand-ins shaped like each client. The Python SDK has no email kit yet.</p>
+<p class="small"><code>npm install @vernotprotocol/email @vernotprotocol/sdk</code>. Version 0.1.0, not run against a live Gmail account or SMTP server: it is tested against stand-ins shaped like each client. The Python SDK has no email kit yet.</p>
 <h2 id="how">Three signed steps, one chain</h2>
 <ol>
 <li><b>Draft.</b> The agent signs a hash of the draft, a hash of its prompt, the model name, and a hash of the recipient list.</li>

@@ -143,7 +143,7 @@ ${table(["Where the key is held", "Proof", "Result"], [
 
 await registerAgentKey({
   apiUrl: "https://api.vernot.dev", apiKey, identity,
-  agentId: "payments-agent",
+  agentId: \`payments-agent-\${identity.keyId.slice(0, 8)}\`,  // names are shared by every account, so make yours unique
   // your own statement: no proof given
   custody: { class: "resident", kind: "kms" },
 });</code></pre>

@@ -38,6 +38,8 @@
 .ck-opt{font-size:13px;color:var(--soft);font-weight:400}
 .ck-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
 .ck-actions .btn{min-height:44px}
+.ck-actions .btn:disabled{cursor:progress;animation:ck-wait .2s .8s both}
+@keyframes ck-wait{to{opacity:.5}}
 .ck-file{position:relative;cursor:pointer}
 .ck-file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 button.btn{font-family:inherit}
@@ -49,6 +51,7 @@ button.btn{font-family:inherit}
 .ck-verdict h2{font-size:clamp(24px,3vw,32px);margin:0 0 4px;max-width:none}
 .ck-kicker{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px}
 .ck-sum{margin:0;max-width:62ch}
+.ck-verdict>div,.ck-check>div{min-width:0;overflow-wrap:anywhere}
 .ck-badge{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--bg)}
 .ck-badge svg{width:24px;height:24px}
 .ck-v-valid{border-color:var(--ck-good);background:color-mix(in srgb,var(--ck-good) 9%,var(--bg))}
@@ -104,6 +107,7 @@ button.btn{font-family:inherit}
 .ck-start-cmd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
 .ck-start-cmd code{padding:8px 12px;border:1px solid var(--rule);border-radius:8px;overflow-wrap:anywhere}
 .ck-start-links{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.ck-start .small{margin:12px 0 0;font-size:13.5px}
 .ck-h2{margin-top:56px}
 .ck-explain{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin:8px 0 18px}
 .ck-explain h3{font-size:17px;margin:0 0 4px}

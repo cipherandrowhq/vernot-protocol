@@ -1,6 +1,6 @@
 {
   "name": "vernot",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Signed and encrypted messages for AI agents (reference implementation of draft-cipherandrow-vernot)",
   "license": "Apache-2.0",
   "private": true,
@@ -34,7 +34,7 @@
     "test:mcp": "cd kit/vernot-mcp && npm test",
     "build:mcp": "cd kit/vernot-mcp && npm ci && npm run build",
     "smoke:mcp": "cd kit/vernot-mcp && npm run smoke",
-    "smoke:kits": "for k in twilio voice email chat browser; do node kit/build-kit.mjs kit/vernot-$k && node kit/smoke-kit.mjs kit/vernot-$k || exit 1; done",
+    "smoke:kits": "for k in twilio voice email chat browser pi actions; do node kit/build-kit.mjs kit/vernot-$k && node kit/smoke-kit.mjs kit/vernot-$k || exit 1; done && for k in n8n flowise activepieces; do node kit/smoke-bundled-kit.mjs kit/vernot-$k || exit 1; done",
     "smoke:gateway": "node kit/vernot-gateway/smoke.mjs",
     "pilot:gateway": "node kit/vernot-gateway/pilot.mjs",
     "build:gateway-sea": "node kit/vernot-gateway/build-sea.mjs"

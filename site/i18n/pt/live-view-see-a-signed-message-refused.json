@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Visão ao vivo: veja uma mensagem forjada ser recusada no seu próprio setor",
-  "seoTitle": "Veja mensagens assinadas de agentes de IA sendo conferidas ao vivo: mensagens forjadas, editadas e repetidas são recusadas",
-  "description": "A visão ao vivo (Live view) no painel do VERNOT Cloud encena uma mensagem assinada numa cena do seu setor: robótica, frete, finanças, seguros ou cripto. Forje, altere ou repita a mensagem e veja as verificações reais recusá-la.",
-  "summary": "Um braço robótico, uma cancela, uma transferência, um sinistro e uma carteira, cada um se movendo somente com uma mensagem que passa em verificações ML-DSA reais.",
-  "tldr": "<p>A visão ao vivo (Live view) é uma página do painel do VERNOT Cloud. Escolha o seu setor e uma mensagem assinada é encenada numa cena: um braço robótico move uma caixa, uma carga é liberada para a transportadora, uma transferência de tesouraria é concluída, um sinistro é carimbado como pago, tokens saem de um cofre frio. Depois tente quebrá-la: forje a assinatura, altere a mensagem em trânsito ou repita a última. Cada mensagem é realmente assinada com ML-DSA-44 e realmente verificada no seu navegador, e a cena mostra apenas o que as verificações decidiram.</p>",
-  "body": "\n<h2>Quatro botões em cada cena</h2>\n<ul>\n<li><b>Enviar uma mensagem assinada.</b> As verificações passam e a cena age.</li>\n<li><b>Forjar a assinatura.</b> Recusada: a assinatura não confere.</li>\n<li><b>Alterá-la em trânsito.</b> Recusada: um único byte alterado quebra a assinatura.</li>\n<li><b>Repetir a última.</b> Recusada: o receptor já viu esse id de mensagem.</li>\n</ul>\n\n<h2>Por que mostrar assim</h2>\n<p>\"Mensagens assinadas pós-quânticas\" é algo abstrato. Um caminhão que não sai porque a sua passagem de bastão foi editada, não. As cenas foram feitas para que um líder de segurança e um líder de operações possam assistir à mesma coisa e concordar sobre o que aconteceu.</p>\n\n<h2>Onde encontrar</h2>\n<p>A visão ao vivo está no painel do <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). As mesmas verificações rodam neste site no <a href=\"/verify.html\">verificador</a>. Há exemplos para cada setor em <a href=\"/industries.html\">Exemplos por setor</a>.</p>\n<p class=\"small\">O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Visão ao vivo: veja uma mensagem alterada ser recusada no seu próprio mapa",
+  "seoTitle": "Mensagens assinadas de agentes de IA verificadas ao vivo: alteradas e repetidas são recusadas",
+  "description": "A visão ao vivo do painel do VERNOT Cloud é um mapa dos seus agentes, gateways e recibos. Execute um teste: uma mensagem assinada passa; uma cópia alterada e uma repetição são recusadas.",
+  "summary": "Um mapa ao vivo da sua própria configuração e um teste que mostra o que uma verificação real aceita e o que recusa.",
+  "tldr": "<p>A visão ao vivo (Live view) é uma página do painel do VERNOT Cloud. Ela desenha os seus agentes, gateways, parceiros e o registro de recibos em um único mapa e mostra a atividade nova assim que acontece. Clique em \"Run a test\" e uma mensagem é assinada, carimbada e verificada diante dos seus olhos. Depois são tentadas uma cópia alterada e uma repetição, e ambas são recusadas. As assinaturas são ML-DSA-44 reais, e as verificações são as mesmas do site público.</p>",
+  "body": "\n<h2>O que o teste mostra</h2>\n<ul>\n<li><b>Uma mensagem assinada passa.</b> O outro lado verifica quem assinou, que nada mudou e que ela é recente.</li>\n<li><b>Uma cópia alterada é recusada.</b> \"Dock 6\" vira \"dock 9\" no caminho. Um único byte alterado quebra a assinatura.</li>\n<li><b>Uma repetição é recusada.</b> A mesma mensagem válida, enviada de novo, conta como já vista.</li>\n<li><b>O recibo pode ser verificado.</b> A última etapa o busca de volta no registro, como faria alguém de fora.</li>\n</ul>\n\n<h2>Por que mostrar no seu próprio mapa</h2>\n<p>\"Mensagens assinadas pós-quânticas\" é algo abstrato. Os seus próprios agentes e gateways não são. Um responsável pela segurança e um responsável pelas operações podem ver a mesma coisa e concordar sobre o que aconteceu. Clique em qualquer caixa para ver o que ela faz e o que você pode configurar ali.</p>\n\n<h2>Onde encontrar</h2>\n<p>A visão ao vivo está no painel do <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). As mesmas verificações rodam neste site no <a href=\"/verify.html\">verificador</a>. Há exemplos para cada setor em <a href=\"/industries.html\">Exemplos por setor</a>.</p>\n<p class=\"small\">O VERNOT ainda não chegou à versão 1.0 e passou apenas por revisões internas, sem auditoria externa. Ele assina com ML-DSA-44.</p>",
   "faq": [
     [
-      "A visão ao vivo é uma simulação?",
-      "As cenas são ilustrações; a criptografia é real. Cada mensagem é assinada com ML-DSA-44 e verificada no navegador pelo mesmo verificador do site público. O inspetor lista os resultados reais das verificações."
+      "O teste é uma simulação?",
+      "A assinatura, o carimbo e as verificações são reais. O teste usa uma chave descartável criada no seu navegador e a desativa no final. Uma etapa é um exemplo identificado como tal: uma chamada à espera de uma pessoa, o que só acontece em um gateway com os controles de agentes ativos."
     ],
     [
-      "Posso conferir ali as mensagens do meu próprio agente?",
-      "Sim. Cole no campo de verificação uma mensagem que o seu agente assinou e ela passa pelas mesmas verificações."
+      "Um teste custa algo?",
+      "Cada teste usa um recibo da sua cota mensal. Em um sandbox, os recibos são gratuitos. Uma conta pode executar 5 testes por hora."
     ],
     [
-      "Quais setores têm cenas?",
-      "Robótica, frete, finanças, seguros e cripto, além de uma bandeja simples de aceita ou recusada para quaisquer outros agentes."
+      "Posso verificar as mensagens do meu próprio agente?",
+      "Sim. Cole uma mensagem no verificador público deste site. Ele executa as mesmas verificações no seu navegador."
     ]
   ]
 }

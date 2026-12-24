@@ -14,7 +14,7 @@ export const LAUNCH_DAY_POSTS = [
   description: "VERNOT is an open protocol that signs every AI agent message with ML-DSA, the post-quantum signature NIST standardized in 2024. What is open today, what it costs, what it does not do yet, and how to start.",
   summary: L ? "The spec, SDKs, MCP server, test kit and checker are open today. Signing and verifying are free." : "The spec, SDKs, MCP server, test kit and checker open at launch. Signing and verifying are free.",
   date: d,
-  tldr: `<p>VERNOT (Verified Notation) is an open protocol for proving what AI agents said and did. Every message an agent sends is signed with ML-DSA-44 (NIST FIPS 204) on the agent's own machine, and the receiver checks the sender, the recipient, the time and replay before it acts. ${L ? "Today" : "At launch"} the spec (v0.1), the TypeScript and Python SDKs, an MCP server, the test vectors and an in-browser checker are open and free to use. VERNOT Cloud, the optional hosted service that adds stamp times and a receipt log, ${SITE.cloudOpen ? "is open in early access" : "opens soon"}.</p>`,
+  tldr: `<p>VERNOT (Verified Notation) is an open protocol for proving what AI agents said and did. Every message an agent sends is signed with ML-DSA-44 (NIST FIPS 204) on the agent's own machine, and the receiver checks the sender, the recipient, the time and replay before it acts. ${L ? "Today" : "At launch"} the spec (v0.1), the TypeScript and Python SDKs, an MCP server, the test vectors and an in-browser checker are open and free to use. VERNOT Cloud, the optional hosted service that adds stamp times and a receipt log, ${SITE.cloudOpen ? "is open" : "opens soon"}.</p>`,
   faq: [
     ["What is VERNOT?", "VERNOT (Verified Notation) is an open protocol that signs every message an AI agent sends with ML-DSA-44, the post-quantum signature in NIST FIPS 204, so the receiver can check who sent it, that nothing changed and that it is not a replay. It works with MCP, A2A and x402."],
     ["Is VERNOT free?", `Yes. The spec, SDKs, test kit and checker are free, and signing and verifying are free with no cap. VERNOT Cloud charges only for hosted receipts above ${n(PRICE.free)} a month.`],
@@ -46,7 +46,7 @@ export const LAUNCH_DAY_POSTS = [
 <p>Signed handoffs chain together, so a multi-agent job leaves a record of who asked for what, who passed it on and what came back. That is <a href="/blog/non-repudiation-for-ai-agents.html">non-repudiation for what each agent signed</a>.</p>
 
 <h2>What it costs</h2>
-<p>Signing and verifying are free, with no cap, and need no network call. VERNOT Cloud, the optional hosted service from Cipher &amp; Row, adds stamps (the time it first saw each message), a key registry and a receipt log. Receipts are free up to ${n(PRICE.free)} a month, then $${PRICE.base.toFixed(2)} per 1,000. ${SITE.cloudOpen ? `VERNOT Cloud is open in early access: <a href="${SITE.cloud}/early-access.html">ask for a free sandbox key</a>.` : `VERNOT Cloud opens soon; <a href="${SITE.cloud}/early-access.html">join the early access list</a> for a free sandbox key before then.`}</p>
+<p>Signing and verifying are free, with no cap, and need no network call. VERNOT Cloud, the optional hosted service from Cipher &amp; Row, adds stamps (the time it first saw each message), a key registry and a receipt log. Receipts are free up to ${n(PRICE.free)} a month, then $${PRICE.base.toFixed(2)} per 1,000. ${SITE.cloudOpen ? `VERNOT Cloud is open: <a href="${SITE.portal}/">sign up free</a>, no card needed.` : `VERNOT Cloud opens soon; <a href="${SITE.cloud}/early-access.html">join the early access list</a> for a free sandbox key before then.`}</p>
 
 <h2>What it does not do yet</h2>
 <ul>
@@ -68,12 +68,12 @@ export const LAUNCH_DAY_POSTS = [
   slug: "non-repudiation-for-ai-agents",
   title: "Non-repudiation for AI agents: what a signature proves, and what it does not",
   seoTitle: "Non-repudiation for AI agents: what a signed message proves (and what it doesn't)",
-  description: "Non-repudiation means a sender cannot later deny a message it signed. For AI agents that takes a per-agent key, a signature over the exact bytes, a trusted key record and a stamp time. What it proves, what it cannot, and how to get it.",
+  description: "Non-repudiation means evidence of which key signed a message. For AI agents that takes a per-agent key, a signature over the exact bytes, a trusted key record and a stamp time. What it proves, what it cannot, and how to get it.",
   summary: "When an agent's decision is disputed, a log is your word against theirs. A signature over the exact message is evidence. Here is what it covers.",
   date: d,
-  tldr: `<p>Non-repudiation for AI agents means an agent's operator cannot later deny that the agent's key signed a given message. It needs four things: a key held only by that agent, a signature over the exact bytes sent, a record of which key belonged to whom and when, and a stamp time set by a third party, not the signer. It proves which key signed what. It does not prove the content was true, that a person approved it, or that the key was not stolen.</p>`,
+  tldr: `<p>Non-repudiation for AI agents means anyone can check that an agent's key signed a given message. It needs four things: a key held only by that agent, a signature over the exact bytes sent, a record of which key belonged to whom and when, and a stamp time set by a third party, not the signer. It proves which key signed what. It does not prove the content was true, that a person approved it, or that the key was not stolen. The key's owner can report a theft late, so compare the date of that report with the stamp's.</p>`,
   faq: [
-    ["What is non-repudiation for AI agents?", "It means the operator of an AI agent cannot credibly deny that the agent's key signed a specific message. It rests on a per-agent signing key, a signature over the exact message, a trusted record of the key, and a stamp time set by a third party, not the signer."],
+    ["What is non-repudiation for AI agents?", "It means anyone can check that an AI agent's key signed a specific message. It rests on a per-agent signing key, a signature over the exact message, a trusted record of the key, and a stamp time set by a third party, not the signer."],
     ["Do logs give non-repudiation?", "No. A log is written by one of the parties, so the other side can say it was changed. A signature over the message, checked by anyone with the sender's public key, does not depend on trusting whoever kept the log."],
     ["Does a signature prove when a message was sent?", `No. A signature proves who signed, not when; the sender sets the time inside the message. For time you need a stamp: it shows when VERNOT Cloud first saw the signed message${SITE.anchoring ? ", backed hourly by outside timestamp services" : ""}. It does not prove when the work ran: the time inside the message is the signer's own claim, and a message signed Monday can be stamped Friday.`],
     ["Does non-repudiation prove a person approved the action?", "No. It proves what the agent's key signed. If you need proof of a human approval, the person must sign the approval with their own key."],
@@ -106,7 +106,7 @@ export const LAUNCH_DAY_POSTS = [
 <ul>
 <li><b>That the content is true.</b> An agent can sign a wrong number.</li>
 <li><b>That a person approved it.</b> If you need that, the person signs the approval with their own key.</li>
-<li><b>That the key was not stolen.</b> Keep keys in a KMS or HSM where you can, and revoke fast. A stamp shows whether the key was still valid at the time.</li>
+<li><b>That the key was not stolen.</b> Keep keys in a KMS or HSM where you can, and revoke fast. A stamp shows whether the key was still valid at the time. The key's owner can report a theft late, so compare the date of that report with the stamp's.</li>
 <li><b>That it is legally binding.</b> It is evidence; admissibility is for the court.</li>
 </ul>
 

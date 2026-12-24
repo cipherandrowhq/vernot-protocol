@@ -81,7 +81,7 @@ export async function receipt(signer: JoseSigner, iss: string, reference: string
 }
 
 export const sampleCheckout = (id = "chk_abc123", total = 19900) => ({
-  ucp: { version: "2026-11-01" },
+  ucp: { version: "2026-08-25" },
   id, status: "ready_for_complete", currency: "USD",
   line_items: [{ id: "li_1", item: { id: "supershoe_gold_9", title: "SuperShoe Gold", price: total }, quantity: 1, totals: [{ type: "total", amount: total }] }],
   totals: [{ type: "subtotal", amount: total }, { type: "total", amount: total }],

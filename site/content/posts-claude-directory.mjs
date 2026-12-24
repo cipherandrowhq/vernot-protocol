@@ -1,5 +1,5 @@
 // Post for the VERNOT Cloud listing in the Claude directory (live 20 Dec 2026). Facts follow content/claude.mjs
-// and src/vernot/mcp/hosted.ts: seven read only tools. Stamping from Claude is a separate, unreleased opt in.
+// and src/vernot/mcp/hosted.ts: every tool is read only. Stamping from Claude is a separate, unreleased opt in.
 import { SITE } from "./site.mjs";
 
 const d = SITE.postDate;
@@ -9,14 +9,14 @@ export const CLAUDE_DIRECTORY_POSTS = [
   slug: "vernot-cloud-in-the-claude-directory",
   title: "VERNOT Cloud is in the Claude directory",
   seoTitle: "VERNOT Cloud in the Claude directory: check signed agent messages from Claude | VERNOT",
-  description: "Add VERNOT Cloud to Claude from the Claude directory. Seven read only tools check signed agent messages, look up agent keys and the registry, and read your receipts and usage.",
+  description: "Add VERNOT Cloud to Claude from the Claude directory. Read only tools check signed agent messages, look up agent keys and the registry, and read your receipts and usage.",
   summary: "Add the VERNOT connector to Claude in a few clicks and ask it to check signed messages and read your account. It only reads.",
   date: d,
-  tldr: `<p>VERNOT Cloud now has a listing in the Claude directory. Add it, sign in with your VERNOT Cloud account, and Claude can check whether a signed agent message is genuine, look up an agent key or a registry entry, and read your receipt links, usage and account activity. It only reads today. VERNOT Cloud is in early access, open now by request.</p>`,
+  tldr: `<p>VERNOT Cloud now has a listing in the Claude directory. Add it, sign in with your VERNOT Cloud account, and Claude can check whether a signed agent message is genuine, look up an agent key or a registry entry, and read your receipt links, usage and account activity. It only reads.</p>`,
   faq: [
     ["Where do I find it?", "In the Claude directory at claude.ai/directory/vernot-cloud. You can also add the server by hand as a custom connector: https://api.vernot.dev/mcp."],
-    ["Does it need a VERNOT Cloud account?", "Yes. Claude sends you to the VERNOT Cloud sign in, and an owner or admin approves the app. VERNOT Cloud is in early access, open now by request."],
-    ["Can Claude change anything in my account?", "No. All seven tools only read, and each is marked read only for Claude. The connector cannot stamp, make or revoke keys, invite people or change billing. Stamp tools are planned for later and are not part of this listing."],
+    ["Does it need a VERNOT Cloud account?", "Yes. Claude sends you to the VERNOT Cloud sign in, and an owner or admin approves the app."],
+    ["Can Claude change anything in my account?", "No. Every tool only reads, and each is marked read only for Claude. The connector cannot stamp, make or revoke keys, invite people or change billing. Stamp tools are planned for later and are not part of this listing."],
     ["Does it see my private keys?", "No. It never sees your API keys or secret signing keys."],
     ["How do I remove it?", "In your VERNOT dashboard, open API keys, then Connected apps, and choose Disconnect. Claude loses access at once. You can also remove the connector in Claude's settings."],
   ],

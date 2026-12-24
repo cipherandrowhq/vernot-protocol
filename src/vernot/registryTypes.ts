@@ -28,7 +28,7 @@ export interface StoredKeyRecord {
   revocation_reason?: RevocationReason;
   /** X-Wing only: BQE suites the holder accepts (spec 12.2). */
   suites?: number[];
-  /** ML-DSA-44 only: signed formats this key signs and accepts (spec 12.2). Absent = pure formats only. */
+  /** ML-DSA-44 only: signed formats this key signs and accepts (spec 12.2). Absent = pure formats only. Batch (NB) and stream (NS) must be listed. */
   formats?: SignedFormat[];
   /** Highest codebook version (spec 5.4) the holder decodes. Absent means 1. */
   codebook_version?: number;
@@ -38,7 +38,7 @@ export interface StoredKeyRecord {
   custody_log_index?: number;
 }
 
-export const SIGNED_FORMATS = ["NQ", "NQ2", "NQ3", "NQ4", "BQE2", "BQE3", "BQE4", "BQE5", "SJ1", "NQ5", "NQ6"] as const;
+export const SIGNED_FORMATS = ["NQ", "NQ2", "NQ3", "NQ4", "BQE2", "BQE3", "BQE4", "BQE5", "SJ1", "NQ5", "NQ6", "NB", "NS"] as const;
 /** Formats a composite key may list (spec 12.2). */
 export const COMPOSITE_FORMATS = ["NQ4", "SJ1", "BQE5"] as const;
 export type SignedFormat = (typeof SIGNED_FORMATS)[number];

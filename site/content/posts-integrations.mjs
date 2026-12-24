@@ -1,6 +1,6 @@
 // Posts for the 0.4.0 integrations (frameworks, coding agents, voice agents). Facts follow kit/vernot-py and kit/vernot-voice.
 // Open wrappers only sign and stamp: no holds, approvals or kill here (those are Phase 2, paid gateway). Nothing was run against a live
-// voice platform; the framework hooks were tested with SDK-shaped events. The Python hooks shipped in 0.4.0; the voice kit is unpublished.
+// voice platform; the framework hooks were tested with SDK-shaped events. The Python hooks shipped in 0.4.0; the voice and chat kits are packages of their own.
 import { SITE } from "./site.mjs";
 
 const d = SITE.postDate;
@@ -57,11 +57,11 @@ export const INTEGRATION_POSTS = [
   description: "Wrap your voice agent's tools and get one signed, hash-chained trail per phone call. Works with Vapi, Retell, Deepgram Voice Agent and ElevenLabs Agents.",
   summary: "One trail per call, signed with ML-DSA-44, that you can hand to a customer or a court without handing over the call.",
   date: d,
-  tldr: `<p>A voice agent books a table, moves money or changes a record, and later someone asks what it actually did. The new <code>@vernotprotocol/voice</code> kit gives each call its own trail: every tool call and result signed with ML-DSA-44 and chained. It has handlers for Vapi, Retell, Deepgram Voice Agent and ElevenLabs Agents. What leaves your server is salted digests of arguments and results, not the values. The kit signs and stamps, and has one hook, <code>beforeTool</code>, where your own code can refuse a call. It is a draft in the open repository: we have not run it against a live agent on any platform yet.</p>`,
+  tldr: `<p>A voice agent books a table, moves money or changes a record, and later someone asks what it actually did. The new <code>@vernotprotocol/voice</code> kit gives each call its own trail: every tool call and result signed with ML-DSA-44 and chained. It has handlers for Vapi, Retell, Deepgram Voice Agent and ElevenLabs Agents. What leaves your server is salted digests of arguments and results, not the values. The kit signs and stamps, and has one hook, <code>beforeTool</code>, where your own code can refuse a call. In December 2026 one live test session passed on each of the four platforms; they were not customer calls.</p>`,
   faq: [
     ["Which voice platforms does it support?", "Vapi, Retell, Deepgram Voice Agent and ElevenLabs Agents. Each has a small handler that reads the platform's own tool-call message, runs your tool and returns the reply in the shape the platform expects."],
     ["Does it store the phone number or what was said?", "No. Signed messages hold salted digests of arguments and results. The caller label is an HMAC keyed with a secret you hold, and the number is never signed or stored. A shareable copy has no values and no salts and still verifies."],
-    ["Has it been tested on real calls?", "Not yet. It is tested against each platform's documented message shapes. The ElevenLabs docs do not say what id a webhook tool sends, so you add one yourself."],
+    ["Has it been tested on real calls?", "In December 2026 one live test session passed on each of the four platforms; they were not customer calls. It is tested against each platform's documented message shapes. The ElevenLabs docs do not say what id a webhook tool sends, so you add one yourself."],
     ["Can it block or approve a call?", "Not in the open kit. It has one hook, beforeTool, which runs after the call is signed and before the tool. If your code throws there, the tool does not run and the error is signed as the result. Holds and approvals are part of the gateway with agent controls."],
   ],
   body: `
@@ -87,11 +87,11 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
 
 <h2>Honest limits</h2>
 <ul>
-<li>Not run against a live agent on any of the four platforms. Each handler follows that platform's documentation as read on 14 December 2026.</li>
+<li>In December 2026 one live test session passed on each of the four platforms; they were not customer calls. Each handler follows that platform's documentation as read on 14 December 2026.</li>
 <li>Retell and Vapi sign or authenticate their requests in ways you configure, so a <code>verify</code> function is required: building a handler without one throws, and a request that fails it gets 401. Retell signs the raw body.</li>
 <li>ElevenLabs warns that client tools can be seen and changed by the user. For them the trail is a record, not a control.</li>
 <li>A trail shows what your server was asked and what it answered. It does not show what the caller said, and it does not prove a tool's answer was true.</li>
-<li>The package is private for now. It borrows the record page from the Twilio plug-in, and the two will share a core package before either is published.</li>
+<li>The package is on npm as <code>@vernotprotocol/voice</code>, version 0.1.0. Treat it as new.</li>
 </ul>
 <p>All integrations in one place: <a href="/integrations.html">Integrations</a>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
@@ -103,7 +103,7 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
   description: "Sign each turn of a chat or support agent with ML-DSA-44: the customer's message, retrieved documents, tool results and the answer, in one redactable trail. Vercel AI SDK and help desk webhooks.",
   summary: "When a customer says the bot promised something, you can show what it was given and what it answered, and show it without showing the rest of the chat.",
   date: d,
-  tldr: `<p>A support bot tells a customer something, and later the customer, a regulator or your own team asks what it said and why. The new <code>@vernotprotocol/chat</code> kit signs one hash-chained trail per conversation. Before each model call it signs what the agent is given: the customer's message, the system prompt's hash, retrieved documents with their source and hash, fetched pages and tool results. Then it signs the answer. Redactable: a copy with no text still verifies, and one turn can be shown on its own. It is a private draft and has not been run against a live model or help desk.</p>`,
+  tldr: `<p>A support bot tells a customer something, and later the customer, a regulator or your own team asks what it said and why. The new <code>@vernotprotocol/chat</code> kit signs one hash-chained trail per conversation. Before each model call it signs what the agent is given: the customer's message, the system prompt's hash, retrieved documents with their source and hash, fetched pages and tool results. Then it signs the answer. Redactable: a copy with no text still verifies, and one turn can be shown on its own. It is new (0.1.0) and has not been run against a live model or help desk.</p>`,
   faq: [
     ["Does this prove the answer was right?", "No. It proves what was sent to the model and what came back, in order, and that none of it was edited, dropped or reordered afterwards. A wrong answer stays wrong; you can now show exactly what produced it."],
     ["Is the time in a record trustworthy?", "The time inside a record is the agent's own clock. A Vernot Cloud receipt, from stamping, gives a time a third party witnessed. By default the kit stamps the first and the closing record, so two receipts cover the conversation."],
@@ -146,7 +146,7 @@ const { report, records } = await chat.end();                       // seal and 
 <li>Only what you hand to the kit is signed. Retrieval you do not attach, anything the model fetches on its own, and what the customer saw on screen are not in it.</li>
 <li>Stamping a record later proves only that it existed then.</li>
 <li>Not run against a live model, Intercom or Zendesk. The webhook example payload is illustrative.</li>
-<li>Voice calls are a separate kit and do not record the audio. The kit signs and stamps; it does not hold, approve or block anything. The package is private for now.</li>
+<li>Voice calls are a separate kit and do not record the audio. The kit signs and stamps; it does not hold, approve or block anything. The package is new, at version 0.1.0.</li>
 </ul>
 <p>Source: <a href="${REPO}">the open repository</a>, <code>kit/vernot-chat</code>. All integrations: <a href="/integrations.html">Integrations</a>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,

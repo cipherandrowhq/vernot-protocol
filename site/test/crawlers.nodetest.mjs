@@ -89,3 +89,14 @@ test("Markdown copies keep code blocks exactly: a space before a dot or a semico
   const md = readFileSync(join(DIST, "gateway.md"), "utf8");
   assert.match(md, /docker build -f kit\/vernot-gateway\/Dockerfile -t vernot-gateway \.\n/);
 });
+
+test("Markdown copies keep the <placeholders> in commands and tables", () => {
+  const missing = [];
+  for (const p of pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")))) {
+    const html = readFileSync(join(DIST, p), "utf8"), md = readFileSync(join(DIST, p.replace(/\.html$/, ".md")), "utf8");
+    const main = (html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "").replace(/<(script|svg|form|button)[\s\S]*?<\/\1>/g, "");
+    for (const [block] of main.matchAll(/<(pre|td)\b[\s\S]*?<\/\1>/g))
+      for (const [, name] of block.matchAll(/&lt;([a-z][\w .-]*)&gt;/gi)) if (!md.includes(`<${name}>`)) missing.push(`${p}: <${name}>`);
+  }
+  assert.deepEqual([...new Set(missing)], []);
+});

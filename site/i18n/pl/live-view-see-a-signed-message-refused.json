@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: zobacz, jak sfałszowana wiadomość zostaje odrzucona w Twojej branży",
-  "seoTitle": "Zobacz na żywo sprawdzanie podpisanych wiadomości agentów AI: odrzucone wiadomości sfałszowane, edytowane i powtórzone",
-  "description": "Live view w panelu VERNOT Cloud odgrywa podpisaną wiadomość w scenie dla Twojej branży: robotyka, transport towarowy, finanse, ubezpieczenia lub krypto. Sfałszuj ją, zmień lub powtórz i zobacz, jak prawdziwe kontrole ją odrzucają.",
-  "summary": "Ramię robota, brama, przelew, szkoda i portfel, każde porusza się tylko na wiadomość, która przechodzi prawdziwe kontrole ML-DSA.",
-  "tldr": "<p>Live view to strona w panelu VERNOT Cloud. Wybierz swoją branżę, a podpisana wiadomość odegra się w scenie: ramię robota przenosi pojemnik, ładunek zostaje wydany przewoźnikowi, przelew skarbowy przechodzi, szkoda zostaje oznaczona jako wypłacona, tokeny opuszczają zimny skarbiec. Potem spróbuj to zepsuć: sfałszuj podpis, zmień wiadomość w tranzycie albo powtórz ostatnią. Każda wiadomość jest naprawdę podpisana algorytmem ML-DSA-44 i naprawdę sprawdzana w Twojej przeglądarce, a scena pokazuje tylko to, co zdecydowały kontrole.</p>",
-  "body": "\n<h2>Cztery przyciski w każdej scenie</h2>\n<ul>\n<li><b>Send a signed message.</b> Kontrole przechodzą, a scena działa.</li>\n<li><b>Forge the signature.</b> Odrzucone: podpis się nie zgadza.</li>\n<li><b>Change it in transit.</b> Odrzucone: jeden zmieniony bajt psuje podpis.</li>\n<li><b>Replay the last one.</b> Odrzucone: odbiorca widział już ten identyfikator wiadomości.</li>\n</ul>\n\n<h2>Dlaczego pokazujemy to w ten sposób</h2>\n<p>„Podpisane wiadomości postkwantowe” brzmi abstrakcyjnie. Ciężarówka, która nie wyjeżdża, bo jej przekazanie zostało zmienione, już nie. Sceny są zbudowane tak, żeby szef bezpieczeństwa i szef operacji mogli patrzeć na to samo i zgadzać się co do tego, co się stało.</p>\n\n<h2>Gdzie to znaleźć</h2>\n<p>Live view jest w panelu <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). Te same kontrole działają na tej stronie w <a href=\"/verify.html\">weryfikatorze</a>. Przykłady dla każdej branży są na stronie <a href=\"/industries.html\">Przykłady według branż</a>.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: zobacz, jak zmieniona wiadomość zostaje odrzucona na Twojej własnej mapie",
+  "seoTitle": "Podpisane wiadomości agentów AI sprawdzane na żywo: zmienione i powtórzone są odrzucane",
+  "description": "Live view w panelu VERNOT Cloud to mapa Twoich agentów, bramek i potwierdzeń. Uruchom test: podpisana wiadomość przechodzi, a zmieniona kopia i powtórka są odrzucane.",
+  "summary": "Mapa Twojej własnej konfiguracji na żywo i test, który pokazuje, co prawdziwa kontrola przyjmuje, a co odrzuca.",
+  "tldr": "<p>Live view to strona w panelu VERNOT Cloud. Rysuje Twoich agentów, bramki, partnerów i dziennik potwierdzeń na jednej mapie i pokazuje nową aktywność na bieżąco. Naciśnij „Run a test”, a jedna wiadomość zostanie podpisana, ostemplowana i sprawdzona na Twoich oczach. Potem następuje próba ze zmienioną kopią i z powtórką, i obie zostają odrzucone. Podpisy to prawdziwe ML-DSA-44, a kontrole są takie same jak w publicznym serwisie.</p>",
+  "body": "\n<h2>Co pokazuje test</h2>\n<ul>\n<li><b>Podpisana wiadomość przechodzi.</b> Druga strona sprawdza, kto ją podpisał, czy nic się nie zmieniło i czy jest świeża.</li>\n<li><b>Zmieniona kopia jest odrzucana.</b> „Dock 6” zmienia się po drodze w „dock 9”. Jeden zmieniony bajt psuje podpis.</li>\n<li><b>Powtórka jest odrzucana.</b> Ta sama poprawna wiadomość wysłana ponownie liczy się jako już widziana.</li>\n<li><b>Potwierdzenie można sprawdzić.</b> Ostatni krok pobiera je z dziennika, tak jak zrobiłaby to osoba z zewnątrz.</li>\n</ul>\n\n<h2>Dlaczego na Twojej własnej mapie</h2>\n<p>„Podpisane wiadomości postkwantowe” brzmi abstrakcyjnie. Twoi agenci i bramki już nie. Osoba odpowiedzialna za bezpieczeństwo i osoba odpowiedzialna za operacje mogą patrzeć na to samo i zgodzić się co do tego, co się stało. Kliknij dowolne pole, aby zobaczyć, co robi i co możesz tam skonfigurować.</p>\n\n<h2>Gdzie to znaleźć</h2>\n<p>Live view jest w panelu <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> (dashboard). Te same kontrole działają na tej stronie w <a href=\"/verify.html\">weryfikatorze</a>. Przykłady dla każdej branży są na stronie <a href=\"/industries.html\">Przykłady według branż</a>.</p>\n<p class=\"small\">VERNOT nie jest jeszcze w wersji 1.0 i przeszedł tylko przeglądy wewnętrzne, bez zewnętrznego audytu. Podpisuje algorytmem ML-DSA-44.</p>",
   "faq": [
     [
-      "Czy Live view to symulacja?",
-      "Sceny są ilustracjami; kryptografia jest prawdziwa. Każda wiadomość jest podpisana algorytmem ML-DSA-44 i sprawdzana w przeglądarce tym samym weryfikatorem co na publicznej stronie. Inspektor wymienia rzeczywiste wyniki kontroli."
+      "Czy test jest symulacją?",
+      "Podpis, stempel i kontrole są prawdziwe. Test używa jednorazowego klucza utworzonego w Twojej przeglądarce i wycofuje go na końcu. Jeden krok to oznaczony przykład: wywołanie czekające na człowieka, co zdarza się tylko w bramce z włączoną kontrolą agentów."
     ],
     [
-      "Czy mogę tam sprawdzić wiadomości własnego agenta?",
-      "Tak. Wklej wiadomość podpisaną przez agenta w pole sprawdzania, a przejdzie przez te same kontrole."
+      "Czy test coś kosztuje?",
+      "Każdy test zużywa jedno potwierdzenie z miesięcznego limitu. W piaskownicy (sandbox) potwierdzenia są bezpłatne. Konto może uruchomić 5 testów na godzinę."
     ],
     [
-      "Które branże mają sceny?",
-      "Robotyka, transport towarowy, finanse, ubezpieczenia i krypto, plus zwykła taca zaakceptowane lub odrzucone dla pozostałych agentów."
+      "Czy mogę sprawdzić wiadomości własnego agenta?",
+      "Tak. Wklej wiadomość do publicznego weryfikatora w tym serwisie. Wykonuje te same kontrole w Twojej przeglądarce."
     ]
   ]
 }

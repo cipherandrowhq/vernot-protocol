@@ -43,13 +43,13 @@ async function make() {
   const checkout = await signCheckout(sampleCheckout(), { merchant: es, vernot: { alg: ts.alg, secretKey: ts.secretKey, publicKey: ts.publicKey } });
   const resolver = new StaticKeyResolver([publicRecord(ts, "merchant.example", "Merchant")]);
   const ucp = await verifyCheckout(checkout, { keys: [es.publicJwk], resolver, negotiated: true });
-  const ucpEv = ucp.merchant.ok ? checkoutEvidence(checkout, "https://merchant.example", "2026-11-01", ucp.merchant, ucp.cosign) : null;
+  const ucpEv = ucp.merchant.ok ? checkoutEvidence(checkout, "https://merchant.example", "2026-08-25", ucp.merchant, ucp.cosign) : null;
 
   const acpSigner = await generateJoseSigner("EdDSA");
   const acpSig = b64url(await acpSigner.sign(te.encode(jcs(ACP_BODY))));
   const acpTs = new Date().toISOString();
   const acpV = await verifyAcpRequest({ headers: { Signature: acpSig, Timestamp: acpTs }, body: ACP_BODY }, { key: acpSigner.publicJwk, alg: "EdDSA", allowed: ["EdDSA", "ES256"] });
-  const acpEv = acpV.ok ? acpEvidence("checkout_create", { merchant: "merchant.example", apiVersion: "2026-09-30", body: ACP_BODY, verdict: acpV, sessionId: "cs_1" }) : null;
+  const acpEv = acpV.ok ? acpEvidence("checkout_create", { merchant: "merchant.example", apiVersion: "2026-04-17", body: ACP_BODY, verdict: acpV, sessionId: "cs_1" }) : null;
 
   const x402Ev = await x402Evidence(PAYMENT as never, { network: "eip155:84532", checkoutHash: "abc" });
   const w = await witness(mandate.ok ? mandate.evidence : (null as never), { publicKey: ts.publicKey, secretKey: ts.secretKey, keyId: ts.keyId });
@@ -72,9 +72,9 @@ async function check(file: string) {
   const receiptEv = await receiptEvidence(a.ap2.rcpt, { kind: "checkout", allowedAlgs: AP2_DEFAULT_ALGS, issuerKey: () => a.ap2.merchant as Jwk, presentation: a.ap2.closedC });
   const ucp = await verifyCheckout(a.ucp.checkout, { keys: a.ucp.keys, resolver, negotiated: true });
   const edited = await verifyCheckout({ ...a.ucp.checkout, status: "canceled" }, { keys: a.ucp.keys, resolver, negotiated: true });
-  const ucpEv = ucp.merchant.ok ? checkoutEvidence(a.ucp.checkout, "https://merchant.example", "2026-11-01", ucp.merchant, ucp.cosign) : null;
+  const ucpEv = ucp.merchant.ok ? checkoutEvidence(a.ucp.checkout, "https://merchant.example", "2026-08-25", ucp.merchant, ucp.cosign) : null;
   const acpV = await verifyAcpRequest({ headers: a.acp.headers, body: a.acp.body }, { key: a.acp.key, alg: a.acp.key.alg, allowed: ["EdDSA", "ES256"] });
-  const acpEv = acpV.ok ? acpEvidence("checkout_create", { merchant: "merchant.example", apiVersion: "2026-09-30", body: a.acp.body, verdict: acpV, sessionId: "cs_1" }) : null;
+  const acpEv = acpV.ok ? acpEvidence("checkout_create", { merchant: "merchant.example", apiVersion: "2026-04-17", body: a.acp.body, verdict: acpV, sessionId: "cs_1" }) : null;
   const env = a.witnessed.envelope as VernotEnvelope;
   const ev = await checkEvidence(fromEnvelope(env), null, { resolver, artifact: a.ap2.closedC });
   const evOther = await checkEvidence(fromEnvelope(env), null, { resolver, artifact: a.ap2.closedP });

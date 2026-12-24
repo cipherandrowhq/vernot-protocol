@@ -45,7 +45,7 @@ const FAQ = [
   ["Does it change how my Pipecat agent behaves?", "No. Your handler runs as before with the same parameters. The call is signed first, your handler runs, and what it returns through result_callback is signed on its way to the model. If your handler raises, the error is signed and the model is told, as Pipecat would tell it."],
   ["Can it block a function call?", "The open package only signs and stamps. It has one hook, before_call, that runs after the call is signed and before your handler; anything it raises stops the handler and the error is signed as the result. With stamp=\"required\", a call that could not be stamped does not run. Holds, approvals and kill are VERNOT Cloud gateway features."],
   ["Does it record what the caller said?", "Not by default. By default only function calls and results are signed, as salted digests. If you set stamp_scope=\"conversation\" and add vp.observer() to the PipelineTask, each finished turn is hashed into one stamped bundle when the call closes. The bundle holds names and SHA-256 hashes, never the words. Audio is not recorded or signed."],
-  ["Do I need VERNOT Cloud?", "No. Signing and checking work offline with your own key. Cloud adds stamping with a trusted time and a receipt log, and is in early access (opening in " + SITE.cloudOpens + ")."],
+  ["Do I need VERNOT Cloud?", "No. Signing and checking work offline with your own key. Cloud adds stamping with a trusted time and a receipt log, and is open for sign up."],
   ["Is this an official Pipecat plugin?", "No. It is a package from Cipher & Row that works with Pipecat. It is not part of pipecat-ai, and Pipecat and Daily have not reviewed or endorsed it."],
   ["Which Pipecat versions?", "Tested on pipecat-ai 1.19. The extra asks for pipecat-ai 1.0 or later; earlier versions are untested."],
   ["Does it work with Node?", "Not for Pipecat, which is a Python framework. The package is Python only."],
@@ -61,7 +61,7 @@ export const pipecatPage = {
   body: `
 <h1>Sign what your Pipecat voice agent does and says</h1>
 <p class="lede">A Pipecat voice agent can look up an account, move a booking or issue a refund while the caller is still talking. The recording shows what was said. It does not show which functions ran with which arguments, and a log your own server wrote is something you could have changed.</p>
-<p class="small">Python package, <code>vernot.pipecat</code> (install <code>vernot[pipecat]</code>), in 0.6.0. It is not on PyPI yet: 0.5.0, the current release, does not have it. Tested in a running Pipecat pipeline with a scripted model and a stand-in speech service. Not yet run on a live call.</p>
+<p class="small">Python package, <code>vernot.pipecat</code> (install <code>vernot[pipecat]</code>), on PyPI since 0.6.0. Tested in a running Pipecat pipeline with a scripted model and a stand-in speech service. Not yet run on a live call.</p>
 <h2 id="how">One line per tool</h2>
 ${pre(CODE)}
 <p><code>vp.register(llm, {...})</code> takes the place of <code>llm.register_function</code>. For each call, the wrapper signs the function name and arguments with the agent's post-quantum key (ML-DSA-44), runs your handler, and signs what your handler gives to <code>params.result_callback</code> before it reaches the model. Already holding a handler? <code>vp.wrap(name, handler)</code> returns one with the signature Pipecat expects.</p>
@@ -102,7 +102,7 @@ ${table(ROWS)}`,
 <p>A Pipecat agent can look up an account, move a booking or issue a refund mid-call. The audio shows what was said. It does not show which functions ran, with which arguments, or what they returned, and a log on your own server is one you could have edited.</p>
 
 <h2>One line per tool</h2>
-<p>This is coming in the Python package in 0.6.0 (install <code>vernot[pipecat]</code>). It is not on PyPI yet: 0.5.0, the current release, does not have it.</p>
+<p>It is in the Python package on PyPI since 0.6.0: install <code>vernot[pipecat]</code>.</p>
 ${pre(CODE)}
 <p>Pipecat hands each handler its arguments and a <code>result_callback</code>. The wrapper signs the call, runs your handler with a callback that signs what comes back, then passes the result on unchanged. Progress updates sent with <code>is_final=False</code> are not signed as the result. If your handler raises, the error is signed and the model is told.</p>
 

@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: zie een vervalst bericht geweigerd worden in uw eigen sector",
-  "seoTitle": "Zie ondertekende AI-agentberichten live gecontroleerd: vervalste, gewijzigde en herhaalde berichten geweigerd",
-  "description": "Live view in het VERNOT Cloud-dashboard speelt een ondertekend bericht af in een scène voor uw sector: robotica, vracht, financiën, verzekeringen of crypto. Vervals het, wijzig het of speel het opnieuw af, en zie de echte controles het weigeren.",
-  "summary": "Een robotarm, een slagboom, een overboeking, een claim en een wallet, die elk alleen bewegen bij een bericht dat de echte ML-DSA-controles doorstaat.",
-  "tldr": "<p>Live view is een pagina in het VERNOT Cloud-dashboard. Kies uw sector en een ondertekend bericht speelt zich af in een scène: een robotarm verplaatst een krat, een lading wordt vrijgegeven aan de vervoerder, een treasury-overboeking gaat door, een claim wordt als betaald afgestempeld, tokens verlaten een cold vault. Probeer het dan te breken: vervals de handtekening, wijzig het bericht onderweg of speel het laatste opnieuw af. Elk bericht wordt echt ondertekend met ML-DSA-44 en echt gecontroleerd in uw browser, en de scène toont alleen wat de controles hebben besloten.</p>",
-  "body": "\n<h2>Vier knoppen in elke scène</h2>\n<ul>\n<li><b>Verstuur een ondertekend bericht.</b> De controles slagen en de scène voert uit.</li>\n<li><b>Vervals de handtekening.</b> Geweigerd: de handtekening komt niet overeen.</li>\n<li><b>Wijzig het onderweg.</b> Geweigerd: één gewijzigde byte breekt de handtekening.</li>\n<li><b>Speel het laatste opnieuw af.</b> Geweigerd: de ontvanger heeft die bericht-id al gezien.</li>\n</ul>\n\n<h2>Waarom het zo laten zien</h2>\n<p>\"Post-kwantum ondertekende berichten\" is abstract. Een vrachtwagen die niet wegrijdt omdat zijn overdracht is gewijzigd, is dat niet. De scènes zijn zo gebouwd dat een security lead en een operations lead naar hetzelfde kunnen kijken en het eens zijn over wat er gebeurde.</p>\n\n<h2>Waar vindt u het</h2>\n<p>Live view zit in het <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> dashboard. Dezelfde controles draaien op deze site in het <a href=\"/verify.html\">controleprogramma</a>. Voorbeelden per sector staan op <a href=\"/industries.html\">Voorbeelden per sector</a>.</p>\n<p class=\"small\">VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. Het ondertekent met ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: zie een gewijzigd bericht geweigerd worden op uw eigen kaart",
+  "seoTitle": "Ondertekende berichten van AI-agents live gecontroleerd: gewijzigd en herhaald wordt geweigerd",
+  "description": "Live view in het VERNOT Cloud-dashboard is een kaart van uw agents, gateways en ontvangstbewijzen. Doe een test: een ondertekend bericht komt erdoor, een gewijzigde kopie en een herhaling worden geweigerd.",
+  "summary": "Een live kaart van uw eigen omgeving, en een test die laat zien wat een echte controle accepteert en wat die weigert.",
+  "tldr": "<p>Live view is een pagina in het VERNOT Cloud-dashboard. Die tekent uw agents, gateways, partners en het logboek met ontvangstbewijzen als één kaart en toont nieuwe activiteit zodra die plaatsvindt. Klik op \"Run a test\" en één bericht wordt ondertekend, gestempeld en gecontroleerd terwijl u kijkt. Daarna worden een gewijzigde kopie en een herhaling geprobeerd, en beide worden geweigerd. De handtekeningen zijn echte ML-DSA-44, en de controles zijn dezelfde als op de openbare site.</p>",
+  "body": "\n<h2>Wat de test laat zien</h2>\n<ul>\n<li><b>Een ondertekend bericht komt erdoor.</b> De andere kant controleert wie het heeft ondertekend, dat er niets is gewijzigd en dat het recent is.</li>\n<li><b>Een gewijzigde kopie wordt geweigerd.</b> \"Dock 6\" wordt onderweg \"dock 9\". Eén gewijzigde byte breekt de handtekening.</li>\n<li><b>Een herhaling wordt geweigerd.</b> Hetzelfde geldige bericht, nog eens verstuurd, telt als al gezien.</li>\n<li><b>Het ontvangstbewijs is te controleren.</b> De laatste stap haalt het terug uit het logboek, zoals een buitenstaander dat zou doen.</li>\n</ul>\n\n<h2>Waarom op uw eigen kaart</h2>\n<p>\"Post-kwantum ondertekende berichten\" is abstract. Uw eigen agents en gateways zijn dat niet. Iemand van beveiliging en iemand van operations kunnen naar hetzelfde kijken en het eens zijn over wat er is gebeurd. Klik op een vak om te zien wat het doet en wat u daar kunt instellen.</p>\n\n<h2>Waar vindt u het</h2>\n<p>Live view zit in het <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a> dashboard. Dezelfde controles draaien op deze site in het <a href=\"/verify.html\">controleprogramma</a>. Voorbeelden per sector staan op <a href=\"/industries.html\">Voorbeelden per sector</a>.</p>\n<p class=\"small\">VERNOT zit nog niet op 1.0 en is alleen intern beoordeeld, zonder externe audit. Het ondertekent met ML-DSA-44.</p>",
   "faq": [
     [
-      "Is Live view een simulatie?",
-      "De scènes zijn illustraties; de cryptografie is echt. Elk bericht wordt ondertekend met ML-DSA-44 en in de browser gecontroleerd door hetzelfde controleprogramma als op de openbare site. De inspector toont de werkelijke controleresultaten."
+      "Is de test een simulatie?",
+      "De ondertekening, het stempel en de controles zijn echt. De test gebruikt een wegwerpsleutel die in uw browser wordt gemaakt en aan het eind wordt ingetrokken. Eén stap is een voorbeeld dat als zodanig is aangegeven: een aanroep die op een mens wacht, wat alleen gebeurt in een gateway waarop de agentcontroles draaien."
     ],
     [
-      "Kan ik daar de berichten van mijn eigen agent controleren?",
-      "Ja. Plak een bericht dat uw agent heeft ondertekend in het controlevak en het doorloopt dezelfde controles."
+      "Kost een test iets?",
+      "Elke test gebruikt één ontvangstbewijs van uw maandelijkse tegoed. In een sandbox zijn ontvangstbewijzen gratis. Een account kan 5 tests per uur doen."
     ],
     [
-      "Voor welke sectoren zijn er scènes?",
-      "Robotica, vracht, financiën, verzekeringen en crypto, plus een eenvoudige lade met geaccepteerd of geweigerd voor alle andere agents."
+      "Kan ik de berichten van mijn eigen agent controleren?",
+      "Ja. Plak een bericht in het openbare controleprogramma op deze site. Dat voert dezelfde controles uit in uw browser."
     ]
   ]
 }

@@ -3,13 +3,17 @@
 // Only the link id, the signing key id and the sender's domain reach VERNOT Cloud; the key after # never does.
 import {
   parseLinkFragment, readReceiptLink, acknowledgeReceiptLink, cleanName, RECEIPT_LINK_NAME_MAX, type ReceiptLinkPayload, type ReadAck,
-  newLinkKey, sealLinkPayload, ackSecret, ackSecretHash, linkPayloadProblem, receiptLinkUrl,
+  newLinkKey, sealLinkPayload, openAckName, ackSecret, ackSecretHash, linkPayloadProblem, receiptLinkUrl,
   RECEIPT_LINK_VERSION, RECEIPT_LINK_NOTE_MAX, RECEIPT_LINK_MAX_CT, RECEIPT_LINK_DEFAULT_DAYS, RECEIPT_LINK_MAX_DAYS,
 } from "vernot/receipts/link";
 import { verifyRecord, stampRecord, type RecordReport, type RecordBundle } from "vernot/record";
 import { createIdentity } from "vernot/sdk";
-import type { KeyResolver } from "vernot/verifier";
-import type { CheckOptions } from "./core";
+import { proveRegistration } from "vernot/registrationProof";
+import { blindStampRequest } from "vernot/receipts/blind";
+import { fromEnvelope } from "vernot/mcpEnvelope";
+import type { Receipt } from "vernot/receipts/attestation";
+import type { KeyRecord, KeyResolver } from "vernot/verifier";
+import { ClockError, atReport, loggedBeforeReport, type CheckOptions } from "./core";
 
 export { parseLinkFragment, cleanName, RECEIPT_LINK_NAME_MAX };
 export { registryKeys, liveReceiptTrust } from "./core";
@@ -24,6 +28,8 @@ export interface OpenedLink {
   report: RecordReport;
   agentId?: string;
   owner: OwnerResult | null;
+  /** The key was reported stolen after this record was stamped, from a time before the stamp. */
+  theft?: { stampedAt: string; reportedAt: string; since: string };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -62,11 +68,24 @@ export async function ownerCheck(apiUrl: string, domain: string, keyId: string, 
 export async function openAndCheck(apiUrl: string, id: string, key: string, keys: KeyResolver, receiptTrust?: CheckOptions["receiptTrust"], onWait?: () => void): Promise<OpenedLink> {
   const l = await openLink(apiUrl, id, key, { onWait });
   const receipts = receiptTrust ? { resolver: receiptTrust.attester, logs: [{ publicKey: receiptTrust.logPk, origin: receiptTrust.origin }] } : undefined;
-  const report = await verifyRecord(l.payload.bundle, {}, keys, { allowMissing: true, ...(receipts ? { receipts } : {}) });
+  // The checks below read any failed lookup as an unknown key, so a wrong clock on this device is noted here.
+  let clock: ClockError | undefined, signer: KeyRecord | null = null;
+  const watched: KeyResolver = { resolve: async (id) => { try { return (signer = await keys.resolve(id)); } catch (e) { if (e instanceof ClockError) clock = e; throw e; } } };
+  const report = await verifyRecord(l.payload.bundle, {}, watched, { allowMissing: true, ...(receipts ? { receipts } : {}) });
+  if (clock) throw clock;
+  const theft = report.problems.includes("receipt signer_key_revoked") && signer ? await theftAfterStamp(l.payload.bundle, signer, keys, receiptTrust!, receipts!) : undefined;
   let agentId: string | undefined;
   if (report.signer) { try { agentId = (await keys.resolve(report.signer))?.agent_id; } catch { agentId = undefined; } }
   const owner = l.payload.owner_domain && report.signer ? await ownerCheck(apiUrl, l.payload.owner_domain, report.signer, agentId) : null;
-  return { payload: l.payload, created_at: l.created_at, expires_at: l.expires_at, acks: l.acks, report, agentId, owner };
+  return { payload: l.payload, created_at: l.created_at, expires_at: l.expires_at, acks: l.acks, report, agentId, owner, ...(theft ? { theft } : {}) };
+}
+
+/** Only when the later theft report is the one thing against the record: everything else must hold, the manifest included. */
+async function theftAfterStamp(bundle: RecordBundle, rec: KeyRecord, keys: KeyResolver, trust: NonNullable<CheckOptions["receiptTrust"]>, receipts: NonNullable<Parameters<typeof verifyRecord>[3]>["receipts"]): Promise<OpenedLink["theft"]> {
+  const early = await loggedBeforeReport(bundle.stamp!.receipt as Receipt, fromEnvelope(bundle.envelope as Parameters<typeof fromEnvelope>[0]), rec, keys, trust);
+  if (!early) return undefined;
+  const rest = await verifyRecord(bundle, {}, atReport(rec, keys), { allowMissing: true, receipts });
+  return rest.problems.length === 0 ? { stampedAt: early.trustedTime, reportedAt: rec.revoked_at!, since: rec.compromised_since! } : undefined;
 }
 
 async function sha256Hex(b: ArrayBuffer): Promise<string> {
@@ -122,21 +141,39 @@ export async function sealForLink(bundle: RecordBundle, o: { ownerDomain?: strin
   return { key, ct, ack_hash: await ackSecretHash(await ackSecret(key)) };
 }
 
-/** Reads acknowledgement names for a link the sender made (they kept the key). */
-export async function senderView(apiUrl: string, id: string, key: string): Promise<{ acks: ReadAck[]; note?: string; subject?: string }> {
-  const l = await readReceiptLink({ apiUrl, id, key });
-  return { acks: l.acks, note: l.payload.note, subject: l.payload.bundle.manifest.subject };
+/** Decrypts acknowledgement names for a link the sender made (they kept the key). */
+export async function ackNames(acks: Array<{ at: string; name_ct?: string }>, key: string): Promise<ReadAck[]> {
+  return Promise.all(acks.map(async (a) => ({ at: a.at, name: a.name_ct ? await openAckName(a.name_ct, key) : null })));
 }
 
+/** What the sample needs from the signed-in dashboard: register a key, stamp a blind request, retire the key. */
+export interface SampleCalls {
+  register(body: { public_key_b64: string; algorithm: string; agent_id: string; pop: { issued_at: string; signature_b64: string } }): Promise<unknown>;
+  stamp(data: string): Promise<{ receipt?: Receipt }>;
+  retire(keyId: string): Promise<unknown>;
+}
+
+const b64 = (b: Uint8Array) => { let s = ""; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
+
 /**
- * A signed sample record (one small text file), made with a throwaway key, so a new account can try the
- * whole partner flow before it stamps anything. It is signed, not stamped, and says so on the link page.
+ * A signed and stamped sample record (one small text file), so a new account can try the whole partner
+ * flow before its agents stamp anything. Its key is made here, registered so the link page can check it,
+ * and retired once the stamp proves when it signed. If the stamp is refused (hourly limit, monthly cap)
+ * the record goes out signed only, and its key stays registered because nothing else dates the signature.
  */
-export async function sampleBundle(company: string): Promise<RecordBundle> {
+export async function sampleBundle(company: string, owner: string, calls: SampleCalls): Promise<RecordBundle> {
   const identity = await createIdentity();
+  const agentId = `dashboard-sample-${[...crypto.getRandomValues(new Uint8Array(3))].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+  const pop = await proveRegistration({ public_key: identity.publicKey, algorithm: identity.alg, agent_id: agentId, owner, secretKey: identity.secretKey });
+  await calls.register({ public_key_b64: b64(identity.publicKey), algorithm: identity.alg, agent_id: agentId, pop: { issued_at: pop.issued_at, signature_b64: b64(pop.signature) } });
   const text = `Sample record from ${company || "your team"}.\nInvoice 1001: 12 pallets, net 30.\nMade in the VERNOT Cloud dashboard to try receipt links.\n`;
   const { bundle } = await stampRecord({ v: { identity, peers: [] }, items: [{ name: "sample-invoice-1001.txt", kind: "file", bytes: text }], scope: "everything", subject: "Sample record" });
   if (!bundle) throw new Error("Could not make the sample record.");
+  const receipt = await calls.stamp(b64(blindStampRequest(fromEnvelope(bundle.envelope), identity.publicKey))).then((r) => r?.receipt, () => undefined);
+  if (receipt) {
+    bundle.stamp = { status: "stamped", receipt };
+    await calls.retire(identity.keyId).catch(() => {});
+  }
   return bundle;
 }
 

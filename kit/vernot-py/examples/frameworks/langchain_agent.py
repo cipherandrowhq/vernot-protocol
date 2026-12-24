@@ -33,7 +33,8 @@ def cloud_stamper():
     if not key:
         print("VERNOT_API_KEY not set: records are signed but not stamped")
         return None
-    reg = register_agent_key(url, key, agent_key, "langchain-refund-agent")
+    # Agent names are unique across every account, so this one carries part of its key id.
+    reg = register_agent_key(url, key, agent_key, f"langchain-refund-agent-{agent_key.key_id[:8]}")
     if reg.get("status") == "failed":
         sys.exit(f"could not register the agent key with Vernot Cloud: {reg.get('error')}")
     return Stamper(url, key, signer_public_key=agent_key.public_key, mode="background")

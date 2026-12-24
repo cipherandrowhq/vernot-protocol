@@ -27,7 +27,7 @@ import os
 import re
 import secrets
 import threading
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout, wait
 from dataclasses import dataclass, field
 from typing import Any, Callable, Hashable, Iterable, Literal, Optional, Union
 
@@ -75,6 +75,32 @@ def jsonable(x: Any) -> Any:
     return json.loads(json.dumps(x, default=str, allow_nan=False, ensure_ascii=False))
 
 
+def _signable(x: Any) -> Any:
+    """jsonable, or the value's text when it has no exact JSON form (NaN, an integer beyond 2^53 - 1, a loop). A tool has
+    run by the time its output is signed, so its output must never be a reason not to sign."""
+    try:
+        y = jsonable(x)
+        jcs(y)
+        return y
+    except Exception:
+        return safe_text(x)
+
+
+def safe_text(x: Any) -> str:
+    """repr(x), or a note when it has none: nested too deep, or a __repr__ that raises."""
+    try:
+        return repr(x).encode("utf-8", "backslashreplace").decode()
+    except Exception:
+        return f"<{type(x).__name__} with no text form>"
+
+
+def error_text(e: BaseException) -> str:
+    """How a tool's own error is recorded: its type and message."""
+    try:
+        return f"{type(e).__name__}: {e}"
+    except Exception:
+        return safe_text(e)
+
 
 def _extra(meta: Optional[dict[str, str]]) -> dict[str, str]:
     """Caller metadata for a record: string values only, never the trail's own keys."""
@@ -119,6 +145,7 @@ class Trail:
         self._open: dict[Hashable, str] = {}  # framework call key -> signed id of the call
         self._call_wire: dict[str, str] = {}  # signed id of each call -> its wire_sha256
         self._sealed = False
+        self._unsaved = b""  # records a failed write left behind
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp in ("best_effort", "ends") else None
         self._futures: list[Future] = []
         self._settle: dict[int, list[Callable[[dict[str, Any]], None]]] = {}  # id(rec) -> callbacks, while its stamp runs
@@ -173,16 +200,20 @@ class Trail:
         if not isinstance(args, dict):
             args = {"input": args}
         vid = fresh_id("call")
-        rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
-        with self._lock:
-            self._open[key] = vid
-        return rec
+        if self._pool:
+            self.save()  # records are written in the background here, so check first that the file can be written
+        try:
+            return self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
+        finally:
+            with self._lock:
+                if vid in self._call_wire:  # signed, even if its stamp was refused
+                    self._open[key] = vid
 
     def result(self, key: Hashable, output: Any, is_error: bool = False, meta: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Records the result of the call recorded under `key`. `meta`: extra signed metadata, as for call()."""
         with self._lock:
             call_id = self._open.pop(key, "")
-        body = {"output": jsonable(output), "isError": bool(is_error)}
+        body = {"output": _signable(output), "isError": bool(is_error)}
         return self._append("tool_result", body, ["output"], {**_extra(meta), **({"in_reply_to": call_id} if call_id else {})}, fresh_id("res"))
 
     def approval(self, key: Hashable, approval: dict[str, Any]) -> dict[str, Any]:
@@ -213,7 +244,7 @@ class Trail:
 
     def output(self, output: Any, agent: str = "") -> dict[str, Any]:
         """Records an agent's final answer."""
-        body = {"output": jsonable(output)}
+        body = {"output": _signable(output)}
         if agent:
             body["agent"] = agent
         return self._append("agent_output", body, ["output"], {}, fresh_id("out"))
@@ -239,17 +270,33 @@ class Trail:
         except Exception:
             pass
 
-    def flush(self, timeout: Optional[float] = None) -> None:
-        """Waits for background stamps and file writes."""
+    def save(self) -> None:
+        """Writes the records an earlier failed write left behind. Raises while the trail file cannot be written."""
         with self._lock:
-            fs, self._futures = self._futures, []
-        for f in fs:
-            f.result(timeout)
+            self._save()
+
+    def flush(self, timeout: Optional[float] = None) -> None:
+        """Waits for the stamps of what was recorded so far, up to `timeout` seconds in all (then TimeoutError), and
+        writes again what an earlier failed write left behind."""
+        with self._lock:
+            waiting = list(self._futures)
+        if waiting and wait(waiting, timeout).not_done:
+            raise FutureTimeout("background stamps are still running")
+        with self._lock:
+            self._futures = [f for f in self._futures if f not in waiting]
+        # A failed write is tried again below, so only other errors count.
+        err = next((e for e in (f.exception() for f in waiting) if e and not isinstance(e, OSError)), None)
+        if self._unsaved:
+            self.save()
+        if err:
+            raise err
 
     def close(self) -> None:
-        self.flush()
-        if self._pool:
-            self._pool.shutdown(wait=True)
+        try:
+            self.flush()
+        finally:
+            if self._pool:
+                self._pool.shutdown(wait=True)
 
     def __enter__(self) -> "Trail":
         return self
@@ -298,7 +345,14 @@ class Trail:
             if kind == "tool_call":
                 self._call_wire[vid] = wire_hash
             if self.stamper and self.stamp_mode == "required":
-                out = self._send_stamp(env)()
+                try:
+                    out = self._send_stamp(env)()
+                except BaseException as e:  # keep the record: the chain has moved on
+                    rec["stamp"] = {"status": "error", "reason": str(e) or type(e).__name__}
+                    self._write(rec)
+                    if isinstance(e, Exception):
+                        raise VernotError("stamp_failed", rec["stamp"]["reason"]) from e
+                    raise
                 rec["stamp"] = _stamp_json(out)
                 if out.status != "stamped":
                     # The chain already moved on, so a retry starts from this record's hash.
@@ -315,7 +369,13 @@ class Trail:
                         send = self._send_stamp(env)
                     except Exception as e:
                         send = _raises(e)
-                self._futures.append(self._pool.submit(self._stamp_then_write, rec, send))
+                try:
+                    self._futures.append(self._pool.submit(self._stamp_then_write, rec, send))
+                except RuntimeError:  # the trail was closed while a tool still ran: keep its record
+                    del self._settle[id(rec)]
+                    if stamp_it:
+                        rec["stamp"] = {"status": "error", "reason": "the trail was closed"}
+                    self._write(rec)
             else:
                 self._write(rec)
             return rec
@@ -345,10 +405,24 @@ class Trail:
         if self.keep:
             self.records.append(rec)
         if self.path:
-            with open(self.path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, separators=(",", ":"), ensure_ascii=False) + "\n")
-                f.flush()
-                os.fsync(f.fileno())
+            self._unsaved += (json.dumps(rec, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
+            self._save()
+
+    def _save(self) -> None:
+        if not self.path:
+            return
+        with open(self.path, "ab", buffering=0) as f:
+            start = f.seek(0, os.SEEK_END)
+            try:
+                left = memoryview(self._unsaved)
+                while left:
+                    left = left[f.write(left):]
+                if self._unsaved:
+                    os.fsync(f.fileno())
+            except BaseException:
+                f.truncate(start)  # no half written line
+                raise
+        self._unsaved = b""
 
 
 def _decode(rec: dict[str, Any], v: Vernot) -> Optional[dict[str, Any]]:

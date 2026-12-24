@@ -1,11 +1,11 @@
 // "Sign what your OpenAI Realtime voice agent does and says": openaiRealtimeSession in kit/vernot-voice (0.7.0).
-// Built only with OPENAI_REALTIME_PAGE=1 until the kit is published. Claims follow kit/vernot-voice/src/openai-realtime.ts
+// Claims follow kit/vernot-voice/src/openai-realtime.ts
 // and test/openai-realtime.spec.ts: event names checked against the OpenAI Realtime reference on 21 Dec 2026, tested
 // with scripted server events, plus one live WebSocket session (kit/live-tests/openai-realtime.ts, 21 Dec 2026).
 // Wording: "tamper-evident". Never certified, notarized or first. Not an OpenAI product or endorsement.
 import { SITE } from "./site.mjs";
 
-export const REALTIME_ON = process.env.VERNOT_V070 === "1" || process.env.OPENAI_REALTIME_PAGE === "1";
+export const REALTIME_ON = process.env.VERNOT_V070 !== "0" || process.env.OPENAI_REALTIME_PAGE === "1";
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 
 const CODE = `import { VoiceHub, openaiRealtimeSession } from "@vernotprotocol/voice";
@@ -59,7 +59,7 @@ export const realtimePage = {
   body: `
 <h1>Sign what your OpenAI Realtime voice agent does and says</h1>
 <p class="lede">A Realtime voice agent can look up an account, move a booking or issue a refund while the caller is still talking. The recording shows what was said. It does not show which functions ran with which arguments, and a log your own server wrote is something you could have changed.</p>
-<p class="small">TypeScript, <code>openaiRealtimeSession</code> in the voice kit (<code>kit/vernot-voice</code>). The kits are not published as packages yet. Tested with scripted server events in the shapes the OpenAI documentation describes. One session on the live Realtime API over WebSocket passed too.</p>
+<p class="small">TypeScript, <code>openaiRealtimeSession</code> in the voice kit: <code>npm install @vernotprotocol/voice @vernotprotocol/sdk</code>. Tested with scripted server events in the shapes the OpenAI documentation describes. One session on the live Realtime API over WebSocket passed too.</p>
 <h2 id="how">One loop</h2>
 ${pre(CODE)}
 <p>For each function call the model makes, the kit signs the name and arguments with the agent's post-quantum key (ML-DSA-44), runs your tool, signs what it returns, and hands you the <code>function_call_output</code> to send. When the response is done it hands you one <code>response.create</code>, so the model carries on. A call that comes twice, for example in <code>response.done</code> after its arguments event, runs once. A response the caller talked over (cancelled) gets no <code>response.create</code>.</p>
@@ -98,7 +98,7 @@ ${table(ROWS)}`,
 <p>A Realtime agent can look up an account, move a booking or issue a refund mid-call. The audio shows what was said. It does not show which functions ran, with which arguments, or what they returned, and a log on your own server is one you could have edited.</p>
 
 <h2>One loop</h2>
-<p>This is in the voice kit, which is not published as a package yet.</p>
+<p>This is in the voice kit: <code>npm install @vernotprotocol/voice @vernotprotocol/sdk</code>.</p>
 ${pre(CODE)}
 <p>Realtime sends the arguments of a function call in <code>response.function_call_arguments.done</code>. The kit signs the call, runs your tool, signs the result, and returns the <code>conversation.item.create</code> that carries it back as a <code>function_call_output</code>, then one <code>response.create</code> when the response is done. A call that shows up twice runs once. If your tool throws, the error is signed and the model is told.</p>
 

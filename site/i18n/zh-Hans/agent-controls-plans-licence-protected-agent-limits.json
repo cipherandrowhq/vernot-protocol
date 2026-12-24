@@ -1,11 +1,11 @@
 {
-  "src": "bf4e8c17641a",
+  "src": "008caa23939b",
   "title": "Agent Controls 套餐：Free 的 3 个受保护代理上限，以及网关校验的签名许可证",
   "seoTitle": "Agent Controls 套餐与限制：3 个免费受保护代理，网关校验签名许可证",
   "description": "套餐如何限制 Agent Controls：Free 每月保护 3 个代理，您的网关通过签名的 VERNOT Cloud 许可证校验代理上限、回滚适配器和自有密钥。",
   "summary": "Free 每月保护 3 个代理。VERNOT Cloud 的签名许可证告诉您自己的网关其套餐，网关离线执行。",
   "tldr": "<p>Agent Controls 运行在您自己的网关中，因此 Cloud 无法自行拦截调用。取而代之的是，每份被接受的报告都会返回一份有效期 14 天的签名许可证。它注明套餐、网关每月可保护的代理数量以及您的附加项。网关用您固定的公钥校验签名，并自行执行限制。Free 每月保护 3 个代理；按量付费没有上限；Enterprise 含 50 个，并通过 Control pack 增加回滚适配器和自有密钥（BYOK）。</p>",
-  "body": "\n<h2>工作原理</h2>\n<p>在 sidecar 配置中，将 <code>cloud.licenceKey</code> 设为控制台 Agent Controls 页面上显示的许可证公钥。网关发送给 VERNOT Cloud 的每份报告都会带着签名许可证返回。sidecar 用该密钥离线校验。</p>\n<h2>限制什么</h2>\n<ul>\n<li><b>受保护代理：</b>当月至少发起一次受控调用的代理会被计数。超出上限的新代理会被以 <code>402 licence_agent_cap</code> 拒绝。</li>\n<li><b>回滚适配器：</b>仅限许可证授予的数量。回滚您已有的记录始终可用，即使降级之后也一样。</li>\n<li><b>自有密钥（BYOK）：</b>来自您自有根密钥的委托必须包含在套餐中。您根密钥上的 kill switch 仍然免费。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>没有固定密钥的网关没有上限：它未关联任何套餐。</li>\n<li>防火墙告警尚未开发。</li>\n<li>仅有内部评审，暂无外部审计。</li>\n</ul>\n<p>参见<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">获取 sidecar</a>和<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">配置参考</a>。</p>",
+  "body": "\n<h2>工作原理</h2>\n<p>在 sidecar 配置中，将 <code>cloud.licenceKey</code> 设为控制台 Agent Controls 页面上显示的许可证公钥。网关发送给 VERNOT Cloud 的每份报告都会带着签名许可证返回。sidecar 用该密钥离线校验。</p>\n<h2>限制什么</h2>\n<ul>\n<li><b>受保护代理：</b>当月至少发起一次受控调用的代理会被计数。超出上限的新代理会被以 <code>402 licence_agent_cap</code> 拒绝。仅在 shadow 模式下被观察的智能体免费。</li>\n<li><b>回滚适配器：</b>仅限许可证授予的数量。回滚您已有的记录始终可用，即使降级之后也一样。</li>\n<li><b>自有密钥（BYOK）：</b>来自您自有根密钥的委托必须包含在套餐中。您根密钥上的 kill switch 仍然免费。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>没有固定密钥的网关没有上限：它未关联任何套餐。</li>\n<li>防火墙告警尚未开发。</li>\n<li>仅有内部评审，暂无外部审计。</li>\n</ul>\n<p>参见<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">获取 sidecar</a>和<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">配置参考</a>。</p>",
   "faq": [
     [
       "Free 上的第四个代理会怎样？",

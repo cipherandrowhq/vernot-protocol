@@ -23,7 +23,8 @@ const CLOUD = `import os
 from vernot import Stamper, register_agent_key
 
 url, key = "https://api.vernot.dev", os.environ["VERNOT_API_KEY"]
-register_agent_key(url, key, me, "my-langchain-agent")     # once per agent key
+# Once per agent key. Agent names are shared by every account, so make yours unique.
+register_agent_key(url, key, me, f"my-langchain-agent-{me.key_id[:8]}")
 stamper = Stamper(url, key, signer_public_key=me.public_key, mode="background")
 
 handler = VernotCallbackHandler(Vernot(me, [public_record(me)]), path="trail.jsonl", stamper=stamper)`;

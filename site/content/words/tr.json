@@ -27,7 +27,7 @@
  "Jane approves": "Jane onaylar",
  "Jane refuses": "Jane reddeder",
  "Nobody asked": "Kimse sormadı",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "Açık SDK bu sekmede örnek anahtarlarla çalışıyor. Hiçbir şey gönderilmez. Bir çağrıyı çalışmadan önce bekletmek, bir yazmayı geri almak veya bir ajanı durdurmak için <a href=\"/gateway.html\">ağ geçidine</a> ücretli bir eklenti olan ajan kontrollerini ekleyin.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "Açık SDK bu sekmede örnek anahtarlarla çalışıyor. Hiçbir şey gönderilmez. Bir çağrıyı çalışmadan önce bekletmek veya bir ajanı durdurmak için <a href=\"/gateway.html\">ağ geçidine</a> ajan kontrollerini ekleyin. Her VERNOT Cloud planına dahildir; her ay 3 korunan ajan ücretsizdir.",
  "How delegation works": "Yetki devri nasıl çalışır",
  "Signed handoff chains": "İmzalı devir zincirleri",
  "Everything VERNOT does": "VERNOT'un yaptığı her şey"

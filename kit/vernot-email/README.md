@@ -76,7 +76,7 @@ workspace or tenant. Support-ticket replies belong to the chat-agent kit; this c
 - The approval is as strong as how the approver's key is protected and the person is signed in.
 - Tested with stand-ins shaped like the Gmail client and nodemailer, not a live account or server. No latency numbers.
 - About eight receipts per email when every record is stamped; stamp mode `ends` stamps the first and closing record only.
-- TypeScript only. The site page and post build with `EMAIL_PAGE=1` until the kit is published.
+- TypeScript only.
 
 ## Hardening and red-team tests
 

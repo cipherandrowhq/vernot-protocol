@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: saksikan mesej palsu ditolak dalam industri anda sendiri",
-  "seoTitle": "Lihat mesej ejen AI bertandatangan disemak secara langsung: mesej palsu, diedit dan diulang tayang ditolak",
-  "description": "Live view dalam papan pemuka VERNOT Cloud memainkan mesej bertandatangan dalam babak industri anda. Palsukan, ubah atau ulang tayang, dan lihat ia ditolak.",
-  "summary": "Lengan robot, pintu pagar, pindahan, tuntutan dan dompet, masing-masing bergerak hanya pada mesej yang lulus semakan ML-DSA sebenar.",
-  "tldr": "<p>Live view ialah halaman dalam papan pemuka VERNOT Cloud. Pilih industri anda dan mesej bertandatangan dimainkan dalam babak: lengan robot mengalihkan bakul, muatan dilepaskan kepada pengangkut, pindahan perbendaharaan berjaya, tuntutan dicap dibayar, token meninggalkan peti simpanan sejuk. Kemudian cuba merosakkannya: palsukan tandatangan, ubah mesej semasa penghantaran atau ulang tayang yang terakhir. Setiap mesej benar-benar ditandatangani dengan ML-DSA-44 dan benar-benar disemak dalam pelayar anda, dan babak itu hanya menunjukkan apa yang diputuskan oleh semakan.</p>",
-  "body": "\n<h2>Empat butang dalam setiap babak</h2>\n<ul>\n<li><b>Hantar mesej bertandatangan.</b> Semakan lulus dan babak bertindak.</li>\n<li><b>Palsukan tandatangan.</b> Ditolak: tandatangan tidak sepadan.</li>\n<li><b>Ubah semasa penghantaran.</b> Ditolak: satu bait yang berubah memecahkan tandatangan.</li>\n<li><b>Ulang tayang yang terakhir.</b> Ditolak: penerima telah melihat id mesej itu.</li>\n</ul>\n\n<h2>Mengapa ditunjukkan dengan cara ini</h2>\n<p>\"Mesej bertandatangan pasca-kuantum\" itu abstrak. Lori yang tidak bertolak kerana serah terimanya diedit tidak abstrak. Babak-babak ini dibina supaya ketua keselamatan dan ketua operasi boleh menyaksikan perkara yang sama dan bersetuju tentang apa yang berlaku.</p>\n\n<h2>Di mana hendak menemuinya</h2>\n<p>Live view ada dalam papan pemuka <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Semakan yang sama dijalankan di laman ini dalam <a href=\"/verify.html\">penyemak</a> hari ini. Contoh bagi setiap industri ada di <a href=\"/industries.html\">Contoh mengikut industri</a>.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Ia menandatangani dengan ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: saksikan mesej yang diubah ditolak pada peta anda sendiri",
+  "seoTitle": "Mesej ejen AI bertandatangan disemak secara langsung: yang diubah dan diulang ditolak",
+  "description": "Live view dalam papan pemuka VERNOT Cloud ialah peta ejen, get laluan dan resit anda. Jalankan ujian: mesej bertandatangan lulus, salinan yang diubah dan ulangan ditolak.",
+  "summary": "Peta langsung persediaan anda sendiri, dan ujian yang menunjukkan apa yang diterima dan ditolak oleh semakan sebenar.",
+  "tldr": "<p>Live view ialah halaman dalam papan pemuka VERNOT Cloud. Halaman ini melukis ejen, get laluan, rakan kongsi dan log resit anda sebagai satu peta dan menunjukkan aktiviti baharu sebaik sahaja ia berlaku. Tekan \"Run a test\", dan satu mesej ditandatangani, dicap dan disemak di hadapan mata anda. Kemudian salinan yang diubah dan ulangan dicuba, dan kedua-duanya ditolak. Tandatangannya ialah ML-DSA-44 sebenar, dan semakannya sama seperti di laman awam.</p>",
+  "body": "\n<h2>Apa yang ditunjukkan oleh ujian</h2>\n<ul>\n<li><b>Mesej bertandatangan lulus.</b> Pihak satu lagi menyemak siapa yang menandatanganinya, bahawa tiada apa-apa berubah dan bahawa mesej itu masih baharu.</li>\n<li><b>Salinan yang diubah ditolak.</b> \"Dock 6\" menjadi \"dock 9\" dalam perjalanan. Satu bait yang berubah merosakkan tandatangan.</li>\n<li><b>Ulangan ditolak.</b> Mesej sah yang sama, jika dihantar lagi, dikira sebagai sudah dilihat.</li>\n<li><b>Resitnya boleh disemak.</b> Langkah terakhir mengambilnya semula daripada log, seperti yang akan dilakukan oleh orang luar.</li>\n</ul>\n\n<h2>Mengapa ditunjukkan pada peta anda sendiri</h2>\n<p>\"Mesej bertandatangan pasca-kuantum\" itu abstrak. Ejen dan get laluan anda sendiri tidak. Ketua keselamatan dan ketua operasi boleh melihat perkara yang sama dan bersetuju tentang apa yang berlaku. Klik mana-mana kotak untuk melihat fungsinya dan apa yang boleh anda sediakan di situ.</p>\n\n<h2>Di mana hendak menemuinya</h2>\n<p>Live view ada dalam papan pemuka <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Semakan yang sama dijalankan di laman ini dalam <a href=\"/verify.html\">penyemak</a>. Contoh bagi setiap industri ada di <a href=\"/industries.html\">Contoh mengikut industri</a>.</p>\n<p class=\"small\">VERNOT belum mencapai 1.0 dan hanya melalui semakan dalaman, tiada audit luar. Ia menandatangani dengan ML-DSA-44.</p>",
   "faq": [
     [
-      "Adakah Live view simulasi?",
-      "Babak-babak itu ilustrasi; kriptografinya sebenar. Setiap mesej ditandatangani dengan ML-DSA-44 dan disemak dalam pelayar oleh penyemak yang sama seperti laman awam. Inspektor menyenaraikan hasil semakan sebenar."
+      "Adakah ujian ini simulasi?",
+      "Tandatangan, cap dan semakannya adalah sebenar. Ujian ini menggunakan kunci pakai buang yang dibuat dalam pelayar anda dan melupuskannya pada akhir ujian. Satu langkah ialah contoh yang dilabelkan: panggilan yang menunggu keputusan manusia, yang hanya berlaku dalam get laluan yang menjalankan kawalan ejen."
     ],
     [
-      "Bolehkah saya menyemak mesej ejen saya sendiri di situ?",
-      "Boleh. Tampal mesej yang ditandatangani ejen anda ke dalam kotak semakan dan ia melalui semakan yang sama."
+      "Adakah ujian dikenakan kos?",
+      "Setiap ujian menggunakan satu resit daripada peruntukan bulanan anda. Dalam sandbox, resit adalah percuma. Satu akaun boleh menjalankan 5 ujian sejam."
     ],
     [
-      "Industri mana yang mempunyai babak?",
-      "Robotik, fret, kewangan, insurans dan kripto, serta dulang diterima atau ditolak yang ringkas untuk mana-mana ejen lain."
+      "Bolehkah saya menyemak mesej ejen saya sendiri?",
+      "Boleh. Tampal mesej ke dalam penyemak awam di laman ini. Ia menjalankan semakan yang sama dalam pelayar anda."
     ]
   ]
 }

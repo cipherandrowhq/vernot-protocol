@@ -78,8 +78,10 @@
     if (snap) { g.el.offsetWidth; g.el.style.transition = ""; }
   };
   const look = (g, tab) => {
-    // Read the selected look with the tab's own transitions off, so a half-faded colour is never copied.
-    g.list.classList.add("tg-measure");
+    // Read the tab's own selected look: its transitions off, so a half-faded colour is never copied, and .tg-on off,
+    // because that rule clears the very background being read (the highlight then stayed on the second tab picked).
+    const on = g.list.classList.contains("tg-on");
+    g.list.classList.add("tg-measure"); g.list.classList.remove("tg-on");
     const cs = getComputedStyle(tab), s = g.el.style;
     const bg = cs.backgroundColor, line = parseFloat(cs.borderBottomWidth) || 0, lc = cs.borderBottomColor;
     let ok = true;
@@ -89,6 +91,7 @@
     } else if (line && !clear(lc)) {
       g.line = line; s.background = lc; s.borderRadius = "0"; s.boxShadow = "none"; s.border = "0";
     } else ok = false;
+    g.list.classList.toggle("tg-on", on); getComputedStyle(tab).backgroundColor; // settle before the transitions come back
     g.list.classList.remove("tg-measure");
     return ok;
   };
@@ -104,11 +107,16 @@
       new ResizeObserver(() => { const t = list.querySelector('[aria-selected="true"],[aria-pressed="true"]'); if (t && list.classList.contains("tg-on")) place(g, t, true); }).observe(list);
       if (!look(g, to)) { g.el.remove(); glides.set(list, false); return; }
       place(g, from, true);
-    } else if (!look(g, to)) { return; }
+    } else if (!look(g, to)) { g.el.remove(); list.classList.remove("tg-on"); glides.set(list, false); return; }
     list.classList.add("tg-on");
     g.el.offsetWidth;
     place(g, to);
   };
+  // The keyboard outline is for the keyboard: a tab picked with a mouse or finger does not get it from a later key press.
+  addEventListener("pointerdown", e => e.target.closest?.(`:is(${SW}) button`)?.classList.add("tg-hand"));
+  const byKeys = () => document.querySelectorAll(".tg-hand").forEach(t => t.classList.remove("tg-hand"));
+  addEventListener("focusout", byKeys);
+  addEventListener("keydown", e => { if (/^(Tab|Enter| |Arrow.*|Home|End)$/.test(e.key)) byKeys(); }, true);
   const panelIn = tab => {
     const p = tab.getAttribute("aria-controls") && document.getElementById(tab.getAttribute("aria-controls"));
     if (!p || p.hidden) return;
@@ -133,3 +141,17 @@
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["aria-selected", "aria-pressed"] });
 })();
+
+// While one page fades into the next, the browser gives every click to <html>. Pass it on to what was under the pointer.
+addEventListener("click", e => {
+  if (e.target !== document.documentElement || !e.isTrusted) return;
+  const { clientX: x, clientY: y, ctrlKey, metaKey, shiftKey, altKey } = e, end = performance.now() + 600;
+  const pass = () => {
+    const el = document.elementFromPoint(x, y);
+    if (el && el !== document.documentElement) {
+      const to = el.closest("a[href],button,summary,label,input,select,textarea");
+      if (to) { to.focus({ preventScroll: true }); el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: x, clientY: y, ctrlKey, metaKey, shiftKey, altKey })); }
+    } else if (performance.now() < end) requestAnimationFrame(pass);
+  };
+  pass();
+});

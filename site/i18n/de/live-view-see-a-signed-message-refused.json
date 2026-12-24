@@ -1,23 +1,23 @@
 {
-  "src": "a0de7776737b",
-  "title": "Live view: eine gefälschte Nachricht in Ihrer eigenen Branche abgelehnt sehen",
-  "seoTitle": "Signierte KI-Agentennachrichten live geprüft: gefälschte, geänderte und wiedereingespielte Nachrichten abgelehnt",
-  "description": "Live view im VERNOT-Cloud-Dashboard spielt eine signierte Nachricht in einer Szene für Ihre Branche ab: Robotik, Fracht, Finanzen, Versicherung oder Krypto. Fälschen, ändern oder wiedereinspielen Sie sie und sehen Sie, wie die echten Prüfungen sie ablehnen.",
-  "summary": "Ein Roboterarm, eine Schranke, eine Überweisung, ein Schadenfall und eine Wallet, die sich jeweils nur bewegen, wenn eine Nachricht echte ML-DSA-Prüfungen besteht.",
-  "tldr": "<p>Live view ist eine Seite im VERNOT-Cloud-Dashboard. Wählen Sie Ihre Branche, und eine signierte Nachricht spielt sich in einer Szene ab: Ein Roboterarm bewegt eine Kiste, eine Ladung wird an den Frachtführer freigegeben, eine Treasury-Überweisung geht durch, ein Schaden wird als bezahlt gestempelt, Token verlassen einen Cold Vault. Dann versuchen Sie, sie zu brechen: die Signatur fälschen, die Nachricht unterwegs ändern oder die letzte wiedereinspielen. Jede Nachricht wird wirklich mit ML-DSA-44 signiert und wirklich in Ihrem Browser geprüft, und die Szene zeigt nur, was die Prüfungen entschieden haben.</p>",
-  "body": "\n<h2>Vier Schaltflächen in jeder Szene</h2>\n<ul>\n<li><b>Signierte Nachricht senden.</b> Die Prüfungen bestehen, und die Szene handelt.</li>\n<li><b>Signatur fälschen.</b> Abgelehnt: Die Signatur passt nicht.</li>\n<li><b>Unterwegs ändern.</b> Abgelehnt: Ein geändertes Byte bricht die Signatur.</li>\n<li><b>Die letzte wiedereinspielen.</b> Abgelehnt: Der Empfänger hat diese Nachrichten-ID schon gesehen.</li>\n</ul>\n\n<h2>Warum es so zeigen</h2>\n<p>„Post-Quanten-signierte Nachrichten“ ist abstrakt. Ein Lkw, der nicht losfährt, weil seine Übergabe bearbeitet wurde, ist es nicht. Die Szenen sind so gebaut, dass eine Sicherheitsverantwortliche und ein Betriebsverantwortlicher dasselbe sehen und sich darauf einigen können, was geschah.</p>\n\n<h2>Wo Sie es finden</h2>\n<p>Live view befindet sich im Dashboard von <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Dieselben Prüfungen laufen auf dieser Website im <a href=\"/verify.html\">Prüfer</a>. Beispiele für jede Branche stehen unter <a href=\"/industries.html\">Beispiele nach Branche</a>.</p>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Es signiert mit ML-DSA-44.</p>",
+  "src": "fb6a4d4f56ee",
+  "title": "Live view: eine geänderte Nachricht auf Ihrer eigenen Karte abgelehnt sehen",
+  "seoTitle": "Signierte KI-Agentennachrichten live geprüft: geänderte und wiederholte werden abgelehnt",
+  "description": "Live view im VERNOT-Cloud-Dashboard ist eine Karte Ihrer Agenten, Gateways und Quittungen. Ein Test zeigt: Eine signierte Nachricht geht durch, eine geänderte Kopie und eine Wiederholung werden abgelehnt.",
+  "summary": "Eine Live-Karte Ihrer eigenen Umgebung und ein Test, der zeigt, was eine echte Prüfung annimmt und was sie ablehnt.",
+  "tldr": "<p>Live view ist eine Seite im VERNOT-Cloud-Dashboard. Sie zeichnet Ihre Agenten, Gateways, Partner und das Quittungslog als eine Karte und zeigt neue Aktivität, sobald sie geschieht. Klicken Sie auf „Run a test“, und eine Nachricht wird vor Ihren Augen signiert, gestempelt und geprüft. Danach werden eine geänderte Kopie und eine Wiederholung versucht, und beide werden abgelehnt. Die Signaturen sind echtes ML-DSA-44, und die Prüfungen sind dieselben wie auf der öffentlichen Website.</p>",
+  "body": "\n<h2>Was der Test zeigt</h2>\n<ul>\n<li><b>Eine signierte Nachricht geht durch.</b> Die Gegenseite prüft, wer sie signiert hat, dass nichts geändert wurde und dass sie aktuell ist.</li>\n<li><b>Eine geänderte Kopie wird abgelehnt.</b> Aus „Dock 6“ wird unterwegs „dock 9“. Ein geändertes Byte bricht die Signatur.</li>\n<li><b>Eine Wiederholung wird abgelehnt.</b> Dieselbe gültige Nachricht, noch einmal gesendet, gilt als bereits gesehen.</li>\n<li><b>Die Quittung lässt sich prüfen.</b> Der letzte Schritt holt sie aus dem Log zurück, so wie es ein Außenstehender tun würde.</li>\n</ul>\n\n<h2>Warum auf Ihrer eigenen Karte</h2>\n<p>„Post-Quanten-signierte Nachrichten“ ist abstrakt. Ihre eigenen Agenten und Gateways sind es nicht. Sicherheits- und Betriebsverantwortliche können dasselbe sehen und sich darauf einigen, was geschah. Klicken Sie auf ein Feld, um zu sehen, was es tut und was Sie dort einrichten können.</p>\n\n<h2>Wo Sie es finden</h2>\n<p>Live view befindet sich im Dashboard von <a href=\"https://cipherandrow.com/\">VERNOT Cloud</a>. Dieselben Prüfungen laufen auf dieser Website im <a href=\"/verify.html\">Prüfer</a>. Beispiele für jede Branche stehen unter <a href=\"/industries.html\">Beispiele nach Branche</a>.</p>\n<p class=\"small\">VERNOT ist noch nicht bei 1.0 und wurde nur intern geprüft, nicht extern auditiert. Es signiert mit ML-DSA-44.</p>",
   "faq": [
     [
-      "Ist Live view eine Simulation?",
-      "Die Szenen sind Illustrationen; die Kryptografie ist echt. Jede Nachricht wird mit ML-DSA-44 signiert und im Browser vom selben Prüfer wie auf der öffentlichen Website geprüft. Der Inspektor listet die tatsächlichen Prüfergebnisse."
+      "Ist der Test eine Simulation?",
+      "Signatur, Stempel und Prüfungen sind echt. Der Test nutzt einen Wegwerfschlüssel, der in Ihrem Browser erzeugt und am Ende stillgelegt wird. Ein Schritt ist ein gekennzeichnetes Beispiel: ein Aufruf, der auf einen Menschen wartet. Das geschieht nur in einem Gateway, auf dem die Agentenkontrollen laufen."
     ],
     [
-      "Kann ich dort die Nachrichten meines eigenen Agenten prüfen?",
-      "Ja. Fügen Sie eine von Ihrem Agenten signierte Nachricht in das Prüffeld ein, und sie durchläuft dieselben Prüfungen."
+      "Kostet ein Test etwas?",
+      "Jeder Test verbraucht eine Quittung aus Ihrem Monatskontingent. In einer Sandbox sind Quittungen kostenlos. Ein Konto kann 5 Tests pro Stunde ausführen."
     ],
     [
-      "Für welche Branchen gibt es Szenen?",
-      "Robotik, Fracht, Finanzen, Versicherung und Krypto, dazu ein schlichtes Fach für akzeptiert oder abgelehnt für alle anderen Agenten."
+      "Kann ich die Nachrichten meines eigenen Agenten prüfen?",
+      "Ja. Fügen Sie eine Nachricht in den öffentlichen Prüfer auf dieser Website ein. Er führt dieselben Prüfungen in Ihrem Browser aus."
     ]
   ]
 }

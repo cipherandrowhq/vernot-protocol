@@ -3,6 +3,50 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.2
+
+### Added
+
+- **Six more Python frameworks**: Haystack, smolagents, DSPy, Upsonic, Instructor and Letta (`vernot.haystack`,
+  `vernot.smolagents`, `vernot.dspy`, `vernot.upsonic`, `vernot.instructor`, `vernot.letta`, each with an extra of the
+  same name). The first five sign before the tool or model runs, so `stamp="required"` can stop it. Letta runs its tools
+  on the Letta server, so those are signed from its reply; tools your own process runs are signed first.
+- **Langflow** (`vernot.langflow`): a component that sits between your tools and the Agent and signs each call.
+- **KaibanJS** (`vernotKaibanTools`): signs each tool call a KaibanJS team makes.
+- **New kits**: `@vernotprotocol/pi` (the Pi coding agent), `@vernotprotocol/actions` (Chatbase custom actions and Attio
+  webhooks), `n8n-nodes-vernot`, `@vernotprotocol/flowise` and `@vernotprotocol/piece-vernot` (Activepieces). A plugin
+  for Dify and a Chrome extension that signs the text of a chat or page are in `kit/`.
+- **Register a key for batches and streams**: `registerAgentKey` takes `formats` (Python: `register_agent_key(...,
+  formats=[...])`), for example `["NQ2", "SJ1", "NB", "NS"]`. Leave it out for ordinary messages.
+
+- **`setup` and `receipt` commands** in `@vernotprotocol/mcp`, for a coding agent setup in VERNOT Cloud that is still in
+  testing. VERNOT Cloud does not give out setup codes yet, so there is nothing to run them with today. The gateway accepts
+  the key file `setup` makes, and the SDK's own.
+- **The gateway checks the far end first.** Before the first tool call on an outgoing MCP route it confirms the other
+  side checks and signs calls, so an ordinary server never runs a tool whose answer is then refused.
+- **Test vectors for the core formats** in `test-vectors/vernot-v1.json`, checked by the TypeScript and Python tests.
+- **An adapter for the official x402 SDK** (server extension and client fetch wrapper) in `src/vernot/x402Adapter.ts`. It is
+  source only for now, not in the npm package.
+
+### Changed
+
+- **The ACP extension has a new name**: `ACP_EXTENSION.name` is now `dev.vernot.commerce.evidence` (was
+  `vernot_evidence`), because ACP asks third party extensions for a reverse domain name. If you list the old name in a
+  checkout session, change it. Payment tokens are also read from where ACP 2026-04-17 puts them.
+- **A tool's own outcome comes first.** Python's `signed_tool` now passes on a tool's own error even when recording that
+  error fails; the recording problem is logged. Pass `keep_output=True` to also keep the output of a tool that worked
+  when its result cannot be stamped or saved.
+- **Trails keep what they signed.** An output with no exact JSON form (an integer beyond 2^53 - 1, a loop) is signed as
+  its text. A stamp attempt that raises keeps its record, so the trail still verifies. In Python a failed file write
+  leaves no half line and is tried again, and a call is refused while a trail saved in the background cannot be written.
+- **A refused answer says the request may have run.** When A2A or the gateway refuses the other side's answer, the error
+  now has `may_have_run`, so an agent checks before it retries.
+
+### Fixed
+
+- **Receipt log**: a stamp whose checkpoint could not be signed is never logged twice.
+- **Receipts still check offline after the log's signing key is retired.**
+
 ## 0.7.1
 
 **Upgrade if you use `vernot hooks cursor` or `vernot hooks claude-code`** (Python, 0.4.0 to 0.7.0) on a computer with a

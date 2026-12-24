@@ -45,7 +45,7 @@ const rec = (i, kind, text) => `<li data-rec="${i}"><i></i><b class="mono">${kin
 const out = (id, text) => `<div class="lc-out" data-out="${id}" role="status" lang="en" dir="ltr"><pre><code>${text}</code></pre></div>`;
 const tabs = t => [
   ["delegation", t("Delegation"), t("Carry who allowed it, across company lines."), t("Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login."),
-    range("second", t("Handed on"), 1000, 60000, 1000, 10000) + range("amount", t("Asked for"), 400, 60000, 400, 12400) + `<button type="button" class="lc-btn" data-revoke data-on="${t("Restore the agent's key")}" data-off="${t("Revoke the agent's key")}" aria-pressed="false">${t("Revoke the agent's key")}</button>`,
+    range("second", t("Handed on"), 1000, 50000, 1000, 10000) + range("amount", t("Asked for"), 400, 60000, 400, 12400) + `<button type="button" class="lc-btn" data-revoke data-on="${t("Restore the agent's key")}" data-off="${t("Revoke the agent's key")}" aria-pressed="false">${t("Revoke the agent's key")}</button>`,
     `<ul class="lc-lims">${lim("first", "jane@acme", t("allows up to"), "$50,000")}${lim("second", "procurement-agent", t("hands on up to"), "$10,000")}${lim("amount", "invoice-bot", t("asks for"), "$12,400")}</ul>`, `{ ok: false, reason: "delegation_caveat" }`],
   ["handoffs", t("Handoffs"), t("Proof of every handoff, not just a log of it."), t("Each step is signed and names the one before it. Change the copy and see which record gives it away."),
     choices("tamper", t("Change the copy"), [["", t("Untouched")], ["edit", t("Edit a price")], ["remove", t("Remove one")], ["swap", t("Swap two")], ["cut", t("Cut the end")]]),
@@ -54,7 +54,7 @@ const tabs = t => [
     choices("decision", t("What Jane does"), [["approved", t("Jane approves")], ["denied", t("Jane refuses")], ["none", t("Nobody asked")]]),
     `<ol class="lc-recs" data-recs="approvals">${rec(0, "tool_call", "pay_invoice, $12,400")}${rec(1, "approval", '<span data-dec>approved by jane@acme</span>')}${rec(2, "tool_result", "paid")}</ol>`, `{ ok: true, problems: [] }`],
 ];
-const FOOT = 'The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href="/gateway.html">the gateway</a>, a paid add-on.';
+const FOOT = 'The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href="/gateway.html">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.';
 export const liveSection = lang => {
   const own = lang === "en" ? {} : words(lang), t = s => own?.[s] ?? s, TABS = tabs(t);
   return `<section class="bk-live" id="live"${own ? "" : ' lang="en" dir="ltr"'}><span id="delegation"></span><span id="handoffs"></span><span id="controls"></span><div class="wrap">

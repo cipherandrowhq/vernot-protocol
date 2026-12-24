@@ -1,8 +1,8 @@
 name: Publish to npm
 
 # Stages the npm packages for release: the SDK in npm/ (@vernotprotocol/sdk), the starter in kit/create-vernot-app/ and the
-# MCP server in kit/vernot-mcp/ (@vernotprotocol/mcp), with the same version, and the signing kits in kit/vernot-twilio, -voice,
-# -email, -chat and -browser (@vernotprotocol/twilio and so on), each with its own version. Nothing goes live until a maintainer approves
+# MCP server in kit/vernot-mcp/ (@vernotprotocol/mcp), with the same version, and the kits listed in KITS below
+# (@vernotprotocol/twilio, n8n-nodes-vernot and so on), each with its own version. Nothing goes live until a maintainer approves
 # the staged version on npmjs.com (or `npm stage approve <id>`) with 2FA.
 # Auth is npm trusted publishing (OIDC): no npm token is stored in this repo.
 # Setup and the first release are in npm/PUBLISHING.md.
@@ -22,7 +22,9 @@ permissions:
 
 env:
   # Publish order matters: the voice kit depends on the Twilio kit.
-  KITS: kit/vernot-twilio kit/vernot-voice kit/vernot-email kit/vernot-chat kit/vernot-browser
+  KITS: >-
+    kit/vernot-twilio kit/vernot-voice kit/vernot-email kit/vernot-chat kit/vernot-browser kit/vernot-pi kit/vernot-actions
+    kit/vernot-n8n kit/vernot-flowise kit/vernot-activepieces
 
 concurrency:
   group: publish-npm

@@ -27,7 +27,7 @@
  "Jane approves": "Jane 核准",
  "Jane refuses": "Jane 拒絕",
  "Nobody asked": "沒有人問過",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "開源 SDK 正以範例金鑰在此分頁中執行。不會傳送任何內容。若要在呼叫執行前扣住它、復原寫入或停止代理，請為<a href=\"/gateway.html\">閘道</a>加入付費附加功能「代理管控」。",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "開源 SDK 正以範例金鑰在此分頁中執行。不會傳送任何內容。若要在呼叫執行前扣住它或停止代理，請為<a href=\"/gateway.html\">閘道</a>加入「代理管控」。每個 VERNOT Cloud 方案都包含此功能，每月免費保護 3 個代理。",
  "How delegation works": "委派如何運作",
  "Signed handoff chains": "已簽署的交接鏈",
  "Everything VERNOT does": "VERNOT 的全部功能"

@@ -99,7 +99,8 @@
       row(dl, "Owner", s.owner);
       row(dl, "Key status", st);
       row(dl, "Key ID", shortHex(s.keyId), { mono: true, copy: s.keyId });
-      if (s.revokedAt) row(dl, "Revoked", localTime(s.revokedAt));
+      if (s.stolenSince) { row(dl, "Revoked", localTime(s.revokedAt)); row(dl, "Stolen since, says owner", localTime(s.stolenSince)); }
+      else if (s.revokedAt) row(dl, "Revoked", localTime(s.revokedAt));
       else if (s.expiresAt) row(dl, "Valid until", localTime(s.expiresAt));
       if (s.registeredAt && s.status !== "unknown") row(dl, "Registered", localTime(s.registeredAt));
       row(dl, "Looked up in", s.source);
@@ -136,7 +137,7 @@
       const sealed = r.verdict === "valid" && r.checks.some(k => k.id === "receipt" && k.state === "pass");
       if (sealed && window.VernotStamp) { const s = el("div", "ck-stamp"); s.innerHTML = window.VernotStamp.seal(r.receipt.trustedTime); s.firstChild.classList.add("vs-press"); c.prepend(s); }
       row(dl, "Logged", localTime(r.receipt.trustedTime));
-      row(dl, "Log entry", `${r.receipt.logIndex + 1} of ${r.receipt.treeSize}`);
+      row(dl, "Log entry", `#${r.receipt.logIndex}, when the log held ${r.receipt.treeSize.toLocaleString("en-US")}`);
       const rules = Object.entries(r.receipt.rules);
       row(dl, "Rules at logging", rules.length ? rules.map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join(", ") : "none");
       c.append(dl);
@@ -206,7 +207,9 @@
       const links = el("p", "ck-start-links");
       const a1 = el("a", "btn", "Quickstart, 5 steps"); a1.href = "/quickstart.html";
       const a2 = el("a", "btn ghost", "Read the spec"); a2.href = "/spec.html";
-      links.append(a1, a2);
+      const a0 = el("a", "btn", "Get your free keys"); a0.href = "https://dash.vernot.dev/account/#from=checker";
+      a1.className = "btn ghost";
+      links.append(a0, a1, a2);
       p.append(h, el("p", null, "Sign what your agent does, in about two minutes. The open kit is free and needs no account. Anyone can check the result here or offline."), row, links);
       out.append(p);
     }
@@ -252,6 +255,7 @@
   }
 
   form.addEventListener("submit", e => { e.preventDefault(); run(); });
+  $("ck-go").disabled = false;
   input.addEventListener("input", () => { fromSample = false; if (!err.hidden) clearError(); });
   input.addEventListener("paste", () => setTimeout(() => run(undefined, { focus: false, source: "paste" }), 0));
 

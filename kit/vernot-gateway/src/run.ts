@@ -10,6 +10,7 @@ import { memoryReceiptStore, memoryStampQueue, type QueuedStamp, type ReceiptSto
 import { createIdentity, kmsIdentity, type VernotIdentity } from "../../../src/vernot/sdk";
 import { agentNameProblem } from "../../../src/vernot/gateway/agentName";
 import { agentTokenSha256, agentTokensPlugin, checkAgentTokens, newAgentToken, type AgentTokensOptions } from "../../../src/vernot/gateway/agentTokens";
+import { loadOrCreateIdentity } from "../../../src/vernot/identityFile";
 import { proveRegistration } from "../../../src/vernot/registrationProof";
 import { awsKmsSigner } from "../../../src/vernot/kms/awsKms";
 import { b64url, fromB64url } from "../../../src/vernot/mcpEnvelope";
@@ -86,8 +87,11 @@ async function identity(): Promise<VernotIdentity> {
     return kmsIdentity(signer);
   }
   const file = env.VERNOT_GATEWAY_KEY_FILE ?? die("set VERNOT_GATEWAY_KEY_FILE or VERNOT_GATEWAY_KMS_KEY_ID");
-  const k = JSON.parse(readFileSync(file, "utf8")) as { alg: "ML-DSA-44"; key_id: string; public_key: string; secret_key: string };
+  const k = JSON.parse(readFileSync(file, "utf8")) as { alg: "ML-DSA-44"; key_id: string; public_key: string; secret_key: string; vernot_identity?: number };
   if (k.alg !== "ML-DSA-44") die("key file: only ML-DSA-44 keys are supported");
+  // The file `npx @vernotprotocol/mcp setup` or the SDK made: a seed, not a key pair.
+  if (k.vernot_identity) return loadOrCreateIdentity(file);
+  if (!k.key_id || !k.public_key || !k.secret_key) die(`${file} is not a key file from keygen or setup`);
   return { alg: k.alg, keyId: k.key_id, publicKey: fromB64url(k.public_key), secretKey: fromB64url(k.secret_key) };
 }
 
@@ -443,6 +447,7 @@ export async function runGateway(opts: RunOptions = {}) {
     signToken: env.VERNOT_GATEWAY_SIGN_TOKEN || undefined,
     stamp: stampConfig(),
     plugins,
+    checkPeers: true,
     audit: (e) => process.stdout.write(JSON.stringify({ vernot_audit: e }) + "\n"),
   });
   const port = Number(env.PORT ?? 8787), host = env.HOST ?? "0.0.0.0";

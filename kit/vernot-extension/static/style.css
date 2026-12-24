@@ -1,0 +1,66 @@
+@font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk-latin-600-normal.woff2) format("woff2");font-weight:600}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#131315);--panel:light-dark(#f1efeb,#1e1e21);--ink:light-dark(#191918,#f0efec);--soft:light-dark(#686661,#a3a19c);--rule:light-dark(#dedbd5,#333337);--btn:light-dark(#191918,#f0efec);--on-btn:light-dark(#fff,#191918);--ok:light-dark(#087f5b,#46d39a);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+.popup{width:360px}
+.wide main,.wide header{max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:14px 18px}
+.wide header{padding:28px 24px 0}
+header img{border-radius:5px}
+main{padding:4px 18px 18px}
+.wide main{padding:20px 24px 64px;font-size:15px}
+h1{font-size:18px;line-height:1.3;font-weight:600;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wide h1{font-size:28px}
+h2{font-size:18px;font-weight:600;margin:40px 0 12px}
+p{margin:6px 0 0}
+.soft{color:var(--soft);font-size:13px}
+.row{display:flex;justify-content:space-between}
+section{animation:in .22s ease-out}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;border-radius:8px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.link{margin-inline-start:auto;color:var(--soft);font-size:13px;padding:4px 6px}
+.link:hover{color:var(--ink)}
+.main{width:100%;margin-top:14px;padding:11px;background:var(--btn);color:var(--on-btn);font-weight:600;transition:opacity .15s,transform .15s}
+.main:hover{opacity:.88}
+.main:active{transform:scale(.985)}
+.main:disabled{opacity:.6;cursor:default}
+.quiet{padding:7px 10px;font-size:13px;color:var(--soft);white-space:nowrap;transition:background .15s,color .15s}
+.quiet:hover{background:var(--panel);color:var(--ink)}
+.quiet[data-sure]{color:var(--bad)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:14px 0 0;padding:3px;border:0;border-radius:10px;background:var(--panel)}
+.pick input{position:absolute;opacity:0}
+.pick span{display:block;text-align:center;padding:6px;border-radius:8px;cursor:pointer;color:var(--soft);transition:background .18s,color .18s}
+.pick input:checked+span{background:var(--bg);color:var(--ink);font-weight:600}
+.pick input:disabled+span{opacity:.45;cursor:default}
+.pick input:focus-visible+span{outline:2px solid var(--ink)}
+pre{margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;overflow:auto}
+#preview{height:132px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px}
+#error{color:var(--bad);font-size:13px}
+#error:empty{display:none}
+#done{text-align:center;padding-top:10px}
+.tick{width:52px;margin-bottom:8px;fill:none;stroke:var(--ok);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tick circle{opacity:.25}
+.tick path{stroke-dasharray:30;animation:draw .35s .08s ease-out both}
+ul{list-style:none;margin:16px 0 0;padding:0}
+li{display:flex;align-items:center;gap:4px;padding:12px 0;border-bottom:1px solid var(--rule);transition:opacity .18s}
+li.gone{opacity:0}
+.info{flex:1;min-width:0}
+.info b,.info span{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info b{font-weight:600}
+#drop{display:block;text-align:center;padding:26px;border:1px dashed var(--rule);border-radius:12px;cursor:pointer;transition:background .15s,border-color .15s}
+#drop:hover,#drop.over{background:var(--panel);border-color:var(--soft)}
+#drop:focus-within{outline:2px solid var(--ink)}
+#drop b,#drop span{display:block}
+b{font-weight:600}
+#result{margin-top:14px;padding:16px 18px;border-radius:12px;background:var(--panel);animation:in .22s ease-out}
+#result>*{display:block}
+#result.good>b{color:var(--ok)}
+#result.bad>b{color:var(--bad)}
+#result pre{max-height:240px;padding-top:12px;border-top:1px solid var(--rule)}
+code{display:block;margin-top:4px;font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -30,6 +30,11 @@ export interface RegisterAgentKeyOptions {
   /** A VERNOT API key with the keys permission. */
   apiKey: string;
   identity: VernotIdentity;
+  /**
+   * The signed formats this key may use (spec 12.2). Leave it out for ordinary messages. To stamp batches or
+   * streams list them, for example ["NQ2", "SJ1", "NB", "NS"]: ML-DSA-44 keys only, and set when the key is registered.
+   */
+  formats?: string[];
   /** Your name for this agent, e.g. "freight-broker". Letters, digits and . _ : @ / - only. */
   agentId: string;
   /** Optional: where the key is held, or a function that makes the proof once the account id is known. */
@@ -74,7 +79,7 @@ export async function registerAgentKey(o: RegisterAgentKeyOptions): Promise<Regi
   const r = await f(`${base}/v1/keys`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-API-Key": o.apiKey },
-    body: JSON.stringify({ public_key_b64: b64(o.identity.publicKey), algorithm, agent_id: o.agentId, pop: { issued_at: pop.issued_at, signature_b64: b64(pop.signature) }, ...(custody ? { custody } : {}) }),
+    body: JSON.stringify({ public_key_b64: b64(o.identity.publicKey), algorithm, agent_id: o.agentId, ...(o.formats ? { formats: o.formats } : {}), pop: { issued_at: pop.issued_at, signature_b64: b64(pop.signature) }, ...(custody ? { custody } : {}) }),
   });
   if (r.status === 201) {
     const record = (await r.json()) as { vernot_custody?: unknown } | null;

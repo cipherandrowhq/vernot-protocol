@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Saved pages · VERNOT</title><link rel="stylesheet" href="style.css"></head>
+<body class="wide">
+<header><img src="icon-48.png" alt="" width="26" height="26"><b>VERNOT</b></header>
+<main>
+  <h1>Saved pages</h1>
+  <p class="soft" id="empty" hidden>Nothing yet. Open an AI chat or any page and click the VERNOT button.</p>
+  <ul id="list"></ul>
+  <h2>Check a file</h2>
+  <label id="drop"><input type="file" id="file" class="sr" accept=".json,application/json"><b>Drop a file here, or click to choose</b><span class="soft">It is checked on this computer and sent nowhere.</span></label>
+  <div id="result" role="status" hidden></div>
+  <h2>Good to know</h2>
+  <p>A signed page shows your copy has not changed since you signed it, and which key signed it. It does not show that the site really said it, and the time comes from this computer's clock.</p>
+  <p>It holds the text that was loaded when you clicked. Long chats may load older messages only when you scroll up.</p>
+  <p class="soft">This browser's key</p>
+  <code id="key"></code>
+</main>
+<script src="records.js"></script>
+</body>
+</html>

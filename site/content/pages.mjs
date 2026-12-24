@@ -14,6 +14,7 @@ import { howToUse } from "./howto.mjs";
 import { usecases } from "./posts-usecases.mjs";
 import { webhooks } from "./webhooks.mjs";
 import { errorsPage } from "./errors.mjs";
+import { partnerPage } from "./partner.mjs";
 import { highVolume } from "./high-volume.mjs";
 import { benchmarks } from "./benchmarks.mjs";
 import { robots } from "./robots.mjs";
@@ -22,7 +23,7 @@ import { grokPage } from "./grok.mjs";
 import { quickstartsHub, quickstartMcp, quickstartVoice, quickstartDrone } from "./quickstarts.mjs";
 import { fieldSystems } from "./field-systems.mjs";
 import { explorer } from "./explorer.mjs";
-import { fold, dotMatrix } from "./fold.mjs";
+import { readMore } from "./fold.mjs";
 import { levels, HV } from "./levels.mjs";
 import { industries } from "./industries.mjs";
 import { handoffs } from "./handoffs.mjs";
@@ -89,13 +90,13 @@ const cmpTable = () => `<div class="cmp-wrap"><table class="cmp">
 }).join("")}</tr>`).join("\n")}</tbody></table></div>`;
 
 
-// Phones: the byte panel and the format detail fold behind one tap (assets/paper.js closes
-// [data-fold] below 900px and keeps them open on wider screens), so the page reads as headlines first.
-const foldAt = (h, at, label) => { const i = h.indexOf(at), j = h.lastIndexOf("</div></section>"); if (i < 0 || j < i) throw new Error("foldAt: " + at); return h.slice(0, i) + fold(label, h.slice(i, j)) + h.slice(j); };
-const foldExplorer = h => foldAt(h, '<div class="mx-pick"', "Show the bytes");
-const foldLevels = h => foldAt(h, '<p class="note">', "The default, and modes for high volume");
-// Phones: the comparison as a yes / partly / no grid, one row per protocol. The full table folds below it.
-const cmpMatrix = () => dotMatrix(CMP_COLS.slice(1), CMP.map(([name, , ...cells]) => [name, cells.map(c => c.slice(0, c.indexOf(":"))), name === "VERNOT"]));
+// The home comparison at a glance: one mark a cell, the words for screen readers. The full table is behind "Read more".
+const MARKS = { yes: ["✓", "Yes"], part: ["<i></i>", "Partly"], no: ["–", "No"] };
+const mark = k => `<span class="cm-${k}" aria-hidden="true">${MARKS[k][0]}</span>`;
+const cmpMarks = () => `<table class="cm">
+<thead><tr><td></td>${CMP_COLS.slice(1).map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead>
+<tbody>${CMP.map(([name, , ...cells]) => `<tr${name === "VERNOT" ? ' class="hl"' : ""}><th scope="row">${name}</th>${cells.map(c => { const k = c.slice(0, c.indexOf(":")); return `<td>${mark(k)}<span class="sr">${MARKS[k][1]}</span></td>`; }).join("")}</tr>`).join("\n")}</tbody></table>
+<p class="cm-key" aria-hidden="true">${Object.keys(MARKS).map(k => `<span>${mark(k)} ${MARKS[k][1]}</span>`).join("")}</p>`;
 
 const TABS = [
   ["ts", "TypeScript", `<pre><code>npm install @vernotprotocol/sdk</code></pre><p class="small">${SITE.launch ? "" : '<span class="tag soon">At launch</span> '}Node 20.19 and later. Sign, verify, encrypt, plus one line wrappers for MCP and A2A.</p>`],
@@ -106,18 +107,8 @@ const TABS = [
   ["any", "Any language", `<pre><code>FIPS 204 (ML-DSA-44) + the spec + test vectors</code></pre><p class="small">Any FIPS 204 library can verify signed messages. <a href="/test-vectors.html">Prove it with the test vectors</a>.</p>`],
 ];
 
-// Home: plain words first. Hero, a three panel tamper demo anyone gets in five seconds, three outcomes,
-// three steps, real signed examples by industry, the developer path, then the byte level panel for
-// engineers (lower down, still on the home page), open and hosted. Full width, no docs menu.
-const HOME_IND = [
-  ["finance", "Finance", "Payments only move on a real approval.", "An accounts payable agent approves an invoice and a payments agent releases it. Amount, payee and account are exactly what was approved; change one byte and it is refused."],
-  ["freight", "Freight", "A booked rate stays the booked rate.", "A shipper's agent sends a rate offer to a carrier's dispatch agent. Nobody in the middle can turn $2.41 into $2.14."],
-  ["healthcare", "Healthcare", "Handoffs you can trace.", "A prior authorization agent hands a finished packet to the review queue. The queue knows which agent built it and that the status was not altered."],
-  ["robotics", "Robotics", "Robots run only signed commands.", "A robot refuses a replayed command, an unknown key or a tampered order, and every command it ran traces back to who sent it."],
-];
-const IND_EX = JSON.parse(readFileSync(new URL("./data/industry-examples.json", import.meta.url), "utf8")).examples;
-const indMsg = k => IND_EX.find(e => e.key === k).message;
-
+// Home: one idea a section, and the detail behind "Read more" (closed in the HTML, so it is still there for
+// crawlers and find in page). Longer explanations belong on their own pages. Full width, no docs menu.
 export const home = {
   path: "index.html",
   title: "VERNOT: signed proof of what AI agents say, and who let them",
@@ -152,15 +143,7 @@ export const home = {
 <div><b data-l="m">&nbsp;</b><p>Your agent's words, exactly. Nothing trimmed or hashed away.</p></div>
 <div><b>2,420 B</b><p>A NIST post-quantum signature (FIPS 204) over every byte before it.</p></div>
 </div>
-</div></section>
-
-<section class="bk-wait" id="wait"><div class="wrap">
-<div>
-<h2>A message can only be signed as it's sent.</h2>
-<p class="bk-big">Anything your agents send unsigned stays your word against someone else's. Forever.</p>
-<div class="bk-rate" role="group" aria-label="Messages your agents send a day"><button type="button" data-r="1000" aria-pressed="false">1k a day</button><button type="button" data-r="10000" aria-pressed="false">10k a day</button><button type="button" data-r="100000" aria-pressed="true">100k a day</button><button type="button" data-r="1000000" aria-pressed="false">1M a day</button></div>
-</div>
-<div><p class="bk-count" data-count>0</p><p class="bk-cnote">unsigned messages your agents have sent since you opened this page, at that rate</p></div>
+${readMore("Show the bytes", explorer)}
 </div></section>
 
 <section class="bk-build" id="build"><div class="wrap">
@@ -195,7 +178,7 @@ ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${
 <section class="bk-hand" id="handoffs"><div class="wrap">
 <div>
 <h2>Proof of every handoff, not just a log of it.</h2>
-<p class="soft">When agents hand work on, each step is signed and chained to the last. A changed, missing or reordered step is caught, and nobody can deny what they signed.</p>
+<p class="soft">When agents hand work on, each step is signed and chained to the last. A changed, missing or reordered step is caught.</p>
 <div class="actions"><a class="btn ghost" href="/handoff-chains.html">Signed handoff chains</a></div>
 </div>
 <ol class="bk-chain" aria-hidden="true">
@@ -218,27 +201,14 @@ ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${
 </ol>
 </div></section>
 
-<section class="bk-ind" id="industries"><div class="wrap">
-<h2>Wherever agents act for you.</h2>
-<div class="hm-tabs" role="tablist" aria-label="Industry">${HOME_IND.map(([k, l], i) => `<button type="button" role="tab" id="ht-${k}" aria-controls="hp-${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${l}</button>`).join("")}</div>
-${HOME_IND.map(([k, , t, d], i) => `<div class="hm-ind" role="tabpanel" id="hp-${k}" aria-labelledby="ht-${k}"${i ? " hidden" : ""}>
-<div><h3>${t}</h3><p>${d}</p><p><a href="/industries.html#${k}">The full ${k} example →</a></p></div>
-<figure class="hm-msg"><figcaption class="mono">${esc(indMsg(k).type)}</figcaption><p>${esc(indMsg(k).content)}</p><span class="hm-sig">Signed and checked on arrival</span></figure>
-</div>`).join("\n")}
-</div></section>
-
-<div class="hm-eng bk-eng">
-${foldExplorer(explorer)}
-</div>
-
-${foldLevels(levels({ cloud: SITE.cloud + "/", band: "hm-band bk-levels" }))}
+${levels({ cloud: SITE.cloud + "/", band: "hm-band bk-levels" })}
 
 <section class="bk-fit" id="fit"><div class="wrap narrowish">
 <h2>Where VERNOT fits</h2>
 <p class="soft">VERNOT rides inside MCP and A2A rather than replacing them. What each gives a message on its own:</p>
-${cmpMatrix()}
-${fold("Show the full table", cmpTable())}
-<p class="small">From each project's current spec: MCP 2026-07-28, A2A 1.0, JWS (RFC 7515, ML-DSA in RFC 9964), TLS 1.3. Read December 2026. Sizes next to Protobuf, CBOR and MessagePack: <a href="/format-comparison.html">format comparison</a>.</p>
+${cmpMarks()}
+${readMore("Show the full table", `${cmpTable()}
+<p class="small">From each project's current spec: MCP 2026-07-28, A2A 1.0, JWS (RFC 7515, ML-DSA in RFC 9964), TLS 1.3. Read December 2026. Sizes next to Protobuf, CBOR and MessagePack: <a href="/format-comparison.html">format comparison</a>.</p>`)}
 </div></section>
 
 <section class="bk-grow" id="open"><div class="wrap">
@@ -248,17 +218,15 @@ ${fold("Show the full table", cmpTable())}
 <li><span class="bk-tower" aria-hidden="true"><i></i><i></i></span><h3>Your own registry</h3><p>Publish keys and keep receipts on your own servers. Conformance is passing the <a href="/test-vectors.html">test vectors</a>.</p><b>Free, on your servers</b></li>
 <li class="w"><span class="bk-tower" aria-hidden="true"><i></i><i></i><i class="g"></i></span><h3>An outside witness</h3><p><a href="${SITE.cloud}/">VERNOT Cloud</a> stamps when it first saw each message and keeps receipts 7 years.</p><b>Optional, hosted</b></li>
 </ol>
-<p class="small">Works with ${WORKS.map(([nm, , h]) => `<a href="${h}">${nm}</a>`).join(", ")}. <a href="/extensions.html">Status of each</a>.${SITE.repo ? ` Source on <a href="${SITE.repo}">GitHub</a>.` : ""}</p>
-<details class="fold hm-ocf" data-fold><summary class="hm-oc-h">What is open, and what is VERNOT Cloud</summary>
-<div class="scroll"><table>
+<p class="small">Works with ${WORKS.map(([nm, , h]) => `<a href="${h}">${nm}</a>`).join(", ")}. <a href="/extensions.html">Status of each</a>. <a href="/industries.html">Examples by industry</a>.${SITE.repo ? ` Source on <a href="${SITE.repo}">GitHub</a>.` : ""}</p>
+${readMore("What is open, and what is VERNOT Cloud", `<div class="scroll"><table>
 <thead><tr><th></th><th>Open, Apache 2.0</th><th>VERNOT Cloud (Cipher &amp; Row, hosted)</th></tr></thead>
 <tbody>
 <tr><th scope="row">What it is</th><td>The spec, TypeScript and Python SDKs, MCP server, test vectors and checker. Signing, checking, batches and streams.</td><td>A key registry, stamps with the time VERNOT Cloud first saw each message, a receipt log kept 7 years, and optional message scoring.</td></tr>
 <tr><th scope="row">Where it runs</th><td>On your machines. No account, no network call to us, no cap.</td><td>On ours.</td></tr>
 <tr><th scope="row">Do you need it to check a message?</th><td>Yes, and it is all you need. A stamp or receipt can also be checked offline.</td><td>No. It adds a third party for when someone else will need proof.</td></tr>
 <tr><th scope="row">Run your own instead?</th><td colspan="2">Yes. Anyone can run a key registry or a receipt log, and conformance is passing the test vectors. Cloud is one option, not part of the protocol.</td></tr>
-</tbody></table></div>
-</details>
+</tbody></table></div>`)}
 </div></section>
 
 `,
@@ -807,9 +775,9 @@ import { PAGES_070 } from "./sdk-070.mjs";
 export const SIDE = [
   ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/capabilities.html", "Everything VERNOT does"], ["/handoff-chains.html", "Signed handoff chains"], ["/delegation.html", "Delegation"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ...(SITE.v070 ? [["/key-custody.html", "Key custody"], ["/cnsa-2-0.html", "CNSA 2.0"]] : []), ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
-  ["Tools", [["/playground.html", "Playground"], ["/verify.html", "Verify"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/langchain.html", "LangChain and LangGraph"], ["/crewai.html", "CrewAI"], ["/llamaindex.html", "LlamaIndex"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(SITE.v060 ? [["/kits.html", "Signing kits"]] : []), ...(process.env.TWILIO_PAGE === "1" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ...(SITE.v070 ? [["/proof-package.html", "Proof packages"], ["/audit-exports.html", "Audit exports"], ["/file-timestamps.html", "File timestamps"], ["/several-approvers.html", "Several approvers"]] : []), ...(EMAIL_ON ? [["/email.html", "Email agents"]] : []), ...(PIPECAT_ON ? [["/pipecat.html", "Pipecat voice agents"]] : []), ...(REALTIME_ON ? [["/openai-realtime.html", "OpenAI Realtime voice agents"]] : []), ["/high-volume.html", "High volume"], ["/benchmarks.html", "Benchmarks"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
+  ["Tools", [["/playground.html", "Playground"], ["/verify.html", "Verify"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/langchain.html", "LangChain and LangGraph"], ["/crewai.html", "CrewAI"], ["/llamaindex.html", "LlamaIndex"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/integrations.html", "Integrations"], ...(SITE.v060 ? [["/kits.html", "Signing kits"]] : []), ...(process.env.TWILIO_PAGE !== "0" ? [["/twilio.html", "Twilio voice agents"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ...(SITE.v070 ? [["/proof-package.html", "Proof packages"], ["/audit-exports.html", "Audit exports"], ["/file-timestamps.html", "File timestamps"], ["/several-approvers.html", "Several approvers"]] : []), ...(EMAIL_ON ? [["/email.html", "Email agents"]] : []), ...(PIPECAT_ON ? [["/pipecat.html", "Pipecat voice agents"]] : []), ...(REALTIME_ON ? [["/openai-realtime.html", "OpenAI Realtime voice agents"]] : []), ["/high-volume.html", "High volume"], ["/benchmarks.html", "Benchmarks"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ["/partner.html", "A partner asked you to sign"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
   ["Learn", [["/quickstarts.html", "60-second quickstarts"], ...(SITE.v070Grok ? [["/grok.html", "Grok (xAI API)"]] : []), ["/industries.html", "Examples by industry"], ["/use-cases.html", "Use cases"], ["/robots.html", "Robots"], ...(SITE.v060 ? [["/field-systems.html", "Robots, drones and field systems"]] : []), ...(SITE.v060 ? [["/drone-flight-log.html", "Signed drone flight log"]] : []), [`${SITE.cloud}/how-vernot-compares.html`, "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, quickstartsHub, quickstartMcp, ...(SITE.v060 ? [quickstartVoice, quickstartDrone] : []), agentSetup, byos, howToUse, how, capabilities, delegationGuide, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, langchainPage, crewaiPage, llamaindexPage, claudePage, claudeOtel, integrations, ...(SITE.v060 ? [kitsPage] : []), ...(process.env.TWILIO_PAGE === "1" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), ...(EMAIL_ON ? [emailGuide] : []), ...(PIPECAT_ON ? [pipecatPage] : []), ...(REALTIME_ON ? [realtimePage] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, benchmarks, robots, ...(SITE.v060 ? [droneFlightLog] : []), ...(SITE.v060 ? [fieldSystems] : []), ...(SITE.v070Grok ? [grokPage] : []), ...PAGES_070, webhooks, errorsPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, quickstartsHub, quickstartMcp, ...(SITE.v060 ? [quickstartVoice, quickstartDrone] : []), agentSetup, byos, howToUse, how, capabilities, delegationGuide, spec, vectors, keysPage, compare, standards, sdks, vercelAiSdk, langchainPage, crewaiPage, llamaindexPage, claudePage, claudeOtel, integrations, ...(SITE.v060 ? [kitsPage] : []), ...(process.env.TWILIO_PAGE !== "0" ? [twilioGuide] : []), ...(RECORDS_ON ? [recordsGuide] : []), ...(EMAIL_ON ? [emailGuide] : []), ...(PIPECAT_ON ? [pipecatPage] : []), ...(REALTIME_ON ? [realtimePage] : []), security, faqPage, help, usecases, industries, handoffs, checker, playground, highVolume, benchmarks, robots, ...(SITE.v060 ? [droneFlightLog] : []), ...(SITE.v060 ? [fieldSystems] : []), ...(SITE.v070Grok ? [grokPage] : []), ...PAGES_070, webhooks, errorsPage, partnerPage, extensions, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

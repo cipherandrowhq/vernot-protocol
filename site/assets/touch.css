@@ -1,0 +1,76 @@
+/* Touch: how buttons, links, rows and menus answer the pointer. One file for vernot.dev and cipherandrow.com, loaded last.
+   Shading is a wash of the text colour, so it fits light and dark. It arrives almost at once and leaves slowly.
+   Mouse only, so nothing stays shaded after a tap. Anything that can't be clicked gets no shading. */
+:root{--wash:color-mix(in srgb,var(--ink) 5%,transparent);--wash-on:color-mix(in srgb,var(--ink) 9%,transparent);--t-in:.06s;--t-out:.2s;--t-ease:cubic-bezier(.2,.7,.2,1)}
+::selection{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+input,textarea{caret-color:var(--accent)}
+.side,.toc-side,.search-dlg ul{scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+
+/* Side lists: the page or section you are on wears the same shade, one step stronger, with room on both sides. */
+@media(min-width:901px){.side a{padding-inline:10px;margin-inline:-10px 0;margin-block:1px}.side details::details-content{overflow:visible}}
+:is(.side a[aria-current=page],.toc-side a.on,.pp-toc a[aria-current=true]),.search-dlg li a[aria-selected=true]{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+
+@media(hover:hover) and (pointer:fine){
+/* Main menu on vernot.dev: room around each word, taken back by the margin so nothing moves. */
+@media(min-width:901px){.nav#site-nav a:not(.btn){padding:7px 9px;margin:-7px -9px;border-radius:8px}}
+/* Questions and folded rows shade as one row, a little wider than the text. */
+:is(.faq details,.rowf,.pg-fold,.ig-d,.ck-more)>summary{margin-inline:-12px;padding-inline:12px;border-radius:10px}
+.faq summary::after{right:14px}
+
+:is(.nav#site-nav a:not(.btn),.side a,.toc-side a,.pp-toc a,.toc-m a,.pt-split button,.pt-menu a,.search-dlg li a,.search-btn,.lang-pick .read-in a,.help-results a,.blog-jump a,.pg-pills a,.chip,.pill,.say-btn,.code-copy,.crumbs a,.more-link,.fold>summary,.faq summary,.rowf>summary,.pg-fold>summary,.ig-d>summary,.ck-more>summary){transition:background-color var(--t-out) ease,color var(--t-out) ease,border-color var(--t-out) ease,text-decoration-color var(--t-out) ease,transform .14s ease,opacity .18s ease}
+
+:is(.nav#site-nav a:not(.btn),.side a,.toc-side a,.pp-toc a,.toc-m a,.pt-split button,.pt-menu a,.search-dlg li a,.lang-pick .read-in a,.help-results a):hover{background-color:var(--wash);transition-duration:var(--t-in)}
+:is(.side a[aria-current=page],.toc-side a.on,.pp-toc a[aria-current=true]):hover{background-color:var(--wash-on)}
+:is(.faq details,.rowf,.pg-fold,.ig-d,.ck-more)>summary:hover{background-color:var(--wash);transition-duration:var(--t-in)}
+:is(.faq details,.rowf,.pg-fold,.ig-d,.ck-more)>summary:active{background-color:var(--wash-on)}
+:is(.search-btn,.blog-jump a,.pg-pills a,.pill,.say-btn,.fold>summary):hover{background-color:var(--wash);transition-duration:var(--t-in)}
+:is(.chip,.ck-chip,.calc .presets button):not([aria-pressed=true],.on):hover{background-color:var(--wash);transition-duration:var(--t-in)}
+.code-copy:hover{background-color:color-mix(in srgb,var(--ink) 6%,var(--bg));transition-duration:var(--t-in)}
+
+/* Outline buttons take the wash; filled buttons already change their own colour. */
+.btn.ghost:not(.magnet,:disabled){transition:background-color var(--t-out) ease,border-color var(--t-out) ease,color var(--t-out) ease,transform .14s ease}
+.btn.ghost:not(:disabled):hover{background-color:var(--wash);border-color:color-mix(in srgb,var(--ink) 30%,var(--rule));transition-duration:var(--t-in)}
+.d3-hero .btn.ghost:hover{background-color:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+
+/* Tabs and switches: the ones you could pick shade, the picked one stays as it is. */
+:root :is(.tabs,.hm-tabs,.vs-tabs,.cm-tabs,.cl-tabs,.ch-tabs,.ch-dtabs,.vd-tabs,.bk-rate,.mx-seg)>button:not([aria-selected=true],[aria-pressed=true],:disabled):hover{background-color:var(--wash);color:var(--ink);transition-duration:var(--t-in)}
+:root :is(.hm-tabs,.cm-tabs)>button:not([aria-selected=true]):hover{border-color:color-mix(in srgb,var(--ink) 24%,var(--rule))}
+.tabs>button{border-radius:8px 8px 0 0}
+
+/* Small links: the underline and colour answer, no box. */
+.crumbs a:hover{color:var(--ink)}
+.more-link:hover{color:var(--ink)}
+
+/* Fields: the edge firms up under the pointer, before the focus ring. */
+:is(input:not([type=range],[type=checkbox],[type=radio],[type=submit]),select,textarea):not(:focus,:disabled,.search-dlg *):hover{border-color:color-mix(in srgb,var(--ink) 32%,var(--rule))}
+label:has(>input:is([type=checkbox],[type=radio])),select{cursor:pointer}
+
+/* Headings in docs and posts: a # appears beside the one you point at, and copies its address. */
+.h-link{position:absolute;inset-inline-start:-1.1em;width:1.1em;color:var(--soft);font-weight:400;text-decoration:none;opacity:0;transition:opacity var(--t-out) ease,color var(--t-out) ease}
+:is(h2,h3):has(>.h-link){position:relative}
+:is(h2,h3):hover>.h-link{opacity:.55;transition-duration:var(--t-in)}
+:is(h2,h3)>.h-link:hover{opacity:1;color:var(--accent-ink)}
+.h-link::before{content:attr(data-h)}
+.h-link.done::before{content:"\2713"}
+.h-link.done{opacity:1!important;color:var(--ok,var(--accent))!important}
+}
+@media not all and (hover:hover) and (pointer:fine){.h-link{display:none}}
+
+/* Menus, search and explanations open from where they belong and close softly. */
+@media(prefers-reduced-motion:no-preference){
+.pt-menu{transform-origin:0 0;transition:opacity .12s ease,scale .16s var(--t-ease),display .12s allow-discrete}
+[dir=rtl] .pt-menu{transform-origin:100% 0}
+.pt-menu[hidden]{opacity:0;scale:.97}
+.search-dlg{opacity:0;scale:.98;transition:opacity .14s ease,scale .2s var(--t-ease),overlay .14s allow-discrete,display .14s allow-discrete}
+.search-dlg::backdrop{opacity:0;transition:opacity .14s ease,overlay .14s allow-discrete,display .14s allow-discrete}
+.search-dlg[open],.search-dlg[open]::backdrop{opacity:1;scale:1}
+.tip-c{opacity:0;translate:0 -3px;transition:opacity .12s ease,translate .16s var(--t-ease),display .12s allow-discrete}
+:is(.tip:hover,.tip:focus-within,.tip.open) .tip-c{opacity:1;translate:0 0}
+@starting-style{
+.pt-menu:not([hidden]){opacity:0;scale:.97}
+.search-dlg[open]{opacity:0;scale:.98}
+.search-dlg[open]::backdrop{opacity:0}
+:is(.tip:hover,.tip:focus-within,.tip.open) .tip-c{opacity:0;translate:0 -3px}
+}
+}
+@media(prefers-reduced-motion:reduce){.h-link{transition:none}}

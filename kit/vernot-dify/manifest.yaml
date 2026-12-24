@@ -1,0 +1,31 @@
+version: 0.1.0
+type: plugin
+author: cipherandrow
+name: vernot
+label:
+  en_US: VERNOT
+description:
+  en_US: Tamper-evident records of the tool calls in your agents and workflows.
+icon: icon.svg
+created_at: 2026-12-22T00:00:00Z
+repo: https://github.com/cipherandrowhq/vernot-protocol/tree/main/kit/vernot-dify
+contact: support@vernot.dev
+network:
+  domains:
+    - api.vernot.dev
+privacy: PRIVACY.md
+resource:
+  memory: 268435456
+  permission: {}
+plugins:
+  tools:
+    - provider/vernot.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main

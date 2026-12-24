@@ -1,0 +1,41 @@
+{
+  "name": "n8n-nodes-vernot",
+  "version": "0.1.0",
+  "description": "n8n community node that signs an AI agent's tool calls and results as tamper-evident records, with optional VERNOT Cloud receipts.",
+  "keywords": ["n8n-community-node-package", "ai-agents", "audit-trail", "tamper-evident", "signed-receipts", "post-quantum"],
+  "license": "MIT",
+  "author": { "name": "Cipher & Row", "email": "support@vernot.dev", "url": "https://cipherandrow.com" },
+  "homepage": "https://github.com/cipherandrowhq/vernot-protocol/tree/main/kit/vernot-n8n#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "kit/vernot-n8n"
+  },
+  "bugs": { "url": "https://github.com/cipherandrowhq/vernot-protocol/issues" },
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node build.mjs && tsx --test test/*.test.ts",
+    "scan": "node build.mjs && npx @n8n/scan-community-package ."
+  },
+  "files": ["dist", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses"],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": ["dist/credentials/VernotApi.credentials.js"],
+    "nodes": ["dist/nodes/Vernot/Vernot.node.js"]
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "esbuild": "0.28.2",
+    "n8n-workflow": "3.6.2",
+    "tsx": "4.23.15",
+    "typescript": "7.1.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "publishConfig": { "access": "public" }
+}

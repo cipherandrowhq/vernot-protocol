@@ -16,7 +16,7 @@ export const handoffs = {
 
 <h2 id="why">Why it matters</h2>
 <p>An agent that approves a payment, books a load or settles a claim leaves behind a log. Today that log is usually plain text, kept by the party with the most reason to edit it. When something goes wrong, nobody can show which agent did what, in what order, and with which arguments.</p>
-<p>A signed handoff chain gives you <b>non-repudiation for what the agent signed</b>: the key holder cannot later deny signing those exact records, in that order. Enterprises, freight insurers and banks will need this kind of evidence before they let agents move real money. No regulation requires it today; it is what an auditor, a court or a counterparty will ask for when a decision is disputed.</p>
+<p>A signed handoff chain gives you <b>non-repudiation for what the agent signed</b>: anyone can check that this key signed those exact records, in that order. Enterprises, freight insurers and banks will need this kind of evidence before they let agents move real money. No regulation requires it today; it is what an auditor, a court or a counterparty will ask for when a decision is disputed.</p>
 
 <h2 id="record">Record a run in one line</h2>
 <p>${avail} The open SDK has drop-ins for LangChain and the OpenAI Agents SDK, in Python and TypeScript. Nothing else in your agent changes.</p>

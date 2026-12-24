@@ -1,19 +1,16 @@
-// Blog index: show one topic at a time. The choice stays in the address, so a filtered list can be shared.
+// Blog index: a topic link opens the whole topic. Old ?topic= links from the former filter still land on their topic.
 (() => {
-  const bar = document.querySelector(".post-topics"), rows = [...document.querySelectorAll(".post-row[data-t]")];
-  if (!bar || !rows.length) return;
-  const buttons = [...bar.querySelectorAll("button")], calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const show = t => {
-    const hit = buttons.some(b => b.dataset.t === t) ? t : "";
-    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === hit)));
-    rows.forEach(r => { r.hidden = !!hit && r.dataset.t !== hit; });
-    return hit;
+  const OLD = { "Releases": "releases", "Robots and drones": "robots", "Agent controls": "controls", "Payments": "payments", "Industries": "industries",
+    "Compliance": "compliance", "Quantum safe": "quantum", "Integrations": "frameworks", "VERNOT Cloud and receipts": "cloud" };
+  const open = id => {
+    const topic = id && document.getElementById(id);
+    if (!topic || !topic.matches(".blog-topic")) return null;
+    const rest = topic.querySelector("details");
+    if (rest) rest.open = true;
+    return topic;
   };
-  bar.hidden = false;
-  show(new URLSearchParams(location.search).get("topic") || "");
-  bar.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    const go = () => { const t = show(b.dataset.t); history.replaceState(null, "", t ? `?topic=${encodeURIComponent(t)}` : location.pathname); };
-    if (document.startViewTransition && !calm.matches) document.startViewTransition(go); else go();
-  });
+  const old = OLD[new URLSearchParams(location.search).get("topic")];
+  if (old) { history.replaceState(null, "", `${location.pathname}#${old}`); open(old)?.scrollIntoView(); }
+  else open(location.hash.slice(1));
+  addEventListener("hashchange", () => open(location.hash.slice(1)));
 })();

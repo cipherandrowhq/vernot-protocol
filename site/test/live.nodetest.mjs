@@ -3,10 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url)), dist = root + "dist/";
-const home = readFileSync(dist + "index.html", "utf8"), block = home.slice(home.indexOf('id="live"'), home.indexOf('id="industries"'));
+const home = readFileSync(dist + "index.html", "utf8"), block = home.slice(home.indexOf('id="live"'), home.indexOf('id="formats"'));
 const lab = new Function(readFileSync(root + "assets/live-lab.js", "utf8") + ";return LiveLab")().createLab();
 
 test("a second agent can never pay more than either limit, and revoking the key in the middle stops it", async () => {
@@ -44,4 +44,15 @@ test("old links still land on the panel, and every home page has it", () => {
     assert.ok(at > 0 && !part.includes("Change a value. See the check."), l); assert.match(part, /<pre tabindex="0" lang="en" dir="ltr"/, l);
   }
   assert.match(readFileSync(root + "assets/live.css", "utf8"), /prefers-reduced-motion/);
+});
+
+test("what the panel says about agent controls matches the pricing page, in every language", { skip: !existsSync(new URL("../../cipherandrow/content/site.mjs", import.meta.url)) }, async () => { // that site is not in the open repo
+  const { PRICE } = await import("../../cipherandrow/content/site.mjs"), free = String(PRICE.freeAgents);
+  const foot = page => page.match(/<p class="small lc-foot">([\s\S]*?)<\/p>/)[1], en = foot(home);
+  assert.doesNotMatch(en, /paid|undo/, "on every plan; undoing writes needs the Control pack");
+  assert.ok(en.includes(`with ${free} protected agents free each month`));
+  for (const f of readdirSync(root + "content/words")) {
+    const text = foot(readFileSync(`${dist}${f.slice(0, -5)}/index.html`, "utf8"));
+    assert.ok(text !== en && text.includes(free) && text.includes("VERNOT Cloud") && text.includes("gateway.html"), f);
+  }
 });

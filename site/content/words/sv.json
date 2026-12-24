@@ -27,7 +27,7 @@
  "Jane approves": "Jane godkänner",
  "Jane refuses": "Jane nekar",
  "Nobody asked": "Ingen frågade",
- "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs, undo a write or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>, a paid add-on.": "Det öppna SDK:t körs i den här fliken med exempelnycklar. Inget skickas. För att hålla ett anrop innan det körs, ångra en skrivning eller stoppa en agent lägger du till Agent Controls i <a href=\"/gateway.html\">gatewayen</a>, ett betalt tillägg.",
+ "The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href=\"/gateway.html\">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.": "Det öppna SDK:t körs i den här fliken med exempelnycklar. Inget skickas. För att hålla ett anrop innan det körs eller stoppa en agent lägger du till Agent Controls i <a href=\"/gateway.html\">gatewayen</a>. De ingår i alla VERNOT Cloud-planer, med 3 skyddade agenter gratis varje månad.",
  "How delegation works": "Så fungerar delegering",
  "Signed handoff chains": "Signerade överlämningskedjor",
  "Everything VERNOT does": "Allt VERNOT gör"

@@ -244,7 +244,7 @@ export const STAMP_PATHS = ["/v1/account/usage", "/v1/keys", "/v1/stamp"];
 // Not under /v1 yet: served only at /api/vernot/stamp-many.
 export const STAMP_MANY_PATH = "/api/vernot/stamp-many";
 // SDK 0.7.0: shown only with VERNOT_V070=1. Keep in step with src/vernot/custodyRequest.ts and src/vernot/portal/proofInputs.ts.
-const V070 = process.env.VERNOT_V070 === "1";
+const V070 = process.env.VERNOT_V070 !== "0";
 export const PROOF_INPUTS_PATH = "/api/vernot/account/proof-inputs";
 export const CUSTODY_EVIDENCE_PATH = "/api/vernot/keys/{key_id}/custody-evidence";
 export const EXPORTS_PATH = "/api/vernot/account/exports";

@@ -1,4 +1,4 @@
-// Post on the signed flight log for MAVLink drones. Facts follow kit/vernot-mavlink (draft, unpublished): its tests, bench/bench.py and
+// Post on the signed flight log for MAVLink drones. Facts follow kit/vernot-mavlink (0.1.0): its tests, bench/bench.py and
 // sitl/run_sitl.py (ArduPilot ArduCopter SITL, 21 Dec 2026). Also run on PX4 SIH, 22 Dec 2026. Simulation only, not a real
 // drone. Ships with SDK 0.6.0 (SITL flag SITE.v060). No claim of military use, customers or certification.
 import { SITE } from "./site.mjs";
@@ -40,7 +40,7 @@ export const FLIGHTLOG_POSTS = SITE.v060 ? [
 <p>This is the <a href="/blog/signed-sensor-and-decision-evidence-robots-self-driving.html">signed sensor and decision evidence</a> kit for robots, with a MAVLink front end.</p>
 
 <h2>Try it</h2>
-<pre><code>pip install vernot-mavlink      # not published yet; from the repo: kit/vernot-mavlink
+<pre><code>pip install vernot-mavlink
 
 # point the ground station at udp port 14551 instead of the drone
 vernot-mavlink record --ground udpin:127.0.0.1:14551 --vehicle tcp:127.0.0.1:5760 \\
@@ -104,7 +104,7 @@ vernot-mavlink show flight --peers keys.json</code></pre>
 <li>The log and <code>.tlog</code> hold positions and commands in the clear (only the evidence log's hashes are salted). Keep them as you keep flight data, and keep the salt file with them.</li>
 <li>A recording failure, such as a full disk, does not cut the link by default and the log is reported as unfinished; only the commands on the hold list (high-risk ones such as payload release) wait until they can be recorded.</li>
 <li>Keep the signing key where its owner provisions it. A key held in software on the machine running the proxy can be read by whoever controls that machine.</li>
-<li>Draft kit, not published. Tested in the ArduCopter and PX4 simulators only. Not tested on a real drone or radio, or against live VERNOT Cloud.</li>
+<li>Version 0.1.0, new. Tested in the ArduCopter and PX4 simulators only. Not tested on a real drone or radio, or against live VERNOT Cloud.</li>
 <li>It is a tamper-evident record. It is not a certified flight recorder, an airworthiness approval or a safety case.</li>
 </ul>
 <p>Related: <a href="/drone-flight-log.html">the flight log page</a>, <a href="/robots.html">Robots</a> for signed commands, and <a href="/integrations.html">Integrations</a>.</p>

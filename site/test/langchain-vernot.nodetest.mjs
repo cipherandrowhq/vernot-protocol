@@ -25,7 +25,7 @@ test("wording, structured data, tested and not tested, internal links", { skip: 
     assert.doesNotMatch(text, /\bunforgeable\b|\bnotarized\b|\bimmutable\b|\bcertified\b|\bthe first\b/i, f);
     assert.match(html, /application\/ld\+json/, f);
     assert.match(text, /tamper-evident/i, f);
-    assert.match(text, /not (yet )?(been )?run against the live/i, f);
+    assert.match(text, /scripted (chat )?model.*once with a live model/i, `${f} says how little was tested live`);
     for (const [, h] of html.matchAll(/href="([^"#:]*)(?:#[^"]*)?"/g)) {
       if (!/\.(html|md|txt|xml)$/.test(h)) continue;
       assert.ok(existsSync(fileURLToPath(new URL(h, new URL(dist + f, "file:///")))), `${f}: broken link ${h}`);

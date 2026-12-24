@@ -215,6 +215,16 @@ describe("gateway doctor: key and token", () => {
     expect(c.status).toBe("warn");
     expect(c.fix?.command).toBe("chmod 600 /keys/gateway.key");
   });
+  it("takes the key file the setup command makes, and still catches a damaged one", async () => {
+    const w = await world(), seed = "5a".repeat(32), id = await createIdentity({ seed: new Uint8Array(32).fill(0x5a) });
+    const put = (key_id: string) => w.files.set("/keys/gateway.key", { text: JSON.stringify({ vernot_identity: 1, alg: "ML-DSA-44", key_id, seed }) });
+    put(id.keyId);
+    const r = await run(w, { stamp: false });
+    expect(byId(r, "key").status).not.toBe("fail");
+    expect(JSON.stringify(r)).not.toContain(seed);
+    put("00".repeat(32));
+    expect(byId(await run(w, { stamp: false }), "key").detail).toContain("is damaged");
+  });
   it("a damaged key file fails", async () => {
     const w = await world();
     const k = JSON.parse(w.files.get("/keys/gateway.key")!.text);
