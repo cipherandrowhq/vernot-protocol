@@ -26,9 +26,10 @@ export type { ClaudeToolUseLike, ClaudeRunnableToolLike, ClaudeTraceOptions, Cla
 export { stampRecord, verifyRecord, inferRecordKind, resolveScope, stampScopeAllows, SCOPE_PRESETS, SCOPE_ITEMS, DEFAULT_SCOPE, RECORD_MAX_ITEMS } from "./record";
 export type { RecordItem, RecordKind, RecordFile, RecordBundle, RecordManifest, StampScope, ScopeItem, ScopePreset, ResolvedScope, StampRecordOptions, StampRecordResult, VerifyRecordOptions, RecordReport } from "./record";
 export { Trail, verifyTrail, parseTrail, redactTrail, valueDigest, checkValueDigest, SALTED_DIGEST, StampFailedError } from "./trail";
-export type { TrailRecord, TrailReport, TrailOptions, StampMode, VerifyTrailOptions, ValueDigestVerdict } from "./trail";
+export type { TrailRecord, TrailReport, TrailOptions, TrailStep, StampMode, VerifyTrailOptions, ValueDigestVerdict } from "./trail";
 /** A limit on what an agent spends, per call, day and month, on one machine. */
 export { spendLimit, SpendLimit, SpendLimitError } from "./spendLimit";
+export { AgentStoppedError, ToolRefusedError } from "./toolRefused";
 export type { SpendLimitOptions, SpendAmount, SpendReason, SpendStatus } from "./spendLimit";
 export { canonicalJ, isCanonicalJ, parseJ } from "./canonicalJ";
 export { signJ, verifySignedJ, parseSignedJ } from "./signedJ";
@@ -72,6 +73,7 @@ export type { StamperConfig, StamperStats, StampOutcome, StampManyOutcome, Queue
 export { SessionStamper, verifySession, sessionHead, SESSION_KEY } from "./session";
 export type { SessionProof, SessionReport, SessionMessage, SessionStamp, SessionStamperOptions, VerifySessionOptions } from "./session";
 export { kmsIdentity } from "./sdk";
+export { TrailFile, loadTrail } from "./trailFile";
 export { loadOrCreateIdentity, defaultIdentityPath } from "./identityFile";
 export { hashFile } from "./recordFile";
 export { proveRegistration } from "./registrationProof";

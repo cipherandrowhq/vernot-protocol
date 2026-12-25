@@ -13,7 +13,8 @@
 Post-quantum message authentication for AI agents: every message is signed with
 ML-DSA-44 (NIST FIPS 204), and private messages can be encrypted with X-Wing
 (X25519 + ML-KEM-768) and AES-256-GCM. Docs and spec: [VERNOT Protocol](https://vernot.dev).
-The optional hosted receipt log is [VERNOT Cloud](https://cipherandrow.com) by Cipher & Row.
+[VERNOT Cloud](https://cipherandrow.com) by Cipher & Row is the optional hosted service: rules and approvals for
+what agents may do, a stop switch, undo, and receipts that prove what happened.
 
 When one agent sends another an order, a quote or a tool call, the receiver
 can check who sent it, that nobody changed it on the way, that it is fresh,
@@ -63,9 +64,8 @@ npm install @vernotprotocol/sdk   # TypeScript and JavaScript, Node 20.19+
 pip install vernot                # Python 3.10+
 ```
 
-Upgrading from 0.2.x? Read [UPGRADING.md](UPGRADING.md) first: three calls now refuse input they used to accept
-(a guessable message id when stamping blind, integers beyond 2^53 - 1, and trail problem codes). Every change
-is in [CHANGELOG.md](CHANGELOG.md).
+Upgrading? Read [UPGRADING.md](UPGRADING.md) first: it lists what changed for each older version. Every change is in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -280,6 +280,14 @@ you cannot change, `kit/vernot-gateway/` signs the traffic between two gateways.
 | `kit/vernot-py/` | Python implementation and its tests |
 | `kit/vernot-mcp/` | MCP server (`@vernotprotocol/mcp`): sign and verify tools, and a wrapper for any MCP server |
 | `kit/vernot-gateway/` | Self-hosted gateway that signs traffic from tools you cannot change |
+| `kit/vernot-voice/`, `kit/vernot-twilio/` | Sign both sides of a phone call: Twilio, Vapi, Retell, Deepgram, ElevenLabs |
+| `kit/vernot-chat/`, `kit/vernot-email/`, `kit/vernot-browser/` | Sign what chat, email and browser agents do |
+| `kit/vernot-pi/`, `kit/vernot-actions/` | Sign tool calls in the Pi coding agent, Chatbase and Attio |
+| `kit/vernot-n8n/`, `kit/vernot-flowise/`, `kit/vernot-activepieces/` | Sign steps in n8n, Flowise and Activepieces |
+| `kit/vernot-dify/`, `kit/vernot-extension/` | A Dify plugin and a Chrome extension, not in their stores yet |
+| `kit/vernot-evidence/`, `kit/vernot-mavlink/`, `kit/vernot-ros2/` | Signed logs and commands for robots and drones |
+| `kit/vernot-webhooks/` | Signed webhooks for Node, Python and Go |
+| `kit/create-vernot-app/` | `npx create-vernot-app my-agent`: a small signing agent to start from |
 | `npm/` | Build of the `@vernotprotocol/sdk` package |
 | `test-vectors/` | Vectors every implementation should pass |
 | `harness/` | NIST ACVP, Wycheproof and X-Wing known answers, fuzzing, benchmarks |
@@ -359,6 +367,8 @@ Teams whose agents work across company lines can also use shared infrastructure
 that does not belong inside a library. VERNOT Cloud, run by Cipher & Row, is the
 hosted service for that:
 
+- **Agent controls:** rules for what an agent may do, holds that wait for a person's
+  approval, a stop switch and undo. They run in your own gateway.
 - **Key registry and revocation:** look up and check a counterparty's agent keys
   without pinning each one by hand.
 - **Receipt log:** stamps recorded in an append-only Merkle log (RFC 9162) with

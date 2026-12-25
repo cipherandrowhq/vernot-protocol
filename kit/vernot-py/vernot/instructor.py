@@ -180,7 +180,7 @@ def vernot_instructor(client: Any, trail: Trail, name: str = "instructor.create"
         @functools.wraps(inner)
         async def create(*args: Any, **kw: Any) -> Any:
             key = object()
-            trail.call(key, name, _request(client, args, kw))
+            await trail.acall(key, name, _request(client, args, kw))
             try:
                 res = await inner(*args, **kw)
             except BaseException as e:

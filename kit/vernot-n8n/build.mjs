@@ -11,8 +11,8 @@ const { metafile } = await build({
   entryPoints: { "nodes/Vernot/Vernot.node": join(here, "nodes/Vernot/Vernot.node.ts"), "credentials/VernotApi.credentials": join(here, "credentials/VernotApi.credentials.ts") },
   outdir: dist, bundle: true, format: "cjs", platform: "node", target: "node20", logLevel: "warning", legalComments: "inline",
   external: ["n8n-workflow"], metafile: true, absWorkingDir: here,
-  // n8n bans these globals in community nodes. host.ts gives the SDK n8n's own sleep and Node's crypto instead.
-  inject: [join(here, "nodes/Vernot/host.ts")], define: { globalThis: "hostGlobal" },
+  // n8n bans these globals in community nodes. host.ts gives the SDK n8n's own sleep, Node's crypto and a quiet console instead.
+  inject: [join(here, "nodes/Vernot/host.ts")], define: { globalThis: "hostGlobal", console: "hostConsole" },
   ...sdkAlias,
 });
 

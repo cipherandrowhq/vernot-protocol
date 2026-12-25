@@ -14,6 +14,7 @@
  * This runs inside the agent's own process: it stops a model that asks for too much, not an agent that can edit its
  * own code or files.
  */
+import { ToolRefusedError } from "./toolRefused";
 import type * as Fs from "node:fs";
 import type * as Os from "node:os";
 import type * as Path from "node:path";
@@ -42,10 +43,9 @@ export interface SpendLimitOptions {
 
 export interface SpendStatus { spent: number; limit: number; left: number }
 
-export class SpendLimitError extends Error {
-  readonly code = "spend_limit";
+export class SpendLimitError extends ToolRefusedError {
   constructor(readonly reason: SpendReason, readonly tool: string, detail: string) {
-    super(`spend_limit: ${detail} The call did not run.`);
+    super("spend_limit", detail);
     this.name = "SpendLimitError";
   }
 }
@@ -179,7 +179,11 @@ export class SpendLimit {
     for (const line of text.slice(0, text.lastIndexOf("\n") + 1).split("\n")) {
       if (!line.trim()) continue;
       let l: unknown;
-      try { l = JSON.parse(line); } catch { throw bad("a line is damaged"); }
+      try { l = JSON.parse(line); } catch {
+        // Cut short while it was written: that call was refused, so it spent nothing.
+        if (line.startsWith("{") && !line.trimEnd().endsWith("}")) continue;
+        throw bad("a line is damaged");
+      }
       const undo = own(l, "undo"), id = own(l, "id"), when = own(l, "at"), raw = own(l, "amount");
       if (typeof undo === "string") { undone.add(undo); continue; }
       const amount = typeof raw === "number" ? amountOf(raw) : undefined;
@@ -217,7 +221,13 @@ export class SpendLimit {
     try {
       const { fs, dir } = files();
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-      fs.appendFileSync(this.where(file), text, { mode: 0o600 });
+      const fd = fs.openSync(this.where(file), "a+", 0o600);
+      try {
+        const { size } = fs.fstatSync(fd), last = new Uint8Array(1);
+        if (size) fs.readSync(fd, last, 0, 1, size - 1);
+        // A line cut short may stand there: do not join it.
+        fs.appendFileSync(fd, size && last[0] !== 10 ? `\n${text}` : text);
+      } finally { fs.closeSync(fd); }
     } catch (e) {
       throw new SpendLimitError("state_unreadable", tool, `The running total in ${this.where(file)} cannot be written (${(e as Error).message}).`);
     }

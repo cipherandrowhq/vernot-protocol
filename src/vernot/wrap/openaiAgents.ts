@@ -11,7 +11,8 @@
  *
  * It listens to the Runner's lifecycle events, so this file needs no Agents SDK import. The
  * SDK does not wait for event listeners, so records are signed beside the run (in order) and
- * `stamp: "required"` is not available here: use the Python VernotRunHooks or the gateway for that.
+ * `stamp: "required"` is not available here: use the Python VernotRunHooks or the gateway for that. For the same reason
+ * Stop in the VERNOT Cloud dashboard needs one line on each tool: `execute: trail.unlessStopped("pay_invoice", payInvoice)`.
  *
  * With `tracing` (the SDK module, or any object with its getCurrentSpan and createCustomSpan):
  * the Runner emits tool events inside the tool's function span, so each signed tool call and
@@ -141,7 +142,7 @@ export function withVernotAgents(runner: AgentsRunnerLike, v: Vernot | VernotCon
     const k = key(tool, details), callId = details?.toolCall?.callId;
     const span = tracing ? currentSpan(tracing) : undefined;
     if (span) spans.set(k, span);
-    const p = trail.call(k, tool?.name ?? details?.toolCall?.name ?? "tool", args(details?.toolCall?.arguments), meta(span, callId));
+    const p = trail.call(k, tool?.name ?? details?.toolCall?.name ?? "tool", args(details?.toolCall?.arguments), meta(span, callId), { observed: true });
     run(p);
     link(p, "call", span, callId);
   });

@@ -119,6 +119,8 @@ export interface ReceiptLogOptions {
   checkpointReuseMs?: number;
   /** Waits before each further try of a checkpoint signature for stamps already written. Default 150 ms, then 600 ms. */
   checkpointRetryMs?: number[];
+  /** No further checkpoint try starts once this long has passed (ms). Default 5,000. */
+  checkpointRetryForMs?: number;
   /**
    * Batched receipts (spec 10.4): stamps that arrive within windowMs (or until maxSize) share
    * one attester signature and one checkpoint. Needs attester.attestBatch. Unset = one each.
@@ -171,6 +173,8 @@ export type OnCommitted = (a: Attestation) => void;
 export interface AttestOptions { instant?: boolean; signatureChecked?: boolean; keyCheckedAt?: number; ext?: Record<string, ExtValue>; onCommitted?: OnCommitted }
 interface Ticket { wire: Uint8Array; at: number; checked: boolean; checkedAt?: number; ext?: Record<string, ExtValue>; onCommitted?: OnCommitted; resolve: (r: Receipt) => void; reject: (e: unknown) => void }
 const CHECKPOINT_RETRY_MS = [150, 600];
+/** No new try starts this long after the first (ms): the log takes no other stamp meanwhile. */
+const CHECKPOINT_RETRY_FOR_MS = 5_000;
 // A hook that throws must not undo the append: the tree in memory has already moved.
 const noteCommitted = (f: OnCommitted | undefined, a: Attestation) => { if (f) { try { f(a); } catch { /* callers record again once the log has answered */ } } };
 
@@ -440,9 +444,10 @@ export class ReceiptLog {
   /** checkpointAt for stamps already written: a signature that fails is tried again after each wait. */
   private async checkpointRetried(size: number, time: string): Promise<string> {
     const waits = this.o.checkpointRetryMs ?? CHECKPOINT_RETRY_MS;
+    const until = Date.now() + (this.o.checkpointRetryForMs ?? CHECKPOINT_RETRY_FOR_MS);
     for (let n = 0; ; n++) {
       try { return await this.checkpointAt(size, time); } catch (e) {
-        if (n >= waits.length) throw e;
+        if (n >= waits.length || Date.now() + waits[n] >= until) throw e;
         await new Promise((r) => setTimeout(r, waits[n]));
       }
     }

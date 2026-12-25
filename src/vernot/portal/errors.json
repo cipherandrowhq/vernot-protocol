@@ -19,6 +19,11 @@
   "title": "Terms not accepted",
   "next": "A person on the account must accept the DPA and SLA in the dashboard. Agents cannot accept terms."
  },
+ "invalid_reference": {
+  "status": 400,
+  "title": "Reference not valid",
+  "next": "Send 1 to 64 letters, numbers, spaces and . _ : / # -, or leave Vernot-Reference out. Nothing was stamped or billed."
+ },
  "invalid_idempotency_key": {
   "status": 400,
   "title": "Idempotency-Key not valid",
@@ -118,6 +123,11 @@
   "status": 403,
   "title": "Stamps paused on this account",
   "next": "Write to support@vernot.dev. Signing and verifying still work."
+ },
+ "agent_stopped": {
+  "status": 403,
+  "title": "This agent is stopped",
+  "next": "Someone on the account pressed Stop for this agent. An owner or admin presses Start on the Agents page. Nothing was stamped or billed."
  },
  "blind_required": {
   "status": 403,

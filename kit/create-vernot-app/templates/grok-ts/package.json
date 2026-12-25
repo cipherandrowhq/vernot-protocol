@@ -6,7 +6,7 @@
     "start": "tsx agent.ts"
   },
   "dependencies": {
-    "@vernotprotocol/sdk": "^0.7.0",
+    "@vernotprotocol/sdk": "^0.7.5",
     "openai": "^7.77.0"
   },
   "devDependencies": {

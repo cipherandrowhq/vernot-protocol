@@ -28,6 +28,7 @@ No arguments or results go on spans. Check a trail later with vernot.trail.verif
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import Any, Awaitable, Callable, Optional
 
 from agent_framework import FunctionInvocationContext, FunctionMiddleware, MiddlewareTermination
@@ -36,7 +37,7 @@ from .anthropic import TOOL_USE_ID_META_KEY, _check, _err, _stamp_attrs
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -85,6 +86,11 @@ class VernotFunctionMiddleware(FunctionMiddleware):
             return await asyncio.to_thread(fn, *args)  # a blocking stamp must not stall the event loop
         return fn(*args)
 
+    async def _call(self, *args: Any, **kw: Any) -> dict[str, Any]:
+        if self.trail.stamp_mode == "required":
+            return await self._record(partial(self.trail.call, **kw), *args)
+        return await self.trail.acall(*args, **kw)
+
     async def process(self, context: FunctionInvocationContext, call_next: Callable[[], Awaitable[None]]) -> None:
         api = _otel_trace() if self._api is _UNSET else self._api
         span = _active_span(api)
@@ -95,10 +101,10 @@ class VernotFunctionMiddleware(FunctionMiddleware):
         meta = {**self.meta, **trace_metadata(read_trace_context(api=api)),
                 **({TOOL_USE_ID_META_KEY: call_id} if call_id else {})}
         try:
-            rec = await self._record(self.trail.call, key, name, context.arguments, meta)
+            rec = await self._call(key, name, context.arguments, meta)
         except VernotError as e:
             self.blocked.append(f"{name}: {e}")
-            if isinstance(e, SpendLimitError):  # the model reads why, and the run goes on
+            if isinstance(e, ToolRefusedError):  # the model reads why, and the run goes on
                 context.result = str(e)
                 return
             context.result = BLOCKED_TEXT

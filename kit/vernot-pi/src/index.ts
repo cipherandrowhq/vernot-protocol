@@ -7,10 +7,9 @@ import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
-  Stamper, Trail, loadOrCreateIdentity, publicRecord, registerAgentKey, verifyTrail,
+  Stamper, Trail, TrailFile, loadOrCreateIdentity, publicRecord, registerAgentKey, verifyTrail,
   type StampMode, type VernotIdentity,
 } from "@vernotprotocol/sdk";
-import { TrailFile } from "./trailFile";
 
 /** The part of Pi's extension API this uses, so the package does not depend on a Pi version. */
 export interface PiLike {
@@ -60,7 +59,7 @@ export function vernotPi(opts: VernotPiOptions = {}): (pi: PiLike) => void {
       const file = new TrailFile();
       const trail = new Trail({ identity, peers: [publicRecord(identity)] }, {
         ...(stamper ? { stamper } : {}), stamp,
-        onRecord: file.add,
+        onSigned: file.signed, onRecord: file.add,
       });
       file.path = join(dir, `${trail.trailId}.jsonl`);
       return { trail, file, identity };

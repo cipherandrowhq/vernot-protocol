@@ -52,7 +52,7 @@ def _wrap(run: Any, name: str, trail: Trail, is_async: bool) -> Any:
     @functools.wraps(run)
     async def asyn(*a: Any, **kw: Any) -> Any:
         key = object()
-        trail.call(key, name, args_of(a, kw))
+        await trail.acall(key, name, args_of(a, kw))
         try:
             out = await run(*a, **kw)
         except BaseException as e:

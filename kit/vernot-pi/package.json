@@ -28,7 +28,7 @@
     "build": "node ../build-kit.mjs .",
     "prepack": "node ../build-kit.mjs ."
   },
-  "dependencies": { "@vernotprotocol/sdk": "^0.7.2" },
+  "dependencies": { "@vernotprotocol/sdk": "^0.7.5" },
   "devDependencies": { "vitest": "5.1.2" },
   "publishConfig": { "access": "public" }
 }

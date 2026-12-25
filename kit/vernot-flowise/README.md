@@ -27,7 +27,7 @@ that folder, so copy again after one. Flowise Cloud does not take custom nodes.
 
 The agent key is made on first use at `~/.flowise/vernot-agent.json`, and Signed Tools writes one file of signed records
 per run to `~/.flowise/vernot-trails`. Set `FLOWISE_VERNOT_DIR`, or the credential's **Agent Key File**, to move them,
-and keep both on a volume that lasts. Check a file with `verifyTrail(parseTrail(text), [publicKey])` from
+and keep both on a volume that lasts. Check a file with `verifyTrail(loadTrail(path), [publicKey])` from
 `@vernotprotocol/sdk`. VERNOT Cloud gets a digest and a signature per record, never your arguments or results.
 
 ## Good to know

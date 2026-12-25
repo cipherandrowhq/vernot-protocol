@@ -42,7 +42,7 @@ import { createIdentity } from "@vernotprotocol/sdk";   // or loadOrCreateIdenti
 import { VernotLine, cloudStamper, isRelaySetup, type VernotCall } from "@vernotprotocol/twilio";
 
 const agent = await createIdentity(), approver = await createIdentity();
-const { stamper } = await cloudStamper(agent, "my-voice-agent");   // VERNOT_API_KEY; none = signed, not stamped
+const { stamper } = await cloudStamper(agent, `my-voice-agent-${agent.keyId.slice(0, 8)}`);   // VERNOT_API_KEY; none = signed, not stamped
 const line = new VernotLine({ agent, approver, stamper });
 
 // In your ConversationRelay WebSocket handler:

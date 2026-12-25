@@ -68,10 +68,11 @@ describe("the Activepieces piece", () => {
     const rep = await verifyTrail(JSON.parse(err.slice(err.indexOf("["))), peers);
     expect([rep.ok, rep.unansweredCalls.length, err.startsWith("stamp_failed")]).toEqual([true, 0, true]);
   });
-  it("hands out no lone result when the call itself cannot be signed", async () => {
-    const err = await run({ ...refund, toolArguments: { order: 2 ** 60 } }).then(() => "", (e: Error) => e.message);
-    expect(err).toContain("2^53");
-    expect(err).not.toContain("records so far");
+  it("signs an argument with no exact JSON form as its text and keeps both records", async () => {
+    const out = await run({ ...refund, toolArguments: { order: 2 ** 60 } });
+    expect(out.verified).toBe(true);
+    expect(out.records.map((r: { kind: string }) => r.kind)).toEqual(["tool_call", "tool_result"]);
+    expect(Buffer.from(out.records[0].envelope.wire, "base64url").toString("latin1")).toContain('"order":"1152921504606847000"');
   });
   it("carries on without a stamp when VERNOT Cloud is down and stamping is optional", async () => {
     vi.stubGlobal("fetch", async () => { throw new Error("offline"); });

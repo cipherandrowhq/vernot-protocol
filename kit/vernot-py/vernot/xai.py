@@ -31,7 +31,7 @@ import itertools
 import json
 from typing import Any, Callable, Optional, Union
 
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .trail import Trail
 
 __all__ = ["XAI_BASE_URL", "GROK_CALL_ID_META_KEY", "with_vernot_grok", "grok_tool_calls", "run_grok_tool_calls",
@@ -181,7 +181,7 @@ def _wrap_create(trail: Trail, orig: Callable[..., Any], build: Callable[[dict],
         @functools.wraps(orig)
         async def acreate(*args: Any, **kwargs: Any) -> Any:
             model, request, key = request_of(kwargs)
-            trail.call(key, f"llm:{model}", request)
+            await trail.acall(key, f"llm:{model}", request)
             try:
                 res = await orig(*args, **kwargs)
             except BaseException as e:
@@ -271,8 +271,28 @@ def _prepare(trail: Trail, calls: list[dict[str, str]]) -> list[tuple[Any, Union
         try:
             trail.call(c["id"], c["name"], args, {GROK_CALL_ID_META_KEY: c["id"]})
             out.append((args, bad))
-        except SpendLimitError as e:
+        except ToolRefusedError as e:
             out.append((args, str(e)))
+    return out
+
+
+async def _aprepare(trail: Trail, calls: list[dict[str, str]]) -> list[tuple[Any, Union[bool, str]]]:
+    """_prepare for async code. Every call is signed first, then each waits to hear whether the agent was stopped."""
+    out: list[tuple[Any, Union[bool, str]]] = []
+    signed: dict[int, dict[str, Any]] = {}
+    for i, c in enumerate(calls):
+        args, bad = _parse(c["arguments"])
+        try:
+            signed[i] = trail.call(c["id"], c["name"], args, {GROK_CALL_ID_META_KEY: c["id"]}, _later=True)
+            out.append((args, bad))
+        except ToolRefusedError as e:
+            out.append((args, str(e)))
+    for i, rec in signed.items():
+        c = calls[i]
+        try:
+            await trail._allowed(c["id"], c["name"], rec, {GROK_CALL_ID_META_KEY: c["id"]})
+        except ToolRefusedError as e:
+            out[i] = (out[i][0], str(e))
     return out
 
 
@@ -352,7 +372,7 @@ async def arun_grok_tool_calls(trail: Trail, src: Any, handlers: dict[str, Calla
                                before_call: Optional[BeforeCall] = None) -> list[dict[str, Any]]:
     """run_grok_tool_calls for async code: handlers (and before_call) may be async."""
     calls, shape = grok_tool_calls(src)
-    parsed = _prepare(trail, calls)
+    parsed = await _aprepare(trail, calls)
     outs = [await _arun_one(trail, c, a, bad, handlers, before_call) for c, (a, bad) in zip(calls, parsed)]
     return [_answer(shape, c, o) for c, o in zip(calls, outs)]
 
@@ -403,7 +423,7 @@ class VernotGrokVoice:
             ended = asyncio.get_running_loop().create_future()
             self._running.add(ended)
             try:
-                (args, bad), = _prepare(self.trail, [c])
+                (args, bad), = await _aprepare(self.trail, [c])
                 return self._reply(c, await _arun_one(self.trail, c, args, bad, self._h, self._before))
             finally:
                 self._running.discard(ended)

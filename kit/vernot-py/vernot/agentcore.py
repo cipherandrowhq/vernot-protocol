@@ -36,7 +36,7 @@ from bedrock_agentcore.runtime.context import BedrockAgentCoreContext
 
 from .sdk import Vernot
 from .stamp import Stamper
-from .trail import StampMode, Trail
+from .trail import StampMode, Trail, trail_saved
 
 if TYPE_CHECKING:
     from .strands import VernotStrandsHooks
@@ -74,7 +74,7 @@ class VernotAgentCoreTrails:
 
     def _new(self, path: Optional[str]) -> Trail:
         kw: dict[str, Any] = {"stamper": self.stamper, "stamp": self.stamp, "redactable": self.redactable}
-        if path and os.path.exists(path) and os.path.getsize(path) > 0:
+        if path and trail_saved(path):
             return Trail.resume(self.v, path, **kw)
         return Trail(self.v, path=path, **kw)
 

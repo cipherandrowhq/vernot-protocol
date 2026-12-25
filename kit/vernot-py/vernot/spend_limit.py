@@ -34,7 +34,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional, TypeVar, Union
 
-from .message import VernotError, iso_ms
+from .message import iso_ms
+from .tool_refused import ToolRefusedError
 
 __all__ = ["SpendLimit", "SpendLimitError"]
 
@@ -48,17 +49,12 @@ _MONEY = ("amount", "price", "total", "cost")
 _MAX = 1e9
 
 
-class SpendLimitError(VernotError):
+class SpendLimitError(ToolRefusedError):
     """A call the limit refused. `reason`: over_call, over_day, over_month, amount_unreadable or state_unreadable."""
 
     def __init__(self, reason: str, tool: str, detail: str):
-        super().__init__("spend_limit", f"{detail} The call did not run.")
+        super().__init__("spend_limit", detail)
         self.reason, self.tool = reason, tool
-
-
-def refusal_text(e: BaseException, otherwise: str) -> str:
-    """What to tell the model: the limit's own words, or `otherwise` when the call was stopped for another reason."""
-    return str(e) if isinstance(e, SpendLimitError) else otherwise
 
 
 def _micros(x: float) -> int:
@@ -223,7 +219,7 @@ class SpendLimit:
             return SpendLimitError("state_unreadable", tool, f"The running total in {place} cannot be used ({why}). "
                                                              "Fix that file, or delete it to start from 0.")
         try:
-            text = self._mem.get(self._file(at), "") if self._mem is not None else self._path(at).read_bytes().decode("utf-8")
+            text = self._mem.get(self._file(at), "") if self._mem is not None else self._path(at).read_bytes().decode("utf-8", "replace")
         except FileNotFoundError:
             text = ""
         except (OSError, ValueError) as e:
@@ -238,6 +234,8 @@ class SpendLimit:
             try:
                 entry = json.loads(line)
             except ValueError:
+                if line.startswith("{") and not line.rstrip().endswith("}"):
+                    continue  # cut short while it was written: that call was refused, so it spent nothing
                 raise bad("a line is damaged") from None
             if isinstance(_own(entry, "undo"), str):
                 undone.add(entry["undo"])
@@ -263,9 +261,16 @@ class SpendLimit:
         p = self._path(at)
         try:
             p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
+            fd = os.open(p, os.O_RDWR | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
             try:
-                os.write(fd, text.encode("utf-8", "backslashreplace"))
+                size = os.lseek(fd, 0, os.SEEK_END)
+                if size:
+                    os.lseek(fd, size - 1, os.SEEK_SET)
+                    if os.read(fd, 1) != b"\n":  # a line cut short stands there: do not join it
+                        text = "\n" + text
+                left = memoryview(text.encode("utf-8", "backslashreplace"))
+                while left:
+                    left = left[os.write(fd, left):]
             finally:
                 os.close(fd)
         except OSError as e:

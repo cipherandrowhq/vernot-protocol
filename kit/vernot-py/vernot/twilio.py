@@ -52,6 +52,7 @@ from typing import Any, Callable, Optional
 from .approval import sign_approval
 from .sdk import Identity, Vernot, public_record
 from .stamp import Stamper, register_agent_key
+from .tool_refused import ToolRefusedError
 from .trail import Trail, TrailReport, redact_trail, verify_trail
 from .twilio_stamp import CallRecord, CallRecorder, stamp_recording
 from .twilio_signature import TwilioSignatureError, twilio_signature, verify_twilio_signature
@@ -319,9 +320,13 @@ class VernotCall:
         The wrapper is async when `fn` is."""
         if inspect.iscoroutinefunction(fn):
             async def awrapped(params: Any = None) -> Outcome:
-                key = self._begin(name, params)
+                key = self._begin(name, params, later=True)
                 if isinstance(key, Outcome):
                     return key
+                try:
+                    await self.trail._allowed(key, name, {})
+                except ToolRefusedError as e:
+                    return Outcome("error", error=str(e))
                 if approval:
                     return self._hold(key, name, params, fn)
                 return await self._afinish(key, fn(params))
@@ -336,10 +341,13 @@ class VernotCall:
             return self._finish(key, lambda: fn(params))
         return wrapped
 
-    def _begin(self, name: str, params: Any) -> Any:
+    def _begin(self, name: str, params: Any, later: bool = False) -> Any:
         self._n += 1
         key = f"{name}#{self._n}"
-        rec = self.trail.call(key, name, params)
+        try:
+            rec = self.trail.call(key, name, params, _later=later)
+        except ToolRefusedError as e:
+            return Outcome("error", error=str(e))
         self._rec_wire, self._rec_key = rec["wire_sha256"], key
         return key
 
@@ -389,6 +397,10 @@ class VernotCall:
         p = self._decide(answer)
         if isinstance(p, Outcome):
             return p
+        try:
+            self.trail._still_allowed(p.key, p.name, {})
+        except ToolRefusedError as e:  # stopped while the caller was asked
+            return Outcome("error", error=str(e))
         return self._finish(p.key, p.run)
 
     async def confirm_async(self, answer: Any = None) -> Outcome:
@@ -396,6 +408,10 @@ class VernotCall:
         p = self._decide(answer)
         if isinstance(p, Outcome):
             return p
+        try:
+            await self.trail._allowed(p.key, p.name, {})
+        except ToolRefusedError as e:
+            return Outcome("error", error=str(e))
         try:
             r = p.run()
             if inspect.isawaitable(r):

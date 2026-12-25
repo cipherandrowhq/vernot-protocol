@@ -57,7 +57,7 @@ class VernotTool(AsyncBaseTool):
 
     async def acall(self, *args: Any, **kwargs: Any) -> ToolOutput:
         key = object()
-        self.trail.call(key, self.metadata.get_name(), _call_args(args, kwargs))
+        await self.trail.acall(key, self.metadata.get_name(), _call_args(args, kwargs))
         try:
             out = await self.inner.acall(*args, **kwargs)
         except Exception as e:

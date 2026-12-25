@@ -26,6 +26,7 @@ import json
 from typing import Any, AsyncIterable, AsyncIterator, Callable, Iterable, Iterator, Mapping
 
 from .message import VernotError
+from .tool_refused import refusal_text
 from .trail import Trail, _signable, error_text, safe_text
 
 __all__ = ["VernotLetta"]
@@ -108,11 +109,11 @@ class VernotLetta:
             self._said.add(mid)
             self.trail.output(text)
 
-    def _call(self, cid: str, name: str, args: Any) -> None:
+    def _call(self, cid: str, name: str, args: Any, observed: bool = True) -> None:
         if cid not in self._called:
             self._called.add(cid)
             try:
-                self.trail.call(cid, name, _signable(args))
+                self.trail.call(cid, name, _signable(args), observed=observed)
             except VernotError as e:
                 self._refused[cid] = e
                 raise
@@ -156,11 +157,12 @@ class VernotLetta:
     def _run(self, c: Any, functions: Mapping[str, Callable[..., Any]]) -> None:
         cid, args = c.tool_call_id, _args(c.arguments)
         try:
-            self._call(cid, c.name, args)
+            self._call(cid, c.name, args, observed=False)
         except VernotError:
             pass
         if cid in self._refused:
-            self._ran[cid] = f"not run: VERNOT could not stamp this call ({self._refused[cid]})", "error"
+            e = self._refused[cid]
+            self._ran[cid] = refusal_text(e, f"not run: VERNOT could not stamp this call ({e})"), "error"
             return
         try:
             if c.name not in functions:

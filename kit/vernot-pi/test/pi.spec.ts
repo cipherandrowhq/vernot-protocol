@@ -3,9 +3,8 @@ import { appendFileSync, mkdtempSync, readFileSync, readdirSync, renameSync, sta
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { createIdentity, parseTrail, publicRecord, verifyTrail } from "@vernotprotocol/sdk";
+import { TrailFile, createIdentity, parseTrail, publicRecord, verifyTrail } from "@vernotprotocol/sdk";
 import { vernotPi, type VernotPiOptions } from "../src/index";
-import { TrailFile } from "../src/trailFile";
 
 const identity = await createIdentity();
 const peers = [publicRecord(identity)];

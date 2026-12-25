@@ -25,6 +25,7 @@ No tool arguments or results go on spans. Check a trail later with vernot.trail.
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 import inspect
 from typing import Any, Optional
 
@@ -37,7 +38,7 @@ from .anthropic import TOOL_USE_ID_META_KEY, _check, _link, _set
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
-from .spend_limit import refusal_text
+from .tool_refused import refusal_text
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -100,6 +101,11 @@ class VernotStrandsHooks(HookProvider):
             return await asyncio.to_thread(fn, *args)  # a blocking stamp must not stall other tools
         return fn(*args)
 
+    async def _call(self, *args: Any, **kw: Any) -> dict[str, Any]:
+        if self.trail.stamp_mode == "required":
+            return await self._record(partial(self.trail.call, **kw), *args)
+        return await self.trail.acall(*args, **kw)
+
 
 class _SignedTool(AgentTool):
     """The selected tool, signing its call and result inside the execute_tool span."""
@@ -136,7 +142,7 @@ class _SignedTool(AgentTool):
         meta = {**h.meta, **trace_metadata(read_trace_context(api=api)),
                 **({TOOL_USE_ID_META_KEY: use_id} if use_id else {})}
         try:
-            rec = await h._record(trail.call, key, tool_use.get("name", self.tool_name), tool_use.get("input") or {}, meta)
+            rec = await h._call(key, tool_use.get("name", self.tool_name), tool_use.get("input") or {}, meta)
         except VernotError as e:
             h.blocked.append(f"{tool_use.get('name')}: {e}")
             _set(span, {"vernot.trail_id": trail.trail_id, "vernot.stamp_status": "failed"})

@@ -182,7 +182,7 @@ def test_required_stamp_failure_stops_the_tool():
 async def test_async_client_runs_sync_and_async_tools_under_the_current_span():
     RAN.clear()
     requests, cloud = [], Cloud(delay=0.05)  # best effort: receipts land after the tool span ends
-    trail = Trail(Vernot(ME, PEERS), stamper=stamper(cloud))
+    trail = Trail(Vernot(ME, PEERS), stamper=stamper(cloud), stop_check=False)  # so the receipt lands after the tool span
 
     async def get_time(zone: str) -> str:
         """Local time in a zone."""

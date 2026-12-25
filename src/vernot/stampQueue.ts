@@ -39,6 +39,8 @@ export interface QueuedStamp {
   lastError: string;
   /** Your own reference for the receipt, such as an order number. */
   reference?: string;
+  /** The agent's signed line for the receipt (receipts/summaryLine.ts). */
+  summary?: string;
 }
 
 /** Per stamp options. */
@@ -50,6 +52,8 @@ export interface StampOptions {
    * numbers, spaces and . _ : / # -. Kept beside the receipt, never in it. Do not send names or other personal data.
    */
   reference?: string;
+  /** A signed line for the receipt, made by Trail from its `summary` option. */
+  summary?: string;
 }
 
 /** Where the queue lives. Default in memory; give a durable one so a restart keeps pending stamps. */
@@ -68,10 +72,13 @@ export type StampOutcome =
 /** Result of stampMany: every message is stamped (one stamp each), or none is, except after an outage part way. */
 export type StampManyOutcome =
   | { status: "stamped"; receipts: Array<{ receipt: unknown; duplicate?: true }>; stampsThisMonth?: number }
-  /** Nothing was logged or counted. `failures` names the messages the service refused. */
-  | { status: "rejected"; reason: string; httpStatus: number; failures: Array<{ index: number; code: string }> }
-  /** Not enough of this month's stamps left for all the new messages: nothing was logged or counted. */
-  | { status: "cap_reached"; message?: string }
+  /**
+   * Nothing was logged or counted. `failures` names the messages the service refused. With more than 100 messages this
+   * speaks of the request that was refused: `stamped` then holds the receipts of the requests before it.
+   */
+  | { status: "rejected"; reason: string; httpStatus: number; failures: Array<{ index: number; code: string }>; stamped?: Array<{ index: number; receipt: unknown }> }
+  /** Not enough of this month's stamps left for all the new messages: nothing was logged or counted. `stamped` as above. */
+  | { status: "cap_reached"; message?: string; stamped?: Array<{ index: number; receipt: unknown }> }
   /** The service failed. `stamped` holds the messages already logged (counted); send the same messages again, they come back as duplicates, unbilled. */
   | { status: "unavailable"; reason: string; stamped: Array<{ index: number; receipt: unknown }> };
 
@@ -167,6 +174,8 @@ type Sent =
 
 /** "http 429: Over 600 requests a minute for this API key. Retry in 12 s." The server's words for a rate limit, when it sent any. */
 const retryReason = (status: number, body: Record<string, unknown> | null) => `http ${status}${status === 429 && typeof body?.message === "string" && body.message ? `: ${body.message}` : ""}`;
+/** Answers worth sending again: a request that timed out (408) or came too early (425), a rate limit, a server error. */
+const retried = (status: number) => status === 408 || status === 425 || status === 429 || status >= 500;
 /** One answer from the API; body is null when it was not JSON. */
 type Answer = { status: number; ok: boolean; body: Record<string, unknown> | null };
 
@@ -191,6 +200,8 @@ export class Stamper {
   private storeLock: Promise<unknown> = Promise.resolve();
   /** submit() calls waiting for their stamp's next attempt, by stamp id. */
   private readonly waiting = new Map<string, Array<(o: StampOutcome) => void>>();
+  /** What each of them sent, with its reference. */
+  private readonly wires = new Map<string, { wire: Uint8Array; reference?: string }>();
 
   constructor(cfg: StamperConfig) {
     this.cfg = { baseDelayMs: 2_000, maxDelayMs: 300_000, timeoutMs: 10_000, maxQueue: 10_000, ...cfg };
@@ -212,14 +223,14 @@ export class Stamper {
   async stamp(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: StampOptions = {}): Promise<StampOutcome> {
     const reference = checkedReference(opts.reference);
     const wire = this.bytesToSend(signed, opts), id = await wireId(wire);
-    if (this.background) return this.queue(id, wire, reference);
-    const r = await this.send(wire, reference);
+    if (this.background) return this.queue(id, wire, reference, undefined, opts.summary);
+    const r = await this.send(wire, reference, opts.summary);
     if (r.kind === "ok") { this.counts.stamped++; return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth }; }
     if (r.kind === "refused" && !(r.key && this.keyWorked)) { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
     if (r.kind === "cap") { this.drop(id, "monthly_cap_reached"); return { status: "cap_reached", message: r.message }; }
     if (r.kind === "refused") this.tellKeyRefused(r.reason);
     const wait = this.delay(1);
-    const out = await this.enqueue(id, wire, r.reason, wait, reference);
+    const out = await this.enqueue(id, wire, r.reason, wait, reference, undefined, opts.summary);
     if (out.status === "queue_full") this.drop(id, "queue_full");
     else this.kick(wait);
     return out;
@@ -241,8 +252,9 @@ export class Stamper {
     let settled: Promise<StampOutcome> | undefined;
     // Registered under the queue's lock, so the run that sends this stamp always finds the waiter.
     const queued = await this.queue(id, wire, reference, () => {
+      this.wires.set(id, { wire, reference: reference ?? this.wires.get(id)?.reference });
       settled = new Promise((resolve) => { this.waiting.set(id, [...(this.waiting.get(id) ?? []), resolve]); });
-    });
+    }, opts.summary);
     // Not queued, or the service did not answer last time: do not make the caller wait out another timeout.
     if (!settled) return queued;
     if (down) this.settle(id, queued);
@@ -252,6 +264,7 @@ export class Stamper {
   private settle(id: string, outcome: StampOutcome): void {
     const fns = this.waiting.get(id) ?? [];
     this.waiting.delete(id);
+    this.wires.delete(id);
     for (const fn of fns) fn(outcome);
   }
 
@@ -277,7 +290,7 @@ export class Stamper {
     let left = await this.flush({ force: true });
     while (left > 0 && this.now() < end) {
       await new Promise((r) => setTimeout(r, Math.min(this.cfg.baseDelayMs, Math.max(0, end - this.now()))));
-      left = await this.flush({ force: true });
+      left = await this.flushOnce(true, true); // one message that always fails cannot hold back the rest
     }
     this.settleAll("stamper_closed");
     return left;
@@ -300,15 +313,15 @@ export class Stamper {
   }
 
   /** Background mode: queues and wakes the sender. */
-  private async queue(id: string, wire: Uint8Array, reference?: string, onQueued?: () => void): Promise<StampOutcome> {
+  private async queue(id: string, wire: Uint8Array, reference?: string, onQueued?: () => void, summary?: string): Promise<StampOutcome> {
     if (this.closed) { this.drop(id, "stamper_closed"); return { status: "queue_full", id }; }
-    const out = await this.enqueue(id, wire, "queued", 0, reference, onQueued);
+    const out = await this.enqueue(id, wire, "queued", 0, reference, onQueued, summary);
     if (out.status === "queue_full") this.drop(id, "queue_full");
     else this.kick(this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0, !this.lastRunDown || this.waiting.size > 0);
     return out;
   }
 
-  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number, reference?: string, onQueued?: () => void): Promise<StampOutcome> {
+  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number, reference?: string, onQueued?: () => void, summary?: string): Promise<StampOutcome> {
     return this.withStore(async () => {
       const items = await this.store.load();
       const queued = items.find((x) => x.id === id);
@@ -319,7 +332,7 @@ export class Stamper {
       }
       if (items.length >= this.cfg.maxQueue) return { status: "queue_full", id };
       const t = this.now();
-      items.push({ id, wire: b64(wire), queuedAt: t, attempts: wait === 0 ? 0 : 1, nextAttemptAt: t + wait, lastError: reason, ...(reference ? { reference } : {}) });
+      items.push({ id, wire: b64(wire), queuedAt: t, attempts: wait === 0 ? 0 : 1, nextAttemptAt: t + wait, lastError: reason, ...(reference ? { reference } : {}), ...(summary ? { summary } : {}) });
       await this.store.save(items);
       onQueued?.();
       return { status: "pending", id, reason };
@@ -357,10 +370,10 @@ export class Stamper {
       this.wake = null;
       void this.flush().then(async () => {
         const items = await this.store.load();
-        const next = items.reduce((m, x) => Math.min(m, x.nextAttemptAt), Infinity);
+        const next = items.reduce((m, x) => Math.min(m, this.waitFor(x)), Infinity);
         // When the service was unreachable, wait before trying the stamps that run skipped.
         const floor = this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0;
-        if (Number.isFinite(next)) this.kick(Math.max(floor, next - this.now()), this.waiting.size > 0 || (!this.lastRunDown && items.some((x) => x.attempts === 0)));
+        if (Number.isFinite(next)) this.kick(Math.max(floor, next), this.waiting.size > 0 || (!this.lastRunDown && items.some((x) => x.attempts === 0)));
       }).catch(() => this.kick(this.cfg.maxDelayMs)); // the store failed: try again later
     }, ms);
     if (!hold) (this.wake as { unref?: () => void }).unref?.();
@@ -371,7 +384,7 @@ export class Stamper {
    * or the wires from `streamStampWires`. Each new message is one stamp. The whole request is checked
    * first: one bad wire or too little cap left refuses all of it. Not queued: on `unavailable`, send
    * the same wires again. More than 100 wires go as several requests in order, stopping at the first
-   * one that is not `stamped` (earlier requests stay stamped; their receipts are in `receipts`).
+   * one that is not `stamped` (earlier requests stay stamped; their receipts are in `stamped`).
    * `references` gives each wire its own reference, in the same order (see StampOptions.reference).
    */
   async stampMany(wires: Uint8Array[], opts: { references?: Array<string | null | undefined> } = {}): Promise<StampManyOutcome> {
@@ -382,7 +395,11 @@ export class Stamper {
     let stampsThisMonth: number | undefined;
     for (let i = 0; i < wires.length; i += STAMP_MANY_MAX) {
       const r = await this.sendMany(wires.slice(i, i + STAMP_MANY_MAX), i, refs?.slice(i, i + STAMP_MANY_MAX));
-      if (r.status !== "stamped") return r.status === "unavailable" ? { ...r, stamped: [...receipts.map((x, k) => ({ index: k, receipt: x.receipt })), ...r.stamped] } : r;
+      if (r.status !== "stamped") {
+        // What the requests before this one logged is counted: hand over its receipts.
+        const stamped = [...receipts.map((x, k) => ({ index: k, receipt: x.receipt })), ...(r.status === "unavailable" ? r.stamped : [])];
+        return stamped.length ? { ...r, stamped } : r;
+      }
       receipts.push(...r.receipts);
       stampsThisMonth = r.stampsThisMonth;
     }
@@ -403,7 +420,7 @@ export class Stamper {
     const body = res.body;
     if (res.ok && body?.stamped === true) return { status: "stamped", receipts: body.receipts as never, stampsThisMonth: body.stamps_this_month as number | undefined };
     if (res.status === 402) return { status: "cap_reached", message: body?.message as string | undefined };
-    if (res.status === 429 || res.status >= 500) {
+    if (retried(res.status)) {
       const items = ((body?.stamped_items ?? []) as Array<{ index: number; receipt: unknown }>).map((x) => ({ index: x.index + offset, receipt: x.receipt }));
       return { status: "unavailable", reason: retryReason(res.status, body), stamped: items };
     }
@@ -419,7 +436,11 @@ export class Stamper {
 
   /** Retries every due stamp once. Returns how many are still pending. Concurrent calls share one run. */
   flush(opts: { force?: boolean } = {}): Promise<number> {
-    this.flushing ??= this.runFlush(opts.force === true)
+    return this.flushOnce(opts.force === true);
+  }
+
+  private flushOnce(force: boolean, leastTriedFirst = false): Promise<number> {
+    this.flushing ??= this.runFlush(force, leastTriedFirst)
       .catch((e) => { this.settleAll(`flush failed: ${(e as Error).message}`); throw e; })
       .finally(() => { this.flushing = null; });
     return this.flushing;
@@ -437,35 +458,44 @@ export class Stamper {
     this.timer = null;
   }
 
-  private async runFlush(force: boolean): Promise<number> {
+  /** Milliseconds until this stamp is due. A wait longer than any we set means the clock was put back: due now. */
+  private waitFor(it: QueuedStamp): number {
+    const wait = it.nextAttemptAt - this.now();
+    return wait > Math.max(this.cfg.maxDelayMs, this.cfg.baseDelayMs) ? 0 : wait;
+  }
+
+  private async runFlush(force: boolean, leastTriedFirst: boolean): Promise<number> {
     const items = await this.pending();
-    const keep: QueuedStamp[] = [], sent: QueuedStamp[] = [];
+    if (leastTriedFirst) items.sort((a, b) => a.attempts - b.attempts);
+    /** Sent without an answer, with their next attempt; answered for good; and those whose receipt arrived. */
+    const tried = new Map<string, QueuedStamp>(), done = new Set<string>(), sent = new Map<string, QueuedStamp>();
     let down = false;
     for (const it of items) {
       // After one unreachable answer in this run, push the rest back without calling again.
-      if (down || (!force && it.nextAttemptAt > this.now())) {
-        keep.push(it);
+      if (down || (!force && this.waitFor(it) > 0)) {
         this.settle(it.id, { status: "pending", id: it.id, reason: it.lastError });
         continue;
       }
-      const r = await this.send(unb64(it.wire), it.reference);
+      const r = await this.send(unb64(it.wire), it.reference, it.summary);
       const again = (lastError: string) => {
         const attempts = it.attempts + 1;
-        keep.push({ ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
+        tried.set(it.id, { ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
       };
       if (r.kind === "ok") {
         this.settle(it.id, { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth });
-        if (this.landed.delete(it.id)) continue;
+        if (this.landed.delete(it.id)) { done.add(it.id); continue; }
         // The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
         try { this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
         this.counts.stamped++;
-        sent.push(it);
+        sent.set(it.id, it);
+        done.add(it.id);
         continue;
       }
       // Kept: the key worked before, or this stamp was already waiting out an earlier failure.
       const keep401 = r.kind === "refused" && r.key === true && (this.keyWorked || it.attempts > 0);
       if (keep401) this.tellKeyRefused(r.reason);
       if ((r.kind === "refused" && !keep401) || r.kind === "cap") {
+        done.add(it.id);
         if (this.landed.delete(it.id)) continue;
         this.settle(it.id, r.kind === "cap" ? { status: "cap_reached", message: r.message }
           : { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) });
@@ -479,21 +509,33 @@ export class Stamper {
       this.settleAll(r.reason);
     }
     this.lastRunDown = down;
-    // Stamps queued while this run was sending are kept too.
-    return this.withStore(async () => {
-      const now = await this.store.load();
-      const seen = new Set(items.map((x) => x.id));
-      const added = now.filter((x) => !seen.has(x.id));
-      // A reference given while its message was on its way: kept, and sent again when the message already landed.
-      const late = new Map(now.filter((x) => x.reference).map((x) => [x.id, x.reference!]));
-      for (const x of keep) if (!x.reference && late.has(x.id)) x.reference = late.get(x.id);
-      for (const x of sent) if (!x.reference && late.has(x.id)) { added.push({ ...x, reference: late.get(x.id), attempts: 0, nextAttemptAt: this.now() }); this.landed.add(x.id); }
-      await this.store.save([...keep, ...added]);
-      // The same bytes submitted again while this run was finishing them: they are in the log already.
-      const left = new Set([...keep, ...added].map((x) => x.id));
-      for (const id of [...this.waiting.keys()]) if (!left.has(id)) this.settle(id, { status: "pending", id, reason: "already_sent" });
-      return keep.length + added.length;
+    // Only this run's own results change: stamps queued meanwhile stay, and those another process finished stay gone.
+    const again = new Map<string, { wire: Uint8Array; reference?: string }>();
+    const kept = await this.withStore(async () => {
+      const left: QueuedStamp[] = [];
+      for (const x of await this.store.load()) {
+        const next = tried.get(x.id), ok = sent.get(x.id);
+        if (next) left.push(x.reference ? { ...next, reference: x.reference } : next);
+        else if (!done.has(x.id)) left.push(x);
+        // A reference given while its message was on its way: sent again to add it.
+        else if (x.reference && ok && !ok.reference) { left.push({ ...x, attempts: 0, nextAttemptAt: this.now() }); this.landed.add(x.id); }
+      }
+      await this.store.save(left);
+      const ids = new Set(left.map((x) => x.id));
+      for (const [id, w] of this.wires) if (!ids.has(id)) again.set(id, w);
+      return left.length;
     });
+    // Another process sent them, or they came in while this run was finishing them. They are in the log already, so
+    // sending them again only fetches the receipt, unbilled. A refused one is refused again, which says why.
+    for (const [id, w] of again) {
+      const r = down ? null : await this.send(w.wire, w.reference);
+      if (r?.kind === "retry") down = true;
+      this.settle(id, r?.kind === "ok" ? { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth }
+        : r?.kind === "cap" ? { status: "cap_reached", message: r.message }
+        : r?.kind === "refused" && !r.key ? { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }
+        : { status: "pending", id, reason: "already_sent" });
+    }
+    return kept;
   }
 
   /** Full jitter: a random delay up to base * 2^(attempt-1), capped. */
@@ -548,21 +590,21 @@ export class Stamper {
     throw firstFail?.err ?? new Error("no address");
   }
 
-  private async send(wire: Uint8Array, reference?: string): Promise<Sent> {
-    const r = await this.sendOnce(wire, reference);
+  private async send(wire: Uint8Array, reference?: string, summary?: string): Promise<Sent> {
+    const r = await this.sendOnce(wire, reference, summary);
     // Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
     if (r.kind === "ok" || r.kind === "cap" || (r.kind === "refused" && r.httpStatus === 422)) { this.keyWorked = true; this.keyRefusalTold = false; }
     return r;
   }
 
-  private async sendOnce(wire: Uint8Array, reference?: string): Promise<Sent> {
+  private async sendOnce(wire: Uint8Array, reference?: string, summary?: string): Promise<Sent> {
     const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey);
     let res: Answer;
     try {
       res = await this.fetchApi("/v1/stamp", {
         method: "POST",
         // Same key on every retry of this message, so a re-signed or retried stamp is billed once.
-        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}), ...(reference ? { "Vernot-Reference": reference } : {}) },
+        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}), ...(reference ? { "Vernot-Reference": reference } : {}), ...(summary ? { "Vernot-Summary": summary } : {}) },
         body: wire,
       }, this.cfg.timeoutMs);
     } catch (e) {
@@ -573,7 +615,7 @@ export class Stamper {
       return { kind: "ok", receipt: body.receipt, stampsThisMonth: body.stamps_this_month as number | undefined };
     }
     if (res.status === 402) return { kind: "cap", message: body?.message as string | undefined };
-    if (res.status === 429 || res.status >= 500) return { kind: "retry", reason: retryReason(res.status, body) };
+    if (retried(res.status)) return { kind: "retry", reason: retryReason(res.status, body) };
     // A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.
     if (res.ok && body === null) return { kind: "retry", reason: `http ${res.status}, unreadable answer` };
     const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}`) as string;

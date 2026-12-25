@@ -23,7 +23,7 @@ from crewai.hooks import (register_after_tool_call_hook, register_before_tool_ca
 
 from .message import VernotError
 from .sdk import Vernot
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -63,7 +63,7 @@ class VernotCrewHooks:
         except VernotError as e:
             # required stamping failed: block the tool; CrewAI still calls the after hook
             self.blocked.append(f"{ctx.tool_name}: {e}")
-            if isinstance(e, SpendLimitError):
+            if isinstance(e, ToolRefusedError):
                 self._refusals[key] = str(e)
             self._remember(ctx, key)
             return False

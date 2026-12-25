@@ -3,8 +3,7 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { Trail, publicRecord } from "@vernotprotocol/sdk";
-import { TrailFile } from "../../vernot-pi/src/trailFile";
+import { Trail, TrailFile, publicRecord } from "@vernotprotocol/sdk";
 import { signTool } from "./signTool";
 import { credentialInput, signer, type NodeData } from "./common";
 
@@ -36,7 +35,7 @@ class VernotSignedTools {
     const file = new TrailFile();
     const trail = new Trail({ identity, peers: [publicRecord(identity)] }, {
       ...(stamper ? { stamper } : {}), stamp: required ? "required" : "best_effort",
-      onRecord: file.add,
+      onSigned: file.signed, onRecord: file.add,
     });
     file.path = join(dir, `${trail.trailId}.jsonl`);
     return tools.map((t: any) => signTool(t, trail, () => file.flush()));

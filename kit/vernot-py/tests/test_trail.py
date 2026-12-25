@@ -298,7 +298,7 @@ def test_flush_waits_only_for_what_was_recorded_before_it():
 
 
 def test_a_flush_timeout_covers_the_whole_wait():
-    trail = Trail(Vernot(ME, PEERS), stamper=SlowStamp())
+    trail = Trail(Vernot(ME, PEERS), stamper=SlowStamp(), stop_check=False)
     for i in range(10):
         trail.call(i, "t", {})
     with pytest.raises(TimeoutError):

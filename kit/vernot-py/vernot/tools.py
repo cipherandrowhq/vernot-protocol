@@ -80,16 +80,16 @@ def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = N
         except (TypeError, ValueError):
             sig = None
 
-        def record_call(key: object, args: tuple, kwargs: dict) -> None:
+        def record_call(key: object, args: tuple, kwargs: dict, later: bool = False) -> dict[str, Any]:
             # Default values count towards a spending limit but are not signed: the caller never sent them.
             spend = (tool_name, _arguments(sig, args, kwargs, defaults=True)) if trail.limit is not None else None
-            trail.call(key, tool_name, _arguments(sig, args, kwargs), _spend=spend)
+            return trail.call(key, tool_name, _arguments(sig, args, kwargs), _spend=spend, _later=later)
 
         if inspect.iscoroutinefunction(f) or inspect.iscoroutinefunction(getattr(f, "__call__", None)):
             @functools.wraps(f)
             async def awrapper(*args: Any, **kwargs: Any) -> Any:
                 key = object()
-                record_call(key, args, kwargs)
+                await trail._allowed(key, tool_name, record_call(key, args, kwargs, later=True))
                 try:
                     out = await f(*args, **kwargs)
                 except BaseException as e:

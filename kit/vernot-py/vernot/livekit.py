@@ -49,7 +49,7 @@ from livekit.agents.llm import FunctionTool, RawFunctionTool, function_tool
 from .message import VernotError
 from .record import hash_file, resolve_scope
 from .sdk import Vernot
-from .spend_limit import refusal_text
+from .tool_refused import refusal_text
 from .stamp import Stamper
 from .twilio_stamp import CallRecorder
 from .trail import StampMode, Trail, jsonable
@@ -97,7 +97,7 @@ class VernotLiveKit:
                 given = {k: v for k, v in bound.items() if k not in ("self", "cls") and not isinstance(v, RunContext)}
             args = jsonable(given)
             try:
-                self.trail.call(call_id, name, args, _spend=(name, given))
+                await self.trail.acall(call_id, name, args, _spend=(name, given))
             except VernotError as e:
                 raise ToolError(refusal_text(e, f"Vernot could not stamp this call, so it did not run: {e}")) from e
             try:

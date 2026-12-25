@@ -41,6 +41,7 @@ const hub = new VoiceHub({
   agent: await createIdentity(),                       // or loadOrCreateIdentity() to keep the key
   tools: { lookup_balance: { run: ({ acct }) => ({ balance: 120 }) } },
   publicUrl: "https://voice.example.com",              // record links: serve recordRoute(hub.store, path)
+  onClosed: (id, c) => save(id, { records: c.records, keys: c.keys }),  // your database: see "Keep the full record"
 });
 const vapi = vapiHandler(hub, { verify: (h) => h["x-vapi-secret"] === process.env.VAPI_SECRET });
 // POST /vapi  ->  const r = await vapi(req.body, req.headers); res.status(r.status).json(r.body)
@@ -65,6 +66,37 @@ session on each platform passed on 21 and 22 Dec 2026 (`kit/live-tests`). Things
   endpoint is reachable from the internet. (`deepgramSession` and `elevenLabsClientTools` take no inbound HTTP, so they have no `verify`.)
 - Deepgram's docs show two response shapes across versions; this sends `{type, id, name, content}`.
 - ElevenLabs' docs do not say what id a webhook tool sends. You add one as a header or body field and say where with `callId`. ElevenLabs warns client tools can be seen and altered by the user: they are a record, not a control.
+
+## Keep the full record, so you can prove a detail later
+
+The record link and `closed.shareable` hold hashes only. To prove what was behind one, such as the amount of a
+refund, you need the value and its salt. From 0.2.0 each ended call gives you both in `closed.records`. Save them:
+
+```ts
+const hub = new VoiceHub({ ..., onClosed: (id, c) => save(id, { records: c.records, keys: c.keys, conversation: c.record }) });
+```
+
+- **Keep it private.** It holds your tools' arguments and results in full. The kit never stores or sends it.
+- **If you don't save it, it is gone.** The kit's own store keeps the shareable copy only.
+- **If `save` fails, let it throw.** The kit tries again by itself (from 30 seconds later), and whenever the hang-up is sent again.
+  Until a save works the call is only in memory: a restart loses it, and at most 1,000 calls wait. The handler (or `hub.end`) throws too:
+  catch that in your route and answer 500.
+- **Don't log or send the whole `closed` object.** `hub.end` and `session.end` return it too, values included. Send
+  `closed.shareable`.
+
+A hang-up waits up to 5 seconds for tools still running, so their results are in the record. A slower tool shows as
+a call with no result. So does a tool that calls `hub.end` itself: end the call after the tool returns.
+
+To prove one step, show its values and leave the rest hidden:
+
+```ts
+const step = records.find((r) => r.kind === "tool_call");      // the step in question
+const copy = records.map((r) => { if (r === step) return r; const { values, salts, ...rest } = r; return rest; });
+await verifyTrail(copy, keys.map(keyRecordFromJson), { requireSealed: true });  // both from @vernotprotocol/sdk
+```
+
+The check fails if the amount or its salt was changed. A step's arguments are hashed together, so showing the
+amount shows that step's other arguments too.
 
 ## Stamp what was said (optional)
 
@@ -108,7 +140,7 @@ with it.
 
 Same as `@vernotprotocol/twilio`: signed messages hold salted digests of arguments and results, not the values.
 The caller label is an HMAC keyed with `principalSecret`; the number is never signed or stored. The shareable
-copy has no values and no salts and still verifies. A blind stamp sends Vernot Cloud only a key id, a hash and a signature.
+copy has no values and no salts and still verifies. `closed.records` does have them: the kit hands it to your code only. A blind stamp sends Vernot Cloud only a key id, a hash and a signature.
 
 ## Honest limits
 

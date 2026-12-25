@@ -2,7 +2,7 @@
  * Stamping that never holds up an agent loop: Stamper mode "background", Trail stamp "ends",
  * and session stamps (start and end cover every message in between).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createIdentity, publicRecord, newMessage, vernot } from "../sdk";
 import { Stamper, memoryStampStore } from "../stampQueue";
 import { Trail, verifyTrail } from "../trail";
@@ -109,9 +109,14 @@ describe("Stamper submit() and trails on a background Stamper", () => {
 
   it("answers every caller that submits the same bytes, and a new stamp does not wait for an older retry", async () => {
     const api = slowApi();
-    api.s.mode = "up";
     const st = bg(api.f);
-    const same = await Promise.all([1, 1, 1].map((n) => st.submit(W(n))));
+    // The answer comes once all three wait, or a busy machine could send the first before the last is queued.
+    const all = Promise.all([1, 1, 1].map((n) => st.submit(W(n))));
+    const callers = () => [...(st as unknown as { waiting: Map<string, unknown[]> }).waiting.values()].flat().length;
+    await vi.waitFor(() => { expect(callers()).toBe(3); expect(api.s.release.length).toBe(1); }, { timeout: 10_000, interval: 2 });
+    api.s.mode = "up";
+    api.s.release.forEach((go) => go());
+    const same = await all;
     expect(same.every((o) => o.status === "stamped")).toBe(true);
     expect(api.s.calls).toBe(1);
     const store = memoryStampStore();

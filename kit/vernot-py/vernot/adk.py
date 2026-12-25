@@ -17,7 +17,7 @@ from typing import Any, Optional
 from google.adk.plugins.base_plugin import BasePlugin
 
 from .sdk import Vernot
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -50,8 +50,8 @@ class VernotAdkPlugin(BasePlugin):
 
     async def before_tool_callback(self, *, tool: Any, tool_args: dict[str, Any], tool_context: Any) -> Optional[dict]:
         try:
-            self.trail.call(_key(tool, tool_context), getattr(tool, "name", "tool"), tool_args)
-        except SpendLimitError as e:
+            await self.trail.acall(_key(tool, tool_context), getattr(tool, "name", "tool"), tool_args)
+        except ToolRefusedError as e:
             return {"error": str(e)}  # ADK gives this to the model in place of running the tool
         return None  # let the tool run
 
