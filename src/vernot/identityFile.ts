@@ -50,15 +50,43 @@ async function load(path: string): Promise<VernotIdentity> {
  */
 export async function loadOrCreateIdentity(path = defaultIdentityPath(), opts: { hybrid?: boolean; alg?: HigherSig } = {}): Promise<VernotIdentity> {
   const { fs, path: p } = node();
-  if (fs.existsSync(path)) return load(path);
+  if (await written(path)) return load(path);
+  const empty = sizeOf(path) === 0; // and stayed so while written() watched: a crash while an older version wrote it
   fs.mkdirSync(p.dirname(path), { recursive: true, mode: 0o700 });
   const seed = crypto.getRandomValues(new Uint8Array(opts.hybrid ? 64 : opts.alg === "SLH-DSA-SHAKE-128f" ? 48 : 32));
   const id = await createIdentity({ hybrid: opts.hybrid, seed, ...(opts.alg ? { alg: opts.alg } : {}) });
-  let fd: number;
-  try { fd = fs.openSync(path, "wx", 0o600); } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "EEXIST") return load(path); // another process made it first
-    throw e;
+  const body = JSON.stringify({ vernot_identity: 1, alg: id.alg, key_id: id.keyId, seed: bytesToHex(seed) });
+  const tmp = `${path}.${bytesToHex(crypto.getRandomValues(new Uint8Array(8)))}.tmp`;
+  const exists = (e: unknown) => (e as NodeJS.ErrnoException).code === "EEXIST";
+  try {
+    writeNew(tmp, body);
+    if (empty && sizeOf(path) === 0) { fs.renameSync(tmp, path); return load(path); }
+    try { fs.linkSync(tmp, path); } catch (e) { // whole or not there at all, and never over another process's key
+      // Without hard links on this filesystem, written in place.
+      if (!exists(e)) try { writeNew(path, body); } catch (e2) { if (!exists(e2)) throw e2; }
+      await written(path); // another process may still be writing its own
+    }
+  } finally { fs.rmSync(tmp, { force: true }); }
+  return load(path); // what is there, so processes that start together agree
+}
+
+function writeNew(path: string, body: string): void {
+  const { fs } = node();
+  const fd = fs.openSync(path, "wx", 0o600);
+  try { fs.writeFileSync(fd, body); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+
+function sizeOf(path: string): number | undefined {
+  return node().fs.statSync(path, { throwIfNoEntry: false })?.size;
+}
+
+/** True when the file holds something. An empty one gets half a second: another process may be writing it. */
+async function written(path: string): Promise<boolean> {
+  for (let i = 0; i < 10; i++) {
+    const size = sizeOf(path);
+    if (size === undefined) return false;
+    if (size > 0) return true;
+    await new Promise((r) => setTimeout(r, 50));
   }
-  try { fs.writeSync(fd, JSON.stringify({ vernot_identity: 1, alg: id.alg, key_id: id.keyId, seed: bytesToHex(seed) })); } finally { fs.closeSync(fd); }
-  return id;
+  return false;
 }

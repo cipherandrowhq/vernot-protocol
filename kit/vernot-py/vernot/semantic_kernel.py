@@ -38,7 +38,7 @@ from .anthropic import TOOL_USE_ID_META_KEY, _check, _err, _link, _set
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -99,6 +99,11 @@ class VernotKernelFilter:
             return await asyncio.to_thread(fn, *args)  # a blocking stamp must not stall the event loop
         return fn(*args)
 
+    async def _call(self, *args: Any, **kw: Any) -> dict[str, Any]:
+        if self.trail.stamp_mode == "required":
+            return await self._record(partial(self.trail.call, **kw), *args)
+        return await self.trail.acall(*args, **kw)
+
     async def auto_function_invocation(self, context: AutoFunctionInvocationContext,
                                        next: Callable[[Any], Awaitable[None]]) -> None:
         fcc = context.function_call_content
@@ -132,12 +137,12 @@ class VernotKernelFilter:
             args = _args(context.arguments)
             # A limit may name the function with its plugin (shop-buy) or without (buy).
             listed = name if trail.limit is None or trail.limit.covers(name) else str(context.function.name)
-            rec = await self._record(partial(trail.call, _spend=(listed, args)), key, name, args, meta)
+            rec = await self._call(key, name, args, meta, _spend=(listed, args))
         except VernotError as e:
             self.blocked.append(f"{name}: {e}")
             if p is not None:
                 p.blocked = True
-                p.refusal = str(e) if isinstance(e, SpendLimitError) else None
+                p.refusal = str(e) if isinstance(e, ToolRefusedError) else None
             _set(span, {"vernot.trail_id": trail.trail_id, "vernot.stamp_status": "failed"})
             raise
         _set(span, {"vernot.trail_id": trail.trail_id, "vernot.call_sha256": rec["wire_sha256"]})

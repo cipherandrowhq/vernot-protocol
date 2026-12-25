@@ -27,7 +27,8 @@ class VernotMiddleware(AgentMiddleware):
     Pass a `Vernot` (your agent's key) or a ready `Trail`. `stamp="required"` with a `Stamper` makes the
     call fail closed: if the call cannot be stamped, the tool does not run and the model gets an error
     ToolMessage. Once a tool has run, its answer is always returned; a refused stamp on the result stays on
-    the record. The default `stamp="best_effort"` never holds up the agent.
+    the record. The default `stamp="best_effort"` stamps beside the agent; with vernot
+    0.7.5 a sync tool call waits up to 2 seconds for its receipt, so Stop in the VERNOT Cloud dashboard works.
     """
 
     def __init__(self, v: Optional[Vernot] = None, *, trail: Optional[Trail] = None, to: Optional[str] = None,

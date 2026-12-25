@@ -21,7 +21,7 @@ from typing import Any, Callable, Optional
 
 from .message import VernotError
 from .sdk import Vernot
-from .spend_limit import refusal_text
+from .tool_refused import refusal_text
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -47,7 +47,7 @@ class VernotClaudeHooks:
         key = tool_use_id or f"{input_data.get('tool_name')}#{len(self.trail.records)}"
         name, args = input_data["tool_name"], input_data.get("tool_input") or {}
         try:
-            self.trail.call(key, name, args)
+            await self.trail.acall(key, name, args)
         except VernotError as e:
             self.blocked.append(f"{name}: {e}")
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",

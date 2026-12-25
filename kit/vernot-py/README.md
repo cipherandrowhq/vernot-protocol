@@ -198,6 +198,8 @@ trail.output("Ordered 40 units.")
 trail.seal()                                                        # the closing record
 ```
 
+One file holds one trail. Run the script again and the new trail goes to `trail~2.jsonl`, with a warning; `trail.path` says which.
+
 The trail needs no service. Optional hosted stamps: register the agent's key once, then stamp
 (the API key needs the keys scope; an unregistered key gets `key_unknown`). Steps and every
 refusal: https://cipherandrow.com/stamping.html
@@ -231,6 +233,25 @@ the chain alone: the shortened trail still checks as `ok`, and only a call left 
 else (a stamp, see [STAMPING.md](https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-py/STAMPING.md), or a copy held by the auditor). It does not prove
 the tool did what its result says, and an agent holding its own key could have chosen not to
 record something.
+
+### Stop your agent from the dashboard
+
+Give the trail a `Stamper` and there is nothing else to add. Press Stop on the agent in the VERNOT Cloud dashboard and,
+within about a minute, its next tool call is refused before the tool runs. Press Start and it works again. The refusal is a
+`ToolRefusedError` with `code == "agent_stopped"`, and it is in the signed record:
+`agent_stopped: This agent was stopped in the VERNOT Cloud dashboard. The call did not run.`
+A spending limit raises the same kind of error, so one `except` covers both.
+
+**What waits.** Each tool call waits for its receipt, up to 2 seconds. If VERNOT Cloud can't be reached in that time the tool
+runs, and the next 30 seconds of calls don't wait. Turn it off with `Trail(v, stamper=stamper, stop_check=False)`.
+
+In async code of your own, use `await trail.acall(...)`: a plain `trail.call(...)` inside a running event loop never waits,
+so it notices a stop one call later. So do LangChain's `invoke()` and a plain `def` tool on a Twilio call when your code
+runs in an event loop: use `ainvoke()` and `async def` there. AutoGen's `vernot_stream`, LiteLLM's logger and the tools Letta runs on its own server
+report what already happened and cannot stop a tool.
+
+It runs inside your agent's program, so it stops an agent that follows its own code, not one that can edit it. The
+[gateway](https://vernot.dev/gateway.html) stops an agent from outside.
 
 ### Set a spending limit
 
@@ -272,7 +293,7 @@ and use any wrapper above that takes a trail. Use one of the two for a tool, or 
 - On Windows, give each Python process its own `name`: two that write at the same moment can lose a line.
 
 The limit runs inside your agent's process. It stops a model that asks for too much, not an agent that can edit its
-own code or files. For limits an agent cannot reach, shared by many machines, with approvals and a stop button, use the
+own code or files. For limits an agent cannot reach, shared by many machines, or with approvals, use the
 gateway in [VERNOT Cloud](https://cipherandrow.com).
 
 ## 7. Check it works (1 minute)

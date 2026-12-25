@@ -30,7 +30,7 @@ python langchain_agent.py
 ```
 
 With no key the examples say so and carry on, signed but not stamped. Stamps are blind and run in the
-background, so the agent never waits on them. For "no tool runs unless its call was stamped", pass
+background. Only a tool call waits for its receipt, 2 seconds at most, so Stop in the dashboard works. For "no tool runs unless its call was stamped", pass
 `stamp="required"` (see `STAMPING.md`).
 
 Honest limits: the Cloud path is the same `Stamper` the tests cover against a fake service. These

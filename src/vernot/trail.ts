@@ -17,9 +17,12 @@ import { isSignedJ, verifySignedJ } from "./signedJ";
 import { verifyVernot, StaticKeyResolver, type KeyRecord, type KeyResolver } from "./verifier";
 import { bytesToHex } from "./codebook";
 import { checkedReference, stampAndWait, type StampOptions, type Stamper, type StampOutcome } from "./stampQueue";
+import { cleanSummary, signSummary, stampDigest } from "./receipts/summaryLine";
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
 import { approvalHash, parseApproval, verifyApproval, type ApprovalCheckOptions, type ApprovalDecision, type HumanApproval } from "./approval";
-import { SpendLimitError, type SpendLimit } from "./spendLimit";
+import type { SpendLimit } from "./spendLimit";
+import { stopState, type StopState } from "./stopState";
+import { AgentStoppedError, ToolRefusedError } from "./toolRefused";
 import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
 
 export const TRAIL_KEY = "vernot_trail";
@@ -52,13 +55,18 @@ export interface TrailOptions {
   /** Stamp every record. Needs the binary format. */
   stamper?: Stamper;
   /**
-   * "best_effort" (default): stamping runs beside the agent and never holds it up.
+   * "best_effort" (default): stamping runs beside the agent. Only a tool call waits for its receipt, 2 seconds at most (`stopCheck`).
    * "required": each record waits for its receipt, and a failed stamp throws
    * `stamp_failed`, so the framework stops before the tool runs.
    * "ends": stamps only the first record and the closing record (seal), beside the agent. The
    * closing record chains to every record before it, so two stamps cover the whole trail.
    */
   stamp?: StampMode;
+  /**
+   * With a stamper: called with each signed record before its stamp is sent, so it can be saved while the stamp is on its
+   * way (onRecord gets it again once it is final). An error from it is ignored. For a file, see TrailFile.
+   */
+  onSigned?: (rec: TrailRecord) => void | Promise<void>;
   /** Called with each record once it is final (signed, and stamped if a stamper is set). */
   onRecord?: (rec: TrailRecord) => void | Promise<void>;
   trailId?: string;
@@ -69,16 +77,34 @@ export interface TrailOptions {
    */
   redactable?: boolean;
   /**
+   * Your own reference for this job, such as an order number, sent with each of its receipts so you can find them in the
+   * dashboard. Kept beside the receipts, never in them. Do not send names or other personal data. See StampOptions.reference.
+   */
+  reference?: string;
+  /**
+   * Readable summaries: one short line for each receipt, such as "Paid Northside Supply $120 for invoice 1042", that your
+   * team reads in the dashboard. Return nothing for a step that needs no line. The line is signed with the agent's key and
+   * LEAVES THIS COMPUTER: VERNOT Cloud keeps it only when an owner turned on Readable summaries. Leave out passwords, card
+   * numbers and personal details. A longer line is cut at 200 characters.
+   */
+  summary?: (step: TrailStep) => string | null | undefined;
+  /**
    * A spending limit (spendLimit). A call over it is signed, then a refusal is signed as its result, and `call` throws
    * SpendLimitError, so the framework never runs the tool.
    */
   limit?: SpendLimit;
   /**
-   * Your own reference for this job, such as an order number, sent with each of its receipts so you can find them in the
-   * dashboard. Kept beside the receipts, never in them. Do not send names or other personal data. See StampOptions.reference.
+   * With a stamper, a tool call waits for its receipt before the tool runs, 2 seconds at most, so that Stop in the VERNOT
+   * Cloud dashboard also stops this agent: `call` then signs a refusal as the result and throws AgentStoppedError. When
+   * Cloud is slow or down, an agent nobody stopped keeps working. Default true. It runs inside your own program, so it
+   * stops an agent that follows its code, not someone who can change that code. With stamp "ends" most calls have no
+   * receipt, so a stop is noticed only at the start of a job.
    */
-  reference?: string;
+  stopCheck?: boolean;
 }
+
+/** What a `summary` function gets. For a result, `name` and `arguments` are those of the call it answers. */
+export interface TrailStep { kind: TrailKind; name?: string; arguments?: unknown; output?: unknown; isError?: boolean }
 
 const te = new TextEncoder();
 const sha256Hex = async (b: Uint8Array) => bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
@@ -148,6 +174,22 @@ function signable(x: unknown): unknown {
   }
 }
 
+/** The arguments of a call as they are signed. One with no exact JSON form is signed as its text, the others as they are. */
+function signableArguments(x: unknown): Record<string, unknown> {
+  const obj = (y: unknown) => (y && typeof y === "object" && !Array.isArray(y) ? y as Record<string, unknown> : { input: y });
+  try {
+    const y = obj(jsonable(x));
+    jcs(y);
+    return y;
+  } catch { /* below */ }
+  try {
+    if (!x || typeof x !== "object" || Array.isArray(x)) return { input: signable(x) };
+    const y = Object.fromEntries(Object.entries(x).map(([k, v]) => [k, signable(v)]));
+    jcs(y);
+    return y;
+  } catch { return { input: signable(x) }; }
+}
+
 export class StampFailedError extends Error {
   readonly code = "stamp_failed";
   constructor(reason: string) { super(`stamp_failed: ${reason}`); }
@@ -160,6 +202,11 @@ export class Trail {
   readonly stampMode: StampMode;
   readonly stamper?: Stamper;
   readonly limit?: SpendLimit;
+  /** Undefined without a stamper, or with `stopCheck: false`. */
+  private readonly stop?: StopState;
+  /** The stamp answer of each call still in flight, for the stop check. */
+  private answers = new WeakMap<TrailRecord, Promise<unknown>>();
+  private lastCall?: Promise<{ stamp?: Promise<unknown> }>;
   readonly records: TrailRecord[] = [];
   private ref?: string;
   private seq = 0;
@@ -169,13 +216,15 @@ export class Trail {
   private open = new Map<unknown, string>();
   /** Signed id of each call -> its wire_sha256, set once the call record is signed. */
   private callWire = new Map<string, string>();
-  /** Calls the limit refused: their result is already signed. */
+  /** Calls the limit or a stop refused: their result is already signed. */
   private refused = new Map<unknown, TrailRecord>();
   /** Takes a call's amount back, for a call a person then denies. */
   private takeBack = new Map<unknown, () => void>();
   /** Calls whose amount went back because a person said no. */
   private denied = new Set<unknown>();
   private sealed = false;
+  /** Calls waiting for a result, for the lines of `summary`. */
+  private called = new Map<string, { name: string; arguments: unknown }>();
   /** Background stamp of each record still in flight (best_effort and ends). */
   private settling = new WeakMap<TrailRecord, Promise<unknown>>();
 
@@ -185,13 +234,17 @@ export class Trail {
     this.trailId = opts.trailId ?? freshId("trail");
     this.stampMode = opts.stamp ?? "best_effort";
     this.stamper = opts.stamper;
-    this.limit = opts.limit;
     this.reference = opts.reference;
+    this.limit = opts.limit;
     if (!["best_effort", "required", "ends"].includes(this.stampMode)) throw new TypeError("stamp must be best_effort, required or ends");
     // Fail closed: "required" promises that nothing goes on unstamped.
     if (this.stampMode === "required" && !opts.stamper) throw new TypeError('stamp: "required" needs a stamper');
     if (opts.stamper && (this.v.config.format ?? "binary") !== "binary") throw new TypeError("stamping needs the binary format");
+    if (opts.stamper && opts.stopCheck !== false) this.stop = stopState(opts.stamper, this.v.config.identity.keyId);
   }
+
+  /** True when `call` throws AgentStoppedError for an agent someone stopped. */
+  get checksStop(): boolean { return this.stop !== undefined; }
 
   /** Sent with every receipt of this trail from now on. A bad one throws. */
   get reference(): string | undefined { return this.ref; }
@@ -246,29 +299,69 @@ export class Trail {
   /**
    * Records a tool call. `key` is the framework's id for this call, used to pair the result.
    * `meta` is signed into the record's metadata (for example what a proxy checked).
+   * `observed`: the call already ran, or can't be held back, so a stopped agent's call is only recorded.
    */
-  async call(key: unknown, name: string, args: unknown, meta: Record<string, unknown> = {}): Promise<TrailRecord> {
-    let a = jsonable(args);
-    if (!a || typeof a !== "object" || Array.isArray(a)) a = { input: a };
+  async call(key: unknown, name: string, args: unknown, meta: Record<string, unknown> = {}, opts: { observed?: boolean } = {}): Promise<TrailRecord> {
+    let a: unknown;
+    if (this.limit?.covers(String(name)) !== undefined) { // a limit has to read the exact amount, so no text form
+      a = jsonable(args);
+      if (!a || typeof a !== "object" || Array.isArray(a)) a = { input: a };
+    } else a = signableArguments(args);
     const vid = freshId("call");
     this.open.set(key, vid);
+    if (this.opts.summary) this.called.set(vid, { name: String(name), arguments: a });
     this.refused.delete(key);
     this.takeBack.delete(key);
     this.denied.delete(key);
-    const rec = await this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], meta, vid);
-    if (!this.limit) return rec;
+    const signed = this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], meta, vid);
+    // Boxed, so waiting for the signature doesn't also wait for the stamp.
+    this.lastCall = signed.then((r) => ({ stamp: this.answers.get(r) }), () => ({}));
+    let rec: TrailRecord | undefined;
     try {
-      this.takeBack.set(key, this.limit.check(String(name), a));
-    } catch (e) {
-      if (e instanceof SpendLimitError) {
-        try { this.refused.set(key, await this.result(key, e.message, true, meta)); } catch (err) {
-          this.limit.tell(`VERNOT spending limit: a refusal was not fully recorded: ${err instanceof Error ? err.message : String(err)}`);
-          this.refused.set(key, rec); // a framework reporting the refusal again adds no second result
-        }
+      try { rec = await signed; } catch (e) {
+        // stamp "required": the receipt of a stopped agent is refused, and that is the reason to give.
+        if (!(e instanceof StampFailedError) || opts.observed || !this.stop?.stopped) throw e;
+        throw new AgentStoppedError(String(name));
       }
+      if (!opts.observed && await this.stop?.wait(this.answers.get(rec))) throw new AgentStoppedError(String(name));
+      if (this.limit) this.takeBack.set(key, this.limit.check(String(name), a));
+      return rec;
+    } catch (e) {
+      if (e instanceof ToolRefusedError) await this.refuse(key, e, meta, rec);
       throw e;
     }
-    return rec;
+  }
+
+  /** Signs a refusal as the call's result. A framework that reports the refusal again adds no second result. */
+  private async refuse(key: unknown, e: ToolRefusedError, meta: Record<string, unknown> = {}, rec?: TrailRecord): Promise<void> {
+    try { this.refused.set(key, await this.result(key, e.message, true, meta)); } catch (err) {
+      const kept = this.records[this.records.length - 1];
+      if (!(err instanceof StampFailedError)) {
+        const why = `a refused tool call was not fully recorded: ${err instanceof Error ? err.message : String(err)}`;
+        if (this.limit) this.limit.tell(`VERNOT spending limit: ${why}`); else console.error(`vernot: ${why}`);
+      }
+      this.refused.set(key, rec ?? kept);
+    }
+  }
+
+  /**
+   * Your tool's function with the stop check in front, for a framework whose events can't hold a tool back (the OpenAI Agents
+   * SDK for JavaScript): `execute: trail.unlessStopped("pay_invoice", payInvoice)`. Elsewhere `call` already does this.
+   * A refusal, also one by a spending limit inside `fn`, is signed as the call's result.
+   */
+  unlessStopped<A extends unknown[], R>(name: string, fn: (...args: A) => R): (...args: A) => Promise<Awaited<R>> {
+    return async (...args: A): Promise<Awaited<R>> => {
+      try {
+        if (await this.stop?.wait((await this.lastCall)?.stamp)) throw new AgentStoppedError(name);
+        return await fn(...args);
+      } catch (e) {
+        // The SDK hands `execute` the call's id last. Without it, the one call still open is this one.
+        const ids = args.map((a) => (a as { toolCall?: { callId?: unknown } } | null | undefined)?.toolCall?.callId);
+        const key = ids.find((id) => id !== undefined && this.open.has(id)) ?? (this.open.size === 1 ? [...this.open.keys()][0] : undefined);
+        if (e instanceof ToolRefusedError && key !== undefined) await this.refuse(key, e);
+        throw e;
+      }
+    };
   }
 
   /** Records the result of the call recorded under `key`. */
@@ -390,6 +483,8 @@ export class Trail {
         metadata: { ...meta, [TRAIL_KEY]: { id: this.trailId, seq, prev, ...(end ? { end: true } : {}) } },
       }, this.to);
       const wire_sha256 = await sha256Hex(wireBytes(env));
+      // While stopped, every call is stamped: only a receipt can say that someone pressed Start.
+      const stampIt = this.stampMode !== "ends" || seq === 0 || end || (kind === "tool_call" && Boolean(this.stop?.stopped));
       this.seq = seq + 1;
       this.prev = wire_sha256;
       if (kind === "tool_call") this.callWire.set(vid, wire_sha256);
@@ -397,9 +492,15 @@ export class Trail {
         trail: this.trailId, seq, kind, signed_at: signedAt, wire_sha256, envelope: env,
         ...(values ? { values, salts } : {}), ...(approval ? { approval } : {}),
       };
+      if (this.stamper && this.opts.onSigned) {
+        // This copy is what stays if the program is killed now. The stamp may still be made.
+        const stamp = { status: "pending", reason: "the stamp was not settled when this copy was saved" };
+        try { await this.opts.onSigned(stampIt ? { ...rec, stamp } : { ...rec }); } catch { /* onRecord still gets it */ }
+      }
+      const said = this.stamper && stampIt ? await this.signedLine(kind, body, vid, meta, wireBytes(env)) : undefined;
       if (this.stamper && this.stampMode === "required") {
         let out: StampOutcome;
-        try { out = await this.sendStamp(env); } catch (e) {
+        try { out = await this.sendStamp(env, said); } catch (e) {
           const reason = (e as Error)?.message ?? String(e);
           rec.stamp = { status: "error", reason }; // keep the record: the chain has moved on
           await this.keep(rec);
@@ -411,9 +512,8 @@ export class Trail {
       } else if (this.stamper) {
         // Stamps finish in order, then each record is kept.
         const prevBg = this.background[this.background.length - 1] ?? Promise.resolve();
-        const stampIt = this.stampMode !== "ends" || seq === 0 || end;
         const send = async () => {
-          try { return stampJson(await this.sendStamp(env)); } catch (e) { return { status: "error" as const, reason: (e as Error).message }; }
+          try { return stampJson(await this.sendStamp(env, said)); } catch (e) { return { status: "error" as const, reason: (e as Error).message }; }
         };
         // A background Stamper takes each stamp into its queue at once, so one that saves its queue loses none on exit.
         const queued = stampIt && this.stamper.background ? send() : null;
@@ -421,6 +521,7 @@ export class Trail {
           if (stampIt) rec.stamp = await (queued ?? send());
           await this.keep(rec);
         });
+        if (kind === "tool_call" && stampIt) this.answers.set(rec, bg);
         this.background.push(bg);
         this.settling.set(rec, bg);
       } else {
@@ -433,8 +534,25 @@ export class Trail {
   }
 
   /** Sends one record's stamp and waits for its outcome, also when the Stamper runs in background mode. */
-  private sendStamp(env: AnyEnvelope): Promise<StampOutcome> {
-    return stampAndWait(this.stamper!, wireBytes(env as VernotEnvelope), this.stampOpts());
+  private async sendStamp(env: AnyEnvelope, summary?: string): Promise<StampOutcome> {
+    const n = this.stop?.next() ?? 0, at = Date.now();
+    const out = await stampAndWait(this.stamper!, wireBytes(env as VernotEnvelope), { ...this.stampOpts(), ...(summary ? { summary } : {}) });
+    this.stop?.heardFrom(n, out, Date.now() - at);
+    return out;
+  }
+
+  /** The signed line for this record's receipt, or undefined. A mistake in the caller's `summary` never stops the record. */
+  private async signedLine(kind: TrailKind, body: Record<string, unknown>, vid: string, meta: Record<string, unknown>, wire: Uint8Array): Promise<string | undefined> {
+    if (!this.opts.summary) return undefined;
+    const answered = typeof meta.in_reply_to === "string" ? meta.in_reply_to : vid;
+    const call = this.called.get(answered);
+    if (kind === "tool_result") this.called.delete(answered);
+    try {
+      const line = cleanSummary(this.opts.summary({ ...call, ...body, kind }));
+      if (line === null) return undefined;
+      const id = this.v.config.identity;
+      return await signSummary(id, line, await stampDigest(wire, this.stamper!.blindDefault, id.publicKey), () => this.v.config.now?.() ?? Date.now());
+    } catch { return undefined; }
   }
 
   /** Blind stamps (the default) need the agent's public key; the trail supplies it. */

@@ -16,7 +16,7 @@
  * The recording is fetched from `GET /v1/convai/conversations/{id}/audio` (header `xi-api-key`), the on-demand
  * route the docs suggest with "Send audio data" off. The `post_call_audio` event (base64 MP3 in the body) is not used.
  */
-import { VoiceHub, parseArgs, requireVerifier, type Reply } from "./hub";
+import { VoiceHub, jsonBody, noEndSlash, parseArgs, requireVerifier, type Reply } from "./hub";
 
 /** The `clientTools` object for the ElevenLabs JS SDK: same names, every call signed into the call's trail. */
 export function elevenLabsClientTools(hub: VoiceHub, conversationId: string, caller?: string): Record<string, (p: any) => Promise<unknown>> {
@@ -42,7 +42,7 @@ export function elevenLabsWebhookTool(hub: VoiceHub, tool: string, o: ElevenLabs
     const id = o.callId ? o.callId(headers, body) : (Array.isArray(h) ? h[0] : h) ?? body?.conversation_id;
     if (typeof id !== "string" || !id) return { status: 400, body: { error: "missing_conversation_id" } };
     const { conversation_id: _c, ...args } = (body ?? {}) as Record<string, unknown>;
-    return { status: 200, body: await hub.invoke(id, tool, parseArgs(args)) };
+    return { status: 200, body: jsonBody(await hub.invoke(id, tool, parseArgs(args))) };
   };
 }
 
@@ -76,7 +76,7 @@ export function elevenLabsPostCall(hub: VoiceHub, o: ElevenLabsPostCallOptions =
         if (who && typeof x.message === "string") hub.say(id, who, x.message, undefined, Number.isFinite(start) ? (start + (Number.isFinite(t) ? t : 0)) * 1000 : undefined);
       }
     }
-    if (d.has_audio !== false) await hub.recording(id, `${(o.apiBase ?? "https://api.elevenlabs.io").replace(/\/+$/, "")}/v1/convai/conversations/${encodeURIComponent(id)}/audio`, "audio/mpeg");
+    if (d.has_audio !== false) await hub.recording(id, `${noEndSlash(o.apiBase ?? "https://api.elevenlabs.io")}/v1/convai/conversations/${encodeURIComponent(id)}/audio`, "audio/mpeg");
     await hub.end(id);
     return { status: 200, body: {} };
   };

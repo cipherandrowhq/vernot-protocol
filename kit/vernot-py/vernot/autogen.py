@@ -49,7 +49,7 @@ async def vernot_stream(stream: AsyncIterator[Any], trail: Trail, record_output:
         kind = type(item).__name__
         if kind == "ToolCallRequestEvent":
             for c in item.content:
-                trail.call(c.id, c.name, _args(c.arguments))
+                trail.call(c.id, c.name, _args(c.arguments), observed=True)
         elif kind == "ToolCallExecutionEvent":
             for r in item.content:
                 trail.result(r.call_id, r.content, is_error=bool(getattr(r, "is_error", False)))

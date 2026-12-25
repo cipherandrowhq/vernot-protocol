@@ -20,6 +20,7 @@ import { bytesToHex } from "../codebook";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import type { RecordBundle } from "../record";
+import type { Receipt } from "./attestation";
 
 export const RECEIPT_LINK_VERSION = 1;
 /** Where links open. Only this origin: a link that points elsewhere is not a VERNOT receipt link. */
@@ -129,7 +130,10 @@ export function linkPayloadProblem(p: unknown): string | null {
 export async function sealLinkPayload(payload: ReceiptLinkPayload, key: string): Promise<string> {
   const bad = linkPayloadProblem(payload);
   if (bad) throw new TypeError(`receipt link: ${bad}`);
-  let text = JSON.stringify(payload);
+  return sealPadded(JSON.stringify(payload), key);
+}
+async function sealPadded(json: string, key: string): Promise<string> {
+  let text = json;
   // Cloud refuses any string that decodes to a post-quantum secret key's length (secretKeyGuard.ts), so a
   // ciphertext never takes one of those lengths: trailing spaces keep the JSON the same.
   while (SECRET_KEY_LENGTHS.has(te.encode(text).length + 28)) text += " ";
@@ -148,6 +152,59 @@ export async function openLinkPayload(ct: string, key: string): Promise<ReceiptL
   return p as ReceiptLinkPayload;
 }
 
+/** A link to one receipt with no record behind it: the words stay with the sender. */
+export interface BareReceiptPayload {
+  v: typeof RECEIPT_LINK_VERSION;
+  receipt: Receipt;
+  /** The sender's own words, when they chose to add them. None of these is part of the signed receipt or checked. */
+  reference?: string;
+  /** What the sender calls their company. */
+  from?: string;
+  /** What the sender says the message was about. */
+  about?: string;
+}
+export const RECEIPT_LINK_REF_MAX = 64;
+export const RECEIPT_LINK_ABOUT_MAX = 200;
+export type ReceiptLinkWords = Pick<BareReceiptPayload, "reference" | "from" | "about">;
+const WORD_MAX = { reference: RECEIPT_LINK_REF_MAX, from: RECEIPT_LINK_NAME_MAX, about: RECEIPT_LINK_ABOUT_MAX } as const;
+
+export function bareReceiptProblem(p: unknown): string | null {
+  if (!p || typeof p !== "object" || Array.isArray(p)) return "not_an_object";
+  const o = p as Record<string, unknown>;
+  for (const k of Object.keys(o)) if (!["v", "receipt", "reference", "from", "about"].includes(k)) return `unknown_member:${k}`;
+  if (o.v !== RECEIPT_LINK_VERSION) return "bad_version";
+  const r = o.receipt as Partial<Receipt> | undefined;
+  if (!r || typeof r !== "object" || typeof r.checkpoint !== "string" || !r.attestation || typeof r.attestation !== "object") return "bad_receipt";
+  for (const k of ["reference", "from", "about"] as const) {
+    const w = o[k];
+    if (w !== undefined && (typeof w !== "string" || !w || w.length > WORD_MAX[k] || cleanLine(w, WORD_MAX[k]) !== w)) return `bad_${k}`;
+  }
+  return null;
+}
+/** Encrypts a bare receipt for a new link. Post { ct, ack_hash } to Cloud; keep the key. */
+export async function sealReceiptLink(receipt: Receipt, words: ReceiptLinkWords | string = {}): Promise<{ key: string; ct: string; ack_hash: string }> {
+  const w = typeof words === "string" ? { reference: words } : words, payload: BareReceiptPayload = { v: RECEIPT_LINK_VERSION, receipt };
+  // A reference that is too long is refused, not cut: half an order number names another order.
+  if (w.reference && cleanLine(w.reference, RECEIPT_LINK_REF_MAX + 1)) payload.reference = cleanLine(w.reference, RECEIPT_LINK_REF_MAX + 1);
+  for (const k of ["from", "about"] as const) { const x = cleanLine(w[k] ?? "", WORD_MAX[k]); if (x) payload[k] = x; }
+  const bad = bareReceiptProblem(payload);
+  if (bad) throw new TypeError(`receipt link: ${bad}`);
+  const key = newLinkKey(), ct = await sealPadded(JSON.stringify(payload), key);
+  if (ct.length > RECEIPT_LINK_MAX_CT) throw new TypeError("receipt link: receipt too large");
+  return { key, ct, ack_hash: await ackSecretHash(await ackSecret(key)) };
+}
+/** Fetches and decrypts a link of either kind. A link with a record in it answers "record". */
+export async function readBareReceiptLink(o: { apiUrl: string; id: string; key: string; fetch?: Fetch }): Promise<{ payload: BareReceiptPayload; expires_at: string; acks: StoredAck[] } | "record"> {
+  if (!isLinkId(o.id) || !isLinkKey(o.key)) throw new TypeError("receipt link: bad id or key");
+  const s = await call<StoredLink>(o.fetch ?? fetch, `${o.apiUrl.replace(/\/$/, "")}${RECEIPT_LINK_API_PATH}/${o.id}`, { method: "GET" });
+  let p: unknown;
+  try { p = JSON.parse(td.decode(await open(o.key, s.ct, AAD_PAYLOAD))); } catch (e) { throw (e as Error).message === "wrong_key_or_tampered" ? e : new Error("bad_payload:not_json"); }
+  if (!linkPayloadProblem(p)) return "record";
+  const bad = bareReceiptProblem(p);
+  if (bad) throw new Error(`bad_payload:${bad}`);
+  return { payload: p as BareReceiptPayload, expires_at: s.expires_at, acks: s.acks ?? [] };
+}
+
 /** Encrypts the name a recipient typed, so Cloud stores only ciphertext. */
 export async function sealAckName(name: string, key: string): Promise<string> {
   const n = cleanName(name);
@@ -158,9 +215,10 @@ export async function openAckName(ct: string, key: string): Promise<string | nul
   try { return cleanName(td.decode(await open(key, ct, AAD_NAME))); } catch { return null; }
 }
 /** One line, no control characters, at most RECEIPT_LINK_NAME_MAX characters. */
-export function cleanName(s: string): string {
+export function cleanName(s: string): string { return cleanLine(s, RECEIPT_LINK_NAME_MAX); }
+function cleanLine(s: string, max: number): string {
   // eslint-disable-next-line no-control-regex
-  return String(s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, " ").replace(/\s+/g, " ").trim().slice(0, RECEIPT_LINK_NAME_MAX);
+  return String(s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, " ").replace(/\s+/g, " ").trim().slice(0, max).replace(/[\ud800-\udbff]$/, "").trim();
 }
 
 /** The link to share. Id and key both sit in the fragment, so no server log ever holds them. */

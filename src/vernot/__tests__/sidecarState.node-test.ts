@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { build } from "esbuild";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -70,8 +70,52 @@ describe("sidecar saved state", () => {
     await g.stop();
   });
 
-  it.each([["no state", undefined], ["SQLite in memory", { sqlite: ":memory:" }]])("%s: the gateway warns at start and on its console", async (_n, state) => {
-    const g = await start("b", filled({ state }));
+  it("two first starts at once share one state file and leave nothing else behind", async () => {
+    const cfg = filled({ state: undefined });
+    const [a, b] = await Promise.all([start("pair", cfg), start("pair", cfg)]);
+    expect(kill(a.url).status).toBe(0);
+    // The other one learns of the stop through the file they share.
+    let refused = 0;
+    for (let i = 0; i < 60 && refused !== 403; i++) { refused = await b.session(); if (refused !== 403) await new Promise((r) => setTimeout(r, 100)); }
+    expect(refused).toBe(403);
+    expect(readdirSync(dir).filter((f) => f.includes(".tmp"))).toEqual([]);
+    await a.stop(); await b.stop();
+  });
+
+  it("a rule to do something only once still needs a state chosen on purpose", async () => {
+    await expect(start("once", filled({ state: undefined, guard: { mode: "enforce", once: { tools: { key: ["/bill"] } } } }))).rejects.toThrow(/once needs saved state/);
+    expect(existsSync(join(dir, "once.state.db"))).toBe(false);
+  });
+
+  it("a config that never mentions state saves it beside the config file, and its kill holds after a restart", async () => {
+    const cfg = filled({ state: undefined });
+    let g = await start("plain", cfg);
+    expect((await g.state()).state_saved).toBe(true);
+    expect(g.log()).toContain(join(dir, "plain.state.db"));
+    // It holds session ids, so only this user reads it.
+    expect(statSync(join(dir, "plain.state.db")).mode & 0o077).toBe(0);
+    expect(g.log()).not.toContain("WARNING");
+    expect(kill(g.url).status).toBe(0);
+    expect(await g.session()).toBe(403);
+    await g.stop();
+    g = await start("plain", cfg);
+    expect(await g.session()).toBe(403);
+    await g.stop();
+    // A saved file that no longer opens stops the start: carrying on in memory would undo that kill.
+    for (const x of ["-wal", "-shm"]) rmSync(join(dir, `plain.state.db${x}`), { force: true });
+    writeFileSync(join(dir, "plain.state.db"), "not a database ".repeat(400));
+    await expect(start("plain", cfg)).rejects.toThrow(/state: .*plain\.state\.db/s);
+  });
+
+  it("without any controls, no state file is made", async () => {
+    const g = await start("bare", filled({ state: undefined, guard: undefined, control: undefined }));
+    expect(existsSync(join(dir, "bare.state.db"))).toBe(false);
+    await g.stop();
+  });
+
+  // The long name leaves no room for ".state.db": the file can't be made, as on a read only disk.
+  it.each([["a folder that can't be written", "x".repeat(248), undefined], ["SQLite in memory", "b", { sqlite: ":memory:" }]])("%s: the gateway starts, and warns at start and on its console", async (_n, name, state) => {
+    const g = await start(name, filled({ state }));
     expect(g.log()).toContain("RESTARTING THIS GATEWAY UNDOES A KILL");
     expect((await g.state()).state_saved).toBe(false);
     await g.stop();

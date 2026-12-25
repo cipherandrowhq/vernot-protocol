@@ -56,7 +56,7 @@ file committed to a repo you clone cannot quietly send your records to someone e
 prints the sign in code. They click the link, type the code and press Approve. The key lands in
 their config folder, not in the repo and not in the agent's output, so the agent has no need to
 copy or paste it. It is a file of the person's own, though: an agent that can run shell commands
-as that person can still read it, so give such agents a sandbox key or one with low limits. The
+as that person can still read it, so give such agents their own key with a low limit. The
 agent never sees a password or pays. Works on macOS, Linux and Windows, with no Docker.
 
 Try it in the browser: the TypeScript starter runs on StackBlitz and in GitHub Codespaces from

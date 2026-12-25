@@ -20,3 +20,6 @@ export const setInterval = (run: () => void, ms: number): Timer => {
   return { stop };
 };
 export { clearTimeout as clearInterval };
+
+/** n8n shows a node's errors itself, so the SDK's warnings go nowhere here. */
+export const hostConsole = { error(): void {}, warn(): void {} };

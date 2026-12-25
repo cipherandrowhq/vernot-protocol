@@ -40,7 +40,7 @@ from google.genai import types
 
 from .anthropic import _check, _err, _link, _set, _span_attr
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .trail import Trail
 
 __all__ = ["GEMINI_CALL_ID_META_KEY", "vernot_gemini_tools", "run_gemini_function_calls",
@@ -89,13 +89,19 @@ def _error_status(span: Any) -> None:
 class _Signed:
     """One signed run: the call record now, the result record in done()."""
 
-    def __init__(self, trail: Trail, name: str, key: Any, call_id: Optional[str], args: Any, span: Any, api: Any):
-        self.trail, self.span, self.api, self.key = trail, span, api, key
+    def __init__(self, trail: Trail, name: str, key: Any, call_id: Optional[str], args: Any, span: Any, api: Any,
+                 later: bool = False):
+        self.trail, self.span, self.api, self.key, self.name = trail, span, api, key, name
         self.meta = {**trace_metadata(read_trace_context(api=api)),
                      **({GEMINI_CALL_ID_META_KEY: call_id} if call_id else {})}
-        rec = trail.call(key, name, args, self.meta)
+        self.rec = rec = trail.call(key, name, args, self.meta, _later=later)
         _set(span, {"vernot.trail_id": trail.trail_id, "vernot.call_sha256": rec["wire_sha256"]})
         _link(trail, rec, "call", span, api)
+
+    async def allowed(self) -> "_Signed":
+        """Waits, without holding up the event loop, to hear whether the agent was stopped."""
+        await self.trail._allowed(self.key, self.name, self.rec, self.meta)
+        return self
 
     def done(self, output: Any, is_error: bool = False) -> None:
         if is_error:
@@ -129,15 +135,15 @@ def vernot_gemini_tools(tools: Iterable[Any], trail: Trail, *, span: bool = True
 def _wrap(fn: Callable[..., Any], trail: Trail, span_on: bool, api: Any) -> Callable[..., Any]:
     name = fn.__name__
 
-    def begin(span: Any, a: Any, args: tuple, kwargs: dict) -> _Signed:
-        return _Signed(trail, name, ("gemini", name, next(_seq)), None, _bound(fn, args, kwargs), span, a)
+    def begin(span: Any, a: Any, args: tuple, kwargs: dict, later: bool = False) -> _Signed:
+        return _Signed(trail, name, ("gemini", name, next(_seq)), None, _bound(fn, args, kwargs), span, a, later=later)
 
     if inspect.iscoroutinefunction(fn):
         @functools.wraps(fn)
         async def awrapped(*args: Any, **kwargs: Any) -> Any:
             a = _otel_trace() if api is _UNSET else api
             with _tool_span(name, None, a, span_on) as span:
-                run = begin(span, a, args, kwargs)
+                run = await begin(span, a, args, kwargs, later=True).allowed()
                 try:
                     out = await fn(*args, **kwargs)
                 except Exception as e:
@@ -204,7 +210,7 @@ def run_gemini_function_calls(response: Any, handlers: Handlers, trail: Trail, *
         with _tool_span(str(fc.name), fc.id, a, span) as s:
             try:
                 run = _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a)
-            except SpendLimitError as e:
+            except ToolRefusedError as e:
                 _error_status(s)
                 parts.append(_reply(fc, str(e), True))
                 continue
@@ -230,8 +236,8 @@ async def arun_gemini_function_calls(response: Any, handlers: Handlers, trail: T
         args = dict(fc.args or {})
         with _tool_span(str(fc.name), fc.id, a, span) as s:
             try:
-                run = _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a)
-            except SpendLimitError as e:
+                run = await _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a, later=True).allowed()
+            except ToolRefusedError as e:
                 _error_status(s)
                 parts.append(_reply(fc, str(e), True))
                 continue

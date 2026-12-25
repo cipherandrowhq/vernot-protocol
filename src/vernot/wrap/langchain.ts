@@ -27,6 +27,7 @@
 import type { VernotConfig, Vernot } from "../sdk";
 import { Trail, type TrailOptions, type TrailRecord } from "../trail";
 import { SpendLimitError } from "../spendLimit";
+import { ToolRefusedError } from "../toolRefused";
 import { loadOtelApi, readTraceContext, receiptFacts, traceMetadata, type OtelApiLike } from "../otel";
 
 export const TOOL_CALL_ID_META_KEY = "vernot.tool_call_id";
@@ -126,12 +127,21 @@ export function vernotCallbacks(v: Vernot | VernotConfig | Trail, opts: LangChai
     return { meta: traceMetadata(t), span: t?.source === "otel" ? { traceId: t.traceId, spanId: t.spanId, sampled: t.sampled } : null };
   };
 
-  return {
+  // LangChain must see the errors that stop a tool. With the stop check alone that is only a refusal: the rest are logged.
+  const strict = (trail.stampMode === "required" && trail.stamper !== undefined) || trail.limit !== undefined;
+  const quiet = <A extends unknown[]>(name: string, fn: (...a: A) => Promise<void>) => async (...a: A): Promise<void> => {
+    try { await fn(...a); } catch (e) {
+      if (strict || e instanceof ToolRefusedError) throw e;
+      console.error(`vernot: ${name}: ${(e as Error)?.message ?? String(e)}`);
+    }
+  };
+
+  const handler: VernotLangChainHandler = {
     name: "vernot",
     trail,
     // Sign before the tool runs, in call order.
     awaitHandlers: true,
-    raiseError: (trail.stampMode === "required" && trail.stamper !== undefined) || trail.limit !== undefined,
+    raiseError: strict || trail.checksStop,
     async handleChainStart(_chain, _inputs, runId, parentRunId) {
       parents.set(runId, parentRunId);
     },
@@ -183,4 +193,8 @@ export function vernotCallbacks(v: Vernot | VernotConfig | Trail, opts: LangChai
       while (pending.size) await Promise.allSettled([...pending]);
     },
   };
+  for (const k of ["handleToolStart", "handleToolEnd", "handleToolError", "handleChainEnd"] as const) {
+    handler[k] = quiet(k, handler[k] as (...a: any[]) => Promise<void>) as any;
+  }
+  return handler;
 }

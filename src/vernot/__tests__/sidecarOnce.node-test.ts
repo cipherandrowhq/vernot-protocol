@@ -1,6 +1,6 @@
 // guard.once in the real sidecar process: a hard kill while a payment is on its way, a restart, and two
 // processes on one state file. The far end is a real gateway over HTTP, signing its answers.
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { build } from "esbuild";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -19,7 +19,9 @@ const run = (args: string[], env: Json = {}) => spawnSync(process.execPath, [bin
 const live = new Set<ChildProcess>();
 let far: VernotIdentity, farUrl = "", server: Server, gw: Json;
 const paid: Json[] = [];
-let hold: Promise<void> | null = null;
+let hold: Promise<void> | null = null, letGo = () => {};
+// A test that fails part way must not leave the next one's payment held.
+afterEach(() => { letGo(); hold = null; });
 
 const freePort = () => new Promise<number>((r) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = (s.address() as AddressInfo).port; s.close(() => r(p)); }); });
 
@@ -44,14 +46,19 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => { for (const c of live) c.kill("SIGKILL"); server?.close(); rmSync(dir, { recursive: true, force: true }); });
 
-async function start(db: string) {
+// Another test file can take the free port before the gateway listens on it: then pick a new one.
+async function start(db: string, tries = 5): Promise<Awaited<ReturnType<typeof startOn>>> {
+  try { return await startOn(db, await freePort()); }
+  catch (e) { if (tries > 1 && /EADDRINUSE/.test(String(e))) return start(db, tries - 1); throw e; }
+}
+
+async function startOn(db: string, port: number) {
   const file = join(dir, `${db}.json`);
   writeFileSync(file, JSON.stringify({
     peers: [keyRecordToJson(publicRecord(far))], state: { sqlite: `./${db}.db` },
     routes: [{ name: "pay", kind: "json", direction: "out", url: farUrl, peer: far.keyId }],
     guard: { mode: "enforce", sessions: "caller", defaultEffect: "reversible_write", once: { pay: { key: ["/vendor", "/invoice"] } } },
   }));
-  const port = await freePort();
   const c = spawn(process.execPath, [bin], { cwd: dir, env: { PATH: process.env.PATH, PORT: String(port), HOST: "127.0.0.1", VERNOT_GATEWAY_CONFIG: file,
     VERNOT_GATEWAY_KEY_FILE: join(dir, "gw.key"), VERNOT_GATEWAY_TOKEN: AGENT, VERNOT_GATEWAY_OPERATOR_TOKEN: OP } });
   live.add(c);
@@ -60,7 +67,11 @@ async function start(db: string) {
   const url = `http://127.0.0.1:${port}`;
   for (let i = 0; ; i++) {
     if (c.exitCode !== null || i > 200) throw new Error(`gateway did not start: ${log}`);
-    if (await fetch(`${url}/healthz`).then((r) => r.ok, () => false)) break;
+    // Whoever holds the port may answer, or never answer. Ours has opened its state file and still runs 100 ms later.
+    if (await fetch(`${url}/healthz`, { signal: AbortSignal.timeout(1_000) }).then((r) => r.ok, () => false)) {
+      await new Promise((r) => setTimeout(r, 100));
+      if (c.exitCode === null && log.includes("state saved")) break;
+    }
     await new Promise((r) => setTimeout(r, 50));
   }
   return {
@@ -76,14 +87,13 @@ async function start(db: string) {
 
 it("a hard kill while the payment is on its way: after the restart the retry is stopped, and other invoices go", async () => {
   paid.length = 0;
-  let open!: () => void;
-  hold = new Promise((r) => { open = r; });
+  hold = new Promise((r) => { letGo = r; });
   let g = await start("a");
   const cut = g.pay("INV-1").catch(() => "connection lost");
   while (!paid.length) await new Promise((r) => setTimeout(r, 10));
   await g.kill();
   expect(await cut).toBe("connection lost");
-  open(); hold = null;
+  letGo(); hold = null;
   g = await start("a");
   expect(await g.pay("INV-1", "after-restart")).toMatchObject({ status: 409, body: { reason: "repeat_in_progress", first: { status: "sending" } } });
   expect((await g.pay("INV-2")).status).toBe(200);

@@ -123,6 +123,15 @@ describe("gateway doctor: a good setup", () => {
     expect(w.upstreamHits).toBe(0);
   });
 
+  it("takes a route to a tool the config runs as a command, and no other local name", async () => {
+    const w = await world();
+    w.routes[2] = { ...w.routes[2], url: "local:files" };
+    w.cfg({ localTools: { files: { command: "node", args: ["files.mjs"] } } });
+    expect(byId(await run(w), "config").status).toBe("pass");
+    w.cfg({ localTools: { other: { command: "node" } } });
+    expect(byId(await run(w), "config")).toMatchObject({ status: "fail", detail: expect.stringContaining("in/tools") });
+  });
+
   it("never shows the token, the API key or the secret key; masks them to the last 4", async () => {
     const w = await world();
     w.env.VERNOT_GATEWAY_TOKEN = "short_but_secret_tok";

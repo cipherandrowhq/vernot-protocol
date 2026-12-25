@@ -16,7 +16,7 @@ import { ReplayGuard } from "../../src/vernot/replayGuard";
 import { verifyVernot, StaticKeyResolver, type KeyRecord } from "../../src/vernot/verifier";
 
 async function main() {
-const here = __dirname;
+const here = join(process.cwd(), "harness/bench"); // npm run starts in the repo root, and the public repo is ESM (no __dirname)
 const time = Number(process.env.BENCH_MS ?? 400);
 const filter = process.env.BENCH_FILTER ? new RegExp(process.env.BENCH_FILTER) : null;
 

@@ -17,7 +17,8 @@ Cursor, in .cursor/hooks.json (command hooks; shell commands are recorded from a
                              "afterFileEdit":       [{"command": "vernot hooks cursor"}],
                              "stop":                [{"command": "vernot hooks cursor"}]}}
 
-This signs and stamps. It never blocks, holds or approves a tool call: Claude Code gets an empty reply
+This signs and stamps. It refuses a tool call only when a recorder with a Stamper hears that someone pressed Stop on this
+agent in the VERNOT Cloud dashboard. Otherwise it never blocks, holds or approves one: Claude Code gets an empty reply
 (no decision, its normal permission flow applies) and Cursor gets no permission field. Cursor's permission
 hooks only take allow/deny/ask, so if beforeShellExecution is configured anyway, `vernot hooks cursor`
 records it, prints nothing and exits 1, which Cursor documents as "hook failed, action proceeds".
@@ -57,7 +58,8 @@ from typing import Any, Optional
 from .sdk import Vernot, public_record
 from .otel import read_trace_context, trace_metadata
 from .stamp import Stamper
-from .trail import StampMode, Trail, _decode
+from .tool_refused import ToolRefusedError
+from .trail import StampMode, Trail, _decode, trail_saved
 
 __all__ = ["HookRecorder", "serve", "main"]
 
@@ -106,7 +108,7 @@ class HookRecorder:
         base = _SAFE.sub("_", session)[:80]
         for n in range(1, 10_000):
             path = str(Path(self.dir) / (base + (f"~{n}" if n > 1 else "") + ".jsonl"))
-            if not os.path.exists(path) or os.path.getsize(path) == 0:
+            if not trail_saved(path):
                 return Trail(self.v, path=path, **kw) if create else None
             try:
                 t = Trail.resume(self.v, path, **kw)
@@ -123,7 +125,7 @@ class HookRecorder:
                 meta: Optional[dict[str, str]] = None) -> None:
         t = self.trail(session)
         if key not in t._open:  # its call came before this daemon was listening: record it now
-            t.call(key, name, args or {}, meta)
+            t.call(key, name, args or {}, meta, observed=True)
         t.result(key, output, is_error=is_error, meta=meta)
 
     # ─── Claude Code: the hook's JSON, as documented (hook_event_name, session_id, tool_name, ...) ──────
@@ -142,7 +144,10 @@ class HookRecorder:
         if not session:
             return {}
         if ev == "PreToolUse":
-            self.trail(session).call(e.get("tool_use_id") or id(e), str(e.get("tool_name")), e.get("tool_input") or {}, self.links(e, traceparent))
+            try:
+                self.trail(session).call(e.get("tool_use_id") or id(e), str(e.get("tool_name")), e.get("tool_input") or {}, self.links(e, traceparent))
+            except ToolRefusedError as err:
+                return {"hookSpecificOutput": {"hookEventName": ev, "permissionDecision": "deny", "permissionDecisionReason": str(err)}}
         elif ev == "PostToolUse":
             self._result(session, e.get("tool_use_id") or id(e), str(e.get("tool_name")), e.get("tool_input"),
                          e.get("tool_response"), meta=self.links(e, traceparent))
@@ -151,7 +156,7 @@ class HookRecorder:
                          e.get("error"), is_error=True, meta=self.links(e, traceparent))
         elif ev == "SessionEnd":
             self.end(session)
-        return {}  # no decision: Claude Code's normal permission flow applies
+        return {}  # no decision unless the agent was stopped: Claude Code's normal permission flow applies
 
     # ─── Cursor: field names from Cursor's docs (conversation_id, command, output, file_path, edits) ────
 
@@ -160,13 +165,16 @@ class HookRecorder:
         if not session:
             return {}
         if ev == "beforeShellExecution":
-            self.trail(session).call(("sh", session), "shell", {"command": e.get("command"), "cwd": e.get("cwd")})
+            try:
+                self.trail(session).call(("sh", session), "shell", {"command": e.get("command"), "cwd": e.get("cwd")})
+            except ToolRefusedError as err:
+                return {"permission": "deny", "user_message": str(err), "agent_message": str(err)}
         elif ev == "afterShellExecution":
             self._result(session, ("sh", session), "shell", {"command": e.get("command")},
                          {"output": e.get("output"), "duration": e.get("duration")})
         elif ev == "afterFileEdit":
             k = ("edit", session, len(self.trail(session).records))
-            self.trail(session).call(k, "file_edit", {"file_path": e.get("file_path"), "edits": e.get("edits")})
+            self.trail(session).call(k, "file_edit", {"file_path": e.get("file_path"), "edits": e.get("edits")}, observed=True)
             self.trail(session).result(k, "edited")
         elif ev == "stop":
             self.end(session)
@@ -261,7 +269,7 @@ def _forward(port: int, path: str, data: bytes) -> urllib.request.Request:
 def _post(port: int, path: str, data: bytes) -> bytes:
     """Straight to the daemon: a proxy (HTTP_PROXY or the system's settings) must never see what a tool did."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(_forward(port, path, data), timeout=2) as resp:
+    with opener.open(_forward(port, path, data), timeout=5) as resp:
         return resp.read()
 
 
@@ -283,10 +291,12 @@ def main(argv: list[str]) -> int:
             t.close()  # not sealed: the session may go on, and the next daemon resumes its file
         return 0
     if cmd == "claude-code":
-        # Command hook form: forwards the event, and TRACEPARENT when this process has one. Never blocks.
+        # Command hook form: forwards the event, and TRACEPARENT when this process has one. Says something only when the agent was stopped.
         data = sys.stdin.buffer.read()
         try:
-            _post(port, "/claude-code", data)
+            out = _post(port, "/claude-code", data).decode()
+            if json.loads(out).get("hookSpecificOutput", {}).get("permissionDecision") == "deny":
+                sys.stdout.write(out)
         except Exception:
             pass
         return 0
@@ -300,7 +310,7 @@ def main(argv: list[str]) -> int:
             out = _post(port, "/cursor", data).decode()
         except Exception:
             out = "{}"
-        if ev.startswith("before"):
+        if ev.startswith("before") and '"deny"' not in out:
             # Permission hooks take only allow/deny/ask. No output and exit 1 is Cursor's documented
             # "hook failed, action proceeds": the user's own settings decide (fails closed only with failClosed).
             return 1

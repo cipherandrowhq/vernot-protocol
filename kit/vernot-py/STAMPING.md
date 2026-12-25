@@ -14,7 +14,8 @@ verifying keep working without any account.
 
 Add `stamper=Stamper(api_url, api_key)` to `VernotCallbackHandler` or `VernotRunHooks` to stamp
 every trail record. Stamps are blind by default: only a digest of each record and its signature
-leave your process, and the trail gives the Stamper the agent's public key. By default stamping runs beside the agent and never holds it up; call
+leave your process, and the trail gives the Stamper the agent's public key. By default stamping runs beside the agent. Only a tool call
+waits for its receipt, 2 seconds at most, so Stop in the dashboard works (`stop_check=False` turns that off). Call
 `handler.trail.flush()` (or `hooks.trail.flush()`) before reading the file to wait for the last
 stamps. With `stamp="required"` the call is stamped before the tool runs, and a failed stamp
 stops the run (`stamp_failed`); a trail that asks for it without a Stamper is refused when it is made.

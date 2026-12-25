@@ -31,7 +31,7 @@ const EXCERPT = 1_200;
 const te = new TextEncoder();
 
 /** Shows characters that could hide or reorder text as visible codes. */
-const plain = (s: string) => s.replace(/\r\n?/g, "\n")
+export const plain = (s: string) => s.replace(/\r\n?/g, "\n")
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]/g, (c) => (c === "\t" ? "    " : `[U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}]`));
 const line = (s: string) => plain(s).replace(/\n/g, " ");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

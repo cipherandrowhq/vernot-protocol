@@ -220,9 +220,13 @@ async function checkConfig(c: Ctx): Promise<Out> {
   if (!Array.isArray(peers)) return fail(`${path}: "peers" must be a list.`, { text: `Make "peers" a JSON list of peer entries (the "peer" part of your partner's keygen output).`, docs: DOCS.run });
   c.routes = routes as GatewayRoute[];
   c.peers = peers as PeerEntry[];
+  // "local:<name>" is a tool the config runs as a command (localTools), not an address to check here.
+  const run = c.cfg.localTools as Record<string, { command?: unknown }> | undefined;
+  const isRun = (u: unknown) => typeof u === "string" && u.startsWith("local:") && !!run && Object.prototype.hasOwnProperty.call(run, u.slice(6)) && typeof run[u.slice(6)]?.command === "string";
+  const routed = c.routes.map((r) => (isRun(r?.url) ? { ...r, url: "http://127.0.0.1/" } : r));
   // The gateway's own validation, so the message is the one it prints when it refuses to start.
   try {
-    checkGatewayConfig({ identity: undefined as unknown as VernotIdentity, peers: [], routes: c.routes, format: c.cfg.format as "binary" | "json" | undefined, stamp: c.env.VERNOT_GATEWAY_STAMP_URL ? {} as never : undefined });
+    checkGatewayConfig({ identity: undefined as unknown as VernotIdentity, peers: [], routes: routed, format: c.cfg.format as "binary" | "json" | undefined, stamp: c.env.VERNOT_GATEWAY_STAMP_URL ? {} as never : undefined });
   } catch (e) {
     return fail(`${path}: ${(e as Error).message}. The gateway refuses to start with this config.`, { text: "Fix that route in the config file, then restart the gateway.", docs: DOCS.routes });
   }
@@ -322,7 +326,9 @@ async function checkKey(c: Ctx): Promise<Out> {
     } catch { /* read worked; mode unknown */ }
   }
   if (out) return out;
-  if (c.peers.some((p) => p.key_id === derived)) {
+  // One gateway in front of its own tools calls itself on purpose: an out route to its own key, and an in route that takes it.
+  const itself = c.routes.some((r) => r.direction === "out" && r.peer === derived) && c.routes.some((r) => r.direction === "in" && r.allow?.includes(derived));
+  if (!itself && c.peers.some((p) => p.key_id === derived)) {
     return warn(`This gateway's own key_id ${short(derived)} is listed under "peers" in ${c.cfgPath}. Usually that means your own peer entry was pasted instead of your partner's.`, {
       text: "Put your partner's peer entry (from their keygen output) under peers, and send yours to them.", docs: DOCS.run,
     });
@@ -703,6 +709,7 @@ async function checkPeers(c: Ctx): Promise<Out> {
 
 function checkReplay(c: Ctx): Out {
   const state = c.deps.inProcess?.replayState ?? (c.cfg && c.cfg.state !== undefined ? "shared" : "memory");
+  if (state === "memory" && !c.deps.inProcess && ["guard", "firewall", "undo", "control"].some((k) => c.cfg && k in c.cfg)) return pass("Replay state is saved in a file beside the config if the gateway can write there (its start line says so), for one gateway. For two or more behind a load balancer, set \"state\" to a Postgres they share.");
   if (state === "shared") return pass("Replay state is shared, so several replicas refuse a replayed message alike.");
   return warn("Replay state is in memory, in this process only. That is right for ONE replica; behind a load balancer with two or more, a message one replica accepted would pass another.", {
     text: "Run one replica. For several, use the agent controls build with a shared state (SQLite or Postgres).", docs: DOCS.limits,
@@ -711,6 +718,9 @@ function checkReplay(c: Ctx): Out {
 
 function checkSidecar(c: Ctx): Out {
   const cloud = c.cfg?.cloud;
+  if (cloud === undefined && ["guard", "rules", "firewall", "undo", "control"].some((k) => c.cfg && k in c.cfg)) {
+    return skip("This gateway is not linked to VERNOT Cloud, so the dashboard has no charts for it. Its controls work without the link.", { text: "To see it on the dashboard, add the \"cloud\" block from the dashboard's agent controls page.", docs: DOCS.sidecar });
+  }
   if (cloud === undefined) {
     return skip("Open gateway: health charts need the agent controls sidecar", { text: "Gateway health charts on the dashboard (refusals, queue depth, per route counts) come from the agent controls sidecar, which reports to VERNOT Cloud.", docs: DOCS.sidecar });
   }

@@ -60,6 +60,22 @@ export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [cli
 A changed argument is refused with JSON-RPC error `-32050`
 (`vernot: binding_mismatch`); the same call sent twice gets `vernot: replay`.
 
+## Stop your agent from the dashboard
+
+Give the trail a `Stamper` and there is nothing else to add. Press Stop on the agent in the VERNOT Cloud dashboard and,
+within about a minute, its next tool call is refused before the tool runs. Press Start and it works again. The refusal is a
+`ToolRefusedError` with `code: "agent_stopped"`, and it is in the signed record:
+`agent_stopped: This agent was stopped in the VERNOT Cloud dashboard. The call did not run.`
+A spending limit throws the same kind of error, so one `catch` covers both.
+
+**What waits.** Each tool call waits for its receipt, up to 2 seconds. If VERNOT Cloud can't be reached in that time the tool
+runs, and the next 30 seconds of calls don't wait. Turn it off with `new Trail(v, { stamper, stopCheck: false })`.
+
+The OpenAI Agents hooks cannot stop a tool, so wrap it: `execute: trail.unlessStopped("pay_invoice", payInvoice)`.
+
+It runs inside your agent's program, so it stops an agent that follows its own code, not one that can edit it. The
+[gateway](https://vernot.dev/gateway.html) stops an agent from outside.
+
 ## Set a spending limit
 
 Free, on your machine, with no account. A call over the limit is refused before your tool runs.
@@ -101,7 +117,7 @@ Agents hooks cannot stop a tool, so use `limit.tool` there.
   One that does not spend goes in as `Calculator: () => 0`. A call with its own `runName` is known by that name.
 
 The limit runs inside your agent's process. It stops a model that asks for too much, not an agent that can edit its
-own code or files. For limits an agent cannot reach, shared by many machines, with approvals and a stop button, use the
+own code or files. For limits an agent cannot reach, shared by many machines, or with approvals, use the
 gateway in [VERNOT Cloud](https://cipherandrow.com).
 
 ## Stamp with VERNOT Cloud (optional)

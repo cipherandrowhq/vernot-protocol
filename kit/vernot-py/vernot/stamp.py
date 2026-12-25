@@ -30,7 +30,9 @@ import base64
 import hashlib
 import http.client
 import json
+import logging
 import os
+import queue
 import random as _random
 import re
 import threading
@@ -39,8 +41,9 @@ import urllib.error
 import urllib.request
 import weakref
 from concurrent.futures import Future
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
-from typing import Any, Callable, Optional, Protocol
+from typing import Any, Callable, Iterator, Optional, Protocol
 
 from ._http import with_user_agent
 from .n import decode_body
@@ -56,6 +59,7 @@ class QueuedStamp:
     next_attempt_at: float
     last_error: str
     reference: Optional[str] = None  # your own reference for the receipt, such as an order number
+    summary: Optional[str] = None  # the agent's signed line for the receipt (vernot/summary.py)
 
 
 _QUEUED = frozenset(QueuedStamp.__dataclass_fields__)
@@ -67,7 +71,9 @@ class StampManyOutcome:
     """status: stamped | rejected | cap_reached | unavailable. `receipts` holds one {"receipt", "duplicate"?} per message
     when stamped. rejected: nothing was logged or counted; `failures` names the refused messages. cap_reached: not
     enough of the month's receipts left for all the new messages, nothing logged. unavailable: the service failed;
-    `stamped` holds the messages already logged (counted); send the same messages again, they come back as duplicates."""
+    `stamped` holds the messages already logged (counted); send the same messages again, they come back as duplicates.
+    With more than 100 messages, rejected and cap_reached speak of the request that was refused: `stamped` then holds the
+    receipts of the requests before it."""
     status: str
     receipts: Optional[list] = None
     stamps_this_month: Optional[int] = None
@@ -105,26 +111,111 @@ class MemoryStampStore:
 
 
 class JsonFileStampStore:
-    """Keeps pending stamps in a JSON file so a restart keeps them."""
+    """Keeps pending stamps in a JSON file so a restart keeps them. Processes may share the file: each change is made
+    under a lock on `path`.lock. While the file cannot be read or written, changes stay in memory and are written later.
+    A damaged file is renamed (`path`.damaged-<time>) and the queue starts empty."""
 
     def __init__(self, path: str) -> None:
         self.path = path
+        self._disk: dict[str, QueuedStamp] = {}  # the file when it was last read
+        self._unread = False  # the file is there but cannot be read, so it must not be replaced
+        self._held: dict[str, QueuedStamp] = {}  # new or changed stamps a failed save should have written
+        self._gone: set[str] = set()  # ids a failed save should have removed
+        self._told = self._told_lock = False
+
+    @contextmanager
+    def locked(self) -> Iterator[None]:
+        """Holds the file for one read and write, against other processes."""
+        name = f"{os.path.realpath(self.path)}.lock"
+        try:
+            try:
+                fd = os.open(name, os.O_RDWR | os.O_CREAT, 0o664)
+            except PermissionError:  # made by another user: reading it is enough to lock it
+                fd = os.open(name, os.O_RDONLY)
+        except OSError as e:
+            if not self._told_lock and not isinstance(e, FileNotFoundError):  # a missing folder is told by save
+                self._told_lock = True
+                logging.getLogger("vernot").warning("stamp queue %s: %s cannot be opened (%s), so do not share this queue between processes", self.path, name, e)
+            yield
+            return
+        _lock_fds.add(fd)
+        try:
+            _lock_file(fd)
+            yield
+        finally:
+            _unlock_file(fd)
+            _lock_fds.discard(fd)
+            os.close(fd)
+
+    def _warn(self, what: str) -> None:
+        if not self._told:
+            self._told = True
+            logging.getLogger("vernot").warning("stamp queue %s: %s", self.path, what)
 
     def load(self) -> list[QueuedStamp]:
+        items: list[QueuedStamp] = []
+        self._unread = False
         try:
-            with open(self.path, encoding="utf-8") as f:
-                return [QueuedStamp(**{k: v for k, v in x.items() if k in _QUEUED}) for x in json.load(f)]
+            for looks_left in (4, 3, 2, 1, 0):
+                try:
+                    items = self._read()
+                    break
+                except (ValueError, TypeError, AttributeError, RecursionError):
+                    if not looks_left:
+                        raise
+                    time.sleep(0.02)  # something may be writing it in place right now: look again
         except FileNotFoundError:
-            return []
+            pass
+        except OSError as e:
+            self._warn(f"cannot be read ({e}); new stamps are kept in memory until it can")
+            self._unread, items = True, list(self._disk.values())
+        except (ValueError, TypeError, AttributeError, RecursionError):
+            items, aside = [], f"{self.path}.damaged-{time.time_ns()}"
+            try:
+                os.replace(self.path, aside)
+                self._told = False
+                self._warn(f"the file was damaged; it is now {aside} and the queue starts empty")
+            except OSError:
+                pass
+        before, self._disk = self._disk, {x.id: x for x in items}
+        # A changed stamp that has left the file was finished by another process.
+        self._held = {i: x for i, x in self._held.items() if i in self._disk or i not in before}
+        return [self._held.get(x.id, x) for x in items if x.id not in self._gone] + [x for i, x in self._held.items() if i not in self._disk]
+
+    def _read(self) -> list[QueuedStamp]:
+        with open(self.path, encoding="utf-8") as f:
+            items = [QueuedStamp(**{k: v for k, v in x.items() if k in _QUEUED}) for x in json.load(f)]
+        for x in items:
+            base64.b64decode(x.wire)
+            x.next_attempt_at + x.queued_at + x.attempts
+        return items
 
     def save(self, items: list[QueuedStamp]) -> None:
+        if not (self._held or self._gone or self._unread) and items and items == list(self._disk.values()):
+            return  # nothing changed since the read
+        try:
+            if not self._unread:
+                self._write(items)
+        except OSError as e:
+            self._warn(f"cannot be written ({e}); stamps are kept in memory until it can")
+        else:
+            if not self._unread:
+                self._disk = {x.id: x for x in items}
+                self._held, self._gone, self._told = {}, set(), False
+                return
+        self._gone = self._disk.keys() - {x.id for x in items}
+        self._held = {x.id: x for x in items if self._disk.get(x.id) != x}
+
+    def _write(self, items: list[QueuedStamp]) -> None:
         # Written beside the file and swapped in, so a crash part way keeps the old queue.
         path = os.path.realpath(self.path)
         tmp = f"{path}.{os.getpid()}.tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
-                # No reference, no field, so a version from before references still reads the file.
-                json.dump([{k: v for k, v in asdict(x).items() if k != "reference" or v} for x in items], f)
+                # Empty ones leave no field, so a version from before them still reads the file.
+                json.dump([{k: v for k, v in asdict(x).items() if k not in ("reference", "summary") or v} for x in items], f)
+                f.flush()
+                os.fsync(f.fileno())
             os.replace(tmp, path)
         except BaseException:
             if os.path.exists(tmp):
@@ -132,18 +223,79 @@ class JsonFileStampStore:
             raise
 
 
+_lock_fds: "set[int]" = set()  # lock files held now, which a forked child has to let go of
+
+
+def _unlock_file(fd: int) -> None:
+    """Lets go of the lock itself. Closing the file is not enough while a forked child holds a copy of it."""
+    try:
+        import fcntl
+    except ImportError:
+        import msvcrt
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
+        except OSError:
+            pass
+        return
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    except OSError:
+        pass
+
+
+def _lock_file(fd: int) -> None:
+    """Waits for this process's exclusive lock on fd. A filesystem without locks goes on without one."""
+    try:
+        import fcntl
+    except ImportError:
+        import msvcrt  # Windows: waits 10 s at a time, then raises
+        os.lseek(fd, 0, os.SEEK_SET)
+        for _ in range(3):
+            try:
+                msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # type: ignore[attr-defined]
+                return
+            except OSError:
+                pass
+        return
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    except OSError:
+        pass
+
+
 # post(url, headers, body, timeout) -> (status, body bytes); raises OSError on network failure.
 Post = Callable[[str, dict, bytes, float], "tuple[int, bytes]"]
 
 
+_ANSWER_MAX = 32 * 1024 * 1024  # far above the largest real answer, 100 receipts
+
+
+def _read_answer(res: Any, end: float) -> bytes:
+    """The whole answer, or an error once `end` has passed: the socket's own timeout starts again with every byte."""
+    got = bytearray()
+    while True:
+        part = res.read1(65536)
+        if not part:
+            if getattr(res, "length", None):  # cut short
+                raise ConnectionError("the connection was lost halfway through the answer")
+            return bytes(got)
+        got += part
+        if len(got) > _ANSWER_MAX:
+            raise ConnectionError("the answer is too large")
+        if time.monotonic() > end:
+            raise TimeoutError("timed out reading the answer")
+
+
 def _default_post(url: str, headers: dict, body: bytes, timeout: float) -> tuple[int, bytes]:
+    end = time.monotonic() + timeout
     req = urllib.request.Request(url, data=body, headers=with_user_agent(headers), method="POST")
     try:
         try:
             with urllib.request.urlopen(req, timeout=timeout) as res:
-                return res.status, res.read()
+                return res.status, _read_answer(res, end)
         except urllib.error.HTTPError as e:
-            return e.code, e.read()
+            return e.code, _read_answer(e.fp, end)
     except http.client.HTTPException as e:  # the connection was lost halfway through the answer; not an OSError
         raise ConnectionError(str(e) or type(e).__name__) from e
 
@@ -154,11 +306,14 @@ def _retry_reason(status: int, body: dict) -> str:
     return f"http {status}: {said}" if status == 429 and isinstance(said, str) and said else f"http {status}"
 
 
-_background: "weakref.WeakSet[Stamper]" = weakref.WeakSet()
+_live: "weakref.WeakSet[Stamper]" = weakref.WeakSet()  # every Stamper: an inline one has locks and a retry thread too
 
 
 def _reset_after_fork() -> None:
-    for s in list(_background):
+    for fd in list(_lock_fds):
+        os.close(fd)
+    _lock_fds.clear()
+    for s in list(_live):
         s._after_fork()
 
 
@@ -176,6 +331,28 @@ def clean_api_key(key: str) -> str:
     if not isinstance(key, str) or any(not "!" <= c <= "~" for c in k):
         raise ValueError("The API key has a space, a line break or another character inside it that no key has. Copy the key again.")
     return k
+
+
+class _Wake:
+    """An Event whose set() may interrupt another set() on the same thread, as a signal handler does. wait() uses it up."""
+
+    def __init__(self) -> None:
+        self._q: "queue.SimpleQueue[None]" = queue.SimpleQueue()
+
+    def set(self) -> None:
+        if self._q.empty():
+            self._q.put(None)
+
+    def clear(self) -> None:
+        while self.wait(0):
+            pass
+
+    def wait(self, timeout: Optional[float] = None) -> bool:
+        try:
+            self._q.get(timeout=timeout) if timeout != 0 else self._q.get_nowait()
+            return True
+        except queue.Empty:
+            return False
 
 
 class Stamper:
@@ -206,14 +383,16 @@ class Stamper:
         self.on_key_refused = on_key_refused
         self._key_worked = False  # the service has accepted this API key since the Stamper was made
         self._key_refusal_told = False
-        self._lock = threading.Lock()  # the store: held only for a read-modify-write, never across a network call
-        self._flush_lock = threading.Lock()  # one flush at a time
+        # Re-entrant, so a signal handler can use the Stamper whatever it interrupted on the same thread.
+        self._lock = threading.RLock()  # the store: held only for a read-modify-write, never across a network call
+        self._flush_lock = threading.RLock()  # one flush at a time
+        self._in_store = False  # this thread, further up, has the store open; guarded by _lock
         self._last_next = ""
         self._timer: Optional[threading.Event] = None
         self._counts = {"stamped": 0, "dropped": 0}
-        self._count_lock = threading.Lock()  # caller and worker thread both count
+        self._count_lock = threading.RLock()  # caller and worker thread both count
         self._closed = False
-        self._wake = threading.Event()
+        self._wake = _Wake()
         self._exiting = False  # the exit hook has run, or is running
         self._exit_down = False  # the service turned a stamp away during exit: later ones only queue
         self._forked = False  # copied by a fork, and no stamp made since
@@ -222,8 +401,9 @@ class Stamper:
         self._skipped: "set[str]" = set()  # not tried by the last run, because the service turned an earlier stamp away
         self._worker: Optional[threading.Thread] = None
         self._waiting: "dict[str, list[Future[StampOutcome]]]" = {}  # submit() futures by stamp id; guarded by _lock
+        self._wires: "dict[str, tuple[bytes, Optional[str]]]" = {}  # what each of them sent, with its reference
+        _live.add(self)
         if mode == "background":
-            _background.add(self)
             ref = weakref.ref(self)
 
             def at_exit() -> None:
@@ -238,20 +418,21 @@ class Stamper:
             self._at_exit = at_exit
 
     def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None,
-              reference: Optional[str] = None) -> StampOutcome:
+              reference: Optional[str] = None, summary: Optional[str] = None) -> StampOutcome:
         """Stamps now, or queues and returns "pending" when the service is unreachable. A queued stamp is
         retried on a background thread while the process runs; call close() before it exits.
         wire is the signed wire bytes, an envelope's base64url "wire" string, or the envelope dict.
         blind and signer_public_key override the Stamper's settings for this call.
         reference is your own reference for this receipt, such as an order number, so you can find it in the
         dashboard: 1 to 64 letters, numbers, spaces and . _ : / # -. It is kept beside the receipt, never in it.
-        Do not send names or other personal data."""
+        Do not send names or other personal data.
+        summary is a signed line for the receipt, made by Trail from its summary option."""
         reference = _reference(reference)
         wire = self._to_send(wire, blind, signer_public_key)
         wid = hashlib.sha256(wire).hexdigest()
         if self.mode == "background":
-            return self._queue(wid, wire, reference=reference)
-        kind, a, b = self._send(wire, reference)
+            return self._queue(wid, wire, reference=reference, summary=summary)
+        kind, a, b = self._send(wire, reference, summary)
         if kind == "ok":
             self._bump("stamped")
             return StampOutcome("stamped", receipt=a, stamps_this_month=b)
@@ -263,7 +444,7 @@ class Stamper:
             return StampOutcome("cap_reached", reason=a or "")
         if kind == "refused":
             self._tell_key_refused(a)
-        out = self._enqueue(wid, wire, a, self._delay(1), 1, reference=reference)
+        out = self._enqueue(wid, wire, a, self._delay(1), 1, reference=reference, summary=summary)
         if out.status == "queue_full":
             self._drop(wid, "queue_full")
         elif not self._closed:
@@ -271,19 +452,19 @@ class Stamper:
         return out
 
     def submit(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None,
-               reference: Optional[str] = None) -> "Future[StampOutcome]":
+               reference: Optional[str] = None, summary: Optional[str] = None) -> "Future[StampOutcome]":
         """As stamp(), but in background mode the Future resolves after the queued stamp's first attempt: "stamped"
         with its receipt, refused, or "pending" when the service cannot be reached (the queue keeps trying). The
         stamp is queued before this returns, so close() still sends it."""
         done: "Future[StampOutcome]" = Future()
         if self.mode != "background":
-            done.set_result(self.stamp(wire, blind=blind, signer_public_key=signer_public_key, reference=reference))
+            done.set_result(self.stamp(wire, blind=blind, signer_public_key=signer_public_key, reference=reference, summary=summary))
             return done
         reference = _reference(reference)
         wire = self._to_send(wire, blind, signer_public_key)
         wid = hashlib.sha256(wire).hexdigest()
         down = self._last_run_down
-        out = self._queue(wid, wire, done, reference)
+        out = self._queue(wid, wire, done, reference, summary)
         # Not queued, or the service did not answer last time: do not make the caller wait out another timeout.
         if out.status != "pending":
             done.set_result(out)
@@ -301,13 +482,14 @@ class Stamper:
             raise ValueError("stamp: blind stamps (the default) need signer_public_key; pass blind=False to send the full wire")
         return blind_stamp_request(wire, pk)
 
-    def _queue(self, wid: str, wire: bytes, waiter: "Optional[Future[StampOutcome]]" = None, reference: Optional[str] = None) -> StampOutcome:
+    def _queue(self, wid: str, wire: bytes, waiter: "Optional[Future[StampOutcome]]" = None, reference: Optional[str] = None,
+               summary: Optional[str] = None) -> StampOutcome:
         """Background mode: queues the stamp and wakes the worker."""
         self._forked = False
         if self._closed:
             self._drop(wid, "stamper_closed")
             return StampOutcome("queue_full", id=wid)
-        out = self._enqueue(wid, wire, "queued", 0.0, 0, waiter, reference)
+        out = self._enqueue(wid, wire, "queued", 0.0, 0, waiter, reference, summary)
         if out.status == "queue_full":
             self._drop(wid, "queue_full")
         else:
@@ -336,13 +518,35 @@ class Stamper:
     def _after_fork(self) -> None:
         """In a forked child: the worker thread is gone, and a lock it held would stay locked. The child's copy of the
         queue still holds the parent's stamps, so its exit waits for them only once it has made one of its own."""
-        self._lock, self._flush_lock, self._count_lock = threading.Lock(), threading.Lock(), threading.Lock()
-        self._wake, self._worker, self._waiting = threading.Event(), None, {}
+        self._lock, self._flush_lock, self._count_lock, self._in_store = threading.RLock(), threading.RLock(), threading.RLock(), False
+        self._wake, self._worker, self._waiting = _Wake(), None, {}
+        self._wires, self._timer = {}, None
         self._flusher, self._last_run_down, self._skipped, self._forked = None, False, set(), True
+
+    @contextmanager
+    def _store_lock(self) -> Iterator[None]:
+        """For one read and write of the store: against this process's threads, and other processes when the store can."""
+        locked = getattr(self.store, "locked", None)
+        with self._lock:
+            if locked is None or self._in_store:
+                yield
+                return
+            self._in_store = True
+            try:
+                with locked():
+                    yield
+            finally:
+                self._in_store = False
+
+    def _wait(self, it: QueuedStamp) -> float:
+        """Seconds until this stamp is due. A wait longer than any we set means the clock was put back: due now."""
+        wait = it.next_attempt_at - self._now()
+        return 0.0 if wait > max(self.max_delay_s, self.base_delay_s) else wait
 
     def _settle(self, wid: str, out: StampOutcome) -> None:
         with self._lock:
             waiting = self._waiting.pop(wid, [])
+            self._wires.pop(wid, None)
         for f in waiting:
             f.set_result(out)
 
@@ -354,7 +558,7 @@ class Stamper:
 
     def stats(self) -> dict[str, int]:
         """Receipts received, stamps dropped (never to get a receipt) and stamps still queued."""
-        with self._lock:
+        with self._store_lock():
             pending = len(self.store.load())
         with self._count_lock:
             return {**self._counts, "pending": pending}
@@ -371,31 +575,35 @@ class Stamper:
         left = self.flush(force=True)
         while left and self._now() < end:
             time.sleep(min(self.base_delay_s, max(0.0, end - self._now())))
-            left = self.flush(force=True)
+            left = self._flush(force=True, least_tried_first=True)  # one message that always fails cannot hold back the rest
         self._settle_all("stamper_closed")
         if self.mode == "background":
             atexit.unregister(self._at_exit)
         return left
 
     def _enqueue(self, wid: str, wire: bytes, reason: str, wait: float, attempts: int,
-                 waiter: "Optional[Future[StampOutcome]]" = None, reference: Optional[str] = None) -> StampOutcome:
-        with self._lock:
+                 waiter: "Optional[Future[StampOutcome]]" = None, reference: Optional[str] = None,
+                 summary: Optional[str] = None) -> StampOutcome:
+        with self._store_lock():
             items = self.store.load()
             if any(x.id == wid for x in items):
                 if reference and any(x.id == wid and not x.reference for x in items):
                     self.store.save([replace(x, reference=reference) if x.id == wid else x for x in items])
-                if waiter is not None:
-                    self._waiting.setdefault(wid, []).append(waiter)
+                self._add_waiter(wid, wire, reference, waiter)
                 return StampOutcome("pending", id=wid, reason=reason)
             if len(items) >= self.max_queue:
                 return StampOutcome("queue_full", id=wid)
             t = self._now()
-            items.append(QueuedStamp(wid, base64.b64encode(wire).decode(), t, attempts, t + wait, reason, reference))
+            items.append(QueuedStamp(wid, base64.b64encode(wire).decode(), t, attempts, t + wait, reason, reference, summary))
             self.store.save(items)
             # Added under the queue's lock, so the run that sends this stamp always finds the waiter.
-            if waiter is not None:
-                self._waiting.setdefault(wid, []).append(waiter)
+            self._add_waiter(wid, wire, reference, waiter)
         return StampOutcome("pending", id=wid, reason=reason)
+
+    def _add_waiter(self, wid: str, wire: bytes, reference: Optional[str], waiter: "Optional[Future[StampOutcome]]") -> None:
+        if waiter is not None:
+            self._waiting.setdefault(wid, []).append(waiter)
+            self._wires[wid] = (wire, reference or self._wires.get(wid, (b"", None))[1])
 
     def _bump(self, key: str) -> None:
         with self._count_lock:
@@ -438,7 +646,7 @@ class Stamper:
             self._wake.clear()
             try:
                 self.flush()
-                with self._lock:
+                with self._store_lock():
                     items = self.store.load()
             except Exception:  # the store failed: try again later
                 self._wake.wait(self.max_delay_s)
@@ -446,7 +654,7 @@ class Stamper:
             if not items:
                 self._wake.wait()
                 continue
-            wait = min(x.next_attempt_at for x in items) - self._now()
+            wait = min(self._wait(x) for x in items)
             if self._last_run_down:
                 wait = max(wait, self.base_delay_s / 2)
             if wait > 0:
@@ -470,8 +678,8 @@ class Stamper:
             if r.status == "unavailable":
                 done = [{"index": k, "receipt": x.get("receipt")} for k, x in enumerate(receipts)]
                 return replace(r, stamped=done + (r.stamped or []))
-            if r.status != "stamped":
-                return r
+            if r.status != "stamped":  # what the requests before this one logged is counted: hand over its receipts
+                return replace(r, stamped=[{"index": k, "receipt": x.get("receipt")} for k, x in enumerate(receipts)]) if receipts else r
             receipts.extend(r.receipts or [])
             month = r.stamps_this_month
         return StampManyOutcome("stamped", receipts=receipts, stamps_this_month=month)
@@ -527,7 +735,7 @@ class Stamper:
             return StampManyOutcome("stamped", receipts=data.get("receipts") or [], stamps_this_month=data.get("stamps_this_month"))
         if status == 402:
             return StampManyOutcome("cap_reached", reason=data.get("message") or "", http_status=402)
-        if status == 429 or status >= 500:
+        if status in (408, 425, 429) or status >= 500:
             items = [{"index": x["index"] + offset, "receipt": x.get("receipt")} for x in data.get("stamped_items") or []]
             return StampManyOutcome("unavailable", reason=_retry_reason(status, data), http_status=status, stamped=items)
         if 200 <= status < 300 and not data:
@@ -538,6 +746,10 @@ class Stamper:
 
     def pending(self) -> list[QueuedStamp]:
         """Stamps still waiting, oldest first."""
+        with self._store_lock():
+            return self._oldest_first()
+
+    def _oldest_first(self) -> list[QueuedStamp]:  # under the queue's lock
         return sorted(self.store.load(), key=lambda x: x.queued_at)
 
     _last_run_down = False
@@ -545,47 +757,57 @@ class Stamper:
     def flush(self, force: bool = False) -> int:
         """Retries every due stamp once. Returns how many are still pending. Called from inside a run (a callback, or a
         signal handler that interrupted one), it sends nothing: that run holds the queue."""
+        return self._flush(force)
+
+    def _flush(self, force: bool, least_tried_first: bool = False) -> int:
         if self._flusher == threading.get_ident():
             return len(self.pending())
         try:
-            return self._run_flush(force)
+            return self._run_flush(force, least_tried_first=least_tried_first)
         except Exception as e:
             self._settle_all(f"flush failed: {e}")
             raise
 
-    def _run_flush(self, force: bool = False, untried_only: bool = False) -> int:
-        with self._flush_lock:
+    def _run_flush(self, force: bool = False, untried_only: bool = False, least_tried_first: bool = False) -> int:
+        # A signal handler that interrupted a change to the queue cannot wait for the run of another thread: that run waits for it.
+        if not self._flush_lock.acquire(blocking=not self._lock._is_owned()):  # type: ignore[attr-defined]
+            return len(self.pending())
+        try:
             self._flusher = threading.get_ident()
-            try:
-                return self._run_locked(force, untried_only)
-            finally:
-                self._flusher = None
+            return self._run_locked(force, untried_only, least_tried_first)
+        finally:
+            self._flusher = None
+            self._flush_lock.release()
 
-    def _run_locked(self, force: bool, untried_only: bool) -> int:
-        with self._lock:
-            items = self.pending()
+    def _run_locked(self, force: bool, untried_only: bool, least_tried_first: bool) -> int:
+        with self._store_lock():
+            items = self._oldest_first()
+        if least_tried_first:
+            items.sort(key=lambda x: x.attempts)
         if untried_only and not any(x.attempts == 0 and x.id not in self._skipped for x in items):
             return 0
-        keep: list[QueuedStamp] = []
+        tried: dict[str, QueuedStamp] = {}  # sent without an answer, with their next attempt
+        done: set[str] = set()  # answered for good
         sent: dict[str, QueuedStamp] = {}
         down = False
         for it in items:
             # After one unreachable answer in this run, keep the rest without calling again.
-            if down or (not force and it.next_attempt_at > self._now()):
-                keep.append(it)
+            if down or (not force and self._wait(it) > 0):
                 self._settle(it.id, StampOutcome("pending", id=it.id, reason=it.last_error))
                 continue
-            kind, a, b = self._send(base64.b64decode(it.wire), it.reference)
+            kind, a, b = self._send(base64.b64decode(it.wire), it.reference, it.summary)
             if kind == "ok":
                 self._settle(it.id, StampOutcome("stamped", receipt=a, stamps_this_month=b))
                 if it.id in self._landed:  # its receipt was counted already, this only added the reference
                     self._landed.discard(it.id)
+                    done.add(it.id)
                     continue
                 try:
                     if self.on_receipt:
                         self.on_receipt(it.id, a)
                     self._bump("stamped")
                     sent[it.id] = it
+                    done.add(it.id)
                     continue
                 except Exception as e:
                     # The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
@@ -596,6 +818,7 @@ class Stamper:
                 down = True
             elif kind in ("refused", "cap") and it.id in self._landed:
                 self._landed.discard(it.id)
+                done.add(it.id)
                 continue
             elif kind in ("refused", "cap"):
                 reason = a if kind == "refused" else "monthly_cap_reached"
@@ -607,35 +830,48 @@ class Stamper:
                 except Exception:
                     pass  # the caller's error must not stop the queue
                 self._drop(it.id, reason)
+                done.add(it.id)
                 continue
             else:
                 down = True
             n = it.attempts + 1
-            keep.append(replace(it, attempts=n, next_attempt_at=self._now() + self._delay(n), last_error=a))
+            tried[it.id] = replace(it, attempts=n, next_attempt_at=self._now() + self._delay(n), last_error=a)
             if down:
                 self._last_run_down = True
                 self._settle_all(a)
         self._last_run_down = down
-        # Stamps queued while this run was sending are kept too.
-        with self._lock:
-            seen = {x.id for x in items}
-            stored = self.store.load()
-            added = [x for x in stored if x.id not in seen]
-            # A reference given while its message was on its way: kept, and sent again when the message already landed.
-            late = {x.id: x.reference for x in stored if x.reference}
-            keep = [replace(x, reference=x.reference or late.get(x.id)) for x in keep]
-            for wid, it in sent.items():
-                if not it.reference and late.get(wid):
-                    added.append(replace(it, reference=late[wid], attempts=0, next_attempt_at=self._now()))
-                    self._landed.add(wid)
-            self.store.save(keep + added)
-            self._skipped = {x.id for x in keep + added if x.attempts == 0} if down else set()
-            left = {x.id for x in keep + added}
-            again = [w for w in self._waiting if w not in left]
-        # The same bytes submitted again while this run was finishing them: they are in the log already.
+        # Only this run's own results change: stamps queued meanwhile stay, and those another process finished stay gone.
+        with self._store_lock():
+            left: list[QueuedStamp] = []
+            for x in self.store.load():
+                if x.id in tried:
+                    left.append(replace(tried[x.id], reference=x.reference or tried[x.id].reference))
+                elif x.id not in done:
+                    left.append(x)
+                elif x.reference and x.id in sent and not sent[x.id].reference:
+                    # A reference given while its message was on its way: sent again to add it.
+                    left.append(replace(x, attempts=0, next_attempt_at=self._now()))
+                    self._landed.add(x.id)
+            self.store.save(left)
+            self._skipped = {x.id for x in left if x.attempts == 0} if down else set()
+            ids = {x.id for x in left}
+            again = [w for w in self._waiting if w not in ids]
+            resend = {w: self._wires[w] for w in again}
+        # Another process sent them, or they came in while this run was finishing them. They are in the log already, so
+        # sending them again only fetches the receipt, unbilled. A refused one is refused again, which says why.
         for wid in again:
-            self._settle(wid, StampOutcome("pending", id=wid, reason="already_sent"))
-        return len(keep) + len(added)
+            kind, a, b = ("retry", "", None) if down else self._send(*resend[wid])
+            down = down or kind == "retry"
+            if kind == "ok":
+                out = StampOutcome("stamped", receipt=a, stamps_this_month=b)
+            elif kind == "cap":
+                out = StampOutcome("cap_reached", reason=a or "")
+            elif kind == "refused" and b != 401:  # a 401 is about this key, not the stamp
+                out = StampOutcome("rejected", reason=a, http_status=b, next=self._last_next)
+            else:
+                out = StampOutcome("pending", id=wid, reason="already_sent")
+            self._settle(wid, out)
+        return len(left)
 
     def start(self, interval_s: float = 15.0) -> None:
         """Calls flush on a background thread until stop()."""
@@ -661,20 +897,22 @@ class Stamper:
         ceiling = min(self.max_delay_s, self.base_delay_s * 2 ** min(attempt - 1, 30))
         return max(self.base_delay_s / 2, self._random() * ceiling)
 
-    def _send(self, wire: bytes, reference: Optional[str] = None) -> tuple[str, Any, Any]:
-        r = self._send_once(wire, reference)
+    def _send(self, wire: bytes, reference: Optional[str] = None, summary: Optional[str] = None) -> tuple[str, Any, Any]:
+        r = self._send_once(wire, reference, summary)
         # Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
         if r[0] in ("ok", "cap") or (r[0] == "refused" and r[2] == 422):
             self._key_worked, self._key_refusal_told = True, False
         return r
 
-    def _send_once(self, wire: bytes, reference: Optional[str] = None) -> tuple[str, Any, Any]:
+    def _send_once(self, wire: bytes, reference: Optional[str] = None, summary: Optional[str] = None) -> tuple[str, Any, Any]:
         headers = {"Content-Type": "application/octet-stream", "X-API-Key": self.api_key}
         idem = stamp_idempotency_key(wire)
         if idem:
             headers["Idempotency-Key"] = idem
         if reference:
             headers["Vernot-Reference"] = reference
+        if summary:
+            headers["Vernot-Summary"] = summary
         try:
             status, raw = self._post_api("/v1/stamp", headers, wire, self.timeout_s)
         except TimeoutError:
@@ -683,14 +921,14 @@ class Stamper:
             return "retry", f"network: {e}", None
         try:
             body = json.loads(raw) if raw else None
-        except ValueError:
+        except (ValueError, RecursionError):
             body = None
         body = body if isinstance(body, dict) else {}
         if 200 <= status < 300 and body.get("stamped") is True:
             return "ok", body.get("receipt"), body.get("stamps_this_month")
         if status == 402:
             return "cap", body.get("message"), None
-        if status == 429 or status >= 500:
+        if status in (408, 425, 429) or status >= 500:
             return "retry", _retry_reason(status, body), None
         if 200 <= status < 300 and not body:
             # A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.

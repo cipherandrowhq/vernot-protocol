@@ -108,6 +108,11 @@ cases: `test-vectors/vernot-file-anchor.json`.
 | `evidence_not_hardware` | The proof does not show a signing key made inside a secure chip |
 | `evidence_unavailable` | The maker's revocation list could not be read; try again |
 
+## Stopped agent
+
+`AgentStoppedError`, code `agent_stopped`: someone pressed Stop on this agent in the VERNOT Cloud dashboard, so the tool did
+not run. It works again after Start. Like `SpendLimitError`, it is a `ToolRefusedError`.
+
 ## Spending limit
 
 `spendLimit` and Python `SpendLimit`. The error is `SpendLimitError` with the code `spend_limit`, and its `reason` is one

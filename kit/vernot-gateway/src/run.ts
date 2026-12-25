@@ -19,7 +19,7 @@ import { doctorMain, withDoctor } from "./doctor";
 import { login, registerRemote } from "./login";
 
 interface PeerFile { key_id: string; public_key: string; algorithm?: string; agent_id?: string; owner?: string; expires_at?: string | null; revoked_at?: string | null }
-interface ConfigFile { routes: GatewayRoute[]; peers: PeerFile[]; format?: "binary" | "json"; [extra: string]: unknown }
+interface ConfigFile { routes: GatewayRoute[]; peers: PeerFile[]; format?: "binary" | "json"; refusalReceipts?: unknown; [extra: string]: unknown }
 
 export interface RunOptions {
   /** Plugins built from the parsed config file (its other members are theirs to read). */
@@ -445,6 +445,7 @@ export async function runGateway(opts: RunOptions = {}) {
   let cfg: ConfigFile;
   try { cfg = JSON.parse(cfgText) as ConfigFile; } catch { return die(`${cfgPath} is not valid JSON`); } // the parser's error quotes the file, which can hold agent tokens
   const id = await identity();
+  if (cfg.refusalReceipts !== undefined && typeof cfg.refusalReceipts !== "boolean") die("refusalReceipts must be true or false");
   let plugins = (await opts.plugins?.(cfg, { identity: id })) ?? [];
   // Per-agent tokens on /out, unless the caller's plugins already brought their own (the sidecar does).
   const agents = agentsFromConfig(cfg.agents);
@@ -454,6 +455,7 @@ export async function runGateway(opts: RunOptions = {}) {
     localToken: env.VERNOT_GATEWAY_TOKEN,
     signToken: env.VERNOT_GATEWAY_SIGN_TOKEN || undefined,
     stamp: stampConfig(),
+    ...(cfg.refusalReceipts === true ? { refusalReceipts: true } : {}),
     plugins,
     checkPeers: true,
     audit: (e) => process.stdout.write(JSON.stringify({ vernot_audit: e }) + "\n"),
@@ -472,6 +474,8 @@ export async function runGateway(opts: RunOptions = {}) {
     console.log(startupLine(handler, { host, port, keyId: id.keyId, routes: (cfg.routes ?? []).length, plugins: plugins.map((p) => p.name) }));
     if (handler.replayState === "memory") console.error(MEMORY_REPLAY_WARNING);
   });
+  server.on("error", (e: NodeJS.ErrnoException) => die(e.code === "EADDRINUSE"
+    ? `port ${port} is already in use. Stop the program that has it (it may be another gateway), or set PORT to a free one.` : e.message));
   // Best effort: stamps that failed during an outage are retried in the background (15 s, doubling, max 15 min).
   handler.startRetries();
   void handler.retryQueued().catch(() => {}); // anything left in a file queue from before a restart

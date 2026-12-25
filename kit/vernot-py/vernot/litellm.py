@@ -49,7 +49,7 @@ class VernotLogger(CustomLogger):
     def _record(self, kwargs: dict, output: Any, is_error: bool) -> None:
         key = kwargs.get("litellm_call_id") or f"llm#{len(self.trail.records)}"
         model = str(kwargs.get("model") or "model")
-        self.trail.call(key, f"llm:{model}", {"model": model, "messages": kwargs.get("messages")})
+        self.trail.call(key, f"llm:{model}", {"model": model, "messages": kwargs.get("messages")}, observed=True)
         self.trail.result(key, output, is_error=is_error)
 
     def log_success_event(self, kwargs, response_obj, start_time, end_time):

@@ -30,7 +30,7 @@ import inspect
 from typing import Any, Callable, Iterable, Optional
 
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, receipt_facts, trace_metadata
-from .spend_limit import SpendLimitError
+from .tool_refused import ToolRefusedError
 from .trail import Trail
 
 __all__ = ["TOOL_USE_ID_META_KEY", "CLAUDE_SESSION_META_KEY", "vernot_claude_tools", "run_claude_tool_use",
@@ -120,13 +120,19 @@ def _err(e: BaseException) -> str:
 class _Run:
     """One signed tool run: call record before, result record after, both linked to `span`."""
 
-    def __init__(self, trail: Trail, name: str, use_id: Optional[str], args: Any, session_id: Optional[str], span: Any, api: Any):
-        self.trail, self.span, self.api = trail, span, api
+    def __init__(self, trail: Trail, name: str, use_id: Optional[str], args: Any, session_id: Optional[str], span: Any, api: Any,
+                 later: bool = False):
+        self.trail, self.span, self.api, self.name = trail, span, api, name
         self.meta = _meta(use_id, session_id, api)
         self.key: Any = use_id or object()
-        rec = trail.call(self.key, name, args, self.meta)
+        self.rec = rec = trail.call(self.key, name, args, self.meta, _later=later)
         _set(span, {"vernot.trail_id": trail.trail_id, "vernot.call_sha256": rec["wire_sha256"]})
         _link(trail, rec, "call", span, api)
+
+    async def allowed(self) -> "_Run":
+        """Waits, without holding up the event loop, to hear whether the agent was stopped."""
+        await self.trail._allowed(self.key, self.name, self.rec, self.meta)
+        return self
 
     def done(self, output: Any, is_error: bool = False) -> None:
         rec = self.trail.result(self.key, output, is_error, self.meta)
@@ -152,15 +158,15 @@ def vernot_claude_tools(tools: Iterable[Any], trail: Trail, *, session_id: Optio
 def _wrap(tool: Any, call: Callable[..., Any], trail: Trail, session_id: Optional[str], api: Any) -> Any:
     name = str(getattr(tool, "name", "tool"))
 
-    def start(input: Any) -> _Run:
+    def start(input: Any, later: bool = False) -> _Run:
         a = _otel_trace() if api is _UNSET else api
         span = _active_span(a)
-        return _Run(trail, name, _span_attr(span, "gen_ai.tool.call.id"), input, session_id, span, a)
+        return _Run(trail, name, _span_attr(span, "gen_ai.tool.call.id"), input, session_id, span, a, later=later)
 
     if inspect.iscoroutinefunction(call):
         @functools.wraps(call)
         async def acall(input: Any) -> Any:
-            run = start(input)
+            run = await start(input, later=True).allowed()
             try:
                 out = await call(input)
             except BaseException as e:
@@ -257,7 +263,7 @@ def run_claude_tool_use(trail: Trail, use: Any, fn: Callable[[Any], Any], *, ses
     with _ToolSpan(use, session_id, api) as s:
         try:
             run = _Run(trail, s.name, s.id, args, session_id, s.span, s.api)
-        except SpendLimitError as e:
+        except ToolRefusedError as e:
             s.error()
             return _result(use, str(e), True)
         try:
@@ -276,8 +282,8 @@ async def arun_claude_tool_use(trail: Trail, use: Any, fn: Callable[[Any], Any],
     args = _get(use, "input") or {}
     with _ToolSpan(use, session_id, api) as s:
         try:
-            run = _Run(trail, s.name, s.id, args, session_id, s.span, s.api)
-        except SpendLimitError as e:
+            run = await _Run(trail, s.name, s.id, args, session_id, s.span, s.api, later=True).allowed()
+        except ToolRefusedError as e:
             s.error()
             return _result(use, str(e), True)
         try:

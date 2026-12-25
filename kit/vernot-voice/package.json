@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/voice",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Voice agent says one thing, customer remembers another? Signs every tool call, result and spoken turn of a Vapi, Retell, Deepgram or ElevenLabs call into one tamper-evident, post-quantum trail you can hand over as evidence.",
   "keywords": [
     "voice-agent",
@@ -53,7 +53,7 @@
     "prepack": "node ../build-kit.mjs ."
   },
   "dependencies": {
-    "@vernotprotocol/sdk": "^0.7.0",
+    "@vernotprotocol/sdk": "^0.7.0 || ^0.8.0",
     "@vernotprotocol/twilio": "^0.1.0"
   },
   "devDependencies": {

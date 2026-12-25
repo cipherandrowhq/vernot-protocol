@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { createIdentity, publicRecord, verifyRecord, verifyTrail } from "@vernotprotocol/sdk";
 import { VoiceHub, recordRoute, vapiHandler, retellFunction, retellWebhook, deepgramSession, elevenLabsPostCall, elevenLabsWebhookTool, parseArgs, type HubOptions } from "../src";
 import { vapi, retell, elevenlabs, deepgram, hmacVerify, sign, fakeNet, ok, redirect, bigBody, countingStamper } from "./sim/providers";
+import { asText, jsonBody } from "../src/hub";
 
 async function setup(extra: Partial<HubOptions> = {}) {
   const ran: any[] = [];
@@ -395,6 +396,13 @@ describe("injected text is data", () => {
     expect(parseArgs('{"a":1,"a":2}')).toEqual({ a: 2 });
     const c = await hub.end("j");
     expect(c!.report.ok).toBe(true);
+  });
+  it("a tool output JSON can't hold is answered, not thrown, after the tool ran", async () => {
+    const loop: any = {}; loop.self = loop;
+    expect(asText(loop)).toBe('{"error":"result_not_json"}');
+    expect(jsonBody(loop)).toEqual({ error: "result_not_json" });
+    expect(asText(() => 1)).toBe("null");
+    expect(asText(undefined)).toBe("null");
   });
   it("ElevenLabs webhook tool: a __proto__ body key stays data", async () => {
     const { hub } = await setup();

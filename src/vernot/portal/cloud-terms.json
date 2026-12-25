@@ -18,9 +18,10 @@
     "confirm_link_hours": 72
   },
   "terms": {
-    "version": "2026-12-24",
+    "version": "2026-12-25",
     "url": "https://cipherandrow.com/vernot-terms.html",
     "privacy_url": "https://cipherandrow.com/legal.html",
+    "dpa_url": "https://cipherandrow.com/dpa.html",
     "note": "Bump version when the terms change in a way people must accept again: everyone sees the terms box once more on their next dashboard visit."
   },
   "cli_key_days": 90,

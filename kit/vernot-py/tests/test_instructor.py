@@ -223,3 +223,15 @@ def test_an_answer_pydantic_cannot_dump_is_returned_and_signed():
     base.create_fn = lambda *a, **kw: Odd(x=object())
     assert isinstance(vernot_instructor(base, trail).create(response_model=Odd, **ASK), Odd)
     assert by_kind(trail.records)["tool_result"][0]["output"].startswith("Odd(x=")
+
+
+def test_a_stopped_agent_sends_no_request_from_async_code():
+    from vernot import AgentStoppedError
+    from test_trail_stop import Cloud
+    c = Cloud(delay=0.05)
+    c.stopped = True
+    trail = Trail(Vernot(ME, PEERS), stamper=c)
+    with fake_openai(GOOD) as (url, seen):
+        with pytest.raises(AgentStoppedError):
+            asyncio.run(client(url, trail, AsyncOpenAI).create(response_model=Quote, **ASK))
+        assert not seen

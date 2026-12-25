@@ -3,6 +3,47 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## Unreleased
+
+## 0.7.5
+
+### Added
+
+- **Stop in the VERNOT Cloud dashboard halts the agent**, with no gateway. A `Trail` with a `Stamper` refuses the agent's
+  next tool call before the tool runs, with the code `agent_stopped`, until you press Start. Both refusals are a
+  `ToolRefusedError`. In the OpenAI Agents SDK for JavaScript, wrap the tool with `trail.unlessStopped`. In your own async
+  Python, use `await trail.acall(...)`.
+- **Readable summaries, off unless you set them.** Give a `Trail` a `summary` function, and each receipt can carry one short
+  line, such as "Paid Northside Supply $120 for invoice 1042", that your team reads in the VERNOT Cloud dashboard. The line
+  is signed with the agent's key and leaves your machine. VERNOT Cloud keeps it only when an owner turned on Readable
+  summaries. Leave out passwords, card numbers and personal details.
+- **Voice kit 0.2.0**: `onClosed` now gives you the full record of a call, so you can prove one detail later. A failed save
+  is retried, a hang up waits up to 5 seconds for a running tool, and `maxOpenCalls` also holds for Vapi and OpenAI
+  Realtime.
+
+### Changed
+
+- **A tool call on a `Trail` with a `Stamper` now waits for its receipt**, up to 2 seconds, so a stop is noticed before the
+  tool runs. If Cloud can't be reached the tool runs, and the next 30 seconds of calls don't wait. `stopCheck: false`
+  (Python `stop_check=False`) keeps the old way.
+
+### Fixed
+
+- **A signed record could be lost when the program was killed** while its stamp was on its way. Each record is now saved
+  first, in a `.pending` file beside the trail file, and moves into the trail file once its stamp is settled. `load_trail`
+  and `Trail.resume` read both. Python needs no change. In TypeScript, use the new `TrailFile`: pass `onSigned: file.signed`
+  and `onRecord: file.add` to the `Trail`, and read the file with `loadTrail`.
+- **Queued stamps survive more failures.** A queue shared by several processes no longer loses stamps or brings back
+  finished ones, a clock put back no longer freezes the queue, HTTP 408 and 425 are sent again, and `close()` reaches the
+  other stamps when one message always fails. In Python a damaged queue file is put aside, and `timeout_s` limits the
+  whole answer.
+- **A call with an argument that has no exact JSON form is recorded.** That argument is signed as its text. A tool under a
+  spending limit is still refused.
+- **Files cut short.** A half written line in the spending total no longer blocks the month, and a key file appears whole
+  or not at all.
+- **Python: running a script twice with one trail path keeps both trails** (`trail~2.jsonl`), and a forked process gets its
+  own trail.
+
 ## 0.7.4
 
 ### Added

@@ -23,7 +23,7 @@
  * stamp "required" a request is not sent, and a tool does not run, unless its record was stamped. Nothing here
  * imports `openai`, and xAI has not reviewed or endorsed this.
  */
-import { SpendLimitError } from "../spendLimit";
+import { ToolRefusedError } from "../toolRefused";
 import { Trail, type TrailOptions } from "../trail";
 import type { Vernot, VernotConfig } from "../sdk";
 
@@ -184,7 +184,7 @@ async function signCall(trail: Trail, call: GrokToolCall, args: unknown): Promis
     await trail.call(call.id, call.name, args, { [GROK_CALL_ID_META_KEY]: call.id });
     return undefined;
   } catch (e) {
-    if (e instanceof SpendLimitError) return e.message;
+    if (e instanceof ToolRefusedError) return e.message;
     throw e;
   }
 }

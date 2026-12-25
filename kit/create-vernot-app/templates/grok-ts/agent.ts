@@ -1,11 +1,11 @@
 // VERNOT + Grok: every model call and tool call is signed, then checked offline.
 // npm start runs this file. Set XAI_API_KEY to talk to xAI; without it a built-in stand-in answers.
-import { readFileSync, appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import OpenAI from "openai";
 import {
-  loadOrCreateIdentity, publicRecord, vernot, Trail, verifyTrail, parseTrail, registerAgentKey, Stamper,
+  loadOrCreateIdentity, publicRecord, vernot, Trail, TrailFile, verifyTrail, loadTrail, registerAgentKey, Stamper,
   withVernotGrok, runGrokToolCalls, XAI_BASE_URL, type TrailRecord,
 } from "@vernotprotocol/sdk";
 
@@ -35,8 +35,9 @@ if (API_KEY) {
 // 3. Your Grok client, wrapped. This is the whole change: the client and the trail.
 const file = "trail.jsonl";
 writeFileSync(file, "");
+const saved = new TrailFile(file); // keeps each signed record even if the program stops before its stamp comes back
 const trail = new Trail(vernot({ identity: me, peers: [] }), {
-  stamper, stamp: stamper ? "required" : "best_effort", onRecord: (r) => appendFileSync(file, JSON.stringify(r) + "\n"),
+  stamper, stamp: stamper ? "required" : "best_effort", onSigned: saved.signed, onRecord: saved.add,
 });
 const live = Boolean(env.XAI_API_KEY);
 const grok = withVernotGrok(new OpenAI({ baseURL: XAI_BASE_URL, apiKey: env.XAI_API_KEY ?? "demo", ...(live ? {} : { fetch: standIn as typeof fetch }) }), trail);
@@ -56,10 +57,11 @@ for (let turn = 0; turn < 4; turn++) {
 }
 await trail.seal();
 await trail.flush();
+saved.flush(); // throws if a record could not be saved
 console.log(`   Signed ${trail.records.length} records (model calls, tool call, results, close) into ${file}`);
 
 // 4. Check the file offline, the way an auditor would. Only the public key is needed.
-const records: TrailRecord[] = parseTrail(readFileSync(file, "utf8"));
+const records: TrailRecord[] = loadTrail(file);
 const report = await verifyTrail(records, [publicRecord(me)], { requireSealed: true });
 console.log(`3. Checked offline: ${report.ok ? "OK" : "FAILED " + report.problems.join("; ")}, ${report.records} records, sealed, signed by ${short(report.signer)}`);
 

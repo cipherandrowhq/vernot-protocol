@@ -132,7 +132,7 @@ class VernotRunHooks(RunHooks):
         key = _call_key(context, tool)
         call_id = getattr(context, "tool_call_id", None) or None
         span = _function_span() if self.link_trace else None
-        rec = self.trail.call(key, _name(tool) or getattr(context, "tool_name", "tool"), _arguments(context),
+        rec = await self.trail.acall(key, _name(tool) or getattr(context, "tool_name", "tool"), _arguments(context),
                               self._meta(span, call_id))
         if span is not None:
             self._spans[key] = span

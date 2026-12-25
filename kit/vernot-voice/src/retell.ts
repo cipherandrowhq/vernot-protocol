@@ -7,7 +7,7 @@
  * Pass `verify(rawBody, signature)` (required): with the Retell SDK, `(b, s) => Retell.verify(b, process.env.RETELL_API_KEY!, s)`.
  * Do not turn on "payload: args only": the call id is needed.
  */
-import { VoiceHub, parseArgs, requireVerifier, type Reply } from "./hub";
+import { VoiceHub, asText, jsonBody, parseArgs, requireVerifier, type Reply } from "./hub";
 
 export interface RetellOptions {
   /** Required: checks `X-Retell-Signature` over the raw body. Return false to refuse with 401. */
@@ -28,8 +28,9 @@ export function retellFunction(hub: VoiceHub, o: RetellOptions = {}) {
     if (typeof b?.name !== "string" || typeof id !== "string") return { status: 400, body: { error: "bad_request" } };
     const caller = b.call.from_number ?? b.call.retell_llm_dynamic_variables?.caller;
     const out = await hub.invoke(id, b.name, parseArgs(b.args), caller);
-    const text = JSON.stringify(out);
-    return { status: 200, body: text.length > CAP ? { error: "result_too_large" } : out };
+    const text = asText(out);
+    if (text.length > CAP) return { status: 200, body: { error: "result_too_large" } };
+    return { status: 200, body: jsonBody(out) };
   };
 }
 

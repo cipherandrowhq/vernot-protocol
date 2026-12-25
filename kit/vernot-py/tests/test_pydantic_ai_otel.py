@@ -115,7 +115,7 @@ async def test_required_stamps_link_the_execute_tool_span_both_ways():
 
 async def test_best_effort_receipts_arrive_as_child_spans():
     cloud = Cloud(delay=0.05)
-    cap = VernotCapability(trail=Trail(Vernot(ME, PEERS), stamper=stamper(cloud)))
+    cap = VernotCapability(trail=Trail(Vernot(ME, PEERS), stamper=stamper(cloud), stop_check=False))  # so the receipt lands after the tool span
     await instrumented(cap).run("go")
     cap.trail.flush()
     (tool,) = spans("execute_tool quote")

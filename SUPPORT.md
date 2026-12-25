@@ -7,5 +7,5 @@
 - **A security problem:** do not post it in public. Follow [SECURITY.md](SECURITY.md).
 - **Docs:** https://vernot.dev, and the spec in `docs/spec/VERNOT-SPEC.md`.
 
-Hosted VERNOT Cloud (receipts, registry, dashboard) is a separate paid service. Questions about
+Hosted VERNOT Cloud (agent controls, receipts, registry, dashboard) is a separate service with a free plan. Questions about
 an account go to the support address on https://cipherandrow.com, not to this repo.

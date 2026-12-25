@@ -1,10 +1,10 @@
 // VERNOT quickstart: sign what your agent does, then check it anywhere.
 // npm start runs this file. Edit the tool call below and run it again.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
-  loadOrCreateIdentity, publicRecord, vernot, Trail, verifyTrail, parseTrail,
+  loadOrCreateIdentity, publicRecord, vernot, Trail, TrailFile, verifyTrail, loadTrail,
   registerAgentKey, Stamper, type TrailRecord,
 } from "@vernotprotocol/sdk";
 
@@ -51,18 +51,20 @@ if (API_KEY) {
 // 3. Sign what the agent does: a tool call, its result, then a closing record.
 const file = "trail.jsonl";
 writeFileSync(file, "");
+const saved = new TrailFile(file); // keeps each signed record even if the program stops before its stamp comes back
 const trail = new Trail(vernot({ identity: me, peers: [] }), {
   stamper, stamp: stamper ? "required" : "best_effort",
-  onRecord: (r) => appendFileSync(file, JSON.stringify(r) + "\n"),
+  onSigned: saved.signed, onRecord: saved.add,
 });
 await trail.call("c1", "pay_invoice", { invoice: "INV-1042", amount: 1200, currency: "USD" });
 await trail.result("c1", { paid: true, reference: "PAY-88213" });
 await trail.seal();
 await trail.flush();
+saved.flush(); // throws if a record could not be saved
 console.log(`2. Signed ${trail.records.length} records (tool call, result, close) into ${file}`);
 
 // 4. Check the file offline, the way an auditor or partner would. Only the public key is needed.
-const records: TrailRecord[] = parseTrail(readFileSync(file, "utf8"));
+const records: TrailRecord[] = loadTrail(file);
 const report = await verifyTrail(records, [publicRecord(me)], { requireSealed: true });
 console.log(`3. Checked offline: ${report.ok ? "OK" : "FAILED " + report.problems.join("; ")}, ${report.records} records, sealed, signed by ${short(report.signer)}`);
 

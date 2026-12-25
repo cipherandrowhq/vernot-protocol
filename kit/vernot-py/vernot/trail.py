@@ -21,6 +21,8 @@ verifies, so a trail can be shared or stamped without its content. Same records 
 """
 from __future__ import annotations
 
+import asyncio
+import errno
 import hashlib
 import json
 import logging
@@ -28,6 +30,9 @@ import os
 import re
 import secrets
 import threading
+import time
+import warnings
+import weakref
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from typing import Any, Callable, Hashable, Iterable, Literal, Optional, Union
@@ -36,8 +41,10 @@ from .bindings import CONTENT_MAX, signed_content
 from .jcs import jcs
 from .message import VernotError, iso_ms, parse_ts
 from .sdk import Vernot, fresh_id
-from .spend_limit import SpendLimit, SpendLimitError
-from .stamp import StampOutcome, Stamper, _reference, queue_stamp
+from .spend_limit import SpendLimit
+from .stamp import StampOutcome, Stamper, _lock_file, _reference, _unlock_file, queue_stamp
+from .summary import clean_summary, sign_summary, stamp_digest
+from .tool_refused import AgentStoppedError, STOP_WAIT_S, StopState, ToolRefusedError, stop_state
 from .approval import approval_hash, parse_approval, verify_approval
 from .provenance import check_provenance
 from .receipts import TrustedLog, verify_receipt
@@ -88,6 +95,35 @@ def _signable(x: Any) -> Any:
         return safe_text(x)
 
 
+def _signable_arguments(x: Any) -> dict[str, Any]:
+    """The arguments of a call as they are signed. One with no exact JSON form is signed as its text, the others as they are."""
+    try:
+        y = jsonable(x)
+        jcs(y)
+        return y if isinstance(y, dict) else {"input": y}
+    except Exception:
+        pass
+    try:
+        y = {str(k): _signable(v) for k, v in x.items()}
+        jcs(y)
+        return y
+    except Exception:
+        return {"input": safe_text(x)}
+
+
+def _free_path(path: str) -> str:
+    """`path`, or trail~2.jsonl and so on when that file already holds records."""
+    stem, ext = os.path.splitext(path)
+    p, n = path, 1
+    try:
+        while trail_saved(p):
+            n += 1
+            p = f"{stem}~{n}{ext}"
+    except OSError:
+        pass  # no such folder, or one that can't be listed: writing the file says so
+    return p
+
+
 def safe_text(x: Any) -> str:
     """repr(x), or a note when it has none: nested too deep, or a __repr__ that raises."""
     try:
@@ -117,24 +153,40 @@ class Trail:
     """Signs and chains an agent's actions. Thread safe: tools that run in parallel are recorded in call order.
 
     to: who the records are addressed to (an auditor's key_id). Default: the agent's own key_id.
-    path: a JSONL file to append records to. Records are also kept in `records`.
-    stamper: stamp every record. stamp="best_effort" stamps in the background and never holds up
-    the agent; stamp="required" waits, and raises VernotError("stamp_failed") when a record could
+    path: a JSONL file to append records to. Records are also kept in `records`. One file holds one trail: when it already
+    has records (the script ran before), they are kept and this trail goes to trail~2.jsonl, then ~3; `path` says which.
+    To carry on an earlier trail use Trail.resume. In a forked process a trail starts again as its own, in its own file.
+    With a stamper, a signed record is first saved beside it, in <path>.<random>.pending, and moves to the file once its
+    stamp is settled. If the program is killed in between, load_trail and resume read both.
+    stamper: stamp every record. stamp="best_effort" stamps in the background: only a tool call waits
+    for its receipt, 2 seconds at most (see stop_check); stamp="required" waits, and raises VernotError("stamp_failed") when a record could
     not be stamped, so the framework stops before the tool runs; it needs a stamper. stamp="ends" stamps only the first
     record and the closing record (seal), in the background: the closing record chains to every
     record before it, so two receipts cover the whole trail. Stamps are blind by default; the
     trail gives the Stamper the agent's public key.
     redactable: sign salted digests of arguments and outputs instead of the values (see redact_trail).
-    limit: a SpendLimit. A call over it is signed, then a refusal is signed as its result, and call() raises
-    SpendLimitError, so the framework never runs the tool.
     reference: your own reference for this job, such as an order number, sent with each of its receipts so you can find
     them in the dashboard. Kept beside the receipts, never in them. Do not send names or other personal data.
+    summary: readable summaries. A function that gets each step ({"kind", "name", "arguments", "output", "isError"}; a
+    result carries its call's name and arguments) and returns one short line for its receipt, such as "Paid Northside
+    Supply $120 for invoice 1042", or None. The line is signed with the agent's key and LEAVES THIS COMPUTER: VERNOT Cloud
+    keeps it only when an owner turned on Readable summaries. Leave out passwords, card numbers and personal details.
+    A longer line is cut at 200 characters.
+    limit: a SpendLimit. A call over it is signed, then a refusal is signed as its result, and call() raises
+    SpendLimitError, so the framework never runs the tool.
+    stop_check: with a stamper, a tool call waits for its receipt before the tool runs, 2 seconds at most, so that Stop in the
+    VERNOT Cloud dashboard also stops this agent: call() then signs a refusal as the result and raises AgentStoppedError.
+    When Cloud is slow or down, an agent nobody stopped keeps working. It runs inside your own program, so it stops an agent
+    that follows its code, not someone who can change that code. With stamp="ends" most calls have no receipt, so a stop is
+    noticed only at the start of a job. In async code use `await trail.acall(...)`: call() never holds up a running event
+    loop, so there it notices a stop one call later.
     """
 
     def __init__(self, v: Vernot, to: Optional[str] = None, path: Optional[str] = None,
                  stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort", trail_id: Optional[str] = None,
-                 keep: bool = True, redactable: bool = False, limit: Optional[SpendLimit] = None,
-                 reference: Optional[str] = None):
+                 keep: bool = True, redactable: bool = False, reference: Optional[str] = None,
+                 summary: Optional[Callable[[dict[str, Any]], Optional[str]]] = None,
+                 limit: Optional[SpendLimit] = None, stop_check: bool = True):
         if stamp not in ("best_effort", "required", "ends"):
             raise ValueError("stamp must be 'best_effort', 'required' or 'ends'")
         if stamp == "required" and stamper is None:  # fail closed: "required" promises nothing goes on unstamped
@@ -142,13 +194,23 @@ class Trail:
         if stamper is not None and v.format != "binary":
             raise ValueError("stamping needs the binary format (Vernot(..., format='binary'))")
         self.v, self.to = v, to or v.identity.key_id
-        self.path, self.stamper, self.stamp_mode = path, stamper, stamp
+        self.stamper, self.stamp_mode = stamper, stamp
+        self.path = path
+        self._claimed = False  # the file is this trail's own
+        self._pick_path()
         self.trail_id = trail_id or fresh_id("trail")
+        self.reference = reference
+        self.summary = summary
+        self._called: dict[str, dict[str, Any]] = {}  # calls waiting for a result, for the lines of `summary`
         self.keep, self.redactable, self.limit = keep, redactable, limit
-        self._refused: dict[Hashable, dict[str, Any]] = {}  # calls the limit refused: their result is already signed
+        # None without a stamper, or with stop_check=False
+        self._stop: Optional[StopState] = stop_state(stamper, v.identity.key_id) if stamper is not None and stop_check else None
+        self._answers: dict[Hashable, Future] = {}  # the stamp of each call that waits for the stop check
+        self._calls_out: dict[int, Future] = {}  # id(rec) -> the stamp of a call just signed, until call() takes it
+        self._last: dict[str, Any] = {}  # the newest record
+        self._refused: dict[Hashable, dict[str, Any]] = {}  # calls the limit or a stop refused: their result is already signed
         self._take_back: dict[Hashable, Callable[[], None]] = {}  # gives a call's amount back, if it never runs
         self._denied: set[Hashable] = set()  # calls whose amount went back because a person said no
-        self.reference = reference
         self.records: list[dict[str, Any]] = []
         self._lock = threading.Lock()
         self._seq = 0
@@ -159,9 +221,38 @@ class Trail:
         # True: a record too large to sign whole is written the way redactable does it, so its values stay in the file
         self.keep_large = False
         self._unsaved = b""  # records a failed write left behind
+        self._side = ""  # the .pending file of this writer, once it has one
+        self._unsettled: set[int] = set()  # seqs that belong there: signed, and not yet in the trail file
+        self._side_unsaved = b""  # what a failed write to it left behind
+        self._stale: list[str] = []  # .pending files whose records are all in the trail file, or about to be
+        self._resumed_at = 0
+        self._ready = False  # the file was made whole after a kill, see _prepare
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp in ("best_effort", "ends") else None
         self._futures: list[Future] = []
         self._settle: dict[int, list[Callable[[dict[str, Any]], None]]] = {}  # id(rec) -> callbacks, while its stamp runs
+        _live.add(self)
+
+    def _pick_path(self) -> None:
+        if self.path is None:
+            return
+        free = _free_path(os.fspath(self.path))
+        if free != os.fspath(self.path):
+            logging.getLogger("vernot").warning("%s already holds a trail, so this one is written to %s", self.path, free)
+            self.path = free
+
+    def _after_fork(self) -> None:
+        """In a forked child: two processes cannot continue one chain, so the copy starts its own trail. The parent's
+        background thread, its waiting records and any lock it held do not exist here."""
+        self._lock = threading.Lock()
+        if self._pool:
+            self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail")
+        self._futures, self._settle, self._unsaved = [], {}, b""
+        self.trail_id, self._seq, self._prev = fresh_id("trail"), 0, ""
+        self.records, self._sealed, self._claimed = [], False, False
+        self._open, self._call_wire, self._refused, self._take_back, self._denied = {}, {}, {}, {}, set()
+        self._called, self._answers, self._calls_out, self._last = {}, {}, {}, {}
+        # The .pending file is the parent's.
+        self._side, self._unsettled, self._side_unsaved, self._stale, self._resumed_at, self._ready = "", set(), b"", [], 0, False
 
     @property
     def reference(self) -> Optional[str]:
@@ -195,8 +286,11 @@ class Trail:
         if last["kind"] == "task_result" and ((msgs[-1] or {}).get("metadata", {}).get(TRAIL_KEY) or {}).get("end"):
             raise VernotError("trail_sealed", "this trail was sealed; start a new one")
         kw.setdefault("path", path)
+        out = kw.pop("path")
         t = cls(v, trail_id=last["trail"], **kw)
+        t.path, t._claimed = out, True
         t._seq, t._prev = last["seq"] + 1, last["wire_sha256"]
+        t._resumed_at = t._seq
         if kw.get("keep", True):
             t.records = recs
         answered = {(m or {}).get("metadata", {}).get("in_reply_to") for r, m in zip(recs, msgs) if r["kind"] == "tool_result"}
@@ -218,23 +312,34 @@ class Trail:
     # ─── what the drop-ins call ───────────────────────────────────────────
 
     def call(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None, *,
-             _spend: Optional[tuple[str, Any]] = None) -> dict[str, Any]:
+             observed: bool = False, _spend: Optional[tuple[str, Any]] = None, _later: bool = False) -> dict[str, Any]:
         """Records a tool call. `key` is the framework's id for this call, used to pair the result.
-        `meta`: extra signed metadata (for example vernot.trace_id and vernot.span_id from vernot.otel)."""
+        `meta`: extra signed metadata (for example vernot.trace_id and vernot.span_id from vernot.otel).
+        `observed`: the call already ran, or cannot be held back, so a stopped agent's call is only recorded.
+        `_later`: the caller awaits _allowed(key) before it runs the tool."""
         vid = fresh_id("call")
+        failed = None
         spend_name = _spend[0] if _spend else str(name)  # what the limit looks at, where a wrapper knows better
         try:
-            args = jsonable(arguments)
-            if not isinstance(args, dict):
-                args = {"input": args}
+            if self.limit is not None and self.limit.covers(spend_name) is not None:
+                args = jsonable(arguments)  # a limit has to read the exact amount, so no text form
+                if not isinstance(args, dict):
+                    args = {"input": args}
+            else:
+                args = _signable_arguments(arguments)
             if self._pool:
                 self.save()  # records are written in the background here, so check first that the file can be written
             rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
         except Exception as e:
-            if self.limit is None or isinstance(e, VernotError) or self.limit.covers(spend_name) is None:
+            if isinstance(e, VernotError) and e.code == "stamp_failed" and not observed and self._stop and self._stop.stopped:
+                # stamp="required": the receipt of a stopped agent is refused, and that is the reason to give.
+                failed = e
+                rec = self._last
+            elif self.limit is None or isinstance(e, VernotError) or self.limit.covers(spend_name) is None:
                 raise
-            # Wrappers stop a tool on a VernotError; some frameworks run it after any other error.
-            raise VernotError("call_not_signed", f"{name} could not be signed, so it did not run: {e}") from e
+            else:
+                # Wrappers stop a tool on a VernotError; some frameworks run it after any other error.
+                raise VernotError("call_not_signed", f"{name} could not be signed, so it did not run: {e}") from e
         finally:
             with self._lock:
                 if vid in self._call_wire:  # signed, even if its stamp was refused
@@ -242,17 +347,61 @@ class Trail:
                 self._refused.pop(key, None)
                 self._take_back.pop(key, None)
                 self._denied.discard(key)
+        answer = self._answer_of(rec)
+        if failed is not None:
+            raise self._refuse(key, AgentStoppedError(str(name)), rec, meta) from failed
+        if _later and answer is not None:
+            self._answers[key] = answer
+        elif self._stop and not observed and self._stop.wait(None if _on_loop() else answer):
+            raise self._refuse(key, AgentStoppedError(str(name)), rec, meta)
         if self.limit is not None:
             try:
                 self._take_back[key] = self.limit.check(spend_name, _spend[1] if _spend else args)
-            except SpendLimitError as e:
-                try:
-                    self._refused[key] = self.result(key, str(e), is_error=True, meta=meta)
-                except Exception as err:
-                    logging.getLogger("vernot").error("a spending limit refusal was not fully recorded: %s", err)
-                    self._refused[key] = rec  # a framework reporting the refusal again adds no second result
-                raise
+            except ToolRefusedError as e:
+                self._answers.pop(key, None)
+                raise self._refuse(key, e, rec, meta)
         return rec
+
+    async def acall(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None, *,
+                    _spend: Optional[tuple[str, Any]] = None) -> dict[str, Any]:
+        """call() for async code: the event loop keeps running while the call waits to hear whether the agent was stopped."""
+        rec = self.call(key, name, arguments, meta, _spend=_spend, _later=True)
+        await self._allowed(key, name, rec, meta)
+        return rec
+
+    async def _allowed(self, key: Hashable, name: str, rec: dict[str, Any], meta: Optional[dict[str, str]] = None) -> None:
+        """Waits for the stamp of a call made with _later, and refuses the call when the agent was stopped."""
+        answer = self._answers.pop(key, None)
+        if self._stop is None:
+            return
+        if answer is not None and not answer.done() and _on_loop() and self._stop.should_wait():
+            here = asyncio.wrap_future(answer)
+            here.add_done_callback(lambda f: f.cancelled() or f.exception())  # flush() reports it
+            if (await asyncio.wait([here], timeout=STOP_WAIT_S))[1]:
+                self._stop.slow()
+        if self._stop.stopped:
+            raise self._refuse(key, AgentStoppedError(str(name)), rec, meta)
+
+    def _still_allowed(self, key: Hashable, name: str, rec: dict[str, Any]) -> None:
+        """_allowed() for code that is not async: for a call that was held, just before it runs."""
+        answer = self._answers.pop(key, None)
+        if self._stop and self._stop.wait(None if _on_loop() else answer):
+            raise self._refuse(key, AgentStoppedError(str(name)), rec, None)
+
+    def _answer_of(self, rec: dict[str, Any]) -> Optional[Future]:
+        with self._lock:
+            return self._calls_out.pop(id(rec), None)
+
+    def _refuse(self, key: Hashable, e: ToolRefusedError, rec: dict[str, Any], meta: Optional[dict[str, str]]) -> ToolRefusedError:
+        """Signs the refusal as the call's result. A framework that reports the refusal again adds no second result."""
+        self._give_back(key)
+        try:
+            self._refused[key] = self.result(key, str(e), is_error=True, meta=meta)
+        except Exception as err:
+            if not (isinstance(err, VernotError) and err.code == "stamp_failed"):
+                logging.getLogger("vernot").error("a refused tool call was not fully recorded: %s", err)
+            self._refused[key] = self._last or rec
+        return e
 
     def result(self, key: Hashable, output: Any, is_error: bool = False, meta: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Records the result of the call recorded under `key`. `meta`: extra signed metadata, as for call()."""
@@ -262,6 +411,7 @@ class Trail:
                 return refused
             self._take_back.pop(key, None)
             self._denied.discard(key)
+            self._answers.pop(key, None)
             call_id = self._open.pop(key, "")
         body = {"output": _signable(output), "isError": bool(is_error)}
         return self._append("tool_result", body, ["output"], {**_extra(meta), **({"in_reply_to": call_id} if call_id else {})}, fresh_id("res"))
@@ -296,6 +446,9 @@ class Trail:
                 self._denied.add(key)
         else:  # it may run from now on, so a later denial does not take the amount back
             self._take_back.pop(key, None)
+        answer = self._answer_of(rec)
+        if answer is not None:
+            self._answers[key] = answer  # a held call waits for it before it runs
         return rec
 
     def _give_back(self, key: Hashable) -> bool:
@@ -408,11 +561,30 @@ class Trail:
                 rec["values"], rec["salts"] = values, salts
             if approval is not None:
                 rec["approval"] = approval
+            self._last = rec
             if kind == "tool_call":
                 self._call_wire[vid] = wire_hash
+            # While stopped, every call is stamped: only a receipt can say that someone pressed Start.
+            stamp_it = self.stamper is not None and (
+                self.stamp_mode != "ends" or seq == 0 or end
+                or (kind in ("tool_call", "approval_granted") and self._stop is not None and self._stop.stopped))
+            said: Optional[str] = None
+            stopped: Optional[BaseException] = None
+            if self.stamper:
+                try:
+                    self._save_signed({**rec, "stamp": dict(_UNSETTLED)} if stamp_it else rec)
+                    said = self._signed_line(kind, body, vid, extra_meta, env) if stamp_it else None
+                except BaseException as e:  # Ctrl-C: keep the record, the chain has moved on, and stop after that
+                    stopped = e
+                    if stamp_it:
+                        rec["stamp"] = {"status": "error", "reason": type(e).__name__}
+                    stamp_it = False
+            if stopped is not None and self.stamp_mode == "required":
+                self._write(rec)
+                raise stopped
             if self.stamper and self.stamp_mode == "required":
                 try:
-                    out = self._send_stamp(env)()
+                    out = self._send_stamp(env, said)()
                 except BaseException as e:  # keep the record: the chain has moved on
                     rec["stamp"] = {"status": "error", "reason": str(e) or type(e).__name__}
                     self._write(rec)
@@ -426,28 +598,60 @@ class Trail:
                     raise VernotError("stamp_failed", out.reason or out.status)
                 self._write(rec)
             elif self._pool:
-                stamp_it = self.stamp_mode != "ends" or seq == 0 or end
                 self._settle[id(rec)] = []
                 # A background Stamper takes the stamp into its queue now, so one that saves its queue loses none on exit.
                 send: Optional[Callable[[], StampOutcome]] = None
                 if stamp_it:
                     try:
-                        send = self._send_stamp(env)
+                        send = self._send_stamp(env, said)
                     except Exception as e:
                         send = _raises(e)
                 try:
-                    self._futures.append(self._pool.submit(self._stamp_then_write, rec, send))
+                    done = self._pool.submit(self._stamp_then_write, rec, send)
+                    self._futures.append(done)
+                    if kind in ("tool_call", "approval_granted") and stamp_it and self._stop:
+                        self._calls_out[id(rec)] = done
                 except RuntimeError:  # the trail was closed while a tool still ran: keep its record
                     del self._settle[id(rec)]
                     if stamp_it:
                         rec["stamp"] = {"status": "error", "reason": "the trail was closed"}
                     self._write(rec)
+                if stopped is not None:
+                    raise stopped
             else:
                 self._write(rec)
             return rec
 
-    def _send_stamp(self, env: Any) -> Callable[[], StampOutcome]:
-        return queue_stamp(self.stamper, from_envelope(env), signer_public_key=self.v.identity.public_key, reference=self.reference)
+    def _send_stamp(self, env: Any, said: Optional[str] = None) -> Callable[[], StampOutcome]:
+        more = {"summary": said} if said else {}
+        stop = self._stop
+        n, at = stop.next() if stop else 0, time.monotonic()
+        get = queue_stamp(self.stamper, from_envelope(env), signer_public_key=self.v.identity.public_key, reference=self.reference, **more)
+
+        def heard() -> StampOutcome:
+            out = get()
+            if stop:
+                stop.heard(n, out.status, out.reason, time.monotonic() - at)
+            return out
+        return heard
+
+    def _signed_line(self, kind: str, body: dict[str, Any], vid: str, meta: dict[str, Any], env: Any) -> Optional[str]:
+        """The signed line for this record's receipt, or None. A mistake in the caller's `summary` never stops the record."""
+        if self.summary is None:
+            return None
+        try:
+            call = {}
+            if kind == "tool_call":
+                call = self._called[vid] = {"name": body.get("name"), "arguments": body.get("arguments")}
+            elif kind == "tool_result":
+                call = self._called.pop(str(meta.get("in_reply_to")), {})
+            line = clean_summary(self.summary({**call, **body, "kind": kind}))
+            if line is None:
+                return None
+            blind = getattr(self.stamper, "blind", True)
+            return sign_summary(self.v.identity, line, stamp_digest(from_envelope(env), blind, self.v.identity.public_key), self.v.now_ms())
+        except Exception:
+            return None
 
     def _stamp_then_write(self, rec: dict[str, Any], send: Optional[Callable[[], StampOutcome]] = None) -> None:
         try:
@@ -471,24 +675,212 @@ class Trail:
         if self.keep:
             self.records.append(rec)
         if self.path:
-            self._unsaved += (json.dumps(rec, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
+            self._unsaved += _line(rec)
+            self._unsettled.discard(rec["seq"])
             self._save()
 
     def _save(self) -> None:
         if not self.path:
             return
-        with open(self.path, "ab", buffering=0) as f:
-            start = f.seek(0, os.SEEK_END)
-            try:
-                left = memoryview(self._unsaved)
-                while left:
-                    left = left[f.write(left):]
-                if self._unsaved:
-                    os.fsync(f.fileno())
-            except BaseException:
-                f.truncate(start)  # no half written line
-                raise
+        self._prepare()
+        while not self._try_save():
+            self._pick_path()
         self._unsaved = b""
+        if not self._unsettled:
+            self._side_unsaved = b""
+            if self._side:
+                self._stale.append(self._side)
+                self._side = ""
+        while self._stale:  # all their records are in the trail file now
+            try:
+                os.unlink(self._stale.pop())
+            except OSError:
+                pass  # load_trail skips records it already has
+
+    def _try_save(self) -> bool:
+        """False when another trail wrote to the file first. It becomes this trail's with its first record, under a lock."""
+        claim = not self._claimed and bool(self._unsaved)
+        with open(self.path, "ab", buffering=0) as f:  # type: ignore[arg-type]
+            if claim:
+                _lock_file(f.fileno())
+            try:
+                if claim and f.seek(0, os.SEEK_END) > 0:
+                    return False
+                _append_bytes(f, self._unsaved, sync=True)
+                self._claimed = self._claimed or claim
+                return True
+            finally:
+                if claim:
+                    _unlock_file(f.fileno())
+
+    def _save_signed(self, rec: dict[str, Any]) -> None:
+        """Saves a signed record beside the trail file, before its stamp is sent. No fsync: a kill does not need it."""
+        if not self.path:
+            return
+        try:
+            self._unsettled.add(rec["seq"])
+            self._side_unsaved += _line(rec)
+            if not self._side and not self._claimed and trail_saved(self.path):
+                self._pick_path()  # another trail started here meanwhile
+            self._side = self._side or f"{self.path}.{secrets.token_hex(8)}.pending"
+            with open(self._side, "ab", buffering=0, opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
+                _append_bytes(f, self._side_unsaved)
+            self._side_unsaved = b""
+        except (OSError, ValueError) as e:
+            # Not a reason to stop: the record still goes to the trail file, where a failed write is raised.
+            try:
+                warnings.warn(f"VERNOT: a signed record could not be saved while its stamp is on its way ({e}). "
+                              "If the program is killed before the stamp comes back, the record is lost.", RuntimeWarning, stacklevel=2)
+            except RuntimeWarning:
+                pass  # python -W error turns warnings into errors
+
+    def _prepare(self) -> None:
+        """Once, before the first write: removes a last line a kill cut short, and moves what a stopped writer of this
+        trail left beside the file into it. Raises while that cannot be read, so no record is written after a gap."""
+        if self._ready or not self.path:
+            return
+        if self._claimed:  # else the file is empty, or another trail's
+            _mend(self.path)
+        if self._resumed_at:
+            left, stale = [], []
+            for name, recs, new in _read_trail(self.path)[1]:
+                if recs[0]["trail"] == self.trail_id and all(r["seq"] < self._resumed_at for r in recs):
+                    left += new
+                    stale.append(name)
+            self._unsaved = b"".join(_line(r) for r in sorted(left, key=lambda r: r["seq"])) + self._unsaved
+            self._stale += stale
+        self._ready = True
+
+
+# What a record saved before its stamp says about it. The stamp may still have been made.
+_UNSETTLED = {"status": "pending", "reason": "the stamp was not settled when this copy was saved"}
+
+
+def _line(rec: dict[str, Any]) -> bytes:
+    return (json.dumps(rec, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
+
+
+def _append_bytes(f: Any, data: bytes, sync: bool = False) -> None:
+    start = f.seek(0, os.SEEK_END)
+    try:
+        left = memoryview(data)
+        while left:
+            left = left[f.write(left):]
+        if data and sync:
+            os.fsync(f.fileno())
+    except BaseException:
+        f.truncate(start)  # no half written line
+        raise
+
+
+def _cut_short(data: bytes) -> bytes:
+    """The last line, if it has no newline and is not whole JSON: the program was killed while writing it."""
+    last = data[data.rfind(b"\n") + 1:]
+    try:
+        json.loads(last or b"0")
+        return b""
+    except ValueError:
+        return last
+
+
+def _mend(path: str) -> None:
+    try:
+        with open(path, "rb") as f:
+            data = b""
+            pos = f.seek(0, os.SEEK_END)
+            while pos and b"\n" not in data:  # only the last line, from the end
+                step = min(pos, 65536)
+                pos = f.seek(pos - step)
+                data = f.read(step) + data
+    except FileNotFoundError:
+        return
+    if not data or data.endswith(b"\n"):
+        return
+    torn = _cut_short(data)
+    with open(path, "r+b") as f:
+        if torn:
+            f.truncate(f.seek(-len(torn), os.SEEK_END))
+        else:  # a whole record, only its newline is missing
+            f.seek(0, os.SEEK_END)
+            f.write(b"\n")
+
+
+def _side_files(path: str) -> list[str]:
+    folder, base = os.path.split(os.fspath(path))
+    name = re.compile(re.escape(base) + r"\.[0-9a-f]{16}\.pending")
+    return [os.path.join(folder, n) for n in os.listdir(folder or ".") if name.fullmatch(n)]
+
+
+def _side_records(name: str) -> list[dict[str, Any]]:
+    """The records of a .pending file, up to a line the kill cut short."""
+    out: list[dict[str, Any]] = []
+    try:
+        with open(name, "rb") as f:
+            data = f.read()
+    except FileNotFoundError:  # its writer finished meanwhile
+        return out
+    try:
+        for line in data.splitlines():
+            rec = json.loads(line)
+            if (type(rec["seq"]) is not int or not isinstance(rec["wire_sha256"], str) or not isinstance(rec["trail"], str)
+                    or rec["trail"] != (out or [rec])[0]["trail"]):
+                break
+            out.append(rec)
+    except (ValueError, KeyError, TypeError):
+        pass
+    return out
+
+
+def _read_trail(path: str) -> tuple[list[dict[str, Any]], list[tuple[str, list[dict[str, Any]], list[dict[str, Any]]]]]:
+    """The trail file's records, and for each .pending file of the same trail: name, records, records the file lacks."""
+    # The .pending files first: a record that moves meanwhile is then seen twice, not missed.
+    sides = [(n, _side_records(n)) for n in _side_files(path)]
+    sides = sorted((s for s in sides if s[1]), key=lambda s: s[1][0]["seq"])
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except FileNotFoundError:
+        data = b""
+    torn = _cut_short(data)
+    main = [json.loads(line) for line in data[:len(data) - len(torn)].split(b"\n") if line.strip()]
+    found: list[tuple[str, list[dict[str, Any]], list[dict[str, Any]]]] = []
+    if not sides:
+        return main, found
+    have: dict[str, dict[int, str]] = {}
+    for r in main:
+        if isinstance(r, dict) and type(r.get("seq")) is int:
+            have.setdefault(str(r.get("trail")), {})[r["seq"]] = str(r.get("wire_sha256"))
+    if not main:  # nothing settled yet: the newest trail started here
+        have[max((s[1][0] for s in sides), key=lambda r: str(r.get("signed_at")))["trail"]] = {}
+    for name, recs in sides:
+        seen = have.get(recs[0]["trail"])
+        # Another trail's, or left from before the trail went on without these records.
+        if seen is None or any(seen.get(r["seq"], r["wire_sha256"]) != r["wire_sha256"] for r in recs):
+            continue
+        new = []
+        for r in recs:
+            if r["seq"] not in seen:
+                seen[r["seq"]] = r["wire_sha256"]
+                new.append(r)
+        found.append((name, recs, new))
+    return main, found
+
+
+def trail_saved(path: str) -> bool:
+    """True if there is a trail to load at `path`."""
+    return (os.path.exists(path) and os.path.getsize(path) > 0) or any(map(_side_records, _side_files(path)))
+
+
+_live: "weakref.WeakSet[Trail]" = weakref.WeakSet()
+
+
+def _reset_after_fork() -> None:
+    for t in list(_live):
+        t._after_fork()
+
+
+if hasattr(os, "register_at_fork"):  # runs while the child still has only one thread
+    os.register_at_fork(after_in_child=_reset_after_fork)
 
 
 def _decode(rec: dict[str, Any], v: Vernot) -> Optional[dict[str, Any]]:
@@ -506,6 +898,15 @@ def _wire_bytes(env: dict[str, Any]) -> bytes:
     if env.get("format") == "SJ1":
         return jcs(env).encode("utf-8")
     return from_envelope(env)
+
+
+def _on_loop() -> bool:
+    """True inside a running asyncio event loop, which must never be held up."""
+    try:
+        asyncio.get_running_loop()
+        return True
+    except RuntimeError:
+        return False
 
 
 def _raises(e: Exception) -> Callable[[], StampOutcome]:
@@ -544,8 +945,12 @@ class TrailReport:
 
 
 def load_trail(path: str) -> list[dict[str, Any]]:
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+    """The records of a trail file, with those a stopped program had signed but not yet moved into it. A last line cut
+    short by a kill is left out."""
+    main, sides = _read_trail(path)
+    if not main and not sides and not os.path.exists(path):
+        raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), path)
+    return main + [r for _, _, new in sides for r in new]
 
 
 def verify_trail(records: Iterable[dict[str, Any]], peers: Union[Iterable[KeyRecord], KeyResolver],

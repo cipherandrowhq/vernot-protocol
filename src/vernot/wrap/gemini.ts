@@ -29,7 +29,7 @@
  * Nothing here imports @google/genai.
  */
 import { Trail, type TrailOptions, type TrailRecord } from "../trail";
-import { SpendLimitError } from "../spendLimit";
+import { ToolRefusedError } from "../toolRefused";
 import type { Vernot, VernotConfig } from "../sdk";
 import { loadOtelApi, readTraceContext, receiptFacts, traceMetadata, type OtelApiLike, type OtelSpanLike } from "../otel";
 
@@ -247,7 +247,7 @@ export function vernotGeminiTool(tool: GeminiCallableToolLike | GeminiFunction[]
       });
       // A spending limit refusal is an answer for the model: the calls before it have already run.
       parts.push(...await signed.catch((e: unknown) => {
-        if (!(e instanceof SpendLimitError)) throw e;
+        if (!(e instanceof ToolRefusedError)) throw e;
         return [{ functionResponse: { ...(fc.id ? { id: fc.id } : {}), name: fc.name, response: { error: e.message } } }];
       }));
     }

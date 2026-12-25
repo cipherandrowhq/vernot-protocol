@@ -17,6 +17,6 @@ Why Python is faster: it signs through OpenSSL (`cryptography`), native code. Ty
 library. A native or WebCrypto path for TypeScript would close most of the gap; not built.
 
 Not measured, so not claimed:
-- Stamping. Best-effort stamping runs beside the agent and adds no wait; `stamp: "required"` adds one network round trip per record to Vernot Cloud. Needs a preview API key to measure.
+- Stamping. Best-effort stamping runs beside the agent; a tool call waits for its receipt, 2 seconds at most, unless `stop_check=False`; `stamp: "required"` adds one network round trip per record to Vernot Cloud. Needs a preview API key to measure.
 - Production hardware, many calls in parallel, large arguments, KMS signing (a KMS call is a network round trip).
 - Memory use.

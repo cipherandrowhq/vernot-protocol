@@ -33,10 +33,10 @@ npm install @vernotprotocol/pi @vernotprotocol/sdk
 ```
 
 ```js
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createIdentity, parseTrail, publicRecord, verifyTrail } from "@vernotprotocol/sdk";
+import { createIdentity, loadTrail, publicRecord, verifyTrail } from "@vernotprotocol/sdk";
 import { vernotPi } from "@vernotprotocol/pi";
 
 const dir = mkdtempSync(join(tmpdir(), "pi-trail-"));
@@ -48,7 +48,7 @@ await on.tool_call({ toolCallId: "c1", toolName: "bash", input: { command: "ls" 
 await on.tool_execution_end({ toolCallId: "c1", result: { content: [{ type: "text", text: "README.md" }] }, isError: false });
 await on.session_shutdown({});
 
-const records = parseTrail(readFileSync(join(dir, readdirSync(dir)[0]), "utf8"));
+const records = loadTrail(join(dir, readdirSync(dir)[0]));
 const report = await verifyTrail(records, [publicRecord(identity)]);
 console.log("trail ok:", report.ok, "| records:", records.length, "| sealed:", report.sealed);
 ```

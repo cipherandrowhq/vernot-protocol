@@ -27,6 +27,7 @@ import type { DelegationGrant, DelegationPolicy } from "../delegation";
 import { ReplayGuard } from "../replayGuard";
 import { jcs, signedContent, contentSigns, b64url, fromB64url } from "../mcpEnvelope";
 import { isIJsonValue, parseIJson } from "../ijson";
+import { neverSent } from "../netErrors";
 import { bytesToHex } from "../codebook";
 import { VernotMcpTransport, type JsonRpcMessage, type McpTransport } from "../wrap/mcp";
 import { vernotFetch, withVernotA2A, SIGNER_HEADERS } from "../wrap/a2a";
@@ -134,6 +135,12 @@ export interface GatewayConfig {
    * ordinary MCP server behind that address never runs a tool whose answer is then refused. Default false; runGateway sets it.
    */
   checkPeers?: boolean;
+  /**
+   * Sign a refusal receipt for each outbound call a plugin (the guard or the firewall) refuses or
+   * holds, and stamp it like any other message this gateway signs. The refusal answer carries the
+   * signed envelope. Hashes and ids only, never call content. Default false.
+   */
+  refusalReceipts?: boolean;
   now?: () => number;
   /** Extra checks, run in order. Unset or empty = none. */
   plugins?: GatewayPlugin[];
@@ -195,9 +202,29 @@ export interface GatewayOutboundCall {
   rpcId?: unknown;
 }
 
+/** Why a plugin answered an outbound call itself. Becomes a signed refusal receipt when `refusalReceipts` is on. */
+export interface GatewayRefusal {
+  by: "guard" | "firewall";
+  /** "denied": the call was refused. "held": it waits for a person's approval. */
+  action: "denied" | "held";
+  /** Short reason code (at most 128 characters). */
+  reason: string;
+  /** SHA-256 hex of the JCS form of the call's payload. */
+  payload_sha256: string;
+  session?: string | null;
+  /** Firewall rule id, if one decided. */
+  rule?: string | null;
+  /** Guard effect class of the call. */
+  effect?: string;
+  /** Guard approval id for a held call. */
+  approval_id?: string;
+}
+
 export interface GatewayOutboundResult {
   /** Send this instead of making the call. */
   response?: Response;
+  /** With `response`: what to sign as a refusal receipt. */
+  refusal?: GatewayRefusal;
   /** Signed metadata for the call (JSON calls, MCP tools/call, A2A sends; keys under a reserved or private prefix). */
   metadata?: Record<string, string>;
   /** Changes the JSON-RPC message before it is signed (MCP routes). */
@@ -266,24 +293,13 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 const problem = (status: number, code: string) => json({ error: code }, status);
 /** A refusal after the call was sent: the far end may already have acted on it. */
+/** Refusals a far gateway makes before the call goes on to its tool or agent. */
+const cameBefore = (code: unknown): boolean => code === "revocations_unavailable" || code === "stop_state_unavailable";
+const plainObject = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {});
 const mayHaveRun = (status: number, code: string) => json({ error: code, may_have_run: true }, status);
 const ANSWER_NOT_IJSON = "answer_not_ijson";
 /** The service acted, but its answer cannot be signed as written. */
 const answerUnsignable = (id: unknown): JsonRpcMessage => ({ jsonrpc: "2.0", id: id ?? null, error: { code: -32050, message: `vernot: ${ANSWER_NOT_IJSON}. The call ran. Its answer holds a whole number above 9007199254740991 or broken text, so it could not be signed: the service must send that number as text. Do not retry.`, data: { vernot: ANSWER_NOT_IJSON, may_have_run: true } } }) as JsonRpcMessage;
-/** Connection failures from before anything was sent. Any other failure may have come after the far end acted. */
-const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT",
-  // The far end's certificate was refused in the handshake, before the request was written.
-  "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "CERT_REVOKED", "CERT_UNTRUSTED", "CERT_REJECTED", "DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN",
-  "UNABLE_TO_GET_ISSUER_CERT", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "ERR_TLS_CERT_ALTNAME_INVALID"]);
-/** These two can also break a connection that was open, so they count only when connecting failed. */
-const NOT_SENT_CONNECTING = new Set(["ENETUNREACH", "EHOSTUNREACH"]);
-const neverSent = (e: unknown): boolean => {
-  const failed = (x: { code?: unknown; syscall?: unknown; errors?: unknown } | null | undefined): boolean =>
-    // A host with several addresses fails with one error for each address tried.
-    Array.isArray(x?.errors) ? x.errors.length > 0 && x.errors.every(failed)
-      : typeof x?.code === "string" && (NOT_SENT.has(x.code) || (NOT_SENT_CONNECTING.has(x.code) && x.syscall === "connect"));
-  return failed((e as { cause?: Record<string, unknown> } | null)?.cause);
-};
 /** Signed statuses that say the service turned the request down. 408, 409 and 425 are left out: they can follow an attempt. */
 const TURNED_DOWN = new Set([400, 401, 402, 403, 404, 405, 406, 413, 415, 422, 429]);
 /** Where a route writes how its call ended. */
@@ -418,6 +434,10 @@ function outboundCall(r: GatewayRoute, req: Request, text: string): GatewayOutbo
   const tool = method === "tools/call" && typeof p.name === "string" ? p.name : undefined;
   return { route: r, req, text, body, method, tool, payload: tool !== undefined ? p.arguments ?? {} : m.params ?? null, rpcId: m.id };
 }
+
+const methodOf = (text: string): string => {
+  try { const m = (JSON.parse(text) as { method?: unknown } | null)?.method; return typeof m === "string" ? m : ""; } catch { return ""; }
+};
 
 /** MCP headers a gateway passes through in both directions. */
 const MCP_HEADERS = ["mcp-session-id", "mcp-protocol-version"];
@@ -599,8 +619,8 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       const said = (wire as { error?: unknown })?.error;
       if (res.status >= 400 && typeof said === "string" && /^[a-z0-9_.:-]{1,64}$/.test(said)) {
         audit({ ...ev, outcome: "refused", reason: `peer_refused:${said}`, status: res.status });
-        // A 5xx can follow the call reaching the service; only this one is known to come before it.
-        return json({ error: "peer_refused", reason: said, peer_status: res.status, ...(res.status >= 500 && said !== "revocations_unavailable" ? { may_have_run: true } : {}) }, 502);
+        // A 5xx can follow the call reaching the service; only cameBefore's are known to come before it.
+        return json({ error: "peer_refused", reason: said, peer_status: res.status, ...(res.status >= 500 && !cameBefore(said) ? { may_have_run: true } : {}) }, 502);
       }
       audit({ ...ev, outcome: "refused", reason: "signature_required", status: res.status });
       return mayHaveRun(502, "reply_not_signed");
@@ -732,8 +752,13 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     if (m.id === undefined) return new Response(null, { status: res.status === 200 ? 202 : res.status, headers: passHeaders });
     let msgs: JsonRpcMessage[];
     try { msgs = await rpcMessages(res); } catch { audit({ ...ev, outcome: "refused", reason: "bad_reply" }); return ran ? mayHaveRun(502, "bad_reply") : problem(502, "bad_reply"); }
-    const mine = msgs.find((x) => x.id === m.id && x.method === undefined);
-    if (!mine) { audit({ ...ev, outcome: "error", reason: "no_reply", status: res.status }); return ran && res.status < 400 ? mayHaveRun(502, "no_reply") : problem(502, "no_reply"); }
+    const mine = msgs.find((x) => x?.id === m.id && x.method === undefined);
+    if (!mine) {
+      audit({ ...ev, outcome: "error", reason: "no_reply", status: res.status });
+      // A 4xx is a refusal. A 5xx can come from a proxy, or from a stamp that failed, after the tool ran; only cameBefore's are known to come before it.
+      const before = msgs.some((x) => cameBefore((x as { error?: unknown } | null)?.error));
+      return ran && !before && (res.status < 400 || res.status >= 500) ? mayHaveRun(502, "no_reply") : problem(502, "no_reply");
+    }
     inner.onmessage!(mine);
     const out = await answer;
     const reason = (out.error?.data as { vernot?: string } | undefined)?.vernot;
@@ -745,6 +770,8 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       checkedPeers.delete(r.name);
       out.error = { ...out.error, message: `${out.error.message}. The tool may have run: only its answer was refused. Check before you retry.`, data: { vernot: reason, may_have_run: true } };
     }
+    // The far end broke while it worked on the call, and its error settles nothing.
+    else if (ran && res.status >= 500 && out.error && !cameBefore(mine.error)) out.error = { ...out.error, data: { ...plainObject(out.error.data), may_have_run: true } };
     return json(out, 200, { ...passHeaders, ...(await stampHeader(signed)) });
   }
 
@@ -817,6 +844,20 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
 
   // ─── A2A routes ─────────────────────────────────────────────────────────────
 
+  /** A 5xx to a send can come after the agent acted, so the answer says so. A refusal known to come before it passes as it is. */
+  async function a2aMayHaveRun(res: Response): Promise<Response> {
+    let parsed: unknown = null;
+    try { parsed = JSON.parse(await res.text()); } catch { /* a proxy's own page */ }
+    const b: Record<string, unknown> = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+    const err = b.error;
+    if (cameBefore(err)) return json(b, res.status);
+    if (err && typeof err === "object" && !Array.isArray(err)) {
+      const e = err as { data?: unknown };
+      return json({ ...b, error: { ...e, data: { ...plainObject(e.data), may_have_run: true } } }, res.status);
+    }
+    return mayHaveRun(502, "no_reply");
+  }
+
   async function a2aOut(r: GatewayRoute, req: Request, text: string, meta: Record<string, string> = {}, sent: Sent = { outcome: "not_sent" }): Promise<Response> {
     // Whether the agent acted is not read from an A2A answer: once it may have gone out, nobody here knows.
     sent.outcome = "unknown";
@@ -826,7 +867,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
       const res = await send(r.url, { method: "POST", headers: { "content-type": req.headers.get("content-type") ?? "application/json" }, body: text },
         Object.keys(meta).length ? { metadata: meta } : undefined);
       audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "ok", status: res.status });
-      return res;
+      return res.status >= 500 && SIGNED_METHODS.has(methodOf(text)) ? await a2aMayHaveRun(res) : res;
     } catch (e) {
       if (e instanceof StampRefused || neverSent(e)) sent.outcome = "not_sent";
       if (e instanceof StampRefused) { audit({ route: r.name, direction: "out", kind: "a2a", peer: r.peer, outcome: "refused", reason: "stamp_failed" }); return stampRefusal(e.rec); }
@@ -954,6 +995,45 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
     return res;
   };
 
+  /**
+   * Signs a refusal receipt (type `error`, content "vernot-refusal") to the route's peer (this gateway's own key on a local route), stamps it, and
+   * puts the envelope in the refusal answer: `refusal_receipt` in a JSON body, `error.data.refusal_receipt`
+   * in a JSON-RPC error. A failed signature or stamp never changes the refusal: the call is still refused.
+   */
+  async function refusalWithReceipt(r: GatewayRoute, call: GatewayOutboundCall, res: Response, f: GatewayRefusal): Promise<Response> {
+    try {
+      const meta: Record<string, string> = {
+        "vernot.refusal": f.action, "vernot.refused_by": f.by, "vernot.reason": f.reason.slice(0, 128),
+        "vernot.payload_sha256": f.payload_sha256, "vernot.route": r.name,
+        ...(call.tool !== undefined && call.tool.length > 0 && call.tool.length <= 128 ? { "vernot.tool": call.tool } : {}),
+        ...(f.session ? { "vernot.session": f.session } : {}),
+        ...(f.rule ? { "vernot.rule": f.rule } : {}),
+        ...(f.effect ? { "vernot.effect": f.effect } : {}),
+        ...(f.approval_id ? { "vernot.approval": f.approval_id } : {}),
+      };
+      const msg: VernotJ = { id: freshId("ref"), type: "error", content: "vernot-refusal", confidence: null, metadata: meta, timestamp: nowIso(), signature: "" };
+      // A local route has no peer; its receipt is addressed to this gateway's own key.
+      const envelope = await v.sign(msg, r.peer ?? myKey);
+      const failed = await stampOut(r.name, envelope);
+      audit({ route: r.name, direction: "out", kind: r.kind, peer: r.peer, outcome: "refused", reason: failed ? `refusal_receipt_unstamped:${failed.reason ?? failed.status}` : `refusal_receipt:${f.by}:${f.action}`, message_id: msg.id });
+      const text = await res.clone().text();
+      let body: unknown;
+      try { body = parseIJson(text); } catch { return res; }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return res;
+      const b = body as Record<string, unknown>;
+      const err = b.error && typeof b.error === "object" && !Array.isArray(b.error) ? b.error as Record<string, unknown> : null;
+      const out = call.route.kind === "json" || !err
+        ? { ...b, refusal_receipt: envelope }
+        : { ...b, error: { ...err, data: { ...((err.data as object | undefined) ?? {}), refusal_receipt: envelope } } };
+      const headers = new Headers(res.headers);
+      if (!failed) for (const [k, val] of Object.entries(await stampHeader(envelope))) headers.set(k, val);
+      return new Response(JSON.stringify(out), { status: res.status, headers });
+    } catch {
+      audit({ route: r.name, direction: "out", kind: r.kind, peer: r.peer, outcome: "error", reason: "refusal_receipt_failed" });
+      return res;
+    }
+  }
+
   async function routeCall(r: GatewayRoute, req: Request, path: string, text: string): Promise<Response> {
     if (r.direction === "out") {
       const denied = authFor(req, path);
@@ -966,6 +1046,11 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
         audit({ route: r.name, direction: "out", kind: r.kind, peer: r.peer, outcome: "refused", reason: "not_ijson" });
         return rpcRefusal(call.rpcId, "not_ijson", "Nothing was sent. Send whole numbers above 9007199254740991 as text, and check the text for broken characters.");
       }
+      // The far end refuses a tool call without an id, so it is refused here, before any check counts it.
+      if (call && r.kind === "mcp" && call.method === "tools/call" && call.rpcId === undefined) {
+        audit({ route: r.name, direction: "out", kind: r.kind, peer: r.peer, outcome: "refused", reason: "id_required" });
+        return problem(400, "id_required");
+      }
       // With plugins, a body they cannot read (a batch, a bare value) is refused, never sent unchecked.
       if (plugins.length && !call) return problem(400, "body_not_readable");
       const sent: Sent = { outcome: "not_sent" };
@@ -975,7 +1060,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
           for (const p of plugins) {
             if (p.settled) seen.push(p);
             const out = await p.outbound?.(call);
-            if (out?.response) return out.response;
+            if (out?.response) return out.refusal && config.refusalReceipts ? await refusalWithReceipt(r, call, out.response, out.refusal) : out.response;
             if (out?.metadata) meta = { ...meta, ...out.metadata };
             if (out?.rewrite) rewrites.push(out.rewrite);
           }
