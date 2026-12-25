@@ -1,0 +1,101 @@
+name: Integrations
+
+# Every day: the newest release of each tool VERNOT plugs into, against our integration, end to end. Models,
+# VERNOT Cloud and phone lines are scripted, so this needs no secret and spends nothing. Groups and tests:
+# scripts/ci/framework-compat.py. When something breaks, one issue labelled integration-check says what, and
+# whether the tool's new release or our own change did it (scripts/ci/integration-report.py).
+# The newest releases of other people's packages run here, so the jobs that install them get no write access.
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 4:17 AM in New York in winter, 5:17 in summer
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma separated groups (blank = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integrations
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      groups: ${{ steps.list.outputs.groups }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci/integration-report.test.py
+      - id: list
+        env:
+          ONLY: ${{ inputs.only }}
+        run: echo "groups=$(python3 scripts/ci/framework-compat.py --list --only "$ONLY")" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: list
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A failing group shows red here, but the run does not: the issue is what tells people.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.list.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: npm ci --ignore-scripts
+      - name: Newest release against our integration
+        env:
+          GROUP: ${{ matrix.name }}
+        run: python3 scripts/ci/framework-compat.py --only "$GROUP" --json "$RUNNER_TEMP/$GROUP.json" --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: result-${{ matrix.name }}
+          path: ${{ runner.temp }}/${{ matrix.name }}.json
+          retention-days: 14
+          if-no-files-found: ignore
+
+  report:
+    needs: [list, check]
+    # Scheduled runs only: a run by hand of one group must not open or close the issue.
+    if: always() && github.event_name == 'schedule' && needs.list.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # yesterday's results
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          GROUPS_JSON: ${{ needs.list.outputs.groups }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p now before && echo "$GROUPS_JSON" > groups.json
+          gh run download "$GITHUB_RUN_ID" -R "$REPO" -p 'result-*' -D now || echo "No results from this run."
+          prev=$(gh api "repos/$REPO/actions/workflows/integrations.yml/runs?event=schedule&status=completed&per_page=1" --jq '.workflow_runs[0].id // empty')
+          if [ -n "$prev" ]; then gh run download "$prev" -R "$REPO" -p 'result-*' -D before || echo "No results from the run before."; fi
+          python3 scripts/ci/integration-report.py --now now --before before --expect groups.json --run-url "$RUN_URL" \
+            --assign CipherandRow,louischarlesgendron-pixel

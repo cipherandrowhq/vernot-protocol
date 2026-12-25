@@ -158,7 +158,8 @@ def test_required_stamps_link_both_ways_with_the_execute_tool_span():
 
 def test_best_effort_receipts_arrive_as_child_spans():
     trail = Trail(Vernot(ME, PEERS), stamper=Stamper("https://cloud.test", "k", post=Cloud(delay=0.05),
-                                                     signer_public_key=ME.public_key))
+                                                     signer_public_key=ME.public_key),
+                  stop_check=False)  # so the receipt lands after the tool span
     hooks = VernotStrandsHooks(trail=trail, record_output=False)
     Agent(model=one_quote(), tools=[quote], hooks=[hooks], callback_handler=None)("quote")
     trail.flush()

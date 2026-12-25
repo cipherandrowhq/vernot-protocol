@@ -113,7 +113,8 @@ def test_best_effort_receipts_arrive_as_child_spans():
     requests, cloud = [], Cloud(delay=0.05)  # Cloud answers after the tool span has ended
     client = anthropic.Anthropic(api_key="test-key", max_retries=0,
                                  http_client=httpx.Client(transport=httpx.MockTransport(fake_messages(requests))))
-    trail = Trail(Vernot(ME, PEERS), stamper=Stamper("https://cloud.test", "k", post=cloud, signer_public_key=ME.public_key))
+    trail = Trail(Vernot(ME, PEERS), stamper=Stamper("https://cloud.test", "k", post=cloud, signer_public_key=ME.public_key),
+                  stop_check=False)  # so the receipt lands after the tool span
     client.beta.messages.tool_runner(model="claude-opus-5-5", max_tokens=500, messages=[{"role": "user", "content": "?"}],
                                      tools=vernot_claude_tools([get_weather], trail)).until_done()
     trail.flush()
