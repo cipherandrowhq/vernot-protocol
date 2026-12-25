@@ -328,6 +328,7 @@ def test_a_handler_of_your_own_that_calls_ours_still_records_and_stops():
 
     async def go():
         await pay_it.ainvoke({"amount": 1}, config=cfg)
+        await asyncio.to_thread(trail.flush)  # else call 1's own receipt can hear the stop before call 2
         c.stopped = True
         await pay_it.ainvoke({"amount": 2}, config=cfg)  # a plain method can't wait inside a loop: one call late
         await asyncio.sleep(0.2)

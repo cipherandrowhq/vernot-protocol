@@ -129,7 +129,7 @@ class JsonFileStampStore:
         name = f"{os.path.realpath(self.path)}.lock"
         try:
             try:
-                fd = os.open(name, os.O_RDWR | os.O_CREAT, 0o666)
+                fd = os.open(name, os.O_RDWR | os.O_CREAT, 0o664)
             except PermissionError:  # made by another user: reading it is enough to lock it
                 fd = os.open(name, os.O_RDONLY)
         except OSError as e:

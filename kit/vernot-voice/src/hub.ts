@@ -287,7 +287,7 @@ export class VoiceHub {
     let storeId: string | undefined;
     return this.save(id, async () => {
       storeId ??= await this.store.put({ report, records: shareable, keys, at });
-      const url = this.o.publicUrl ? `${this.o.publicUrl.replace(/\/+$/, "")}${this.o.basePath ?? "/r"}/${storeId}` : undefined;
+      const url = this.o.publicUrl ? `${noEndSlash(this.o.publicUrl)}${this.o.basePath ?? "/r"}/${storeId}` : undefined;
       const closed: Closed = { report, records, shareable, keys, id: storeId, url, ...(record ? { record } : {}) };
       await this.o.onClosed?.(id, closed);
       return closed;
@@ -331,6 +331,13 @@ export class VoiceHub {
     this.lastSweep = now;
     for (const [id, e] of this.calls) if (now - e.at > max) this.end(id).catch(() => {}); // save() logs it and tries again
   }
+}
+
+/** A base address without the slashes at its end. A loop: /\/+$/ takes seconds on a long run of slashes. */
+export function noEndSlash(url: string): string {
+  let end = url.length;
+  while (end && url[end - 1] === "/") end--;
+  return url.slice(0, end);
 }
 
 /** Arguments arrive as an object or as a JSON string, depending on the platform. */

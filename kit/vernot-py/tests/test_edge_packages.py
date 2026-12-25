@@ -350,6 +350,17 @@ def test_a_fork_while_the_queue_is_locked_does_not_keep_the_lock(tmp_path):
         os.waitpid(pid, 0)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="needs POSIX file modes")
+def test_the_lock_file_is_never_writable_by_everyone(tmp_path):
+    st, old = JsonFileStampStore(str(tmp_path / "q.json")), os.umask(0)
+    try:
+        with st.locked():
+            pass
+    finally:
+        os.umask(old)
+    assert (tmp_path / "q.json.lock").stat().st_mode & 0o777 == 0o664
+
+
 def test_the_lock_file_follows_the_umask_and_a_read_only_one_still_locks(tmp_path, monkeypatch):
     st, old = JsonFileStampStore(str(tmp_path / "q.json")), os.umask(0o002)
     try:

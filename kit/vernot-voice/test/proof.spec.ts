@@ -16,6 +16,22 @@ const make = async (extra: Partial<HubOptions> = {}) => new VoiceHub({
 const peersOf = (c: { keys: unknown[] }) => c.keys.map((k) => keyRecordFromJson(k as any));
 const strip = ({ values: _v, salts: _s, ...r }: TrailRecord) => r;
 
+describe("the link to a record", () => {
+  it("drops slashes at the end of publicUrl, however many slashes are in it", async () => {
+    const odd = `https://x.test/${"/".repeat(100_000)}a`;
+    for (const [publicUrl, base] of [["https://x.test", "https://x.test"], ["https://x.test/p//", "https://x.test/p"], [odd, odd]]) {
+      let url = "";
+      const h = vapiHandler(await make({ publicUrl, onClosed: (_id, c) => { url = c.url!; } }), { verify: () => true });
+      const call = { id: "u1", customer: { number: "+14155550123" } };
+      await h({ message: { type: "tool-calls", call, toolCallList: [{ id: "t1", function: { name: "transfer", arguments: { amount: 1, to: "Ann" } } }] } });
+      const t0 = performance.now();
+      await h({ message: { type: "end-of-call-report", call } });
+      expect(url.startsWith(`${base}/r/`)).toBe(true);
+      expect(performance.now() - t0).toBeLessThan(1000);
+    }
+  });
+});
+
 describe("proving a detail later", () => {
   it("the saved records prove an amount; a changed amount or salt fails", async () => {
     let saved = "";
