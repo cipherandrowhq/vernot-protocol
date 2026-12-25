@@ -55,8 +55,10 @@ class QueuedStamp:
     attempts: int
     next_attempt_at: float
     last_error: str
+    reference: Optional[str] = None  # your own reference for the receipt, such as an order number
 
 
+_QUEUED = frozenset(QueuedStamp.__dataclass_fields__)
 STAMP_MANY_MAX = 100  # most messages the service takes in one stamp-many request
 
 
@@ -111,7 +113,7 @@ class JsonFileStampStore:
     def load(self) -> list[QueuedStamp]:
         try:
             with open(self.path, encoding="utf-8") as f:
-                return [QueuedStamp(**x) for x in json.load(f)]
+                return [QueuedStamp(**{k: v for k, v in x.items() if k in _QUEUED}) for x in json.load(f)]
         except FileNotFoundError:
             return []
 
@@ -121,7 +123,8 @@ class JsonFileStampStore:
         tmp = f"{path}.{os.getpid()}.tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump([asdict(x) for x in items], f)
+                # No reference, no field, so a version from before references still reads the file.
+                json.dump([{k: v for k, v in asdict(x).items() if k != "reference" or v} for x in items], f)
             os.replace(tmp, path)
         except BaseException:
             if os.path.exists(tmp):
@@ -215,6 +218,7 @@ class Stamper:
         self._exit_down = False  # the service turned a stamp away during exit: later ones only queue
         self._forked = False  # copied by a fork, and no stamp made since
         self._flusher: Optional[int] = None  # the thread a run is on, while there is one
+        self._landed: "set[str]" = set()  # sent again only to add their reference: the receipt was counted the first time
         self._skipped: "set[str]" = set()  # not tried by the last run, because the service turned an earlier stamp away
         self._worker: Optional[threading.Thread] = None
         self._waiting: "dict[str, list[Future[StampOutcome]]]" = {}  # submit() futures by stamp id; guarded by _lock
@@ -233,16 +237,21 @@ class Stamper:
             atexit.register(at_exit)
             self._at_exit = at_exit
 
-    def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None) -> StampOutcome:
+    def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None,
+              reference: Optional[str] = None) -> StampOutcome:
         """Stamps now, or queues and returns "pending" when the service is unreachable. A queued stamp is
         retried on a background thread while the process runs; call close() before it exits.
         wire is the signed wire bytes, an envelope's base64url "wire" string, or the envelope dict.
-        blind and signer_public_key override the Stamper's settings for this call."""
+        blind and signer_public_key override the Stamper's settings for this call.
+        reference is your own reference for this receipt, such as an order number, so you can find it in the
+        dashboard: 1 to 64 letters, numbers, spaces and . _ : / # -. It is kept beside the receipt, never in it.
+        Do not send names or other personal data."""
+        reference = _reference(reference)
         wire = self._to_send(wire, blind, signer_public_key)
         wid = hashlib.sha256(wire).hexdigest()
         if self.mode == "background":
-            return self._queue(wid, wire)
-        kind, a, b = self._send(wire)
+            return self._queue(wid, wire, reference=reference)
+        kind, a, b = self._send(wire, reference)
         if kind == "ok":
             self._bump("stamped")
             return StampOutcome("stamped", receipt=a, stamps_this_month=b)
@@ -254,25 +263,27 @@ class Stamper:
             return StampOutcome("cap_reached", reason=a or "")
         if kind == "refused":
             self._tell_key_refused(a)
-        out = self._enqueue(wid, wire, a, self._delay(1), 1)
+        out = self._enqueue(wid, wire, a, self._delay(1), 1, reference=reference)
         if out.status == "queue_full":
             self._drop(wid, "queue_full")
         elif not self._closed:
             self._start_retries()
         return out
 
-    def submit(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None) -> "Future[StampOutcome]":
+    def submit(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None,
+               reference: Optional[str] = None) -> "Future[StampOutcome]":
         """As stamp(), but in background mode the Future resolves after the queued stamp's first attempt: "stamped"
         with its receipt, refused, or "pending" when the service cannot be reached (the queue keeps trying). The
         stamp is queued before this returns, so close() still sends it."""
         done: "Future[StampOutcome]" = Future()
         if self.mode != "background":
-            done.set_result(self.stamp(wire, blind=blind, signer_public_key=signer_public_key))
+            done.set_result(self.stamp(wire, blind=blind, signer_public_key=signer_public_key, reference=reference))
             return done
+        reference = _reference(reference)
         wire = self._to_send(wire, blind, signer_public_key)
         wid = hashlib.sha256(wire).hexdigest()
         down = self._last_run_down
-        out = self._queue(wid, wire, done)
+        out = self._queue(wid, wire, done, reference)
         # Not queued, or the service did not answer last time: do not make the caller wait out another timeout.
         if out.status != "pending":
             done.set_result(out)
@@ -290,13 +301,13 @@ class Stamper:
             raise ValueError("stamp: blind stamps (the default) need signer_public_key; pass blind=False to send the full wire")
         return blind_stamp_request(wire, pk)
 
-    def _queue(self, wid: str, wire: bytes, waiter: "Optional[Future[StampOutcome]]" = None) -> StampOutcome:
+    def _queue(self, wid: str, wire: bytes, waiter: "Optional[Future[StampOutcome]]" = None, reference: Optional[str] = None) -> StampOutcome:
         """Background mode: queues the stamp and wakes the worker."""
         self._forked = False
         if self._closed:
             self._drop(wid, "stamper_closed")
             return StampOutcome("queue_full", id=wid)
-        out = self._enqueue(wid, wire, "queued", 0.0, 0, waiter)
+        out = self._enqueue(wid, wire, "queued", 0.0, 0, waiter, reference)
         if out.status == "queue_full":
             self._drop(wid, "queue_full")
         else:
@@ -367,17 +378,19 @@ class Stamper:
         return left
 
     def _enqueue(self, wid: str, wire: bytes, reason: str, wait: float, attempts: int,
-                 waiter: "Optional[Future[StampOutcome]]" = None) -> StampOutcome:
+                 waiter: "Optional[Future[StampOutcome]]" = None, reference: Optional[str] = None) -> StampOutcome:
         with self._lock:
             items = self.store.load()
             if any(x.id == wid for x in items):
+                if reference and any(x.id == wid and not x.reference for x in items):
+                    self.store.save([replace(x, reference=reference) if x.id == wid else x for x in items])
                 if waiter is not None:
                     self._waiting.setdefault(wid, []).append(waiter)
                 return StampOutcome("pending", id=wid, reason=reason)
             if len(items) >= self.max_queue:
                 return StampOutcome("queue_full", id=wid)
             t = self._now()
-            items.append(QueuedStamp(wid, base64.b64encode(wire).decode(), t, attempts, t + wait, reason))
+            items.append(QueuedStamp(wid, base64.b64encode(wire).decode(), t, attempts, t + wait, reason, reference))
             self.store.save(items)
             # Added under the queue's lock, so the run that sends this stamp always finds the waiter.
             if waiter is not None:
@@ -439,17 +452,21 @@ class Stamper:
             if wait > 0:
                 self._wake.wait(wait)
 
-    def stamp_many(self, wires: list[bytes]) -> StampManyOutcome:
+    def stamp_many(self, wires: list[bytes], references: "Optional[list[Optional[str]]]" = None) -> StampManyOutcome:
         """Stamps messages through POST /api/vernot/stamp-many: the wires of a batch (0x14) or from
         stream_stamp_wires. Each new message is one stamp. The whole request is checked first: one bad wire or too
         little cap left refuses all of it. Not queued: on "unavailable", send the same wires again. More than 100
-        wires go as several requests in order, stopping at the first one that is not "stamped"."""
+        wires go as several requests in order, stopping at the first one that is not "stamped".
+        references gives each wire its own reference, in the same order (see stamp())."""
         if not wires:
             raise ValueError("stamp_many: no wires")
+        refs = [_reference(x) for x in references] if references is not None else None
+        if refs is not None and len(refs) != len(wires):
+            raise ValueError("stamp_many: references must hold one entry per wire")
         receipts: list = []
         month = None
         for i in range(0, len(wires), STAMP_MANY_MAX):
-            r = self._send_many(wires[i:i + STAMP_MANY_MAX], i)
+            r = self._send_many(wires[i:i + STAMP_MANY_MAX], i, refs[i:i + STAMP_MANY_MAX] if refs else None)
             if r.status == "unavailable":
                 done = [{"index": k, "receipt": x.get("receipt")} for k, x in enumerate(receipts)]
                 return replace(r, stamped=done + (r.stamped or []))
@@ -489,9 +506,12 @@ class Stamper:
             return first_fail[1]
         raise first_fail[1]
 
-    def _send_many(self, wires: list[bytes], offset: int) -> StampManyOutcome:
+    def _send_many(self, wires: list[bytes], offset: int, references: "Optional[list[Optional[str]]]" = None) -> StampManyOutcome:
         headers = {"Content-Type": "application/json", "X-API-Key": self.api_key}
-        body = json.dumps({"wires": [base64.b64encode(w).decode() for w in wires]}).encode()
+        sent: dict = {"wires": [base64.b64encode(w).decode() for w in wires]}
+        if references and any(references):
+            sent["references"] = references
+        body = json.dumps(sent).encode()
         try:
             status, raw = self._post_api("/api/vernot/stamp-many", headers, body, self.timeout_s * 3)
         except TimeoutError:
@@ -547,6 +567,7 @@ class Stamper:
         if untried_only and not any(x.attempts == 0 and x.id not in self._skipped for x in items):
             return 0
         keep: list[QueuedStamp] = []
+        sent: dict[str, QueuedStamp] = {}
         down = False
         for it in items:
             # After one unreachable answer in this run, keep the rest without calling again.
@@ -554,13 +575,17 @@ class Stamper:
                 keep.append(it)
                 self._settle(it.id, StampOutcome("pending", id=it.id, reason=it.last_error))
                 continue
-            kind, a, b = self._send(base64.b64decode(it.wire))
+            kind, a, b = self._send(base64.b64decode(it.wire), it.reference)
             if kind == "ok":
                 self._settle(it.id, StampOutcome("stamped", receipt=a, stamps_this_month=b))
+                if it.id in self._landed:  # its receipt was counted already, this only added the reference
+                    self._landed.discard(it.id)
+                    continue
                 try:
                     if self.on_receipt:
                         self.on_receipt(it.id, a)
                     self._bump("stamped")
+                    sent[it.id] = it
                     continue
                 except Exception as e:
                     # The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
@@ -569,6 +594,9 @@ class Stamper:
                 # Kept: the key worked before, or this stamp was already waiting out an earlier failure.
                 self._tell_key_refused(a)
                 down = True
+            elif kind in ("refused", "cap") and it.id in self._landed:
+                self._landed.discard(it.id)
+                continue
             elif kind in ("refused", "cap"):
                 reason = a if kind == "refused" else "monthly_cap_reached"
                 self._settle(it.id, StampOutcome("rejected", reason=a, http_status=b, next=self._last_next)
@@ -591,7 +619,15 @@ class Stamper:
         # Stamps queued while this run was sending are kept too.
         with self._lock:
             seen = {x.id for x in items}
-            added = [x for x in self.store.load() if x.id not in seen]
+            stored = self.store.load()
+            added = [x for x in stored if x.id not in seen]
+            # A reference given while its message was on its way: kept, and sent again when the message already landed.
+            late = {x.id: x.reference for x in stored if x.reference}
+            keep = [replace(x, reference=x.reference or late.get(x.id)) for x in keep]
+            for wid, it in sent.items():
+                if not it.reference and late.get(wid):
+                    added.append(replace(it, reference=late[wid], attempts=0, next_attempt_at=self._now()))
+                    self._landed.add(wid)
             self.store.save(keep + added)
             self._skipped = {x.id for x in keep + added if x.attempts == 0} if down else set()
             left = {x.id for x in keep + added}
@@ -625,18 +661,20 @@ class Stamper:
         ceiling = min(self.max_delay_s, self.base_delay_s * 2 ** min(attempt - 1, 30))
         return max(self.base_delay_s / 2, self._random() * ceiling)
 
-    def _send(self, wire: bytes) -> tuple[str, Any, Any]:
-        r = self._send_once(wire)
+    def _send(self, wire: bytes, reference: Optional[str] = None) -> tuple[str, Any, Any]:
+        r = self._send_once(wire, reference)
         # Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
         if r[0] in ("ok", "cap") or (r[0] == "refused" and r[2] == 422):
             self._key_worked, self._key_refusal_told = True, False
         return r
 
-    def _send_once(self, wire: bytes) -> tuple[str, Any, Any]:
+    def _send_once(self, wire: bytes, reference: Optional[str] = None) -> tuple[str, Any, Any]:
         headers = {"Content-Type": "application/octet-stream", "X-API-Key": self.api_key}
         idem = stamp_idempotency_key(wire)
         if idem:
             headers["Idempotency-Key"] = idem
+        if reference:
+            headers["Vernot-Reference"] = reference
         try:
             status, raw = self._post_api("/v1/stamp", headers, wire, self.timeout_s)
         except TimeoutError:
@@ -691,6 +729,20 @@ def stamp_idempotency_key(body: bytes) -> Optional[str]:
     return key if _IDEM_OK.match(key) else None
 
 
+_REFERENCE_OK = re.compile(r"[A-Za-z0-9#][A-Za-z0-9 ._:/#-]{0,63}")
+
+
+def _reference(x: Optional[str]) -> Optional[str]:
+    """The reference to send, or None. A bad one raises here, before anything is sent."""
+    ref = x.strip() if isinstance(x, str) else x
+    if ref is None or ref == "":
+        return None
+    if not isinstance(ref, str) or not _REFERENCE_OK.fullmatch(ref):
+        raise ValueError("stamp: a reference is 1 to 64 letters, numbers, spaces and . _ : / # -, such as an order number. "
+                         "No names or email addresses.")
+    return ref
+
+
 def _wire_bytes(x: "bytes | str | dict") -> bytes:
     if isinstance(x, (bytes, bytearray)):
         return bytes(x)
@@ -720,12 +772,19 @@ def register_agent_key(api_url: str, api_key: str, identity: Any, agent_id: str,
     if identity.alg != "ML-DSA-44":
         raise ValueError("register_agent_key: ML-DSA-44 keys only here; register others with the TypeScript SDK or the dashboard")
     api_key = clean_api_key(api_key)
+
+    def unreachable(e: Exception) -> dict:
+        return {"status": "failed", "key_id": identity.key_id, "http_status": 0, "error": f"could not reach {base}: {getattr(e, 'reason', None) or e}",
+                "reason": None, "message": None, "next": "Check the connection, then run it again. Registering twice is fine."}
+
     req = urllib.request.Request(f"{base}/v1/account/usage", headers=with_user_agent({"X-API-Key": api_key}))
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as res:
             status, raw = res.status, res.read()
     except urllib.error.HTTPError as e:
         status, raw = e.code, e.read()
+    except OSError as e:
+        return unreachable(e)
 
     def failed(st: int, body: bytes) -> dict:
         try:
@@ -748,7 +807,10 @@ def register_agent_key(api_url: str, api_key: str, identity: Any, agent_id: str,
     body = json.dumps({"public_key_b64": base64.b64encode(identity.public_key).decode(), "algorithm": "ML-DSA-44", "agent_id": agent_id,
                        **({"formats": list(formats)} if formats is not None else {}),
                        "pop": {"issued_at": issued_at, "signature_b64": base64.b64encode(sig).decode()}}).encode()
-    st, raw = (post or _default_post)(f"{base}/v1/keys", {"Content-Type": "application/json", "X-API-Key": api_key}, body, timeout_s)
+    try:
+        st, raw = (post or _default_post)(f"{base}/v1/keys", {"Content-Type": "application/json", "X-API-Key": api_key}, body, timeout_s)
+    except OSError as e:
+        return unreachable(e)
     if st == 201:
         return {"status": "registered", "key_id": identity.key_id, "record": json.loads(raw)}
     if st == 409:

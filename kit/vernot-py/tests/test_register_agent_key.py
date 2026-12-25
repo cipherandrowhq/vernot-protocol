@@ -67,3 +67,15 @@ def test_stamp_accepts_envelope_str_and_bytes():
     for x in (env if isinstance(env, dict) else {"wire": w}, w, base64.urlsafe_b64decode(w + "=" * (-len(w) % 4))):
         assert s.stamp(x).status == "stamped"
     assert len(set(bodies)) == 1
+
+
+def test_no_network_is_a_failed_status_not_an_error(monkeypatch):
+    import urllib.error
+    def down(req, timeout=0): raise urllib.error.URLError("connection refused")
+    monkeypatch.setattr(urllib.request, "urlopen", down)
+    out = register_agent_key("https://api.test", "vn_live_x", create_identity(), "a")
+    assert out["status"] == "failed" and out["http_status"] == 0 and "connection refused" in out["error"] and out["next"]
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: _Res(json.dumps({"company_id": "co_9"}).encode()))
+    def late(url, headers, body, timeout): raise TimeoutError("timed out")
+    out = register_agent_key("https://api.test", "vn_live_x", create_identity(), "a", post=late)
+    assert out["status"] == "failed" and out["http_status"] == 0 and "vn_live_x" not in json.dumps(out)

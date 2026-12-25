@@ -108,6 +108,19 @@ cases: `test-vectors/vernot-file-anchor.json`.
 | `evidence_not_hardware` | The proof does not show a signing key made inside a secure chip |
 | `evidence_unavailable` | The maker's revocation list could not be read; try again |
 
+## Spending limit
+
+`spendLimit` and Python `SpendLimit`. The error is `SpendLimitError` with the code `spend_limit`, and its `reason` is one
+of these. In every case the tool did not run.
+
+| Reason | Meaning |
+| --- | --- |
+| `over_call` | The amount is over the limit for one call |
+| `over_day` | The amount would take the UTC day over its limit |
+| `over_month` | The amount would take the UTC month over its limit |
+| `amount_unreadable` | The call has no plain amount where the limit looks for it |
+| `state_unreadable` | The saved total is damaged or cannot be read or written |
+
 ## Key custody in the public log
 
 `checkCustodyLog`, `checkCustodyInFeed` and `lookupCustody` (Python `check_custody_log`, `check_custody_in_feed`),

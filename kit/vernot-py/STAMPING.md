@@ -46,6 +46,8 @@ stamper = Stamper("https://api.vernot.dev", api_key, signer_public_key=me.public
                   on_receipt=lambda wire_id, receipt: save(wire_id, receipt))
 stamper.start()                     # sends what an earlier run left in stamps.json
 r = stamper.stamp(wire_bytes)       # r.status: stamped, pending, rejected or cap_reached
+# With your order number, to search for it in the dashboard (kept beside the receipt, never in it):
+# r = stamper.stamp(wire_bytes, reference="ORD-1042")
 ```
 
 The message is valid the moment it is signed; only the receipt is late. A pending stamp is

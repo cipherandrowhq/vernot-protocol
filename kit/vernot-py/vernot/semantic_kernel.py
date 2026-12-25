@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+from functools import partial
 from typing import Any, Awaitable, Callable, Optional
 
 from semantic_kernel import Kernel
@@ -37,6 +38,7 @@ from .anthropic import TOOL_USE_ID_META_KEY, _check, _err, _link, _set
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
+from .spend_limit import SpendLimitError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -50,6 +52,7 @@ class _Pending:
 
     def __init__(self, call_id: str):
         self.call_id, self.taken, self.blocked = call_id, False, False
+        self.refusal: Optional[str] = None
 
 
 _PENDING: contextvars.ContextVar[Optional[_Pending]] = contextvars.ContextVar("vernot_sk_pending", default=None)
@@ -107,8 +110,8 @@ class VernotKernelFilter:
             _PENDING.reset(token)
         if p.blocked:
             if context.function_result is not None:
-                context.function_result.value = BLOCKED_TEXT
-            context.terminate = True
+                context.function_result.value = p.refusal or BLOCKED_TEXT
+            context.terminate = p.refusal is None  # after a spending limit refusal the model reads why and goes on
 
     async def function_invocation(self, context: FunctionInvocationContext,
                                   next: Callable[[Any], Awaitable[None]]) -> None:
@@ -126,11 +129,15 @@ class VernotKernelFilter:
                 **({TOOL_USE_ID_META_KEY: call_id} if call_id else {})}
         trail = self.trail
         try:
-            rec = await self._record(trail.call, key, name, _args(context.arguments), meta)
+            args = _args(context.arguments)
+            # A limit may name the function with its plugin (shop-buy) or without (buy).
+            listed = name if trail.limit is None or trail.limit.covers(name) else str(context.function.name)
+            rec = await self._record(partial(trail.call, _spend=(listed, args)), key, name, args, meta)
         except VernotError as e:
             self.blocked.append(f"{name}: {e}")
             if p is not None:
                 p.blocked = True
+                p.refusal = str(e) if isinstance(e, SpendLimitError) else None
             _set(span, {"vernot.trail_id": trail.trail_id, "vernot.stamp_status": "failed"})
             raise
         _set(span, {"vernot.trail_id": trail.trail_id, "vernot.call_sha256": rec["wire_sha256"]})

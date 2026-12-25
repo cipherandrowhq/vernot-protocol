@@ -23,6 +23,7 @@
  * stamp "required" a request is not sent, and a tool does not run, unless its record was stamped. Nothing here
  * imports `openai`, and xAI has not reviewed or endorsed this.
  */
+import { SpendLimitError } from "../spendLimit";
 import { Trail, type TrailOptions } from "../trail";
 import type { Vernot, VernotConfig } from "../sdk";
 
@@ -177,6 +178,17 @@ export function grokToolCalls(src: any): { calls: GrokToolCall[]; shape: "chat" 
 
 const asText = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x ?? null));
 
+/** Signs a call before it runs. Returns the refusal for the model when it is over the trail's spending limit. */
+async function signCall(trail: Trail, call: GrokToolCall, args: unknown): Promise<string | undefined> {
+  try {
+    await trail.call(call.id, call.name, args, { [GROK_CALL_ID_META_KEY]: call.id });
+    return undefined;
+  } catch (e) {
+    if (e instanceof SpendLimitError) return e.message;
+    throw e;
+  }
+}
+
 async function runOne(trail: Trail, call: GrokToolCall, args: unknown, bad: boolean, handlers: GrokHandlers, before: GrokOptions["beforeCall"]): Promise<{ out: unknown; isError: boolean }> {
   const meta = { [GROK_CALL_ID_META_KEY]: call.id };
   const fn = handlers[call.name];
@@ -207,8 +219,9 @@ export async function runGrokToolCalls(v: Vernot | VernotConfig | Trail, src: un
   const parsed = calls.map((c) => {
     try { return { args: JSON.parse(c.arguments || "{}"), bad: false }; } catch { return { args: { input: c.arguments }, bad: true }; }
   });
-  for (let i = 0; i < calls.length; i++) await trail.call(calls[i].id, calls[i].name, parsed[i].args, { [GROK_CALL_ID_META_KEY]: calls[i].id });
-  const done = await Promise.all(calls.map((c, i) => runOne(trail, c, parsed[i].args, parsed[i].bad, handlers, opts.beforeCall)));
+  const refused: (string | undefined)[] = [];
+  for (let i = 0; i < calls.length; i++) refused.push(await signCall(trail, calls[i], parsed[i].args));
+  const done = await Promise.all(calls.map(async (c, i) => (refused[i] !== undefined ? { out: refused[i] } : runOne(trail, c, parsed[i].args, parsed[i].bad, handlers, opts.beforeCall))));
   return calls.map((c, i) => (shape === "chat"
     ? { role: "tool" as const, tool_call_id: c.id, content: asText(done[i].out) }
     : { type: "function_call_output" as const, call_id: c.id, output: asText(done[i].out) }));
@@ -258,8 +271,8 @@ export class VernotGrokVoice {
   private async run(call: GrokToolCall): Promise<unknown[]> {
     let args: unknown, bad = false;
     try { args = JSON.parse(call.arguments || "{}"); } catch { args = { input: call.arguments }; bad = true; }
-    await this.trail.call(call.id, call.name, args, { [GROK_CALL_ID_META_KEY]: call.id });
-    const { out } = await runOne(this.trail, call, args, bad, this.handlers, this.opts.beforeCall);
+    const refused = await signCall(this.trail, call, args);
+    const { out } = refused !== undefined ? { out: refused } : await runOne(this.trail, call, args, bad, this.handlers, this.opts.beforeCall);
     this.pending++;
     return [{ type: "conversation.item.create", item: { type: "function_call_output", call_id: call.id, output: asText(out) } }];
   }

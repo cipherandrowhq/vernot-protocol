@@ -111,6 +111,7 @@ export async function flushAgentsReceiptSpans(): Promise<void> {
 export function withVernotAgents(runner: AgentsRunnerLike, v: Vernot | VernotConfig | Trail, opts: OpenAIAgentsVernotOptions = {}): Trail {
   if (opts.stamp === "required") throw new TypeError("withVernotAgents (OpenAI Agents JS): stamp 'required' is not supported, events are not awaited");
   const trail = v instanceof Trail ? v : new Trail(v, opts);
+  if (trail.limit) throw new TypeError("withVernotAgents (OpenAI Agents JS): events are not awaited, so a limit here could not stop a tool. Put the check around the tool's execute: limit.tool(name, execute)");
   const tracing = opts.tracing ?? null;
   if (tracing && trail.stamper && !trail.stamper.blindDefault && !opts.allowTraceIdsToCloud) {
     throw new Error("trace_ids_need_blind: this trail's stamper sends full messages, so the trace ids would reach VERNOT Cloud; stamp blind or set allowTraceIdsToCloud");

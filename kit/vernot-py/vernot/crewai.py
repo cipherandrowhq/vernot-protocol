@@ -23,6 +23,7 @@ from crewai.hooks import (register_after_tool_call_hook, register_before_tool_ca
 
 from .message import VernotError
 from .sdk import Vernot
+from .spend_limit import SpendLimitError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -51,6 +52,7 @@ class VernotCrewHooks:
         self._by_name: dict[str, deque] = defaultdict(deque)
         self._installed = False
         self.blocked: list[str] = []
+        self._refusals: dict[Any, str] = {}  # what the agent is told when its spending limit refused a call
 
     # ─── CrewAI hooks ──────────────────────────────────────────────────────
 
@@ -61,6 +63,8 @@ class VernotCrewHooks:
         except VernotError as e:
             # required stamping failed: block the tool; CrewAI still calls the after hook
             self.blocked.append(f"{ctx.tool_name}: {e}")
+            if isinstance(e, SpendLimitError):
+                self._refusals[key] = str(e)
             self._remember(ctx, key)
             return False
         self._remember(ctx, key)
@@ -71,7 +75,7 @@ class VernotCrewHooks:
         result = ctx.tool_result
         is_error = isinstance(result, str) and result.startswith("Tool execution blocked by hook")
         self.trail.result(key, result, is_error=is_error)
-        return None  # keep CrewAI's result
+        return self._refusals.pop(key, None)  # None keeps CrewAI's result
 
     def output(self, output: Any, agent: str = "") -> dict[str, Any]:
         """Records the crew's (or an agent's) final answer."""

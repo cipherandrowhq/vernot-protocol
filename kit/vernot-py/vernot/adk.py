@@ -17,6 +17,7 @@ from typing import Any, Optional
 from google.adk.plugins.base_plugin import BasePlugin
 
 from .sdk import Vernot
+from .spend_limit import SpendLimitError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -48,10 +49,19 @@ class VernotAdkPlugin(BasePlugin):
         self.record_output = record_output
 
     async def before_tool_callback(self, *, tool: Any, tool_args: dict[str, Any], tool_context: Any) -> Optional[dict]:
-        self.trail.call(_key(tool, tool_context), getattr(tool, "name", "tool"), tool_args)
+        try:
+            self.trail.call(_key(tool, tool_context), getattr(tool, "name", "tool"), tool_args)
+        except SpendLimitError as e:
+            return {"error": str(e)}  # ADK gives this to the model in place of running the tool
         return None  # let the tool run
 
     async def after_tool_callback(self, *, tool: Any, tool_args: dict[str, Any], tool_context: Any, result: Any) -> Optional[dict]:
+        # Waiting for a person (ADK starts the call again, and counts it, once they confirm or sign in), or they said no.
+        actions = getattr(tool_context, "actions", None)
+        asked = {**(getattr(actions, "requested_tool_confirmations", None) or {}), **(getattr(actions, "requested_auth_configs", None) or {})}
+        answer = getattr(tool_context, "tool_confirmation", None)
+        if getattr(tool_context, "function_call_id", None) in asked or (answer is not None and not answer.confirmed):
+            self.trail._give_back(_key(tool, tool_context))
         self.trail.result(_key(tool, tool_context), result)
         return None  # keep the tool's own result
 

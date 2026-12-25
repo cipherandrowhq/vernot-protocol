@@ -27,6 +27,9 @@ export { stampRecord, verifyRecord, inferRecordKind, resolveScope, stampScopeAll
 export type { RecordItem, RecordKind, RecordFile, RecordBundle, RecordManifest, StampScope, ScopeItem, ScopePreset, ResolvedScope, StampRecordOptions, StampRecordResult, VerifyRecordOptions, RecordReport } from "./record";
 export { Trail, verifyTrail, parseTrail, redactTrail, valueDigest, checkValueDigest, SALTED_DIGEST, StampFailedError } from "./trail";
 export type { TrailRecord, TrailReport, TrailOptions, StampMode, VerifyTrailOptions, ValueDigestVerdict } from "./trail";
+/** A limit on what an agent spends, per call, day and month, on one machine. */
+export { spendLimit, SpendLimit, SpendLimitError } from "./spendLimit";
+export type { SpendLimitOptions, SpendAmount, SpendReason, SpendStatus } from "./spendLimit";
 export { canonicalJ, isCanonicalJ, parseJ } from "./canonicalJ";
 export { signJ, verifySignedJ, parseSignedJ } from "./signedJ";
 export { ReplayGuard } from "./replayGuard";

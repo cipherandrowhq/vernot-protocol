@@ -60,6 +60,50 @@ export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [cli
 A changed argument is refused with JSON-RPC error `-32050`
 (`vernot: binding_mismatch`); the same call sent twice gets `vernot: replay`.
 
+## Set a spending limit
+
+Free, on your machine, with no account. A call over the limit is refused before your tool runs.
+
+```ts
+import { spendLimit } from "@vernotprotocol/sdk";
+
+const limit = spendLimit({
+  name: "refund-agent",                 // the running total is kept under this name
+  tools: { refund_order: "amount" },    // the tools that spend, and the argument that holds the amount
+  perCall: 100, perDay: 500, perMonth: 5000,
+});
+const refundOrder = limit.tool("refund_order", async ({ orderId, amount }) => { /* your code */ });
+```
+
+Hand the function it returns to any framework as the tool's function, for example as `execute`. Over the limit it throws a
+`SpendLimitError` with `code: "spend_limit"`, a `reason` such as `over_day`, and a sentence the model can read:
+`spend_limit: refund_order for 120 is over the limit of 100 for one call. The call did not run.`
+
+Some frameworks hide a tool's error from the model or end the run on it. To let the model read the refusal and go on,
+catch it and return its text. In the OpenAI Agents SDK, set `errorFunction: (_, e) => String(e)` on the tool.
+
+To keep signed proof of each refusal, give the limit to the trail instead: `new Trail(v, { limit })` with
+`vernotTools(tools, trail)` and the other wrappers. Use one of the two for a tool, or it is counted twice. The OpenAI
+Agents hooks cannot stop a tool, so use `limit.tool` there.
+
+- Days and months are UTC. Amounts have no currency, so keep to one.
+- The total is kept in `~/.vernot/spend` (or `$VERNOT_HOME/spend`), so a restart does not reset it. In a container, put
+  that folder on a volume. Agents on the same machine with the same `name` share one total, in Node and Python.
+- An amount is counted before the tool runs and stays counted if the tool fails, because the money may have gone out.
+- A missing, negative or unreadable amount is refused. So is every call when the saved total is damaged.
+- Only the tools you list are limited, by the name the framework gives them. `limit.status()` returns what is spent and
+  what is left.
+- On Cloudflare Workers and in browsers nothing outlives the request or the page, so use `perCall` there.
+- A tool that pauses halfway for a person and starts again (LangGraph's `interrupt()`) is counted each time it starts.
+- If a tool asks a person, ask before spending: frameworks start the tool again after the answer, so the amount goes back
+  when it pauses and counts when it runs.
+- LangChain.js does not say the name of a tool made with `class X extends StructuredTool`: list the class name.
+  One that does not spend goes in as `Calculator: () => 0`. A call with its own `runName` is known by that name.
+
+The limit runs inside your agent's process. It stops a model that asks for too much, not an agent that can edit its
+own code or files. For limits an agent cannot reach, shared by many machines, with approvals and a stop button, use the
+gateway in [VERNOT Cloud](https://cipherandrow.com).
+
 ## Stamp with VERNOT Cloud (optional)
 
 A stamp is a hosted countersignature, time and receipt log entry. Register each agent's public

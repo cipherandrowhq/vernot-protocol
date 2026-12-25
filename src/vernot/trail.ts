@@ -16,9 +16,10 @@ import { jcs, signedContent, fromEnvelope, type VernotEnvelope } from "./mcpEnve
 import { isSignedJ, verifySignedJ } from "./signedJ";
 import { verifyVernot, StaticKeyResolver, type KeyRecord, type KeyResolver } from "./verifier";
 import { bytesToHex } from "./codebook";
-import { stampAndWait, type Stamper, type StampOutcome } from "./stampQueue";
+import { checkedReference, stampAndWait, type StampOptions, type Stamper, type StampOutcome } from "./stampQueue";
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
 import { approvalHash, parseApproval, verifyApproval, type ApprovalCheckOptions, type ApprovalDecision, type HumanApproval } from "./approval";
+import { SpendLimitError, type SpendLimit } from "./spendLimit";
 import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
 
 export const TRAIL_KEY = "vernot_trail";
@@ -67,6 +68,16 @@ export interface TrailOptions {
    * a copy with the values removed still verifies (see redactTrail).
    */
   redactable?: boolean;
+  /**
+   * A spending limit (spendLimit). A call over it is signed, then a refusal is signed as its result, and `call` throws
+   * SpendLimitError, so the framework never runs the tool.
+   */
+  limit?: SpendLimit;
+  /**
+   * Your own reference for this job, such as an order number, sent with each of its receipts so you can find them in the
+   * dashboard. Kept beside the receipts, never in them. Do not send names or other personal data. See StampOptions.reference.
+   */
+  reference?: string;
 }
 
 const te = new TextEncoder();
@@ -148,7 +159,9 @@ export class Trail {
   readonly trailId: string;
   readonly stampMode: StampMode;
   readonly stamper?: Stamper;
+  readonly limit?: SpendLimit;
   readonly records: TrailRecord[] = [];
+  private ref?: string;
   private seq = 0;
   private prev = "";
   private chain: Promise<unknown> = Promise.resolve();
@@ -156,6 +169,12 @@ export class Trail {
   private open = new Map<unknown, string>();
   /** Signed id of each call -> its wire_sha256, set once the call record is signed. */
   private callWire = new Map<string, string>();
+  /** Calls the limit refused: their result is already signed. */
+  private refused = new Map<unknown, TrailRecord>();
+  /** Takes a call's amount back, for a call a person then denies. */
+  private takeBack = new Map<unknown, () => void>();
+  /** Calls whose amount went back because a person said no. */
+  private denied = new Set<unknown>();
   private sealed = false;
   /** Background stamp of each record still in flight (best_effort and ends). */
   private settling = new WeakMap<TrailRecord, Promise<unknown>>();
@@ -166,11 +185,17 @@ export class Trail {
     this.trailId = opts.trailId ?? freshId("trail");
     this.stampMode = opts.stamp ?? "best_effort";
     this.stamper = opts.stamper;
+    this.limit = opts.limit;
+    this.reference = opts.reference;
     if (!["best_effort", "required", "ends"].includes(this.stampMode)) throw new TypeError("stamp must be best_effort, required or ends");
     // Fail closed: "required" promises that nothing goes on unstamped.
     if (this.stampMode === "required" && !opts.stamper) throw new TypeError('stamp: "required" needs a stamper');
     if (opts.stamper && (this.v.config.format ?? "binary") !== "binary") throw new TypeError("stamping needs the binary format");
   }
+
+  /** Sent with every receipt of this trail from now on. A bad one throws. */
+  get reference(): string | undefined { return this.ref; }
+  set reference(x: string | undefined) { this.ref = checkedReference(x); }
 
   /**
    * Continues a trail written earlier, by this process or another (a restart, a crash, a hook that runs as
@@ -211,6 +236,7 @@ export class Trail {
       t.callWire.set(m.id, r.wire_sha256);
       if (!answered.has(m.id)) t.open.set(m.id, m.id);
     });
+    if (t.limit) recs.forEach((r, i) => { if (r.kind === "approval_denied") t.denied.add(msgs[i]?.metadata.in_reply_to); });
     return t;
   }
 
@@ -221,16 +247,36 @@ export class Trail {
    * Records a tool call. `key` is the framework's id for this call, used to pair the result.
    * `meta` is signed into the record's metadata (for example what a proxy checked).
    */
-  call(key: unknown, name: string, args: unknown, meta: Record<string, unknown> = {}): Promise<TrailRecord> {
+  async call(key: unknown, name: string, args: unknown, meta: Record<string, unknown> = {}): Promise<TrailRecord> {
     let a = jsonable(args);
     if (!a || typeof a !== "object" || Array.isArray(a)) a = { input: a };
     const vid = freshId("call");
     this.open.set(key, vid);
-    return this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], meta, vid);
+    this.refused.delete(key);
+    this.takeBack.delete(key);
+    this.denied.delete(key);
+    const rec = await this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], meta, vid);
+    if (!this.limit) return rec;
+    try {
+      this.takeBack.set(key, this.limit.check(String(name), a));
+    } catch (e) {
+      if (e instanceof SpendLimitError) {
+        try { this.refused.set(key, await this.result(key, e.message, true, meta)); } catch (err) {
+          this.limit.tell(`VERNOT spending limit: a refusal was not fully recorded: ${err instanceof Error ? err.message : String(err)}`);
+          this.refused.set(key, rec); // a framework reporting the refusal again adds no second result
+        }
+      }
+      throw e;
+    }
+    return rec;
   }
 
   /** Records the result of the call recorded under `key`. */
   result(key: unknown, output: unknown, isError = false, meta: Record<string, unknown> = {}): Promise<TrailRecord> {
+    const no = this.refused.get(key);
+    if (no) { this.refused.delete(key); return Promise.resolve(no); }
+    this.takeBack.delete(key);
+    this.denied.delete(key);
     const callId = this.open.get(key);
     this.open.delete(key);
     return this.append("tool_result", { output: signable(output), isError }, ["output"], { ...meta, ...(callId ? { in_reply_to: callId } : {}) }, freshId("res"));
@@ -246,14 +292,30 @@ export class Trail {
     if (!callId) return Promise.reject(new Error("approval_no_call: no open call under this key"));
     const a = parseApproval(approval);
     if (!a) return Promise.reject(new TypeError("approval_invalid: not a well-formed approval"));
+    // Its amount is no longer counted, so it may not run after all.
+    if (a.decision === "approved" && this.denied.has(key)) return Promise.reject(new Error("approval_mismatch: this call was already denied; make a new call"));
     const kind = a.decision === "approved" ? "approval_granted" : "approval_denied";
     const body = { approval_sha256: approvalHash(a), approval_id: a.id, approver: a.approver, decision: a.decision };
-    return this.append(kind, body, null, { in_reply_to: callId }, freshId("apv"), false, () => {
+    const signed = this.append(kind, body, null, { in_reply_to: callId }, freshId("apv"), false, () => {
       const wire = this.callWire.get(callId);
       if (a.target !== wire) throw new Error("approval_mismatch: the approval's target is not this call's wire_sha256");
       if (a.agent !== this.v.config.identity.keyId) throw new Error("approval_mismatch: the approval names another agent");
       if (a.trail !== undefined && a.trail !== this.trailId) throw new Error("approval_mismatch: the approval names another trail");
     }, a);
+    // A denied call never runs, so its amount goes back.
+    return signed.then((rec) => {
+      if (a.decision !== "denied") this.takeBack.delete(key); // it may run from now on, so a later denial gives nothing back
+      else if (this.giveBack(key)) this.denied.add(key);
+      return rec;
+    });
+  }
+
+  /** @internal Takes the amount of a call that never ran off the spending limit. False if nothing was counted. */
+  giveBack(key: unknown): boolean {
+    const undo = this.takeBack.get(key);
+    this.takeBack.delete(key);
+    undo?.();
+    return undo !== undefined;
   }
 
   handoff(fromAgent: string, toAgent: string): Promise<TrailRecord> {
@@ -376,8 +438,8 @@ export class Trail {
   }
 
   /** Blind stamps (the default) need the agent's public key; the trail supplies it. */
-  private stampOpts(): { signerPublicKey: Uint8Array } {
-    return { signerPublicKey: this.v.config.identity.publicKey };
+  private stampOpts(): StampOptions {
+    return { signerPublicKey: this.v.config.identity.publicKey, ...(this.ref ? { reference: this.ref } : {}) };
   }
 
   private async keep(rec: TrailRecord): Promise<void> {

@@ -30,6 +30,7 @@ import inspect
 from typing import Any, Callable, Iterable, Optional
 
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, receipt_facts, trace_metadata
+from .spend_limit import SpendLimitError
 from .trail import Trail
 
 __all__ = ["TOOL_USE_ID_META_KEY", "CLAUDE_SESSION_META_KEY", "vernot_claude_tools", "run_claude_tool_use",
@@ -254,7 +255,11 @@ def run_claude_tool_use(trail: Trail, use: Any, fn: Callable[[Any], Any], *, ses
     _check(trail, allow_trace_ids_to_cloud)
     args = _get(use, "input") or {}
     with _ToolSpan(use, session_id, api) as s:
-        run = _Run(trail, s.name, s.id, args, session_id, s.span, s.api)
+        try:
+            run = _Run(trail, s.name, s.id, args, session_id, s.span, s.api)
+        except SpendLimitError as e:
+            s.error()
+            return _result(use, str(e), True)
         try:
             out, is_error = fn(args), False
         except Exception as e:
@@ -270,7 +275,11 @@ async def arun_claude_tool_use(trail: Trail, use: Any, fn: Callable[[Any], Any],
     _check(trail, allow_trace_ids_to_cloud)
     args = _get(use, "input") or {}
     with _ToolSpan(use, session_id, api) as s:
-        run = _Run(trail, s.name, s.id, args, session_id, s.span, s.api)
+        try:
+            run = _Run(trail, s.name, s.id, args, session_id, s.span, s.api)
+        except SpendLimitError as e:
+            s.error()
+            return _result(use, str(e), True)
         try:
             out = fn(args)
             if inspect.isawaitable(out):

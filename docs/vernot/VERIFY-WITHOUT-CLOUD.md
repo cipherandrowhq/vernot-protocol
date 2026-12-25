@@ -175,7 +175,7 @@ vernot snapshot pull --trust trust.json --signer <key_id> --out snapshot.json
 saved registry snapshot dated 2026-12-17T09:00:00.000Z: 3 revocations, 1 signer record: snapshot.json
 ```
 
-`vernot snapshot pull` is in the Python package from 0.4.0 (`pip install vernot`). Or save the same file by hand: `{"v": 1, "signers": [...], "revocation_feed": [...]}`,
+`vernot snapshot pull` is in the Python package from 0.4.0 and the npm package from 0.7.0. Or save the same file by hand: `{"v": 1, "signers": [...], "revocation_feed": [...]}`,
 with each signer from `GET /api/vernot/public-keys/<key_id>?signed=1` and the feed from
 `GET /api/vernot/revocations?since=0`, then `?since=N` until a page comes back empty.
 
@@ -203,10 +203,10 @@ when the feed was last checked (`feed_checked_at` in `--json`).
 
 ## Running the command
 
-The Python package has the command: `pip install vernot` (0.3.0 or newer), then `vernot verify ...`,
-or `python -m vernot verify ...`. From code, `vernot.offline_verify` has `load_trust`,
+Both packages have the command. Python: `pip install vernot` (0.3.0 or newer), then `vernot verify ...`,
+or `python -m vernot verify ...`. Node: `npx -p @vernotprotocol/sdk vernot verify ...` (0.7.0 or newer).
+From Python code, `vernot.offline_verify` has `load_trust`,
 `load_anchors`, `verify_one` and `verify_folder`.
 
-There is no TypeScript `vernot` command in the public packages yet. In TypeScript, `verifyReceipt`
-in `@vernotprotocol/sdk` checks one receipt and its wire; the Python command covers folders and
-outside anchors.
+From TypeScript code, `verifyReceipt` in `@vernotprotocol/sdk` checks one receipt and its wire; the
+command covers folders and outside anchors.

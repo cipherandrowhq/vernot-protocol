@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vernot"
-version = "0.7.3"
+version = "0.7.4"
 description = "How companies trust each other's AI agents: signed delegation limits, tool calls and messages, with a tamper-evident audit trail (post-quantum ML-DSA-44)"
 readme = "README.md"
 license = "Apache-2.0"

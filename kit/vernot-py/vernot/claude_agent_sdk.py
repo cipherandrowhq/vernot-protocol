@@ -21,6 +21,7 @@ from typing import Any, Callable, Optional
 
 from .message import VernotError
 from .sdk import Vernot
+from .spend_limit import refusal_text
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -50,7 +51,7 @@ class VernotClaudeHooks:
         except VernotError as e:
             self.blocked.append(f"{name}: {e}")
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                            "permissionDecisionReason": "Vernot: the call could not be stamped"}}
+                                            "permissionDecisionReason": refusal_text(e, "Vernot: the call could not be stamped")}}
         self._open.add(key)
         return (self._before(name, args) if self._before else None) or {}
 

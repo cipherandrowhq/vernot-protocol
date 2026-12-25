@@ -9,7 +9,7 @@ hash-chained trail per phone call. The caller's number becomes a one-way label a
     from vernot.twilio import VernotLine, cloud_stamper, is_relay_setup
 
     agent, approver = create_identity(), create_identity()
-    stamper, note = cloud_stamper(agent, "my-voice-agent")      # VERNOT_API_KEY; none = signed, not stamped
+    stamper, note = cloud_stamper(agent, f"my-voice-agent-{agent.key_id[:8]}")      # VERNOT_API_KEY; none = signed, not stamped
     line = VernotLine(agent, approver, stamper=stamper)
 
     # In your ConversationRelay WebSocket handler, on the first ("setup") message:

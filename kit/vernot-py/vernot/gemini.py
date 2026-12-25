@@ -40,6 +40,7 @@ from google.genai import types
 
 from .anthropic import _check, _err, _link, _set, _span_attr
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
+from .spend_limit import SpendLimitError
 from .trail import Trail
 
 __all__ = ["GEMINI_CALL_ID_META_KEY", "vernot_gemini_tools", "run_gemini_function_calls",
@@ -201,7 +202,12 @@ def run_gemini_function_calls(response: Any, handlers: Handlers, trail: Trail, *
     for fc in _calls(response):
         args = dict(fc.args or {})
         with _tool_span(str(fc.name), fc.id, a, span) as s:
-            run = _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a)
+            try:
+                run = _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a)
+            except SpendLimitError as e:
+                _error_status(s)
+                parts.append(_reply(fc, str(e), True))
+                continue
             fn = hs.get(str(fc.name))
             try:
                 if fn is None:
@@ -223,7 +229,12 @@ async def arun_gemini_function_calls(response: Any, handlers: Handlers, trail: T
     for fc in _calls(response):
         args = dict(fc.args or {})
         with _tool_span(str(fc.name), fc.id, a, span) as s:
-            run = _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a)
+            try:
+                run = _Signed(trail, str(fc.name), fc.id or object(), fc.id, args, s, a)
+            except SpendLimitError as e:
+                _error_status(s)
+                parts.append(_reply(fc, str(e), True))
+                continue
             fn = hs.get(str(fc.name))
             try:
                 if fn is None:

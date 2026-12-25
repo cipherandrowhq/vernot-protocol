@@ -177,6 +177,18 @@ export async function flushMastraReceiptSpans(): Promise<void> {
 const isValidationError = (x: unknown) => !!x && typeof x === "object" && (x as { error?: unknown }).error === true
   && typeof (x as { message?: unknown }).message === "string" && "validationErrors" in (x as object);
 
+/**
+ * Calls `paused` when the tool suspends: Mastra starts it again, and it counts, once it is resumed. The context stays the
+ * same object, because Mastra remembers it as already validated.
+ */
+function onSuspend(context: any, paused: () => void): void {
+  for (const part of [context?.agent, context?.workflow]) {
+    if (typeof part?.suspend !== "function") continue;
+    const suspend = part.suspend;
+    try { part.suspend = (...a: unknown[]) => { paused(); return suspend.apply(part, a); }; } catch { /* read only: counted twice, never missed */ }
+  }
+}
+
 function wrapOne<T extends MastraToolLike>(tool: T, name: string, trail: Trail, opts: MastraTraceOptions): T {
   const execute = tool.execute;
   if (typeof execute !== "function") return tool;
@@ -198,6 +210,7 @@ function wrapOne<T extends MastraToolLike>(tool: T, name: string, trail: Trail, 
       const call = await trail.call(key, name, input, meta);
       link.set({ "vernot.trail_id": trail.trailId, "vernot.call_sha256": call.wire_sha256 });
       linkStamp(trail, call, "call", link);
+      if (trail.limit) onSuspend(context, () => trail.giveBack(key));
       let value: unknown;
       try {
         value = await link.run(async () => execute.call(tool, input, context));

@@ -3,6 +3,25 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.4
+
+### Added
+
+- **A spending limit you set in the package**, with no account and no gateway: `spendLimit` in TypeScript, `SpendLimit` in
+  Python. Name the tools that spend and the most for one call, a day and a month. A call over the limit is refused before
+  the tool runs, with the code `spend_limit`. Put it on a function with `limit.tool`, or give it to a `Trail` to keep a
+  signed record of each refusal. The total survives a restart, and Node and Python agents on one machine can share it. It
+  runs inside the agent's own process, so it does not stop an agent that can edit its own code or files.
+- **Your own order number or job name on a receipt**, so you can search for it in the VERNOT Cloud dashboard. Pass
+  `reference` to a `Trail` to send it with each of that trail's receipts, or to `stamp` and `submit` for one receipt. It is
+  sent only if you set it, and kept beside the receipt, never in it. Use 1 to 64 letters, numbers, spaces and
+  `. _ : / # -`, and no names or email addresses.
+
+### Fixed
+
+- **Registering a key threw when the network was down** (`registerAgentKey`, `register_agent_key`). It now returns
+  `status: "failed"` with the reason.
+
 ## 0.7.3
 
 ### Fixed
@@ -536,7 +555,6 @@ to 0.3.0" section of [UPGRADING.md](UPGRADING.md) first; most code needs no chan
   and retried in the background (15 s, doubling, up to 15 min) until it is stamped or refused. With
   `VERNOT_GATEWAY_RECEIPT_DIR` set the queue is a folder of files and survives a restart; without
   it the queue is in memory and the startup line says so. A queued stamp has status `queued`.
-  See [docs/vernot/OUTAGES.md](docs/vernot/OUTAGES.md).
 - `revokedKeyMessage` is exported, and a revoked key's message says whether it was superseded
   (rotated) or compromised.
 
