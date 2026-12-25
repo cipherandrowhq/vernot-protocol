@@ -3,8 +3,18 @@
 Keeps a signed copy of an AI chat, or of any page you have open. Click the button, sign the whole page or only the text
 you selected, and download a small file. If one word of the copy changes later, the check fails.
 
-Nothing leaves your computer. The extension makes its own key (ML-DSA-44), keeps it in the browser, and reads a page only
-when you click it. It asks for no access to your sites.
+Signing and checking happen on your computer. The extension makes its own key (ML-DSA-44), keeps it in the browser, and
+reads a page only when you click it. It asks for no access to your sites.
+
+Two extras send something, and only when you choose them:
+
+- **Trusted time.** Sends VERNOT a fingerprint of the copy, never the text. Outside time services sign it, which shows the
+  copy existed by then. The answer is kept in the file and is checked with no connection.
+- **A link.** Locks the copy on your computer and stores the locked copy with VERNOT for 30 days. The key is only in the
+  link, so we can't read it. Anyone with the link can open and check the copy, with nothing to install. End it early on the
+  "Saved pages" screen.
+
+[Privacy](PRIVACY.md) says what is sent and kept.
 
 ## Try it
 
@@ -26,12 +36,12 @@ const { records, publicKey } = JSON.parse(readFileSync("chat.vernot.json", "utf8
 
 - That the site really said it. The person who signs could have edited the page first. It shows the copy has not changed
   since, and which key signed it.
-- An outside time. The date is the signer's own clock.
+- When it was signed, except by the signer's own clock. A trusted time shows only that the copy existed by then.
 - Text that was not loaded, images, or text inside embedded frames. Long chats often load older messages only when you
   scroll up.
 - Who owns a key. Compare the key on the "Saved pages" screen with the person, by phone for example.
 
-Files hold the page's text in the clear. The key is stored unencrypted in the browser profile; removing the extension
+Files hold the page's text in the clear, and so does a link for anyone who has it. The key is stored unencrypted in the browser profile; removing the extension
 deletes it and the saved pages.
 
 ## Tested

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "VERNOT: sign what this page says",
   "short_name": "VERNOT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Keep a signed copy of an AI chat or any page. If one word of your copy changes later, it shows.",
   "homepage_url": "https://cipherandrow.com",
   "minimum_chrome_version": "120",

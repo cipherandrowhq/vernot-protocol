@@ -10,19 +10,31 @@
     <fieldset class="pick">
       <legend class="sr">What to sign</legend>
       <label><input type="radio" name="what" id="whole"><span>Whole page</span></label>
-      <label><input type="radio" name="what" id="sel"><span>Selected text</span></label>
+      <label id="sel-label"><input type="radio" name="what" id="sel"><span>Selected text</span></label>
     </fieldset>
     <pre id="preview" tabindex="0" aria-label="Text to sign"></pre>
-    <p class="soft row"><span id="count"></span><span>Stays on this computer</span></p>
+    <p class="soft row"><span id="count"></span><span id="stays">Stays on this computer</span></p>
+    <label class="opt"><input type="checkbox" id="timed" aria-describedby="timed-note"><span><b>Add a trusted time</b><span class="soft" id="timed-note">Sends VERNOT a fingerprint of this copy, never the text.</span></span></label>
     <button class="main" id="sign">Sign and save</button>
-    <p id="error" role="alert"></p>
+    <p id="error" class="bad-text" role="alert"></p>
   </section>
   <section id="done" data-view hidden role="status">
     <svg class="tick" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6.5 6.5L33.5 18"/></svg>
     <h1>Signed and saved</h1>
     <p class="soft" id="when"></p>
-    <p>If one word of this copy changes, the check fails.</p>
+    <p class="warn" id="no-time"></p>
+    <p>If one word of this copy changes, the check fails. It does not show that the site really said it.</p>
     <button class="main" id="download">Download the file</button>
+    <div id="share">
+      <button class="second" id="link" aria-describedby="link-note">Make a link</button>
+      <p class="soft" id="link-note">Stores a locked copy with VERNOT for 30 days. We can't read it. Anyone with the link can.</p>
+    </div>
+    <div id="linked" hidden>
+      <input class="url" id="url" readonly aria-label="Link to this copy">
+      <button class="second" id="copy">Copy the link</button>
+      <p class="soft" id="ends"></p>
+    </div>
+    <p id="link-error" class="bad-text" role="alert"></p>
   </section>
   <section id="blocked" data-view hidden>
     <h1>Nothing to sign here</h1>
