@@ -32,6 +32,7 @@ from .anthropic import _link, _set
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
+from .spend_limit import refusal_text
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -68,16 +69,19 @@ class VernotCapability(AbstractCapability[Any]):
         key = call.tool_call_id
         meta, span, api = self._span_link(key)
         try:
-            rec = self.trail.call(key, call.tool_name, args, meta)
+            rec = self.trail.call(key, call.tool_name, args, meta, _spend=(call.tool_name, args))
         except VernotError as e:
-            raise ModelRetry(f"Vernot could not stamp this call, so it did not run: {e}") from e
+            raise ModelRetry(refusal_text(e, f"Vernot could not stamp this call, so it did not run: {e}")) from e
         _set(span, {"vernot.trail_id": self.trail.trail_id, "vernot.call_sha256": rec["wire_sha256"]})
         _link(self.trail, rec, "call", span, api)
         try:
             if self._before:
                 self._before(call.tool_name, args)
             out = await handler(args)
-        except (ApprovalRequired, CallDeferred, SkipToolExecution):
+        except ApprovalRequired:
+            self.trail._give_back(key)  # it runs, and counts, when a person approves
+            raise
+        except (CallDeferred, SkipToolExecution):
             raise
         except BaseException as e:
             self._result(key, f"{type(e).__name__}: {e}", True, meta, span, api)

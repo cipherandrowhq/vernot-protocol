@@ -24,6 +24,16 @@ function fakeCloud(status = 201) {
 }
 
 describe("registerAgentKey", () => {
+  it("answers failed, not an error, when the network is down at either step", async () => {
+    const id = await createIdentity(), { f } = fakeCloud();
+    const down = (at: string) => (async (url: string, init?: RequestInit) => { if (url.endsWith(at)) throw new TypeError("fetch failed"); return f(url, init); }) as typeof fetch;
+    for (const at of ["/v1/account/usage", "/v1/keys"]) {
+      const out = await registerAgentKey({ apiUrl: "https://api.test", apiKey: "vn_live_x", identity: id, agentId: "a", fetch: down(at) });
+      expect(out).toMatchObject({ status: "failed", httpStatus: 0, error: "could not reach https://api.test: fetch failed" });
+      expect(JSON.stringify(out)).not.toContain("vn_live_x");
+    }
+  });
+
   it("sends the formats list only when asked, so batches and streams can be stamped", async () => {
     const id = await createIdentity();
     const { f, calls } = fakeCloud();

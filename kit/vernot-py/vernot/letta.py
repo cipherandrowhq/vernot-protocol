@@ -58,6 +58,9 @@ class VernotLetta:
     """Writes Letta messages to a signed trail. One per agent conversation."""
 
     def __init__(self, trail: Trail):
+        if trail.limit is not None:
+            raise TypeError("VernotLetta: most Letta tools run on its server, so a limit here could not stop them: wrap the "
+                            "client tools you pass to run_client_tools with limit.tool")
         self.trail = trail
         self._called: set[str] = set()
         self._answered: set[str] = set()

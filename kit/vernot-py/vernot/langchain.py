@@ -75,8 +75,8 @@ class VernotCallbackHandler(BaseCallbackHandler):
         self._lock = threading.Lock()
         self._parents: dict[UUID, Optional[UUID]] = {}
         self._tool_meta: dict[UUID, dict[str, str]] = {}
-        # Required stamping must stop the run, so LangChain has to see our errors.
-        self.raise_error = trail.stamp_mode == "required" and trail.stamper is not None
+        # Required stamping and a spending limit must stop the tool, so LangChain has to see our errors.
+        self.raise_error = (trail.stamp_mode == "required" and trail.stamper is not None) or trail.limit is not None
 
     def flush(self, timeout: Optional[float] = None) -> None:
         """Waits for background stamps (and so their vernot.receipt spans) and file writes."""

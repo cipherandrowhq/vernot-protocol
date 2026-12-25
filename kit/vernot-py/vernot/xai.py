@@ -29,8 +29,9 @@ import functools
 import inspect
 import itertools
 import json
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Union
 
+from .spend_limit import SpendLimitError
 from .trail import Trail
 
 __all__ = ["XAI_BASE_URL", "GROK_CALL_ID_META_KEY", "with_vernot_grok", "grok_tool_calls", "run_grok_tool_calls",
@@ -262,11 +263,17 @@ def _parse(arguments: str) -> tuple[Any, bool]:
         return {"input": arguments}, True
 
 
-def _prepare(trail: Trail, calls: list[dict[str, str]]) -> list[tuple[Any, bool]]:
-    parsed = [_parse(c["arguments"]) for c in calls]
-    for c, (args, _) in zip(calls, parsed):
-        trail.call(c["id"], c["name"], args, {GROK_CALL_ID_META_KEY: c["id"]})
-    return parsed
+def _prepare(trail: Trail, calls: list[dict[str, str]]) -> list[tuple[Any, Union[bool, str]]]:
+    """Signs each call. For each: its arguments, and True if they are not JSON or the text of a spending limit refusal."""
+    out: list[tuple[Any, Union[bool, str]]] = []
+    for c in calls:
+        args, bad = _parse(c["arguments"])
+        try:
+            trail.call(c["id"], c["name"], args, {GROK_CALL_ID_META_KEY: c["id"]})
+            out.append((args, bad))
+        except SpendLimitError as e:
+            out.append((args, str(e)))
+    return out
 
 
 def _finish(trail: Trail, call: dict[str, str], out: Any, is_error: bool) -> None:
@@ -287,7 +294,9 @@ def _answer(shape: str, call: dict[str, str], out: Any) -> dict[str, Any]:
     return {"type": "function_call_output", "call_id": call["id"], "output": _text(out)}
 
 
-def _run_one(trail: Trail, call: dict[str, str], args: Any, bad: bool, handlers: dict, before: Optional[BeforeCall]) -> Any:
+def _run_one(trail: Trail, call: dict[str, str], args: Any, bad: Union[bool, str], handlers: dict, before: Optional[BeforeCall]) -> Any:
+    if isinstance(bad, str):  # refused, and already signed as refused
+        return bad
     out, is_error = None, False
     try:
         p = _problem(call, bad, handlers)
@@ -306,7 +315,9 @@ def _run_one(trail: Trail, call: dict[str, str], args: Any, bad: bool, handlers:
     return out
 
 
-async def _arun_one(trail: Trail, call: dict[str, str], args: Any, bad: bool, handlers: dict, before: Optional[BeforeCall]) -> Any:
+async def _arun_one(trail: Trail, call: dict[str, str], args: Any, bad: Union[bool, str], handlers: dict, before: Optional[BeforeCall]) -> Any:
+    if isinstance(bad, str):  # refused, and already signed as refused
+        return bad
     out, is_error = None, False
     try:
         p = _problem(call, bad, handlers)

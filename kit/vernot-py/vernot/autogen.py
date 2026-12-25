@@ -42,6 +42,9 @@ def _final(task_result: Any) -> tuple[Any, str] | None:
 async def vernot_stream(stream: AsyncIterator[Any], trail: Trail, record_output: bool = True) -> AsyncIterator[Any]:
     """Passes every item of an AgentChat run_stream through, recording tool calls, results,
     handoffs and the final answer in `trail` as they go by."""
+    if trail.limit is not None:
+        raise TypeError("vernot_stream reads what already happened, so a limit here could not stop a tool: wrap the tool "
+                        "functions with limit.tool or signed_tool")
     async for item in stream:
         kind = type(item).__name__
         if kind == "ToolCallRequestEvent":

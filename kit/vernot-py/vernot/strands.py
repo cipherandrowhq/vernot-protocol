@@ -37,6 +37,7 @@ from .anthropic import TOOL_USE_ID_META_KEY, _check, _link, _set
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
+from .spend_limit import refusal_text
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -139,7 +140,7 @@ class _SignedTool(AgentTool):
         except VernotError as e:
             h.blocked.append(f"{tool_use.get('name')}: {e}")
             _set(span, {"vernot.trail_id": trail.trail_id, "vernot.stamp_status": "failed"})
-            yield ToolResultEvent({"toolUseId": use_id, "status": "error", "content": [{"text": BLOCKED_TEXT}]},
+            yield ToolResultEvent({"toolUseId": use_id, "status": "error", "content": [{"text": refusal_text(e, BLOCKED_TEXT)}]},
                                   exception=e)
             return
         _set(span, {"vernot.trail_id": trail.trail_id, "vernot.call_sha256": rec["wire_sha256"]})
@@ -156,6 +157,7 @@ class _SignedTool(AgentTool):
         try:
             async for ev in self._inner.stream(tool_use, invocation_state, **kw):
                 if isinstance(ev, ToolInterruptEvent):
+                    trail._give_back(key)  # the tool starts again, and counts, once it is answered
                     yield ev  # no result yet: the call stays open
                     return
                 if isinstance(ev, ToolResultEvent):
@@ -165,6 +167,7 @@ class _SignedTool(AgentTool):
                 yield ev
                 last, any_event = ev, True
         except InterruptException:
+            trail._give_back(key)
             raise
         except Exception as e:
             await done({"status": "error", "content": [{"text": f"Error: {e}"}]})

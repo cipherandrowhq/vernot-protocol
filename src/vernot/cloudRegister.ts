@@ -65,7 +65,9 @@ export async function registerAgentKey(o: RegisterAgentKeyOptions): Promise<Regi
     const text = (k: "reason" | "message" | "next") => (typeof body[k] === "string" ? { [k]: body[k] as string } : {});
     return { status: "failed", keyId, httpStatus: r.status, error: String(body.error ?? body.message ?? `http ${r.status}`), ...text("reason"), ...text("message"), ...text("next") };
   };
-  const who = await f(`${base}/v1/account/usage`, { headers: { "X-API-Key": apiKey } });
+  const unreachable = (e: unknown): RegisterAgentKeyResult => ({ status: "failed", keyId, httpStatus: 0, error: `could not reach ${base}: ${(e as Error)?.message ?? e}`, next: "Check the connection, then run it again. Registering twice is fine." });
+  let who: Response, r: Response;
+  try { who = await f(`${base}/v1/account/usage`, { headers: { "X-API-Key": apiKey } }); } catch (e) { return unreachable(e); }
   if (!who.ok) return fail(who);
   const owner = ((await who.json()) as { company_id?: string }).company_id;
   if (!owner) return { status: "failed", keyId, httpStatus: 0, error: "account id missing from /v1/account/usage (server older than 0.2.0)" };
@@ -78,11 +80,11 @@ export async function registerAgentKey(o: RegisterAgentKeyOptions): Promise<Regi
     const issued_at = new Date().toISOString();
     pop = { issued_at, signature: await signWith(signer, registrationClaimBytes({ owner, agent_id: o.agentId, key_id: keyId, algorithm, issued_at }), REGISTER_POP_CONTEXT) };
   } else pop = await proveRegistration({ public_key: o.identity.publicKey, algorithm, agent_id: o.agentId, owner, secretKey: o.identity.secretKey });
-  const r = await f(`${base}/v1/keys`, {
+  try { r = await f(`${base}/v1/keys`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
     body: JSON.stringify({ public_key_b64: b64(o.identity.publicKey), algorithm, agent_id: o.agentId, ...(o.formats ? { formats: o.formats } : {}), pop: { issued_at: pop.issued_at, signature_b64: b64(pop.signature) }, ...(custody ? { custody } : {}) }),
-  });
+  }); } catch (e) { return unreachable(e); }
   if (r.status === 201) {
     const record = (await r.json()) as { vernot_custody?: unknown } | null;
     return { status: "registered", keyId, record, ...(custody && !record?.vernot_custody ? { warning: CUSTODY_NOT_RECORDED } : {}) };

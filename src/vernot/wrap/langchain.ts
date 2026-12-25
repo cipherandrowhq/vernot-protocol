@@ -26,6 +26,7 @@
  */
 import type { VernotConfig, Vernot } from "../sdk";
 import { Trail, type TrailOptions, type TrailRecord } from "../trail";
+import { SpendLimitError } from "../spendLimit";
 import { loadOtelApi, readTraceContext, receiptFacts, traceMetadata, type OtelApiLike } from "../otel";
 
 export const TOOL_CALL_ID_META_KEY = "vernot.tool_call_id";
@@ -130,12 +131,15 @@ export function vernotCallbacks(v: Vernot | VernotConfig | Trail, opts: LangChai
     trail,
     // Sign before the tool runs, in call order.
     awaitHandlers: true,
-    raiseError: trail.stampMode === "required" && trail.stamper !== undefined,
+    raiseError: (trail.stampMode === "required" && trail.stamper !== undefined) || trail.limit !== undefined,
     async handleChainStart(_chain, _inputs, runId, parentRunId) {
       parents.set(runId, parentRunId);
     },
     async handleToolStart(tool, input, runId, parentRunId, _t, metadata, runName, toolCallId) {
       const name = runName ?? tool?.name ?? tool?.id?.[tool.id.length - 1] ?? "tool";
+      if (trail.limit && !runName && !tool?.name && !trail.limit.covers(name)) {
+        throw new SpendLimitError("amount_unreadable", name, `LangChain gives only the class name of ${name}, so its limit cannot be checked: list ${name} in tools (as () => 0 if it does not spend), or use limit.tool on the tools that spend.`);
+      }
       parents.set(runId, parentRunId);
       const meta: Record<string, string> = {
         ...(toolCallId ? { [TOOL_CALL_ID_META_KEY]: String(toolCallId) } : {}),

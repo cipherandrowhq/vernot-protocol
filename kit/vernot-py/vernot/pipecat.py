@@ -31,6 +31,7 @@ from typing import Any, Awaitable, Callable, Mapping, Optional, Union
 from .message import VernotError
 from .record import resolve_scope
 from .sdk import Vernot
+from .spend_limit import refusal_text
 from .stamp import Stamper
 from .trail import StampMode, Trail, jsonable
 from .twilio_stamp import CallRecorder
@@ -94,7 +95,7 @@ class VernotPipecat:
             try:
                 self.trail.call(call_id, name, args)
             except VernotError as e:
-                await real_cb({"error": f"Vernot could not stamp this call, so it did not run: {e}"})
+                await real_cb({"error": refusal_text(e, f"Vernot could not stamp this call, so it did not run: {e}")})
                 return
             try:
                 if self._before:

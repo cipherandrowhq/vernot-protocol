@@ -232,6 +232,49 @@ else (a stamp, see [STAMPING.md](https://github.com/cipherandrowhq/vernot-protoc
 the tool did what its result says, and an agent holding its own key could have chosen not to
 record something.
 
+### Set a spending limit
+
+Free, on your machine, with no account. A call over the limit is refused before your tool runs.
+
+```python
+from vernot import SpendLimit
+
+limit = SpendLimit(name="refund-agent",               # the running total is kept under this name
+                   tools={"refund_order": "amount"},  # the tools that spend, and the argument that holds the amount
+                   per_call=100, per_day=500, per_month=5000)
+
+@limit.tool
+def refund_order(order_id: str, amount: float) -> str:
+    ...                                               # your code
+```
+
+Put your framework's own decorator above `@limit.tool`. Over the limit it raises `SpendLimitError` with
+`code == "spend_limit"`, a `reason` such as `over_day`, and a sentence the model can read:
+`spend_limit: refund_order for 120 is over the limit of 100 for one call. The call did not run.`
+
+LangChain and some others end the run when a tool raises. To let the model read the refusal and go on, give the
+framework a function that calls `refund_order`, catches `SpendLimitError` and returns `str(e)`.
+
+To keep signed proof of each refusal, give the limit to the trail instead, `Trail(v, path="trail.jsonl", limit=limit)`,
+and use any wrapper above that takes a trail. Use one of the two for a tool, or it is counted twice. AutoGen's
+`vernot_stream`, `VernotLetta` and LiteLLM's logger read what already happened and cannot stop a tool, so use `@limit.tool` there.
+
+- Days and months are UTC. Amounts have no currency, so keep to one.
+- The total is kept in `~/.vernot/spend` (or `$VERNOT_HOME/spend`), so a restart does not reset it. In a container, put
+  that folder on a volume. Agents on the same machine with the same `name` share one total, in Python and Node.
+- An amount is counted before the tool runs and stays counted if the tool fails, because the money may have gone out.
+- A missing, negative or unreadable amount is refused. So is every call when the saved total is damaged.
+- Only the tools you list are limited, by the name the framework gives them. `limit.status()` returns what is spent and
+  what is left.
+- A tool that pauses halfway for a person and starts again (LangGraph's `interrupt()`) is counted each time it starts.
+- If a tool asks a person, ask before spending: frameworks start the tool again after the answer, so the amount goes back
+  when it pauses and counts when it runs.
+- On Windows, give each Python process its own `name`: two that write at the same moment can lose a line.
+
+The limit runs inside your agent's process. It stops a model that asks for too much, not an agent that can edit its
+own code or files. For limits an agent cannot reach, shared by many machines, with approvals and a stop button, use the
+gateway in [VERNOT Cloud](https://cipherandrow.com).
+
 ## 7. Check it works (1 minute)
 
 Change one argument in transit and the call is refused with JSON-RPC error `-32050`,

@@ -36,6 +36,7 @@ from .anthropic import TOOL_USE_ID_META_KEY, _check, _err, _stamp_attrs
 from .message import VernotError
 from .otel import _UNSET, _active_span, _otel_trace, read_trace_context, trace_metadata
 from .sdk import Vernot
+from .spend_limit import SpendLimitError
 from .stamp import Stamper
 from .trail import StampMode, Trail
 
@@ -97,6 +98,9 @@ class VernotFunctionMiddleware(FunctionMiddleware):
             rec = await self._record(self.trail.call, key, name, context.arguments, meta)
         except VernotError as e:
             self.blocked.append(f"{name}: {e}")
+            if isinstance(e, SpendLimitError):  # the model reads why, and the run goes on
+                context.result = str(e)
+                return
             context.result = BLOCKED_TEXT
             raise MiddlewareTermination(BLOCKED_TEXT, result=BLOCKED_TEXT) from e
         self._link(rec, "call", call_id, span, api)

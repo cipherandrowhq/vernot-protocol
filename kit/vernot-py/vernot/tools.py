@@ -27,10 +27,12 @@ __all__ = ["signed_tool"]
 F = TypeVar("F", bound=Callable[..., Any])
 
 
-def _arguments(sig: Optional[inspect.Signature], args: tuple, kwargs: dict) -> dict[str, Any]:
+def _arguments(sig: Optional[inspect.Signature], args: tuple, kwargs: dict, defaults: bool = False) -> dict[str, Any]:
     if sig is not None:
         try:
             b = sig.bind(*args, **kwargs)
+            if defaults:
+                b.apply_defaults()
             out: dict[str, Any] = {}
             for k, val in b.arguments.items():
                 kind = sig.parameters[k].kind
@@ -78,11 +80,16 @@ def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = N
         except (TypeError, ValueError):
             sig = None
 
+        def record_call(key: object, args: tuple, kwargs: dict) -> None:
+            # Default values count towards a spending limit but are not signed: the caller never sent them.
+            spend = (tool_name, _arguments(sig, args, kwargs, defaults=True)) if trail.limit is not None else None
+            trail.call(key, tool_name, _arguments(sig, args, kwargs), _spend=spend)
+
         if inspect.iscoroutinefunction(f) or inspect.iscoroutinefunction(getattr(f, "__call__", None)):
             @functools.wraps(f)
             async def awrapper(*args: Any, **kwargs: Any) -> Any:
                 key = object()
-                trail.call(key, tool_name, _arguments(sig, args, kwargs))
+                record_call(key, args, kwargs)
                 try:
                     out = await f(*args, **kwargs)
                 except BaseException as e:
@@ -102,7 +109,7 @@ def signed_tool(fn: Optional[F] = None, *, trail: Trail, name: Optional[str] = N
         @functools.wraps(f)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             key = object()
-            trail.call(key, tool_name, _arguments(sig, args, kwargs))
+            record_call(key, args, kwargs)
             try:
                 out = f(*args, **kwargs)
             except BaseException as e:

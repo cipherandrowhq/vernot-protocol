@@ -13,7 +13,9 @@ hash-chained into a Trail, and optionally stamped with Vernot Cloud.
         def __init__(self):
             super().__init__(instructions="...", tools=vk.wrap_all([lookup_balance]))
 
-    # in the entrypoint: ctx.add_shutdown_callback(vk.close)
+    # in the entrypoint (LiveKit awaits the callback, and close() is not async):
+    #   async def finish(): await asyncio.to_thread(vk.close)
+    #   ctx.add_shutdown_callback(finish)
 
 `vk.tool(...)` is the same as livekit's `function_tool` with signing built in. `vk.wrap(tool)` signs a tool that
 already exists (a `@function_tool` function, a method on an Agent, or a raw tool).
@@ -47,6 +49,7 @@ from livekit.agents.llm import FunctionTool, RawFunctionTool, function_tool
 from .message import VernotError
 from .record import hash_file, resolve_scope
 from .sdk import Vernot
+from .spend_limit import refusal_text
 from .stamp import Stamper
 from .twilio_stamp import CallRecorder
 from .trail import StampMode, Trail, jsonable
@@ -88,14 +91,15 @@ class VernotLiveKit:
                 self._n += 1
                 call_id = f"{name}#{self._n}"
             if raw:
-                args = jsonable(next((x for x in a if isinstance(x, dict)), kw.get("raw_arguments", {})))
+                given = next((x for x in a if isinstance(x, dict)), kw.get("raw_arguments", {}))
             else:
                 bound = sig.bind_partial(*a, **kw).arguments
-                args = jsonable({k: v for k, v in bound.items() if k not in ("self", "cls") and not isinstance(v, RunContext)})
+                given = {k: v for k, v in bound.items() if k not in ("self", "cls") and not isinstance(v, RunContext)}
+            args = jsonable(given)
             try:
-                self.trail.call(call_id, name, args)
+                self.trail.call(call_id, name, args, _spend=(name, given))
             except VernotError as e:
-                raise ToolError(f"Vernot could not stamp this call, so it did not run: {e}") from e
+                raise ToolError(refusal_text(e, f"Vernot could not stamp this call, so it did not run: {e}")) from e
             try:
                 if self._before:
                     r = self._before(name, args)
@@ -172,7 +176,7 @@ class VernotLiveKit:
 
     def close(self, *_: Any) -> dict[str, Any]:
         """Seal the trail (a closing record naming the count, so cut-off records show) and flush stamps.
-        Pass it to `ctx.add_shutdown_callback`."""
+        Call it from an async shutdown callback: LiveKit awaits the callback, so passing close itself logs an error."""
         if self._closed is not None:  # a second shutdown callback must not seal or stamp again
             return self._closed
         rec = self.trail.seal()

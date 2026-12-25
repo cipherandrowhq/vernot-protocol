@@ -41,6 +41,9 @@ class VernotLogger(CustomLogger):
             if v is None:
                 raise TypeError("VernotLogger: pass a Vernot or a Trail")
             trail = Trail(v, to=to, path=path, stamper=stamper, stamp=stamp, redactable=redactable)
+        if trail.limit is not None:
+            raise TypeError("VernotLogger records model calls after they happen, so a limit here could not stop one: wrap "
+                            "your tool functions with limit.tool")
         self.trail = trail
 
     def _record(self, kwargs: dict, output: Any, is_error: bool) -> None:

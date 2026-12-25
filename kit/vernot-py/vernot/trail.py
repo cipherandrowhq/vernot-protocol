@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -35,7 +36,8 @@ from .bindings import CONTENT_MAX, signed_content
 from .jcs import jcs
 from .message import VernotError, iso_ms, parse_ts
 from .sdk import Vernot, fresh_id
-from .stamp import StampOutcome, Stamper, queue_stamp
+from .spend_limit import SpendLimit, SpendLimitError
+from .stamp import StampOutcome, Stamper, _reference, queue_stamp
 from .approval import approval_hash, parse_approval, verify_approval
 from .provenance import check_provenance
 from .receipts import TrustedLog, verify_receipt
@@ -123,11 +125,16 @@ class Trail:
     record before it, so two receipts cover the whole trail. Stamps are blind by default; the
     trail gives the Stamper the agent's public key.
     redactable: sign salted digests of arguments and outputs instead of the values (see redact_trail).
+    limit: a SpendLimit. A call over it is signed, then a refusal is signed as its result, and call() raises
+    SpendLimitError, so the framework never runs the tool.
+    reference: your own reference for this job, such as an order number, sent with each of its receipts so you can find
+    them in the dashboard. Kept beside the receipts, never in them. Do not send names or other personal data.
     """
 
     def __init__(self, v: Vernot, to: Optional[str] = None, path: Optional[str] = None,
                  stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort", trail_id: Optional[str] = None,
-                 keep: bool = True, redactable: bool = False):
+                 keep: bool = True, redactable: bool = False, limit: Optional[SpendLimit] = None,
+                 reference: Optional[str] = None):
         if stamp not in ("best_effort", "required", "ends"):
             raise ValueError("stamp must be 'best_effort', 'required' or 'ends'")
         if stamp == "required" and stamper is None:  # fail closed: "required" promises nothing goes on unstamped
@@ -137,7 +144,11 @@ class Trail:
         self.v, self.to = v, to or v.identity.key_id
         self.path, self.stamper, self.stamp_mode = path, stamper, stamp
         self.trail_id = trail_id or fresh_id("trail")
-        self.keep, self.redactable = keep, redactable
+        self.keep, self.redactable, self.limit = keep, redactable, limit
+        self._refused: dict[Hashable, dict[str, Any]] = {}  # calls the limit refused: their result is already signed
+        self._take_back: dict[Hashable, Callable[[], None]] = {}  # gives a call's amount back, if it never runs
+        self._denied: set[Hashable] = set()  # calls whose amount went back because a person said no
+        self.reference = reference
         self.records: list[dict[str, Any]] = []
         self._lock = threading.Lock()
         self._seq = 0
@@ -151,6 +162,15 @@ class Trail:
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="vernot-trail") if stamper and stamp in ("best_effort", "ends") else None
         self._futures: list[Future] = []
         self._settle: dict[int, list[Callable[[dict[str, Any]], None]]] = {}  # id(rec) -> callbacks, while its stamp runs
+
+    @property
+    def reference(self) -> Optional[str]:
+        """Sent with every receipt of this trail from now on. None sends nothing."""
+        return self._ref
+
+    @reference.setter
+    def reference(self, x: Optional[str]) -> None:
+        self._ref = _reference(x)
 
     @classmethod
     def resume(cls, v: Vernot, source: Union[str, Iterable[dict[str, Any]]], *, verify: bool = True, **kw: Any) -> "Trail":
@@ -185,6 +205,8 @@ class Trail:
                 t._call_wire[m["id"]] = r["wire_sha256"]
                 if m["id"] not in answered:
                     t._open[m["id"]] = m["id"]
+        if t.limit is not None:
+            t._denied = {(m or {}).get("metadata", {}).get("in_reply_to") for r, m in zip(recs, msgs) if r["kind"] == "approval_denied"}
         return t
 
     @property
@@ -195,25 +217,51 @@ class Trail:
 
     # ─── what the drop-ins call ───────────────────────────────────────────
 
-    def call(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None) -> dict[str, Any]:
+    def call(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None, *,
+             _spend: Optional[tuple[str, Any]] = None) -> dict[str, Any]:
         """Records a tool call. `key` is the framework's id for this call, used to pair the result.
         `meta`: extra signed metadata (for example vernot.trace_id and vernot.span_id from vernot.otel)."""
-        args = jsonable(arguments)
-        if not isinstance(args, dict):
-            args = {"input": args}
         vid = fresh_id("call")
-        if self._pool:
-            self.save()  # records are written in the background here, so check first that the file can be written
+        spend_name = _spend[0] if _spend else str(name)  # what the limit looks at, where a wrapper knows better
         try:
-            return self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
+            args = jsonable(arguments)
+            if not isinstance(args, dict):
+                args = {"input": args}
+            if self._pool:
+                self.save()  # records are written in the background here, so check first that the file can be written
+            rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
+        except Exception as e:
+            if self.limit is None or isinstance(e, VernotError) or self.limit.covers(spend_name) is None:
+                raise
+            # Wrappers stop a tool on a VernotError; some frameworks run it after any other error.
+            raise VernotError("call_not_signed", f"{name} could not be signed, so it did not run: {e}") from e
         finally:
             with self._lock:
                 if vid in self._call_wire:  # signed, even if its stamp was refused
                     self._open[key] = vid
+                self._refused.pop(key, None)
+                self._take_back.pop(key, None)
+                self._denied.discard(key)
+        if self.limit is not None:
+            try:
+                self._take_back[key] = self.limit.check(spend_name, _spend[1] if _spend else args)
+            except SpendLimitError as e:
+                try:
+                    self._refused[key] = self.result(key, str(e), is_error=True, meta=meta)
+                except Exception as err:
+                    logging.getLogger("vernot").error("a spending limit refusal was not fully recorded: %s", err)
+                    self._refused[key] = rec  # a framework reporting the refusal again adds no second result
+                raise
+        return rec
 
     def result(self, key: Hashable, output: Any, is_error: bool = False, meta: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Records the result of the call recorded under `key`. `meta`: extra signed metadata, as for call()."""
         with self._lock:
+            refused = self._refused.pop(key, None)
+            if refused is not None:
+                return refused
+            self._take_back.pop(key, None)
+            self._denied.discard(key)
             call_id = self._open.pop(key, "")
         body = {"output": _signable(output), "isError": bool(is_error)}
         return self._append("tool_result", body, ["output"], {**_extra(meta), **({"in_reply_to": call_id} if call_id else {})}, fresh_id("res"))
@@ -226,6 +274,7 @@ class Trail:
         with self._lock:
             call_id = self._open.get(key)
             wire = self._call_wire.get(call_id or "")
+            denied = key in self._denied
         if not call_id:
             raise VernotError("approval_no_call", "no open call under this key")
         a = parse_approval(approval)
@@ -237,9 +286,24 @@ class Trail:
             raise VernotError("approval_mismatch", "the approval names another agent")
         if "trail" in a and a["trail"] != self.trail_id:
             raise VernotError("approval_mismatch", "the approval names another trail")
+        if denied and a["decision"] == "approved":  # its amount is no longer counted
+            raise VernotError("approval_mismatch", "this call was already denied; make a new call")
         kind = "approval_granted" if a["decision"] == "approved" else "approval_denied"
         body = {"approval_sha256": approval_hash(a), "approval_id": a["id"], "approver": a["approver"], "decision": a["decision"]}
-        return self._append(kind, body, None, {"in_reply_to": call_id}, fresh_id("apv"), approval=a)
+        rec = self._append(kind, body, None, {"in_reply_to": call_id}, fresh_id("apv"), approval=a)
+        if a["decision"] == "denied":  # it never runs, so its amount goes back
+            if self._give_back(key):
+                self._denied.add(key)
+        else:  # it may run from now on, so a later denial does not take the amount back
+            self._take_back.pop(key, None)
+        return rec
+
+    def _give_back(self, key: Hashable) -> bool:
+        """Takes the amount of a call that never ran off the spending limit. False if nothing was counted."""
+        undo = self._take_back.pop(key, None)
+        if undo is not None:
+            undo()
+        return undo is not None
 
     def handoff(self, from_agent: str, to_agent: str) -> dict[str, Any]:
         return self._append("handoff", {"from": str(from_agent), "to": str(to_agent)}, None, {}, fresh_id("handoff"))
@@ -383,7 +447,7 @@ class Trail:
             return rec
 
     def _send_stamp(self, env: Any) -> Callable[[], StampOutcome]:
-        return queue_stamp(self.stamper, from_envelope(env), signer_public_key=self.v.identity.public_key)
+        return queue_stamp(self.stamper, from_envelope(env), signer_public_key=self.v.identity.public_key, reference=self.reference)
 
     def _stamp_then_write(self, rec: dict[str, Any], send: Optional[Callable[[], StampOutcome]] = None) -> None:
         try:
