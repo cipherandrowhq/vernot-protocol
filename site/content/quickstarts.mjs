@@ -1,6 +1,6 @@
 // Three 60-second quickstarts, one per workflow with the most immediate liability: a customer-facing voice agent,
 // a Claude or other MCP agent, and a drone or ROS 2 fleet. Facts follow kit/vernot-voice/README.md, kit/vernot-mcp
-// (WRAP-ANY-SERVER.md) and kit/vernot-mavlink/README.md. The voice and drone kits are packages of their own at 0.1.0; the MCP one
+// (WRAP-ANY-SERVER.md) and kit/vernot-mavlink/README.md. The voice (0.2.0) and drone (0.1.0) kits are packages of their own; the MCP one
 // uses the published @vernotprotocol/mcp. Wording: "tamper-evident"; "evidence for ... reviews", never "satisfies" or
 // "compliant"; the voice kit has run once on each live platform; nothing here was run on a real aircraft.
 import { SITE } from "./site.mjs";
@@ -22,7 +22,7 @@ export const quickstartVoice = {
   body: `
 <h1>Quickstart: a voice agent with a record you can hand over</h1>
 <p class="lede">A customer says your agent promised a refund. Your own log is your own word. This signs what the agent did on each call, so you can show the customer, a bank partner or an auditor a record that was not edited afterwards. Written for Vapi; Retell, Deepgram and ElevenLabs take the same four steps.</p>
-<p class="note">Status: version 0.1.0, on npm. For Python, Twilio, LiveKit and Pipecat come with <code>pip install vernot</code> (<a href="/blog/livekit-agents-signed-tool-calls.html">LiveKit guide</a>). Tested on simulated calls, and with one live agent session each on Vapi, Retell, Deepgram and ElevenLabs (December 2026). It records; it does not block anything. Holds and approvals are a VERNOT Cloud gateway feature.</p>
+<p class="note">Status: version 0.2.0, on npm. For Python, Twilio, LiveKit and Pipecat come with <code>pip install vernot</code> (<a href="/blog/livekit-agents-signed-tool-calls.html">LiveKit guide</a>). Tested on simulated calls, and with one live agent session each on Vapi, Retell, Deepgram and ElevenLabs (December 2026). It records; it does not block anything. Holds and approvals are a VERNOT Cloud gateway feature.</p>
 
 <h2>1. Install</h2>
 <pre><code>npm install @vernotprotocol/sdk @vernotprotocol/voice</code></pre>
@@ -35,6 +35,8 @@ const hub = new VoiceHub({
   agent: await createIdentity(),   // loadOrCreateIdentity() keeps the key between runs
   tools: { lookup_balance: { run: ({ acct }) => ({ balance: 120 }) } },
   publicUrl: "https://voice.example.com",
+  // your own database: the full record, kept private
+  onClosed: (id, call) =&gt; save(id, { records: call.records, keys: call.keys }),
 });
 const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process.env.VAPI_SECRET });
 // POST /vapi  -&gt;  const r = await vapi(req.body, req.headers); res.status(r.status).json(r.body)</code></pre>
@@ -45,6 +47,7 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
 
 <h2>4. Hand the record over</h2>
 <p>The record page checks every signature in the visitor's browser. The shareable copy holds no argument values and still verifies, so you can send it without sending customer data. Change one character in the stored trail and the check fails. Anyone can also paste a message on the <a href="/verify.html">Verify page</a>.</p>
+<p>The copy you saved in <code>onClosed</code> holds the arguments and results in full. Keep it private. You need it to prove a detail later, such as an amount.</p>
 
 <p>Retell: <code>retellFunction</code> and <code>retellWebhook</code>. Deepgram Voice Agent: <code>deepgramSession</code>. ElevenLabs Agents: <code>elevenLabsClientTools</code> or <code>elevenLabsWebhookTool</code>.</p>
 
@@ -83,8 +86,8 @@ export const quickstartMcp = {
 
 <h2>4. Hand it to a reviewer</h2>
 <pre><code>npx @vernotprotocol/mcp export                       # values removed
-npx @vernotprotocol/mcp verify trail.trace.json --key-id &lt;your key id&gt;</code></pre>
-<p>The export keeps tool names, order, errors and timing, and hides argument and output values behind salted digests. The reviewer can check it without seeing your data.</p>
+npx @vernotprotocol/mcp verify &lt;the file it wrote&gt; --key-id &lt;your key id&gt;</code></pre>
+<p>The export prints this second command with the names filled in. It keeps tool names, order, errors and timing, and hides argument and output values behind salted digests. The reviewer can check it without seeing your data.</p>
 
 ${done([
   "Observe mode records and passes traffic through. Refusing unsigned calls is a separate switch (<code>--enforce</code>).",
@@ -99,7 +102,7 @@ export const quickstartDrone = {
   path: "quickstart-drone.html", side: true,
   title: "Quickstart: a tamper-evident flight log for a MAVLink drone",
   seoTitle: "Drone flight log quickstart: sign MAVLink orders and telemetry | VERNOT",
-  description: "A MAVLink proxy that records each order and all telemetry into a signed, hash-chained log with an ordinary .tlog beside it. Tested on the ArduPilot simulator. Four steps.",
+  description: "A MAVLink proxy that records each order and all telemetry into a signed, hash-chained log with an ordinary .tlog beside it. Tested on the ArduPilot and PX4 simulators. Four steps.",
   schema: ["org", "techarticle"], crumbs: crumbs("Drones and ROS 2"),
   body: `
 <h1>Quickstart: a tamper-evident flight log for a drone</h1>
@@ -140,15 +143,15 @@ export const quickstartsHub = {
   path: "quickstarts.html", side: true,
   title: "60-second quickstarts: voice agents, Claude and MCP, drones",
   seoTitle: "VERNOT quickstarts: voice agents, Claude MCP agents and drones",
-  description: "Three short quickstarts for the agents with the most to lose from a disputed record: customer-facing voice agents, Claude and MCP agents, and drones.",
+  description: "Short quickstarts for the agents with the most to lose from a disputed record: customer-facing voice agents, Claude and MCP agents, and drones.",
   schema: ["org", "webpage"], crumbs: [["Quickstarts"]],
   body: `
 <h1>Quickstarts</h1>
-<p class="lede">Pick the agent you run. Each page is four steps and ends with a record someone who does not trust you can check.</p>
+<p class="lede">Pick the agent you run. Each page is a few short steps and ends with a record that someone who does not trust you can check.</p>
 <ul class="qs-list">
 ${card(quickstartMcp, "Claude and MCP agents", "Wrap any MCP server in one command and get a signed trail of every tool call. Available now.")}
 ${SITE.v060 ? card(quickstartVoice, "Customer-facing voice agents", "Signed records of each call for Vapi, Retell, Deepgram and ElevenLabs, so a refund dispute has evidence.") : ""}
-${SITE.v060 ? card(quickstartDrone, "Drones and ROS 2", "A tamper-evident MAVLink flight log, tested on the ArduPilot simulator.") : ""}
+${SITE.v060 ? card(quickstartDrone, "Drones and ROS 2", "A tamper-evident MAVLink flight log, tested on the ArduPilot and PX4 simulators.") : ""}
 </ul>
 <p>Not sure which fits? <code>npx create-vernot-app my-agent</code> makes a small signed agent in about a minute. See the <a href="/quickstart.html">general quickstart</a> ${hasKits ? `or all <a href="/kits.html">signing kits</a>` : ""}. Anyone can <a href="/verify.html">check a signed message</a> free in the browser.</p>
 `,

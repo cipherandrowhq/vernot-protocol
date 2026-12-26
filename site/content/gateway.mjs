@@ -15,6 +15,7 @@ export const gateway = {
   body: `
 <h1>Self-hosted gateway</h1>
 <p class="lede">Put VERNOT signatures on traffic from tools you cannot change. Your services keep speaking plain JSON, MCP or A2A. Between two gateways, every request and answer is signed (ML-DSA-44) and checked against an allow list and a replay window. Free and open source.</p>
+<p><b>Want to hold, limit or stop your own agents' calls?</b> That is another download: the VERNOT Cloud gateway, one file with guided setup, approvals and a Stop button. Start with its <a href="${SITE.cloud}/agent-controls/quick-start.html">quick start</a>. The open gateway on this page has no rules, no approvals and no Stop.</p>
 
 <h2 id="traffic">Where your traffic goes</h2>
 <figure class="gwf" aria-label="Your service talks to your gateway in plain JSON. Your gateway and your partner's exchange signed VERNOT. Their gateway talks to their service in plain JSON.">
@@ -46,8 +47,8 @@ ${tryBlocks()[3]}
 <h2 id="layers">Three layers</h2>
 <ul class="ticks">
 <li><b>Open signing gateway (this page).</b> Free and open source. Signs and checks JSON, MCP and A2A traffic.</li>
-<li><b>Agent controls.</b> Paid and closed source, in the same gateway: guardrails and approvals, a kill switch on your own root key, a 10 to 60 second cancellable hold, rewind of supported writes for calls routed to an adapter (GitHub, Slack, Linear, HubSpot; off unless configured), and an intent firewall. They act only on calls that go through your gateway, and they do not detect prompt injection. No one click undo. <a href="${SITE.cloud}/agent-controls/index.html">Agent controls docs</a></li>
-<li><b>API request signing.</b> A sidecar for Envoy, Istio and Kong that signs internal HTTP requests (RFC 9421). The adapters are not public yet; they are planned to open with VERNOT Cloud. <a href="${SITE.cloud}/gateway.html">The gateway on cipherandrow.com</a></li>
+<li><b>Agent controls.</b> Closed source, as a one file download from the dashboard, and included in every VERNOT Cloud plan with 3 protected agents free each month: limits and approvals, a kill switch on your own root key, a 10 to 60 second cancellable hold and an intent firewall. Rewind of supported writes is an Enterprise extra and works for calls routed to an adapter (GitHub, Slack, Linear, HubSpot; off unless configured). The controls act only on calls that go through your gateway, and they do not detect prompt injection. No one click undo. <a href="${SITE.cloud}/agent-controls/index.html">Agent controls docs</a></li>
+<li><b>API request signing.</b> A sidecar for Envoy, Istio and Kong that signs internal HTTP requests (RFC 9421). The adapters are not public yet; we plan to open source them. <a href="${SITE.cloud}/gateway.html">The gateway on cipherandrow.com</a></li>
 </ul>
 
 <h2 id="run">Run it for real</h2>
@@ -68,7 +69,7 @@ docker run -p 8787:8787 --user "$(id -u):$(id -g)" \\
 <li><b>Replicas.</b> The open gateway keeps its replay window in memory: run one replica. Its start up line says <code>"replay_state": "memory"</code> with a warning. For more, use the agent controls build with shared <code>state</code> (SQLite on one host, Postgres across hosts); replay, holds and undo records then live there.</li>
 <li><b>Keys.</b> The key file holds the secret key (mode 0600); keep it on the machine. Or keep the key in AWS KMS: set <code>VERNOT_GATEWAY_KMS_KEY_ID</code> to an <code>ML_DSA_44</code> key and pin its public key with <code>VERNOT_GATEWAY_PUBLIC_KEY</code>. The gateway needs only <code>kms:Sign</code> and <code>kms:GetPublicKey</code> on that key.</li>
 <li><b>Stamps.</b> Give each replica its own receipt folder. A blind receipt proves something only with the signed wire it was made for, so keep the wires as long as the receipts.</li>
-<li><b>Version.</b> A 0.x preview built from the repository, not a published image. Pin your build by commit.</li>
+<li><b>Version.</b> The open gateway builds from this repository; there is no published image yet, so pin your build by commit. The version with agent controls is a download in the VERNOT Cloud dashboard.</li>
 </ul>
 
 <h2 id="routes">Routes</h2>
@@ -93,7 +94,7 @@ docker run -p 8787:8787 --user "$(id -u):$(id -g)" \\
 <li>MCP: request and response only. Server to client requests over SSE are not relayed.</li>
 <li>Bodies must be I-JSON. Bodies over 64 KiB are signed by digest.</li>
 <li>Encrypted routes, and batch or stream signing through a KMS key, are not supported yet.</li>
-<li>No published image or binary yet. Internal reviews only, no outside audit.</li>
+<li>No published image or binary of the open gateway yet. Internal reviews only, no outside audit.</li>
 </ul>
 <div class="actions"><a class="btn" href="/sdks.html">SDKs and wrappers</a><a class="btn ghost" href="${CTA.href}">${CTA.label}</a></div>`,
 };

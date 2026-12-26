@@ -45,27 +45,27 @@ ${LIMITS}`,
   slug: "ai-agents-sign-up-people-confirm",
   title: "Your agent can sign you up. You still confirm.",
   seoTitle: "Agent sign-up for VERNOT Cloud: the agent prepares, a person confirms",
-  description: "An AI agent can request a VERNOT Cloud sandbox for a person or prepare a plan change, through an open API. It never accepts terms or pays: a person confirms by email or in the dashboard.",
+  description: "An AI agent can request a VERNOT Cloud account for a person or prepare a plan change, through an open API. It never accepts terms or pays: a person confirms by email or in the dashboard.",
   summary: "What an agent can do on its own, the two steps that always take a person, and how a signed request shows which agent asked.",
   date: d,
-  tldr: `<p>Agents are now asked to set up the tools they use. VERNOT Cloud lets an agent do the groundwork: read plans, get an Enterprise quote, request a sandbox for a person and prepare a plan change for an account. Two steps always take a person: accepting a contract and paying. A sandbox request only reaches our team after the person confirms by email, and a prepared plan waits in the dashboard until an owner confirms or discards it. An agent can sign its request, and with a delegation grant the dashboard shows who it acted for.</p>`,
+  tldr: `<p>Agents are now asked to set up the tools they use. VERNOT Cloud lets an agent do the groundwork: read plans, get an Enterprise quote, send a person a free sign up link and prepare a plan change for an account. Two steps always take a person: accepting a contract and paying. A sign up request only emails the person a link to open a free account, and a prepared plan waits in the dashboard until an owner confirms or discards it. An agent can sign its request, and with a delegation grant the dashboard shows who it acted for.</p>`,
   faq: [
     ["Can an AI agent buy VERNOT Cloud on its own?", "No. An agent can prepare a plan change, but an account owner confirms it in the dashboard, and payment goes through the normal checkout. An agent never accepts terms or pays."],
-    ["How does an agent request a sandbox?", "It sends the person's email to the sandbox request endpoint. The person gets a confirmation email. Only after they confirm does the request reach our team, marked as asked by an agent and confirmed by email."],
+    ["How does an agent sign a person up?", "It sends the person's email to the sign up request endpoint. The person gets a link, and one click opens their free account. No staff step, no card."],
     ["How do I know which agent prepared a change?", "If the agent sends its draft as a signed VERNOT message from one of the account's registered agent keys, the dashboard and the email name that agent. With a delegation grant, they also show whose grant it acted under. That proves which keys signed, not that a person approved."],
   ],
   body: `
 <h2>What an agent can do</h2>
 <ul>
-<li>Read plans and planned prices, and get the same Enterprise quote the dashboard shows. No key needed.</li>
-<li>Request a sandbox for a person, with their email. They confirm by email before anything happens.</li>
+<li>Read plans and prices, and get the same Enterprise quote the dashboard shows. No key needed.</li>
+<li>Send a person a sign up link, with their email. One click opens a free account.</li>
 <li>With an account API key, prepare one plan change for that account. Owners get an email, and every dashboard page shows "Your agent prepared ...".</li>
 </ul>
 
 <h2>What always takes a person</h2>
 <ul>
 <li><b>Accepting a contract.</b> The DPA and SLA are accepted by an owner in the dashboard.</li>
-<li><b>Paying.</b> The owner presses confirm and pays through the normal checkout. Invoices and larger orders wait for our team.</li>
+<li><b>Paying.</b> The owner presses confirm and pays through the normal checkout. Card orders of any size start when the owner pays; invoice billing waits for our team.</li>
 </ul>
 <p>A prepared change can be discarded by an owner and expires after 7 days. Requests are rate limited per IP, per email and per account.</p>
 
@@ -84,7 +84,7 @@ ${LIMITS}`,
   tldr: `<p>Live view is a page in the VERNOT Cloud dashboard. It draws your agents, gateways, partners and receipt log as one map and shows new activity as it happens. Press Run a test, and one message is signed, stamped and checked while you watch. Then a changed copy and a repeat are tried, and both are refused. The signatures are real ML-DSA-44, and the checks are the same as on the public site.</p>`,
   faq: [
     ["Is the test a simulation?", "The signing, the stamp and the checks are real. The test uses a throwaway key made in your browser and retires it at the end. One step is a labelled sample: a call waiting for a person, which only happens in a gateway that runs agent controls."],
-    ["Does a test cost anything?", "Each test uses one receipt from your monthly allowance. In a sandbox, receipts are free. An account can run 5 tests an hour."],
+    ["Does a test cost anything?", "Each test uses one receipt from your monthly allowance. Test receipts are free: 1,000 a month, never counted in your plan. An account can run 5 tests an hour."],
     ["Can I check my own agent's messages?", "Yes. Paste a message into the public checker on this site. It runs the same checks in your browser."],
   ],
   body: `
@@ -130,7 +130,6 @@ ${LIMITS}`,
 
 <h2>What cannot be undone</h2>
 <p>A lock set for 15 years stays 15 years. If you lower the setting, later stamps use the new number, and the ones already locked stay locked. If you delete your account, we delete what we can, but locked receipts stay until their date. They hold hashes, never message text.</p>
-<p>Plain English, not yet reviewed by a lawyer.</p>
 ${LIMITS}`,
 },
 ];

@@ -86,6 +86,7 @@
 .bk-build .tabs{margin-top:28px}
 .bk-build .tabpanel pre{border-radius:var(--bk-r)}
 .bk-build .actions{margin-top:22px}
+.bk-main .bk-dl{margin:20px 0 0;font-size:15px;color:var(--soft)}.bk-dl b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .bk-lines{list-style:none;padding:0;margin:0;font:400 14.5px/1.6 var(--mono);border-top:1px solid var(--rule)}
 .bk-lines li{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:24px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .bk-lines code{background:none;padding:0;font-size:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -222,20 +223,15 @@
 
 /* grow */
 .bk-main .bk-grow{border-top:1px solid var(--rule)}
-.bk-stacks{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-items:end}
-.bk-stacks li{display:flex;flex-direction:column;gap:12px}
-.bk-tower{display:flex;flex-direction:column-reverse;gap:6px}
-.bk-tower i{display:block;height:46px;border-radius:9px;background:var(--ink);transform-origin:bottom;transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
-.bk-tower i.g{background:var(--accent)}
-html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
-.bk-stacks li:nth-child(2) i{transition-delay:.12s}.bk-stacks li:nth-child(3) i{transition-delay:.24s}
+.bk-stacks{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.bk-stacks li{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--rule);padding-top:20px}
+.bk-stacks li.w{border-color:var(--accent)}
 .bk-stacks p{font-size:15.5px;color:var(--soft)}
 .bk-stacks b{font:600 15px var(--mono)}
 .bk-grow>.wrap>.small{margin-top:32px}
 
 @media (prefers-reduced-motion:reduce){
   .bk-grid.in i{animation:none!important}.bk-grid i,.bk-bar span{transition:none}
-  html.js .bk-stacks:not(.in) .bk-tower i{transform:none}.bk-tower i{transition:none}
   .bk-chain li{opacity:1;transform:none;transition:none}
 }
 @media (max-width:900px){
@@ -261,7 +257,13 @@ html.js .bk-stacks:not(.in) .bk-tower i{transform:scaleY(0)}
   .nav{flex-wrap:nowrap;gap:clamp(10px,1.2vw,18px)}
   .nav a,.nav .tag{white-space:nowrap}
 }
-@media (min-width:1101px) and (max-width:1240px){.search-btn span,.search-btn kbd{display:none}}
+@media (min-width:1101px) and (max-width:1360px){.search-btn span,.search-btn kbd{display:none}}
+/* longer menu words in other languages: the search box is an icon and the version badge goes, so no two words touch */
+@media (min-width:1101px){
+  .nav a,.nav .tag{flex:none}
+  html:not([lang=en]) .search-btn :is(span,kbd),html:not([lang=en]) .nav .tag{display:none}
+}
+@media (min-width:1101px) and (max-width:1160px){.nav .tag{display:none}}
 
 /* Footer A, the same footer as cipherandrow.com (Louis, 16 Dec 2026): brand and four short columns,
    one line of legal; the legal text, the longer links and the languages fold away. */

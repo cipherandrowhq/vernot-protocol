@@ -20,23 +20,27 @@
     if (!lab) return; if (busy[id]) { again[id] = true; return; }
     busy[id] = true; try { await RUN[id](); } finally { busy[id] = false; } if (again[id]) { again[id] = false; go(id); }
   };
+  const say = (id, k, a, b) => { const v = q(`[data-verdict=${id}]`), t = v.dataset[k].replace("{a}", usd(a || 0)).replace("{b}", usd(b || 0)); if (v.textContent !== t) v.textContent = t; v.dataset.good = k === "ok"; };
   const RUN = {
     async delegation() {
       const r = await lab.delegation(st.first, st.second, st.amount, st.revoked);
       const bad = r.ok ? "" : r.reason === "delegation_untrusted" ? "second" : "amount";
       for (const k of ["first", "second", "amount"]) q(`[data-lim=${k}]`).classList.toggle("bad", k === bad);
+      say("delegation", r.ok ? "ok" : st.revoked ? "off" : st.second > st.first ? "wide" : "over", st.amount, Math.min(st.first, st.second));
       show("delegation", r.ok, json(r, r.ok ? "" : `,\n  reason: "${r.reason}",\n  detail: "${r.detail}"`) + ms(r));
     },
     async handoffs() {
       const h = st.tamper, r = await lab.checkRun(h), rows = qa("[data-recs=handoffs] li");
       rows.forEach((li, i) => { li.classList.toggle("gone", (h === "remove" && i === 1) || (h === "cut" && i === 3)); li.classList.toggle("bad", !r.ok && ((h === "remove" && i === 2) || (h === "swap" && (i === 1 || i === 2)) || (h === "edit" && i === 1))); });
       (h === "swap" ? [0, 2, 1, 3] : [0, 1, 2, 3]).forEach((o, i) => (rows[i].style.order = o));
+      say("handoffs", r.ok ? "ok" : "bad");
       show("handoffs", r.ok, problems(r));
     },
     async approvals() {
       const r = await lab.approval(st.decision), rows = qa("[data-recs=approvals] li"), no = st.decision;
       rows[1].classList.toggle("gone", no === "none"); rows[1].classList.toggle("bad", no === "denied"); rows[2].classList.toggle("bad", !r.ok);
       const h = [r.hashes[0], no === "none" ? "" : r.hashes[1], r.hashes.at(-1)]; rows.forEach((li, i) => (li.querySelector("[data-hash]").textContent = h[i].slice(0, 8)));
+      say("approvals", r.ok ? "ok" : no === "none" ? "none" : "denied");
       show("approvals", r.ok, problems(r));
     },
   };

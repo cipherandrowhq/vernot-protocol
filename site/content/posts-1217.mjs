@@ -22,7 +22,7 @@ const PILOT = `<h2>Work with us</h2>
 <p>Building agents in payments, freight or healthcare? We are taking a few design partners. The pilot integration review is free for our first ${PRICE.pilots} design partners (usually $${n(PRICE.review)}), in return for feedback and a short quote. <a href="${SITE.cloud}/integration-review.html#pilots">Apply for a pilot</a>.</p>`;
 
 const IN_040 = `<p class="note">These helpers are in the TypeScript and Python SDKs on npm and PyPI since 0.4.0.</p>`;
-const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0. The TypeScript SDK does not have it.</p>`;
+const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0, and the TypeScript SDK has it too.</p>`;
 
 // ---------- 1. Observability traces vs signed receipts ----------
 
@@ -206,7 +206,7 @@ ${pre(BLIND_REQ)}
 <p>For messages between two companies. <code>encrypt</code> seals the message to the partner's X-Wing (ML-KEM-768 + X25519) key and signs it with ML-DSA-44. Only the size to the next 256 bytes shows. We check the signature without decrypting. Blind stamps take NQ2 and NQ3 messages only, so a sealed message is stamped whole.</p>
 
 ${CONTROLS ? `<h2>Gateway Guarded</h2>
-<p>Guardrails, approvals, the undo hold and the intent firewall run in your own gateway and act only on calls routed through it. Its stamps are blind. If you link the gateway to the dashboard, it sends a signed report each minute: counts per agent, and for held, approved and blocked calls the time, outcome, hashed route, tool and reason, and the first 16 hex of the payload hash. The controls are paid and closed source; the open gateway is public.</p>` : ""}
+<p>Guardrails, approvals, the undo hold and the intent firewall run in your own gateway and act only on calls routed through it. Its stamps are blind. If you link the gateway to the dashboard, it sends a signed report each minute: counts per agent, and for held, approved and blocked calls the time, outcome, hashed route, tool and reason, and the first 16 hex of the payload hash. The controls are closed source and come with every plan, 3 protected agents free; the open gateway is public.</p>` : ""}
 
 <h2>The code</h2>
 <h3>TypeScript</h3>
@@ -258,7 +258,7 @@ const LOG_ROWS = [
   ["Agent keys and rotation", "ML-DSA-44 keys made on your machines, AWS KMS signing, key records with expiry and revocation", "SDK identity files and the KMS signer (<code>src/vernot/kms/awsKms.ts</code>)", "Hosts the public key registry"],
   ["Registry and revocation feed", "Signed key records, and a revocation log with its own signed checkpoints, paged from any point", "The format (spec 12.4) and the feed client in the offline verifier", "Runs the registry; its server code is closed"],
   ["Merkle log", "RFC 9162 inclusion and consistency proofs, ML-DSA signed checkpoints, storage that keeps growing", "<code>src/vernot/receipts/merkle.ts</code>, <code>checkpoint.ts</code>, <code>log.ts</code>", "Runs the receipt log"],
-  ["Split view checks", "A witness that cosigns only consistent checkpoints, and a monitor", "<code>src/vernot/receipts/witness.ts</code> and the monitor", "Runs a free public monitor; outside witnesses are not live yet"],
+  ["Split view checks", "A witness that cosigns only consistent checkpoints, and a monitor", "<code>src/vernot/receipts/witness.ts</code> and the monitor", "Runs a free public monitor. Seven outside witnesses cosign the log every hour, on a network that is still in staging."],
   ...(SITE.anchoring ? [["Outside time", "RFC 3161 timestamps, OpenTimestamps and a Sigstore Rekor entry over each checkpoint", "<code>anchor.ts</code>, <code>rfc3161.ts</code>, <code>rekor.ts</code>", "Anchors hourly on production since 13 Dec 2026"]] : []),
   ["Offline verify", "One command that checks a receipt or a folder with only saved files", "<code>vernot verify</code> (Python, from 0.3.0)", "Not needed"],
   ["Retention", "Years of receipts, a locked second copy", "Nothing to install", "Keeps receipts at least 7 years; the locked archive copy is not set up yet"],
@@ -439,7 +439,7 @@ const SNAP_POST = {
     ["Why must I give a max age?", "Without one, a snapshot from last year would pass. The max age bounds how long a revocation you have not seen can go unnoticed. An undated snapshot cannot fail closed, so the command refuses it."],
     ["What is the snapshot's date?", "The time in its last revocation feed checkpoint, which the revocation log key signed. It is not the file's date on disk."],
     ["Where do the pinned keys come from?", "From trust.json, which you set up out of band. The snapshot never supplies its own registry or revocation log key."],
-    ["Is this in the published SDK?", "Yes, in the Python package since 0.4.0: <code>vernot snapshot pull</code>, <code>--snapshot</code>, <code>--max-age</code> and <code>load_trust</code>. The TypeScript SDK does not have it."],
+    ["Is this in the published SDK?", "Yes, in the Python package since 0.4.0: <code>vernot snapshot pull</code>, <code>--snapshot</code>, <code>--max-age</code> and <code>load_trust</code>. The TypeScript SDK has it too."],
   ],
   body: `
 <h2>The problem</h2>
@@ -501,7 +501,7 @@ const CMAP_POST = {
 <tr><td>Key registry signing key in AWS KMS on production</td><td>Live</td><td><code>src/vernot/kms/awsKms.ts</code></td></tr>
 <tr><td>Stamp and log checkpoint keys in AWS KMS</td><td>Live</td><td><code>src/vernot/kms/mlDsaSigner.ts</code></td></tr>
 <tr><td>Blind stamps: key id, digest and signature only</td><td>Live</td><td><code>src/vernot/receipts/blind.ts</code></td></tr>
-<tr><td>Outside witnesses cosigning checkpoints</td><td>Not yet</td><td><code>src/vernot/receipts/witness.ts</code></td></tr>
+<tr><td>Outside witnesses cosigning checkpoints</td><td>Yes, on a staging network</td><td><code>src/vernot/receipts/witness.ts</code></td></tr>
 <tr><td>SOC 2 report, outside pen test</td><td>Not yet</td><td>None</td></tr>
 </tbody></table></div>`,
   faq: [
@@ -518,9 +518,9 @@ const CMAP_POST = {
 <p>Seven areas: access and authentication, encryption, key management, the receipt log, development and supply chain, legal and disclosure, and limits. A few rows, as of 17 December 2026:</p>
 <ul>
 <li>The key registry signing key has been in AWS KMS on production since 13 December 2026, and the revocation log key since 14 December. Each signature from KMS is checked against the published public key before use.</li>
-<li>The stamp and log checkpoint keys are not in KMS yet. The code is built and tested; today they are Cloudflare encrypted secrets.</li>
+<li>The stamp and log checkpoint keys also sign through AWS KMS on production.</li>
 ${SITE.anchoring ? `<li>Hourly anchoring to outside timestamp services has run on production since 13 December 2026.</li>` : ""}
-<li>The 7 year lock on the receipt archive and its second copy are not set up yet.</li>
+<li>The receipt archive has a 7 year lock and a second copy in AWS S3.</li>
 <li>Reviewed merges are not enforced by branch protection.</li>
 </ul>
 
@@ -574,7 +574,7 @@ const GW_POST = {
 <tr><td><code>required</code> mode</td><td>During an outage nothing that cannot be stamped is sent (502 <code>stamp_failed</code>)</td></tr>
 </tbody></table></div>`,
   faq: [
-    ["Do I need Docker or a VERNOT Cloud account for the pilot checks?", "No. Part 1 runs everything on one machine with Node and the repo. Part 2 repeats it with Docker and a sandbox account."],
+    ["Do I need Docker or a VERNOT Cloud account for the pilot checks?", "No. Part 1 runs everything on one machine with Node and the repo. Part 2 repeats it with Docker and a VERNOT Cloud account."],
     ["Can I run two replicas of the open gateway behind a load balancer?", `Not safely. Its replay window is in memory, so a message one replica accepted would pass the other. The start up line says <code>"replay_state": "memory"</code> and a warning goes to stderr.${CONTROLS ? " The agent controls build with a shared state says <code>\"replay_state\": \"shared\"</code>." : ""}`],
     ["Is the single file build published?", "No. You build it on the machine it will run on with <code>npm run build:gateway-sea</code>. It cannot cross build, and it is about 120 MB because it carries Node."],
     ["Are the latency numbers what I will see?", "No. They are one local run of 300 calls on a shared 4 CPU Linux box, with the stamp service on the same machine. Against VERNOT Cloud, required mode adds your network round trip for each stamp."],
@@ -594,7 +594,7 @@ ${CONTROLS ? `${pre(GW_STATE)}
 <p>With <code>"state": { "sqlite": "&lt;file&gt;" }</code> (replicas on one host) or <code>{ "postgres": "&lt;url&gt;" }</code>, replay, guard sessions, holds, undo records and spend counters live in that database, and the start up line says <code>"replay_state": "shared"</code>. The stamp retry queue stays per replica: give each its own directory.</p>
 
 <h2>Rollback routes</h2>
-<p>In the same build, and off unless configured, a <code>local</code> out route can send a tool call to a rollback adapter (GitHub, Slack, Linear or HubSpot). The gateway checks the guard and the hold, takes a snapshot, writes a signed undo record and then makes the write. An operation the adapter cannot undo is refused before anything is written (422 <code>not_run</code>). Limits stay: only supported writes, a hold of 10 to 60 seconds, and no one click undo. With a shared state, another replica can rewind. The agent controls build is closed source and comes as one archive.</p>` : ""}
+<p>In the same build, and off unless configured, a <code>local</code> out route can send a tool call to a rollback adapter (GitHub, Slack, Linear or HubSpot). Rewinding finished writes is an Enterprise extra, $250 a month per system. The gateway checks the guard and the hold, takes a snapshot, writes a signed undo record and then makes the write. An operation the adapter cannot undo is refused before anything is written (422 <code>not_run</code>). Limits stay: only supported writes, a hold of 10 to 60 seconds, and no one click undo. With a shared state, another replica can rewind. The agent controls build is closed source and comes as one archive.</p>` : ""}
 
 <h2>Limits</h2>
 <ul>
@@ -631,7 +631,7 @@ for await (const call of client.beta.sessions.events.toolRunner(
 const CLAUDE_ROWS = [
   ["Inside each signed call and result", "<code>vernot.trace_id</code>, <code>vernot.span_id</code> (Claude's tool span), <code>vernot.tool_use_id</code>, and <code>vernot.claude_session_id</code> when you pass it"],
   ["On Claude's tool span", "<code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, <code>vernot.receipt_id</code>, <code>vernot.result_receipt_id</code>"],
-  ["Best effort stamping", "The tool never waits; each receipt arrives as a finished <code>vernot.receipt</code> span under the tool span"],
+  ["Best effort stamping", "From 0.7.5 the tool waits up to 2 seconds for its receipt; a receipt that comes later arrives as a finished <code>vernot.receipt</code> span under the tool span"],
   ["Sent to VERNOT Cloud", "A blind stamp: key id, a 64 byte digest and the signature. No trace ids, no tool arguments"],
 ];
 
@@ -663,7 +663,7 @@ ${CLAUDE_ROWS.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`)
 ${IN_040}
 ${pre(CLAUDE_TS)}
 <p>Both tool runners call each tool with their tool span current. The wrapper signs the call into a hash chained trail before the tool runs and the result after it, with the span's trace id, span id and tool use id in the signed metadata. Then it sets the trail id, both records' hashes and the receipt ids on that span. From a span you can find the receipt; from a receipt you can find the span.</p>
-<p>With <code>stamp: "required"</code> a call that cannot be stamped does not run, and the runner tells Claude the tool failed. With best effort stamping the tool never waits for VERNOT Cloud, and each receipt arrives as a small <code>vernot.receipt</code> span under the tool span once Cloud answers.</p>
+<p>With <code>stamp: "required"</code> a call that cannot be stamped does not run, and the runner tells Claude the tool failed. From 0.7.5, a tool call waits up to 2 seconds for its receipt, so Stop in the dashboard can halt the agent before the tool runs. If Cloud can't be reached, the tool runs. <code>stopCheck: false</code> turns the wait off. A receipt that comes later arrives as a small <code>vernot.receipt</code> span under the tool span once Cloud answers.</p>
 
 <h2>Python</h2>
 ${pre("from vernot.anthropic import vernot_claude_tools, run_claude_tool_use")}

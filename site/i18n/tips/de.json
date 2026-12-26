@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Unabhängige Zeugen",
-      "text": "Externe Parteien, die unsere Log-Checkpoints mitsignieren, damit Sie nicht allein uns vertrauen müssen. Geplant, noch nicht verfügbar.",
-      "src": "6d7146627dce"
+      "text": "Externe Parteien, die unsere Log-Checkpoints mitsignieren, damit Sie nicht allein uns vertrauen müssen. Sieben signieren jede Stunde.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Checkpoint",

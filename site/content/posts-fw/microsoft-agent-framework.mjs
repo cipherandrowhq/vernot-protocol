@@ -12,7 +12,7 @@ from vernot import Stamper, Vernot, create_identity
 from vernot.agent_framework import VernotFunctionMiddleware
 
 me = create_identity()
-stamper = Stamper("https://cloud.example", "API_KEY")
+stamper = Stamper("https://api.vernot.dev", "API_KEY")
 
 @tool
 def quote(lane: str, miles: float) -> dict:
@@ -39,7 +39,7 @@ from vernot import Stamper, Vernot, create_identity
 from vernot.semantic_kernel import VernotKernelFilter
 
 me = create_identity()
-stamper = Stamper("https://cloud.example", "API_KEY")
+stamper = Stamper("https://api.vernot.dev", "API_KEY")
 
 class Freight:
     @kernel_function(description="Price a freight lane.")
@@ -82,7 +82,7 @@ ${rows([
     ["What happens when a stamp fails with stamp=\"required\"?", "The function does not run. Agent Framework: the middleware raises MiddlewareTermination, the run stops, and the blocked text is that call's result. Semantic Kernel: the call's result is the blocked text and the auto invocation loop terminates. Called through kernel.invoke, it raises. The reason is kept in blocked."],
     ["Is there a TypeScript or .NET version?", "No. Both frameworks are Python and .NET. On npm, @microsoft/agent-framework is a single 0.0.1 beta and the semantic-kernel package is a community port, so there is no supported TypeScript SDK to wrap. We have not built a .NET version."],
     ["Does it need a particular model provider?", "No. It sits on the function calls, not the model. Our tests use each framework's OpenAI chat completion client against a mocked API."],
-    ["Can I use this today?", `Yes, in the Python package on PyPI since 0.4.0. Install: <code>pip install "vernot[agent-framework]"</code> or <code>pip install "vernot[semantic-kernel]"</code>.`],
+    ["Can I use this today?", `Yes, in the Python package on PyPI since 0.4.0. Install: <code>pip install "vernot[agent-framework]" agent-framework-openai</code> or <code>pip install "vernot[semantic-kernel]"</code>.`],
   ],
   body: `
 <h2>Microsoft Agent Framework</h2>

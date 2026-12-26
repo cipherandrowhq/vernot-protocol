@@ -113,6 +113,10 @@ cases: `test-vectors/vernot-file-anchor.json`.
 `AgentStoppedError`, code `agent_stopped`: someone pressed Stop on this agent in the VERNOT Cloud dashboard, so the tool did
 not run. It works again after Start. Like `SpendLimitError`, it is a `ToolRefusedError`.
 
+`StopUnknownError`, code `stop_unknown`: the trail was told to hold this tool back unless VERNOT Cloud says the agent may work
+(`blockIfUnsure`, Python `block_if_unsure`), and it did not say so within 6 seconds. The tool did not run. Also a
+`ToolRefusedError`. Off unless you turn it on.
+
 ## Spending limit
 
 `spendLimit` and Python `SpendLimit`. The error is `SpendLimitError` with the code `spend_limit`, and its `reason` is one

@@ -9,7 +9,8 @@ const RELAY = `import { createIdentity } from "@vernotprotocol/sdk";
 import { VernotLine, cloudStamper, isRelaySetup } from "@vernotprotocol/twilio";
 
 const agent = await createIdentity(), approver = await createIdentity();
-const { stamper } = await cloudStamper(agent, "my-voice-agent"); // reads VERNOT_API_KEY; none = signed, not stamped
+const agentId = "my-voice-agent-" + agent.keyId.slice(0, 8);
+const { stamper } = await cloudStamper(agent, agentId); // reads VERNOT_API_KEY
 const line = new VernotLine({ agent, approver, stamper });
 
 // In your ConversationRelay WebSocket handler:
@@ -31,7 +32,7 @@ ws.on("close", async () => {
 
 const PROOF = `import { OneTimeCode, PasskeyProof, MemoryPasskeyStore, twilioSms } from "@vernotprotocol/twilio";
 
-const sms = twilioSms({ accountSid, authToken, from: "+18449602980" });
+const sms = twilioSms({ accountSid, authToken, from: "+15005550006" });
 // Either a code texted to the number on file...
 const proof = new OneTimeCode({ deliver: (code, ctx) => sms(numberOnFile(ctx.principal), \`Your approval code: \${code}\`) });
 // ...or a passkey tapped on their phone (serve proof.route(...) from your web server):
@@ -55,7 +56,8 @@ const PY = `from vernot import create_identity
 from vernot.twilio import VernotLine, cloud_stamper, is_relay_setup
 
 agent, approver = create_identity(), create_identity()
-stamper, note = cloud_stamper(agent, "my-voice-agent")  # reads VERNOT_API_KEY; none = signed, not stamped
+agent_id = f"my-voice-agent-{agent.key_id[:8]}"
+stamper, note = cloud_stamper(agent, agent_id)  # reads VERNOT_API_KEY
 line = VernotLine(agent, approver, stamper=stamper)
 
 # In your ConversationRelay WebSocket handler, on the first ("setup") message:

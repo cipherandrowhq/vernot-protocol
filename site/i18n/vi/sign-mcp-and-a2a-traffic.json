@@ -1,5 +1,5 @@
 {
-  "src": "95b7099a01a3",
+  "src": "32d96e6becb8",
   "title": "Ký lưu lượng MCP và A2A, có hoặc không cần sửa mã của bạn",
   "seoTitle": "Ký lệnh gọi công cụ MCP và thông điệp A2A: SDK wrapper hoặc gateway tự lưu trữ",
   "description": "Hai cách ký lệnh gọi công cụ MCP và thông điệp A2A bằng ML-DSA: SDK wrapper một dòng khi bạn sở hữu mã, gateway tự lưu trữ khi bạn không sở hữu.",

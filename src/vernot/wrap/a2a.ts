@@ -19,7 +19,7 @@
  * that requires signatures refuses an unsigned or wrongly signed task read.
  */
 import {
-  A2A_META_KEY, VERNOT_SIGN_EXT, a2aMessageToVernot, bindA2AMessage, a2aArtifactToVernot, bindA2AArtifact,
+  A2A_META_KEY, VERNOT_SIGN_EXT, SIGN_EXT_HEADER, a2aMessageToVernot, bindA2AMessage, a2aArtifactToVernot, bindA2AArtifact,
   type A2AMessage, type A2AArtifact, type A2AStreamPosition,
 } from "../a2aEnvelope";
 import { vernot, freshId, type VernotConfig, type Vernot } from "../sdk";
@@ -321,7 +321,7 @@ export function vernotFetch(opts: A2AVernotOptions, fetchImpl: FetchFn = fetch):
       const signed = await signMessage(v, { ...sent, messageId: sent.messageId || freshId("msg") }, to, undefined, undefined, false, extra);
       sentId = signed.messageId;
       const headers = new Headers(init?.headers);
-      headers.set("A2A-Extensions", VERNOT_SIGN_EXT);
+      headers.set("A2A-Extensions", SIGN_EXT_HEADER);
       res = await fetchImpl(input, { ...init, headers, body: JSON.stringify({ ...req, params: { ...params, message: signed } }) });
     } else {
       res = await fetchImpl(input, init);

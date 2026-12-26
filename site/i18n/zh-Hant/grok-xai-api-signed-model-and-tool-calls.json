@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "為 xAI API 上的 Grok 簽發簽章收據:模型呼叫、工具呼叫與 Grok Voice",
   "seoTitle": "Grok / xAI API 代理程式:模型與工具呼叫的防竄改簽章收據 | VERNOT",
   "description": "包裝指向 xAI 的 OpenAI 相容用戶端,Grok 的每次請求、回覆和工具呼叫都會簽章並寫入雜湊鏈紀錄,可離線驗證。支援 TypeScript 和 Python。",

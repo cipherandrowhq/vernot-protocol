@@ -10,7 +10,7 @@ export const POSTS_060 = [
   title: "What's new in VERNOT SDK 0.6.0",
   seoTitle: "VERNOT SDK 0.6.0: sign voice calls, files, email, browser agents, chats and robots | VERNOT",
   description: "VERNOT SDK 0.6.0 adds signing kits for voice calls, files and records, email, Slack and Teams agents, browser agents, chats and robot data. No protocol change.",
-  summary: "Six new ways to get a signed, tamper-evident record of what an agent heard, decided and did. The wire format is unchanged.",
+  summary: "Six new ways to get a signed, tamper evident record of what an agent heard, decided and did. The wire format is unchanged.",
   date: d,
   tldr: `<p>VERNOT 0.6.0 adds signing kits for the places agents act that had no record: phone calls, files, email and chat approvals, browser sessions, support chats and robot sensors. Each produces the same signed, hash-chained trail as before, and the wire format and protocol are unchanged, so everything signed with 0.5.0 still verifies.</p><p>Installable today: file and record stamping, and Twilio, LiveKit and Pipecat in the Python SDK. The kits for Vapi, Retell, Deepgram, ElevenLabs, email, browsers, chat and robots are now on npm and PyPI as packages of their own.</p>`,
   faq: [
@@ -56,7 +56,7 @@ export const POSTS_060 = [
 <li>Not every kit has run against the live service it targets. Voice, email, browser and robot kits were tested with stand-ins and recorded events, not a production deployment. Treat them as new.</li>
 <li>Robot key custody is software here. A vehicle needs a hardware held key.</li>
 </ul>
-<p>Details for each: <a href="/integrations.html">Integrations</a>. Upgrade with <code>npm install @vernotprotocol/sdk@0.6.0</code> or <code>pip install vernot==0.6.0</code>.</p>
+<p>Details for each: <a href="/integrations.html">Integrations</a>. Upgrade with <code>npm install @vernotprotocol/sdk@latest</code> or <code>pip install -U vernot</code>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
 },
 ];

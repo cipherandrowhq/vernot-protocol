@@ -29,7 +29,7 @@ export const UI_EN = {
   email: "Email us", legal: "Privacy and terms", vuln: "Report a vulnerability", status: "System status",
   by: "By", draft: "(draft)", shortAnswer: "Short answer", questions: "Questions",
   moreFrom: "More from the", blogName: "VERNOT blog",
-  tagline: "Quantum safe, built for AI agents.", subline: "Signed. Verified. Quantum safe.", worksWith: "Works with A2A, MCP and x402",
+  tagline: "Quantum safe, built for AI agents.", subline: "Signed. Verified. Quantum safe.", worksWith: "Works with A2A, MCP and x402 (draft)",
   closing: "VERNOT is an AI native protocol: agent message fields, signed MCP tool calls, A2A messages and x402 requests, reply checks and receipts, with ML-DSA-44 signatures throughout.",
   onThisPage: "On this page",
   readIn: "Read in",

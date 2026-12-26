@@ -19,7 +19,7 @@ export default {
     email: "Nous écrire", legal: "Confidentialité et conditions", vuln: "Signaler une vulnérabilité", status: "État du système",
     by: "Par", draft: "(brouillon)", shortAnswer: "Réponse courte", questions: "Questions",
     moreFrom: "Plus d'articles du", blogName: "blog VERNOT",
-    tagline: "Résistant au quantique, conçu pour les agents d'IA.", subline: "Signé. Vérifié. Résistant au quantique.", worksWith: "Compatible avec A2A, MCP et x402",
+    tagline: "Résistant au quantique, conçu pour les agents d'IA.", subline: "Signé. Vérifié. Résistant au quantique.", worksWith: "Compatible avec A2A, MCP et x402 (brouillon)",
     closing: "VERNOT est un protocole natif pour l'IA : champs de messages d'agents, appels d'outils MCP signés, messages A2A et requêtes x402, vérification des réponses et reçus, avec des signatures ML-DSA-44 de bout en bout.",
     onThisPage: "Sur cette page", readIn: "Lire en",
     englishNote: "",

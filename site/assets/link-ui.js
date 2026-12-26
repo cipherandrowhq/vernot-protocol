@@ -39,7 +39,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const meta = n => document.querySelector(`meta[name="${n}"]`)?.content?.trim();
   const locale = lang === "en" ? undefined : lang;
-  const localTime = x => { const d = new Date(x); return isNaN(d) ? String(x) : d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }); };
+  const localTime = x => { const d = new Date(x); return isNaN(d) ? String(x) : d.toLocaleString(locale, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }); };
   const shortHex = h => h && h.length > 16 ? `${h.slice(0, 8)}…${h.slice(-6)}` : h;
   const size = n => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
   const fail = msg => { status.hidden = true; errEl.textContent = msg; errEl.hidden = false; };
@@ -65,6 +65,8 @@
       opened = await L.openAndCheck(api, frag.id, frag.key, keys || noKeys, trust, () => { status.textContent = t("slow"); });
     } catch (e) {
       if (e && e.status === 404) return fail(t("gone"));
+      // A link to one receipt with no record behind it opens on the report page. The key stays after the #.
+      if (/bad_payload:unknown_member:receipt$/.test(String(e && e.message))) return location.replace("/report/" + location.hash);
       if (/wrong_key_or_tampered|bad_payload/.test(String(e && e.message))) return fail(t("damaged"));
       if (e && e.message === "clock_off") return fail(t(e.offMs > 0 ? "clockFast" : "clockSlow"));
       if (e && e.status === 429) return fail(t("busy"));
@@ -77,7 +79,7 @@
     const { payload, report, owner, theft } = opened;
     const hasStamp = !!payload.bundle.stamp && payload.bundle.stamp.status === "stamped";
     sigOk = report.problems.length === 0 && !!report.signer;
-    const verdict = !sigOk ? "invalid" : owner && !owner.verified ? "review" : "valid";
+    const verdict = !sigOk ? "invalid" : owner?.verified ? "valid" : "review";
     const v = $("rl-verdict");
     v.className = `ck-verdict ck-v-${verdict}`;
     v.querySelector(".ck-badge").innerHTML = svg(verdict);
@@ -99,6 +101,7 @@
     if (sigOk && report.stamped) $("rl-title").textContent = t("h1Stamped");
     $("rl-own").hidden = !sigOk; // no invitation beside a record that does not hold
     $("rl-sum").textContent = sum;
+    $("rl-ask").hidden = !sigOk || !!owner?.verified; // the page can't say who sent it, so say how to find out
 
     const dl = $("rl-facts");
     dl.replaceChildren();
@@ -109,7 +112,8 @@
     // The signing key is for people who want to check further, so it sits behind Details.
     const more = $("rl-more-facts");
     more.replaceChildren();
-    if (report.signer) row(more, t("fKey"), `${report.signer}${opened.agentId ? ` (${opened.agentId})` : ""}`);
+    if (report.signer) row(more, t("fKey"), report.signer);
+    if (report.signer && opened.agentId) row(more, t("fAgent"), opened.agentId);
     $("rl-more").hidden = !report.signer;
 
     if (payload.note) { $("rl-note-text").textContent = payload.note; $("rl-note").hidden = false; }
@@ -120,6 +124,8 @@
       return li;
     }));
     renderAcks(opened.acks);
+    const mine = remembered();
+    if (mine) acknowledged(mine); // the list can lag about a minute, so it is not asked
     status.hidden = true;
     out.hidden = false;
   }
@@ -137,7 +143,7 @@
     ul.replaceChildren(el("li", "ck-hint", t("hashing")));
     const res = await L.checkCopies(opened.payload, [...list]);
     ul.replaceChildren(...res.map(r => el("li", r.match && sigOk ? "rl-ok" : "rl-bad",
-      r.match ? t(sigOk ? "match" : "matchBad", { file: r.file, name: r.match }) : t("noMatch", { file: r.file }))));
+      r.match ? t(sigOk ? "match" : "matchBad", { file: r.file, name: r.match }) : `${t("noMatch", { file: r.file })} ${t("noMatchDo")}`)));
   }
   $("rl-file").addEventListener("change", e => checkFiles(e.target.files || []));
   const drop = $("rl-drop");
@@ -145,18 +151,27 @@
   ["dragleave", "drop"].forEach(x => drop.addEventListener(x, e => { e.preventDefault(); drop.classList.remove("is-over"); }));
   drop.addEventListener("drop", e => checkFiles(e.dataTransfer?.files || []));
 
+  // This browser remembers that it acknowledged this link (the time only), so a reload doesn't ask again.
+  const ACK_KEY = `rl-ack:${frag.id}`;
+  function remembered() { try { return localStorage.getItem(ACK_KEY); } catch { return null; } }
+  function acknowledged(at) {
+    const btn = $("rl-ack-go"), done = $("rl-ack-done");
+    done.textContent = t("ackDone", { time: localTime(at) });
+    done.hidden = false;
+    // The button and the line under it both say it is done.
+    btn.disabled = true;
+    btn.textContent = t("ackBtnDone");
+    btn.classList.add("ghost", "is-done");
+    $("rl-name").disabled = true;
+  }
   $("rl-ack").addEventListener("submit", async e => {
     e.preventDefault();
     const btn = $("rl-ack-go"), done = $("rl-ack-done");
     btn.disabled = true;
     try {
       const a = await L.acknowledge(api, frag.id, frag.key, $("rl-name").value);
-      done.textContent = t("ackDone", { time: localTime(a.at) });
-      done.hidden = false;
-      // One place says it is done: the button and the line under it. Earlier acknowledgements stay listed.
-      btn.textContent = t("ackBtnDone");
-      btn.classList.add("ghost", "is-done");
-      $("rl-name").disabled = true;
+      try { localStorage.setItem(ACK_KEY, a.at); } catch { /* private window: nothing to remember */ }
+      acknowledged(a.at);
       $("rl-acks-wrap").hidden = !opened.acks.length;
     } catch (err) {
       btn.disabled = false;

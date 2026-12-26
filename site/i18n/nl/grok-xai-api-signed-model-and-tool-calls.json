@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Ondertekende bonnen voor Grok op de xAI API: modelaanroepen, toolaanroepen en Grok Voice",
   "seoTitle": "Grok / xAI API-agents: manipulatiebestendige ondertekende bonnen voor model- en toolaanroepen | VERNOT",
   "description": "Wikkel de OpenAI-compatibele client naar xAI: elk Grok-verzoek, antwoord en elke toolaanroep wordt ondertekend in een hashketen die u offline controleert.",

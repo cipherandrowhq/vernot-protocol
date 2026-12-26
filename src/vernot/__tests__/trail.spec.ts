@@ -10,7 +10,8 @@ const peers = [publicRecord(me)];
 
 function stampService(status = 200, blind = false) {
   const wires: Uint8Array[] = [];
-  const f = async (_url: string | URL | Request, init?: RequestInit) => {
+  const f = async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).endsWith("/api/vernot/agent/stopped")) return new Response("{}", { status: 404 });
     if (status !== 200) return new Response(JSON.stringify({ stamped: false, reject_reason: "key_unknown" }), { status });
     const w = new Uint8Array(init!.body as ArrayBuffer);
     wires.push(w);

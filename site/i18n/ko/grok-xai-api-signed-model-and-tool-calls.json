@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "xAI API의 Grok에 서명된 영수증을: 모델 호출, 도구 호출, Grok Voice",
   "seoTitle": "Grok / xAI API 에이전트: 모델·도구 호출의 변조 증거 서명 영수증 | VERNOT",
   "description": "xAI를 가리키는 OpenAI 호환 클라이언트를 감싸면 Grok의 모든 요청, 응답, 도구 호출이 해시 체인 기록에 서명되어 오프라인으로 검증할 수 있습니다. TypeScript와 Python 지원.",

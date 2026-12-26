@@ -19,7 +19,7 @@ export default {
     email: "Gửi email cho chúng tôi", legal: "Quyền riêng tư và điều khoản", vuln: "Báo cáo lỗ hổng", status: "Trạng thái hệ thống",
     by: "Tác giả:", draft: "(bản nháp)", shortAnswer: "Trả lời ngắn", questions: "Câu hỏi",
     moreFrom: "Xem thêm trên", blogName: "Blog VERNOT",
-    tagline: "An toàn trước máy tính lượng tử, xây dựng cho AI agent.", subline: "Có chữ ký. Đã xác minh. An toàn trước máy tính lượng tử.", worksWith: "Hoạt động với A2A, MCP và x402",
+    tagline: "An toàn trước máy tính lượng tử, xây dựng cho AI agent.", subline: "Có chữ ký. Đã xác minh. An toàn trước máy tính lượng tử.", worksWith: "Hoạt động với A2A, MCP và x402 (bản nháp)",
     closing: "VERNOT là giao thức dành riêng cho AI: các trường thông điệp của agent, lệnh gọi công cụ MCP có chữ ký, thông điệp A2A và yêu cầu x402, kiểm tra phản hồi và biên nhận, tất cả đều dùng chữ ký ML-DSA-44.",
     onThisPage: "Trong trang này", readIn: "Đọc bằng",
     indexTitle: "Blog VERNOT: bảo mật hậu lượng tử cho AI agent",

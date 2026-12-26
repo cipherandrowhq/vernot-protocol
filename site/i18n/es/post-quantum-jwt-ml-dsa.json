@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "JWT poscuánticos: firmar JWS con ML-DSA (RFC 9964), y cuándo hace falta algo más",
  "seoTitle": "JWT y JWS poscuánticos con ML-DSA (RFC 9964): un ejemplo que funciona",
  "description": "RFC 9964 añade ML-DSA a JOSE y COSE: alg ML-DSA-44, -65 y -87, un tipo de clave AKP y una semilla de 32 bytes como clave privada. Un ejemplo probado en JavaScript, el coste en tamaño y cuándo un JWT no basta para los mensajes de agentes.",
@@ -13,7 +13,7 @@
   ],
   [
    "¿Qué aspecto tiene un JWK de ML-DSA?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Un JWK privado añade \"priv\", que según RFC 9964 debe ser la semilla de 32 bytes, no la clave secreta expandida."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. Un JWK privado añade \"priv\", que según RFC 9964 debe ser la semilla de 32 bytes, no la clave secreta expandida."
   ],
   [
    "¿Puedo usar una cadena de contexto de ML-DSA en un JWS?",

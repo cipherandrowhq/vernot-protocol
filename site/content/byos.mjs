@@ -102,7 +102,7 @@ ${SITE.features ? `<tr><td data-l="Your system">Java, Go, .NET, Ruby, PHP or any
 ${SITE.cloudOpen
   ? `<li><a href="${TERMS.dashboard_url}/">Sign up for VERNOT Cloud</a>${SITE.cloudStage ? ` (${SITE.cloudStage})` : ""} and get API keys at once: ${n(PRICE.free)} free receipts a month, no card. An agent can do this for you: <code>npx create-vernot-app my-agent --email you@example.com --login</code> emails you the sign up link, then shows a code you approve in the dashboard.</li>`
   : `<li><a href="${SANDBOX}">Ask for a free sandbox key</a> while VERNOT Cloud is on a waitlist: ${n(TERMS.sandbox.stamps_a_month)} receipts a month for ${TERMS.sandbox.days} days. A person approves each request.</li>`}
-<li>In the dashboard, under API keys, create a key and tick <b>Register signing keys</b>.</li>
+<li>In the dashboard, under API keys, create a key and pick <b>Connect an agent</b>.</li>
 <li>Set it as <code>VERNOT_API_KEY</code>. Every key, ${TERMS.free_plan.key_prefix} and ${TERMS.sandbox.key_prefix} alike, uses <code>${TERMS.api_url}</code>, the default, so you do not need to set <code>VERNOT_API_URL</code>.</li>
 </ol>
 
@@ -141,7 +141,7 @@ ${SITE.features ? GATEWAY : ""}<h2 id="test">Test it</h2>
 <thead><tr><th>You get</th><th>Why</th><th>Fix</th></tr></thead>
 <tbody>
 <tr><td data-l="You get"><code>key_unknown</code></td><td data-l="Why">The signing key is not registered to your account.</td><td data-l="Fix">Register the same key you sign with.</td></tr>
-<tr><td data-l="You get"><code>scope_required</code></td><td data-l="Why">The API key cannot register keys.</td><td data-l="Fix">Make a key with <b>Register signing keys</b> ticked.</td></tr>
+<tr><td data-l="You get"><code>scope_required</code></td><td data-l="Why">The API key cannot register keys.</td><td data-l="Fix">Make a key with <b>Connect an agent</b> picked.</td></tr>
 <tr><td data-l="You get"><code>blind_required</code></td><td data-l="Why">A full message was sent to an account that takes hashes only.</td><td data-l="Fix">Keep the default stamp settings and pass the signer's public key.</td></tr>
 <tr><td data-l="You get"><code>replay</code></td><td data-l="Why">The receiver has seen this message before.</td><td data-l="Fix">Sign a new message for each send.</td></tr>
 <tr><td data-l="You get"><code>stale</code></td><td data-l="Why">The message is older than the 5 minute window, or older than the receiver's replay store.</td><td data-l="Fix">Check clocks, and check messages when they arrive.</td></tr>
@@ -154,7 +154,7 @@ ${SITE.features ? GATEWAY : ""}<h2 id="test">Test it</h2>
 <li>A signature proves which key signed and that the message is unchanged. A receipt adds that it passed VERNOT Cloud's checks at a time. Neither proves the content is true.</li>
 <li>The examples fetch VERNOT Cloud's public keys from <code>/v1/trust-keys</code>. In production, pin them in your config instead.</li>
 <li>Private keys stay with you. Only public keys are registered.</li>
-<li>Signing and checking are always free. ${SITE.cloudOpen ? `The free plan gives ${n(PRICE.free)} receipts a month with no card; pay as you go starts when you choose it in the dashboard. A staff made sandbox (${TERMS.sandbox.key_prefix} keys) gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days.` : `The sandbox gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days. The free plan (${n(PRICE.free)} receipts a month) and paid plans start when VERNOT Cloud opens.`}</li>
+<li>Signing and checking are always free. ${SITE.cloudOpen ? `The free plan gives ${n(PRICE.free)} receipts a month with no card; pay as you go starts when you choose it in the dashboard. To test first, switch your dashboard to Test and make a test key (${TERMS.sandbox.key_prefix}): ${n(TERMS.sandbox.stamps_a_month)} free test receipts a month, never counted in your plan.` : `The sandbox gives ${n(TERMS.sandbox.stamps_a_month)} receipts a month, ${TERMS.sandbox.per_minute} a minute, for ${TERMS.sandbox.days} days. The free plan (${n(PRICE.free)} receipts a month) and paid plans start when VERNOT Cloud opens.`}</li>
 </ul>
 <p class="next"><a href="/verify.html">Next: verify a message →</a></p>`,
 };

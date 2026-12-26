@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Podepsané doklady pro Grok přes API xAI: volání modelu, volání nástrojů a Grok Voice",
   "seoTitle": "Agenti Grok / xAI API: podepsané doklady s detekcí manipulace pro volání modelu a nástrojů | VERNOT",
   "description": "Obalte klienta kompatibilního s OpenAI, který míří na xAI, a každý požadavek, odpověď i volání nástroje Groku se podepíše do řetězce hashů ověřitelného offline.",

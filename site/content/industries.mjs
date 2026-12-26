@@ -25,7 +25,7 @@ const INDUSTRIES = [
     links: [["/blog/ai-agents-healthcare-prior-authorization.html", "Prior authorization handoffs"], ["/security.html", "Security: what VERNOT protects and what it does not"]] },
   { key: "defense", name: "Defense and government",
     who: "A contractor's proposal agent answers a solicitation line item. The codebook has fields for contract number, CLIN, NAICS and period of performance.",
-    proves: ["The contracting office's agent knows which contractor key signed the response and that price and terms are unchanged.", "Signatures use ML-DSA-44 (NIST FIPS 204), so they stay unforgeable as quantum computers improve.", "Receipts show when VERNOT Cloud first saw a response."],
+    proves: ["The contracting office's agent knows which contractor key signed the response and that price and terms are unchanged.", "Signatures use ML-DSA-44 (NIST FIPS 204), built to hold up against quantum computers.", "Receipts show when VERNOT Cloud first saw a response."],
     not: "VERNOT is not for classified or national security systems today: CNSA 2.0 calls for ML-DSA-87 and ML-KEM-1024, and VERNOT uses ML-DSA-44 and ML-KEM-768. It has known answer tests from NIST's ACVP, which is not a NIST validation, and no outside audit yet.",
     links: [["/blog/ai-agents-government-records.html", "Government records and agents"], ["/blog/nsa-post-quantum-advisory-ai-agents.html", "The NSA post-quantum advisory"], ["/faq.html", "FAQ: CNSA 2.0"]] },
   { key: "crypto", name: "Crypto and digital assets",
@@ -76,5 +76,5 @@ export const industries = {
 <p class="small">Non-repudiation covers what each agent signed. It does not prove the content was true, or that an agent recorded every step it took. Stamps into a receipt log add a time from a party other than the sender. No customers, certifications or regulatory requirements are claimed.</p>
 </section>
 ${INDUSTRIES.map(card).join("\n")}
-<p class="small">Sample names, numbers and ids are made up. No customers, certifications or regulatory compliance are claimed. VERNOT is at v0.1, not yet 1.0, with internal review only. Made by <code>content/code/industry-examples.mts</code> on the release candidate, ${D.generated_at.slice(0, 10)}. More in <a href="/use-cases.html">Use cases</a>.</p>`,
+<p class="small">Sample names, numbers and ids are made up. No customers, certifications or regulatory compliance are claimed. The spec is at version 0.1, with internal review only. More in <a href="/use-cases.html">Use cases</a>.</p>`,
 };

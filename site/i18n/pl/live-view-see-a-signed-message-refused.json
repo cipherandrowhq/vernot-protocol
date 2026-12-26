@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Live view: zobacz, jak zmieniona wiadomość zostaje odrzucona na Twojej własnej mapie",
   "seoTitle": "Podpisane wiadomości agentów AI sprawdzane na żywo: zmienione i powtórzone są odrzucane",
   "description": "Live view w panelu VERNOT Cloud to mapa Twoich agentów, bramek i potwierdzeń. Uruchom test: podpisana wiadomość przechodzi, a zmieniona kopia i powtórka są odrzucane.",
@@ -13,7 +13,7 @@
     ],
     [
       "Czy test coś kosztuje?",
-      "Każdy test zużywa jedno potwierdzenie z miesięcznego limitu. W piaskownicy (sandbox) potwierdzenia są bezpłatne. Konto może uruchomić 5 testów na godzinę."
+      "Każdy test zużywa jedno potwierdzenie z miesięcznego limitu. Potwierdzenia testowe są bezpłatne: 1,000 miesięcznie, nigdy nie wliczane do planu. Konto może uruchomić 5 testów na godzinę."
     ],
     [
       "Czy mogę sprawdzić wiadomości własnego agenta?",

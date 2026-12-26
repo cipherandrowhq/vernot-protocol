@@ -19,7 +19,7 @@ export default {
     email: "Scrivici via e-mail", legal: "Privacy e termini", vuln: "Segnala una vulnerabilità", status: "Stato del sistema",
     by: "Di", draft: "(bozza)", shortAnswer: "Risposta breve", questions: "Domande",
     moreFrom: "Altro dal", blogName: "blog di VERNOT",
-    tagline: "Quantum-safe, pensato per gli agenti IA.", subline: "Firmato. Verificato. Quantum-safe.", worksWith: "Funziona con A2A, MCP e x402",
+    tagline: "Quantum-safe, pensato per gli agenti IA.", subline: "Firmato. Verificato. Quantum-safe.", worksWith: "Funziona con A2A, MCP e x402 (bozza)",
     closing: "VERNOT è un protocollo nativo per l'IA: campi per i messaggi degli agenti, chiamate firmate agli strumenti MCP, messaggi A2A e richieste x402, controlli delle risposte e ricevute, con firme ML-DSA-44 in ogni passaggio.",
     onThisPage: "In questa pagina", readIn: "Leggi in",
     englishNote: "",

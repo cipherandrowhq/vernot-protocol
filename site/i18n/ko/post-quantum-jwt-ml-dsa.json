@@ -1,5 +1,5 @@
 {
-  "src": "74c20719f788",
+  "src": "7be2ff985011",
   "title": "양자내성 JWT: ML-DSA로 JWS 서명하기(RFC 9964), 그리고 그것으로 부족한 경우",
   "seoTitle": "ML-DSA(RFC 9964)를 쓰는 양자내성 JWT와 JWS: 동작하는 예제",
   "description": "RFC 9964는 JOSE와 COSE에 ML-DSA를 추가합니다. alg ML-DSA-44, -65, -87, AKP 키 유형, 32바이트 시드 개인 키. 테스트를 마친 JavaScript 예제, 크기 비용, 에이전트 메시지에 JWT가 부족한 경우.",
@@ -13,7 +13,7 @@
     ],
     [
       "ML-DSA JWK는 어떻게 생겼나요?",
-      "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. 개인 JWK에는 \"priv\"가 추가되며, RFC 9964는 이것이 확장된 비밀 키가 아니라 32바이트 시드여야 한다고 규정합니다."
+      "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. 개인 JWK에는 \"priv\"가 추가되며, RFC 9964는 이것이 확장된 비밀 키가 아니라 32바이트 시드여야 한다고 규정합니다."
     ],
     [
       "JWS에서 ML-DSA 컨텍스트 문자열을 쓸 수 있나요?",

@@ -8,7 +8,7 @@
 .hm-tag{font-size:clamp(18px,1.9vw,23px);line-height:1.35;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin:22px auto 0}
 .hm-tag+.hm-lede{margin-top:14px}
 .hm-hero .actions{justify-content:center;margin-top:36px}
-.hm-hero .small{margin-top:20px}
+.hm-hero .small{margin-top:20px}.hm-hero .hm-split{margin-top:20px;font-size:17px;line-height:1.45}.hm-hero .hm-split+.small{margin-top:8px}
 .btn.hm-big{min-height:52px;padding:0 28px;font-size:16px}
 .hm-band{padding-block:clamp(72px,10vw,140px)}
 .hm-band h2{font-size:clamp(32px,4.4vw,52px);line-height:1.08;letter-spacing:-.03em;max-width:20ch;margin:0}

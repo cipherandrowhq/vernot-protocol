@@ -15,7 +15,7 @@ input,textarea{caret-color:var(--accent)}
 @media(min-width:901px){.nav#site-nav a:not(.btn){padding:7px 9px;margin:-7px -9px;border-radius:8px}}
 /* Questions and folded rows shade as one row, a little wider than the text. */
 :is(.faq details,.rowf,.pg-fold,.ig-d,.ck-more)>summary{margin-inline:-12px;padding-inline:12px;border-radius:10px}
-.faq summary::after{right:14px}
+.faq summary::after{inset-inline-end:14px}
 
 :is(.nav#site-nav a:not(.btn),.side a,.toc-side a,.pp-toc a,.toc-m a,.pt-split button,.pt-menu a,.search-dlg li a,.search-btn,.lang-pick .read-in a,.help-results a,.blog-jump a,.pg-pills a,.chip,.pill,.say-btn,.code-copy,.crumbs a,.more-link,.fold>summary,.faq summary,.rowf>summary,.pg-fold>summary,.ig-d>summary,.ck-more>summary){transition:background-color var(--t-out) ease,color var(--t-out) ease,border-color var(--t-out) ease,text-decoration-color var(--t-out) ease,transform .14s ease,opacity .18s ease}
 

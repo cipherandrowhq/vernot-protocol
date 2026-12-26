@@ -5,7 +5,7 @@ import { SITE } from "./site.mjs";
 const d = SITE.postDate;
 const CLOUD = SITE.cloud;
 
-const LIMITS = `<p class="small">VERNOT proves which key signed a message, that it was not changed, who it was for and, with a stamp, when VERNOT Cloud first saw it. It does not make an agent's decision correct and does not by itself make you compliant with any rule. It is not yet at 1.0, has had internal reviews only and no outside audit, and has no customers in this sector yet. It signs with ML-DSA-44. Sample names and numbers are made up.</p>`;
+const LIMITS = `<p class="small">VERNOT proves which key signed a message, that it was not changed, who it was for and, with a stamp, when VERNOT Cloud first saw it. It does not make an agent's decision correct and does not by itself make you compliant with any rule. It is not yet at 1.0, has had internal reviews only and no outside audit, and has no customers in this sector yet. To set limits, hold a call for a person's yes or stop an agent, route its calls through your own gateway with VERNOT Cloud agent controls. It signs with ML-DSA-44. Sample names and numbers are made up.</p>`;
 
 const post = (o) => ({ date: d, moreIndustry: true, ...o, body: `${o.body}\n${LIMITS}` });
 
@@ -142,7 +142,7 @@ post({
 <li>The assistant checks the key against the title company's published keys, then checks signature, recipient and freshness.</li>
 <li>Any change to the account or amount fails with <code>bad_signature</code>, and the assistant stops and flags it.</li>
 </ol>
-<p>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it, useful if a dispute turns on which instructions were sent first.</p>
+<p>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it, useful if a dispute turns on which instructions we saw first.</p>
 
 <h2>What it does not do</h2>
 <ul>

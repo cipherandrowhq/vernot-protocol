@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "JWT-uri post-cuantice: semnarea JWS cu ML-DSA (RFC 9964) și când aveți nevoie de mai mult",
  "seoTitle": "JWT și JWS post-cuantic cu ML-DSA (RFC 9964): un exemplu funcțional",
  "description": "RFC 9964 adaugă ML-DSA la JOSE și COSE: alg ML-DSA-44, -65 și -87, un tip de cheie AKP și un seed de 32 de octeți drept cheie privată. Un exemplu JavaScript testat, costul în dimensiune și când un JWT nu este suficient pentru mesajele agenților.",
@@ -13,7 +13,7 @@
   ],
   [
    "Cum arată un JWK ML-DSA?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Un JWK privat adaugă \"priv\", care, conform RFC 9964, trebuie să fie seed-ul de 32 de octeți, nu cheia secretă expandată."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. Un JWK privat adaugă \"priv\", care, conform RFC 9964, trebuie să fie seed-ul de 32 de octeți, nu cheia secretă expandată."
   ],
   [
    "Pot folosi un șir de context ML-DSA într-un JWS?",

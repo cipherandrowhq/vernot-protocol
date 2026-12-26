@@ -1,15 +1,19 @@
 {
-  "src": "ef095001dbd7",
-  "title": "Lencana daftar VERNOT kini memerlukan laman web yang dibuktikan, dan anda boleh meletakkannya di laman anda sendiri",
-  "seoTitle": "Lencana daftar VERNOT: buktikan laman web anda, kemudian benamkan lencana Verified yang hidup",
-  "description": "Cara lencana daftar Cipher & Row berfungsi: terbitkan satu baris di laman web anda untuk membuktikan anda mengawalnya, kemudian salin imej lencana hidup ke laman anda. Ia menjadi kelabu jika semakan mingguan gagal.",
-  "summary": "Penyenaraian dalam daftar Cipher & Row hanya memaparkan lencana Verified selepas pemiliknya membuktikan kawalan ke atas laman web yang disenaraikan. Kemudian imej lencana hidup boleh diletakkan di laman itu.",
-  "tldr": "<p>Sesiapa boleh menyenaraikan organisasi dalam daftar Cipher &amp; Row, jadi nama sahaja tidak membuktikan apa-apa. Lencana Verified kini memerlukan dua lagi perkara selain pelan: anda menerbitkan fail satu baris di <code>/.well-known/vernot-registry.txt</code> pada laman web yang anda senaraikan, dan semakan mingguan, yang mencari fail itu semula, terus lulus. Setelah lencana dipaparkan, papan pemuka memberi anda petikan untuk imej lencana hidup yang dipautkan ke penyenaraian anda. Jika semakan mingguan gagal, imej itu turut menjadi kelabu di laman anda.</p>",
-  "body": "\n<h2>Mengapa bukti</h2>\n<p>Penyenaraian ialah penerangan organisasi itu sendiri. Sebelum perubahan ini, lencana hanya menguji bahawa akaun membayar, kuncinya aktif dan ia telah mengecop baru-baru ini. Ia tidak pernah menguji siapa pemilik nama atau laman web itu. Kini ia menguji.</p>\n<h2>Buktikan laman web anda</h2>\n<ol>\n<li>Dalam papan pemuka, buka <b>Registry listing</b> dan simpan satu laman web.</li>\n<li>Terbitkan baris yang dipaparkan di situ, <code>vernot-registry-verify=&lt;token&gt;</code>, sebagai teks biasa di <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Tekan <b>Check my website</b>. Kami mengambil alamat itu melalui https, tanpa mengikuti ubah hala, dan mencari baris itu.</li>\n</ol>\n<p>Laman web mesti nama domain awam pada port https piawai. API awam memaparkan <code>website_verified</code> bagi setiap penyenaraian, dan lencana hanya dipaparkan untuk laman web yang dibuktikan.</p>\n<h2>Letakkan lencana di laman anda</h2>\n<p>Apabila lencana hidup, halaman penyenaraian memaparkan petikan dalam HTML dan Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Imej dilukis secara hidup daripada keadaan penyenaraian. Ia menyatakan <b>Verified</b> selagi lencana hidup dan <b>Not verified</b> dalam sebarang keadaan lain, contohnya apabila semakan mingguan gagal. Pelayar menyimpannya dalam cache sehingga lima minit.</p>\n<h2>Had</h2>\n<ul>\n<li>Semakan mingguan mengambil fail bukti semula. Jika baris itu hilang, semakan gagal dan lencana menjadi kelabu sehingga semakan kemudian menemuinya. Laman web yang tidak menjawab pada minggu itu mengekalkan keputusan terakhirnya.</li>\n<li>Lencana ialah produk Cipher &amp; Row, bukan tanda protokol VERNOT.</li>\n<li>Tiada sesiapa di luar Cipher &amp; Row telah mengaudit ini.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/badge.html\">halaman lencana</a> dan <a href=\"https://cipherandrow.com/agent-registry.html\">daftar</a>.</p>",
+  "src": "9ac18262c957",
+  "title": "Lencana pendaftaran VERNOT kini percuma: buktikan laman web anda dan ia milik anda",
+  "seoTitle": "Lencana pendaftaran VERNOT percuma: buktikan laman web, kemudian benamkan",
+  "description": "Lencana pendaftaran percuma untuk mana-mana syarikat. Terbitkan satu baris di laman web anda, senaraikan kunci ejen yang aktif, dan letakkan lencana langsung \"Website verified\" di laman anda sendiri.",
+  "summary": "Lencana pendaftaran percuma untuk mana-mana syarikat yang membuktikan laman webnya dan menyenaraikan kunci ejen yang aktif. Kami semak kedua-duanya semula setiap minggu.",
+  "tldr": "<p>Lencana pendaftaran tidak lagi dikenakan bayaran. Syarikat mendapatnya dengan melakukan dua perkara: menerbitkan fail satu baris di laman web yang disenaraikannya, dan menyenaraikan sekurang-kurangnya satu kunci ejen yang aktif. Kami semak kedua-duanya semula setiap minggu, dan seseorang melihat mana-mana nama atau laman web yang menyerupai syarikat lain. Papan pemuka kemudian memberi anda imej langsung untuk laman anda sendiri, dan imej itu menamakan laman web pemiliknya.</p>",
+  "body": "\n<h2>Apa yang berubah</h2>\n<p>Dahulu lencana memerlukan pelan berbayar atau semakan integrasi. Kini ia bergantung pada dua fakta yang boleh kami semak: laman web itu milik anda, dan kunci ejen anda aktif.</p>\n<h2>Buktikan laman web anda</h2>\n<ol>\n<li>Dalam papan pemuka, buka <b>Registry listing</b> dan simpan satu laman web.</li>\n<li>Terbitkan baris yang dipaparkan di situ, <code>vernot-registry-verify=&lt;token&gt;</code>, sebagai teks biasa di <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Tekan <b>Check my website</b>. Kami mengambil alamat itu melalui https, tanpa mengikuti ubah hala, dan mencari baris itu.</li>\n</ol>\n<p>Laman web mesti nama domain awam pada port https piawai. API awam memaparkan <code>website_verified</code> bagi setiap penyenaraian, dan lencana hanya dipaparkan untuk laman web yang dibuktikan.</p>\n<h2>Letakkan lencana di laman anda</h2>\n<p>Apabila lencana hidup, halaman penyenaraian memaparkan petikan dalam HTML dan Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: website verified\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Imej dilukis secara langsung. Semasa lencana aktif, ia menyatakan <b>Website verified</b> dan alamat laman web anda. Dalam keadaan lain, ia menyatakan <b>Not verified</b>. Pelayar menyimpannya dalam cache sehingga lima minit.</p>\n<h2>Had</h2>\n<ul>\n<li>Semakan mingguan mencari baris itu semula. Jika hilang, lencana menjadi kelabu sehingga semakan kemudian menemuinya. Laman web yang tidak menjawab mendapat satu hari lagi.</li>\n<li>Lencana ialah produk Cipher &amp; Row, bukan tanda protokol VERNOT.</li>\n<li>Tiada sesiapa di luar Cipher &amp; Row telah mengaudit ini.</li>\n</ul>\n<p>Lihat <a href=\"https://cipherandrow.com/badge.html\">halaman lencana</a> dan <a href=\"https://cipherandrow.com/agent-registry.html\">daftar</a>.</p>",
   "faq": [
     [
-      "Apakah maksud lencana Verified?",
-      "Organisasi memegang pelan lencana atau lulus semakan integrasi, ia membuktikan ia mengawal laman web pada penyenaraiannya, dan semakan mingguan Cipher & Row terhadap kunci dan cop terbarunya lulus. Ia bukan pensijilan dan bukan audit keselamatan."
+      "Apakah maksud lencana ini?",
+      "Syarikat mengawal laman web pada senarainya, dan setiap kunci ejen yang disenaraikannya aktif. Kami semak kedua-duanya setiap minggu. Ia bukan pensijilan dan bukan audit keselamatan."
+    ],
+    [
+      "Adakah saya perlukan pelan berbayar?",
+      "Tidak. Lencana percuma dalam setiap pelan, termasuk pelan percuma."
     ],
     [
       "Bagaimana saya membuktikan laman web saya?",
@@ -17,11 +21,11 @@
     ],
     [
       "Bolehkah seseorang menyalin lencana saya ke laman lain?",
-      "Mereka boleh menyalin imej, tetapi ia dipautkan ke penyenaraian anda, yang menamakan laman web yang dibuktikan, dan ia menjadi kelabu apabila semakan anda gagal. Pengunjung boleh membandingkan laman yang sedang dilihat dengan hos pada penyenaraian."
+      "Imej itu boleh disalin, tetapi ia menamakan laman web anda dan memaut ke senarai anda, jadi pelawat nampak ia milik pihak lain. Ia menjadi kelabu jika semakan anda gagal."
     ],
     [
-      "Adakah imej lencana memaparkan nama organisasi saya?",
-      "Tidak. Imej ialah teks tetap, Verified atau Not verified, jadi tiada apa daripada penyenaraian boleh disuntik ke dalamnya."
+      "Bagaimana jika nama saya menyerupai syarikat lain?",
+      "Seorang ahli pasukan kami melihatnya dahulu, dan kami menghantar e-mel kepada pemilik akaun. Sementara itu senarai anda kekal terbuka kepada umum, tanpa lencana."
     ]
   ]
 }

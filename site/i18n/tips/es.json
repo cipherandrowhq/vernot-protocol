@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Testigos independientes",
-      "text": "Terceros que también firman los puntos de control de nuestro registro, para que usted no tenga que confiar solo en nosotros. Previsto, aún no disponible.",
-      "src": "6d7146627dce"
+      "text": "Terceros que también firman los puntos de control de nuestro registro, para que usted no tenga que confiar solo en nosotros. Siete firman cada hora.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Punto de control",

@@ -1,15 +1,19 @@
 {
-  "src": "ef095001dbd7",
-  "title": "Le badge du registre VERNOT exige désormais un site web prouvé, et vous pouvez le placer sur votre propre site",
-  "seoTitle": "Badge du registre VERNOT : prouvez votre site web, puis intégrez un badge Verified en direct",
-  "description": "Comment fonctionne le badge du registre Cipher & Row : publiez une ligne sur votre site pour prouver que vous le contrôlez, puis copiez une image de badge en direct dans votre site. Elle devient grise si la vérification hebdomadaire échoue.",
-  "summary": "Une fiche du registre Cipher & Row n'affiche le badge Verified que lorsque son propriétaire a prouvé le contrôle du site web indiqué. Une image de badge en direct peut alors aller sur ce site.",
-  "tldr": "<p>N'importe qui peut inscrire une organisation dans le registre Cipher &amp; Row : un nom seul ne prouve donc rien. Le badge Verified exige maintenant deux choses de plus qu'une offre : vous publiez un fichier d'une ligne à l'adresse <code>/.well-known/vernot-registry.txt</code> du site web que vous indiquez, et la vérification hebdomadaire, qui cherche de nouveau ce fichier, continue de réussir. Dès que le badge s'affiche, le tableau de bord vous donne un extrait pour une image de badge en direct qui renvoie vers votre fiche. Si la vérification hebdomadaire échoue, l'image devient grise sur votre site aussi.</p>",
-  "body": "\n<h2>Pourquoi une preuve</h2>\n<p>Une fiche est la description que l'organisation fait d'elle-même. Avant ce changement, le badge testait seulement que le compte avait payé, que ses clés étaient actives et qu'il avait posé des cachets récemment. Il ne testait jamais qui possède le nom ou le site web. Maintenant, si.</p>\n<h2>Prouvez votre site web</h2>\n<ol>\n<li>Dans le tableau de bord, ouvrez <b>Registry listing</b> et enregistrez un site web.</li>\n<li>Publiez la ligne affichée à cet endroit, <code>vernot-registry-verify=&lt;token&gt;</code>, en texte brut à l'adresse <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Appuyez sur <b>Check my website</b>. Nous récupérons cette adresse en https, sans suivre les redirections, et cherchons la ligne.</li>\n</ol>\n<p>Le site web doit être un nom de domaine public sur le port https standard. L'API publique affiche <code>website_verified</code> pour chaque fiche, et le badge ne s'affiche que pour un site web prouvé.</p>\n<h2>Placez le badge sur votre site</h2>\n<p>Quand le badge est actif, la page de la fiche affiche un extrait en HTML et en Markdown :</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>L'image est dessinée en direct à partir de l'état de la fiche. Elle indique <b>Verified</b> tant que le badge est actif et <b>Not verified</b> dans tout autre état, par exemple quand la vérification hebdomadaire échoue. Un navigateur la garde en cache jusqu'à cinq minutes.</p>\n<h2>Limites</h2>\n<ul>\n<li>La vérification hebdomadaire récupère de nouveau le fichier de preuve. Si la ligne a disparu, la vérification échoue et le badge devient gris jusqu'à ce qu'une vérification ultérieure la retrouve. Un site web qui ne répond pas cette semaine-là garde son dernier résultat.</li>\n<li>Le badge est un produit de Cipher &amp; Row, pas une marque du protocole VERNOT.</li>\n<li>Personne en dehors de Cipher &amp; Row n'a audité cela.</li>\n</ul>\n<p>Voir <a href=\"https://cipherandrow.com/badge.html\">la page du badge</a> et <a href=\"https://cipherandrow.com/agent-registry.html\">le registre</a>.</p>",
+  "src": "9ac18262c957",
+  "title": "Le badge de registre VERNOT est désormais gratuit : prouvez votre site web et il est à vous",
+  "seoTitle": "Badge de registre VERNOT gratuit : prouvez votre site, intégrez-le",
+  "description": "Le badge de registre est gratuit pour toute entreprise. Publiez une ligne sur votre site web, listez une clé d'agent active et placez un badge « Website verified » en direct sur votre propre site.",
+  "summary": "Le badge de registre est gratuit pour toute entreprise qui prouve son site web et liste une clé d'agent active. Nous revérifions les deux chaque semaine.",
+  "tldr": "<p>Le badge de registre ne coûte plus rien. Une entreprise l'obtient en faisant deux choses : elle publie un fichier d'une ligne sur le site web qu'elle liste, et elle liste au moins une clé d'agent active. Nous revérifions les deux chaque semaine, et une personne regarde tout nom ou site web qui ressemble à celui d'une autre entreprise. Le tableau de bord vous donne ensuite une image en direct pour votre propre site, et l'image nomme le site web auquel elle appartient.</p>",
+  "body": "\n<h2>Ce qui a changé</h2>\n<p>Le badge exigeait auparavant une offre payante ou une revue d'intégration. Il repose maintenant sur deux faits que nous pouvons vérifier : le site web est le vôtre, et vos clés d'agent sont actives.</p>\n<h2>Prouvez votre site web</h2>\n<ol>\n<li>Dans le tableau de bord, ouvrez <b>Registry listing</b> et enregistrez un site web.</li>\n<li>Publiez la ligne affichée à cet endroit, <code>vernot-registry-verify=&lt;token&gt;</code>, en texte brut à l'adresse <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Appuyez sur <b>Check my website</b>. Nous récupérons cette adresse en https, sans suivre les redirections, et cherchons la ligne.</li>\n</ol>\n<p>Le site web doit être un nom de domaine public sur le port https standard. L'API publique affiche <code>website_verified</code> pour chaque fiche, et le badge ne s'affiche que pour un site web prouvé.</p>\n<h2>Placez le badge sur votre site</h2>\n<p>Quand le badge est actif, la page de la fiche affiche un extrait en HTML et en Markdown :</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: website verified\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>L'image est dessinée en direct. Tant que le badge est actif, elle affiche <b>Website verified</b> et l'adresse de votre site web. Dans tout autre état, elle affiche <b>Not verified</b>. Un navigateur la garde en cache jusqu'à cinq minutes.</p>\n<h2>Limites</h2>\n<ul>\n<li>La vérification hebdomadaire cherche de nouveau la ligne. Si elle a disparu, le badge devient gris jusqu'à ce qu'une vérification ultérieure la trouve. Un site web qui ne répond pas dispose d'un jour de plus.</li>\n<li>Le badge est un produit de Cipher &amp; Row, pas une marque du protocole VERNOT.</li>\n<li>Personne en dehors de Cipher &amp; Row n'a audité cela.</li>\n</ul>\n<p>Voir <a href=\"https://cipherandrow.com/badge.html\">la page du badge</a> et <a href=\"https://cipherandrow.com/agent-registry.html\">le registre</a>.</p>",
   "faq": [
     [
-      "Que signifie le badge Verified ?",
-      "L'organisation détient l'offre du badge ou a passé une revue d'intégration, elle a prouvé qu'elle contrôle le site web de sa fiche, et la vérification hebdomadaire de Cipher & Row sur ses clés et ses cachets récents réussit. Ce n'est ni une certification ni un audit de sécurité."
+      "Que signifie le badge ?",
+      "L'entreprise contrôle le site web de sa fiche, et chaque clé d'agent qu'elle liste est active. Nous vérifions les deux chaque semaine. Ce n'est ni une certification ni un audit de sécurité."
+    ],
+    [
+      "Me faut-il une offre payante ?",
+      "Non. Le badge est gratuit avec toutes les offres, y compris l'offre gratuite."
     ],
     [
       "Comment prouver mon site web ?",
@@ -17,11 +21,11 @@
     ],
     [
       "Quelqu'un peut-il copier mon badge sur un autre site ?",
-      "Il peut copier l'image, mais elle renvoie vers votre fiche, qui nomme le site web prouvé, et elle devient grise dès que votre vérification échoue. Un visiteur peut comparer le site où il se trouve avec l'hôte indiqué sur la fiche."
+      "On peut copier l'image, mais elle nomme votre site web et renvoie à votre fiche : un visiteur voit donc qu'elle appartient à quelqu'un d'autre. Elle devient grise si votre vérification échoue."
     ],
     [
-      "L'image du badge affiche-t-elle le nom de mon organisation ?",
-      "Non. L'image est un texte fixe, Verified ou Not verified : rien d'une fiche ne peut y être injecté."
+      "Et si mon nom ressemble à celui d'une autre entreprise ?",
+      "Une personne de notre équipe regarde d'abord, et nous écrivons au propriétaire du compte. Votre fiche est publique entre-temps, sans le badge."
     ]
   ]
 }

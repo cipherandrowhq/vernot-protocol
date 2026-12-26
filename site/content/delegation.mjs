@@ -83,7 +83,7 @@ if (!r.ok) refuse(r.reason);             // e.g. delegation_caveat
 <p>Grant status comes from VERNOT Cloud (<code>registryGrantStatus</code>) or from a list you serve yourself (<code>staticGrantStatus</code>); a receiver that cannot reach either does not learn about a revocation until the grant ends.</p>
 
 <h2>Limits on use</h2>
-<p>Two more caveats (spec 12.8.2): <code>once</code>, and <code>budget</code> for a spending limit. A receiver counts them against a ledger it keeps, reserved last and atomically, so a refused call spends nothing, and a sub-agent spends from its parent grant's budget. An used-up grant is refused with ${c("delegation_exhausted")}. The count is only as shared as the receiver's ledger: use the gateway's shared ledger if more than one process receives.</p>
+<p>Two more caveats (spec 12.8.2): <code>once</code>, and <code>budget</code> for a spending limit. A receiver counts them against a ledger it keeps, reserved last and atomically, so a refused call spends nothing, and a sub-agent spends from its parent grant's budget. A used-up grant is refused with ${c("delegation_exhausted")}. The count is only as shared as the receiver's ledger: use the gateway's shared ledger if more than one process receives.</p>
 
 <h2>Signed acceptance</h2>
 <p>The receiving company can sign an ordinary message that binds the SHA-256 of the exact wire it accepted or rejected (spec 12.12): <code>acceptanceMessage</code> and <code>checkAcceptance</code>, or <code>acceptance_message</code> and <code>check_acceptance</code> in Python. A mismatch is refused with ${c("acceptance_mismatch")} or ${c("acceptance_invalid")}.</p>

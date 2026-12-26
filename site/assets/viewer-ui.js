@@ -80,7 +80,7 @@
     const box = el("div", `vw-approval vw-${a.decision === "approved" ? "yes" : "no"}`);
     const dl = el("dl", "ck-dl");
     row(dl, "Decision", a.decision === "approved" ? "Approved" : "Said no");
-    row(dl, "Person", a.principal ? a.principal.replace(/^mailto:/, "") : "Not named");
+    row(dl, a.ownKey ? "Person named" : "Person", a.principal ? a.principal.replace(/^mailto:/, "") : "Not named");
     row(dl, "Confirmed with", a.method ? sentence(a.method) : "");
     row(dl, "Signed by key", name(a.approver));
     row(dl, "For", sentence(a.action.replace(/^mcp:tool:/, "tool ")));
@@ -116,7 +116,7 @@
       if (first) row(sl, "From", localTime(first.at));
       if (lastStep) row(sl, "To", localTime(lastStep.at));
       const aps = r.steps.filter(x => x.approval);
-      row(sl, "Approvals", aps.length ? aps.map(x => `${x.approval.decision === "approved" ? "Yes" : "No"} from ${x.approval.principal ? x.approval.principal.replace(/^mailto:/, "") : name(x.approval.approver)}`).join(", ") : "None recorded");
+      row(sl, "Approvals", aps.length ? aps.map(x => `${x.approval.decision === "approved" ? "Yes" : "No"}${x.approval.ownKey ? ", under the agent's own key" : ` from ${x.approval.principal ? x.approval.principal.replace(/^mailto:/, "") : name(x.approval.approver)}`}${x.approval.late ? ", after the action ran" : ""}`).join("; ") : "None recorded");
       row(sl, "Model", r.models.length ? r.models.map(modelLine).join("; ") : "Not signed");
       row(sl, "Complete", r.sealed ? "Yes, closed with a signed final step" : "Not confirmed");
       s.append(sl);
@@ -329,7 +329,13 @@
   // receipts.html#v1.<data> opens a shared trail; #m=<base64url> opens one message, like the checker.
   (async () => {
     const h = location.hash.slice(1);
-    if (!h) return;
+    if (!h) {
+      // A file the Verify page handed over. Read once, so a reload starts empty.
+      let t = null;
+      try { t = sessionStorage.getItem("vernot-open"); sessionStorage.removeItem("vernot-open"); } catch { /* no storage: open empty */ }
+      if (t) { input.value = t; run(undefined, { focus: false, source: "verify" }); }
+      return;
+    }
     if (h.startsWith("v1.")) {
       try { input.value = await C.readFragment(h); } catch (e) { showError(e.message); return; }
       run(undefined, { focus: false, source: "link" });

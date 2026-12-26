@@ -19,7 +19,7 @@ export default {
     email: "E-Mail an uns", legal: "Datenschutz und Bedingungen", vuln: "Schwachstelle melden", status: "Systemstatus",
     by: "Von", draft: "(Entwurf)", shortAnswer: "Kurze Antwort", questions: "Fragen",
     moreFrom: "Mehr im", blogName: "VERNOT-Blog",
-    tagline: "Quantensicher, gebaut für KI-Agenten.", subline: "Signiert. Geprüft. Quantensicher.", worksWith: "Funktioniert mit A2A, MCP und x402",
+    tagline: "Quantensicher, gebaut für KI-Agenten.", subline: "Signiert. Geprüft. Quantensicher.", worksWith: "Funktioniert mit A2A, MCP und x402 (Entwurf)",
     closing: "VERNOT ist ein KI-natives Protokoll: Felder für Agentennachrichten, signierte MCP-Tool-Aufrufe, A2A-Nachrichten und x402-Anfragen, Antwortprüfungen und Belege, durchgehend mit ML-DSA-44-Signaturen.",
     onThisPage: "Auf dieser Seite", readIn: "Lesen auf",
     indexTitle: "VERNOT-Blog: Post-Quanten-Sicherheit für KI-Agenten",

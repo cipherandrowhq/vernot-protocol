@@ -54,7 +54,7 @@ export const fieldSystems = {
 <tr><td>The evidence log</td><td>5,834 records (5,824 telemetry messages), 23 signed checkpoints. Verified complete. The MCAP file holds exactly the signed messages.</td></tr>
 <tr><td>Tampering</td><td>One changed byte in the MCAP file, a removed record, a cut log, an old log passed off as a new run and a log signed by another key were each caught.</td></tr>
 </tbody></table></div>
-<p>20 of 20 checks passed on two runs. The harness is <code>kit/vernot-evidence-sitl</code>: run it yourself. It is a simulation, so it shows the pattern working end to end, not how it behaves on a particular airframe or flight computer.</p>
+<p>20 of 20 checks passed on two runs. The test harness is not published yet. This is a simulation, so it shows the pattern working end to end, not how it behaves on a particular airframe or flight computer.</p>
 
 <h2>What it costs on the vehicle</h2>
 <p>Measured by <code>kit/vernot-evidence/bench/bench.py</code> in a simulation of one vehicle for 10 seconds (six cameras at 30 Hz with 100 KB frames, a lidar at 10 Hz with 300 KB sweeps, an IMU at 200 Hz, a CAN bus at 100 Hz, a decision at 10 Hz), on one cloud core. Not measured on a real vehicle computer; measure on yours.</p>

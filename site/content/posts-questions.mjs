@@ -251,13 +251,13 @@ RuntimeError: outcome unknown: ask the provider before trying again | payments m
   slug: "hash-chained-audit-log-python",
   title: "A hash chained audit log in 20 lines of Python, and what it misses",
   seoTitle: "Hash chained audit log in Python: code, and the attacks it misses",
-  description: "Build a tamper-evident log by linking each row to the one before with SHA-256. Then attack it: edit a row, rebuild the chain, cut off the end. See which attacks it catches and what to add for the rest.",
+  description: "Build a tamper evident log by linking each row to the one before with SHA-256. Then attack it: edit a row, rebuild the chain, cut off the end. See which attacks it catches and what to add for the rest.",
   summary: "Linking each row to the last one catches a careless edit. It does not catch someone who rebuilds the chain. We show both, and the smallest fix.",
   date: d,
   tldr: `<p>A hash chain stores, in each log row, the hash of the row before it. Change an old row and every later link breaks, so the edit shows. But anyone who can write to the log can also recompute every hash, and a rebuilt chain passes its own check. So does a log with the last rows cut off. The smallest fix is to keep a copy of the latest hash somewhere the log's owner cannot change. Signing each row adds who wrote it.</p>`,
   faq: [
     ["What is a hash chained log?", "A log where each entry includes the hash of the entry before it, so changing an old entry breaks the links after it."],
-    ["Does a hash chain make a log tamper-proof?", "No. It makes some tampering visible. Someone with write access can change a row and recompute the chain. It can be tamper-evident only when a hash is also kept outside their reach."],
+    ["Does a hash chain make a log tamper proof?", "No. It makes some tampering visible. Someone with write access can change a row and recompute the chain. It can be tamper evident only when a hash is also kept outside their reach."],
     ["Do I need a blockchain for this?", "No. You need one more place that keeps the latest hash and that the log's owner cannot rewrite. A partner, a timestamp service or a separate account can do it."],
     ["What is the difference between a hash chain and a Merkle tree?", "To check a chain you read all of it. A Merkle tree can show that one entry is in a large log with a short proof, which is why public logs use one."],
   ],
@@ -290,7 +290,7 @@ last row cut off, bad row: None`)}
 
 <h2>Sign the rows as well</h2>
 <p>A hash says nothing about who wrote the row. If each agent signs its own rows, whoever runs the log cannot make up a row for that agent without its key. They can still drop one, which is why you want both the signature and the chain.</p>
-<p>The open VERNOT SDK's <code>Trail</code> does both. There is a short example in <a href="/blog/how-to-prove-what-an-ai-agent-did.html">how to prove what an AI agent did</a>. <a href="${SITE.cloud}/">VERNOT Cloud</a> keeps the outside copy: it stamps each signed record, puts the receipt in an append only log, and anchors that log to outside timestamp services every hour. We hold the log's keys, and no outside witness cosigns it yet.</p>
+<p>The open VERNOT SDK's <code>Trail</code> does both. There is a short example in <a href="/blog/how-to-prove-what-an-ai-agent-did.html">how to prove what an AI agent did</a>. <a href="${SITE.cloud}/">VERNOT Cloud</a> keeps the outside copy: it stamps each signed record, puts the receipt in an append only log, and anchors that log to outside timestamp services every hour. We hold the log's keys, and seven outside witnesses cosign it every hour, on a network that is still in staging.</p>
 
 <h2>Before you use the sample</h2>
 <p>It is for learning. Two programs writing at once would fork the chain, so put a lock or a single writer in front of it. And <code>json.dumps</code> is only stable inside Python; if another language will check the log, read <a href="/blog/json-canonicalization-signature-fails.html">why the same JSON fails its signature</a>.</p>`,

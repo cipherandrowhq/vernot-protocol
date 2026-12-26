@@ -114,7 +114,7 @@ had an outside audit and is not a FIPS 140-3 validated module. See
 
 ## Why not JWS, COSE or Sigstore?
 
-JWS and COSE are general signing formats, and both have drafts for ML-DSA, so
+JWS and COSE are general signing formats, and RFC 9964 adds ML-DSA to both, so
 you could build agent messaging on them. You would then have to choose the
 message model, the algorithms, how the recipient is bound and how replays are
 refused, and the other side would have to choose the same way.
@@ -350,8 +350,10 @@ systems. Start with the [examples](#try-it-in-a-minute) or the
 [quickstart](https://vernot.dev/quickstart.html).
 
 - It has had internal review only, no independent audit yet.
-- The post-quantum code comes from `@noble/post-quantum`, which has not had
-  an independent audit. None of the crypto is a FIPS 140-3 validated module.
+- In TypeScript the post-quantum code comes from `@noble/post-quantum`, which
+  has not had an independent audit. In Python it comes from
+  `pyca/cryptography`, plus `slh-dsa` for the optional SLH-DSA extra.
+  None of the crypto is a FIPS 140-3 validated module.
 - ML-DSA-44 is NIST security category 2. It is not CNSA 2.0.
 
 Until it reaches 1.0, do not make it the only thing between you and a loss you

@@ -23,9 +23,14 @@ import {
 /** Same member name as MCP (spec 6.4). */
 export const A2A_META_KEY = MCP_META_KEY;
 /** Key discovery extension (spec 12.5). */
-export const VERNOT_KEYS_EXT = "urn:vernot:ext:keys:v1";
-/** Signed-message extension. Proposed name: not yet reserved by the spec. */
-export const VERNOT_SIGN_EXT = "urn:vernot:ext:sign:v1";
+export const VERNOT_KEYS_EXT = "https://vernot.dev/ext/keys/v1";
+/** Signed-message extension (spec 6.5). */
+export const VERNOT_SIGN_EXT = "https://vernot.dev/ext/sign/v1";
+/** Names used up to 0.7. Readers accept them for good; the card and the header still list them for older peers. */
+export const LEGACY_KEYS_EXT = "urn:vernot:ext:keys:v1";
+export const LEGACY_SIGN_EXT = "urn:vernot:ext:sign:v1";
+/** The A2A-Extensions header value a signing client sends. */
+export const SIGN_EXT_HEADER = `${VERNOT_SIGN_EXT}, ${LEGACY_SIGN_EXT}`;
 
 /** Plain parts sent beside a BQE message, whose real parts travel encrypted. Proposed. */
 export const BQE_PLACEHOLDER_PARTS: A2APart[] = [{ data: { vernot: "encrypted" }, mediaType: "application/json" }];
@@ -326,7 +331,7 @@ export function parseExtensionsHeader(value: string | null | undefined): string[
 
 /** True when the client asked for signed messages. */
 export function wantsVernotSigning(headerValue: string | null | undefined): boolean {
-  return parseExtensionsHeader(headerValue).includes(VERNOT_SIGN_EXT);
+  return parseExtensionsHeader(headerValue).some((u) => u === VERNOT_SIGN_EXT || u === LEGACY_SIGN_EXT);
 }
 
 // ─── Agent Card key discovery (spec 12.5) ───────────────────────────────────
@@ -352,6 +357,7 @@ export function vernotAgentExtensions(doc: KeyDocument, opts: { requireSigned?: 
   return [
     { uri: VERNOT_KEYS_EXT, description: "VERNOT public keys. Confirm them with a registry before trusting them.", required: false, params: doc as unknown as Record<string, unknown> },
     { uri: VERNOT_SIGN_EXT, description: "Messages and artifacts signed with VERNOT, envelope in metadata[\"vernot/envelope\"].", required: opts.requireSigned === true },
+    { uri: LEGACY_KEYS_EXT, description: `Older name of ${VERNOT_KEYS_EXT}.`, required: false, params: doc as unknown as Record<string, unknown> },
   ];
 }
 
@@ -371,7 +377,8 @@ async function sha256Hex(b: Uint8Array): Promise<string> {
  * pass each key_id to your KeyResolver before relying on it.
  */
 export async function readAgentCardKeys(card: A2AAgentCard): Promise<ClaimedKey[]> {
-  const ext = card.capabilities?.extensions?.find((e) => e?.uri === VERNOT_KEYS_EXT);
+  const exts = card.capabilities?.extensions;
+  const ext = exts?.find((e) => e?.uri === VERNOT_KEYS_EXT) ?? exts?.find((e) => e?.uri === LEGACY_KEYS_EXT);
   const doc = ext?.params as Partial<KeyDocument> | undefined;
   if (!doc || doc.vernot !== 1 || typeof doc.agent_id !== "string" || !Array.isArray(doc.keys)) return [];
   const out: ClaimedKey[] = [];

@@ -1,15 +1,19 @@
 {
-  "src": "ef095001dbd7",
-  "title": "Huy hiệu registry VERNOT giờ cần một website đã được chứng minh, và bạn có thể đặt nó trên site của mình",
-  "seoTitle": "Huy hiệu registry VERNOT: chứng minh website của bạn, rồi nhúng huy hiệu Verified trực tiếp",
-  "description": "Huy hiệu registry của Cipher & Row hoạt động thế nào: đăng một dòng trên website để chứng minh bạn kiểm soát nó, rồi sao chép một ảnh huy hiệu trực tiếp vào site của bạn. Nó chuyển xám nếu kiểm tra hằng tuần thất bại.",
-  "summary": "Một mục trong registry Cipher & Row chỉ hiển thị huy hiệu Verified sau khi chủ sở hữu chứng minh kiểm soát website đã liệt kê. Khi đó một ảnh huy hiệu trực tiếp có thể đặt trên site đó.",
-  "tldr": "<p>Ai cũng có thể đăng một tổ chức vào registry Cipher &amp; Row, nên chỉ một cái tên thì chẳng chứng minh gì. Huy hiệu Verified giờ cần thêm hai thứ ngoài một gói: bạn đăng một tệp một dòng tại <code>/.well-known/vernot-registry.txt</code> trên website bạn liệt kê, và lần kiểm tra hằng tuần, vốn tìm lại tệp đó, tiếp tục đạt. Khi huy hiệu hiển thị, bảng điều khiển cho bạn một đoạn mã cho ảnh huy hiệu trực tiếp liên kết tới mục của bạn. Nếu kiểm tra hằng tuần thất bại, ảnh cũng chuyển xám trên site của bạn.</p>",
-  "body": "\n<h2>Vì sao cần chứng minh</h2>\n<p>Một mục là mô tả của chính tổ chức. Trước thay đổi này, huy hiệu chỉ kiểm tra rằng tài khoản đã trả tiền, khóa của nó còn hoạt động và gần đây nó đã stamp. Nó không bao giờ kiểm tra ai sở hữu cái tên hay website. Giờ thì có.</p>\n<h2>Chứng minh website của bạn</h2>\n<ol>\n<li>Trong bảng điều khiển, mở <b>Registry listing</b> và lưu một website.</li>\n<li>Đăng dòng hiển thị ở đó, <code>vernot-registry-verify=&lt;token&gt;</code>, dưới dạng văn bản thuần tại <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Nhấn <b>Check my website</b>. Chúng tôi lấy địa chỉ đó qua https, không theo chuyển hướng, và tìm dòng đó.</li>\n</ol>\n<p>Website phải là một tên miền công khai trên cổng https tiêu chuẩn. API công khai hiển thị <code>website_verified</code> cho mọi mục, và huy hiệu chỉ hiển thị cho một website đã được chứng minh.</p>\n<h2>Đặt huy hiệu trên site của bạn</h2>\n<p>Khi huy hiệu bật, trang mục hiển thị một đoạn mã bằng HTML và Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Ảnh được vẽ trực tiếp từ trạng thái của mục. Nó ghi <b>Verified</b> khi huy hiệu bật và <b>Not verified</b> ở mọi trạng thái khác, ví dụ khi kiểm tra hằng tuần thất bại. Trình duyệt cache nó tối đa năm phút.</p>\n<h2>Giới hạn</h2>\n<ul>\n<li>Kiểm tra hằng tuần lấy lại tệp chứng minh. Nếu dòng đó biến mất, kiểm tra thất bại và huy hiệu chuyển xám cho đến khi một lần kiểm tra sau tìm thấy nó. Một website không phản hồi trong tuần đó giữ kết quả gần nhất.</li>\n<li>Huy hiệu là sản phẩm của Cipher &amp; Row, không phải dấu của giao thức VERNOT.</li>\n<li>Không ai ngoài Cipher &amp; Row đã kiểm toán điều này.</li>\n</ul>\n<p>Xem <a href=\"https://cipherandrow.com/badge.html\">trang huy hiệu</a> và <a href=\"https://cipherandrow.com/agent-registry.html\">registry</a>.</p>",
+  "src": "9ac18262c957",
+  "title": "Huy hiệu sổ đăng ký VERNOT nay miễn phí: chứng minh trang web và huy hiệu là của bạn",
+  "seoTitle": "Huy hiệu sổ đăng ký VERNOT miễn phí: chứng minh trang web rồi nhúng",
+  "description": "Huy hiệu sổ đăng ký miễn phí cho mọi công ty. Công bố một dòng trên trang web của bạn, liệt kê một khóa agent đang hoạt động và đặt huy hiệu trực tiếp \"Website verified\" trên chính trang của bạn.",
+  "summary": "Huy hiệu sổ đăng ký miễn phí cho mọi công ty chứng minh được trang web của mình và liệt kê một khóa agent đang hoạt động. Chúng tôi kiểm tra lại cả hai hằng tuần.",
+  "tldr": "<p>Huy hiệu sổ đăng ký không còn mất phí. Một công ty nhận huy hiệu bằng hai việc: công bố một tệp một dòng trên trang web mình đăng ký, và liệt kê ít nhất một khóa agent đang hoạt động. Chúng tôi kiểm tra lại cả hai hằng tuần, và một người sẽ xem mọi tên hoặc trang web giống của công ty khác. Sau đó bảng điều khiển đưa cho bạn một hình trực tiếp cho trang của mình, và hình đó nêu tên trang web mà nó thuộc về.</p>",
+  "body": "\n<h2>Điều gì đã thay đổi</h2>\n<p>Trước đây huy hiệu cần gói trả phí hoặc một lượt đánh giá tích hợp. Giờ nó dựa trên hai điều chúng tôi có thể kiểm tra: trang web là của bạn, và các khóa agent của bạn đang hoạt động.</p>\n<h2>Chứng minh website của bạn</h2>\n<ol>\n<li>Trong bảng điều khiển, mở <b>Registry listing</b> và lưu một website.</li>\n<li>Đăng dòng hiển thị ở đó, <code>vernot-registry-verify=&lt;token&gt;</code>, dưới dạng văn bản thuần tại <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Nhấn <b>Check my website</b>. Chúng tôi lấy địa chỉ đó qua https, không theo chuyển hướng, và tìm dòng đó.</li>\n</ol>\n<p>Website phải là một tên miền công khai trên cổng https tiêu chuẩn. API công khai hiển thị <code>website_verified</code> cho mọi mục, và huy hiệu chỉ hiển thị cho một website đã được chứng minh.</p>\n<h2>Đặt huy hiệu trên site của bạn</h2>\n<p>Khi huy hiệu bật, trang mục hiển thị một đoạn mã bằng HTML và Markdown:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: website verified\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Hình được vẽ trực tiếp. Khi huy hiệu đang bật, hình ghi <b>Website verified</b> và địa chỉ trang web của bạn. Ở mọi trạng thái khác, hình ghi <b>Not verified</b>. Trình duyệt lưu đệm hình tối đa năm phút.</p>\n<h2>Giới hạn</h2>\n<ul>\n<li>Lần kiểm tra hằng tuần tìm lại dòng đó. Nếu dòng không còn, huy hiệu chuyển sang màu xám cho tới khi một lần kiểm tra sau tìm thấy. Trang web không phản hồi được thêm một ngày.</li>\n<li>Huy hiệu là sản phẩm của Cipher &amp; Row, không phải dấu của giao thức VERNOT.</li>\n<li>Không ai ngoài Cipher &amp; Row đã kiểm toán điều này.</li>\n</ul>\n<p>Xem <a href=\"https://cipherandrow.com/badge.html\">trang huy hiệu</a> và <a href=\"https://cipherandrow.com/agent-registry.html\">registry</a>.</p>",
   "faq": [
     [
-      "Huy hiệu Verified nghĩa là gì?",
-      "Tổ chức có gói huy hiệu hoặc đã qua đánh giá tích hợp, đã chứng minh kiểm soát website trong mục của mình, và kiểm tra hằng tuần của Cipher & Row đối với khóa và các stamp gần đây đạt. Nó không phải chứng nhận và không phải kiểm toán bảo mật."
+      "Huy hiệu có nghĩa là gì?",
+      "Công ty kiểm soát trang web trong mục đăng ký của mình, và mọi khóa agent công ty liệt kê đều đang hoạt động. Chúng tôi kiểm tra cả hai hằng tuần. Đây không phải chứng nhận và không phải kiểm toán bảo mật."
+    ],
+    [
+      "Tôi có cần gói trả phí không?",
+      "Không. Huy hiệu miễn phí ở mọi gói, kể cả gói miễn phí."
     ],
     [
       "Làm sao chứng minh website của tôi?",
@@ -17,11 +21,11 @@
     ],
     [
       "Có ai sao chép huy hiệu của tôi sang site khác được không?",
-      "Họ có thể sao chép ảnh, nhưng nó liên kết tới mục của bạn, nơi nêu website đã được chứng minh, và nó chuyển xám bất cứ khi nào kiểm tra của bạn thất bại. Khách truy cập có thể so site họ đang xem với host trong mục."
+      "Họ có thể sao chép hình, nhưng hình nêu tên trang web của bạn và liên kết tới mục đăng ký của bạn, nên khách truy cập thấy nó thuộc về người khác. Nó chuyển sang màu xám nếu lần kiểm tra của bạn thất bại."
     ],
     [
-      "Ảnh huy hiệu có hiển thị tên tổ chức của tôi không?",
-      "Không. Ảnh là văn bản cố định, Verified hoặc Not verified, nên không gì từ một mục có thể bị chèn vào."
+      "Nếu tên của tôi giống tên một công ty khác thì sao?",
+      "Một người trong đội ngũ chúng tôi xem trước, và chúng tôi gửi email cho chủ tài khoản. Trong lúc đó mục đăng ký của bạn vẫn công khai, chỉ chưa có huy hiệu."
     ]
   ]
 }

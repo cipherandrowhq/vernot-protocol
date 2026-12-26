@@ -19,7 +19,7 @@ export default {
     email: "이메일 문의", legal: "개인정보 처리방침 및 약관", vuln: "취약점 신고", status: "시스템 상태",
     by: "작성자", draft: "(초안)", shortAnswer: "짧은 답변", questions: "질문",
     moreFrom: "더 보기:", blogName: "VERNOT 블로그",
-    tagline: "양자 내성, AI 에이전트를 위해 만들었습니다.", subline: "서명. 검증. 양자 내성.", worksWith: "A2A, MCP, x402와 함께 사용",
+    tagline: "양자 내성, AI 에이전트를 위해 만들었습니다.", subline: "서명. 검증. 양자 내성.", worksWith: "A2A, MCP, x402 (초안)와 함께 사용",
     closing: "VERNOT은 AI 네이티브 프로토콜입니다. 에이전트 메시지 필드, 서명된 MCP 도구 호출, A2A 메시지와 x402 요청, 응답 검증과 영수증을 모두 ML-DSA-44 서명으로 처리합니다.",
     onThisPage: "이 페이지의 내용", readIn: "다른 언어로 읽기",
     indexTitle: "VERNOT 블로그: AI 에이전트를 위한 포스트 퀀텀 보안",

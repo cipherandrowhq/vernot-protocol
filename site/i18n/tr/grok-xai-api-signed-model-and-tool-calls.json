@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "xAI API'sinde Grok için imzalı makbuzlar: model çağrıları, araç çağrıları ve Grok Voice",
   "seoTitle": "Grok / xAI API ajanları: model ve araç çağrıları için kurcalamaya karşı belirgin imzalı makbuzlar | VERNOT",
   "description": "OpenAI uyumlu istemciyi sarın; her Grok isteği, yanıtı ve araç çağrısı çevrimdışı doğrulanabilir, hash zincirli bir kayda imzalanır. npx create-vernot-app --grok",

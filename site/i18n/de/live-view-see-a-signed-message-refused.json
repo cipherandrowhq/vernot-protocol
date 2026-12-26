@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Live view: eine geänderte Nachricht auf Ihrer eigenen Karte abgelehnt sehen",
   "seoTitle": "Signierte KI-Agentennachrichten live geprüft: geänderte und wiederholte werden abgelehnt",
   "description": "Live view im VERNOT-Cloud-Dashboard ist eine Karte Ihrer Agenten, Gateways und Quittungen. Ein Test zeigt: Eine signierte Nachricht geht durch, eine geänderte Kopie und eine Wiederholung werden abgelehnt.",
@@ -13,7 +13,7 @@
     ],
     [
       "Kostet ein Test etwas?",
-      "Jeder Test verbraucht eine Quittung aus Ihrem Monatskontingent. In einer Sandbox sind Quittungen kostenlos. Ein Konto kann 5 Tests pro Stunde ausführen."
+      "Jeder Test verbraucht eine Quittung aus Ihrem Monatskontingent. Testquittungen sind kostenlos: 1,000 im Monat, nie auf Ihren Tarif angerechnet. Ein Konto kann 5 Tests pro Stunde ausführen."
     ],
     [
       "Kann ich die Nachrichten meines eigenen Agenten prüfen?",

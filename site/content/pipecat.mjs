@@ -1,7 +1,7 @@
 // "Sign what your Pipecat voice agent does and says": vernot.pipecat in kit/vernot-py (draft PR 823, 0.6.0). Built only
 // with PIPECAT_PAGE=1 until the package is published. Claims follow kit/vernot-py/vernot/pipecat.py and its tests
 // (tests/test_pipecat.py, tests/test_pipecat_pipeline.py). Tested on pipecat-ai 1.19 in a real PipelineTask with a
-// scripted model and a stand-in TTS; not run on a live call or with a live speech provider.
+// scripted model and a stand-in TTS; live run with an OpenAI model and Deepgram speech in Dec 2026 (kit/live-tests); not run on a phone call.
 // Wording: "tamper-evident". Never certified, notarized or first. Not an official Pipecat or Daily plugin.
 import { SITE } from "./site.mjs";
 
@@ -33,7 +33,7 @@ const ROWS = [
   ["Kept out of the record", "Arguments and results are signed as salted digests, not values. The shareable copy has no values and no salts and still verifies"],
   ["Stamped (optional)", "With a stamper, VERNOT Cloud stamps each record blind: a key id, a digest and a signature"],
   ["Spoken turns (optional)", "With <code>stamp_scope=\"conversation\"</code>, each finished caller and agent turn is hashed into one stamped bundle when the call closes. Hashes and names only, never the words"],
-  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where the gateway plugs in. Audio is not signed"],
+  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where you add your own check, such as a call to the gateway. Audio is not signed"],
 ];
 const table = list => `<div class="scroll"><table>
 <thead><tr><th>Where</th><th>What</th></tr></thead>
@@ -61,7 +61,7 @@ export const pipecatPage = {
   body: `
 <h1>Sign what your Pipecat voice agent does and says</h1>
 <p class="lede">A Pipecat voice agent can look up an account, move a booking or issue a refund while the caller is still talking. The recording shows what was said. It does not show which functions ran with which arguments, and a log your own server wrote is something you could have changed.</p>
-<p class="small">Python package, <code>vernot.pipecat</code> (install <code>vernot[pipecat]</code>), on PyPI since 0.6.0. Tested in a running Pipecat pipeline with a scripted model and a stand-in speech service. Not yet run on a live call.</p>
+<p class="small">Python package, <code>vernot.pipecat</code> (install <code>vernot[pipecat]</code>), on PyPI since 0.6.0. Tested in a running Pipecat pipeline with a scripted model and a stand-in speech service. In December 2026 it also passed with a live OpenAI model and Deepgram speech. Not yet run on a phone call.</p>
 <h2 id="how">One line per tool</h2>
 ${pre(CODE)}
 <p><code>vp.register(llm, {...})</code> takes the place of <code>llm.register_function</code>. For each call, the wrapper signs the function name and arguments with the agent's post-quantum key (ML-DSA-44), runs your handler, and signs what your handler gives to <code>params.result_callback</code> before it reaches the model. Already holding a handler? <code>vp.wrap(name, handler)</code> returns one with the signature Pipecat expects.</p>

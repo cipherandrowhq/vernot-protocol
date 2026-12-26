@@ -8,6 +8,7 @@
 // and .../hooks; GenAI names against the OTel GenAI semantic conventions (execute-tool.md). Both code samples were
 // run against the source with a mock stamp service. Say only what the code does.
 import { SITE, esc } from "./site.mjs";
+import { STOP_WAIT } from "./ask-first.mjs";
 
 // The hold span belongs to agent controls (guard in the gateway); its text follows the same switches.
 const CONTROLS = SITE.agentControls && SITE.features;
@@ -237,7 +238,7 @@ ${pre(ENV)}
 <li>the tool span (<code>anthropic.custom_tool_use &lt;name&gt;</code>) gets the trail id, the two records' wire hashes and, once stamped, their receipt ids.</li>
 </ul>
 <p><b>Required stamping.</b> With <code>stamp: "required"</code> each record is stamped before the tool runs, so the receipt ids are on the tool span itself. A call that cannot be stamped does not run, and the runner sends Claude an error result.</p>
-<p><b>Best effort stamping (the default).</b> The tool never waits for VERNOT Cloud. Each receipt arrives after the tool span has ended, as a finished child span <code>vernot.receipt</code> under it.</p>
+<p><b>Best effort stamping (the default).</b> ${STOP_WAIT} <code>stopCheck: false</code> turns the wait off. The receipt is on the tool span. One that comes later, such as the result's, arrives as a finished child span <code>vernot.receipt</code> under it.</p>
 <p><b>Short scripts.</b> Call <code>trail.flush()</code>, then <code>flushClaudeReceiptSpans()</code>, before your tracer provider shuts down. In Python <code>trail.flush()</code> is enough.</p>
 <h3>TypeScript</h3>
 ${pre(`npm install @vernotprotocol/sdk @anthropic-ai/sdk \\

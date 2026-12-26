@@ -12,7 +12,9 @@ from .jcs import is_ijson_value, jcs
 from .message import VernotJ
 
 META_KEY = "vernot/envelope"
-VERNOT_SIGN_EXT = "urn:vernot:ext:sign:v1"
+VERNOT_SIGN_EXT = "https://vernot.dev/ext/sign/v1"
+# Older peers look for the name used up to 0.7, so the header lists both.
+SIGN_EXT_HEADER = VERNOT_SIGN_EXT + ", urn:vernot:ext:sign:v1"
 CONTENT_MAX = 65535
 ERROR_CODE = -32050
 

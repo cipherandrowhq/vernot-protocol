@@ -1,5 +1,5 @@
 // Robots: signed ROS 2 commands. The clip is re-labelled from
-// vernot-epuck-demo.mp4, the 3D scene is the Webots web export. The 3D viewer loads on request from cyberbotics.com.
+// vernot-epuck-demo.mp4, the 3D scene is the Webots web export. assets/robots.js draws it.
 
 import { SITE } from "./site.mjs";
 
@@ -49,14 +49,14 @@ export const robots = {
 </video>
 </div>
 <div class="robo-bar">
-<button type="button" class="btn" id="robo-3d" data-scene="/assets/robots/scene/index.w3d" data-animation="/assets/robots/scene/index.json" data-thumbnail="/assets/robots/scene/index.jpg">Open the 3D replay</button>
-<span class="small">Drag to look around, scrub the timeline. Loads the free Webots viewer, a few MB.</span>
+<button type="button" class="btn" id="robo-3d" data-scene="/assets/robots/scene/index.w3d" data-animation="/assets/robots/scene/index.json">Open the 3D replay</button>
+<span class="small">See the recorded run from any side, and jump to any command.</span>
 </div>
-<figcaption>An e-puck robot in Webots, driven over ROS 2 Jazzy. 27 seconds.</figcaption>
+<figcaption>An e-puck robot in Webots, driven over ROS 2 Jazzy. 27 seconds. Robot model and textures by Cyberbotics, Apache 2.0.</figcaption>
 </figure>
 
 <h2>What happens in the demo?</h2>
-<div class="scroll"><table>
+<div class="scroll"><table id="robo-runs">
 <thead><tr><th>Command</th><th>Result</th><th>Moved</th></tr></thead>
 <tbody>
 <tr><td>Operator signs: drive forward</td><td>Runs</td><td>30.4 cm</td></tr>
@@ -82,6 +82,6 @@ export const robots = {
 ${SITE.v060 ? `<p>For drones, field systems and signed sensor and decision records, see <a href="/field-systems.html">Robots, drones and field systems</a>.</p>
 
 ` : ""}<h2>Status</h2>
-<p>The lab above runs in your browser with real signatures. A ROS 2 package is in development and is not released yet; until then, sign and verify commands with the <a href="/sdks.html">Python or TypeScript SDK</a>.</p>
+<p>The lab above runs in your browser with real signatures. The ROS 2 package is in the open repository (<code>kit/vernot-ros2</code>), tested in simulation only and not on PyPI yet. You can also sign and verify commands with the <a href="/sdks.html">Python or TypeScript SDK</a>.</p>
 `,
 };

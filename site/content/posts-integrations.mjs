@@ -44,7 +44,7 @@ export const INTEGRATION_POSTS = [
 <h2>What these do not do</h2>
 <ul>
 <li>They sign and stamp. Holds, approvals, a kill switch and undo are agent controls, which run in your own gateway.</li>
-<li>The framework hooks were tested with events shaped like each SDK's own, not by a live model run. The Cursor hook fields were checked against search snippets only, because we could not open Cursor's own docs.</li>
+<li>The framework hooks were tested with events shaped like each SDK's own, not by a live model run. The Cursor hooks were tested the same way, not inside Cursor itself.</li>
 <li>A hook that fails does not stop your agent. If you need a call refused unless it was stamped, set stamping to required.</li>
 </ul>
 <p>Source: <a href="${REPO}">the open repository</a>, <code>kit/vernot-py</code>. All integrations in one place: <a href="/integrations.html">Integrations</a>.</p>
@@ -91,7 +91,7 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
 <li>Retell and Vapi sign or authenticate their requests in ways you configure, so a <code>verify</code> function is required: building a handler without one throws, and a request that fails it gets 401. Retell signs the raw body.</li>
 <li>ElevenLabs warns that client tools can be seen and changed by the user. For them the trail is a record, not a control.</li>
 <li>A trail shows what your server was asked and what it answered. It does not show what the caller said, and it does not prove a tool's answer was true.</li>
-<li>The package is on npm as <code>@vernotprotocol/voice</code>, version 0.1.0. Treat it as new.</li>
+<li>The package is on npm as <code>@vernotprotocol/voice</code>, version 0.2.0. Treat it as new.</li>
 </ul>
 <p>All integrations in one place: <a href="/integrations.html">Integrations</a>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
@@ -103,13 +103,13 @@ const vapi = vapiHandler(hub, { verify: (h) =&gt; h["x-vapi-secret"] === process
   description: "Sign each turn of a chat or support agent with ML-DSA-44: the customer's message, retrieved documents, tool results and the answer, in one redactable trail. Vercel AI SDK and help desk webhooks.",
   summary: "When a customer says the bot promised something, you can show what it was given and what it answered, and show it without showing the rest of the chat.",
   date: d,
-  tldr: `<p>A support bot tells a customer something, and later the customer, a regulator or your own team asks what it said and why. The new <code>@vernotprotocol/chat</code> kit signs one hash-chained trail per conversation. Before each model call it signs what the agent is given: the customer's message, the system prompt's hash, retrieved documents with their source and hash, fetched pages and tool results. Then it signs the answer. Redactable: a copy with no text still verifies, and one turn can be shown on its own. It is new (0.1.0) and has not been run against a live model or help desk.</p>`,
+  tldr: `<p>A support bot tells a customer something, and later the customer, a regulator or your own team asks what it said and why. The new <code>@vernotprotocol/chat</code> kit signs one hash-chained trail per conversation. Before each model call it signs what the agent is given: the customer's message, the system prompt's hash, retrieved documents with their source and hash, fetched pages and tool results. Then it signs the answer. Redactable: a copy with no text still verifies, and one turn can be shown on its own. It is new (0.1.0). In December 2026 it passed all 13 checks on a live OpenAI model. It has not been run against a live help desk.</p>`,
   faq: [
     ["Does this prove the answer was right?", "No. It proves what was sent to the model and what came back, in order, and that none of it was edited, dropped or reordered afterwards. A wrong answer stays wrong; you can now show exactly what produced it."],
-    ["Is the time in a record trustworthy?", "The time inside a record is the agent's own clock. A Vernot Cloud receipt, from stamping, gives a time a third party witnessed. By default the kit stamps the first and the closing record, so two receipts cover the conversation."],
+    ["Is the time in a record trustworthy?", "The time inside a record is the agent's own clock. A VERNOT Cloud receipt, from stamping, gives a time a third party witnessed. By default the kit stamps the first and the closing record, so two receipts cover the conversation."],
     ["Do I have to keep customer text and retrieved documents?", "No. Customer messages and tool results are kept in the record by default, retrieved documents and web pages are kept as source, SHA-256 and size only, and the system prompt is only hashed. You choose which kinds keep their text. A copy without any text still verifies."],
     ["Can I show one message to a customer or regulator without the rest of the chat?", "Yes. discloseTurns keeps the text of the records you name and removes it from the others, and the copy still verifies. The hidden records still show who spoke, when, and which model."],
-    ["Which platforms does it work with?", "The Vercel AI SDK through a language model middleware, tested with the real ai package's mock models. For help desks such as Intercom or Zendesk there is a webhook handler where you supply the parsing and signature check for the platform's payload. It has not been run against a live model, Intercom or Zendesk."],
+    ["Which platforms does it work with?", "The Vercel AI SDK through a language model middleware, tested with the real ai package's mock models. For help desks such as Intercom or Zendesk there is a webhook handler where you supply the parsing and signature check for the platform's payload. It has passed on a live OpenAI model (December 2026), and has not been run against live Intercom or Zendesk."],
   ],
   body: `
 <h2>What gets signed</h2>
@@ -145,7 +145,7 @@ const { report, records } = await chat.end();                       // seal and 
 <ul>
 <li>Only what you hand to the kit is signed. Retrieval you do not attach, anything the model fetches on its own, and what the customer saw on screen are not in it.</li>
 <li>Stamping a record later proves only that it existed then.</li>
-<li>Not run against a live model, Intercom or Zendesk. The webhook example payload is illustrative.</li>
+<li>Passed on a live OpenAI model in December 2026. Not run against live Intercom or Zendesk. The webhook example payload is illustrative.</li>
 <li>Voice calls are a separate kit and do not record the audio. The kit signs and stamps; it does not hold, approve or block anything. The package is new, at version 0.1.0.</li>
 </ul>
 <p>Source: <a href="${REPO}">the open repository</a>, <code>kit/vernot-chat</code>. All integrations: <a href="/integrations.html">Integrations</a>.</p>

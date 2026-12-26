@@ -13,7 +13,7 @@ export const BOILERPLATE = `VERNOT (Verified Notation) is an open protocol for q
 const FACTS = [
   ["Name", "VERNOT (Verified Notation)"],
   ["Say it", `ver·NOH. The T is silent. ${SAY_BTN}`],
-  ["What it is", "An open protocol that signs and verifies messages between AI agents"],
+  ["What it is", "An open protocol that proves which AI agent sent a message, who allowed it, and that nothing changed"],
   ["Made by", "Cipher &amp; Row, a two person company"],
   ["Founders", "John Nowlan, Co-Founder and CEO · Louis Gendron, Co-Founder and COO"],
   ["Status", SITE.launch ? "Launched 8 December 2026. Spec at version 0.1." : "Private preview. Not launched yet."],
@@ -88,7 +88,7 @@ ${HOW.map(([t, d]) => `<li><strong>${t}.</strong> ${d}</li>`).join("\n")}
 <tbody>
 ${FACTS.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n")}
 </tbody></table></div>
-<p class="small">Figures are from our own tests on the release candidate. The protocol is free to use; Cipher &amp; Row only charges for the optional hosted service, the <a href="/integration-review.html">integration review and registry badge</a>.</p>
+<p class="small">Figures are from our own tests. The protocol is free to use; Cipher &amp; Row only charges for the optional hosted service, the <a href="/integration-review.html">integration review</a>.</p>
 
 <h2 id="logos">Logos and brand</h2>
 <div class="press-assets">

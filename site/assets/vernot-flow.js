@@ -221,7 +221,7 @@
       const beside = railOn && el.clientWidth >= BESIDE, dock = railOn && !beside && frozen;
       rail.hidden = !railOn;
       el.classList.toggle("vf-beside", beside);
-      if (el.classList.contains("vf-dock") === dock) return;
+      if (el.classList.contains("vf-dock") === dock || (dock && !rail.isConnected)) return; // its page may be gone already
       el.classList.toggle("vf-dock", dock);
       // The top layer keeps the dock on the window whatever clips or transforms the page around it.
       if (!rail.showPopover) return;

@@ -9,9 +9,9 @@ export const START_HERE = [
 ];
 // [id, slug pattern, posts to show at the top]. The first match wins, so the narrow topics come before the wide ones.
 const TOPICS = [
-  ["releases", /^vernot-0-|whats-new|^vernot-is-open|sdk-0-|internet-draft/, ["whats-new-in-vernot-sdk-0-7-0", "vernot-is-open-prove-what-ai-agents-said-and-did", "whats-new-in-vernot-sdk-0-6-0"]],
+  ["releases", /^vernot-0-|whats-new|^vernot-is-open|sdk-0-|internet-draft/, ["whats-new-in-vernot-sdk-0-7-3", "whats-new-in-vernot-sdk-0-7-0", "vernot-is-open-prove-what-ai-agents-said-and-did", "whats-new-in-vernot-sdk-0-6-0"]],
   ["robots", /robot|drone|mavlink|ros-?2|field-|sensor/, []],
-  ["controls", /agent-controls|before-call|gateway|delegation-grant|guardrail|approval-(receipts|exact)|idempotency|paying-same-invoice/, ["mcp-tool-approval-exact-arguments", "shadow-mode-test-ai-agent-guardrails-without-blocking", "agent-controls-guardrails-kill-switch-undo-firewall", "ai-agent-idempotency-stop-paying-twice", "delegation-grants-signed-limits-for-agents"]],
+  ["controls", /agent-controls|before-call|gateway|delegation-grant|guardrail|approval-(receipts|exact)|idempotency|paying-same-invoice|stop-an-ai-agent|agent-spending|prompt-injection|from-slack|^undo-/, ["mcp-tool-approval-exact-arguments", "shadow-mode-test-ai-agent-guardrails-without-blocking", "agent-controls-guardrails-kill-switch-undo-firewall", "ai-agent-idempotency-stop-paying-twice", "delegation-grants-signed-limits-for-agents"]],
   ["payments", /x402|ap2|ucp|acp-|agent-payments/, ["vernot-for-agent-payments"]],
   ["compliance", /eu-ai-act|audit-ai-agents|gdpr|pii|in-court|aba-|legal-compliance|government-records/, ["ai-agent-compliance-evidence-eu-ai-act-soc-2-gdpr", "eu-ai-act-logging-agent-receipts", "ai-generated-evidence-in-court"]],
   ["quantum", /harvest-now-decrypt-later-ai|quantum-(safe-signatures|advisory|jwt|roadmap)|nsa-|ml-dsa|readiness/, ["quantum-safe-signatures-explained", "ml-dsa-python-sign-verify", "ml-dsa-44-vs-65-vs-87", "nsa-post-quantum-advisory-ai-agents"]],

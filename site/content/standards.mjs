@@ -42,7 +42,7 @@ ${table([
 ${table([
   row("Receipt log", `Merkle tree hashing of ${id("RFC 9162")} (Certificate Transparency 2.0)`, "Inclusion and consistency proofs, checked offline."),
   row("Checkpoints", "C2SP signed-note and tlog-checkpoint", "C2SP note format. The <span class=\"nw\">ML-DSA-44</span> signature line is VERNOT's own: C2SP has no ML-DSA key type yet."),
-  row("Outside witnesses", "C2SP tlog-witness and tlog-cosignature", "Built and tested against litewitness. No public witness cosigns the log yet. Witnesses cosign with Ed25519 (classical), as C2SP defines them."),
+  row("Outside witnesses", "C2SP tlog-witness and tlog-cosignature", "Built and tested against litewitness. Seven outside witnesses cosign our receipt log every hour. Their network is still in staging, so count them as extra evidence. They are Markovian Protocol, Mullvad's test witness, TrustFabric, Geomys, IPng Networks, GDB Security and idgipa. Six cosign with Ed25519 (classical) and one, idgipa, with <span class=\"nw\">ML-DSA-44</span>, as C2SP defines them."),
   row("Timestamp anchors", `${id("RFC 3161")} time-stamp authorities, OpenTimestamps (Bitcoin), Sigstore Rekor`, "The hosted log anchors its checkpoints every hour."),
 ])}
 <h2 id="protocols">Agent protocols it signs inside</h2>

@@ -43,11 +43,14 @@ import weakref
 from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
-from typing import Any, Callable, Iterator, Optional, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional, Protocol
 
 from ._http import with_user_agent
 from .n import decode_body
 from .blind import BLIND_REQUEST, BLIND_REQUEST_SIZE, KEY_ID_SIZE, MU_SIZE, SIG_SIZE, blind_stamp_request
+
+if TYPE_CHECKING:
+    from .tool_refused import StopAnswer
 
 
 @dataclass(frozen=True)
@@ -373,6 +376,7 @@ class Stamper:
         self.fallback_url = fallback_url.rstrip("/") if fallback_url else None
         self.fallback_sticky_s = fallback_sticky_s
         self._sticky_until = 0.0
+        self._no_stop_answer: "dict[str, tuple[float, StopAnswer]]" = {}  # keys Cloud has no answer for, until when agent_stopped() does not ask for them, and what it says meanwhile
         self.store = store or MemoryStampStore()
         self._post, self._now, self._random = post or _default_post, now, random
         self.base_delay_s, self.max_delay_s, self.timeout_s, self.max_queue = base_delay_s, max_delay_s, timeout_s, max_queue
@@ -390,6 +394,8 @@ class Stamper:
         self._last_next = ""
         self._timer: Optional[threading.Event] = None
         self._counts = {"stamped": 0, "dropped": 0}
+        # Whether the tool calls recorded so far wait for Cloud's word on Stop. None until the first; one that does not wait settles it.
+        self._holds: Optional[bool] = None
         self._count_lock = threading.RLock()  # caller and worker thread both count
         self._closed = False
         self._wake = _Wake()
@@ -416,6 +422,37 @@ class Stamper:
             # Registered here, not at the first stamp: exit handlers added later run first, so what they stamp is sent too.
             atexit.register(at_exit)
             self._at_exit = at_exit
+
+    def agent_stopped(self, key_id: str, sure: bool = False) -> "StopAnswer":
+        """Whether someone stopped the agent with this signing key in the VERNOT Cloud dashboard. No receipt is made, so the
+        answer comes at once. None: no answer. "unknown": this Cloud, or a proxy before it, does not know the question.
+        sure: always asks, and once more after a passing error."""
+        until, says = self._no_stop_answer.get(key_id, (0.0, None))
+        if not sure and self._now() < until:
+            return says
+        for last in ((False, True) if sure else (True,)):
+            status, raw = 0, b""
+            try:
+                # Never the second address: its accounts can be minutes old, and a slow answer here says nothing about receipts.
+                status, raw = self._post_api("/api/vernot/agent/stopped", {"Content-Type": "application/json", "X-API-Key": self.api_key},
+                                             json.dumps({"key": key_id}).encode(), 6.0, [self.api_url])
+            except OSError:
+                pass
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                body = None
+            body = body if isinstance(body, dict) else {}
+            if status == 200 and isinstance(body.get("stopped"), bool):
+                self._no_stop_answer.pop(key_id, None)
+                return body["stopped"]
+            if 400 <= status < 500 and status != 429:
+                says = "unknown" if status in (404, 405) and body.get("error") != "key_unknown" else None
+                self._no_stop_answer[key_id] = (self._now() + 60.0, says)
+                return says
+            if not last:
+                time.sleep(0.5)
+        return None
 
     def stamp(self, wire: "bytes | str | dict", blind: Optional[bool] = None, signer_public_key: Optional[bytes] = None,
               reference: Optional[str] = None, summary: Optional[str] = None) -> StampOutcome:
@@ -684,15 +721,21 @@ class Stamper:
             month = r.stamps_this_month
         return StampManyOutcome("stamped", receipts=receipts, stamps_this_month=month)
 
-    def _post_api(self, path: str, headers: dict, body: bytes, timeout: float) -> "tuple[int, bytes]":
+    def note_call(self, held: bool) -> None:
+        """A Trail says so before it signs each call, so the dashboard never shows "Stop works" for calls that are only recorded."""
+        self._holds = held and self._holds is not False
+
+    def _post_api(self, path: str, headers: dict, body: bytes, timeout: float, only: "Optional[list[str]]" = None) -> "tuple[int, bytes]":
         """POST to the API, then to the fallback address if the first did not answer (network error, timeout, 502/503/504).
 
         A 4xx, 402 or 429 is the account's answer and is final. When both fail the first failure is what the caller sees.
-        A fallback that answered after the first failed stays first for fallback_sticky_s.
+        A fallback that answered after the first failed stays first for fallback_sticky_s. `only`: these addresses instead.
         """
+        if self._holds is not None:
+            headers = with_user_agent(headers, " stop" if self._holds else " records")
         primary, fallback = self.api_url, self.fallback_url
-        bases = [primary]
-        if fallback:
+        bases = only or [primary]
+        if fallback and not only:
             bases = [fallback, primary] if self._now() < self._sticky_until else [primary, fallback]
         first_fail: "Optional[tuple[str, Any]]" = None
         for i, base in enumerate(bases):

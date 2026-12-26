@@ -1,5 +1,5 @@
 {
-  "src": "74c20719f788",
+  "src": "7be2ff985011",
   "title": "JWT pasca-kuantum: menandatangani JWS dengan ML-DSA (RFC 9964), dan bila anda perlukan lebih",
   "seoTitle": "JWT dan JWS pasca-kuantum dengan ML-DSA (RFC 9964): contoh berfungsi",
   "description": "RFC 9964 menambah ML-DSA kepada JOSE dan COSE: alg ML-DSA-44, -65 dan -87, jenis kunci AKP dan benih 32 bait. Contoh JavaScript yang diuji, kos saiz, dan bila JWT tidak mencukupi.",
@@ -13,7 +13,7 @@
     ],
     [
       "Bagaimana rupa JWK ML-DSA?",
-      "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. JWK persendirian menambah \"priv\", yang menurut RFC 9964 mesti benih 32 bait, bukan kunci rahsia yang dikembangkan."
+      "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. JWK persendirian menambah \"priv\", yang menurut RFC 9964 mesti benih 32 bait, bukan kunci rahsia yang dikembangkan."
     ],
     [
       "Bolehkah saya menggunakan rentetan konteks ML-DSA dalam JWS?",

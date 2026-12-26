@@ -1,5 +1,6 @@
 // Help center: one search box over every docs page section and blog post (assets/help.js reads
 // help-index.json, which build.mjs writes), plus task lists that work without JavaScript.
+import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
 
 const SUPPORT = "support@vernot.dev";
@@ -29,8 +30,9 @@ const TOPICS = [
   ]],
   ["Stamps and receipts", "receipts", [
     ["Stamp a message", "Register a key, stamp, keep the receipt.", C("stamping.html")],
-    ["Receipt viewer", "Read a trail or approval in plain words.", "/receipts.html"],
-    SITE.cloudOpen ? ["Free API keys", "Sign up and stamp on the free plan, 2,500 receipts a month.", C("")] : ["Free sandbox key", "Test stamps before VERNOT Cloud opens.", C("early-access.html?want=sandbox")],
+    ["Receipt viewer", "See who did what in a trail or approval.", "/receipts.html"],
+    ...(existsSync(new URL("./report.mjs", import.meta.url)) ? [["Readable report", "Open a proof file and read each step in plain words.", "/report/"]] : []),
+    SITE.cloudOpen ? ["Free API keys", "Sign up and stamp on the free plan, 10,000 receipts a month.", C("")] : ["Free sandbox key", "Test stamps before VERNOT Cloud opens.", C("early-access.html?want=sandbox")],
   ]],
   ["Fix a problem", "fix", [
     ["Error codes", "Every API error, why it happens and what to do.", "/errors.html"],

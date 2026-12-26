@@ -39,7 +39,7 @@
 .pp-main .hm-tag+.hm-lede,.pp-main .hm-lede{margin:28px 0 0;max-width:none;padding:22px 24px;background:var(--pp-fig);border-radius:4px;font-size:19px;line-height:1.6;color:var(--ink)}
 .pp-main .hm-hero .actions{justify-content:flex-start;margin-top:24px}
 .pp-main .btn.hm-big{min-height:46px;padding:0 20px;font-size:15px}
-.pp-main .hm-hero .small{margin-top:14px}
+.pp-main .hm-hero .small{margin-top:14px}.pp-main .hm-hero .hm-split+.small{margin-top:8px}
 
 /* body text */
 .pp-main p,.pp-main li{max-width:none}

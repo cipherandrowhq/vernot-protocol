@@ -28,7 +28,7 @@ export const benchmarks = {
 
 <h2>Why most signing never reaches the Cloud</h2>
 <p>Signing and checking happen on your own machines, so they do not wait for VERNOT Cloud or count against its speed. Only stamps go to the Cloud, and one stamp can cover a whole run of signed records.</p>
-<p>Drones and robots show the difference. The kits sign every sample on the vehicle, at 10 to 100 Hz, into a hash chain, and send <strong>one blind stamp of a checkpoint about every 30 seconds</strong>, and one at close. A blind stamp is the hash of the message, never its content. So 500 drones at 50 samples a second make 25,000 signed samples a second on the vehicles and about 17 stamps a second at the Cloud. The ten-log result is about 50 times that stamp rate.</p>
+<p>Drones and robots show the difference. The kits sign every sample on the vehicle, at 10 to 100 Hz, into a hash chain, and send <strong>one blind stamp of a checkpoint about every 30 seconds</strong>, and one at close. A blind stamp sends a fingerprint of the message and a signature, never its content. So 500 drones at 50 samples a second make 25,000 signed samples a second on the vehicles and about 17 stamps a second at the Cloud. The ten-log result is about 50 times that stamp rate.</p>
 
 <h2>Capacity grows by adding logs</h2>
 <p>Each receipt log has its own signing key and its own public checkpoint, and a receipt from any of them verifies offline with the same code. On the preview, going from three logs to six doubled the rate. Ten logs added less, 838 a second and 883 with more load. Our own test client was part of that: it held at most 125 connections open per log, so some stamps waited on the laptop before they were sent. So we have not found the limit of ten logs, and we do not claim a higher number until we have measured it.</p>
@@ -68,7 +68,7 @@ export const benchmarks = {
 <ul>
 <li>The local tables (500 drones, races) ran on <code>127.0.0.1</code> on 4 shared cores, with the load generator on the same cores, so they show how one log behaves and not Cloud capacity. The preview runs came from one laptop, in short bursts of about 15 seconds to a few minutes. Production runs one log today and was not tested. More logs were turned on in the preview only for these tests.</li>
 <li>The largest local log was 17,500 receipts, and the preview log held about 520,000. We did not inject a million.</li>
-<li>The full log check above ran on every one-log run. On the runs with several logs we checked that no log position was missing or used twice in the three, six and ten log runs, and verified one receipt from each log offline, but did not run the full check.</li>
+<li>The full log check above ran on every one-log run. On the three, six and ten log runs we checked that no log position was missing or used twice, and verified one receipt from each log offline, but did not run the full check.</li>
 <li>In the local runs, receipt storage in R2, the hourly outside anchors (time-stamp authorities, OpenTimestamps, Sigstore Rekor) and hardware-held signing keys were not part of it.</li>
 <li>VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</li>
 </ul>

@@ -29,7 +29,7 @@ test("wording rules, structured data, tested/not-tested statement, internal link
   const text = post.replace(/<[^>]+>/g, " ");
   assert.match(text, /John Nowlan/);
   assert.match(text, /tamper-evident/i);
-  assert.match(text, /not been run against a live model provider|Not run against a live model provider/i);
+  assert.match(text, /ran on a live OpenAI model|once on a live OpenAI model/i);
   for (const [dir, html] of [["", page], ["blog/", post]]) for (const [, h] of html.matchAll(/href="([^"#:]*)(?:#[^"]*)?"/g)) {
     if (!/\.(html|md|txt|xml)$/.test(h)) continue;
     const target = h.startsWith("/") ? dist + h.slice(1) : dist + dir + h;

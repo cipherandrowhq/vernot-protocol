@@ -16,7 +16,7 @@ const kits = () => [
   ["voice", "Voice calls",
     "Both sides of a call: each spoken turn, the transcript and a hash of the recording. Twilio, Vapi, Retell, Deepgram Voice Agent, ElevenLabs Agents, LiveKit and Pipecat. Each turn carries a random salt, so a short answer cannot be guessed from its hash. Recordings are hashed and never kept.",
     "Python: <code>pip install vernot</code> (<code>vernot.twilio</code>, <code>vernot.livekit</code>, <code>vernot.pipecat</code>). TypeScript: <code>npm install @vernotprotocol/voice</code> for Vapi, Retell, Deepgram, ElevenLabs and OpenAI Realtime, <code>npm install @vernotprotocol/twilio</code> for Twilio.",
-    "Twilio, LiveKit and Pipecat are in the Python SDK. The TypeScript kits are at 0.1.0. One live test session each passed on Twilio, Vapi, Retell, Deepgram, ElevenLabs, LiveKit and OpenAI Realtime (December 2026). Pipecat passed a live pipeline test with real speech.",
+    "Twilio, LiveKit and Pipecat are in the Python SDK. The voice kit is at 0.2.0 and the other TypeScript kits are at 0.1.0. One live test session each passed on Twilio, Vapi, Retell, Deepgram, ElevenLabs, LiveKit and OpenAI Realtime (December 2026). Pipecat passed a live pipeline test with real speech.",
     links(blog("signed-voice-agent-calls-vapi-retell-deepgram-elevenlabs", "Vapi, Retell, Deepgram, ElevenLabs"), blog("signed-call-records-twilio-voice-agents", "Twilio"), blog("livekit-agents-signed-tool-calls", "LiveKit"), blog("sign-voice-agent-transcripts-and-recordings", "Transcripts and recordings"), blog("passkey-or-code-approve-voice-agent-actions", "Approvals by passkey or code"))],
   ["files", "Any file or record",
     "A recording, a transcript, a PDF, a CRM note: its name, kind and SHA-256 in one signed bundle. The file stays where you keep it. Files are hashed as a stream, and the command refuses devices and files that change while being hashed.",
@@ -59,7 +59,7 @@ export const kitsPage = {
   get body() {
     return `
 <h1>Signing kits</h1>
-<p class="lede">Agents now take calls, click through websites, answer customers, send email and fly. The seven kits below sign what they did as it happens, so anyone can later check who acted, what they were given and that nothing was changed. No kit changes the wire format: everything signed with an earlier version still verifies.</p>
+<p class="lede">Agents now take calls, click through websites, answer customers, send email and fly. The kits below sign what they did as it happens, so anyone can later check who acted, what they were given and that nothing was changed. No kit changes the wire format: everything signed with an earlier version still verifies.</p>
 
 <h2 id="same">What every kit does</h2>
 <ul>
@@ -74,9 +74,9 @@ export const kitsPage = {
 <div class="scroll"><table class="kit-t">
 <thead><tr><th scope="col">Kit</th><th scope="col">What it signs</th><th scope="col">Get it</th><th scope="col">Status</th><th scope="col">Read more</th></tr></thead>
 <tbody>
-${kits().map(([id, name, what, get, status, more]) => `<tr id="${id}"><th scope="row">${name}</th><td>${what}</td><td>${get}</td><td>${status}</td><td>${more}</td></tr>`).join("\n")}
+${kits().map(([id, name, what, get, status, more]) => `<tr id="${id}"><th scope="row">${name}</th><td>${what}</td><td>${get}</td><td>${status}</td><td>${more || "No guide yet"}</td></tr>`).join("\n")}
 </tbody></table></div>
-<p class="small">The kits are free, open source and versioned apart from the SDK. They are new, at 0.1.0. See <a href="/whats-new.html">What's new</a> for SDK releases.</p>
+<p class="small">The kits are free, open source and versioned apart from the SDK. They are new, at 0.1.0, except the robot kit, which is at 0.2.0. See <a href="/whats-new.html">What's new</a> for SDK releases.</p>
 
 <h2 id="fit">Which kit do I need?</h2>
 <ul>
@@ -88,6 +88,6 @@ ${kits().map(([id, name, what, get, status, more]) => `<tr id="${id}"><th scope=
 </ul>
 
 <h2 id="cloud">Where VERNOT Cloud comes in</h2>
-<p>The kits are open and work offline. <a href="${SITE.cloud}/vernot-cloud.html">VERNOT Cloud</a> adds the stamp from our clock, a receipt log kept for 7 years, the dashboard and the agent controls. Pick a plan on <a href="${SITE.cloud}/pricing.html">pricing</a>; a free sandbox needs no card.</p>`;
+<p>The kits work offline, with no account. <a href="${SITE.cloud}/vernot-cloud.html">VERNOT Cloud</a> adds the stamp from our clock, a receipt log kept for 7 years, the dashboard and the agent controls. Pick a plan on <a href="${SITE.cloud}/pricing.html">pricing</a>; the free plan needs no card.</p>`;
   },
 };

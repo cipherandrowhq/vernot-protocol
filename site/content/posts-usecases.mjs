@@ -7,7 +7,7 @@ import { MORE_INDUSTRY_POSTS } from "./posts-industry-more.mjs";
 
 const d = SITE.postDate;
 const code = r => `<pre><code>__CODE:use-cases:${r}__</code></pre>`;
-const NOT = `<p class="small">VERNOT proves who signed a message, that it was not changed, who it was for and when a third party saw it. It does not make an agent's decision correct, and it does not by itself make you compliant with any regulation. It is not yet at 1.0, has had internal review only, no outside audit yet, and has no customers in this sector yet. Sample names and numbers are made up.</p>`;
+const NOT = `<p class="small">VERNOT proves who signed a message, that it was not changed, who it was for and when a third party saw it. It does not make an agent's decision correct, and it does not by itself make you compliant with any regulation. It is not yet at 1.0, has had internal review only, no outside audit yet, and has no customers in this sector yet. To set limits, hold a call for a person's yes or stop an agent, route its calls through your own gateway with VERNOT Cloud agent controls. Sample names and numbers are made up.</p>`;
 const RECEIPT = `<p>A receipt is a third party's ML-DSA signed statement of the message's hash and the checks it passed, added to an append only Merkle log (RFC 9162). The log keeps hashes, never your text, and once a checkpoint is published a receipt in it can't be removed or backdated without it showing. Cipher &amp; Row runs the optional hosted log; you can run your own.</p>`;
 
 const IND = JSON.parse(readFileSync(new URL("./data/industry-examples.json", import.meta.url), "utf8"));
@@ -23,7 +23,7 @@ post({
   title: "Banking: signed payment approvals between AI agents",
   seoTitle: "Signed payment approvals for banking AI agents (quantum safe)",
   description: "How a bank's payments agent and approval agent can sign every request and approval with ML-DSA-44, so a changed amount, a misrouted request or a replay is refused. Tested code.",
-  summary: "A changed amount, a misrouted request and a replay, each refused. Run against the release candidate.",
+  summary: "A changed amount, a misrouted request and a replay, each refused. Tested code.",
   usecase: "Banking and payments",
   body: `
 <p>When a payments agent asks an approval agent to release $48,500, the approver needs four answers before it acts. Who asked? Is this the exact request? Was it meant for me? Have I seen it before? TLS answers none of them once the message leaves the connection.</p>
@@ -64,10 +64,10 @@ ${RECEIPT}
 
 post({
   slug: "ai-agents-fraud-aml-handoffs",
-  tldr: `<p>Send the handoff over A2A with VERNOT signing the parts and the case's task id. In our run, the same signed handoff relabelled to another case failed to bind; a receipt fixes when the alert was raised.</p>`,
+  tldr: `<p>Send the handoff over A2A with VERNOT signing the parts and the case's task id. In our run, the same signed handoff relabelled to another case failed to bind; a receipt shows the alert existed by a given time.</p>`,
   title: "Fraud and AML: signed handoffs between investigation agents",
   seoTitle: "Signed fraud and AML agent handoffs over A2A",
-  description: "A fraud agent hands a case to an AML agent over A2A. With VERNOT the handoff is signed and bound to its case, so it cannot be moved into another case, and a receipt fixes when it was raised.",
+  description: "A fraud agent hands a case to an AML agent over A2A. With VERNOT the handoff is signed and bound to its case, so it cannot be moved into another case, and a receipt shows it existed by a given time.",
   summary: "A signed A2A handoff that cannot be moved to another case, with a receipt for the timeline.",
   usecase: "Banking and payments",
   body: `
@@ -350,9 +350,9 @@ export const usecases = {
   schema: ["org"], crumbs: [["Use cases"]],
   body: `
 <h1>Use cases</h1>
-<p class="lede">Where AI agents act on each other's messages, the same questions come up: who sent this, was it changed, was it for me, have I seen it, and can I prove it later? Each post below answers them for one industry, with code we ran against the release candidate.</p>
+<p class="lede">Where AI agents act on each other's messages, the same questions come up: who sent this, was it changed, was it for me, have I seen it, and can I prove it later? Each post below answers them for one industry, with code we ran.</p>
 ${[...new Set(USECASE_POSTS.map(p => p.usecase))].map(u => `<h2>${u}</h2><ul>${USECASE_POSTS.filter(p => p.usecase === u).map(p => `<li><a href="/blog/${p.slug}.html">${p.title}</a>: ${p.summary}</li>`).join("")}</ul>`).join("\n")}
 <h2 class="small">More industries</h2>
 <p class="small">${MORE_INDUSTRY_POSTS.map(p => `<a href="/blog/${p.slug}.html">${p.industry}</a>`).join(" · ")}</p>
-<p class="small">No customers, certifications or regulatory compliance are claimed. VERNOT is not yet at 1.0 with internal review only. Sample names and numbers are made up.</p>`,
+<p class="small">No customers, certifications or regulatory compliance are claimed. VERNOT is not at 1.0 yet and has had internal review only. Sample names and numbers are made up.</p>`,
 };

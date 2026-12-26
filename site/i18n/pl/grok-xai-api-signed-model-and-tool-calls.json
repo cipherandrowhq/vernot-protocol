@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Podpisane potwierdzenia dla Grok w API xAI: wywołania modelu, wywołania narzędzi i Grok Voice",
   "seoTitle": "Agenci Grok / API xAI: odporne na manipulację podpisane potwierdzenia wywołań modelu i narzędzi | VERNOT",
   "description": "Opakuj klienta OpenAI skierowanego na xAI: każde żądanie, odpowiedź i wywołanie narzędzia Grok jest podpisane w łańcuchu haszy do sprawdzenia offline.",

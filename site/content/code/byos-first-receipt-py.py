@@ -6,7 +6,7 @@ from vernot import (Vernot, Stamper, StaticKeyResolver, KeyRecord, create_identi
 from vernot.receipts import TrustedLog, verify_receipt
 
 api_url = os.environ.get("VERNOT_API_URL", "https://api.vernot.dev")
-api_key = os.environ["VERNOT_API_KEY"]  # your sandbox key
+api_key = os.environ["VERNOT_API_KEY"]  # your API key
 
 # 1. Your agent's ML-DSA-44 key. Made once, kept in ~/.vernot/identity.json.
 me = load_or_create_identity()

@@ -109,7 +109,9 @@ if (matchMedia("(max-width:900px)").matches) document.querySelector(".side detai
   }
 }
 
-// Tabs (home install block): click or arrow keys switch panels.
+// Tabs (home install block): click or arrow keys switch panels. Lists with the same data-sync switch together, and the
+// one you used stays where it was on screen.
+const tabSync = {};
 document.querySelectorAll('[role="tablist"]').forEach(list => {
   const tabs = [...list.querySelectorAll('[role="tab"]')];
   const pick = t => tabs.forEach(x => {
@@ -119,13 +121,22 @@ document.querySelectorAll('[role="tablist"]').forEach(list => {
     const p = document.getElementById(x.getAttribute("aria-controls"));
     if (p) p.hidden = !on;
   });
+  const group = list.dataset.sync && (tabSync[list.dataset.sync] ??= []);
+  if (group) group.push(key => { const t = tabs.find(x => x.dataset.key === key); if (t) pick(t); });
+  const choose = t => {
+    if (!group) return pick(t);
+    const top = t.getBoundingClientRect().top;
+    group.forEach(f => f(t.dataset.key));
+    dispatchEvent(new Event("resize")); // code just shown measures its scroll edge
+    scrollBy({ top: t.getBoundingClientRect().top - top, behavior: "instant" });
+  };
   tabs.forEach((t, i) => {
-    t.addEventListener("click", () => pick(t));
+    t.addEventListener("click", () => choose(t));
     t.addEventListener("keydown", e => {
       const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!d) return;
       const n = tabs[(i + d + tabs.length) % tabs.length];
-      pick(n); n.focus(); e.preventDefault();
+      choose(n); n.focus(); e.preventDefault();
     });
   });
 });
@@ -337,4 +348,12 @@ document.querySelectorAll('[role="tablist"]').forEach(list => {
   document.addEventListener("click", e => { if (!e.target.closest(".tip")) closeOthers(null); });
   const again = () => document.querySelectorAll(".tip.open, .tip:hover, .tip:focus-within").forEach(place);
   addEventListener("scroll", again, { passive: true }); addEventListener("resize", again);
+}
+
+// Download count: the page is built with a true number. A newer one from /api/downloads replaces it only if it is higher.
+{
+  const el = document.querySelector("[data-downloads]");
+  if (el && window.fetch) fetch("/api/downloads").then(r => r.ok ? r.json() : null).then(d => {
+    if (Number.isInteger(d?.shown) && d.shown > +el.textContent.replace(/\D/g, "")) el.textContent = d.shown.toLocaleString("en-US") + "+";
+  }).catch(() => {});
 }

@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Reçus signés pour Grok sur l'API xAI : appels de modèle, appels d'outils et Grok Voice",
   "seoTitle": "Agents Grok / API xAI : reçus signés et infalsifiables à la détection pour les appels de modèle et d'outils | VERNOT",
   "description": "Enveloppez le client compatible OpenAI pointé sur xAI : chaque requête, réponse et appel d'outil Grok est signé dans une piste chaînée, vérifiable hors ligne.",

@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "Post-kuantum JWT'ler: ML-DSA ile JWS imzalama (RFC 9964) ve daha fazlası gerektiğinde",
  "seoTitle": "ML-DSA (RFC 9964) ile post-kuantum JWT ve JWS: çalışan bir örnek",
  "description": "RFC 9964, JOSE ve COSE'a ML-DSA ekler: alg ML-DSA-44, -65 ve -87, bir AKP anahtar türü ve özel anahtar olarak 32 baytlık tohum. Test edilmiş bir JavaScript örneği, boyut maliyeti ve ajan mesajları için JWT'nin yetmediği durumlar.",
@@ -13,7 +13,7 @@
   ],
   [
    "Bir ML-DSA JWK'sı neye benzer?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Özel bir JWK \"priv\" ekler; RFC 9964'e göre bu, genişletilmiş gizli anahtar değil, 32 baytlık tohum olmalıdır."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. Özel bir JWK \"priv\" ekler; RFC 9964'e göre bu, genişletilmiş gizli anahtar değil, 32 baytlık tohum olmalıdır."
   ],
   [
    "Bir JWS'de ML-DSA bağlam dizesi kullanabilir miyim?",

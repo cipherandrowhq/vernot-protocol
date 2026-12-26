@@ -19,7 +19,7 @@ export default {
     email: "メールでのお問い合わせ", legal: "プライバシーと利用規約", vuln: "脆弱性を報告", status: "システムステータス",
     by: "著者", draft: "(下書き)", shortAnswer: "結論", questions: "よくある質問",
     moreFrom: "もっと読む:", blogName: "VERNOT ブログ",
-    tagline: "量子安全、AI エージェントのために。", subline: "署名。検証。量子安全。", worksWith: "A2A、MCP、x402 に対応",
+    tagline: "量子安全、AI エージェントのために。", subline: "署名。検証。量子安全。", worksWith: "A2A、MCP、x402 (ドラフト) に対応",
     closing: "VERNOT は AI ネイティブのプロトコルです。エージェントのメッセージフィールド、署名付き MCP ツール呼び出し、A2A メッセージ、x402 リクエスト、返信チェックとレシートまで、すべて ML-DSA-44 署名で一貫して保護します。",
     onThisPage: "このページの内容", readIn: "言語:",
     indexTitle: "VERNOT ブログ: AI エージェントのためのポスト量子セキュリティ",

@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "xAI API पर Grok के लिए हस्ताक्षरित रसीदें: मॉडल कॉल, टूल कॉल और Grok Voice",
   "seoTitle": "Grok / xAI API एजेंट: मॉडल और टूल कॉल के लिए छेड़छाड़-प्रकट (tamper-evident) हस्ताक्षरित रसीदें | VERNOT",
   "description": "OpenAI-संगत क्लाइंट को रैप करें; हर Grok अनुरोध, उत्तर और टूल कॉल ऑफ़लाइन जाँचे जा सकने वाले हैश-शृंखला रिकॉर्ड में हस्ताक्षरित होता है। npx create-vernot-app --grok",

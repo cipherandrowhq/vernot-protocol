@@ -120,8 +120,8 @@ export const TOOLS: HostedTool[] = [
   {
     name: "vernot_search_registry",
     title: "Search the VERNOT registry",
-    description: "Searches the public VERNOT registry of organizations and their agents by name, website or summary. Returns up to 25 matches with whether each has a live verified badge.",
-    inputSchema: { type: "object", properties: { query: { type: "string", description: "Words to search for, up to 80 characters." }, verified_only: { type: "boolean", description: "Only organizations with a live verified badge." } }, required: ["query"], additionalProperties: false },
+    description: "Searches the public VERNOT registry of organizations and their agents by name, website or summary. Returns up to 25 matches and whether each has the website verified badge.",
+    inputSchema: { type: "object", properties: { query: { type: "string", description: "Words to search for, up to 80 characters." }, verified_only: { type: "boolean", description: "Only organizations with the website verified badge." } }, required: ["query"], additionalProperties: false },
     build(a) {
       const q = str(a.query).slice(0, 80);
       if (!q) return "query is required";

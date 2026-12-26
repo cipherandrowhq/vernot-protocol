@@ -19,7 +19,7 @@ export default {
     email: "给我们发邮件", legal: "隐私与条款", vuln: "报告安全漏洞", status: "系统状态",
     by: "作者:", draft: "(草稿)", shortAnswer: "简短回答", questions: "常见问题",
     moreFrom: "更多内容来自", blogName: "VERNOT 博客",
-    tagline: "抗量子，为 AI 智能体打造。", subline: "已签名。已验证。抗量子。", worksWith: "兼容 A2A、MCP 和 x402",
+    tagline: "抗量子，为 AI 智能体打造。", subline: "已签名。已验证。抗量子。", worksWith: "兼容 A2A、MCP 和 x402 (草案)",
     closing: "VERNOT 是面向 AI 原生场景的协议:智能体消息字段、已签名的 MCP 工具调用、A2A 消息和 x402 请求、回复校验与回执,全程使用 ML-DSA-44 签名。",
     onThisPage: "本页内容",
     readIn: "阅读语言:",

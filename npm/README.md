@@ -60,16 +60,52 @@ export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [cli
 A changed argument is refused with JSON-RPC error `-32050`
 (`vernot: binding_mismatch`); the same call sent twice gets `vernot: replay`.
 
+## Let your agent ask you first
+
+Choose in the [VERNOT Cloud](https://cipherandrow.com) dashboard what each tool may do: do it, ask you, or never. Set an
+amount, a limit for a day or a limit for each customer. A new rule works at once, with no new version of your app. Name
+your agent on [Get started](https://dash.vernot.dev/#setup) and save its key as `VERNOT_KEY`. No gateway is needed.
+
+```ts
+import { connect } from "@vernotprotocol/sdk";
+export const vernot = connect(); // reads VERNOT_KEY
+
+export const tools = vernot.tools({ refund_guest, find_booking }, {
+  refund_guest: {
+    amount: "amount", unit: "dollars",
+    says: (a) => `Refund ${a.amount} dollars on booking ${a.booking}`, // what you read before you say yes
+    blockIfUnsure: true, // never runs while VERNOT Cloud can't be reached
+  },
+  find_booking: { reads: true }, // goes on when VERNOT Cloud can't be reached
+});
+```
+
+A call that needs you waits, and you get an email. After your yes it runs once; the same call asked again is not done
+twice. A tool that may not run returns a sentence that starts with `NOT DONE`, for the model to read. Code that shows
+"Sent" or "Paid" after a tool has to look for it first.
+
+In a web app, add the address VERNOT Cloud calls after your yes: `connect({ wake: "/api/vernot" })`, and in Next.js
+`export const GET = vernot.wake, POST = vernot.wake;`. A script finds the yes by itself while it runs, or the next time it
+does. `await vernot.check()` tells you whether it is connected, and does nothing real.
+
+Without `VERNOT_KEY` no wrapped tool runs, and the program says so. Every option: [Ask me first](https://cipherandrow.com/ask-me-first.html).
+
 ## Stop your agent from the dashboard
 
-Give the trail a `Stamper` and there is nothing else to add. Press Stop on the agent in the VERNOT Cloud dashboard and,
-within about a minute, its next tool call is refused before the tool runs. Press Start and it works again. The refusal is a
-`ToolRefusedError` with `code: "agent_stopped"`, and it is in the signed record:
+An agent made with `connect()` stops with one press of Stop, and so does one that signs with a `Trail`. Give the trail a
+`Stamper` and there is nothing else to add: its next tool call is refused before the tool runs. Press Start and it works
+again. The refusal is a `ToolRefusedError` with `code: "agent_stopped"`, and it is in the signed record:
 `agent_stopped: This agent was stopped in the VERNOT Cloud dashboard. The call did not run.`
 A spending limit throws the same kind of error, so one `catch` covers both.
 
-**What waits.** Each tool call waits for its receipt, up to 2 seconds. If VERNOT Cloud can't be reached in that time the tool
-runs, and the next 30 seconds of calls don't wait. Turn it off with `new Trail(v, { stamper, stopCheck: false })`.
+**What waits.** Before each tool call the trail asks VERNOT Cloud one thing: was this agent stopped? The answer needs no
+receipt, so it normally takes well under half a second. If there is none within 2 seconds the tool runs, and the next 30
+seconds of calls don't wait. Turn it off with `new Trail(v, { stamper, stopCheck: false })`.
+
+**Block if unsure.** For risky tools, such as payments, that can be the wrong way round. Name them, and they run only once
+VERNOT Cloud said that nobody stopped the agent: `new Trail(v, { stamper, blockIfUnsure: ["pay_invoice"] })`, or `true` for
+every tool. The agent's signing key has to be in the dashboard, under Agents. The call waits up to 6 seconds, then a
+`StopUnknownError` is thrown (`code: "stop_unknown"`) and the tool does not run. The other tools go on as before.
 
 The OpenAI Agents hooks cannot stop a tool, so wrap it: `execute: trail.unlessStopped("pay_invoice", payInvoice)`.
 

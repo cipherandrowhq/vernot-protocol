@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Tanda terima bertanda tangan untuk Grok di API xAI: panggilan model, panggilan tool, dan Grok Voice",
   "seoTitle": "Agen Grok / API xAI: tanda terima bertanda tangan yang tamper-evident untuk panggilan model dan tool | VERNOT",
   "description": "Bungkus client kompatibel OpenAI ke xAI: setiap request, balasan, dan panggilan tool Grok ditandatangani dalam jejak berantai hash yang bisa dicek offline.",

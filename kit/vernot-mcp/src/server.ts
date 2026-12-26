@@ -11,6 +11,7 @@ import { z } from "zod";
 import { check, sign, encrypt, verify, loadKeys, publicKeys, pinnedSender, wireFrom } from "./vernot.js";
 import { cli, isCliCommand } from "./cli/main.js";
 import * as cloud from "./cloud.js";
+import { DEFAULT_NAME, gatewayInChat } from "./gateway.js";
 import { connector } from "./connect.js";
 import { custodyChallenge, custodyCheck, registerKey } from "./registerKey.js";
 import type { CustodyClaim } from "./cli/ref.js";
@@ -133,6 +134,19 @@ if (!cloud.cloudOff()) {
     inputSchema: { new_sign_in: z.boolean().optional().describe("true signs in again though this computer is connected, when its key may not stop agents. It replaces the saved key.") },
     annotations: { ...net(false), idempotentHint: true },
   }, async ({ new_sign_in }) => res(connect(new_sign_in === true)));
+  const setUpGateway = gatewayInChat();
+  server.registerTool("vernot_gateway_setup", {
+    title: "Set up a VERNOT Cloud gateway on this computer",
+    description: "Sets up a gateway in front of the person's tools, so they can set rules, approve calls and stop an agent. Use it when they ask for one. Ask first what to name it and which tool it goes in front of. The first call only returns a link, a code and a list of what will be downloaded and changed: show all of it to the person, who approves in the browser. Call it again after that until `done` is true. It downloads the gateway from VERNOT Cloud, checks it, starts it, links it to the dashboard and stops a made up agent to check that Stop works. Each new setup makes one more gateway, in a folder of its own.",
+    inputSchema: {
+      name: z.string().min(1).max(40).optional().describe(`What the person calls this gateway, such as "Office" or "Billing agent". Default: ${DEFAULT_NAME}`),
+      tools: z.array(z.object({
+        name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,62}$/).describe("Short name, such as bank"),
+        run: z.string().min(1).max(2000).describe("The tool's MCP address (http or https), or the command that starts it. Never put a key in it."),
+      })).max(20).optional().describe("The MCP tools it goes in front of. Default: a practice bank that moves no money"),
+    },
+    annotations: net(false),
+  }, async (i) => { const r = await setUpGateway(i); return out(r.body, !r.ok); });
   server.registerTool("vernot_cloud_prices", {
     title: "VERNOT Cloud plans and prices",
     description: "Lists VERNOT Cloud plans and prices (free, pay as you go, badge, integration review, Enterprise). Optionally quotes an Enterprise plan exactly as the dashboard would. No account needed.",

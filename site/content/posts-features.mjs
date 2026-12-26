@@ -12,7 +12,7 @@ export const FEATURE_POSTS = [
   description: "With blind stamping, only a key id, a 64-byte ML-DSA digest and the signature leave your network. What the stamp still proves, and what it cannot check.",
   summary: "Regulated teams want an outside record without handing message content to anyone. Blind stamping sends a fingerprint, not the message.",
   date: d,
-  tldr: `<p>A stamp from VERNOT Cloud gives a signed message the time VERNOT Cloud first saw it and a place in a tamper-evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. From SDK 0.2.0, blind is the default for every stamp and every account.</p>`,
+  tldr: `<p>A stamp from VERNOT Cloud gives a signed message the time VERNOT Cloud first saw it and a place in a tamper evident receipt log. In blind mode, your side sends only the agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. We verify the signature, check the key was valid, and countersign with our time. We never see the content, so we cannot run content rules or scoring on it. From SDK 0.2.0, blind is the default for every stamp and every account.</p>`,
   faq: [
     ["What leaves my network with blind stamping?", "The agent's key id, a 64-byte ML-DSA digest of the signed message and the signature. No message content."],
     ["What does a blind stamp still prove?", `Which key signed the message, that the key was valid at that moment, and when VERNOT Cloud first saw it${SITE.anchoring ? ", backed hourly by outside timestamp services" : ""}. It does not prove when the work ran: the time inside the message is the signer's own claim, and a message signed Monday can be stamped Friday. Anyone can later check the stamp against the full message you kept.`],
@@ -40,7 +40,7 @@ export const FEATURE_POSTS = [
 <li>Each account sets a policy: blind only (the default for a new account), allow both, or full only. Any plan can choose.</li>
 <li>Both modes count the same toward your quota.</li>
 </ul>
-<p>${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}.` : `VERNOT Cloud opens soon.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Planned pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
+<p>${SITE.cloudOpen ? `VERNOT Cloud is ${OPEN_AS}.` : `VERNOT Cloud opens soon.`}${SITE.patentPending ? " VERNOT, including blind stamping, is patent pending." : ""} <a href="${SITE.cloud}/pricing.html">Pricing</a> · <a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
   slug: "sign-mcp-and-a2a-traffic",
@@ -66,7 +66,7 @@ export const FEATURE_POSTS = [
 <ul>
 <li>Each call and result signed with ML-DSA-44, for one recipient.</li>
 <li>Replay and wrong-recipient checks before anything runs.</li>
-<li>Optional stamps from VERNOT Cloud, full or blind, into a tamper-evident receipt log.</li>
+<li>Optional stamps from VERNOT Cloud, full or blind, into a tamper evident receipt log.</li>
 </ul>
 <p class="small">Gateway limits today: MCP request and response only (no server-to-client requests over SSE), and no encrypted routes yet.</p>`,
 },
@@ -117,7 +117,7 @@ await mcpServer.connect(withVernot(transport, {
 <p>Python has the same calls: <code>issue_grant</code>, <code>Vernot(..., delegation=[grant])</code>, <code>verify_delegation</code> and <code>check_message_delegation</code>.</p>
 
 <h2>What it proves, and what it does not</h2>
-<p>It proves that the issuer key signed the grant and that the message stayed inside it. It does not prove that a person approved the action, that the person meant it, or that their key was not stolen. Tying a key to a person, and protecting that key, happens outside VERNOT.</p>
+<p>It proves that the issuer key signed the grant and that the message stayed inside it. It does not prove that a person approved the action, that the person meant it, or that their key was not stolen. To hold a call for a person, cap spend or stop an agent, use the VERNOT Cloud agent controls in your gateway. Tying a key to a person, and protecting that key, happens outside VERNOT.</p>
 <p><a href="/handoff-chains.html">Signed handoff chains</a></p>`,
 },
 {
@@ -127,7 +127,7 @@ await mcpServer.connect(withVernot(transport, {
   description: "How the issuer of a delegation grant ends it early: one signed revocation, a registry status other companies check before acting, and what a receiver does when the registry is down.",
   summary: "Short grants end themselves. For the rest, the issuer signs a revocation and every receiver that checks the registry refuses the agent's next request.",
   date: d,
-  tldr: `<p>A delegation grant ends at its expiry, at most 7 days after it starts. To end one sooner, its issuer signs a revocation and posts it to the VERNOT registry. Receivers in any company ask the registry for the grant's status before they act, so the agent's own key and its other grants keep working. It is a draft part of the spec (section 12.8.1). It stops requests that go through a receiver that checks; it does not undo what the agent already did.</p>`,
+  tldr: `<p>A delegation grant ends at its expiry, at most 7 days after it starts. To end one sooner, its issuer signs a revocation and posts it to the VERNOT registry. Receivers in any company ask the registry for the grant's status before they act, so the agent's own key and its other grants keep working. It is a draft part of the spec (section 12.8.1). It stops requests that go through a receiver that checks; it does not undo what the agent already did. To stop your own agent at your gateway, VERNOT Cloud's agent controls have a kill switch.</p>`,
   faq: [
     ["Do I have to rotate the agent's key to revoke a grant?", "No. A revocation names one grant, by its issuer and id. The agent's key and every other grant stay as they are. To end everything a key issued at once, revoke the key."],
     ["What if the registry cannot be reached?", "A receiver configured with a status source fails closed: it refuses the action. A receiver with no status source relies on the expiry alone, so keep grants short."],

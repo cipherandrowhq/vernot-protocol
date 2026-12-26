@@ -70,7 +70,7 @@ ${rows(ROWS)}`,
 <h2>TypeScript: LangChain.js and LangGraph.js</h2>
 ${IN_040}
 ${pre(TS)}
-<p>The handler is a plain callbacks object, so the SDK does not import LangChain. Before a tool runs it signs the call; after, it signs the result or the error; when the top run ends it signs the answer. Records chain in the order LangChain reports them. With best effort stamping the tool never waits for VERNOT Cloud; <code>h.flush()</code> waits for the stamps.</p>
+<p>The handler is a plain callbacks object, so the SDK does not import LangChain. Before a tool runs it signs the call; after, it signs the result or the error; when the top run ends it signs the answer. Records chain in the order LangChain reports them. From 0.7.5, a tool call waits up to 2 seconds for its receipt, so Stop in the dashboard can halt the agent before the tool runs. If Cloud can't be reached, the tool runs. <code>h.flush()</code> waits for the stamps.</p>
 
 <h2>Python: LangChain and LangGraph</h2>
 ${pre(PY)}

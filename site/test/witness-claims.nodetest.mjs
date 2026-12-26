@@ -1,15 +1,23 @@
 // node --test site/vernot/test/witness-claims.nodetest.mjs (after node build.mjs)
-// No outside witness cosigns the receipt log until WITNESSES=1 (docs/launch/WITNESSES.md), so no page may say one does.
+// Seven outside witnesses cosign the receipt log every hour, on a staging network (docs/launch/WITNESSES.md).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
+const pages = (dist, claim) => readdirSync(dist, { recursive: true }).filter(f => /\.(html|txt|md|json)$/.test(f))
+  .filter(f => claim(readFileSync(new URL(f, dist), "utf8").replace(/<[^>]+>/g, "")));
+
 for (const site of ["vernot", "cipherandrow"]) {
   const dist = new URL(`../../${site}/dist/`, import.meta.url);
-  test(`${site}: no page says outside witnesses already cosign the log`, { skip: process.env.WITNESSES === "1" || !existsSync(dist) }, () => {
-    const claim = /(is|are|and) cosigned by (outside|independent|public) witness|outside witnesses now cosign/i;
-    const files = readdirSync(dist, { recursive: true }).filter(f => /\.(html|txt|md|json)$/.test(f));
-    assert.deepEqual(files.filter(f => claim.test(readFileSync(new URL(f, dist), "utf8").replace(/<[^>]+>/g, ""))), []);
+  test(`${site}: no page says the log has no outside witness`, { skip: !existsSync(dist) }, () => {
+    const old = /no (outside|public|independent) witness(es)? (co)?signs? |no outside witnesses cosign|outside witnesses are (on the roadmap|not live)|Planned, not live yet/i;
+    assert.deepEqual(pages(dist, t => old.test(t)), []);
+  });
+  test(`${site}: no page gives the old count, and a page that says witnesses cosign also says their network is in staging`, { skip: !existsSync(dist) }, () => {
+    assert.deepEqual(pages(dist, t => /\btwo (outside )?witnesses (now )?cosign|Two (now do this|sign) every hour|Both sign with Ed25519/i.test(t)), []);
+    assert.ok(pages(dist, t => /seven outside witnesses cosign/i.test(t)).length);
+    assert.deepEqual(pages(dist, t => /seven outside witnesses cosign/i.test(t) && !/still in staging/i.test(t)), []);
+    assert.deepEqual(pages(dist, t => /production witness/i.test(t)), []);
   });
 }
 

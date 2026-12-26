@@ -11,6 +11,8 @@ WIRE = bytes([0x11, 1, 2, 3])
 
 def make(answers, seen, **kw):
     def post(url, headers, body, timeout):
+        if url.endswith("/agent/stopped"):  # no stamp
+            return 404, b"{}"
         seen.append((headers, body))
         status = answers.pop(0) if answers else 200
         return status, b'{"stamped": true, "receipt": {}, "receipts": []}' if status == 200 else b"{}"
@@ -113,7 +115,7 @@ def agent():
 @pytest.mark.parametrize("mode", ["best_effort", "required", "ends"])
 def test_a_trail_sends_its_reference_with_every_receipt(mode):
     seen = []
-    s = Stamper("https://api.test", "k", post=lambda u, h, b, t: (seen.append(h.get("Vernot-Reference")), (200, b'{"stamped": true, "receipt": {}}'))[1])
+    s = Stamper("https://api.test", "k", post=lambda u, h, b, t: (404, b"{}") if u.endswith("/agent/stopped") else (seen.append(h.get("Vernot-Reference")), (200, b'{"stamped": true, "receipt": {}}'))[1])
     a, b = Trail(agent(), stamper=s, stamp=mode, reference=" INV-1042 "), Trail(agent(), stamper=s, stamp=mode)
     b.reference = "INV-1043"  # set later, as the ready code does so it runs on older versions too
     for t in (a, b):

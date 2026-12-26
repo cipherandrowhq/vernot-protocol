@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Biên nhận có chữ ký cho Grok trên API xAI: lệnh gọi mô hình, lệnh gọi công cụ và Grok Voice",
   "seoTitle": "Agent Grok / API xAI: biên nhận có chữ ký tamper-evident cho lệnh gọi mô hình và công cụ | VERNOT",
   "description": "Bọc client tương thích OpenAI trỏ tới xAI: mọi request, phản hồi và lệnh gọi công cụ của Grok được ký vào chuỗi hash, kiểm tra offline. npx create-vernot-app --grok",

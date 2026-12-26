@@ -1,7 +1,7 @@
 // Two posts for the Robots, drones and field systems page (field-systems.mjs). Both ship with SDK 0.6.0 (SITE.v060).
 // Facts follow robots.mjs (the lab and the ROS 2 demo, in simulation), kit/vernot-evidence (PR 769 and its red team PR 784, bench figures
 // from a simulated vehicle on one cloud core) and the defense card in industries.mjs. And kit/vernot-evidence-sitl (ArduCopter SITL, 21 Dec 2026). Nothing here was run on real hardware.
-// No claim of military use, customers, certification or an outside audit. The code in the tamper-evident command logs post was run as written on kit/vernot-py.
+// No claim of military use, customers, certification or an outside audit. The code in the tamper evident command logs post was run as written on kit/vernot-py.
 import { SITE } from "./site.mjs";
 import { existsSync } from "node:fs";
 
@@ -16,8 +16,8 @@ const evidenceLink = hasEvidence
 export const FIELD_POSTS = SITE.v060 ? [
 {
   slug: "tamper-evident-command-logs-drones-robots",
-  title: "Tamper-evident command logs for drones and robots",
-  seoTitle: "Tamper-evident command logs for drones and robots (signed, ML-DSA-44) | VERNOT",
+  title: "Tamper evident command logs for drones and robots",
+  seoTitle: "Tamper evident command logs for drones and robots (signed, ML-DSA-44) | VERNOT",
   description: "Sign each command to a drone or robot with ML-DSA-44 so it is refused if edited, replayed, forged or sent to the wrong vehicle, and the log shows who ordered what. Tested code and limits.",
   summary: "How to sign every command to a drone or robot, check it on the vehicle, and keep a log that shows later who ordered what.",
   date: d,
@@ -63,10 +63,10 @@ again = receiver.verify(order, from_=op.key_id)     # actionable False, reject_r
 <p>A stolen key is only refused after it is revoked, and only if the vehicle can learn of the revocation. Keep operator keys in hardware where you can.</p>
 
 <h2>The log is the commands</h2>
-<p>Each signed command is a record that stands alone, so the saved commands are already a log that shows who ordered what. To make the log itself tamper-evident, chain the records: each entry carries the hash of the one before, so a changed, removed or reordered entry changes every later hash. VERNOT's signed handoff trails do this, and the optional <a href="/receipts.html">receipt log</a> adds a time from a party other than the operator. For what a vehicle saw and why it acted, see ${evidenceLink}.</p>
+<p>Each signed command is a record that stands alone, so the saved commands are already a log that shows who ordered what. To make the log itself tamper evident, chain the records: each entry carries the hash of the one before, so a changed, removed or reordered entry changes every later hash. VERNOT's signed handoff trails do this, and the optional <a href="/receipts.html">receipt log</a> adds a time from a party other than the operator. For what a vehicle saw and why it acted, see ${evidenceLink}.</p>
 
 <h2>Tested in a simulator</h2>
-<p>We ran this against a simulated quadcopter (ArduPilot ArduCopter SITL). Three signed orders (take off to 15 m, go 40 m north, land) were verified on the "vehicle" and flown. An edited, a replayed, a wrong-drone, an unknown-signer and a stale order were each refused with a named reason (<code>bad_signature</code>, <code>replay</code>, <code>recipient_mismatch</code>, <code>sender_mismatch</code>, <code>stale</code>), and the drone did not move. The telemetry went into an MCAP file and a signed evidence log of 5,834 records that verified complete; a changed byte, a removed record and a cut log were each caught. 20 of 20 checks passed on two runs. The harness is in the repo (<code>kit/vernot-evidence-sitl</code>). The <a href="/field-systems.html">Robots, drones and field systems</a> page has the results.</p>
+<p>We ran this against a simulated quadcopter (ArduPilot ArduCopter SITL). Three signed orders (take off to 15 m, go 40 m north, land) were verified on the "vehicle" and flown. An edited, a replayed, a wrong-drone, an unknown-signer and a stale order were each refused with a named reason (<code>bad_signature</code>, <code>replay</code>, <code>recipient_mismatch</code>, <code>sender_mismatch</code>, <code>stale</code>), and the drone did not move. The telemetry went into an MCAP file and a signed evidence log of 5,834 records that verified complete; a changed byte, a removed record and a cut log were each caught. 20 of 20 checks passed on two runs. The test harness is not published yet. The <a href="/field-systems.html">Robots, drones and field systems</a> page has the results.</p>
 
 <h2>Limits</h2>
 <ul>
@@ -88,7 +88,7 @@ again = receiver.verify(order, from_=op.key_id)     # actionable False, reject_r
   date: d,
   tldr: `<p>A defense program passes work from a prime to subcontractors to suppliers, and more of the handoffs are now made by software and AI agents. Each handoff is a record someone may need to rely on years later: a quote, a change order, a certificate of conformance, a delivery. VERNOT signs each one with ML-DSA-44 (NIST FIPS 204), so the receiver knows which key signed it and that it is unchanged, and the signature is built to stay valid as quantum computers improve. It signs agent messages and records. It does not sign firmware, secure a network, handle classified data, or make a company compliant with any contract rule. It is not CNSA 2.0 compliant, and it has had no outside audit.</p>`,
   faq: [
-    ["Is VERNOT approved for defense or classified use?", "No. VERNOT is not for classified or national security systems today. CNSA 2.0 calls for ML-DSA-87 and ML-KEM-1024, and VERNOT signs with ML-DSA-44 by default, ML-DSA-65 or ML-DSA-87 optionally and encrypts with ML-KEM-768. It has no FIPS 140-3 validation and no outside audit."],
+    ["Is VERNOT approved for defense or classified use?", "No. VERNOT is not for classified or national security systems today. CNSA 2.0 calls for ML-DSA-87 and ML-KEM-1024, and VERNOT signs with ML-DSA-44 by default, or ML-DSA-65 or ML-DSA-87 if you choose. It encrypts with ML-KEM-768. It has no FIPS 140-3 validation and no outside audit."],
     ["Does it make a contractor compliant with CMMC, ITAR or any other rule?", "No. It does not address any contract, export or cybersecurity compliance regime. It signs the messages and records you choose, and shows later which key signed them and that they are unchanged."],
     ["What does it sign?", "Agent messages and records: a quote, an approval, a handoff, a certificate of conformance, a delivery note. It does not sign software, firmware or hardware, which the NSA advisory also asks you to move to post-quantum signatures."],
     ["Why post-quantum signatures for records?", "A record may have to be relied on for years. A signature made with a classical key could be forged once a large quantum computer exists, so the signature on an old record would stop meaning anything. ML-DSA is built to resist that."],
@@ -109,14 +109,14 @@ again = receiver.verify(order, from_=op.key_id)     # actionable False, reject_r
 </tbody></table></div>
 
 <h2>Why the signature algorithm matters for old records</h2>
-<p>The NSA's 2 December 2026 advisory pushes the move to post-quantum cryptography now (our <a href="/blog/nsa-post-quantum-advisory-ai-agents.html">summary</a>). A record can outlive the system that made it, and a signature made with a classical key such as Ed25519 or ECDSA could be forged by a future quantum computer, which would empty the signature on an old record of meaning. A post-quantum signature on the record when it is made removes that problem for the record. It does not make the rest of the system quantum-safe.</p>
+<p>The NSA's 2 December 2026 advisory pushes the move to post-quantum cryptography now (our <a href="/blog/nsa-post-quantum-advisory-ai-agents.html">summary</a>). A record can outlive the system that made it, and a signature made with a classical key such as Ed25519 or ECDSA could be forged by a future quantum computer, which would empty the signature on an old record of meaning. A post-quantum signature on the record when it is made removes that problem for the record. It does not make the rest of the system quantum safe.</p>
 
 <h2>Receipts, and who can check them</h2>
-<p>With VERNOT Cloud, a stamp adds a receipt in a tamper-evident log with a time from a party other than the sender. A blind stamp sends only a key id, a digest and a signature, never the message. A subcontractor, a prime's auditor or a program office does not need an account or any VERNOT software to check a receipt: the browser <a href="/verify.html">checker</a> and the free SDK work offline.</p>
+<p>With VERNOT Cloud, a stamp adds a receipt in a tamper evident log with a time from a party other than the sender. A blind stamp sends only a key id, a digest and a signature, never the message. A subcontractor, a prime's auditor or a program office does not need an account or any VERNOT software to check a receipt: the browser <a href="/verify.html">checker</a> and the free SDK work offline.</p>
 
 <h2>What it does not do</h2>
 <ul>
-<li>It is not approved or validated for classified or national security systems. CNSA 2.0 needs ML-DSA-87 and ML-KEM-1024 and a validated module; VERNOT has neither.</li>
+<li>It is not approved or validated for classified or national security systems. CNSA 2.0 needs ML-DSA-87, ML-KEM-1024 and a validated module. VERNOT can sign with ML-DSA-87, but it encrypts with ML-KEM-768 and its module is not validated.</li>
 <li>It has known answer tests from NIST's ACVP demo server. That is not a NIST validation, and there is no FIPS 140-3 module.</li>
 <li>It does not sign firmware, software or hardware, secure a network, or encrypt data at rest.</li>
 <li>It does not address CMMC, ITAR, export control or any other compliance regime, and using it does not make an organization compliant.</li>

@@ -2,6 +2,7 @@
 // Builds unless AGENT_CONTROLS=0, like the cipherandrow agent-controls pages.
 // Facts follow site/cipherandrow/content/controls.mjs; no prices, no audit claims, never say the firewall stops prompt injection.
 import { SITE } from "./site.mjs";
+import { POSTS_ON } from "../lib/refusal-receipts.mjs";
 
 const on = SITE.agentControls;
 const C = `${SITE.cloud}/agent-controls`;
@@ -28,10 +29,10 @@ const POST = {
 <p>You give each tool a class: read only, reversible write or irreversible commit. A tool you have not listed counts as irreversible. Caps limit calls, writes and spend per session. Irreversible calls wait for a signed approval from a key you named. A circuit breaker freezes a runaway session, and only the operator can unfreeze it. <a href="${C}/guardrails.html">Guardrails</a></p>
 
 <h2>Kill switch</h2>
-<p>Your root key stays in your own KMS or HSM and grants the gateway a short delegation. One signed revocation stops the gateway from signing, sending or accepting anything, except an operator rewind of what the agent did. There is no un-revoke: the way back is a new key and a new delegation. The revocation survives a restart only if the gateway saves its state (<code>state</code>). <a href="${C}/kill-switch.html">Kill switch</a></p>
+<p>Your root key stays in your own KMS or HSM and grants the gateway a short delegation. One signed revocation stops the gateway from signing, sending or accepting anything, except an operator rewind of what the agent did. There is no un-revoke: the way back is a new key and a new delegation. The stop is saved beside the config by default, so a restart does not undo it. <a href="${C}/kill-switch.html">Kill switch</a></p>
 
 <h2>Soft undo</h2>
-<p>A hold queue gives an operator 10 to 60 seconds to cancel a call before it leaves. Rollback rewinds a session's supported writes, newest first, and stops rather than overwrite a later change. It covers calls the gateway routes to an adapter (GitHub, Slack, Linear, HubSpot in the config file; Postgres in code), off unless you set it. There is no one click undo. <a href="${C}/undo.html">Soft undo</a></p>
+<p>A hold queue gives an operator 10 to 60 seconds to cancel a call before it leaves. Rollback rewinds a session's supported writes, newest first, and stops rather than overwrite a later change. It covers calls the gateway routes to an adapter (GitHub, Slack, Linear, HubSpot in the config file; Postgres in code), off unless you set it. Rewinding finished writes is an Enterprise extra, $250 a month per system. There is no one click undo. <a href="${C}/undo.html">Soft undo</a></p>
 
 <h2>Intent firewall</h2>
 <p>Rules a person wrote, checked on every tool call, deny by default when enforcing. An allowed call can carry a one use capability bound to its exact payload, and every decision can go into a signed, hash chained log. <a href="${C}/firewall.html">Intent firewall</a></p>
@@ -56,10 +57,10 @@ const LICENCE_POST = {
   description: "How agent controls are limited by plan: Free guards 3 protected agents a month, and your gateway checks a signed VERNOT Cloud licence for its agent cap, rollback adapters and bring your own keys.",
   summary: "Free guards 3 protected agents a month. A signed licence from VERNOT Cloud tells your own gateway its plan, and the gateway enforces it offline.",
   date: SITE.postDate,
-  tldr: `<p>Agent controls run in your own gateway, so Cloud cannot block a call itself. Instead, each accepted report returns a signed licence that lasts 14 days. It names the plan, the protected agents a month the gateway may guard, and the add-ons you have. The gateway checks the signature against a public key you pin, and enforces the limits itself. Free guards 3 protected agents a month; pay as you go has no cap; Enterprise includes 50 and adds rollback adapters and bring your own keys with the Control pack.</p>`,
+  tldr: `<p>Agent controls run in your own gateway, so Cloud cannot block a call itself. Instead, each accepted report returns a signed licence that lasts 14 days. It names the plan, the protected agents a month the gateway may guard, and the add-ons you have. The gateway checks the signature against a public key you pin, and enforces the limits itself. Free guards 3 protected agents a month; pay as you go has no cap; Enterprise includes 50 and offers rollback adapters and bring your own keys as extras.</p>`,
   faq: [
     ["What happens to a fourth agent on Free?", "Its calls are refused with 402 licence_agent_cap, and Cloud records only 3. Upgrade to pay as you go to protect more."],
-    ["What if the gateway cannot reach Cloud?", "With no valid licence it runs as Free and never blocks calls only because Cloud is unreachable. A gateway started without the pinned licence key is the open gateway and has no cap."],
+    ["What if the gateway cannot reach Cloud?", "With no valid licence it runs as Free and never blocks calls only because Cloud is unreachable. A gateway that is not linked to a plan has no cap."],
   ],
   body: `
 <h2>How it works</h2>
@@ -83,7 +84,7 @@ const LICENCE_POST = {
 const SETUP_POST = {
   slug: "agent-controls-approve-from-mcp-clients-revoke-command-firewall-config",
   title: "Agent controls for MCP clients: approval ids in the call, a revoke command, a clearer reason for unlisted tools",
-  seoTitle: "Agent controls update: approve from MCP clients, vernot-gateway revoke, firewall in the sidecar config",
+  seoTitle: "Agent controls update: retry approved calls from MCP clients, vernot-gateway revoke, firewall in the sidecar config",
   description: "What changed in the VERNOT agent controls sidecar: the approval id and session can ride in an MCP call's params._meta, a vernot-gateway revoke command signs the kill switch, unlisted tools get their own reason, and the firewall is a config member.",
   summary: "MCP clients with static headers can now retry a held call, the kill switch has a command, and the sidecar config gained the firewall.",
   date: SITE.postDate,
@@ -94,10 +95,10 @@ const SETUP_POST = {
     ["Does the firewall stop prompt injection?", "No. It applies the rules a person wrote to each outbound call and records the decision. A hijacked agent that stays inside the rules gets through."],
   ],
   body: `
-<h2>Approve from an MCP client</h2>
-<p>A held call answers with an <code>approval_id</code> in its body. Libraries such as the official MCP SDKs keep their headers fixed, so the retry used to need a wrapper. The retry can now carry <code>{ "vernot/approval": "&lt;id&gt;", "vernot/session": "&lt;session&gt;" }</code> in <code>params._meta</code>. The id still works once, for the same session, tool and payload.</p>
+<h2>Retry an approved call from an MCP client</h2>
+<p>A held call answers with an <code>approval_id</code> in its body. Libraries such as the official MCP SDKs keep their headers fixed, so the retry used to need a wrapper. The retry can now carry <code>{ "vernot/approval": "&lt;id&gt;", "vernot/session": "&lt;session&gt;" }</code> in <code>params._meta</code>. The id still works once, for the same session, tool and payload. A person still gives the answer, in Slack, the gateway console or the command line.</p>
 <h2>Revoke from the command line</h2>
-<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> reads the gateway's key, signs the revocation with your root key and posts it. Every request is refused from the next one on. The revocation survives a restart only if the gateway saves its state (<code>state</code>). <a href="${C}/kill-switch.html">Kill switch</a></p>
+<p><code>vernot-gateway revoke --root root.json --key-id &lt;key&gt; --post https://your-gateway:8787</code> reads the gateway's key, signs the revocation with your root key and posts it. Every request is refused from the next one on. The stop is saved beside the config by default, so a restart does not undo it. <a href="${C}/kill-switch.html">Kill switch</a></p>
 <h2>A reason for tools you have not named</h2>
 <p><code>unlisted_tool_needs_approval</code> means the policy never names the tool or its route. <code>irreversible_needs_approval</code> means it does. A route-wide entry names every tool on that route.</p>
 <h2>Download from the dashboard</h2>
@@ -113,6 +114,89 @@ const SETUP_POST = {
 </ul>`,
 };
 
+const REFUSAL_POST = {
+  slug: "signed-refusal-receipts-prove-what-an-ai-agent-was-stopped-from-doing",
+  title: "Signed refusal receipts: proof of what your AI agent was stopped from doing",
+  seoTitle: "Signed refusal receipts for AI agents: a stamped record when a tool call is refused or held",
+  description: "When the agent controls gateway refuses or holds a tool call, it can sign and stamp a receipt of the refusal, with hashes and ids only, and hand it back in the refusal answer.",
+  summary: "A signed record, stamped when stamping is on, that your gateway refused or held a call, so you can show a stop as well as a go.",
+  date: "2026-12-24",
+  tldr: `<p>Receipts for allowed calls prove what an agent did. Refusal receipts prove what your gateway stopped. Turn on <code>refusalReceipts</code> and each call that the guardrails or the intent firewall refuse or hold gets a signed message from the gateway's key, stamped too when stamping is on. The message names the call by its payload hash, tool, route, session and the reason or rule, never its content. The answer to the agent carries the signed envelope. It is off by default and changes no wire format.</p>`,
+  faq: [
+    ["What is in a refusal receipt?", "A signed VERNOT message of the existing error type, with content vernot-refusal and metadata: refused or held, which control decided (guard or firewall), the reason code, the SHA-256 of the call's payload, the route, and where they apply the tool, session, firewall rule, effect class and approval id. No arguments and no call content."],
+    ["How do I get it?", "Set refusalReceipts to true on the gateway. A refused JSON call answers with refusal_receipt in its body. A refused MCP or A2A call carries it in error.data.refusal_receipt. With stamping on, the answer also carries the vernot-stamp header, and in required stamp mode a vernot-receipt pointer."],
+    ["Does a stamp failure let the call through?", "No. The call is refused either way. If the receipt cannot be signed or stamped, the refusal answer is sent without a stamp, and the audit log notes it."],
+    ["What does it prove?", "That this gateway key signed a refusal of a call with this payload hash, and, once stamped, that the record existed by the witnessed time. It does not prove the agent never got the action done another way, or that your rules were the right ones."],
+  ],
+  body: `
+<h2>Why a record of a refusal</h2>
+<p>Most logs show what happened. A reviewer, an insurer or a regulator also asks what could have happened and did not: the payment that was held, the delete that the firewall refused. The flight recorder already writes each decision into a signed local chain. A refusal receipt is the same fact as a standalone signed message you can hand to someone. With stamping on, its time does not depend on your clock.</p>
+<h2>What the agent gets back</h2>
+<pre><code>HTTP 403
+{ "error": "guard_denied", "reason": "cap_calls",
+  "refusal_receipt": { "format": "NQ2", "key_id": "...", "wire": "..." } }</code></pre>
+<p>A held call answers 202 with the same member beside the approval id. Verify the envelope with the gateway's public key like any VERNOT message.</p>
+<h2>What is in it</h2>
+<ul>
+<li>Whether the call was refused or held, and which control decided.</li>
+<li>The reason code, and the firewall rule or guard effect class where there is one.</li>
+<li>The SHA-256 of the call's payload, so a payload you keep can be matched to it later.</li>
+<li>Route, tool, session and, for a hold, the approval id.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>Only refusals by the guardrails and the intent firewall. The kill switch, soft undo, size limits, plan limits and a failed recorder are not covered.</li>
+<li>Only outgoing calls routed through the gateway. A call that a receiving gateway refuses gets no receipt.</li>
+<li>Off by default. With stamping on, each refusal uses one stamp request, so a runaway agent that keeps being refused uses up stamps.</li>
+<li>Internal reviews only, no outside audit yet.</li>
+</ul>
+<p>See also <a href="/blog/compliance-export-pack-eu-ai-act-article-12-agent-logs.html">the compliance export pack</a>, which lists these decisions by the article they bear on.</p>`,
+};
+
+const EXPORT_POST = {
+  slug: "compliance-export-pack-eu-ai-act-article-12-agent-logs",
+  title: "Compliance export pack: map your agent logs to EU AI Act Article 12",
+  seoTitle: "EU AI Act Article 12 export for AI agent logs: a signed, offline-checkable pack from your gateway",
+  description: "One request on your agent controls gateway returns a zip that maps its signed decision log to the points of Article 12, says what each shows and what it does not, and checks offline.",
+  summary: "A zip from your own gateway that lines up its signed decision records with what Article 12 asks for, and says where they stop short.",
+  date: "2026-12-24",
+  tldr: `<p>Ask your gateway for <code>GET /v1/exports/eu-ai-act-art12</code> with the operator token and it returns a zip: <code>bundle.json</code> (the events, the signed records and a row by row map), <code>events.csv</code>, a script that checks it offline, and a README. Each row names a part of Article 12, which fields of the records bear on it, how many events fall under it, and what the records do not show. Your gateway builds it from its own flight log, inside your network. It is part of Enterprise. It maps fields to what the Regulation asks for. It does not say a system complies, and it is not legal advice.</p>`,
+  faq: [
+    ["Does this mean we meet the EU AI Act?", "No. Whether a system is a high-risk system, what it has to log and whether the logs are enough are for you, your counsel and your auditor. The pack shows which fields of VERNOT records bear on each point, and says plainly where they do not."],
+    ["What does it cover and not cover?", "Decisions of the gateway's guardrails and firewall: allowed, held, refused, and what shadow mode would have done. It does not hold inputs, outputs, reference data or the names of people. Article 12(3) applies only to remote biometric identification systems, and the pack marks reference database and input data as not covered."],
+    ["Can we check it without VERNOT?", "Yes. Each signed record is in the bundle. The zip carries verify.mjs, a short script that uses the open SDK to check every signature, every hash, the chain, and that the events match the signed records. A window of the log cannot show records cut from its ends, so keep a known head if you need that."],
+    ["How is this different from the audit pack?", "The audit pack comes from the VERNOT Cloud dashboard and holds the receipts for your stamped messages. This export comes from your own gateway and holds its decisions: what it let through, held or refused, and why. Both are part of Enterprise, and a reviewer may want both."],
+  ],
+  body: `
+<h2>What you ask for</h2>
+<pre><code>curl -H "Authorization: Bearer $VERNOT_GATEWAY_OPERATOR_TOKEN" \
+  "https://your-gateway:8787/v1/exports/eu-ai-act-art12?from=2026-12-01&amp;to=2026-12-15" -o pack.zip</code></pre>
+<p>Dates are UTC days, up to 366 days, default the last 30. Add <code>format=json</code> for the bundle alone. The gateway reads its own flight log, so the pack is made inside your network.</p>
+<h2>What the rows say</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Article 12</th><th scope="col">What the records show</th><th scope="col">Coverage</th></tr></thead><tbody>
+<tr><td>12(1) automatic recording</td><td>Each guardrail or firewall decision on an outgoing call, with its time, in a signed, hash-chained log</td><td>Partly</td></tr>
+<tr><td>12(2)(a) risk situations</td><td>Refused and held calls, with reason, rule, tool, session and agent</td><td>Partly</td></tr>
+<tr><td>12(2)(b) post-market monitoring</td><td>A time-ordered record per agent, session and tool</td><td>Partly</td></tr>
+<tr><td>12(2)(c) deployer monitoring</td><td>Held calls and releases after approval</td><td>Partly</td></tr>
+<tr><td>12(3)(a) period of use</td><td>The time of each decision, by session</td><td>Partly</td></tr>
+<tr><td>12(3)(b) reference database</td><td>Nothing</td><td>Not covered</td></tr>
+<tr><td>12(3)(c) input data</td><td>Only a SHA-256 of each payload</td><td>Not covered</td></tr>
+<tr><td>12(3)(d) people who verify results</td><td>That a call was held and released, not who</td><td>Partly</td></tr>
+</tbody></table></div>
+<p>Every row also carries a "does not show" line. Article 12(3) applies only to systems listed in Annex III, point 1(a); check the wording against the official text with your counsel.</p>
+<h2>Check it offline</h2>
+<p>The bundle holds the signed records themselves. Run <code>npm install @vernotprotocol/sdk</code>, then <code>node verify.mjs bundle.json KEY_ID</code> with the gateway's key id from your own files. The pack says in its README whether the window verified.</p>
+<h2>Limits</h2>
+<ul>
+<li>It maps fields to what the Regulation asks. It does not certify anything.</li>
+<li>Only what the guardrails and the firewall decided on outgoing calls. Refusals by the kill switch or size limits, and holds by soft undo, are not in it. Nor are model inputs, outputs or reference data.</li>
+<li>One export reads the newest 20,000 flight records. A range that starts before them is refused, not cut short. If the log itself starts later than your range, the README says so.</li>
+<li>EU AI Act Article 12 only.</li>
+<li>Internal reviews only, no outside audit yet.</li>
+</ul>
+<p>See also <a href="/blog/signed-refusal-receipts-prove-what-an-ai-agent-was-stopped-from-doing.html">signed refusal receipts</a> and <a href="${SITE.cloud}/compliance.html">what each part of VERNOT is evidence for</a>.</p>`,
+};
+
 const PATH_POST = {
   slug: "agent-controls-never-in-your-network-path",
   title: "Never in your network path: where your AI agent's calls go with VERNOT",
@@ -120,7 +204,7 @@ const PATH_POST = {
   description: "Where traffic goes in each VERNOT mode. Cipher & Row is never in your network path. In blind mode only fingerprints leave your network; in full stamp mode the signed message reaches VERNOT Cloud.",
   summary: "Two ways to run VERNOT, and exactly what leaves your network in each, for security reviews.",
   date: SITE.postDate,
-  tldr: `<p>Cipher &amp; Row is never in your network path. Your agent's tool calls do not pass through our servers in either mode. The SDK runs inside your application. The gateway sidecar runs inside your own network and talks to your tools directly. What reaches VERNOT Cloud is only what you choose to stamp. In blind mode that is fingerprints only. In full stamp mode the signed message itself is sent to Cloud, so do not use full mode for content that must not leave.</p>`,
+  tldr: `<p>Cipher &amp; Row is never in your network path. Your agent's tool calls do not pass through our servers in either mode. The SDK runs inside your application. The gateway sidecar runs inside your own network and talks to your tools directly. VERNOT Cloud gets what you choose to stamp and, if you link the dashboard, an agent report with counts and decisions. In blind mode that is fingerprints only. In full stamp mode the signed message itself is sent to Cloud, so do not use full mode for content that must not leave.</p>`,
   faq: [
     ["Does any tool traffic go through Cipher & Row?", "No. In both modes your agent calls your tools or your partner's gateway directly. Cloud is called only to stamp, to fetch receipts and, with the sidecar linked, to receive its reports."],
     ["Does message content reach VERNOT Cloud?", "In blind mode, no: only the signer key id, a digest and the signature leave. In full stamp mode the signed message is sent to Cloud. Choose the mode by what the message may contain."],
@@ -167,7 +251,7 @@ const HOOK_POST = {
 <h2>3. Point the agent at the gateway</h2>
 <p>The agent connects to <code>/out/&lt;route&gt;</code> on the sidecar with its token and a <code>vernot-session</code> header. An MCP client that keeps static headers can send the session and approval id in <code>params._meta</code> instead.</p>
 <h2>4. Switch to enforce</h2>
-<p>Change the preset, list your tools by effect class, name the approvers, and test a kill with <code>vernot-gateway revoke</code>. Core controls are included on every plan. Rollback adapters, bring your own keys and API signing are the paid parts.</p>
+<p>Change the preset, list your tools by effect class, name the approvers, and test a kill with <code>vernot-gateway revoke</code>. Core controls are included on every plan. Rollback adapters and bring your own keys are priced Enterprise extras.</p>
 <h2>Limits</h2>
 <ul>
 <li>Rewind is off unless you set <code>undo.rollback</code>, and covers only supported GitHub, Slack, Linear and HubSpot writes routed through the sidecar (Postgres in code). The hold is 10 to 60 seconds. No one click undo.</li>
@@ -301,4 +385,4 @@ const SHADOW_POST = {
 <p>Agent controls come with every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan. <a href="${C}/guardrails.html">Read how guardrails work</a>.</p>`,
 };
 
-export const AGENT_CONTROLS_POSTS = on ? [REPEATS_POST, SHADOW_POST, POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];
+export const AGENT_CONTROLS_POSTS = on ? [...(POSTS_ON ? [REFUSAL_POST, EXPORT_POST] : []), REPEATS_POST, SHADOW_POST, POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];

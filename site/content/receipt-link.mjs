@@ -15,12 +15,15 @@ export const receiptLinkPage = on ? {
   schema: ["org", "webpage"],
   crumbs: [["Receipt link"]],
   noindex: true,
+  // Someone checking a file is not shopping, so the page ends without the sign up band.
+  quietEnd: true,
   styles: ["/assets/checker.css", "/assets/viewer.css"],
   scripts: ["/assets/receipt-link.js", "/assets/link-ui.js"],
   body: `<section class="band ck vw rl"><div class="wrap ck-wrap">
 __CRUMBS__
 <h1 id="rl-title">Check a signed record</h1>
 <p class="lede">Someone sent you this link to show what they sent and when. Check it against your own copy, then tell them you got it.</p>
+<p class="rl-who">VERNOT is a separate service that dates signed files, so both sides can check them.</p>
 <p class="rl-safe" role="note"><svg class="ck-i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1v11H5V10zm2 0h8V8a4 4 0 1 0-8 0z" fill="currentColor"/></svg><span><strong>This page never asks you to sign in, pay, or download anything.</strong> If a page that looks like this asks, close it. Real receipt links always start with <code>https://vernot.dev/r/</code>. <span class="rl-priv">Your files are checked on this device and never uploaded.</span></span></p>
 
 <p id="rl-status" class="ck-hint" role="status" aria-live="polite">Opening the link…</p>
@@ -31,8 +34,7 @@ __CRUMBS__
 <span class="ck-badge" aria-hidden="true"></span>
 <div><p class="ck-kicker" id="rl-kicker"></p><h2 id="rl-h"></h2><p id="rl-sum" class="ck-sum"></p></div>
 </div>
-<dl id="rl-facts" class="rl-facts"></dl>
-<details id="rl-more" class="rl-more" hidden><summary>Details</summary><dl id="rl-more-facts" class="rl-facts"></dl></details>
+<p id="rl-ask" class="rl-ask" hidden>Not sure who sent this? Ask them using a number or address you already had.</p>
 <div id="rl-note" class="rl-note" hidden><h3>Message from the sender</h3><p id="rl-note-text"></p></div>
 
 <h3>Files in this record</h3>
@@ -49,9 +51,12 @@ __CRUMBS__
 <ul id="rl-copies" class="rl-files" aria-live="polite"></ul>
 </form>
 
+<dl id="rl-facts" class="rl-facts"></dl>
+<details id="rl-more" class="rl-more" hidden><summary>Details</summary><dl id="rl-more-facts" class="rl-facts"></dl></details>
+
 <form id="rl-ack" class="ck-card" novalidate>
 <h3>Acknowledge receipt</h3>
-<p class="ck-hint" id="rl-ack-hint">Tells the sender someone holding this link confirmed they got it, and when. Your name is optional, and only the sender can read it. This page does not check who you are.</p>
+<p class="ck-hint" id="rl-ack-hint">Tells the sender that someone with this link got it, and when. It does not mean you agree to what it says. Your name is optional. Anyone with this link can see it, and this page does not check who you are.</p>
 <label class="ck-label" for="rl-name">Your name <span class="ck-opt">optional</span></label>
 <input id="rl-name" name="name" type="text" maxlength="100" autocomplete="name" aria-describedby="rl-ack-hint">
 <div class="ck-actions"><button type="submit" class="btn" id="rl-ack-go">Acknowledge receipt</button></div>
@@ -61,10 +66,10 @@ __CRUMBS__
 </form>
 
 <section id="rl-own" class="ck-start" aria-labelledby="rl-own-h">
-<h3 id="rl-own-h">Send records like this yourself</h3>
-<p>Make your own keys, free. Your partners can check what you send, the way you just did.</p>
-<p class="ck-start-links"><a class="btn ghost" href="${SITE.portal}/#from=receipt">Get your free keys</a></p>
-<p class="small">Opens dash.vernot.dev. You never need an account to check a record here.</p>
+<h3 id="rl-own-h">Send files people can check</h3>
+<p>Give your customers a link like this one with what you send. Setting it up takes a developer.</p>
+<p class="ck-start-links"><a class="btn ghost" href="${SITE.cloud}/">See how it works</a> <a class="rl-start" href="${SITE.portal}/#from=receipt">Start free</a></p>
+<p class="small">You never need an account to check a record here.</p>
 </section>
 </section>
 
@@ -108,12 +113,14 @@ __CRUMBS__
 <span data-k="fSigned">Signed</span>
 <span data-k="fStamped">Stamped</span>
 <span data-k="fKey">Signing key</span>
+<span data-k="fAgent">Name the signer chose</span>
 <span data-k="fExpires">Link expires</span>
 <span data-k="fileLine">{kind}, {size}, fingerprint {hash}</span>
 <span data-k="hashing">Fingerprinting on this device…</span>
 <span data-k="match">{file} matches “{name}” in the record, byte for byte.</span>
 <span data-k="matchBad">{file} matches “{name}”, but the record itself does not check out, so the match proves nothing.</span>
 <span data-k="noMatch">{file} does not match any file in this record. It is a different file, or it was changed.</span>
+<span data-k="noMatchDo">Don't rely on this file. Ask the sender which one is right.</span>
 <span data-k="ackDone">Acknowledged on {time}. The sender can see this.</span>
 <span data-k="ackFull">This link has all the acknowledgements it can hold.</span>
 <span data-k="ackBusy">Too many tries. Wait a minute and try again.</span>

@@ -5,7 +5,7 @@ import { ReplayGuard } from "../replayGuard";
 import { verifyVernot, StaticKeyResolver, type KeyRecord } from "../verifier";
 import { b64url, CONTENT_MAX_BYTES, jcs } from "../mcpEnvelope";
 import {
-  A2A_META_KEY, VERNOT_SIGN_EXT, VERNOT_KEYS_EXT, BQE_PLACEHOLDER_PARTS,
+  A2A_META_KEY, VERNOT_SIGN_EXT, VERNOT_KEYS_EXT, LEGACY_SIGN_EXT, LEGACY_KEYS_EXT, SIGN_EXT_HEADER, BQE_PLACEHOLDER_PARTS,
   a2aMessageToVernot, attachA2AMessage, a2aEnvelopeWire, bindA2AMessage,
   a2aArtifactToVernot, attachA2AArtifact, bindA2AArtifact,
   parseExtensionsHeader, wantsVernotSigning, vernotAgentExtensions, readAgentCardKeys, checkParts,
@@ -200,9 +200,19 @@ describe("A2A artifacts", () => {
 
 describe("extension activation and Agent Card keys", () => {
   it("parses the A2A-Extensions header", () => {
-    expect(parseExtensionsHeader(" https://a/x ,urn:vernot:ext:sign:v1,, ")).toEqual(["https://a/x", VERNOT_SIGN_EXT]);
+    expect(parseExtensionsHeader(" https://a/x ,https://vernot.dev/ext/sign/v1,, ")).toEqual(["https://a/x", VERNOT_SIGN_EXT]);
     expect(wantsVernotSigning(`https://a/x, ${VERNOT_SIGN_EXT}`)).toBe(true);
     expect(wantsVernotSigning(null)).toBe(false);
+  });
+
+  it("accepts the older urn names, and lists them where older peers look", async () => {
+    expect(wantsVernotSigning("urn:vernot:ext:sign:v1")).toBe(true);
+    expect(parseExtensionsHeader(SIGN_EXT_HEADER)).toEqual([VERNOT_SIGN_EXT, LEGACY_SIGN_EXT]);
+    const p = await parties();
+    const key = { use: "sign" as const, alg: "ML-DSA-44" as const, key_id: p.agent.keyId, public_key: b64url(p.agent.publicKey), expires_at: "2027-06-01T00:00:00Z" };
+    const doc = { vernot: 1 as const, agent_id: "a", keys: [key] };
+    const old = { capabilities: { extensions: [{ uri: "urn:vernot:ext:keys:v1", params: doc as unknown as Record<string, unknown> }] } };
+    expect(await readAgentCardKeys(old)).toHaveLength(1);
   });
 
   it("publishes and reads a key document, dropping keys whose id does not match", async () => {
@@ -210,7 +220,7 @@ describe("extension activation and Agent Card keys", () => {
     const good = { use: "sign" as const, alg: "ML-DSA-44" as const, key_id: p.agent.keyId, public_key: b64url(p.agent.publicKey), expires_at: "2027-06-01T00:00:00Z" };
     const bad = { ...good, key_id: p.client.keyId };
     const exts = vernotAgentExtensions({ vernot: 1, agent_id: "booking-agent", keys: [good, bad] });
-    expect(exts.map((e) => e.uri)).toEqual([VERNOT_KEYS_EXT, VERNOT_SIGN_EXT]);
+    expect(exts.map((e) => e.uri)).toEqual([VERNOT_KEYS_EXT, VERNOT_SIGN_EXT, LEGACY_KEYS_EXT]);
     const card = JSON.parse(JSON.stringify({ name: "Booking", capabilities: { streaming: true, extensions: exts } }));
     const keys = await readAgentCardKeys(card);
     expect(keys).toHaveLength(1);

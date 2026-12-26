@@ -19,7 +19,7 @@ export default {
     email: "Napisz do nas", legal: "Prywatność i regulamin", vuln: "Zgłoś podatność", status: "Status systemu",
     by: "Autor:", draft: "(wersja robocza)", shortAnswer: "Krótka odpowiedź", questions: "Pytania",
     moreFrom: "Więcej z", blogName: "bloga VERNOT",
-    tagline: "Odporne na ataki kwantowe, stworzone dla agentów AI.", subline: "Podpisane. Zweryfikowane. Bezpieczne kwantowo.", worksWith: "Działa z A2A, MCP i x402",
+    tagline: "Odporne na ataki kwantowe, stworzone dla agentów AI.", subline: "Podpisane. Zweryfikowane. Bezpieczne kwantowo.", worksWith: "Działa z A2A, MCP i x402 (wersja robocza)",
     closing: "VERNOT to protokół natywny dla AI: pola wiadomości agentów, podpisane wywołania narzędzi MCP, wiadomości A2A i żądania x402, kontrole odpowiedzi i potwierdzenia, a wszędzie podpisy ML-DSA-44.",
     onThisPage: "Na tej stronie", readIn: "Czytaj po",
     englishNote: "",

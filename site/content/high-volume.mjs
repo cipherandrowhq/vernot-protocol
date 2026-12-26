@@ -160,7 +160,7 @@ proof = session.flush()</code></pre>
 <tr><th scope="row"><code>stamp()</code> in background mode</td><td>0.07 ms</td><td></td></tr>
 <tr><th scope="row"><code>SessionStamper.add</code></td><td>0.4 ms</td><td></td></tr>
 </tbody></table></div>
-<p class="small">TypeScript runs ML-DSA in JavaScript (@noble/post-quantum); Python uses the cryptography library. Run <code>npx tsx benchmark/latency-sign-verify.ts</code> in the reference repo for your own numbers. VERNOT Cloud can also collect stamps for a short window and sign them as one batch; a batched receipt checks offline the same way. Background stamps and session stamps are in the SDK from 0.2.1.</p>
+<p class="small">TypeScript runs ML-DSA in JavaScript (@noble/post-quantum); Python uses the cryptography library. VERNOT Cloud can also collect stamps for a short window and sign them as one batch; a batched receipt checks offline the same way. Background stamps and session stamps are in the SDK from 0.2.1.</p>
 
 <h2>How is it billed?</h2>
 <p>Signing and verifying are free, in any mode. We count receipts: each message logged with its own receipt is one receipt, however it arrives (alone, in a batch, in a stream, or many in one call). Stamping a chain head or Merkle root (session stamps, trail ends) is one stamp and covers everything under it; you then keep the items and their proofs yourself. Stamp each item when you want each item to have its own receipt. See <a href="${SITE.cloud}/pricing.html">pricing</a>.</p>
@@ -168,6 +168,6 @@ proof = session.flush()</code></pre>
 <h2>What does the receiver learn?</h2>
 <p>A batch proof shows hashes of other messages in the same batch. They reveal the batch size and that the messages share a signer, not their content. A stream checkpoint covers only that stream.</p>
 
-<p>The full rules are sections 8.6 and 8.7 of spec v0.1, still in review. The <a href="/spec.html">specification</a> page will carry them once they are final.</p>
+<p>The full rules are sections 8.6 and 8.7 of the <a href="${SITE.repo || "https://github.com/cipherandrowhq/vernot-protocol"}/blob/main/docs/spec/VERNOT-SPEC.md">full specification</a> on GitHub. Both are optional parts of the protocol.</p>
 `,
 };

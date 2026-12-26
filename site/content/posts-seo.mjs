@@ -25,7 +25,7 @@ export const SEO_POSTS = [
   tldr: `<p>Since May 2026, <a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a> lets a JWS or JWT be signed with ML-DSA: <code>alg</code> is <code>ML-DSA-44</code>, <code>ML-DSA-65</code> or <code>ML-DSA-87</code>, keys use the new <code>AKP</code> key type, and the private key is a 32-byte seed. The cost is size: an ML-DSA-44 JWT is over 3,000 characters. For tokens, use it. For agent messages that commit someone to something, you also want recipient binding, replay checks and a stamp time, which a JWT leaves to you.</p>`,
   faq: [
     ["Is there a post-quantum JWT standard?", "Yes. RFC 9964 (May 2026, Proposed Standard) registers ML-DSA-44, ML-DSA-65 and ML-DSA-87 as JOSE alg values and COSE algorithms -48, -49 and -50, with a new AKP (Algorithm Key Pair) key type."],
-    ["What does an ML-DSA JWK look like?", "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. A private JWK adds \"priv\", which RFC 9964 says must be the 32-byte seed, not the expanded secret key."],
+    ["What does an ML-DSA JWK look like?", "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. A private JWK adds \"priv\", which RFC 9964 says must be the 32-byte seed, not the expanded secret key."],
     ["Can I use an ML-DSA context string in a JWS?", "No. RFC 9964 fixes the context to the empty string. Put any purpose or audience separation in the header or claims instead, for example typ and aud."],
     ["How big is a post-quantum JWT?", "The ML-DSA-44 signature alone is 2,420 bytes, about 3,227 characters in base64url. Our example token is 3,379 characters, against a few hundred for an ES256 or EdDSA token. Check header and cookie size limits before switching."],
     ["Is HashML-DSA (pre-hash) allowed in JOSE?", "Not in RFC 9964. It defines pure ML-DSA only; a pre-hash variant would need new algorithm registrations."],
@@ -73,7 +73,7 @@ export const SEO_POSTS = [
     ["What is the difference between ML-DSA-44, ML-DSA-65 and ML-DSA-87?", "The security level and the size. They target NIST security categories 2, 3 and 5. Higher levels have bigger keys and signatures and are slower; all three are standardized in FIPS 204."],
     ["How big is an ML-DSA signature?", `${b(L["ML-DSA-44"].signature)} bytes for ML-DSA-44, ${b(L["ML-DSA-65"].signature)} for ML-DSA-65 and ${b(L["ML-DSA-87"].signature)} for ML-DSA-87. An Ed25519 signature is 64 bytes.`],
     ["ML-DSA vs Ed25519: which should I use?", "Ed25519 is far smaller and fine for anything that only has to hold until large quantum computers exist. For records that must stay provable for years, such as agent approvals, payments and audit trails, a post-quantum signature like ML-DSA keeps working after that. Some teams sign with both during the move."],
-    ["Which ML-DSA level does VERNOT use?", "ML-DSA-44 today. Options for ML-DSA-65 and ML-DSA-87 are planned but not built yet."],
+    ["Which ML-DSA level does VERNOT use?", "ML-DSA-44 by default. ML-DSA-65 and ML-DSA-87 keys are optional in the SDKs."],
     ["Does CNSA 2.0 require ML-DSA-87?", "Yes, for US national security systems CNSA 2.0 names ML-DSA-87. VERNOT signs with ML-DSA-44, so it does not meet CNSA 2.0 today."],
   ],
   body: `
@@ -99,7 +99,7 @@ ${[["ML-DSA-44", 2], ["ML-DSA-65", 3], ["ML-DSA-87", 5]].map(([n, c]) => { const
 <p>Size matters more than it looks for agents. A 2,420-byte signature on a 200-byte message makes ML-DSA the biggest part of what you send. That is why we also made <a href="/blog/vernot-n-smaller-agent-messages.html">VERNOT-N</a>, a compact encoding for the message around it.</p>
 
 <h2>What VERNOT does</h2>
-<p>VERNOT signs with ML-DSA-44 today, with a context string so a signature made for one purpose can't be reused for another. ML-DSA-65 and ML-DSA-87 options are planned. If you need one of them now, tell us on <a href="/community.html">the community page</a>. For a working example in JavaScript, see <a href="/blog/sign-ai-agent-messages-ml-dsa.html">ML-DSA in JavaScript</a>.</p>`,
+<p>VERNOT signs with ML-DSA-44 today, with a context string so a signature made for one purpose can't be reused for another. ML-DSA-65 and ML-DSA-87 keys are optional in the SDKs. For a working example in JavaScript, see <a href="/blog/sign-ai-agent-messages-ml-dsa.html">ML-DSA in JavaScript</a>.</p>`,
 },
 ];
 

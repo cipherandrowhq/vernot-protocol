@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "קבלות חתומות ל-Grok ב-xAI API: קריאות למודל, קריאות לכלים ו-Grok Voice",
   "seoTitle": "סוכני Grok / xAI API: קבלות חתומות עמידות לחבלה (tamper-evident) לקריאות מודל וכלים | VERNOT",
   "description": "עטפו את לקוח ה-OpenAI התואם שמכוון ל-xAI, וכל בקשה, תשובה וקריאה לכלי של Grok נחתמות ברשומה משורשרת בגיבוב שאפשר לבדוק במצב לא מקוון. npx create-vernot-app --grok",

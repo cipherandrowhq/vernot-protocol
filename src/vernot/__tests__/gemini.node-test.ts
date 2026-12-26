@@ -34,7 +34,8 @@ async function signed(rec: Trail["records"][number]) {
 
 let receiptIndex = 0;
 function fakeCloud(sent: Uint8Array[], opts: { delayMs?: number; fail?: boolean } = {}) {
-  return (async (_u: string, init: RequestInit) => {
+  return (async (u: string, init: RequestInit) => {
+    if (String(u).endsWith("/api/vernot/agent/stopped")) return new Response("{}", { status: 404 }); // the question before a call, not a stamp
     sent.push(new Uint8Array(init.body as Uint8Array));
     if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
     if (opts.fail) return new Response("{}", { status: 503 });

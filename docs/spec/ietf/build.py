@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "VERNOT-SPEC.md"
 DOCNAME = "draft-cipherandrow-vernot-02"
-DATE = os.environ.get("DRAFT_DATE", "2026-12-21")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
+DATE = os.environ.get("DRAFT_DATE", "2026-12-26")  # set DRAFT_DATE=YYYY-MM-DD on the day you submit
 
 FRONT = f"""---
 title: "VERNOT: Verified Notation for AI Agent Messages"
@@ -91,12 +91,18 @@ EXTRA_REFS = {
     "A2A": ("Agent2Agent (A2A) Protocol Specification, version 1.0", "Linux Foundation", "2026", "https://a2a-protocol.org/", None),
     "MCP": ("Model Context Protocol Specification, revision 2026-07-28", "Model Context Protocol", "2026-07-28", "https://modelcontextprotocol.io/specification/2026-07-28", None),
     "JOSE-MLDSA": ("ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)", None, "2026-05", "https://www.rfc-editor.org/info/rfc9964", "RFC 9964"),
-    "C2SP": ("tlog-checkpoint and signed-note", "C2SP", "2024", "https://c2sp.org/tlog-checkpoint", None),
+    "C2SP": ("tlog-checkpoint, signed-note, tlog-cosignature and tlog-witness", "C2SP", "2024", "https://c2sp.org/tlog-checkpoint", None),
+    "GR97": ("How to Sign Digital Streams", None, "1997", "https://doi.org/10.1007/BFb0052235", "LNCS 1294"),
+    "HPKE-PQ": ("Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE", None, "2026-07", "https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/05/", "Internet-Draft draft-ietf-hpke-pq-05"),
+    "NOA-RECEIPT": ("A SCITT Profile for AI-Agent Action Receipts", None, "2026-08", "https://datatracker.ietf.org/doc/draft-noa-scitt-ai-agent-receipt/01/", "Internet-Draft draft-noa-scitt-ai-agent-receipt-01"),
+    "ACTA-RECEIPT": ("Signed Decision Receipts for Machine-to-Machine Access Control", None, "2026-11", "https://datatracker.ietf.org/doc/draft-farley-acta-signed-receipts/04/", "Internet-Draft draft-farley-acta-signed-receipts-04"),
     "OTS": ("OpenTimestamps", "OpenTimestamps", "2016", "https://opentimestamps.org/", None),
     "REKOR": ("Rekor transparency log", "Sigstore", "2026", "https://docs.sigstore.dev/logging/overview/", None),
 }
 XWING_AUTHORS = ["D. Connolly", "P. Schwabe", "B. E. Westerbaan"]
-PERSON_AUTHORS = {"XWING": XWING_AUTHORS, "JOSE-MLDSA": ["M. Prorock", "O. Steele"]}
+PERSON_AUTHORS = {"XWING": XWING_AUTHORS, "JOSE-MLDSA": ["M. Prorock", "O. Steele"],
+                  "GR97": ["R. Gennaro", "P. Rohatgi"], "HPKE-PQ": ["R. Barnes", "D. Connolly"],
+                  "NOA-RECEIPT": ["T. Toraman"], "ACTA-RECEIPT": ["T. Farley"]}
 
 ASCII = {"–": "-", "—": "-", "…": "...", "→": "->", " ": " "}
 

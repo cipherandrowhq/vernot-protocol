@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Testimoni indipendenti",
-      "text": "Parti esterne che firmano anche i checkpoint del nostro registro, così non deve fidarsi solo di noi. Previsto, non ancora disponibile.",
-      "src": "6d7146627dce"
+      "text": "Parti esterne che firmano anche i checkpoint del nostro registro, così non deve fidarsi solo di noi. Sette firmano ogni ora.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Checkpoint",

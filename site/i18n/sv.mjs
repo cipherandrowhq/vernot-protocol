@@ -19,7 +19,7 @@ export default {
     email: "Mejla oss", legal: "Integritet och villkor", vuln: "Rapportera en sårbarhet", status: "Systemstatus",
     by: "Av", draft: "(utkast)", shortAnswer: "Kort svar", questions: "Frågor",
     moreFrom: "Mer från", blogName: "VERNOT-bloggen",
-    tagline: "Kvantsäkert, byggt för AI-agenter.", subline: "Signerat. Verifierat. Kvantsäkert.", worksWith: "Fungerar med A2A, MCP och x402",
+    tagline: "Kvantsäkert, byggt för AI-agenter.", subline: "Signerat. Verifierat. Kvantsäkert.", worksWith: "Fungerar med A2A, MCP och x402 (utkast)",
     closing: "VERNOT är ett AI-nativt protokoll: fält för agentmeddelanden, signerade MCP-verktygsanrop, A2A-meddelanden och x402-förfrågningar, svarskontroller och kvitton, med ML-DSA-44-signaturer genomgående.",
     onThisPage: "På den här sidan", readIn: "Läs på",
     indexTitle: "VERNOT-bloggen: post-kvantsäkerhet för AI-agenter",

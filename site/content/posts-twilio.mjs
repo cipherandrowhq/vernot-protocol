@@ -62,13 +62,13 @@ export const TWILIO_POSTS = process.env.TWILIO_PAGE !== "0" ? [
 <p>The signed approval names the method (<code>one_time_code</code> or <code>passkey</code>). For a passkey it also carries a hash of the assertion; you keep the assertion, and an auditor can check the passkey signature offline. The shareable record still holds no phone number and no values.</p>
 
 <h2>What does it not do?</h2>
-<p>It is not an identity check. It shows that whoever controls that phone, or that passkey, approved. It has been tested against a software authenticator, not a real phone yet.</p>
+<p>It is not an identity check. It shows that whoever controls that phone, or that passkey, approved. To cap spend or stop the agent too, use VERNOT Cloud agent controls. It has been tested against a software authenticator, not a real phone yet.</p>
 <p class="next"><a href="/twilio.html#proof">Next: the code and the setup →</a></p>`,
 },
 {
   slug: "sign-voice-agent-transcripts-and-recordings",
   title: "Prove what was said on the call: signed transcripts and recording hashes",
-  seoTitle: "Tamper-evident transcripts and call recordings for voice agents",
+  seoTitle: "Tamper evident transcripts and call recordings for voice agents",
   description: "A caller says the agent promised something it never said. Sign each spoken turn and the transcript, hash the recording, and stamp one bundle per call so an edit shows.",
   summary: "Tool calls are only half of a disputed call. The words and the audio are the other half. Hash them, sign one list, and an edited transcript fails the check.",
   date: d,
@@ -78,7 +78,7 @@ export const TWILIO_POSTS = process.env.TWILIO_PAGE !== "0" ? [
     ["Does it prove the recording is genuine?", "It proves the audio file is byte for byte what was hashed at stamp time. A fake recording stamped later would only prove it existed then. Stamp at hang-up."],
     ["Does the wording or audio leave my server?", "No. A blind stamp sends VERNOT Cloud a key id, a hash and a signature. The bundle holds names and SHA-256 hashes, never the words or the audio."],
     ["Why are there two receipts for a recorded call?", "Twilio sends the recording status callback after hang-up, so the recording cannot be in the bundle stamped at hang-up."],
-    ["Which platforms?", "Twilio (Node and Python) and the Vapi, Retell, Deepgram and ElevenLabs hub in kit/vernot-voice, which keeps the end-of-call transcript when the platform sends one. Only the Node and Python Twilio paths are described here; none has been run on a live call yet."],
+    ["Which platforms?", "Twilio (Node and Python) and the Vapi, Retell, Deepgram and ElevenLabs hub in kit/vernot-voice, which keeps the end-of-call transcript when the platform sends one. The Node and Python Twilio paths are described here. In December 2026 one real phone call passed with the Node package, and online calls passed on Vapi, Retell, Deepgram and ElevenLabs."],
   ],
   body: `
 <h2>What does a tool-call trail miss?</h2>

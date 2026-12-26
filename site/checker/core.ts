@@ -66,6 +66,30 @@ export function bytesToB64(b: Uint8Array): string {
   return btoa(s);
 }
 
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+
+/** One trail record, as Trail writes it. */
+export const isTrailRecord = (x: unknown): boolean => isObj(x) && "envelope" in x && "seq" in x && "trail" in x;
+
+/** What a kit saves: the object that holds the records, either as is or under "vernot" beside the caller's own fields (n8n). */
+export function kitOutput(x: unknown): Record<string, unknown> | null {
+  if (!isObj(x)) return null;
+  const holds = (o: Record<string, unknown>) => { const r = o.records ?? o.trail; return Array.isArray(r) && r.length > 0 && r.every(isTrailRecord); };
+  return holds(x) ? x : isObj(x.vernot) && holds(x.vernot) ? x.vernot : null;
+}
+
+/** True for a trail or an approval, which the receipt viewer opens and this checker does not. */
+export function isTrailInput(text: string): boolean {
+  const t = text.trim();
+  if (!/^[[{]/.test(t)) return false;
+  const trail = (x: unknown) => isTrailRecord(x) || kitOutput(x) !== null;
+  const one = (x: unknown) => trail(x) || (isObj(x) && typeof x.wire !== "string" && (x.vernot_approval !== undefined || isObj(x.approval)));
+  try { const j: unknown = JSON.parse(t); return Array.isArray(j) ? j.length > 0 && j.every(trail) : one(j); } catch { /* maybe one record per line */ }
+  try { return one(JSON.parse(t.slice(0, t.indexOf("\n")))); } catch { return false; }
+}
+
+const RECEIPT_ALONE = "This is a receipt, which holds a fingerprint of the message and not the message itself. Paste the signed message here and put this receipt in the receipt box below. If your agent keeps a trail file, paste that instead: it has both.";
+
 /** Reads hex, base64, base64url, a JSON bundle { wire, receipt }, or raw bytes. Throws a plain-language Error. */
 export function parseInput(input: string | Uint8Array): Parsed {
   if (input instanceof Uint8Array) {
@@ -90,6 +114,7 @@ export function parseInput(input: string | Uint8Array): Parsed {
     if ("content" in j && "type" in j && "id" in j) {
       throw new Error("This is a VERNOT-J message, the readable form. Its signature travels on the wire form (NQ2). Paste the hex or base64 wire instead.");
     }
+    if (j.attestation || (j.receipt as { attestation?: unknown } | undefined)?.attestation) throw new Error(RECEIPT_ALONE);
     throw new Error("This JSON has no \"wire\" field. Paste the message wire as hex or base64, or a bundle like { \"wire\": \"...\", \"receipt\": {...} }.");
   }
   const compact = text.replace(/\s+/g, "");
@@ -116,6 +141,11 @@ export interface KeySource {
 /** The registry's signed answer is good, but this device's clock is too far off to accept it. */
 export class ClockError extends Error { constructor(readonly offMs: number) { super("clock_off"); } }
 
+/** Why a key lookup gave no answer, in plain words. */
+export const lookupFailure = (e: unknown): string => e instanceof ClockError
+  ? `This device's clock seems to be ${ago(e.offMs)} ${e.offMs > 0 ? "ahead" : "behind"}, so the registry's answer can't be trusted. Check the clock and try again.`
+  : "The key registry did not answer. Try again shortly.";
+
 /** Looks up a key_id at a registry that serves signed records (baseUrl like https://api.<domain>/api/vernot, so the call is GET /api/vernot/public-keys/<id>?signed=1, the open route from PR 89), checked against the pinned registry key. Only the key_id leaves the page. */
 export function remoteRegistry(baseUrl: string, registryPk: Uint8Array): KeyResolver {
   return {
@@ -130,6 +160,12 @@ export function remoteRegistry(baseUrl: string, registryPk: Uint8Array): KeyReso
       return rec;
     },
   };
+}
+
+/** One answer per key for the length of one check: a busy registry can't change its mind half way through. */
+export function askOnce(r: KeyResolver): KeyResolver {
+  const asked = new Map<string, Promise<unknown>>();
+  return { resolve: async (id: string) => { if (!asked.has(id)) asked.set(id, Promise.resolve(r.resolve(id))); return await asked.get(id) as Awaited<ReturnType<KeyResolver["resolve"]>>; } };
 }
 
 /** The live registry as a key source: base like https://api.<domain>/api/vernot, pk = the registry's ML-DSA-44 public key (base64). */
@@ -187,7 +223,8 @@ export interface CheckOptions {
   now?: () => number;
 }
 
-export async function check(input: string | Uint8Array, receiptInput: string | undefined, o: CheckOptions): Promise<Report> {
+export async function check(input: string | Uint8Array, receiptInput: string | undefined, opts: CheckOptions): Promise<Report> {
+  const o: CheckOptions = { ...opts, keys: { ...opts.keys, resolver: askOnce(opts.keys.resolver) } };
   const t0 = performance.now();
   const now = (o.now ?? Date.now)();
   const checks: Check[] = [];
@@ -252,7 +289,7 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
   // Key lookup. Only the key ID is looked up; the message stays here.
   let rec: KeyRecord | null = null;
   try { rec = await o.keys.resolver.resolve(facts.signerKeyId); } catch (e) {
-    const why = e instanceof ClockError ? `This device's clock seems to be ${ago(e.offMs)} ${e.offMs > 0 ? "ahead" : "behind"}, so the registry's answer can't be trusted. Check the clock and try again.` : "The key registry did not answer. Try again shortly.";
+    const why = lookupFailure(e);
     add("key", "Signer's key", "fail", why);
     return done({ verdict: "unreadable", headline: "Can't check right now", summary: `Can't check right now. ${why} The message is neither confirmed nor refused.`, wire: wireInfo, signer: { keyId: facts.signerKeyId, status: "unknown" } });
   }

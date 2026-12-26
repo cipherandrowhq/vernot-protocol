@@ -19,7 +19,7 @@ export default {
     email: "Kirim email kepada kami", legal: "Privasi dan ketentuan", vuln: "Laporkan kerentanan", status: "Status sistem",
     by: "Oleh", draft: "(draf)", shortAnswer: "Jawaban singkat", questions: "Pertanyaan",
     moreFrom: "Lebih banyak dari", blogName: "Blog VERNOT",
-    tagline: "Tahan kuantum, dibuat untuk agen AI.", subline: "Bertanda tangan. Terverifikasi. Tahan kuantum.", worksWith: "Berfungsi dengan A2A, MCP, dan x402",
+    tagline: "Tahan kuantum, dibuat untuk agen AI.", subline: "Bertanda tangan. Terverifikasi. Tahan kuantum.", worksWith: "Berfungsi dengan A2A, MCP, dan x402 (draf)",
     closing: "VERNOT adalah protokol berbasis AI: kolom pesan agen, pemanggilan tool MCP bertanda tangan, pesan A2A dan permintaan x402, pemeriksaan balasan dan tanda terima, dengan tanda tangan ML-DSA-44 di seluruh alur.",
     onThisPage: "Di halaman ini", readIn: "Baca dalam bahasa",
     indexTitle: "Blog VERNOT: keamanan pasca-kuantum untuk agen AI",

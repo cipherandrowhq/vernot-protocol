@@ -1,6 +1,7 @@
 // Docs page: signed handoff chains (the trail drop-ins for LangChain and the OpenAI Agents SDK),
 // what non-repudiation covers, and the protocol comparison.
 import { SITE, CTA, OPEN_AS } from "./site.mjs";
+import { STOP_WAIT } from "./ask-first.mjs";
 import { handoffCompareTable, handoffCompareNote } from "./handoff-compare.mjs";
 
 const avail = SITE.launch ? `<span class="tag live">Available</span>` : `<span class="tag soon">At launch</span>`;
@@ -8,11 +9,11 @@ const avail = SITE.launch ? `<span class="tag live">Available</span>` : `<span c
 export const handoffs = {
   path: "handoff-chains.html", side: true,
   title: "Signed handoff chains: non-repudiation for multi-agent work",
-  description: "An audit trail for AI agents: VERNOT signs every tool call, result, handoff and answer an agent makes and chains each to the one before, so a changed, missing or reordered step is caught. Drop-ins for LangChain and the OpenAI Agents SDK, optional stamps into a tamper-evident receipt log.",
+  description: "An audit trail for AI agents: VERNOT signs every tool call, result, handoff and answer you connect and chains each to the one before, so a changed, missing or reordered step is caught. Drop-ins for LangChain and the OpenAI Agents SDK, optional stamps into a tamper-evident receipt log.",
   schema: ["org", "techarticle"], crumbs: [["Signed handoff chains"]],
   body: `
 <h1>Signed handoff chains</h1>
-<p class="lede">When agents hand work to each other, every step should be provable later. VERNOT signs each tool call, tool result, handoff and final answer with the agent's ML-DSA key and chains it to the step before. A changed, missing or reordered step is caught by anyone who checks. Add stamps and each step also goes into a tamper-evident receipt log.</p>
+<p class="lede">When agents hand work to each other, every step should be provable later. VERNOT signs each tool call, tool result, handoff and final answer you connect, using the agent's ML-DSA key, and chains it to the step before. A changed, missing or reordered step is caught by anyone who checks. Add stamps and each step also goes into a tamper-evident receipt log.</p>
 
 <h2 id="why">Why it matters</h2>
 <p>An agent that approves a payment, books a load or settles a claim leaves behind a log. Today that log is usually plain text, kept by the party with the most reason to edit it. When something goes wrong, nobody can show which agent did what, in what order, and with which arguments.</p>
@@ -50,7 +51,7 @@ report.ok, report.problems, report.unanswered_calls</code></pre>
 <h2 id="stamps">Add stamps for a third party record</h2>
 <p>A trail you keep yourself proves the records were not changed after signing. It cannot prove when they were made, or that you did not throw a whole trail away and sign a new one. For that, add a stamper: each record is sent to a receipt log run by someone else, and the receipt comes back.</p>
 <pre><code>VernotCallbackHandler(v, path="trail.jsonl", stamper=Stamper(api_url, api_key), stamp="required")</code></pre>
-<p>With <code>stamp="required"</code> a call is stamped before the tool runs, and a failed stamp stops the run (<code>stamp_failed</code>). The default stamps beside the agent and never holds it up. The OpenAI Agents SDK for JavaScript does not wait for its event listeners, so there only the default is available. The receipt log is an RFC 9162 Merkle log with signed checkpoints: an entry that is changed or removed after the fact shows up when anyone checks the log. You can run your own log, or use <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? `${OPEN_AS} for sign up` : `which opens soon`}.</p>
+<p>With <code>stamp="required"</code> a call is stamped before the tool runs, and a failed stamp stops the run (<code>stamp_failed</code>). ${STOP_WAIT} The OpenAI Agents SDK for JavaScript does not wait for its event listeners, so there only the default is available. The receipt log is an RFC 9162 Merkle log with signed checkpoints: an entry that is changed or removed after the fact shows up when anyone checks the log. You can run your own log, or use <a href="${SITE.cloud}/">VERNOT Cloud</a>, ${SITE.cloudOpen ? `${OPEN_AS} for sign up` : `which opens soon`}.</p>
 
 <h2 id="across">Across agents and companies</h2>
 <p>A trail is one key's record of one run. When agents belong to different teams or companies, each signs its own messages with its own key, and every reply names the message it answers (<code>in_reply_to</code>) inside the signature. Each side keeps its own trail; stamping both into the same receipt log puts the whole exchange on one timeline that neither side controls.</p>

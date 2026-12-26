@@ -3,6 +3,32 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.7
+
+### Added
+
+- **Your agent asks you first.** `connect()`, in TypeScript and Python, puts an agent's tools under rules you set in the
+  VERNOT Cloud dashboard: do it, ask me, or never, with an amount, a limit for a day or a limit for each customer. No
+  gateway. One secret, `VERNOT_KEY`, made on Get started. Without it no wrapped tool runs.
+- **Block if unsure.** `new Trail(v, { stamper, blockIfUnsure: ["pay_invoice"] })` (Python `block_if_unsure`), and the same
+  option on a `connect()` tool. Risky tools never run while VERNOT Cloud can't say that the agent may work. They throw
+  `StopUnknownError` on a trail. Off unless you set it.
+- **Set up a VERNOT Cloud gateway from a chat or with one command** (`@vernotprotocol/mcp`). Ask your coding agent, which
+  uses `vernot_gateway_setup`, or run `npx -y @vernotprotocol/mcp@latest gateway`. An owner or admin approves once, then the
+  gateway is downloaded, checked, started and stop tested. Gateways have names, and one computer can have several.
+- **`renew`, `live` and `update`** (`@vernotprotocol/mcp`). `renew` gives an agent a new key under the same name, `live`
+  takes a test agent live, and `update` gets the newest VERNOT package for your project.
+
+### Changed
+
+- Before a tool runs, a `Trail` with a `Stamper` asks VERNOT Cloud whether the agent was stopped, and no longer waits for
+  its receipt. A Stop holds the very next call, and a normal call waits well under half a second. If VERNOT Cloud can't be
+  reached within 2 seconds the tool runs, as before.
+- Both packages name their version in the `User-Agent` of a request to VERNOT Cloud and say whether they hold the next action
+  of a stopped agent, so the dashboard can say how a Stop reaches it. The header says nothing else.
+- The A2A extensions are now named `https://vernot.dev/ext/keys/v1` and `https://vernot.dev/ext/sign/v1`. The older
+  `urn:vernot:ext:` names still work.
+
 ## 0.7.6
 
 ### Added

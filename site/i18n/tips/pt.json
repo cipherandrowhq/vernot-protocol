@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Testemunhas independentes",
-      "text": "Terceiros que também assinam os checkpoints do nosso log, para que você não precise confiar só em nós. Planejado, ainda não disponível.",
-      "src": "6d7146627dce"
+      "text": "Terceiros que também assinam os checkpoints do nosso log, para que você não precise confiar só em nós. Sete assinam a cada hora.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Checkpoint",

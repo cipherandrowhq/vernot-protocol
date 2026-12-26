@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "xAI API 上の Grok に署名付きレシートを:モデル呼び出し、ツール呼び出し、Grok Voice",
   "seoTitle": "Grok / xAI API エージェント:モデル・ツール呼び出しの改ざん検知署名付きレシート | VERNOT",
   "description": "xAI に向けた OpenAI 互換クライアントをラップするだけで、Grok へのリクエスト・応答・ツール呼び出しがハッシュ連鎖の記録に署名され、オフラインで検証できます。TypeScript と Python 対応。",

@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Saksi independen",
-      "text": "Pihak luar yang juga menandatangani checkpoint log kami, sehingga Anda tidak perlu hanya memercayai kami. Direncanakan, belum tersedia.",
-      "src": "6d7146627dce"
+      "text": "Pihak luar yang juga menandatangani checkpoint log kami, sehingga Anda tidak perlu hanya memercayai kami. Tujuh pihak menandatangani setiap jam.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Checkpoint",

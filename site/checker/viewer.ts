@@ -4,13 +4,14 @@ import { verifyTrail, Trail, wireBytes, TRAIL_KEY, type TrailRecord } from "vern
 import { verifyVernot, StaticKeyResolver, keyRecordStatus, type KeyRecord, type KeyResolver } from "vernot/verifier";
 import { isSignedJ, verifySignedJ } from "vernot/signedJ";
 import { fromEnvelope } from "vernot/mcpEnvelope";
-import { parseApproval, verifyApproval, signApproval, type HumanApproval } from "vernot/approval";
+import { APPROVAL_SKEW_MS, parseApproval, verifyApproval, signApproval, type HumanApproval } from "vernot/approval";
 import { parseProvenance, modelProvenance, MODEL_META_KEY, type ModelProvenance } from "vernot/provenance";
 import { vernot as makeVernot, createIdentity, keyRecordFromJson, keyRecordToJson, type VernotIdentity } from "vernot/sdk";
+import { verifyReceipt, type Receipt } from "vernot/receipts/attestation";
 import { ReceiptLog, MemoryLogStore, LocalAttester, RECEIPT_ORIGIN_PLACEHOLDER } from "vernot/receipts/log";
 import type { Stamper } from "vernot/stampQueue";
 import type { VernotJ } from "vernot/core";
-import type { Check, CheckState, KeySource, CheckOptions } from "./core";
+import { askOnce, isTrailRecord, kitOutput, lookupFailure, type Check, type CheckState, type KeySource, type CheckOptions } from "./core";
 
 export type ViewVerdict = "valid" | "review" | "invalid" | "unreadable";
 export type InputKind = "trail" | "approval" | "message" | "empty";
@@ -29,6 +30,12 @@ export interface ApprovalView {
   /** The SHA-256 of what was approved. In a trail, the tool call record's fingerprint. */
   target: string;
   reasonSha256?: string;
+  /** Signed with a key of the agent it covers, so it does not show that another person decided. */
+  ownKey?: boolean;
+  /** Signed after the action's result. */
+  late?: boolean;
+  /** The key could not be confirmed, or could not be looked up. */
+  unconfirmed?: boolean;
 }
 
 export interface Step {
@@ -80,9 +87,7 @@ export function inputKind(text: string): InputKind {
   try { return read(t).kind; } catch { return t.startsWith("{") || t.startsWith("[") ? "trail" : "message"; }
 }
 
-function isRecord(x: unknown): x is TrailRecord {
-  return !!x && typeof x === "object" && "envelope" in x && "seq" in x && "trail" in x;
-}
+const isRecord = (x: unknown): x is TrailRecord => isTrailRecord(x);
 
 function read(text: string): Read {
   const t = text.trim();
@@ -93,24 +98,31 @@ function read(text: string): Read {
     if (!Array.isArray(v)) throw new Error("\"keys\" must be a list of key records.");
     keys = v.map((k, i) => { try { return keyRecordFromJson(k); } catch (e) { throw new Error(`Key ${i + 1} in the file is not a valid key record (${(e as Error).message.replace(/^invalid_key_record: /, "")}).`); } });
   };
+  // Kits hand back { records, publicKey }: one key record instead of a "keys" list.
+  const fromKit = (o: Record<string, unknown>): Read => {
+    keysFrom(o.keys ?? (o.publicKey && typeof o.publicKey === "object" ? [o.publicKey] : undefined));
+    return { kind: "trail", records: (o.records ?? o.trail) as TrailRecord[], keys, head: typeof o.head === "string" ? o.head : undefined };
+  };
   if (t.startsWith("{") && !t.includes("\n{")) {
     let j: Record<string, unknown>;
     try { j = JSON.parse(t); } catch { throw new Error("This looks like JSON but it does not parse. Check for a missing bracket or quote."); }
     if (isRecord(j)) return { kind: "trail", records: [j], keys };
+    const kit = kitOutput(j);
+    if (kit) return fromKit(kit);
     if (j.vernot_approval !== undefined) return { kind: "approval", approval: j, keys };
     if (j.approval && typeof j.approval === "object" && !Array.isArray(j.records ?? j.trail)) { keysFrom(j.keys); return { kind: "approval", approval: j.approval, keys }; }
-    const recs = j.records ?? j.trail;
-    if (Array.isArray(recs)) {
-      keysFrom(j.keys);
-      if (!recs.every(isRecord)) throw new Error("Some entries in \"records\" are not trail records.");
-      return { kind: "trail", records: recs, keys, head: typeof j.head === "string" ? j.head : undefined };
-    }
+    if (Array.isArray(j.records ?? j.trail)) throw new Error("Some entries in \"records\" are not trail records.");
     if (typeof j.wire === "string") return { kind: "message", keys };
     throw new Error("This JSON is not a trail, an approval or a signed message.");
   }
   if (t.startsWith("[")) {
     let a: unknown;
     try { a = JSON.parse(t); } catch { throw new Error("This looks like JSON but it does not parse. Check for a missing bracket or quote."); }
+    const kits = Array.isArray(a) ? a.map(kitOutput) : [];
+    if (kits.length && kits.every((x) => x !== null)) {
+      if (kits.length > 1) throw new Error(`This holds ${kits.length} trails. Open them one at a time.`);
+      return fromKit(kits[0]!);
+    }
     if (!Array.isArray(a) || !a.every(isRecord)) throw new Error("This list is not a list of trail records.");
     return { kind: "trail", records: a, keys };
   }
@@ -126,22 +138,23 @@ function read(text: string): Read {
 
 // ---------- keys ----------
 
-interface Keys { resolver: KeyResolver; source: Map<string, string>; fromFile: Set<string>; name: string }
+interface Keys { resolver: KeyResolver; source: Map<string, string>; fromFile: Set<string>; name: string; /** Keys whose lookup failed, and why. */ failed: Map<string, string> }
 
-/** Registry first. A key the registry does not know falls back to the keys in the file, marked as such. */
+/** Registry first, asked once per key for the whole file. A key the registry does not know falls back to the keys in the file, marked as such. */
 function keysFor(src: KeySource, fileKeys: KeyRecord[]): Keys {
   const file = new StaticKeyResolver(fileKeys);
-  const source = new Map<string, string>(), fromFile = new Set<string>();
+  const source = new Map<string, string>(), fromFile = new Set<string>(), failed = new Map<string, string>();
+  const registry = askOnce({ resolve: async (id) => { try { return await src.resolver.resolve(id); } catch (e) { failed.set(id, lookupFailure(e)); throw e; } } });
   const resolver: KeyResolver = {
     async resolve(id: string) {
-      const r = await src.resolver.resolve(id);
-      if (r) { source.set(id, src.pinnedKeyId === id ? "your pinned key" : src.name); return r; }
+      const r = await registry.resolve(id);
+      if (r) { source.set(id, src.pinnedKeyId === id ? "your pinned key" : src.pinnedKeyId ? "the VERNOT registry" : src.name); return r; }
       const f = await file.resolve(id);
       if (f) { source.set(id, "the file you opened"); fromFile.add(id); }
       return f;
     },
   };
-  return { resolver, source, fromFile, name: src.name };
+  return { resolver, source, fromFile, failed, name: src.name };
 }
 
 async function party(k: Keys, id: string, at: number): Promise<Party> {
@@ -182,7 +195,7 @@ function plain(p: string): string {
   if (/signed seq is/.test(s)) return "This record was signed with a different position in the trail.";
   if (/does not follow the previous record/.test(s)) return "This record does not follow the one before it. Records were removed, added or reordered.";
   if (/wire_sha256 does not match/.test(s)) return "The fingerprint listed for this record does not match it.";
-  if (/^values\./.test(s)) return "A value shown beside this record does not match the fingerprint that was signed.";
+  if (/^values\b/.test(s)) return "A value shown beside this record does not match the fingerprint that was signed.";
   if (/message id used twice/.test(s)) return "This record repeats an earlier one.";
   if (/result for a call that is not in the trail/.test(s)) return "A tool result with no matching tool call.";
   if (/second result for one call/.test(s)) return "A second result for the same tool call.";
@@ -226,7 +239,12 @@ function bodyDetails(m: VernotJ, rec: TrailRecord): { title: string; details: [s
 
 const fmt = (t: string | number) => new Date(t).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
 
-async function approvalView(a: HumanApproval, k: Keys, at: number, actionAt: number): Promise<ApprovalView> {
+const OWN_KEY = "The record shows this was signed with the agent's own key, so it does not show that someone else decided.";
+const OWN_GRANT = "The record shows the agent's own key gave this approver the right to decide, so it does not show that someone else decided.";
+const LATE = "The record shows this was signed after the action ran.";
+
+/** `ranAt` is when the trail says the action's result came back, if it did. */
+async function approvalView(a: HumanApproval, k: Keys, at: number, actionAt: number, ranAt?: number): Promise<ApprovalView> {
   const approver = await party(k, a.approver, at);
   // The viewer does not know who may approve, so any key it can find counts; it names that key
   // so the reader can judge. Expiry is judged at the time the tool ran.
@@ -234,7 +252,7 @@ async function approvalView(a: HumanApproval, k: Keys, at: number, actionAt: num
   let state: CheckState, detail: string;
   if (r.ok) {
     state = k.fromFile.has(a.approver) ? "warn" : "pass";
-    detail = `Signed by ${partyName(approver)}. Signature checks out.${state === "warn" ? " The key came with the file, not from a registry, so confirm it belongs to this person." : ""}`;
+    detail = `Signed by ${partyName(approver)}. Signature checks out.${state === "warn" ? ` The key came with the file, not from a registry${a.approver === a.agent ? "" : ", so confirm it belongs to this person"}.` : ""}`;
   } else if (r.reason === "approval_untrusted" && approver.status === "unknown") {
     state = "warn"; detail = "The approver's key is not in the registry or the file, so the signature cannot be checked.";
   } else if (r.reason === "unavailable") {
@@ -246,9 +264,18 @@ async function approvalView(a: HumanApproval, k: Keys, at: number, actionAt: num
       : r.reason === "approval_untrusted" ? `The approver's key cannot approve this (${r.detail ?? "not trusted"}).`
       : `The approval is not well formed (${r.detail ?? r.reason}).`;
   }
+  // True statements about whose key signed and when. They never turn a fault into less than a fault.
+  const ownKey = a.approver === a.agent || !!a.chain?.some((g) => g.issuer === a.agent);
+  const late = ranAt !== undefined && Date.parse(a.signed_at) > ranAt + APPROVAL_SKEW_MS;
+  const unconfirmed = state === "warn";
+  if (state !== "fail" && (ownKey || late)) {
+    state = "warn";
+    detail += [ownKey ? ` ${a.approver === a.agent ? OWN_KEY : OWN_GRANT}` : "", late ? ` ${LATE}` : ""].join("");
+  }
   return {
     decision: a.decision, principal: r.ok ? r.principal ?? a.principal : a.principal, method: a.method, approver, action: a.action,
     signedAt: a.signed_at, expiresAt: a.expires_at, state, detail, target: a.target, reasonSha256: a.reason_sha256,
+    ...(ownKey ? { ownKey } : {}), ...(late ? { late } : {}), ...(unconfirmed ? { unconfirmed } : {}),
   };
 }
 
@@ -277,10 +304,20 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
     add("chain", "Records", "fail", `The trail could not be checked (${(e as Error).message}).`);
     return { kind: "trail", verdict: "invalid", headline: "Can't check this trail", summary: "Something in the file is damaged.", sealed: false, head: "", records: recs.length, steps: [], models: [], checks, ms: Math.round(performance.now() - t0) };
   }
+  // The library stopped before checking anything: a position in the file is not a whole number.
+  if (rep.problems.some((p) => /^line \d+: /.test(p))) {
+    const why = "A record's position is not a whole number, so the order can't be checked. The file was changed or damaged.";
+    add("chain", "Order", "fail", why);
+    return { kind: "trail", verdict: "invalid", headline: "This trail does not hold", summary: why, sealed: false, head: "", records: recs.length, steps: [], models: [], checks, ms: Math.round(performance.now() - t0) };
+  }
+  // Everything the library refused, apart from lookups that got no answer.
+  const faults = rep.problems.filter((p) => !(k.failed.size && NO_ANSWER.test(p)));
   const bySeq = new Map<number, string>();
   const general: string[] = [];
+  const stopSeqs = new Set<number>();
   for (const p of rep.problems) {
     const m = /^record (\d+): /.exec(p);
+    if (m && !GOES_ON.test(p)) stopSeqs.add(+m[1]);
     if (m && !bySeq.has(+m[1])) bySeq.set(+m[1], plain(p)); else if (!m) general.push(plain(p));
   }
 
@@ -293,28 +330,36 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
     try {
       const env = rec.envelope as unknown as { key_id?: string };
       const vo = { mode: "archive" as const, resolver: k.resolver, recipientKeyIds: [env?.key_id ?? ""] };
-      const v = isSignedJ(rec.envelope) ? await verifySignedJ(rec.envelope, vo) : await verifyVernot(fromEnvelope(rec.envelope), vo);
+      const open = (o: typeof vo & { trustedTime?: string }) => (isSignedJ(rec.envelope) ? verifySignedJ(rec.envelope, o) : verifyVernot(fromEnvelope(rec.envelope), o));
+      let v = await open(vo);
+      // A key that ended later still vouches for what its receipt dates from before.
+      if (!v.verified && receipts && rec.stamp?.receipt !== undefined) {
+        const rv = await verifyReceipt(rec.stamp.receipt as Receipt, wireBytes(rec.envelope), { ...receipts, signerResolver: k.resolver });
+        if (rv.ok) v = await open({ ...vo, trustedTime: rv.trustedTime });
+      }
       if (v.verified) m = v.msg;
     } catch { m = null; }
     decoded.push(m);
     if (m?.type === "tool_result" && typeof m.metadata.in_reply_to === "string") resultTime.set(m.metadata.in_reply_to, Date.parse(m.timestamp));
   }
-  let lastGood = -1;
   for (let i = 0; i < recs.length; i++) {
     const rec = recs[i], m = decoded[i];
     const problem = bySeq.get(rec.seq);
-    if (problem === undefined && m) lastGood = i;
-    const step: Step = { seq: rec.seq, kind: rec.kind, at: rec.signed_at, title: TOOL_WORDS[rec.kind] ?? rec.kind, details: [], state: problem ? "fail" : m ? "pass" : "warn", fingerprint: rec.wire_sha256, ...(problem ? { problem } : {}) };
+    // Values that don't match what was signed are never shown.
+    const shown = rep.problems.some((p) => p.startsWith(`record ${rec.seq}: values`)) ? { ...rec, values: undefined } : rec;
+    const step: Step = { seq: rec.seq, kind: rec.kind, at: m?.timestamp ?? rec.signed_at, title: TOOL_WORDS[rec.kind] ?? rec.kind, details: [], state: problem ? "fail" : m ? "pass" : "warn", fingerprint: rec.wire_sha256, ...(problem ? { problem } : {}) };
     if (m) {
-      const d = bodyDetails(m, rec);
+      const d = bodyDetails(m, shown);
       step.title = d.title; step.details = d.details;
       const pv = parseProvenance(m.metadata[MODEL_META_KEY]);
       if (pv) step.model = pv;
       const ap = rec.approval !== undefined ? parseApproval(rec.approval) : null;
       if (ap) {
         const ref = typeof m.metadata.in_reply_to === "string" ? m.metadata.in_reply_to : "";
-        step.approval = await approvalView(ap, k, now, resultTime.get(ref) ?? Date.parse(ap.signed_at));
-        step.title = ap.decision === "approved" ? `${ap.principal ? who(ap.principal) : "A person"} approved ${actionWords(ap.action)}` : `${ap.principal ? who(ap.principal) : "A person"} said no to ${actionWords(ap.action)}`;
+        const ranAt = resultTime.get(ref);
+        step.approval = await approvalView(ap, k, now, ranAt ?? Date.parse(ap.signed_at), ranAt);
+        step.title = decided(ap, step.approval);
+        if (problem && /approval/i.test(problem)) step.approval = { ...step.approval, state: "fail", detail: problem };
         if (step.state === "pass" && step.approval.state !== "pass") step.state = step.approval.state;
       }
     } else if (!problem) {
@@ -327,31 +372,41 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
         : problem ? { state: "skip", detail: "Not checked: the record above did not hold." }
         : { state: "pass", detail: "Logged in the receipt log, so the time is independent of the agent." };
     } else if (st) {
-      step.receipt = { state: "skip", detail: `No receipt (stamp ${st.status.replace(/_/g, " ")}).` };
+      step.receipt = { state: "skip", detail: ["pending", "rejected", "error", "cap_reached", "queue_full"].includes(st.status) ? `No receipt (stamp ${st.status.replace(/_/g, " ")}).` : "No receipt." };
     }
     steps.push(step);
   }
 
-  // verifyTrail stops at a broken signature, order or receipt; later steps were not checked in order.
-  const BREAK = /signature|changed after|missing or repeated|added after|could not be read|damaged|receipt|key is not in|cut short/;
-  const stopAt = steps.findIndex((s) => s.state === "fail" && s.problem !== undefined && BREAK.test(s.problem));
-  if (stopAt >= 0) for (const s of steps.slice(stopAt + 1)) if (s.state !== "fail") { s.state = "skip"; s.problem = "Not checked in order, because of a step above."; }
+  // Where verifyTrail stopped. It looked at nothing after that.
+  const stopAt = steps.findIndex((s) => stopSeqs.has(s.seq));
+  if (stopAt >= 0) for (const [i, s] of steps.entries()) if (i >= stopAt) {
+    // Nothing beside these records was checked, so none of it is shown as if it were.
+    s.details = [];
+    if (s.approval) { s.title = TOOL_WORDS[s.kind] ?? s.kind; s.approval = { ...s.approval, state: "skip", detail: "Not checked against this trail, because of the problem above." }; }
+    if (s.receipt && s.receipt.state !== "fail") s.receipt = { state: "skip", detail: "Not checked, because of the problem above." };
+    if (i > stopAt) { s.state = "skip"; s.problem = "Not checked in order, because of a step above."; if (s.receipt) s.receipt.state = "skip"; }
+  }
   const hardStop = stopAt >= 0;
-  const last = recs.length - 1;
-  const closed = last >= 0 && decoded[last]?.type === "task_result" && /"trail_end":true/.test(decoded[last]!.content);
+  const closed = rep.sealed;
   const models: ModelProvenance[] = [];
   for (const st of steps) if (st.model && !models.some((x) => JSON.stringify(x) === JSON.stringify(st.model))) models.push(st.model);
 
-  const agentId = recs.length ? (recs[0].envelope as unknown as { key_id?: string })?.key_id ?? rep.signer : rep.signer;
+  // No answer is not a fault of the record.
+  for (const s of steps) if (k.failed.size && s.problem === CODE.unavailable) s.state = "warn";
+
+  const named = (recs[0]?.envelope as unknown as { key_id?: unknown })?.key_id;
+  const agentId = typeof named === "string" && named ? named : rep.signer;
   const agent = agentId ? await party(k, agentId, now) : undefined;
   const trailId = recs[0]?.trail;
   const firstFail = steps.find((s) => s.state === "fail");
 
   // Summary checks.
-  if (!agent || agent.status === "unknown") add("key", "Agent's key", "fail", `Not found in ${k.name} or in the file. Nobody can say who signed this trail.`);
+  if (agent && k.failed.has(agent.keyId)) add("key", "Agent's key", "skip", k.failed.get(agent.keyId)!);
+  else if (!agent || agent.status === "unknown") add("key", "Agent's key", "fail", `Not found in ${k.name} or in the file. Nobody can say who signed this trail.`);
   else if (k.fromFile.has(agent.keyId)) add("key", "Agent's key", "warn", `${partyName(agent)}. The key came with the file, not from a registry. Confirm the key ID with the agent's owner.`);
   else add("key", "Agent's key", "pass", `${partyName(agent)}, found in ${agent.source}.`);
-  if (agent && agent.status && agent.status !== "active" && agent.status !== "unknown") add("status", "Key status now", rep.stamped ? "warn" : "fail", `The key is ${agent.status}.${rep.stamped ? " Stamped records are judged at their receipt time." : ""}`);
+  if (agent && o.keys.pinnedKeyId === agent.keyId) add("status", "Key status now", "warn", "Pinned by you, so not checked against the registry. A revoked key would still pass here.");
+  else if (agent && agent.status && agent.status !== "active" && agent.status !== "unknown") add("status", "Key status now", rep.stamped ? "warn" : "fail", `The key is ${agent.status}.${rep.stamped ? " Stamped records are judged at their receipt time." : ""}`);
   const sigBad = steps.filter((s) => s.problem && /signature|changed/.test(s.problem)).length;
   add("sigs", "Signatures", sigBad ? "fail" : hardStop ? "skip" : "pass", sigBad ? `${sigBad} record${sigBad === 1 ? " was" : "s were"} changed after signing.` : hardStop ? "Checked up to the first problem." : `All ${recs.length} records are signed and unchanged.`);
   const chainBad = steps.some((s) => s.problem && /missing|follow|repeat|another trail|position|added after|closing record does not/.test(s.problem));
@@ -359,10 +414,13 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
   if (general.some((g) => /expected head|not end where/.test(g))) add("head", "Ends where expected", "fail", general.find((g) => /not end where/.test(g))!);
   add("sealed", "Complete", hardStop ? "skip" : closed ? "pass" : "warn", hardStop ? "Not checked, because of the problem above." : closed ? "The trail is closed with a signed final record, so nothing was cut from the end." : "No signed closing record. Records could have been cut from the end. Ask for the full trail or its last fingerprint.");
   const aps = steps.filter((s) => s.approval);
+  let unchecked = false;
   if (aps.length) {
     const st: CheckState = aps.some((s) => s.approval!.state === "fail") ? "fail" : aps.some((s) => s.approval!.state === "warn") ? "warn" : "pass";
+    const own = aps.filter((s) => s.approval!.ownKey).length, late = aps.filter((s) => s.approval!.late).length;
+    unchecked = aps.some((s) => s.approval!.unconfirmed);
     const granted = aps.filter((s) => s.approval!.decision === "approved").length;
-    add("approvals", "Human approvals", st, `${granted} approved, ${aps.length - granted} declined.${st === "pass" ? " Each is signed by a known key and tied to its tool call." : st === "warn" ? " Some could not be fully checked." : " Some do not hold."}`);
+    add("approvals", "Human approvals", st, `${granted} approved, ${aps.length - granted} declined.${st === "pass" ? " Each is signed by a known key and tied to its tool call." : st === "fail" ? " Some do not hold." : `${unchecked ? " Some could not be fully checked." : ""}${own ? ` ${own} under the agent's own key.` : ""}${late ? ` ${late} signed after the action ran.` : ""}`}`);
   } else {
     add("approvals", "Human approvals", "skip", "None recorded in this trail.");
   }
@@ -373,20 +431,29 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
   add("receipts", "Receipts", !stampedRecs ? "skip" : !receipts ? "warn" : rep.stamped === stampedRecs ? "pass" : hardStop && !steps.some((x) => x.receipt?.state === "fail") ? "skip" : "fail",
     !stampedRecs ? "No receipts attached. Times come from the agent's own clock." : !receipts ? `${stampedRecs} receipts attached. This page has no receipt log set up to check them.` : `${rep.stamped} of ${recs.length} records have a checked receipt.`);
 
+  // The library's verdict decides: nothing it refused may check out, whichever line above it falls under.
+  if (faults.length && !checks.some((c) => c.state === "fail")) add("records", "Records", "fail", plain(faults[0]));
+
   const fails = checks.filter((c) => c.state === "fail"), warns = checks.filter((c) => c.state === "warn");
   const ms = Math.round(performance.now() - t0);
   const name = partyName(agent);
   let verdict: ViewVerdict, headline: string, summary: string;
-  if (fails.length) {
+  const outage = [...k.failed.values()][0];
+  // A lookup that got no answer says nothing about the trail, unless a fault was proven without it.
+  const proven = faults.length > 0 || fails.some((c) => c.id === "status" || c.id === "approvals");
+  if (outage && !proven) {
+    verdict = "unreadable"; headline = "Can't check right now"; summary = cantCheck(outage, "trail");
+  } else if (fails.length) {
     verdict = "invalid";
     const f = fails[0];
     headline = f.id === "key" ? "Unknown agent" : f.id === "followed" ? "An approval was not followed" : f.id === "approvals" ? "An approval does not hold" : f.id === "status" ? "Agent's key is no longer trusted" : "This trail does not hold";
     summary = firstFail?.problem ?? f.detail;
-    if (firstFail && f.id !== "key") summary = `Step ${firstFail.seq + 1}: ${firstFail.problem}${lastGood >= 0 && firstFail.seq > 0 ? ` Steps 1 to ${firstFail.seq} check out.` : ""}`;
+    const okBefore = firstFail ? steps.indexOf(firstFail) : 0;
+    if (firstFail && f.id !== "key") summary = `Step ${firstFail.seq + 1}: ${firstFail.problem ?? firstFail.approval?.detail ?? f.detail}${okBefore === 1 ? " Step 1 checks out." : okBefore > 1 ? ` Steps 1 to ${okBefore} check out.` : ""}`;
   } else if (warns.length) {
     verdict = "review";
     const w = warns[0];
-    headline = w.id === "sealed" ? "Authentic, but may be incomplete" : w.id === "key" ? "Authentic, if the key is right" : w.id === "approvals" ? "Authentic, approvals not fully checked" : "Authentic, with a caution";
+    headline = w.id === "sealed" ? "Authentic, but may be incomplete" : w.id === "key" ? "Authentic, if the key is right" : w.id === "approvals" ? (unchecked ? "Authentic, approvals not fully checked" : "Authentic, with a note on approvals") : "Authentic, with a caution";
     summary = w.detail;
   } else {
     verdict = "valid";
@@ -396,7 +463,16 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
   return { kind: "trail", verdict, headline, summary, trailId, agent, sealed: closed && !hardStop, head: rep.head, records: recs.length, steps, models, checks, ms };
 }
 
+/** How verifyTrail reports a lookup that got no answer. */
+/** Faults verifyTrail notes and reads on. After any other it stops, so a reason not listed here counts as a stop. */
+const GOES_ON = /^record \d+: (malformed closing|signed by a different key|record fields do not|belongs to another|signed seq is|does not follow|wire_sha256 does|values\b|provenance_|model_|message id used|result for a call|second result|the tool ran|approval )/;
+const NO_ANSWER = /^record \d+: (receipt )?unavailable$/;
+const cantCheck = (why: string, what: string) => `Can't check right now. ${why} The ${what} is neither confirmed nor refused.`;
 const who = (principal: string) => principal.replace(/^mailto:/, "");
+/** Who decided what, as a title. Under the agent's own key the name in the approval is only what the agent wrote, so it is left out. */
+const decided = (a: HumanApproval, v: ApprovalView) => v.ownKey
+  ? `${a.decision === "approved" ? "Approval" : "Refusal"} of ${actionWords(a.action)}, ${a.approver === a.agent ? "signed with" : "under"} the agent's own key`
+  : `${a.principal ? who(a.principal) : "A person"} ${a.decision === "approved" ? "approved" : "said no to"} ${actionWords(a.action)}`;
 const actionWords = (action: string) => {
   const m = /^mcp:tool:(.+)$/.exec(action);
   return m ? `the tool ${m[1]}` : action;
@@ -413,14 +489,18 @@ async function approvalOnly(r: Read, k: Keys, now: number, checks: Check[], t0: 
   add("read", "Read the approval", "pass", `${a.decision === "approved" ? "Approval" : "Refusal"} ${a.id}.`);
   const av = await approvalView(a, k, now, Math.min(now, a.expires_at ? Date.parse(a.expires_at) - 1 : now));
   const agent = await party(k, a.agent, now);
+  const outage = [...k.failed.values()][0];
+  if (outage && av.state !== "fail") {
+    add("approver", "Approver", "warn", outage);
+    return done({ verdict: "unreadable", headline: "Can't check right now", summary: cantCheck(outage, "approval") });
+  }
   add("approver", "Approver", av.state, av.detail);
   add("expiry", "Time limit", a.expires_at ? (Date.parse(a.expires_at) > now ? "pass" : "warn") : "skip", a.expires_at ? (Date.parse(a.expires_at) > now ? `Usable until ${fmt(a.expires_at)}.` : `Expired ${fmt(a.expires_at)}. It covered actions taken before then.`) : "No time limit set.");
   add("target", "What it covers", "pass", `Exactly one action by ${partyName(agent)}: the request with fingerprint ${a.target.slice(0, 12)}…. It cannot be reused for another.`);
   const verdict: ViewVerdict = checks.some((c) => c.state === "fail") ? "invalid" : checks.some((c) => c.state === "warn") ? "review" : "valid";
-  const verb = a.decision === "approved" ? "approved" : "said no to";
   return done({
     verdict, agent, approval: av,
-    headline: verdict === "invalid" ? "This approval does not hold" : `${verdict === "review" ? "Check needed: " : ""}${a.principal ? who(a.principal) : "A person"} ${verb} ${actionWords(a.action)}`,
+    headline: verdict === "invalid" ? "This approval does not hold" : `${verdict === "review" ? "Check needed: " : ""}${decided(a, av)}`,
     summary: verdict === "invalid" ? av.detail : `For ${partyName(agent)}, signed ${fmt(a.signed_at)}${a.method ? ` with ${a.method.replace(/_/g, " ")}` : ""}. ${av.detail}`,
   });
 }

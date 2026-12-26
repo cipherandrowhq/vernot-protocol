@@ -11,7 +11,7 @@ import { KEYS_STAY, NPX, below, codeFor, depsOf, detect, installOf, label, where
 
 /** Runs one program to its end in a folder; true when it worked. */
 export type RunIn = (cmd: string, args: string[], cwd: string) => boolean;
-const runIn: RunIn = (cmd, args, cwd) => start(cmd, args, { cwd, stdio: ["ignore", "inherit", "inherit"] }).status === 0;
+export const runIn: RunIn = (cmd, args, cwd) => start(cmd, args, { cwd, stdio: ["ignore", "inherit", "inherit"] }).status === 0;
 
 const sum = (body: string) => createHash("sha256").update(body.replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
 const FIRST = /^(?:#|\/\/) Written by the VERNOT setup command \(([0-9a-f]{16})\)[^\n]*\n/;
@@ -35,7 +35,8 @@ export function keyInProject(cwd: string): string | null {
   return null;
 }
 
-const newest = (cmd: string | null) => !cmd ? "pip install -U vernot" : cmd.startsWith("uv ") ? "uv add vernot --upgrade-package vernot" : cmd.startsWith("poetry ") ? "poetry add vernot@latest" : cmd.startsWith("pipenv ") ? "pipenv update vernot" : `${cmd}@latest`;
+/** The command that gets the newest release of a package a project has. */
+export const newest = (cmd: string | null) => !cmd ? "pip install -U vernot" : cmd.startsWith("uv ") ? "uv add vernot --upgrade-package vernot" : cmd.startsWith("poetry ") ? "poetry add vernot@latest" : cmd.startsWith("pipenv ") ? "pipenv update vernot" : `${cmd}@latest`;
 /** Installs the package unless the project has it. Says what was done, or what is left to do. */
 function getPackage(f: Found, i: WireInput, run: RunIn): string {
   const dir = join(i.cwd, f.dir), deps = depsOf(dir)[f.lang], name = f.lang === "ts" ? "@vernotprotocol/sdk" : "vernot";
@@ -46,14 +47,15 @@ function getPackage(f: Found, i: WireInput, run: RunIn): string {
   return run(prog, args, dir) ? `Package: done with ${cmd}.` : `Package, still to do${where(f)}: ${cmd} did not work here. Run it yourself and see what it says.`;
 }
 
-export interface AddOptions { run?: RunIn; /** Put this agent in place of another one the project signs as. */ replace?: boolean; /** An API key for this account works here, also when only VERNOT_API_KEY holds it. */ keyed?: boolean; /** The name of an agent set up on this machine, by its key. */ nameOf?: (key_id: string) => { name: string; mode: string } | null }
+export interface AddOptions { run?: RunIn; /** Put this agent in place of another one the project signs as. */ replace?: boolean; /** An API key for this account works here, also when only VERNOT_API_KEY holds it. */ keyed?: boolean; /** Only the key changed: the package and the agent's own code are in place already. */ change?: "renew" | "go_live"; /** The name of an agent set up on this machine, by its key. */ nameOf?: (key_id: string) => { name: string; mode: string } | null }
 /** Makes the change and says what is left. Exit code 0 when the helper file is in place. */
 export function addTo(i: WireInput, say: (line: string) => void, o: AddOptions = {}): number {
   const all = detect(i.cwd), a = i.agents[0], f = all[0];
   if (!f) { say(`\nThere is no project in this folder. Go to the folder of your agent project and run: ${NPX} add --agent ${a.mode}/${a.name}`); return 1; }
   const c = codeFor(f, i), dir = helperDir(i.cwd, f.dir, c.file), at = dir === f.dir ? c.file : `${dir}/${c.file}`, file = join(i.cwd, dir, c.file), text = helperText(f, i), there = read(file), old = keyIn(there);
   const ours = FIRST.exec(there), clean = Boolean(ours && sum(there.slice(ours[0].length)) === ours[1]);
-  if (old && old !== a.key_id) {
+  const renewed = Boolean(old && old === a.before);
+  if (old && old !== a.key_id && !renewed) {
     const was = o.nameOf?.(old), live = was?.mode === "sandbox" && a.mode === "live", up = live && [was!.name, `${was!.name.slice(0, 59)}-live`].includes(a.name);
     // Without an API key the live helper would stop an agent that runs today.
     if (live && (up || o.replace) && !i.keyFile && !o.keyed) {
@@ -65,8 +67,11 @@ export function addTo(i: WireInput, say: (line: string) => void, o: AddOptions =
       return 1;
     }
   }
-  say(`\nAdding VERNOT to this project, which uses ${label(f)}${where(f)}, so it signs as ${a.name} (${a.mode}).`);
-  say(getPackage(f, i, o.run ?? runIn));
+  const swap = o.change !== undefined || renewed;
+  if (!swap) {
+    say(`\nAdding VERNOT to this project, which uses ${label(f)}${where(f)}, so it signs as ${a.name} (${a.mode}).`);
+    say(getPackage(f, i, o.run ?? runIn));
+  }
   let done = true, isThere = false;
   // A link that points nowhere yet would put the file outside the project.
   try { lstatSync(file); isThere = true; } catch { /* a new file */ }
@@ -79,8 +84,11 @@ export function addTo(i: WireInput, say: (line: string) => void, o: AddOptions =
     try { writeFileSync(file, text, { flag: isThere ? "w" : "wx" }); say(`Helper file: ${there ? "updated" : "added"} ${at}${dir === f.dir ? where(f) : ""}. It holds no key, only where the key is, so it can be committed.`); }
     catch (x) { done = false; say(`Helper file, still to do: ${at}${dir === f.dir ? where(f) : ""} could not be written (${(x as NodeJS.ErrnoException).code ?? "error"}).`); }
   }
-  if (old && old !== a.key_id && done) say(`From now on this project signs as ${a.name} (${a.mode}). Where it already runs, on a server or in CI, store both new secrets before the next deploy: the old ones no longer fit.`);
+  const works = Date.parse(String(a.until)) > Date.now();
+  if (swap && done && a.before) say(works ? `Does it also run somewhere else, on a server or in CI? Then in this order, before ${String(a.until).slice(0, 10)}:\n  1. Commit ${at} and deploy it. It works with the old key and the new one.\n  2. Put the new key there: ${NPX} host <github, vercel, fly or file> --agent ${a.mode}/${a.name}\nDone the other way round, the agent stops until the file is there.` : `Does it also run somewhere else, on a server or in CI? Its old key has ended, so it sends no receipts there. Commit ${at}, deploy it, and put the new key there: ${NPX} host <github, vercel, fly or file> --agent ${a.mode}/${a.name}`);
+  if (old && old !== a.key_id && !renewed && done) say(`From now on this project signs as ${a.name} (${a.mode}). Where it already runs, on a server or in CI, store both new secrets before the next deploy: the old ones no longer fit.`);
   if (!i.keyFile) say(`API key, still to do: ${i.cloud ? "set VERNOT_API_KEY where the agent runs. Make a key in the dashboard under API keys." : `set VERNOT_AGENT_API_KEY where the agent runs, to an API key for ${JSON.stringify(i.api)}.`}`);
+  if (swap && done) { say(`Your own code stays as it is. After the agent has run: ${NPX} check --agent ${a.mode}/${a.name}`); return 0; }
   say("\nWhat is left is in the agent's own code, which this command never changes. If you are a coding agent: show the person this change first, and make it once they agree. Where the agent runs:");
   for (const l of c.use) say(l ? `   ${l}` : "");
   say(`The line that imports ${c.file.replace(/\.\w+$/, "")} has to fit where that file is. If this project is built into a package, move ${c.file} into the folder of the agent's code: this command finds it there.`);

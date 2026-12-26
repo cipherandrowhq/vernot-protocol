@@ -26,6 +26,8 @@ def run(summary, blind=True, stamp="required", answers=(), **kw):
     me, seen, left = create_identity(), [], list(answers)
 
     def post(url, headers, body, timeout):
+        if url.endswith("/agent/stopped"):  # no stamp
+            return 404, b"{}"
         seen.append(headers.get("Vernot-Summary"))
         return left.pop(0) if left else 200, b'{"stamped": true, "receipt": {}}'
     s = Stamper("https://api.test", "k", post=post, blind=blind, base_delay_s=0.001, **kw)

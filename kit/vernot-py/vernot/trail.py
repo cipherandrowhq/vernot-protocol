@@ -35,7 +35,7 @@ import warnings
 import weakref
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
-from typing import Any, Callable, Hashable, Iterable, Literal, Optional, Union
+from typing import Any, Callable, Collection, Hashable, Iterable, Literal, Optional, Union
 
 from .bindings import CONTENT_MAX, signed_content
 from .jcs import jcs
@@ -44,7 +44,7 @@ from .sdk import Vernot, fresh_id
 from .spend_limit import SpendLimit
 from .stamp import StampOutcome, Stamper, _lock_file, _reference, _unlock_file, queue_stamp
 from .summary import clean_summary, sign_summary, stamp_digest
-from .tool_refused import AgentStoppedError, STOP_WAIT_S, StopState, ToolRefusedError, stop_state
+from .tool_refused import AgentStoppedError, StopState, StopUnknownError, StopWait, ToolRefusedError, stop_state
 from .approval import approval_hash, parse_approval, verify_approval
 from .provenance import check_provenance
 from .receipts import TrustedLog, verify_receipt
@@ -149,6 +149,15 @@ def _extra(meta: Optional[dict[str, str]]) -> dict[str, str]:
         raise ValueError(f"trail meta: string keys and values only, not {TRAIL_KEY!r} or 'in_reply_to': {bad[:3]}")
     return dict(meta)
 
+
+@dataclass
+class _Answer:
+    """What decides whether a call may run: its stamp (`rec` holds the outcome once `done` is) and what Cloud says."""
+    done: Optional[Future]
+    rec: dict[str, Any]
+    asked: Optional[Future] = None
+
+
 class Trail:
     """Signs and chains an agent's actions. Thread safe: tools that run in parallel are recorded in call order.
 
@@ -158,8 +167,8 @@ class Trail:
     To carry on an earlier trail use Trail.resume. In a forked process a trail starts again as its own, in its own file.
     With a stamper, a signed record is first saved beside it, in <path>.<random>.pending, and moves to the file once its
     stamp is settled. If the program is killed in between, load_trail and resume read both.
-    stamper: stamp every record. stamp="best_effort" stamps in the background: only a tool call waits
-    for its receipt, 2 seconds at most (see stop_check); stamp="required" waits, and raises VernotError("stamp_failed") when a record could
+    stamper: stamp every record. stamp="best_effort" stamps in the background: a tool call only
+    waits to hear whether the agent was stopped (see stop_check); stamp="required" waits, and raises VernotError("stamp_failed") when a record could
     not be stamped, so the framework stops before the tool runs; it needs a stamper. stamp="ends" stamps only the first
     record and the closing record (seal), in the background: the closing record chains to every
     record before it, so two receipts cover the whole trail. Stamps are blind by default; the
@@ -174,19 +183,23 @@ class Trail:
     A longer line is cut at 200 characters.
     limit: a SpendLimit. A call over it is signed, then a refusal is signed as its result, and call() raises
     SpendLimitError, so the framework never runs the tool.
-    stop_check: with a stamper, a tool call waits for its receipt before the tool runs, 2 seconds at most, so that Stop in the
-    VERNOT Cloud dashboard also stops this agent: call() then signs a refusal as the result and raises AgentStoppedError.
-    When Cloud is slow or down, an agent nobody stopped keeps working. It runs inside your own program, so it stops an agent
-    that follows its code, not someone who can change that code. With stamp="ends" most calls have no receipt, so a stop is
-    noticed only at the start of a job. In async code use `await trail.acall(...)`: call() never holds up a running event
-    loop, so there it notices a stop one call later.
+    stop_check: with a stamper, each tool call first asks VERNOT Cloud whether someone pressed Stop for this agent, and waits
+    for the answer, 2 seconds at most. If so, call() signs a refusal as the result and raises AgentStoppedError. The receipt
+    is made beside the tool and holds nothing up. When Cloud is slow or down, an agent nobody stopped keeps working. It runs
+    inside your own program, so it stops an agent that follows its code, not someone who can change that code. In async code use `await trail.acall(...)`: call() never holds up a running event
+    loop, so there it can notice a stop one call later.
+    block_if_unsure: for risky tools, such as payments: they run only once VERNOT Cloud said that nobody stopped
+    the agent. While Cloud is down, slower than 6 seconds or does not say so for any other reason, the call is refused and
+    call() raises StopUnknownError. ["pay_invoice"] names the tools, True means every tool. Default: none,
+    so your agent keeps working when Cloud can't be reached. Needs a stamper, and holds where stop_check does. For such a tool
+    call() does hold up a running event loop, so use acall() there.
     """
 
     def __init__(self, v: Vernot, to: Optional[str] = None, path: Optional[str] = None,
                  stamper: Optional[Stamper] = None, stamp: StampMode = "best_effort", trail_id: Optional[str] = None,
                  keep: bool = True, redactable: bool = False, reference: Optional[str] = None,
                  summary: Optional[Callable[[dict[str, Any]], Optional[str]]] = None,
-                 limit: Optional[SpendLimit] = None, stop_check: bool = True):
+                 limit: Optional[SpendLimit] = None, stop_check: bool = True, block_if_unsure: Union[bool, Collection[str]] = False):
         if stamp not in ("best_effort", "required", "ends"):
             raise ValueError("stamp must be 'best_effort', 'required' or 'ends'")
         if stamp == "required" and stamper is None:  # fail closed: "required" promises nothing goes on unstamped
@@ -205,8 +218,13 @@ class Trail:
         self.keep, self.redactable, self.limit = keep, redactable, limit
         # None without a stamper, or with stop_check=False
         self._stop: Optional[StopState] = stop_state(stamper, v.identity.key_id) if stamper is not None and stop_check else None
-        self._answers: dict[Hashable, Future] = {}  # the stamp of each call that waits for the stop check
-        self._calls_out: dict[int, Future] = {}  # id(rec) -> the stamp of a call just signed, until call() takes it
+        if not isinstance(block_if_unsure, bool) and (isinstance(block_if_unsure, (str, bytes)) or not all(isinstance(x, str) for x in block_if_unsure)):
+            raise TypeError("block_if_unsure must be True or a list of tool names")
+        if block_if_unsure and self._stop is None:
+            raise ValueError("block_if_unsure needs a stamper, and stop_check on")
+        self._sure: Union[bool, frozenset[str]] = block_if_unsure if isinstance(block_if_unsure, bool) else frozenset(block_if_unsure)
+        self._answers: dict[Hashable, _Answer] = {}  # for each call that waits for the stop check
+        self._calls_out: dict[int, _Answer] = {}  # id(rec) -> the stamp of a call just signed, until call() takes it
         self._last: dict[str, Any] = {}  # the newest record
         self._refused: dict[Hashable, dict[str, Any]] = {}  # calls the limit or a stop refused: their result is already signed
         self._take_back: dict[Hashable, Callable[[], None]] = {}  # gives a call's amount back, if it never runs
@@ -319,6 +337,11 @@ class Trail:
         `_later`: the caller awaits _allowed(key) before it runs the tool."""
         vid = fresh_id("call")
         failed = None
+        note = getattr(self.stamper, "note_call", None)
+        if note is not None:
+            # On an event loop only acall() can wait for the answer.
+            note(self._stop is not None and self.stamp_mode != "ends" and not observed and (_later or not _on_loop()))
+        asked = None if observed else self._ask_stop(self._must_be_sure(name))
         spend_name = _spend[0] if _spend else str(name)  # what the limit looks at, where a wrapper knows better
         try:
             if self.limit is not None and self.limit.covers(spend_name) is not None:
@@ -331,7 +354,8 @@ class Trail:
                 self.save()  # records are written in the background here, so check first that the file can be written
             rec = self._append("tool_call", {"name": str(name), "arguments": args}, ["arguments"], _extra(meta), vid)
         except Exception as e:
-            if isinstance(e, VernotError) and e.code == "stamp_failed" and not observed and self._stop and self._stop.stopped:
+            if (isinstance(e, VernotError) and e.code == "stamp_failed" and not observed and self._stop
+                    and (self._stop.stopped or "agent_stopped" in str(e))):
                 # stamp="required": the receipt of a stopped agent is refused, and that is the reason to give.
                 failed = e
                 rec = self._last
@@ -347,13 +371,13 @@ class Trail:
                 self._refused.pop(key, None)
                 self._take_back.pop(key, None)
                 self._denied.discard(key)
-        answer = self._answer_of(rec)
+        answer = self._answer_of(rec, asked)
         if failed is not None:
             raise self._refuse(key, AgentStoppedError(str(name)), rec, meta) from failed
         if _later and answer is not None:
             self._answers[key] = answer
-        elif self._stop and not observed and self._stop.wait(None if _on_loop() else answer):
-            raise self._refuse(key, AgentStoppedError(str(name)), rec, meta)
+        elif not observed:
+            self._check_stop(key, name, answer, rec, meta)
         if self.limit is not None:
             try:
                 self._take_back[key] = self.limit.check(spend_name, _spend[1] if _spend else args)
@@ -370,27 +394,62 @@ class Trail:
         return rec
 
     async def _allowed(self, key: Hashable, name: str, rec: dict[str, Any], meta: Optional[dict[str, str]] = None) -> None:
-        """Waits for the stamp of a call made with _later, and refuses the call when the agent was stopped."""
+        """Waits to hear whether the agent of a call made with _later was stopped, and refuses the call when it was."""
         answer = self._answers.pop(key, None)
         if self._stop is None:
             return
-        if answer is not None and not answer.done() and _on_loop() and self._stop.should_wait():
-            here = asyncio.wrap_future(answer)
+        w = self._waits_for(self._stop, name, answer)
+        if w.most and not w.done.done() and _on_loop():
+            here = asyncio.wrap_future(w.done)
             here.add_done_callback(lambda f: f.cancelled() or f.exception())  # flush() reports it
-            if (await asyncio.wait([here], timeout=STOP_WAIT_S))[1]:
-                self._stop.slow()
-        if self._stop.stopped:
-            raise self._refuse(key, AgentStoppedError(str(name)), rec, meta)
+            if (await asyncio.wait([here], timeout=w.most))[1]:
+                w.late()
+        self._halt(key, name, w, answer, rec, meta)
 
     def _still_allowed(self, key: Hashable, name: str, rec: dict[str, Any]) -> None:
         """_allowed() for code that is not async: for a call that was held, just before it runs."""
-        answer = self._answers.pop(key, None)
-        if self._stop and self._stop.wait(None if _on_loop() else answer):
-            raise self._refuse(key, AgentStoppedError(str(name)), rec, None)
+        self._check_stop(key, name, self._answers.pop(key, None), rec, None)
 
-    def _answer_of(self, rec: dict[str, Any]) -> Optional[Future]:
+    def _must_be_sure(self, name: str) -> bool:
+        """Whether this tool may only run once Cloud said that the agent may work."""
+        return self._sure if isinstance(self._sure, bool) else str(name) in self._sure
+
+    def _check_stop(self, key: Hashable, name: str, answer: Optional[_Answer], rec: dict[str, Any], meta: Optional[dict[str, str]]) -> None:
+        if self._stop is None:
+            return
+        w = self._waits_for(self._stop, name, answer)
+        if self._must_be_sure(name) or not _on_loop():
+            w.wait()
+        self._halt(key, name, w, answer, rec, meta)
+
+    def _waits_for(self, stop: StopState, name: str, answer: Optional[_Answer]) -> StopWait:
+        return StopWait(stop, answer.done if answer is not None else None, answer.asked if answer is not None else None, self._must_be_sure(name))
+
+    def _halt(self, key: Hashable, name: str, w: StopWait, answer: Optional[_Answer], rec: dict[str, Any], meta: Optional[dict[str, str]]) -> None:
+        """Refuses a call whose agent was stopped, or where that is not known and the tool needs it known."""
+        says = w.says
+        if says is True:
+            raise self._refuse(key, AgentStoppedError(str(name)), rec, meta)
+        # A receipt can go by a copy of the account from before someone pressed Stop. It is enough only where Cloud can't say more.
+        stamped = ((answer.rec if answer is not None else rec).get("stamp") or {}).get("status") == "stamped"
+        if self._must_be_sure(name) and says is not False and not (says == "unknown" and stamped):
+            raise self._refuse(key, StopUnknownError(str(name)), rec, meta)
+
+    def _ask_stop(self, sure: bool) -> Optional[Future]:
+        """Asks Cloud whether the agent was stopped. A stamper of your own may not know how."""
+        ask, me = getattr(self.stamper, "agent_stopped", None), self.v.identity.key_id
+        if self._stop is None or not callable(ask):
+            return None
+        return self._stop.ask(lambda: ask(me, sure=True) if sure and isinstance(self.stamper, Stamper) else ask(me), sure)
+
+    def _answer_of(self, rec: dict[str, Any], asked: Optional[Future]) -> Optional[_Answer]:
         with self._lock:
-            return self._calls_out.pop(id(rec), None)
+            answer = self._calls_out.pop(id(rec), None)
+        if self._stop is None or (answer is None and asked is None):
+            return answer
+        answer = answer or _Answer(None, rec)
+        answer.asked = asked
+        return answer
 
     def _refuse(self, key: Hashable, e: ToolRefusedError, rec: dict[str, Any], meta: Optional[dict[str, str]]) -> ToolRefusedError:
         """Signs the refusal as the call's result. A framework that reports the refusal again adds no second result."""
@@ -446,7 +505,7 @@ class Trail:
                 self._denied.add(key)
         else:  # it may run from now on, so a later denial does not take the amount back
             self._take_back.pop(key, None)
-        answer = self._answer_of(rec)
+        answer = self._answer_of(rec, self._ask_stop(bool(self._sure)) if a["decision"] == "approved" else None)
         if answer is not None:
             self._answers[key] = answer  # a held call waits for it before it runs
         return rec
@@ -564,10 +623,11 @@ class Trail:
             self._last = rec
             if kind == "tool_call":
                 self._call_wire[vid] = wire_hash
-            # While stopped, every call is stamped: only a receipt can say that someone pressed Start.
+            # While stopped, every call is stamped: only a receipt can say that someone pressed Start. So is one that must be sure.
             stamp_it = self.stamper is not None and (
                 self.stamp_mode != "ends" or seq == 0 or end
-                or (kind in ("tool_call", "approval_granted") and self._stop is not None and self._stop.stopped))
+                or (kind in ("tool_call", "approval_granted") and self._stop is not None and self._stop.stopped)
+                or (kind == "tool_call" and self._must_be_sure(body["name"])) or (kind == "approval_granted" and bool(self._sure)))
             said: Optional[str] = None
             stopped: Optional[BaseException] = None
             if self.stamper:
@@ -610,7 +670,7 @@ class Trail:
                     done = self._pool.submit(self._stamp_then_write, rec, send)
                     self._futures.append(done)
                     if kind in ("tool_call", "approval_granted") and stamp_it and self._stop:
-                        self._calls_out[id(rec)] = done
+                        self._calls_out[id(rec)] = _Answer(done, rec)
                 except RuntimeError:  # the trail was closed while a tool still ran: keep its record
                     del self._settle[id(rec)]
                     if stamp_it:

@@ -12,7 +12,7 @@ async function agent() { const identity = await createIdentity(); return vernot(
 describe("a trail's reference", () => {
   it.each(["best_effort", "required", "ends"] as StampMode[])("goes with every receipt, each job its own (%s)", async (stamp) => {
     const seen: Array<string | null> = [];
-    const stamper = new Stamper({ apiUrl: "https://api.test", apiKey: "k", fetch: (async (_u: string, i?: RequestInit) => { seen.push(refOf(i)); return landed(); }) as typeof fetch });
+    const stamper = new Stamper({ apiUrl: "https://api.test", apiKey: "k", fetch: (async (_u: string, i?: RequestInit) => { if (_u.endsWith("/api/vernot/agent/stopped")) return new Response("{}", { status: 404 }); seen.push(refOf(i)); return landed(); }) as typeof fetch });
     const a = new Trail(await agent(), { stamper, stamp, reference: " INV-1042 " }), b = new Trail(await agent(), { stamper, stamp });
     b.reference = "INV-1043";
     for (const t of [a, b]) { await t.call("1", "pay", {}); await t.result("1", "ok"); await t.seal(); await t.flush(); }

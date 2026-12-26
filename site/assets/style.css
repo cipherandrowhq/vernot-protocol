@@ -150,7 +150,7 @@ tr.hl td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 
 /* blog */
 article.post{max-width:720px;margin:0 auto}
-article.post h1{font-size:clamp(34px,4.6vw,52px);max-width:22ch}
+article.post h1{font-size:clamp(34px,4.6vw,52px);max-width:22ch;overflow-wrap:break-word;hyphens:auto}
 article.post h2{font-size:28px;margin-top:1.6em}
 article.post h3{margin-top:1.4em}
 article.post .meta{color:var(--soft);font-size:15px;margin-bottom:28px}
@@ -243,7 +243,7 @@ article.post .tldr h2{font-size:15px;margin:0 0 6px;letter-spacing:0;color:var(-
 .doc{max-width:760px}
 .doc h1{font-size:clamp(34px,4.4vw,52px);max-width:none}
 .doc h2{font-size:clamp(22px,2.4vw,28px);margin-top:2em;max-width:none}
-.doc h3{font-size:18px}
+.doc h3{font-size:18px}.doc h3.step{margin:40px 0 10px}.doc h3.step+.tabs{margin-top:0}
 .doc .cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0 16px}
 .doc .cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .doc .card{padding:18px}
@@ -397,6 +397,9 @@ article.post .tldr h2{font-size:15px;margin:0 0 6px;letter-spacing:0;color:var(-
 .soft{color:var(--soft)}
 .doc .card.press-copy p{font-size:16px;color:var(--ink)}
 .press-copy .btn{margin-top:4px}
+/* The Lovable page: one long message to copy. */
+pre.prompt{max-height:420px;overflow:auto}
+pre.prompt code{white-space:pre-wrap;overflow-wrap:anywhere}
 .facts th{text-align:start;vertical-align:top;white-space:nowrap;padding-right:18px;color:var(--soft);font-weight:500}
 .press-assets{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin:12px 0 18px}
 .card.link.press-asset{display:flex;flex-direction:column;gap:6px;padding:14px}
@@ -498,7 +501,9 @@ article.post .tldr h2{font-size:15px;margin:0 0 6px;letter-spacing:0;color:var(-
 /* type rhythm: four sizes, balanced headings */
 h1,h2,h3{text-wrap:balance}
 h2{font-size:clamp(28px,3vw,38px);letter-spacing:-.025em;margin-bottom:.4em}
-p,li{text-wrap:pretty}
+/* Even lines, so no lone word is left at the end. Long reads keep full lines. */
+p,li,dd,dt,td,summary,figcaption{text-wrap:balance}
+article.post :is(p,li){text-wrap:pretty}
 .kicker{font:600 13px/1 "Geist Mono",monospace;color:var(--accent-ink);margin:0 0 14px;letter-spacing:.01em}
 .soft{color:var(--soft)}
 
@@ -773,8 +778,13 @@ pre,.h-code,.readout,.win{border:1px solid var(--rule)}
 .robo-demo{margin:28px 0 8px}
 .robo-stage{border-radius:12px;overflow:hidden;background:#111;aspect-ratio:1280/616;border:1px solid var(--rule)}
 .robo-stage video{display:block;width:100%;height:100%;object-fit:cover}
-.robo-stage.is-3d{aspect-ratio:16/10;min-height:340px}
-.robo-stage webots-view{display:block;width:100%;height:100%}
+.robo-stage.is-3d{aspect-ratio:auto;background:#14181d;color:#eef2ef}
+.robo-view canvas{display:block;width:100%;height:clamp(300px,46vw,470px);touch-action:pan-y;cursor:grab}.robo-view canvas:active{cursor:grabbing}.robo-view canvas:focus-visible{outline:2px solid #34d399;outline-offset:-2px}
+.robo-cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;min-height:52px;align-items:center;padding:12px 16px 0;font:500 16px/1.4 var(--sans,system-ui,sans-serif)}.robo-cap b{color:#34d399}.robo-cap[data-no=true] b{color:#ff8f87}
+.robo-ctl{display:flex;align-items:center;gap:8px;padding:12px 16px 4px}.robo-ctl input{flex:1;min-width:0;height:44px;accent-color:#34d399}
+.robo-view button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #47504b;background:#20262b;color:#eef2ef;cursor:pointer}.robo-view button:hover,.robo-jump button[aria-pressed=true]{border-color:#34d399}.robo-play{min-width:96px}.robo-ctl .robo-zoom{width:44px;padding:0;font-size:20px}
+.robo-jump{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 16px 16px}.robo-jump button{text-align:start;padding:8px 12px;line-height:1.3}.robo-jump button::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:8px;background:#34d399}.robo-jump button[data-no=true]::before{background:#ff8f87}
+@media(max-width:600px){.robo-jump{grid-template-columns:repeat(2,minmax(0,1fr))}.robo-jump button{font-size:13px}.robo-play{min-width:0}}
 .robo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px}
 .robo-demo figcaption{margin-top:8px;font-size:14px;color:var(--soft)}
 .robo-card{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:center;margin:24px 0 8px;padding:14px;border:1px solid var(--rule);border-radius:14px;text-decoration:none;color:var(--ink)}
@@ -1106,7 +1116,6 @@ article.post .tldr{border-left:1px solid var(--rule);border-inline-start:4px sol
 
 /* A post table wider than the phone scrolls, with a soft edge showing there is more. */
 article.post .scroll{background:linear-gradient(to right,var(--bg) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(to left,var(--bg) 30%,transparent) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.14),transparent) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.14),transparent) right/12px 100% no-repeat scroll}
-article.post .scroll table{min-width:520px}
 
 /* Robots, drones and field systems: the five steps from an order to a stamp, one line each. Reveals in turn; still under reduced motion. */
 .fs-chain{list-style:none;margin:28px 0;padding:0;counter-reset:fs}
@@ -1148,3 +1157,19 @@ article.post .scroll table{min-width:520px}
 :root[data-theme=dark] .ig-l{filter:invert(1)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ig-l{filter:invert(1)}}
 @media(prefers-reduced-motion:reduce){.ig a{transition:none}}
+
+/* Phones: a table of three or more columns reads as one short list per row, each value beside its column's name. */
+@media (max-width:640px){
+  main table.rows,main table.rows tbody{display:block;min-width:0}
+  main table.rows thead,main table.rows .row-head{display:none}
+  main table.rows tr{display:block;padding:14px 0;border-bottom:1px solid var(--rule)}
+  main table.rows :is(td,th){display:block;width:auto;min-width:0;border:0!important;padding:3px 0;text-align:start;white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+  main table.rows tr>:first-child{color:var(--ink);font-weight:600;padding-bottom:5px}
+  main table.rows code{white-space:normal;overflow-wrap:anywhere}
+  main table.rows [data-l]{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:14px;font-weight:400}
+  main table.rows [data-l]::before{content:attr(data-l);color:var(--soft);font-size:14px;overflow-wrap:break-word}
+  main table.rows [data-l]:has(>div:empty){display:none}
+}
+
+/* The language links under a post are easy to tap on a phone. */
+@media (max-width:640px){article .read-in:not(.lang-pick *) a{display:inline-block;padding-block:5px}}

@@ -60,7 +60,7 @@ export const POSTS_070 = SITE.v070 ? [
 {
   slug: "evidence-package-ai-agent-dispute",
   title: "Your agent's deal is disputed. What do you hand over?",
-  seoTitle: "Evidence for an AI agent dispute: one tamper-evident package a lawyer can read",
+  seoTitle: "Evidence for an AI agent dispute: one tamper evident package a lawyer can read",
   description: "When a partner says your agent never sent that, a log export is weak evidence, because you could have edited it. How to hand over one file that a lawyer can read and an engineer can check.",
   summary: "Why a log export is weak evidence, and what goes into a file both sides can check.",
   date: d,
@@ -244,7 +244,7 @@ npx -p @vernotprotocol/sdk vernot verify-pack ./exports --trust trust.json</code
 <li><strong>A no that goes missing.</strong> If an approval's key cannot be looked up, it might be a denial. The check fails and does not guess.</li>
 </ol>
 
-<h2>In the gateway</h2>
+<h2>In the gateway with agent controls</h2>
 <pre><code>"approvals": {
   "approvers": ["&lt;jane&gt;", "&lt;omar&gt;", "&lt;lee&gt;"],
   "requiredFor": { "pay:transfer": 2 },
@@ -293,7 +293,7 @@ npx -p @vernotprotocol/sdk vernot verify-pack ./exports --trust trust.json</code
 </ul>
 
 <h2>How to read "aligned"</h2>
-<p>When a vendor says a product aligns with CNSA 2.0, ask for the table: which job, which algorithm, which parameter set, and whether the module is validated. A product can use one algorithm from the list and miss the other four rows, as ours does.</p>
+<p>When a vendor says a product aligns with CNSA 2.0, ask for the table: which job, which algorithm, which parameter set, and whether the module is validated. A product can use one algorithm from the list and miss the other rows, as ours does.</p>
 
 <h2>Who should care</h2>
 <p>If you sell into national security systems, treat this as a hard rule and do not use VERNOT there today. For everyone else, moving off RSA and elliptic curves matters more than which ML-DSA size you pick.</p>

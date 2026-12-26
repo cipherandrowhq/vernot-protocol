@@ -30,7 +30,7 @@ export const HIRING_POSTS = [
 
 <h2>Three signed messages</h2>
 <p>The example uses made-up data. First, each party gets a key, and everyone holds the others' public keys.</p>
-<pre><code>__CODE:record-examples:5-12__</code></pre>
+<pre><code>__CODE:record-examples:3-12__</code></pre>
 <p>Then the recruiter's tool asks, the agent recommends and the recruiter decides. Each reply carries the id of the message it answers.</p>
 <pre><code>__CODE:record-examples:16-37__</code></pre>
 <p>Install the SDK with <code>npm install @vernotprotocol/sdk</code>. It runs on your machine with no account.</p>

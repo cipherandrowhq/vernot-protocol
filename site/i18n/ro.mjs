@@ -19,7 +19,7 @@ export default {
     email: "Scrieți-ne un e-mail", legal: "Confidențialitate și termeni", vuln: "Raportați o vulnerabilitate", status: "Starea sistemului",
     by: "De", draft: "(ciornă)", shortAnswer: "Răspuns scurt", questions: "Întrebări",
     moreFrom: "Mai multe din", blogName: "blogul VERNOT",
-    tagline: "Sigur în fața calculatoarelor cuantice, construit pentru agenți AI.", subline: "Semnat. Verificat. Sigur în fața calculatoarelor cuantice.", worksWith: "Funcționează cu A2A, MCP și x402",
+    tagline: "Sigur în fața calculatoarelor cuantice, construit pentru agenți AI.", subline: "Semnat. Verificat. Sigur în fața calculatoarelor cuantice.", worksWith: "Funcționează cu A2A, MCP și x402 (versiune preliminară)",
     closing: "VERNOT este un protocol nativ pentru AI: câmpuri pentru mesajele agenților, apeluri de instrumente MCP semnate, mesaje A2A și cereri x402, verificări de răspuns și chitanțe, cu semnături ML-DSA-44 de la un capăt la altul.",
     onThisPage: "Pe această pagină", readIn: "Citiți în",
     indexTitle: "Blogul VERNOT: securitate post-cuantică pentru agenți AI",

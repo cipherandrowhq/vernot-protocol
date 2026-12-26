@@ -67,10 +67,11 @@ These are limits of the design, not bugs. They are the same list as in [SECURITY
 ## Trust boundaries and dependencies
 
 - Crypto libraries: `@noble/post-quantum` 0.7.1, `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0, pinned to
-  exact versions and moved by hand with the vectors rerun. None has had an independent audit that we
-  know of. Web Crypto supplies SHA-256 and AES-GCM.
-- Python: a second implementation in `kit/vernot-py/` with its own ML-DSA code; a parser difference
-  between the two is itself a finding.
+  exact versions and moved by hand with the vectors rerun. Their maintainer lists independent audits for
+  `curves` and `hashes`, and none yet for `post-quantum`. Web Crypto supplies SHA-256 and AES-GCM.
+- Python: a second implementation in `kit/vernot-py/` over
+  `pyca/cryptography` (ML-DSA, ML-KEM, X25519, AES-GCM);
+  a parser difference between the two implementations is itself a finding.
 - Supply chain: npm provenance on the published packages, `npm audit signatures` in CI, actions pinned
   by commit, Dependabot, CodeQL and OpenSSF Scorecard.
 

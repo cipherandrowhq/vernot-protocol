@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { vernotHealth, type HealthProbes } from "../health";
+import { healthStatusCode, vernotHealth, type HealthProbes } from "../health";
 
 const NOW = Date.parse("2026-12-15T12:00:00.000Z");
 const ok = async () => true;
@@ -49,6 +49,12 @@ describe("vernotHealth", () => {
     const noAnchors = await vernotHealth({ ...full, VERNOT_ANCHOR_ENABLED: undefined }, probes({ receiptLog: async () => ({ latestAnchorAt: "2026-12-14T07:00:00.000Z" }) }));
     expect(noAnchors.components.receipt_log.state).toBe("ok");
   });
+  it("answers 503 to a strict monitor when the hourly job has stopped, 200 to everyone else", async () => {
+    const stale = await vernotHealth(full, probes({ receiptLog: async () => ({ latestAnchorAt: "2026-12-15T07:00:00.000Z" }) }));
+    expect(healthStatusCode(stale, true)).toBe(503);
+    expect(healthStatusCode(stale, false)).toBe(200);
+    expect(healthStatusCode(await vernotHealth(full, probes()), true)).toBe(200);
+  });
   it("never echoes a secret, key or config value", async () => {
     const r = JSON.stringify(await vernotHealth(full, probes({ witnesses: () => 1 })));
     expect(r).not.toContain(SEED);
@@ -69,6 +75,9 @@ describe.skipIf(!existsSync(WORKER))("health route wiring", () => {
     expect(at).toBeLessThan(src.indexOf("const PUBLIC_PATHS = ["));
     expect(src.slice(at, at + 400)).toContain('request.method !== "GET"');
     expect(src.slice(at, at + 400)).toContain("no-store");
+  });
+  it("reads ?strict=1", () => {
+    expect(src).toMatch(/healthStatusCode\(health, url\.searchParams\.get\("strict"\) === "1"\)/);
   });
   it("is on the public path list so the key check lets it through", () => {
     const list = src.slice(src.indexOf("const PUBLIC_PATHS = ["));

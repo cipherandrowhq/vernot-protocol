@@ -33,7 +33,7 @@ const ROWS = [
   ["Inside each signed call and result", "<code>vernot.trace_id</code> and <code>vernot.span_id</code> (the tool's span), <code>vernot.tool_call_id</code>, <code>vernot.mastra_agent_id</code> and <code>vernot.mastra_run_id</code>"],
   ["Mastra tracing on", "Mastra's own <code>tool_call</code> span. The vernot facts go in its metadata: <code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, receipt ids"],
   ["Mastra tracing off, OpenTelemetry on", "An <code>execute_tool &lt;name&gt;</code> span under your active span, with <code>gen_ai.tool.call.id</code> and the same vernot attributes"],
-  ["Best effort stamping", "The tool never waits; each receipt arrives as a <code>vernot.receipt</code> span under the tool span"],
+  ["Best effort stamping", "From 0.7.5 the tool waits up to 2 seconds for its receipt; a receipt that comes later arrives as a <code>vernot.receipt</code> span under the tool span"],
   ["Sent to VERNOT Cloud", "A blind stamp: key id, a 64 byte digest and the signature. No trace ids, no tool arguments"],
 ];
 

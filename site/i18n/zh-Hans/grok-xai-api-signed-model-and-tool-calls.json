@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "为 xAI API 上的 Grok 签发签名回执:模型调用、工具调用与 Grok Voice",
   "seoTitle": "Grok / xAI API 智能体:模型与工具调用的防篡改签名回执 | VERNOT",
   "description": "包装指向 xAI 的 OpenAI 兼容客户端,Grok 的每次请求、回复和工具调用都会签名并写入哈希链记录,可离线验证。支持 TypeScript 和 Python。",

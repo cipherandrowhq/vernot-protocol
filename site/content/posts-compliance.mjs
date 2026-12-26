@@ -60,7 +60,7 @@ export const COMPLIANCE_POSTS = [
 <li>With blind stamps, Cloud holds digests only. Keeping the content for as long as a rule asks is your job.</li>
 <li>Controls act only on calls routed through your gateway. Cloud does not stop an agent by itself.</li>
 <li>The audit pack is part of Enterprise today.</li>
-<li>Cipher and Row has no SOC 2 report, no outside penetration test and no FIPS 140 validation of its own code. All three are listed on the trust page.</li>
+<li>Cipher &amp; Row has no SOC 2 report, no outside penetration test and no FIPS 140 validation of its own code. All three are listed on the trust page.</li>
 </ul>
 <p>Related: <a href="/blog/eu-ai-act-logging-agent-receipts.html">EU AI Act logging</a> and <a href="/blog/ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence.html">the audit pack</a>. Not legal advice.</p>
 `,

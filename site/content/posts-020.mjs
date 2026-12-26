@@ -103,7 +103,7 @@ const APPROVAL_POST = {
   description: "From VERNOT 0.2.0, a person can sign an approval for one exact tool call. It names the agent, the action and the hash of that call, holds no arguments or note text, and goes into the agent's signed trail. An auditor can require one for every payment.",
   summary: "An approval that names one exact call, cannot be moved to another, and an auditor can require.",
   date: d,
-  tldr: `<p>"A person approved it" is usually a line in a log. From VERNOT 0.2.0 it can be a signature. The approver's key signs an approval naming the agent, the action and the SHA-256 of exactly the tool call shown to them. It goes into the agent's trail next to the call. An auditor runs <code>verifyTrail</code> with a policy, for example "every transfer needs an approval from Jane", and a call that ran without one fails. An approval moved onto a different call is refused.</p>`,
+  tldr: `<p>"A person approved it" is usually a line in a log. From VERNOT 0.2.0 it can be a signature. The approver's key signs an approval naming the agent, the action and the SHA-256 of exactly the tool call shown to them. It goes into the agent's trail next to the call. An auditor runs <code>verifyTrail</code> with a policy, for example "every transfer needs an approval from Jane", and a call that ran without one fails. An approval moved onto a different call is refused. To hold a call until a person says yes, use VERNOT Cloud agent controls in your own gateway, with approval in Slack, the console or the command line.</p>`,
   faq: [
     ["What does an approval contain?", "The approver's key id, the agent's key id, the action, the SHA-256 of the approved call, a decision, a time, an expiry and an optional reason and method. Hashes only: no arguments and no note text."],
     ["Can an approval be reused for another call?", "No. It names the hash of one call. Attaching it to any other call is refused with approval_mismatch."],
@@ -129,39 +129,43 @@ ${pre(APPROVAL_CODE)}
 </ul>`,
 };
 
-// Witnesses are built (PR 252) but cosign nothing until operators add the log. WITNESSES=1 once they do.
+// Seven staging-list witnesses cosign the production log (docs/launch/WITNESSES.md). Never call them production witnesses.
 const WITNESS_POST = {
   slug: "receipt-log-outside-witnesses-cosign-checkpoints",
-  title: "Outside witnesses now cosign our receipt log",
+  title: "Seven outside witnesses now cosign our receipt log",
   seoTitle: "Outside witness cosigning for the VERNOT receipt log: catching a forked log",
-  description: "Hourly anchoring dates our receipt log but cannot catch two versions of it shown to different people in the same hour. Independent witnesses can: each cosigns a new checkpoint only if it extends the last one it saw.",
-  summary: "Anchoring dates the log. Witnesses make sure everyone sees the same log.",
-  date: d,
-  tldr: `<p>Our receipt log is anchored hourly to outside timestamp services, but those services do not publish what they stamp, so two versions of the log made in the same hour would both get dated. Outside witnesses close that gap. Each witness keeps the last checkpoint it cosigned for our log and cosigns a new one only with a consistency proof from it. A client that requires cosignatures from a quorum of independent witnesses cannot be shown a forked log unless those witnesses are in on it.</p>`,
+  description: "Every hour, seven outside witnesses cosign the VERNOT Cloud receipt log, each only if the log extends the last checkpoint it signed. Their network is still in staging. How to check, and the limits.",
+  summary: "Timestamps date the log. Witnesses help catch a log that shows different people different histories.",
+  date: L ? "2026-12-24" : SITE.postDate,
+  tldr: `<p>Outside timestamp services date our receipt log every hour, but they do not publish what they stamp, so two versions of the log made in the same hour would both get dated. Witnesses help catch that. Each one remembers the last checkpoint it signed for our log and signs a new one only if the log has only grown since. Seven now do this every hour. Their network is still in staging, so count them as extra evidence.</p>`,
   faq: [
-    ["What does a witness check?", "That the new checkpoint extends the last one it cosigned for our log, by a consistency proof. It never sees receipts or messages."],
-    ["Which protocol?", "The C2SP tlog witness and cosignature specs, the same ones used by public transparency logs."],
-    ["Does a cosignature replace the log's signature?", "No. A checkpoint is valid only with the log's own ML-DSA-44 signature. Cosignatures are extra evidence."],
-    ["Are the witness signatures post-quantum?", "Not all. Witnesses that sign with Ed25519 add no post-quantum assurance; ML-DSA-44 cosignatures do."],
-    ["What if a witness is down?", "The hourly anchor still goes out, without that cosignature, and we are alerted."],
+    ["Which witnesses sign the log?", "Markovian Protocol, Mullvad's test witness, TrustFabric, Geomys, IPng Networks, GDB Security and idgipa. All seven are on the staging list of the Witness Network, a community project. None of them endorses VERNOT."],
+    ["What does a witness see?", "Only the log's size, its fingerprint and proofs. It never sees receipts or messages."],
+    ["Are the witness signatures quantum safe?", "One is. idgipa signs with ML-DSA-44, and the other six sign with Ed25519, which is not quantum safe. The log's own signature is ML-DSA-44, and a checkpoint is valid only with that one."],
+    ["What if a witness is down?", "The hourly timestamps still go out, without that signature, and we are alerted."],
   ],
   body: `
-<h2>The gap anchoring leaves</h2>
-<p>An RFC 3161 authority signs a hash and keeps no public list of what it signed. So if a log operator built two versions of its log in the same hour and showed one to you and one to your partner, both could be anchored. Witnesses are how transparency logs catch that.</p>
-
-<h2>How cosigning works</h2>
+<h2>How it works</h2>
 <ul>
-<li>Every hour we send the receipt log's checkpoint to each witness, with a consistency proof from the last one that witness cosigned.</li>
-<li>The witness checks the proof and cosigns, or refuses if the log does not extend what it saw.</li>
-<li>The cosignatures go into the hourly anchor record, and the witnesses' keys are published with the log's keys.</li>
+<li>Every hour we send the log's new checkpoint to each witness, with a proof that it extends the last one that witness signed.</li>
+<li>The witness checks the proof and signs. If the log does not extend what it saw, it refuses.</li>
+<li>The signatures go into the public hourly record.</li>
+</ul>
+
+<h2>Check it yourself</h2>
+<ul>
+<li><code>GET https://api.vernot.dev/v1/trust-keys</code> lists the witnesses' keys under <code>witnesses.cosigners</code>.</li>
+<li><code>GET https://api.vernot.dev/v1/anchors?limit=1</code> returns the latest record. The receipt log's checkpoint carries one signature line per witness, after ours.</li>
 </ul>
 
 <h2>Limits</h2>
 <ul>
-<li>A quorum only helps if the witnesses are independent of us and of each other. We publish which witnesses we use and the quorum we suggest.</li>
-<li>Witnesses check the log's shape, not the messages in it.</li>
+<li>The witness network is still in staging. Mullvad runs its test witness on a best effort basis and says it may break or have its state rolled back.</li>
+<li>Our checkers do not require a witness signature unless you tell them to. See <a href="/blog/catch-a-split-view-of-the-receipt-log-witness-and-monitor.html">catching a split view</a>.</li>
+<li>Witnesses check that the log only grows. They do not check what is in it, or that our clock is right.</li>
+<li>We still hold the stamp and log keys.</li>
 </ul>
-<p>See also: <a href="/blog/receipt-log-anchored-hourly-outside-timestamps.html">hourly anchoring</a>.</p>`,
+<p>See also: <a href="/blog/receipt-log-anchored-hourly-outside-timestamps.html">hourly outside timestamps</a>.</p>`,
 };
 
 const CVA_CODE = `npx create-vernot-app my-agent            # TypeScript, Node 20.19+
@@ -180,9 +184,9 @@ const CREATE_APP_POST = {
   description: "One command makes a small agent that signs a tool call, its result and a closing record with ML-DSA-44, checks the trail offline with only the public key, and refuses a copy with one changed value. No account needed.",
   summary: "One command, one npm start, and you have a signed, checked agent trail on your machine.",
   date: d,
-  tldr: `<p><code>npx create-vernot-app my-agent</code> writes a small TypeScript project (add <code>--python</code> for Python). <code>npm start</code> makes the agent a key, signs a tool call, its result and a closing record, checks the trail offline with only the public key, and shows a copy with one changed amount being refused. It needs no account and no API key. Add a free sandbox key and it also stamps each record with VERNOT Cloud.</p>`,
+  tldr: `<p><code>npx create-vernot-app my-agent</code> writes a small TypeScript project (add <code>--python</code> for Python). <code>npm start</code> makes the agent a key, signs a tool call, its result and a closing record, checks the trail offline with only the public key, and shows a copy with one changed amount being refused. It needs no account and no API key. Add a free API key and it also stamps each record with VERNOT Cloud.</p>`,
   faq: [
-    ["Do I need an account?", "No. Signing and checking run on your machine. A sandbox key is only needed for hosted stamps."],
+    ["Do I need an account?", "No. Signing and checking run on your machine. An API key is only needed for hosted stamps."],
     ["What does it install?", "The VERNOT SDK and nothing else. The agent's key is kept in .vernot/identity.json."],
     ["Can I try it without installing anything?", "Yes. The TypeScript starter runs in StackBlitz and GitHub Codespaces from the quickstart page."],
     ["Is it open source?", "Yes, Apache 2.0."],
@@ -256,7 +260,7 @@ const CONFORMANCE_POST = {
   description: "One case format, one runner, any language. Write a small adapter, run the suite and get a result anyone can reproduce: which areas pass, which fail and why. The TypeScript reference and the Python kit both pass every required area.",
   summary: "An open protocol needs a test anyone can run. Here it is.",
   date: d,
-  tldr: `<p>The VERNOT conformance suite checks behaviour, not just bytes: given these bytes and these settings, what does a verifier decide? It covers message verification, Merkle inclusion and consistency proofs, signed checkpoints, the receipt header and signed trails. Write an adapter that reads JSON lines and answers them, in any language, and the runner reports each area. Both reference implementations, TypeScript and Python, pass every required area.</p>`,
+  tldr: `<p>The VERNOT conformance suite checks behaviour, not just bytes: given these bytes and these settings, what does a verifier decide? It covers message verification, Merkle inclusion and consistency proofs, signed checkpoints, the receipt header, signed trails, delegation, acceptance and approval quorums. Write an adapter that reads JSON lines and answers them, in any language, and the runner reports each area. Both reference implementations, TypeScript and Python, pass every required area.</p>`,
   faq: [
     ["What does a conformance claim mean?", "For a given version, every required area passes. Recommended areas are reported, and an adapter may answer unsupported for them."],
     ["What language must my implementation be in?", "Any. The runner needs Node 20 or newer; your adapter talks JSON lines over stdin and stdout."],
@@ -268,7 +272,7 @@ const CONFORMANCE_POST = {
 ${pre(CONFORMANCE_CODE)}
 <p>The TypeScript reference today:</p>
 ${pre(CONFORMANCE_OUT)}
-<p>The Python kit passes every required area too, and does not yet offer the receipt header parser.</p>
+<p>The Python kit passes every area too, including the receipt header parser.</p>
 
 <h2>What it covers</h2>
 <ul>
@@ -367,7 +371,7 @@ const AUDIT_PACK_POST = {
   description: "Pick two dates in the VERNOT Cloud dashboard and download one zip: a PDF summary and every receipt in the range with proofs, signed checkpoints and outside timestamps. Hashes only, checkable offline. It supports evidence; it is not a certification.",
   summary: "Every receipt in a date range, with proofs and outside timestamps, in one zip an auditor can check offline.",
   date: d,
-  tldr: `<p>In the VERNOT Cloud dashboard, open Audit log, pick From and To dates and click <b>Download audit pack</b>. You get one zip: a PDF summary, a bundle of every receipt stamped in those dates with inclusion proofs, signed checkpoints, consistency proofs and daily outside timestamps, a hash manifest and a README with offline checking steps. It holds hashes only, no message content. It maps the records to EU AI Act, DORA and SOC 2 areas they support evidence for. It is not a certification.</p>`,
+  tldr: `<p>In the VERNOT Cloud dashboard, open Audit log, pick From and To dates and click <b>Download audit pack</b>. You get one zip: a PDF summary, a bundle of every receipt stamped in those dates with inclusion proofs, signed checkpoints, consistency proofs and hourly outside timestamps, a hash manifest and a README with offline checking steps. It holds hashes only, no message content. It maps the records to EU AI Act, DORA and SOC 2 areas they support evidence for. It is not a certification.</p>`,
   faq: [
     ["Does the pack make us compliant?", "No. It supports evidence for the record keeping and transparency controls it lists. It is not a certification, an audit opinion or legal advice, and your auditor decides what evidence is enough."],
     ["Does the auditor have to trust VERNOT?", "No. Every receipt, proof and checkpoint can be checked offline against public keys and outside timestamps. The README gives the steps."],
@@ -378,7 +382,7 @@ const AUDIT_PACK_POST = {
 <h2>What is in the zip</h2>
 <ul>
 <li>A PDF summary for the person reading it first.</li>
-<li><code>bundle.json</code>: every receipt stamped in the range, each with its inclusion proof, plus signed checkpoints, consistency proofs between them and daily outside timestamps (RFC 3161 and OpenTimestamps).</li>
+<li><code>bundle.json</code>: every receipt stamped in the range, each with its inclusion proof, plus signed checkpoints, consistency proofs between them and hourly outside timestamps (RFC 3161 and OpenTimestamps).</li>
 <li>A hash manifest of every file in the zip.</li>
 <li>A README with the offline checking steps.</li>
 </ul>
@@ -408,13 +412,13 @@ export const POSTS_020 = [
   slug: "bring-your-own-stack-help-center",
   title: "VERNOT in your own systems, no A2A or MCP needed, plus a help center",
   seoTitle: "Add VERNOT to custom internal systems in any language, and search every doc",
-  description: "A new guide takes custom systems from a sandbox key to a first checked receipt, in TypeScript, Python or any language through the gateway. And one search for every doc.",
+  description: "A new guide takes custom systems from a free API key to a first checked receipt, in TypeScript, Python or any language through the gateway. And one search for every doc.",
   summary: "A step by step guide for custom systems in any language, and a help center that searches every doc and post.",
   date: "2026-12-10",
-  tldr: `<p>Many teams run their own services with no A2A or MCP. The new <a href="/bring-your-own-stack.html">Bring your own stack</a> guide takes them from a sandbox key to a first checked receipt: the TypeScript and Python SDKs in process, or the self-hosted gateway over local HTTP for Java, Go, .NET and other languages. Every code sample was run against the 0.2.0 packages. The new <a href="/help.html">help center</a> searches every docs page and post in one box.</p>`,
+  tldr: `<p>Many teams run their own services with no A2A or MCP. The new <a href="/bring-your-own-stack.html">Bring your own stack</a> guide takes them from a free API key to a first checked receipt: the TypeScript and Python SDKs in process, or the self-hosted gateway over local HTTP for Java, Go, .NET and other languages. Every code sample was run against the 0.2.0 packages. The new <a href="/help.html">help center</a> searches every docs page and post in one box.</p>`,
   faq: [
     ["Do I need A2A or MCP to use VERNOT?", "No. Your code signs a message and the other side checks it. The signed envelope is plain JSON, so it goes over any HTTP call, queue or webhook you already use."],
-    ["Is the sandbox the same as testing VERNOT?", (SITE.cloudOpen ? "Not quite. Signing and checking need no account, so you can test them right away. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives 2,500 a month." : `Not quite. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: ${TERMS.sandbox.stamps_a_month.toLocaleString("en-US")} a month for ${TERMS.sandbox.days} days, free while VERNOT Cloud is on a waitlist.`)],
+    ["Do I need a key to test VERNOT?", (SITE.cloudOpen ? "No. Signing and checking need no account, so you can test them right away. A Cloud key is only for VERNOT Cloud stamps: sign up and the free plan gives 10,000 receipts a month." : `No. Signing and checking need no account, so you can test them right away. A sandbox key is only for VERNOT Cloud stamps: ${TERMS.sandbox.stamps_a_month.toLocaleString("en-US")} a month for ${TERMS.sandbox.days} days, free while VERNOT Cloud is on a waitlist.`)],
     ["What if my system is not in TypeScript or Python?", "Run the self-hosted gateway beside it. The gateway holds the key and signs, checks and stamps. Your code calls it over local HTTP, so any language works."],
     ["What does the help center search?", "Every docs page, section by section, and every blog post on vernot.dev. Results link straight to the matching section."],
   ],
@@ -426,8 +430,8 @@ export const POSTS_020 = [
 <li><strong>Any other language.</strong> Run the gateway next to your service. Your code calls <code>POST /v1/sign</code>, <code>POST /v1/verify</code> and <code>GET /v1/receipts/&lt;sha256&gt;</code> on it over local HTTP. For a tool you cannot change, put the gateway in front of it.</li>
 </ul>
 
-<h2>Where the sandbox fits</h2>
-<p>Signing and checking run in your code and need no account or API key. The sandbox key is for stamps only: VERNOT Cloud countersigns the message, gives it a time and a place in the receipt log, and you keep the receipt. Anyone with the message, the receipt and our public keys can check it later, offline.</p>
+<h2>Where Cloud fits</h2>
+<p>Signing and checking run in your code and need no account or API key. The API key is for stamps only: VERNOT Cloud countersigns the message, gives it a time and a place in the receipt log, and you keep the receipt. Anyone with the message, the receipt and our public keys can check it later, offline.</p>
 
 <h2>What we tested</h2>
 <p>We ran each sample as written against <code>@vernotprotocol/sdk</code> 0.2.0 and <code>vernot</code> 0.2.0 on PyPI, and the gateway commands with the gateway built from the open repo, against the VERNOT Cloud worker code run locally. Each run signed a message, checked it, registered the key, got a stamp and checked the receipt. A message sent twice was refused the second time as a replay.</p>
@@ -517,7 +521,7 @@ ${pre(ANCHOR_CHECK)}
 
 <h2>Limits</h2>
 <ul>
-<li>Two forks anchored in the same hour are not caught by anchoring alone, because timestamp authorities do not publish what they stamp. Outside witnesses cosigning our checkpoints close that. No outside witness cosigns them yet.</li>
+<li>Two forks anchored in the same hour are not caught by anchoring alone, because timestamp authorities do not publish what they stamp. Outside witnesses cosigning our checkpoints close that. Seven outside witnesses cosign our receipt log every hour. Their network is still in staging, so count them as extra evidence.</li>
 <li>Anchors are hourly. A receipt from the last hour is covered by the next anchor, not the last one.</li>
 <li>An RFC 3161 token is only as good as the authority's key. We pin the certificates we expect and add the new one before an authority rotates.</li>
 </ul>
@@ -531,5 +535,5 @@ ${pre(ANCHOR_CHECK)}
   ...(inTree("kit/vernot-py/vernot/crewai.py") && has("wrap/vercelAi.ts") ? [FRAMEWORKS_POST] : []),
   STORAGE_POST,
   ...(has("portal/auditPack.ts") ? [AUDIT_PACK_POST] : []),
-  ...(has("receipts/witness.ts") && process.env.WITNESSES === "1" ? [WITNESS_POST] : []),
+  ...(has("receipts/witness.ts") ? [WITNESS_POST] : []),
 ];

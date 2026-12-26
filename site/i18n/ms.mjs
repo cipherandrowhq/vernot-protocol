@@ -19,7 +19,7 @@ export default {
     email: "E-mel kami", legal: "Privasi dan terma", vuln: "Laporkan kelemahan keselamatan", status: "Status sistem",
     by: "Oleh", draft: "(draf)", shortAnswer: "Jawapan ringkas", questions: "Soalan",
     moreFrom: "Lagi daripada", blogName: "blog VERNOT",
-    tagline: "Selamat kuantum, dibina untuk ejen AI.", subline: "Ditandatangani. Disahkan. Selamat kuantum.", worksWith: "Berfungsi dengan A2A, MCP dan x402",
+    tagline: "Selamat kuantum, dibina untuk ejen AI.", subline: "Ditandatangani. Disahkan. Selamat kuantum.", worksWith: "Berfungsi dengan A2A, MCP dan x402 (draf)",
     closing: "VERNOT ialah protokol asli AI: medan mesej ejen, panggilan alat MCP bertandatangan, mesej A2A dan permintaan x402, semakan balasan dan resit, dengan tandatangan ML-DSA-44 sepanjang masa.",
     onThisPage: "Dalam halaman ini", readIn: "Baca dalam",
     indexTitle: "Blog VERNOT: keselamatan pasca-kuantum untuk ejen AI",

@@ -1,14 +1,18 @@
 {
-  "title": "VERNOT 注册表徽章现在需要经过证明的网站，并且您可以把它放在自己的网站上",
-  "seoTitle": "VERNOT 注册表徽章：证明您的网站，然后嵌入实时的 Verified 徽章",
-  "description": "Cipher & Row 注册表徽章的工作方式：在您的网站上发布一行内容来证明您掌控它，然后把实时徽章图片复制到您的网站。每周检查未通过时，它会变灰。",
-  "summary": "Cipher & Row 注册表中的条目，只有在其所有者证明掌控所列网站之后，才会显示 Verified 徽章。之后，实时徽章图片可以放在该网站上。",
-  "tldr": "<p>任何人都可以在 Cipher &amp; Row 注册表中登记一个组织，所以单凭名称证明不了什么。Verified 徽章现在除了套餐之外还需要两样东西：您在所登记的网站的 <code>/.well-known/vernot-registry.txt</code> 发布一个单行文件，并且每周检查（它会再次查找该文件）持续通过。徽章显示之后，控制台会给您一段代码片段，用于一个链接到您条目的实时徽章图片。如果每周检查未通过，图片在您的网站上也会变灰。</p>",
-  "body": "\n<h2>为什么需要证明</h2>\n<p>条目是组织自己的描述。在这次改动之前，徽章只测试账户已付费、它的密钥有效并且最近盖过戳。它从不测试名称或网站归谁所有。现在测试了。</p>\n<h2>证明您的网站</h2>\n<ol>\n<li>在控制台中打开 <b>Registry listing</b> 并保存一个网站。</li>\n<li>把那里显示的这一行 <code>vernot-registry-verify=&lt;token&gt;</code> 作为纯文本发布在 <code>https://your-site/.well-known/vernot-registry.txt</code>。</li>\n<li>点击 <b>Check my website</b>。我们通过 https 获取该地址，不跟随重定向，并查找这一行。</li>\n</ol>\n<p>网站必须是标准 https 端口上的公共域名。公共 API 会为每个条目显示 <code>website_verified</code>，徽章只对经过证明的网站显示。</p>\n<h2>把徽章放到您的网站上</h2>\n<p>徽章开启后，条目页面会显示 HTML 和 Markdown 格式的代码片段：</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>图片根据条目的状态实时绘制。徽章开启时它显示 <b>Verified</b>，在任何其他状态下显示 <b>Not verified</b>，例如每周检查未通过时。浏览器最多缓存它五分钟。</p>\n<h2>限制</h2>\n<ul>\n<li>每周检查会再次获取证明文件。如果那一行不见了，检查就会失败，徽章变灰，直到之后的检查再次找到它。当周没有响应的网站保留它上一次的结果。</li>\n<li>徽章是 Cipher &amp; Row 的产品，不是 VERNOT 协议的标志。</li>\n<li>Cipher &amp; Row 之外没有人审计过这一点。</li>\n</ul>\n<p>请参阅<a href=\"https://cipherandrow.com/badge.html\">徽章页面</a>和<a href=\"https://cipherandrow.com/agent-registry.html\">注册表</a>。</p>",
+  "title": "VERNOT 注册表徽章现已免费：证明您的网站，即可获得",
+  "seoTitle": "免费的 VERNOT 注册表徽章：证明网站并嵌入",
+  "description": "注册表徽章对任何公司免费。在您的网站上发布一行内容，列出一个有效的智能体密钥，就能在自己的网站上放置实时的“Website verified”徽章。",
+  "summary": "任何公司只要证明自己的网站并列出一个有效的智能体密钥，即可免费获得注册表徽章。我们每周重新检查这两项。",
+  "tldr": "<p>注册表徽章不再收费。公司只需做两件事：在所登记的网站上发布一个只有一行的文件，并至少列出一个有效的智能体密钥。我们每周重新检查这两项，凡是与其他公司相似的名称或网站，都会有人查看。之后，控制台会给您一张可放在自己网站上的实时图片，图片上写明它所属的网站。</p>",
+  "body": "\n<h2>有哪些变化</h2>\n<p>以前，徽章需要付费方案或集成评审。现在它基于我们可以检查的两个事实：网站属于您，且您的智能体密钥有效。</p>\n<h2>证明您的网站</h2>\n<ol>\n<li>在控制台中打开 <b>Registry listing</b> 并保存一个网站。</li>\n<li>把那里显示的这一行 <code>vernot-registry-verify=&lt;token&gt;</code> 作为纯文本发布在 <code>https://your-site/.well-known/vernot-registry.txt</code>。</li>\n<li>点击 <b>Check my website</b>。我们通过 https 获取该地址，不跟随重定向，并查找这一行。</li>\n</ol>\n<p>网站必须是标准 https 端口上的公共域名。公共 API 会为每个条目显示 <code>website_verified</code>，徽章只对经过证明的网站显示。</p>\n<h2>把徽章放到您的网站上</h2>\n<p>徽章开启后，条目页面会显示 HTML 和 Markdown 格式的代码片段：</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: website verified\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>图片是实时绘制的。徽章有效时，上面写着 <b>Website verified</b> 和您的网站地址；其他任何状态下写着 <b>Not verified</b>。浏览器最多缓存五分钟。</p>\n<h2>限制</h2>\n<ul>\n<li>每周检查会再次查找那一行。如果已不存在，徽章会变灰，直到之后的检查找到它。没有响应的网站会多得到一天时间。</li>\n<li>徽章是 Cipher &amp; Row 的产品，不是 VERNOT 协议的标志。</li>\n<li>Cipher &amp; Row 之外没有人审计过这一点。</li>\n</ul>\n<p>请参阅<a href=\"https://cipherandrow.com/badge.html\">徽章页面</a>和<a href=\"https://cipherandrow.com/agent-registry.html\">注册表</a>。</p>",
   "faq": [
     [
-      "Verified 徽章意味着什么？",
-      "该组织持有徽章方案或通过了集成评审，它证明了自己掌控条目上的网站，并且 Cipher & Row 对它的密钥和近期戳记的每周检查通过。它不是认证，也不是安全审计。"
+      "徽章是什么意思？",
+      "该公司掌控其登记信息中的网站，且它列出的每个智能体密钥都有效。我们每周检查这两项。它不是认证，也不是安全审计。"
+    ],
+    [
+      "我需要付费方案吗？",
+      "不需要。徽章在所有方案中都免费，包括免费方案。"
     ],
     [
       "我如何证明我的网站？",
@@ -16,12 +20,12 @@
     ],
     [
       "别人可以把我的徽章复制到另一个网站吗？",
-      "他们可以复制图片，但它链接到您的条目，条目上写明经过证明的网站，并且每当您的检查失败时它就会变灰。访问者可以把自己所在的网站与条目上的主机进行比较。"
+      "图片可以被复制，但上面写明您的网站，并链接到您的登记信息，因此访客能看出它属于别的公司。如果您的检查未通过，它会变灰。"
     ],
     [
-      "徽章图片会显示我的组织名称吗？",
-      "不会。图片是固定文字，Verified 或 Not verified，所以条目中的任何内容都无法注入其中。"
+      "如果我的名称与其他公司相似怎么办？",
+      "我们团队的人员会先查看，并给账户所有者发送电子邮件。在此期间，您的登记信息仍然公开，只是没有徽章。"
     ]
   ],
-  "src": "ef095001dbd7"
+  "src": "9ac18262c957"
 }
