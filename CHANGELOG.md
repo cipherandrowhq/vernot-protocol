@@ -3,7 +3,33 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
-## Unreleased
+## 0.7.6
+
+### Added
+
+- **Set up your own agent with one command** (`@vernotprotocol/mcp`). Run `npx -y @vernotprotocol/mcp@latest setup --add` in
+  your agent's project, or ask your coding agent to. It makes the key, shows a link and codes, and after you approve in the
+  browser the same command installs the package and adds a helper file. New commands: `setup`, `add`, `host`, `check` and
+  `receipt`. A TypeScript or Python project works.
+- **Ask for your agents in the chat** (`@vernotprotocol/mcp`). New tools `vernot_list_agents`, `vernot_held_calls`,
+  `vernot_why_blocked`, `vernot_limits`, `vernot_stop_agent` and `vernot_lower_limit`. An agent can stop another agent or
+  lower a limit. Starting one again, raising a limit and approving a held call stay with a person.
+- **Connect VERNOT Cloud from the chat.** `vernot_cloud_connect` shows a link and a code. Approve in your browser and the
+  Cloud tools appear, with no setting to edit and no key to copy.
+
+### Changed
+
+- The MCP server now lists `vernot_cloud_connect`, `vernot_cloud_signup` and `vernot_cloud_prices` from the start, and every
+  Cloud tool on a computer that is already signed in. Nothing is sent until one is called. `VERNOT_CLOUD=0` hides them all.
+- A registry refuses an `agent_id` that looks like a key id (64 hex characters).
+- An API key with the permission to register keys can now also stop agents and lower the monthly limit in VERNOT Cloud.
+  Starting an agent again and raising a limit still need a person.
+
+### Fixed
+
+- **LiteLLM, Python:** `with VernotLogger(trail=trail):` records one run, waits for LiteLLM's last reports and takes the
+  logger off again. Several such loggers can follow each other in one program.
+- **smolagents, Python:** running the same agent again with a new `Trail` signs to the new one only.
 
 ## 0.7.5
 

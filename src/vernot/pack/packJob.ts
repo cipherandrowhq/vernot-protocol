@@ -16,6 +16,8 @@ export interface PackPart {
   not_found: string[];
   /** Left out: no checkpoint from the receipt's first day is on file, so its time cannot be shown. */
   undated: string[];
+  /** Left out: some receipts are older than the Free plan opens. */
+  closed?: true;
   next_before?: number | null;
 }
 /** Receipt numbers ("17", or "s2/8" on a second log), or a range of UTC dates (YYYY-MM-DD, both included). */
@@ -49,15 +51,16 @@ export function mergeParts(parts: PackPart[]): PackPart {
     trust: { ...parts[0].trust, signers: byKey(parts.flatMap((p) => p.trust.signers ?? []), (s) => JSON.stringify(s)) },
     anchors: { anchors: byKey(parts.flatMap((p) => p.anchors.anchors ?? []), (a) => String(a.id)) },
     not_found: parts.flatMap((p) => p.not_found), undated: parts.flatMap((p) => p.undated),
+    ...(parts.some((p) => p.closed) ? { closed: true as const } : {}),
   };
 }
 
 export interface PackJob { title: string; note?: string; preparedBy?: string; generatedAt: string; parts: PackPart[]; files: PackFile[] }
 
 /** Builds the package from Cloud's answer and files of any kind. `unused` lists the files that matched nothing. */
-export async function buildFromParts(j: PackJob): Promise<ProofPackage & { not_found: string[]; undated: string[] }> {
+export async function buildFromParts(j: PackJob): Promise<ProofPackage & { not_found: string[]; undated: string[]; closed?: true }> {
   const all = mergeParts(j.parts);
-  if (!all.receipts.length) throw new ProofPackageError(all.undated.length ? "those receipts have no outside timestamp from their first day, so their time cannot be shown" : "no receipts of yours match");
+  if (!all.receipts.length) throw new ProofPackageError(all.undated.length ? "those receipts have no outside timestamp from their first day, so their time cannot be shown" : all.closed ? "those receipts are older than the Free plan opens. Pay as you go opens them again" : "no receipts of yours match");
   const messages: PackFile[] = [], files: PackFile[] = [];
   // Each input has its own name while matching, so two files called invoice.pdf stay apart.
   const names = new Map<string, string>();
@@ -71,7 +74,7 @@ export async function buildFromParts(j: PackJob): Promise<ProofPackage & { not_f
   const missed = new Set(p.unused), used = new Set<string>();
   for (const m of messages) if (!missed.has(m.name)) used.add(m.name.slice(0, m.name.lastIndexOf("#")));
   for (const f of files) if (!missed.has(f.name)) used.add(f.name);
-  return { ...p, unused: [...names].filter(([id]) => !used.has(id)).map(([, n]) => n), not_found: all.not_found, undated: all.undated };
+  return { ...p, unused: [...names].filter(([id]) => !used.has(id)).map(([, n]) => n), not_found: all.not_found, undated: all.undated, ...(all.closed ? { closed: true as const } : {}) };
 }
 
 /** Everything Cloud holds for the chosen receipts, page by page. */

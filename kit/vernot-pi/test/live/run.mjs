@@ -13,7 +13,10 @@ const cli = join(process.env.PI_DIR ?? process.cwd(), "node_modules/@earendil-wo
 const box = mkdtempSync(join(tmpdir(), "pi-live-"));
 const [packed] = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", box], { cwd: kit, encoding: "utf8" }));
 writeFileSync(join(box, "package.json"), '{"private":true,"type":"module"}');
-execFileSync("npm", ["install", "--no-audit", "--no-fund", join(box, packed.filename)], { cwd: box, stdio: "ignore" });
+// The SDK built in this checkout when there is one (on a release day npm does not have it yet), or else npm's.
+const npmDir = resolve(kit, "../../npm"), sdk = [];
+if (existsSync(join(npmDir, "dist/index.js"))) sdk.push(join(box, JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", box], { cwd: npmDir, encoding: "utf8" }))[0].filename));
+execFileSync("npm", ["install", "--no-audit", "--no-fund", join(box, packed.filename), ...sdk], { cwd: box, stdio: "ignore" });
 const ext = join(box, "node_modules/@vernotprotocol/pi");
 
 let turn = 0, second = "";

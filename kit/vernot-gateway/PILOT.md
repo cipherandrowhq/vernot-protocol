@@ -234,7 +234,7 @@ Then by hand:
 - When B refuses, A answers its caller `502` with `error: "peer_refused"` and B's reason
   (`key_unknown`, `replay`, `binding_mismatch`).
 - A sandbox stamps up to 10 messages a minute and 1,000 a month, with a hard stop, and is open for
-  60 days. This is the sandbox, not the free plan (2,500 receipts a month).
+  60 days. This is the sandbox, not the free plan (10,000 receipts a month).
   Each call through a pair is two signed messages (request and reply), so about two receipts per call;
   past the rate, best_effort queues and required answers 502.
 - The dashboard shows stamps, receipts and registered keys for this gateway. Gateway health charts

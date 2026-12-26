@@ -11,10 +11,14 @@
   <label id="drop"><input type="file" id="file" class="sr" accept=".json,application/json"><b>Drop a file here, or click to choose</b><span class="soft">It is checked on this computer and sent nowhere.</span></label>
   <div id="result" role="status" hidden></div>
   <h2>Good to know</h2>
-  <p>A signed page shows your copy has not changed since you signed it, and which key signed it. It does not show that the site really said it, and the time comes from this computer's clock.</p>
+  <p>A signed page shows your copy has not changed since you signed it, and which key signed it. It does not show that the site really said it.</p>
+  <p>The signing time comes from this computer's clock. A trusted time comes from outside time services, and shows the copy existed by then.</p>
   <p>It holds the text that was loaded when you clicked. Long chats may load older messages only when you scroll up.</p>
-  <p class="soft">This browser's key</p>
-  <code id="key"></code>
+  <h2>Your code</h2>
+  <p>Anyone who checks your copies sees this code. Read it to them by phone and they know the copy is yours.</p>
+  <code id="code"></code>
+  <details><summary class="soft">Full signing key</summary><code id="key"></code></details>
+  <p class="cloud">Do AI agents work for your company? <a href="https://cipherandrow.com" target="_blank" rel="noopener">VERNOT Cloud</a> gives them signed limits, controls that stop a bad call, and receipts both sides can check.</p>
 </main>
 <script src="records.js"></script>
 </body>

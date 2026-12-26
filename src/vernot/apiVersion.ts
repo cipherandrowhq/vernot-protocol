@@ -10,6 +10,7 @@ const LEGACY = "/api/vernot";
 const PUBLIC_SEGMENTS = new Set([
   "stamp", "verify", "keys", "public-keys", "registry", "registry-keys", "trust-keys",
   "revocations", "anchors", "receipts", "account", "receipt-links", "owner-check", "gateway",
+  "page-time", "page-links",
 ]);
 
 function firstSegment(rest: string): string {

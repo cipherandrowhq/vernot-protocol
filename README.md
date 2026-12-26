@@ -260,8 +260,9 @@ each other.
 
 ## Use it from an AI agent
 
-The MCP server gives any MCP client four tools: check, sign, encrypt and verify.
-Keys stay on your machine.
+The MCP server gives any MCP client four tools that work offline: check, sign,
+encrypt and verify. Keys stay on your machine. Say "connect VERNOT Cloud" and the
+same chat can also show your agents and stop one.
 
 ```bash
 claude mcp add vernot -- npx -y @vernotprotocol/mcp
@@ -280,7 +281,7 @@ you cannot change, `kit/vernot-gateway/` signs the traffic between two gateways.
 | `kit/vernot-py/` | Python implementation and its tests |
 | `kit/vernot-mcp/` | MCP server (`@vernotprotocol/mcp`): sign and verify tools, and a wrapper for any MCP server |
 | `kit/vernot-gateway/` | Self-hosted gateway that signs traffic from tools you cannot change |
-| `kit/vernot-voice/`, `kit/vernot-twilio/` | Sign both sides of a phone call: Twilio, Vapi, Retell, Deepgram, ElevenLabs |
+| `kit/vernot-voice/`, `kit/vernot-twilio/` | Sign both sides of a phone call: Twilio, Vapi, Retell, Deepgram, ElevenLabs. On npm as `@vernotprotocol/voice` and `@vernotprotocol/twilio` |
 | `kit/vernot-chat/`, `kit/vernot-email/`, `kit/vernot-browser/` | Sign what chat, email and browser agents do |
 | `kit/vernot-pi/`, `kit/vernot-actions/` | Sign tool calls in the Pi coding agent, Chatbase and Attio |
 | `kit/vernot-n8n/`, `kit/vernot-flowise/`, `kit/vernot-activepieces/` | Sign steps in n8n, Flowise and Activepieces |
@@ -373,7 +374,12 @@ hosted service for that:
   without pinning each one by hand.
 - **Receipt log:** stamps recorded in an append-only Merkle log (RFC 9162) with
   signed checkpoints, so a message can be proven years later. It keeps message
-  hashes and results, not message text.
+  hashes and results, not message text. Every hour, outside services timestamp
+  the log (DigiCert, FreeTSA, OpenTimestamps and Sigstore Rekor), and seven
+  outside witnesses cosign it (Markovian Protocol, Mullvad's test witness,
+  TrustFabric, Geomys, IPng Networks, GDB Security and idgipa). The witness
+  network is still in staging, so count the witnesses as extra evidence. They
+  confirm the log's history, not the time.
 
 VERNOT Cloud is open, with a free plan. Sign up, or see prices, at
 [cipherandrow.com](https://cipherandrow.com). Nothing in this repo needs it.
