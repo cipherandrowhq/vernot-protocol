@@ -48,7 +48,7 @@ export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()
   return null;
 }
 
-export const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
+export const NO_KEY = "No VERNOT API key. In a chat, call vernot_cloud_connect. In a terminal, run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };
@@ -125,5 +125,62 @@ export async function sendExport(r: { from: string; to: string }, d: CloudDeps =
   return typeof k === "string" ? call("/api/vernot/account/exports/run", { body: { from: r.from, to: r.to }, key: k }, d.fetch, d.env) : k;
 }
 
-/** Cloud tools and commands are off unless the user opts in, so the default server never reaches the network. */
-export const cloudEnabled = (env: NodeJS.ProcessEnv = process.env) => env.VERNOT_CLOUD === "1" || Boolean(env.VERNOT_API_KEY?.trim());
+/** The account's agents: which are active or stopped, their last receipt and this month's calls. */
+export async function listAgents(i: { find?: string; status?: string; page?: number } = {}, d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? account(`agents${query(i)}`, k, undefined, d) : k;
+}
+
+/** Calls a gateway held for a person, with no answer yet. */
+export async function heldCalls(d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? account("held-calls", k, undefined, d) : k;
+}
+
+/** Why the newest calls were held or blocked. */
+export async function whyBlocked(i: { agent?: string; at?: string; limit?: number }, d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? account(`stopped-calls${query(i)}`, k, undefined, d) : k;
+}
+
+export async function limits(d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? account("limits", k, undefined, d) : k;
+}
+
+/** Stops one agent. No key can start it again: a person does, in the dashboard. */
+export async function stopAgent(agent: string, d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? account("agents/stop", k, { agent }, d) : k;
+}
+
+/** Lowers the monthly receipt limit. No key can raise it. */
+export async function lowerLimit(monthly_receipts: number, d: CloudDeps = {}): Promise<CloudResult> {
+  const k = keyed(d);
+  return typeof k === "string" ? account("limits/lower", k, { monthly_receipts }, d) : k;
+}
+
+async function account(path: string, key: string, body: unknown, d: CloudDeps): Promise<CloudResult> {
+  const r = await call(`/api/vernot/account/${path}`, { key, ...(body ? { body } : {}) }, d.fetch, d.env);
+  if (r.status !== 403 || (r.body as { error?: unknown } | null)?.error !== "scope_required") return r;
+  const how = (d.env ?? process.env).VERNOT_API_KEY?.trim() ? "Ask the person to do it in the dashboard, or to put a key that may manage agents in this app's MCP settings." : "Ask the person. If they want you to, call vernot_cloud_connect with new_sign_in true, and they approve it.";
+  return { ...r, body: { error: "scope_required", message: `Nothing changed. The API key on this computer can read the account but not stop agents or lower limits. ${how}` } };
+}
+
+const query = (i: Record<string, string | number | undefined>) => {
+  const q = new URLSearchParams(Object.entries(i).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])));
+  return q.size ? `?${q}` : "";
+};
+
+/**
+ * Whether every Cloud tool is listed from the start: VERNOT_CLOUD=1, VERNOT_API_KEY, or a key this user saved by signing
+ * in. A key file in the working folder does not count, since a cloned repo can carry one.
+ */
+export function cloudEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (cloudOff(env)) return false;
+  if (env.VERNOT_CLOUD === "1" || env.VERNOT_API_KEY?.trim()) return true;
+  try { return savedKeyMayGo(env) && readFileSync(join(userConfigDir(env), "api-key"), "utf8").trim() !== ""; } catch { return false; }
+}
+
+/** VERNOT_CLOUD=0 leaves only the tools that work offline. */
+export const cloudOff = (env: NodeJS.ProcessEnv = process.env) => env.VERNOT_CLOUD === "0";

@@ -9,12 +9,15 @@ import * as kmsNs from "../../../../src/vernot/kms/awsKms";
 import * as signerNs from "../../../../src/vernot/signer";
 import * as verifierNs from "../../../../src/vernot/verifier";
 import * as signedJNs from "../../../../src/vernot/signedJ";
+import * as proofNs from "../../../../src/vernot/registrationProof";
+import * as blindNs from "../../../../src/vernot/receipts/blind";
+import * as offlineNs from "../../../../src/vernot/receipts/offlineVerify";
 import * as registerNs from "../../../../src/vernot/cloudRegister";
 import * as custodyNs from "../../../../src/vernot/custodyEvidence";
 import * as lookupNs from "../../../../src/vernot/custodyLookup";
 
 const cjs = <T>(ns: T): T => ((ns as { default?: T }).default ?? ns);
-export const sdk = cjs(sdkNs), trail = cjs(trailNs), idFile = cjs(idFileNs), env = cjs(envNs), ijson = cjs(ijsonNs), kms = cjs(kmsNs), signer = cjs(signerNs), verifier = cjs(verifierNs), signedJ = cjs(signedJNs), register = cjs(registerNs), custody = cjs(custodyNs), lookup = cjs(lookupNs);
+export const sdk = cjs(sdkNs), trail = cjs(trailNs), idFile = cjs(idFileNs), env = cjs(envNs), ijson = cjs(ijsonNs), kms = cjs(kmsNs), signer = cjs(signerNs), verifier = cjs(verifierNs), signedJ = cjs(signedJNs), register = cjs(registerNs), custody = cjs(custodyNs), lookup = cjs(lookupNs), proof = cjs(proofNs), blind = cjs(blindNs), offline = cjs(offlineNs);
 
 export type { VernotIdentity, Vernot } from "../../../../src/vernot/sdk";
 export type { CustodyClaim, CustodyEvidence } from "../../../../src/vernot/cloudRegister";

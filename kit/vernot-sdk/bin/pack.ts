@@ -72,6 +72,7 @@ export async function packCommand(targets: string[], flags: Flags, raw: Io, deps
       const p = await buildFromParts({ title, note, preparedBy, generatedAt: now().toISOString(), parts, files: own });
       for (const r of p.not_found) io.err(`left out receipt ${r}: not one of yours`);
       for (const r of p.undated) io.err(`left out receipt ${r}: no outside timestamp from its first day is on file`);
+      if (p.closed) io.err("left out receipts older than the Free plan opens: pay as you go opens them again");
       return save(p, out, io);
     } catch (e) { io.err((e as Error).message.split(key).join("[key]")); return e instanceof ProofPackageError && e.failures.length ? 1 : 2; }
   }

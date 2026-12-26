@@ -16,6 +16,7 @@ import { signingIdentity } from "../src/cli/keys";
 import { checkTrace, makeTrace, type Trace } from "../src/cli/store";
 import { startViewer, tamper, recordView } from "../src/cli/viewer";
 import { demo } from "../src/cli/demo";
+import { cli } from "../src/cli/main";
 
 const fresh = () => mkdtempSync(join(tmpdir(), "vernot-cli-"));
 const SERVER = ["tsx", "test/fixtures/order-server.ts"];
@@ -64,6 +65,12 @@ describe("run (observe, the default)", () => {
     expect((await checkTrace(trace, me.keyId)).ok).toBe(true);
     expect((await checkTrace(makeTrace(file, true), me.keyId)).ok).toBe(true);
   }, 60_000);
+});
+
+it.each([["setup", "--help"], ["setup", "--add", "-h"], ["add", "--help"], ["check", "--help"]])("%s %s shows the help and does nothing", async (...args) => {
+  const said: string[] = [], log = console.log; console.log = (l: string) => { said.push(l); };
+  try { expect(await cli(args.filter(Boolean))).toBe(0); } finally { console.log = log; }
+  expect(said).toHaveLength(1); expect(said[0]).toContain("setup --add");
 });
 
 describe("run --enforce", () => {

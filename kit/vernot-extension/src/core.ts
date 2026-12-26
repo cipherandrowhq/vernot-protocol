@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   Trail, createIdentity, keyRecordFromJson, keyRecordToJson, publicRecord, verifyTrail,
-  type KeyRecordJson, type TrailRecord, type VernotIdentity,
+  type FileAnchor, type KeyRecordJson, type TrailRecord, type VernotIdentity,
 } from "@vernotprotocol/sdk";
 import { identityFromText } from "../../shared/signStep";
+import { outsideTime } from "./share";
 
 export interface Page { title: string; url: string; text: string; selection: boolean }
 /** The file a person keeps or sends: signed records, and the public key that checks them. */
-export interface Proof { vernot_page: 1; publicKey: KeyRecordJson; records: TrailRecord[] }
+export interface Proof {
+  vernot_page: 1; publicKey: KeyRecordJson; records: TrailRecord[];
+  /** Answers from outside time-stamp authorities over fingerprint(proof), when the person asked for them. */
+  time?: { tsa: FileAnchor["tsa"] };
+}
 export type Checked =
-  | { ok: true; page: Page; signedAt: string; keyId: string }
+  /** `time` is missing when the file has none, and null when it has one that does not hold. */
+  | { ok: true; page: Page; signedAt: string; keyId: string; time?: { existedBy: string; services: number } | null }
   | { ok: false; reason: string };
 
 /** The parts of chrome.storage.local used here. */
@@ -52,7 +58,7 @@ export async function checkProof(raw: string): Promise<Checked> {
     if (!report.ok || !report.sealed || p.records.length !== 2 || !page || typeof page.text !== "string") {
       return { ok: false, reason: "This file was changed after it was signed, or is incomplete." };
     }
-    return { ok: true, page, signedAt: signedAt(p), keyId: p.publicKey.key_id };
+    return { ok: true, page, signedAt: signedAt(p), keyId: p.publicKey.key_id, ...(p.time === undefined ? {} : { time: await outsideTime(p).catch(() => null) }) };
   } catch {
     return { ok: false, reason: "This file was changed after it was signed, or is incomplete." };
   }
@@ -68,6 +74,8 @@ export async function saveProof(store: Store, p: Proof): Promise<string> {
 export async function listProofs(store: Store): Promise<[string, Proof][]> {
   return Object.entries(await store.get(null)).filter(([k]) => k.startsWith("proof:")).sort(([a], [b]) => (a < b ? 1 : -1)) as [string, Proof][];
 }
+/** The start of a key, short enough to read out. 64 bits, so making another key that shares it is out of reach for almost anyone. */
+export const shortKey = (keyId: string) => keyId.slice(0, 16).replace(/(.{4})(?=.)/g, "$1 ");
 export const pageOf = (p: Proof) => (p.records[0].values as { output: Page }).output;
 export const fileName = (p: Proof) => {
   let host = "page";

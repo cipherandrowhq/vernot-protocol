@@ -50,7 +50,7 @@ export async function makePackage(i: MakeInput, d: CloudDeps = {}): Promise<Pack
     writeFileSync(out, zip.zipStore(p.files, new Date(p.manifest.generated_at)), { flag: "wx" });
     return { ok: true, body: {
       path: out, receipts: p.receipts, with_message: p.with_message, fingerprint_only: p.fingerprint_only.length, files: p.files.filter((f) => f.name.startsWith("files/")).map((f) => f.name.slice(6)),
-      manifest_sha256: p.manifest_sha256, left_out: { files: p.unused, not_your_receipts: p.not_found, no_early_timestamp: p.undated },
+      manifest_sha256: p.manifest_sha256, left_out: { files: p.unused, not_your_receipts: p.not_found, no_early_timestamp: p.undated, ...(p.closed ? { older_than_free_plan_opens: true } : {}) },
       next: "Ask the person to read COVER.html inside before it is sent: it shows the text of every message that was included. Do not send it for them unless they say so.",
     } };
   } catch (e) {

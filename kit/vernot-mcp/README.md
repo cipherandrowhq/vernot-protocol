@@ -1,8 +1,9 @@
 # VERNOT MCP server
 
-Post-quantum signing and encryption for agent messages, as four MCP tools. Your agent signs
+Post-quantum signing and encryption for agent messages, as MCP tools. Your agent signs
 what it sends, checks what it receives, and refuses anything tampered with, stale or replayed.
-Keys stay on your machine and no tool makes a network call.
+Keys stay on your machine, and these four tools never make a network call. Connect
+[VERNOT Cloud](#see-and-stop-your-agents-vernot-cloud) and the same chat can show your agents and stop one.
 
 | Tool | What it does |
 |---|---|
@@ -54,7 +55,8 @@ claude mcp add vernot -- npx -y @vernotprotocol/mcp
 }
 ```
 
-Restart the client. It should list four `vernot_*` tools.
+Restart the client. It should list seven `vernot_*` tools: the four above, and three that start with
+`vernot_cloud_` and do nothing until you ask for them.
 
 ### 2. Get your keys (1 minute)
 
@@ -68,7 +70,7 @@ them, saves them in `~/.vernot` (mode 0600; set `VERNOT_HOME` to move them), and
 same keys from then on. The signing key is in `identity.json`, the same file and key that
 `npx @vernotprotocol/mcp key` prints and the VERNOT SDKs read; the encryption key is in
 `keys.json`. Share the public values. The secret keys never leave the
-file, and no tool returns them. No account or API key is needed: every tool runs locally.
+file, and no tool returns them. No account or API key is needed for the four tools above: they run locally.
 
 ### 3. Sign a message (1 minute)
 
@@ -98,10 +100,34 @@ VERNOT SDK peer, or raw `wire_b64`. Reject reasons are the spec's codes (`key_un
 Only the holder of that key can read it, and `vernot_verify` on their side checks your
 signature as it decrypts.
 
-## Optional: VERNOT Cloud for your user
+## See and stop your agents (VERNOT Cloud)
 
-Off by default; the four tools above never touch the network. Set `VERNOT_CLOUD=1` (or `VERNOT_API_KEY`) in the
-server's env and the Cloud tools appear. Four get an agent's user onto VERNOT Cloud:
+Ask your agent:
+
+> Connect VERNOT Cloud, then show my agents.
+
+It gives you a link and a code. Sign in or sign up free, type the code and press Approve. There is no setting to edit
+and no key to copy. The key is saved for your user on this computer, lasts 90 days, and is never shown in the chat. Then you can say:
+
+| You say | Tool | What it does |
+|---|---|---|
+| "Show my agents" | `vernot_list_agents` | Which agents are active or stopped, their last receipt and this month's calls. Ask for one by name in a long list. |
+| "What needs my approval?" | `vernot_held_calls` | Calls your gateway held for a person, and where to decide. |
+| "Why was that blocked?" | `vernot_why_blocked` | The reason in plain words, and who can change it. |
+| "What are my limits?" | `vernot_limits` | Receipts used against the limit, charges so far, and each gateway's guard and firewall. |
+| "Stop billing-bot" | `vernot_stop_agent` | Its receipts are refused within about a minute, and a linked gateway refuses its calls. |
+| "Lower my limit to 50,000" | `vernot_lower_limit` | Lowers the monthly receipt limit, on pay as you go and Enterprise. |
+
+An agent can stop another agent and lower a limit. Starting one again, raising a limit, approving a held call and
+paying are for a person, in the dashboard or on your gateway.
+
+Before you connect, only `vernot_cloud_connect`, `vernot_cloud_signup` and `vernot_cloud_prices` are listed. Nothing is
+sent until one of them is called. For a server with no person at it, set `VERNOT_API_KEY` in its env. `VERNOT_CLOUD=1`
+lists every Cloud tool from the start, and `VERNOT_CLOUD=0` hides them all.
+
+### Plans, keys and receipts
+
+Four tools are about the plan:
 
 - `vernot_cloud_prices`: plans and prices, or an exact Enterprise quote.
 - `vernot_cloud_signup`: emails your user a sign up link. Only they can click it.
@@ -121,12 +147,37 @@ One checks anyone's key, and needs no API key:
 - `vernot_key_custody_check`: where a key is held, whether the maker's proof was checked, and whether the public log
   holds that check. The registry's signature and the log's proof are verified on your machine.
 
-The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no tool takes or returns
+The API key comes from `VERNOT_API_KEY`, else from the sign in above. Never put one in the chat: no tool takes or returns
 one. The same steps as commands: `npx @vernotprotocol/mcp cloud signup|register|challenge|custody|prices|upgrade|status|withdraw`.
+
+### Set up your own agent
+
+In the folder of your agent's project, ask your coding agent to run this, or run it yourself:
+
+```sh
+npx -y @vernotprotocol/mcp@latest setup --add
+```
+
+It makes a signing key for the agent on this machine and shows a link and codes. Sign in or sign up free, compare the check
+code and approve in the browser. Run the same command again and it finishes: it installs the VERNOT package and adds a
+helper file. Then it says which lines to put in your agent's own code. It does not change that code itself.
+
+| Command | What it does |
+|---|---|
+| `setup` | The key and the approval only. `--name <agent>` picks the name, `--no-browser` prints the link without opening it. |
+| `setup <code>` | Finishes a setup your coding agent or a teammate started in VERNOT Cloud. It says whose account it is first. |
+| `add` | Adds an agent that is already set up here to this project. |
+| `host <github\|vercel\|fly\|file>` | Stores the agent's two secrets where it runs. They are not shown. |
+| `check` | Is your own agent sending receipts? |
+| `receipt` | Sends one test receipt. Only a hash of the message is sent, unless your account asks for full messages. |
+
+Keys are kept in `~/.vernot/agents` and never printed. A live agent waits until a person approves it in the dashboard. The
+API key it saves lasts 90 days and renews by itself while your agent uses it. The signing key ends after 180 days, and
+VERNOT Cloud emails you before that.
 
 ## Optional: receipt links
 
-The same opt in (`VERNOT_CLOUD=1` or `VERNOT_API_KEY`) also lists three tools so an agent can send a stamped record to a partner and see who got it:
+Once you are connected, three more tools let an agent send a stamped record to a partner and see who got it:
 
 - `vernot_receipt_link_create`: takes a record bundle (the JSON `vernot stamp` writes, as a path or the object), with
   `owner_domain`, `note` and `expires_days` if you want, and returns `url`, `id` and `expires_at`. With `footer: true`
@@ -137,12 +188,11 @@ The same opt in (`VERNOT_CLOUD=1` or `VERNOT_API_KEY`) also lists three tools so
 - `vernot_receipt_link_list`: every link the account made, with acknowledgement counts.
 
 The partner opens the url on vernot.dev, checks their own copy in the browser and can click Acknowledge. That is free
-and needs no account. The API key comes from `VERNOT_API_KEY` (set it in the client's config, never in the chat); no
-tool takes or returns one.
+and needs no account. No tool takes or returns the API key.
 
 ## Optional: proof packages
 
-The same opt in lists two tools for a dispute, so an agent can put the evidence together without a person:
+Once you are connected, there are two tools for a dispute, so an agent can put the evidence together without a person:
 
 - `vernot_proof_package_make`: asks VERNOT Cloud for the receipts you name (or a date range), the keys and the outside
   timestamps, adds the signed messages and files from folders you point it at, and writes one zip with a plain-English
@@ -166,7 +216,7 @@ The date shows the file existed by then. It does not show who made it. The same 
 
 ## Optional: scheduled audit exports (Enterprise)
 
-The same opt in lists two more tools:
+Two more tools come with it:
 
 - `vernot_audit_exports_status`: how often exports go, where, whether the last one worked and what is next.
 - `vernot_audit_export_send`: sends past days once, to the destination an owner or admin set in the dashboard. An agent

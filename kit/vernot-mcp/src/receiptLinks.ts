@@ -7,7 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { apiKey as cloudApiKey } from "./cloud.js";
+import { apiKey as cloudApiKey, cloudEnabled } from "./cloud.js";
 // Namespace imports: the reference code is loaded as CommonJS by tsx.
 import * as linkNs from "../../../src/vernot/receipts/link";
 import * as footerNs from "../../../src/vernot/receipts/linkFooter";
@@ -19,8 +19,8 @@ const link = cjs(linkNs), footer = cjs(footerNs);
 export interface LinkDeps { fetch?: typeof fetch; env?: NodeJS.ProcessEnv; cwd?: string }
 export type LinkResult = { ok: true; body: Record<string, unknown> } | { ok: false; body: { error: string; message: string; status?: number } };
 
-/** Receipt link tools are off unless the user opts in (VERNOT_CLOUD=1 or VERNOT_API_KEY), so the default server stays offline. */
-export const linksEnabled = (env: NodeJS.ProcessEnv = process.env) => env.VERNOT_CLOUD === "1" || Boolean(env.VERNOT_API_KEY?.trim());
+/** Receipt link tools are listed with the other Cloud tools. */
+export { cloudEnabled as linksEnabled };
 
 export function apiUrl(env: NodeJS.ProcessEnv = process.env): string {
   const u = (env.VERNOT_API_URL || "https://api.vernot.dev").replace(/\/+$/, "");
@@ -32,7 +32,7 @@ export function apiUrl(env: NodeJS.ProcessEnv = process.env): string {
 /** VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else .vernot/api-key in the working folder. */
 export const apiKey = cloudApiKey;
 
-const NO_KEY = "No VERNOT API key. Run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
+const NO_KEY = "No VERNOT API key. In a chat, call vernot_cloud_connect. In a terminal, run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 function fail(e: unknown, key?: string | null): LinkResult {
   const err = e as Error & { status?: number; code?: string };

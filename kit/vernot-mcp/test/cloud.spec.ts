@@ -127,9 +127,15 @@ describe("cloud client", () => {
   });
 
   it("is off unless opted in", () => {
-    expect(cloud.cloudEnabled({} as NodeJS.ProcessEnv)).toBe(false);
-    expect(cloud.cloudEnabled({ VERNOT_CLOUD: "1" } as NodeJS.ProcessEnv)).toBe(true);
-    expect(cloud.cloudEnabled({ VERNOT_API_KEY: "vk" } as NodeJS.ProcessEnv)).toBe(true);
+    expect(cloud.cloudEnabled(env())).toBe(false);
+    expect(cloud.cloudEnabled(env({ VERNOT_CLOUD: "1" }))).toBe(true);
+    expect(cloud.cloudEnabled(env({ VERNOT_API_KEY: "vk" }))).toBe(true);
+    const cfg = mkdtempSync(join(tmpdir(), "vernot-cfg-"));
+    writeFileSync(join(cfg, "api-key"), "vk_user\n");
+    expect(cloud.cloudEnabled(env({ VERNOT_CONFIG_DIR: cfg }))).toBe(true);
+    // The saved key only goes to VERNOT Cloud, so it does not list tools for another server.
+    expect(cloud.cloudEnabled(env({ VERNOT_CONFIG_DIR: cfg, VERNOT_API_URL: "https://other.example" }))).toBe(false);
+    expect(cloud.cloudEnabled(env({ VERNOT_CONFIG_DIR: cfg, VERNOT_API_KEY: "vk", VERNOT_CLOUD: "0" }))).toBe(false);
   });
 });
 
@@ -228,16 +234,23 @@ describe("cloud MCP tools", () => {
   }
   const names = async (c: Client) => (await c.listTools()).tools.map((t) => t.name);
 
-  it("are not listed by default", async () => {
-    const c = await connect({});
-    try { expect((await names(c)).filter((n) => n.startsWith("vernot_cloud"))).toEqual([]); } finally { await c.close(); }
+  const OFFLINE = ["vernot_check", "vernot_encrypt", "vernot_sign", "vernot_verify"];
+  it("by default: the four offline tools and three to get connected, with nothing sent; VERNOT_CLOUD=0 leaves the four", async () => {
+    hits.length = 0;
+    const c = await connect({}), off = await connect({ VERNOT_CLOUD: "0", VERNOT_API_KEY: "vk_test_good" });
+    try {
+      expect((await names(c)).sort()).toEqual([...OFFLINE, "vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup"].sort());
+      expect((await names(off)).sort()).toEqual(OFFLINE);
+      expect(c.getInstructions()).toContain("vernot_cloud_connect"); expect(off.getInstructions()).not.toContain("Cloud");
+      expect(hits).toHaveLength(0);
+    } finally { await c.close(); await off.close(); }
   });
 
   it("with VERNOT_CLOUD=1: sign up, prepare Enterprise, read status; no tool takes a key", async () => {
     const c = await connect({ VERNOT_CLOUD: "1", VERNOT_API_KEY: "vk_test_good" });
     try {
       const tools = (await c.listTools()).tools.filter((t) => t.name.startsWith("vernot_cloud"));
-      expect(tools.map((t) => t.name).sort()).toEqual(["vernot_cloud_prices", "vernot_cloud_signup", "vernot_cloud_upgrade", "vernot_cloud_upgrade_status"]);
+      expect(tools.map((t) => t.name).sort()).toEqual(["vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup", "vernot_cloud_upgrade", "vernot_cloud_upgrade_status"]);
       for (const t of tools) {
         expect(JSON.stringify(t.inputSchema)).not.toMatch(/api_?key/i);
         expect((t.annotations as any).openWorldHint).toBe(true);

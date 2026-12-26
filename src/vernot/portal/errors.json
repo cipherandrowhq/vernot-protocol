@@ -162,7 +162,7 @@
  "scope_required": {
   "status": 403,
   "title": "API key lacks the scope",
-  "next": "In the dashboard under API keys, make a new key with the box for the scope named here ticked: Register signing keys (keys) or Admin (admin)."
+  "next": "In the dashboard under API keys, make a new key for the scope named here: pick Connect an agent (keys), or tick Admin (admin)."
  },
  "account_suspended": {
   "status": 403,
@@ -359,6 +359,12 @@
   "status": 409,
   "title": "Most API keys in use",
   "next": "Revoke a key you no longer use (API keys in the dashboard), then make the new one."
+ },
+ "receipt_past_free_window": {
+  "status": 402,
+  "title": "Older than the Free plan opens",
+  "next": "The receipt is safe in the log. An owner or Billing member can turn on pay as you go under Plan and billing, and it opens again.",
+  "retry": false
  },
  "registry_limit_reached": {
   "status": 429,

@@ -16,7 +16,7 @@ async function connect(dir = home, extraEnv: Record<string, string> = {}) {
   const client = new Client({ name: "kit-test", version: "0" });
   await client.connect(new StdioClientTransport({
     command: "npx", args: ["tsx", "src/server.ts"],
-    env: { ...process.env, VERNOT_HOME: dir, ...extraEnv } as Record<string, string>,
+    env: { ...process.env, VERNOT_HOME: dir, VERNOT_CONFIG_DIR: dir, VERNOT_CLOUD: "", VERNOT_API_KEY: "", ...extraEnv } as Record<string, string>,
   }));
   return client;
 }
@@ -33,10 +33,11 @@ describe("vernot MCP server", () => {
         const h: any = t.annotations;
         for (const k of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) expect(typeof h?.[k], `${t.name}.${k}`).toBe("boolean");
         expect(h.destructiveHint).toBe(false);
-        expect(h.openWorldHint).toBe(false);
+        // Only the Cloud tools reach the network.
+        expect(h.openWorldHint, t.name).toBe(t.name.startsWith("vernot_cloud_"));
       }
       const ro = (await c.listTools()).tools.filter((t) => (t.annotations as any).readOnlyHint).map((t) => t.name);
-      expect(ro).toEqual(["vernot_check"]);
+      expect(ro).toEqual(["vernot_check", "vernot_cloud_prices"]);
     } finally { await c.close(); }
   });
 
@@ -66,11 +67,11 @@ describe("vernot MCP server", () => {
     try { expect((await call(bad, "vernot_report_checkpoint", { checkpoint: "x" })).isError).toBe(true); } finally { await bad.close(); }
   }, 60_000);
 
-  it("lists 4 tools and round-trips sign, verify, encrypt", async () => {
+  it("lists 4 offline tools and 3 to get connected, and round-trips sign, verify, encrypt", async () => {
     const c = await connect();
     try {
       const tools = (await c.listTools()).tools.map((t) => t.name).sort();
-      expect(tools).toEqual(["vernot_check", "vernot_encrypt", "vernot_sign", "vernot_verify"]);
+      expect(tools).toEqual(["vernot_check", "vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup", "vernot_encrypt", "vernot_sign", "vernot_verify"]);
 
       const msg = { type: "approval_request", content: "Approve PO 1182 for $4,200." };
       const chk = await call(c, "vernot_check", msg);

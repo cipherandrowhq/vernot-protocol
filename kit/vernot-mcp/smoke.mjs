@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Packs this folder, installs the tarball into an empty project and drives the installed
-// `vernot-mcp` binary over stdio with the MCP SDK client: four tools, sign to ourselves,
+// `vernot-mcp` binary over stdio with the MCP SDK client: the tool list, sign to ourselves,
 // verify, replay refused. A broken bin, missing file or undeclared dependency fails here,
 // not on a user's machine. Run after build.mjs.
 import { execFileSync } from "node:child_process";
@@ -34,12 +34,12 @@ import { join } from "node:path";
 const client = new Client({ name: "smoke", version: "0" });
 await client.connect(new StdioClientTransport({
   command: join(process.cwd(), "node_modules/.bin/vernot-mcp"),
-  env: { ...process.env, VERNOT_HOME: mkdtempSync(join(tmpdir(), "vernot-home-")) },
+  env: { ...process.env, VERNOT_HOME: mkdtempSync(join(tmpdir(), "vernot-home-")), VERNOT_CONFIG_DIR: mkdtempSync(join(tmpdir(), "vernot-config-")), VERNOT_API_KEY: "", VERNOT_CLOUD: "" },
 }));
 const info = client.getServerVersion();
 if (info.name !== "vernot" || info.version !== ${JSON.stringify(pkg.version)}) throw new Error("server says " + JSON.stringify(info));
 const tools = (await client.listTools()).tools.map((t) => t.name).sort().join(",");
-if (tools !== "vernot_check,vernot_encrypt,vernot_sign,vernot_verify") throw new Error("tools: " + tools);
+if (tools !== "vernot_check,vernot_cloud_connect,vernot_cloud_prices,vernot_cloud_signup,vernot_encrypt,vernot_sign,vernot_verify") throw new Error("tools: " + tools);
 const keys = JSON.parse((await client.readResource({ uri: "vernot://keys/public" })).contents[0].text);
 const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); return { isError: !!r.isError, body: JSON.parse(r.content[0].text) }; };
 const signed = await call("vernot_sign", { type: "agent_message", content: "Order 40 units of SKU 1182 at $12.50", recipient_key_id: keys.signing_key_id });
@@ -49,6 +49,6 @@ const first = await call("vernot_verify", args);
 const again = await call("vernot_verify", args);
 if (!first.body.verified || again.body.verified || again.body.reject_reason !== "replay") throw new Error("verify or replay gave the wrong answer: " + JSON.stringify(again.body));
 await client.close();
-console.log("smoke: vernot-mcp " + info.version + " started from the tarball, 4 tools, signed, verified, replay refused");
+console.log("smoke: vernot-mcp " + info.version + " started from the tarball, 7 tools, signed, verified, replay refused");
 `);
 process.stdout.write(run("node", ["smoke.mjs"], app));

@@ -31,6 +31,7 @@ __all__ = ["vernot_agent", "vernot_tools"]
 def _sign(tool: Tool, trail: Trail) -> Tool:
     if tool.__dict__.get("_vernot_trail") is trail:
         return tool
+    tool = tool.__dict__.get("_vernot_plain", tool)  # the same agent run again with a new trail
     out = copy.copy(tool)
     # `out.forward` is bound to the copy, so state that setup() puts on the copy is there when it runs.
     run = out.forward
@@ -42,7 +43,7 @@ def _sign(tool: Tool, trail: Trail) -> Tool:
         return run(*args, **kwargs)
     forward.__signature__ = sig.replace(parameters=names)  # type: ignore[attr-defined]
     out.forward = signed_tool(forward, trail=trail, name=tool.name, keep_output=True)  # type: ignore[method-assign]
-    out._vernot_trail = trail  # type: ignore[attr-defined]
+    out._vernot_trail, out._vernot_plain = trail, tool  # type: ignore[attr-defined]
     return out
 
 

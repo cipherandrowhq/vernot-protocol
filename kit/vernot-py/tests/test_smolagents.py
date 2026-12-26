@@ -122,3 +122,13 @@ def test_a_result_that_cannot_be_stamped_does_not_make_the_agent_run_the_tool_ag
             return "paid"
     [t] = vernot_tools([Refund()], required_once())
     assert t(cents=5) == "paid" and ran == [5]
+
+
+def test_the_same_agent_run_again_signs_each_call_once_on_the_new_trail():
+    ran = []
+    a = CodeAgent(tools=[Quote(ran)], model=Scripted())
+    trails = [Trail(json_v()) for _ in range(3)]
+    for t in trails:
+        vernot_agent(a, t).tools["quote"](lane="A")
+    assert [[r["kind"] for r in t.records] for t in trails] == [["tool_call", "tool_result"]] * 3
+    assert len(ran) == 3

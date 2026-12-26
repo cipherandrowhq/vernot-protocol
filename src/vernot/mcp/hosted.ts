@@ -9,22 +9,24 @@
  */
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
-export const SERVER_INFO = { name: "vernot-cloud", title: "VERNOT Cloud", version: "0.4.0" };
+export const SERVER_INFO = { name: "vernot-cloud", title: "VERNOT Cloud", version: "0.5.0" };
 /** Stateless MCP: version and client info ride in _meta on every request; no initialize. */
 export const MODERN_VERSION = "2026-07-28";
 const ALL_VERSIONS = [MODERN_VERSION, ...PROTOCOL_VERSIONS];
-const INSTRUCTIONS = "VERNOT Cloud: check signed agent messages, look up agent keys and registry entries, and read this account's usage, receipt links, audit log, fleets and receipts. Two tools ask for something (a fleet, higher limits); they change nothing until an account owner or VERNOT staff decide. Signing stays on the person's own machine.";
+const INSTRUCTIONS = "VERNOT Cloud: see this account's agents, held and blocked calls, limits and spending, check signed agent messages, look up agent keys and registry entries, and read usage, receipt links, the audit log, fleets and receipts. This connection only reads: to stop an agent, the person opens Agents in the dashboard. Two tools ask for something (a fleet, higher limits); they change nothing until an account owner or VERNOT staff decide. Signing stays on the person's own machine.";
 const MAX_BODY = 64 * 1024;
 const MAX_TEXT = 24_000;
 
 type Json = Record<string, unknown>;
 export interface ToolCall { method: "GET" | "POST"; path: string; body?: unknown }
 
+const MANAGE_READS = new Set(["/api/vernot/account/agents", "/api/vernot/account/held-calls", "/api/vernot/account/stopped-calls", "/api/vernot/account/limits"]);
+
 /** The only routes an OAuth access token (vn_oat_) may call: those the read only tools below use. */
 export function oauthTokenMayCall(method: string, path: string, askTools = false): boolean {
   if (method === "POST") return path === "/api/vernot/verify" || (askTools && (path === "/api/vernot/account/fleets/requests" || path === "/api/vernot/account/limit-requests"));
   if (method !== "GET") return false;
-  return path === "/api/vernot/registry" || path === "/api/vernot/account/fleets" || path === "/api/vernot/receipts/shards" || /^\/api\/vernot\/receipts\/(s[1-9]\d?\/)?\d{1,15}$/.test(path) || path === "/api/vernot/account/usage" || path === "/api/vernot/receipt-links" || path === "/api/vernot/account/audit"
+  return MANAGE_READS.has(path) || path === "/api/vernot/registry" || path === "/api/vernot/account/fleets" || path === "/api/vernot/receipts/shards" || /^\/api\/vernot\/receipts\/(s[1-9]\d?\/)?\d{1,15}$/.test(path) || path === "/api/vernot/account/usage" || path === "/api/vernot/receipt-links" || path === "/api/vernot/account/audit"
     || /^\/api\/vernot\/public-keys\/[0-9a-f]{64}$/.test(path) || /^\/api\/vernot\/registry\/[a-z0-9-]{1,80}$/.test(path);
 }
 export interface HostedTool {
@@ -41,14 +43,59 @@ export interface HostedTool {
 }
 export interface ToolAnnotations { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean }
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-/** ChatGPT reads the sign in rule of each tool from here. Every tool needs the connected account's OAuth token. */
-const SECURITY_SCHEMES = [{ type: "oauth2", scopes: ["vernot"] }];
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
+const query = (a: Record<string, unknown>, names: string[]) => {
+  const q = new URLSearchParams();
+  for (const n of names) if (str(a[n]) || Number.isInteger(a[n])) q.set(n, (str(a[n]) || String(a[n])).slice(0, 128));
+  return q.size ? `?${q}` : "";
+};
+
+/** Seeing the account's agents. The same names are on /mcp/setup and in the npm package. */
+export const MANAGE_TOOLS: HostedTool[] = [
+  {
+    name: "vernot_list_agents",
+    title: "Show my agents",
+    description: "Lists this account's agents: name, whether each is active, stopped, expired or revoked, its last receipt, and this month's checked, held and blocked calls when a gateway checks them. A long list comes in pages: use find to look one up. Use it for \"show my agents\" and before stopping one. Never returns a secret.",
+    inputSchema: { type: "object", properties: {
+      find: { type: "string", maxLength: 128, description: "Part of a name, or a key id. Leave it out for every agent." },
+      status: { type: "string", enum: ["active", "stopped", "expired", "revoked"], description: "Only agents in this state." },
+      page: { type: "integer", minimum: 1, description: "The next page of a long list." },
+    }, additionalProperties: false },
+    build: (a) => ({ method: "GET", path: `/api/vernot/account/agents${query(a, ["find", "status", "page"])}` }),
+  },
+  {
+    name: "vernot_held_calls",
+    title: "What is waiting for my approval?",
+    description: "Lists calls the customer's gateway held for a person in the last day with no approval reported since: which agent and tool, why it was held, how long ago, and where the person decides. It cannot approve or decline one.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    build: () => ({ method: "GET", path: "/api/vernot/account/held-calls" }),
+  },
+  {
+    name: "vernot_why_blocked",
+    title: "Why was a call stopped?",
+    description: "Explains the newest calls that the customer's gateway held for a person or blocked: which agent and tool, the reason in plain words, the kind of rule and the setting behind it, and who can change it. Use it when an agent's call failed at the gateway or the person asks why something was blocked. It only explains: approving a call, changing a rule and raising a limit are for a person.",
+    inputSchema: { type: "object", properties: {
+      agent: { type: "string", description: "Only this agent, by the exact name or key id shown in the list." },
+      at: { type: "string", description: "Only the call at this exact time, as shown in the list or in a request's details." },
+      limit: { type: "integer", minimum: 1, maximum: 20, description: "How many calls, newest first. Default 5." },
+    }, additionalProperties: false },
+    build: (a) => ({ method: "GET", path: `/api/vernot/account/stopped-calls${query(a, ["agent", "at", "limit"])}` }),
+  },
+  {
+    name: "vernot_limits",
+    title: "Limits and spending",
+    description: "Reads the limits in force and what is used: receipts this month against the monthly limit, the receipts charge so far, protected agents, and whether each gateway's guard and firewall are on. Changes nothing.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    build: () => ({ method: "GET", path: "/api/vernot/account/limits" }),
+  },
+];
+
 export const TOOLS: HostedTool[] = [
+  ...MANAGE_TOOLS,
   {
     name: "vernot_verify_message",
     title: "Verify a VERNOT signed message",
@@ -182,10 +229,14 @@ export const ASK_TOOLS: HostedTool[] = [
 ];
 
 export function toolList(askTools = false) {
-  return (askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS).map((t) => ({
+  return describe(askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS, "vernot");
+}
+/** ChatGPT reads the sign in rule of each tool from _meta. Every tool needs the connected account's OAuth token. */
+function describe(tools: HostedTool[], scope: string) {
+  return tools.map((t) => ({
     name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
     annotations: { title: t.title, ...READ_ONLY, ...t.annotations },
-    _meta: { securitySchemes: SECURITY_SCHEMES },
+    _meta: { securitySchemes: [{ type: "oauth2", scopes: [scope] }] },
   }));
 }
 
@@ -194,6 +245,8 @@ export interface HostedDeps {
   call(c: ToolCall): Promise<Response>;
   /** Offer ASK_TOOLS too (VERNOT_MCP_ASK_TOOLS=1). */
   askTools?: boolean;
+  /** Another endpoint on the same handler (/mcp/setup): its own name, instructions, tools and sign in scope. */
+  server?: { info: typeof SERVER_INFO; instructions: string; tools: HostedTool[]; scope: string };
 }
 
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
@@ -217,7 +270,7 @@ export async function handleRpc(msg: unknown, deps: HostedDeps): Promise<unknown
   if (modern) {
     const out = await handleLegacy(m.method, id, params, deps) as { result?: Json };
     if (out.result) {
-      out.result = { resultType: "complete", ...out.result, _meta: { "io.modelcontextprotocol/serverInfo": { name: SERVER_INFO.name, version: SERVER_INFO.version } } };
+      out.result = { resultType: "complete", ...out.result, _meta: { "io.modelcontextprotocol/serverInfo": { name: (deps.server?.info ?? SERVER_INFO).name, version: (deps.server?.info ?? SERVER_INFO).version } } };
       if (m.method === "tools/list") Object.assign(out.result, { ttlMs: 300_000, cacheScope: "private" });
     }
     return out;
@@ -226,21 +279,22 @@ export async function handleRpc(msg: unknown, deps: HostedDeps): Promise<unknown
 }
 
 async function handleLegacy(method: string, id: unknown, params: Json, deps: HostedDeps): Promise<unknown> {
+  const info = deps.server?.info ?? SERVER_INFO, instructions = deps.server?.instructions ?? INSTRUCTIONS;
   switch (method) {
     case "server/discover":
-      return rpc(id, { supportedVersions: ALL_VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS, ttlMs: 3_600_000, cacheScope: "public" });
+      return rpc(id, { supportedVersions: ALL_VERSIONS, capabilities: { tools: {} }, instructions, ttlMs: 3_600_000, cacheScope: "public" });
     case "initialize": {
       const asked = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
       const version = (PROTOCOL_VERSIONS as readonly string[]).includes(asked) ? asked : PROTOCOL_VERSIONS[0];
       return rpc(id, {
-        protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO,
-        instructions: INSTRUCTIONS,
+        protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: info,
+        instructions,
       });
     }
     case "ping": return rpc(id, {});
-    case "tools/list": return rpc(id, { tools: toolList(deps.askTools) });
+    case "tools/list": return rpc(id, { tools: deps.server ? describe(deps.server.tools, deps.server.scope) : toolList(deps.askTools) });
     case "tools/call": {
-      const tool = (deps.askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS).find((t) => t.name === params.name);
+      const tool = (deps.server?.tools ?? (deps.askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS)).find((t) => t.name === params.name);
       if (!tool) return rpcErr(id, -32602, `Unknown tool: ${String(params.name)}`);
       const args = (params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}) as Json;
       const built = tool.build(args);

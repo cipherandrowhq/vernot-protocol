@@ -11,5 +11,8 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "examples", "webcrypto-globals.d.ts"]
+  "include": ["src", "examples", "webcrypto-globals.d.ts"],
+  // These need the frameworks themselves, which only the Integrations workflow installs.
+  "exclude": ["src/vernot/__tests__/anthropicOtel.node-test.ts", "src/vernot/__tests__/openaiAgentsTracing.node-test.ts", "src/vernot/__tests__/gemini.node-test.ts",
+    "src/vernot/__tests__/langgraph.node-test.ts", "src/vernot/__tests__/mastra.node-test.ts", "src/vernot/__tests__/xai.node-test.ts"]
 }

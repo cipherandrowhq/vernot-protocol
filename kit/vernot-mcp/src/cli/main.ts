@@ -9,6 +9,8 @@ import { checkTrace, listTrails, makeTrace, trailsDir, type Trace } from "./stor
 import { signingIdentity, publicKeyJson, vernotHome, type KeyOptions } from "./keys.js";
 import { keyId, unb64any } from "../vernot.js";
 import * as cloud from "../cloud.js";
+import { install, terminal } from "./install.js";
+import { add, check, hostKeys, receipt, setup } from "./setup.js";
 import { custodyChallenge, custodyCheck, registerKey } from "../registerKey.js";
 import type { CustodyClaim } from "./ref.js";
 
@@ -31,7 +33,7 @@ function writeJsonNew(file: string, text: string): void {
   try { writeFileSync(fd, text); } finally { closeSync(fd); }
 }
 
-const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "help", "--help", "-h"]);
+const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "receipt", "help", "--help", "-h"]);
 export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
 
 const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
@@ -48,6 +50,19 @@ const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
   npx @vernotprotocol/mcp peer remove <key_id>
                                             stop trusting a pinned sender (lost or stolen key)
   npx @vernotprotocol/mcp peer list         show pinned senders
+  npx @vernotprotocol/mcp setup             set up this project's agent: sign in and approve in the
+                                            browser once (--name <agent>, --no-browser, --wait)
+  npx @vernotprotocol/mcp setup --add       the same, then install the package and add the helper file.
+                                            This is the one for a coding agent to run: run it again
+                                            after the approval and it finishes
+  npx @vernotprotocol/mcp setup <code>      finish a setup your coding agent started in VERNOT Cloud
+  npx @vernotprotocol/mcp add               add an agent already set up here to this project
+                                            (--agent <name>, --replace)
+  npx @vernotprotocol/mcp host <github|vercel|fly|file>
+                                            store the agent's two secrets where it runs, unseen
+                                            (--agent <name>)
+  npx @vernotprotocol/mcp check             is your own agent sending receipts? (--agent <name>)
+  npx @vernotprotocol/mcp receipt           send one test receipt (--agent <name>)
   npx @vernotprotocol/mcp cloud signup <email>
                                             email a person their VERNOT Cloud sign up link
   npx @vernotprotocol/mcp cloud register <agent-name>
@@ -87,7 +102,7 @@ same key the MCP tools sign with. Use --kms when the key must live in an HSM.`;
 
 interface Parsed { flags: Map<string, string | true>; rest: string[]; after: string[] }
 
-const VALUED = new Set(["--custody", "--custody-kind", "--proof", "--company", "--building", "--agent-name", "--stamps", "--agents", "--support", "--billing", "--cap", "--note", "--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
+const VALUED = new Set(["--agent", "--api", "--custody", "--custody-kind", "--proof", "--company", "--building", "--agent-name", "--stamps", "--agents", "--support", "--billing", "--cap", "--note", "--peers", "--kms", "--name", "--trail-dir", "--port", "-o", "--out", "--key-id", "--replay-file"]);
 
 /** Flags, then positionals. With `stopAtCommand`, the first positional and everything after it is `after`. */
 function parse(argv: string[], stopAtCommand = false): Parsed {
@@ -121,6 +136,7 @@ export async function cli(argv: string[]): Promise<number> {
   if (cmd === "help" || cmd === "--help" || cmd === "-h") { console.log(HELP); return 0; }
   let p: Parsed;
   try { p = parse(args, cmd === "run"); } catch (e) { console.error(`vernot: ${(e as Error).message}`); return 2; }
+  if (cmd !== "guard" && (p.flags.has("--help") || p.flags.has("-h"))) { console.log(HELP); return 0; }
   const key: KeyOptions = { kms: str(p, "--kms") };
   try {
     switch (cmd) {
@@ -197,6 +213,18 @@ export async function cli(argv: string[]): Promise<number> {
         console.log(`pinned ${keyIdHex}${entry.name ? ` (${entry.name})` : ""} in ${file}`);
         return 0;
       }
+      case "setup": {
+        if (p.rest[1]) { console.error("vernot: usage: setup [code]"); return 2; }
+        if (!p.rest[0]) return await install(str(p, "--name"), str(p, "--api"), !p.flags.has("--no-browser"), { add: p.flags.has("--add") || undefined, wait: p.flags.has("--wait") });
+        return await setup(p.rest[0], str(p, "--api"), { add: p.flags.has("--add"), wait: p.flags.has("--wait") || Boolean(process.stdin.isTTY && process.stdout.isTTY) });
+      }
+      case "add": return await add(str(p, "--agent"), str(p, "--api"), p.flags.has("--replace"));
+      case "check": return await check(str(p, "--agent"), str(p, "--api"));
+      case "host": {
+        if (!p.rest[0] || p.rest[1]) { console.error("vernot: usage: host <github|vercel|fly|file> [--agent <name>]"); return 2; }
+        return await hostKeys(p.rest[0], str(p, "--agent"), str(p, "--api"), { ask: process.stdin.isTTY && process.stdout.isTTY ? terminal : null });
+      }
+      case "receipt": return await receipt(str(p, "--agent"), str(p, "--api"));
       case "cloud": {
         const [sub, arg] = p.rest;
         const n = (k: string) => { const v = str(p, k); return v === undefined ? undefined : Number(v); };

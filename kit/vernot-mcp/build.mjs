@@ -23,7 +23,7 @@ for (const [dep, v] of Object.entries(pkg.dependencies)) {
 // The README is the npm page: every install line must name this package.
 const readme = readFileSync(join(here, "README.md"), "utf8");
 const named = new Set([...readme.matchAll(/npx -y (\S+)|"(@vernot[^"]*)"/g)].map((x) => x[1] ?? x[2]));
-if ([...named].some((n) => n !== pkg.name)) {
+if ([...named].some((n) => n.replace(/@latest$/, "") !== pkg.name)) {
   console.error(`kit/vernot-mcp/README.md names ${[...named].join(", ")}; the package is ${pkg.name}`);
   process.exit(1);
 }
