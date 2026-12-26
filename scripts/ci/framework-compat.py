@@ -118,7 +118,9 @@ GROUPS = [
     Group("activepieces-ts", "Activepieces", ["@activepieces/pieces-framework"], kit("activepieces", "piece"), "npm", setup=[("kit/vernot-activepieces", ["node", "build.mjs"])]),
     Group("pi", "Pi", ["@earendil-works/pi-coding-agent"], [("kit/vernot-pi", ["npx", "vitest", "run"]), ("kit/vernot-pi", ["node", "test/live/run.mjs"])], "folder", env={"PI_DIR": "{dir}"},
           setup=[(".", ["sdk"]), (".", ["node", "kit/build-kit.mjs", "kit/vernot-pi"])]),
-    Group("dify", "Dify", ["dify-plugin"], [("kit/vernot-dify", ["{python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "tests/test_plugin.py"])], env={"DIFY_CLI_PATH": "{dir}/dify-plugin"},
+    Group("dify", "Dify", ["dify-plugin"], [("kit/vernot-dify", ["{python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "tests/test_plugin.py"])], extra=["uv"],
+          # Dify's runner installs the plugin with uv, which GitHub's machines do not have.
+          env={"DIFY_CLI_PATH": "{dir}/dify-plugin", "PATH": "{dir}/bin:" + os.environ["PATH"]},
           setup=[(".", ["dify-cli"])]),
     Group("evidence-py", "Robot and vehicle logs", ["mcap"], [("kit/vernot-evidence", ["{python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "tests",
           # Formant's package pins a grpcio that no longer installs on current Python, so its one test is left out here.
