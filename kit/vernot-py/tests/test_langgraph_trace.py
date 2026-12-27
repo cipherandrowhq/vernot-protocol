@@ -49,6 +49,8 @@ class FakeCloud:
         self.status, self.bodies = status, []
 
     def __call__(self, url, headers, body, timeout):
+        if url.endswith("/api/vernot/agent/stopped"):  # the question before a call, not a stamp
+            return 404, b"{}"
         self.bodies.append(body)
         if self.status != 200:
             return self.status, json.dumps({"stamped": False, "reject_reason": "key_unknown"}).encode()

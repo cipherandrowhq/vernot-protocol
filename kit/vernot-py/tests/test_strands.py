@@ -52,6 +52,8 @@ class Cloud:
         self.sent, self.n, self.delay = [], 0, delay
 
     def __call__(self, url, headers, body, timeout):
+        if url.endswith("/api/vernot/agent/stopped"):  # the question before a call, not a stamp
+            return 404, b"{}"
         self.sent.append(body)
         time.sleep(self.delay)
         self.n += 1
