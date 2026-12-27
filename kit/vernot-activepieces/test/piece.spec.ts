@@ -23,6 +23,7 @@ function cloud(ok: boolean, limit = Infinity) {
     const path = new URL(String(url)).pathname;
     if (path === "/v1/account/usage") return new Response('{"company_id":"co_test"}');
     if (path === "/v1/keys") return new Response('{"ok":true}', { status: 201 });
+    if (path === "/api/vernot/agent/stopped") return new Response("{}", { status: 404 }); // the question before a call, not a stamp
     ok = ok && limit-- > 0;
     return new Response(JSON.stringify(ok ? { stamped: true, receipt: { id: "r1" } } : { stamped: false, reject_reason: "key_unknown" }), { status: ok ? 200 : 403 });
   });
