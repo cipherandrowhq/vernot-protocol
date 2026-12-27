@@ -1,0 +1,99 @@
+Add VERNOT to the AI agent in this app, so every action it takes is checked against a limit, signed, and given a receipt before it runs.
+
+1. Add the npm package @vernotprotocol/sdk, version 0.7.1 exactly. It sends VERNOT only a key id, a hash and a signature, never the arguments or results.
+
+2. Run this database migration as written:
+
+create table public.vernot_records (
+  id text primary key, tool text not null, record jsonb not null, created_at timestamptz not null default now()
+);
+create table public.vernot_days (day date primary key, total numeric not null default 0);
+alter table public.vernot_records enable row level security;
+alter table public.vernot_days enable row level security;
+revoke all on public.vernot_records, public.vernot_days from anon, authenticated;
+grant all on public.vernot_records, public.vernot_days to service_role;
+
+create function public.vernot_spend(p_amount numeric, p_limit numeric) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'utc')::date;
+begin
+  if p_amount is null or p_limit is null or p_amount < 0 then return false; end if;
+  insert into public.vernot_days (day) values (today) on conflict do nothing;
+  update public.vernot_days set total = total + p_amount where day = today and total + p_amount <= p_limit;
+  return found;
+end $$;
+revoke all on function public.vernot_spend(numeric, numeric) from public, anon, authenticated;
+grant execute on function public.vernot_spend(numeric, numeric) to service_role;
+
+3. Create a server only file named vernot with exactly this code. Do not rewrite it. If this app's server code is edge functions, import from "npm:@vernotprotocol/sdk@0.7.1" instead.
+
+// Runs one agent action under VERNOT: check the limits, sign the call, get a receipt, act, sign the result.
+// Server only. No receipt means the action does not run.
+import { createIdentity, keyRecordToJson, publicRecord, registerAgentKey, Stamper, Trail } from "@vernotprotocol/sdk";
+
+const API = "https://api.vernot.dev";
+type Db = { from(table: string): any; rpc(fn: string, args: Record<string, unknown>): any };
+export type Limits = { perCall?: number; perDay?: number };
+
+async function connect() {
+  const apiKey = process.env.VERNOT_API_KEY, secret = process.env.VERNOT_AGENT_SECRET;
+  if (!apiKey) throw new Error("Add the VERNOT_API_KEY secret");
+  if (!secret || secret.length < 24) throw new Error("Add the VERNOT_AGENT_SECRET secret, 24 characters or more");
+  const text = new TextEncoder().encode("vernot-agent-key:" + secret);
+  const identity = await createIdentity({ seed: new Uint8Array(await crypto.subtle.digest("SHA-256", text)) });
+  const added = await registerAgentKey({ apiUrl: API, apiKey, identity, agentId: "lovable-" + identity.keyId.slice(0, 8) });
+  if (added.status === "failed") throw new Error("VERNOT did not accept the agent key: " + (added.message ?? added.error));
+  return { identity, peers: [publicRecord(identity)], stamper: new Stamper({ apiUrl: API, apiKey, signerPublicKey: identity.publicKey }) };
+}
+let ready: ReturnType<typeof connect> | undefined;
+const agent = () => (ready ??= connect().catch((e) => { ready = undefined; throw e; }));
+
+/** Refuses an amount that is missing, not a number or over a limit. A day is a UTC day. */
+async function checkLimits(db: Db, amount: number | undefined, { perCall, perDay }: Limits) {
+  if (perCall === undefined && perDay === undefined) return;
+  for (const n of [perCall, perDay]) if (n !== undefined && !(Number.isFinite(n) && n >= 0)) throw new Error("A limit must be a number");
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) throw new Error("Refused: the amount is missing or not a number");
+  if (perCall !== undefined && amount > perCall) throw new Error(`Refused: ${amount} is over the limit of ${perCall} for one action`);
+  if (perDay === undefined) return;
+  const { data, error } = await db.rpc("vernot_spend", { p_amount: amount, p_limit: perDay });
+  if (error) throw new Error("Refused: today's total could not be read");
+  if (data !== true) throw new Error(`Refused: ${amount} would pass the limit of ${perDay} for one day`);
+}
+
+export async function withVernot<T>(o: {
+  db: Db; tool: string; args: unknown; amount?: number; limits?: Limits; run: () => Promise<T>;
+}): Promise<T> {
+  await checkLimits(o.db, o.amount, o.limits ?? {});
+  const { identity, peers, stamper } = await agent();
+  const trail = new Trail({ identity, peers }, { stamper, stamp: "required" });
+  const save = async (records = trail.records) => {
+    const { error } = await o.db.from("vernot_records").upsert({
+      id: trail.trailId, tool: o.tool, record: { records, keys: peers.map(keyRecordToJson) },
+    });
+    if (error) throw new Error("The VERNOT record could not be saved");
+  };
+  await trail.call("action", o.tool, o.args); // throws when there is no receipt, for example after you revoke the key
+  await save();
+  // The action has happened from here on, so a problem with the paperwork is logged and never looks like a failed action.
+  // The closing record covers the result too, so its receipt is the second and last one.
+  const finish = async (output: unknown, failed: boolean) => {
+    try {
+      const end = await Trail.resume({ identity, peers }, trail.records, { stamper, stamp: "ends" });
+      await end.result(end.openCalls()[0], output, failed);
+      await save(end.records);
+      await end.seal();
+      await end.flush();
+      await save(end.records);
+    } catch (e) { console.error("VERNOT record", e); }
+  };
+  let output: T;
+  try { output = await o.run(); } catch (e) { await finish(String((e as Error)?.message ?? e), true); throw e; }
+  await finish(output, false);
+  return output;
+}
+
+4. Find every agent tool that does something in the world: sends, pays, books, changes or deletes. In each one, run the action inside withVernot. Pass the server's admin database client as db, the tool's name, its arguments, and the action itself as run. If the tool moves money, pass the number as amount, with limits of 100 per action and 500 per day. Leave tools that only read alone. There must be no other way for the agent to run the action. When withVernot throws, do not retry: tell the person what was refused and why.
+
+5. Ask me for two secrets with the secure form. VERNOT_API_KEY comes from my VERNOT Cloud dashboard. VERNOT_AGENT_SECRET is one I make here with the Generate button. Never print either one, and never use them in browser code.
+
+6. Then tell me which tools you wrapped, which you left alone, and where to change the limits.

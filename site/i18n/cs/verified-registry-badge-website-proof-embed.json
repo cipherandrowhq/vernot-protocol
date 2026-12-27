@@ -1,15 +1,19 @@
 {
-  "src": "ef095001dbd7",
-  "title": "Odznak registru VERNOT teď vyžaduje prokázaný web a můžete ho dát na vlastní web",
-  "seoTitle": "Odznak registru VERNOT: prokažte web a vložte živý odznak Verified",
-  "description": "Jak funguje odznak registru Cipher & Row: zveřejněte na webu jeden řádek, kterým prokážete, že web ovládáte, a zkopírujte si živý obrázek odznaku. Když týdenní kontrola selže, zešedne.",
-  "summary": "Záznam v registru Cipher & Row ukazuje odznak Verified až poté, co jeho vlastník prokáže, že ovládá uvedený web. Pak lze na ten web dát živý obrázek odznaku.",
-  "tldr": "<p>Kdokoli může uvést organizaci v registru Cipher &amp; Row, takže samotný název nic nedokazuje. Odznak Verified teď kromě tarifu vyžaduje dvě další věci: na uvedeném webu zveřejníte jednořádkový soubor na <code>/.well-known/vernot-registry.txt</code> a týdenní kontrola, která tento soubor hledá znovu, dál prochází. Jakmile se odznak zobrazí, panel vám dá úryvek pro živý obrázek odznaku, který odkazuje na váš záznam. Pokud týdenní kontrola selže, obrázek zešedne i na vašem webu.</p>",
-  "body": "\n<h2>Proč důkaz</h2>\n<p>Záznam je vlastní popis organizace. Před touto změnou odznak ověřoval jen to, že účet platí, jeho klíče jsou aktivní a nedávno razítkoval. Nikdy neověřoval, komu patří název nebo web. Teď ano.</p>\n<h2>Dokažte svůj web</h2>\n<ol>\n<li>V panelu otevřete <b>Registry listing</b> a uložte web.</li>\n<li>Řádek, který se tam zobrazí, <code>vernot-registry-verify=&lt;token&gt;</code>, zveřejněte jako prostý text na <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Stiskněte <b>Check my website</b>. Stáhneme tuto adresu přes https, bez následování přesměrování, a řádek hledáme.</li>\n</ol>\n<p>Web musí být veřejný název domény na standardním portu https. Veřejné API ukazuje <code>website_verified</code> u každého záznamu a odznak se zobrazí jen u prokázaného webu.</p>\n<h2>Dejte odznak na svůj web</h2>\n<p>Když je odznak zapnutý, stránka záznamu zobrazí úryvek v HTML a Markdownu:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Obrázek se kreslí živě ze stavu záznamu. Říká <b>Verified</b>, dokud je odznak zapnutý, a <b>Not verified</b> v jakémkoli jiném stavu, například když týdenní kontrola selže. Prohlížeč ho ukládá do cache nejvýše pět minut.</p>\n<h2>Omezení</h2>\n<ul>\n<li>Týdenní kontrola znovu stáhne soubor s důkazem. Pokud řádek zmizel, kontrola selže a odznak zešedne, dokud ho pozdější kontrola nenajde. Web, který ten týden neodpoví, si ponechá poslední výsledek.</li>\n<li>Odznak je produkt Cipher &amp; Row, ne značka protokolu VERNOT.</li>\n<li>Nikdo mimo Cipher &amp; Row to neauditoval.</li>\n</ul>\n<p>Viz <a href=\"https://cipherandrow.com/badge.html\">stránku odznaku</a> a <a href=\"https://cipherandrow.com/agent-registry.html\">registr</a>.</p>",
+  "src": "9ac18262c957",
+  "title": "Odznak v registru VERNOT je nově zdarma: prokažte svůj web a je váš",
+  "seoTitle": "Bezplatný odznak v registru VERNOT: prokažte web a vložte ho",
+  "description": "Odznak v registru je zdarma pro každou firmu. Zveřejněte na svém webu jeden řádek, uveďte aktivní klíč agenta a dejte si na vlastní web živý odznak „Website verified“.",
+  "summary": "Odznak v registru je zdarma pro každou firmu, která prokáže svůj web a uvede aktivní klíč agenta. Obojí každý týden znovu kontrolujeme.",
+  "tldr": "<p>Odznak v registru už nic nestojí. Firma ho získá dvěma kroky: na webu, který uvádí, zveřejní soubor s jedním řádkem a uvede alespoň jeden aktivní klíč agenta. Obojí každý týden znovu kontrolujeme a na každý název nebo web, který se podobá jiné firmě, se podívá člověk. Řídicí panel vám pak dá živý obrázek pro váš vlastní web a obrázek uvádí web, ke kterému patří.</p>",
+  "body": "\n<h2>Co se změnilo</h2>\n<p>Dříve odznak vyžadoval placený tarif nebo revizi integrace. Teď stojí na dvou skutečnostech, které umíme ověřit: web je váš a vaše klíče agentů jsou aktivní.</p>\n<h2>Dokažte svůj web</h2>\n<ol>\n<li>V panelu otevřete <b>Registry listing</b> a uložte web.</li>\n<li>Řádek, který se tam zobrazí, <code>vernot-registry-verify=&lt;token&gt;</code>, zveřejněte jako prostý text na <code>https://your-site/.well-known/vernot-registry.txt</code>.</li>\n<li>Stiskněte <b>Check my website</b>. Stáhneme tuto adresu přes https, bez následování přesměrování, a řádek hledáme.</li>\n</ol>\n<p>Web musí být veřejný název domény na standardním portu https. Veřejné API ukazuje <code>website_verified</code> u každého záznamu a odznak se zobrazí jen u prokázaného webu.</p>\n<h2>Dejte odznak na svůj web</h2>\n<p>Když je odznak zapnutý, stránka záznamu zobrazí úryvek v HTML a Markdownu:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: website verified\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Obrázek se kreslí živě. Dokud odznak platí, je na něm <b>Website verified</b> a adresa vašeho webu. V každém jiném stavu je na něm <b>Not verified</b>. Prohlížeč si ho ukládá až na pět minut.</p>\n<h2>Omezení</h2>\n<ul>\n<li>Týdenní kontrola řádek hledá znovu. Když chybí, odznak zešedne, dokud ho některá další kontrola nenajde. Web, který neodpovídá, dostane jeden den navíc.</li>\n<li>Odznak je produkt Cipher &amp; Row, ne značka protokolu VERNOT.</li>\n<li>Nikdo mimo Cipher &amp; Row to neauditoval.</li>\n</ul>\n<p>Viz <a href=\"https://cipherandrow.com/badge.html\">stránku odznaku</a> a <a href=\"https://cipherandrow.com/agent-registry.html\">registr</a>.</p>",
   "faq": [
     [
-      "Co znamená odznak Verified?",
-      "Organizace má tarif s odznakem nebo prošla kontrolou integrace, prokázala, že ovládá web uvedený v záznamu, a týdenní kontrola jejích klíčů a nedávných razítek v Cipher & Row prochází. Není to certifikace ani bezpečnostní audit."
+      "Co odznak znamená?",
+      "Firma ovládá web uvedený ve svém zápisu a každý klíč agenta, který uvádí, je aktivní. Obojí kontrolujeme každý týden. Není to certifikace ani bezpečnostní audit."
+    ],
+    [
+      "Potřebuji placený tarif?",
+      "Ne. Odznak je zdarma ve všech tarifech, i v tom bezplatném."
     ],
     [
       "Jak prokážu svůj web?",
@@ -17,11 +21,11 @@
     ],
     [
       "Může někdo zkopírovat můj odznak na jiný web?",
-      "Může zkopírovat obrázek, ale ten odkazuje na váš záznam, který jmenuje prokázaný web, a zešedne, kdykoli vaše kontrola selže. Návštěvník může porovnat web, na kterém je, s hostitelem v záznamu."
+      "Obrázek zkopírovat lze, ale uvádí váš web a odkazuje na váš zápis, takže návštěvník pozná, že patří někomu jinému. Když vaše kontrola selže, zešedne."
     ],
     [
-      "Ukazuje obrázek odznaku název mé organizace?",
-      "Ne. Obrázek je pevný text, Verified nebo Not verified, takže se do něj nic ze záznamu nedá vložit."
+      "Co když se můj název podobá jiné firmě?",
+      "Nejdřív se na něj podívá člověk z našeho týmu a majiteli účtu napíšeme e-mail. Váš zápis je mezitím veřejný, jen bez odznaku."
     ]
   ]
 }

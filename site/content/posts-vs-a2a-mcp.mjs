@@ -66,7 +66,7 @@ export const VS_POSTS = [
 <h2>Start here</h2>
 <p>Wrap an A2A or MCP client or server in one line with the TypeScript or Python SDK. See the <a href="/quickstart.html">Quickstart</a>, <a href="/blog/non-repudiation-for-ai-agents.html">non-repudiation for AI agents</a> and the <a href="/spec.html">spec</a>.</p>
 <p class="small">Sources: A2A specification 1.0 (sections 7 and 8.4), MCP specification 2026-07-28 (authorization), NIST IR 8547 (final). Read December 2026.</p>
-<p class="small">VERNOT proves who signed a message, that it was not changed, who it was for and when a third party saw it. It does not make an agent's decision correct, and it does not by itself make you compliant with any regulation. It is not yet at 1.0, has had internal review only, no outside audit yet, and has no customers yet.</p>
+<p class="small">VERNOT proves who signed a message, that it was not changed, who it was for and when a third party saw it. It does not make an agent's decision correct, and it does not by itself make you compliant with any regulation. It is not yet at 1.0, has had internal review only, no outside audit yet, and has no customers yet. To set limits, hold a call for a person's yes or stop an agent, route its calls through your own gateway with VERNOT Cloud agent controls.</p>
 `,
 },
 ];

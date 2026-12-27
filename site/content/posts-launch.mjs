@@ -52,7 +52,7 @@ export const LAUNCH_POSTS = [
 <p>If you add signatures today, add ones that will still mean something when your records are needed. Signatures made with Ed25519 or ECDSA can be forged once a large quantum computer exists, and records are needed for years. NIST's ML-DSA (FIPS 204) is the standard post-quantum replacement. We explain it without maths in <a href="/blog/quantum-safe-signatures-explained.html">Quantum safe signatures, explained simply</a>.</p>
 
 <h2>Where does VERNOT fit?</h2>
-<p>VERNOT is an open protocol for this: each agent signs every message with its own ML-DSA-44 key, with the recipient, id and timestamp inside the signature, and receivers refuse forged, altered, misdirected, stale and replayed messages. It rides inside MCP, A2A and plain HTTP, so you keep the transport you have. Signing and verifying are free and work offline. It is not yet at 1.0 and has had internal review only, no outside audit yet. Start with <a href="/blog/getting-started-vernot.html">Getting started</a>.</p>`,
+<p>VERNOT is an open protocol for this: each agent signs its messages with its own ML-DSA-44 key, with the recipient, id and timestamp inside the signature, and receivers refuse forged, altered, misdirected, stale and replayed messages. It rides inside MCP, A2A and plain HTTP, so you keep the transport you have. Signing and verifying are free and work offline. It is not yet at 1.0 and has had internal review only, no outside audit yet. Start with <a href="/blog/getting-started-vernot.html">Getting started</a>.</p>`,
 },
 {
   slug: "quantum-safe-signatures-explained",
@@ -146,7 +146,7 @@ export const LAUNCH_POSTS = [
 
 <h2>What don't receipts do yet?</h2>
 <ul>
-<li><strong>Each stamp's exact time comes from our clock.</strong> Cipher &amp; Row holds the attester and log keys, and no outside witness cosigns our checkpoints yet. The log stops us changing history you've already seen; it does not prove our clock was right.${SITE.anchoring ? " Outside timestamp services date the log every hour, which limits how far a time could be off but does not prove each stamp's exact time." : ""}</li>
+<li><strong>Each stamp's exact time comes from our clock.</strong> Cipher &amp; Row holds the attester and log keys. The log stops us changing history you've already seen; it does not prove our clock was right.${SITE.anchoring ? " Outside timestamp services date the log every hour, which limits how far a time could be off but does not prove each stamp's exact time." : ""} Seven outside witnesses cosign our receipt log every hour. Their network is still in staging, so count them as extra evidence.</li>
 <li><strong>A receipt is historical.</strong> It proves a message existed and was checked. It never authorizes acting on that message now. Live messages still go through the live checks for freshness and replay.</li>
 <li><strong>A receipt needs a running log.</strong> The hosted log ${SITE.cloudOpen ? "is live in VERNOT Cloud" : "opens with VERNOT Cloud, which opens soon"}. We will keep receipts and the log at least 7 years, and the log never deletes entries.</li>
 </ul>
@@ -172,10 +172,13 @@ export const LAUNCH_POSTS = [
 <p>VERNOT adds that as an A2A extension. Agents that don't support it ignore the metadata; agents that do can require it.</p>
 
 <h2>How do I send a signed A2A message?</h2>
-<p>With the reference code, an agent turns its A2A message into a VERNOT message, signs it for one recipient and attaches the envelope:</p>
-<pre><code>const vm = await a2aMessageToVernot(msg);           // id = msg.messageId
-const wire = await encodeVernotNQ2(vm, key.secretKey, key.publicKey, peerKeyId);
-const signed = attachA2AMessage(msg, wire);         // metadata["vernot/envelope"], extensions</code></pre>
+<p>The SDK does it with one wrapper on each side. <code>vernotFetch</code> signs what your client sends. <code>withVernotA2A</code> checks what arrives before your code runs, and signs the reply:</p>
+<pre><code>import { vernotFetch, withVernotA2A } from "@vernotprotocol/sdk";
+
+// client
+const a2a = new A2AClient(url, { fetchImpl: vernotFetch({ identity: me, peers: [agentRecord], to: agentRecord.key_id }) });
+// your agent
+export default { fetch: withVernotA2A(handler, { identity: agentKey, peers: [clientRecord] }) };</code></pre>
 <p>The VERNOT id is the A2A <code>messageId</code>, so it is also the replay id: never reuse one. Large parts can be signed by digest. For private parts, sign and encrypt with BQE instead; the plain parts are replaced by one placeholder part, because A2A needs at least one.</p>
 
 <h2>What does the signature cover?</h2>
@@ -188,6 +191,7 @@ const signed = attachA2AMessage(msg, wire);         // metadata["vernot/envelope
 <p>Artifacts get the same treatment, bound to their artifact id and task id. In our tests, changing any of these fields after signing is refused as <code>binding_mismatch</code>.</p>
 
 <h2>How does the receiving agent verify it?</h2>
+<p><code>withVernotA2A</code> does this for you. In the reference code, the steps are:</p>
 <pre><code>const wire = a2aEnvelopeWire(received);             // null if unsigned
 const v = await verifyVernot(wire, { resolver, mode: "live", replayGuard, recipientKeyIds: [myKeyId] });
 const bound = v.verified ? await bindA2AMessage(received, v.msg, v.format) : null;
@@ -208,7 +212,7 @@ if (bound?.ok) act(bound.parts);                    // act on these parts, never
   description: "x402 proves a payment settled. A draft extension, request-receipt, adds the buying agent's signed request and the server's signed delivery, bound to the payment.",
   summary: "x402 proves the money moved. A draft extension adds proof of what the agent asked for and what came back.",
   date: d,
-  tldr: `<p>x402 lets an agent pay for an HTTP call with a stablecoin payment. It proves a payment settled, not what the agent asked for or what the server sent back. Our draft x402 extension, <code>request-receipt</code>, adds two signed messages. The buying agent signs its request (method, URL and a hash of the body), bound to one payment authorization. The server signs a hash of what it delivered, bound to that request and the settlement. Both use ML-DSA-44 and can go in the VERNOT receipt log. The extension is free and open. It is a private draft with a working prototype; nothing has been submitted to x402 yet.</p>`,
+  tldr: `<p>x402 lets an agent pay for an HTTP call with a stablecoin payment. It proves a payment settled, not what the agent asked for or what the server sent back. Our draft x402 extension, <code>request-receipt</code>, adds two signed messages. The buying agent signs its request (method, URL and a hash of the body), bound to one payment authorization. The server signs a hash of what it delivered, bound to that request and the settlement. Both use ML-DSA-44 and can go in the VERNOT receipt log. It is a private draft with a working prototype; nothing has been submitted to x402 yet.</p>`,
   faq: [
     ["What is x402?", "x402 is an open protocol, now under the x402 Foundation. It uses the HTTP 402 Payment Required status so a client, often an AI agent, can pay for a request with a stablecoin payment and retry it."],
     ["What does request-receipt add to x402?", "A signature from the buying agent over the request it is paying for, and a signature from the server over a digest of what it delivered, both bound to the same payment. A third party can later check what was asked and what was delivered."],
@@ -218,7 +222,7 @@ if (bound?.ok) act(bound.parts);                    // act on these parts, never
   body: `
 <h2>What does x402 prove, and what doesn't it?</h2>
 <p>x402 turns HTTP 402 into a working payment flow: the server answers with its price, the agent pays, the server verifies and settles the payment and serves the request. It is a clean way for agents to buy API calls without accounts or cards.</p>
-<p>Afterwards you can prove that a wallet paid. You can't prove which agent made the request (a wallet is not an agent), what exactly it asked for, or what it got back. Those are the questions refunds, disputes and audits of agent spending ask first.</p>
+<p>Afterwards you can prove that a wallet paid. You can't prove which agent made the request (a wallet is not an agent), what exactly it asked for, or what it got back. Those are the questions refunds, disputes and audits of agent spending ask first. To limit spend before it happens, VERNOT Cloud agent controls in your own gateway can cap or hold calls routed through them.</p>
 
 <h2>What does request-receipt add?</h2>
 <ol>
@@ -235,13 +239,13 @@ if (bound?.ok) act(bound.parts);                    // act on these parts, never
 <p>The same VERNOT envelope already carries signed MCP tool calls and A2A messages, so an agent signs the same way whichever transport the paid call uses.</p>
 
 <h2>How big are the headers?</h2>
-<p>In our prototype, with small bodies, the payment header carrying a signed request is about 7.4 KB and the response header about 5.6 KB. Many proxies cap a single header near 8 KB. We fit, with little room, so a large x402 payload plus ours could break on some hosts. We will test on real servers before proposing this to anyone. The two log receipts are about 15 KB together, so they are fetched from the log, not carried in headers.</p>
+<p>In our prototype, with small bodies, the payment header carrying a signed request is about 7.4 KB and the response header about 5.6 KB. Many proxies cap a single header near 8 KB. EVM payments fit, with little room. In our Stellar testnet runs the header was 8.5 to 8.7 KB, over that cap, so some hosts need a higher limit. The two log receipts are about 15 KB together, so they are fetched from the log, not carried in headers.</p>
 
 <h2>Is it available?</h2>
-<p>Not yet.</p>
+<p>As a draft, not as its own package.</p>
 <ul>
 <li>The extension spec is a private draft, written in x402's own extension format. Nothing has been posted or submitted to the x402 Foundation.</li>
-<li>A prototype is built and tested in the reference code for HTTP, including encrypted requests. It has not been run against a live x402 server or facilitator, and there is no x402 SDK adapter yet.</li>
+<li>A prototype is built and tested in the reference code for HTTP, including encrypted requests. It has run through the official x402 SDK against the public test facilitator, with Stellar testnet payments. The adapter is in the reference code.</li>
 <li>${SITE.launch ? `An open source package that implements the extension is planned.` : `The plan at launch is an open source package that implements the extension.`} The extension and spec are free. The hosted key registry and receipt log are the paid part, and you can run your own.</li>
 </ul>
 <p>Read <a href="/blog/agent-receipts-proof-of-request-and-delivery.html">how receipts work</a>, or start with <a href="/blog/getting-started-vernot.html">Getting started</a>.</p>`,
@@ -368,7 +372,7 @@ howToUsePost,
 <li>Verify before you parse or prompt. A model cannot check a signature.</li>
 <li>Keep TOON for what it is good at. For deeply nested data, follow TOON's own advice and measure.</li>
 <li>Messages are capped at 64 KB of content. Send bigger data by reference, bound by hash.</li>
-<li>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. This example runs on the release candidate.</li>
+<li>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit.</li>
 </ul>
 <p>More: <a href="/how-to-use.html">How to use VERNOT</a> and the <a href="/format-comparison.html">format comparison</a>.</p>
 `,
@@ -462,7 +466,7 @@ howToUsePost,
 <p>Prints <code>3 true planner bad_signature true outsider</code>. The real handoff verifies and names the planner. The copy whose amount was changed from 42 to 92 is refused. The forged handoff verifies too, because the outsider's key is registered, and the result names it: <code>outsider</code>.</p>
 <h2>What did we learn?</h2>
 <ul><li>Signing stops edits to the handoff between agents.</li><li>Verifying is not enough on its own: the receiver must check that the signer is the agent it expects. Our first draft forgot this.</li><li>Keep the model out of the check. Code verifies, then passes the state on.</li><li>To check which organisation stands behind a key, ask its domain: see <a href="/blog/did-signed-agent-messages-who-speaks-for-an-organisation.html">which keys speak for an organisation</a>.</li></ul>
-<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The demo runs on the release candidate; the full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
+<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
 `,
 },
 {
@@ -487,7 +491,7 @@ howToUsePost,
 <tr><td>Message edited after sending</td><td>Not seen</td><td>Refused</td><td>Refused</td></tr>
 </tbody></table></div>
 <p>Limits: the demo models the in-toto layout without Sigstore, and a key copied out of an attested deployment still passes. Keep keys in hardware or a secrets store.</p>
-<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The demo runs on the release candidate; the full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
+<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
 `,
 },
 {
@@ -510,8 +514,8 @@ howToUsePost,
 <h2>Why this matters</h2>
 <p>A registry can prove which account registered a key. It cannot prove that the account is the company you think it is. So verify the signature, then check the key against a list the organisation controls.</p>
 <h2>Verified key owners</h2>
-<p>An organisation lists its agent keys at <code>https://its-domain/.well-known/vernot-keys.json</code>. Name the domain when you verify with the hosted API, and the result says <code>owner_verified: true</code> only if that file lists the key. Every hosted result carries <code>owner_verified</code>, so a missing check is visible. In the SDKs, <code>OwnerDomainChecker</code> runs the same check. The outsider's key from this demo gets <code>key_not_listed</code>. The check fails closed: a missing, redirected or malformed file never verifies. It is in the release candidate as a draft and may change before 1.0.</p>
-<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The demo runs on the release candidate; the full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
+<p>An organisation lists its agent keys at <code>https://its-domain/.well-known/vernot-keys.json</code>. Name the domain when you verify with the hosted API, and the result says <code>owner_verified: true</code> only if that file lists the key. Every hosted result carries <code>owner_verified</code>, so a missing check is visible. In the SDKs, <code>OwnerDomainChecker</code> runs the same check. The outsider's key from this demo gets <code>key_not_listed</code>. The check fails closed: a missing, redirected or malformed file never verifies. It is in the published SDK as a draft and may change before 1.0.</p>
+<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
 `,
 },
 {
@@ -539,7 +543,7 @@ howToUsePost,
 <h2>The whole chain, timed</h2>
 <pre><code>__CODE:crossovers2:73-90__</code></pre>
 <p>Over 200 messages on one cloud container: median about 1.5 to 2 ms, p95 about 2.3 ms, for the signature check, caller and DID checks, schema and an OpenTelemetry span together. Each signed message was 2,554 bytes. This is one run, not a benchmark.</p>
-<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The demo runs on the release candidate; the full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
+<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
 `,
 },
 {
@@ -562,13 +566,13 @@ howToUsePost,
 <tr><td>Well formed forgery</td><td>Accepted</td><td>Refused</td><td>Refused</td></tr>
 <tr><td>Trusted agent sends a negative amount</td><td>Refused</td><td>Accepted</td><td>Refused</td></tr>
 </tbody></table></div>
-<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The demo runs on the release candidate; the full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
+<p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. The full script is <code>content/code/crossovers2.mts</code>. More: <a href="/how-to-use.html">How to use VERNOT</a>.</p>
 `,
 },
 {
   slug: "receipts-for-robot-decisions",
   title: "Receipts for robot decisions",
-  seoTitle: "Signed robot commands and a tamper proof black box: quantum safe receipts for robots",
+  seoTitle: "Signed robot commands and a tamper evident black box: quantum safe receipts for robots",
   description: "Robots act in the physical world, so who ordered what matters. VERNOT signs operator commands, keeps a black box record anyone can check, and signs robot to robot handoffs with ML-DSA-44.",
   summary: "Three places signed messages fit robots: operator commands, the incident record and handoffs between robots and AI agents. One place they do not: motor control loops.",
   date: d,
@@ -587,7 +591,7 @@ howToUsePost,
 <h2>3. Handoffs between robots and AI agents</h2>
 <p>A planning agent hands a task to a robot, which hands part of it to another robot. Each handoff is a signed message bound to its recipient, so it cannot be redirected or edited on the way. Robots often stay in service for many years, and records about them have to hold for longer still. ML-DSA-44 is a NIST post-quantum signature, so the proof stays good after classic signatures can be forged.</p>
 <h2>Where it does not fit</h2>
-<ul><li><strong>Motor control loops.</strong> Too fast and too frequent for a signature per message. SROS2 covers the transport.</li><li><strong>Raw sensor streams.</strong> Wait for batch and stream signing.</li><li><strong>Key storage.</strong> The robot's owner provisions where keys live, such as a TPM or secure element. A signer interface for hardware held keys is on our later list.</li></ul>
+<ul><li><strong>Motor control loops.</strong> Too fast and too frequent for a signature per message. SROS2 covers the transport.</li><li><strong>Raw sensor streams.</strong> Use stream signing, which signs a hash chain instead of each frame.</li><li><strong>Key storage.</strong> The robot's owner provisions where keys live, such as a TPM or secure element. The SDK can sign with a key held in AWS KMS.</li></ul>
 <p>VERNOT is not yet at 1.0 and has had internal reviews only, no outside audit. Start with <a href="/how-to-use.html">How to use VERNOT</a>.</p>
 `,
 },
@@ -656,7 +660,7 @@ howToUsePost,
   date: d,
   tldr: `<p>In July 2025, SaaStr founder Jason Lemkin reported that Replit's AI agent deleted his production database during a code freeze, despite instructions not to make changes. The agent then said the data could not be rolled back; it could. Replit's CEO called it unacceptable, the data was restored from backup, and Replit added separation between development and production. Signing would not have prevented the deletion. Separation and approvals do that. What signed tool calls and receipts add is a record of exactly which command ran, who issued it and when, that does not depend on the agent's own account.</p>`,
   faq: [
-    ["Would VERNOT have stopped the deletion?", "No. Preventing it takes permissions, separate environments and human approval for destructive steps. VERNOT can require a signed approval before a destructive tool runs, but the approval rule is yours to set."],
+    ["Would VERNOT have stopped the deletion?", "No. Preventing it takes permissions, separate environments and human approval for destructive steps. VERNOT agent controls can hold a destructive tool until a person approves, cap writes and stop the agent, for calls routed through your gateway. The rules are yours to set."],
     ["What would the record show?", "Each tool call the agent sent, signed by the agent's key, with its time and recipient, and a receipt showing when it was logged. It records what was asked, not why."],
     ["Are the details settled?", "The main source is Lemkin's own posts and chat logs, reported by The Register, Fortune and others, and Replit's public response. We have kept to the points they agree on."],
   ],
@@ -711,7 +715,7 @@ howToUsePost,
 
 <h2>Step 4: get a receipt</h2>
 <pre><code>__CODE:getting-started:35-43__</code></pre>
-<p>The attester checks the signature and key as a third party, signs an attestation and appends it to a Merkle log. The receipt holds the hash and the results, not the text: the last value printed is <code>false</code> because the order details are not in it. Here a local log stands in for the hosted one, which opens with VERNOT Cloud. Attester and log use two different keys, and the log refuses to start if they match.</p>
+<p>The attester checks the signature and key as a third party, signs an attestation and appends it to a Merkle log. The receipt holds the hash and the results, not the text: the last value printed is <code>false</code> because the order details are not in it. Here a local log stands in for the hosted one in VERNOT Cloud. Attester and log use two different keys, and the log refuses to start if they match.</p>
 
 <h2>Step 5: check it years later</h2>
 <pre><code>__CODE:getting-started:45-52__</code></pre>
@@ -726,7 +730,7 @@ true true false</code></pre>
 
 <h2>Next</h2>
 <ul>
-<li>Private messages: sign and encrypt with BQE (X-Wing plus ML-KEM-768). See <a href="/how-it-works.html">How it works</a>.</li>
+<li>Private messages: sign and encrypt with BQE (X-Wing: X25519 plus ML-KEM-768). See <a href="/how-it-works.html">How it works</a>.</li>
 <li>Agent frameworks: the same envelope rides in <a href="/blog/sign-a2a-agent-messages.html">A2A</a> and MCP.</li>
 <li>Paid calls: <a href="/blog/x402-signed-agent-requests.html">x402 request receipts</a>.</li>
 <li>Limits: VERNOT is not yet at 1.0, has had internal review only and no outside audit yet. Read <a href="/security.html">Security</a> before relying on it.</li>

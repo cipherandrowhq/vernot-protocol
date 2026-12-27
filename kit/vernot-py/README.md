@@ -234,19 +234,59 @@ else (a stamp, see [STAMPING.md](https://github.com/cipherandrowhq/vernot-protoc
 the tool did what its result says, and an agent holding its own key could have chosen not to
 record something.
 
+### Let your agent ask you first
+
+Choose in the [VERNOT Cloud](https://cipherandrow.com) dashboard what each tool may do: do it, ask you, or never. Set an
+amount, a limit for a day or a limit for each customer. A new rule works at once, with no new version of your app. Name
+your agent on [Get started](https://dash.vernot.dev/#setup) and save its key as `VERNOT_KEY`. No gateway is needed.
+
+```python
+from vernot import connect
+vernot = connect()  # reads VERNOT_KEY, from the environment or .env
+
+@vernot.tool(
+    amount="amount", unit="dollars",
+    says=lambda booking, amount: f"Refund {amount} dollars on booking {booking}",  # what you read before you say yes
+    block_if_unsure=True,  # never runs while VERNOT Cloud can't be reached
+)
+def refund_guest(booking: str, amount: float) -> str:
+    ...
+
+@vernot.tool(reads=True)  # goes on when VERNOT Cloud can't be reached
+def find_booking(booking: str) -> dict:
+    ...
+```
+
+Put it directly above the function and below a framework's own decorator. A call that needs you waits, and you get an
+email. After your yes it runs once; the same call asked again is not done twice. A tool that may not run returns a sentence
+that starts with `NOT DONE`, for the model to read. Code that shows "Sent" or "Paid" after a tool has to look for it first.
+
+In a web app, add the address VERNOT Cloud calls after your yes: `connect(wake="/api/vernot")` and, in FastAPI,
+`@app.api_route("/api/vernot", methods=["GET", "POST"])` over `def vernot_wake(): return vernot.wake()`. A script finds the
+yes by itself while it runs, or the next time it does. `vernot.check()` tells you whether it is connected, and does nothing
+real. Don't name a file of your own `vernot.py`: it hides the package.
+
+Without `VERNOT_KEY` no wrapped tool runs, and the program says so. Every option: [Ask me first](https://cipherandrow.com/ask-me-first.html).
+
 ### Stop your agent from the dashboard
 
-Give the trail a `Stamper` and there is nothing else to add. Press Stop on the agent in the VERNOT Cloud dashboard and,
-within about a minute, its next tool call is refused before the tool runs. Press Start and it works again. The refusal is a
+Give the trail a `Stamper` and there is nothing else to add. Press Stop on the agent in the VERNOT Cloud dashboard and
+its next tool call is refused before the tool runs. Press Start and it works again. The refusal is a
 `ToolRefusedError` with `code == "agent_stopped"`, and it is in the signed record:
 `agent_stopped: This agent was stopped in the VERNOT Cloud dashboard. The call did not run.`
 A spending limit raises the same kind of error, so one `except` covers both.
 
-**What waits.** Each tool call waits for its receipt, up to 2 seconds. If VERNOT Cloud can't be reached in that time the tool
-runs, and the next 30 seconds of calls don't wait. Turn it off with `Trail(v, stamper=stamper, stop_check=False)`.
+**What waits.** Before each tool call the trail asks VERNOT Cloud one thing: was this agent stopped? The answer needs no
+receipt, so it normally takes well under half a second. If there is none within 2 seconds the tool runs, and the next 30
+seconds of calls don't wait. Turn it off with `Trail(v, stamper=stamper, stop_check=False)`.
+
+**Block if unsure.** For risky tools, such as payments, that can be the wrong way round. Name them, and they run only once
+VERNOT Cloud said that nobody stopped the agent: `Trail(v, stamper=stamper, block_if_unsure=["pay_invoice"])`, or `True` for every tool.
+The agent's signing key has to be in the dashboard, under Agents. The call waits up to 6 seconds, then `StopUnknownError` is raised (`code == "stop_unknown"`) and the tool does not run. The
+other tools go on as before.
 
 In async code of your own, use `await trail.acall(...)`: a plain `trail.call(...)` inside a running event loop never waits,
-so it notices a stop one call later. So do LangChain's `invoke()` and a plain `def` tool on a Twilio call when your code
+so it can notice a stop one call later. So do LangChain's `invoke()` and a plain `def` tool on a Twilio call when your code
 runs in an event loop: use `ainvoke()` and `async def` there. AutoGen's `vernot_stream`, LiteLLM's logger and the tools Letta runs on its own server
 report what already happened and cannot stop a tool.
 

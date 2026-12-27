@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Live view: xem một thông điệp bị sửa bị từ chối ngay trên bản đồ của chính bạn",
   "seoTitle": "Thông điệp có chữ ký của AI agent được kiểm tra trực tiếp: bản bị sửa và bản gửi lặp bị từ chối",
   "description": "Live view trong dashboard VERNOT Cloud là bản đồ các agent, gateway và biên nhận của bạn. Chạy thử: thông điệp có chữ ký đi qua, bản sao bị sửa và bản gửi lặp bị từ chối.",
@@ -13,7 +13,7 @@
     ],
     [
       "Chạy thử có tốn phí không?",
-      "Mỗi lần thử dùng một biên nhận trong hạn mức hằng tháng của bạn. Trong sandbox, biên nhận miễn phí. Một tài khoản có thể chạy 5 lần thử mỗi giờ."
+      "Mỗi lần thử dùng một biên nhận trong hạn mức hằng tháng của bạn. Biên nhận thử nghiệm miễn phí: 1,000 mỗi tháng, không bao giờ tính vào gói của bạn. Một tài khoản có thể chạy 5 lần thử mỗi giờ."
     ],
     [
       "Tôi có thể kiểm tra thông điệp của agent của mình không?",

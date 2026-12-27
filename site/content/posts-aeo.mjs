@@ -53,7 +53,7 @@ ${pre(PROVE_CODE)}
 <p>A person or service signs a grant to the agent's key with limits: an amount, a recipient, an end time. The grant travels inside each signed message, so the receiver checks it before acting. See <a href="/delegation.html">Delegation</a>.</p>
 
 <h2>When it happened</h2>
-<p>Your own clock is still your word. An RFC 3161 timestamp authority can set a time, and so can a receipt log run by another party. <a href="${SITE.cloud}/">VERNOT Cloud</a> does the second: it checks the signature, adds its own signed time and keeps the receipt at least 7 years. We hold those log keys, and no outside witness cosigns the log yet, so the time rests on us and on the hourly outside timestamps over the log.</p>
+<p>Your own clock is still your word. An RFC 3161 timestamp authority can set a time, and so can a receipt log run by another party. <a href="${SITE.cloud}/">VERNOT Cloud</a> does the second: it checks the signature, adds its own signed time and keeps the receipt at least 7 years. We hold those log keys, so the time rests on us and on the hourly outside timestamps over the log.</p>
 
 <h2>Where proof stops</h2>
 <p>If an agent acts without going through the code that signs, there is no record. A signed record of a payment request shows the request, not that the bank moved the money; for that you need the bank's own signed answer. And a stolen key signs as well as the real one until it is revoked.</p>
@@ -70,7 +70,7 @@ ${pre(PROVE_CODE)}
   faq: [
     ["What is a signed receipt for an AI agent?", "A small record of one action, such as a tool call, signed so that anyone with the public key can check who signed it and that it has not changed."],
     ["Which of these use post-quantum signatures?", "VERNOT signs with ML-DSA-44 by default. asqav's hosted service signs with ML-DSA-65. Agent Receipts, Signet and Pipelock describe Ed25519 signatures."],
-    ["Which of these can stop an action?", "Pipelock is a firewall and blocks traffic. Signet can check a policy before it signs. VERNOT's open gateway can hold or refuse calls routed through it."],
+    ["Which of these can stop an action?", "Pipelock is a firewall and blocks traffic. Signet can check a policy before it signs. VERNOT Cloud agent controls (closed source, in your own gateway) can hold or refuse calls routed through them."],
     ["Can I use more than one?", "Yes. For example, a firewall can block bad calls while signed messages carry proof to the other company. They sign different things and do not read each other's receipts."],
   ],
   body: `

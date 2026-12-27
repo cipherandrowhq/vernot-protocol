@@ -91,12 +91,12 @@ export const STAMP_POSTS = [
   description: "A receipt is a signed statement plus a Merkle proof, so it checks with public keys and files you hold. What to save now, how to check one receipt or a whole folder offline, and what you lose if the service stops.",
   summary: "Receipts are built to outlive the service. Save seven things now and the checks run on your own machine.",
   date: d,
-  tldr: `<p>A receipt is a signed statement plus a Merkle inclusion proof under a signed log checkpoint. Everything needed to check it is public keys and files you hold, so it keeps checking if VERNOT Cloud stops answering, changes hands or you leave. Save the wires you sign, the receipts, a trust file, your signers' key records, a revocation snapshot${ANCH ? " and the anchor records" : ""}. Then the <code>vernot</code> command (Python, in the <code>vernot</code> package from 0.3.0) checks one receipt or a folder fully offline. You lose new stamps and revocations after your last snapshot, nothing else.</p>`,
+  tldr: `<p>A receipt is a signed statement plus a Merkle inclusion proof under a signed log checkpoint. Everything needed to check it is public keys and files you hold, so it keeps checking if VERNOT Cloud stops answering, changes hands or you leave. Save the wires you sign, the receipts, a trust file, your signers' key records, a revocation snapshot${ANCH ? " and the anchor records" : ""}. Then the <code>vernot</code> command (npm, PyPI) checks one receipt or a folder fully offline. You lose new stamps and revocations after your last snapshot, nothing else.</p>`,
   faq: [
     ["Does checking a receipt call VERNOT Cloud?", "No. The check runs offline against the trust file, the receipt and the wire you saved. It never calls VERNOT Cloud or any other service."],
     ["What is the most important thing to save?", "The wire of every message you sign. A receipt holds only a hash, and with blind stamps we never see the message. Without the wire the receipt is valid, but you cannot show what was signed."],
     ["What do I lose if VERNOT Cloud disappears?", "New stamps, new checkpoints and new anchors, and revocations recorded after your last snapshot of the feed. Receipts you hold keep checking."],
-    ["Is the vernot command published yet?", "Yes, in Python: pip install vernot (0.3.0 or later) gives you the vernot command. The TypeScript SDK has no vernot command in the npm package; verifyReceipt in the TypeScript SDK does the same check for one receipt. Version 0.2.1 and earlier do not have the command."],
+    ["Is the vernot command published yet?", "Yes, in both SDKs. Python: pip install vernot (0.3.0 or later). Node: npx -p @vernotprotocol/sdk vernot (0.7.0 or later)."],
     ["Is the Bitcoin part of an anchor checked offline?", "No. The command checks the shape of the OpenTimestamps file and prints the ots verify command to run with the OpenTimestamps client."],
   ],
   body: `
@@ -112,7 +112,7 @@ ${ANCH ? `<tr><td>Anchor records</td><td>Outside time-stamps over the log checkp
 <p>Save wires and receipts as you go, key records when a key is added or rotated${ANCH ? ", and the feed and anchors daily" : ", and the feed daily"}. Keep the copies somewhere we do not control.</p>
 
 <h2>Check one receipt, or a folder</h2>
-<p>The <code>vernot</code> command is in the Python package from 0.3.0 (<code>pip install vernot</code>). In TypeScript, <code>verifyReceipt</code> checks one receipt and its wire.</p>
+<p>The <code>vernot</code> command comes with both SDKs. Python: <code>pip install vernot</code> (0.3.0 or later). Node: <code>npx -p @vernotprotocol/sdk vernot</code> (0.7.0 or later).</p>
 ${pre(VERIFY_ONE)}
 <p>In order, the check covers: the attester key and its status at the receipt time, the attestation signature, that the wire is the one attested (for a blind receipt, the wire is turned into its blind request with the signer's public key and the SHA-256 of <code>mu</code> is compared), the signer's key status, the signer's own signature on the wire, the inclusion proof and the signed checkpoint.${ANCH ? " With <code>--anchors</code> it also checks two or more RFC 3161 tokens under pinned authorities, and a Sigstore Rekor entry when you set one." : ""}</p>
 ${pre(VERIFY_DIR)}
@@ -127,7 +127,6 @@ ${pre(VERIFY_DIR)}
 
 <h2>Limits</h2>
 <ul>
-<li>The <code>vernot</code> command is not in a published package yet. Today it runs from the SDK sources, and <code>verifyReceipt</code> in the open TypeScript SDK checks one receipt and its wire. The Python SDK has the same command in its sources and ships it with its next PyPI release.</li>
 ${ANCH ? "<li>Bitcoin confirmation of an OpenTimestamps file is not checked offline.</li>" : ""}
 <li>A verifier that resolves keys live from the hosted registry fails closed when it cannot reach it. Pin the keys you depend on.</li>
 </ul>

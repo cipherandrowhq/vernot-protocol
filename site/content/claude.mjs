@@ -11,6 +11,10 @@ const pre = (s) => `<pre><code>${esc(s)}</code></pre>`;
 
 // [tool, what it reads, example question]
 const TOOLS = [
+  ["vernot_list_agents", "Your agents: which are active or stopped, their last receipt and this month's calls", "Show my agents."],
+  ["vernot_held_calls", "Calls your gateway held for a person, and where to decide", "What needs my approval?"],
+  ["vernot_why_blocked", "Why a call was held or blocked, in plain words, and who can change it", "Why was that call blocked?"],
+  ["vernot_limits", "Receipts used against your limit, charges so far, and each gateway's guard and firewall", "How close are we to our limit?"],
   ["vernot_verify_message", "Checks a signed message against the VERNOT key registry: valid or not, which key signed it, and whether that key is active", "Is this signed message genuine?"],
   ["vernot_lookup_agent_key", "One agent key's public record: algorithm, agent id, status, validity dates", "Is key id 3f9a... still active?"],
   ["vernot_search_registry", "The public VERNOT registry, by name, website or summary", "Is Northwind Agents in the VERNOT registry?"],
@@ -38,18 +42,19 @@ export const claudePage = {
   schema: ["org", "techarticle"], crumbs: [["VERNOT in Claude"]],
   body: `
 <h1>VERNOT in Claude</h1>
-<p class="lede">Ask Claude whether an agent message is genuine, who signed it, how many receipts you have used this month or who signed in to your account. The VERNOT connector reads VERNOT Cloud for you. It is read only, and you can disconnect it at any time.</p>
+<p class="lede">Ask Claude to show your agents and what needs your approval, whether an agent message is genuine, who signed it, how many receipts you have used this month or who signed in to your account. The connector only reads, and you can disconnect it at any time.</p>
 
 <h2 id="connect-claude">Connect in Claude</h2>
 <ol>
-<li>In Claude, open Settings, then Connectors, and add a custom connector.</li>
-<li>Name it VERNOT and paste the server URL:${pre(URL_MCP)}</li>
-<li>Choose Connect. Claude opens the VERNOT Cloud sign in. Sign in, check the app name and where it returns you, and choose Approve.</li>
+<li>Open <a href="https://claude.ai/directory/vernot-cloud">VERNOT Cloud in the Claude directory</a> and choose Add.</li>
+<li>Claude opens the VERNOT Cloud sign in. Sign in, check the app name and where it returns you, and choose Approve.</li>
 </ol>
+<p>To add it by hand instead, open Settings, then Connectors, add a custom connector and paste this URL:</p>
+${pre(URL_MCP)}
 <p>Owners and admins of a team can approve. A free account works. On Team and Enterprise plans, an organization owner adds the connector first, then each person connects with their own VERNOT account.</p>
 
 <h2 id="claude-code">Connect in Claude Code</h2>
-${pre(`claude mcp add --transport http vernot \\
+${pre(`claude mcp add --scope user --transport http vernot \\
   ${URL_MCP}`)}
 <p>Then run <code>/mcp</code> in Claude Code and choose vernot to sign in.</p>
 
@@ -64,7 +69,7 @@ ${SKILLS.map(([n, d]) => `<tr><td><code>${n}</code></td><td>${d}</td></tr>`).joi
 <p>The plugin's source is in <a href="https://github.com/cipherandrowhq/vernot-protocol/tree/main/kit/vernot-claude-plugin">kit/vernot-claude-plugin</a>. It runs no scripts or hooks of its own.</p>
 
 <h2 id="tools">Tools</h2>
-<p>All ten tools only read. Each is marked read only for Claude.</p>
+<p>All fourteen tools only read. Each is marked read only for Claude.</p>
 <div class="scroll"><table>
 <thead><tr><th>Tool</th><th>Reads</th></tr></thead>
 <tbody>
@@ -77,7 +82,7 @@ ${TOOLS.map(([, , q]) => `<li>${esc(q)}</li>`).join("\n")}
 <p>A message check does not cover freshness or replay, so a valid result never authorizes an action by itself. The agent that receives a message verifies it with the SDK before it acts (<a href="/quickstart.html">Quickstart</a>).</p>
 
 <h2 id="cannot">What it cannot do</h2>
-<p>The connector cannot stamp messages, make or revoke API keys, invite people, or change limits, settings or billing. It never sees your API keys or secret signing keys. Do those in your <a href="https://dash.vernot.dev/account/">dashboard</a>.</p>
+<p>The connector cannot stamp messages, stop or start agents, approve a held call, make or revoke API keys, invite people, or change limits, settings or billing. It never sees your API keys or secret signing keys. Do those in your <a href="https://dash.vernot.dev/account/">dashboard</a>.</p>
 
 <h2 id="data">Data and security</h2>
 <ul>

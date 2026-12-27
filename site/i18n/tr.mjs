@@ -19,7 +19,7 @@ export default {
     email: "Bize e-posta gönderin", legal: "Gizlilik ve şartlar", vuln: "Güvenlik açığı bildirin", status: "Sistem durumu",
     by: "Yazar:", draft: "(taslak)", shortAnswer: "Kısa cevap", questions: "Sorular",
     moreFrom: "Daha fazlası:", blogName: "VERNOT blogu",
-    tagline: "Kuantum güvenli, yapay zekâ ajanları için geliştirildi.", subline: "İmzalı. Doğrulanmış. Kuantum güvenli.", worksWith: "A2A, MCP ve x402 ile çalışır",
+    tagline: "Kuantum güvenli, yapay zekâ ajanları için geliştirildi.", subline: "İmzalı. Doğrulanmış. Kuantum güvenli.", worksWith: "A2A, MCP ve x402 (taslak) ile çalışır",
     closing: "VERNOT yapay zekâ odaklı bir protokoldür: ajan mesaj alanları, imzalı MCP araç çağrıları, A2A mesajları ve x402 istekleri, yanıt kontrolleri ve makbuzlar; hepsinde ML-DSA-44 imzaları kullanılır.",
     onThisPage: "Bu sayfada", readIn: "Şu dilde okuyun:",
     indexTitle: "VERNOT blogu: yapay zekâ ajanları için kuantum sonrası güvenlik",

@@ -27,6 +27,7 @@ import { stampIdempotencyKey } from "./receipts/idempotency";
 import { cleanReference, REFERENCE_RULE } from "./receipts/referenceRule";
 import type { AnyEnvelope } from "./sdk";
 import { cleanApiKey } from "./apiKey";
+import type { StopAnswer } from "./stopState";
 
 export interface QueuedStamp {
   /** Local id: hex SHA-256 of the bytes sent (the wire, or its blind request). */
@@ -176,6 +177,15 @@ type Sent =
 const retryReason = (status: number, body: Record<string, unknown> | null) => `http ${status}${status === 429 && typeof body?.message === "string" && body.message ? `: ${body.message}` : ""}`;
 /** Answers worth sending again: a request that timed out (408) or came too early (425), a rate limit, a server error. */
 const retried = (status: number) => status === 408 || status === 425 || status === 429 || status >= 500;
+/** Set by the npm build (npm/build.mjs). */
+declare const __VERNOT_VERSION__: string | undefined;
+/** Names this package and its version, so the dashboard can say whether Stop holds the agent's next action. Not in a browser: there the header is not ours to set. */
+function sdkHeaders(holds: boolean | undefined): Record<string, string> {
+  const g = globalThis as { process?: { versions?: { node?: string } }; navigator?: { userAgent?: string } };
+  const server = Boolean(g.process?.versions?.node) || g.navigator?.userAgent === "Cloudflare-Workers";
+  return server && typeof __VERNOT_VERSION__ === "string" ? { "User-Agent": `vernot-js/${__VERNOT_VERSION__}${holds === undefined ? "" : holds ? " stop" : " records"}` } : {};
+}
+
 /** One answer from the API; body is null when it was not JSON. */
 type Answer = { status: number; ok: boolean; body: Record<string, unknown> | null };
 
@@ -184,6 +194,10 @@ export class Stamper {
   private readonly store: StampQueueStore;
   private readonly now: () => number;
   private readonly random: () => number;
+  /** Whether the tool calls recorded so far wait for Cloud's word on Stop. Undefined until the first; one that does not wait settles it. */
+  private holds: boolean | undefined;
+  /** A Trail says so before it signs each call, so the dashboard never shows "Stop works" for calls that are only recorded. */
+  noteCall(held: boolean): void { this.holds = held && this.holds !== false; }
   private flushing: Promise<number> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wake: ReturnType<typeof setTimeout> | null = null;
@@ -234,6 +248,31 @@ export class Stamper {
     if (out.status === "queue_full") this.drop(id, "queue_full");
     else this.kick(wait);
     return out;
+  }
+
+  /** Signing keys Cloud has no answer for, until when agentStopped() does not ask for them, and what it says meanwhile. */
+  private noStopAnswer = new Map<string, { until: number; says: "unknown" | null }>();
+  /**
+   * Whether someone stopped the agent with this signing key in the VERNOT Cloud dashboard. No receipt is made, so the answer
+   * comes at once. Null: no answer. "unknown": this Cloud, or a proxy before it, does not know the question.
+   * `sure`: always asks, and once more after a passing error.
+   */
+  async agentStopped(keyId: string, sure = false): Promise<StopAnswer> {
+    const none = this.noStopAnswer.get(keyId);
+    if (none && !sure && this.now() < none.until) return none.says;
+    const init = { method: "POST", headers: { "Content-Type": "application/json", "X-API-Key": this.cfg.apiKey }, body: JSON.stringify({ key: keyId }) };
+    for (let last = !sure; ; last = true) {
+      // Never the second address: its accounts can be minutes old, and a slow answer here says nothing about receipts.
+      const r = await this.fetchApi("/api/vernot/agent/stopped", init, 6_000, [this.primary]).catch(() => null);
+      if (r?.ok && typeof r.body?.stopped === "boolean") { this.noStopAnswer.delete(keyId); return r.body.stopped; }
+      if (r && r.status >= 400 && r.status < 500 && r.status !== 429) {
+        const says = (r.status === 404 || r.status === 405) && r.body?.error !== "key_unknown" ? "unknown" : null;
+        this.noStopAnswer.set(keyId, { until: this.now() + 60_000, says });
+        return says;
+      }
+      if (last) return null;
+      await new Promise((f) => setTimeout(f, 500));
+    }
   }
 
   /** True when stamp() only queues and returns `pending` at once. */
@@ -547,8 +586,10 @@ export class Stamper {
   private stickyUntil = 0;
 
   /** The address to try first: the fallback while a recent answer from it is still fresh, else the primary. */
+  private get primary(): string { return this.cfg.apiUrl.replace(/\/+$/, ""); }
+
   private bases(): string[] {
-    const a = this.cfg.apiUrl.replace(/\/+$/, ""), b = this.cfg.fallbackUrl?.replace(/\/+$/, "");
+    const a = this.primary, b = this.cfg.fallbackUrl?.replace(/\/+$/, "");
     if (!b) return [a];
     return this.now() < this.stickyUntil ? [b, a] : [a, b];
   }
@@ -559,16 +600,15 @@ export class Stamper {
    * failure is what the caller sees. Throws an Error named TimeoutError when the request timed out.
    * The answer is read here too, so a connection lost or stalled halfway through it counts as no answer.
    */
-  private async fetchApi(path: string, init: RequestInit, timeoutMs: number): Promise<Answer> {
+  private async fetchApi(path: string, init: RequestInit, timeoutMs: number, bases = this.bases()): Promise<Answer> {
     const f = this.cfg.fetch ?? fetch;
-    const bases = this.bases();
-    const primary = this.cfg.apiUrl.replace(/\/+$/, ""), fallback = this.cfg.fallbackUrl?.replace(/\/+$/, "");
+    const primary = this.primary, fallback = this.cfg.fallbackUrl?.replace(/\/+$/, "");
     let firstFail: { res?: Answer; err?: Error } | null = null;
     for (const [i, base] of bases.entries()) {
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), timeoutMs);
       try {
-        const r = await f(`${base}${path}`, { ...init, signal: ctl.signal });
+        const r = await f(`${base}${path}`, { ...init, headers: { ...sdkHeaders(this.holds), ...init.headers as Record<string, string> }, signal: ctl.signal });
         const body = (await r.json().catch((e: unknown) => { if (e instanceof SyntaxError) return null; throw e; })) as Answer["body"];
         const res: Answer = { status: r.status, ok: r.ok, body };
         const down = res.status === 502 || res.status === 503 || res.status === 504;

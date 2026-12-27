@@ -3,10 +3,10 @@
 ```
 Document:      draft-cipherandrow-vernot-02 (replaces -01)
 Version:       0.1, published 2026-12-08
-Status:        Published for review, not yet submitted to the IETF
+Status:        -01 posted to the IETF on 13 December 2026; this revision is not posted yet
 Intended:      Informational, individual Internet-Draft
-Date:          2026-12-13
-Expires:       2027-06-16
+Date:          set on the day of posting (docs/spec/ietf/build.py)
+Expires:       six months after posting
 Editor:        J. Nowlan, Cipher & Row, founder@cipherandrow.com
 Implementation: src/vernot/ (TypeScript) and kit/vernot-py/ (Python), Section 17
 Replaces:      draft-cipherandrow-vernot-01
@@ -32,8 +32,7 @@ in drafts -01 and -02 (see "Changes from draft -01" and "Changes from draft -00"
 named above. Section 17 lists where the implementations and this text still
 differ. Nothing in this document is final until version 1.0.
 
-The blocks below are the text this document will carry when it is submitted as
-an Internet-Draft.
+The blocks below are the text this document carries as an Internet-Draft.
 
 > This Internet-Draft is submitted in full conformance with the provisions of
 > BCP 78 and BCP 79.
@@ -90,18 +89,34 @@ Paul Wouters on the DISPATCH list.
   attestation that the log and a verifier check against the key `mu` was
   computed from. A verifier reports inclusion of the attestation separately
   from verification of the original message signature.
-- New Section 10.4.3: how a receipt maps to a SCITT Signed Statement and
-  Receipt. It is a sketch for discussion; nothing implements it.
+- New Section 10.4.3: how a receipt maps to a SCITT Signed Statement [RFC9943]
+  and a COSE Receipt [RFC9942]. It is a sketch for discussion; nothing
+  implements it.
 - Witness cosignatures (Section 10.5.1): what a witness the log relies on must
   do with two conflicting checkpoints, including across a restart, a restart
   test, and what a verifier that requires a witness does when a checkpoint
-  arrives without it.
+  arrives without it. Seven witnesses run by others have cosigned the reference
+  log since 26 December 2026; Section 10.5.1 states what that does not show.
 - Timestamp anchors (Section 15.14): the two-hour detection claim is now
   conditional on a monitor being able to retrieve both checkpoints, and says
   that a checkpoint served to one client and never anchored is not detected by
   this draft unless the client hands it to a monitor, which the reference
   implementation now supports.
-- New Section 1.1: how this document relates to TLS, OAuth, COSE and SCITT.
+- New Section 1.1: how this document relates to TLS, HTTP Message Signatures,
+  OAuth, HPKE, COSE, SCITT and two other drafts on agent receipts, and why it
+  keeps its own framing for now. A COSE form is not defined here. New Section
+  1.2: which sections are the core and what each kind of reviewer can skip.
+- IANA (Section 20): no new registries are requested, since a document on this
+  stream cannot create them. The media types move to the vendor tree as
+  `application/vnd.vernot+json` and `application/vnd.vernot`. The well-known URI
+  and the two HTTP fields this document already used are now requested.
+- Pre-hash signing (Sections 8.4, 9.7): the speed figures in -01 were wrong and
+  are replaced by measured ones. Computing `mu` outside the signing module is
+  recommended instead for most signers.
+- Security text: why not HPKE (Section 15.2), why a BQE message cannot be signed
+  again by someone else (Section 15.5), component keys of a composite key (Section
+  8.5), what a batch proof reveals (Section 8.6), what the formal models leave out
+  (Section 15.13) and what an observer learns (Section 16).
 - Signature with SLH-DSA-SHAKE-128f [FIPS205] as an optional NQ version 7
   (Section 8.9).
 - Attestations can carry a fingerprint of the stamp rules that were applied,
@@ -121,6 +136,16 @@ Paul Wouters on the DISPATCH list.
   before 1.0: the suite `0x03` key schedule, signed messages that each break one
   rule, the JSON envelope, `signature_required`, `bad_digest`, `unavailable` and
   `wrong_signer`. No rule changed.
+- Corrections to the text, with no change to any format: what the digest and the
+  signatures each cover (Section 6.2, which read as if a signature left out
+  confidence and metadata); the algorithm of each signed format (Section 12.1);
+  the five SJ1 algorithms and their sizes (Section 6.6); `NB` and `NS` as
+  attestation formats (Section 10.4); the log's origin line (Section 10.4);
+  signatures above category 2 (Section 15.1); SLH-DSA in the rule against
+  classic-only signatures (Section 15.8); the full list of signature contexts
+  (Section 20.1); the names in Section 20.5; NQ version 7 in the envelope, key
+  record and verification steps (Sections 6.3, 12.2, 13); the replay inputs of
+  every signed format (Section 11.1); and every place that signs JSON (Section 6.2).
 
 Changes from draft -00:
 
@@ -191,7 +216,7 @@ Changes from working draft 2:
 - Hybrid signatures: NQ version 4, SJ1 with a composite key and BQE suite
   `0x05` (Sections 8.5, 6.6, 9.8). Signed A2A streaming replies (Section 6.5).
 - A2A messages and artifacts (new Section 6.5): bound fields, the placeholder
-  part for BQE, and the `urn:vernot:ext:sign:v1` extension.
+  part for BQE, and the `https://vernot.dev/ext/sign/v1` extension.
 - Revocation distribution defined (Section 12.4): signed record, feed entry
   and checkpoint. Carried BQE keys must equal the resolved key (Section 15.4);
   Ed25519 keys elsewhere must not be small order.
@@ -223,7 +248,7 @@ considerations (Section 20); security considerations extended.
 5. Registries (type, ID prefix, key and value codebooks, version bytes)
 6. VERNOT-J: text encoding, canonical form, digests, the JSON envelope, MCP tool calls and resource reads, A2A and signed VERNOT-J (SJ1)
 7. VERNOT-N: binary encoding
-8. VERNOT-NQ: signed binary encoding, including the hybrid version 4 and the optional ML-DSA-65/87 versions 5 and 6
+8. VERNOT-NQ: signed binary encoding, including the hybrid version 4, the optional ML-DSA-65/87 versions 5 and 6 and the SLH-DSA version 7
 9. VERNOT-BQE: signed and encrypted encoding
 10. Validation before signing
 11. Freshness and replay protection
@@ -264,24 +289,73 @@ VERNOT does not replace transport security, agent-to-agent session protocols
 carried inside them: a VERNOT-NQ or VERNOT-BQE message can travel as an opaque
 part of an A2A message or an MCP tool call or result.
 
-### 1.1. Relation to TLS, OAuth, COSE and SCITT (informative)
+### 1.1. Relation to TLS, OAuth, HPKE, COSE and SCITT (informative)
 
 - **TLS** protects a message between two endpoints. Once the message is stored,
   forwarded or given to another agent, that protection is gone. A signature here
   stays with the message, so somebody who never saw the connection can check it
   later. Parts this document does not sign still need TLS.
+- **HTTP Message Signatures** [RFC9421] sign parts of one HTTP message. They fit
+  a request that is checked when it arrives. An agent message may move over
+  MCP, A2A, a queue or a file, and be checked later by somebody who never had
+  the HTTP message, so the signature here covers the message itself.
 - **OAuth tokens** say whether a caller may act. A signed message says what was
   said and by which key. They are used together: the token authorizes the
   request, and the signed message is the record of it. Delegation grants
   (Section 12.8) narrow what an agent key may do. They do not replace an
   authorization server.
-- **COSE and JOSE** sign a payload. This document also fixes the data model, the
-  signature context of each format, the recipient, the replay rules and the
-  receipt log, so that two implementations agree on what a valid message is.
-  The binary form could be carried as a COSE_Sign1 with ML-DSA [JOSE-MLDSA].
-  Whether it should be is an open question on which review is asked for.
-- **SCITT** defines transparency for signed statements. Section 10.4.3 sketches
+- **HPKE** [RFC9180] encrypts to a public key, and work is under way to add
+  post-quantum KEMs to it [HPKE-PQ], among them one that is identical to X-Wing.
+  VERNOT-BQE uses the same KEM with its own key schedule. Section 15.2 says what
+  differs and why.
+- **COSE and JOSE** are toolkits. They define how to sign or encrypt a payload
+  and leave the algorithm, the payload, the recipient, the replay rule and the
+  key lookup to each profile. Two parties that have never spoken need those
+  choices made in advance, and this document makes them: one data model, one
+  default algorithm, a signed recipient, a signing context per format, replay
+  rules and error codes, with test vectors. A COSE profile [RFC9052] could make
+  the same choices, with ML-DSA from [JOSE-MLDSA].
+
+  This document keeps its own framing for now. One message has a JSON form and
+  a binary form with a fixed mapping between them (Sections 6 and 7), which a
+  COSE profile would also have to define, and signed records in this framing
+  already exist. As in COSE and JOSE, a signature covers only the form that was
+  signed: converting a message to another form needs a new signature. The cost
+  of this choice is real: COSE has had far more outside review than this
+  framing has.
+
+  A COSE form is not defined here. [JOSE-MLDSA] requires an empty ML-DSA context,
+  so such a form would separate formats through the COSE `Sig_structure` and
+  protected header instead of the contexts used here. It could be added later
+  under a new format name without changing any format in Section 18.4. Whether
+  one is needed is open, and review is welcome.
+- **SCITT** [RFC9943] defines transparency for signed statements. Section 10.4.3 sketches
   how a receipt maps to it.
+- **Other drafts on agent receipts.** [NOA-RECEIPT] profiles SCITT for records of
+  what an agent did, and [ACTA-RECEIPT] defines signed records of access
+  decisions, signed with Ed25519. Both record an action or a decision. This
+  document signs the message that asks for it or answers it, for a named
+  recipient, and a receipt here covers that message. They could be used
+  together: such a record can name a VERNOT message by the SHA-256 of its wire.
+
+### 1.2. How to read this document (informative)
+
+Most of this document is optional. The core is the set of formats labelled
+Stable in Section 18.4: the message (Section 4), VERNOT-J and VERNOT-N (Sections
+6 and 7), one signed form (NQ version 2, Section 8.3), one encrypted form (BQE
+suite `0x03`, Section 9.5), replay protection (Section 11), keys (Section 12)
+and the verification steps (Section 13). An implementation of the core needs
+none of the formats labelled Experimental.
+
+| Reader | Sections |
+| --- | --- |
+| Implementer of the core | 4 to 7, 8.1 to 8.3, 9.1 to 9.6, 11, 12.1 to 12.7, 13, 14, 19 |
+| Cryptographic reviewer | 8, 9, 12.2, 15.1 to 15.8, 15.13 |
+| Transparency log reviewer | 10.4, 10.5, 12.4, 15.14, 16 |
+| Agent protocol reviewer | 6.3 to 6.5, 12.5, 12.8, 12.10 |
+
+The commerce, contracting and documents codes of Section 5 are optional
+codebooks. A general purpose agent can ignore them.
 
 ## 2. Conventions and terminology
 
@@ -322,7 +396,7 @@ inclusive of `X`, counting from 0. `len(X)` is the length of `X` in bytes.
 | NQ version 4 | `0x13` | Composite ML-DSA-44 + Ed25519, to one recipient | none | Optional, hybrid (Section 8.5) |
 | NQ versions 5, 6 | `0x16`, `0x17` | ML-DSA-65, ML-DSA-87, to one recipient | none | Optional, higher security levels (Section 8.8) |
 | NQ version 7 | `0x18` | SLH-DSA-SHAKE-128f, to one recipient | none | Optional, hash-based backup (Section 8.9) |
-| Signed VERNOT-J (`SJ1`) | `{` (JSON) | ML-DSA-44 or composite, to one recipient | none | Signed messages people and models read (Section 6.6) |
+| Signed VERNOT-J (`SJ1`) | `{` (JSON) | The algorithm of the signer's key, to one recipient | none | Signed messages people and models read (Section 6.6) |
 | BQE suite `0x04` | `0x08` | HashML-DSA-44, to one recipient | X-Wing, AES-256-GCM, padded | Optional, large messages (Section 9.7) |
 | BQE suite `0x05` | `0x08` | Composite ML-DSA-44 + Ed25519, to one recipient | X-Wing, AES-256-GCM, padded | Optional, hybrid (Section 9.8) |
 | Batch (`NB`) | `0x14` | ML-DSA-44 or composite, one per batch | none | Optional, logs at high volume (Section 8.6) |
@@ -333,7 +407,7 @@ inclusive of `X`, counting from 0. `len(X)` is the length of `X` in bytes.
 
 VERNOT-J and VERNOT-N carry an unkeyed SHA-256 digest, which detects accidental
 change only. Every signed encoding except BQE suite `0x01` has replay protection:
-NQ and SJ1 through Section 11, BQE through a signed nonce and `sent_at`.
+Section 11.1 lists the signed identifier and time each one uses.
 
 Default. A sender signs with VERNOT-NQ version 2 (or version 4 with a
 composite key) unless the recipient asks for readable JSON, when it uses SJ1.
@@ -348,14 +422,16 @@ signatures hold while either ML-DSA-44 or Ed25519 is unbroken.
 A message is created in VERNOT-J, validated (Section 10), then encoded.
 
 Encodings are not all lossless. A message that is encoded and decoded again
-equals the original except for these transforms, which senders MUST apply
-before computing any digest or signature if they need a byte-exact round trip:
+equals the original except for the differences below. A sender that needs an
+exact round trip makes them itself before it signs:
 
 - `attachments` are carried only by VERNOT-J.
 - `confidence` is rounded to 4 decimal places (Section 7.1).
 - VERNOT-NQ and VERNOT-BQE carry no digest, so the decoder returns `signature`
   as the empty string (Section 4).
-- Metadata arrays are not carried by conforming encoders (Section 7.4).
+
+Metadata arrays are not among them: an encoder refuses a message that has one
+(Section 7.4), so nothing is dropped silently.
 
 Verification never re-encodes a message: a verifier checks the received bytes.
 
@@ -368,7 +444,7 @@ A VERNOT message is an object with these fields:
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| `id` | string | Yes | Non-empty, at most 65,535 bytes as UTF-8. Unique per signer for the life of the signer's key (Section 11). Recommended form: `<prefix>_<32 lowercase hex digits>` (128 random bits), for example `resp_3f9a0c12be44d1e07a5b9c2f6e813d40`. Signers SHOULD draw at least 96 random bits per ID or use a counter. The 7-byte compact form of Section 7.2 (`<prefix>_<12 hex digits>`) carries only 48 bits and is for low-volume use; receivers MUST still accept it. A message that will be stamped blind MUST use an ID with at least 96 CSPRNG bits (Section 10.4.1). |
+| `id` | string | Yes | Non-empty, at most 65,535 bytes as UTF-8. Unique per signer for the life of the signer's key (Section 11). Recommended form: `<prefix>_<32 lowercase hex digits>` (128 random bits), for example `resp_3f9a0c12be44d1e07a5b9c2f6e813d40`. Signers SHOULD draw at least 96 random bits per ID or use a counter that never repeats for that key. The 7-byte compact form of Section 7.2 (`<prefix>_<12 hex digits>`) carries only 48 bits and is for low-volume use: after one million random IDs under one key the chance that two are equal is about 1 in 560, and a repeat inside the replay window is refused as `replay`. Receivers MUST still accept it. A message that will be stamped blind MUST use an ID with at least 96 CSPRNG bits (Section 10.4.1). |
 | `type` | string | Yes | A name from the type registry (Section 5.1). |
 | `content` | string | Yes | Non-empty after removing leading and trailing white space: the Unicode White_Space characters U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000. U+FEFF and U+200B are not white space. At most 65,535 bytes as UTF-8. |
 | `confidence` | number or null | Yes | `null`, or a finite number from 0.0 to 1.0 inclusive. Carried to 4 decimal places (Section 7.1). |
@@ -441,8 +517,8 @@ classified.
 **Documents codebook:** `0x20` `document_extraction`, `0x21`
 `document_verification`.
 
-Registry policy: `0x01`-`0x7F` are assigned by a later version of this
-document or a registered codebook. `0x80`–`0xEF` are reserved. `0xF0`–`0xFE`
+Assignment policy: `0x01`-`0x7F` are assigned by a later version of this
+document (Section 20.1). `0x80`–`0xEF` are reserved. `0xF0`–`0xFE`
 are for private use between parties that agree on their meaning and MUST NOT
 be assumed to interoperate. `0x00` and `0xFF` are never assigned. Names match
 `[a-z][a-z0-9_]{0,31}`.
@@ -619,17 +695,26 @@ Checking the digest is a verifier setting (`check_digest`; the reference
 verifier leaves it off). It applies only to VERNOT-J and VERNOT-N. A verifier
 that relies on either for integrity MUST turn it on.
 
-Both versions cover `id`, `type`, `content` and `timestamp` only. VERNOT-NQ and
-VERNOT-BQE carry no digest; their signature covers every field. They do
-**not** cover `confidence`, `metadata` or `attachments`, and anyone can
-recompute them. A digest is a checksum, not proof of origin: use VERNOT-NQ or
-VERNOT-BQE for that.
+Both digest versions cover `id`, `type`, `content` and `timestamp` only. A
+digest does **not** cover `confidence`, `metadata` or `attachments`, and anyone
+can recompute it. A digest is a checksum, not proof of origin.
+
+A signature covers more. The signed forms, VERNOT-NQ, VERNOT-BQE and SJ1
+(Section 6.6), carry no digest. Their signature covers every message field they
+carry: `id`, `type`, `content`, `confidence`, `metadata` and `timestamp`. None
+of them carries `attachments`, so no signature covers that member. A file is
+authenticated through its SHA-256 in the signed `metadata` (Section 15.12). In
+the binary forms the signed `confidence` is the value rounded to 4
+decimal places (Section 7.1).
 
 Hashes of signed messages are never taken over re-serialised JSON. A message
 hash (in an attestation, a registry entry or a log) is `SHA256` of the exact
-wire bytes as received (Section 6.3). The only JSON that is hashed or signed
-is in JCS form: an SJ1 envelope without `sig` (Section 6.6), a registration
-claim (Section 12.2) and an attestation statement (Section 10.4).
+wire bytes as received (Section 6.3). Wherever this document hashes or signs
+JSON, the input is the JCS form of the exact members it names. That is the case
+for an SJ1 envelope without `sig` (Section 6.6), attestations, batch statements,
+log leaves and anchors (Sections 10.4 and 10.5), registration claims, registry
+records and feed entries (Sections 12.2 and 12.4), and grants, revocations, use
+reports and approvals (Sections 12.8 and 12.10).
 
 ### 6.3 Carrying signed messages in JSON
 
@@ -645,8 +730,10 @@ message travels inside JSON as this envelope:
 }
 ```
 
-`format` is `"NQ6"` (version byte `0x17`), `"NQ5"` (`0x16`), `"NQ4"` (`0x13`), `"NQ3"` (`0x12`), `"NQ2"` (`0x11`), `"NQ"` (`0x0F`) or `"BQE"`
-(`0x08`), and MUST match the first byte of `wire` (`invalid_message`). An
+`format` is `"NQ7"` (version byte `0x18`), `"NQ6"` (`0x17`), `"NQ5"` (`0x16`), `"NQ4"` (`0x13`), `"NQ3"` (`0x12`), `"NQ2"` (`0x11`), `"NQ"` (`0x0F`) or `"BQE"`
+(`0x08`), and MUST match the first byte of `wire` (`invalid_message`). Batch and
+stream wires (Sections 8.6, 8.7) have no `format` value and do not travel in
+this envelope. An
 envelope whose `format` is `"SJ1"` carries no `wire`: it is signed VERNOT-J
 (Section 6.6). `wire` uses base64url without padding
 [RFC4648]. A receiver MUST reject `+`, `/`, `=` or any other character outside
@@ -798,16 +885,16 @@ MCP methods (prompts, sampling, notifications) and JSON-RPC errors are not
 signed in this draft.
 
 Names. The `_meta` member `vernot/envelope`, the resource `vernot://keys/public`
-and the A2A extensions `urn:vernot:ext:keys:v1` (keys on an Agent Card) and
-`urn:vernot:ext:sign:v1` (signed messages) are protocol names, not vendor
-names. This document cannot reserve names in the MCP or A2A namespaces; it
-uses these names and will propose them to those projects (Section 18.2). The
-URI forms are placeholders until the VERNOT domain is fixed (Section 20.3).
+and the A2A extensions `https://vernot.dev/ext/keys/v1` (keys on an Agent Card)
+and `https://vernot.dev/ext/sign/v1` (signed messages) are protocol names, not
+vendor names. This document cannot reserve names in the MCP or A2A namespaces; it
+uses these names and will propose them to those projects (Section 18.2). Older
+forms of the two extension names are listed in Section 20.5.
 
 ### 6.5 A2A messages and artifacts
 
 A signed A2A [A2A] 1.0 Message carries the envelope of Section 6.3 in its
-`metadata` under `vernot/envelope` and lists `urn:vernot:ext:sign:v1` in its
+`metadata` under `vernot/envelope` and lists `https://vernot.dev/ext/sign/v1` in its
 `extensions`. The signed message is:
 
 | Field | Value |
@@ -907,7 +994,7 @@ the Task on.
 
 Extension data key. A2A 1.0 suggests keying extension data by the extension
 URI. This draft keeps `vernot/envelope` for both MCP and A2A so one reader
-handles both; a later draft may also accept `urn:vernot:ext:sign:v1` as the key.
+handles both; a later draft may also accept `https://vernot.dev/ext/sign/v1` as the key.
 
 ### 6.6 Signed VERNOT-J (SJ1)
 
@@ -959,11 +1046,11 @@ To verify, a receiver:
 
 1. Parses the text as I-JSON (Section 4), refusing duplicate member names
    (`invalid_message`), and acts only on the value it parsed.
-2. Checks `vernot` is 1, `format` is `"SJ1"`, `alg` is one of the four names,
+2. Checks `vernot` is 1, `format` is `"SJ1"`, `alg` is one of the five names above,
    `key_id` and `to` are 64 lowercase hex characters, `message` has exactly the
    six members, and `sig` is base64url of the size for `alg`: 2,420 bytes
-   (ML-DSA-44), 2,484 bytes (composite), 3,309 bytes (ML-DSA-65) or 4,627
-   bytes (ML-DSA-87) (`invalid_message`).
+   (ML-DSA-44), 2,484 bytes (composite), 3,309 bytes (ML-DSA-65), 4,627 bytes
+   (ML-DSA-87) or 17,088 bytes (SLH-DSA-SHAKE-128f) (`invalid_message`).
 3. Resolves `key_id` (`key_unknown`) and checks the record's `algorithm`
    equals `alg` and `SHA256(public_key) == key_id` (`key_mismatch`). A record
    whose `formats` is present and does not list `SJ1` gives
@@ -1190,11 +1277,22 @@ policy accepts messages for any recipient (off by default). Otherwise
 ### 8.4 Version 3: pre-hashed signature (optional)
 
 Signing cost in pure ML-DSA grows with message size, because the whole message
-is hashed with SHAKE256 [FIPS202] inside the signature. In JavaScript that is about 9 ms
-per 60 KB. Version 3 hashes the message with SHA-256 first, which most
-platforms run natively, and signs the hash with HashML-DSA-44 [FIPS204]
+is hashed with SHAKE256 [FIPS202] inside the signature. Version 3 hashes the
+message with SHA-256 first and signs the hash with HashML-DSA-44 [FIPS204]
 (Section 5.4, pre-hash function SHA-256, OID 2.16.840.1.101.3.4.2.1). It is an
-option for large messages. Version 2 stays the default.
+option for a signer that can only take a short input, or whose SHA-256 runs in
+hardware while its SHAKE256 does not. Version 2 stays the default.
+
+It is not faster everywhere. In the reference code, which does both hashes in
+JavaScript, one server core signs 1 MB in about 29 ms with version 2 and 97 ms
+with version 3.
+
+Most signers do not need it. FIPS 204 lets the message representative `mu`
+be computed outside the module that holds the key, and the result is an
+ordinary version 2 signature that every version 2 verifier accepts. That also
+keeps a large message out of the signing module. A signer that can use an
+external `mu` SHOULD use version 2. [JOSE-MLDSA] leaves out HashML-DSA for
+reasons that apply here too: it needs a second verification routine.
 
 ```
 P       = VERNOT-N encoding of the message without its last 32 bytes,
@@ -1224,7 +1322,7 @@ signer MAY use one ML-DSA-44 key for both modes, but its own record MUST list
 MUST reject a version 3 or suite `0x04` message whose signer record does not
 list that format, with `format_not_allowed`. So a key whose owner never opted in
 cannot be held to a pre-hash signature. Senders SHOULD use version 3 only when
-`P` is over 16 KB.
+`P` is over 16 KB and measurement on their own platform shows a gain.
 
 ### 8.5 Version 4: hybrid signature (optional)
 
@@ -1272,6 +1370,12 @@ pure key. A version 4 wire relabelled as version 2 also reads its `key_id` from
 the wrong offset. The version byte and the context are signed. A version 4 signature
 with its Ed25519 half removed is the wrong length and is refused. A verifier
 MUST NOT accept the ML-DSA-44 component alone.
+
+Component keys. Both component keys MUST be generated for the composite key and
+used nowhere else, as [RFC10073] Section 9.3 requires. A verifier cannot see
+reuse from a composite key alone. A registry that holds single keys as well can
+compare the two halves of a new composite key with them, and SHOULD refuse a
+match.
 
 ### 8.6 Batch signing (optional)
 
@@ -1337,9 +1441,12 @@ batch for the same reason we do: post-quantum signatures are large. VERNOT
 keeps RFC 9162 hashing byte for byte so existing proof code can be reused, and
 adds only the signed header `BH`.
 
-Privacy. A proof reveals the leaf hashes of other messages in the batch. Each
-leaf covers a random `id`, so the hashes do not reveal content, but they
-reveal the batch size and that the messages share a signer.
+Privacy. A proof reveals the hash of a neighbouring leaf, the batch size and
+that the messages share a signer. Whoever holds a leaf hash can test a guess of
+that whole message, its `id` and `timestamp` included. An `id` with 96 or more
+random bits makes such a guess useless; a counter or a compact ID (Section 7.2)
+does not. A signer whose batch mixes recipients SHOULD therefore give every
+message an `id` with at least 96 CSPRNG bits.
 
 ### 8.7 Stream signing (optional)
 
@@ -1407,14 +1514,13 @@ for the control messages and a stream for the telemetry. A receipt log attests
 each covered frame as its own leaf.
 
 Prior art. Hash chaining with periodic signatures is the signature
-amortization of Gennaro and Rohatgi ("How to sign digital streams", 1997).
+amortization of Gennaro and Rohatgi [GR97].
 TESLA [RFC4082] instead authenticates each packet with a MAC whose key is
 disclosed later; it needs loosely synchronised clocks and has the same kind
 of delay. C2PA live video signs each segment, either with its own signature
 or with a session key certified once, and checks a sequence number for
 continuity. VERNOT uses the chain and checkpoints because they need no clock
-agreement beyond Section 11 and no second key type, and a short-lived session
-key would not be post-quantum. Like C2PA it numbers frames and treats a gap as
+agreement beyond Section 11 and no second key to certify and revoke. Like C2PA it numbers frames and treats a gap as
 an error.
 
 Security. The chain alone authenticates nothing: anyone who sees `c_{j-1}`
@@ -1758,8 +1864,7 @@ key (`key_mismatch`).
 ### 9.7 Suite 0x04: pre-hashed signature (optional)
 
 Suite `0x04` is suite `0x03` with these changes only, for the same reason as
-NQ version 3 (Section 8.4); BQE messages can reach 1 MiB, where pure ML-DSA in
-JavaScript spends about 150 ms hashing.
+NQ version 3 and with the same limits (Section 8.4).
 
 - `wire[4] = 0x04`.
 - `info = UTF8("vernot-bqe-v4") || 0x04 || sender key_id || recipient key_id || message nonce`.
@@ -1849,7 +1954,8 @@ attestation = {
   "v": 1,
   "attester_key_id": hex(SHA256(attester ML-DSA-44 public key)),
   "message_sha256": hex(SHA256(wire)),
-  "message_format": "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" | "BQE",
+  "message_format": "NQ" | "NQ2" | "NQ3" | "NQ4" | "NQ5" | "NQ6" |
+                    "BQE" | "NB" | "NS",
   "signer_key_id": hex(key_id),
   "recipient_key_id": hex(...) or null,
   "rule_set": "<name>@<version>",
@@ -1976,7 +2082,8 @@ opts out, and then reports that the signer key was not checked. The signer
 key's `algorithm` MUST fit `message_format` as in Section 13 step 4.2: NQ4
 and BQE suite `0x05` need `MLDSA44-Ed25519`, NQ5 `ML-DSA-65`, NQ6
 `ML-DSA-87`, and the other formats `ML-DSA-44` (`signer_key_unknown`
-otherwise). The attester and log keys stay ML-DSA-44.
+otherwise). So a batch or stream signed with a composite key, and NQ version 7,
+cannot be attested in this draft. The attester and log keys stay ML-DSA-44.
 
 Base rule set. `vernot-core@1` has two checks: `signature` (the wire verifies,
 Section 13, without decryption) and `key_status` (the signer key is active at
@@ -1995,8 +2102,8 @@ layout [C2SP]: the origin line, the tree size in decimal, the base64 root hash,
 then an extension line `vernot-time <Section 4 timestamp>`, each ending in a
 newline. The origin is one token with no white space. The signature is ML-DSA-44 over that text with context
 `UTF8("vernot-checkpoint-v1")`. In the signature line, the key hash is the first
-4 bytes of `log_id`. The origin is `log.<domain>`, where `<domain>` is the
-VERNOT domain, to be fixed before publication.
+4 bytes of `log_id`. The origin names one log and
+MUST NOT change during its life; the reference log uses `vernot.dev/receipts`.
 
 Retention. A log operator MUST keep every leaf, checkpoint and proof it has
 served for at least 7 years from `attested_at`. Leaves hold hashes, key IDs,
@@ -2155,6 +2262,41 @@ then verifies it under Section 10.4 against the wire it holds. A missing,
 stripped or wrong header changes nothing a verifier decides; it only saves a
 lookup. Intermediaries MAY drop it.
 
+#### 10.4.3 Relationship to SCITT (draft, informative)
+
+In the SCITT architecture [RFC9943], Issuers sign Statements, a Transparency
+Service registers them, and Receipts prove registration. A VERNOT attestation (10.4) has
+the same shape and could be carried as a SCITT Signed Statement. This section
+is a sketch for discussion. No reference implementation produces or accepts
+SCITT messages, and nothing in this draft depends on it.
+
+| SCITT | VERNOT |
+|---|---|
+| Issuer | the attester, `attester_key_id` |
+| Statement payload | the attestation, `UTF8(JCS(attestation))` |
+| Subject | `message_sha256` (blind: SHA-256 of `mu`) |
+| Transparency Service | the receipt log, `log_id` |
+| Receipt | the inclusion proof for `log_index` under a signed checkpoint |
+
+Known differences:
+
+- A SCITT Signed Statement is a COSE_Sign1 whose protected header carries an
+  issuer (`iss`) and a subject (`sub`). VERNOT signs the JCS form of the
+  attestation with ML-DSA-44 and `ctx = "vernot-attest-v1"`. A SCITT form needs
+  its own signature, because the signed bytes differ and [JOSE-MLDSA] requires
+  an empty context.
+- A COSE Receipt [RFC9942] signs a Merkle tree root. A VERNOT checkpoint is a
+  C2SP signed note that signs the origin, the tree size, the root and a time.
+  The tree hash is the same in both: the `RFC9162_SHA256` structure of [RFC9942]
+  is the [RFC9162] tree that Section 10.4 uses. The leaves would differ: a SCITT
+  service logs the Signed Statement itself.
+- In blind mode the Subject is a digest of `mu`, so only a party holding the
+  message can link it to the Statement, which does not carry the message.
+- A SCITT Receipt would show inclusion of the Statement only, as in "Two
+  results" in Section 10.4.1.
+
+Whether to define a COSE form is open.
+
 #### 10.4.4 Attesting one message of a batch or stream (draft)
 
 A receipt covers one message. A batch message (NB, Section 8.6) is already a
@@ -2194,31 +2336,6 @@ checks of Section 11 or the stream state of 8.7. A key signs NB or NS only if it
 `formats` lists it (Section 12).
 
 Test vectors: `test-vectors/vernot-stream-stamp.json`.
-
-#### 10.4.3 Relationship to SCITT (draft, informative)
-
-The IETF SCITT architecture has Issuers sign Statements, a Transparency Service
-register them, and Receipts prove registration. A VERNOT attestation (10.4) has
-the same shape and could be carried as a SCITT Signed Statement. This section
-is a sketch for discussion. No reference implementation produces or accepts
-SCITT messages, and nothing in this draft depends on it.
-
-| SCITT | VERNOT |
-|---|---|
-| Issuer | the attester, `attester_key_id` |
-| Statement payload | the attestation, `UTF8(JCS(attestation))` |
-| Subject | `message_sha256` (blind: SHA-256 of `mu`) |
-| Transparency Service | the receipt log, `log_id` |
-| Receipt | the inclusion proof for `log_index` under a signed checkpoint |
-
-Known differences. VERNOT signs the attestation with ML-DSA-44 and
-`ctx = "vernot-attest-v1"`, not COSE; a mapping needs a COSE_Sign1 form with an
-ML-DSA algorithm, and the signed bytes would change. The checkpoint is a C2SP
-signed note carrying an ML-DSA line, not a COSE Receipt. In blind mode the
-Subject is a digest of `mu`, so only a party holding the message can link it to
-the statement; the Statement does not carry the message. A SCITT Receipt would
-show inclusion of the Statement only, as in "Two results" in Section 10.4.1.
-Whether to define a COSE form is open.
 
 ### 10.5 Public timestamp anchors (draft)
 
@@ -2332,7 +2449,8 @@ under C2SP tlog-witness (`add-checkpoint`, with a consistency proof from the
 witness's last size) [C2SP] and append the cosignatures it gets back, as
 extra note signature lines, to the checkpoint it anchors.
 
-No C2SP note key type exists for ML-DSA, so the log sends witnesses a note
+C2SP defines no note key type for a log's own ML-DSA signature (its type 0x06 is
+for witness cosignatures), so the log sends witnesses a note
 holding only origin, size and root, signed by a separate Ed25519 key that
 the operator publishes as a C2SP verifier key. That key lets witnesses track
 the log; a verifier still requires the log's ML-DSA signature (Section 10.4).
@@ -2376,6 +2494,13 @@ Repeat after restoring the witness from its last backup. The reference
 witness passes this in its own tests; it has not been run against a witness
 that somebody else operates (Section 17.3).
 
+Deployment. Since 26 December 2026 seven witnesses run by other parties cosign
+the reference receipt log's hourly checkpoint; two of them began on 24 December.
+All seven come from a staging list, and one is its operator's test witness,
+whose state may be rolled back. Six sign with Ed25519 and one with ML-DSA-44.
+So they are early evidence of outside checking. They are not a quorum to rely
+on, and only the ML-DSA-44 cosignature adds post-quantum assurance.
+
 A verifier that requires a witness. If a verifier is configured to require a
 cosignature from a named witness and the checkpoint it receives has none that
 meets the rules above, the verifier MUST treat the checkpoint as failing its
@@ -2393,12 +2518,14 @@ MUST apply this section.
 
 | Encoding | Sender | Message identifier | Time |
 | --- | --- | --- | --- |
-| VERNOT-NQ versions 1 to 4, and SJ1 | `key_id` | decoded `id` (SJ1: `message.id`) | decoded `timestamp` (SJ1: `message.timestamp`) |
+| VERNOT-NQ versions 1 to 7, and SJ1 | `key_id` | decoded `id` (SJ1: `message.id`) | decoded `timestamp` (SJ1: `message.timestamp`) |
+| Batch message (`NB`, Section 8.6) | `key_id` | decoded `id` | decoded `timestamp` |
+| Stream (`NS`, Section 8.7), once at its opening checkpoint | `key_id` | `hex(stream_id)` | `started_at` |
 | VERNOT-BQE suites `0x02` to `0x05` | `key_id` | `hex(message nonce)` | `sent_at` |
 
 All come from signed bytes, so they cannot be changed without breaking the
-signature. NQ identifiers and BQE nonces are kept in separate namespaces of the
-seen-set (`nq`, `bqe`). Suite `0x01` is decoded only in archive mode
+signature. The seen-set has separate namespaces for NQ, SJ1 and batch
+identifiers (`nq`), BQE nonces (`bqe`) and stream identifiers (`ns`). Suite `0x01` is decoded only in archive mode
 (Section 9.4), which keeps no seen-set (Section 11.4).
 
 ### 11.2 Rules
@@ -2494,18 +2621,19 @@ matched, and the result is live.
 ### 12.1 Key identifiers
 
 `key_id = SHA256(public key bytes)`, 32 bytes, written as 64 lowercase hex
-characters in text. The public key bytes are the raw ML-DSA-44 public key
-(1,312 bytes) for signing keys, the composite public key (1,344 bytes, Section
-8.5) for composite signing keys, and the raw X-Wing public key (1,216 bytes)
-for encryption keys.
+characters in text. The public key bytes are the raw public key: 1,312 bytes for
+ML-DSA-44, 1,344 for the composite (Section 8.5), 1,952 for ML-DSA-65 and 2,592
+for ML-DSA-87 (Section 8.8), 32 for SLH-DSA-SHAKE-128f (Section 8.9), and 1,216
+for an X-Wing encryption key.
 
 An agent SHOULD use separate keys for signing and for encryption, and MUST NOT
 use one key for both.
 
 The `key_id` carries no algorithm tag. The algorithm comes from the encoding
-(NQ versions 1 to 3 and BQE signatures are ML-DSA-44; NQ version 4 is the
-composite of Section 8.5; an SJ1 envelope names its `alg`, Section 6.6; BQE
-recipients are X-Wing) and from the
+(NQ versions 1 to 3 and BQE suites `0x02` to `0x04` are signed with ML-DSA-44;
+NQ version 4 and suite `0x05` with the composite of Section 8.5; NQ versions 5,
+6 and 7 with ML-DSA-65, ML-DSA-87 and SLH-DSA-SHAKE-128f; an SJ1 envelope names
+its `alg`, Section 6.6; BQE recipients are X-Wing) and from the
 registry record's `algorithm`, which a verifier MUST check matches. A future
 algorithm gets a new version byte or suite, not a tagged `key_id`. Since
 `key_id` hashes the raw key, two algorithms cannot share one unless SHA-256
@@ -2519,11 +2647,11 @@ A registry maps `key_id` to a record:
 | --- | --- |
 | `key_id` | As above |
 | `public_key` | Raw public key bytes |
-| `algorithm` | `ML-DSA-44`, `MLDSA44-Ed25519` (composite, Section 8.5), `ML-DSA-65` or `ML-DSA-87` (Section 8.8) for signing keys, or `X-Wing` for encryption keys |
+| `algorithm` | `ML-DSA-44`, `MLDSA44-Ed25519` (composite, Section 8.5), `ML-DSA-65`, `ML-DSA-87` (Section 8.8) or `SLH-DSA-SHAKE-128f` (Section 8.9) for signing keys, or `X-Wing` for encryption keys |
 | `suites` | X-Wing keys only: the BQE suites the holder accepts, for example `[3]`, `[3, 4]` or `[3, 5]` |
 | `codebook_version` | The highest codebook version (Section 5.4) the holder decodes. Absent means 1 |
 | `vernot_custody` | Optional, signing keys: where the key is held (Section 12.2.1) |
-| `formats` | Signing keys only: the signed formats this key signs and its holder accepts, from `NQ`, `NQ2`, `NQ3`, `NQ4`, `NQ5`, `NQ6`, `NB`, `NS`, `BQE2`, `BQE3`, `BQE4`, `BQE5`, `SJ1`. `NB` and `NS` are signed by either algorithm and must be listed. For ML-DSA-44 keys, absent means every pure ML-DSA format (`NQ`, `NQ2`, `BQE2`, `BQE3`, `SJ1`); pre-hash formats must be listed (Section 8.4). A composite key signs only `NQ4`, `SJ1` and `BQE5`, and absent means all three. An ML-DSA-65 key signs only `NQ5` and `SJ1`, an ML-DSA-87 key only `NQ6` and `SJ1` (Section 8.8). A composite key presented with any other format, or an ML-DSA-44 key with `NQ4` or `BQE5`, is `key_mismatch` (Section 13 step 4.2), not `format_not_allowed` |
+| `formats` | Signing keys only: the signed formats this key signs and its holder accepts, from `NQ`, `NQ2`, `NQ3`, `NQ4`, `NQ5`, `NQ6`, `NQ7`, `NB`, `NS`, `BQE2`, `BQE3`, `BQE4`, `BQE5`, `SJ1`. `NB` and `NS` are signed by an ML-DSA-44 or a composite key and must be listed. For ML-DSA-44 keys, absent means every pure ML-DSA format (`NQ`, `NQ2`, `BQE2`, `BQE3`, `SJ1`); pre-hash formats must be listed (Section 8.4). A composite key signs only `NQ4`, `SJ1`, `BQE5` and, when listed, `NB` and `NS`; absent means the first three. An ML-DSA-65 key signs only `NQ5` and `SJ1`, an ML-DSA-87 key only `NQ6` and `SJ1` (Section 8.8), an SLH-DSA-SHAKE-128f key only `NQ7` and `SJ1` (Section 8.9). A composite key presented with any other format, or an ML-DSA-44 key with `NQ4` or `BQE5`, is `key_mismatch` (Section 13 step 4.2), not `format_not_allowed` |
 | `agent_id` | The agent the key belongs to |
 | `owner` | The registry account responsible for the agent. It is an account identifier, not a checked organisation name (Section 12.7) |
 | `validation_profile` | Profile name and version (Section 10), signing keys only |
@@ -2861,7 +2989,7 @@ An agent publishes a key document:
 - **MCP** [MCP]: the server exposes the key document as the resource
   `vernot://keys/public` with media type `application/json`.
 - **A2A** [A2A]: the Agent Card lists an extension in
-  `capabilities.extensions` with `uri` `urn:vernot:ext:keys:v1` and the key
+  `capabilities.extensions` with `uri` `https://vernot.dev/ext/keys/v1` and the key
   document as its `params`.
 
 A receiver that reads a key document MUST check that each `key_id` equals
@@ -3187,9 +3315,6 @@ reports:
   `used` above the limit);
 - keeps the report with the latest `at` per reporter, and shows the reporter
   beside the figures, since several receivers may each hold a count.
-
-VERNOT Cloud takes reports at `POST /api/vernot/grant-usage` for grants kept in
-the dashboard's Partner access, open and never charged.
 
 ### 12.9 Model provenance (draft)
 
@@ -3523,8 +3648,10 @@ stopping at the first failure and returning its code:
 1. Policy. If the verifier requires a signed encoding (the setting
    `require_signed`; the reference verifier defaults it to on) for the endpoint,
    channel or transport-authenticated peer that `w` arrived on, and `w[0]` is
-   not `0x17`, `0x16`, `0x13`, `0x12`, `0x11`, `0x0F` or `0x08`, and is not an SJ1 envelope
-   (Section 6.6): `signature_required`. The requirement
+   not `0x18`, `0x17`, `0x16`, `0x13`, `0x12`, `0x11`, `0x0F` or `0x08`, and is not an SJ1 envelope
+   (Section 6.6): `signature_required`. Batch and stream wires (`0x14`, `0x15`)
+   are left out because a receiver that accepts them hands them to the steps of
+   Sections 8.6 and 8.7 instead of these. The requirement
    MUST NOT depend on any field of an unsigned message, such as its type or
    claimed sender, since an attacker who strips a signature chooses those. A
    verifier SHOULD require a signed encoding for every message from another
@@ -3546,6 +3673,8 @@ stopping at the first failure and returning its code:
      `unknown_version`.
    - `0x16`, `0x17`: VERNOT-NQ versions 5 and 6, Section 8.8, if
      implemented; otherwise `unknown_version`.
+   - `0x18`: VERNOT-NQ version 7, Section 8.9, if implemented; otherwise
+     `unknown_version`.
    - `0x14`: batch, Section 8.6; `0x15`: stream, Section 8.7; each if
      implemented and allowed by policy, otherwise `format_not_allowed` (or
      `unknown_version` if not implemented).
@@ -3576,7 +3705,7 @@ stopping at the first failure and returning its code:
    5. Signature (`bad_signature`).
    6. BQE only: the cleartext type code (`unknown_type`) and confidence
       (`invalid_message`).
-   7. Recipient: NQ version 2, 3 or 4 `to`, the SJ1 `to` member, BQE suite
+   7. Recipient: the `to` of NQ versions 2 to 7, the SJ1 `to` member, BQE suite
       `0x03`, `0x04` or `0x05` recipient key ID (`recipient_mismatch`).
    8. NQ only: decode `P` (for SJ1, the `message` member) and check Section 4 (`invalid_message`,
       `unknown_type`, `unknown_metadata_key`, `unknown_metadata_value`).
@@ -3606,7 +3735,7 @@ is presented as plain VERNOT-J or VERNOT-N.
 | `unknown_metadata_value` | Value code not in Section 5.4 |
 | `legacy_version` | NQ version 1 refused by policy |
 | `sender_mismatch` | Signed by a key other than the sender the verifier expected (Section 11.4) |
-| `recipient_mismatch` | Addressed to another recipient (NQ version 2, 3 or 4 `to`, SJ1 `to`, BQE suite `0x03`, `0x04` or `0x05` recipient key ID) |
+| `recipient_mismatch` | Addressed to another recipient (the `to` of NQ versions 2 to 7, SJ1, batches and streams, or the BQE suite `0x03`, `0x04` or `0x05` recipient key ID) |
 | `key_mismatch` | `SHA256(pk) != key_id`, or the key record's `algorithm` does not fit the format (Sections 6.6, 8.5) |
 | `key_unknown` | `key_id` not in the registry |
 | `key_revoked` | Key revoked |
@@ -3728,7 +3857,8 @@ cover two messages, so the pre-hash formats are never the default. X-Wing combin
 does not risk nonce reuse under one key. ML-DSA-44 is paired with a category 3 KEM because
 signatures must resist forgery only until a message is accepted or attested,
 while ciphertexts must stay confidential for years. Deployments needing
-category 3 or 5 signatures need a future suite (Section 18).
+category 3 or 5 signatures can sign with NQ version 5 or 6 (Section 8.8);
+encrypted messages at those levels need a future suite (Section 18).
 
 Hybrid signatures. NQ version 4 and SJ1 with `alg` `MLDSA44-Ed25519` use the
 composite of [RFC10073]: a forger must break both ML-DSA-44 and Ed25519. The
@@ -3764,8 +3894,21 @@ ciphertext and the recipient's X25519 public key. Hashing it with a fixed
 label is a key-separation step, not an extractor, and `k` is never reused
 because every message has a fresh encapsulation. What it lacks is binding to
 the sender and recipient key IDs; that binding comes from the signature over
-`A` today and from the HKDF `info` in suite `0x03` (Section 9.5). Suite `0x02`
+`A` and, in suite `0x03`, also from the HKDF `info` (Section 9.5). Suite `0x02`
 stays as specified so existing messages keep verifying.
+
+Why not HPKE. HPKE [RFC9180] in base mode with the X-Wing KEM [HPKE-PQ] would
+give the same confidentiality, from a construction with more outside review.
+Suite `0x03` differs in four ways. With a post-quantum KEM, HPKE
+authenticates a sender only through a secret both sides already share, so an
+ML-DSA signature is needed with either. The signature
+here covers the header and the ciphertext, so a receiver checks who sent a
+message before it uses its decryption key. `kc` commits to the message key, so
+a recipient can prove one message to a third party (Section 15.5), which HPKE
+with AES-GCM does not offer. And the post-quantum KEMs for HPKE are not yet
+published as an RFC. The cost is a key schedule of our own. It is one HKDF call
+over the KEM output with both key IDs and the nonce in `info`, and review of it
+is welcome. A suite built on HPKE could be added later under a new suite byte.
 
 ### 15.3 What is and is not protected
 
@@ -3774,7 +3917,7 @@ without decrypting. They are covered by the signature and by the AES-GCM AAD,
 so they cannot be changed, but they can be read. Message size and timing are
 also visible; suite `0x03` pads the ciphertext to a multiple of 256 bytes, which
 hides small size differences only. Deployments for which the type itself is
-sensitive should use a neutral type such as `agent_message`; a later suite may
+sensitive should use a general type such as `agent_message`; a later suite may
 move type and confidence inside the ciphertext.
 
 VERNOT-J and VERNOT-N give no authenticity. Their digest is unkeyed and anyone
@@ -3805,6 +3948,12 @@ The suite `0x02` and `0x03` signatures cover every byte before them: suite,
 flags, key IDs, message nonce, `sent_at`, KEM ciphertext, AES-GCM nonce,
 ciphertext and tag, and in suite `0x03` the recipient key ID and `kc`.
 
+Signing a ciphertext invites one attack: someone removes the signature, puts
+their own key ID and signature in its place and passes the content off as theirs.
+Suite `0x01` allows this (Section 9.4). Later suites do not. The sender key ID is
+in the AES-GCM additional data, and from suite `0x03` also in the key schedule,
+so a message with another sender key ID does not decrypt.
+
 In suite `0x02` the signature covers only ciphertext, and AES-GCM is not
 key-committing, so a recipient cannot prove to a third party what the
 plaintext said. Suite `0x03` fixes this. `kc` commits to the message key `k`
@@ -3817,7 +3966,8 @@ be confirmed by anyone who lacks `k`.
 
 ### 15.6 Replay across recipients
 
-VERNOT-NQ version 2 and BQE suite `0x03` sign the recipient, and a verifier
+VERNOT-NQ versions 2 to 7, SJ1, batches, streams and BQE suites `0x03` to `0x05`
+sign the recipient, and a verifier
 MUST refuse a message addressed to someone else (`recipient_mismatch`). A
 VERNOT-NQ version 1 message is not bound to a recipient and is valid at any
 verifier, which is why version 1 is accepted only by policy.
@@ -3859,15 +4009,17 @@ peer's pure-key messages by policy, the same way it requires a signed encoding
 key. The same holds for BQE: a suite `0x05` message cannot be turned into suite
 `0x03`, since the suite byte, context, key and signature length all differ.
 
-No classic-only signature. Every signature this document defines, on messages,
-receipts, checkpoints and key records, includes ML-DSA. There is no Ed25519-only
-key algorithm and no format a classic-only key may sign. A verifier MUST refuse
+No classic-only signature. Every signature a verifier relies on in this document,
+on messages, receipts, checkpoints and key records, includes ML-DSA, or is
+SLH-DSA (Section 8.9). There is no Ed25519-only key algorithm and no format a classic-only key may sign. A verifier MUST refuse
 a key record whose `algorithm` is not listed in Section 12.2, and MUST NOT accept
 a composite signature unless both components verify (Section 8.5), so dropping or
 corrupting the ML-DSA half of a hybrid signature never leaves a valid classic
-signature behind. Outside timestamps and transparency log anchors that use
-classic algorithms (for example RFC 3161 or Rekor) are extra evidence only; a
-verifier MUST NOT use them in place of an ML-DSA signature.
+signature behind. Outside timestamps, transparency log anchors and witness
+cosignatures that use classic algorithms (for example RFC 3161, Rekor or
+Ed25519) are extra evidence only, as are the log's own ECDSA anchor signature
+and Ed25519 witness note (Section 10.5); a verifier MUST NOT use them in place
+of an ML-DSA signature.
 
 ### 15.9 Denial of service
 
@@ -3935,8 +4087,10 @@ the `NO_XWING_CHALLENGE` mutant keeps the trace. The disclosure lemma that a
 disclosed key is the recipient's is false for an attacker signer, as Section
 15.5 states, and true for an honest one.
 
-Not modelled: NQ version 4, SJ1 and suite `0x05` (Sections 6.6, 8.5, 9.8), the
-receipt log, registry caching and the revocation feed. A symbolic proof
+Not modelled: NQ versions 4 to 7, SJ1 and suite `0x05` (Sections 6.6, 8.5, 8.8,
+8.9, 9.8), batch and stream signing (Sections 8.6, 8.7), the receipt log, blind
+attestation, registry caching, the revocation feed, grants and approvals. The
+model takes AES-GCM to be key-committing, so it does not show what `kc` adds. A symbolic proof
 assumes ideal primitives and says nothing about implementation bugs, side
 channels or parsing.
 
@@ -3971,32 +4125,12 @@ Residual risks:
 The pins trust the named TSAs to keep their keys and clocks; requiring two
 distinct pins limits the damage of one TSA failing.
 
-### 15.15 Receipt link acknowledgements (informative)
-
-Receipt links are a feature of the reference operator (a closed product built
-on this protocol, not part of it), described here only so that readers do not
-take an acknowledgement for more than it is. A sender shares a link to a
-stamped record, and whoever holds the link can acknowledge it. An
-acknowledgement is not a VERNOT message and is not defined by this document.
-
-- It shows only that someone holding the link asked the operator to record an
-  acknowledgement, and the time the operator recorded. It is not a signature
-  and does not identify the person; anyone the link was forwarded to can
-  acknowledge it.
-- The key after `#` in the link never reaches the operator. An
-  acknowledgement secret is derived from it with HKDF-SHA-256. When the link
-  is made, the operator stores only the SHA-256 of that secret, and it records
-  an acknowledgement only when the secret presented hashes to that value.
-- An optional name is encrypted (AES-256-GCM) under a key derived from the
-  link key before it is sent, so the operator stores a time and ciphertext,
-  not the name.
-- A link keeps at most 20 acknowledgements. Acknowledging needs no account
-  or API key and is not charged.
-
 ## 16. Privacy considerations
 
-`key_id`, type, confidence, size and timing are visible to anyone on the path,
-even for VERNOT-BQE. `key_id` is stable for the life of a key, so it can link
+The sender's `key_id`, the recipient's key ID (from suite `0x03` and in every
+form with a `to`), type, confidence, size and timing are visible to anyone on the
+path, even for VERNOT-BQE. So an observer without transport encryption learns
+who writes to whom. Parties SHOULD carry messages over TLS. `key_id` is stable for the life of a key, so it can link
 messages from the same agent. Registries SHOULD let owners control what
 `agent_id` and `owner` reveal publicly. Seen-sets for replay protection hold only
 key IDs, identifiers and times, and SHOULD be deleted after the window.
@@ -4013,17 +4147,16 @@ This section follows [RFC7942] and will be removed before publication.
 
 - Organization: Cipher & Row.
 - Description: `src/vernot/` in the VERNOT open repository. VERNOT-J and
-  canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 4 and 7, BQE suites `0x02` to
+  canonical VERNOT-J, SJ1, VERNOT-N, NQ versions 1 to 7, batch and stream signing, BQE suites `0x02` to
   `0x05`, the JSON envelope, the replay store, `receiveVernot` (Section 13),
   the MCP and A2A bindings including signed A2A streaming (Sections 6.4 and
   6.5), attestation and the receipt log with blind attestation and the receipt
   header (Section 10.4), public timestamp anchors and witness cosignatures
   (Section 10.5), delegation grants, model provenance and human approvals
-  (Sections 12.8 to 12.10), and key custody (Section 12.2.1). Published as npm `@vernotprotocol/sdk` 0.7.0.
+  (Sections 12.8 to 12.10), and key custody (Section 12.2.1). Published as npm `@vernotprotocol/sdk` 0.7.6.
 - Maturity: pre-1.0; wire formats and error codes frozen from 0.2.0 (Section
-  18). Internal review and several rounds of blind review; no independent
-  audit yet. Witness cosigning was tested against a running `litewitness`
-  server (Section 10.5.1); no public witness cosigns the log yet.
+  18). Internal review only; no independent audit yet. Seven witnesses run by
+  others cosign the receipt log (Section 10.5.1).
 - Coverage: passes every vector in Section 19, the [XWING] vectors and the
   [RFC10073] Appendix E vectors.
 - Licensing: Apache-2.0, with the royalty-free patent pledge in `PATENTS.md`.
@@ -4033,25 +4166,27 @@ This section follows [RFC7942] and will be removed before publication.
 
 - Organization: Cipher & Row.
 - Description: `kit/vernot-py/` in the same repository. VERNOT-J, canonical
-  VERNOT-J, N, NQ versions 2, 4 and 7 (7 with the `slh` extra), SJ1, the JSON envelope, the replay store,
-  the MCP and A2A bindings (including streaming), BQE suites `0x03` and
-  `0x05`, receipt checks, blind attestation, delegation grants, model
-  provenance and human approvals. Published as PyPI `vernot` 0.7.0.
+  VERNOT-J, N, NQ versions 2 to 7 (7 with the `slh` extra), batch and stream
+  signing, SJ1, the JSON envelope, the replay store, the MCP and A2A bindings
+  (including streaming), BQE suites `0x03` and `0x05`, receipt, anchor and
+  witness checks, blind attestation, delegation grants, model provenance and
+  human approvals. Published as PyPI `vernot` 0.7.6.
 - Maturity: pre-1.0, as 17.1.
 - Coverage: passes the core vectors and the [RFC10073] vectors, and verifies,
   and is verified by, the TypeScript implementation. Not built: BQE suites
-  `0x02` and `0x04`, NQ versions 1 and 3.
+  `0x02` and `0x04`, NQ version 1.
 - Licensing: Apache-2.0, as 17.1.
 - Contact: the editor.
 
 ### 17.3. Known open items
 
-- The revocation feed has no witness cosigning, and the receipt log's (Section
-  10.5.1) is optional, so without a witness quorum a log operator could show
-  different clients different views (Section 10.4).
+- The revocation feed has no witness cosigning. The receipt log has seven outside
+  witnesses, all from a staging list and six of them Ed25519 (Section 10.5.1). Until
+  there is a quorum of witnesses that clients can rely on, a log operator could
+  show different clients different views (Section 10.4).
 - The reference witness keeps its state and refuses a conflict across a
-  restart in its own tests (Section 10.5.1). No independently operated witness
-  has been tested. The offline verifier can require named witnesses and fails
+  restart in its own tests (Section 10.5.1). The witnesses run by others have
+  not been put through that test. The offline verifier can require named witnesses and fails
   closed without them.
 - The reference implementation has a monitor that takes a checkpoint from any
   client over HTTP and publishes conflicts. The request format is not defined
@@ -4062,23 +4197,19 @@ This section follows [RFC7942] and will be removed before publication.
   proofs and constructed ones, not with a device under the editor's control.
   Only the TypeScript implementation checks them. Both check the log entries.
 - The SCITT mapping (Section 10.4.3) is a sketch; nothing implements it.
+- The reference registry does not register SLH-DSA keys, and does not list `NB` or
+  `NS` for a composite key. Both work today only with a pinned key (Section 12.5).
 
 ## 18. Versioning and extensibility
 
 The version byte selects the encoding; the BQE suite byte selects algorithms.
 A change that alters bytes on the wire gets a new version byte or suite;
-existing ones are never redefined. Done in working draft 2: NQ version 2 (`0x11`,
-Section 8.3) and BQE suite `0x03` (Section 9.5). Done in this draft: the optional
-pre-hash formats, NQ version 3 (`0x12`, Section 8.4) and suite `0x04` (Section
-9.7). Done in this draft: canonical VERNOT-J (Section 6.1), signed VERNOT-J
-(SJ1, Section 6.6), the hybrid NQ version 4 (`0x13`, Section 8.5) and the
-hybrid BQE suite `0x05` (Section 9.8). Done in this draft: NQ version 7 (`0x18`), the
-optional hash-based SLH-DSA-SHAKE-128f key (Section 8.9). Planned:
+existing ones are never redefined. The document history lists what each draft
+added. Planned:
 
 - **N version 2:** an array tag; `digest_v2` (Section 6.2).
 - **Stronger composites:** ML-DSA-65 + Ed25519 for parties that require
   category 3 signatures.
-- **Signed registry records and the transparency log** (Sections 10.4, 12.4).
 
 From version 0.2.0 the wire formats and error codes are frozen. The version
 bytes, BQE suites, signing contexts and the vector files that pin their bytes
@@ -4103,12 +4234,12 @@ Version 1.0 will move all three to an archive-only appendix (Section 18.4).
 ### 18.2 Governance
 
 Cipher & Row maintains this draft and also runs a hosted service built on it.
-To keep the protocol neutral:
+To keep the protocol open to everyone:
 
 - The text, test vectors and reference code are open. Anyone may implement
   them without a fee, on the patent terms in the intellectual property note,
   and conformance is self-declared (Section 19).
-- Protocol names (`vernot/envelope`, `vernot://`, `urn:vernot:`) carry no
+- Protocol names (`vernot/envelope`, `vernot://`, `https://vernot.dev/ext/`) carry no
   vendor name, and no hosted product is needed to use the protocol.
 - Changes are proposed and discussed in public on the specification
   repository, with a dated change log, before they enter a draft.
@@ -4280,6 +4411,11 @@ Test vectors live in `test-vectors/` in the reference repository:
   flipped salt, changed value, upper-case or short salt, an integer above
   2^53 - 1) and receipt key rotation. The fixed wire's message id is a test id;
   a real blind-stamped id needs 96 CSPRNG bits.
+- `composite-small-order.json`: a composite signature whose Ed25519 key has small
+  order, which MUST be refused (Section 8.5).
+- `vernot-stream-stamp.json`: attesting one frame of a stream (Section 10.4.4).
+- `vernot-provenance.json` and `vernot-norm.json`: model provenance (Section
+  12.9) and provider normalization (Section 12.11), with invalid values.
 - `vernot-prehash.json`: the optional pre-hash formats (Sections 8.4, 9.7,
   12.2). A HashML-DSA-44/SHA-256 known answer with `M'` written out, then NQ
   version 3 and suite `0x04` messages that MUST verify for a key whose
@@ -4334,52 +4470,93 @@ testing only.
 
 ## 20. IANA considerations
 
-### 20.1 VERNOT registries
+### 20.1 VERNOT code points
 
-IANA is asked to create a "VERNOT Parameters" registry group with the
-registries below. Each initial table is the one in the section named. The
-policies are those of [RFC8126].
+This document asks IANA for no new registry. A document on the Independent
+Submission stream cannot create one of this kind [RFC8726]. The code points
+below are assigned by this document and its later versions, and the editor keeps
+the current list in the reference repository, in `docs/spec/formats-frozen.json`
+and `docs/spec/error-codes.json`. Anyone can ask for a new value there in
+public. If this work moves to the IETF stream, the tables can become IANA
+registries.
 
-| Registry | Initial contents | Policy |
+| Code points | Defined in | Rule for new values |
 | --- | --- | --- |
-| Message types | Section 5.1 | `0x01`-`0x7F` Specification Required; `0x80`-`0xEF` Reserved; `0xF0`-`0xFE` Private Use; `0x00`, `0xFF` never assigned |
-| ID prefixes | Section 5.2 | Specification Required; `0x00` raw ID |
-| Metadata keys | Section 5.3 | Specification Required; each entry names its codebook version |
-| Metadata values | Section 5.4 | Specification Required; each entry names its codebook version |
-| Version bytes | Section 5.5 | Specification Required |
-| BQE suites | Section 5.6 | Specification Required |
-| BQE flags | Sections 9.1, 9.5 (bit 0) | Specification Required |
-| Signature contexts | `vernot-nq-v2`, `vernot-nq-v3`, `vernot-nq-v4`, `vernot-sj-v1`, `vernot-bqe-v2`, `vernot-bqe-v3`, `vernot-bqe-v4`, `vernot-bqe-v5`, `vernot-attest-v1`, `vernot-checkpoint-v1`, `vernot-registry-v1`, `vernot-register-v1` | Specification Required; a context is never reused for a different signed input |
-| Error codes | Section 14 | Specification Required |
-| Validation profiles | `vernot-core@1` (Section 10.4) | First Come First Served |
+| Message types | Section 5.1 | `0x01`-`0x7F` a later version of this document; `0x80`-`0xEF` reserved; `0xF0`-`0xFE` private use; `0x00`, `0xFF` never assigned |
+| ID prefixes | Section 5.2 | A later version; `0x00` raw ID |
+| Metadata keys and values | Sections 5.3, 5.4 | A later version; each entry names its codebook version |
+| Version bytes | Section 5.5 | A later version, with test vectors |
+| BQE suites and flags | Sections 5.6, 9.1, 9.5 | A later version, with test vectors |
+| Signature contexts | below | A later version; a context is never reused for a different signed or hashed input |
+| Error codes | Section 14 | A later version |
+| Validation profiles | `vernot-base-1` (Section 10.1), `vernot-core@1` (Section 10.4), `vernot-blind@1` (Section 10.4.1) | Anyone, under a name of their own; names that start with `vernot-` are reserved |
 
-The designated expert checks that a request does not redefine an existing
-value and, for version bytes and suites, that it comes with test vectors.
+A new value never redefines an existing one.
+
+The contexts are `vernot-anchor-v1`, `vernot-approval-v1`, `vernot-attest-batch-v1`, `vernot-attest-v1`, `vernot-bqe-v2`, `vernot-bqe-v3`, `vernot-bqe-v4`, `vernot-bqe-v5`, `vernot-checkpoint-v1`, `vernot-custody-log-v1`, `vernot-custody-v1`, `vernot-grant-revocation-v1`, `vernot-grant-status-v1`, `vernot-grant-usage-v1`, `vernot-grant-v1`, `vernot-nb-v1`, `vernot-nq-v2`, `vernot-nq-v3`, `vernot-nq-v4`, `vernot-nq-v5`, `vernot-nq-v6`, `vernot-nq-v7`, `vernot-ns-v1`, `vernot-register-v1`, `vernot-registry-v1`, `vernot-sj-v1`
+and `vernot-xwing-pop-v1`.
 
 ### 20.2 Media types
 
-IANA is asked to register two media types in the "application" tree:
+IANA is asked to register two media types in the vendor tree, which is open to
+any producer [RFC6838]. The standards tree would need IESG approval for a
+document on this stream.
 
-- `application/vernot+json`: a VERNOT-J message (Section 6.1). Encoding:
-  UTF-8 JSON, no parameters. Security considerations: Section 15 of this
-  document; a VERNOT-J message is not authenticated. Interoperability: see
-  Section 5.5 on the first byte. Fragment identifiers: as for
-  `application/json`.
-- `application/vernot`: a binary VERNOT message (Sections 7 to 9), identified
-  by its first byte (Section 5.5). Encoding: binary, no parameters. Security
-  considerations: Section 15.
+- `application/vnd.vernot+json`: a VERNOT-J message (Section 6.1) or the JSON
+  envelope of Section 6.3. Required and optional parameters: none. Encoding:
+  UTF-8 JSON. Security considerations: Section 15 of this document; a VERNOT-J
+  message is not authenticated. Interoperability: see Section 5.5 on the first
+  byte. Fragment identifiers: as for `application/json`.
+- `application/vnd.vernot`: a binary VERNOT message (Sections 7 to 9), identified
+  by its first byte (Section 5.5). Required and optional parameters: none.
+  Encoding: binary. Security considerations: Section 15. Interoperability and
+  fragment identifiers: none.
 
 Both: published specification, this document; applications, AI agent
-messaging; contact and change controller, the document editor.
+messaging; intended usage, common; restrictions on usage, none; contact, author
+and change controller, the document editor.
 
-### 20.3 Names outside IANA
+### 20.3 Well-known URI
 
-This document does not register a URN namespace or a URI scheme. The names
-`urn:vernot:ext:keys:v1`, `urn:vernot:ext:sign:v1` and `vernot://keys/public`
-(Sections 6.4, 6.5, 12.5) are placeholders: before submission they will be
-replaced by `https` URIs under the VERNOT domain, which is not yet fixed. The
-MCP `_meta` key `vernot/envelope` is not registered here either, and may
-move to a reverse DNS prefix under the VERNOT domain.
+IANA is asked to register this entry in the "Well-Known URIs" registry
+[RFC8615]:
+
+- URI suffix: `vernot-keys.json`
+- Change controller: the document editor
+- Specification document: this document, Section 12.7
+- Status: provisional
+- Related information: none
+
+### 20.4 HTTP fields
+
+IANA is asked to register these entries in the "Hypertext Transfer Protocol
+(HTTP) Field Name Registry" [RFC9110]:
+
+| Field name | Status | Reference |
+| --- | --- | --- |
+| `Vernot-Receipt` | provisional | Section 10.4.2 |
+| `Vernot-Stamp` | provisional | Section 10.4.2 |
+
+### 20.5 Names not registered
+
+The A2A extension names `https://vernot.dev/ext/keys/v1` and
+`https://vernot.dev/ext/sign/v1` (Sections 6.5, 12.5) are `https` URIs in a
+domain the editor controls, so they need no registration. Implementations
+compare them as exact strings and MUST NOT fetch them to process a message.
+
+Drafts up to 02 used `urn:vernot:ext:keys:v1` and `urn:vernot:ext:sign:v1` for
+the same two extensions. `vernot` is not a registered URN namespace. A receiver
+MUST accept the older names as equal to the new ones. A sender SHOULD list both
+forms in an `A2A-Extensions` header and publish its key document under both
+names on an Agent Card, so that older receivers find them.
+
+The MCP resource `vernot://keys/public` (Sections 6.4, 12.5) keeps its own
+scheme. MCP says that a server should use an `https` resource URI only when the
+client can load the resource from the web itself, and each server here returns
+its own key document. `vernot` is not a registered URI scheme; a provisional
+registration [RFC7595] is possible before version 1.0.
+The MCP `_meta` key `vernot/envelope` is not registered here either, and may
+move to a reverse DNS prefix.
 
 ## 21. References
 
@@ -4407,17 +4584,30 @@ move to a reverse DNS prefix under the VERNOT domain.
 - [RFC9651] Nottingham, M. and P-H. Kamp, Structured Field Values for HTTP, RFC 9651.
 - [XWING] Connolly, D., Schwabe, P. and B. E. Westerbaan, X-Wing: general-purpose hybrid post-quantum KEM, Internet-Draft draft-connolly-cfrg-xwing-kem-11, 23 September 2026. Work in progress. Byte-identical to -09 and -10 (Section 15.1).
 - [A2A] Agent2Agent (A2A) Protocol Specification, version 1.0.
-- [C2SP] C2SP, tlog-checkpoint and signed-note specifications.
+- [C2SP] C2SP, tlog-checkpoint, signed-note, tlog-cosignature and tlog-witness specifications.
 - [MCP] Model Context Protocol Specification, revision 2026-07-28.
 - [RFC7515] Jones, M., Bradley, J. and N. Sakimura, JSON Web Signature (JWS), RFC 7515.
 - [JOSE-MLDSA] Prorock, M. and O. Steele, ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE), RFC 9964, May 2026.
-- [RFC8126] Cotton, M., Leiba, B. and T. Narten, Guidelines for Writing an IANA Considerations Section in RFCs, BCP 26, RFC 8126.
 
 ### 21.2 Informative
 
 - [OTS] OpenTimestamps, https://opentimestamps.org.
 - [REKOR] Sigstore, Rekor transparency log, https://docs.sigstore.dev/logging/overview/.
 - [RFC4082] Perrig, A., Song, D., Canetti, R., Tygar, J. D. and B. Briscoe, Timed Efficient Stream Loss-Tolerant Authentication (TESLA): Multicast Source Authentication Transform Introduction, RFC 4082.
+- [GR97] Gennaro, R. and P. Rohatgi, How to Sign Digital Streams, Advances in Cryptology, CRYPTO 1997, LNCS 1294.
+- [HPKE-PQ] Barnes, R. and D. Connolly, Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE, Internet-Draft draft-ietf-hpke-pq-05, July 2026. Work in progress.
+- [NOA-RECEIPT] Toraman, T., A SCITT Profile for AI-Agent Action Receipts, Internet-Draft draft-noa-scitt-ai-agent-receipt-01, August 2026. Work in progress.
+- [ACTA-RECEIPT] Farley, T., Signed Decision Receipts for Machine-to-Machine Access Control, Internet-Draft draft-farley-acta-signed-receipts-04, November 2026. Work in progress.
+- [RFC6838] Freed, N., Klensin, J. and T. Hansen, Media Type Specifications and Registration Procedures, BCP 13, RFC 6838.
+- [RFC7595] Thaler, D., Ed., Hansen, T. and T. Hardie, Guidelines and Registration Procedures for URI Schemes, BCP 35, RFC 7595.
+- [RFC8615] Nottingham, M., Well-Known Uniform Resource Identifiers (URIs), RFC 8615.
+- [RFC8726] Farrel, A., How Requests for IANA Action Will Be Handled on the Independent Stream, RFC 8726.
+- [RFC9110] Fielding, R., Ed., Nottingham, M., Ed. and J. Reschke, Ed., HTTP Semantics, STD 97, RFC 9110.
+- [RFC9180] Barnes, R., Bhargavan, K., Lipp, B. and C. Wood, Hybrid Public Key Encryption, RFC 9180.
+- [RFC9421] Backman, A., Ed., Richer, J., Ed. and M. Sporny, HTTP Message Signatures, RFC 9421.
+- [RFC9052] Schaad, J., CBOR Object Signing and Encryption (COSE): Structures and Process, STD 96, RFC 9052.
+- [RFC9942] COSE (CBOR Object Signing and Encryption) Receipts, RFC 9942, June 2026.
+- [RFC9943] An Architecture for Trustworthy and Transparent Digital Supply Chains, RFC 9943, June 2026.
 - [RFC7942] Sheffer, Y. and A. Farrel, Improving Awareness of Running Code: The Implementation Status Section, RFC 7942.
 - [BCP78] Bradner, S., Ed. and J. Contreras, Ed., Rights Contributors Provide to the IETF Trust, BCP 78, RFC 5378.
 - [RFC8179] Bradner, S. and J. Contreras, Intellectual Property Rights in IETF Technology, BCP 79, RFC 8179.

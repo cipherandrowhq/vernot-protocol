@@ -1,7 +1,8 @@
 // CrewAI page: docs URL for the CrewAI example. Facts follow kit/vernot-py/vernot/crewai.py and
 // kit/vernot-py/examples/frameworks/crewai_agent.py (run on vernot 0.5.0, scripted model, trail ok).
-// The Cloud stamping path is not yet run against the live service.
+// Live run with real stamps: kit/live-tests, Dec 2026.
 import { SITE, CTA } from "./site.mjs";
+import { STOP_WAIT } from "./ask-first.mjs";
 
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 
@@ -49,11 +50,11 @@ export const crewaiPage = {
   schema: ["org", "techarticle"], crumbs: [["CrewAI"]],
   body: `
 <h1>VERNOT for CrewAI</h1>
-<p class="lede">Give every tool call your crew makes a receipt that someone else can check. <code>VernotCrewHooks</code> installs CrewAI's tool-call hooks and signs each call and result with the agent's own post-quantum key (ML-DSA-44, NIST FIPS 204), chained into a trail. <a href="${SITE.cloud}/">VERNOT Cloud</a> adds a hosted receipt for each record: a time and a place in a receipt log that you do not run.</p>
-<p class="small">Python: <code>pip install "vernot[crewai]"</code>. Tested with <code>crewai</code> 1.15 on <code>vernot</code> 0.5.0. Signing and checking need no account and no API key.</p>
+<p class="lede">Give the tool calls of a crew you connect a receipt that someone else can check. <code>VernotCrewHooks</code> installs CrewAI's tool-call hooks and signs each call and result with the agent's own post-quantum key (ML-DSA-44, NIST FIPS 204), chained into a trail. <a href="${SITE.cloud}/">VERNOT Cloud</a> adds a hosted receipt for each record: a time and a place in a receipt log that you do not run.</p>
+<p class="small">Python: <code>pip install "vernot[crewai]"</code>. Tested with <code>crewai</code> 1.15 on <code>vernot</code> 0.7.2. Signing and checking need no account and no API key.</p>
 
 <h2 id="cloud">With VERNOT Cloud: receipts for every call</h2>
-<p>Set <code>VERNOT_API_KEY</code>, register the agent's public key once, and pass a <code>Stamper</code>. Each record is then also stamped. Stamps are blind by default: only a digest of the record and its signature leave your process, never the arguments or results. They run in the background, so the agent does not wait on them.</p>
+<p>Set <code>VERNOT_API_KEY</code>, register the agent's public key once, and pass a <code>Stamper</code>. Each record is then also stamped. Stamps are blind by default: only a digest of the record and its signature leave your process, never the arguments or results. ${STOP_WAIT} <code>stop_check=False</code> turns the wait off.</p>
 ${pre(CLOUD)}
 <p>With <code>stamp="required"</code> a tool does not run unless its call was stamped. <a href="${CTA.href}">${CTA.label}</a> to get a key. Without one, everything below still works, signed but not stamped.</p>
 
@@ -62,7 +63,7 @@ ${pre(PY)}
 <p>For a crew with a refund tool the trail holds the signed tool call, its signed result and the crew's final answer, each naming the one before by hash.</p>
 
 <h2 id="example">A whole agent in one file</h2>
-<p><code>examples/frameworks/crewai_agent.py</code> in the <a href="${SITE.repo || "/sdks.html"}">open repo</a> is a complete crew with one agent and a refund tool. It runs offline with a scripted model, writes <code>trail-crewai.jsonl</code>, and checks it. Put your own model where it says so.</p>
+<p><a href="https://github.com/cipherandrowhq/vernot-protocol/blob/main/kit/vernot-py/examples/frameworks/crewai_agent.py"><code>crewai_agent.py</code></a> in the open repo is a complete crew with one agent and a refund tool. It runs offline with a scripted model, writes <code>trail-crewai.jsonl</code>, and checks it. Put your own model where it says so.</p>
 
 <h2 id="notes">Good to know</h2>
 <ul>

@@ -412,7 +412,11 @@ function checkStampKey(key: string): string {
 }
 
 function stampConfig(): StampConfig | undefined {
-  if (!env.VERNOT_GATEWAY_STAMP_URL) return undefined;
+  if (!env.VERNOT_GATEWAY_STAMP_URL) {
+    // Starting without it would send calls with no receipt, though someone asked for them.
+    if (env.VERNOT_GATEWAY_STAMP_MODE) die("VERNOT_GATEWAY_STAMP_MODE is set but VERNOT_GATEWAY_STAMP_URL is not, so no receipt could be made. Set the address and VERNOT_GATEWAY_STAMP_KEY, or on a VERNOT Cloud gateway run: node gateway.mjs link");
+    return undefined;
+  }
   const mode = env.VERNOT_GATEWAY_STAMP_MODE ?? "best_effort";
   if (mode !== "best_effort" && mode !== "required") die("VERNOT_GATEWAY_STAMP_MODE must be best_effort or required");
   // Test knob: a smaller first retry delay (the curve keeps its shape), so an outage can be rehearsed in seconds.
@@ -434,6 +438,15 @@ function stampConfig(): StampConfig | undefined {
   };
 }
 
+/** A word this gateway has no command for. Without this it would look like a missing setting. */
+export function unknownOpenCommand(word: string | undefined): string | null {
+  if (word === undefined || ["keygen", "login", "register", "agent-token", "doctor"].includes(word)) return null;
+  const cloud = ["setup", "start", "link", "approve", "approver", "rules", "console", "quit", "connect", "disconnect"].includes(word);
+  return `${cloud ? `"${word}" is a command of the VERNOT Cloud gateway, the one that holds, limits and stops your own agents' calls. This is the open gateway, which signs and checks messages`
+    : `there is no "${word.replace(/[^\x20-\x7e]/g, "?").slice(0, 40)}" command. This open gateway has: keygen, login, register, agent-token and doctor. With no command it starts`}. ` +
+    "To control your own agents: https://cipherandrow.com/agent-controls/quick-start";
+}
+
 /** Runs the gateway server (or keygen) from env and the config file. */
 export async function runGateway(opts: RunOptions = {}) {
   if (process.argv[2] === "keygen") return keygen(process.argv[3] ?? die("usage: keygen <file>"));
@@ -442,6 +455,9 @@ export async function runGateway(opts: RunOptions = {}) {
   if (process.argv[2] === "agent-token") return agentToken(process.argv[3] ?? "");
   if (process.argv[2] === "doctor") { process.exitCode = await doctorMain(process.argv.slice(3)); return; }
   if (process.argv[2] === "register") return register(process.argv[3] ?? die("usage: register <key file> <owner> [agent_id]"), process.argv[4] ?? "", process.argv[5] ?? "gateway:edge-1");
+  // With plugins this is another program, which reads its own commands.
+  const no = opts.plugins ? null : unknownOpenCommand(process.argv[2]);
+  if (no) return die(no);
   const cfgPath = env.VERNOT_GATEWAY_CONFIG ?? die("VERNOT_GATEWAY_CONFIG is not set");
   const cfgText = readFileSync(cfgPath, "utf8");
   let cfg: ConfigFile;

@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "JWT post-quantiques : signer un JWS avec ML-DSA (RFC 9964), et quand il en faut plus",
  "seoTitle": "JWT et JWS post-quantiques avec ML-DSA (RFC 9964) : un exemple qui fonctionne",
  "description": "La RFC 9964 ajoute ML-DSA à JOSE et COSE : alg ML-DSA-44/65/87, type de clé AKP. Un exemple JavaScript testé, le coût en taille, et les limites d'un JWT pour des messages d'agents.",
@@ -13,7 +13,7 @@
   ],
   [
    "À quoi ressemble un JWK ML-DSA ?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Un JWK privé ajoute \"priv\", qui doit être, selon la RFC 9964, la graine de 32 octets et non la clé secrète développée."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. Un JWK privé ajoute \"priv\", qui doit être, selon la RFC 9964, la graine de 32 octets et non la clé secrète développée."
   ],
   [
    "Puis-je utiliser une chaîne de contexte ML-DSA dans un JWS ?",

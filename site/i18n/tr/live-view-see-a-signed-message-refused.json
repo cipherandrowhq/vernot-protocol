@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Live view: değiştirilmiş bir mesajın kendi haritanızda reddedilişini izleyin",
   "seoTitle": "İmzalı yapay zekâ ajanı mesajları canlı denetlenir: değiştirilen ve tekrarlananlar reddedilir",
   "description": "VERNOT Cloud panelindeki Live view; ajanlarınızın, ağ geçitlerinizin ve makbuzlarınızın haritasıdır. Bir test çalıştırın: imzalı mesaj geçer, değiştirilmiş kopya ve tekrar reddedilir.",
@@ -13,7 +13,7 @@
     ],
     [
       "Testin bir maliyeti var mı?",
-      "Her test aylık hakkınızdan bir makbuz kullanır. Sandbox'ta makbuzlar ücretsizdir. Bir hesap saatte 5 test çalıştırabilir."
+      "Her test aylık hakkınızdan bir makbuz kullanır. Test makbuzları ücretsizdir: ayda 1,000 adet, planınızdan asla düşülmez. Bir hesap saatte 5 test çalıştırabilir."
     ],
     [
       "Kendi ajanımın mesajlarını denetleyebilir miyim?",

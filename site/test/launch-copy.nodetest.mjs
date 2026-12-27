@@ -49,6 +49,6 @@ test("the launch build links the open repo", () => {
 
 test("llms.txt carries the install lines and a sign/verify snippet, and is not cut short", () => {
   const llms = text.find(([p]) => p === "/llms.txt")[1];
-  for (const s of ["npm install @vernotprotocol/sdk", "pip install vernot", "claude mcp add vernot", "sender.sign(", "receiver.verify(", "/llms-full.txt", "## Optional"]) assert.ok(llms.includes(s), `llms.txt lacks ${s}`);
+  for (const s of ["npm install @vernotprotocol/sdk", "pip install vernot", "claude mcp add --scope user vernot", "sender.sign(", "receiver.verify(", "/llms-full.txt", "## Optional"]) assert.ok(llms.includes(s), `llms.txt lacks ${s}`);
   assert.ok(llms.trimEnd().endsWith(")") || llms.trimEnd().length > 20000);
 });

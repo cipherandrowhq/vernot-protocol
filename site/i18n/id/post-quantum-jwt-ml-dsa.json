@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "JWT post-quantum: menandatangani JWS dengan ML-DSA (RFC 9964), dan kapan Anda butuh lebih",
  "seoTitle": "JWT dan JWS post-quantum dengan ML-DSA (RFC 9964): contoh yang berfungsi",
  "description": "RFC 9964 menambahkan ML-DSA ke JOSE dan COSE: alg ML-DSA-44, -65, dan -87, tipe kunci AKP, dan seed 32 byte sebagai kunci privat. Contoh JavaScript teruji, biaya ukuran, dan kapan JWT tidak cukup untuk pesan agent.",
@@ -13,7 +13,7 @@
   ],
   [
    "Seperti apa JWK ML-DSA?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. JWK privat menambahkan \"priv\", yang menurut RFC 9964 harus berupa seed 32 byte, bukan kunci rahasia yang diperluas."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. JWK privat menambahkan \"priv\", yang menurut RFC 9964 harus berupa seed 32 byte, bukan kunci rahasia yang diperluas."
   ],
   [
    "Dapatkah saya memakai context string ML-DSA dalam JWS?",

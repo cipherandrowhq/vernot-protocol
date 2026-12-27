@@ -64,7 +64,7 @@ export const GAP_POSTS = [
 <tr><td>Verify a message or trail</td><td>Your process, against key records you trust</td><td>Nothing</td></tr>
 <tr><td>Keep the trail</td><td>Your storage, as JSON lines</td><td>Nothing</td></tr>
 <tr><td>Share proof with a partner</td><td>A file you choose to send</td><td>Only the records and values you keep in it</td></tr>
-<tr><td>Stamp with VERNOT Cloud (optional)</td><td>Our service</td><td>The signed message. The receipt log keeps its hash, key ids, check results and time, never the message text</td></tr>
+<tr><td>Stamp with VERNOT Cloud (optional)</td><td>Our service</td><td>By default a key id, a 64 byte digest and the signature. If the account owner turns on full stamps, the signed message too. The receipt log keeps hashes, key ids, check results and time, never the message text</td></tr>
 </tbody></table></div>
 
 <h2>Sign digests, keep the values</h2>
@@ -75,7 +75,7 @@ ${pre(SIGNED_CONTENT)}
 <p>The digest is SHA-256 over a random 128 bit salt and the value in canonical JSON (RFC 8785). The salt stays with the value in your storage. SD-JWT uses the same idea for credentials.</p>
 
 <h2>If you stamp</h2>
-<p>A stamp adds the time VERNOT Cloud first saw it and a place in a tamper evident receipt log. A full stamp sends us the signed message. On a redactable trail that message holds digests, so we see the tool name and a digest, not the member ID.${F ? ` Blind stamping goes further: only the key id, a 64 byte ML-DSA digest and the signature leave your network. See <a href="/blog/blind-stamping-only-a-fingerprint-leaves.html">blind stamping</a>.` : ""}${SITE.cloudOpen ? " Everything here also runs with no service at all." : ` VERNOT Cloud opens soon; until then everything here runs with no service at all.`}</p>
+<p>A stamp adds the time VERNOT Cloud first saw it and a place in a tamper evident receipt log. A blind stamp is the default; a full stamp, if the account owner turns it on, sends us the signed message. On a redactable trail that message holds digests, so we see the tool name and a digest, not the member ID.${F ? ` Blind stamping goes further: only the key id, a 64 byte ML-DSA digest and the signature leave your network. See <a href="/blog/blind-stamping-only-a-fingerprint-leaves.html">blind stamping</a>.` : ""}${SITE.cloudOpen ? " Everything here also runs with no service at all." : ` VERNOT Cloud opens soon; until then everything here runs with no service at all.`}</p>
 
 <h2>What to hand your security reviewer</h2>
 <ul>
@@ -136,7 +136,7 @@ ${pre(VERIFY_CODE)}
 <ul>
 ${V2 ? `<li>A copy cut short at the end verifies only if the trail was not sealed. Call <code>seal()</code> when the run ends and check with <code>requireSealed: true</code>, which refuses a shortened copy.</li>` : `<li>A copy cut short at the end still verifies. Say how many records you sent, or stamp them so the receipt log shows the rest existed.</li>`}
 <li>The signatures prove which key signed, and when the agent's clock said. A time the signer does not set needs a stamp from VERNOT Cloud${SITE.cloudOpen ? "" : `, which opens soon`}.</li>
-<li>Archive checks need the key to be valid now. A key revoked since then no longer verifies the trail, by design.</li>
+<li>A key revoked since then no longer verifies the trail, unless its records carry stamp receipts from before the revocation and you pass the receipt settings to verifyTrail.</li>
 <li>Disclosure is per field (arguments or output), not per item inside one.</li>
 </ul>
 <p>Try it: <code>npm install @vernotprotocol/sdk</code>, then the <a href="/quickstart.html">quickstart</a>. For the wider picture, read <a href="/blog/non-repudiation-for-ai-agents.html">what a signature proves, and what it does not</a>.</p>`,

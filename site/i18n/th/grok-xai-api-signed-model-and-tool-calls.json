@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "ใบรับที่ลงนามสำหรับ Grok บน xAI API: การเรียกโมเดล การเรียกเครื่องมือ และ Grok Voice",
   "seoTitle": "agent ของ Grok / xAI API: ใบรับที่ลงนามแบบ tamper-evident สำหรับการเรียกโมเดลและเครื่องมือ | VERNOT",
   "description": "ห่อ client ที่เข้ากันได้กับ OpenAI ชี้ไป xAI แล้วทุก request คำตอบ และการเรียกเครื่องมือของ Grok ถูกลงนามใน hash chain ตรวจแบบออฟไลน์ได้ npx create-vernot-app --grok",

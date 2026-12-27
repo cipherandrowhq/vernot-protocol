@@ -5,9 +5,10 @@
  * Everything printed is fixed text, except paths and addresses (always as quoted strings) and checked names.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
-export interface WireAgent { name: string; key_id: string; file: string; mode: string }
+export interface WireAgent { name: string; key_id: string; file: string; mode: string; /** The key it had before it was renewed, and the day that one ends. */ before?: string; until?: string }
+const BEFORE = (until?: string) => `the key it had before it was renewed, which ends on ${String(until).slice(0, 10)}. Until then this file works with either`;
 export interface WireInput { cwd: string; agents: WireAgent[]; api: string; /** The account the agents are registered on. */ owner: string; /** False for any server but VERNOT Cloud: VERNOT_API_KEY is never sent there. */ cloud: boolean; /** Where the API key is saved, or null when it is only in the environment or there is none. */ keyFile: string | null }
 type Lang = "ts" | "py";
 export interface Found { lang: Lang; kit: string | null; dir: string }
@@ -107,8 +108,10 @@ export function below(dir: string): string[] {
 }
 
 /** Every framework here and up to two folders down, nearest first. With none, the language of the nearest project. */
+/** The folder itself and those up to two below it. */
+export const foldersIn = (cwd: string): string[] => { const one = below(cwd); return ["", ...one, ...one.flatMap((d) => below(join(cwd, d)).map((e) => `${d}/${e}`))].slice(0, 400); };
 export function detect(cwd: string): Found[] {
-  const one = below(cwd), dirs = ["", ...one, ...one.flatMap((d) => below(join(cwd, d)).map((e) => `${d}/${e}`))].slice(0, 400);
+  const dirs = foldersIn(cwd);
   const found: Found[] = [];
   let plain: Found | null = null;
   for (const dir of dirs) {
@@ -155,6 +158,7 @@ function tsFile(style: Style, i: WireInput): string[] {
     "",
     `const KEY_FILE = ${q(i.agents[0].file)};`,
     `const KEY_ID = ${q(i.agents[0].key_id)}; // the key registered for this agent: no other is used`,
+    ...(i.agents[0].before ? [`const KEY_BEFORE = ${q(i.agents[0].before)}; // ${BEFORE(i.agents[0].until)}`] : []),
     ...(i.keyFile ? [`const API_KEY_FILE = ${q(i.keyFile)};`] : []),
     `const API = ${q(i.api)}, ACCOUNT = ${q(i.owner)};`,
     "",
@@ -164,7 +168,7 @@ function tsFile(style: Style, i: WireInput): string[] {
     "  try {",
     '    const { seed } = JSON.parse(stored || readFileSync(KEY_FILE, "utf8"));',
     '    const me = await createIdentity({ seed: Uint8Array.from(Buffer.from(seed, "hex")) });',
-    "    if (me.keyId === KEY_ID) return me;",
+    `    if (me.keyId === KEY_ID${i.agents[0].before ? " || me.keyId === KEY_BEFORE" : ""}) return me;`,
     "  } catch {} // not repeated: the error can quote the key",
     `  throw new Error(${q(WRONG)});`,
     "}",
@@ -229,6 +233,7 @@ function pyFile(i: WireInput): string[] {
     "",
     `KEY_FILE = ${q(i.agents[0].file)}`,
     `KEY_ID = ${q(i.agents[0].key_id)}  # the key registered for this agent: no other is used`,
+    ...(i.agents[0].before ? [`KEY_BEFORE = ${q(i.agents[0].before)}  # ${BEFORE(i.agents[0].until)}`] : []),
     ...(i.keyFile ? [`API_KEY_FILE = ${q(i.keyFile)}`] : []),
     `API, ACCOUNT = ${q(i.api)}, ${q(i.owner)}`,
     "",
@@ -262,7 +267,7 @@ function pyFile(i: WireInput): string[] {
     '            me = create_identity(seed=bytes.fromhex(json.loads(stored)["seed"]))',
     "        except Exception:",
     "            pass  # not repeated: the error can quote the key",
-    "        if me is None or me.key_id != KEY_ID:",
+    `        if me is None or me.key_id ${i.agents[0].before ? "not in (KEY_ID, KEY_BEFORE)" : "!= KEY_ID"}:`,
     `            problem = ${q(WRONG)}`,
     "    if not problem:",
     `        api_key = ${apiKeyEnv(i).map(env).join(" or ")} or ""`,
@@ -322,7 +327,14 @@ function pyUse(kit: string | null): string[] {
 export const where = (f: Found) => (f.dir ? ` in the folder ${q(f.dir)}` : "");
 /** How to get the package. `cmd` is one program and its arguments, or null when only the person knows which Python to use. */
 export function installOf(f: Found, cwd: string): { cmd: string | null; say: string } {
-  const at = (n: string) => existsSync(join(cwd, f.dir, n)), has = (n: string) => at(n) || existsSync(join(cwd, n)), of = (cmd: string) => ({ cmd, say: cmd });
+  // A workspace keeps its lock file above. Not past the repository: what is there belongs to something else.
+  const up: string[] = [join(cwd, f.dir), cwd];
+  for (let d = cwd; !existsSync(join(d, ".git")) && dirname(d) !== d;) up.push((d = dirname(d)));
+  if (!existsSync(join(up.at(-1)!, ".git"))) up.length = 2;
+  // The nearest one counts. A Python folder without a pyproject.toml is no part of the project above it.
+  const dirs = f.lang === "ts" || existsSync(join(cwd, f.dir, "pyproject.toml")) ? up : up.slice(0, 2);
+  const locks = f.lang === "ts" ? ["pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "package-lock.json"] : ["uv.lock", "poetry.lock", "Pipfile"];
+  const lock = dirs.flatMap((d) => locks.filter((n) => existsSync(join(d, n))))[0], has = (n: string) => lock === n, of = (cmd: string) => ({ cmd, say: cmd });
   if (f.lang === "ts") return of(`${has("pnpm-lock.yaml") ? "pnpm add" : has("yarn.lock") ? "yarn add" : has("bun.lock") || has("bun.lockb") ? "bun add" : "npm install"} @vernotprotocol/sdk`);
   if (has("uv.lock")) return of("uv add vernot");
   if (has("poetry.lock")) return of("poetry add vernot");

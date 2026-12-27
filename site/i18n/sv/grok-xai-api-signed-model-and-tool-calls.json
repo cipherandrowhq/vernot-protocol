@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Signerade kvitton för Grok på xAI:s API: modellanrop, verktygsanrop och Grok Voice",
   "seoTitle": "Grok / xAI API-agenter: manipuleringssäkra signerade kvitton för modell- och verktygsanrop | VERNOT",
   "description": "Omslut den OpenAI-kompatibla klienten som pekar mot xAI, så signeras varje Grok-förfrågan, svar och verktygsanrop i en hashkedja som Ni kan kontrollera offline.",

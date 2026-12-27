@@ -19,7 +19,7 @@ export default {
     email: "Escríbanos", legal: "Privacidad y términos", vuln: "Informar de una vulnerabilidad", status: "Estado del sistema",
     by: "Por", draft: "(borrador)", shortAnswer: "Respuesta breve", questions: "Preguntas",
     moreFrom: "Más del", blogName: "blog de VERNOT",
-    tagline: "Seguro frente a la computación cuántica, creado para agentes de IA.", subline: "Firmado. Verificado. Seguro frente a la computación cuántica.", worksWith: "Funciona con A2A, MCP y x402",
+    tagline: "Seguro frente a la computación cuántica, creado para agentes de IA.", subline: "Firmado. Verificado. Seguro frente a la computación cuántica.", worksWith: "Funciona con A2A, MCP y x402 (borrador)",
     closing: "VERNOT es un protocolo nativo de IA: campos para mensajes de agentes, llamadas a herramientas MCP firmadas, mensajes A2A y solicitudes x402, verificación de respuestas y recibos, con firmas ML-DSA-44 en todo el flujo.",
     onThisPage: "En esta página",
     readIn: "Leer en",

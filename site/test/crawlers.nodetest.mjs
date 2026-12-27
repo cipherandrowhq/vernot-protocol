@@ -10,13 +10,13 @@ import { SITE } from "../content/site.mjs";
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 import { LANGS } from "../i18n/langs.mjs";
-const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("assets/") && p !== "404.html"); // 404.html is the not-found response, not a page
+const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("growth/") && !p.startsWith("assets/") && p !== "404.html"); // 404.html is the not-found response, not a page
 
 test("launch robots.txt welcomes every AI crawler and keeps private paths out of every group", () => {
-  const r = robotsTxt({ launch: true, url: SITE.url, disallow: ["/admin/", "/account/"] });
+  const r = robotsTxt({ launch: true, url: SITE.url, disallow: ["/admin/", "/account/", "/growth/"] });
   const groups = r.split(/\n\n+/).filter(g => g.startsWith("User-agent:"));
   assert.equal(groups.length, AI_BOTS.length + 1);
-  for (const b of [...AI_BOTS, "*"]) assert.match(r, new RegExp(`User-agent: ${b.replaceAll("*", "\\*")}\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /admin/\nDisallow: /account/\n`));
+  for (const b of [...AI_BOTS, "*"]) assert.match(r, new RegExp(`User-agent: ${b.replaceAll("*", "\\*")}\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\nDisallow: /admin/\nDisallow: /account/\nDisallow: /growth/\n`));
   assert.match(r, /Sitemap: https:\/\/\S+\/sitemap.xml/);
   for (const b of ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"]) assert.ok(AI_BOTS.includes(b), b);
 });
@@ -61,8 +61,10 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {
   const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
-  // The receipt link page (r/) only opens private links, so it is noindex and never listed.
-  for (const p of pages.filter(p => !/(^|\/)r\/index\.html$/.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
+  // The receipt link page (r/) and the proof file page (report/) and the signed page check (page/) only open what someone was sent, so they are noindex and never listed.
+  const PRIVATE = /(^|\/)(r|report|page)\/index\.html$/;
+  for (const p of pages.filter(p => PRIVATE.test(p))) { assert.match(readFileSync(join(DIST, p), "utf8"), /<meta name="robots" content="noindex/, p); assert.ok(!sm.includes(`/${p.replace("index.html", "")}</loc>`), p); }
+  for (const p of pages.filter(p => !PRIVATE.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
   for (const p of pages) {
     const blocks = [...readFileSync(join(DIST, p), "utf8").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(blocks.length, `${p} has no JSON-LD`);

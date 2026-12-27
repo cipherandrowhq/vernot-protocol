@@ -28,8 +28,14 @@ const BUNDLES = [
   ...(existsSync(join(HERE, "link-entry.ts")) ? [["link-entry.ts", "receipt-link.js", "VernotLink", "VERNOT receipt link"]] : []),
   // The dashboard's Partner access signer is VERNOT Cloud: the open repo has no access-entry.ts either.
   ...(existsSync(join(HERE, "access-entry.ts")) ? [["access-entry.ts", "partner-access.js", "VernotAccess", "VERNOT Cloud Partner access signer"]] : []),
+  // What the dashboard's Approvals page shares with a coding agent's guard: VERNOT Cloud too.
+  ...(existsSync(join(HERE, "guard-entry.ts")) ? [["guard-entry.ts", "agent-guard.js", "VernotGuardCore", "VERNOT Cloud agent guard"]] : []),
   // The dashboard's proof package builder (a worker): VERNOT Cloud too. `vernot pack` does the same in the open repo.
   ...(existsSync(join(HERE, "pack-entry.ts")) ? [["pack-entry.ts", "proof-package.js", "VernotPack", "VERNOT Cloud proof package builder"]] : []),
+  // The readable report, the page and its worker in one file: VERNOT Cloud.
+  ...(existsSync(join(HERE, "report-entry.ts")) ? [["report-entry.ts", "report.js", "VernotReport", "VERNOT Cloud readable report"]] : []),
+  // Opens a page signed with the Chrome extension: the page is VERNOT Cloud, the code that checks is the extension's.
+  ...(existsSync(join(HERE, "page-entry.ts")) ? [["page-entry.ts", "page-copy.js", "VernotPage", "VERNOT signed page check"]] : []),
 ];
 const tmp = CHECK ? mkdtempSync(join(tmpdir(), "vernot-checker-")) : null;
 let stale = 0;
@@ -39,7 +45,7 @@ for (const [entry, file, globalName, what] of BUNDLES) {
   await build({
     entryPoints: [join(HERE, entry)],
     bundle: true, format: "iife", globalName, target: "es2022", minify: true,
-    alias: { vernot: join(SRC, "vernot") },
+    alias: { vernot: join(SRC, "vernot"), "@vernotprotocol/sdk": join(SRC, "vernot/index.ts") },
     nodePaths: [join(SRC, "../node_modules")],
     outfile: OUT,
     banner: { js: `/* ${what}. Built from the VERNOT library at ${rev}. Verifies in the browser; messages are not uploaded. */` },

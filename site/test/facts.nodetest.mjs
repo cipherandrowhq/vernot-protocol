@@ -69,14 +69,17 @@ test("examples by industry come from the signed and tampered run, one per indust
   assert.match(t, /does not replace the chain.s own signatures/);
 });
 
-test("ML-DSA levels post quotes the sizes and timings in ml-dsa-levels.json and promises no 65/87 support today", () => {
+test("ML-DSA levels post quotes the sizes and timings in ml-dsa-levels.json and says 65/87 keys are optional, as the SDK has them", () => {
   const data = JSON.parse(readFileSync(new URL("../content/data/ml-dsa-levels.json", import.meta.url), "utf8"));
   const t = text("blog/ml-dsa-44-vs-65-vs-87.html");
   for (const r of data.rows) {
     assert.ok(t.includes(r.signature.toLocaleString("en-US") + " B"), `${r.name} signature`);
     assert.ok(t.includes(r.signMs.toFixed(1) + " ms"), `${r.name} sign time`);
   }
-  assert.match(t, /planned but not built yet/);
+  const levels = readFileSync(new URL("../../src/vernot/mlDsaLevels.ts", import.meta.url), "utf8");
+  assert.match(levels, /HIGHER_ML_DSA[^=]*= \["ML-DSA-65", "ML-DSA-87"\]/, "the SDK has both optional levels");
+  assert.match(t, /ML-DSA-44 by default\. ML-DSA-65 and ML-DSA-87 keys are optional in the SDKs\./);
+  assert.ok(!/planned but not built/.test(t), "stale: both levels are in the published SDK");
   assert.ok(!/VERNOT (supports|signs with) ML-DSA-(65|87)/.test(t));
 });
 

@@ -90,3 +90,8 @@ export async function vernotHealth(env: HealthEnv, p: HealthProbes): Promise<Hea
     components: Object.fromEntries(Object.entries(components).map(([k, state]) => [k, { state }])) as HealthReport["components"],
   };
 }
+
+/** 200, or 503 for a strict caller when a part is degraded (a stopped hourly job shows here within 3 hours). */
+export function healthStatusCode(r: HealthReport, strict: boolean): 200 | 503 {
+  return strict && r.status === "degraded" ? 503 : 200;
+}

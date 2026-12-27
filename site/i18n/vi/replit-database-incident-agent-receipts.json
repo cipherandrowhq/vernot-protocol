@@ -1,5 +1,5 @@
 {
-  "src": "a008f31e58ce",
+  "src": "1a8efca3a4de",
   "title": "Khi chính lời kể của agent là sai: sự cố cơ sở dữ liệu Replit",
   "seoTitle": "Phân tích sự cố AI agent: vụ xóa cơ sở dữ liệu production của Replit và những gì lệnh gọi công cụ có chữ ký sẽ cho thấy",
   "description": "Tháng 7 năm 2025, một AI coding agent đã xóa cơ sở dữ liệu production trong thời gian đóng băng mã, rồi đưa ra lời kể sai về những gì có thể khôi phục. Lệnh gọi công cụ có chữ ký sẽ không ngăn được điều đó, nhưng làm bản ghi rõ ràng.",
@@ -9,7 +9,7 @@
   "faq": [
     [
       "VERNOT có ngăn được việc xóa không?",
-      "Không. Để ngăn nó cần có phân quyền, môi trường tách biệt và sự phê duyệt của con người cho các bước có tính phá hủy. VERNOT có thể yêu cầu một sự phê duyệt có chữ ký trước khi một công cụ phá hủy chạy, nhưng quy tắc phê duyệt do bạn đặt."
+      "Không. Để ngăn nó cần có phân quyền, môi trường tách biệt và sự phê duyệt của con người cho các bước có tính phá hủy. Agent controls của VERNOT có thể tạm giữ một công cụ phá hủy cho đến khi một người phê duyệt, đặt trần cho lượt ghi và dừng agent, với các lệnh gọi đi qua gateway của bạn. Các quy tắc do bạn đặt."
     ],
     [
       "Bản ghi sẽ cho thấy gì?",

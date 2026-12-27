@@ -1,15 +1,19 @@
 {
-  "src": "ef095001dbd7",
-  "title": "VERNOT kayıt defteri rozeti artık kanıtlanmış bir web sitesi ister ve kendi sitenize koyabilirsiniz",
-  "seoTitle": "VERNOT kayıt defteri rozeti: web sitenizi kanıtlayın, sonra canlı bir Verified rozeti gömün",
-  "description": "Cipher & Row kayıt defteri rozeti nasıl çalışır: kontrolünüzü kanıtlamak için web sitenizde bir satır yayımlayın, sonra canlı bir rozet görselini sitenize kopyalayın. Haftalık kontrol başarısız olursa gri olur.",
-  "summary": "Cipher & Row kayıt defterindeki bir kayıt, Verified rozetini yalnızca sahibi kayıtlı web sitesinin kontrolünü kanıtladıktan sonra gösterir. Sonra o sitede canlı bir rozet görseli yer alabilir.",
-  "tldr": "<p>Cipher &amp; Row kayıt defterine herkes bir kuruluş ekleyebilir; bu yüzden tek başına bir ad hiçbir şey kanıtlamaz. Verified rozeti artık bir plandan fazlasını ister: listelediğiniz web sitesinde <code>/.well-known/vernot-registry.txt</code> adresinde tek satırlık bir dosya yayımlarsınız ve o dosyayı yeniden arayan haftalık kontrol geçmeye devam eder. Rozet görününce pano, listenize bağlanan canlı bir rozet görseli için bir kod parçası verir. Haftalık kontrol başarısız olursa görsel sizin sitenizde de gri olur.</p>",
-  "body": "\n<h2>Neden bir kanıt</h2>\n<p>Bir kayıt, kuruluşun kendi tanımıdır. Bu değişiklikten önce rozet yalnızca hesabın ödediğini, anahtarlarının etkin olduğunu ve yakın zamanda damgaladığını sınıyordu. Adın veya web sitesinin kime ait olduğunu hiç sınamıyordu. Şimdi sınıyor.</p>\n<h2>Web sitenizi kanıtlayın</h2>\n<ol>\n<li>Panoda <b>Registry listing</b>'i açın ve bir web sitesi kaydedin.</li>\n<li>Orada gösterilen satırı, <code>vernot-registry-verify=&lt;token&gt;</code>, <code>https://your-site/.well-known/vernot-registry.txt</code> adresinde düz metin olarak yayımlayın.</li>\n<li><b>Check my website</b>'a basın. O adresi https üzerinden, yönlendirmeleri izlemeden çekeriz ve satırı ararız.</li>\n</ol>\n<p>Web sitesi, standart https bağlantı noktasında herkese açık bir alan adı olmalıdır. Herkese açık API her kayıt için <code>website_verified</code> gösterir ve rozet yalnızca kanıtlanmış bir web sitesi için görünür.</p>\n<h2>Rozeti sitenize koyun</h2>\n<p>Rozet açıkken kayıt sayfası HTML ve Markdown biçiminde bir kod parçası gösterir:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: Verified\" width=\"214\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Görsel, kaydın durumundan canlı çizilir. Rozet açıkken <b>Verified</b>, başka her durumda, örneğin haftalık kontrol başarısız olduğunda, <b>Not verified</b> yazar. Bir tarayıcı onu beş dakikaya kadar önbelleğe alır.</p>\n<h2>Sınırlar</h2>\n<ul>\n<li>Haftalık kontrol kanıt dosyasını yeniden çeker. Satır yoksa kontrol başarısız olur ve sonraki bir kontrol onu bulana kadar rozet gri olur. O hafta yanıt vermeyen bir web sitesi son sonucunu korur.</li>\n<li>Rozet bir Cipher &amp; Row ürünüdür, bir VERNOT protokol işareti değildir.</li>\n<li>Cipher &amp; Row dışında hiç kimse bunu denetlemedi.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/badge.html\">Rozet sayfasına</a> ve <a href=\"https://cipherandrow.com/agent-registry.html\">kayıt defterine</a> bakın.</p>",
+  "src": "9ac18262c957",
+  "title": "VERNOT kayıt defteri rozeti artık ücretsiz: web sitenizi kanıtlayın, rozet sizin olsun",
+  "seoTitle": "Ücretsiz VERNOT kayıt defteri rozeti: sitenizi kanıtlayın ve ekleyin",
+  "description": "Kayıt defteri rozeti her şirket için ücretsizdir. Web sitenizde bir satır yayımlayın, etkin bir ajan anahtarı listeleyin ve kendi sitenize canlı bir \"Website verified\" rozeti koyun.",
+  "summary": "Kayıt defteri rozeti, web sitesini kanıtlayan ve etkin bir ajan anahtarı listeleyen her şirket için ücretsizdir. İkisini de her hafta yeniden kontrol ederiz.",
+  "tldr": "<p>Kayıt defteri rozeti artık ücretsiz. Bir şirket onu iki şey yaparak alır: listelediği web sitesinde tek satırlık bir dosya yayımlar ve en az bir etkin ajan anahtarı listeler. İkisini de her hafta yeniden kontrol ederiz ve başka bir şirketinkine benzeyen her ada veya web sitesine bir kişi bakar. Panel size kendi siteniz için canlı bir görsel verir; görsel, ait olduğu web sitesinin adını taşır.</p>",
+  "body": "\n<h2>Ne değişti</h2>\n<p>Rozet eskiden ücretli bir plan veya entegrasyon incelemesi gerektiriyordu. Şimdi kontrol edebildiğimiz iki gerçeğe dayanıyor: web sitesi sizin ve ajan anahtarlarınız etkin.</p>\n<h2>Web sitenizi kanıtlayın</h2>\n<ol>\n<li>Panoda <b>Registry listing</b>'i açın ve bir web sitesi kaydedin.</li>\n<li>Orada gösterilen satırı, <code>vernot-registry-verify=&lt;token&gt;</code>, <code>https://your-site/.well-known/vernot-registry.txt</code> adresinde düz metin olarak yayımlayın.</li>\n<li><b>Check my website</b>'a basın. O adresi https üzerinden, yönlendirmeleri izlemeden çekeriz ve satırı ararız.</li>\n</ol>\n<p>Web sitesi, standart https bağlantı noktasında herkese açık bir alan adı olmalıdır. Herkese açık API her kayıt için <code>website_verified</code> gösterir ve rozet yalnızca kanıtlanmış bir web sitesi için görünür.</p>\n<h2>Rozeti sitenize koyun</h2>\n<p>Rozet açıkken kayıt sayfası HTML ve Markdown biçiminde bir kod parçası gösterir:</p>\n<pre><code>&lt;a href=\"https://cipherandrow.com/agent-registry.html#your-slug\"&gt;&lt;img src=\"https://api.vernot.dev/api/vernot/registry/your-slug/badge.svg\" alt=\"VERNOT registry: website verified\" height=\"28\"&gt;&lt;/a&gt;</code></pre>\n<p>Görsel canlı olarak çizilir. Rozet açıkken <b>Website verified</b> yazar ve web sitenizin adresini gösterir. Diğer her durumda <b>Not verified</b> yazar. Tarayıcı onu en fazla beş dakika önbellekte tutar.</p>\n<h2>Sınırlar</h2>\n<ul>\n<li>Haftalık kontrol satırı yeniden arar. Satır yoksa, sonraki bir kontrol onu bulana kadar rozet griye döner. Yanıt vermeyen bir web sitesine bir gün daha tanınır.</li>\n<li>Rozet bir Cipher &amp; Row ürünüdür, bir VERNOT protokol işareti değildir.</li>\n<li>Cipher &amp; Row dışında hiç kimse bunu denetlemedi.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/badge.html\">Rozet sayfasına</a> ve <a href=\"https://cipherandrow.com/agent-registry.html\">kayıt defterine</a> bakın.</p>",
   "faq": [
     [
-      "Verified rozeti ne anlama gelir?",
-      "Kuruluş rozet planına sahiptir veya bir entegrasyon incelemesini geçmiştir, kaydındaki web sitesinin kontrolünü kanıtlamıştır ve Cipher & Row'un anahtarlarına ve son damgalarına yönelik haftalık kontrolü geçer. Bir sertifika veya güvenlik denetimi değildir."
+      "Rozet ne anlama gelir?",
+      "Şirket, kaydındaki web sitesini kontrol eder ve listelediği her ajan anahtarı etkindir. İkisini de her hafta kontrol ederiz. Sertifikasyon veya güvenlik denetimi değildir."
+    ],
+    [
+      "Ücretli bir plana ihtiyacım var mı?",
+      "Hayır. Rozet, ücretsiz plan dahil her planda ücretsizdir."
     ],
     [
       "Web sitemi nasıl kanıtlarım?",
@@ -17,11 +21,11 @@
     ],
     [
       "Biri rozetimi başka bir siteye kopyalayabilir mi?",
-      "Görseli kopyalayabilir, ama kanıtlanmış web sitesini adlandıran kaydınıza bağlanır ve kontrolünüz başarısız olduğunda gri olur. Bir ziyaretçi, bulunduğu siteyi kaydın üzerindeki ana makineyle karşılaştırabilir."
+      "Görseli kopyalayabilir, ama görsel sizin web sitenizin adını taşır ve sizin kaydınıza bağlanır; ziyaretçi başka birine ait olduğunu görür. Kontrolünüz başarısız olursa griye döner."
     ],
     [
-      "Rozet görseli kuruluş adımı gösterir mi?",
-      "Hayır. Görsel sabit metindir, Verified veya Not verified; bu yüzden bir kayıttan hiçbir şey ona enjekte edilemez."
+      "Adım başka bir şirketinkine benziyorsa ne olur?",
+      "Önce ekibimizden bir kişi bakar ve hesap sahibine e-posta göndeririz. Bu sürede kaydınız herkese açıktır, yalnızca rozet görünmez."
     ]
   ]
 }

@@ -10,7 +10,12 @@ const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</
 
 const CODE = `import { VoiceHub, openaiRealtimeSession } from "@vernotprotocol/voice";
 
-const hub = new VoiceHub({ agent: identity, tools: { lookup_balance: { run: ({ acct }) => getBalance(acct) } } });
+const hub = new VoiceHub({
+  agent: identity,
+  tools: { lookup_balance: { run: ({ acct }) => getBalance(acct) } },
+  // your own database: the full record, kept private
+  onClosed: (id, call) => save(id, { records: call.records, keys: call.keys }),
+});
 const s = openaiRealtimeSession(hub, "call-123");   // your own id for this session
 
 ws.on("message", async (raw) => {
@@ -31,7 +36,7 @@ const ROWS = [
   ["Kept out of the record", "Arguments and results are signed as salted digests, not values. The shareable copy has no values and no salts and still verifies"],
   ["Spoken turns (optional)", "With stamp scope <code>conversation</code>, each finished caller turn (input transcription) and agent turn (output transcript) is hashed into one stamped bundle when the session ends. Hashes and names only, never the words"],
   ["Audio (optional)", "With scope <code>everything</code>, the audio you pass to <code>s.audio()</code> is hashed as it goes by and never kept. Caller and agent are two recordings"],
-  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>beforeTool</code>, is where the paid gateway plugs in"],
+  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>beforeTool</code>, is where you add your own check, such as a call to the gateway"],
 ];
 const table = list => `<div class="scroll"><table>
 <thead><tr><th>Where</th><th>What</th></tr></thead>
@@ -69,6 +74,7 @@ ${pre(WORDS)}
 <p>Caller turns come from the input transcription events, so they exist only if you turned input transcription on in the session. Agent turns come from the output transcript. At the end one bundle of names and SHA-256 hashes is stamped; the words stay in your own files. It shows the text is unchanged since the stamp. It does not show the transcript matches the audio, or that speech recognition was right.</p>
 <h2 id="check">Check it later</h2>
 <p>Check a session with <code>verifyTrail</code> and the agent's public record, offline, with no account. A copy shared without values still verifies the chain, the signatures and the stamps.</p>
+<p>Save <code>call.records</code> when a session closes, as above. It holds the arguments and results in full, so keep it private. You need it to prove a detail later, such as an amount.</p>
 <h2 id="limits">What it proves, and what it does not</h2>
 <ul>
 <li>It is a tamper-evident record of the function calls and results, in this order, signed by this key.</li>

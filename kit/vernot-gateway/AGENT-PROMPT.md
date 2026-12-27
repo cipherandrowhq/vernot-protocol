@@ -1,5 +1,8 @@
 # VERNOT gateway pilot: the prompt for your coding agent
 
+This sets up the open signing gateway between two parties. To hold, limit or stop your own agents' calls, use the
+VERNOT Cloud gateway instead: https://cipherandrow.com/agent-controls/quick-start
+
 Paste everything in the box below into Claude Code, Cursor, Codex or any coding agent, opened in an empty folder on
 the Mac (or any machine with Node 22). Change the company line first if it is not yours. The agent does the whole
 setup. Your only step: when it shows you a link and a code, open the link, sign in to your sandbox account, type the

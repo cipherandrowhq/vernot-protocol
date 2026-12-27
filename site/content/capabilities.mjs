@@ -6,7 +6,7 @@ import { SITE } from "./site.mjs";
 const live = `<span class="tag live">Available</span>`;
 const soon = `<span class="tag soon">Coming</span>`;
 // The hosted MCP connector (src/vernot/mcp/hosted.ts) answers only where the worker has VERNOT_MCP_HOSTED=on.
-const MCP_HOSTED = process.env.MCP_HOSTED_LIVE === "1";
+const MCP_HOSTED = process.env.MCP_HOSTED_LIVE !== "0";
 const post = slug => `/blog/${slug}.html`;
 const row = ([name, what, href, tag = live]) => `<tr><th scope="row">${href ? `<a href="${href}">${name}</a>` : name}</th><td>${what}</td><td>${tag}</td></tr>`;
 const table = rows => `<div class="scroll"><table><thead><tr><th>Feature</th><th>What it does</th><th>Status</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div>`;
@@ -29,23 +29,23 @@ const GATEWAY = [
   ["Self-hosted gateway", "A sidecar that signs what your agents send and refuses unsigned or tampered calls coming in. One Docker command to try.", "/gateway.html"],
   ["Blind stamping", "Only a signature and a fingerprint leave your network. VERNOT Cloud never sees the message.", post("blind-stamping-only-a-fingerprint-leaves")],
   ["Per-agent tokens", "Each agent reaches the gateway with its own token, so \"the procurement agent sent this\" means exactly that.", `${SITE.cloud}/agent-controls/`],
-  ["Guardrails and holds", "Rules hold a risky call until a person approves it, from the console, an MCP client or Slack.", post("agent-controls-approve-from-mcp-clients-revoke-command-firewall-config")],
+  ["Limits and held calls", "Rules hold a risky call until a person approves it, from Slack, the gateway console or the command line.", `${SITE.cloud}/agent-controls/held-calls.html`],
   ["Intent firewall", "Refuses calls that do not match what the agent was started to do, with a shadow mode to try rules first.", post("agent-controls-guardrails-kill-switch-undo-firewall")],
-  ["Undo and rewind", "Holds or reverses agent actions in Slack, GitHub, Linear, HubSpot, Postgres, S3 or any HTTP API.", post("agent-controls-guardrails-kill-switch-undo-firewall")],
+  ["Undo and rewind", "Holds a chosen call for 10 to 60 seconds so you can cancel it, and rewinds supported writes in Slack, GitHub, Linear and HubSpot (an Enterprise extra).", post("agent-controls-guardrails-kill-switch-undo-firewall")],
   ["Flight recorder", "A signed, hash-chained log of every allow, hold and deny decision. Editing or deleting an entry breaks it.", `${SITE.cloud}/agent-controls/`],
   ["Kill switch", "Stops a key or a delegation grant on your own gateways at once.", post("agent-controls-guardrails-kill-switch-undo-firewall")],
   ["Keys in AWS KMS", "The gateway signs with a key held in AWS KMS instead of a file.", "/gateway.html"],
 ];
 
 const CLOUD = [
-  ["Receipts", "A neutral, timestamped receipt for each stamped message, with a link a partner can open.", "/receipts.html"],
-  ["Outside timestamps", "Every hour the receipt log is anchored with outside timestamp services (RFC 3161, Sigstore Rekor). No outside witness cosigns the log yet.", post("receipt-log-anchored-hourly-outside-timestamps")],
+  ["Receipts", "An outside, timestamped receipt for each stamped message, with a link a partner can open.", "/receipts.html"],
+  ["Outside timestamps", "Every hour the receipt log is anchored with outside timestamp services (RFC 3161, Sigstore Rekor). Seven outside witnesses cosign it too, on a network that is still in staging.", post("receipt-log-anchored-hourly-outside-timestamps")],
   ["Checkpoint watch", "Hand VERNOT Cloud the log checkpoints you received and it warns you if anyone was shown a different log.", post("catch-a-split-view-of-the-receipt-log-witness-and-monitor")],
   ["Verify without VERNOT Cloud", "The <code>vernot verify</code> command checks a receipt from saved files, even if the service is gone.", post("prove-ai-agent-action-to-partner-offline")],
   ["Audit pack", "One zip for a date range: a PDF summary, every receipt with its proofs, and a README on checking it offline.", post("ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence")],
   ["SIEM export", "Streams your account's audit log to Splunk, Datadog or any signed https webhook.", `${SITE.cloud}/vernot-cloud.html`],
   ["Serverless stamping", "<code>ephemeralStamper</code> in the TypeScript SDK stamps from short-lived functions, CI jobs and sandboxes, sends only a fingerprint, and flushes before the process stops.", "/sdks.html"],
-  ["Claude and ChatGPT connector", "A hosted MCP server at <code>api.vernot.dev/mcp</code>. Add it as a custom connector and sign in with OAuth, then check signed messages, look up agents and read your usage and receipts from chat. Every tool only reads.", "", MCP_HOSTED ? live : soon],
+  ["Claude and ChatGPT connector", "A hosted MCP server at <code>api.vernot.dev/mcp</code>. Add it as a custom connector and sign in with OAuth, then check signed messages, look up agents and read your usage and receipts from chat. Every tool only reads.", "/claude.html", MCP_HOSTED ? live : soon],
 ];
 
 export const capabilities = {
@@ -66,7 +66,7 @@ ${table(PROTOCOL)}
 ${table(GATEWAY)}
 
 <h2>VERNOT Cloud</h2>
-<p>The hosted service from Cipher &amp; Row: a neutral witness for what your agents sent. <a href="${SITE.cloud}/vernot-cloud.html">Plans and prices</a>.</p>
+<p>The hosted service from Cipher &amp; Row: a third party record of what your agents sent. <a href="${SITE.cloud}/vernot-cloud.html">Plans and prices</a>.</p>
 ${table(CLOUD)}
 `,
 };

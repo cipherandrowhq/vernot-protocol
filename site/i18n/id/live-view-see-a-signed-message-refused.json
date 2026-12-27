@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Live view: saksikan pesan yang diubah ditolak di peta Anda sendiri",
   "seoTitle": "Pesan agen AI bertanda tangan diperiksa langsung: yang diubah dan yang diulang ditolak",
   "description": "Live view di dasbor VERNOT Cloud adalah peta agen, gateway, dan tanda terima Anda. Jalankan pengujian: pesan bertanda tangan lolos, salinan yang diubah dan pengulangan ditolak.",
@@ -13,7 +13,7 @@
     ],
     [
       "Apakah pengujian memerlukan biaya?",
-      "Setiap pengujian memakai satu tanda terima dari jatah bulanan Anda. Di sandbox, tanda terima gratis. Satu akun dapat menjalankan 5 pengujian per jam."
+      "Setiap pengujian memakai satu tanda terima dari jatah bulanan Anda. Tanda terima uji gratis: 1,000 per bulan, tidak pernah dihitung dalam paket Anda. Satu akun dapat menjalankan 5 pengujian per jam."
     ],
     [
       "Bisakah saya memeriksa pesan agen saya sendiri?",

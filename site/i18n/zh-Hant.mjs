@@ -19,7 +19,7 @@ export default {
     email: "寄信給我們", legal: "隱私權與條款", vuln: "回報安全漏洞", status: "系統狀態",
     by: "作者：", draft: "（草稿）", shortAnswer: "簡短回答", questions: "常見問題",
     moreFrom: "更多內容來自", blogName: "VERNOT 部落格",
-    tagline: "抗量子，為 AI 代理打造。", subline: "已簽章。已驗證。抗量子。", worksWith: "支援 A2A、MCP 與 x402",
+    tagline: "抗量子，為 AI 代理打造。", subline: "已簽章。已驗證。抗量子。", worksWith: "支援 A2A、MCP 與 x402 (草案)",
     closing: "VERNOT 是 AI 原生協定：涵蓋代理訊息欄位、簽章的 MCP 工具呼叫、A2A 訊息與 x402 請求、回覆檢查與收據，全程採用 ML-DSA-44 簽章。",
     onThisPage: "本頁內容",
     readIn: "閱讀語言：",

@@ -30,8 +30,11 @@ test("feature posts appear only when their source is in the tree", async () => {
   assert.equal(slugs.includes("human-approval-receipts-ai-agent-actions"), src("approval.ts"));
 });
 
-test("witness post waits until witnesses really cosign (WITNESSES=1)", () => {
-  assert.equal(POSTS_020.some(p => p.slug === "receipt-log-outside-witnesses-cosign-checkpoints"), process.env.WITNESSES === "1");
+test("witness post is in and states the limits", () => {
+  const p = POSTS_020.find(p => p.slug === "receipt-log-outside-witnesses-cosign-checkpoints");
+  assert.match(p.body, /still in staging/);
+  assert.match(p.body, /test witness/);
+  assert.match(JSON.stringify(p.faq), /None of them endorses VERNOT/);
 });
 
 test("agent controls post builds unless AGENT_CONTROLS=0", () => {

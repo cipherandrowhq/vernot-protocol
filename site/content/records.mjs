@@ -37,9 +37,17 @@ res = stamp_record(Vernot(me, []), [
 ], scope="everything", subject="call CA1", stamper=Stamper(api_url, api_key, signer_public_key=me.public_key))
 report = verify_record(res.bundle, {"CA1.txt": transcript_text, "CA1.wav": hash_file("CA1.wav")}, [public_record(me)])`;
 
-const CLI = `# one bundle, one receipt (VERNOT_API_KEY set; --no-stamp only signs)
+const CLI = `# Python: pip install vernot. Node: write npx -p @vernotprotocol/sdk vernot in place of vernot
+
+# one bundle, one receipt (VERNOT_API_KEY set; --no-stamp only signs)
+# --register adds your signing key to your account: the first time only, with any name nobody else uses. The API key must be made with "Connect an agent"
 # kinds come from the extensions (.wav recording, .txt transcript); --kind sets one kind for every file
-vernot stamp CA1.wav CA1.txt --subject "call CA1" --out CA1.record.json
+vernot stamp CA1.wav CA1.txt --subject "call CA1" --out CA1.record.json --register my-agent-7f3a
+
+# save the keys a checker needs, once: ours, then your agent's under "signers"
+curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys
+curl "https://api.vernot.dev/api/vernot/public-keys/<key_id>?signed=1"
+# put what that prints in trust.json:  "signers": [ { "record": { ... }, "issued_at": "...", "signature": "..." } ]
 
 # check it later, offline, against the files you kept
 vernot verify record CA1.record.json --files ./calls --trust trust.json --require-stamped`;
@@ -68,7 +76,7 @@ export const recordsGuide = {
   body: `
 <h1>Prove what was said</h1>
 <p class="lede">A customer says your agent promised a refund, or never asked before it moved the money. Stamp the call transcript, the recording, a text or a CRM note when it is captured, and you can later show that the copy you hold is the untouched original.</p>
-<p class="small">Since 0.4.0, in the TypeScript and Python SDKs and the Python <code>vernot</code> command. No protocol change: a record bundle is an ordinary signed message.</p>
+<p class="small">Since 0.4.0, in the TypeScript and Python SDKs and the <code>vernot</code> command. No protocol change: a record bundle is an ordinary signed message.</p>
 <h2 id="how">How it works</h2>
 <ol>
 <li>Each file is hashed with SHA-256 on your side. Large audio is hashed as a stream.</li>
@@ -94,7 +102,7 @@ ${pre(CLI)}
 <h2 id="link">Send it to a partner</h2>
 ${pre(LINK)}
 <p>A receipt link (TypeScript) lets someone with no VERNOT account check the record and tell you they got it. They open it on vernot.dev, see the files by name, size and fingerprint with your note, and can drop in their own copy to check it on their device. Then they can click Acknowledge, with their name if they want: free, with no account, now and later. <code>listReceiptLinks</code> shows who acknowledged and when; a <code>notifyUrl</code> gets you a signed webhook each time (<code>verifyAckWebhook</code>), and <code>deleteReceiptLink</code> removes a link.</p>
-<p>The bundle is encrypted on your machine and VERNOT Cloud stores only the ciphertext. The key is after the # in the link, which browsers never send to a server. Anyone you forward the link to can read the file names, never the files. <code>receiptLinkFooter</code> returns an email footer (HTML for Gmail and Outlook, and plain text) and a QR code of the link for a PDF. For agents, the MCP server has <code>vernot_receipt_link_create</code>, <code>vernot_receipt_link_status</code> and <code>vernot_receipt_link_list</code>, off unless <code>VERNOT_CLOUD=1</code> or <code>VERNOT_API_KEY</code> is set.</p>
+<p>The bundle is encrypted on your machine and VERNOT Cloud stores only the ciphertext. The key is after the # in the link, which browsers never send to a server. Anyone you forward the link to can read the file names, never the files. <code>receiptLinkFooter</code> returns an email footer (HTML for Gmail and Outlook, and plain text) and a QR code of the link for a PDF. For agents, the MCP server has <code>vernot_receipt_link_create</code>, <code>vernot_receipt_link_status</code> and <code>vernot_receipt_link_list</code>. They appear once you connect VERNOT Cloud from the chat, or when <code>VERNOT_API_KEY</code> is set.</p>
 <h2 id="texts">Texts, CRM notes and agent logs</h2>
 <p>Call <code>stampRecord</code> from the webhook that receives the text or saves the note, with kind <code>message</code> or <code>file</code>. Stamping a text you received or logged needs no A2P 10DLC registration; sending texts through Twilio does. For agent-to-agent traffic, the signed messages themselves can be stamped, or their saved log as a file.</p>
 <h2 id="limits">What it proves, and what it does not</h2>

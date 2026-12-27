@@ -44,9 +44,9 @@ export const SITE = {
   // langchain-vernot package (kit/langchain-vernot): its guide at /langchain.html, its post and its integrations row. On from
   // langchain-vernot 0.1.0; VERNOT_V070_LANGCHAIN=0 turns it off.
   v070Langchain: process.env.VERNOT_V070_LANGCHAIN !== "0",
-  // Haystack, Dify, Flowise, Langflow, Pi and the rest (posts-fw/more-tools.mjs): their post and integrations cards. Off until
-  // the packages are published; VERNOT_MORE_TOOLS=1 turns it on.
-  moreTools: process.env.VERNOT_MORE_TOOLS === "1",
+  // Haystack, Dify, Flowise, Langflow, Pi and the rest (posts-fw/more-tools.mjs): their post and integrations cards. On from
+  // the 0.7.2 release; VERNOT_MORE_TOOLS=0 turns it off.
+  moreTools: process.env.VERNOT_MORE_TOOLS !== "0",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
@@ -67,15 +67,15 @@ export const SITE = {
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   updated: "2026-12-17",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.0" : "0.6.1",
+  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.6" : "0.6.1",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },
   tagline: "Quantum safe, built for AI agents.",
   subline: "Signed. Verified. Quantum safe.",
-  worksWith: "Works with A2A, MCP and x402",
+  worksWith: "Works with A2A, MCP and x402 (draft)",
   description:
-    "VERNOT is an open protocol for post-quantum message authentication between AI agents: every message signed with NIST standard ML-DSA-44, optionally encrypted with X-Wing (ML-KEM-768), verified on arrival, with receipts and built in support for MCP, A2A and x402. Optional hosted stamps from Cipher & Row.",
+    "VERNOT is an open protocol for post-quantum message authentication between AI agents: every message signed with NIST standard ML-DSA-44, optionally encrypted with X-Wing (ML-KEM-768), verified on arrival, with receipts and built in support for MCP, A2A and x402. VERNOT Cloud, by Cipher & Row, adds spending and tool limits, human approvals, a kill switch and receipts kept 7 years.",
 };
 
 // Plain "open", or "open in <stage>" when a stage is set: how every page says VERNOT Cloud is open.
@@ -98,7 +98,7 @@ export const PRICE = {
   review: 4900,      // VERNOT integration review, once (list price)
   pilot: 0,          // the first `pilots` integration reviews are free (John, 10 Dec 2026)
   pilots: 3,
-  badge: 49,         // registry badge, a month; free for 12 months with an integration review
+  badge: 0,          // registry badge: free for any company that proves its website
   enterprise: 1500,  // Enterprise from $1,500 a month, contact us (John, 4 Dec 2026)
   enterpriseStamps: 1_000_000, // receipts a month included in Enterprise (John, 10 Dec 2026)
   reviewAgents: 5,   // integration review scope: up to 5 agents
@@ -122,11 +122,12 @@ export const CTA = { href: SITE.cloud + (SITE.cloudOpen ? "/" : "/early-access.h
 
 // The header button is the Quickstart; VERNOT Cloud is one plain link (audit 17 Dec: no pricing or waitlist in the protocol header).
 export const NAV = [
+  ["/how-it-works.html", "How it works"],
+  ["/capabilities.html", "Features"],
   ["/spec.html", "Specification"],
   ...(process.env.LAUNCH_FEATURES === "0" ? [] : [["/gateway.html", "Gateway"]]),
   ["/verify.html", "Verify"],
   ["/blog/index.html", "Blog"],
-  ["/extensions.html", "Extensions"],
   ["/help.html", "Help"],
   [SITE.cloud + "/", "VERNOT Cloud"],
 ];

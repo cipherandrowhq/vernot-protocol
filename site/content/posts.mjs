@@ -36,6 +36,7 @@ import { PIPECAT_POSTS } from "./pipecat.mjs";
 import { REALTIME_POSTS } from "./openai-realtime.mjs";
 import { FIELD_POSTS } from "./posts-field.mjs";
 import { FLEET_POSTS } from "./posts-fleets.mjs";
+import { CONNECT_AGENT_POSTS } from "./posts-connect-agent.mjs";
 import { VERIFY_POSTS } from "./posts-verify.mjs";
 import { AEO_POSTS } from "./posts-aeo.mjs";
 import { QUESTION_POSTS } from "./posts-questions.mjs";
@@ -44,6 +45,7 @@ import { VS_CLOUD_POSTS } from "./vs-cloud.mjs";
 import { STARTUP_POSTS } from "./posts-startups.mjs";
 import { COMPLIANCE_POSTS } from "./posts-compliance.mjs";
 import { existsSync } from "node:fs";
+import { isDue } from "../lib/due.mjs";
 
 // Unreleased posts (Phase 2 features, RFC 9421 API signing). They stay out of the open export
 // (manifest siteCopy.excludePatterns), so load them only when the file is here.
@@ -51,6 +53,7 @@ const later = async (file, name) => existsSync(new URL(file, import.meta.url)) ?
 const PHASE2_POSTS = await later("./posts-features-phase2.mjs", "PHASE2_POSTS");
 const API_SIGNING_POSTS = await later("./posts-api-signing.mjs", "API_SIGNING_POSTS");
 const AGENT_CONTROLS_POSTS = await later("./posts-agent-controls.mjs", "AGENT_CONTROLS_POSTS");
+const SCHEDULED_POSTS = (await later("./posts-scheduled.mjs", "SCHEDULED_POSTS")).filter(p => isDue(p.date));
 
 // Posts, newest first. __CODE:name:a-b__ inlines lines a..b of content/code/<name>.mjs,
 // so the tutorial shows the exact file we ran.
@@ -118,13 +121,13 @@ const BASE = [
 <p>VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. An agent signature on every message, plus an optional hosted stamp:</p>
 <ol>
 <li><strong>Sign.</strong> The agent signs locally with its own ML-DSA-44 key (NIST FIPS 204), with a unique id and timestamp inside the signature. Free, offline, no cap. Private messages are encrypted with X-Wing (X25519 plus ML-KEM-768).</li>
-<li><strong>Check and stamp (optional).</strong> Our hosted engine verifies the signature and runs rule based checks: risky promises, prompt injection, leaked reasoning, bad links, numbers that don't add up and your own rules. Then it countersigns a stamp with its own ML-DSA key, holding the message hash, key id, results and time. The stamp goes into a receipt log with signed checkpoints, kept at least 7 years. It keeps the hash, not the text.</li>
+<li><strong>Check and stamp (optional).</strong> Our hosted service verifies the signature, checks the key is still good and applies your own stamp rules. Then it countersigns a stamp with its own ML-DSA key, holding the message hash, key id, results and time. The stamp goes into a receipt log with signed checkpoints, kept at least 7 years. It keeps the hash, not the text.</li>
 <li><strong>Verify.</strong> Anyone checks the signature (and any stamp) with public keys and refuses stale or replayed messages.</li>
 </ol>
 <p>Without the stamp, "it passed the checks" is only the signer's word. With it, a third party can check.</p>
 
 <h2>What it costs, and what we have not done yet</h2>
-<p>Signing and verifying are free. Receipts are free up to 2,500 a month, then usage priced; see <a href="/hosted.html#pricing">Pricing</a>.</p>
+<p>Signing and verifying are free. Receipts are free up to 10,000 a month, then usage priced; see <a href="/hosted.html#pricing">Pricing</a>.</p>
 <p>VERNOT has not had an outside security audit yet, and neither has the <code>@noble/post-quantum</code> library it uses. We test against NIST, Wycheproof and X-Wing vectors, model the protocol in Tamarin, fuzz the decoders and run internal blind reviews. None of that replaces an outside audit. One is planned, and its report will be published here. It is also not CNSA 2.0 compliant: it uses ML-DSA-44 and ML-KEM-768 to keep messages small, where CNSA 2.0 requires ML-DSA-87 and ML-KEM-1024.</p>
 
 <h2>What to do this week, with or without us</h2>
@@ -144,7 +147,7 @@ const BASE = [
   date: SITE.postDate,
   tldr: `<p>Harvest now, decrypt later means someone records your encrypted traffic today and reads it once a quantum computer can break the key exchange. Its twin for signatures is proof that expires: a message signed with today's keys stops proving much once those keys can be forged, unless it was also recorded somewhere independent at the time. AI agents make both worse, because they send far more messages than people do, many of them full of secrets or commitments. The fix is NIST's post-quantum algorithms: ML-KEM for key exchange, ML-DSA for signatures.</p>`,
   faq: [
-    ["What is harvest now, decrypt later?", "Harvest now, decrypt later is an attack where encrypted data is collected today and stored until a quantum computer can break the key exchange that protected it. If data must stay secret for longer than it will take to build such a computer, minus the time you need to migrate, any copy recorded now is at risk."],
+    ["What is harvest now, decrypt later?", "Harvest now, decrypt later is an attack where encrypted data is collected today and stored until a quantum computer can break the key exchange that protected it. If the years your data must stay secret plus the years you need to migrate add up to more than the years until such a computer exists, copies recorded now are at risk."],
     ["Can a quantum computer break Ed25519 or ECDSA?", "Yes, in principle. Shor's algorithm, run on a large enough fault tolerant quantum computer, can recover the private key behind RSA, ECDSA, Ed25519 and X25519 from the public key. No machine that large exists yet."],
     ["Which algorithms resist quantum computers?", "In August 2024 NIST standardized ML-KEM (FIPS 203, formerly Kyber) for key exchange and ML-DSA (FIPS 204, formerly Dilithium) and SLH-DSA (FIPS 205, formerly SPHINCS+) for signatures. FN-DSA (Falcon) is being standardized as FIPS 206, and in March 2025 NIST picked HQC as a backup key exchange. They are designed to resist both classic and quantum attacks."],
   ],
@@ -304,4 +307,4 @@ refused: banned:guaranteed</code></pre>
 // The NSA post leads; the launch set follows it, then the original guides.
 // The ROS 2 post waits until the vernot_ros2 package is released.
 // VERNOT Cloud for Startups posts: in previews, and in the launch build with STARTUPS=1.
-export const POSTS = [...POSTS_070, ...VS_CLOUD_POSTS, ...COMPLIANCE_POSTS, ...POSTS_060, ...BENCHMARK_POSTS, ...(!SITE.launch || process.env.STARTUPS === "1" ? STARTUP_POSTS : []), ...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...CLAUDE_DIRECTORY_POSTS, ...REGISTRY_BADGE_POSTS, ...FLIGHTLOG_POSTS, ...GROK_POSTS, ...VERCEL_POSTS, ...EVIDENCE_POSTS, ...FIELD_POSTS, ...FLEET_POSTS, ...INTEGRATION_POSTS, ...BROWSER_POSTS, ...VERIFY_POSTS, ...AEO_POSTS, ...HIRING_POSTS, ...QUESTION_POSTS, ...AGENTJAM_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...EMAIL_POSTS, ...PIPECAT_POSTS, ...REALTIME_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];
+export const POSTS = [...SCHEDULED_POSTS, ...POSTS_070, ...VS_CLOUD_POSTS, ...COMPLIANCE_POSTS, ...POSTS_060, ...BENCHMARK_POSTS, ...(!SITE.launch || process.env.STARTUPS === "1" ? STARTUP_POSTS : []), ...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...CLAUDE_DIRECTORY_POSTS, ...REGISTRY_BADGE_POSTS, ...FLIGHTLOG_POSTS, ...GROK_POSTS, ...VERCEL_POSTS, ...EVIDENCE_POSTS, ...FIELD_POSTS, ...FLEET_POSTS, ...CONNECT_AGENT_POSTS, ...INTEGRATION_POSTS, ...BROWSER_POSTS, ...VERIFY_POSTS, ...AEO_POSTS, ...HIRING_POSTS, ...QUESTION_POSTS, ...AGENTJAM_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...EMAIL_POSTS, ...PIPECAT_POSTS, ...REALTIME_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];

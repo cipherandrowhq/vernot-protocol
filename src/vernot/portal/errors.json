@@ -4,6 +4,18 @@
   "title": "The request is not valid",
   "next": "Fix the field named in message and send it again."
  },
+ "screening_hold": {
+  "status": 403,
+  "title": "Account under review",
+  "next": "Wait for the review of the account, or write to support@vernot.dev.",
+  "retry": false
+ },
+ "too_many_stops": {
+  "status": 409,
+  "title": "Too many stopped agents",
+  "next": "Start a stopped agent in the dashboard, then try again.",
+  "retry": false
+ },
  "invalid_json": {
   "status": 400,
   "title": "The body is not valid JSON",
@@ -209,6 +221,11 @@
   "title": "Paddle is taking a payment for this subscription right now",
   "next": "Try again in an hour."
  },
+ "badge_free": {
+  "status": 409,
+  "title": "The registry badge is free, so there is nothing to buy",
+  "next": "Publish your registry listing and prove your website; the badge follows."
+ },
  "no_badge": {
   "status": 409,
   "title": "There is no active registry badge on this account",
@@ -341,6 +358,12 @@
   "status": 400,
   "title": "Say why",
   "next": "Add a reason: what the agents do and the traffic you expect.",
+  "retry": false
+ },
+ "too_many_stops": {
+  "status": 409,
+  "title": "Too many stopped agents",
+  "next": "Start one in the dashboard first.",
   "retry": false
  },
  "too_many_requests": {

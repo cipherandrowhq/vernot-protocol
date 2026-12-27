@@ -13,7 +13,7 @@ export const BROWSER_POSTS = [
   description: "Sign each navigate, click, typed value and form submit of a browser or computer-use agent, with the agent's reason and a screenshot hash before and after, into one trail. Passwords are never signed.",
   summary: "Every action, why the agent did it, and what the screen looked like before and after, signed into one trail you can hand over without handing over the passwords.",
   date: d,
-  tldr: `<p>A browser agent logs in, fills a form and clicks Pay, and later someone asks what it actually did and why. A normal log is your own word. <code>@vernotprotocol/browser</code> wraps a Playwright-style page, or a computer-use loop, and signs each action with ML-DSA-44 into one hash-chained trail: what it did, the reason the agent gave, and a SHA-256 of the screen before and after. Typed passwords, one-time codes and card numbers are never signed or kept. With Vernot Cloud the trail is also stamped, so it carries a receipt that it existed at that time. It records. It does not stop a click.</p>`,
+  tldr: `<p>A browser agent logs in, fills a form and clicks Pay, and later someone asks what it actually did and why. A normal log is your own word. <code>@vernotprotocol/browser</code> wraps a Playwright-style page, or a computer-use loop, and signs each action with ML-DSA-44 into one hash-chained trail: what it did, the reason the agent gave, and a SHA-256 of the screen before and after. Typed passwords, one-time codes and card numbers are never signed or kept. With VERNOT Cloud the trail is also stamped, so it carries a receipt that it existed at that time. It records. It does not stop a click.</p>`,
   faq: [
     ["Does this stop my agent from doing something risky?", "No. It signs and records each action. Holding, approving or blocking a click is an agent control and runs in your own gateway."],
     ["What happens to passwords?", "A password field, one-time code, card number or anything you mark secret is never signed, digested or kept. The record says only that a secret was typed: no value, no length, no hash. Fields are recognised from their type, autocomplete hint, name, id and label, which is a guess; mark anything it could miss as secret."],
@@ -46,7 +46,7 @@ await sp.submit({
 }, { why: "Sign in" });
 const { report, shareable, keys } = await sp.finish("2 orders found");
 await readActions(shareable, keys);   // one line per record: action, why, screenshot hashes</code></pre>
-<p><code>stamper</code> is optional. With it, <code>stamp: "ends"</code> has Vernot Cloud stamp the first and the closing record, and the closing record chains to all the rest, so two receipts cover the trail.</p>
+<p><code>stamper</code> is optional. With it, <code>stamp: "ends"</code> has VERNOT Cloud stamp the first and the closing record, and the closing record chains to all the rest, so two receipts cover the trail.</p>
 
 <h2>Computer use</h2>
 <p>A screen-driven agent sends coordinates and keystrokes, and it cannot tell you which field has focus. So the wrapper goes around your executor, and you tell it when typed text is secret:</p>

@@ -15,7 +15,8 @@ is checkable against this repository.
 
 - There has been **no independent audit** of the protocol or the code. Internal reviews, an AI-assisted
   red team and formal models exist; none of them is a third-party audit and none should be quoted as one.
-- The post-quantum primitives come from `@noble/post-quantum`, which has not had an independent audit.
+- In TypeScript the post-quantum primitives come from `@noble/post-quantum`, which has not had an independent
+  audit. In Python they come from `pyca/cryptography`, plus `slh-dsa` for the optional SLH-DSA extra.
   Nothing here is a FIPS 140-3 validated module.
 - The code passes NIST ACVP test vectors (demo server) for ML-DSA-44 and ML-KEM-768. That was an informal
   run on NIST's demo server, not a CAVP or FIPS validation or certificate.

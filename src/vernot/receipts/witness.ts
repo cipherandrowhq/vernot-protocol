@@ -230,10 +230,22 @@ export function addCheckpointBody(oldSize: number, proof: string[], note: string
 /**
  * Asks one witness to cosign. `proofFrom(n)` returns the base64 (standard, padded) consistency proof
  * from size n to this checkpoint. Starts from old size 0; on 409 retries once from the size the
- * witness reports. Returns the witness's verified cosignature lines.
+ * witness reports, and once after a 5xx. Returns the witness's verified cosignature lines.
  */
 export async function requestCosignature(
-  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch,
+  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS,
+): Promise<WitnessResult> {
+  const first = await askOnce(w, note, proofFrom, doFetch);
+  // A 5xx is usually a moment's trouble at the operator: ask once more before going without this witness.
+  if (first.ok || first.reason !== "http_error" || (first.status ?? 0) < 500) return first;
+  await new Promise((r) => setTimeout(r, retryMs));
+  return askOnce(w, note, proofFrom, doFetch);
+}
+
+const RETRY_MS = 2_000;
+
+async function askOnce(
+  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch,
 ): Promise<WitnessResult> {
   if (!w.url) return { ok: false, witness: w.name, reason: "bad_request" };
   const n = splitNote(note);
@@ -283,10 +295,10 @@ export function withCosignatures(note: string, lines: string[]): string {
  * valid cosignature appended, plus each witness's result.
  */
 export async function cosignCheckpoint(
-  note: string, ed25519Seed: Uint8Array, witnesses: Witness[], proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch,
+  note: string, ed25519Seed: Uint8Array, witnesses: Witness[], proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS,
 ): Promise<{ note: string; results: WitnessResult[] }> {
   const sent = witnessNote(note, ed25519Seed);
-  const results = await Promise.all(witnesses.filter((w) => w.url).map((w) => requestCosignature(w, sent, proofFrom, doFetch)));
+  const results = await Promise.all(witnesses.filter((w) => w.url).map((w) => requestCosignature(w, sent, proofFrom, doFetch, retryMs)));
   const body = splitNote(note)!.body;
   // Keep only lines that verify against the full note too (they name the same origin, size and root).
   const lines = results.flatMap((r) => {

@@ -8,7 +8,7 @@ import { SITE } from "./site.mjs";
 
 const n = (x) => x.toLocaleString("en-US");
 // Total receipts granted at once, who it is for, list value over 12 months. No monthly limit.
-const TIERS = [["Starter", 3_000_000, "Bootstrapped or pre-seed", 3_000], ["Seed", 12_000_000, "Seed, or raised up to $3M", 11_985], ["Growth", 36_000_000, "Series A, or raised up to $15M", 23_985]];
+const TIERS = [["Starter", 3_000_000, "Bootstrapped or pre-seed", 3_000], ["Seed", 12_000_000, "Seed, or raised up to $3M", 11_940], ["Growth", 36_000_000, "Series A, or raised up to $15M", 23_940]];
 const page = `${SITE.cloud}/startups.html`;
 const apply = `<p><a href="${page}">Read the program page and terms</a>, or sign up free and open <b>Startups program</b> in the VERNOT Cloud dashboard to apply.</p>`;
 
@@ -26,7 +26,7 @@ export const STARTUP_POSTS = [
     ["Do we need an account first?", "Yes. Sign up free, then apply from the Startups program page in the dashboard."],
     ["Do we need a credit card?", "No. You can apply, be accepted and use the whole grant with no card on file. Add one only if you want to keep stamping past the grant."],
     ["Do unused receipts roll over?", "Yes: what you do not use stays in the grant. After 12 months what is left expires. There is no monthly limit, so you can use it all in one month if you need to."],
-    ["What happens after 12 months?", "Your account keeps the 2,500 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged."],
+    ["What happens after 12 months?", "Your account keeps the 10,000 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged."],
   ],
   body: `
 <h2>Why we are doing this</h2>
@@ -37,7 +37,7 @@ export const STARTUP_POSTS = [
 ${TIERS.map(([name, stamps, who, usd]) => `<tr><td>${name}</td><td>${n(stamps)}</td><td>${who}</td><td>up to $${n(usd)}</td></tr>`).join("")}
 </tbody></table>
 <p>The whole grant goes onto your account at once and lasts 12 months. There is no monthly limit, and what is left after 12 months expires. We email you at 75% and 90% used, and when it is all used.</p>
-<p>Your account keeps the 2,500 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged.</p>
+<p>Your account keeps the 10,000 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged.</p>
 <p><b>The first 10 startups set up with a founder.</b> John Nowlan or Louis Gendron joins a call and works through your first integration with your team. It is free, and it goes to the first 10 startups we accept.</p>
 
 <h2>How we pick a tier</h2>
@@ -83,7 +83,7 @@ ${apply}`,
 <p><b>Why it is first:</b> compute, storage, databases and model hosting all draw on the same credits, so it pays for the widest part of an agent stack. <a href="https://aws.amazon.com/startups/credits/" rel="noopener">AWS Activate</a></p>
 
 <h2>2. VERNOT Cloud for Startups</h2>
-<p><b>What you get:</b> ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts granted at once for 12 months, picked from your stage, money raised and team size. Worth up to $${n(TIERS[2][3])} at list price for the largest tier. Every account also keeps the 2,500 free receipts a month everyone gets.</p>
+<p><b>What you get:</b> ${n(TIERS[0][1])}, ${n(TIERS[1][1])} or ${n(TIERS[2][1])} free receipts granted at once for 12 months, picked from your stage, money raised and team size. Worth up to $${n(TIERS[2][3])} at list price for the largest tier. Every account also keeps the 10,000 free receipts a month everyone gets.</p>
 <p><b>Who qualifies:</b> founded in the last 5 years, $15M or less raised, 50 people or fewer, live or launching within 6 months. You apply from an account you already have.</p>
 <p><b>What it asks:</b> nothing beyond the terms. No card needed.</p>
 <p><b>Why it is here:</b> it pays for the part of an agent product that tends to come up in the first enterprise deal: proof of what your agents said and did, checkable without trusting you. <a href="${page}">Program page</a></p>

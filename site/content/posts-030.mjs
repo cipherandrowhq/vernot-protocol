@@ -97,7 +97,7 @@ ${pre(STAMP_MANY_PY)}
 
 <h2>Limits</h2>
 <ul>
-<li><code>stamp-many</code> is a VERNOT Cloud route. The open code builds the wires, and checks nothing about billing.</li>
+<li><code>stamp-many</code> is a VERNOT Cloud route. The open code builds the wires, and checks nothing about billing. These wires hold the whole message: an owner must first turn on full stamps on the Security page, and the agent's key must be registered with <code>NB</code> or <code>NS</code> in its <code>formats</code>.</li>
 <li>Keep the wires you stamp. A receipt holds a hash, and a stream stamp is only checkable with the frame.</li>
 <li>Test vectors are in <code>test-vectors/vernot-stream-stamp.json</code>. The spec is Section 10.4.4, which is still a draft.</li>
 </ul>
@@ -176,7 +176,7 @@ ${pre(VERIFY_WITNESS)}
 <li>It tests the algorithm code in the open SDK. The production signing keys of VERNOT Cloud live in AWS KMS, which is AWS's code and was not part of this run.</li>
 <li>ML-DSA-65, ML-DSA-87 and HKDF were not covered.</li>
 </ul>
-<p>The key size ML-DSA-44 and the use of ML-DSA at all are explained in <a href="/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html">what VERNOT is</a>.</p>
+<p>The parameter set ML-DSA-44 and the use of ML-DSA at all are explained in <a href="/blog/vernot-is-open-prove-what-ai-agents-said-and-did.html">what VERNOT is</a>.</p>
 <p class="small">VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
 },
 ];

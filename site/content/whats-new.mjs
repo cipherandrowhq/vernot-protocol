@@ -1,8 +1,9 @@
-// What's new: 0.4.0 on top, then 0.3.0, then every 0.2.0 feature, for people and crawlers.
+// What's new: the latest release on top, then each earlier one, down to every 0.2.0 feature, for people and crawlers.
 // Built only with SITE.v020 (VERNOT_V020=1, set with the 0.2.0 release and its translation round).
 // Each item also needs its source on main; Cloud items carry their own flags. Facts from the code, not plans.
 import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
+import { ASK_FIRST, ASK_NEWS, ASK_VERSION } from "./ask-first.mjs";
 import { POSTS } from "./posts.mjs";
 
 const has = f => existsSync(new URL(`../../${f}`, import.meta.url));
@@ -61,17 +62,55 @@ export const CLOUD_ITEMS = [
 
 const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`).join("\n");
 
+const EARLIER = " 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0,";
 export const whatsNew = {
   path: "whats-new.html",
-  title: SITE.v070 ? "What's new in VERNOT: 0.7.0, 0.6.0 and earlier releases" : "What's new in VERNOT: 0.6.0, 0.5.0 and earlier releases",
-  description: "VERNOT 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
+  title: ASK_FIRST ? `What's new in VERNOT: ${ASK_VERSION}, 0.7.6 and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
+  description: (ASK_FIRST ? `VERNOT ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is ${SITE.v070 ? "0.7.0. Below it are 0.6.0, 0.5.0," : "0.6.0. Below it are 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-${SITE.v070 ? `<h2>Latest: 0.7.0</h2>
+<p class="lede">The latest release is ${ASK_FIRST ? `${ASK_VERSION}. Below it are 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
+<p>0.7.6 changes no wire format. It adds:</p>
+<ul>
+<li><b>Set up your own agent with one command.</b> Run <code>npx -y @vernotprotocol/mcp@latest setup --add</code> in your agent's project, or ask your coding agent to. It shows a link and a code. You approve in the browser, run it again, and it adds VERNOT to the project. TypeScript and Python.</li>
+<li><b>See and stop your agents from a chat.</b> With the <a href="/sdks.html#mcp">MCP server</a>, say "show my agents", "what is waiting for me?", "why was that blocked?" or "stop the refund agent". It can also lower your monthly limit. Only a person can start an agent again, raise a limit or approve a held call.</li>
+<li><b>Connect VERNOT Cloud from the chat.</b> Say "connect VERNOT Cloud", open the link and approve. There is no setting to edit and no key to copy.</li>
+</ul>
+<p>Changed: the MCP server now lists three VERNOT Cloud tools from the start: connect, sign up and prices. Nothing is sent until one is used. <code>VERNOT_CLOUD=0</code> hides them. An API key that can register signing keys can now also stop agents and lower the monthly limit.</p>
+<p>Fixed, in Python: a LiteLLM logger can be used for one run and then removed, and a smolagents agent that runs again with a new <code>Trail</code> signs only to the new one.</p>
+<h2>${ASK_FIRST ? "" : "Previous release: "}0.7.5 (25 December 2026)</h2>
+<p>0.7.5 changes no wire format. It adds:</p>
+<ul>
+<li><b>Stop an agent from the VERNOT Cloud dashboard</b>, with no gateway. Press Stop, and the agent's next tool call is refused before the tool runs, until you press Start. It can take about a minute. It runs inside the agent's own program, so it does not hold an agent that can change its own code.</li>
+<li><b>Readable summaries, if you turn them on.</b> A receipt can carry one short line you write, such as "Paid Northside Supply $120 for invoice 1042", for your team to read in the dashboard. It is off unless you set it.</li>
+<li><b>Voice kit 0.2.0:</b> you get the full record of each call, so you can prove one detail later.</li>
+</ul>
+<p>Changed: a tool call on a <code>Trail</code> with a <code>Stamper</code> now waits up to 2 seconds for its receipt, so a stop is noticed before the tool runs. If Cloud can't be reached, the tool runs. <code>stopCheck: false</code> (Python <code>stop_check=False</code>) turns the wait off.</p>
+<p>Fixed: a signed record could be missing from the saved file when the program was killed while its stamp was on its way. In Python there is nothing to change. In TypeScript, save with <code>TrailFile</code>.</p>
+<h2>0.7.4 (25 December 2026)</h2>
+<ul>
+<li><b>A spending limit you set in the package</b>, free and with no account. Cap what an agent can spend per call, per day and per month: <a href="/sdks.html#spending-limit">set a spending limit</a>.</li>
+<li><b>Your own order number or job name on a receipt</b>, so you can search for it in the VERNOT Cloud dashboard. Pass <code>reference</code> to a <code>Trail</code> or to one stamp. It is sent only if you set it.</li>
+</ul>
+<h2>Previous release: 0.7.3 (24 December 2026)</h2>
+<p>Fixes. Upgrade if you stamp in the background from short scripts: a script could end before its last stamps were sent. Signed records were never lost; stamp them again to get their receipts. Errors no longer print part of a damaged key, and the Grok starter in Python installs cleanly again.</p>
+<h2>Previous release: 0.7.2 (24 December 2026)</h2>
+<ul>
+<li><b>Eight more frameworks:</b> Haystack, smolagents, DSPy, Upsonic, Instructor, Letta and Langflow in Python, KaibanJS in TypeScript.</li>
+<li><b>Five new kits:</b> Pi, custom actions for Chatbase and Attio, n8n, Flowise and Activepieces.</li>
+<li><b>A refused answer says the request may have run</b>, so an agent checks before it tries again.</li>
+</ul>
+<h2>Previous release: 0.7.1 (22 December 2026)</h2>
+<p>Fixes. Upgrade if you use <code>vernot hooks cursor</code> or <code>vernot hooks claude-code</code> (Python, 0.4.0 to 0.7.0) on a computer with a web proxy: those two hooks could send what the agent did to the proxy, and now always connect directly. The <a href="https://github.com/cipherandrowhq/vernot-protocol/blob/main/CHANGELOG.md">changelog</a> says what to do if this was you.</p>
+<ul>
+<li><b><code>vernot stamp --register</code></b> adds a new signing key to your VERNOT Cloud account, then stamps.</li>
+<li><b>A stamp whose answer is cut off is sent again.</b> The retry returns the same receipt and is not billed twice.</li>
+</ul>
+<h2>Previous release: 0.7.0</h2>
 <p>0.7.0 changes no wire format, and everything signed with an earlier version still verifies. It adds:</p>
 <ul>
 <li><b>Proof packages.</b> Receipts, messages, files and keys in one zip the other side can check: <a href="/proof-package.html">proof packages</a>.</li>
@@ -83,7 +122,9 @@ ${SITE.v070 ? `<h2>Latest: 0.7.0</h2>
 <li><b>Robot and drone recordings say what was lost</b>, or that they cannot tell: <a href="/field-systems.html">field systems</a>.</li>
 </ul>
 <p>Release notes: <a href="/blog/whats-new-in-vernot-sdk-0-7-0.html">VERNOT 0.7.0</a>.</p>
-` : ""}<h2>${SITE.v070 ? "Previous release" : "Latest"}: 0.6.0 (21 December 2026)</h2>
+` : ""}<h2>${SITE.v070 ? "Previous release" : "Latest"}: 0.6.1 (22 December 2026)</h2>
+<p>Fixes. Queued stamps now retry by themselves while your process runs, in both SDKs; call <code>close()</code> before it exits. A receipt callback that throws no longer stops the queue.</p>
+<h2>Previous release: 0.6.0 (21 December 2026)</h2>
 <p>0.6.0 changes no wire format. It adds file and record stamping that knows what kind of file it has, and signed voice calls with Twilio, LiveKit and Pipecat in the Python SDK. Release notes: <a href="/blog/whats-new-in-vernot-sdk-0-6-0.html">VERNOT 0.6.0</a>.</p>
 <h2>Previous release: 0.5.0 (20 December 2026)</h2>
 <p>0.5.0 changes no wire format, signing context or error code that existed before, and receipts and grants made with 0.4.x verify unchanged. A 0.4.x receiver refuses the new grant caveats instead of ignoring them. It adds:</p>

@@ -8,7 +8,7 @@ export const FLEET_POSTS = process.env.FLEETS === "1" ? [
   slug: "receipt-log-shards-fleets-high-volume-stamping",
   title: "Receipt log shards and fleets: more stamps, receipts you can still find",
   seoTitle: "Receipt log shards and fleets for high-volume stamping | VERNOT",
-  description: "How VERNOT Cloud spreads a high-volume account over several tamper-evident receipt logs, why each log needs its own key, and how receipts stay checkable offline.",
+  description: "How VERNOT Cloud spreads a high-volume account over several tamper evident receipt logs, why each log needs its own key, and how receipts stay checkable offline.",
   summary: "Why each receipt log shard has its own key, how fleets keep receipts findable, and what sharding does not fix.",
   date: SITE.postDate,
   tldr: `<p>One receipt log is one serial queue, so a very busy account can outgrow it. VERNOT Cloud can spread an account over up to seven logs, called shards. Each shard has its own signing key, because a verifier finds a log by key. Keys are grouped into fleets, each pinned to one shard, so a receipt is always easy to find and still verifies offline.</p>`,

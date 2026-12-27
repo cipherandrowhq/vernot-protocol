@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Signierte Quittungen für Grok über die xAI API: Modellaufrufe, Tool-Aufrufe und Grok Voice",
   "seoTitle": "Grok- / xAI-API-Agenten: manipulationssichtbare signierte Quittungen für Modell- und Tool-Aufrufe | VERNOT",
   "description": "Wrappen Sie den OpenAI-kompatiblen xAI-Client: Jede Grok-Anfrage, -Antwort und jeder Tool-Aufruf wird in eine offline prüfbare, verkettete Spur signiert.",

@@ -239,7 +239,7 @@ describe("cloud MCP tools", () => {
     hits.length = 0;
     const c = await connect({}), off = await connect({ VERNOT_CLOUD: "0", VERNOT_API_KEY: "vk_test_good" });
     try {
-      expect((await names(c)).sort()).toEqual([...OFFLINE, "vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup"].sort());
+      expect((await names(c)).sort()).toEqual([...OFFLINE, "vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup", "vernot_gateway_setup"].sort());
       expect((await names(off)).sort()).toEqual(OFFLINE);
       expect(c.getInstructions()).toContain("vernot_cloud_connect"); expect(off.getInstructions()).not.toContain("Cloud");
       expect(hits).toHaveLength(0);

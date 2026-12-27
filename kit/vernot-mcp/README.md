@@ -31,7 +31,7 @@ Needs Node.js 20.19 or newer.
 **Claude Code**
 
 ```sh
-claude mcp add vernot -- npx -y @vernotprotocol/mcp
+claude mcp add --scope user vernot -- npx -y @vernotprotocol/mcp
 ```
 
 **Claude Desktop, Cursor, Windsurf and other clients** that take a JSON config
@@ -121,9 +121,37 @@ and no key to copy. The key is saved for your user on this computer, lasts 90 da
 An agent can stop another agent and lower a limit. Starting one again, raising a limit, approving a held call and
 paying are for a person, in the dashboard or on your gateway.
 
-Before you connect, only `vernot_cloud_connect`, `vernot_cloud_signup` and `vernot_cloud_prices` are listed. Nothing is
+Before you connect, only `vernot_cloud_connect`, `vernot_gateway_setup`, `vernot_cloud_signup` and `vernot_cloud_prices` are listed. Nothing is
 sent until one of them is called. For a server with no person at it, set `VERNOT_API_KEY` in its env. `VERNOT_CLOUD=1`
 lists every Cloud tool from the start, and `VERNOT_CLOUD=0` hides them all.
+
+### Set up a gateway
+
+The VERNOT Cloud gateway sits between an agent and its tools. It applies your rules, holds calls for your approval and
+refuses the calls of an agent you stopped. Only calls sent through it are covered. You need a VERNOT Cloud account and
+Node 22.13 or newer.
+
+Say "set up my gateway" in your coding agent, or run this in a terminal:
+
+```bash
+npx -y @vernotprotocol/mcp@latest gateway
+```
+
+1. You name the gateway, and say which tool it goes in front of. Without a tool it starts with a practice bank that moves
+   no money.
+2. You get a link and a code. The page lists what will be downloaded and changed. An owner or admin of the account
+   approves it there. Nothing is downloaded before that.
+3. The gateway program is downloaded from VERNOT Cloud and its SHA-256 is checked before it runs. It gets its own folder
+   in `~/vernot-gateways`.
+4. It is set up, linked and started. A test agent is stopped, and the gateway has to refuse its next call.
+
+The last line says `Gateway linked, stop tested`, or what is missing.
+
+You can run several on one computer. Each has its own name, folder, port and key, and its limits count only the calls
+that go through it. Rename one in the dashboard, under Agent controls. The gateway is part of VERNOT Cloud: it is not in
+this package and is not open source.
+
+For a script: `gateway --name Office --tool bank=https://bank.example/mcp --wait`. All options: `npx -y @vernotprotocol/mcp@latest help`.
 
 ### Plans, keys and receipts
 
@@ -168,12 +196,15 @@ helper file. Then it says which lines to put in your agent's own code. It does n
 | `setup <code>` | Finishes a setup your coding agent or a teammate started in VERNOT Cloud. It says whose account it is first. |
 | `add` | Adds an agent that is already set up here to this project. |
 | `host <github\|vercel\|fly\|file>` | Stores the agent's two secrets where it runs. They are not shown. |
-| `check` | Is your own agent sending receipts? |
+| `renew` | A new key for an agent, under the same name. One approval. The old key works for up to 7 more days, and old receipts stay valid. |
+| `live` | Takes a test agent live, under the same name. One approval. The test agent stays. |
+| `update` | Gets the newest VERNOT package for the project you are in, npm or Python, and says which version it had. Run it as `npx -y @vernotprotocol/mcp@latest update`. |
+| `check` | Is your own agent sending receipts? Says when its key is about to end, or its VERNOT package is out of date. |
 | `receipt` | Sends one test receipt. Only a hash of the message is sent, unless your account asks for full messages. |
 
 Keys are kept in `~/.vernot/agents` and never printed. A live agent waits until a person approves it in the dashboard. The
-API key it saves lasts 90 days and renews by itself while your agent uses it. The signing key ends after 180 days, and
-VERNOT Cloud emails you before that.
+API key it saves lasts 90 days and renews by itself while your agent uses it. The signing key ends after 180 days.
+VERNOT Cloud emails you before that, and `renew` makes the next one.
 
 ## Optional: receipt links
 

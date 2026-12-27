@@ -11,7 +11,7 @@ export const PILOT = `<h2>Work with us</h2>
 
 // Where the helpers ship, by SDK.
 export const IN_040 = `<p class="note">These helpers are in the TypeScript and Python SDKs on npm and PyPI since 0.4.0.</p>`;
-export const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0. The TypeScript SDK does not have it.</p>`;
+export const IN_040_PY = `<p class="note">This is in the Python package on PyPI since 0.4.0, and the TypeScript SDK has it too.</p>`;
 export const IN_040_TS = `<p class="note">This is in the TypeScript SDK on npm since 0.4.0.</p>`;
 
 export const rows = list => `<div class="scroll"><table>

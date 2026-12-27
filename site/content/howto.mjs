@@ -38,7 +38,7 @@ export const howToUse = {
 <h2>What is the default setup?</h2>
 <p><b>Signed, read as J. Use this unless you have a reason not to.</b> Your code and your model work in J. Sign every message to another party and carry it in the JSON envelope your protocol already has room for (MCP <code>_meta</code>, A2A <code>metadata</code>, an x402 extension, or a JSON body). Turn on raw bytes or plain N later, where volume makes the bytes matter. Nothing else changes: same message, same signature checks.</p>
 
-<p class="small">${SITE.launch ? `The code below runs against the reference implementation; the SDK wraps the same calls, sometimes with shorter names.` : `The SDK opens at launch. The code below runs today against the reference implementation (the release candidate); function names may be shorter in the SDK.`} Every block is from one script, and the outputs quoted are from running it.</p>
+<p class="small">${SITE.launch ? `The code below runs against the reference implementation; the SDK wraps the same calls, sometimes with shorter names.` : `The SDK opens at launch. The code below runs today against the reference implementation ; function names may be shorter in the SDK.`} Every block is from one script, and the outputs quoted are from running it.</p>
 
 <h2>Step 1: Set up keys and a verifier</h2>
 <p>One ML-DSA-44 key pair per agent, made locally. Receivers resolve key ids from a registry they trust and keep a shared replay store.</p>
@@ -123,5 +123,5 @@ export const howToUsePost = {
 <h2>What mistakes should I avoid?</h2>
 ${mistakes}
 
-<p>Every snippet here comes from one script run against the VERNOT release candidate. ${SITE.launch ? `The SDK wraps the same calls and may use shorter names.` : `The SDK opens at launch and may use shorter names.`} VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
+<p>Every snippet here comes from one script we ran. ${SITE.launch ? `The SDK wraps the same calls and may use shorter names.` : `The SDK opens at launch and may use shorter names.`} VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</p>`,
 };

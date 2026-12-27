@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Nezávislí svědci",
-      "text": "Externí strany, které také podepisují kontrolní body našeho logu, abyste nemuseli věřit jen nám. Plánováno, zatím není k dispozici.",
-      "src": "6d7146627dce"
+      "text": "Externí strany, které také podepisují kontrolní body našeho logu, abyste nemuseli věřit jen nám. Sedm jich podepisuje každou hodinu.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Kontrolní bod",

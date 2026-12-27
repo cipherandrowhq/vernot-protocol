@@ -85,7 +85,7 @@ ${LIMITS}`,
 <ul>
 <li>A signature proves which key signed. It does not prove the lawyer read the draft. Tie each lawyer's key to them with your own sign-in and keep it in their control.</li>
 <li>It does not check citations, quotes or holdings.</li>
-<li>Client confidentiality still applies to any service you send drafts to. A stamp today receives the signed message to check its signature, and its log keeps only hashes. You can sign drafts without stamping them, and nothing leaves the firm.</li>
+<li>Client confidentiality still applies to any service you send drafts to. By default a stamp sends only a key id, a digest and the signature, never the message. You can sign drafts without stamping them, and nothing leaves the firm.</li>
 </ul>
 ${LIMITS}`,
 },
@@ -113,12 +113,12 @@ ${LIMITS}`,
 <ul>
 <li><b>The agent signs its recommendation</b> with its own key, covering the claim number, amount, policy and the documents it relied on, by hash.</li>
 <li><b>The adjuster's approval is signed</b> and names the recommendation it answers, so an approval of $18,750 can't be read as approving a different figure.</li>
-<li><b>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it</b> and a receipt in a tamper-evident log, kept at least 7 years.</li>
+<li><b>A <a href="${CLOUD}/how-it-works.html">stamp</a> adds the time VERNOT Cloud first saw it</b> and a receipt in a tamper evident log, kept at least 7 years.</li>
 </ul>
 <p>The result is a short, checkable chain for each decision, separate from the claims system's own database. It shows who recommended and who approved, not whether the decision was fair; that still needs your model testing and review.</p>
 
 <h2>Underwriting too</h2>
-<p>The same pattern fits underwriting agents: the agent signs its risk summary and referral, the underwriter signs the decision. Where a rule asks you to explain an adverse decision, you can show exactly what the agent said at the time.</p>
+<p>The same pattern fits underwriting agents: the agent signs its risk summary and referral, the underwriter signs the decision. Agent controls can also hold a payment call until a person approves, and stop the agent. Where a rule asks you to explain an adverse decision, you can show exactly what the agent said at the time.</p>
 ${LIMITS}`,
 },
 {
@@ -128,7 +128,7 @@ ${LIMITS}`,
   description: "Procurement and planning agents now release purchase orders and confirm deliveries. When a supplier disputes a price or quantity, signed agent messages show exactly what was sent, by which agent, and when.",
   summary: "Planning and procurement agents send orders to suppliers' agents. A signed message settles 'that's not what you ordered'.",
   date: d,
-  tldr: `<p>Supply chain planning and procurement agents now draft and release purchase orders, accept supplier confirmations and reschedule deliveries. When something goes wrong, the dispute is about what was actually sent: the quantity, the price, the date, and whether the agent was allowed to send it. VERNOT signs each order and confirmation with the sending agent's key, binds it to the recipient, and refuses replays, so a released PO can't be altered or sent twice. A stamp adds the time VERNOT Cloud first saw it, which both sides can check.</p>`,
+  tldr: `<p>Supply chain planning and procurement agents now draft and release purchase orders, accept supplier confirmations and reschedule deliveries. When something goes wrong, the dispute is about what was actually sent: the quantity, the price, the date, and whether the agent was allowed to send it. VERNOT signs each order and confirmation with the sending agent's key, binds it to the recipient, and refuses replays, so a changed PO or a second copy is refused. A stamp adds the time VERNOT Cloud first saw it, which both sides can check.</p>`,
   faq: [
     ["What do AI agents do in supply chains?", "Demand and supply planning, purchase requisitions and purchase orders, supplier communication, order status and delivery rescheduling. Major ERP vendors now ship agents for these tasks."],
     ["Doesn't EDI already sign orders?", "EDI over AS2 can sign and encrypt messages between trading partners, and that stays. Agent to agent messages, chat with supplier agents and API calls between agents usually sit outside AS2. VERNOT covers those, and adds recipient binding, replay checks and stamp times set by a third party, not the sender."],
@@ -148,7 +148,7 @@ ${LIMITS}`,
 </ul>
 
 <h2>Limits on what an agent may do</h2>
-<p>Teams usually cap what a procurement agent can release on its own. Today that check lives in your own systems; record the policy version in the signed message so you can show which limit applied.</p>
+<p>Teams usually cap what a procurement agent can release on its own. VERNOT Cloud agent controls can cap writes and spend, hold an order for a person to approve and stop the agent, for calls routed through your gateway. Record the policy version in the signed message so you can show which limit applied.</p>
 
 <h2>Where to start</h2>
 <p>Start with the messages that cost money when they go wrong: PO releases above a threshold, price changes and delivery date changes. The <a href="/quickstart.html">quickstart</a> signs a first message in a few minutes.</p>
@@ -158,7 +158,7 @@ ${LIMITS}`,
   slug: "ai-agents-defense-contractors-post-quantum",
   title: "AI agents at defense contractors: post-quantum signing, and where VERNOT stops",
   seoTitle: "AI agents for defense contractors: post-quantum signatures, DoD PQC memo and CNSA 2.0 limits",
-  description: "The DoD's 2025 post-quantum memo and OMB M-26-15 set migration deadlines. Contractors using AI agents for solicitations and logistics want post-quantum signed records. What VERNOT fits, and why it is not for national security systems.",
+  description: "The DoD's 2025 post-quantum memo and OMB M-26-15 set migration deadlines. Contractors using AI agents for solicitations and logistics want post-quantum signed records. Where VERNOT fits, and why it is not for national security systems.",
   summary: "Contractors' agents answer solicitations and track parts. Post-quantum signatures help; CNSA 2.0 and validated modules are where VERNOT stops today.",
   date: d,
   tldr: `<p>US government guidance is moving everyone to post-quantum cryptography: a November 2025 DoD CIO memo on preparing for the migration, and OMB memo M-26-15 (June 2026), which sets 2031 for post-quantum digital signatures on high-value civilian systems. Defense contractors using AI agents for solicitation responses, logistics and supplier messages can sign those records with ML-DSA today. VERNOT signs with ML-DSA-44, has no FIPS 140-3 validated module and does not meet CNSA 2.0, which requires ML-DSA-87. It is not for national security systems or classified work.</p>`,
@@ -187,7 +187,7 @@ ${LIMITS}`,
 
 <h2>Where it stops</h2>
 <ul>
-<li>Not CNSA 2.0: that needs ML-DSA-87. Options for ML-DSA-65 and ML-DSA-87 are planned but not built.</li>
+<li>Not CNSA 2.0: that needs ML-DSA-87. ML-DSA-87 keys are optional in the SDKs, and encryption uses ML-KEM-768.</li>
 <li>No FIPS 140-3 validated module, and no FedRAMP or other government authorization.</li>
 <li>Not for national security systems, classified information or controlled unclassified information unless your own security team has approved it for that use.</li>
 </ul>

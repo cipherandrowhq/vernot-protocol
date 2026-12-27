@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Onafhankelijke getuigen",
-      "text": "Externe partijen die ook onze logcheckpoints ondertekenen, zodat u niet alleen op ons hoeft te vertrouwen. Gepland, nog niet beschikbaar.",
-      "src": "6d7146627dce"
+      "text": "Externe partijen die ook onze logcheckpoints ondertekenen, zodat u niet alleen op ons hoeft te vertrouwen. Zeven ondertekenen elk uur.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Checkpoint",

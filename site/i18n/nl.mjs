@@ -19,7 +19,7 @@ export default {
     email: "Mail ons", legal: "Privacy en voorwaarden", vuln: "Kwetsbaarheid melden", status: "Systeemstatus",
     by: "Door", draft: "(concept)", shortAnswer: "Kort antwoord", questions: "Vragen",
     moreFrom: "Meer uit de", blogName: "VERNOT-blog",
-    tagline: "Kwantumveilig, gebouwd voor AI-agents.", subline: "Ondertekend. Geverifieerd. Kwantumveilig.", worksWith: "Werkt met A2A, MCP en x402",
+    tagline: "Kwantumveilig, gebouwd voor AI-agents.", subline: "Ondertekend. Geverifieerd. Kwantumveilig.", worksWith: "Werkt met A2A, MCP en x402 (concept)",
     closing: "VERNOT is een AI-native protocol: velden voor agentberichten, ondertekende MCP-toolaanroepen, A2A-berichten en x402-verzoeken, antwoordcontroles en receipts, overal met ML-DSA-44-handtekeningen.",
     onThisPage: "Op deze pagina", readIn: "Lezen in",
     indexTitle: "VERNOT-blog: post-kwantumbeveiliging voor AI-agents",

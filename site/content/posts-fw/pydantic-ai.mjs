@@ -25,7 +25,7 @@ cap.trail.flush()`;
 const ROWS = [
   ["Inside each signed call and result", "<code>vernot.trace_id</code> and <code>vernot.span_id</code> (the <code>execute_tool</code> span), and <code>vernot.tool_call_id</code>, the same id as the span's <code>gen_ai.tool.call.id</code>"],
   ["On the execute_tool span", "<code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, <code>vernot.receipt_id</code>, <code>vernot.result_receipt_id</code>"],
-  ["Best effort stamping", "The tool never waits; each receipt arrives as a <code>vernot.receipt</code> span under the tool span"],
+  ["Best effort stamping", "From 0.7.5 the tool waits up to 2 seconds for its receipt; a receipt that comes later arrives as a <code>vernot.receipt</code> span under the tool span"],
   ["Sent to VERNOT Cloud", "A blind stamp: key id, a 64 byte digest and the signature. No trace ids, no tool arguments"],
 ];
 
@@ -53,7 +53,7 @@ ${rows(ROWS)}`,
 ${IN_040_PY}
 ${pre(PY)}
 <p>PydanticAI runs <code>wrap_tool_execute</code> with the tool's <code>execute_tool</code> span current. The capability signs the call with that span's trace id and span id and the tool call id, runs the tool, signs the result or the error, and sets the trail id, both record hashes and the receipt ids on the span. From the span you can find the receipt; from the receipt you can find the span.</p>
-<p>With <code>stamp="required"</code> a call that cannot be stamped does not run and the model is told to retry, as before. With best effort stamping the tool never waits; each receipt arrives as a small <code>vernot.receipt</code> span under the tool span once VERNOT Cloud answers.</p>
+<p>With <code>stamp="required"</code> a call that cannot be stamped does not run and the model is told to retry, as before. From 0.7.5, a tool call waits up to 2 seconds for its receipt, so Stop in the dashboard can halt the agent before the tool runs. If Cloud can't be reached, the tool runs. <code>stop_check=False</code> turns the wait off. A receipt that comes later arrives as a small <code>vernot.receipt</code> span under the tool span once VERNOT Cloud answers.</p>
 
 <h2>How we tested it</h2>
 <p>The tests run a real PydanticAI agent, <code>pydantic-ai-slim</code> 2.82.0, with <code>TestModel</code> and a scripted <code>FunctionModel</code>, instrumented through the Instrumentation capability and through <code>agent.instrument</code>, with <code>opentelemetry-sdk</code> 1.46.1 and an in memory span exporter. No model was called. A fake VERNOT Cloud answers the stamps. They check that the signed trace and span ids match the <code>execute_tool</code> span, that the tool call id matches its <code>gen_ai.tool.call.id</code>, that the receipt ids land on the span (stamp required) or on <code>vernot.receipt</code> child spans (best effort), that a failing tool is signed as an error, that blind stamps hold no trace id, and that full stamps leave the trace ids out unless allowed. The earlier capability tests still pass unchanged.</p>

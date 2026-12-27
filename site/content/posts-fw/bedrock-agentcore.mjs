@@ -8,7 +8,7 @@ from vernot import Stamper, Vernot, create_identity
 from vernot.strands import VernotStrandsHooks
 
 me = create_identity()
-stamper = Stamper("https://cloud.example", "API_KEY")
+stamper = Stamper("https://api.vernot.dev", "API_KEY")
 
 @tool
 def quote(lane: str, miles: float) -> dict:
@@ -45,7 +45,7 @@ export default {
 ${rows([
     ["Inside each signed call and result", "<code>vernot.trace_id</code>, <code>vernot.span_id</code> (the Strands <code>execute_tool</code> span), <code>vernot.tool_use_id</code>, and on AgentCore <code>vernot.agentcore_session_id</code>"],
     ["On the execute_tool span", "<code>vernot.trail_id</code>, <code>vernot.call_sha256</code>, <code>vernot.result_sha256</code>, <code>vernot.receipt_id</code>, <code>vernot.result_receipt_id</code>"],
-    ["Best effort stamping", "The tool never waits; each receipt arrives as a finished <code>vernot.receipt</code> span under the tool span"],
+    ["Best effort stamping", "From 0.7.5 the tool waits up to 2 seconds for its receipt; a receipt that comes later arrives as a finished <code>vernot.receipt</code> span under the tool span"],
     ["Sent to VERNOT Cloud", "A blind stamp: key id, a 64 byte digest and the signature. No trace ids, no session id, no tool arguments"],
   ])}`,
   faq: [

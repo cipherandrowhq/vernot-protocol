@@ -3,9 +3,9 @@
 bot filters, Cloudflare's included, before the request reaches the service."""
 
 
-def with_user_agent(headers: dict) -> dict:
-    """A copy of headers that names the SDK, unless the caller already set a User-Agent."""
+def with_user_agent(headers: dict, note: str = "") -> dict:
+    """A copy of headers that names the SDK, unless the caller already set a User-Agent. `note`: a word after the version."""
     if any(k.lower() == "user-agent" for k in headers):
         return dict(headers)
     from . import __version__
-    return {**headers, "User-Agent": f"vernot-python/{__version__}"}
+    return {**headers, "User-Agent": f"vernot-python/{__version__}{note}"}

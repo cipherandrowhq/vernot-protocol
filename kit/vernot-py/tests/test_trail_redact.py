@@ -79,6 +79,8 @@ def test_trail_stamps_blind_by_default():
     sent = []
 
     def post(url, headers, body, timeout):
+        if url.endswith("/agent/stopped"):  # no stamp
+            return 404, b"{}"
         sent.append(body)
         return 200, json.dumps({"stamped": True, "receipt": {"i": len(sent)}}).encode()
 

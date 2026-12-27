@@ -33,8 +33,8 @@ describe("vernot MCP server", () => {
         const h: any = t.annotations;
         for (const k of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) expect(typeof h?.[k], `${t.name}.${k}`).toBe("boolean");
         expect(h.destructiveHint).toBe(false);
-        // Only the Cloud tools reach the network.
-        expect(h.openWorldHint, t.name).toBe(t.name.startsWith("vernot_cloud_"));
+        // Only the Cloud tools and the gateway setup reach the network.
+        expect(h.openWorldHint, t.name).toBe(t.name.startsWith("vernot_cloud_") || t.name === "vernot_gateway_setup");
       }
       const ro = (await c.listTools()).tools.filter((t) => (t.annotations as any).readOnlyHint).map((t) => t.name);
       expect(ro).toEqual(["vernot_check", "vernot_cloud_prices"]);
@@ -71,7 +71,7 @@ describe("vernot MCP server", () => {
     const c = await connect();
     try {
       const tools = (await c.listTools()).tools.map((t) => t.name).sort();
-      expect(tools).toEqual(["vernot_check", "vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup", "vernot_encrypt", "vernot_sign", "vernot_verify"]);
+      expect(tools).toEqual(["vernot_check", "vernot_cloud_connect", "vernot_cloud_prices", "vernot_cloud_signup", "vernot_encrypt", "vernot_gateway_setup", "vernot_sign", "vernot_verify"]);
 
       const msg = { type: "approval_request", content: "Approve PO 1182 for $4,200." };
       const chk = await call(c, "vernot_check", msg);

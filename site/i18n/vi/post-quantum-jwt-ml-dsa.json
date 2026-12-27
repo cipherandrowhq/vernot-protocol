@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "JWT hậu lượng tử: ký JWS bằng ML-DSA (RFC 9964), và khi nào cần nhiều hơn",
  "seoTitle": "JWT và JWS hậu lượng tử với ML-DSA (RFC 9964): một ví dụ chạy được",
  "description": "RFC 9964 thêm ML-DSA vào JOSE và COSE: alg ML-DSA-44, -65 và -87, kiểu khóa AKP và seed 32 byte làm khóa riêng. Ví dụ JavaScript đã kiểm thử, chi phí kích thước, và khi nào JWT chưa đủ cho thông điệp agent.",
@@ -13,7 +13,7 @@
   ],
   [
    "Một JWK ML-DSA trông như thế nào?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Một JWK riêng thêm \"priv\", mà RFC 9964 quy định phải là seed 32 byte, không phải khóa bí mật đã mở rộng."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. Một JWK riêng thêm \"priv\", mà RFC 9964 quy định phải là seed 32 byte, không phải khóa bí mật đã mở rộng."
   ],
   [
    "Tôi có thể dùng chuỗi ngữ cảnh ML-DSA trong JWS không?",

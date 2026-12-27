@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Ricevute firmate per Grok sull'API xAI: chiamate al modello, chiamate agli strumenti e Grok Voice",
   "seoTitle": "Agenti Grok / API xAI: ricevute firmate a prova di manomissione per modello e strumenti | VERNOT",
   "description": "Avvolga il client OpenAI-compatibile verso xAI: ogni richiesta, risposta e chiamata a strumenti di Grok è firmata in una catena di hash verificabile offline.",

@@ -8,7 +8,7 @@ export const GROK_POSTS = SITE.v070Grok ? [
 {
   slug: "grok-xai-api-signed-model-and-tool-calls",
   title: "Signed receipts for Grok on the xAI API: model calls, tool calls and Grok Voice",
-  seoTitle: "Grok / xAI API agents: tamper-evident signed receipts for model and tool calls | VERNOT",
+  seoTitle: "Grok / xAI API agents: tamper evident signed receipts for model and tool calls | VERNOT",
   description: "Wrap the OpenAI compatible client you point at xAI and every Grok request, reply and tool call is signed into a hash-chained trail you can check offline. TypeScript and Python; npx create-vernot-app --grok.",
   summary: "A two-line change for agents that call Grok directly on the xAI API, with no agent framework, and what it signs, tests and limits.",
   date: d,

@@ -1,32 +1,13 @@
 // Claims follow kit/vernot-py/vernot/livekit.py and kit/vernot-py/tests/test_livekit.py.
 import { d, pre, post, PILOT, rows } from "./_shared.mjs";
-
-const PY = `from livekit.agents import Agent, function_tool
-from vernot import Vernot, create_identity, public_record
-from vernot.livekit import VernotLiveKit
-
-me = create_identity()
-vk = VernotLiveKit(Vernot(me, [public_record(me)]), path="call.jsonl")
-
-@vk.tool
-async def lookup_balance(context, account: str) -> dict:
-    """Look up an account balance."""
-    return {"balance": 120}
-
-class Assistant(Agent):
-    def __init__(self):
-        super().__init__(instructions="You help callers.",
-                         tools=[lookup_balance])
-
-# in the entrypoint, when the session ends:
-ctx.add_shutdown_callback(vk.close)`;
+import { AGENT_PY, LIVEKIT, LK_QUICKSTART, TESTED } from "../livekit.mjs";
 
 const ROWS = [
   ["Signed", "Every tool call before the tool runs, and its result or error after"],
   ["Chained", "Each record carries its position and the hash of the one before; the closing record names the count, so cut-off records show"],
   ["Kept out of the record", "Arguments and results are signed as salted digests, not values. The shareable copy has no values and no salts and still verifies"],
   ["Stamped (optional)", "With a Stamper, VERNOT Cloud stamps each record blind: a key id, a digest and the signature"],
-  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where the gateway plugs in"],
+  ["Not done", "Nothing is held, approved or blocked. The one hook, <code>before_call</code>, is where you add your own check, such as a call to the gateway"],
 ];
 
 export default {
@@ -41,18 +22,20 @@ ${rows(ROWS)}`,
   faq: [
     ["Does it change how my LiveKit agent behaves?", "No. The tool keeps its name, description and parameters, so the model sees the same schema. The call is signed, the tool runs, the result is signed."],
     ["Can it block a tool call?", "The open package only signs and stamps. It has one hook, before_call, that runs after the call is signed and before the tool; anything it raises stops the tool and the error is signed as the result. Holds, approvals and kill are VERNOT Cloud gateway features."],
-    ["Does it store what the caller said?", "No. It records tool calls and results as salted digests. It does not record audio or the transcript."],
+    ["Does it store what the caller said?", "No. By default only tool calls and results, as salted digests. If you widen stamp_scope, hashes of turns, the transcript or a recording you add are stamped, never the words."],
     ["Do I need VERNOT Cloud?", "No. Signing and checking work offline with your own key. Cloud adds stamping with a trusted time and a receipt log, and is open for sign up."],
     ["Is this an official LiveKit plugin?", "No. It is a package from Cipher & Row that works with LiveKit Agents. It is not part of livekit-agents and LiveKit has not reviewed or endorsed it."],
     ["Does it work with Node?", "Not yet. This is the Python package only."],
   ],
   body: `
+<p><a href="${LIVEKIT}">LiveKit</a> is the platform for building and running voice agents and physical AI agents in production.</p>
+
 <h2>What a voice agent leaves behind</h2>
 <p>A LiveKit voice agent can look up an account, move a booking or issue a refund while the caller is still talking. The room recording shows what was said. It does not show which tools ran with which arguments, and a log your own server wrote is something you could have changed.</p>
 
 <h2>One wrapper around the tools</h2>
-<p>It is in the Python package on PyPI since 0.6.0: install <code>vernot[livekit]</code>.</p>
-${pre(PY)}
+<p>It is in the Python package on PyPI since 0.6.0: install <code>vernot[livekit]</code>. New to LiveKit? Its <a href="${LK_QUICKSTART}">Voice AI quickstart</a> gets you a working agent first. The <a href="/livekit.html">LiveKit guide</a> has the setup steps and how to check a record.</p>
+${pre(AGENT_PY.trim())}
 <p>LiveKit runs a function tool with the arguments the model chose and, if the tool asks for it, a <code>RunContext</code>. The wrapper reads the call id from that context, signs the call, runs your function, and signs what came back. If your function raises, the error is signed and then raised as before. Tools you already defined can be wrapped: <code>tools=vk.wrap_all([lookup_balance, book_slot])</code>, including methods on an <code>Agent</code> subclass. Provider tools, which run on the model provider's side, are left alone; they are not signed.</p>
 <p>Check the trail later with <code>vernot.trail.verify_trail</code> and the agent's public record. With <code>stamp="required"</code> and a <code>Stamper</code>, a call that could not be stamped does not run and the model is told.</p>
 
@@ -67,12 +50,12 @@ ${pre(PY)}
 
 <h2>Limits</h2>
 <ul>
-<li>On 21 December 2026 one run in a real LiveKit Cloud room, with a live speech model, passed: the tool call was signed, the conversation was stamped and changed copies were refused. The agent and the caller joined from one test process. A deployed agent worker is not tested yet.</li>
+<li>${TESTED}</li>
 <li>By default only tool calls are signed. Turns and the transcript are stamped with <code>stamp_scope</code>; audio only if you save a recording yourself (for example with LiveKit Egress) and pass it to <code>vk.add_recording(path)</code>. Turns come from the session's <code>conversation_item_added</code> event.</li>
 <li>Python only. No latency number: not measured for this package.</li>
 <li>A tool that updates progress through <code>RunContext</code> or runs in the background was not tested.</li>
 <li>"Post-quantum signature" means ML-DSA-44 (FIPS 204). It is not a certified product.</li>
 </ul>
-<p>Related: ${post("pydantic-ai-signed-tool-calls-opentelemetry", "signed tool calls for PydanticAI")}.</p>
+<p>Related: <a href="/livekit.html">how to sign and verify tool calls in a voice agent</a>, ${post("pydantic-ai-signed-tool-calls-opentelemetry", "signed tool calls for PydanticAI")}.</p>
 ${PILOT}`,
 };

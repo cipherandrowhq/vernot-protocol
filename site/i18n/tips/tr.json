@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Bağımsız tanıklar",
-      "text": "Günlük kontrol noktalarımızı da imzalayan dış taraflar; böylece yalnızca bize güvenmeniz gerekmez. Planlanıyor, henüz kullanımda değil.",
-      "src": "6d7146627dce"
+      "text": "Günlük kontrol noktalarımızı da imzalayan dış taraflar; böylece yalnızca bize güvenmeniz gerekmez. Yedisi her saat imzalıyor.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Kontrol noktası",

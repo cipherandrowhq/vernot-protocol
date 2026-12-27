@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "后量子 JWT：用 ML-DSA 签署 JWS（RFC 9964），以及何时需要更多",
  "seoTitle": "使用 ML-DSA 的后量子 JWT 和 JWS（RFC 9964）：可运行示例",
  "description": "RFC 9964 为 JOSE 和 COSE 增加了 ML-DSA：alg 为 ML-DSA-44、-65 和 -87，新增 AKP 密钥类型，私钥是 32 字节种子。附经过测试的 JavaScript 示例、体积代价，以及何时 JWT 不足以承载智能体消息。",
@@ -13,7 +13,7 @@
   ],
   [
    "ML-DSA 的 JWK 是什么样子？",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}。私钥 JWK 会增加 \"priv\"，RFC 9964 规定它必须是 32 字节的种子，而不是展开后的私钥。"
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}。私钥 JWK 会增加 \"priv\"，RFC 9964 规定它必须是 32 字节的种子，而不是展开后的私钥。"
   ],
   [
    "我可以在 JWS 中使用 ML-DSA 上下文字符串吗？",

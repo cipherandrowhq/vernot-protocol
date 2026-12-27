@@ -7,7 +7,7 @@ import {
 } from "@vernotprotocol/sdk";
 
 const apiUrl = process.env.VERNOT_API_URL ?? "https://api.vernot.dev";
-const apiKey = process.env.VERNOT_API_KEY; // your sandbox key
+const apiKey = process.env.VERNOT_API_KEY; // your API key
 
 // 1. Your agent's ML-DSA-44 key. Made once, kept in ~/.vernot/identity.json.
 const me = await loadOrCreateIdentity();

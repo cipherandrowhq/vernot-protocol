@@ -27,7 +27,7 @@ test("no overclaiming words, structured data present, says what was and was not 
     assert.doesNotMatch(text, /\bis (certified|audited|approved)\b/i, f);
     assert.match(html, /application\/ld\+json/, f);
     assert.match(text, /John Nowlan/, f);
-    assert.match(text, /tamper-evident/i, f);
+    assert.match(text, /tamper[- ]evident/i, f);
     assert.match(text, /live[^.]*(not run|not tested)|Not tested[^.]*live|not run against xAI/i, f);
     assert.match(text, /not (reviewed|an xAI product)|xAI has not reviewed/i, f);
     assert.doesNotMatch(text, /partner(ship)? with xAI|official xAI|xAI[- ](certified|approved)/i, f);

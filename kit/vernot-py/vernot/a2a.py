@@ -18,7 +18,7 @@ import json
 from typing import Any, AsyncIterator, Awaitable, Callable, Optional
 
 from .bindings import (
-    META_KEY, VERNOT_SIGN_EXT, a2a_artifact_to_vernot, a2a_message_to_vernot, bind_a2a_artifact, bind_a2a_message, refusal,
+    META_KEY, SIGN_EXT_HEADER, VERNOT_SIGN_EXT, a2a_artifact_to_vernot, a2a_message_to_vernot, bind_a2a_artifact, bind_a2a_message, refusal,
 )
 from .delegation import DelegationPolicy, check_policy
 from .message import iso_ms
@@ -403,7 +403,7 @@ try:
                 signed, mid, streaming = self.signer.sign_request(req)
                 data = json.dumps(signed, separators=(",", ":")).encode("utf-8")
                 headers = [(k, v) for k, v in request.headers.raw if k.lower() not in (b"content-length",)]
-                headers.append((b"A2A-Extensions", VERNOT_SIGN_EXT.encode()))
+                headers.append((b"A2A-Extensions", SIGN_EXT_HEADER.encode()))
                 res = await self.inner.handle_async_request(httpx.Request(request.method, request.url, headers=headers, content=data,
                                                                           extensions=request.extensions))
             else:

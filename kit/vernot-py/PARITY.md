@@ -35,6 +35,7 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | Framework trails: LangChain, OpenAI Agents | — | ✅ | ✅ | Same trail records; `scripts/trail-interop.ts` |
 | Framework trails: Google ADK, CrewAI, LlamaIndex, Haystack, smolagents, DSPy, Langflow, Letta, Instructor, Upsonic, AutoGen, Claude Agent SDK, PydanticAI, LiteLLM, any tool function | — | — | ✅ | Python only (these frameworks are Python first). Real framework run with a scripted model in each test |
 | Spending limit (`spendLimit` / `SpendLimit`), alone or on a trail | — | ✅ | ✅ | Same codes, sentences and saved total: `src/vernot/__tests__/spendLimit.spec.ts`, `tests/test_spend_limit.py` |
+| Tools that never run without word from Cloud (`blockIfUnsure` / `block_if_unsure`) on a trail and in `connect()` | — | ✅ | ✅ | Same code and sentence: `src/vernot/__tests__/trailStop.spec.ts`, `connect.spec.ts`, `tests/test_trail_stop.py`, `test_connection.py` |
 | Stop from the dashboard (`stopCheck` / `stop_check`) on a trail | — | ✅ | ✅ | Same code and sentence: `src/vernot/__tests__/trailStop.spec.ts`, `tests/test_trail_stop.py` |
 | Framework trails: Vercel AI SDK | — | ✅ | — | TypeScript only (`vernotTools`, and `vernotModel` for model answers, unreleased), `src/vernot/__tests__/vercelAi.spec.ts`, `vercelAiModel.spec.ts` |
 | A2A Agent Card signing | 12.5 | ✅ | ✅ | `scripts/card-interop.ts` |

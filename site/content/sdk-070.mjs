@@ -10,7 +10,7 @@ const table = (head, rows) => `<div class="scroll"><table>
 ${rows.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map(x => `<td>${x}</td>`).join("")}</tr>`).join("\n")}
 </tbody></table></div>`;
 
-const CLOUD_TOOLS = "Set <code>VERNOT_CLOUD=1</code> or an API key for the MCP server to list them, because by default it lists only tools that stay offline.";
+const CLOUD_TOOLS = "The server lists them once you connect VERNOT Cloud from the chat, or set <code>VERNOT_CLOUD=1</code> or an API key.";
 
 export const proofPackagePage = {
   path: "proof-package.html", side: true,

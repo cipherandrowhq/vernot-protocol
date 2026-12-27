@@ -1,5 +1,5 @@
 // Page: VERNOT for Grok on the xAI API (src/vernot/wrap/xai.ts, kit/vernot-py/vernot/xai.py, create-vernot-app --grok). Ships with SDK 0.7.0 (SITE.v070Grok).
-// Facts follow src/vernot/__tests__/xai.spec.ts and kit/vernot-py/tests/test_xai.py: the real openai clients over a mocked transport. Live run: kit/live-tests/grok.ts, 21 Dec 2026.
+// Facts follow src/vernot/__tests__/xai.node-test.ts and kit/vernot-py/tests/test_xai.py: the real openai clients over a mocked transport. Live run: kit/live-tests/grok.ts, 21 Dec 2026.
 export const grokPage = {
   path: "grok.html", side: true,
   title: "VERNOT for Grok: signed model calls and tool calls on the xAI API",

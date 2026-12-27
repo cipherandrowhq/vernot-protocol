@@ -43,8 +43,15 @@ const choices = (name, label, list) => `<div class="lc-pick" role="group" aria-l
 const lim = (id, who, what, val) => `<li data-lim="${id}"><b class="mono">${who}</b><span>${what} <em data-amt>${val}</em></span><i class="lc-bar"><u></u></i></li>`;
 const rec = (i, kind, text) => `<li data-rec="${i}"><i></i><b class="mono">${kind}</b><span lang="en" dir="ltr">${text}</span><code data-hash></code></li>`;
 const out = (id, text) => `<div class="lc-out" data-out="${id}" role="status" lang="en" dir="ltr"><pre><code>${text}</code></pre></div>`;
+// The result in one plain sentence. {a} and {b} are the amounts; assets/live.js picks the line.
+const SAY = {
+  delegation: { ok: "Allowed. {a} is within the {b} limit.", over: "Refused. {a} is over the {b} limit.", wide: "Refused. An agent can't hand on more than it was given.", off: "Refused. The agent's key was revoked." },
+  handoffs: { ok: "Nothing was changed.", bad: "Failed the check. The copy was changed." },
+  approvals: { ok: "Approved. Jane's yes is in the record.", denied: "Failed the check. Jane said no.", none: "Failed the check. Nobody approved it." },
+};
+const verdict = (id, t) => `<p class="lc-say" data-verdict="${id}"${Object.entries(SAY[id]).map(([k, s]) => ` data-${k}="${t(s)}"`).join("")}>${id === "delegation" ? t(SAY[id].over).replace("{a}", "$12,400").replace("{b}", "$10,000") : t(SAY[id].ok)}</p>`;
 const tabs = t => [
-  ["delegation", t("Delegation"), t("Carry who allowed it, across company lines."), t("Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login."),
+  ["delegation", t("Delegation"), t("Send the permission with the message, even to another company."), t("Jane sets a limit. Her agent can hand on less, never more. Another company checks the whole chain offline, with no shared login."),
     range("second", t("Handed on"), 1000, 50000, 1000, 10000) + range("amount", t("Asked for"), 400, 60000, 400, 12400) + `<button type="button" class="lc-btn" data-revoke data-on="${t("Restore the agent's key")}" data-off="${t("Revoke the agent's key")}" aria-pressed="false">${t("Revoke the agent's key")}</button>`,
     `<ul class="lc-lims">${lim("first", "jane@acme", t("allows up to"), "$50,000")}${lim("second", "procurement-agent", t("hands on up to"), "$10,000")}${lim("amount", "invoice-bot", t("asks for"), "$12,400")}</ul>`, `{ ok: false, reason: "delegation_caveat" }`],
   ["handoffs", t("Handoffs"), t("Proof of every handoff, not just a log of it."), t("Each step is signed and names the one before it. Change the copy and see which record gives it away."),
@@ -54,7 +61,7 @@ const tabs = t => [
     choices("decision", t("What Jane does"), [["approved", t("Jane approves")], ["denied", t("Jane refuses")], ["none", t("Nobody asked")]]),
     `<ol class="lc-recs" data-recs="approvals">${rec(0, "tool_call", "pay_invoice, $12,400")}${rec(1, "approval", '<span data-dec>approved by jane@acme</span>')}${rec(2, "tool_result", "paid")}</ol>`, `{ ok: true, problems: [] }`],
 ];
-const FOOT = 'The open SDK is running in this tab with sample keys. Nothing is sent. To hold a call before it runs or stop an agent, add agent controls to <a href="/gateway.html">the gateway</a>. Every VERNOT Cloud plan includes them, with 3 protected agents free each month.';
+const FOOT = '<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href="/gateway.html">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.';
 export const liveSection = lang => {
   const own = lang === "en" ? {} : words(lang), t = s => own?.[s] ?? s, TABS = tabs(t);
   return `<section class="bk-live" id="live"${own ? "" : ' lang="en" dir="ltr"'}><span id="delegation"></span><span id="handoffs"></span><span id="controls"></span><div class="wrap">
@@ -63,7 +70,7 @@ export const liveSection = lang => {
 <div class="lc" data-live data-lab="/assets/live-lab.js">
 ${TABS.map(([id, , h, p, ctl, view, first], i) => `<div class="lc-p${i ? "" : " on"}" role="tabpanel" id="lcp-${id}" aria-labelledby="lct-${id}"${i ? " inert" : ""}>
 <div class="lc-code"><pre tabindex="0" lang="en" dir="ltr" aria-label="${id} code"><code>${CODE[id]}</code></pre><div class="lc-ctl">${ctl}</div></div>
-<div class="lc-side"><h3>${h}</h3><p>${p}</p>${view}${out(id, first)}</div>
+<div class="lc-side"><h3>${h}</h3><p>${p}</p>${view}${verdict(id, t)}${out(id, first)}</div>
 </div>`).join("\n")}
 </div>
 <p class="small lc-foot">${t(FOOT)}</p>

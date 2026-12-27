@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Vue en direct : voyez un message modifié refusé sur votre propre carte",
   "seoTitle": "Messages signés d'agents IA contrôlés en direct : les messages modifiés ou répétés sont refusés",
   "description": "La vue en direct du tableau de bord VERNOT Cloud est une carte de vos agents, passerelles et reçus. Lancez un test : un message signé passe, une copie modifiée et une répétition sont refusées.",
@@ -13,7 +13,7 @@
     ],
     [
       "Un test coûte-t-il quelque chose ?",
-      "Chaque test utilise un reçu de votre quota mensuel. Dans un bac à sable, les reçus sont gratuits. Un compte peut lancer 5 tests par heure."
+      "Chaque test utilise un reçu de votre quota mensuel. Les reçus de test sont gratuits : 1,000 par mois, jamais décomptés de votre forfait. Un compte peut lancer 5 tests par heure."
     ],
     [
       "Puis-je contrôler les messages de mon propre agent ?",

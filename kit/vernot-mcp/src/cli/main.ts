@@ -10,7 +10,10 @@ import { signingIdentity, publicKeyJson, vernotHome, type KeyOptions } from "./k
 import { keyId, unb64any } from "../vernot.js";
 import * as cloud from "../cloud.js";
 import { install, terminal } from "./install.js";
+import { update } from "./update.js";
+import { change } from "./change.js";
 import { add, check, hostKeys, receipt, setup } from "./setup.js";
+import { gateway } from "./gateway.js";
 import { custodyChallenge, custodyCheck, registerKey } from "../registerKey.js";
 import type { CustodyClaim } from "./ref.js";
 
@@ -33,7 +36,7 @@ function writeJsonNew(file: string, text: string): void {
   try { writeFileSync(fd, text); } finally { closeSync(fd); }
 }
 
-const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "receipt", "help", "--help", "-h"]);
+const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "renew", "live", "update", "receipt", "gateway", "help", "--help", "-h"]);
 export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
 
 const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
@@ -61,8 +64,15 @@ const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
   npx @vernotprotocol/mcp host <github|vercel|fly|file>
                                             store the agent's two secrets where it runs, unseen
                                             (--agent <name>)
+  npx @vernotprotocol/mcp renew             a new key for an agent, under the same name. Keys last 180 days
+                                            (--agent <name>)
+  npx @vernotprotocol/mcp live              take a test agent live, under the same name (--agent <name>)
   npx @vernotprotocol/mcp check             is your own agent sending receipts? (--agent <name>)
+  npx @vernotprotocol/mcp@latest update     get the newest VERNOT package for the project in this folder
   npx @vernotprotocol/mcp receipt           send one test receipt (--agent <name>)
+  npx @vernotprotocol/mcp gateway           set up a VERNOT Cloud gateway on this computer: approve once in the
+                                            browser, and it is downloaded, checked, linked and tested
+                                            (--name <name>, --tool <name>=<url or command>, --no-browser)
   npx @vernotprotocol/mcp cloud signup <email>
                                             email a person their VERNOT Cloud sign up link
   npx @vernotprotocol/mcp cloud register <agent-name>
@@ -134,6 +144,8 @@ function latestTrail(dir: string): string {
 export async function cli(argv: string[]): Promise<number> {
   const [cmd, ...args] = argv;
   if (cmd === "help" || cmd === "--help" || cmd === "-h") { console.log(HELP); return 0; }
+  // Its --tool may be given more than once, and holds a command.
+  if (cmd === "gateway") try { return await gateway(args); } catch (e) { console.error(`vernot: ${(e as Error).message}`); return 1; }
   let p: Parsed;
   try { p = parse(args, cmd === "run"); } catch (e) { console.error(`vernot: ${(e as Error).message}`); return 2; }
   if (cmd !== "guard" && (p.flags.has("--help") || p.flags.has("-h"))) { console.log(HELP); return 0; }
@@ -223,6 +235,14 @@ export async function cli(argv: string[]): Promise<number> {
       case "host": {
         if (!p.rest[0] || p.rest[1]) { console.error("vernot: usage: host <github|vercel|fly|file> [--agent <name>]"); return 2; }
         return await hostKeys(p.rest[0], str(p, "--agent"), str(p, "--api"), { ask: process.stdin.isTTY && process.stdout.isTTY ? terminal : null });
+      }
+      case "renew": case "live": {
+        if (p.rest[0]) { console.error(`vernot: usage: ${cmd} [--agent <name>]`); return 2; }
+        return await change(cmd === "renew" ? "renew" : "go_live", str(p, "--agent"), str(p, "--api"), !p.flags.has("--no-browser"), { wait: p.flags.has("--wait") });
+      }
+      case "update": {
+        if (p.rest[0]) { console.error("vernot: usage: update"); return 2; }
+        return await update();
       }
       case "receipt": return await receipt(str(p, "--agent"), str(p, "--api"));
       case "cloud": {

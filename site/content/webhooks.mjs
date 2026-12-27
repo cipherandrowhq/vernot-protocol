@@ -10,7 +10,7 @@ export const webhooks = {
   schema: ["org", "techarticle"], crumbs: [["Signed webhooks"]],
   body: `
 <h1>Signed webhooks</h1>
-<p class="lede">Webhooks anyone can verify, that stay valid past quantum, with a receipt for the deliveries that matter. The sender signs each delivery with a public key, so there is no shared secret, and anyone with the sender's key can check it, today or years from now.</p>
+<p class="lede">Webhooks anyone can verify, signed to hold up against quantum computers, with a receipt for the deliveries that matter. The sender signs each delivery with a public key, so there is no shared secret, and anyone with the sender's key can check it, today or years from now.</p>
 
 <h2>What is different from HMAC webhooks?</h2>
 <p>Most webhooks today are signed with HMAC and a secret both sides hold. HMAC-SHA256 is not broken by quantum computers. What it cannot do is prove anything to a third party: the receiver holds the same secret, so it could have made the message itself.</p>
@@ -20,7 +20,7 @@ export const webhooks = {
 <li><strong>Quantum safe.</strong> ML-DSA-44 is a NIST post-quantum signature, so the proof stays good after classic signatures can be forged.</li>
 <li><strong>Bound to one endpoint.</strong> The signature covers your endpoint id and the message id, so a captured delivery cannot be sent to another endpoint, or replayed once seen.</li>
 <li><strong>Nothing breaks.</strong> Same three headers as Standard Webhooks. The ML-DSA token sits next to the usual HMAC and Ed25519 tokens, and receivers ignore tokens they do not know.</li>
-<li><strong>Receipts, if you want them.</strong> Only a fingerprint of the delivery goes to the receipt log, never the body. Later, anyone can prove this exact event was sent by this key, unchanged, at that time.</li>
+<li><strong>Receipts, if you want them.</strong> Only a fingerprint of the delivery goes to the receipt log, never the body. Later, anyone can prove this exact event was sent by this key, unchanged, no later than that time.</li>
 </ul>
 
 <h2>How does a signed delivery look?</h2>

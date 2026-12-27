@@ -22,7 +22,7 @@ export const BENCHMARK_POSTS = [
 <h2>The question</h2>
 <p>Customers who run fleets of drones and robots ask the same thing: if every vehicle sends stamps, does the log keep its order, and does a revoked key stop working at once? We did not want to answer with a claim, so we built a load test and checked the log afterwards with the same offline code a customer runs.</p>
 <h2>What a fleet really sends</h2>
-<p>A drone does not send each sample to VERNOT Cloud. The <a href="/robots.html">robot</a> and drone kits sign every sample on the vehicle, at 10 to 100 Hz, into a hash chain, and send a blind stamp of a checkpoint about every 30 seconds. A blind stamp is the hash of the message. So 500 drones at 50 samples a second are 25,000 signed samples a second on the vehicles and about 17 stamps a second at the Cloud. </p>
+<p>A drone does not send each sample to VERNOT Cloud. The <a href="/robots.html">robot</a> and drone kits sign every sample on the vehicle, at 10 to 100 Hz, into a hash chain, and send a blind stamp of a checkpoint about every 30 seconds. A blind stamp sends a fingerprint of the message and a signature, never its content. So 500 drones at 50 samples a second are 25,000 signed samples a second on the vehicles and about 17 stamps a second at the Cloud. </p>
 <h2>How much the Cloud can take</h2>
 <p>On the VERNOT Cloud preview worker, over the real network:</p>
 <div class="scroll"><table><thead><tr><th scope="col">Logs</th><th scope="col">Stamps a second</th><th scope="col">Median answer</th><th scope="col">Lost</th></tr></thead><tbody>

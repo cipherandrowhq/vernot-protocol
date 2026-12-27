@@ -10,7 +10,7 @@ const MCP_JSON = `{\n  "mcpServers": {\n    "vernot": { "command": "npx", "args"
 // id, tab label, the tools it covers, whether it can run commands, and how to add the MCP server there.
 export const AGENTS = [
   { id: "claude-code", rulesFile: "CLAUDE.md", runNote: "Use your shell tool to run commands.", name: "Claude Code", covers: "Claude Code in a terminal or IDE", shell: true,
-    mcp: `claude mcp add vernot -- npx -y ${MCP_PKG}` },
+    mcp: `claude mcp add --scope user vernot -- npx -y ${MCP_PKG}` },
   { id: "cursor", rulesFile: ".cursor/rules/vernot.mdc, starting with a block of ---, alwaysApply: true, ---", runNote: "Run commands in the integrated terminal.", name: "Cursor", covers: "Cursor's agent", shell: true,
     mcp: `add this to the project's Cursor MCP config (.cursor/mcp.json): {"mcpServers":{"vernot":{"command":"npx","args":["-y","${MCP_PKG}"]}}}` },
   { id: "codex", rulesFile: "AGENTS.md", runNote: "Run commands in your sandbox. If network access is off, tell me before the install step instead of working around it.", name: "Codex", covers: "OpenAI Codex CLI and the Codex IDE extension", shell: true,
@@ -138,24 +138,31 @@ ${list(rules({ shell: true }))}`;
 }
 
 /**
- * The prompt on the Cloud dashboard's Get started page, the same for every coding agent. The command does the work:
- * the person approves it in their browser, it saves its own key outside the project and never prints it.
+ * The prompt on the Cloud dashboard's Get started page, the same for every coding agent. It ends with the person's OWN
+ * agent sending receipts: simulated people stopped when only a sample had. The command signs in: the person approves it
+ * in their browser, it saves its own key outside the project and never prints it. addParts() goes under it.
  */
 export const CLOUD_CMD = "npx -y create-vernot-app@latest my-agent --cloud";
 export function cloudPrompt({ site = SITE.url } = {}) {
-  return `Set up VERNOT Cloud for me. VERNOT signs what an AI agent does and gives each step a receipt anyone can check.
+  return `Set up VERNOT Cloud for the AI agent in this project. VERNOT signs what an AI agent does and gives each step a receipt anyone can check. You are done when my own agent sends receipts. The sample in step 1 is only a check.
 
-1. Run this in the background, so you can read its output while it waits (needs Node 20.19 or later):
+1. Connect my account. Skip this if the file ~/.config/vernot/api-key exists (%APPDATA%\\vernot\\api-key on Windows), or if my key is already in the environment under the name the code below reads. Check that it is there, but never open or print it. If someone gave me a key for their account, I save it in that file myself, so ask me before you sign me in.
+   Run this in the background, in a new temporary folder outside my project, so you can read its output while it waits (needs Node 20.19 or later):
    ${CLOUD_CMD}
-   If my project is in Python, add --python, then run the commands it prints under Next.
-2. It prints a sign in code and opens my browser. Show me the code and the link right away. I type the code in and press Approve. That part is mine.
-3. When it finishes, tell me in two lines if the receipts landed, with the link to the first one.
-4. Then ask which of my agents to add VERNOT to. Read ${site}/llms-cloud.txt first, start from the agent file in my-agent, and show me the change before you edit my code.
+   It prints a sign in code and opens my browser. Show me the code and the link right away. I type the code in and press Approve. That part is mine.
+2. Find my agent: the code that calls a model and runs tools. Tell me which file it is. If there are several, ask me which one. If there is none, tell me that only a sample is connected so far, with the link to its first receipt (run the command from step 1 if you skipped it), and stop.
+3. Install the newest package the way my project installs others: @vernotprotocol/sdk from npm, or vernot from pip. Update it if an older one is there. Save the file from the end of this prompt beside my agent, in my agent's language. If my project is built from TypeScript, save it as receipts.ts with the types it needs, and check that my project still builds. Set name in it to what my agent is called. If the file has a spending cap, ask me which of my tools spends and how much one call and one day may cost, and put that in. If none of them spends, take the cap out everywhere the file and the lines use it.
+4. Add the lines for what my agent is built with, also at the end of this prompt. Use a new trail for each job and name it after the order or the run, never a person. Every tool my agent can use must go through it. Show me the change before you make it.
+5. Add trails/ and .vernot/ to .gitignore. The trails folder is the readable record of my agent's work, so never delete it.
+6. Run my agent on one small job, the way I normally run it. Ask me first if that would pay, send or delete something real. When the program ends, it prints how many receipts landed. Tell me that number and where to see them. A server that keeps running prints no such line, so ask me to look at Receipts in my dashboard.
+7. Tell me in three lines or fewer what the place where my agent really runs still needs: my key in its secrets, under the name the code reads, which I add myself, and storage that stays for the trails folder and for ~/.vernot, which holds the signing key.
 
 Rules:
 - Never print, copy, commit or ask me for an API key or a secret signing key. The command saves them itself.
-- Keep the .vernot folder out of git: add it to .gitignore before you make a signing key in my project.
+- Keep the .vernot folder out of git.
 - Do not sign up for anything, accept terms or pay.
+- If the agent I mean is you, the coding agent, there is no code to change. Tell me that ${site}/claude-opentelemetry.html#hooks keeps a signed record on this machine, that it sends no receipts to VERNOT Cloud yet, and stop.
+- If my framework is not listed at the end, look at ${site}/integrations.html. For anything else about VERNOT Cloud, read ${site}/llms-cloud.txt.
 - If something fails or your sandbox has no network, stop, show me the error and give me the command to run myself.`;
 }
 

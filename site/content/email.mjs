@@ -11,7 +11,7 @@ const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</
 const CODE = `import { createIdentity } from "@vernotprotocol/sdk";
 import { EmailTrail, composeMessage, gmailSender, verifyEmail } from "@vernotprotocol/email";
 
-const t = EmailTrail.start({ agent, stamper, threadId: "case-7" });   // stamper: optional, Vernot Cloud
+const t = EmailTrail.start({ agent, stamper, threadId: "case-7" });   // stamper: optional, VERNOT Cloud
 
 // 1. The AI drafts. Only hashes of the draft, the prompt and the recipients are signed.
 await t.drafted(draft, { model: "claude-sonnet-5-5", prompt, to });
@@ -76,7 +76,7 @@ ${pre(CHECK)}
 <li>The agent's key can sign a false trail. The stamp shows when a record existed, not that the agent was honest.</li>
 </ul>
 <h2 id="cost">What it costs</h2>
-<p>With a stamper, one receipt per record: three steps plus the result of each and the closing record, so about eight receipts per email. Use stamp mode <code>ends</code> to stamp only the first and the closing record. Signing and checking with no stamper is free and needs no account.</p>
+<p>With a stamper, one receipt per record: three steps plus the result of each and the closing record, so about seven receipts per email. Use stamp mode <code>ends</code> to stamp only the first and the closing record. Signing and checking with no stamper is free and needs no account.</p>
 __FAQ__
 <p class="next"><a href="/handoff-chains.html">Next: signed handoff chains →</a></p>`,
 };
@@ -105,7 +105,7 @@ export const EMAIL_POSTS = EMAIL_ON ? [
 <p>With the draft, final and sent message in hand, it re-hashes each one and compares. It reports a send with no prior approval, a sent message that is not the approved final, an agent that approved its own email, and a trail cut short. It reads a plain UTF-8 message body and compares it with the approved final; for other message shapes it says it did not check.</p>
 
 <h2>What does it not prove?</h2>
-<p>Delivery, that anyone read the email, or that it is true. It does not block a send either: it records what happened and shows when there was no approval. Gmail may rewrite headers, so the delivered copy can differ from the bytes you handed over; the record holds those bytes' hash and the id Gmail returned.</p>
+<p>Delivery, that anyone read the email, or that it is true. It does not block a send either: it records what happened and shows when there was no approval. To hold a send until a person says yes, route it through your gateway with VERNOT Cloud agent controls. Gmail may rewrite headers, so the delivered copy can differ from the bytes you handed over; the record holds those bytes' hash and the id Gmail returned.</p>
 <p class="next"><a href="/email.html">Next: the guide →</a></p>`,
 },
 ] : [];

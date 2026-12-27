@@ -21,8 +21,8 @@ import { cleanSummary, signSummary, stampDigest } from "./receipts/summaryLine";
 import { verifyReceipt, type Receipt, type ReceiptVerifyOptions } from "./receipts/attestation";
 import { approvalHash, parseApproval, verifyApproval, type ApprovalCheckOptions, type ApprovalDecision, type HumanApproval } from "./approval";
 import type { SpendLimit } from "./spendLimit";
-import { stopState, type StopState } from "./stopState";
-import { AgentStoppedError, ToolRefusedError } from "./toolRefused";
+import { stopState, type StopAnswer, type StopState } from "./stopState";
+import { AgentStoppedError, StopUnknownError, ToolRefusedError } from "./toolRefused";
 import { checkProvenance, type ModelProvenance, type ProvenanceExpect } from "./provenance";
 
 export const TRAIL_KEY = "vernot_trail";
@@ -55,7 +55,7 @@ export interface TrailOptions {
   /** Stamp every record. Needs the binary format. */
   stamper?: Stamper;
   /**
-   * "best_effort" (default): stamping runs beside the agent. Only a tool call waits for its receipt, 2 seconds at most (`stopCheck`).
+   * "best_effort" (default): stamping runs beside the agent. A tool call only waits to hear whether the agent was stopped (`stopCheck`).
    * "required": each record waits for its receipt, and a failed stamp throws
    * `stamp_failed`, so the framework stops before the tool runs.
    * "ends": stamps only the first record and the closing record (seal), beside the agent. The
@@ -94,13 +94,19 @@ export interface TrailOptions {
    */
   limit?: SpendLimit;
   /**
-   * With a stamper, a tool call waits for its receipt before the tool runs, 2 seconds at most, so that Stop in the VERNOT
-   * Cloud dashboard also stops this agent: `call` then signs a refusal as the result and throws AgentStoppedError. When
-   * Cloud is slow or down, an agent nobody stopped keeps working. Default true. It runs inside your own program, so it
-   * stops an agent that follows its code, not someone who can change that code. With stamp "ends" most calls have no
-   * receipt, so a stop is noticed only at the start of a job.
+   * With a stamper, each tool call first asks VERNOT Cloud whether someone pressed Stop for this agent, and waits for the
+   * answer, 2 seconds at most. If so, `call` signs a refusal as the result and throws AgentStoppedError. The receipt is
+   * made beside the tool and holds nothing up. When Cloud is slow or down, an agent nobody stopped keeps working. Default
+   * true. It runs inside your own program, so it stops an agent that follows its code, not someone who can change that code.
    */
   stopCheck?: boolean;
+  /**
+   * For risky tools, such as payments: they run only once VERNOT Cloud said that nobody stopped the agent. While Cloud is
+   * down, slower than 6 seconds or does not say so for any other reason, the call is refused and `call` throws
+   * StopUnknownError. `["pay_invoice"]` names the tools, `true` means every tool. Default: none,
+   * so your agent keeps working when Cloud can't be reached. Needs a stamper, and holds where `stopCheck` does.
+   */
+  blockIfUnsure?: boolean | string[];
 }
 
 /** What a `summary` function gets. For a result, `name` and `arguments` are those of the call it answers. */
@@ -192,7 +198,7 @@ function signableArguments(x: unknown): Record<string, unknown> {
 
 export class StampFailedError extends Error {
   readonly code = "stamp_failed";
-  constructor(reason: string) { super(`stamp_failed: ${reason}`); }
+  constructor(readonly reason: string) { super(`stamp_failed: ${reason}`); }
 }
 
 export class Trail {
@@ -204,9 +210,11 @@ export class Trail {
   readonly limit?: SpendLimit;
   /** Undefined without a stamper, or with `stopCheck: false`. */
   private readonly stop?: StopState;
-  /** The stamp answer of each call still in flight, for the stop check. */
+  /** The stamp of each call still in flight, for the stop check. */
   private answers = new WeakMap<TrailRecord, Promise<unknown>>();
-  private lastCall?: Promise<{ stamp?: Promise<unknown> }>;
+  /** The record of each call with no result yet, and of the newest one. Undefined if it could not be signed. */
+  private signing = new Map<unknown, Promise<TrailRecord | undefined>>();
+  private lastCall?: Promise<TrailRecord | undefined>;
   readonly records: TrailRecord[] = [];
   private ref?: string;
   private seq = 0;
@@ -241,7 +249,34 @@ export class Trail {
     if (this.stampMode === "required" && !opts.stamper) throw new TypeError('stamp: "required" needs a stamper');
     if (opts.stamper && (this.v.config.format ?? "binary") !== "binary") throw new TypeError("stamping needs the binary format");
     if (opts.stamper && opts.stopCheck !== false) this.stop = stopState(opts.stamper, this.v.config.identity.keyId);
+    const sure: unknown = opts.blockIfUnsure ?? false;
+    if (typeof sure !== "boolean" && !(Array.isArray(sure) && sure.every((x) => typeof x === "string"))) throw new TypeError("blockIfUnsure must be true or a list of tool names");
+    if (sure && !this.stop) throw new TypeError("blockIfUnsure needs a stamper, and stopCheck on");
   }
+
+  /** Whether this tool may only run once Cloud said that the agent may work. */
+  private mustBeSure(name: string): boolean {
+    const b = this.opts.blockIfUnsure;
+    return b === true || (Array.isArray(b) && b.includes(name));
+  }
+
+  /** Throws if this call may not run: someone stopped the agent, or that is not known and the tool needs it known. */
+  private async checkStop(name: string, rec?: TrailRecord, asked = this.askStop(name)): Promise<void> {
+    const sure = this.mustBeSure(name);
+    const says = this.stop ? await this.stop.wait(rec && this.answers.get(rec), sure, asked) : false;
+    if (says === true) throw new AgentStoppedError(name);
+    // A receipt can go by a copy of the account from before someone pressed Stop. It is enough only where Cloud can't say more.
+    if (sure && says !== false && !(says === "unknown" && rec?.stamp?.status === "stamped")) throw new StopUnknownError(name);
+  }
+
+  /** Asks Cloud whether the agent was stopped. A stamper of your own may not know how. */
+  private askStop(name: string): Promise<StopAnswer> | undefined {
+    const s = this.stamper;
+    return typeof s?.agentStopped === "function" ? this.stop?.ask(() => s.agentStopped(this.v.config.identity.keyId, this.mustBeSure(name)), this.mustBeSure(name)) : undefined;
+  }
+
+  /** Tools behind `unlessStopped`. */
+  private readonly waits = new Set<string>();
 
   /** True when `call` throws AgentStoppedError for an agent someone stopped. */
   get checksStop(): boolean { return this.stop !== undefined; }
@@ -313,17 +348,18 @@ export class Trail {
     this.refused.delete(key);
     this.takeBack.delete(key);
     this.denied.delete(key);
+    this.stamper?.noteCall?.(Boolean(this.stop) && this.stampMode !== "ends" && (!opts.observed || this.waits.has(String(name))));
+    const asked = opts.observed ? undefined : this.askStop(String(name));
     const signed = this.append("tool_call", { name: String(name), arguments: a }, ["arguments"], meta, vid);
-    // Boxed, so waiting for the signature doesn't also wait for the stamp.
-    this.lastCall = signed.then((r) => ({ stamp: this.answers.get(r) }), () => ({}));
+    this.signing.set(key, this.lastCall = signed.catch(() => undefined));
     let rec: TrailRecord | undefined;
     try {
       try { rec = await signed; } catch (e) {
         // stamp "required": the receipt of a stopped agent is refused, and that is the reason to give.
-        if (!(e instanceof StampFailedError) || opts.observed || !this.stop?.stopped) throw e;
+        if (!(e instanceof StampFailedError) || opts.observed || !(this.stop?.stopped || (this.stop && e.reason === "agent_stopped"))) throw e;
         throw new AgentStoppedError(String(name));
       }
-      if (!opts.observed && await this.stop?.wait(this.answers.get(rec))) throw new AgentStoppedError(String(name));
+      if (!opts.observed) await this.checkStop(String(name), rec, asked);
       if (this.limit) this.takeBack.set(key, this.limit.check(String(name), a));
       return rec;
     } catch (e) {
@@ -350,14 +386,16 @@ export class Trail {
    * A refusal, also one by a spending limit inside `fn`, is signed as the call's result.
    */
   unlessStopped<A extends unknown[], R>(name: string, fn: (...args: A) => R): (...args: A) => Promise<Awaited<R>> {
+    this.waits.add(name);
     return async (...args: A): Promise<Awaited<R>> => {
+      // The SDK hands `execute` the call's id last. Without it, the one call still open is this one.
+      const ids = args.map((a) => (a as { toolCall?: { callId?: unknown } } | null | undefined)?.toolCall?.callId);
+      const key = ids.find((id) => id !== undefined && this.open.has(id)) ?? (this.open.size === 1 ? [...this.open.keys()][0] : undefined);
       try {
-        if (await this.stop?.wait((await this.lastCall)?.stamp)) throw new AgentStoppedError(name);
+        // With several open and no id, the newest one says it. A tool that must be sure needs one that is open.
+        await this.checkStop(name, await (this.signing.get(key) ?? (this.open.size || !this.mustBeSure(name) ? this.lastCall : undefined)));
         return await fn(...args);
       } catch (e) {
-        // The SDK hands `execute` the call's id last. Without it, the one call still open is this one.
-        const ids = args.map((a) => (a as { toolCall?: { callId?: unknown } } | null | undefined)?.toolCall?.callId);
-        const key = ids.find((id) => id !== undefined && this.open.has(id)) ?? (this.open.size === 1 ? [...this.open.keys()][0] : undefined);
         if (e instanceof ToolRefusedError && key !== undefined) await this.refuse(key, e);
         throw e;
       }
@@ -372,6 +410,7 @@ export class Trail {
     this.denied.delete(key);
     const callId = this.open.get(key);
     this.open.delete(key);
+    this.signing.delete(key);
     return this.append("tool_result", { output: signable(output), isError }, ["output"], { ...meta, ...(callId ? { in_reply_to: callId } : {}) }, freshId("res"));
   }
 
@@ -483,8 +522,8 @@ export class Trail {
         metadata: { ...meta, [TRAIL_KEY]: { id: this.trailId, seq, prev, ...(end ? { end: true } : {}) } },
       }, this.to);
       const wire_sha256 = await sha256Hex(wireBytes(env));
-      // While stopped, every call is stamped: only a receipt can say that someone pressed Start.
-      const stampIt = this.stampMode !== "ends" || seq === 0 || end || (kind === "tool_call" && Boolean(this.stop?.stopped));
+      // While stopped, every call is stamped: only a receipt can say that someone pressed Start. So is one that must be sure.
+      const stampIt = this.stampMode !== "ends" || seq === 0 || end || (kind === "tool_call" && (Boolean(this.stop?.stopped) || this.mustBeSure(String(body.name))));
       this.seq = seq + 1;
       this.prev = wire_sha256;
       if (kind === "tool_call") this.callWire.set(vid, wire_sha256);

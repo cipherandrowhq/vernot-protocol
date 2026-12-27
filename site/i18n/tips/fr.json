@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Témoins indépendants",
-      "text": "Des tiers qui signent aussi les points de contrôle de notre journal, pour que vous n'ayez pas à faire confiance à nous seuls. Prévu, pas encore disponible.",
-      "src": "6d7146627dce"
+      "text": "Des tiers qui signent aussi les points de contrôle de notre journal, pour que vous n'ayez pas à faire confiance à nous seuls. Sept signent chaque heure.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Point de contrôle",

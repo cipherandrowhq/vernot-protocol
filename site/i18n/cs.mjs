@@ -19,7 +19,7 @@ export default {
     email: "Napište nám", legal: "Ochrana soukromí a podmínky", vuln: "Nahlásit zranitelnost", status: "Stav systému",
     by: "Autor:", draft: "(koncept)", shortAnswer: "Stručná odpověď", questions: "Otázky",
     moreFrom: "Více z", blogName: "blogu VERNOT",
-    tagline: "Kvantově bezpečné, vytvořené pro AI agenty.", subline: "Podepsáno. Ověřeno. Kvantově bezpečné.", worksWith: "Funguje s A2A, MCP a x402",
+    tagline: "Kvantově bezpečné, vytvořené pro AI agenty.", subline: "Podepsáno. Ověřeno. Kvantově bezpečné.", worksWith: "Funguje s A2A, MCP a x402 (návrh)",
     closing: "VERNOT je protokol vytvořený pro AI: pole zpráv agentů, podepsaná volání nástrojů MCP, zprávy A2A a požadavky x402, kontroly odpovědí a doklady, vše s podpisy ML-DSA-44.",
     onThisPage: "Na této stránce", readIn: "Číst v jazyce",
     indexTitle: "Blog VERNOT: postkvantová bezpečnost pro AI agenty",

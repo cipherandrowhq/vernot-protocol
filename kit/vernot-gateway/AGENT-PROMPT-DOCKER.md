@@ -1,5 +1,8 @@
 # VERNOT gateway pilot with Docker: the prompt for your coding agent
 
+This sets up the open signing gateway between two parties. To hold, limit or stop your own agents' calls, use the
+VERNOT Cloud gateway instead: https://cipherandrow.com/agent-controls/quick-start
+
 This is the Docker version. Most people want [AGENT-PROMPT.md](AGENT-PROMPT.md), which needs only Node and runs the
 same pilot with no other software. Use this one if you already run Docker (OrbStack or Docker Desktop) and want the
 gateways in containers.

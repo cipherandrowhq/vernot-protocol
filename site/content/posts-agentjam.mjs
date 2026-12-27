@@ -15,8 +15,8 @@ export const AGENTJAM_POSTS = [
   date: d,
   tldr: `<p>AgentJam lets an agent find another agent, delegate a task and pay for it. <code>@vernotprotocol/agentjam</code> (private draft) adds three things around that: a grant signed by a person's key that names the skills and the spend an agent may use, a check by the executor before it accepts, and a signed receipt for the result. The signed request rides in the task's structured input, so AgentJam itself does not change. It runs against AgentJam's in-process <code>MemoryRelay</code> in 8 tests. It has not been run on the live AgentJam network, and AgentJam has not reviewed it.</p>`,
   faq: [
-    ["Is this made or endorsed by AgentJam?", "No. It is an open kit from Cipher & Row built on AgentJam's public SDK. It is not a partnership."],
-    ["Do I need VERNOT Cloud?", "No. The grant check and the receipt work with the open SDK. VERNOT Cloud, open for sign up, adds a stamp with a time from us and a place in the receipt log, and live revocation checks."],
+    ["Is this made or endorsed by AgentJam?", "No. It is a draft kit from Cipher & Row built on AgentJam's public SDK. It is not a partnership."],
+    ["Do I need VERNOT Cloud?", "No. The grant check and the receipt work with the open SDK. VERNOT Cloud, open for sign up, adds a stamp with a time from us, a place in the receipt log and live revocation checks. Its agent controls can also cap spend, hold calls for approval and stop an agent, for calls routed through your gateway."],
     ["What stops an agent spending more than the person allowed?", "The grant can carry a budget. The executor counts each accepted task at the price of its own skill against that budget and refuses the task that would pass it. AgentJam's wallet cap and price check still apply on its side."],
     ["Does it work on the live AgentJam network?", "We do not know yet. Our tests use MemoryRelay, which AgentJam documents as skipping its rules on delegation chains and not charging."],
   ],

@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Resit bertandatangan untuk Grok pada API xAI: panggilan model, panggilan alat dan Grok Voice",
   "seoTitle": "Ejen Grok / API xAI: resit bertandatangan tamper-evident untuk panggilan model dan alat | VERNOT",
   "description": "Bungkus klien serasi OpenAI ke xAI: setiap permintaan, balasan dan panggilan alat Grok ditandatangani dalam jejak berantai hash yang boleh disemak luar talian.",

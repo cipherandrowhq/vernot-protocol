@@ -1,5 +1,5 @@
 {
-  "src": "74c20719f788",
+  "src": "7be2ff985011",
   "title": "Postkwantowe JWT: podpisywanie JWS za pomocą ML-DSA (RFC 9964) i kiedy potrzeba więcej",
   "seoTitle": "Postkwantowe JWT i JWS z ML-DSA (RFC 9964): działający przykład",
   "description": "RFC 9964 dodaje ML-DSA do JOSE i COSE: alg ML-DSA-44, -65 i -87, typ klucza AKP i 32-bajtowe ziarno jako klucz prywatny. Przetestowany przykład w JavaScripcie, koszt rozmiaru i kiedy JWT nie wystarcza dla wiadomości agentów.",
@@ -13,7 +13,7 @@
     ],
     [
       "Jak wygląda JWK z ML-DSA?",
-      "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. Prywatny JWK dodaje \"priv\", które według RFC 9964 musi być 32-bajtowym ziarnem, a nie rozszerzonym kluczem tajnym."
+      "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. Prywatny JWK dodaje \"priv\", które według RFC 9964 musi być 32-bajtowym ziarnem, a nie rozszerzonym kluczem tajnym."
     ],
     [
       "Czy mogę użyć ciągu kontekstu ML-DSA w JWS?",

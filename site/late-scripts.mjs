@@ -27,7 +27,7 @@ export function versionScripts(out) {
   };
   files.filter(f => f.endsWith(".js")).forEach(script);
   for (const f of files.filter(f => f.endsWith(".html"))) {
-    const was = readFileSync(at(f), "utf8"), now = was.replace(LINK, (m, a, ref) => { const t = ref[0] === "/" ? ref.slice(1) : posix.join(dirname(f), ref); return has.has(t) ? `${a}${ref}?v=${version(t)}"` : m; });
+    const was = readFileSync(at(f), "utf8"), now = was.replace(LINK, (m, a, ref) => { if (HASHED.test(ref)) return `${a}${ref}"`; const t = ref[0] === "/" ? ref.slice(1) : posix.join(dirname(f), ref); return has.has(t) ? `${a}${ref}?v=${version(t)}"` : m; });
     if (now !== was) writeFileSync(at(f), now);
   }
   // Nothing left without a version: a loader (import, .src, load(), fetch) or a page's own script.

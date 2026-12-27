@@ -1,5 +1,5 @@
 {
-  "src": "fb6a4d4f56ee",
+  "src": "a4b62298fcdd",
   "title": "Live view: vea cómo se rechaza un mensaje modificado en su propio mapa",
   "seoTitle": "Mensajes firmados de agentes de IA verificados en directo: los modificados y repetidos se rechazan",
   "description": "Live view, en el panel de VERNOT Cloud, es un mapa de sus agentes, gateways y recibos. Ejecute una prueba: un mensaje firmado pasa; una copia modificada y una repetición se rechazan.",
@@ -13,7 +13,7 @@
     ],
     [
       "¿Cuesta algo una prueba?",
-      "Cada prueba usa un recibo de su cupo mensual. En un sandbox, los recibos son gratuitos. Una cuenta puede ejecutar 5 pruebas por hora."
+      "Cada prueba usa un recibo de su cupo mensual. Los recibos de prueba son gratuitos: 1,000 al mes, y nunca cuentan en su plan. Una cuenta puede ejecutar 5 pruebas por hora."
     ],
     [
       "¿Puedo comprobar los mensajes de mi propio agente?",

@@ -41,8 +41,8 @@
     },
     "witness": {
       "term": "Oberoende vittnen",
-      "text": "Externa parter som också signerar loggens kontrollpunkter, så att du inte behöver lita på oss ensamma. Planerat, inte i drift än.",
-      "src": "6d7146627dce"
+      "text": "Externa parter som också signerar loggens kontrollpunkter, så att du inte behöver lita på oss ensamma. Sju signerar varje timme.",
+      "src": "da356545dc14"
     },
     "checkpoint": {
       "term": "Kontrollpunkt",

@@ -18,8 +18,8 @@ export const EVIDENCE_POSTS = [
     ["What does it not prove?", "That the sensors were working or pointed the right way, that the model's choice was sound, or that anything unrecorded did not happen. A decision record shows which inputs and model produced a command; it does not explain why the model chose it."],
     ["Can a robot stamp every frame?", "No, and it does not need to. The log is chained, so one signed checkpoint covers every record before it, and one stamped checkpoint covers all of those. The default signs once a second and stamps once every 30 seconds."],
     ["Does it slow the control loop?", "Recording is hashing and appending a line. In a simulated mix of six cameras, a lidar, an IMU and a CAN bus on one core, the recorder ran about 16 times faster than real time. Signing a checkpoint took about 1.6 ms. Real vehicle computers are different; measure on yours."],
-    ["Does Vernot Cloud receive the video?", "No. A blind stamp sends a key id, a digest and a signature, about 2.5 KB, never the log or the sensor data. You keep the data and the log."],
-    ["Is this certified for safety or regulation?", "No. It is a tamper-evident record, not a safety certification, and VERNOT does not make a vehicle compliant with any rule."],
+    ["Does VERNOT Cloud receive the video?", "No. A blind stamp sends a key id, a digest and a signature, about 2.5 KB, never the log or the sensor data. You keep the data and the log."],
+    ["Is this certified for safety or regulation?", "No. It is a tamper evident record, not a safety certification, and VERNOT does not make a vehicle compliant with any rule."],
   ],
   body: `
 <h2>The problem</h2>

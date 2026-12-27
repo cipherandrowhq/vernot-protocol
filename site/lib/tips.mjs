@@ -14,7 +14,7 @@ export const TIPS = {
   ruleset: { term: "Rule set", text: "The fixed checks we run before stamping: the signature, that the key is registered and was valid, and that it may sign this format. Every receipt names the set and its version.", more: "cloud:/vernot-cloud.html#stamps" },
   blind: { term: "Blind stamping", text: "You send only a fingerprint of the signed message and its signature, never the content. We still prove who signed it and when.", more: "cloud:/vernot-cloud.html#blind" },
   anchoring: { term: "Timestamp anchoring", text: "Every hour, a fingerprint of the whole receipt log is recorded with outside public timestamp services, so not even we could rewrite it without it showing.", more: "cloud:/vernot-cloud.html#log" },
-  witness: { term: "Independent witnesses", text: "Outside parties who also sign our log checkpoints, so you would not have to trust us alone. Planned, not live yet.", more: "cloud:/vernot-cloud.html#log" },
+  witness: { term: "Independent witnesses", text: "Outside parties who also sign our log checkpoints, so you do not have to trust us alone. Seven sign every hour.", more: "cloud:/vernot-cloud.html#log" },
   checkpoint: { term: "Checkpoint", text: "Our signature over the whole receipt log at one moment. Once you have seen a checkpoint, no receipt under it can be removed or backdated without it showing.", more: "cloud:/vernot-cloud.html#log" },
   seat: { term: "Seat", text: "One person on your team who can sign in to the VERNOT Cloud dashboard. Agents and API keys do not use seats.", more: "" },
   sso: { term: "Single sign-on (SSO)", text: "Your team signs in with your company login, such as Okta, Microsoft Entra ID or Google Workspace, instead of email links.", more: "" },
@@ -23,6 +23,7 @@ export const TIPS = {
   kmskey: { term: "Key in a cloud KMS", text: "Your agent's signing key is made and kept inside a cloud key service (KMS), so the private key never leaves its secure hardware.", more: "" },
   mldsa: { term: "ML-DSA", text: "The post-quantum signature standard NIST published in 2024 (FIPS 204). VERNOT signs with ML-DSA-44 by default.", more: "cloud:/faq.html#quantum-safe" },
   // Dashboard only (English).
+  signed: { term: "Receipt", text: "Signed proof of one message an agent sent, not a payment receipt. You pay by how many your agents make in a month. Paid bills are under Invoices.", more: "" },
   overage: { term: "Overage", text: "Stamps past your plan keep working and are billed at your normal rate, up to the monthly spending cap you set. With overage off, stamps pause at your limit.", more: "" },
 };
 

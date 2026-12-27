@@ -128,7 +128,7 @@ export const openapi = ({ api, site, cloud, live = true, opens = "", signup = fa
     "/api/vernot/health": {
       get: {
         operationId: "getHealth",
-        summary: "Is each part of Vernot Cloud working? No key needed",
+        summary: "Is each part of VERNOT Cloud working? No key needed",
         description: `Answers ok or degraded, the worker version, and ok, degraded or off for agent_controls, witness, monitor, receipt_log, revocation_log and registry. off means the part is not switched on. It never returns keys, settings or account data. ${LIMIT}`,
         responses: { 200: { description: "Component health", content: { "application/json": { schema: { type: "object", properties: { status: { type: "string", enum: ["ok", "degraded"] }, version: { type: ["string", "null"] }, timestamp: { type: "string" }, components: { type: "object" } } } } } }, 405: ERR, 429: ERR },
       },
@@ -214,7 +214,7 @@ const agentSignup = (signup = false) => ({
       summary: "Prepare a plan change for a person to confirm",
       description: `${AGENT_RULE} The account's owners get an email and see the draft in the dashboard. One draft per account; a new one replaces it; drafts expire after 7 days. At most 10 a day per account. Paid plans open when VERNOT Cloud launches; until then the answer is 403 not_open. Send {"signed_b64": "<wire>"} instead to sign the draft with an agent key registered to the account (optionally with a delegation chain).`,
       requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: {
-        product: { type: "string", enum: ["enterprise", "payg", "badge", "review"] },
+        product: { type: "string", enum: ["enterprise", "payg", "review"] },
         input: { type: "object", description: "Enterprise inputs, as for the quote" },
         billing: { type: "string", enum: ["card", "invoice"] },
         monthly_cap: { type: "number", description: "Pay as you go only" },
@@ -248,8 +248,11 @@ const V070 = process.env.VERNOT_V070 !== "0";
 export const PROOF_INPUTS_PATH = "/api/vernot/account/proof-inputs";
 export const CUSTODY_EVIDENCE_PATH = "/api/vernot/keys/{key_id}/custody-evidence";
 export const EXPORTS_PATH = "/api/vernot/account/exports";
+// See and stop agents (0.7.6). Keep in step with src/index.ts and src/vernot/portal/manageAgents.ts.
+const ACCOUNT = "/api/vernot/account";
+export const MANAGE_PATHS = ["agents", "held-calls", "stopped-calls", "limits", "agents/stop", "limits/lower"].map(p => `${ACCOUNT}/${p}`);
 export const CUSTODY_LOG_PATH = "/api/vernot/public-keys/{key_id}/custody-log";
-export const PATHS_070 = [CUSTODY_LOG_PATH, PROOF_INPUTS_PATH, EXPORTS_PATH, `${EXPORTS_PATH}/run`, CUSTODY_EVIDENCE_PATH];
+export const PATHS_070 = [CUSTODY_LOG_PATH, PROOF_INPUTS_PATH, EXPORTS_PATH, `${EXPORTS_PATH}/run`, CUSTODY_EVIDENCE_PATH, ...MANAGE_PATHS];
 const B64 = { type: "string", description: "Standard base64" };
 const X5C = { type: "array", maxItems: 8, items: B64 };
 const proof = (format, members) => ({ type: "object", additionalProperties: false, required: ["format", ...Object.keys(members)], properties: { format: { const: format }, ...members } });
@@ -302,6 +305,64 @@ const paths070 = site => ({
       responses: { 202: JSON_OBJ("The same answer as GET /api/vernot/account/exports"), 400: JSON_OBJ("The dates are wrong, with why"), 401: ERR, 402: JSON_OBJ("enterprise_feature"), 409: JSON_OBJ("no_destination, or export_running") },
     },
   },
+  [`${ACCOUNT}/agents`]: {
+    get: {
+      operationId: "listAgents", tags: ["agents"], security: [{ apiKey: [] }],
+      summary: "Your agents: active, stopped, expired or revoked, last receipt, and this month's checked, held and blocked calls",
+      description: "Answers for the side (Test or Live) the API key belongs to. A long list comes in pages.",
+      parameters: [
+        { name: "find", in: "query", schema: { type: "string", maxLength: 128 }, description: "Part of a name, or a key id" },
+        { name: "status", in: "query", schema: { type: "string", enum: ["active", "stopped", "expired", "revoked"] } },
+        { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+      ],
+      responses: { 200: JSON_OBJ("The agents, one row each"), 400: ERR, 401: ERR, 503: ERR },
+    },
+  },
+  [`${ACCOUNT}/held-calls`]: {
+    get: {
+      operationId: "heldCalls", tags: ["agents"], security: [{ apiKey: [] }],
+      summary: "Calls your gateway held for a person in the last day, with no approval reported since",
+      description: "Read only. An API key cannot approve or decline a call.",
+      responses: { 200: JSON_OBJ("The held calls, why each was held and where a person decides"), 401: ERR },
+    },
+  },
+  [`${ACCOUNT}/stopped-calls`]: {
+    get: {
+      operationId: "stoppedCalls", tags: ["agents"], security: [{ apiKey: [] }],
+      summary: "Why your gateway held or blocked the newest calls",
+      parameters: [
+        { name: "agent", in: "query", schema: { type: "string" }, description: "Only this agent, by exact name or key id" },
+        { name: "at", in: "query", schema: { type: "string" }, description: "Only the call at this exact time" },
+        { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 20, default: 5 } },
+      ],
+      responses: { 200: JSON_OBJ("The calls, the reason for each and who can change the rule"), 400: ERR, 401: ERR },
+    },
+  },
+  [`${ACCOUNT}/limits`]: {
+    get: {
+      operationId: "accountLimits", tags: ["agents"], security: [{ apiKey: [] }],
+      summary: "The limits in force and what is used this month",
+      responses: { 200: JSON_OBJ("Receipts used and the monthly limit, the charge so far, protected agents, and each gateway's guard and firewall"), 401: ERR },
+    },
+  },
+  [`${ACCOUNT}/agents/stop`]: {
+    post: {
+      operationId: "stopAgent", tags: ["agents"], security: [{ apiKey: [] }],
+      summary: "Stop an agent",
+      description: "Needs an API key with the keys scope. No API key can start an agent again: a person does that in the dashboard.",
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["agent"], properties: { agent: { type: "string", maxLength: 128, description: "The exact name or key id from GET /api/vernot/account/agents" } } } } } },
+      responses: { 200: JSON_OBJ("Stopped, what happens now, and where a person starts it again"), 400: ERR, 401: ERR, 403: ERR, 404: JSON_OBJ("agent_unknown. Nothing was stopped"), 409: ERR, 503: ERR },
+    },
+  },
+  [`${ACCOUNT}/limits/lower`]: {
+    post: {
+      operationId: "lowerLimit", tags: ["agents"], security: [{ apiKey: [] }],
+      summary: "Lower the monthly receipt limit (pay as you go and Enterprise)",
+      description: "Needs an API key with the keys scope. It only lowers: a person raises it in the dashboard.",
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["monthly_receipts"], properties: { monthly_receipts: { type: "integer", description: "Below today's limit and above what is used this month. Never below the free receipts a month" } } } } } },
+      responses: { 200: JSON_OBJ("The limit now"), 400: ERR, 401: ERR, 403: JSON_OBJ("needs_a_person: that would raise it, or the key lacks the scope"), 409: ERR, 503: ERR },
+    },
+  },
   [PROOF_INPUTS_PATH]: {
     post: {
       operationId: "proofInputs", tags: ["stamping"], security: [{ apiKey: [] }],
@@ -328,7 +389,7 @@ const stamping = (site, cloud) => ({
     post: {
       operationId: "registerAgentKey", tags: ["stamping"], security: [{ apiKey: [] }],
       summary: "Register an agent's public key, so its messages can be stamped",
-      description: `Needs an API key with the keys scope (dashboard: Register signing keys); without it the answer is 403 scope_required. pop.signature_b64 is the agent's signature, with context vernot-register-v1, over the JCS of {owner: company_id, agent_id, key_id: SHA-256 hex of the public key, algorithm, issued_at}. The SDKs do this: registerAgentKey (TypeScript), register_agent_key (Python). Guide: ${cloud}/stamping.html.`,
+      description: `Needs an API key with the keys scope (dashboard: Connect an agent); without it the answer is 403 scope_required. pop.signature_b64 is the agent's signature, with context vernot-register-v1, over the JCS of {owner: company_id, agent_id, key_id: SHA-256 hex of the public key, algorithm, issued_at}. The SDKs do this: registerAgentKey (TypeScript), register_agent_key (Python). Guide: ${cloud}/stamping.html.`,
       requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["public_key_b64", "algorithm", "agent_id", "pop"], properties: {
         public_key_b64: { type: "string", description: "Standard base64 of the public key" },
         algorithm: { type: "string", enum: ["ML-DSA-44", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87", "X-Wing"] },
@@ -345,9 +406,9 @@ const stamping = (site, cloud) => ({
     post: {
       operationId: "stampMany", tags: ["stamping"], security: [{ apiKey: [] }],
       summary: "Stamp up to 100 messages of a batch or stream, one receipt each",
-      description: "Body: { wires: [base64, ...] }, at most 100: batch messages (NB) or stream stamp wires (0x15 0x04, spec 10.4.4). The whole request is checked first: one bad wire, or too little monthly cap left for all of them, refuses it and nothing is stamped. Each new message is one billed stamp; a repeat returns its original receipt, not billed. SDK: stampMany / stamp_many. Guide: " + site + "/blog/stamp-one-message-of-a-batch-or-a-stream.html",
-      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["wires"], properties: { wires: { type: "array", maxItems: 100, items: { type: "string", description: "Standard base64 of one wire" } } } } } } },
-      responses: { 200: JSON_OBJ("{ stamped: true, receipts: [...], stamps_this_month }"), 400: ERR, 401: ERR, 402: JSON_OBJ("Monthly cap reached"), 422: JSON_OBJ("{ stamped: false, reject_reason, index }"), 429: ERR, 503: ERR },
+      description: "Body: { wires: [base64, ...] }, at most 100: batch messages (NB) or stream stamp wires (0x15 0x04, spec 10.4.4). The whole request is checked first: one bad wire, or too little monthly cap left for all of them, refuses it and nothing is stamped. Each new message is one billed stamp; a repeat returns its original receipt, not billed. These wires hold the whole message, so an owner must first turn on full stamps on the Security page, and the signing key must be registered with NB or NS in its formats. SDK: stampMany / stamp_many. Guide: " + site + "/blog/stamp-one-message-of-a-batch-or-a-stream.html",
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["wires"], properties: { wires: { type: "array", maxItems: 100, items: { type: "string", description: "Standard base64 of one wire" } }, references: { type: "array", maxItems: 100, items: { type: ["string", "null"] }, description: "Optional: your own reference for each wire, in the same order, null for none. Same rules as Vernot-Reference." } } } } } },
+      responses: { 200: JSON_OBJ("{ stamped: true, receipts: [...], stamps_this_month }"), 400: ERR, 401: ERR, 402: JSON_OBJ("Monthly cap reached"), 403: JSON_OBJ("{ error }, nothing is stamped. blind_required: the account takes blind stamps only, the default"), 422: JSON_OBJ("{ stamped: false, reject_reason, nothing_stamped: true, failures: [{ index, code }] }. code format_not_allowed: the key is not registered for NB or NS"), 429: ERR, 503: ERR },
     },
   },
   "/v1/stamp": {
@@ -356,11 +417,13 @@ const stamping = (site, cloud) => ({
       summary: "Stamp a signed message: countersignature, time and a place in the receipt log",
       description: `Body: the blind stamp request (key_id, mu, signature; spec 10.4.1, what the SDK Stamper sends by default) or, if the account allows full stamps, the signed wire bytes. The signer's key must be registered (POST /v1/keys) or the answer is 422 key_unknown. Sending a message again gets the original receipt with duplicate: true and is not billed. Every answer carries X-Vernot-Duplicate (true or false) and X-Vernot-Billed (0 or 1). Guide: ${cloud}/stamping.html.`,
       parameters: [{ name: "Idempotency-Key", in: "header", required: false, schema: { type: "string", pattern: "^[\\x21-\\x7e]{1,255}$" },
-        description: "Optional, 1 to 255 printable ASCII characters, scoped to your account. The same key with the same message returns the original receipt, not billed. The same key with another message is refused with 409 idempotency_key_reused. The SDK Stampers send one by default: the hex mu for blind stamps, the message id and signer key id for full stamps." }],
+        description: "Optional, 1 to 255 printable ASCII characters, scoped to your account. The same key with the same message returns the original receipt, not billed. The same key with another message is refused with 409 idempotency_key_reused. The SDK Stampers send one by default: the hex mu for blind stamps, the message id and signer key id for full stamps." },
+      { name: "Vernot-Reference", in: "header", required: false, schema: { type: "string", maxLength: 64, pattern: "^[A-Za-z0-9#][A-Za-z0-9 ._:/#-]{0,63}$" },
+        description: "Optional. Your own reference for this receipt, such as an order number, so your team can search for it in the dashboard. Kept beside the receipt, never in it. Do not send names or other personal data. SDK: reference." }],
       requestBody: { required: true, content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } },
       responses: {
         200: JSON_OBJ("{ stamped: true, receipt: { attestation, signature }, stamps_this_month }"),
-        400: JSON_OBJ("invalid_idempotency_key, or a malformed body"),
+        400: JSON_OBJ("invalid_idempotency_key, invalid_reference, or a malformed body"),
         402: JSON_OBJ("Monthly cap reached"), 403: JSON_OBJ("blind_required: the account takes blind stamps only"),
         409: JSON_OBJ("idempotency_key_reused: this Idempotency-Key was already used for another message. Not billed, nothing logged."),
         422: JSON_OBJ("{ stamped: false, reject_reason, next }, e.g. key_unknown"), 429: ERR, 503: ERR,

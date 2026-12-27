@@ -1,15 +1,15 @@
 {
-  "src": "25f5d42ef789",
+  "src": "1adb628b65a7",
   "title": "2 分で署名付きエージェントを作る：npx create-vernot-app",
   "seoTitle": "npx create-vernot-app：1 つのコマンドで動く VERNOT エージェントを作成（TypeScript または Python）",
   "description": "1 つのコマンドで小さなエージェントが作られ、ツール呼び出し、その結果、終了レコードに ML-DSA-44 で署名し、公開鍵だけでトレイルをオフラインで確認し、値を 1 つ変えたコピーを拒否します。アカウントは不要です。",
   "summary": "コマンド 1 つと npm start 1 回で、署名され、確認済みのエージェントのトレイルがお使いのマシンにできます。",
-  "tldr": "<p><code>npx create-vernot-app my-agent</code> は、小さな TypeScript プロジェクトを作ります（Python なら <code>--python</code> を追加）。<code>npm start</code> でエージェントに鍵を作り、ツール呼び出し、その結果、終了レコードに署名し、公開鍵だけでトレイルをオフラインで確認し、金額を 1 つ変えたコピーが拒否される様子を表示します。アカウントも API キーも不要です。無料のサンドボックスキーを追加すると、各レコードに VERNOT Cloud のスタンプも付きます。</p>",
+  "tldr": "<p><code>npx create-vernot-app my-agent</code> は、小さな TypeScript プロジェクトを作ります（Python なら <code>--python</code> を追加）。<code>npm start</code> でエージェントに鍵を作り、ツール呼び出し、その結果、終了レコードに署名し、公開鍵だけでトレイルをオフラインで確認し、金額を 1 つ変えたコピーが拒否される様子を表示します。アカウントも API キーも不要です。無料の API キーを追加すると、各レコードに VERNOT Cloud のスタンプも付きます。</p>",
   "body": "\n<h2>実行する</h2>\n<pre><code>npx create-vernot-app my-agent            # TypeScript, Node 20.19+\nnpx create-vernot-app my-agent --python   # Python 3.10+\ncd my-agent &amp;&amp; npm start</code></pre>\n<p>表示される内容:</p>\n<pre><code>1. Agent key ML-DSA-44, key_id ...\n2. Signed 3 records (tool call, result, close) into trail.jsonl\n3. Checked offline: OK, 3 records, sealed, signed by ...\n4. Changed the amount 1200 to 9200 in a copy: refused (...)</code></pre>\n\n<h2>スターターで確認できること</h2>\n<ul>\n<li>初回の実行で作成され、次回以降も使われる鍵。</li>\n<li>署名付きレコード 3 件のトレイル: ツール呼び出し、その結果、締めのレコード。これにより短縮されたコピーは拒否されます。</li>\n<li>公開鍵だけを使うオフラインでの確認。取引先や監査人が実行するのと同じ方法です。</li>\n<li>変更された値を 1 つ検出。</li>\n</ul>\n<p>ツール呼び出しを <code>agent.ts</code>(または <code>agent.py</code>)で編集して、もう一度実行してください。<code>VERNOT_API_KEY</code> に<a href=\"https://cipherandrow.com/\">無料の API キー</a>を設定すると、スターターがエージェントの鍵を登録して各レコードにスタンプするため、ホストされたレシートを確認できます。</p>\n<p>次へ: <a href=\"/quickstart.html\">クイックスタート</a> · <a href=\"/blog/python-agent-frameworks-signed-trails.html\">フレームワーク用ラッパー</a> · <a href=\"/receipts.html\">レシートビューア</a>.</p>",
   "faq": [
     [
       "アカウントは必要ですか？",
-      "いいえ。署名と確認はお使いのマシン上で動作します。サンドボックスキーが必要なのは、ホスト型のスタンプを使うときだけです。"
+      "いいえ。署名と確認はお使いのマシン上で動作します。API キーが必要なのは、ホスト型のスタンプを使うときだけです。"
     ],
     [
       "何がインストールされますか？",

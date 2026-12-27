@@ -30,8 +30,8 @@ test("an Optimized path names stream and batch, with measured numbers on the hig
   assert.match(h, /id="optimized">Optimized for volume<[\s\S]{0,400}href="\/?high-volume\.html"/);
   const s = page("high-volume.html");
   assert.match(s, /<th>Batch<\/th><th>Stream<\/th>/);
-  assert.match(s, /Signing time per message<\/th><td>[\d.]+ ms/);
-  assert.match(s, /Bytes per message<\/th><td>[\d,]+</);
+  assert.match(s, /Signing time per message<\/th><td data-l="[^"]+"><div>[\d.]+ ms/);
+  assert.match(s, /Bytes per message<\/th><td data-l="[^"]+"><div>[\d,]+</);
   assert.match(s, /batches save time, not bytes/);
   const llms = page("llms.txt");
   assert.match(llms, /Optimized for volume: stream live channels \(about [\d,]+ to [\d,]+ bytes a message instead of [\d,]+\)/);

@@ -1,5 +1,5 @@
 {
- "src": "74c20719f788",
+ "src": "7be2ff985011",
  "title": "Post-kvant-JWT: signera JWS med ML-DSA (RFC 9964), och när du behöver mer",
  "seoTitle": "Post-kvant-JWT och JWS med ML-DSA (RFC 9964): ett fungerande exempel",
  "description": "RFC 9964 lägger till ML-DSA i JOSE och COSE: alg ML-DSA-44, -65 och -87, nyckeltypen AKP och ett 32 byte långt frö som privat nyckel. Ett testat JavaScript-exempel, storlekskostnaden och när en JWT inte räcker för agentmeddelanden.",
@@ -13,7 +13,7 @@
   ],
   [
    "Hur ser en ML-DSA-JWK ut?",
-   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"<base64url public key>\"}. En privat JWK lägger till \"priv\", som enligt RFC 9964 måste vara det 32 byte långa fröet, inte den expanderade hemliga nyckeln."
+   "{\"kty\": \"AKP\", \"alg\": \"ML-DSA-44\", \"pub\": \"base64url public key\"}. En privat JWK lägger till \"priv\", som enligt RFC 9964 måste vara det 32 byte långa fröet, inte den expanderade hemliga nyckeln."
   ],
   [
    "Kan jag använda en ML-DSA-kontextsträng i en JWS?",

@@ -223,6 +223,17 @@
     input.setAttribute("aria-invalid", "true");
     out.hidden = true;
   }
+  // A trail or an approval is a good file on the wrong page: say so, and take it along to the receipt viewer.
+  function showTrailLink(text) {
+    showError("");
+    const a = el("a", null, "Open it in the receipt viewer");
+    a.href = "/receipts.html";
+    a.addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; try { sessionStorage.setItem("vernot-open", text); } catch { /* too large to carry: the viewer opens empty */ } });
+    const p = el("span", null, "This is a trail or an approval, not a single message. ");
+    p.append(a);
+    err.append(p);
+    live.textContent = p.textContent;
+  }
   function clearError() { err.hidden = true; err.textContent = ""; input.removeAttribute("aria-invalid"); }
 
   async function run(value, { focus = true, source = "button" } = {}) {
@@ -232,6 +243,8 @@
     $("ck-go").textContent = "Checking…";
     try {
       await ready;
+      const text = value ?? input.value;
+      if (C.isTrailInput(text)) { showTrailLink(text); if (focus) input.focus(); return; }
       // Samples use the sample keys. Anything pasted, dropped or linked uses only the live registry
       // and log (meta tags above), or a key the user pins: never the sample keys, whose seeds are public.
       let keys = fromSample ? demo.keys : (liveKeys || C.noRegistry());
@@ -239,7 +252,7 @@
         try { keys = await C.pinnedKey(pkIn.value, keys); } catch (e) { showError(e.message); return; }
       }
       const receiptTrust = fromSample ? demo.receiptTrust : (liveTrust || undefined);
-      const r = await C.check(value ?? input.value, receiptIn.value, { keys, receiptTrust, seen });
+      const r = await C.check(text, receiptIn.value, { keys, receiptTrust, seen });
       // Stats (off unless enabled at build): the verdict and how the message arrived, never the message.
       if (window.vstat) window.vstat("checker_run", { verdict: r.verdict, source });
       if (r.verdict === "unreadable") { showError(r.summary); live.textContent = r.summary; if (focus) input.focus(); return; }
@@ -392,6 +405,9 @@
     if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4) return takePack(f);
     if (f.size > 4 * 1024 * 1024) { showError("That file is over 4 MB. The checker reads messages up to 2 MB."); return; }
     const bytes = new Uint8Array(await f.arrayBuffer());
+    const asText = new TextDecoder().decode(bytes);
+    // Names and amounts in a trail can be in any script, which the message reader below takes for raw bytes.
+    if (C.isTrailInput(asText)) { input.value = asText; run(undefined, { source: "file" }); return; }
     const parsed = (() => { try { return C.parseInput(bytes); } catch { return null; } })();
     input.value = parsed && parsed.encoding === "raw bytes" ? Array.from(bytes, x => x.toString(16).padStart(2, "0")).join("") : new TextDecoder().decode(bytes);
     run(undefined, { source: "file" });

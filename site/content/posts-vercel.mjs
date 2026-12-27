@@ -31,11 +31,11 @@ export const VERCEL_POSTS = SITE.v070Vercel ? [
 {
   slug: "vercel-ai-sdk-signed-model-answers-vernot",
   title: "Sign what the model answered, not only the tools it called: Vercel AI SDK middleware",
-  seoTitle: "Vercel AI SDK middleware: tamper-evident signed model answers and tool requests | VERNOT",
+  seoTitle: "Vercel AI SDK middleware: tamper evident signed model answers and tool requests | VERNOT",
   description: "vernotModel is a Vercel AI SDK language model middleware. Each model step's answer, tool requests and a digest of the prompt are signed into the same hash-chained trail as your tool calls.",
   summary: "Tool calls were already signed. This adds the model's own step: what it answered, what it asked the tools to do, and a digest of what it was given.",
   date: d,
-  tldr: `<p>The Vercel AI SDK integration already signed each tool call and result with <code>vernotTools</code>. <code>vernotModel</code> adds the other half: a language model middleware that signs each model step into the same hash-chained trail with the agent's ML-DSA-44 key. A record holds the answer text, the tool calls the model asked for, the finish reason, the model id and <code>promptSha256</code>, a digest of the exact prompt, so the answer is tied to its input without storing the prompt. It works for <code>generateText</code> and <code>streamText</code>. Nothing about the request or the response changes, and the trail format is the one already in use. We ran it against the real <code>ai</code> 7.1.15 package with its mock models and in 11 tests; it has not been run against a live model provider. It ships in SDK 0.7.0.</p>`,
+  tldr: `<p>The Vercel AI SDK integration already signed each tool call and result with <code>vernotTools</code>. <code>vernotModel</code> adds the other half: a language model middleware that signs each model step into the same hash-chained trail with the agent's ML-DSA-44 key. A record holds the answer text, the tool calls the model asked for, the finish reason, the model id and <code>promptSha256</code>, a digest of the exact prompt, so the answer is tied to its input without storing the prompt. It works for <code>generateText</code> and <code>streamText</code>. Nothing about the request or the response changes, and the trail format is the one already in use. We ran it against the real <code>ai</code> 7.1.15 package with its mock models and in 11 tests, and in December 2026 once on a live OpenAI model with real VERNOT Cloud stamps. It ships in SDK 0.7.0.</p>`,
   faq: [
     ["Do I have to use it with vernotTools?", "No. It works alone, and it signs the tool calls the model asks for even if you do not wrap the tools. With vernotTools too, the trail shows both what the model asked for and what the tool did."],
     ["Is the prompt stored?", "No, by default only its SHA-256 digest is. That ties the answer to its exact input and keeps customer text out of the record. Pass includePrompt: true to sign the prompt as well; in a redactable trail it is then signed as a salted digest and kept beside the record, so a copy without it still verifies."],
@@ -65,11 +65,11 @@ ${pre(CODE)}
 
 <h2>Limits</h2>
 <ul>
-<li>Not run against a live model provider or against the live Vernot Cloud service.</li>
+<li>One live run, on an OpenAI model with real VERNOT Cloud stamps, passed in December 2026. Other model providers are not tested live.</li>
 <li>It needs SDK 0.7.0 or later. An answer too large for one record is signed as its digest and size.</li>
 <li>It records what the model returned to your code. It does not see reasoning the provider keeps hidden, and a provider-run tool is not signed.</li>
 <li>A trail proves what was recorded and in what order. It does not prove an answer was true.</li>
 </ul>
-<p>Related: <a href="/blog/vercel-ai-sdk-agent-example-signed-tool-calls-vernot-cloud.html">a runnable Vercel AI SDK example with Vernot Cloud stamps</a>.</p>`,
+<p>Related: <a href="/blog/vercel-ai-sdk-agent-example-signed-tool-calls-vernot-cloud.html">a runnable Vercel AI SDK example with VERNOT Cloud stamps</a>.</p>`,
 },
 ] : [];

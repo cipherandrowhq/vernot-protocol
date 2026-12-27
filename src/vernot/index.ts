@@ -29,7 +29,7 @@ export { Trail, verifyTrail, parseTrail, redactTrail, valueDigest, checkValueDig
 export type { TrailRecord, TrailReport, TrailOptions, TrailStep, StampMode, VerifyTrailOptions, ValueDigestVerdict } from "./trail";
 /** A limit on what an agent spends, per call, day and month, on one machine. */
 export { spendLimit, SpendLimit, SpendLimitError } from "./spendLimit";
-export { AgentStoppedError, ToolRefusedError } from "./toolRefused";
+export { AgentStoppedError, StopUnknownError, ToolRefusedError } from "./toolRefused";
 export type { SpendLimitOptions, SpendAmount, SpendReason, SpendStatus } from "./spendLimit";
 export { canonicalJ, isCanonicalJ, parseJ } from "./canonicalJ";
 export { signJ, verifySignedJ, parseSignedJ } from "./signedJ";
@@ -76,6 +76,10 @@ export { kmsIdentity } from "./sdk";
 export { TrailFile, loadTrail } from "./trailFile";
 export { loadOrCreateIdentity, defaultIdentityPath } from "./identityFile";
 export { hashFile } from "./recordFile";
+/** An agent under the rules its owner sets in VERNOT Cloud: ask me first, daily limits, never, Stop. */
+export { connect, Connection, NotDoneError } from "./connect";
+export type { ApprovedCall, CheckResult, ConnectOptions, NotDoneCode, ToolOptions } from "./connect";
+export { formatSecret as agentSecret } from "./askWire";
 export { proveRegistration } from "./registrationProof";
 export { SelfRegistry, SelfRegistryError, SELF_MAX_LIFETIME_DAYS, SELF_MAX_OVERLAP_DAYS } from "./selfRegistry";
 export type { SelfRegistryState, SelfRegistryKeys, AddKeyInput } from "./selfRegistry";

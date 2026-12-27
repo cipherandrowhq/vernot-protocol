@@ -5,6 +5,12 @@ change. Your services keep speaking plain JSON, MCP or A2A to the gateway. Betwe
 gateways, every request and answer is a signed VERNOT message (ML-DSA-44), checked
 against an allow list and a replay window.
 
+> **Want to hold, limit or stop your own agents' calls?** This is not that gateway. Use the VERNOT Cloud gateway: one
+> file from the dashboard, with guided setup, limits, approvals and a Stop button. It starts with
+> `node gateway.mjs setup`. Quick start: https://cipherandrow.com/agent-controls/quick-start
+>
+> This open gateway signs and checks messages between two parties. It has no rules, no approvals and no Stop.
+
 ```
 your service ──plain──▶ gateway A ──signed VERNOT──▶ gateway B ──plain──▶ their service
              ◀─plain───           ◀──signed VERNOT──           ◀─plain───

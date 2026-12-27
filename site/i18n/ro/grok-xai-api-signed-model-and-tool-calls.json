@@ -1,5 +1,5 @@
 {
-  "src": "db0f600ee854",
+  "src": "37f8ad16a6c0",
   "title": "Chitanțe semnate pentru Grok pe API-ul xAI: apeluri de model, apeluri de instrumente și Grok Voice",
   "seoTitle": "Agenți Grok / xAI API: chitanțe semnate cu detectarea modificărilor pentru apelurile de model și de instrumente | VERNOT",
   "description": "Învelește clientul OpenAI îndreptat spre xAI: fiecare cerere, răspuns și apel de instrument Grok se semnează într-un lanț de hash-uri verificabil offline.",

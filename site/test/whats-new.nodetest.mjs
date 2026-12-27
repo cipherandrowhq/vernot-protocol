@@ -5,10 +5,10 @@ import { readFileSync, existsSync } from "node:fs";
 // The 0.2.0 page and its llms.txt lines follow SITE.v020 (on by default since the release).
 const dist = new URL("../dist/", import.meta.url);
 
-test("the 0.2.0 page and llms block are built exactly when SITE.v020 is on", async () => {
+test("the what's new page and its llms.txt link are built exactly when SITE.v020 is on", async () => {
   const { SITE } = await import("../content/site.mjs");
   assert.equal(existsSync(new URL("whats-new.html", dist)), SITE.v020);
-  assert.equal(/Added in 0\.2\.0/.test(readFileSync(new URL("llms.txt", dist), "utf8")), SITE.v020);
+  assert.equal(/\/whats-new\.md/.test(readFileSync(new URL("llms.txt", dist), "utf8")), SITE.v020);
 });
 
 test("the 0.2.0 page lists only merged features and carries no blocked claims", async () => {
