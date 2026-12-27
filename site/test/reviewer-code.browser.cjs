@@ -10,7 +10,7 @@ const ADMIN = process.env.ADMIN_DIST ? path.resolve(process.env.ADMIN_DIST) : nu
 const SHOTS = process.argv[2];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
 const CODE = "vnrc_SAMPLEonlyNotARealReviewerCode0000000000000";
-const serve = (root) => http.createServer((q, r) => { let f = path.join(root, decodeURI(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); const ok = fs.existsSync(f) && fs.statSync(f).isFile(); r.writeHead(ok ? 200 : 404, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(ok ? fs.readFileSync(f) : ""); }).listen(0);
+const serve = (root) => http.createServer((q, r) => { let f = path.join(root, path.posix.normalize("/" + decodeURI(q.url.split("?")[0]))); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); const ok = fs.existsSync(f) && fs.statSync(f).isFile(); r.writeHead(ok ? 200 : 404, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(ok ? fs.readFileSync(f) : ""); }).listen(0);
 (async () => {
   const s1 = serve(SITE), s2 = ADMIN ? serve(ADMIN) : null;
   const site = `http://localhost:${s1.address().port}`, admin = s2 ? `http://localhost:${s2.address().port}` : null;

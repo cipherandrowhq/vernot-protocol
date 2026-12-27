@@ -5,7 +5,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), vm = r
 const ROOT = process.env.DIST || path.join(__dirname, "../dist"), SHOTS = process.argv[2];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI(q.url.split("?")[0])); const ok = fs.existsSync(f) && fs.statSync(f).isFile(); r.writeHead(ok ? 200 : 404, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(ok ? fs.readFileSync(f) : ""); }).listen(0);
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.posix.normalize("/" + decodeURI(q.url.split("?")[0]))); const ok = fs.existsSync(f) && fs.statSync(f).isFile(); r.writeHead(ok ? 200 : 404, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(ok ? fs.readFileSync(f) : ""); }).listen(0);
   const base = `http://localhost:${srv.address().port}`, b = await chromium.launch();
   let fail = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fail++; };
   const ctx = vm.createContext({ console, crypto: globalThis.crypto, TextEncoder, TextDecoder, atob, btoa, performance, fetch, URL, setTimeout, clearTimeout, CompressionStream, DecompressionStream, Blob, Response });
