@@ -20,7 +20,7 @@ test("page and post appear together, in the crawler files and the menu, and nowh
 
 test("structured data, limits said, no overclaiming, links resolve", { skip: !on }, () => {
   for (const f of files.map(x => `${x}.html`)) {
-    const html = read(f), text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const html = read(f), text = html.replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     assert.match(html, /application\/ld\+json/, f);
     assert.match(text, /no outside audit yet/, f);
     assert.match(text, /list/, f);

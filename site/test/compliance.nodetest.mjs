@@ -67,7 +67,7 @@ test("each guide names its settings, and the settings page matches the profiles"
 
 test("the key table says what the SDK does", async () => {
   const { spawnSync } = await import("node:child_process");
-  const r = spawnSync("npx", ["tsx", "site/vernot/content/code/settings-check.mts"], { cwd: new URL("../../../", import.meta.url), encoding: "utf8" });
+  const r = spawnSync("npx", ["tsx", "site/content/code/settings-check.mts"], { cwd: new URL("../../", import.meta.url), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), LEVELS.map(l => ({ call: l.call, verifies: true, seal: l.seal, blind: l.blind })));
 });

@@ -1,6 +1,6 @@
 // Checks the key table in "Choose your settings" (LEVELS in content/compliance-data.mjs). Run from the repo root:
-//   npx tsx site/vernot/content/code/settings-check.mts
-import { createIdentity, publicRecord, vernot, newMessage, generateBQERecipientKeyPair, blindStampRequest } from "../../../../src/vernot/index";
+//   npx tsx site/content/code/settings-check.mts
+import { createIdentity, publicRecord, vernot, newMessage, generateBQERecipientKeyPair, blindStampRequest } from "../../../src/vernot/index";
 import { LEVELS } from "../compliance-data.mjs";
 
 const box = generateBQERecipientKeyPair();

@@ -27,8 +27,8 @@ function post(event) {
           if (res.statusCode !== 200) return failed(`HTTP ${res.statusCode}`);
           try {
             resolve(JSON.parse(text).deny);
-          } catch (e) {
-            failed(e.message);
+          } catch {
+            failed("its answer was not JSON"); // not the parser's message: it can quote what was sent
           }
         });
         res.on("error", (e) => failed(e.message));

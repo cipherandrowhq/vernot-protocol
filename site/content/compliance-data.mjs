@@ -293,7 +293,7 @@ export const FRAMEWORKS = [
   notes: "",
   faq: [["Is VERNOT Cloud a critical ICT third party provider?", "No such designation applies to us. Treat us as an ICT provider in your register; blind stamping keeps what we see to fingerprints."]],
   sources: [["https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "DORA, Official Journal"]],
-  posts: ["ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence"],
+  posts: [],
 },
 // ---------------- AI rules ----------------
 {
@@ -313,7 +313,7 @@ export const FRAMEWORKS = [
   notes: "Signed model provenance is not a watermark of generated content (Art. 50(2)); it records which model produced a message between systems.",
   faq: [["When do the high risk rules apply?", "After the AI Omnibus, high risk duties for Annex III systems apply from 2 December 2027, and for AI in regulated products from 2 August 2028. Check the Official Journal for your case."], ["Does VERNOT meet Article 12?", "It gives you automatic, signed, tamper evident logs. Whether they record the events Art. 12(2) requires for your system is part of your conformity assessment."]],
   sources: [["https://eur-lex.europa.eu/eli/reg/2024/1689/oj", "EU AI Act, Official Journal"]],
-  posts: ["eu-ai-act-logging-agent-receipts", "ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence", "model-provenance-which-model-signed-ai-agent-messages"],
+  posts: ["eu-ai-act-logging-agent-receipts", "model-provenance-which-model-signed-ai-agent-messages"],
 },
 {
   slug: "colorado-ai-act", group: "AI rules", name: "Colorado AI law", full: "Colorado's AI law: SB 24-205, repealed and replaced by SB 26-189 (automated decisionmaking technology in consequential decisions)", region: "Colorado, United States",
@@ -385,7 +385,7 @@ export const FRAMEWORKS = [
   notes: "VERNOT Cloud itself has no SOC 2 report yet. Our control map shows each control and the code behind it.",
   faq: [["Does VERNOT Cloud have a SOC 2 report?", "Not yet. Our control map lists every control, whether it is live, and the code that runs it."]],
   sources: [["https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2", "AICPA: SOC 2"]],
-  posts: ["ai-agent-audit-pack-eu-ai-act-dora-soc-2-evidence", "security-control-map-every-claim-linked-to-code"],
+  posts: ["security-control-map-every-claim-linked-to-code"],
 },
 {
   slug: "iso-27001", group: "Security frameworks", name: "ISO/IEC 27001", full: "ISO/IEC 27001:2022, information security management", region: "Worldwide",

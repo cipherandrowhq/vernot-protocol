@@ -1,8 +1,8 @@
-// Run from the repo root: npx tsx site/vernot/content/code/compliance.mts
+// Run from the repo root: npx tsx site/content/code/compliance.mts
 // It imports the SDK's source; @vernotprotocol/sdk exports the same names. The compliance guides cut their
 // code from this file by line range (content/compliance-data.mjs), so keep line numbers stable.
 import { createIdentity, publicRecord, vernot, Trail, Stamper, redactTrail, verifyTrail, parseTrail,
-  signApproval, modelProvenance, newMessage, generateBQERecipientKeyPair } from "../../../../src/vernot/index";
+  signApproval, modelProvenance, newMessage, generateBQERecipientKeyPair } from "../../../src/vernot/index";
 
 // Keys: one for the agent and one for each person who approves, made and kept on your machines.
 // Model provenance: provider, model and a hash of the system prompt, signed into every message.
