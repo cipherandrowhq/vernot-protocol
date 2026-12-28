@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Runs our example workflow in the real n8n, from its command line, with the built node installed the way n8n installs
+// Runs our example workflow, and one saved with version 1 of the node, in the real n8n, from its command line, with the built node installed the way n8n installs
 // a community node.  N8N_DIR=/folder/with/n8n/installed node test/live/run.mjs   (Node 24, and run build.mjs first)
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,14 +25,23 @@ const check = (ok, what, extra = "") => { console.log(ok ? "PASS" : "FAIL", what
 try {
   const agentKey = JSON.stringify({ vernot_identity: 1, alg: "ML-DSA-44", seed: "5a".repeat(32) });
   n8n("import:credentials", `--input=${save("cred.json", [{ id: "vernotcred000001", name: "VERNOT", type: "vernotApi", data: { agentKey, apiKey: "", apiUrl: "https://api.vernot.dev" } }])}`);
-  const wf = JSON.parse(readFileSync(join(kit, "examples/refund-agent-workflow.json"), "utf8"));
-  const node = wf.nodes.find((n) => n.name === "Vernot");
-  node.credentials = { vernotApi: { id: "vernotcred000001", name: "VERNOT" } };
-  n8n("import:workflow", `--input=${save("wf.json", [{ ...wf, id: "vernotflow000001" }])}`);
-  const out = n8n("execute", "--id=vernotflow000001", "--rawOutput");
-  const run = JSON.parse(out.slice(out.indexOf("\n{") + 1 || out.indexOf("{")));
-  const got = run.data.resultData.runData.Vernot?.[0]?.data?.main?.[0]?.[0]?.json;
-  check(run.data.resultData.lastNodeExecuted === "Vernot" && !run.data.resultData.error, "the workflow ran to the Vernot node", out.slice(-1500));
-  const s = JSON.stringify(got ?? {});
-  check(/"verified":true/.test(s) && /"answered":true/.test(s), "the node signed the call and its result, and they verify", s.slice(0, 1500));
+  const example = readFileSync(join(kit, "examples/refund-agent-workflow.json"), "utf8");
+  const execute = (id, change = () => undefined) => {
+    const wf = JSON.parse(example), node = wf.nodes.find((n) => n.name === "Vernot");
+    node.credentials = { vernotApi: { id: "vernotcred000001", name: "VERNOT" } };
+    change(node);
+    n8n("import:workflow", `--input=${save(`${id}.json`, [{ ...wf, id }])}`);
+    const out = n8n("execute", `--id=${id}`, "--rawOutput");
+    const { resultData } = JSON.parse(out.slice(out.indexOf("\n{") + 1 || out.indexOf("{"))).data;
+    check(resultData.lastNodeExecuted === "Vernot" && !resultData.error, `${id}: the workflow ran to the Vernot node`, out.slice(-1500));
+    const s = JSON.stringify(resultData.runData.Vernot?.[0]?.data?.main?.[0]?.[0]?.json ?? {});
+    check(/"verified":true/.test(s) && /"answered":true/.test(s), `${id}: the node signed the call and its result, and they verify`, s.slice(0, 1500));
+  };
+  execute("vernotflow000001");
+  // As 0.1.3 saved it: the options sat beside the other fields.
+  execute("vernotflow000002", (node) => {
+    node.typeVersion = 1;
+    Object.assign(node.parameters, node.parameters.additionalOptions);
+    delete node.parameters.additionalOptions;
+  });
 } finally { rmSync(home, { recursive: true, force: true }); }
