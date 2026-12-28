@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Connects this computer to VERNOT Cloud from inside a chat: the same browser sign in as `npx create-vernot-app --cloud`.
- * The first call returns a link and a code. The person signs in, types the code and approves. A later call picks up the
+ * The first call returns a link and a code. The person signs in, compares the code and approves. A later call picks up the
  * API key and saves it in the user's config folder (mode 0600). The key and the device code are never returned.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ export function connector(onConnected: () => void, d: ConnectDeps = {}) {
   };
   const show = (w: Waiting): CloudResult => ({ ok: true, status: 202, body: {
     connected: false, waiting_for: "the person", link: w.link, code: w.code, minutes_left: Math.max(1, Math.ceil((w.until - now()) / 60_000)),
-    next: "Show the person the link and the code. They open it, sign in to VERNOT Cloud or sign up free, type the code and press Approve. Only an owner or admin of the account can. When they say it is done, call vernot_cloud_connect again. Never open the link or approve it yourself.",
+    next: "Show the person the link and the code. They open it, sign in to VERNOT Cloud or sign up free, check that the page shows the same code and press Approve. Only an owner or admin of the account can. When they say it is done, call vernot_cloud_connect again. Never open the link or approve it yourself.",
   } });
 
   async function pickUp(w: Waiting): Promise<CloudResult> {

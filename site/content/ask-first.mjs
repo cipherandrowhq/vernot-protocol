@@ -2,7 +2,7 @@
 // ASK_FIRST=1 shows them, here and on cipherandrow.com. Set the version and the date first.
 import { SITE } from "./site.mjs";
 export const ASK_FIRST = process.env.ASK_FIRST === "1";
-export const ASK_VERSION = "0.7.7", ASK_DATE = "";
+export const ASK_VERSION = "0.7.7", ASK_DATE = "27 December 2026";
 /** What a tool call waits for before it runs, in the framework guides. */
 export const STOP_WAIT = ASK_FIRST
   ? "Before a tool runs, the package asks VERNOT Cloud if you stopped the agent. The answer normally takes well under half a second, and the package waits 2 seconds at most. If Cloud can't be reached, the tool runs."

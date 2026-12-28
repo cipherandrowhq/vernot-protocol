@@ -68,5 +68,20 @@
  "Yes": "예",
  "Partly": "일부",
  "No": "아니요",
- "A signed message can answer for itself:": "서명된 메시지는 스스로 답할 수 있습니다."
+ "A signed message can answer for itself:": "서명된 메시지는 스스로 답할 수 있습니다.",
+ "What happens on the way": "전달 중에 일어나는 일",
+ "Delivered as sent": "보낸 그대로 전달",
+ "Change one value": "값 하나 바꾸기",
+ "Send it to another agent": "다른 에이전트에게 보내기",
+ "Send it twice": "두 번 보내기",
+ "What the agent signed": "에이전트가 서명한 내용",
+ "What arrived": "도착한 내용",
+ "Accepted": "수락됨",
+ "Refused": "거부됨",
+ "The signature matches, and the message was meant for this agent.": "서명이 일치하고, 이 에이전트에게 보낸 메시지입니다.",
+ "The signature no longer matches the message.": "서명이 더 이상 메시지와 일치하지 않습니다.",
+ "The message was signed for a different agent.": "다른 에이전트 앞으로 서명된 메시지입니다.",
+ "This agent has already had this message.": "이 에이전트는 이미 이 메시지를 받았습니다.",
+ "See the full message": "전체 메시지 보기",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "이 탭에서 샘플 키로 만들고 확인한 실제 ML-DSA-44 서명입니다. 전송되는 것은 없습니다."
 }

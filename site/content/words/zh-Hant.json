@@ -68,5 +68,20 @@
  "Yes": "是",
  "Partly": "部分",
  "No": "否",
- "A signed message can answer for itself:": "簽章過的訊息可以自己回答："
+ "A signed message can answer for itself:": "簽章過的訊息可以自己回答：",
+ "What happens on the way": "途中發生了什麼",
+ "Delivered as sent": "依原樣送達",
+ "Change one value": "改一個值",
+ "Send it to another agent": "送給另一個代理",
+ "Send it twice": "送出兩次",
+ "What the agent signed": "代理簽章的內容",
+ "What arrived": "收到的內容",
+ "Accepted": "已接受",
+ "Refused": "遭拒",
+ "The signature matches, and the message was meant for this agent.": "簽章相符，而且訊息就是給這個代理的。",
+ "The signature no longer matches the message.": "簽章與訊息不再相符。",
+ "The message was signed for a different agent.": "這則訊息是為另一個代理簽章的。",
+ "This agent has already had this message.": "這個代理已經收過這則訊息。",
+ "See the full message": "查看完整訊息",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "真實的 ML-DSA-44 簽章，以範例金鑰在此分頁中產生並查驗。不會傳送任何內容。"
 }

@@ -48,7 +48,7 @@ export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()
   return null;
 }
 
-export const NO_KEY = "No VERNOT API key. In a chat, call vernot_cloud_connect. In a terminal, run npx create-vernot-app --cloud: the person types the code shown and approves in their browser, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
+export const NO_KEY = "No VERNOT API key. In a chat, call vernot_cloud_connect. In a terminal, run npx create-vernot-app --cloud: the person checks that their browser shows the same code and approves, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };

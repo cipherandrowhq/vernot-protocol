@@ -6,6 +6,7 @@
  },
  "screening_hold": {
   "status": 403,
+  "side": "vernot",
   "title": "Account under review",
   "next": "Wait for the review of the account, or write to support@vernot.dev.",
   "retry": false
@@ -119,7 +120,8 @@
  "not_open": {
   "status": 403,
   "title": "Paid plans are not open for this account",
-  "next": "Write to support@vernot.dev and we will open it. Signing and verifying are always free."
+  "next": "Write to support@vernot.dev and we will open it. Signing and verifying are always free.",
+  "side": "vernot"
  },
  "sandbox": {
   "status": 403,
@@ -134,7 +136,8 @@
  "account_paused": {
   "status": 403,
   "title": "Stamps paused on this account",
-  "next": "Write to support@vernot.dev. Signing and verifying still work."
+  "next": "Write to support@vernot.dev. Signing and verifying still work.",
+  "side": "vernot"
  },
  "agent_stopped": {
   "status": 403,
@@ -179,7 +182,8 @@
  "account_suspended": {
   "status": 403,
   "title": "Account suspended",
-  "next": "Write to support@vernot.dev to appeal. The dashboard still works so you can see why."
+  "next": "Write to support@vernot.dev to appeal. The dashboard still works so you can see why.",
+  "side": "vernot"
  },
  "not_found": {
   "status": 404,
@@ -234,7 +238,8 @@
  "payment_stuck": {
   "status": 409,
   "title": "An earlier payment has not finished",
-  "next": "Write to support@vernot.dev. Do not pay again until we answer."
+  "next": "Write to support@vernot.dev. Do not pay again until we answer.",
+  "side": "vernot"
  },
  "overage_unavailable": {
   "status": 409,
@@ -316,7 +321,8 @@
   "status": 409,
   "title": "Receipt log shards are not on",
   "next": "Fleets need receipt log shards. Write to support@vernot.dev.",
-  "retry": false
+  "retry": false,
+  "side": "vernot"
  },
  "bad_fleet": {
   "status": 400,
@@ -328,7 +334,8 @@
   "status": 400,
   "title": "Key custody is not available yet",
   "next": "Register the key without the custody member.",
-  "retry": false
+  "retry": false,
+  "side": "vernot"
  },
  "custody_invalid": {
   "status": 400,

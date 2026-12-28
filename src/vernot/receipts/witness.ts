@@ -230,28 +230,36 @@ export function addCheckpointBody(oldSize: number, proof: string[], note: string
 /**
  * Asks one witness to cosign. `proofFrom(n)` returns the base64 (standard, padded) consistency proof
  * from size n to this checkpoint. Starts from old size 0; on 409 retries once from the size the
- * witness reports, and once after a 5xx. Returns the witness's verified cosignature lines.
+ * witness reports, and once after a 5xx or a rate limit. Returns the witness's verified cosignature lines.
  */
 export async function requestCosignature(
   w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS,
 ): Promise<WitnessResult> {
-  const first = await askOnce(w, note, proofFrom, doFetch);
-  // A 5xx is usually a moment's trouble at the operator: ask once more before going without this witness.
-  if (first.ok || first.reason !== "http_error" || (first.status ?? 0) < 500) return first;
-  await new Promise((r) => setTimeout(r, retryMs));
-  return askOnce(w, note, proofFrom, doFetch);
+  const seen: Seen = { old: 0 };
+  const first = await askOnce(w, note, proofFrom, doFetch, seen);
+  if (first.ok || first.reason !== "http_error") return first;
+  const limited = first.status === 429;
+  if (!limited && (first.status ?? 0) < 500) return first;
+  // Usually a moment's trouble or a burst limit at the operator: ask once more, from the size it already gave us.
+  const wait = limited ? seen.retryAfterMs ?? retryMs * 5 : retryMs;
+  if (wait > MAX_RETRY_WAIT_MS) return first;
+  await new Promise((r) => setTimeout(r, wait));
+  return askOnce(w, note, proofFrom, doFetch, seen);
 }
 
-const RETRY_MS = 2_000;
+const RETRY_MS = 2_000, MAX_RETRY_WAIT_MS = 30_000;
+
+/** What one ask learned for the next: the witness's log size, and any Retry-After it sent. */
+interface Seen { old: number; retryAfterMs?: number }
 
 async function askOnce(
-  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch,
+  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch, seen: Seen,
 ): Promise<WitnessResult> {
   if (!w.url) return { ok: false, witness: w.name, reason: "bad_request" };
   const n = splitNote(note);
   const f = n && bodyFields(n.body);
   if (!n || !f) return { ok: false, witness: w.name, reason: "bad_request" };
-  let old = 0;
+  let old = seen.old;
   for (let attempt = 0; attempt < 2; attempt++) {
     let proof: string[];
     try { proof = old === 0 ? [] : await proofFrom(old); } catch { return { ok: false, witness: w.name, reason: "proof_error" }; }
@@ -267,7 +275,7 @@ async function askOnce(
       const m = /^(0|[1-9]\d*)\n$/.exec(text.slice(0, 32));
       const size = m ? Number(m[1]) : NaN;
       if (!Number.isSafeInteger(size) || size > f.size) return { ok: false, witness: w.name, reason: "conflict", status: 409 };
-      old = size;
+      old = seen.old = size;
       continue;
     }
     if (res.status === 200) {
@@ -277,6 +285,8 @@ async function askOnce(
       const good = lines.find((l) => checkCosig(l, n.body, w));
       return good ? { ok: true, witness: w.name, lines: [good] } : { ok: false, witness: w.name, reason: "bad_reply", status: 200 };
     }
+    const after = res.headers.get("retry-after");
+    if (after && /^\d{1,6}$/.test(after)) seen.retryAfterMs = Number(after) * 1000;
     const reason = res.status === 404 ? "unknown_log" : res.status === 403 ? "forbidden" : res.status === 422 ? "bad_proof"
       : res.status === 400 ? "bad_request" : res.status === 409 ? "conflict" : "http_error";
     return { ok: false, witness: w.name, reason, status: res.status };

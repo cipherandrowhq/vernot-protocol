@@ -325,7 +325,7 @@ const SHADOW_POST = {
   faq: [
     ["Does shadow mode block anything?", "The controls in shadow mode do not: they record a decision and the call goes through. The kill switch still works. If you revoke the gateway's key, it stops, whatever mode the other controls are in."],
     ["Is shadow mode free?", "Yes. An agent counts as a protected agent only once a control in enforce mode decides one of its calls. From then on it counts for the rest of that month."],
-    ["Can I switch from shadow to enforce in the dashboard?", "No. The mode is in your gateway's own config file, so VERNOT Cloud cannot change it. The dashboard shows the lines to set. You save the file and restart the gateway."],
+    ["Can I switch from shadow to enforce in the dashboard?", "Only if your gateway's own config file allows it (<code>\"changes\": \"stricter\"</code>). Then an admin can turn blocking on from the Gateway rules page. Otherwise the dashboard shows the lines to set, and you save the file and restart the gateway. Going back to shadow mode is always done at the gateway."],
     ["Will enforce mode stop exactly the calls shadow mode listed?", "Close, but not always. A blocked agent may retry, stop or try something else, and two refused calls freeze its session by default. Shadow mode shows you what the rules make of the calls your agent makes when nothing stops it."],
   ],
   body: `
@@ -385,4 +385,47 @@ const SHADOW_POST = {
 <p>Agent controls come with every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan. <a href="${C}/guardrails.html">Read how guardrails work</a>.</p>`,
 };
 
-export const AGENT_CONTROLS_POSTS = on ? [...(POSTS_ON ? [REFUSAL_POST, EXPORT_POST] : []), REPEATS_POST, SHADOW_POST, POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];
+const RULES_POST = {
+  slug: "change-ai-agent-rules-from-dashboard",
+  title: "Change your agents' rules from a dashboard that can only make them stricter",
+  seoTitle: "Change AI agent guardrails without a restart: setups, a preview on real calls, and a one-way switch",
+  description: "Pick a setup, see what it would have done to yesterday's calls, and switch a running gateway. Why the VERNOT gateway takes stricter rules from the dashboard and refuses looser ones.",
+  summary: "Pick a setup, test it on the last day's calls, and switch a running gateway. It checks that the new rules are stricter, and refuses them if not.",
+  date: "2026-12-27",
+  tldr: `<p>VERNOT Cloud now has a page for your gateway's rules. You pick a setup, such as Approve changes or Read only, and see what it would have done to each call of the last day. If the gateway's own file allows it, one press switches the running gateway, with no restart. The gateway compares the two sets of rules itself and takes the new ones only if they are at least as strict. Looser rules have to be set at the gateway.</p>`,
+  faq: [
+    ["Can VERNOT Cloud change the rules on my gateway?", "Only if your gateway's own config says so, and only to stricter rules. The gateway checks each change itself and refuses anything looser."],
+    ["What does the preview send to VERNOT Cloud?", "For the last day's calls: the tool's name, the time and a number for the session. Never what was in a call, an amount, a recipient or an agent's name. It is off until you turn it on."],
+    ["What if I switched to rules that are too strict?", "Go back at the gateway: put the rules you want in its rules file, run node gateway.mjs rules and answer yes. The rules from before the change are kept beside it. The dashboard cannot loosen them."],
+    ["Does the gateway restart?", "No. It switches between two calls, and open sessions keep their counts."],
+  ],
+  body: `
+<h2>Changing rules without guessing</h2>
+<p>Changing an agent's rules used to mean editing a file at the gateway and finding out afterwards what the new rules stopped. You can now see the effect first, and switch from the dashboard while the gateway runs.</p>
+<h2>Pick a setup, then look at it</h2>
+<p>The page starts from four setups built for the tools your gateway has: Watch only, Approve changes, Free within limits and Read only. You can change any tool or limit and save your own mix for the team.</p>
+<p>Before you use one, the page runs it over the last day's calls. Each call is one square, and it lands under Runs, Waits for a person or Refused. If a setup would have made someone approve 122 calls yesterday, you see that before it happens.</p>
+<h2>A switch that only goes one way</h2>
+<p>A dashboard that can rewrite your rules is also a way in. Whoever takes over an account could turn the rules off first. So the gateway takes changes from the dashboard only if its own file allows it, and only in one direction:</p>
+<pre><code>"rules": "./rules.txt",
+"state": { "sqlite": "./state.db" },
+"cloud": { "url": "https://api.vernot.dev", "gatewayId": "edge-1", "changes": "stricter" }</code></pre>
+<p>When a change arrives, the gateway compares it with the rules it runs, tool by tool and limit by limit. If the new rules could let through a call the old ones stop, it refuses the change and says which part was looser. If it cannot tell, it also refuses. Who may approve held calls can never be changed this way.</p>
+<p>This check runs in your gateway, not on our side. We changed a rule on its way there in a test, as someone inside our systems could, and the gateway turned it down.</p>
+<h2>Going back is done by a person at the gateway</h2>
+<p>A change is written to the gateway's rules file before it is used, with who made it and when, so a restart does not bring the old rules back. The rules from before it stay beside it in <code>rules.before.txt</code>. To go back, someone with access to the gateway puts the rules they want in the file, runs <code>node gateway.mjs rules</code> and answers yes. That works without a restart too.</p>
+<h2>How we tested it</h2>
+<p>We ran the same agent calls against a real gateway with three of the setups, and compared the result with the page's preview, call by call: they matched. For the one-way check, we made hundreds of random pairs of rules, ran calls through the stricter one of each pair, and gave every call it let through to the other. The other let them all through too. We also killed the gateway right after a change and started it again: the stricter rules were still in force. These are our own tests.</p>
+<h2>Limits</h2>
+<ul>
+<li>Someone who takes over an admin account could still make the rules strict enough to stop your agents. That is why it is off until you turn it on.</li>
+<li>The preview takes every held call as approved, and does not cover money limits, limits per agent or repeats.</li>
+<li>It covers guardrail rules, not intent firewall rules.</li>
+<li>Switching needs a gateway with a rules file and its state in SQLite. It does not work with Postgres.</li>
+<li>It does not work in blind mode, where VERNOT Cloud never sees tool names.</li>
+<li>Internal reviews only, no outside audit yet.</li>
+</ul>
+<p>Setup: <a href="${C}/change-rules.html">Change rules from the dashboard</a>. The page comes with the core agent controls on every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan. Agents that are only watched are free; once rules block, each agent counts as protected.</p>`,
+};
+
+export const AGENT_CONTROLS_POSTS = on ? [RULES_POST, ...(POSTS_ON ? [REFUSAL_POST, EXPORT_POST] : []), REPEATS_POST, SHADOW_POST, POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];

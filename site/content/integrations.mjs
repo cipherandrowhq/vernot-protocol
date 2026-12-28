@@ -2,6 +2,7 @@
 // A card is in READY only if its hook installs today: the SDKs, @vernotprotocol/mcp or a kit on npm or PyPI, or a plugin in the tool's own marketplace.
 // Live results follow kit/live-tests. No release dates or version numbers for unpublished kits.
 import { SITE } from "./site.mjs";
+import { CODING_TOOLS_ON } from "./coding-tools.mjs";
 
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</code></pre>`;
 const PIPECAT_ON = process.env.PIPECAT_PAGE === "1";
@@ -46,6 +47,12 @@ const READY = [
   ["coding", "Coding agents", SITE.moreTools ? "One signed trail per session." : "A small local service keeps one signed trail per session. It only records.", [
     ["Claude Code", "claude", "Records each tool call. Never blocks one.", "vernot hooks serve", "/blog/signed-trails-claude-agent-sdk-pydanticai-litellm-claude-code-cursor.html"],
     ["Cursor", "cursor", "Records shell commands and file edits.", "vernot hooks serve", "/blog/signed-trails-claude-agent-sdk-pydanticai-litellm-claude-code-cursor.html"],
+    ...(CODING_TOOLS_ON ? [
+      ["Codex", "codex", "Records each tool call Codex runs on your computer.", "vernot hooks install codex", "/coding-agent-trails.html#codex"],
+      ["GitHub Copilot CLI", "github-copilot", "Records each tool call, failures too.", "vernot hooks install copilot", "/coding-agent-trails.html#copilot"],
+      ["OpenCode", "opencode", "One plugin for OpenCode 1 and 2.", "vernot hooks install opencode", "/coding-agent-trails.html#opencode"],
+      ["OpenClaw", "openclaw", "A plugin that records each tool call.", "vernot hooks install openclaw", "/coding-agent-trails.html#openclaw"],
+    ] : []),
     ...more([["Pi", "", "An extension. A call it cannot sign never runs.", "pi install npm:@vernotprotocol/pi", `${MORE}#pi`]]),
   ]],
   ...more([["builders", "Workflow builders", "A node or step that signs the tool calls you pass through it. New, and tested with scripted models. For Zapier, your VERNOT Cloud dashboard makes two code steps to paste around an action. They check your limits and get a receipt first.", [
@@ -79,6 +86,13 @@ const READY = [
     ["Robot and vehicle sensor logs", "ros", "ROS 2 and MCAP. Not run on a real vehicle.", "pip install vernot-evidence", "/blog/signed-sensor-and-decision-evidence-robots-self-driving.html"],
     ...(SITE.v060 ? [["Drones (MAVLink)", "", "Run in ArduPilot and PX4 simulators, not on a real drone.", "pip install vernot-mavlink", "/blog/signed-flight-log-mavlink-drones-ardupilot-px4.html"]] : []),
   ]],
+  ...(SITE.robotPlatforms ? [["platforms", "Robot platforms", "All in <code>vernot-evidence</code>. None has run on a physical robot or drone yet.", [
+    ["Hugging Face LeRobot", "", "Real LeRobot tools, simulated robots.", "vernot-lerobot", "/robot-platforms.html#lerobot"],
+    ["NVIDIA Isaac Lab", "", "Tested in simulation, not with Isaac Sim.", "EvidenceEnv", "/robot-platforms.html#isaac"],
+    ["Viam", "", "Real viam-server with simulated parts.", "ViamRecorder", "/robot-platforms.html#viam"],
+    ["Formant", "", "Tested with a stand-in agent, not the real one.", "attach", "/robot-platforms.html#formant"],
+    ["DJI Cloud API", "", "Tested on DJI's sample messages, not a DJI drone.", "vernot-dji", "/robot-platforms.html#dji"],
+  ]]] : []),
   ["protocols", "Servers and protocols", "For agents and tools that talk to each other.", [
     ["MCP servers", "mcp", "Put it in front of any server. No code change.", "vernot-mcp run -- <server>", "/quickstart-mcp.html"],
     ["Playwright MCP", "playwright", "Signs browser actions through the MCP proxy.", "vernot-mcp run -- npx @playwright/mcp", "/blog/signed-browser-agent-actions-playwright-computer-use.html"],

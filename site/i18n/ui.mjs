@@ -24,7 +24,7 @@ export const UI_EN = {
   protocol: "Protocol", learn: "Learn", ecosystem: "Ecosystem", contact: "Contact",
   howToUse: "How to use", howToUseVernot: "How to use VERNOT", howItWorks: "How it works", testVectors: "Test vectors", formats: "Format comparison",
   sdks: "SDKs and MCP", highVolume: "High volume", robots: "Robots", security: "Security",
-  industries: "Examples by industry", useCases: "Use cases", webhooks: "Signed webhooks", faq: "FAQ",
+  compliance: "Compliance guides", industries: "Examples by industry", useCases: "Use cases", webhooks: "Signed webhooks", faq: "FAQ",
   community: "Community", playground: "Playground", press: "Press", cloud: "VERNOT Cloud (hosted, by Cipher & Row)",
   email: "Email us", legal: "Privacy and terms", vuln: "Report a vulnerability", status: "System status",
   by: "By", draft: "(draft)", shortAnswer: "Short answer", questions: "Questions",

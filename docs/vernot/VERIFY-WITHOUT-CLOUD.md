@@ -57,6 +57,19 @@ or with a script:
 
 Keys are base64 or base64url.
 
+## Enterprise: the check kit
+
+Where it is turned on, scheduled exports bring everything in the table above except the messages: a `vernot-keys-....json`
+file and a `vernot-check-kit-....zip` beside the audit packs. Unzip the kit, turn the network off, open
+`check-receipts.html` and choose the folder, or run:
+
+```
+node check-receipts.mjs ./exports ./messages --keys trust-keys.json
+```
+
+`trust-keys.json` is the answer of `GET /api/vernot/trust-keys`, saved on day one and kept outside the export folder. Exit
+code: 0 for a pass, 1 for a problem, 2 when it cannot read what it was given.
+
 ## Checking one receipt
 
 ```

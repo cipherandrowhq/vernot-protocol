@@ -68,5 +68,20 @@
  "Yes": "Da",
  "Partly": "Parțial",
  "No": "Nu",
- "A signed message can answer for itself:": "Un mesaj semnat răspunde singur:"
+ "A signed message can answer for itself:": "Un mesaj semnat răspunde singur:",
+ "What happens on the way": "Ce se întâmplă pe drum",
+ "Delivered as sent": "Livrat așa cum a fost trimis",
+ "Change one value": "Schimbați o valoare",
+ "Send it to another agent": "Trimiteți-l altui agent",
+ "Send it twice": "Trimiteți-l de două ori",
+ "What the agent signed": "Ce a semnat agentul",
+ "What arrived": "Ce a ajuns",
+ "Accepted": "Acceptat",
+ "Refused": "Refuzat",
+ "The signature matches, and the message was meant for this agent.": "Semnătura corespunde, iar mesajul era pentru acest agent.",
+ "The signature no longer matches the message.": "Semnătura nu mai corespunde mesajului.",
+ "The message was signed for a different agent.": "Mesajul a fost semnat pentru alt agent.",
+ "This agent has already had this message.": "Acest agent a primit deja acest mesaj.",
+ "See the full message": "Vedeți mesajul complet",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Semnături ML-DSA-44 reale, create și verificate în această filă cu chei de exemplu. Nu se trimite nimic."
 }

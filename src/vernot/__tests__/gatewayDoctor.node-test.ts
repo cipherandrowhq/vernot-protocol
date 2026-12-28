@@ -1,5 +1,6 @@
 // Gateway doctor: each failure names the values it saw and the exact fix; secrets never show.
 //   npx vitest run -c vitest.state-node.config.mts src/vernot/__tests__/gatewayDoctor.node-test.ts
+import TERMS from "../portal/cloud-terms.json";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -384,11 +385,12 @@ describe("gateway doctor: VERNOT Cloud", () => {
     let c = byId(await run(w), "cloud_key_and_registration");
     expect(c.status).toBe("fail");
     expect(c.detail).toContain("HTTP 402 monthly_cap_reached: Monthly cap of 1000 stamps reached.");
-    expect(c.detail).toContain("1,000 a month and 10 a minute");
+    const { stamps_a_month, per_minute } = TERMS.sandbox, month = stamps_a_month.toLocaleString("en-US");
+    expect(c.detail).toContain(`${month} a month and ${per_minute} a minute`);
     w.stampAnswer = () => Response.json({ error: "stamp_rate_limited", message: "Over 10 stamps a minute for this account. Retry in 12 s." }, { status: 429, headers: { "retry-after": "12" } });
     c = byId(await run(w), "cloud_key_and_registration");
     expect(c.status).toBe("warn");
-    expect(c.detail).toContain("10 a minute and 1,000 a month");
+    expect(c.detail).toContain(`${per_minute} a minute and ${month} a month`);
     expect(c.fix?.text).toContain("12 s");
   });
   it("403 account_paused, and any other code verbatim", async () => {

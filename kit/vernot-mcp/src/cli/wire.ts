@@ -366,7 +366,7 @@ export function wireLines(i: WireInput): string[] {
     ...c.body.map(tab),
     "3. Where the agent runs:",
     ...c.use.map(tab),
-    `4. Run the agent once. Its receipts show in the dashboard.${a.mode === "sandbox" ? " A sandbox takes 10 receipts a minute, so wait a minute between runs." : ""}`,
+    "4. Run the agent once. Its receipts show in the dashboard.",
     ...(all.length > 1 ? [`Also found here: ${all.slice(1, 6).map((x) => `${label(x)}${where(x)}`).join(", ")}. If the agent runs on one of those instead, tell the person, use the same key file, and see https://vernot.dev/integrations.md for the lines in step 3.`] : []),
     ...more,
     KEYS_STAY,

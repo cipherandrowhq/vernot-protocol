@@ -14,7 +14,7 @@ export default {
     protocol: "프로토콜", learn: "학습", ecosystem: "생태계", contact: "문의",
     howToUse: "사용 방법", howToUseVernot: "VERNOT 사용 방법", howItWorks: "작동 방식", testVectors: "테스트 벡터", formats: "형식 비교",
     sdks: "SDK 및 MCP", highVolume: "대용량 처리", robots: "로봇", security: "보안",
-    industries: "산업별 예시", useCases: "활용 사례", webhooks: "서명된 웹훅", faq: "FAQ",
+    compliance: "컴플라이언스 가이드", industries: "산업별 예시", useCases: "활용 사례", webhooks: "서명된 웹훅", faq: "FAQ",
     community: "커뮤니티", playground: "플레이그라운드", press: "보도 자료", cloud: "VERNOT Cloud (Cipher & Row 호스팅)",
     email: "이메일 문의", legal: "개인정보 처리방침 및 약관", vuln: "취약점 신고", status: "시스템 상태",
     by: "작성자", draft: "(초안)", shortAnswer: "짧은 답변", questions: "질문",

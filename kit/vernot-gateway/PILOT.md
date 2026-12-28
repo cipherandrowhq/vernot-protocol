@@ -233,7 +233,7 @@ Then by hand:
   authorization, cookies and hop headers are never carried.
 - When B refuses, A answers its caller `502` with `error: "peer_refused"` and B's reason
   (`key_unknown`, `replay`, `binding_mismatch`).
-- A sandbox stamps up to 10 messages a minute and 1,000 a month, with a hard stop, and is open for
+- A sandbox stamps up to 60 messages a minute and 10,000 a month, with a hard stop, and is open for
   60 days. This is the sandbox, not the free plan (10,000 receipts a month).
   Each call through a pair is two signed messages (request and reply), so about two receipts per call;
   past the rate, best_effort queues and required answers 502.

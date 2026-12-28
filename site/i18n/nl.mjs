@@ -14,7 +14,7 @@ export default {
     protocol: "Protocol", learn: "Leren", ecosystem: "Ecosysteem", contact: "Contact",
     howToUse: "Gebruik", howToUseVernot: "VERNOT gebruiken", howItWorks: "Hoe het werkt", testVectors: "Testvectoren",
     formats: "Formatenvergelijking", sdks: "SDK's en MCP", highVolume: "Grote volumes", robots: "Robots", security: "Beveiliging",
-    industries: "Voorbeelden per sector", useCases: "Toepassingen", webhooks: "Ondertekende webhooks", faq: "Veelgestelde vragen",
+    compliance: "Compliancegidsen", industries: "Voorbeelden per sector", useCases: "Toepassingen", webhooks: "Ondertekende webhooks", faq: "Veelgestelde vragen",
     community: "Community", playground: "Playground", press: "Pers", cloud: "VERNOT Cloud (gehost, door Cipher & Row)",
     email: "Mail ons", legal: "Privacy en voorwaarden", vuln: "Kwetsbaarheid melden", status: "Systeemstatus",
     by: "Door", draft: "(concept)", shortAnswer: "Kort antwoord", questions: "Vragen",

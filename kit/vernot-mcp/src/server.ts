@@ -130,7 +130,7 @@ if (!cloud.cloudOff()) {
   const connect = connector(() => addCloudTools());
   server.registerTool("vernot_cloud_connect", {
     title: "Connect this computer to VERNOT Cloud",
-    description: "Signs this computer in to the person's VERNOT Cloud account, so you can show their agents, what waits for approval and their limits, and stop an agent. The first call returns a link and a code to show the person: they sign in, type the code and approve. Call it again after that. No settings to edit and no key to copy. Says so if already connected.",
+    description: "Signs this computer in to the person's VERNOT Cloud account, so you can show their agents, what waits for approval and their limits, and stop an agent. The first call returns a link and a code to show the person: they sign in, check that the page shows the same code and approve. Call it again after that. No settings to edit and no key to copy. Says so if already connected.",
     inputSchema: { new_sign_in: z.boolean().optional().describe("true signs in again though this computer is connected, when its key may not stop agents. It replaces the saved key.") },
     annotations: { ...net(false), idempotentHint: true },
   }, async ({ new_sign_in }) => res(connect(new_sign_in === true)));

@@ -32,7 +32,7 @@ RULES (never break these)
 - Every secret lives in ~/vernot-pilot/run/keys (chmod 700, files chmod 600). Nothing secret goes inside the git clone.
 - Stamps are blind by default. Never set VERNOT_GATEWAY_STAMP_BLIND=0 or VERNOT_GATEWAY_WIRE_LOG.
 - Use only https://api.vernot.dev for VERNOT Cloud. Do not sign up for anything, accept terms, pay or push images.
-- The sandbox allows 10 stamps a minute and each call costs about 2 receipts. Make only the calls listed here.
+- The sandbox allows 60 stamps a minute and each call costs about 2 receipts. Make only the calls listed here.
 - Your shell does not keep variables between commands: start each command with cd ~/vernot-pilot/run (or the clone)
   and read values from files.
 - If a command fails, read the error, fix the cause and rerun. If you cannot fix it after two tries, stop and show me

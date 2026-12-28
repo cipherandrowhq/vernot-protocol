@@ -14,7 +14,7 @@ export default {
     protocol: "Giao thức", learn: "Tìm hiểu", ecosystem: "Hệ sinh thái", contact: "Liên hệ",
     howToUse: "Cách dùng", howToUseVernot: "Cách dùng VERNOT", howItWorks: "Cách hoạt động", testVectors: "Vector kiểm thử", formats: "So sánh định dạng",
     sdks: "SDK và MCP", highVolume: "Lưu lượng lớn", robots: "Robot", security: "Bảo mật",
-    industries: "Ví dụ theo ngành", useCases: "Trường hợp sử dụng", webhooks: "Webhook có chữ ký", faq: "Câu hỏi thường gặp",
+    compliance: "Hướng dẫn tuân thủ", industries: "Ví dụ theo ngành", useCases: "Trường hợp sử dụng", webhooks: "Webhook có chữ ký", faq: "Câu hỏi thường gặp",
     community: "Cộng đồng", playground: "Playground", press: "Báo chí", cloud: "VERNOT Cloud (dịch vụ lưu trữ do Cipher & Row cung cấp)",
     email: "Gửi email cho chúng tôi", legal: "Quyền riêng tư và điều khoản", vuln: "Báo cáo lỗ hổng", status: "Trạng thái hệ thống",
     by: "Tác giả:", draft: "(bản nháp)", shortAnswer: "Trả lời ngắn", questions: "Câu hỏi",

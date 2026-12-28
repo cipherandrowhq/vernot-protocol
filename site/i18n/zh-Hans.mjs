@@ -14,7 +14,7 @@ export default {
     protocol: "协议", learn: "学习", ecosystem: "生态", contact: "联系我们",
     howToUse: "使用方法", howToUseVernot: "如何使用 VERNOT", howItWorks: "工作原理", testVectors: "测试向量", formats: "格式对比",
     sdks: "SDK 与 MCP", highVolume: "高吞吐量", robots: "机器人", security: "安全",
-    industries: "按行业划分的示例", useCases: "应用场景", webhooks: "签名 Webhook", faq: "常见问题",
+    compliance: "合规指南", industries: "按行业划分的示例", useCases: "应用场景", webhooks: "签名 Webhook", faq: "常见问题",
     community: "社区", playground: "在线试用", press: "媒体", cloud: "VERNOT Cloud(托管服务,由 Cipher & Row 提供)",
     email: "给我们发邮件", legal: "隐私与条款", vuln: "报告安全漏洞", status: "系统状态",
     by: "作者:", draft: "(草稿)", shortAnswer: "简短回答", questions: "常见问题",

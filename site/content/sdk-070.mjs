@@ -95,7 +95,8 @@ ${table(["File", "What it is"], [
 <p>The auditor saves our public keys once, then points one command at the folder. It runs offline:</p>
 <pre><code>curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys
 npx -p @vernotprotocol/sdk vernot verify-pack ./exports --trust trust.json</code></pre>
-<p>It checks that every listed file is there and unchanged, checks every receipt's signature and place in the log, and names any days that no export covers. A single pack can also be dropped on <a href="/verify.html">the Verify page</a>, where it is checked in the browser and never uploaded.</p>
+<p>It checks that every listed file is there and unchanged, checks every receipt's signature and place in the log, and names any days that no export covers. A single pack can also be dropped on <a href="/verify.html">the Verify page</a>, where it is checked in the browser and never uploaded.</p>${SITE.checkKit ? `
+<p>Each export also carries our public keys and an offline checker, so it can be <a href="/check-without-vernot.html">checked without us</a>, even if VERNOT Cloud is gone.</p>` : ""}
 
 <h2>Past dates, and agents</h2>
 <p>Any past range of up to 366 days can be sent once, from the dashboard, the API, a terminal or an agent:</p>

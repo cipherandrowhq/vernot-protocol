@@ -14,7 +14,7 @@ export default {
     protocol: "プロトコル", learn: "学ぶ", ecosystem: "エコシステム", contact: "お問い合わせ",
     howToUse: "使い方", howToUseVernot: "VERNOT の使い方", howItWorks: "仕組み", testVectors: "テストベクター",
     formats: "フォーマット比較", sdks: "SDK と MCP", highVolume: "大量処理", robots: "ロボット", security: "セキュリティ",
-    industries: "業界別の例", useCases: "ユースケース", webhooks: "署名付き Webhook", faq: "FAQ",
+    compliance: "コンプライアンスガイド", industries: "業界別の例", useCases: "ユースケース", webhooks: "署名付き Webhook", faq: "FAQ",
     community: "コミュニティ", playground: "プレイグラウンド", press: "プレス", cloud: "VERNOT Cloud(Cipher & Row によるホスティング)",
     email: "メールでのお問い合わせ", legal: "プライバシーと利用規約", vuln: "脆弱性を報告", status: "システムステータス",
     by: "著者", draft: "(下書き)", shortAnswer: "結論", questions: "よくある質問",

@@ -68,5 +68,20 @@
  "Yes": "Так",
  "Partly": "Частково",
  "No": "Ні",
- "A signed message can answer for itself:": "Підписане повідомлення відповідає саме за себе:"
+ "A signed message can answer for itself:": "Підписане повідомлення відповідає саме за себе:",
+ "What happens on the way": "Що відбувається дорогою",
+ "Delivered as sent": "Доставити як є",
+ "Change one value": "Змінити одне значення",
+ "Send it to another agent": "Надіслати іншому агентові",
+ "Send it twice": "Надіслати двічі",
+ "What the agent signed": "Що підписав агент",
+ "What arrived": "Що надійшло",
+ "Accepted": "Прийнято",
+ "Refused": "Відхилено",
+ "The signature matches, and the message was meant for this agent.": "Підпис збігається, і повідомлення призначалося цьому агентові.",
+ "The signature no longer matches the message.": "Підпис більше не відповідає повідомленню.",
+ "The message was signed for a different agent.": "Повідомлення підписано для іншого агента.",
+ "This agent has already had this message.": "Цей агент уже отримував це повідомлення.",
+ "See the full message": "Показати повне повідомлення",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Справжні підписи ML-DSA-44, створені й перевірені в цій вкладці з прикладами ключів. Нічого не надсилається."
 }

@@ -14,7 +14,7 @@ export default {
     protocol: "協定", learn: "學習", ecosystem: "生態系", contact: "聯絡我們",
     howToUse: "使用方式", howToUseVernot: "如何使用 VERNOT", howItWorks: "運作原理", testVectors: "測試向量", formats: "格式比較",
     sdks: "SDK 與 MCP", highVolume: "高流量", robots: "機器人", security: "安全性",
-    industries: "各產業範例", useCases: "使用情境", webhooks: "簽章 Webhook", faq: "常見問題",
+    compliance: "合規指南", industries: "各產業範例", useCases: "使用情境", webhooks: "簽章 Webhook", faq: "常見問題",
     community: "社群", playground: "Playground", press: "新聞中心", cloud: "VERNOT Cloud（託管服務，由 Cipher & Row 提供）",
     email: "寄信給我們", legal: "隱私權與條款", vuln: "回報安全漏洞", status: "系統狀態",
     by: "作者：", draft: "（草稿）", shortAnswer: "簡短回答", questions: "常見問題",

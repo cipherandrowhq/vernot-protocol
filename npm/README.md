@@ -88,7 +88,7 @@ In a web app, add the address VERNOT Cloud calls after your yes: `connect({ wake
 `export const GET = vernot.wake, POST = vernot.wake;`. A script finds the yes by itself while it runs, or the next time it
 does. `await vernot.check()` tells you whether it is connected, and does nothing real.
 
-Without `VERNOT_KEY` no wrapped tool runs, and the program says so. Every option: [Ask me first](https://cipherandrow.com/ask-me-first.html).
+Without `VERNOT_KEY` only tools marked as reads run, and the program says so. Every option: [Ask me first](https://cipherandrow.com/ask-me-first.html).
 
 ## Stop your agent from the dashboard
 

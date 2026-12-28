@@ -68,5 +68,20 @@
  "Yes": "हाँ",
  "Partly": "आंशिक",
  "No": "नहीं",
- "A signed message can answer for itself:": "हस्ताक्षरित संदेश ख़ुद जवाब दे सकता है:"
+ "A signed message can answer for itself:": "हस्ताक्षरित संदेश ख़ुद जवाब दे सकता है:",
+ "What happens on the way": "रास्ते में क्या होता है",
+ "Delivered as sent": "जैसा भेजा, वैसा पहुँचाएँ",
+ "Change one value": "एक मान बदलें",
+ "Send it to another agent": "किसी दूसरे एजेंट को भेजें",
+ "Send it twice": "दो बार भेजें",
+ "What the agent signed": "एजेंट ने जिस पर हस्ताक्षर किए",
+ "What arrived": "जो पहुँचा",
+ "Accepted": "स्वीकार",
+ "Refused": "अस्वीकार",
+ "The signature matches, and the message was meant for this agent.": "हस्ताक्षर मेल खाता है, और संदेश इसी एजेंट के लिए था।",
+ "The signature no longer matches the message.": "हस्ताक्षर अब संदेश से मेल नहीं खाता।",
+ "The message was signed for a different agent.": "संदेश किसी दूसरे एजेंट के लिए हस्ताक्षरित था।",
+ "This agent has already had this message.": "इस एजेंट को यह संदेश पहले ही मिल चुका है।",
+ "See the full message": "पूरा संदेश देखें",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "असली ML-DSA-44 हस्ताक्षर, इसी टैब में नमूना कुंजियों से बनाए और जाँचे गए। कुछ नहीं भेजा जाता।"
 }

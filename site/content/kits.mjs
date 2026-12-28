@@ -47,7 +47,7 @@ const kits = () => [
     "The operator signs each command for one robot, and the robot runs only commands that verify, come from an allowed key, are fresh and have not been seen. A separate evidence log records every sensor chunk and decision, with a signed checkpoint about once a second.",
     "Evidence log: <code>pip install vernot-evidence</code>. The ROS 2 command gate is not packaged yet: sign and verify commands with the SDK.",
     "Tested in simulation only (Webots and a simulated quadcopter). Not run on a real robot or vehicle.",
-    links(`<a href="/robots.html">Robots</a>`, `<a href="/field-systems.html">Robots, drones and field systems</a>`, blog("signed-sensor-and-decision-evidence-robots-self-driving", "Sensor and decision evidence"))],
+    links(`<a href="/robots.html">Robots</a>`, `<a href="/field-systems.html">Robots, drones and field systems</a>`, SITE.robotPlatforms ? `<a href="/robot-platforms.html">LeRobot, Isaac Lab, Viam, Formant and DJI</a>` : "", blog("signed-sensor-and-decision-evidence-robots-self-driving", "Sensor and decision evidence"))],
 ];
 
 export const kitsPage = {

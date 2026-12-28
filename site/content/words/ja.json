@@ -68,5 +68,20 @@
  "Yes": "はい",
  "Partly": "一部",
  "No": "いいえ",
- "A signed message can answer for itself:": "署名付きメッセージなら、それ自体が答えになります。"
+ "A signed message can answer for itself:": "署名付きメッセージなら、それ自体が答えになります。",
+ "What happens on the way": "途中で起こること",
+ "Delivered as sent": "そのまま届ける",
+ "Change one value": "値を1つ変える",
+ "Send it to another agent": "別のエージェントに送る",
+ "Send it twice": "2回送る",
+ "What the agent signed": "エージェントが署名した内容",
+ "What arrived": "届いた内容",
+ "Accepted": "受理",
+ "Refused": "拒否",
+ "The signature matches, and the message was meant for this agent.": "署名が一致し、このエージェント宛てのメッセージです。",
+ "The signature no longer matches the message.": "署名がメッセージと一致しなくなりました。",
+ "The message was signed for a different agent.": "別のエージェント宛てに署名されたメッセージです。",
+ "This agent has already had this message.": "このエージェントはこのメッセージをすでに受け取っています。",
+ "See the full message": "メッセージの全文を見る",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "本物の ML-DSA-44 署名を、見本の鍵を使ってこのタブで作成し、確認しています。何も送信されません。"
 }
