@@ -28,9 +28,9 @@
       "parameters": {
         "toolName": "issue_refund",
         "toolArguments": "={{ JSON.stringify($json.toolInput) }}",
-        "toolResult": "={{ JSON.stringify($json.result) }}"
+        "additionalOptions": { "toolResult": "={{ JSON.stringify($json.result) }}" }
       },
-      "id": "a4", "name": "Vernot", "type": "n8n-nodes-vernot.vernot", "typeVersion": 1, "position": [660, 0]
+      "id": "a4", "name": "Vernot", "type": "n8n-nodes-vernot.vernot", "typeVersion": 2, "position": [660, 0]
     }
   ],
   "connections": {

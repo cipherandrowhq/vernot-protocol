@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { IExecuteFunctions, INodeExecutionData } from "n8n-workflow";
+import { NodeHelpers, type IExecuteFunctions, type INode, type INodeExecutionData, type INodeParameters } from "n8n-workflow";
 import type { VernotApi as VernotCredential } from "../credentials/VernotApi.credentials";
 import type { Vernot as VernotNode } from "../nodes/Vernot/Vernot.node";
 import { createIdentity, keyRecordFromJson, verifyTrail } from "../../vernot-sdk/src/index";
@@ -19,13 +19,19 @@ const keyText = (byte: string, extra: object = {}) => JSON.stringify({ vernot_id
 const agentKey = keyText("5a");
 
 type Params = Record<string, unknown>;
-function ctx(items: Params[], cred: Record<string, unknown> | null, extra: { continueOnFail?: boolean; warnings?: string[] } = {}): IExecuteFunctions {
+function ctx(items: Params[], cred: Record<string, unknown> | null, extra: { continueOnFail?: boolean; warnings?: string[]; typeVersion?: number } = {}): IExecuteFunctions {
   const data: INodeExecutionData[] = items.map(() => ({ json: { order: "A-1042" } }));
+  const typeVersion = extra.typeVersion ?? 2;
+  // Version 2 keeps the optional fields in a collection, version 1 beside the others.
+  const saved = items.map(({ toolName, toolArguments, ...options }) => (typeVersion >= 2 ? { toolName, toolArguments, additionalOptions: options } : { toolName, toolArguments, ...options }) as Params);
+  // As n8n does on load: a saved value with no field in this version of the node is dropped.
+  const { description } = new Vernot(), node = { name: "Vernot", type: "vernot", typeVersion, position: [0, 0] as [number, number], parameters: {} };
+  const known = saved.map((p) => NodeHelpers.getNodeParameters(description.properties, p as INodeParameters, true, false, node as INode, description)! as Params);
   return {
     getInputData: () => data,
-    getNodeParameter: (name: string, i: number, fallback?: unknown) => (items[i][name] !== undefined ? items[i][name] : fallback),
+    getNodeParameter: (name: string, i: number, fallback?: unknown) => (known[i][name] !== undefined ? known[i][name] : fallback),
     getCredentials: async () => { if (!cred) throw new Error("no credentials"); return cred; },
-    getNode: () => ({ name: "Vernot", type: "vernot", typeVersion: 1, position: [0, 0], parameters: {} }),
+    getNode: () => node,
     getWorkflow: () => ({ id: "wf1" }),
     getExecutionId: () => "exec1",
     continueOnFail: () => Boolean(extra.continueOnFail),
@@ -62,6 +68,24 @@ test("signs a call and its result, keeps the item's data, and the trail verifies
   assert.deepEqual(v.stamps, ["none", "none"]);
   const { publicKey, records } = JSON.parse(JSON.stringify(v));
   assert.equal((await verifyTrail(records, [keyRecordFromJson(publicKey)])).ok, true);
+});
+
+test("a workflow saved before the options moved still signs its result, its error and its stop setting", async () => {
+  const old = { typeVersion: 1 };
+  const [out] = await run(ctx([{ ...refund, isError: true }], { agentKey }, old));
+  const v = out[0].json.vernot as unknown as { answered: boolean; records: { kind: string; envelope: { wire: string } }[] };
+  assert.equal(v.answered, true);
+  const [now] = await run(ctx([{ ...refund, isError: true }], { agentKey }));
+  assert.deepEqual(v.records.map((r) => r.kind), (now[0].json.vernot as unknown as typeof v).records.map((r) => r.kind));
+  await assert.rejects(run(ctx([{ ...refund, requireStamp: true }], { agentKey }, old)), /needs a VERNOT Cloud API key/);
+});
+
+test("each version of the node shows the options once, and a new node is version 2", () => {
+  const { description } = new Vernot();
+  assert.deepEqual([description.version, description.defaultVersion], [[1, 2], 2]);
+  const shown = (typeVersion: number) => Object.keys(NodeHelpers.getNodeParameters(description.properties, { toolResult: "x" }, true, false, { typeVersion } as INode, description)!);
+  assert.deepEqual(shown(1), ["operation", "toolName", "toolArguments", "toolResult", "isError", "requireStamp"]);
+  assert.deepEqual(shown(2), ["operation", "toolName", "toolArguments", "additionalOptions"]);
 });
 
 test("a call with no result is signed and reported as unanswered", async () => {

@@ -1,11 +1,41 @@
 // SPDX-License-Identifier: MIT
 import type {
-  IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription,
+  IDataObject, IExecuteFunctions, INodeExecutionData, INodeProperties, INodeType, INodeTypeDescription,
 } from "n8n-workflow";
 import { NodeConnectionTypes, NodeOperationError } from "n8n-workflow";
 import { cloudStamper, identityFromText, readJson, signStep } from "../../../shared/signStep";
 
 interface VernotCredential { agentKey?: string; apiKey?: string; apiUrl?: string }
+
+/** Where version 1 kept its optional fields. n8n drops a saved value that has no field, so workflows made then need these. */
+const version1Fields: INodeProperties[] = [
+  {
+    displayName: "Result (JSON)",
+    name: "toolResult",
+    type: "string",
+    default: "",
+    description: "What the tool returned. Leave empty to sign the call only.",
+    displayOptions: { show: { "@version": [1] } },
+  },
+  {
+    displayName: "Result Is an Error",
+    name: "isError",
+    type: "boolean",
+    default: false,
+    description: "Whether the tool failed and the result is its error",
+    displayOptions: { show: { "@version": [1] }, hide: { toolResult: [""] } },
+  },
+  {
+    displayName: "Stop If Stamping Fails",
+    name: "requireStamp",
+    type: "boolean",
+    default: false,
+    description: "Whether to fail the item when VERNOT Cloud cannot stamp the call, so nothing after this node runs unstamped. Needs an API key.",
+    displayOptions: { show: { "@version": [1] } },
+  },
+];
+
+interface Options { toolResult?: unknown; isError?: boolean; requireStamp?: boolean }
 
 export class Vernot implements INodeType {
   description: INodeTypeDescription = {
@@ -13,7 +43,8 @@ export class Vernot implements INodeType {
     name: "vernot",
     icon: { light: "file:vernot.svg", dark: "file:vernot.dark.svg" },
     group: ["transform"],
-    version: 1,
+    version: [1, 2],
+    defaultVersion: 2,
     subtitle: '={{$parameter["toolName"]}}',
     description: "Sign an AI agent's tool call and its result as tamper-evident records",
     defaults: { name: "VERNOT" },
@@ -51,27 +82,37 @@ export class Vernot implements INodeType {
         description: "What the agent passed to the tool. n8n refuses expressions that read a field called arguments, so give the field another name.",
       },
       {
-        displayName: "Result (JSON)",
-        name: "toolResult",
-        type: "string",
-        default: "",
-        description: "What the tool returned. Leave empty to sign the call only.",
+        displayName: "Additional Options",
+        name: "additionalOptions",
+        type: "collection",
+        placeholder: "Add option",
+        default: {},
+        displayOptions: { show: { "@version": [{ _cnd: { gte: 2 } }] } },
+        options: [
+          {
+            displayName: "Result (JSON)",
+            name: "toolResult",
+            type: "string",
+            default: "",
+            description: "What the tool returned. Leave it out to sign the call only.",
+          },
+          {
+            displayName: "Result Is an Error",
+            name: "isError",
+            type: "boolean",
+            default: false,
+            description: "Whether the tool failed and the result is its error",
+          },
+          {
+            displayName: "Stop If Stamping Fails",
+            name: "requireStamp",
+            type: "boolean",
+            default: false,
+            description: "Whether to fail the item when VERNOT Cloud cannot stamp the call, so nothing after this node runs unstamped. Needs an API key.",
+          },
+        ],
       },
-      {
-        displayName: "Result Is an Error",
-        name: "isError",
-        type: "boolean",
-        default: false,
-        description: "Whether the tool failed and the result is its error",
-        displayOptions: { hide: { toolResult: [""] } },
-      },
-      {
-        displayName: "Stop If Stamping Fails",
-        name: "requireStamp",
-        type: "boolean",
-        default: false,
-        description: "Whether to fail the item when VERNOT Cloud cannot stamp the call, so nothing after this node runs unstamped. Needs an API key.",
-      },
+      ...version1Fields,
     ],
   };
 
@@ -90,14 +131,21 @@ export class Vernot implements INodeType {
 
     for (let i = 0; i < items.length; i++) {
       try {
-        const requireStamp = Boolean(this.getNodeParameter("requireStamp", i, false));
+        const options: Options = this.getNode().typeVersion >= 2
+          ? this.getNodeParameter("additionalOptions", i, {}) as Options
+          : {
+            toolResult: this.getNodeParameter("toolResult", i, ""),
+            isError: this.getNodeParameter("isError", i, false) as boolean,
+            requireStamp: this.getNodeParameter("requireStamp", i, false) as boolean,
+          };
+        const requireStamp = Boolean(options.requireStamp);
         if (requireStamp && notRegistered) throw new NodeOperationError(this.getNode(), notRegistered, { itemIndex: i });
         // One trail per item: each tool call is its own signed, checkable record chain.
         const signed = await signStep(identity, stamper, {
           toolName: this.getNodeParameter("toolName", i) as string,
           args: readJson(this.getNodeParameter("toolArguments", i, ""), "Arguments", {}),
-          result: readJson(this.getNodeParameter("toolResult", i, ""), "Result", undefined),
-          isError: Boolean(this.getNodeParameter("isError", i, false)),
+          result: readJson(options.toolResult, "Result", undefined),
+          isError: Boolean(options.isError),
           requireStamp,
         });
         out.push({ json: { ...items[i].json, vernot: signed as unknown as IDataObject }, pairedItem: { item: i } });

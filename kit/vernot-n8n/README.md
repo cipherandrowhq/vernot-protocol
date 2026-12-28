@@ -26,10 +26,13 @@ In n8n, open **Settings**, **Community nodes**, choose **Install** and enter `n8
 
 ## Use it
 
-- **After a tool:** give the node the tool's name, arguments and result. It records what happened.
-  `examples/refund-agent-workflow.json` has a working layout to import.
-- **Before a tool:** leave **Result** empty and turn on **Stop If Stamping Fails** (needs a VERNOT Cloud key). If the call
-  cannot be stamped, the workflow stops before the tool. `examples/stamp-before-the-tool-workflow.json` has that layout.
+- **After a tool:** give the node the tool's name and arguments, and add its **Result** under **Additional Options**. It
+  records what happened. `examples/refund-agent-workflow.json` has a working layout to import.
+- **Before a tool:** leave out **Result** and turn on **Stop If Stamping Fails** under **Additional Options** (needs a
+  VERNOT Cloud key). If the call cannot be stamped, the workflow stops before the tool.
+  `examples/stamp-before-the-tool-workflow.json` has that layout.
+
+Workflows made with 0.1.3 or older keep working after an update, with their fields where they were.
 
 n8n refuses any expression that reads a field called `arguments`, so name the field something else (`toolInput` in the
 examples).
@@ -52,8 +55,9 @@ and a signature per record, never your arguments or results. The node reads no e
 ## Tested
 
 Installed in n8n 1.123.112 and 2.50.19: both example workflows run as described, and in 2.50.19 the node, its credential
-and the connection test work in the editor. 17 offline tests cover signing, bad keys, expressions and a stamping service
-that is down. n8n's own package checker passes. Not tested: n8n Cloud, and stamping with the live VERNOT Cloud from n8n.
+and the connection test work in the editor. In 2.50.20, workflows saved with 0.1.3 run the same after the update. 19
+offline tests cover signing, bad keys, expressions and a stamping service that is down. n8n's own package checker
+passes. Not tested: n8n Cloud, and stamping with the live VERNOT Cloud from n8n.
 
 ## License
 

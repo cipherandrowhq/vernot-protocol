@@ -63,12 +63,14 @@
       "parameters": {
         "toolName": "issue_refund",
         "toolArguments": "={{ JSON.stringify($json.toolInput) }}",
-        "requireStamp": true
+        "additionalOptions": {
+          "requireStamp": true
+        }
       },
       "id": "a4",
       "name": "Vernot",
       "type": "n8n-nodes-vernot.vernot",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         440,
         0
