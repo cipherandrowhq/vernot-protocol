@@ -1,7 +1,7 @@
 {
   "name": "vernot",
   "displayName": "VERNOT Cloud",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "How companies trust each other's AI agents: delegation, limits, approvals and signed receipts. Check signed messages, read your receipts, fleets and usage, and add VERNOT signing to your agent code.",
   "author": {
     "name": "Cipher & Row",
