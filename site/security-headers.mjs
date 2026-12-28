@@ -2,7 +2,9 @@
 // the usual hardening headers. Inline scripts are allowed by hash, so script-src never needs 'unsafe-inline'.
 import { createHash } from "node:crypto";
 
-const INLINE = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g;
+// Blocks of JSON data never run, so they need no hash.
+const INLINE = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/g;
+const MAX_LINE = 2000; // Cloudflare Pages drops a longer _headers line without saying so
 
 /** sha256 CSP sources for every inline executable script in the given HTML strings. */
 export function inlineScriptHashes(htmls) {
@@ -45,14 +47,16 @@ function buildCsp({ html, connect, turnstile, paddle }) {
 }
 
 /**
- * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[], paddleTurnstile?: boolean }} o
+ * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[], paddleHtml?: string[], paddleTurnstile?: boolean }} o
  *   turnstile: allow the Cloudflare challenge script and frame (sign up forms);
  *   paddleTurnstile: allow them on the paddlePaths only (the dashboard's email sign in, src/vernot/portal/turnstile.ts);
  *   html: every built page; connect: extra origins the pages call with fetch (API, Rekor);
  *   paddlePaths: path patterns (e.g. "/account/*") that also get Paddle's origins. Everything else keeps the
- *   strict CSP. Cloudflare merges every matching rule's headers, so those paths first detach the inherited CSP.
+ *   strict CSP. paddleHtml: the pages under those paths, so their CSP carries only their own scripts' hashes (Pages
+ *   drops a header line over 2,000 characters without a word). Cloudflare merges every matching rule's headers, so
+ *   those paths first detach the inherited CSP.
  */
-export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [], paddleTurnstile = false }) {
+export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [], paddleHtml = html, paddleTurnstile = false }) {
   const csp = buildCsp({ html, connect, turnstile, paddle: false });
   const lines = [
     "/*",
@@ -66,7 +70,9 @@ export function securityHeaders({ html, connect = [], noindex = false, turnstile
   ];
   if (noindex) lines.push("  X-Robots-Tag: noindex, nofollow");
   let out = lines.join("\n") + "\n";
-  const paddleCsp = buildCsp({ html, connect, turnstile: turnstile || paddleTurnstile, paddle: true });
+  const paddleCsp = buildCsp({ html: paddleHtml, connect, turnstile: turnstile || paddleTurnstile, paddle: true });
   for (const path of paddlePaths) out += `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${paddleCsp}\n`;
+  const long = out.split("\n").find(l => l.length > MAX_LINE);
+  if (long) throw new Error(`_headers line of ${long.length} characters, Cloudflare allows ${MAX_LINE}: ${long.slice(0, 60)}`);
   return out;
 }

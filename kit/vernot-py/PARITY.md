@@ -36,7 +36,9 @@ Legend: ✅ same on the wire and tested · ⚠️ partly · ❌ gap (has a faili
 | Framework trails: Google ADK, CrewAI, LlamaIndex, Haystack, smolagents, DSPy, Langflow, Letta, Instructor, Upsonic, AutoGen, Claude Agent SDK, PydanticAI, LiteLLM, any tool function | — | — | ✅ | Python only (these frameworks are Python first). Real framework run with a scripted model in each test |
 | Spending limit (`spendLimit` / `SpendLimit`), alone or on a trail | — | ✅ | ✅ | Same codes, sentences and saved total: `src/vernot/__tests__/spendLimit.spec.ts`, `tests/test_spend_limit.py` |
 | Tools that never run without word from Cloud (`blockIfUnsure` / `block_if_unsure`) on a trail and in `connect()` | — | ✅ | ✅ | Same code and sentence: `src/vernot/__tests__/trailStop.spec.ts`, `connect.spec.ts`, `tests/test_trail_stop.py`, `test_connection.py` |
+| Which two receipts belong to a call in `connect()` | — | ✅ | ✅ | Same field (`receipts`): `src/vernot/__tests__/connect.spec.ts`, `tests/test_connection.py` |
 | Stop from the dashboard (`stopCheck` / `stop_check`) on a trail | — | ✅ | ✅ | Same code and sentence: `src/vernot/__tests__/trailStop.spec.ts`, `tests/test_trail_stop.py` |
+| Coding agent trails (`vernot hooks`): Claude Code, Codex, GitHub Copilot CLI, Cursor, OpenCode, OpenClaw | — | — | ✅ | Python only. `tests/test_hooks.py`, `tests/test_hooks_agents.py` |
 | Framework trails: Vercel AI SDK | — | ✅ | — | TypeScript only (`vernotTools`, and `vernotModel` for model answers, unreleased), `src/vernot/__tests__/vercelAi.spec.ts`, `vercelAiModel.spec.ts` |
 | A2A Agent Card signing | 12.5 | ✅ | ✅ | `scripts/card-interop.ts` |
 | x402 `request-receipt` extension (`vernot.x402`) | x402 ext | ✅ | ✅ | `tests/test_x402_wag.py`: TypeScript client to Python server and back; request bound to method, URL, body and payment; response bound to bytes and settlement |

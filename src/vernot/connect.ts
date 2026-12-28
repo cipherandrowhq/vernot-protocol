@@ -19,9 +19,9 @@
  * for a person, or when an owner turned on readable summaries.
  */
 import { createIdentity, vernot as makeVernot, type VernotIdentity } from "./sdk";
-import { Stamper, memoryStampStore } from "./stampQueue";
+import { Stamper, memoryStampStore, wireBytes } from "./stampQueue";
 import { Trail, type TrailRecord } from "./trail";
-import { cleanSummary } from "./receipts/summaryLine";
+import { cleanSummary, stampDigest } from "./receipts/summaryLine";
 import { b64url, carried, envOf, Extra, fingerprint, keyInFile, lateContext, nameOk, open, parseSecret, perOf, placeOf, plain, readAmount, readPer, seal, sealKeys, seesMore, split, wordsOf, type Env, type Place } from "./askWire";
 
 export type NotDoneCode = "waiting" | "over_day" | "too_big" | /** More than one call may be. */ "over_most" | /** The owner blocked this customer. */ "blocked" | "over_times" | "never" | "no_amount" | "stopped" | "said_no" | "expired" | "too_many" | "unreachable" | "not_set_up"
@@ -352,11 +352,11 @@ export class Connection {
       if (got) this.held.delete(a.id);
       if (got?.answer.do === "go") return this.run(a.id, j, j.ctx, got.by);
       if (got?.answer.do === "done") return this.refuse(j, wrong(doneAs(got.answer), a.id, got.answer));
-      if (got) return this.refuse(j, wrong(got.answer.why ?? "said_no", a.id));
+      if (got) return this.refuse(j, wrong(got.answer.why ?? "said_no", a.id), a.id);
       this.watch(a.until ?? Date.now());
       return this.refuse(j, wrong("waiting", a.id, { again: a.again, mine: j.mine }));
     }
-    return this.refuse(j, wrong(a.why ?? "unreachable", j.id, { again: a.again }), true);
+    return this.refuse(j, wrong(a.why ?? "unreachable", j.id, { again: a.again }), j.id);
   }
 
   private async ask(j: Job): Promise<Reply> {
@@ -385,8 +385,9 @@ export class Connection {
     const end = (ok: boolean, out: unknown) => {
       const line = this.lines ? this.lineOf(j) : null;
       const jobs: Promise<unknown>[] = [];
-      if (trail) jobs.push(this.record((x) => x.result(key, out ?? null, !ok)).then(() => this.stamps()));
-      if (id) jobs.push(this.post({ op: "done", id, ok, ...(line ? { line } : {}) }).catch(() => undefined));
+      const res = trail ? this.record((x) => x.result(key, out ?? null, !ok)) : null;
+      if (res) jobs.push(res.then(() => this.stamps()));
+      if (id) jobs.push(this.digests(trail, res).catch(() => ({})).then((d) => this.post({ op: "done", id, ok, ...(line ? { line } : {}), ...d })).catch(() => undefined));
       return this.later(Promise.all(jobs));
     };
     const failed = (e: unknown) => end(false, e instanceof Error ? e.message : String(e)), good = (out: unknown) => end(true, plain([out])?.[0] ?? null);
@@ -402,13 +403,23 @@ export class Connection {
   }
 
   /** Signs the refusal too, so the record shows what the agent tried. */
-  private async refuse(j: Job, e: NotDoneError, tell = false): Promise<never> {
+  /** `tell`: the call at Cloud that these receipts belong to. */
+  private async refuse(j: Job, e: NotDoneError, tell?: string): Promise<never> {
     this.note(j.name, e.code);
     const key = {}, line = tell && this.lines ? this.lineOf(j) : null;
-    const jobs: Promise<unknown>[] = [this.record(async (x) => { await x.call(key, j.name, asRecord(j)); await x.result(key, e.message, true); }).then(() => this.stamps())];
-    if (line) jobs.push(this.post({ op: "done", id: j.id, ok: false, line }).catch(() => undefined));
+    const both = this.record(async (x) => [await x.call(key, j.name, asRecord(j)), await x.result(key, e.message, true)]), jobs: Promise<unknown>[] = [both.then(() => this.stamps())];
+    if (tell) jobs.push(this.digests(both.then((r) => r?.[0]), both.then((r) => r?.[1])).then((d) => (line || d.receipts ? this.post({ op: "done", id: tell, ok: false, ...(line ? { line } : {}), ...d }) : undefined)).catch(() => undefined));
     await this.later(Promise.all(jobs));
     throw e;
+  }
+
+  /** What the receipts of a call will attest, so the dashboard can find them. Cloud hears how it went without them when signing takes long. */
+  private async digests(asked: TrailRecord | null | Promise<TrailRecord | null | undefined>, done: Promise<TrailRecord | null | undefined> | null): Promise<{ receipts?: string[] }> {
+    // The first record of a program makes the trail, so it is read after.
+    const got = done && await within(Promise.all([asked, done]), 2_000), t = this.trail_;
+    if (!t || !got?.[0] || !got[1]) return {};
+    const { identity } = await this.setUp();
+    return { receipts: await Promise.all(got.map((r) => stampDigest(wireBytes(r!.envelope), t.stamper.blindDefault, identity.publicKey))) };
   }
 
   private async waitFor(id: string, j: Job, ms: number): Promise<Reply | null> {

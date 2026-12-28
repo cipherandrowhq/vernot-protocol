@@ -1,0 +1,34 @@
+/* Examples by industry: the picker, the live check and the list of use cases. */
+.ind-pick{margin:28px 0 8px;scroll-margin-top:calc(var(--pp-head,72px) + 16px);font-family:"Geist",system-ui,sans-serif}
+.ind-pick .ind-jump{margin:0 0 14px}.ind-pick .ind-jump a{font:500 14px/1.2 "Geist",system-ui,sans-serif;padding:10px 14px;color:var(--ink);transition:background-color .2s,color .2s,border-color .2s}
+.ind-pick .ind-jump a[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ind-stage{--bad:light-dark(#b42318,#ff8a7a);--tone:var(--rule);border:1px solid var(--rule);border-radius:14px;background:var(--panel);padding:20px;margin:0}
+.ind-stage p{margin:0;max-width:none}.ind-stage[data-state=ok]{--tone:var(--ok)}.ind-stage[data-state=bad]{--tone:var(--bad)}
+.is-run{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:stretch}
+.is-card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;min-height:252px}
+.is-k{font:500 13px/1.3 "Geist",system-ui,sans-serif;color:var(--soft)}
+.is-who{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font:13px/1.4 "Geist Mono",ui-monospace,monospace;padding-bottom:10px;border-bottom:1px solid var(--rule)}.is-who span{color:var(--soft)}
+.is-text{font:16px/1.55 "Geist",system-ui,sans-serif;transition:opacity .2s}.is-text mark{background:color-mix(in srgb,var(--ink) 8%,transparent);color:inherit;font-weight:600;border-radius:4px;padding:1px 4px;margin:0 -1px;white-space:nowrap}
+.is-text mark.bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.is-sig{margin-top:auto!important;padding-top:12px;border-top:1px solid var(--rule);font:13px/1.4 "Geist",system-ui,sans-serif;color:var(--soft);display:flex;align-items:center;gap:8px}.is-sig i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}.is-sig code{font-size:12px;background:none;border:0;padding:0;overflow:hidden;text-overflow:ellipsis}
+.is-out{margin-top:auto!important;padding-top:12px;border-top:1px solid var(--tone);display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;font:14px/1.45 "Geist",system-ui,sans-serif;color:var(--soft);min-height:66px;align-content:start;transition:border-color .25s,opacity .2s}
+.is-out b{font-size:17px;color:var(--tone);transition:color .25s}.is-out code{justify-self:end;font-size:12.5px;background:none;border:0;padding:0;color:var(--tone)}.is-out span{grid-row:2;grid-column:1/-1}
+[data-state=wait] :is(.is-out,.is-got .is-text){opacity:.28}[data-state=off] .is-out{visibility:hidden}
+.is-wire{position:relative;align-self:center;height:2px;background:var(--tone);transition:background-color .25s}.is-wire i{position:absolute;top:-5px;inset-inline-start:0;width:12px;height:12px;border-radius:3px;background:var(--ink);opacity:0}
+.go .is-wire i{animation:is-go .52s cubic-bezier(.45,.05,.3,1)}@keyframes is-go{0%{inset-inline-start:0;opacity:0}15%,80%{opacity:1}100%{inset-inline-start:calc(100% - 12px);opacity:0}}
+.is-acts{margin-top:18px}.is-acts>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.is-acts button{font:500 14px/1.2 "Geist",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:9px;min-height:42px;padding:8px 14px;cursor:pointer;transition:background-color .2s,border-color .2s,box-shadow .2s}
+.is-acts button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+:is(.is-acts button,.ind-pick .ind-jump a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.ind-pick .ind-jump a:not([aria-current]):hover,.is-acts button:hover{background-color:color-mix(in srgb,var(--ink) 5%,var(--bg));transition-duration:.06s}}
+.ind-stage .is-foot{margin-top:16px;font-size:13px;line-height:1.5;color:var(--soft)}
+
+.ind-one section.ind:not(.on){display:none}.ind-one section.ind{border-top:0;margin-top:0}.ind-one section.ind.on{animation:is-in .24s ease}@keyframes is-in{from{opacity:0;transform:translateY(6px)}}
+.ind-raw{margin:18px 0 0}.ind-raw>summary{cursor:pointer;font:500 15px/1.4 "Geist",system-ui,sans-serif;padding:8px 0}.ind-raw .ind-msg{margin-top:10px}
+.ind-uses{margin-top:56px;scroll-margin-top:calc(var(--pp-head,72px) + 16px)}
+.iu-row{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);gap:4px 24px;padding:18px 0;border-top:1px solid var(--rule)}.ind-uses>p+.iu-row{margin-top:24px}
+.iu-row h3{margin:0;font-size:17px;line-height:1.4}.iu-row ul{list-style:none;margin:0;padding:0;font-size:16px;line-height:1.55}.iu-row li{margin:0}.iu-row li+li{margin-top:10px}
+.iu-more ul{display:flex;flex-wrap:wrap;gap:6px 18px}.iu-more li+li{margin-top:0}
+@media(max-width:700px){.ind-stage{padding:14px}.is-run{grid-template-columns:minmax(0,1fr)}.is-card{min-height:0;padding:16px}.is-wire{width:2px;height:34px;justify-self:center}.is-wire i{inset-inline-start:-5px;top:0}.go .is-wire i{animation-name:is-down}.is-sig{margin-top:4px!important}.is-out{min-height:88px}.is-acts>div{display:grid;grid-template-columns:1fr 1fr}.ind-pick .ind-jump a{display:inline-flex;align-items:center}.iu-row{grid-template-columns:minmax(0,1fr)}}
+@keyframes is-down{0%{top:0;opacity:0}15%,80%{opacity:1}100%{top:calc(100% - 12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.go .is-wire i,.ind-one section.ind.on{animation:none}.ind-stage *,.ind-pick a{transition:none!important}}

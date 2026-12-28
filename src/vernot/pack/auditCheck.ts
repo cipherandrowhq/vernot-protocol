@@ -196,6 +196,8 @@ export const verifyAuditPack = async (files: PackFile[], o: AuditCheckOptions = 
 
 const INDEX_FILE = /^vernot-audit-export-(\d{4}-\d{2}-\d{2})-to-(\d{4}-\d{2}-\d{2})(?:-run-[0-9a-f]{12})?\.json$/;
 const PART_FILE = /^vernot-audit-pack-(\d{4}-\d{2}-\d{2})-to-(\d{4}-\d{2}-\d{2})(?:-run-[0-9a-f]{12})?-part-\d{3,}\.zip$/;
+/** An index or a part of a scheduled export, by its name. */
+export const isExportFile = (name: string) => INDEX_FILE.test(name) || PART_FILE.test(name);
 
 interface ExportIndex {
   format: string; company_id: string; range: { from: string; to: string }; receipts: number; undated: number;

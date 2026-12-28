@@ -106,7 +106,7 @@ Ask your agent:
 
 > Connect VERNOT Cloud, then show my agents.
 
-It gives you a link and a code. Sign in or sign up free, type the code and press Approve. There is no setting to edit
+It gives you a link and a code. Sign in or sign up free, check that the page shows the same code and press Approve. There is no setting to edit
 and no key to copy. The key is saved for your user on this computer, lasts 90 days, and is never shown in the chat. Then you can say:
 
 | You say | Tool | What it does |

@@ -68,5 +68,20 @@
  "Yes": "Ja",
  "Partly": "Deels",
  "No": "Nee",
- "A signed message can answer for itself:": "Een ondertekend bericht spreekt voor zichzelf:"
+ "A signed message can answer for itself:": "Een ondertekend bericht spreekt voor zichzelf:",
+ "What happens on the way": "Wat er onderweg gebeurt",
+ "Delivered as sent": "Afleveren zoals verstuurd",
+ "Change one value": "Eén waarde wijzigen",
+ "Send it to another agent": "Naar een andere agent sturen",
+ "Send it twice": "Twee keer sturen",
+ "What the agent signed": "Wat de agent ondertekende",
+ "What arrived": "Wat aankwam",
+ "Accepted": "Geaccepteerd",
+ "Refused": "Geweigerd",
+ "The signature matches, and the message was meant for this agent.": "De handtekening klopt en het bericht was voor deze agent bedoeld.",
+ "The signature no longer matches the message.": "De handtekening past niet meer bij het bericht.",
+ "The message was signed for a different agent.": "Het bericht is ondertekend voor een andere agent.",
+ "This agent has already had this message.": "Deze agent heeft dit bericht al gehad.",
+ "See the full message": "Het volledige bericht bekijken",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Echte ML-DSA-44-handtekeningen, in dit tabblad gemaakt en gecontroleerd met voorbeeldsleutels. Er wordt niets verstuurd."
 }

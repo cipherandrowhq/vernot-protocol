@@ -14,7 +14,7 @@ export default {
     protocol: "Протокол", learn: "Навчання", ecosystem: "Екосистема", contact: "Контакти",
     howToUse: "Як користуватися", howToUseVernot: "Як користуватися VERNOT", howItWorks: "Як це працює", testVectors: "Тестові вектори", formats: "Порівняння форматів",
     sdks: "SDK і MCP", highVolume: "Великі обсяги", robots: "Роботи", security: "Безпека",
-    industries: "Приклади за галузями", useCases: "Сценарії використання", webhooks: "Підписані вебхуки", faq: "Поширені запитання",
+    compliance: "Посібники з відповідності", industries: "Приклади за галузями", useCases: "Сценарії використання", webhooks: "Підписані вебхуки", faq: "Поширені запитання",
     community: "Спільнота", playground: "Playground", press: "Преса", cloud: "VERNOT Cloud (хостинг від Cipher & Row)",
     email: "Напишіть нам", legal: "Конфіденційність і умови", vuln: "Повідомити про вразливість", status: "Стан системи",
     by: "Автор:", draft: "(чернетка)", shortAnswer: "Коротка відповідь", questions: "Запитання",

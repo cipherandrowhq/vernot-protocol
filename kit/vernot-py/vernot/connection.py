@@ -46,8 +46,9 @@ from typing import Any, Callable, Mapping, Optional, TypeVar, Union
 from .ask_wire import Place, SealKeys, Secret, fingerprint, key_in_file, name_ok, open_box, parse_secret, per_of, place_of, plain, read_amount, read_per, seal, seal_keys, unplain, words_of
 from .sdk import Identity, Vernot, create_identity
 from .stamp import Stamper, _default_post
-from .summary import clean_summary
+from .summary import clean_summary, stamp_digest
 from .trail import Trail
+from .verify import from_envelope
 
 API = "https://api.vernot.dev"
 NOT_UNTIL = " Until then, tools that act do not run."
@@ -707,10 +708,10 @@ class Connection:
                     self._held.pop(wid, None)
                 if b["do"] == "go":
                     return {"id": wid, "by": got.get("by"), "token": token}
-                self._refuse(j, NotDoneError(_done_as(b) if b["do"] == "done" else b.get("why") or "said_no", wid, at=b.get("at")))
+                self._refuse(j, NotDoneError(_done_as(b) if b["do"] == "done" else b.get("why") or "said_no", wid, at=b.get("at")), tell=None if b["do"] == "done" else wid)
             self._watch(a["until"] / 1000)
             self._refuse(j, NotDoneError("waiting", wid, again=a.get("again"), mine=j.mine))
-        self._refuse(j, NotDoneError(a.get("why") or "unreachable", j.id, again=a.get("again")), tell=True)
+        self._refuse(j, NotDoneError(a.get("why") or "unreachable", j.id, again=a.get("again")), tell=j.id)
         raise AssertionError  # _refuse always raises
 
     def _ask(self, j: _Job) -> dict[str, Any]:
@@ -754,32 +755,43 @@ class Connection:
         return self._post({**body, "words": words_of(j.args, self._title(j.name, j.t, j.args), who), **({"box": box} if box and fits else {}), **({"wake": wake} if wake else {})})
 
     def _begin(self, j: _Job, may: dict[str, Any]) -> Optional[object]:
-        key = object()
+        key = _Begun()
         meta = {"approved_by": may["by"], "approval": may["id"]} if may.get("by") else None
-        return key if self._record(lambda x: x.call(key, j.name, _record_args(j), meta)) is not None else None
+        key.rec = self._record(lambda x: x.call(key, j.name, _record_args(j), meta))
+        return key if key.rec is not None else None
+
+    def _digests(self, asked: Any, done: Any) -> dict[str, list[str]]:
+        """What the receipts of a call will attest, so the dashboard can find them."""
+        if not isinstance(asked, dict) or not isinstance(done, dict) or self._stamper is None:
+            return {}
+        try:
+            pk = self._set_up().identity.public_key
+            return {"receipts": [stamp_digest(from_envelope(r["envelope"]), self._stamper.blind, pk) for r in (asked, done)]}
+        except Exception:
+            return {}
 
     def _end(self, j: _Job, may: dict[str, Any], key: Optional[object], ok: bool, out: Any, quick: bool = False) -> None:
         line, cid = self._line(j) if self._lines else None, may.get("id")
 
         def finish() -> None:
-            if key is not None:
-                self._record(lambda x: x.result(key, out, not ok))
+            end = self._record(lambda x: x.result(key, out, not ok)) if key is not None else None
             if cid:
-                self._try_post({"op": "done", "id": cid, "ok": ok, **({"line": line} if line else {})})
+                self._try_post({"op": "done", "id": cid, "ok": ok, **({"line": line} if line else {}), **self._digests(getattr(key, "rec", None), end)})
             if self.place.sleeps and self._trail:
                 self._trail.flush(_SLEEPY_WAIT_S)
         self._later(finish, most=0 if quick else _SLEEPY_WAIT_S)
 
-    def _refuse(self, j: _Job, e: NotDoneError, tell: bool = False) -> None:
-        """Signs the refusal too, so the record shows what the agent tried. Raises it."""
+    def _refuse(self, j: _Job, e: NotDoneError, tell: Optional[str] = None) -> None:
+        """Signs the refusal too, so the record shows what the agent tried. Raises it. `tell`: the call at Cloud that these receipts belong to."""
         self._note(j.name, e.code)
         line = self._line(j) if tell and self._lines else None
 
         def finish() -> None:
             key = object()
-            self._record(lambda x: (x.call(key, j.name, _record_args(j)), x.result(key, str(e), True)))
-            if line:
-                self._try_post({"op": "done", "id": j.id, "ok": False, "line": line})
+            both = self._record(lambda x: (x.call(key, j.name, _record_args(j)), x.result(key, str(e), True)))
+            found = self._digests(*both) if tell and both else {}
+            if line or found:
+                self._try_post({"op": "done", "id": tell, "ok": False, **({"line": line} if line else {}), **found})
             if self.place.sleeps and self._trail:
                 self._trail.flush(_SLEEPY_WAIT_S)
         self._later(finish)
@@ -1169,6 +1181,11 @@ class Connection:
 
     def _report(self, e: BaseException) -> None:
         self._warn(f"{e}{NOT_UNTIL if e.setup else ''}" if isinstance(e, _Unreachable) else f"something went wrong ({e}).")
+
+
+class _Begun:
+    """One call in the record: its key there, and what was signed when it began."""
+    rec: Any = None
 
 
 def _record_args(j: _Job) -> dict[str, Any]:

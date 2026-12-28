@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vernot"
-version = "0.7.7"
+version = "0.7.8"
 description = "How companies trust each other's AI agents: signed delegation limits, tool calls and messages, with a tamper-evident audit trail (post-quantum ML-DSA-44)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -68,7 +68,7 @@ dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5", "mcp>=2.3", "a2a-sdk[ht
 packages = ["vernot", "vernot.commerce"]
 
 [tool.setuptools.package-data]
-vernot = ["codebook.json", "py.typed"]
+vernot = ["codebook.json", "py.typed", "hook_plugins/*.js", "hook_plugins/openclaw/*"]
 
 [tool.ruff.lint]
 # Syntax errors and pyflakes findings (unused names, undefined names) fail CI.

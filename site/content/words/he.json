@@ -68,5 +68,20 @@
  "Yes": "כן",
  "Partly": "חלקית",
  "No": "לא",
- "A signed message can answer for itself:": "הודעה חתומה יכולה לענות בעצמה:"
+ "A signed message can answer for itself:": "הודעה חתומה יכולה לענות בעצמה:",
+ "What happens on the way": "מה קורה בדרך",
+ "Delivered as sent": "למסור כפי שנשלחה",
+ "Change one value": "לשנות ערך אחד",
+ "Send it to another agent": "לשלוח לסוכן אחר",
+ "Send it twice": "לשלוח פעמיים",
+ "What the agent signed": "מה שהסוכן חתם עליו",
+ "What arrived": "מה שהגיע",
+ "Accepted": "התקבלה",
+ "Refused": "נדחתה",
+ "The signature matches, and the message was meant for this agent.": "החתימה תואמת, וההודעה נועדה לסוכן הזה.",
+ "The signature no longer matches the message.": "החתימה כבר אינה תואמת את ההודעה.",
+ "The message was signed for a different agent.": "ההודעה נחתמה עבור סוכן אחר.",
+ "This agent has already had this message.": "הסוכן הזה כבר קיבל את ההודעה הזאת.",
+ "See the full message": "להצגת ההודעה המלאה",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "חתימות ML-DSA-44 אמיתיות, שנוצרות ונבדקות בלשונית הזאת עם מפתחות לדוגמה. דבר אינו נשלח."
 }

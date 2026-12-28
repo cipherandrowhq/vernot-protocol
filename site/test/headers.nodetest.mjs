@@ -28,7 +28,7 @@ test("scripts: no unsafe-inline or unsafe-eval, and every inline script is allow
   const src = dir("script-src");
   assert.ok(!src.includes("'unsafe-inline'") && !src.includes("'unsafe-eval'"), src.join(" "));
   for (const [f, t] of html) {
-    for (const m of t.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)) {
+    for (const m of t.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/g)) {
       const h = `'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`;
       assert.ok(src.includes(h), `${f}: inline script not in script-src (${m[1].slice(0, 60)})`);
     }
@@ -57,10 +57,17 @@ test("Paddle checkout origins are allowed on /account/ only, and the strict CSP 
   const acct = (accountBlock.match(/^\s*Content-Security-Policy: (.+)$/m) || [])[1] || "";
   const adir = name => (acct.split(";").map(s => s.trim().split(/\s+/)).find(([n]) => n === name) || []).slice(1);
   assert.ok(adir("script-src").includes("https://cdn.paddle.com"), "script-src");
+  for (const [f, t] of html.filter(([f]) => f.startsWith("account"))) for (const m of t.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/g))
+    assert.ok(adir("script-src").includes(`'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`), `${f}: inline script not in the /account/ script-src`);
   assert.ok(adir("frame-src").includes("https://buy.paddle.com"), "frame-src");
   assert.ok(adir("connect-src").includes("https://checkout-service.paddle.com"), "connect-src");
   assert.ok(adir("script-src").includes("'self'") && !adir("script-src").includes("'unsafe-inline'"), "still strict");
   assert.deepEqual(adir("frame-ancestors"), ["'none'"]);
   // the global CSP never mentions Paddle
   assert.ok(!/paddle/i.test(csp), "global CSP must not allow Paddle");
+});
+
+// Cloudflare drops a _headers line over 2,000 characters, and refuses the deploy on a Worker.
+test("every line of _headers fits Cloudflare's limit", () => {
+  assert.deepEqual(headers.split("\n").filter(l => l.length > 2000).map(l => `${l.length}: ${l.slice(0, 60)}`), []);
 });

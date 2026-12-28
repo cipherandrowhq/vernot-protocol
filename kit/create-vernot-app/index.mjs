@@ -119,7 +119,7 @@ async function signIn() {
   }
   const { device_code, user_code, verification_uri_complete: url, interval = 5, expires_in = 600 } = start.body;
   const noBrowser = args.includes("--no-browser");
-  console.log(`\nSign in to VERNOT Cloud for hosted receipts (Ctrl+C or --offline to skip).\n  Your code: ${user_code}\n  ${noBrowser ? "Open" : "Opening"} ${url}${noBrowser ? " in any browser" : ""}\n  Type this code into the page, then press Approve.\n  Waiting for approval (the code expires in ${Math.round(expires_in / 60)} minutes)...`);
+  console.log(`\nSign in to VERNOT Cloud for hosted receipts (Ctrl+C or --offline to skip).\n  Your code: ${user_code}\n  ${noBrowser ? "Open" : "Opening"} ${url}${noBrowser ? " in any browser" : ""}\n  Check that the page shows this same code, then press Approve.\n  Waiting for approval (the code expires in ${Math.round(expires_in / 60)} minutes)...`);
   if (!noBrowser) openBrowser(url);
   let wait = interval * 1000;
   for (const end = Date.now() + expires_in * 1000; Date.now() < end;) {

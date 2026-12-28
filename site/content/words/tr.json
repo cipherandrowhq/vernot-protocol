@@ -68,5 +68,20 @@
  "Yes": "Evet",
  "Partly": "Kısmen",
  "No": "Hayır",
- "A signed message can answer for itself:": "İmzalı bir mesaj kendi adına cevap verir:"
+ "A signed message can answer for itself:": "İmzalı bir mesaj kendi adına cevap verir:",
+ "What happens on the way": "Yolda ne oluyor",
+ "Delivered as sent": "Gönderildiği gibi teslim edin",
+ "Change one value": "Bir değeri değiştirin",
+ "Send it to another agent": "Başka bir ajana gönderin",
+ "Send it twice": "İki kez gönderin",
+ "What the agent signed": "Ajanın imzaladığı",
+ "What arrived": "Ulaşan",
+ "Accepted": "Kabul edildi",
+ "Refused": "Reddedildi",
+ "The signature matches, and the message was meant for this agent.": "İmza eşleşiyor ve mesaj bu ajan içindi.",
+ "The signature no longer matches the message.": "İmza artık mesajla eşleşmiyor.",
+ "The message was signed for a different agent.": "Mesaj başka bir ajan için imzalanmış.",
+ "This agent has already had this message.": "Bu ajan bu mesajı zaten aldı.",
+ "See the full message": "Mesajın tamamını görün",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Bu sekmede örnek anahtarlarla oluşturulan ve kontrol edilen gerçek ML-DSA-44 imzaları. Hiçbir şey gönderilmez."
 }

@@ -61,7 +61,7 @@ so you can set rules, approve a call, and stop an agent.
     if (!plan.name) plan.name = (ask ? (await ask(`Name this gateway (${DEFAULT_NAME}): `)).trim() : "") || DEFAULT_NAME;
     checkPlan(plan);
     const w = await askApproval(plan, io);
-    say(`\n  ${browser ? "Opening" : "Open"} ${w.link}\n  Your code: ${w.code}\n\nSign in as an owner or admin, type your code and approve.`);
+    say(`\n  ${browser ? "Opening" : "Open"} ${w.link}\n  Your code: ${w.code}\n\nSign in as an owner or admin, and approve if the page shows this same code.`);
     if (browser) (io.open ?? openBrowser)(w.link);
     const a = (await awaitApproval(w, w.until, io))!;
     say(`\nApproved.${a.name.replace(/\W+/g, "") === plan.name.replace(/\W+/g, "") ? "" : ` Another gateway has that name, so this one is called ${a.name}.`}`);

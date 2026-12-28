@@ -14,7 +14,7 @@ export default {
     protocol: "โปรโตคอล", learn: "เรียนรู้", ecosystem: "ระบบนิเวศ", contact: "ติดต่อ",
     howToUse: "วิธีใช้งาน", howToUseVernot: "วิธีใช้ VERNOT", howItWorks: "หลักการทำงาน", testVectors: "เวกเตอร์ทดสอบ", formats: "เปรียบเทียบรูปแบบ",
     sdks: "SDK และ MCP", highVolume: "ปริมาณสูง", robots: "หุ่นยนต์", security: "ความปลอดภัย",
-    industries: "ตัวอย่างตามอุตสาหกรรม", useCases: "กรณีการใช้งาน", webhooks: "Webhook ที่ลงลายเซ็น", faq: "คำถามที่พบบ่อย",
+    compliance: "คู่มือการปฏิบัติตามข้อกำหนด", industries: "ตัวอย่างตามอุตสาหกรรม", useCases: "กรณีการใช้งาน", webhooks: "Webhook ที่ลงลายเซ็น", faq: "คำถามที่พบบ่อย",
     community: "ชุมชน", playground: "Playground", press: "ข่าวและสื่อ", cloud: "VERNOT Cloud (บริการโฮสต์ โดย Cipher & Row)",
     email: "ส่งอีเมลถึงเรา", legal: "ความเป็นส่วนตัวและข้อกำหนด", vuln: "รายงานช่องโหว่", status: "สถานะระบบ",
     by: "โดย", draft: "(ฉบับร่าง)", shortAnswer: "คำตอบสั้น", questions: "คำถาม",

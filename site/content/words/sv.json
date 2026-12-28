@@ -68,5 +68,20 @@
  "Yes": "Ja",
  "Partly": "Delvis",
  "No": "Nej",
- "A signed message can answer for itself:": "Ett signerat meddelande svarar för sig självt:"
+ "A signed message can answer for itself:": "Ett signerat meddelande svarar för sig självt:",
+ "What happens on the way": "Vad som händer på vägen",
+ "Delivered as sent": "Leverera som skickat",
+ "Change one value": "Ändra ett värde",
+ "Send it to another agent": "Skicka till en annan agent",
+ "Send it twice": "Skicka två gånger",
+ "What the agent signed": "Vad agenten signerade",
+ "What arrived": "Vad som kom fram",
+ "Accepted": "Godkänt",
+ "Refused": "Avvisat",
+ "The signature matches, and the message was meant for this agent.": "Signaturen stämmer och meddelandet var avsett för den här agenten.",
+ "The signature no longer matches the message.": "Signaturen stämmer inte längre med meddelandet.",
+ "The message was signed for a different agent.": "Meddelandet signerades för en annan agent.",
+ "This agent has already had this message.": "Den här agenten har redan fått det här meddelandet.",
+ "See the full message": "Se hela meddelandet",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Riktiga ML-DSA-44-signaturer, skapade och kontrollerade i den här fliken med exempelnycklar. Inget skickas."
 }

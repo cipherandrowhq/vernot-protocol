@@ -8,18 +8,18 @@ const dist = new URL("../dist/", import.meta.url);
 const read = p => readFileSync(new URL(p, dist), "utf8");
 const text = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-test("each secondary-industry post is built and listed under More industries on use-cases.html", () => {
-  const uc = read("use-cases.html");
-  const more = uc.slice(uc.indexOf("More industries</h2>"));
+test("each secondary-industry post is built and listed under More industries on industries.html", () => {
+  const uc = read("industries.html");
+  const more = uc.slice(uc.indexOf("More industries</h3>"));
   for (const p of MORE_INDUSTRY_POSTS) {
     read(`blog/${p.slug}.html`);
     assert.ok(more.includes(`${p.slug}.html`), p.slug);
   }
 });
 
-test("secondary-industry posts are not linked from the home page or industries.html", () => {
+test("secondary-industry posts are not linked from the home page, or on industries.html before More industries", () => {
   for (const page of ["index.html", "industries.html"]) {
-    const h = read(page);
+    const h = read(page).split("More industries</h3>")[0];
     for (const p of MORE_INDUSTRY_POSTS) assert.ok(!h.includes(`${p.slug}.html`), `${page} links ${p.slug}`);
   }
 });

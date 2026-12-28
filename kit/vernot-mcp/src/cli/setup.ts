@@ -130,6 +130,8 @@ function savedKeys(base: string, o: SetupIo): string[] {
   try { files = readdirSync(dir).filter((f) => /^api-key(-[\w-]+)?$/.test(f)).sort(); } catch { /* no folder yet */ }
   return [...new Set([first ?? "", ...files.map((f) => { try { return readFileSync(join(dir, f), "utf8").trim(); } catch { return ""; } })])].filter(Boolean);
 }
+/** Which API keys are here, as hashes, so the approval page can tell whether this computer needs a new one. More than the server takes: not said. */
+export const savedKeyHashes = (base: string, o: SetupIo) => { const k = savedKeys(base, o); return k.length <= 20 ? k.map(sha) : undefined; };
 /** A key already on this machine for this account and kind. */
 async function usableKey(base: string, owner: string, kind: "vn_live_" | "vn_test_", o: SetupIo, keys = savedKeys(base, o)): Promise<string | null> {
   for (const k of keys.filter((x) => x.startsWith(kind))) {

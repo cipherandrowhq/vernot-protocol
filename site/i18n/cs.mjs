@@ -14,7 +14,7 @@ export default {
     protocol: "Protokol", learn: "Učení", ecosystem: "Ekosystém", contact: "Kontakt",
     howToUse: "Použití", howToUseVernot: "Jak používat VERNOT", howItWorks: "Jak to funguje", testVectors: "Testovací vektory",
     formats: "Porovnání formátů", sdks: "SDK a MCP", highVolume: "Vysoký objem", robots: "Roboti", security: "Zabezpečení",
-    industries: "Příklady podle odvětví", useCases: "Případy užití", webhooks: "Podepsané webhooky", faq: "Časté otázky",
+    compliance: "Průvodci shodou", industries: "Příklady podle odvětví", useCases: "Případy užití", webhooks: "Podepsané webhooky", faq: "Časté otázky",
     community: "Komunita", playground: "Playground", press: "Pro média", cloud: "VERNOT Cloud (hostovaný, od Cipher & Row)",
     email: "Napište nám", legal: "Ochrana soukromí a podmínky", vuln: "Nahlásit zranitelnost", status: "Stav systému",
     by: "Autor:", draft: "(koncept)", shortAnswer: "Stručná odpověď", questions: "Otázky",

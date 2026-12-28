@@ -12,7 +12,7 @@ import { createInterface } from "node:readline/promises";
 import { vernotHome } from "./keys.js";
 import { NPX, detect } from "./wire.js";
 import { keyInProject } from "./add.js";
-import { CLOUD, ID, add, approvedHere, checkCode, dropApproved, fileFor, isRegistered, keyIdHere, loadKey, placeFor, post, putBack, saveApproved, serverUrl, setup, whyFrom, type Approved, type Change, type Reply, type SetupIo } from "./setup.js";
+import { CLOUD, ID, add, approvedHere, checkCode, dropApproved, fileFor, isRegistered, keyIdHere, loadKey, placeFor, post, putBack, saveApproved, savedKeyHashes, serverUrl, setup, whyFrom, type Approved, type Change, type Reply, type SetupIo } from "./setup.js";
 
 export interface InstallIo extends SetupIo {
   /** Asks one question; null when there is no terminal to ask in. */
@@ -87,7 +87,7 @@ export function approval(api: string | undefined, browser: boolean, o: InstallIo
   };
   const DECLINED = "Declined in the browser. No key was registered.", UNREADABLE = "Setup stopped: the server's answer could not be read.";
   /** For a coding agent to pass on, which reads this only when the command has ended. */
-  const askPerson = (w: Pick<Waiting, "url" | "user_code" | "setup_id" | "name" | "key_id" | "change" | "mode">) => say(`\nA person has to approve this once. Show them these lines as they are:\n\n  Open ${w.url}\n  Your code:  ${w.user_code}\n  Check code: ${checkCode(w.setup_id, { [w.name]: w.key_id })}\n  Sign in or sign up, type your code, and approve if the page shows this same check code.\n\nWhen they say it is approved, run the same command again and it finishes. This one does the same: ${again(w.mode && w.change === "renew" ? `${w.mode}/${w.name}` : w.name)}\nThe codes work for 10 minutes. After that, the same command gives new ones.`);
+  const askPerson = (w: Pick<Waiting, "url" | "user_code" | "setup_id" | "name" | "key_id" | "change" | "mode">) => say(`\nA person has to approve this once. Show them these lines as they are:\n\n  Open ${w.url}\n  Your code:  ${w.user_code}\n  Check code: ${checkCode(w.setup_id, { [w.name]: w.key_id })}\n  Sign in or sign up, and approve if the page shows these same codes.\n\nWhen they say it is approved, run the same command again and it finishes. This one does the same: ${again(w.mode && w.change === "renew" ? `${w.mode}/${w.name}` : w.name)}\nThe codes work for 10 minutes. After that, the same command gives new ones.`);
 
   /** The rest of a setup a person approved. A run that is cut off can be run again. */
   const finish = async (code: string, name: string): Promise<number> => {
@@ -100,7 +100,7 @@ export function approval(api: string | undefined, browser: boolean, o: InstallIo
 
   /** Asks for the approval of one key. A lost connection gets one more try: an approval nobody saw just runs out. */
   const begin = async (name: string, key_id: string, from?: () => Promise<unknown>): Promise<Reply | null> => {
-    const once = async () => post(portal("device"), { client: "VERNOT setup command", os: { darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform as string] ?? process.platform, agents: { [name]: key_id }, ...(from ? { from: await from() } : {}) }, o, HEADERS);
+    const once = async () => post(portal("device"), { client: "VERNOT setup command", os: { darwin: "macOS", win32: "Windows", linux: "Linux" }[process.platform as string] ?? process.platform, agents: { [name]: key_id }, saved_keys: savedKeyHashes(base, o), ...(from ? { from: await from() } : {}) }, o, HEADERS);
     return once().catch(once).catch(() => null);
   };
   /** Shows the person the link and the codes, waits as long as this run may, and finishes. */
@@ -115,7 +115,7 @@ export function approval(api: string | undefined, browser: boolean, o: InstallIo
       askPerson(w);
       return 0;
     }
-    say(`\n  ${browser ? "Opening" : "Open"} ${url}\n  Your code:  ${user_code}\n  Check code: ${checkCode(setup_id, { [name]: key_id })}\n\nSign in or sign up, type your code, and approve if the page shows this same check code.`);
+    say(`\n  ${browser ? "Opening" : "Open"} ${url}\n  Your code:  ${user_code}\n  Check code: ${checkCode(setup_id, { [name]: key_id })}\n\nSign in or sign up, and approve if the page shows these same codes.`);
     if (browser) (o.open ?? openBrowser)(url);
     const every = Math.min(Math.max(Number(interval) || 5, 1), 60) * 1000;
     await sleep(every);

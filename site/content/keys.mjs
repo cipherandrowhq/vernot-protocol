@@ -59,7 +59,7 @@ if (o.owner_verified) { /* this key is listed by example.com */ }</code></pre>
 <p>How a verifier finds and authenticates a registry is its own choice: the verifier pins the registry's public key, the same way it pins any other key. The spec does not name one central registry, and none is needed to use VERNOT. The hosted registry from Cipher &amp; Row is part of VERNOT Cloud${SITE.cloudOpen ? `, which is ${OPEN_AS} for sign up` : `, which is on a waitlist and opens soon`}. Anyone can run a registry that follows the spec.</p>
 
 <h2 id="discovery">MCP and A2A discovery</h2>
-<p>An agent can publish a key document: as the MCP resource <code>vernot://keys/public</code>, or in its A2A Agent Card under the extension <code>urn:vernot:ext:keys:v1</code>. A receiver checks that each <code>key_id</code> equals the SHA-256 of its public key. It still treats the key as unknown until a source above confirms it, because a key that travels on the same channel as the message can be the attacker's. An Agent Card signed with an ML-DSA-44 key the receiver already trusts for that agent is one such source.</p>
+<p>An agent can publish a key document: as the MCP resource <code>vernot://keys/public</code>, or in its A2A Agent Card under the extension <code>https://vernot.dev/ext/keys/v1</code>. A receiver checks that each <code>key_id</code> equals the SHA-256 of its public key. It still treats the key as unknown until a source above confirms it, because a key that travels on the same channel as the message can be the attacker's. An Agent Card signed with an ML-DSA-44 key the receiver already trusts for that agent is one such source.</p>
 
 <h2 id="rotation">Rotation and revocation</h2>
 <ul>

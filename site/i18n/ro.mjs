@@ -14,7 +14,7 @@ export default {
     protocol: "Protocol", learn: "Învățare", ecosystem: "Ecosistem", contact: "Contact",
     howToUse: "Utilizare", howToUseVernot: "Cum folosiți VERNOT", howItWorks: "Cum funcționează", testVectors: "Vectori de test", formats: "Comparație de formate",
     sdks: "SDK-uri și MCP", highVolume: "Volum mare", robots: "Roboți", security: "Securitate",
-    industries: "Exemple pe industrii", useCases: "Cazuri de utilizare", webhooks: "Webhook-uri semnate", faq: "Întrebări frecvente",
+    compliance: "Ghiduri de conformitate", industries: "Exemple pe industrii", useCases: "Cazuri de utilizare", webhooks: "Webhook-uri semnate", faq: "Întrebări frecvente",
     community: "Comunitate", playground: "Playground", press: "Presă", cloud: "VERNOT Cloud (găzduit, de Cipher & Row)",
     email: "Scrieți-ne un e-mail", legal: "Confidențialitate și termeni", vuln: "Raportați o vulnerabilitate", status: "Starea sistemului",
     by: "De", draft: "(ciornă)", shortAnswer: "Răspuns scurt", questions: "Întrebări",

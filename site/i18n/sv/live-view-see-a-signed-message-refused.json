@@ -1,5 +1,5 @@
 {
-  "src": "a4b62298fcdd",
+  "src": "e10446908420",
   "title": "Live view: se ett ändrat meddelande avvisas på din egen karta",
   "seoTitle": "Signerade meddelanden från AI-agenter kontrollerade live: ändrade och upprepade avvisas",
   "description": "Live view i VERNOT Clouds instrumentpanel är en karta över dina agenter, gateways och kvitton. Kör ett test: ett signerat meddelande går igenom, en ändrad kopia och en upprepning avvisas.",
@@ -13,7 +13,7 @@
     ],
     [
       "Kostar ett test något?",
-      "Varje test använder ett kvitto från din månadskvot. Testkvitton är gratis: 1,000 i månaden, och de räknas aldrig in i ert abonnemang. Ett konto kan köra 5 tester i timmen."
+      "Varje test använder ett kvitto från din månadskvot. Testkvitton är gratis: 10,000 i månaden, och de räknas aldrig in i ert abonnemang. Ett konto kan köra 5 tester i timmen."
     ],
     [
       "Kan jag kontrollera min egen agents meddelanden?",

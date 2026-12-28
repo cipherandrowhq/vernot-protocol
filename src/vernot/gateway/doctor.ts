@@ -530,12 +530,12 @@ async function checkCloudStamp(c: Ctx, wantStamp: boolean, name: string): Promis
     return fail(`VERNOT Cloud refused the test stamp (${said}).`, { text: `Look up "${code || "http_403"}" in the error codes.`, docs: "https://vernot.dev/errors.html" });
   }
   if (res.status === 402) {
-    if (code === "monthly_cap_reached") return fail(`The account has used its stamps for this month (${said}). A sandbox stamps up to 1,000 a month and 10 a minute. Required mode answers 502 until the month turns; best_effort keeps traffic flowing without receipts.`, { text: "Upgrade the plan on the dashboard Billing page, or wait for next month.", docs: DOCS.billing });
+    if (code === "monthly_cap_reached") return fail(`The account has used its stamps for this month (${said}). A sandbox stamps up to 10,000 a month and 60 a minute. Required mode answers 502 until the month turns; best_effort keeps traffic flowing without receipts.`, { text: "Upgrade the plan on the dashboard Billing page, or wait for next month.", docs: DOCS.billing });
     return fail(`VERNOT Cloud needs a payment before it stamps (${said}).`, { text: "Update the card on the dashboard Billing page.", docs: DOCS.billing });
   }
   if (res.status === 429) {
     const ra = res.headers.get("retry-after");
-    return warn(`VERNOT Cloud is rate limiting this account (${said}). A sandbox stamps up to 10 a minute and 1,000 a month; each call through a gateway pair is about two stamps. Best_effort queues the rest; required answers 502.`, { text: `Run doctor again in ${ra ? `${ra} s` : "a minute"}, or send fewer calls a minute. Higher plans stamp more.`, docs: DOCS.billing });
+    return warn(`VERNOT Cloud is rate limiting this account (${said}). A sandbox stamps up to 60 a minute and 10,000 a month; each call through a gateway pair is about two stamps. Best_effort queues the rest; required answers 502.`, { text: `Run doctor again in ${ra ? `${ra} s` : "a minute"}, or send fewer calls a minute. Higher plans stamp more.`, docs: DOCS.billing });
   }
   if (res.status === 404) return fail(`${u.href} answered 404: there is no stamp endpoint at that path.`, { text: "Use the full stamp endpoint, ending in /v1/stamp.", env: { VERNOT_GATEWAY_STAMP_URL: `${u.origin}/v1/stamp` }, docs: DOCS.stamping });
   if (res.status >= 500) return warn(`VERNOT Cloud is busy or down (${said}). Best_effort stamps queue and retry; required calls answer 502 stamp_failed.`, { text: "Run doctor again in a few minutes.", docs: DOCS.stamping });

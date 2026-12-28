@@ -380,6 +380,9 @@ pre.x-more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),rgb(0
 .blog-start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .blog-start a{display:block;padding:22px;border:1px solid var(--rule);border-radius:8px;color:inherit;text-decoration:none;transition:border-color .2s}.blog-start a:hover{border-color:var(--ink)}
 .blog-start h3{margin:0 0 8px;font-size:19px;line-height:1.25}.blog-start p{margin:0;font-size:15px;line-height:1.5;color:var(--soft)}
+.cover{display:block;overflow:hidden;border-radius:8px;background:var(--pp-fig,var(--panel));aspect-ratio:2/1}.cover img{display:block;width:100%;height:100%;object-fit:cover}.cover .cv-dk{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cover .cv-dk{display:block}:root:not([data-theme=light]) .cover .cv-lt{display:none}}:root[data-theme=dark] .cover .cv-dk{display:block}:root[data-theme=dark] .cover .cv-lt{display:none}
+.blog-start a{overflow:hidden}.blog-start .cover{margin:-22px -22px 18px;border-radius:0}.blog-topic .cover{margin:0 0 14px}.cover-post{aspect-ratio:5/2;margin:0 0 32px}
 .blog-jump{display:flex;flex-wrap:wrap;gap:8px;margin:44px 0 36px}
 .blog-jump a{font:500 14px/1.2 "Geist",system-ui,sans-serif;color:var(--ink);border:1px solid var(--rule);border-radius:999px;padding:10px 16px;text-decoration:none;transition:border-color .2s}.blog-jump a:hover{border-color:var(--ink)}
 .blog-topic{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px 40px;padding:28px 0;border-top:1px solid var(--rule);scroll-margin-top:88px}
@@ -388,7 +391,7 @@ pre.x-more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),rgb(0
 .blog-topic details{display:flex;flex-direction:column;align-items:flex-start}.blog-topic summary{order:1;display:inline-block;padding:10px 0;cursor:pointer;list-style:none;font:500 15px/1.4 "Geist",system-ui,sans-serif;color:var(--accent-ink)}.blog-topic summary::-webkit-details-marker{display:none}
 .blog-topic summary:hover{text-decoration:underline;text-underline-offset:3px}.blog-topic details:not([open]) .less,.blog-topic details[open] .more{display:none}
 @media (max-width:900px){.blog-start{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-topic{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:600px){.blog-start{grid-template-columns:minmax(0,1fr);gap:12px}.blog-start a{padding:18px}}
+@media (max-width:600px){.blog-start{grid-template-columns:minmax(0,1fr);gap:12px}.blog-start a{padding:18px}.blog-start .cover{margin:-18px -18px 14px}.cover-post{aspect-ratio:2/1}}
 /* the quickstarts list as ruled rows */
 .doc .qs-list{list-style:none;margin:28px 0;padding:0;font-family:"Geist",system-ui,sans-serif}.doc .qs-list li{margin:0;border-top:1px solid var(--rule)}.doc .qs-list li:last-child{border-bottom:1px solid var(--rule)}
 .qs-list a{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto;gap:4px 28px;align-items:center;padding:24px 4px;color:inherit;text-decoration:none}.qs-list strong{font-size:18px;font-weight:600}.qs-list span{font-size:15px;line-height:1.5;color:var(--soft)}.qs-list a::after{content:"→";font-size:20px;transition:transform .2s}.qs-list a:hover::after{transform:translateX(4px)}[dir=rtl] .qs-list a::after{content:"←"}

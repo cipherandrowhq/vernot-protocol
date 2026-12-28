@@ -68,5 +68,20 @@
  "Yes": "Ano",
  "Partly": "Částečně",
  "No": "Ne",
- "A signed message can answer for itself:": "Podepsaná zpráva odpovídá sama za sebe:"
+ "A signed message can answer for itself:": "Podepsaná zpráva odpovídá sama za sebe:",
+ "What happens on the way": "Co se stane cestou",
+ "Delivered as sent": "Doručit, jak byla odeslána",
+ "Change one value": "Změnit jednu hodnotu",
+ "Send it to another agent": "Poslat ji jinému agentovi",
+ "Send it twice": "Poslat ji dvakrát",
+ "What the agent signed": "Co agent podepsal",
+ "What arrived": "Co dorazilo",
+ "Accepted": "Přijato",
+ "Refused": "Odmítnuto",
+ "The signature matches, and the message was meant for this agent.": "Podpis souhlasí a zpráva byla určena tomuto agentovi.",
+ "The signature no longer matches the message.": "Podpis už se zprávou nesouhlasí.",
+ "The message was signed for a different agent.": "Zpráva byla podepsána pro jiného agenta.",
+ "This agent has already had this message.": "Tento agent už tuto zprávu dostal.",
+ "See the full message": "Zobrazit celou zprávu",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Skutečné podpisy ML-DSA-44, vytvořené a ověřené na této kartě s ukázkovými klíči. Nic se neodesílá."
 }

@@ -303,7 +303,7 @@ export function gatewayInChat(d: GatewayDeps = {}) {
       `Set it up as "${j.plan.name}" in a new folder in ${gatewaysDir(d.home)}, in front of ${j.plan.tools.map((t) => `${t.name} (${t.run === PRACTICE.run ? "a practice bank that moves no money" : t.run})`).join(", ")}`,
       "Save an API key for it in that folder, for 90 days", "Start it, link it to the dashboard, and stop a made up agent once to check that Stop works",
     ],
-    next: "Show the person the link, the code and the list above. They open the link, sign in to VERNOT Cloud, type the code and approve. Only an owner or admin of the account can. When they say it is done, call vernot_gateway_setup again. Never open the link or approve it yourself.",
+    next: "Show the person the link, the code and the list above. They open the link, sign in to VERNOT Cloud, check that the page shows the same code and approve. Only an owner or admin of the account can. When they say it is done, call vernot_gateway_setup again. Never open the link or approve it yourself.",
   } });
   const finished = (r: GatewayDone) => {
     const c = commands(r);

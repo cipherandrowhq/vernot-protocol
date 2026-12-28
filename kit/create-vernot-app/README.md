@@ -53,7 +53,7 @@ file committed to a repo you clone cannot quietly send your records to someone e
 ## For agents setting this up for a person
 
 `npx create-vernot-app my-agent --cloud --email pat@acme.com` emails them a sign up link, then
-prints the sign in code. They click the link, type the code and press Approve. The key lands in
+prints the sign in code. They click the link, check that the page shows the same code and press Approve. The key lands in
 their config folder, not in the repo and not in the agent's output, so the agent has no need to
 copy or paste it. It is a file of the person's own, though: an agent that can run shell commands
 as that person can still read it, so give such agents their own key with a low limit. The

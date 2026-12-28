@@ -11,8 +11,8 @@
     "signup": "self serve: a person signs up at the dashboard with an email link, or confirms the link an agent asked for"
   },
   "sandbox": {
-    "stamps_a_month": 1000,
-    "per_minute": 10,
+    "stamps_a_month": 10000,
+    "per_minute": 60,
     "days": 60,
     "key_prefix": "vn_test_",
     "approval": "staff",

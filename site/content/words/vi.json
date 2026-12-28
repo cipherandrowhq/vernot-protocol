@@ -68,5 +68,20 @@
  "Yes": "Có",
  "Partly": "Một phần",
  "No": "Không",
- "A signed message can answer for itself:": "Một tin nhắn đã ký có thể tự trả lời:"
+ "A signed message can answer for itself:": "Một tin nhắn đã ký có thể tự trả lời:",
+ "What happens on the way": "Chuyện gì xảy ra trên đường đi",
+ "Delivered as sent": "Giao đúng như đã gửi",
+ "Change one value": "Đổi một giá trị",
+ "Send it to another agent": "Gửi tới agent khác",
+ "Send it twice": "Gửi hai lần",
+ "What the agent signed": "Nội dung agent đã ký",
+ "What arrived": "Nội dung nhận được",
+ "Accepted": "Được chấp nhận",
+ "Refused": "Bị từ chối",
+ "The signature matches, and the message was meant for this agent.": "Chữ ký khớp, và thông điệp đúng là dành cho agent này.",
+ "The signature no longer matches the message.": "Chữ ký không còn khớp với thông điệp.",
+ "The message was signed for a different agent.": "Thông điệp được ký cho một agent khác.",
+ "This agent has already had this message.": "Agent này đã nhận thông điệp này rồi.",
+ "See the full message": "Xem toàn bộ thông điệp",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Chữ ký ML-DSA-44 thật, được tạo và kiểm tra ngay trong thẻ này với khóa mẫu. Không gì được gửi đi."
 }

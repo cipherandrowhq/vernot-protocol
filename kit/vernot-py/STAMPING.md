@@ -7,7 +7,7 @@ hosted VERNOT Cloud service, which needs an API key.
 VERNOT Cloud is open, with a free plan. Create a free account at https://dash.vernot.dev/account/ and
 make an API key in the dashboard. The free plan includes 10,000 receipts a month. If you only want to
 test, ask for a sandbox key at https://cipherandrow.com/early-access.html?want=sandbox: it allows
-1,000 receipts a month (10 a minute, hard stop) for 60 days, then stamping stops. Signing and
+10,000 receipts a month (60 a minute, hard stop) for 60 days, then stamping stops. Signing and
 verifying keep working without any account.
 
 ## Stamp trail records

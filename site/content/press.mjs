@@ -1,9 +1,10 @@
 // Press page, laid out like the Neigh press kit (neigh-website build/press.tmpl.html): facts, about,
 // how it works, founders with photos and bios, brand assets, access for reviewers, contact.
-// Founder bios are the Neigh ones with the horse lines taken out. Photos: assets/press/founders/.
+// Founder bios match cipherandrow.com's team page (FOUNDERS in site/cipherandrow/content/company.mjs): change both. Photos: assets/press/founders/.
 // Keep it in line with the R9 press reply on the reply desk. "Patent pending" only through SITE.patentPending (set once the provisional is filed),
 // no launch date, no customer names and no token savings claims.
 import { SITE, PRICE, SAY_BTN } from "./site.mjs";
+import { PAGE_DATE } from "../page-dates.mjs";
 
 const n = x => x.toLocaleString("en-US");
 const PRESS = SITE.press;
@@ -44,9 +45,9 @@ const ASSETS = [
 
 const FOUNDERS = [
   { name: "John Nowlan", role: "Co-Founder and CEO, Cipher &amp; Row · VERNOT spec editor", photo: "john-nowlan.jpg",
-    bio: "John has spent the last couple of years developing AI technology and tools. He wrote the VERNOT spec and leads technology at Cipher &amp; Row." },
+    bio: ["John runs Cipher &amp; Row and edits the VERNOT spec. He built an early version of VERNOT in 2025, before a compliance chatbot, a social world for AI agents, and Neigh, an app that translates horses.", "Freight brought him back to it. When cargo is stolen, how do you prove who said what? AI agents have the same problem, and VERNOT is his answer. Before software, he worked on yachts."] },
   { name: "Louis Gendron", role: "Co-Founder and COO, Cipher &amp; Row", photo: "louis-gendron.jpg",
-    bio: "Louis grew up in Canada and has deep experience taking great products to market. He is Co-Founder and COO of Cipher &amp; Row, where he leads operations and the launch." },
+    bio: ["Louis runs operations at Cipher &amp; Row and looks after customers. If you work with us, you will get to know him. He joined John on the freight software and has helped build everything since: Neigh, VERNOT and VERNOT Cloud.", "Louis grew up in Canada and has spent years taking products to market. Before that, he worked on yachts too, as a deckhand and a chase boat captain."] },
 ];
 
 const HOW = [
@@ -104,7 +105,7 @@ ${ASSETS.map(([f, name, use, dark]) => `<a class="card link press-asset" href="/
 
 <h2 id="founders">Founders</h2>
 <div class="founders">
-${FOUNDERS.map(f => `<div class="card"><img class="headshot" src="/assets/press/founders/${f.photo}" alt="${f.name}" width="112" height="112" loading="lazy"><h3>${f.name}</h3><p class="role">${f.role}</p><p>${f.bio}</p><p class="small"><a href="/assets/press/founders/${f.photo}" download>Photo: JPG 600×600</a></p></div>`).join("\n")}
+${FOUNDERS.map(f => `<div class="card"><img class="headshot" src="/assets/press/founders/${f.photo}" alt="${f.name}" width="112" height="112" loading="lazy"><h3>${f.name}</h3><p class="role">${f.role}</p>${f.bio.map(t => `<p>${t}</p>`).join("")}<p class="small"><a href="/assets/press/founders/${f.photo}" download>Photo: JPG 600×600</a></p></div>`).join("\n")}
 </div>
 
 <h2 id="company">About Cipher &amp; Row</h2>
@@ -118,5 +119,5 @@ ${FOUNDERS.map(f => `<div class="card"><img class="headshot" src="/assets/press/
 <p><b>Email:</b> <a href="mailto:${PRESS}?subject=Press%3A%20VERNOT">${PRESS}</a></p>
 <p>We reply within one business day. Interviews, quotes and anything on the record go through John Nowlan, Co-Founder and CEO. Security researchers: <a href="mailto:${SITE.security}">${SITE.security}</a>.</p>
 </div>
-<p class="small">Last updated ${SITE.updated}.</p>`,
+<p class="small">Last updated ${PAGE_DATE}.</p>`,
 };

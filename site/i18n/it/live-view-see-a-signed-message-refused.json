@@ -1,5 +1,5 @@
 {
-  "src": "a4b62298fcdd",
+  "src": "e10446908420",
   "title": "Live view: guardate rifiutare un messaggio modificato sulla vostra mappa",
   "seoTitle": "Messaggi firmati degli agenti IA controllati dal vivo: quelli modificati e ripetuti sono rifiutati",
   "description": "Live view, nella dashboard di VERNOT Cloud, è una mappa dei vostri agenti, gateway e ricevute. Avviate un test: un messaggio firmato passa, una copia modificata e una ripetizione sono rifiutate.",
@@ -13,7 +13,7 @@
     ],
     [
       "Un test costa qualcosa?",
-      "Ogni test usa una ricevuta della vostra quota mensile. Le ricevute di test sono gratuite: 1,000 al mese, mai conteggiate nel vostro piano. Un account può eseguire 5 test all'ora."
+      "Ogni test usa una ricevuta della vostra quota mensile. Le ricevute di test sono gratuite: 10,000 al mese, mai conteggiate nel vostro piano. Un account può eseguire 5 test all'ora."
     ],
     [
       "Posso controllare i messaggi del mio agente?",

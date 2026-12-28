@@ -3,13 +3,32 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.8
+
+### Added
+
+- **A call leads to its own receipts.** `connect()`, in TypeScript and Python, tells VERNOT Cloud which two receipts belong
+  to a call, so the dashboard opens them from the call. Only their digests are sent.
+- **Signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw** (`vernot`, Python). Run `vernot hooks serve`, then
+  `vernot hooks install codex` (or `copilot`, `opencode`, `openclaw`). It records and never blocks a call. A `HookRecorder`
+  with a `Stamper` also refuses calls after a Stop in the dashboard. Tested in the real programs with a scripted model, not
+  on Windows. Codex runs no hooks for tools OpenAI hosts, such as web search, so those are not in the trail.
+
+### Changed
+
+- Signing in from a terminal or a chat no longer asks you to type the code. The page shows it: check that it is the same
+  code, then press Approve (`@vernotprotocol/mcp`, `create-vernot-app`).
+- `setup` (`@vernotprotocol/mcp`) sends hashes of the VERNOT API keys saved on this computer, so the page knows whether you
+  need a new one. The keys themselves are not sent.
+- A witness that answers with a rate limit is asked once more, after the time it names, up to 30 seconds.
+
 ## 0.7.7
 
 ### Added
 
 - **Your agent asks you first.** `connect()`, in TypeScript and Python, puts an agent's tools under rules you set in the
   VERNOT Cloud dashboard: do it, ask me, or never, with an amount, a limit for a day or a limit for each customer. No
-  gateway. One secret, `VERNOT_KEY`, made on Get started. Without it no wrapped tool runs.
+  gateway. One secret, `VERNOT_KEY`, made on Get started. Without it only tools marked as reads run.
 - **Block if unsure.** `new Trail(v, { stamper, blockIfUnsure: ["pay_invoice"] })` (Python `block_if_unsure`), and the same
   option on a `connect()` tool. Risky tools never run while VERNOT Cloud can't say that the agent may work. They throw
   `StopUnknownError` on a trail. Off unless you set it.

@@ -64,7 +64,7 @@ ${C("47-53")}
 ${C("55-66")}
 
 <h2>How do I sign A2A messages?</h2>
-<p>The envelope goes in <code>metadata["vernot/envelope"]</code> and the message lists the <code>urn:vernot:ext:sign:v1</code> extension. The A2A messageId is the VERNOT id, and role, context and task ids are signed, so a signed message cannot be moved into another conversation.</p>
+<p>The envelope goes in <code>metadata["vernot/envelope"]</code> and the message lists the <code>https://vernot.dev/ext/sign/v1</code> extension. The A2A messageId is the VERNOT id, and role, context and task ids are signed, so a signed message cannot be moved into another conversation.</p>
 <p><b>With the SDK, use the wrappers:</b> <code>vernotFetch</code> on the client and <code>withVernotA2A</code> around the server's fetch handler do all of this (see <a href="/quickstart.html">Quickstart</a>). The lower level calls below are the reference implementation's and are not exported by the SDK.</p>
 ${C("68-75")}
 

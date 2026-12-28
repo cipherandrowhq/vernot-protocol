@@ -14,7 +14,7 @@ export default {
     protocol: "البروتوكول", learn: "تعلّم", ecosystem: "المنظومة", contact: "التواصل",
     howToUse: "طريقة الاستخدام", howToUseVernot: "كيف تستخدم VERNOT", howItWorks: "كيف يعمل", testVectors: "متجهات الاختبار",
     formats: "مقارنة الصيغ", sdks: "حزم SDK وMCP", highVolume: "الأحجام الكبيرة", robots: "الروبوتات", security: "الأمان",
-    industries: "أمثلة حسب القطاع", useCases: "حالات الاستخدام", webhooks: "Webhooks موقّعة", faq: "الأسئلة الشائعة",
+    compliance: "دلائل الامتثال", industries: "أمثلة حسب القطاع", useCases: "حالات الاستخدام", webhooks: "Webhooks موقّعة", faq: "الأسئلة الشائعة",
     community: "المجتمع", playground: "ساحة التجربة", press: "الصحافة", cloud: "VERNOT Cloud (خدمة مستضافة من Cipher & Row)",
     email: "راسلنا بالبريد", legal: "الخصوصية والشروط", vuln: "الإبلاغ عن ثغرة", status: "حالة النظام",
     by: "بقلم", draft: "(مسودة)", shortAnswer: "الجواب المختصر", questions: "الأسئلة",

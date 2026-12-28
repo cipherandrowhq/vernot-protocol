@@ -68,5 +68,20 @@
  "Yes": "是",
  "Partly": "部分",
  "No": "否",
- "A signed message can answer for itself:": "签名的消息可以自己回答："
+ "A signed message can answer for itself:": "签名的消息可以自己回答：",
+ "What happens on the way": "途中发生了什么",
+ "Delivered as sent": "按原样送达",
+ "Change one value": "改一个值",
+ "Send it to another agent": "发给另一个智能体",
+ "Send it twice": "发送两次",
+ "What the agent signed": "智能体签名的内容",
+ "What arrived": "收到的内容",
+ "Accepted": "已接受",
+ "Refused": "已拒绝",
+ "The signature matches, and the message was meant for this agent.": "签名匹配，而且消息就是发给这个智能体的。",
+ "The signature no longer matches the message.": "签名与消息不再匹配。",
+ "The message was signed for a different agent.": "这条消息是为另一个智能体签名的。",
+ "This agent has already had this message.": "这个智能体已经收到过这条消息。",
+ "See the full message": "查看完整消息",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "真实的 ML-DSA-44 签名，用示例密钥在此标签页中生成并核验。不会发送任何内容。"
 }

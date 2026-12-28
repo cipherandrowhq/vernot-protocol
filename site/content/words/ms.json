@@ -68,5 +68,20 @@
  "Yes": "Ya",
  "Partly": "Sebahagian",
  "No": "Tidak",
- "A signed message can answer for itself:": "Mesej yang ditandatangani boleh menjawab sendiri:"
+ "A signed message can answer for itself:": "Mesej yang ditandatangani boleh menjawab sendiri:",
+ "What happens on the way": "Apa yang berlaku dalam perjalanan",
+ "Delivered as sent": "Hantar seperti asal",
+ "Change one value": "Ubah satu nilai",
+ "Send it to another agent": "Hantar kepada ejen lain",
+ "Send it twice": "Hantar dua kali",
+ "What the agent signed": "Apa yang ditandatangani ejen",
+ "What arrived": "Apa yang tiba",
+ "Accepted": "Diterima",
+ "Refused": "Ditolak",
+ "The signature matches, and the message was meant for this agent.": "Tandatangan sepadan, dan mesej ini memang untuk ejen ini.",
+ "The signature no longer matches the message.": "Tandatangan tidak lagi sepadan dengan mesej.",
+ "The message was signed for a different agent.": "Mesej ini ditandatangani untuk ejen lain.",
+ "This agent has already had this message.": "Ejen ini sudah menerima mesej ini.",
+ "See the full message": "Lihat mesej penuh",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Tandatangan ML-DSA-44 sebenar, dibuat dan disemak dalam tab ini dengan kunci contoh. Tiada apa yang dihantar."
 }

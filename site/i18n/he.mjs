@@ -14,7 +14,7 @@ export default {
     protocol: "פרוטוקול", learn: "למידה", ecosystem: "אקוסיסטם", contact: "יצירת קשר",
     howToUse: "שימוש", howToUseVernot: "איך משתמשים ב-VERNOT", howItWorks: "איך זה עובד", testVectors: "וקטורי בדיקה", formats: "השוואת פורמטים",
     sdks: "SDKs ו-MCP", highVolume: "נפח גבוה", robots: "רובוטים", security: "אבטחה",
-    industries: "דוגמאות לפי תעשייה", useCases: "מקרי שימוש", webhooks: "Webhooks חתומים", faq: "שאלות נפוצות",
+    compliance: "מדריכי ציות", industries: "דוגמאות לפי תעשייה", useCases: "מקרי שימוש", webhooks: "Webhooks חתומים", faq: "שאלות נפוצות",
     community: "קהילה", playground: "Playground", press: "עיתונות", cloud: "VERNOT Cloud (מתארח, מבית Cipher & Row)",
     email: "כתבו לנו", legal: "פרטיות ותנאים", vuln: "דיווח על פגיעות", status: "מצב המערכת",
     by: "מאת", draft: "(טיוטה)", shortAnswer: "תשובה קצרה", questions: "שאלות",

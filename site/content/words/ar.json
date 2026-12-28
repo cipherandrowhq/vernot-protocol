@@ -68,5 +68,20 @@
  "Yes": "نعم",
  "Partly": "جزئيًا",
  "No": "لا",
- "A signed message can answer for itself:": "الرسالة الموقّعة تجيب عن نفسها:"
+ "A signed message can answer for itself:": "الرسالة الموقّعة تجيب عن نفسها:",
+ "What happens on the way": "ما يحدث في الطريق",
+ "Delivered as sent": "تسليمها كما أُرسلت",
+ "Change one value": "تغيير قيمة واحدة",
+ "Send it to another agent": "إرسالها إلى وكيل آخر",
+ "Send it twice": "إرسالها مرتين",
+ "What the agent signed": "ما وقّعه الوكيل",
+ "What arrived": "ما وصل",
+ "Accepted": "مقبولة",
+ "Refused": "مرفوضة",
+ "The signature matches, and the message was meant for this agent.": "التوقيع مطابق، والرسالة موجّهة إلى هذا الوكيل.",
+ "The signature no longer matches the message.": "لم يعد التوقيع مطابقًا للرسالة.",
+ "The message was signed for a different agent.": "وُقّعت الرسالة لوكيل مختلف.",
+ "This agent has already had this message.": "سبق أن تلقّى هذا الوكيل هذه الرسالة.",
+ "See the full message": "عرض الرسالة الكاملة",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "توقيعات ML-DSA-44 حقيقية، تُنشأ وتُفحص في علامة التبويب هذه بمفاتيح تجريبية. لا يُرسل شيء."
 }

@@ -68,5 +68,20 @@
  "Yes": "Tak",
  "Partly": "Częściowo",
  "No": "Nie",
- "A signed message can answer for itself:": "Podpisana wiadomość odpowiada sama za siebie:"
+ "A signed message can answer for itself:": "Podpisana wiadomość odpowiada sama za siebie:",
+ "What happens on the way": "Co dzieje się po drodze",
+ "Delivered as sent": "Dostarczyć bez zmian",
+ "Change one value": "Zmienić jedną wartość",
+ "Send it to another agent": "Wysłać do innego agenta",
+ "Send it twice": "Wysłać dwa razy",
+ "What the agent signed": "Co podpisał agent",
+ "What arrived": "Co dotarło",
+ "Accepted": "Przyjęto",
+ "Refused": "Odrzucono",
+ "The signature matches, and the message was meant for this agent.": "Podpis się zgadza, a wiadomość była przeznaczona dla tego agenta.",
+ "The signature no longer matches the message.": "Podpis nie pasuje już do wiadomości.",
+ "The message was signed for a different agent.": "Wiadomość podpisano dla innego agenta.",
+ "This agent has already had this message.": "Ten agent już otrzymał tę wiadomość.",
+ "See the full message": "Zobacz pełną wiadomość",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Prawdziwe podpisy ML-DSA-44, tworzone i sprawdzane w tej karcie na przykładowych kluczach. Nic nie jest wysyłane."
 }

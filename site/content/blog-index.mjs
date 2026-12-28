@@ -1,6 +1,7 @@
 // The blog index: a few posts to start with, then every post grouped by topic, titles only.
 // Each topic shows LEAD posts and folds the rest in <details>, so every link is still in the HTML for crawlers.
 import { BLOG_UI } from "../i18n/blog.mjs";
+import { cover, coverOf } from "./covers.mjs";
 
 const LEAD = 3;
 export const START_HERE = [
@@ -21,7 +22,7 @@ const TOPICS = [
   ["build", /vernot-vs-|getting-started|create-vernot|how-to-use|build-your-own|canonicalization|test-vectors|conformance|vernot-n-|why-ai-agents/, ["create-vernot-app-signed-agent-in-two-minutes", "getting-started-vernot", "vernot-vs-vernot-cloud", "why-ai-agents-need-signed-messages", "json-canonicalization-signature-fails"]],
   ["proof", /./, ["how-to-prove-what-an-ai-agent-did", "signed-receipts-for-ai-agents-compared", "hash-chained-audit-log-python", "replit-database-incident-agent-receipts"]],
 ];
-const ORDER = ["build", "proof", "controls", "frameworks", "quantum", "payments", "compliance", "industries", "robots", "cloud", "releases"];
+export const ORDER = ["build", "proof", "controls", "frameworks", "quantum", "payments", "compliance", "industries", "robots", "cloud", "releases"];
 export const topicOf = slug => TOPICS.find(([, re]) => re.test(slug))[0];
 
 // posts: the posts of one language, newest set first. code: undefined for English.
@@ -36,13 +37,13 @@ export function blogIndexBody(posts, { code, title, lede, esc }) {
   }).filter(([, ps]) => ps.length);
   const group = ([id, ps]) => {
     const fold = ps.length > LEAD + 1, rest = ps.slice(LEAD);
-    return `<section class="blog-topic" id="${id}" aria-labelledby="${id}-h"><h2 id="${id}-h">${esc(U.topics[id])}</h2><div>${list(fold ? ps.slice(0, LEAD) : ps)}${fold
+    return `<section class="blog-topic" id="${id}" aria-labelledby="${id}-h"><div class="bt-head">${cover(id)}<h2 id="${id}-h">${esc(U.topics[id])}</h2></div><div>${list(fold ? ps.slice(0, LEAD) : ps)}${fold
       ? `<details><summary><span class="more">${esc(U.all.replace("{n}", ps.length))}</span><span class="less">${esc(U.fewer)}</span><span class="sr">: ${esc(U.topics[id])}</span></summary>${list(rest)}</details>` : ""}</div></section>`;
   };
   return `<section class="band"><div class="wrap">
 <h1>${title}</h1><p class="lede">${esc(lede)}</p>
 ${start.length ? `<h2 class="blog-start-h">${esc(U.start)}</h2>
-<div class="blog-start">${start.map(p => `<a href="${pre}/blog/${p.slug}.html"><h3>${p.title}</h3><p>${p.summary}</p></a>`).join("")}</div>
+<div class="blog-start">${start.map(p => `<a href="${pre}/blog/${p.slug}.html">${cover(coverOf(p.slug))}<h3>${p.title}</h3><p>${p.summary}</p></a>`).join("")}</div>
 ` : ""}<nav class="blog-jump" aria-label="${esc(U.byTopic)}">${groups.map(([id]) => `<a href="#${id}">${esc(U.topics[id])}</a>`).join("")}</nav>
 ${groups.map(group).join("\n")}
 </div></section>`;

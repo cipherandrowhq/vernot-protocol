@@ -53,7 +53,9 @@ test("every sandbox allowance matches sandbox.ts and says how long it lasts", { 
       // Built from cloud-terms.json: right by construction, as long as it also says how long it lasts.
       if (/TERMS\.sandbox\.stamps_a_month/.test(c)) { seen++; if (!/TERMS\.sandbox\.days/.test(c)) bad.push(`${f}: sandbox allowance without its days: ${c.trim().slice(0, 160)}`); continue; }
       const amounts = [...c.matchAll(AMOUNT)].map(m => Number(m[1].replace(/,/g, "")));
-      const sandboxAmounts = amounts.filter(a => a !== free || !/free (plan|tier)/i.test(c));
+      // One amount in a statement that names the free plan is the free plan's. The two can be equal, so drop one, not all.
+      const plan = /free (plan|tier)/i.test(c) ? amounts.indexOf(free) : -1;
+      const sandboxAmounts = amounts.filter((_, i) => i !== plan);
       if (!sandboxAmounts.length) continue;
       seen++;
       for (const a of sandboxAmounts) if (a !== stamps) bad.push(`${f}: ${a} a month, code says ${stamps}: ${c.trim().slice(0, 160)}`);

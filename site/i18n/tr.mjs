@@ -14,7 +14,7 @@ export default {
     protocol: "Protokol", learn: "Öğrenin", ecosystem: "Ekosistem", contact: "İletişim",
     howToUse: "Kullanım", howToUseVernot: "VERNOT nasıl kullanılır", howItWorks: "Nasıl çalışır", testVectors: "Test vektörleri", formats: "Format karşılaştırması",
     sdks: "SDK'lar ve MCP", highVolume: "Yüksek hacim", robots: "Robotlar", security: "Güvenlik",
-    industries: "Sektöre göre örnekler", useCases: "Kullanım senaryoları", webhooks: "İmzalı webhook'lar", faq: "SSS",
+    compliance: "Uyum kılavuzları", industries: "Sektöre göre örnekler", useCases: "Kullanım senaryoları", webhooks: "İmzalı webhook'lar", faq: "SSS",
     community: "Topluluk", playground: "Playground", press: "Basın", cloud: "VERNOT Cloud (barındırılan, Cipher & Row'dan)",
     email: "Bize e-posta gönderin", legal: "Gizlilik ve şartlar", vuln: "Güvenlik açığı bildirin", status: "Sistem durumu",
     by: "Yazar:", draft: "(taslak)", shortAnswer: "Kısa cevap", questions: "Sorular",

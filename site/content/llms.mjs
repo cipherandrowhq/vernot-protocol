@@ -63,7 +63,7 @@ ${lines(
     `Counterparties need no account, no plan and none of our software to check a receipt: ${U}/receipts.html or the free SDK, offline.`,
     `Works with MCP, A2A and x402 (draft), and more than 50 agent frameworks, coding agents, voice services and workflow tools. The list says how each was tested: ${U}/integrations.md`,
     `Agent payments: draft bindings record x402, AP2, UCP and ACP purchases as one evidence trail. Tested against the x402, AP2 and UCP software and the official ACP schemas. ${SITE.cloud}/industries/payments.md`,
-    `Signing kits, each its own package: \`@vernotprotocol/voice\`, \`@vernotprotocol/twilio\`, \`@vernotprotocol/browser\`, \`@vernotprotocol/chat\`, \`@vernotprotocol/email\`, and in Python \`vernot-evidence\` (robots and vehicles) and \`vernot-mavlink\` (drones), both tested in simulation only. ${U}/kits.md`,
+    `Signing kits, each its own package: \`@vernotprotocol/voice\`, \`@vernotprotocol/twilio\`, \`@vernotprotocol/browser\`, \`@vernotprotocol/chat\`, \`@vernotprotocol/email\`, and in Python \`vernot-evidence\` (robots and vehicles, with adapters for LeRobot, Isaac Lab, Viam, Formant and DJI Cloud API) and \`vernot-mavlink\` (drones), tested in simulation or with stand-ins, never on a physical robot or drone. ${U}/kits.md`,
     `Speed: signing and verifying run locally, in a few milliseconds. ${OPTIMIZED_LINE} ${U}/high-volume.md`,
     `License: spec, SDKs, test kit and open gateway are Apache 2.0, with a royalty free patent pledge. Verifying is always free.${SITE.repo ? ` Source: ${SITE.repo}` : ""}`,
     `Spec: version 0.1, also an individual IETF Internet-Draft (${SITE.ietf}). It is not an IETF standard or RFC. The SDK is at ${SITE.sdkPublished}${SITE.v020 ? `: ${U}/whats-new.md` : "."}`,

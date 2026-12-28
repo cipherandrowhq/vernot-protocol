@@ -68,5 +68,20 @@
  "Yes": "Ja",
  "Partly": "Teilweise",
  "No": "Nein",
- "A signed message can answer for itself:": "Eine signierte Nachricht spricht für sich selbst:"
+ "A signed message can answer for itself:": "Eine signierte Nachricht spricht für sich selbst:",
+ "What happens on the way": "Was unterwegs passiert",
+ "Delivered as sent": "Wie gesendet zustellen",
+ "Change one value": "Einen Wert ändern",
+ "Send it to another agent": "An einen anderen Agenten senden",
+ "Send it twice": "Zweimal senden",
+ "What the agent signed": "Was der Agent signiert hat",
+ "What arrived": "Was angekommen ist",
+ "Accepted": "Angenommen",
+ "Refused": "Abgelehnt",
+ "The signature matches, and the message was meant for this agent.": "Die Signatur stimmt, und die Nachricht war für diesen Agenten bestimmt.",
+ "The signature no longer matches the message.": "Die Signatur passt nicht mehr zur Nachricht.",
+ "The message was signed for a different agent.": "Die Nachricht wurde für einen anderen Agenten signiert.",
+ "This agent has already had this message.": "Dieser Agent hat diese Nachricht bereits erhalten.",
+ "See the full message": "Vollständige Nachricht ansehen",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "Echte ML-DSA-44-Signaturen, in diesem Tab mit Beispielschlüsseln erstellt und geprüft. Nichts wird gesendet."
 }

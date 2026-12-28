@@ -14,7 +14,7 @@ export default {
     protocol: "Protokoll", learn: "Lär dig", ecosystem: "Ekosystem", contact: "Kontakt",
     howToUse: "Användning", howToUseVernot: "Så använder du VERNOT", howItWorks: "Så fungerar det", testVectors: "Testvektorer",
     formats: "Formatjämförelse", sdks: "SDK:er och MCP", highVolume: "Stora volymer", robots: "Robotar", security: "Säkerhet",
-    industries: "Exempel per bransch", useCases: "Användningsfall", webhooks: "Signerade webhooks", faq: "Vanliga frågor",
+    compliance: "Guider för regelefterlevnad", industries: "Exempel per bransch", useCases: "Användningsfall", webhooks: "Signerade webhooks", faq: "Vanliga frågor",
     community: "Community", playground: "Playground", press: "Press", cloud: "VERNOT Cloud (driftat av Cipher & Row)",
     email: "Mejla oss", legal: "Integritet och villkor", vuln: "Rapportera en sårbarhet", status: "Systemstatus",
     by: "Av", draft: "(utkast)", shortAnswer: "Kort svar", questions: "Frågor",

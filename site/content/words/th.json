@@ -68,5 +68,20 @@
  "Yes": "ใช่",
  "Partly": "บางส่วน",
  "No": "ไม่",
- "A signed message can answer for itself:": "ข้อความที่ลงนามแล้วตอบแทนตัวเองได้:"
+ "A signed message can answer for itself:": "ข้อความที่ลงนามแล้วตอบแทนตัวเองได้:",
+ "What happens on the way": "สิ่งที่เกิดขึ้นระหว่างทาง",
+ "Delivered as sent": "ส่งถึงตามที่ส่งมา",
+ "Change one value": "เปลี่ยนค่าหนึ่ง",
+ "Send it to another agent": "ส่งไปยัง agent อื่น",
+ "Send it twice": "ส่งสองครั้ง",
+ "What the agent signed": "สิ่งที่ agent ลงลายเซ็น",
+ "What arrived": "สิ่งที่มาถึง",
+ "Accepted": "ยอมรับ",
+ "Refused": "ปฏิเสธ",
+ "The signature matches, and the message was meant for this agent.": "ลายเซ็นตรงกัน และข้อความนี้ส่งถึง agent นี้",
+ "The signature no longer matches the message.": "ลายเซ็นไม่ตรงกับข้อความอีกต่อไป",
+ "The message was signed for a different agent.": "ข้อความนี้ลงลายเซ็นไว้สำหรับ agent อื่น",
+ "This agent has already had this message.": "agent นี้ได้รับข้อความนี้ไปแล้ว",
+ "See the full message": "ดูข้อความทั้งหมด",
+ "Real ML-DSA-44 signatures, made and checked in this tab with sample keys. Nothing is sent.": "ลายเซ็น ML-DSA-44 จริง สร้างและตรวจสอบในแท็บนี้ด้วยคีย์ตัวอย่าง ไม่มีอะไรถูกส่ง"
 }

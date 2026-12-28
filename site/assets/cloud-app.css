@@ -780,7 +780,7 @@ button.fl-stat:hover{border-color:var(--ink)}
 .fleet input[type=search]{width:100%}
 .dash .tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
 .dash .tag.bad,.dash td .tag.bad{color:var(--stop);background:var(--stop-bg);border-color:transparent}
-.dash td :is(.tag.warn,.tag.bad){padding:1px 8px;border-radius:999px;font-weight:600}
+.dash td :is(.tag.warn,.tag.bad){display:inline-block;padding:1px 8px;border-radius:14px;font-weight:600}
 .ag-t td.acts{white-space:nowrap;text-align:right}
 .ag-t td.acts .btn.small{min-height:32px;padding:0 10px;font-size:13px}
 .ag-t td:first-child{max-width:260px;overflow-wrap:anywhere}
@@ -1329,9 +1329,12 @@ html.vt-page{view-transition-name:none}
 @media(prefers-reduced-motion:reduce){.ent-amt{transition:none}.quote tr.fresh{animation:none}}
 /* The one command stays on one line on a phone, also in a wider stand-in font while ours loads. */
 @media(max-width:560px){.dash .firstrun .codebox pre code{font-size:12px}.dash .firstrun .codebox pre{padding-inline:10px!important}}
-/* Long key names and scopes wrap, so Revoke is never pushed out of view; on a narrow desktop the table goes below its heading. */
+/* Long key names and scopes wrap, so Revoke is never pushed out of view; the table goes below its heading and takes the full width. */
 @media(min-width:641px){.dash table.keys-t td:is(:first-child,:nth-child(3)){white-space:normal;overflow-wrap:break-word;min-width:11ch}}
-@media(min-width:901px) and (max-width:1320px){.dash .panel.set:has(table.keys-t){grid-template-columns:minmax(0,1fr);row-gap:16px}}
+.dash table.keys-t .k-made{display:none}.dash .panel.set[hidden]{display:none}.dash .panel.set[hidden]+.panel.set{border-top:0;padding-top:0}#offKeys{margin:16px 0}.topbar>div:has(>.h-act){flex:1}.h-act{display:flex;align-items:center;justify-content:space-between;gap:12px 24px}
+@media(max-width:640px){.dash table.keys-t .k-made{display:inline}}
+@media(min-width:641px){.dash .panel.set:has(table.keys-t){grid-template-columns:minmax(0,1fr);row-gap:16px}}
+@media(min-width:641px) and (max-width:1320px){.dash .panel.set:has(table.roles){grid-template-columns:minmax(0,1fr);row-gap:16px}}
 @media(min-width:641px) and (max-width:1060px){.dash table.keys-t :is(th,td):nth-child(3){display:none}}
 
 /* Proof package (Audit log page) */
@@ -1603,3 +1606,11 @@ html:is(.vt-page,.vf-morph) .ph-bar{view-transition-name:ph-bar}
 }
 :is(.dash,.ph-bar,dialog) :is(a,button,summary,label,[role=button]){-webkit-tap-highlight-color:transparent}
 @media(hover:none){.dash table.rcpt tbody tr{-webkit-tap-highlight-color:transparent}.dash table.rcpt tbody tr:active{background:var(--hov)}.dash :is(.ap-t,.rec-t) tr:has(.call-b):active{background:var(--hov)}}
+/* Errors, a tab of API keys (portal/errors.js). */
+.er .chk-head{align-items:center}.er-list{margin:16px 0 0;gap:0}.er-list li{padding:18px 0;border-top:1px solid var(--rule)}.er-list li>.tag{min-width:76px;text-align:center}
+.dash .er .tag.ours{color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,transparent);border-color:transparent}
+.er-list li>div>.er-next{color:var(--ink);overflow-wrap:anywhere}.er-list li>div>.er-ok{color:var(--accent-ink)}.er-meta{color:var(--soft);font-size:13px;overflow-wrap:anywhere}.er .er-list .btns{margin-top:8px}
+.er-pick{display:inline-flex;gap:3px;margin-top:14px;padding:3px;border:1px solid var(--rule);border-radius:9px;background:var(--panel)}
+.er-pick button{border:0;background:none;font:inherit;font-size:14px;color:var(--soft);min-height:34px;padding:0 12px;border-radius:6px;cursor:pointer}.er-pick button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.er-note{margin-top:16px}@media(max-width:640px),(pointer:coarse){.er-pick button{min-height:44px}}
+.dash #errMount>.panel{border-top:0;padding-top:4px}

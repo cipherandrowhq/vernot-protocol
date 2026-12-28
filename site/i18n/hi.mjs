@@ -14,7 +14,7 @@ export default {
     protocol: "प्रोटोकॉल", learn: "सीखें", ecosystem: "इकोसिस्टम", contact: "संपर्क",
     howToUse: "उपयोग कैसे करें", howToUseVernot: "VERNOT का उपयोग कैसे करें", howItWorks: "यह कैसे काम करता है", testVectors: "टेस्ट वेक्टर", formats: "फ़ॉर्मैट की तुलना",
     sdks: "SDK और MCP", highVolume: "अधिक वॉल्यूम", robots: "रोबोट", security: "सुरक्षा",
-    industries: "उद्योग के अनुसार उदाहरण", useCases: "उपयोग के मामले", webhooks: "हस्ताक्षरित वेबहुक", faq: "अक्सर पूछे जाने वाले प्रश्न",
+    compliance: "अनुपालन गाइड", industries: "उद्योग के अनुसार उदाहरण", useCases: "उपयोग के मामले", webhooks: "हस्ताक्षरित वेबहुक", faq: "अक्सर पूछे जाने वाले प्रश्न",
     community: "कम्युनिटी", playground: "प्लेग्राउंड", press: "प्रेस", cloud: "VERNOT Cloud (होस्टेड, Cipher & Row की ओर से)",
     email: "हमें ईमेल करें", legal: "गोपनीयता और शर्तें", vuln: "सुरक्षा कमज़ोरी की सूचना दें", status: "सिस्टम की स्थिति",
     by: "लेखक:", draft: "(ड्राफ़्ट)", shortAnswer: "संक्षिप्त उत्तर", questions: "प्रश्न",

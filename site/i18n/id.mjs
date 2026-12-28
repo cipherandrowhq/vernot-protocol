@@ -14,7 +14,7 @@ export default {
     protocol: "Protokol", learn: "Pelajari", ecosystem: "Ekosistem", contact: "Kontak",
     howToUse: "Cara pakai", howToUseVernot: "Cara memakai VERNOT", howItWorks: "Cara kerjanya", testVectors: "Vektor uji",
     formats: "Perbandingan format", sdks: "SDK dan MCP", highVolume: "Volume tinggi", robots: "Robot", security: "Keamanan",
-    industries: "Contoh per industri", useCases: "Kasus penggunaan", webhooks: "Webhook bertanda tangan", faq: "FAQ",
+    compliance: "Panduan kepatuhan", industries: "Contoh per industri", useCases: "Kasus penggunaan", webhooks: "Webhook bertanda tangan", faq: "FAQ",
     community: "Komunitas", playground: "Playground", press: "Pers", cloud: "VERNOT Cloud (hosting, oleh Cipher & Row)",
     email: "Kirim email kepada kami", legal: "Privasi dan ketentuan", vuln: "Laporkan kerentanan", status: "Status sistem",
     by: "Oleh", draft: "(draf)", shortAnswer: "Jawaban singkat", questions: "Pertanyaan",

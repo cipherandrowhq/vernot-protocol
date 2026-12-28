@@ -1,0 +1,7 @@
+{
+  "id": "vernot",
+  "name": "VERNOT",
+  "description": "Records tool calls to a signed trail on this computer. It only records, unless that recorder is linked to VERNOT Cloud and someone pressed Stop on this agent there: then the call is refused.",
+  "activation": { "onStartup": true },
+  "configSchema": { "type": "object", "additionalProperties": false }
+}

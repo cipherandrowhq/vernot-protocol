@@ -153,6 +153,7 @@ the tool runs, so with `stamp="required"` a call that could not be stamped never
 | Pipecat (voice) | `vp = VernotPipecat(v, path="call.jsonl")`, then `vp.register(llm, {"tool": handler})` in place of `llm.register_function`; `vp.close()` when the call ends. For the words: `stamp_scope="conversation"` and `observers=[vp.observer()]` on the PipelineTask | `vernot[pipecat]` |
 | Grok (xAI API, no framework) | `grok = with_vernot_grok(OpenAI(base_url=XAI_BASE_URL, api_key=...), trail)`, then `run_grok_tool_calls(trail, res, {"tool": fn})` returns the messages to send back; `VernotGrokVoice(trail, handlers).handle(event)` for Grok Voice | `vernot[xai]` |
 | Any trail, across processes | `Trail.resume(v, "trail.jsonl")` then `trail.result(trail.open_calls[0], out)` (TypeScript: `await Trail.resume(v, records)`, `openCalls()`) | built in |
+| Codex, GitHub Copilot CLI, OpenCode, OpenClaw (local daemon) | `vernot hooks serve`, then `vernot hooks install codex` (or `copilot`, `opencode`, `openclaw`). `vernot hooks serve` only records; a `HookRecorder` with a `Stamper` also refuses calls after Stop in the dashboard | built in |
 | Claude Code, Cursor (local daemon) | `vernot hooks serve`, then HTTP hooks in `.claude/settings.json` / command hooks on `afterShellExecution`, `afterFileEdit` and `stop` in `.cursor/hooks.json` (see `vernot/hooks.py`; it never answers a permission) | built in |
 | LiteLLM (SDK or proxy) | `litellm.callbacks = [VernotLogger(v, path="llm-trail.jsonl")]` (signs each model call, any provider) | `vernot[litellm]` |
 | AutoGen AgentChat | `async for m in vernot_stream(agent.run_stream(task=...), trail): ...` | `vernot[autogen]` |
@@ -266,7 +267,7 @@ In a web app, add the address VERNOT Cloud calls after your yes: `connect(wake="
 yes by itself while it runs, or the next time it does. `vernot.check()` tells you whether it is connected, and does nothing
 real. Don't name a file of your own `vernot.py`: it hides the package.
 
-Without `VERNOT_KEY` no wrapped tool runs, and the program says so. Every option: [Ask me first](https://cipherandrow.com/ask-me-first.html).
+Without `VERNOT_KEY` only tools marked as reads run, and the program says so. Every option: [Ask me first](https://cipherandrow.com/ask-me-first.html).
 
 ### Stop your agent from the dashboard
 

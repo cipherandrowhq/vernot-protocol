@@ -81,7 +81,7 @@ post({
 </ul>
 
 <h2>How does the flow work?</h2>
-<p>The fraud agent sends an A2A message with the case as its <code>taskId</code>. VERNOT signs the parts and the A2A context (role, context id, task id), puts the envelope in <code>metadata["vernot/envelope"]</code>, and lists the <code>urn:vernot:ext:sign:v1</code> extension. The AML agent verifies the wire, then binds it to the message it received.</p>
+<p>The fraud agent sends an A2A message with the case as its <code>taskId</code>. VERNOT signs the parts and the A2A context (role, context id, task id), puts the envelope in <code>metadata["vernot/envelope"]</code>, and lists the <code>https://vernot.dev/ext/sign/v1</code> extension. The AML agent verifies the wire, then binds it to the message it received.</p>
 ${code("63-69")}
 
 <h2>What happened when we ran it?</h2>
@@ -344,7 +344,7 @@ ${RECEIPT}`,
 ];
 
 export const usecases = {
-  path: "use-cases.html", side: true,
+  path: "use-cases.html", // published as part of industries.html (content/industries-page.mjs)
   title: "VERNOT use cases: signed AI agent messages by industry",
   description: "How VERNOT's quantum safe signed messages and receipts apply to AI agents in banking, security, healthcare, legal, logistics, support, software, procurement and government. Every example is tested code.",
   schema: ["org"], crumbs: [["Use cases"]],

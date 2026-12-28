@@ -18,6 +18,9 @@ from typing import NamedTuple, Optional
 import pytest
 
 from vernot import NotDoneError, connect, connection
+from vernot.sdk import create_identity
+from vernot.summary import stamp_digest
+from vernot.verify import from_envelope
 from vernot.ask_wire import agent_secret, fingerprint, open_box, parse_secret, place_of, plain, read_amount, seal, seal_keys, unplain, words_of
 
 API_KEY, SEED = "vn_test_" + "k" * 43, bytes([7]) * 32
@@ -208,6 +211,42 @@ def test_works_at_once_and_says_nothing_of_the_call():
     assert "PB-1" not in json.dumps(c.sent)
     # A framework still sees the tool's own name, arguments and description.
     assert refund.__name__ == "refund_guest" and refund.__doc__ == "Refunds a guest." and list(inspect.signature(refund).parameters) == ["booking", "amount"]
+
+
+def test_tells_cloud_which_two_receipts_belong_to_a_call():
+    recs: list = []
+    c = Cloud()
+    v, refund, _, _ = agent(c, receipts=True, save=recs.append)
+    pk = create_identity(seed=SEED).public_key
+
+    def digests():
+        return [stamp_digest(from_envelope(r["envelope"]), True, pk) for r in sorted(recs, key=lambda r: r["seq"])]
+    refund("PB-1", 1)
+    v.flush()
+    d = next(b for b in c.sent if b["op"] == "done")
+    assert d["ok"] is True and d["receipts"] == digests() and len(set(d["receipts"])) == 2 and all(re.fullmatch("[0-9a-f]{64}", x) for x in d["receipts"])
+    c.rules["refund_guest"] = {"day": 0}
+    recs.clear()
+    c.sent.clear()
+    assert refund("PB-2", 2).startswith("NOT DONE")
+    v.flush()
+    cid = next(b["id"] for b in c.sent if b["op"] == "call")
+    assert [(b["id"], b["ok"], b["receipts"]) for b in c.sent if b["op"] == "done"] == [(cid, False, digests())]
+    # Someone waits for the answer and it is a no: those receipts belong to that call too.
+    c = Cloud()
+    c.rules["refund_guest"] = {"ask": 50}
+    v, refund, _, _ = agent(c, wait=10, receipts=True, save=recs.append)
+    recs.clear()
+    threading.Timer(0.3, lambda: c.say(False)).start()
+    assert "said no" in refund("PB-3", 130)
+    v.flush()
+    cid = next(b["id"] for b in c.sent if b["op"] == "call")
+    assert [(b["id"], b["ok"], b["receipts"]) for b in c.sent if b["op"] == "done"] == [(cid, False, digests())]
+    c = Cloud()
+    v, refund, _, _ = agent(c)
+    refund("PB-1", 1)
+    v.flush()
+    assert "receipts" not in next(b for b in c.sent if b["op"] == "done")
 
 
 def test_one_days_limit_over_fresh_processes():
