@@ -334,7 +334,7 @@ and use any wrapper above that takes a trail. Use one of the two for a tool, or 
 - On Windows, give each Python process its own `name`: two that write at the same moment can lose a line.
 
 The limit runs inside your agent's process. It stops a model that asks for too much, not an agent that can edit its
-own code or files. For limits an agent cannot reach, shared by many machines, or with approvals, use the
+own code or files. For limits outside the agent's process, shared by many machines, or with approvals, use the
 gateway in [VERNOT Cloud](https://cipherandrow.com).
 
 ## 7. Check it works (1 minute)
@@ -411,7 +411,7 @@ this exact file existed by then, not who made it or that it is true. In code: `c
 
 ```sh
 vernot stamp call.wav call.txt [--kind recording] [--subject "call CA1"] [--out call.vernot-record.json] [--no-stamp]
-vernot verify record call.vernot-record.json --files ./ --trust trust.json [--require-stamped] [--allow-missing] [--json]
+vernot verify record call.vernot-record.json --files ./ --trust trust.json [--get-signer] [--require-stamped] [--allow-missing] [--json]
 vernot snapshot pull --trust trust.json --signer <key_id> --out snapshot.json
 ```
 
@@ -420,6 +420,9 @@ size and SHA-256, and stamps it blind with `VERNOT_API_KEY` (Vernot Cloud sees a
 and a signature, never a file or its name). The key is `--identity` (default
 `~/.vernot/identity.json`, made on first use); `--no-stamp` only signs. It never overwrites `--out`.
 `vernot verify record` re-hashes the files in `--files`, opening only plain names the bundle lists.
+Get `trust.json` once with `curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys`. `--get-signer` reads the
+signer's public key record from VERNOT Cloud, checked against the registry key in `trust.json`; only the key id is sent.
+Without it the check is offline, and `trust.json` has to list the key under `signers`.
 `vernot snapshot pull` saves the revocation feed and signed key records for air gapped checks with
 `vernot verify ... --snapshot snapshot.json --max-age 24h`; it writes nothing that fails the 1 hour
 freshness rule. Exit codes: 0 ok, 1 a check or the stamp failed, 2 bad usage.

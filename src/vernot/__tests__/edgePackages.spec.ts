@@ -1,3 +1,4 @@
+// @reads none (only files it makes itself)
 // Edge cases in the npm package: a clock put back, one message that always fails, a shared queue, odd arguments, files cut short.
 import { describe, expect, it, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";

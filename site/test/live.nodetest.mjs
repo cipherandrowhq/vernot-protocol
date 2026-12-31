@@ -47,12 +47,13 @@ test("old links still land on the panel, and every home page has it", () => {
 });
 
 test("what the panel says about agent controls matches the pricing page, in every language", { skip: !existsSync(new URL("../../cipherandrow/content/site.mjs", import.meta.url)) }, async () => { // that site is not in the open repo
-  const { PRICE } = await import("../../cipherandrow/content/site.mjs"), free = String(PRICE.freeAgents);
+  const { PRICE } = await import("../../cipherandrow/content/site.mjs");
+  assert.ok(!("freeAgents" in PRICE), "agents have no limit on the pricing page");
   const foot = page => page.match(/<p class="small lc-foot">([\s\S]*?)<\/p>/)[1], en = foot(home);
   assert.doesNotMatch(en, /paid|undo/, "on every plan; undoing writes needs the Control pack");
-  assert.ok(en.includes(`with ${free} protected agents free each month`));
+  assert.ok(en.includes("with unlimited protected agents"));
   for (const f of readdirSync(root + "content/words")) {
     const text = foot(readFileSync(`${dist}${f.slice(0, -5)}/index.html`, "utf8"));
-    assert.ok(text !== en && text.includes(free) && text.includes("VERNOT Cloud") && text.includes("gateway.html"), f);
+    assert.ok(text !== en && !/\d/.test(text) && text.includes("VERNOT Cloud") && text.includes("gateway.html"), f);
   }
 });

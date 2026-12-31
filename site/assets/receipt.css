@@ -1,0 +1,71 @@
+/* The page a shared receipt link opens (/r/): one answer, one main button, the rest folded. */
+.rc-wrap,html.one-sheet .band>.wrap:has(>#rp),.rc-on .band>.wrap{--g:var(--ok);--w:var(--warn);--b:var(--bad);max-width:680px;padding-block:clamp(8px,3vw,28px)}
+.rc-wrap .rc-no,.rc-on #rp-title{font-size:15px;font-weight:600;letter-spacing:0;line-height:1.4;color:var(--soft);max-width:none;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.rc-card{border:1px solid var(--rule);border-radius:16px;background:var(--panel);overflow:clip;outline:0}
+.rc-card>*{margin-inline:clamp(20px,5vw,36px)}
+.rc-top{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:start;margin:0!important;padding:28px clamp(20px,5vw,36px);border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--t) 8%,var(--panel))}
+.rc-top.rc-good{--t:var(--g)}.rc-top.rc-check{--t:var(--w)}.rc-top.rc-bad{--t:var(--b)}
+.rc-seal{width:44px;height:44px;border-radius:50%;background:var(--t);color:var(--panel);display:grid;place-items:center}
+.rc-seal svg{width:26px;height:26px}.rc-seal svg circle{display:none}.rc-seal .vr-i{width:34px;height:34px;margin:0}
+.rc-card>.rc-top:last-child{border-bottom:0}.rc-card[hidden]{display:none}
+.rc-top h2{font-size:clamp(23px,4.6vw,30px);line-height:1.15;max-width:none;margin:0 0 6px;padding-top:4px;text-wrap:balance}
+.rc-top p{margin:0;font-size:16px;line-height:1.5;color:var(--soft);overflow-wrap:anywhere}
+.rc-facts{margin-block:20px 0;padding:0}
+.rc-facts>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 20px;padding:9px 0;font-size:16px;line-height:1.45}
+.rc-facts dt{color:var(--soft)}
+.rc-facts dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.rc-facts dd span{display:block}.rc-facts dd span+span{margin-top:4px}.rc-facts[hidden]{display:none}
+.rc-facts dd.rc-noted span:last-child{font-weight:400;font-size:14px;color:var(--soft)}
+.rc-sure span:first-child::after{content:"";display:inline-block;width:6px;height:11px;margin:0 0 2px 10px;border:solid var(--g);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.rc-facts dd.rc-warn{color:var(--w)}
+.rc-facts dd.mono{font-weight:400;font-size:13px}
+#rl-ask,.rc-ask{margin-block:4px 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.rc-note{margin-top:18px;padding-left:16px;border-left:2px solid var(--rule)}
+.rc-note h3,.rc-fold h3{font-size:15px;line-height:1.4;letter-spacing:0;margin:0 0 2px;max-width:none}
+.rc-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.5}
+.rc-from .rc-facts{margin-block:6px}.rc-from .rc-facts>div{padding:3px 0;grid-template-columns:128px minmax(0,1fr)}.rc-note .rc-small{font-size:14px;color:var(--soft)}
+.rc-quote{padding:14px 16px;border-radius:10px;background:var(--bg);font-size:15px;line-height:1.5;border:0}
+.rc-top p strong{display:block;font-weight:600;color:var(--ink)}
+.rc-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-block:24px 28px}
+.rc-acts .btn{min-height:48px;padding:0 26px;font-size:16px}
+.rc-quiet{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px}
+.rc-quiet:hover{text-decoration-color:currentColor}
+#rl-said,.rc-said{flex-basis:100%;margin:0;font-size:14px;color:var(--soft)}#rl-said:empty,.rc-said:empty{display:none}
+.rc-fold{margin:0!important;border-top:1px solid var(--rule)}
+.rc-fold>summary{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 clamp(20px,5vw,36px);font-size:16px;font-weight:500;cursor:pointer;list-style:none}
+.rc-fold>summary::-webkit-details-marker{display:none}
+.rc-fold>summary::after{content:"";width:8px;height:8px;margin:0 3px;border:solid var(--soft);border-width:0 1.75px 1.75px 0;transform:translateY(-2px) rotate(45deg)}
+.rc-fold[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.rc-fold>summary:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.rc-fold>summary:focus-visible{outline-offset:-3px}
+.rc-fold>:not(summary){margin:4px clamp(20px,5vw,36px) 24px}
+.rc-fold p{font-size:15px;line-height:1.5}
+.rc-explain{display:grid;gap:14px}.rc-explain p,#rl-self p{margin:0;color:var(--soft)}
+.rc-tech{border-top:1px solid var(--rule);padding-top:14px!important}
+.rc-tech>div{font-size:14px;grid-template-columns:150px minmax(0,1fr);padding:6px 0}
+.rc-tech dt{overflow-wrap:anywhere}
+#rl-self pre{margin:8px 0 0;padding:12px 14px;border-radius:8px;background:var(--bg);font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.rc-safe,.rc-own{font-size:14px;line-height:1.5;color:var(--soft);margin:18px 0 0}.rc-safe code{font-size:13px}
+.rc-own{margin-top:6px}.rc-own a{color:inherit}
+.rc-print{display:none}
+body:is(.rc-on,:has(.rl)) .foot{padding-top:0}body:is(.rc-on,:has(.rl)) .foot .fa-bot{margin-top:0;border-top:0}
+.rc-wrap :is(p,dd),.rc-on .rc :is(p,dd){max-width:none}
+.rc-card :is(p,dd,.rc-quote){text-wrap:pretty}.rc-card .rc-top p{text-wrap:balance}.rc-facts dd .rc-name{display:inline-block;max-width:100%}
+.rc-on :is(.crumbs,.lede){display:none}.rc-on #rp{margin-top:0!important}
+/* Someone sent a receipt came for the receipt: the site's menus stay out of the way. */
+body:is(.rc-on,:has(.rl)) :is(.site-head .search-btn,.site-head .menu-btn,.site-head .nav,.foot .fa-top){display:none}
+@media (max-width:560px){
+.rc-top{grid-template-columns:36px minmax(0,1fr);gap:12px;padding-block:22px}.rc-seal{width:36px;height:36px}.rc-seal svg{width:21px;height:21px}.rc-seal .vr-i{width:28px;height:28px}
+.rc-top h2{padding-top:3px}
+.rc-facts>div{grid-template-columns:84px minmax(0,1fr);gap:4px 14px}.rc-tech>div{grid-template-columns:minmax(0,1fr)}
+.rc-acts{flex-direction:column;align-items:stretch;text-align:center;gap:6px}.rc-acts .btn{justify-content:center}
+}
+@media print{
+:root{color-scheme:light}
+.site-head,.foot,.skip,.preview-flag,.rc-acts,#rl-copy-fold,#rl-ack-fold,.rc-safe,.rc-own,#rl-self,#rl-more>summary{display:none!important}
+.rc-card{border:0;background:none}.rc-seal,.rc-top{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.rc-print{display:block;font-size:12px;overflow-wrap:anywhere;margin-top:16px}
+}
+/* The label column is as wide as the longest label, so "Отправитель" doesn't run into its value on a phone. */
+@supports (grid-template-columns:subgrid){.rc-facts:not(.rc-tech){display:grid;grid-template-columns:minmax(104px,max-content) minmax(0,1fr);column-gap:20px}.rc-facts:not(.rc-tech)>div{grid-column:1/-1;grid-template-columns:subgrid}
+@media (max-width:560px){.rc-facts:not(.rc-tech){grid-template-columns:minmax(84px,max-content) minmax(0,1fr);column-gap:14px}}}

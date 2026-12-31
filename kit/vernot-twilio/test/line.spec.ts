@@ -52,10 +52,10 @@ describe("VernotCall", () => {
 
   it("does not put the phone number or tool values in the shareable copy", async () => {
     const l = await line(); const call = l.call(setup);
-    await call.tool("pay", (p: { payee: string }) => ({ paid: p.payee }))({ payee: "98765" });
+    await call.tool("pay", (p: { payee: string }) => ({ paid: p.payee }))({ payee: "acct 98765" });
     const { shareable } = await call.close();
     const text = JSON.stringify(shareable);
-    expect(text).not.toContain("98765"); expect(text).not.toContain("4155550123");
+    expect(text).not.toContain("acct 98765"); expect(text).not.toContain("4155550123");
     expect(call.principal).toMatch(/^caller:[0-9a-f]{12}$/);
   });
 

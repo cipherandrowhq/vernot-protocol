@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { vernotHome } from "./keys.js";
-import { NPX, detect } from "./wire.js";
+import { NPX, side, detect } from "./wire.js";
 import { keyInProject } from "./add.js";
 import { CLOUD, ID, add, approvedHere, checkCode, dropApproved, fileFor, isRegistered, keyIdHere, loadKey, placeFor, post, putBack, saveApproved, savedKeyHashes, serverUrl, setup, whyFrom, type Approved, type Change, type Reply, type SetupIo } from "./setup.js";
 
@@ -87,7 +87,7 @@ export function approval(api: string | undefined, browser: boolean, o: InstallIo
   };
   const DECLINED = "Declined in the browser. No key was registered.", UNREADABLE = "Setup stopped: the server's answer could not be read.";
   /** For a coding agent to pass on, which reads this only when the command has ended. */
-  const askPerson = (w: Pick<Waiting, "url" | "user_code" | "setup_id" | "name" | "key_id" | "change" | "mode">) => say(`\nA person has to approve this once. Show them these lines as they are:\n\n  Open ${w.url}\n  Your code:  ${w.user_code}\n  Check code: ${checkCode(w.setup_id, { [w.name]: w.key_id })}\n  Sign in or sign up, and approve if the page shows these same codes.\n\nWhen they say it is approved, run the same command again and it finishes. This one does the same: ${again(w.mode && w.change === "renew" ? `${w.mode}/${w.name}` : w.name)}\nThe codes work for 10 minutes. After that, the same command gives new ones.`);
+  const askPerson = (w: Pick<Waiting, "url" | "user_code" | "setup_id" | "name" | "key_id" | "change" | "mode">) => say(`\nA person has to approve this once. Show them these lines as they are:\n\n  Open ${w.url}\n  Your code:  ${w.user_code}\n  Check code: ${checkCode(w.setup_id, { [w.name]: w.key_id })}\n  Sign in or sign up, and approve if the page shows these same codes.\n\nWhen they say it is approved, run the same command again and it finishes. This one does the same: ${again(w.mode && w.change === "renew" ? `${side(w.mode)}/${w.name}` : w.name)}\nThe codes work for 10 minutes. After that, the same command gives new ones.`);
 
   /** The rest of a setup a person approved. A run that is cut off can be run again. */
   const finish = async (code: string, name: string): Promise<number> => {
@@ -184,7 +184,7 @@ export async function install(given: string | undefined, api: string | undefined
     else if (!isRegistered(home, mode, name)) say(`A setup of ${name} did not finish on this machine. Run the command your coding agent gave you again, or use another name.`);
     // Run again in a project that already signs as this agent, or for an agent named on purpose: only the change is left.
     else if (o.add && (given || keyInProject(cwd) === keyIdHere(home, mode, name))) return add(`${mode}/${name}`, api, false, o);
-    else say(`An agent called ${name} is already set up on this machine. If this project is that agent: ${NPX} add --agent ${mode}/${name}. To test it: ${NPX} receipt --agent ${mode}/${name}. ${mode === "sandbox" ? `To take it live, under the same name: ${NPX} live --agent ${name}. The test agent can stay, and the helper file changes over to the live one` : `For another agent, use another name: ${NPX} setup${o.add ? " --add" : ""} --name <name>`}`);
+    else say(`An agent called ${name} is already set up on this machine. If this project is that agent: ${NPX} add --agent ${side(mode)}/${name}. To test it: ${NPX} receipt --agent ${side(mode)}/${name}. ${mode === "sandbox" ? `To take it live, under the same name: ${NPX} live --agent ${name}. The test agent can stay, and the helper file changes over to the live one` : `For another agent, use another name: ${NPX} setup${o.add ? " --add" : ""} --name <name>`}`);
     if (given || !ask || tries >= 4) return 1;
     name = undefined;
   }

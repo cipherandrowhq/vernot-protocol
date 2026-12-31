@@ -118,10 +118,15 @@ for await (const call of runner) {
 }
 
 // Your own event loop: an agent.custom_tool_use event in,
-// the user.custom_tool_result to send back out
+// the user.custom_tool_result to send back out.
+// Only an allowed call may run. saidYes is yours: on "ask" it
+// sends a user.tool_confirmation and returns the person's answer,
+// on anything else it returns false.
+const asked = event.evaluated_permission !== "allow";
+if (asked && !(await saidYes(event))) return;
 const result = await runClaudeToolUse(
   trail, event, (input) => lookup(input),
-  { sessionId: session.id },
+  { sessionId: session.id${SITE.managedAgents ? ", confirmed: asked" : ""} },
 );
 await client.beta.sessions.events.send(session.id, {
   events: [result],
@@ -149,10 +154,15 @@ client.beta.messages.tool_runner(
     tools=vernot_claude_tools([get_weather], trail),
 ).until_done()
 
-# Managed Agents, your own loop: answer one agent.custom_tool_use event
-result = run_claude_tool_use(trail, event, lambda args: lookup(**args),
-                             session_id=session.id)
-client.beta.sessions.events.send(session.id, events=[result])`;
+# Managed Agents, your own loop: answer one agent.custom_tool_use event.
+# Only an allowed call may run. said_yes is yours: on "ask" it
+# sends a user.tool_confirmation and returns the person's answer,
+# on anything else it returns False.
+asked = event.evaluated_permission != "allow"
+if not asked or said_yes(event):
+    result = run_claude_tool_use(trail, event, lambda args: lookup(**args),
+                                 session_id=session.id${SITE.managedAgents ? ", confirmed=asked" : ""})
+    client.beta.sessions.events.send(session.id, events=[result])`;
 
 const MCP = `// In an HTTP MCP server. Claude Code sends a traceparent
 // header with each request when its tracing is on.
@@ -248,8 +258,8 @@ ${pre(SDK_MA_TS)}
 <h3>Python</h3>
 ${pre("pip install vernot anthropic opentelemetry-sdk")}
 ${pre(SDK_PY)}
-<p>The same wrapper works for the Messages tool runner and the Managed Agents session tool runner, because both run a tool with their tool span current. For a loop you write yourself, <code>runClaudeToolUse</code> (Python <code>run_claude_tool_use</code> and <code>arun_claude_tool_use</code>) takes one <code>tool_use</code> block or one <code>agent.custom_tool_use</code> or <code>agent.tool_use</code> event, runs your function inside an <code>execute_tool &lt;name&gt;</code> span, and returns the result block or event to send back. A function that throws becomes an error result, signed as an error.</p>
-<p>Managed Agents tools that run in Anthropic's cloud (the agent toolset, MCP servers) are not run by your code, so VERNOT does not sign them here. Their spans come from API tracing, which an organization admin turns on in the Claude Console. With it on, the API nests its turn and tool spans under the SDK request that started them, in the same trace as the tool spans VERNOT links to.</p>
+<p>The same wrapper works for the Messages tool runner and the Managed Agents session tool runner, because both run a tool with their tool span current. For a loop you write yourself, <code>runClaudeToolUse</code> (Python <code>run_claude_tool_use</code> and <code>arun_claude_tool_use</code>) takes one <code>tool_use</code> block or one <code>agent.custom_tool_use</code> or <code>agent.tool_use</code> event, runs your function inside an <code>execute_tool &lt;name&gt;</code> span, and returns the result block or event to send back. A function that throws becomes an error result, signed as an error.${SITE.managedAgents ? ` A Managed Agents call that the permission policy denied never runs, and one marked "ask" runs only with <code>confirmed</code>: see <a href="/managed-agents.html#approvals">ask a person first</a>.` : ""}</p>
+<p>Managed Agents tools that run in Anthropic's cloud (the agent toolset, MCP servers) are not run by your code, so ${SITE.managedAgents ? `VERNOT cannot hold them back. It can sign what the session reported about them: see <a href="/managed-agents.html">Claude Managed Agents</a>` : "VERNOT does not sign them here"}. Their spans come from API tracing, which an organization admin turns on in the Claude Console. With it on, the API nests its turn and tool spans under the SDK request that started them, in the same trace as the tool spans VERNOT links to.</p>
 <p>In Python the wrapper reads the <code>tool_use</code> id from the tool span's <code>gen_ai.tool.call.id</code>, which needs the OpenTelemetry SDK (<code>opentelemetry-sdk</code>) to be recording; TypeScript gets it from the tool runner directly.</p>
 
 <h2 id="typescript">Any message: TypeScript</h2>
@@ -296,7 +306,7 @@ ${CONTROLS ? `<li>Holds apply only to calls routed through your gateway. Rewind 
 <li>A span is not proof. The receipt is; the span only points at it.</li>
 <li><code>vernot.verify_url</code> is set only when you pass a URL; VERNOT has no public page per receipt.</li>
 <li>Claude Code tracing is beta; its span names and attributes may change between releases. The OpenTelemetry GenAI conventions are in development status.</li>
-<li>The Anthropic SDK wrappers sign only tools your own code runs. They were tested against <code>@anthropic-ai/sdk</code> 1.22.0 and <code>anthropic</code> 2.22.0 over a mocked API.</li>
+<li>The Anthropic SDK wrappers sign only tools your own code runs. They were tested against <code>@anthropic-ai/sdk</code> 1.22.0 and <code>anthropic</code> 2.22.0 over a mocked API.${SITE.managedAgents ? ` The TypeScript wrapper was also run <a href="/managed-agents.html#tested">against live Managed Agents sessions</a>.` : ""}</li>
 </ul>
 
 <h2 id="sources">Sources</h2>

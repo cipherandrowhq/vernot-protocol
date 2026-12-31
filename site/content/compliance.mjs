@@ -11,11 +11,15 @@ const C = range => `<pre><code>__CODE:compliance:${range}__</code></pre>`;
 const cloudPage = f => `${SITE.cloud}/compliance/${f.slug}.html`;
 const LIMIT = `VERNOT gives you evidence: who signed what, in what order, approved by whom, and (with stamps) when a third party first saw it. It does not make any system compliant, and no certification is claimed. A signature proves who said something, not that it was right.`;
 
+const withThe = name => /( Act| Rule| RMF)$/.test(name) ? `the ${name}` : name.replace(/^Legal/, "legal");
+const ADDS = { retention: "receipts locked for 7 years", registry: "a key registry with revocation", pack: "an audit pack", access: "roles and two factor sign in" };
+const listOf = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
+
 const page = f => ({
   path: `compliance/${f.slug}.html`, side: true, schema: ["org", "techarticle", "faq"],
   title: `VERNOT for ${f.name}: signed agent records for ${f.full.split(":")[0].replace(/ \(.*$/, "")}`.slice(0, 120),
   seoTitle: `${f.name} for AI agents: how to use VERNOT`,
-  description: `How to use the open VERNOT protocol for ${f.name} when AI agents act: each requirement, what signed agent records give you, runnable code, and what you still own.`,
+  description: `How to use the open VERNOT protocol for ${withThe(f.name)} when AI agents act: each requirement, what signed agent records give you, runnable code, and what you still own.`,
   crumbs: [["Compliance guides", "compliance/index.html"], [f.name]],
   faq: f.faq.map(([q, a], i) => ({ id: `q${i + 1}`, q, a })),
   body: `
@@ -24,7 +28,7 @@ __CRUMBS__
 <p class="lede">${f.lede}</p>
 <p class="small"><b>${f.full}.</b> ${f.region}. Applies to: ${f.who}</p>
 
-<h2>What ${f.name} asks, and what VERNOT gives you</h2>
+<h2>What ${withThe(f.name)} ${f.name.includes(" and ") ? "ask" : "asks"}, and what VERNOT gives you</h2>
 <div class="scroll req"><table>
 <thead><tr><th scope="col">Requirement</th><th scope="col">What it asks</th><th scope="col">What the open protocol gives you</th></tr></thead>
 <tbody>${f.rows.map(([cite, asks, proto]) => `<tr><td><b>${cite}</b></td><td data-l="What it asks">${asks}</td><td data-l="What the open protocol gives you">Supports evidence: ${proto}</td></tr>`).join("")}</tbody>
@@ -36,7 +40,7 @@ ${f.notes ? `<p class="small">${f.notes}</p>` : ""}
 ${settingsTable(f)}
 
 <h2>Set it up</h2>
-<p>Every block below is cut from <a href="${SITE.repo ? SITE.repo + "/blob/main/site/vernot/content/code/compliance.mts" : "/compliance/index.html"}">one script</a> that runs against the SDK source; <code>@vernotprotocol/sdk</code> exports the same names. The Python kit has the same pieces: <code>Trail(redactable=True)</code>, <code>redact_trail</code> and <code>value_digest</code>.</p>
+<p>Every block below is cut from <a href="${SITE.repo ? SITE.repo + "/blob/main/site/content/code/compliance.mts" : "/compliance/index.html"}">one script</a> that runs against the SDK source; <code>@vernotprotocol/sdk</code> exports the same names. The Python kit has the same pieces: <code>Trail(redactable=True)</code>, <code>redact_trail</code> and <code>value_digest</code>.</p>
 ${stepsFor(f).map((k, i) => `<h3>Step ${i + 1}: ${BLOCKS[k].name}</h3><p>${BLOCKS[k].what}</p>${C(BLOCKS[k].code)}`).join("\n")}
 
 <h2>What you still own</h2>
@@ -44,7 +48,7 @@ ${stepsFor(f).map((k, i) => `<h3>Step ${i + 1}: ${BLOCKS[k].name}</h3><p>${BLOCK
 <p class="small">${LIMIT}</p>
 
 <h2>Add VERNOT Cloud</h2>
-<p>The protocol is free and runs on your machines. VERNOT Cloud adds a third party: ${f.cloud.filter(k => !CLOUD[k].gate).slice(0, 3).map(k => CLOUD[k].name.toLowerCase()).join(", ")}. See <a href="${cloudPage(f)}">VERNOT Cloud for ${f.name}</a>.</p>
+<p>The protocol is free and runs on your machines. VERNOT Cloud adds ${listOf(f.cloud.filter(k => !CLOUD[k].gate).slice(0, 3).map(k => ADDS[k] ?? CLOUD[k].name.toLowerCase()))}. See <a href="${cloudPage(f)}">VERNOT Cloud for ${f.name}</a>.</p>
 
 <h2>Questions</h2>
 __FAQ__

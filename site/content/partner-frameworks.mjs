@@ -215,7 +215,7 @@ const litellm = partnerPage({
   seoTitle: "LiteLLM: sign and verify every model call | VERNOT",
   description: "One callback signs every model call and answer that goes through LiteLLM, whichever provider it uses. Install, a working sample, a check anyone can run, and receipts.",
   lede: `<a href="https://www.litellm.ai">LiteLLM</a> gives you one way to call more than 100 language models, as a Python library or as a proxy your whole company uses. VERNOT is one callback. It signs every call and every answer that goes through it.`,
-  build: "Use it to build a company wide record of what was sent to which model and what came back, one that anyone can check.",
+  build: "Use it to build a company-wide record of what was sent to which model and what came back, one that anyone can check.",
   install: `pip install "vernot[litellm]"`,
   sampleTitle: "One signed model call", samples: py("litellm"),
   sampleAfter: `<p>${KEY("OPENAI_API_KEY")} For the LiteLLM proxy, put the logger in a Python file and name it under <code>litellm_settings: callbacks:</code> in your config.</p>`,

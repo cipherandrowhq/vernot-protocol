@@ -280,7 +280,7 @@ describe("cloud MCP tools", () => {
       expect(JSON.parse(s.content[0].text)).toMatchObject({ status: 200, exports: { every: "week", status: "ok" } });
       const r: any = await c.callTool({ name: "vernot_audit_export_send", arguments: { from: "2026-11-01", to: "2026-11-30" } });
       expect([r.isError, JSON.parse(r.content[0].text).error]).toEqual([true, "no_destination"]);
-      expect(hits[1]).toMatchObject({ method: "POST", url: "/api/vernot/account/exports/run", key: "vk_test_good", body: { from: "2026-11-01", to: "2026-11-30" } });
+      expect(hits.find((h: any) => h.method === "POST")).toMatchObject({ method: "POST", url: "/api/vernot/account/exports/run", key: "vk_test_good", body: { from: "2026-11-01", to: "2026-11-30" } });
     } finally { await c.close(); }
   });
 

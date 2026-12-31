@@ -9,7 +9,7 @@ gateways in containers.
 
 Paste everything in the box below into Claude Code, Cursor, Codex or any coding agent, opened in an empty folder on
 the Mac. Change the company line first if it is not yours. The agent does the whole setup. Your only step: when it
-shows you a link and a code, open the link, sign in to your sandbox account, type the code and press **Approve**.
+shows you a link and a code, open the link, sign in to your sandbox account, check that the page shows the same code and press **Approve**.
 
 ````text
 Set up a VERNOT gateway pilot on this Mac and prove it works. Do every step yourself. The ONLY thing I do is approve

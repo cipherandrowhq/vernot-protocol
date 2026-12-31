@@ -98,6 +98,22 @@ test("Python starter uses the per user key from --cloud", { skip: !py }, async (
   assert.doesNotMatch(out, /vn_test_/);
 });
 
+// Made with --offline: nothing is sent on this run or a later one, with a key saved for the user, one in the folder and one in the environment.
+for (const grok of [[], ["--grok"]]) {
+  const sent = (r) => { assert.deepEqual(r.seen, [], r.out); assert.match(r.out, /5\. Offline: nothing was sent to VERNOT Cloud/); assert.match(r.out, /3\. Checked offline: OK/); };
+  test(`TypeScript starter made with --offline ${grok} sends nothing`, { skip: Boolean(!sdk || !existsSync(tsx) || (grok.length && !existsSync(join(repo, "node_modules/openai")))) }, async () => {
+    const { dir } = scaffold("--offline", ...grok);
+    mkdirSync(join(dir, "node_modules/@vernotprotocol"), { recursive: true });
+    symlinkSync(sdk, join(dir, "node_modules/@vernotprotocol/sdk"));
+    if (grok.length) symlinkSync(join(repo, "node_modules/openai"), join(dir, "node_modules/openai"));
+    sent(await withUserKey(tsx, ["agent.ts"], dir, { VERNOT_API_KEY: USER_KEY }));
+  });
+  test(`Python starter made with --offline ${grok} sends nothing`, { skip: Boolean(!py || (grok.length && spawnSync("python3", ["-c", "import openai"]).status !== 0)) }, async () => {
+    const { dir } = scaffold("--offline", "--python", ...grok);
+    sent(await withUserKey("python3", ["agent.py"], dir, { VERNOT_API_KEY: USER_KEY, PYTHONPATH: join(repo, "kit/vernot-py") }));
+  });
+}
+
 // Red team: the starters send the API key with every call, so a plain http VERNOT_API_URL (a typo, or one
 // set by something else on the machine) must stop them before the key leaves in the clear.
 async function withPlainHttp(cmd, argv, cwd, extraEnv = {}) {

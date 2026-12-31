@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Перевірку не пройдено. Jane відмовила.",
  "Failed the check. Nobody approved it.": "Перевірку не пройдено. Ніхто цього не схвалив.",
  "Send the permission with the message, even to another company.": "Надсилайте дозвіл разом із повідомленням, навіть іншій компанії.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>З безкоштовним SDK відмовити може отримувач. Шлюз зупиняє вашого власного агента до відправлення виклику.</b> У цьому демо безкоштовний SDK працює в цій вкладці з прикладами ключів. Нічого не надсилається. <a href=\"/gateway.html\">Шлюз</a> входить у кожен тариф VERNOT Cloud, 3 захищені агенти на місяць безкоштовно.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>З безкоштовним SDK відмовити може отримувач. Шлюз зупиняє вашого власного агента до відправлення виклику.</b> У цьому демо безкоштовний SDK працює в цій вкладці з прикладами ключів. Нічого не надсилається. <a href=\"/gateway.html\">Шлюз</a> входить у кожен тариф VERNOT Cloud, кількість захищених агентів необмежена.",
  "Your own logs": "Ваші власні логи",
  "A check in your code": "Перевірка у вашому коді",
  "VERNOT, free": "VERNOT, безкоштовно",

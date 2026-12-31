@@ -36,7 +36,7 @@ function writeJsonNew(file: string, text: string): void {
   try { writeFileSync(fd, text); } finally { closeSync(fd); }
 }
 
-const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "renew", "live", "update", "receipt", "gateway", "help", "--help", "-h"]);
+const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "renew", "live", "test", "update", "receipt", "gateway", "help", "--help", "-h"]);
 export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
 
 const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
@@ -67,6 +67,7 @@ const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
   npx @vernotprotocol/mcp renew             a new key for an agent, under the same name. Keys last 180 days
                                             (--agent <name>)
   npx @vernotprotocol/mcp live              take a test agent live, under the same name (--agent <name>)
+  npx @vernotprotocol/mcp test              move a live agent's project to Test, under the same name (--agent <name>)
   npx @vernotprotocol/mcp check             is your own agent sending receipts? (--agent <name>)
   npx @vernotprotocol/mcp@latest update     get the newest VERNOT package for the project in this folder
   npx @vernotprotocol/mcp receipt           send one test receipt (--agent <name>)
@@ -236,9 +237,9 @@ export async function cli(argv: string[]): Promise<number> {
         if (!p.rest[0] || p.rest[1]) { console.error("vernot: usage: host <github|vercel|fly|file> [--agent <name>]"); return 2; }
         return await hostKeys(p.rest[0], str(p, "--agent"), str(p, "--api"), { ask: process.stdin.isTTY && process.stdout.isTTY ? terminal : null });
       }
-      case "renew": case "live": {
+      case "renew": case "live": case "test": {
         if (p.rest[0]) { console.error(`vernot: usage: ${cmd} [--agent <name>]`); return 2; }
-        return await change(cmd === "renew" ? "renew" : "go_live", str(p, "--agent"), str(p, "--api"), !p.flags.has("--no-browser"), { wait: p.flags.has("--wait") });
+        return await change(cmd === "renew" ? "renew" : cmd === "live" ? "go_live" : "go_test", str(p, "--agent"), str(p, "--api"), !p.flags.has("--no-browser"), { wait: p.flags.has("--wait") });
       }
       case "update": {
         if (p.rest[0]) { console.error("vernot: usage: update"); return 2; }

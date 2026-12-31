@@ -8,7 +8,7 @@
 import { closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { noTool, start } from "./tool.js";
-import { NPX } from "./wire.js";
+import { NPX, side } from "./wire.js";
 
 export type Send = (cmd: string, args: string[], input: string, cwd: string) => { status: number | null; missing: boolean; out: string };
 /** On Windows a shell starts a .cmd file, and says so in words when what it needs is not there. */
@@ -59,7 +59,7 @@ function oneLine(file: string): string {
 }
 
 export async function host(to: string, i: HostInput, io: HostIo): Promise<number> {
-  const { say } = io, who = `${i.name} (${i.mode})`, again = `${NPX} host ${to} --agent ${i.mode}/${i.name}`;
+  const { say } = io, who = `${i.name} (${side(i.mode)})`, again = `${NPX} host ${to} --agent ${side(i.mode)}/${i.name}`;
   const yes = async (q: string) => /^\s*y(es)?\s*$/i.test(await io.ask!(q));
   if (!io.ask) { say(`This stores ${who}'s signing key somewhere else than this machine, so a person does it. Ask them to run this in their own terminal, in this folder: ${again}`); return 1; }
   const key = oneLine(i.keyFile);
@@ -96,6 +96,6 @@ export async function host(to: string, i: HostInput, io: HostIo): Promise<number
     stored.push(secret);
   }
   say(`Stored on ${h.name}, for ${place.say}: ${KEY} and ${API}. ${h.after}`);
-  say(`After the agent has run there, check that its receipts arrive: ${NPX} check --agent ${i.mode}/${i.name}`);
+  say(`After the agent has run there, check that its receipts arrive: ${NPX} check --agent ${side(i.mode)}/${i.name}`);
   return 0;
 }

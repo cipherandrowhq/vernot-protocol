@@ -73,7 +73,7 @@ export interface ToolOptions<A extends unknown[] = unknown[]> {
   reads?: boolean;
   /**
    * For a risky tool, such as a payment: it never runs unless Cloud allowed this very call. Without it, a tool with no rule
-   * goes on for up to 10 minutes while Cloud can't be reached. Default false.
+   * goes on while Cloud can't be reached if Cloud answered this program in the last 10 minutes. One that has just started waits for Cloud. Default false.
    */
   blockIfUnsure?: boolean;
   /** Who the call is for, such as the signed in user's id, or a function that gets what the tool gets and returns it. For a tool that knows its visitor some other way than by its arguments: a person sees it, and a yes for one never runs for another. */
@@ -364,7 +364,7 @@ export class Connection {
     const fp = await fingerprint(keys.mac, j.name, j.data, j.id, { who, mark, gaps }), was = this.lost.get(fp);
     this.lost.delete(fp);
     if (was && Date.now() - was.at < FREE_FOR_MS) j.id = was.id;
-    const body = { op: "call", id: j.id, tool: j.name, fp, ...(j.amount === undefined ? {} : { amount: j.amount }), ...(j.per === undefined ? {} : { per: j.per }), ...(j.mine ? { ...unitOf(j.o), ...(labelOf(j.o) ? { by: labelOf(j.o) } : {}) } : {}), ...(who === undefined && mark === undefined && (this.many.has(j.name) || !this.seen.has(j.name)) ? {} : { who: true }), ...(told === this.told ? {} : { tools: list }) };
+    const body = { op: "call", id: j.id, tool: j.name, fp, ...(j.amount === undefined ? {} : { amount: j.amount }), ...(j.per === undefined ? {} : { per: j.per }), ...(j.mine ? { ...unitOf(j.o), ...(labelOf(j.o) ? { by: labelOf(j.o) } : {}), ...(j.o.reads === undefined && this.tools_.has(j.name) ? {} : { reads: j.o.reads === true }) } : {}), ...(who === undefined && mark === undefined && (this.many.has(j.name) || !this.seen.has(j.name)) ? {} : { who: true }), ...(told === this.told ? {} : { tools: list }) };
     let r: Reply;
     try { r = await this.post<Reply>(body); } catch (e) { if (this.lost.size < 200) this.lost.set(fp, { id: j.id, at: Date.now() }); throw e; }
     this.told = told;

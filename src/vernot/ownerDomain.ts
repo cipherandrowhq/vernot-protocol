@@ -85,6 +85,12 @@ export class OwnerDomainChecker {
     return matchOwnerDoc(got.doc, d, key);
   }
 
+  /** Every key a domain lists, or null when its file can't be read or names another domain. */
+  async keys(domain: string): Promise<OwnerDocEntry[] | null> {
+    const d = normalizeOwnerDomain(domain), got = d ? await this.load(d) : null;
+    return got?.ok && got.doc?.domain === d ? got.doc!.keys : null;
+  }
+
   private async load(d: string): Promise<{ doc: OwnerDoc | null; ok: boolean }> {
     const now = (this.opts.now ?? Date.now)();
     const hit = this.cache.get(d);

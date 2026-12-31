@@ -43,7 +43,7 @@ beforeEach(() => { device = {}; token = ["ok"]; file = GOOD; told = {}; hits = [
 const back = () => hits.filter((h) => h.at === "cli/cancel" && h.body.api_key === KEY).length;
 
 /** Stands in for the gateway program: writes the files its setup writes. The real one runs in harness/agent-setup/gateway.mjs. */
-function computer(o: { slow?: boolean; setup?: number; link?: number; stop?: string } = {}) {
+function computer(o: { rules?: string; slow?: boolean; setup?: number; link?: number; stop?: string } = {}) {
   const home = mkdtempSync(join(tmpdir(), "vernot-gw-")), ran: string[][] = [], envs: NodeJS.ProcessEnv[] = [], started: NodeJS.ProcessEnv[] = [], clock = { t: 1_000_000 }, left: string[] = [];
   const d: GatewayDeps = {
     home, env: { PATH: process.env.PATH, VERNOT_API_URL: url, VERNOT_GATEWAY_TOKEN: "another gateway's", PORT: "9999" }, now: () => clock.t, patience: 5000, ...(o.slow ? { patience: 30 } : {}),
@@ -56,6 +56,7 @@ function computer(o: { slow?: boolean; setup?: number; link?: number; stop?: str
       if (a[1] === "setup") {
         left.push(...readdirSync(dir));
         if (o.setup) return { code: o.setup, said: `bank did not start ${KEY}` };
+        if (o.rules) writeFileSync(join(dir, "rules.txt"), o.rules);
         writeFileSync(join(dir, "gateway.json"), "{}"); writeFileSync(join(dir, "gateway.key"), '{"key_id":"k"}'); writeFileSync(join(dir, "gateway.env"), `PORT=${a[at("--port")]}\n`); writeFileSync(join(dir, "agent.json"), '{"mcpServers":{"bank":{}}}');
       }
       if (a[1] === "link") return { code: o.link ?? 0, said: "Cloud did not answer" };
@@ -224,10 +225,48 @@ describe("in a terminal", () => {
   it("asks for a name, lets the gateway ask its own questions, and says the result", async () => {
     const c = computer(), said: string[] = [], asked: string[] = [], opened: string[] = [];
     const code = await gateway([], { ...c.d, say: (s) => said.push(s), ask: async (q) => { asked.push(q); return ""; }, open: (u) => opened.push(u) });
-    expect([code, asked.length, opened]).toEqual([0, 1, ["https://dash.vernot.dev/account/#cli=BCDF-GHJK"]]);
+    expect([code, asked.length, opened]).toEqual([0, 2, ["https://dash.vernot.dev/account/#cli=BCDF-GHJK"]]);
+    expect(asked[1]).toContain("Make a receipt for each call?"); // no answer means no
+    expect(c.ran.some((a) => a.includes("receipts") || a.includes("--on"))).toBe(false);
     expect(c.ran[0]).not.toContain("--tool");
     expect(said.join("\n")).toContain("Gateway linked, stop tested.");
     expect(said.join("\n")).not.toMatch(/vn_live_|vngw_|secret-device/);
+  });
+  it.each([[[], "Calls through it get no receipt."], [["--receipts"], "Each call through it gets a receipt"]])("asking nothing, it still says what receipts use (%j)", async (flag, says) => {
+    file = tgz(entry(`${D}/`, "", "5"), entry(`${D}/gateway.mjs`, `${PROGRAM}\n// receipts on|off`));
+    const c = computer(), said: string[] = [];
+    expect(await gateway(["--tool", "bank=vernot-gateway practice-bank", "--wait", ...flag], { ...c.d, say: (x) => said.push(x), open: () => {} })).toBe(0);
+    expect(said.join("\n")).toContain(says);
+    expect(said.join("\n")).toContain("each call uses 2 of your plan's receipts");
+  });
+  describe("a gateway that can ask only above an amount", () => {
+    const PAYS = "Guard mode: shadow\nRead spend for bank to call pay_bill from /amount\n";
+    beforeEach(() => { file = tgz(entry(`${D}/`, "", "5"), entry(`${D}/gateway.mjs`, `${PROGRAM}\n// rules [folder] [--on] [--ask-over <dollars>] [--yes]`)); });
+    it("the command suggests 500 dollars and turns nothing on", async () => {
+      const c = computer({ rules: PAYS }), said: string[] = [];
+      expect(await gateway(["--tool", "bank=vernot-gateway practice-bank", "--wait"], { ...c.d, say: (x) => said.push(x), open: () => {}, ask: null })).toBe(0);
+      expect(said.join("\n")).toMatch(/To be asked only over 500 dollars:\n  node .* --on --ask-over 500\n/);
+      expect(c.ran.some((a) => a.includes("--on"))).toBe(false);
+    });
+    it.each([["$1,500", ["--ask-over", "1500"]], ["", []]])("asks for the amount after a yes (%j)", async (amount, args) => {
+      const c = computer({ rules: PAYS });
+      expect(await gateway(["--tool", "bank=vernot-gateway practice-bank"], { ...c.d, say: () => {}, open: () => {}, ask: async (q) => (q.startsWith("Turn protection on") ? "y" : q.startsWith("Ask you before payments") ? amount : "") })).toBe(0);
+      expect(c.ran.find((a) => a.includes("--on"))!.slice(3)).toEqual(["--on", ...args, "--yes"]);
+    });
+    it("the chat gets the command and is told to ask for the amount", async () => {
+      const c = computer({ rules: PAYS });
+      await c.ask();
+      const { body } = await c.ask() as { body: Record<string, string> };
+      expect(body.turn_protection_on_for_payments_over_500_dollars).toMatch(/--on --ask-over 500 --yes$/);
+      expect(body.next).toContain("suggest 500 dollars");
+      expect(c.ran.some((a) => a.includes("--on"))).toBe(false);
+    });
+    it("suggests no amount where no tool pays", async () => {
+      const c = computer({ rules: "Guard mode: shadow\nHold notes to call add_note for approval\n" }), said: string[] = [];
+      expect(await gateway(["--tool", "notes=x", "--wait"], { ...c.d, say: (x) => said.push(x), open: () => {}, ask: null })).toBe(0);
+      expect(said.join("\n")).toContain("--on");
+      expect(said.join("\n")).not.toContain("500");
+    });
   });
   it("a window closed during setup leaves no folder and no key behind", async () => {
     const c = computer(), exit = vi.spyOn(process, "exit").mockImplementation((() => {}) as never), before = process.listenerCount("SIGTERM"), run = c.d.run!;

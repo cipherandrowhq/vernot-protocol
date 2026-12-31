@@ -4,6 +4,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
+import { betaAgentToolset20260401 } from "@anthropic-ai/sdk/tools/agent-toolset/node";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { context, propagation, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
@@ -11,8 +15,9 @@ import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@open
 import { createIdentity, publicRecord, vernot } from "../sdk";
 import { Trail, verifyTrail } from "../trail";
 import { Stamper } from "../stampQueue";
+import { spendLimit } from "../spendLimit";
 import { setOtelApi } from "../otel";
-import { flushClaudeReceiptSpans, runClaudeToolUse, vernotClaudeTools } from "../wrap/anthropic";
+import { claudeSessionRecorder, flushClaudeReceiptSpans, runClaudeToolUse, vernotClaudeTools } from "../wrap/anthropic";
 
 const exporter = new InMemorySpanExporter();
 const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
@@ -242,12 +247,46 @@ describe("vernotClaudeTools with the Managed Agents session tool runner", () => 
   });
 });
 
+describe("vernotClaudeTools around the SDK's own built-in tools (a self-hosted sandbox)", () => {
+  it("signs bash and write before they run, and a stopped agent's bash never runs", async () => {
+    const workdir = mkdtempSync(join(tmpdir(), "vernot-ma-")), trail = new Trail({ identity: me, peers });
+    const [bash, write] = ["bash", "write"].map((n) => vernotClaudeTools(betaAgentToolset20260401({ workdir }), trail).find((t) => "name" in t && t.name === n)!);
+    const use = (id: string, name: string) => ({ toolUse: { type: "agent.tool_use", id, name, input: {} } }) as never;
+    await write.run({ file_path: "a.txt", content: "hello" } as never, use("e1", "write"));
+    expect(JSON.stringify(await bash.run({ command: "cat a.txt" } as never, use("e2", "bash")))).toContain("hello");
+    const cloud = (async (u: string) => Response.json(String(u).endsWith("/agent/stopped") ? { stopped: true } : { stamped: true, receipt: {} })) as typeof fetch;
+    const stopped = new Trail({ identity: me, peers }, { stamper: new Stamper({ apiUrl: "https://cloud.test", apiKey: "k", fetch: cloud }) });
+    const held = vernotClaudeTools(betaAgentToolset20260401({ workdir }), stopped).find((t) => "name" in t && t.name === "bash")!;
+    await expect(held.run({ command: "touch ran.txt" } as never, use("e3", "bash"))).rejects.toThrow(/agent_stopped/);
+    expect(existsSync(join(workdir, "ran.txt"))).toBe(false);
+    expect(trail.records.map((r) => r.kind)).toEqual(["tool_call", "tool_result", "tool_call", "tool_result"]);
+    expect((await verifyTrail(trail.records, peers)).ok).toBe(true);
+    await bash.close?.();
+  });
+});
+
+describe("vernotClaudeTools when the runner gives up on a call", () => {
+  it("does not run a tool whose call was cancelled while it waited to be stamped, and signs that", async () => {
+    const stop = new AbortController(), ran: string[] = [];
+    const stamper = new Stamper({ apiUrl: "https://cloud.test", apiKey: "k", fetch: fakeCloud([], 40) });
+    const trail = new Trail({ identity: me, peers }, { stamper, stamp: "required" });
+    const [tool] = vernotClaudeTools([weather(ran)], trail);
+    const running = tool.run({ city: "Oslo" }, { toolUse: { type: "agent.custom_tool_use", id: "sevt_01", name: "get_weather", input: {} }, signal: stop.signal } as never);
+    stop.abort();
+    await expect(running).rejects.toThrow(/^call_cancelled/);
+    expect(ran).toEqual([]);
+    const result = JSON.parse((await signed(trail.records[1])).content);
+    expect(result.isError).toBe(true);
+    expect(result.output).toContain("The call did not run.");
+  });
+});
+
 describe("runClaudeToolUse (your own loop)", () => {
   it("answers a Managed Agents custom tool use inside an execute_tool span, linked both ways", async () => {
     const sent: Uint8Array[] = [];
     const stamper = new Stamper({ apiUrl: "https://cloud.test", apiKey: "k", fetch: fakeCloud(sent) });
     const trail = new Trail({ identity: me, peers }, { stamper, stamp: "required" });
-    const event = { type: "agent.custom_tool_use", id: "sevt_01", name: "get_latest_version", input: { package: "acme-billing" } };
+    const event = { type: "agent.custom_tool_use", id: "sevt_01", name: "get_latest_version", input: { package: "acme-billing" }, evaluated_permission: "allow" };
     const out = await trace.getTracer("app").startActiveSpan("handle_ticket", async (root) => {
       try { return await runClaudeToolUse(trail, event, ({ package: p }) => ({ package: p, version: "4.2.0" }), { sessionId: "sesn_01" }); }
       finally { root.end(); }
@@ -266,6 +305,26 @@ describe("runClaudeToolUse (your own loop)", () => {
     });
   });
 
+  it("never runs or signs a call that Claude's permission policy denied, or that still waits for a person", async () => {
+    const trail = new Trail({ identity: me, peers });
+    const ran: string[] = [];
+    const event = (evaluated_permission: string) => ({ type: "agent.custom_tool_use", id: "sevt_01", name: "refund", input: {}, evaluated_permission });
+    const run = (p: string, opts = {}) => runClaudeToolUse(trail, event(p), () => { ran.push(p); return "ok"; }, opts);
+    await expect(run("deny")).rejects.toThrow(/^claude_permission_denied/);
+    await expect(run("deny", { confirmed: true })).rejects.toThrow(/^claude_permission_denied/);
+    await expect(run("ask")).rejects.toThrow(/^claude_permission_needed/);
+    await expect(run("something_new")).rejects.toThrow(/^claude_permission_needed/);
+    expect(ran).toEqual([]);
+    expect(trail.records).toHaveLength(0);
+    expect(spans()).toHaveLength(0);
+    const undecided = { type: "agent.custom_tool_use", id: "sevt_02", name: "refund", input: {} }; // the server may have refused it
+    await expect(runClaudeToolUse(trail, undecided, () => { ran.push("undecided"); })).rejects.toThrow(/^claude_permission_needed/);
+    expect(ran).toEqual([]);
+    expect(await run("ask", { confirmed: true })).toMatchObject({ type: "user.custom_tool_result" });
+    expect(await run("allow")).toMatchObject({ type: "user.custom_tool_result" });
+    expect(ran).toEqual(["ask", "allow"]);
+  });
+
   it("answers a Messages tool_use block, and turns a thrown error into an error result", async () => {
     const trail = new Trail({ identity: me, peers });
     const block = { type: "tool_use", id: "toolu_9", name: "lookup", input: { q: "x" } };
@@ -278,10 +337,115 @@ describe("runClaudeToolUse (your own loop)", () => {
 
   it("works with OpenTelemetry off: records still signed, no spans", async () => {
     const trail = new Trail({ identity: me, peers });
-    const out = await runClaudeToolUse(trail, { type: "agent.tool_use", id: "t1", name: "bash", input: {} }, () => "ok", { api: null });
+    const out = await runClaudeToolUse(trail, { type: "agent.tool_use", id: "t1", name: "bash", input: {}, evaluated_permission: "allow" }, () => "ok", { api: null });
     expect(out).toEqual({ type: "user.tool_result", tool_use_id: "t1", content: [{ type: "text", text: "ok" }] });
     expect(spans()).toHaveLength(0);
     await trail.flush();
     expect(trail.records).toHaveLength(2);
+  });
+});
+
+describe("claudeSessionRecorder (tools that Anthropic runs)", () => {
+  it("signs each reported call and result once, labelled as reported, and leaves your own tools alone", async () => {
+    const trail = new Trail({ identity: me, peers }), record = claudeSessionRecorder(trail, { sessionId: "sesn_01" });
+    const text = (t: string) => [{ type: "text", text: t }];
+    const events = [
+      { type: "user.message", id: "e0" },
+      { type: "agent.tool_use", id: "e1", name: "bash", input: { command: "ls" } },
+      { type: "agent.mcp_tool_use", id: "e2", name: "vernot_limits", input: {}, mcp_server_name: "vernot" },
+      { type: "agent.tool_result", id: "e3", tool_use_id: "e1", content: text("a.txt") },
+      { type: "agent.mcp_tool_result", id: "e4", mcp_tool_use_id: "e2", content: text("no access"), is_error: true },
+      { type: "agent.custom_tool_use", id: "e5", name: "refund", input: {}, evaluated_permission: "allow" },
+      { type: "user.custom_tool_result", id: "e6", custom_tool_use_id: "e5", content: text("done") },
+      { type: "agent.tool_use", id: "e7", name: "bash", input: { command: "still running" } },
+    ];
+    for (const e of [...events, ...events]) await record(e); // read again after a reconnect
+    await trail.flush();
+    const got = await Promise.all(trail.records.map(signed));
+    expect(got.map((m) => [m.type, JSON.parse(m.content).name ?? JSON.parse(m.content).isError])).toEqual([
+      ["tool_call", "bash"], ["tool_result", false], ["tool_call", "mcp__vernot__vernot_limits"], ["tool_result", true],
+    ]);
+    expect(got[0].metadata).toMatchObject({ "vernot.reported_by": "claude.session_events", "vernot.tool_use_id": "e1", "vernot.claude_session_id": "sesn_01" });
+    expect((await verifyTrail(trail.records, peers)).ok).toBe(true);
+  });
+
+  const bash = [
+    { type: "agent.tool_use", id: "e1", name: "bash", input: { command: "ls" } },
+    { type: "agent.tool_result", id: "e2", tool_use_id: "e1", content: [] },
+  ];
+  const kinds = (t: Trail) => t.records.map((r) => r.kind);
+
+  it("records a connector call over your own limit as it was, and counts nothing", async () => {
+    const limit = spendLimit({ tools: { pay: "amount" }, perCall: 100, perDay: 150, name: "t", memory: true });
+    const trail = new Trail({ identity: me, peers }, { limit }), record = claudeSessionRecorder(trail);
+    await record({ type: "agent.mcp_tool_use", id: "p1", name: "pay", input: { amount: 500 }, mcp_server_name: "shop" });
+    await record({ type: "agent.mcp_tool_result", id: "p2", mcp_tool_use_id: "p1", content: [{ type: "text", text: "paid 500" }] });
+    expect((await signed(trail.records[1])).content).toContain("paid 500");
+    expect(limit.status().day?.spent).toBe(0);
+  });
+
+  it("adds only the missing result when the events are read again after a failed stamp, or by a new process", async () => {
+    const down = (async () => new Response("no", { status: 400 })) as typeof fetch;
+    const trail = new Trail({ identity: me, peers }, { stamper: new Stamper({ apiUrl: "https://cloud.test", apiKey: "k", fetch: down }), stamp: "required" });
+    const record = claudeSessionRecorder(trail);
+    await record(bash[0]);
+    await expect(record(bash[1])).rejects.toThrow(/stamp_failed/);
+    expect(kinds(trail)).toEqual(["tool_call"]);
+    const again = await Trail.resume({ identity: me, peers }, trail.records);
+    for (const r of [claudeSessionRecorder(again), claudeSessionRecorder(again)]) for (const e of bash) await r(e);
+    expect(kinds(again)).toEqual(["tool_call", "tool_result"]);
+    const later = await Trail.resume({ identity: me, peers }, again.records), last = claudeSessionRecorder(later);
+    for (const e of bash) await last(e);
+    expect(later.records).toHaveLength(2);
+    expect((await verifyTrail(later.records, peers)).ok).toBe(true);
+    for (const e of bash) await record(e).catch(() => {}); // and in the process where it failed
+    expect(kinds(trail)).toEqual(["tool_call", "tool_result"]);
+  });
+
+  it("leaves your own running tool alone when Anthropic closes its call, and records one a person denied", async () => {
+    const trail = new Trail({ identity: me, peers }), record = claudeSessionRecorder(trail);
+    const use = (id: string, evaluated_permission: string) => ({ type: "agent.custom_tool_use", id, name: "pay", input: {}, evaluated_permission });
+    const closed = (id: string) => ({ type: "agent.tool_result", id: `${id}-r`, tool_use_id: id, content: [], is_error: true });
+    await record(use("mine", "allow"));
+    await runClaudeToolUse(trail, use("mine", "allow"), async () => { await record(closed("mine")); return "paid"; });
+    expect(kinds(trail)).toEqual(["tool_call", "tool_result"]);
+    for (const e of [use("no", "ask"), { type: "user.tool_confirmation", id: "c", tool_use_id: "no", result: "deny" }, closed("no")]) await record(e);
+    expect(kinds(trail)).toEqual(["tool_call", "tool_result", "tool_call", "tool_result"]);
+    expect((await verifyTrail(trail.records, peers)).ok).toBe(true);
+  });
+
+  it("keeps a call whose result could not be signed, and adds it when the events are read again", async () => {
+    const trail = new Trail({ identity: me, peers }), record = claudeSessionRecorder(trail);
+    let fail = true;
+    const append = (trail as any).append.bind(trail);
+    (trail as any).append = (kind: string, ...a: unknown[]) => kind === "tool_result" && fail ? Promise.reject(new Error("signer down")) : append(kind, ...a);
+    await record(bash[0]);
+    await expect(record(bash[1])).rejects.toThrow(/signer down/);
+    fail = false;
+    for (const e of bash) await record(e);
+    expect(kinds(trail)).toEqual(["tool_call", "tool_result"]);
+    expect((await verifyTrail(trail.records, peers)).ok).toBe(true);
+    expect((await signed(trail.records[1])).metadata.in_reply_to).toBe((await signed(trail.records[0])).id);
+  });
+
+  it("records a call Anthropic refused without saying why, and never runs a bash that has no decision", async () => {
+    const trail = new Trail({ identity: me, peers }), record = claudeSessionRecorder(trail), ran: string[] = [];
+    await expect(runClaudeToolUse(trail, bash[0] as never, () => ran.push("bash"))).rejects.toThrow(/^claude_permission_needed/);
+    await record({ type: "agent.custom_tool_use", id: "c1", name: "pay", input: {} });
+    await record({ type: "agent.tool_result", id: "c2", tool_use_id: "c1", content: [{ type: "text", text: "refused" }], is_error: true });
+    expect(ran).toEqual([]);
+    expect(kinds(trail)).toEqual(["tool_call", "tool_result"]);
+    for (const e of [{ type: "agent.custom_tool_use", id: "d1", name: "pay", input: {}, evaluated_permission: "ask" }, { type: "user.tool_confirmation", id: "d2", tool_use_id: "d1", result: "allow" },
+      { type: "agent.tool_result", id: "d3", tool_use_id: "d1", content: [], is_error: true }]) await record(e);
+    expect(kinds(trail)).toEqual(["tool_call", "tool_result"]); // a person allowed it, so it may be running here
+  });
+
+  it("does not call a bash that ran on this machine Anthropic's, also after a restart", async () => {
+    const trail = new Trail({ identity: me, peers }), record = claudeSessionRecorder(trail), use = { ...bash[0], evaluated_permission: "allow" } as never;
+    await record(use);
+    await runClaudeToolUse(trail, use, async () => { await record(bash[1]); return "ok"; });
+    const again = await Trail.resume({ identity: me, peers }, trail.records), later = claudeSessionRecorder(again);
+    for (const e of bash) await later(e);
+    expect(kinds(again)).toEqual(["tool_call", "tool_result"]);
   });
 });

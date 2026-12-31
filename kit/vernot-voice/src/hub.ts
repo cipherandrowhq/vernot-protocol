@@ -298,11 +298,11 @@ export class VoiceHub {
     try { return await run(); } catch (e) {
       this.unsaved.set(id, run);
       // Not the error's text: a database error can quote the values it failed to save.
-      console.error(`[vernot-voice] call ${id} ended but could not be saved (${e instanceof Error ? e.name : typeof e}); ${this.o.onClosed ? "it will be tried again" : "call end() again to retry"}`);
+      console.error(`[vernot-voice] call ${JSON.stringify(id)} ended but could not be saved (${e instanceof Error ? e.name : typeof e}); ${this.o.onClosed ? "it will be tried again" : "call end() again to retry"}`);
       if (this.unsaved.size > 1000) {
         const oldest = this.unsaved.keys().next().value as string;
         this.unsaved.delete(oldest);
-        console.error(`[vernot-voice] call ${oldest} was never saved and is dropped: over 1000 calls are waiting for a save that works`);
+        console.error(`[vernot-voice] call ${JSON.stringify(oldest)} was never saved and is dropped: over 1000 calls are waiting for a save that works`);
       }
       // Without onClosed only the caller of end() gets the records, so a retry here would save and then drop them.
       if (this.o.onClosed) this.retryLater();

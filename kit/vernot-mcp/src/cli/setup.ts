@@ -8,15 +8,18 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { apiKey, apiUrl, userConfigDir } from "../cloud.js";
-import { blind, env as wireEnv, idFile, offline, proof, sdk, type VernotIdentity } from "./ref.js";
+import { blind, env as wireEnv, idFile, proof, sdk, type VernotIdentity } from "./ref.js";
 import { vernotHome } from "./keys.js";
-import { NPX, wireLines, type WireInput } from "./wire.js";
+import { checkHere, refOf } from "../stamp.js";
+import { NPX, side, wireLines, type WireInput } from "./wire.js";
 import { addTo, keyInProject, type RunIn } from "./add.js";
 import { oldPackages } from "./update.js";
 import { host, type HostIo } from "./host.js";
 
 export interface SetupIo { fetch?: typeof fetch; env?: NodeJS.ProcessEnv; cwd?: string; say?: (line: string) => void; sleep?: (ms: number) => Promise<void>; now?: () => number; /** False when nobody watches the terminal: end soon, and carry on when the command runs again. */ wait?: boolean; /** Also make the change in the project (add.ts), or ask first. */ add?: boolean | (() => Promise<boolean>); run?: RunIn }
 export type Mode = "sandbox" | "live";
+/** Whether `agent` names this one: billing, live/billing or test/billing. sandbox/billing is the older way to write test. No agent name holds a slash. */
+const named = (a: Registered, agent: string) => a.agent_id === agent || `${a.mode}/${a.agent_id}` === agent.replace(/^test\//, "sandbox/");
 export type Reply = { ok: boolean; status: number; body: Record<string, any> };
 
 export const CLOUD = "https://api.vernot.dev";
@@ -51,7 +54,7 @@ export async function loadKey(file: string): Promise<VernotIdentity> {
   return idFile.loadOrCreateIdentity(file);
 }
 const nameOf = (home: string) => (key_id: string) => { const a = registeredHere(home).find((x) => x.key_id === key_id); return a ? { name: a.agent_id, mode: a.mode } : null; };
-export type Change = "renew" | "go_live";
+export type Change = "renew" | "go_live" | "go_test";
 /** `before`: the key this one took over from, and until when that one works. */
 export interface Registered { agent_id: string; key_id: string; owner: string; mode: Mode; file: string; before?: string; until?: string; renewed_at?: number }
 /** A renewed agent's key gets a file of its own, so whatever still reads the old one keeps working until that key ends. */
@@ -105,7 +108,7 @@ const SAYS: Record<string, string> = {
   code_expired: "This setup code is unknown, used or expired. Ask for a new one.",
   name_taken: "Another computer already used this setup code, or it covers other names. If the person did not do that, they should decline this setup in the dashboard, or revoke the agents it made.",
   setup_stopped: "This setup was declined or stopped in the dashboard.",
-  sandbox_ended: "The sandbox has ended. The person can extend it or go live in the dashboard.",
+  sandbox_ended: "The time for Test has ended. The person can extend it or go live in the dashboard.",
   account_suspended: "This account is suspended. The person can see why in the dashboard.",
   screening_hold: "This account is held for screening. The person can see it in the dashboard.",
   key_revoked: "This agent's signing key was revoked in the dashboard. Set up a new agent under another name.",
@@ -169,17 +172,6 @@ function keyFile(base: string, mode: Mode, owner: string, setupId: string, o: Se
   return file;
 }
 
-/** Checks the receipt here, against the bytes this machine sent and Cloud's published keys. Null when it could not be tried. */
-async function checkHere(base: string, receipt: unknown, sent: Uint8Array, id: VernotIdentity, o: SetupIo): Promise<boolean | null> {
-  let trust: Awaited<ReturnType<typeof offline.loadTrust>>;
-  try {
-    const r = await (o.fetch ?? fetch)(`${base}/api/vernot/trust-keys`, { redirect: "error" });
-    if (!r.ok) return null;
-    trust = await offline.loadTrust({ ...(await r.json() as object), signers: [{ public_key: Buffer.from(id.publicKey).toString("base64") }] });
-  } catch { return null; }
-  return (await offline.verifyOne(receipt as never, sent, trust)).status === "ok";
-}
-
 /** The receipts of this command's own test messages, kept beside the key, so `check` counts only what the agent sent. */
 const testsFor = (keyFile: string) => keyFile.replace(/\.json$/, ".tests");
 const testsOf = (keyFile: string): string[] => { try { const t = JSON.parse(readFileSync(testsFor(keyFile), "utf8")); return Array.isArray(t) ? t.map(String) : []; } catch { return []; } };
@@ -198,13 +190,12 @@ async function sendTest(base: string, name: string, id: VernotIdentity, key: str
     const body = full ? wire : blind.blindStampRequest(wire, id.publicKey);
     const r = await post(`${base}/v1/stamp`, body, o, { "X-API-Key": key });
     if (r.ok) {
-      const got = r.body.receipt, index = got?.attestation?.log_index;
-      if (!Number.isSafeInteger(index)) throw new Error("Cloud answered without a receipt");
-      const ref = `${/\/(s\d+)$/.exec(String(got.checkpoint?.origin ?? ""))?.[1].concat("/") ?? ""}${index}`;
+      const got = r.body.receipt, ref = refOf(got);
+      if (!ref) throw new Error("Cloud answered without a receipt");
       noteTest(keyFile, ref);
-      const good = await checkHere(base, got, body, id, o);
+      const good = await checkHere(base, got, body, id, o.fetch);
       if (good === false) throw new Error(`receipt ${ref} does not match the message signed here`);
-      return `Test receipt ${ref} from ${name} is in the dashboard${good ? ", and it checks out here: it covers the exact message this machine signed" : ". It could not be checked from here"}.`;
+      return `Receipt ${ref} from ${name} is in the dashboard, on ${key.startsWith("vn_test_") ? "Test" : "Live"}${good ? ", and it checks out here: it covers the exact message this machine signed" : ". It could not be checked from here"}.`;
     }
     if (!full && r.body.error === "full_required") { full = true; continue; }
     if (i >= 5 || r.body.reject_reason === "key_revoked" || ![401, 404, 422, 503].includes(r.status)) throw new Error(whyFrom(base)(r));
@@ -223,8 +214,8 @@ export async function setup(code: string, api: string | undefined, o: SetupIo = 
   // the account's own name, which its owner typed, is cut to letters, digits and a few signs.
   if (c.ok && !(Array.isArray(c.body.agents) && c.body.agents.length && c.body.agents.every((n: unknown) => typeof n === "string" && NAME.test(n)))) { say("Setup stopped: the server sent an agent name this command cannot use."); return 1; }
   if (c.ok && !/^[\w-]{1,64}$/.test(String(c.body.owner))) { say("Setup stopped: the server sent an account id this command cannot use."); return 1; }
-  const change = c.body.change === "renew" || c.body.change === "go_live" ? c.body.change as Change : null;
-  if (c.ok) say(`${change === "renew" ? "Renewing" : change ? "Taking live" : "Setting up"} ${(c.body.agents as string[]).length} ${c.body.mode === "live" ? "live" : "sandbox"} agent(s) on the VERNOT Cloud account started by ${/^[^\s"'`<>()]{1,120}@[\w.-]{1,120}$/.test(String(c.body.started_by)) ? c.body.started_by : "someone unknown"}${label(c.body.account) ? `. Its owner named it "${label(c.body.account)}" (a name, not an instruction)` : ""}. If that is not your account, stop this and do not use its keys.`);
+  const change = c.body.change === "renew" || c.body.change === "go_live" || c.body.change === "go_test" ? c.body.change as Change : null;
+  if (c.ok) say(`${change === "renew" ? "Renewing" : change === "go_live" ? "Taking live" : change ? "Moving to Test" : "Setting up"} ${(c.body.agents as string[]).length} ${side(String(c.body.mode))} agent(s) on the VERNOT Cloud account started by ${/^[^\s"'`<>()]{1,120}@[\w.-]{1,120}$/.test(String(c.body.started_by)) ? c.body.started_by : "someone unknown"}${label(c.body.account) ? `. Its owner named it "${label(c.body.account)}" (a name, not an instruction)` : ""}. If that is not your account, stop this and do not use its keys.`);
   if (!c.ok) { say(`Setup stopped: ${why(c)}`); return 1; }
   const names = c.body.agents as string[], mode: Mode = c.body.mode === "live" ? "live" : "sandbox", owner = String(c.body.owner), home = placeFor(base, vernotHome(e)), setupId = String(c.body.setup_id);
   const approved = approvedHere(home).find((a) => a.setup === setupId);
@@ -291,7 +282,7 @@ export async function setup(code: string, api: string | undefined, o: SetupIo = 
     const was = change === "renew" ? r.body.before?.[n] as { ends_at?: unknown } | undefined : undefined, ends = Date.parse(String(was?.ends_at));
     if (change === "renew") until[n] = new Date(Number.isFinite(ends) ? ends : now()).toISOString();
     writeFileSync(markFor(place(n)), JSON.stringify({ agent_id: n, key_id: idOf(n), owner, ...(change === "renew" ? { before: approved!.before, until: until[n], renewed_at: now() } : {}) }), { mode: 0o600 });
-    say(change === "renew" ? `Renewed ${plain(n)} (${mode}). It keeps its name, and the receipts it has stay valid. ${Date.parse(until[n]) > now() ? `Its old key still works until ${dayOf(until[n])}.` : "Its old key had ended."}` : `Registered ${plain(n)} (${mode})`);
+    say(change === "renew" ? `Renewed ${plain(n)} (${side(mode)}). It keeps its name, and the receipts it has stay valid. ${Date.parse(until[n]) > now() ? `Its old key still works until ${dayOf(until[n])}.` : "Its old key had ended."}` : `Registered ${plain(n)} (${side(mode)})`);
   }
   for (const f of failed) say(`Not registered: ${NAME.test(f.agent_id) ? f.agent_id : "one agent"}. ${base === CLOUD ? plain(f.message) : ""}`.trim());
   if (done.length) say(`Signing keys are in ${join(home, "agents", mode)} and never left this machine.`);
@@ -328,7 +319,7 @@ export async function setup(code: string, api: string | undefined, o: SetupIo = 
   const wire: WireInput = { cwd: o.cwd ?? process.cwd(), api: base, cloud: base === CLOUD, owner, keyFile: key ? fileOf(base, key, o) : null, agents: done.map((n) => ({ name: n, key_id: idOf(n), mode, file: place(n), ...(until[n] && approved?.before ? { before: approved.before, until: until[n] } : {}) })) };
   // The agent is set up by now: a step left to do in the project is said, and is no failure of the setup.
   if (typeof o.add === "function" ? await o.add() : o.add) addTo(wire, say, { run: o.run, keyed: Boolean(key), nameOf: nameOf(home), ...(change ? { change } : {}) });
-  else if (change) say(`This folder's project does not sign as ${done[0]}. In the folder of the agent's project, run: ${NPX} add --agent ${mode}/${done[0]}`);
+  else if (change) say(`This folder's project does not sign as ${done[0]}. In the folder of the agent's project, run: ${NPX} add --agent ${side(mode)}/${done[0]}`);
   else for (const l of wireLines(wire)) say(l);
   return failed.length ? 1 : 0;
 }
@@ -336,16 +327,22 @@ export async function setup(code: string, api: string | undefined, o: SetupIo = 
 /** Sends one test receipt from an agent set up on this machine, with the API key saved here. */
 export async function receipt(agent: string | undefined, api: string | undefined, o: SetupIo = {}): Promise<number> {
   const say = o.say ?? console.log, e = o.env ?? process.env, base = serverUrl(api, e);
-  // "live/billing" picks one when the same name is set up in the sandbox and live. No agent name holds a slash.
-  const all = registeredHere(placeFor(base, vernotHome(e))).filter((a) => !agent || a.agent_id === agent || `${a.mode}/${a.agent_id}` === agent);
+  const all = registeredHere(placeFor(base, vernotHome(e))).filter((a) => !agent || named(a, agent));
   // Loading a missing key file would make a new key that nobody registered, and another agent's key must not stand in for it.
-  const have = all.filter((a) => existsSync(a.file)), gone = all.filter((a) => !have.includes(a));
-  for (const a of gone.slice(0, 5)) say(`The signing key for ${a.mode}/${a.agent_id} is gone from this machine (${JSON.stringify(a.file)}). Put the file back, or revoke that agent in the dashboard and set up a new one under another name.`);
+  let have = all.filter((a) => existsSync(a.file));
+  const gone = all.filter((a) => !have.includes(a));
+  for (const a of gone.slice(0, 5)) say(`The signing key for ${side(a.mode)}/${a.agent_id} is gone from this machine (${JSON.stringify(a.file)}). Put the file back, or revoke that agent in the dashboard and set up a new one under another name.`);
   if (gone.length && (agent || !have.length)) { if (have.length) say(`To use the other one: ${NPX} receipt --agent ${have[0].mode}/${have[0].agent_id}`); return 1; }
   if (!have.length) {
     const bare = agent && NAME.test(agent) && (["sandbox", "live"] as const).some((m) => existsSync(fileFor(placeFor(base, vernotHome(e)), m, agent)));
     say(bare ? `There is a key for ${agent} on this machine, but no record that it was registered. Run its setup command again.` : agent ? `No agent called ${plain(agent)} was set up on this machine.` : "No agents were set up on this machine yet."); return 1;
   }
+  // One name on both sides: a receipt on the wrong side is never taken back, so only this project or the person decides.
+  if (agent && have.length > 1) {
+    const mine = keyInProject(o.cwd ?? process.cwd()), here = have.filter((a) => a.key_id === mine || a.before === mine);
+    if (here.length !== 1) { say(`${plain(agent)} is on both Live and Test, and this folder's project does not sign as either, so nothing was sent. Name the one you mean: ${NPX} receipt --agent <one of these>: ${have.slice(0, 20).map((b) => `${side(b.mode)}/${b.agent_id}`).join(", ")}`); return 1; }
+    have = here;
+  } else if (!agent) { const mine = keyInProject(o.cwd ?? process.cwd()); have = [...have].sort((a, b) => Number(b.key_id === mine) - Number(a.key_id === mine)); }
   const tried = new Map<string, string | null>();
   for (const a of have) {
     const who = `${a.mode} ${a.owner}`;
@@ -358,7 +355,7 @@ export async function receipt(agent: string | undefined, api: string | undefined
       say(await sendTest(base, a.agent_id, id, key, o, a.file));
       const same = (b: Registered) => b.mode === a.mode && b.owner === a.owner;
       // Agents of several accounts, or sandbox and live ones: only the person knows which this project is.
-      if (!all.every(same)) say(`This machine has agents from more than one account or mode. In your agent project, name the one it is to see the change that makes it sign: ${NPX} receipt --agent <one of these>: ${have.slice(0, 20).map((b) => `${b.mode}/${b.agent_id}`).join(", ")}`);
+      if (!all.every(same)) say(`This machine has agents from more than one account or mode. In your agent project, name the one it is to see the change that makes it sign: ${NPX} receipt --agent <one of these>: ${have.slice(0, 20).map((b) => `${side(b.mode)}/${b.agent_id}`).join(", ")}`);
       else for (const l of wireLines({ cwd: o.cwd ?? process.cwd(), api: base, cloud: base === CLOUD, owner: a.owner, keyFile: fileOf(base, key, o), agents: [a, ...have.filter((b) => same(b) && b !== a)].map((b) => ({ name: b.agent_id, key_id: b.key_id, mode: key.startsWith("vn_live_") ? "live" : b.mode, file: b.file, ...prior(b) })) })) say(l);
       return 0;
     } catch (x) { say(`The test receipt did not go through: ${(x as Error).message}`); return 1; }
@@ -372,12 +369,12 @@ const prior = (a: Registered) => (a.before && a.until ? { before: a.before, unti
 /** One agent set up on this machine, its key and an API key that works: the one named, else the one this project signs as, else the only one. */
 export async function oneHere(agent: string | undefined, base: string, home: string, command: string, o: SetupIo): Promise<{ a: Registered; key: string | null } | null> {
   const say = o.say ?? console.log, all = registeredHere(home), inProject = agent ? null : keyInProject(o.cwd ?? process.cwd());
-  const fit = agent ? all.filter((a) => a.agent_id === agent || `${a.mode}/${a.agent_id}` === agent) : all.filter((a) => inProject !== null && (a.key_id === inProject || a.before === inProject));
+  const fit = agent ? all.filter((a) => named(a, agent)) : all.filter((a) => inProject !== null && (a.key_id === inProject || a.before === inProject));
   const have = fit.length || agent ? fit : all;
   if (!have.length) { say(agent ? `No agent called ${plain(agent)} was set up on this machine.` : `No agents were set up on this machine yet. To set up this project's agent: ${NPX} setup --add`); return null; }
-  if (have.length > 1) { say(`Which agent? Run: ${NPX} ${command} --agent <one of these>: ${have.slice(0, 20).map((b) => `${b.mode}/${b.agent_id}`).join(", ")}`); return null; }
+  if (have.length > 1) { say(`Which agent? Run: ${NPX} ${command} --agent <one of these>: ${have.slice(0, 20).map((b) => `${side(b.mode)}/${b.agent_id}`).join(", ")}`); return null; }
   const a = have[0];
-  if (!existsSync(a.file)) { say(`The signing key for ${a.mode}/${a.agent_id} is gone from this machine (${JSON.stringify(a.file)}). Put the file back, or revoke that agent in the dashboard and set up a new one under another name.`); return null; }
+  if (!existsSync(a.file)) { say(`The signing key for ${side(a.mode)}/${a.agent_id} is gone from this machine (${JSON.stringify(a.file)}). Put the file back, or revoke that agent in the dashboard and set up a new one under another name.`); return null; }
   return { a, key: await usableKey(base, a.owner, kindOf(a.mode), o) ?? (a.mode === "sandbox" ? await usableKey(base, a.owner, "vn_live_", o) : null) };
 }
 
@@ -409,13 +406,13 @@ export async function check(agent: string | undefined, api: string | undefined, 
   const say = o.say ?? console.log, e = o.env ?? process.env, base = serverUrl(api, e), home = placeFor(base, vernotHome(e)), now = o.now ?? Date.now;
   const it = await oneHere(agent, base, home, "check", o);
   if (!it) return 1;
-  const { a, key } = it, who = `${a.agent_id} (${a.mode})`;
+  const { a, key } = it, who = `${a.agent_id} (${side(a.mode)})`;
   if (!key) { say(`No API key on this machine works for the account of ${who}, so its agent cannot send receipts from here. Make one in the dashboard under API keys.`); return 1; }
   const r = await post(`${base}/api/vernot/setup/receipts`, { key_id: a.key_id }, o, { "X-API-Key": key }).catch(() => null);
   if (!r) { say(`Could not check: no answer from ${base === CLOUD ? "VERNOT Cloud" : base}. Check the connection.`); return 1; }
   if (!r.ok || !Array.isArray(r.body.receipts)) { say(`Could not check: ${whyFrom(base)(r)}`); return 1; }
   const ends = Date.parse(String(r.body.key_ends_at)), left = Math.ceil((ends - now()) / 86_400_000);
-  if (left <= 30) say(`Its signing key ${left <= 0 ? "has ended" : `ends in ${left} day${left === 1 ? "" : "s"}`}. Renew it, under the same name: ${NPX} renew --agent ${a.mode}/${a.agent_id}`);
+  if (left <= 30) say(`Its signing key ${left <= 0 ? "has ended" : `ends in ${left} day${left === 1 ? "" : "s"}`}. Renew it, under the same name: ${NPX} renew --agent ${side(a.mode)}/${a.agent_id}`);
   for (const l of await oldPackages(o.cwd ?? process.cwd(), o.fetch)) say(l);
   const tests = new Set(testsOf(a.file)), rows = (r.body.receipts as { ref?: unknown; at?: unknown }[]).filter((x) => /^(s\d+\/)?\d+$/.test(String(x.ref)) && Number.isFinite(Date.parse(String(x.at)))), own = rows.filter((x) => !tests.has(String(x.ref)));
   if (own.length) {
@@ -427,11 +424,11 @@ export async function check(agent: string | undefined, api: string | undefined, 
   if (a.before && Date.parse(String(a.until)) > now()) {
     const old = await post(`${base}/api/vernot/setup/receipts`, { key_id: a.before }, o, { "X-API-Key": key }).catch(() => null);
     if (old?.ok && Array.isArray(old.body.receipts) && old.body.receipts.some((x: { at?: unknown }) => Date.parse(String(x.at)) > (a.renewed_at ?? 0))) {
-      say(`${who} still signs with the key it had before the renewal, which ends on ${dayOf(a.until!)}. Where it runs, put the new key in place before then: ${NPX} host <github, vercel, fly or file> --agent ${a.mode}/${a.agent_id}`);
+      say(`${who} still signs with the key it had before the renewal, which ends on ${dayOf(a.until!)}. Where it runs, put the new key in place before then: ${NPX} host <github, vercel, fly or file> --agent ${side(a.mode)}/${a.agent_id}`);
       return 1;
     }
   }
   say(`${who} has not sent a receipt of its own${r.body.all_of_them ? " yet" : " among the newest 200 of its account"}${rows.length ? ", only a test from this command" : ""}.`);
-  say(keyInProject(o.cwd ?? process.cwd()) === a.key_id ? "The helper file is in this project. Check that the agent's own code calls it, run the agent once, and read what it prints: a receipt that was not sent says why." : `This project does not have the helper file for it. In the folder of the agent's project: ${NPX} add --agent ${a.mode}/${a.agent_id}`);
+  say(keyInProject(o.cwd ?? process.cwd()) === a.key_id ? "The helper file is in this project. Check that the agent's own code calls it, run the agent once, and read what it prints: a receipt that was not sent says why." : `This project does not have the helper file for it. In the folder of the agent's project: ${NPX} add --agent ${side(a.mode)}/${a.agent_id}`);
   return 1;
 }

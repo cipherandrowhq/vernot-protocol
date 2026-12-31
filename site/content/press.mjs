@@ -89,7 +89,7 @@ ${HOW.map(([t, d]) => `<li><strong>${t}.</strong> ${d}</li>`).join("\n")}
 <tbody>
 ${FACTS.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n")}
 </tbody></table></div>
-<p class="small">Figures are from our own tests. The protocol is free to use; Cipher &amp; Row only charges for the optional hosted service, the <a href="/integration-review.html">integration review</a>.</p>
+<p class="small">Figures are from our own tests. The protocol is free to use; Cipher &amp; Row only charges for the optional hosted service and the <a href="/integration-review.html">integration review</a>.</p>
 
 <h2 id="logos">Logos and brand</h2>
 <div class="press-assets">

@@ -13,7 +13,9 @@ const ROWS = [
 const CODE = `{
   "toolName": "issue_refund",
   "toolArguments": "={{ JSON.stringify($json.toolInput) }}",
-  "toolResult":    "={{ JSON.stringify($json.result) }}"
+  "additionalOptions": {
+    "toolResult":  "={{ JSON.stringify($json.result) }}"
+  }
 }`;
 
 const KEY = `npm i @vernotprotocol/sdk
@@ -30,7 +32,7 @@ export default {
 ${rows(ROWS)}`,
   faq: [
     ["Do I need VERNOT Cloud?", "No. Signing and checking a trail is free and needs no account. VERNOT Cloud adds the receipt, a stamp from a log you do not run."],
-    ["Can it block a tool call that could not be stamped?", "Yes, if you put the node before the tool. Leave Result empty and turn on Stop If Stamping Fails, which needs a VERNOT Cloud key: when the call cannot be stamped the workflow stops there. After the tool, the node only records what happened."],
+    ["Can it block a tool call that could not be stamped?", "Yes, if you put the node before the tool. Leave Result out and turn on Stop If Stamping Fails, which needs a VERNOT Cloud key: when the call cannot be stamped the workflow stops there. After the tool, the node only records what happened."],
     ["Where is the signing key kept?", "In n8n's own credential store. You make the key on your machine and paste it into the VERNOT API credential. The node reads no files and no environment variables."],
     ["What does VERNOT Cloud receive?", "The agent's public key with a proof of possession, then for each record a digest and its signature. Not your arguments or results."],
     ["Does it work on n8n Cloud?", "This node does not, because n8n Cloud only takes community nodes that n8n has verified, and this one is not verified yet. For n8n Cloud, sign in to VERNOT Cloud, open Get started and pick n8n. You get a ready made workflow with limits and receipts, and there is nothing to install."],
@@ -42,8 +44,9 @@ ${rows(ROWS)}`,
 <p>In n8n, open <b>Settings</b>, <b>Community nodes</b>, choose <b>Install</b> and enter <code>n8n-nodes-vernot</code>. Then make a key on your own machine and keep the file:</p>
 ${pre(KEY)}
 <p>Add a <b>VERNOT API</b> credential and paste the text of <code>agent-key.json</code> into <b>Agent Key</b>. The <b>Test</b> button checks it.</p>
-<p>Fill in three fields on the node, after the step that ran the tool:</p>
+<p>After the step that ran the tool, fill in the tool name and the arguments, then add <b>Result</b> under <b>Additional Options</b>:</p>
 ${pre(CODE)}
+<p>In version 0.1.3 and older, Result and Stop If Stamping Fails sit beside the other fields. Workflows made with those versions keep working after an update.</p>
 <p>Do not name the field <code>arguments</code>: n8n refuses any expression that reads a field with that name. The arguments and the result must be JSON, so wrap plain text in <code>JSON.stringify</code> as above. The package has two example workflows, one with the node after the tool and one with it before.</p>
 
 <h2>Why add VERNOT Cloud</h2>
@@ -51,7 +54,7 @@ ${pre(CODE)}
 
 <h2>How we tested it</h2>
 <p>We installed the node in n8n 1.123.112 and 2.50.19 and ran both example workflows. The first signed a call and its result and checked the chain. The second, with a stamp required that could not be had, stopped before the tool ran. In 2.50.19 we also checked the node, its credential and the connection test in the editor.</p>
-<p>Sixteen more tests run offline, with a stand-in for VERNOT Cloud. They cover signing, bad keys, expressions and a stamping service that is down. n8n's own package checker passes.</p>
+<p>Nineteen more tests run offline, with a stand-in for VERNOT Cloud. They cover signing, bad keys, expressions and a stamping service that is down. n8n's own package checker passes.</p>
 
 <h2>Limits</h2>
 <ul>

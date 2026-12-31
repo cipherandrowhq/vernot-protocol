@@ -4,13 +4,13 @@
  *
  *   vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools]
  *                [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
- *   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
+ *   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--get-signer] [--require-stamped] [--allow-missing] [--json]
  *
  * stamp hashes each file as a stream (a large recording is never loaded), signs one message that lists every
  * file's name, kind, size and SHA-256, and stamps it blind: one stamp for the whole bundle, and Vernot Cloud sees
  * a key id, a digest and a signature, never a file or its name. The bundle JSON holds no file content.
- * The key is --identity (default ~/.vernot/identity.json, made on first use). The stamp uses VERNOT_API_KEY
- * and VERNOT_API_URL (default https://api.vernot.dev); --no-stamp only signs. VERNOT Cloud stamps only keys your
+ * The key is --identity (default ~/.vernot/identity.json, made on first use). The stamp uses VERNOT_API_KEY, else the
+ * key saved by a browser sign in (see link.ts), and VERNOT_API_URL (default https://api.vernot.dev); --no-stamp only signs. VERNOT Cloud stamps only keys your
  * account registered: --register adds this key under the name you give, then stamps (safe to repeat).
  *
  * Without --kind each file's kind comes from its extension (.wav recording, .txt/.vtt/.srt transcript, .eml message,
@@ -20,6 +20,10 @@
  *
  * Exit codes. stamp: 0 stamped (or signed with --no-stamp), 1 nothing in scope or the stamp did not come back
  * (the bundle is still written, with its stamp status), 2 bad usage. verify record: 0 ok, 1 a check failed, 2 bad usage.
+ *
+ * verify record is offline. With --get-signer it first reads the signer's public key record from VERNOT Cloud when the
+ * trust file does not name that key. Only the key id is sent, and the record counts only with the signature of the
+ * registry key in the trust file.
  */
 import { cleanApiKey } from "../../../src/vernot/apiKey";
 import { readFileSync, openSync, writeSync, closeSync, statSync } from "node:fs";
@@ -29,8 +33,10 @@ import { stampRecord, verifyRecord, resolveScope, inferRecordKind, type RecordIt
 import { loadOrCreateIdentity, defaultIdentityPath } from "../../../src/vernot/identityFile";
 import { Stamper, type StampOutcome } from "../../../src/vernot/stampQueue";
 import { registerAgentKey } from "../../../src/vernot/cloudRegister";
-import { loadTrust, TrustError } from "../../../src/vernot/receipts/offlineVerify";
-import { StaticKeyResolver } from "../../../src/vernot/verifier";
+import { loadTrust, TrustError, type TrustFileJson } from "../../../src/vernot/receipts/offlineVerify";
+import type { SignedRecord } from "../../../src/vernot/registryAuthority";
+import { StaticKeyResolver, type KeyRecord } from "../../../src/vernot/verifier";
+import { findApiKey, savedKeyNote, NO_KEY } from "./link";
 import type { Io } from "./vernot";
 
 /** What a stamp needs from a Stamper. Tests pass their own. */
@@ -47,7 +53,7 @@ export interface CliDeps {
   register?: typeof registerAgentKey;
   /** HTTP client for `vernot snapshot pull` and `vernot link`. Default the global fetch. */
   fetch?: typeof fetch;
-  /** Folder to look for .vernot/api-key in (`vernot link`). Default the working folder. */
+  /** Folder to look for .vernot/api-key in. Default the working folder. */
   cwd?: string;
 }
 
@@ -55,6 +61,9 @@ type Flags = Record<string, string | true>;
 const KINDS: RecordKind[] = ["file", "recording", "transcript", "message"];
 
 export { hashFile };
+
+/** What to do when the month's receipts are used up. */
+const capNote = (key: string) => `The ${key.startsWith("vn_test_") ? "Test receipts of this account are used up for this month. They start again on the 1st." : "receipts of this account are used up for this month. An owner can raise the limit in the dashboard under Plan and billing, or wait for the 1st."}`;
 
 /** A name from a bundle that is safe to open inside --files: a plain file name, no folder, not hidden. */
 export const safeName = (n: string) => typeof n === "string" && n.length > 0 && n === basename(n) && !n.includes("\\") && !n.startsWith(".") && !n.includes("\0");
@@ -81,10 +90,13 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
   const registerAs = typeof flags.register === "string" ? flags.register : undefined;
   if (noStamp && registerAs !== undefined) { io.err("--register is for stamping; leave out --no-stamp"); return 2; }
   const env = deps.env ?? process.env;
-  let apiKey: string | undefined;
-  if (!noStamp) try { apiKey = cleanApiKey(env.VERNOT_API_KEY ?? ""); } catch (e) { io.err(`VERNOT_API_KEY: ${(e as Error).message}`); return 2; }
+  let apiKey: string | undefined, keyFile: string | undefined;
+  if (!noStamp) try {
+    const found = findApiKey(env, deps.cwd ?? process.cwd());
+    keyFile = found?.file; apiKey = cleanApiKey(found?.key ?? "");
+  } catch (e) { io.err(`${keyFile ?? "VERNOT_API_KEY"}: ${(e as Error).message}`); return 2; }
   const apiUrl = env.VERNOT_API_URL ?? "https://api.vernot.dev";
-  if (!noStamp && !apiKey) { io.err("set VERNOT_API_KEY to stamp, or pass --no-stamp to sign without stamping"); return 2; }
+  if (!noStamp && !apiKey) { io.err(`${NO_KEY} Or pass --no-stamp to sign without stamping.`); return 2; }
 
   const names = files.map((f) => basename(f));
   const dup = names.find((n, i) => names.indexOf(n) !== i);
@@ -103,13 +115,14 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
   try { identity = await loadOrCreateIdentity(typeof flags.identity === "string" ? flags.identity : defaultIdentityPath()); } catch (e) {
     io.err(`cannot load the signing key: ${(e as Error).message}`); return 2;
   }
+  if (keyFile) io.err(savedKeyNote(apiKey!, keyFile));
   if (registerAs !== undefined) {
     let r;
     try { r = await (deps.register ?? registerAgentKey)({ apiUrl, apiKey: apiKey!, identity, agentId: registerAs }); } catch (e) {
       io.err(`could not register the signing key: ${(e as Error).message}; nothing was signed or stamped`); return 1;
     }
     if (r.status === "failed") { io.err(`could not register the signing key (${r.error}); nothing was signed or stamped.${r.next ? ` ${r.next}` : ""}`); return 1; }
-    if (r.status === "registered") io.out(`registered key ${identity.keyId} as ${registerAs}`);
+    io.out(r.status === "registered" ? `registered key ${identity.keyId} as ${registerAs}` : `key ${identity.keyId} is registered already, so nothing changed`);
   }
   const stamper = noStamp ? undefined : (deps.stamper ?? ((c) => new Stamper({ ...c, blind: true })))({ apiUrl, apiKey: apiKey! });
   let res;
@@ -128,23 +141,47 @@ export async function stampCommand(files: string[], flags: Flags, rawIo: Io, dep
   const what = `${n} file${n === 1 ? "" : "s"} as one bundle`;
   if (noStamp) { io.out(`signed ${what} (not stamped), key ${identity.keyId}: ${out}`); return 0; }
   const st = res.stamp!;
-  if (st.status === "stamped") { io.out(`stamped ${what}, key ${identity.keyId}: ${out}`); return 0; }
+  if (st.status === "stamped") {
+    io.out(`stamped ${what}, key ${identity.keyId}: ${out}`);
+    const at = (st as { receipt?: { attestation?: { log_index?: unknown } } }).receipt?.attestation?.log_index;
+    if (Number.isSafeInteger(at)) io.out(`receipt ${at}${/^https:\/\/api\.vernot\.dev\/?$/.test(apiUrl) ? `: https://dash.vernot.dev/account/#${apiKey!.startsWith("vn_test_") ? "test-" : ""}receipt=${at}` : ""}`);
+    return 0;
+  }
   const why = "reason" in st && st.reason ? `, ${st.reason}` : "message" in st && st.message ? `, ${st.message}` : "";
   io.err(`signed ${what} but not stamped (${st.status}${why}); the bundle is saved at ${out} with no receipt`);
   if ("reason" in st && st.reason === "key_unknown") io.err(`VERNOT Cloud stamps only keys your account registered. Delete ${out}, then run the same command with --register and a name for this key, for example --register my-agent. The API key needs the keys scope.`);
+  else if ("reason" in st && st.reason === "monthly_cap_reached") io.err(`${capNote(apiKey!)} Then delete ${out} and run the same command again.`);
   else if ("next" in st && st.next) io.err(st.next);
   return 1;
 }
 
-export async function verifyRecordCommand(pos: string[], flags: Flags, rawIo: Io): Promise<number> {
+const GET_TRUST = "curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys";
+/** The signer's key record, checked against the registry key in the trust file, or why there is none. */
+async function getSigner(keyId: string, pins: TrustFileJson, deps: CliDeps): Promise<KeyRecord | string> {
+  if (!pins.registry?.public_key) return `The trust file has no registry key, so a signer's record can't be checked. Get one that has it: ${GET_TRUST}`;
+  const api = ((deps.env ?? process.env).VERNOT_API_URL ?? "https://api.vernot.dev").replace(/\/+$/, "");
+  try {
+    const res = await (deps.fetch ?? fetch)(`${api}/api/vernot/public-keys/${keyId}?signed=1`, { signal: AbortSignal.timeout(15_000) });
+    if (res.status === 404) return `VERNOT Cloud has no record of the key that signed this, ${keyId}. Ask whoever sent it for their public key.`;
+    if (!res.ok) return `Could not read the signer's key record: HTTP ${res.status}`;
+    const got = (await res.json()) as SignedRecord;
+    // Only a record the registry signed: loadTrust also takes a plain key, which nothing would vouch for here.
+    const rec = got?.record && typeof got.signature === "string" ? (await loadTrust({ ...pins, signers: [got] })).signers.get(keyId) : undefined;
+    return rec ?? "The signer's key record from VERNOT Cloud is not signed by the registry key in the trust file, so it was not used.";
+  } catch (e) { return `Could not read the signer's key record: ${(e as Error).message}`; }
+}
+
+export async function verifyRecordCommand(pos: string[], flags: Flags, rawIo: Io, deps: CliDeps = {}): Promise<number> {
   const io = safeIo(rawIo, flags.json === true);
-  const usage = "usage: vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]";
+  const usage = "usage: vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--get-signer] [--require-stamped] [--allow-missing] [--json]";
   const [target] = pos;
   if (!target || pos.length > 1 || typeof flags.files !== "string" || typeof flags.trust !== "string") { io.err(usage); return 2; }
   const json = flags.json === true;
-  let trust;
-  try { trust = await loadTrust(JSON.parse(readFileSync(flags.trust, "utf8"))); } catch (e) {
-    io.err(e instanceof TrustError ? e.message : `cannot read trust file: ${(e as Error).message}`); return 2;
+  let trust, pins: TrustFileJson;
+  try { pins = JSON.parse(readFileSync(flags.trust, "utf8")); trust = await loadTrust(pins); } catch (e) {
+    io.err(e instanceof TrustError ? e.message : `cannot read trust file: ${(e as Error).message}`);
+    if ((e as { code?: string }).code === "ENOENT") io.err(`To save VERNOT's public keys: ${GET_TRUST}`);
+    return 2;
   }
   if (!json) for (const w of trust.warnings) io.err(`warning: ${w}`);
   let bundle: RecordBundle;
@@ -161,6 +198,13 @@ export async function verifyRecordCommand(pos: string[], flags: Flags, rawIo: Io
     const p = join(dir, n);
     try { if (statSync(p).isFile()) files[n] = await hashFile(p); } catch { /* not held */ }
   }
+  const said = (bundle?.stamp?.receipt as { attestation?: { signer_key_id?: unknown } } | undefined)?.attestation?.signer_key_id ?? (bundle?.envelope as unknown as { key_id?: unknown } | undefined)?.key_id;
+  const unnamed = typeof said === "string" && /^[0-9a-f]{64}$/.test(said) && !trust.signers.has(said) ? said : null;
+  if (unnamed && flags["get-signer"] === true) {
+    const got = await getSigner(unnamed, pins, deps);
+    if (typeof got === "string") { io.err(got); return 1; }
+    trust.signers.set(unnamed, got);
+  }
   const r = await verifyRecord(bundle, files, new StaticKeyResolver([...trust.signers.values()]), {
     receipts: { resolver: new StaticKeyResolver(trust.attesters), logs: trust.logs },
     requireStamped: flags["require-stamped"] === true,
@@ -173,6 +217,7 @@ export async function verifyRecordCommand(pos: string[], flags: Flags, rawIo: Io
     if (r.ok) {
       io.out(`record ok: signed by ${r.signer} at ${r.signedAt}` + (r.stamped ? `, stamped at ${r.stampedAt}` : ", not stamped (no receipt: the signer's own time only)"));
     } else io.out(`record failed: ${r.problems.join("; ")}`);
+    if (unnamed && r.problems.some((p) => p === "receipt signer_key_unknown" || p === "key_unknown")) io.err(`The check could not finish: ${flags.trust} does not name the key that signed this, ${unnamed}. Run the same command again with --get-signer. It reads that key's public record from VERNOT Cloud and sends only the key id.`);
   }
   return r.ok ? 0 : 1;
 }

@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT è aperto: provate che cosa hanno detto e fatto i vostri agenti IA",
   "seoTitle": "Lancio di VERNOT: un protocollo aperto per provare che cosa hanno detto e fatto gli agenti IA",
   "description": "VERNOT è un protocollo aperto che firma ogni messaggio degli agenti IA con ML-DSA, la firma post-quantistica standardizzata dal NIST nel 2024. Che cosa è aperto, quanto costa, che cosa non fa ancora e come iniziare.",
@@ -13,7 +13,7 @@
     ],
     [
       "VERNOT è gratuito?",
-      "Sì. La specifica, gli SDK, il kit di test e il verificatore sono gratuiti, e firmare e verificare è gratuito senza limiti. VERNOT Cloud è gratuito fino a 10,000 ricevute e 3 agenti protetti al mese; oltre si paga."
+      "Sì. La specifica, gli SDK, il kit di test e il verificatore sono gratuiti, e firmare e verificare è gratuito senza limiti. VERNOT Cloud è gratuito fino a 10,000 ricevute al mese, con agenti protetti illimitati; oltre si paga."
     ],
     [
       "Come si inizia con VERNOT?",

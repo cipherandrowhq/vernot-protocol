@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT este deschis: dovediți ce au spus și ce au făcut agenții dumneavoastră AI",
   "seoTitle": "Lansare VERNOT: un protocol deschis pentru a dovedi ce au spus și ce au făcut agenții AI",
   "description": "VERNOT semnează fiecare mesaj al unui agent AI cu ML-DSA, semnătura post-cuantică standardizată de NIST în 2024. Ce e deschis azi, cât costă, ce nu face încă.",
@@ -13,7 +13,7 @@
     ],
     [
       "Este VERNOT gratuit?",
-      "Da. Specificația, SDK-urile, kitul de testare și verificatorul sunt gratuite, iar semnarea și verificarea sunt gratuite, fără limită. VERNOT Cloud este gratuit până la 10,000 de chitanțe și 3 agenți protejați pe lună; peste acest nivel plătiți."
+      "Da. Specificația, SDK-urile, kitul de testare și verificatorul sunt gratuite, iar semnarea și verificarea sunt gratuite, fără limită. VERNOT Cloud este gratuit până la 10,000 de chitanțe pe lună, cu agenți protejați nelimitați; peste acest nivel plătiți."
     ],
     [
       "Cum încep cu VERNOT?",

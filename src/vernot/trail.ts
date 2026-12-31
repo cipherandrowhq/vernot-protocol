@@ -231,6 +231,15 @@ export class Trail {
   /** Calls whose amount went back because a person said no. */
   private denied = new Set<unknown>();
   private sealed = false;
+  /**
+   * @internal Claude's tool uses that are in the chain, by Claude's id: `call` is the call record's own id. `done`: nothing
+   * is left to add from what Claude's session reports, always so for a call this program ran itself. Read back by `resume`.
+   */
+  readonly reported = new Map<string, { call: string; done: boolean }>();
+  private noteUse(meta: Record<string, unknown>, vid: string, done: boolean): void {
+    const id = meta["vernot.tool_use_id"];
+    if (typeof id === "string") this.reported.set(id, { call: vid, done: done || !meta["vernot.reported_by"] });
+  }
   /** Calls waiting for a result, for the lines of `summary`. */
   private called = new Map<string, { name: string; arguments: unknown }>();
   /** Background stamp of each record still in flight (best_effort and ends). */
@@ -323,6 +332,7 @@ export class Trail {
       if (r.kind !== "tool_call" || !m) return;
       t.callWire.set(m.id, r.wire_sha256);
       if (!answered.has(m.id)) t.open.set(m.id, m.id);
+      t.noteUse(m.metadata, m.id, answered.has(m.id));
     });
     if (t.limit) recs.forEach((r, i) => { if (r.kind === "approval_denied") t.denied.add(msgs[i]?.metadata.in_reply_to); });
     return t;
@@ -335,10 +345,12 @@ export class Trail {
    * Records a tool call. `key` is the framework's id for this call, used to pair the result.
    * `meta` is signed into the record's metadata (for example what a proxy checked).
    * `observed`: the call already ran, or can't be held back, so a stopped agent's call is only recorded.
+   * `elsewhere`: another service ran it, so the spending limit neither refuses nor counts it.
    */
-  async call(key: unknown, name: string, args: unknown, meta: Record<string, unknown> = {}, opts: { observed?: boolean } = {}): Promise<TrailRecord> {
+  async call(key: unknown, name: string, args: unknown, meta: Record<string, unknown> = {}, opts: { observed?: boolean; elsewhere?: boolean } = {}): Promise<TrailRecord> {
     let a: unknown;
-    if (this.limit?.covers(String(name)) !== undefined) { // a limit has to read the exact amount, so no text form
+    const limit = opts.elsewhere ? undefined : this.limit;
+    if (limit?.covers(String(name)) !== undefined) { // a limit has to read the exact amount, so no text form
       a = jsonable(args);
       if (!a || typeof a !== "object" || Array.isArray(a)) a = { input: a };
     } else a = signableArguments(args);
@@ -360,12 +372,19 @@ export class Trail {
         throw new AgentStoppedError(String(name));
       }
       if (!opts.observed) await this.checkStop(String(name), rec, asked);
-      if (this.limit) this.takeBack.set(key, this.limit.check(String(name), a));
+      if (limit) this.takeBack.set(key, limit.check(String(name), a));
       return rec;
     } catch (e) {
       if (e instanceof ToolRefusedError) await this.refuse(key, e, meta, rec);
       throw e;
     }
+  }
+
+  /** @internal The result of a call in `reported`, also when an earlier try to sign it failed. */
+  reportedResult(call: string, output: unknown, isError: boolean, meta: Record<string, unknown>): Promise<TrailRecord> {
+    const key = [...this.open].find(([, vid]) => vid === call)?.[0] ?? call;
+    this.open.set(key, call);
+    return this.result(key, output, isError, meta);
   }
 
   /** Signs a refusal as the call's result. A framework that reports the refusal again adds no second result. */
@@ -526,7 +545,9 @@ export class Trail {
       const stampIt = this.stampMode !== "ends" || seq === 0 || end || (kind === "tool_call" && (Boolean(this.stop?.stopped) || this.mustBeSure(String(body.name))));
       this.seq = seq + 1;
       this.prev = wire_sha256;
-      if (kind === "tool_call") this.callWire.set(vid, wire_sha256);
+      if (kind === "tool_call") { this.callWire.set(vid, wire_sha256); this.noteUse(meta, vid, false); }
+      const reported = kind === "tool_result" && meta["vernot.reported_by"] ? this.reported.get(String(meta["vernot.tool_use_id"])) : undefined;
+      if (reported) reported.done = true;
       const rec: TrailRecord = {
         trail: this.trailId, seq, kind, signed_at: signedAt, wire_sha256, envelope: env,
         ...(values ? { values, salts } : {}), ...(approval ? { approval } : {}),

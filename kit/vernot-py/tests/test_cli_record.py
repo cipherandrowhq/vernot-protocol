@@ -118,8 +118,38 @@ def test_stamp_no_stamp_signs_only_and_needs_no_api_key(tmp_path):
     assert out.startswith("signed 1 file as one bundle (not stamped), key ")
     assert "stamp" not in json.loads((d / "a.txt.vernot-record.json").read_text())
     assert fake.calls == []
+    deps.env, deps.cwd = {"VERNOT_CONFIG_DIR": str(tmp_path)}, str(tmp_path)
     code, _, err = run(["stamp", str(d / "a.txt"), "--identity", str(tmp_path / "id.json")], deps)
-    assert code == 2 and err == "set VERNOT_API_KEY to stamp, or pass --no-stamp to sign without stamping"
+    assert code == 2 and "npx create-vernot-app --cloud to sign in" in err and "VERNOT_API_KEY" in err and "--no-stamp" in err
+
+
+def test_stamp_uses_the_key_a_browser_sign_in_saved(tmp_path):
+    live, test = "vn_live_" + "a" * 43, "vn_test_" + "b" * 43
+    d, cfg, cwd = files(tmp_path, **{"a.txt": b"x"}), tmp_path / "cfg", tmp_path / "cwd"
+    cfg.mkdir()
+    (cwd / ".vernot").mkdir(parents=True)
+
+    def stamp(**env):
+        used = []
+        fake, deps = stamper_deps(StampOutcome("stamped"), env={"VERNOT_CONFIG_DIR": str(cfg), **env})
+        deps.cwd, deps.stamper = str(cwd), lambda url, key: used.append(key) or fake
+        out = cwd / "b.json"
+        code, text, err = run(["stamp", str(d / "a.txt"), "--identity", str(tmp_path / "id.json"), "--out", str(out)], deps)
+        out.unlink(missing_ok=True)
+        assert "vn_live_" not in text + err and "vn_test_" not in text + err
+        return code, used, err
+
+    (cwd / ".vernot" / "api-key").write_text(live + "\n")
+    assert stamp()[:2] == (0, [live])
+    (cfg / "api-key").write_text(test + "\n")
+    assert stamp() == (0, [test], f"using the API key saved in {cfg / 'api-key'} (Test)")
+    assert stamp(VERNOT_API_KEY=live) == (0, [live], "")
+    # A saved key goes only to VERNOT Cloud or this computer.
+    for url in ("https://api.example.invalid", "https://api.vernot.dev.example.invalid", "https://api.vernot.dev@example.invalid", "https://api.vernot.dev:8443", "::"):
+        assert stamp(VERNOT_API_URL=url)[:2] == (2, [])
+    (cfg / "api-key").write_text(test[:20] + "\n" + test[20:])
+    code, used, err = stamp()
+    assert (code, used) == (2, []) and str(cfg / "api-key") in err
 
 
 def test_stamp_refuses_duplicate_names_and_overwrite(tmp_path):
@@ -342,7 +372,7 @@ def test_snapshot_pull_usage_and_api_key(tmp_path):
     t = reg.trust(tmp_path)
     o = str(tmp_path / "s.json")
     code, _, err = run(["snapshot", "pull", "--trust", str(t), "--out", o], CliDeps(env={}, fetch=reg.fetch))
-    assert code == 2 and err == "set VERNOT_API_KEY: the revocation feed needs an API key"
+    assert code == 2 and "the revocation feed needs an API key" in err and "VERNOT_API_KEY" in err
     assert reg.calls == []
     deps = CliDeps(env={"VERNOT_API_KEY": API_KEY}, fetch=reg.fetch)
     code, _, err = run(["snapshot", "pull", "--trust", str(t), "--signer", "ABC", "--out", o], deps)
@@ -403,3 +433,39 @@ def test_stamp_register_failure_signs_nothing(tmp_path):
 def test_register_needs_a_stamp(tmp_path):
     code, _, _ = run(_register_args(tmp_path, "--register", "x", "--no-stamp"))
     assert code == 2
+
+
+# ─── verify record --get-signer ────────────────────────────────────────────
+
+def test_verify_record_get_signer(tmp_path):
+    d, b, _, me = signed_bundle(tmp_path, **{"a.txt": b"hello"})
+    reg_pk, reg_seed = mldsa44.keygen()
+    _, other_seed = mldsa44.keygen()
+    t = trust_json(tmp_path, registry={"public_key": b64(reg_pk)})
+    args = ["verify", "record", str(b), "--files", str(d), "--trust", str(t)]
+
+    def record(seed):
+        rec = {"key_id": me.key_id, "public_key": b64url(me.public_key), "algorithm": "ML-DSA-44", "agent_id": "a", "owner": "o",
+               "registered_at": "2026-01-01T00:00:00.000Z"}
+        issued = iso_ms(int(time.time() * 1000))
+        return {"record": rec, "issued_at": issued, "signature": b64url(mldsa44.sign(jcs({"record": rec, "issued_at": issued}).encode(), seed, REGISTRY_SIG_CONTEXT))}
+    asked = []
+
+    def cloud(body, status=200):
+        def fetch(url, headers):
+            asked.append((url, dict(headers)))
+            return status, json.dumps(body).encode()
+        return CliDeps(env={}, fetch=fetch)
+
+    code, out, err = run(args, cloud(record(reg_seed)))
+    assert code == 1 and asked == []  # offline unless asked
+    assert "key_unknown" in out and me.key_id in err and "--get-signer" in err
+    code, out, err = run([*args, "--get-signer"], cloud(record(reg_seed)))
+    assert code == 0 and err == "" and f"record ok: signed by {me.key_id}" in out
+    assert asked == [(f"https://api.vernot.dev/api/vernot/public-keys/{me.key_id}?signed=1", {})]
+    for body, status, says in [(record(other_seed), 200, "not signed by the registry key"), ({"public_key": b64(me.public_key)}, 200, "not signed by the registry key"),
+                               ({}, 404, "has no record of the key")]:
+        code, out, err = run([*args, "--get-signer"], cloud(body, status))
+        assert code == 1 and says in err and "record ok" not in out
+    code, _, err = run(["verify", "record", str(b), "--files", str(d), "--trust", str(tmp_path / "none.json")])
+    assert code == 2 and "curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys" in err

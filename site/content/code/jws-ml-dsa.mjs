@@ -15,7 +15,7 @@ function sign(payload) {
 function verify(jws, key) {
   const [h, p, s] = jws.split(".");
   if (JSON.parse(Buffer.from(h, "base64url")).alg !== key.alg) return false; // never trust alg from the token alone
-  return ml_dsa44.verify(Buffer.from(s, "base64url"), new TextEncoder().encode(h + "." + p), Buffer.from(key.pub, "base64url"));
+  try { return ml_dsa44.verify(Buffer.from(s, "base64url"), new TextEncoder().encode(h + "." + p), Buffer.from(key.pub, "base64url")); } catch { return false; } // cut signature
 }
 
 const now = Math.floor(Date.now() / 1000);

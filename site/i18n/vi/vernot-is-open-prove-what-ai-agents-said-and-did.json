@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT đã mở: chứng minh những gì AI agent của bạn đã nói và đã làm",
   "seoTitle": "Ra mắt VERNOT: giao thức mở để chứng minh AI agent đã nói và làm gì",
   "description": "VERNOT là giao thức mở ký mọi thông điệp của AI agent bằng ML-DSA, chữ ký hậu lượng tử NIST chuẩn hóa năm 2024. Cái gì đã mở, chi phí, giới hạn và cách bắt đầu.",
@@ -13,7 +13,7 @@
     ],
     [
       "VERNOT có miễn phí không?",
-      "Có. Đặc tả, SDK, bộ kiểm thử và công cụ kiểm tra đều miễn phí, và việc ký và xác minh miễn phí không giới hạn. VERNOT Cloud miễn phí đến 10,000 biên nhận và 3 agent được bảo vệ mỗi tháng; vượt mức đó thì bạn trả phí."
+      "Có. Đặc tả, SDK, bộ kiểm thử và công cụ kiểm tra đều miễn phí, và việc ký và xác minh miễn phí không giới hạn. VERNOT Cloud miễn phí đến 10,000 biên nhận mỗi tháng, không giới hạn số agent được bảo vệ; vượt mức đó thì bạn trả phí."
     ],
     [
       "Làm thế nào để bắt đầu với VERNOT?",

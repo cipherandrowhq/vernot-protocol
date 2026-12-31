@@ -5,8 +5,8 @@
 const SAMPLES = [
   ["approved", "Approved payment", "ok"],
   ["edited", "Edited after signing", "bad"],
-  ["denied", "Ran after a no", "bad"],
-  ["open", "Missing its end", "warn"],
+  ["denied", "Ran after a denial", "bad"],
+  ["open", "End cut off", "warn"],
   ["approval", "One approval", "ok"],
 ];
 

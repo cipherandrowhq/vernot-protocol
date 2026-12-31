@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Klarade inte kontrollen. Jane sa nej.",
  "Failed the check. Nobody approved it.": "Klarade inte kontrollen. Ingen godkände det.",
  "Send the permission with the message, even to another company.": "Skicka med tillståndet i meddelandet, även till ett annat företag.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Med det fria SDK:t kan mottagaren neka. Gatewayen stoppar din egen agent innan anropet går ut.</b> Den här demon är det fria SDK:t, som körs i den här fliken med exempelnycklar. Inget skickas. <a href=\"/gateway.html\">Gatewayen</a> ingår i alla VERNOT Cloud-planer, med 3 skyddade agenter gratis varje månad.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Med det fria SDK:t kan mottagaren neka. Gatewayen stoppar din egen agent innan anropet går ut.</b> Den här demon är det fria SDK:t, som körs i den här fliken med exempelnycklar. Inget skickas. <a href=\"/gateway.html\">Gatewayen</a> ingår i alla VERNOT Cloud-planer, med obegränsat antal skyddade agenter.",
  "Your own logs": "Dina egna loggar",
  "A check in your code": "En kontroll i din kod",
  "VERNOT, free": "VERNOT, gratis",

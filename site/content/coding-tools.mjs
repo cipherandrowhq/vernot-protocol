@@ -1,9 +1,8 @@
 // Guide and post: signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw, next to Claude Code and Cursor.
-// Built only with CODING_TOOLS=1 until a `vernot` with `vernot hooks install` is on PyPI. Claims follow kit/vernot-py/vernot/hooks.py,
+// On since vernot 0.7.8; CODING_TOOLS=0 turns it off. Claims follow kit/vernot-py/vernot/hooks.py,
 // its tests, and one run of each real tool with a scripted model (22 Dec 2026).
-import { SITE } from "./site.mjs";
 
-export const CODING_TOOLS_ON = process.env.CODING_TOOLS === "1";
+export const CODING_TOOLS_ON = process.env.CODING_TOOLS !== "0";
 const pre = s => `<pre><code>${s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code></pre>`;
 const table = (head, rows) => `<div class="scroll"><table>
 <thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead>
@@ -94,7 +93,7 @@ ${table(["Tool", "Not in the record"], NOT_SEEN)}
 <p>The key is on the same computer as the agent. The record shows that nobody changed the file without that key. An agent with full access to your account could reach the key too, so for a stronger record run the agent under a user of its own.</p>
 
 <h2 id="tested">How it was tested</h2>
-<p>We ran each real program with a scripted model that asked for two shell commands, one of which failed or was refused, then checked the signed file. We also ran each one with the recorder off, and the tools kept working. No live model was used.</p>
+<p>We ran each real program with a scripted model that asked for two shell commands, one of which failed or was refused, then checked the signed file. We also ran each one with the recorder off, and the tools kept working. No live model was used, and we have not tested it on Windows.</p>
 ${table(["Tool", "Version"], TESTED)}
 __FAQ__
 <p class="small">Names and logos belong to their owners. None of these companies has reviewed or endorsed this.</p>
@@ -108,7 +107,7 @@ export const CODING_TOOLS_POSTS = CODING_TOOLS_ON ? [
   seoTitle: "Codex, GitHub Copilot CLI, OpenCode and OpenClaw: signed tool call records | VERNOT",
   description: "One command connects Codex, GitHub Copilot CLI, OpenCode or OpenClaw to a local recorder that signs every tool call and result into a tamper-evident file you can check offline.",
   summary: "A coding agent runs commands on your machine all day. This keeps a signed, checkable file of each one, for four more tools.",
-  date: SITE.postDate,
+  date: "2026-12-28",
   tldr: `<p><code>vernot hooks serve</code> already kept signed trails for Claude Code and Cursor. It now does the same for Codex, GitHub Copilot CLI, OpenCode and OpenClaw. Start the recorder, run <code>vernot hooks install</code> with the name of your tool, and every tool call and result is signed with ML-DSA-44 into one tamper-evident file per session. It stays on your computer, needs no account and never blocks a call.</p>`,
   faq: FAQ,
   body: `
@@ -137,7 +136,7 @@ ${table(["Tool", "How it connects", "What you do"], [
 <li>Codex does not call hooks for tools that OpenAI runs, such as web search, so those are missing.</li>
 <li>The signing key is on the same computer. The record shows the file was not changed without the key. An agent with full access to your account could reach that key.</li>
 <li>Commands and output are stored in full, up to 4 MB for one event, unless you start the recorder with <code>--redactable</code> and share a redacted copy.</li>
-<li>We tested the real programs with a scripted model, not a live one: ${TESTED.map(([t, v]) => `${t}${t === "Codex" ? ` (${v})` : ` ${v}`}`).join(", ")}.</li>
+<li>We tested the real programs with a scripted model, not a live one, and not on Windows: ${TESTED.map(([t, v]) => `${t}${t === "Codex" ? ` (${v})` : ` ${v}`}`).join(", ")}.</li>
 <li>These are not official plugins, and none of these companies has reviewed them.</li>
 </ul>
 <p class="next"><a href="/coding-agent-trails.html">Next: the setup guide →</a></p>`,

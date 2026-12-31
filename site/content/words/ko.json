@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "확인 실패. Jane이 거절했습니다.",
  "Failed the check. Nobody approved it.": "확인 실패. 아무도 승인하지 않았습니다.",
  "Send the permission with the message, even to another company.": "메시지에 허가를 함께 보내세요. 다른 회사로 보낼 때도 됩니다.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>무료 SDK로는 수신자가 거부할 수 있습니다. 게이트웨이는 호출이 나가기 전에 당신의 에이전트를 멈춥니다.</b> 이 데모는 샘플 키로 이 탭에서 실행 중인 무료 SDK입니다. 전송되는 것은 없습니다. <a href=\"/gateway.html\">게이트웨이</a>는 모든 VERNOT Cloud 요금제에 포함되며, 매월 보호 에이전트 3개가 무료입니다.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>무료 SDK로는 수신자가 거부할 수 있습니다. 게이트웨이는 호출이 나가기 전에 당신의 에이전트를 멈춥니다.</b> 이 데모는 샘플 키로 이 탭에서 실행 중인 무료 SDK입니다. 전송되는 것은 없습니다. <a href=\"/gateway.html\">게이트웨이</a>는 모든 VERNOT Cloud 요금제에 포함되며, 보호 에이전트는 무제한입니다.",
  "Your own logs": "자체 로그",
  "A check in your code": "코드 안의 검사",
  "VERNOT, free": "VERNOT, 무료",

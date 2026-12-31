@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Kontrolden geçmedi. Jane hayır dedi.",
  "Failed the check. Nobody approved it.": "Kontrolden geçmedi. Kimse onaylamadı.",
  "Send the permission with the message, even to another company.": "İzni mesajla birlikte gönderin, başka bir şirkete bile.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Ücretsiz SDK ile alıcı reddedebilir. Ağ geçidi ise kendi ajanınızı çağrı çıkmadan önce durdurur.</b> Bu demo, bu sekmede örnek anahtarlarla çalışan ücretsiz SDK'dır. Hiçbir şey gönderilmez. <a href=\"/gateway.html\">Ağ geçidi</a> her VERNOT Cloud planına dahildir; her ay 3 korunan ajan ücretsizdir.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Ücretsiz SDK ile alıcı reddedebilir. Ağ geçidi ise kendi ajanınızı çağrı çıkmadan önce durdurur.</b> Bu demo, bu sekmede örnek anahtarlarla çalışan ücretsiz SDK'dır. Hiçbir şey gönderilmez. <a href=\"/gateway.html\">Ağ geçidi</a> her VERNOT Cloud planına, sınırsız korunan ajanla dahildir.",
  "Your own logs": "Kendi loglarınız",
  "A check in your code": "Kodunuzdaki bir kontrol",
  "VERNOT, free": "VERNOT, ücretsiz",

@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Kontrola neprošla. Jane řekla ne.",
  "Failed the check. Nobody approved it.": "Kontrola neprošla. Nikdo to neschválil.",
  "Send the permission with the message, even to another company.": "Pošlete oprávnění spolu se zprávou, i jiné firmě.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>S bezplatným SDK může odmítnout příjemce. Brána zastaví vašeho vlastního agenta dřív, než volání odejde.</b> Tato ukázka je bezplatné SDK běžící na této kartě s ukázkovými klíči. Nic se neodesílá. <a href=\"/gateway.html\">Brána</a> je součástí každého tarifu VERNOT Cloud, se 3 chráněnými agenty zdarma každý měsíc.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>S bezplatným SDK může odmítnout příjemce. Brána zastaví vašeho vlastního agenta dřív, než volání odejde.</b> Tato ukázka je bezplatné SDK běžící na této kartě s ukázkovými klíči. Nic se neodesílá. <a href=\"/gateway.html\">Brána</a> je součástí každého tarifu VERNOT Cloud, s neomezeným počtem chráněných agentů.",
  "Your own logs": "Vaše vlastní logy",
  "A check in your code": "Kontrola ve vašem kódu",
  "VERNOT, free": "VERNOT, zdarma",

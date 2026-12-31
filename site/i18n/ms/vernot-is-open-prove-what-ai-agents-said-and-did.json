@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT kini terbuka: buktikan apa yang dikatakan dan dilakukan ejen AI anda",
   "seoTitle": "Pelancaran VERNOT: protokol terbuka untuk membuktikan apa yang dikatakan dan dilakukan ejen AI",
   "description": "VERNOT, protokol terbuka, menandatangani setiap mesej ejen AI dengan ML-DSA pasca-kuantum (NIST, 2024). Apa yang terbuka, kos, had dan cara bermula.",
@@ -13,7 +13,7 @@
     ],
     [
       "Adakah VERNOT percuma?",
-      "Ya. Spesifikasi, SDK, kit ujian dan penyemak adalah percuma, dan menandatangani serta mengesahkan adalah percuma tanpa had. VERNOT Cloud percuma sehingga 10,000 resit dan 3 ejen dilindungi sebulan; anda membayar untuk yang melebihinya."
+      "Ya. Spesifikasi, SDK, kit ujian dan penyemak adalah percuma, dan menandatangani serta mengesahkan adalah percuma tanpa had. VERNOT Cloud percuma sehingga 10,000 resit sebulan, dengan ejen dilindungi tanpa had; anda membayar untuk yang melebihinya."
     ],
     [
       "Bagaimana saya bermula dengan VERNOT?",

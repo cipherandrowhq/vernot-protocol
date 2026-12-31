@@ -723,7 +723,7 @@ class Connection:
             j.id = was[0]
         named = who is not None or j.mark is not None or (j.name in self._seen and j.name not in self._many)
         body: dict[str, Any] = {"op": "call", "id": j.id, "tool": j.name, "fp": fp,
-                                **({} if j.amount is None else {"amount": j.amount}), **({} if j.per is None else {"per": j.per}), **({**j.t.counted, **({"by": j.t.label} if j.t.label else {})} if j.mine else {}), **({"who": True} if named else {}), **({} if self._told == tools else {"tools": tools})}
+                                **({} if j.amount is None else {"amount": j.amount}), **({} if j.per is None else {"per": j.per}), **({**j.t.counted, **({"by": j.t.label} if j.t.label else {}), **({} if not j.t.reads and j.name in self._tools else {"reads": bool(j.t.reads)})} if j.mine else {}), **({"who": True} if named else {}), **({} if self._told == tools else {"tools": tools})}
         try:
             r = self._post(body)
         except _Unreachable:

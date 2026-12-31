@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
 import { ASK_FIRST, ASK_NEWS, ASK_VERSION } from "./ask-first.mjs";
 import { POSTS } from "./posts.mjs";
+import { AGENTS_NEWS } from "./posts-unlimited-agents.mjs";
 
 const has = f => existsSync(new URL(`../../${f}`, import.meta.url));
 const repo = p => (SITE.repo ? `${SITE.repo}/tree/main/${p}` : "");
@@ -52,6 +53,9 @@ export const CLOUD_ITEMS = [
   SITE.agentControls && ["Agent controls",
     "Guardrails, an intent firewall for tool calls, a kill switch and a short undo hold. They run in your own gateway and act on the calls that go through it. Every decision is signed and on the record.",
     more(`${SITE.cloud}/agent-controls/index.html`, "Agent controls") + post("agent-controls-guardrails-kill-switch-undo-firewall")],
+  SITE.agentControls && has("src/vernot/portal/controlsAlerts.ts") && ["Alerts for limits, blocked calls and stops",
+    "Your team hears when an agent has used 80% or 95% of a limit, when a call is blocked and when an agent is stopped. By email, Slack or a signed webhook. Many blocked calls come as one total an hour.",
+    more(`${SITE.cloud}/agent-controls/alerts.html`, "How alerts work")],
   ["No storage ceiling on the receipt log",
     "Older entries move to object storage, and older index rows to archives encrypted with a key per company. Erasing an account drops its key.",
     post("vernot-cloud-receipt-log-no-storage-limit")],
@@ -62,22 +66,31 @@ export const CLOUD_ITEMS = [
 
 const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`).join("\n");
 
+/** 0.7.8: shown with ASK_FIRST, like the 0.7.7 block below it. */
+const NEWS_078 = `<h2>Latest: 0.7.8 (28 December 2026)</h2>
+<p>0.7.8 changes no wire format. It adds:</p>
+<ul>
+<li><b>Signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw</b>, next to Claude Code and Cursor. Start <code>vernot hooks serve</code>, then run <code>vernot hooks install</code> with the name of your tool. It records and never blocks a call. Python. <a href="coding-agent-trails.html">How to set it up</a>.</li>
+<li><b>A call leads to its own receipts.</b> <code>connect()</code> tells VERNOT Cloud which two receipts belong to a call, so the dashboard opens them from the call. Only their digests are sent.</li>
+</ul>
+<p>Changed: signing in from a terminal or a chat no longer asks you to type the code. The page shows it: check that it is the same code, then press Approve. <code>setup</code> also sends hashes of the VERNOT API keys saved on your computer, so the page knows whether you need a new one. The keys themselves are not sent.</p>
+`;
 const EARLIER = " 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0,";
 export const whatsNew = {
   path: "whats-new.html",
-  title: ASK_FIRST ? `What's new in VERNOT: ${ASK_VERSION}, 0.7.6 and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
-  description: (ASK_FIRST ? `VERNOT ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
+  title: ASK_FIRST ? `What's new in VERNOT: 0.7.8, ${ASK_VERSION} and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
+  description: (ASK_FIRST ? `VERNOT 0.7.8 records Codex, GitHub Copilot CLI, OpenCode and OpenClaw. ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is ${ASK_FIRST ? `${ASK_VERSION}. Below it are 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
+<p class="lede">The latest release is ${ASK_FIRST ? `0.7.8. Below it are ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+${AGENTS_NEWS}${ASK_FIRST ? NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
 <p>0.7.6 changes no wire format. It adds:</p>
 <ul>
 <li><b>Set up your own agent with one command.</b> Run <code>npx -y @vernotprotocol/mcp@latest setup --add</code> in your agent's project, or ask your coding agent to. It shows a link and a code. You approve in the browser, run it again, and it adds VERNOT to the project. TypeScript and Python.</li>
-<li><b>See and stop your agents from a chat.</b> With the <a href="/sdks.html#mcp">MCP server</a>, say "show my agents", "what is waiting for me?", "why was that blocked?" or "stop the refund agent". It can also lower your monthly limit. Only a person can start an agent again, raise a limit or approve a held call.</li>
+<li><b>See and stop your agents from a chat.</b> With the <a href="/sdks.html#mcp">MCP server</a>, say "show my agents", "what is waiting for me?", "why was that blocked?" or "stop the refund agent". It can also lower your monthly limit. These tools can't start an agent again, raise a limit or approve a held call: a person does that.</li>
 <li><b>Connect VERNOT Cloud from the chat.</b> Say "connect VERNOT Cloud", open the link and approve. There is no setting to edit and no key to copy.</li>
 </ul>
 <p>Changed: the MCP server now lists three VERNOT Cloud tools from the start: connect, sign up and prices. Nothing is sent until one is used. <code>VERNOT_CLOUD=0</code> hides them. An API key that can register signing keys can now also stop agents and lower the monthly limit.</p>

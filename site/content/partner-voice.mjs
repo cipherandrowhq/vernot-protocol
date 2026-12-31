@@ -67,7 +67,7 @@ const vapi = partnerPage({
   faq: [
     [EXISTING, EXISTING_A],
     ["Does it store the caller's number or what they said?", "No. The number is turned into a one way label with a secret you hold. Words are only hashed, and only if you turn that on."],
-    ["Can I use it without a server?", "Yes. Sign in to VERNOT Cloud, open Get started and pick Vapi. Your tools go through a ready made n8n workflow that checks your limits and gets a receipt before each one runs."],
+    ["Can I use it without a server?", "Yes. Sign in to VERNOT Cloud, open Get started and pick Vapi. Your tools go through a ready-made n8n workflow that checks your limits and gets a receipt before each one runs."],
     ["Can I use it with an assistant I already have?", "Yes. Point the assistant's server URL at this handler and list your existing functions under <code>tools</code> with the same names."],
   ],
 });

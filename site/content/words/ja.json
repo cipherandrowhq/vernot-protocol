@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "確認に失敗。Janeが却下しました。",
  "Failed the check. Nobody approved it.": "確認に失敗。誰も承認していません。",
  "Send the permission with the message, even to another company.": "許可をメッセージに添えて送る。相手が別の会社でも。",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>無料のSDKでは受信側が拒否できます。ゲートウェイは、呼び出しが出ていく前に自社のエージェントを止めます。</b>このデモは無料のSDKで、見本の鍵を使ってこのタブで動いています。何も送信されません。<a href=\"/gateway.html\">ゲートウェイ</a>はVERNOT Cloudのすべてのプランに含まれ、保護対象エージェントは毎月3つまで無料です。",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>無料のSDKでは受信側が拒否できます。ゲートウェイは、呼び出しが出ていく前に自社のエージェントを止めます。</b>このデモは無料のSDKで、見本の鍵を使ってこのタブで動いています。何も送信されません。<a href=\"/gateway.html\">ゲートウェイ</a>はVERNOT Cloudのすべてのプランに含まれ、保護対象エージェントは無制限です。",
  "Your own logs": "自社のログ",
  "A check in your code": "コード内のチェック",
  "VERNOT, free": "VERNOT（無料）",

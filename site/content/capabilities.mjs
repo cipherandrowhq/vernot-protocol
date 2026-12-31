@@ -53,6 +53,7 @@ const CLOUD = [
   ["Receipts", "An outside, timestamped receipt for each stamped message, with a link a partner can open.", "/receipts.html"],
   ["Readable report", "Open a proof file and read each step in plain words, free and with no account. Nothing is uploaded.", "/report/"],
   ["Integration check and alerts", "A free check finds setup problems and writes a prompt to fix each one. Paid plans get an alert when an agent goes quiet.", `${SITE.cloud}/integration-health.html`],
+  ["Alerts for limits, blocked calls and stops", "Your team hears when an agent has used 80% or 95% of a limit, when a call is blocked and when an agent is stopped. By email, Slack or a signed webhook.", `${SITE.cloud}/agent-controls/alerts.html`],
   ["n8n, Zapier and Vapi", "Your dashboard makes the steps to paste in, with nothing to install. They check your limits and get a receipt.", "/integrations.html"],
   ["Outside timestamps", "Every hour the receipt log is anchored with outside timestamp services (RFC 3161, Sigstore Rekor). Seven outside witnesses cosign it too, on a network that is still in staging.", post("receipt-log-anchored-hourly-outside-timestamps")],
   ["Checkpoint watch", "Hand VERNOT Cloud the log checkpoints you received and it warns you if anyone was shown a different log.", post("catch-a-split-view-of-the-receipt-log-witness-and-monitor")],

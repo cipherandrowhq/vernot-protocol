@@ -40,8 +40,8 @@ describe("run (observe, the default)", () => {
     const c = new Client({ name: "t", version: "0" });
     await c.connect(proxied(home));
     expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["fail", "place_order"]);
-    const r: any = await c.callTool({ name: "place_order", arguments: { sku: "1182", qty: 40 } });
-    expect(r.content[0].text).toBe("ordered 40 x 1182");
+    const r: any = await c.callTool({ name: "place_order", arguments: { sku: "part 1182", qty: 40 } });
+    expect(r.content[0].text).toBe("ordered 40 x part 1182");
     expect(r._meta).toBeUndefined();
     const f: any = await c.callTool({ name: "fail", arguments: {} });
     expect(f.isError).toBe(true);
@@ -53,15 +53,15 @@ describe("run (observe, the default)", () => {
     expect(JSON.stringify(meta)).not.toContain("order-server");
     const recs = parseTrail(readFileSync(file, "utf8"));
     expect(recs.map((x) => x.kind)).toEqual(["tool_call", "tool_result", "tool_call", "tool_result"]);
-    expect(recs[0].values).toEqual({ arguments: { sku: "1182", qty: 40 } });
+    expect(recs[0].values).toEqual({ arguments: { sku: "part 1182", qty: 40 } });
     const me = await loadOrCreateIdentity(join(home, "identity.json"));
     const rep = await verifyTrail(recs, [publicRecord(me)]);
     expect(rep.problems).toEqual([]);
     expect(rep.signer).toBe(me.keyId);
     // The call is marked as what --enforce would have done.
-    expect(JSON.stringify(recs[0].envelope)).not.toContain("1182");
+    expect(JSON.stringify(recs[0].envelope)).not.toContain("part 1182");
     const trace = makeTrace(file, false);
-    expect(JSON.stringify(trace)).not.toContain("1182");
+    expect(JSON.stringify(trace)).not.toContain("part 1182");
     expect((await checkTrace(trace, me.keyId)).ok).toBe(true);
     expect((await checkTrace(makeTrace(file, true), me.keyId)).ok).toBe(true);
   }, 60_000);

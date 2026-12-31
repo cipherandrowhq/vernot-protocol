@@ -12,7 +12,7 @@ export const HEALTH_POSTS = [
   description: "VERNOT Cloud shows each API key, gateway and SIEM destination with its status, and alerts you by email, webhook, Slack or SIEM when one goes quiet, fails or is about to expire.",
   summary: "A health page for your VERNOT integrations and alerts when one breaks, so a silent gap in your receipts is not a surprise.",
   date: d,
-  tldr: `<p>If an agent stops sending stamp requests, nothing errors: the receipts just stop. VERNOT Cloud now has an Integration health page that lists each API key, agent controls gateway and SIEM destination with a status, and a set of alerts: a key goes quiet, stamps are being refused, a key is about to expire, SIEM delivery fails, a gateway stops reporting. Alerts go to email, a signed webhook, Slack or your SIEM, once when a problem starts and once when it clears. Checks run hourly, so it is not a real time pager. Everyone can see the page and send a test email; saving rules and channels is on pay as you go and Enterprise.</p>`,
+  tldr: `<p>If an agent stops sending stamp requests, nothing errors: the receipts just stop. VERNOT Cloud now has an Integration check page that lists each API key, agent controls gateway and SIEM destination with a status, and a set of alerts: a key goes quiet, stamps are being refused, a key is about to expire, SIEM delivery fails, a gateway stops reporting. Alerts go to email, a signed webhook, Slack or your SIEM, once when a problem starts and once when it clears. Checks run hourly, so it is not a real time pager. Everyone can see the page and send a test email; saving rules and channels is on pay as you go and Enterprise.</p>`,
   faq: [
     ["Which problems does it alert on?", "A key that has stamped goes quiet for a set number of hours, a key's refused stamps pass a set percent of its last two hours (at least 20 receipts), a key expires within a set number of days or already has, the last SIEM delivery failed, and an agent controls gateway has not reported for a set number of hours. Each has an on switch and a threshold."],
     ["Is it real time?", "No. Checks run once an hour, so expect an alert within about an hour. A key's activity is noted at most every 10 minutes, so times on the page can lag a little."],
@@ -24,7 +24,7 @@ export const HEALTH_POSTS = [
 <h2>The failure that makes no noise</h2>
 <p>A signed record only helps if it keeps being made. When an agent's key expires, a deploy drops an environment variable or a gateway falls over, the agent usually carries on. What stops is the trail. You find out when someone asks for the receipts from last Tuesday.</p>
 <h2>What the page shows</h2>
-<p>The <strong>Integration health</strong> page in the VERNOT Cloud dashboard has one row for each API key, each agent controls gateway and your SIEM destination, with a status (working, quiet, failing, not used yet or revoked), when it was last seen and what we see.</p>
+<p>The <strong>Integration check</strong> page in the VERNOT Cloud dashboard has one row for each API key, each agent controls gateway and your SIEM destination, with a status (working, quiet, failing, not used yet or revoked), when it was last seen and what we see.</p>
 <h2>What it alerts on</h2>
 <div class="scroll"><table><thead><tr><th scope="col">Alert</th><th scope="col">Raised when</th><th scope="col">Default</th></tr></thead><tbody>
 <tr><td>Key goes quiet</td><td>A key that has stamped has not stamped for the set time</td><td>24 hours</td></tr>
@@ -40,7 +40,7 @@ export const HEALTH_POSTS = [
 X-Vernot-Event: vernot.health.alert</code></pre>
 <p>The body is JSON with <code>type</code>, <code>company_id</code>, <code>at</code>, a <code>new</code> list of problems and a <code>recovered</code> list.</p>
 <h2>Plans</h2>
-<p>Every account, free included, sees the page and can send itself a test email, so you can see it work first. Saving alert rules and using the webhook, Slack and SIEM channels is on pay as you go and Enterprise. Details: <a href="${SITE.cloud}/integration-health.html">Integration health on VERNOT Cloud</a>.</p>
+<p>Every account, free included, sees the page and can send itself a test email, so you can see it work first. Saving alert rules and using the webhook, Slack and SIEM channels is on pay as you go and Enterprise. Details: <a href="${SITE.cloud}/integration-health.html">Integration check on VERNOT Cloud</a>.</p>
 <h2>What it does not do</h2>
 <ul>
 <li>It is not a real time pager. Checks run hourly.</li>

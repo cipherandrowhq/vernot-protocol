@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { liveText } from "./hosts.mjs";
 
 // Draft notes are never translated or published, so they are not part of the fingerprint.
 export const FIELDS = ["title", "seoTitle", "description", "summary", "tldr", "body", "faq"];
@@ -20,7 +21,7 @@ export function sourceOf(p) {
   for (const k of FIELDS) if (p[k] !== undefined && p[k] !== null && p[k] !== "") o[k] = p[k];
   return o;
 }
-export const fingerprint = p => createHash("sha256").update(JSON.stringify(sourceOf(p))).digest("hex").slice(0, 12);
+export const fingerprint = p => createHash("sha256").update(liveText(JSON.stringify(sourceOf(p)))).digest("hex").slice(0, 12);
 
 // vernot.dev pages that are translated (Jack, 6 Dec 2026: main pages; docs stay English).
 // r/index.html (receipt links) is skipped in a build with RECEIPT_LINKS=0.

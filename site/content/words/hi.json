@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "जाँच में विफल। Jane ने मना किया।",
  "Failed the check. Nobody approved it.": "जाँच में विफल। किसी ने मंज़ूरी नहीं दी।",
  "Send the permission with the message, even to another company.": "संदेश के साथ अनुमति भी भेजें, दूसरी कंपनी को भी।",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>मुफ़्त SDK से पाने वाला मना कर सकता है। गेटवे आपके अपने एजेंट को कॉल बाहर जाने से पहले रोकता है।</b> यह डेमो मुफ़्त SDK है, जो इस टैब में नमूना कुंजियों से चल रहा है। कुछ नहीं भेजा जाता। <a href=\"/gateway.html\">गेटवे</a> VERNOT Cloud के हर प्लान में शामिल है, और हर महीने 3 सुरक्षित एजेंट मुफ़्त हैं।",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>मुफ़्त SDK से पाने वाला मना कर सकता है। गेटवे आपके अपने एजेंट को कॉल बाहर जाने से पहले रोकता है।</b> यह डेमो मुफ़्त SDK है, जो इस टैब में नमूना कुंजियों से चल रहा है। कुछ नहीं भेजा जाता। <a href=\"/gateway.html\">गेटवे</a> VERNOT Cloud के हर प्लान में शामिल है, असीमित सुरक्षित एजेंटों के साथ।",
  "Your own logs": "आपके अपने लॉग",
  "A check in your code": "आपके कोड में एक जाँच",
  "VERNOT, free": "VERNOT, मुफ़्त",

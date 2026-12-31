@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT ist offen: Belegen Sie, was Ihre KI-Agenten gesagt und getan haben",
   "seoTitle": "VERNOT-Start: ein offenes Protokoll, um zu belegen, was KI-Agenten gesagt und getan haben",
   "description": "VERNOT ist ein offenes Protokoll, das jede Nachricht eines KI-Agenten mit ML-DSA signiert, der 2024 von NIST standardisierten Post-Quanten-Signatur. Was heute offen ist, was es kostet, was es noch nicht kann und wie Sie starten.",
@@ -13,7 +13,7 @@
     ],
     [
       "Ist VERNOT kostenlos?",
-      "Ja. Spezifikation, SDKs, Test-Kit und Prüftool sind kostenlos, und Signieren und Verifizieren sind ohne Obergrenze kostenlos. VERNOT Cloud ist bis 10,000 Quittungen und 3 geschützte Agenten im Monat kostenlos; darüber zahlen Sie."
+      "Ja. Spezifikation, SDKs, Test-Kit und Prüftool sind kostenlos, und Signieren und Verifizieren sind ohne Obergrenze kostenlos. VERNOT Cloud ist bis 10,000 Quittungen im Monat kostenlos, mit unbegrenzt vielen geschützten Agenten; darüber zahlen Sie."
     ],
     [
       "Wie starte ich mit VERNOT?",

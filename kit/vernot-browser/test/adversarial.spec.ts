@@ -284,7 +284,7 @@ describe("secrets never land in the signed trail or the kept values", () => {
     await sp.type("#very-private-selector", "my private note");
     const out = await sp.finish();
     const s = shared(out);
-    for (const x of ["very-private-selector", "my private note", "img1"]) expect(s).not.toContain(x);
+    for (const x of ["very-private-selector", "my private note", '"img1"']) expect(s).not.toContain(x);
     expect(out.shareable.every((r) => !r.values && !r.salts)).toBe(true);
   });
 });

@@ -13,10 +13,13 @@ ${list.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join("
 </tbody></table></div>`;
 const list = items => `<ul>\n${items.map(x => `<li>${x}</li>`).join("\n")}\n</ul>`;
 
+// "the Gemini API" and "the OpenAI Agents SDK", but plain "Mastra".
+const withThe = name => /( API| SDK)$/.test(name) ? `the ${name}` : name;
+
 export function partnerPage(p) {
   const faq = [...p.faq,
     ["Do I need a VERNOT Cloud account?", "No. Signing and checking are free, open source and work offline with your own key. VERNOT Cloud adds receipts with an outside time, and a gateway that sets limits, holds calls for approval and can stop an agent."],
-    [`Is this an official ${p.name} integration?`, `No. It is made by Cipher &amp; Row and works with ${p.name}. ${p.owner || p.name} has not reviewed or endorsed it.`],
+    [`Is this an official ${p.name} integration?`, `No. It is made by Cipher &amp; Row and works with ${withThe(p.name)}. ${p.owner || p.name} has not reviewed or endorsed it.`],
   ];
   return {
     path: `${p.slug}.html`, side: true, samples: p.samples,
@@ -27,7 +30,7 @@ export function partnerPage(p) {
 <h1>${p.title}</h1>
 <p class="lede">${p.lede}</p>
 <p>${p.build} Add <a href="${SITE.cloud}/">VERNOT Cloud</a> and you can also limit what the agent does, hold a risky call until a person says yes, and stop the agent.</p>
-<p class="small">New to ${p.name}? Start with <a href="${p.quickstart}">its quickstart</a>, then come back here.</p>
+<p class="small">New to ${withThe(p.name)}? Start with <a href="${p.quickstart}">its quickstart</a>, then come back here.</p>
 
 <h2 id="install">Install</h2>
 ${pre(p.install)}

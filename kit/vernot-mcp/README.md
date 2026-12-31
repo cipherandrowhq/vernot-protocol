@@ -55,8 +55,8 @@ claude mcp add --scope user vernot -- npx -y @vernotprotocol/mcp
 }
 ```
 
-Restart the client. It should list seven `vernot_*` tools: the four above, and three that start with
-`vernot_cloud_` and do nothing until you ask for them.
+Restart the client. It should list eight `vernot_*` tools: the four above, and four for
+VERNOT Cloud that do nothing until you ask for them.
 
 ### 2. Get your keys (1 minute)
 
@@ -106,12 +106,16 @@ Ask your agent:
 
 > Connect VERNOT Cloud, then show my agents.
 
-It gives you a link and a code. Sign in or sign up free, check that the page shows the same code and press Approve. There is no setting to edit
-and no key to copy. The key is saved for your user on this computer, lasts 90 days, and is never shown in the chat. Then you can say:
+It gives you a link and a code. Sign in or sign up free, check that the page shows the same code, pick Live or Test and press Approve. The page lists what
+approving does: it makes an API key, adds this chat as an agent, signs one test message and makes its first receipt. That
+receipt counts as 1 in your plan, or is free on Test, and the message stays on your computer. To connect without the agent and the receipt, say so
+before you open the link. There is no setting to edit and no key to copy. The key is saved for your user on this computer, lasts 90 days, and is never shown in the chat. Then you can say:
 
 | You say | Tool | What it does |
 |---|---|---|
 | "Show my agents" | `vernot_list_agents` | Which agents are active or stopped, their last receipt and this month's calls. Ask for one by name in a long list. |
+| "Stamp this file" | `vernot_receipt_create` | Reads the file here, signs its name and fingerprint, and gets one receipt. The record is saved beside the file. Several files can share one receipt. |
+| "Make a receipt for this order" | `vernot_receipt_create` | Signs the message and gets one receipt, which counts in your plan. `vernot_sign` alone makes no receipt. |
 | "What needs my approval?" | `vernot_held_calls` | Calls your gateway held for a person, and where to decide. |
 | "Why was that blocked?" | `vernot_why_blocked` | The reason in plain words, and who can change it. |
 | "What are my limits?" | `vernot_limits` | Receipts used against the limit, charges so far, and each gateway's guard and firewall. |
@@ -120,6 +124,17 @@ and no key to copy. The key is saved for your user on this computer, lasts 90 da
 
 An agent can stop another agent and lower a limit. Starting one again, raising a limit, approving a held call and
 paying are for a person, in the dashboard or on your gateway.
+
+Every answer names the account and the side, such as `"on_account": "\"Northwind\" (Live)"`, so two connections on two accounts are
+easy to tell apart. Connecting does not protect your agent: it says "connected, but not protected yet" until the agent's calls
+go through a gateway, and offers to set one up.
+
+`vernot_receipt_create` sends a fingerprint and the signature, never the message, and saves the message with its receipt in
+`~/.vernot/receipts`. Keep that folder: VERNOT Cloud cannot give the message back.
+
+A stamped file never leaves your computer. Its record, `<file name>.vernot-record.json`, is the one `vernot stamp` makes: keep it with
+the file, and anyone can check both with `vernot verify record` from `@vernotprotocol/sdk`. Stamping an unchanged file again gives
+back the receipt it has and counts nothing.
 
 Before you connect, only `vernot_cloud_connect`, `vernot_gateway_setup`, `vernot_cloud_signup` and `vernot_cloud_prices` are listed. Nothing is
 sent until one of them is called. For a server with no person at it, set `VERNOT_API_KEY` in its env. `VERNOT_CLOUD=1`

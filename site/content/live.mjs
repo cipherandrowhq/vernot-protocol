@@ -61,7 +61,7 @@ const tabs = t => [
     choices("decision", t("What Jane does"), [["approved", t("Jane approves")], ["denied", t("Jane refuses")], ["none", t("Nobody asked")]]),
     `<ol class="lc-recs" data-recs="approvals">${rec(0, "tool_call", "pay_invoice, $12,400")}${rec(1, "approval", '<span data-dec>approved by jane@acme</span>')}${rec(2, "tool_result", "paid")}</ol>`, `{ ok: true, problems: [] }`],
 ];
-const FOOT = '<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href="/gateway.html">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.';
+const FOOT = '<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href="/gateway.html">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.';
 export const liveSection = lang => {
   const own = lang === "en" ? {} : words(lang), t = s => own?.[s] ?? s, TABS = tabs(t);
   return `<section class="bk-live" id="live"${own ? "" : ' lang="en" dir="ltr"'}><span id="delegation"></span><span id="handoffs"></span><span id="controls"></span><div class="wrap">

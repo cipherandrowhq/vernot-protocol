@@ -1,3 +1,4 @@
+// @reads none (only files it makes itself)
 import { createHash } from "node:crypto";
 // Proof package: built from and checked against a real receipt log, with full and blind stamps.
 //   npx vitest run -c vitest.state-node.config.mts src/vernot/__tests__/proofPackage.node-test.ts

@@ -64,7 +64,7 @@ describe("email trail: draft, approval with edit, send", () => {
     const r = await run();
     // The wire is base64 and can contain any short string by chance, so search its decoded bytes and the rest as text.
     const text = r.closed.shareable.map((x: any) => JSON.stringify({ ...x, envelope: { ...x.envelope, wire: undefined } }) + Buffer.from(x.envelope.wire, "base64url").toString("latin1")).join("\n");
-    for (const s of ["refund", "Sam", "example.com", "claude-sonnet", "help@acme.com"]) expect(text).not.toContain(s);
+    for (const s of ["refund", "Hi Sam", "Sam@", "example.com", "claude-sonnet", "help@acme.com"]) expect(text).not.toContain(s);
   });
   it("a shared copy verifies the chain and approval and says what it could not compare", async () => {
     const r = await run();

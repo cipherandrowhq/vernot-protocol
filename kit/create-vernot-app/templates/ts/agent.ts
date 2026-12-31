@@ -28,7 +28,9 @@ const userKeyDir = env.VERNOT_CONFIG_DIR
 const readKey = (f: string) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
 // A saved key goes only to VERNOT Cloud or this computer. For any other address, set VERNOT_API_KEY.
 const savedKeyOk = new URL(API_URL).origin === "https://api.vernot.dev" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(API_URL).hostname);
-const API_KEY = env.VERNOT_API_KEY || (savedKeyOk ? readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key")) : "");
+// Made with --offline: nothing goes to VERNOT Cloud from this folder, whatever key is around.
+const OFFLINE = existsSync(join(process.cwd(), ".vernot", "offline"));
+const API_KEY = OFFLINE ? "" : env.VERNOT_API_KEY || (savedKeyOk ? readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key")) : "");
 const short = (s: string) => (s.length > 20 ? `${s.slice(0, 12)}...${s.slice(-6)}` : s);
 
 // 1. The agent's key. Made on the first run, kept in .vernot/identity.json after that.
@@ -83,12 +85,14 @@ const stamped = stamps.filter((s) => s.status === "stamped").map((s) => (s.recei
 if (stamped.length) {
   const failed = stamped.flatMap((a) => Object.entries((a.results ?? {}) as Record<string, string>).filter(([, v]) => v !== "pass").map(([k]) => `#${a.log_index} ${k}`));
   console.log(`5. Stamped ${stamped.length} of ${records.length} records. Receipts ${stamped.map((a) => "#" + a.log_index).join(", ")}: ${failed.length ? "failed " + failed.join(", ") : "every check passed"} (saved in ${file}).`);
-  console.log(`   Open the first: ${DASH_URL}#receipt=${stamped[0].log_index}`);
+  console.log(`   Open the first: ${DASH_URL}#${API_KEY.startsWith("vn_test_") ? "test-" : ""}receipt=${stamped[0].log_index}`);
   for (const s of stamps.filter((x) => x.status !== "stamped")) console.log(`   Not stamped: ${s.status} ${s.reason ?? ""}`);
 } else if (stamps.length) {
   console.log(`5. Stamp ${stamps[0].status}: ${stamps[0].reason ?? ""}`);
 } else if (API_KEY) {
   console.log("5. No hosted receipt: you are signed in, but the agent key was not registered (see step 1).");
+} else if (OFFLINE) {
+  console.log("5. Offline: nothing was sent to VERNOT Cloud. For hosted receipts, delete the file .vernot/offline and run this again.");
 } else {
   console.log("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n   Free account, no card: https://dash.vernot.dev/account/");
 }

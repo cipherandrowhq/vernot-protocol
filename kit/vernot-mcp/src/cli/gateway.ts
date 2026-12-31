@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 /** `gateway`: sets up a VERNOT Cloud gateway on this computer with one approval in the browser. The work is in ../gateway.ts. */
 import { apiUrl } from "../cloud.js";
-import { DEFAULT_NAME, GatewayError, askApproval, awaitApproval, checkPlan, commands, gatewaysDir, headline, install, isAddress, nodeProblem, toolFrom, type GatewayDeps, type GatewayPlan } from "../gateway.js";
+import { join } from "node:path";
+import { DEFAULT_NAME, FULL_PROTECTION, GatewayError, ONLY_WATCHING, RECEIPTS_COST, WHAT_ON_DOES, runProgram, askApproval, awaitApproval, checkPlan, commands, gatewaysDir, headline, install, isAddress, nodeProblem, toolFrom, type GatewayDeps, type GatewayPlan } from "../gateway.js";
 import { openBrowser, terminal } from "./install.js";
 
-export const GATEWAY_USAGE = `usage: gateway [--name <name>] [--tool <name>=<url or command>] [--key <tool>:<VARIABLE>] [--env <tool>:<VARIABLE>] [--agent <name>] [--no-browser]
+export const GATEWAY_USAGE = `usage: gateway [--name <name>] [--tool <name>=<url or command>] [--key <tool>:<VARIABLE>] [--env <tool>:<VARIABLE>] [--agent <name>] [--receipts] [--no-browser]
   With no --tool it asks a few questions. --tool, --key and --env can be given more than once.
+  --receipts: make a receipt in VERNOT Cloud for each call through the gateway. It uses receipts of your plan.
   Example: npx @vernotprotocol/mcp gateway --name "Office" --tool bank=http://localhost:9100/mcp`;
 
 export interface GatewayIo extends GatewayDeps { say?: (s: string) => void; ask?: ((q: string) => Promise<string>) | null; open?: (url: string) => void }
@@ -14,12 +16,13 @@ const stopHere = (m: string): never => { throw new GatewayError("bad_option", m)
 
 export async function gateway(argv: string[], io: GatewayIo = {}): Promise<number> {
   const say = io.say ?? console.log, ask = io.ask !== undefined ? io.ask : process.stdin.isTTY && process.stdout.isTTY ? terminal : null;
-  let name = "", browser = true, wait = false;
+  let name = "", browser = true, wait = false, receipts = false;
   const tools: string[] = [], more: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--no-browser") browser = false;
     else if (a === "--wait") wait = true;
+    else if (a === "--receipts") receipts = true;
     else if (["--name", "--tool", "--key", "--env", "--agent"].includes(a) && argv[i + 1] && !argv[i + 1].startsWith("--")) {
       const v = argv[++i];
       if (a === "--name") name = v; else if (a === "--tool") tools.push(v); else more.push(a, v);
@@ -60,6 +63,8 @@ so you can set rules, approve a call, and stop an agent.
     }
     if (!plan.name) plan.name = (ask ? (await ask(`Name this gateway (${DEFAULT_NAME}): `)).trim() : "") || DEFAULT_NAME;
     checkPlan(plan);
+    if (ask && !receipts) receipts = /^y(es)?$/i.test((await ask(`Calls through a gateway get no receipt unless you want one. ${RECEIPTS_COST}\nMake a receipt for each call? You can turn it on later. (y/N): `)).trim());
+    if (receipts) plan.receipts = true;
     const w = await askApproval(plan, io);
     say(`\n  ${browser ? "Opening" : "Open"} ${w.link}\n  Your code: ${w.code}\n\nSign in as an owner or admin, and approve if the page shows this same code.`);
     if (browser) (io.open ?? openBrowser)(w.link);
@@ -70,16 +75,29 @@ so you can set rules, approve a call, and stop an agent.
     say(r.stop.ok ? `The gateway refused a test agent ${r.stop.seconds} ${r.stop.seconds === 1 ? "second" : "seconds"} after it was stopped in VERNOT Cloud.` : r.stop.why!);
     if (!plan.guided) say(`
 Put it in front of your agent. For Claude Code, in place of the tool's own entry:
-${c.connect.map((l) => `  ${l}`).join("\n")}
-
-It only watches for now. To hold and block, add the line "Turn the rules on" to
-${r.dir}/rules.txt, then run:
-  ${c.rules}
-When a call waits for you: ${c.approve}
+${c.connect.map((l) => `  ${l}`).join("\n")}`);
+    if (r.receipts !== null) say(r.receipts ? `\nEach call through it gets a receipt in your dashboard. ${RECEIPTS_COST}` : `\nCalls through it get no receipt. ${RECEIPTS_COST}\nTo turn them on: ${c.receipts}`);
+    else if (receipts) say("\nThis version of the gateway can't turn receipts on by itself, so calls through it get none.");
+    if (!r.on) {
+      say(`\n${ONLY_WATCHING}\n${WHAT_ON_DOES}`);
+      let on = false;
+      if (ask && c.on && r.linked) {
+        if (/^y(es)?$/i.test((await ask("Turn protection on now? (y/N): ")).trim())) {
+          const over = c.askOver && !plan.guided ? (await ask("Ask you before payments over how many dollars? Type a number such as 500, or press Enter to be asked every time: ")).trim().replace(/^\$|[,\s]|dollars?$/gi, "") : "";
+          const t = await (io.run ?? runProgram)([join(r.dir, "gateway.mjs"), "rules", r.dir, "--on", ...(over ? ["--ask-over", over] : []), "--yes"], { env: io.env ?? process.env, cwd: r.dir, show: true, ms: 60_000 });
+          on = t.code === 0;
+          say(on ? "Protection is on." : "Protection is not on.");
+        } else say("Not turned on: it only watches.");
+      }
+      if (!on) say(c.on ? `To turn it on later:\n  ${c.on}${c.askOver && !plan.guided ? `\nEvery payment then waits for your yes. To be asked only over 500 dollars:\n  ${c.askOver}` : ""}` : `To turn it on, add the line "Turn the rules on" to ${r.dir}/rules.txt, then run:\n  ${c.rules}`);
+    }
+    say(`
+To say yes from your phone or the dashboard, with a passkey:
+  ${c.phone}
+Or in a terminal:          ${c.approve}
 To close the gateway:      ${c.close}
 
-Only calls sent through the gateway are covered. Keep its folder away from your agent:
-approver.key says yes for you, and stop.key stops everything.`);
+Only calls sent through the gateway are covered. ${FULL_PROTECTION}`);
     return r.linked && r.stop.ok ? 0 : 1;
   } catch (e) {
     if (!(e instanceof GatewayError)) throw e;

@@ -78,7 +78,7 @@ if (!r.ok) refuse(r.reason);             // e.g. delegation_caveat
 <tr><td>${c("unavailable")}</td><td>A key could not be looked up. Refuse, and try again later.</td></tr>
 </tbody></table>
 
-<h2>Taking it back</h2>
+<h2>Revoke a grant</h2>
 <p>Three ways, from the strongest. Revoke the key that issued a grant (spec 12.4), and receivers that see the revocation refuse every chain under it with ${c("delegation_untrusted")}. Or revoke one grant: the issuer signs a revocation (<code>revokeGrant</code> in TypeScript, <code>revoke_grant</code> in Python, spec 12.8.1) and a receiver that checks grant status refuses that grant with ${c("delegation_revoked")}, with no key rotated. A grant with the <code>live_status</code> caveat makes the receiver check a fresh status every time. Another key of the same owner may sign the revocation, so a teammate can stop an agent when the person who allowed it is away. Keep grants short either way, so the worst case is bounded by their end time. A self-hosted gateway under your root key also stops on one signed revocation (<a href="${SITE.cloud}/agent-controls/kill-switch.html">kill switch</a>).</p>
 <p>Grant status comes from VERNOT Cloud (<code>registryGrantStatus</code>) or from a list you serve yourself (<code>staticGrantStatus</code>); a receiver that cannot reach either does not learn about a revocation until the grant ends.</p>
 

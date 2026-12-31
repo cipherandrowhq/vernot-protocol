@@ -174,7 +174,7 @@ const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pa
   description: "Run one button in the VERNOT Cloud dashboard to see how complete your integration is: registered keys, expiry, last stamp, API key scopes, custody mode and gateway reports. What it checks and what still needs a person.",
   summary: "A Setup complete bar and an error list in the Cloud dashboard, from what your account data shows. It never claims a passed review.",
   date: d,
-  tldr: `<p>Owners and admins can press <b>Run integration check</b> on Overview or Integration health. It reads your registered agent keys, latest stamp, API keys and gateway reports, and shows a Setup complete bar with what to fix. It is free on every plan. Checks that need your code or test messages are listed as needing a person, and a full bar does not mean your integration passed review.</p>`,
+  tldr: `<p>Owners and admins can press <b>Run integration check</b> on Overview or the Integration check page. It reads your registered agent keys, latest stamp, API keys and gateway reports, and shows a Setup complete bar with what to fix. It is free on every plan. Checks that need your code or test messages are listed as needing a person, and a full bar does not mean your integration passed review.</p>`,
   faq: [
     ["Does it cost anything?", "No. It runs on every plan, for owners and admins, up to 10 times an hour."],
     ["Does a full bar mean my integration is correct?", "No. It means no problem was found in what your account data can show. Whether your code signs every message, verifies before acting and stops replays needs your code or test messages, and those checks are listed as needing a person."],
@@ -195,7 +195,7 @@ const result = await verifyDelegation(chain, agent.keyId, { action: "mcp:tool:pa
 <ul>
 <li>It is not a security audit, a penetration test or a certification.</li>
 <li>It does not look at your code or your messages.</li>
-<li>A run is a snapshot. Integration health alerts watch for changes between runs.</li>
+<li>A run is a snapshot. Integration check alerts watch for changes between runs.</li>
 </ul>`,
 },
 {

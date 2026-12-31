@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "未通过检查。Jane 拒绝了。",
  "Failed the check. Nobody approved it.": "未通过检查。没有人批准。",
  "Send the permission with the message, even to another company.": "让许可随消息一起发送，即使发给另一家公司。",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>使用免费 SDK，接收方可以拒绝。网关则在调用发出之前拦下您自己的智能体。</b>本演示就是免费 SDK，正用示例密钥在此标签页中运行。不会发送任何内容。<a href=\"/gateway.html\">网关</a>包含在每个 VERNOT Cloud 方案中，每月免费保护 3 个智能体。",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>使用免费 SDK，接收方可以拒绝。网关则在调用发出之前拦下您自己的智能体。</b>本演示就是免费 SDK，正用示例密钥在此标签页中运行。不会发送任何内容。<a href=\"/gateway.html\">网关</a>包含在每个 VERNOT Cloud 方案中，受保护的智能体数量不限。",
  "Your own logs": "您自己的日志",
  "A check in your code": "代码里的一道检查",
  "VERNOT, free": "VERNOT，免费",
