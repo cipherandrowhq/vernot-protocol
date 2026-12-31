@@ -147,7 +147,7 @@ export class SessionStamper {
   private stampBg(env: AnyEnvelope): Promise<SessionStamp> | undefined {
     if (!this.stamper) return undefined;
     // Not awaited here: the caller's loop goes on while the stamp is sent.
-    return stampAndWait(this.stamper, messageBytes(env), { signerPublicKey: this.v.config.identity.publicKey })
+    return stampAndWait(this.stamper, messageBytes(env), { signerPublicKey: this.v.config.identity.publicKey, evenIfDown: true })
       .then(stampJson, (e: Error) => ({ status: "error", reason: e.message }));
   }
 }

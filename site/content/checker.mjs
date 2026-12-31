@@ -26,7 +26,8 @@ export const checker = {
 __CRUMBS__
 <h1>Verify a message</h1>
 <p class="lede">Paste a signed message. See who signed it, whether it changed, and whether to trust it now.</p>
-<p class="ck-private"><svg class="ck-i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1v11H5V10zm2 0h8V8a4 4 0 1 0-8 0z" fill="currentColor"/></svg>Runs in your browser. The message is never uploaded.</p>
+<p class="ck-private"><svg class="ck-i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1v11H5V10zm2 0h8V8a4 4 0 1 0-8 0z" fill="currentColor"/></svg>Runs in your browser. The message is never uploaded.</p>${process.env.JOBS_PAGE === "1" && process.env.AGREEMENTS ? `
+<p class="ck-private">Have a saved agreement between two companies? <a href="/job/">Check it here</a>, on this device.</p>` : ""}
 <p class="ck-preview" id="ck-nolive" role="note" hidden><strong>Live registry not connected yet.</strong> The samples use sample keys built into this page. A message you paste is checked only against a key you add under "Check against your own key".</p>
 
 <form id="ck-form" class="ck-card" novalidate>

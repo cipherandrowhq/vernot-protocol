@@ -68,6 +68,38 @@ describe("gateway stamp queue", () => {
     expect(Buffer.from(kept[0].wire).toString("base64url")).toBe(Buffer.from(fromB64url(w)).toString("base64url"));
   });
 
+  it("an answer cut short is no answer: the retry gets the receipt and says how late it is", async () => {
+    const t = await setup(), sent: (string | null)[] = [];
+    let cut = true;
+    const st = new GatewayStamper({ url: URL_, apiKey: KEY, attempts: 1 }, (async (u: string, init: RequestInit) => {
+      sent.push(new Headers(init.headers).get("vernot-late"));
+      const r = await t.fetchFn(u, init);
+      if (!cut) return r;
+      const half = (await r.text()).slice(0, 200);
+      return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(half)); }, pull(c) { c.error(new TypeError("terminated")); } }));
+    }) as unknown as typeof fetch, () => new Date(now).toISOString(), t.me.publicKey);
+    let now = Date.parse("2026-12-11T12:00:00Z");
+    t.svc.down = false;
+    const w = await t.wire();
+    expect(await st.stamp(w)).toMatchObject({ status: "queued" });
+    cut = false; now += 20_000;
+    expect(await st.retryQueued()).toBe(0);
+    expect(sent).toEqual([null, "20;network"]);
+    expect(t.svc.idem[0]).toBe(t.svc.idem[1]);
+  });
+
+  it("an error that is not text does not hold up the queue", async () => {
+    const t = await setup();
+    let now = Date.parse("2026-12-11T12:00:00Z"), busy = true;
+    const queue = memoryStampQueue(), st = new GatewayStamper({ url: URL_, apiKey: KEY, attempts: 1, queue }, (async (u: string, i: RequestInit) => busy ? Response.json({ error: { code: 503 } }, { status: 503 }) : t.fetchFn(u, i)) as unknown as typeof fetch, () => new Date(now).toISOString(), t.me.publicKey);
+    expect((await st.stamp(await t.wire())).status).toBe("queued");
+    const [q] = await queue.list();
+    expect(q.last_error).toBe("unavailable");
+    await queue.put({ ...q, last_error: { code: 503 } as never }); // as an older version kept it
+    busy = false; t.svc.down = false; now += 20_000;
+    expect(await st.retryQueued()).toBe(0);
+  });
+
   it("without a wireSink a queued blind stamp keeps only the digest body", async () => {
     const t = await setup({ blind: true });
     expect((await t.stamper.stamp(await t.wire())).status).toBe("queued");
@@ -264,6 +296,29 @@ describe("gateway stamp queue", () => {
     expect(await b.retryQueued()).toBe(0);
     expect((await a.store.get(r.message_sha256))!.status).toBe("stamped");
     expect(readdirSync(join(dir, "queue"))).toEqual([]);
+  });
+
+  it.each([401, 403, 404, 407])("a proxy's own %i page: kept once the service has worked, and after a restart; a wrong address is said at once", async (status) => {
+    const dir = mkdtempSync(join(tmpdir(), "vernot-queue-")), page = (async () => new Response("<html>Blocked</html>", { status })) as unknown as typeof fetch;
+    const a = await setup({ queue: fileStampQueue(dir) });
+    let now = Date.parse("2026-12-11T12:00:00Z"), f = page, late: string | null = null;
+    const start = () => new GatewayStamper({ url: URL_, apiKey: KEY, attempts: 1, store: a.store, queue: fileStampQueue(dir) }, ((u: string, i: RequestInit) => f(u, i)) as typeof fetch, () => new Date(now).toISOString(), a.me.publicKey);
+    expect(await start().stamp(await a.wire())).toMatchObject({ status: "failed", reason: `http_${status}` });
+    a.svc.down = false;
+    const good = ((u: string, i: RequestInit) => { late = new Headers(i.headers).get("vernot-late"); return a.fetchFn(u, i); }) as typeof fetch;
+    f = good;
+    const one = start();
+    expect((await one.stamp(await a.wire())).status).toBe("stamped");
+    f = page;
+    const r = await one.stamp(await a.wire());
+    expect(r).toMatchObject({ status: "queued", reason: `http_${status}_not_from_vernot` });
+    now += 60_000;
+    const two = start();
+    expect(await two.retryQueued(true)).toBe(1);
+    f = good;
+    expect(await two.retryQueued(true)).toBe(0);
+    expect((await a.store.get(r.message_sha256))!.status).toBe("stamped");
+    expect(late).toBe("60;network");
   });
 
   it("start() retries on a timer and stop() ends it", async () => {

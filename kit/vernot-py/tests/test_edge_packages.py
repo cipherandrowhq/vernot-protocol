@@ -395,10 +395,25 @@ def unreadable(monkeypatch, path):
 def test_a_queue_file_that_cannot_be_read_is_not_replaced(tmp_path, monkeypatch):
     q = tmp_path / "q.json"
     JsonFileStampStore(str(q)).save([qs(1), qs(2)])
-    s = stamper(store=JsonFileStampStore(str(q)))
     unreadable(monkeypatch, q)
+    s = stamper(store=JsonFileStampStore(str(q)))  # reads the file at once, for stamps the last process left
     assert s.stamp(wire(1)).status == "pending"
     assert s.stats()["pending"] == 1
+    monkeypatch.undo()
+    assert len(json.loads(q.read_text())) == 2
+    s.stamp(wire(2))
+    assert len(JsonFileStampStore(str(q)).load()) == 4
+
+
+def test_a_queue_file_that_stops_being_readable_is_not_replaced(tmp_path, monkeypatch):
+    q = tmp_path / "q.json"
+    JsonFileStampStore(str(q)).save([qs(1), qs(2)])
+    store = JsonFileStampStore(str(q))
+    assert len(store.load()) == 2
+    unreadable(monkeypatch, q)
+    s = stamper(store=store)
+    assert s.stamp(wire(1)).status == "pending"
+    assert s.stats()["pending"] == 3  # the two it read before still count
     monkeypatch.undo()
     assert len(json.loads(q.read_text())) == 2
     s.stamp(wire(2))

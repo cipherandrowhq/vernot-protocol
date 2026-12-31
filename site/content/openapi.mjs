@@ -419,7 +419,9 @@ const stamping = (site, cloud) => ({
       parameters: [{ name: "Idempotency-Key", in: "header", required: false, schema: { type: "string", pattern: "^[\\x21-\\x7e]{1,255}$" },
         description: "Optional, 1 to 255 printable ASCII characters, scoped to your account. The same key with the same message returns the original receipt, not billed. The same key with another message is refused with 409 idempotency_key_reused. The SDK Stampers send one by default: the hex mu for blind stamps, the message id and signer key id for full stamps." },
       { name: "Vernot-Reference", in: "header", required: false, schema: { type: "string", maxLength: 64, pattern: "^[A-Za-z0-9#][A-Za-z0-9 ._:/#-]{0,63}$" },
-        description: "Optional. Your own reference for this receipt, such as an order number, so your team can search for it in the dashboard. Kept beside the receipt, never in it. Do not send names or other personal data. SDK: reference." }],
+        description: "Optional. Your own reference for this receipt, such as an order number, so your team can search for it in the dashboard. Kept beside the receipt, never in it. Do not send names or other personal data. SDK: reference." },
+      { name: "Vernot-Late", in: "header", required: false, schema: { type: "string", pattern: "^[1-9][0-9]{0,6};(timeout|network|server|rate|queue|key)$" },
+        description: "Optional. For a message that had to wait: the seconds since the first try, and why. Integration health in the dashboard counts these. The SDK Stampers send it on their own." }],
       requestBody: { required: true, content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } },
       responses: {
         200: JSON_OBJ("{ stamped: true, receipt: { attestation, signature }, stamps_this_month }"),

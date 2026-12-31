@@ -77,3 +77,27 @@ def test_other_refusals_are_still_final():
         api.status = code
         assert st.stamp(W(code)).status != "pending"
     assert st.stats() == {"stamped": 1, "dropped": 4, "pending": 0}
+
+
+def test_a_page_from_something_in_between_keeps_the_stamp_once_the_service_has_worked():
+    for code in (401, 403, 404, 407):
+        good = lambda u, h, b, t: (200, b'{"stamped": true, "receipt": {"n": 1}}')
+        page = lambda u, h, b, t, code=code: (code, b"<html>Blocked</html>")
+        now = [good]
+        st, told, errors = make(lambda *a: now[0](*a))
+        st.stamp(W(1))
+        now[0] = page
+        out = st.stamp(W(2))
+        assert (out.status, out.reason) == ("pending", f"http {code}, not an answer from VERNOT")
+        assert st.flush(force=True) == 1
+        now[0] = good
+        assert st.flush(force=True) == 0
+        assert st.stats() == {"stamped": 2, "dropped": 0, "pending": 0}
+        assert len(told) == 1 and errors == []
+        st.close(timeout_s=0)
+
+
+def test_a_wrong_address_that_never_worked_is_said_at_once():
+    st, _, _ = make(lambda u, h, b, t: (404, b"<html>"))
+    out = st.stamp(W(1))
+    assert (out.status, out.http_status) == ("rejected", 404)

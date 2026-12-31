@@ -3,6 +3,54 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.10
+
+### Added
+
+- **VERNOT Agreements** (`@vernotprotocol/sdk`, `@vernotprotocol/mcp`; not in the Python package yet). Two companies'
+  agents agree on a job, and both sign every step: what is to be done, by when, for how much, what was handed in, who
+  checked it and what is owed. Each side keeps the same record, which anyone can check offline.
+  - In code: `agreements()`, with `offer`, `answer`, `submit`, `check`, `move`, `wait` and `save`. A monthly limit that a
+    person sets, `askAbove`, a list of companies, and offers to accept without asking are checked before anything is signed.
+  - For agents: ten `vernot_agreement_*` tools in `@vernotprotocol/mcp`, off until a person sets `VERNOT_AGREEMENTS=1`.
+  - In a terminal: `npx @vernotprotocol/mcp agreement` lists, shows and saves them, and `verify` checks a saved one.
+  - Agents can trade offers on price and date before anyone is bound. Off by default.
+  - The rules an owner sets in the dashboard, such as "ask me above" and a monthly total for all agents, count when an API
+    key is set. The stricter one wins.
+  - An offer can ask for a code or a confirmed work email. With `extra_private` the link stays hidden until that email is
+    confirmed, and once both have signed, new entries are locked with a key only the two companies can make.
+  - The company that asks for the work needs a VERNOT Cloud key. The company that does it needs no account.
+  - VERNOT never moves money. The record shows what each key signed, not that the work happened or who holds a key.
+  - Start with `docs/vernot/agreements/quickstart/`.
+- **Stamps that wait survive a restart** (TypeScript). `new Stamper({ store: fileStampStore("./stamps") })` keeps them in a
+  folder, one owner-only file each. It holds the hash request, not the message, unless you send full messages
+  (`blind: false`). Python has had `JsonFileStampStore`. In both languages a stamp is now saved before its first call, and a
+  new `Stamper` sends what is left without `start()`.
+- **The package says when the connection drops.** One line when stamp calls stop getting any answer and one when they are
+  answered again, on the console or the `vernot` logger. `onConnection` (`on_connection`) gets both instead, and
+  `stamper.connection` has the current state. A queued stamp that is refused later is logged once per reason when neither
+  `onError` nor `onRejected` is set.
+- Receipts that arrive 5 seconds late or more say so to VERNOT Cloud (`Vernot-Late`: the seconds and one word for the
+  cause), so Integration health in the dashboard can show it. Not sent from a browser.
+- `vernot_sign` and `vernot_encrypt` take `return`: `"envelope"` or `"wire_b64"` sends one copy of the message instead of both,
+  so the agent has less to read. Leave it out and nothing changes (`@vernotprotocol/mcp`).
+
+### Fixed
+
+- A "never allow" rule also stops a call whose value it can't read for certain, such as a list where a text belongs or a web
+  address that programs read differently. A rule that names a host covers it under every scheme, unless the rule names schemes.
+- A 403, 404 or 407 page from a company proxy or firewall no longer ends a stamp once the service has worked. The stamp waits and
+  is sent again, in TypeScript, Python and the gateway.
+- **A connection that goes silent no longer holds up the retries** (TypeScript, on Node 26 and Deno). Every retry used the
+  same dead HTTP/2 connection: about 2 minutes on Node 26, longer on Deno. A call that gets no answer in time now moves the
+  next one to a new connection. The gateway and the MCP server had the same fault.
+- **Queued stamps are sent from Cloudflare Workers too** (TypeScript, with the `nodejs_compat` flag). They used to wait for
+  your own `flush()`, because a Worker ends its timers with the request.
+- **An outage costs an agent one timeout, not one for each stamp.** After a call that waited in vain, `stamp()` queues at
+  once for 30 seconds (`evenIfDown: true` or `even_if_down=True` asks anyway). Once the service accepts a stamp again, everything
+  that waited is sent at once instead of after its own delay, which could be 5 minutes.
+- A new `JsonFileStampStore` file is closed to users outside your group (Python).
+
 ## 0.7.9
 
 ### Added

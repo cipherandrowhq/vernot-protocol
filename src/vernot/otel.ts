@@ -204,7 +204,7 @@ export async function stampTraced(stamper: Stamper, signed: Uint8Array | string 
   if (!blind && !opts.allowTraceIdsToCloud && (opts.trace || carriesTraceIds(signed))) {
     throw new Error("trace_ids_need_blind: a full stamp would send the trace and span ids to VERNOT Cloud; stamp blind or set allowTraceIdsToCloud");
   }
-  const out = await stamper.stamp(signed, { blind, ...(opts.signerPublicKey ? { signerPublicKey: opts.signerPublicKey } : {}) });
+  const out = await stamper.stamp(signed, { blind, evenIfDown: true, ...(opts.signerPublicKey ? { signerPublicKey: opts.signerPublicKey } : {}) });
   await recordStampOnSpan(out, opts);
   return out;
 }

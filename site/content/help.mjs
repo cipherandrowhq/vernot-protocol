@@ -2,6 +2,7 @@
 // help-index.json, which build.mjs writes), plus task lists that work without JavaScript.
 import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
+import { AGREEMENTS } from "./agreements.mjs";
 
 const SUPPORT = "support@vernot.dev";
 const C = p => `${SITE.cloud}/${p}`;
@@ -18,6 +19,7 @@ const TOPICS = [
     ["SDKs and MCP", "TypeScript, Python, the MCP server and framework wrappers.", "/sdks.html"],
     ...(SITE.features ? [["Self-hosted gateway", "Put signing in front of a tool you cannot change.", "/gateway.html"]] : []),
     ["Signed webhooks", "Webhooks anyone can check with a public key.", "/signed-webhooks.html"],
+    ...(AGREEMENTS ? [["Agreements", "Let your agent hire another company's agent, inside limits both sign.", "/agreements.html"]] : []),
     ["High volume", "Batches and streams for logs and telemetry.", "/high-volume.html"],
     ["Extensions", "MCP, A2A, x402 and agent payments.", "/extensions.html"],
   ]],
@@ -40,6 +42,7 @@ const TOPICS = [
     ["FAQ", "Short answers on the protocol, keys and receipts.", "/faq.html"],
   ]],
   ["VERNOT Cloud account", "account", [
+    ...(SITE.recovery ? [["Get back into your account", "Lost email or authenticator, and when an account stays locked.", "/account-recovery.html"]] : []),
     ["Pricing", "Free tier, receipt prices and plans.", C("pricing.html")],
     ["Cloud FAQ", "Accounts, billing, data and limits.", C("faq.html")],
     ["Security and trust", "How VERNOT Cloud handles keys and data.", C("trust.html")],

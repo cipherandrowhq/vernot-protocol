@@ -4,7 +4,11 @@
 import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
 import { ASK_FIRST, ASK_NEWS, ASK_VERSION } from "./ask-first.mjs";
+import { AGREEMENTS_NEWS } from "./agreements.mjs";
 import { POSTS } from "./posts.mjs";
+import { ANALYTICS_NEWS } from "./posts-analytics.mjs";
+import { RECOVERY_NEWS } from "./posts-recovery.mjs";
+import { API_KEYS_NEWS } from "./posts-api-keys.mjs";
 import { AGENTS_NEWS } from "./posts-unlimited-agents.mjs";
 
 const has = f => existsSync(new URL(`../../${f}`, import.meta.url));
@@ -86,7 +90,7 @@ export const whatsNew = {
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
 <p class="lede">The latest release is ${ASK_FIRST ? `0.7.8. Below it are ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-${AGENTS_NEWS}${ASK_FIRST ? NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
+${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${AGREEMENTS_NEWS}${ASK_FIRST ? NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
 <p>0.7.6 changes no wire format. It adds:</p>
 <ul>
 <li><b>Set up your own agent with one command.</b> Run <code>npx -y @vernotprotocol/mcp@latest setup --add</code> in your agent's project, or ask your coding agent to. It shows a link and a code. You approve in the browser, run it again, and it adds VERNOT to the project. TypeScript and Python.</li>

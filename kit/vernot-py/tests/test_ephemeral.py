@@ -66,7 +66,8 @@ def test_sigterm_flushes_then_ends_the_process(tmp_path):
               "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()), "signature": ""}}
         e.stamper.stamp(Vernot(a, [public_record(b)]).sign(m, b.key_id))
         print("ready", flush=True)
-        time.sleep(30)
+        for _ in range(3000):  # short sleeps: Python acts on a signal that lands just before a sleep only after it
+            time.sleep(0.01)
     """)
     p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "ready"

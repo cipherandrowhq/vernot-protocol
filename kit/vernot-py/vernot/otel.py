@@ -182,7 +182,9 @@ def stamp_traced(stamper: Stamper, signed: Any, *, trace: Optional[TraceContext]
     if not b and not allow_trace_ids_to_cloud and (trace is not None or _carries_trace_ids(signed)):
         raise ValueError("trace_ids_need_blind: a full stamp would send the trace and span ids to VERNOT Cloud; "
                          "stamp blind or pass allow_trace_ids_to_cloud=True")
-    out = stamper.stamp(signed, blind=b, signer_public_key=signer_public_key)
+    # Nothing adds a receipt to a span that has ended, so it is asked for even right after a call that got no answer.
+    now = {"even_if_down": True} if isinstance(stamper, Stamper) else {}
+    out = stamper.stamp(signed, blind=b, signer_public_key=signer_public_key, **now)
     record_stamp_on_span(out, span=span, api=api, decision=decision, verify_url=verify_url)
     return out
 

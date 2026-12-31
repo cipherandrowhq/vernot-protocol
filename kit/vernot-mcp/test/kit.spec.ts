@@ -230,6 +230,22 @@ describe("vernot MCP server", () => {
     expect(statSync(join(home, "peers.json")).mode & 0o777).toBe(0o600);
   }, 120_000);
 
+  it("signing and encrypting can return one copy of the bytes, and both by default", async () => {
+    const c = await connect();
+    try {
+      const me = JSON.parse(((await c.readResource({ uri: "vernot://keys/public" })).contents[0] as any).text);
+      for (const [tool, to] of [["vernot_sign", { recipient_key_id: me.signing_key_id }], ["vernot_encrypt", { recipient_public_key_b64: me.encryption_public_key_b64 }]] as const) {
+        const make = (x = {}) => call(c, tool, { type: "agent_message", content: "one copy", ...to, ...x });
+        const both = (await make()).body;
+        expect(both.envelope.wire.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "")).toBe(both.wire_b64.replace(/=+$/, ""));
+        const e = (await make({ return: "envelope" })).body, w = (await make({ return: "wire_b64" })).body;
+        expect(e).not.toHaveProperty("wire_b64"); expect(w).not.toHaveProperty("envelope");
+        expect((await call(c, "vernot_verify", { envelope: e.envelope })).body.verified).toBe(true);
+        expect((await call(c, "vernot_verify", { wire_b64: w.wire_b64 })).body.verified).toBe(true);
+      }
+    } finally { await c.close(); }
+  }, 60_000);
+
   it("interoperates with the SDK: MCP envelope verifies in the SDK, SDK envelope verifies in MCP", async () => {
     const sdk = await import("../../../src/vernot/sdk");
     const dir = mkdtempSync(join(tmpdir(), "vernot-interop-"));

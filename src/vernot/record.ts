@@ -197,7 +197,7 @@ export async function stampRecord(opts: StampRecordOptions): Promise<StampRecord
       }
     }
     if (!blind && isSignedJ(env)) throw new TypeError("record: a readable signed JSON (SJ1) bundle has no wire to stamp; sign with format \"binary\"");
-    stamp = await stampAndWait(opts.stamper, fromEnvelope(env), { blind, signerPublicKey: v.config.identity.publicKey });
+    stamp = await stampAndWait(opts.stamper, fromEnvelope(env), { blind, signerPublicKey: v.config.identity.publicKey, evenIfDown: true });
     bundle.stamp = stampJson(stamp);
   }
   return { bundle, skipped: skipped.map(({ name, kind }) => ({ name, kind })), ...(stamp ? { stamp } : {}) };

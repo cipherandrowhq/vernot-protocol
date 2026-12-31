@@ -6,7 +6,8 @@
  * stamps are retried with exponential backoff and jitter; `onReceipt` fires when
  * one lands. Refusals (4xx, cap reached) are never retried, with one exception: a 401 for an API key
  * that has already worked. The key may come back (a fault on our side, or a rotation), so the stamp is
- * kept and retried, and onKeyRefused tells the app. A key that never worked is refused at once.
+ * kept and retried, and onKeyRefused tells the app. A key that never worked is refused at once. A 403, 404 or 407 page
+ * from something in between (a firewall, a company proxy) is treated the same way.
  *
  * Stamping has no replay window, so a late stamp is accepted. A retry of a wire
  * that did land returns the original receipt, billed once (server side dedupe).
@@ -21,6 +22,10 @@
  * until each queued stamp has been tried once, or one is turned away (no answer, a server error, a rate limit).
  * Waiting to try again never holds it open, so call close() when receipts matter. A stamp that will never get a
  * receipt (refused, cap reached, queue full) is counted in stats().dropped and passed to onError.
+ *
+ * A connection can go silent without closing. A call that gets no answer in time counts as failed, and the next try opens
+ * a new connection (freshConnection.ts). onConnection says when the service stops and starts answering, once each; without
+ * it, a line goes to the console. A receipt that arrives late says so to the service, for the dashboard.
  */
 import { blindStampRequest } from "./receipts/blind";
 import { stampIdempotencyKey } from "./receipts/idempotency";
@@ -28,6 +33,7 @@ import { cleanReference, REFERENCE_RULE } from "./receipts/referenceRule";
 import type { AnyEnvelope } from "./sdk";
 import { cleanApiKey } from "./apiKey";
 import type { StopAnswer } from "./stopState";
+import { Connection } from "./freshConnection";
 
 export interface QueuedStamp {
   /** Local id: hex SHA-256 of the bytes sent (the wire, or its blind request). */
@@ -55,12 +61,26 @@ export interface StampOptions {
   reference?: string;
   /** A signed line for the receipt, made by Trail from its `summary` option. */
   summary?: string;
+  /** Call the service even while it does not answer. For when your agent cannot go on without the receipt: each call can then take `timeoutMs`. */
+  evenIfDown?: boolean;
 }
 
-/** Where the queue lives. Default in memory; give a durable one so a restart keeps pending stamps. */
+/** Where the queue lives. Default in memory; `fileStampStore(folder)` keeps pending stamps through a restart. */
 export interface StampQueueStore {
+  /**
+   * load() gives every waiting stamp and save() gets the list as it should be. If other Stampers use the same place at the
+   * same time (processes, or a Worker's many copies), save() must write each stamp on its own, only those that are new or
+   * changed since load(), and remove only stamps this Stamper has loaded, as fileStampStore does. Writing the whole list
+   * under one key would erase theirs, and writing unchanged stamps would bring back what they have finished.
+   * stamp() waits for both, so give a call to a database a time limit and throw when it passes: a stamp goes on after an
+   * error, but not while one of these never ends.
+   */
   load(): Promise<QueuedStamp[]> | QueuedStamp[];
   save(items: QueuedStamp[]): Promise<void> | void;
+  /** It outlives the process: stamp() then saves each stamp before it calls the service, and a new Stamper sends what is left. */
+  durable?: boolean;
+  /** The last load() could not read all of it. The Stamper looks again after 15 seconds. */
+  readonly unread?: boolean;
 }
 
 export type StampOutcome =
@@ -85,6 +105,18 @@ export type StampManyOutcome =
 
 /** Most messages the service takes in one stamp-many request. */
 export const STAMP_MANY_MAX = 100;
+
+/** Whether the service answers. "down": the last stamp call got no answer at all, because it timed out or the network failed. */
+export interface ConnectionState {
+  state: "up" | "down";
+  /** The address that was called. */
+  host: string;
+  /** down: "timeout" or "network: ...". */
+  reason?: string;
+  /** down: when the first unanswered call began, in ms. up, from onConnection: how long there was no answer. */
+  since?: number;
+  downMs?: number;
+}
 
 export interface StamperConfig {
   /** API base, e.g. https://api.vernot.dev */
@@ -122,6 +154,11 @@ export interface StamperConfig {
   onError?: (id: string, reason: string) => void;
   /** Called once when the service starts refusing an API key while stamps are kept for it. Fires again only after the key has worked. */
   onKeyRefused?: (reason: string) => void;
+  /**
+   * Called once when stamp calls stop getting any answer, and once when they are answered again. The stamps wait in the
+   * queue meanwhile. Default: a console warning each time. Pass your own function to replace it.
+   */
+  onConnection?: (c: ConnectionState) => void;
 }
 
 export interface StamperStats {
@@ -170,20 +207,57 @@ async function wireId(w: Uint8Array): Promise<string> {
 type Sent =
   | { kind: "ok"; receipt: unknown; stampsThisMonth?: number }
   | { kind: "retry"; reason: string }
-  | { kind: "refused"; reason: string; httpStatus: number; next?: string; /** 401: the API key itself was refused. */ key?: true }
+  | { kind: "refused"; reason: string; httpStatus: number; next?: string; /** 401, or an answer from something in between: about the way in, not this stamp. */ key?: true }
   | { kind: "cap"; message?: string };
 
 /** "http 429: Over 600 requests a minute for this API key. Retry in 12 s." The server's words for a rate limit, when it sent any. */
 const retryReason = (status: number, body: Record<string, unknown> | null) => `http ${status}${status === 429 && typeof body?.message === "string" && body.message ? `: ${body.message}` : ""}`;
 /** Answers worth sending again: a request that timed out (408) or came too early (425), a rate limit, a server error. */
 const retried = (status: number) => status === 408 || status === 425 || status === 429 || status >= 500;
+/** Ends the reason when something in between answered. */
+const NOT_OURS = ", not an answer from VERNOT";
+/** A receipt this many seconds late or more is reported as late. */
+const LATE_S = 5;
+/** The kind of trouble behind a stamp's last error, in one word for the Vernot-Late header. */
+export function lateReason(error: string): string {
+  if (error === "timeout") return "timeout";
+  if (error.startsWith("network") || error.endsWith(NOT_OURS)) return "network";
+  if (error.startsWith("http 429")) return "rate";
+  if (error.startsWith("http ")) return "server";
+  return error === "queued" ? "queue" : "key";
+}
+/** After a call without an answer, stamp() queues at once for this long and leaves trying to the queue, so an outage costs the agent one timeout and not one per stamp. */
+const QUIET_MS = 30_000;
+/** A store that could not be read is looked at again after this long. */
+const UNREAD_MS = 15_000;
+type Save = (items: QueuedStamp[]) => Promise<void>;
+/** Workers: a queue run saves what it did this often, because its request can end at any time. */
+const RUN_MS = 5_000;
+function sayConnection(c: ConnectionState, durable: boolean): void {
+  console.warn(c.state === "down"
+    ? `VERNOT: no answer from ${c.host} (${c.reason}). Signing still works. Stamps wait ${durable ? "on disk" : "in memory"} and are sent again.${durable ? "" : " A restart now would lose them: see fileStampStore to keep them on disk."}`
+    : `VERNOT: ${c.host} answers again after ${Math.max(1, Math.round((c.downMs ?? 0) / 1000))} s. Sending the stamps that waited.`);
+}
+/** Not in a browser: extra headers are not ours to set there. */
+function onServer(): boolean {
+  const g = globalThis as { process?: { versions?: { node?: string } }; navigator?: { userAgent?: string } };
+  return Boolean(g.process?.versions?.node) || onWorkers();
+}
+const onWorkers = (): boolean => (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent === "Cloudflare-Workers";
+/** Cloudflare Workers end a request's timers and calls with its answer, unless they are handed over here. Null without the nodejs_compat flag. */
+function workersWaitUntil(): ((p: Promise<unknown>) => void) | null {
+  const g = globalThis as { process?: { getBuiltinModule?: (id: string) => { waitUntil?: (p: Promise<unknown>) => void } | undefined } };
+  try { return g.process?.getBuiltinModule?.("cloudflare:workers")?.waitUntil ?? null; } catch { return null; }
+}
+/** Workers refuse timers while a module loads. */
+const everySecond = (fn: () => void): ReturnType<typeof setInterval> | undefined => { try { return setInterval(fn, 1_000); } catch { return undefined; } };
+/** These say nothing about the message when the page is not ours: a firewall, a company proxy or a login page in between sends them too. */
+export const fromElsewhere = (status: number, readable: boolean) => !readable && (status === 401 || status === 403 || status === 404 || status === 407);
 /** Set by the npm build (npm/build.mjs). */
 declare const __VERNOT_VERSION__: string | undefined;
 /** Names this package and its version, so the dashboard can say whether Stop holds the agent's next action. Not in a browser: there the header is not ours to set. */
 function sdkHeaders(holds: boolean | undefined): Record<string, string> {
-  const g = globalThis as { process?: { versions?: { node?: string } }; navigator?: { userAgent?: string } };
-  const server = Boolean(g.process?.versions?.node) || g.navigator?.userAgent === "Cloudflare-Workers";
-  return server && typeof __VERNOT_VERSION__ === "string" ? { "User-Agent": `vernot-js/${__VERNOT_VERSION__}${holds === undefined ? "" : holds ? " stop" : " records"}` } : {};
+  return onServer() && typeof __VERNOT_VERSION__ === "string" ? { "User-Agent": `vernot-js/${__VERNOT_VERSION__}${holds === undefined ? "" : holds ? " stop" : " records"}` } : {};
 }
 
 /** One answer from the API; body is null when it was not JSON. */
@@ -199,19 +273,49 @@ export class Stamper {
   /** A Trail says so before it signs each call, so the dashboard never shows "Stop works" for calls that are only recorded. */
   noteCall(held: boolean): void { this.holds = held && this.holds !== false; }
   private flushing: Promise<number> | null = null;
+  /** When the current run last moved on to a stamp. */
+  private flushAt = 0;
+  /** Workers: the queue has something to send, and no run since has emptied it. */
+  private wanted = false;
+  private kicks = 0;
+  private readonly worker = onWorkers();
+  private readonly waitUntil = this.worker ? workersWaitUntil() : null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private wake: ReturnType<typeof setTimeout> | null = null;
   private wakeAt = 0;
   private wakeHeld = false;
+  /** Lets the Workers request that waits for the timer end. */
+  private wakeOver = (): void => {};
   private closed = false;
   private counts = { stamped: 0, dropped: 0 };
   private lastRunDown = false;
   /** The service has accepted this API key since the Stamper was made. */
   private keyWorked = false;
   private keyRefusalTold = false;
+  private readonly net: Connection;
+  /** While stamp calls get no answer: since when, and why. */
+  private outage: { since: number; reason: string } | null = null;
+  /** The last one that cost time: after a call that failed at once, the next stamp() may ask for itself. */
+  private lastNone = 0;
+  private lastAnswer = 0;
+  /** The service answers again, but has not taken a stamp yet: it may still be starting up (503). */
+  private owed = false;
+  /** It has: the next run sends every stamp, due or not. */
+  private resend = false;
+  /** Saved, and on their first call now: a queue run leaves them alone. */
+  private readonly calling = new Map<string, { alive: number }>();
+  /** Waiting stamps this Stamper queued itself. Others in a store on disk are another process's, or left by an earlier one. */
+  private readonly mine = new Set<string>();
+  /** Answered by stamp() itself since the current queue run took its list. */
+  private readonly answered = new Set<string>();
+  private readonly host: string;
+  private readonly dropsTold = new Set<string>();
+  /** Why the last stamp call had to be put off, for stamps that waited behind it. */
+  private lastWait = "queued";
   /** Stamps sent again only to add their reference: the receipt was counted the first time. */
   private readonly landed = new Set<string>();
   private storeLock: Promise<unknown> = Promise.resolve();
+  private turn: { since: number; over: Promise<void> } | null = null;
   /** submit() calls waiting for their stamp's next attempt, by stamp id. */
   private readonly waiting = new Map<string, Array<(o: StampOutcome) => void>>();
   /** What each of them sent, with its reference. */
@@ -222,8 +326,13 @@ export class Stamper {
     // Not listed, so logging a Stamper never prints the key.
     Object.defineProperty(this.cfg, "apiKey", { value: cleanApiKey(cfg.apiKey), enumerable: false });
     this.store = cfg.store ?? memoryStampStore();
+    this.net = new Connection(cfg.fetch, this.cfg.timeoutMs * 3) /* the longest call: stampMany */;
+    let host = cfg.apiUrl;
+    try { host = new URL(cfg.apiUrl).host; } catch { /* a path on the page's own site */ }
+    this.host = host;
     this.now = cfg.now ?? Date.now;
     this.random = cfg.random ?? Math.random;
+    if (this.store.durable) this.kick(0); // what the last process left
   }
 
   /** True when stamp() sends a blind request unless told otherwise (the default). */
@@ -237,14 +346,59 @@ export class Stamper {
   async stamp(signed: Uint8Array | string | AnyEnvelope | { wire: string }, opts: StampOptions = {}): Promise<StampOutcome> {
     const reference = checkedReference(opts.reference);
     const wire = this.bytesToSend(signed, opts), id = await wireId(wire);
+    // A first call may have ended with its request, and left its stamp in the store.
+    let ended = false;
+    if (this.worker) for (const id of this.calling.keys()) if (!this.isCalling(id)) { this.calling.delete(id); ended = this.wanted = true; }
+    // The run that should send what waits may have ended with its request.
+    if (this.wanted && !this.running && (ended || !(this.wake && this.wakeAt > Date.now() - 1_000))) this.kick(0);
     if (this.background) return this.queue(id, wire, reference, undefined, opts.summary);
-    const r = await this.send(wire, reference, opts.summary);
+    const began = this.now();
+    if (this.outage && !opts.evenIfDown && !this.closed && began >= this.lastNone && began - this.lastNone < (this.worker && !this.waitUntil ? 0 : QUIET_MS)) return this.putOff(id, wire, this.outage.reason, reference, opts.summary, began);
+    // On disk first, so a process that dies during the call loses nothing. It is due again only after the call must have ended.
+    const saved = this.store.durable && !this.isCalling(id);
+    let r: Sent, prior: QueuedStamp | undefined;
+    const call = { alive: began };
+    if (saved) this.calling.set(id, call);
+    const beat = saved && this.worker ? everySecond(() => { call.alive = this.now(); }) : undefined;
+    try {
+      // A store that fails here must not stop a stamp the service can take. Without an answer putOff() tries it again, and throws.
+      if (saved) await this.enqueue(id, wire, "queued", this.firstCallMs, reference, (was) => { prior = was; }, opts.summary, began).catch(() => {});
+      // It may be waiting already, with a reference of its own: the first one given counts, as in the queue.
+      const ref = prior?.reference ?? reference;
+      r = await this.send(wire, ref, prior?.summary ?? opts.summary);
+      if (r.kind === "retry" || (r.kind === "refused" && r.key && (this.keyWorked || prior))) {
+        if (r.kind === "refused") this.tellKeyRefused(r.reason);
+        return await this.putOff(id, wire, r.reason, reference, opts.summary, began);
+      }
+      if (saved) {
+        // A store that fails now must not cost the caller the answer. What stays in it is sent again later, unbilled.
+        await this.withStore(async (save) => {
+          const left: QueuedStamp[] = [];
+          let more = false, waited = false;
+          for (const x of await this.store.load()) {
+            if (x.id !== id) left.push(x);
+            // It waited before this call, or a second caller queued it meanwhile: that one hears of the outcome from the queue.
+            else if ((prior || x.lastError !== "queued") && (r.kind === "ok" ? this.cfg.onReceipt : this.cfg.onRejected)) { waited = true; left.push({ ...x, attempts: 0, nextAttemptAt: this.now() }); }
+            // A reference given during the call: sent again to add it.
+            else if (r.kind === "ok" && x.reference && !ref) { more = true; left.push({ ...x, attempts: 0, nextAttemptAt: this.now() }); }
+          }
+          await save(left);
+          if (more) this.landed.add(id); else this.landed.delete(id);
+          if (more || waited) this.kick(0); else { if (this.running) this.answered.add(id); this.mine.delete(id); }
+        }).catch(() => { if (this.running) this.answered.add(id); });
+      }
+    } finally { clearInterval(beat); if (saved && this.calling.get(id) === call) this.calling.delete(id); }
     if (r.kind === "ok") { this.counts.stamped++; return { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth }; }
-    if (r.kind === "refused" && !(r.key && this.keyWorked)) { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
-    if (r.kind === "cap") { this.drop(id, "monthly_cap_reached"); return { status: "cap_reached", message: r.message }; }
-    if (r.kind === "refused") this.tellKeyRefused(r.reason);
+    if (r.kind === "refused") { this.drop(id, r.reason); return { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) }; }
+    this.drop(id, "monthly_cap_reached");
+    return { status: "cap_reached", message: r.message };
+  }
+
+  /** stamp() without an answer: queued, and tried again on its own. */
+  private async putOff(id: string, wire: Uint8Array, reason: string, reference: string | undefined, summary: string | undefined, began: number): Promise<StampOutcome> {
     const wait = this.delay(1);
-    const out = await this.enqueue(id, wire, r.reason, wait, reference, undefined, opts.summary);
+    this.landed.delete(id); // this caller hears of the receipt from the queue
+    const out = await this.enqueue(id, wire, reason, wait, reference, undefined, summary, began);
     if (out.status === "queue_full") this.drop(id, "queue_full");
     else this.kick(wait);
     return out;
@@ -273,6 +427,34 @@ export class Stamper {
       if (last) return null;
       await new Promise((f) => setTimeout(f, 500));
     }
+  }
+
+  /** Whether the last stamp call got an answer. */
+  get connection(): ConnectionState {
+    return this.outage ? { state: "down", host: this.host, ...this.outage } : { state: "up", host: this.host };
+  }
+
+  /** Notes whether a stamp call was answered, and tells the app when that changes. `began`: when the call started. */
+  private noteAnswer(none: string | null, began: number): void {
+    // A call that began before the latest answer says nothing about now.
+    if (none !== null && began < this.lastAnswer && this.lastAnswer <= this.now()) return; // later than now: the clock was put back
+    if (none === null) this.lastAnswer = this.now(); else if (none === "timeout" || this.now() - began >= 1_000) this.lastNone = this.now();
+    const was = this.outage;
+    if (Boolean(was) === (none !== null)) return;
+    this.owed = none === null;
+    this.resend = false;
+    this.outage = none === null ? null : { since: began, reason: none };
+    const c = was ? { ...this.connection, downMs: this.now() - was.since } : this.connection;
+    try { if (this.cfg.onConnection) void Promise.resolve(this.cfg.onConnection(c)).catch(() => {}); else sayConnection(c, this.store.durable === true); } catch { /* the caller's error must not stop the queue */ }
+  }
+
+  /** "<seconds>;<why>" for a stamp that waited in the queue, or undefined when it is on time. */
+  private lateness(it: QueuedStamp): string | undefined {
+    const s = Math.floor((this.now() - it.queuedAt) / 1000);
+    // Sent again only for its reference or for the app's own callback: the receipt itself was on time.
+    const error = String(it.lastError);
+    if (s < LATE_S || this.landed.has(it.id) || error.startsWith("onReceipt")) return undefined;
+    return `${s};${lateReason(error === "queued" ? this.lastWait : error)}`;
   }
 
   /** True when stamp() only queues and returns `pending` at once. */
@@ -313,7 +495,7 @@ export class Stamper {
 
   /** Receipts received, stamps dropped and stamps still queued. */
   async stats(): Promise<StamperStats> {
-    return { ...this.counts, pending: (await this.store.load()).length };
+    return { ...this.counts, pending: (await this.waitingStamps()).length };
   }
 
   /**
@@ -325,6 +507,7 @@ export class Stamper {
     this.stop();
     if (this.wake) clearTimeout(this.wake);
     this.wake = null;
+    this.wakeOver();
     const end = this.now() + (opts.timeoutMs ?? 10_000);
     let left = await this.flush({ force: true });
     while (left > 0 && this.now() < end) {
@@ -336,10 +519,37 @@ export class Stamper {
   }
 
   /** Runs one read-modify-write of the store at a time, so a stamp queued during a flush is never lost. */
-  private withStore<T>(fn: () => Promise<T>): Promise<T> {
-    const run = this.storeLock.catch(() => {}).then(fn);
+  private withStore<T>(fn: (save: Save) => Promise<T>, waiting?: () => void): Promise<T> {
+    if (this.worker) return this.withStoreOnWorkers(fn, waiting);
+    const run = this.storeLock.catch(() => {}).then(() => fn(async (items) => this.store.save(items)));
     this.storeLock = run;
     return run;
+  }
+
+  /** Read in turn too: a store may take a stamp it has handed out, and that the next save() leaves out, for one to remove. */
+  private waitingStamps(): Promise<QueuedStamp[]> { return this.withStore(async () => this.store.load()); }
+
+  /** As withStore, but a request that ended in the middle of its turn never gives it up. One that is
+   *  alive renews it every second, so only an ended one is taken over. `waiting` is called while the request that waits is alive. */
+  private async withStoreOnWorkers<T>(fn: (save: Save) => Promise<T>, waiting?: () => void): Promise<T> {
+    while (this.turn && this.now() - this.turn.since < Math.max(this.cfg.timeoutMs, 5_000)) {
+      waiting?.();
+      let t: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([this.turn.over, new Promise((r) => { try { t = setTimeout(r, 250); } catch { /* as below: no timers yet */ } })]);
+      clearTimeout(t);
+    }
+    let end = (): void => {};
+    const turn = { since: this.now(), over: new Promise<void>((r) => { end = r; }) };
+    this.turn = turn;
+    const beat = everySecond(() => { turn.since = this.now(); });
+    let late = false;
+    const save: Save = async (items) => {
+      // Only slow, not ended, and taken over meanwhile: the list it read is old, so it starts again.
+      if (this.turn !== turn) { late = true; throw new Error("the stamp store was too slow"); }
+      await this.store.save(items);
+    };
+    try { return await fn(save); } catch (e) { if (!late) throw e; } finally { clearInterval(beat); if (this.turn === turn) this.turn = null; end(); }
+    return this.withStoreOnWorkers(fn, waiting);
   }
 
   /** The wire, or its blind request (the default). */
@@ -360,19 +570,23 @@ export class Stamper {
     return out;
   }
 
-  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number, reference?: string, onQueued?: () => void, summary?: string): Promise<StampOutcome> {
-    return this.withStore(async () => {
-      const items = await this.store.load();
-      const queued = items.find((x) => x.id === id);
-      if (queued) {
-        if (reference && !queued.reference) { queued.reference = reference; await this.store.save(items); }
-        onQueued?.();
+  private enqueue(id: string, wire: Uint8Array, reason: string, wait: number, reference?: string, onQueued?: (was?: QueuedStamp) => void, summary?: string, began?: number): Promise<StampOutcome> {
+    return this.withStore(async (save) => {
+      const items = [...await this.store.load()], t = this.now();
+      const i = items.findIndex((x) => x.id === id), was = items[i];
+      if (was) {
+        // A copy, so a store can tell what changed since load().
+        const queued = items[i] = { ...was }, first = this.isCalling(id); // saved before its first call, which brought no answer
+        if (first) Object.assign(queued, { nextAttemptAt: t + wait, lastError: reason });
+        if (reference && !queued.reference) queued.reference = reference; else if (!first) { onQueued?.(was); return { status: "pending", id, reason }; }
+        await save(items);
+        onQueued?.(was);
         return { status: "pending", id, reason };
       }
       if (items.length >= this.cfg.maxQueue) return { status: "queue_full", id };
-      const t = this.now();
-      items.push({ id, wire: b64(wire), queuedAt: t, attempts: wait === 0 ? 0 : 1, nextAttemptAt: t + wait, lastError: reason, ...(reference ? { reference } : {}), ...(summary ? { summary } : {}) });
-      await this.store.save(items);
+      items.push({ id, wire: b64(wire), queuedAt: began ?? t, attempts: wait === 0 ? 0 : 1, nextAttemptAt: t + wait, lastError: reason, ...(reference ? { reference } : {}), ...(summary ? { summary } : {}) });
+      await save(items);
+      this.mine.add(id);
       onQueued?.();
       return { status: "pending", id, reason };
     });
@@ -384,8 +598,13 @@ export class Stamper {
     try { this.cfg.onKeyRefused?.(reason); } catch { /* the caller's error must not stop the queue */ }
   }
 
-  private drop(id: string, reason: string): void {
+  /** `late`: stamp() has returned already, so without a callback nobody would hear of it. Said once per reason. */
+  private drop(id: string, reason: string, late = false): void {
     this.counts.dropped++;
+    if (late && !this.cfg.onError && !this.cfg.onRejected && !this.dropsTold.has(reason)) {
+      this.dropsTold.add(reason);
+      console.warn(`VERNOT: a queued stamp will not get a receipt (${reason}). Its signature is still valid. Set onError to handle each one.`);
+    }
     try { this.cfg.onError?.(id, reason); } catch { /* the caller's error must not stop the queue */ }
   }
 
@@ -393,6 +612,10 @@ export class Stamper {
    *  `hold` keeps Node running until then: for a stamp not tried yet, or one a submit() is waiting on. */
   private kick(ms: number, hold = false): void {
     if (this.closed) return;
+    // A run would end with its request before it could save what it sent, and send that again next time. flush() is the way there.
+    if (this.worker && !this.waitUntil && !hold && !this.background) return;
+    this.wanted = this.worker;
+    this.kicks++;
     const at = Date.now() + ms;
     if (this.wake) {
       // A timer more than a second overdue will never fire (a Worker request that ended), so it is replaced.
@@ -402,19 +625,32 @@ export class Stamper {
       }
       hold ||= this.wakeHeld;
       clearTimeout(this.wake);
+      this.wakeOver();
     }
     this.wakeAt = at;
     this.wakeHeld = hold;
-    this.wake = setTimeout(() => {
+    let over = (): void => {};
+    // Outside a request there is nothing to keep open.
+    if (this.waitUntil) try { this.waitUntil(new Promise<void>((f) => { over = f; })); } catch { /* the next stamp() wakes the queue */ }
+    this.wakeOver = over;
+    try { this.wake = setTimeout(() => {
       this.wake = null;
       void this.flush().then(async () => {
-        const items = await this.store.load();
-        const next = items.reduce((m, x) => Math.min(m, this.waitFor(x)), Infinity);
+        const kicks = this.kicks, items = await this.waitingStamps();
+        if (items.length === 0 && kicks === this.kicks) this.wanted = false;
+        // One on its first call is looked at again a second later at the soonest, in case that call never ends.
+        const next = items.reduce((m, x) => Math.min(m, Math.max(this.resend ? 0 : this.waitFor(x), this.isCalling(x.id) ? 1_000 : 0)), Infinity);
         // When the service was unreachable, wait before trying the stamps that run skipped.
         const floor = this.lastRunDown ? this.cfg.baseDelayMs / 2 : 0;
         if (Number.isFinite(next)) this.kick(Math.max(floor, next), this.waiting.size > 0 || (!this.lastRunDown && items.some((x) => x.attempts === 0)));
-      }).catch(() => this.kick(this.cfg.maxDelayMs)); // the store failed: try again later
-    }, ms);
+        else if (this.store.unread) this.kick(Math.min(UNREAD_MS, this.cfg.maxDelayMs));
+      }).catch(() => this.kick(this.cfg.maxDelayMs)).finally(() => over()); // the store failed: try again later
+    }, ms); } catch { // Workers allow no timer while a module loads: the first stamp() starts the queue
+      this.wake = null;
+      this.wanted = true;
+      over();
+      return;
+    }
     if (!hold) (this.wake as { unref?: () => void }).unref?.();
   }
 
@@ -470,7 +706,7 @@ export class Stamper {
 
   /** Stamps still waiting, oldest first. */
   async pending(): Promise<QueuedStamp[]> {
-    return [...(await this.store.load())].sort((a, b) => a.queuedAt - b.queuedAt);
+    return [...(await this.waitingStamps())].sort((a, b) => a.queuedAt - b.queuedAt);
   }
 
   /** Retries every due stamp once. Returns how many are still pending. Concurrent calls share one run. */
@@ -478,11 +714,16 @@ export class Stamper {
     return this.flushOnce(opts.force === true);
   }
 
+  /** The queue run in progress. One whose Workers request has ended never finishes, so it must not hold up the next one. */
+  private get running(): Promise<number> | null { return this.worker && this.now() - this.flushAt > this.firstCallMs ? null : this.flushing; }
+
   private flushOnce(force: boolean, leastTriedFirst = false): Promise<number> {
-    this.flushing ??= this.runFlush(force, leastTriedFirst)
+    if (this.running) return this.running;
+    this.flushAt = this.now();
+    const run: Promise<number> = this.runFlush(force, leastTriedFirst)
       .catch((e) => { this.settleAll(`flush failed: ${(e as Error).message}`); throw e; })
-      .finally(() => { this.flushing = null; });
-    return this.flushing;
+      .finally(() => { if (this.flushing === run) this.flushing = null; });
+    return this.flushing = run;
   }
 
   /** Calls flush on an interval (default 15 s). */
@@ -497,60 +738,32 @@ export class Stamper {
     this.timer = null;
   }
 
+  /** On its first call now. A Workers request that ended in the middle of one never says so, hence the limit there. */
+  private isCalling(id: string): boolean {
+    const call = this.calling.get(id);
+    return call !== undefined && !(this.worker && this.now() - call.alive > this.firstCallMs);
+  }
+
+  /** By then a stamp's first call must have ended. */
+  private get firstCallMs(): number { return this.cfg.timeoutMs * 2 + 5_000; }
+
   /** Milliseconds until this stamp is due. A wait longer than any we set means the clock was put back: due now. */
   private waitFor(it: QueuedStamp): number {
     const wait = it.nextAttemptAt - this.now();
-    return wait > Math.max(this.cfg.maxDelayMs, this.cfg.baseDelayMs) ? 0 : wait;
+    return wait > Math.max(this.cfg.maxDelayMs, this.cfg.baseDelayMs, this.firstCallMs) ? 0 : wait;
   }
 
   private async runFlush(force: boolean, leastTriedFirst: boolean): Promise<number> {
-    const items = await this.pending();
+    // Back during this run: the stamps it has passed already go in the next one.
+    const all = force || this.resend;
+    this.resend = false;
+    const items = [...(await this.withStore(async () => { const x = await this.store.load(); this.answered.clear(); return x; }, () => { this.flushAt = this.now(); }))].sort((a, b) => a.queuedAt - b.queuedAt);
     if (leastTriedFirst) items.sort((a, b) => a.attempts - b.attempts);
     /** Sent without an answer, with their next attempt; answered for good; and those whose receipt arrived. */
     const tried = new Map<string, QueuedStamp>(), done = new Set<string>(), sent = new Map<string, QueuedStamp>();
-    let down = false;
-    for (const it of items) {
-      // After one unreachable answer in this run, push the rest back without calling again.
-      if (down || (!force && this.waitFor(it) > 0)) {
-        this.settle(it.id, { status: "pending", id: it.id, reason: it.lastError });
-        continue;
-      }
-      const r = await this.send(unb64(it.wire), it.reference, it.summary);
-      const again = (lastError: string) => {
-        const attempts = it.attempts + 1;
-        tried.set(it.id, { ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
-      };
-      if (r.kind === "ok") {
-        this.settle(it.id, { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth });
-        if (this.landed.delete(it.id)) { done.add(it.id); continue; }
-        // The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
-        try { this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
-        this.counts.stamped++;
-        sent.set(it.id, it);
-        done.add(it.id);
-        continue;
-      }
-      // Kept: the key worked before, or this stamp was already waiting out an earlier failure.
-      const keep401 = r.kind === "refused" && r.key === true && (this.keyWorked || it.attempts > 0);
-      if (keep401) this.tellKeyRefused(r.reason);
-      if ((r.kind === "refused" && !keep401) || r.kind === "cap") {
-        done.add(it.id);
-        if (this.landed.delete(it.id)) continue;
-        this.settle(it.id, r.kind === "cap" ? { status: "cap_reached", message: r.message }
-          : { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) });
-        const reason = r.kind === "cap" ? "monthly_cap_reached" : r.reason;
-        try { this.cfg.onRejected?.(it.id, reason); } catch { /* the caller's error must not stop the queue */ }
-        this.drop(it.id, reason);
-        continue;
-      }
-      again(r.reason);
-      down = true;
-      this.settleAll(r.reason);
-    }
-    this.lastRunDown = down;
-    // Only this run's own results change: stamps queued meanwhile stay, and those another process finished stay gone.
     const again = new Map<string, { wire: Uint8Array; reference?: string }>();
-    const kept = await this.withStore(async () => {
+    // Only this run's own results change: stamps queued meanwhile stay, and those another process finished stay gone.
+    const save = (): Promise<number> => this.withStore(async (put) => {
       const left: QueuedStamp[] = [];
       for (const x of await this.store.load()) {
         const next = tried.get(x.id), ok = sent.get(x.id);
@@ -559,11 +772,60 @@ export class Stamper {
         // A reference given while its message was on its way: sent again to add it.
         else if (x.reference && ok && !ok.reference) { left.push({ ...x, attempts: 0, nextAttemptAt: this.now() }); this.landed.add(x.id); }
       }
-      await this.store.save(left);
+      await put(left);
+      for (const m of [tried, done, sent]) m.clear();
+      again.clear();
       const ids = new Set(left.map((x) => x.id));
+      for (const id of this.mine) if (!ids.has(id)) this.mine.delete(id);
       for (const [id, w] of this.wires) if (!ids.has(id)) again.set(id, w);
       return left.length;
-    });
+    }, () => { this.flushAt = this.now(); });
+    let down = false;
+    let savedAt = this.now();
+    for (const it of items) {
+      if (this.worker && this.now() - savedAt > RUN_MS) { await save().catch(() => {}); savedAt = this.now(); }
+      if (this.isCalling(it.id) || this.answered.has(it.id)) continue;
+      // After one unreachable answer in this run, push the rest back without calling again.
+      if (down || (!all && !this.resend && this.waitFor(it) > 0)) {
+        this.settle(it.id, { status: "pending", id: it.id, reason: it.lastError });
+        continue;
+      }
+      this.flushAt = this.now();
+      const r = await this.send(unb64(it.wire), it.reference, it.summary, this.lateness(it));
+      const again = (lastError: string) => {
+        const attempts = it.attempts + 1;
+        tried.set(it.id, { ...it, attempts, nextAttemptAt: this.now() + this.delay(attempts), lastError });
+      };
+      if (r.kind === "ok") {
+        this.settle(it.id, { status: "stamped", receipt: r.receipt, stampsThisMonth: r.stampsThisMonth });
+        // Sent only for its reference. One given since then is found below.
+        if (this.landed.delete(it.id)) { done.add(it.id); sent.set(it.id, it); continue; }
+        // The receipt was not taken, so the stamp stays queued: sending it again returns the same receipt, unbilled.
+        try { this.cfg.onReceipt?.(it.id, r.receipt); } catch (e) { again(`onReceipt: ${(e as Error)?.message ?? e}`); continue; }
+        this.counts.stamped++;
+        sent.set(it.id, it);
+        done.add(it.id);
+        continue;
+      }
+      // Kept: the key worked before, or this stamp waits out an earlier failure or is another process's.
+      const keep = r.kind === "refused" && r.key === true && (this.keyWorked || it.attempts > 0 || (this.store.durable && !this.mine.has(it.id)));
+      if (keep) this.tellKeyRefused(r.reason);
+      if ((r.kind === "refused" && !keep) || r.kind === "cap") {
+        done.add(it.id);
+        if (this.landed.delete(it.id)) continue;
+        this.settle(it.id, r.kind === "cap" ? { status: "cap_reached", message: r.message }
+          : { status: "rejected", reason: r.reason, httpStatus: r.httpStatus, ...(r.next ? { next: r.next } : {}) });
+        const reason = r.kind === "cap" ? "monthly_cap_reached" : r.reason;
+        try { this.cfg.onRejected?.(it.id, reason); } catch { /* the caller's error must not stop the queue */ }
+        this.drop(it.id, reason, true);
+        continue;
+      }
+      again(r.reason);
+      down = true;
+      this.settleAll(r.reason);
+    }
+    this.lastRunDown = down;
+    const kept = await save();
     // Another process sent them, or they came in while this run was finishing them. They are in the log already, so
     // sending them again only fetches the receipt, unbilled. A refused one is refused again, which says why.
     for (const [id, w] of again) {
@@ -601,16 +863,17 @@ export class Stamper {
    * The answer is read here too, so a connection lost or stalled halfway through it counts as no answer.
    */
   private async fetchApi(path: string, init: RequestInit, timeoutMs: number, bases = this.bases()): Promise<Answer> {
-    const f = this.cfg.fetch ?? fetch;
     const primary = this.primary, fallback = this.cfg.fallbackUrl?.replace(/\/+$/, "");
     let firstFail: { res?: Answer; err?: Error } | null = null;
     for (const [i, base] of bases.entries()) {
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), timeoutMs);
       try {
-        const r = await f(`${base}${path}`, { ...init, headers: { ...sdkHeaders(this.holds), ...init.headers as Record<string, string> }, signal: ctl.signal });
-        const body = (await r.json().catch((e: unknown) => { if (e instanceof SyntaxError) return null; throw e; })) as Answer["body"];
-        const res: Answer = { status: r.status, ok: r.ok, body };
+        const res = await this.net.call<Answer>(async (f) => {
+          const r = await f(`${base}${path}`, { ...init, headers: { ...sdkHeaders(this.holds), ...init.headers as Record<string, string> }, signal: ctl.signal });
+          const body = (await r.json().catch((e: unknown) => { if (e instanceof SyntaxError) return null; throw e; })) as Answer["body"];
+          return { status: r.status, ok: r.ok, body };
+        }, () => ctl.signal.aborted);
         const down = res.status === 502 || res.status === 503 || res.status === 504;
         if (!down) {
           // The fallback answered after the first address failed: it stays first for a while. Its own window running out is left alone.
@@ -630,27 +893,35 @@ export class Stamper {
     throw firstFail?.err ?? new Error("no address");
   }
 
-  private async send(wire: Uint8Array, reference?: string, summary?: string): Promise<Sent> {
-    const r = await this.sendOnce(wire, reference, summary);
+  private async send(wire: Uint8Array, reference?: string, summary?: string, late?: string): Promise<Sent> {
+    const r = await this.sendOnce(wire, reference, summary, late);
+    if (r.kind === "retry") this.lastWait = r.reason;
     // Only answers that come after the key check: a proxy or a wrong address can say 403 or 404 to any key.
-    if (r.kind === "ok" || r.kind === "cap" || (r.kind === "refused" && r.httpStatus === 422)) { this.keyWorked = true; this.keyRefusalTold = false; }
+    if (r.kind === "ok" || r.kind === "cap" || (r.kind === "refused" && r.httpStatus === 422)) {
+      this.keyWorked = true;
+      this.keyRefusalTold = false;
+      if (this.owed) { this.owed = false; this.resend = true; this.kick(0); }
+    }
     return r;
   }
 
-  private async sendOnce(wire: Uint8Array, reference?: string, summary?: string): Promise<Sent> {
-    const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey);
+  private async sendOnce(wire: Uint8Array, reference?: string, summary?: string, late?: string): Promise<Sent> {
+    const idem = await stampIdempotencyKey(wire, this.cfg.signerPublicKey), began = this.now();
     let res: Answer;
     try {
       res = await this.fetchApi("/v1/stamp", {
         method: "POST",
         // Same key on every retry of this message, so a re-signed or retried stamp is billed once.
-        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}), ...(reference ? { "Vernot-Reference": reference } : {}), ...(summary ? { "Vernot-Summary": summary } : {}) },
+        headers: { "Content-Type": "application/octet-stream", "X-API-Key": this.cfg.apiKey, ...(idem ? { "Idempotency-Key": idem } : {}), ...(reference ? { "Vernot-Reference": reference } : {}), ...(summary ? { "Vernot-Summary": summary } : {}), ...(late && onServer() ? { "Vernot-Late": late } : {}) },
         body: wire,
       }, this.cfg.timeoutMs);
     } catch (e) {
-      return { kind: "retry", reason: (e as Error).name === "TimeoutError" ? "timeout" : `network: ${(e as Error).message}` };
+      const reason = (e as Error).name === "TimeoutError" ? "timeout" : `network: ${(e as Error).message}`;
+      this.noteAnswer(reason, began);
+      return { kind: "retry", reason };
     }
-    const body = res.body;
+    const body = res.body, ours = typeof body === "object" && body !== null;
+    if (ours) this.noteAnswer(null, began); // a page from something in between does not mean that the service is back
     if (res.ok && body?.stamped === true) {
       return { kind: "ok", receipt: body.receipt, stampsThisMonth: body.stamps_this_month as number | undefined };
     }
@@ -658,7 +929,9 @@ export class Stamper {
     if (retried(res.status)) return { kind: "retry", reason: retryReason(res.status, body) };
     // A success we can't read (cut short, or a proxy's own page): the stamp may have landed. The retry gets its receipt.
     if (res.ok && body === null) return { kind: "retry", reason: `http ${res.status}, unreadable answer` };
-    const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}`) as string;
-    return { kind: "refused", reason: String(reason), httpStatus: res.status, ...(res.status === 401 ? { key: true as const } : {}), ...(typeof body?.next === "string" ? { next: body.next } : {}) };
+    // Not our answer: treated as a refused key, so a stamp is kept once the service has worked.
+    const elsewhere = fromElsewhere(res.status, ours);
+    const reason = (body?.reject_reason ?? body?.error ?? `http ${res.status}${elsewhere ? NOT_OURS : ""}`) as string;
+    return { kind: "refused", reason: String(reason), httpStatus: res.status, ...(res.status === 401 || elsewhere ? { key: true as const } : {}), ...(typeof body?.next === "string" ? { next: body.next } : {}) };
   }
 }

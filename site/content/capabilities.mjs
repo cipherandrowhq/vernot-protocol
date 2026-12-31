@@ -1,7 +1,9 @@
 // Everything VERNOT does, on one page: the protocol, the gateway and agent controls, and VERNOT Cloud.
 // Each row names a feature that ships in this repository and links to the page or post that explains it.
 // Keep it to shipped features. Planned work stays off this page.
+import { ASK_TOOLS } from "./ask-first.mjs";
 import { SITE } from "./site.mjs";
+import { AGREEMENTS, AGREEMENTS_ITEM } from "./agreements.mjs";
 
 const live = `<span class="tag live">Available</span>`;
 const soon = `<span class="tag soon">Coming</span>`;
@@ -15,6 +17,7 @@ const PROTOCOL = [
   ["Signed messages", "Every agent message carries a post-quantum signature (ML-DSA-44) that anyone with the sender's public key can check, offline, years later.", "/how-it-works.html"],
   ["Replay refusal", "A captured message sent a second time is refused by the verifier.", "/security.html"],
   ["Delegation grants", "A signed grant says who allowed an agent to act, and how far: caps, allowed values, chains of up to 8 hops.", post("delegation-grants-signed-limits-for-agents")],
+  ...(AGREEMENTS ? [AGREEMENTS_ITEM] : []),
   ["Human approval receipts", "A person's approval is signed into the message it approves, so the receiver can check it was really given.", post("human-approval-receipts-ai-agent-actions")],
   ["Batch and stream signing", "One signature covers many log lines, or a live feed about every second. Actions are still signed one by one.", "/high-volume.html"],
   ["Several approvers", "A call can need a signed yes from two or more different people.", "/several-approvers.html"],
@@ -55,6 +58,7 @@ const CLOUD = [
   ["Integration check and alerts", "A free check finds setup problems and writes a prompt to fix each one. Paid plans get an alert when an agent goes quiet.", `${SITE.cloud}/integration-health.html`],
   ["Alerts for limits, blocked calls and stops", "Your team hears when an agent has used 80% or 95% of a limit, when a call is blocked and when an agent is stopped. By email, Slack or a signed webhook.", `${SITE.cloud}/agent-controls/alerts.html`],
   ["n8n, Zapier and Vapi", "Your dashboard makes the steps to paste in, with nothing to install. They check your limits and get a receipt.", "/integrations.html"],
+  ...(ASK_TOOLS ? [["Ask first in n8n, Vapi and Claude Code", "An action waits for your yes, with no code to write. n8n and Vapi then do it by themselves. Claude Code asks before it pushes, deploys or deletes.", `${SITE.cloud}/ask-me-first-tools.html`]] : []),
   ["Outside timestamps", "Every hour the receipt log is anchored with outside timestamp services (RFC 3161, Sigstore Rekor). Seven outside witnesses cosign it too, on a network that is still in staging.", post("receipt-log-anchored-hourly-outside-timestamps")],
   ["Checkpoint watch", "Hand VERNOT Cloud the log checkpoints you received and it warns you if anyone was shown a different log.", post("catch-a-split-view-of-the-receipt-log-witness-and-monitor")],
   ["Verify without VERNOT Cloud", "The <code>vernot verify</code> command checks a receipt from saved files, even if the service is gone.", post("prove-ai-agent-action-to-partner-offline")],

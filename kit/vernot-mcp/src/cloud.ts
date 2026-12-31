@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { Connection, isTimeout } from "../../../src/vernot/freshConnection";
 
 export const PRODUCTS = ["enterprise", "payg", "badge", "review"] as const;
 export type Product = (typeof PRODUCTS)[number];
@@ -50,18 +51,23 @@ export function apiKey(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()
 
 export const NO_KEY = "No VERNOT API key. In a chat, call vernot_cloud_connect. In a terminal, run npx create-vernot-app --cloud: the person checks that their browser shows the same code and approves, and the key is saved outside the project, so you never need to copy or paste it (do not read that file). Or ask them to set VERNOT_API_KEY in their own environment. Never paste a key into a chat. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
+/** Shared by all calls: after one that got no answer in time, the next opens a new connection. */
+const cloud = new Connection();
 /** The same fetch with a time limit, so a stalled answer never outlasts the 60 seconds a client gives a tool. */
-export const within = (ms: number, f: typeof fetch = fetch): typeof fetch => ((u: Parameters<typeof fetch>[0], i?: RequestInit) => f(u, { ...i, signal: AbortSignal.timeout(ms) })) as typeof fetch;
+export const within = (ms: number, f: typeof fetch = cloud.fetch): typeof fetch => ((u: Parameters<typeof fetch>[0], i?: RequestInit) => f(u, { ...i, signal: AbortSignal.timeout(ms) })) as typeof fetch;
 
-export async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn: typeof fetch = fetch, env = process.env): Promise<CloudResult> {
+export async function call(path: string, init: { method?: string; body?: unknown; key?: string | null } = {}, fetchFn?: typeof fetch, env = process.env): Promise<CloudResult> {
   const headers: Record<string, string> = { Accept: "application/json", "User-Agent": "vernot-mcp" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   // Checked here because fetch's own error prints the key.
   if (init.key && /[^\x21-\x7e]/.test(init.key)) throw new Error("The API key has a space, a line break or another character inside it that no key has. Copy the key again.");
   if (init.key) headers["X-API-Key"] = init.key;
-  const res = await fetchFn(`${apiUrl(env)}${path}`, { method: init.method ?? (init.body === undefined ? "GET" : "POST"), headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  return { ok: res.ok, status: res.status, body };
+  // The answer is read inside too: a connection that goes silent halfway through it is no answer.
+  return (fetchFn ? new Connection(fetchFn) : cloud).call<CloudResult>(async (f) => {
+    const res = await f(`${apiUrl(env)}${path}`, { method: init.method ?? (init.body === undefined ? "GET" : "POST"), headers, body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: AbortSignal.timeout(60_000) });
+    const body = (await res.json().catch((e: unknown) => { if (e instanceof SyntaxError) return {}; throw e; })) as Record<string, unknown>;
+    return { ok: res.ok, status: res.status, body };
+  }, isTimeout);
 }
 
 export interface SignupInput { email: string; name?: string; company?: string; building?: string; agent_name?: string }

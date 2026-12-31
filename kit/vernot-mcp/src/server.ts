@@ -20,6 +20,7 @@ import type { CustodyClaim } from "./cli/ref.js";
 import * as links from "./receiptLinks.js";
 import * as packs from "./proofPackage.js";
 import * as anchors from "./fileAnchor.js";
+import { agreementsEnabled, registerAgreementTools } from "./agreements.js";
 // Namespace import: the reference code is loaded as CommonJS by tsx.
 import * as policyNs from "../../../src/vernot/receipts/witnessPolicy";
 const { handOffCheckpoint } = ((policyNs as unknown as { default?: typeof policyNs }).default ?? policyNs) as typeof policyNs;
@@ -31,6 +32,13 @@ const message = {
   metadata: z.record(z.unknown()).optional().describe("Flat or nested JSON object; no arrays"),
   id: z.string().optional().describe("Leave empty to generate one"),
   timestamp: z.string().optional().describe("Leave empty for now (YYYY-MM-DDTHH:MM:SS.sssZ)"),
+};
+
+/** `envelope` and `wire_b64` hold the same bytes. Both by default, since callers may read either. */
+const copies = z.enum(["both", "envelope", "wire_b64"]).optional().describe("Which copy of the signed bytes to return. Use envelope unless raw base64 is needed: both (the default) repeats the same bytes");
+const oneCopy = <T extends { envelope: unknown; wire_b64: string }>(r: T, want: z.infer<typeof copies>) => {
+  const { envelope, wire_b64, ...rest } = r;
+  return want === "envelope" ? { envelope, ...rest } : want === "wire_b64" ? { wire_b64, ...rest } : r;
 };
 
 // Tool hints for MCP clients. These tools never touch the network or delete anything.
@@ -60,19 +68,19 @@ server.registerTool("vernot_check", {
 server.registerTool("vernot_sign", {
   title: "Sign a message (post-quantum)",
   description: "Signs an agent message for one recipient with this agent's ML-DSA-44 key (NIST FIPS 204) as VERNOT-NQ version 2. Returns `envelope` (the spec 6.3 JSON envelope the VERNOT SDKs send and accept) and the same bytes as `wire_b64`, plus the public key the receiver needs. Signing makes no receipt. The secret key never leaves this machine.",
-  inputSchema: { ...message, recipient_key_id: z.string().regex(/^[0-9a-f]{64}$/).describe("Recipient's signing_key_id (64 hex). Only that agent will accept the message.") },
+  inputSchema: { ...message, recipient_key_id: z.string().regex(/^[0-9a-f]{64}$/).describe("Recipient's signing_key_id (64 hex). Only that agent will accept the message."), return: copies },
   annotations: hints(false),
-}, async ({ recipient_key_id, ...m }) => {
-  try { return out(await sign(m, recipient_key_id, await loadKeys())); } catch (e) { return out({ error: (e as Error).message }, true); }
+}, async ({ recipient_key_id, return: want, ...m }) => {
+  try { return out(oneCopy(await sign(m, recipient_key_id, await loadKeys()), want)); } catch (e) { return out({ error: (e as Error).message }, true); }
 });
 
 server.registerTool("vernot_encrypt", {
   title: "Sign and encrypt a message (post-quantum)",
   description: "Signs with ML-DSA-44 and encrypts to one recipient with X-Wing (X25519 + ML-KEM-768) and AES-256-GCM, as VERNOT-BQE. Needs the recipient's encryption_public_key_b64. Returns `envelope` (spec 6.3) and `wire_b64`.",
-  inputSchema: { ...message, recipient_public_key_b64: z.string().describe("Recipient's encryption_public_key_b64") },
+  inputSchema: { ...message, recipient_public_key_b64: z.string().describe("Recipient's encryption_public_key_b64"), return: copies },
   annotations: hints(false),
-}, async ({ recipient_public_key_b64, ...m }) => {
-  try { return out(await encrypt(m, recipient_public_key_b64, await loadKeys())); } catch (e) { return out({ error: (e as Error).message }, true); }
+}, async ({ recipient_public_key_b64, return: want, ...m }) => {
+  try { return out(oneCopy(await encrypt(m, recipient_public_key_b64, await loadKeys()), want)); } catch (e) { return out({ error: (e as Error).message }, true); }
 });
 
 server.registerTool("vernot_verify", {
@@ -385,6 +393,8 @@ function addCloudTools() {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async (i) => packRes(anchors.checkAnchor(i)));
 }
+
+if (agreementsEnabled()) registerAgreementTools(server);
 
 server.registerResource("my-public-keys", "vernot://keys/public", {
   title: "This agent's public keys",

@@ -44,6 +44,7 @@ import { agentSkills, homeLinks, webManifest } from "./content/agent-discovery.m
 import { LANGS } from "./i18n/langs.mjs";
 import { UI_EN } from "./i18n/ui.mjs";
 import { fingerprint, loadLang, sourceOf } from "./i18n/source.mjs";
+import { AGREEMENTS, AGREEMENTS_CLOUD_LLMS, AGREEMENTS_FEATURE, withAgreementPointer } from "./content/agreements.mjs";
 import { withHomeLink } from "./content/vs-cloud.mjs";
 import { pageKey, pageFingerprint, pageSource, loadPages, applyPage } from "./i18n/pages.mjs";
 import { hereText } from "./i18n/hosts.mjs";
@@ -52,6 +53,8 @@ const INDEXNOW_ID = "aebeea0858996175394bcffa69189821";
 const API_URL = (process.env.VERNOT_API_URL || "https://api." + new URL(SITE.url).hostname).replace(/\/$/, "");
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+// The other booking pages, such as /startup-call (content/call.mjs, which the open repo does not have).
+if (existsSync(join(ROOT, "content/call.mjs"))) PAGES.push(...(await import("./content/call.mjs")).morePages);
 // Production public keys (pins.json, from api/vernot/trust-keys): the registry, the receipt log and the attester
 // that signs receipts. The checker, the receipt viewer and the receipt link page pin them in meta tags on the
 // launch build only, so previews never claim a live registry or log. Without the log tags they cannot check a stamp.
@@ -121,7 +124,7 @@ const SOFTWARE = {
   license: "https://www.apache.org/licenses/LICENSE-2.0",
   ...(SITE.repo ? { codeRepository: SITE.repo } : {}),
   // The version npm and PyPI serve (SITE.sdkPublished, bumped with each release); 0.4.0 features join the list once it ships.
-  ...(SITE.v020 ? { softwareVersion: SITE.sdkPublished, featureList: [...RELEASE_ASK.map(([h]) => h), ...release070().map(([h]) => h), ...release050(SITE).map(([h]) => h), ...release040(SITE).map(([h]) => h), ...OPEN_ITEMS.map(([h]) => h)] } : {}),
+  ...(SITE.v020 ? { softwareVersion: SITE.sdkPublished, featureList: [...(AGREEMENTS ? [AGREEMENTS_FEATURE] : []), ...RELEASE_ASK.map(([h]) => h), ...release070().map(([h]) => h), ...release050(SITE).map(([h]) => h), ...release040(SITE).map(([h]) => h), ...OPEN_ITEMS.map(([h]) => h)] } : {}),
 };
 function schemaFor(page) {
   const g = [];
@@ -241,7 +244,10 @@ function paperFoot(body, T = UI_EN) {
 // A receipt link shows one loading line, and nothing else, until its receipt is ready (style.css, .opening; link-ui.js and
 // report-ui.js take it off). If one of the page's scripts
 // does not load, or none has started after 45 seconds, the page comes up and says so.
-const OPENING = `\n<script>(()=>{const c=document.documentElement.classList,h=location.hash,lost=()=>{c.remove("opening");const p=document.querySelector("#rl-status,#rp>p");if(p){p.textContent=document.querySelector('#rl-t [data-k="netErr"]')?.textContent.replace("{code}","page")||"This page did not load fully. Refresh to try again.";p.setAttribute("role","alert")}};if(h.length>1&&h!=="#main"||/\\/r\\/$/.test(location.pathname))c.add("opening","linked",/^#receipt=/.test(h)?"linked":"one-sheet");window.linkHash=h;window.notStarted=setTimeout(lost,45000);addEventListener("error",e=>{if(/\\/(receipt-link|link-ui|report|report-ui)\\.js/.test(e.target.src||e.filename))lost()},true)})()</script>`;
+// The same for an agreement link: job-ui.js draws it, and until then the page for saved files stays out of sight.
+const JOB_OPENING = `\n<script>(()=>{const c=document.documentElement.classList,h=location.hash;if(h.length>1&&!/^#(main|sample(=\\w+)?)$/.test(h)&&!/\\.v[\\w-]+(%20|[^\\w-])*$/.test(h)){c.add("arv-on","arv-wait");addEventListener("error",e=>{if(/\\/job-ui\\.js/.test(e.target.src||""))c.remove("arv-on","arv-wait")},true)}})()</script>`;
+// A link's page also starts its connection to the API early. A page opened without a link contacts nothing.
+const OPENING = `\n<script>(()=>{const c=document.documentElement.classList,h=location.hash,lost=()=>{c.remove("opening");const p=document.querySelector("#rl-status,#rp>p");if(p){p.textContent=document.querySelector('#rl-t [data-k="netErr"]')?.textContent.replace("{code}","page")||"This page did not load fully. Refresh to try again.";p.setAttribute("role","alert")}};if(h.length>1&&h!=="#main"||/\\/r\\/$/.test(location.pathname)){c.add("opening","linked",/^#receipt=/.test(h)?"linked":"one-sheet");const l=document.createElement("link");l.rel="preconnect";l.href="${API_URL}";l.crossOrigin="";document.head.append(l)}window.linkHash=h;window.notStarted=setTimeout(lost,45000);addEventListener("error",e=>{if(/\\/(receipt-link|link-ui|report|report-ui)\\.js/.test(e.target.src||e.filename))lost()},true)})()</script>`;
 const homeIn = lang => { const p = !lang || lang === "en" ? PAGES.find(q => q.path === "index.html") : trSitePages.find(q => q.path === `${lang}/index.html`); return p ? hideScoring(p.body) : ""; };
 
 // ---------- layout ----------
@@ -301,11 +307,11 @@ ${INDEX && !page.noindex ? '<meta name="robots" content="index,follow,max-snippe
 <link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="VERNOT blog" href="/blog/feed.xml">
 ${earlyFonts(page.bare ? "hanken-grotesk" : "geist", [400, 600, 700], page.lang)}<link rel="stylesheet" href="/assets/fonts/fonts.css">
-<script>document.documentElement.classList.add("js")</script>${/(^|\/)(r|report)\/index\.html$/.test(page.path) ? OPENING : ""}
+<script>document.documentElement.classList.add("js")</script>${/(^|\/)(r|report)\/index\.html$/.test(page.path) ? OPENING : page.path === "job/index.html" ? JOB_OPENING : ""}
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/motion.css">${[...(page.styles || []).filter(h => h !== PAPER_CSS && h !== BLOCKS_CSS), PAPER_CSS, BLOCKS_CSS].map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
 <link rel="stylesheet" href="/assets/touch.css">
-<script type="application/ld+json">${schemaFor(page)}</script>${LAUNCH && (page.scripts || []).some(h => /\/(checker|viewer|link|report)-ui\.js$/.test(h)) ? `\n<meta name="vernot-registry" content="${API_URL}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">` : ""}${(page.scripts || []).some(h => ["/assets/link-ui.js", "/assets/report-ui.js", "/assets/page-copy.js"].includes(h)) ? `\n<meta name="vernot-api" content="${API_URL}">\n<meta name="referrer" content="no-referrer">` : ""}${page.path === "r/index.html" ? `\n<meta name="vernot-link-langs" content="${Object.keys(TR).filter(c => TR[c].pages["r/index.html"]).join(" ")}">` : ""}${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
+<script type="application/ld+json">${schemaFor(page)}</script>${LAUNCH && (page.scripts || []).some(h => /\/(checker|viewer|link|report|job)-ui\.js$/.test(h)) ? `\n<meta name="vernot-registry" content="${API_URL}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">` : ""}${(page.scripts || []).some(h => ["/assets/link-ui.js", "/assets/report-ui.js", "/assets/job-ui.js", "/assets/page-copy.js"].includes(h)) ? `\n<meta name="vernot-api" content="${API_URL}">\n<meta name="referrer" content="no-referrer">` : ""}${page.path === "r/index.html" ? `\n<meta name="vernot-link-langs" content="${Object.keys(TR).filter(c => TR[c].pages["r/index.html"]).join(" ")}">` : ""}${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
   const markup = `${LAUNCH ? "" : `<div class="preview-flag" role="region" aria-label="Preview notice">${T.preview}</div>\n`}<a class="skip" href="#main">${T.skip}</a>
 ${/* `bare`: a page people are sent to for one thing, so no menu, search or link columns. */page.bare ? `<header class="bare-head"><div class="wrap"><a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a><a href="${SITE.cloud}/company.html">by Cipher &amp; Row</a></div></header>` : `<header class="site-head"><div class="wrap">
 <a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
@@ -401,6 +407,7 @@ const trSitePages = Object.keys(TR).flatMap(c => Object.keys(TR[c].pages).map(pa
 // The home page's live code panel goes in here, after the fingerprints are taken (content/live.mjs).
 for (const p of [...PAGES, ...trSitePages]) if (p.path.split("/").pop() === "index.html" && p.blocks) {
   p.body = withClear(withHomeLink(withLive(p.body, p.lang || "en"), p.lang), p.lang || "en");
+  p.body = withAgreementPointer(p.body, p.lang);
   p.scripts = [...p.scripts, "/assets/live.js"]; p.styles = [...p.styles, "/assets/live.css"];
 }
 
@@ -464,7 +471,9 @@ const postPages = POSTS.map(p => postPage(p));
 const blogIndex = blogIndexPage();
 const trPages = Object.keys(TR).flatMap(c => [blogIndexPage(c), ...POSTS.filter(p => TR[c].posts[p.slug]).map(p => postPage(TR[c].posts[p.slug], c))]);
 // ALL_EN feeds llms.txt, llms-full.txt and search; translations are only HTML pages and the sitemap.
-const LISTED = PAGES;
+// Until Agreements is announced, the page a link opens is built but listed nowhere.
+// So is a founder's call page until their calendar is connected (`unlisted`).
+const LISTED = PAGES.filter(p => (p.path !== "job/index.html" || process.env.AGREEMENTS) && !p.unlisted);
 const ALL_EN = [...LISTED, blogIndex, ...postPages];
 const ALL = [...PAGES, blogIndex, ...postPages, ...trPages, ...trSitePages];
 
@@ -517,7 +526,8 @@ ${open ? `0. Send signed messages between agents: that is local and free. Sign w
 9. Hand over proof of what was signed: \`vernot pack\` or the MCP tool \`vernot_proof_package_make\` puts receipts, the messages you kept, files and outside timestamps in one zip. The Cloud part comes from POST ${API_URL}/api/vernot/account/proof-inputs with X-API-Key. Anyone checks it with \`vernot verify-pack\` or at ${SITE.url}/verify, with no account. Guide: ${SITE.url}/proof-package.md
 10. Audit exports (Enterprise): GET ${API_URL}/api/vernot/account/exports shows how scheduled exports are going; POST .../exports/run with {from, to} sends past days to the destination the person set in the dashboard. You cannot set it. Guide: ${SITE.url}/audit-exports.md${checkKitAgentLine()}
 11. Say where a signing key is held: add custody to step 3 (${SITE.url}/key-custody.md). Leave it out if you do not know, and never claim hardware you have not checked.` : ""}
-12. See, stop or slow an agent from the chat: the MCP server's vernot_list_agents, vernot_held_calls, vernot_why_blocked, vernot_limits, vernot_stop_agent and vernot_lower_limit, once a person approves vernot_cloud_connect. These tools can't start an agent again, raise a limit or approve a held call: a person does that.${CHAT_SETUP_LINE}
+12. See, stop or slow an agent from the chat: the MCP server's vernot_list_agents, vernot_held_calls, vernot_why_blocked, vernot_limits, vernot_stop_agent and vernot_lower_limit, once a person approves vernot_cloud_connect. These tools can't start an agent again, raise a limit or approve a held call: a person does that.${CHAT_SETUP_LINE}${AGREEMENTS ? `
+13. ${AGREEMENTS_CLOUD_LLMS}` : ""}
 
 Working code for steps 3 to 5, run against the live API: TypeScript ${SITE.url}/bring-your-own-stack.md#typescript, Python ${SITE.url}/bring-your-own-stack.md#python. Every stamp refusal: ${SITE.cloud}/stamping.md` : `1. Join the waitlist for a person: POST ${SITE.cloud}/api/early-access with Accept: application/json and {"email": "...", "want": ["hosted"]}. Described in ${SITE.cloud}/openapi.json.
 2. Everything else (sign up, API keys, stamps) opens with VERNOT Cloud. Until then sign and verify locally: ${SITE.url}/quickstart.md`}
@@ -541,7 +551,7 @@ ${open ? `- Test side: every account has one, with its own ${T.sandbox.key_prefi
 - [Bring your own stack: from an API key to a checked receipt](${SITE.url}/bring-your-own-stack.md)
 - [Stamp a message, every refusal](${SITE.cloud}/stamping.md)
 - [Error codes](${SITE.url}/errors.md)
-- [VERNOT Cloud product, pricing and trust](${SITE.cloud}/llms.txt)
+${SITE.recovery ? `- [Account recovery: lost email or authenticator](${SITE.url}/account-recovery.md). Tell the person to add a backup email under Security; without one a lost account can stay locked for good.\n` : ""}- [VERNOT Cloud product, pricing and trust](${SITE.cloud}/llms.txt)
 - [The open protocol](${SITE.url}/llms.txt)
 ${SITE.status ? `- [System status](${SITE.status}/)\n` : ""}`;
 }
@@ -648,7 +658,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   put("blog/feed.xml", feed);
   for (const f of ["style.css", "site.js", "motion.css", "motion.js", "touch.css", "touch.js", "industries.css", "industries.js", "og.png", "icon-96.png", "icon-192.png", "icon-512.png", "cr-otp.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "testevent.js", "checker-ui.js", "pack-check.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-arrive.js", "vernot-flow.js", "vernot-flow.css", "vernot-code.js", "vernot-code.css", "vernot-jump.js", "qr.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "bkhome.js", "blocks.css", "home.css", "explorer.js", "playground.js", "blog-topics.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg", "paper.css", "paper.js", "three.min.js", "live.js", "live.css", "live-lab.js"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
   // Receipt link page assets: private source only (left out of the open repo until the page ships).
-  for (const f of ["receipt-link.js", "link-ui.js", "partner-access.js", "proof-package.js", "agent-guard.js", "report.js", "report-ui.js", "report.css", "receipt.css", "og-receipt.png", ...(process.env.PAGE_COPY === "1" ? ["page-copy.js", "page-copy.css"] : []), "nocode-n8n.json", "nocode-vapi.json", "nocode-zapier.json", "call.js", "call.css"]) if (existsSync(join(ROOT, "assets", f))) copyFileSync(join(ROOT, "assets", f), join(out, "assets", f));
+  for (const f of ["receipt-link.js", "link-ui.js", "partner-access.js", "proof-package.js", "agent-guard.js", "report.js", "report-ui.js", "report.css", "receipt.css", "og-receipt.png", ...(process.env.JOBS_PAGE === "1" ? ["job.js", "job-ui.js", "job.css", "agree.js", "arrive.js", "arrive.css"] : []), ...(process.env.PAGE_COPY === "1" ? ["page-copy.js", "page-copy.css"] : []), "nocode-n8n.json", "nocode-n8n-ask.json", "nocode-vapi-ask.json", "nocode-vapi.json", "nocode-zapier.json", "call.js", "call.css"]) if (existsSync(join(ROOT, "assets", f))) copyFileSync(join(ROOT, "assets", f), join(out, "assets", f));
   if (SITE.v070 && existsSync(join(ROOT, "assets/samples"))) cpSync(join(ROOT, "assets/samples"), join(out, "assets/samples"), { recursive: true });
   cpSync(join(ROOT, "assets/covers"), join(out, "assets/covers"), { recursive: true });
   cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
@@ -668,18 +678,28 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     // portal.js links to Cloud pages (early access) that only exist on the Cloud site: point them there.
     // portal.js also gets the "Set up with your agent" prompts (content/agent-setup.mjs) in place of its placeholder.
     const agentPrompt = JSON.stringify(cloudPrompt());
-    for (const f of ["portal.js", "portal.css", "scenes.js", "demo-enterprise.js", "present.js", "present.css", "fix-prompts.js", "errors.js", "own-code.js", "connect.js", "connect.css", "gateway-rules.js", "gateway-rules.css", "drafts.js", "drafts.css", "guard.js", "guard.css", "answers.js", "roles.js", "ask-prompt.js", "ask-ready.js", "ask.js", "ask.css", "try.js", "try.css"]) f.endsWith(".js") ? writeFileSync(join(out, "account", f), toCloud(readFileSync(join(ROOT, "portal", f), "utf8")).replace('/*__AGENT_PROMPT__*/""', () => agentPrompt).replace("/*__RECEIPTS_ON__*/false", () => String(RECEIPTS_ON)).replace("/*__MANAGED_AGENTS__*/false", () => String(SITE.managedAgents))) : copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
+    // The live dashboard before the announcement: only named accounts see Agreements, so the public sample leaves it out.
+    const QUIET = api === "https://api.vernot.dev" && !AGREEMENTS;
+    // Agreements: without JOBS_PAGE=1 its files and their tags are left out, so nobody downloads or opens it before launch.
+    const JOBS_PAGE = process.env.JOBS_PAGE === "1", page = readFileSync(join(ROOT, "portal/index.html"), "utf8");
+    for (const f of ["portal.js", "portal.css", "scenes.js", "demo-enterprise.js", "present.js", "present.css", "fix-prompts.js", "errors.js", "signing.js", "signing.css", ...(JOBS_PAGE ? ["jobs-code.js", "jobs-draft.js", "jobs-live.js", "jobs-profile.js", "jobs-rules.js", "jobs-passkey.js", "jobs-copy.js", "jobs-talk.js", "jobs.js", "jobs.css"] : []), "own-code.js", "connect.js", "connect.css", "gateway-rules.js", "gateway-rules.css", "drafts.js", "drafts.css", "guard.js", "guard.css", "answers.js", "roles.js", "keys.js", "ask-prompt.js", "ask-ready.js", "ask.js", "ask.css", "longer-totals.js", "longer-totals.css", "try.js", "try.css", "inbox.js"]) f.endsWith(".js") ? writeFileSync(join(out, "account", f), toCloud(readFileSync(join(ROOT, "portal", f), "utf8")).replace('/*__AGENT_PROMPT__*/""', () => agentPrompt).replace("/*__RECEIPTS_ON__*/false", () => String(RECEIPTS_ON)).replace("/*__MANAGED_AGENTS__*/false", () => String(SITE.managedAgents))) : copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
+    // Analytics: its files only with ANALYTICS_PAGE=1; its tags go below.
+    const ANALYTICS_PAGE = process.env.ANALYTICS_PAGE === "1", appPage = join(out, "account/index.html");
+    if (ANALYTICS_PAGE) for (const f of ["analytics.js", "analytics.css"]) copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
     // scenes.js and the gateway-rules files are loaded by portal.js, so their versions go in before portal.js gets its own.
     const portalJs = join(out, "account/portal.js");
     writeFileSync(portalJs, verApp(readFileSync(portalJs, "utf8").replace('/*__AGENT_PROMPT_TEST__*/""', () => JSON.stringify(cloudPrompt({ test: true })))));
-    put("account/index.html", verApp(toCloud(readFileSync(join(ROOT, "portal/index.html"), "utf8")).replace("__VERNOT_API__", api)));
+    put("account/index.html", verApp(toCloud(JOBS_PAGE ? page : page.replace(/^<(?:link|script)[^>]*"\/account\/jobs[\w-]*\.(?:js|css)".*\n/gm, "")).replace("__VERNOT_API__", api)
+      // The Jobs page opens and checks a whole job in the browser, so it needs the pinned keys.
+      .replace("</head>", JOBS_PAGE ? `<meta name="vernot-registry" content="${api}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">\n${QUIET ? `<meta name="vernot-agreements" content="quiet">\n` : ""}</head>` : "</head>")));
+    if (!ANALYTICS_PAGE) writeFileSync(appPage, readFileSync(appPage, "utf8").replace(/^<(?:link|script)[^>]*"\/account\/analytics\.(?:js|css)[^"]*".*\n/gm, ""));
     // VERNOT Cloud for Startups badge files: startups put them on their own websites (src/vernot/portal/startups.ts BADGE_FILES).
     mkdirSync(join(out, "account", "startups"), { recursive: true });
     for (const f of ["backed-by-vernot-cloud.svg", "backed-by-vernot-cloud-dark.svg", "backed-by-vernot-cloud-mono.svg"]) copyFileSync(join(ROOT, "portal", "startups", f), join(out, "account", "startups", f));
-    // The sales demo's scenes for parts that are not in every build. Webhooks: once out.
-    const demoPage = join(out, "account/index.html");
+    // The sales demo's scenes for parts that are not in every build. Agreements: once announced, or in the private copy. Webhooks: once out.
+    const demoPage = join(out, "account/index.html"), jobsDemo = process.env.JOBS_PAGE === "1" && (process.env.AGREEMENTS === "1" || process.env.DEMO_AGREEMENTS === "1");
     let demoHtml = readFileSync(demoPage, "utf8");
-    for (const [f, on] of [["present-webhooks.js", process.env.WEBHOOKS === "1"]]) {
+    for (const [f, on] of [["present-agreements.js", jobsDemo], ["present-webhooks.js", process.env.WEBHOOKS === "1"]]) {
       if (on) copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
       else demoHtml = demoHtml.replace(new RegExp(`^<script src="/account/${f}".*\\n`, "m"), "");
     }

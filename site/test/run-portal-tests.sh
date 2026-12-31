@@ -15,7 +15,7 @@ lanes() {
   [ "$n" -gt 6 ] && n=6; [ "$n" -lt 3 ] && n=3; echo "$n"
 }
 LANES=${PORTAL_TEST_LANES:-$(lanes)}
-PORTAL_DEMO=1 ADMIN_DEMO=1 node build.mjs >/dev/null || { echo "build failed"; exit 1; }
+PORTAL_DEMO=1 ADMIN_DEMO=1 JOBS_PAGE=1 ANALYTICS_PAGE=1 node build.mjs >/dev/null || { echo "build failed"; exit 1; }
 # Some tests expect the built site on :8787; the others start their own server.
 (cd dist && exec python3 -m http.server 8787 >/dev/null 2>&1) & SRV=$!
 export OUT; OUT=$(mktemp -d)

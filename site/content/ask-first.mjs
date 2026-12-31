@@ -2,6 +2,9 @@
 // ASK_FIRST=1 shows them, here and on cipherandrow.com. Set the version and the date first.
 import { SITE } from "./site.mjs";
 export const ASK_FIRST = process.env.ASK_FIRST === "1";
+/** Ask first for n8n, Vapi and Claude Code (docs/vernot/ASK-FIRST.md has the release steps). Set the post's date on the day. */
+export const ASK_TOOLS = ASK_FIRST && process.env.ASK_TOOLS === "1";
+export const ASK_TOOLS_DATE = "2027-02-09";
 export const ASK_VERSION = "0.7.7", ASK_DATE = "27 December 2026";
 /** What a tool call waits for before it runs, in the framework guides. */
 export const STOP_WAIT = ASK_FIRST
@@ -34,6 +37,7 @@ vernot = connect()  # reads VERNOT_KEY, from Get started
 def refund_guest(booking: str, amount: float) -&gt; str:
     ...  # your code</code></pre>
 <p>A call that needs you waits, and you get an email. After your yes it runs once. The model hears a sentence such as NOT DONE YET. Every option, web apps and what happens when Cloud can't be reached: <a href="${page}">Ask me first</a>.</p>
+${ASK_TOOLS ? `<p>No code of your own? <a href="${SITE.cloud}/ask-me-first-tools.html">n8n, Vapi and Claude Code can ask you first too</a>.</p>` : ""}
 ` : "";
 export const ASK_NEWS = ASK_FIRST ? `<h2>Previous release: ${ASK_VERSION}${ASK_DATE ? ` (${ASK_DATE})` : ""}</h2>
 <p>${ASK_VERSION} changes no wire format. It adds:</p>

@@ -15,6 +15,7 @@ import { change } from "./change.js";
 import { add, check, hostKeys, receipt, setup } from "./setup.js";
 import { gateway } from "./gateway.js";
 import { custodyChallenge, custodyCheck, registerKey } from "../registerKey.js";
+import { agreementCommand, printVerified } from "../agreements.js";
 import type { CustodyClaim } from "./ref.js";
 
 /** Reads a JSON file, or returns `fallback` when it does not exist (no exists-then-read gap). */
@@ -36,7 +37,7 @@ function writeJsonNew(file: string, text: string): void {
   try { writeFileSync(fd, text); } finally { closeSync(fd); }
 }
 
-const COMMANDS = new Set(["run", "trail", "export", "verify", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "renew", "live", "test", "update", "receipt", "gateway", "help", "--help", "-h"]);
+const COMMANDS = new Set(["run", "trail", "export", "verify", "agreement", "demo", "key", "peer", "cloud", "setup", "add", "check", "host", "renew", "live", "test", "update", "receipt", "gateway", "help", "--help", "-h"]);
 export const isCliCommand = (a: string | undefined) => a !== undefined && COMMANDS.has(a);
 
 const HELP = `VERNOT for MCP: post-quantum signatures for agent tool calls
@@ -193,6 +194,7 @@ export async function cli(argv: string[]): Promise<number> {
       case "verify": {
         if (!p.rest[0]) { console.error("vernot: usage: verify <trace.json> [--key-id <hex>]"); return 2; }
         const trace = JSON.parse(readFileSync(p.rest[0], "utf8")) as Trace;
+        if (trace && ("vernot_job_record" in trace || "vernot_job" in trace)) return await printVerified(p.rest[0], str(p, "--key-id")?.split(",") ?? [], (l) => console.log(l));
         const r = await checkTrace(trace, str(p, "--key-id"));
         if (r.ok) {
           console.log(`✓ ${r.records} records verify and chain, signed by ${r.key_id}${trace.redacted ? " (values removed)" : ""}`);
@@ -203,6 +205,7 @@ export async function cli(argv: string[]): Promise<number> {
         console.log(`✗ does not verify: ${r.problems.join("; ")}`);
         return 1;
       }
+      case "agreement": return await agreementCommand(p.rest, (l) => console.log(l));
       case "peer": {
         // Pinning is a person's decision, so it is a command, never an MCP tool a model could call.
         const file = join(vernotHome(), "peers.json");

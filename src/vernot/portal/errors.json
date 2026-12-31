@@ -14,7 +14,7 @@
  "too_many_stops": {
   "status": 409,
   "title": "Too many stopped agents",
-  "next": "Start a stopped agent in the dashboard, then try again.",
+  "next": "Start one in the dashboard first.",
   "retry": false
  },
  "invalid_json": {
@@ -116,6 +116,16 @@
   "status": 403,
   "title": "This team signs in with SSO",
   "next": "Use Sign in with SSO and your work email."
+ },
+ "code_expired": {
+  "status": 409,
+  "title": "Code expired or already used",
+  "next": "Ask for a new code and type the newest one."
+ },
+ "recovery_hold": {
+  "status": 403,
+  "title": "Locked for a while after an account recovery",
+  "next": "Wait until the date in hold_until. Signing in, viewing, revoking keys and stopping agents work now."
  },
  "not_open": {
   "status": 403,
@@ -240,6 +250,11 @@
   "title": "An earlier payment has not finished",
   "next": "Write to support@vernot.dev. Do not pay again until we answer.",
   "side": "vernot"
+  },
+ "already_rotated": {
+  "status": 409,
+  "title": "Key already rotated",
+  "next": "Use the key that replaced this one. The API keys page shows which it is."
  },
  "overage_unavailable": {
   "status": 409,
@@ -365,12 +380,6 @@
   "status": 400,
   "title": "Say why",
   "next": "Add a reason: what the agents do and the traffic you expect.",
-  "retry": false
- },
- "too_many_stops": {
-  "status": 409,
-  "title": "Too many stopped agents",
-  "next": "Start one in the dashboard first.",
   "retry": false
  },
  "too_many_requests": {

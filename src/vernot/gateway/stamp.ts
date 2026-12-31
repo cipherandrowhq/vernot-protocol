@@ -20,6 +20,8 @@ import { fromB64url } from "../mcpEnvelope";
 import { bytesToHex } from "../codebook";
 import { blindDigestHex, blindStampRequest, parseBlindRequest } from "../receipts/blind";
 import { fullStampIdempotencyKey, STAMP_LABEL_RE } from "../receipts/idempotency";
+import { Connection, isTimeout } from "../freshConnection";
+import { fromElsewhere } from "../stampQueue";
 
 export type StampMode = "best_effort" | "required";
 
@@ -201,6 +203,12 @@ export { fullStampIdempotencyKey } from "../receipts/idempotency";
 /** The route label sent beside a stamp (`vernot-route`): a config name, never content; invalid names are not sent. */
 const routeLabel = (route?: string) => (route !== undefined && STAMP_LABEL_RE.test(route) ? route : undefined);
 
+interface StampAnswer { status: number; headers: Headers; /** Null when it was not JSON. */ body: { stamped?: boolean; receipt?: Receipt; reject_reason?: string; error?: string } | null }
+/** Throws when the connection breaks or stalls before the end, so that counts as no answer. */
+async function readJson(r: Response): Promise<StampAnswer["body"]> {
+  try { return (await r.json()) as StampAnswer["body"]; } catch (e) { if (e instanceof SyntaxError) return null; throw e; }
+}
+
 export class GatewayStamper {
   readonly mode: StampMode;
   readonly store: ReceiptStore;
@@ -213,6 +221,7 @@ export class GatewayStamper {
   private nowMs = () => Date.parse(this.nowIso());
 
   constructor(private cfg: StampConfig, private doFetch: typeof fetch, private nowIso: () => string, private signerPublicKey: Uint8Array) {
+    this.net = new Connection(doFetch);
     let u: URL;
     try { u = new URL(cfg.url); } catch { throw new Error("gateway: stamp.url is not a URL"); }
     if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) {
@@ -232,6 +241,8 @@ export class GatewayStamper {
     this.retryBase = cfg.retryBaseMs ?? RETRY_BASE_MS;
   }
   private readonly retryBase: number;
+  /** The service has given a receipt since the gateway started. */
+  private worked = false;
 
   /** Stamps one wire (base64url) and stores the outcome. Never throws. `route` labels the stamp in the dashboard. */
   stamp(wireB64: string, blind = this.cfg.blind !== false, route?: string): Promise<StampRecord> {
@@ -311,18 +322,20 @@ export class GatewayStamper {
   }
 
   private stickyUntil = 0;
+  /** A stamp call that times out moves the next one to a new connection. */
+  private readonly net: Connection;
 
   /** One POST to `url`, then to `fallbackUrl` if the first did not answer. The first failure is what is returned when both fail. */
-  private async post(send: Uint8Array, idem?: string, route?: string): Promise<Response> {
+  private async post(send: Uint8Array, idem?: string, route?: string, late?: string): Promise<StampAnswer> {
     const bases = this.cfg.fallbackUrl ? (this.nowMs() < this.stickyUntil ? [this.cfg.fallbackUrl, this.cfg.url] : [this.cfg.url, this.cfg.fallbackUrl]) : [this.cfg.url];
-    let first: { res?: Response; err?: unknown } | null = null;
+    let first: { res?: StampAnswer; err?: unknown } | null = null;
     for (const [i, url] of bases.entries()) {
       try {
-        const res = await this.doFetch(url, {
+        const res = await this.net.call<StampAnswer>(async (f) => { const r = await f(url, {
           method: "POST", body: send,
-          headers: { "content-type": "application/octet-stream", "x-api-key": this.cfg.apiKey, ...(idem ? { "idempotency-key": idem } : {}), ...(route ? { "vernot-route": route } : {}) },
+          headers: { "content-type": "application/octet-stream", "x-api-key": this.cfg.apiKey, ...(idem ? { "idempotency-key": idem } : {}), ...(route ? { "vernot-route": route } : {}), ...(late ? { "vernot-late": late } : {}) },
           signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 10_000),
-        });
+        }); return { status: r.status, headers: r.headers, body: await readJson(r) }; }, isTimeout);
         if (res.status !== 502 && res.status !== 503 && res.status !== 504) {
           if (url === this.cfg.fallbackUrl && i > 0) this.stickyUntil = this.nowMs() + 60_000;
           else if (url === this.cfg.url) this.stickyUntil = 0;
@@ -335,29 +348,42 @@ export class GatewayStamper {
     throw first?.err ?? new Error("no address");
   }
 
-  /** One POST. "retry" only for a network error, a timeout, 429 or 5xx: anything else is final. */
-  private async attempt(send: Uint8Array, expect: string, idem?: string, route?: string): Promise<Attempt> {
+  /** "<seconds>;<why>" for the Vernot-Late header (portal/health.ts), so the dashboard can say that receipts came late. */
+  private lateness(it: QueuedStamp): string | undefined {
+    const s = Math.floor((this.nowMs() - Date.parse(it.queued_at)) / 1000);
+    const why = String(it.last_error);
+    return s >= 5 ? `${s};${why === "stamp_unreachable" || why.endsWith("_not_from_vernot") ? "network" : why.includes("rate_limited") ? "rate" : "server"}` : undefined;
+  }
+
+  /** One POST. "retry" only when the service was not reached or did not say (network error, timeout, 408, 425, 429, 5xx,
+   *  someone else's page): anything else is final. `waited`: it was queued before, so the setup is known to be right. */
+  private async attempt(send: Uint8Array, expect: string, idem?: string, route?: string, late?: string, waited = false): Promise<Attempt> {
     if (this.halted) return { kind: "failed", reason: "split_view_detected" };
-    let res: Response;
+    let res: StampAnswer;
     try {
-      res = await this.post(send, idem, route);
+      res = await this.post(send, idem, route, late);
     } catch { return { kind: "retry", reason: "stamp_unreachable" }; }
-    let body: { stamped?: boolean; receipt?: Receipt; reject_reason?: string; error?: string } = {};
-    try { body = (await res.json()) as typeof body; } catch { /* handled below */ }
+    const readable = typeof res.body === "object" && res.body !== null, body = readable ? res.body! : {};
+    // A proxy in between may send an object here.
+    const said = typeof body.error === "string" ? body.error : undefined;
     if (res.status === 200 && body.stamped === true && body.receipt) {
       // The service must have stamped this wire and no other.
       if (body.receipt.attestation?.message_sha256 !== expect) return { kind: "failed", reason: "receipt_mismatch" };
       const bad = this.watchCheckpoint(body.receipt);
       if (bad) return { kind: "failed", reason: bad };
+      this.worked = true;
       return { kind: "ok", receipt: body.receipt };
     }
+    // A success we can't read (cut short, or a proxy's own page): the stamp may have landed, and the retry gets its receipt.
+    if (res.status >= 200 && res.status < 300 && !readable) return { kind: "retry", reason: "unreadable_answer" };
+    if ((this.worked || waited) && fromElsewhere(res.status, readable)) return { kind: "retry", reason: `http_${res.status}_not_from_vernot` };
     if (res.status === 422) return { kind: "rejected", reason: body.reject_reason ?? "rejected" };
-    if (res.status === 429 || res.status >= 500) {
+    if (res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500) {
       const ra = Number(res.headers.get("retry-after"));
-      return { kind: "retry", reason: body.error ?? (res.status === 429 ? "rate_limited" : "unavailable"), ...(Number.isFinite(ra) && ra > 0 ? { retryAfterMs: ra * 1000 } : {}) };
+      return { kind: "retry", reason: said ?? (res.status === 429 ? "rate_limited" : "unavailable"), ...(Number.isFinite(ra) && ra > 0 ? { retryAfterMs: ra * 1000 } : {}) };
     }
     // 401 bad key, 402 cap reached, 403 paused, 409 key reuse, 400 bad request: retrying will not help.
-    return { kind: "failed", reason: body.error ?? `http_${res.status}` };
+    return { kind: "failed", reason: said ?? `http_${res.status}` };
   }
 
   /** Hands a new checkpoint to the monitor and applies requireWitness. Returns a failure reason, or null. */
@@ -399,7 +425,7 @@ export class GatewayStamper {
         if (down || (!force && it.next_attempt_at > this.nowMs())) { left++; continue; }
         let send: Uint8Array;
         try { send = fromB64url(it.body); } catch { await this.settle(it, { kind: "failed", reason: "bad_queue_entry" }); continue; }
-        const out = await this.attempt(send, it.expect, it.idempotency_key, routeLabel(it.route));
+        const out = await this.attempt(send, it.expect, it.idempotency_key, routeLabel(it.route), this.lateness(it), true);
         if (out.kind === "retry") {
           const n = it.attempts + 1;
           try { await this.queue.put({ ...it, attempts: n, next_attempt_at: this.nowMs() + Math.max(scaledRetryDelayMs(n, this.retryBase), out.retryAfterMs ?? 0), last_error: out.reason }); } catch { /* stays as it was */ }
