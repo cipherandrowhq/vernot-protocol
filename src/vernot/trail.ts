@@ -542,7 +542,8 @@ export class Trail {
       }, this.to);
       const wire_sha256 = await sha256Hex(wireBytes(env));
       // While stopped, every call is stamped: only a receipt can say that someone pressed Start. So is one that must be sure.
-      const stampIt = this.stampMode !== "ends" || seq === 0 || end || (kind === "tool_call" && (Boolean(this.stop?.stopped) || this.mustBeSure(String(body.name))));
+      const asks = kind === "tool_call" && (Boolean(this.stop?.stopped) || this.mustBeSure(String(body.name)));
+      const stampIt = this.stampMode !== "ends" || seq === 0 || end || asks;
       this.seq = seq + 1;
       this.prev = wire_sha256;
       if (kind === "tool_call") { this.callWire.set(vid, wire_sha256); this.noteUse(meta, vid, false); }
@@ -560,7 +561,7 @@ export class Trail {
       const said = this.stamper && stampIt ? await this.signedLine(kind, body, vid, meta, wireBytes(env)) : undefined;
       if (this.stamper && this.stampMode === "required") {
         let out: StampOutcome;
-        try { out = await this.sendStamp(env, said); } catch (e) {
+        try { out = await this.sendStamp(env, said, true); } catch (e) {
           const reason = (e as Error)?.message ?? String(e);
           rec.stamp = { status: "error", reason }; // keep the record: the chain has moved on
           await this.keep(rec);
@@ -573,7 +574,7 @@ export class Trail {
         // Stamps finish in order, then each record is kept.
         const prevBg = this.background[this.background.length - 1] ?? Promise.resolve();
         const send = async () => {
-          try { return stampJson(await this.sendStamp(env, said)); } catch (e) { return { status: "error" as const, reason: (e as Error).message }; }
+          try { return stampJson(await this.sendStamp(env, said, asks || seq === 0 || end)); } catch (e) { return { status: "error" as const, reason: (e as Error).message }; }
         };
         // A background Stamper takes each stamp into its queue at once, so one that saves its queue loses none on exit.
         const queued = stampIt && this.stamper.background ? send() : null;
@@ -593,10 +594,10 @@ export class Trail {
     return run;
   }
 
-  /** Sends one record's stamp and waits for its outcome, also when the Stamper runs in background mode. */
-  private async sendStamp(env: AnyEnvelope, summary?: string): Promise<StampOutcome> {
+  /** Sends one record's stamp and waits for its outcome, also when the Stamper runs in background mode. `evenIfDown`: something waits for its answer. */
+  private async sendStamp(env: AnyEnvelope, summary?: string, evenIfDown = false): Promise<StampOutcome> {
     const n = this.stop?.next() ?? 0, at = Date.now();
-    const out = await stampAndWait(this.stamper!, wireBytes(env as VernotEnvelope), { ...this.stampOpts(), ...(summary ? { summary } : {}) });
+    const out = await stampAndWait(this.stamper!, wireBytes(env as VernotEnvelope), { ...this.stampOpts(), ...(summary ? { summary } : {}), ...(evenIfDown ? { evenIfDown } : {}) });
     this.stop?.heardFrom(n, out, Date.now() - at);
     return out;
   }

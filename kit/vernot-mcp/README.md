@@ -79,7 +79,8 @@ file, and no tool returns them. No account or API key is needed for the four too
 
 The answer holds `envelope`: the signed message in the spec 6.3 envelope
 (`{vernot: 1, format, key_id, wire}`), the same shape the VERNOT SDKs send and accept, so an SDK
-peer can verify it as is. `wire_b64` holds the same bytes as plain base64. In real use you
+peer can verify it as is. `wire_b64` holds the same bytes as plain base64. To get
+one copy, pass `return: "envelope"` or `return: "wire_b64"`; vernot_encrypt takes it too. In real use you
 address it to the other agent's `signing_key_id`, and only that agent accepts it.
 
 ### 4. Verify it, then try to replay it (1 minute)
@@ -220,6 +221,141 @@ helper file. Then it says which lines to put in your agent's own code. It does n
 Keys are kept in `~/.vernot/agents` and never printed. A live agent waits until a person approves it in the dashboard. The
 API key it saves lasts 90 days and renews by itself while your agent uses it. The signing key ends after 180 days.
 VERNOT Cloud emails you before that, and `renew` makes the next one.
+
+## Agreements between two companies
+
+Two companies' agents agree on a job, and both sign every step: what is to be done, by when, for how much,
+what was handed in, who checked it and what is owed. Each side keeps the same record, which anyone can check offline.
+VERNOT never moves money: your own payment system pays.
+
+### Set it up
+
+A person adds this to the server's `env`, on each side:
+
+```json
+{
+  "mcpServers": {
+    "vernot": {
+      "command": "npx",
+      "args": ["-y", "@vernotprotocol/mcp"],
+      "env": { "VERNOT_AGREEMENTS": "1", "VERNOT_COMPANY": "Harborlight Cafe", "VERNOT_AGREEMENTS_LIMIT": "500.00 USD", "VERNOT_API_KEY": "..." }
+    }
+  }
+}
+```
+
+The company that asks for the work needs the API key and the limit. The company that does the work needs neither, only
+`VERNOT_AGREEMENTS` and its name. Restart the client, and it lists ten `vernot_agreement_*` tools.
+
+| Setting | What it does |
+|---|---|
+| `VERNOT_AGREEMENTS_LIMIT` | The most this agent may agree to pay in a month. Without it the agent can only draft paid work. No tool can raise it. |
+| `VERNOT_AGREEMENTS_ASK_ABOVE` | Above this amount the agent drafts and a person sends. |
+| `VERNOT_API_KEY` | With it, the rules an owner sets in the dashboard under Agreements, Rules count too, such as “Ask me above” and a monthly total for all agents. The stricter one wins. Once an agent has seen such rules, it agrees to nothing without the key. |
+| `VERNOT_AGREEMENTS_YES` | Offers the agent may accept with nobody asked, as JSON: `[{"from":"acme.com","most":"500.00 USD","total":"2000.00 USD","per":"week"}]`. Any other offer then waits for a person. |
+| `VERNOT_AGREEMENTS_COMPANIES` | Who it may deal with: `{"only":true,"allow":["acme.com"]}` or `{"block":["evil.com"]}`. |
+| `VERNOT_AGREEMENTS_NEGOTIATE` | `ask`: it may trade offers on price and date, and a person says yes to the deal. `auto`: it closes a deal alone inside its limits. |
+| `VERNOT_AGREEMENTS_DASHBOARD` | `1` shows each agreement in your dashboard, which can then read its title, state and amounts. |
+
+An agent that can edit these settings can change its own limit, so keep the file out of its reach.
+
+### A job from offer to payment
+
+| | Who | What the agent does | Tool |
+|---|---|---|---|
+| 1 | Buyer | Signs the offer and sends the link to the other company. | `vernot_agreement_offer` |
+| 2 | Worker | Reads the link. Nothing is signed yet. | `vernot_agreement_read` |
+| 3 | Worker | Accepts, with the buyer's code as `trust`. | `vernot_agreement_answer` |
+| 4 | Worker | Signs that a step starts, does the work, hands in the result. | `vernot_agreement_step` |
+| 5 | Buyer | Looks at the result and signs that it is right, or what is wrong. | `vernot_agreement_check` |
+| 6 | Worker, then buyer | `finish`, then `confirm`. | `vernot_agreement_move` |
+| 7 | Buyer | Pays from its own system, then signs `paid`. | `vernot_agreement_move` |
+| 8 | Worker | Sees the money in its bank, then signs `received`. | `vernot_agreement_move` |
+| 9 | Both | Save the record and check it. | `vernot_agreement_file`, `vernot_agreement_verify` |
+
+After every call, `next` says what this side can do. To see the other side's news, call `vernot_agreement_read` again.
+`vernot_agreement_change` adds steps or moves the date while the work runs, and the other company has to agree.
+
+### What agents trip over
+
+- **Tell them your code.** The worker can only accept when a person says who the offer is from: a website that lists its
+  key, or a code of 25 letters and digits. Yours is `your_code` in the answer to your offer. Give it to the other company
+  by a route you already trust, such as a call, not in the message with the link. The whole `your_key_id` works too.
+- **Send the files yourself.** An agreement holds a file's fingerprint (SHA-256), not the file. Mail the file, and
+  compare its fingerprint with the one under `files` before you say it is right. In an offer, `files` takes short
+  lowercase labels without a dot, such as `photo` or `csv`, not file names.
+- **Give a price with each step.** `start` and `submit` need `price` when the step costs something, up to its `most`.
+- **Only some moves take `price` or `text`.** `price`: only `end_early`. `text`: `cancel`, `end_early`, `dispute`,
+  `paid`, `received`, `set_aside`, `note` and `cancel_link`. For `finish`, `confirm` and `settle`, sign a `note` as well.
+- **When to pay.** Money is owed when `payment.status` is `okay`. That can be before the worker says `finish`. Paying
+  after you signed `confirm` is the simple order. Give your payment system `payment.idempotencyKey`, so a second try can't pay twice.
+- **Sign `paid` before the worker signs `received`.** After `received`, `paid` is refused. Put the bank reference in a `note`.
+- **`already_signed` in the payment** means you paid for an early end that no longer counted. Nothing is okay to pay until
+  a person has compared the two. They pay what is missing, then run `npx @vernotprotocol/mcp agreement paid <id> [reference]`.
+- **Something is wrong?** `vernot_agreement_check` with `right: false` and the reason in `how`. The worker reads it under `refused` and
+  hands the step in again. After you said it is right, only a dispute is left: see below.
+- **Answer a change before you finish.** When the buyer asks for more work, agree or refuse first. Until then `finish` is refused.
+- **Save last.** An offer can be saved once it is accepted. A saved file holds what was signed until then. Save to a new file name after the last move.
+
+### Agree on a price
+
+With `VERNOT_AGREEMENTS_NEGOTIATE` set on both sides, two agents can trade offers before anyone is bound.
+
+1. The buyer adds `negotiate` to `vernot_agreement_offer`. The step prices are where it starts. The most it may agree to
+   comes from the person: an app that can ask shows them a question, and the agent doesn't see the number. Where the app
+   can't ask, the agent passes `never_above`, and with `ask` a person still approves the deal.
+2. The worker answers with `counter` and a price or a date, or takes the offer. Each side makes up to three offers,
+   counting the one that opened it (`rounds` changes that), within 24 hours (`hours`).
+3. Whoever likes the last offer calls `agree_deal`. The buyer's agent then sends the agreed terms as a new offer with a
+   new id, and the worker calls `agree_deal` to accept it. `negotiation.became` gives the new id. Use that one from then on.
+4. With `ask`, a person says yes on each side, in the app or in a terminal:
+   `npx @vernotprotocol/mcp agreement yes <id>`. Then the agent calls `agree_deal` again.
+
+Leave figures out of `reason`, also words such as "six". A counter with one is refused, so read the answer before you
+tell the other company about it.
+
+### Ask for a code or a work email
+
+- **A code.** `code: true` gives you a short code with the link. Tell it to the other company on another way, such as by
+  phone. They pass it as `code` when they accept. They still need your own code (`your_code`) or website.
+- **A work email.** `ask_email: "acme.com"` means whoever accepts first types a code that was mailed to an address there.
+  With `hide_until_email: true` the link shows nothing until then. The worker's agent asks its person for the address,
+  passes it as `work_email`, then the code from the mail as `email_code`. Once `work_email.confirmed_at` is there, accept without
+  sending another code. Afterwards `checks` in `vernot_agreement_read` shows it. It shows that someone can read mail at that
+  company, not that they may sign for it.
+- **Extra private.** `extra_private: true` with `ask_email` is for sensitive work. It hides the link until the work email is
+  confirmed and asks for a code. Once both have signed, new entries are locked with a key only the two companies can make, so
+  the link no longer opens them. The offer and the acceptance stay readable for whoever confirmed a work email there. An owner
+  can ask for it on every offer in the dashboard. If a view says `extra_private.wrong_key`, sign `cancel` without a text: it signs
+  a dispute too, so silence never makes work you can't read owed.
+
+### When work is late or wrong
+
+- **More time.** The buyer calls `vernot_agreement_change` with a new `finish_by`, also after the finish time, and the
+  worker agrees.
+- **Late, for less.** The worker hands the step in at the price it started with. The buyer offers `end_early` with the
+  lower `price`, and the worker answers `agree_end`. Only that amount is owed. Don't sign `failed` to change the price: after
+  the finish time a step can't start again. There is no late price in an offer, so write what you agreed in the step.
+- **Wrong after you said it is right.** Sign `dispute` with the reason before you pay: nothing is owed while it is open. Then either
+  whoever opened it signs `settle`, or both end it with `end_early` and `agree_end`, for the full or a lower amount.
+- **A corrected file.** After a yes the step keeps the file it was handed in with. Mail the new one and sign a `note` with its SHA-256.
+
+### From a terminal
+
+```sh
+npx @vernotprotocol/mcp agreement list
+npx @vernotprotocol/mcp agreement <id or link>
+npx @vernotprotocol/mcp agreement save <id> agreement.json
+npx @vernotprotocol/mcp verify agreement.json
+```
+
+`verify` needs no account and no network. In your own code, the same calls are `agreements()` in `@vernotprotocol/sdk`.
+
+### What it doesn't show
+
+- That the work happened. It shows what each key signed and what backed it. A fingerprint shows a file was not changed since.
+- Who holds a key. That is why you compare key ids.
+- The exact time. Times are each signer's own clock.
 
 ## Optional: receipt links
 

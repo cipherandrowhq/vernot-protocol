@@ -5,14 +5,15 @@ import { SITE, PRICE, OPEN_AS } from "./site.mjs";
 import { OPTIMIZED_LINE } from "./levels.mjs";
 import { AGENT_RULE } from "./openapi.mjs";
 import { release070 } from "./release-070.mjs";
-import { ASK_VERSION, RELEASE_ASK } from "./ask-first.mjs";
+import { ASK_TOOLS, ASK_VERSION, RELEASE_ASK } from "./ask-first.mjs";
+import { AGREEMENTS, AGREEMENTS_LLMS } from "./agreements.mjs";
 
 const U = SITE.url, C = SITE.cloud;
 const n = x => x.toLocaleString("en-US"), money = x => `$${x.toFixed(2)}`;
 const lines = (...l) => l.filter(Boolean).map(x => `- ${x}`).join("\n");
 
 // Pages listed with their description; every other page and post is listed by title.
-const MAIN = ["quickstart.html", "agent-setup.html", "how-it-works.html", "capabilities.html", "sdks.html", "integrations.html", "delegation.html", "bring-your-own-stack.html", "gateway.html", "receipts.html", "verify.html", "spec.html", "security.html", "faq.html"];
+const MAIN = ["quickstart.html", "agent-setup.html", "how-it-works.html", "capabilities.html", "sdks.html", "integrations.html", "delegation.html", "agreements.html", "bring-your-own-stack.html", "gateway.html", "receipts.html", "verify.html", "spec.html", "security.html", "faq.html"];
 
 export function llmsTxt({ pages, posts, mdPath, api }) {
   const live = SITE.apiLive;
@@ -58,8 +59,10 @@ ${lines(
     `Every message has a signed recipient, a link to the message it answers, and replay protection: messages older than 5 minutes (default) or seen before are refused.`,
     `Encryption, optional: X-Wing (X25519 with ML-KEM-768, FIPS 203) and AES-256-GCM, against "harvest now, decrypt later".`,
     `Delegation: a person or company signs what an agent key may do (amount, recipients, tools, time, at most 7 days). Up to 8 links, each only narrower. The other company checks the chain offline, with no shared login. A grant can be used once, capped by a budget, or revoked on its own. ${U}/delegation.md`,
+    AGREEMENTS && AGREEMENTS_LLMS,
     `Approvals: a person's signed yes or no on one action, linked into the agent's trail. Several people can be required.`,
     `Spending limit, free and with no account: cap what an agent can spend per call, per day and per month, in the package. ${U}/sdks.md`,
+    ASK_TOOLS && `Ask first without code: n8n and Vapi agents, and Claude Code itself, wait for a person's yes in VERNOT Cloud: ${C}/ask-me-first-tools.md`,
     `Audit trail: messages, tool calls and results, chained by hash and signed, so a changed, missing or moved step shows. Each message can name the model that made it. \`vernot pack\` puts the evidence for a dispute in one zip anyone can check.`,
     `Counterparties need no account, no plan and none of our software to check a receipt: ${U}/receipts.html or the free SDK, offline.`,
     `Works with MCP, A2A and x402 (draft), and more than 50 agent frameworks, coding agents, voice services and workflow tools. The list says how each was tested: ${U}/integrations.md`,
@@ -99,6 +102,7 @@ ${live ? lines(
     : `- VERNOT Cloud API (${api}): available when VERNOT Cloud opens (soon; early access list now). It is not live yet, so do not call it. Signing and verifying never need it: use the SDK or the MCP server locally.`}
 ${lines(
     `Setting VERNOT up for a person: follow ${U}/agent-setup.md. Never ask for a key, never print or commit a secret key, and never sign up, accept terms or pay.`,
+    process.env.API_KEYS_PAGE !== "0" && `API keys in the dashboard, on every plan: when each was last used, an end date (7 days to a year, or never), up to 20 allowed addresses or ranges, and rotation where the old key keeps working for 1 hour to 7 days. An API key only asks for stamps and signs nothing, so rotating it changes no signature or receipt: ${C}/api-keys.md`,
     `MCP server: vernot_sign, vernot_verify, vernot_encrypt and vernot_check work offline and keys stay local. vernot_cloud_connect gives a link a person approves, then vernot_list_agents, vernot_held_calls, vernot_why_blocked, vernot_limits, vernot_stop_agent and vernot_lower_limit appear. Nothing goes to VERNOT Cloud before that. These tools can't start an agent again, raise a limit or approve a held call: a person does that.${CHAT_SETUP_LINE}${SITE.launch ? "" : " Not published yet."}`,
     `VERNOT Cloud, every step (sign a person up, API key, register keys, stamp, check receipts, plan changes): ${U}/llms-cloud.txt. ${AGENT_RULE}`)}
 

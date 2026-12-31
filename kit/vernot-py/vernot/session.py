@@ -152,7 +152,7 @@ class SessionStamper:
 
         def run() -> dict[str, Any]:
             try:
-                return _stamp_json(queue_stamp(self.stamper, _bytes(env), signer_public_key=self.v.identity.public_key)())
+                return _stamp_json(queue_stamp(self.stamper, _bytes(env), even_if_down=True, signer_public_key=self.v.identity.public_key)())
             except Exception as e:  # a stamp problem never stops the agent
                 return {"status": "error", "reason": str(e)}
 

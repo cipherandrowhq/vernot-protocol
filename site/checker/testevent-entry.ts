@@ -40,9 +40,11 @@ export async function practiceAgent(owner: string) {
 }
 
 /** A lasting key for a no code tool (n8n, Vapi, Zapier). The seed goes only into the file the person takes away. */
-export async function prepareToolKey(owner: string, tool: string) {
+export async function prepareToolKey(owner: string, tool: string, job = "") {
   const seed = crypto.getRandomValues(new Uint8Array(32)), id = await createIdentity({ seed });
-  const agentId = `${tool}-${id.keyId.slice(0, 6)}`;
+  // Named after its job, so mail and lists say which one it is: send-email-1f2c3d.
+  const name = job.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "") || tool;
+  const agentId = `${name}-${id.keyId.slice(0, 6)}`;
   const pop = await proveRegistration({ public_key: id.publicKey, algorithm: id.alg, agent_id: agentId, owner, secretKey: id.secretKey });
   return {
     agentId, keyId: id.keyId, seed: [...seed].map((x) => x.toString(16).padStart(2, "0")).join(""),

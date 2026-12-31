@@ -56,13 +56,13 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
   const full = readFileSync(join(DIST, "llms-full.txt"), "utf8");
   // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead.
   const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")));
-  for (const p of english) assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
+  for (const p of english) if (p !== "call-with-john.html") assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
 });
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {
   const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
-  // The receipt link page (r/) and the proof file page (report/) and the signed page check (page/) only open what someone was sent, and Louis's calendar is for people we send it to, so they are noindex and never listed.
-  const PRIVATE = /(^|\/)(r|report|page)\/index\.html$|^call-with-louis\.html$/;
+  // The receipt link page (r/) and the proof file page (report/) and the signed page check (page/) and the agreement page (job/) only open what someone was sent, and the founders' calendars are for people we send it to, so they are noindex and never listed.
+  const PRIVATE = /(^|\/)(r|report|page|job)\/index\.html$|^(call-with-(louis|john)|startup-call)\.html$/;
   for (const p of pages.filter(p => PRIVATE.test(p))) { assert.match(readFileSync(join(DIST, p), "utf8"), /<meta name="robots" content="noindex/, p); assert.ok(!sm.includes(`/${p.replace(/(index)?\.html$/, "")}</loc>`), p); }
   for (const p of pages.filter(p => !PRIVATE.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
   for (const p of pages) {

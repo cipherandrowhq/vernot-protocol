@@ -48,6 +48,7 @@ export type { OwnerCheck, OwnerDoc } from "./ownerDomain";
 export { signBatch, verifyBatchMessage, StreamSigner, StreamReceiver, streamStampWires } from "./batchStream";
 export type { BatchResult, StreamStep } from "./batchStream";
 export { Stamper, memoryStampStore, STAMP_MANY_MAX } from "./stampQueue";
+export { fileStampStore } from "./stampFiles";
 export { ephemeralStamper } from "./ephemeralStamper";
 // OpenTelemetry link (optional): trace ids in signed metadata, receipt ids on the active span.
 export { readTraceContext, traceMetadata, parseTraceparent, stampTraced, recordStampOnSpan, receiptFacts, emitApprovalHoldSpan, setOtelApi, loadOtelApi, TRACE_ID_META_KEY, SPAN_ID_META_KEY } from "./otel";
@@ -69,7 +70,7 @@ export {
 } from "./receipts/attestation";
 export { verifyCheckpoint, type Checkpoint } from "./receipts/checkpoint";
 export { verifyInclusion, verifyConsistency } from "./receipts/merkle";
-export type { StamperConfig, StamperStats, StampOutcome, StampManyOutcome, QueuedStamp, StampQueueStore } from "./stampQueue";
+export type { StamperConfig, StamperStats, ConnectionState, StampOutcome, StampManyOutcome, QueuedStamp, StampQueueStore } from "./stampQueue";
 export { SessionStamper, verifySession, sessionHead, SESSION_KEY } from "./session";
 export type { SessionProof, SessionReport, SessionMessage, SessionStamp, SessionStamperOptions, VerifySessionOptions } from "./session";
 export { kmsIdentity } from "./sdk";
@@ -110,6 +111,7 @@ export { signGrantUsage, verifyGrantUsage, reportingLedger, GRANT_USAGE_CONTEXT 
 export type { GrantUsageReport, CaveatUse } from "./grantUsage";
 export { acceptanceMessage, checkAcceptance, parseAcceptance, ACCEPT_META_KEY } from "./acceptance";
 export type { Acceptance, AcceptanceResult } from "./acceptance";
+export * from "./agreementsKit";
 export { signApproval, verifyApproval, parseApproval, approvalHash, actionTarget, noteHash, APPROVAL_CONTEXT, APPROVE_SCOPE_PREFIX } from "./approval";
 export { checkApprovalQuorum, MAX_QUORUM_RECORDS } from "./approvalQuorum";
 export type { QuorumRule, QuorumResult } from "./approvalQuorum";

@@ -293,3 +293,26 @@ describe("cloud MCP tools", () => {
     } finally { await c.close(); }
   });
 });
+
+it("an answer that is lost halfway is an error, never an empty success", async () => {
+  const half = (async () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"plans"')); }, pull(c) { c.error(new DOMException("late", "TimeoutError")); } }))) as unknown as typeof fetch;
+  await expect(cloud.prices({ fetch: half })).rejects.toThrow("late");
+  expect(await cloud.prices({ fetch: (async () => new Response("a page", { status: 502 })) as unknown as typeof fetch })).toEqual({ ok: false, status: 502, body: {} });
+});
+
+describe("a connection that goes silent", () => {
+  it("the chat tools with their own time limit open a new one for the next call", async () => {
+    await fetch("data:,x"); // Node makes its connection pool at the first call
+    const real = globalThis.fetch, seen: unknown[] = [];
+    globalThis.fetch = ((_u: string, i: RequestInit & { dispatcher?: unknown }) => {
+      seen.push(i.dispatcher);
+      return seen.length === 1 ? new Promise((_ok, no) => i.signal!.addEventListener("abort", () => no(i.signal!.reason))) : Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    try {
+      await expect(cloud.call("/v1/account/whoami", {}, cloud.within(30))).rejects.toMatchObject({ name: "TimeoutError" });
+      expect((await cloud.call("/v1/account/whoami", {}, cloud.within(1000))).ok).toBe(true);
+    } finally { globalThis.fetch = real; }
+    expect(seen[0]).toBeUndefined();
+    expect(seen[1]).toBeDefined();
+  });
+});

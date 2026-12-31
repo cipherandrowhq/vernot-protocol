@@ -649,10 +649,9 @@ class Trail:
             elif kind == "tool_result" and extra_meta.get("vernot.reported_by"):
                 self._reported.get(extra_meta.get("vernot.tool_use_id", ""), [None, None])[1] = True
             # While stopped, every call is stamped: only a receipt can say that someone pressed Start. So is one that must be sure.
-            stamp_it = self.stamper is not None and (
-                self.stamp_mode != "ends" or seq == 0 or end
-                or (kind in ("tool_call", "approval_granted") and self._stop is not None and self._stop.stopped)
-                or (kind == "tool_call" and self._must_be_sure(body["name"])) or (kind == "approval_granted" and bool(self._sure)))
+            asks = ((kind in ("tool_call", "approval_granted") and self._stop is not None and self._stop.stopped)
+                    or (kind == "tool_call" and self._must_be_sure(body["name"])) or (kind == "approval_granted" and bool(self._sure)))
+            stamp_it = self.stamper is not None and (self.stamp_mode != "ends" or seq == 0 or end or asks)
             said: Optional[str] = None
             stopped: Optional[BaseException] = None
             if self.stamper:
@@ -669,7 +668,7 @@ class Trail:
                 raise stopped
             if self.stamper and self.stamp_mode == "required":
                 try:
-                    out = self._send_stamp(env, said)()
+                    out = self._send_stamp(env, said, True)()
                 except BaseException as e:  # keep the record: the chain has moved on
                     rec["stamp"] = {"status": "error", "reason": str(e) or type(e).__name__}
                     self._write(rec)
@@ -688,7 +687,7 @@ class Trail:
                 send: Optional[Callable[[], StampOutcome]] = None
                 if stamp_it:
                     try:
-                        send = self._send_stamp(env, said)
+                        send = self._send_stamp(env, said, asks or seq == 0 or end)
                     except Exception as e:
                         send = _raises(e)
                 try:
@@ -707,11 +706,12 @@ class Trail:
                 self._write(rec)
             return rec
 
-    def _send_stamp(self, env: Any, said: Optional[str] = None) -> Callable[[], StampOutcome]:
+    def _send_stamp(self, env: Any, said: Optional[str] = None, even_if_down: bool = False) -> Callable[[], StampOutcome]:
+        """even_if_down: something waits for this stamp's answer."""
         more = {"summary": said} if said else {}
         stop = self._stop
         n, at = stop.next() if stop else 0, time.monotonic()
-        get = queue_stamp(self.stamper, from_envelope(env), signer_public_key=self.v.identity.public_key, reference=self.reference, **more)
+        get = queue_stamp(self.stamper, from_envelope(env), even_if_down=even_if_down, signer_public_key=self.v.identity.public_key, reference=self.reference, **more)
 
         def heard() -> StampOutcome:
             out = get()

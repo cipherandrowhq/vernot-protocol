@@ -63,3 +63,26 @@ describe("API key refused", () => {
     expect(await st.stats()).toEqual({ stamped: 1, dropped: 4, pending: 0 });
   });
 });
+
+describe("a page from something in between, not from VERNOT", () => {
+  const page = (status: number) => (async () => new Response("<html>Blocked</html>", { status })) as unknown as typeof fetch;
+  it.each([401, 403, 404, 407])("%i: once the service has worked the stamp is kept, and gets its receipt later", async (code) => {
+    let f: typeof fetch = (async () => Response.json({ stamped: true, receipt: { n: 1 } })) as unknown as typeof fetch;
+    const told: string[] = [], errors: string[] = [];
+    const st = new Stamper({ apiUrl: "https://api.test", apiKey: "k", fetch: ((...a: Parameters<typeof fetch>) => f(...a)) as typeof fetch, blind: false, baseDelayMs: 60_000, onKeyRefused: (r) => told.push(r), onError: (_i, r) => errors.push(r) });
+    const good = f;
+    await st.stamp(W(1));
+    f = page(code);
+    expect(await st.stamp(W(2))).toMatchObject({ status: "pending", reason: `http ${code}, not an answer from VERNOT` });
+    expect(await st.flush({ force: true })).toBe(1);
+    f = good;
+    expect(await st.flush({ force: true })).toBe(0);
+    expect(await st.stats()).toEqual({ stamped: 2, dropped: 0, pending: 0 });
+    expect([told.length, errors.length]).toEqual([1, 0]);
+    await st.close({ timeoutMs: 0 });
+  });
+  it("a wrong address, which never worked, is still said at once", async () => {
+    const st = new Stamper({ apiUrl: "https://wrong.test", apiKey: "k", fetch: page(404), blind: false });
+    expect(await st.stamp(W(1))).toMatchObject({ status: "rejected", httpStatus: 404, reason: "http 404, not an answer from VERNOT" });
+  });
+});

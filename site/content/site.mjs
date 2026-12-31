@@ -53,8 +53,13 @@ export const SITE = {
   // LeRobot, Isaac Lab, Viam, Formant and DJI adapters: page, post and integrations cards. On from vernot-evidence 0.2.0;
   // VERNOT_ROBOT_PLATFORMS=0 turns it off.
   robotPlatforms: process.env.VERNOT_ROBOT_PLATFORMS !== "0",
+  // Dropped connections (fileStampStore, onConnection, late receipts in the dashboard): page, post and FAQ answer. Off until
+  // the SDK release after 0.7.8 is on npm and PyPI.
+  droppedConnections: process.env.VERNOT_DROPPED_CONNECTIONS === "1",
   // Claude Managed Agents guide and post. Off until the package release after 0.7.8 is on npm and PyPI.
   managedAgents: process.env.VERNOT_MANAGED_AGENTS === "1",
+  // Account recovery page, post and links. On since the worker has VERNOT_RECOVERY=1 (30 Dec 2026); VERNOT_RECOVERY_PAGES=0 turns it off.
+  recovery: process.env.VERNOT_RECOVERY_PAGES !== "0",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",

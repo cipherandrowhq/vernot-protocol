@@ -38,7 +38,7 @@ ${TIERS.map(([name, stamps, who, usd]) => `<tr><td>${name}</td><td>${n(stamps)}<
 </tbody></table>
 <p>The whole grant goes onto your account at once and lasts 12 months. There is no monthly limit, and what is left after 12 months expires. We email you at 75% and 90% used, and when it is all used.</p>
 <p>Your account keeps the 10,000 free receipts a month that every account gets, and signing and checking stay free. To stamp more than that, add a card and move to pay as you go. Without a card you are never charged.</p>
-<p><b>The first 10 startups set up with a founder.</b> John Nowlan or Louis Gendron joins a call and works through your first integration with your team. It is free, and it goes to the first 10 startups we accept.</p>
+<p><b>Every startup we accept can book a welcome call.</b> Our co-founder Louis Gendron gives you a warm welcome to the program, learns what you do so he can advise you on the best ways to use VERNOT, and answers any questions you have. It is free.</p>
 
 <h2>How we pick a tier</h2>
 <p>Your stage and the money you have raised each point at a tier, and the higher one wins. A team of 16 or more moves up one. That is a starting point: a person reads every application and can adjust it.</p>

@@ -34,9 +34,22 @@ const BUNDLES = [
   ...(existsSync(join(HERE, "pack-entry.ts")) ? [["pack-entry.ts", "proof-package.js", "VernotPack", "VERNOT Cloud proof package builder"]] : []),
   // The readable report, the page and its worker in one file: VERNOT Cloud.
   ...(existsSync(join(HERE, "report-entry.ts")) ? [["report-entry.ts", "report.js", "VernotReport", "VERNOT Cloud readable report"]] : []),
+  // One job between two companies, for /job/ and the dashboard: VERNOT Cloud.
+  ...(existsSync(join(HERE, "job-entry.ts")) ? [["job-entry.ts", "job.js", "VernotJob", "VERNOT Cloud job page"]] : []),
+  // Answering an agreement with no account, and sending one from the dashboard: VERNOT Cloud.
+  ...(existsSync(join(HERE, "agree-entry.ts")) ? [["agree-entry.ts", "agree.js", "VernotAgree", "VERNOT Cloud agreements"]] : []),
   // Opens a page signed with the Chrome extension: the page is VERNOT Cloud, the code that checks is the extension's.
   ...(existsSync(join(HERE, "page-entry.ts")) ? [["page-entry.ts", "page-copy.js", "VernotPage", "VERNOT signed page check"]] : []),
 ];
+// Agreements builds its step list when it loads, so a page that never uses it would carry it too, unannounced.
+const unusedOut = {
+  name: "leave-out-unused-agreements",
+  setup: (b) => b.onResolve({ filter: /\/(job|agreement)\w*$/ }, async (a) => {
+    if (a.pluginData === "seen") return;
+    const r = await b.resolve(a.path, { importer: a.importer, resolveDir: a.resolveDir, kind: a.kind, pluginData: "seen" });
+    return r.errors.length || !resolve(r.path).startsWith(join(SRC, "vernot")) ? r : { ...r, sideEffects: false };
+  }),
+};
 const tmp = CHECK ? mkdtempSync(join(tmpdir(), "vernot-checker-")) : null;
 let stale = 0;
 for (const [entry, file, globalName, what] of BUNDLES) {
@@ -48,6 +61,7 @@ for (const [entry, file, globalName, what] of BUNDLES) {
     alias: { vernot: join(SRC, "vernot"), "@vernotprotocol/sdk": join(SRC, "vernot/index.ts") },
     nodePaths: [join(SRC, "../node_modules")],
     outfile: OUT,
+    plugins: /^(job|agree)-/.test(entry) ? [] : [unusedOut],
     banner: { js: `/* ${what}. Built from the VERNOT library at ${rev}. Verifies in the browser; messages are not uploaded. */` },
     logLevel: CHECK ? "warning" : "info",
   });

@@ -4,6 +4,7 @@ import { SAY_BTN, SITE, OPEN_AS } from "./site.mjs";
 // `home: true` shows the question on Home too; `pricing: true` on Pricing. The FAQPage
 // schema is emitted on faq.html only. `group` sorts the FAQ page.
 import { hideFaq } from "../lib/scoring.mjs";
+import { AGREEMENTS_FAQ } from "./agreements.mjs";
 export const FAQ = hideFaq([
   { group: "Basics", id: "what-is-vernot", home: true, q: "What is VERNOT?",
     a: `<p>VERNOT (Verified Notation) is an open protocol for quantum safe messaging between AI agents. Agents sign each message with ML-DSA (NIST FIPS 204), and anyone with the public key can check which agent key signed it and that nothing changed.</p>` },
@@ -11,6 +12,7 @@ export const FAQ = hideFaq([
     a: `<p>VERNOT is the free, open protocol: agents sign and check messages on your own machines, with no account. VERNOT Cloud, by Cipher &amp; Row, adds control and outside proof: limits, approvals and a kill switch in your own gateway, plus a record of when it first saw each message, kept for 7 years. See <a href="/blog/vernot-vs-vernot-cloud.html">VERNOT vs VERNOT Cloud</a>.</p>` },
   { group: "Basics", id: "delegation", q: "Can an AI agent act for a person or another company, with proof of who allowed it?",
     a: `<p>Yes. A person or service signs a delegation grant to the agent's key, with limits such as a maximum amount, the recipients it may send to and an end time. The agent can hand on narrower grants, up to 8 links. The chain travels inside each signed message, so a receiver at another company checks it offline before acting, with no shared login. You can revoke one grant without revoking a key, limit a grant to one use or a spending budget, and have the receiver sign what it accepted. See <a href="/delegation.html">Delegation</a>.</p>` },
+  ...AGREEMENTS_FAQ,
   { group: "Basics", id: "how-to-say-vernot", q: "How do you say VERNOT?",
     a: `<p>Say it ver·NOH. The T is silent. ${SAY_BTN}</p>` },
   { group: "Basics", id: "available-now", home: true, q: "Is VERNOT available now?",
@@ -84,7 +86,7 @@ export const FAQ = hideFaq([
   { group: "How it works", id: "large-messages", q: "Is ML-DSA slow for large messages?",
     a: `<p>Somewhat, so VERNOT has an optional pre-hash mode: SHA-256 first, then HashML-DSA-44, which signed and verified 20 to 35% faster at 60 KB and up in our benchmark. Each key must opt in.</p>` },
   { group: "How it works", id: "cloud-outage", q: "What happens to my agents if VERNOT Cloud is down?",
-    a: `<p>Signing and verifying never call VERNOT Cloud, so they keep working. Only stamps wait. In the default <code>best_effort</code> mode messages go out at once and their receipts arrive late: the Python <code>Stamper</code> with <code>JsonFileStampStore</code>, and the gateway with a receipt directory, keep failed stamps on disk and retry them with backoff until they are stamped or refused. In <code>required</code> mode a message waits for its receipt, so an outage stops it; use it only where an unstamped message must never leave. During an outage the stamp endpoint answers 503 with a <code>Retry-After</code> header.</p>` },
+    a: `<p>Signing and verifying never call VERNOT Cloud, so they keep working. Only stamps wait. In the default <code>best_effort</code> mode messages go out at once and their receipts arrive late: the Python <code>Stamper</code> with <code>JsonFileStampStore</code>, and the gateway with a receipt directory, keep failed stamps on disk and retry them with backoff until they are stamped or refused.${SITE.droppedConnections ? ` In TypeScript, <code>fileStampStore</code> does the same. See <a href="/dropped-connections.html">dropped connections</a>.` : ""} In <code>required</code> mode a message waits for its receipt, so an outage stops it; use it only where an unstamped message must never leave. During an outage the stamp endpoint answers 503 with a <code>Retry-After</code> header.</p>` },
 
   { group: "Pricing", id: "cost", home: true, pricing: true, q: "How much does VERNOT cost?",
     a: `<p>The protocol is free, and so are signing and verifying. Optional hosted receipts (a stamp, the registry and the receipt log) are free up to 10,000 a month, then $1 per 1,000, $0.50 per 1,000 above 1 million, $0.20 above 10 million, $0.10 above 50 million, and $0.05 above 100 million.</p>` },

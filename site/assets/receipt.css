@@ -57,6 +57,7 @@ body:is(.rc-on,:has(.rl)) :is(.site-head .search-btn,.site-head .menu-btn,.site-
 @media (max-width:560px){
 .rc-top{grid-template-columns:36px minmax(0,1fr);gap:12px;padding-block:22px}.rc-seal{width:36px;height:36px}.rc-seal svg{width:21px;height:21px}.rc-seal .vr-i{width:28px;height:28px}
 .rc-top h2{padding-top:3px}
+.rc-top p strong{font-size:15px;letter-spacing:-.01em}
 .rc-facts>div{grid-template-columns:84px minmax(0,1fr);gap:4px 14px}.rc-tech>div{grid-template-columns:minmax(0,1fr)}
 .rc-acts{flex-direction:column;align-items:stretch;text-align:center;gap:6px}.rc-acts .btn{justify-content:center}
 }
