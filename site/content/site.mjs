@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { address } from "../i18n/hosts.mjs";
 // Site-wide settings. Contact is sales@cipherandrow.com; users with problems write to support@vernot.dev.
 // VERNOT Cloud access terms (stage, free plan, sandbox, key lifetimes): one file shared with the worker,
 // src/vernot/portal/cloud-terms.json. Pages read the numbers from here; never type them into copy.
@@ -15,9 +16,9 @@ export const SITE = {
   // The open repo. Linked only in the launch build: it stays private until launch.
   repo: process.env.LAUNCH === "1" ? (process.env.REPO_URL || "https://github.com/cipherandrowhq/vernot-protocol").replace(/\/$/, "") : "",
   // The VERNOT Cloud dashboard: sign in and sign up (email link or Google). Linked from the header.
-  portal: (process.env.PORTAL_URL || "https://dash.vernot.dev/account").replace(/\/$/, ""),
+  portal: address("PORTAL_URL"),
   // VERNOT Cloud, the paid service, lives on the Cipher & Row site (site/cipherandrow).
-  cloud: (process.env.CLOUD_URL || "https://cipherandrow.com").replace(/\/$/, ""),
+  cloud: address("CLOUD_URL"),
   // Press goes to the sales inbox.
   press: process.env.PRESS_EMAIL || "sales@cipherandrow.com",
   launch: process.env.LAUNCH === "1",
@@ -52,6 +53,8 @@ export const SITE = {
   // LeRobot, Isaac Lab, Viam, Formant and DJI adapters: page, post and integrations cards. On from vernot-evidence 0.2.0;
   // VERNOT_ROBOT_PLATFORMS=0 turns it off.
   robotPlatforms: process.env.VERNOT_ROBOT_PLATFORMS !== "0",
+  // Claude Managed Agents guide and post. Off until the package release after 0.7.8 is on npm and PyPI.
+  managedAgents: process.env.VERNOT_MANAGED_AGENTS === "1",
   // VERNOT Cloud API (api.vernot.dev) answering. Off = llms.txt, openapi.json and the api-catalog say it opens
   // with VERNOT Cloud and list no endpoints for agents to call (Jack, 8 Dec 2026). Set CLOUD_API_LIVE=1 when it is up.
   apiLive: process.env.CLOUD_API_LIVE === "1",
@@ -71,7 +74,7 @@ export const SITE = {
   // The launch build must name its day: a guessed default dated every post a week ahead.
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.7" : "0.6.1",
+  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.8" : "0.6.1",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },

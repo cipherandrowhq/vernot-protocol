@@ -3,6 +3,72 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.9
+
+### Added
+
+- **A receipt from the chat** (`@vernotprotocol/mcp`). `vernot_receipt_create` signs a message, or takes one `vernot_sign` made,
+  and gets one receipt for it. Only a fingerprint and the signature are sent. `vernot_sign` still makes no receipt.
+- Answers about your account name it and say Live or Test (`on_account`).
+- **Stamp a file from the chat.** Say "stamp this file": `vernot_receipt_create` takes `files`, signs their names and fingerprints, and
+  saves the record beside the first one, in the format `vernot stamp` makes and
+  `vernot verify record` checks. The files stay on the computer.
+- **Live or Test when you connect.** The approval page lets you pick. Links to test receipts open the Test side.
+- `create-vernot-app --no-sign-in` skips the browser sign in and still uses a key you already have. This is what `--offline`
+  did before.
+- `npx @vernotprotocol/mcp test --agent <name>` moves an agent from Live to Test, as `live` does the other way.
+- Setting up a gateway ends by saying that it only watches, and offers to turn protection on. It also says that receipts for
+  gateway calls are off and what they use. Nothing is turned on without a yes. The gateway program has `rules --on` and
+  `receipts on|off` for the same.
+- Setting up a gateway suggests being asked only before payments over 500 dollars, as a command to copy or a question after your
+  yes. The gateway program has `rules --on --ask-over 500` for it.
+- Setup from a command says what receipts use, whether they are on or off.
+- `vernot stamp` prints the receipt number and a link to it in the dashboard, in TypeScript and Python.
+- `vernot verify record --get-signer`, in TypeScript and Python, reads the signer's key record from VERNOT Cloud when the trust
+  file does not name that key, and checks it against the registry key there. Without it the check stays offline, and a missing
+  signer now says what to do.
+- `claudeSessionRecorder` (TypeScript) and `claude_session_recorder` (Python): for Claude Managed Agents, signs what a
+  session reports about the tools Anthropic runs, marked `vernot.reported_by`. VERNOT can't hold those calls back.
+
+### Changed
+
+- **An agent on both Live and Test is never guessed.** `receipt --agent <name>` uses the side this folder's project signs as.
+  When it signs as neither, nothing is sent and it asks for `live/<name>` or `test/<name>`. Before, it used Test.
+- Setup says "Receipt 12 from <name> is in the dashboard, on Live" or "on Test", and the terminal says test where it said sandbox.
+- **An agent hears when a person refuses its call.** The same call sent again got a new question before. Now it gets
+  `approval_denied` and a text that says to stop, for 10 minutes after the no. Then it may ask again.
+- A change of rules that waits for a yes shows the lines that stop and start in plain words, and the command says how long the
+  yes can still be given.
+- `receipts on` and gateway setup say that reading the tool list uses 2 receipts too.
+- **Connecting VERNOT Cloud from a chat leaves you with an agent and a receipt.** Approving `vernot_cloud_connect` now also adds
+  the chat as an agent and makes its first receipt, which counts as 1 in your plan. The approval page says so first, and
+  `add_agent: false` leaves both out.
+- After connecting, the chat says that the agent is not protected yet and offers to set up a gateway.
+- After connecting, the chat says what to try next: stamp a file, or `npx create-vernot-app my-agent --cloud`.
+- `create-vernot-app --offline` now sends nothing to VERNOT Cloud, on the first run and on every later one, even with a saved
+  or set API key. Delete `.vernot/offline` in the folder to change that. Projects made earlier keep working as they did.
+- A gateway asks a person before a change to its rules that lets agents do more, such as a higher limit or turning protection
+  off. Stricter rules work as before. The person says yes with a passkey in the dashboard or with the approver key.
+- `connect()`, in TypeScript and Python, says whether your code marks a tool as a read, so VERNOT Cloud can tell a tool
+  you have already listed from a new one.
+- An outside witness that answers with a rate limit is not asked again for the same checkpoint. `cosign()` can start from
+  the size the witness last signed, which saves a request, and `lastSignedSizes()` finds it.
+- Signing is faster in the npm packages: about 0.5 ms for an ML-DSA-44 signature in Node.js, instead of about 4 ms. They
+  now use `@noble/post-quantum` 0.8.1, `@noble/curves` 2.5.2 and `@noble/hashes` 2.5.1. Keys, signatures and formats stay
+  the same, and records made before still check.
+
+### Fixed
+
+- `vernot stamp` and `vernot snapshot pull`, in TypeScript and Python, use the API key a browser sign in saved, as
+  `vernot link` already did. `VERNOT_API_KEY` still comes first. `vernot stamp` says which file the key came from and whether
+  it is a Test or a Live key.
+- A gateway shows one name everywhere: in the terminal, the chat and the dashboard.
+- Answering a held call in the terminal: the question names the call and the amount, and only the whole word `approve` approves it.
+  `y` no longer does.
+- `runClaudeToolUse` and `run_claude_tool_use` no longer run a call that Claude's permission policy denied, or that still
+  waits for a person.
+- `connect()` with the Anthropic SDK: a person's yes now counts when Claude asks for the same call again.
+
 ## 0.7.8
 
 ### Added

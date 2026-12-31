@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT kini terbuka: buktikan apa yang dikatakan dan dilakukan agen AI Anda",
   "seoTitle": "Peluncuran VERNOT: protokol terbuka untuk membuktikan apa yang dikatakan dan dilakukan agen AI",
   "description": "VERNOT, protokol terbuka, menandatangani setiap pesan agen AI dengan ML-DSA pasca-kuantum (NIST, 2024). Apa yang terbuka, biaya, batasan, dan cara mulai.",
@@ -13,7 +13,7 @@
     ],
     [
       "Apakah VERNOT gratis?",
-      "Ya. Spesifikasi, SDK, test kit, dan checker gratis, dan penandatanganan serta verifikasi gratis tanpa batas. VERNOT Cloud gratis hingga 10,000 tanda terima dan 3 agen terlindungi per bulan; di atas itu Anda membayar."
+      "Ya. Spesifikasi, SDK, test kit, dan checker gratis, dan penandatanganan serta verifikasi gratis tanpa batas. VERNOT Cloud gratis hingga 10,000 tanda terima per bulan, dengan agen terlindungi tanpa batas; di atas itu Anda membayar."
     ],
     [
       "Bagaimana cara mulai memakai VERNOT?",

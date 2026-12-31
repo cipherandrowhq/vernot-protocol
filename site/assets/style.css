@@ -1176,3 +1176,17 @@ article.post .scroll{background:linear-gradient(to right,var(--bg) 30%,transpare
 
 /* The language links under a post are easy to tap on a phone. */
 @media (max-width:640px){article .read-in:not(.lang-pick *) a{display:inline-block;padding-block:5px}}
+
+/* A receipt link (/r/ and /report/): one loading line in the same place on both pages, until the receipt is there. */
+.when-linked{display:none}
+html.opening .when-linked{display:inline}
+html.opening .when-plain{display:none}
+html.linked .site-head :is(.search-btn,.menu-btn,.nav){display:none}
+html.opening main .wrap:has(>:is(#rl-status,#rp)){display:grid;place-content:center;justify-items:center;gap:16px;min-height:calc(100svh - 64px);text-align:center;font-size:16px;line-height:1.5;color:var(--soft);text-wrap:balance}
+html.opening main~footer{visibility:hidden}
+html.opening main .wrap:has(>:is(#rl-status,#rp))>:not(#rl-status,#rp){display:none}
+html.opening :is(#rl-status,#rp,#rp .vr){display:contents!important}
+html.opening #rp :is(p,.vr-start){margin:0;padding:0;border:0;background:none;font-size:inherit;line-height:inherit;color:inherit}
+html.opening main .wrap:has(>:is(#rl-status,#rp))::after{content:"";width:160px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent) 0 0/50% 100% no-repeat var(--rule);animation:opening 1.4s ease-in-out infinite alternate}
+@keyframes opening{to{background-position:100% 0}}
+@media (prefers-reduced-motion:reduce){html.opening main .wrap::after{animation:none!important;background:var(--rule)!important}}

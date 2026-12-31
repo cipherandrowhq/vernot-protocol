@@ -72,7 +72,7 @@ ${C("46-49")}
 <h2>How do keys rotate?</h2>
 <p>Each key in the key set has a start date, an end date and a status: active, retiring or revoked. To rotate, publish the new key, sign with both for up to 7 days, then retire the old one. A revoked key stops at once. Key ids are the SHA-256 of the public key, and receivers check that each id matches its key.</p>
 
-<h2>Who signs webhooks how today?</h2>
+<h2>How do others sign webhooks today?</h2>
 <div class="scroll"><table>
 <thead><tr><th>Who</th><th>Signing</th><th>Third party can verify</th><th>Quantum safe</th><th>Receipts</th></tr></thead>
 <tbody>

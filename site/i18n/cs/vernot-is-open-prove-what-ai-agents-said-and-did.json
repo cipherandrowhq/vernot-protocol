@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT je otevřený: prokažte, co vaši AI agenti řekli a udělali",
   "seoTitle": "Spuštění VERNOT: otevřený protokol, který prokáže, co AI agenti řekli a udělali",
   "description": "VERNOT je otevřený protokol, který podepisuje každou zprávu AI agenta pomocí ML-DSA, postkvantového podpisu standardizovaného NIST v roce 2024. Co je otevřené, kolik to stojí, co zatím neumí a jak začít.",
@@ -13,7 +13,7 @@
     ],
     [
       "Je VERNOT zdarma?",
-      "Ano. Specifikace, SDK, testovací sada a ověřovač jsou zdarma a podepisování i ověřování je zdarma bez omezení. VERNOT Cloud je zdarma do 10,000 dokladů a 3 chráněných agentů měsíčně; nad to se platí."
+      "Ano. Specifikace, SDK, testovací sada a ověřovač jsou zdarma a podepisování i ověřování je zdarma bez omezení. VERNOT Cloud je zdarma do 10,000 dokladů měsíčně, s neomezeným počtem chráněných agentů; nad to se platí."
     ],
     [
       "Jak s VERNOT začít?",

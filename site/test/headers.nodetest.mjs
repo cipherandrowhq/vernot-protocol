@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,6 +65,24 @@ test("Paddle checkout origins are allowed on /account/ only, and the strict CSP 
   assert.deepEqual(adir("frame-ancestors"), ["'none'"]);
   // the global CSP never mentions Paddle
   assert.ok(!/paddle/i.test(csp), "global CSP must not allow Paddle");
+});
+
+// The open repo has no calendar page.
+const CALL = existsSync(new URL("../content/call.mjs", import.meta.url));
+test("the booking calendar may be framed on /call-with-louis only", { skip: !CALL }, () => {
+  const blocks = headers.split(/\n(?=\S)/).filter(b => /leadconnectorhq/.test(b));
+  assert.deepEqual(blocks.map(b => b.split("\n")[0]), ["/call-with-louis", "/call-with-louis.html"]);
+  for (const b of blocks) {
+    assert.match(b, /^\s*! Content-Security-Policy$/m, "must detach the inherited CSP");
+    assert.match(b, /frame-src https:\/\/api\.leadconnectorhq\.com;/);
+    assert.doesNotMatch(b.match(/script-src[^;]*/)[0], /https:/, "no script from another site");
+  }
+  const page = html.find(([f]) => f === "call-with-louis.html")[1];
+  assert.match(page, /<iframe[^>]* src="https:\/\/api\.leadconnectorhq\.com\/widget\/bookings\/vernot-call"/);
+  assert.match(page, /<header class="bare-head">/);
+  assert.match(page, /id="call-done" hidden>/, "the confirmation waits for the calendar's booked message");
+  assert.match(page, /id="call-next" hidden>/);
+  assert.doesNotMatch(page, /class="(site-head|foot foot-a)"/, "one job: no menu, search or link columns");
 });
 
 // Cloudflare drops a _headers line over 2,000 characters, and refuses the deploy on a Worker.

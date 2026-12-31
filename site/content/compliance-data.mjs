@@ -34,7 +34,7 @@ export const CLOUD = {
   anchoring: { name: "Hourly anchoring", what: "Log checkpoints are anchored every hour to DigiCert and FreeTSA (RFC 3161), OpenTimestamps and Sigstore Rekor, so our own log can be checked against outside services.", gate: "anchoring" },
   registry: { name: "Key registry and revocation", what: "Agent keys are registered and revoked in one place, signed by a key held in AWS KMS. A revoked key stops verifying from the time of revocation, and earlier stamped records still check.", href: "/control-map.html" },
   pack: { name: "Audit pack", what: "Owners and admins download a date range of receipts as one zip: a summary PDF, the signed bundle and a control map, ready to hand to an auditor. On Enterprise." },
-  controls: { name: "Agent controls", what: "Approvals before risky tools run, budgets, a kill switch and soft undo, enforced beside your agent and recorded as signed records. On every plan; Free covers 3 agents.", href: "/agent-controls/index.html", gate: "agentControls" },
+  controls: { name: "Agent controls", what: "Approvals before risky tools run, budgets, a kill switch and soft undo, enforced beside your agent and recorded as signed records. On every plan.", href: "/agent-controls/index.html", gate: "agentControls" },
   access: { name: "Roles and two factor sign in", what: "Owner, admin, billing and viewer roles, authenticator codes, and a fresh code for destructive steps." },
 };
 
@@ -446,7 +446,7 @@ export const FRAMEWORKS = [
 },
 // ---------------- Legal ----------------
 {
-  slug: "legal-ediscovery", group: "Legal", name: "Legal: evidence and e-discovery", full: "Agents in legal work: Federal Rules of Evidence 901 and 902, FRCP 37(e), and ABA Model Rules", region: "United States",
+  slug: "legal-ediscovery", group: "Legal", name: "Legal evidence and e-discovery", full: "Agents in legal work: Federal Rules of Evidence 901 and 902, FRCP 37(e), and ABA Model Rules", region: "United States",
   who: "Law firms, legal departments and legal tech companies whose agents review documents, draft, redline or handle matter records.",
   lede: "Legal agents need three things: records that authenticate in court, confidentiality that keeps privilege intact, and a trail showing a lawyer supervised the work.",
   rows: [

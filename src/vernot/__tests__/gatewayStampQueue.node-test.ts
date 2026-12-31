@@ -1,3 +1,4 @@
+// @reads none (only files it makes itself)
 // Gateway stamping during an outage (handoff 2, section B): best-effort stamps that fail after
 // their inline retries are queued and retried later with backoff, also after a restart with the
 // file queue; refusals are never retried; required mode queues nothing.

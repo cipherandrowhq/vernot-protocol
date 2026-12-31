@@ -66,7 +66,7 @@ These are limits of the design, not bugs. They are the same list as in [SECURITY
 
 ## Trust boundaries and dependencies
 
-- Crypto libraries: `@noble/post-quantum` 0.7.1, `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0, pinned to
+- Crypto libraries: `@noble/post-quantum` 0.8.1, `@noble/curves` 2.5.2, `@noble/hashes` 2.5.1, pinned to
   exact versions and moved by hand with the vectors rerun. Their maintainer lists independent audits for
   `curves` and `hashes`, and none yet for `post-quantum`. Web Crypto supplies SHA-256 and AES-GCM.
 - Python: a second implementation in `kit/vernot-py/` over

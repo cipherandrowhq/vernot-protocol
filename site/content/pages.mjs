@@ -26,6 +26,7 @@ import { grokPage } from "./grok.mjs";
 import { quickstartsHub, quickstartMcp, quickstartVoice, quickstartDrone } from "./quickstarts.mjs";
 import { fieldSystems } from "./field-systems.mjs";
 import { robotPlatforms } from "./robot-platforms.mjs";
+import { managedAgents } from "./managed-agents.mjs";
 import { explorer } from "./explorer.mjs";
 import { readMore } from "./fold.mjs";
 import { levels, HV } from "./levels.mjs";
@@ -45,6 +46,7 @@ import { twilioGuide } from "./twilio.mjs";
 import { recordsGuide, RECORDS_ON } from "./records.mjs";
 import { emailGuide, EMAIL_ON } from "./email.mjs";
 import { pipecatPage, PIPECAT_ON } from "./pipecat.mjs";
+import { chatSetupPage, CHAT_SETUP_ON } from "./chat-setup.mjs";
 import { codingToolsPage, CODING_TOOLS_ON } from "./coding-tools.mjs";
 import { realtimePage, REALTIME_ON } from "./openai-realtime.mjs";
 import { livekitPage } from "./livekit.mjs";
@@ -58,6 +60,8 @@ const receiptLinkPage = existsSync(new URL("./receipt-link.mjs", import.meta.url
 const reportPage = existsSync(new URL("./report.mjs", import.meta.url)) ? (await import("./report.mjs")).reportPage : null;
 // Where a page signed with the Chrome extension opens (/page/). Off until PAGE_COPY=1; the open repo has no page-copy.mjs.
 const pageCopyPage = existsSync(new URL("./page-copy.mjs", import.meta.url)) ? (await import("./page-copy.mjs")).pageCopyPage : null;
+// Louis's booking calendar (/call-with-louis). Ours only: the open repo has no call.mjs.
+const callPage = existsSync(new URL("./call.mjs", import.meta.url)) ? (await import("./call.mjs")).callPage : null;
 import { byos } from "./byos.mjs";
 import { help } from "./help.mjs";
 import { integrations } from "./integrations.mjs";
@@ -123,7 +127,7 @@ const TABS = [
 
 // Home: one idea a section, and the detail behind "Read more" (closed in the HTML, so it is still there for
 // crawlers and find in page). Longer explanations belong on their own pages. Full width, no docs menu.
-const CLOUD_PRICE = "3 agents free, 25 on pay as you go"; // keep in step with PRICE.freeAgents and PRICE.paygAgents in site/cipherandrow
+const CLOUD_PRICE = "Unlimited agents on every plan";
 export const home = {
   path: "index.html",
   title: "VERNOT: signed proof of what AI agents say, and who let them",
@@ -787,7 +791,7 @@ limit = SpendLimit(name="refund-agent", tools={"refund_order": "amount"},
 def refund_order(order_id: str, amount: float) -&gt; str:
     ...  # your code</code></pre>
 <p>Give the limit to a <code>Trail</code> and each refusal is signed into its record. Node and Python agents on one machine that use the same name share one total. Days and months are UTC.</p>
-<p>This limit runs on one machine, inside the agent's own process, so an agent that can edit its own code or files can get around it. The <a href="/gateway.html">VERNOT Cloud gateway</a> enforces limits the agent cannot reach, shared across machines, with approvals, a stop button and undo, and proof of every decision.</p>
+<p>This limit runs on one machine, inside the agent's own process, so an agent that can edit its own code or files can get around it. The <a href="/gateway.html">VERNOT Cloud gateway</a> enforces limits outside the agent's process, shared across machines, with approvals, a stop button and undo, and proof of every decision.</p>
 ` : ""}<h2 id="mcp">MCP server ${soon}</h2>
 <pre><code>claude mcp add --scope user vernot -- npx -y @vernotprotocol/mcp</code></pre>
 <div class="scroll"><table>
@@ -811,7 +815,7 @@ def refund_order(order_id: str, amount: float) -&gt; str:
 <tr><td>Stop the refund agent</td><td><code>vernot_stop_agent</code></td></tr>
 <tr><td>Lower my monthly limit</td><td><code>vernot_lower_limit</code></td></tr>
 </tbody></table></div>
-<p>Only a person can start an agent again, raise a limit or approve a held call. Held and blocked calls come from the <a href="/gateway.html">VERNOT Cloud gateway</a>.</p>
+<p>These tools can't start an agent again, raise a limit or approve a held call: a person does that. Held and blocked calls come from the <a href="/gateway.html">VERNOT Cloud gateway</a>.</p>
 <p>The other Cloud tools register and check a signing key, make and check <a href="/proof-package.html">proof packages</a>, <a href="/file-timestamps.html">time stamp a file</a>, send <a href="/records.html">receipt links</a> and <a href="/audit-exports.html">audit exports</a>, and prepare a sign up or a plan for a person to confirm. Nothing is sent to VERNOT Cloud until one of its tools is used. <code>VERNOT_CLOUD=0</code> hides them all.</p>
 <p class="small">To sign every call to an MCP server you already use, put <code>npx -y @vernotprotocol/mcp run --</code> in front of its command. Between your own client and server, use <code>withVernot</code> from an SDK.</p>
 <h2 id="features">What each includes</h2>
@@ -921,14 +925,14 @@ import { kitsPage } from "./kits.mjs";
 import { PAGES_070 } from "./sdk-070.mjs";
 import { CHECK_KIT_PAGES } from "./check-kit.mjs";
 export const SIDE = [
-  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/capabilities.html", "Everything VERNOT does"], ["/handoff-chains.html", "Signed handoff chains"], ["/delegation.html", "Delegation"]]],
+  ["Get started", [["/index.html", "Overview"], ...(SITE.v020 ? [["/whats-new.html", "What's new"]] : []), ["/quickstart.html", "Quickstart"], ["/agent-setup.html", "Set up with your agent"], ...(CHAT_SETUP_ON ? [["/connect-from-a-chat.html", "Connect from a chat"]] : []), ["/bring-your-own-stack.html", "Bring your own stack"], ["/how-to-use.html", "How to use"], ["/how-it-works.html", "How it works"], ["/capabilities.html", "Everything VERNOT does"], ["/handoff-chains.html", "Signed handoff chains"], ["/delegation.html", "Delegation"]]],
   ["Protocol", [["/spec.html", "Specification"], ["/keys.html", "How keys are found"], ...(SITE.v070 ? [["/key-custody.html", "Key custody"], ["/cnsa-2-0.html", "CNSA 2.0"]] : []), ["/test-vectors.html", "Test vectors"], ["/format-comparison.html", "Format comparison"], ["/standards.html", "Built on standards"], ["/security.html", "Security"]]],
   ["Tools", [["/playground.html", "Playground"], ["/verify.html", "Verify"], ["/receipts.html", "Receipt viewer"], ["/sdks.html", "SDKs and MCP"], ...(SITE.v060 ? [["/kits.html", "Signing kits"]] : []), ...(RECORDS_ON ? [["/records.html", "Stamp any record"]] : []), ...(SITE.v070 ? [["/proof-package.html", "Proof packages"], ["/audit-exports.html", "Audit exports"], ...(SITE.checkKit ? [["/check-without-vernot.html", "Check without VERNOT"]] : []), ["/file-timestamps.html", "File timestamps"], ["/several-approvers.html", "Several approvers"]] : []), ...(EMAIL_ON ? [["/email.html", "Email agents"]] : []), ["/high-volume.html", "High volume"], ["/benchmarks.html", "Benchmarks"], ["/signed-webhooks.html", "Signed webhooks"], ["/errors.html", "Error codes"], ["/partner.html", "A partner asked you to sign"], ...(SITE.features ? [["/gateway.html", "Self-hosted gateway"]] : [])]],
   // One page per tool VERNOT works with: agent frameworks and models, then voice.
-  ["Integrations", [["/integrations.html", "All integrations"], ["/openai-agents.html", "OpenAI Agents SDK"], ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/langchain.html", "LangChain and LangGraph"], ["/crewai.html", "CrewAI"], ["/llamaindex.html", "LlamaIndex"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/gemini.html", "Gemini API"], ["/google-adk.html", "Google ADK"], ["/pydantic-ai.html", "Pydantic AI"], ["/mastra.html", "Mastra"], ["/microsoft-agent-framework.html", "Microsoft Agent Framework"], ["/bedrock-agentcore.html", "Bedrock AgentCore and Strands"], ["/autogen.html", "AutoGen"], ["/litellm.html", "LiteLLM"], ["/lovable.html", "Lovable"], ...(SITE.v070Grok ? [["/grok.html", "Grok (xAI API)"]] : []),
+  ["Integrations", [["/integrations.html", "All integrations"], ["/openai-agents.html", "OpenAI Agents SDK"], ...(SITE.managedAgents ? [["/managed-agents.html", "Claude Managed Agents"]] : []), ["/claude-opentelemetry.html", "Claude and OpenTelemetry"], ["/langchain.html", "LangChain and LangGraph"], ["/crewai.html", "CrewAI"], ["/llamaindex.html", "LlamaIndex"], ["/vercel-ai-sdk.html", "Vercel AI SDK"], ["/gemini.html", "Gemini API"], ["/google-adk.html", "Google ADK"], ["/pydantic-ai.html", "Pydantic AI"], ["/mastra.html", "Mastra"], ["/microsoft-agent-framework.html", "Microsoft Agent Framework"], ["/bedrock-agentcore.html", "Bedrock AgentCore and Strands"], ["/autogen.html", "AutoGen"], ["/litellm.html", "LiteLLM"], ["/lovable.html", "Lovable"], ...(SITE.v070Grok ? [["/grok.html", "Grok (xAI API)"]] : []),
     ...(process.env.TWILIO_PAGE !== "0" ? [["/twilio.html", "Twilio voice agents"]] : []), ["/livekit.html", "LiveKit voice agents"], ["/vapi.html", "Vapi"], ["/retell.html", "Retell AI"], ["/elevenlabs.html", "ElevenLabs Agents"], ["/deepgram.html", "Deepgram Voice Agent"], ...(CODING_TOOLS_ON ? [["/coding-agent-trails.html", "Coding agent trails"]] : []), ...(PIPECAT_ON ? [["/pipecat.html", "Pipecat voice agents"]] : []), ...(REALTIME_ON ? [["/openai-realtime.html", "OpenAI Realtime voice agents"]] : [])]],
   ["Learn", [["/compliance/index.html", "Compliance guides"], ["/choose-your-settings.html", "Choose your settings"], ["/quickstarts.html", "60-second quickstarts"], ["/industries.html", "Examples by industry"], ["/robots.html", "Robots"], ...(SITE.v060 ? [["/field-systems.html", "Robots, drones and field systems"]] : []), ...(SITE.v060 ? [["/drone-flight-log.html", "Signed drone flight log"]] : []), ...(SITE.robotPlatforms ? [["/robot-platforms.html", "Robot platforms"]] : []), [`${SITE.cloud}/how-vernot-compares.html`, "How VERNOT compares"], ["/help.html", "Help center"], ["/faq.html", "FAQ"], ["/blog/index.html", "Blog"]]],
   ["Ecosystem", [["/extensions.html", "Extensions"], ["/ucp/commerce-evidence.html", "UCP evidence"], ["/acp/commerce-evidence.html", "ACP evidence"], ["/community.html", "Community"], ["/press.html", "Press"], ...(SITE.repo ? [[SITE.repo, "Source on GitHub"]] : []), [SITE.cloud + "/", "VERNOT Cloud (hosted)"], ...(SITE.status ? [[SITE.status + "/", "System status"]] : [])]],
 ];
 
-export const PAGES = [home, quickstart, quickstartsHub, quickstartMcp, ...(SITE.v060 ? [quickstartVoice, quickstartDrone] : []), agentSetup, byos, howToUse, how, capabilities, delegationGuide, spec, vectors, keysPage, compare, standards, sdks, ...[vercelAiSdk, langchainPage, crewaiPage, llamaindexPage].map(withPartner), claudePage, claudeOtel, integrations, ...(SITE.v060 ? [kitsPage] : []), ...(process.env.TWILIO_PAGE !== "0" ? [withPartner(twilioGuide)] : []), livekitPage, ...(RECORDS_ON ? [recordsGuide] : []), ...(EMAIL_ON ? [emailGuide] : []), ...(CODING_TOOLS_ON ? [codingToolsPage] : []), ...(PIPECAT_ON ? [withPartner(pipecatPage)] : []), ...(REALTIME_ON ? [withPartner(realtimePage)] : []), ...VOICE_PARTNERS, ...FRAMEWORK_PARTNERS, LOVABLE, security, faqPage, help, usecases, industries, complianceIndex, ...COMPLIANCE_PAGES, settingsGuide, handoffs, checker, playground, highVolume, benchmarks, robots, ...(SITE.v060 ? [droneFlightLog] : []), ...(SITE.v060 ? [fieldSystems] : []), ...(SITE.robotPlatforms ? [robotPlatforms] : []), ...(SITE.v070Grok ? [withPartner(grokPage)] : []), ...PAGES_070, ...CHECK_KIT_PAGES, webhooks, errorsPage, partnerPage, extensions, ucpEvidence, acpEvidence, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(reportPage ? [reportPage] : []), ...(pageCopyPage ? [pageCopyPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];
+export const PAGES = [home, quickstart, quickstartsHub, quickstartMcp, ...(SITE.v060 ? [quickstartVoice, quickstartDrone] : []), agentSetup, ...(CHAT_SETUP_ON ? [chatSetupPage] : []), byos, howToUse, how, capabilities, delegationGuide, spec, vectors, keysPage, compare, standards, sdks, ...[vercelAiSdk, langchainPage, crewaiPage, llamaindexPage].map(withPartner), claudePage, ...(SITE.managedAgents ? [managedAgents] : []), claudeOtel, integrations, ...(SITE.v060 ? [kitsPage] : []), ...(process.env.TWILIO_PAGE !== "0" ? [withPartner(twilioGuide)] : []), livekitPage, ...(RECORDS_ON ? [recordsGuide] : []), ...(EMAIL_ON ? [emailGuide] : []), ...(CODING_TOOLS_ON ? [codingToolsPage] : []), ...(PIPECAT_ON ? [withPartner(pipecatPage)] : []), ...(REALTIME_ON ? [withPartner(realtimePage)] : []), ...VOICE_PARTNERS, ...FRAMEWORK_PARTNERS, LOVABLE, security, faqPage, help, usecases, industries, complianceIndex, ...COMPLIANCE_PAGES, settingsGuide, handoffs, checker, playground, highVolume, benchmarks, robots, ...(SITE.v060 ? [droneFlightLog] : []), ...(SITE.v060 ? [fieldSystems] : []), ...(SITE.robotPlatforms ? [robotPlatforms] : []), ...(SITE.v070Grok ? [withPartner(grokPage)] : []), ...PAGES_070, ...CHECK_KIT_PAGES, webhooks, errorsPage, partnerPage, extensions, ucpEvidence, acpEvidence, community, press, receipts, ...(receiptLinkPage ? [receiptLinkPage] : []), ...(reportPage ? [reportPage] : []), ...(pageCopyPage ? [pageCopyPage] : []), ...(callPage ? [callPage] : []), ...(SITE.features ? [gateway] : []), ...(SITE.v020 ? [whatsNew] : [])];

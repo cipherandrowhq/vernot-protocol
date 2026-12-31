@@ -1,5 +1,6 @@
 // llms.txt: what AI tools and coding agents read about VERNOT. Facts first, then links. English only.
 // Say only what is live. The steps for VERNOT Cloud are in llms-cloud.txt.
+import { CHAT_SETUP_LINE } from "./chat-setup.mjs";
 import { SITE, PRICE, OPEN_AS } from "./site.mjs";
 import { OPTIMIZED_LINE } from "./levels.mjs";
 import { AGENT_RULE } from "./openapi.mjs";
@@ -67,6 +68,7 @@ ${lines(
     `Speed: signing and verifying run locally, in a few milliseconds. ${OPTIMIZED_LINE} ${U}/high-volume.md`,
     `License: spec, SDKs, test kit and open gateway are Apache 2.0, with a royalty free patent pledge. Verifying is always free.${SITE.repo ? ` Source: ${SITE.repo}` : ""}`,
     `Spec: version 0.1, also an individual IETF Internet-Draft (${SITE.ietf}). It is not an IETF standard or RFC. The SDK is at ${SITE.sdkPublished}${SITE.v020 ? `: ${U}/whats-new.md` : "."}`,
+    RELEASE_ASK.length && `New in 0.7.8: signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw (\`vernot hooks install codex\`, Python): ${U}/coding-agent-trails.md`,
     RELEASE_ASK.length && `New in ${ASK_VERSION}: ${RELEASE_ASK.map(([h, p]) => `${h}: ${p}`).join(" ")} ${U}/whats-new.md`,
     release070().length && `New in 0.7.0: ${release070().map(([h]) => h.toLowerCase()).join(", ")}. ${U}/blog/whats-new-in-vernot-sdk-0-7-0.md`,
     `VERNOT stands for Verified Notation. Say it ver·NOH; the T is silent.`)}
@@ -97,7 +99,7 @@ ${live ? lines(
     : `- VERNOT Cloud API (${api}): available when VERNOT Cloud opens (soon; early access list now). It is not live yet, so do not call it. Signing and verifying never need it: use the SDK or the MCP server locally.`}
 ${lines(
     `Setting VERNOT up for a person: follow ${U}/agent-setup.md. Never ask for a key, never print or commit a secret key, and never sign up, accept terms or pay.`,
-    `MCP server: vernot_sign, vernot_verify, vernot_encrypt and vernot_check work offline and keys stay local. vernot_cloud_connect gives a link a person approves, then vernot_list_agents, vernot_held_calls, vernot_why_blocked, vernot_limits, vernot_stop_agent and vernot_lower_limit appear. Nothing goes to VERNOT Cloud before that. Only a person can start an agent again, raise a limit or approve a held call.${SITE.launch ? "" : " Not published yet."}`,
+    `MCP server: vernot_sign, vernot_verify, vernot_encrypt and vernot_check work offline and keys stay local. vernot_cloud_connect gives a link a person approves, then vernot_list_agents, vernot_held_calls, vernot_why_blocked, vernot_limits, vernot_stop_agent and vernot_lower_limit appear. Nothing goes to VERNOT Cloud before that. These tools can't start an agent again, raise a limit or approve a held call: a person does that.${CHAT_SETUP_LINE}${SITE.launch ? "" : " Not published yet."}`,
     `VERNOT Cloud, every step (sign a person up, API key, register keys, stamp, check receipts, plan changes): ${U}/llms-cloud.txt. ${AGENT_RULE}`)}
 
 ## For implementers

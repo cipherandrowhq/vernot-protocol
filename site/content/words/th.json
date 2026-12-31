@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "ไม่ผ่านการตรวจ Jane ปฏิเสธ",
  "Failed the check. Nobody approved it.": "ไม่ผ่านการตรวจ ไม่มีใครอนุมัติ",
  "Send the permission with the message, even to another company.": "ส่งสิทธิ์อนุญาตไปพร้อมข้อความ แม้ส่งถึงบริษัทอื่น",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>SDK ฟรีช่วยให้ผู้รับปฏิเสธได้ ส่วนเกตเวย์หยุดเอเจนต์ของคุณเองก่อนที่การเรียกใช้จะออกไป</b> เดโมนี้คือ SDK ฟรีที่ทำงานในแท็บนี้ด้วยคีย์ตัวอย่าง ไม่มีอะไรถูกส่ง <a href=\"/gateway.html\">เกตเวย์</a> มีในทุกแพ็กเกจของ VERNOT Cloud พร้อมเอเจนต์ที่ได้รับการป้องกันฟรี 3 ตัวต่อเดือน",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>SDK ฟรีช่วยให้ผู้รับปฏิเสธได้ ส่วนเกตเวย์หยุดเอเจนต์ของคุณเองก่อนที่การเรียกใช้จะออกไป</b> เดโมนี้คือ SDK ฟรีที่ทำงานในแท็บนี้ด้วยคีย์ตัวอย่าง ไม่มีอะไรถูกส่ง <a href=\"/gateway.html\">เกตเวย์</a> มีในทุกแพ็กเกจของ VERNOT Cloud โดยไม่จำกัดจำนวนเอเจนต์ที่ได้รับการปกป้อง",
  "Your own logs": "ล็อกของคุณเอง",
  "A check in your code": "การตรวจในโค้ดของคุณ",
  "VERNOT, free": "VERNOT ฟรี",

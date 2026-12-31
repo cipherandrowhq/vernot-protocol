@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT är öppet: bevisa vad dina AI-agenter sa och gjorde",
   "seoTitle": "Lansering av VERNOT: ett öppet protokoll för att bevisa vad AI-agenter sa och gjorde",
   "description": "VERNOT är ett öppet protokoll som signerar varje meddelande från en AI-agent med ML-DSA, den postkvantsäkra signatur som NIST standardiserade 2024. Vad som är öppet i dag, vad det kostar, vad det ännu inte gör och hur du börjar.",
@@ -13,7 +13,7 @@
     ],
     [
       "Är VERNOT gratis?",
-      "Ja. Specifikationen, SDK:erna, testpaketet och kontrollverktyget är gratis, och signering och verifiering är gratis utan tak. VERNOT Cloud är gratis upp till 10,000 kvitton och 3 skyddade agenter i månaden; därutöver betalar du."
+      "Ja. Specifikationen, SDK:erna, testpaketet och kontrollverktyget är gratis, och signering och verifiering är gratis utan tak. VERNOT Cloud är gratis upp till 10,000 kvitton i månaden, med obegränsat antal skyddade agenter; därutöver betalar du."
     ],
     [
       "Hur börjar jag med VERNOT?",

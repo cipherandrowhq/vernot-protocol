@@ -19,8 +19,9 @@ ignored). Nothing to copy or paste. Or set `VERNOT_API_KEY` yourself. A free acc
 https://dash.vernot.dev/account/
 
 Options: `--python` for the Python starter, `--grok` for the Grok starter (below), `--no-install` to write the files only, `--cloud`
-to sign in and keep the key for your user outside the project, `--offline` to skip the browser
-sign in, `--no-browser` to print the link instead of opening it.
+to sign in and keep the key for your user outside the project, `--offline` to send
+nothing to VERNOT Cloud from this folder, even when a key is saved or set (delete `.vernot/offline` to change that),
+`--no-sign-in` to skip only the browser sign in, `--no-browser` to print the link instead of opening it.
 
 ## `--grok`: an agent on the xAI / Grok API
 
@@ -46,7 +47,7 @@ for your user, outside the project:
 The file is readable only by you (mode 600) and the key is never printed. Later projects made with
 `--cloud` reuse it without a new sign in; delete the file to sign in again. Run it inside a
 starter you already made, with no folder name, and it only signs in. The starters,
-`vernot-mcp` and `vernot link` look for a key in this order: `VERNOT_API_KEY`, then this file,
+`vernot-mcp`, `vernot stamp` and `vernot link` look for a key in this order: `VERNOT_API_KEY`, then this file,
 then `.vernot/api-key` in the working folder. Your own key comes before the folder's, so a key
 file committed to a repo you clone cannot quietly send your records to someone else's account.
 

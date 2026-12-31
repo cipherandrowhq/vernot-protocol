@@ -250,7 +250,7 @@ td.acts,td:last-child .btn{white-space:nowrap}
 .acct>summary::-webkit-details-marker{display:none}
 .acct>summary .mono-av{width:34px;height:34px;display:grid;place-items:center;font-size:13px}
 .acct>summary:hover .mono-av{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
-.acct-dot{position:absolute;right:-2px;top:-2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--desk);background:var(--warn)}
+.acct-dot{position:absolute;right:calc(50% - 18px);top:calc(50% - 18px);width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);background:var(--warn)}
 .acct-dot.down{background:var(--stop)}
 .acct-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:260px;background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:8px;box-shadow:0 12px 32px rgb(0 0 0/.08);display:grid;gap:2px}
 .acct-id{margin:0;padding:8px 10px 10px;border-bottom:1px solid var(--rule)}
@@ -826,12 +826,12 @@ html.vt-page{view-transition-name:none}
 }
 /* Free integration check: setup bar, errors, needs-a-person list. */
 .chk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.chk-head>div{min-width:0}.chk-pct{flex:none}
-.chk-head h2{margin:0 0 4px}.chk-sub{margin:0;color:var(--soft)}.chk-pct{font-size:28px;line-height:1}
+.chk-head h2{margin:0 0 4px}.chk-sub{margin:0;color:var(--soft)}.chk-head .chk-sub{margin:0}.chk-head .chk-when{margin:2px 0 0;color:var(--soft);font-size:13px}.chk-pct{font-size:28px;line-height:1}
 .chk-bar{height:8px;border-radius:99px;background:var(--rule);overflow:hidden;margin:14px 0}
 .chk-bar span{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .4s}
 .chk-errs{list-style:none;margin:8px 0 18px;padding:0;display:grid;gap:18px}
 .chk-errs li{display:flex;gap:10px;align-items:flex-start}.chk-errs li>div{display:grid;gap:2px}.chk-errs li>div>span{color:var(--soft);font-size:14px}
-.chk-errs .tag{margin-left:0;flex:none}
+.chk-errs .tag{margin-left:0;flex:none;min-width:94px;text-align:center}
 /* Fix prompt strip: the whole strip copies; hover, focus and the copied state only change color. */
 .chk-errs li{min-width:0}.chk-errs li>div{flex:1;min-width:0}
 .fixp{margin-top:8px;max-width:720px}
@@ -1062,6 +1062,7 @@ html.vt-page{view-transition-name:none}
 .cp-card .ent-inc{grid-template-columns:1fr;margin:16px 0 20px}
 .cp-card .cp-pace{margin:auto 0 0;padding-top:14px;border-top:1px solid var(--rule);font-size:13px}
 .cp-pace b{display:block;margin-top:2px;font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cp-pace small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--soft)}
 .cp-card .btns{margin:16px 0 0}.cp-card .btns .btn{width:100%;justify-content:center;text-align:center;box-sizing:border-box}
 .cp-card>.ent-inc+.btns{margin-top:auto}
 .cp-diff,.cp-owe{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:15px}
@@ -1117,7 +1118,7 @@ html.vt-page{view-transition-name:none}
 .ent-price .rates li{padding:8px 10px}.ent-price .rates b{font-size:15px}.ent-price .rates+.hint{margin-top:12px}
 .ent-price .quote tr.sum:last-child td{border-bottom:0;font-size:17px;padding-top:12px}
 @media(max-width:1180px){.ent-build{grid-template-columns:minmax(0,1fr)}.ent-price{position:static}}
-.dash .receipt-card .rc-cols .rc-facts{grid-template-columns:max-content minmax(0,1fr)}.dash .receipt-card .rc-facts dt{font-variant-caps:normal;font-size:12px;letter-spacing:0;text-transform:none}
+.dash .receipt-card .rc-facts dt{font-variant-caps:normal;font-size:12px;letter-spacing:0;text-transform:none}
 .dash .ov-col .chk{border-top:1px solid var(--rule);padding-top:20px}
 .dash .set-b fieldset.field{max-width:none}
 .dash textarea::placeholder{font-family:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif}
@@ -1232,6 +1233,10 @@ html.vt-page{view-transition-name:none}
   .side-slim .dash .side .team>div,.side-slim .dash .side-sbx{height:0;overflow:hidden;pointer-events:none;visibility:hidden}
   .side-slim .dash .side nav a{position:relative}
   .side-slim .dash .side nav a>.dot{position:absolute;left:25px;top:7px;width:7px;height:7px;box-shadow:0 0 0 2px var(--bg)}
+  /* Live and Test stack, as wide as the highlight on a nav item. Open, the switch keeps its width while the column eases, so the words never overlap. */
+  .dash .side .space-sw{min-width:200px;box-sizing:border-box}
+  .side-slim .dash .side .space-sw{grid-template-columns:1fr;gap:2px;width:38px;min-width:0;margin-left:-10px;margin-right:0;padding:2px}
+  .side-slim .dash .side .space-sw button{min-width:0;min-height:30px;padding:0;font-size:12px}
   #sideTip{display:block;position:fixed;z-index:70;translate:-4px -50%;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.3;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s,translate .12s var(--ease)}
   #sideTip.on{opacity:1;translate:0 -50%}
 }
@@ -1378,7 +1383,7 @@ html.vt-page{view-transition-name:none}
 .dash .pk-done summary{cursor:pointer;color:var(--soft);min-height:32px}
 .dash .pk-done pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px}
 .dash .pk-hash{display:block;overflow-wrap:anywhere;font-size:13px}
-.dash .rc-pack{margin:12px 0 0}
+
 /* Scheduled exports (Audit log page) */
 .dash .sx-now{margin-top:16px}.dash .sx-now .lines+*{margin-top:10px}
 .dash .sx-p .msg:empty{display:none}
@@ -1570,7 +1575,7 @@ html:is(.vt-page,.vf-morph) .ph-bar{view-transition-name:ph-bar}
   .jumps{gap:0 18px}.jumps .linklike{min-height:44px}
   .app-foot nav a{display:inline-flex;align-items:center;min-height:44px}
   .rc-pack .linkbtn{min-height:44px}
-  .dash :is(.tag,.tag.test),.receipt-card .rc-facts .tag,.receipt-card :is(.rc-cols,.rc-offline) h3{font-size:12px}
+  .dash :is(.tag,.tag.test),.receipt-card .rc-facts .tag{font-size:12px}
 }
 @media(max-width:760px){
   .dash :is(p,.ac-root) .linkbtn,.dash td .linkbtn{position:relative}

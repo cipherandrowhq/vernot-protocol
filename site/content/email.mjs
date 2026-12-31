@@ -71,7 +71,7 @@ ${pre(CHECK)}
 <li>It is a tamper-evident record of what was drafted, approved and sent: these hashes, in this order, signed by these keys, with the approval signed by the person's key.</li>
 <li>It does not prove delivery, that the recipient read it, or that anything in it is true.</li>
 <li>It does not stop an email from being sent. It records what happened and shows when a send had no approval. Holds and blocks are a different feature.</li>
-<li>The "approved" is only as strong as the way you protect the approver's key and sign in the person. A click that signs with a shared key proves less than a passkey.</li>
+<li>An approval is only as strong as the way you protect the approver's key and check who is signing in. A click that signs with a shared key proves less than a passkey.</li>
 <li>Keep the draft, the final and the sent message. The trail holds hashes, so a check needs the same bytes back.</li>
 <li>The agent's key can sign a false trail. The stamp shows when a record existed, not that the agent was honest.</li>
 </ul>

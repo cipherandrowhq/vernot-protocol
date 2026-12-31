@@ -26,6 +26,6 @@ Smithery lists local stdio servers as MCP bundles (`.mcpb`).
 3. Listing copy:
    - Name: VERNOT
    - Short: Post quantum sign, verify and encrypt for AI agent messages. Keys stay on your machine.
-   - Tools: vernot_check, vernot_sign, vernot_encrypt, vernot_verify, vernot_cloud_connect, vernot_cloud_prices, vernot_cloud_signup.
-     After a person connects VERNOT Cloud: list agents, held calls, why blocked, limits, stop an agent, lower the limit, and more
+   - Tools: vernot_check, vernot_sign, vernot_encrypt, vernot_verify, vernot_cloud_connect, vernot_gateway_setup, vernot_cloud_prices, vernot_cloud_signup.
+     After a person connects VERNOT Cloud: stamp files and messages, list agents, held calls, why blocked, limits, stop an agent, lower the limit, and more
    - No account or API key needed. Links: https://vernot.dev, https://vernot.dev/agent-setup.html

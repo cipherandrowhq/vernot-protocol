@@ -16,6 +16,7 @@ const READY = [
   ["frameworks", "Agent frameworks", "Signs every tool call and its result.", [
     ["OpenAI Agents SDK", "openai-agents-sdk", "Linked to the SDK's own traces.", "withVernotAgents · VernotRunHooks", "/openai-agents.html"],
     ["Claude API and Agent SDK", "claude", "Hooks and tool runners, linked to tool spans.", "vernotClaudeTools · VernotClaudeHooks", "/claude-opentelemetry.html"],
+    ...(SITE.managedAgents ? [["Claude Managed Agents", "claude", "Limits and receipts for the tools your app runs.", "vernotClaudeTools · claudeSessionRecorder", "/managed-agents.html"]] : []),
     ...(SITE.v070Langchain ? [["LangChain agents (Python)", "langchain", "langchain-vernot signs each call before the tool runs.", "VernotMiddleware", "/langchain.html"]] : []),
     ["LangChain", "langchain", "One callback handler.", "vernotCallbacks · VernotCallbackHandler", "/langchain.html"],
     ["LangGraph", "langgraph", "The same handler, with LangSmith run ids signed.", "vernotCallbacks · VernotCallbackHandler", "/blog/langchain-langgraph-signed-tool-calls-langsmith-run-ids.html"],
@@ -57,7 +58,7 @@ const READY = [
   ]],
   ...more([["builders", "Workflow builders", "A node or step that signs the tool calls you pass through it. New, and tested with scripted models. For Zapier, your VERNOT Cloud dashboard makes two code steps to paste around an action. They check your limits and get a receipt first.", [
     ["Lovable", "", "One message to paste. Limits, a stop and receipts for your app's agent.", "withVernot", "/lovable.html"],
-    ["n8n", "n8n", "A ready made workflow for n8n Cloud, or a node for your own n8n.", "n8n-nodes-vernot", "/blog/n8n-ai-agent-signed-tool-calls-vernot-cloud.html"],
+    ["n8n", "n8n", "A ready-made workflow for n8n Cloud, or a node for your own n8n.", "n8n-nodes-vernot", "/blog/n8n-ai-agent-signed-tool-calls-vernot-cloud.html"],
     ["Flowise", "", "Run inside a real Flowise server.", "@vernotprotocol/flowise", `${MORE}#builders`],
     ["Langflow", "langflow", "Sits between your tools and the Agent.", "vernot.langflow", `${MORE}#builders`],
     ["Dify", "dify", "In Dify's marketplace. Tested in its plugin runner, not a full server.", "cipherandrow/vernot", `${MORE}#builders`],
@@ -102,7 +103,7 @@ const READY = [
 ];
 // Unpublished. The line says how each was tested, and nothing more.
 const TESTED = [
-  ...(SITE.moreTools ? [] : [["n8n", "n8n", "A ready made workflow for n8n Cloud, or a node for your own n8n.", "/blog/n8n-ai-agent-signed-tool-calls-vernot-cloud.html"]]),
+  ...(SITE.moreTools ? [] : [["n8n", "n8n", "A ready-made workflow for n8n Cloud, or a node for your own n8n.", "/blog/n8n-ai-agent-signed-tool-calls-vernot-cloud.html"]]),
   ["AgentJam", "", "Tested offline.", "/blog/agentjam-signed-delegation-grants-receipts.html"],
   ["ROS 2 robots", "ros", "Tested in simulation, not on a real robot.", "/robots.html", "robots"],
 ];

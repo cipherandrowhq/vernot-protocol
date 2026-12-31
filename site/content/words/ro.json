@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Verificare eșuată. Jane a spus nu.",
  "Failed the check. Nobody approved it.": "Verificare eșuată. Nimeni nu a aprobat.",
  "Send the permission with the message, even to another company.": "Trimiteți permisiunea odată cu mesajul, chiar și către altă companie.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Cu SDK-ul gratuit, destinatarul poate refuza. Gateway-ul oprește propriul agent înainte ca apelul să plece.</b> Acest demo este SDK-ul gratuit, care rulează în această filă cu chei de exemplu. Nu se trimite nimic. <a href=\"/gateway.html\">Gateway-ul</a> este inclus în fiecare plan VERNOT Cloud, cu 3 agenți protejați gratuit în fiecare lună.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Cu SDK-ul gratuit, destinatarul poate refuza. Gateway-ul oprește propriul agent înainte ca apelul să plece.</b> Acest demo este SDK-ul gratuit, care rulează în această filă cu chei de exemplu. Nu se trimite nimic. <a href=\"/gateway.html\">Gateway-ul</a> este inclus în fiecare plan VERNOT Cloud, cu agenți protejați nelimitați.",
  "Your own logs": "Propriile jurnale",
  "A check in your code": "O verificare în codul dvs.",
  "VERNOT, free": "VERNOT, gratuit",

@@ -140,7 +140,7 @@ ${pre(SAY_PY)}
 </ul>
 <h2 id="limits">Good to know</h2>
 <ul>
-<li>The approval is signed by a key your server holds. It proves your agent recorded a confirmation, not who the caller was. For that, give the line a passkey or one-time-code proof (see below).</li>
+<li>The approval is signed by a key your server holds. It proves your agent recorded a confirmation, not who the caller was. For that, give the line a passkey or one-time-code proof (see above).</li>
 <li>A trail proves who signed each step and in what order. It does not prove a tool's result is true.</li>
 <li>Seal the trail at hang-up (<code>close()</code> does). Without a seal, steps cut from the end are not caught.</li>
 </ul>

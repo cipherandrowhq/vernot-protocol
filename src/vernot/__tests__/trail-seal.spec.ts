@@ -95,6 +95,8 @@ describe("trail: stamped records after the key expires", () => {
     const { t, live, receipts } = await stampedTrail();
     const notYet = { ...live, expires_at: new Date(Date.now() + HOUR).toISOString() };
     // An expiry that has just passed: every record and receipt is from a moment before it.
+    // Signing takes under a millisecond, so step past the last receipt first.
+    await new Promise((r) => setTimeout(r, 5));
     const past = { ...live, expires_at: new Date(Date.now() - 1).toISOString(), registered_at: new Date(Date.now() - 2 * HOUR).toISOString() };
     expect((await verifyTrail(t.records, [notYet])).ok).toBe(true);
     const plain = await verifyTrail(t.records, [past]);

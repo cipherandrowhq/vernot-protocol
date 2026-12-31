@@ -28,7 +28,7 @@ export const VS_CLOUD_POSTS = [{
 <tr><th scope="row">Where it runs</th><td>On your machines</td><td>Controls in your own network, the record on ours</td></tr>
 <tr><th scope="row">Account</th><td>None</td><td>Yes, for the company that wants the receipts</td></tr>
 <tr><th scope="row">Signing key</th><td>Yours, and it stays with you</td><td>Still yours. We only get the public half</td></tr>
-<tr><th scope="row">Price</th><td>Free, no limit</td><td>10,000 receipts a month free, then $1.00 per 1,000, less at volume. Protected agents: 3 free, 25 on pay as you go, then $6 each a month</td></tr>
+<tr><th scope="row">Price</th><td>Free, no limit</td><td>10,000 receipts a month free, then $1.00 per 1,000, less at volume. Unlimited protected agents</td></tr>
 <tr><th scope="row">Where to find it</th><td><a href="/">vernot.dev</a></td><td><a href="${C}/">cipherandrow.com</a></td></tr>
 </tbody></table></div>
 <p>We are Cipher &amp; Row. We wrote VERNOT and look after it, and we run VERNOT Cloud.</p>
@@ -59,7 +59,7 @@ export const VS_CLOUD_POSTS = [{
 
 <h2>Where the gateway fits</h2>
 <p>There is a third piece, and it can blur the line. The <a href="/gateway.html">VERNOT gateway</a> runs in your own network and signs traffic for tools you can't change. It is free and open source, like the SDKs.</p>
-<p><a href="${C}/agent-controls/index.html">Agent controls</a> are the rules that can stop or hold a call, such as a payment over your limit. They also run in your own gateway, but they are not open source and they come with a VERNOT Cloud plan. The free plan covers 3 agents a month.</p>
+<p><a href="${C}/agent-controls/index.html">Agent controls</a> are the rules that can stop or hold a call, such as a payment over your limit. They also run in your own gateway, but they are not open source and they come with a VERNOT Cloud plan. Every plan covers unlimited agents.</p>
 
 <h2>What you keep if you leave VERNOT Cloud</h2>
 <div class="scroll fit"><table><thead><tr><th scope="col">Still works</th><th scope="col">Stops</th></tr></thead><tbody>

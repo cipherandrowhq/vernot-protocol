@@ -153,7 +153,7 @@ Agents hooks cannot stop a tool, so use `limit.tool` there.
   One that does not spend goes in as `Calculator: () => 0`. A call with its own `runName` is known by that name.
 
 The limit runs inside your agent's process. It stops a model that asks for too much, not an agent that can edit its
-own code or files. For limits an agent cannot reach, shared by many machines, or with approvals, use the
+own code or files. For limits outside the agent's process, shared by many machines, or with approvals, use the
 gateway in [VERNOT Cloud](https://cipherandrow.com).
 
 ## Stamp with VERNOT Cloud (optional)

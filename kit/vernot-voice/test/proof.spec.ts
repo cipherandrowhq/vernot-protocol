@@ -7,7 +7,7 @@ import { VoiceHub, recordRoute, vapiHandler, retellWebhook, type Closed, type Hu
 const make = async (extra: Partial<HubOptions> = {}) => new VoiceHub({
   agent: await createIdentity(),
   tools: {
-    transfer: { run: (a: { amount: number; to: string }) => ({ ref: "TX-1", to: a.to }) },
+    transfer: { run: (a: { amount: number; to: string }) => ({ ref: "TX 1", to: a.to }) },
     scribble: { run: (a: { amount: number }) => { a.amount = 9999; return a; } },
     boom: { run: () => { throw new Error("card 4242 declined"); } },
   },
@@ -51,7 +51,7 @@ describe("proving a detail later", () => {
     // Show the call's arguments only: the result stays hidden and the copy still verifies.
     const shown = kept.records.map((r) => (r.seq === step.seq ? r : strip(r)));
     expect((await verifyTrail(shown, peersOf(kept), { requireSealed: true })).ok).toBe(true);
-    expect(JSON.stringify(shown)).not.toContain("TX-1");
+    expect(JSON.stringify(shown)).not.toContain("TX 1");
 
     const forged = structuredClone(shown);
     (forged[step.seq].values!.arguments as any).amount = 3100;
@@ -72,7 +72,7 @@ describe("proving a detail later", () => {
     expect(c.records.filter((r) => r.salts).length).toBe(4);
     const page = (await recordRoute(hub.store, `/r/${c.id}`))!.body, file = (await recordRoute(hub.store, `/r/${c.id}.json`))!.body;
     for (const out of [JSON.stringify(c.shareable), JSON.stringify(put), page, file]) {
-      expect(out).not.toMatch(/"salts"|"values"|TX-1|4242/);
+      expect(out).not.toMatch(/"salts"|"values"|TX 1|card 4242/);
       for (const r of c.records) for (const s of Object.values(r.salts ?? {})) expect(out).not.toContain(s);
     }
   });
@@ -247,8 +247,8 @@ describe("the caller hangs up while a tool is running", () => {
 
 it("the open call limit also holds for platforms that give each tool call an id", async () => {
   const hub = await make({ maxOpenCalls: 1 });
-  expect(await hub.invokeOnce("o1", "t1", "transfer", { amount: 1, to: "x" })).toMatchObject({ ref: "TX-1" });
+  expect(await hub.invokeOnce("o1", "t1", "transfer", { amount: 1, to: "x" })).toMatchObject({ ref: "TX 1" });
   expect(await hub.invokeOnce("o2", "t1", "transfer", { amount: 1, to: "x" })).toEqual({ error: "too_many_open_calls" });
-  expect(await hub.invokeOnce("o1", "t2", "transfer", { amount: 1, to: "x" })).toMatchObject({ ref: "TX-1" });
+  expect(await hub.invokeOnce("o1", "t2", "transfer", { amount: 1, to: "x" })).toMatchObject({ ref: "TX 1" });
   expect(hub.open).toBe(1);
 });

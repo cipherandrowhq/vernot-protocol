@@ -1,3 +1,4 @@
+// @reads none (only files it makes itself)
 import { describe, it, expect } from "vitest";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

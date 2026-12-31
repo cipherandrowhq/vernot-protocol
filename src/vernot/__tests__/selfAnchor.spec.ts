@@ -1,3 +1,4 @@
+// @reads none (only files it makes itself)
 // Self-run anchoring: real TSA tokens of 4 Dec 2026, the finished Bitcoin proofs for them, and post-quantum tokens made here.
 import { beforeAll, describe, expect, it } from "vitest";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";

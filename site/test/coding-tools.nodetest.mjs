@@ -1,4 +1,4 @@
-// node --test test/coding-tools.nodetest.mjs (after node build.mjs): the coding agent trails page and post exist only in a CODING_TOOLS=1 build,
+// node --test test/coding-tools.nodetest.mjs (after node build.mjs): the coding agent trails page and post are in every build except CODING_TOOLS=0,
 // are in the crawler files, link only to pages that exist, and keep to the honest wording rules.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const files = ["coding-agent-trails.html", "blog/signed-record-coding-agents-codex-copilot-opencode-openclaw.html"];
 const on = existsSync(dist + files[0]);
 
-test("page and post appear only with CODING_TOOLS=1, and are in the crawler files", () => {
+test("page and post appear together, and are in the crawler files", () => {
   for (const f of files) assert.equal(existsSync(dist + f), on, f);
   const llms = readFileSync(dist + "llms.txt", "utf8"), full = readFileSync(dist + "llms-full.txt", "utf8"), map = readFileSync(dist + "sitemap.xml", "utf8");
   for (const slug of ["/coding-agent-trails", "/signed-record-coding-agents-codex-copilot-opencode-openclaw"]) {

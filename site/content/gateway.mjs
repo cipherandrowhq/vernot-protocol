@@ -15,7 +15,7 @@ export const gateway = {
   body: `
 <h1>Self-hosted gateway</h1>
 <p class="lede">Put VERNOT signatures on traffic from tools you cannot change. Your services keep speaking plain JSON, MCP or A2A. Between two gateways, every request and answer is signed (ML-DSA-44) and checked against an allow list and a replay window. Free and open source.</p>
-<p><b>Want to hold, limit or stop your own agents' calls?</b> That is another download: the VERNOT Cloud gateway, one file with guided setup, approvals and a Stop button. Start with its <a href="${SITE.cloud}/agent-controls/quick-start.html">quick start</a>. The open gateway on this page has no rules, no approvals and no Stop.</p>
+<p><b>Want your agent to ask a person before a payment, or want to limit or stop its calls?</b> That is another download: the VERNOT Cloud gateway, one file with guided setup, approvals and a Stop button. Start with its <a href="${SITE.cloud}/agent-controls/quick-start.html">quick start</a>. The open gateway on this page has no rules, no approvals and no Stop.</p>
 
 <h2 id="traffic">Where your traffic goes</h2>
 <figure class="gwf" aria-label="Your service talks to your gateway in plain JSON. Your gateway and your partner's exchange signed VERNOT. Their gateway talks to their service in plain JSON.">
@@ -47,7 +47,7 @@ ${tryBlocks()[3]}
 <h2 id="layers">Three layers</h2>
 <ul class="ticks">
 <li><b>Open signing gateway (this page).</b> Free and open source. Signs and checks JSON, MCP and A2A traffic.</li>
-<li><b>Agent controls.</b> Closed source, as a one file download from the dashboard, and included in every VERNOT Cloud plan with 3 protected agents free each month: limits and approvals, a kill switch on your own root key, a 10 to 60 second cancellable hold and an intent firewall. Rewind of supported writes is an Enterprise extra and works for calls routed to an adapter (GitHub, Slack, Linear, HubSpot; off unless configured). The controls act only on calls that go through your gateway, and they do not detect prompt injection. No one click undo. <a href="${SITE.cloud}/agent-controls/index.html">Agent controls docs</a></li>
+<li><b>Agent controls.</b> Closed source, as a one file download from the dashboard, and included in every VERNOT Cloud plan with unlimited protected agents: limits and approvals, a kill switch on your own root key, a 10 to 60 second cancellable hold and an intent firewall. Rewind of supported writes is an Enterprise extra and works for calls routed to an adapter (GitHub, Slack, Linear, HubSpot; off unless configured). The controls act only on calls that go through your gateway, and they do not detect prompt injection. No one click undo. <a href="${SITE.cloud}/agent-controls/index.html">Agent controls docs</a></li>
 <li><b>API request signing.</b> A sidecar for Envoy, Istio and Kong that signs internal HTTP requests (RFC 9421). The adapters are not public yet; we plan to open source them. <a href="${SITE.cloud}/gateway.html">The gateway on cipherandrow.com</a></li>
 </ul>
 

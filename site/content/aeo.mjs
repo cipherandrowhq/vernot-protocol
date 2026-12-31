@@ -8,7 +8,7 @@ const n = x => x.toLocaleString("en-US");
 export const PAGE_QA = {
   "gateway.html": [
     ["What is the VERNOT gateway?", "A free, open source server you run in your own network that signs and checks plain JSON, MCP and A2A traffic with ML-DSA-44, so tools you cannot change get VERNOT signatures without code changes."],
-    ["Can the gateway stop an AI agent from taking an action?", "Yes, with agent controls, which every VERNOT Cloud plan includes with 3 protected agents free, for calls that go through your gateway: guardrails, a kill switch on your own key and an intent firewall refuse a call before it is signed or sent. They do not detect prompt injection, and a call that bypasses the gateway is not covered."],
+    ["Can the gateway stop an AI agent from taking an action?", "Yes, with agent controls, which every VERNOT Cloud plan includes with unlimited protected agents, for calls that go through your gateway: guardrails, a kill switch on your own key and an intent firewall refuse a call before it is signed or sent. They do not detect prompt injection, and a call that bypasses the gateway is not covered."],
     ["Can the gateway undo what an agent did?", "Partly. Soft undo holds chosen calls for 10 to 60 seconds so an operator can cancel them, and an Enterprise extra can rewind a short list of supported writes. It cannot recall a sent email, a payment or anything a third party already acted on."],
   ],
   "bring-your-own-stack.html": [

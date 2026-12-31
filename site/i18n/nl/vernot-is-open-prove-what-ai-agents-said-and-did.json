@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT is open: bewijs wat uw AI-agents zeiden en deden",
   "seoTitle": "Lancering van VERNOT: een open protocol om te bewijzen wat AI-agents zeiden en deden",
   "description": "VERNOT is een open protocol dat elk bericht van een AI-agent ondertekent met ML-DSA, de post-quantum handtekening die NIST in 2024 standaardiseerde. Wat open is, wat het kost, wat het nog niet doet en hoe u begint.",
@@ -13,7 +13,7 @@
     ],
     [
       "Is VERNOT gratis?",
-      "Ja. De specificatie, SDK's, testkit en checker zijn gratis, en ondertekenen en verifiëren is gratis zonder limiet. VERNOT Cloud is gratis tot 10,000 ontvangstbewijzen en 3 beschermde agents per maand; daarboven betaalt u."
+      "Ja. De specificatie, SDK's, testkit en checker zijn gratis, en ondertekenen en verifiëren is gratis zonder limiet. VERNOT Cloud is gratis tot 10,000 ontvangstbewijzen per maand, met onbeperkt beschermde agents; daarboven betaalt u."
     ],
     [
       "Hoe begin ik met VERNOT?",

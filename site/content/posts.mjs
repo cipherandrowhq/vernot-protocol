@@ -1,3 +1,4 @@
+import { UNLIMITED_AGENTS_POSTS } from "./posts-unlimited-agents.mjs";
 import { SITE } from "./site.mjs";
 import { LAUNCH_POSTS } from "./posts-launch.mjs";
 import { USECASE_POSTS } from "./posts-usecases.mjs";
@@ -34,10 +35,12 @@ import { REGISTRY_BADGE_POSTS } from "./posts-registry-badge.mjs";
 import { POSTS_1217 } from "./posts-1217.mjs";
 import { FRAMEWORK_POSTS } from "./posts-fw/index.mjs";
 import { PIPECAT_POSTS } from "./pipecat.mjs";
+import { CHAT_SETUP_POSTS } from "./chat-setup.mjs";
 import { CODING_TOOLS_POSTS } from "./coding-tools.mjs";
 import { REALTIME_POSTS } from "./openai-realtime.mjs";
 import { FIELD_POSTS } from "./posts-field.mjs";
 import { ROBOT_PLATFORM_POSTS } from "./posts-robot-platforms.mjs";
+import { MANAGED_AGENTS_POSTS } from "./managed-agents.mjs";
 import { FLEET_POSTS } from "./posts-fleets.mjs";
 import { CONNECT_AGENT_POSTS } from "./posts-connect-agent.mjs";
 import { VERIFY_POSTS } from "./posts-verify.mjs";
@@ -310,4 +313,4 @@ refused: banned:guaranteed</code></pre>
 // The NSA post leads; the launch set follows it, then the original guides.
 // The ROS 2 post waits until the vernot_ros2 package is released.
 // VERNOT Cloud for Startups posts: in previews, and in the launch build with STARTUPS=1.
-export const POSTS = [...CHECK_KIT_POSTS, ...SCHEDULED_POSTS, ...POSTS_070, ...VS_CLOUD_POSTS, ...COMPLIANCE_POSTS, ...POSTS_060, ...BENCHMARK_POSTS, ...(!SITE.launch || process.env.STARTUPS === "1" ? STARTUP_POSTS : []), ...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...CLAUDE_DIRECTORY_POSTS, ...REGISTRY_BADGE_POSTS, ...FLIGHTLOG_POSTS, ...GROK_POSTS, ...VERCEL_POSTS, ...EVIDENCE_POSTS, ...ROBOT_PLATFORM_POSTS, ...FIELD_POSTS, ...FLEET_POSTS, ...CONNECT_AGENT_POSTS, ...CODING_TOOLS_POSTS, ...INTEGRATION_POSTS, ...BROWSER_POSTS, ...VERIFY_POSTS, ...AEO_POSTS, ...HIRING_POSTS, ...QUESTION_POSTS, ...AGENTJAM_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...EMAIL_POSTS, ...PIPECAT_POSTS, ...REALTIME_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];
+export const POSTS = [...UNLIMITED_AGENTS_POSTS, ...CHECK_KIT_POSTS, ...MANAGED_AGENTS_POSTS, ...SCHEDULED_POSTS, ...POSTS_070, ...VS_CLOUD_POSTS, ...COMPLIANCE_POSTS, ...POSTS_060, ...BENCHMARK_POSTS, ...(!SITE.launch || process.env.STARTUPS === "1" ? STARTUP_POSTS : []), ...POSTS_040, ...FRAMEWORK_POSTS, ...POSTS_1217, ...CRYPTO_AGILITY_POSTS, ...HEALTH_POSTS, ...CLAUDE_DIRECTORY_POSTS, ...REGISTRY_BADGE_POSTS, ...FLIGHTLOG_POSTS, ...GROK_POSTS, ...VERCEL_POSTS, ...EVIDENCE_POSTS, ...ROBOT_PLATFORM_POSTS, ...FIELD_POSTS, ...FLEET_POSTS, ...CONNECT_AGENT_POSTS, ...CHAT_SETUP_POSTS, ...CODING_TOOLS_POSTS, ...INTEGRATION_POSTS, ...BROWSER_POSTS, ...VERIFY_POSTS, ...AEO_POSTS, ...HIRING_POSTS, ...QUESTION_POSTS, ...AGENTJAM_POSTS, ...POSTS_030, ...STAMP_POSTS, ...POSTS_020, ...AGENT_CONTROLS_POSTS, ...GAP_POSTS, ...LAUNCH_DAY_POSTS, BASE[0], ...BUILD_POSTS, ...LAUNCH_POSTS.filter(p => p.slug !== "signed-ros2-commands"), ...(SITE.features ? [...FEATURE_POSTS, ...SEO_FEATURE_POSTS, ...PHASE2_POSTS] : []), ...API_SIGNING_POSTS, ...SEO_POSTS, ...VS_POSTS, ...TWILIO_POSTS, ...RECORDS_POSTS, ...EMAIL_POSTS, ...PIPECAT_POSTS, ...REALTIME_POSTS, ...COMMERCE_POSTS, ...USECASE_POSTS, ...MORE_INDUSTRY_POSTS, ...BASE.slice(1)];

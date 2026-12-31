@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Проверка не пройдена. Jane отказала.",
  "Failed the check. Nobody approved it.": "Проверка не пройдена. Никто этого не одобрил.",
  "Send the permission with the message, even to another company.": "Отправляйте разрешение вместе с сообщением, даже другой компании.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>С бесплатным SDK отказать может получатель. Шлюз останавливает вашего собственного агента до отправки вызова.</b> В этом демо бесплатный SDK работает в этой вкладке с примерами ключей. Ничего не отправляется. <a href=\"/gateway.html\">Шлюз</a> входит в каждый тариф VERNOT Cloud, 3 защищённых агента в месяц бесплатно.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>С бесплатным SDK отказать может получатель. Шлюз останавливает вашего собственного агента до отправки вызова.</b> В этом демо бесплатный SDK работает в этой вкладке с примерами ключей. Ничего не отправляется. <a href=\"/gateway.html\">Шлюз</a> входит в каждый тариф VERNOT Cloud, число защищённых агентов не ограничено.",
  "Your own logs": "Ваши собственные логи",
  "A check in your code": "Проверка в вашем коде",
  "VERNOT, free": "VERNOT, бесплатно",

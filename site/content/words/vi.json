@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Không qua kiểm tra. Jane đã từ chối.",
  "Failed the check. Nobody approved it.": "Không qua kiểm tra. Không ai phê duyệt.",
  "Send the permission with the message, even to another company.": "Gửi quyền kèm theo tin nhắn, kể cả tới công ty khác.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Với SDK miễn phí, bên nhận có thể từ chối. Gateway dừng tác tử của chính bạn trước khi lệnh gọi đi ra.</b> Bản demo này là SDK miễn phí, chạy trong thẻ này với khóa mẫu. Không gì được gửi đi. <a href=\"/gateway.html\">Gateway</a> có trong mọi gói VERNOT Cloud, với 3 tác tử được bảo vệ miễn phí mỗi tháng.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Với SDK miễn phí, bên nhận có thể từ chối. Gateway dừng tác tử của chính bạn trước khi lệnh gọi đi ra.</b> Bản demo này là SDK miễn phí, chạy trong thẻ này với khóa mẫu. Không gì được gửi đi. <a href=\"/gateway.html\">Gateway</a> có trong mọi gói VERNOT Cloud, không giới hạn số agent được bảo vệ.",
  "Your own logs": "Nhật ký của chính bạn",
  "A check in your code": "Một bước kiểm tra trong mã của bạn",
  "VERNOT, free": "VERNOT, miễn phí",

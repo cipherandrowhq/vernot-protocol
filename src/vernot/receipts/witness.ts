@@ -229,37 +229,50 @@ export function addCheckpointBody(oldSize: number, proof: string[], note: string
 
 /**
  * Asks one witness to cosign. `proofFrom(n)` returns the base64 (standard, padded) consistency proof
- * from size n to this checkpoint. Starts from old size 0; on 409 retries once from the size the
- * witness reports, and once after a 5xx or a rate limit. Returns the witness's verified cosignature lines.
+ * from size n to this checkpoint. Starts from `old`, the size the witness last signed if known; on 409
+ * retries once from the size the witness reports, and once after a 5xx. Never retries a 429: witnesses
+ * allow a set number of asks a day (qpd 24 for us), so another ask costs a later hour its signature.
+ * Returns the witness's verified cosignature lines.
  */
 export async function requestCosignature(
-  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS,
+  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS, old = 0,
 ): Promise<WitnessResult> {
-  const seen: Seen = { old: 0 };
+  const seen = { old };
   const first = await askOnce(w, note, proofFrom, doFetch, seen);
-  if (first.ok || first.reason !== "http_error") return first;
-  const limited = first.status === 429;
-  if (!limited && (first.status ?? 0) < 500) return first;
-  // Usually a moment's trouble or a burst limit at the operator: ask once more, from the size it already gave us.
-  const wait = limited ? seen.retryAfterMs ?? retryMs * 5 : retryMs;
-  if (wait > MAX_RETRY_WAIT_MS) return first;
-  await new Promise((r) => setTimeout(r, wait));
+  // A 5xx is usually a moment's trouble at the operator: ask once more before going without this witness.
+  if (first.ok || first.reason !== "http_error" || (first.status ?? 0) < 500) return first;
+  await new Promise((r) => setTimeout(r, retryMs));
   return askOnce(w, note, proofFrom, doFetch, seen);
 }
 
-const RETRY_MS = 2_000, MAX_RETRY_WAIT_MS = 30_000;
+const RETRY_MS = 2_000;
 
-/** What one ask learned for the next: the witness's log size, and any Retry-After it sent. */
-interface Seen { old: number; retryAfterMs?: number }
+/**
+ * The size each witness last signed, from this log's earlier checkpoints (newest first). Asking from that
+ * size takes one request; asking from 0 takes two, because the witness first answers 409 with its size.
+ */
+export function lastSignedSizes(past: string[], origin: string, witnesses: Witness[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const note of past) {
+    const n = splitNote(note);
+    const f = n && bodyFields(n.body);
+    if (!f || f.origin !== origin) continue;
+    const left = witnesses.filter((w) => !out.has(w.name));
+    if (!left.length) break;
+    for (const c of cosignatures(note, left)) out.set(c.witness, f.size);
+  }
+  return out;
+}
 
+/** `seen.old`: the witness's log size, updated when it reports another one. */
 async function askOnce(
-  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch, seen: Seen,
+  w: Witness, note: string, proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch, seen: { old: number },
 ): Promise<WitnessResult> {
   if (!w.url) return { ok: false, witness: w.name, reason: "bad_request" };
   const n = splitNote(note);
   const f = n && bodyFields(n.body);
   if (!n || !f) return { ok: false, witness: w.name, reason: "bad_request" };
-  let old = seen.old;
+  let old = seen.old <= f.size ? seen.old : 0;
   for (let attempt = 0; attempt < 2; attempt++) {
     let proof: string[];
     try { proof = old === 0 ? [] : await proofFrom(old); } catch { return { ok: false, witness: w.name, reason: "proof_error" }; }
@@ -285,8 +298,6 @@ async function askOnce(
       const good = lines.find((l) => checkCosig(l, n.body, w));
       return good ? { ok: true, witness: w.name, lines: [good] } : { ok: false, witness: w.name, reason: "bad_reply", status: 200 };
     }
-    const after = res.headers.get("retry-after");
-    if (after && /^\d{1,6}$/.test(after)) seen.retryAfterMs = Number(after) * 1000;
     const reason = res.status === 404 ? "unknown_log" : res.status === 403 ? "forbidden" : res.status === 422 ? "bad_proof"
       : res.status === 400 ? "bad_request" : res.status === 409 ? "conflict" : "http_error";
     return { ok: false, witness: w.name, reason, status: res.status };
@@ -302,13 +313,13 @@ export function withCosignatures(note: string, lines: string[]): string {
 
 /**
  * Asks every witness in parallel (sending witnessNote) and returns the full VERNOT note with every
- * valid cosignature appended, plus each witness's result.
+ * valid cosignature appended, plus each witness's result. `sizes`: see lastSignedSizes.
  */
 export async function cosignCheckpoint(
-  note: string, ed25519Seed: Uint8Array, witnesses: Witness[], proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS,
+  note: string, ed25519Seed: Uint8Array, witnesses: Witness[], proofFrom: (oldSize: number) => Promise<string[]>, doFetch: typeof fetch = fetch, retryMs = RETRY_MS, sizes: Map<string, number> = new Map(),
 ): Promise<{ note: string; results: WitnessResult[] }> {
   const sent = witnessNote(note, ed25519Seed);
-  const results = await Promise.all(witnesses.filter((w) => w.url).map((w) => requestCosignature(w, sent, proofFrom, doFetch, retryMs)));
+  const results = await Promise.all(witnesses.filter((w) => w.url).map((w) => requestCosignature(w, sent, proofFrom, doFetch, retryMs, sizes.get(w.name) ?? 0)));
   const body = splitNote(note)!.body;
   // Keep only lines that verify against the full note too (they name the same origin, size and root).
   const lines = results.flatMap((r) => {

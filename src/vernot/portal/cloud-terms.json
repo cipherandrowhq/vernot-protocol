@@ -26,5 +26,5 @@
     "note": "Bump version when the terms change in a way people must accept again: everyone sees the terms box once more on their next dashboard visit."
   },
   "cli_key_days": 90,
-  "api_key_limit": 5
+  "api_key_limit": 25
 }

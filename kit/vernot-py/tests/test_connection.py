@@ -201,6 +201,16 @@ def test_tells_cloud_that_its_calls_wait_for_stop(monkeypatch):
     assert names and all(n.endswith(" stop") for n in names), names
 
 
+def test_says_whether_a_call_by_its_name_only_reads_and_leaves_a_listed_tool_as_it_is():
+    c = Cloud()
+    v, _, _, _ = agent(c)
+    v.call("find_booking", {"id": "2"}, lambda: 1)
+    v.call("account", {}, lambda: 1, reads=True)
+    v.call("account", {"n": 2}, lambda: 1)
+    v.flush()
+    assert [b.get("reads") for b in c.sent if b["op"] == "call"] == [None, True, False]
+
+
 def test_works_at_once_and_says_nothing_of_the_call():
     c = Cloud()
     v, refund, _, done = agent(c)

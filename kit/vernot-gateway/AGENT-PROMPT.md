@@ -64,7 +64,7 @@ PART 2: THE PILOT WITH MY SANDBOX
      nohup node gateway.mjs login --out keys/api-key > login.log 2>&1 & echo $! > login.pid
      sleep 3; cat login.log
    login.log holds only the link and the code, never the key. Show me the "Open:" link and the "Code:" exactly, and
-   say: "Open this link, sign in to your sandbox, type the code, press Approve. I will wait." Then wait for it to
+   say: "Open this link, sign in to your sandbox, check that the page shows the same code, press Approve. I will wait." Then wait for it to
    finish (check every 10 s, up to 10 minutes):
      while kill -0 "$(cat login.pid)" 2>/dev/null; do sleep 10; done; tail -n 2 login.log; rm -f login.pid
    Success says "Signed in ... API key saved". If it says declined or expired, run step 4 again once.

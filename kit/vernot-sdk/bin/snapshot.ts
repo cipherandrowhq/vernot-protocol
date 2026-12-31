@@ -5,13 +5,14 @@
  * checks them against the keys pinned in trust.json, and writes them only if they check out.
  * A verifier then runs `vernot verify ... --snapshot <file> --max-age <age>`.
  *
- * Uses VERNOT_API_KEY (the revocation feed needs an API key) and VERNOT_API_URL (default api.vernot.dev).
+ * Uses VERNOT_API_KEY, else the key saved by a browser sign in (the revocation feed needs an API key) and VERNOT_API_URL (default api.vernot.dev).
  */
 import { readFileSync, openSync, writeSync, closeSync, statSync } from "node:fs";
 import type { CliDeps } from "./record";
 import type { Io } from "./vernot";
 import { cleanApiKey } from "../../../src/vernot/apiKey";
 import { loadTrust, TrustError, type RegistrySnapshotJson } from "../../../src/vernot/receipts/offlineVerify";
+import { findApiKey, NO_KEY } from "./link";
 import { FEED_CHECKPOINT_MAX_AGE_MS, type FeedResponse, type SignedRecord } from "../../../src/vernot/registryAuthority";
 
 const USAGE = "usage: vernot snapshot pull --trust <trust.json> [--signer <key_id>]... [--out <snapshot.json>]";
@@ -25,9 +26,12 @@ export async function snapshotPullCommand(
   const bad = signerIds.find((k) => !/^[0-9a-f]{64}$/.test(k));
   if (bad) { io.err(`--signer must be a key_id (64 lowercase hex characters): ${bad}`); return 2; }
   const env = deps.env ?? process.env;
-  let apiKey: string | undefined;
-  try { apiKey = cleanApiKey(env.VERNOT_API_KEY ?? ""); } catch (e) { io.err(`VERNOT_API_KEY: ${(e as Error).message}`); return 2; }
-  if (!apiKey) { io.err("set VERNOT_API_KEY: the revocation feed needs an API key"); return 2; }
+  let apiKey: string | undefined, keyFile: string | undefined;
+  try {
+    const found = findApiKey(env, deps.cwd ?? process.cwd());
+    keyFile = found?.file; apiKey = cleanApiKey(found?.key ?? "");
+  } catch (e) { io.err(`${keyFile ?? "VERNOT_API_KEY"}: ${(e as Error).message}`); return 2; }
+  if (!apiKey) { io.err(`the revocation feed needs an API key. ${NO_KEY}`); return 2; }
   const api = (env.VERNOT_API_URL ?? "https://api.vernot.dev").replace(/\/+$/, "");
   const doFetch = deps.fetch ?? fetch;
   const out = typeof flags.out === "string" ? flags.out : "vernot-snapshot.json";

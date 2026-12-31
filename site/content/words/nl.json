@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Controle niet doorstaan. Jane zei nee.",
  "Failed the check. Nobody approved it.": "Controle niet doorstaan. Niemand heeft het goedgekeurd.",
  "Send the permission with the message, even to another company.": "Stuur de toestemming mee met het bericht, ook naar een ander bedrijf.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Met de gratis SDK kan de ontvanger weigeren. De gateway stopt uw eigen agent voordat de aanroep vertrekt.</b> Deze demo is de gratis SDK, die in dit tabblad draait met voorbeeldsleutels. Er wordt niets verstuurd. <a href=\"/gateway.html\">De gateway</a> zit in elk abonnement van VERNOT Cloud, met elke maand 3 beschermde agents gratis.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Met de gratis SDK kan de ontvanger weigeren. De gateway stopt uw eigen agent voordat de aanroep vertrekt.</b> Deze demo is de gratis SDK, die in dit tabblad draait met voorbeeldsleutels. Er wordt niets verstuurd. <a href=\"/gateway.html\">De gateway</a> zit in elk abonnement van VERNOT Cloud, met onbeperkt beschermde agents.",
  "Your own logs": "Uw eigen logs",
  "A check in your code": "Een controle in uw code",
  "VERNOT, free": "VERNOT, gratis",

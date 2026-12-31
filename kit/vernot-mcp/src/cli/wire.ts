@@ -130,6 +130,8 @@ const q = (s: string) => JSON.stringify(s);
 declare const __VERNOT_MCP_VERSION__: string | undefined;
 /** With its version, so a machine that keeps an older copy, which has no such command, runs this one. */
 export const NPX = `npx -y @vernotprotocol/mcp${typeof __VERNOT_MCP_VERSION__ === "string" && /^\d+\.\d+\.\d+$/.test(__VERNOT_MCP_VERSION__) ? `@${__VERNOT_MCP_VERSION__}` : ""}`;
+/** The side as the dashboard names it. The folders and the server still say sandbox. */
+export const side = (mode: string): "live" | "test" => (mode === "live" ? "live" : "test");
 export const KEYS_STAY = `The keys stay on this machine. Do not print, copy or commit them, and do not make or register another key. When the agent runs somewhere else, the person stores the contents of the key file there as the secret VERNOT_AGENT_KEY, and an API key as the secret VERNOT_AGENT_API_KEY. For GitHub Actions, Vercel, Fly or a Docker env file, the person can do that in their own terminal without seeing them: ${NPX} host <github, vercel, fly or file>`;
 const MISSING = "VERNOT signing key not found. Set VERNOT_AGENT_KEY to the contents of the key file the setup command registered.";
 const WRONG = "The VERNOT signing key is damaged, cannot be read, or is not the one registered for this agent. Check VERNOT_AGENT_KEY, or the key file when that is not set.";
@@ -355,11 +357,11 @@ export const label = (f: Found) => (f.kit ? kitOf(f.lang, f.kit)!.label : f.lang
 export function wireLines(i: WireInput): string[] {
   const all = detect(i.cwd), a = i.agents[0];
   const more = i.agents.length > 1 ? ["Other agents set up here, each with its own KEY_FILE and KEY_ID:", ...i.agents.slice(1, 9).map((x) => `  ${x.name}: ${q(x.file)}, ${q(x.key_id)}`), ...(i.agents.length > 9 ? [`  and ${i.agents.length - 9} more beside it`] : [])] : [];
-  if (!all.length) return ["", `Your agent's own code does not sign yet. Run this in the folder of your agent project, which installs the package and shows the change to make: ${NPX} add --agent ${a.mode}/${a.name}`, ...more];
+  if (!all.length) return ["", `Your agent's own code does not sign yet. Run this in the folder of your agent project, which installs the package and shows the change to make: ${NPX} add --agent ${side(a.mode)}/${a.name}`, ...more];
   const f = all[0], c = codeFor(f, i), tab = (l: string) => (l ? `   ${l}` : "");
   return [
     "",
-    `Your agent's own code does not sign yet. This project uses ${label(f)}${where(f)}. The change to make, once the person agrees, so it signs as ${a.name} (${a.mode}):`,
+    `Your agent's own code does not sign yet. This project uses ${label(f)}${where(f)}. The change to make, once the person agrees, so it signs as ${a.name} (${side(a.mode)}):`,
     ...(i.keyFile ? [] : [i.cloud ? "First set VERNOT_API_KEY where the agent runs. Make a key in the dashboard under API keys." : `First set VERNOT_AGENT_API_KEY where the agent runs, to an API key for ${q(i.api)}.`]),
     `1. Run${where(f)}: ${installOf(f, i.cwd).say}`,
     `2. Add a new file${where(f)}, ${c.file}:`,

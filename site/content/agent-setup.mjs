@@ -143,19 +143,21 @@ ${list(rules({ shell: true }))}`;
  * in their browser, it saves its own key outside the project and never prints it. addParts() goes under it.
  */
 export const CLOUD_CMD = "npx -y create-vernot-app@latest my-agent --cloud";
-export function cloudPrompt({ site = SITE.url } = {}) {
-  return `Set up VERNOT Cloud for the AI agent in this project. VERNOT signs what an AI agent does and gives each step a receipt anyone can check. You are done when my own agent sends receipts. The sample in step 1 is only a check.
+/** `test`: copied on the dashboard's Test side. A key works on one side only, so the prompt says which one it needs. */
+export function cloudPrompt({ site = SITE.url, test = false } = {}) {
+  const side = test ? "Test" : "Live", other = test ? "Live" : "Test", folder = `vernot-${side.toLowerCase()}`;
+  return `Set up VERNOT Cloud for the AI agent in this project. VERNOT signs what an AI agent does and gives each step a receipt anyone can check. You are done when my own agent sends receipts. The sample in step 1 is only a check.${test ? " This is for the Test side of my account: its receipts are free and never count as Live." : ""}
 
-1. Connect my account. Skip this if the file ~/.config/vernot/api-key exists (%APPDATA%\\vernot\\api-key on Windows), or if my key is already in the environment under the name the code below reads. Check that it is there, but never open or print it. If someone gave me a key for their account, I save it in that file myself, so ask me before you sign me in.
+1. Connect my account, on its ${side} side. Skip this if the file ~/.config/vernot/api-key exists (%APPDATA%\\vernot\\api-key on Windows), or if my key is already in the environment under the name the code below reads. Check that it is there, but never open or print it. A saved key works on one side only: \`head -c 8 ~/.config/vernot/api-key\` prints just its kind, with live or test in it. Check a key in the environment the same way, and never print more than those 8 characters. If either says ${other.toLowerCase()}, leave it as it is, because other agents may use it. Then, for the command below and each time you run my agent, set VERNOT_CONFIG_DIR to the folder .config/${folder} in my home folder (%APPDATA%\\${folder} on Windows), written as a full path because ~ is not always understood, and if the key in the environment is the ${other.toLowerCase()} one, clear it for those runs only, because it wins over a saved one. Tell me that you did. If someone gave me a key for their account, I save it in that file myself, so ask me before you sign me in.
    Run this in the background, in a new temporary folder outside my project, so you can read its output while it waits (needs Node 20.19 or later):
    ${CLOUD_CMD}
-   It prints a sign in code and opens my browser. Show me the code and the link right away. I check the page shows the same code and press Approve. That part is mine.
+   It prints a sign in code and opens my browser. Show me the code and the link right away. I check the page shows the same code and press Approve. That part is mine. Tell me to pick ${side} on that page if it asks.
 2. Find my agent: the code that calls a model and runs tools. Tell me which file it is. If there are several, ask me which one. If there is none, tell me that only a sample is connected so far, with the link to its first receipt (run the command from step 1 if you skipped it), and stop.
 3. Install the newest package the way my project installs others: @vernotprotocol/sdk from npm, or vernot from pip. Update it if an older one is there. Save the file from the end of this prompt beside my agent, in my agent's language. If my project is built from TypeScript, save it as receipts.ts with the types it needs, and check that my project still builds. Set name in it to what my agent is called. If the file has a spending cap, ask me which of my tools spends and how much one call and one day may cost, and put that in. If none of them spends, take the cap out everywhere the file and the lines use it.
 4. Add the lines for what my agent is built with, also at the end of this prompt. Use a new trail for each job and name it after the order or the run, never a person. Every tool my agent can use must go through it. Show me the change before you make it.
 5. Add trails/ and .vernot/ to .gitignore. The trails folder is the readable record of my agent's work, so never delete it.
 6. Run my agent on one small job, the way I normally run it. Ask me first if that would pay, send or delete something real. When the program ends, it prints how many receipts landed. Tell me that number and where to see them. A server that keeps running prints no such line, so ask me to look at Receipts in my dashboard.
-7. Tell me in three lines or fewer what the place where my agent really runs still needs: my key in its secrets, under the name the code reads, which I add myself, and storage that stays for the trails folder and for ~/.vernot, which holds the signing key.
+7. Tell me in three lines or fewer what the place where my agent really runs still needs: my key in its secrets, under the name the code reads, which I add myself, ${test ? "made on the Live side because this one is only for Test, " : ""}and storage that stays for the trails folder and for ~/.vernot, which holds the signing key.
 
 Rules:
 - Never print, copy, commit or ask me for an API key or a secret signing key. The command saves them itself.
@@ -193,7 +195,7 @@ ${RULE_FILES.map(([t, f]) => `<tr><td>${esc(t)}</td><td><code>${esc(f)}</code></
 <ul>
 <li><b>Will:</b> read <a href="/llms.txt">llms.txt</a> and the <a href="/quickstart.html">quickstart</a>, install <code>@vernotprotocol/sdk</code> or <code>vernot</code>, write one new script and run it.</li>
 <li><b>Will not:</b> ask for an API key, print a secret key, sign you up, accept terms or pay. Keys are made on your machine and stay in <code>~/.vernot</code>.</li>
-<li><b>VERNOT Cloud:</b> the dashboard's Get started page has its own short prompt. It carries no key: you approve the sign in in your browser, and the command saves its key outside the project without printing it.</li>
+<li><b>VERNOT Cloud:</b> the dashboard's Get started page has its own short prompt. It carries no key: you approve the sign-in in your browser, and the command saves its key outside the project without printing it.</li>
 </ul>
 <p class="small">Prefer to do it yourself? <code>npx create-vernot-app my-agent</code> makes a working example in one command, and the <a href="/quickstart.html">quickstart</a> is five steps.</p>`,
 };

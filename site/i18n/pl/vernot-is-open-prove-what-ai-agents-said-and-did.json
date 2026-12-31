@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT jest otwarty: udowodnij, co powiedziały i zrobiły Twoje agenty AI",
   "seoTitle": "Premiera VERNOT: otwarty protokół, który dowodzi, co powiedziały i zrobiły agenty AI",
   "description": "VERNOT to otwarty protokół, który podpisuje każdą wiadomość agenta AI algorytmem ML-DSA, podpisem postkwantowym ustandaryzowanym przez NIST w 2024. Co jest otwarte, ile kosztuje, czego jeszcze nie robi i jak zacząć.",
@@ -13,7 +13,7 @@
     ],
     [
       "Czy VERNOT jest bezpłatny?",
-      "Tak. Specyfikacja, SDK, zestaw testów i weryfikator są bezpłatne, a podpisywanie i weryfikowanie są bezpłatne bez limitu. VERNOT Cloud jest bezpłatny do 10,000 potwierdzeń i 3 chronionych agentów miesięcznie; powyżej tego płacisz."
+      "Tak. Specyfikacja, SDK, zestaw testów i weryfikator są bezpłatne, a podpisywanie i weryfikowanie są bezpłatne bez limitu. VERNOT Cloud jest bezpłatny do 10,000 potwierdzeń miesięcznie, z chronionymi agentami bez limitu; powyżej tego płacisz."
     ],
     [
       "Jak zacząć z VERNOT?",

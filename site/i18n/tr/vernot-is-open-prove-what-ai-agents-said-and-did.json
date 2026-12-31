@@ -1,5 +1,5 @@
 {
-  "src": "98334e3c65dc",
+  "src": "458e1b9133d2",
   "title": "VERNOT açık: yapay zekâ ajanlarınızın ne söylediğini ve ne yaptığını kanıtlayın",
   "seoTitle": "VERNOT lansmanı: yapay zekâ ajanlarının ne söylediğini ve ne yaptığını kanıtlayan açık protokol",
   "description": "VERNOT, her yapay zekâ ajanı mesajını NIST'in 2024'te standartlaştırdığı kuantum sonrası imza ML-DSA ile imzalayan açık bir protokoldür. Bugün neler açık, maliyeti, henüz neyi yapmadığı ve nasıl başlanır.",
@@ -13,7 +13,7 @@
     ],
     [
       "VERNOT ücretsiz mi?",
-      "Evet. Spesifikasyon, SDK'lar, test kiti ve kontrol aracı ücretsizdir; imzalama ve doğrulama da sınırsız ve ücretsizdir. VERNOT Cloud ayda 10,000 makbuza ve 3 korumalı ajana kadar ücretsizdir; üstü için ödersiniz."
+      "Evet. Spesifikasyon, SDK'lar, test kiti ve kontrol aracı ücretsizdir; imzalama ve doğrulama da sınırsız ve ücretsizdir. VERNOT Cloud, sınırsız korumalı ajanla birlikte ayda 10,000 makbuza kadar ücretsizdir; üstü için ödersiniz."
     ],
     [
       "VERNOT ile nasıl başlarım?",

@@ -61,9 +61,9 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
 
 test("sitemap lists every page and every page has valid JSON-LD", () => {
   const sm = readFileSync(join(DIST, "sitemap.xml"), "utf8");
-  // The receipt link page (r/) and the proof file page (report/) and the signed page check (page/) only open what someone was sent, so they are noindex and never listed.
-  const PRIVATE = /(^|\/)(r|report|page)\/index\.html$/;
-  for (const p of pages.filter(p => PRIVATE.test(p))) { assert.match(readFileSync(join(DIST, p), "utf8"), /<meta name="robots" content="noindex/, p); assert.ok(!sm.includes(`/${p.replace("index.html", "")}</loc>`), p); }
+  // The receipt link page (r/) and the proof file page (report/) and the signed page check (page/) only open what someone was sent, and Louis's calendar is for people we send it to, so they are noindex and never listed.
+  const PRIVATE = /(^|\/)(r|report|page)\/index\.html$|^call-with-louis\.html$/;
+  for (const p of pages.filter(p => PRIVATE.test(p))) { assert.match(readFileSync(join(DIST, p), "utf8"), /<meta name="robots" content="noindex/, p); assert.ok(!sm.includes(`/${p.replace(/(index)?\.html$/, "")}</loc>`), p); }
   for (const p of pages.filter(p => !PRIVATE.test(p))) assert.ok(sm.includes("<loc>" + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "") + "</loc>"), `sitemap is missing ${p}`);
   for (const p of pages) {
     const blocks = [...readFileSync(join(DIST, p), "utf8").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];

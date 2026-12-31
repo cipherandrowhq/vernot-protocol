@@ -26,7 +26,7 @@ export const PADDLE = {
   connect: ["https://checkout-service.paddle.com", "https://sandbox-checkout-service.paddle.com", "https://api.paddle.com", "https://sandbox-api.paddle.com"],
 };
 
-function buildCsp({ html, connect, turnstile, paddle }) {
+function buildCsp({ html, connect, turnstile, paddle, frame = [] }) {
   const add = (base, extra) => [...base, ...(paddle ? extra : [])].join(" ");
   return [
     "default-src 'self'",
@@ -37,7 +37,7 @@ function buildCsp({ html, connect, turnstile, paddle }) {
     `img-src ${add(["'self'", "data:"], PADDLE.img)}`,
     "media-src 'self' data:",
     `connect-src 'self' ${[...new Set([...connect, ...(paddle ? PADDLE.connect : [])])].sort().join(" ")}`.trim(),
-    ...(turnstile || paddle ? [`frame-src ${[...(turnstile ? ["https://challenges.cloudflare.com"] : []), ...(paddle ? PADDLE.frame : [])].join(" ")}`] : []),
+    ...(turnstile || paddle || frame.length ? [`frame-src ${[...frame, ...(turnstile ? ["https://challenges.cloudflare.com"] : []), ...(paddle ? PADDLE.frame : [])].join(" ")}`] : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -47,16 +47,17 @@ function buildCsp({ html, connect, turnstile, paddle }) {
 }
 
 /**
- * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[], paddleHtml?: string[], paddleTurnstile?: boolean }} o
+ * @param {{ html: string[], connect?: string[], noindex?: boolean, turnstile?: boolean, paddlePaths?: string[], paddleHtml?: string[], paddleTurnstile?: boolean, frames?: { paths: string[], html: string[], src: string[] }[] }} o
  *   turnstile: allow the Cloudflare challenge script and frame (sign up forms);
  *   paddleTurnstile: allow them on the paddlePaths only (the dashboard's email sign in, src/vernot/portal/turnstile.ts);
  *   html: every built page; connect: extra origins the pages call with fetch (API, Rekor);
  *   paddlePaths: path patterns (e.g. "/account/*") that also get Paddle's origins. Everything else keeps the
  *   strict CSP. paddleHtml: the pages under those paths, so their CSP carries only their own scripts' hashes (Pages
  *   drops a header line over 2,000 characters without a word). Cloudflare merges every matching rule's headers, so
- *   those paths first detach the inherited CSP.
+ *   those paths first detach the inherited CSP;
+ *   frames: single pages that show another site in a frame: their paths, that page's HTML and the origins it may frame.
  */
-export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [], paddleHtml = html, paddleTurnstile = false }) {
+export function securityHeaders({ html, connect = [], noindex = false, turnstile = false, paddlePaths = [], paddleHtml = html, paddleTurnstile = false, frames = [] }) {
   const csp = buildCsp({ html, connect, turnstile, paddle: false });
   const lines = [
     "/*",
@@ -72,6 +73,7 @@ export function securityHeaders({ html, connect = [], noindex = false, turnstile
   let out = lines.join("\n") + "\n";
   const paddleCsp = buildCsp({ html: paddleHtml, connect, turnstile: turnstile || paddleTurnstile, paddle: true });
   for (const path of paddlePaths) out += `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${paddleCsp}\n`;
+  for (const x of frames) for (const path of x.paths) out += `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${buildCsp({ html: x.html, connect, turnstile, paddle: false, frame: x.src })}\n`;
   const long = out.split("\n").find(l => l.length > MAX_LINE);
   if (long) throw new Error(`_headers line of ${long.length} characters, Cloudflare allows ${MAX_LINE}: ${long.slice(0, 60)}`);
   return out;

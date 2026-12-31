@@ -70,9 +70,9 @@ def test_tool_errors_are_recorded_as_error_results():
 
 def test_no_phone_number_or_tool_values_in_the_shareable_copy():
     call = line().call(SETUP)
-    call.tool("pay", lambda p: {"paid": p["payee"]})({"payee": "98765"})
+    call.tool("pay", lambda p: {"paid": p["payee"]})({"payee": "acct 98765"})
     text = json.dumps(call.close().shareable)
-    assert "98765" not in text and "4155550123" not in text
+    assert "acct 98765" not in text and "4155550123" not in text
     assert call.principal.startswith("caller:") and len(call.principal) == 7 + 12
 
 

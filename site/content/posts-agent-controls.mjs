@@ -38,7 +38,7 @@ const POST = {
 <p>Rules a person wrote, checked on every tool call, deny by default when enforcing. An allowed call can carry a one use capability bound to its exact payload, and every decision can go into a signed, hash chained log. <a href="${C}/firewall.html">Intent firewall</a></p>
 
 <h2>Two tokens</h2>
-<p>The agent and the operator hold different tokens, and each is refused where the other belongs, so an agent cannot lift its own controls.</p>
+<p>The agent and the operator hold different tokens, and each is refused where the other belongs, so an agent cannot lift its own controls. This holds as long as the agent has no access to the computer or account the gateway runs on.</p>
 
 <h2>Limits</h2>
 <ul>
@@ -52,14 +52,14 @@ const POST = {
 
 const LICENCE_POST = {
   slug: "agent-controls-plans-licence-protected-agent-limits",
-  title: "Agent controls plans: the Free limit of 3 protected agents and the signed licence your gateway checks",
-  seoTitle: "Agent controls plans and limits: 3 free protected agents, a signed licence checked by your gateway",
-  description: "How agent controls are limited by plan: Free guards 3 protected agents a month, and your gateway checks a signed VERNOT Cloud licence for its agent cap, rollback adapters and bring your own keys.",
-  summary: "Free guards 3 protected agents a month. A signed licence from VERNOT Cloud tells your own gateway its plan, and the gateway enforces it offline.",
+  title: "Agent controls plans: unlimited protected agents and the signed licence your gateway checks",
+  seoTitle: "Agent controls plans: unlimited protected agents, a signed licence checked by your gateway",
+  description: "Agent controls cover unlimited protected agents on every plan. Your gateway checks a signed VERNOT Cloud licence for rollback adapters and bring your own keys.",
+  summary: "Every plan covers unlimited protected agents. A signed licence from VERNOT Cloud tells your own gateway its plan, and the gateway enforces it offline.",
   date: SITE.postDate,
-  tldr: `<p>Agent controls run in your own gateway, so Cloud cannot block a call itself. Instead, each accepted report returns a signed licence that lasts 14 days. It names the plan, the protected agents a month the gateway may guard, and the add-ons you have. The gateway checks the signature against a public key you pin, and enforces the limits itself. Free guards 3 protected agents a month; pay as you go has no cap; Enterprise includes 50 and offers rollback adapters and bring your own keys as extras.</p>`,
+  tldr: `<p>Agent controls run in your own gateway, so Cloud cannot block a call itself. Instead, each accepted report returns a signed licence that lasts 14 days. It names the plan and the add-ons you have. The gateway checks the signature against a public key you pin, and enforces the limits itself. Every plan covers unlimited protected agents; Enterprise offers rollback adapters and bring your own keys as extras.</p>`,
   faq: [
-    ["What happens to a fourth agent on Free?", "Its calls are refused with 402 licence_agent_cap, and Cloud records only 3. Upgrade to pay as you go to protect more."],
+    ["Is there a limit on protected agents?", "No. Every plan covers unlimited protected agents at no extra charge. An older gateway that stopped at 3 agents lifts the limit by itself after its next report to VERNOT Cloud."],
     ["What if the gateway cannot reach Cloud?", "With no valid licence it runs as Free and never blocks calls only because Cloud is unreachable. A gateway that is not linked to a plan has no cap."],
   ],
   body: `
@@ -67,7 +67,6 @@ const LICENCE_POST = {
 <p>Set <code>cloud.licenceKey</code> in the sidecar config to the licence public key shown on the Agent controls page of your dashboard. Each report your gateway sends to VERNOT Cloud comes back with a signed licence. The sidecar verifies it offline against that key.</p>
 <h2>What it limits</h2>
 <ul>
-<li><b>Protected agents:</b> an agent that makes at least one guarded call in a month counts. A new agent past the cap is refused with <code>402 licence_agent_cap</code>. An agent only watched in shadow mode is free.</li>
 <li><b>Rollback adapters:</b> only as many as the licence grants. Rewinding records you already have always works, even after a downgrade.</li>
 <li><b>Bring your own keys:</b> delegation from your own root key needs it in the plan. The kill switch on your roots stays free.</li>
 </ul>
@@ -235,12 +234,12 @@ const HOOK_POST = {
   slug: "from-before-call-hook-to-the-gateway-sidecar",
   title: "From the SDK before_call hook to the gateway sidecar: when to move",
   seoTitle: "VERNOT before_call hook vs gateway sidecar: when your agent needs holds, approvals, kill and rollback",
-  description: "Start with the free SDK and its before_call hook. Move to the gateway sidecar when you need holds, approvals, a kill switch or rollback. What stays the same and what you change.",
+  description: "Start with the free SDK and its before_call hook. Move to the gateway sidecar when you need undo holds, rollback or your own kill switch. What stays the same and what you change.",
   summary: "A short path from signing in your app to enforcing in a gateway.",
   date: SITE.postDate,
-  tldr: `<p>Start in the SDK: sign and stamp every tool call, and use <code>before_call(name, args)</code> to refuse a call with your own code. When you need holds, signed approvals, a kill switch or rollback, move the enforcement to the gateway sidecar. These controls live only in the gateway, not in the SDK. The move changes where the agent sends its calls; your keys and your stamps carry over.</p>`,
+  tldr: `<p>Start in the SDK: sign and stamp every tool call, and use <code>before_call(name, args)</code> to refuse a call with your own code. With a VERNOT Cloud account, <code>connect()</code> in the SDK can also ask you before a call runs and obey a Stop from the dashboard. When you need undo holds, rollback, your own kill switch or control of calls whose code you can't change, move the enforcement to the gateway sidecar. The move changes where the agent sends its calls; your keys and your stamps carry over.</p>`,
   faq: [
-    ["Can before_call hold a call for approval?", "No. It runs your own code and can refuse a call by raising or returning a denial. Holds, approvals, kill and rollback are gateway features."],
+    ["Can before_call hold a call for approval?", "No. It runs your own code and can refuse a call by raising or returning a denial. To be asked before a call runs, use connect() in the SDK with a VERNOT Cloud account, or use the gateway."],
     ["Is there a ready made adapter from before_call to the sidecar?", "No. Today you point the agent or its tool at the sidecar's /out route. Do not expect before_call to call the sidecar for you."],
   ],
   body: `
@@ -318,13 +317,13 @@ const SHADOW_POST = {
   slug: "shadow-mode-test-ai-agent-guardrails-without-blocking",
   title: "Shadow mode: see what your AI agent guardrails would stop, before they stop anything",
   seoTitle: "Test AI agent guardrails in shadow mode before you enforce them",
-  description: "Run AI agent guardrails on real traffic without blocking a call. The VERNOT gateway's shadow mode records what it would hold or refuse and why, agents it only watches are free, and a kill now lasts through a restart.",
-  summary: "Every call goes through, and your dashboard lists the ones your rules would have stopped, with the reason. Agents you only watch are free.",
+  description: "Run AI agent guardrails on real traffic without blocking a call. The VERNOT gateway's shadow mode records what it would hold or refuse and why, and a kill now lasts through a restart.",
+  summary: "Every call goes through, and your dashboard lists the ones your rules would have stopped, with the reason.",
   date: "2026-12-22",
-  tldr: `<p>The new release of the VERNOT gateway with agent controls has a full shadow mode. Every tool call goes through, and the gateway records each one it would have held or refused, with the reason. VERNOT Cloud shows those calls on the Agent controls page. An agent you only watch is free. The same release keeps a kill in force after the gateway restarts. It went live on 22 December 2026.</p>`,
+  tldr: `<p>The new release of the VERNOT gateway with agent controls has a full shadow mode. Every tool call goes through, and the gateway records each one it would have held or refused, with the reason. VERNOT Cloud shows those calls on the Agent controls page. The same release keeps a kill in force after the gateway restarts. It went live on 22 December 2026.</p>`,
   faq: [
     ["Does shadow mode block anything?", "The controls in shadow mode do not: they record a decision and the call goes through. The kill switch still works. If you revoke the gateway's key, it stops, whatever mode the other controls are in."],
-    ["Is shadow mode free?", "Yes. An agent counts as a protected agent only once a control in enforce mode decides one of its calls. From then on it counts for the rest of that month."],
+    ["Is shadow mode free?", "Yes. So is enforce mode: every plan covers unlimited agents."],
     ["Can I switch from shadow to enforce in the dashboard?", "Only if your gateway's own config file allows it (<code>\"changes\": \"stricter\"</code>). Then an admin can turn blocking on from the Gateway rules page. Otherwise the dashboard shows the lines to set, and you save the file and restart the gateway. Going back to shadow mode is always done at the gateway."],
     ["Will enforce mode stop exactly the calls shadow mode listed?", "Close, but not always. A blocked agent may retry, stop or try something else, and two refused calls freeze its session by default. Shadow mode shows you what the rules make of the calls your agent makes when nothing stops it."],
   ],
@@ -425,7 +424,7 @@ const RULES_POST = {
 <li>It does not work in blind mode, where VERNOT Cloud never sees tool names.</li>
 <li>Internal reviews only, no outside audit yet.</li>
 </ul>
-<p>Setup: <a href="${C}/change-rules.html">Change rules from the dashboard</a>. The page comes with the core agent controls on every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan. Agents that are only watched are free; once rules block, each agent counts as protected.</p>`,
+<p>Setup: <a href="${C}/change-rules.html">Change rules from the dashboard</a>. The page comes with the core agent controls on every <a href="${SITE.cloud}/">VERNOT Cloud</a> plan.</p>`,
 };
 
 export const AGENT_CONTROLS_POSTS = on ? [RULES_POST, ...(POSTS_ON ? [REFUSAL_POST, EXPORT_POST] : []), REPEATS_POST, SHADOW_POST, POST, LICENCE_POST, SETUP_POST, PATH_POST, HOOK_POST] : [];

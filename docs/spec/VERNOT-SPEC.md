@@ -3864,7 +3864,7 @@ Hybrid signatures. NQ version 4 and SJ1 with `alg` `MLDSA44-Ed25519` use the
 composite of [RFC10073]: a forger must break both ML-DSA-44 and Ed25519. The
 composite hashes the message with SHA-512 before both components sign, so it
 also relies on SHA-512 collision resistance. The reference implementation uses
-`@noble/curves` (2.4.0) for Ed25519, with strict (RFC 8032, not ZIP 215)
+`@noble/curves` (2.5.2) for Ed25519, with strict (RFC 8032, not ZIP 215)
 verification, and passes the [RFC10073] vectors.
 
 X-Wing in this document is the KEM of [XWING], revision -11: 32-byte seed
@@ -3880,7 +3880,7 @@ encapsulation from `eseed`, and decapsulation. If a later revision or RFC
 changes any byte, this document keeps -11 for suites `0x02` to `0x05`, and a
 new suite adopts the change.
 
-The reference implementation uses the `@noble/post-quantum` library (0.7.1) for
+The reference implementation uses the `@noble/post-quantum` library (0.8.1) for
 ML-DSA, ML-KEM and X-Wing, and Web Crypto for SHA-256 and AES-GCM. It passes
 the [XWING] vectors. That library states it has no side-channel protection; see
 Section 15.10.

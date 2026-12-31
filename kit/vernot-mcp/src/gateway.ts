@@ -15,9 +15,9 @@ import { apiUrl } from "./cloud.js";
 
 /** A tool the gateway goes in front of: its web address, or the command that starts it. */
 export interface GatewayTool { name: string; run: string; kind?: string }
-export interface GatewayPlan { name: string; tools: GatewayTool[]; /** More words for the gateway's own setup, such as --key bank:BANK_KEY. */ more?: string[]; /** Let its setup ask its questions in this terminal. */ guided?: boolean; /** Show the tools on the approval page: a chat wrote them, not the person. */ show?: boolean; client: string }
-export interface Started { link: string; code: string; device: string; everyMs: number; until: number; id: string; /** The chat has gone: stop asking. */ off?: boolean }
-export interface GatewayDone { name: string; id: string; dir: string; port: number; tools: string[]; linked: boolean; stop: { ok: boolean; seconds?: number; why?: string } }
+export interface GatewayPlan { name: string; tools: GatewayTool[]; /** More words for the gateway's own setup, such as --key bank:BANK_KEY. */ more?: string[]; /** Make a receipt in VERNOT Cloud for each call through it. The person said yes to this. */ receipts?: boolean; /** Let its setup ask its questions in this terminal. */ guided?: boolean; /** Show the tools on the approval page: a chat wrote them, not the person. */ show?: boolean; client: string }
+export interface Started { link: string; code: string; device: string; everyMs: number; until: number; id: string; /** The name that was asked for. Cloud may add a number to it. */ name: string; /** The chat has gone: stop asking. */ off?: boolean }
+export interface GatewayDone { /** Holds and blocks. False: it only watches. */ on: boolean; /** Null: this version of the gateway has no command for it. */ receipts: boolean | null; name: string; id: string; dir: string; port: number; tools: string[]; linked: boolean; stop: { ok: boolean; seconds?: number; why?: string } }
 export interface GatewayDeps {
   fetch?: typeof fetch; env?: NodeJS.ProcessEnv; home?: string; now?: () => number; sleep?: (ms: number) => Promise<void>;
   /** How long one call from a chat waits before it answers. */
@@ -89,7 +89,7 @@ export async function askApproval(p: GatewayPlan, d: GatewayDeps = {}): Promise<
   // The id is in the public registry with the gateway's key, so nothing the person typed goes in it.
   const id = `gateway-${randomBytes(4).toString("hex")}`;
   const os = ({ darwin: "macOS", win32: "Windows", linux: "Linux" } as Record<string, string>)[process.platform] ?? process.platform;
-  const r = await post("cli/device", { client: p.client, os, gateway: { id, name: p.name.trim(), ...(p.show ? { tools: p.tools.map((t) => ({ name: t.name, run: `${t.kind ?? ""}${t.run}` })) } : {}) } }, d), b = await read(r);
+  const r = await post("cli/device", { client: p.client, os, gateway: { id, name: p.name.trim(), ...(p.receipts ? { receipts: true } : {}), ...(p.show ? { tools: p.tools.map((t) => ({ name: t.name, run: `${t.kind ?? ""}${t.run}` })) } : {}) } }, d), b = await read(r);
   if (r?.status === 429) stop("too_many", "Too many sign in requests from this address. Try again in an hour.");
   if (r?.status === 400 && b.error === "bad_gateway") stop("bad_name", "That name can't be used. A gateway's name has 1 to 40 characters and no link.");
   if (r?.status === 400 && b.error === "bad_tools") stop("bad_tool", String(b.message).slice(0, 300));
@@ -98,7 +98,7 @@ export async function askApproval(p: GatewayPlan, d: GatewayDeps = {}): Promise<
   const link = String(b.verification_uri_complete ?? "");
   if (r?.status !== 200 || typeof b.device_code !== "string" || !/^[A-Z]{4}-[A-Z]{4}$/.test(String(b.user_code)) || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1):)[^\s"]+$/.test(link)) stop("unreachable", "VERNOT Cloud did not answer. Nothing was changed. Try again in a minute.");
   const s = (v: unknown, or: number) => (Number(v) > 0 ? Number(v) : or) * 1000;
-  return { link, code: String(b.user_code), device: b.device_code, everyMs: s(b.interval, 5), until: now() + s(b.expires_in, 600), id };
+  return { link, code: String(b.user_code), device: b.device_code, everyMs: s(b.interval, 5), until: now() + s(b.expires_in, 600), id, name: p.name.trim() };
 }
 
 interface Approved { key: string; ticket: string; sha256: string; size: number; version: string; name: string; licence?: string }
@@ -112,7 +112,7 @@ export async function awaitApproval(w: Started, ms: number, d: GatewayDeps = {})
     if (typeof b.api_key === "string") {
       const f = b.download ?? {};
       if (!KEY.test(b.api_key) || !TICKET.test(String(f.ticket)) || !/^[0-9a-f]{64}$/.test(String(f.sha256)) || !(Number(f.size) > 0 && Number(f.size) <= MAX_FILE)) stop("bad_answer", `VERNOT Cloud's answer could not be read, so nothing was downloaded. ${await giveBack(b.api_key, d)}`);
-      return { key: b.api_key, ticket: f.ticket, sha256: f.sha256, size: Number(f.size), version: String(f.version ?? "").replace(/[^\w.-]/g, "").slice(0, 40), name: typeof b.gateway?.name === "string" ? b.gateway.name : DEFAULT_NAME, ...(LICENCE.test(String(b.licence_key)) ? { licence: b.licence_key } : {}) };
+      return { key: b.api_key, ticket: f.ticket, sha256: f.sha256, size: Number(f.size), version: String(f.version ?? "").replace(/[^\w.-]/g, "").slice(0, 40), name: typeof b.gateway?.name === "string" ? b.gateway.name : w.name, ...(LICENCE.test(String(b.licence_key)) ? { licence: b.licence_key } : {}) };
     }
     if (b.error === "slow_down") w.everyMs += 5000;
     else if (b.error === "access_denied") stop("declined", "The person declined, so nothing was downloaded or changed.");
@@ -190,7 +190,7 @@ function newFolder(home: string, name: string): string {
 }
 
 const ENDS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-const runProgram: NonNullable<GatewayDeps["run"]> = (args, o) => new Promise((done) => {
+export const runProgram: NonNullable<GatewayDeps["run"]> = (args, o) => new Promise((done) => {
   const c = spawn(process.execPath, args, { cwd: o.cwd, env: o.env, stdio: o.show ? "inherit" : ["ignore", "pipe", "pipe"], windowsHide: true });
   let said = "";
   const keep = (b: Buffer) => { said = (said + b.toString("utf8")).slice(-20_000); };
@@ -260,6 +260,11 @@ export async function install(p: GatewayPlan, w: Started, a: Approved, step: (s:
   const file = at("gateway.mjs");
   step("Linking it to VERNOT Cloud");
   const link = await run([file, "link", dir], { env: childEnv, cwd: dir, show: false, ms: 60_000 }), linked = link.code === 0;
+  let receipts: boolean | null = has(dir, RECEIPTS) ? false : null;
+  if (linked && p.receipts && receipts === false) {
+    step("Turning receipts on");
+    receipts = (await run([file, "receipts", "on", dir], { env: childEnv, cwd: dir, show: false, ms: 30_000 })).code === 0;
+  }
   step("Starting it");
   (d.start ?? startProgram)([file, "start", dir], { env: clean, cwd: dir, log: at("gateway.log") });
   const key = (JSON.parse(readFileSync(at("gateway.key"), "utf8")) as { key_id: string }).key_id;
@@ -270,7 +275,7 @@ export async function install(p: GatewayPlan, w: Started, a: Approved, step: (s:
     up = (await read(r)).key_id === key;
   }
   release();
-  const done = { name: a.name, id: w.id, dir, port, tools: toolsIn(dir), linked };
+  const done = { name: a.name, id: w.id, dir, port, tools: toolsIn(dir), linked, on: rulesOn(dir), receipts };
   if (!up) return { ...done, stop: { ok: false, why: `The gateway is set up but did not start. The reason is in ${at("gateway.log")}. To start it: ${again("start")}` } };
   if (!linked) return { ...done, stop: { ok: false, why: `It runs, but is not linked to VERNOT Cloud: ${last(link.said)} Try again with: ${again("link")}` } };
   step("Stopping a test agent, to check that Stop works. This takes up to two minutes");
@@ -280,13 +285,26 @@ export async function install(p: GatewayPlan, w: Started, a: Approved, step: (s:
 }
 const toolsIn = (dir: string): string[] => { try { return Object.keys((JSON.parse(readFileSync(join(dir, "agent.json"), "utf8")) as { mcpServers: object }).mcpServers); } catch { return []; } };
 
+const text = (f: string) => { try { return readFileSync(f, "utf8"); } catch { return ""; } };
+/** Commands newer gateways have. The program and this package are released apart, so the one that was downloaded is asked. */
+const RULES_ON = "rules [folder] [--on]", ASK_OVER = "[--ask-over <dollars>]", RECEIPTS = "receipts on|off";
+/** Setup writes this line only for a tool that pays someone and says how much. */
+const pays = (dir: string) => /^Read spend for /m.test(text(join(dir, "rules.txt")));
+const has = (dir: string, usage: string) => text(join(dir, "gateway.mjs")).includes(usage);
+export const rulesOn = (dir: string) => /^Guard mode: enforce\s*$/m.test(text(join(dir, "rules.running.txt")) || text(join(dir, "rules.txt")));
+
+export const ONLY_WATCHING = "This gateway only watches for now: every call goes through, and nothing is stopped.";
+export const WHAT_ON_DOES = "With protection on, calls that change something wait for a yes, and calls that only read go through. Your own rules in rules.txt count too.";
+export const RECEIPTS_COST = "With receipts on, each call uses 2 of your plan's receipts: one for the call and one for the answer. Reading its tool list uses 2 as well.";
+export const FULL_PROTECTION = "This protects against a mistake or a bad instruction. An agent that can use your files and terminal could still go round the gateway: for full protection, run it on another computer or as another user.";
+
 export const headline = (r: GatewayDone) => (!r.linked ? "Gateway set up, not linked" : r.stop.ok ? "Gateway linked, stop tested" : "Gateway linked, stop not proven");
 /** What to do next, each as one command. The folder is always named, as a person may have several gateways. */
 export function commands(r: Pick<GatewayDone, "dir" | "tools">) {
   const g = `node ${q(join(r.dir, "gateway.mjs"))}`, dir = q(r.dir);
   return {
     connect: r.tools.map((t) => `claude mcp add --scope user ${t} -- ${g} connect ${dir} ${t}`),
-    approve: `${g} approve ${dir}`, rules: `${g} rules ${dir}`, close: `${g} quit ${dir}`,
+    approve: `${g} approve ${dir}`, phone: `${g} approver ${dir}`, on: has(r.dir, RULES_ON) ? `${g} rules ${dir} --on` : null, askOver: has(r.dir, RULES_ON) && has(r.dir, ASK_OVER) && pays(r.dir) ? `${g} rules ${dir} --on --ask-over 500` : null, receipts: `${g} receipts on ${dir}`, rules: `${g} rules ${dir}`, close: `${g} quit ${dir}`,
   };
 }
 
@@ -310,15 +328,27 @@ export function gatewayInChat(d: GatewayDeps = {}) {
     return { ok: r.linked && r.stop.ok, body: {
       done: true, result: headline(r), name: r.name, gateway_id: r.id, folder: r.dir, port: r.port,
       ...(r.stop.ok ? { stop_test: `The gateway refused a test agent ${r.stop.seconds} seconds after it was stopped in VERNOT Cloud.` } : { problem: r.stop.why }),
-      covers: `Only calls sent through the gateway. It only watches until a person turns the rules on.`,
-      connect: c.connect, approve_a_call: c.approve, change_rules: `Edit ${join(r.dir, "rules.txt")} (add the line: Turn the rules on), then ${c.rules}`, close: c.close,
-      next: "Tell the person the result in one line. Then ask before you add the gateway to this app with the connect command, in place of the tool's own entry. The folder holds the keys that approve calls and stop the gateway: never open approver.key, stop.key or gateway.env, and suggest that the person moves the two keys off this computer. Only a person approves a call, changes the rules or starts a stopped agent.",
+      covers: `Only calls sent through the gateway. ${FULL_PROTECTION}`,
+      protection: r.on ? "On: calls that need a yes wait for one." : `Off. ${ONLY_WATCHING} ${WHAT_ON_DOES}`,
+      ...(r.on ? {} : { turn_protection_on: c.on ? `${c.on} --yes` : `Add the line "Turn the rules on" to ${join(r.dir, "rules.txt")}, then ${c.rules} --yes` }),
+      ...(!r.on && c.askOver ? { turn_protection_on_for_payments_over_500_dollars: `${c.askOver} --yes` } : {}),
+      ...(r.receipts === null ? {} : { receipts: r.receipts ? `On: each call gets a receipt. ${RECEIPTS_COST}` : `Off: calls through the gateway get no receipt. ${RECEIPTS_COST}` }), ...(r.receipts === false ? { turn_receipts_on: c.receipts } : {}),
+      connect: c.connect, say_yes_from_the_dashboard_or_a_phone: `The person runs this in a terminal of their own: ${c.phone}`, approve_a_call: `The person runs this in a terminal of their own: ${c.approve}`,
+      change_rules: `Edit ${join(r.dir, "rules.txt")}, then ${c.rules}. A change that makes the rules looser waits until the person says yes to it.`, close: c.close,
+      next: [
+        "Tell the person the result in one line.",
+        r.on ? "" : "Say plainly that the gateway only watches and stops nothing yet, and ask if you should turn protection on. Run turn_protection_on only after they say yes."
+          + (c.askOver ? " If it is for payments, also ask above what amount it should ask them first, and suggest 500 dollars. Then run the command for payments over 500 dollars with their amount in it. Without an amount every payment waits for a yes." : ""),
+        r.receipts === false ? "Say that these calls get no receipts, what turning them on uses, and ask if they want them. Never turn them on without a yes." : "",
+        "Ask before you add the gateway to this app with the connect command, in place of the tool's own entry.",
+        "Suggest that the person adds their phone or browser to say yes with: after that, a yes needs their passkey. Never open approver.key, stop.key or gateway.env, and never answer an approval yourself.",
+      ].filter(Boolean).join(" "),
     } };
   };
   const failed = (e: unknown) => ({ ok: false, body: { done: false, error: e instanceof GatewayError ? e.code : "failed", message: e instanceof GatewayError ? e.message : `The setup stopped: ${(e as Error).message}` } });
 
-  type Asked = { name?: string; tools?: GatewayTool[] };
-  async function call(i: { name?: string; tools?: GatewayTool[] }) {
+  type Asked = { name?: string; tools?: GatewayTool[]; receipts?: boolean };
+  async function call(i: Asked) {
     const other = (j: Job) => Boolean((i.name?.trim() && i.name.trim() !== j.plan.name) || (i.tools?.length && JSON.stringify(i.tools) !== JSON.stringify(j.plan.tools)));
     // One that ended while nobody asked does not stand in for a new one.
     let earlier: Record<string, unknown> | undefined;
@@ -327,7 +357,7 @@ export function gatewayInChat(d: GatewayDeps = {}) {
       if (!job) {
         const old = nodeProblem();
         if (old) stop("old_node", old);
-        const plan: GatewayPlan = { name: i.name?.trim() || DEFAULT_NAME, tools: i.tools?.length ? i.tools : [PRACTICE], client: "VERNOT gateway from a chat", show: true };
+        const plan: GatewayPlan = { name: i.name?.trim() || DEFAULT_NAME, tools: i.tools?.length ? i.tools : [PRACTICE], client: "VERNOT gateway from a chat", show: true, ...(i.receipts ? { receipts: true } : {}) };
         const w = await askApproval(plan, d), j: Job = { plan, w, step: "Waiting for the approval", work: Promise.resolve() };
         // Asked for on its own from here, so an approval is never missed because the chat was slow to say so.
         j.work = (async () => { const a = await awaitApproval(w, w.until, d) ?? stop("closed", "The chat was closed before the approval."); j.approved = true; j.done = await install(plan, w, a, (s) => { j.step = s; }, d); })().catch((e: unknown) => { j.error = e; });

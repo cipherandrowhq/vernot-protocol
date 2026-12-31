@@ -124,6 +124,33 @@ test("--cloud with --offline stops before writing anything", async () => {
   assert.ok(!existsSync(join(cwd, "app")));
 });
 
+for (const [a, b] of [["--email", "--offline"], ["--login", "--offline"], ["--cloud", "--no-sign-in"]]) test(`${a} with ${b} stops before anything is sent`, async () => {
+  const f = await fakePortal([]), cwd = tmp("cva-cloud-");
+  const r = await runCli(cwd, { VERNOT_API_URL: f.url }, ...(a === "--email" ? [a, "pat@example.com"] : [a]), b);
+  f.srv.close();
+  assert.equal(r.code, 1);
+  assert.match(r.out, /Pick one/);
+  assert.equal(f.seen.length, 0);
+  assert.ok(!existsSync(join(cwd, "app")));
+});
+
+test("--offline leaves its mark in the folder, --no-sign-in does not, and signing in there takes it away", async () => {
+  const f = await fakePortal([{ api_key: KEY, team: "Northwind" }]), cwd = tmp("cva-cloud-"), mark = join(cwd, "app", ".vernot", "offline");
+  assert.equal((await runCli(cwd, { VERNOT_API_URL: f.url }, "--offline")).code, 0);
+  assert.ok(existsSync(mark));
+  assert.equal(f.seen.length, 0);
+  const out = await new Promise((ok) => {
+    const p = spawn(process.execPath, [join(pkg, "index.mjs"), "--cloud"], { cwd: join(cwd, "app"), env: { ...process.env, VERNOT_API_KEY: "", XDG_CONFIG_HOME: "", PATH: "", VERNOT_API_URL: f.url, VERNOT_CONFIG_DIR: tmp("cva-cfg-") } });
+    let o = ""; p.stdout.on("data", (c) => { o += c; }); p.stderr.on("data", (c) => { o += c; }); p.on("close", () => ok(o));
+  });
+  f.srv.close();
+  assert.match(out, /Signed in to Northwind/);
+  assert.ok(!existsSync(mark));
+  const plain = tmp("cva-cloud-");
+  assert.equal((await runCli(plain, {}, "--no-sign-in")).code, 0);
+  assert.ok(!existsSync(join(plain, "app", ".vernot", "offline")));
+});
+
 test("without --cloud and no terminal: nothing signs in (unchanged)", async () => {
   const f = await fakePortal([]);
   const r = await runCli(tmp("cva-cloud-"), { VERNOT_API_URL: f.url, VERNOT_CONFIG_DIR: tmp("cva-cfg-") });

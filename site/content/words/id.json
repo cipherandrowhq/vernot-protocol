@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Gagal dalam pemeriksaan. Jane menolak.",
  "Failed the check. Nobody approved it.": "Gagal dalam pemeriksaan. Tidak ada yang menyetujuinya.",
  "Send the permission with the message, even to another company.": "Kirim izinnya bersama pesan, bahkan ke perusahaan lain.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Dengan SDK gratis, penerima bisa menolak. Gateway menghentikan agen Anda sendiri sebelum panggilan keluar.</b> Demo ini adalah SDK gratis, berjalan di tab ini dengan kunci contoh. Tidak ada yang dikirim. <a href=\"/gateway.html\">Gateway</a> termasuk dalam semua paket VERNOT Cloud, dengan 3 agen terlindungi gratis setiap bulan.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Dengan SDK gratis, penerima bisa menolak. Gateway menghentikan agen Anda sendiri sebelum panggilan keluar.</b> Demo ini adalah SDK gratis, berjalan di tab ini dengan kunci contoh. Tidak ada yang dikirim. <a href=\"/gateway.html\">Gateway</a> termasuk dalam semua paket VERNOT Cloud, dengan agen terlindungi tanpa batas.",
  "Your own logs": "Log Anda sendiri",
  "A check in your code": "Pemeriksaan di kode Anda",
  "VERNOT, free": "VERNOT, gratis",

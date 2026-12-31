@@ -1,3 +1,4 @@
+// @reads none (only files it makes itself)
 // The gateway's browser sign in and key registration by API, against a mocked VERNOT Cloud.
 //   npx vitest run -c vitest.state-node.config.mts src/vernot/__tests__/gatewayLogin.node-test.ts
 import { describe, expect, it } from "vitest";

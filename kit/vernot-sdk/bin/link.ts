@@ -34,7 +34,7 @@ export const LINK_USAGE = `usage:
   vernot link status <url> [--json]
   vernot link delete <id|url> [--json]`;
 
-export const NO_KEY = "no API key: run npx create-vernot-app --cloud to sign in (it saves the key outside the project), or set VERNOT_API_KEY. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
+export const NO_KEY = "no API key: run npx create-vernot-app --cloud to sign in (you pick Live or Test when you approve, and it saves the key outside the project), or set VERNOT_API_KEY. With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.";
 
 /** VERNOT_API_URL (default https://api.vernot.dev). https only, except localhost for tests. */
 export function linkApiUrl(env: Record<string, string | undefined>): string {
@@ -60,15 +60,20 @@ export function savedKeyMayGo(env: Record<string, string | undefined>): boolean 
 /**
  * VERNOT_API_KEY, else the per user key from `npx create-vernot-app --cloud`, else .vernot/api-key in the
  * working folder. The person's own key comes first, so a key file planted in a cloned repo cannot win.
+ * `file` is where a saved key came from.
  */
-export function linkApiKey(env: Record<string, string | undefined>, cwd: string): string | null {
-  if (env.VERNOT_API_KEY?.trim()) return env.VERNOT_API_KEY.trim();
+export function findApiKey(env: Record<string, string | undefined>, cwd: string): { key: string; file?: string } | null {
+  if (env.VERNOT_API_KEY?.trim()) return { key: env.VERNOT_API_KEY.trim() };
   if (!savedKeyMayGo(env)) return null;
-  for (const f of [join(userConfigDir(env), "api-key"), join(cwd, ".vernot", "api-key")]) {
-    if (existsSync(f)) { const k = readFileSync(f, "utf8").trim(); if (k) return k; }
+  for (const file of [join(userConfigDir(env), "api-key"), join(cwd, ".vernot", "api-key")]) {
+    if (existsSync(file)) { const key = readFileSync(file, "utf8").trim(); if (key) return { key, file }; }
   }
   return null;
 }
+export const linkApiKey = (env: Record<string, string | undefined>, cwd: string): string | null => findApiKey(env, cwd)?.key ?? null;
+
+/** Says which saved key a command uses, and which side of the account it belongs to. Never the key. */
+export const savedKeyNote = (key: string, file: string) => `using the API key saved in ${file} (${key.startsWith("vn_test_") ? "Test" : "Live"})`;
 
 const day = (iso: string) => (typeof iso === "string" && iso.length >= 10 ? iso.slice(0, 10) : iso || "?");
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;

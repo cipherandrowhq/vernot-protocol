@@ -10,6 +10,7 @@ import { StaticKeyResolver } from "../verifier";
 import { loadOrCreateIdentity } from "../identityFile";
 import { publicRecord } from "../sdk";
 import { stampRecord } from "../record";
+import { signRecord } from "../registryAuthority";
 import { main, type CliDeps } from "../../../kit/vernot-sdk/bin/vernot";
 
 const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
@@ -99,6 +100,36 @@ describe("vernot stamp", () => {
     expect(allow.out).toMatch(/CA7\.txt {2}file not provided/);
   });
 
+  it("a trust file without the signer says so, and --get-signer reads that key's signed record", async () => {
+    const reg = await generateMLDSA44KeyPair(), bundle = join(S.dir, "nosigner.json"), trust = join(S.dir, "nosigner-trust.json");
+    const { signers: _s, ...pins } = JSON.parse(readFileSync(S.trustPath, "utf8"));
+    writeFileSync(trust, JSON.stringify({ ...pins, registry: { public_key: b64(reg.publicKey) } }));
+    expect((await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", bundle])).code).toBe(0);
+    const args = ["verify", "record", bundle, "--files", S.files, "--trust", trust], kid = S.id.keyId;
+    let asked: string[] = [];
+    const cloud = (body: unknown, status = 200): CliDeps => ({ env: {}, fetch: (async (u: string, init?: RequestInit) => { asked.push(u); expect(init?.headers).toBeUndefined(); return new Response(JSON.stringify(body), { status }); }) as unknown as typeof fetch });
+    const signed = JSON.parse(JSON.stringify(signRecord({ ...publicRecord(S.id), public_key_b64: b64(S.id.publicKey), agent_id: "a", owner: "o" } as never, reg.secretKey)));
+
+    const plain = await run(args, cloud(signed));
+    expect(plain.code).toBe(1); expect(asked).toEqual([]); // offline unless asked
+    expect(plain.out).toContain("receipt signer_key_unknown"); expect(plain.err).toContain(kid); expect(plain.err).toContain("--get-signer");
+
+    const good = await run([...args, "--get-signer", "--require-stamped"], cloud(signed));
+    expect(good.err).toBe(""); expect(good.code).toBe(0); expect(good.out).toContain("record ok: signed by " + kid);
+    expect(asked).toEqual([`https://api.vernot.dev/api/vernot/public-keys/${kid}?signed=1`]);
+
+    // Another registry's signature, a plain key, and no record at all are never believed.
+    const other = await generateMLDSA44KeyPair(), forged = JSON.parse(JSON.stringify(signRecord({ ...publicRecord(S.id), public_key_b64: b64(S.id.publicKey), agent_id: "a", owner: "o" } as never, other.secretKey)));
+    for (const [body, status, says] of [[forged, 200, "not signed by the registry key"], [{ public_key: b64(S.id.publicKey) }, 200, "not signed by the registry key"], [{}, 404, "has no record of the key"]] as const) {
+      const r = await run([...args, "--get-signer"], cloud(body, status));
+      expect(r.code).toBe(1); expect(r.err).toContain(says); expect(r.out).not.toContain("record ok");
+    }
+    // A key the trust file names is not looked up.
+    asked = [];
+    expect((await run(["verify", "record", bundle, "--files", S.files, "--trust", S.trustPath, "--get-signer"], cloud(signed))).code).toBe(0); expect(asked).toEqual([]);
+    expect((await run(["verify", "record", bundle, "--files", S.files, "--trust", join(S.dir, "none-trust.json")])).err).toContain("curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys");
+  });
+
   it("--kind and --scope: a kind the scope leaves out is skipped, and nothing left is an error", async () => {
     const out = join(S.dir, "t.bundle.json");
     const t = await run(["stamp", join(S.files, "CA7.txt"), "--kind", "transcript", "--scope", "conversation", "--identity", S.idPath, "--out", out]);
@@ -110,6 +141,30 @@ describe("vernot stamp", () => {
     expect(existsSync(join(S.dir, "none.json"))).toBe(false);
   });
 
+  it("uses the key a browser sign in saved: the environment first, then the user's key, then the folder's", async () => {
+    const live = "vn_live_" + "a".repeat(43), test = "vn_test_" + "b".repeat(43), cfg = mkdtempSync(join(tmpdir(), "vernot-cfg-")), cwd = mkdtempSync(join(tmpdir(), "vernot-cwd-"));
+    let n = 0;
+    const stamp = async (env: Record<string, string>) => {
+      const used: string[] = [];
+      const r = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", join(cwd, `${n++}.json`)],
+        { ...S.deps, cwd, env: { VERNOT_CONFIG_DIR: cfg, ...env }, stamper: (c) => { used.push(c.apiKey); return S.deps.stamper!(c); } });
+      expect(r.out + r.err).not.toMatch(/vn_(live|test)_/);
+      return { ...r, used };
+    };
+    mkdirSync(join(cwd, ".vernot"));
+    writeFileSync(join(cwd, ".vernot", "api-key"), live + "\n");
+    expect(await stamp({})).toMatchObject({ code: 0, used: [live], err: expect.stringContaining("(Live)") });
+    writeFileSync(join(cfg, "api-key"), test + "\n");
+    expect(await stamp({})).toMatchObject({ code: 0, used: [test], err: `using the API key saved in ${join(cfg, "api-key")} (Test)` });
+    expect(await stamp({ VERNOT_API_KEY: live })).toMatchObject({ code: 0, used: [live], err: "" });
+    // A saved key goes only to VERNOT Cloud or this computer.
+    for (const url of ["https://api.example.invalid", "https://api.vernot.dev.example.invalid"]) expect(await stamp({ VERNOT_API_URL: url })).toMatchObject({ code: 2, used: [] });
+    writeFileSync(join(cfg, "api-key"), test.slice(0, 20) + "\n" + test.slice(20));
+    const bad = await stamp({});
+    expect(bad).toMatchObject({ code: 2, used: [] });
+    expect(bad.err).toContain(join(cfg, "api-key"));
+  });
+
   it("refuses bad usage, an existing --out, no API key, and two files with the same name", async () => {
     expect((await run(["stamp"])).code).toBe(2);
     expect((await run(["stamp", join(S.files, "CA7.txt"), "--kind", "audio", "--identity", S.idPath])).code).toBe(2);
@@ -118,9 +173,9 @@ describe("vernot stamp", () => {
     const ow = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", exists]);
     expect(ow.code).toBe(2);
     expect(ow.err).toMatch(/already exists/);
-    const noKey = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", join(S.dir, "nokey.json")], { ...S.deps, env: {} });
+    const noKey = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", join(S.dir, "nokey.json")], { ...S.deps, env: { VERNOT_CONFIG_DIR: S.dir }, cwd: S.dir });
     expect(noKey.code).toBe(2);
-    expect(noKey.err).toMatch(/VERNOT_API_KEY/);
+    expect(noKey.err).toMatch(/npx create-vernot-app --cloud to sign in.*VERNOT_API_KEY.*--no-stamp/);
     // --no-stamp signs without a key; the bundle says it is not stamped.
     const ns = join(S.dir, "nostamp.json");
     const signed = await run(["stamp", join(S.files, "CA7.txt"), "--identity", S.idPath, "--out", ns, "--no-stamp"], { ...S.deps, env: {} });

@@ -17,6 +17,7 @@ import { ClockError, atReport, loggedBeforeReport, type CheckOptions } from "./c
 
 export { parseLinkFragment, cleanName, RECEIPT_LINK_NAME_MAX };
 export { registryKeys, liveReceiptTrust } from "./core";
+export { sheetPdf } from "./receipt-pdf";
 
 export interface OwnerResult { verified: boolean; domain?: string; reason?: string }
 
@@ -28,6 +29,8 @@ export interface OpenedLink {
   report: RecordReport;
   agentId?: string;
   owner: OwnerResult | null;
+  /** The key registry did not answer, so the signature is neither confirmed nor refused. */
+  unreachable?: true;
   /** The key was reported stolen after this record was stamped, from a time before the stamp. */
   theft?: { stampedAt: string; reportedAt: string; since: string };
 }
@@ -69,15 +72,15 @@ export async function openAndCheck(apiUrl: string, id: string, key: string, keys
   const l = await openLink(apiUrl, id, key, { onWait });
   const receipts = receiptTrust ? { resolver: receiptTrust.attester, logs: [{ publicKey: receiptTrust.logPk, origin: receiptTrust.origin }] } : undefined;
   // The checks below read any failed lookup as an unknown key, so a wrong clock on this device is noted here.
-  let clock: ClockError | undefined, signer: KeyRecord | null = null;
-  const watched: KeyResolver = { resolve: async (id) => { try { return (signer = await keys.resolve(id)); } catch (e) { if (e instanceof ClockError) clock = e; throw e; } } };
+  let clock: ClockError | undefined, signer: KeyRecord | null = null, down = false;
+  const watched: KeyResolver = { resolve: async (id) => { try { return (signer = await keys.resolve(id)); } catch (e) { if (e instanceof ClockError) clock = e; else down = true; throw e; } } };
   const report = await verifyRecord(l.payload.bundle, {}, watched, { allowMissing: true, ...(receipts ? { receipts } : {}) });
   if (clock) throw clock;
   const theft = report.problems.includes("receipt signer_key_revoked") && signer ? await theftAfterStamp(l.payload.bundle, signer, keys, receiptTrust!, receipts!) : undefined;
   let agentId: string | undefined;
   if (report.signer) { try { agentId = (await keys.resolve(report.signer))?.agent_id; } catch { agentId = undefined; } }
   const owner = l.payload.owner_domain && report.signer ? await ownerCheck(apiUrl, l.payload.owner_domain, report.signer, agentId) : null;
-  return { payload: l.payload, created_at: l.created_at, expires_at: l.expires_at, acks: l.acks, report, agentId, owner, ...(theft ? { theft } : {}) };
+  return { payload: l.payload, created_at: l.created_at, expires_at: l.expires_at, acks: l.acks, report, agentId, owner, ...(theft ? { theft } : {}), ...(down ? { unreachable: true as const } : {}) };
 }
 
 /** Only when the later theft report is the one thing against the record: everything else must hold, the manifest included. */
@@ -86,6 +89,24 @@ async function theftAfterStamp(bundle: RecordBundle, rec: KeyRecord, keys: KeyRe
   if (!early) return undefined;
   const rest = await verifyRecord(bundle, {}, atReport(rec, keys), { allowMissing: true, receipts });
   return rest.problems.length === 0 ? { stampedAt: early.trustedTime, reportedAt: rec.revoked_at!, since: rec.compromised_since! } : undefined;
+}
+
+/** The page's public keys, from its meta tags. */
+export interface FileTrust { registry: string; registryPk: string; logPk: string; origin: string; attesterPk: string }
+
+/**
+ * The record with everything needed to check it later without this site, in one file: the bundle, and beside it the
+ * members of a trust.json (the key registry's own signed record of the signing key, the log, attester and registry keys).
+ *   vernot verify record receipt.json --trust receipt.json --files .
+ * Only the record's own members are copied: anything else in the bundle is the sender's, and a trust member among
+ * it (attesters, receipt_logs) would be read as a key to trust.
+ */
+export async function signedFile(o: OpenedLink, t: FileTrust): Promise<string> {
+  const r = await fetch(`${t.registry.replace(/\/$/, "")}/public-keys/${o.report.signer}?signed=1`, { headers: { accept: "application/json" } });
+  if (!r.ok) throw new Error(`registry ${r.status}`);
+  const key = (s: string) => s.replace(/\s+/g, "");
+  const { vernot_record, envelope, manifest, stamp } = o.payload.bundle;
+  return JSON.stringify({ vernot_record, envelope, manifest, ...(stamp ? { stamp } : {}), attester: { public_key: key(t.attesterPk) }, receipt_log: { public_key: key(t.logPk), origin: t.origin.trim() }, registry: { public_key: key(t.registryPk) }, signers: [await r.json()] }, null, 2) + "\n";
 }
 
 async function sha256Hex(b: ArrayBuffer): Promise<string> {

@@ -6,7 +6,7 @@
  *
  *   vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools]
  *                [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
- *   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
+ *   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--get-signer] [--require-stamped] [--allow-missing] [--json]
  *   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--json]
  *   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
  *   vernot pack <receipts>... --trust <trust.json> --title T --out <package.zip> [--messages <dir>] [--files <dir>] ...  (see pack.ts)
@@ -22,7 +22,7 @@
  * `vernot snapshot pull`) and needs --max-age: a snapshot older than that, or one that does not verify
  * under the keys pinned in trust.json, is refused with exit 2 (fail closed). --max-age alone dates the
  * revocation feed inside trust.json the same way. The commands that use the network are `stamp`, `link`,
- * `snapshot pull`, `anchor`, `exports`, and `pack` when it asks VERNOT Cloud for receipts.
+ * `snapshot pull`, `anchor`, `exports`, `verify record --get-signer`, and `pack` when it asks VERNOT Cloud for receipts.
  *
  * --require-witness takes a C2SP cosigner verifier key (name+hex+base64) and may repeat; a receipt
  * whose checkpoint lacks N cosignatures from them (default: all of them) fails as witness_missing.
@@ -54,7 +54,7 @@ export interface Io { out: (s: string) => void; err: (s: string) => void }
 
 const USAGE = `usage:
   vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
-  vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--require-stamped] [--allow-missing] [--json]
+  vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--get-signer] [--require-stamped] [--allow-missing] [--json]
   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--policy <rules.json>] [--json]
   ${PACK_USAGE}
@@ -71,12 +71,12 @@ const USAGE = `usage:
 
 const VALUE_FLAGS = new Set(["register", "trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "owner-domain", "note", "days", "notify-url", "title", "prepared-by", "messages", "manifest-sha256", "receipts", "from", "to", "tsa", "tsa-cert", "anchor", "min-tsa", "ots-out"]);
 const REPEAT_FLAGS = new Set(["require-witness", "signer"]);
-const BOOL_FLAGS = new Set(["json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing", "footer", "ignore-cover", "finish"]);
+const BOOL_FLAGS = new Set(["json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing", "footer", "ignore-cover", "finish", "get-signer"]);
 /** Options each command takes; any other is refused as unknown. */
 const RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "policy", "json", "require-anchor", "warn-missing-wires", "help"];
 const ALLOWED: Record<string, string[]> = {
   stamp: ["kind", "subject", "scope", "identity", "out", "register", "no-stamp", "help"],
-  record: ["files", "trust", "require-stamped", "allow-missing", "json", "help"],
+  record: ["files", "trust", "get-signer", "require-stamped", "allow-missing", "json", "help"],
   receipt: RECEIPT_FLAGS,
   dir: RECEIPT_FLAGS,
   pull: ["trust", "signer", "out", "help"],
@@ -141,7 +141,7 @@ export async function main(argv: string[], io: Io = { out: (s) => console.log(s)
   if (cmd === "verify-anchor") return verifyAnchorCommand(p.pos.slice(1), p.flags, io);
   if (cmd === "exports") return exportsCommand(p.pos.slice(1), p.flags, io, deps);
   if (cmd === "stamp") return stampCommand(p.pos.slice(1), p.flags, io, deps);
-  if (cmd === "verify" && what === "record") return verifyRecordCommand(p.pos.slice(2), p.flags, io);
+  if (cmd === "verify" && what === "record") return verifyRecordCommand(p.pos.slice(2), p.flags, io, deps);
   if (cmd !== "verify" || (what !== "receipt" && what !== "dir") || !target) { io.err(USAGE); return 2; }
   if (typeof p.flags.trust !== "string") { io.err(`--trust <trust.json> is required\n${USAGE}`); return 2; }
   const json = p.flags.json === true;

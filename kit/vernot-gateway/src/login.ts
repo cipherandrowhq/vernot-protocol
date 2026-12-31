@@ -86,7 +86,7 @@ export async function login(args: string[], deps: LoginDeps = {}): Promise<Login
   o.log("Approve this gateway in your browser:");
   o.log(`  Open: ${url}`);
   o.log(`  Code: ${user_code}`);
-  o.log("  Sign in as an owner or admin, type the code, then press Approve.");
+  o.log("  Sign in as an owner or admin, check that the page shows this code, then press Approve.");
   o.log(`Waiting for approval (the code expires in ${Math.round(expiresIn / 60)} minutes)...`);
 
   let wait = interval * 1000;

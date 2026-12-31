@@ -18,7 +18,9 @@ const userKeyDir = env.VERNOT_CONFIG_DIR
 const readKey = (f: string) => (existsSync(f) ? readFileSync(f, "utf8").trim() : "");
 // A saved key goes only to VERNOT Cloud or this computer. For any other address, set VERNOT_API_KEY.
 const savedKeyOk = new URL(API_URL).origin === "https://api.vernot.dev" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(API_URL).hostname);
-const API_KEY = env.VERNOT_API_KEY || (savedKeyOk ? readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key")) : "");
+// Made with --offline: nothing goes to VERNOT Cloud from this folder, whatever key is around.
+const OFFLINE = existsSync(join(process.cwd(), ".vernot", "offline"));
+const API_KEY = OFFLINE ? "" : env.VERNOT_API_KEY || (savedKeyOk ? readKey(join(userKeyDir, "api-key")) || readKey(join(process.cwd(), ".vernot", "api-key")) : "");
 
 // 1. The agent's key, kept in .vernot/identity.json.
 const me = await loadOrCreateIdentity(join(process.cwd(), ".vernot", "identity.json"));
@@ -75,7 +77,8 @@ const bad = await verifyTrail(forged, [publicRecord(me)], { requireSealed: true 
 console.log(`4. Changed 1000 miles to 9000 in a copy: ${bad.ok ? "NOT caught" : "rejected, as it should be (" + bad.problems[0] + ")"}`);
 
 const stamped = records.filter((r) => r.stamp?.status === "stamped").length;
-console.log(stamped ? `5. Stamped ${stamped} of ${records.length} records with VERNOT Cloud.` : "5. No hosted receipts: set VERNOT_API_KEY (free account, no card: https://dash.vernot.dev/account/).");
+console.log(stamped ? `5. Stamped ${stamped} of ${records.length} records with VERNOT Cloud.` : OFFLINE ? "5. Offline: nothing was sent to VERNOT Cloud. For hosted receipts, delete the file .vernot/offline and run this again."
+  : "5. No hosted receipts: set VERNOT_API_KEY (free account, no card: https://dash.vernot.dev/account/).");
 console.log("\nNext: https://vernot.dev/blog/grok-xai-agents-signed-tool-calls.html\n");
 if (!report.ok || bad.ok) process.exit(1);
 

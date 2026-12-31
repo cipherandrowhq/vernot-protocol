@@ -94,6 +94,7 @@ function isContext(x: unknown): boolean {
     || (typeof o.runId === "string" && Array.isArray(o.handlers)) || (("callbacks" in o || "configurable" in o) && only(CONFIG)) // LangChain
     || (obj("requestContext") && ("mastra" in o || "tracingContext" in o)) // Mastra
     || (o.constructor?.name === "RunContext" && "context" in o && "usage" in o) || (obj("toolCall") && only(["toolCall", "resumeState", "signal", "parentRunConfig"])) // OpenAI Agents
+    || (obj("toolUseBlock") && "signal" in o && /tool_use$/.test(String((o.toolUseBlock as { type?: unknown }).type))) // Anthropic SDK
     || (keys.length > 0 && only(["signal", "abortSignal"]) && keys.some((k) => o[k] instanceof AbortSignal));
 }
 /** The call's own arguments, and what a framework added after them. */

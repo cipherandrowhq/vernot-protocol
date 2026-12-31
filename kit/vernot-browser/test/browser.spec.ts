@@ -141,13 +141,13 @@ describe("signed computer use", () => {
       isSecret: (a) => a.text === PW,
     });
     await c.run({ action: "left_click", coordinate: [10, 20] }, { why: "Focus the search box" });
-    await c.run({ action: "type", text: "blue" }, { why: "Type the query" });
+    await c.run({ action: "type", text: "blue boots" }, { why: "Type the query" });
     await c.run({ action: "type", text: PW });
     const out = await c.finish();
     expect(ran.length).toBe(3);
     expect(out.report.ok).toBe(true);
     expect(JSON.stringify(out.records)).not.toContain(PW);
-    expect(JSON.stringify(out.records)).toContain("blue");
-    expect(JSON.stringify(out.shareable)).not.toContain("blue");
+    expect(JSON.stringify(out.records)).toContain("blue boots");
+    expect(JSON.stringify(out.shareable)).not.toContain("blue boots");
   });
 });

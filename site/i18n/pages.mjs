@@ -4,6 +4,7 @@
 // stale page, so a translated page never says what the English stopped saying.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { liveText } from "./hosts.mjs";
 
 export const PAGE_FIELDS = ["title", "seoTitle", "description", "hero", "body", "faq", "crumbs"];
 export const pageKey = path => path.replace(/\.html$/, "").replace(/\//g, "--");
@@ -18,7 +19,7 @@ export function pageSource(p) {
   }
   return o;
 }
-export const pageFingerprint = p => createHash("sha256").update(JSON.stringify(pageSource(p))).digest("hex").slice(0, 12);
+export const pageFingerprint = p => createHash("sha256").update(liveText(JSON.stringify(pageSource(p)))).digest("hex").slice(0, 12);
 
 export function loadPages(dir) {
   const out = {};

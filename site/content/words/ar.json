@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "لم يجتز التحقق. رفضت Jane.",
  "Failed the check. Nobody approved it.": "لم يجتز التحقق. لم يوافق عليه أحد.",
  "Send the permission with the message, even to another company.": "أرسل الإذن مع الرسالة، حتى إلى شركة أخرى.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>مع حزمة SDK المجانية يستطيع المستلم الرفض. أما البوابة فتوقف وكيلك أنت قبل خروج الاستدعاء.</b> هذا العرض هو حزمة SDK المجانية، تعمل في علامة التبويب هذه بمفاتيح تجريبية. لا يُرسل شيء. <a href=\"/gateway.html\">البوابة</a> مشمولة في كل خطط VERNOT Cloud، مع 3 وكلاء محميين مجانًا كل شهر.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>مع حزمة SDK المجانية يستطيع المستلم الرفض. أما البوابة فتوقف وكيلك أنت قبل خروج الاستدعاء.</b> هذا العرض هو حزمة SDK المجانية، تعمل في علامة التبويب هذه بمفاتيح تجريبية. لا يُرسل شيء. <a href=\"/gateway.html\">البوابة</a> مشمولة في كل خطط VERNOT Cloud، مع وكلاء محميين بلا حد.",
  "Your own logs": "سجلاتك الخاصة",
  "A check in your code": "فحص داخل كودك",
  "VERNOT, free": "VERNOT، مجانًا",

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
-// npx create-vernot-app [folder] [--python] [--grok] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+// npx create-vernot-app [folder] [--python] [--grok] [--no-install] [--cloud] [--offline] [--no-sign-in] [--no-browser] [--email <address>]: a working VERNOT agent in one command.
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 
 const args = process.argv.slice(2);
 if (args.includes("-h") || args.includes("--help")) {
-  console.log("Usage: npx create-vernot-app [folder] [--python] [--grok] [--no-install] [--cloud] [--offline] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --grok        starter for an agent on the xAI / Grok API (signs model calls and tool calls; runs without a key)\n  --no-install  write the files only\n  --cloud       sign in to VERNOT Cloud in the browser and save the API key for this user, outside the project\n                (reused by later projects; never printed). Works without a terminal, so agents can run it\n  --offline     skip the browser sign in (sign and check locally only)\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
+  console.log("Usage: npx create-vernot-app [folder] [--python] [--grok] [--no-install] [--cloud] [--offline] [--no-sign-in] [--no-browser] [--email <address>]\n\n  --python      Python starter (pip install vernot) instead of TypeScript\n  --grok        starter for an agent on the xAI / Grok API (signs model calls and tool calls; runs without a key)\n  --no-install  write the files only\n  --cloud       sign in to VERNOT Cloud in the browser and save the API key for this user, outside the project\n                (reused by later projects; never printed). Works without a terminal, so agents can run it\n  --offline     send nothing to VERNOT Cloud, even with a saved key: sign and check on this computer only\n  --no-sign-in  skip the browser sign in. A key you already have is still used\n  --no-browser  print the sign in link instead of opening a browser (SSH, VDI)\n  --email       email this address its VERNOT Cloud sign up link first (for agents setting up for a person)\n  --login       sign in even without a terminal (an agent prints the code for the person)");
   process.exit(0);
 }
 const emailAt = args.indexOf("--email");
@@ -36,8 +36,10 @@ const madeHere = !args.includes("--cloud") || given ? "" : existsSync("agent.ts"
 const python = madeHere ? madeHere === "python" : args.includes("--python");
 const grok = args.includes("--grok");
 const cloud = args.includes("--cloud");
-if (cloud && args.includes("--offline")) {
-  console.error("create-vernot-app: --cloud signs in and --offline skips signing in. Pick one.");
+const offline = args.includes("--offline"), noSignIn = args.includes("--no-sign-in");
+const online = ["--cloud", "--login", "--email"].find((a) => args.includes(a));
+if (online && (offline || noSignIn)) {
+  console.error(`create-vernot-app: ${online} contacts VERNOT Cloud and ${offline ? "--offline sends nothing there" : "--no-sign-in skips signing in"}. Pick one.`);
   process.exit(1);
 }
 const install = !args.includes("--no-install");
@@ -53,6 +55,10 @@ if (madeHere) console.log("You are in a starter you already made, so this only s
 else {
   cpSync(join(here, "templates", `${grok ? "grok-" : ""}${python ? "python" : "ts"}`), dir, { recursive: true });
   renameSync(join(dir, "gitignore"), join(dir, ".gitignore")); // npm drops .gitignore from packages
+  if (offline) { // the starter reads this, so every later run stays offline too
+    mkdirSync(join(dir, ".vernot"), { recursive: true, mode: 0o700 });
+    writeFileSync(join(dir, ".vernot", "offline"), "Nothing from this folder goes to VERNOT Cloud. Delete this file to get hosted receipts.\n");
+  }
   console.log(`Made ${relative(process.cwd(), dir) || "."} (${grok ? "Grok, " : ""}${python ? "Python" : "TypeScript"}).`);
 }
 
@@ -70,8 +76,8 @@ const badKey = (k) => /[^\x21-\x7e]/.test(k);
 const home = homedir();
 const shown = (f) => (home && f.startsWith(home + sep) ? "~" + f.slice(home.length) : f);
 
-// Sign in when someone is at the keyboard (or --login / --cloud), unless a key is already set or --offline.
-const wantLogin = !process.env.VERNOT_API_KEY && !args.includes("--offline") && (cloud || args.includes("--login") || Boolean(process.stdin.isTTY && process.stdout.isTTY));
+// Sign in when someone is at the keyboard (or --login / --cloud), unless a key is already set, --offline or --no-sign-in.
+const wantLogin = !process.env.VERNOT_API_KEY && !offline && !noSignIn && (cloud || args.includes("--login") || Boolean(process.stdin.isTTY && process.stdout.isTTY));
 if (cloud && process.env.VERNOT_API_KEY) console.log("VERNOT_API_KEY is set, so no sign in: the starter uses that key.");
 const run = (cmd, argv, env = process.env) => spawnSync(cmd, argv, { cwd: dir, stdio: "inherit", env, shell: process.platform === "win32" }).status === 0;
 
@@ -119,7 +125,7 @@ async function signIn() {
   }
   const { device_code, user_code, verification_uri_complete: url, interval = 5, expires_in = 600 } = start.body;
   const noBrowser = args.includes("--no-browser");
-  console.log(`\nSign in to VERNOT Cloud for hosted receipts (Ctrl+C or --offline to skip).\n  Your code: ${user_code}\n  ${noBrowser ? "Open" : "Opening"} ${url}${noBrowser ? " in any browser" : ""}\n  Check that the page shows this same code, then press Approve.\n  Waiting for approval (the code expires in ${Math.round(expires_in / 60)} minutes)...`);
+  console.log(`\nSign in to VERNOT Cloud for hosted receipts (Ctrl+C or --no-sign-in to skip).\n  Your code: ${user_code}\n  ${noBrowser ? "Open" : "Opening"} ${url}${noBrowser ? " in any browser" : ""}\n  Check that the page shows this same code, then press Approve.\n  Waiting for approval (the code expires in ${Math.round(expires_in / 60)} minutes)...`);
   if (!noBrowser) openBrowser(url);
   let wait = interval * 1000;
   for (const end = Date.now() + expires_in * 1000; Date.now() < end;) {
@@ -140,7 +146,7 @@ async function signIn() {
 if (email) await emailSignup();
 const cd = `cd ${relative(process.cwd(), dir) || "."}`;
 if (madeHere) {
-  if (wantLogin) await signIn();
+  if (process.env.VERNOT_API_KEY || await signIn()) rmSync(join(dir, ".vernot", "offline"), { force: true }); // signing in here asks for receipts
   console.log(`\nNext: ${python ? "python agent.py" : "npm start"}\n`);
 } else if (python) {
   if (wantLogin && (cloud || args.includes("--login"))) await signIn();

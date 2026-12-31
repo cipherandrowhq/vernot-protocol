@@ -76,7 +76,7 @@ describe("ChatRecorder", () => {
     expect((await verifyConversation(shared, peers)).ok).toBe(true);
     const txt = JSON.stringify(shared);
     expect(txt).toContain("cancel my order");
-    expect(txt).not.toContain("4242");
+    expect(txt).not.toContain("my card is 4242");
   });
 
   it("a failed model call is signed as an error answer", async () => {

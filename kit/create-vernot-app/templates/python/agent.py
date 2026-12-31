@@ -42,7 +42,9 @@ def saved_key() -> str:
     return ""
 
 
-API_KEY = os.environ.get("VERNOT_API_KEY") or saved_key()
+# Made with --offline: nothing goes to VERNOT Cloud from this folder, whatever key is around.
+OFFLINE = (Path.cwd() / ".vernot" / "offline").exists()
+API_KEY = "" if OFFLINE else os.environ.get("VERNOT_API_KEY") or saved_key()
 
 
 def short(s: str) -> str:
@@ -99,7 +101,7 @@ if stamped:
     verdict = f"failed {', '.join(failed)}" if failed else "every check passed"
     ids = ", ".join(f"#{a.get('log_index')}" for a in stamped)
     print(f"5. Stamped {len(stamped)} of {len(records)} records. Receipts {ids}: {verdict} (saved in {path}).")
-    print(f"   Open the first: {DASH_URL}#receipt={stamped[0].get('log_index')}")
+    print(f"   Open the first: {DASH_URL}#{'test-' if API_KEY.startswith('vn_test_') else ''}receipt={stamped[0].get('log_index')}")
     for s in stamps:
         if s.get("status") != "stamped":
             print(f"   Not stamped: {s.get('status')} {s.get('reason') or ''}")
@@ -107,6 +109,8 @@ elif stamps:
     print(f"5. Stamp {stamps[0].get('status')}: {stamps[0].get('reason') or ''}")
 elif API_KEY:
     print("5. No hosted receipt: the API key is set, but the agent key was not registered (see step 1).")
+elif OFFLINE:
+    print("5. Offline: nothing was sent to VERNOT Cloud. For hosted receipts, delete the file .vernot/offline and run this again.")
 else:
     print("5. No hosted receipt yet: set VERNOT_API_KEY to stamp each record, or sign in once with npx create-vernot-app --cloud.\n"
           "   Free account, no card: https://dash.vernot.dev/account/")

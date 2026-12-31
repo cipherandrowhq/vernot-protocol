@@ -45,7 +45,9 @@ def saved_key() -> str:
     return ""
 
 
-API_KEY = os.environ.get("VERNOT_API_KEY") or saved_key()
+# Made with --offline: nothing goes to VERNOT Cloud from this folder, whatever key is around.
+OFFLINE = (Path.cwd() / ".vernot" / "offline").exists()
+API_KEY = "" if OFFLINE else os.environ.get("VERNOT_API_KEY") or saved_key()
 short = lambda s: f"{s[:12]}...{s[-6:]}" if len(s) > 20 else s  # noqa: E731
 
 # 1. The agent's key, kept in .vernot/identity.json.
@@ -124,6 +126,7 @@ print("4. Changed 1000 miles to 9000 in a copy: " + ("NOT caught" if bad.ok else
 
 stamped = sum(1 for r in records if (r.get("stamp") or {}).get("status") == "stamped")
 print(f"5. Stamped {stamped} of {len(records)} records with VERNOT Cloud." if stamped else
+      "5. Offline: nothing was sent to VERNOT Cloud. For hosted receipts, delete the file .vernot/offline and run this again." if OFFLINE else
       "5. No hosted receipts: set VERNOT_API_KEY (free account, no card: https://dash.vernot.dev/account/).")
 print("\nNext: https://vernot.dev/blog/grok-xai-agents-signed-tool-calls.html\n")
 sys.exit(0 if report.ok and not bad.ok else 1)

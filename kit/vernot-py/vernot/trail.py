@@ -235,6 +235,9 @@ class Trail:
         self._prev = ""
         self._open: dict[Hashable, str] = {}  # framework call key -> signed id of the call
         self._call_wire: dict[str, str] = {}  # signed id of each call -> its wire_sha256
+        # Calls another service reported (claude_session_recorder): its id -> [call key, result signed]. Read back by resume().
+        self._reported: dict[str, list[Any]] = {}
+        self._local_tools: set[str] = set()  # names of the Claude tools this program runs
         self._sealed = False
         # True: a record too large to sign whole is written the way redactable does it, so its values stay in the file
         self.keep_large = False
@@ -269,6 +272,7 @@ class Trail:
         self.records, self._sealed, self._claimed = [], False, False
         self._open, self._call_wire, self._refused, self._take_back, self._denied = {}, {}, {}, {}, set()
         self._called, self._answers, self._calls_out, self._last = {}, {}, {}, {}
+        self._reported = {}
         # The .pending file is the parent's.
         self._side, self._unsettled, self._side_unsaved, self._stale, self._resumed_at, self._ready = "", set(), b"", [], 0, False
 
@@ -317,6 +321,7 @@ class Trail:
                 t._call_wire[m["id"]] = r["wire_sha256"]
                 if m["id"] not in answered:
                     t._open[m["id"]] = m["id"]
+                t._note_use(m["metadata"], m["id"], m["id"] in answered)
         if t.limit is not None:
             t._denied = {(m or {}).get("metadata", {}).get("in_reply_to") for r, m in zip(recs, msgs) if r["kind"] == "approval_denied"}
         return t
@@ -330,11 +335,14 @@ class Trail:
     # ─── what the drop-ins call ───────────────────────────────────────────
 
     def call(self, key: Hashable, name: str, arguments: Any, meta: Optional[dict[str, str]] = None, *,
-             observed: bool = False, _spend: Optional[tuple[str, Any]] = None, _later: bool = False) -> dict[str, Any]:
+             observed: bool = False, _spend: Optional[tuple[str, Any]] = None, _later: bool = False,
+             _elsewhere: bool = False) -> dict[str, Any]:
         """Records a tool call. `key` is the framework's id for this call, used to pair the result.
         `meta`: extra signed metadata (for example vernot.trace_id and vernot.span_id from vernot.otel).
         `observed`: the call already ran, or cannot be held back, so a stopped agent's call is only recorded.
-        `_later`: the caller awaits _allowed(key) before it runs the tool."""
+        `_later`: the caller awaits _allowed(key) before it runs the tool.
+        `_elsewhere`: another service ran it, so the spending limit neither refuses nor counts it."""
+        limit = None if _elsewhere else self.limit
         vid = fresh_id("call")
         failed = None
         note = getattr(self.stamper, "note_call", None)
@@ -344,7 +352,7 @@ class Trail:
         asked = None if observed else self._ask_stop(self._must_be_sure(name))
         spend_name = _spend[0] if _spend else str(name)  # what the limit looks at, where a wrapper knows better
         try:
-            if self.limit is not None and self.limit.covers(spend_name) is not None:
+            if limit is not None and limit.covers(spend_name) is not None:
                 args = jsonable(arguments)  # a limit has to read the exact amount, so no text form
                 if not isinstance(args, dict):
                     args = {"input": args}
@@ -359,7 +367,7 @@ class Trail:
                 # stamp="required": the receipt of a stopped agent is refused, and that is the reason to give.
                 failed = e
                 rec = self._last
-            elif self.limit is None or isinstance(e, VernotError) or self.limit.covers(spend_name) is None:
+            elif limit is None or isinstance(e, VernotError) or limit.covers(spend_name) is None:
                 raise
             else:
                 # Wrappers stop a tool on a VernotError; some frameworks run it after any other error.
@@ -378,9 +386,9 @@ class Trail:
             self._answers[key] = answer
         elif not observed:
             self._check_stop(key, name, answer, rec, meta)
-        if self.limit is not None:
+        if limit is not None:
             try:
-                self._take_back[key] = self.limit.check(spend_name, _spend[1] if _spend else args)
+                self._take_back[key] = limit.check(spend_name, _spend[1] if _spend else args)
             except ToolRefusedError as e:
                 self._answers.pop(key, None)
                 raise self._refuse(key, e, rec, meta)
@@ -584,6 +592,20 @@ class Trail:
 
     # ─── internals ────────────────────────────────────────────────────────
 
+    def _note_use(self, meta: dict[str, Any], vid: str, done: bool) -> None:
+        """Keeps, by Claude's id, a tool use that is in the chain: [the call record's id, whether nothing is left to add from
+        what Claude's session reports]. That is always so for a call this program ran itself."""
+        uid = meta.get("vernot.tool_use_id")
+        if isinstance(uid, str):
+            self._reported[uid] = [vid, done or not meta.get("vernot.reported_by")]
+
+    def _reported_result(self, call: str, output: Any, is_error: bool, meta: dict[str, str]) -> None:
+        """The result of a call in _reported, also when an earlier try to sign it failed."""
+        with self._lock:
+            key = next((k for k, vid in self._open.items() if vid == call), call)
+            self._open[key] = call
+        self.result(key, output, is_error, meta)
+
     def _append(self, kind: str, body: dict[str, Any], secret: Optional[list[str]], extra_meta: dict[str, Any],
                 vid: str, end: bool = False, approval: Optional[dict[str, Any]] = None) -> dict[str, Any]:
         """`secret` names the body fields a redactable trail signs as digests; None means never digest."""
@@ -623,6 +645,9 @@ class Trail:
             self._last = rec
             if kind == "tool_call":
                 self._call_wire[vid] = wire_hash
+                self._note_use(extra_meta, vid, False)
+            elif kind == "tool_result" and extra_meta.get("vernot.reported_by"):
+                self._reported.get(extra_meta.get("vernot.tool_use_id", ""), [None, None])[1] = True
             # While stopped, every call is stamped: only a receipt can say that someone pressed Start. So is one that must be sure.
             stamp_it = self.stamper is not None and (
                 self.stamp_mode != "ends" or seq == 0 or end

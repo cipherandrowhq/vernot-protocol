@@ -39,7 +39,7 @@
  "Failed the check. Jane said no.": "Sprawdzenie nie powiodło się. Jane odmówiła.",
  "Failed the check. Nobody approved it.": "Sprawdzenie nie powiodło się. Nikt tego nie zatwierdził.",
  "Send the permission with the message, even to another company.": "Wyślij zgodę razem z wiadomością, nawet do innej firmy.",
- "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with 3 protected agents free each month.": "<b>Dzięki darmowemu SDK odbiorca może odmówić. Bramka zatrzymuje Twojego własnego agenta, zanim wywołanie wyjdzie.</b> To demo to darmowe SDK działające w tej karcie na przykładowych kluczach. Nic nie jest wysyłane. <a href=\"/gateway.html\">Bramka</a> jest w każdym planie VERNOT Cloud, z 3 chronionymi agentami za darmo co miesiąc.",
+ "<b>The free SDK lets the receiver refuse. The gateway stops your own agent before the call goes out.</b> This demo is the free SDK, running in this tab with sample keys. Nothing is sent. <a href=\"/gateway.html\">The gateway</a> comes with every VERNOT Cloud plan, with unlimited protected agents.": "<b>Dzięki darmowemu SDK odbiorca może odmówić. Bramka zatrzymuje Twojego własnego agenta, zanim wywołanie wyjdzie.</b> To demo to darmowe SDK działające w tej karcie na przykładowych kluczach. Nic nie jest wysyłane. <a href=\"/gateway.html\">Bramka</a> jest w każdym planie VERNOT Cloud, z chronionymi agentami bez limitu.",
  "Your own logs": "Twoje własne logi",
  "A check in your code": "Kontrola w Twoim kodzie",
  "VERNOT, free": "VERNOT, za darmo",

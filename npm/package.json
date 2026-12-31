@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/sdk",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "description": "How companies trust each other's AI agents: signed delegation limits, MCP tool calls and A2A messages, with a tamper-evident audit trail (post-quantum ML-DSA-44).",
   "license": "Apache-2.0",
   "author": "Cipher & Row",
@@ -41,9 +41,9 @@
   "sideEffects": false,
   "engines": { "node": ">=20.19" },
   "dependencies": {
-    "@noble/post-quantum": "0.7.1",
-    "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0"
+    "@noble/post-quantum": "0.8.1",
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1"
   },
   "publishConfig": { "access": "public" }
 }

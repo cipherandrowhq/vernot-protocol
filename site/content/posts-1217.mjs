@@ -206,7 +206,7 @@ ${pre(BLIND_REQ)}
 <p>For messages between two companies. <code>encrypt</code> seals the message to the partner's X-Wing (ML-KEM-768 + X25519) key and signs it with ML-DSA-44. Only the size to the next 256 bytes shows. We check the signature without decrypting. Blind stamps take NQ2 and NQ3 messages only, so a sealed message is stamped whole.</p>
 
 ${CONTROLS ? `<h2>Gateway Guarded</h2>
-<p>Guardrails, approvals, the undo hold and the intent firewall run in your own gateway and act only on calls routed through it. Its stamps are blind. If you link the gateway to the dashboard, it sends a signed report each minute: counts per agent, and for held, approved and blocked calls the time, outcome, hashed route, tool and reason, and the first 16 hex of the payload hash. The controls are closed source and come with every plan, 3 protected agents free; the open gateway is public.</p>` : ""}
+<p>Guardrails, approvals, the undo hold and the intent firewall run in your own gateway and act only on calls routed through it. Its stamps are blind. If you link the gateway to the dashboard, it sends a signed report each minute: counts per agent, and for held, approved and blocked calls the time, outcome, hashed route, tool and reason, and the first 16 hex of the payload hash. The controls are closed source and come with every plan, with unlimited protected agents; the open gateway is public.</p>` : ""}
 
 <h2>The code</h2>
 <h3>TypeScript</h3>
