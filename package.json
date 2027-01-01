@@ -24,6 +24,7 @@
     "conformance": "node conformance/run.mjs -- tsx conformance/adapters/ts.mts",
     "conformance:py": "node conformance/run.mjs -- python3 conformance/adapters/python.py",
     "conformance:check": "tsx conformance/generate.mts --check",
+    "conformance:test": "node --test conformance/run.test.mjs",
     "harness:bench": "tsx harness/bench/bench.ts",
     "harness:vectors": "node harness/vectors/fetch.mjs",
     "harness:acvp": "tsx harness/acvp-client/client.ts",
@@ -34,7 +35,7 @@
     "test:mcp": "cd kit/vernot-mcp && npm test",
     "build:mcp": "cd kit/vernot-mcp && npm ci && npm run build",
     "smoke:mcp": "cd kit/vernot-mcp && npm run smoke",
-    "smoke:kits": "for k in twilio voice email chat browser pi actions; do node kit/build-kit.mjs kit/vernot-$k && node kit/smoke-kit.mjs kit/vernot-$k || exit 1; done && for k in n8n flowise activepieces; do node kit/smoke-bundled-kit.mjs kit/vernot-$k || exit 1; done",
+    "smoke:kits": "for k in twilio voice email chat browser pi actions; do node kit/build-kit.mjs kit/vernot-$k && node kit/smoke-kit.mjs kit/vernot-$k || exit 1; done && for k in n8n flowise activepieces; do node kit/smoke-bundled-kit.mjs kit/vernot-$k || exit 1; done && npm run conformance:test",
     "smoke:gateway": "node kit/vernot-gateway/smoke.mjs",
     "pilot:gateway": "node kit/vernot-gateway/pilot.mjs",
     "build:gateway-sea": "node kit/vernot-gateway/build-sea.mjs"

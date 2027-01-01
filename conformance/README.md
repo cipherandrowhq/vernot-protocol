@@ -1,22 +1,41 @@
 # VERNOT conformance suite
 
-One case format, one runner, any language. Write a small adapter for your implementation, run
-the suite, and you have a result anyone can reproduce: which areas pass, which fail, and why.
+Check a VERNOT implementation in any language with one command. You need Node 20 or newer. There is nothing to clone.
 
 ```bash
-# TypeScript reference
-npm run conformance
-
-# Python kit
-pip install -e kit/vernot-py
-npm run conformance:py
-
-# Your implementation
-node conformance/run.mjs -- <command that starts your adapter>
-node conformance/run.mjs --json report.json -- <command>   # also write a JSON report
+npx @vernotprotocol/conformance test ./my-adapter              # a program
+npx @vernotprotocol/conformance test python3 adapter.py        # a program with arguments
+npx @vernotprotocol/conformance test http://localhost:8080/    # a service
 ```
 
-The runner needs Node 20 or newer; your adapter can be in any language.
+Your code answers each case, and the runner says which areas pass, which fail, and why:
+
+```
+VERNOT conformance 0.7.0: ./my-adapter
+  verify                 required     20/20  pass
+  merkle.inclusion       required     21/21  pass
+  merkle.consistency     required     13/13  pass
+  checkpoint.verify      required      6/6  pass
+  receipt_header.parse   recommended   0/12  not offered
+  ...
+
+Every required area passed.
+```
+
+| Command or option | What it does |
+| --- | --- |
+| `test <program or URL>` | Runs the suite. Exit code 0: passed. 1: something failed. 2: the suite could not run. |
+| `--json report.json` | Also writes the result as JSON |
+| `--only merkle.inclusion` | Runs one area, or one case such as `verify/nq2-valid`. Not a conformance result. |
+| `--timeout 120` | Seconds to wait for one answer (default 30) |
+| `--header "Authorization: Bearer ..."` | Sent with every request to a URL |
+| `show verify/nq2-valid` | Prints one case: the request your code gets and the right answer |
+| `list` | Lists every case |
+
+Options go before the program or the URL. The suite sends public test data only, and sends it only to the program or URL you name.
+
+From a clone, `npm run conformance` tests the TypeScript reference, `npm run conformance:py` the Python kit (after
+`pip install -e kit/vernot-py`), and `node conformance/run.mjs test <program or URL>` anything else.
 
 ## What it covers
 
@@ -42,9 +61,8 @@ code from that list.
 
 ## Writing an adapter
 
-The runner starts your command, writes one JSON request per line to its stdin and reads one
-JSON response per line from its stdout, in any order. Write nothing else to stdout (use stderr
-for logs).
+An adapter is a small program around your code. It reads one JSON request per line on stdin and writes one JSON response
+per line on stdout, in any order. Write nothing else to stdout (use stderr for logs), and flush after each line.
 
 ```
 request:  {"id": "verify/nq2-valid", "op": "verify", "input": { ... }}
@@ -52,6 +70,48 @@ response: {"id": "verify/nq2-valid", "result": { ... }}
       or  {"id": "...", "unsupported": true}
       or  {"id": "...", "error": "text"}     (counts as a failure)
 ```
+
+Start with one area and answer `unsupported` to the rest. This one does Merkle inclusion and needs only Python:
+
+```python
+import base64, hashlib, json, sys
+
+def inclusion(i):
+    b64 = base64.b64decode
+    node, index, last = b64(i["leaf_hash_b64"]), i["index"], i["tree_size"] - 1
+    if not 0 <= index <= last:
+        return {"valid": False}
+    for p in map(b64, i["proof_b64"]):   # RFC 9162, section 2.1.3.2
+        if last == 0:
+            return {"valid": False}
+        if index & 1 or index == last:
+            node = hashlib.sha256(b"\x01" + p + node).digest()
+            while index & 1 == 0 and index:
+                index, last = index >> 1, last >> 1
+        else:
+            node = hashlib.sha256(b"\x01" + node + p).digest()
+        index, last = index >> 1, last >> 1
+    return {"valid": last == 0 and node == b64(i["root_b64"])}
+
+AREAS = {"merkle.inclusion": inclusion}
+
+for line in sys.stdin:
+    req = json.loads(line)
+    area = AREAS.get(req["op"])
+    answer = {"result": area(req["input"])} if area else {"unsupported": True}
+    print(json.dumps({"id": req["id"], **answer}), flush=True)
+```
+
+```bash
+npx @vernotprotocol/conformance test --only merkle.inclusion python3 adapter.py
+```
+
+A service works the same way: each request arrives as the body of its own POST, and the response is the JSON body, with
+status 200. Use a URL for a test copy, not for a service that guards anything, since an adapter verifies with the keys and
+the clock it is given.
+
+Full adapters to read: `conformance/adapters/ts.mts` and `conformance/adapters/python.py` in the
+[repository](https://github.com/cipherandrowhq/vernot-protocol/tree/main/conformance).
 
 Results are compared as JSON values (key order does not matter). Binary values are standard
 base64 with padding.
@@ -109,8 +169,9 @@ signature bytes but never an expected result.
 
 ## Listing your implementation
 
-Run the suite with `--json`, and open an issue with the "List my implementation" form,
-pasting the summary.
+Run the whole suite, and open an issue with the
+["List my implementation"](https://github.com/cipherandrowhq/vernot-protocol/issues/new?template=implementation.yml) form,
+pasting the summary. The result is your own statement: there is no fee and no mark to apply for.
 
 ### `delegation.verify`
 

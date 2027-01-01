@@ -405,9 +405,16 @@ Which test vector files a conforming implementation must pass (spec Section 19):
 | `vernot-custody.json`, `vernot-custody-log.json`, `vernot-proof-package.json`, `vernot-audit-pack.json`, `vernot-file-anchor.json` | Recommended tests if you make custody proofs or read proof packages, audit packs or file anchors; not part of a version 0.1 conformance claim |
 | `vernot-b.json` | Covers an encoding outside the spec; ignore it |
 
-Then run the conformance suite in `conformance/`: write a small stdin/stdout adapter in your
-language and `node conformance/run.mjs -- <your adapter>` reports every area as pass or fail,
-with the spec section of each failure. The TypeScript and Python implementations here both
+Then run the conformance suite. Write a small adapter in your language, a program that answers on
+stdout or a URL that answers POST requests, and test it without cloning this repo:
+
+```bash
+npx @vernotprotocol/conformance test <your program or URL>
+
+node conformance/run.mjs test <your program or URL>          # the same, from a clone
+```
+
+It reports every area as pass or fail, with the spec section of each failure. The TypeScript and Python implementations here both
 pass it; see `conformance/README.md`.
 
 Signing is randomised, so check signatures by verifying them, not by comparing
