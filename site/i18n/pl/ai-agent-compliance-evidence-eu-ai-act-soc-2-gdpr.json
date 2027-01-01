@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Jakie dowody daje VERNOT dla EU AI Act, SOC 2 i RODO",
   "seoTitle": "Dowody zgodności dla agentów AI: podpisane potwierdzenia a kontrole EU AI Act, SOC 2, RODO i ISO",
   "description": "Która funkcja VERNOT Cloud wspiera dowody dla której kontroli: artykuły 12, 14, 19 i 26 EU AI Act, RODO, SOC 2, ISO 27001 i 42001, NIST AI RMF, DORA. Wraz z tym, czego każda z nich nie pokazuje.",
@@ -13,7 +13,7 @@
     ],
     [
       "Czy Cipher & Row ma raport SOC 2?",
-      "Nie. Nie mamy raportu SOC 2, zewnętrznego testu penetracyjnego ani walidacji FIPS 140 własnego kodu. Wiersze SOC 2 opisują dowody, które mogą przydać się Państwa audytorowi. Audyt Type 1 chcemy rozpocząć w pierwszym kwartale 2027 roku, a naszą dokumentację bezpieczeństwa chętnie udostępnimy już teraz."
+      "Nie. Nie mamy raportu SOC 2, zewnętrznego testu penetracyjnego ani walidacji FIPS 140 własnego kodu. Wiersze SOC 2 opisują dowody, które mogą przydać się Państwa audytorowi. Audyt SOC 2 jest w naszych planach rozwoju, a naszą dokumentację bezpieczeństwa chętnie udostępnimy już teraz."
     ],
     [
       "Od kiedy obowiązują obowiązki wysokiego ryzyka z EU AI Act?",

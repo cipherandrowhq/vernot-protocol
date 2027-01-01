@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Vilka bevis VERNOT ger för EU AI Act, SOC 2 och GDPR",
   "seoTitle": "Bevis på regelefterlevnad för AI agenter: signerade kvitton kopplade till EU AI Act, SOC 2, GDPR och ISO kontroller",
   "description": "Vilken funktion i VERNOT Cloud som stöder bevis för vilken kontroll: EU AI Act artiklarna 12, 14, 19 och 26, GDPR, SOC 2, ISO 27001 och 42001, NIST AI RMF, DORA. Med vad var och en inte visar.",
@@ -13,7 +13,7 @@
     ],
     [
       "Har Cipher & Row en SOC 2 rapport?",
-      "Nej. Vi har ingen SOC 2 rapport, inget externt penetrationstest och ingen FIPS 140 validering av vår egen kod. SOC 2 raderna beskriver bevis som er egen revisor kan ha nytta av. Vi siktar på att påbörja vår Type 1-revision under första kvartalet 2027 och delar gärna vår säkerhetsdokumentation redan nu."
+      "Nej. Vi har ingen SOC 2 rapport, inget externt penetrationstest och ingen FIPS 140 validering av vår egen kod. SOC 2 raderna beskriver bevis som er egen revisor kan ha nytta av. En SOC 2-revision finns på vår färdplan, och vi delar gärna vår säkerhetsdokumentation redan nu."
     ],
     [
       "När gäller högriskkraven i EU AI Act?",

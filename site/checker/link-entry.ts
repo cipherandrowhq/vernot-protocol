@@ -10,10 +10,11 @@ import { verifyRecord, stampRecord, type RecordReport, type RecordBundle } from 
 import { createIdentity } from "vernot/sdk";
 import { proveRegistration } from "vernot/registrationProof";
 import { blindStampRequest } from "vernot/receipts/blind";
-import { fromEnvelope } from "vernot/mcpEnvelope";
+import { b64url, fromEnvelope } from "vernot/mcpEnvelope";
+import { logIdOf } from "vernot/receipts/checkpoint";
 import type { Receipt } from "vernot/receipts/attestation";
 import type { KeyRecord, KeyResolver } from "vernot/verifier";
-import { ClockError, atReport, loggedBeforeReport, type CheckOptions } from "./core";
+import { ClockError, atReport, liveReceiptTrust, loggedBeforeReport, trustedLogs, type CheckOptions } from "./core";
 
 export { parseLinkFragment, cleanName, RECEIPT_LINK_NAME_MAX };
 export { registryKeys, liveReceiptTrust } from "./core";
@@ -70,7 +71,7 @@ export async function ownerCheck(apiUrl: string, domain: string, keyId: string, 
 /** Opens the link, checks the bundle's signature (and receipt) and the sender's domain. */
 export async function openAndCheck(apiUrl: string, id: string, key: string, keys: KeyResolver, receiptTrust?: CheckOptions["receiptTrust"], onWait?: () => void): Promise<OpenedLink> {
   const l = await openLink(apiUrl, id, key, { onWait });
-  const receipts = receiptTrust ? { resolver: receiptTrust.attester, logs: [{ publicKey: receiptTrust.logPk, origin: receiptTrust.origin }] } : undefined;
+  const receipts = receiptTrust ? { resolver: receiptTrust.attester, logs: trustedLogs(receiptTrust) } : undefined;
   // The checks below read any failed lookup as an unknown key, so a wrong clock on this device is noted here.
   let clock: ClockError | undefined, signer: KeyRecord | null = null, down = false;
   const watched: KeyResolver = { resolve: async (id) => { try { return (signer = await keys.resolve(id)); } catch (e) { if (e instanceof ClockError) clock = e; else down = true; throw e; } } };
@@ -92,7 +93,7 @@ async function theftAfterStamp(bundle: RecordBundle, rec: KeyRecord, keys: KeyRe
 }
 
 /** The page's public keys, from its meta tags. */
-export interface FileTrust { registry: string; registryPk: string; logPk: string; origin: string; attesterPk: string }
+export interface FileTrust { registry: string; registryPk: string; logPk: string; origin: string; attesterPk: string; shardPks?: string }
 
 /**
  * The record with everything needed to check it later without this site, in one file: the bundle, and beside it the
@@ -106,7 +107,10 @@ export async function signedFile(o: OpenedLink, t: FileTrust): Promise<string> {
   if (!r.ok) throw new Error(`registry ${r.status}`);
   const key = (s: string) => s.replace(/\s+/g, "");
   const { vernot_record, envelope, manifest, stamp } = o.payload.bundle;
-  return JSON.stringify({ vernot_record, envelope, manifest, ...(stamp ? { stamp } : {}), attester: { public_key: key(t.attesterPk) }, receipt_log: { public_key: key(t.logPk), origin: t.origin.trim() }, registry: { public_key: key(t.registryPk) }, signers: [await r.json()] }, null, 2) + "\n";
+  // The one log this record's stamp is in, so the file stays small.
+  const logs = trustedLogs(await liveReceiptTrust(t.logPk, t.origin, t.attesterPk, t.shardPks)), id = (stamp?.receipt as Receipt | undefined)?.attestation?.log_id;
+  const log = logs.find((l) => logIdOf(l.publicKey) === id) ?? logs[0];
+  return JSON.stringify({ vernot_record, envelope, manifest, ...(stamp ? { stamp } : {}), attester: { public_key: key(t.attesterPk) }, receipt_log: { public_key: b64url(log.publicKey), origin: log.origin }, registry: { public_key: key(t.registryPk) }, signers: [await r.json()] }, null, 2) + "\n";
 }
 
 async function sha256Hex(b: ArrayBuffer): Promise<string> {

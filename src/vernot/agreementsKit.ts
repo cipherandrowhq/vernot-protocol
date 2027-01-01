@@ -22,7 +22,8 @@ export type { Agreements, AgreementsOptions, AgreementView } from "./agreements"
 export type { CounterInput, Deal, NegotiateMode, NegotiationView, OpenInput, PrivateLimits, Talks } from "./agreementTalks";
 export { readCards } from "./jobCard";
 export type { CardFacts, CardShow, JobCard } from "./jobCard";
-export { openJobFolder, JobFolder } from "./jobFolder";
+export { openJobFolder, JobFolder, JobShelf } from "./jobFolder";
+export type { Kept } from "./jobFolder";
 /** An encrypted mailbox both companies share for one job, and the link that opens it. */
 export { createJobRoom, joinJobRoom, deleteJobRoom, parseJobLink, JobRoom, JobRoomError } from "./jobRoom";
 export type { JobRoomOptions, JobPerson, SyncReport, JobSummary } from "./jobRoom";

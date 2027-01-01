@@ -23,3 +23,6 @@ export { clearTimeout as clearInterval };
 
 /** n8n shows a node's errors itself, so the SDK's warnings go nowhere here. */
 export const hostConsole = { error(): void {}, warn(): void {} };
+
+/** The SDK can keep things on disk and lock them by process. A node keeps nothing, so this is never asked. */
+export const hostProcess = { pid: 0, kill(): boolean { return false; } };

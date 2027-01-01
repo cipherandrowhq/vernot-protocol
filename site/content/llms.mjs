@@ -71,6 +71,8 @@ ${lines(
     `Speed: signing and verifying run locally, in a few milliseconds. ${OPTIMIZED_LINE} ${U}/high-volume.md`,
     `License: spec, SDKs, test kit and open gateway are Apache 2.0, with a royalty free patent pledge. Verifying is always free.${SITE.repo ? ` Source: ${SITE.repo}` : ""}`,
     `Spec: version 0.1, also an individual IETF Internet-Draft (${SITE.ietf}). It is not an IETF standard or RFC. The SDK is at ${SITE.sdkPublished}${SITE.v020 ? `: ${U}/whats-new.md` : "."}`,
+    RELEASE_ASK.length && `New in 0.7.10: receipts that wait survive a restart (TypeScript \`fileStampStore\`, Python \`JsonFileStampStore\`), \`onConnection\` / \`on_connection\` say when the connection drops and comes back, and an outage costs one timeout instead of one for each receipt.`,
+    RELEASE_ASK.length && `New in 0.7.9: stamp a file from a chat ("stamp this file", \`@vernotprotocol/mcp\`; the file is never uploaded), Live or Test when you connect, faster signing, and \`create-vernot-app --offline\` that sends nothing: ${U}/whats-new.md`,
     RELEASE_ASK.length && `New in 0.7.8: signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw (\`vernot hooks install codex\`, Python): ${U}/coding-agent-trails.md`,
     RELEASE_ASK.length && `New in ${ASK_VERSION}: ${RELEASE_ASK.map(([h, p]) => `${h}: ${p}`).join(" ")} ${U}/whats-new.md`,
     release070().length && `New in 0.7.0: ${release070().map(([h]) => h.toLowerCase()).join(", ")}. ${U}/blog/whats-new-in-vernot-sdk-0-7-0.md`,
@@ -89,7 +91,7 @@ ${lines(
     SITE.agentControls && `Two gateways, pick the right one. To hold, limit, approve or stop your own agents' calls: the VERNOT Cloud gateway, one file from the dashboard, set up with "node gateway.mjs setup" and linked to the dashboard with "node gateway.mjs link" (${C}/agent-controls/quick-start.md). To sign and check messages between two parties: the open gateway in the public repository, which has no rules, approvals or Stop (${U}/gateway.md).`,
     `Receipts: Cipher & Row countersigns a message with the time and a place in an append only log (RFC 9162), kept at least 7 years and checkable offline. Blind by default: we get a key id, a digest and the signature, never the message.`,
     SITE.anchoring && `Every hour, outside services timestamp that log (DigiCert, FreeTSA, OpenTimestamps and Sigstore Rekor), and seven outside witnesses cosign it (Markovian Protocol, Mullvad's test witness, TrustFabric, Geomys, IPng Networks, GDB Security and idgipa). The witness network is still in staging, so count the witnesses as extra evidence. They confirm the log's history, not the time.`,
-    `SOC 2 isn't in place yet. We aim to start the Type 1 audit in Q1 2027. ${C}/trust.md`,
+    `SOC 2 isn't in place yet. It is on our roadmap. ${C}/trust.md`,
     `How VERNOT compares with other agent trust tools: ${C}/how-vernot-compares.md`)}
 
 ## For agents

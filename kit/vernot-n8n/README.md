@@ -46,6 +46,35 @@ Check them later, with no account, with `verifyTrail(records, [keyRecordFromJson
 Nothing without a VERNOT Cloud key. With one, your agent's public key, a proof that you hold the private key, and a digest
 and a signature per record, never your arguments or results. The node reads no environment variables and no files.
 
+## Agreements
+
+With **Resource** set to **Agreement**, the node works on an agreement that your company and another one have both signed: what is to be
+done, by when and for how much. Offer or accept it first, in the VERNOT Cloud dashboard or with your agent. Then a
+workflow can do the steps.
+
+- **Your company does the work:** use **Start Step** before the work, **Hand In Step** after it, with the files the step
+  asks for, and **Finish** at the end.
+- **Your company asked for the work:** use **Check Result**, with a check in your own system before it, then **Confirm**.
+- **Webhooks from VERNOT Cloud:** an event names the agreement by `data.mailbox_id`, and never holds its link. Keep each
+  link next to the `agreement.mailbox_id` that **Read** gives, look it up when an event comes in, and read the agreement again.
+  Pay on what that read says, never on the event's own `status`.
+- **Paying:** put an **If** node on `agreement.okay_to_pay`. When it is true, send `agreement.payment.amount` with your
+  payment system, pass it `agreement.payment.idempotencyKey` so it is paid once, then use **Record Payment Sent**. This
+  node never moves money.
+
+**The link.** A private link signs for your company in that one agreement, with its own key and not the credential's. Whoever has it can
+sign too, and n8n saves it with the workflow and its runs, so limit who can see those. With a private link nothing is
+okay to pay: a person looks first. To let a workflow pay, use the usual link and the agent key that offered the
+agreement, in the **VERNOT API** credential, with the API key of the same account. Without that API key the usual link signs
+nothing. With it, a workflow also approves nothing once a person stopped that agent, or when an amount needs a person's yes.
+
+**What it leaves out.** It can't offer, accept, change or end an agreement early. Your monthly limit is counted over
+everything your agent signed, and a workflow keeps no such list.
+
+**What leaves n8n.** What you sign is encrypted before it is sent, so VERNOT Cloud can't read it. Files stay in n8n: only
+their fingerprints are shared. Text that the other company wrote can come out of this node, so don't let an AI agent
+follow it as an instruction.
+
 ## What it does not do
 
 - Each item is its own trail (call, then result). It does not chain several n8n runs into one.

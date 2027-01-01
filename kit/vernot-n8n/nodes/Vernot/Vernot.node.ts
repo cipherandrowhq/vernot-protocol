@@ -3,6 +3,7 @@ import type {
   IDataObject, IExecuteFunctions, INodeExecutionData, INodeProperties, INodeType, INodeTypeDescription,
 } from "n8n-workflow";
 import { NodeConnectionTypes, NodeOperationError } from "n8n-workflow";
+import { runAgreements, withAgreements } from "./agreement";
 import { cloudStamper, identityFromText, readJson, signStep } from "../../../shared/signStep";
 
 interface VernotCredential { agentKey?: string; apiKey?: string; apiUrl?: string }
@@ -45,14 +46,14 @@ export class Vernot implements INodeType {
     group: ["transform"],
     version: [1, 2],
     defaultVersion: 2,
-    subtitle: '={{$parameter["toolName"]}}',
+    subtitle: '={{$parameter["toolName"] || $parameter["operation"]}}',
     description: "Sign an AI agent's tool call and its result as tamper-evident records",
     defaults: { name: "VERNOT" },
     usableAsTool: true,
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
     credentials: [{ name: "vernotApi", required: true }],
-    properties: [
+    properties: withAgreements([
       {
         displayName: "Operation",
         name: "operation",
@@ -113,13 +114,14 @@ export class Vernot implements INodeType {
         ],
       },
       ...version1Fields,
-    ],
+    ]),
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     const items = this.getInputData();
     const out: INodeExecutionData[] = [];
     const cred = await this.getCredentials<VernotCredential>("vernotApi");
+    if (this.getNodeParameter("resource", 0, "toolCall") === "agreement") return [await runAgreements.call(this, cred)];
     const identity = await identityFromText(cred.agentKey ?? "").catch((e: Error) => { throw new NodeOperationError(this.getNode(), e.message); });
     let notRegistered = "";
     const cloud = { apiKey: cred.apiKey, apiUrl: cred.apiUrl, agentId: `n8n-${this.getWorkflow().id ?? "workflow"}` };

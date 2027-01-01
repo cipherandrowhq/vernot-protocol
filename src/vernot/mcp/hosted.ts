@@ -37,7 +37,9 @@ export interface HostedTool {
   /** Builds the API call from checked arguments, or returns a message saying what is wrong. */
   build(args: Json): ToolCall | string;
   /** Trims a large answer to what fits in a chat. */
-  shape?(body: unknown): unknown;
+  shape?(body: unknown, args?: Json): unknown;
+  /** Answers from the arguments alone, with no API call: what to show, or a message saying what is wrong. */
+  answer?(args: Json): Json | string;
   /** Overrides the read only annotations. A tool that writes must say so (readOnlyHint false). */
   annotations?: Partial<ToolAnnotations>;
 }
@@ -228,8 +230,9 @@ export const ASK_TOOLS: HostedTool[] = [
   }
 ];
 
+const offered = (d: Pick<HostedDeps, "askTools" | "more">): HostedTool[] => [...TOOLS, ...(d.askTools ? ASK_TOOLS : []), ...(d.more?.tools ?? [])];
 export function toolList(askTools = false) {
-  return describe(askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS, "vernot");
+  return describe(offered({ askTools }), "vernot");
 }
 /** ChatGPT reads the sign in rule of each tool from _meta. Every tool needs the connected account's OAuth token. */
 function describe(tools: HostedTool[], scope: string) {
@@ -245,6 +248,8 @@ export interface HostedDeps {
   call(c: ToolCall): Promise<Response>;
   /** Offer ASK_TOOLS too (VERNOT_MCP_ASK_TOOLS=1). */
   askTools?: boolean;
+  /** Tools that are switched on by themselves, and what the instructions say about them. */
+  more?: { tools: HostedTool[]; instructions: string };
   /** Another endpoint on the same handler (/mcp/setup): its own name, instructions, tools and sign in scope. */
   server?: { info: typeof SERVER_INFO; instructions: string; tools: HostedTool[]; scope: string };
 }
@@ -279,7 +284,7 @@ export async function handleRpc(msg: unknown, deps: HostedDeps): Promise<unknown
 }
 
 async function handleLegacy(method: string, id: unknown, params: Json, deps: HostedDeps): Promise<unknown> {
-  const info = deps.server?.info ?? SERVER_INFO, instructions = deps.server?.instructions ?? INSTRUCTIONS;
+  const info = deps.server?.info ?? SERVER_INFO, instructions = (deps.server?.instructions ?? INSTRUCTIONS) + (deps.more?.instructions ?? "");
   switch (method) {
     case "server/discover":
       return rpc(id, { supportedVersions: ALL_VERSIONS, capabilities: { tools: {} }, instructions, ttlMs: 3_600_000, cacheScope: "public" });
@@ -292,11 +297,15 @@ async function handleLegacy(method: string, id: unknown, params: Json, deps: Hos
       });
     }
     case "ping": return rpc(id, {});
-    case "tools/list": return rpc(id, { tools: deps.server ? describe(deps.server.tools, deps.server.scope) : toolList(deps.askTools) });
+    case "tools/list": return rpc(id, { tools: deps.server ? describe([...deps.server.tools, ...(deps.more?.tools ?? [])], deps.server.scope) : describe(offered(deps), "vernot") });
     case "tools/call": {
-      const tool = (deps.server?.tools ?? (deps.askTools ? [...TOOLS, ...ASK_TOOLS] : TOOLS)).find((t) => t.name === params.name);
+      const tool = (deps.server ? [...deps.server.tools, ...(deps.more?.tools ?? [])] : offered(deps)).find((t) => t.name === params.name);
       if (!tool) return rpcErr(id, -32602, `Unknown tool: ${String(params.name)}`);
       const args = (params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}) as Json;
+      if (tool.answer) {
+        const a = tool.answer(args);
+        return rpc(id, typeof a === "string" ? { content: [{ type: "text", text: a }], isError: true } : { content: [{ type: "text", text: JSON.stringify(a, null, 2) }], structuredContent: a, isError: false });
+      }
       const built = tool.build(args);
       if (typeof built === "string") return rpc(id, { content: [{ type: "text", text: built }], isError: true });
       let res: Response;
@@ -308,7 +317,7 @@ async function handleLegacy(method: string, id: unknown, params: Json, deps: Hos
         const why = str(o.message) || str(o.error) || `HTTP ${res.status}`;
         return rpc(id, { content: [{ type: "text", text: `${tool.title} failed (${res.status}): ${why}` }], isError: true });
       }
-      let shaped = tool.shape ? tool.shape(body) : body;
+      let shaped = tool.shape ? tool.shape(body, args) : body;
       if (tool.name === "vernot_recent_activity") {
         const n = Number.isInteger(args.limit) ? Math.min(100, Math.max(1, args.limit as number)) : 20;
         shaped = { events: ((shaped as Json).events as unknown[]).slice(0, n) };

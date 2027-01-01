@@ -349,11 +349,3 @@ document.querySelectorAll('[role="tablist"]').forEach(list => {
   const again = () => document.querySelectorAll(".tip.open, .tip:hover, .tip:focus-within").forEach(place);
   addEventListener("scroll", again, { passive: true }); addEventListener("resize", again);
 }
-
-// Download count: the page is built with a true number. A newer one from /api/downloads replaces it only if it is higher.
-{
-  const el = document.querySelector("[data-downloads]");
-  if (el && window.fetch) fetch("/api/downloads").then(r => r.ok ? r.json() : null).then(d => {
-    if (Number.isInteger(d?.shown) && d.shown > +el.textContent.replace(/\D/g, "")) el.textContent = d.shown.toLocaleString("en-US") + "+";
-  }).catch(() => {});
-}

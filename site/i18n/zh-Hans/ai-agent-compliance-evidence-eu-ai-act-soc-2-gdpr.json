@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "VERNOT 为 EU AI Act、SOC 2 和 GDPR 提供哪些证据",
   "seoTitle": "AI 智能体合规证据：将签名回执对应到 EU AI Act、SOC 2、GDPR 和 ISO 控制项",
   "description": "VERNOT Cloud 的哪项功能支持哪项控制的证据：EU AI Act 第 12、14、19 和 26 条、GDPR、SOC 2、ISO 27001 和 42001、NIST AI RMF、DORA。并说明每一项不能说明什么。",
@@ -13,7 +13,7 @@
     ],
     [
       "Cipher & Row 有 SOC 2 报告吗？",
-      "没有。我们没有 SOC 2 报告，没有外部渗透测试，自身代码也没有 FIPS 140 验证。SOC 2 行描述的是您自己的审计师可能认为有用的证据。我们的目标是在 2027 年第一季度启动 Type 1 审计，现在就很乐意分享我们的安全文档。"
+      "没有。我们没有 SOC 2 报告，没有外部渗透测试，自身代码也没有 FIPS 140 验证。SOC 2 行描述的是您自己的审计师可能认为有用的证据。SOC 2 审计已列入我们的路线图，现在就很乐意分享我们的安全文档。"
     ],
     [
       "EU AI Act 的高风险义务何时适用？",

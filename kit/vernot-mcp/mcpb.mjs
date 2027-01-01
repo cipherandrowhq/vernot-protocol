@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Packs dist/server.js as an MCP bundle (dist/vernot.mcpb) for directories that take bundles,
 // such as Smithery. Run `npm run build` first. Version comes from package.json.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,13 @@ cpSync(join(here, "assets/logo-400.png"), join(stage, "icon.png"));
 cpSync(join(here, "LICENSE"), join(stage, "LICENSE"));
 const manifest = JSON.parse(readFileSync(join(here, "mcpb/manifest.json"), "utf8"));
 manifest.version = pkg.version;
+// Settings a person fills in when they install the bundle.
+const settings = join(here, "mcpb/agreements.json");
+if (existsSync(settings)) {
+  const { env, user_config } = JSON.parse(readFileSync(settings, "utf8"));
+  Object.assign(manifest.server.mcp_config.env, env);
+  manifest.user_config = user_config;
+}
 writeFileSync(join(stage, "manifest.json"), JSON.stringify(manifest, null, 2));
 // The bundle carries its own runtime dependencies, at the versions the package pins.
 writeFileSync(join(stage, "package.json"), JSON.stringify({ name: "vernot-mcpb", private: true, type: "module", dependencies: pkg.dependencies }, null, 2));

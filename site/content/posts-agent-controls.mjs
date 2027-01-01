@@ -32,7 +32,7 @@ const POST = {
 <p>Your root key stays in your own KMS or HSM and grants the gateway a short delegation. One signed revocation stops the gateway from signing, sending or accepting anything, except an operator rewind of what the agent did. There is no un-revoke: the way back is a new key and a new delegation. The stop is saved beside the config by default, so a restart does not undo it. <a href="${C}/kill-switch.html">Kill switch</a></p>
 
 <h2>Soft undo</h2>
-<p>A hold queue gives an operator 10 to 60 seconds to cancel a call before it leaves. Rollback rewinds a session's supported writes, newest first, and stops rather than overwrite a later change. It covers calls the gateway routes to an adapter (GitHub, Slack, Linear, HubSpot in the config file; Postgres in code), off unless you set it. Rewinding finished writes is an Enterprise extra, $250 a month per system. There is no one click undo. <a href="${C}/undo.html">Soft undo</a></p>
+<p>A hold queue gives an operator 10 to 60 seconds to cancel a call before it leaves. Rollback rewinds a session's supported writes, newest first, and stops rather than overwrite a later change. It covers calls the gateway routes to an adapter (GitHub, Slack in the config file), off unless you set it. Undoing supported GitHub and Slack writes comes with every plan. There is no one click undo. <a href="${C}/undo.html">Soft undo</a></p>
 
 <h2>Intent firewall</h2>
 <p>Rules a person wrote, checked on every tool call, deny by default when enforcing. An allowed call can carry a one use capability bound to its exact payload, and every decision can go into a signed, hash chained log. <a href="${C}/firewall.html">Intent firewall</a></p>
@@ -54,10 +54,10 @@ const LICENCE_POST = {
   slug: "agent-controls-plans-licence-protected-agent-limits",
   title: "Agent controls plans: unlimited protected agents and the signed licence your gateway checks",
   seoTitle: "Agent controls plans: unlimited protected agents, a signed licence checked by your gateway",
-  description: "Agent controls cover unlimited protected agents on every plan. Your gateway checks a signed VERNOT Cloud licence for rollback adapters and bring your own keys.",
+  description: "Agent controls cover unlimited protected agents on every plan. Undoing supported GitHub and Slack writes comes with every plan.",
   summary: "Every plan covers unlimited protected agents. A signed licence from VERNOT Cloud tells your own gateway its plan, and the gateway enforces it offline.",
   date: SITE.postDate,
-  tldr: `<p>Agent controls run in your own gateway, so Cloud cannot block a call itself. Instead, each accepted report returns a signed licence that lasts 14 days. It names the plan and the add-ons you have. The gateway checks the signature against a public key you pin, and enforces the limits itself. Every plan covers unlimited protected agents; Enterprise offers rollback adapters and bring your own keys as extras.</p>`,
+  tldr: `<p>Agent controls run in your own gateway, so Cloud cannot block a call itself. Instead, each accepted report returns a signed licence that lasts 14 days. It names the plan and the add-ons you have. The gateway checks the signature against a public key you pin, and enforces the limits itself. Every plan covers unlimited protected agents. Undoing supported GitHub and Slack writes comes with every plan. Bring your own keys is a paid Enterprise extra.</p>`,
   faq: [
     ["Is there a limit on protected agents?", "No. Every plan covers unlimited protected agents at no extra charge. An older gateway that stopped at 3 agents lifts the limit by itself after its next report to VERNOT Cloud."],
     ["What if the gateway cannot reach Cloud?", "With no valid licence it runs as Free and never blocks calls only because Cloud is unreachable. A gateway that is not linked to a plan has no cap."],
@@ -67,7 +67,7 @@ const LICENCE_POST = {
 <p>Set <code>cloud.licenceKey</code> in the sidecar config to the licence public key shown on the Agent controls page of your dashboard. Each report your gateway sends to VERNOT Cloud comes back with a signed licence. The sidecar verifies it offline against that key.</p>
 <h2>What it limits</h2>
 <ul>
-<li><b>Rollback adapters:</b> only as many as the licence grants. Rewinding records you already have always works, even after a downgrade.</li>
+<li><b>GitHub, Slack:</b> Undoing supported GitHub and Slack writes comes with every plan. Rewinding records you already have always works, even after a downgrade.</li>
 <li><b>Bring your own keys:</b> delegation from your own root key needs it in the plan. The kill switch on your roots stays free.</li>
 </ul>
 <h2>Limits</h2>
@@ -87,9 +87,9 @@ const SETUP_POST = {
   description: "What changed in the VERNOT agent controls sidecar: the approval id and session can ride in an MCP call's params._meta, a vernot-gateway revoke command signs the kill switch, unlisted tools get their own reason, and the firewall is a config member.",
   summary: "MCP clients with static headers can now retry a held call, the kill switch has a command, and the sidecar config gained the firewall.",
   date: SITE.postDate,
-  tldr: `<p>Five gaps from testing agent controls as a new customer are closed. An MCP client that keeps static headers can send the session and the approval id in the call's <code>params._meta</code>. <code>vernot-gateway revoke</code> signs and posts a kill from your root key file. A tool your policy never names is held with <code>unlisted_tool_needs_approval</code>, so a typo reads differently from a tool you classed as irreversible. The sidecar config has a <code>firewall</code> member for checks on outbound calls, and the sidecar can be downloaded from the dashboard.</p><p><b>Update, 17 Dec 2026:</b> the sidecar can now rewind too, when you set it up. <code>undo.rollback</code> in the config file routes calls on a <code>local</code> out route through a GitHub, Slack, Linear or HubSpot adapter, so their supported writes can be rewound. Off unless configured.</p>`,
+  tldr: `<p>Five gaps from testing agent controls as a new customer are closed. An MCP client that keeps static headers can send the session and the approval id in the call's <code>params._meta</code>. <code>vernot-gateway revoke</code> signs and posts a kill from your root key file. A tool your policy never names is held with <code>unlisted_tool_needs_approval</code>, so a typo reads differently from a tool you classed as irreversible. The sidecar config has a <code>firewall</code> member for checks on outbound calls, and the sidecar can be downloaded from the dashboard.</p><p><b>Update, 17 Dec 2026:</b> the sidecar can now rewind too, when you set it up. <code>undo.rollback</code> in the config file routes calls on a <code>local</code> out route through a GitHub or Slack adapter, so their supported writes can be rewound. Off unless configured.</p>`,
   faq: [
-    ["Does the sidecar rewind writes?", "Since 17 Dec 2026, yes, for supported writes on calls it routes to an adapter (GitHub, Slack, Linear, HubSpot) set in undo.rollback. Without that it holds and cancels only, and POST /v1/undo/rewind answers 501 rollback_not_configured. Postgres rollback is set up in code."],
+    ["Does the sidecar rewind writes?", "Since 17 Dec 2026, yes, for supported writes on calls it routes to an adapter (GitHub, Slack) set in undo.rollback. Without that it holds and cancels only, and POST /v1/undo/rewind answers 501 rollback_not_configured."],
     ["Where does an MCP client put the approval id?", "In the call's params._meta as vernot/approval, with vernot/session for the session. The header vernot-approval still works and wins when both are set."],
     ["Does the firewall stop prompt injection?", "No. It applies the rules a person wrote to each outbound call and records the decision. A hijacked agent that stays inside the rules gets through."],
   ],
@@ -250,10 +250,10 @@ const HOOK_POST = {
 <h2>3. Point the agent at the gateway</h2>
 <p>The agent connects to <code>/out/&lt;route&gt;</code> on the sidecar with its token and a <code>vernot-session</code> header. An MCP client that keeps static headers can send the session and approval id in <code>params._meta</code> instead.</p>
 <h2>4. Switch to enforce</h2>
-<p>Change the preset, list your tools by effect class, name the approvers, and test a kill with <code>vernot-gateway revoke</code>. Core controls are included on every plan. Rollback adapters and bring your own keys are priced Enterprise extras.</p>
+<p>Change the preset, list your tools by effect class, name the approvers, and test a kill with <code>vernot-gateway revoke</code>. Core controls are included on every plan. Undoing supported GitHub and Slack writes comes with every plan. Bring your own keys is a paid Enterprise extra.</p>
 <h2>Limits</h2>
 <ul>
-<li>Rewind is off unless you set <code>undo.rollback</code>, and covers only supported GitHub, Slack, Linear and HubSpot writes routed through the sidecar (Postgres in code). The hold is 10 to 60 seconds. No one click undo.</li>
+<li>Rewind is off unless you set <code>undo.rollback</code>, and covers only supported GitHub and Slack writes routed through the sidecar. The hold is 10 to 60 seconds. No one click undo.</li>
 <li>Calls that skip the gateway are not controlled.</li>
 <li>Internal reviews only, no outside audit yet.</li>
 </ul>

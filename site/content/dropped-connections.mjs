@@ -1,4 +1,4 @@
-// Page: what the packages do when the connection to VERNOT Cloud drops. Off until the release after 0.7.8 (SITE.droppedConnections).
+// Page: what the packages do when the connection to VERNOT Cloud drops. On since package 0.7.10 (SITE.droppedConnections).
 // Facts follow docs/vernot/OUTAGES.md, src/vernot/stampQueue.ts, stampFiles.ts and freshConnection.ts, and harness/dropped/run.mts.
 export const droppedConnections = {
   path: "dropped-connections.html", side: true,

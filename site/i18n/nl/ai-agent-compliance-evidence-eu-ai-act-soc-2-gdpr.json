@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Welk bewijs VERNOT geeft voor de EU AI Act, SOC 2 en AVG",
   "seoTitle": "Compliancebewijs voor AI agents: ondertekende ontvangstbewijzen gekoppeld aan EU AI Act, SOC 2, AVG en ISO maatregelen",
   "description": "Welke functie van VERNOT Cloud bewijs ondersteunt voor welke maatregel: EU AI Act artikelen 12, 14, 19 en 26, AVG, SOC 2, ISO 27001 en 42001, NIST AI RMF, DORA. Met wat elk niet laat zien.",
@@ -13,7 +13,7 @@
     ],
     [
       "Heeft Cipher & Row een SOC 2 rapport?",
-      "Nee. We hebben geen SOC 2 rapport, geen externe penetratietest en geen FIPS 140 validatie van onze eigen code. De SOC 2 rijen beschrijven bewijs dat uw eigen auditor nuttig kan vinden. We streven ernaar onze Type 1-audit in het eerste kwartaal van 2027 te starten, en we delen onze beveiligingsdocumentatie nu al graag."
+      "Nee. We hebben geen SOC 2 rapport, geen externe penetratietest en geen FIPS 140 validatie van onze eigen code. De SOC 2 rijen beschrijven bewijs dat uw eigen auditor nuttig kan vinden. Een SOC 2-audit staat op onze roadmap, en we delen onze beveiligingsdocumentatie nu al graag."
     ],
     [
       "Wanneer gelden de hoogrisicoplichten van de EU AI Act?",

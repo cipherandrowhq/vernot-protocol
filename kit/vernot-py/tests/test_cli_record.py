@@ -12,6 +12,7 @@ import time
 
 from vernot import create_identity, mldsa44
 from vernot.cli import CliDeps, main
+from vernot.identity_file import load_or_create_identity
 from vernot.jcs import jcs
 from vernot.message import iso_ms
 from vernot.offline_verify import load_trust
@@ -469,3 +470,79 @@ def test_verify_record_get_signer(tmp_path):
         assert code == 1 and says in err and "record ok" not in out
     code, _, err = run(["verify", "record", str(b), "--files", str(d), "--trust", str(tmp_path / "none.json")])
     assert code == 2 and "curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys" in err
+
+
+# ─── vernot stamp signs as an agent that setup registered here ─────────────
+
+LIVE, TEST, OTHER = "vn_live_" + "a" * 43, "vn_test_" + "b" * 43, "vn_live_" + "c" * 43
+
+
+class Computer:
+    def __init__(self, tmp_path, agents, keys):
+        self.home, self.cfg, self.cwd, self.ids, self.n = tmp_path / "home", tmp_path / "cfg", tmp_path / "cwd", {}, 0
+        self.cfg.mkdir()
+        self.cwd.mkdir()
+        (self.cwd / "a.txt").write_bytes(b"hello")
+        for side, name in agents:
+            f = self.home / "agents" / side / f"{name}-0.json"
+            me = load_or_create_identity(f)
+            f.with_suffix(".registered").write_text(json.dumps({"agent_id": name, "key_id": me.key_id, "owner": "co_1"}))
+            self.ids[f"{side}/{name}"] = me.key_id
+        for f, k in keys.items():
+            (self.cfg / f).write_text(k + "\n")
+
+    def stamp(self, *args, reason=None, **env):
+        used, out = [], self.cwd / f"{self.n}.json"
+        self.n += 1
+
+        def fetch(url, headers):
+            o = {LIVE: "co_1", TEST: "co_1", OTHER: "co_2"}.get(headers["X-API-Key"])
+            return (200 if o else 401), json.dumps({"company_id": o}).encode()
+
+        def make(url, key):
+            used.append(key)
+            return FakeStamper(StampOutcome(status="rejected", reason=reason) if reason else StampOutcome(status="stamped"))
+        deps = CliDeps(env={"VERNOT_HOME": str(self.home), "VERNOT_CONFIG_DIR": str(self.cfg), **env}, stamper=make, fetch=fetch, cwd=str(self.cwd))
+        code, o, e = run(["stamp", str(self.cwd / "a.txt"), "--out", str(out), *args], deps)
+        assert "vn_live_" not in o + e and "vn_test_" not in o + e
+        return code, used, json.loads(out.read_text())["envelope"]["key_id"] if out.exists() else None, e
+
+
+def test_stamp_works_right_after_setup(tmp_path):
+    c = Computer(tmp_path, [("live", "billing")], {"api-key": OTHER, "api-key-live-co_1": LIVE})
+    code, used, signer, err = c.stamp()
+    assert (code, used, signer) == (0, [LIVE], c.ids["live/billing"]) and "signing as live/billing" in err
+    assert not (c.home / "identity.json").exists()
+    code, used, signer, err = c.stamp("--agent", "nobody")
+    assert (code, used, signer) == (2, [], None) and "live/billing" in err
+
+
+def test_stamp_never_guesses_the_agent_or_the_side(tmp_path):
+    c = Computer(tmp_path, [("live", "billing"), ("sandbox", "billing")], {"api-key-live-co_1": LIVE, "api-key-sandbox-co_1": TEST})
+    for args in ([], ["--agent", "billing"]):
+        code, used, signer, err = c.stamp(*args)
+        assert (code, used, signer) == (2, [], None) and "test/billing, live/billing" in err
+    assert c.stamp("--agent", "test/billing")[:3] == (0, [TEST], c.ids["sandbox/billing"])
+    assert c.stamp("--agent", "live/billing")[:3] == (0, [LIVE], c.ids["live/billing"])
+    assert c.stamp(VERNOT_API_KEY=TEST)[:3] == (0, [TEST], c.ids["sandbox/billing"])
+    assert c.stamp("--agent", "live/billing", VERNOT_API_KEY=TEST)[:3] == (2, [], None)
+
+
+def test_stamp_keeps_the_key_that_signed_before(tmp_path):
+    c = Computer(tmp_path, [("live", "billing")], {"api-key": LIVE})
+    mine = load_or_create_identity(c.home / "identity.json").key_id
+    assert c.stamp()[:3] == (0, [LIVE], mine)
+    assert "--agent live/billing" in c.stamp(reason="key_unknown")[3]
+    assert c.stamp("--no-stamp")[:3] == (0, [], mine)
+    assert c.stamp("--agent", "billing", "--no-stamp")[:3] == (0, [], c.ids["live/billing"])
+    assert c.stamp("--agent", "billing", "--register", "x")[0] == 2
+
+
+def test_stamp_uses_no_other_accounts_key_and_makes_no_new_agent_key(tmp_path):
+    c = Computer(tmp_path, [("live", "billing")], {"api-key": OTHER})
+    code, used, signer, err = c.stamp()
+    assert (code, used, signer) == (2, [], None) and "set VERNOT_API_KEY" in err
+    f = c.home / "agents" / "live" / "billing-0.json"
+    f.unlink()
+    code, used, signer, err = c.stamp(VERNOT_API_KEY=LIVE)
+    assert (code, used, signer) == (2, [], None) and "is gone" in err and not f.exists()

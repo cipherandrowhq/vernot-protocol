@@ -1,0 +1,56 @@
+{
+  "env": {
+    "VERNOT_SETTINGS": "window",
+    "VERNOT_AGREEMENTS": "${user_config.agreements}",
+    "VERNOT_COMPANY": "${user_config.company}",
+    "VERNOT_AGREEMENTS_LIMIT": "${user_config.monthly_limit}",
+    "VERNOT_AGREEMENTS_ASK_ABOVE": "${user_config.ask_above}",
+    "VERNOT_AGREEMENTS_NEGOTIATE": "${user_config.negotiate}",
+    "VERNOT_API_KEY": "${user_config.api_key}"
+  },
+  "user_config": {
+    "agreements": {
+      "type": "boolean",
+      "title": "Agreements with other companies",
+      "description": "Lets the agent offer, accept and follow signed agreements with another company's agent. VERNOT never moves money.",
+      "required": false,
+      "default": false
+    },
+    "company": {
+      "type": "string",
+      "title": "Your company's name",
+      "description": "As the other company will see it.",
+      "required": false,
+      "default": ""
+    },
+    "monthly_limit": {
+      "type": "string",
+      "title": "Most it may agree to pay in a month",
+      "description": "For example 500.00 USD. Blank: it can only draft paid work, and a person sends it.",
+      "required": false,
+      "default": ""
+    },
+    "ask_above": {
+      "type": "string",
+      "title": "A person sends anything above",
+      "description": "For example 100.00 USD, in the same currency as the monthly limit. Blank: only the monthly limit counts.",
+      "required": false,
+      "default": ""
+    },
+    "negotiate": {
+      "type": "string",
+      "title": "Negotiate price and date",
+      "description": "Type ask: it may trade offers, and a person says yes to the deal. Type auto: it closes a deal alone inside its limits. Blank: off.",
+      "required": false,
+      "default": ""
+    },
+    "api_key": {
+      "type": "string",
+      "title": "VERNOT Cloud API key",
+      "description": "Needed to send offers. The company that does the work needs none.",
+      "required": false,
+      "default": "",
+      "sensitive": true
+    }
+  }
+}

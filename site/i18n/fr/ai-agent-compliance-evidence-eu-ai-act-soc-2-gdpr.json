@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Quelles preuves VERNOT apporte pour l'EU AI Act, SOC 2 et le RGPD",
   "seoTitle": "Preuves de conformité pour agents IA : relier les reçus signés à l'EU AI Act, SOC 2, au RGPD et aux contrôles ISO",
   "description": "Quelle fonction de VERNOT Cloud appuie des preuves pour quel contrôle : articles 12, 14, 19 et 26 de l'EU AI Act, RGPD, SOC 2, ISO 27001 et 42001, NIST AI RMF, DORA. Et ce que chacune ne montre pas.",
@@ -13,7 +13,7 @@
     ],
     [
       "Cipher & Row a-t-il un rapport SOC 2 ?",
-      "Non. Nous n'avons ni rapport SOC 2, ni test d'intrusion externe, ni validation FIPS 140 de notre propre code. Les lignes SOC 2 décrivent des preuves que votre propre auditeur peut juger utiles. Nous visons à démarrer notre audit Type 1 au premier trimestre 2027, et nous partageons volontiers notre documentation de sécurité dès maintenant."
+      "Non. Nous n'avons ni rapport SOC 2, ni test d'intrusion externe, ni validation FIPS 140 de notre propre code. Les lignes SOC 2 décrivent des preuves que votre propre auditeur peut juger utiles. Un audit SOC 2 figure sur notre feuille de route, et nous partageons volontiers notre documentation de sécurité dès maintenant."
     ],
     [
       "Quand s'appliquent les obligations à haut risque de l'EU AI Act ?",

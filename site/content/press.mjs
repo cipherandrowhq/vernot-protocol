@@ -45,9 +45,9 @@ const ASSETS = [
 
 const FOUNDERS = [
   { name: "John Nowlan", role: "Co-Founder and CEO, Cipher &amp; Row · VERNOT spec editor", photo: "john-nowlan.jpg",
-    bio: ["John runs Cipher &amp; Row and edits the VERNOT spec. He built an early version of VERNOT in 2025, before a compliance chatbot, a social world for AI agents, and Neigh, an app that translates horses.", "Freight brought him back to it. When cargo is stolen, how do you prove who said what? AI agents have the same problem, and VERNOT is his answer. Before software, he worked on yachts."] },
+    bio: ["John runs Cipher &amp; Row and edits the VERNOT spec. He built an early version of VERNOT in 2025, and freight brought him back to it. When cargo is stolen, how do you prove who said what? AI agents have the same problem, and VERNOT is his answer.", "He has also built a compliance chatbot, a social world for AI agents and Neigh, an app that translates horses. Before software, he worked on yachts."] },
   { name: "Louis Gendron", role: "Co-Founder and COO, Cipher &amp; Row", photo: "louis-gendron.jpg",
-    bio: ["Louis runs operations at Cipher &amp; Row and looks after customers. If you work with us, you will get to know him. He joined John on the freight software and has helped build everything since: Neigh, VERNOT and VERNOT Cloud.", "Louis grew up in Canada and has spent years taking products to market. Before that, he worked on yachts too, as a deckhand and a chase boat captain."] },
+    bio: ["Louis runs operations at Cipher &amp; Row and looks after customers. If you work with us, you will get to know him. He joined John on the freight software and has helped build everything since: VERNOT, VERNOT Cloud and Neigh.", "Louis grew up in Canada and has spent years taking products to market. Before that, he worked on yachts too, as a deckhand and a chase boat captain."] },
 ];
 
 const HOW = [

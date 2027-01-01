@@ -35,9 +35,10 @@ test("launch build pins the receipt log and attester on every page that checks a
   for (const f of ["verify.html", "receipts.html", "r/index.html"]) assert.ok(checks.some(([n]) => n === f), f);
   for (const [f, html] of checks) {
     // The page builds its receipt trust from these three tags and refuses every stamp when one is missing.
-    const trust = await ctx.VernotChecker.liveReceiptTrust(tag(html, "vernot-log-pk"), tag(html, "vernot-receipt-origin"), tag(html, "vernot-attester-pk"));
+    const trust = await ctx.VernotChecker.liveReceiptTrust(tag(html, "vernot-log-pk"), tag(html, "vernot-receipt-origin"), tag(html, "vernot-attester-pk"), tag(html, "vernot-shard-pks"));
     assert.equal(trust.logPk.length, 1312, f);
     assert.equal(trust.origin, "vernot.dev/receipts", f);
+    assert.deepEqual(Array.from(trust.shards, (s) => s.origin), Array.from({ length: 9 }, (_, i) => `vernot.dev/receipts/s${i + 1}`), f);
   }
   assert.equal(tag(readFileSync(join(out, "index.html"), "utf8"), "vernot-log-pk"), undefined);
 });
@@ -45,5 +46,5 @@ test("launch build pins the receipt log and attester on every page that checks a
 test("preview build carries no registry or receipt log pin", () => {
   const out = build({ LAUNCH: "" });
   const html = readFileSync(join(out, "verify.html"), "utf8");
-  for (const n of ["vernot-registry-pk", "vernot-log-pk", "vernot-receipt-origin", "vernot-attester-pk"]) assert.equal(tag(html, n), undefined);
+  for (const n of ["vernot-registry-pk", "vernot-log-pk", "vernot-receipt-origin", "vernot-attester-pk", "vernot-shard-pks"]) assert.equal(tag(html, n), undefined);
 });

@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Jaké důkazy dává VERNOT pro EU AI Act, SOC 2 a GDPR",
   "seoTitle": "Důkazy o souladu pro agenty AI: podepsané doklady a kontroly EU AI Act, SOC 2, GDPR a ISO",
   "description": "Která funkce VERNOT Cloud podporuje důkazy pro kterou kontrolu: články 12, 14, 19 a 26 EU AI Act, GDPR, SOC 2, ISO 27001 a 42001, NIST AI RMF, DORA. I s tím, co každá neukazuje.",
@@ -13,7 +13,7 @@
     ],
     [
       "Má Cipher & Row zprávu SOC 2?",
-      "Ne. Nemáme zprávu SOC 2, externí penetrační test ani validaci FIPS 140 vlastního kódu. Řádky SOC 2 popisují důkazy, které se mohou hodit vašemu auditorovi. Audit Type 1 chceme zahájit v 1. čtvrtletí 2027 a naši bezpečnostní dokumentaci rádi poskytneme už nyní."
+      "Ne. Nemáme zprávu SOC 2, externí penetrační test ani validaci FIPS 140 vlastního kódu. Řádky SOC 2 popisují důkazy, které se mohou hodit vašemu auditorovi. Audit SOC 2 máme v plánu rozvoje a naši bezpečnostní dokumentaci rádi poskytneme už nyní."
     ],
     [
       "Odkdy platí povinnosti u vysokého rizika podle EU AI Act?",

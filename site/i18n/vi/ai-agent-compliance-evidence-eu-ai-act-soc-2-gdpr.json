@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "VERNOT cung cấp bằng chứng gì cho EU AI Act, SOC 2 và GDPR",
   "seoTitle": "Bằng chứng tuân thủ cho tác nhân AI: gắn biên nhận có chữ ký với các biện pháp kiểm soát EU AI Act, SOC 2, GDPR và ISO",
   "description": "Tính năng nào của VERNOT Cloud hỗ trợ bằng chứng cho biện pháp nào: EU AI Act Điều 12, 14, 19 và 26, GDPR, SOC 2, ISO 27001 và 42001, NIST AI RMF, DORA. Kèm theo những gì mỗi tính năng không cho thấy.",
@@ -13,7 +13,7 @@
     ],
     [
       "Cipher & Row có báo cáo SOC 2 không?",
-      "Không. Chúng tôi không có báo cáo SOC 2, không có kiểm thử xâm nhập từ bên ngoài và không có thẩm định FIPS 140 cho mã của mình. Các hàng SOC 2 mô tả bằng chứng mà kiểm toán viên của bạn có thể thấy hữu ích. Chúng tôi đặt mục tiêu bắt đầu kiểm toán Type 1 trong quý 1 năm 2027 và sẵn lòng chia sẻ tài liệu bảo mật ngay bây giờ."
+      "Không. Chúng tôi không có báo cáo SOC 2, không có kiểm thử xâm nhập từ bên ngoài và không có thẩm định FIPS 140 cho mã của mình. Các hàng SOC 2 mô tả bằng chứng mà kiểm toán viên của bạn có thể thấy hữu ích. Kiểm toán SOC 2 nằm trong lộ trình của chúng tôi, và chúng tôi sẵn lòng chia sẻ tài liệu bảo mật ngay bây giờ."
     ],
     [
       "Nghĩa vụ rủi ro cao của EU AI Act áp dụng khi nào?",

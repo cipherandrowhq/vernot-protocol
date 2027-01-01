@@ -46,7 +46,7 @@ const serve = (root) => http.createServer((q, r) => { let f = path.join(root, pa
 
       if (admin) {
         await p.goto(`${admin}/admin/`); await p.waitForSelector("#f");
-        await p.click("#f button"); await p.waitForSelector("[data-tab=customers], .ad-cust, table", { timeout: 8000 });
+        await p.click("#f button"); await p.waitForSelector(".ad-nav, .ad-cust, table", { timeout: 8000 });
         await p.goto(`${admin}/admin/#customer/3f6c1e0a-8d2b-4c1e-9a77-2b5d0c9e4f11`); await p.waitForSelector('form[data-action="reviewer_code"]');
         const form = p.locator('form[data-action="reviewer_code"]');
         const hasSelect = await form.locator("select").count();

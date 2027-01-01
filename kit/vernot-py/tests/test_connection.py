@@ -991,7 +991,8 @@ def test_an_async_call_that_was_left_while_it_waited_still_runs_after_the_yes():
             if not late:
                 c.say(True)
             end = time.time() + 12
-            while not done and time.time() < end:
+            # Not only until it ran: asyncio.run cancels whatever is still going, and its report comes a moment later.
+            while not (done and [x["state"] for x in c.calls.values()] == ["ran"]) and time.time() < end:
                 await asyncio.sleep(0.05)
         asyncio.run(main())
         v.run_approved(), v.flush()

@@ -1,19 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { createPiece, createAction, PieceAuth, Property } from "@activepieces/pieces-framework";
-import { cloudStamper, identityFromText, readIdentity, readJson, signStep } from "../../shared/signStep";
+import { createPiece, createAction, Property } from "@activepieces/pieces-framework";
+import { cloudStamper, readIdentity, readJson, signStep } from "../../shared/signStep";
+import { AGREEMENT_ACTIONS } from "./agreements";
+import { vernotAuth } from "./auth";
 
-export const vernotAuth = PieceAuth.CustomAuth({
-  required: true,
-  description: "Signing is free and needs no account. The piece's README shows how to make the key.",
-  props: {
-    agentKey: PieceAuth.SecretText({ displayName: "Agent Key", description: "The text of a VERNOT identity file. It signs for this agent, so keep it secret.", required: true }),
-    apiKey: PieceAuth.SecretText({ displayName: "VERNOT Cloud API Key", description: "Optional. Adds a receipt to each record.", required: false }),
-    apiUrl: Property.ShortText({ displayName: "API URL", description: "Leave empty for https://api.vernot.dev", required: false }),
-  },
-  validate: async ({ auth }) => {
-    try { await identityFromText((auth as { agentKey: string }).agentKey); return { valid: true }; } catch (e) { return { valid: false, error: (e as Error).message }; }
-  },
-});
+export { vernotAuth };
 
 export const signToolCall = createAction({
   name: "sign_tool_call",
@@ -47,8 +38,8 @@ export const vernot = createPiece({
   description: "Tamper-evident records of what your AI agents did",
   auth: vernotAuth,
   minimumSupportedRelease: "0.30.0",
-  logoUrl: "https://cipherandrow.com/apple-touch-icon.png",
+  logoUrl: "https://vernot.dev/apple-touch-icon.png",
   authors: ["CipherAndRow"],
-  actions: [signToolCall],
+  actions: [signToolCall, ...AGREEMENT_ACTIONS],
   triggers: [],
 });

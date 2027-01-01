@@ -6,10 +6,13 @@ import type { BatchTiming } from "./log";
  * the rest split `log` by batch phase. `batch` carries the batch size in its description.
  * With stamp batchers on, `collect` is the wait in the batcher and `sigcheck` its signature checks;
  * `recheck` counts the batch's stamps the log checked again and `keyage` is the oldest batcher check.
+ * On an answer that took a second or more: `signin` is everything before the route (key lookup, per key counter),
+ * `body` reading the message (before `signin`), and `again` the calls that were asked again (src/lib/patient.ts).
  */
-export function stampServerTiming(frontMs: number, logMs: number, t?: BatchTiming, b?: { wait_ms: number; check_ms: number; size: number }): string {
+export function stampServerTiming(frontMs: number, logMs: number, t?: BatchTiming, b?: { wait_ms: number; check_ms: number; size: number }, pre?: { signin_ms: number; body_ms: number; again: string[] }): string {
   const part = (name: string, ms: number) => `${name};dur=${Math.max(0, Math.round(ms))}`;
   const parts = [part("front", frontMs), part("log", logMs)];
+  if (pre && (pre.again.length || pre.signin_ms + frontMs + logMs >= 1_000)) parts.push(part("signin", pre.signin_ms), part("body", pre.body_ms), ...(pre.again.length ? [`again;desc="${[...new Set(pre.again)].join(" ")}"`] : []));
   if (b) parts.push(part("collect", b.wait_ms), part("sigcheck", b.check_ms), `flush;desc="${b.size}"`);
   if (t) {
     parts.push(part("queue", t.queue_ms), part("precheck", t.precheck_ms), part("attest", t.attest_ms));

@@ -3,6 +3,31 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.11
+
+### Added
+
+- **VERNOT Agreements in Python, as a witness** (`vernot.agreement_witness`). A camera, a lock or an inspector signs that it
+  saw a step. Offering and accepting stay in the TypeScript package and the MCP server, which any Python framework can use.
+- `JobShelf`, for hosts with no lasting disk, such as a Code by Zapier step.
+- The Claude Desktop bundle asks for the Agreements settings when a person installs it.
+- Set up lines for Agreements in Claude Code, Codex, Copilot CLI, OpenCode, OpenClaw, Pi and Gemini CLI, and notes for
+  Flowise, Langflow and Dify.
+- `vernot stamp --agent <name>` signs as an agent you set up on this computer (npm and Python). Write `live/<name>` or
+  `test/<name>` when both sides have that name.
+- **`vernot_agreement_limits`** in `@vernotprotocol/mcp`: the company that pays can hand a signed agreement to its own
+  VERNOT gateway, which then stops payments to the other company at the signed total. A person says yes to each limit.
+  When the agreement ends, the limit goes down to what may still be owed. Payments made around the gateway are not
+  covered. It is listed only with `VERNOT_AGREEMENTS=1`, `VERNOT_GATEWAY_URL` and `VERNOT_GATEWAY_TOKEN` set.
+
+### Fixed
+
+- `vernot stamp` works right after `npx @vernotprotocol/mcp setup`. With one agent set up it signs as that agent, with
+  the API key saved for its account. With several it asks which one, and never guesses. If you already have
+  `~/.vernot/identity.json` and an API key, it signs with that key as before.
+- The MCP server asks the chat to name the account, and Live or Test, when it tells you about a receipt.
+- The MCP server reads an input sent as `null` as left out. Some frameworks, such as CrewAI, send every input.
+
 ## 0.7.10
 
 ### Added

@@ -244,6 +244,38 @@ A person adds this to the server's `env`, on each side:
 }
 ```
 
+In a terminal, for the tools that add servers that way (add `--env VERNOT_AGREEMENTS_LIMIT="500.00 USD"` on the side that
+asks for the work):
+
+```sh
+claude mcp add vernot --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe" -- npx -y @vernotprotocol/mcp
+codex mcp add vernot --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe" -- npx -y @vernotprotocol/mcp
+copilot mcp add vernot --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe" -- npx -y @vernotprotocol/mcp
+opencode mcp add vernot --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe" -- npx -y @vernotprotocol/mcp
+openclaw mcp add vernot --command npx --arg -y --arg @vernotprotocol/mcp --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe"
+pi mcp add vernot --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe" -- npx -y @vernotprotocol/mcp
+gemini mcp add --scope user --env VERNOT_AGREEMENTS=1 --env VERNOT_COMPANY="Harborlight Cafe" vernot npx -- -y @vernotprotocol/mcp
+```
+
+Cursor reads the JSON above from `~/.cursor/mcp.json`.
+
+In your own code, an agent framework's MCP client starts the same command with the same `env`. For servers with a page of
+their own to fill in:
+
+- **Flowise** (your own server). Set `CUSTOM_MCP_PROTOCOL=stdio` on it, and `CUSTOM_MCP_ALLOWED_ENV_VARS` to the `VERNOT_`
+  names you use. Flowise 3.1.4 also needs `CUSTOM_MCP_ALLOWED_COMMANDS=npx` and
+  `CUSTOM_MCP_ALLOWED_ABSOLUTE_SCRIPT_PATHS=@vernotprotocol/mcp`. In the Custom MCP node, write `npx` without `-y`, and
+  install the package on that server first.
+- **Langflow** (your own server). Add the server under MCP Tools. It won't set `HOME`, so set `VERNOT_HOME`.
+- **Dify** takes only web addresses. Run a bridge beside it, such as `supergateway`: its `--stdio` is
+  the `npx` command above, with `--outputTransport streamableHttp` and `--stateful`. Keep it on a private network, never on a
+  public port: whoever reaches the bridge can sign as your company. Dify's own proxy may have to be told to let that
+  address through.
+
+On all three, point `VERNOT_HOME` at a folder that survives a restart. The key and the agreements are kept there.
+
+In Claude Desktop, with the VERNOT bundle installed, open its settings and switch on **Agreements with other companies**.
+
 The company that asks for the work needs the API key and the limit. The company that does the work needs neither, only
 `VERNOT_AGREEMENTS` and its name. Restart the client, and it lists ten `vernot_agreement_*` tools.
 
@@ -255,6 +287,7 @@ The company that asks for the work needs the API key and the limit. The company 
 | `VERNOT_AGREEMENTS_YES` | Offers the agent may accept with nobody asked, as JSON: `[{"from":"acme.com","most":"500.00 USD","total":"2000.00 USD","per":"week"}]`. Any other offer then waits for a person. |
 | `VERNOT_AGREEMENTS_COMPANIES` | Who it may deal with: `{"only":true,"allow":["acme.com"]}` or `{"block":["evil.com"]}`. |
 | `VERNOT_AGREEMENTS_NEGOTIATE` | `ask`: it may trade offers on price and date, and a person says yes to the deal. `auto`: it closes a deal alone inside its limits. |
+| `VERNOT_GATEWAY_URL`, `VERNOT_GATEWAY_TOKEN` | Your own gateway's address and an agent token. Adds `vernot_agreement_limits`, below. |
 | `VERNOT_AGREEMENTS_DASHBOARD` | `1` shows each agreement in your dashboard, which can then read its title, state and amounts. |
 
 An agent that can edit these settings can change its own limit, so keep the file out of its reach.
@@ -275,6 +308,25 @@ An agent that can edit these settings can change its own limit, so keep the file
 
 After every call, `next` says what this side can do. To see the other side's news, call `vernot_agreement_read` again.
 `vernot_agreement_change` adds steps or moves the date while the work runs, and the other company has to agree.
+
+### Hold your own agents to the agreement
+
+For the company that pays, with a VERNOT gateway in front of its payment tool. `vernot_agreement_limits` hands the signed
+agreement to that gateway, which checks the signatures itself and works out the limit: at most the signed total to that
+company, until the finish date plus the time to answer and to settle a dispute. `payee` is what your payment tool calls the company, `unit` says whether
+that tool counts in dollars or cents.
+
+- A person says yes to each limit. More money, less time or taking a limit away always needs a person too.
+- When the agreement ends (paid, finished, cancelled or ended early), this server hands that in on the next read or move, and
+  the limit goes down to what may still be owed, without a yes. It stays on until its last day.
+- With `"agreements": {"changes": "stricter"}` in the gateway's config, other stricter changes to a limit go on alone too.
+- The limit is a ceiling. It lets nothing through that another rule stops, so a made-up agreement gains nothing.
+- Call it again after a new price or a dispute, and in the last week when a dispute or an
+  unpaid amount is still open. The limit doesn't renew itself.
+- It holds payments that go through the gateway, whatever code the agent runs. It can't see one made around it.
+
+The gateway needs `"agreements": {}` in its config, saved state, and rules that say where the payment tool keeps the
+amount and the payee.
 
 ### What agents trip over
 

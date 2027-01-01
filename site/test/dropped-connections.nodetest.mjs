@@ -1,12 +1,12 @@
 // node --test test/dropped-connections.nodetest.mjs (after node build.mjs): the dropped connections page and post are in the build and
-// the crawler files only with VERNOT_DROPPED_CONNECTIONS=1, keep to the wording rules, and say what the dashboard can't see.
+// the crawler files unless VERNOT_DROPPED_CONNECTIONS=0, keep to the wording rules, and say what the dashboard can't see.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-const on = process.env.VERNOT_DROPPED_CONNECTIONS === "1";
+const on = process.env.VERNOT_DROPPED_CONNECTIONS !== "0";
 const files = ["dropped-connections.html", "blog/silent-connection-node-26-deno-fetch-retry.html"];
 
 test("in the build and the crawler files only when switched on", () => {

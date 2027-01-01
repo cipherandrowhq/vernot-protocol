@@ -1,6 +1,6 @@
 {
   "name": "@vernotprotocol/piece-vernot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Activepieces piece: sign an AI agent's tool call and result as tamper-evident records.",
   "keywords": [
     "activepieces",

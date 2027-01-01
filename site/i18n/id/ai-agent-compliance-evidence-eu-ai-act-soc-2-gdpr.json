@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Bukti yang diberikan VERNOT untuk EU AI Act, SOC 2, dan GDPR",
   "seoTitle": "Bukti kepatuhan agen AI: memetakan tanda terima bertanda tangan ke kontrol EU AI Act, SOC 2, GDPR, dan ISO",
   "description": "Fitur VERNOT Cloud mana yang mendukung bukti untuk kontrol mana: EU AI Act Pasal 12, 14, 19, dan 26, GDPR, SOC 2, ISO 27001 dan 42001, NIST AI RMF, DORA. Beserta apa yang tidak ditunjukkan masing masing.",
@@ -13,7 +13,7 @@
     ],
     [
       "Apakah Cipher & Row memiliki laporan SOC 2?",
-      "Tidak. Kami tidak memiliki laporan SOC 2, uji penetrasi pihak luar, atau validasi FIPS 140 untuk kode kami sendiri. Baris SOC 2 menjelaskan bukti yang mungkin berguna bagi auditor Anda sendiri. Kami menargetkan memulai audit Type 1 pada kuartal pertama 2027, dan kami dengan senang hati membagikan dokumentasi keamanan kami sekarang."
+      "Tidak. Kami tidak memiliki laporan SOC 2, uji penetrasi pihak luar, atau validasi FIPS 140 untuk kode kami sendiri. Baris SOC 2 menjelaskan bukti yang mungkin berguna bagi auditor Anda sendiri. Audit SOC 2 ada dalam peta jalan kami, dan kami dengan senang hati membagikan dokumentasi keamanan kami sekarang."
     ],
     [
       "Kapan kewajiban risiko tinggi EU AI Act berlaku?",

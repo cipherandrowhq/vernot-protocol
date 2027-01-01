@@ -3,7 +3,7 @@
 Only `vernot stamp` (to send the stamp), `vernot snapshot pull` and `verify record --get-signer` (to read the signer's public
 key record) use the network; every other verify is offline.
 
-    vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
+    vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--agent <name> | --identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
     vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--get-signer] [--require-stamped] [--allow-missing] [--json]
     vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
     vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--json]
@@ -18,8 +18,10 @@ verify receipt|dir: exit 0 when every receipt is ok; 1 when a receipt fails, a w
 
 stamp hashes each file as a stream, signs one message that lists every file's name, kind, size and
 SHA-256, and stamps it blind (one stamp for the bundle; Vernot Cloud sees a key id, a digest and a
-signature, never a file or its name). The key is --identity (default ~/.vernot/identity.json, made on
-first use). Stamping uses VERNOT_API_KEY, else the key saved by a browser sign in
+signature, never a file or its name). The key is the one of an agent set up here (--agent, as name, live/name
+or test/name), or --identity. With neither it is ~/.vernot/identity.json when that is there and an API key is,
+else the only agent set up here, else a new ~/.vernot/identity.json. Several agents: it asks which, never
+guesses. Stamping uses VERNOT_API_KEY, else the key saved by a browser sign in
 (npx create-vernot-app --cloud), and VERNOT_API_URL (default https://api.vernot.dev); --no-stamp only signs. Naming files is asking to stamp them, so the scope defaults to "everything". Exit 0 stamped
 (or signed with --no-stamp), 1 nothing in scope or the stamp did not come back (the bundle is still
 written), 2 bad usage. verify record: 0 ok, 1 a check failed, 2 bad usage.
@@ -48,7 +50,7 @@ from .stamp_policy import parse_rules
 from .offline_verify import Anchors, TrustError, WireIndex, format_line, load_anchors, load_trust, parse_max_age, verify_folder, verify_one
 
 USAGE = """usage:
-  vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
+  vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--agent <name> | --identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]
   vernot verify record <bundle.json> --files <dir> --trust <trust.json> [--get-signer] [--require-stamped] [--allow-missing] [--json]
   vernot verify receipt <receipt.json> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--wire <file>] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--policy <rules.json>] [--json]
   vernot verify dir <receipts-dir> --wires <wires-dir> --trust <trust.json> [--snapshot <snapshot.json>] [--max-age 24h] [--anchors <anchors.json>] [--require-anchor] [--require-witness <vkey>]... [--witness-quorum N] [--warn-missing-wires] [--policy <rules.json>] [--json]
@@ -72,7 +74,7 @@ class CliDeps:
     stamper: Optional[Callable[[str, str], Any]] = None
     #: register(api_url, api_key, identity, agent_id) for --register. Default register_agent_key.
     register: Optional[Callable[..., dict]] = None
-    #: fetch(url, headers) -> (status, body) for `snapshot pull`. Default urllib.
+    #: fetch(url, headers) -> (status, body) for `snapshot pull` and for checking whose a saved API key is.
     fetch: Optional[Fetch] = None
     #: Folder to look for .vernot/api-key in. Default the working folder.
     cwd: Optional[str] = None
@@ -86,13 +88,13 @@ def _default_fetch(url: str, headers: dict) -> "tuple[int, bytes]":
     except urllib.error.HTTPError as x:
         return x.code, x.read()
 
-_VALUE_FLAGS = {"register", "trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "manifest-sha256", "anchor", "tsa-cert", "min-tsa", "ots-out"}
+_VALUE_FLAGS = {"register", "agent", "trust", "wire", "wires", "anchors", "witness-quorum", "kind", "subject", "scope", "identity", "out", "files", "snapshot", "max-age", "policy", "manifest-sha256", "anchor", "tsa-cert", "min-tsa", "ots-out"}
 _REPEAT_FLAGS = {"require-witness", "signer"}
 _BOOL_FLAGS = {"json", "require-anchor", "warn-missing-wires", "help", "no-stamp", "require-stamped", "allow-missing", "ignore-cover", "get-signer"}
 _RECEIPT_FLAGS = ["trust", "snapshot", "max-age", "wire", "wires", "anchors", "witness-quorum", "require-witness", "policy", "json", "require-anchor", "warn-missing-wires", "help"]
 # Options each command takes; any other is refused as unknown.
 _ALLOWED = {
-    "stamp": ["kind", "subject", "scope", "identity", "out", "register", "no-stamp", "help"],
+    "stamp": ["kind", "subject", "scope", "agent", "identity", "out", "register", "no-stamp", "help"],
     "record": ["files", "trust", "get-signer", "require-stamped", "allow-missing", "json", "help"],
     "receipt": _RECEIPT_FLAGS,
     "dir": _RECEIPT_FLAGS,
@@ -351,6 +353,15 @@ NO_KEY = ("no API key: run npx create-vernot-app --cloud to sign in (you pick Li
           "With VERNOT_API_URL set to another address, a saved key is not used: set VERNOT_API_KEY for that address.")
 
 
+def user_config_dir(env: Any) -> str:
+    """Where a browser sign in saves this user's API keys."""
+    if env.get("VERNOT_CONFIG_DIR"):
+        return env["VERNOT_CONFIG_DIR"]
+    if sys.platform == "win32" and env.get("APPDATA"):
+        return os.path.join(env["APPDATA"], "vernot")
+    return os.path.join(env.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "vernot")
+
+
 def find_api_key(env: Any, cwd: "str | None" = None) -> "tuple[str, str | None]":
     """(key, file it was saved in). VERNOT_API_KEY, else the key a browser sign in saved for this user, else
     .vernot/api-key in the working folder. Same order and folders as the TypeScript command (bin/link.ts)."""
@@ -365,13 +376,7 @@ def find_api_key(env: Any, cwd: "str | None" = None) -> "tuple[str, str | None]"
         may_go = False
     if not may_go:
         return "", None
-    if env.get("VERNOT_CONFIG_DIR"):
-        user_dir = env["VERNOT_CONFIG_DIR"]
-    elif sys.platform == "win32" and env.get("APPDATA"):
-        user_dir = os.path.join(env["APPDATA"], "vernot")
-    else:
-        user_dir = os.path.join(env.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "vernot")
-    for f in (os.path.join(user_dir, "api-key"), os.path.join(cwd or os.getcwd(), ".vernot", "api-key")):
+    for f in (os.path.join(user_config_dir(env), "api-key"), os.path.join(cwd or os.getcwd(), ".vernot", "api-key")):
         if os.path.exists(f):
             with open(f, encoding="utf-8") as h:
                 key = h.read().strip()
@@ -397,11 +402,12 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
     o_raw, e_raw = o, e
     o = lambda s: o_raw(clean_text(s))  # noqa: E731
     e = lambda s: e_raw(clean_text(s))  # noqa: E731
-    from .identity_file import default_identity_path, load_or_create_identity
+    from ._setup_agents import agent_api_key, agent_identity, home_dir, pick_agent, setup_agents
+    from .identity_file import load_or_create_identity
     from .record import hash_file, infer_kind, resolve_scope, stamp_record
     from .sdk import Vernot
     if not files:
-        e("usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]")
+        e("usage: vernot stamp <file>... [--kind file|recording|transcript|message] [--subject S] [--scope everything|conversation|tools] [--agent <name> | --identity <identity.json>] [--out <bundle.json>] [--register <agent name>] [--no-stamp]")
         return 2
     kind = flags["kind"] if isinstance(flags.get("kind"), str) else None
     if kind is not None and kind not in _KINDS:
@@ -420,13 +426,38 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
     if no_stamp and register_as is not None:
         e("--register is for stamping; leave out --no-stamp")
         return 2
+    agent_name = flags["agent"] if isinstance(flags.get("agent"), str) else None
+    if agent_name is not None and (register_as is not None or "identity" in flags):
+        e("--agent signs with that agent's own key; leave out --identity and --register")
+        return 2
     env = deps.env if deps.env is not None else os.environ
+    here = setup_agents(env)
     try:
         api_key, key_file = ("", None) if no_stamp else _cli_key(env, deps.cwd)
     except ValueError as x:
         e(str(x))
         return 2
     api_url = env.get("VERNOT_API_URL") or DEFAULT_API_URL
+    identity_file = flags["identity"] if isinstance(flags.get("identity"), str) else os.path.join(home_dir(env), "identity.json")
+    agent = None
+    # A key that worked before setup made agents goes on signing. Without one, or without an API key for it, an agent set up here does.
+    if agent_name is not None or (not no_stamp and here and "identity" not in flags and register_as is None
+                                  and not (api_key and os.path.exists(identity_file))):  # type: ignore[arg-type]
+        got = pick_agent(here, agent_name, None if key_file or no_stamp else api_key)  # type: ignore[arg-type]
+        if isinstance(got, str):
+            e(got)
+            return 2
+        agent = got
+        if not no_stamp and (key_file or not api_key):
+            try:
+                saved = agent_api_key(agent, env, user_config_dir(env), deps.cwd or os.getcwd(), deps.fetch)
+            except Exception as x:
+                e(f"could not reach VERNOT Cloud to check the saved API keys: {x}; nothing was signed or stamped")
+                return 1
+            if saved is None:
+                e(f"no API key saved on this computer works for the account of {agent.label}. Make a {'Live' if agent.live else 'Test'} key in the dashboard under API keys and set VERNOT_API_KEY")
+                return 2
+            api_key, key_file = saved
     if not no_stamp and not api_key:
         e(f"{NO_KEY} Or pass --no-stamp to sign without stamping.")
         return 2
@@ -449,10 +480,12 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
         e(f"{out_path} already exists; pass another --out")
         return 2
     try:
-        identity = load_or_create_identity(flags["identity"] if isinstance(flags.get("identity"), str) else default_identity_path())  # type: ignore[arg-type]
+        identity = agent_identity(agent) if agent else load_or_create_identity(identity_file)  # type: ignore[arg-type]
     except Exception as x:
         e(f"cannot load the signing key: {x}")
         return 2
+    if agent:
+        e(f"signing as {agent.label}")
     if key_file:
         e(f"using the API key saved in {key_file} ({'Test' if api_key.startswith('vn_test_') else 'Live'})")
     if register_as is not None:
@@ -509,8 +542,11 @@ def stamp_command(files: list[str], flags: Flags, o: Callable[[str], None], e: C
         return 0
     why = f", {st.reason}" if st.reason else ""
     e(f"signed {what} but not stamped ({st.status}{why}); the bundle is saved at {out_path} with no receipt")
-    if st.reason == "key_unknown":
-        e(f"VERNOT Cloud stamps only keys your account registered. Delete {out_path}, then run the same command with --register and a name for this key, for example --register my-agent. The API key needs the keys scope.")
+    if st.reason == "key_unknown" and agent:
+        e(f"VERNOT Cloud no longer knows the key of {agent.label}. See the agent in the dashboard, or set up a new one")
+    elif st.reason == "key_unknown":
+        first = f"--agent {here[0].label} to sign as an agent set up here, or with " if here else ""
+        e(f"VERNOT Cloud stamps only keys your account registered. Delete {out_path}, then run the same command with {first}--register and a name for this key, for example --register my-agent. The API key needs the keys scope.")
     elif st.reason == "monthly_cap_reached":
         used = "Test receipts of this account are used up for this month. They start again on the 1st." if api_key.startswith("vn_test_") else \
             "receipts of this account are used up for this month. An owner can raise the limit in the dashboard under Plan and billing, or wait for the 1st."

@@ -177,7 +177,6 @@ ${readMore("Show the bytes", explorer)}
 <p class="soft">No account, no API key, no call to us. Keys are made on your machine.</p>
 <div class="tabs" role="tablist" aria-label="Install">${TABS.map(([id, l], i) => `<button type="button" role="tab" id="tab-${id}" aria-controls="tp-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${l}</button>`).join("")}</div>
 ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${id}" aria-labelledby="tab-${id}"${i ? " hidden" : ""}>${body}</div>`).join("")}
-<p class="bk-dl"><b data-downloads dir="ltr">__DOWNLOADS__+</b> downloads on npm and PyPI</p>
 <div class="actions"><a class="btn ghost" href="/agent-setup.html">Set up with your agent</a><a class="btn ghost" href="/how-to-use.html">How to use it</a></div>
 </div>
 <ol class="bk-lines">
@@ -217,7 +216,7 @@ ${TABS.map(([id, , body], i) => `<div class="tabpanel" role="tabpanel" id="tp-${
 <section class="bk-hand" id="controls"><div class="wrap">
 <div>
 <h2>Hold, refuse or undo what an agent does.</h2>
-<p class="soft">With agent controls, the VERNOT gateway next to your agents holds a risky call until a person approves it, refuses a call the agent was not started to make, undoes writes in tools like Slack, GitHub and Postgres, and stops a key at once. Each decision goes into a signed log, so an edit shows.</p>
+<p class="soft">With agent controls, the VERNOT gateway next to your agents holds a risky call until a person approves it, refuses a call the agent was not started to make, undoes writes in tools like Slack and GitHub, and stops a key at once. Each decision goes into a signed log, so an edit shows.</p>
 <div class="actions"><a class="btn ghost" href="/capabilities.html">Everything VERNOT does</a><a class="btn ghost" href="/gateway.html">The gateway</a></div>
 </div>
 <ol class="bk-chain" aria-hidden="true">

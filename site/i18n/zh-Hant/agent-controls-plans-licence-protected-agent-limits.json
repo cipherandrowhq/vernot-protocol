@@ -1,11 +1,11 @@
 {
-  "src": "b513c626889a",
+  "src": "a144d7f5162b",
   "title": "Agent Controls 方案：受保護代理數量不限，以及閘道驗證的簽章授權",
   "seoTitle": "Agent Controls 方案：受保護代理數量不限，以及閘道驗證的簽章授權",
-  "description": "Agent Controls 在每個方案中均不限受保護代理數量。您的閘道透過簽章的 VERNOT Cloud 授權驗證回滾轉接器與自有金鑰。",
+  "description": "Agent Controls 在每個方案中均不限受保護代理數量。復原 GitHub 和 Slack 中受支援的寫入操作包含在每個方案中。",
   "summary": "每個方案的受保護代理數量均不限。VERNOT Cloud 的簽章授權會告訴您自己的閘道其方案，閘道離線執行。",
-  "tldr": "<p>代理管控在您自己的閘道中執行，因此 Cloud 無法自行攔截呼叫。取而代之的是，每份被接受的報告都會回傳一份有效期 14 天的簽章授權。它註明您的方案，以及您有哪些附加項目。閘道以您固定的公開金鑰驗證簽章，並自行執行限制。每個方案的受保護代理數量均不限；Enterprise 提供回滾轉接器與自有金鑰作為加購項目。</p>",
-  "body": "\n<h2>運作方式</h2>\n<p>在 sidecar 設定中，將 <code>cloud.licenceKey</code> 設為儀表板 Agent Controls 頁面顯示的授權公開金鑰。閘道傳送給 VERNOT Cloud 的每份報告都會帶著簽章授權回來。sidecar 以該金鑰離線驗證。</p>\n<h2>限制什麼</h2>\n<ul>\n<li><b>回滾轉接器：</b>僅限授權所給的數量。回溯您已有的紀錄一律可用，即使降級之後也一樣。</li>\n<li><b>自有金鑰（BYOK）：</b>來自您自有根金鑰的委派必須包含在方案中。您根金鑰上的 kill switch 仍然免費。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>沒有固定金鑰的閘道沒有上限：它未連結任何方案。</li>\n<li>防火牆警示尚未開發。</li>\n<li>僅有內部審查，尚無外部稽核。</li>\n</ul>\n<p>請參閱<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">取得 sidecar</a>與<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">設定參考</a>。</p>",
+  "tldr": "<p>代理管控在您自己的閘道中執行，因此 Cloud 無法自行攔截呼叫。取而代之的是，每份被接受的報告都會回傳一份有效期 14 天的簽章授權。它註明您的方案，以及您有哪些附加項目。閘道以您固定的公開金鑰驗證簽章，並自行執行限制。每個方案的受保護代理數量均不限。復原 GitHub 和 Slack 中受支援的寫入操作包含在每個方案中。使用自有金鑰是收費的 Enterprise 加購項目。</p>",
+  "body": "\n<h2>運作方式</h2>\n<p>在 sidecar 設定中，將 <code>cloud.licenceKey</code> 設為儀表板 Agent Controls 頁面顯示的授權公開金鑰。閘道傳送給 VERNOT Cloud 的每份報告都會帶著簽章授權回來。sidecar 以該金鑰離線驗證。</p>\n<h2>限制什麼</h2>\n<ul>\n<li><b>GitHub, Slack：</b>復原 GitHub 和 Slack 中受支援的寫入操作包含在每個方案中。回溯您已有的紀錄一律可用，即使降級之後也一樣。</li>\n<li><b>自有金鑰（BYOK）：</b>來自您自有根金鑰的委派必須包含在方案中。您根金鑰上的 kill switch 仍然免費。</li>\n</ul>\n<h2>限制</h2>\n<ul>\n<li>沒有固定金鑰的閘道沒有上限：它未連結任何方案。</li>\n<li>防火牆警示尚未開發。</li>\n<li>僅有內部審查，尚無外部稽核。</li>\n</ul>\n<p>請參閱<a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">取得 sidecar</a>與<a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">設定參考</a>。</p>",
   "faq": [
     [
       "代理數量有上限嗎？",

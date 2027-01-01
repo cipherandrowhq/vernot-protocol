@@ -1,5 +1,4 @@
-// Guide: VERNOT with Claude Managed Agents, and its post. Off until SITE.managedAgents: the recorder and the permission
-// checks need the package release after 0.7.8.
+// Guide: VERNOT with Claude Managed Agents, and its post. The recorder and the permission checks need package 0.7.9.
 // What is claimed as tested follows managed-agents.ts and managed_agents_python_live.py in kit/live-tests, run on 28 December 2026 against real sessions.
 // Anthropic facts read on 28 December 2026 at platform.claude.com/docs/en/managed-agents. Say only what the code does.
 import { SITE, esc } from "./site.mjs";
@@ -198,6 +197,7 @@ ${pre(SETUP_TS)}
 <h3>Python</h3>
 ${pre("pip install vernot anthropic")}
 ${pre(SETUP_PY)}
+<p>Both packages need version 0.7.9 or later.</p>
 <p>A call over the limit does not run. Claude gets an error result and carries on. In Python, Anthropic's runner also writes the refusal to your log as an error with a traceback. That is expected.</p>
 <p><b>Stop.</b> ${STOP_WAIT}</p>
 
@@ -247,6 +247,7 @@ ${NOT_TESTED}
 <p class="next"><a href="/receipts.html">Next: open a signed record in the viewer →</a></p>`,
 };
 
+// Waits for its date in posts-scheduled.mjs.
 export const MANAGED_AGENTS_POSTS = SITE.managedAgents ? [
 {
   slug: "claude-managed-agents-limits-approvals-signed-records",
@@ -254,7 +255,7 @@ export const MANAGED_AGENTS_POSTS = SITE.managedAgents ? [
   seoTitle: "How to add spending limits, approvals and an audit trail to Claude Managed Agents | VERNOT",
   description: "Anthropic runs the agent, but your app still runs your tools. That is where a limit works. What we found when we ran VERNOT against real Managed Agents sessions.",
   summary: "Where a limit works in Claude Managed Agents, where it cannot, and what we found in real sessions.",
-  date: SITE.postDate,
+  date: "2027-01-01",
   tldr: `<p>In Claude Managed Agents, Anthropic runs the agent loop. Your own tools still run in your app, so VERNOT can check a call before it runs: a limit, a Stop, a person's yes. Tools that Anthropic runs, such as cloud bash, web search and connectors, can only be recorded afterwards. VERNOT signs both kinds into one record and marks which is which.</p>`,
   faq: [
     ["Can VERNOT stop a managed agent from paying too much?", "Yes, if the payment is a custom tool that your app runs. A call over the limit does not run, and Claude is told. If the payment goes through an MCP connector that Anthropic calls, use Anthropic's permission policies instead."],
@@ -278,7 +279,7 @@ ${pre(RECORD_TS)}
 
 <h2>What we found in real sessions</h2>
 ${TESTED}
-<p>Reading Anthropic's docs next to our code also turned up two faults in our own package. In an app with its own event loop, our helper could run a call that Anthropic's permission policy had denied or was still asking about. And a call cancelled while it was being signed could still run its tool. Both are fixed in this release, in TypeScript and Python. If you use <code>runClaudeToolUse</code> or <code>run_claude_tool_use</code> with Managed Agents, please update.</p>
+<p>Reading Anthropic's docs next to our code also turned up two faults in our own package. In an app with its own event loop, our helper could run a call that Anthropic's permission policy had denied or was still asking about. And a call cancelled while it was being signed could still run its tool. Both are fixed in version 0.7.9, in TypeScript and Python. If you use <code>runClaudeToolUse</code> or <code>run_claude_tool_use</code> with Managed Agents, please update.</p>
 
 <h2>Not tested live yet</h2>
 ${NOT_TESTED}

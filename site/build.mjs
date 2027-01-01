@@ -31,7 +31,6 @@ import { POSTS } from "./content/posts.mjs";
 import { PAGE_QA, PAGE_TYPE } from "./content/aeo.mjs";
 import { partnerNote } from "./content/partner-posts.mjs";
 import { securityHeaders } from "./security-headers.mjs";
-import { COUNTED, rounded } from "./lib/downloads.js";
 import { robotsTxt } from "./lib/crawlers.mjs";
 import { renderTips, stripTips } from "./lib/tips.mjs";
 import { hideScoring, hideScoringText } from "./lib/scoring.mjs";
@@ -63,6 +62,8 @@ const REGISTRY_PK = (process.env.VERNOT_REGISTRY_PK || PINS.registry_pk).trim();
 const LOG_PK = (process.env.VERNOT_LOG_PK || PINS.log_pk).trim();
 const RECEIPT_ORIGIN = (process.env.VERNOT_RECEIPT_ORIGIN || PINS.receipt_origin).trim();
 const ATTESTER_PK = (process.env.VERNOT_ATTESTER_PK || PINS.attester_pk).trim();
+// Logs 1 to 9, in order. Another log key (staging) has none unless it names its own.
+const SHARD_PKS = (process.env.VERNOT_SHARD_PKS ?? (LOG_PK === PINS.log_pk ? PINS.shard_pks.join(" ") : "")).trim();
 const LAUNCH = process.env.LAUNCH === "1";
 // DASHBOARD=1 with LAUNCH=1 builds dash.vernot.dev: the launch wording plus /account/ and /admin/, kept out of search.
 const DASHBOARD = process.env.DASHBOARD === "1";
@@ -311,7 +312,7 @@ ${earlyFonts(page.bare ? "hanken-grotesk" : "geist", [400, 600, 700], page.lang)
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/motion.css">${[...(page.styles || []).filter(h => h !== PAPER_CSS && h !== BLOCKS_CSS), PAPER_CSS, BLOCKS_CSS].map(h => `\n<link rel="stylesheet" href="${h}">`).join("")}
 <link rel="stylesheet" href="/assets/touch.css">
-<script type="application/ld+json">${schemaFor(page)}</script>${LAUNCH && (page.scripts || []).some(h => /\/(checker|viewer|link|report|job)-ui\.js$/.test(h)) ? `\n<meta name="vernot-registry" content="${API_URL}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">` : ""}${(page.scripts || []).some(h => ["/assets/link-ui.js", "/assets/report-ui.js", "/assets/job-ui.js", "/assets/page-copy.js"].includes(h)) ? `\n<meta name="vernot-api" content="${API_URL}">\n<meta name="referrer" content="no-referrer">` : ""}${page.path === "r/index.html" ? `\n<meta name="vernot-link-langs" content="${Object.keys(TR).filter(c => TR[c].pages["r/index.html"]).join(" ")}">` : ""}${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
+<script type="application/ld+json">${schemaFor(page)}</script>${LAUNCH && (page.scripts || []).some(h => /\/(checker|viewer|link|report|job)-ui\.js$/.test(h)) ? `\n<meta name="vernot-registry" content="${API_URL}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">\n<meta name="vernot-shard-pks" content="${SHARD_PKS}">` : ""}${(page.scripts || []).some(h => ["/assets/link-ui.js", "/assets/report-ui.js", "/assets/job-ui.js", "/assets/page-copy.js"].includes(h)) ? `\n<meta name="vernot-api" content="${API_URL}">\n<meta name="referrer" content="no-referrer">` : ""}${page.path === "r/index.html" ? `\n<meta name="vernot-link-langs" content="${Object.keys(TR).filter(c => TR[c].pages["r/index.html"]).join(" ")}">` : ""}${STATS ? '\n<meta name="vernot-stats" content="/api/e">\n<script src="/assets/stats.js" defer></script>' : ""}`;
   const markup = `${LAUNCH ? "" : `<div class="preview-flag" role="region" aria-label="Preview notice">${T.preview}</div>\n`}<a class="skip" href="#main">${T.skip}</a>
 ${/* `bare`: a page people are sent to for one thing, so no menu, search or link columns. */page.bare ? `<header class="bare-head"><div class="wrap"><a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a><a href="${SITE.cloud}/company.html">by Cipher &amp; Row</a></div></header>` : `<header class="site-head"><div class="wrap">
 <a class="brand" href="/index.html" aria-label="VERNOT, home">${VMARK}<b>VERNOT<sup class="tm">™</sup></b></a>
@@ -583,7 +584,7 @@ function helpIndex() {
 }
 
 // ---------- robots, sitemap, feed ----------
-const robots = DASHBOARD ? "User-agent: *\nDisallow: /\n" : robotsTxt({ launch: LAUNCH, url: SITE.url, disallow: ["/admin/", "/account/", "/growth/"] });
+const robots = DASHBOARD ? "User-agent: *\nDisallow: /\n" : robotsTxt({ launch: LAUNCH, url: SITE.url, disallow: ["/admin/", "/account/", "/growth/", "/quote/"] });
 // Each URL lists its language versions too (same set as the page's hreflang tags), so search engines
 // group the translations and serve the English page to English searches.
 const smAlts = p => (p.alts || []).map(([hl, q]) => `\n    <xhtml:link rel="alternate" hreflang="${hl}" href="${abs(q)}"/>`).join("");
@@ -608,9 +609,8 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   // new HTML with a stylesheet it cached before a deploy (12 Dec 2026: giant unstyled icons on vernot.dev).
   const verAssets = s => fragmentIndex ? s : s.replace(/(\s(?:href|src)=")((?:\/|(?:\.\.\/)*)assets\/([\w.-]+\.(?:css|js)))"/g, (m, a, path, f) => { const v = assetVer(f); return v ? `${a}${path}?v=${v}"` : m; });
   // The same for the dashboard's and staff console's own files, hashed as built.
-  const verApp = s => s.replace(/"\/((?:account|admin)\/[\w.-]+\.(?:css|js))"/g, (m, f) => existsSync(join(out, f)) ? `"/${f}?v=${hashOf(readFileSync(join(out, f)))}"` : m);
-  const downloads = rounded(COUNTED.npm + COUNTED.pypi).toLocaleString("en-US");
-  const put = (p, s) => { s = typeof s === "string" ? hideScoringText(hideScoring(p === "_redirects" ? s : useCaseLinks(s)), p).replaceAll("__DOWNLOADS__", downloads) : s; if (p.endsWith(".html")) s = verAssets(focusPre(readable(s, p))); mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); if (p.endsWith(".html")) { html.push(s); if (p.startsWith("account/")) account.push(s); } };
+  const verApp = s => s.replace(/"\/((?:account|admin(?:\/pitch)?)\/[\w.-]+\.(?:css|js))"/g, (m, f) => existsSync(join(out, f)) ? `"/${f}?v=${hashOf(readFileSync(join(out, f)))}"` : m);
+  const put = (p, s) => { s = typeof s === "string" ? hideScoringText(hideScoring(p === "_redirects" ? s : useCaseLinks(s)), p) : s; if (p.endsWith(".html")) s = verAssets(focusPre(readable(s, p))); mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), s); if (p.endsWith(".html")) { html.push(s); if (p.startsWith("account/")) account.push(s); } };
   for (const page of ALL) put(page.path, layout(page, { fragment: fragmentIndex && page.path === "index.html" }));
   // Pages serves 404.html with a 404 status. Without it, every unknown path (favicon.ico, .well-known files)
   // got the home page with a 200, which crawlers and agent scanners read as a real file.
@@ -658,7 +658,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   put("blog/feed.xml", feed);
   for (const f of ["style.css", "site.js", "motion.css", "motion.js", "touch.css", "touch.js", "industries.css", "industries.js", "og.png", "icon-96.png", "icon-192.png", "icon-512.png", "cr-otp.png", "cr-mark.svg", "cr-logo.svg", "vernot-favicon.svg", "checker.css", "checker.js", "testevent.js", "checker-ui.js", "pack-check.js", "viewer.js", "viewer-ui.js", "viewer.css", "stats.js", "vdemo.js", "vdemo.css", "vernot-stamp.js", "vernot-dust.js", "vernot-arrive.js", "vernot-flow.js", "vernot-flow.css", "vernot-code.js", "vernot-code.css", "vernot-jump.js", "qr.js", "vernot-stamp.svg", "vernot-stamp-dark.svg", "vernot-stamp-icon.svg", "vernot-stamp-icon-dark.svg", "hdemo.js", "bkhome.js", "blocks.css", "home.css", "explorer.js", "playground.js", "blog-topics.js", "cloud-app.css", "help.js", "say-vernot.mp3", "robots.js", "swarm.js", "swarm.css", "vernot-epuck-demo.mp4", "vernot-epuck-poster.jpg", "paper.css", "paper.js", "three.min.js", "live.js", "live.css", "live-lab.js"]) { mkdirSync(join(out, "assets"), { recursive: true }); copyFileSync(join(ROOT, "assets", f), join(out, "assets", f)); }
   // Receipt link page assets: private source only (left out of the open repo until the page ships).
-  for (const f of ["receipt-link.js", "link-ui.js", "partner-access.js", "proof-package.js", "agent-guard.js", "report.js", "report-ui.js", "report.css", "receipt.css", "og-receipt.png", ...(process.env.JOBS_PAGE === "1" ? ["job.js", "job-ui.js", "job.css", "agree.js", "arrive.js", "arrive.css"] : []), ...(process.env.PAGE_COPY === "1" ? ["page-copy.js", "page-copy.css"] : []), "nocode-n8n.json", "nocode-n8n-ask.json", "nocode-vapi-ask.json", "nocode-vapi.json", "nocode-zapier.json", "call.js", "call.css"]) if (existsSync(join(ROOT, "assets", f))) copyFileSync(join(ROOT, "assets", f), join(out, "assets", f));
+  for (const f of ["receipt-link.js", "link-ui.js", "partner-access.js", "proof-package.js", "agent-guard.js", "report.js", "report-ui.js", "report.css", "receipt.css", "og-receipt.png", ...(process.env.JOBS_PAGE === "1" ? ["job.js", "job-ui.js", "job.css", "agree.js", "arrive.js", "arrive.css", "gateway-deal.js"] : []), ...(process.env.PAGE_COPY === "1" ? ["page-copy.js", "page-copy.css"] : []), "nocode-n8n.json", "nocode-n8n-ask.json", "nocode-vapi-ask.json", "nocode-vapi.json", "nocode-zapier.json", "call.js", "call.css"]) if (existsSync(join(ROOT, "assets", f))) copyFileSync(join(ROOT, "assets", f), join(out, "assets", f));
   if (SITE.v070 && existsSync(join(ROOT, "assets/samples"))) cpSync(join(ROOT, "assets/samples"), join(out, "assets/samples"), { recursive: true });
   cpSync(join(ROOT, "assets/covers"), join(out, "assets/covers"), { recursive: true });
   cpSync(join(ROOT, "assets/press"), join(out, "assets/press"), { recursive: true });
@@ -682,7 +682,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     const QUIET = api === "https://api.vernot.dev" && !AGREEMENTS;
     // Agreements: without JOBS_PAGE=1 its files and their tags are left out, so nobody downloads or opens it before launch.
     const JOBS_PAGE = process.env.JOBS_PAGE === "1", page = readFileSync(join(ROOT, "portal/index.html"), "utf8");
-    for (const f of ["portal.js", "portal.css", "scenes.js", "demo-enterprise.js", "present.js", "present.css", "fix-prompts.js", "errors.js", "signing.js", "signing.css", ...(JOBS_PAGE ? ["jobs-code.js", "jobs-draft.js", "jobs-live.js", "jobs-profile.js", "jobs-rules.js", "jobs-passkey.js", "jobs-copy.js", "jobs-talk.js", "jobs.js", "jobs.css"] : []), "own-code.js", "connect.js", "connect.css", "gateway-rules.js", "gateway-rules.css", "drafts.js", "drafts.css", "guard.js", "guard.css", "answers.js", "roles.js", "keys.js", "ask-prompt.js", "ask-ready.js", "ask.js", "ask.css", "longer-totals.js", "longer-totals.css", "try.js", "try.css", "inbox.js"]) f.endsWith(".js") ? writeFileSync(join(out, "account", f), toCloud(readFileSync(join(ROOT, "portal", f), "utf8")).replace('/*__AGENT_PROMPT__*/""', () => agentPrompt).replace("/*__RECEIPTS_ON__*/false", () => String(RECEIPTS_ON)).replace("/*__MANAGED_AGENTS__*/false", () => String(SITE.managedAgents))) : copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
+    for (const f of ["portal.js", "portal.css", "scenes.js", "demo-enterprise.js", "present.js", "present.css", "fix-prompts.js", "errors.js", "calls.js", "signing.js", "signing.css", ...(JOBS_PAGE ? ["jobs-code.js", "jobs-draft.js", "jobs-live.js", "jobs-profile.js", "jobs-rules.js", "jobs-passkey.js", "jobs-copy.js", "jobs-limits.js", "jobs-talk.js", "jobs.js", "jobs.css"] : []), "own-code.js", "connect.js", "connect.css", "gateway-rules.js", "gateway-rules.css", "webhooks.js", "webhooks.css", "drafts.js", "drafts.css", "guard.js", "guard.css", "answers.js", "roles.js", "keys.js", "ask-prompt.js", "ask-ready.js", "ask.js", "ask.css", "longer-totals.js", "try.js", "try.css", "inbox.js"]) f.endsWith(".js") ? writeFileSync(join(out, "account", f), toCloud(readFileSync(join(ROOT, "portal", f), "utf8")).replace('/*__AGENT_PROMPT__*/""', () => agentPrompt).replace("/*__RECEIPTS_ON__*/false", () => String(RECEIPTS_ON)).replace("/*__MANAGED_AGENTS__*/false", () => String(SITE.managedAgents))) : copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
     // Analytics: its files only with ANALYTICS_PAGE=1; its tags go below.
     const ANALYTICS_PAGE = process.env.ANALYTICS_PAGE === "1", appPage = join(out, "account/index.html");
     if (ANALYTICS_PAGE) for (const f of ["analytics.js", "analytics.css"]) copyFileSync(join(ROOT, "portal", f), join(out, "account", f));
@@ -691,7 +691,7 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     writeFileSync(portalJs, verApp(readFileSync(portalJs, "utf8").replace('/*__AGENT_PROMPT_TEST__*/""', () => JSON.stringify(cloudPrompt({ test: true })))));
     put("account/index.html", verApp(toCloud(JOBS_PAGE ? page : page.replace(/^<(?:link|script)[^>]*"\/account\/jobs[\w-]*\.(?:js|css)".*\n/gm, "")).replace("__VERNOT_API__", api)
       // The Jobs page opens and checks a whole job in the browser, so it needs the pinned keys.
-      .replace("</head>", JOBS_PAGE ? `<meta name="vernot-registry" content="${api}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">\n${QUIET ? `<meta name="vernot-agreements" content="quiet">\n` : ""}</head>` : "</head>")));
+      .replace("</head>", JOBS_PAGE ? `<meta name="vernot-registry" content="${api}/api/vernot">\n<meta name="vernot-registry-pk" content="${REGISTRY_PK}">\n<meta name="vernot-log-pk" content="${LOG_PK}">\n<meta name="vernot-receipt-origin" content="${RECEIPT_ORIGIN}">\n<meta name="vernot-attester-pk" content="${ATTESTER_PK}">\n<meta name="vernot-shard-pks" content="${SHARD_PKS}">\n${QUIET ? `<meta name="vernot-agreements" content="quiet">\n` : ""}</head>` : "</head>")));
     if (!ANALYTICS_PAGE) writeFileSync(appPage, readFileSync(appPage, "utf8").replace(/^<(?:link|script)[^>]*"\/account\/analytics\.(?:js|css)[^"]*".*\n/gm, ""));
     // VERNOT Cloud for Startups badge files: startups put them on their own websites (src/vernot/portal/startups.ts BADGE_FILES).
     mkdirSync(join(out, "account", "startups"), { recursive: true });
@@ -708,14 +708,23 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
   // Staff console (/admin/): same API host, /api/vernot/admin/* routes, staff sign in. ADMIN_DEMO=1 runs it on sample data.
   if (cloudPages && existsSync(join(ROOT, "admin"))) {
     mkdirSync(join(out, "admin"), { recursive: true });
-    for (const f of ["admin.js", "admin.css", "analytics.js", "growth.js", "growth.css"]) copyFileSync(join(ROOT, "admin", f), join(out, "admin", f));
+    for (const f of ["admin.js", "admin.css", "analytics.js", "growth.js", "growth.css", "deals.js", "deals.css", "deals-sample.js", "deal-doc.js", "deal-doc.css", "quote.js", "quote.css"]) copyFileSync(join(ROOT, "admin", f), join(out, "admin", f));
     put("admin/index.html", verApp(readFileSync(join(ROOT, "admin/index.html"), "utf8").replace("__VERNOT_API__", process.env.ADMIN_DEMO === "1" ? "demo" : api)));
+    // The pitch game: an empty page for anyone but staff, whose questions come from the API (src/vernot/admin/pitch.ts).
+    mkdirSync(join(out, "admin/pitch"), { recursive: true });
+    for (const f of ["pitch.js", "pitch.css", "voice.js", "faces.js"]) copyFileSync(join(ROOT, "admin/pitch", f), join(out, "admin/pitch", f));
+    put("admin/pitch/index.html", verApp(readFileSync(join(ROOT, "admin/pitch/index.html"), "utf8").replace("__VERNOT_API__", process.env.ADMIN_DEMO === "1" ? "demo" : api)));
     // The page a shared growth link opens (src/vernot/admin/growthShare.ts). Empty without a link, never indexed.
     mkdirSync(join(out, "growth"), { recursive: true });
     put("growth/index.html", verApp(readFileSync(join(ROOT, "admin/growth.html"), "utf8").replace("__VERNOT_API__", process.env.ADMIN_DEMO === "1" ? "demo" : api)));
   }
+  if (cloudPages && existsSync(join(ROOT, "admin/quote.html"))) {
+    // The page a company opens from its private link, to read and accept an order form or NDA (src/vernot/admin/dealRoutes.ts).
+    mkdirSync(join(out, "quote"), { recursive: true });
+    put("quote/index.html", verApp(readFileSync(join(ROOT, "admin/quote.html"), "utf8").replace("__VERNOT_API__", process.env.ADMIN_DEMO === "1" ? "demo" : api)));
+  }
   // Every /assets/ file the portal or console loads must be in the copy list above (vernot-dust.js was not, 10 Dec 2026).
-  for (const pg of ["account/index.html", "admin/index.html", "growth/index.html"]) {
+  for (const pg of ["account/index.html", "admin/index.html", "admin/pitch/index.html", "growth/index.html", "quote/index.html"]) {
     if (!existsSync(join(out, pg))) continue;
     for (const [, f] of readFileSync(join(out, pg), "utf8").matchAll(/(?:src|href)="\/assets\/([^"?]+)(?:\?[^"]*)?"/g))
       if (!existsSync(join(out, "assets", f))) throw new Error(`${pg} loads /assets/${f}, which the build does not copy`);
@@ -735,7 +744,8 @@ for (const [dir, fragmentIndex] of process.env.OUT_DIR ? [[process.env.OUT_DIR, 
     frames: ALL.filter(p => p.frames).map(p => ({ paths: [`/${p.path.replace(/\.html$/, "")}`, `/${p.path}`], html: [readFileSync(join(out, p.path), "utf8")], src: p.frames })) })
     // Signed-in pages on dash.vernot.dev: no-transform stops Cloudflare adding scripts of its own to them. HTML only, because
     // it also stops compression.
-    + (DASHBOARD ? ["/account/", "/admin/", "/growth/"].map(p => `${p}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`).join("") : ""));
+    // The pitch game listens to spoken answers. Every other page keeps the microphone shut.
+    + (DASHBOARD ? ["/account/", "/admin/", "/admin/pitch/", "/growth/", "/quote/"].map(p => `${p}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n${p === "/admin/pitch/" ? "  ! Permissions-Policy\n  Permissions-Policy: camera=(), microphone=(self), geolocation=()\n" : ""}`).join("") : ""));
   // The paid pages moved to the Cloud site; old links (API error hints, kit docs, search results) follow them.
   put("_redirects", PROTOCOL_REDIRECTS + "/ext/sign/v1 /extensions.html 302\n/ext/keys/v1 /keys.html 302\n/support /help.html 301\n/contact /help.html 301\n/docs /quickstart.html 301\n/docs/ /quickstart.html 301\n/checker /verify.html 301\n/checker.html /verify.html 301\n/checker.md /verify.md 301\n" + ["", ...LANGS.map(l => `/${l.code}`)].flatMap(c => [`${c}/use-cases.html ${c}/industries.html#use-cases 301`, `${c}/use-cases ${c}/industries.html#use-cases 301`]).join("\n") + "\n/use-cases.md /industries.md 301\n" + ["early-access", "pricing", "integration-review", "badge", "vernot-cloud", "how-vernot-compares"].flatMap(p => [`/${p}.html ${SITE.cloud}/${p}.html 301`, `/${p} ${SITE.cloud}/${p}.html 301`]).join("\n") + "\n");
   steadyFonts(out, ["Geist", "Source Serif 4"]);

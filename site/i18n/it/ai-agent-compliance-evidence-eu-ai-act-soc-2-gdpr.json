@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Quali prove fornisce VERNOT per AI Act UE, SOC 2 e GDPR",
   "seoTitle": "Prove di conformità per agenti IA: dalle ricevute firmate ai controlli di AI Act UE, SOC 2, GDPR e ISO",
   "description": "Quale funzione di VERNOT Cloud supporta le prove per quale controllo: articoli 12, 14, 19 e 26 dell'AI Act UE, GDPR, SOC 2, ISO 27001 e 42001, NIST AI RMF, DORA. Con ciò che ognuna non mostra.",
@@ -13,7 +13,7 @@
     ],
     [
       "Cipher & Row ha un report SOC 2?",
-      "No. Non abbiamo un report SOC 2, né un penetration test esterno, né una validazione FIPS 140 del nostro codice. Le righe SOC 2 descrivono prove che il vostro revisore può trovare utili. Puntiamo ad avviare l'audit Type 1 nel primo trimestre del 2027 e condividiamo volentieri già ora la nostra documentazione di sicurezza."
+      "No. Non abbiamo un report SOC 2, né un penetration test esterno, né una validazione FIPS 140 del nostro codice. Le righe SOC 2 descrivono prove che il vostro revisore può trovare utili. L'audit SOC 2 è nella nostra roadmap e condividiamo volentieri già ora la nostra documentazione di sicurezza."
     ],
     [
       "Quando si applicano gli obblighi ad alto rischio dell'AI Act UE?",

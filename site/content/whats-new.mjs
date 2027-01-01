@@ -10,6 +10,7 @@ import { ANALYTICS_NEWS } from "./posts-analytics.mjs";
 import { RECOVERY_NEWS } from "./posts-recovery.mjs";
 import { API_KEYS_NEWS } from "./posts-api-keys.mjs";
 import { AGENTS_NEWS } from "./posts-unlimited-agents.mjs";
+import { CHAT_SETUP_ON, DATE } from "./chat-setup.mjs";
 
 const has = f => existsSync(new URL(`../../${f}`, import.meta.url));
 const repo = p => (SITE.repo ? `${SITE.repo}/tree/main/${p}` : "");
@@ -70,8 +71,32 @@ export const CLOUD_ITEMS = [
 
 const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`).join("\n");
 
+/** 0.7.10, 31 December 2026. */
+const NEWS_0710 = `<h2>Latest: 0.7.10 (31 December 2026)</h2>
+<p>0.7.10 changes no wire format of a signed message. It adds:</p>
+<ul>
+<li><b>Waiting receipts survive a restart.</b> In TypeScript, <code>new Stamper({ store: fileStampStore("./stamps") })</code> keeps receipts that could not be sent yet in a folder. Python has had <code>JsonFileStampStore</code>.${SITE.droppedConnections ? ` <a href="/dropped-connections.html">What happens when the connection drops</a>.` : ""}</li>
+<li><b>The package says when the connection drops.</b> You get one line when stamp calls stop getting an answer and one when they work again. <code>onConnection</code> (Python <code>on_connection</code>) sends both to your code instead.</li>
+<li><b>Less for an agent to read.</b> <code>vernot_sign</code> and <code>vernot_encrypt</code> in the <a href="/sdks.html#mcp">MCP server</a> can send back one copy of the message instead of two.</li>
+</ul>
+<p>Changed: an outage costs an agent one timeout, not one for each receipt. When the service answers again, everything that waited is sent at once.</p>
+<p>Fixed: on Node 26 and Deno, retries no longer wait on a connection that went silent. Queued receipts are sent from Cloudflare Workers too. A 403, 404 or 407 page from a company proxy no longer ends a receipt. A "never allow" rule also stops a call whose value it can't read for certain.</p>
+`;
+/** 0.7.9: shown with ASK_FIRST, like the blocks below it. */
+const NEWS_079 = `<h2>Previous release: 0.7.9 (${new Date(DATE).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })})</h2>
+<p>0.7.9 changes no wire format. It adds:</p>
+<ul>
+<li><b>Stamp a file from the chat.</b> With the <a href="/sdks.html#mcp">MCP server</a> connected to VERNOT Cloud, say "stamp this file". Your computer signs the file's name and fingerprint and gets one receipt for it. The file stays on your computer.</li>
+<li><b>An agent and a receipt from the first approval.</b> Connecting VERNOT Cloud from a chat also adds that chat as an agent and makes its first receipt. The approval page says so before you press Approve, and lets you pick Live or Test.${CHAT_SETUP_ON ? ` <a href="/connect-from-a-chat.html">Connect VERNOT Cloud from a chat</a> has every step.` : ""}</li>
+<li><b>Move an agent back to Test.</b> <code>npx @vernotprotocol/mcp test --agent &lt;name&gt;</code> does the reverse of <code>live</code>. The name stays.</li>
+<li><b>Clearer gateway setup.</b> It ends by saying that the gateway only watches, what receipts for its calls use, and how to turn protection on, for example only for payments over 500 dollars.</li>
+<li><b>See who signed a record.</b> <code>vernot verify record --get-signer</code> reads the signer's key record from VERNOT Cloud when you don't have it. Without it the check stays offline.</li>
+</ul>
+<p>Changed: signing takes about 0.5 ms in the npm packages, instead of about 4 ms. <code>create-vernot-app --offline</code> now sends nothing to VERNOT Cloud, even with a saved API key; <code>--no-sign-in</code> does what it did before. Setup and receipts say Live or Test, and an agent that is on both is never guessed.</p>
+<p>Fixed: <code>vernot stamp</code> uses the API key your browser sign in saved. A gateway shows one name everywhere. With the Anthropic SDK, a person's yes counts when Claude asks for the same call again.</p>
+`;
 /** 0.7.8: shown with ASK_FIRST, like the 0.7.7 block below it. */
-const NEWS_078 = `<h2>Latest: 0.7.8 (28 December 2026)</h2>
+const NEWS_078 = `<h2>0.7.8 (28 December 2026)</h2>
 <p>0.7.8 changes no wire format. It adds:</p>
 <ul>
 <li><b>Signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw</b>, next to Claude Code and Cursor. Start <code>vernot hooks serve</code>, then run <code>vernot hooks install</code> with the name of your tool. It records and never blocks a call. Python. <a href="coding-agent-trails.html">How to set it up</a>.</li>
@@ -82,15 +107,15 @@ const NEWS_078 = `<h2>Latest: 0.7.8 (28 December 2026)</h2>
 const EARLIER = " 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0,";
 export const whatsNew = {
   path: "whats-new.html",
-  title: ASK_FIRST ? `What's new in VERNOT: 0.7.8, ${ASK_VERSION} and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
-  description: (ASK_FIRST ? `VERNOT 0.7.8 records Codex, GitHub Copilot CLI, OpenCode and OpenClaw. ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
+  title: ASK_FIRST ? `What's new in VERNOT: 0.7.10, 0.7.9 and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
+  description: (ASK_FIRST ? `VERNOT 0.7.10 keeps waiting receipts through a restart and recovers faster when the network drops. 0.7.9 stamps files from a chat and signs faster. 0.7.8 records Codex, GitHub Copilot CLI, OpenCode and OpenClaw. ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is ${ASK_FIRST ? `0.7.8. Below it are ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${AGREEMENTS_NEWS}${ASK_FIRST ? NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
+<p class="lede">The latest release is ${ASK_FIRST ? `0.7.10. Below it are 0.7.9, 0.7.8, ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+${AGREEMENTS_NEWS}${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${ASK_FIRST ? NEWS_0710 + NEWS_079 + NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
 <p>0.7.6 changes no wire format. It adds:</p>
 <ul>
 <li><b>Set up your own agent with one command.</b> Run <code>npx -y @vernotprotocol/mcp@latest setup --add</code> in your agent's project, or ask your coding agent to. It shows a link and a code. You approve in the browser, run it again, and it adds VERNOT to the project. TypeScript and Python.</li>
