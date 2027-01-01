@@ -5,12 +5,10 @@ calls a paid service or the live gateway.
 
 | Command | What it runs | Result (3 Dec 2026) |
 | --- | --- | --- |
-| `npm run harness` | Everything below except workerd, Tamarin, bench and the comparison with Python | 2,130 pass |
-| `npm run harness -- harness/agent-flows` | 14 scripted agent flows, one per vertical (see `agent-flows/README.md`) | pass |
-| `npm run harness:workerd` | Wycheproof WebCrypto vectors inside workerd | 429 pass |
+| `npm run harness` | Everything below except Tamarin, bench and the comparison with Python | 2,129 pass |
 | `npm run harness:fuzz` | Property fuzzing (set `FUZZ_RUNS`, `FUZZ_SEED`) | pass, 100,000 runs |
 | `npm run harness:fuzz:python` | The same random and broken input to the Node and Python code (needs `pip install -e kit/vernot-py`) | see `fuzz/node-python/README.md` |
-| `npm run harness:tamarin` | Tamarin proofs plus mutant checks | 9 of 9 lemmas |
+| `npm run proofs:tamarin` | Tamarin proofs plus mutant checks | 9 of 9 lemmas |
 | `docs/spec/proofs/tamarin/run-expiry.sh` | Tamarin model with seen-set expiry | see `results-expiry.md` |
 | `npm run harness:bench` | Performance suite (`-- --compare <json>`) | `bench/results/` |
 | `npm run harness:vectors` | Re-download vectors, check SHA-256 against `vectors/sources.lock.json` | 31 files |
@@ -28,12 +26,7 @@ calls a paid service or the live gateway.
   demo server once you have NIST credentials. See its README for what to request.
 - **Wycheproof** (C2SP, pinned): ML-KEM-768 (keygen, encaps with modulus
   checks, decaps), ML-DSA-44 (sign with and without seed, verify incl. hint and
-  norm edge cases), X25519, AES-GCM, HKDF-SHA256, Ed25519. The WebCrypto ones run
-  in Node and in workerd, since the runtime supplies them.
-- **Crucible** (`crucible/crucible.kat.ts`): black-box checks ported from Symbolic
-  Software's Crucible batteries (hint and z-norm malformations, every-byte bit flips,
-  wrong key, wrong lengths, context separation, determinism and hedging, ML-KEM-768
-  modulus and key-length checks). How to run upstream Crucible: `crucible/README.md`.
+  norm edge cases), X25519, AES-GCM, HKDF-SHA256, Ed25519.
 - **X-Wing** (`kat/xwing.kat.ts`): the draft's vectors against @noble's
   combiner and against VERNOT's cached decapsulation (`src/vernot/xwingKeys.ts`).
 - **Tamarin** (`docs/spec/proofs/tamarin/`): replay (atomic seen-set),
@@ -54,4 +47,3 @@ Vectors are trimmed to ML-DSA-44 and ML-KEM-768 and committed under
 `vectors/data/` so the suite runs offline. `fetch.mjs` rebuilds them and fails
 on any checksum change.
 
-Findings and the optimization log are in `FINDINGS.md`.
