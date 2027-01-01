@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { agreementCommand, printVerified, verifyFile } from "../src/agreements";
+import { agreementCommand, printVerified, verifyFile, wrongKeyStop } from "../src/agreements";
 import { agreements } from "../../../src/vernot/agreements";
 import { BrowserJobs } from "../../../src/vernot/jobFolder";
 import { createIdentity } from "../../../src/vernot/sdk";
@@ -36,6 +36,24 @@ async function agent(home: string, more: Record<string, string> = {}, person?: (
 const cli = (home: string, ...a: string[]) => spawnSync(tsx, [server, ...a], { env: envOf(home), cwd: home, encoding: "utf8" });
 
 describe("agreements for agents", () => {
+  it("Claude Desktop's settings: off as installed, on with one switch, and a blank setting is no setting", async () => {
+    const { env, user_config } = JSON.parse(readFileSync(join(__dirname, "../mcpb/agreements.json"), "utf8")) as { env: Record<string, string>; user_config: Record<string, { default: string | boolean; required: boolean }> };
+    // As the app fills them in: a setting nobody typed is its default.
+    const filled = (typed: Record<string, string | boolean>) => Object.fromEntries(Object.entries(env).map(([k, v]) => [k, v.replace(/^\$\{user_config\.(\w+)\}$/, (_, n: string) => String(typed[n] ?? user_config[n].default))]));
+    for (const o of Object.values(user_config)) expect(o.required).toBe(false);
+    const names = async (c: Client) => (await c.listTools()).tools.filter((t) => t.name.includes("agreement")).length;
+    const home = tmp(), off = await agent(home, filled({}));
+    try { expect(await names(off)).toBe(0); } finally { await off.close(); }
+    const on = await agent(home, filled({ agreements: true, company: "Harborlight" })), offer = { title: "Paint", steps: [{ id: "a", what: "Paint it", price: "20.00 USD" }], finish_by: new Date(Date.now() + 86_400_000).toISOString() };
+    try {
+      expect(await names(on)).toBe(10);
+      expect(await on.do("read")).toMatchObject({ isError: false, agreements: [] });
+      expect((await on.do("offer", offer)).isError).toBe(true);
+    } finally { await on.close(); }
+    const buyer = await agent(home, filled({ agreements: true, monthly_limit: "50.00 USD", api_key: "k" }));
+    try { expect(await buyer.do("offer", offer)).toMatchObject({ isError: false, most: "20.00 USD" }); } finally { await buyer.close(); }
+  }, 60_000);
+
   it("are not listed until they are switched on, and say honestly what they do", async () => {
     const home = tmp(), off = await agent(home, { VERNOT_AGREEMENTS: "" }), on = await agent(home);
     try {
@@ -48,6 +66,46 @@ describe("agreements for agents", () => {
       }
     } finally { await off.close(); await on.close(); }
   }, 60_000);
+
+  it("offer the gateway tool only with a gateway to send to, and say plainly why nothing changed", async () => {
+    const home = tmp(), token = "agent-token-that-must-not-leak";
+    const listed = async (u: string) => { const c = await agent(home, { VERNOT_GATEWAY_URL: u, VERNOT_GATEWAY_TOKEN: token }); try { return (await c.listTools()).tools.some((t) => t.name === "vernot_agreement_limits"); } finally { await c.close(); } };
+    // The token goes over https, or to this computer.
+    expect(await Promise.all([url, "https://gateway.example", "http://gateway.example", "http://127.0.0.1.example", "not a url"].map(listed))).toEqual([true, true, false, false, false]);
+    const bh = tmp(), wh = tmp(), worker = JSON.parse(cli(wh, "key").stdout).key_id as string, buyer = JSON.parse(cli(bh, "key").stdout).key_id as string;
+    let status = 404, body = "{}"; const got: { auth?: string; sent: Record<string, unknown> }[] = [];
+    const gw = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d; }); q.on("end", () => { got.push({ auth: q.headers.authorization, sent: JSON.parse(b) }); s.writeHead(status, { "content-type": "application/json" }); s.end(body); }); });
+    await new Promise<void>((r) => gw.listen(0, "127.0.0.1", r));
+    const at = { VERNOT_GATEWAY_URL: `http://127.0.0.1:${(gw.address() as { port: number }).port}/`, VERNOT_GATEWAY_TOKEN: token };
+    const b = await agent(bh, { VERNOT_API_KEY: "vk_test_x", VERNOT_AGREEMENTS_LIMIT: "500.00 USD", ...at }), w = await agent(wh, at);
+    try {
+      const o = await b.do("offer", { to: worker, title: "Paint", price: "200.00 USD", steps: [{ id: "a", what: "Paint it", price: "200.00 USD" }], finish_by: new Date(Date.now() + 9 * 86_400_000).toISOString() });
+      const a = await w.do("answer", { agreement: o.link, answer: "accept", trust: buyer }); expect(a.isError).toBe(false);
+      const ask = (c: typeof b, id: unknown) => c.do("limits", { agreement: id, payee: "acct_painter", unit: "whole" });
+      expect(await ask(b, o.id)).toMatchObject({ isError: true, error: expect.stringMatching(/does not take agreements/) });
+      expect(got[0]).toMatchObject({ auth: `Bearer ${token}`, sent: { payee: "acct_painter", unit: "whole", agreement: expect.anything() } });
+      status = 413; expect(await ask(b, o.id)).toMatchObject({ isError: true, error: expect.stringMatching(/too large/) });
+      status = 502; body = "<html>"; expect(await ask(b, o.id)).toMatchObject({ isError: true, error: expect.stringMatching(/answered 502/) });
+      status = 202; body = JSON.stringify({ ok: false, status: "pending" });
+      const wait = await ask(b, o.id); expect(wait).toMatchObject({ isError: false, next: [expect.stringMatching(/A person says yes/)] });
+      const before = got.length; expect(await ask(w, a.id)).toMatchObject({ isError: true, error: expect.stringMatching(/only the company that pays/) }); expect(got.length).toBe(before);
+      // It ends: the program tells the gateway by itself, once, and only the company that pays does.
+      status = 200; body = JSON.stringify({ ok: true, state: "on", rule: "Deal deal_x: pay \"acct_painter\" at most 0 USD" });
+      const open = got.length; expect((await b.do("read", { agreement: o.id })).gateway_limit).toBeUndefined(); expect(got.length).toBe(open);
+      expect(await b.do("move", { agreement: o.id, move: "cancel", text: "not needed" })).toMatchObject({ isError: false, status: "cancelled", gateway_limit: expect.stringMatching(/lowered its limit: .*at most 0 USD/) });
+      expect(got.slice(open).map((x) => Object.keys(x.sent))).toEqual([["agreement"]]);
+      expect((await b.do("read", { agreement: o.id })).gateway_limit).toBeUndefined(); expect((await w.do("read", { agreement: a.id })).gateway_limit).toBeUndefined(); expect(got.length).toBe(open + 1);
+      await new Promise((r) => { gw.close(r); gw.closeAllConnections(); });
+      const down = await ask(b, o.id); expect(down).toMatchObject({ isError: true, error: expect.stringMatching(/does not answer. Nothing was changed/) });
+      expect(JSON.stringify([wait, down])).not.toContain(token);
+    } finally { await b.close(); await w.close(); gw.close(); }
+  }, 60_000);
+
+  it("hands no limit over from an Extra private agreement with a wrong key, until this side has a dispute open", () => {
+    expect(wrongKeyStop({ extra_private: { wrong_key: true } }, [])).toMatch(/wrong key.*dispute/i);
+    expect(wrongKeyStop({ extra_private: { wrong_key: true } }, ["worker"])).toMatch(/wrong key/i);
+    expect([wrongKeyStop({ extra_private: { wrong_key: true } }, ["buyer"]), wrongKeyStop({ extra_private: { since: "x" } }, []), wrongKeyStop({}, [])]).toEqual([null, null, null]);
+  });
 
   it("a person signs at the terminal that the rest is paid, an agent can't run that", async () => {
     const bh = tmp(), wh = tmp(), worker = JSON.parse(cli(wh, "key").stdout).key_id as string, buyer = JSON.parse(cli(bh, "key").stdout).key_id as string;

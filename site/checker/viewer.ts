@@ -11,7 +11,7 @@ import { verifyReceipt, type Receipt } from "vernot/receipts/attestation";
 import { ReceiptLog, MemoryLogStore, LocalAttester, RECEIPT_ORIGIN_PLACEHOLDER } from "vernot/receipts/log";
 import type { Stamper } from "vernot/stampQueue";
 import type { VernotJ } from "vernot/core";
-import { askOnce, isTrailRecord, kitOutput, lookupFailure, type Check, type CheckState, type KeySource, type CheckOptions } from "./core";
+import { askOnce, isTrailRecord, kitOutput, lookupFailure, trustedLogs, type Check, type CheckState, type KeySource, type CheckOptions } from "./core";
 
 export type ViewVerdict = "valid" | "review" | "invalid" | "unreadable";
 export type InputKind = "trail" | "approval" | "message" | "empty";
@@ -298,7 +298,7 @@ export async function view(text: string, o: ViewOptions): Promise<View | null> {
 
   const recs = [...r.records!].sort((a, b) => a.seq - b.seq);
   add("read", "Read the file", "pass", `${recs.length} record${recs.length === 1 ? "" : "s"}${r.keys.length ? `, plus ${r.keys.length} key${r.keys.length === 1 ? "" : "s"}` : ""}.`);
-  const receipts = o.receiptTrust ? { resolver: o.receiptTrust.attester, logs: [{ publicKey: o.receiptTrust.logPk, origin: o.receiptTrust.origin }] } : undefined;
+  const receipts = o.receiptTrust ? { resolver: o.receiptTrust.attester, logs: trustedLogs(o.receiptTrust) } : undefined;
   let rep: Awaited<ReturnType<typeof verifyTrail>>;
   try { rep = await verifyTrail(recs, k.resolver, { ...(receipts ? { receipts } : {}), ...(r.head ? { head: r.head } : {}) }); } catch (e) {
     add("chain", "Records", "fail", `The trail could not be checked (${(e as Error).message}).`);

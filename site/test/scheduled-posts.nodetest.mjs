@@ -29,9 +29,13 @@ test("the build holds each post until its date", { skip }, () => {
   assert.deepEqual(slugsOn(mid).filter(s => all.includes(s)).sort(), SCHEDULED_POSTS.filter(p => p.date <= mid).map(p => p.slug).sort());
 });
 
-test("one post a day, newest first", { skip }, () => {
-  const dates = SCHEDULED_POSTS.map(p => p.date);
-  assert.equal(new Set(dates).size, dates.length);
+// Only the Agreements launch post may share its day (31 Dec 2026, a day that already had a post), and it is listed first.
+const LAUNCH = "hire-another-companys-ai-agent";
+test("one post a day, newest first; the launch post alone shares its day, on top", { skip }, () => {
+  const dates = SCHEDULED_POSTS.map(p => p.date), others = SCHEDULED_POSTS.filter(p => p.slug !== LAUNCH).map(p => p.date);
+  assert.equal(new Set(others).size, others.length);
+  const launch = SCHEDULED_POSTS.find(p => p.slug === LAUNCH);
+  if (launch) assert.equal(SCHEDULED_POSTS.find(p => p.date === launch.date).slug, LAUNCH);
   assert.deepEqual(dates, [...dates].sort().reverse());
 });
 

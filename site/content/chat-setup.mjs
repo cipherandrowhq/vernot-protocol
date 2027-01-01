@@ -1,10 +1,11 @@
 // Guide, post and crawler lines for connecting VERNOT Cloud from a chat: approving adds the agent and its first receipt.
-// OFF until the server is live and the package with vernot_receipt_create is on npm. To release: set DATE to that day and make
-// CHAT_SETUP_ON true by default. Facts follow kit/vernot-mcp/src/connect.ts and receipt.ts, and harness/agent-setup/first-time.mjs.
+// ON since package 0.7.9, the first with vernot_receipt_create. CHAT_SETUP=0 takes the guide, the post and every mention out again.
+// DATE is the day 0.7.9 came out. Facts follow kit/vernot-mcp/src/connect.ts and receipt.ts, and harness/agent-setup/first-time.mjs.
 import { SITE } from "./site.mjs";
 
-export const CHAT_SETUP_ON = process.env.CHAT_SETUP === "1";
-const DATE = process.env.CHAT_SETUP_DATE || "";
+export const CHAT_SETUP_ON = process.env.CHAT_SETUP !== "0";
+/** The day 0.7.9 came out: What's new uses it too. */
+export const DATE = process.env.CHAT_SETUP_DATE || "2026-12-31";
 if (CHAT_SETUP_ON && !/^\d{4}-\d{2}-\d{2}$/.test(DATE)) throw new Error("CHAT_SETUP is on without a release date: set DATE in content/chat-setup.mjs, or CHAT_SETUP_DATE for a trial build");
 
 const pre = s => `<pre><code>${s}</code></pre>`;

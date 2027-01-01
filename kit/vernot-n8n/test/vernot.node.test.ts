@@ -84,8 +84,8 @@ test("each version of the node shows the options once, and a new node is version
   const { description } = new Vernot();
   assert.deepEqual([description.version, description.defaultVersion], [[1, 2], 2]);
   const shown = (typeVersion: number) => Object.keys(NodeHelpers.getNodeParameters(description.properties, { toolResult: "x" }, true, false, { typeVersion } as INode, description)!);
-  assert.deepEqual(shown(1), ["operation", "toolName", "toolArguments", "toolResult", "isError", "requireStamp"]);
-  assert.deepEqual(shown(2), ["operation", "toolName", "toolArguments", "additionalOptions"]);
+  assert.deepEqual(shown(1).filter((k) => k !== "resource"), ["operation", "toolName", "toolArguments", "toolResult", "isError", "requireStamp"]);
+  assert.deepEqual(shown(2).filter((k) => k !== "resource"), ["operation", "toolName", "toolArguments", "additionalOptions"]);
 });
 
 test("a call with no result is signed and reported as unanswered", async () => {

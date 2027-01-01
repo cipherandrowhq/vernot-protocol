@@ -156,6 +156,8 @@ export interface GatewayHost {
   audit: (e: Omit<AuditEvent, "at">) => void;
   /** Checks the local bearer token: null when it is good, else the refusal to send. */
   localAuth: (req: Request) => Response | null;
+  /** The same check for one path, plugins' localAuth hooks included: an agent token counts where they let it. */
+  authorize?: (req: Request, path: string) => Response | null;
   /** Checks the /v1/sign token (signToken): null when it is good, else the refusal to send. */
   signAuth: (req: Request) => Response | null;
 }
@@ -472,7 +474,7 @@ export function createGateway(config: GatewayConfig): GatewayHandler {
   const allowFns: ((l: string[] | undefined) => string[] | undefined)[] = [];
   const authFns: ((req: Request, path: string) => Response | null | undefined)[] = [];
   for (const p of plugins) {
-    const k = p.start?.({ identity: config.identity, peers: base, replayGuard, now: config.now ?? Date.now, audit, localAuth, signAuth });
+    const k = p.start?.({ identity: config.identity, peers: base, replayGuard, now: config.now ?? Date.now, audit, localAuth, signAuth, authorize: (req, path) => authFor(req, path) });
     if (!k) continue;
     if (k.resolver) base = k.resolver;
     if (k.delegation) delegation = k.delegation;

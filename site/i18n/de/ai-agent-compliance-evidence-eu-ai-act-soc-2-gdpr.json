@@ -1,5 +1,5 @@
 {
-  "src": "0b6c52f5a87f",
+  "src": "a05c57462d2e",
   "title": "Welche Nachweise VERNOT für EU AI Act, SOC 2 und DSGVO gibt",
   "seoTitle": "Compliance-Nachweise für KI-Agenten: signierte Belege für EU AI Act, SOC 2, DSGVO und ISO-Kontrollen",
   "description": "Welche Funktion von VERNOT Cloud Nachweise für welche Kontrolle stützt: EU AI Act Artikel 12, 14, 19 und 26, DSGVO, SOC 2, ISO 27001 und 42001, NIST AI RMF, DORA. Und was sie jeweils nicht zeigt.",
@@ -13,7 +13,7 @@
     ],
     [
       "Hat Cipher & Row einen SOC-2-Bericht?",
-      "Nein. Wir haben keinen SOC-2-Bericht, keinen externen Penetrationstest und keine FIPS-140-Validierung unseres eigenen Codes. Die SOC-2-Zeilen beschreiben Nachweise, die Ihr eigener Prüfer nützlich finden kann. Wir wollen unser Type-1-Audit im 1. Quartal 2027 beginnen und stellen unsere Sicherheitsdokumentation gern schon jetzt bereit."
+      "Nein. Wir haben keinen SOC-2-Bericht, keinen externen Penetrationstest und keine FIPS-140-Validierung unseres eigenen Codes. Die SOC-2-Zeilen beschreiben Nachweise, die Ihr eigener Prüfer nützlich finden kann. Ein SOC-2-Audit steht auf unserer Roadmap, und wir stellen unsere Sicherheitsdokumentation gern schon jetzt bereit."
     ],
     [
       "Ab wann gelten die Hochrisikopflichten des EU AI Act?",

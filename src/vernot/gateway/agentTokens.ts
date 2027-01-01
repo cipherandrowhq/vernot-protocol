@@ -17,8 +17,8 @@
  *     is refused (reserved_meta), with or without a token.
  *
  * The config holds only SHA-256 hashes of the tokens, never the tokens. Tokens are 32 random bytes
- * (newAgentToken), so a plain hash is enough. `/v1/verify` and `/v1/receipts` take an agent token
- * or the shared token. `/v1/sign` and the operator routes never take an agent token.
+ * (newAgentToken), so a plain hash is enough. `/v1/verify`, `/v1/receipts` and `/v1/agreement-rules` take an
+ * agent token or the shared token. `/v1/sign` and the operator routes never take an agent token.
  *
  * What this does not do: an agent token is still a bearer secret. Whoever steals a given agent's
  * token can act as that agent (and only that agent). Keep each token in that agent's own secret store.
@@ -95,7 +95,7 @@ const json = (body: unknown, status: number) => new Response(JSON.stringify(body
 
 /** Paths whose token check this plugin decides. /v1/sign and every operator route are left alone. */
 const isOut = (path: string) => path.startsWith("/out/");
-const isHelper = (path: string) => path === "/v1/verify" || path.startsWith("/v1/receipts/");
+const isHelper = (path: string) => path === "/v1/verify" || path === "/v1/agreement-rules" || path.startsWith("/v1/receipts/");
 
 /**
  * The agent token plugin. Put it before the guard; give the guard the same `ref`.

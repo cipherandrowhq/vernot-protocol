@@ -6,6 +6,7 @@ import { AGREEMENTS } from "./agreements.mjs";
 
 const SUPPORT = "support@vernot.dev";
 const C = p => `${SITE.cloud}/${p}`;
+const D = page => `${SITE.portal}/#${page}`; // a page of the dashboard; it asks you to sign in first
 
 // [title, what it answers, href]
 const TOPICS = [
@@ -39,10 +40,19 @@ const TOPICS = [
   ["Fix a problem", "fix", [
     ["Error codes", "Every API error, why it happens and what to do.", "/errors.html"],
     ["When something fails", "Common refusals when you wire up your own system.", "/bring-your-own-stack.html#errors"],
+    ...(SITE.portalLinks ? [
+      ["See what was refused", "The Errors page lists your refused requests from the last 14 days, each with its fix. Free.", D("errors")],
+      ["Stop every agent at once", "On the Agents page, press Stop all. Agents that use only the SDK stop within about a minute.", D("agents")],
+    ] : []),
     ["FAQ", "Short answers on the protocol, keys and receipts.", "/faq.html"],
   ]],
   ["VERNOT Cloud account", "account", [
     ...(SITE.recovery ? [["Get back into your account", "Lost email or authenticator, and when an account stays locked.", "/account-recovery.html"]] : []),
+    ...(SITE.portalLinks ? [
+      ["Give your team roles", "An Operator can stop agents and answer waiting calls, but not change rules or keys.", D("team")],
+      ["Sign out your other devices", "Lost a laptop? End every other session from the Security page.", D("security")],
+      ["Monthly summary", "On the 1st, owners get an email with what their agents did. Turn it on or off under Limits.", D("limits")],
+    ] : []),
     ["Pricing", "Free tier, receipt prices and plans.", C("pricing.html")],
     ["Cloud FAQ", "Accounts, billing, data and limits.", C("faq.html")],
     ["Security and trust", "How VERNOT Cloud handles keys and data.", C("trust.html")],

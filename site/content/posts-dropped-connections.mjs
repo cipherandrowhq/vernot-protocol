@@ -1,4 +1,4 @@
-// Post for dropped-connections.mjs. Off until SITE.droppedConnections.
+// Post for dropped-connections.mjs. Shown with SITE.droppedConnections.
 import { SITE } from "./site.mjs";
 
 export const DROPPED_POSTS = SITE.droppedConnections ? [
@@ -8,7 +8,7 @@ export const DROPPED_POSTS = SITE.droppedConnections ? [
   seoTitle: "Why fetch retries hang on Node 26 and Deno after a network drop, and how to fix it | VERNOT",
   description: "On Node 26 and Deno, a fetch that times out can leave a dead HTTP/2 connection in use, so every retry times out too. How to reproduce it, how we fixed it, and how to keep an agent's queue through a restart.",
   summary: "On Node 26 and Deno, a retry after a timeout can use the same dead connection. How to reproduce it and what to do.",
-  date: SITE.postDate,
+  date: "2026-12-31",
   tldr: `<p>A network connection can stop working without closing. Older Node versions open a new connection for the retry. Node 26 and Deno use HTTP/2, where all calls to a host share one connection, and a timeout does not close it. So the retries wait on the dead one too. In our test Node 26 was stuck for about 2 minutes, and Deno had not recovered after more than 4. The fix is to move to a new connection after a timeout.</p>`,
   faq: [
     ["Does a timeout close the connection?", "With HTTP/1.1, yes: a call that is cut off takes its connection with it. With HTTP/2 only that one call is cancelled. The connection stays, and the next call uses it."],

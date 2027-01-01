@@ -47,7 +47,7 @@ ${tryBlocks()[3]}
 <h2 id="layers">Three layers</h2>
 <ul class="ticks">
 <li><b>Open signing gateway (this page).</b> Free and open source. Signs and checks JSON, MCP and A2A traffic.</li>
-<li><b>Agent controls.</b> Closed source, as a one file download from the dashboard, and included in every VERNOT Cloud plan with unlimited protected agents: limits and approvals, a kill switch on your own root key, a 10 to 60 second cancellable hold and an intent firewall. Rewind of supported writes is an Enterprise extra and works for calls routed to an adapter (GitHub, Slack, Linear, HubSpot; off unless configured). The controls act only on calls that go through your gateway, and they do not detect prompt injection. No one click undo. <a href="${SITE.cloud}/agent-controls/index.html">Agent controls docs</a></li>
+<li><b>Agent controls.</b> Closed source, as a one file download from the dashboard, and included in every VERNOT Cloud plan with unlimited protected agents: limits and approvals, a kill switch on your own root key, a 10 to 60 second cancellable hold and an intent firewall. Rewind of supported GitHub and Slack writes is included too, for calls routed to an adapter (off unless configured). The controls act only on calls that go through your gateway, and they do not detect prompt injection. No one click undo. <a href="${SITE.cloud}/agent-controls/index.html">Agent controls docs</a></li>
 <li><b>API request signing.</b> A sidecar for Envoy, Istio and Kong that signs internal HTTP requests (RFC 9421). The adapters are not public yet; we plan to open source them. <a href="${SITE.cloud}/gateway.html">The gateway on cipherandrow.com</a></li>
 </ul>
 

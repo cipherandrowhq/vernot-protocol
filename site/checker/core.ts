@@ -10,7 +10,7 @@ import { compositeKeygen } from "vernot/composite";
 import { decodeVernotN, checkNDigest, encodeVernotN } from "vernot/encoderN";
 import { keyRecordStatus, keyTrustedAt, keyAllowsFormat, StaticKeyResolver, type KeyRecord, type KeyResolver } from "vernot/verifier";
 import { ReplayGuard, MemoryReplayStore } from "vernot/replayGuard";
-import { inspectWire, thirdPartySignatureCheck, verifyReceipt, type Receipt, type WireFacts } from "vernot/receipts/attestation";
+import { inspectWire, thirdPartySignatureCheck, verifyReceipt, type Receipt, type TrustedLog, type WireFacts } from "vernot/receipts/attestation";
 import { ReceiptLog, MemoryLogStore, LocalAttester, RECEIPT_ORIGIN_PLACEHOLDER } from "vernot/receipts/log";
 import { verifySignedRecord, type SignedRecord } from "vernot/registryAuthority";
 import { describeCustody, lookupCustody } from "vernot/custodyLookup";
@@ -217,7 +217,7 @@ function ago(ms: number): string {
 export interface CheckOptions {
   keys: KeySource;
   /** Receipt logs and the attester key the page trusts. */
-  receiptTrust?: { logPk: Uint8Array; origin: string; attester: KeyResolver };
+  receiptTrust?: { logPk: Uint8Array; origin: string; attester: KeyResolver; shards?: TrustedLog[] };
   /** Remembers messages already checked on this page, for the repeat check. */
   seen: ReplayGuard;
   now?: () => number;
@@ -384,7 +384,7 @@ export async function check(input: string | Uint8Array, receiptInput: string | u
       add("receipt", "Receipt", "fail", receiptObj === "unparseable" ? "The receipt is not valid JSON." : "No receipt log is set up on this page.");
     } else {
       const rv = await verifyReceipt(receiptObj as Receipt, wire, {
-        resolver: o.receiptTrust.attester, logs: [{ publicKey: o.receiptTrust.logPk, origin: o.receiptTrust.origin }], signerResolver: o.keys.resolver,
+        resolver: o.receiptTrust.attester, logs: trustedLogs(o.receiptTrust), signerResolver: o.keys.resolver,
       });
       if (rv.ok) {
         receipt = { attestedAt: rv.attestedAt, trustedTime: rv.trustedTime, logIndex: rv.logIndex, treeSize: rv.treeSize, rules: rv.results };
@@ -458,7 +458,7 @@ export function atReport(rec: KeyRecord, keys: KeyResolver): KeyResolver {
 export async function loggedBeforeReport(receipt: Receipt, wire: Uint8Array, rec: KeyRecord, keys: KeyResolver, trust: NonNullable<CheckOptions["receiptTrust"]>): Promise<{ trustedTime: string; logIndex: number } | null> {
   if (!claimedTheft(rec)) return null;
   const rv = await verifyReceipt(receipt, wire, {
-    resolver: trust.attester, logs: [{ publicKey: trust.logPk, origin: trust.origin }], signerResolver: atReport(rec, keys),
+    resolver: trust.attester, logs: trustedLogs(trust), signerResolver: atReport(rec, keys),
   });
   return rv.ok && rv.allPassed && Date.parse(rv.trustedTime) < Date.parse(rec.revoked_at!) ? { trustedTime: rv.trustedTime, logIndex: rv.logIndex } : null;
 }
@@ -660,16 +660,22 @@ export async function pinnedKey(b64: string, fallback: KeySource): Promise<KeySo
 /**
  * Production receipt trust, staged for launch: the live receipt log key (VERNOT_LOG_PK), its origin
  * (VERNOT_RECEIPT_ORIGIN) and the attester key (VERNOT_ATTESTER_PK), all public, from meta tags.
+ * shardPks: the keys of logs 1, 2, ... separated by spaces; log n has the origin "<origin>/s<n>".
  */
-export async function liveReceiptTrust(logPkB64: string, origin: string, attesterPkB64: string): Promise<NonNullable<CheckOptions["receiptTrust"]>> {
+export async function liveReceiptTrust(logPkB64: string, origin: string, attesterPkB64: string, shardPks = ""): Promise<NonNullable<CheckOptions["receiptTrust"]>> {
   const logPk = b64ToBytes(logPkB64.replace(/\s+/g, ""));
   const apk = b64ToBytes(attesterPkB64.replace(/\s+/g, ""));
   if (apk.length !== 1312) throw new Error("attester key must be a 1,312 byte ML-DSA-44 public key");
   if (!logPk.length || !origin.trim()) throw new Error("log key and origin are required");
   const keyId = await sha256Hex(apk);
   const rec: KeyRecord = { key_id: keyId, public_key: apk, algorithm: "ML-DSA-44", agent_id: "receipt-attester", owner: "Cipher & Row", registered_at: new Date(0).toISOString(), expires_at: null, revoked_at: null };
-  return { logPk, origin: origin.trim(), attester: new StaticKeyResolver([rec]) };
+  const shards = shardPks.split(/\s+/).filter(Boolean).map((k, i) => ({ publicKey: b64ToBytes(k), origin: `${origin.trim()}/s${i + 1}` }));
+  if (shards.some((s) => s.publicKey.length !== 1312)) throw new Error("a receipt log key must be a 1,312 byte ML-DSA-44 public key");
+  return { logPk, origin: origin.trim(), attester: new StaticKeyResolver([rec]), ...(shards.length ? { shards } : {}) };
 }
+
+/** Every receipt log this page accepts a receipt from. */
+export const trustedLogs = (t: NonNullable<CheckOptions["receiptTrust"]>): TrustedLog[] => [{ publicKey: t.logPk, origin: t.origin }, ...(t.shards ?? [])];
 
 // ── Public timestamp anchors (GET /api/vernot/anchors) ─────────────────────
 

@@ -417,8 +417,10 @@ vernot snapshot pull --trust trust.json --signer <key_id> --out snapshot.json
 
 `vernot stamp` hashes each file as a stream, signs one message listing every file's name, kind,
 size and SHA-256, and stamps it blind with `VERNOT_API_KEY` (Vernot Cloud sees a key id, a digest
-and a signature, never a file or its name). The key is `--identity` (default
-`~/.vernot/identity.json`, made on first use); `--no-stamp` only signs. It never overwrites `--out`.
+and a signature, never a file or its name). It signs as the agent you set up on
+this computer (`--agent <name>` picks one, `live/<name>` or `test/<name>` when both sides have it), or with `--identity`.
+A `~/.vernot/identity.json` you already use goes on signing, and with no agent set up it is made on first use.
+`--no-stamp` only signs. It never overwrites `--out`.
 `vernot verify record` re-hashes the files in `--files`, opening only plain names the bundle lists.
 Get `trust.json` once with `curl -o trust.json https://api.vernot.dev/api/vernot/trust-keys`. `--get-signer` reads the
 signer's public key record from VERNOT Cloud, checked against the registry key in `trust.json`; only the key id is sent.

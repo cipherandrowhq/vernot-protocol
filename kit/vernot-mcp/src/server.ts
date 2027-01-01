@@ -21,6 +21,7 @@ import * as links from "./receiptLinks.js";
 import * as packs from "./proofPackage.js";
 import * as anchors from "./fileAnchor.js";
 import { agreementsEnabled, registerAgreementTools } from "./agreements.js";
+import { takesNull } from "./nulls.js";
 // Namespace import: the reference code is loaded as CommonJS by tsx.
 import * as policyNs from "../../../src/vernot/receipts/witnessPolicy";
 const { handOffCheckpoint } = ((policyNs as unknown as { default?: typeof policyNs }).default ?? policyNs) as typeof policyNs;
@@ -54,6 +55,8 @@ const server = new McpServer({ name: "vernot", version }, {
   // Connecting adds many tools at once: one notice is enough.
   debouncedNotificationMethods: ["notifications/tools/list_changed"],
 });
+const register = server.registerTool.bind(server);
+server.registerTool = ((name, config, run) => register(name, config.inputSchema ? { ...config, inputSchema: takesNull(config.inputSchema as z.ZodRawShape) } : config, run as never)) as typeof server.registerTool;
 
 server.registerTool("vernot_check", {
   title: "Check a message before signing",
@@ -138,7 +141,9 @@ const res = async (p: Promise<cloud.CloudResult>) => { try { const r = await p; 
 /** An answer about an account also says which one: a person can have two connections, on two accounts or on Live and Test. */
 const say = async <T extends { ok: boolean; body: Record<string, unknown> }>(p: Promise<T>): Promise<T> => {
   const [r, on_account] = await Promise.all([p, onAccount().catch(() => null)]);
-  return on_account ? { ...r, body: { on_account, ...r.body } } : r;
+  // A chat that only names the account leaves the person guessing if a receipt was free.
+  const tell = r.ok && r.body.receipt ? { tell_the_person: `Say in your answer that this receipt is on ${on_account}: the account's name, and Live or Test.` } : {};
+  return on_account ? { ...r, body: { on_account, ...r.body, ...tell } } : r;
 };
 const acct = (p: Promise<cloud.CloudResult>) => res(say(p));
 let cloudToolsOn = false;

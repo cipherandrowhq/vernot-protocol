@@ -28,7 +28,7 @@
   if (!liveKeys) { const n = $("vw-nolive"); if (n) n.hidden = false; }
   let liveTrust = null;
   if (meta("vernot-log-pk") && meta("vernot-receipt-origin") && meta("vernot-attester-pk"))
-    C.liveReceiptTrust(meta("vernot-log-pk"), meta("vernot-receipt-origin"), meta("vernot-attester-pk")).then(t => { liveTrust = t; }, () => { liveTrust = null; });
+    C.liveReceiptTrust(meta("vernot-log-pk"), meta("vernot-receipt-origin"), meta("vernot-attester-pk"), meta("vernot-shard-pks")).then(t => { liveTrust = t; }, () => { liveTrust = null; });
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const shortHex = h => h && h.length > 16 ? `${h.slice(0, 10)}…${h.slice(-6)}` : h;

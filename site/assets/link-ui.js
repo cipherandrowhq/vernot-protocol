@@ -74,7 +74,7 @@
   async function start() {
     giveUp();
     if (meta("vernot-log-pk") && meta("vernot-receipt-origin") && meta("vernot-attester-pk")) {
-      try { trust = await Promise.race([L.liveReceiptTrust(meta("vernot-log-pk"), meta("vernot-receipt-origin"), meta("vernot-attester-pk")), tooLate]); } catch { trust = undefined; }
+      try { trust = await Promise.race([L.liveReceiptTrust(meta("vernot-log-pk"), meta("vernot-receipt-origin"), meta("vernot-attester-pk"), meta("vernot-shard-pks")), tooLate]); } catch { trust = undefined; }
     }
     try {
       opened = await Promise.race([L.openAndCheck(api, frag.id, frag.key, keys || noKeys, trust, () => { status.textContent = t("slow"); giveUp(); }), tooLate]);
@@ -180,7 +180,7 @@
   });
   $("rl-json").addEventListener("click", async () => {
     try {
-      const file = await L.signedFile(opened, { registry: meta("vernot-registry"), registryPk: meta("vernot-registry-pk"), logPk: meta("vernot-log-pk"), origin: meta("vernot-receipt-origin"), attesterPk: meta("vernot-attester-pk") });
+      const file = await L.signedFile(opened, { registry: meta("vernot-registry"), registryPk: meta("vernot-registry-pk"), logPk: meta("vernot-log-pk"), origin: meta("vernot-receipt-origin"), attesterPk: meta("vernot-attester-pk"), shardPks: meta("vernot-shard-pks") });
       save(`${shown.file}.json`, file, "application/json");
       $("rl-said").textContent = t("saved");
     } catch { $("rl-said").textContent = t("saveErr"); }

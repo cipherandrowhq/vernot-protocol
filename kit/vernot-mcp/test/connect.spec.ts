@@ -319,7 +319,7 @@ describe("the whole way through a real MCP client", () => {
       expect(hits.every((h) => h.key === KEY)).toBe(true);
       expect((await call("vernot_limits")).body.on_account).toBe('"Acme" (Live)');
       const made = await call("vernot_receipt_create", { type: "agent_message", content: "Order 40 units" });
-      expect(made.body).toMatchObject({ status: 200, on_account: '"Acme" (Live)', receipt: "17", sent: "a fingerprint and the signature, not the message", receipts_this_month: 1 });
+      expect(made.body).toMatchObject({ status: 200, on_account: '"Acme" (Live)', receipt: "17", tell_the_person: expect.stringContaining('"Acme" (Live)'), sent: "a fingerprint and the signature, not the message", receipts_this_month: 1 });
       hits.splice(6);
       expect(hits[4].body).toEqual({ agent: "billing-bot" });
     } finally { await c.close(); }

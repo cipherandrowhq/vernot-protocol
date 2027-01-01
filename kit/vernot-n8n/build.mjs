@@ -12,7 +12,7 @@ const { metafile } = await build({
   outdir: dist, bundle: true, format: "cjs", platform: "node", target: "node20", logLevel: "warning", legalComments: "inline",
   external: ["n8n-workflow"], metafile: true, absWorkingDir: here,
   // n8n bans these globals in community nodes. host.ts gives the SDK n8n's own sleep, Node's crypto and a quiet console instead.
-  inject: [join(here, "nodes/Vernot/host.ts")], define: { globalThis: "hostGlobal", console: "hostConsole" },
+  inject: [join(here, "nodes/Vernot/host.ts")], define: { globalThis: "hostGlobal", console: "hostConsole", process: "hostProcess" },
   ...sdkAlias,
 });
 

@@ -205,6 +205,11 @@
   "title": "Method not allowed",
   "next": "Check the HTTP method for this path."
  },
+ "connect_again": {
+  "status": 403,
+  "title": "The app has to be connected again",
+  "next": "Disconnect the app on the API keys page of the dashboard and connect it again. It then asks for what it was missing."
+ },
  "conflict": {
   "status": 409,
   "title": "Conflicts with the account's current state",

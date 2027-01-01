@@ -10,7 +10,7 @@ import { SITE } from "../content/site.mjs";
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "../dist");
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 import { LANGS } from "../i18n/langs.mjs";
-const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("growth/") && !p.startsWith("assets/") && p !== "404.html"); // 404.html is the not-found response, not a page
+const pages = walk(DIST).filter(f => f.endsWith(".html")).map(f => relative(DIST, f)).filter(p => !p.startsWith("admin/") && !p.startsWith("account/") && !p.startsWith("growth/") && !p.startsWith("quote/") && !p.startsWith("assets/") && p !== "404.html"); // 404.html is the not-found response, not a page
 
 test("launch robots.txt welcomes every AI crawler and keeps private paths out of every group", () => {
   const r = robotsTxt({ launch: true, url: SITE.url, disallow: ["/admin/", "/account/", "/growth/"] });
@@ -54,8 +54,8 @@ test("llms.txt links resolve to Markdown copies, and llms-full.txt carries every
   for (const u of own) assert.ok(existsSync(join(DIST, u.slice(SITE.url.length + 1))), u);
   assert.match(llms, /llms-full\.txt/);
   const full = readFileSync(join(DIST, "llms-full.txt"), "utf8");
-  // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead.
-  const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")));
+  // llms-full.txt is the English site; translated blog pages (/<lang>/blog/) are in the sitemap instead. job/ only opens what someone was sent.
+  const english = pages.filter(p => !LANGS.some(l => p.startsWith(l.code + "/")) && !p.startsWith("job/"));
   for (const p of english) if (p !== "call-with-john.html") assert.ok(full.includes("URL: " + SITE.url + "/" + p.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")), `llms-full.txt is missing ${p}`);
 });
 

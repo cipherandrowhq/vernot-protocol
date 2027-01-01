@@ -1,6 +1,6 @@
 // `vernot stamp` and `vernot verify record` (kit/vernot-sdk/bin/vernot.ts), from files on disk.
 import { describe, expect, it, beforeAll } from "vitest";
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateMLDSA44KeyPair } from "../encoderNQ";
@@ -243,5 +243,61 @@ describe("vernot stamp --register", () => {
   });
   it("refuses --register with --no-stamp", async () => {
     expect((await run([...base("reg5.json"), "--register", "x", "--no-stamp"])).code).toBe(2);
+  });
+});
+
+describe("vernot stamp signs as an agent that setup registered here", () => {
+  const live = "vn_live_" + "a".repeat(43), test = "vn_test_" + "b".repeat(43), other = "vn_live_" + "c".repeat(43);
+  const owners: Record<string, string> = { [live]: "co_1", [test]: "co_1", [other]: "co_2" };
+  async function computer(agents: [side: "live" | "sandbox", name: string][], keys: Record<string, string>) {
+    const home = mkdtempSync(join(tmpdir(), "vernot-home-")), cfg = mkdtempSync(join(tmpdir(), "vernot-cfg-")), cwd = mkdtempSync(join(tmpdir(), "vernot-cwd-")), ids: Record<string, string> = {};
+    for (const [side, name] of agents) {
+      const file = join(home, "agents", side, `${name}-0.json`), id = await loadOrCreateIdentity(file);
+      writeFileSync(file.replace(/json$/, "registered"), JSON.stringify({ agent_id: name, key_id: id.keyId, owner: "co_1" }));
+      ids[`${side}/${name}`] = id.keyId;
+    }
+    for (const [f, k] of Object.entries(keys)) writeFileSync(join(cfg, f), k + "\n");
+    let n = 0;
+    const stamp = async (args: string[] = [], env: Record<string, string> = {}, reason?: string) => {
+      const used: string[] = [], out = join(cwd, `${n++}.json`);
+      const r = await run(["stamp", join(S.files, "CA7.txt"), "--out", out, ...args], { cwd, env: { VERNOT_HOME: home, VERNOT_CONFIG_DIR: cfg, ...env },
+        fetch: (async (_u: string, i: RequestInit) => { const o = owners[(i.headers as Record<string, string>)["X-API-Key"]]; return new Response(JSON.stringify({ company_id: o }), { status: o ? 200 : 401 }); }) as unknown as typeof fetch,
+        stamper: (c) => { used.push(c.apiKey); return { stamp: async () => (reason ? { status: "rejected", reason } : { status: "stamped", receipt: {} }) as never }; } });
+      expect(r.out + r.err).not.toMatch(/vn_(live|test)_/);
+      return { ...r, used, signer: existsSync(out) ? JSON.parse(readFileSync(out, "utf8")).envelope.key_id as string : null };
+    };
+    return { home, cfg, ids, stamp };
+  }
+
+  it("works right after setup: the only agent signs, with the API key setup saved for its account", async () => {
+    const c = await computer([["live", "billing"]], { "api-key": other, "api-key-live-co_1": live });
+    const r = await c.stamp();
+    expect(r).toMatchObject({ code: 0, used: [live], signer: c.ids["live/billing"], err: expect.stringContaining("signing as live/billing") });
+    expect(existsSync(join(c.home, "identity.json"))).toBe(false);
+    expect(await c.stamp(["--agent", "nobody"])).toMatchObject({ code: 2, used: [], signer: null, err: expect.stringContaining("live/billing") });
+  });
+  it("never guesses between agents, or between Live and Test", async () => {
+    const c = await computer([["live", "billing"], ["sandbox", "billing"]], { "api-key-live-co_1": live, "api-key-sandbox-co_1": test });
+    for (const a of [[], ["--agent", "billing"]]) expect(await c.stamp(a)).toMatchObject({ code: 2, used: [], signer: null, err: expect.stringContaining("test/billing, live/billing") });
+    expect(await c.stamp(["--agent", "test/billing"])).toMatchObject({ code: 0, used: [test], signer: c.ids["sandbox/billing"] });
+    expect(await c.stamp(["--agent", "live/billing"])).toMatchObject({ code: 0, used: [live], signer: c.ids["live/billing"] });
+    // A key in the environment names its side.
+    expect(await c.stamp([], { VERNOT_API_KEY: test })).toMatchObject({ code: 0, used: [test], signer: c.ids["sandbox/billing"] });
+    expect(await c.stamp(["--agent", "live/billing"], { VERNOT_API_KEY: test })).toMatchObject({ code: 2, used: [], signer: null });
+  });
+  it("keeps signing with the key that signed before, and names the agent when that key is refused", async () => {
+    const c = await computer([["live", "billing"]], { "api-key": live }), mine = await loadOrCreateIdentity(join(c.home, "identity.json"));
+    expect(await c.stamp()).toMatchObject({ code: 0, used: [live], signer: mine.keyId });
+    expect((await c.stamp([], {}, "key_unknown")).err).toContain("--agent live/billing");
+    expect(await c.stamp(["--no-stamp"])).toMatchObject({ code: 0, used: [], signer: mine.keyId });
+    expect(await c.stamp(["--agent", "billing", "--no-stamp"])).toMatchObject({ code: 0, used: [], signer: c.ids["live/billing"] });
+    expect((await c.stamp(["--agent", "billing", "--register", "x"])).code).toBe(2);
+  });
+  it("uses no other account's API key, and makes no new key for a missing file", async () => {
+    const c = await computer([["live", "billing"]], { "api-key": other });
+    expect(await c.stamp()).toMatchObject({ code: 2, used: [], signer: null, err: expect.stringContaining("set VERNOT_API_KEY") });
+    rmSync(join(c.home, "agents", "live", "billing-0.json"));
+    expect(await c.stamp([], { VERNOT_API_KEY: live })).toMatchObject({ code: 2, used: [], signer: null, err: expect.stringContaining("is gone") });
+    expect(existsSync(join(c.home, "agents", "live", "billing-0.json"))).toBe(false);
   });
 });

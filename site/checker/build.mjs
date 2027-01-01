@@ -38,6 +38,8 @@ const BUNDLES = [
   ...(existsSync(join(HERE, "job-entry.ts")) ? [["job-entry.ts", "job.js", "VernotJob", "VERNOT Cloud job page"]] : []),
   // Answering an agreement with no account, and sending one from the dashboard: VERNOT Cloud.
   ...(existsSync(join(HERE, "agree-entry.ts")) ? [["agree-entry.ts", "agree.js", "VernotAgree", "VERNOT Cloud agreements"]] : []),
+  // The gateway limit that matches a signed agreement, for the dashboard: VERNOT Cloud.
+  ...(existsSync(join(HERE, "deal-entry.ts")) ? [["deal-entry.ts", "gateway-deal.js", "VernotDeal", "VERNOT Cloud agreement limits"]] : []),
   // Opens a page signed with the Chrome extension: the page is VERNOT Cloud, the code that checks is the extension's.
   ...(existsSync(join(HERE, "page-entry.ts")) ? [["page-entry.ts", "page-copy.js", "VernotPage", "VERNOT signed page check"]] : []),
 ];

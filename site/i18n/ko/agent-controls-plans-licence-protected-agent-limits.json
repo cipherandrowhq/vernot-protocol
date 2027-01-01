@@ -1,11 +1,11 @@
 {
-  "src": "b513c626889a",
+  "src": "a144d7f5162b",
   "title": "Agent Controls 요금제: 무제한 보호 에이전트와 게이트웨이가 확인하는 서명된 라이선스",
   "seoTitle": "Agent Controls 요금제: 무제한 보호 에이전트와 게이트웨이가 확인하는 서명된 라이선스",
-  "description": "Agent Controls는 모든 요금제에서 보호 에이전트를 무제한으로 지원합니다. 게이트웨이는 롤백 어댑터와 자체 키에 대해 서명된 VERNOT Cloud 라이선스를 확인합니다.",
+  "description": "Agent Controls는 모든 요금제에서 보호 에이전트를 무제한으로 지원합니다. GitHub와 Slack에서 지원되는 쓰기를 되돌리는 기능은 모든 요금제에 포함됩니다.",
   "summary": "모든 요금제에서 보호 에이전트는 무제한입니다. VERNOT Cloud의 서명된 라이선스가 자체 게이트웨이에 요금제를 알려 주고, 게이트웨이가 오프라인으로 적용합니다.",
-  "tldr": "<p>에이전트 제어는 자체 게이트웨이에서 실행되므로 Cloud가 직접 호출을 차단할 수 없습니다. 대신 수락된 모든 보고서에 14일간 유효한 서명된 라이선스가 반환됩니다. 라이선스에는 요금제와 가지고 있는 추가 기능이 담깁니다. 게이트웨이는 고정해 둔 공개 키로 서명을 확인하고 한도를 스스로 적용합니다. 모든 요금제에서 보호 에이전트는 무제한이며, Enterprise는 롤백 어댑터와 자체 키 사용을 추가 옵션으로 제공합니다.</p>",
-  "body": "\n<h2>작동 방식</h2>\n<p>sidecar 설정의 <code>cloud.licenceKey</code>를 대시보드 Agent Controls 페이지에 표시된 라이선스 공개 키로 설정하세요. 게이트웨이가 VERNOT Cloud로 보내는 모든 보고서는 서명된 라이선스와 함께 돌아옵니다. sidecar는 그 키로 오프라인에서 확인합니다.</p>\n<h2>제한하는 것</h2>\n<ul>\n<li><b>롤백 어댑터:</b> 라이선스가 허용하는 수만큼만 가능합니다. 이미 가진 기록의 되감기는 요금제를 낮춘 뒤에도 항상 작동합니다.</li>\n<li><b>자체 키(BYOK):</b> 자체 루트 키로부터의 위임은 요금제에 포함되어야 합니다. 루트 키의 킬 스위치는 계속 무료입니다.</li>\n</ul>\n<h2>제한 사항</h2>\n<ul>\n<li>고정된 키가 없는 게이트웨이는 상한이 없습니다. 요금제에 연결되지 않았기 때문입니다.</li>\n<li>방화벽 알림은 아직 만들어지지 않았습니다.</li>\n<li>내부 검토만 있으며 외부 감사는 아직 없습니다.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">sidecar 받기</a>와 <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">설정 레퍼런스</a>를 참고하세요.</p>",
+  "tldr": "<p>에이전트 제어는 자체 게이트웨이에서 실행되므로 Cloud가 직접 호출을 차단할 수 없습니다. 대신 수락된 모든 보고서에 14일간 유효한 서명된 라이선스가 반환됩니다. 라이선스에는 요금제와 가지고 있는 추가 기능이 담깁니다. 게이트웨이는 고정해 둔 공개 키로 서명을 확인하고 한도를 스스로 적용합니다. 모든 요금제에서 보호 에이전트는 무제한입니다. GitHub와 Slack에서 지원되는 쓰기를 되돌리는 기능은 모든 요금제에 포함됩니다. 자체 키 사용은 유료 Enterprise 추가 옵션입니다.</p>",
+  "body": "\n<h2>작동 방식</h2>\n<p>sidecar 설정의 <code>cloud.licenceKey</code>를 대시보드 Agent Controls 페이지에 표시된 라이선스 공개 키로 설정하세요. 게이트웨이가 VERNOT Cloud로 보내는 모든 보고서는 서명된 라이선스와 함께 돌아옵니다. sidecar는 그 키로 오프라인에서 확인합니다.</p>\n<h2>제한하는 것</h2>\n<ul>\n<li><b>GitHub, Slack:</b> GitHub와 Slack에서 지원되는 쓰기를 되돌리는 기능은 모든 요금제에 포함됩니다. 이미 가진 기록의 되감기는 요금제를 낮춘 뒤에도 항상 작동합니다.</li>\n<li><b>자체 키(BYOK):</b> 자체 루트 키로부터의 위임은 요금제에 포함되어야 합니다. 루트 키의 킬 스위치는 계속 무료입니다.</li>\n</ul>\n<h2>제한 사항</h2>\n<ul>\n<li>고정된 키가 없는 게이트웨이는 상한이 없습니다. 요금제에 연결되지 않았기 때문입니다.</li>\n<li>방화벽 알림은 아직 만들어지지 않았습니다.</li>\n<li>내부 검토만 있으며 외부 감사는 아직 없습니다.</li>\n</ul>\n<p><a href=\"https://cipherandrow.com/agent-controls/get-the-sidecar.html\">sidecar 받기</a>와 <a href=\"https://cipherandrow.com/agent-controls/sidecar-config.html\">설정 레퍼런스</a>를 참고하세요.</p>",
   "faq": [
     [
       "에이전트 수에 제한이 있습니까?",

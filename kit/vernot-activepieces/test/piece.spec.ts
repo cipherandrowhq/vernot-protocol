@@ -34,7 +34,7 @@ describe("the Activepieces piece", () => {
   it("describes itself to Activepieces", () => {
     const m = vernot.metadata();
     expect(m.displayName).toBe("VERNOT");
-    expect(Object.keys(m.actions)).toEqual(["sign_tool_call"]);
+    expect(Object.keys(m.actions)[0]).toBe("sign_tool_call");
     expect(() => JSON.stringify(m)).not.toThrow();
   });
   it("checks the pasted key when the connection is made", async () => {

@@ -1,4 +1,4 @@
-// node --test test/chat-setup.nodetest.mjs: builds the site with the switch off and on. Off, nothing anywhere mentions it. On, the guide
+// node --test test/chat-setup.nodetest.mjs: builds the site as released (on) and with CHAT_SETUP=0 (off). Off, nothing anywhere mentions it. On, the guide
 // and the post are in every crawler file, carry structured data, and keep to the wording rules.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,18 +15,18 @@ const run = (name, more) => new Promise(done => execFile(process.execPath, [buil
 const guide = "connect-from-a-chat", post = "connect-claude-first-receipt-ai-agent", crawl = ["llms.txt", "llms-full.txt", "llms-cloud.txt", "sitemap.xml"];
 const read = (name, f) => readFileSync(join(out, name, f), "utf8");
 
-const [off, on, undated] = await Promise.all([run("off", {}), run("on", { CHAT_SETUP: "1", CHAT_SETUP_DATE: "2026-12-30" }), run("undated", { CHAT_SETUP: "1" })]);
+const [off, on, undated] = await Promise.all([run("off", { CHAT_SETUP: "0" }), run("on", { CHAT_SETUP_DATE: "2026-12-30" }), run("undated", { CHAT_SETUP_DATE: "not a day" })]);
 test.after(() => rmSync(out, { recursive: true, force: true }));
 
 test("off: no page, no post, no line", () => {
   assert.ifError(off.error);
   for (const f of [`${guide}.html`, `blog/${post}.html`]) assert.equal(existsSync(join(out, "off", f)), false, f);
-  for (const f of [...crawl, "index.html", "blog/index.html", "feed.xml"].filter(f => existsSync(join(out, "off", f)))) assert.doesNotMatch(read("off", f), new RegExp(`${guide}|${post}|vernot_receipt_create`), f);
+  for (const f of [...crawl, "whats-new.html", "index.html", "blog/index.html", "feed.xml"].filter(f => existsSync(join(out, "off", f)))) assert.doesNotMatch(read("off", f), new RegExp(`${guide}|${post}|vernot_receipt_create`), f);
 });
 
-test("on: both are in the crawler files, and it needs a release date", () => {
+test("on without being asked: both are in the crawler files, and it needs a release date", () => {
   assert.ifError(on.error);
-  assert.match(undated.stderr, /without a release date/);
+  assert.ok(undated.error); assert.match(undated.stderr, /without a release date/);
   for (const f of ["llms.txt", "llms-full.txt", "sitemap.xml"]) for (const s of [guide, post]) assert.ok(read("on", f).includes(s), `${f} ${s}`);
   for (const f of ["llms.txt", "llms-cloud.txt"]) assert.match(read("on", f), /vernot_receipt_create makes one receipt/, f);
   assert.ok(existsSync(join(out, "on", `${guide}.md`)));

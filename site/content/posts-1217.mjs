@@ -594,7 +594,7 @@ ${CONTROLS ? `${pre(GW_STATE)}
 <p>With <code>"state": { "sqlite": "&lt;file&gt;" }</code> (replicas on one host) or <code>{ "postgres": "&lt;url&gt;" }</code>, replay, guard sessions, holds, undo records and spend counters live in that database, and the start up line says <code>"replay_state": "shared"</code>. The stamp retry queue stays per replica: give each its own directory.</p>
 
 <h2>Rollback routes</h2>
-<p>In the same build, and off unless configured, a <code>local</code> out route can send a tool call to a rollback adapter (GitHub, Slack, Linear or HubSpot). Rewinding finished writes is an Enterprise extra, $250 a month per system. The gateway checks the guard and the hold, takes a snapshot, writes a signed undo record and then makes the write. An operation the adapter cannot undo is refused before anything is written (422 <code>not_run</code>). Limits stay: only supported writes, a hold of 10 to 60 seconds, and no one click undo. With a shared state, another replica can rewind. The agent controls build is closed source and comes as one archive.</p>` : ""}
+<p>In the same build, and off unless configured, a <code>local</code> out route can send a tool call to a rollback adapter (GitHub or Slack). Undoing supported GitHub and Slack writes comes with every plan. The gateway checks the guard and the hold, takes a snapshot, writes a signed undo record and then makes the write. An operation the adapter cannot undo is refused before anything is written (422 <code>not_run</code>). Limits stay: only supported writes, a hold of 10 to 60 seconds, and no one click undo. With a shared state, another replica can rewind. The agent controls build is closed source and comes as one archive.</p>` : ""}
 
 <h2>Limits</h2>
 <ul>
