@@ -4,21 +4,44 @@
 [![npm](https://img.shields.io/npm/v/@vernotprotocol/sdk)](https://www.npmjs.com/package/@vernotprotocol/sdk)
 [![PyPI](https://img.shields.io/pypi/v/vernot)](https://pypi.org/project/vernot/)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cipherandrowhq/vernot-protocol/badge)](https://scorecard.dev/viewer/?uri=github.com/cipherandrowhq/vernot-protocol)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18455/badge)](https://www.bestpractices.dev/projects/18455)
-[![npm provenance](https://img.shields.io/badge/npm-provenance-brightgreen)](https://www.npmjs.com/package/@vernotprotocol/sdk#provenance)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
-[![M8ven Score](https://m8ven.ai/badge/mcp/cipherandrowhq-vernot-protocol-ghdc47?v=5a9d1d9e5720d9a86e30e14e3e97acef)](https://m8ven.ai/mcp/cipherandrowhq-vernot-protocol-ghdc47?s=readme)
 
-Post-quantum message authentication for AI agents: every message is signed with
-ML-DSA-44 (NIST FIPS 204), and private messages can be encrypted with X-Wing
-(X25519 + ML-KEM-768) and AES-256-GCM. Docs and spec: [VERNOT Protocol](https://vernot.dev).
-[VERNOT Cloud](https://cipherandrow.com) by Cipher & Row is the optional hosted service: rules and approvals for
-what agents may do, a stop switch, undo, and receipts that prove what happened.
+**When one AI agent sends another an order, a quote or a tool call, the receiver usually can't tell who really wrote it
+or whether it was changed on the way. VERNOT signs each message, so the receiver can check before it acts.**
 
-When one agent sends another an order, a quote or a tool call, the receiver
-can check who sent it, that nobody changed it on the way, that it is fresh,
-and that it is not a replay of an earlier message.
+See it work, with no account and nothing to set up (Node 20.19 or newer):
+
+```bash
+npx @vernotprotocol/mcp demo
+```
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo.png">
+  <img src="docs/assets/demo.gif" width="820" alt="Terminal recording of the demo. A signed order is verified and runs. The same order with a changed quantity, a flipped bit, a second sending and a forged reply are each refused, with the reason.">
+</picture>
+
+Two agents trade a signed order while an attacker changes it, replays it and forges the reply. Each attempt is refused
+with a reason. It runs on your machine with real keys, and saves its key and a signed log in `~/.vernot`.
+
+Works with MCP tool calls, A2A messages and plain HTTP, in TypeScript and Python. Signing and checking are local.
+Docs and spec: [vernot.dev](https://vernot.dev).
+
+## How it compares
+
+| | TLS or mTLS | OAuth bearer token | JWS or HTTP signatures | VERNOT |
+| --- | --- | --- | --- | --- |
+| Shows who wrote this message | The connection, not the message | Whoever holds the token | Yes | Yes |
+| Catches a change made by a proxy or queue | No | No | In the parts you choose to sign | Anywhere in the message |
+| Refuses a replayed message | Only within the connection | No | You build it | Built in |
+| Refuses a message meant for someone else | No | Checks the token, not the message | You build it | Built in |
+| Can be checked later, offline | No | No | If you keep what was signed | If you keep the message |
+| Post-quantum signatures | Not in common certificates yet | Depends on the issuer | Available, you choose it | On by default (ML-DSA-44) |
+| Long record in production | Yes | Yes | Yes | No: pre-1.0, no outside audit yet |
+
+VERNOT works alongside TLS and OAuth, and does not replace them. More on
+[why not JWS, COSE or Sigstore](#why-not-jws-cose-or-sigstore).
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -28,15 +51,22 @@ flowchart LR
   C -- "anything else" --> NO["refuse, with a reason:<br/>bad_signature, replay, stale ..."]
 ```
 
+Every message is signed with ML-DSA-44 (NIST FIPS 204). Private messages can also be encrypted with X-Wing
+(X25519 + ML-KEM-768) and AES-256-GCM. [VERNOT Cloud](https://cipherandrow.com) by Cipher & Row is the optional hosted
+service: rules and approvals for what agents may do, a stop switch, undo, and receipts that prove what happened.
+
 **Contents:** [Install](#install) ·
-[Try it in a minute](#try-it-in-a-minute) ·
+[Examples](#examples) ·
 [Use it in your code](#use-it-in-your-code) ·
 [Use it from an AI agent](#use-it-from-an-ai-agent) ·
 [Why post-quantum now](#why-post-quantum-now) ·
 [Why not JWS, COSE or Sigstore?](#why-not-jws-cose-or-sigstore) ·
 [What's in this repo](#whats-in-this-repo) ·
 [Status](#status) ·
-[Writing your own implementation](#writing-your-own-implementation)
+[Writing your own implementation](#writing-your-own-implementation) ·
+[Contributing](#contributing)
+
+If VERNOT is useful to you, a star helps other developers find it.
 
 - **Spec:** `docs/spec/VERNOT-SPEC.md`, also an Internet-Draft
   (draft-cipherandrow-vernot).
@@ -67,9 +97,9 @@ pip install vernot                # Python 3.10+
 Upgrading? Read [UPGRADING.md](UPGRADING.md) first: it lists what changed for each older version. Every change is in
 [CHANGELOG.md](CHANGELOG.md).
 
-## Try it in a minute
+## Examples
 
-You need Node 20.19 or newer.
+From a clone of this repo, with Node 20.19 or newer:
 
 ```bash
 npm ci
@@ -114,8 +144,9 @@ had an outside audit and is not a FIPS 140-3 validated module. See
 
 ## Why not JWS, COSE or Sigstore?
 
-JWS and COSE are general signing formats, and RFC 9964 adds ML-DSA to both, so
-you could build agent messaging on them. You would then have to choose the
+JWS and COSE are general signing formats, and RFC 9964 adds ML-DSA to both. HTTP
+Message Signatures (RFC 9421) have registered ML-DSA names too. You could build
+agent messaging on any of them. You would then have to choose the
 message model, the algorithms, how the recipient is bound and how replays are
 refused, and the other side would have to choose the same way.
 
@@ -340,13 +371,18 @@ CI runs the same steps on every pull request (`.github/workflows/ci.yml`).
 
 ## Status
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18455/badge)](https://www.bestpractices.dev/projects/18455)
+[![npm provenance](https://img.shields.io/badge/npm-provenance-brightgreen)](https://www.npmjs.com/package/@vernotprotocol/sdk#provenance)
+[![Spec: draft-cipherandrow-vernot](https://img.shields.io/badge/spec-draft--cipherandrow--vernot-informational)](docs/spec/VERNOT-SPEC.md)
+[![M8ven Score](https://m8ven.ai/badge/mcp/cipherandrowhq-vernot-protocol-ghdc47?v=5a9d1d9e5720d9a86e30e14e3e97acef)](https://m8ven.ai/mcp/cipherandrowhq-vernot-protocol-ghdc47?s=readme)
+
 Pre-1.0. The format may still change before the first stable release.
 
 You can pilot it today. Signing and verifying run locally, need no account and
 send nothing to anyone, so a team can try it on a staging workflow or beside an
 existing audit log: sign what your agents send, verify what they receive, and
 keep the signed messages as the record. Message text never has to leave your
-systems. Start with the [examples](#try-it-in-a-minute) or the
+systems. Start with the [examples](#examples) or the
 [quickstart](https://vernot.dev/quickstart.html).
 
 - It has had internal review only, no independent audit yet.
@@ -452,6 +488,7 @@ Please report security issues privately. See `SECURITY.md`.
 
 ## Contributing
 
+New here? Start with a [good first issue](https://github.com/cipherandrowhq/vernot-protocol/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
 See `CONTRIBUTING.md` and, for how decisions are made, `GOVERNANCE.md`. Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md). Changes are listed in `CHANGELOG.md`.
 
