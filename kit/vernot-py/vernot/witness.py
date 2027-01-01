@@ -81,7 +81,7 @@ def _split_note(note: str) -> Optional[tuple[str, list[str]]]:
 def _body_fields(body: str) -> Optional[tuple[str, int, bytes, list[str]]]:
     lines = body.split("\n")
     lines.pop()
-    if len(lines) < 3 or not re.fullmatch(r"0|[1-9]\d*", lines[1]):
+    if len(lines) < 3 or not re.fullmatch(r"0|[1-9][0-9]{0,15}", lines[1]):  # 2^53 - 1 has 16 digits
         return None
     try:
         root = _from_b64(lines[2])

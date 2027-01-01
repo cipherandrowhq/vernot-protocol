@@ -389,7 +389,7 @@ def verify_bqe(wire: bytes, opts: VerifyOptions) -> VerifyResult:
 def verify_nq(wire: bytes, opts: VerifyOptions) -> VerifyResult:
     """Spec 13 for NQ versions 2, 3, 4, 5 and 6, live mode. NQ3 verifies only in pre-hash mode."""
     if not wire:
-        return _fail("truncated", None)
+        return _fail("unknown_version", None)
     v = wire[0]
     fmt = FORMAT_NAME.get(v)
     if fmt is None:

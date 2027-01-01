@@ -58,6 +58,7 @@ describe("BQE suite 0x02 strict plaintext", () => {
   it("refuses an unknown type byte", () => expectRefused(body({}), (h) => { h[1] = 0x7e; }));
   it("refuses confidence above 1", () => expectRefused(body({}), (h) => new DataView(h.buffer).setUint16(2, 60000)));
   it("refuses an extra member", () => expectRefused(body({ extra: "x" })));
+  it("refuses an integer that JSON.parse would round", () => expectRefused(body({}).replace('"a":1', '"a":9007199254740993')));
   it("refuses a missing member", () => expectRefused(JSON.stringify({ id: msg.id, content: msg.content, timestamp: msg.timestamp })));
   it("refuses a duplicate member", () => expectRefused(body({}).slice(0, -1) + ',"id":"dup"}'));
   it("refuses whitespace-only content", () => expectRefused(body({ content: "   " })));

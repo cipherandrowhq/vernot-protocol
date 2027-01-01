@@ -12,12 +12,11 @@ neither one can change.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import time
 from typing import Any, Callable, Optional
 
-from .jcs import jcs
+from .jcs import IJsonError, jcs, parse_ijson, utf16_len
 from .message import iso_ms
 from .sdk import fresh_id
 from .trail import _wire_bytes
@@ -34,8 +33,8 @@ def parse_acceptance(v: Any) -> Optional[dict]:
     if not isinstance(v, str):
         return None
     try:
-        a = json.loads(v)
-    except ValueError:
+        a = parse_ijson(v)
+    except IJsonError:
         return None
     if not isinstance(a, dict) or any(k not in _FIELDS for k in a):
         return None
@@ -44,11 +43,11 @@ def parse_acceptance(v: Any) -> Optional[dict]:
     for k in ("wire_sha256", "signer"):
         if not isinstance(a.get(k), str) or not _HEX64.match(a[k]):
             return None
-    if not isinstance(a.get("message_id"), str) or not 1 <= len(a["message_id"]) <= 128:
+    if not isinstance(a.get("message_id"), str) or not 1 <= utf16_len(a["message_id"]) <= 128:
         return None
     if a.get("decision") not in ("accepted", "rejected"):
         return None
-    if "receipt" in a and (not isinstance(a["receipt"], str) or not 1 <= len(a["receipt"]) <= 128):
+    if "receipt" in a and (not isinstance(a["receipt"], str) or not 1 <= utf16_len(a["receipt"]) <= 128):
         return None
     return a if jcs(a) == v else None
 

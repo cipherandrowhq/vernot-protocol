@@ -16,7 +16,9 @@ import { parseCustodyLogEntry } from "./custodyLog";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { bytesToHex } from "./codebook";
 import { signWith, type MlDsa44KeySigner } from "./kms/mlDsaSigner";
-import { jcs } from "./mcpEnvelope";
+import { fromB64url as strictB64url, jcs } from "./mcpEnvelope";
+import { isIJsonValue, parseIJson } from "./ijson";
+import { isTimestamp } from "./signable";
 import { isCodebookVersion, type KeyRecord, type KeyResolver } from "./verifier";
 import { RegistryUnavailableError, type StoredKeyRecord } from "./registryTypes";
 import type { KeyAlgorithm } from "./registrationProof";
@@ -107,16 +109,18 @@ export async function signPublicRecordWith(r: StoredKeyRecord, signer: MlDsa44Ke
 export async function verifySignedRecord(
   sr: SignedRecord, registryPk: Uint8Array, expectKeyId: string, nowMs = Date.now(), maxAgeMs = SIGNED_RECORD_MAX_AGE_MS,
 ): Promise<KeyRecord | null> {
-  if (!sr?.record || typeof sr.issued_at !== "string" || typeof sr.signature !== "string" || !/^[A-Za-z0-9_-]*$/.test(sr.signature)) return null;
+  if (!sr?.record || !isTimestamp(sr.issued_at) || typeof sr.signature !== "string" || !/^[A-Za-z0-9_-]*$/.test(sr.signature)) return null;
   let ok = false;
   try {
-    ok = ml_dsa44.verify(fromB64url(sr.signature), te.encode(jcs({ record: sr.record, issued_at: sr.issued_at })), registryPk, { context: REGISTRY_SIG_CONTEXT });
+    ok = isIJsonValue(sr.record) && ml_dsa44.verify(fromB64url(sr.signature), te.encode(jcs({ record: sr.record, issued_at: sr.issued_at })), registryPk, { context: REGISTRY_SIG_CONTEXT });
   } catch { ok = false; }
   if (!ok) return null;
   const issued = Date.parse(sr.issued_at);
   if (!Number.isFinite(issued) || issued > nowMs + 30_000 || nowMs - issued > maxAgeMs) return null;
   const r = sr.record;
-  const pk = fromB64url(r.public_key);
+  if (typeof r.public_key !== "string") return null;
+  let pk: Uint8Array;
+  try { pk = strictB64url(r.public_key); } catch { return null; }
   const kid = bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", pk)));
   if (kid !== r.key_id || kid !== expectKeyId) return null;
   if (!["ML-DSA-44", "X-Wing", "MLDSA44-Ed25519", "ML-DSA-65", "ML-DSA-87"].includes(r.algorithm)) return null;
@@ -200,6 +204,9 @@ export async function buildFeed(log: TransparencyLog, since: number, limit = 500
   return { checkpoint: p.checkpoint, entries, consistency: p.consistency, since: from };
 }
 
+/** A proof as the log writes it: a list of 32 byte hashes in lowercase hex. */
+const hexList = (v: unknown): v is string[] => Array.isArray(v) && v.every((h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h));
+
 /** A feed checkpoint older than this is stale: the feed server signs a fresh one on every request. */
 export const FEED_CHECKPOINT_MAX_AGE_MS = 3_600_000;
 const FEED_CLOCK_SKEW_MS = 300_000;
@@ -259,24 +266,24 @@ export class RevocationFeedClient {
     if (feed.since !== this.size) return { ok: false, reason: "wrong_since" };
     if (cp.size < this.size) return { ok: false, reason: "log_shrank" };
     if (this.last && this.last.size > 0) {
-      const ok = verifyConsistency(this.last.size, cp.size, this.last.root, cp.root, feed.consistency.map(logHexToBytes));
+      const ok = hexList(feed.consistency) && verifyConsistency(this.last.size, cp.size, this.last.root, cp.root, feed.consistency.map(logHexToBytes));
       if (!ok) return { ok: false, reason: "inconsistent" };
     }
-    if (feed.entries.length !== cp.size - this.size) return { ok: false, reason: "missing_entries" };
+    if (!Array.isArray(feed.entries) || feed.entries.length !== cp.size - this.size) return { ok: false, reason: "missing_entries" };
     const root = cp.root;
     const parsed: RevocationEntry[] = [];
     for (const [i, e] of feed.entries.entries()) {
-      if (e.index !== this.size + i) return { ok: false, reason: "out_of_order" };
-      if (!verifyInclusion(leafHash(e.entry), e.index, cp.size, e.proof.map(logHexToBytes), root)) return { ok: false, reason: "not_included" };
+      if (e?.index !== this.size + i) return { ok: false, reason: "out_of_order" };
+      if (typeof e.entry !== "string" || !hexList(e.proof) || !verifyInclusion(leafHash(e.entry), e.index, cp.size, e.proof.map(logHexToBytes), root)) return { ok: false, reason: "not_included" };
       let v: RevocationEntry;
-      try { v = JSON.parse(e.entry); } catch { return { ok: false, reason: "bad_entry" }; }
+      try { v = parseIJson(e.entry) as RevocationEntry; } catch { return { ok: false, reason: "bad_entry" }; }
       if (jcs(v) !== e.entry) return { ok: false, reason: "bad_entry" };
       parsed.push(v);
     }
     for (const [i, v] of parsed.entries()) {
       const c = parseCustodyLogEntry(feed.entries[i].entry);
       if (c && !this.custody.has(c.custody_sha256)) this.custody.set(c.custody_sha256, c.logged_at);
-      if (v.type !== "revocation") continue;
+      if (v?.type !== "revocation") continue;
       if (!this.revoked.has(v.key_id)) this.revoked.set(v.key_id, v.revoked_at);
       // A later entry for a revoked key can only move compromised_since earlier (R3S-03): keep the earliest.
       if (v.compromised_since !== undefined) {

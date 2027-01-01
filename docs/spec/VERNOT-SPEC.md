@@ -461,6 +461,9 @@ magnitude above 2^53 - 1 (so `1E30` is refused), and a number literal whose
 decimal value differs from the shortest round-trip decimal of the binary64 it
 parses to (so `2.10` is accepted and `100.4999999999999999999` is refused).
 A signer's canonicalizer MUST refuse the same integers rather than round them.
+A receiver MUST also reject JSON text nested more than 256 levels deep. Where
+this document limits a string to a number of characters, it counts UTF-16 code
+units, so a character above U+FFFF counts as two.
 `test-vectors/vernot-gaps.json` (`ijson_numbers`) has both cases.
 
 A signer MUST refuse to sign, and a receiver MUST reject, a message that is
@@ -3114,7 +3117,9 @@ of this table.
 
 **Actions.** An action is a name such as `mcp:tool:<tool name>` (Section 6.4)
 or `a2a:<message type>` (Section 6.5). A scope pattern is an action name, a
-prefix ending in `:*` (`mcp:tool:*`), or `*` for any action.
+prefix ending in `:*` (`mcp:tool:*`), or `*` for any action. An action name or
+scope pattern holds no white space (Section 4), no U+001C to U+001F and no
+U+FEFF.
 
 **Carrying.** The signer puts the chain, a JSON array of 1 to 8 grants from the
 first grant to its own, in its message's metadata under the literal key

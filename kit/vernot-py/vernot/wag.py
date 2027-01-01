@@ -13,11 +13,11 @@ message must also carry the token's hash, so a signed message cannot be moved on
 from __future__ import annotations
 
 import hashlib
-import math
 import time
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Sequence
 
+from .jcs import finite
 from .verify import VerifyResult, b64url
 
 __all__ = ["WAG_ATH_KEY", "WagCheck", "check_wag_caller", "wag_token_hash"]
@@ -60,7 +60,7 @@ def check_wag_caller(result: VerifyResult, claims: Mapping[str, Any], access_tok
     if not isinstance(access_token, str) or not access_token:
         return WagCheck(False, "bad_claims")
     now = now_ms if now_ms is not None else int(time.time() * 1000)
-    if isinstance(exp, bool) or not isinstance(exp, (int, float)) or not math.isfinite(exp) or exp * 1000 <= now:
+    if not finite(exp) or exp * 1000 <= now:
         return WagCheck(False, "token_expired")
     by_iss = bindings.get(iss) if isinstance(bindings, Mapping) else None
     keys = by_iss.get(sub) if isinstance(by_iss, Mapping) else None

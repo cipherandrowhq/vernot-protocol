@@ -1,6 +1,6 @@
 {
   "name": "vernot",
-  "version": "0.7.11",
+  "version": "0.7.12",
   "description": "Signed and encrypted messages for AI agents (reference implementation of draft-cipherandrow-vernot)",
   "license": "Apache-2.0",
   "private": true,
@@ -21,6 +21,7 @@
     "example:approval": "tsx examples/human-approval.ts",
     "harness": "vitest run -c vitest.harness.config.mts",
     "harness:fuzz": "vitest run -c vitest.harness.config.mts harness/fuzz",
+    "harness:fuzz:python": "vitest run -c vitest.harness.config.mts harness/fuzz/node-python.fuzz.ts",
     "conformance": "node conformance/run.mjs -- tsx conformance/adapters/ts.mts",
     "conformance:py": "node conformance/run.mjs -- python3 conformance/adapters/python.py",
     "conformance:check": "tsx conformance/generate.mts --check",

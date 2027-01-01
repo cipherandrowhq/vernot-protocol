@@ -13,9 +13,9 @@ export const FLEET_POSTS = process.env.FLEETS === "1" ? [
   date: SITE.postDate,
   tldr: `<p>One receipt log is one serial queue, so a very busy account can outgrow it. VERNOT Cloud can spread an account over up to seven logs, called shards. Each shard has its own signing key, because a verifier finds a log by key. Keys are grouped into fleets, each pinned to one shard, so a receipt is always easy to find and still verifies offline.</p>`,
   faq: [
-    ["Why does every shard need its own key?", "A verifier picks the log whose key matches the receipt's log id, then checks the origin. Two shards with one key share a log id, and every shard after the first fails with bad_checkpoint. We found this by testing offline verification, and one key per shard fixes it without changing the format."],
+    ["Why does every shard need its own key?", "A verifier picks the log whose key matches the receipt's log id, then checks the origin. Two shards with one key share a log id, and every shard after the first fails with bad_checkpoint. One key per shard avoids that without changing the format."],
     ["Does sharding change existing receipts?", "No. Shard 0 is the log every account already uses, with the same address and log id. Receipts on other shards have an s<n>/ prefix in their address."],
-    ["Will it make stamping faster?", "Only if the single log is the bottleneck. A preview load test showed the whole stamp path, including signing, also limits the rate, so measure before relying on a number."],
+    ["Will it make stamping faster?", "Only if the single log is the bottleneck. The benchmarks page has the rates we measured with one log and with several."],
     ["Can an agent turn this on?", "No. An agent can ask for a fleet or higher limits through the hosted MCP server. An account owner confirms a fleet and staff decide limits."],
   ],
   body: `
@@ -28,6 +28,6 @@ export const FLEET_POSTS = process.env.FLEETS === "1" ? [
 <h2>Your agent can ask, a person decides</h2>
 <p>The hosted MCP server can list fleets, read the shard index and fetch a receipt. Two optional tools let an agent ask for a fleet or higher limits. An owner confirms a fleet in the dashboard and staff decide limits, so an agent never raises its own ceiling.</p>
 <h2>What it does not fix</h2>
-<p>Shards help when the single log is the limit. A load test on a preview showed that the signing step is shared and slow too, so we do not publish a throughput number for shards until it is measured on the real path. Read <a href="${SITE.cloud}/fleets.html">Fleets and receipt log shards</a> for the account side.</p>`,
+<p>Shards help when the single log is the limit. The <a href="/benchmarks.html">benchmarks</a> have the rates we measured with one log and with several. Read <a href="${SITE.cloud}/fleets.html">Fleets and receipt log shards</a> for the account side.</p>`,
 },
 ] : [];

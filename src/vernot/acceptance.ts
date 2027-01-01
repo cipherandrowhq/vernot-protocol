@@ -10,6 +10,7 @@
  *   await checkAcceptance(verifiedReply.msg, originalEnvelope, { signer: companyA.keyId, responder: companyB.keyId, replySigner: verifiedReply.keyId });
  */
 import { jcs } from "./jcs";
+import { parseIJson } from "./ijson";
 import { bytesToHex } from "./codebook";
 import { freshId, type AnyEnvelope } from "./sdk";
 import { wireBytes } from "./trail";
@@ -41,7 +42,7 @@ const sha256Hex = async (b: Uint8Array) => bytesToHex(new Uint8Array(await crypt
 export function parseAcceptance(v: unknown): Acceptance | null {
   if (typeof v !== "string") return null;
   let o: unknown;
-  try { o = JSON.parse(v); } catch { return null; }
+  try { o = parseIJson(v); } catch { return null; }
   if (!o || typeof o !== "object" || Array.isArray(o)) return null;
   const a = o as Record<string, unknown>;
   for (const k of Object.keys(a)) if (!["v", "wire_sha256", "signer", "message_id", "decision", "receipt"].includes(k)) return null;

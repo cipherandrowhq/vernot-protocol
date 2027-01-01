@@ -178,7 +178,7 @@ export async function install(given: string | undefined, api: string | undefined
       if (!start) { say(`${DROPPED} Then run the same command again.`); return 1; }
       if (start.ok) break;
       if (start.body.error !== "names_taken") { say(`Setup stopped: ${why(start)}`); return 1; }
-      say(`Another agent already uses the name ${name}. Try adding your company, for example yourcompany.${name}`.slice(0, 300));
+      say(`Another agent already uses the name ${name}.${base === CLOUD ? " Is that your own agent, now on this computer? Then don't set it up again: in the dashboard, open Agents, press New key beside it, and put the VERNOT_KEY line in .env here." : ""} For a different agent, try adding your company, for example yourcompany.${name}`);
       if (!ask) say(`Ask the person for a name, then run: ${again("<name>")}`);
     } else if (!mode) say(NAME_RULE);
     else if (!isRegistered(home, mode, name)) say(`A setup of ${name} did not finish on this machine. Run the command your coding agent gave you again, or use another name.`);

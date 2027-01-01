@@ -8,14 +8,15 @@ inclusion and the log's consistency between pages.
 """
 from __future__ import annotations
 
-import json
 import math
+import re
 import time
 from typing import Any, Callable, Optional
 
 from . import mldsa44
 from .custody_log import check_key_custody, parse_custody_log_entry
-from .jcs import jcs
+from .jcs import is_ijson_value, jcs, parse_ijson
+from .message import parse_ts
 from .receipts import Checkpoint, _ms, leaf_hash, verify_checkpoint, verify_consistency, verify_inclusion
 from .verify import KeyRecord, from_b64url, sha256_hex
 
@@ -23,6 +24,8 @@ __all__ = [
     "REGISTRY_SIG_CONTEXT", "SIGNED_RECORD_MAX_AGE_MS", "DEFAULT_REVOCATION_LOG_ORIGIN", "FEED_CHECKPOINT_MAX_AGE_MS",
     "verify_signed_record", "RevocationFeedClient",
 ]
+
+_HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 
 REGISTRY_SIG_CONTEXT = b"vernot-registry-v1"
 SIGNED_RECORD_MAX_AGE_MS = 300_000
@@ -57,14 +60,17 @@ def verify_signed_record(sr: Any, registry_pk: bytes, expect_key_id: Optional[st
         return None
     now = _now() if now_ms is None else now_ms
     try:
-        ok = mldsa44.verify(from_b64url(sr["signature"]), jcs({"record": sr["record"], "issued_at": sr["issued_at"]}).encode("utf-8"),
+        ok = is_ijson_value(sr["record"]) and mldsa44.verify(from_b64url(sr["signature"]), jcs({"record": sr["record"], "issued_at": sr["issued_at"]}).encode("utf-8"),
                             registry_pk, REGISTRY_SIG_CONTEXT)
     except Exception:
         ok = False
     if not ok:
         return None
-    issued = _ms(sr["issued_at"])
-    if not math.isfinite(issued) or issued > now + 30_000 or now - issued > max_age_ms:
+    try:
+        issued = parse_ts(sr["issued_at"])
+    except Exception:
+        return None
+    if issued > now + 30_000 or now - issued > max_age_ms:
         return None
     r = sr["record"]
     try:
@@ -84,10 +90,10 @@ def verify_signed_record(sr: Any, registry_pk: bytes, expect_key_id: Optional[st
         return None
     su = r.get("suites")
     if "suites" in r and (alg != "X-Wing" or not isinstance(su, list) or not su
-                          or not all(type(x) is int and x in (2, 3, 4, 5) for x in su)):
+                          or not all(type(x) in (int, float) and x in (2, 3, 4, 5) for x in su)):
         return None
     cv = r.get("codebook_version")
-    if "codebook_version" in r and not (type(cv) is int and 1 <= cv <= 255):
+    if "codebook_version" in r and not (type(cv) in (int, float) and cv in range(1, 256)):
         return None
     return KeyRecord(kid, pk, alg, r.get("agent_id", ""), r.get("owner", ""), r.get("registered_at", ""), r.get("expires_at"),
                      r.get("revoked_at"), list(fm) if isinstance(fm, list) else None, r.get("compromised_since"),
@@ -95,10 +101,11 @@ def verify_signed_record(sr: Any, registry_pk: bytes, expect_key_id: Optional[st
                      r["vernot_custody"] if check_key_custody(r.get("vernot_custody")) else None)
 
 
-def _hex(h: Any) -> bytes:
-    if not isinstance(h, str):
-        raise ValueError("not hex")
-    return bytes.fromhex(h[:len(h) // 2 * 2])
+def _hashes(v: Any) -> Optional[list[bytes]]:
+    """A proof as the log writes it: a list of 32 byte hashes in lowercase hex. None for anything else."""
+    if not isinstance(v, list) or not all(isinstance(h, str) and _HEX64.match(h) for h in v):
+        return None
+    return [bytes.fromhex(h) for h in v]
 
 
 class RevocationFeedClient:
@@ -143,8 +150,8 @@ class RevocationFeedClient:
             return False, "log_shrank"
         try:
             if self._last and self._last.size > 0:
-                cons = feed.get("consistency")
-                if not isinstance(cons, list) or not verify_consistency(self._last.size, cp.size, self._last.root, cp.root, [_hex(h) for h in cons]):
+                cons = _hashes(feed.get("consistency"))
+                if cons is None or not verify_consistency(self._last.size, cp.size, self._last.root, cp.root, cons):
                     return False, "inconsistent"
             entries = feed.get("entries")
             if not isinstance(entries, list) or len(entries) != cp.size - self.size:
@@ -153,11 +160,12 @@ class RevocationFeedClient:
             for i, e in enumerate(entries):
                 if not isinstance(e, dict) or e.get("index") != self.size + i:
                     return False, "out_of_order"
-                if not isinstance(e.get("entry"), str) or not isinstance(e.get("proof"), list) or not verify_inclusion(
-                        leaf_hash(e["entry"].encode("utf-8")), e["index"], cp.size, [_hex(h) for h in e["proof"]], cp.root):
+                proof = _hashes(e.get("proof"))
+                if not isinstance(e.get("entry"), str) or proof is None or not verify_inclusion(
+                        leaf_hash(e["entry"].encode("utf-8")), e["index"], cp.size, proof, cp.root):
                     return False, "not_included"
                 try:
-                    v = json.loads(e["entry"])
+                    v = parse_ijson(e["entry"])
                     if jcs(v) != e["entry"]:
                         return False, "bad_entry"
                 except Exception:

@@ -4,7 +4,7 @@
 import { existsSync } from "node:fs";
 import { SITE } from "./site.mjs";
 import { ASK_FIRST, ASK_NEWS, ASK_VERSION } from "./ask-first.mjs";
-import { AGREEMENTS_NEWS } from "./agreements.mjs";
+import { AGREEMENTS, AGREEMENTS_NEWS } from "./agreements.mjs";
 import { POSTS } from "./posts.mjs";
 import { ANALYTICS_NEWS } from "./posts-analytics.mjs";
 import { RECOVERY_NEWS } from "./posts-recovery.mjs";
@@ -40,6 +40,9 @@ export const OPEN_ITEMS = [
   has("test-vectors/vernot-mcp-meta.json") && ["Signed MCP metadata",
     "VERNOT's own <code>_meta</code> members on an MCP tool call are signed too, so they cannot be swapped on the way.",
     ""],
+  SITE.conformanceCli && ["Conformance test in one command",
+    "<code>npx @vernotprotocol/conformance test</code>, then your program or URL. It tests a VERNOT implementation in any language, with nothing to clone.",
+    more("/test-vectors.html#run", "Run it") + post("test-your-vernot-implementation-one-command")],
   has("conformance/run.mjs") && ["Conformance suite",
     "One case format and one runner for any language. Write a small adapter, run the suite, and get a result anyone can reproduce: which areas pass and which fail, each failure named by its spec code.",
     more(repo("conformance"), "Conformance suite") + post("vernot-conformance-suite-test-your-implementation")],
@@ -71,8 +74,17 @@ export const CLOUD_ITEMS = [
 
 const list = items => items.map(([h, p, l]) => `<h3>${h}</h3>\n<p>${p}${l}</p>`).join("\n");
 
+/** 0.7.11, 1 January 2027. */
+const NEWS_0711 = `<h2>Latest: 0.7.11 (1 January 2027)</h2>
+<p>0.7.11 changes no wire format of a signed message. It adds:</p>
+<ul>
+${AGREEMENTS ? `<li><b>Agreements in more tools.</b> The <a href="https://www.npmjs.com/package/@vernotprotocol/piece-vernot">Activepieces piece</a> has five actions to work on a signed agreement. In Python, <code>vernot.agreement_witness</code> lets a camera, a lock or an inspector sign that it saw a step.</li>
+` : ""}<li><b>Stamp as the agent you choose.</b> <code>vernot stamp --agent &lt;name&gt;</code> signs as an agent you set up on this computer.</li>
+</ul>
+<p>Fixed: <code>vernot stamp</code> works right after <code>npx @vernotprotocol/mcp setup</code>. With several agents it asks which one, and never guesses. The MCP server asks the chat to name the account, and Live or Test, when it tells you about a receipt.</p>
+`;
 /** 0.7.10, 31 December 2026. */
-const NEWS_0710 = `<h2>Latest: 0.7.10 (31 December 2026)</h2>
+const NEWS_0710 = `<h2>Previous release: 0.7.10 (31 December 2026)</h2>
 <p>0.7.10 changes no wire format of a signed message. It adds:</p>
 <ul>
 <li><b>Waiting receipts survive a restart.</b> In TypeScript, <code>new Stamper({ store: fileStampStore("./stamps") })</code> keeps receipts that could not be sent yet in a folder. Python has had <code>JsonFileStampStore</code>.${SITE.droppedConnections ? ` <a href="/dropped-connections.html">What happens when the connection drops</a>.` : ""}</li>
@@ -83,7 +95,7 @@ const NEWS_0710 = `<h2>Latest: 0.7.10 (31 December 2026)</h2>
 <p>Fixed: on Node 26 and Deno, retries no longer wait on a connection that went silent. Queued receipts are sent from Cloudflare Workers too. A 403, 404 or 407 page from a company proxy no longer ends a receipt. A "never allow" rule also stops a call whose value it can't read for certain.</p>
 `;
 /** 0.7.9: shown with ASK_FIRST, like the blocks below it. */
-const NEWS_079 = `<h2>Previous release: 0.7.9 (${new Date(DATE).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })})</h2>
+const NEWS_079 = `<h2>0.7.9 (${new Date(DATE).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })})</h2>
 <p>0.7.9 changes no wire format. It adds:</p>
 <ul>
 <li><b>Stamp a file from the chat.</b> With the <a href="/sdks.html#mcp">MCP server</a> connected to VERNOT Cloud, say "stamp this file". Your computer signs the file's name and fingerprint and gets one receipt for it. The file stays on your computer.</li>
@@ -107,15 +119,15 @@ const NEWS_078 = `<h2>0.7.8 (28 December 2026)</h2>
 const EARLIER = " 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0,";
 export const whatsNew = {
   path: "whats-new.html",
-  title: ASK_FIRST ? `What's new in VERNOT: 0.7.10, 0.7.9 and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
-  description: (ASK_FIRST ? `VERNOT 0.7.10 keeps waiting receipts through a restart and recovers faster when the network drops. 0.7.9 stamps files from a chat and signs faster. 0.7.8 records Codex, GitHub Copilot CLI, OpenCode and OpenClaw. ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
+  title: ASK_FIRST ? `What's new in VERNOT: 0.7.11, 0.7.10 and earlier releases` : SITE.v070 ? "What's new in VERNOT: 0.7.6, 0.7.5 and earlier releases" : "What's new in VERNOT: 0.6.1, 0.6.0 and earlier releases",
+  description: (ASK_FIRST ? `VERNOT 0.7.11 stamps files as the agent you choose${AGREEMENTS ? " and brings Agreements to Activepieces and Python" : ""}. 0.7.10 keeps waiting receipts through a restart and recovers faster when the network drops. 0.7.9 stamps files from a chat and signs faster. 0.7.8 records Codex, GitHub Copilot CLI, OpenCode and OpenClaw. ${ASK_VERSION} lets your agent ask you first, by rules you set in the dashboard. ` : "") + "VERNOT 0.7.6 adds one command setup and lets you see and stop agents from a chat. 0.7.5 added Stop from the dashboard. 0.7.4 added a free spending limit. 0.7 added proof packages and file timestamps. 0.6.0 added signing for calls, files and more. 0.5.0 added grant revocation, use limits and signed acceptance. 0.4.0 added record stamping, OpenTelemetry links, coding agent trails and receipt links. Earlier: batch stamping and witnesses in 0.3.0, approvals and provenance in 0.2.0.",
   schema: ["org", "techarticle"],
   crumbs: [["What's new"]],
   body: `<section class="band"><div class="wrap read">
 __CRUMBS__
 <h1>What's new in VERNOT</h1>
-<p class="lede">The latest release is ${ASK_FIRST ? `0.7.10. Below it are 0.7.9, 0.7.8, ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
-${AGREEMENTS_NEWS}${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${ASK_FIRST ? NEWS_0710 + NEWS_079 + NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
+<p class="lede">The latest release is ${ASK_FIRST ? `0.7.11. Below it are 0.7.10, 0.7.9, 0.7.8, ${ASK_VERSION}, 0.7.6, 0.7.5,${EARLIER}` : SITE.v070 ? "0.7.6. Below it are 0.7.5, 0.7.4, 0.7.3, 0.7.2, 0.7.1, 0.7.0, 0.6.1, 0.6.0, 0.5.0," : "0.6.1. Below it are 0.6.0, 0.5.0,"} 0.4.0, 0.3.0 and the 0.2.0 features: proof of who approved an action and which model the agent says took it, a viewer anyone can read, and wrappers for the frameworks you already use.</p>
+${AGREEMENTS_NEWS}${RECOVERY_NEWS}${ANALYTICS_NEWS}${API_KEYS_NEWS}${AGENTS_NEWS}${ASK_FIRST ? NEWS_0711 + NEWS_0710 + NEWS_079 + NEWS_078 : ""}${ASK_NEWS}${SITE.v070 ? `<h2>${ASK_FIRST ? "Previous release" : "Latest"}: 0.7.6 (26 December 2026)</h2>
 <p>0.7.6 changes no wire format. It adds:</p>
 <ul>
 <li><b>Set up your own agent with one command.</b> Run <code>npx -y @vernotprotocol/mcp@latest setup --add</code> in your agent's project, or ask your coding agent to. It shows a link and a code. You approve in the browser, run it again, and it adds VERNOT to the project. TypeScript and Python.</li>
