@@ -71,6 +71,7 @@ ${lines(
     `Speed: signing and verifying run locally, in a few milliseconds. ${OPTIMIZED_LINE} ${U}/high-volume.md`,
     `License: spec, SDKs, test kit and open gateway are Apache 2.0, with a royalty free patent pledge. Verifying is always free.${SITE.repo ? ` Source: ${SITE.repo}` : ""}`,
     `Spec: version 0.1, also an individual IETF Internet-Draft (${SITE.ietf}). It is not an IETF standard or RFC. The SDK is at ${SITE.sdkPublished}${SITE.v020 ? `: ${U}/whats-new.md` : "."}`,
+    RELEASE_ASK.length && `New in 0.7.11: \`vernot stamp --agent <name>\` signs as an agent you set up on this computer${AGREEMENTS ? "; VERNOT Agreements in the Activepieces piece, and a witness in Python (`vernot.agreement_witness`)" : ""}.`,
     RELEASE_ASK.length && `New in 0.7.10: receipts that wait survive a restart (TypeScript \`fileStampStore\`, Python \`JsonFileStampStore\`), \`onConnection\` / \`on_connection\` say when the connection drops and comes back, and an outage costs one timeout instead of one for each receipt.`,
     RELEASE_ASK.length && `New in 0.7.9: stamp a file from a chat ("stamp this file", \`@vernotprotocol/mcp\`; the file is never uploaded), Live or Test when you connect, faster signing, and \`create-vernot-app --offline\` that sends nothing: ${U}/whats-new.md`,
     RELEASE_ASK.length && `New in 0.7.8: signed trails for Codex, GitHub Copilot CLI, OpenCode and OpenClaw (\`vernot hooks install codex\`, Python): ${U}/coding-agent-trails.md`,
@@ -116,7 +117,7 @@ ${lines(
     `Keys: confirm them from a trusted registry, a pinned key or the owner domain file, never from the message. ${U}/keys.md`,
     `Delegation is spec 12.8, revoking a grant 12.8.1, use limits 12.8.2, approvals 12.10, signed acceptance 12.12.`,
     `Signed webhooks: ML-DSA-44 in the Standard Webhooks headers, no shared secret. ${U}/signed-webhooks.md`,
-    `Conformance suite for any language: \`node conformance/run.mjs -- <your adapter>\`. ${U}/test-vectors.md`)}
+    `Conformance suite for any language: \`${SITE.conformanceCli ? "npx @vernotprotocol/conformance test <program or URL>" : "node conformance/run.mjs -- <your adapter>"}\`. ${U}/test-vectors.md`)}
 
 ## Main pages
 ${main.map(p => `- ${link(p)}: ${p.description}`).join("\n")}

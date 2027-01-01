@@ -10,6 +10,8 @@ import { compositeSign, compositeVerify } from "./composite";
 import { SIG_LEVELS, isHigherSig } from "./mlDsaLevels";
 import { signWith } from "./kms/mlDsaSigner";
 import { jcs } from "./jcs";
+import { isIJsonValue, parseIJson } from "./ijson";
+import { isTimestamp } from "./signable";
 import { b64url, fromB64url } from "./mcpEnvelope";
 import { bytesToHex } from "./codebook";
 import { keyTrustedAt, resolveKey, type KeyRecord, type KeyResolver } from "./verifier";
@@ -122,10 +124,10 @@ export type DelegationReason =
   | "delegation_expired" | "delegation_scope" | "delegation_caveat" | "delegation_caveat_unknown"
   | "delegation_revoked" | "delegation_exhausted" | "unavailable";
 
-const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HEX64 = /^[0-9a-f]{64}$/;
-const ACTION_RE = /^[a-z0-9_-]+(:[^\s:*]+)*$/;
-const SCOPE_RE = /^(\*|[a-z0-9_-]+(:[^\s:*]+)*(:\*)?)$/;
+// No white space: what JavaScript calls white space, and the five characters only Python does.
+export const ACTION_RE = /^[a-z0-9_-]+(:[^\s\x1c-\x1f\x85:*]+)*$/;
+const SCOPE_RE = /^(\*|[a-z0-9_-]+(:[^\s\x1c-\x1f\x85:*]+)*(:\*)?)$/;
 
 const te = new TextEncoder();
 
@@ -209,12 +211,14 @@ function shapeProblem(g: unknown): string | null {
   for (const s of o.scope) if (typeof s !== "string" || s.length > 256 || !SCOPE_RE.test(s)) return `bad scope entry ${String(s)}`;
   if (!Array.isArray(o.caveats) || o.caveats.length > MAX_CAVEATS) return "bad caveats";
   for (const c of o.caveats) if (!c || typeof c !== "object" || Array.isArray(c) || typeof (c as { type?: unknown }).type !== "string") return "bad caveat";
-  if (typeof o.not_before !== "string" || !TS_RE.test(o.not_before) || !Number.isFinite(Date.parse(o.not_before))) return "bad not_before";
-  if (typeof o.expires_at !== "string" || !TS_RE.test(o.expires_at) || !Number.isFinite(Date.parse(o.expires_at))) return "bad expires_at";
+  if (!isTimestamp(o.not_before)) return "bad not_before";
+  if (!isTimestamp(o.expires_at)) return "bad expires_at";
   const life = Date.parse(o.expires_at) - Date.parse(o.not_before);
   if (!(life > 0) || life > MAX_GRANT_LIFETIME_MS) return "lifetime must be above 0 and at most 7 days";
   if (o.parent !== undefined && (typeof o.parent !== "string" || !HEX64.test(o.parent))) return "bad parent";
   if (typeof o.sig !== "string") return "bad sig";
+  // jcs() throws on these, and the hash and the signature check both call it.
+  if (!isIJsonValue(o)) return "not I-JSON";
   return null;
 }
 
@@ -222,7 +226,7 @@ function shapeProblem(g: unknown): string | null {
 export function parseChain(v: unknown): DelegationGrant[] | null {
   if (typeof v !== "string") return null;
   let arr: unknown;
-  try { arr = JSON.parse(v); } catch { return null; }
+  try { arr = parseIJson(v); } catch { return null; }
   if (!Array.isArray(arr) || arr.length < 1 || arr.length > MAX_CHAIN) return null;
   for (const g of arr) if (shapeProblem(g)) return null;
   return arr as DelegationGrant[];

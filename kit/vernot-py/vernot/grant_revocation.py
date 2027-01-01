@@ -21,7 +21,7 @@ from typing import Any, Callable, Optional, Union
 from . import mldsa44
 from ._http import with_user_agent
 from .delegation import GrantStatusCheck, sign_with_context, verify_with_context
-from .jcs import jcs
+from .jcs import is_ijson_value, jcs, utf16_len
 from .message import iso_ms, parse_ts
 from .verify import UNAVAILABLE, KeyResolver, b64url, from_b64url, resolve_key
 
@@ -85,7 +85,7 @@ def revocation_shape_problem(v: Any) -> Optional[str]:
         return "vernot_grant_revocation must be 1"
     if not isinstance(v.get("issuer"), str) or not _HEX64.match(v["issuer"]):
         return "bad issuer"
-    if not isinstance(v.get("grant_id"), str) or not 1 <= len(v["grant_id"]) <= 128:
+    if not isinstance(v.get("grant_id"), str) or not 1 <= utf16_len(v["grant_id"]) <= 128:
         return "bad grant_id"
     if "revoked_by" in v and (not isinstance(v["revoked_by"], str) or not _HEX64.match(v["revoked_by"])
                               or v["revoked_by"] == v["issuer"]):
@@ -96,6 +96,8 @@ def revocation_shape_problem(v: Any) -> Optional[str]:
         return "bad reason_sha256"
     if not isinstance(v.get("sig"), str) or len(v["sig"]) > 8192:
         return "bad sig"
+    if not is_ijson_value(v):
+        return "not I-JSON"
     return None
 
 
@@ -143,7 +145,7 @@ def read_grant_status(a: Any, registry_pk: bytes, issuer: str, grant_id: str, no
     if "revoked_at" in s and not _ok_ts(s["revoked_at"]):
         return "unavailable"
     try:
-        ok = mldsa44.verify(from_b64url(a["signature"]), jcs({"status": s, "issued_at": issued}).encode("utf-8"),
+        ok = is_ijson_value(s) and mldsa44.verify(from_b64url(a["signature"]), jcs({"status": s, "issued_at": issued}).encode("utf-8"),
                             registry_pk, GRANT_STATUS_CONTEXT)
     except Exception:
         ok = False

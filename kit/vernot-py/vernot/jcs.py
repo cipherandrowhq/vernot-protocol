@@ -158,20 +158,37 @@ def _reject_const(c: str) -> Any:
     raise IJsonError(f"{c} is not JSON")
 
 
-def _check_strings(v: Any) -> None:
+def utf16_len(s: str) -> int:
+    """Length in UTF-16 code units, which is how JavaScript counts: the limits of the spec are in these."""
+    return len(s) + sum(c > "\uffff" for c in s)
+
+
+def finite(v) -> bool:
+    """A finite number as a double holds it: an int too large for one is Infinity in JavaScript, not an error."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    try:
+        return math.isfinite(v)
+    except OverflowError:
+        return False
+
+
+def _check_value(v: Any, depth: int = 0) -> None:
+    if depth > 256:
+        raise IJsonError("too deep")
     if isinstance(v, str):
         if not _well_formed(v):
             raise IJsonError("unpaired surrogate")
     elif isinstance(v, list):
         for x in v:
-            _check_strings(x)
+            _check_value(x, depth + 1)
     elif isinstance(v, dict):
         for x in v.values():
-            _check_strings(x)
+            _check_value(x, depth + 1)
 
 
 def parse_ijson(text: str | bytes) -> Any:
-    """Strict parse: refuses duplicate names, unpaired surrogates, big integers and inexact numbers."""
+    """Strict parse: refuses duplicate names, unpaired surrogates, big integers, inexact numbers and nesting past 256."""
     if isinstance(text, bytes):
         try:
             text = text.decode("utf-8")
@@ -183,5 +200,5 @@ def parse_ijson(text: str | bytes) -> Any:
         raise
     except (ValueError, RecursionError) as e:
         raise IJsonError(str(e)) from e
-    _check_strings(v)
+    _check_value(v)
     return v

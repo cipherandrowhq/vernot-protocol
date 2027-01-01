@@ -279,7 +279,7 @@ ${pre(RECORD_TS)}
 
 <h2>What we found in real sessions</h2>
 ${TESTED}
-<p>Reading Anthropic's docs next to our code also turned up two faults in our own package. In an app with its own event loop, our helper could run a call that Anthropic's permission policy had denied or was still asking about. And a call cancelled while it was being signed could still run its tool. Both are fixed in version 0.7.9, in TypeScript and Python. If you use <code>runClaudeToolUse</code> or <code>run_claude_tool_use</code> with Managed Agents, please update.</p>
+<p><strong>Use version 0.7.9 or later.</strong> In older versions, <code>runClaudeToolUse</code> and <code>run_claude_tool_use</code> could run a call that Anthropic's permission policy had denied or was still asking about, or one cancelled while it was being signed.</p>
 
 <h2>Not tested live yet</h2>
 ${NOT_TESTED}

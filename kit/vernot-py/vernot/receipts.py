@@ -25,7 +25,7 @@ from typing import Any, Optional, Union
 
 from . import bqe, mldsa44
 from .blind import BLIND_REQUEST, BLIND_REQUEST_SIZE, BLIND_RULE_SET, KEY_ID_SIZE, MU_SIZE, blind_request_of
-from .jcs import jcs
+from .jcs import finite, jcs
 from .message import VernotError, assert_signable, parse_ts
 from .n import decode_body
 from .verify import (
@@ -171,7 +171,7 @@ def _parse_body(body: str) -> Optional[Checkpoint]:
     if len(lines) != 5 or lines[4] != "":
         return None
     origin, size_s, root_s, time_line = lines[:4]
-    if not origin or re.search(r"\s", origin) or not _DIGITS.match(size_s):
+    if not origin or re.search(r"\s", origin) or not _DIGITS.match(size_s) or len(size_s) > 16:  # int() raises on thousands of digits
         return None
     size = int(size_s)
     if size > MAX_SAFE_INT:
@@ -234,7 +234,7 @@ _KEYS = ["v", "attester_key_id", "message_sha256", "message_format", "signer_key
 def _check_ext(ext: Any) -> bool:
     if not isinstance(ext, dict) or not 0 < len(ext) <= 32 or not all(isinstance(k, str) and _EXT_KEY.match(k) for k in ext):
         return False
-    flat = lambda v: v is None or isinstance(v, (str, bool)) or (isinstance(v, (int, float)) and math.isfinite(v))  # noqa: E731
+    flat = lambda v: v is None or isinstance(v, (str, bool)) or finite(v)  # noqa: E731
     if not all(flat(v) for v in ext.values()):
         return False
     try:

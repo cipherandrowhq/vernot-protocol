@@ -325,7 +325,8 @@ export async function verifyVernot(wire: Uint8Array, opts: VerifyOptions): Promi
   let carriedPk: Uint8Array | null = null;
   if (format !== "BQE") {
     const start = wire.length - nqSigSize(wire[0]) - KEY_ID_SIZE;
-    if (start < 4) return fail("truncated");
+    // The header, and the `to` field every version but the first has (spec 8.1).
+    if (start < 4 + (format === "NQ" ? 0 : KEY_ID_SIZE)) return fail("truncated");
     keyId = bytesToHex(wire.slice(start, start + KEY_ID_SIZE));
   } else {
     // Spec 13 step 4.1: the whole BQE framing comes before any key lookup.

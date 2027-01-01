@@ -1,18 +1,30 @@
 // Load benchmarks page. Every number comes from docs/vernot/BENCHMARKS.md
 // (internal: neither that file, its raw results nor harness/stress is in the open repository, so never link to them here).
-// Preview numbers lead. The local-machine numbers are a correctness test and must stay labelled as not Cloud speed.
+// Production numbers lead, then the test servers. The local-machine numbers are a correctness test and must stay labelled as not Cloud speed.
 export const benchmarks = {
   path: "benchmarks.html", side: true,
-  title: "VERNOT Cloud benchmarks: 3.2 million stamps in six hours, none lost",
-  description: "On VERNOT Cloud test servers one receipt log signing through AWS took 150 stamps a second for six hours: 3,240,001 stamps, none lost, none logged twice. 32 logs took 1,923 a second for two minutes. Not a production service level.",
+  title: "VERNOT Cloud benchmarks: 900 stamps a second in production, none lost",
+  description: "In production, nine VERNOT Cloud receipt logs took 900 stamps a second for 30 minutes: none lost, none logged twice, 99 percent answered within 0.88 seconds. On test servers one log held 150 a second for six hours. Not a service level.",
   schema: ["org", "techarticle"], crumbs: [["Benchmarks"]],
   body: `
-<p class="eyebrow">Measured 22 to 31 Dec 2026 on test servers, not a service level</p>
+<p class="eyebrow">Measured 22 Dec 2026 to 1 Jan 2027, in production and on test servers, not a service level</p>
 <h1>Can VERNOT Cloud carry a large company's volume?</h1>
-<p class="lede">On our test servers, one receipt log took <strong>150 stamps a second for six hours</strong>, and we have now run that test four times. In the latest, on 31 December and in two parts, all 3,240,135 were logged once and none were lost. One was refused at first and accepted on a retry. Half were answered in about 0.54 seconds and 99 percent in about 0.85. When one log is not enough, capacity grows by adding logs: 32 logs took 1,923 a second for two minutes.</p>
-<p class="small">These runs came from one laptop and used test servers on Cloudflare, not production. Production runs one log today and its speed has not been measured.</p>
+<p class="lede">In production, nine receipt logs together took <strong>900 stamps a second for 30 minutes</strong>. None were lost and none were logged twice. Half were answered within 0.52 seconds and 99 percent within 0.88. On our test servers, one log held 150 a second for six hours, and 32 logs took 1,923 a second for two minutes.</p>
+<p class="small">The load came from one laptop over the public internet. Some stamps had to be sent again before they were accepted, because a connection dropped or the service refused them once. “Lost” counts them after that.</p>
 
-<h2>Long runs</h2>
+<h2 id="production">In production, 1 January 2027</h2>
+<div class="scroll"><table>
+<thead><tr><th>Run</th><th>Stamps a second</th><th>Length</th><th>Stamps accepted</th><th>Answer time p50 / p95 / p99</th><th>Lost</th></tr></thead>
+<tbody>
+<tr><th scope="row">Nine logs together</th><td><strong>900</strong></td><td>30 minutes</td><td>1,620,000</td><td>0.52 / 0.74 / 0.88 s</td><td><strong>0</strong></td></tr>
+<tr><th scope="row">One log</th><td><strong>400</strong></td><td>2 minutes</td><td>48,000</td><td>1.07 / 1.55 / 1.78 s</td><td><strong>0</strong></td></tr>
+<tr><th scope="row">One log</th><td><strong>300</strong></td><td>2 minutes</td><td>36,000</td><td>0.84 / 1.20 / 1.39 s</td><td><strong>0</strong></td></tr>
+<tr><th scope="row">One log</th><td><strong>200</strong></td><td>2 minutes</td><td>24,000</td><td>0.61 / 0.89 / 1.12 s</td><td><strong>0</strong></td></tr>
+</tbody></table></div>
+<p>This ran on the live service, with our own test accounts on nine new logs, and every receipt is permanent. With our checks before and during the test, 1,732,581 stamps were accepted, <strong>none were lost and none were logged twice</strong>. We verified 2,700 receipts offline, 300 from each log, and every one held.</p>
+<p>Customer accounts use a separate log, which got no test stamps. We read it every five seconds: a typical read took 0.46 seconds during the test and 0.49 before it. Nine logs needed only about 169 AWS signatures a second, because one signature covers a batch of stamps. The default AWS allowance is 1,000 a second.</p>
+
+<h2>Long runs on test servers</h2>
 <div class="scroll"><table>
 <thead><tr><th>Run</th><th>Stamps a second</th><th>Length</th><th>Stamps accepted</th><th>Answer time p50 / p99</th><th>Lost</th></tr></thead>
 <tbody>
@@ -24,15 +36,8 @@ export const benchmarks = {
 <tr><th scope="row">Three logs, signed through AWS</th><td><strong>300</strong></td><td>60 minutes</td><td>1,080,001</td><td>0.81 / 2.2 s</td><td><strong>0</strong></td></tr>
 </tbody></table></div>
 <p>We set these rates ourselves, so they are what the logs held and not the most they can do. The AWS runs sign attestations and checkpoints with keys held in AWS KMS, the way production does, on separate test servers with test keys. In the 23 December run, answers did not get slower as the log grew from 662,000 to 3.9 million entries.</p>
+<p id="logged-twice">An early run on 23 December logged 10 of 3.2 million stamps twice. We fixed it the same day, and the three six hour runs since had none.</p>
 <p>Signing through AWS was not the limit at these rates. The three log run averaged 35 AWS signatures a second in its busiest minute, because one signature covers a batch of stamps. The default AWS allowance is 1,000 a second.</p>
-
-<h2 id="logged-twice">What went wrong, and the runs after it</h2>
-<p>In the first six hour run, on 23 December, <strong>10 of 3,240,001 stamps were written to the log twice</strong>. One checkpoint signature did not complete, and the log stopped answering for about 11 seconds. It had already saved a batch of ten stamps but told the sender to try again, and it did not recognize the retries. Each of the ten was billed once, and the log's signed history still verified. We fixed it on 23 December: a stamp is now recorded in the same write as its log entry, so a retry returns the same entry. We found no sign of the problem in production.</p>
-<p>On 28 December we repeated the six hours with the fix in. <strong>No stamp was lost, refused or logged twice.</strong> None of its 307,758 AWS signatures failed, so that run did not put the fix to the test. Our tests with a failing signer do.</p>
-<p>The second run was not perfect. Twice a connection from our laptop went silent, and 134 stamps waited 15 to 93 seconds until they were sent again. We cannot say whether our router, the internet provider or Cloudflare dropped it. Our load tool made it worse by not noticing the silence, and we have fixed that. Two short stalls also held up 356 stamps for a few seconds: in one a signing step took 3.4 seconds, and in the other the log paused for about 2 seconds and we do not know why. In all, 669 of the 3,240,001 stamps took 3 seconds or more.</p>
-<p>On the morning of 31 December we ran the same six hours again, on newer code with a faster signing library. All 3,240,001 stamps were logged once, and none were lost. Half were answered in about 0.47 seconds and 99 percent in about 0.73. But steps inside our service sometimes gave no answer for a few seconds, and <strong>29 stamps were refused once</strong> and accepted when sent again. The slowest took 6.7 seconds.</p>
-<p>So we gave those steps more time and another try, and ran it again that evening. <strong>This last run has a break in it.</strong> Our laptop was unplugged after 2 hours 33 minutes and the test stopped itself. We ran the missing 3 hours 27 minutes later the same night, on the same servers, code and log. Together the two parts took 3,240,135 stamps, with <strong>none lost, none logged twice and one refused once</strong>, then accepted. Half were answered in about 0.54 seconds and 99 percent in about 0.85. The slowest took 8.9 seconds, and 39 took 3 seconds or more. In the 5 minute check before it, at 330 a second over three logs, 1 of 99,001 stamps was also refused once and then accepted.</p>
-<p>After both runs on 31 December we picked receipts at random and checked them offline: 1,000 from the morning run and 2,000 from the evening run, and every one verified. Every snapshot of the log we took during the runs fits its final state, so nothing was rewritten or removed.</p>
 
 <h2>Adding logs</h2>
 <div class="scroll"><table>
@@ -44,11 +49,11 @@ export const benchmarks = {
 <tr><th scope="row">32, short burst</th><td><strong>3,997</strong></td><td>0.98 / 3.7 s</td><td>150 in flight per log, 30 seconds</td></tr>
 <tr><th scope="row">10, short burst</th><td><strong>1,463</strong></td><td>0.89 / 2.4 s</td><td>150 in flight per log, 20 seconds</td></tr>
 </tbody></table></div>
-<p>Preview server, local test keys, nothing lost. With the same light load on each log, 32 logs kept 93 percent of the speed per log that ten had. In the 32 log burst 1,041 connections were reset and every stamp got through on a retry. We have not tested ten or more logs with AWS signing.</p>
+<p>Preview server, local test keys, nothing lost. With the same light load on each log, 32 logs kept 93 percent of the speed per log that ten had. With AWS signing, the most we have run together is nine logs, in production.</p>
 
 <h2>One log at its limit</h2>
-<p>With local test keys one log topped out at about <strong>315 stamps a second</strong>. Up to about 200 a second a typical stamp took about a second; at the limit it took four. With AWS signing, a log on our test servers reached its limit at about 200 a second, with a typical wait of 2.9 seconds. So we plan on about 150 a second for each log.</p>
-<p>Past the limit a log answers <code>503 busy</code> with <code>Retry-After</code>, and refused stamps are not billed. We offered one log about twice what it can take. It accepted 20,373 stamps in 76 seconds and refused 28,869 tries, and the stamps it accepted waited 6 seconds, up to 20 for the slowest one percent. Our client gave up on 8 stamps after 40 refusals each.</p>
+<p>With local test keys one log topped out at about <strong>315 stamps a second</strong>. Up to about 200 a second a typical stamp took about a second; at the limit it took four. With AWS signing, a log on our test servers reached its limit at about 200 a second in December, with a typical wait of 2.9 seconds. On newer code, a production log took 400 a second for two minutes with a typical wait of 1.1 seconds. That was a short run, so we still plan on about 150 a second for each log.</p>
+<p>Past the limit a log answers <code>503 busy</code> with <code>Retry-After</code>, and refused stamps are not billed. With about twice its limit offered, one log refused the extra tries, and the stamps it accepted typically waited 6 seconds, up to 20 for the slowest one percent.</p>
 <p><strong>Bulk stamping:</strong> one request with 100 messages took a median of 1.9 seconds on the preview on 21 Dec, and one with ten messages 0.7 seconds. Five requests of each size.</p>
 
 <h2>Why most signing never reaches the Cloud</h2>
@@ -57,7 +62,7 @@ export const benchmarks = {
 
 <h2>How logs work</h2>
 <p>Each receipt log has its own signing key and its own public checkpoint, and a receipt from any of them verifies offline with the same code. A fleet is pinned to a log, so a customer with several fleets can spread across several logs.</p>
-<p>The <a href="/blog/how-fast-is-vernot-cloud-stamping-and-how-it-scales.html">full write-up</a> has the steps in between and the earlier runs.</p>
+<p>The <a href="/blog/how-fast-is-vernot-cloud-stamping-and-how-it-scales.html">full write-up</a> has the same runs in more detail.</p>
 
 <h2>If you need more than this</h2>
 <p>Tell us your peak stamps a second, how many agents or vehicles you run, and how long a stamp may take. We will tell you what we have measured, what we have not, and what a test on your own traffic shape would look like. <a href="mailto:sales@cipherandrow.com">Talk to us</a>.</p>
@@ -87,17 +92,13 @@ export const benchmarks = {
 <p class="small">The receiving gateway, not VERNOT Cloud, keeps the counts for <code>once</code> and <code>budget</code> limits (spec 12.8.2), so that test runs the gateway's ledger in its own processes.</p>
 
 <h2>How the log was checked</h2>
-<p>After each local run, a script rebuilt trust from <code>GET /api/vernot/trust-keys</code> and used only the code <code>vernot verify</code> runs. Every accepted stamp had its own log index and the indices filled the range with no gap and no duplicate. Each drone's stamps were in order. 300 random receipts per run were read back and verified offline (signature, attestation, inclusion proof, signed checkpoint), and checkpoints seen during the run were checked against each other with RFC 9162 consistency proofs. That is a sample, not every receipt. On the 22 and 23 December runs we checked every log for missing or repeated positions, compared the usage count with the accepted stamps, and verified a new receipt from each log offline. In all four six hour runs every consistency proof we asked for, about every 15 minutes, verified. On 28 December no log position was missing or repeated, and 1,000 of 1,000 sampled receipts verified offline. We found the ten repeated messages by comparing message hashes around the stall. We have not compared every hash across all runs.</p>
+<p>After each local run, a script rebuilt trust from <code>GET /api/vernot/trust-keys</code> and used only the code <code>vernot verify</code> runs. Every accepted stamp had its own log index and the indices filled the range with no gap and no duplicate. Each drone's stamps were in order. 300 random receipts per run were read back and verified offline (signature, attestation, inclusion proof, signed checkpoint), and checkpoints seen during the run were checked against each other with RFC 9162 consistency proofs. That is a sample, not every receipt. On the 22 and 23 December runs we checked every log for missing or repeated positions, compared the usage count with the accepted stamps, and verified a new receipt from each log offline. In all four six hour runs every consistency proof we asked for, about every 15 minutes, verified. In the runs on 28 and 31 December no log position was missing or repeated, and all 4,000 receipts we picked at random verified offline.</p>
 
 <h2>What this does not show</h2>
 <ul>
-<li>Production. It runs one log today and was not tested. More logs were turned on only on test servers.</li>
-<li>The most ten or more logs can sustain. We chose the 30 minute rate to stay inside a test budget, and the higher rates lasted from 20 seconds to 2 minutes.</li>
-<li>Where Cloudflare places a log. We did not control it, and in the AWS runs the three logs had typical waits of 0.6, 0.8 and 1.3 seconds under the same load. The 23 December six hour run used the middle one.</li>
-<li>More than one place to send from. Everything came from one laptop. A few of its connections dropped during the long runs, and those stamps were sent again and accepted. The longest waits were 136 seconds on 23 December and 93 on 28 December.</li>
-<li>Production under load. The change we tested on the evening of 31 December went live there the same evening, but we have not load tested production.</li>
-<li>The hourly outside anchors, which were off on the AWS test servers.</li>
-<li>The local tables (500 drones, races) ran on one machine with the load generator on the same 4 cores, so they show how one log behaves and not Cloud capacity.</li>
+<li>Production for longer than 30 minutes, or faster than 900 a second. The six hour runs and the 32 log runs were on test servers.</li>
+<li>Outside witnesses on the nine new logs. They co-sign the log that customer accounts use, and not yet the new ones.</li>
+<li>More than one place to send from. Everything came from one laptop.</li>
 <li>VERNOT is not yet at 1.0 and has had internal review only, no outside audit yet.</li>
 </ul>
 

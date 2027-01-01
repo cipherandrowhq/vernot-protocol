@@ -5,8 +5,9 @@ calls a paid service or the live gateway.
 
 | Command | What it runs | Result (3 Dec 2026) |
 | --- | --- | --- |
-| `npm run harness` | Everything below except Tamarin and bench | 2,129 pass |
+| `npm run harness` | Everything below except Tamarin, bench and the comparison with Python | 2,129 pass |
 | `npm run harness:fuzz` | Property fuzzing (set `FUZZ_RUNS`, `FUZZ_SEED`) | pass, 100,000 runs |
+| `npm run harness:fuzz:python` | The same random and broken input to the Node and Python code (needs `pip install -e kit/vernot-py`) | see `fuzz/node-python/README.md` |
 | `npm run proofs:tamarin` | Tamarin proofs plus mutant checks | 9 of 9 lemmas |
 | `docs/spec/proofs/tamarin/run-expiry.sh` | Tamarin model with seen-set expiry | see `results-expiry.md` |
 | `npm run harness:bench` | Performance suite (`-- --compare <json>`) | `bench/results/` |
@@ -37,6 +38,9 @@ calls a paid service or the live gateway.
   version-prefixed bytes; the conforming verifier on mutated NQ v2 and BQE 0x03
   wires (no mutation may verify); N round trip; replay once; ReplayGuard
   against a spec 11.2 reference model.
+- **Node against Python** (`fuzz/node-python.fuzz.ts`): about 17,600 random and broken inputs per run go to both
+  implementations, which must accept or refuse alike, with the same error code. Covered, and not:
+  `fuzz/node-python/README.md`.
 - **Bench** (`bench/bench.ts`): primitives, full seal/verify paths, sizes.
 
 Vectors are trimmed to ML-DSA-44 and ML-KEM-768 and committed under

@@ -3,6 +3,33 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## 0.7.12
+
+### Security
+
+- **Update if you run the gateway, or read signed JSON or agent cards from others, with the Node package.** One very long
+  number in a JSON message could keep the process busy for seconds or minutes, and it was read before the signature was
+  checked. Reading it now takes linear time. It was in `createGateway`, `parseSignedJ`, `parseJ`, `isCanonicalJ` and the
+  agent card check, and in `@vernotprotocol/mcp` where it wraps another server. The n8n, Flowise and Activepieces packages
+  were not affected.
+- Broken input that raised an exception in Node or Python is now refused like any other bad message. No forged or changed
+  signature was accepted in any version we tested.
+
+### Added
+
+- The file that `npx @vernotprotocol/mcp setup` writes for an agent saves a readable record of each run in `trails/`, with
+  what the agent sent and got back. It stays on your computer and git leaves the folder out.
+- On a new computer that file takes the `VERNOT_KEY` line from the dashboard (Agents, New key), for its own agent only, in
+  place of stopping. A project that has the file already gets both changes when you add setup's code again.
+
+### Changed
+
+- Node refuses an encrypted message whose metadata holds an integer beyond 2^53 - 1, when it seals one and when it opens
+  one, also one sealed by an older version. The spec says so and Python already did. Send such a number as a string.
+- Where the Node and Python packages gave different answers, both now follow the spec, and the stricter answer where the
+  spec was silent: impossible dates, white space in scope and action names, lengths with characters above U+FFFF, and JSON
+  that is not I-JSON in grants, approvals, revocations, acceptances, key records and encrypted messages.
+
 ## Conformance suite 0.1.0
 
 - **The conformance suite in one command**: `npx @vernotprotocol/conformance test <program or URL>` tests an

@@ -5,11 +5,13 @@
  * so it cannot be moved to another call. It holds hashes only: no arguments, no note text.
  */
 import { jcs } from "./jcs";
+import { isIJsonValue } from "./ijson";
+import { isTimestamp } from "./signable";
 import { b64url } from "./mcpEnvelope";
 import { bytesToHex } from "./codebook";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { keyTrustedAt, resolveKey, type KeyRecord, type KeyResolver } from "./verifier";
-import { parseChain, signWithContext, verifyDelegation, verifyWithContext, type DelegationGrant } from "./delegation";
+import { ACTION_RE, parseChain, signWithContext, verifyDelegation, verifyWithContext, type DelegationGrant } from "./delegation";
 import type { VernotIdentity } from "./sdk";
 
 export const APPROVAL_CONTEXT = new TextEncoder().encode("vernot-approval-v1");
@@ -70,9 +72,7 @@ export interface ApprovalCheckOptions {
   expect?: { agent?: string; action?: string; target?: string; decision?: ApprovalDecision; trail?: string };
 }
 
-const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HEX64 = /^[0-9a-f]{64}$/;
-const ACTION_RE = /^[a-z0-9_-]+(:[^\s:*]+)*$/;
 const FIELDS = new Set(["vernot_approval", "id", "approver", "principal", "decision", "action", "agent", "target", "trail", "reason_sha256", "method", "signed_at", "expires_at", "chain", "sig"]);
 const te = new TextEncoder();
 const hex = (b: Uint8Array) => bytesToHex(sha256(b));
@@ -105,12 +105,13 @@ function shapeProblem(a: unknown): string | null {
   if (o.trail !== undefined && (typeof o.trail !== "string" || o.trail.length < 1 || o.trail.length > 128)) return "bad trail";
   if (o.reason_sha256 !== undefined && (typeof o.reason_sha256 !== "string" || !HEX64.test(o.reason_sha256))) return "bad reason_sha256";
   if (o.method !== undefined && (typeof o.method !== "string" || !/^[a-z0-9_-]{1,64}$/.test(o.method))) return "bad method";
-  if (typeof o.signed_at !== "string" || !TS_RE.test(o.signed_at) || !Number.isFinite(Date.parse(o.signed_at))) return "bad signed_at";
+  if (!isTimestamp(o.signed_at)) return "bad signed_at";
   if (o.expires_at !== undefined) {
-    if (typeof o.expires_at !== "string" || !TS_RE.test(o.expires_at) || !Number.isFinite(Date.parse(o.expires_at))) return "bad expires_at";
+    if (!isTimestamp(o.expires_at)) return "bad expires_at";
     const life = Date.parse(o.expires_at) - Date.parse(o.signed_at);
     if (!(life > 0) || life > MAX_APPROVAL_LIFETIME_MS) return "lifetime must be above 0 and at most 7 days";
   }
+  if (!isIJsonValue(o)) return "not I-JSON";
   if (o.chain !== undefined && (!Array.isArray(o.chain) || parseChain(jcs(o.chain)) === null)) return "bad chain";
   if (typeof o.sig !== "string") return "bad sig";
   return null;

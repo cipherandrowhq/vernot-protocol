@@ -658,7 +658,7 @@ const SUITE_URL = ["../../../conformance/suite.json", "../../conformance/suite.j
 const SUITE = JSON.parse(readFileSync(SUITE_URL, "utf8"));
 const VREPO = SITE.repo || "https://github.com/cipherandrowhq/vernot-protocol";
 const vfile = (f) => `<a href="${VREPO}/blob/main/test-vectors/${f}"><code>${f}</code></a>`;
-const AREA_NAMES = { verify: "Verify", "merkle.inclusion": "Merkle inclusion", "merkle.consistency": "Merkle consistency", "checkpoint.verify": "Signed checkpoints", "receipt_header.parse": "Receipt header", "trail.verify": "Agent trails", "delegation.verify": "Delegation grants", "acceptance.check": "Signed acceptance" };
+const AREA_NAMES = { verify: "Verify", "merkle.inclusion": "Merkle inclusion", "merkle.consistency": "Merkle consistency", "checkpoint.verify": "Signed checkpoints", "receipt_header.parse": "Receipt header", "trail.verify": "Agent trails", "delegation.verify": "Delegation grants", "acceptance.check": "Signed acceptance", "approval_quorum.check": "Several approvers" };
 const AREA_WHAT = {
   verify: "NQ v2, SJ1 and BQE suite 0x03 in live mode: replay, key status, recipient, freshness, tampering, framing",
   "merkle.inclusion": "RFC 9162 inclusion proofs, with wrong roots and short proofs",
@@ -668,6 +668,7 @@ const AREA_WHAT = {
   "trail.verify": "Signed, hash chained trails: dropped, swapped, edited and cut records",
   "delegation.verify": "Grants with limits: over the maximum, wrong audience, expired, edited, revoked, used once, over budget",
   "acceptance.check": "Signed accept or reject of an exact message: another message, wrong signer, wrong decision",
+  "approval_quorum.check": "Enough different people approved one action: one person's two keys, a denial, an expired or edited approval",
 };
 const SUITE_CASES = SUITE.files.reduce((n, f) => n + f.cases, 0);
 
@@ -682,17 +683,33 @@ export const vectors = {
 <p class="lede">Fixed inputs with known right answers. Pass them and your code signs, checks and refuses VERNOT messages the same way every other implementation does.</p>
 <p>Everything here is open source in <a href="${VREPO}">cipherandrowhq/vernot-protocol</a> (Apache 2.0). Conformance is self declared and free: there is no fee and no certification mark.</p>
 <h2 id="run">Run the conformance suite</h2>
-<p>One case format, one runner, any language. The suite checks behaviour: given these bytes and these settings, what a verifier decides. Your adapter reads one JSON request per line and answers one per line.</p>
-<pre><code>git clone ${VREPO}
+<p>One case format, one runner, any language. The suite checks behaviour: given these bytes and these settings, what a verifier decides. ${SITE.conformanceCli ? "Wrap your code in a small adapter: a program that reads one JSON request per line and answers one per line, or a URL that answers each request as a POST." : "Your adapter reads one JSON request per line and answers one per line."}</p>
+${SITE.conformanceCli ? `<pre><code>npx @vernotprotocol/conformance test ./my-adapter
+npx @vernotprotocol/conformance test python3 adapter.py
+npx @vernotprotocol/conformance test http://localhost:8080/</code></pre>
+<p>It needs Node 20 or newer, and there is nothing to clone. The exit code is 0 when it passes, so it works as a CI step.</p>
+<div class="scroll"><table>
+<thead><tr><th>To</th><th>Add or run</th></tr></thead>
+<tbody>
+<tr><td>Save the result</td><td><code>test --json report.json ./my-adapter</code></td></tr>
+<tr><td>Run one area while you build</td><td><code>test --only merkle.inclusion ./my-adapter</code></td></tr>
+<tr><td>Sign in to a URL</td><td><code>test --header "Authorization: Bearer ..." https://...</code></td></tr>
+<tr><td>See one case and its right answer</td><td><code>show verify/nq2-valid</code></td></tr>
+<tr><td>List every case</td><td><code>list</code></td></tr>
+</tbody></table></div>
+<p class="small">A starter adapter you can copy, and what each area sends: <a href="${VREPO}/blob/main/conformance/README.md">conformance/README.md</a> and <a href="/blog/test-your-vernot-implementation-one-command.html">the post</a>.</p>
+<h3>Our own two implementations</h3>
+` : ""}<pre><code>git clone ${VREPO}
 cd vernot-protocol &amp;&amp; npm ci
 
 npm run conformance            # TypeScript reference
 pip install -e kit/vernot-py
-npm run conformance:py         # Python SDK
+npm run conformance:py         # Python SDK${SITE.conformanceCli ? "</code></pre>" : `
 
 node conformance/run.mjs -- &lt;command that starts your adapter&gt;
 node conformance/run.mjs --json report.json -- &lt;command&gt;</code></pre>
-<p class="small">The runner needs Node 20 or newer; the adapter can be in any language. How to write one: <a href="${VREPO}/blob/main/conformance/README.md">conformance/README.md</a> and <a href="/blog/vernot-conformance-suite-test-your-implementation.html">the conformance suite post</a>.</p>
+<p class="small">The runner needs Node 20 or newer; the adapter can be in any language. How to write one: <a href="${VREPO}/blob/main/conformance/README.md">conformance/README.md</a> and <a href="/blog/vernot-conformance-suite-test-your-implementation.html">the conformance suite post</a>.</p>`}
+<h3 id="areas">What it covers</h3>
 <div class="scroll"><table>
 <thead><tr><th>Area</th><th>Cases</th><th>What a case checks</th></tr></thead>
 <tbody>

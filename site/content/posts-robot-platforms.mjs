@@ -38,7 +38,7 @@ export const ROBOT_PLATFORM_POSTS = SITE.robotPlatforms ? [
 <ul>
 <li><strong>We killed the recorder.</strong> The log reads "unfinished" and says how much of it is signed.</li>
 <li><strong>We dropped Formant's command stream.</strong> The log says commands may be missing.</li>
-<li><strong>We made a robot's callback crash.</strong> Formant's SDK then stops reading commands without an error. An early version of our adapter called that log complete. It now says the reader stopped.</li>
+<li><strong>We made a robot's callback crash.</strong> Formant's SDK then stops reading commands without an error. The log says the reader stopped.</li>
 <li><strong>We ran a broker that hides messages.</strong> MQTT brokers can refuse a listener without telling it. That is one reason a DJI log never reads complete.</li>
 <li><strong>We edited LeRobot datasets.</strong> One changed action, two swapped rows, a removed frame, swapped pictures and one flipped bit in a video were each reported.</li>
 </ul>

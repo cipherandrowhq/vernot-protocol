@@ -14,7 +14,6 @@ travels in a signed message's metadata under "vernot.delegation_chain", so the a
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import os
 import re
@@ -24,7 +23,7 @@ from typing import Any, Callable, Iterable, Optional, Union
 
 from . import composite, mldsa44
 from .mldsa_levels import LEVELS
-from .jcs import jcs
+from .jcs import IJsonError, finite, is_ijson_value, jcs, parse_ijson, utf16_len
 from .message import iso_ms, parse_ts
 from .verify import COMPOSITE, ML_DSA_44, UNAVAILABLE, KeyRecord, KeyResolver, b64url, from_b64url, resolve_key
 
@@ -44,8 +43,8 @@ GRANT_SKEW_MS = 30_000
 
 _TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z\Z")
 _HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
-_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s:*]+)*\Z")
-_SCOPE_RE = re.compile(r"^(\*|[a-z0-9_-]+(:[^\s:*]+)*(:\*)?)\Z")
+_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s\ufeff:*]+)*\Z")
+_SCOPE_RE = re.compile(r"^(\*|[a-z0-9_-]+(:[^\s\ufeff:*]+)*(:\*)?)\Z")
 _FIELDS = {"vernot_grant", "id", "issuer", "subject", "principal", "scope", "caveats", "not_before", "expires_at", "parent", "sig"}
 
 Grant = dict  # the JSON object of spec 12.8
@@ -87,19 +86,19 @@ def _shape_problem(g: Any) -> Optional[str]:
             return f"unknown field {k}"
     if g.get("vernot_grant") != 1 or isinstance(g.get("vernot_grant"), bool):
         return "vernot_grant must be 1"
-    if not _is_str(g.get("id")) or not 1 <= len(g["id"]) <= 128:
+    if not _is_str(g.get("id")) or not 1 <= utf16_len(g["id"]) <= 128:
         return "bad id"
     if not _is_str(g.get("issuer")) or not _HEX64.match(g["issuer"]):
         return "bad issuer"
     if not _is_str(g.get("subject")) or not _HEX64.match(g["subject"]):
         return "bad subject"
-    if "principal" in g and (not _is_str(g["principal"]) or len(g["principal"]) > 512):
+    if "principal" in g and (not _is_str(g["principal"]) or utf16_len(g["principal"]) > 512):
         return "bad principal"
     sc = g.get("scope")
     if not isinstance(sc, list) or not 1 <= len(sc) <= MAX_SCOPE:
         return "bad scope"
     for s in sc:
-        if not _is_str(s) or len(s) > 256 or not _SCOPE_RE.match(s):
+        if not _is_str(s) or utf16_len(s) > 256 or not _SCOPE_RE.match(s):
             return f"bad scope entry {s}"
     cv = g.get("caveats")
     if not isinstance(cv, list) or len(cv) > MAX_CAVEATS:
@@ -118,6 +117,8 @@ def _shape_problem(g: Any) -> Optional[str]:
         return "bad parent"
     if not _is_str(g.get("sig")):
         return "bad sig"
+    if not is_ijson_value(g):  # jcs() raises on these, and the hash and the signature check both call it
+        return "not I-JSON"
     return None
 
 
@@ -172,11 +173,9 @@ def parse_chain(v: Any) -> Optional[list[Grant]]:
     """Parses the "vernot.delegation_chain" metadata value. None when it is not a well-formed chain."""
     if not isinstance(v, str):
         return None
-    def _no_constant(c):  # NaN and Infinity are not JSON
-        raise ValueError(c)
     try:
-        arr = json.loads(v, parse_constant=_no_constant)
-    except ValueError:
+        arr = parse_ijson(v)
+    except IJsonError:
         return None
     if not isinstance(arr, list) or not 1 <= len(arr) <= MAX_CHAIN:
         return None
@@ -210,7 +209,8 @@ def _pointer(doc: Any, path: str) -> Any:
     for raw in path[1:].split("/"):
         key = raw.replace("~1", "/").replace("~0", "~")
         if isinstance(cur, list):
-            if not re.fullmatch(r"0|[1-9][0-9]*", key) or int(key) >= len(cur):
+            # The length first: int() raises on thousands of digits.
+            if not re.fullmatch(r"0|[1-9][0-9]*", key) or len(key) > len(str(len(cur))) or int(key) >= len(cur):
                 return _MISSING
             cur = cur[int(key)]
         elif isinstance(cur, dict):
@@ -226,15 +226,11 @@ def _scalar(v: Any) -> bool:
     return v is None or isinstance(v, (str, bool, int, float))
 
 
-def _num(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
-
-
 def _same(a: Any, b: Any) -> bool:
     """Equality as in JavaScript ===: true is not 1, and 1 equals 1.0."""
     if isinstance(a, bool) or isinstance(b, bool):
         return type(a) is type(b) and a == b
-    if _num(a) and _num(b):
+    if finite(a) and finite(b):
         return a == b
     return type(a) is type(b) and a == b
 
@@ -244,10 +240,10 @@ def check_caveat(c: dict, action: dict) -> str:
     t, f, args = c.get("type"), c.get("field"), action.get("args")
     if t in ("max", "min"):
         lim = c.get("value")
-        if not _is_str(f) or not _num(lim):
+        if not _is_str(f) or not finite(lim):
             return "unknown"
         v = _pointer(args, f)
-        if not _num(v):
+        if not finite(v):
             return "fail"
         return "ok" if (v <= lim if t == "max" else v >= lim) else "fail"
     if t == "eq":
@@ -345,10 +341,10 @@ def _stateful_entry(g: Grant, j: int, action: dict) -> Any:
     if c.get("type") == "once":
         return {"key": ledger_key(g, j), "kind": "once", "expires_at": exp} if len(c) == 1 else "unknown"
     f, lim = c.get("field"), c.get("value")
-    if not _is_str(f) or not _num(lim) or lim < 0:
+    if not _is_str(f) or not finite(lim) or lim < 0:
         return "unknown"
     v = _pointer(action.get("args"), f)
-    if not _num(v) or v < 0 or v > lim:
+    if not finite(v) or v < 0 or v > lim:
         return "fail"
     return {"key": ledger_key(g, j), "kind": "budget", "limit": lim, "amount": v, "expires_at": exp}
 

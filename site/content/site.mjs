@@ -56,6 +56,9 @@ export const SITE = {
   // Dropped connections (fileStampStore, onConnection, late receipts in the dashboard): page, post and FAQ answer. On since
   // package 0.7.10; VERNOT_DROPPED_CONNECTIONS=0 takes them out.
   droppedConnections: process.env.VERNOT_DROPPED_CONNECTIONS !== "0",
+  // The conformance suite as a package (npx @vernotprotocol/conformance): the command on /test-vectors.html, its post, llms.txt and
+  // What's new. On since the package went on npm (1 Jan 2027); VERNOT_CONFORMANCE_CLI=0 turns it off.
+  conformanceCli: process.env.VERNOT_CONFORMANCE_CLI !== "0",
   // Claude Managed Agents guide, post and dashboard choice. On from the 0.7.9 release; VERNOT_MANAGED_AGENTS=0 turns it off.
   managedAgents: process.env.VERNOT_MANAGED_AGENTS !== "0",
   // Account recovery page, post and links. On since the worker has VERNOT_RECOVERY=1 (30 Dec 2026); VERNOT_RECOVERY_PAGES=0 turns it off.
@@ -79,7 +82,7 @@ export const SITE = {
   // The launch build must name its day: a guessed default dated every post a week ahead.
   postDate: process.env.LAUNCH === "1" ? (process.env.LAUNCH_DATE || "") : "2026-12-03",
   // Version on npm and PyPI today, shown in the header badge. Same as site/cipherandrow SITE.sdkPublished; bump both on a release.
-  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.10" : "0.6.1",
+  sdkPublished: process.env.VERNOT_V070 !== "0" ? "0.7.11" : "0.6.1",
   // The spec as an individual IETF Internet-Draft, posted 10 Dec 2026. Never call it a standard or an RFC.
   ietf: "https://datatracker.ietf.org/doc/draft-cipherandrow-vernot/",
   author: { name: "John Nowlan", jobTitle: "Co-Founder and CEO, Cipher & Row" },

@@ -40,6 +40,7 @@
 
 import { VernotJ } from "./core";
 import { assertSignable } from "./signable";
+import { isIJsonValue } from "./ijson";
 import { TYPE_MAP, REVERSE_TYPE, VERSION, concatBufs, bytesToHex } from "./codebook";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
@@ -110,6 +111,8 @@ export async function encodeVernotBQE(
   opts: BQEEncodeOptions = {}
 ): Promise<Uint8Array> {
   assertSignable(msg);
+  // The plaintext is I-JSON (spec 9.2), and a receiver refuses what is not.
+  if (!isIJsonValue(msg.metadata)) throw new Error("invalid_message: metadata holds an integer beyond 2^53 - 1; send it as a string");
   if (recipientPublicKey.length === XWING_PK_SIZE) {
     const suite = opts.suite ?? BQE_SUITE.HYBRID_XWING_V3;
     if (suite === BQE_SUITE.HYBRID_XWING_V3 || suite === BQE_SUITE.HYBRID_XWING_V4_PREHASH || suite === BQE_SUITE.HYBRID_XWING_V5_COMPOSITE) {

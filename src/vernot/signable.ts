@@ -7,6 +7,13 @@ import { TYPE_MAP } from "./codebook";
 export const MAX_SIGNABLE_DEPTH = 64;
 const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const te = new TextEncoder();
+
+/** A Section 4 timestamp: the exact form, and a real UTC time from 1970 on (Date.parse alone rolls 30 February over). */
+export function isTimestamp(v: unknown): v is string {
+  if (typeof v !== "string" || !TS_RE.test(v)) return false;
+  const t = Date.parse(v);
+  return Number.isFinite(t) && t >= 0 && new Date(t).toISOString() === v;
+}
 // Unicode White_Space (Section 4). Not JS trim(), which also strips U+FEFF and keeps U+0085.
 const ONLY_WHITE_SPACE = /^[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$/;
 
@@ -61,7 +68,6 @@ export function assertSignable(msg: VernotJ): void {
     }
   }
   if (typeof msg.timestamp !== "string" || !TS_RE.test(msg.timestamp)) fail("timestamp must be YYYY-MM-DDTHH:MM:SS.sssZ");
-  const t = Date.parse(msg.timestamp);
-  if (!Number.isFinite(t) || t < 0 || new Date(t).toISOString() !== msg.timestamp) fail("timestamp is not a real UTC time");
+  if (!isTimestamp(msg.timestamp)) fail("timestamp is not a real UTC time");
   checkObject(msg.metadata, 0, "metadata");
 }

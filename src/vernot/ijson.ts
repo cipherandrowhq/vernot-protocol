@@ -42,7 +42,10 @@ function decimalKey(lit: string): string {
   if (!m) return lit;
   const all = (m[1] ?? "") + (m[2] ?? "");
   const lead = all.length - all.replace(/^0+/, "").length;
-  const digits = all.slice(lead).replace(/0+$/, "");
+  // A loop: /0+$/ takes quadratic time on a long run of zeros that does not end the literal.
+  let end = all.length;
+  while (end > lead && all[end - 1] === "0") end--;
+  const digits = all.slice(lead, end);
   if (digits === "") return "0";
   // Value = 0.digits x 10^(pointPos - lead) where pointPos is the number of integer digits.
   const exp = (m[1] ?? "").length - lead + Number(m[3] ?? 0);

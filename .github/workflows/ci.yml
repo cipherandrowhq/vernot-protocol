@@ -83,6 +83,14 @@ jobs:
       - name: Conformance suite against the Python kit
         working-directory: .
         run: node conformance/run.mjs -- python conformance/adapters/python.py
+      # Here and not in `npm run harness`: it needs the Python kit installed.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: The same random and broken input to the Node and Python code
+        working-directory: .
+        run: npm ci && npm run harness:fuzz:python
       - name: Install the wheel in a clean venv and smoke-test it
         run: |
           python -m venv /tmp/wheel-venv

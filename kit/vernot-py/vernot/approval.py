@@ -20,7 +20,7 @@ import time
 from typing import Any, Callable, Iterable, Optional, Union
 
 from .delegation import _trusted_at, parse_chain, sign_with_context, verify_delegation, verify_with_context
-from .jcs import jcs
+from .jcs import is_ijson_value, jcs, utf16_len
 from .message import iso_ms, parse_ts
 from .verify import UNAVAILABLE, KeyRecord, KeyResolver, resolve_key
 
@@ -35,7 +35,7 @@ APPROVE_SCOPE_PREFIX = "approve:"
 
 _TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z\Z")
 _HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
-_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s:*]+)*\Z")
+_ACTION_RE = re.compile(r"^[a-z0-9_-]+(:[^\s\ufeff:*]+)*\Z")
 _METHOD_RE = re.compile(r"^[a-z0-9_-]{1,64}\Z")
 _FIELDS = {"vernot_approval", "id", "approver", "principal", "decision", "action", "agent", "target", "trail",
            "reason_sha256", "method", "signed_at", "expires_at", "chain", "sig"}
@@ -85,18 +85,18 @@ def _shape_problem(a: Any) -> Optional[str]:
             return f"unknown field {k}"
     if a.get("vernot_approval") != 1 or isinstance(a.get("vernot_approval"), bool):
         return "vernot_approval must be 1"
-    if not isinstance(a.get("id"), str) or not 1 <= len(a["id"]) <= 128:
+    if not isinstance(a.get("id"), str) or not 1 <= utf16_len(a["id"]) <= 128:
         return "bad id"
     for k in ("approver", "agent", "target"):
         if not isinstance(a.get(k), str) or not _HEX64.match(a[k]):
             return f"bad {k}"
-    if "principal" in a and (not isinstance(a["principal"], str) or len(a["principal"]) > 512):
+    if "principal" in a and (not isinstance(a["principal"], str) or utf16_len(a["principal"]) > 512):
         return "bad principal"
     if a.get("decision") not in ("approved", "denied"):
         return "bad decision"
-    if not isinstance(a.get("action"), str) or len(a["action"]) > 256 or not _ACTION_RE.match(a["action"]):
+    if not isinstance(a.get("action"), str) or utf16_len(a["action"]) > 256 or not _ACTION_RE.match(a["action"]):
         return "bad action"
-    if "trail" in a and (not isinstance(a["trail"], str) or not 1 <= len(a["trail"]) <= 128):
+    if "trail" in a and (not isinstance(a["trail"], str) or not 1 <= utf16_len(a["trail"]) <= 128):
         return "bad trail"
     if "reason_sha256" in a and (not isinstance(a["reason_sha256"], str) or not _HEX64.match(a["reason_sha256"])):
         return "bad reason_sha256"
@@ -110,6 +110,8 @@ def _shape_problem(a: Any) -> Optional[str]:
         life = parse_ts(a["expires_at"]) - parse_ts(a["signed_at"])
         if not 0 < life <= MAX_APPROVAL_LIFETIME_MS:
             return "lifetime must be above 0 and at most 7 days"
+    if not is_ijson_value(a):
+        return "not I-JSON"
     if "chain" in a and (not isinstance(a["chain"], list) or parse_chain(jcs(a["chain"])) is None):
         return "bad chain"
     if not isinstance(a.get("sig"), str):

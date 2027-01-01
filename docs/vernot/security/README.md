@@ -28,6 +28,7 @@ npm ci
 npm run typecheck && npm test         # unit tests
 npm run harness                       # NIST ACVP, Wycheproof, X-Wing vectors, conformance
 npm run harness:fuzz                  # property fuzzing (FUZZ_RUNS, FUZZ_SEED)
+npm run harness:fuzz:python           # same broken input to the Node and Python code (pip install -e kit/vernot-py)
 npm run conformance && npm run conformance:py
 npx @vernotprotocol/conformance test <program or URL>   # the same suite, for an implementation of your own
 npm run proofs:tamarin                # formal models (needs Tamarin and Maude)

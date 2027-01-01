@@ -12,6 +12,8 @@
  */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { jcs } from "./jcs";
+import { isIJsonValue } from "./ijson";
+import { isTimestamp } from "./signable";
 import { b64url } from "./mcpEnvelope";
 import { bytesToHex } from "./codebook";
 import { signWithContext, verifyWithContext, type GrantLedger, type LedgerEntry } from "./delegation";
@@ -24,9 +26,7 @@ export const GRANT_USAGE_PATH = "/api/vernot/grant-usage";
 /** Caveats one report may carry (a grant has at most 16 in practice; this bounds the body). */
 export const USAGE_MAX_CAVEATS = 32;
 
-const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HEX64 = /^[0-9a-f]{64}$/;
-const okTs = (v: unknown): v is string => typeof v === "string" && TS_RE.test(v) && Number.isFinite(Date.parse(v));
 const okNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1e15;
 
 /** What the receiver's ledger holds for one caveat of the grant. */
@@ -79,8 +79,9 @@ export function usageShapeProblem(v: unknown): string | null {
     else if (x.kind === "budget") { if (!okNum(x.used) || !okNum(x.limit)) return "bad budget use"; }
     else return "bad use kind";
   }
-  if (!okTs(o.at)) return "bad at";
+  if (!isTimestamp(o.at)) return "bad at";
   if (typeof o.sig !== "string" || o.sig.length > 8192) return "bad sig";
+  if (!isIJsonValue(o)) return "not I-JSON";
   return null;
 }
 

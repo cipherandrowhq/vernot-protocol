@@ -12,6 +12,8 @@
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { jcs } from "./jcs";
+import { isIJsonValue } from "./ijson";
+import { isTimestamp } from "./signable";
 import { b64url, fromB64url } from "./mcpEnvelope";
 import { bytesToHex } from "./codebook";
 import { signWithContext, verifyWithContext, type DelegationGrant, type GrantStatus, type GrantStatusCheck } from "./delegation";
@@ -28,9 +30,7 @@ export const GRANT_STATUS_MAX_AGE_MS = 300_000;
 export const GRANT_STATUS_FRESH_MS = 5_000;
 const FUTURE_SKEW_MS = 30_000;
 
-const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HEX64 = /^[0-9a-f]{64}$/;
-const okTs = (v: unknown): v is string => typeof v === "string" && TS_RE.test(v) && Number.isFinite(Date.parse(v));
 const okId = (v: unknown): v is string => typeof v === "string" && v.length >= 1 && v.length <= 128;
 
 /** What the grant's issuer signs. */
@@ -94,9 +94,10 @@ export function revocationShapeProblem(v: unknown): string | null {
   if (typeof o.issuer !== "string" || !HEX64.test(o.issuer)) return "bad issuer";
   if (!okId(o.grant_id)) return "bad grant_id";
   if (o.revoked_by !== undefined && (typeof o.revoked_by !== "string" || !HEX64.test(o.revoked_by) || o.revoked_by === o.issuer)) return "bad revoked_by";
-  if (!okTs(o.signed_at)) return "bad signed_at";
+  if (!isTimestamp(o.signed_at)) return "bad signed_at";
   if (o.reason_sha256 !== undefined && (typeof o.reason_sha256 !== "string" || !HEX64.test(o.reason_sha256))) return "bad reason_sha256";
   if (typeof o.sig !== "string" || o.sig.length > 8192) return "bad sig";
+  if (!isIJsonValue(o)) return "not I-JSON";
   return null;
 }
 
@@ -147,11 +148,11 @@ export function readGrantStatus(a: unknown, registryPk: Uint8Array, issuer: stri
   if (!a || typeof a !== "object") return "unavailable";
   const x = a as GrantStatusAnswer;
   const s = x.status;
-  if (!s || typeof s !== "object" || typeof x.signature !== "string" || !okTs(x.issued_at)) return "unavailable";
+  if (!s || typeof s !== "object" || typeof x.signature !== "string" || !isTimestamp(x.issued_at)) return "unavailable";
   if (s.issuer !== issuer || s.grant_id !== grantId || typeof s.revoked !== "boolean") return "unavailable";
-  if (s.revoked_at !== undefined && !okTs(s.revoked_at)) return "unavailable";
+  if (s.revoked_at !== undefined && !isTimestamp(s.revoked_at)) return "unavailable";
   let ok = false;
-  try { ok = ml_dsa44.verify(fromB64url(x.signature), te.encode(jcs({ status: s, issued_at: x.issued_at })), registryPk, { context: GRANT_STATUS_CONTEXT }); } catch { ok = false; }
+  try { ok = isIJsonValue(s) && ml_dsa44.verify(fromB64url(x.signature), te.encode(jcs({ status: s, issued_at: x.issued_at })), registryPk, { context: GRANT_STATUS_CONTEXT }); } catch { ok = false; }
   if (!ok) return "unavailable";
   // A revocation never ends, so an old "revoked" answer is still true.
   if (s.revoked) return "revoked";

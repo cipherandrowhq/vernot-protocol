@@ -87,7 +87,7 @@ the day.
 | static_analysis_fixed | Met once the next scan closes them | All CodeQL alerts triaged 21 Dec 2026; the four real ones are fixed in 0.6.0 and close on the next scan |
 | static_analysis_common_vulnerabilities | Suggested | CodeQL's default security queries |
 | static_analysis_often | Suggested | On every pull request |
-| dynamic_analysis | Suggested | Property fuzzing in `harness/fuzz/` (100,000 runs), not run on every pull request |
+| dynamic_analysis | Suggested | Property fuzzing in `harness/fuzz/` (100,000 runs), not run on every pull request. Node and Python are compared on random and broken input on changes to either, and every night |
 | dynamic_analysis_unsafe | N/A | Memory-safe languages |
 | dynamic_analysis_enable_assertions | Suggested | Tests and fuzz run with assertions on |
 | dynamic_analysis_fixed | Met | No known unfixed vulnerability found by the fuzzers |
