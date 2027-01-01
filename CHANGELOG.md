@@ -3,6 +3,13 @@
 All notable changes to this repo. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0 a minor version may change the API.
 
+## Conformance suite 0.1.0
+
+- **The conformance suite in one command**: `npx @vernotprotocol/conformance test <program or URL>` tests an
+  implementation in any language, with nothing to clone. New: testing a URL, one area or case (`--only`), `show` and `list`
+  for the cases, and `--timeout`. A program that hangs is given up on after three cases. `node conformance/run.mjs -- <command>`
+  still works.
+
 ## 0.7.11
 
 ### Added

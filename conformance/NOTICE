@@ -1,0 +1,22 @@
+VERNOT
+Copyright 2026 CIPHERANDROW LLC
+
+This product includes software developed by CIPHERANDROW LLC (Cipher & Row).
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+VERNOT is a trademark of CIPHERANDROW LLC. The Apache License does not grant
+permission to use the VERNOT name or marks, except to describe where the
+software came from.
+
+Test vectors under harness/vectors/data/ come from third parties and keep
+their own licenses:
+- NIST ACVP-Server (usnistgov/ACVP-Server), public domain (US Government work).
+- Project Wycheproof (C2SP/wycheproof), Apache License 2.0.
+Exact sources and SHA-256 hashes are in harness/vectors/sources.lock.json.
+
+X-Wing test vectors in test-vectors/xwing-kem-11.json are taken from
+draft-connolly-cfrg-xwing-kem-11, Appendix C (IETF Trust, Revised BSD
+License for code components).
+
+VERNOT is covered by a US patent application. See PATENTS.md for the
+royalty-free pledge to implementers.

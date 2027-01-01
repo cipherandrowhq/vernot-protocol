@@ -18,6 +18,6 @@ body:
     id: vectors
     attributes:
       label: Which vector files pass
-      description: Paste the summary of your vector run.
+      description: Paste the summary of your vector run, and of `npx @vernotprotocol/conformance test <your program or URL>`.
     validations:
       required: true

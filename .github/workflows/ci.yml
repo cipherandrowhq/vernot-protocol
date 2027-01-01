@@ -38,6 +38,7 @@ jobs:
       - run: npm run harness
       - run: npm run conformance:check
       - run: npm run conformance
+      - run: npm run conformance:test
       # Every file in examples/, so a new example cannot be left out of CI.
       - run: npm run examples
 

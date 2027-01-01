@@ -1,0 +1,20 @@
+{
+  "name": "@vernotprotocol/conformance",
+  "version": "0.1.0",
+  "description": "Test a VERNOT implementation in any language with one command: signed AI agent messages, receipts, trails, delegation and approvals.",
+  "keywords": ["vernot", "conformance", "test-suite", "test-vectors", "ai-agents", "post-quantum", "ml-dsa", "signing"],
+  "license": "Apache-2.0",
+  "author": "Cipher & Row",
+  "homepage": "https://vernot.dev/test-vectors.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cipherandrowhq/vernot-protocol.git",
+    "directory": "conformance"
+  },
+  "bugs": { "url": "https://github.com/cipherandrowhq/vernot-protocol/issues" },
+  "type": "module",
+  "bin": { "vernot-conformance": "run.mjs" },
+  "files": ["run.mjs", "suite.json", "vectors", "README.md", "LICENSE", "NOTICE"],
+  "engines": { "node": ">=20" },
+  "publishConfig": { "access": "public" }
+}

@@ -1,6 +1,6 @@
 # Publishing the signing kits
 
-Ten TypeScript kits go to npm and three Python kits go to PyPI. Each has its own version (all `0.1.0` at first) and ships
+Ten TypeScript kits and the conformance suite go to npm and three Python kits go to PyPI. Each has its own version (all `0.1.0` at first) and ships
 from this repo through the same workflows as the SDK, so nothing goes live until a maintainer approves it.
 
 | Package | Where | Registry |
@@ -15,6 +15,7 @@ from this repo through the same workflows as the SDK, so nothing goes live until
 | `n8n-nodes-vernot` (MIT, n8n's rule) | `kit/vernot-n8n` | npm |
 | `@vernotprotocol/flowise` | `kit/vernot-flowise` | npm |
 | `@vernotprotocol/piece-vernot` | `kit/vernot-activepieces` | npm |
+| `@vernotprotocol/conformance` (the test suite, not a kit) | `conformance` | npm |
 | `vernot-evidence` | `kit/vernot-evidence` | PyPI |
 | `vernot-mavlink` (needs vernot-evidence first) | `kit/vernot-mavlink` | PyPI |
 | `langchain-vernot` | `kit/langchain-vernot` | PyPI |
@@ -38,6 +39,9 @@ The store listings are a second step, after the packages are on npm and PyPI:
   project next to the published SDK, runs the README's "Try it" snippet and type-checks an import of it
   (`kit/smoke-kit.mjs`). For the n8n, Flowise and Activepieces kits it checks that the tarball has the files the host
   loads, the right license and nothing to install (`kit/smoke-bundled-kit.mjs`).
+- `npm run conformance:test` packs the conformance suite, installs it in an empty project and runs it (part of
+  `npm run smoke:kits`). It needs no SDK, so it can be staged on its own: `cd conformance && npm stage publish`.
+  Its README, the repo README and the issue form name the npx command, so stage it the same day the export goes public.
 - `npm run scan` in `kit/vernot-n8n` runs n8n's own package checker.
 - The `build-kits` job in `publish-pypi.yml` runs each Python kit's tests, builds the wheel, installs it in a clean
   venv and runs the README's "Try it" snippet (`kit/smoke_py_kit.py`).
